@@ -1,3 +1,6 @@
+import type { WarBarChartAxisBreak } from './bar-chart-breaks.js';
+import type { WarBarChartPdf } from './bar-chart-pdf.js';
+export type { WarBarChartAxisBreak };
 /** Public option types of `war-bar-chart`. */
 export type WarBarChartAccessor =
   string | number | ((datum: unknown) => unknown);
@@ -26,7 +29,28 @@ export interface WarBarChartRow {
   values: (number | null)[];
 }
 
+/** Label settings grouped as the zoom docs describe them. */
+export interface WarBarChartAxisLabels {
+  /** What labels do when they do not fit: `wrap`, `truncate`, `rotate` or `hide`. */
+  overflow?: 'wrap' | 'truncate' | 'rotate' | 'hide';
+  /** Same as `overlap`: strategies tried in order. */
+  strategies?: ('wrap' | 'stagger' | 'rotate' | 'hide')[];
+  minGap?: number;
+  /** Largest angle `rotate` may use, in degrees. Default 45. */
+  maxRotation?: number;
+  maxWidth?: number;
+  /** Most lines a wrapped label uses. Default 3. */
+  maxLines?: number;
+  /** False shows the whole label instead of cutting it. Default true. */
+  truncate?: boolean;
+  /** The first and last label stay visible when others are hidden. */
+  stickyEdges?: boolean;
+  /** Cut labels show their full text on hover. Default true. */
+  tooltip?: boolean;
+}
+
 export interface WarBarChartCategoryAxis {
+  labels?: WarBarChartAxisLabels;
   paddingInner?: number;
   paddingOuter?: number;
   reverse?: boolean;
@@ -101,8 +125,10 @@ export interface WarBarChartCategoryEvent {
 }
 
 export interface WarBarChartValueAxis {
+  /** Draws no tick labels; the scale still applies. */
+  hidden?: boolean;
   /** `linear`, `log` or a name given to `WarBarChart.registerScale`. */
-  type?: 'linear' | 'log' | (string & {});
+  type?: 'linear' | 'log' | 'time' | 'duration' | (string & {});
   min?: number;
   max?: number;
   /** Extend the domain to round numbers. Default true. */
@@ -120,6 +146,34 @@ export interface WarBarChartValueAxis {
   /** Minor ticks between two major ones. */
   minorTicks?: number;
   negativeColor?: string;
+  /** Width of the linear zone around zero of the `symlog` scale. Default 1. */
+  symlogConstant?: number;
+  /** `auto` follows the data, `grow-only` never shrinks, `locked` keeps the current domain. */
+  /** Replaces the generated value axis description read by screen readers. */
+  ariaDescription?: string;
+  /** Formats the domain ends in the generated description. */
+  ariaTickFormatter?: (value: number) => string;
+  /** Ranges removed or compressed on the axis, with a break glyph. */
+  breaks?: WarBarChartAxisBreak[];
+  /** Axes of one group share the position of zero. */
+  syncGroup?: string;
+  /** IANA zone, `UTC` (default) or `local`, of a `time` axis. */
+  timeZone?: string;
+  /** `time` tick unit; `auto` picks one for the span. */
+  timeInterval?: 'auto' | 'hour' | 'day' | 'week' | 'month' | 'year';
+  /** `date` (default), `datetime` or `time` labels of a `time` axis. */
+  timeFormat?: 'date' | 'datetime' | 'time';
+  /** Fixed `[min, max]`; same as setting both. */
+  domain?: [number, number];
+  /** Collision strategy of the tick labels. Unset keeps every label. */
+  labelOverlap?: 'thin' | 'rotate' | 'wrap' | 'truncate' | 'none';
+  /** Angle of `rotate`, in degrees. Default -45. */
+  labelRotation?: number;
+  /** Keeps the first and last label when thinning. */
+  keepEndLabels?: boolean;
+  domainMode?: 'auto' | 'grow-only' | 'locked';
+  /** Length of the domain animation in ms. 0 or reduced motion: instant. */
+  transitionDuration?: number;
 }
 
 export interface WarBarChartPadding {
@@ -136,7 +190,18 @@ export interface WarBarChartBaselineLine {
   dash?: string;
 }
 
+export interface WarBarChartLabelStyle {
+  fontSize?: string;
+  fontWeight?: string;
+  /** `auto` picks the theme color that contrasts best with the bar. */
+  color?: string;
+  background?: string;
+}
+
 export interface WarBarChartDataLabels {
+  /** `count` rolls the number from the old value, `position` slides the label. */
+  animate?: 'count' | 'position' | 'none';
+  animation?: { countUp?: boolean; duration?: number };
   /** `auto` takes the first of `autoCandidates` that fits. */
   position?: 'outside' | 'inside-end' | 'center' | 'inside-base' | 'auto';
   autoCandidates?: ('outside' | 'inside-end' | 'center' | 'inside-base')[];
@@ -179,13 +244,17 @@ export interface WarBarChartDataLabels {
     /** Share of the stack, or of the series when not stacked. */
     percent: number;
   }) => string | string[];
-  style?: {
-    fontSize?: string;
-    fontWeight?: string;
-    /** `auto` picks the theme color that contrasts best with the bar. */
-    color?: string;
-    background?: string;
-  };
+  /** Per-label look; a function receives the datum and returns overrides for that label. */
+  style?:
+    | WarBarChartLabelStyle
+    | ((
+        datum: unknown,
+        context: { value: number; series: string; category: string },
+      ) => WarBarChartLabelStyle | undefined);
+  /** Picks the label color that contrasts best with its bar. Same as `style.color: 'auto'`. */
+  autoContrast?: boolean;
+  /** Contrast ratio the labels aim for (4.5 or 7). Same as `minContrastRatio`. */
+  contrastTarget?: number;
   /** Hide the labels of bars shorter than this, in pixels. */
   minBarLength?: number;
   rotation?: number;
@@ -199,8 +268,15 @@ export interface WarBarChartStackLabels {
   style?: { fontSize?: string; fontWeight?: string; color?: string };
 }
 
+/** Keyboard navigation settings. */
+export interface WarBarChartKeyboard {
+  /** `visual` (default) makes the arrows follow the screen; `logical` always moves by data order. */
+  arrowMapping?: 'visual' | 'logical';
+}
+
 export interface WarBarChartLegend {
-  position?: 'top' | 'bottom' | 'left' | 'right';
+  /** `start` and `end` mirror in rtl; `left` and `right` are physical and never mirror. */
+  position?: 'top' | 'bottom' | 'left' | 'right' | 'start' | 'end';
   align?: 'start' | 'center' | 'end';
   title?: string;
   formatter?: (label: string, index: number) => string;
@@ -270,6 +346,8 @@ export interface WarBarChartLegendItem {
 }
 
 export interface WarBarChartTooltip {
+  /** Mode that picks the bars the tooltip lists; overrides `interaction.mode.tooltip`. */
+  mode?: string;
   trigger?: 'hover' | 'click';
   sort?: 'none' | 'asc' | 'desc';
   /** Series color markers. Default true. */
@@ -291,7 +369,7 @@ export interface WarBarChartTooltip {
   /** `pointer` follows the mouse; `anchor` stays next to the bar. */
   position?: 'anchor' | 'pointer';
   /** Side of the bar; flips when there is no room. */
-  placement?: 'auto' | 'top' | 'bottom' | 'left' | 'right';
+  placement?: 'auto' | 'top' | 'bottom' | 'left' | 'right' | 'start' | 'end';
   anchorTo?: 'bar-end' | 'bar-center' | 'category';
   offset?: number;
   /** HTML with `{category}`, `{series}`, `{value}` and `{rows}`. */
@@ -312,6 +390,21 @@ export interface WarBarChartTooltip {
   /** What a missing value shows in shared mode. */
   nullDisplay?: 'placeholder' | 'omit';
   nullText?: string;
+  /** Touch behaviour of the tooltip; see `touch` for the rest. */
+  touch?: import('./bar-chart-touch.js').WarBarChartTouch;
+  /** `chart` (default) keeps it inside the chart, `body` or an element portals it out. */
+  appendTo?: 'chart' | 'body' | HTMLElement;
+  zIndex?: number;
+  className?: string;
+}
+
+/** Charts of one group show the same category at the same time. */
+export interface WarBarChartSync {
+  group: string;
+  /** Match by position or by category name. Default `categoryKey`. */
+  match?: 'index' | 'categoryKey';
+  /** False only reports `sync-hover`; the receiving chart shows no tooltip. Default true. */
+  showTooltips?: boolean;
 }
 
 export interface WarBarChartTooltipContext {
@@ -323,6 +416,10 @@ export interface WarBarChartTooltipContext {
 }
 
 export interface WarBarChartInteraction {
+  /** Which bars a pointer or keyboard position reaches: `point`, `nearest`, `category` or a registered name. */
+  mode?: string | { hover?: string; tooltip?: string; selection?: string };
+  /** Only bars under the position count in `nearest`. */
+  intersect?: boolean;
   /** CSS cursor over bars and over the empty plot. */
   cursor?: {
     bar?: string;
@@ -373,6 +470,8 @@ export interface WarBarChartBarEvent {
   stack?: { start: number; end: number; total: number; percent: number };
   /** Position of the series inside a group. */
   groupIndex?: number;
+  /** Input that caused the event. */
+  pointerType?: 'mouse' | 'touch' | 'pen' | 'keyboard';
 }
 
 export interface WarBarChartBreakpoint {
@@ -416,6 +515,18 @@ export interface WarBarChartZoom {
   follow?: boolean;
   /** Only emit events; the `viewport` property is set by the host. */
   controlled?: boolean;
+  /** Round the viewport to whole categories. Default true; false keeps fractions. */
+  snap?: boolean;
+  /** `nearest` rounds, `outward` keeps everything inside the range, `inward` only whole categories. */
+  snapMode?: 'nearest' | 'outward' | 'inward';
+  /** False moves bars straight to the snapped viewport without easing. Default true. */
+  snapAnimation?: boolean;
+  /** How long viewport changes ease, in ms. 0 or reduced motion: instant. */
+  animation?: {
+    duration?: number;
+    easing?: string;
+    respectReducedMotion?: boolean;
+  };
 }
 
 export interface WarBarChartDrilldown {
@@ -429,8 +540,16 @@ export interface WarBarChartDrilldown {
   trigger?: 'click' | 'dblclick';
   loadChildren?: (
     datum: unknown,
-    context: { signal: AbortSignal },
+    context: { signal: AbortSignal; series?: string },
   ) => Promise<unknown[]>;
+  /** `segment` drills the clicked stack segment, scoped to its series. Default `category`. */
+  target?: 'category' | 'segment';
+  /** Most bars a level shows; the rest are grouped into an Others bar. */
+  topN?: number;
+  /** Name of the grouped bar. Default `Others`. */
+  othersLabel?: string;
+  /** Drilling into Others pages through the remaining items. Default true. */
+  othersDrillable?: boolean;
   hasChildren?: (datum: unknown) => boolean;
   cache?: boolean;
   breadcrumb?: boolean;
@@ -438,6 +557,23 @@ export interface WarBarChartDrilldown {
   maxCrumbs?: number;
   /** Line of context about the parent of the level on screen. */
   showParent?: (datum: unknown, name: string) => string;
+  /** Motion of the level swap. Instant with `type: 'none'` or `enabled: false`. */
+  transition?: {
+    enabled?: boolean;
+    type?: 'expand' | 'fade' | 'slide' | 'none';
+    duration?: number;
+    easing?: string;
+    /** Milliseconds between consecutive children. */
+    stagger?: number;
+    /** Default true; false keeps the motion under a reduced-motion preference. */
+    respectReducedMotion?: boolean;
+  };
+  /** Keeps view state per level. */
+  preserveState?: boolean;
+  /** State kept per level: `selection`, `legend`, `sort`, `zoom`. Default all. */
+  preserveKeys?: ('selection' | 'legend' | 'sort' | 'zoom')[];
+  /** State that carries down to child levels. */
+  inheritToChildren?: ('legend' | 'sort')[];
   /** Overrides applied while at depth 1, 2 and so on. */
   levels?: {
     orientation?: 'vertical' | 'horizontal';
@@ -458,10 +594,27 @@ export interface WarBarChartAnimation {
   /** Milliseconds between consecutive bars. */
   stagger?: number;
   order?: 'index' | 'reverse' | 'value' | 'center';
-  /** Animate value and position changes. Default true. */
-  update?: boolean;
+  /** Animate value and position changes. Default true. `signChange` picks how a bar crosses zero. */
+  update?: boolean | { signChange?: 'through-zero' | 'direct' };
   /** Bar count above which motion is reduced. Default 300. */
   threshold?: number;
+  /** What a bar that leaves the chart does. */
+  exit?: {
+    type?: 'shrink' | 'fade' | 'shrinkFade' | 'none';
+    duration?: number;
+  };
+  /** Segments of a stack enter together or one after the other. */
+  stack?: { mode?: 'together' | 'sequential'; segmentDelay?: number };
+  /** Domain changes of the value axis. */
+  axis?: { enabled?: boolean; duration?: number };
+  /** Changing `series[].type` morphs each element; false crossfades instead. */
+  morph?: boolean;
+  /** `retarget` (default) starts from the current frame, `queue` waits, `snap` finishes first. */
+  interrupt?: 'retarget' | 'queue' | 'snap';
+  /** Bars that leave a sliding window slide out instead of vanishing. */
+  stream?: { shift?: 'slide' | 'none' };
+  /** Drives every script animation by hand; see `createManualClock`. */
+  clock?: import('./bar-chart-motion.js').ManualClock;
 }
 
 export interface WarBarChartBarStyle {
@@ -523,7 +676,38 @@ export type WarBarChartMessages = Record<
   string | Partial<Record<Intl.LDMLPluralRule, string>>
 >;
 
+/** Options of `exportCSV()`. */
+export interface WarBarChartCsvOptions {
+  /** Writes numbers with the chart locale. Default false: raw numbers are safest. */
+  localeNumbers?: boolean;
+  /** `auto` uses `;` when the locale decimal separator is a comma. Default `auto`. */
+  delimiter?: string;
+  /** Headers come from the message catalog (`header.<name>`). */
+  translateHeaders?: boolean;
+}
+
 export interface WarBarChartExport {
+  /** CSV settings. `valueMode`: `raw` (default), `formatted` (chart format) or `locale` (Intl numbers). */
+  csv?: { valueMode?: 'raw' | 'formatted' | 'locale' };
+  /** PDF page setup, metadata, mode and tagging. */
+  pdf?: WarBarChartPdf;
+  /** Inline fonts as data URLs in SVG exports. */
+  embedFonts?: boolean;
+  /** Font binaries by family, to avoid fetching them. */
+  fonts?: Record<string, ArrayBuffer | Uint8Array>;
+  /** Inline images as data URLs in SVG exports. */
+  embedImages?: boolean;
+  crossOrigin?: 'anonymous' | 'use-credentials';
+  /** Same-origin URL of a worker script used for large exports. */
+  workerUrl?: string;
+  /** Nonce for style elements the export injects. */
+  nonce?: string;
+  accessibility?: { description?: string };
+  svg?: { role?: string };
+  /** Serialise large CSV exports off the main thread. */
+  useWorker?: boolean;
+  /** Rows per chunk of a large export. Default 5000. */
+  chunkSize?: number;
   /** False leaves reference lines and annotations out of images. */
   includeAnnotations?: boolean;
   /** Buttons above the chart: built-in ids or custom actions. */
@@ -548,6 +732,8 @@ export interface WarBarChartExport {
   /** `visible` exports the zoomed window. Default `all`. */
   scope?: 'all' | 'visible';
   delimiter?: string;
+  /** Writes numbers with this function, for locale numbers. Raw numbers by default. */
+  numberFormatter?: (value: number) => string;
   bom?: boolean;
   escapeFormulas?: boolean;
   /** Text of each value in CSV files. */

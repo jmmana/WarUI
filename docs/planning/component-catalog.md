@@ -157,4 +157,5 @@
 | EPIC-CMP-135 | WarAudioPlayer | M12 | Pending |
 | EPIC-CMP-136 | WarPDFViewer | M12 | #71 |
 | EPIC-CMP-137 | WarDocumentViewer | M12 | #72 |
+| EPIC-CMP-139 | WarCodeView | M12 | #3690 |
 | EPIC-CMP-138 | WarChat | M12 | #3578 |

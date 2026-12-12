@@ -33,12 +33,16 @@ type NativeElement = HTMLElement & {
   gripText?: string;
   presets?: WarSplitterPreset[];
   rearrange?: boolean;
+  dockable?: boolean;
+  floatable?: boolean;
   link?: string;
   breakpoints?: Record<string, WarSplitterBreakpoint> | null;
   stackBelow?: number;
   collapseBelow?: number;
   drawerBelow?: number;
   safeAreas?: boolean;
+  keyboardAvoidance?: boolean;
+  safeAreaOffset?: number;
   showSize?: boolean;
   label?: string;
   locale?: string;
@@ -111,6 +115,8 @@ export const WarSplitter = defineComponent({
     gripText: String,
     presets: { type: null as unknown as PropType<WarSplitterPreset[]> },
     rearrange: { type: Boolean, default: undefined },
+    dockable: { type: Boolean, default: undefined },
+    floatable: { type: Boolean, default: undefined },
     link: String,
     breakpoints: {
       type: null as unknown as PropType<Record<
@@ -122,6 +128,8 @@ export const WarSplitter = defineComponent({
     collapseBelow: Number,
     drawerBelow: Number,
     safeAreas: { type: Boolean, default: undefined },
+    keyboardAvoidance: { type: Boolean, default: undefined },
+    safeAreaOffset: Number,
     showSize: { type: Boolean, default: undefined },
     label: String,
     locale: String,
@@ -204,6 +212,8 @@ export const WarSplitter = defineComponent({
     collapse: (event: CustomEvent<unknown>) => event instanceof CustomEvent,
     close: (event: CustomEvent<unknown>) => event instanceof CustomEvent,
     reorder: (event: CustomEvent<unknown>) => event instanceof CustomEvent,
+    dock: (event: CustomEvent<unknown>) => event instanceof CustomEvent,
+    float: (event: CustomEvent<unknown>) => event instanceof CustomEvent,
   },
   setup(props, { attrs, slots, emit }) {
     const control = shallowRef<NativeElement | null>(null);
@@ -237,6 +247,8 @@ export const WarSplitter = defineComponent({
         if (props.gripText !== undefined) node.gripText = props.gripText;
         if (props.presets !== undefined) node.presets = props.presets;
         if (props.rearrange !== undefined) node.rearrange = props.rearrange;
+        if (props.dockable !== undefined) node.dockable = props.dockable;
+        if (props.floatable !== undefined) node.floatable = props.floatable;
         if (props.link !== undefined) node.link = props.link;
         if (props.breakpoints !== undefined)
           node.breakpoints = props.breakpoints;
@@ -246,6 +258,10 @@ export const WarSplitter = defineComponent({
         if (props.drawerBelow !== undefined)
           node.drawerBelow = props.drawerBelow;
         if (props.safeAreas !== undefined) node.safeAreas = props.safeAreas;
+        if (props.keyboardAvoidance !== undefined)
+          node.keyboardAvoidance = props.keyboardAvoidance;
+        if (props.safeAreaOffset !== undefined)
+          node.safeAreaOffset = props.safeAreaOffset;
         if (props.showSize !== undefined) node.showSize = props.showSize;
         if (props.label !== undefined) node.label = props.label;
         if (props.locale !== undefined) node.locale = props.locale;
@@ -331,6 +347,12 @@ export const WarSplitter = defineComponent({
           },
           'on:war-reorder': (event: CustomEvent<unknown>) => {
             emit('reorder', event);
+          },
+          'on:war-dock': (event: CustomEvent<unknown>) => {
+            emit('dock', event);
+          },
+          'on:war-float': (event: CustomEvent<unknown>) => {
+            emit('float', event);
           },
         },
         [

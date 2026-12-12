@@ -44,6 +44,27 @@ public sealed class IntegrationBindingTests
     }
 
     [Fact]
+    public async Task BindsTheCurrencyAmountAsAnExactDecimal()
+    {
+        await using var context = Create();
+        decimal? total = null;
+        var cut = context.Render<WarCurrencyInput>(p => p
+            .Bind(c => c.Amount, total, next => total = next));
+
+        await cut.InvokeAsync(() => cut.Instance.ReceiveOnChange(
+            JsonDocument.Parse("{\"value\":1234567890.12}").RootElement));
+        Assert.Equal(1234567890.12m, total);
+
+        await cut.InvokeAsync(() => cut.Instance.ReceiveOnChange(
+            JsonDocument.Parse("{\"value\":0.1}").RootElement));
+        Assert.Equal(0.1m, total);
+
+        await cut.InvokeAsync(() => cut.Instance.ReceiveOnChange(
+            JsonDocument.Parse("{\"value\":null}").RootElement));
+        Assert.Null(total);
+    }
+
+    [Fact]
     public async Task BindsTheInputGroupText()
     {
         await using var context = Create();
@@ -132,6 +153,19 @@ public sealed class IntegrationBindingTests
     }
 
     [Fact]
+    public async Task BindsTheSplitterSizesFromTheResizeEvent()
+    {
+        await using var context = Create();
+        JsonElement? sizes = null;
+        var cut = context.Render<WarSplitter>(p => p
+            .Bind(c => c.Sizes, sizes, next => sizes = next));
+
+        await cut.InvokeAsync(() => cut.Instance.ReceiveOnResize(Json(new { sizes = new[] { "35%", "65%" }, cause = "pointer" })));
+
+        Assert.Equal("[\"35%\",\"65%\"]", sizes?.GetRawText());
+    }
+
+    [Fact]
     public async Task BindsTheCarouselActiveIndexAndNavigatesFromCSharp()
     {
         await using var context = Create();
@@ -153,6 +187,29 @@ public sealed class IntegrationBindingTests
         Assert.Equal(1, settled);
         var calls = context.JSInterop.Invocations["call"].ToList();
         Assert.Equal(new object?[] { "goTo", "next" }, calls.Select(c => c.Arguments[1]).ToArray());
+    }
+
+    [Fact]
+    public async Task MapsTheMasonryMethodsToTheElementAndHearsItsEvents()
+    {
+        await using var context = Create();
+        var layouts = 0;
+        var cut = context.Render<WarMasonry>(p => p
+            .Add(c => c.Columns, 3d)
+            .Add(c => c.OnLayout, _ => layouts++));
+
+        await cut.InvokeAsync(() => cut.Instance.ReceiveOnLayout(Json(new { columns = 3 })));
+        await cut.InvokeAsync(() => cut.Instance.LayoutAsync());
+        await cut.InvokeAsync(() => cut.Instance.AppendItemsAsync(Json(new[] { new { id = 9, title = "Nine" } })));
+        await cut.InvokeAsync(() => cut.Instance.RemoveItemAsync("9"));
+        await cut.InvokeAsync(() => cut.Instance.ReorderAsync(0, 2));
+
+        Assert.Equal(1, layouts);
+        var calls = context.JSInterop.Invocations["call"].ToList();
+        Assert.Equal(
+            new object?[] { "layout", "appendItems", "removeItem", "reorder" },
+            calls.Select(c => c.Arguments[1]).ToArray());
+        Assert.Equal(new object?[] { 0, 2 }, (object?[])calls[3].Arguments[2]!);
     }
 
     [Fact]

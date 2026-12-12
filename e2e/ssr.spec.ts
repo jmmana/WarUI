@@ -18,6 +18,8 @@ const fixtures = [
   'search-box-es',
   'sidebar',
   'sidebar-es',
+  'splitter',
+  'splitter-es',
   'tabs',
   'tabs-es',
   'text-box',

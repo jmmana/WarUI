@@ -2,6 +2,7 @@
 import type {
   WarBarChartAccessibility,
   WarBarChartAccessor,
+  WarBarChartAggregation,
   WarBarChartAnimation,
   WarBarChartAnnotation,
   WarBarChartAnnotationMode,
@@ -11,6 +12,7 @@ import type {
   WarBarChartBarEvent,
   WarBarChartBaselineLine,
   WarBarChartBreakpoint,
+  WarBarChartBrush,
   WarBarChartCategoryAxis,
   WarBarChartCoerce,
   WarBarChartColorRule,
@@ -26,6 +28,7 @@ import type {
   WarBarChartGridLines,
   WarBarChartHover,
   WarBarChartInteraction,
+  WarBarChartKeyboard,
   WarBarChartLegend,
   WarBarChartLimits,
   WarBarChartLiveOptions,
@@ -35,9 +38,13 @@ import type {
   WarBarChartPerformance,
   WarBarChartPlayback,
   WarBarChartPlugin,
+  WarBarChartPrint,
   WarBarChartRace,
   WarBarChartReferenceLine,
+  WarBarChartRemote,
   WarBarChartResponsive,
+  WarBarChartSchema,
+  WarBarChartSeriesType,
   WarBarChartShape,
   WarBarChartSort,
   WarBarChartSparkline,
@@ -46,13 +53,23 @@ import type {
   WarBarChartStatLine,
   WarBarChartStateOptions,
   WarBarChartStreaming,
+  WarBarChartSync,
+  WarBarChartThinningStrategy,
+  WarBarChartThresholdLines,
   WarBarChartToolState,
   WarBarChartToolbar,
   WarBarChartTooltip,
   WarBarChartTopN,
+  WarBarChartTouch,
+  WarBarChartTransform,
+  WarBarChartTypedCategories,
   WarBarChartValueAxis,
   WarBarChartValueAxisRef,
   WarBarChartViewport,
+  WarBarChartVirtualization,
+  WarBarChartWarning,
+  WarBarChartWarningLevel,
+  WarBarChartWarningSuppression,
   WarBarChartWaterfall,
   WarBarChartZoom,
 } from '@warlockcode/warui';
@@ -68,6 +85,37 @@ type NativeElement = HTMLElement & {
   performance?: WarBarChartPerformance | undefined;
   pipeline?: WarBarChartDataPipeline | undefined;
   streaming?: WarBarChartStreaming | undefined;
+  maxItems?: number | undefined;
+  transforms?: WarBarChartTransform[] | undefined;
+  categoryType?: WarBarChartTypedCategories['categoryType'];
+  categoryParse?: WarBarChartTypedCategories['categoryParse'];
+  categoryFormat?: WarBarChartTypedCategories['categoryFormat'];
+  categoryUtc?: boolean | undefined;
+  schema?: WarBarChartSchema | undefined;
+  validation?: 'off' | 'warn' | 'strict' | undefined;
+  debugPanel?: boolean;
+  remote?: WarBarChartRemote | undefined;
+  onWarning?: ((warning: WarBarChartWarning) => void) | undefined;
+  warningLevel?: WarBarChartWarningLevel | undefined;
+  suppressWarnings?: WarBarChartWarningSuppression[] | undefined;
+  silenceDeprecations?: boolean;
+  barRadius?: number | undefined;
+  valueAxisReversed?: boolean;
+  pixelSnap?: boolean;
+  pixelRatio?: number | undefined;
+  thinning?: boolean | { minBarPx?: number } | undefined;
+  aggregation?: WarBarChartAggregation | undefined;
+  virtualization?: WarBarChartVirtualization | undefined;
+  thinningStrategy?: WarBarChartThinningStrategy | undefined;
+  onRenderComplete?:
+    ((stats: { duration: number; elements: number }) => void) | undefined;
+  raiseOnHover?: boolean;
+  syncZero?: boolean;
+  alignTicks?: boolean;
+  sync?: WarBarChartSync | undefined;
+  brush?: WarBarChartBrush | undefined;
+  touch?: WarBarChartTouch | undefined;
+  experimental?: boolean;
   liveRender?: WarBarChartLiveRender | undefined;
   race?: WarBarChartRace | undefined;
   playback?: WarBarChartPlayback | undefined;
@@ -76,6 +124,7 @@ type NativeElement = HTMLElement & {
   defaultData?: unknown;
   gridLines?: WarBarChartGridLines | undefined;
   referenceLines?: WarBarChartReferenceLine[] | undefined;
+  thresholdLines?: WarBarChartThresholdLines | undefined;
   bands?: WarBarChartBand[] | undefined;
   valueAxes?: WarBarChartValueAxisRef[] | undefined;
   statLines?: WarBarChartStatLine[] | undefined;
@@ -87,8 +136,14 @@ type NativeElement = HTMLElement & {
   series?: {
     key: WarBarChartAccessor;
     label?: string;
+    /** `bar` (default), `line`, `area` or `scatter`; changing it morphs when `animation.morph` is on. */
+    type?: WarBarChartSeriesType;
     color?: string;
     stack?: string;
+    /** `overlay` draws the series over the stack named by `stack`, without adding to its totals. */
+    layoutRole?: 'grouped' | 'stacked' | 'overlay';
+    /** Share (0 to 1) of the slot the series fills, centred on it. */
+    widthRatio?: number;
     /** Field of the start value, which makes floating range bars. */
     lowKey?: WarBarChartAccessor;
     /** Side of the centre of a `stackOffset='centered'` stack. */
@@ -97,6 +152,13 @@ type NativeElement = HTMLElement & {
     pattern?: 'diagonal' | 'dots' | 'horizontal';
     /** False starts the series hidden. */
     visible?: boolean;
+    /** Id of the `valueAxes` entry this series is measured on. Default: the primary axis. */
+    valueAxisId?: string;
+    /** Start and end fields of a floating bar on a `time` or `duration` axis. */
+    valueStart?: string;
+    valueEnd?: string;
+    /** Paint order: a higher value paints later, on top. Default 0. */
+    zIndex?: number;
     /** Heading under which the legend lists the series. */
     legendGroup?: string;
     /** False hides the value labels of this series; options override. */
@@ -155,6 +217,21 @@ type NativeElement = HTMLElement & {
   hover?: WarBarChartHover | undefined;
   selectionMode?: 'none' | 'single' | 'multiple';
   selectedKeys?: string[];
+  styleMemoKey?: ((datum: unknown) => unknown) | undefined;
+  incrementalUpdate?: boolean;
+  print?: WarBarChartPrint | undefined;
+  keyboard?: WarBarChartKeyboard | undefined;
+  accessibleTable?: boolean;
+  ariaLabelFormatter?: ((bar: WarBarChartBarEvent) => string) | undefined;
+  ariaEncodingSummary?: boolean | 'brief' | 'verbose' | undefined;
+  encodingDescription?: string | (() => string) | undefined;
+  dataTableView?: boolean | undefined;
+  forcedColors?:
+    | {
+        strategy?: 'system' | 'patterns' | 'outline' | 'both';
+        simulate?: boolean;
+      }
+    | undefined;
   barLabelFormatter?: ((bar: WarBarChartBarEvent) => string) | undefined;
   tableToggle?: boolean;
   breakpoints?: WarBarChartBreakpoint[] | undefined;
@@ -254,6 +331,82 @@ export const WarBarChart = defineComponent({
     streaming: {
       type: null as unknown as PropType<WarBarChartStreaming | undefined>,
     },
+    maxItems: { type: null as unknown as PropType<number | undefined> },
+    transforms: {
+      type: null as unknown as PropType<WarBarChartTransform[] | undefined>,
+    },
+    categoryType: {
+      type: null as unknown as PropType<
+        WarBarChartTypedCategories['categoryType']
+      >,
+    },
+    categoryParse: {
+      type: null as unknown as PropType<
+        WarBarChartTypedCategories['categoryParse']
+      >,
+    },
+    categoryFormat: {
+      type: null as unknown as PropType<
+        WarBarChartTypedCategories['categoryFormat']
+      >,
+    },
+    categoryUtc: { type: null as unknown as PropType<boolean | undefined> },
+    schema: {
+      type: null as unknown as PropType<WarBarChartSchema | undefined>,
+    },
+    validation: {
+      type: null as unknown as PropType<'off' | 'warn' | 'strict' | undefined>,
+    },
+    debugPanel: { type: Boolean, default: undefined },
+    remote: {
+      type: null as unknown as PropType<WarBarChartRemote | undefined>,
+    },
+    onWarning: {
+      type: null as unknown as PropType<
+        ((warning: WarBarChartWarning) => void) | undefined
+      >,
+    },
+    warningLevel: {
+      type: null as unknown as PropType<WarBarChartWarningLevel | undefined>,
+    },
+    suppressWarnings: {
+      type: null as unknown as PropType<
+        WarBarChartWarningSuppression[] | undefined
+      >,
+    },
+    silenceDeprecations: { type: Boolean, default: undefined },
+    barRadius: { type: null as unknown as PropType<number | undefined> },
+    valueAxisReversed: { type: Boolean, default: undefined },
+    pixelSnap: { type: Boolean, default: undefined },
+    pixelRatio: { type: null as unknown as PropType<number | undefined> },
+    thinning: {
+      type: null as unknown as PropType<
+        boolean | { minBarPx?: number } | undefined
+      >,
+    },
+    aggregation: {
+      type: null as unknown as PropType<WarBarChartAggregation | undefined>,
+    },
+    virtualization: {
+      type: null as unknown as PropType<WarBarChartVirtualization | undefined>,
+    },
+    thinningStrategy: {
+      type: null as unknown as PropType<
+        WarBarChartThinningStrategy | undefined
+      >,
+    },
+    onRenderComplete: {
+      type: null as unknown as PropType<
+        ((stats: { duration: number; elements: number }) => void) | undefined
+      >,
+    },
+    raiseOnHover: { type: Boolean, default: undefined },
+    syncZero: { type: Boolean, default: undefined },
+    alignTicks: { type: Boolean, default: undefined },
+    sync: { type: null as unknown as PropType<WarBarChartSync | undefined> },
+    brush: { type: null as unknown as PropType<WarBarChartBrush | undefined> },
+    touch: { type: null as unknown as PropType<WarBarChartTouch | undefined> },
+    experimental: { type: Boolean, default: undefined },
     liveRender: {
       type: null as unknown as PropType<WarBarChartLiveRender | undefined>,
     },
@@ -273,6 +426,9 @@ export const WarBarChart = defineComponent({
     },
     referenceLines: {
       type: null as unknown as PropType<WarBarChartReferenceLine[] | undefined>,
+    },
+    thresholdLines: {
+      type: null as unknown as PropType<WarBarChartThresholdLines | undefined>,
     },
     bands: { type: null as unknown as PropType<WarBarChartBand[] | undefined> },
     valueAxes: {
@@ -301,8 +457,14 @@ export const WarBarChart = defineComponent({
         {
           key: WarBarChartAccessor;
           label?: string;
+          /** `bar` (default), `line`, `area` or `scatter`; changing it morphs when `animation.morph` is on. */
+          type?: WarBarChartSeriesType;
           color?: string;
           stack?: string;
+          /** `overlay` draws the series over the stack named by `stack`, without adding to its totals. */
+          layoutRole?: 'grouped' | 'stacked' | 'overlay';
+          /** Share (0 to 1) of the slot the series fills, centred on it. */
+          widthRatio?: number;
           /** Field of the start value, which makes floating range bars. */
           lowKey?: WarBarChartAccessor;
           /** Side of the centre of a `stackOffset='centered'` stack. */
@@ -311,6 +473,13 @@ export const WarBarChart = defineComponent({
           pattern?: 'diagonal' | 'dots' | 'horizontal';
           /** False starts the series hidden. */
           visible?: boolean;
+          /** Id of the `valueAxes` entry this series is measured on. Default: the primary axis. */
+          valueAxisId?: string;
+          /** Start and end fields of a floating bar on a `time` or `duration` axis. */
+          valueStart?: string;
+          valueEnd?: string;
+          /** Paint order: a higher value paints later, on top. Default 0. */
+          zIndex?: number;
           /** Heading under which the legend lists the series. */
           legendGroup?: string;
           /** False hides the value labels of this series; options override. */
@@ -418,6 +587,40 @@ export const WarBarChart = defineComponent({
       type: null as unknown as PropType<'none' | 'single' | 'multiple'>,
     },
     selectedKeys: { type: null as unknown as PropType<string[]> },
+    styleMemoKey: {
+      type: null as unknown as PropType<
+        ((datum: unknown) => unknown) | undefined
+      >,
+    },
+    incrementalUpdate: { type: Boolean, default: undefined },
+    print: { type: null as unknown as PropType<WarBarChartPrint | undefined> },
+    keyboard: {
+      type: null as unknown as PropType<WarBarChartKeyboard | undefined>,
+    },
+    accessibleTable: { type: Boolean, default: undefined },
+    ariaLabelFormatter: {
+      type: null as unknown as PropType<
+        ((bar: WarBarChartBarEvent) => string) | undefined
+      >,
+    },
+    ariaEncodingSummary: {
+      type: null as unknown as PropType<
+        boolean | 'brief' | 'verbose' | undefined
+      >,
+    },
+    encodingDescription: {
+      type: null as unknown as PropType<string | (() => string) | undefined>,
+    },
+    dataTableView: { type: null as unknown as PropType<boolean | undefined> },
+    forcedColors: {
+      type: null as unknown as PropType<
+        | {
+            strategy?: 'system' | 'patterns' | 'outline' | 'both';
+            simulate?: boolean;
+          }
+        | undefined
+      >,
+    },
     barLabelFormatter: {
       type: null as unknown as PropType<
         ((bar: WarBarChartBarEvent) => string) | undefined
@@ -667,8 +870,6 @@ export const WarBarChart = defineComponent({
       event instanceof CustomEvent,
     'layout-change': (event: CustomEvent<unknown>) =>
       event instanceof CustomEvent,
-    'render-complete': (event: CustomEvent<unknown>) =>
-      event instanceof CustomEvent,
     'plugin-error': (event: CustomEvent<unknown>) =>
       event instanceof CustomEvent,
     resize: (event: CustomEvent<unknown>) => event instanceof CustomEvent,
@@ -687,6 +888,18 @@ export const WarBarChart = defineComponent({
     export: (event: CustomEvent<unknown>) => event instanceof CustomEvent,
     'export-end': (event: CustomEvent<unknown>) => event instanceof CustomEvent,
     'export-error': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'aggregation-change': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'threshold-change': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'threshold-change-end': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'focused-index-change': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'export-progress': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'export-cancel': (event: CustomEvent<unknown>) =>
       event instanceof CustomEvent,
     'viewport-change': (event: CustomEvent<unknown>) =>
       event instanceof CustomEvent,
@@ -709,6 +922,50 @@ export const WarBarChart = defineComponent({
           node.performance = props.performance;
         if (props.pipeline !== undefined) node.pipeline = props.pipeline;
         if (props.streaming !== undefined) node.streaming = props.streaming;
+        if (props.maxItems !== undefined) node.maxItems = props.maxItems;
+        if (props.transforms !== undefined) node.transforms = props.transforms;
+        if (props.categoryType !== undefined)
+          node.categoryType = props.categoryType;
+        if (props.categoryParse !== undefined)
+          node.categoryParse = props.categoryParse;
+        if (props.categoryFormat !== undefined)
+          node.categoryFormat = props.categoryFormat;
+        if (props.categoryUtc !== undefined)
+          node.categoryUtc = props.categoryUtc;
+        if (props.schema !== undefined) node.schema = props.schema;
+        if (props.validation !== undefined) node.validation = props.validation;
+        if (props.debugPanel !== undefined) node.debugPanel = props.debugPanel;
+        if (props.remote !== undefined) node.remote = props.remote;
+        if (props.onWarning !== undefined) node.onWarning = props.onWarning;
+        if (props.warningLevel !== undefined)
+          node.warningLevel = props.warningLevel;
+        if (props.suppressWarnings !== undefined)
+          node.suppressWarnings = props.suppressWarnings;
+        if (props.silenceDeprecations !== undefined)
+          node.silenceDeprecations = props.silenceDeprecations;
+        if (props.barRadius !== undefined) node.barRadius = props.barRadius;
+        if (props.valueAxisReversed !== undefined)
+          node.valueAxisReversed = props.valueAxisReversed;
+        if (props.pixelSnap !== undefined) node.pixelSnap = props.pixelSnap;
+        if (props.pixelRatio !== undefined) node.pixelRatio = props.pixelRatio;
+        if (props.thinning !== undefined) node.thinning = props.thinning;
+        if (props.aggregation !== undefined)
+          node.aggregation = props.aggregation;
+        if (props.virtualization !== undefined)
+          node.virtualization = props.virtualization;
+        if (props.thinningStrategy !== undefined)
+          node.thinningStrategy = props.thinningStrategy;
+        if (props.onRenderComplete !== undefined)
+          node.onRenderComplete = props.onRenderComplete;
+        if (props.raiseOnHover !== undefined)
+          node.raiseOnHover = props.raiseOnHover;
+        if (props.syncZero !== undefined) node.syncZero = props.syncZero;
+        if (props.alignTicks !== undefined) node.alignTicks = props.alignTicks;
+        if (props.sync !== undefined) node.sync = props.sync;
+        if (props.brush !== undefined) node.brush = props.brush;
+        if (props.touch !== undefined) node.touch = props.touch;
+        if (props.experimental !== undefined)
+          node.experimental = props.experimental;
         if (props.liveRender !== undefined) node.liveRender = props.liveRender;
         if (props.race !== undefined) node.race = props.race;
         if (props.playback !== undefined) node.playback = props.playback;
@@ -720,6 +977,8 @@ export const WarBarChart = defineComponent({
         if (props.gridLines !== undefined) node.gridLines = props.gridLines;
         if (props.referenceLines !== undefined)
           node.referenceLines = props.referenceLines;
+        if (props.thresholdLines !== undefined)
+          node.thresholdLines = props.thresholdLines;
         if (props.bands !== undefined) node.bands = props.bands;
         if (props.valueAxes !== undefined) node.valueAxes = props.valueAxes;
         if (props.statLines !== undefined) node.statLines = props.statLines;
@@ -802,6 +1061,24 @@ export const WarBarChart = defineComponent({
           node.selectionMode = props.selectionMode;
         if (props.selectedKeys !== undefined)
           node.selectedKeys = props.selectedKeys;
+        if (props.styleMemoKey !== undefined)
+          node.styleMemoKey = props.styleMemoKey;
+        if (props.incrementalUpdate !== undefined)
+          node.incrementalUpdate = props.incrementalUpdate;
+        if (props.print !== undefined) node.print = props.print;
+        if (props.keyboard !== undefined) node.keyboard = props.keyboard;
+        if (props.accessibleTable !== undefined)
+          node.accessibleTable = props.accessibleTable;
+        if (props.ariaLabelFormatter !== undefined)
+          node.ariaLabelFormatter = props.ariaLabelFormatter;
+        if (props.ariaEncodingSummary !== undefined)
+          node.ariaEncodingSummary = props.ariaEncodingSummary;
+        if (props.encodingDescription !== undefined)
+          node.encodingDescription = props.encodingDescription;
+        if (props.dataTableView !== undefined)
+          node.dataTableView = props.dataTableView;
+        if (props.forcedColors !== undefined)
+          node.forcedColors = props.forcedColors;
         if (props.barLabelFormatter !== undefined)
           node.barLabelFormatter = props.barLabelFormatter;
         if (props.tableToggle !== undefined)
@@ -995,9 +1272,6 @@ export const WarBarChart = defineComponent({
           'on:war-layout-change': (event: CustomEvent<unknown>) => {
             emit('layout-change', event);
           },
-          'on:war-render-complete': (event: CustomEvent<unknown>) => {
-            emit('render-complete', event);
-          },
           'on:war-plugin-error': (event: CustomEvent<unknown>) => {
             emit('plugin-error', event);
           },
@@ -1030,6 +1304,24 @@ export const WarBarChart = defineComponent({
           },
           'on:war-export-error': (event: CustomEvent<unknown>) => {
             emit('export-error', event);
+          },
+          'on:war-aggregation-change': (event: CustomEvent<unknown>) => {
+            emit('aggregation-change', event);
+          },
+          'on:war-threshold-change': (event: CustomEvent<unknown>) => {
+            emit('threshold-change', event);
+          },
+          'on:war-threshold-change-end': (event: CustomEvent<unknown>) => {
+            emit('threshold-change-end', event);
+          },
+          'on:war-focused-index-change': (event: CustomEvent<unknown>) => {
+            emit('focused-index-change', event);
+          },
+          'on:war-export-progress': (event: CustomEvent<unknown>) => {
+            emit('export-progress', event);
+          },
+          'on:war-export-cancel': (event: CustomEvent<unknown>) => {
+            emit('export-cancel', event);
           },
           'on:war-viewport-change': (event: CustomEvent<unknown>) => {
             emit('viewport-change', event);

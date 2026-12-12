@@ -26,6 +26,8 @@ export const ssrModules: Record<string, () => Promise<unknown>> = {
     import('@warlockcode/warui/components/masked-input/war-masked-input'),
   'numeric-text-box': () =>
     import('@warlockcode/warui/components/numeric-text-box/war-numeric-text-box'),
+  splitter: () =>
+    import('@warlockcode/warui/components/splitter/war-splitter'),
   'scroll-area': () =>
     import('@warlockcode/warui/components/scroll-area/war-scroll-area'),
   'search-box': () =>
@@ -135,6 +137,19 @@ const base = {
     attributes: { label: 'Quantity', name: 'quantity' },
     properties: { value: 1250 },
   },
+  splitter: {
+    tag: 'war-splitter',
+    component: 'splitter',
+    attributes: { label: 'Workspace', style: 'block-size:12rem' },
+    properties: {
+      panes: [
+        { id: 'files', title: 'Files', text: 'src, docs, tests', size: '30%' },
+        { id: 'editor', title: 'Editor', text: 'index.ts' },
+        { id: 'output', title: 'Output', text: 'Build succeeded', size: '25%' },
+      ],
+      defaultSizes: ['30%', '45%', '25%'],
+    },
+  },
   'scroll-area': {
     tag: 'war-scroll-area',
     component: 'scroll-area',
@@ -197,6 +212,7 @@ const localized = (key: keyof typeof base, lang: string): SsrFixture => {
 
 export const ssrFixtures = {
   ...base,
+  'splitter-es': localized('splitter', 'es-CO'),
   'masked-input-de': localized('masked-input', 'de-DE'),
   'numeric-text-box-de': localized('numeric-text-box', 'de-DE'),
   'search-box-es': localized('search-box', 'es-CO'),

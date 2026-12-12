@@ -3,6 +3,7 @@ import '@warlockcode/warui/components/currency-input/war-currency-input';
 import type {
   WarCurrencyInputConversion,
   WarCurrencyInputDefinitions,
+  WarCurrencyInputHistory,
   WarCurrencyInputMoney,
   WarCurrencyInputNegative,
   WarCurrencyInputOutOfRange,
@@ -40,6 +41,10 @@ type NativeElement = HTMLElement & {
   maxIntegerDigits?: number | undefined;
   liveFormat?: boolean;
   scrub?: boolean;
+  asOf?: number | undefined;
+  historicalCurrencies?: WarCurrencyInputHistory | undefined;
+  calculator?: boolean;
+  calculatorHistory?: boolean;
   minorUnits?: number | null;
   money?: WarCurrencyInputMoney | null;
   format?: '' | 'decimal' | 'currency' | 'percent' | 'unit' | 'date';
@@ -217,6 +222,10 @@ export interface WarCurrencyInputProps extends Omit<
   | 'maxIntegerDigits'
   | 'liveFormat'
   | 'scrub'
+  | 'asOf'
+  | 'historicalCurrencies'
+  | 'calculator'
+  | 'calculatorHistory'
   | 'minorUnits'
   | 'money'
   | 'format'
@@ -362,6 +371,7 @@ export interface WarCurrencyInputProps extends Omit<
   | 'focused'
   | 'model'
   | 'valueAsNumber'
+  | 'onCalculatorResult'
   | 'onCurrencyChange'
   | 'onChange'
   | 'startContent'
@@ -391,6 +401,10 @@ export interface WarCurrencyInputProps extends Omit<
   maxIntegerDigits?: number | undefined;
   liveFormat?: boolean;
   scrub?: boolean;
+  asOf?: number | undefined;
+  historicalCurrencies?: WarCurrencyInputHistory | undefined;
+  calculator?: boolean;
+  calculatorHistory?: boolean;
   minorUnits?: number | null;
   money?: WarCurrencyInputMoney | null;
   format?: '' | 'decimal' | 'currency' | 'percent' | 'unit' | 'date';
@@ -542,6 +556,7 @@ export interface WarCurrencyInputProps extends Omit<
   focused?: boolean;
   model?: unknown;
   valueAsNumber?: number;
+  onCalculatorResult?: (event: CustomEvent) => void;
   onCurrencyChange?: (event: CustomEvent<unknown>) => void;
   onChange?: (event: CustomEvent<unknown>) => void;
   startContent?: ReactNode;
@@ -575,6 +590,10 @@ export const WarCurrencyInput = forwardRef<HTMLElement, WarCurrencyInputProps>(
       maxIntegerDigits,
       liveFormat,
       scrub,
+      asOf,
+      historicalCurrencies,
+      calculator,
+      calculatorHistory,
       minorUnits,
       money,
       format,
@@ -720,6 +739,7 @@ export const WarCurrencyInput = forwardRef<HTMLElement, WarCurrencyInputProps>(
       focused,
       model,
       valueAsNumber,
+      onCalculatorResult,
       onCurrencyChange,
       onChange,
       startContent,
@@ -765,6 +785,12 @@ export const WarCurrencyInput = forwardRef<HTMLElement, WarCurrencyInputProps>(
         node.maxIntegerDigits = maxIntegerDigits;
       if (liveFormat !== undefined) node.liveFormat = liveFormat;
       if (scrub !== undefined) node.scrub = scrub;
+      if (asOf !== undefined) node.asOf = asOf;
+      if (historicalCurrencies !== undefined)
+        node.historicalCurrencies = historicalCurrencies;
+      if (calculator !== undefined) node.calculator = calculator;
+      if (calculatorHistory !== undefined)
+        node.calculatorHistory = calculatorHistory;
       if (minorUnits !== undefined) node.minorUnits = minorUnits;
       if (money !== undefined) node.money = money;
       if (format !== undefined) node.format = format;
@@ -914,6 +940,10 @@ export const WarCurrencyInput = forwardRef<HTMLElement, WarCurrencyInputProps>(
       if (focused !== undefined) node.focused = focused;
       if (model !== undefined) node.model = model;
       if (valueAsNumber !== undefined) node.valueAsNumber = valueAsNumber;
+      const handleonCalculatorResult = (event: Event) => {
+        onCalculatorResult?.(event as CustomEvent);
+      };
+      node.addEventListener('war-calculator-result', handleonCalculatorResult);
       const handleonCurrencyChange = (event: Event) => {
         onCurrencyChange?.(event as CustomEvent<unknown>);
       };
@@ -924,6 +954,10 @@ export const WarCurrencyInput = forwardRef<HTMLElement, WarCurrencyInputProps>(
       };
       node.addEventListener('war-change', handleonChange);
       return () => {
+        node.removeEventListener(
+          'war-calculator-result',
+          handleonCalculatorResult,
+        );
         node.removeEventListener('war-currency-change', handleonCurrencyChange);
         node.removeEventListener('war-change', handleonChange);
       };

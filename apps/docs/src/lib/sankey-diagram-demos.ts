@@ -349,6 +349,53 @@ const demos: Record<string, ChartDemo> = {
     ],
     from: (v) => ({ orientation: v.o, height: v.o === 'vertical' ? 460 : 360 }),
   },
+  'A02-F10': {
+    expected:
+      'A collapsed group is drawn as one node and its inner flows disappear.',
+    props: { nodes, collapsed: ['Traffic'] },
+    controls: [check('collapsed', 'Collapse Traffic', true)],
+    from: (v) => ({ nodes, collapsed: v.collapsed ? ['Traffic'] : [] }),
+  },
+  'A04-F03': {
+    expected:
+      'Activating a collapsed group opens it; expand() and collapse() do the same from code.',
+    props: { nodes, collapsed: ['Traffic', 'Product'], expandable: true },
+    setup: ({ element, button, panel }) => {
+      const out = panel('Collapsed groups');
+      const show = () => {
+        out.textContent = JSON.stringify(element.collapsed);
+      };
+      for (const name of ['expand', 'collapse'] as const)
+        button(`${name}('Traffic')`, () => {
+          element[name]('Traffic');
+          show();
+        });
+      element.addEventListener('war-expand', show);
+      show();
+    },
+  },
+  'A04-F11': {
+    expected: 'A pixel range selects every node it touches.',
+    props: { nodes, brush: true },
+    setup: ({ element, button, panel }) => {
+      const out = panel('Selected');
+      const run = (to: [number, number]) => {
+        out.textContent =
+          element.selectRange([0, 0], to).join(', ') || 'nothing';
+      };
+      button('Brush left half', () => run([200, 400]));
+      button('Brush everything', () => run([9999, 9999]));
+    },
+  },
+  'A05-F10': {
+    expected:
+      'The diagram fills the width of its container and keeps the height it is given.',
+    props: { height: 240 },
+    setup: ({ element, button }) => {
+      for (const width of ['18rem', '30rem', '100%'])
+        button(width, () => (element.style.maxInlineSize = width));
+    },
+  },
   'A02-F09': {
     expected: 'The diagram follows the width of its box.',
     setup: ({ element, button }) => {

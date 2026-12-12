@@ -109,4 +109,16 @@ export const selectStateStyles = css`
       border-style: dashed;
     }
   }
+  :host([unstyled]) [part~='trigger'],
+  :host([unstyled]) [part~='panel'],
+  :host([unstyled]) [part~='option'],
+  :host([unstyled]) [part~='search'] {
+    border: 0;
+    background: none;
+    box-shadow: none;
+    border-radius: 0;
+    padding: 0;
+    color: inherit;
+    font: inherit;
+  }
 `;

@@ -23,6 +23,13 @@ export interface Geometry {
   low: number;
   high: number;
   ticks: number[];
+  /** Axes of `valueAxes` that series are bound to. */
+  axes?: {
+    id: string;
+    scale: (value: number) => number;
+    low: number;
+    high: number;
+  }[];
   band: number;
   bandStart: (category: number) => number;
   categories: string[];
@@ -142,14 +149,18 @@ export function axisOf(
   id: string | undefined,
 ) {
   const axis = axes.find((a) => a.id === id);
-  if (!axis) return { scale: g.scale, low: g.low, high: g.high };
+  const bound = g.axes?.find((a) => a.id === id);
+  if (bound) return { scale: bound.scale, low: bound.low, high: bound.high };
+  if (!axis || axis.min === undefined || axis.max === undefined)
+    return { scale: g.scale, low: g.low, high: g.high };
   const { plot, horizontal } = g;
-  const span = axis.max - axis.min || 1;
+  const [min, max] = [axis.min, axis.max];
+  const span = max - min || 1;
   return {
-    low: axis.min,
-    high: axis.max,
+    low: min,
+    high: max,
     scale: (v: number) => {
-      const share = (v - axis.min) / span;
+      const share = (v - min) / span;
       return horizontal
         ? plot.x + share * plot.width
         : plot.y + plot.height * (1 - share);
@@ -165,6 +176,9 @@ export interface Handlers {
     type: 'click' | 'hover',
   ) => void;
   edit: (id: string) => void;
+  /** Keyboard handle of editable thresholds. */
+  editable?: (id: string) => boolean;
+  key?: (id: string, event: KeyboardEvent) => void;
 }
 
 export function renderBands(
@@ -250,7 +264,15 @@ export function renderReferenceLines(
       const share = where === 'start' ? 0 : where === 'center' ? 0.5 : 1;
       const anchor =
         where === 'start' ? 'start' : where === 'center' ? 'middle' : 'end';
-      return svg`<g class="reference ${line.draggable ? 'draggable' : ''}" data-ref=${line.id}
+      const editable = handlers.editable?.(line.id) ?? false;
+      return svg`<g class="reference ${line.draggable || editable ? 'draggable' : ''}" data-ref=${line.id}
+        role=${editable ? 'slider' : nothing}
+        tabindex=${editable ? '0' : nothing}
+        aria-label=${editable ? text || line.id : nothing}
+        aria-valuemin=${editable ? axis.low : nothing}
+        aria-valuemax=${editable ? axis.high : nothing}
+        aria-valuenow=${editable ? line.value : nothing}
+        @keydown=${editable ? (e: KeyboardEvent) => handlers.key?.(line.id, e) : nothing}
         data-severity=${line.severity ?? nothing}
         @pointerdown=${(e: PointerEvent) => handlers.down('line', line.id, e)}
         @pointerenter=${() => handlers.act('line', line.id, 'hover')}

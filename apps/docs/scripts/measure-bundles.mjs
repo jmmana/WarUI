@@ -91,6 +91,8 @@ const components = [
   'tour',
   'gauge',
   'alert-dialog',
+  'currency-input',
+  'masonry',
 ];
 const sizes = {
   measuredWith: `esbuild, minified, ES modules, tree-shaken`,
@@ -137,6 +139,28 @@ sizes.variants['masked-input'] = {
   loader: await measure(
     `import { loadMaskedInput } from '${comp}/masked-input/extras'; loadMaskedInput();`,
   ),
+};
+// Helpers a basic field never pays for: they are separate modules.
+sizes.variants['currency-input'] = {
+  formBinding: await measure(
+    `import { bindCurrencyForm } from '${comp}/currency-input/form-binding'; console.log(bindCurrencyForm);`,
+  ),
+  testUtils: await measure(
+    `import { warCurrencyTestUtils } from '${comp}/currency-input/currency-test-utils'; console.log(warCurrencyTestUtils);`,
+  ),
+  money: await measure(
+    `import { addMoney } from '${comp}/currency-input/money'; console.log(addMoney);`,
+  ),
+};
+// Packing alone, the helpers and the element: a page pays only for what it imports.
+sizes.variants['masonry'] = {
+  packingOnly: await measure(
+    `import { pack } from '${comp}/masonry/masonry-model'; console.log(pack);`,
+  ),
+  helpers: await measure(
+    `import { findOverlaps } from '${comp}/masonry/masonry-extras'; console.log(findOverlaps);`,
+  ),
+  element: await measure(eager('masonry')),
 };
 sizes.variants['sidebar'] = {
   loader: await measure(

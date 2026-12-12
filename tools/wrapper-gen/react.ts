@@ -127,9 +127,7 @@ ${registration}${avatarTypes ? `${avatarTypes}\n` : ''}import { createElement, f
 
 ${nativeTypeImport(element) || `type NativeElement = ${elementType};`}
 ${helper}
-export interface ${element.name}Props extends ${omitted} {
-${[...properties, ...events, ...slotProperties].join('\n')}
-}
+${[...properties, ...events, ...slotProperties].length === 0 ? `export type ${element.name}Props = ${omitted};` : `export interface ${element.name}Props extends ${omitted} {\n${[...properties, ...events, ...slotProperties].join('\n')}\n}`}
 
 export const ${element.name} = forwardRef<${element.nativeModule ? 'NativeElement' : 'HTMLElement'}, ${element.name}Props>(
   function ${element.name}(${destructure}, ref) {

@@ -11,3 +11,4 @@
 | #1762 · APPB-A06-F06 | L: Lit SSR renderer, semantic header, initial scroll synchronization; 10 component tests and lint/typecheck pass | GPT-6 | Browser CLS and Deno/Workers not measured; hydration integration follows in APPB-A10-F09 |
 | #1766 · APPB-A10-F03 | M: imperative methods and stable external store; React hook isolation, cleanup and focus tested (13 tests) | GPT-6 | Consumer must mount with the element ref; live demo uses the framework-neutral API |
 | #1766 · APPB-A10-F05 | M: route metadata replacement, Angular signals, DestroyRef cleanup and stale-route guard; 13 component/adapter tests pass | GPT-6 | Router integration is structural via connectRoute; updates render on Lit's next microtask |
+| #2298 · SCAT-A11-F06 | Implemented; tsc, ESLint, 536 component/docs tests and wrapper generation passed | GPT-6 (Codex) | None; README unchanged as requested |
