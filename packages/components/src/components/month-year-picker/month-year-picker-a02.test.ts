@@ -98,4 +98,54 @@ describe('WarMonthYearPicker A02 — Range Selection', () => {
       end: { year: 2025, month: 12 },
     });
   });
+
+  it('MONT-A02-F03 Hover preview of the span', async () => {
+    const el = await makeRange({
+      rangeHoverPreview: true,
+      previewClass: 'custom-preview',
+    });
+    const hovers: (WarMonthYearPickerRangeValue | null)[] = [];
+    el.addEventListener('war-hover-range-change', (e) => {
+      hovers.push(
+        (e as CustomEvent<{ range: WarMonthYearPickerRangeValue | null }>).detail
+          .range,
+      );
+    });
+
+    // No preview before start is picked
+    rangeCell(el, '2024-05')?.dispatchEvent(new MouseEvent('mouseenter'));
+    await el.updateComplete;
+    expect(rangeCell(el, '2024-05')?.classList.contains('custom-preview')).toBe(
+      false,
+    );
+
+    // Pick start -> hover June previews Mar..Jun
+    rangeCell(el, '2024-03')?.click();
+    await el.updateComplete;
+    rangeCell(el, '2024-06')?.dispatchEvent(new MouseEvent('mouseenter'));
+    await el.updateComplete;
+    expect(rangeCell(el, '2024-04')?.classList.contains('custom-preview')).toBe(
+      true,
+    );
+    expect(hovers.at(-1)).toEqual({
+      start: { year: 2024, month: 3 },
+      end: { year: 2024, month: 6 },
+    });
+
+    // Leaving grid emits null
+    el.shadowRoot
+      ?.querySelector('.myp-grid')
+      ?.dispatchEvent(new MouseEvent('mouseleave'));
+    await el.updateComplete;
+    expect(hovers.at(-1)).toBeNull();
+
+    // rangeHoverPreview=false applies no preview classes
+    el.rangeHoverPreview = false;
+    await el.updateComplete;
+    rangeCell(el, '2024-07')?.dispatchEvent(new MouseEvent('mouseenter'));
+    await el.updateComplete;
+    expect(rangeCell(el, '2024-07')?.classList.contains('custom-preview')).toBe(
+      false,
+    );
+  });
 });
