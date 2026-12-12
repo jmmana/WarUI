@@ -1,0 +1,982 @@
+import { css, html, nothing, type PropertyValues } from 'lit';
+import { repeat } from 'lit/directives/repeat.js';
+import { defineWarElement } from '../../base/registration.js';
+import { WarElement } from '../../base/war-element.js';
+import type {
+  WarDataListAccessor,
+  WarDataListCancelPolicy,
+  WarDataListDiff,
+  WarDataListDiffStrategy,
+  WarDataListErrorTemplate,
+  WarDataListItem,
+  WarDataListItemTemplate,
+  WarDataListKey,
+  WarDataListPatch,
+  WarDataListProvider,
+  WarDataListRequest,
+  WarDataListResponse,
+  WarDataListRetryPolicy,
+  WarDataListSource,
+  WarDataListState,
+  WarDataListTemplateResult,
+  WarDataListTrackingMode,
+} from './types.js';
+
+interface Row {
+  key: WarDataListKey;
+  token: object;
+  item: unknown;
+  index: number;
+  content?: WarDataListTemplateResult | string;
+  checksum?: string;
+}
+interface RequestRun {
+  source: WarDataListSource | WarDataListProvider;
+  provider: boolean;
+  request?: WarDataListRequest;
+  controller: AbortController;
+  cleanups: Set<() => void>;
+}
+
+/**
+ * Accessible keyed data binding with cancellable providers and streams.
+ *
+ * @tag war-data-list
+ */
+export class WarDataList extends WarElement {
+  static override properties = {
+    items: { attribute: false, noAccessor: true },
+    itemKey: { attribute: false },
+    itemTemplate: { attribute: false },
+    emptyTemplate: { attribute: false },
+    textField: { attribute: false },
+    valueField: { attribute: false },
+    descriptionField: { attribute: false },
+    ariaLabelField: { attribute: false },
+    trackingMode: { attribute: 'tracking-mode' },
+    observeMutations: { type: Boolean, attribute: 'observe-mutations' },
+    observationDepth: { type: Number, attribute: 'observation-depth' },
+    animateChanges: { type: Boolean, attribute: 'animate-changes' },
+    announceChanges: { type: Boolean, attribute: 'announce-changes' },
+    diffStrategy: { attribute: 'diff-strategy' },
+    selectedKeys: { attribute: false },
+    dataSource: { attribute: false },
+    dataProvider: { attribute: false },
+    loadingTemplate: { attribute: false },
+    errorTemplate: { attribute: false },
+    loadingDelay: { type: Number },
+    timeout: { type: Number },
+    retryPolicy: { attribute: false },
+    keepStaleOnError: { type: Boolean },
+    cancelPolicy: { attribute: 'cancel-policy' },
+    patchMode: { type: Boolean },
+    patchUpsert: { type: Boolean },
+    start: { type: Number },
+    count: { type: Number },
+    sort: { attribute: false },
+    filter: { attribute: false },
+    cursor: { attribute: false },
+    virtualize: { type: Boolean },
+    viewportStart: { type: Number },
+    viewportCount: { type: Number },
+  };
+  static override styles = [
+    WarElement.styles,
+    css`
+      :host {
+        display: block;
+      }
+      [role='list'] {
+        max-block-size: 24rem;
+        overflow: auto;
+      }
+      [role='listitem'] {
+        min-block-size: 2rem;
+        padding: 0.25rem;
+      }
+      .description {
+        display: block;
+      }
+      .sr-only {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+      }
+      .changed {
+        animation: arrive 160ms ease-out;
+      }
+      @keyframes arrive {
+        from {
+          opacity: 0.5;
+          transform: translateY(0.25rem);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .changed {
+          animation: none;
+        }
+      }
+    `,
+  ];
+
+  private rawItems: WarDataListItem[] = [];
+  private proxyItems?: WarDataListItem[];
+  private proxyDepth = -1;
+  private rows: Row[] = [];
+  private byKey = new Map<WarDataListKey, Row>();
+  private dirty = true;
+  private forced = new Set<WarDataListKey>();
+  private forceAll = false;
+  private sourceFromItems?: WarDataListSource;
+  private runs = new Set<RequestRun>();
+  private activeSource?: WarDataListSource;
+  private lastDiff: WarDataListDiff = {
+    inserted: [],
+    updated: [],
+    removed: [],
+    moved: [],
+  };
+  private showLoading = false;
+  private error: unknown;
+  private announcement = '';
+  private announcementAt = -Infinity;
+  private pendingPatches: WarDataListPatch[] = [];
+  private hasSnapshot = false;
+  private focusedKey?: WarDataListKey;
+  private restoreFocus = false;
+
+  declare itemKey?: WarDataListAccessor;
+  declare itemTemplate?: WarDataListItemTemplate;
+  declare emptyTemplate: WarDataListTemplateResult | string;
+  declare textField: WarDataListAccessor;
+  declare valueField: WarDataListAccessor;
+  declare descriptionField?: WarDataListAccessor;
+  declare ariaLabelField?: WarDataListAccessor;
+  declare trackingMode: WarDataListTrackingMode;
+  declare observeMutations: boolean;
+  declare observationDepth: number;
+  declare animateChanges: boolean;
+  declare announceChanges: boolean;
+  declare diffStrategy: WarDataListDiffStrategy;
+  declare selectedKeys: WarDataListKey[];
+  readonly renderCount = new Map<WarDataListKey, number>();
+  declare dataSource?: WarDataListSource;
+  declare dataProvider?: WarDataListProvider;
+  declare loadingTemplate: WarDataListTemplateResult | string;
+  declare errorTemplate?: WarDataListErrorTemplate;
+  declare loadingDelay: number;
+  declare timeout: number;
+  declare retryPolicy?: WarDataListRetryPolicy;
+  declare keepStaleOnError: boolean;
+  declare cancelPolicy: WarDataListCancelPolicy;
+  declare patchMode: boolean;
+  declare patchUpsert: boolean;
+  declare start: number;
+  declare count: number;
+  declare sort: unknown;
+  declare filter: unknown;
+  declare cursor: unknown;
+  total?: number;
+  nextCursor: unknown;
+  hasMore?: boolean;
+  dataState: WarDataListState = 'idle';
+  declare virtualize: boolean;
+  declare viewportStart: number;
+  declare viewportCount: number;
+
+  constructor() {
+    super();
+    this.emptyTemplate = 'No items';
+    this.textField = 'text';
+    this.valueField = 'value';
+    this.trackingMode = 'immutable';
+    this.observeMutations = false;
+    this.observationDepth = 4;
+    this.animateChanges = false;
+    this.announceChanges = false;
+    this.diffStrategy = 'reference';
+    this.selectedKeys = [];
+    this.loadingTemplate = 'Loading';
+    this.loadingDelay = 200;
+    this.timeout = 0;
+    this.keepStaleOnError = false;
+    this.cancelPolicy = 'latest';
+    this.patchMode = false;
+    this.patchUpsert = false;
+    this.start = 0;
+    this.count = 50;
+    this.virtualize = false;
+    this.viewportStart = 0;
+    this.viewportCount = 30;
+  }
+
+  get items(): WarDataListItem[] {
+    if (
+      this.trackingMode !== 'mutable' ||
+      !this.observeMutations ||
+      Object.isFrozen(this.rawItems)
+    )
+      return this.rawItems;
+    if (!this.proxyItems || this.proxyDepth !== this.observationDepth) {
+      this.proxyDepth = this.observationDepth;
+      const proxies = new WeakMap<object, object>();
+      const wrap = (value: object, depth: number): object => {
+        if (depth > this.observationDepth || Object.isFrozen(value))
+          return value;
+        const existing = proxies.get(value);
+        if (existing) return existing;
+        const proxy = new Proxy(value, {
+          get: (target, key, receiver): unknown => {
+            const result: unknown = Reflect.get(target, key, receiver);
+            const descriptor = Reflect.getOwnPropertyDescriptor(target, key);
+            if (
+              descriptor &&
+              !descriptor.configurable &&
+              'writable' in descriptor &&
+              !descriptor.writable
+            )
+              return result;
+            return result && typeof result === 'object'
+              ? wrap(result, depth + 1)
+              : result;
+          },
+          set: (target, key, value: unknown) => {
+            const changed = Reflect.get(target, key) !== value;
+            const ok = Reflect.set(target, key, value);
+            if (ok && changed && this.observeMutations) this.refresh();
+            return ok;
+          },
+          deleteProperty: (target, key) => {
+            const ok = Reflect.deleteProperty(target, key);
+            if (ok && this.observeMutations) this.refresh();
+            return ok;
+          },
+        });
+        proxies.set(value, proxy);
+        return proxy;
+      };
+      this.proxyItems = wrap(this.rawItems, 0) as WarDataListItem[];
+    }
+    return this.proxyItems;
+  }
+  set items(value: WarDataListItem[] | WarDataListSource) {
+    if (!Array.isArray(value)) {
+      this.sourceFromItems = value;
+      this.requestUpdate('items');
+      return;
+    }
+    if (value === this.rawItems || value === this.proxyItems) {
+      this.checkMutations();
+      return;
+    }
+    if (this.sourceFromItems) {
+      this.cancel('superseded');
+      this.state('idle');
+    }
+    this.sourceFromItems = undefined;
+    this.setItems(value);
+  }
+
+  private event(name: string, detail: unknown): void {
+    this.dispatchEvent(
+      new CustomEvent(name, { detail, bubbles: true, composed: true }),
+    );
+    this.emit(
+      name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`),
+      detail,
+    );
+  }
+  private setItems(items: WarDataListItem[]): void {
+    this.rawItems = items;
+    this.proxyItems = undefined;
+    this.dirty = true;
+    this.hasSnapshot = true;
+    this.requestUpdate('items');
+  }
+  /** Reads a dotted path, bracket-quoted property, or function; errors yield empty text. */
+  fieldAccessor(
+    item: WarDataListItem,
+    accessor: WarDataListAccessor | undefined,
+    index = 0,
+  ): unknown {
+    try {
+      if (typeof accessor === 'function') return accessor(item, index) ?? '';
+      if (!accessor) return '';
+      const parts = [
+        ...accessor.matchAll(
+          /([^.[\]]+)|\[\s*(?:"([^"]*)"|'([^']*)'|(\d+))\s*\]/g,
+        ),
+      ].map((match) => match[1] ?? match[2] ?? match[3] ?? match[4] ?? '');
+      let value: unknown = item;
+      for (const part of parts) {
+        if (
+          value == null ||
+          (typeof value !== 'object' && typeof value !== 'string')
+        )
+          return '';
+        value = (Object(value) as Record<string, unknown>)[part];
+      }
+      return value ?? '';
+    } catch (error) {
+      if ((import.meta as ImportMeta & { env?: { DEV?: boolean } }).env?.DEV)
+        console.warn('WarDataList accessor failed', error);
+      return '';
+    }
+  }
+  getKey(
+    item: WarDataListItem,
+    index = this.rawItems.indexOf(item),
+  ): WarDataListKey {
+    if (this.itemKey === undefined) return index;
+    const key = this.fieldAccessor(item, this.itemKey, index);
+    return typeof key === 'number' || typeof key === 'string' ? key : index;
+  }
+  getItemByKey(key: WarDataListKey): WarDataListItem {
+    return this.rawItems.find(
+      (item, index) => this.getKey(item, index) === key,
+    );
+  }
+  refresh(): void {
+    this.forceAll = true;
+    this.dirty = true;
+    this.requestUpdate();
+  }
+  refreshItem(key: WarDataListKey): void {
+    this.forced.add(key);
+    this.dirty = true;
+    this.requestUpdate();
+  }
+  private checksum(item: unknown): string | undefined {
+    try {
+      return JSON.stringify(item);
+    } catch {
+      return undefined;
+    }
+  }
+  private checkMutations(): void {
+    if (
+      this.trackingMode !== 'immutable' ||
+      !(import.meta as ImportMeta & { env?: { DEV?: boolean } }).env?.DEV
+    )
+      return;
+    if (
+      this.rows
+        .slice(0, 20)
+        .some((row) => row.checksum !== this.checksum(row.item))
+    ) {
+      console.warn(
+        'WarDataList immutable mode requires new item and array references.',
+      );
+    }
+  }
+  protected override willUpdate(changes: PropertyValues): void {
+    if (
+      changes.has('dataSource') ||
+      changes.has('dataProvider') ||
+      (changes.has('items') && this.sourceFromItems) ||
+      (this.dataProvider &&
+        ['start', 'count', 'sort', 'filter', 'cursor'].some((name) =>
+          changes.has(name),
+        ))
+    ) {
+      this.load();
+    }
+    const presentation = [
+      'textField',
+      'descriptionField',
+      'itemTemplate',
+      'itemKey',
+    ];
+    if (presentation.some((name) => changes.has(name))) {
+      this.forceAll = true;
+      this.dirty = true;
+    }
+    if (this.dirty) this.reconcile();
+    else this.checkMutations();
+  }
+  private reconcile(): void {
+    const previous = this.byKey;
+    const next = new Map<WarDataListKey, Row>();
+    const diff: WarDataListDiff = {
+      inserted: [],
+      updated: [],
+      removed: [],
+      moved: [],
+    };
+    this.restoreFocus =
+      this.shadowRoot?.activeElement?.getAttribute('role') === 'listitem';
+    this.rows = this.rawItems.map((item, index) => {
+      const key = this.getKey(item, index);
+      const duplicate = next.get(key);
+      if (duplicate)
+        this.event('keyCollision', {
+          key,
+          indices: [duplicate.index, index],
+          firstIndex: duplicate.index,
+          secondIndex: index,
+        });
+      const old = duplicate ? undefined : previous.get(key);
+      const row: Row = {
+        key,
+        token: old?.token ?? {},
+        item,
+        index,
+        content: old?.content,
+        checksum: old?.checksum,
+      };
+      const changed =
+        !old ||
+        old.item !== item ||
+        this.forceAll ||
+        this.forced.has(key) ||
+        (this.diffStrategy === 'shallow' &&
+          old.checksum !== this.checksum(item));
+      if (!duplicate) {
+        if (!old) diff.inserted.push(key);
+        else {
+          if (changed) diff.updated.push(key);
+          if (old.index !== index)
+            diff.moved.push({ key, from: old.index, to: index });
+        }
+        next.set(key, row);
+      }
+      if (changed || old?.index !== index) row.content = undefined;
+      if (
+        (import.meta as ImportMeta & { env?: { DEV?: boolean } }).env?.DEV ||
+        this.diffStrategy === 'shallow'
+      )
+        row.checksum = this.checksum(item);
+      return row;
+    });
+    for (const key of previous.keys())
+      if (!next.has(key)) {
+        diff.removed.push(key);
+        this.renderCount.delete(key);
+      }
+    this.byKey = next;
+    this.lastDiff = diff;
+    this.dirty = false;
+    this.forceAll = false;
+    this.forced.clear();
+    this.event('itemsChange', { items: this.rawItems, diff });
+    if (
+      this.announceChanges &&
+      (!this.patchMode || Date.now() - this.announcementAt >= 5000)
+    ) {
+      this.announcement = `${diff.inserted.length} added, ${diff.updated.length} updated, ${diff.removed.length} removed`;
+      this.announcementAt = Date.now();
+    }
+  }
+  private content(row: Row): WarDataListTemplateResult | string {
+    if (row.content === undefined) {
+      this.renderCount.set(row.key, (this.renderCount.get(row.key) ?? 0) + 1);
+      row.content =
+        this.itemTemplate?.(row.item, row.index) ??
+        html`${this.label(row)}${this.descriptionField ? html`<span class="description">${this.fieldAccessor(row.item, this.descriptionField, row.index)}</span>` : nothing}`;
+    }
+    return row.content;
+  }
+  private label(row: Row): string {
+    return String(
+      typeof row.item === 'object'
+        ? this.fieldAccessor(row.item, this.textField, row.index)
+        : (row.item ?? ''),
+    );
+  }
+  protected override updated(): void {
+    if (this.restoreFocus && this.focusedKey !== undefined) {
+      const index = this.rows.findIndex((row) => row.key === this.focusedKey);
+      this.shadowRoot
+        ?.querySelector<HTMLElement>(`[data-index="${index}"]`)
+        ?.focus({ preventScroll: true });
+    }
+    this.restoreFocus = false;
+  }
+  private keyboard(event: KeyboardEvent, row: Row): void {
+    const delta =
+      event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0;
+    if (delta || event.key === 'Home' || event.key === 'End') {
+      event.preventDefault();
+      const index =
+        event.key === 'Home'
+          ? 0
+          : event.key === 'End'
+            ? this.rows.length - 1
+            : Math.max(0, Math.min(this.rows.length - 1, row.index + delta));
+      if (this.virtualize)
+        this.viewportStart = Math.max(
+          0,
+          index - Math.floor(this.viewportCount / 2),
+        );
+      void this.updateComplete.then(() =>
+        this.shadowRoot
+          ?.querySelector<HTMLElement>(`[data-index="${index}"]`)
+          ?.focus(),
+      );
+    }
+    if (event.key === ' ' || event.key === 'Enter') {
+      event.preventDefault();
+      this.selectedKeys = [row.key];
+      this.event('valueChange', {
+        value: this.fieldAccessor(row.item, this.valueField, row.index),
+        key: row.key,
+      });
+    }
+  }
+  protected override render() {
+    const visible = this.virtualize
+      ? this.rows.slice(
+          this.viewportStart,
+          this.viewportStart + this.viewportCount,
+        )
+      : this.rows;
+    return html` ${(import.meta as ImportMeta & { env?: { DEV?: boolean } }).env?.DEV && this.itemKey === undefined ? html`<small>Index keys: set itemKey to preserve identity when reordering.</small>` : nothing}
+      <div
+        role="list"
+        aria-label="Items"
+        aria-busy=${String(this.dataState === 'loading')}
+      >
+        ${this.dataState === 'loading' && this.showLoading ? html`<div role="status"><span class="sr-only">Loading</span>${this.loadingTemplate}</div>` : nothing}
+        ${this.dataState === 'error' ? html`<div role="alert">${this.errorTemplate?.(this.error, () => this.retry()) ?? html`${this.error instanceof Error ? this.error.message : 'Unable to load items'} <button @click=${() => this.retry()}>Retry</button>`}</div>` : nothing}
+        ${
+          this.dataState !== 'error' || this.keepStaleOnError
+            ? repeat(
+                visible,
+                (row) => row.token,
+                (row) =>
+                  html` <div
+                    role="listitem"
+                    tabindex="0"
+                    data-index=${row.index}
+                    aria-label=${this.ariaLabelField ? String(this.fieldAccessor(row.item, this.ariaLabelField, row.index)) : this.label(row)}
+                    aria-current=${this.selectedKeys.includes(row.key) ? 'true' : 'false'}
+                    aria-setsize=${this.total ?? (this.dataProvider ? -1 : this.rows.length)}
+                    aria-posinset=${this.start + row.index + 1}
+                    class=${this.animateChanges && (this.lastDiff.inserted.includes(row.key) || this.lastDiff.updated.includes(row.key) || this.lastDiff.moved.some((move) => move.key === row.key)) ? 'changed' : ''}
+                    @focus=${() => {
+                      this.focusedKey = row.key;
+                    }}
+                    @keydown=${(event: KeyboardEvent) => this.keyboard(event, row)}
+                  >
+                    ${this.content(row)}
+                  </div>`,
+              )
+            : nothing
+        }
+        ${!this.rows.length && this.dataState !== 'loading' && this.dataState !== 'error' ? this.emptyTemplate : nothing}
+      </div>
+      ${
+        this.virtualize
+          ? html`<button
+                ?disabled=${this.viewportStart === 0}
+                @click=${() => {
+                  this.viewportStart = Math.max(
+                    0,
+                    this.viewportStart - this.viewportCount,
+                  );
+                }}
+              >
+                Previous items</button
+              ><button
+                ?disabled=${this.viewportStart + this.viewportCount >= this.rows.length}
+                @click=${() => {
+                  this.viewportStart += this.viewportCount;
+                }}
+              >
+                Next items
+              </button>`
+          : nothing
+      }
+      <span class="sr-only" aria-live="polite">${this.announcement}</span>`;
+  }
+
+  private state(state: WarDataListState): void {
+    if (this.dataState === state) return;
+    const previous = this.dataState;
+    this.dataState = state;
+    this.event('dataStateChange', { previous, state });
+    this.requestUpdate();
+  }
+  private cancel(reason: 'superseded' | 'manual' | 'unmount'): void {
+    for (const run of this.runs) {
+      run.controller.abort(reason);
+      for (const cleanup of run.cleanups) cleanup();
+      run.cleanups.clear();
+      this.event('dataAbort', { reason });
+    }
+    this.runs.clear();
+  }
+  abortPending(): void {
+    this.cancel('manual');
+    this.state(this.hasSnapshot ? 'ready' : 'idle');
+  }
+  override disconnectedCallback(): void {
+    this.cancel('unmount');
+    super.disconnectedCallback();
+  }
+  override connectedCallback(): void {
+    super.connectedCallback();
+    if (
+      this.hasUpdated &&
+      (this.dataSource || this.dataProvider || this.sourceFromItems)
+    )
+      this.load();
+  }
+  retry(): void {
+    this.cancel('superseded');
+    this.load();
+  }
+  private load(): void {
+    const source = this.dataProvider ?? this.dataSource ?? this.sourceFromItems;
+    if (!source) {
+      this.cancel('superseded');
+      this.state(this.hasSnapshot ? 'ready' : 'idle');
+      return;
+    }
+    if (!this.isConnected) return;
+    // Streams always have exactly one subscription, even with cancelPolicy=none.
+    if (
+      this.cancelPolicy === 'latest' ||
+      (this.activeSource &&
+        typeof this.activeSource === 'object' &&
+        ('subscribe' in this.activeSource ||
+          Symbol.asyncIterator in this.activeSource))
+    )
+      this.cancel('superseded');
+    this.activeSource = this.dataSource ?? this.sourceFromItems;
+    const run: RequestRun = {
+      source,
+      provider: !!this.dataProvider,
+      controller: new AbortController(),
+      cleanups: new Set(),
+    };
+    run.request = this.request(run);
+    this.runs.add(run);
+    this.showLoading = false;
+    this.state('loading');
+    const timer = setTimeout(() => {
+      if (this.runs.has(run) && this.dataState === 'loading') {
+        this.showLoading = true;
+        this.requestUpdate();
+      }
+    }, this.loadingDelay);
+    run.cleanups.add(() => clearTimeout(timer));
+    void this.attempt(run, 1);
+  }
+  private request(run: RequestRun): WarDataListRequest {
+    return {
+      start: this.start,
+      count: this.count,
+      sort: this.sort,
+      filter: this.filter,
+      cursor: this.cursor,
+      signal: run.controller.signal,
+    };
+  }
+  private finish(run: RequestRun): void {
+    for (const cleanup of run.cleanups) cleanup();
+    run.cleanups.clear();
+    this.runs.delete(run);
+  }
+  private accept(value: unknown): void {
+    if (!Array.isArray(value))
+      throw new TypeError('WarDataList source must return an array.');
+    this.setItems(value);
+    this.state('ready');
+    if (this.pendingPatches.length) {
+      const patches = this.pendingPatches.splice(0);
+      this.applyPatch(patches);
+    }
+  }
+  private async attempt(run: RequestRun, attempt: number): Promise<void> {
+    if (!this.runs.has(run)) return;
+    try {
+      const source = run.source;
+      const request = run.request!;
+      if (
+        !run.provider &&
+        source &&
+        typeof source === 'object' &&
+        ('subscribe' in source || Symbol.asyncIterator in source)
+      ) {
+        this.stream(run, source as WarDataListSource, attempt);
+        return;
+      }
+      this.event('dataRequest', { request, attempt });
+      let result: unknown;
+      if (run.provider) {
+        const provider = source as WarDataListProvider;
+        result =
+          typeof provider === 'function'
+            ? provider(request)
+            : provider.getData(request);
+      } else result = typeof source === 'function' ? source(request) : source;
+      if (this.timeout > 0)
+        result = Promise.race([
+          Promise.resolve(result),
+          new Promise((_, reject) => {
+            const timer = setTimeout(
+              () => reject(new Error('WarDataList request timeout')),
+              this.timeout,
+            );
+            run.cleanups.add(() => clearTimeout(timer));
+          }),
+        ]);
+      result = await result;
+      if (!this.runs.has(run)) return;
+      if (run.provider) {
+        const response = this.validateResponse(result, request.count);
+        this.total = response.total;
+        this.nextCursor = response.nextCursor;
+        this.hasMore = response.hasMore;
+        this.accept(response.items);
+        this.event('dataLoad', { request, response, attempt });
+      } else {
+        this.accept(result);
+        this.event('dataLoad', {
+          request,
+          response: { items: result },
+          attempt,
+        });
+      }
+      this.finish(run);
+    } catch (error) {
+      this.failure(run, error, attempt);
+    }
+  }
+  private validateResponse(value: unknown, count: number): WarDataListResponse {
+    if (
+      !value ||
+      typeof value !== 'object' ||
+      !('items' in value) ||
+      !Array.isArray(value.items)
+    )
+      throw new TypeError('Provider response.items must be an array.');
+    const response = value as WarDataListResponse;
+    if (
+      response.total !== undefined &&
+      (!Number.isFinite(response.total) ||
+        !Number.isInteger(response.total) ||
+        response.total < response.items.length)
+    )
+      throw new TypeError(
+        'Provider total must be a non-negative integer at least as large as items.length.',
+      );
+    if (response.hasMore !== undefined && typeof response.hasMore !== 'boolean')
+      throw new TypeError('Provider hasMore must be boolean.');
+    if (response.items.length > count) {
+      console.warn(
+        'WarDataList provider returned more items than requested; truncating.',
+      );
+      return {
+        ...response,
+        items: response.items.slice(0, Math.max(0, count)),
+      };
+    }
+    return response;
+  }
+  private failure(run: RequestRun, error: unknown, attempt: number): void {
+    if (!this.runs.has(run)) return;
+    const policy = this.retryPolicy;
+    const status =
+      error && typeof error === 'object' && 'status' in error
+        ? error.status
+        : undefined;
+    let allowed = status !== 404;
+    try {
+      allowed = policy?.retryOn?.(error) ?? allowed;
+    } catch {
+      allowed = false;
+    }
+    const willRetry = !!policy && attempt < policy.maxAttempts && allowed;
+    this.error = error;
+    const hadFocus = !!this.shadowRoot?.activeElement;
+    this.state('error');
+    this.event('dataError', { error, attempt, willRetry });
+    if (hadFocus)
+      void this.updateComplete.then(() =>
+        this.shadowRoot
+          ?.querySelector<HTMLButtonElement>('[role="alert"] button')
+          ?.focus(),
+      );
+    for (const cleanup of run.cleanups) cleanup();
+    run.cleanups.clear();
+    if (!willRetry) {
+      this.runs.delete(run);
+      return;
+    }
+    const jitter = Math.max(0, Math.min(1, policy.jitter ?? 0));
+    const delay =
+      Math.min(
+        policy.maxDelay ?? 30000,
+        (policy.baseDelay ?? 500) * 2 ** (attempt - 1),
+      ) *
+      (1 + jitter * (Math.random() * 2 - 1));
+    const schedule = () => {
+      const timer = setTimeout(() => {
+        if (!this.runs.has(run)) return;
+        this.state('loading');
+        void this.attempt(run, attempt + 1);
+      }, delay);
+      run.cleanups.add(() => clearTimeout(timer));
+    };
+    if (policy.waitForOnline && !navigator.onLine) {
+      window.addEventListener('online', schedule, { once: true });
+      run.cleanups.add(() => window.removeEventListener('online', schedule));
+    } else schedule();
+  }
+  private stream(
+    run: RequestRun,
+    source: WarDataListSource,
+    attempt: number,
+  ): void {
+    let completed = false;
+    let frame: number | undefined;
+    let snapshot: unknown;
+    let patches: WarDataListPatch[] = [];
+    const flush = () => {
+      frame = undefined;
+      if (!this.runs.has(run)) return;
+      try {
+        if (this.patchMode) {
+          this.applyPatch(patches);
+          patches = [];
+        } else this.accept(snapshot);
+      } catch (error) {
+        fail(error);
+        return;
+      }
+      if (completed) {
+        this.state('complete');
+        this.finish(run);
+      }
+    };
+    const next = (value: unknown) => {
+      if (completed || !this.runs.has(run)) return;
+      if (this.patchMode) {
+        if (!Array.isArray(value)) {
+          fail(new TypeError('Patch stream must emit arrays.'));
+          return;
+        }
+        patches.push(...(value as WarDataListPatch[]));
+      } else snapshot = value;
+      frame ??= requestAnimationFrame(flush);
+    };
+    const fail = (error: unknown) => {
+      if (completed || !this.runs.has(run)) return;
+      completed = true;
+      this.failure(run, error, attempt);
+    };
+    const complete = () => {
+      if (completed || !this.runs.has(run)) return;
+      completed = true;
+      if (frame === undefined) {
+        this.state('complete');
+        this.finish(run);
+      }
+    };
+    run.cleanups.add(() => {
+      if (frame !== undefined) cancelAnimationFrame(frame);
+    });
+    if (typeof source === 'object' && 'subscribe' in source) {
+      const subscription = source.subscribe({ next, error: fail, complete });
+      const cleanup = () => {
+        if (typeof subscription === 'function') subscription();
+        else subscription?.unsubscribe();
+      };
+      if (!this.runs.has(run) || completed) cleanup();
+      else run.cleanups.add(cleanup);
+    } else if (typeof source === 'object' && Symbol.asyncIterator in source) {
+      const iterator = source[Symbol.asyncIterator]();
+      run.cleanups.add(() => {
+        void iterator.return?.().catch(() => undefined);
+      });
+      void (async () => {
+        try {
+          while (this.runs.has(run) && !completed) {
+            const result = await iterator.next();
+            if (result.done) {
+              complete();
+              break;
+            }
+            next(result.value);
+          }
+        } catch (error) {
+          fail(error);
+        }
+      })();
+    }
+  }
+
+  applyPatch(ops: WarDataListPatch[]): void {
+    if (!Array.isArray(ops)) {
+      this.event('patchError', {
+        error: new TypeError('Patches must be an array'),
+        ops,
+      });
+      return;
+    }
+    if (!this.hasSnapshot && this.dataState === 'loading') {
+      this.pendingPatches.push(...ops);
+      return;
+    }
+    const next = [...this.rawItems];
+    for (const op of ops) {
+      try {
+        if (!op || !['add', 'update', 'remove', 'move'].includes(op.type))
+          throw new Error('Invalid patch type');
+        const index = next.findIndex(
+          (item, i) => this.getKey(item, i) === op.key,
+        );
+        const destination = Math.max(
+          0,
+          Math.min(
+            next.length,
+            Number.isFinite(op.index) ? Math.trunc(op.index!) : next.length,
+          ),
+        );
+        if (op.type === 'add') {
+          if (op.item === undefined) throw new Error('Add requires an item');
+          if (this.getKey(op.item, destination) !== op.key)
+            throw new Error('Patch key must match item key');
+          if (index >= 0 && !this.patchUpsert)
+            throw new Error('Duplicate patch key');
+          if (index >= 0) next[index] = op.item;
+          else next.splice(destination, 0, op.item);
+        } else {
+          if (index < 0) throw new Error('Unknown patch key');
+          if (op.type === 'remove') next.splice(index, 1);
+          if (op.type === 'move') {
+            const [item] = next.splice(index, 1);
+            next.splice(Math.min(destination, next.length), 0, item);
+          }
+          if (op.type === 'update') {
+            const item =
+              op.item ??
+              (op.changes &&
+              typeof next[index] === 'object' &&
+              next[index] !== null
+                ? { ...(next[index]), ...op.changes }
+                : undefined);
+            if (item === undefined || this.getKey(item, index) !== op.key)
+              throw new Error(
+                'Update requires an item with the same key or object changes',
+              );
+            next[index] = item;
+          }
+        }
+      } catch (error) {
+        this.event('patchError', { op, error });
+      }
+    }
+    this.setItems(next);
+  }
+}
+
+defineWarElement('data-list', WarDataList);
