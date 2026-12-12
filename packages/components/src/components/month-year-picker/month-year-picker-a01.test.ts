@@ -346,4 +346,36 @@ describe('WarMonthYearPicker A01 — Core Selection Modes', () => {
     expect(c.getMode()).toBe('half-year');
     expect(warnSpy).toHaveBeenCalled();
   });
+
+  it('MONT-A01-F09 Runtime mode switching via property and method', async () => {
+    const el = await make({ open: true });
+    const modeEvents: { previousMode: string; mode: string; source: string }[] = [];
+    el.addEventListener('war-mode-change', (e) => {
+      modeEvents.push(
+        (e as CustomEvent<{ previousMode: string; mode: string; source: string }>).detail,
+      );
+    });
+
+    expect(el.setMode('quarter')).toBe(true);
+    expect(el.getMode()).toBe('quarter');
+    await el.updateComplete;
+    expect(el.open).toBe(true);
+    expect(pickerCells(el)).toHaveLength(4);
+    expect(modeEvents[0]).toEqual({
+      previousMode: 'month-year',
+      mode: 'quarter',
+      source: 'api',
+    });
+
+    // Bound mode prop change emits source: 'prop'
+    el.mode = 'half-year';
+    await el.updateComplete;
+    expect(el.getMode()).toBe('half-year');
+    expect(pickerCells(el)).toHaveLength(2);
+    expect(modeEvents[1]).toEqual({
+      previousMode: 'quarter',
+      mode: 'half-year',
+      source: 'prop',
+    });
+  });
 });
