@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calendarCalendarWindows, calendarApplySpecialDays, calendarHolidayLabel, calendarHolidayWindows, calendarHolidaysOn, calendarBlackoutsAt, calendarIsBlackout, calendarIsDateDisabled, calendarValidateSelection, calendarGotoDate, calendarNavEnabled, calendarConstrainToWorking, calendarSnapIntoWorking, calendarResourceWindows, calendarIsWorkingDay, calendarVisibleWeekdays, calendarIsShadedDay, calendarNonWorkingSegments, calendarBusinessWindows, calendarRepeatedHourLabel, calendarResolveDstAmbiguity, calendarDstTransition, calendarResolveDstGap, calendarAxisOrder, calendarSwapZones, calendarZonePickerOptions, calendarFloatingInstant, calendarFloatingView, calendarWallToInstants, calendarEventZoneAria, calendarEventZoneView, calendarInstantToWall, calendarSetDisplayZone, calendarZoneAxisLabel, calendarZoneOffsetMinutes, calendarLeadingDays, calendarResolveWeekStart, calendarWeekdayOrder, calendarWeekRange } from './availability.js';
+import { calendarExpandAvailability, calendarCalendarWindows, calendarApplySpecialDays, calendarHolidayLabel, calendarHolidayWindows, calendarHolidaysOn, calendarBlackoutsAt, calendarIsBlackout, calendarIsDateDisabled, calendarValidateSelection, calendarGotoDate, calendarNavEnabled, calendarConstrainToWorking, calendarSnapIntoWorking, calendarResourceWindows, calendarIsWorkingDay, calendarVisibleWeekdays, calendarIsShadedDay, calendarNonWorkingSegments, calendarBusinessWindows, calendarRepeatedHourLabel, calendarResolveDstAmbiguity, calendarDstTransition, calendarResolveDstGap, calendarAxisOrder, calendarSwapZones, calendarZonePickerOptions, calendarFloatingInstant, calendarFloatingView, calendarWallToInstants, calendarEventZoneAria, calendarEventZoneView, calendarInstantToWall, calendarSetDisplayZone, calendarZoneAxisLabel, calendarZoneOffsetMinutes, calendarLeadingDays, calendarResolveWeekStart, calendarWeekdayOrder, calendarWeekRange } from './availability.js';
 
 describe('first day of the week (CALE-A14-F01)', () => {
   it('option overrides locale; unset uses the locale default', () => {
@@ -261,5 +261,16 @@ describe('named working calendars (CALE-A14-F19)', () => {
   });
   it('detects cycles', () => {
     expect(calendarCalendarWindows(cals, 'a', 1).cycle).toBe(true);
+  });
+});
+
+describe('recurring availability exceptions (CALE-A14-F20)', () => {
+  it('expands a weekly rule and removes exceptions', () => {
+    const rule = { date: '2024-06-07', recurrence: 'FREQ=WEEKLY;BYDAY=FR', exceptions: ['2024-06-14'] };
+    expect(calendarExpandAvailability(rule, '2024-06-01', '2024-06-30')).toEqual(['2024-06-07', '2024-06-21', '2024-06-28']);
+  });
+  it('handles one-off rules', () => {
+    expect(calendarExpandAvailability({ date: '2024-06-07' }, '2024-06-01', '2024-06-30')).toEqual(['2024-06-07']);
+    expect(calendarExpandAvailability({ date: '2024-06-07', exceptions: ['2024-06-07'] }, '2024-06-01', '2024-06-30')).toEqual([]);
   });
 });

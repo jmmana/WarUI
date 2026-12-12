@@ -1,3 +1,5 @@
+import { calendarAllDayOccurrences } from './recurrence-ui.js';
+
 /** Pure helpers for time zones, working time, week numbering and availability (A14). */
 
 const WEEK_START_BY_REGION: Readonly<Record<string, number>> = {
@@ -535,4 +537,20 @@ export function calendarCalendarWindows(calendars: readonly CalendarWorkingCalen
     id = cal.parentId;
   }
   return { windows: [], chain, cycle: false };
+}
+
+export interface CalendarAvailabilityRule {
+  /** Start day `YYYY-MM-DD`. */
+  date: string;
+  /** Optional RRULE such as `FREQ=WEEKLY;BYDAY=FR`. */
+  recurrence?: string;
+  /** Dates removed from the series. */
+  exceptions?: readonly string[];
+}
+
+/** Expands an availability rule (special day or blackout) to concrete dates within `[from, to]`. */
+export function calendarExpandAvailability(rule: CalendarAvailabilityRule, from: string, to: string): string[] {
+  const exceptions = new Set(rule.exceptions ?? []);
+  if (rule.recurrence === undefined) return rule.date >= from && rule.date <= to && !exceptions.has(rule.date) ? [rule.date] : [];
+  return calendarAllDayOccurrences(rule.recurrence, rule.date, from, to, [...exceptions]);
 }
