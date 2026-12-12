@@ -217,4 +217,36 @@ describe('WarMonthYearPicker A02 — Range Selection', () => {
       end: null,
     });
   });
+
+  it('MONT-A02-F06 Single-unit ranges (start equals end)', async () => {
+    const el = await makeRange({ allowSingleUnitRange: true });
+    rangeCell(el, '2024-04')?.click();
+    await el.updateComplete;
+    rangeCell(el, '2024-04')?.click();
+    await el.updateComplete;
+    expect(el.getRangeValue()).toEqual({
+      start: { year: 2024, month: 4 },
+      end: { year: 2024, month: 4 },
+    });
+    expect(rangeCell(el, '2024-04')?.getAttribute('data-range-state')).toBe(
+      'single',
+    );
+
+    // Disabled: same-month pick rejected, no rangeCommit
+    el.allowSingleUnitRange = false;
+    el.clearRange();
+    await el.updateComplete;
+    let commits = 0;
+    const rejected: string[] = [];
+    el.addEventListener('war-range-commit', () => commits++);
+    el.addEventListener('war-range-rejected', (e) => {
+      rejected.push((e as CustomEvent<{ reason: string }>).detail.reason);
+    });
+    rangeCell(el, '2024-05')?.click();
+    await el.updateComplete;
+    rangeCell(el, '2024-05')?.click();
+    await el.updateComplete;
+    expect(commits).toBe(0);
+    expect(rejected).toEqual(['single-unit-disallowed']);
+  });
 });
