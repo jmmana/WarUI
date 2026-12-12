@@ -146,4 +146,37 @@ export const markdownSpecsA02: Record<string, MarkdownSpec> = {
       events: ['war-linkcreate'],
     },
   ],
+  'MARK-A02-F07': [
+    'Footnotes',
+    'References render as superscript links numbered by first use. The footnote section lists the definitions with back-links. A reference used twice gets two back-links. A reference with no definition stays literal text.',
+    {
+      value:
+        'Second[^b] was defined first, first[^a] was referenced first.\n\n[^b]: Defined first, numbered second... no, numbered by reference.\n[^a]: A note\n\n    with two paragraphs.\n[^unused]: Omitted from the section.\n',
+      props: { mode: 'split' },
+      actions: {
+        'Prefix p1-': (e) => {
+          e.extensions = {
+            footnotes: { idPrefix: 'p1-', sectionLabel: 'Notes' },
+          };
+        },
+        'Default ids': (e) => {
+          e.extensions = undefined;
+        },
+        'Show getFootnotes()': (e) => {
+          e.dataset['notes'] = JSON.stringify(
+            (
+              e.getFootnotes() as {
+                label: string;
+                number: number;
+                refCount: number;
+              }[]
+            ).map((n) => [n.label, n.number, n.refCount]),
+          );
+        },
+        'Footnotes off': (e) => {
+          e.extensions = { footnotes: false };
+        },
+      },
+    },
+  ],
 };

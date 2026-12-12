@@ -311,3 +311,45 @@ test('MARK-A02-F06 angle autolinks always work, bare URLs need the extension, un
   await el.updateComplete;
   expect(el.getHtml()).toContain('rel="nofollow"');
 });
+
+test('MARK-A02-F07 footnotes number by first reference, prefix ids, omit unreferenced definitions and report getFootnotes()', async () => {
+  const src =
+    'B[^b] then A[^a] and B again[^B] and self[^s] and a ghost[^none].\n\n| c |\n| - |\n| cell[^t] |\n\n[^a]: First *note*.\n\n    Second paragraph.\n\n    - item\n\n[^b]: Bee.\n[^s]: Loops to [^s].\n[^t]: In table.\n[^unused]: Never used.\n';
+  const el = await mdMake({ dialect: 'gfm', defaultValue: src });
+  let html = el.getHtml();
+  const order = [...html.matchAll(/id="fn-([a-z]+)"/g)].map((m) => m[1]);
+  expect(order).toEqual(['b', 'a', 's', 't']);
+  expect(html).toContain(
+    '<sup class="footnote-ref"><a href="#fn-b" id="fnref-b" role="doc-noteref">1</a></sup>',
+  );
+  expect(html).toContain('id="fnref-b-2"');
+  expect(html).toContain('[^none]');
+  expect(html).not.toContain('Never used');
+  expect(html).toContain('<p>Second paragraph.</p>');
+  expect(html).toContain('<li>item</li>');
+  expect(html).toContain('aria-label="Footnotes"');
+  expect(html).toContain('class="footnote-back"');
+  const notes = el.getFootnotes();
+  expect(notes.map((n) => [n.label, n.number, n.refCount])).toEqual([
+    ['b', 1, 2],
+    ['a', 2, 1],
+    ['s', 3, 2],
+    ['t', 4, 1],
+  ]);
+  expect(notes[0]!.node.t).toBe('footdef');
+  el.extensions = { footnotes: { idPrefix: 'p1-', sectionLabel: 'Notes' } };
+  await el.updateComplete;
+  html = el.getHtml();
+  expect(html).toContain('href="#p1-fn-b" id="p1-fnref-b"');
+  expect(html).toContain('id="p1-fn-a"');
+  expect(html).toContain('aria-label="Notes"');
+  expect(html).not.toContain('id="fn-');
+  el.extensions = { footnotes: false };
+  await el.updateComplete;
+  expect(el.getHtml()).toContain('[^b]');
+  expect(el.getFootnotes()).toEqual([]);
+  el.dialect = 'commonmark';
+  el.extensions = undefined;
+  await el.updateComplete;
+  expect(el.getHtml()).not.toContain('footnote');
+});

@@ -72,6 +72,7 @@ export interface MdExtOptionMap {
   strikethrough: { singleTilde: boolean };
   taskLists: { interactive: boolean };
   autolinks: { protocols: string[] };
+  footnotes: { idPrefix: string; sectionLabel: string };
   tables: {
     alignmentMode: 'class' | 'attribute' | 'style';
     scrollable: boolean;
@@ -88,6 +89,7 @@ export const mdDefaultOptions: MdExtOptionMap = {
   strikethrough: { singleTilde: false },
   taskLists: { interactive: false },
   autolinks: { protocols: ['http', 'https'] },
+  footnotes: { idPrefix: '', sectionLabel: 'Footnotes' },
   tables: { alignmentMode: 'class', scrollable: true, label: 'Table' },
 };
 

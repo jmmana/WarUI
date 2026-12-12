@@ -52,6 +52,12 @@ export interface MdRendered {
   html: string;
   doc: MdDocument;
   headings: { level: number; text: string; id: string; line: number }[];
+  footnotes: {
+    label: string;
+    number: number;
+    refCount: number;
+    node: Extract<MdBlock, { t: 'footdef' }>;
+  }[];
 }
 
 interface Ctx {
@@ -60,6 +66,8 @@ interface Ctx {
   ids: Map<string, number>;
   headings: MdRendered['headings'];
   footOrder: string[];
+  footRefs: Map<string, number>;
+  defs: Extract<MdBlock, { t: 'footdef' }>[];
   report: MdSanitizeReport;
 }
 
@@ -136,6 +144,10 @@ export function mdRenderDoc(
     ids: new Map(),
     headings: [],
     footOrder: [],
+    footRefs: new Map(),
+    defs: doc.blocks.filter(
+      (b): b is Extract<MdBlock, { t: 'footdef' }> => b.t === 'footdef',
+    ),
     report: opts.report ?? {
       removedTags: [],
       removedAttributes: [],
@@ -149,24 +161,38 @@ export function mdRenderDoc(
     ctx,
     false,
   );
-  const defs = opts.keepAll
-    ? []
-    : doc.blocks.filter(
-        (b): b is Extract<MdBlock, { t: 'footdef' }> => b.t === 'footdef',
-      );
+  const defs = opts.keepAll ? [] : ctx.defs;
+  const footnotes: MdRendered['footnotes'] = [];
   if (ctx.footOrder.length) {
-    const items = ctx.footOrder
-      .map((id, i) => {
-        const def = defs.find((d) => d.id === id);
-        const body = def ? blocks(def.children, ctx, true) : '';
-        return `<li id="fn-${mdEscape(id)}" data-footnote="${i + 1}">${body} <a href="#fnref-${mdEscape(id)}" class="footnote-back" aria-label="Back to reference ${i + 1}">↩</a></li>`;
-      })
-      .join('');
-    html += `<section class="footnotes" role="doc-endnotes"><hr><ol>${items}</ol></section>`;
+    const fn = doc.dialect.options.footnotes;
+    const pre = mdEscape(fn.idPrefix);
+    let items = '';
+    // Definitions may reference further footnotes, so the order grows while rendering.
+    for (let i = 0; i < ctx.footOrder.length; i++) {
+      const key = ctx.footOrder[i]!;
+      const def = defs.find((d) => d.id.toLowerCase() === key);
+      const body = def ? blocks(def.children, ctx, false) : '';
+      const refs = ctx.footRefs.get(key) ?? 1;
+      const id = mdEscape(def?.id ?? key);
+      const backs = Array.from({ length: refs }, (_, r) => {
+        const target =
+          r === 0 ? `${pre}fnref-${id}` : `${pre}fnref-${id}-${r + 1}`;
+        return `<a href="#${target}" class="footnote-back" role="doc-backlink" aria-label="Back to reference ${i + 1}${refs > 1 ? `-${r + 1}` : ''}">↩${r > 0 ? `<sup>${r + 1}</sup>` : ''}</a>`;
+      }).join(' ');
+      items += `<li id="${pre}fn-${id}" data-footnote="${i + 1}">${body} ${backs}</li>`;
+      if (def)
+        footnotes.push({
+          label: def.id,
+          number: i + 1,
+          refCount: refs,
+          node: def,
+        });
+    }
+    html += `<section class="footnotes" role="doc-endnotes" aria-label="${mdEscape(fn.sectionLabel)}"><hr><ol>${items}</ol></section>`;
   }
   if (opts.html === 'allowlist')
     html = mdSanitizeHtml(html, RENDERED, ctx.report);
-  return { html, doc, headings: ctx.headings };
+  return { html, doc, headings: ctx.headings, footnotes };
 }
 
 function attrLine(b: MdBlock, ctx: Ctx): string {
@@ -339,12 +365,19 @@ function inline(n: MdInline, ctx: Ctx): string {
           return mdEscape(n.v);
       }
     case 'footref': {
-      let idx = ctx.footOrder.indexOf(n.id);
+      const key = n.id.toLowerCase();
+      const def = ctx.defs.find((d) => d.id.toLowerCase() === key);
+      if (!def) return mdEscape(`[^${n.id}]`);
+      let idx = ctx.footOrder.indexOf(key);
       if (idx < 0) {
-        ctx.footOrder.push(n.id);
+        ctx.footOrder.push(key);
         idx = ctx.footOrder.length - 1;
       }
-      return `<sup class="footnote-ref"><a href="#fn-${mdEscape(n.id)}" id="fnref-${mdEscape(n.id)}" role="doc-noteref">${idx + 1}</a></sup>`;
+      const count = (ctx.footRefs.get(key) ?? 0) + 1;
+      ctx.footRefs.set(key, count);
+      const pre = mdEscape(ctx.doc.dialect.options.footnotes.idPrefix);
+      const id = mdEscape(def.id);
+      return `<sup class="footnote-ref"><a href="#${pre}fn-${id}" id="${pre}fnref-${id}${count > 1 ? `-${count}` : ''}" role="doc-noteref">${idx + 1}</a></sup>`;
     }
     case 'math':
       return `<span class="math math-inline" data-math>${mdEscape(n.v)}</span>`;

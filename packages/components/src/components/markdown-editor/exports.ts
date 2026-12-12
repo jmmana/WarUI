@@ -9,6 +9,7 @@ export {
   type WarMarkdownEditorExtensionName,
   type WarMarkdownEditorExtensionOptions,
   type WarMarkdownEditorExtensions,
+  type WarMarkdownEditorFootnote,
   type WarMarkdownEditorHtmlPolicy,
   type WarMarkdownEditorResolvedDialect,
   type WarMarkdownEditorKeyBindings,

@@ -28,6 +28,7 @@ import {
 import { mdDefaultProtocols, mdEscape } from './md-sanitize.js';
 import {
   mdRenderDoc,
+  type MdRendered,
   type MdHtmlPolicy,
   type MdRenderOptions,
 } from './md-render.js';
@@ -60,6 +61,7 @@ export interface WarMarkdownEditorResolvedDialect {
   options: MdExtOptionMap;
 }
 export type WarMarkdownEditorExtensions = MdExtensionConfig;
+export type WarMarkdownEditorFootnote = MdRendered['footnotes'][number];
 export type WarMarkdownEditorExtensionOptions = MdExtOptionMap;
 
 export interface WarMarkdownEditorChangeDetail {
@@ -1841,6 +1843,13 @@ export class WarMarkdownEditor extends WarElement {
   /** The sanitised HTML the preview shows for the current value. */
   getHTML(): string {
     return mdRenderDoc(this.parsed, this.#renderOptions(false)).html;
+  }
+
+  /** The referenced footnotes in numbering order: label, number, reference count and AST node. */
+  getFootnotes(): WarMarkdownEditorFootnote[] {
+    return mdRenderDoc(this.parsed, this.#renderOptions(false)).footnotes.map(
+      (f) => ({ ...f }),
+    );
   }
 
   /** Alias of getHTML(). */
