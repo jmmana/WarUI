@@ -132,3 +132,37 @@ export function calendarEventZoneView(event: CalendarZonedEvent, displayZone: st
 export function calendarEventZoneAria(view: CalendarEventZoneView): string {
   return view.originalLabel === null ? view.startWall.slice(11) : `${view.startWall.slice(11)}, originally ${view.originalLabel}`;
 }
+
+/** All instants whose wall clock in `timeZone` equals `wall` (`YYYY-MM-DDTHH:mm`): none in a DST gap, two when repeated. */
+export function calendarWallToInstants(wall: string, timeZone: string): Date[] {
+  const [d = '', t = '00:00'] = wall.split('T');
+  const [y, mo, da] = d.split('-').map(Number) as [number, number, number];
+  const [h, mi] = t.split(':').map(Number) as [number, number];
+  const naive = Date.UTC(y, mo - 1, da, h, mi);
+  const out = new Map<number, Date>();
+  const offsets = new Set<number>();
+  for (const probe of [naive - 86_400_000, naive, naive + 86_400_000]) offsets.add(calendarZoneOffsetMinutes(new Date(probe), timeZone));
+  for (const o of offsets) {
+    const cand = new Date(naive - o * 60_000);
+    if (calendarInstantToWall(cand, timeZone) === wall) out.set(cand.getTime(), cand);
+  }
+  return [...out.values()].sort((a, b) => a.getTime() - b.getTime());
+}
+
+export interface CalendarFloatingView {
+  /** Wall time shown, identical in every display zone. */
+  wall: string;
+  floating: true;
+  /** Indicator text for the event. */
+  indicator: string;
+}
+
+/** A floating event keeps its wall time in every zone and carries a visible indicator. */
+export function calendarFloatingView(wall: string): CalendarFloatingView {
+  return { wall, floating: true, indicator: 'Floating time' };
+}
+
+/** Resolves a floating wall time to an instant in the viewer zone (first match, null inside a gap). */
+export function calendarFloatingInstant(wall: string, viewerZone: string): Date | null {
+  return calendarWallToInstants(wall, viewerZone)[0] ?? null;
+}

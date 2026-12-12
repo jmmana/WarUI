@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calendarEventZoneAria, calendarEventZoneView, calendarInstantToWall, calendarSetDisplayZone, calendarZoneAxisLabel, calendarZoneOffsetMinutes, calendarLeadingDays, calendarResolveWeekStart, calendarWeekdayOrder, calendarWeekRange } from './availability.js';
+import { calendarFloatingInstant, calendarFloatingView, calendarWallToInstants, calendarEventZoneAria, calendarEventZoneView, calendarInstantToWall, calendarSetDisplayZone, calendarZoneAxisLabel, calendarZoneOffsetMinutes, calendarLeadingDays, calendarResolveWeekStart, calendarWeekdayOrder, calendarWeekRange } from './availability.js';
 
 describe('first day of the week (CALE-A14-F01)', () => {
   it('option overrides locale; unset uses the locale default', () => {
@@ -56,5 +56,20 @@ describe('event zone vs display zone (CALE-A14-F03)', () => {
     const bad = calendarEventZoneView({ ...e, startTimeZone: 'Bad/Zone' }, 'Europe/Paris');
     expect(bad.invalidZone).toBe(true);
     expect(bad.startWall).toBe('2024-06-03T03:00');
+  });
+});
+
+describe('floating times (CALE-A14-F04)', () => {
+  it('keeps the same wall time while the instant changes with the viewer zone', () => {
+    const v = calendarFloatingView('2024-06-03T09:00');
+    expect(v.wall).toBe('2024-06-03T09:00');
+    const ny = calendarFloatingInstant(v.wall, 'America/New_York');
+    const tk = calendarFloatingInstant(v.wall, 'Asia/Tokyo');
+    expect(ny?.toISOString()).toBe('2024-06-03T13:00:00.000Z');
+    expect(tk?.toISOString()).toBe('2024-06-03T00:00:00.000Z');
+  });
+  it('finds no instant in a gap and two in a repeated hour', () => {
+    expect(calendarWallToInstants('2024-03-10T02:30', 'America/New_York')).toHaveLength(0);
+    expect(calendarWallToInstants('2024-11-03T01:30', 'America/New_York')).toHaveLength(2);
   });
 });

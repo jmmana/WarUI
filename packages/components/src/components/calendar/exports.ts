@@ -225,6 +225,10 @@ export {
   type CalendarRecurringUpdate as WarCalendarRecurringUpdate,
 } from '../../calendar/editor-rules.js';
 export {
+  calendarFloatingInstant,
+  calendarFloatingView,
+  calendarWallToInstants,
+  type CalendarFloatingView as WarCalendarFloatingView,
   calendarEventZoneAria,
   calendarEventZoneView,
   type CalendarEventZoneView as WarCalendarEventZoneView,
