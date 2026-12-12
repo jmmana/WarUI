@@ -39,6 +39,25 @@ import {
 import { TreeEditing, type TreeEditingProps } from './tree-editing.js';
 import { TreeServer, type TreeServerProps } from './tree-server.js';
 import {
+  TreeIo,
+  type TreeExportAdapter,
+  type TreeExportFormat,
+  type TreeExportOptions,
+  type TreeExportScope,
+  type TreeIoProps,
+} from './tree-io.js';
+import { TreeImport, type TreeImportOptions } from './tree-import.js';
+import { TreePrint, type TreePrintOptions } from './tree-print.js';
+import {
+  TreeState,
+  treeDecodeState,
+  treeEncodeState,
+  type TreeGridState,
+  type TreeSetStateOptions,
+  type TreeStatePart,
+  type TreeStateProps,
+} from './tree-state.js';
+import {
   TreeScale,
   type TreeScaleProps,
   type TreeScrollToNodeOptions,
@@ -224,6 +243,10 @@ export class WarTreeGrid extends WarElement {
     ...TreeRows.properties,
     ...TreeScale.properties,
     ...TreeServer.properties,
+    ...TreeIo.properties,
+    ...TreeImport.properties,
+    ...TreePrint.properties,
+    ...TreeState.properties,
     totalRootCount: { attribute: 'total-root-count', type: Number },
   };
 
@@ -254,6 +277,10 @@ export class WarTreeGrid extends WarElement {
   readonly rowx: TreeRows;
   readonly scale: TreeScale;
   readonly server: TreeServer;
+  readonly io: TreeIo;
+  readonly importer: TreeImport;
+  readonly printer: TreePrint;
+  readonly viewState: TreeState;
   private bodyScroll = 0;
   private colKeep: Set<number> | undefined;
   private lastData: readonly unknown[] | null | undefined;
@@ -302,6 +329,10 @@ export class WarTreeGrid extends WarElement {
     this.rowx = new TreeRows(this);
     this.scale = new TreeScale(this);
     this.server = new TreeServer(this);
+    this.io = new TreeIo(this);
+    this.importer = new TreeImport(this);
+    this.printer = new TreePrint(this, this.io);
+    this.viewState = new TreeState(this);
   }
 
   // ------------------------------------------------------------ lifecycle
@@ -317,6 +348,7 @@ export class WarTreeGrid extends WarElement {
     this.rowx.sync(changed);
     this.scale.sync(changed);
     this.server.sync(changed);
+    this.viewState.sync(changed);
     if (changed.has('dataSource')) this.subscribeSource();
     const serverMode = this.rowModel === 'server';
     if (serverMode) {
@@ -372,6 +404,8 @@ export class WarTreeGrid extends WarElement {
     this.rowx.dispose();
     this.scale.dispose();
     this.server.dispose();
+    this.io.dispose();
+    this.viewState.dispose();
     this.sourceCancelled = true;
     this.unsubscribe?.();
     this.unsubscribe = undefined;
@@ -627,6 +661,74 @@ export class WarTreeGrid extends WarElement {
   }
   navigateToNextVisible(direction: 1 | -1 = 1): string | undefined {
     return this.scale.navigateToNextVisible(direction);
+  }
+
+  // ------------------------------------------------- export, import, state
+  export(format: TreeExportFormat, options?: TreeExportOptions) {
+    return this.io.export(format, options);
+  }
+  exportCsv(options?: TreeExportOptions) {
+    return this.io.exportCsv(options);
+  }
+  exportJson(options?: TreeExportOptions) {
+    return this.io.exportJson(options);
+  }
+  exportExcel(options?: TreeExportOptions) {
+    return this.io.exportExcel(options);
+  }
+  exportPdf(options?: TreeExportOptions) {
+    return this.io.exportPdf(options);
+  }
+  getExportRows(scope?: TreeExportScope, options?: TreeExportOptions) {
+    return this.io.getExportRows(scope, options);
+  }
+  registerExportAdapter(format: string, adapter: TreeExportAdapter): void {
+    this.io.registerExportAdapter(format, adapter);
+  }
+  importJson(source: unknown, options?: TreeImportOptions) {
+    return this.importer.importJson(source, options);
+  }
+  importCsv(source: string, options?: TreeImportOptions) {
+    return this.importer.importCsv(source, options);
+  }
+  importPreview(
+    source: string,
+    options?: TreeImportOptions & { format?: 'csv' | 'json' },
+  ) {
+    return this.importer.importPreview(source, options);
+  }
+  getImportReport(page?: { page?: number; pageSize?: number }) {
+    return this.importer.getImportReport(page);
+  }
+  exportImportReportCsv(): string {
+    return this.importer.exportImportReportCsv();
+  }
+  print(options?: TreePrintOptions) {
+    return this.printer.print(options);
+  }
+  buildPrintHtml(options?: TreePrintOptions) {
+    return this.printer.buildHtml(options);
+  }
+  getState(parts?: readonly TreeStatePart[]) {
+    return this.viewState.getState(parts);
+  }
+  setState(state: TreeGridState | string, options?: TreeSetStateOptions) {
+    return this.viewState.setState(state, options);
+  }
+  encodeState(state: TreeGridState): string {
+    return treeEncodeState(state);
+  }
+  decodeState(text: string): TreeGridState {
+    return treeDecodeState(text);
+  }
+  flushPersistedState(): Promise<boolean> {
+    return this.viewState.flushPersist();
+  }
+  clearPersistedState(): Promise<void> {
+    return this.viewState.clearPersistedState();
+  }
+  get exportAnnouncement(): string {
+    return this.io.announcement;
   }
 
   refreshServerData(): Promise<void> {
@@ -1317,6 +1419,7 @@ export class WarTreeGrid extends WarElement {
     this.scale.afterUpdate();
     this.server.endRender();
     this.server.autoLoadMore();
+    this.viewState.afterUpdate();
   }
 
   protected override render(): TemplateResult {
@@ -1488,7 +1591,7 @@ export class WarTreeGrid extends WarElement {
         ${ui.chooserOpen ? this.renderChooser() : nothing}
         ${this.queryUi.renderMenu(leaves, widths)}
       </div>
-      ${this.dnd.renderPreview()}${this.dnd.renderLive()}${this.editUi.renderBar()}${this.selection.renderSummary()}${this.selection.renderPager()}${this.queryUi.renderLive()}${this.selection.renderLive()}${this.rowx.renderLive()}
+      ${this.dnd.renderPreview()}${this.dnd.renderLive()}${this.editUi.renderBar()}${this.selection.renderSummary()}${this.selection.renderPager()}${this.queryUi.renderLive()}${this.selection.renderLive()}${this.rowx.renderLive()}${this.io.renderLive()}
     `;
     void rtl;
   }
@@ -2300,7 +2403,11 @@ export interface WarTreeGrid
     TreeDndProps,
     TreeRowsProps,
     TreeScaleProps,
-    TreeServerProps {
+    TreeServerProps,
+    TreeIoProps,
+    TreeStateProps {
+  importOptions?: TreeImportOptions;
+  printOptions?: TreePrintOptions;
   dataMode?: TreeOptions['dataMode'];
   beforeRowExpand?: (detail: unknown) => unknown;
   beforeRowCollapse?: (detail: unknown) => unknown;

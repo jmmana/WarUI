@@ -161,6 +161,22 @@ export interface TreeColumnDef {
     context: { node: TreeNode; column: TreeColumnDef; row: unknown },
   ) => unknown;
   readonly validators?: readonly TreeValidator[];
+  /** Export and import (A10). */
+  readonly exportable?: boolean;
+  readonly exportHeader?: string;
+  readonly exportFormatter?: (
+    value: unknown,
+    row: unknown,
+    column: TreeColumnDef,
+  ) => unknown;
+  readonly excelType?: 'string' | 'number' | 'date' | 'boolean';
+  readonly excelNumberFormat?: string;
+  readonly importParser?: (raw: string, row: Record<string, string>) => unknown;
+  /** Returns an error message, or true / undefined when the value is fine. */
+  readonly validator?: (
+    value: unknown,
+    row: Record<string, unknown>,
+  ) => string | boolean | undefined;
   readonly asyncValidators?: readonly TreeAsyncValidator[];
 }
 

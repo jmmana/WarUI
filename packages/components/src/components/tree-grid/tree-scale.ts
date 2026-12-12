@@ -739,8 +739,12 @@ export class TreeScale {
       const el = this.grid.shadowRoot?.querySelector<HTMLElement>(
         `.row[data-key="${CSS.escape(this.focusKey)}"]`,
       );
-      if (el && !this.grid.shadowRoot?.activeElement)
-        el.focus({ preventScroll: true });
+      try {
+        if (el && !this.grid.shadowRoot?.activeElement)
+          el.focus({ preventScroll: true });
+      } catch {
+        /* the element was detached while the update finished */
+      }
     }
   }
 }
