@@ -273,7 +273,11 @@ export class TreeColumnsUi {
     return base;
   }
   heights(rows: readonly TreeRow[]): TreeRowHeights {
-    return new TreeRowHeights(rows.map((r, i) => this.heightOf(r, i)));
+    return new TreeRowHeights(
+      rows.map(
+        (r, i) => this.heightOf(r, i) + this.grid.rowx.detailHeight(r.key),
+      ),
+    );
   }
   refreshRowHeights(): void {
     this.heightCache.clear();
@@ -641,12 +645,14 @@ export class TreeColumnsUi {
       const def = this.cols.resolved(leaf.def);
       const raw = g.getColSpan
         ? g.getColSpan({ row, column: leaf.def })
-        : def.colSpan;
+        : typeof def.colSpan === 'function'
+          ? def.colSpan(row)
+          : def.colSpan;
       let n = Math.max(1, Math.floor(raw ?? 1));
       if (n > 1) {
         const pin = this.cols.pinOf(leaf.id);
         n = Math.min(n, leaves.length - i);
-        if (!g.spanAcrossPinned)
+        if (!g.spanAcrossPinned && g.spanRespectsPinning !== false)
           for (let k = 1; k < n; k++)
             if (this.cols.pinOf(leaves[i + k]!.id) !== pin) {
               n = k;

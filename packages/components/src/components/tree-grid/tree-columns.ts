@@ -75,8 +75,47 @@ export interface TreeColumnDef {
     | 'min'
     | 'max'
     | 'count'
+    | (string & {})
     | ((rows: readonly unknown[]) => unknown)
     | readonly ('sum' | 'avg' | 'min' | 'max' | 'count')[];
+  readonly aggregateScope?: 'leaves' | 'children';
+  readonly aggregateWeightField?: string;
+  readonly includeParentOwnValue?: boolean;
+  readonly countNulls?: boolean;
+  readonly aggregateRollup?: boolean;
+  readonly aggregateFormatter?: (
+    value: unknown,
+    context: { column: TreeColumnDef; node: TreeNode; result: unknown },
+  ) => TemplateResult | string;
+  readonly aggregateCellClass?: string;
+  readonly aggregateExplain?: (context: unknown) => string;
+  readonly footerAggregate?:
+    string | ((rows: readonly unknown[]) => unknown) | readonly string[];
+  readonly footerFormatter?: (
+    value: unknown,
+    context: { column: TreeColumnDef; result: unknown },
+  ) => TemplateResult | string;
+  readonly cellClassRules?: Record<
+    string,
+    (context: {
+      value: unknown;
+      row: unknown;
+      node: TreeNode;
+      isAggregate: boolean;
+      level: number;
+      column: TreeColumnDef;
+    }) => boolean
+  >;
+  readonly cellStyle?: (context: {
+    value: unknown;
+    row: unknown;
+    isAggregate: boolean;
+    level: number;
+  }) => Record<string, string> | undefined;
+  readonly cellRuleIndicators?: Record<string, { icon: string; label: string }>;
+  readonly rowSpanMergeEqual?: boolean;
+  readonly tooltip?: (row: unknown) => string | undefined;
+  readonly tooltipField?: string;
   readonly cellTemplate?: (context: TreeCellContext) => TemplateResult | string;
   readonly cellClass?: string | ((context: TreeCellContext) => string);
   readonly comparator?: (
@@ -100,7 +139,7 @@ export interface TreeColumnDef {
   readonly filter?: string | TreeFilterDefinition;
   readonly menuTabs?: readonly ('filter' | 'set')[];
   readonly wrapText?: boolean;
-  readonly colSpan?: number;
+  readonly colSpan?: number | ((row: unknown) => number);
   readonly currency?: string;
   readonly baseType?: string;
   readonly editable?: boolean;
