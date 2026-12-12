@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calendarApplySpecialDays, calendarHolidayLabel, calendarHolidayWindows, calendarHolidaysOn, calendarBlackoutsAt, calendarIsBlackout, calendarIsDateDisabled, calendarValidateSelection, calendarGotoDate, calendarNavEnabled, calendarConstrainToWorking, calendarSnapIntoWorking, calendarResourceWindows, calendarIsWorkingDay, calendarVisibleWeekdays, calendarIsShadedDay, calendarNonWorkingSegments, calendarBusinessWindows, calendarRepeatedHourLabel, calendarResolveDstAmbiguity, calendarDstTransition, calendarResolveDstGap, calendarAxisOrder, calendarSwapZones, calendarZonePickerOptions, calendarFloatingInstant, calendarFloatingView, calendarWallToInstants, calendarEventZoneAria, calendarEventZoneView, calendarInstantToWall, calendarSetDisplayZone, calendarZoneAxisLabel, calendarZoneOffsetMinutes, calendarLeadingDays, calendarResolveWeekStart, calendarWeekdayOrder, calendarWeekRange } from './availability.js';
+import { calendarCalendarWindows, calendarApplySpecialDays, calendarHolidayLabel, calendarHolidayWindows, calendarHolidaysOn, calendarBlackoutsAt, calendarIsBlackout, calendarIsDateDisabled, calendarValidateSelection, calendarGotoDate, calendarNavEnabled, calendarConstrainToWorking, calendarSnapIntoWorking, calendarResourceWindows, calendarIsWorkingDay, calendarVisibleWeekdays, calendarIsShadedDay, calendarNonWorkingSegments, calendarBusinessWindows, calendarRepeatedHourLabel, calendarResolveDstAmbiguity, calendarDstTransition, calendarResolveDstGap, calendarAxisOrder, calendarSwapZones, calendarZonePickerOptions, calendarFloatingInstant, calendarFloatingView, calendarWallToInstants, calendarEventZoneAria, calendarEventZoneView, calendarInstantToWall, calendarSetDisplayZone, calendarZoneAxisLabel, calendarZoneOffsetMinutes, calendarLeadingDays, calendarResolveWeekStart, calendarWeekdayOrder, calendarWeekRange } from './availability.js';
 
 describe('first day of the week (CALE-A14-F01)', () => {
   it('option overrides locale; unset uses the locale default', () => {
@@ -249,5 +249,17 @@ describe('special-day overrides (CALE-A14-F18)', () => {
     expect(calendarApplySpecialDays([[540, 1020]], s, '2024-12-31', 'r1')).toEqual([]);
     expect(calendarApplySpecialDays([[540, 1020]], s, '2024-12-31', 'r2')).toEqual([[540, 1020]]);
     expect(calendarApplySpecialDays([], s, '2024-06-01')).toEqual([[600, 900]]);
+  });
+});
+
+describe('named working calendars (CALE-A14-F19)', () => {
+  const cals = [{ id: 'base', weekly: { 1: [[540, 1020]] as [number, number][], 5: [[540, 1020]] as [number, number][] } }, { id: 'part', parentId: 'base', weekly: { 5: [] } }, { id: 'a', parentId: 'b' }, { id: 'b', parentId: 'a' }];
+  it('inherits from the parent and overrides per weekday', () => {
+    expect(calendarCalendarWindows(cals, 'part', 1)).toMatchObject({ windows: [[540, 1020]], chain: ['part', 'base'] });
+    expect(calendarCalendarWindows(cals, 'part', 5).windows).toEqual([]);
+    expect(calendarCalendarWindows(cals, 'part', 2).windows).toEqual([]);
+  });
+  it('detects cycles', () => {
+    expect(calendarCalendarWindows(cals, 'a', 1).cycle).toBe(true);
   });
 });

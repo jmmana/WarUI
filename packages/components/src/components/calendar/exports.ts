@@ -278,4 +278,5 @@ export {
   calendarHolidayWindows,
   calendarHolidaysOn,
   type CalendarHoliday as WarCalendarHoliday,  calendarApplySpecialDays,
-  type CalendarSpecialDay as WarCalendarSpecialDay,} from '../../calendar/availability.js';
+  type CalendarSpecialDay as WarCalendarSpecialDay,  calendarCalendarWindows,
+  type CalendarWorkingCalendar as WarCalendarWorkingCalendar,} from '../../calendar/availability.js';

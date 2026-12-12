@@ -513,3 +513,26 @@ export function calendarApplySpecialDays(windows: readonly CalendarMinuteWindow[
   if (hit.working === false) return [];
   return hit.hours ? mergeWindows(hit.hours) : [...windows];
 }
+
+export interface CalendarWorkingCalendar {
+  id: string;
+  parentId?: string;
+  /** Hours by weekday (0 Sunday); a missing day inherits from the parent. `[]` closes the day. */
+  weekly?: Readonly<Record<number, readonly CalendarMinuteWindow[]>>;
+}
+
+/** Resolves the windows for a weekday through the inheritance chain; detects cycles. */
+export function calendarCalendarWindows(calendars: readonly CalendarWorkingCalendar[], calendarId: string, weekday: number): { windows: CalendarMinuteWindow[]; chain: string[]; cycle: boolean } {
+  const chain: string[] = [];
+  let id: string | undefined = calendarId;
+  while (id !== undefined) {
+    if (chain.includes(id)) return { windows: [], chain, cycle: true };
+    chain.push(id);
+    const cal: CalendarWorkingCalendar | undefined = calendars.find((c) => c.id === id);
+    if (!cal) break;
+    const own = cal.weekly?.[weekday];
+    if (own !== undefined) return { windows: mergeWindows(own), chain, cycle: false };
+    id = cal.parentId;
+  }
+  return { windows: [], chain, cycle: false };
+}
