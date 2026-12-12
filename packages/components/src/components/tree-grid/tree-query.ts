@@ -1,7 +1,7 @@
 import { html, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { devWarn } from '../../base/dev-warn.js';
 import type { WarTreeGrid } from './war-tree-grid.js';
-import { nodeState, treeStr, type TreeNode } from './tree-model.js';
+import { nodeState, treeRead, treeStr, type TreeNode } from './tree-model.js';
 import type { TreeColumnDef } from './tree-columns.js';
 
 // ---------------------------------------------------------------- types
@@ -632,8 +632,11 @@ export class TreeQuery {
     if (this.server) return list;
     const view = this.view();
     const model = this.grid.sortModel as TreeSortItem[];
-    if (!view?.visible && !model.length) return list;
-    const key = `${this.grid.model.rev}:${this.version}`;
+    const g = this.g;
+    const only = g.showSelectedOnly && this.grid.selection.mode !== 'none';
+    const paged = g.pagination && !parent;
+    if (!view?.visible && !model.length && !only && !paged) return list;
+    const key = `${this.grid.model.rev}:${this.version}:${this.grid.selection.version}:${g.page ?? 0}`;
     if (key !== this.sortKey) {
       this.sortKey = key;
       this.sortCache.clear();
@@ -647,6 +650,10 @@ export class TreeQuery {
       const keep = view.visible;
       out = out.filter((n) => keep.has(nodeState(n).id));
     }
+    if (only) {
+      const keep = this.grid.selection.visibleWithContext();
+      out = out.filter((n) => keep.has(nodeState(n).id));
+    }
     if (model.length && out.length > 1) {
       const t = performance.now();
       out = this.sortList(out, model, pid);
@@ -655,6 +662,10 @@ export class TreeQuery {
         durationMs: performance.now() - t,
         nodes: out.length,
       });
+    }
+    if (paged) {
+      const size = g.pageSize ?? 25;
+      out = out.slice((g.page ?? 0) * size, (g.page ?? 0) * size + size);
     }
     this.sortCache.set(pid, out);
     return out;
@@ -721,7 +732,8 @@ export class TreeQuery {
 
   private norm(text: string): string {
     let t = text;
-    if (!this.g.diacriticSensitive) {
+    // Plain ASCII has nothing to strip; skip the per-character work.
+    if (!this.g.diacriticSensitive && /[^\x00-\x7f]/.test(t)) {
       let out = '';
       for (const ch of t) out += ch.normalize('NFD')[0];
       t = out;
@@ -731,18 +743,17 @@ export class TreeQuery {
 
   private test(
     cond: TreeFilterCondition,
-    def: TreeColumnDef & TreeQueryColumn,
+    type: string,
     value: unknown,
   ): boolean {
     const op = cond.operator;
     const blank = isNull(value) || value === '';
     if (op === 'blank') return blank;
     if (op === 'notBlank') return !blank;
-    if (op === 'in' && this.filterTypeOf(def) !== 'text') {
+    if (op === 'in' && type !== 'text') {
       const list = Array.isArray(cond.value) ? cond.value.map(String) : [];
       return list.includes(String(value));
     }
-    const type = this.filterTypeOf(def);
     if (type === 'number') {
       const n = Number(value);
       const a = Number(cond.value);
@@ -964,8 +975,19 @@ export class TreeQuery {
     const cols = this.grid.colsUi.cols;
     for (const id of c.ids) {
       const f = c.columns[id]!;
-      const def = this.columnDef(id);
-      const value = cols.valueOf({ ...def, id }, node.row);
+      c.info ??= new Map();
+      let info = c.info.get(id);
+      if (!info) {
+        const def = this.columnDef(id);
+        const r = cols.resolved({ ...def, id });
+        info = {
+          type: this.filterTypeOf(def),
+          get: (row: unknown) =>
+            r.valueGetter ? r.valueGetter(row) : treeRead(row, r.field ?? id),
+        };
+        c.info.set(id, info);
+      }
+      const value = info.get(node.row);
       const custom = c.defs.get(id);
       if (custom) {
         try {
@@ -979,7 +1001,9 @@ export class TreeQuery {
         }
         continue;
       }
-      const tests = f.conditions.map((cond) => this.test(cond, def, value));
+      const tests = f.conditions.map((cond) =>
+        this.test(cond, info.type, value),
+      );
       const ok = f.join === 'OR' ? tests.some(Boolean) : tests.every(Boolean);
       if (!ok) return false;
     }
@@ -1285,6 +1309,7 @@ export class TreeQuery {
     emit('filter-changed', { filterModel: m, source, ...count });
     this.activeIndex = -1;
     this.refreshSearch(true);
+    this.grid.selection.onFilterApplied();
     this.announce(this.formatCount(count), false);
     if (active && count.visibleRows === 0) this.focusEmpty = true;
   }
@@ -1660,6 +1685,7 @@ export class TreeQuery {
 }
 
 interface Criteria {
+  info?: Map<string, { type: string; get(row: unknown): unknown }>;
   columns: Record<string, TreeColumnFilter>;
   ids: string[];
   defs: Map<string, TreeFilterDefinition>;

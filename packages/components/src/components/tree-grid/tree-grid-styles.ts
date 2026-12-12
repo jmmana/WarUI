@@ -219,6 +219,40 @@ export const treeGridStyles = [
       font-size: 0.75em;
       color: var(--_muted);
     }
+    .sel-box {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-inline-size: max(24px, var(--_target, 0px));
+      min-block-size: max(24px, var(--_target, 0px));
+      cursor: pointer;
+    }
+    .sel-box[aria-disabled='true'] {
+      cursor: not-allowed;
+      opacity: 0.5;
+    }
+    .row.selected {
+      background: color-mix(in srgb, var(--_accent) 18%, transparent);
+    }
+    .cell[aria-selected='true'] {
+      background: color-mix(in srgb, var(--_accent) 25%, transparent);
+      outline: 1px solid var(--_accent);
+      outline-offset: -1px;
+    }
+    .sel-count,
+    .sel-dot {
+      margin-inline-start: 0.5rem;
+      font-size: 0.75em;
+      color: var(--_muted);
+    }
+    .sel-summary,
+    .pager {
+      display: flex;
+      gap: 0.75rem;
+      align-items: center;
+      padding-block: 0.25rem;
+      color: var(--_muted);
+    }
     .empty {
       padding: 1rem;
       color: var(--_muted);
