@@ -71,4 +71,19 @@ export const timePanelStyles = css`
     opacity: 0.4;
     cursor: not-allowed;
   }
+  [data-range='in'] {
+    background: color-mix(in srgb, currentcolor 14%, transparent);
+  }
+  [data-range='start'],
+  [data-range='end'] {
+    font-weight: 700;
+    outline: 2px solid currentcolor;
+    outline-offset: -2px;
+  }
+  [data-range='start']::before {
+    content: '▶ ';
+  }
+  [data-range='end']::after {
+    content: ' ◀';
+  }
 `;

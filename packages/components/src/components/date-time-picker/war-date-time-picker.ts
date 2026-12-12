@@ -555,6 +555,9 @@ export class WarDateTimePicker extends WarElement {
     disabledOptionMode: { attribute: 'disabled-option-mode' },
     emptyListMessage: { attribute: 'empty-list-message' },
     pendingTick: { state: true },
+    timeSelections: { attribute: false },
+    timeMultiple: { type: Boolean, attribute: 'time-multiple' },
+    slotRange: { attribute: false },
     formatter: { attribute: false },
     parser: { attribute: false },
     timeViews: { attribute: false },
@@ -1323,6 +1326,13 @@ export class WarDateTimePicker extends WarElement {
     'disable' | 'hide' | 'disable-with-reason' | undefined;
   declare emptyListMessage: string | undefined;
   declare private pendingTick: number;
+  /** Chosen times (`HH:mm`) in a multiple selection; the list shows them selected. */
+  declare timeSelections: string[] | undefined;
+  /** A slot click reports `time-toggle` instead of choosing the time. */
+  declare timeMultiple: boolean | undefined;
+  /** Marks a slot as the range `start`, `end` or `in` between, for highlighting. */
+  declare slotRange:
+    ((time: string) => 'start' | 'end' | 'in' | undefined) | undefined;
   /** Custom display text; return undefined to use the built-in text. */
   declare formatter:
     | ((
@@ -7523,6 +7533,14 @@ export class WarDateTimePicker extends WarElement {
     this.requestUpdate();
   }
 
+  private activeSlot(): string | null | undefined {
+    try {
+      return this.shadowRoot?.activeElement?.getAttribute('data-slot');
+    } catch {
+      return undefined;
+    }
+  }
+
   private renderAsyncStatus() {
     const check = this.timeCheck;
     if (check.pending)
@@ -7812,11 +7830,14 @@ export class WarDateTimePicker extends WarElement {
         role="listbox"
         class="column slots"
         part="time-list"
+        aria-multiselectable=${ifDefined(this.timeMultiple ? 'true' : undefined)}
         aria-label=${this.ui('timeSlots', 'Time slots')}
       >
         ${slots.map((slot) => {
-          const selected = t?.hour === slot.hour && t.minute === slot.minute;
           const text = `${pad(slot.hour)}:${pad(slot.minute)}`;
+          const selected = this.timeMultiple
+            ? !!this.timeSelections?.includes(text)
+            : t?.hour === slot.hour && t.minute === slot.minute;
           const disabled =
             this.locked || this.slotBlocked(slot.hour, slot.minute);
           const context: WarDateTimePickerSlotContext = {
@@ -7825,9 +7846,7 @@ export class WarDateTimePicker extends WarElement {
             minute: slot.minute,
             selected,
             disabled,
-            active:
-              this.shadowRoot?.activeElement?.getAttribute('data-slot') ===
-              text,
+            active: this.activeSlot() === text,
             meta: this.slotMeta?.[text],
           };
           const custom = this.renderSlot?.(context);
@@ -7835,13 +7854,21 @@ export class WarDateTimePicker extends WarElement {
             type="button"
             role="option"
             data-slot=${text}
+            data-range=${ifDefined(this.slotRange?.(text))}
             class=${this.slotClassName?.(context) ?? ''}
             aria-label=${ifDefined(this.getOptionLabel?.(context))}
             aria-selected=${selected ? 'true' : 'false'}
             ?data-selected=${selected}
             ?disabled=${disabled}
             @click=${() => {
-              this.pickSlot(slot.hour, slot.minute);
+              if (this.timeMultiple) this.emit('time-toggle', { time: text });
+              else this.pickSlot(slot.hour, slot.minute);
+            }}
+            @pointerenter=${() => {
+              this.emit('slot-hover', { time: text });
+            }}
+            @focus=${() => {
+              this.emit('slot-hover', { time: text });
             }}
           >
             ${

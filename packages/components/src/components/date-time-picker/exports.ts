@@ -86,3 +86,15 @@ export type {
   WarDateTimePickerTimeValidatorResult,
   WarDateTimePickerTimeValue,
 } from './time-rules.js';
+export { WarTimePickerRange, formatRangeDuration } from './time-range.js';
+export type {
+  WarTimePickerRangeBlocked,
+  WarTimePickerRangeDurationFormat,
+  WarTimePickerRangeOptions,
+  WarTimePickerRangePreset,
+  WarTimePickerRangeResult,
+  WarTimePickerRangeSwapBehavior,
+  WarTimePickerRangeTime,
+  WarTimePickerRangeValidity,
+  WarTimePickerRangeValue,
+} from './time-range.js';
