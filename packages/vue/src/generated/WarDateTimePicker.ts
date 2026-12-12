@@ -43,6 +43,9 @@ import type {
   WarDateTimePickerZoneFallback,
   WarDateTimePickerZoneMessageKey,
   WarDateTimePickerZoneProvider,
+  WarDayCategory,
+  WarDayMeta,
+  WarHeatmapOptions,
 } from '@warlockcode/warui';
 import {
   defineComponent,

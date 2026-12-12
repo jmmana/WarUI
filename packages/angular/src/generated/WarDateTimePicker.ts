@@ -54,6 +54,9 @@ import type {
   WarDateTimePickerZoneFallback,
   WarDateTimePickerZoneMessageKey,
   WarDateTimePickerZoneProvider,
+  WarDayCategory,
+  WarDayMeta,
+  WarHeatmapOptions,
 } from '@warlockcode/warui';
 import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
 
