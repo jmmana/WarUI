@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calendarFiscalWeek, calendarIsoWeek, calendarWeekNumber, calendarWeekNumberFor, calendarExpandAvailability, calendarCalendarWindows, calendarApplySpecialDays, calendarHolidayLabel, calendarHolidayWindows, calendarHolidaysOn, calendarBlackoutsAt, calendarIsBlackout, calendarIsDateDisabled, calendarValidateSelection, calendarGotoDate, calendarNavEnabled, calendarConstrainToWorking, calendarSnapIntoWorking, calendarResourceWindows, calendarIsWorkingDay, calendarVisibleWeekdays, calendarIsShadedDay, calendarNonWorkingSegments, calendarBusinessWindows, calendarRepeatedHourLabel, calendarResolveDstAmbiguity, calendarDstTransition, calendarResolveDstGap, calendarAxisOrder, calendarSwapZones, calendarZonePickerOptions, calendarFloatingInstant, calendarFloatingView, calendarWallToInstants, calendarEventZoneAria, calendarEventZoneView, calendarInstantToWall, calendarSetDisplayZone, calendarZoneAxisLabel, calendarZoneOffsetMinutes, calendarLeadingDays, calendarResolveWeekStart, calendarWeekdayOrder, calendarWeekRange } from './availability.js';
+import { calendarWeekLabels, type CalendarWeekNumberProvider, calendarFiscalWeek, calendarIsoWeek, calendarWeekNumber, calendarWeekNumberFor, calendarExpandAvailability, calendarCalendarWindows, calendarApplySpecialDays, calendarHolidayLabel, calendarHolidayWindows, calendarHolidaysOn, calendarBlackoutsAt, calendarIsBlackout, calendarIsDateDisabled, calendarValidateSelection, calendarGotoDate, calendarNavEnabled, calendarConstrainToWorking, calendarSnapIntoWorking, calendarResourceWindows, calendarIsWorkingDay, calendarVisibleWeekdays, calendarIsShadedDay, calendarNonWorkingSegments, calendarBusinessWindows, calendarRepeatedHourLabel, calendarResolveDstAmbiguity, calendarDstTransition, calendarResolveDstGap, calendarAxisOrder, calendarSwapZones, calendarZonePickerOptions, calendarFloatingInstant, calendarFloatingView, calendarWallToInstants, calendarEventZoneAria, calendarEventZoneView, calendarInstantToWall, calendarSetDisplayZone, calendarZoneAxisLabel, calendarZoneOffsetMinutes, calendarLeadingDays, calendarResolveWeekStart, calendarWeekdayOrder, calendarWeekRange } from './availability.js';
 
 describe('first day of the week (CALE-A14-F01)', () => {
   it('option overrides locale; unset uses the locale default', () => {
@@ -306,5 +306,20 @@ describe('fiscal weeks (CALE-A14-F23)', () => {
   it('belongs to the previous fiscal year before the start', () => {
     expect(calendarFiscalWeek('2024-09-30', o).fiscalYear).toBe(2024);
     expect(calendarFiscalWeek('2025-01-01', { yearStart: '01-01' }).fiscalYear).toBe(2025);
+  });
+});
+
+describe('custom week number provider (CALE-A14-F24)', () => {
+  it('uses provider values and falls back on null or error', async () => {
+    const provider: CalendarWeekNumberProvider = (w) => {
+      if (w === '2024-06-10') return null;
+      if (w === '2024-06-17') throw new Error('x');
+      return `S${w.slice(8)}`;
+    };
+    const out = await calendarWeekLabels(['2024-06-03', '2024-06-10', '2024-06-17'], provider, (w) => `W${w.slice(8)}`);
+    expect(out).toEqual(['S03', 'W10', 'W17']);
+  });
+  it('supports async providers', async () => {
+    expect(await calendarWeekLabels(['2024-06-03'], () => Promise.resolve(7), () => '-')).toEqual(['7']);
   });
 });

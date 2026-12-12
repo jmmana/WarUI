@@ -649,3 +649,19 @@ export function calendarFiscalWeek(isoDate: string, o: CalendarFiscalWeekOptions
   const fiscalYear = o.yearStart === '01-01' ? startYear : startYear + 1;
   return { fiscalYear, fiscalWeek, period, weekInPeriod: remaining, label: `FY${String(fiscalYear)} P${String(period)} W${String(fiscalWeek)}` };
 }
+
+export type CalendarWeekNumberProvider = (weekStartIso: string) => string | number | null | Promise<string | number | null>;
+
+/** Resolves week labels with a custom provider; failures and nulls fall back to the default. */
+export async function calendarWeekLabels(weekStarts: readonly string[], provider: CalendarWeekNumberProvider, fallback: (weekStartIso: string) => string): Promise<string[]> {
+  return Promise.all(
+    weekStarts.map(async (w) => {
+      try {
+        const v = await provider(w);
+        return v === null ? fallback(w) : String(v);
+      } catch {
+        return fallback(w);
+      }
+    }),
+  );
+}

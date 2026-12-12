@@ -285,4 +285,5 @@ export {
   calendarWeekNumberFor,
   type CalendarWeekNumber as WarCalendarWeekNumber,  calendarFiscalWeek,
   type CalendarFiscalWeek as WarCalendarFiscalWeek,
-  type CalendarFiscalWeekOptions as WarCalendarFiscalWeekOptions,} from '../../calendar/availability.js';
+  type CalendarFiscalWeekOptions as WarCalendarFiscalWeekOptions,  calendarWeekLabels,
+  type CalendarWeekNumberProvider as WarCalendarWeekNumberProvider,} from '../../calendar/availability.js';
