@@ -15,6 +15,7 @@ import type {
   WarPivotGridCalculatedField,
   WarPivotGridCalculatedItem,
   WarPivotGridDataSource,
+  WarPivotGridEvaluationStage,
   WarPivotGridExpressionLimits,
   WarPivotGridField,
   WarPivotGridFieldListOptions,
@@ -32,7 +33,9 @@ import type {
   WarPivotGridNullHandling,
   WarPivotGridPreserveState,
   WarPivotGridRecord,
+  WarPivotGridReportFilter,
   WarPivotGridResult,
+  WarPivotGridStateStorage,
   WarPivotGridTotalPlacement,
   WarPivotGridValue,
   WarPivotGridValuesPlacement,
@@ -82,6 +85,18 @@ type NativeElement = HTMLElement & {
   expressionLimits?: WarPivotGridExpressionLimits | undefined;
   allowValueFieldConfig?: boolean;
   allowedAggregates?: readonly string[] | undefined;
+  headerSortEnabled?: boolean;
+  reportFilters?: readonly WarPivotGridReportFilter[] | undefined;
+  totalsMode?: 'visible' | 'all';
+  allowMultipleFiltersPerField?: boolean;
+  filterEvaluationOrder?: readonly WarPivotGridEvaluationStage[] | undefined;
+  filterIndicator?: { enabled?: boolean; position?: 'bar' } | undefined;
+  filterSummaryBar?: { enabled?: boolean } | undefined;
+  filterDescriptions?: Readonly<Record<string, string>> | undefined;
+  stateStorage?: WarPivotGridStateStorage | undefined;
+  stateStorageKey?: string;
+  requestDebounceMs?: number;
+  slicerContainer?: HTMLElement | undefined;
   layoutForm?: WarPivotGridLayoutForm;
   compactIndent?: number;
   compactHeaderCaption?: string | undefined;
@@ -126,8 +141,10 @@ type NativeElement = HTMLElement & {
   emptyText?: string;
   loading?: boolean;
   result?: WarPivotGridResult | undefined;
+  filterTick?: number;
   widthsTick?: number;
   layoutController?: unknown;
+  requestError?: unknown;
   levelMenu?: unknown;
   dialog?: unknown;
 };
@@ -213,6 +230,26 @@ export class WarPivotGrid {
   readonly expressionLimits = input<WarPivotGridExpressionLimits | undefined>();
   readonly allowValueFieldConfig = input<boolean>();
   readonly allowedAggregates = input<readonly string[] | undefined>();
+  readonly headerSortEnabled = input<boolean>();
+  readonly reportFilters = input<
+    readonly WarPivotGridReportFilter[] | undefined
+  >();
+  readonly totalsMode = input<'visible' | 'all'>();
+  readonly allowMultipleFiltersPerField = input<boolean>();
+  readonly filterEvaluationOrder = input<
+    readonly WarPivotGridEvaluationStage[] | undefined
+  >();
+  readonly filterIndicator = input<
+    { enabled?: boolean; position?: 'bar' } | undefined
+  >();
+  readonly filterSummaryBar = input<{ enabled?: boolean } | undefined>();
+  readonly filterDescriptions = input<
+    Readonly<Record<string, string>> | undefined
+  >();
+  readonly stateStorage = input<WarPivotGridStateStorage | undefined>();
+  readonly stateStorageKey = input<string>();
+  readonly requestDebounceMs = input<number>();
+  readonly slicerContainer = input<HTMLElement | undefined>();
   readonly layoutForm = input<WarPivotGridLayoutForm>();
   readonly compactIndent = input<number>();
   readonly compactHeaderCaption = input<string | undefined>();
@@ -269,8 +306,10 @@ export class WarPivotGrid {
   readonly emptyText = input<string>();
   readonly loading = input<boolean>();
   readonly result = input<WarPivotGridResult | undefined>();
+  readonly filterTick = input<number>();
   readonly widthsTick = input<number>();
   readonly layoutController = input<unknown>();
+  readonly requestError = input<unknown>();
   readonly levelMenu = input<unknown>();
   readonly dialog = input<unknown>();
   readonly dataLoaded = output<CustomEvent>();
@@ -389,6 +428,39 @@ export class WarPivotGrid {
       const allowedAggregates = this.allowedAggregates();
       if (allowedAggregates !== undefined)
         control.allowedAggregates = allowedAggregates;
+      const headerSortEnabled = this.headerSortEnabled();
+      if (headerSortEnabled !== undefined)
+        control.headerSortEnabled = headerSortEnabled;
+      const reportFilters = this.reportFilters();
+      if (reportFilters !== undefined) control.reportFilters = reportFilters;
+      const totalsMode = this.totalsMode();
+      if (totalsMode !== undefined) control.totalsMode = totalsMode;
+      const allowMultipleFiltersPerField = this.allowMultipleFiltersPerField();
+      if (allowMultipleFiltersPerField !== undefined)
+        control.allowMultipleFiltersPerField = allowMultipleFiltersPerField;
+      const filterEvaluationOrder = this.filterEvaluationOrder();
+      if (filterEvaluationOrder !== undefined)
+        control.filterEvaluationOrder = filterEvaluationOrder;
+      const filterIndicator = this.filterIndicator();
+      if (filterIndicator !== undefined)
+        control.filterIndicator = filterIndicator;
+      const filterSummaryBar = this.filterSummaryBar();
+      if (filterSummaryBar !== undefined)
+        control.filterSummaryBar = filterSummaryBar;
+      const filterDescriptions = this.filterDescriptions();
+      if (filterDescriptions !== undefined)
+        control.filterDescriptions = filterDescriptions;
+      const stateStorage = this.stateStorage();
+      if (stateStorage !== undefined) control.stateStorage = stateStorage;
+      const stateStorageKey = this.stateStorageKey();
+      if (stateStorageKey !== undefined)
+        control.stateStorageKey = stateStorageKey;
+      const requestDebounceMs = this.requestDebounceMs();
+      if (requestDebounceMs !== undefined)
+        control.requestDebounceMs = requestDebounceMs;
+      const slicerContainer = this.slicerContainer();
+      if (slicerContainer !== undefined)
+        control.slicerContainer = slicerContainer;
       const layoutForm = this.layoutForm();
       if (layoutForm !== undefined) control.layoutForm = layoutForm;
       const compactIndent = this.compactIndent();
@@ -504,11 +576,15 @@ export class WarPivotGrid {
       if (loading !== undefined) control.loading = loading;
       const result = this.result();
       if (result !== undefined) control.result = result;
+      const filterTick = this.filterTick();
+      if (filterTick !== undefined) control.filterTick = filterTick;
       const widthsTick = this.widthsTick();
       if (widthsTick !== undefined) control.widthsTick = widthsTick;
       const layoutController = this.layoutController();
       if (layoutController !== undefined)
         control.layoutController = layoutController;
+      const requestError = this.requestError();
+      if (requestError !== undefined) control.requestError = requestError;
       const levelMenu = this.levelMenu();
       if (levelMenu !== undefined) control.levelMenu = levelMenu;
       const dialog = this.dialog();

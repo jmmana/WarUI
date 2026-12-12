@@ -37,7 +37,30 @@ export interface WarPivotGridField {
   dependsOn?: readonly string[];
   dateHierarchy?: PivotDateHierarchy;
   sortBy?: 'key' | 'caption' | 'custom';
-  sortOrder?: 'asc' | 'desc';
+  sortOrder?: 'asc' | 'desc' | 'none';
+  sortMode?: 'label' | 'value' | 'custom' | 'comparator';
+  sortByMeasure?: string;
+  sortByColumnPath?: readonly string[];
+  tieBreaker?: 'label' | 'dataOrder';
+  unlistedMembersPosition?: 'first' | 'last';
+  comparator?: (
+    a: {
+      key: string;
+      label: string;
+      level: string;
+      attributes: Readonly<Record<string, unknown>>;
+    },
+    b: {
+      key: string;
+      label: string;
+      level: string;
+      attributes: Readonly<Record<string, unknown>>;
+    },
+  ) => number;
+  /** An initial filter, applied when the fields are set. */
+  filter?: unknown;
+  /** A locked filter cannot be removed by the UI. */
+  filterLocked?: boolean;
   customOrder?: readonly unknown[];
   compare?: (
     a: { key: string; caption: string },

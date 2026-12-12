@@ -7,6 +7,7 @@ import type {
   WarPivotGridCalculatedField,
   WarPivotGridCalculatedItem,
   WarPivotGridDataSource,
+  WarPivotGridEvaluationStage,
   WarPivotGridExpressionLimits,
   WarPivotGridField,
   WarPivotGridFieldListOptions,
@@ -24,7 +25,9 @@ import type {
   WarPivotGridNullHandling,
   WarPivotGridPreserveState,
   WarPivotGridRecord,
+  WarPivotGridReportFilter,
   WarPivotGridResult,
+  WarPivotGridStateStorage,
   WarPivotGridTotalPlacement,
   WarPivotGridValue,
   WarPivotGridValuesPlacement,
@@ -82,6 +85,18 @@ type NativeElement = HTMLElement & {
   expressionLimits?: WarPivotGridExpressionLimits | undefined;
   allowValueFieldConfig?: boolean;
   allowedAggregates?: readonly string[] | undefined;
+  headerSortEnabled?: boolean;
+  reportFilters?: readonly WarPivotGridReportFilter[] | undefined;
+  totalsMode?: 'visible' | 'all';
+  allowMultipleFiltersPerField?: boolean;
+  filterEvaluationOrder?: readonly WarPivotGridEvaluationStage[] | undefined;
+  filterIndicator?: { enabled?: boolean; position?: 'bar' } | undefined;
+  filterSummaryBar?: { enabled?: boolean } | undefined;
+  filterDescriptions?: Readonly<Record<string, string>> | undefined;
+  stateStorage?: WarPivotGridStateStorage | undefined;
+  stateStorageKey?: string;
+  requestDebounceMs?: number;
+  slicerContainer?: HTMLElement | undefined;
   layoutForm?: WarPivotGridLayoutForm;
   compactIndent?: number;
   compactHeaderCaption?: string | undefined;
@@ -126,8 +141,10 @@ type NativeElement = HTMLElement & {
   emptyText?: string;
   loading?: boolean;
   result?: WarPivotGridResult | undefined;
+  filterTick?: number;
   widthsTick?: number;
   layoutController?: unknown;
+  requestError?: unknown;
   levelMenu?: unknown;
   dialog?: unknown;
 };
@@ -175,6 +192,18 @@ export interface WarPivotGridProps extends Omit<
   | 'expressionLimits'
   | 'allowValueFieldConfig'
   | 'allowedAggregates'
+  | 'headerSortEnabled'
+  | 'reportFilters'
+  | 'totalsMode'
+  | 'allowMultipleFiltersPerField'
+  | 'filterEvaluationOrder'
+  | 'filterIndicator'
+  | 'filterSummaryBar'
+  | 'filterDescriptions'
+  | 'stateStorage'
+  | 'stateStorageKey'
+  | 'requestDebounceMs'
+  | 'slicerContainer'
   | 'layoutForm'
   | 'compactIndent'
   | 'compactHeaderCaption'
@@ -219,8 +248,10 @@ export interface WarPivotGridProps extends Omit<
   | 'emptyText'
   | 'loading'
   | 'result'
+  | 'filterTick'
   | 'widthsTick'
   | 'layoutController'
+  | 'requestError'
   | 'levelMenu'
   | 'dialog'
   | 'onDataLoaded'
@@ -280,6 +311,18 @@ export interface WarPivotGridProps extends Omit<
   expressionLimits?: WarPivotGridExpressionLimits | undefined;
   allowValueFieldConfig?: boolean;
   allowedAggregates?: readonly string[] | undefined;
+  headerSortEnabled?: boolean;
+  reportFilters?: readonly WarPivotGridReportFilter[] | undefined;
+  totalsMode?: 'visible' | 'all';
+  allowMultipleFiltersPerField?: boolean;
+  filterEvaluationOrder?: readonly WarPivotGridEvaluationStage[] | undefined;
+  filterIndicator?: { enabled?: boolean; position?: 'bar' } | undefined;
+  filterSummaryBar?: { enabled?: boolean } | undefined;
+  filterDescriptions?: Readonly<Record<string, string>> | undefined;
+  stateStorage?: WarPivotGridStateStorage | undefined;
+  stateStorageKey?: string;
+  requestDebounceMs?: number;
+  slicerContainer?: HTMLElement | undefined;
   layoutForm?: WarPivotGridLayoutForm;
   compactIndent?: number;
   compactHeaderCaption?: string | undefined;
@@ -324,8 +367,10 @@ export interface WarPivotGridProps extends Omit<
   emptyText?: string;
   loading?: boolean;
   result?: WarPivotGridResult | undefined;
+  filterTick?: number;
   widthsTick?: number;
   layoutController?: unknown;
+  requestError?: unknown;
   levelMenu?: unknown;
   dialog?: unknown;
   onDataLoaded?: (event: CustomEvent) => void;
@@ -389,6 +434,18 @@ export const WarPivotGrid = forwardRef<HTMLElement, WarPivotGridProps>(
       expressionLimits,
       allowValueFieldConfig,
       allowedAggregates,
+      headerSortEnabled,
+      reportFilters,
+      totalsMode,
+      allowMultipleFiltersPerField,
+      filterEvaluationOrder,
+      filterIndicator,
+      filterSummaryBar,
+      filterDescriptions,
+      stateStorage,
+      stateStorageKey,
+      requestDebounceMs,
+      slicerContainer,
       layoutForm,
       compactIndent,
       compactHeaderCaption,
@@ -433,8 +490,10 @@ export const WarPivotGrid = forwardRef<HTMLElement, WarPivotGridProps>(
       emptyText,
       loading,
       result,
+      filterTick,
       widthsTick,
       layoutController,
+      requestError,
       levelMenu,
       dialog,
       onDataLoaded,
@@ -511,6 +570,24 @@ export const WarPivotGrid = forwardRef<HTMLElement, WarPivotGridProps>(
         node.allowValueFieldConfig = allowValueFieldConfig;
       if (allowedAggregates !== undefined)
         node.allowedAggregates = allowedAggregates;
+      if (headerSortEnabled !== undefined)
+        node.headerSortEnabled = headerSortEnabled;
+      if (reportFilters !== undefined) node.reportFilters = reportFilters;
+      if (totalsMode !== undefined) node.totalsMode = totalsMode;
+      if (allowMultipleFiltersPerField !== undefined)
+        node.allowMultipleFiltersPerField = allowMultipleFiltersPerField;
+      if (filterEvaluationOrder !== undefined)
+        node.filterEvaluationOrder = filterEvaluationOrder;
+      if (filterIndicator !== undefined) node.filterIndicator = filterIndicator;
+      if (filterSummaryBar !== undefined)
+        node.filterSummaryBar = filterSummaryBar;
+      if (filterDescriptions !== undefined)
+        node.filterDescriptions = filterDescriptions;
+      if (stateStorage !== undefined) node.stateStorage = stateStorage;
+      if (stateStorageKey !== undefined) node.stateStorageKey = stateStorageKey;
+      if (requestDebounceMs !== undefined)
+        node.requestDebounceMs = requestDebounceMs;
+      if (slicerContainer !== undefined) node.slicerContainer = slicerContainer;
       if (layoutForm !== undefined) node.layoutForm = layoutForm;
       if (compactIndent !== undefined) node.compactIndent = compactIndent;
       if (compactHeaderCaption !== undefined)
@@ -577,9 +654,11 @@ export const WarPivotGrid = forwardRef<HTMLElement, WarPivotGridProps>(
       if (emptyText !== undefined) node.emptyText = emptyText;
       if (loading !== undefined) node.loading = loading;
       if (result !== undefined) node.result = result;
+      if (filterTick !== undefined) node.filterTick = filterTick;
       if (widthsTick !== undefined) node.widthsTick = widthsTick;
       if (layoutController !== undefined)
         node.layoutController = layoutController;
+      if (requestError !== undefined) node.requestError = requestError;
       if (levelMenu !== undefined) node.levelMenu = levelMenu;
       if (dialog !== undefined) node.dialog = dialog;
       const handleonDataLoaded = (event: Event) => {

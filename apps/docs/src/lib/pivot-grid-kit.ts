@@ -114,6 +114,16 @@ const EVENTS = [
   'war-column-resize-end',
   'war-view-mode-change',
   'war-layout-state-change',
+  'war-sort-change',
+  'war-sort-error',
+  'war-filter-change',
+  'war-before-filter-apply',
+  'war-filters-cleared',
+  'war-filter-token-remove',
+  'war-filter-notice',
+  'war-member-search',
+  'war-loading-state-change',
+  'war-request-error',
 ];
 
 /** One live war-pivot-grid with controls, state and an event log. */

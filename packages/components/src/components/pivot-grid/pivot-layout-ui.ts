@@ -52,7 +52,14 @@ export interface WarPivotGridFieldListOptions {
   fieldsProvider?: (
     folderPath: string,
   ) => Promise<{ name: string; caption?: string; displayFolder?: string }[]>;
-  filterPopup?: { search?: boolean };
+  filterPopup?: {
+    search?: boolean;
+    searchMode?: 'contains' | 'startsWith';
+    searchDebounceMs?: number;
+    /** Keep the existing selection when a search result is confirmed. */
+    addToSelection?: boolean;
+    virtualize?: boolean;
+  };
 }
 
 export interface WarPivotGridGroupingBarOptions {
@@ -145,6 +152,11 @@ export const PIVOT_MESSAGES: Record<string, string> = {
   'filter.apply': 'Apply',
   'filter.cancel': 'Cancel',
   'filter.clear': 'Clear',
+  'filter.empty': 'Select at least one member, or use Clear.',
+  'filter.type': 'Filter type',
+  'filter.operator': 'Operator',
+  'filter.value': 'Value',
+  'filter.valueTo': 'To',
   'value.title': 'Settings for {field}',
   'value.summary': 'Summarize by',
   'value.caption': 'Caption',
@@ -193,6 +205,12 @@ export interface ControllerHost {
   fieldMembers(field: string): { key: string; label: string; value: unknown }[];
   fieldFilters: Map<string, WarPivotGridFieldFilter>;
   refilter(): void;
+  applyMemberFilter(
+    field: string,
+    filter: WarPivotGridFieldFilter | undefined,
+  ): boolean;
+  applyLabelFilter(field: string, filter: unknown): boolean;
+  fetchPopupMembers(field: string, search: string): void;
   warn(message: string): void;
 }
 
@@ -229,6 +247,13 @@ export class PivotLayoutController {
         selected: Set<string>;
         query: string;
         scroll: number;
+        error?: string;
+        mode?: 'members' | 'label';
+        operator?: string;
+        value?: string;
+        valueTo?: string;
+        timer?: ReturnType<typeof setTimeout>;
+        searchText?: string;
       }
     | undefined;
   dialog: { id: string; summaryType: string; caption: string } | undefined;
@@ -920,19 +945,53 @@ export class PivotLayoutController {
     if (!p) return [];
     const q = p.query.trim().toLowerCase();
     const all = this.host.fieldMembers(p.field);
-    return q ? all.filter((m) => m.label.toLowerCase().includes(q)) : all;
+    const starts =
+      this.host.fieldList?.filterPopup?.searchMode === 'startsWith';
+    return q
+      ? all.filter((m) =>
+          starts
+            ? m.label.toLowerCase().startsWith(q)
+            : m.label.toLowerCase().includes(q),
+        )
+      : all;
   }
 
   applyFilter(): void {
     const p = this.popup;
     if (!p) return;
+    if (p.mode === 'label') {
+      const f = {
+        type: 'label',
+        operator: p.operator ?? 'contains',
+        value: p.value ?? '',
+        ...(p.valueTo !== undefined && p.valueTo !== ''
+          ? { valueTo: p.valueTo }
+          : {}),
+      };
+      if (!f.value) return;
+      if (this.host.applyLabelFilter(p.field, f)) {
+        this.popup = undefined;
+        this.host.requestUpdate();
+      }
+      return;
+    }
+    p.error = undefined;
     const all = this.host.fieldMembers(p.field);
+    const matched = this.popupMembers();
+    const cfg = this.host.fieldList?.filterPopup;
+    if (p.query.trim() && cfg?.addToSelection === false)
+      p.selected = new Set(matched.map((m) => m.key));
     const checked = all
       .filter((m) => p.selected.has(m.key))
       .map((m) => m.value);
     const unchecked = all
       .filter((m) => !p.selected.has(m.key))
       .map((m) => m.value);
+    if (!checked.length && all.length) {
+      p.error = this.t('filter.empty');
+      this.host.requestUpdate();
+      return;
+    }
     const next: WarPivotGridFieldFilter | undefined = !unchecked.length
       ? undefined
       : p.type === 'include'
@@ -946,8 +1005,21 @@ export class PivotLayoutController {
       cancelable: true,
     });
     this.host.dispatchEvent(event);
-    if (!event.defaultPrevented) this.setFilter(p.field, next, previous);
-    this.popup = undefined;
+    if (event.defaultPrevented) {
+      this.popup = undefined;
+      this.host.requestUpdate();
+      return;
+    }
+    if (this.host.applyMemberFilter(p.field, next)) {
+      this.host.dispatchEvent(
+        new CustomEvent('war-field-filter-changed', {
+          detail: { field: p.field, filter: next, previous },
+          bubbles: true,
+          composed: true,
+        }),
+      );
+      this.popup = undefined;
+    }
     this.host.requestUpdate();
   }
 
@@ -1591,105 +1663,216 @@ export class PivotLayoutController {
               role="dialog"
               aria-label=${this.t('filter.title', { field: this.captionOf(p.field) })}
             >
-              ${
-                fl?.filterPopup?.search === false
-                  ? nothing
-                  : html`<input
-                      type="search"
-                      class="popup-search"
-                      aria-label=${this.t('filter.search')}
-                      .value=${p.query}
-                      @input=${(e: Event) => {
-                        p.query = (e.target as HTMLInputElement).value;
-                        p.scroll = 0;
-                        this.host.requestUpdate();
-                      }}
-                    />`
-              }
               <label
-                ><input
-                  type="checkbox"
-                  data-action="select-all"
-                  .checked=${members.length > 0 && members.every((m) => p.selected.has(m.key))}
+                >${this.t('filter.type')}
+                <select
+                  data-action="filter-type"
                   @change=${(e: Event) => {
-                    const on = (e.target as HTMLInputElement).checked;
-                    for (const m of members)
-                      if (on) p.selected.add(m.key);
-                      else p.selected.delete(m.key);
+                    p.mode =
+                      (e.target as HTMLSelectElement).value === 'label'
+                        ? 'label'
+                        : 'members';
+                    p.operator ??= 'contains';
                     this.host.requestUpdate();
                   }}
-                />
-                ${this.t('filter.selectAll')}</label
+                >
+                  <option value="members" ?selected=${p.mode !== 'label'}>
+                    Members
+                  </option>
+                  <option value="label" ?selected=${p.mode === 'label'}>
+                    Label
+                  </option>
+                </select></label
               >
-              <div
-                class="members"
-                role="listbox"
-                aria-multiselectable="true"
-                @scroll=${(e: Event) => {
-                  p.scroll = (e.target as HTMLElement).scrollTop;
-                  this.host.requestUpdate();
-                }}
-              >
-                <div
-                  class="spacer"
-                  style=${cssomStyle({ 'block-size': `${win.before}px` })}
-                ></div>
-                ${members.slice(win.start, win.end).map(
-                  (m, i) =>
-                    html`<label
-                      class="member"
-                      role="option"
-                      aria-selected=${String(p.selected.has(m.key))}
-                      aria-posinset=${win.start + i + 1}
-                      aria-setsize=${members.length}
-                      ><input
-                        type="checkbox"
-                        data-member=${m.key}
-                        .checked=${p.selected.has(m.key)}
-                        @change=${(e: Event) => {
-                          if ((e.target as HTMLInputElement).checked)
-                            p.selected.add(m.key);
-                          else p.selected.delete(m.key);
+              ${
+                p.mode === 'label'
+                  ? html`<label
+                        >${this.t('filter.operator')}
+                        <select
+                          data-field="operator"
+                          @change=${(e: Event) => {
+                            p.operator = (e.target as HTMLSelectElement).value;
+                            this.host.requestUpdate();
+                          }}
+                        >
+                          ${[
+                            'contains',
+                            'notContains',
+                            'beginsWith',
+                            'notBeginsWith',
+                            'endsWith',
+                            'notEndsWith',
+                            'equals',
+                            'notEquals',
+                            'between',
+                            'notBetween',
+                            'greaterThan',
+                            'lessThan',
+                          ].map(
+                            (o) =>
+                              html`<option
+                                value=${o}
+                                ?selected=${(p.operator ?? 'contains') === o}
+                              >
+                                ${o}
+                              </option>`,
+                          )}
+                        </select></label
+                      >
+                      <label
+                        >${this.t('filter.value')}
+                        <input
+                          type="text"
+                          data-field="value"
+                          .value=${p.value ?? ''}
+                          @input=${(e: Event) => {
+                            p.value = (e.target as HTMLInputElement).value;
+                            this.host.requestUpdate();
+                          }}
+                      /></label>
+                      ${
+                        p.operator === 'between' || p.operator === 'notBetween'
+                          ? html`<label
+                              >${this.t('filter.valueTo')}
+                              <input
+                                type="text"
+                                data-field="valueTo"
+                                .value=${p.valueTo ?? ''}
+                                @input=${(e: Event) => {
+                                  p.valueTo = (
+                                    e.target as HTMLInputElement
+                                  ).value;
+                                  this.host.requestUpdate();
+                                }}
+                            /></label>`
+                          : nothing
+                      }`
+                  : html`
+                      ${
+                        fl?.filterPopup?.search === false
+                          ? nothing
+                          : html`<input
+                              type="search"
+                              class="popup-search"
+                              aria-label=${this.t('filter.search')}
+                              .value=${p.query}
+                              @input=${(e: Event) => {
+                                const text = (e.target as HTMLInputElement)
+                                  .value;
+                                clearTimeout(p.timer);
+                                const delay =
+                                  fl?.filterPopup?.searchDebounceMs ?? 0;
+                                const run = () => {
+                                  p.query = text;
+                                  p.scroll = 0;
+                                  this.host.dispatchEvent(
+                                    new CustomEvent('war-member-search', {
+                                      detail: {
+                                        field: p.field,
+                                        query: text,
+                                        count: this.popupMembers().length,
+                                      },
+                                      bubbles: true,
+                                      composed: true,
+                                    }),
+                                  );
+                                  this.host.fetchPopupMembers(p.field, text);
+                                  this.host.requestUpdate();
+                                };
+                                if (delay > 0) p.timer = setTimeout(run, delay);
+                                else run();
+                              }}
+                            />`
+                      }
+                      <label
+                        ><input
+                          type="checkbox"
+                          data-action="select-all"
+                          .checked=${members.length > 0 && members.every((m) => p.selected.has(m.key))}
+                          .indeterminate=${members.some((m) => p.selected.has(m.key)) && !members.every((m) => p.selected.has(m.key))}
+                          @change=${(e: Event) => {
+                            const on = (e.target as HTMLInputElement).checked;
+                            for (const m of members)
+                              if (on) p.selected.add(m.key);
+                              else p.selected.delete(m.key);
+                            this.host.requestUpdate();
+                          }}
+                        />
+                        ${this.t('filter.selectAll')}</label
+                      >
+                      <div
+                        class="members"
+                        role="listbox"
+                        aria-multiselectable="true"
+                        @scroll=${(e: Event) => {
+                          p.scroll = (e.target as HTMLElement).scrollTop;
                           this.host.requestUpdate();
                         }}
-                      />
-                      ${m.label}</label
-                    >`,
-                )}
-                <div
-                  class="spacer"
-                  style=${cssomStyle({ 'block-size': `${win.after}px` })}
-                ></div>
-              </div>
-              <label
-                ><input
-                  type="radio"
-                  name="ftype"
-                  data-type="include"
-                  .checked=${p.type === 'include'}
-                  @change=${() => {
-                    p.type = 'include';
-                    this.host.requestUpdate();
-                  }}
-                />
-                ${this.t('filter.include')}</label
-              >
-              <label
-                ><input
-                  type="radio"
-                  name="ftype"
-                  data-type="exclude"
-                  .checked=${p.type === 'exclude'}
-                  @change=${() => {
-                    p.type = 'exclude';
-                    this.host.requestUpdate();
-                  }}
-                />
-                ${this.t('filter.exclude')}</label
-              >
+                      >
+                        <div
+                          class="spacer"
+                          style=${cssomStyle({ 'block-size': `${win.before}px` })}
+                        ></div>
+                        ${members.slice(win.start, win.end).map(
+                          (m, i) =>
+                            html`<label
+                              class="member"
+                              role="option"
+                              aria-selected=${String(p.selected.has(m.key))}
+                              aria-posinset=${win.start + i + 1}
+                              aria-setsize=${members.length}
+                              ><input
+                                type="checkbox"
+                                data-member=${m.key}
+                                .checked=${p.selected.has(m.key)}
+                                @change=${(e: Event) => {
+                                  if ((e.target as HTMLInputElement).checked)
+                                    p.selected.add(m.key);
+                                  else p.selected.delete(m.key);
+                                  this.host.requestUpdate();
+                                }}
+                              />
+                              ${m.label}</label
+                            >`,
+                        )}
+                        <div
+                          class="spacer"
+                          style=${cssomStyle({ 'block-size': `${win.after}px` })}
+                        ></div>
+                      </div>
+                      <label
+                        ><input
+                          type="radio"
+                          name="ftype"
+                          data-type="include"
+                          .checked=${p.type === 'include'}
+                          @change=${() => {
+                            p.type = 'include';
+                            this.host.requestUpdate();
+                          }}
+                        />
+                        ${this.t('filter.include')}</label
+                      >
+                      <label
+                        ><input
+                          type="radio"
+                          name="ftype"
+                          data-type="exclude"
+                          .checked=${p.type === 'exclude'}
+                          @change=${() => {
+                            p.type = 'exclude';
+                            this.host.requestUpdate();
+                          }}
+                        />
+                        ${this.t('filter.exclude')}</label
+                      >
+                    `
+              }
+              ${p.error ? html`<div class="popup-error" role="alert">${p.error}</div>` : nothing}
               <button
                 type="button"
                 data-action="filter-apply"
+                ?disabled=${p.mode === 'label' && !(p.value ?? '').trim()}
                 @click=${() => this.applyFilter()}
               >
                 ${this.t('filter.apply')}

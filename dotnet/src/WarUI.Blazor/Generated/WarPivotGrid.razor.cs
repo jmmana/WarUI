@@ -58,6 +58,18 @@ public partial class WarPivotGrid : IAsyncDisposable
     [Parameter] public JsonElement? ExpressionLimits { get; set; }
     [Parameter] public bool? AllowValueFieldConfig { get; set; }
     [Parameter] public JsonElement? AllowedAggregates { get; set; }
+    [Parameter] public bool? HeaderSortEnabled { get; set; }
+    [Parameter] public JsonElement? ReportFilters { get; set; }
+    [Parameter] public string? TotalsMode { get; set; }
+    [Parameter] public bool? AllowMultipleFiltersPerField { get; set; }
+    [Parameter] public JsonElement? FilterEvaluationOrder { get; set; }
+    [Parameter] public JsonElement? FilterIndicator { get; set; }
+    [Parameter] public JsonElement? FilterSummaryBar { get; set; }
+    [Parameter] public JsonElement? FilterDescriptions { get; set; }
+    [Parameter] public JsonElement? StateStorage { get; set; }
+    [Parameter] public string? StateStorageKey { get; set; }
+    [Parameter] public double? RequestDebounceMs { get; set; }
+    [Parameter] public JsonElement? SlicerContainer { get; set; }
     [Parameter] public JsonElement? LayoutForm { get; set; }
     [Parameter] public double? CompactIndent { get; set; }
     [Parameter] public string? CompactHeaderCaption { get; set; }
@@ -102,8 +114,10 @@ public partial class WarPivotGrid : IAsyncDisposable
     [Parameter] public string? EmptyText { get; set; }
     [Parameter] public bool? Loading { get; set; }
     [Parameter] public JsonElement? Result { get; set; }
+    [Parameter] public double? FilterTick { get; set; }
     [Parameter] public double? WidthsTick { get; set; }
     [Parameter] public JsonElement? LayoutController { get; set; }
+    [Parameter] public JsonElement? RequestError { get; set; }
     [Parameter] public JsonElement? LevelMenu { get; set; }
     [Parameter] public JsonElement? Dialog { get; set; }
     [Parameter] public EventCallback<JsonElement> OnDataLoaded { get; set; }
@@ -136,6 +150,11 @@ public partial class WarPivotGrid : IAsyncDisposable
         ["error-cell-text"] = ErrorCellText,
         ["numeric-mode"] = NumericMode,
         ["allow-value-field-config"] = AllowValueFieldConfig,
+        ["header-sort-enabled"] = HeaderSortEnabled,
+        ["totals-mode"] = TotalsMode,
+        ["allow-multiple-filters-per-field"] = AllowMultipleFiltersPerField,
+        ["state-storage-key"] = StateStorageKey,
+        ["request-debounce-ms"] = RequestDebounceMs,
         ["compact-indent"] = CompactIndent,
         ["compact-header-caption"] = CompactHeaderCaption,
         ["merge-repeated-header-cells"] = MergeRepeatedHeaderCells,
@@ -163,6 +182,7 @@ public partial class WarPivotGrid : IAsyncDisposable
         ["label"] = Label,
         ["empty-text"] = EmptyText,
         ["loading"] = Loading,
+        ["filterTick"] = FilterTick,
         ["widthsTick"] = WidthsTick,
     };
 
@@ -236,6 +256,18 @@ public partial class WarPivotGrid : IAsyncDisposable
             ["expressionLimits"] = ExpressionLimits,
             ["allowValueFieldConfig"] = AllowValueFieldConfig,
             ["allowedAggregates"] = AllowedAggregates,
+            ["headerSortEnabled"] = HeaderSortEnabled,
+            ["reportFilters"] = ReportFilters,
+            ["totalsMode"] = TotalsMode,
+            ["allowMultipleFiltersPerField"] = AllowMultipleFiltersPerField,
+            ["filterEvaluationOrder"] = FilterEvaluationOrder,
+            ["filterIndicator"] = FilterIndicator,
+            ["filterSummaryBar"] = FilterSummaryBar,
+            ["filterDescriptions"] = FilterDescriptions,
+            ["stateStorage"] = StateStorage,
+            ["stateStorageKey"] = StateStorageKey,
+            ["requestDebounceMs"] = RequestDebounceMs,
+            ["slicerContainer"] = SlicerContainer,
             ["layoutForm"] = LayoutForm,
             ["compactIndent"] = CompactIndent,
             ["compactHeaderCaption"] = CompactHeaderCaption,
@@ -280,8 +312,10 @@ public partial class WarPivotGrid : IAsyncDisposable
             ["emptyText"] = EmptyText,
             ["loading"] = Loading,
             ["result"] = Result,
+            ["filterTick"] = FilterTick,
             ["widthsTick"] = WidthsTick,
             ["layoutController"] = LayoutController,
+            ["requestError"] = RequestError,
             ["levelMenu"] = LevelMenu,
             ["dialog"] = Dialog,
         });

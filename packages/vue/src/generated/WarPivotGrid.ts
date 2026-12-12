@@ -6,6 +6,7 @@ import type {
   WarPivotGridCalculatedField,
   WarPivotGridCalculatedItem,
   WarPivotGridDataSource,
+  WarPivotGridEvaluationStage,
   WarPivotGridExpressionLimits,
   WarPivotGridField,
   WarPivotGridFieldListOptions,
@@ -23,7 +24,9 @@ import type {
   WarPivotGridNullHandling,
   WarPivotGridPreserveState,
   WarPivotGridRecord,
+  WarPivotGridReportFilter,
   WarPivotGridResult,
+  WarPivotGridStateStorage,
   WarPivotGridTotalPlacement,
   WarPivotGridValue,
   WarPivotGridValuesPlacement,
@@ -80,6 +83,18 @@ type NativeElement = HTMLElement & {
   expressionLimits?: WarPivotGridExpressionLimits | undefined;
   allowValueFieldConfig?: boolean;
   allowedAggregates?: readonly string[] | undefined;
+  headerSortEnabled?: boolean;
+  reportFilters?: readonly WarPivotGridReportFilter[] | undefined;
+  totalsMode?: 'visible' | 'all';
+  allowMultipleFiltersPerField?: boolean;
+  filterEvaluationOrder?: readonly WarPivotGridEvaluationStage[] | undefined;
+  filterIndicator?: { enabled?: boolean; position?: 'bar' } | undefined;
+  filterSummaryBar?: { enabled?: boolean } | undefined;
+  filterDescriptions?: Readonly<Record<string, string>> | undefined;
+  stateStorage?: WarPivotGridStateStorage | undefined;
+  stateStorageKey?: string;
+  requestDebounceMs?: number;
+  slicerContainer?: HTMLElement | undefined;
   layoutForm?: WarPivotGridLayoutForm;
   compactIndent?: number;
   compactHeaderCaption?: string | undefined;
@@ -124,8 +139,10 @@ type NativeElement = HTMLElement & {
   emptyText?: string;
   loading?: boolean;
   result?: WarPivotGridResult | undefined;
+  filterTick?: number;
   widthsTick?: number;
   layoutController?: unknown;
+  requestError?: unknown;
   levelMenu?: unknown;
   dialog?: unknown;
 };
@@ -257,6 +274,40 @@ export const WarPivotGrid = defineComponent({
     allowedAggregates: {
       type: null as unknown as PropType<readonly string[] | undefined>,
     },
+    headerSortEnabled: { type: Boolean, default: undefined },
+    reportFilters: {
+      type: null as unknown as PropType<
+        readonly WarPivotGridReportFilter[] | undefined
+      >,
+    },
+    totalsMode: { type: null as unknown as PropType<'visible' | 'all'> },
+    allowMultipleFiltersPerField: { type: Boolean, default: undefined },
+    filterEvaluationOrder: {
+      type: null as unknown as PropType<
+        readonly WarPivotGridEvaluationStage[] | undefined
+      >,
+    },
+    filterIndicator: {
+      type: null as unknown as PropType<
+        { enabled?: boolean; position?: 'bar' } | undefined
+      >,
+    },
+    filterSummaryBar: {
+      type: null as unknown as PropType<{ enabled?: boolean } | undefined>,
+    },
+    filterDescriptions: {
+      type: null as unknown as PropType<
+        Readonly<Record<string, string>> | undefined
+      >,
+    },
+    stateStorage: {
+      type: null as unknown as PropType<WarPivotGridStateStorage | undefined>,
+    },
+    stateStorageKey: String,
+    requestDebounceMs: Number,
+    slicerContainer: {
+      type: null as unknown as PropType<HTMLElement | undefined>,
+    },
     layoutForm: { type: null as unknown as PropType<WarPivotGridLayoutForm> },
     compactIndent: Number,
     compactHeaderCaption: {
@@ -343,8 +394,10 @@ export const WarPivotGrid = defineComponent({
     result: {
       type: null as unknown as PropType<WarPivotGridResult | undefined>,
     },
+    filterTick: Number,
     widthsTick: Number,
     layoutController: { type: null as unknown as PropType<unknown> },
+    requestError: { type: null as unknown as PropType<unknown> },
     levelMenu: { type: null as unknown as PropType<unknown> },
     dialog: { type: null as unknown as PropType<unknown> },
   },
@@ -439,6 +492,30 @@ export const WarPivotGrid = defineComponent({
           node.allowValueFieldConfig = props.allowValueFieldConfig;
         if (props.allowedAggregates !== undefined)
           node.allowedAggregates = props.allowedAggregates;
+        if (props.headerSortEnabled !== undefined)
+          node.headerSortEnabled = props.headerSortEnabled;
+        if (props.reportFilters !== undefined)
+          node.reportFilters = props.reportFilters;
+        if (props.totalsMode !== undefined) node.totalsMode = props.totalsMode;
+        if (props.allowMultipleFiltersPerField !== undefined)
+          node.allowMultipleFiltersPerField =
+            props.allowMultipleFiltersPerField;
+        if (props.filterEvaluationOrder !== undefined)
+          node.filterEvaluationOrder = props.filterEvaluationOrder;
+        if (props.filterIndicator !== undefined)
+          node.filterIndicator = props.filterIndicator;
+        if (props.filterSummaryBar !== undefined)
+          node.filterSummaryBar = props.filterSummaryBar;
+        if (props.filterDescriptions !== undefined)
+          node.filterDescriptions = props.filterDescriptions;
+        if (props.stateStorage !== undefined)
+          node.stateStorage = props.stateStorage;
+        if (props.stateStorageKey !== undefined)
+          node.stateStorageKey = props.stateStorageKey;
+        if (props.requestDebounceMs !== undefined)
+          node.requestDebounceMs = props.requestDebounceMs;
+        if (props.slicerContainer !== undefined)
+          node.slicerContainer = props.slicerContainer;
         if (props.layoutForm !== undefined) node.layoutForm = props.layoutForm;
         if (props.compactIndent !== undefined)
           node.compactIndent = props.compactIndent;
@@ -520,9 +597,12 @@ export const WarPivotGrid = defineComponent({
         if (props.emptyText !== undefined) node.emptyText = props.emptyText;
         if (props.loading !== undefined) node.loading = props.loading;
         if (props.result !== undefined) node.result = props.result;
+        if (props.filterTick !== undefined) node.filterTick = props.filterTick;
         if (props.widthsTick !== undefined) node.widthsTick = props.widthsTick;
         if (props.layoutController !== undefined)
           node.layoutController = props.layoutController;
+        if (props.requestError !== undefined)
+          node.requestError = props.requestError;
         if (props.levelMenu !== undefined) node.levelMenu = props.levelMenu;
         if (props.dialog !== undefined) node.dialog = props.dialog;
       },

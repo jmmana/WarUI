@@ -121,3 +121,27 @@ export type {
   WarPivotGridTotalPlacement,
   WarPivotGridViewMode,
 } from './pivot-view.js';
+export type {
+  WarPivotGridClearOptions,
+  WarPivotGridEvaluationStage,
+  WarPivotGridFilterExplanation,
+  WarPivotGridFilterState,
+  WarPivotGridFilterStep,
+  WarPivotGridReportFilter,
+  WarPivotGridSortState,
+  WarPivotGridStateStorage,
+} from './pivot-filter-model.js';
+export type {
+  WarPivotGridFilter,
+  WarPivotGridLabelOperator,
+  WarPivotGridMemberDescriptor,
+  WarPivotGridPeriodUnit,
+  WarPivotGridSortConfig,
+  WarPivotGridSortOrder,
+  WarPivotGridValueOperator,
+} from './pivot-filter-sort.js';
+export type {
+  WarPivotGridMemberRequest,
+  WarPivotGridServerCapabilities,
+  WarPivotGridServerQuery,
+} from './war-pivot-grid.js';

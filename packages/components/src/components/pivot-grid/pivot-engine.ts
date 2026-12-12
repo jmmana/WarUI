@@ -90,7 +90,20 @@ export interface WarPivotGridMemberFilter {
   exclude?: readonly unknown[];
 }
 
+/** What a record filter sees of one record. */
+export interface WarPivotGridRecordContext {
+  record: WarPivotGridRecord;
+  /** The member key of a field for this record. */
+  key(field: string): string;
+  /** The member label of a field for this record. */
+  label(field: string): string;
+  /** The normalised value of a field. */
+  value(field: string): unknown;
+}
+
 export interface WarPivotGridLayout {
+  /** Extra record level predicate, applied with the member filters. */
+  recordFilter?: (context: WarPivotGridRecordContext) => boolean;
   rows: readonly string[];
   columns: readonly string[];
   values: readonly WarPivotGridValue[];
@@ -163,6 +176,8 @@ export interface WarPivotGridResult {
   blankedTotals?: string[];
   diagnostics?: string[];
   recordCount: number;
+  /** Cell keys whose totals ignore the axis filters (totalsMode `all`). */
+  allTotals?: string[];
 }
 
 export interface WarPivotGridChanges {
@@ -676,6 +691,7 @@ export class PivotEngine {
         l.rows,
         l.columns,
         l.filters,
+        l.recordFilter ? id(l.recordFilter) : 0,
         l.nullHandling,
         l.numericMode,
         l.decimalScale,
@@ -1063,16 +1079,47 @@ export class PivotEngine {
   }
 
   private passes(i: number): boolean {
+    const rf = this.layout.recordFilter;
+    if (rf) {
+      const norm = this.norm[i];
+      const member = (f: string) => this.fieldMember(f, norm?.[f]);
+      if (
+        !rf({
+          record: this.records[i] as WarPivotGridRecord,
+          key: (f) => member(f).key,
+          label: (f) => member(f).label,
+          value: (f) => norm?.[f],
+        })
+      )
+        return false;
+    }
     const filters = this.layout.filters;
     if (!filters) return true;
-    for (const [field, f] of Object.entries(filters)) {
-      const k = pivotValueKey(this.norm[i]?.[field] ?? null);
-      if (f.include && !f.include.some((x) => pivotValueKey(x ?? null) === k))
-        return false;
-      if (f.exclude?.some((x) => pivotValueKey(x ?? null) === k)) return false;
+    let sets = this.filterSets.get(filters);
+    if (!sets) {
+      sets = Object.entries(filters).map(([field, f]) => ({
+        field,
+        inc: f.include
+          ? new Set(f.include.map((x) => pivotValueKey(x ?? null)))
+          : undefined,
+        exc: f.exclude
+          ? new Set(f.exclude.map((x) => pivotValueKey(x ?? null)))
+          : undefined,
+      }));
+      this.filterSets.set(filters, sets);
+    }
+    for (const f of sets) {
+      const k = pivotValueKey(this.norm[i]?.[f.field] ?? null);
+      if (f.inc && !f.inc.has(k)) return false;
+      if (f.exc?.has(k)) return false;
     }
     return true;
   }
+
+  private readonly filterSets = new WeakMap<
+    object,
+    { field: string; inc?: Set<string>; exc?: Set<string> }[]
+  >();
 
   private rowAxis: Axis = { roots: [], path: () => [] };
   private colAxis: Axis = { roots: [], path: () => [] };
@@ -1717,6 +1764,11 @@ export class PivotEngine {
       }
       return cmpVal(a, b) * dir;
     });
+  }
+
+  /** The live records, in source order. */
+  getRecords(): WarPivotGridRecord[] {
+    return this.records.filter((r): r is WarPivotGridRecord => !!r);
   }
 
   /** The raw, unformatted value of one cell; undefined when it has no records. */

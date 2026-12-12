@@ -1,6 +1,7 @@
 import {
   html,
   nothing,
+  render as litRender,
   type PropertyDeclarations,
   type PropertyValues,
   type TemplateResult,
@@ -61,6 +62,24 @@ import {
 import type { WarPivotGridNullHandling } from './pivot-values.js';
 import { renderValueDialog } from './pivot-value-dialog.js';
 import { pivotGridStyles } from './pivot-grid-styles.js';
+import {
+  DEFAULT_ORDER,
+  PivotFilterModel,
+  type WarPivotGridClearOptions,
+  type WarPivotGridEvaluationStage,
+  type WarPivotGridFilterExplanation,
+  type WarPivotGridFilterState,
+  type WarPivotGridReportFilter,
+  type WarPivotGridSortState,
+  type WarPivotGridStateStorage,
+} from './pivot-filter-model.js';
+import {
+  memberText,
+  sortNodes,
+  type WarPivotGridFilter,
+  type WarPivotGridSortConfig,
+} from './pivot-filter-sort.js';
+import { pivotValueKey } from './pivot-aggregators.js';
 import {
   buildRowLines,
   formAt,
@@ -161,7 +180,41 @@ export interface WarPivotGridStreamSource {
   overflowPolicy?: 'drop-oldest' | 'drop-newest' | 'coalesce';
 }
 
+/** The state a server receives with every request. */
+export interface WarPivotGridServerQuery {
+  version: number;
+  filters: WarPivotGridFilterState;
+  sorts: WarPivotGridSortState;
+  rows: readonly string[];
+  columns: readonly string[];
+}
+
+export interface WarPivotGridMemberRequest {
+  fieldId: string;
+  search: string;
+  offset: number;
+  limit: number;
+  contextFilters: WarPivotGridFilterState;
+}
+
+export interface WarPivotGridServerCapabilities {
+  filterTypes?: readonly string[];
+  sort?: boolean;
+  /** Offer unsupported filter types anyway and apply them in the browser. */
+  clientFallback?: boolean;
+}
+
 export interface WarPivotGridDataSource {
+  /** `server` hands filtering and sorting to `query`. */
+  mode?: 'client' | 'server';
+  query?: (
+    state: WarPivotGridServerQuery,
+    context: { signal: AbortSignal },
+  ) => Promise<readonly WarPivotGridRecord[]>;
+  fetchMembers?: (
+    request: WarPivotGridMemberRequest,
+  ) => Promise<readonly { key: string; label: string; value: unknown }[]>;
+  capabilities?: WarPivotGridServerCapabilities;
   data?: readonly WarPivotGridRecord[];
   load?: (
     signal: AbortSignal,
@@ -292,6 +345,23 @@ export class WarPivotGrid extends WarElement {
       type: Boolean,
     },
     allowedAggregates: { attribute: false },
+    headerSortEnabled: { attribute: 'header-sort-enabled', type: Boolean },
+    reportFilters: { attribute: false },
+    totalsMode: { attribute: 'totals-mode' },
+    allowMultipleFiltersPerField: {
+      attribute: 'allow-multiple-filters-per-field',
+      type: Boolean,
+    },
+    filterEvaluationOrder: { attribute: false },
+    filterIndicator: { attribute: false },
+    filterSummaryBar: { attribute: false },
+    filterDescriptions: { attribute: false },
+    stateStorage: { attribute: false },
+    stateStorageKey: { attribute: 'state-storage-key' },
+    requestDebounceMs: { attribute: 'request-debounce-ms', type: Number },
+    slicerContainer: { attribute: false },
+    requestError: { state: true },
+    filterTick: { state: true },
     layoutForm: { attribute: 'layout-form', reflect: true },
     compactIndent: { attribute: 'compact-indent', type: Number },
     compactHeaderCaption: { attribute: 'compact-header-caption' },
@@ -396,6 +466,24 @@ export class WarPivotGrid extends WarElement {
   declare expressionLimits: WarPivotGridExpressionLimits | undefined;
   declare allowValueFieldConfig: boolean;
   declare allowedAggregates: readonly string[] | undefined;
+  declare headerSortEnabled: boolean;
+  declare reportFilters: readonly WarPivotGridReportFilter[] | undefined;
+  declare totalsMode: 'visible' | 'all';
+  declare allowMultipleFiltersPerField: boolean;
+  declare filterEvaluationOrder:
+    readonly WarPivotGridEvaluationStage[] | undefined;
+  declare filterIndicator: { enabled?: boolean; position?: 'bar' } | undefined;
+  declare filterSummaryBar: { enabled?: boolean } | undefined;
+  declare filterDescriptions: Readonly<Record<string, string>> | undefined;
+  declare stateStorage: WarPivotGridStateStorage | undefined;
+  declare stateStorageKey: string;
+  declare requestDebounceMs: number;
+  declare slicerContainer: HTMLElement | undefined;
+  /** @internal */
+  declare requestError: string | undefined;
+  /** @internal */
+  declare filterTick: number;
+  private readonly filterModel: PivotFilterModel = this.makeFilterModel();
   declare layoutForm: WarPivotGridLayoutForm;
   declare compactIndent: number;
   declare compactHeaderCaption: string | undefined;
@@ -481,6 +569,12 @@ export class WarPivotGrid extends WarElement {
     this.calculatedItems = [];
     this.allowValueFieldConfig = false;
     this.defaultExpandDepth = -1;
+    this.headerSortEnabled = false;
+    this.totalsMode = 'visible';
+    this.allowMultipleFiltersPerField = false;
+    this.stateStorageKey = 'war-pivot-grid:filters';
+    this.requestDebounceMs = 150;
+    this.filterTick = 0;
     this.layoutForm = 'compact';
     this.compactIndent = 16;
     this.mergeRepeatedHeaderCells = false;
@@ -520,6 +614,8 @@ export class WarPivotGrid extends WarElement {
 
   protected override willUpdate(changed: PropertyValues): void {
     if (changed.has('dataSource')) this.attachSource();
+    if (changed.has('fields') && this.fields)
+      this.filterModel.seed(this.fields);
     if (
       changed.has('initialExpandDepth') &&
       this.initialExpandDepth !== undefined
@@ -565,7 +661,10 @@ export class WarPivotGrid extends WarElement {
       this.engine = undefined;
       this.lastData = undefined;
     }
-    const data = this.dataSource?.data ?? this.data ?? this.provided;
+    const data =
+      this.serverMode() && this.serverRecords
+        ? this.serverRecords
+        : (this.dataSource?.data ?? this.data ?? this.provided);
     if (
       !this.dataSource?.provider &&
       (data !== this.lastData || !this.engine)
@@ -575,6 +674,10 @@ export class WarPivotGrid extends WarElement {
       this.bind(data);
       if (refresh) this.refreshExpansion();
     } else if (
+      changed.has('filterEvaluationOrder') ||
+      changed.has('totalsMode') ||
+      changed.has('reportFilters') ||
+      changed.has('allowMultipleFiltersPerField') ||
       changed.has('rows') ||
       changed.has('columns') ||
       changed.has('values') ||
@@ -696,11 +799,15 @@ export class WarPivotGrid extends WarElement {
       const e = measures.get(v.field);
       return e ? { ...v, expression: e } : v;
     });
+    const recordFilter = this.serverMode()
+      ? undefined
+      : this.filterModel.predicate();
     return {
       rows: this.rows,
       columns: this.columns,
       values,
-      ...(Object.keys(filters).length ? { filters } : {}),
+      ...(recordFilter ? { recordFilter } : {}),
+      ...(Object.keys(filters).length && !this.serverMode() ? { filters } : {}),
       ...(this.nullHandling ? { nullHandling: this.nullHandling } : {}),
       ...(this.numericMode ? { numericMode: this.numericMode } : {}),
       ...(this.decimalScale === undefined
@@ -833,7 +940,79 @@ export class WarPivotGrid extends WarElement {
 
   /** @internal */
   fieldMembers(field: string) {
-    return this.engine?.getFieldMembers(field) ?? [];
+    const remote = this.remoteMembers.get(field);
+    if (this.serverMode() && this.dataSource?.fetchMembers) {
+      if (!remote) this.fetchPopupMembers(field, '');
+      return remote ?? [];
+    }
+    const members = this.engine?.getFieldMembers(field) ?? [];
+    const cfg = this.filterModel.getSort(field);
+    if (!cfg || cfg.mode === 'value') return members;
+    const byKey = new Map(members.map((m) => [m.key, m]));
+    const nodes = members.map((m) => ({
+      key: m.key,
+      label: m.label,
+      path: [m.key],
+      depth: 1,
+      level: field,
+      children: [],
+    }));
+    const sorted = sortNodes(nodes, cfg, {
+      locale: this.sortLocale,
+      measure: () => undefined,
+      firstIndex: (n) => this.firstIndexer()(field, n.key, n.label),
+      onError: () => undefined,
+      warn: () => undefined,
+    });
+    return sorted.map((n) => byKey.get(n.key) as (typeof members)[number]);
+  }
+
+  private readonly remoteMembers = new Map<
+    string,
+    { key: string; label: string; value: unknown }[]
+  >();
+
+  /** @internal */
+  fetchPopupMembers(field: string, search: string): void {
+    const source = this.dataSource;
+    if (!this.serverMode() || !source?.fetchMembers) return;
+    void source
+      .fetchMembers({
+        fieldId: field,
+        search,
+        offset: 0,
+        limit: 200,
+        contextFilters: this.filterModel.filterState(),
+      })
+      .then((list) => {
+        this.remoteMembers.set(field, [...list]);
+        this.requestUpdate();
+      })
+      .catch((error: unknown) =>
+        this.emit('request-error', { error: String(error) }),
+      );
+  }
+
+  /** @internal */
+  applyMemberFilter(
+    field: string,
+    filter: { type: 'include' | 'exclude'; values: unknown[] } | undefined,
+  ): boolean {
+    if (!filter)
+      return this.filterModel.hasFilter(field)
+        ? this.filterModel.clearFilter(field)
+        : true;
+    return this.filterModel.applyFilter(
+      field,
+      filter.type === 'include'
+        ? { type: 'members', include: filter.values }
+        : { type: 'members', exclude: filter.values },
+    );
+  }
+
+  /** @internal */
+  applyLabelFilter(field: string, filter: unknown): boolean {
+    return this.filterModel.applyFilter(field, filter as WarPivotGridFilter);
   }
 
   /** Recomputes after a field filter changed. */
@@ -1005,7 +1184,7 @@ export class WarPivotGrid extends WarElement {
       void this.workerCompute();
       return;
     }
-    this.result = engine.compute();
+    this.result = this.post(engine.compute());
     this.report();
   }
 
@@ -1040,7 +1219,7 @@ export class WarPivotGrid extends WarElement {
       this.currentLayout(),
       () => engine.compute(),
     );
-    if (id === this.seq) this.result = result;
+    if (id === this.seq) this.result = this.post(result);
   }
 
   // -------------------------------------------------------------- sources
@@ -1156,7 +1335,7 @@ export class WarPivotGrid extends WarElement {
         rows: this.expandedKeys('rows'),
         columns: this.expandedKeys('columns'),
       });
-      if (id === this.seq) this.result = result;
+      if (id === this.seq) this.result = this.post(result);
     } catch (error) {
       this.emit('provider-error', { error });
     } finally {
@@ -1945,6 +2124,283 @@ export class WarPivotGrid extends WarElement {
     });
   }
 
+  // ------------------------------------------------- filters, sorts, server
+
+  private makeFilterModel(): PivotFilterModel {
+    return new PivotFilterModel({
+      engineConfig: () => this.config(),
+      records: () => this.engine?.getRecords() ?? this.getDataSource(),
+      rows: () => this.rows,
+      columns: () => this.columns,
+      values: () => this.values,
+      memberFilters: () => this.fieldFilters,
+      setMemberFilter: (f, v) => {
+        if (v) this.fieldFilters.set(f, v);
+        else this.fieldFilters.delete(f);
+      },
+      reportFilters: () => this.reportFilters ?? [],
+      allowMultiple: () => this.allowMultipleFiltersPerField,
+      order: () => this.filterEvaluationOrder ?? DEFAULT_ORDER,
+      locale: () => this.sortLocale,
+      emit: (name, detail, cancelable) =>
+        this.emit(name, detail, { cancelable: !!cancelable }),
+      warn: (m) => devWarn('war-pivot-grid', m, true),
+      changed: () => this.filtersChanged(),
+      locked: (f) =>
+        !!(this.fields ?? []).find((x) => x.name === f)?.filterLocked,
+      fieldCaption: (f) =>
+        (this.fields ?? []).find((x) => x.name === f)?.caption ?? f,
+      descriptions: () => this.filterDescriptions,
+      now: () => new Date(),
+    });
+  }
+
+  private serverMode(): boolean {
+    return (
+      this.dataSource?.mode === 'server' &&
+      typeof this.dataSource.query === 'function'
+    );
+  }
+
+  private filtersChanged(): void {
+    this.filterTick += 1;
+    if (this.serverMode()) this.scheduleQuery();
+    else void this.recompute();
+    this.persistFilters();
+    this.requestUpdate();
+  }
+
+  private persistFilters(): void {
+    const storage = this.stateStorage;
+    if (!storage) return;
+    void storage.setItem(
+      this.stateStorageKey,
+      JSON.stringify({
+        filters: this.filterModel.filterState(),
+        sorts: this.filterModel.sortState(),
+      }),
+    );
+  }
+
+  /** Restores a state saved to `stateStorage`; resolves to whether one was found. */
+  async restoreFilterState(): Promise<boolean> {
+    const raw = await this.stateStorage?.getItem(this.stateStorageKey);
+    if (!raw) return false;
+    const saved = JSON.parse(raw) as {
+      filters?: unknown;
+      sorts?: unknown;
+    };
+    if (saved.filters) this.setFilterState(saved.filters);
+    if (saved.sorts) this.setSortState(saved.sorts);
+    return true;
+  }
+
+  private knownField = (f: string): boolean =>
+    this.rows.includes(f) ||
+    this.columns.includes(f) ||
+    !!this.fieldDefMap.has(f) ||
+    (this.reportFilters ?? []).some((r) => r.field === f);
+
+  /** Applies a filter to a field. Returns false when it was refused or cancelled. */
+  applyFilter(
+    field: string,
+    filter: WarPivotGridFilter | readonly WarPivotGridFilter[],
+  ): boolean {
+    return this.filterModel.applyFilter(field, filter);
+  }
+
+  clearFilter(field: string, options?: { force?: boolean }): boolean {
+    return this.filterModel.clearFilter(field, options);
+  }
+
+  clearAllFilters(options?: WarPivotGridClearOptions): string[] {
+    return this.filterModel.clearAll(options);
+  }
+
+  undoLastFilterAction(): boolean {
+    return this.filterModel.undoLast();
+  }
+
+  getFieldFilters(field: string): readonly WarPivotGridFilter[] {
+    return this.filterModel.getFilters(field);
+  }
+
+  getFilterState(): WarPivotGridFilterState {
+    return this.filterModel.filterState();
+  }
+
+  /** Validates, then applies; nothing is applied when the state is invalid. */
+  setFilterState(state: unknown): { ok: boolean; errors: string[] } {
+    return this.filterModel.setFilterState(state, this.knownField);
+  }
+
+  getSortState(): WarPivotGridSortState {
+    return this.filterModel.sortState();
+  }
+
+  setSortState(state: unknown): void {
+    this.filterModel.setSortState(state, this.knownField);
+  }
+
+  getFieldSort(field: string): WarPivotGridSortConfig | undefined {
+    return this.filterModel.getSort(field);
+  }
+
+  setFieldSort(
+    field: string,
+    config: WarPivotGridSortConfig | undefined,
+  ): boolean {
+    return this.filterModel.setSort(field, config);
+  }
+
+  describeFilter(field: string): string {
+    return this.filterModel.describe(field);
+  }
+
+  explainFilters(): WarPivotGridFilterExplanation {
+    return {
+      ...this.filterModel.explain(),
+      totalsMode: this.totalsMode,
+    };
+  }
+
+  /** The report filter selection of one field. */
+  setReportFilter(field: string, values: readonly unknown[]): boolean {
+    return this.filterModel.setReportSelection(field, values);
+  }
+
+  getReportFilter(field: string): readonly unknown[] {
+    return this.filterModel.getReportSelection(field);
+  }
+
+  /** The filter types the UI offers, honouring the server capabilities. */
+  getAvailableFilterTypes(): string[] {
+    const all = [
+      'members',
+      'label',
+      'value',
+      'topN',
+      'topPercent',
+      'topSum',
+      'date',
+    ];
+    const caps = this.dataSource?.capabilities;
+    if (!this.serverMode() || !caps?.filterTypes || caps.clientFallback)
+      return all;
+    return all.filter((t) => caps.filterTypes?.includes(t));
+  }
+
+  private firstIndexer(): (
+    field: string,
+    key: string,
+    label?: string,
+  ) => number {
+    const cache = new Map<string, Map<string, number>>();
+    const records = this.engine?.getRecords() ?? [];
+    return (field, key, label) => {
+      let m = cache.get(field);
+      if (!m) {
+        m = new Map();
+        records.forEach((r, i) => {
+          const v = r[field];
+          for (const k of [pivotValueKey(v ?? null), memberText(v)])
+            if (!m?.has(k)) m?.set(k, i);
+        });
+        cache.set(field, m);
+      }
+      return (
+        m.get(key) ??
+        (label === undefined ? undefined : m.get(label)) ??
+        Number.MAX_SAFE_INTEGER
+      );
+    };
+  }
+
+  /** Sorts the trees and swaps in unfiltered totals when asked to. */
+  private post(result: WarPivotGridResult): WarPivotGridResult {
+    if (this.serverMode()) return result;
+    const model = this.filterModel;
+    const reverted = model.validatePaths(result);
+    let out = model.sortResult(result, this.firstIndexer(), (field, error) =>
+      this.emit('sort-error', { field, error: String(error) }),
+    );
+    if (this.totalsMode === 'all' && this.filterModel.activeFields().length) {
+      const full = model.unfiltered();
+      const cells = { ...out.cells };
+      const rowDepth = this.rows.length;
+      const colDepth = this.columns.length;
+      const marked: string[] = [];
+      for (const k of Object.keys(cells)) {
+        const [r, c] = k.split('\u0001') as [string, string];
+        const rl = pathOfKey(r).length;
+        const cl = pathOfKey(c).length;
+        if ((rl < rowDepth || cl < colDepth) && full.cells[k]) {
+          cells[k] = full.cells[k];
+          marked.push(k);
+        }
+      }
+      out = { ...out, cells, allTotals: marked };
+    }
+    if (reverted.length) queueMicrotask(() => model.notifyReverted(reverted));
+    return out;
+  }
+
+  // ---- server delegation
+
+  private serverRecords: readonly WarPivotGridRecord[] | undefined;
+  private queryTimer: ReturnType<typeof setTimeout> | undefined;
+  private queryAbort: AbortController | undefined;
+
+  private scheduleQuery(): void {
+    clearTimeout(this.queryTimer);
+    this.queryTimer = setTimeout(
+      () => void this.runQuery(),
+      this.requestDebounceMs,
+    );
+  }
+
+  /** Repeats the last failed request. */
+  retryRequest(): void {
+    void this.runQuery();
+  }
+
+  private async runQuery(): Promise<void> {
+    const source = this.dataSource;
+    if (!source?.query) return;
+    this.queryAbort?.abort();
+    const abort = new AbortController();
+    this.queryAbort = abort;
+    this.loading = true;
+    this.requestError = undefined;
+    this.emit('loading-state-change', { loading: true });
+    try {
+      const records = await source.query(
+        {
+          version: 1,
+          filters: this.filterModel.filterState(),
+          sorts: this.filterModel.sortState(),
+          rows: this.rows,
+          columns: this.columns,
+        },
+        { signal: abort.signal },
+      );
+      if (abort.signal.aborted) return;
+      this.lastData = records;
+      this.serverRecords = records;
+      this.bind(records);
+    } catch (error) {
+      if (abort.signal.aborted) return;
+      this.requestError =
+        error instanceof Error ? error.message : String(error);
+      this.emit('request-error', { error: this.requestError });
+    } finally {
+      if (this.queryAbort === abort) {
+        this.loading = false;
+        this.emit('loading-state-change', { loading: false });
+      }
+    }
+  }
+
   // ------------------------------------------------------- widths and state
 
   private readonly autoWidths = new Map<string, number>();
@@ -2344,7 +2800,9 @@ export class WarPivotGrid extends WarElement {
         data-position=${fl?.position ?? 'end'}
         data-panel=${lc.visible && fl?.enabled ? 'open' : 'closed'}
       >
-        <div class="main">${lc.renderGroupingBar()}${this.renderTable()}</div>
+        <div class="main">
+          ${lc.renderGroupingBar()}${this.renderFilterChrome()}${this.renderTable()}
+        </div>
         ${lc.renderPanel()}
       </div>
       ${lc.renderOverlays()}${this.renderDialog()}`;
@@ -2614,6 +3072,229 @@ export class WarPivotGrid extends WarElement {
     return Math.max(0, n);
   }
 
+  private sortAria(
+    c: Col,
+    result: WarPivotGridResult,
+  ): 'ascending' | 'descending' | undefined {
+    const field = this.rows[0];
+    const cfg = field ? this.filterModel.getSort(field) : undefined;
+    if (!cfg || cfg.mode !== 'value' || cfg.measure !== result.values[c.vi]?.id)
+      return undefined;
+    const path = c.kind === 'grand' ? [] : c.node.path;
+    if ((cfg.columnPath ?? []).join('\u0001') !== path.join('\u0001'))
+      return undefined;
+    return cfg.order === 'desc' ? 'descending' : 'ascending';
+  }
+
+  private headerSort(e: Event, c: Col, result: WarPivotGridResult): void {
+    if (!this.headerSortEnabled) return;
+    if ((e.target as Element).closest?.('.toggle, .resize-handle')) return;
+    const field = this.rows[0];
+    const measure = result.values[c.vi]?.id;
+    if (!field || !measure) return;
+    const path = c.kind === 'grand' ? [] : [...c.node.path];
+    const current = this.sortAria(c, result);
+    if (current === 'descending') this.setFieldSort(field, undefined);
+    else
+      this.setFieldSort(field, {
+        mode: 'value',
+        measure,
+        columnPath: path,
+        order: current === 'ascending' ? 'desc' : 'asc',
+      });
+  }
+
+  private renderFilterChrome(): TemplateResult | typeof nothing {
+    const m = this.filterModel;
+    const active = m.activeFields();
+    const reports = this.reportFilters ?? [];
+    const indicator = this.filterIndicator?.enabled;
+    const summary = this.filterSummaryBar?.enabled;
+    if (
+      !active.length &&
+      !reports.length &&
+      !this.loading &&
+      !this.requestError &&
+      !m.notice &&
+      !summary
+    )
+      return nothing;
+    const records = this.engine?.getRecords() ?? [];
+    const slicerView = (r: WarPivotGridReportFilter) => {
+      const selected = new Set(m.getReportSelection(r.field).map(String));
+      const others = (rec: WarPivotGridRecord) =>
+        reports.every((o) => {
+          if (o.field === r.field) return true;
+          const sel = m.getReportSelection(o.field);
+          return (
+            !sel.length || sel.map(String).includes(memberText(rec[o.field]))
+          );
+        });
+      const distinct = new Map<string, unknown>();
+      for (const rec of records)
+        distinct.set(memberText(rec[r.field]), rec[r.field]);
+      const live = new Set(
+        records.filter(others).map((rec) => memberText(rec[r.field])),
+      );
+      return [...distinct.entries()]
+        .sort(([a], [b]) => a.localeCompare(b, this.sortLocale))
+        .map(([k, v]) => ({
+          key: k,
+          value: v,
+          selected: selected.has(k),
+          noData: !live.has(k),
+        }))
+        .filter((x) => r.showItemsWithNoData !== false || !x.noData);
+    };
+    const toggleReport = (
+      r: WarPivotGridReportFilter,
+      value: unknown,
+      on: boolean,
+    ) => {
+      const cur = [...m.getReportSelection(r.field)];
+      const next =
+        r.multiSelect === false
+          ? on
+            ? [value]
+            : []
+          : on
+            ? [...cur, value]
+            : cur.filter((x) => String(x) !== String(value));
+      this.setReportFilter(r.field, next);
+    };
+    const reportTpl = (r: WarPivotGridReportFilter) => {
+      const items = slicerView(r);
+      return r.display === 'slicer'
+        ? html`<div
+            class="slicer"
+            role="group"
+            data-slicer=${r.field}
+            aria-label=${r.field}
+          >
+            ${items.map(
+              (x) =>
+                html`<button
+                  type="button"
+                  data-member=${x.key}
+                  aria-pressed=${String(x.selected)}
+                  ?data-no-data=${x.noData}
+                  @click=${() => toggleReport(r, x.value, !x.selected)}
+                >
+                  ${x.key}
+                </button>`,
+            )}
+          </div>`
+        : html`<label class="report-filter"
+            >${r.field}
+            <select
+              data-report=${r.field}
+              ?multiple=${r.multiSelect !== false}
+              @change=${(e: Event) => {
+                const sel = [...(e.target as HTMLSelectElement).selectedOptions]
+                  .map((o) => o.value)
+                  .filter((v) => v !== '');
+                this.setReportFilter(r.field, sel);
+              }}
+            >
+              <option value="" ?selected=${!items.some((x) => x.selected)}>
+                All
+              </option>
+              ${items.map(
+                (x) =>
+                  html`<option value=${x.key} ?selected=${x.selected}>
+                    ${x.key}
+                  </option>`,
+              )}
+            </select></label
+          >`;
+    };
+    const slicers = reports.filter((r) => r.display === 'slicer');
+    if (this.slicerContainer && slicers.length)
+      litRender(html`${slicers.map(reportTpl)}`, this.slicerContainer);
+    const inline = reports.filter(
+      (r) => !(this.slicerContainer && r.display === 'slicer'),
+    );
+    return html`<div class="filter-chrome" part="filter-chrome">
+      ${inline.length ? html`<div class="report-filters">${inline.map(reportTpl)}</div>` : nothing}
+      ${
+        indicator
+          ? html`<div class="filter-indicators">
+              ${active.map(
+                (f) =>
+                  html`<span class="indicator" data-filter-indicator=${f}
+                    ><span aria-hidden="true">▼</span
+                    ><span class="visually-hidden"
+                      >Filter active on ${f}</span
+                    ></span
+                  >`,
+              )}
+            </div>`
+          : nothing
+      }
+      ${
+        summary
+          ? html`<div
+              class="filter-summary"
+              role="region"
+              aria-label="Active filters"
+            >
+              ${active.map(
+                (f) =>
+                  html`<span class="token" data-token=${f}
+                    >${this.filterModel.describe(f)}<button
+                      type="button"
+                      data-action="remove-token"
+                      aria-label=${`Remove filter on ${f}`}
+                      @click=${() => {
+                        if (this.clearFilter(f))
+                          this.emit('filter-token-remove', { field: f });
+                      }}
+                    >
+                      ×
+                    </button></span
+                  >`,
+              )}<button
+                type="button"
+                data-action="clear-all"
+                ?disabled=${!m.clearable().length}
+                @click=${() => this.clearAllFilters()}
+              >
+                Clear all
+              </button>
+            </div>`
+          : nothing
+      }
+      ${
+        m.notice
+          ? html`<div class="filter-notice" role="status">${m.notice}</div>`
+          : nothing
+      }
+      ${
+        this.loading && this.serverMode()
+          ? html`<div
+              class="progress"
+              role="progressbar"
+              aria-label="Loading"
+              aria-busy="true"
+            ></div>`
+          : nothing
+      }
+      ${
+        this.requestError
+          ? html`<div class="request-error" role="alert">
+              ${this.requestError}<button
+                type="button"
+                data-action="retry"
+                @click=${() => this.retryRequest()}
+              >
+                Retry
+              </button>
+            </div>`
+          : nothing
+      }
+    </div>`;
+  }
+
   private renderTable(): TemplateResult {
     const result = this.result;
     const empty =
@@ -2676,6 +3357,8 @@ export class WarPivotGrid extends WarElement {
             aria-expanded=${expandable ? String(open) : nothing}
             data-value-id=${result.values[c.vi]?.id ?? nothing}
             data-column-key=${this.colKey(c)}
+            aria-sort=${ends ? (this.sortAria(c, result) ?? nothing) : nothing}
+            @click=${(e: Event) => ends && this.headerSort(e, c, result)}
             tabindex=${this.allowValueFieldConfig ? '0' : nothing}
             @contextmenu=${(e: Event) => this.headerMenu(e, result.values[c.vi]?.id, 'columns', d)}
             @keydown=${(e: KeyboardEvent) => {

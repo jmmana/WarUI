@@ -49,9 +49,9 @@ test('PIVO-A04-F01 N row fields render N header levels and parents aggregate chi
   expect(rowLabels(el)[0]).toBe('East');
   expect(rowLabels(el)[1]).toBe('Books');
   const parent = el.getCellValue(['North'], []);
-  const kids = ['Books', 'Games', 'Toys']
-    .map((c) => el.getCellValue(['North', c], []) as number | undefined)
-    .reduce((a, b) => a + (b ?? 0), 0);
+  let kids = 0;
+  for (const c of ['Books', 'Games', 'Toys'])
+    kids += (el.getCellValue(['North', c], []) as number | undefined) ?? 0;
   expect(parent).toBe(kids);
   el.rows = ['category', 'region'];
   await el.updateComplete;
