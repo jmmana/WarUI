@@ -409,6 +409,41 @@ type NativeElement = HTMLElement & {
     | undefined;
   clearOnSubmit?: boolean;
   stateLoading?: boolean;
+  sourceLabel?: string | undefined;
+  targetLabel?: string | undefined;
+  sourceLabelledBy?: string | undefined;
+  targetLabelledBy?: string | undefined;
+  buttonLabelTemplate?:
+    ((ctx: { id: string; title: string; label: string }) => string) | undefined;
+  showButtonText?: boolean;
+  focusMemory?: boolean;
+  initialFocus?: 'first' | 'selected' | 'none';
+  navPageSize?: number | undefined;
+  wrapFocus?: boolean;
+  selectionFollowsFocus?: boolean;
+  typeAhead?: boolean;
+  typeAheadTimeout?: number;
+  typeAheadMatcher?: ((text: string, buffer: string) => boolean) | undefined;
+  itemTextValue?: ((item: unknown) => string) | undefined;
+  focusAfterTransfer?: 'origin-next' | 'origin-previous' | 'moved' | 'trigger';
+  announcementPoliteness?: 'polite' | 'assertive';
+  announceCounts?: boolean;
+  focusVisibleOnly?: boolean;
+  minTargetSize?: number;
+  focusableWhenDisabled?: boolean;
+  prefersContrast?: 'auto' | 'more' | 'less';
+  reducedMotion?: 'system' | 'always' | 'never';
+  animationDuration?: number;
+  highlightMoved?: boolean;
+  itemMoveButton?: boolean;
+  doubleClickToMove?: boolean;
+  filterable?: boolean | undefined;
+  filterLabel?: string | undefined;
+  filterPlaceholder?: string | undefined;
+  filterAnnouncement?: string | undefined;
+  reorderShortcuts?: boolean;
+  groupLabel?: ((group: string) => string) | undefined;
+  locale?: string | undefined;
   overflowPolicy?: 'truncate' | 'reject';
   showCapacity?: boolean;
   transferPending?: boolean;
@@ -1317,6 +1352,73 @@ export const WarTransferList = defineComponent({
     },
     clearOnSubmit: { type: Boolean, default: undefined },
     stateLoading: { type: Boolean, default: undefined },
+    sourceLabel: { type: null as unknown as PropType<string | undefined> },
+    targetLabel: { type: null as unknown as PropType<string | undefined> },
+    sourceLabelledBy: { type: null as unknown as PropType<string | undefined> },
+    targetLabelledBy: { type: null as unknown as PropType<string | undefined> },
+    buttonLabelTemplate: {
+      type: null as unknown as PropType<
+        | ((ctx: { id: string; title: string; label: string }) => string)
+        | undefined
+      >,
+    },
+    showButtonText: { type: Boolean, default: undefined },
+    focusMemory: { type: Boolean, default: undefined },
+    initialFocus: {
+      type: null as unknown as PropType<'first' | 'selected' | 'none'>,
+    },
+    navPageSize: { type: null as unknown as PropType<number | undefined> },
+    wrapFocus: { type: Boolean, default: undefined },
+    selectionFollowsFocus: { type: Boolean, default: undefined },
+    typeAhead: { type: Boolean, default: undefined },
+    typeAheadTimeout: Number,
+    typeAheadMatcher: {
+      type: null as unknown as PropType<
+        ((text: string, buffer: string) => boolean) | undefined
+      >,
+    },
+    itemTextValue: {
+      type: null as unknown as PropType<
+        ((item: unknown) => string) | undefined
+      >,
+    },
+    focusAfterTransfer: {
+      type: null as unknown as PropType<
+        'origin-next' | 'origin-previous' | 'moved' | 'trigger'
+      >,
+    },
+    announcementPoliteness: {
+      type: null as unknown as PropType<'polite' | 'assertive'>,
+    },
+    announceCounts: { type: Boolean, default: undefined },
+    focusVisibleOnly: { type: Boolean, default: undefined },
+    minTargetSize: Number,
+    focusableWhenDisabled: { type: Boolean, default: undefined },
+    prefersContrast: {
+      type: null as unknown as PropType<'auto' | 'more' | 'less'>,
+    },
+    reducedMotion: {
+      type: null as unknown as PropType<'system' | 'always' | 'never'>,
+    },
+    animationDuration: Number,
+    highlightMoved: { type: Boolean, default: undefined },
+    itemMoveButton: { type: Boolean, default: undefined },
+    doubleClickToMove: { type: Boolean, default: undefined },
+    filterable: { type: null as unknown as PropType<boolean | undefined> },
+    filterLabel: { type: null as unknown as PropType<string | undefined> },
+    filterPlaceholder: {
+      type: null as unknown as PropType<string | undefined>,
+    },
+    filterAnnouncement: {
+      type: null as unknown as PropType<string | undefined>,
+    },
+    reorderShortcuts: { type: Boolean, default: undefined },
+    groupLabel: {
+      type: null as unknown as PropType<
+        ((group: string) => string) | undefined
+      >,
+    },
+    locale: { type: null as unknown as PropType<string | undefined> },
     overflowPolicy: {
       type: null as unknown as PropType<'truncate' | 'reject'>,
     },
@@ -1912,6 +2014,69 @@ export const WarTransferList = defineComponent({
           node.clearOnSubmit = props.clearOnSubmit;
         if (props.stateLoading !== undefined)
           node.stateLoading = props.stateLoading;
+        if (props.sourceLabel !== undefined)
+          node.sourceLabel = props.sourceLabel;
+        if (props.targetLabel !== undefined)
+          node.targetLabel = props.targetLabel;
+        if (props.sourceLabelledBy !== undefined)
+          node.sourceLabelledBy = props.sourceLabelledBy;
+        if (props.targetLabelledBy !== undefined)
+          node.targetLabelledBy = props.targetLabelledBy;
+        if (props.buttonLabelTemplate !== undefined)
+          node.buttonLabelTemplate = props.buttonLabelTemplate;
+        if (props.showButtonText !== undefined)
+          node.showButtonText = props.showButtonText;
+        if (props.focusMemory !== undefined)
+          node.focusMemory = props.focusMemory;
+        if (props.initialFocus !== undefined)
+          node.initialFocus = props.initialFocus;
+        if (props.navPageSize !== undefined)
+          node.navPageSize = props.navPageSize;
+        if (props.wrapFocus !== undefined) node.wrapFocus = props.wrapFocus;
+        if (props.selectionFollowsFocus !== undefined)
+          node.selectionFollowsFocus = props.selectionFollowsFocus;
+        if (props.typeAhead !== undefined) node.typeAhead = props.typeAhead;
+        if (props.typeAheadTimeout !== undefined)
+          node.typeAheadTimeout = props.typeAheadTimeout;
+        if (props.typeAheadMatcher !== undefined)
+          node.typeAheadMatcher = props.typeAheadMatcher;
+        if (props.itemTextValue !== undefined)
+          node.itemTextValue = props.itemTextValue;
+        if (props.focusAfterTransfer !== undefined)
+          node.focusAfterTransfer = props.focusAfterTransfer;
+        if (props.announcementPoliteness !== undefined)
+          node.announcementPoliteness = props.announcementPoliteness;
+        if (props.announceCounts !== undefined)
+          node.announceCounts = props.announceCounts;
+        if (props.focusVisibleOnly !== undefined)
+          node.focusVisibleOnly = props.focusVisibleOnly;
+        if (props.minTargetSize !== undefined)
+          node.minTargetSize = props.minTargetSize;
+        if (props.focusableWhenDisabled !== undefined)
+          node.focusableWhenDisabled = props.focusableWhenDisabled;
+        if (props.prefersContrast !== undefined)
+          node.prefersContrast = props.prefersContrast;
+        if (props.reducedMotion !== undefined)
+          node.reducedMotion = props.reducedMotion;
+        if (props.animationDuration !== undefined)
+          node.animationDuration = props.animationDuration;
+        if (props.highlightMoved !== undefined)
+          node.highlightMoved = props.highlightMoved;
+        if (props.itemMoveButton !== undefined)
+          node.itemMoveButton = props.itemMoveButton;
+        if (props.doubleClickToMove !== undefined)
+          node.doubleClickToMove = props.doubleClickToMove;
+        if (props.filterable !== undefined) node.filterable = props.filterable;
+        if (props.filterLabel !== undefined)
+          node.filterLabel = props.filterLabel;
+        if (props.filterPlaceholder !== undefined)
+          node.filterPlaceholder = props.filterPlaceholder;
+        if (props.filterAnnouncement !== undefined)
+          node.filterAnnouncement = props.filterAnnouncement;
+        if (props.reorderShortcuts !== undefined)
+          node.reorderShortcuts = props.reorderShortcuts;
+        if (props.groupLabel !== undefined) node.groupLabel = props.groupLabel;
+        if (props.locale !== undefined) node.locale = props.locale;
         if (props.overflowPolicy !== undefined)
           node.overflowPolicy = props.overflowPolicy;
         if (props.showCapacity !== undefined)

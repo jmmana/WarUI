@@ -311,6 +311,40 @@ public partial class WarTransferList : IAsyncDisposable
     [Parameter] public JsonElement? StateTransform { get; set; }
     [Parameter] public bool? ClearOnSubmit { get; set; }
     [Parameter] public bool? StateLoading { get; set; }
+    [Parameter] public string? SourceLabel { get; set; }
+    [Parameter] public string? TargetLabel { get; set; }
+    [Parameter] public string? SourceLabelledBy { get; set; }
+    [Parameter] public string? TargetLabelledBy { get; set; }
+    [Parameter] public JsonElement? ButtonLabelTemplate { get; set; }
+    [Parameter] public bool? ShowButtonText { get; set; }
+    [Parameter] public bool? FocusMemory { get; set; }
+    [Parameter] public string? InitialFocus { get; set; }
+    [Parameter] public JsonElement? NavPageSize { get; set; }
+    [Parameter] public bool? WrapFocus { get; set; }
+    [Parameter] public bool? SelectionFollowsFocus { get; set; }
+    [Parameter] public bool? TypeAhead { get; set; }
+    [Parameter] public double? TypeAheadTimeout { get; set; }
+    [Parameter] public JsonElement? TypeAheadMatcher { get; set; }
+    [Parameter] public JsonElement? ItemTextValue { get; set; }
+    [Parameter] public string? FocusAfterTransfer { get; set; }
+    [Parameter] public string? AnnouncementPoliteness { get; set; }
+    [Parameter] public bool? AnnounceCounts { get; set; }
+    [Parameter] public bool? FocusVisibleOnly { get; set; }
+    [Parameter] public double? MinTargetSize { get; set; }
+    [Parameter] public bool? FocusableWhenDisabled { get; set; }
+    [Parameter] public string? PrefersContrast { get; set; }
+    [Parameter] public string? ReducedMotion { get; set; }
+    [Parameter] public double? AnimationDuration { get; set; }
+    [Parameter] public bool? HighlightMoved { get; set; }
+    [Parameter] public bool? ItemMoveButton { get; set; }
+    [Parameter] public bool? DoubleClickToMove { get; set; }
+    [Parameter] public JsonElement? Filterable { get; set; }
+    [Parameter] public string? FilterLabel { get; set; }
+    [Parameter] public string? FilterPlaceholder { get; set; }
+    [Parameter] public string? FilterAnnouncement { get; set; }
+    [Parameter] public bool? ReorderShortcuts { get; set; }
+    [Parameter] public JsonElement? GroupLabel { get; set; }
+    [Parameter] public string? Locale { get; set; }
     [Parameter] public string? OverflowPolicy { get; set; }
     [Parameter] public bool? ShowCapacity { get; set; }
     [Parameter] public bool? TransferPending { get; set; }
@@ -502,6 +536,34 @@ public partial class WarTransferList : IAsyncDisposable
         ["store-keys-only"] = StoreKeysOnly,
         ["clear-on-submit"] = ClearOnSubmit,
         ["state-loading"] = StateLoading,
+        ["source-label"] = SourceLabel,
+        ["target-label"] = TargetLabel,
+        ["source-labelledby"] = SourceLabelledBy,
+        ["target-labelledby"] = TargetLabelledBy,
+        ["show-button-text"] = ShowButtonText,
+        ["focus-memory"] = FocusMemory,
+        ["initial-focus"] = InitialFocus,
+        ["wrap-focus"] = WrapFocus,
+        ["selection-follows-focus"] = SelectionFollowsFocus,
+        ["type-ahead"] = TypeAhead,
+        ["type-ahead-timeout"] = TypeAheadTimeout,
+        ["focus-after-transfer"] = FocusAfterTransfer,
+        ["announcement-politeness"] = AnnouncementPoliteness,
+        ["announce-counts"] = AnnounceCounts,
+        ["focus-visible-only"] = FocusVisibleOnly,
+        ["min-target-size"] = MinTargetSize,
+        ["focusable-when-disabled"] = FocusableWhenDisabled,
+        ["prefers-contrast"] = PrefersContrast,
+        ["reduced-motion"] = ReducedMotion,
+        ["animation-duration"] = AnimationDuration,
+        ["highlight-moved"] = HighlightMoved,
+        ["item-move-button"] = ItemMoveButton,
+        ["double-click-to-move"] = DoubleClickToMove,
+        ["filter-label"] = FilterLabel,
+        ["filter-placeholder"] = FilterPlaceholder,
+        ["filter-announcement"] = FilterAnnouncement,
+        ["reorder-shortcuts"] = ReorderShortcuts,
+        ["locale"] = Locale,
         ["overflow-policy"] = OverflowPolicy,
         ["show-capacity"] = ShowCapacity,
         ["transfer-pending"] = TransferPending,
@@ -825,6 +887,40 @@ public partial class WarTransferList : IAsyncDisposable
             ["stateTransform"] = StateTransform,
             ["clearOnSubmit"] = ClearOnSubmit,
             ["stateLoading"] = StateLoading,
+            ["sourceLabel"] = SourceLabel,
+            ["targetLabel"] = TargetLabel,
+            ["sourceLabelledBy"] = SourceLabelledBy,
+            ["targetLabelledBy"] = TargetLabelledBy,
+            ["buttonLabelTemplate"] = ButtonLabelTemplate,
+            ["showButtonText"] = ShowButtonText,
+            ["focusMemory"] = FocusMemory,
+            ["initialFocus"] = InitialFocus,
+            ["navPageSize"] = NavPageSize,
+            ["wrapFocus"] = WrapFocus,
+            ["selectionFollowsFocus"] = SelectionFollowsFocus,
+            ["typeAhead"] = TypeAhead,
+            ["typeAheadTimeout"] = TypeAheadTimeout,
+            ["typeAheadMatcher"] = TypeAheadMatcher,
+            ["itemTextValue"] = ItemTextValue,
+            ["focusAfterTransfer"] = FocusAfterTransfer,
+            ["announcementPoliteness"] = AnnouncementPoliteness,
+            ["announceCounts"] = AnnounceCounts,
+            ["focusVisibleOnly"] = FocusVisibleOnly,
+            ["minTargetSize"] = MinTargetSize,
+            ["focusableWhenDisabled"] = FocusableWhenDisabled,
+            ["prefersContrast"] = PrefersContrast,
+            ["reducedMotion"] = ReducedMotion,
+            ["animationDuration"] = AnimationDuration,
+            ["highlightMoved"] = HighlightMoved,
+            ["itemMoveButton"] = ItemMoveButton,
+            ["doubleClickToMove"] = DoubleClickToMove,
+            ["filterable"] = Filterable,
+            ["filterLabel"] = FilterLabel,
+            ["filterPlaceholder"] = FilterPlaceholder,
+            ["filterAnnouncement"] = FilterAnnouncement,
+            ["reorderShortcuts"] = ReorderShortcuts,
+            ["groupLabel"] = GroupLabel,
+            ["locale"] = Locale,
             ["overflowPolicy"] = OverflowPolicy,
             ["showCapacity"] = ShowCapacity,
             ["transferPending"] = TransferPending,

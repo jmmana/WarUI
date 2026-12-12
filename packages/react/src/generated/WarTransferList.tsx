@@ -411,6 +411,41 @@ type NativeElement = HTMLElement & {
     | undefined;
   clearOnSubmit?: boolean;
   stateLoading?: boolean;
+  sourceLabel?: string | undefined;
+  targetLabel?: string | undefined;
+  sourceLabelledBy?: string | undefined;
+  targetLabelledBy?: string | undefined;
+  buttonLabelTemplate?:
+    ((ctx: { id: string; title: string; label: string }) => string) | undefined;
+  showButtonText?: boolean;
+  focusMemory?: boolean;
+  initialFocus?: 'first' | 'selected' | 'none';
+  navPageSize?: number | undefined;
+  wrapFocus?: boolean;
+  selectionFollowsFocus?: boolean;
+  typeAhead?: boolean;
+  typeAheadTimeout?: number;
+  typeAheadMatcher?: ((text: string, buffer: string) => boolean) | undefined;
+  itemTextValue?: ((item: unknown) => string) | undefined;
+  focusAfterTransfer?: 'origin-next' | 'origin-previous' | 'moved' | 'trigger';
+  announcementPoliteness?: 'polite' | 'assertive';
+  announceCounts?: boolean;
+  focusVisibleOnly?: boolean;
+  minTargetSize?: number;
+  focusableWhenDisabled?: boolean;
+  prefersContrast?: 'auto' | 'more' | 'less';
+  reducedMotion?: 'system' | 'always' | 'never';
+  animationDuration?: number;
+  highlightMoved?: boolean;
+  itemMoveButton?: boolean;
+  doubleClickToMove?: boolean;
+  filterable?: boolean | undefined;
+  filterLabel?: string | undefined;
+  filterPlaceholder?: string | undefined;
+  filterAnnouncement?: string | undefined;
+  reorderShortcuts?: boolean;
+  groupLabel?: ((group: string) => string) | undefined;
+  locale?: string | undefined;
   overflowPolicy?: 'truncate' | 'reject';
   showCapacity?: boolean;
   transferPending?: boolean;
@@ -736,6 +771,40 @@ export interface WarTransferListProps extends Omit<
   | 'stateTransform'
   | 'clearOnSubmit'
   | 'stateLoading'
+  | 'sourceLabel'
+  | 'targetLabel'
+  | 'sourceLabelledBy'
+  | 'targetLabelledBy'
+  | 'buttonLabelTemplate'
+  | 'showButtonText'
+  | 'focusMemory'
+  | 'initialFocus'
+  | 'navPageSize'
+  | 'wrapFocus'
+  | 'selectionFollowsFocus'
+  | 'typeAhead'
+  | 'typeAheadTimeout'
+  | 'typeAheadMatcher'
+  | 'itemTextValue'
+  | 'focusAfterTransfer'
+  | 'announcementPoliteness'
+  | 'announceCounts'
+  | 'focusVisibleOnly'
+  | 'minTargetSize'
+  | 'focusableWhenDisabled'
+  | 'prefersContrast'
+  | 'reducedMotion'
+  | 'animationDuration'
+  | 'highlightMoved'
+  | 'itemMoveButton'
+  | 'doubleClickToMove'
+  | 'filterable'
+  | 'filterLabel'
+  | 'filterPlaceholder'
+  | 'filterAnnouncement'
+  | 'reorderShortcuts'
+  | 'groupLabel'
+  | 'locale'
   | 'overflowPolicy'
   | 'showCapacity'
   | 'transferPending'
@@ -1167,6 +1236,41 @@ export interface WarTransferListProps extends Omit<
     | undefined;
   clearOnSubmit?: boolean;
   stateLoading?: boolean;
+  sourceLabel?: string | undefined;
+  targetLabel?: string | undefined;
+  sourceLabelledBy?: string | undefined;
+  targetLabelledBy?: string | undefined;
+  buttonLabelTemplate?:
+    ((ctx: { id: string; title: string; label: string }) => string) | undefined;
+  showButtonText?: boolean;
+  focusMemory?: boolean;
+  initialFocus?: 'first' | 'selected' | 'none';
+  navPageSize?: number | undefined;
+  wrapFocus?: boolean;
+  selectionFollowsFocus?: boolean;
+  typeAhead?: boolean;
+  typeAheadTimeout?: number;
+  typeAheadMatcher?: ((text: string, buffer: string) => boolean) | undefined;
+  itemTextValue?: ((item: unknown) => string) | undefined;
+  focusAfterTransfer?: 'origin-next' | 'origin-previous' | 'moved' | 'trigger';
+  announcementPoliteness?: 'polite' | 'assertive';
+  announceCounts?: boolean;
+  focusVisibleOnly?: boolean;
+  minTargetSize?: number;
+  focusableWhenDisabled?: boolean;
+  prefersContrast?: 'auto' | 'more' | 'less';
+  reducedMotion?: 'system' | 'always' | 'never';
+  animationDuration?: number;
+  highlightMoved?: boolean;
+  itemMoveButton?: boolean;
+  doubleClickToMove?: boolean;
+  filterable?: boolean | undefined;
+  filterLabel?: string | undefined;
+  filterPlaceholder?: string | undefined;
+  filterAnnouncement?: string | undefined;
+  reorderShortcuts?: boolean;
+  groupLabel?: ((group: string) => string) | undefined;
+  locale?: string | undefined;
   overflowPolicy?: 'truncate' | 'reject';
   showCapacity?: boolean;
   transferPending?: boolean;
@@ -1499,6 +1603,40 @@ export const WarTransferList = forwardRef<HTMLElement, WarTransferListProps>(
       stateTransform,
       clearOnSubmit,
       stateLoading,
+      sourceLabel,
+      targetLabel,
+      sourceLabelledBy,
+      targetLabelledBy,
+      buttonLabelTemplate,
+      showButtonText,
+      focusMemory,
+      initialFocus,
+      navPageSize,
+      wrapFocus,
+      selectionFollowsFocus,
+      typeAhead,
+      typeAheadTimeout,
+      typeAheadMatcher,
+      itemTextValue,
+      focusAfterTransfer,
+      announcementPoliteness,
+      announceCounts,
+      focusVisibleOnly,
+      minTargetSize,
+      focusableWhenDisabled,
+      prefersContrast,
+      reducedMotion,
+      animationDuration,
+      highlightMoved,
+      itemMoveButton,
+      doubleClickToMove,
+      filterable,
+      filterLabel,
+      filterPlaceholder,
+      filterAnnouncement,
+      reorderShortcuts,
+      groupLabel,
+      locale,
       overflowPolicy,
       showCapacity,
       transferPending,
@@ -1892,6 +2030,55 @@ export const WarTransferList = forwardRef<HTMLElement, WarTransferListProps>(
       if (stateTransform !== undefined) node.stateTransform = stateTransform;
       if (clearOnSubmit !== undefined) node.clearOnSubmit = clearOnSubmit;
       if (stateLoading !== undefined) node.stateLoading = stateLoading;
+      if (sourceLabel !== undefined) node.sourceLabel = sourceLabel;
+      if (targetLabel !== undefined) node.targetLabel = targetLabel;
+      if (sourceLabelledBy !== undefined)
+        node.sourceLabelledBy = sourceLabelledBy;
+      if (targetLabelledBy !== undefined)
+        node.targetLabelledBy = targetLabelledBy;
+      if (buttonLabelTemplate !== undefined)
+        node.buttonLabelTemplate = buttonLabelTemplate;
+      if (showButtonText !== undefined) node.showButtonText = showButtonText;
+      if (focusMemory !== undefined) node.focusMemory = focusMemory;
+      if (initialFocus !== undefined) node.initialFocus = initialFocus;
+      if (navPageSize !== undefined) node.navPageSize = navPageSize;
+      if (wrapFocus !== undefined) node.wrapFocus = wrapFocus;
+      if (selectionFollowsFocus !== undefined)
+        node.selectionFollowsFocus = selectionFollowsFocus;
+      if (typeAhead !== undefined) node.typeAhead = typeAhead;
+      if (typeAheadTimeout !== undefined)
+        node.typeAheadTimeout = typeAheadTimeout;
+      if (typeAheadMatcher !== undefined)
+        node.typeAheadMatcher = typeAheadMatcher;
+      if (itemTextValue !== undefined) node.itemTextValue = itemTextValue;
+      if (focusAfterTransfer !== undefined)
+        node.focusAfterTransfer = focusAfterTransfer;
+      if (announcementPoliteness !== undefined)
+        node.announcementPoliteness = announcementPoliteness;
+      if (announceCounts !== undefined) node.announceCounts = announceCounts;
+      if (focusVisibleOnly !== undefined)
+        node.focusVisibleOnly = focusVisibleOnly;
+      if (minTargetSize !== undefined) node.minTargetSize = minTargetSize;
+      if (focusableWhenDisabled !== undefined)
+        node.focusableWhenDisabled = focusableWhenDisabled;
+      if (prefersContrast !== undefined) node.prefersContrast = prefersContrast;
+      if (reducedMotion !== undefined) node.reducedMotion = reducedMotion;
+      if (animationDuration !== undefined)
+        node.animationDuration = animationDuration;
+      if (highlightMoved !== undefined) node.highlightMoved = highlightMoved;
+      if (itemMoveButton !== undefined) node.itemMoveButton = itemMoveButton;
+      if (doubleClickToMove !== undefined)
+        node.doubleClickToMove = doubleClickToMove;
+      if (filterable !== undefined) node.filterable = filterable;
+      if (filterLabel !== undefined) node.filterLabel = filterLabel;
+      if (filterPlaceholder !== undefined)
+        node.filterPlaceholder = filterPlaceholder;
+      if (filterAnnouncement !== undefined)
+        node.filterAnnouncement = filterAnnouncement;
+      if (reorderShortcuts !== undefined)
+        node.reorderShortcuts = reorderShortcuts;
+      if (groupLabel !== undefined) node.groupLabel = groupLabel;
+      if (locale !== undefined) node.locale = locale;
       if (overflowPolicy !== undefined) node.overflowPolicy = overflowPolicy;
       if (showCapacity !== undefined) node.showCapacity = showCapacity;
       if (transferPending !== undefined) node.transferPending = transferPending;

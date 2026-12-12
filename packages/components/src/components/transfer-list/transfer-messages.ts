@@ -17,7 +17,14 @@ export const transferListMessages: TransferMessages = {
   remove: 'Remove {label}',
   hiddenSelected: '{count} selected hidden by the filter',
   showHidden: 'Show',
-  moved: 'Moved {count} to {title}',
+  moved: 'Moved {count, plural, one {# item} other {# items}} to {title}',
+  movedCounts:
+    'Moved {count, plural, one {# item} other {# items}} to {title}. {source} available, {target} selected',
+  selectedCount: '{count, plural, one {# item} other {# items}} selected',
+  announce_filter:
+    '{count, plural, one {# result} other {# results}} in {title}',
+  announce_reorder: '{label} moved to position {position} of {total}',
+  moveItemTo: 'Move {label} to {title}',
   requiredError: 'Choose at least one item',
   minItemsError: 'Choose at least {min} items',
   maxItemsError: 'Choose at most {max} items',
@@ -56,8 +63,28 @@ export const transferListMessages: TransferMessages = {
 export function transferFormat(
   message: string,
   values: Record<string, string | number> = {},
+  locale?: string,
 ): string {
-  return message.replace(/\{(\w+)\}/g, (_, name: string) =>
+  const plural = message.replace(
+    /\{(\w+),\s*plural,\s*((?:\w+\s*\{[^{}]*\}\s*)+)\}/g,
+    (_, name: string, forms: string) => {
+      const n = Number(values[name] ?? 0);
+      const table = new Map<string, string>();
+      for (const m of forms.matchAll(/(\w+)\s*\{([^{}]*)\}/g))
+        table.set(m[1] ?? '', m[2] ?? '');
+      let cat = 'other';
+      try {
+        cat = new Intl.PluralRules(locale).select(n);
+      } catch {
+        /* unknown locale */
+      }
+      return (table.get(cat) ?? table.get('other') ?? '').replace(
+        /#/g,
+        String(n),
+      );
+    },
+  );
+  return plural.replace(/\{(\w+)\}/g, (_, name: string) =>
     String(values[name] ?? ''),
   );
 }

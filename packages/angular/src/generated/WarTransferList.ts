@@ -414,6 +414,41 @@ type NativeElement = HTMLElement & {
     | undefined;
   clearOnSubmit?: boolean;
   stateLoading?: boolean;
+  sourceLabel?: string | undefined;
+  targetLabel?: string | undefined;
+  sourceLabelledBy?: string | undefined;
+  targetLabelledBy?: string | undefined;
+  buttonLabelTemplate?:
+    ((ctx: { id: string; title: string; label: string }) => string) | undefined;
+  showButtonText?: boolean;
+  focusMemory?: boolean;
+  initialFocus?: 'first' | 'selected' | 'none';
+  navPageSize?: number | undefined;
+  wrapFocus?: boolean;
+  selectionFollowsFocus?: boolean;
+  typeAhead?: boolean;
+  typeAheadTimeout?: number;
+  typeAheadMatcher?: ((text: string, buffer: string) => boolean) | undefined;
+  itemTextValue?: ((item: unknown) => string) | undefined;
+  focusAfterTransfer?: 'origin-next' | 'origin-previous' | 'moved' | 'trigger';
+  announcementPoliteness?: 'polite' | 'assertive';
+  announceCounts?: boolean;
+  focusVisibleOnly?: boolean;
+  minTargetSize?: number;
+  focusableWhenDisabled?: boolean;
+  prefersContrast?: 'auto' | 'more' | 'less';
+  reducedMotion?: 'system' | 'always' | 'never';
+  animationDuration?: number;
+  highlightMoved?: boolean;
+  itemMoveButton?: boolean;
+  doubleClickToMove?: boolean;
+  filterable?: boolean | undefined;
+  filterLabel?: string | undefined;
+  filterPlaceholder?: string | undefined;
+  filterAnnouncement?: string | undefined;
+  reorderShortcuts?: boolean;
+  groupLabel?: ((group: string) => string) | undefined;
+  locale?: string | undefined;
   overflowPolicy?: 'truncate' | 'reject';
   showCapacity?: boolean;
   transferPending?: boolean;
@@ -1008,6 +1043,46 @@ export class WarTransferList implements ControlValueAccessor {
   >();
   readonly clearOnSubmit = input<boolean>();
   readonly stateLoading = input<boolean>();
+  readonly sourceLabel = input<string | undefined>();
+  readonly targetLabel = input<string | undefined>();
+  readonly sourceLabelledBy = input<string | undefined>();
+  readonly targetLabelledBy = input<string | undefined>();
+  readonly buttonLabelTemplate = input<
+    ((ctx: { id: string; title: string; label: string }) => string) | undefined
+  >();
+  readonly showButtonText = input<boolean>();
+  readonly focusMemory = input<boolean>();
+  readonly initialFocus = input<'first' | 'selected' | 'none'>();
+  readonly navPageSize = input<number | undefined>();
+  readonly wrapFocus = input<boolean>();
+  readonly selectionFollowsFocus = input<boolean>();
+  readonly typeAhead = input<boolean>();
+  readonly typeAheadTimeout = input<number>();
+  readonly typeAheadMatcher = input<
+    ((text: string, buffer: string) => boolean) | undefined
+  >();
+  readonly itemTextValue = input<((item: unknown) => string) | undefined>();
+  readonly focusAfterTransfer = input<
+    'origin-next' | 'origin-previous' | 'moved' | 'trigger'
+  >();
+  readonly announcementPoliteness = input<'polite' | 'assertive'>();
+  readonly announceCounts = input<boolean>();
+  readonly focusVisibleOnly = input<boolean>();
+  readonly minTargetSize = input<number>();
+  readonly focusableWhenDisabled = input<boolean>();
+  readonly prefersContrast = input<'auto' | 'more' | 'less'>();
+  readonly reducedMotion = input<'system' | 'always' | 'never'>();
+  readonly animationDuration = input<number>();
+  readonly highlightMoved = input<boolean>();
+  readonly itemMoveButton = input<boolean>();
+  readonly doubleClickToMove = input<boolean>();
+  readonly filterable = input<boolean | undefined>();
+  readonly filterLabel = input<string | undefined>();
+  readonly filterPlaceholder = input<string | undefined>();
+  readonly filterAnnouncement = input<string | undefined>();
+  readonly reorderShortcuts = input<boolean>();
+  readonly groupLabel = input<((group: string) => string) | undefined>();
+  readonly locale = input<string | undefined>();
   readonly overflowPolicy = input<'truncate' | 'reject'>();
   readonly showCapacity = input<boolean>();
   readonly transferPending = input<boolean>();
@@ -1724,6 +1799,90 @@ export class WarTransferList implements ControlValueAccessor {
       if (clearOnSubmit !== undefined) control.clearOnSubmit = clearOnSubmit;
       const stateLoading = this.stateLoading();
       if (stateLoading !== undefined) control.stateLoading = stateLoading;
+      const sourceLabel = this.sourceLabel();
+      if (sourceLabel !== undefined) control.sourceLabel = sourceLabel;
+      const targetLabel = this.targetLabel();
+      if (targetLabel !== undefined) control.targetLabel = targetLabel;
+      const sourceLabelledBy = this.sourceLabelledBy();
+      if (sourceLabelledBy !== undefined)
+        control.sourceLabelledBy = sourceLabelledBy;
+      const targetLabelledBy = this.targetLabelledBy();
+      if (targetLabelledBy !== undefined)
+        control.targetLabelledBy = targetLabelledBy;
+      const buttonLabelTemplate = this.buttonLabelTemplate();
+      if (buttonLabelTemplate !== undefined)
+        control.buttonLabelTemplate = buttonLabelTemplate;
+      const showButtonText = this.showButtonText();
+      if (showButtonText !== undefined) control.showButtonText = showButtonText;
+      const focusMemory = this.focusMemory();
+      if (focusMemory !== undefined) control.focusMemory = focusMemory;
+      const initialFocus = this.initialFocus();
+      if (initialFocus !== undefined) control.initialFocus = initialFocus;
+      const navPageSize = this.navPageSize();
+      if (navPageSize !== undefined) control.navPageSize = navPageSize;
+      const wrapFocus = this.wrapFocus();
+      if (wrapFocus !== undefined) control.wrapFocus = wrapFocus;
+      const selectionFollowsFocus = this.selectionFollowsFocus();
+      if (selectionFollowsFocus !== undefined)
+        control.selectionFollowsFocus = selectionFollowsFocus;
+      const typeAhead = this.typeAhead();
+      if (typeAhead !== undefined) control.typeAhead = typeAhead;
+      const typeAheadTimeout = this.typeAheadTimeout();
+      if (typeAheadTimeout !== undefined)
+        control.typeAheadTimeout = typeAheadTimeout;
+      const typeAheadMatcher = this.typeAheadMatcher();
+      if (typeAheadMatcher !== undefined)
+        control.typeAheadMatcher = typeAheadMatcher;
+      const itemTextValue = this.itemTextValue();
+      if (itemTextValue !== undefined) control.itemTextValue = itemTextValue;
+      const focusAfterTransfer = this.focusAfterTransfer();
+      if (focusAfterTransfer !== undefined)
+        control.focusAfterTransfer = focusAfterTransfer;
+      const announcementPoliteness = this.announcementPoliteness();
+      if (announcementPoliteness !== undefined)
+        control.announcementPoliteness = announcementPoliteness;
+      const announceCounts = this.announceCounts();
+      if (announceCounts !== undefined) control.announceCounts = announceCounts;
+      const focusVisibleOnly = this.focusVisibleOnly();
+      if (focusVisibleOnly !== undefined)
+        control.focusVisibleOnly = focusVisibleOnly;
+      const minTargetSize = this.minTargetSize();
+      if (minTargetSize !== undefined) control.minTargetSize = minTargetSize;
+      const focusableWhenDisabled = this.focusableWhenDisabled();
+      if (focusableWhenDisabled !== undefined)
+        control.focusableWhenDisabled = focusableWhenDisabled;
+      const prefersContrast = this.prefersContrast();
+      if (prefersContrast !== undefined)
+        control.prefersContrast = prefersContrast;
+      const reducedMotion = this.reducedMotion();
+      if (reducedMotion !== undefined) control.reducedMotion = reducedMotion;
+      const animationDuration = this.animationDuration();
+      if (animationDuration !== undefined)
+        control.animationDuration = animationDuration;
+      const highlightMoved = this.highlightMoved();
+      if (highlightMoved !== undefined) control.highlightMoved = highlightMoved;
+      const itemMoveButton = this.itemMoveButton();
+      if (itemMoveButton !== undefined) control.itemMoveButton = itemMoveButton;
+      const doubleClickToMove = this.doubleClickToMove();
+      if (doubleClickToMove !== undefined)
+        control.doubleClickToMove = doubleClickToMove;
+      const filterable = this.filterable();
+      if (filterable !== undefined) control.filterable = filterable;
+      const filterLabel = this.filterLabel();
+      if (filterLabel !== undefined) control.filterLabel = filterLabel;
+      const filterPlaceholder = this.filterPlaceholder();
+      if (filterPlaceholder !== undefined)
+        control.filterPlaceholder = filterPlaceholder;
+      const filterAnnouncement = this.filterAnnouncement();
+      if (filterAnnouncement !== undefined)
+        control.filterAnnouncement = filterAnnouncement;
+      const reorderShortcuts = this.reorderShortcuts();
+      if (reorderShortcuts !== undefined)
+        control.reorderShortcuts = reorderShortcuts;
+      const groupLabel = this.groupLabel();
+      if (groupLabel !== undefined) control.groupLabel = groupLabel;
+      const locale = this.locale();
+      if (locale !== undefined) control.locale = locale;
       const overflowPolicy = this.overflowPolicy();
       if (overflowPolicy !== undefined) control.overflowPolicy = overflowPolicy;
       const showCapacity = this.showCapacity();

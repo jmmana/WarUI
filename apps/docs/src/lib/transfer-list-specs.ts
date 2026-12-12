@@ -10,6 +10,7 @@ import { transferSpecsA04 } from './transfer-list-specs-a04.js';
 import { transferSpecsA05 } from './transfer-list-specs-a05.js';
 import { transferSpecsA06 } from './transfer-list-specs-a06.js';
 import { transferSpecsA07 } from './transfer-list-specs-a07.js';
+import { transferSpecsA08 } from './transfer-list-specs-a08.js';
 export type TransferSpec = readonly [
   title: string,
   description: string,
@@ -24,6 +25,7 @@ const specs: Record<string, TransferSpec> = {
   ...transferSpecsA05,
   ...transferSpecsA06,
   ...transferSpecsA07,
+  ...transferSpecsA08,
 };
 
 /** The live example of one TRAN feature ID. */

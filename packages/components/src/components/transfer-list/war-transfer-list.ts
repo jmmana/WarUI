@@ -589,6 +589,50 @@ export class WarTransferList extends WarElement {
     stateTransform: { attribute: false },
     clearOnSubmit: { type: Boolean, attribute: 'clear-on-submit' },
     stateLoading: { type: Boolean, attribute: 'state-loading', reflect: true },
+    sourceLabel: { attribute: 'source-label' },
+    targetLabel: { attribute: 'target-label' },
+    sourceLabelledBy: { attribute: 'source-labelledby' },
+    targetLabelledBy: { attribute: 'target-labelledby' },
+    buttonLabelTemplate: { attribute: false },
+    showButtonText: { type: Boolean, attribute: 'show-button-text' },
+    focusMemory: { type: Boolean, attribute: 'focus-memory' },
+    initialFocus: { attribute: 'initial-focus' },
+    navPageSize: { type: Number, attribute: 'nav-page-size' },
+    wrapFocus: { type: Boolean, attribute: 'wrap-focus' },
+    selectionFollowsFocus: {
+      type: Boolean,
+      attribute: 'selection-follows-focus',
+    },
+    typeAhead: { type: Boolean, attribute: 'type-ahead' },
+    typeAheadTimeout: { type: Number, attribute: 'type-ahead-timeout' },
+    typeAheadMatcher: { attribute: false },
+    itemTextValue: { attribute: false },
+    focusAfterTransfer: { attribute: 'focus-after-transfer' },
+    announcementPoliteness: { attribute: 'announcement-politeness' },
+    announceCounts: { type: Boolean, attribute: 'announce-counts' },
+    focusVisibleOnly: {
+      type: Boolean,
+      attribute: 'focus-visible-only',
+      reflect: true,
+    },
+    minTargetSize: { type: Number, attribute: 'min-target-size' },
+    focusableWhenDisabled: {
+      type: Boolean,
+      attribute: 'focusable-when-disabled',
+    },
+    prefersContrast: { attribute: 'prefers-contrast', reflect: true },
+    reducedMotion: { attribute: 'reduced-motion', reflect: true },
+    animationDuration: { type: Number, attribute: 'animation-duration' },
+    highlightMoved: { type: Boolean, attribute: 'highlight-moved' },
+    itemMoveButton: { type: Boolean, attribute: 'item-move-button' },
+    doubleClickToMove: { type: Boolean, attribute: 'double-click-to-move' },
+    filterable: { type: Boolean },
+    filterLabel: { attribute: 'filter-label' },
+    filterPlaceholder: { attribute: 'filter-placeholder' },
+    filterAnnouncement: { attribute: 'filter-announcement' },
+    reorderShortcuts: { type: Boolean, attribute: 'reorder-shortcuts' },
+    groupLabel: { attribute: false },
+    locale: {},
     overflowPolicy: { attribute: 'overflow-policy' },
     showCapacity: { type: Boolean, attribute: 'show-capacity' },
     transferPending: {
@@ -1044,6 +1088,43 @@ export class WarTransferList extends WarElement {
     | undefined;
   declare clearOnSubmit: boolean;
   declare stateLoading: boolean;
+  declare sourceLabel: string | undefined;
+  declare targetLabel: string | undefined;
+  declare sourceLabelledBy: string | undefined;
+  declare targetLabelledBy: string | undefined;
+  declare buttonLabelTemplate:
+    ((ctx: { id: string; title: string; label: string }) => string) | undefined;
+  declare showButtonText: boolean;
+  declare focusMemory: boolean;
+  declare initialFocus: 'first' | 'selected' | 'none';
+  declare navPageSize: number | undefined;
+  declare wrapFocus: boolean;
+  declare selectionFollowsFocus: boolean;
+  declare typeAhead: boolean;
+  declare typeAheadTimeout: number;
+  declare typeAheadMatcher:
+    ((text: string, buffer: string) => boolean) | undefined;
+  declare itemTextValue: ((item: unknown) => string) | undefined;
+  declare focusAfterTransfer:
+    'origin-next' | 'origin-previous' | 'moved' | 'trigger';
+  declare announcementPoliteness: 'polite' | 'assertive';
+  declare announceCounts: boolean;
+  declare focusVisibleOnly: boolean;
+  declare minTargetSize: number;
+  declare focusableWhenDisabled: boolean;
+  declare prefersContrast: 'auto' | 'more' | 'less';
+  declare reducedMotion: 'system' | 'always' | 'never';
+  declare animationDuration: number;
+  declare highlightMoved: boolean;
+  declare itemMoveButton: boolean;
+  declare doubleClickToMove: boolean;
+  declare filterable: boolean | undefined;
+  declare filterLabel: string | undefined;
+  declare filterPlaceholder: string | undefined;
+  declare filterAnnouncement: string | undefined;
+  declare reorderShortcuts: boolean;
+  declare groupLabel: ((group: string) => string) | undefined;
+  declare locale: string | undefined;
   declare overflowPolicy: 'truncate' | 'reject';
   declare showCapacity: boolean;
   declare transferPending: boolean;
@@ -1093,7 +1174,8 @@ export class WarTransferList extends WarElement {
   #selection: TransferSelection = {};
   #anchor = new Map<string, unknown>();
   #focus = new Map<string, unknown>();
-  #pendingFocus: { side: string; canon: unknown } | undefined;
+  #pendingFocus: { side: string; canon: unknown; button?: string } | undefined;
+  #moved = new Set<unknown>();
   #lastIssues = '';
   #lastMissing = '';
   #valid = true;
@@ -1162,6 +1244,26 @@ export class WarTransferList extends WarElement {
     this.storeKeysOnly = false;
     this.clearOnSubmit = false;
     this.stateLoading = false;
+    this.showButtonText = false;
+    this.focusMemory = true;
+    this.initialFocus = 'first';
+    this.wrapFocus = false;
+    this.selectionFollowsFocus = false;
+    this.typeAhead = true;
+    this.typeAheadTimeout = 700;
+    this.focusAfterTransfer = 'origin-next';
+    this.announcementPoliteness = 'polite';
+    this.announceCounts = false;
+    this.focusVisibleOnly = true;
+    this.minTargetSize = 24;
+    this.focusableWhenDisabled = false;
+    this.prefersContrast = 'auto';
+    this.reducedMotion = 'system';
+    this.animationDuration = 150;
+    this.highlightMoved = false;
+    this.itemMoveButton = false;
+    this.doubleClickToMove = false;
+    this.reorderShortcuts = true;
     this.loading = false;
     this.transferPending = false;
     this.transferMode = 'move';
@@ -1888,6 +1990,17 @@ export class WarTransferList extends WarElement {
     this.#timers.delete(side);
     this.#setView(side, { query: text });
     this.#fire('searchchange', 'onSearchChange', { list: side, query: text });
+    queueMicrotask(() => {
+      const vars = {
+        count: this.#visible(side).length,
+        title: this.#titleOf(side),
+      };
+      if (this.filterAnnouncement)
+        this.announce(
+          transferFormat(this.filterAnnouncement, vars, this.locale),
+        );
+      else this.#say('filter', vars);
+    });
     this.#runWorker(side, text.trim());
     if (this.dataSource && this.filterMode === 'server' && side === 'source')
       this.#serverFilter(text.trim());
@@ -2015,6 +2128,7 @@ export class WarTransferList extends WarElement {
     return transferFormat(
       this.messages?.[key] ?? transferListMessages[key] ?? key,
       values,
+      this.locale ?? (this.lang || undefined),
     );
   }
 
@@ -2086,6 +2200,8 @@ export class WarTransferList extends WarElement {
       [side]: keys,
     };
     if (this.selectedKeys === undefined) this.#selection = next;
+    if (this.announceCounts && trigger !== 'transfer')
+      this.announce(this.#t('selectedCount', { count: keys.length }));
     this.requestUpdate();
     this.#fire(
       'selectionchange',
@@ -2451,8 +2567,10 @@ export class WarTransferList extends WarElement {
       targetKeys: [...(next[to === 'source' ? from : to] ?? [])],
       trigger,
     };
+    const refocus = this.#focusPlan(from, to, keys, trigger);
     this.#rev++;
     if (this.value === undefined && !this.controlled) this.#uncontrolled = next;
+    if (this.highlightMoved) this.#movedMark(to, keys);
     if (this.clearSelectionAfterMove)
       this.#commitSelection(
         from,
@@ -2484,10 +2602,18 @@ export class WarTransferList extends WarElement {
         list: to,
       });
     }
-    this.#live = this.#t('moved', {
-      count: keys.length,
-      title: this.#titleOf(to),
-    });
+    this.announce(
+      this.#t(this.announceCounts ? 'movedCounts' : 'moved', {
+        count: keys.length,
+        title: this.#titleOf(to),
+        source: this.#entriesFor('source').length - (to === 'source' ? 0 : 0),
+        target: (next[this.#ids[0] ?? 'target'] ?? []).length,
+      }),
+    );
+    if (refocus) {
+      this.#pendingFocus = refocus;
+      if (!refocus.button) this.#focus.set(refocus.side, refocus.canon);
+    }
     this.requestUpdate();
     if (this.history && !this.#replaying) {
       this.#syncHistory();
@@ -2760,6 +2886,8 @@ export class WarTransferList extends WarElement {
       this.#uncontrolled = this.#parse(this.#uncontrolled['target'] ?? []);
     if (changed.has('items') || changed.has('loading') || changed.has('value'))
       this.#checkMissing();
+    if (changed.has('filterable') && this.filterable !== undefined)
+      this.searchable = this.filterable;
     this.#revalidate();
     if (
       (changed.has('items') && !this.dataSource) ||
@@ -2858,6 +2986,10 @@ export class WarTransferList extends WarElement {
   }
 
   override updated(): void {
+    this.style.setProperty(
+      '--war-transfer-target-size',
+      `${this.minTargetSize}px`,
+    );
     this.#syncForm();
     this.#tooltips();
     for (const side of ['source', ...this.#ids]) {
@@ -2869,14 +3001,33 @@ export class WarTransferList extends WarElement {
         this.#fire('countchange', 'onCountChange', { list: side, ...c });
     }
     const pf = this.#pendingFocus;
-    if (pf) {
+    if (pf?.button) {
       this.#pendingFocus = undefined;
+      const btn = this.renderRoot.querySelector<HTMLButtonElement>(
+        `[data-button="${pf.button}"]`,
+      );
+      if (btn && !btn.disabled) btn.focus();
+      else {
+        this.#pendingFocus = { side: pf.side, canon: pf.canon };
+        this.requestUpdate();
+      }
+    } else if (pf) {
+      this.#pendingFocus = undefined;
+      this.#fire(
+        'focuschange',
+        'onFocusChange',
+        { side: pf.side, key: this.#byCanon.get(pf.canon)?.key },
+        [this.#byCanon.get(pf.canon)?.key],
+      );
       const idx = this.#visible(pf.side).findIndex((e) => e.canon === pf.canon);
-      this.renderRoot
-        .querySelector<HTMLElement>(
-          `[data-side="${pf.side}"] .item[data-index="${idx}"]`,
-        )
-        ?.focus();
+      const row = this.renderRoot.querySelector<HTMLElement>(
+        `[data-side="${pf.side}"] .item[data-index="${idx}"]`,
+      );
+      row?.focus();
+      row?.scrollIntoView?.({
+        block: 'nearest',
+        behavior: this.reducedMotionActive ? 'auto' : 'smooth',
+      });
     }
   }
   // ---- forms, validation, state (A07) ---------------------------------------
@@ -3639,7 +3790,11 @@ export class WarTransferList extends WarElement {
       { key: entry.key, side },
       [entry.key, side],
     );
-    if (!this.transferOnDoubleClick || entry.disabled) return;
+    if (
+      !(this.transferOnDoubleClick || this.doubleClickToMove) ||
+      entry.disabled
+    )
+      return;
     const toSource = side !== 'source';
     const move: Move = this.#multi
       ? { from: side, to: toSource ? 'source' : (this.#ids[0] ?? 'target') }
@@ -3661,9 +3816,21 @@ export class WarTransferList extends WarElement {
     delta: number,
     extend: boolean,
   ): void {
-    const i = Math.max(0, Math.min(list.length - 1, from + delta));
+    const ok = (e: TransferEntry | undefined): boolean =>
+      Boolean(e) && (this.focusableWhenDisabled || !e?.disabled);
+    let i = from + delta;
+    if (this.wrapFocus && Math.abs(delta) === 1 && list.length)
+      i = (i + list.length) % list.length;
+    else i = Math.max(0, Math.min(list.length - 1, i));
+    const dir = Math.sign(delta) || (i <= 0 ? 1 : -1);
+    let guard = list.length;
+    while (guard-- > 0 && list[i] && !ok(list[i])) {
+      i += dir;
+      if (this.wrapFocus && Math.abs(delta) === 1)
+        i = (i + list.length) % list.length;
+    }
     const target = list[i];
-    if (!target) return;
+    if (!target || !ok(target)) return;
     this.#focus.set(side, target.canon);
     this.#pendingFocus = { side, canon: target.canon };
     if (this.virtualization) {
@@ -3675,7 +3842,6 @@ export class WarTransferList extends WarElement {
       if (i * h < top) this.#scrollTop.set(side, i * h);
       else if ((i + 1) * h > top + this.listHeight)
         this.#scrollTop.set(side, (i + 1) * h - this.listHeight);
-      this.onFocusChange?.(target.key);
     }
     if (extend && this.selectionMode === 'multiple') {
       const anchor = this.#anchor.get(side) ?? list[from]?.canon;
@@ -3685,8 +3851,128 @@ export class WarTransferList extends WarElement {
         transferRange(list, anchor, target.canon, (e) => this.#selectable(e)),
         'keyboard',
       );
+    } else if (this.selectionFollowsFocus && this.#selectable(target)) {
+      this.#anchor.set(side, target.canon);
+      this.#commitSelection(side, [target.key], 'keyboard');
     }
     this.requestUpdate();
+  }
+  #active(): Element | null {
+    try {
+      return this.shadowRoot?.activeElement ?? null;
+    } catch {
+      return null;
+    }
+  }
+  /** Moves the roving focus to one item. */
+  focusItem(side: string, key: TransferKey): boolean {
+    this.#ensure();
+    const list = this.#visible(side);
+    const at = list.findIndex((e) => e.canon === this.#c(key));
+    if (at < 0) return false;
+    this.#focusMove(side, list, at, 0, false);
+    return true;
+  }
+  #focusPlan(
+    from: string,
+    to: string,
+    keys: readonly TransferKey[],
+    trigger: string,
+  ): { side: string; canon: unknown; button?: string } | undefined {
+    const active = this.#active();
+    if (!active && trigger === 'api') return undefined;
+    const moved = new Set(keys.map((k) => this.#c(k)));
+    const list = this.#visible(from);
+    const idx = list
+      .map((e, i) => (moved.has(e.canon) ? i : -1))
+      .filter((i) => i >= 0);
+    const first = idx[0] ?? 0;
+    const last = idx[idx.length - 1] ?? 0;
+    const movedFocus =
+      keys[0] === undefined ? undefined : { side: to, canon: this.#c(keys[0]) };
+    const pick = (
+      order: 'next' | 'previous',
+    ): { side: string; canon: unknown } | undefined => {
+      const after = list
+        .slice(last + 1)
+        .find((e) => !moved.has(e.canon) && !e.disabled);
+      const before = [...list.slice(0, first)]
+        .reverse()
+        .find((e) => !moved.has(e.canon) && !e.disabled);
+      const e = order === 'next' ? (after ?? before) : (before ?? after);
+      return e ? { side: from, canon: e.canon } : movedFocus;
+    };
+    const mode = this.focusAfterTransfer;
+    if (mode === 'moved') return movedFocus;
+    if (mode === 'trigger') {
+      const id = active?.getAttribute('data-button');
+      const fallback = pick('next');
+      if (id && fallback) return { ...fallback, button: id };
+      return fallback;
+    }
+    return pick(mode === 'origin-previous' ? 'previous' : 'next');
+  }
+  #movedMark(to: string, keys: readonly TransferKey[]): void {
+    void to;
+    for (const k of keys) this.#moved.add(this.#c(k));
+    setTimeout(() => {
+      this.#moved.clear();
+      this.requestUpdate();
+    }, this.animationDuration + 1000);
+  }
+  /** True when motion is reduced by the property or the system. */
+  get reducedMotionActive(): boolean {
+    if (this.reducedMotion === 'always') return true;
+    if (this.reducedMotion === 'never') return false;
+    return (
+      typeof matchMedia === 'function' &&
+      matchMedia('(prefers-reduced-motion: reduce)').matches
+    );
+  }
+  /** Moves every movable member of one group out of a list. */
+  moveGroup(side: string, group: string): Promise<TransferResult> {
+    this.#ensure();
+    const keys = this.#entriesFor(side)
+      .filter((e) => this.#groupOf(e) === group && this.#movable(e))
+      .map((e) => e.key);
+    const toSource = side !== 'source';
+    const move: Move = this.#multi
+      ? { from: side, to: toSource ? 'source' : (this.#ids[0] ?? 'target') }
+      : toSource
+        ? 'toSource'
+        : 'toTarget';
+    return this.moveKeys(keys, move, 'api', 'moveGroup');
+  }
+  /** The documented single-pointer equivalents of drag and drop. */
+  getSinglePointerAlternatives(): string[] {
+    return [
+      'buttons',
+      ...(this.transferOnDoubleClick || this.doubleClickToMove
+        ? ['doubleClick']
+        : []),
+      ...(this.itemMoveButton ? ['itemMoveButton'] : []),
+      ...(this.showMoveButtons ? ['orderButtons'] : []),
+    ];
+  }
+  /** The type-ahead buffer while its timeout has not passed. */
+  getTypeAheadBuffer(): string {
+    return Date.now() - this.#typedAt > this.typeAheadTimeout
+      ? ''
+      : this.#typed;
+  }
+  /** Checks a range of keys between two items (inclusive). */
+  selectRange(
+    side: string,
+    fromKey: TransferKey,
+    toKey: TransferKey,
+  ): TransferKey[] {
+    this.#ensure();
+    const list = this.#visible(side);
+    const keys = transferRange(list, this.#c(fromKey), this.#c(toKey), (e) =>
+      this.#selectable(e),
+    );
+    this.#commitSelection(side, keys, 'api');
+    return keys;
   }
   #key(e: KeyboardEvent, side: string, index: number): void {
     if (this.#grabKey(e, side, index)) return;
@@ -3694,6 +3980,41 @@ export class WarTransferList extends WarElement {
     const entry = list[index];
     if (!entry || !this.keyboardShortcuts) return;
     const k = e.key;
+    if (e.altKey && (k === 'ArrowLeft' || k === 'ArrowRight')) {
+      const rtl = this.#isRtl();
+      const toSource = side !== 'source';
+      const wants = (k === 'ArrowRight') !== rtl;
+      if (wants !== toSource) {
+        e.preventDefault();
+        const move: Move = this.#multi
+          ? { from: side, to: toSource ? 'source' : (this.#ids[0] ?? 'target') }
+          : toSource
+            ? 'toSource'
+            : 'toTarget';
+        if (e.shiftKey) void this.moveAll(move, 'keyboard');
+        else {
+          const sel = this.#selectedMovable(side);
+          void this.moveKeys(
+            sel.length ? sel : [entry.key],
+            move,
+            'keyboard',
+            'shortcut',
+          );
+        }
+      }
+      return;
+    }
+    if (
+      e.altKey &&
+      this.reorderShortcuts &&
+      (k === 'ArrowUp' || k === 'ArrowDown') &&
+      this.#canReorder(side)
+    ) {
+      e.preventDefault();
+      const up = k === 'ArrowUp';
+      this.#reorder(side, [entry.key], up ? index - 1 : index + 2, 'keyboard');
+      return;
+    }
     if (k === 'ArrowDown' || k === 'ArrowUp') {
       e.preventDefault();
       this.#focusMove(
@@ -3709,7 +4030,8 @@ export class WarTransferList extends WarElement {
         this.itemHeight === 'dynamic'
           ? this.estimatedItemHeight
           : this.itemHeight;
-      const page = Math.max(1, Math.floor(this.listHeight / h));
+      const page =
+        this.navPageSize ?? Math.max(1, Math.floor(this.listHeight / h));
       this.#focusMove(
         side,
         list,
@@ -3746,14 +4068,25 @@ export class WarTransferList extends WarElement {
       const keys = sel.length ? sel : [entry.key];
       this.#fire('keyboardtransfer', 'onKeyboardTransfer', { keys, side });
       void this.moveKeys(keys, move, 'keyboard', 'enter');
-    } else if (k.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    } else if (
+      this.typeAhead &&
+      k.length === 1 &&
+      !e.ctrlKey &&
+      !e.metaKey &&
+      !e.altKey
+    ) {
       const now = Date.now();
-      this.#typed = now - this.#typedAt > 700 ? k : this.#typed + k;
+      this.#typed =
+        now - this.#typedAt > this.typeAheadTimeout ? k : this.#typed + k;
       this.#typedAt = now;
       const q = this.#typed.toLowerCase();
       const start = this.#typed.length === 1 ? index + 1 : index;
+      const text = (x: TransferEntry): string =>
+        this.itemTextValue ? this.itemTextValue(x.item) : x.label;
       const at = [...list.slice(start), ...list.slice(0, start)].find((x) =>
-        x.label.toLowerCase().startsWith(q),
+        this.typeAheadMatcher
+          ? this.typeAheadMatcher(text(x), q)
+          : text(x).toLowerCase().startsWith(q),
       );
       if (at) this.#focusMove(side, list, list.indexOf(at), 0, false);
     }
@@ -3790,7 +4123,10 @@ export class WarTransferList extends WarElement {
       const dir: TransferDirection = to ? 'toTarget' : 'toSource';
       const from = to ? 'source' : t;
       const title = this.#titleOf(to ? t : 'source');
-      const label = this.buttonLabels?.[id] ?? this.#t(id, { title });
+      const base = this.buttonLabels?.[id] ?? this.#t(id, { title });
+      const label = this.buttonLabelTemplate
+        ? this.buttonLabelTemplate({ id, title, label: base })
+        : base;
       const blocked = this.disabled || !this.#allowed(dir);
       if (id.startsWith('moveAll'))
         return {
@@ -4009,7 +4345,12 @@ export class WarTransferList extends WarElement {
       (k) => this.#c(k) === e.canon,
     );
     const focusKey = this.#focus.get(side);
-    const first = this.#visible(side)[0]?.canon;
+    const vis = this.#visible(side);
+    const chosen = (this.#sel()[side] ?? []).map((k) => this.#c(k));
+    const first =
+      this.initialFocus === 'selected'
+        ? (vis.find((x) => chosen.includes(x.canon)) ?? vis[0])?.canon
+        : vis[0]?.canon;
     const tabbable =
       focusKey !== undefined ? focusKey === e.canon : first === e.canon;
     return html`<li
@@ -4020,6 +4361,10 @@ export class WarTransferList extends WarElement {
       aria-expanded=${this.treeMode && this.#tree.get(e.canon)?.children.length ? (this.#expanded().has(e.canon) ? 'true' : 'false') : nothing}
       data-index=${index}
       aria-selected=${selected ? 'true' : 'false'}
+      aria-setsize=${this.#visible(side).length}
+      aria-posinset=${index + 1}
+      aria-describedby=${e.disabled && e.reason ? `${this.localName}-${side}-r${index}` : nothing}
+      ?data-moved=${this.#moved.has(e.canon)}
       data-drop-style=${this.dropIndicator}
       aria-disabled=${e.disabled || (side === 'source' && this.transferMode === 'copy' && this.#inBucket(e.canon)) ? 'true' : nothing}
       title=${e.disabled && e.reason ? e.reason : nothing}
@@ -4065,6 +4410,42 @@ export class WarTransferList extends WarElement {
           : nothing
       }
       ${this.#renderBody(side, e, index, selected)}
+      ${
+        e.disabled && e.reason
+          ? html`<span
+              class="sr-only"
+              id=${`${this.localName}-${side}-r${index}`}
+              >${e.reason}</span
+            >`
+          : nothing
+      }
+      ${
+        this.itemMoveButton
+          ? html`<button
+              class="button item-move"
+              part="item-move"
+              type="button"
+              tabindex="-1"
+              ?disabled=${e.disabled || this.disabled || this.readOnly}
+              aria-label=${this.#t(side === 'source' ? 'moveItemTo' : 'moveItemTo', { label: e.label, title: this.#titleOf(side === 'source' ? (this.#ids[0] ?? 'target') : 'source') })}
+              @click=${(ev: MouseEvent) => {
+                ev.stopPropagation();
+                const toSource = side !== 'source';
+                const move: Move = this.#multi
+                  ? {
+                      from: side,
+                      to: toSource ? 'source' : (this.#ids[0] ?? 'target'),
+                    }
+                  : toSource
+                    ? 'toSource'
+                    : 'toTarget';
+                void this.moveKeys([e.key], move, 'button', 'itemMove');
+              }}
+            >
+              ${side === 'source' ? '›' : '‹'}
+            </button>`
+          : nothing
+      }
       ${
         this.showItemRemove && side !== 'source'
           ? html`<button
@@ -4163,8 +4544,19 @@ export class WarTransferList extends WarElement {
         : custom !== undefined
           ? transferFormat(custom, vars)
           : this.#t('announce_' + kind, vars);
+    this.announce(text);
+  }
+  #log: string[] = [];
+  /** Speaks a message through the persistent live region. */
+  announce(text: string): void {
     this.#live = text;
+    this.#log.push(text);
+    if (this.#log.length > 100) this.#log.shift();
     this.requestUpdate();
+    this.#fire('announce', 'onAnnounce', { text }, [text]);
+  }
+  getAnnouncementLog(): string[] {
+    return [...this.#log];
   }
   #pointerDown(ev: PointerEvent, side: string, entry: TransferEntry): void {
     if (ev.button !== 0 && ev.button !== undefined) return;
@@ -4692,6 +5084,19 @@ export class WarTransferList extends WarElement {
       );
     }
     void current;
+    const moved =
+      keys[0] === undefined ? undefined : this.#byCanon.get(this.#c(keys[0]));
+    if (moved) {
+      this.#say('reorder', {
+        label: moved.label,
+        position: to + 1,
+        total: next.length,
+      });
+      if (this.#active() || trigger === 'keyboard') {
+        this.#pendingFocus = { side, canon: moved.canon };
+        this.#focus.set(side, moved.canon);
+      }
+    }
     this.requestUpdate();
     this.#fire('reorder', 'onReorder', detail);
     this.#fire('orderchange', 'onOrderChange', { list: side, order: next });
@@ -5464,8 +5869,9 @@ export class WarTransferList extends WarElement {
             type="search"
             part="search-input"
             .value=${raw}
-            placeholder=${opts.placeholder ?? this.#t('search')}
-            aria-label=${this.#t('searchIn', { title })}
+            placeholder=${opts.placeholder ?? this.filterPlaceholder ?? this.#t('search')}
+            aria-label=${this.filterLabel ? transferFormat(this.filterLabel, { title }) : this.#t('searchIn', { title })}
+            aria-controls=${`${this.localName}-${side}-list`}
             @input=${(ev: Event) => this.#input(side, (ev.target as HTMLInputElement).value)}
             @keydown=${(ev: KeyboardEvent) => {
               if (ev.key === 'Escape' && this.clearOnEscape && raw) {
@@ -5662,19 +6068,33 @@ export class WarTransferList extends WarElement {
               ? html`<button
                   class="group-toggle"
                   type="button"
+                  id=${`${this.localName}-${side}-g${groups.indexOf(g)}`}
                   aria-expanded=${isCollapsed ? 'false' : 'true'}
                   @click=${() => this.toggleGroup(side, g)}
                 >
                   ${isCollapsed ? '▸' : '▾'}
-                  ${this.groupHeaderTemplate ? this.groupHeaderTemplate(ctx) : g}
+                  ${this.groupHeaderTemplate ? this.groupHeaderTemplate(ctx) : (this.groupLabel?.(g) ?? g)}
                 </button>`
-              : html`<span class="group-title"
-                  >${this.groupHeaderTemplate ? this.groupHeaderTemplate(ctx) : g}</span
+              : html`<span
+                  class="group-title"
+                  id=${`${this.localName}-${side}-g${groups.indexOf(g)}`}
+                  >${this.groupHeaderTemplate ? this.groupHeaderTemplate(ctx) : (this.groupLabel?.(g) ?? g)}</span
                 >`
           }
           <span class="group-count">${members.length}</span>
         </li>
-        ${isCollapsed ? nothing : list.filter((e) => this.#groupOf(e) === g).map((e) => this.#renderItem(side, e, list.indexOf(e)))}`;
+        ${
+          isCollapsed
+            ? nothing
+            : html`<li role="presentation" class="group-body">
+                <ul
+                  role="group"
+                  aria-labelledby=${`${this.localName}-${side}-g${groups.indexOf(g)}`}
+                >
+                  ${list.filter((e) => this.#groupOf(e) === g).map((e) => this.#renderItem(side, e, list.indexOf(e)))}
+                </ul>
+              </li>`
+        }`;
     })}`;
   }
   #renderFooter(
@@ -5834,7 +6254,10 @@ export class WarTransferList extends WarElement {
         part="list"
         role=${this.viewMode === 'table' ? 'grid' : 'listbox'}
         aria-multiselectable=${this.selectionMode === 'multiple' ? 'true' : 'false'}
-        aria-labelledby=${`${idx}-title`}
+        id=${`${idx}-list`}
+        data-testid=${`transfer-list-${side}`}
+        aria-label=${(side === 'source' ? this.sourceLabel : (this.targetLabel ?? undefined)) ?? nothing}
+        aria-labelledby=${(side === 'source' ? this.sourceLabelledBy : this.targetLabelledBy) ?? ((side === 'source' ? this.sourceLabel : this.targetLabel) ? nothing : `${idx}-title`)}
         aria-busy=${this.#loading ? 'true' : nothing}
         data-virtual=${this.virtualization ? 'true' : nothing}
         style=${cssomStyle({ '--_pane-height': this.virtualization ? `${this.listHeight}px` : undefined })}
@@ -5870,11 +6293,12 @@ export class WarTransferList extends WarElement {
             part="button"
             type="button"
             data-button=${b.id}
+            data-testid=${`transfer-button-${b.id}`}
             aria-label=${b.label}
             title=${this.showButtonTooltips ? b.label : nothing}
-            ?disabled=${b.disabled}
+            ?disabled=${b.disabled && !this.focusableWhenDisabled}
             aria-disabled=${b.disabled ? 'true' : 'false'}
-            @click=${b.run}
+            @click=${b.disabled ? undefined : b.run}
           >
             ${
               this.buttonTemplate
@@ -5939,7 +6363,14 @@ export class WarTransferList extends WarElement {
       ${tabs && this.activeTab === 'source' ? nothing : this.#ids.map((id) => this.#renderPane(id))}
       ${pos === 'bottom' && !this.#multi ? group : nothing}
       ${this.#renderErrors('bottom')} ${this.#renderGhost()}
-      <div class="live" role="status" aria-live="polite" aria-atomic="true">
+      <div
+        class="live"
+        part="live"
+        data-testid="transfer-live"
+        role=${this.announcementPoliteness === 'assertive' ? 'alert' : 'status'}
+        aria-live=${this.announcementPoliteness}
+        aria-atomic="true"
+      >
         ${this.#live}
       </div>
     </div>`;

@@ -386,6 +386,66 @@ export const transferListStyles = [
       gap: var(--war-space-2);
       grid-column: 1 / -1;
     }
+    .item:focus-visible,
+    .button:focus-visible,
+    .search-input:focus-visible {
+      outline: var(--war-transfer-focus-ring-width, 3px) solid
+        var(
+          --war-transfer-focus-ring-color,
+          var(--war-color-focus-ring, var(--_accent))
+        );
+      outline-offset: var(--war-transfer-focus-ring-offset, -3px);
+    }
+    :host(:not([focus-visible-only])) .item:focus,
+    :host(:not([focus-visible-only])) .button:focus {
+      outline: var(--war-transfer-focus-ring-width, 3px) solid
+        var(
+          --war-transfer-focus-ring-color,
+          var(--war-color-focus-ring, var(--_accent))
+        );
+      outline-offset: var(--war-transfer-focus-ring-offset, -3px);
+    }
+    .item,
+    .button {
+      min-block-size: max(var(--_row), var(--war-transfer-target-size, 24px));
+    }
+    .button {
+      min-inline-size: max(
+        var(--_target),
+        var(--war-transfer-target-size, 24px)
+      );
+    }
+    .root[data-density='compact'] .item,
+    .root[data-density='compact'] .button {
+      min-block-size: var(--war-transfer-target-size, 24px);
+    }
+    @media (pointer: coarse) {
+      .item,
+      .button {
+        min-block-size: max(44px, var(--war-transfer-target-size, 24px));
+      }
+    }
+    .item-move {
+      margin-inline-start: auto;
+    }
+    .item[data-moved] {
+      transition: background-color var(--war-transfer-duration, 150ms);
+      box-shadow: inset 0 0 0 2px var(--_accent);
+    }
+    :host([reduced-motion='always']) *,
+    :host([reduced-motion='always']) *::before,
+    :host([reduced-motion='always']) *::after {
+      animation: none !important;
+      transition: none !important;
+    }
+    .group-body,
+    .group-body > ul {
+      display: contents;
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    .sr-only,
     .live {
       position: absolute;
       inline-size: 1px;
@@ -396,4 +456,33 @@ export const transferListStyles = [
   `,
   reducedMotion,
   forcedColors,
+  css`
+    @media (forced-colors: active) {
+      .item[aria-selected='true'] {
+        forced-color-adjust: none;
+        border-inline-start: 6px solid ButtonText;
+        text-decoration: underline;
+      }
+      .item:focus-visible,
+      .button:focus-visible {
+        outline-color: Highlight;
+      }
+      .button {
+        border: 2px solid ButtonText;
+      }
+    }
+    :host([prefers-contrast='more']) .item,
+    :host([prefers-contrast='more']) .button,
+    :host([prefers-contrast='more']) .pane {
+      border-width: var(--war-transfer-hc-border-width, 2px);
+      border-style: solid;
+      border-color: var(--war-transfer-hc-border, var(--_text));
+    }
+    @media (prefers-contrast: more) {
+      :host([prefers-contrast='auto']) .pane,
+      :host([prefers-contrast='auto']) .button {
+        border-width: var(--war-transfer-hc-border-width, 2px);
+      }
+    }
+  `,
 ];
