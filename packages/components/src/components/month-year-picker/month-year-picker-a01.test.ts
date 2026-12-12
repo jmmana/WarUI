@@ -761,4 +761,39 @@ describe('WarMonthYearPicker A01 — Core Selection Modes', () => {
     await el.updateComplete;
     expect(pickerDrillButton(el)).toBeNull();
   });
+
+  it('MONT-A01-F20 Mode-aware typed input parsing', async () => {
+    const el = await make({
+      mode: 'month-year',
+      editable: true,
+      twoDigitYearPivot: 49,
+    });
+    const invalids: string[] = [];
+    el.addEventListener('war-invalid-input', (e) => {
+      invalids.push((e as CustomEvent<{ raw: string }>).detail.raw);
+    });
+
+    // Case- and whitespace-insensitive
+    await typeAndCommit(el, '  mar   2025  ');
+    expect(el.getValue()?.key).toBe('2025-03');
+
+    // Two-digit year pivot: 25 -> 2025, 85 -> 1985
+    await typeAndCommit(el, '04/25');
+    expect(el.getValue()?.key).toBe('2025-04');
+    await typeAndCommit(el, '04/85');
+    expect(el.getValue()?.key).toBe('1985-04');
+
+    // Input from different mode rejected when autoSwitchModeOnInput is false
+    await typeAndCommit(el, 'Q3 2025');
+    expect(invalids).toEqual(['Q3 2025']);
+    expect(el.getValue()?.key).toBe('1985-04');
+
+    // Custom parseInput replaces built-in parser
+    el.parseInput = (raw) =>
+      raw === 'xmas'
+        ? parseValue('2025-12')
+        : null;
+    await typeAndCommit(el, 'xmas');
+    expect(el.getValue()?.key).toBe('2025-12');
+  });
 });
