@@ -496,3 +496,20 @@ export function calendarHolidayWindows(windows: readonly CalendarMinuteWindow[],
 export function calendarHolidayLabel(holidays: readonly CalendarHoliday[], isoDate: string): string {
   return calendarHolidaysOn(holidays, isoDate).map((h) => h.name).join(', ');
 }
+
+export interface CalendarSpecialDay {
+  date: string;
+  /** Working windows for the day; replaces the regular ones. */
+  hours?: readonly CalendarMinuteWindow[];
+  /** `false` closes the day, `true` without `hours` keeps the regular windows. */
+  working?: boolean;
+  resourceIds?: readonly string[];
+}
+
+/** Applies special-day overrides to the regular windows for a date and optional resource. */
+export function calendarApplySpecialDays(windows: readonly CalendarMinuteWindow[], specialDays: readonly CalendarSpecialDay[], isoDate: string, resourceId?: string): CalendarMinuteWindow[] {
+  const hit = specialDays.filter((s) => s.date === isoDate && (s.resourceIds === undefined || (resourceId !== undefined && s.resourceIds.includes(resourceId)))).at(-1);
+  if (!hit) return [...windows];
+  if (hit.working === false) return [];
+  return hit.hours ? mergeWindows(hit.hours) : [...windows];
+}

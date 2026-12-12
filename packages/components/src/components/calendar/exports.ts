@@ -277,4 +277,5 @@ export {
   type CalendarBlackout as WarCalendarBlackout,  calendarHolidayLabel,
   calendarHolidayWindows,
   calendarHolidaysOn,
-  type CalendarHoliday as WarCalendarHoliday,} from '../../calendar/availability.js';
+  type CalendarHoliday as WarCalendarHoliday,  calendarApplySpecialDays,
+  type CalendarSpecialDay as WarCalendarSpecialDay,} from '../../calendar/availability.js';

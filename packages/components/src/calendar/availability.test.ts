@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calendarHolidayLabel, calendarHolidayWindows, calendarHolidaysOn, calendarBlackoutsAt, calendarIsBlackout, calendarIsDateDisabled, calendarValidateSelection, calendarGotoDate, calendarNavEnabled, calendarConstrainToWorking, calendarSnapIntoWorking, calendarResourceWindows, calendarIsWorkingDay, calendarVisibleWeekdays, calendarIsShadedDay, calendarNonWorkingSegments, calendarBusinessWindows, calendarRepeatedHourLabel, calendarResolveDstAmbiguity, calendarDstTransition, calendarResolveDstGap, calendarAxisOrder, calendarSwapZones, calendarZonePickerOptions, calendarFloatingInstant, calendarFloatingView, calendarWallToInstants, calendarEventZoneAria, calendarEventZoneView, calendarInstantToWall, calendarSetDisplayZone, calendarZoneAxisLabel, calendarZoneOffsetMinutes, calendarLeadingDays, calendarResolveWeekStart, calendarWeekdayOrder, calendarWeekRange } from './availability.js';
+import { calendarApplySpecialDays, calendarHolidayLabel, calendarHolidayWindows, calendarHolidaysOn, calendarBlackoutsAt, calendarIsBlackout, calendarIsDateDisabled, calendarValidateSelection, calendarGotoDate, calendarNavEnabled, calendarConstrainToWorking, calendarSnapIntoWorking, calendarResourceWindows, calendarIsWorkingDay, calendarVisibleWeekdays, calendarIsShadedDay, calendarNonWorkingSegments, calendarBusinessWindows, calendarRepeatedHourLabel, calendarResolveDstAmbiguity, calendarDstTransition, calendarResolveDstGap, calendarAxisOrder, calendarSwapZones, calendarZonePickerOptions, calendarFloatingInstant, calendarFloatingView, calendarWallToInstants, calendarEventZoneAria, calendarEventZoneView, calendarInstantToWall, calendarSetDisplayZone, calendarZoneAxisLabel, calendarZoneOffsetMinutes, calendarLeadingDays, calendarResolveWeekStart, calendarWeekdayOrder, calendarWeekRange } from './availability.js';
 
 describe('first day of the week (CALE-A14-F01)', () => {
   it('option overrides locale; unset uses the locale default', () => {
@@ -239,5 +239,15 @@ describe('holiday calendar (CALE-A14-F17)', () => {
     expect(calendarHolidayWindows([[540, 1020]], h, '2024-12-24')).toEqual([[540, 1020]]);
     expect(calendarHolidayWindows([[540, 1020]], h, '2024-12-25', false)).toEqual([[540, 1020]]);
     expect(calendarHolidaysOn(h, '2024-12-26')).toEqual([]);
+  });
+});
+
+describe('special-day overrides (CALE-A14-F18)', () => {
+  const s = [{ date: '2024-12-24', hours: [[540, 780]] as [number, number][] }, { date: '2024-12-31', working: false, resourceIds: ['r1'] }, { date: '2024-06-01', working: true, hours: [[600, 900]] as [number, number][] }];
+  it('replaces, closes or opens a day', () => {
+    expect(calendarApplySpecialDays([[540, 1020]], s, '2024-12-24')).toEqual([[540, 780]]);
+    expect(calendarApplySpecialDays([[540, 1020]], s, '2024-12-31', 'r1')).toEqual([]);
+    expect(calendarApplySpecialDays([[540, 1020]], s, '2024-12-31', 'r2')).toEqual([[540, 1020]]);
+    expect(calendarApplySpecialDays([], s, '2024-06-01')).toEqual([[600, 900]]);
   });
 });
