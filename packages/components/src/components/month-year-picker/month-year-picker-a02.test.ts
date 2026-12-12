@@ -791,4 +791,55 @@ describe('WarMonthYearPicker A02 — Range Selection', () => {
         ?.getAttribute('aria-pressed'),
     ).toBe('false');
   });
+
+  it('MONT-A02-F22 Typed range input', async () => {
+    const el = await makeRange({
+      showInputs: true,
+      allowOpenEnd: true,
+      maxSpan: 4,
+    });
+    const startInput = el.shadowRoot?.querySelector<HTMLInputElement>(
+      ".myp-range-input[data-range-input='start']",
+    );
+    const endInput = el.shadowRoot?.querySelector<HTMLInputElement>(
+      ".myp-range-input[data-range-input='end']",
+    );
+    expect(startInput).not.toBeNull();
+    expect(endInput).not.toBeNull();
+
+    // Type start and end -> synced to grid
+    startInput!.value = '2024-02';
+    startInput!.dispatchEvent(new Event('input', { bubbles: true }));
+    startInput!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await el.updateComplete;
+    endInput!.value = '2024-04';
+    endInput!.dispatchEvent(new Event('input', { bubbles: true }));
+    endInput!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await el.updateComplete;
+    expect(el.getRangeValue()).toEqual({
+      start: { year: 2024, month: 2 },
+      end: { year: 2024, month: 4 },
+    });
+
+    // Invalid format fires war-input-error
+    const errs: { field: string; reason: string }[] = [];
+    el.addEventListener('war-input-error', (e) => {
+      errs.push((e as CustomEvent<{ field: string; reason: string }>).detail);
+    });
+    endInput!.value = 'bad-date';
+    endInput!.dispatchEvent(new Event('input', { bubbles: true }));
+    endInput!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await el.updateComplete;
+    expect(errs[0]?.field).toBe('end');
+
+    // Empty end input with allowOpenEnd yields open range
+    endInput!.value = '';
+    endInput!.dispatchEvent(new Event('input', { bubbles: true }));
+    endInput!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await el.updateComplete;
+    expect(el.getRangeValue()).toEqual({
+      start: { year: 2024, month: 2 },
+      end: null,
+    });
+  });
 });
