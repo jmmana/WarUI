@@ -973,3 +973,133 @@ test('TREE-A13-F15 a command unregistered while referenced is hidden and the hel
   await el.updateComplete;
   expect(el.renderRoot.querySelector('[data-help]')!.textContent).toContain('Three');
 });
+
+// ------------------------------------------------------------------ A13-F16
+test('TREE-A13-F16 getState is plain JSON with schemaVersion and round-trips', async () => {
+  const el = await grid({ defaultExpandedKeys: ['a'], selectionMode: 'multiple', defaultSelectedKeys: ['c'], defaultSortModel: [{ colId: 'name', sort: 'desc' }] });
+  const s = el.api.getState();
+  expect(s.schemaVersion).toBeGreaterThan(0);
+  expect(JSON.parse(JSON.stringify(s))).toEqual(s);
+  expect(JSON.stringify(s)).not.toContain('function');
+  expect(Object.keys(s)).toEqual(expect.arrayContaining(['columns', 'sort', 'filters', 'expansion', 'selection', 'scroll']));
+  const only = el.api.getState(['expansion', 'filter']);
+  expect(Object.keys(only).sort()).toEqual(['expansion', 'filters', 'schemaVersion', 'version']);
+});
+test('TREE-A13-F16 partial setState leaves other slices alone; stale keys and unknown columns are ignored; onStateChange fires once', async () => {
+  const changed = vi.fn();
+  const el = await grid({ defaultExpandedKeys: ['a'], selectionMode: 'multiple', defaultSelectedKeys: ['c'], onStateChange: changed });
+  await treeDelay(10);
+  changed.mockClear();
+  const snap = el.api.getState();
+  el.api.setState({ ...snap, expansion: { mode: 'expanded', ids: ['b', 'ghost'] }, columns: { ...(snap.columns as any), columns: [...(snap.columns as any).columns, { id: 'nope', width: 99 }] }, selection: { keys: [] } } as any, { slices: ['expansion', 'columns'] });
+  await treeDelay(30);
+  expect(exp(el)).toContain('b');
+  expect(el.getSelectedKeys()).toEqual(['c']);
+  expect(changed).toHaveBeenCalledTimes(1);
+  expect(el.fieldsInOrder()).not.toContain('nope');
+});
+test('TREE-A13-F16 initialState applies at mount; focus is restored only with the focus slice; setState announces View applied', async () => {
+  const el = await grid({ initialState: { expansion: { mode: 'expanded', ids: ['b'] } } });
+  await treeDelay(20);
+  expect(exp(el)).toContain('b');
+  const said: string[] = [];
+  el.addEventListener('war-announcement', (e: any) => said.push(e.detail.message ?? e.detail.text ?? JSON.stringify(e.detail)));
+  el.api.setState({ version: 1, focus: { key: 'c', columnId: 'name' } } as any, { slices: ['focus'] });
+  await treeDelay(60);
+  expect(el.a11y.focusedCell?.rowId).toBe('c');
+  expect(said.join(' ')).toMatch(/View applied/);
+  const other = await grid({});
+  other.api.focusNode('a');
+  await treeDelay(40);
+  other.api.setState({ version: 1, focus: { key: 'c' }, expansion: { mode: 'expanded', ids: [] } } as any, { slices: ['expansion'] });
+  await treeDelay(40);
+  expect(other.a11y.focusedCell?.rowId).toBe('a');
+});
+
+// ------------------------------------------------------------------ A13-F17
+const memStore = () => {
+  const m = new Map<string, string>();
+  return { m, get: vi.fn(async (k: string) => m.get(k) ?? null), set: vi.fn(async (k: string, v: string) => void m.set(k, v)), remove: vi.fn(async (k: string) => void m.delete(k)) };
+};
+
+test('TREE-A13-F17 nothing touches storage unless configured; changes are written debounced and restored on remount', async () => {
+  const spy = vi.spyOn(Storage.prototype, 'getItem');
+  const none = await grid({ defaultExpandedKeys: ['a'] });
+  await treeDelay(20);
+  expect(spy.mock.calls.filter((c) => String(c[0]).startsWith('war'))).toHaveLength(0);
+  spy.mockRestore();
+  const st = memStore();
+  const restored = vi.fn();
+  const a = await grid({ persistence: { key: 'k1', storage: st, debounceMs: 10, slices: ['expansion'] }, onStateRestored: restored });
+  await treeDelay(30);
+  a.api.expandNode('b');
+  a.api.expandNode('a');
+  await treeDelay(60);
+  expect(st.set.mock.calls.length).toBeLessThanOrEqual(2);
+  expect(JSON.parse(st.m.get('k1')!).expansion.ids).toEqual(expect.arrayContaining(['a', 'b']));
+  expect(Object.keys(JSON.parse(st.m.get('k1')!))).not.toContain('sort');
+  const b = await grid({ persistence: { key: 'k1', storage: st, slices: ['expansion'] }, onStateRestored: restored });
+  await treeDelay(40);
+  expect(exp(b)).toEqual(expect.arrayContaining(['a', 'b']));
+  expect(restored).toHaveBeenCalled();
+  await b.api.clearPersistedState();
+  expect(st.remove).toHaveBeenCalledWith('k1');
+  void none;
+});
+test('TREE-A13-F17 corrupt data is discarded, quota errors are reported, newer versions are ignored and migrations run', async () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const bad = memStore();
+  bad.m.set('c', '{not json');
+  await grid({ persistence: { key: 'c', storage: bad } });
+  await treeDelay(40);
+  expect(bad.remove).toHaveBeenCalledWith('c');
+  expect(warn.mock.calls.flat().join(' ')).toMatch(/corrupt/);
+  const quota = memStore();
+  quota.set.mockRejectedValue(new Error('QuotaExceeded'));
+  const onErr = vi.fn();
+  const q = await grid({ persistence: { key: 'q', storage: quota, debounceMs: 5 }, onPersistenceError: onErr });
+  await treeDelay(20);
+  q.api.expandNode('a');
+  await treeDelay(40);
+  expect(onErr).toHaveBeenCalled();
+  const newer = memStore();
+  newer.m.set('n', JSON.stringify({ version: 9, expansion: { mode: 'expanded', ids: ['b'] } }));
+  const n = await grid({ persistence: { key: 'n', storage: newer, version: 2 } });
+  await treeDelay(40);
+  expect(exp(n)).not.toContain('b');
+  const old = memStore();
+  old.m.set('o', JSON.stringify({ version: 1, expansion: { mode: 'expanded', ids: ['old-b'] } }));
+  const migrate = vi.fn((s: any) => ({ ...s, expansion: { mode: 'expanded', ids: ['b'] } }));
+  const o = await grid({ persistence: { key: 'o', storage: old, version: 2, migrate } });
+  await treeDelay(40);
+  expect(migrate).toHaveBeenCalled();
+  expect(exp(o)).toContain('b');
+  warn.mockRestore();
+});
+test('TREE-A13-F17 falls back to memory without storage, flushes on pagehide and syncs tabs on storage events', async () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const ls = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('denied'); });
+  const m = await grid({ persistence: { key: 'm', storage: 'local' } });
+  await treeDelay(40);
+  m.api.expandNode('a');
+  await treeDelay(300);
+  expect(warn.mock.calls.flat().join(' ')).toMatch(/memory/);
+  ls.mockRestore();
+  const st = memStore();
+  const p = await grid({ persistence: { key: 'p', storage: st, debounceMs: 5000 } });
+  await treeDelay(30);
+  p.api.expandNode('a');
+  await treeDelay(10);
+  expect(st.m.has('p')).toBe(false);
+  window.dispatchEvent(new Event('pagehide'));
+  await treeDelay(20);
+  expect(st.m.has('p')).toBe(true);
+  const tab = memStore();
+  const t = await grid({ persistence: { key: 't', storage: tab, syncTabs: true } });
+  await treeDelay(30);
+  tab.m.set('t', JSON.stringify({ version: 1, expansion: { mode: 'expanded', ids: ['b'] } }));
+  window.dispatchEvent(Object.assign(new Event('storage'), { key: 't' }));
+  await treeDelay(30);
+  expect(exp(t)).toContain('b');
+  warn.mockRestore();
+});

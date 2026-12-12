@@ -83,6 +83,7 @@ export const TREE_A11Y_MESSAGES: Record<string, string> = {
   noPreviousSibling: 'there is no previous sibling',
   alreadyRoot: 'it is already at the top level',
   helpTitle: 'Keyboard shortcuts',
+  viewApplied: 'View applied',
   helpClose: 'Close',
   emptyState: 'No rows',
   gridLabel: 'Tree grid',

@@ -270,6 +270,18 @@ export class TreeApi {
   getStatusPanel(id: string): { id: string; label: string; value: string } | undefined {
     return this.grid.statusUi.getPanel(id);
   }
+  getState(slices?: readonly import('./tree-state.js').GridStateSlice[]) {
+    return this.grid.viewState.getState(slices);
+  }
+  setState(
+    state: import('./tree-state.js').TreeGridState | string,
+    options?: { slices?: readonly import('./tree-state.js').GridStateSlice[] },
+  ) {
+    return this.grid.viewState.setState(state, options);
+  }
+  clearPersistedState(): Promise<void> {
+    return this.grid.viewState.clearPersistedState();
+  }
   hideContextMenu(): void {
     this.grid.menu.close();
   }

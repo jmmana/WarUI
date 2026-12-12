@@ -646,10 +646,71 @@ export const treeSpecsA13: Record<string, TreeSpec> = {
   'TREE-A13-F16': [
     'Get and Set Full Grid State',
     'Capturing a view stores the JSON. Applying a view restores exactly the chosen slices, while unchecked slices remain untouched. onStateChange fires once per setState call.',
+    {
+      data: treeGenerate(10, 3),
+      props: {
+        defaultExpandDepth: 1,
+        columns: [{ field: 'name' }, { field: 'id' }],
+        initialState: undefined,
+        stateSlices: [
+          'expansion',
+          'selection',
+          'columns',
+          'sort',
+          'filter',
+          'scroll',
+        ],
+        selectionMode: 'multiple',
+      },
+      actions: {
+        'Capture current view': (el) => {
+          window.__view = JSON.stringify(el.api.getState());
+        },
+        'Apply captured view': (el) => {
+          if (window.__view) el.api.setState(JSON.parse(window.__view));
+        },
+        'Apply expansion only': (el) => {
+          if (window.__view)
+            el.api.setState(JSON.parse(window.__view), {
+              slices: ['expansion'],
+            });
+        },
+      },
+      events: ['war-state-change'],
+      state: (el) => JSON.stringify(el.api.getState(['expansion'])),
+    },
   ],
   'TREE-A13-F17': [
     'Persist State to Storage Adapters',
     'Changes are written after the debounce. Remounting restores the state. With the migration toggle on, the stored v1 payload is passed through migrate, and the renamed column keeps its width.',
+    {
+      data: treeGenerate(10, 3),
+      props: {
+        defaultExpandDepth: 1,
+        columns: [{ field: 'name' }, { field: 'id' }],
+        persistence: {
+          key: 'demo-grid',
+          storage: 'memory',
+          debounceMs: 100,
+          slices: ['expansion', 'columns', 'sort'],
+          version: 2,
+          migrate: (state) => state,
+        },
+      },
+      actions: {
+        'Clear persisted state': (el) => {
+          el.api.clearPersistedState();
+        },
+        'Switch to session storage': (el) => {
+          el.persistence = { ...el.persistence, storage: 'session' };
+        },
+        'Flush now': (el) => {
+          el.viewState.flushPersist();
+        },
+      },
+      events: ['war-state-restored', 'war-state-persist-error'],
+      state: (el) => JSON.stringify({ key: el.persistence.key }),
+    },
   ],
   'TREE-A13-F18': [
     'Batch Updates and Transactional State Changes',
