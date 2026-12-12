@@ -3,7 +3,13 @@
  * message bundles, runtime locale switching, locale-aware formatting and
  * collation, theme tokens, icons, parts, templates and headless mode.
  */
-import { type PropertyDeclarations, type PropertyValues } from 'lit';
+import {
+  html,
+  nothing,
+  type PropertyDeclarations,
+  type PropertyValues,
+  type TemplateResult,
+} from 'lit';
 import type { WarTreeGrid } from './war-tree-grid.js';
 import { devWarn } from '../../base/dev-warn.js';
 import { TREE_A11Y_MESSAGES, treeFormat } from './tree-a11y.js';
@@ -50,6 +56,8 @@ export interface TreeIntlProps {
   timeZone?: string;
   calendar?: string;
   onDirectionChange?: (detail: { previous: 'ltr' | 'rtl'; next: 'ltr' | 'rtl' }) => void;
+  maxIndentLevel?: number;
+  mirrorToggleIcons?: boolean;
   pluralRules?: (n: number, locale: string) => string;
   messageArgs?: Record<string, string | number>;
   onLocaleChange?: (detail: { previous: string; next: string }) => void;
@@ -65,6 +73,8 @@ export class TreeIntl {
     timeZone: { attribute: 'time-zone' },
     calendar: {},
     onDirectionChange: { attribute: false },
+    maxIndentLevel: { attribute: 'max-indent-level', type: Number },
+    mirrorToggleIcons: { attribute: false },
     pluralRules: { attribute: false },
     messageArgs: { attribute: false },
   };
@@ -127,6 +137,32 @@ export class TreeIntl {
   setLogicalScroll(distance: number): void {
     const el = this.scroller();
     if (el) el.scrollLeft = this.grid.colsUi.rtl ? -distance : distance;
+  }
+
+  /** Indent levels drawn for a row; deeper rows share the capped indent. */
+  indentLevel(level: number): number {
+    const cap = this.g.maxIndentLevel ?? 20;
+    return Math.min(level, cap);
+  }
+  /** The level badge of rows deeper than the indent cap. */
+  levelBadge(level: number): TemplateResult | typeof nothing {
+    const cap = this.g.maxIndentLevel ?? 20;
+    return level > cap
+      ? html`<span class="lvl-badge" part="level-badge" aria-hidden="true"
+          >${level + 1}</span
+        >`
+      : nothing;
+  }
+
+  /** The keys that expand, collapse and move to the parent or first child. */
+  keyMap(): Record<'expand' | 'collapse' | 'parent' | 'child', string> {
+    const rtl = this.grid.a11y.isRtl();
+    return {
+      expand: rtl ? 'ArrowLeft' : 'ArrowRight',
+      collapse: rtl ? 'ArrowRight' : 'ArrowLeft',
+      parent: rtl ? 'ArrowRight' : 'ArrowLeft',
+      child: rtl ? 'ArrowLeft' : 'ArrowRight',
+    };
   }
 
   /** Changes the locale in place; the same locale is a no-op. */

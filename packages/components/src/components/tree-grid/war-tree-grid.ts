@@ -1114,6 +1114,9 @@ export class WarTreeGrid extends WarElement {
   ) {
     return this.intl.formatMessage(template, vars, options);
   }
+  getKeyMap() {
+    return this.intl.keyMap();
+  }
   getLogicalScroll() {
     return this.intl.logicalScroll();
   }
@@ -2302,7 +2305,9 @@ export class WarTreeGrid extends WarElement {
                 : {}),
             ...pin.style,
             ...rules.style,
-            ...(isTree ? { '--_level': String(row.level - 1) } : {}),
+            ...(isTree
+              ? { '--_level': String(this.intl.indentLevel(row.level - 1)) }
+              : {}),
             ...(isTree && this.indentSize !== undefined
               ? { '--_indent': `${this.indentSize}px` }
               : {}),
@@ -2310,7 +2315,7 @@ export class WarTreeGrid extends WarElement {
         >
           ${
             isTree
-              ? html`${this.dnd.renderHandle(node.id)}${this.checkboxFirst ? sel.checkbox(node.id, label0) : nothing}${this.expansion.renderLead(row)}${this.expansion.renderToggle(
+              ? html`${this.intl.levelBadge(row.level - 1)}${this.dnd.renderHandle(node.id)}${this.checkboxFirst ? sel.checkbox(node.id, label0) : nothing}${this.expansion.renderLead(row)}${this.expansion.renderToggle(
                     node,
                     expandable,
                     open,

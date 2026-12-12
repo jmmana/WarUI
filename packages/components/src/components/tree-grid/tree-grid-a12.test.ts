@@ -409,3 +409,33 @@ test('TREE-A12-F08 the stylesheet uses logical properties only and logical scrol
   el.colsUi.cols.pin('code', 'end');
   expect(el.colsUi.cols.pinOf('code')).toBe('right');
 });
+
+// ------------------------------------------------------------------ A12-F09
+test('TREE-A12-F09 RTL swaps the arrow keys, LTR keeps the standard map', async () => {
+  const el = await grid({ defaultExpandDepth: 0, layoutDirection: 'rtl', navigationMode: 'row' });
+  expect(el.getKeyMap()).toEqual({ expand: 'ArrowLeft', collapse: 'ArrowRight', parent: 'ArrowRight', child: 'ArrowLeft' });
+  rowEl(el, 'a').focus();
+  rowEl(el, 'a').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, composed: true, cancelable: true }));
+  await settle(el);
+  expect(el.expandedRowIds).toContain('a');
+  rowEl(el, 'a').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, composed: true, cancelable: true }));
+  await settle(el);
+  expect(el.expandedRowIds).not.toContain('a');
+  el.layoutDirection = 'ltr';
+  await settle(el);
+  expect(el.getKeyMap().expand).toBe('ArrowRight');
+});
+test('TREE-A12-F09 indentation is logical, deep levels cap with a badge, mirroring is opt-out', async () => {
+  const deep = (n: number): any => ({ id: `n${n}`, name: `L${n}`, children: n < 24 ? [deep(n + 1)] : undefined });
+  const el = await grid({ maxIndentLevel: 20, indentSize: 10, defaultExpandDepth: 30 }, [deep(0)]);
+  const lvl = (id: string) => cellEl(el, id, 'name').style.getPropertyValue('--_level');
+  expect(lvl('n3')).toBe('3');
+  expect(lvl('n24')).toBe('20');
+  expect(cellEl(el, 'n24', 'name').querySelector('.lvl-badge')!.textContent).toBe('25');
+  expect(cellEl(el, 'n3', 'name').querySelector('.lvl-badge')).toBeNull();
+  const css = (await import('./tree-grid-styles.js')).treeGridStyles.map((s: any) => s.cssText ?? '').join('');
+  expect(css).toMatch(/padding-inline-start:\s*calc\(\s*var\(--_level/);
+  el.mirrorToggleIcons = false;
+  await settle(el);
+  expect(el.shadowRoot!.querySelector('.toggle[data-toggle]')!.hasAttribute('data-no-mirror')).toBe(true);
+});

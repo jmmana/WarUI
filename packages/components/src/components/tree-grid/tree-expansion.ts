@@ -477,6 +477,7 @@ export class TreeExpansion {
     return html`<span
       class="toggle ${grid.toggleRotate ? 'rotate' : ''} ${open ? 'open' : ''}"
       part="toggle"
+      data-no-mirror=${grid.mirrorToggleIcons === false ? '' : nothing}
       data-toggle
       aria-hidden="true"
       >${content}</span

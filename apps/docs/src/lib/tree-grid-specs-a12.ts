@@ -372,6 +372,38 @@ export const treeSpecsA12: Record<string, TreeSpec> = {
   'TREE-A12-F09': [
     'RTL tree indentation, toggle icons and arrow-key semantics',
     'Indentation and guide lines mirror correctly. Collapsed chevrons point left in RTL and rotate down when expanded. ArrowLeft expands or enters a child and ArrowRight collapses or moves to the parent.',
+    {
+      data: treeGenerate(10, 5),
+      props: {
+        defaultExpandDepth: 1,
+        columns: [{ field: 'name' }, { field: 'id' }],
+        layoutDirection: 'rtl',
+        showTreeLines: true,
+        indentSize: 20,
+        maxIndentLevel: 20,
+        navigationMode: 'row',
+      },
+      actions: {
+        'Direction toggle': (el) => {
+          el.layoutDirection = el.layoutDirection === 'rtl' ? 'ltr' : 'rtl';
+        },
+        'Indent 40': (el) => {
+          el.indentSize = 40;
+        },
+        'Guide lines': (el) => {
+          el.connectorLines = !el.connectorLines;
+        },
+        'No icon mirroring': (el) => {
+          el.mirrorToggleIcons = false;
+        },
+        'Key map': (el) => {
+          el.dataset.out = JSON.stringify(el.getKeyMap());
+        },
+      },
+      events: ['war-row-expanded', 'war-row-collapsed'],
+      state: (el) =>
+        JSON.stringify({ rtl: el.colsUi.rtl, out: el.dataset.out }),
+    },
   ],
   'TREE-A12-F10': [
     'Bidirectional text isolation in cells',

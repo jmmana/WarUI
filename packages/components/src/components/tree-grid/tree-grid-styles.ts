@@ -96,8 +96,20 @@ export const treeGridStyles = [
       transform: rotate(-45deg);
       transition: transform 0.15s ease;
     }
-    :host(:dir(rtl)) .chev {
+    .scroller:dir(rtl) .toggle:not([data-no-mirror]) .chev {
       transform: rotate(135deg);
+    }
+    .scroller:dir(rtl) .toggle[data-no-mirror] .chev {
+      transform: rotate(-45deg);
+    }
+    .lvl-badge {
+      flex: none;
+      margin-inline-end: 0.25rem;
+      padding-inline: 0.25rem;
+      border-radius: 0.5rem;
+      border: 1px solid var(--_border);
+      color: var(--_muted);
+      font-size: 0.7em;
     }
     .row[aria-expanded='true'] .chev {
       transform: rotate(45deg);
@@ -336,10 +348,10 @@ export const treeGridStyles = [
     .toggle.rotate.open > :first-child {
       transform: rotate(90deg);
     }
-    :host(:dir(rtl)) .toggle.rotate:not(.open) > :first-child {
+    .scroller:dir(rtl) .toggle:not([data-no-mirror]).rotate:not(.open) > :first-child {
       transform: scaleX(-1);
     }
-    :host(:dir(rtl)) .toggle.rotate.open > :first-child {
+    .scroller:dir(rtl) .toggle:not([data-no-mirror]).rotate.open > :first-child {
       transform: scaleX(-1) rotate(90deg);
     }
     .row.entering {
