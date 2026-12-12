@@ -67,6 +67,27 @@ export const virtualScrollerStyles = css`
   .jump:focus-visible {
     outline: 2px solid var(--war-virtual-scroller-focus);
   }
+  .state {
+    padding: 8px;
+    text-align: center;
+  }
+  .skeleton {
+    display: block;
+    block-size: 1em;
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--_text) 15%, transparent);
+    animation: war-vs-pulse 1.2s ease-in-out infinite;
+  }
+  @keyframes war-vs-pulse {
+    50% {
+      opacity: 0.4;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .skeleton {
+      animation: none;
+    }
+  }
   .debug {
     position: sticky;
     inset-block-start: 0;

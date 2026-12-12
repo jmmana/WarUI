@@ -24,3 +24,9 @@ export {
   type WarVirtualScrollerEasing,
   type WarVirtualScrollerStatus,
 } from './virtual-scroller-scroll.js';
+export type {
+  WarVirtualScrollerFetchRange,
+  WarVirtualScrollerRangeRequest,
+  WarVirtualScrollerRangeResponse,
+  WarVirtualScrollerBlockStatus,
+} from './virtual-scroller-source.js';

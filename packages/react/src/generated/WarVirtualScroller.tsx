@@ -3,6 +3,7 @@ import '@warlockcode/warui/components/virtual-scroller/war-virtual-scroller';
 import type {
   WarVirtualScrollerCache,
   WarVirtualScrollerEasing,
+  WarVirtualScrollerFetchRange,
   WarVirtualScrollerSizes,
   WarVirtualScrollerStore,
 } from '@warlockcode/warui';
@@ -35,7 +36,8 @@ type NativeElement = HTMLElement & {
   getItemKey?: ((item: unknown, index: number) => unknown) | null;
   renderItem?:
     ((item: unknown, index: number) => TemplateResult | string) | null;
-  renderPlaceholder?: ((index: number) => TemplateResult | string) | null;
+  renderPlaceholder?:
+    ((context: { index: number }) => TemplateResult | string) | null;
   scrollParent?: string;
   maxScrollSize?: number;
   velocityOverscan?: boolean;
@@ -107,6 +109,55 @@ type NativeElement = HTMLElement & {
   unreadFilter?: ((item: unknown) => boolean) | null;
   restoreKey?: string;
   scrollStore?: WarVirtualScrollerStore | null;
+  fetchRange?: WarVirtualScrollerFetchRange | null;
+  blockSize?: number;
+  totalCount?: number | null;
+  estimatedTotal?: number | null;
+  overshootBlocks?: number;
+  maxCachedBlocks?: number;
+  evictionPolicy?: 'lru' | 'distance';
+  maxConcurrentRequests?: number;
+  prefetchBlocks?: number;
+  fetchDebounce?: number;
+  fetchDebounceMode?: 'time' | 'velocity';
+  scrollVelocityThreshold?: number;
+  retryAttempts?: number;
+  retryBase?: number;
+  retryMax?: number;
+  paused?: boolean;
+  pauseWhenOffline?: boolean;
+  cursorMode?: boolean;
+  itemIterator?:
+    | Iterator<unknown>
+    | AsyncIterator<unknown>
+    | Iterable<unknown>
+    | AsyncIterable<unknown>
+    | null;
+  iteratorPullSize?: number;
+  infinite?: boolean;
+  hasMore?: boolean;
+  hasMoreBefore?: boolean;
+  loading?: boolean;
+  loadThreshold?: number;
+  loadThresholdUnit?: 'items' | 'px' | 'viewports';
+  initialScrollPosition?: 'start' | 'end';
+  renderEnd?: (() => TemplateResult | string) | null;
+  renderLoading?: (() => TemplateResult | string) | null;
+  renderEmpty?:
+    | ((context: { reason: 'no-data' | 'filtered' }) => TemplateResult | string)
+    | null;
+  renderError?:
+    | ((context: {
+        index: number;
+        retry: () => void;
+      }) => TemplateResult | string)
+    | null;
+  filtered?: boolean;
+  skeleton?: boolean;
+  skeletonCount?: number;
+  paginationMode?: 'infinite' | 'paged';
+  pageSize?: number;
+  currentPage?: number;
   activeCell?: [number, number];
   label?: string;
   locale?: string;
@@ -141,7 +192,6 @@ type NativeElement = HTMLElement & {
   nonce?: string;
   adapter?: ((source: never) => unknown) | null;
   persistKey?: string;
-  loading?: boolean;
   error?: string;
   emptyContent?: string;
   loadFeature?: (() => Promise<(host: Element) => string>) | null;
@@ -235,6 +285,43 @@ export interface WarVirtualScrollerProps extends Omit<
   | 'unreadFilter'
   | 'restoreKey'
   | 'scrollStore'
+  | 'fetchRange'
+  | 'blockSize'
+  | 'totalCount'
+  | 'estimatedTotal'
+  | 'overshootBlocks'
+  | 'maxCachedBlocks'
+  | 'evictionPolicy'
+  | 'maxConcurrentRequests'
+  | 'prefetchBlocks'
+  | 'fetchDebounce'
+  | 'fetchDebounceMode'
+  | 'scrollVelocityThreshold'
+  | 'retryAttempts'
+  | 'retryBase'
+  | 'retryMax'
+  | 'paused'
+  | 'pauseWhenOffline'
+  | 'cursorMode'
+  | 'itemIterator'
+  | 'iteratorPullSize'
+  | 'infinite'
+  | 'hasMore'
+  | 'hasMoreBefore'
+  | 'loading'
+  | 'loadThreshold'
+  | 'loadThresholdUnit'
+  | 'initialScrollPosition'
+  | 'renderEnd'
+  | 'renderLoading'
+  | 'renderEmpty'
+  | 'renderError'
+  | 'filtered'
+  | 'skeleton'
+  | 'skeletonCount'
+  | 'paginationMode'
+  | 'pageSize'
+  | 'currentPage'
   | 'activeCell'
   | 'label'
   | 'locale'
@@ -269,7 +356,6 @@ export interface WarVirtualScrollerProps extends Omit<
   | 'nonce'
   | 'adapter'
   | 'persistKey'
-  | 'loading'
   | 'error'
   | 'emptyContent'
   | 'loadFeature'
@@ -299,7 +385,8 @@ export interface WarVirtualScrollerProps extends Omit<
   getItemKey?: ((item: unknown, index: number) => unknown) | null;
   renderItem?:
     ((item: unknown, index: number) => TemplateResult | string) | null;
-  renderPlaceholder?: ((index: number) => TemplateResult | string) | null;
+  renderPlaceholder?:
+    ((context: { index: number }) => TemplateResult | string) | null;
   scrollParent?: string;
   maxScrollSize?: number;
   velocityOverscan?: boolean;
@@ -371,6 +458,55 @@ export interface WarVirtualScrollerProps extends Omit<
   unreadFilter?: ((item: unknown) => boolean) | null;
   restoreKey?: string;
   scrollStore?: WarVirtualScrollerStore | null;
+  fetchRange?: WarVirtualScrollerFetchRange | null;
+  blockSize?: number;
+  totalCount?: number | null;
+  estimatedTotal?: number | null;
+  overshootBlocks?: number;
+  maxCachedBlocks?: number;
+  evictionPolicy?: 'lru' | 'distance';
+  maxConcurrentRequests?: number;
+  prefetchBlocks?: number;
+  fetchDebounce?: number;
+  fetchDebounceMode?: 'time' | 'velocity';
+  scrollVelocityThreshold?: number;
+  retryAttempts?: number;
+  retryBase?: number;
+  retryMax?: number;
+  paused?: boolean;
+  pauseWhenOffline?: boolean;
+  cursorMode?: boolean;
+  itemIterator?:
+    | Iterator<unknown>
+    | AsyncIterator<unknown>
+    | Iterable<unknown>
+    | AsyncIterable<unknown>
+    | null;
+  iteratorPullSize?: number;
+  infinite?: boolean;
+  hasMore?: boolean;
+  hasMoreBefore?: boolean;
+  loading?: boolean;
+  loadThreshold?: number;
+  loadThresholdUnit?: 'items' | 'px' | 'viewports';
+  initialScrollPosition?: 'start' | 'end';
+  renderEnd?: (() => TemplateResult | string) | null;
+  renderLoading?: (() => TemplateResult | string) | null;
+  renderEmpty?:
+    | ((context: { reason: 'no-data' | 'filtered' }) => TemplateResult | string)
+    | null;
+  renderError?:
+    | ((context: {
+        index: number;
+        retry: () => void;
+      }) => TemplateResult | string)
+    | null;
+  filtered?: boolean;
+  skeleton?: boolean;
+  skeletonCount?: number;
+  paginationMode?: 'infinite' | 'paged';
+  pageSize?: number;
+  currentPage?: number;
   activeCell?: [number, number];
   label?: string;
   locale?: string;
@@ -405,7 +541,6 @@ export interface WarVirtualScrollerProps extends Omit<
   nonce?: string;
   adapter?: ((source: never) => unknown) | null;
   persistKey?: string;
-  loading?: boolean;
   error?: string;
   emptyContent?: string;
   loadFeature?: (() => Promise<(host: Element) => string>) | null;
@@ -505,6 +640,43 @@ export const WarVirtualScroller = forwardRef<
     unreadFilter,
     restoreKey,
     scrollStore,
+    fetchRange,
+    blockSize,
+    totalCount,
+    estimatedTotal,
+    overshootBlocks,
+    maxCachedBlocks,
+    evictionPolicy,
+    maxConcurrentRequests,
+    prefetchBlocks,
+    fetchDebounce,
+    fetchDebounceMode,
+    scrollVelocityThreshold,
+    retryAttempts,
+    retryBase,
+    retryMax,
+    paused,
+    pauseWhenOffline,
+    cursorMode,
+    itemIterator,
+    iteratorPullSize,
+    infinite,
+    hasMore,
+    hasMoreBefore,
+    loading,
+    loadThreshold,
+    loadThresholdUnit,
+    initialScrollPosition,
+    renderEnd,
+    renderLoading,
+    renderEmpty,
+    renderError,
+    filtered,
+    skeleton,
+    skeletonCount,
+    paginationMode,
+    pageSize,
+    currentPage,
     activeCell,
     label,
     locale,
@@ -539,7 +711,6 @@ export const WarVirtualScroller = forwardRef<
     nonce,
     adapter,
     persistKey,
-    loading,
     error,
     emptyContent,
     loadFeature,
@@ -663,6 +834,50 @@ export const WarVirtualScroller = forwardRef<
     if (unreadFilter !== undefined) node.unreadFilter = unreadFilter;
     if (restoreKey !== undefined) node.restoreKey = restoreKey;
     if (scrollStore !== undefined) node.scrollStore = scrollStore;
+    if (fetchRange !== undefined) node.fetchRange = fetchRange;
+    if (blockSize !== undefined) node.blockSize = blockSize;
+    if (totalCount !== undefined) node.totalCount = totalCount;
+    if (estimatedTotal !== undefined) node.estimatedTotal = estimatedTotal;
+    if (overshootBlocks !== undefined) node.overshootBlocks = overshootBlocks;
+    if (maxCachedBlocks !== undefined) node.maxCachedBlocks = maxCachedBlocks;
+    if (evictionPolicy !== undefined) node.evictionPolicy = evictionPolicy;
+    if (maxConcurrentRequests !== undefined)
+      node.maxConcurrentRequests = maxConcurrentRequests;
+    if (prefetchBlocks !== undefined) node.prefetchBlocks = prefetchBlocks;
+    if (fetchDebounce !== undefined) node.fetchDebounce = fetchDebounce;
+    if (fetchDebounceMode !== undefined)
+      node.fetchDebounceMode = fetchDebounceMode;
+    if (scrollVelocityThreshold !== undefined)
+      node.scrollVelocityThreshold = scrollVelocityThreshold;
+    if (retryAttempts !== undefined) node.retryAttempts = retryAttempts;
+    if (retryBase !== undefined) node.retryBase = retryBase;
+    if (retryMax !== undefined) node.retryMax = retryMax;
+    if (paused !== undefined) node.paused = paused;
+    if (pauseWhenOffline !== undefined)
+      node.pauseWhenOffline = pauseWhenOffline;
+    if (cursorMode !== undefined) node.cursorMode = cursorMode;
+    if (itemIterator !== undefined) node.itemIterator = itemIterator;
+    if (iteratorPullSize !== undefined)
+      node.iteratorPullSize = iteratorPullSize;
+    if (infinite !== undefined) node.infinite = infinite;
+    if (hasMore !== undefined) node.hasMore = hasMore;
+    if (hasMoreBefore !== undefined) node.hasMoreBefore = hasMoreBefore;
+    if (loading !== undefined) node.loading = loading;
+    if (loadThreshold !== undefined) node.loadThreshold = loadThreshold;
+    if (loadThresholdUnit !== undefined)
+      node.loadThresholdUnit = loadThresholdUnit;
+    if (initialScrollPosition !== undefined)
+      node.initialScrollPosition = initialScrollPosition;
+    if (renderEnd !== undefined) node.renderEnd = renderEnd;
+    if (renderLoading !== undefined) node.renderLoading = renderLoading;
+    if (renderEmpty !== undefined) node.renderEmpty = renderEmpty;
+    if (renderError !== undefined) node.renderError = renderError;
+    if (filtered !== undefined) node.filtered = filtered;
+    if (skeleton !== undefined) node.skeleton = skeleton;
+    if (skeletonCount !== undefined) node.skeletonCount = skeletonCount;
+    if (paginationMode !== undefined) node.paginationMode = paginationMode;
+    if (pageSize !== undefined) node.pageSize = pageSize;
+    if (currentPage !== undefined) node.currentPage = currentPage;
     if (activeCell !== undefined) node.activeCell = activeCell;
     if (label !== undefined) node.label = label;
     if (locale !== undefined) node.locale = locale;
@@ -697,7 +912,6 @@ export const WarVirtualScroller = forwardRef<
     if (nonce !== undefined) node.nonce = nonce;
     if (adapter !== undefined) node.adapter = adapter;
     if (persistKey !== undefined) node.persistKey = persistKey;
-    if (loading !== undefined) node.loading = loading;
     if (error !== undefined) node.error = error;
     if (emptyContent !== undefined) node.emptyContent = emptyContent;
     if (loadFeature !== undefined) node.loadFeature = loadFeature;

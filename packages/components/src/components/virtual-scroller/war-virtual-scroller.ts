@@ -30,6 +30,11 @@ import {
   type WarVirtualScrollerStatus,
   type WarVirtualScrollerStore,
 } from './virtual-scroller-scroll.js';
+import {
+  VirtualScrollerSource,
+  type VirtualScrollerSourceOptions,
+  type WarVirtualScrollerFetchRange,
+} from './virtual-scroller-source.js';
 
 /** The mounted and visible index ranges, end exclusive. */
 export interface WarVirtualScrollerRange {
@@ -64,6 +69,8 @@ interface ScrollTarget {
   offset: number;
   cross?: number;
   physical?: boolean;
+  /** A pixel target: nothing to correct afterwards. */
+  fixed?: boolean;
 }
 
 const defaultStore = virtualScrollerMemoryStore(50);
@@ -191,6 +198,49 @@ export class WarVirtualScroller extends WarKitElement {
     unreadFilter: { attribute: false },
     restoreKey: { attribute: 'restore-key' },
     scrollStore: { attribute: false },
+    fetchRange: { attribute: false },
+    blockSize: { type: Number, attribute: 'block-size' },
+    totalCount: { type: Number, attribute: 'total-count' },
+    estimatedTotal: { type: Number, attribute: 'estimated-total' },
+    overshootBlocks: { type: Number, attribute: 'overshoot-blocks' },
+    maxCachedBlocks: { type: Number, attribute: 'max-cached-blocks' },
+    evictionPolicy: { attribute: 'eviction-policy' },
+    maxConcurrentRequests: {
+      type: Number,
+      attribute: 'max-concurrent-requests',
+    },
+    prefetchBlocks: { type: Number, attribute: 'prefetch-blocks' },
+    fetchDebounce: { type: Number, attribute: 'fetch-debounce' },
+    fetchDebounceMode: { attribute: 'fetch-debounce-mode' },
+    scrollVelocityThreshold: {
+      type: Number,
+      attribute: 'scroll-velocity-threshold',
+    },
+    retryAttempts: { type: Number, attribute: 'retry-attempts' },
+    retryBase: { type: Number, attribute: 'retry-base' },
+    retryMax: { type: Number, attribute: 'retry-max' },
+    paused: { type: Boolean },
+    pauseWhenOffline: { type: Boolean, attribute: 'pause-when-offline' },
+    cursorMode: { type: Boolean, attribute: 'cursor-mode' },
+    itemIterator: { attribute: false },
+    iteratorPullSize: { type: Number, attribute: 'iterator-pull-size' },
+    infinite: { type: Boolean },
+    hasMore: { type: Boolean, attribute: 'has-more' },
+    hasMoreBefore: { type: Boolean, attribute: 'has-more-before' },
+    loading: { type: Boolean },
+    loadThreshold: { type: Number, attribute: 'load-threshold' },
+    loadThresholdUnit: { attribute: 'load-threshold-unit' },
+    initialScrollPosition: { attribute: 'initial-scroll-position' },
+    renderEnd: { attribute: false },
+    renderLoading: { attribute: false },
+    renderEmpty: { attribute: false },
+    renderError: { attribute: false },
+    filtered: { type: Boolean },
+    skeleton: { type: Boolean },
+    skeletonCount: { type: Number, attribute: 'skeleton-count' },
+    paginationMode: { attribute: 'pagination-mode' },
+    pageSize: { type: Number, attribute: 'page-size' },
+    currentPage: { type: Number, attribute: 'current-page' },
   };
 
   declare items: unknown[] | null;
@@ -213,7 +263,7 @@ export class WarVirtualScroller extends WarKitElement {
   declare renderItem:
     ((item: unknown, index: number) => TemplateResult | string) | null;
   declare renderPlaceholder:
-    ((index: number) => TemplateResult | string) | null;
+    ((context: { index: number }) => TemplateResult | string) | null;
   declare scrollParent: string;
   declare maxScrollSize: number;
   declare velocityOverscan: boolean;
@@ -285,6 +335,55 @@ export class WarVirtualScroller extends WarKitElement {
   declare unreadFilter: ((item: unknown) => boolean) | null;
   declare restoreKey: string;
   declare scrollStore: WarVirtualScrollerStore | null;
+  declare fetchRange: WarVirtualScrollerFetchRange | null;
+  declare blockSize: number;
+  declare totalCount: number | null;
+  declare estimatedTotal: number | null;
+  declare overshootBlocks: number;
+  declare maxCachedBlocks: number;
+  declare evictionPolicy: 'lru' | 'distance';
+  declare maxConcurrentRequests: number;
+  declare prefetchBlocks: number;
+  declare fetchDebounce: number;
+  declare fetchDebounceMode: 'time' | 'velocity';
+  declare scrollVelocityThreshold: number;
+  declare retryAttempts: number;
+  declare retryBase: number;
+  declare retryMax: number;
+  declare paused: boolean;
+  declare pauseWhenOffline: boolean;
+  declare cursorMode: boolean;
+  declare itemIterator:
+    | Iterator<unknown>
+    | AsyncIterator<unknown>
+    | Iterable<unknown>
+    | AsyncIterable<unknown>
+    | null;
+  declare iteratorPullSize: number;
+  declare infinite: boolean;
+  declare hasMore: boolean;
+  declare hasMoreBefore: boolean;
+  declare loading: boolean;
+  declare loadThreshold: number;
+  declare loadThresholdUnit: 'items' | 'px' | 'viewports';
+  declare initialScrollPosition: 'start' | 'end';
+  declare renderEnd: (() => TemplateResult | string) | null;
+  declare renderLoading: (() => TemplateResult | string) | null;
+  declare renderEmpty:
+    | ((context: { reason: 'no-data' | 'filtered' }) => TemplateResult | string)
+    | null;
+  declare renderError:
+    | ((context: {
+        index: number;
+        retry: () => void;
+      }) => TemplateResult | string)
+    | null;
+  declare filtered: boolean;
+  declare skeleton: boolean;
+  declare skeletonCount: number;
+  declare paginationMode: 'infinite' | 'paged';
+  declare pageSize: number;
+  declare currentPage: number;
 
   private readonly uid = `war-vs-${nextId++}`;
   private axis: VirtualScrollerAxis | null = null;
@@ -408,11 +507,200 @@ export class WarVirtualScroller extends WarKitElement {
     this.unreadFilter = null;
     this.restoreKey = '';
     this.scrollStore = null;
+    this.fetchRange = null;
+    this.blockSize = 100;
+    this.totalCount = null;
+    this.estimatedTotal = null;
+    this.overshootBlocks = 1;
+    this.maxCachedBlocks = 0;
+    this.evictionPolicy = 'lru';
+    this.maxConcurrentRequests = 4;
+    this.prefetchBlocks = 0;
+    this.fetchDebounce = 0;
+    this.fetchDebounceMode = 'time';
+    this.scrollVelocityThreshold = 2;
+    this.retryAttempts = 0;
+    this.retryBase = 500;
+    this.retryMax = 8000;
+    this.paused = false;
+    this.pauseWhenOffline = false;
+    this.cursorMode = false;
+    this.itemIterator = null;
+    this.iteratorPullSize = 50;
+    this.infinite = false;
+    this.hasMore = true;
+    this.hasMoreBefore = false;
+    this.loading = false;
+    this.loadThreshold = 5;
+    this.loadThresholdUnit = 'items';
+    this.initialScrollPosition = 'start';
+    this.renderEnd = null;
+    this.renderLoading = null;
+    this.renderEmpty = null;
+    this.renderError = null;
+    this.filtered = false;
+    this.skeleton = false;
+    this.skeletonCount = 8;
+    this.paginationMode = 'infinite';
+    this.pageSize = 100;
+    this.currentPage = 0;
   }
 
   /** The number of items in the list. */
   get totalItems(): number {
+    if (this.fetchRange) {
+      const known = this.knownTotal();
+      if (known !== null) return known;
+      const size = Math.max(1, this.blockSize);
+      return Math.max(
+        this.estimatedTotal ?? 0,
+        this.src.extent +
+          (this.hasMore ? Math.max(0, this.overshootBlocks) * size : 0),
+      );
+    }
     return Math.max(0, this.itemCount ?? this.items?.length ?? 0);
+  }
+
+  private get paged(): boolean {
+    return this.paginationMode === 'paged' && !!this.fetchRange;
+  }
+
+  private get pageBase(): number {
+    return this.paged
+      ? Math.max(0, this.currentPage) * Math.max(1, this.pageSize)
+      : 0;
+  }
+
+  private knownTotal(): number | null {
+    const all = this.totalCount ?? (this.paged ? null : this.src.total);
+    if (!this.paged) return all;
+    const rest =
+      this.totalCount === null ? null : this.totalCount - this.pageBase;
+    const page = Math.max(1, this.pageSize);
+    return rest === null
+      ? (this.src.total ?? null)
+      : Math.max(0, Math.min(page, rest));
+  }
+
+  /** Whether the number of items is known. */
+  get totalKnown(): boolean {
+    return !this.fetchRange || this.knownTotal() !== null;
+  }
+
+  /** The item at an index, from the array, the iterator or the loaded blocks. */
+  itemAt(index: number): unknown {
+    return this.fetchRange ? this.src.row(index) : this.items?.[index];
+  }
+
+  private readonly src: VirtualScrollerSource = new VirtualScrollerSource(
+    () => this.sourceOptions(),
+    (name, detail) => {
+      this.send(name, detail);
+      if (name === 'rangefailed' && !this.src.done)
+        this.send('sourceerror', detail);
+    },
+    () => this.requestUpdate(),
+  );
+  private offline = false;
+  private pulling = false;
+  private iterDone = false;
+  private iterRef: unknown = null;
+  private pendingEnd = false;
+  private pendingStart = false;
+  private reached = false;
+  private needKey = '';
+  private lastBlock: number | undefined;
+  private lastMode: string | undefined;
+  private lastBase = 0;
+  private lastSpeed = 0;
+
+  private sourceOptions(): VirtualScrollerSourceOptions {
+    const base = this.pageBase;
+    const user = this.fetchRange;
+    return {
+      fetchRange: (request) =>
+        user
+          ? user({
+              ...request,
+              start: request.start + base,
+              end: request.end + base,
+            })
+          : Promise.resolve([]),
+      blockSize: this.blockSize,
+      maxCachedBlocks: this.maxCachedBlocks,
+      policy: this.evictionPolicy,
+      maxConcurrent: this.maxConcurrentRequests,
+      prefetch: this.prefetchBlocks,
+      debounce: this.fetchDebounce,
+      debounceMode: this.fetchDebounceMode,
+      velocityThreshold: this.scrollVelocityThreshold,
+      retryAttempts: this.retryAttempts,
+      retryBase: this.retryBase,
+      retryMax: this.retryMax,
+      paused: this.paused || (this.pauseWhenOffline && this.offline),
+      cursor: this.cursorMode,
+    };
+  }
+
+  /** Every block with its status and when it was last used. */
+  getCacheState(): ReturnType<VirtualScrollerSource['getCacheState']> {
+    return this.src.getCacheState();
+  }
+
+  /** Forgets every loaded block and cancels the requests in flight. */
+  purgeCache(): void {
+    this.src.purge('manual');
+    this.needKey = '';
+    this.requestUpdate();
+  }
+
+  /** Marks blocks as stale; their rows stay until fresh ones arrive. */
+  invalidateBlocks(blocks: number[]): void {
+    this.src.invalidate(blocks);
+  }
+
+  /** Reloads in place: stale rows show until the new ones arrive. */
+  refreshData(): void {
+    this.src.refresh();
+  }
+
+  /** Asks again for every block that failed. */
+  retryFailed(): void {
+    this.src.retryFailed();
+  }
+
+  /** Cancels what is in flight. */
+  cancelRequests(): void {
+    this.src.cancelAll('manual');
+  }
+
+  /** Whether anything is loading. */
+  get isLoading(): boolean {
+    return this.loading || this.pulling || this.src.inFlight > 0;
+  }
+
+  /** Whether the list is empty, and why. */
+  get emptyReason(): 'no-data' | 'filtered' | null {
+    const settled = this.fetchRange
+      ? this.src.done
+      : this.items !== null || this.itemCount !== null;
+    if (!settled || this.isLoading || this.totalItems > 0) return null;
+    return this.filtered ? 'filtered' : 'no-data';
+  }
+
+  /** Switches to a page and starts at its top. */
+  goToPage(page: number): void {
+    const from = this.currentPage;
+    this.currentPage = Math.max(0, Math.floor(page));
+    if (from !== this.currentPage)
+      this.send('pagechanged', { from, to: this.currentPage });
+  }
+
+  /** Tells the list that a load it asked for has finished. */
+  loadMoreDone(): void {
+    this.pendingEnd = false;
+    this.pendingStart = false;
+    this.requestUpdate();
   }
 
   private get vertical(): boolean {
@@ -1164,7 +1452,7 @@ export class WarVirtualScroller extends WarKitElement {
       this.send('scrollrequeststart', { index, behavior });
       const arrive = async () => {
         this.send('scrollcomplete', { index, cancelled: false });
-        const passes = Math.max(0, this.maxCorrectionPasses);
+        const passes = first.fixed ? 0 : Math.max(0, this.maxCorrectionPasses);
         for (let pass = 1; pass <= passes; pass++) {
           await this.updateComplete;
           await new Promise((wait) => setTimeout(wait, 0));
@@ -1284,6 +1572,7 @@ export class WarVirtualScroller extends WarKitElement {
     const o = typeof options === 'string' ? { align: options } : options;
     if (this.getIndexForKey(key) < 0) {
       this.send('keynotfound', { key });
+      if (this.infinite) this.send('reset', { key });
       return this.settled('not-found');
     }
     return this.request(() => {
@@ -1318,7 +1607,11 @@ export class WarVirtualScroller extends WarKitElement {
     this.rebuild();
     const wanted = Number.isFinite(offset) ? offset : 0;
     return this.request(
-      () => ({ index: this.findIndexAtOffset(wanted), offset: wanted }),
+      () => ({
+        index: this.findIndexAtOffset(wanted),
+        offset: wanted,
+        fixed: true,
+      }),
       options,
     );
   }
@@ -1355,7 +1648,7 @@ export class WarVirtualScroller extends WarKitElement {
     options: WarVirtualScrollerScrollOptions = {},
   ): Promise<WarVirtualScrollerResult> {
     return this.request(
-      () => ({ index: 0, offset: 0, physical: true }),
+      () => ({ index: 0, offset: 0, physical: true, fixed: true }),
       options,
     );
   }
@@ -1392,7 +1685,9 @@ export class WarVirtualScroller extends WarKitElement {
       if (result.strategy !== 'failed') return;
     }
     if (wanted >= 0) return;
-    if (this.initialScrollIndex !== null && this.totalItems)
+    if (this.initialScrollPosition === 'end')
+      this.setScroll(Number.MAX_SAFE_INTEGER);
+    else if (this.initialScrollIndex !== null && this.totalItems)
       this.setScroll(
         this.toPhysicalOffset(
           this.indexTarget(this.initialScrollIndex, {
@@ -1605,11 +1900,16 @@ export class WarVirtualScroller extends WarKitElement {
     super.connectedCallback();
     if (this.scrollParent === 'window')
       window.addEventListener('scroll', this.onWindowScroll, { passive: true });
+    window.addEventListener('online', this.onNet);
+    window.addEventListener('offline', this.onNet);
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     window.removeEventListener('scroll', this.onWindowScroll);
+    window.removeEventListener('online', this.onNet);
+    window.removeEventListener('offline', this.onNet);
+    this.src.cancelAll('unmount');
     this.active?.finish('cancelled');
     if (this.restoreKey && this.didReady) this.saveScroll();
     clearTimeout(this.saveTimer);
@@ -1617,6 +1917,13 @@ export class WarVirtualScroller extends WarKitElement {
     this.observer?.disconnect();
     this.observer = null;
   }
+
+  private readonly onNet = (): void => {
+    this.offline =
+      typeof navigator !== 'undefined' && navigator.onLine === false;
+    if (!this.offline) this.src.resume();
+    this.requestUpdate();
+  };
 
   private readonly onWindowScroll = (): void => {
     const top = this.getBoundingClientRect();
@@ -1659,6 +1966,16 @@ export class WarVirtualScroller extends WarKitElement {
     const atStart = this.scrollOffset <= this.stickThreshold;
     if (atStart && !this.startState && !this.loadingStart && this.totalItems)
       this.send('startreached', { firstItemIndex: this.firstItemIndex });
+    if (
+      atStart &&
+      this.infinite &&
+      this.hasMoreBefore &&
+      !this.pendingStart &&
+      this.totalItems
+    ) {
+      this.pendingStart = true;
+      this.send('loadmorebefore', { firstItemIndex: this.firstItemIndex });
+    }
     this.startState = atStart;
   }
 
@@ -1666,6 +1983,7 @@ export class WarVirtualScroller extends WarKitElement {
     const now = this.clock ? this.clock() : Date.now();
     const elapsed = Math.max(1, now - this.lastTime);
     const speed = Math.abs(offset - this.lastScroll) / elapsed;
+    this.lastSpeed = speed;
     this.lastScroll = offset;
     this.lastTime = now;
     this.scrollOffset = offset;
@@ -1789,6 +2107,44 @@ export class WarVirtualScroller extends WarKitElement {
   protected override willUpdate(changed: PropertyValues): void {
     super.willUpdate(changed);
     if (
+      this.lastBlock !== undefined &&
+      (changed.has('fetchRange') ||
+        changed.has('blockSize') ||
+        changed.has('currentPage') ||
+        changed.has('paginationMode'))
+    ) {
+      this.src.purge('reset');
+      this.needKey = '';
+      if (this.paged && changed.has('currentPage')) this.pendingScroll = 0;
+      if (this.paged && this.totalCount !== null)
+        this.src.total = this.knownTotal();
+    }
+    if (this.lastMode !== undefined && changed.has('paginationMode')) {
+      const global = this.lastBase + this.lastFirst;
+      if (this.paged)
+        this.currentPage = Math.floor(global / Math.max(1, this.pageSize));
+      this.pendingScroll =
+        Math.max(0, global - this.pageBase) * this.estimate();
+    }
+    this.lastMode = this.paginationMode;
+    this.lastBlock = this.blockSize;
+    if (changed.has('paused') && !this.paused) this.src.resume();
+    if (
+      changed.has('items') ||
+      changed.has('hasMore') ||
+      changed.has('itemCount') ||
+      changed.has('loading')
+    )
+      this.pendingEnd = false;
+    if (changed.has('items')) this.pendingStart = false;
+    if (changed.has('itemIterator') && this.iterRef !== this.itemIterator) {
+      (this.iterRef as { return?: () => unknown } | null)?.return?.();
+      this.iterRef = this.itemIterator;
+      this.iterDone = false;
+      this.pulling = false;
+      this.hasMore = true;
+    }
+    if (
       this.lastLayout &&
       (changed.has('orientation') || changed.has('layout')) &&
       this.lastLayout !== this.layoutKey()
@@ -1826,6 +2182,10 @@ export class WarVirtualScroller extends WarKitElement {
       this.didInitial = true;
       this.setScroll(Number.MAX_SAFE_INTEGER);
     }
+    if (el && this.layout !== 'grid') {
+      const max = Math.max(0, this.getTotalSize() - this.viewportSize);
+      if (this.scrollOffset > max) this.setScroll(max);
+    }
     if (el) {
       if (this.layout === 'grid') this.placeGrid(el);
       else this.place(el);
@@ -1843,6 +2203,7 @@ export class WarVirtualScroller extends WarKitElement {
     this.lastLayout ||= this.layoutKey();
     const range = this.rangeOf();
     this.lastFirst = range.visibleStart;
+    this.lastBase = this.pageBase;
     const key = `${range.start}:${range.end}:${range.visibleStart}:${range.visibleEnd}`;
     if (key !== this.lastRange) {
       this.lastRange = key;
@@ -1850,6 +2211,97 @@ export class WarVirtualScroller extends WarKitElement {
     }
     if (this.measureItems && typeof ResizeObserver !== 'undefined')
       this.observeItems(el);
+    this.feed(range);
+  }
+
+  /** Asks the data source for what is in view and checks the load thresholds. */
+  private feed(range: WarVirtualScrollerRange): void {
+    if (this.fetchRange && this.totalItems) {
+      const key = `${range.visibleStart}:${range.visibleEnd}:${this.currentPage}`;
+      if (key !== this.needKey) {
+        const first = this.needKey === '';
+        this.needKey = key;
+        this.src.need(
+          range.visibleStart,
+          range.visibleEnd,
+          this.lastSpeed,
+          first,
+        );
+      }
+    } else if (this.fetchRange && !this.src.inFlight && !this.src.done)
+      this.src.need(0, 1, 0, true);
+    if (
+      this.itemIterator &&
+      this.hasMore &&
+      range.visibleEnd + 1 >= (this.items?.length ?? 0)
+    )
+      void this.pull();
+    const unit = this.loadThresholdUnit;
+    let limit = this.loadThreshold;
+    if (limit < 0) {
+      this.warn('invalid-threshold', 'loadThreshold must not be negative');
+      limit = 0;
+    }
+    const left = this.getTotalSize() - this.viewportSize - this.scrollOffset;
+    const remaining =
+      unit === 'px'
+        ? left
+        : unit === 'viewports'
+          ? left / Math.max(1, this.viewportSize)
+          : this.totalItems - range.visibleEnd;
+    const reached = this.totalItems > 0 && remaining <= limit;
+    if (reached && !this.reached)
+      this.send('thresholdreached', { remaining, unit });
+    this.reached = reached;
+    if (
+      reached &&
+      this.infinite &&
+      this.hasMore &&
+      !this.pendingEnd &&
+      !this.loading &&
+      !this.itemIterator
+    ) {
+      this.pendingEnd = true;
+      this.send('loadmore', { remaining });
+    }
+  }
+
+  private async pull(): Promise<void> {
+    const source = this.itemIterator as unknown as {
+      next?: () => IteratorResult<unknown> | Promise<IteratorResult<unknown>>;
+      [Symbol.iterator]?: () => Iterator<unknown>;
+      [Symbol.asyncIterator]?: () => AsyncIterator<unknown>;
+    } | null;
+    if (!source || this.pulling || this.iterDone) return;
+    if (typeof source.next !== 'function')
+      this.iterRef = this.itemIterator = (source[Symbol.asyncIterator]?.() ??
+        source[Symbol.iterator]?.() ??
+        null) as typeof this.itemIterator;
+    const it = this.itemIterator as unknown as {
+      next: () => IteratorResult<unknown> | Promise<IteratorResult<unknown>>;
+    } | null;
+    if (!it) return;
+    this.pulling = true;
+    const batch: unknown[] = [];
+    try {
+      for (let i = 0; i < Math.max(1, this.iteratorPullSize); i++) {
+        const step = it.next();
+        const result = step instanceof Promise ? await step : step;
+        if (result.done) {
+          this.iterDone = true;
+          this.hasMore = false;
+          this.send('iteratordone', {
+            count: (this.items?.length ?? 0) + batch.length,
+          });
+          break;
+        }
+        batch.push(result.value);
+      }
+    } finally {
+      this.pulling = false;
+    }
+    if (batch.length) this.items = [...(this.items ?? []), ...batch];
+    else this.requestUpdate();
   }
 
   private observeItems(el: HTMLElement | null): void {
@@ -1937,7 +2389,7 @@ export class WarVirtualScroller extends WarKitElement {
   }
 
   private defaultText(index: number): string {
-    const item = this.items?.[index];
+    const item = this.itemAt(index);
     if (item === undefined || item === null) return `Item ${index + 1}`;
     return typeof item === 'object'
       ? JSON.stringify(item)
@@ -2214,6 +2666,61 @@ export class WarVirtualScroller extends WarKitElement {
   /** The cell that has keyboard focus in a grid. */
   activeCell: [number, number] = [0, 0];
 
+  private unloaded(i: number): boolean {
+    return !!this.fetchRange && !this.src.hasRow(i);
+  }
+
+  private content(i: number, fast: boolean): TemplateResult | string {
+    if (this.fetchRange && !this.src.hasRow(i)) {
+      if (this.src.statusOf(i) === 'error') {
+        const retry = () => this.src.retryFailed();
+        return (
+          this.renderError?.({ index: i, retry }) ??
+          html`<span>${this.messages?.failed ?? 'Failed to load'}</span>
+            <button type="button" @click=${retry}>
+              ${this.messages?.retry ?? 'Retry'}
+            </button>`
+        );
+      }
+      return this.skeleton
+        ? html`<span class="skeleton" aria-hidden="true"></span>`
+        : (this.renderPlaceholder?.({ index: i }) ?? `Loading ${i + 1}`);
+    }
+    if (fast) return this.renderPlaceholder?.({ index: i }) ?? '';
+    return this.renderItem
+      ? this.renderItem(this.itemAt(i), i)
+      : this.defaultText(i);
+  }
+
+  private renderStates(): TemplateResult | typeof nothing {
+    const reason = this.emptyReason;
+    if (reason)
+      return html`<div class="state" part="empty" role="status">
+        ${
+          this.renderEmpty?.({ reason }) ??
+          (reason === 'filtered' ? 'No results' : 'No data')
+        }
+      </div>`;
+    if (
+      this.fetchRange &&
+      !this.src.done &&
+      this.src.getCacheState().some((b) => b.status === 'error')
+    )
+      return html`<div class="state" part="error" role="alert">
+        ${this.messages?.failed ?? 'Failed to load'}
+        <button type="button" @click=${() => this.src.retryFailed()}>
+          ${this.messages?.retry ?? 'Retry'}
+        </button>
+      </div>`;
+    if (this.isLoading || (this.skeleton && this.fetchRange && !this.src.done))
+      return html`<div class="state" part="loading" role="status">
+        ${this.renderLoading?.() ?? this.messages?.loading ?? 'Loading'}
+      </div>`;
+    if (!this.hasMore && this.renderEnd && this.totalItems)
+      return html`<div class="state" part="end">${this.renderEnd()}</div>`;
+    return nothing;
+  }
+
   protected override render(): TemplateResult {
     if (this.layout === 'grid') return this.renderGrid();
     this.rebuild();
@@ -2230,7 +2737,7 @@ export class WarVirtualScroller extends WarKitElement {
         tabindex="0"
         role=${this.role}
         aria-label=${this.label || nothing}
-        aria-rowcount=${this.role === 'grid' ? total : nothing}
+        aria-rowcount=${this.role === 'grid' ? (this.totalKnown ? total : -1) : nothing}
         aria-activedescendant=${
           this.activeIndex >= 0 &&
           this.activeIndex >= range.start &&
@@ -2259,25 +2766,23 @@ export class WarVirtualScroller extends WarKitElement {
                 id=${`${this.uid}-${i}`}
                 role=${this.itemRole}
                 data-index=${i}
-                aria-setsize=${total}
+                aria-setsize=${this.totalKnown ? total : -1}
                 aria-posinset=${i + 1}
                 tabindex="-1"
                 ?data-active=${i === this.activeIndex}
-                ?data-placeholder=${fast}
+                ?data-placeholder=${fast || this.unloaded(i)}
+                ?data-skeleton=${this.skeleton && this.unloaded(i)}
+                aria-hidden=${this.skeleton && this.unloaded(i) ? 'true' : nothing}
+                ?data-error=${this.fetchRange && this.src.statusOf(i) === 'error'}
               >
-                ${
-                  fast
-                    ? (this.renderPlaceholder?.(i) ?? '')
-                    : this.renderItem
-                      ? this.renderItem(this.items?.[i], i)
-                      : this.defaultText(i)
-                }
+                ${this.content(i, fast)}
               </div>`;
             },
           )}
         </div>
       </div>
       ${this.renderJump('top')} ${this.renderJump('bottom')}
+      ${this.renderStates()}
       ${
         this.followOutput !== 'off' && this.unread > 0
           ? html`<button

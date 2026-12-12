@@ -11,6 +11,7 @@ import {
 import type {
   WarVirtualScrollerCache,
   WarVirtualScrollerEasing,
+  WarVirtualScrollerFetchRange,
   WarVirtualScrollerSizes,
   WarVirtualScrollerStore,
 } from '@warlockcode/warui';
@@ -35,7 +36,8 @@ type NativeElement = HTMLElement & {
   getItemKey?: ((item: unknown, index: number) => unknown) | null;
   renderItem?:
     ((item: unknown, index: number) => TemplateResult | string) | null;
-  renderPlaceholder?: ((index: number) => TemplateResult | string) | null;
+  renderPlaceholder?:
+    ((context: { index: number }) => TemplateResult | string) | null;
   scrollParent?: string;
   maxScrollSize?: number;
   velocityOverscan?: boolean;
@@ -107,6 +109,55 @@ type NativeElement = HTMLElement & {
   unreadFilter?: ((item: unknown) => boolean) | null;
   restoreKey?: string;
   scrollStore?: WarVirtualScrollerStore | null;
+  fetchRange?: WarVirtualScrollerFetchRange | null;
+  blockSize?: number;
+  totalCount?: number | null;
+  estimatedTotal?: number | null;
+  overshootBlocks?: number;
+  maxCachedBlocks?: number;
+  evictionPolicy?: 'lru' | 'distance';
+  maxConcurrentRequests?: number;
+  prefetchBlocks?: number;
+  fetchDebounce?: number;
+  fetchDebounceMode?: 'time' | 'velocity';
+  scrollVelocityThreshold?: number;
+  retryAttempts?: number;
+  retryBase?: number;
+  retryMax?: number;
+  paused?: boolean;
+  pauseWhenOffline?: boolean;
+  cursorMode?: boolean;
+  itemIterator?:
+    | Iterator<unknown>
+    | AsyncIterator<unknown>
+    | Iterable<unknown>
+    | AsyncIterable<unknown>
+    | null;
+  iteratorPullSize?: number;
+  infinite?: boolean;
+  hasMore?: boolean;
+  hasMoreBefore?: boolean;
+  loading?: boolean;
+  loadThreshold?: number;
+  loadThresholdUnit?: 'items' | 'px' | 'viewports';
+  initialScrollPosition?: 'start' | 'end';
+  renderEnd?: (() => TemplateResult | string) | null;
+  renderLoading?: (() => TemplateResult | string) | null;
+  renderEmpty?:
+    | ((context: { reason: 'no-data' | 'filtered' }) => TemplateResult | string)
+    | null;
+  renderError?:
+    | ((context: {
+        index: number;
+        retry: () => void;
+      }) => TemplateResult | string)
+    | null;
+  filtered?: boolean;
+  skeleton?: boolean;
+  skeletonCount?: number;
+  paginationMode?: 'infinite' | 'paged';
+  pageSize?: number;
+  currentPage?: number;
   activeCell?: [number, number];
   label?: string;
   locale?: string;
@@ -141,7 +192,6 @@ type NativeElement = HTMLElement & {
   nonce?: string;
   adapter?: ((source: never) => unknown) | null;
   persistKey?: string;
-  loading?: boolean;
   error?: string;
   emptyContent?: string;
   loadFeature?: (() => Promise<(host: Element) => string>) | null;
@@ -190,7 +240,7 @@ export class WarVirtualScroller {
     ((item: unknown, index: number) => TemplateResult | string) | null
   >();
   readonly renderPlaceholder = input<
-    ((index: number) => TemplateResult | string) | null
+    ((context: { index: number }) => TemplateResult | string) | null
   >();
   readonly scrollParent = input<string>();
   readonly maxScrollSize = input<number>();
@@ -265,6 +315,58 @@ export class WarVirtualScroller {
   readonly unreadFilter = input<((item: unknown) => boolean) | null>();
   readonly restoreKey = input<string>();
   readonly scrollStore = input<WarVirtualScrollerStore | null>();
+  readonly fetchRange = input<WarVirtualScrollerFetchRange | null>();
+  readonly blockSize = input<number>();
+  readonly totalCount = input<number | null>();
+  readonly estimatedTotal = input<number | null>();
+  readonly overshootBlocks = input<number>();
+  readonly maxCachedBlocks = input<number>();
+  readonly evictionPolicy = input<'lru' | 'distance'>();
+  readonly maxConcurrentRequests = input<number>();
+  readonly prefetchBlocks = input<number>();
+  readonly fetchDebounce = input<number>();
+  readonly fetchDebounceMode = input<'time' | 'velocity'>();
+  readonly scrollVelocityThreshold = input<number>();
+  readonly retryAttempts = input<number>();
+  readonly retryBase = input<number>();
+  readonly retryMax = input<number>();
+  readonly paused = input<boolean>();
+  readonly pauseWhenOffline = input<boolean>();
+  readonly cursorMode = input<boolean>();
+  readonly itemIterator = input<
+    | Iterator<unknown>
+    | AsyncIterator<unknown>
+    | Iterable<unknown>
+    | AsyncIterable<unknown>
+    | null
+  >();
+  readonly iteratorPullSize = input<number>();
+  readonly infinite = input<boolean>();
+  readonly hasMore = input<boolean>();
+  readonly hasMoreBefore = input<boolean>();
+  readonly loading = input<boolean>();
+  readonly loadThreshold = input<number>();
+  readonly loadThresholdUnit = input<'items' | 'px' | 'viewports'>();
+  readonly initialScrollPosition = input<'start' | 'end'>();
+  readonly renderEnd = input<(() => TemplateResult | string) | null>();
+  readonly renderLoading = input<(() => TemplateResult | string) | null>();
+  readonly renderEmpty = input<
+    | ((context: { reason: 'no-data' | 'filtered' }) => TemplateResult | string)
+    | null
+  >();
+  readonly renderError = input<
+    | ((context: {
+        index: number;
+        retry: () => void;
+      }) => TemplateResult | string)
+    | null
+  >();
+  readonly filtered = input<boolean>();
+  readonly skeleton = input<boolean>();
+  readonly skeletonCount = input<number>();
+  readonly paginationMode = input<'infinite' | 'paged'>();
+  readonly pageSize = input<number>();
+  readonly currentPage = input<number>();
   readonly activeCell = input<[number, number]>();
   readonly label = input<string>();
   readonly locale = input<string>();
@@ -299,7 +401,6 @@ export class WarVirtualScroller {
   readonly nonce = input<string>();
   readonly adapter = input<((source: never) => unknown) | null>();
   readonly persistKey = input<string>();
-  readonly loading = input<boolean>();
   readonly error = input<string>();
   readonly emptyContent = input<string>();
   readonly loadFeature = input<
@@ -507,6 +608,89 @@ export class WarVirtualScroller {
       if (restoreKey !== undefined) control.restoreKey = restoreKey;
       const scrollStore = this.scrollStore();
       if (scrollStore !== undefined) control.scrollStore = scrollStore;
+      const fetchRange = this.fetchRange();
+      if (fetchRange !== undefined) control.fetchRange = fetchRange;
+      const blockSize = this.blockSize();
+      if (blockSize !== undefined) control.blockSize = blockSize;
+      const totalCount = this.totalCount();
+      if (totalCount !== undefined) control.totalCount = totalCount;
+      const estimatedTotal = this.estimatedTotal();
+      if (estimatedTotal !== undefined) control.estimatedTotal = estimatedTotal;
+      const overshootBlocks = this.overshootBlocks();
+      if (overshootBlocks !== undefined)
+        control.overshootBlocks = overshootBlocks;
+      const maxCachedBlocks = this.maxCachedBlocks();
+      if (maxCachedBlocks !== undefined)
+        control.maxCachedBlocks = maxCachedBlocks;
+      const evictionPolicy = this.evictionPolicy();
+      if (evictionPolicy !== undefined) control.evictionPolicy = evictionPolicy;
+      const maxConcurrentRequests = this.maxConcurrentRequests();
+      if (maxConcurrentRequests !== undefined)
+        control.maxConcurrentRequests = maxConcurrentRequests;
+      const prefetchBlocks = this.prefetchBlocks();
+      if (prefetchBlocks !== undefined) control.prefetchBlocks = prefetchBlocks;
+      const fetchDebounce = this.fetchDebounce();
+      if (fetchDebounce !== undefined) control.fetchDebounce = fetchDebounce;
+      const fetchDebounceMode = this.fetchDebounceMode();
+      if (fetchDebounceMode !== undefined)
+        control.fetchDebounceMode = fetchDebounceMode;
+      const scrollVelocityThreshold = this.scrollVelocityThreshold();
+      if (scrollVelocityThreshold !== undefined)
+        control.scrollVelocityThreshold = scrollVelocityThreshold;
+      const retryAttempts = this.retryAttempts();
+      if (retryAttempts !== undefined) control.retryAttempts = retryAttempts;
+      const retryBase = this.retryBase();
+      if (retryBase !== undefined) control.retryBase = retryBase;
+      const retryMax = this.retryMax();
+      if (retryMax !== undefined) control.retryMax = retryMax;
+      const paused = this.paused();
+      if (paused !== undefined) control.paused = paused;
+      const pauseWhenOffline = this.pauseWhenOffline();
+      if (pauseWhenOffline !== undefined)
+        control.pauseWhenOffline = pauseWhenOffline;
+      const cursorMode = this.cursorMode();
+      if (cursorMode !== undefined) control.cursorMode = cursorMode;
+      const itemIterator = this.itemIterator();
+      if (itemIterator !== undefined) control.itemIterator = itemIterator;
+      const iteratorPullSize = this.iteratorPullSize();
+      if (iteratorPullSize !== undefined)
+        control.iteratorPullSize = iteratorPullSize;
+      const infinite = this.infinite();
+      if (infinite !== undefined) control.infinite = infinite;
+      const hasMore = this.hasMore();
+      if (hasMore !== undefined) control.hasMore = hasMore;
+      const hasMoreBefore = this.hasMoreBefore();
+      if (hasMoreBefore !== undefined) control.hasMoreBefore = hasMoreBefore;
+      const loading = this.loading();
+      if (loading !== undefined) control.loading = loading;
+      const loadThreshold = this.loadThreshold();
+      if (loadThreshold !== undefined) control.loadThreshold = loadThreshold;
+      const loadThresholdUnit = this.loadThresholdUnit();
+      if (loadThresholdUnit !== undefined)
+        control.loadThresholdUnit = loadThresholdUnit;
+      const initialScrollPosition = this.initialScrollPosition();
+      if (initialScrollPosition !== undefined)
+        control.initialScrollPosition = initialScrollPosition;
+      const renderEnd = this.renderEnd();
+      if (renderEnd !== undefined) control.renderEnd = renderEnd;
+      const renderLoading = this.renderLoading();
+      if (renderLoading !== undefined) control.renderLoading = renderLoading;
+      const renderEmpty = this.renderEmpty();
+      if (renderEmpty !== undefined) control.renderEmpty = renderEmpty;
+      const renderError = this.renderError();
+      if (renderError !== undefined) control.renderError = renderError;
+      const filtered = this.filtered();
+      if (filtered !== undefined) control.filtered = filtered;
+      const skeleton = this.skeleton();
+      if (skeleton !== undefined) control.skeleton = skeleton;
+      const skeletonCount = this.skeletonCount();
+      if (skeletonCount !== undefined) control.skeletonCount = skeletonCount;
+      const paginationMode = this.paginationMode();
+      if (paginationMode !== undefined) control.paginationMode = paginationMode;
+      const pageSize = this.pageSize();
+      if (pageSize !== undefined) control.pageSize = pageSize;
+      const currentPage = this.currentPage();
+      if (currentPage !== undefined) control.currentPage = currentPage;
       const activeCell = this.activeCell();
       if (activeCell !== undefined) control.activeCell = activeCell;
       const label = this.label();
@@ -577,8 +761,6 @@ export class WarVirtualScroller {
       if (adapter !== undefined) control.adapter = adapter;
       const persistKey = this.persistKey();
       if (persistKey !== undefined) control.persistKey = persistKey;
-      const loading = this.loading();
-      if (loading !== undefined) control.loading = loading;
       const error = this.error();
       if (error !== undefined) control.error = error;
       const emptyContent = this.emptyContent();

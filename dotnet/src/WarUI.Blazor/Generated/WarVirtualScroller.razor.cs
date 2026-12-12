@@ -100,6 +100,43 @@ public partial class WarVirtualScroller : IAsyncDisposable
     [Parameter] public JsonElement? UnreadFilter { get; set; }
     [Parameter] public string? RestoreKey { get; set; }
     [Parameter] public JsonElement? ScrollStore { get; set; }
+    [Parameter] public JsonElement? FetchRange { get; set; }
+    [Parameter] public double? BlockSize { get; set; }
+    [Parameter] public JsonElement? TotalCount { get; set; }
+    [Parameter] public JsonElement? EstimatedTotal { get; set; }
+    [Parameter] public double? OvershootBlocks { get; set; }
+    [Parameter] public double? MaxCachedBlocks { get; set; }
+    [Parameter] public string? EvictionPolicy { get; set; }
+    [Parameter] public double? MaxConcurrentRequests { get; set; }
+    [Parameter] public double? PrefetchBlocks { get; set; }
+    [Parameter] public double? FetchDebounce { get; set; }
+    [Parameter] public string? FetchDebounceMode { get; set; }
+    [Parameter] public double? ScrollVelocityThreshold { get; set; }
+    [Parameter] public double? RetryAttempts { get; set; }
+    [Parameter] public double? RetryBase { get; set; }
+    [Parameter] public double? RetryMax { get; set; }
+    [Parameter] public bool? Paused { get; set; }
+    [Parameter] public bool? PauseWhenOffline { get; set; }
+    [Parameter] public bool? CursorMode { get; set; }
+    [Parameter] public JsonElement? ItemIterator { get; set; }
+    [Parameter] public double? IteratorPullSize { get; set; }
+    [Parameter] public bool? Infinite { get; set; }
+    [Parameter] public bool? HasMore { get; set; }
+    [Parameter] public bool? HasMoreBefore { get; set; }
+    [Parameter] public bool? Loading { get; set; }
+    [Parameter] public double? LoadThreshold { get; set; }
+    [Parameter] public string? LoadThresholdUnit { get; set; }
+    [Parameter] public string? InitialScrollPosition { get; set; }
+    [Parameter] public JsonElement? RenderEnd { get; set; }
+    [Parameter] public JsonElement? RenderLoading { get; set; }
+    [Parameter] public JsonElement? RenderEmpty { get; set; }
+    [Parameter] public JsonElement? RenderError { get; set; }
+    [Parameter] public bool? Filtered { get; set; }
+    [Parameter] public bool? Skeleton { get; set; }
+    [Parameter] public double? SkeletonCount { get; set; }
+    [Parameter] public string? PaginationMode { get; set; }
+    [Parameter] public double? PageSize { get; set; }
+    [Parameter] public double? CurrentPage { get; set; }
     [Parameter] public JsonElement? ActiveCell { get; set; }
     [Parameter] public string? Label { get; set; }
     [Parameter] public string? Locale { get; set; }
@@ -134,7 +171,6 @@ public partial class WarVirtualScroller : IAsyncDisposable
     [Parameter] public string? Nonce { get; set; }
     [Parameter] public JsonElement? Adapter { get; set; }
     [Parameter] public string? PersistKey { get; set; }
-    [Parameter] public bool? Loading { get; set; }
     [Parameter] public string? Error { get; set; }
     [Parameter] public string? EmptyContent { get; set; }
     [Parameter] public JsonElement? LoadFeature { get; set; }
@@ -206,6 +242,35 @@ public partial class WarVirtualScroller : IAsyncDisposable
         ["focus-on-arrive"] = FocusOnArrive,
         ["follow-output"] = FollowOutput,
         ["restore-key"] = RestoreKey,
+        ["block-size"] = BlockSize,
+        ["overshoot-blocks"] = OvershootBlocks,
+        ["max-cached-blocks"] = MaxCachedBlocks,
+        ["eviction-policy"] = EvictionPolicy,
+        ["max-concurrent-requests"] = MaxConcurrentRequests,
+        ["prefetch-blocks"] = PrefetchBlocks,
+        ["fetch-debounce"] = FetchDebounce,
+        ["fetch-debounce-mode"] = FetchDebounceMode,
+        ["scroll-velocity-threshold"] = ScrollVelocityThreshold,
+        ["retry-attempts"] = RetryAttempts,
+        ["retry-base"] = RetryBase,
+        ["retry-max"] = RetryMax,
+        ["paused"] = Paused,
+        ["pause-when-offline"] = PauseWhenOffline,
+        ["cursor-mode"] = CursorMode,
+        ["iterator-pull-size"] = IteratorPullSize,
+        ["infinite"] = Infinite,
+        ["has-more"] = HasMore,
+        ["has-more-before"] = HasMoreBefore,
+        ["loading"] = Loading,
+        ["load-threshold"] = LoadThreshold,
+        ["load-threshold-unit"] = LoadThresholdUnit,
+        ["initial-scroll-position"] = InitialScrollPosition,
+        ["filtered"] = Filtered,
+        ["skeleton"] = Skeleton,
+        ["skeleton-count"] = SkeletonCount,
+        ["pagination-mode"] = PaginationMode,
+        ["page-size"] = PageSize,
+        ["current-page"] = CurrentPage,
         ["label"] = Label,
         ["locale"] = Locale,
         ["calendar"] = Calendar,
@@ -232,7 +297,6 @@ public partial class WarVirtualScroller : IAsyncDisposable
         ["density"] = Density,
         ["nonce"] = Nonce,
         ["persist-key"] = PersistKey,
-        ["loading"] = Loading,
         ["error"] = Error,
         ["empty-content"] = EmptyContent,
         ["render-budget"] = RenderBudget,
@@ -338,6 +402,43 @@ public partial class WarVirtualScroller : IAsyncDisposable
             ["unreadFilter"] = UnreadFilter,
             ["restoreKey"] = RestoreKey,
             ["scrollStore"] = ScrollStore,
+            ["fetchRange"] = FetchRange,
+            ["blockSize"] = BlockSize,
+            ["totalCount"] = TotalCount,
+            ["estimatedTotal"] = EstimatedTotal,
+            ["overshootBlocks"] = OvershootBlocks,
+            ["maxCachedBlocks"] = MaxCachedBlocks,
+            ["evictionPolicy"] = EvictionPolicy,
+            ["maxConcurrentRequests"] = MaxConcurrentRequests,
+            ["prefetchBlocks"] = PrefetchBlocks,
+            ["fetchDebounce"] = FetchDebounce,
+            ["fetchDebounceMode"] = FetchDebounceMode,
+            ["scrollVelocityThreshold"] = ScrollVelocityThreshold,
+            ["retryAttempts"] = RetryAttempts,
+            ["retryBase"] = RetryBase,
+            ["retryMax"] = RetryMax,
+            ["paused"] = Paused,
+            ["pauseWhenOffline"] = PauseWhenOffline,
+            ["cursorMode"] = CursorMode,
+            ["itemIterator"] = ItemIterator,
+            ["iteratorPullSize"] = IteratorPullSize,
+            ["infinite"] = Infinite,
+            ["hasMore"] = HasMore,
+            ["hasMoreBefore"] = HasMoreBefore,
+            ["loading"] = Loading,
+            ["loadThreshold"] = LoadThreshold,
+            ["loadThresholdUnit"] = LoadThresholdUnit,
+            ["initialScrollPosition"] = InitialScrollPosition,
+            ["renderEnd"] = RenderEnd,
+            ["renderLoading"] = RenderLoading,
+            ["renderEmpty"] = RenderEmpty,
+            ["renderError"] = RenderError,
+            ["filtered"] = Filtered,
+            ["skeleton"] = Skeleton,
+            ["skeletonCount"] = SkeletonCount,
+            ["paginationMode"] = PaginationMode,
+            ["pageSize"] = PageSize,
+            ["currentPage"] = CurrentPage,
             ["activeCell"] = ActiveCell,
             ["label"] = Label,
             ["locale"] = Locale,
@@ -372,7 +473,6 @@ public partial class WarVirtualScroller : IAsyncDisposable
             ["nonce"] = Nonce,
             ["adapter"] = Adapter,
             ["persistKey"] = PersistKey,
-            ["loading"] = Loading,
             ["error"] = Error,
             ["emptyContent"] = EmptyContent,
             ["loadFeature"] = LoadFeature,

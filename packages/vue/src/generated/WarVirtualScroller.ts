@@ -2,6 +2,7 @@
 import type {
   WarVirtualScrollerCache,
   WarVirtualScrollerEasing,
+  WarVirtualScrollerFetchRange,
   WarVirtualScrollerSizes,
   WarVirtualScrollerStore,
 } from '@warlockcode/warui';
@@ -33,7 +34,8 @@ type NativeElement = HTMLElement & {
   getItemKey?: ((item: unknown, index: number) => unknown) | null;
   renderItem?:
     ((item: unknown, index: number) => TemplateResult | string) | null;
-  renderPlaceholder?: ((index: number) => TemplateResult | string) | null;
+  renderPlaceholder?:
+    ((context: { index: number }) => TemplateResult | string) | null;
   scrollParent?: string;
   maxScrollSize?: number;
   velocityOverscan?: boolean;
@@ -105,6 +107,55 @@ type NativeElement = HTMLElement & {
   unreadFilter?: ((item: unknown) => boolean) | null;
   restoreKey?: string;
   scrollStore?: WarVirtualScrollerStore | null;
+  fetchRange?: WarVirtualScrollerFetchRange | null;
+  blockSize?: number;
+  totalCount?: number | null;
+  estimatedTotal?: number | null;
+  overshootBlocks?: number;
+  maxCachedBlocks?: number;
+  evictionPolicy?: 'lru' | 'distance';
+  maxConcurrentRequests?: number;
+  prefetchBlocks?: number;
+  fetchDebounce?: number;
+  fetchDebounceMode?: 'time' | 'velocity';
+  scrollVelocityThreshold?: number;
+  retryAttempts?: number;
+  retryBase?: number;
+  retryMax?: number;
+  paused?: boolean;
+  pauseWhenOffline?: boolean;
+  cursorMode?: boolean;
+  itemIterator?:
+    | Iterator<unknown>
+    | AsyncIterator<unknown>
+    | Iterable<unknown>
+    | AsyncIterable<unknown>
+    | null;
+  iteratorPullSize?: number;
+  infinite?: boolean;
+  hasMore?: boolean;
+  hasMoreBefore?: boolean;
+  loading?: boolean;
+  loadThreshold?: number;
+  loadThresholdUnit?: 'items' | 'px' | 'viewports';
+  initialScrollPosition?: 'start' | 'end';
+  renderEnd?: (() => TemplateResult | string) | null;
+  renderLoading?: (() => TemplateResult | string) | null;
+  renderEmpty?:
+    | ((context: { reason: 'no-data' | 'filtered' }) => TemplateResult | string)
+    | null;
+  renderError?:
+    | ((context: {
+        index: number;
+        retry: () => void;
+      }) => TemplateResult | string)
+    | null;
+  filtered?: boolean;
+  skeleton?: boolean;
+  skeletonCount?: number;
+  paginationMode?: 'infinite' | 'paged';
+  pageSize?: number;
+  currentPage?: number;
   activeCell?: [number, number];
   label?: string;
   locale?: string;
@@ -139,7 +190,6 @@ type NativeElement = HTMLElement & {
   nonce?: string;
   adapter?: ((source: never) => unknown) | null;
   persistKey?: string;
-  loading?: boolean;
   error?: string;
   emptyContent?: string;
   loadFeature?: (() => Promise<(host: Element) => string>) | null;
@@ -184,7 +234,7 @@ export const WarVirtualScroller = defineComponent({
     },
     renderPlaceholder: {
       type: null as unknown as PropType<
-        ((index: number) => TemplateResult | string) | null
+        ((context: { index: number }) => TemplateResult | string) | null
       >,
     },
     scrollParent: String,
@@ -290,6 +340,78 @@ export const WarVirtualScroller = defineComponent({
     scrollStore: {
       type: null as unknown as PropType<WarVirtualScrollerStore | null>,
     },
+    fetchRange: {
+      type: null as unknown as PropType<WarVirtualScrollerFetchRange | null>,
+    },
+    blockSize: Number,
+    totalCount: { type: null as unknown as PropType<number | null> },
+    estimatedTotal: { type: null as unknown as PropType<number | null> },
+    overshootBlocks: Number,
+    maxCachedBlocks: Number,
+    evictionPolicy: { type: null as unknown as PropType<'lru' | 'distance'> },
+    maxConcurrentRequests: Number,
+    prefetchBlocks: Number,
+    fetchDebounce: Number,
+    fetchDebounceMode: {
+      type: null as unknown as PropType<'time' | 'velocity'>,
+    },
+    scrollVelocityThreshold: Number,
+    retryAttempts: Number,
+    retryBase: Number,
+    retryMax: Number,
+    paused: { type: Boolean, default: undefined },
+    pauseWhenOffline: { type: Boolean, default: undefined },
+    cursorMode: { type: Boolean, default: undefined },
+    itemIterator: {
+      type: null as unknown as PropType<
+        | Iterator<unknown>
+        | AsyncIterator<unknown>
+        | Iterable<unknown>
+        | AsyncIterable<unknown>
+        | null
+      >,
+    },
+    iteratorPullSize: Number,
+    infinite: { type: Boolean, default: undefined },
+    hasMore: { type: Boolean, default: undefined },
+    hasMoreBefore: { type: Boolean, default: undefined },
+    loading: { type: Boolean, default: undefined },
+    loadThreshold: Number,
+    loadThresholdUnit: {
+      type: null as unknown as PropType<'items' | 'px' | 'viewports'>,
+    },
+    initialScrollPosition: {
+      type: null as unknown as PropType<'start' | 'end'>,
+    },
+    renderEnd: {
+      type: null as unknown as PropType<(() => TemplateResult | string) | null>,
+    },
+    renderLoading: {
+      type: null as unknown as PropType<(() => TemplateResult | string) | null>,
+    },
+    renderEmpty: {
+      type: null as unknown as PropType<
+        | ((context: {
+            reason: 'no-data' | 'filtered';
+          }) => TemplateResult | string)
+        | null
+      >,
+    },
+    renderError: {
+      type: null as unknown as PropType<
+        | ((context: {
+            index: number;
+            retry: () => void;
+          }) => TemplateResult | string)
+        | null
+      >,
+    },
+    filtered: { type: Boolean, default: undefined },
+    skeleton: { type: Boolean, default: undefined },
+    skeletonCount: Number,
+    paginationMode: { type: null as unknown as PropType<'infinite' | 'paged'> },
+    pageSize: Number,
+    currentPage: Number,
     activeCell: { type: null as unknown as PropType<[number, number]> },
     label: String,
     locale: String,
@@ -348,7 +470,6 @@ export const WarVirtualScroller = defineComponent({
       type: null as unknown as PropType<((source: never) => unknown) | null>,
     },
     persistKey: String,
-    loading: { type: Boolean, default: undefined },
     error: String,
     emptyContent: String,
     loadFeature: {
@@ -506,6 +627,66 @@ export const WarVirtualScroller = defineComponent({
         if (props.restoreKey !== undefined) node.restoreKey = props.restoreKey;
         if (props.scrollStore !== undefined)
           node.scrollStore = props.scrollStore;
+        if (props.fetchRange !== undefined) node.fetchRange = props.fetchRange;
+        if (props.blockSize !== undefined) node.blockSize = props.blockSize;
+        if (props.totalCount !== undefined) node.totalCount = props.totalCount;
+        if (props.estimatedTotal !== undefined)
+          node.estimatedTotal = props.estimatedTotal;
+        if (props.overshootBlocks !== undefined)
+          node.overshootBlocks = props.overshootBlocks;
+        if (props.maxCachedBlocks !== undefined)
+          node.maxCachedBlocks = props.maxCachedBlocks;
+        if (props.evictionPolicy !== undefined)
+          node.evictionPolicy = props.evictionPolicy;
+        if (props.maxConcurrentRequests !== undefined)
+          node.maxConcurrentRequests = props.maxConcurrentRequests;
+        if (props.prefetchBlocks !== undefined)
+          node.prefetchBlocks = props.prefetchBlocks;
+        if (props.fetchDebounce !== undefined)
+          node.fetchDebounce = props.fetchDebounce;
+        if (props.fetchDebounceMode !== undefined)
+          node.fetchDebounceMode = props.fetchDebounceMode;
+        if (props.scrollVelocityThreshold !== undefined)
+          node.scrollVelocityThreshold = props.scrollVelocityThreshold;
+        if (props.retryAttempts !== undefined)
+          node.retryAttempts = props.retryAttempts;
+        if (props.retryBase !== undefined) node.retryBase = props.retryBase;
+        if (props.retryMax !== undefined) node.retryMax = props.retryMax;
+        if (props.paused !== undefined) node.paused = props.paused;
+        if (props.pauseWhenOffline !== undefined)
+          node.pauseWhenOffline = props.pauseWhenOffline;
+        if (props.cursorMode !== undefined) node.cursorMode = props.cursorMode;
+        if (props.itemIterator !== undefined)
+          node.itemIterator = props.itemIterator;
+        if (props.iteratorPullSize !== undefined)
+          node.iteratorPullSize = props.iteratorPullSize;
+        if (props.infinite !== undefined) node.infinite = props.infinite;
+        if (props.hasMore !== undefined) node.hasMore = props.hasMore;
+        if (props.hasMoreBefore !== undefined)
+          node.hasMoreBefore = props.hasMoreBefore;
+        if (props.loading !== undefined) node.loading = props.loading;
+        if (props.loadThreshold !== undefined)
+          node.loadThreshold = props.loadThreshold;
+        if (props.loadThresholdUnit !== undefined)
+          node.loadThresholdUnit = props.loadThresholdUnit;
+        if (props.initialScrollPosition !== undefined)
+          node.initialScrollPosition = props.initialScrollPosition;
+        if (props.renderEnd !== undefined) node.renderEnd = props.renderEnd;
+        if (props.renderLoading !== undefined)
+          node.renderLoading = props.renderLoading;
+        if (props.renderEmpty !== undefined)
+          node.renderEmpty = props.renderEmpty;
+        if (props.renderError !== undefined)
+          node.renderError = props.renderError;
+        if (props.filtered !== undefined) node.filtered = props.filtered;
+        if (props.skeleton !== undefined) node.skeleton = props.skeleton;
+        if (props.skeletonCount !== undefined)
+          node.skeletonCount = props.skeletonCount;
+        if (props.paginationMode !== undefined)
+          node.paginationMode = props.paginationMode;
+        if (props.pageSize !== undefined) node.pageSize = props.pageSize;
+        if (props.currentPage !== undefined)
+          node.currentPage = props.currentPage;
         if (props.activeCell !== undefined) node.activeCell = props.activeCell;
         if (props.label !== undefined) node.label = props.label;
         if (props.locale !== undefined) node.locale = props.locale;
@@ -548,7 +729,6 @@ export const WarVirtualScroller = defineComponent({
         if (props.nonce !== undefined) node.nonce = props.nonce;
         if (props.adapter !== undefined) node.adapter = props.adapter;
         if (props.persistKey !== undefined) node.persistKey = props.persistKey;
-        if (props.loading !== undefined) node.loading = props.loading;
         if (props.error !== undefined) node.error = props.error;
         if (props.emptyContent !== undefined)
           node.emptyContent = props.emptyContent;
