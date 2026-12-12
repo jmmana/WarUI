@@ -1,13 +1,19 @@
-import { readFileSync } from 'node:fs';
+/// <reference types="vite/client" />
 import { describe, expect, it } from 'vitest';
 import { WarMasonry } from '@warlockcode/warui';
+import reactSource from './generated/WarMasonry.tsx?raw';
+import vueSource from '../../vue/src/generated/WarMasonry.ts?raw';
+import angularSource from '../../angular/src/generated/WarMasonry.ts?raw';
+import reactHelper from './use-masonry.ts?raw';
+import vueHelper from '../../vue/src/use-masonry.ts?raw';
+import angularHelper from '../../angular/src/war-masonry-item.directive.ts?raw';
+import blazorSource from '../../../dotnet/src/WarUI.Blazor/Generated/WarMasonry.razor.cs?raw';
 
-const read = (path: string) => readFileSync(`${process.cwd()}/${path}`, 'utf8');
 const wrappers = {
-  react: read('packages/react/src/generated/WarMasonry.tsx'),
-  vue: read('packages/vue/src/generated/WarMasonry.ts'),
-  angular: read('packages/angular/src/generated/WarMasonry.ts'),
-  blazor: read('dotnet/src/WarUI.Blazor/Generated/WarMasonry.razor.cs'),
+  react: reactSource,
+  vue: vueSource,
+  angular: angularSource,
+  blazor: blazorSource,
 };
 const pascal = (name: string) => name[0]!.toUpperCase() + name.slice(1);
 
@@ -58,12 +64,12 @@ describe('MSNRY-A08-F05 the web component is the single source of truth', () => 
   );
 
   it('the hand-written helpers only delegate to the element', () => {
-    for (const file of [
-      'packages/react/src/use-masonry.ts',
-      'packages/vue/src/use-masonry.ts',
-      'packages/angular/src/war-masonry-item.directive.ts',
-    ])
-      expect(read(file), file).not.toMatch(
+    for (const [file, text] of [
+      ['packages/react/src/use-masonry.ts', reactHelper],
+      ['packages/vue/src/use-masonry.ts', vueHelper],
+      ['packages/angular/src/war-masonry-item.directive.ts', angularHelper],
+    ] as const)
+      expect(text, file).not.toMatch(
         /getBoundingClientRect|offsetHeight|ResizeObserver|\bpack\(/,
       );
   });
