@@ -4,28 +4,48 @@ import { forcedColors, reducedMotion } from '../../base/styles.js';
 export const treeGridStyles = [
   css`
     :host {
-      --_surface: var(--war-tree-surface, var(--war-color-surface, Canvas));
-      --_text: var(--war-tree-text, var(--war-color-on-surface, CanvasText));
-      --_muted: var(
-        --war-tree-muted,
-        var(--war-color-on-surface-muted, GrayText)
+      --_surface: var(
+        --war-tg-surface,
+        var(--war-tree-surface, var(--war-color-surface, Canvas))
       );
-      --_border: var(--war-tree-border, var(--war-color-border, ButtonBorder));
-      --_accent: var(--war-tree-accent, var(--war-color-primary, Highlight));
-      --_danger: var(--war-tree-danger, var(--war-color-danger, LinkText));
-      --_row-h: var(--war-tree-row-height, 2rem);
-      --_indent-size: var(--war-tree-indent, 1rem);
-      --_toggle: max(24px, var(--war-tree-toggle-size, 1.5rem));
+      --_text: var(
+        --war-tg-text,
+        var(--war-tree-text, var(--war-color-on-surface, CanvasText))
+      );
+      --_muted: var(
+        --war-tg-muted,
+        var(--war-tree-muted, var(--war-color-on-surface-muted, GrayText))
+      );
+      --_border: var(
+        --war-tg-border,
+        var(--war-tree-border, var(--war-color-border, ButtonBorder))
+      );
+      --_accent: var(
+        --war-tg-accent,
+        var(--war-tree-accent, var(--war-color-primary, Highlight))
+      );
+      --_danger: var(
+        --war-tg-danger,
+        var(--war-tree-danger, var(--war-color-danger, LinkText))
+      );
+      --_row-h: var(--war-tg-row-height, var(--war-tree-row-height, 2rem));
+      --_indent-size: var(--war-tg-indent, var(--war-tree-indent, 1rem));
+      --_toggle: max(
+        24px,
+        var(--war-tg-toggle-size, var(--war-tree-toggle-size, 1.5rem))
+      );
       display: block;
       color: var(--_text);
-      font-size: var(--war-tree-font-size, 0.9rem);
+      font-family: var(--war-tg-font-family, inherit);
+      font-size: var(--war-tg-font-size, var(--war-tree-font-size, 0.9rem));
     }
     :host([hidden]) {
       display: none;
     }
     .scroller {
       overflow: auto;
-      max-block-size: var(--war-tree-height, 24rem);
+      max-block-size: var(--war-tg-height, var(--war-tree-height, 24rem));
+      border-radius: var(--war-tg-radius, 0);
       border: 1px solid var(--_border);
       background: var(--_surface);
     }
@@ -61,8 +81,14 @@ export const treeGridStyles = [
       outline: 2px solid var(--_accent);
       outline-offset: -2px;
     }
+    .row:hover {
+      background: var(--war-tg-row-hover, transparent);
+    }
     .row[aria-selected='true'] {
-      background: color-mix(in srgb, var(--_accent) 14%, transparent);
+      background: var(
+        --war-tg-row-selected,
+        color-mix(in srgb, var(--_accent) 14%, transparent)
+      );
     }
     .row[aria-busy='true'] {
       cursor: progress;
@@ -308,7 +334,7 @@ export const treeGridStyles = [
       position: absolute;
       inset-block: 0;
       inset-inline-start: calc(var(--_toggle) / 2);
-      border-inline-start: 1px solid var(--war-tree-guide-color, var(--_border));
+      border-inline-start: 1px solid var(--war-tg-guide, var(--war-tree-guide-color, var(--_border)));
     }
     .guide[data-active='true']::before {
       border-inline-start-color: var(
@@ -560,7 +586,7 @@ export const treeGridStyles = [
     .cell,
     .fcell {
       position: relative;
-      padding-inline: var(--war-grid-cell-padding, 0.5rem);
+      padding-inline: var(--war-grid-cell-padding, var(--war-tg-cell-padding, 0.5rem));
       align-self: stretch;
       display: flex;
       align-items: center;
@@ -805,7 +831,7 @@ export const treeGridStyles = [
   css`
     .row:focus-visible,
     .cell:focus-visible {
-      outline: 2px solid var(--war-tree-focus, var(--_accent));
+      outline: 2px solid var(--war-tg-focus, var(--war-tree-focus, var(--_accent)));
       outline-offset: -2px;
     }
     .row[aria-selected='true'] {

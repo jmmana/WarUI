@@ -1114,6 +1114,9 @@ export class WarTreeGrid extends WarElement {
   ) {
     return this.intl.formatMessage(template, vars, options);
   }
+  getComputedTokens() {
+    return this.intl.getComputedTokens();
+  }
   getKeyMap() {
     return this.intl.keyMap();
   }

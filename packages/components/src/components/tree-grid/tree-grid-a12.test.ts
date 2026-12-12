@@ -468,3 +468,31 @@ test('TREE-A12-F10 empty cells and the logical text order are untouched', async 
   expect(css).toMatch(/unicode-bidi:\s*isolate/);
   expect(css).toMatch(/text-overflow:\s*ellipsis/);
 });
+
+// ------------------------------------------------------------------ A12-F11
+test('TREE-A12-F11 themeTokens set custom properties without a re-render', async () => {
+  const { TREE_TOKENS } = await import('./tree-theme.js');
+  const el = await grid();
+  const before = rowEl(el, 'a');
+  el.themeTokens = { accent: '#ff0000', '--war-tg-row-height': '3rem', 'bad name': '1' };
+  await settle(el);
+  expect(el.style.getPropertyValue('--war-tg-accent')).toBe('#ff0000');
+  expect(el.style.getPropertyValue('--war-tg-row-height')).toBe('3rem');
+  expect(el.style.getPropertyValue('bad name')).toBe('');
+  expect(rowEl(el, 'a')).toBe(before);
+  el.themeTokens = {};
+  await settle(el);
+  expect(el.style.getPropertyValue('--war-tg-accent')).toBe('');
+  expect(Object.keys(el.getComputedTokens())).toHaveLength(TREE_TOKENS.length);
+});
+test('TREE-A12-F11 every token is documented and the stylesheet reads it with fallbacks', async () => {
+  const { TREE_TOKENS } = await import('./tree-theme.js');
+  const css = (await import('./tree-grid-styles.js')).treeGridStyles.map((s: any) => s.cssText ?? '').join('');
+  for (const t of TREE_TOKENS) {
+    expect(t.description.length).toBeGreaterThan(5);
+    expect(['global', 'semantic', 'component']).toContain(t.tier);
+    if (!['--war-tg-row-stripe'].includes(t.name)) expect(css, t.name).toContain(t.name);
+  }
+  expect(css).toMatch(/var\(\s*--war-tg-accent,\s*var\(--war-tree-accent/);
+  expect(new Set(TREE_TOKENS.map((t) => t.name)).size).toBe(TREE_TOKENS.length);
+});

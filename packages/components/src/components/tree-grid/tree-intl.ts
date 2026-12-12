@@ -12,6 +12,7 @@ import {
 } from 'lit';
 import type { WarTreeGrid } from './war-tree-grid.js';
 import { devWarn } from '../../base/dev-warn.js';
+import { TREE_TOKENS, treeTokenName } from './tree-theme.js';
 import { TREE_A11Y_MESSAGES, treeFormat } from './tree-a11y.js';
 
 /** Every built-in visible string of the grid, with its English default. */
@@ -56,6 +57,7 @@ export interface TreeIntlProps {
   timeZone?: string;
   calendar?: string;
   onDirectionChange?: (detail: { previous: 'ltr' | 'rtl'; next: 'ltr' | 'rtl' }) => void;
+  themeTokens?: Record<string, string>;
   bidiIsolation?: boolean;
   maxIndentLevel?: number;
   mirrorToggleIcons?: boolean;
@@ -74,6 +76,7 @@ export class TreeIntl {
     timeZone: { attribute: 'time-zone' },
     calendar: {},
     onDirectionChange: { attribute: false },
+    themeTokens: { attribute: false },
     bidiIsolation: { attribute: 'bidi-isolation', type: Boolean },
     maxIndentLevel: { attribute: 'max-indent-level', type: Number },
     mirrorToggleIcons: { attribute: false },
@@ -82,6 +85,7 @@ export class TreeIntl {
   };
 
   private readonly missing = new Set<string>();
+  private appliedTokens = new Set<string>();
   private lastLocale: string | undefined;
   private lastDirection: 'ltr' | 'rtl' | undefined;
   private keepScroll: number | undefined;
@@ -94,6 +98,7 @@ export class TreeIntl {
 
   /** Reports a locale change once, with the previous and next locale. */
   sync(changed: PropertyValues): void {
+    if (changed.has('themeTokens')) this.applyTokens();
     const next = this.locale;
     if (this.lastLocale === undefined) this.lastLocale = next;
     if (!changed.has('locale') || next === this.lastLocale) return;
@@ -171,6 +176,30 @@ export class TreeIntl {
       parent: rtl ? 'ArrowRight' : 'ArrowLeft',
       child: rtl ? 'ArrowLeft' : 'ArrowRight',
     };
+  }
+
+  /** Sets the token overrides straight on the host: no re-render is needed. */
+  private applyTokens(): void {
+    const style = this.grid.style;
+    for (const name of this.appliedTokens) style.removeProperty(name);
+    this.appliedTokens.clear();
+    for (const [key, value] of Object.entries(this.g.themeTokens ?? {})) {
+      const name = treeTokenName(key);
+      if (!name) {
+        devWarn('war-tree-grid', `ignored invalid token "${key}"`, true);
+        continue;
+      }
+      style.setProperty(name, value);
+      this.appliedTokens.add(name);
+    }
+  }
+
+  /** The computed value of every documented token. */
+  getComputedTokens(): Record<string, string> {
+    const cs = getComputedStyle(this.grid);
+    return Object.fromEntries(
+      TREE_TOKENS.map((t) => [t.name, cs.getPropertyValue(t.name).trim()]),
+    );
   }
 
   /** Changes the locale in place; the same locale is a no-op. */

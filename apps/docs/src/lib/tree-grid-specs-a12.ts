@@ -446,6 +446,42 @@ export const treeSpecsA12: Record<string, TreeSpec> = {
   'TREE-A12-F11': [
     'CSS custom-property design tokens',
     'Each control updates a token and the grid restyles instantly with no re-render. The source code panel shows the equivalent CSS override.',
+    {
+      data: treeGenerate(10, 3),
+      props: {
+        defaultExpandDepth: 1,
+        columns: [{ field: 'name' }, { field: 'id' }],
+        themeTokens: { accent: '#0b57d0' },
+      },
+      actions: {
+        'Accent red': (el) => {
+          el.themeTokens = { ...el.themeTokens, accent: '#c5221f' };
+        },
+        'Row height 3rem': (el) => {
+          el.themeTokens = { ...el.themeTokens, 'row-height': '3rem' };
+        },
+        'Radius 12px': (el) => {
+          el.themeTokens = { ...el.themeTokens, radius: '12px' };
+        },
+        'Serif font': (el) => {
+          el.themeTokens = { ...el.themeTokens, 'font-family': 'serif' };
+        },
+        'Indent 32px': (el) => {
+          el.themeTokens = { ...el.themeTokens, indent: '32px' };
+        },
+        'Reset tokens': (el) => {
+          el.themeTokens = {};
+        },
+        'Read tokens': (el) => {
+          el.dataset.out = JSON.stringify(
+            el.getComputedTokens()['--war-tg-accent'],
+          );
+        },
+      },
+      events: [],
+      state: (el) =>
+        JSON.stringify({ tokens: el.themeTokens, out: el.dataset.out }),
+    },
   ],
   'TREE-A12-F12': [
     'Light and dark themes with system preference',
