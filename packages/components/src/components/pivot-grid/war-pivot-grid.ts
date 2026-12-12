@@ -1133,8 +1133,10 @@ export class WarPivotGrid extends WarElement {
   }
 
   protected override firstUpdated(): void {
-    if (this.fieldList?.enabled && this.fieldList.visible)
+    if (this.fieldList?.enabled && this.fieldList.visible) {
       this.layoutController.visible = true;
+      this.requestUpdate();
+    }
     const preset = this.layoutPresets?.find((p) => p.isDefault);
     if (
       preset &&
