@@ -10,7 +10,35 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import type { WarAutocompleteFilterFn } from '@warlockcode/warui';
+import type {
+  AutoCompleteAsyncValidator,
+  AutoCompleteCacheAdapter,
+  AutoCompleteCaseMode,
+  AutoCompleteCompare,
+  AutoCompleteCompletionMatcher,
+  AutoCompleteGroupContext,
+  AutoCompleteKeyAction,
+  AutoCompleteMessages,
+  AutoCompleteOptionContext,
+  AutoCompletePlacement,
+  AutoCompletePlugin,
+  AutoCompleteQueryMiddleware,
+  AutoCompleteResultsMiddleware,
+  AutoCompleteSelectionMiddleware,
+  AutoCompleteValidationError,
+  AutoCompleteValidator,
+  WarAutocompleteFilterFn,
+  WarAutocompleteHistoryConfig,
+} from '@warlockcode/warui';
+import type {
+  AdapterHooks,
+  AsyncMessages,
+  DataAdapter,
+  LruCacheOptions,
+  OptionItem,
+  Page,
+  SectionProvider,
+} from '@warlockcode/warui-core';
 import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
 
 type NativeElement = HTMLElement & {
@@ -93,7 +121,7 @@ type NativeElement = HTMLElement & {
     readonly AutoCompleteSelectionMiddleware<unknown>[] | undefined;
   plugins?: readonly AutoCompletePlugin[] | undefined;
   recentSearches?:
-    | (HistoryConfig & {
+    | (WarAutocompleteHistoryConfig & {
         label?: string;
         limit?: number;
         showWhileTyping?: boolean;
@@ -499,7 +527,7 @@ export class WarAutocomplete implements ControlValueAccessor {
   >();
   readonly plugins = input<readonly AutoCompletePlugin[] | undefined>();
   readonly recentSearches = input<
-    | (HistoryConfig & {
+    | (WarAutocompleteHistoryConfig & {
         label?: string;
         limit?: number;
         showWhileTyping?: boolean;

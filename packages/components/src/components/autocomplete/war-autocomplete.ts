@@ -107,6 +107,9 @@ import { WarElement } from '../../base/war-element.js';
 let nextId = 0;
 
 /** Custom matcher: return true to keep the option for the typed text. */
+/** Recent-search history options of the core history store, named for the generated wrappers. */
+export type WarAutocompleteHistoryConfig = HistoryConfig;
+
 export type WarAutocompleteFilterFn = (
   option: OptionItem<unknown>,
   query: string,
@@ -987,7 +990,7 @@ export class WarAutocomplete extends WarElement {
   private lastHighlight = '';
   /** Recent searches: `{ maxItems, ttlMs, namespace, storage, recordOn, isSensitive, private, label, limit, showWhileTyping }`. */
   declare recentSearches:
-    | (HistoryConfig & {
+    | (WarAutocompleteHistoryConfig & {
         label?: string;
         limit?: number;
         showWhileTyping?: boolean;
