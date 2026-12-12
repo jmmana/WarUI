@@ -18,6 +18,33 @@ export interface HeadlessState {
 type Side = 'source' | 'target';
 type Props = Record<string, unknown>;
 
+type Handler = (e: {
+  key?: string;
+  defaultPrevented?: boolean;
+  preventDefault(): void;
+}) => void;
+/** Composes handlers; a consumer preventDefault suppresses the built-in one. */
+function headlessMerge(...parts: Props[]): Props {
+  const out: Props = {};
+  for (const p of parts)
+    for (const [k, v] of Object.entries(p)) {
+      const prev = out[k];
+      if (
+        /^on[A-Z]/.test(k) &&
+        typeof v === 'function' &&
+        typeof prev === 'function'
+      ) {
+        const first = prev as Handler;
+        const second = v as Handler;
+        out[k] = (e: Parameters<Handler>[0]) => {
+          first(e);
+          if (!e.defaultPrevented) second(e);
+        };
+      } else out[k] = v;
+    }
+  return out;
+}
+
 export function createTransferList(options: HeadlessOptions) {
   const byKey = new Map(options.items.map((i) => [i.key, i]));
   let target: Array<string | number> = [...(options.defaultValue ?? [])].filter(
@@ -26,6 +53,8 @@ export function createTransferList(options: HeadlessOptions) {
   const selection: HeadlessState['selection'] = { source: [], target: [] };
   const focused: HeadlessState['focused'] = {};
   const listeners = new Set<() => void>();
+  const queries: Record<Side, string> = { source: '', target: '' };
+  let announcement = '';
   const emit = (): void => listeners.forEach((l) => l());
   const list = (side: Side): HeadlessItem[] =>
     side === 'target'
@@ -54,6 +83,7 @@ export function createTransferList(options: HeadlessOptions) {
         ? [...target, ...keys]
         : target.filter((k) => !keys.includes(k));
     selection[from] = [];
+    announcement = `${keys.length} moved`;
     options.onChange?.([...target]);
     emit();
     return target;
@@ -67,7 +97,43 @@ export function createTransferList(options: HeadlessOptions) {
       emit();
     }
   };
-  return {
+  const api = {
+    mergeProps: headlessMerge,
+    getTransferButtonProps(
+      direction: 'toTarget' | 'toSource',
+      all = false,
+    ): Props {
+      return {
+        ...api.getMoveButtonProps(direction, all),
+        'data-direction': direction,
+      };
+    },
+    getSearchProps(side: Side): Props {
+      return {
+        type: 'search',
+        role: 'searchbox',
+        'aria-label': `Search ${side}`,
+        value: queries[side],
+        onChange: (e: { target: { value: string } }) => {
+          queries[side] = e.target.value;
+          emit();
+        },
+      };
+    },
+    getLiveRegionProps: (): Props => ({
+      role: 'status',
+      'aria-live': 'polite',
+      'aria-atomic': true,
+      children: announcement,
+    }),
+    get state(): HeadlessState {
+      return api.getState();
+    },
+    actions: {
+      toggle: (side: Side, key: string | number) => toggle(side, key),
+      moveSelected: (from: Side) => move(from),
+      moveAll: (from: Side) => move(from, true),
+    },
     getState: (): HeadlessState => ({
       source: list('source'),
       target: list('target'),
@@ -139,4 +205,5 @@ export function createTransferList(options: HeadlessOptions) {
       };
     },
   };
+  return api;
 }

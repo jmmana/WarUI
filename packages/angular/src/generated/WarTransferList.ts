@@ -512,6 +512,12 @@ type NativeElement = HTMLElement & {
   animation?: 'none' | 'fade' | 'slide' | 'scale';
   animationStagger?: number;
   forceState?: string | undefined;
+  onReady?: ((api: TransferApi) => void) | undefined;
+  plugins?: readonly TransferListPlugin[] | undefined;
+  middleware?:
+    | Partial<Record<'validate' | 'transform' | 'commit', TransferMiddleware[]>>
+    | undefined;
+  transferTimeout?: number;
   onThemeChange?:
     | ((detail: {
         theme: string | undefined;
@@ -1235,6 +1241,13 @@ export class WarTransferList implements ControlValueAccessor {
   readonly animation = input<'none' | 'fade' | 'slide' | 'scale'>();
   readonly animationStagger = input<number>();
   readonly forceState = input<string | undefined>();
+  readonly onReady = input<((api: TransferApi) => void) | undefined>();
+  readonly plugins = input<readonly TransferListPlugin[] | undefined>();
+  readonly middleware = input<
+    | Partial<Record<'validate' | 'transform' | 'commit', TransferMiddleware[]>>
+    | undefined
+  >();
+  readonly transferTimeout = input<number>();
   readonly onThemeChange = input<
     | ((detail: {
         theme: string | undefined;
@@ -2151,6 +2164,15 @@ export class WarTransferList implements ControlValueAccessor {
         control.animationStagger = animationStagger;
       const forceState = this.forceState();
       if (forceState !== undefined) control.forceState = forceState;
+      const onReady = this.onReady();
+      if (onReady !== undefined) control.onReady = onReady;
+      const plugins = this.plugins();
+      if (plugins !== undefined) control.plugins = plugins;
+      const middleware = this.middleware();
+      if (middleware !== undefined) control.middleware = middleware;
+      const transferTimeout = this.transferTimeout();
+      if (transferTimeout !== undefined)
+        control.transferTimeout = transferTimeout;
       const onThemeChange = this.onThemeChange();
       if (onThemeChange !== undefined) control.onThemeChange = onThemeChange;
       const onTransferAnimationEnd = this.onTransferAnimationEnd();

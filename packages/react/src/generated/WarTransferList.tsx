@@ -509,6 +509,12 @@ type NativeElement = HTMLElement & {
   animation?: 'none' | 'fade' | 'slide' | 'scale';
   animationStagger?: number;
   forceState?: string | undefined;
+  onReady?: ((api: TransferApi) => void) | undefined;
+  plugins?: readonly TransferListPlugin[] | undefined;
+  middleware?:
+    | Partial<Record<'validate' | 'transform' | 'commit', TransferMiddleware[]>>
+    | undefined;
+  transferTimeout?: number;
   onThemeChange?:
     | ((detail: {
         theme: string | undefined;
@@ -919,6 +925,10 @@ export interface WarTransferListProps extends Omit<
   | 'animation'
   | 'animationStagger'
   | 'forceState'
+  | 'onReady'
+  | 'plugins'
+  | 'middleware'
+  | 'transferTimeout'
   | 'onThemeChange'
   | 'onTransferAnimationEnd'
   | 'overflowPolicy'
@@ -1446,6 +1456,12 @@ export interface WarTransferListProps extends Omit<
   animation?: 'none' | 'fade' | 'slide' | 'scale';
   animationStagger?: number;
   forceState?: string | undefined;
+  onReady?: ((api: TransferApi) => void) | undefined;
+  plugins?: readonly TransferListPlugin[] | undefined;
+  middleware?:
+    | Partial<Record<'validate' | 'transform' | 'commit', TransferMiddleware[]>>
+    | undefined;
+  transferTimeout?: number;
   onThemeChange?:
     | ((detail: {
         theme: string | undefined;
@@ -1863,6 +1879,10 @@ export const WarTransferList = forwardRef<HTMLElement, WarTransferListProps>(
       animation,
       animationStagger,
       forceState,
+      onReady,
+      plugins,
+      middleware,
+      transferTimeout,
       onThemeChange,
       onTransferAnimationEnd,
       overflowPolicy,
@@ -2363,6 +2383,10 @@ export const WarTransferList = forwardRef<HTMLElement, WarTransferListProps>(
       if (animationStagger !== undefined)
         node.animationStagger = animationStagger;
       if (forceState !== undefined) node.forceState = forceState;
+      if (onReady !== undefined) node.onReady = onReady;
+      if (plugins !== undefined) node.plugins = plugins;
+      if (middleware !== undefined) node.middleware = middleware;
+      if (transferTimeout !== undefined) node.transferTimeout = transferTimeout;
       if (onThemeChange !== undefined) node.onThemeChange = onThemeChange;
       if (onTransferAnimationEnd !== undefined)
         node.onTransferAnimationEnd = onTransferAnimationEnd;

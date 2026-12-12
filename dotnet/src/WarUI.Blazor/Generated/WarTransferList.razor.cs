@@ -389,6 +389,10 @@ public partial class WarTransferList : IAsyncDisposable
     [Parameter] public string? Animation { get; set; }
     [Parameter] public double? AnimationStagger { get; set; }
     [Parameter] public string? ForceState { get; set; }
+    [Parameter] public JsonElement? OnReady { get; set; }
+    [Parameter] public JsonElement? Plugins { get; set; }
+    [Parameter] public JsonElement? Middleware { get; set; }
+    [Parameter] public double? TransferTimeout { get; set; }
     [Parameter] public JsonElement? OnThemeChange { get; set; }
     [Parameter] public JsonElement? OnTransferAnimationEnd { get; set; }
     [Parameter] public string? OverflowPolicy { get; set; }
@@ -635,6 +639,7 @@ public partial class WarTransferList : IAsyncDisposable
         ["animation"] = Animation,
         ["animation-stagger"] = AnimationStagger,
         ["force-state"] = ForceState,
+        ["transfer-timeout"] = TransferTimeout,
         ["overflow-policy"] = OverflowPolicy,
         ["show-capacity"] = ShowCapacity,
         ["transfer-pending"] = TransferPending,
@@ -1036,6 +1041,10 @@ public partial class WarTransferList : IAsyncDisposable
             ["animation"] = Animation,
             ["animationStagger"] = AnimationStagger,
             ["forceState"] = ForceState,
+            ["onReady"] = OnReady,
+            ["plugins"] = Plugins,
+            ["middleware"] = Middleware,
+            ["transferTimeout"] = TransferTimeout,
             ["onThemeChange"] = OnThemeChange,
             ["onTransferAnimationEnd"] = OnTransferAnimationEnd,
             ["overflowPolicy"] = OverflowPolicy,

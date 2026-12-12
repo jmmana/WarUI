@@ -507,6 +507,12 @@ type NativeElement = HTMLElement & {
   animation?: 'none' | 'fade' | 'slide' | 'scale';
   animationStagger?: number;
   forceState?: string | undefined;
+  onReady?: ((api: TransferApi) => void) | undefined;
+  plugins?: readonly TransferListPlugin[] | undefined;
+  middleware?:
+    | Partial<Record<'validate' | 'transform' | 'commit', TransferMiddleware[]>>
+    | undefined;
+  transferTimeout?: number;
   onThemeChange?:
     | ((detail: {
         theme: string | undefined;
@@ -1624,6 +1630,25 @@ export const WarTransferList = defineComponent({
     },
     animationStagger: Number,
     forceState: { type: null as unknown as PropType<string | undefined> },
+    onReady: {
+      type: null as unknown as PropType<
+        ((api: TransferApi) => void) | undefined
+      >,
+    },
+    plugins: {
+      type: null as unknown as PropType<
+        readonly TransferListPlugin[] | undefined
+      >,
+    },
+    middleware: {
+      type: null as unknown as PropType<
+        | Partial<
+            Record<'validate' | 'transform' | 'commit', TransferMiddleware[]>
+          >
+        | undefined
+      >,
+    },
+    transferTimeout: Number,
     onThemeChange: {
       type: null as unknown as PropType<
         | ((detail: {
@@ -2371,6 +2396,11 @@ export const WarTransferList = defineComponent({
         if (props.animationStagger !== undefined)
           node.animationStagger = props.animationStagger;
         if (props.forceState !== undefined) node.forceState = props.forceState;
+        if (props.onReady !== undefined) node.onReady = props.onReady;
+        if (props.plugins !== undefined) node.plugins = props.plugins;
+        if (props.middleware !== undefined) node.middleware = props.middleware;
+        if (props.transferTimeout !== undefined)
+          node.transferTimeout = props.transferTimeout;
         if (props.onThemeChange !== undefined)
           node.onThemeChange = props.onThemeChange;
         if (props.onTransferAnimationEnd !== undefined)
