@@ -40,7 +40,24 @@ public partial class WarAccordionList : IAsyncDisposable
     [Parameter] public string? Easing { get; set; }
     [Parameter] public bool? Fade { get; set; }
     [Parameter] public string? ChildrenField { get; set; }
+    [Parameter] public string? ContentRendering { get; set; }
+    [Parameter] public bool? KeepAlive { get; set; }
+    [Parameter] public JsonElement? KeepAliveInclude { get; set; }
+    [Parameter] public JsonElement? KeepAliveExclude { get; set; }
+    [Parameter] public string? DeferMount { get; set; }
+    [Parameter] public double? DeferMountTimeout { get; set; }
+    [Parameter] public JsonElement? PrefetchOn { get; set; }
+    [Parameter] public double? PrefetchDelay { get; set; }
     [Parameter] public bool? HashSync { get; set; }
+    [Parameter] public string? AnimationStrategy { get; set; }
+    [Parameter] public bool? ScrollAnchoring { get; set; }
+    [Parameter] public bool? ScrollIntoViewOnExpand { get; set; }
+    [Parameter] public string? MeasureStrategy { get; set; }
+    [Parameter] public string? HeightTransition { get; set; }
+    [Parameter] public bool? HashLinking { get; set; }
+    [Parameter] public bool? CloseChildrenOnCollapse { get; set; }
+    [Parameter] public double? StaggerDelay { get; set; }
+    [Parameter] public double? MaxStaggerTotal { get; set; }
     [Parameter] public string? PersistKey { get; set; }
     [Parameter] public string? PersistStorage { get; set; }
     [Parameter] public JsonElement? Persistence { get; set; }
@@ -106,7 +123,21 @@ public partial class WarAccordionList : IAsyncDisposable
         ["easing"] = Easing,
         ["fade"] = Fade,
         ["children-field"] = ChildrenField,
+        ["content-rendering"] = ContentRendering,
+        ["keep-alive"] = KeepAlive,
+        ["defer-mount"] = DeferMount,
+        ["defer-mount-timeout"] = DeferMountTimeout,
+        ["prefetch-delay"] = PrefetchDelay,
         ["hash-sync"] = HashSync,
+        ["animation-strategy"] = AnimationStrategy,
+        ["scroll-anchoring"] = ScrollAnchoring,
+        ["scroll-into-view-on-expand"] = ScrollIntoViewOnExpand,
+        ["measure-strategy"] = MeasureStrategy,
+        ["height-transition"] = HeightTransition,
+        ["hash-linking"] = HashLinking,
+        ["close-children-on-collapse"] = CloseChildrenOnCollapse,
+        ["stagger-delay"] = StaggerDelay,
+        ["max-stagger-total"] = MaxStaggerTotal,
         ["persist-key"] = PersistKey,
         ["persist-storage"] = PersistStorage,
         ["loading"] = Loading,
@@ -179,7 +210,24 @@ public partial class WarAccordionList : IAsyncDisposable
             ["easing"] = Easing,
             ["fade"] = Fade,
             ["childrenField"] = ChildrenField,
+            ["contentRendering"] = ContentRendering,
+            ["keepAlive"] = KeepAlive,
+            ["keepAliveInclude"] = KeepAliveInclude,
+            ["keepAliveExclude"] = KeepAliveExclude,
+            ["deferMount"] = DeferMount,
+            ["deferMountTimeout"] = DeferMountTimeout,
+            ["prefetchOn"] = PrefetchOn,
+            ["prefetchDelay"] = PrefetchDelay,
             ["hashSync"] = HashSync,
+            ["animationStrategy"] = AnimationStrategy,
+            ["scrollAnchoring"] = ScrollAnchoring,
+            ["scrollIntoViewOnExpand"] = ScrollIntoViewOnExpand,
+            ["measureStrategy"] = MeasureStrategy,
+            ["heightTransition"] = HeightTransition,
+            ["hashLinking"] = HashLinking,
+            ["closeChildrenOnCollapse"] = CloseChildrenOnCollapse,
+            ["staggerDelay"] = StaggerDelay,
+            ["maxStaggerTotal"] = MaxStaggerTotal,
             ["persistKey"] = PersistKey,
             ["persistStorage"] = PersistStorage,
             ["persistence"] = Persistence,

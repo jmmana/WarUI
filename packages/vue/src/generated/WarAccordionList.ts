@@ -42,7 +42,24 @@ type NativeElement = HTMLElement & {
   easing?: string;
   fade?: boolean;
   childrenField?: string;
+  contentRendering?: 'eager' | 'lazy' | 'lazy-unmount' | undefined;
+  keepAlive?: boolean;
+  keepAliveInclude?: string[];
+  keepAliveExclude?: string[];
+  deferMount?: 'none' | 'idle' | 'visible' | 'delay';
+  deferMountTimeout?: number;
+  prefetchOn?: ('hover' | 'focus' | 'touchstart')[];
+  prefetchDelay?: number;
   hashSync?: boolean;
+  animationStrategy?: 'height' | 'compositor';
+  scrollAnchoring?: boolean;
+  scrollIntoViewOnExpand?: boolean;
+  measureStrategy?: 'resize-observer' | 'once';
+  heightTransition?: 'auto-animate' | 'instant';
+  hashLinking?: boolean;
+  closeChildrenOnCollapse?: boolean;
+  staggerDelay?: number;
+  maxStaggerTotal?: number;
   persistKey?: string;
   persistStorage?: 'local' | 'session';
   persistence?: WarAccordionPersistence | undefined;
@@ -131,7 +148,38 @@ export const WarAccordionList = defineComponent({
     easing: String,
     fade: { type: Boolean, default: undefined },
     childrenField: String,
+    contentRendering: {
+      type: null as unknown as PropType<
+        'eager' | 'lazy' | 'lazy-unmount' | undefined
+      >,
+    },
+    keepAlive: { type: Boolean, default: undefined },
+    keepAliveInclude: { type: null as unknown as PropType<string[]> },
+    keepAliveExclude: { type: null as unknown as PropType<string[]> },
+    deferMount: {
+      type: null as unknown as PropType<'none' | 'idle' | 'visible' | 'delay'>,
+    },
+    deferMountTimeout: Number,
+    prefetchOn: {
+      type: null as unknown as PropType<('hover' | 'focus' | 'touchstart')[]>,
+    },
+    prefetchDelay: Number,
     hashSync: { type: Boolean, default: undefined },
+    animationStrategy: {
+      type: null as unknown as PropType<'height' | 'compositor'>,
+    },
+    scrollAnchoring: { type: Boolean, default: undefined },
+    scrollIntoViewOnExpand: { type: Boolean, default: undefined },
+    measureStrategy: {
+      type: null as unknown as PropType<'resize-observer' | 'once'>,
+    },
+    heightTransition: {
+      type: null as unknown as PropType<'auto-animate' | 'instant'>,
+    },
+    hashLinking: { type: Boolean, default: undefined },
+    closeChildrenOnCollapse: { type: Boolean, default: undefined },
+    staggerDelay: Number,
+    maxStaggerTotal: Number,
     persistKey: String,
     persistStorage: { type: null as unknown as PropType<'local' | 'session'> },
     persistence: {
@@ -249,7 +297,38 @@ export const WarAccordionList = defineComponent({
         if (props.fade !== undefined) node.fade = props.fade;
         if (props.childrenField !== undefined)
           node.childrenField = props.childrenField;
+        if (props.contentRendering !== undefined)
+          node.contentRendering = props.contentRendering;
+        if (props.keepAlive !== undefined) node.keepAlive = props.keepAlive;
+        if (props.keepAliveInclude !== undefined)
+          node.keepAliveInclude = props.keepAliveInclude;
+        if (props.keepAliveExclude !== undefined)
+          node.keepAliveExclude = props.keepAliveExclude;
+        if (props.deferMount !== undefined) node.deferMount = props.deferMount;
+        if (props.deferMountTimeout !== undefined)
+          node.deferMountTimeout = props.deferMountTimeout;
+        if (props.prefetchOn !== undefined) node.prefetchOn = props.prefetchOn;
+        if (props.prefetchDelay !== undefined)
+          node.prefetchDelay = props.prefetchDelay;
         if (props.hashSync !== undefined) node.hashSync = props.hashSync;
+        if (props.animationStrategy !== undefined)
+          node.animationStrategy = props.animationStrategy;
+        if (props.scrollAnchoring !== undefined)
+          node.scrollAnchoring = props.scrollAnchoring;
+        if (props.scrollIntoViewOnExpand !== undefined)
+          node.scrollIntoViewOnExpand = props.scrollIntoViewOnExpand;
+        if (props.measureStrategy !== undefined)
+          node.measureStrategy = props.measureStrategy;
+        if (props.heightTransition !== undefined)
+          node.heightTransition = props.heightTransition;
+        if (props.hashLinking !== undefined)
+          node.hashLinking = props.hashLinking;
+        if (props.closeChildrenOnCollapse !== undefined)
+          node.closeChildrenOnCollapse = props.closeChildrenOnCollapse;
+        if (props.staggerDelay !== undefined)
+          node.staggerDelay = props.staggerDelay;
+        if (props.maxStaggerTotal !== undefined)
+          node.maxStaggerTotal = props.maxStaggerTotal;
         if (props.persistKey !== undefined) node.persistKey = props.persistKey;
         if (props.persistStorage !== undefined)
           node.persistStorage = props.persistStorage;

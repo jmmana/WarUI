@@ -34,6 +34,8 @@ type NativeElement = HTMLElement & {
   footerAlign?: 'start' | 'center' | 'end' | 'space-between';
   showFooterDivider?: boolean;
   trigger?: WarAccordionTrigger;
+  toggleIgnoreSelector?: string;
+  triggerElement?: HTMLElement | undefined;
   triggerZone?: WarAccordionTriggerZone;
   hoverDelay?: number;
   duration?: number | undefined;
@@ -41,6 +43,9 @@ type NativeElement = HTMLElement & {
   accent?: string;
   ready?: boolean;
   mount?: WarAccordionItemMount;
+  animationStrategy?: 'height' | 'compositor';
+  scrollIntoViewOnExpand?: boolean;
+  contentRendering?: 'eager' | 'lazy' | 'lazy-unmount' | undefined;
   contentHtml?: string;
   loader?: WarAccordionLoader | undefined;
   renderContent?: WarAccordionContentRenderer | undefined;
@@ -78,6 +83,10 @@ export const WarAccordionItem = defineComponent({
     },
     showFooterDivider: { type: Boolean, default: undefined },
     trigger: { type: null as unknown as PropType<WarAccordionTrigger> },
+    toggleIgnoreSelector: String,
+    triggerElement: {
+      type: null as unknown as PropType<HTMLElement | undefined>,
+    },
     triggerZone: { type: null as unknown as PropType<WarAccordionTriggerZone> },
     hoverDelay: Number,
     duration: { type: null as unknown as PropType<number | undefined> },
@@ -85,6 +94,15 @@ export const WarAccordionItem = defineComponent({
     accent: String,
     ready: { type: Boolean, default: undefined },
     mount: { type: null as unknown as PropType<WarAccordionItemMount> },
+    animationStrategy: {
+      type: null as unknown as PropType<'height' | 'compositor'>,
+    },
+    scrollIntoViewOnExpand: { type: Boolean, default: undefined },
+    contentRendering: {
+      type: null as unknown as PropType<
+        'eager' | 'lazy' | 'lazy-unmount' | undefined
+      >,
+    },
     contentHtml: String,
     loader: {
       type: null as unknown as PropType<WarAccordionLoader | undefined>,
@@ -137,6 +155,10 @@ export const WarAccordionItem = defineComponent({
         if (props.showFooterDivider !== undefined)
           node.showFooterDivider = props.showFooterDivider;
         if (props.trigger !== undefined) node.trigger = props.trigger;
+        if (props.toggleIgnoreSelector !== undefined)
+          node.toggleIgnoreSelector = props.toggleIgnoreSelector;
+        if (props.triggerElement !== undefined)
+          node.triggerElement = props.triggerElement;
         if (props.triggerZone !== undefined)
           node.triggerZone = props.triggerZone;
         if (props.hoverDelay !== undefined) node.hoverDelay = props.hoverDelay;
@@ -145,6 +167,12 @@ export const WarAccordionItem = defineComponent({
         if (props.accent !== undefined) node.accent = props.accent;
         if (props.ready !== undefined) node.ready = props.ready;
         if (props.mount !== undefined) node.mount = props.mount;
+        if (props.animationStrategy !== undefined)
+          node.animationStrategy = props.animationStrategy;
+        if (props.scrollIntoViewOnExpand !== undefined)
+          node.scrollIntoViewOnExpand = props.scrollIntoViewOnExpand;
+        if (props.contentRendering !== undefined)
+          node.contentRendering = props.contentRendering;
         if (props.contentHtml !== undefined)
           node.contentHtml = props.contentHtml;
         if (props.loader !== undefined) node.loader = props.loader;

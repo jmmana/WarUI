@@ -9,7 +9,7 @@ export type WarAccordionItemSubtitlePosition = 'below' | 'inline';
 export type WarAccordionItemIconPosition = 'start' | 'end';
 export type WarAccordionItemIndicatorPosition = 'start' | 'end' | 'none';
 export type WarAccordionTrigger = 'click' | 'dblclick' | 'hover';
-export type WarAccordionTriggerZone = 'header' | 'indicator';
+export type WarAccordionTriggerZone = 'header' | 'indicator' | 'custom';
 export type WarAccordionItemFooterAlign =
   'start' | 'center' | 'end' | 'space-between';
 
@@ -23,6 +23,7 @@ export type WarAccordionContentRenderer = (
 
 let sequence = 0;
 const ownSlots = new Set([
+  'headerActions',
   'header',
   'title',
   'subtitle',
@@ -68,6 +69,8 @@ export class WarAccordionItem extends WarElement {
     footerAlign: { type: String, attribute: 'footer-align' },
     showFooterDivider: { type: Boolean, attribute: 'show-footer-divider' },
     trigger: { type: String },
+    triggerElement: { attribute: false },
+    toggleIgnoreSelector: { type: String, attribute: 'toggle-ignore-selector' },
     triggerZone: { type: String, attribute: 'trigger-zone' },
     hoverDelay: { type: Number, attribute: 'hover-delay' },
     duration: { type: Number },
@@ -75,6 +78,12 @@ export class WarAccordionItem extends WarElement {
     accent: { type: String, reflect: true },
     ready: { type: Boolean, reflect: true },
     mount: { type: String },
+    animationStrategy: {
+      type: String,
+      attribute: 'animation-strategy',
+      reflect: true,
+    },
+    contentRendering: { type: String, attribute: 'content-rendering' },
     contentHtml: { attribute: 'content-html' },
     loadingDelay: { type: Number, attribute: 'loading-delay' },
     pending: { type: Boolean, reflect: true },
@@ -116,6 +125,8 @@ export class WarAccordionItem extends WarElement {
   /** `dblclick` and `hover` change how a pointer toggles; keys always work. */
   declare trigger: WarAccordionTrigger;
   /** `indicator` makes only the indicator button toggle the item. */
+  declare toggleIgnoreSelector: string;
+  declare triggerElement?: HTMLElement;
   declare triggerZone: WarAccordionTriggerZone;
   /** Milliseconds a mouse must rest on the header in hover mode. */
   declare hoverDelay: number;
@@ -132,6 +143,48 @@ export class WarAccordionItem extends WarElement {
    * `unmount` removes it again when the item closes.
    */
   declare mount: WarAccordionItemMount;
+  declare animationStrategy: 'height' | 'compositor';
+  scrollIntoViewOnExpand = false;
+  #animation?: Animation;
+  declare contentRendering?: 'eager' | 'lazy' | 'lazy-unmount';
+  get isMounted(): boolean {
+    return this.#mounted ?? false;
+  }
+  #panelDefaults?: Node[];
+  #prepared = false;
+  #closing = false;
+  #revision = 0;
+  #loading?: Promise<void>;
+
+  /** Prepare content without changing expansion or focus. */
+  async prefetch(): Promise<void> {
+    if (this.#prepared) return this.#loading;
+    this.#prepared = true;
+    this.emit('prefetch-start', { value: this.value });
+    if (this.loader && this.loadState === 'idle') this.#loading = this.#load();
+    this.requestUpdate();
+    await this.updateComplete;
+    await this.#loading;
+  }
+
+  /** Discard closed content and its loaded/template state. */
+  purge(): void {
+    if (this.expanded) return;
+    this.#prepared = false;
+    this.#opened = false;
+    this.#controller?.abort();
+    this.#loading = undefined;
+    this.loadState = 'idle';
+    this.loaded = '';
+    this.#cloned = undefined;
+    this.#sanitized = undefined;
+    if (this.#panelDefaults) {
+      for (const node of this.querySelectorAll(':scope > [slot="panel"]'))
+        node.remove();
+      for (const node of this.#panelDefaults) this.append(node.cloneNode(true));
+    }
+    this.requestUpdate();
+  }
   /** Untrusted HTML shown in the panel after sanitizing. */
   declare contentHtml: string;
   /** Loads the panel text on first open. */
@@ -150,6 +203,28 @@ export class WarAccordionItem extends WarElement {
 
   constructor() {
     super();
+    this.addEventListener('click', (event) => {
+      const path = event.composedPath();
+      if (path.find((node) => node instanceof WarAccordionItem) !== this)
+        return;
+      if (
+        path.some(
+          (node) =>
+            node instanceof Element &&
+            (node.getAttribute('part') === 'trigger' ||
+              [
+                'header',
+                'title',
+                'subtitle',
+                'badge',
+                'icon',
+                'headerActions',
+              ].includes(node.getAttribute('slot') ?? '')),
+        )
+      )
+        this.#click(event);
+    });
+    this.addEventListener('keydown', this.#customKey);
     this.value = '';
     this.header = '';
     this.subtitle = '';
@@ -169,10 +244,12 @@ export class WarAccordionItem extends WarElement {
     this.showFooterDivider = false;
     this.trigger = 'click';
     this.triggerZone = 'header';
+    this.toggleIgnoreSelector = '';
     this.hoverDelay = 150;
     this.accent = '';
     this.ready = false;
     this.mount = 'eager';
+    this.animationStrategy = 'height';
     this.contentHtml = '';
     this.loadingDelay = 0;
     this.pending = false;
@@ -217,6 +294,8 @@ export class WarAccordionItem extends WarElement {
 
   #shouldRender(): boolean {
     return (
+      this.#prepared ||
+      this.#closing ||
       this.mount === 'eager' ||
       this.expanded ||
       (this.mount === 'lazy' && this.#opened)
@@ -237,6 +316,7 @@ export class WarAccordionItem extends WarElement {
         <button type="button" part="retry" @click=${() => this.retry()}>
           Retry
         </button>
+        <slot name="headerActions"></slot>
       </div>`;
     if (this.loader && this.loadState === 'ready')
       return html`<div part="content">${this.loaded}</div>`;
@@ -264,11 +344,18 @@ export class WarAccordionItem extends WarElement {
 
   /** Moves focus to the header button. */
   override focus(options?: FocusOptions): void {
-    this.renderRoot.querySelector('button')?.focus(options);
+    (this.#customTrigger() ?? this.renderRoot.querySelector('button'))?.focus(
+      options,
+    );
   }
 
   /** Resolves when the open or close transition of the panel has ended. */
   transitionEnd(): Promise<void> {
+    if (this.#animation)
+      return this.#animation.finished.then(
+        () => undefined,
+        () => undefined,
+      );
     const panel = this.renderRoot.querySelector<HTMLElement>('.panel');
     if (!panel) return Promise.resolve();
     const style = getComputedStyle(panel);
@@ -277,9 +364,11 @@ export class WarAccordionItem extends WarElement {
     if (!this.ready || !(total > 0)) return Promise.resolve();
     return new Promise((resolve) => {
       const done = (): void => {
+        clearTimeout(timer);
         panel.removeEventListener('transitionend', done);
         resolve();
       };
+      const timer = setTimeout(done, total * 1000 + 50);
       panel.addEventListener('transitionend', done);
     });
   }
@@ -304,7 +393,101 @@ export class WarAccordionItem extends WarElement {
 
   #leave = (): void => window.clearTimeout(this.#hoverTimer);
 
+  #customTrigger(): HTMLElement | undefined {
+    if (this.triggerZone !== 'custom') return undefined;
+    return (
+      this.triggerElement ??
+      this.querySelector<HTMLElement>(
+        '[warAccordionTrigger], [war-accordion-trigger], [data-war-accordion-trigger]',
+      ) ??
+      undefined
+    );
+  }
+
+  #ignored(event: Event): boolean {
+    for (const node of event.composedPath()) {
+      if (!(node instanceof Element)) continue;
+      if (node === this || node.classList.contains('heading')) break;
+      if (
+        node.hasAttribute('data-war-accordion-ignore') ||
+        node.getAttribute('slot') === 'headerActions'
+      )
+        return true;
+      if (this.toggleIgnoreSelector) {
+        try {
+          if (node.matches(this.toggleIgnoreSelector)) return true;
+        } catch {
+          devWarn('war-accordion-item', 'Invalid toggleIgnoreSelector.');
+        }
+      }
+      if (
+        node !== this.#customTrigger() &&
+        node.matches(
+          'input, textarea, select, [contenteditable], button:not([part="trigger"]), a[href]',
+        )
+      )
+        return true;
+    }
+    return false;
+  }
+
+  #customKey = (event: KeyboardEvent): void => {
+    const trigger = this.#customTrigger();
+    if (
+      event.isComposing ||
+      this.#ignored(event) ||
+      !trigger ||
+      !event.composedPath().includes(trigger)
+    )
+      return;
+    if (
+      !(trigger instanceof HTMLButtonElement) &&
+      (event.key === 'Enter' || event.key === ' ')
+    ) {
+      event.preventDefault();
+      this.#activate();
+    }
+  };
+
+  #wireTrigger = (): void => {
+    if (this.triggerZone !== 'custom') return;
+    const matches = this.querySelectorAll(
+      '[warAccordionTrigger], [war-accordion-trigger], [data-war-accordion-trigger]',
+    );
+    const trigger = this.#customTrigger();
+    if (!trigger) {
+      devWarn('war-accordion-item', 'Custom trigger missing; using header.');
+      return;
+    }
+    if (matches.length > 1)
+      devWarn(
+        'war-accordion-item',
+        'Multiple custom triggers; using the first.',
+      );
+    if (!(trigger instanceof HTMLButtonElement)) {
+      trigger.setAttribute('role', 'button');
+      trigger.tabIndex = 0;
+      devWarn(
+        'war-accordion-item',
+        'Use a native button for the custom trigger.',
+      );
+    }
+    trigger.id ||= `${this.#id}-custom`;
+    trigger.setAttribute('aria-expanded', String(this.expanded));
+    trigger.setAttribute('aria-controls', `${this.#id}-panel`);
+    trigger.setAttribute(
+      'aria-disabled',
+      String(this.disabled || this.locked || this.readOnly),
+    );
+  };
+
+  #handledClicks = new WeakSet<Event>();
   #click = (event: MouseEvent): void => {
+    if (this.#handledClicks.has(event)) return;
+    this.#handledClicks.add(event);
+    if (this.#ignored(event)) return;
+    const custom = this.#customTrigger();
+    if (custom && !event.composedPath().includes(custom)) return;
     // A double-click trigger still toggles from the keyboard (detail is 0).
     if (this.trigger === 'dblclick' && event.detail > 0) return;
     this.#activate();
@@ -322,6 +505,9 @@ export class WarAccordionItem extends WarElement {
   };
 
   protected override firstUpdated(): void {
+    this.#panelDefaults = [
+      ...this.querySelectorAll(':scope > [slot="panel"]'),
+    ].map((node) => node.cloneNode(true));
     requestAnimationFrame(() => (this.ready = true));
     const stray = [...this.children].filter(
       (child) => !ownSlots.has(child.slot),
@@ -334,9 +520,30 @@ export class WarAccordionItem extends WarElement {
   }
 
   protected override willUpdate(changed: PropertyValues): void {
+    if (changed.has('contentRendering') && this.contentRendering)
+      this.mount =
+        this.contentRendering === 'lazy-unmount'
+          ? 'unmount'
+          : this.contentRendering;
+    if (changed.has('expanded')) {
+      const revision = ++this.#revision;
+      if (!this.expanded && changed.get('expanded') === true) {
+        this.#closing = true;
+        void this.updateComplete
+          .then(() => this.transitionEnd())
+          .then(() => {
+            if (revision !== this.#revision) return;
+            this.emit('collapse-end', { value: this.value });
+            this.#closing = false;
+            if (this.mount === 'unmount') this.purge();
+            this.requestUpdate();
+          });
+      } else this.#closing = false;
+    }
     if (this.expanded) this.#opened = true;
     if (changed.has('expanded') && this.loader) {
-      if (this.expanded && this.loadState === 'idle') void this.#load();
+      if (this.expanded && this.loadState === 'idle')
+        this.#loading = this.#load();
       if (!this.expanded && this.loadState === 'loading') {
         this.#controller?.abort();
         this.loadState = 'idle';
@@ -345,11 +552,16 @@ export class WarAccordionItem extends WarElement {
   }
 
   protected override updated(changed: PropertyValues): void {
+    this.toggleAttribute('data-closing', this.#closing);
     const mounted = this.#shouldRender();
     if (this.#mounted !== undefined && mounted !== this.#mounted)
       this.emit(mounted ? 'content-mount' : 'content-unmount', {
         value: this.value,
       });
+    if (mounted && !this.#mounted) {
+      this.emit('content-mounted', { value: this.value });
+      this.emit('mounted', { value: this.value });
+    }
     this.#mounted = mounted;
     if (changed.has('footerAlign')) {
       const align = this.footerAlign;
@@ -375,6 +587,47 @@ export class WarAccordionItem extends WarElement {
     }
     this.toggleAttribute('data-instant', WarUITestMode.instantTransitions);
     this.#syncFooter();
+    this.#wireTrigger();
+    if (changed.has('expanded')) {
+      this.#animation?.cancel();
+      this.#animation = undefined;
+      if (this.expanded) this.emit('expand-start', { value: this.value });
+      const panel = this.renderRoot.querySelector<HTMLElement>('.panel');
+      if (
+        this.animationStrategy === 'compositor' &&
+        this.ready &&
+        !WarUITestMode.instantTransitions &&
+        !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches &&
+        panel?.animate
+      ) {
+        const frames = [
+          { clipPath: 'inset(0 0 100% 0)' },
+          { clipPath: 'inset(0 0 0 0)' },
+        ];
+        this.#animation = panel.animate(
+          this.expanded ? frames : [...frames].reverse(),
+          {
+            duration: this.duration ?? 200,
+            easing: this.easing ?? 'ease',
+            fill: 'none',
+          },
+        );
+      }
+      if (this.expanded && this.scrollIntoViewOnExpand) {
+        void this.transitionEnd().then(() => {
+          if (this.expanded && this.isConnected)
+            this.scrollIntoView?.({ block: 'nearest' });
+        });
+      }
+    }
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    ++this.#revision;
+    this.#animation?.cancel();
+    this.#controller?.abort();
+    clearTimeout(this.#hoverTimer);
   }
 
   #syncFooter = (): void => {
@@ -408,11 +661,12 @@ export class WarAccordionItem extends WarElement {
     const indicator = html`<span class="indicator" aria-hidden="true"
       ><slot name="indicator" @slotchange=${this.#indicatorChange}></slot
     ></span>`;
-    const zone = this.triggerZone === 'indicator';
+    const custom = this.#customTrigger();
+    const zone = this.triggerZone === 'indicator' || !!custom;
     const text = html`<span
       class="text ${this.subtitlePosition === 'inline' ? 'inline' : ''}"
     >
-      <slot name="header">
+      <slot name="header" @slotchange=${this.#wireTrigger}>
         <slot name="title"><span>${this.header}</span></slot>
         <slot name="subtitle"
           >${
@@ -435,6 +689,8 @@ export class WarAccordionItem extends WarElement {
       >
         ${zone ? html`${text}` : nothing}
         <button
+          @click=${this.#click}
+          ?hidden=${!!custom}
           type="button"
           part="trigger"
           id="${this.#id}-trigger"
@@ -444,20 +700,20 @@ export class WarAccordionItem extends WarElement {
           aria-busy=${this.pending ? 'true' : nothing}
           aria-disabled=${this.locked || this.readOnly ? 'true' : nothing}
           ?disabled=${this.disabled}
-          @click=${this.#click}
-          @dblclick=${() => this.trigger === 'dblclick' && this.#activate()}
+          @dblclick=${(event: MouseEvent) => !this.#ignored(event) && this.trigger === 'dblclick' && this.#activate()}
           @pointerenter=${this.#enter}
           @pointerleave=${this.#leave}
         >
           ${zone ? indicator : html`${start}${text}${end}`}
         </button>
+        <slot name="headerActions"></slot>
       </div>
       <div
         class="panel"
         part="panel"
         role="region"
         id="${this.#id}-panel"
-        aria-labelledby="${this.#id}-trigger"
+        aria-labelledby=${custom?.id || `${this.#id}-trigger`}
         ?inert=${!this.expanded}
         @transitionrun=${this.#transition}
         @transitionend=${this.#transition}

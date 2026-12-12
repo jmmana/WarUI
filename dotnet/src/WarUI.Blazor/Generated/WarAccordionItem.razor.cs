@@ -35,6 +35,8 @@ public partial class WarAccordionItem : IAsyncDisposable
     [Parameter] public string? FooterAlign { get; set; }
     [Parameter] public bool? ShowFooterDivider { get; set; }
     [Parameter] public JsonElement? Trigger { get; set; }
+    [Parameter] public string? ToggleIgnoreSelector { get; set; }
+    [Parameter] public JsonElement? TriggerElement { get; set; }
     [Parameter] public JsonElement? TriggerZone { get; set; }
     [Parameter] public double? HoverDelay { get; set; }
     [Parameter] public JsonElement? Duration { get; set; }
@@ -42,6 +44,9 @@ public partial class WarAccordionItem : IAsyncDisposable
     [Parameter] public string? Accent { get; set; }
     [Parameter] public bool? Ready { get; set; }
     [Parameter] public JsonElement? Mount { get; set; }
+    [Parameter] public string? AnimationStrategy { get; set; }
+    [Parameter] public bool? ScrollIntoViewOnExpand { get; set; }
+    [Parameter] public string? ContentRendering { get; set; }
     [Parameter] public string? ContentHtml { get; set; }
     [Parameter] public JsonElement? Loader { get; set; }
     [Parameter] public JsonElement? RenderContent { get; set; }
@@ -77,10 +82,13 @@ public partial class WarAccordionItem : IAsyncDisposable
         ["icon-decorative"] = IconDecorative,
         ["footer-align"] = FooterAlign,
         ["show-footer-divider"] = ShowFooterDivider,
+        ["toggle-ignore-selector"] = ToggleIgnoreSelector,
         ["hover-delay"] = HoverDelay,
         ["easing"] = Easing,
         ["accent"] = Accent,
         ["ready"] = Ready,
+        ["animation-strategy"] = AnimationStrategy,
+        ["content-rendering"] = ContentRendering,
         ["content-html"] = ContentHtml,
         ["loading-delay"] = LoadingDelay,
         ["pending"] = Pending,
@@ -119,6 +127,8 @@ public partial class WarAccordionItem : IAsyncDisposable
             ["footerAlign"] = FooterAlign,
             ["showFooterDivider"] = ShowFooterDivider,
             ["trigger"] = Trigger,
+            ["toggleIgnoreSelector"] = ToggleIgnoreSelector,
+            ["triggerElement"] = TriggerElement,
             ["triggerZone"] = TriggerZone,
             ["hoverDelay"] = HoverDelay,
             ["duration"] = Duration,
@@ -126,6 +136,9 @@ public partial class WarAccordionItem : IAsyncDisposable
             ["accent"] = Accent,
             ["ready"] = Ready,
             ["mount"] = Mount,
+            ["animationStrategy"] = AnimationStrategy,
+            ["scrollIntoViewOnExpand"] = ScrollIntoViewOnExpand,
+            ["contentRendering"] = ContentRendering,
             ["contentHtml"] = ContentHtml,
             ["loader"] = Loader,
             ["renderContent"] = RenderContent,

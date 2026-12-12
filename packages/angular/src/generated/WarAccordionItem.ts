@@ -36,6 +36,8 @@ type NativeElement = HTMLElement & {
   footerAlign?: 'start' | 'center' | 'end' | 'space-between';
   showFooterDivider?: boolean;
   trigger?: WarAccordionTrigger;
+  toggleIgnoreSelector?: string;
+  triggerElement?: HTMLElement | undefined;
   triggerZone?: WarAccordionTriggerZone;
   hoverDelay?: number;
   duration?: number | undefined;
@@ -43,6 +45,9 @@ type NativeElement = HTMLElement & {
   accent?: string;
   ready?: boolean;
   mount?: WarAccordionItemMount;
+  animationStrategy?: 'height' | 'compositor';
+  scrollIntoViewOnExpand?: boolean;
+  contentRendering?: 'eager' | 'lazy' | 'lazy-unmount' | undefined;
   contentHtml?: string;
   loader?: WarAccordionLoader | undefined;
   renderContent?: WarAccordionContentRenderer | undefined;
@@ -91,6 +96,8 @@ export class WarAccordionItem {
   readonly footerAlign = input<'start' | 'center' | 'end' | 'space-between'>();
   readonly showFooterDivider = input<boolean>();
   readonly trigger = input<WarAccordionTrigger>();
+  readonly toggleIgnoreSelector = input<string>();
+  readonly triggerElement = input<HTMLElement | undefined>();
   readonly triggerZone = input<WarAccordionTriggerZone>();
   readonly hoverDelay = input<number>();
   readonly duration = input<number | undefined>();
@@ -98,6 +105,11 @@ export class WarAccordionItem {
   readonly accent = input<string>();
   readonly ready = input<boolean>();
   readonly mount = input<WarAccordionItemMount>();
+  readonly animationStrategy = input<'height' | 'compositor'>();
+  readonly scrollIntoViewOnExpand = input<boolean>();
+  readonly contentRendering = input<
+    'eager' | 'lazy' | 'lazy-unmount' | undefined
+  >();
   readonly contentHtml = input<string>();
   readonly loader = input<WarAccordionLoader | undefined>();
   readonly renderContent = input<WarAccordionContentRenderer | undefined>();
@@ -152,6 +164,11 @@ export class WarAccordionItem {
         control.showFooterDivider = showFooterDivider;
       const trigger = this.trigger();
       if (trigger !== undefined) control.trigger = trigger;
+      const toggleIgnoreSelector = this.toggleIgnoreSelector();
+      if (toggleIgnoreSelector !== undefined)
+        control.toggleIgnoreSelector = toggleIgnoreSelector;
+      const triggerElement = this.triggerElement();
+      if (triggerElement !== undefined) control.triggerElement = triggerElement;
       const triggerZone = this.triggerZone();
       if (triggerZone !== undefined) control.triggerZone = triggerZone;
       const hoverDelay = this.hoverDelay();
@@ -166,6 +183,15 @@ export class WarAccordionItem {
       if (ready !== undefined) control.ready = ready;
       const mount = this.mount();
       if (mount !== undefined) control.mount = mount;
+      const animationStrategy = this.animationStrategy();
+      if (animationStrategy !== undefined)
+        control.animationStrategy = animationStrategy;
+      const scrollIntoViewOnExpand = this.scrollIntoViewOnExpand();
+      if (scrollIntoViewOnExpand !== undefined)
+        control.scrollIntoViewOnExpand = scrollIntoViewOnExpand;
+      const contentRendering = this.contentRendering();
+      if (contentRendering !== undefined)
+        control.contentRendering = contentRendering;
       const contentHtml = this.contentHtml();
       if (contentHtml !== undefined) control.contentHtml = contentHtml;
       const loader = this.loader();

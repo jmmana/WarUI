@@ -44,7 +44,24 @@ type NativeElement = HTMLElement & {
   easing?: string;
   fade?: boolean;
   childrenField?: string;
+  contentRendering?: 'eager' | 'lazy' | 'lazy-unmount' | undefined;
+  keepAlive?: boolean;
+  keepAliveInclude?: string[];
+  keepAliveExclude?: string[];
+  deferMount?: 'none' | 'idle' | 'visible' | 'delay';
+  deferMountTimeout?: number;
+  prefetchOn?: ('hover' | 'focus' | 'touchstart')[];
+  prefetchDelay?: number;
   hashSync?: boolean;
+  animationStrategy?: 'height' | 'compositor';
+  scrollAnchoring?: boolean;
+  scrollIntoViewOnExpand?: boolean;
+  measureStrategy?: 'resize-observer' | 'once';
+  heightTransition?: 'auto-animate' | 'instant';
+  hashLinking?: boolean;
+  closeChildrenOnCollapse?: boolean;
+  staggerDelay?: number;
+  maxStaggerTotal?: number;
   persistKey?: string;
   persistStorage?: 'local' | 'session';
   persistence?: WarAccordionPersistence | undefined;
@@ -138,7 +155,26 @@ export class WarAccordionList {
   readonly easing = input<string>();
   readonly fade = input<boolean>();
   readonly childrenField = input<string>();
+  readonly contentRendering = input<
+    'eager' | 'lazy' | 'lazy-unmount' | undefined
+  >();
+  readonly keepAlive = input<boolean>();
+  readonly keepAliveInclude = input<string[]>();
+  readonly keepAliveExclude = input<string[]>();
+  readonly deferMount = input<'none' | 'idle' | 'visible' | 'delay'>();
+  readonly deferMountTimeout = input<number>();
+  readonly prefetchOn = input<('hover' | 'focus' | 'touchstart')[]>();
+  readonly prefetchDelay = input<number>();
   readonly hashSync = input<boolean>();
+  readonly animationStrategy = input<'height' | 'compositor'>();
+  readonly scrollAnchoring = input<boolean>();
+  readonly scrollIntoViewOnExpand = input<boolean>();
+  readonly measureStrategy = input<'resize-observer' | 'once'>();
+  readonly heightTransition = input<'auto-animate' | 'instant'>();
+  readonly hashLinking = input<boolean>();
+  readonly closeChildrenOnCollapse = input<boolean>();
+  readonly staggerDelay = input<number>();
+  readonly maxStaggerTotal = input<number>();
   readonly persistKey = input<string>();
   readonly persistStorage = input<'local' | 'session'>();
   readonly persistence = input<WarAccordionPersistence | undefined>();
@@ -250,8 +286,53 @@ export class WarAccordionList {
       if (fade !== undefined) control.fade = fade;
       const childrenField = this.childrenField();
       if (childrenField !== undefined) control.childrenField = childrenField;
+      const contentRendering = this.contentRendering();
+      if (contentRendering !== undefined)
+        control.contentRendering = contentRendering;
+      const keepAlive = this.keepAlive();
+      if (keepAlive !== undefined) control.keepAlive = keepAlive;
+      const keepAliveInclude = this.keepAliveInclude();
+      if (keepAliveInclude !== undefined)
+        control.keepAliveInclude = keepAliveInclude;
+      const keepAliveExclude = this.keepAliveExclude();
+      if (keepAliveExclude !== undefined)
+        control.keepAliveExclude = keepAliveExclude;
+      const deferMount = this.deferMount();
+      if (deferMount !== undefined) control.deferMount = deferMount;
+      const deferMountTimeout = this.deferMountTimeout();
+      if (deferMountTimeout !== undefined)
+        control.deferMountTimeout = deferMountTimeout;
+      const prefetchOn = this.prefetchOn();
+      if (prefetchOn !== undefined) control.prefetchOn = prefetchOn;
+      const prefetchDelay = this.prefetchDelay();
+      if (prefetchDelay !== undefined) control.prefetchDelay = prefetchDelay;
       const hashSync = this.hashSync();
       if (hashSync !== undefined) control.hashSync = hashSync;
+      const animationStrategy = this.animationStrategy();
+      if (animationStrategy !== undefined)
+        control.animationStrategy = animationStrategy;
+      const scrollAnchoring = this.scrollAnchoring();
+      if (scrollAnchoring !== undefined)
+        control.scrollAnchoring = scrollAnchoring;
+      const scrollIntoViewOnExpand = this.scrollIntoViewOnExpand();
+      if (scrollIntoViewOnExpand !== undefined)
+        control.scrollIntoViewOnExpand = scrollIntoViewOnExpand;
+      const measureStrategy = this.measureStrategy();
+      if (measureStrategy !== undefined)
+        control.measureStrategy = measureStrategy;
+      const heightTransition = this.heightTransition();
+      if (heightTransition !== undefined)
+        control.heightTransition = heightTransition;
+      const hashLinking = this.hashLinking();
+      if (hashLinking !== undefined) control.hashLinking = hashLinking;
+      const closeChildrenOnCollapse = this.closeChildrenOnCollapse();
+      if (closeChildrenOnCollapse !== undefined)
+        control.closeChildrenOnCollapse = closeChildrenOnCollapse;
+      const staggerDelay = this.staggerDelay();
+      if (staggerDelay !== undefined) control.staggerDelay = staggerDelay;
+      const maxStaggerTotal = this.maxStaggerTotal();
+      if (maxStaggerTotal !== undefined)
+        control.maxStaggerTotal = maxStaggerTotal;
       const persistKey = this.persistKey();
       if (persistKey !== undefined) control.persistKey = persistKey;
       const persistStorage = this.persistStorage();

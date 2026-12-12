@@ -271,12 +271,37 @@ export const accordionItemStyles = css`
   :host([expanded]:not([ready])) .panel {
     transition: none;
   }
+  :host([animation-strategy='compositor']) .panel,
+  :host([animation-strategy='compositor']) .panel-inner {
+    transition: none;
+  }
+  :host([animation-strategy='compositor'][data-closing]) .panel {
+    grid-template-rows: 1fr;
+  }
+  :host([animation-strategy='compositor'][data-closing]) .panel-inner {
+    opacity: 1;
+  }
+  :host([expanded]:not([animation-strategy='compositor'])) .panel-inner {
+    max-block-size: var(--war-accordion-content-height, none);
+  }
+  :host(:not([data-scroll-anchoring])) {
+    overflow-anchor: none;
+  }
+  :host([data-scroll-anchoring]) {
+    overflow-anchor: auto;
+  }
+  :host([data-instant-height]) .panel-inner {
+    transition: none;
+  }
   .panel-inner {
     overflow: hidden;
     min-block-size: 0;
     opacity: var(--war-accordion-closed-opacity, 1);
-    transition: opacity var(--war-accordion-duration, 0ms)
-      var(--war-accordion-easing, ease);
+    transition:
+      opacity var(--war-accordion-duration, 0ms)
+        var(--war-accordion-easing, ease),
+      max-block-size var(--war-accordion-duration, 0ms)
+        var(--war-accordion-easing, ease);
   }
   :host([expanded]) .panel-inner {
     opacity: 1;

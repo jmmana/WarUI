@@ -29,12 +29,7 @@ export type WarAccordionFilterPredicate = (
   query: string,
 ) => boolean;
 export type WarAccordionSource =
-  | 'user'
-  | 'api'
-  | 'mode-change'
-  | 'search'
-  | 'hash'
-  | 'storage';
+  'user' | 'api' | 'mode-change' | 'search' | 'hash' | 'storage';
 export type WarAccordionErrorCode =
   'item-not-found' | 'blocked-by-limit' | 'not-collapsible' | 'guard-failed';
 export type WarAccordionGuard = (
@@ -123,6 +118,29 @@ export class WarAccordion extends WarElement {
     easing: { type: String },
     fade: { type: Boolean },
     childrenField: { type: String, attribute: 'children-field' },
+    contentRendering: { type: String, attribute: 'content-rendering' },
+    keepAlive: { type: Boolean, attribute: 'keep-alive' },
+    keepAliveInclude: { attribute: false },
+    keepAliveExclude: { attribute: false },
+    deferMount: { type: String, attribute: 'defer-mount' },
+    deferMountTimeout: { type: Number, attribute: 'defer-mount-timeout' },
+    prefetchOn: { attribute: false },
+    prefetchDelay: { type: Number, attribute: 'prefetch-delay' },
+    animationStrategy: { type: String, attribute: 'animation-strategy' },
+    scrollAnchoring: { type: Boolean, attribute: 'scroll-anchoring' },
+    scrollIntoViewOnExpand: {
+      type: Boolean,
+      attribute: 'scroll-into-view-on-expand',
+    },
+    measureStrategy: { type: String, attribute: 'measure-strategy' },
+    heightTransition: { type: String, attribute: 'height-transition' },
+    hashLinking: { type: Boolean, attribute: 'hash-linking' },
+    closeChildrenOnCollapse: {
+      type: Boolean,
+      attribute: 'close-children-on-collapse',
+    },
+    staggerDelay: { type: Number, attribute: 'stagger-delay' },
+    maxStaggerTotal: { type: Number, attribute: 'max-stagger-total' },
     hashSync: { type: Boolean, attribute: 'hash-sync' },
     persistKey: { type: String, attribute: 'persist-key' },
     persistStorage: { type: String, attribute: 'persist-storage' },
@@ -206,8 +224,236 @@ export class WarAccordion extends WarElement {
   declare fade: boolean;
   /** Data field holding nested items. */
   declare childrenField: string;
+  declare contentRendering?: 'eager' | 'lazy' | 'lazy-unmount';
+  declare keepAlive: boolean;
+  declare keepAliveInclude: string[];
+  declare keepAliveExclude: string[];
+  declare deferMount: 'none' | 'idle' | 'visible' | 'delay';
+  declare deferMountTimeout: number;
+  declare prefetchOn: ('hover' | 'focus' | 'touchstart')[];
+  declare prefetchDelay: number;
+  #evicted = new Set<string>();
+  #intentTimers = new Map<WarAccordionItem, ReturnType<typeof setTimeout>>();
+  #deferCancel?: () => void;
+  #intersection?: IntersectionObserver;
+
+  getCachedIds(): string[] {
+    return this.getItems()
+      .filter(
+        (item) =>
+          item.isMounted &&
+          !this.#evicted.has(item.value) &&
+          this.#cacheable(item),
+      )
+      .map((item) => item.value);
+  }
+  #cacheable(item: WarAccordionItem): boolean {
+    return (
+      this.keepAlive &&
+      !this.keepAliveExclude.includes(item.value) &&
+      (!this.keepAliveInclude.length ||
+        this.keepAliveInclude.includes(item.value))
+    );
+  }
+  evict(value: string): void {
+    const item = this.#find(value);
+    if (!item) return;
+    this.#evicted.add(value);
+    if (!item.expanded) {
+      item.mount = 'lazy';
+      item.purge();
+    }
+    this.emit('cache-change', { reason: 'manual', ids: this.getCachedIds() });
+  }
+  clearCache(): void {
+    for (const item of this.getItems()) {
+      this.#evicted.add(item.value);
+      if (!item.expanded) {
+        item.mount = 'lazy';
+        item.purge();
+      }
+    }
+    this.emit('cache-change', { reason: 'manual', ids: [] });
+  }
+  prefetch(value: string): Promise<void> {
+    return this.#find(value)?.prefetch() ?? Promise.resolve();
+  }
+  #intent = (event: Event): void => {
+    const path = event.composedPath();
+    const item = this.getItems().find((entry) => path.includes(entry));
+    if (
+      !item ||
+      !path.some(
+        (node) =>
+          node instanceof Element &&
+          (node.getAttribute('part') === 'trigger' ||
+            node.getAttribute('slot') === 'header'),
+      )
+    )
+      return;
+    if (event instanceof FocusEvent || event instanceof MouseEvent) {
+      if (
+        event.relatedTarget instanceof Node &&
+        (item.contains(event.relatedTarget) ||
+          item.shadowRoot?.contains(event.relatedTarget))
+      )
+        return;
+    }
+    clearTimeout(this.#intentTimers.get(item));
+    this.#intentTimers.delete(item);
+    if (event.type === 'pointerout' || event.type === 'focusout') return;
+    const kind =
+      event.type === 'pointerover'
+        ? 'hover'
+        : event.type === 'focusin'
+          ? 'focus'
+          : 'touchstart';
+    if (!this.prefetchOn.includes(kind)) return;
+    this.#intentTimers.set(
+      item,
+      setTimeout(
+        () => {
+          this.#intentTimers.delete(item);
+          void item.prefetch();
+        },
+        Math.max(0, this.prefetchDelay),
+      ),
+    );
+  };
+  #scheduleMounts(): void {
+    this.#deferCancel?.();
+    this.#intersection?.disconnect();
+    if (this.deferMount === 'none') return;
+    const queue = this.getItems().filter((item) => !item.isMounted);
+    const step = (): void => {
+      if (!this.isConnected || !queue.length) return;
+      const mount = (): void => {
+        const item = queue.shift();
+        if (item?.isConnected) void item.prefetch();
+        step();
+      };
+      if (typeof window.requestIdleCallback === 'function') {
+        const id = window.requestIdleCallback(mount, {
+          timeout: this.deferMountTimeout,
+        });
+        this.#deferCancel = () => window.cancelIdleCallback(id);
+      } else {
+        const id = setTimeout(mount, this.deferMountTimeout);
+        this.#deferCancel = () => clearTimeout(id);
+      }
+    };
+    if (
+      this.deferMount === 'visible' &&
+      typeof IntersectionObserver !== 'undefined'
+    ) {
+      this.#intersection = new IntersectionObserver((entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          this.#intersection?.disconnect();
+          step();
+        }
+      });
+      this.#intersection.observe(this);
+    } else if (this.deferMount === 'delay') {
+      const id = setTimeout(step, this.deferMountTimeout);
+      this.#deferCancel = () => clearTimeout(id);
+    } else step();
+  }
   /** Keeps the open values in `location.hash` and follows hash changes. */
   declare hashSync: boolean;
+  declare animationStrategy: 'height' | 'compositor';
+  declare scrollAnchoring: boolean;
+  declare scrollIntoViewOnExpand: boolean;
+  declare measureStrategy: 'resize-observer' | 'once';
+  declare heightTransition: 'auto-animate' | 'instant';
+  #resizeObserver?: ResizeObserver;
+  #observed = new Map<Element, WarAccordionItem>();
+  #heights = new Map<WarAccordionItem, number | undefined>();
+  #measureFrame = 0;
+
+  /** Queue fresh measurements, at most one read and write per frame. */
+  remeasure(value?: string): void {
+    for (const item of this.getItems())
+      if (item.expanded && (!value || item.value === value))
+        this.#heights.set(item, undefined);
+    this.#flushMeasurements();
+  }
+  #flushMeasurements(): void {
+    if (this.#measureFrame || !this.#heights.size) return;
+    this.#measureFrame = requestAnimationFrame(() => {
+      this.#measureFrame = 0;
+      const entry = this.#heights.entries().next().value;
+      if (!entry) return;
+      const [item, measured] = entry;
+      this.#heights.delete(item);
+      if (item.expanded && item.isConnected) {
+        const body = item.shadowRoot?.querySelector('.panel-content');
+        const height = measured ?? body?.getBoundingClientRect().height;
+        if (height !== undefined) {
+          item.style.setProperty(
+            '--war-accordion-content-height',
+            `${height}px`,
+          );
+          this.emit('content-resize', { value: item.value, height });
+        }
+      }
+      this.#flushMeasurements();
+    });
+  }
+  #observePanels(): void {
+    if (!this.#resizeObserver && typeof ResizeObserver !== 'undefined')
+      this.#resizeObserver = new ResizeObserver((entries) => {
+        for (const entry of entries) {
+          const item = this.#observed.get(entry.target);
+          if (item?.expanded)
+            this.#heights.set(
+              item,
+              entry.borderBoxSize?.[0]?.blockSize ?? entry.contentRect.height,
+            );
+        }
+        this.#flushMeasurements();
+      });
+    for (const [target, item] of this.#observed) {
+      if (
+        !item.expanded ||
+        !item.isConnected ||
+        this.measureStrategy !== 'resize-observer'
+      ) {
+        this.#resizeObserver?.unobserve(target);
+        this.#observed.delete(target);
+      }
+    }
+    if (this.measureStrategy !== 'resize-observer') return;
+    for (const item of this.getItems()) {
+      const body = item.shadowRoot?.querySelector('.panel-content');
+      if (item.expanded && body && !this.#observed.has(body)) {
+        this.#observed.set(body, item);
+        this.#resizeObserver?.observe(body);
+      }
+    }
+  }
+  declare hashLinking: boolean;
+  declare closeChildrenOnCollapse: boolean;
+  declare staggerDelay: number;
+  declare maxStaggerTotal: number;
+  #bulkGeneration = 0;
+  #cancelStagger?: () => void;
+  #pendingGuards = new Map<WarAccordionItem, Promise<void>>();
+  #guardVersions = new Map<WarAccordionItem, number>();
+  #path(): string[] {
+    const parent =
+      this.parentElement?.closest<WarAccordionItem>('war-accordion-item');
+    const owner =
+      parent?.parentElement?.closest<WarAccordion>('war-accordion-list');
+    return parent
+      ? [...((owner ? owner.#path() : []) ?? []), parent.value]
+      : [];
+  }
+  #storageKey(): string {
+    const path = this.#path();
+    return path.length
+      ? `${this.persistKey}/${path.map(encodeURIComponent).join('/')}`
+      : this.persistKey;
+  }
   /** Storage key; open values are saved there and restored on load. */
   declare persistKey: string;
   declare persistStorage: 'local' | 'session';
@@ -293,6 +539,60 @@ export class WarAccordion extends WarElement {
     this.easing = 'ease';
     this.fade = false;
     this.childrenField = 'children';
+    this.contentRendering = undefined;
+    this.keepAlive = false;
+    this.keepAliveInclude = [];
+    this.keepAliveExclude = [];
+    this.deferMount = 'none';
+    this.deferMountTimeout = 100;
+    this.prefetchOn = [];
+    this.prefetchDelay = 100;
+    for (const name of [
+      'pointerover',
+      'pointerout',
+      'focusin',
+      'focusout',
+      'touchstart',
+    ])
+      this.addEventListener(name, this.#intent);
+    this.addEventListener('war-collapse-end', (event) => {
+      const item = event.composedPath()[0];
+      if (
+        !(item instanceof WarAccordionItem) ||
+        !this.getItems().includes(item)
+      )
+        return;
+      if (
+        this.#evicted.has(item.value) ||
+        (this.keepAlive && !this.#cacheable(item))
+      ) {
+        item.purge();
+        this.#evicted.delete(item.value);
+      }
+    });
+    this.animationStrategy = 'height';
+    this.scrollAnchoring = true;
+    this.scrollIntoViewOnExpand = false;
+    this.measureStrategy = 'resize-observer';
+    this.heightTransition = 'auto-animate';
+    this.addEventListener('war-expand-start', (event) => {
+      if (
+        !this.getItems().includes(event.composedPath()[0] as WarAccordionItem)
+      )
+        return;
+      this.#observePanels();
+      if (
+        this.animationStrategy !== 'compositor' &&
+        (this.measureStrategy === 'once' ||
+          typeof ResizeObserver === 'undefined')
+      )
+        this.remeasure();
+    });
+    this.addEventListener('war-collapse-end', () => this.#observePanels());
+    this.hashLinking = false;
+    this.closeChildrenOnCollapse = false;
+    this.staggerDelay = 0;
+    this.maxStaggerTotal = 1000;
     this.hashSync = false;
     this.persistKey = '';
     this.persistStorage = 'local';
@@ -351,14 +651,22 @@ export class WarAccordion extends WarElement {
 
   /** Arrow keys, Home and End move between the headers of this accordion. */
   #navigate = (event: KeyboardEvent): void => {
+    if (event.isComposing) return;
     const path = event.composedPath();
     const from = path[0];
-    if (!(from instanceof HTMLButtonElement)) return;
-    if (from.getAttribute('part') !== 'trigger') return;
+    if (!(from instanceof HTMLElement)) return;
+    if (
+      from.getAttribute('part') !== 'trigger' &&
+      !from.matches(
+        '[warAccordionTrigger], [war-accordion-trigger], [data-war-accordion-trigger]',
+      )
+    )
+      return;
     const items = this.getItems().filter(
       (item) => !item.disabled && !item.hidden,
     );
-    const index = items.findIndex((item) => path.includes(item));
+    const owner = path.find((node) => node instanceof WarAccordionItem);
+    const index = items.findIndex((item) => item === owner);
     if (index < 0 || event.defaultPrevented) return;
     const next = {
       ArrowDown: (index + 1) % items.length,
@@ -417,34 +725,94 @@ export class WarAccordion extends WarElement {
     return this.#method(value, !this.isExpanded(value), options);
   }
 
-  /** Opens every enabled item. Does nothing in single mode. */
+  /** Opens enabled items; single mode is a no-op. Await for transitions/guards. */
   expandAll(
-    options: { includeDisabled?: boolean } = {},
-  ): WarAccordionBulkResult {
+    options: { includeDisabled?: boolean; deep?: boolean } = {},
+  ): WarAccordionBulkResult & PromiseLike<WarAccordionBulkResult> {
     return this.#bulk(true, options);
   }
-
-  /** Closes every enabled item, keeping one open when not collapsible. */
+  /** Closes enabled items. Deep operations visit each nested owner separately. */
   collapseAll(
-    options: { includeDisabled?: boolean } = {},
-  ): WarAccordionBulkResult {
+    options: { includeDisabled?: boolean; deep?: boolean } = {},
+  ): WarAccordionBulkResult & PromiseLike<WarAccordionBulkResult> {
     return this.#bulk(false, options);
   }
-
   #bulk(
     open: boolean,
-    options: { includeDisabled?: boolean },
-  ): WarAccordionBulkResult {
+    options: { includeDisabled?: boolean; deep?: boolean },
+  ): WarAccordionBulkResult & PromiseLike<WarAccordionBulkResult> {
     const result: WarAccordionBulkResult = { changed: [], blocked: [] };
-    if (open && this.expandMode !== 'multiple') return result;
+    const generation = ++this.#bulkGeneration;
+    this.#cancelStagger?.();
     for (const item of this.getItems()) {
-      if (item.disabled && !options.includeDisabled) continue;
-      const { status } = this.#request(item, open, 'api');
-      if (status === 'opened' || status === 'closed')
-        result.changed.push(item.value);
-      else if (status === 'blocked') result.blocked.push(item.value);
+      this.#guardVersions.set(item, (this.#guardVersions.get(item) ?? 0) + 1);
+      item.pending = false;
     }
-    return result;
+    const items =
+      open && this.expandMode !== 'multiple'
+        ? []
+        : this.getItems().filter(
+            (item) =>
+              (!item.disabled || options.includeDisabled) &&
+              item.expanded !== open,
+          );
+    const reduced = window.matchMedia?.(
+      '(prefers-reduced-motion: reduce)',
+    ).matches;
+    const delay = reduced
+      ? 0
+      : Math.max(
+          0,
+          Math.min(
+            this.staggerDelay,
+            this.maxStaggerTotal / Math.max(1, items.length - 1),
+          ),
+        );
+    const transitions: Promise<void>[] = [];
+    const run = async (): Promise<WarAccordionBulkResult> => {
+      for (const [index, item] of items.entries()) {
+        if (index && delay)
+          await new Promise<void>((resolve) => {
+            const timer = setTimeout(resolve, delay);
+            this.#cancelStagger = () => {
+              clearTimeout(timer);
+              resolve();
+            };
+          });
+        if (generation !== this.#bulkGeneration || !this.isConnected) break;
+        const response = this.#request(item, open, 'api');
+        if (response.status === 'pending')
+          await new Promise<void>((resolve) => {
+            this.#cancelStagger = resolve;
+            void this.#pendingGuards.get(item)?.then(resolve);
+          });
+        if (generation !== this.#bulkGeneration) break;
+        if (item.expanded === open) result.changed.push(item.value);
+        else result.blocked.push(item.value);
+        transitions.push(item.updateComplete.then(() => item.transitionEnd()));
+      }
+      if (options.deep && generation === this.#bulkGeneration) {
+        for (const item of this.getItems()) {
+          const nested = [
+            ...item.querySelectorAll<WarAccordion>('war-accordion-list'),
+          ].filter(
+            (list) =>
+              list.parentElement?.closest('war-accordion-item') === item,
+          );
+          await Promise.all(
+            nested.map((list) =>
+              open ? list.expandAll(options) : list.collapseAll(options),
+            ),
+          );
+        }
+      }
+      await Promise.all(transitions);
+      return { changed: result.changed, blocked: result.blocked };
+    };
+    const completion = run();
+    return Object.defineProperty(result, 'then', {
+      value: completion.then.bind(completion),
+    }) as WarAccordionBulkResult & PromiseLike<WarAccordionBulkResult>;
   }
 
   /** Snapshot of the open values and the item values. */
@@ -671,8 +1039,11 @@ export class WarAccordion extends WarElement {
     const verdict = this.guard?.(detail);
     if (verdict instanceof Promise) {
       item.pending = true;
-      verdict.then(
+      const version = (this.#guardVersions.get(item) ?? 0) + 1;
+      this.#guardVersions.set(item, version);
+      const task = verdict.then(
         (allowed) => {
+          if (this.#guardVersions.get(item) !== version) return;
           item.pending = false;
           if (allowed) commit();
         },
@@ -685,6 +1056,7 @@ export class WarAccordion extends WarElement {
           });
         },
       );
+      this.#pendingGuards.set(item, task);
       return { status: 'pending' };
     }
     if (verdict === false) return { status: 'blocked' };
@@ -697,7 +1069,14 @@ export class WarAccordion extends WarElement {
     items.forEach((item, index) => {
       const open = values.includes(item.value);
       if (item.expanded === open) return;
+      item.animationStrategy = this.animationStrategy;
+      item.scrollIntoViewOnExpand = this.scrollIntoViewOnExpand;
       item.expanded = open;
+      if (!open && this.closeChildrenOnCollapse)
+        for (const nested of item.querySelectorAll<WarAccordion>(
+          'war-accordion-list',
+        ))
+          void nested.collapseAll({ deep: true });
       this.emit<WarAccordionChangeDetail>(
         open ? 'item-expand' : 'item-collapse',
         { value: item.value, index, expanded: open, source },
@@ -711,8 +1090,15 @@ export class WarAccordion extends WarElement {
   /** Writes the open values to the hash and to storage. */
   #publish(values: readonly string[], source: WarAccordionSource): void {
     const open = [...values];
-    if (this.hashSync && typeof location !== 'undefined') {
-      const hash = open.map(encodeURIComponent).join(',');
+    if (
+      (this.hashSync || this.hashLinking) &&
+      typeof location !== 'undefined'
+    ) {
+      const hash = open
+        .map((value) =>
+          [...this.#path(), value].map(encodeURIComponent).join('/'),
+        )
+        .join(',');
       try {
         const url = hash ? `#${hash}` : location.pathname + location.search;
         if (source === 'user') history.pushState(null, '', url);
@@ -726,7 +1112,7 @@ export class WarAccordion extends WarElement {
       try {
         const store =
           this.persistStorage === 'session' ? sessionStorage : localStorage;
-        store.setItem(this.persistKey, JSON.stringify(open));
+        store.setItem(this.#storageKey(), JSON.stringify(open));
       } catch {
         // Storage can be unavailable or full.
       }
@@ -734,27 +1120,51 @@ export class WarAccordion extends WarElement {
   }
 
   #fromHash = (): void => {
-    if (!this.hashSync) return;
-    const known = this.getItems().map((item) => item.value);
-    const wanted = location.hash
-      .slice(1)
-      .split(',')
-      .filter(Boolean)
-      .map(decodeURIComponent)
-      .filter((value) => known.includes(value));
-    const next = this.expandMode === 'multiple' ? wanted : wanted.slice(0, 1);
-    this.#apply(next, 'hash');
+    if (!this.hashSync && !this.hashLinking) return;
+    let paths: string[][];
+    try {
+      paths = location.hash
+        .slice(1)
+        .split(',')
+        .filter(Boolean)
+        .map((value) => value.split('/').map(decodeURIComponent));
+    } catch {
+      return;
+    }
+    const reveal = async (
+      list: WarAccordion,
+      path: string[],
+    ): Promise<void> => {
+      const item = list.#find(path[0] ?? '');
+      if (!item) return;
+      const result = list.#request(item, true, 'hash');
+      if (result.status === 'pending') await list.#pendingGuards.get(item);
+      if (!item.expanded) return;
+      await item.updateComplete;
+      if (path.length === 1) item.scrollIntoView?.({ block: 'nearest' });
+      else
+        for (const nested of item.querySelectorAll<WarAccordion>(
+          'war-accordion-list',
+        )) {
+          if (nested.parentElement?.closest('war-accordion-item') === item) {
+            await nested.updateComplete;
+            await reveal(nested, path.slice(1));
+          }
+        }
+    };
+    if (!this.#path().length) for (const path of paths) void reveal(this, path);
   };
 
   async #restore(): Promise<void> {
-    if (this.hashSync && location.hash.length > 1) return this.#fromHash();
+    if ((this.hashSync || this.hashLinking) && location.hash.length > 1)
+      return this.#fromHash();
     let saved: string[] | null = null;
     try {
       if (this.persistence) saved = await this.persistence.load();
       else if (this.persistKey) {
         const store =
           this.persistStorage === 'session' ? sessionStorage : localStorage;
-        const raw = store.getItem(this.persistKey);
+        const raw = store.getItem(this.#storageKey());
         saved = raw ? (JSON.parse(raw) as string[]) : null;
       }
     } catch {
@@ -777,6 +1187,17 @@ export class WarAccordion extends WarElement {
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    this.#resizeObserver?.disconnect();
+    this.#observed.clear();
+    cancelAnimationFrame(this.#measureFrame);
+    this.#measureFrame = 0;
+    this.#heights.clear();
+    ++this.#bulkGeneration;
+    this.#cancelStagger?.();
+    this.#deferCancel?.();
+    this.#intersection?.disconnect();
+    for (const timer of this.#intentTimers.values()) clearTimeout(timer);
+    this.#intentTimers.clear();
     window.removeEventListener('hashchange', this.#fromHash);
     window.removeEventListener('popstate', this.#fromHash);
   }
@@ -800,6 +1221,16 @@ export class WarAccordion extends WarElement {
     const items = this.getItems();
     this.count = items.length;
     for (const item of items) {
+      item.animationStrategy = this.animationStrategy;
+      item.scrollIntoViewOnExpand = this.scrollIntoViewOnExpand;
+      item.toggleAttribute('data-scroll-anchoring', this.scrollAnchoring);
+      item.toggleAttribute(
+        'data-instant-height',
+        this.heightTransition === 'instant',
+      );
+      if (this.contentRendering) item.contentRendering = this.contentRendering;
+      if (this.keepAlive)
+        item.mount = this.#cacheable(item) ? 'lazy' : 'unmount';
       item.value ||= `war-accordion-${++generated}`;
       if (this.#seen.has(item)) continue;
       this.#seen.add(item);
@@ -1271,6 +1702,9 @@ export class WarAccordion extends WarElement {
     if (changed.has('filterPredicate')) this.#force = 'predicate';
     this.#sync();
     this.#runFilter();
+    this.#observePanels();
+    if (changed.has('deferMount') || changed.has('deferMountTimeout'))
+      void this.updateComplete.then(() => this.#scheduleMounts());
   }
 
   override render() {

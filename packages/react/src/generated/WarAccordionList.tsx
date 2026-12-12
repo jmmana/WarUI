@@ -45,7 +45,24 @@ type NativeElement = HTMLElement & {
   easing?: string;
   fade?: boolean;
   childrenField?: string;
+  contentRendering?: 'eager' | 'lazy' | 'lazy-unmount' | undefined;
+  keepAlive?: boolean;
+  keepAliveInclude?: string[];
+  keepAliveExclude?: string[];
+  deferMount?: 'none' | 'idle' | 'visible' | 'delay';
+  deferMountTimeout?: number;
+  prefetchOn?: ('hover' | 'focus' | 'touchstart')[];
+  prefetchDelay?: number;
   hashSync?: boolean;
+  animationStrategy?: 'height' | 'compositor';
+  scrollAnchoring?: boolean;
+  scrollIntoViewOnExpand?: boolean;
+  measureStrategy?: 'resize-observer' | 'once';
+  heightTransition?: 'auto-animate' | 'instant';
+  hashLinking?: boolean;
+  closeChildrenOnCollapse?: boolean;
+  staggerDelay?: number;
+  maxStaggerTotal?: number;
   persistKey?: string;
   persistStorage?: 'local' | 'session';
   persistence?: WarAccordionPersistence | undefined;
@@ -116,7 +133,24 @@ export interface WarAccordionListProps extends Omit<
   | 'easing'
   | 'fade'
   | 'childrenField'
+  | 'contentRendering'
+  | 'keepAlive'
+  | 'keepAliveInclude'
+  | 'keepAliveExclude'
+  | 'deferMount'
+  | 'deferMountTimeout'
+  | 'prefetchOn'
+  | 'prefetchDelay'
   | 'hashSync'
+  | 'animationStrategy'
+  | 'scrollAnchoring'
+  | 'scrollIntoViewOnExpand'
+  | 'measureStrategy'
+  | 'heightTransition'
+  | 'hashLinking'
+  | 'closeChildrenOnCollapse'
+  | 'staggerDelay'
+  | 'maxStaggerTotal'
   | 'persistKey'
   | 'persistStorage'
   | 'persistence'
@@ -185,7 +219,24 @@ export interface WarAccordionListProps extends Omit<
   easing?: string;
   fade?: boolean;
   childrenField?: string;
+  contentRendering?: 'eager' | 'lazy' | 'lazy-unmount' | undefined;
+  keepAlive?: boolean;
+  keepAliveInclude?: string[];
+  keepAliveExclude?: string[];
+  deferMount?: 'none' | 'idle' | 'visible' | 'delay';
+  deferMountTimeout?: number;
+  prefetchOn?: ('hover' | 'focus' | 'touchstart')[];
+  prefetchDelay?: number;
   hashSync?: boolean;
+  animationStrategy?: 'height' | 'compositor';
+  scrollAnchoring?: boolean;
+  scrollIntoViewOnExpand?: boolean;
+  measureStrategy?: 'resize-observer' | 'once';
+  heightTransition?: 'auto-animate' | 'instant';
+  hashLinking?: boolean;
+  closeChildrenOnCollapse?: boolean;
+  staggerDelay?: number;
+  maxStaggerTotal?: number;
   persistKey?: string;
   persistStorage?: 'local' | 'session';
   persistence?: WarAccordionPersistence | undefined;
@@ -264,7 +315,24 @@ export const WarAccordionList = forwardRef<HTMLElement, WarAccordionListProps>(
       easing,
       fade,
       childrenField,
+      contentRendering,
+      keepAlive,
+      keepAliveInclude,
+      keepAliveExclude,
+      deferMount,
+      deferMountTimeout,
+      prefetchOn,
+      prefetchDelay,
       hashSync,
+      animationStrategy,
+      scrollAnchoring,
+      scrollIntoViewOnExpand,
+      measureStrategy,
+      heightTransition,
+      hashLinking,
+      closeChildrenOnCollapse,
+      staggerDelay,
+      maxStaggerTotal,
       persistKey,
       persistStorage,
       persistence,
@@ -344,7 +412,32 @@ export const WarAccordionList = forwardRef<HTMLElement, WarAccordionListProps>(
       if (easing !== undefined) node.easing = easing;
       if (fade !== undefined) node.fade = fade;
       if (childrenField !== undefined) node.childrenField = childrenField;
+      if (contentRendering !== undefined)
+        node.contentRendering = contentRendering;
+      if (keepAlive !== undefined) node.keepAlive = keepAlive;
+      if (keepAliveInclude !== undefined)
+        node.keepAliveInclude = keepAliveInclude;
+      if (keepAliveExclude !== undefined)
+        node.keepAliveExclude = keepAliveExclude;
+      if (deferMount !== undefined) node.deferMount = deferMount;
+      if (deferMountTimeout !== undefined)
+        node.deferMountTimeout = deferMountTimeout;
+      if (prefetchOn !== undefined) node.prefetchOn = prefetchOn;
+      if (prefetchDelay !== undefined) node.prefetchDelay = prefetchDelay;
       if (hashSync !== undefined) node.hashSync = hashSync;
+      if (animationStrategy !== undefined)
+        node.animationStrategy = animationStrategy;
+      if (scrollAnchoring !== undefined) node.scrollAnchoring = scrollAnchoring;
+      if (scrollIntoViewOnExpand !== undefined)
+        node.scrollIntoViewOnExpand = scrollIntoViewOnExpand;
+      if (measureStrategy !== undefined) node.measureStrategy = measureStrategy;
+      if (heightTransition !== undefined)
+        node.heightTransition = heightTransition;
+      if (hashLinking !== undefined) node.hashLinking = hashLinking;
+      if (closeChildrenOnCollapse !== undefined)
+        node.closeChildrenOnCollapse = closeChildrenOnCollapse;
+      if (staggerDelay !== undefined) node.staggerDelay = staggerDelay;
+      if (maxStaggerTotal !== undefined) node.maxStaggerTotal = maxStaggerTotal;
       if (persistKey !== undefined) node.persistKey = persistKey;
       if (persistStorage !== undefined) node.persistStorage = persistStorage;
       if (persistence !== undefined) node.persistence = persistence;

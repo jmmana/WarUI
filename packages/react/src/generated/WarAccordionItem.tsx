@@ -37,6 +37,8 @@ type NativeElement = HTMLElement & {
   footerAlign?: 'start' | 'center' | 'end' | 'space-between';
   showFooterDivider?: boolean;
   trigger?: WarAccordionTrigger;
+  toggleIgnoreSelector?: string;
+  triggerElement?: HTMLElement | undefined;
   triggerZone?: WarAccordionTriggerZone;
   hoverDelay?: number;
   duration?: number | undefined;
@@ -44,6 +46,9 @@ type NativeElement = HTMLElement & {
   accent?: string;
   ready?: boolean;
   mount?: WarAccordionItemMount;
+  animationStrategy?: 'height' | 'compositor';
+  scrollIntoViewOnExpand?: boolean;
+  contentRendering?: 'eager' | 'lazy' | 'lazy-unmount' | undefined;
   contentHtml?: string;
   loader?: WarAccordionLoader | undefined;
   renderContent?: WarAccordionContentRenderer | undefined;
@@ -73,6 +78,8 @@ export interface WarAccordionItemProps extends Omit<
   | 'footerAlign'
   | 'showFooterDivider'
   | 'trigger'
+  | 'toggleIgnoreSelector'
+  | 'triggerElement'
   | 'triggerZone'
   | 'hoverDelay'
   | 'duration'
@@ -80,6 +87,9 @@ export interface WarAccordionItemProps extends Omit<
   | 'accent'
   | 'ready'
   | 'mount'
+  | 'animationStrategy'
+  | 'scrollIntoViewOnExpand'
+  | 'contentRendering'
   | 'contentHtml'
   | 'loader'
   | 'renderContent'
@@ -114,6 +124,8 @@ export interface WarAccordionItemProps extends Omit<
   footerAlign?: 'start' | 'center' | 'end' | 'space-between';
   showFooterDivider?: boolean;
   trigger?: WarAccordionTrigger;
+  toggleIgnoreSelector?: string;
+  triggerElement?: HTMLElement | undefined;
   triggerZone?: WarAccordionTriggerZone;
   hoverDelay?: number;
   duration?: number | undefined;
@@ -121,6 +133,9 @@ export interface WarAccordionItemProps extends Omit<
   accent?: string;
   ready?: boolean;
   mount?: WarAccordionItemMount;
+  animationStrategy?: 'height' | 'compositor';
+  scrollIntoViewOnExpand?: boolean;
+  contentRendering?: 'eager' | 'lazy' | 'lazy-unmount' | undefined;
   contentHtml?: string;
   loader?: WarAccordionLoader | undefined;
   renderContent?: WarAccordionContentRenderer | undefined;
@@ -159,6 +174,8 @@ export const WarAccordionItem = forwardRef<HTMLElement, WarAccordionItemProps>(
       footerAlign,
       showFooterDivider,
       trigger,
+      toggleIgnoreSelector,
+      triggerElement,
       triggerZone,
       hoverDelay,
       duration,
@@ -166,6 +183,9 @@ export const WarAccordionItem = forwardRef<HTMLElement, WarAccordionItemProps>(
       accent,
       ready,
       mount,
+      animationStrategy,
+      scrollIntoViewOnExpand,
+      contentRendering,
       contentHtml,
       loader,
       renderContent,
@@ -213,6 +233,9 @@ export const WarAccordionItem = forwardRef<HTMLElement, WarAccordionItemProps>(
       if (showFooterDivider !== undefined)
         node.showFooterDivider = showFooterDivider;
       if (trigger !== undefined) node.trigger = trigger;
+      if (toggleIgnoreSelector !== undefined)
+        node.toggleIgnoreSelector = toggleIgnoreSelector;
+      if (triggerElement !== undefined) node.triggerElement = triggerElement;
       if (triggerZone !== undefined) node.triggerZone = triggerZone;
       if (hoverDelay !== undefined) node.hoverDelay = hoverDelay;
       if (duration !== undefined) node.duration = duration;
@@ -220,6 +243,12 @@ export const WarAccordionItem = forwardRef<HTMLElement, WarAccordionItemProps>(
       if (accent !== undefined) node.accent = accent;
       if (ready !== undefined) node.ready = ready;
       if (mount !== undefined) node.mount = mount;
+      if (animationStrategy !== undefined)
+        node.animationStrategy = animationStrategy;
+      if (scrollIntoViewOnExpand !== undefined)
+        node.scrollIntoViewOnExpand = scrollIntoViewOnExpand;
+      if (contentRendering !== undefined)
+        node.contentRendering = contentRendering;
       if (contentHtml !== undefined) node.contentHtml = contentHtml;
       if (loader !== undefined) node.loader = loader;
       if (renderContent !== undefined) node.renderContent = renderContent;
