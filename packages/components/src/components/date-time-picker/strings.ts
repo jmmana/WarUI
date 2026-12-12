@@ -10,6 +10,9 @@ export type WarDateTimePickerMessages = Record<
 
 const en: WarDateTimePickerMessages = {
   now: 'Now',
+  noOptions: 'No times available',
+  checking: 'Checking this time…',
+  retry: 'Retry',
   time: 'Time',
   hours: 'Hours',
   minutes: 'Minutes',

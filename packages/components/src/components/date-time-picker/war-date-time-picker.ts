@@ -201,6 +201,19 @@ import {
   withMeridiemPosition,
   withSeparator,
 } from './format-options.js';
+import {
+  clockText,
+  constraintPreset,
+  disabledByLists,
+  minutesOfText,
+  resolveRelativeTime,
+  runTimeValidators,
+  TimeAsyncCheck,
+  type WarDateTimePickerAsyncTimeValidator,
+  type WarDateTimePickerConstraintPreset,
+  type WarDateTimePickerTimeError,
+  type WarDateTimePickerTimeValidator,
+} from './time-rules.js';
 import { timePanelStyles } from './time-panel-styles.js';
 import { TimePanelController } from './time-panel-controller.js';
 import type { TimeParts } from './time-panel.js';
@@ -518,6 +531,30 @@ export class WarDateTimePicker extends WarElement {
     editFocused: { state: true },
     parseAnyDigits: { type: Boolean, attribute: 'parse-any-digits' },
     nowFallback: { attribute: 'now-fallback' },
+    disabledHours: { attribute: false },
+    disabledMinutes: { attribute: false },
+    disabledSeconds: { attribute: false },
+    constraintPreset: { attribute: 'constraint-preset' },
+    presetOverrides: { attribute: false },
+    allowOvernight: { type: Boolean, attribute: 'allow-overnight' },
+    overnightListOrder: { attribute: 'overnight-list-order' },
+    timeValidators: { attribute: false },
+    stopOnFirstError: { type: Boolean, attribute: 'stop-on-first-error' },
+    asyncTimeValidator: { attribute: false },
+    asyncDebounce: { type: Number, attribute: 'async-debounce' },
+    asyncFailure: { attribute: 'async-failure' },
+    submitWhilePending: { attribute: 'submit-while-pending' },
+    linkedTo: { attribute: 'linked-to' },
+    minDuration: { attribute: 'min-duration' },
+    maxDuration: { attribute: 'max-duration' },
+    autoAdjustEnd: { type: Boolean, attribute: 'auto-adjust-end' },
+    relativeRefreshInterval: {
+      type: Number,
+      attribute: 'relative-refresh-interval',
+    },
+    disabledOptionMode: { attribute: 'disabled-option-mode' },
+    emptyListMessage: { attribute: 'empty-list-message' },
+    pendingTick: { state: true },
     formatter: { attribute: false },
     parser: { attribute: false },
     timeViews: { attribute: false },
@@ -1249,6 +1286,43 @@ export class WarDateTimePicker extends WarElement {
   declare nowRounding: 'none' | 'step';
   /** Time panel as scrolling columns or a single list of slots. */
   declare timeView: WarDateTimePickerTimeView;
+  /** Hours (0-23) that cannot be chosen, whatever the display format. */
+  declare disabledHours: number[] | undefined;
+  declare disabledMinutes: number[] | undefined;
+  declare disabledSeconds: number[] | undefined;
+  /** Name of a constraint preset: `business`, `extended`, `retail` or one you registered. */
+  declare constraintPreset: string | undefined;
+  /** Preset fields replaced one by one (explicit properties still win). */
+  declare presetOverrides: WarDateTimePickerConstraintPreset | undefined;
+  /** A minTime after maxTime is a window across midnight. */
+  declare allowOvernight: boolean | undefined;
+  /** `from-min` starts the hour list at minTime and continues through midnight. */
+  declare overnightListOrder: 'clock' | 'from-min' | undefined;
+  /** Custom checks of the chosen time, run after the built-in constraints pass. */
+  declare timeValidators: WarDateTimePickerTimeValidator[] | undefined;
+  /** Report only the first custom failure. */
+  declare stopOnFirstError: boolean | undefined;
+  /** Server-style check of the chosen time (latest only, abortable). */
+  declare asyncTimeValidator: WarDateTimePickerAsyncTimeValidator | undefined;
+  declare asyncDebounce: number;
+  /** `allow` keeps a failed check from blocking; `block` treats it as invalid. */
+  declare asyncFailure: 'allow' | 'block';
+  /** `block` keeps the form invalid until the pending check ends. */
+  declare submitWhilePending: 'allow' | 'block';
+  /** Id (or element) of the start picker this end picker follows. */
+  declare linkedTo: string | HTMLElement | undefined;
+  /** Shortest and longest duration after the linked start, `HH:mm` or ISO 8601. */
+  declare minDuration: string | undefined;
+  declare maxDuration: string | undefined;
+  /** Move the end when the start change would make it invalid, keeping the duration. */
+  declare autoAdjustEnd: boolean | undefined;
+  /** Milliseconds between re-evaluations of relative bounds such as `now+PT30M`. */
+  declare relativeRefreshInterval: number | undefined;
+  /** What a disabled option looks like: shown disabled, hidden, or disabled with its reason. */
+  declare disabledOptionMode:
+    'disable' | 'hide' | 'disable-with-reason' | undefined;
+  declare emptyListMessage: string | undefined;
+  declare private pendingTick: number;
   /** Custom display text; return undefined to use the built-in text. */
   declare formatter:
     | ((
@@ -1649,6 +1723,10 @@ export class WarDateTimePicker extends WarElement {
     this.stepperWrap = false;
     this.stepperCarry = false;
     this.nowFallback = 'none';
+    this.asyncDebounce = 300;
+    this.asyncFailure = 'allow';
+    this.submitWhilePending = 'block';
+    this.pendingTick = 0;
     this.showViewToggle = true;
     this.timeViewControlled = false;
     this.timePanel = new TimePanelController(this.panelHost());
@@ -2487,6 +2565,62 @@ export class WarDateTimePicker extends WarElement {
   private readonly availability = new AvailabilityStore(() => {
     this.requestUpdate();
   });
+  private readonly timeCheck = new TimeAsyncCheck(() => {
+    this.pendingTick++;
+    this.emit('validation-pending', { pending: this.timeCheck.pending });
+  });
+
+  /** True while an `asyncTimeValidator` check of the chosen time is running. */
+  get validationPending(): boolean {
+    return this.timeCheck.pending;
+  }
+
+  /** Checks the chosen time again after a failed async check. */
+  retryValidation(): void {
+    this.timeCheck.retry();
+    this.requestUpdate();
+  }
+
+  private errorCache: { key: string; list: WarDateTimePickerTimeError[] } = {
+    key: '',
+    list: [],
+  };
+
+  private timeValue() {
+    const wall = this.selectedWall();
+    if (wall === undefined) return null;
+    const t = wallParts(wall);
+    return {
+      hour: t.hour,
+      minute: t.minute,
+      second: t.second,
+      time: clockText(t.hour * 60 + t.minute),
+    };
+  }
+
+  /** Custom validator failures of the chosen time; built-in constraints are checked first. */
+  private timeErrors(): WarDateTimePickerTimeError[] {
+    const validators = this.timeValidators;
+    if (!validators?.length) return [];
+    const wall = this.selectedWall();
+    if (wall !== undefined && timeProblem(wall, this.constraints())) return [];
+    return runTimeValidators(
+      validators,
+      this.timeValue(),
+      this.formatLocale,
+      !!this.stopOnFirstError,
+    );
+  }
+
+  /** Every current error: the built-in one, else the custom ones. */
+  getErrors(): WarDateTimePickerTimeError[] {
+    const wall = this.selectedWall();
+    const late =
+      wall === undefined ? undefined : timeProblem(wall, this.constraints());
+    if (late) return [{ key: late.code, message: late.message }];
+    return this.timeErrors();
+  }
+
   private readonly asyncCheck = new AsyncCheck(() => {
     this.requestUpdate();
   });
@@ -2577,18 +2711,112 @@ export class WarDateTimePicker extends WarElement {
     return dayProblem(wall, this.rules())?.message;
   }
 
-  private constraints(): ConstraintSet {
+  private presetValues(): WarDateTimePickerConstraintPreset | undefined {
+    const name = this.constraintPreset;
+    const found = constraintPreset(name);
+    if (name && name !== 'none' && name !== 'custom' && !found)
+      this.warnOnce(
+        `preset-${name}`,
+        `WarDateTimePicker: unknown constraintPreset "${name}"; no constraints applied.`,
+      );
+    return found;
+  }
+
+  /** The linked start picker, if `linkedTo` names one. */
+  private linkedStart(): WarDateTimePicker | undefined {
+    const ref = this.linkedTo;
+    if (!ref) return undefined;
+    if (typeof ref !== 'string') return ref as WarDateTimePicker;
+    const root = this.getRootNode() as Document | ShadowRoot;
+    return (root.getElementById?.(ref) ?? undefined) as
+      WarDateTimePicker | undefined;
+  }
+
+  /** Minutes of the day of the chosen time, or undefined. */
+  getTimeMinutes(): number | undefined {
+    const wall = this.selectedWall();
+    if (wall === undefined) return undefined;
+    const t = wallParts(wall);
+    return t.hour * 60 + t.minute;
+  }
+
+  private linkedWindow():
+    { min: string; max: string | undefined; start: number } | undefined {
+    const start = this.linkedStart()?.getTimeMinutes();
+    if (start === undefined) return undefined;
+    const min = start + (minutesOfText(this.minDuration) ?? 0);
+    const span = minutesOfText(this.maxDuration);
+    const overnight = !!this.allowOvernight;
+    const clip = (m: number): number =>
+      overnight ? m : Math.min(1439, Math.max(0, m));
     return {
-      minTime: this.minTime,
-      maxTime: this.maxTime,
+      start,
+      min: clockText(clip(min)),
+      max: span === undefined ? undefined : clockText(clip(start + span)),
+    };
+  }
+
+  /** Constraints with the preset, relative bounds, link and lists folded in. */
+  private constraints(): ConstraintSet {
+    const preset = this.presetValues();
+    const over = this.presetOverrides ?? {};
+    const link = this.linkedWindow();
+    const now = this.nowWall();
+    const lists = disabledByLists(
+      {
+        hours: this.disabledHours,
+        minutes: this.disabledMinutes,
+        seconds: this.withSeconds ? this.disabledSeconds : undefined,
+      },
+      (message) => {
+        this.warnOnce(`lists-${message}`, `WarDateTimePicker: ${message}`);
+      },
+    );
+    if (this.disabledSeconds?.length && !this.withSeconds)
+      this.warnOnce(
+        'seconds-hidden',
+        'WarDateTimePicker: disabledSeconds is ignored while seconds are hidden.',
+      );
+    const own = this.isTimeDisabled;
+    return {
+      minTime:
+        link?.min ??
+        resolveRelativeTime(
+          this.minTime ?? over.minTime ?? preset?.minTime,
+          now,
+        ),
+      maxTime:
+        link === undefined
+          ? resolveRelativeTime(
+              this.maxTime ?? over.maxTime ?? preset?.maxTime,
+              now,
+            )
+          : (link.max ?? this.maxTime ?? over.maxTime ?? preset?.maxTime),
       minDateTime: this.minDateTime,
       maxDateTime: this.maxDateTime,
-      disabledTimes: this.disabledTimes,
-      isTimeDisabled: this.isTimeDisabled,
+      disabledTimes:
+        this.disabledTimes ?? over.disabledTimes ?? preset?.disabledTimes,
+      isTimeDisabled:
+        lists || own
+          ? (unit, value, date) =>
+              (lists?.(unit, value) ?? false) ||
+              (own?.(unit, value, date) ?? false)
+          : undefined,
       disablePast: this.disablePast,
       disableFuture: this.disableFuture,
       enabledDates: this.enabledDates,
+      allowOvernight:
+        this.allowOvernight ?? over.allowOvernight ?? preset?.allowOvernight,
     };
+  }
+
+  /** The minute step: the property, else the preset's. */
+  private get stepMinutes(): number | undefined {
+    return (
+      this.minuteStep ??
+      this.presetOverrides?.minuteStep ??
+      this.presetValues()?.minuteStep
+    );
   }
 
   /** Settings that contradict each other, so nothing could be picked. */
@@ -2727,7 +2955,13 @@ export class WarDateTimePicker extends WarElement {
       const wall = this.selectedWall();
       const late =
         wall === undefined ? undefined : timeProblem(wall, this.constraints());
-      if (late) return { reason: late.code, message: late.message };
+      if (late)
+        return {
+          reason: this.linkedStart() ? 'range-mismatch' : late.code,
+          message: late.message,
+        };
+      const custom = this.timeErrors()[0];
+      if (custom) return { reason: custom.key, message: custom.message };
     }
     for (const validator of this.validators ?? []) {
       const message = validator(day);
@@ -2735,6 +2969,11 @@ export class WarDateTimePicker extends WarElement {
     }
     if (this.asyncCheck.message)
       return { reason: 'async', message: this.asyncCheck.message };
+    const check = this.timeCheck;
+    if (check.message && (!check.failed || this.asyncFailure === 'block'))
+      return { reason: 'async', message: check.message };
+    if (check.pending && this.submitWhilePending === 'block')
+      return { reason: 'pending', message: 'Checking this time…' };
     return undefined;
   }
 
@@ -2794,6 +3033,7 @@ export class WarDateTimePicker extends WarElement {
   }
 
   private readonly onFocusIn = (): void => {
+    if (this.relativeTimer !== undefined) this.refreshRelative();
     if (this.editFormat && !this.editFocused) this.editFocused = true;
   };
 
@@ -3626,7 +3866,8 @@ export class WarDateTimePicker extends WarElement {
         this.snapTypedToStep === 'nearest' && this.precisionMode === undefined
           ? 'round'
           : this.precisionMode,
-      minuteStep: this.snapTypedToStep === 'none' ? undefined : this.minuteStep,
+      minuteStep:
+        this.snapTypedToStep === 'none' ? undefined : this.stepMinutes,
       min: this.min,
       max: this.max,
       outOfRange:
@@ -3818,7 +4059,7 @@ export class WarDateTimePicker extends WarElement {
       withSeconds: () => this.withSeconds,
       steps: () => ({
         hour: Math.max(1, this.hourStep),
-        minute: Math.max(1, this.minuteStep ?? 1),
+        minute: Math.max(1, this.stepMinutes ?? 1),
         second: Math.max(1, this.secondStep),
       }),
       locked: () => this.locked,
@@ -3863,6 +4104,14 @@ export class WarDateTimePicker extends WarElement {
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this.timePanel.dispose();
+    if (this.relativeTimer !== undefined) clearInterval(this.relativeTimer);
+    this.relativeTimer = undefined;
+    this.linkedSource?.removeEventListener(
+      'war-value-change',
+      this.onLinkedChange,
+    );
+    this.linkedSource = undefined;
+    this.timeCheck.cancel();
     this.scrollCleanup?.();
     this.scrollCleanup = undefined;
     this.dirObserver?.disconnect();
@@ -4201,6 +4450,15 @@ export class WarDateTimePicker extends WarElement {
       this.zones.changed(changed.get('displayTimeZone'));
     this.asyncCheck.run(this.selectedDay(), this.asyncValidator);
     this.syncTimeSlots(changed);
+    this.timeCheck.run(
+      this.mode === 'date' ? null : this.timeCheckKey(),
+      this.asyncTimeValidator,
+      this.asyncDebounce,
+    );
+    if (this.timeCheck.pending) this.setAttribute('aria-busy', 'true');
+    else this.removeAttribute('aria-busy');
+    this.syncLinked(changed);
+    this.syncRelativeTimer(changed);
     this.toggleAttribute('data-validating', this.asyncCheck.pending);
     this.loadPack();
     this.readUrl();
@@ -5370,7 +5628,7 @@ export class WarDateTimePicker extends WarElement {
         ? { meridiemAliases: this.meridiemParseAliases }
         : {}),
       segmentWrap: this.segmentWrap,
-      minuteStep: this.minuteStep ?? 1,
+      minuteStep: this.stepMinutes ?? 1,
       secondStep: this.secondStep,
       ...(this.pageStep === undefined ? {} : { pageStep: this.pageStep }),
       expandYear: (yy: number) =>
@@ -7087,23 +7345,71 @@ export class WarDateTimePicker extends WarElement {
     pick: (value: number) => void,
     unit?: WarDateTimePickerTimeUnit,
   ) {
+    const mode = this.disabledOptionMode ?? 'disable';
+    const blocked = (value: number): boolean =>
+      this.locked || this.timeBlocked(unit, value);
+    const shown =
+      mode === 'hide'
+        ? items.filter((item) => !this.timeBlocked(unit, item.value))
+        : items;
+    if (mode === 'hide' && shown.length === 0)
+      return html`<div
+        role="listbox"
+        class="column"
+        aria-label=${label}
+        data-empty
+      >
+        <span part="empty" role="status"
+          >${this.emptyListMessage ?? this.ui('noOptions', 'No times available')}</span
+        >
+      </div>`;
     return html`<div role="listbox" class="column" aria-label=${label}>
-      ${items.map(
+      ${shown.map(
         (item) =>
           html`<button
             type="button"
             role="option"
             aria-selected=${item.selected ? 'true' : 'false'}
             ?data-selected=${item.selected}
-            ?disabled=${this.locked || this.timeBlocked(unit, item.value)}
+            ?disabled=${blocked(item.value)}
             @click=${() => {
               pick(item.value);
             }}
           >
-            ${item.label}
+            ${item.label}${
+              mode === 'disable-with-reason' &&
+              this.timeBlocked(unit, item.value)
+                ? html` <small part="option-reason"
+                    >${this.blockedReason(unit, item.value)}</small
+                  >`
+                : nothing
+            }
           </button>`,
       )}
     </div>`;
+  }
+
+  /** Why a time option cannot be chosen, for `disable-with-reason`. */
+  private blockedReason(
+    unit: WarDateTimePickerTimeUnit | undefined,
+    value: number,
+  ): string {
+    if (!unit) return '';
+    const base = this.draft ?? this.selectedWall() ?? this.todayWall();
+    const at = new Date(base);
+    const h12 = this.hourCycle === 'h12';
+    if (unit === 'hour')
+      at.setUTCHours(
+        h12 ? (value % 12) + (at.getUTCHours() >= 12 ? 12 : 0) : value,
+      );
+    else if (unit === 'minute') at.setUTCMinutes(value);
+    else at.setUTCSeconds(value);
+    const rules = this.constraints();
+    const probe =
+      unit === 'hour'
+        ? at.getTime() - (at.getTime() % 3_600_000)
+        : at.getTime();
+    return timeProblem(probe, rules)?.message ?? '';
   }
 
   private timeBlocked(
@@ -7121,6 +7427,122 @@ export class WarDateTimePicker extends WarElement {
     else if (unit === 'minute') at.setUTCMinutes(value);
     else at.setUTCSeconds(value);
     return timeOptionBlocked(at.getTime(), unit, this.constraints());
+  }
+
+  private timeCheckKey(): string | null {
+    const value = this.timeValue();
+    return value === null
+      ? null
+      : `${value.time}:${String(value.second).padStart(2, '0')}`;
+  }
+
+  private linkedSource: WarDateTimePicker | undefined;
+  private lastDuration: number | undefined;
+  private readonly onLinkedChange = (): void => {
+    const start = this.linkedStart()?.getTimeMinutes();
+    const end = this.getTimeMinutes();
+    const window = this.linkedWindow();
+    if (
+      this.autoAdjustEnd &&
+      window &&
+      start !== undefined &&
+      end !== undefined
+    ) {
+      const wall = this.selectedWall();
+      if (wall !== undefined && timeProblem(wall, this.constraints())) {
+        const span = this.lastDuration ?? minutesOfText(this.minDuration) ?? 0;
+        const target = start + span;
+        const day = startOfDay(wall);
+        const next = day + (((target % 1440) + 1440) % 1440) * 60_000;
+        this.applyWall(next, 'api');
+        this.refresh();
+      }
+    } else if (start !== undefined && end !== undefined)
+      this.lastDuration = (((end - start) % 1440) + 1440) % 1440;
+    this.requestUpdate();
+  };
+  private readonly onSelfChange = (): void => {
+    const start = this.linkedStart()?.getTimeMinutes();
+    const end = this.getTimeMinutes();
+    if (start !== undefined && end !== undefined)
+      this.lastDuration = (((end - start) % 1440) + 1440) % 1440;
+  };
+
+  /** Listens to the linked start picker. */
+  private syncLinked(changed: PropertyValues<this>): void {
+    const source = this.linkedStart();
+    if (source === this.linkedSource && !changed.has('linkedTo')) return;
+    this.linkedSource?.removeEventListener(
+      'war-value-change',
+      this.onLinkedChange,
+    );
+    this.removeEventListener('war-value-change', this.onSelfChange);
+    this.linkedSource = source;
+    if (!source) return;
+    source.addEventListener('war-value-change', this.onLinkedChange);
+    this.addEventListener('war-value-change', this.onSelfChange);
+    this.onSelfChange();
+  }
+
+  private relativeTimer: ReturnType<typeof setInterval> | undefined;
+  private wasViolating = false;
+
+  /** Re-evaluates `now`-relative bounds on an interval and reports an elapsed value. */
+  private syncRelativeTimer(changed: PropertyValues<this>): void {
+    if (
+      !changed.has('relativeRefreshInterval') &&
+      !changed.has('minTime') &&
+      !changed.has('maxTime') &&
+      this.relativeTimer !== undefined
+    )
+      return;
+    if (this.relativeTimer !== undefined) clearInterval(this.relativeTimer);
+    this.relativeTimer = undefined;
+    const relative = [this.minTime, this.maxTime].some((t) =>
+      /^now/i.test(t ?? ''),
+    );
+    const every = this.relativeRefreshInterval;
+    if (!relative || !every || every <= 0) return;
+    this.relativeTimer = setInterval(() => {
+      this.refreshRelative();
+    }, every);
+  }
+
+  /** Evaluates relative constraints now (also called on open and focus). */
+  refreshRelative(): void {
+    const wall = this.selectedWall();
+    const problem =
+      wall === undefined ? undefined : timeProblem(wall, this.constraints());
+    if (problem && !this.wasViolating)
+      this.emit('constraint-violation', {
+        cause: 'time-elapsed',
+        code: problem.code,
+        value: this.getValue(),
+      });
+    this.wasViolating = !!problem;
+    this.requestUpdate();
+  }
+
+  private renderAsyncStatus() {
+    const check = this.timeCheck;
+    if (check.pending)
+      return html`<span part="pending" role="status" aria-live="polite"
+        >${this.ui('checking', 'Checking this time…')}</span
+      >`;
+    if (check.failed && check.message && this.asyncFailure === 'allow')
+      return html`<div part="async-note" role="status">
+        ${check.message}
+        <button
+          type="button"
+          part="retry"
+          @click=${() => {
+            this.retryValidation();
+          }}
+        >
+          ${this.ui('retry', 'Retry')}
+        </button>
+      </div>`;
+    return nothing;
   }
 
   /** Centres the selected slot when the list opens and warns about controls inside custom slots. */
@@ -7233,7 +7655,7 @@ export class WarDateTimePicker extends WarElement {
     const sel = this.draft ?? this.selectedWall();
     const t = sel === undefined ? undefined : wallParts(sel);
     const h12 = this.hourCycle === 'h12';
-    const step = Math.max(1, this.minuteStep ?? 1);
+    const step = Math.max(1, this.stepMinutes ?? 1);
     const pad = (n: number): string => String(n).padStart(2, '0');
     const hours = h12
       ? [12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((h) => ({
@@ -7250,6 +7672,20 @@ export class WarDateTimePicker extends WarElement {
             selected: t?.hour === i * Math.max(1, this.hourStep),
           }),
         );
+    const rules = this.constraints();
+    if (
+      !h12 &&
+      rules.allowOvernight &&
+      this.overnightListOrder === 'from-min' &&
+      rules.minTime &&
+      rules.maxTime &&
+      rules.minTime > rules.maxTime
+    ) {
+      const from = hours.findIndex(
+        (h) => h.value >= Math.floor((minutesOfText(rules.minTime) ?? 0) / 60),
+      );
+      if (from > 0) hours.push(...hours.splice(0, from));
+    }
     const minutes = Array.from({ length: Math.ceil(60 / step) }, (_, i) => ({
       label: pad(i * step),
       value: i * step,
@@ -7493,7 +7929,7 @@ export class WarDateTimePicker extends WarElement {
       wall = snapWall(
         wall,
         {
-          minute: this.minuteStep ?? 1,
+          minute: this.stepMinutes ?? 1,
           second: this.withSeconds ? this.secondStep : undefined,
         },
         this.stepRounding,
@@ -7504,7 +7940,7 @@ export class WarDateTimePicker extends WarElement {
     };
     if (!blocked(wall)) return wall;
     if (this.nowFallback !== 'nearest') return undefined;
-    const size = Math.max(1, this.minuteStep ?? 1) * 60_000;
+    const size = Math.max(1, this.stepMinutes ?? 1) * 60_000;
     const day = startOfDay(wall);
     for (let i = 1; i <= (24 * 60 * 60_000) / size; i++)
       for (const dir of [-1, 1]) {
@@ -7936,7 +8372,8 @@ export class WarDateTimePicker extends WarElement {
             </div>`
           : nothing
       }
-      ${this.zones.render()} ${this.renderComparison()} ${error} ${live}`;
+      ${this.zones.render()} ${this.renderComparison()} ${error}
+      ${this.renderAsyncStatus()} ${live}`;
     if (!popup)
       return html`<div
         part="inline"

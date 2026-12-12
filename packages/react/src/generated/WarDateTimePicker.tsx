@@ -2,10 +2,12 @@
 'use client';
 import '@warlockcode/warui/components/date-time-picker/war-date-time-picker';
 import type {
+  WarDateTimePickerAsyncTimeValidator,
   WarDateTimePickerAsyncValidator,
   WarDateTimePickerBadge,
   WarDateTimePickerCellContext,
   WarDateTimePickerCollisionPadding,
+  WarDateTimePickerConstraintPreset,
   WarDateTimePickerDisabledRange,
   WarDateTimePickerDisabledTime,
   WarDateTimePickerFormatContext,
@@ -28,6 +30,7 @@ import type {
   WarDateTimePickerSlotContext,
   WarDateTimePickerStepRounding,
   WarDateTimePickerTimeUnit,
+  WarDateTimePickerTimeValidator,
   WarDateTimePickerTimeView,
   WarDateTimePickerValidator,
   WarDateTimePickerValueMode,
@@ -195,6 +198,26 @@ type NativeElement = HTMLElement & {
   nowLabel?: string | undefined;
   nowRounding?: 'none' | 'step';
   timeView?: WarDateTimePickerTimeView;
+  disabledHours?: number[] | undefined;
+  disabledMinutes?: number[] | undefined;
+  disabledSeconds?: number[] | undefined;
+  constraintPreset?: string | undefined;
+  presetOverrides?: WarDateTimePickerConstraintPreset | undefined;
+  allowOvernight?: boolean | undefined;
+  overnightListOrder?: 'clock' | 'from-min' | undefined;
+  timeValidators?: WarDateTimePickerTimeValidator[] | undefined;
+  stopOnFirstError?: boolean | undefined;
+  asyncTimeValidator?: WarDateTimePickerAsyncTimeValidator | undefined;
+  asyncDebounce?: number;
+  asyncFailure?: 'allow' | 'block';
+  submitWhilePending?: 'allow' | 'block';
+  linkedTo?: string | HTMLElement | undefined;
+  minDuration?: string | undefined;
+  maxDuration?: string | undefined;
+  autoAdjustEnd?: boolean | undefined;
+  relativeRefreshInterval?: number | undefined;
+  disabledOptionMode?: 'disable' | 'hide' | 'disable-with-reason' | undefined;
+  emptyListMessage?: string | undefined;
   formatter?:
     | ((
         value: Date,
@@ -619,6 +642,26 @@ export interface WarDateTimePickerProps extends Omit<
   | 'nowLabel'
   | 'nowRounding'
   | 'timeView'
+  | 'disabledHours'
+  | 'disabledMinutes'
+  | 'disabledSeconds'
+  | 'constraintPreset'
+  | 'presetOverrides'
+  | 'allowOvernight'
+  | 'overnightListOrder'
+  | 'timeValidators'
+  | 'stopOnFirstError'
+  | 'asyncTimeValidator'
+  | 'asyncDebounce'
+  | 'asyncFailure'
+  | 'submitWhilePending'
+  | 'linkedTo'
+  | 'minDuration'
+  | 'maxDuration'
+  | 'autoAdjustEnd'
+  | 'relativeRefreshInterval'
+  | 'disabledOptionMode'
+  | 'emptyListMessage'
   | 'formatter'
   | 'parser'
   | 'timeViews'
@@ -1044,6 +1087,26 @@ export interface WarDateTimePickerProps extends Omit<
   nowLabel?: string | undefined;
   nowRounding?: 'none' | 'step';
   timeView?: WarDateTimePickerTimeView;
+  disabledHours?: number[] | undefined;
+  disabledMinutes?: number[] | undefined;
+  disabledSeconds?: number[] | undefined;
+  constraintPreset?: string | undefined;
+  presetOverrides?: WarDateTimePickerConstraintPreset | undefined;
+  allowOvernight?: boolean | undefined;
+  overnightListOrder?: 'clock' | 'from-min' | undefined;
+  timeValidators?: WarDateTimePickerTimeValidator[] | undefined;
+  stopOnFirstError?: boolean | undefined;
+  asyncTimeValidator?: WarDateTimePickerAsyncTimeValidator | undefined;
+  asyncDebounce?: number;
+  asyncFailure?: 'allow' | 'block';
+  submitWhilePending?: 'allow' | 'block';
+  linkedTo?: string | HTMLElement | undefined;
+  minDuration?: string | undefined;
+  maxDuration?: string | undefined;
+  autoAdjustEnd?: boolean | undefined;
+  relativeRefreshInterval?: number | undefined;
+  disabledOptionMode?: 'disable' | 'hide' | 'disable-with-reason' | undefined;
+  emptyListMessage?: string | undefined;
   formatter?:
     | ((
         value: Date,
@@ -1533,6 +1596,26 @@ export const WarDateTimePicker = forwardRef<
     nowLabel,
     nowRounding,
     timeView,
+    disabledHours,
+    disabledMinutes,
+    disabledSeconds,
+    constraintPreset,
+    presetOverrides,
+    allowOvernight,
+    overnightListOrder,
+    timeValidators,
+    stopOnFirstError,
+    asyncTimeValidator,
+    asyncDebounce,
+    asyncFailure,
+    submitWhilePending,
+    linkedTo,
+    minDuration,
+    maxDuration,
+    autoAdjustEnd,
+    relativeRefreshInterval,
+    disabledOptionMode,
+    emptyListMessage,
     formatter,
     parser,
     timeViews,
@@ -1960,6 +2043,34 @@ export const WarDateTimePicker = forwardRef<
     if (nowLabel !== undefined) node.nowLabel = nowLabel;
     if (nowRounding !== undefined) node.nowRounding = nowRounding;
     if (timeView !== undefined) node.timeView = timeView;
+    if (disabledHours !== undefined) node.disabledHours = disabledHours;
+    if (disabledMinutes !== undefined) node.disabledMinutes = disabledMinutes;
+    if (disabledSeconds !== undefined) node.disabledSeconds = disabledSeconds;
+    if (constraintPreset !== undefined)
+      node.constraintPreset = constraintPreset;
+    if (presetOverrides !== undefined) node.presetOverrides = presetOverrides;
+    if (allowOvernight !== undefined) node.allowOvernight = allowOvernight;
+    if (overnightListOrder !== undefined)
+      node.overnightListOrder = overnightListOrder;
+    if (timeValidators !== undefined) node.timeValidators = timeValidators;
+    if (stopOnFirstError !== undefined)
+      node.stopOnFirstError = stopOnFirstError;
+    if (asyncTimeValidator !== undefined)
+      node.asyncTimeValidator = asyncTimeValidator;
+    if (asyncDebounce !== undefined) node.asyncDebounce = asyncDebounce;
+    if (asyncFailure !== undefined) node.asyncFailure = asyncFailure;
+    if (submitWhilePending !== undefined)
+      node.submitWhilePending = submitWhilePending;
+    if (linkedTo !== undefined) node.linkedTo = linkedTo;
+    if (minDuration !== undefined) node.minDuration = minDuration;
+    if (maxDuration !== undefined) node.maxDuration = maxDuration;
+    if (autoAdjustEnd !== undefined) node.autoAdjustEnd = autoAdjustEnd;
+    if (relativeRefreshInterval !== undefined)
+      node.relativeRefreshInterval = relativeRefreshInterval;
+    if (disabledOptionMode !== undefined)
+      node.disabledOptionMode = disabledOptionMode;
+    if (emptyListMessage !== undefined)
+      node.emptyListMessage = emptyListMessage;
     if (formatter !== undefined) node.formatter = formatter;
     if (parser !== undefined) node.parser = parser;
     if (timeViews !== undefined) node.timeViews = timeViews;

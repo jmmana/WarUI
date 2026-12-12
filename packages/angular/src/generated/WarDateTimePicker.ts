@@ -11,10 +11,12 @@ import {
   viewChild,
 } from '@angular/core';
 import type {
+  WarDateTimePickerAsyncTimeValidator,
   WarDateTimePickerAsyncValidator,
   WarDateTimePickerBadge,
   WarDateTimePickerCellContext,
   WarDateTimePickerCollisionPadding,
+  WarDateTimePickerConstraintPreset,
   WarDateTimePickerDisabledRange,
   WarDateTimePickerDisabledTime,
   WarDateTimePickerFormatContext,
@@ -37,6 +39,7 @@ import type {
   WarDateTimePickerSlotContext,
   WarDateTimePickerStepRounding,
   WarDateTimePickerTimeUnit,
+  WarDateTimePickerTimeValidator,
   WarDateTimePickerTimeView,
   WarDateTimePickerValidator,
   WarDateTimePickerValueMode,
@@ -196,6 +199,26 @@ type NativeElement = HTMLElement & {
   nowLabel?: string | undefined;
   nowRounding?: 'none' | 'step';
   timeView?: WarDateTimePickerTimeView;
+  disabledHours?: number[] | undefined;
+  disabledMinutes?: number[] | undefined;
+  disabledSeconds?: number[] | undefined;
+  constraintPreset?: string | undefined;
+  presetOverrides?: WarDateTimePickerConstraintPreset | undefined;
+  allowOvernight?: boolean | undefined;
+  overnightListOrder?: 'clock' | 'from-min' | undefined;
+  timeValidators?: WarDateTimePickerTimeValidator[] | undefined;
+  stopOnFirstError?: boolean | undefined;
+  asyncTimeValidator?: WarDateTimePickerAsyncTimeValidator | undefined;
+  asyncDebounce?: number;
+  asyncFailure?: 'allow' | 'block';
+  submitWhilePending?: 'allow' | 'block';
+  linkedTo?: string | HTMLElement | undefined;
+  minDuration?: string | undefined;
+  maxDuration?: string | undefined;
+  autoAdjustEnd?: boolean | undefined;
+  relativeRefreshInterval?: number | undefined;
+  disabledOptionMode?: 'disable' | 'hide' | 'disable-with-reason' | undefined;
+  emptyListMessage?: string | undefined;
   formatter?:
     | ((
         value: Date,
@@ -719,6 +742,34 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly nowLabel = input<string | undefined>();
   readonly nowRounding = input<'none' | 'step'>();
   readonly timeView = input<WarDateTimePickerTimeView>();
+  readonly disabledHours = input<number[] | undefined>();
+  readonly disabledMinutes = input<number[] | undefined>();
+  readonly disabledSeconds = input<number[] | undefined>();
+  readonly constraintPreset = input<string | undefined>();
+  readonly presetOverrides = input<
+    WarDateTimePickerConstraintPreset | undefined
+  >();
+  readonly allowOvernight = input<boolean | undefined>();
+  readonly overnightListOrder = input<'clock' | 'from-min' | undefined>();
+  readonly timeValidators = input<
+    WarDateTimePickerTimeValidator[] | undefined
+  >();
+  readonly stopOnFirstError = input<boolean | undefined>();
+  readonly asyncTimeValidator = input<
+    WarDateTimePickerAsyncTimeValidator | undefined
+  >();
+  readonly asyncDebounce = input<number>();
+  readonly asyncFailure = input<'allow' | 'block'>();
+  readonly submitWhilePending = input<'allow' | 'block'>();
+  readonly linkedTo = input<string | HTMLElement | undefined>();
+  readonly minDuration = input<string | undefined>();
+  readonly maxDuration = input<string | undefined>();
+  readonly autoAdjustEnd = input<boolean | undefined>();
+  readonly relativeRefreshInterval = input<number | undefined>();
+  readonly disabledOptionMode = input<
+    'disable' | 'hide' | 'disable-with-reason' | undefined
+  >();
+  readonly emptyListMessage = input<string | undefined>();
   readonly formatter = input<
     | ((
         value: Date,
@@ -1403,6 +1454,57 @@ export class WarDateTimePicker implements ControlValueAccessor {
       if (nowRounding !== undefined) control.nowRounding = nowRounding;
       const timeView = this.timeView();
       if (timeView !== undefined) control.timeView = timeView;
+      const disabledHours = this.disabledHours();
+      if (disabledHours !== undefined) control.disabledHours = disabledHours;
+      const disabledMinutes = this.disabledMinutes();
+      if (disabledMinutes !== undefined)
+        control.disabledMinutes = disabledMinutes;
+      const disabledSeconds = this.disabledSeconds();
+      if (disabledSeconds !== undefined)
+        control.disabledSeconds = disabledSeconds;
+      const constraintPreset = this.constraintPreset();
+      if (constraintPreset !== undefined)
+        control.constraintPreset = constraintPreset;
+      const presetOverrides = this.presetOverrides();
+      if (presetOverrides !== undefined)
+        control.presetOverrides = presetOverrides;
+      const allowOvernight = this.allowOvernight();
+      if (allowOvernight !== undefined) control.allowOvernight = allowOvernight;
+      const overnightListOrder = this.overnightListOrder();
+      if (overnightListOrder !== undefined)
+        control.overnightListOrder = overnightListOrder;
+      const timeValidators = this.timeValidators();
+      if (timeValidators !== undefined) control.timeValidators = timeValidators;
+      const stopOnFirstError = this.stopOnFirstError();
+      if (stopOnFirstError !== undefined)
+        control.stopOnFirstError = stopOnFirstError;
+      const asyncTimeValidator = this.asyncTimeValidator();
+      if (asyncTimeValidator !== undefined)
+        control.asyncTimeValidator = asyncTimeValidator;
+      const asyncDebounce = this.asyncDebounce();
+      if (asyncDebounce !== undefined) control.asyncDebounce = asyncDebounce;
+      const asyncFailure = this.asyncFailure();
+      if (asyncFailure !== undefined) control.asyncFailure = asyncFailure;
+      const submitWhilePending = this.submitWhilePending();
+      if (submitWhilePending !== undefined)
+        control.submitWhilePending = submitWhilePending;
+      const linkedTo = this.linkedTo();
+      if (linkedTo !== undefined) control.linkedTo = linkedTo;
+      const minDuration = this.minDuration();
+      if (minDuration !== undefined) control.minDuration = minDuration;
+      const maxDuration = this.maxDuration();
+      if (maxDuration !== undefined) control.maxDuration = maxDuration;
+      const autoAdjustEnd = this.autoAdjustEnd();
+      if (autoAdjustEnd !== undefined) control.autoAdjustEnd = autoAdjustEnd;
+      const relativeRefreshInterval = this.relativeRefreshInterval();
+      if (relativeRefreshInterval !== undefined)
+        control.relativeRefreshInterval = relativeRefreshInterval;
+      const disabledOptionMode = this.disabledOptionMode();
+      if (disabledOptionMode !== undefined)
+        control.disabledOptionMode = disabledOptionMode;
+      const emptyListMessage = this.emptyListMessage();
+      if (emptyListMessage !== undefined)
+        control.emptyListMessage = emptyListMessage;
       const formatter = this.formatter();
       if (formatter !== undefined) control.formatter = formatter;
       const parser = this.parser();

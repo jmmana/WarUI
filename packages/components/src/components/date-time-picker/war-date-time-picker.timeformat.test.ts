@@ -41,8 +41,7 @@ const type = async (el: WarDateTimePicker, text: string) => {
   input(el).dispatchEvent(new FocusEvent('blur'));
   await el.updateComplete;
 };
-const clock = (el: WarDateTimePicker) =>
-  String(el.getValue()).slice(0, 5);
+const clock = (el: WarDateTimePicker) => String(el.getValue()).slice(0, 5);
 const events = (el: WarDateTimePicker, name: string) => {
   const out: unknown[] = [];
   el.addEventListener(`war-${name}`, (e) =>

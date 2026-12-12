@@ -137,6 +137,26 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public string? NowLabel { get; set; }
     [Parameter] public string? NowRounding { get; set; }
     [Parameter] public JsonElement? TimeView { get; set; }
+    [Parameter] public JsonElement? DisabledHours { get; set; }
+    [Parameter] public JsonElement? DisabledMinutes { get; set; }
+    [Parameter] public JsonElement? DisabledSeconds { get; set; }
+    [Parameter] public string? ConstraintPreset { get; set; }
+    [Parameter] public JsonElement? PresetOverrides { get; set; }
+    [Parameter] public JsonElement? AllowOvernight { get; set; }
+    [Parameter] public string? OvernightListOrder { get; set; }
+    [Parameter] public JsonElement? TimeValidators { get; set; }
+    [Parameter] public JsonElement? StopOnFirstError { get; set; }
+    [Parameter] public JsonElement? AsyncTimeValidator { get; set; }
+    [Parameter] public double? AsyncDebounce { get; set; }
+    [Parameter] public string? AsyncFailure { get; set; }
+    [Parameter] public string? SubmitWhilePending { get; set; }
+    [Parameter] public JsonElement? LinkedTo { get; set; }
+    [Parameter] public string? MinDuration { get; set; }
+    [Parameter] public string? MaxDuration { get; set; }
+    [Parameter] public JsonElement? AutoAdjustEnd { get; set; }
+    [Parameter] public JsonElement? RelativeRefreshInterval { get; set; }
+    [Parameter] public string? DisabledOptionMode { get; set; }
+    [Parameter] public string? EmptyListMessage { get; set; }
     [Parameter] public JsonElement? Formatter { get; set; }
     [Parameter] public JsonElement? Parser { get; set; }
     [Parameter] public JsonElement? TimeViews { get; set; }
@@ -494,6 +514,15 @@ public partial class WarDateTimePicker : IAsyncDisposable
         ["millisecond-step"] = MillisecondStep,
         ["now-label"] = NowLabel,
         ["now-rounding"] = NowRounding,
+        ["constraint-preset"] = ConstraintPreset,
+        ["overnight-list-order"] = OvernightListOrder,
+        ["async-debounce"] = AsyncDebounce,
+        ["async-failure"] = AsyncFailure,
+        ["submit-while-pending"] = SubmitWhilePending,
+        ["min-duration"] = MinDuration,
+        ["max-duration"] = MaxDuration,
+        ["disabled-option-mode"] = DisabledOptionMode,
+        ["empty-list-message"] = EmptyListMessage,
         ["show-view-toggle"] = ShowViewToggle,
         ["time-view-controlled"] = TimeViewControlled,
         ["typeahead-timeout"] = TypeaheadTimeout,
@@ -749,6 +778,26 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["nowLabel"] = NowLabel,
             ["nowRounding"] = NowRounding,
             ["timeView"] = TimeView,
+            ["disabledHours"] = DisabledHours,
+            ["disabledMinutes"] = DisabledMinutes,
+            ["disabledSeconds"] = DisabledSeconds,
+            ["constraintPreset"] = ConstraintPreset,
+            ["presetOverrides"] = PresetOverrides,
+            ["allowOvernight"] = AllowOvernight,
+            ["overnightListOrder"] = OvernightListOrder,
+            ["timeValidators"] = TimeValidators,
+            ["stopOnFirstError"] = StopOnFirstError,
+            ["asyncTimeValidator"] = AsyncTimeValidator,
+            ["asyncDebounce"] = AsyncDebounce,
+            ["asyncFailure"] = AsyncFailure,
+            ["submitWhilePending"] = SubmitWhilePending,
+            ["linkedTo"] = LinkedTo,
+            ["minDuration"] = MinDuration,
+            ["maxDuration"] = MaxDuration,
+            ["autoAdjustEnd"] = AutoAdjustEnd,
+            ["relativeRefreshInterval"] = RelativeRefreshInterval,
+            ["disabledOptionMode"] = DisabledOptionMode,
+            ["emptyListMessage"] = EmptyListMessage,
             ["formatter"] = Formatter,
             ["parser"] = Parser,
             ["timeViews"] = TimeViews,

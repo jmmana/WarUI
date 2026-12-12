@@ -72,3 +72,17 @@ export type {
   WarDateTimePickerFormatContext,
   WarDateTimePickerParseContext,
 } from './time-panel.js';
+export {
+  registerConstraintPreset,
+  builtinConstraintPresets,
+  durationMinutes,
+} from './time-rules.js';
+export type {
+  WarDateTimePickerAsyncTimeValidator,
+  WarDateTimePickerConstraintPreset,
+  WarDateTimePickerTimeError,
+  WarDateTimePickerTimeValidator,
+  WarDateTimePickerTimeValidatorContext,
+  WarDateTimePickerTimeValidatorResult,
+  WarDateTimePickerTimeValue,
+} from './time-rules.js';
