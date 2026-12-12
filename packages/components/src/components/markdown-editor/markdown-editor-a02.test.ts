@@ -256,3 +256,58 @@ test('MARK-A02-F05 task lists render checkboxes and an interactive toggle edits 
   expect(el.getHtml()).not.toContain('checkbox');
   expect(el.toggleTask(1)).toBeUndefined();
 });
+
+test('MARK-A02-F06 angle autolinks always work, bare URLs need the extension, unsafe schemes never link', async () => {
+  const src =
+    '<https://a.example/x> <me@a.example> https://b.example/p. www.c.example, (https://d.example/a_(b)) mail+tag@e.example javascript:alert(1) `https://code.example` [https://in.example](https://t.example) ftp://f.example/x https://münchen.example/ü';
+  const el = await mdMake({ dialect: 'commonmark', defaultValue: src });
+  let html = el.getHtml();
+  expect(html).toContain(
+    '<a href="https://a.example/x">https://a.example/x</a>',
+  );
+  expect(html).toContain('<a href="mailto:me@a.example">me@a.example</a>');
+  expect(html).not.toContain('href="https://b.example');
+  el.dialect = 'gfm';
+  const created = mdRecord(el, 'war-linkcreate');
+  await el.updateComplete;
+  html = el.getHtml();
+  expect(html).toContain(
+    '<a href="https://b.example/p">https://b.example/p</a>.',
+  );
+  expect(html).toContain('<a href="http://www.c.example">www.c.example</a>,');
+  expect(html).toContain(
+    '<a href="https://d.example/a_(b)">https://d.example/a_(b)</a>)',
+  );
+  expect(html).toContain('<a href="mailto:mail+tag@e.example">');
+  expect(html).not.toContain('href="javascript');
+  expect(html).toContain('<code>https://code.example</code>');
+  expect(html).toContain('<a href="https://t.example">https://in.example</a>');
+  expect(html).not.toContain('href="ftp:');
+  expect(html).toContain('href="https://münchen.example/ü"');
+  expect(created.map((c) => c.detail['kind'])).toEqual([
+    'url',
+    'www',
+    'url',
+    'email',
+    'url',
+  ]);
+  el.extensions = {
+    autolinks: { protocols: ['http', 'https', 'ftp', 'javascript'] },
+  };
+  await el.updateComplete;
+  html = el.getHtml();
+  expect(html).toContain('href="ftp://f.example/x"');
+  expect(html).not.toContain('href="javascript');
+  el.extensions = { autolinks: false };
+  await el.updateComplete;
+  html = el.getHtml();
+  expect(html).not.toContain('href="https://b.example');
+  expect(html).toContain('href="https://a.example/x"');
+  el.extensions = undefined;
+  el.linkTarget = '_blank';
+  await el.updateComplete;
+  expect(el.getHtml()).toContain('target="_blank" rel="noopener noreferrer"');
+  el.linkRel = 'nofollow';
+  await el.updateComplete;
+  expect(el.getHtml()).toContain('rel="nofollow"');
+});

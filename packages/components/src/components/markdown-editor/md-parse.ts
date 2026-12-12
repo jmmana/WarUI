@@ -71,6 +71,7 @@ export type MdBlock = { line: number; end: number } & (
 export interface MdExtOptionMap {
   strikethrough: { singleTilde: boolean };
   taskLists: { interactive: boolean };
+  autolinks: { protocols: string[] };
   tables: {
     alignmentMode: 'class' | 'attribute' | 'style';
     scrollable: boolean;
@@ -86,6 +87,7 @@ export type MdExtensionConfig = {
 export const mdDefaultOptions: MdExtOptionMap = {
   strikethrough: { singleTilde: false },
   taskLists: { interactive: false },
+  autolinks: { protocols: ['http', 'https'] },
   tables: { alignmentMode: 'class', scrollable: true, label: 'Table' },
 };
 
@@ -159,6 +161,8 @@ export interface MdDocument {
   abbrs: Map<string, string>;
   footnotes: string[];
   diagnostics: MdDiagnostic[];
+  /** Links created from bare URLs, www hosts and email addresses. */
+  autolinks: { href: string; text: string; kind: 'url' | 'www' | 'email' }[];
   dialect: MdDialect;
   lineCount: number;
 }
@@ -267,6 +271,7 @@ export function mdParse(
     abbrs: new Map(),
     footnotes: [],
     diagnostics: [],
+    autolinks: [],
     dialect,
     lineCount: lines.length,
   };
@@ -957,10 +962,15 @@ interface Delim {
 }
 
 export function parseInline(src: string, doc: MdDocument): MdInline[] {
-  return inlineRun(src, doc, 0);
+  return inlineRun(src, doc, 0, false);
 }
 
-function inlineRun(src: string, doc: MdDocument, depth: number): MdInline[] {
+function inlineRun(
+  src: string,
+  doc: MdDocument,
+  depth: number,
+  inLink: boolean,
+): MdInline[] {
   if (depth > 12 || src.length > 200000) return [{ t: 'text', v: src }];
   const nodes: MdInline[] = [];
   const delims: Delim[] = [];
@@ -1012,7 +1022,7 @@ function inlineRun(src: string, doc: MdDocument, depth: number): MdInline[] {
         nodes.push({
           t: 'image',
           src: l.href,
-          alt: plainOf(inlineRun(l.text, doc, depth + 1)),
+          alt: plainOf(inlineRun(l.text, doc, depth + 1, true)),
           title: l.title,
         });
         i = l.end;
@@ -1036,7 +1046,7 @@ function inlineRun(src: string, doc: MdDocument, depth: number): MdInline[] {
           t: 'link',
           href: l.href,
           title: l.title,
-          c: inlineRun(l.text, doc, depth + 1),
+          c: inlineRun(l.text, doc, depth + 1, true),
         });
         i = l.end;
         continue;
@@ -1108,11 +1118,16 @@ function inlineRun(src: string, doc: MdDocument, depth: number): MdInline[] {
     }
     if (
       doc.dialect.autolinks &&
-      (ch === 'h' || ch === 'w' || ch === 'H') &&
-      /^(?:https?:\/\/|www\.)/i.test(src.slice(i, i + 8)) &&
-      (i === 0 || /[\s*_~(>]/.test(src[i - 1]!))
+      !inLink &&
+      /[A-Za-z]/.test(ch) &&
+      (i === 0 || /[\s*_~(>]/.test(src[i - 1]!)) &&
+      bareUrlPattern(doc.dialect.options.autolinks.protocols).test(
+        src.slice(i, i + 40),
+      )
     ) {
-      const m = /^(?:https?:\/\/|www\.)[^\s<]+/i.exec(src.slice(i))!;
+      const m = bareUrlPattern(doc.dialect.options.autolinks.protocols).exec(
+        src.slice(i),
+      )!;
       let url = m[0];
       const trail = /[?!.,:*_~'";)]+$/.exec(url);
       if (trail) {
@@ -1130,9 +1145,15 @@ function inlineRun(src: string, doc: MdDocument, depth: number): MdInline[] {
       }
       if (url.length > 4) {
         flush();
+        const www = /^www\./i.test(url);
+        doc.autolinks.push({
+          href: www ? `http://${url}` : url,
+          text: url,
+          kind: www ? 'www' : 'url',
+        });
         nodes.push({
           t: 'link',
-          href: /^www\./i.test(url) ? `http://${url}` : url,
+          href: www ? `http://${url}` : url,
           c: [{ t: 'text', v: url }],
           auto: true,
         });
@@ -1140,16 +1161,21 @@ function inlineRun(src: string, doc: MdDocument, depth: number): MdInline[] {
         continue;
       }
     }
-    if (doc.dialect.autolinks && ch === '@') {
+    if (doc.dialect.autolinks && !inLink && ch === '@') {
       // Email autolink: look back through the buffer for the local part.
       const local = /[A-Za-z0-9._+-]+$/.exec(buf);
-      const dom = /^@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,})/.exec(
+      const dom = /^@([\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)*\.\p{L}{2,})/u.exec(
         src.slice(i),
       );
       if (local && dom) {
         buf = buf.slice(0, buf.length - local[0].length);
         flush();
         const addr = `${local[0]}@${dom[1]}`;
+        doc.autolinks.push({
+          href: `mailto:${addr}`,
+          text: addr,
+          kind: 'email',
+        });
         nodes.push({
           t: 'link',
           href: `mailto:${addr}`,
@@ -1195,6 +1221,28 @@ function inlineRun(src: string, doc: MdDocument, depth: number): MdInline[] {
   flush();
   const resolved = resolveEmphasis(nodes, delims);
   return applyAbbreviations(mergeText(resolved), doc);
+}
+
+const bareCache = new Map<string, RegExp>();
+/** Matches a bare URL at the start of the text for the allowed schemes; javascript:, data: and vbscript: never qualify. */
+function bareUrlPattern(protocols: readonly string[]): RegExp {
+  const key = protocols.join(',');
+  let re = bareCache.get(key);
+  if (!re) {
+    const schemes = protocols
+      .map((p) => p.replace(/:$/, '').toLowerCase())
+      .filter(
+        (p) =>
+          /^[a-z][a-z0-9+.-]*$/.test(p) &&
+          !/^(javascript|data|vbscript)$/.test(p),
+      );
+    re = new RegExp(
+      `^(?:(?:${[...schemes, 'www\\.'].map((p) => (p === 'www\\.' ? p : `${p.replace(/[.+]/g, '\\$&')}:\\/\\/`)).join('|')})[^\\s<]+)`,
+      'i',
+    );
+    bareCache.set(key, re);
+  }
+  return re;
 }
 
 function applyAbbreviations(nodes: MdInline[], doc: MdDocument): MdInline[] {

@@ -122,4 +122,28 @@ export const markdownSpecsA02: Record<string, MarkdownSpec> = {
       events: ['war-tasktoggle'],
     },
   ],
+  'MARK-A02-F06': [
+    'Autolinks and Literal URL Detection',
+    'Bare URLs become links only when the extension is on. Trailing punctuation is excluded from the link. Protocols that are not in the allowlist stay as plain text. The target and rel attributes are applied consistently.',
+    {
+      value:
+        '<https://angle.example/path>\n\nBare https://example.com/docs. And www.example.org, mail me+tag@example.com.\n\n(https://example.com/a_(b)) javascript:alert(1)\n',
+      props: { mode: 'split', linkTarget: '_blank' },
+      actions: {
+        'Autolinks off': (e) => {
+          e.extensions = { autolinks: false };
+        },
+        'Autolinks on': (e) => {
+          e.extensions = { autolinks: true };
+        },
+        'Allow ftp': (e) => {
+          e.extensions = { autolinks: { protocols: ['http', 'https', 'ftp'] } };
+        },
+        'rel=nofollow': (e) => {
+          e.linkRel = 'nofollow';
+        },
+      },
+      events: ['war-linkcreate'],
+    },
+  ],
 };

@@ -25,7 +25,7 @@ import {
   mdExtensionNames,
   mdPresetName,
 } from './md-parse.js';
-import { mdEscape } from './md-sanitize.js';
+import { mdDefaultProtocols, mdEscape } from './md-sanitize.js';
 import {
   mdRenderDoc,
   type MdHtmlPolicy,
@@ -161,6 +161,7 @@ const isMac = (): boolean =>
  * @fires {CustomEvent} war-parse - The document was parsed after a settled change (detail: durationMs, blocks, length, dialect).
  * @fires {CustomEvent} war-dialectchange - The dialect preset or extension overrides changed (detail: preset, extensions, enabled, previous).
  * @fires {CustomEvent} war-tasktoggle - A task checkbox was toggled (detail: line, checked, text).
+ * @fires {CustomEvent} war-linkcreate - A bare URL, www host or email address became a link (detail: href, text, kind).
  * @fires {CustomEvent} war-previewrender - The preview was rendered (detail: duration and block stats).
  * @fires {CustomEvent} war-linkclick - Cancelable; a link in the preview was activated.
  * @fires {CustomEvent} war-editattempt - An edit was refused because the editor is read-only.
@@ -213,6 +214,8 @@ export class WarMarkdownEditor extends WarElement {
     htmlPolicy: { attribute: 'html-policy' },
     sanitize: { type: Boolean },
     linkBase: { attribute: 'link-base' },
+    linkTarget: { attribute: 'link-target' },
+    linkRel: { attribute: 'link-rel' },
     previewPosition: { attribute: 'preview-position' },
     splitRatio: { type: Number, attribute: 'split-ratio' },
     defaultSplitRatio: { type: Number, attribute: 'default-split-ratio' },
@@ -272,6 +275,10 @@ export class WarMarkdownEditor extends WarElement {
   declare htmlPolicy: WarMarkdownEditorHtmlPolicy;
   declare sanitize: boolean;
   declare linkBase: string;
+  /** The target attribute of external links, for example _blank. */
+  declare linkTarget: string;
+  /** The rel attribute of links; defaults to noopener noreferrer when linkTarget is set. */
+  declare linkRel: string | undefined;
   declare previewPosition: 'start' | 'end';
   declare splitRatio: number | undefined;
   declare defaultSplitRatio: number;
@@ -361,6 +368,8 @@ export class WarMarkdownEditor extends WarElement {
     this.htmlPolicy = 'escape';
     this.sanitize = true;
     this.linkBase = '';
+    this.linkTarget = '';
+    this.linkRel = undefined;
     this.previewPosition = 'end';
     this.splitRatio = undefined;
     this.defaultSplitRatio = 0.5;
@@ -471,6 +480,7 @@ export class WarMarkdownEditor extends WarElement {
         length: this.text.length,
         dialect: this.dialect,
       });
+      for (const link of doc.autolinks) this.emit('linkcreate', { ...link });
     };
     const wait =
       this.previewUpdate === 'debounce' || this.previewUpdate === 'idle'
@@ -1654,7 +1664,17 @@ export class WarMarkdownEditor extends WarElement {
       this.htmlPolicy === 'allow' && this.sanitize
         ? 'allowlist'
         : this.htmlPolicy;
-    return { html: policy, lines, baseUrl: this.linkBase || undefined };
+    const schemes = this.parsed.dialect.options.autolinks.protocols
+      .map((p) => `${p.replace(/:$/, '').toLowerCase()}:`)
+      .filter((p) => !/^(javascript|data|vbscript):$/.test(p));
+    return {
+      html: policy,
+      lines,
+      baseUrl: this.linkBase || undefined,
+      linkTarget: this.linkTarget || undefined,
+      linkRel: this.linkRel,
+      protocols: [...new Set([...mdDefaultProtocols, ...schemes])],
+    };
   }
 
   #renderPreview(changed: PropertyValues): void {
@@ -1663,7 +1683,7 @@ export class WarMarkdownEditor extends WarElement {
       this.#previewTextRendered = undefined;
       return;
     }
-    const key = `${this.#dialectKey()}|${this.htmlPolicy}|${this.sanitize}|${this.linkBase}|${this.dir}`;
+    const key = `${this.#dialectKey()}|${this.htmlPolicy}|${this.sanitize}|${this.linkBase}|${this.linkTarget}|${this.linkRel}|${this.dir}`;
     const text = this.text;
     const dirty =
       this.#previewTextRendered !== text ||
@@ -1708,7 +1728,7 @@ export class WarMarkdownEditor extends WarElement {
     if (this.dir === 'auto')
       for (const c of host.children) c.setAttribute('dir', 'auto');
     this.#previewTextRendered = text;
-    this.#previewKey = `${this.#dialectKey()}|${this.htmlPolicy}|${this.sanitize}|${this.linkBase}|${this.dir}`;
+    this.#previewKey = `${this.#dialectKey()}|${this.htmlPolicy}|${this.sanitize}|${this.linkBase}|${this.linkTarget}|${this.linkRel}|${this.dir}`;
     this.#setStale(false);
     const durationMs =
       typeof performance !== 'undefined' ? performance.now() - t0 : 0;
