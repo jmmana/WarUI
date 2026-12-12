@@ -214,4 +214,30 @@ describe('WarMonthYearPicker A01 — Core Selection Modes', () => {
     await el.updateComplete;
     expect(pickerCells(el)[0]?.querySelector('.myp-cell-hint')).toBeNull();
   });
+
+  it('MONT-A01-F05 Half-year selection', async () => {
+    const el = await make({ mode: 'half-year', viewYear: 2025, open: true });
+    const cells = pickerCells(el);
+    expect(cells).toHaveLength(2);
+
+    const valEvents: WarMonthYearPickerValue[] = [];
+    el.addEventListener('war-value-change', (e) => {
+      valEvents.push((e as CustomEvent<{ value: WarMonthYearPickerValue }>).detail.value);
+    });
+
+    cells[0]?.click();
+    await el.updateComplete;
+    expect(valEvents[0]?.half).toBe(1);
+    expect(valEvents[0]?.year).toBe(2025);
+    expect(valEvents[0]?.start).toBe('2025-01-01');
+    expect(valEvents[0]?.end).toBe('2025-06-30');
+
+    el.show();
+    await el.updateComplete;
+    pickerCells(el)[1]?.click();
+    await el.updateComplete;
+    expect(valEvents[1]?.half).toBe(2);
+    expect(valEvents[1]?.start).toBe('2025-07-01');
+    expect(valEvents[1]?.end).toBe('2025-12-31');
+  });
 });
