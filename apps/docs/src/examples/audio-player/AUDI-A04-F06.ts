@@ -14,6 +14,6 @@ export default audioPlayerDemo(
       F.fail(4);
       await u();
     },
-    code: "\nF.accepts(['audio/ogg; codecs=opus', 'audio/mpeg']);\ns.sources = [{ src: 'a.opus', type: 'audio/ogg; codecs=opus' }, { src: 'a.mp3', type: 'audio/mpeg' }];\nawait u();\nawait u();\nF.fail(4);\nawait u();\n",
+    code: "F.accepts(['audio/ogg; codecs=opus', 'audio/mpeg']);\ns.sources = [{ src: 'a.opus', type: 'audio/ogg; codecs=opus' }, { src: 'a.mp3', type: 'audio/mpeg' }];\nawait u();\nawait u();\nF.fail(4);\nawait u();",
   },
 );

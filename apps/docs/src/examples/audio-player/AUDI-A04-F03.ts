@@ -14,6 +14,6 @@ export default audioPlayerDemo(
       await u();
       s.removeTrack(0);
     },
-    code: "\ns.moveTrack(0, 2);\nawait u();\nconst second = qa('.queue li')[1]!;\nsecond.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', altKey: true, bubbles: true }));\nawait u();\ns.removeTrack(0);\n",
+    code: "s.moveTrack(0, 2);\nawait u();\nconst second = qa('.queue li')[1]!;\nsecond.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', altKey: true, bubbles: true }));\nawait u();\ns.removeTrack(0);",
   },
 );

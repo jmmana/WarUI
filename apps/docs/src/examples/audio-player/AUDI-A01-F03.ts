@@ -14,6 +14,6 @@ export default audioPlayerDemo(
       F.emit('canplay');
       await u();
     },
-    code: "\nF.buffer([[0, 40]]);\nawait u();\nF.emit('waiting');\nawait u();\nF.emit('canplay');\nawait u();\n",
+    code: "F.buffer([[0, 40]]);\nawait u();\nF.emit('waiting');\nawait u();\nF.emit('canplay');\nawait u();",
   },
 );

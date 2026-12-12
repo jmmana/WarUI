@@ -14,6 +14,6 @@ export default audioPlayerDemo(
       s.skipBackward();
       s.skipBackward(1000);
     },
-    code: "\nF.tick(50);\nawait click('.skip-forward-button');\nawait click('.skip-back-button');\ns.skipBackwardSeconds = 5;\ns.skipBackward();\ns.skipBackward(1000);\n",
+    code: "F.tick(50);\nawait click('.skip-forward-button');\nawait click('.skip-back-button');\ns.skipBackwardSeconds = 5;\ns.skipBackward();\ns.skipBackward(1000);",
   },
 );

@@ -14,6 +14,6 @@ export default audioPlayerDemo(
       s.nextChapter();
       s.goToChapter(0);
     },
-    code: "\nawait click('.chapters-button');\nqa('.menu button')[2]!.click();\nawait u();\ns.prevChapter();\ns.nextChapter();\ns.goToChapter(0);\n",
+    code: "await click('.chapters-button');\nqa('.menu button')[2]!.click();\nawait u();\ns.prevChapter();\ns.nextChapter();\ns.goToChapter(0);",
   },
 );

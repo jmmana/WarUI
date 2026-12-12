@@ -17,6 +17,6 @@ export default audioPlayerDemo(
       await click('.error button');
       await u();
     },
-    code: "\ns.onRefreshSource = () => 'fresh.mp3';\nF.fail(2);\nawait new Promise((done) => setTimeout(done, 20));\nawait u();\nF.fail(2, 'Network down');\nawait u();\nconst before = F.loads;\nawait click('.error button');\nawait u();\n",
+    code: "s.onRefreshSource = () => 'fresh.mp3';\nF.fail(2);\nawait new Promise((done) => setTimeout(done, 20));\nawait u();\nF.fail(2, 'Network down');\nawait u();\nconst before = F.loads;\nawait click('.error button');\nawait u();",
   },
 );

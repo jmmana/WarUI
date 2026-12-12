@@ -15,6 +15,6 @@ export default audioPlayerDemo(
       await s.setCaptionTrack('es');
       restore();
     },
-    code: "\nconst restore = stubFetch({\n  'en.vtt': 'WEBVTT\\n\\n00:00:00.000 --> 00:00:05.000\\nHello',\n  'es.vtt': 'WEBVTT\\n\\n00:00:00.000 --> 00:00:05.000\\nHola',\n});\nawait s.setCaptionTrack('en');\nawait s.setCaptionTrack('es');\nrestore();\n",
+    code: "const restore = stubFetch({\n  'en.vtt': 'WEBVTT\\n\\n00:00:00.000 --> 00:00:05.000\\nHello',\n  'es.vtt': 'WEBVTT\\n\\n00:00:00.000 --> 00:00:05.000\\nHola',\n});\nawait s.setCaptionTrack('en');\nawait s.setCaptionTrack('es');\nrestore();",
   },
 );

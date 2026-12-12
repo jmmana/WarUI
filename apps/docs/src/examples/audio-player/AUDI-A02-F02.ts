@@ -13,6 +13,6 @@ export default audioPlayerDemo(
       const peaks = await s.generatePeaks();
       restore();
     },
-    code: "\nconst restore = stubFetch({ 'a.mp3': new ArrayBuffer(8) });\ns.audioDecoder = () => Promise.resolve(new Float32Array([0, 0.5, -1, 0.25]));\ns.peakSamples = 2;\nconst peaks = await s.generatePeaks();\nrestore();\n",
+    code: "const restore = stubFetch({ 'a.mp3': new ArrayBuffer(8) });\ns.audioDecoder = () => Promise.resolve(new Float32Array([0, 0.5, -1, 0.25]));\ns.peakSamples = 2;\nconst peaks = await s.generatePeaks();\nrestore();",
   },
 );

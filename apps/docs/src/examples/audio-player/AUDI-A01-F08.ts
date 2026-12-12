@@ -16,6 +16,6 @@ export default audioPlayerDemo(
       s.clearLoopSegment();
       F.tick(31);
     },
-    code: "\ns.cycleLoop();\nawait s.play();\nF.end();\nawait u();\ns.setLoopSegment(30, 20);\nF.tick(31);\ns.clearLoopSegment();\nF.tick(31);\n",
+    code: "s.cycleLoop();\nawait s.play();\nF.end();\nawait u();\ns.setLoopSegment(30, 20);\nF.tick(31);\ns.clearLoopSegment();\nF.tick(31);",
   },
 );

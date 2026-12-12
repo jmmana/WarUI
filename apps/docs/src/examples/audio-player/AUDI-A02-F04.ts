@@ -13,6 +13,6 @@ export default audioPlayerDemo(
       s.pause();
       await u();
     },
-    code: "\nawait s.play();\nawait new Promise((done) => setTimeout(done, 40));\nawait u();\ns.pause();\nawait u();\n",
+    code: "await s.play();\nawait new Promise((done) => setTimeout(done, 40));\nawait u();\ns.pause();\nawait u();",
   },
 );

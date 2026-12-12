@@ -14,6 +14,6 @@ export default audioPlayerDemo(
       s.eqPreset = 'custom';
       await u();
     },
-    code: "\nconst graph = s.getAudioGraph()!;\ns.eqPreset = 'voice-boost';\nawait u();\ns.eqBands = [1, 2, 3, 4, 5];\ns.eqPreset = 'custom';\nawait u();\n",
+    code: "const graph = s.getAudioGraph()!;\ns.eqPreset = 'voice-boost';\nawait u();\ns.eqBands = [1, 2, 3, 4, 5];\ns.eqPreset = 'custom';\nawait u();",
   },
 );

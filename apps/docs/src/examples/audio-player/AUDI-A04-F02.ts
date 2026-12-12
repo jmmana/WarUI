@@ -15,6 +15,6 @@ export default audioPlayerDemo(
         seen.push(s.activeTrackIndex);
       }
     },
-    code: "\ns.toggleShuffle();\nconst order = s.shuffleOrder;\nconst seen = [s.activeTrackIndex];\nfor (let i = 0; i < 4; i++) {\n  s.nextTrack();\n  seen.push(s.activeTrackIndex);\n}\n",
+    code: "s.toggleShuffle();\nconst order = s.shuffleOrder;\nconst seen = [s.activeTrackIndex];\nfor (let i = 0; i < 4; i++) {\n  s.nextTrack();\n  seen.push(s.activeTrackIndex);\n}",
   },
 );

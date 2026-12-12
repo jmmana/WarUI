@@ -13,6 +13,6 @@ export default audioPlayerDemo(
       await u();
       s.autoScrollZoom = false;
     },
-    code: "\ns.setZoom(20);\ns.setZoom(4);\nF.tick(80);\nawait u();\ns.autoScrollZoom = false;\n",
+    code: "s.setZoom(20);\ns.setZoom(4);\nF.tick(80);\nawait u();\ns.autoScrollZoom = false;",
   },
 );

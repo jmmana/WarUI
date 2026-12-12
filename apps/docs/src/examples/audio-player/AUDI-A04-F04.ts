@@ -12,6 +12,6 @@ export default audioPlayerDemo(
       await u();
       await u();
     },
-    code: "\nawait s.play();\nF.tick(96);\nawait u();\nawait u();\n",
+    code: "await s.play();\nF.tick(96);\nawait u();\nawait u();",
   },
 );

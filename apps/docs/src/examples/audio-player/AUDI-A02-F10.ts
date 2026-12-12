@@ -11,6 +11,6 @@ export default audioPlayerDemo(
       pin.click();
       await u();
     },
-    code: "\nconst pin = q('.pin');\npin.click();\nawait u();\n",
+    code: "const pin = q('.pin');\npin.click();\nawait u();",
   },
 );

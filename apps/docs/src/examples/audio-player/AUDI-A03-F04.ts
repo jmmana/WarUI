@@ -11,6 +11,6 @@ export default audioPlayerDemo(
       await u();
       s.accentInsensitiveSearch = false;
     },
-    code: "\ns.jumpToHit(0);\nawait u();\ns.accentInsensitiveSearch = false;\n",
+    code: "s.jumpToHit(0);\nawait u();\ns.accentInsensitiveSearch = false;",
   },
 );

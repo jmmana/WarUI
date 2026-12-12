@@ -15,6 +15,6 @@ export default audioPlayerDemo(
       s.exclusivePlayback = false;
       await s.play();
     },
-    code: "\nconst second = await make({ src: 'b.mp3', playbackGroup: 'podcast' });\nconst other = second.s;\nawait s.play();\nawait other.play();\nawait u();\ns.exclusivePlayback = false;\nawait s.play();\n",
+    code: "const second = await make({ src: 'b.mp3', playbackGroup: 'podcast' });\nconst other = second.s;\nawait s.play();\nawait other.play();\nawait u();\ns.exclusivePlayback = false;\nawait s.play();",
   },
 );

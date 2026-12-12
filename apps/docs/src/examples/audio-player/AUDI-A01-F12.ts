@@ -14,6 +14,6 @@ export default audioPlayerDemo(
       const again = await make({ storageKey: 'ep1' });
       again.s.clearSavedState();
     },
-    code: "\nF.tick(42);\ns.setVolume(0.4);\ns.setPlaybackRate(1.5);\ns.remove();\nconst again = await make({ storageKey: 'ep1' });\nagain.s.clearSavedState();\n",
+    code: "F.tick(42);\ns.setVolume(0.4);\ns.setPlaybackRate(1.5);\ns.remove();\nconst again = await make({ storageKey: 'ep1' });\nagain.s.clearSavedState();",
   },
 );

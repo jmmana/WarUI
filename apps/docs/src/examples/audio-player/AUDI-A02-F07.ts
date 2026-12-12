@@ -10,6 +10,6 @@ export default audioPlayerDemo(
       s.stereoChannels = false;
       await u();
     },
-    code: "\ns.stereoChannels = false;\nawait u();\n",
+    code: "s.stereoChannels = false;\nawait u();",
   },
 );

@@ -13,6 +13,6 @@ export default audioPlayerDemo(
       s.setQueueFilter('');
       await u();
     },
-    code: "\ns.toggleFavorite(1);\ns.setQueueFilter('cancion');\nawait u();\ns.setQueueFilter('');\nawait u();\n",
+    code: "s.toggleFavorite(1);\ns.setQueueFilter('cancion');\nawait u();\ns.setQueueFilter('');\nawait u();",
   },
 );

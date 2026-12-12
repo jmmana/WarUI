@@ -10,6 +10,6 @@ export default audioPlayerDemo(
       s.setSpeakerFilter('Ana');
       await u();
     },
-    code: "\ns.setSpeakerFilter('Ana');\nawait u();\n",
+    code: "s.setSpeakerFilter('Ana');\nawait u();",
   },
 );

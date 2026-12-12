@@ -14,6 +14,6 @@ export default audioPlayerDemo(
       s.stop();
       await u();
     },
-    code: "\nawait s.play();\nawait u();\nF.media.pause();\nawait u();\ns.stop();\nawait u();\n",
+    code: "await s.play();\nawait u();\nF.media.pause();\nawait u();\ns.stop();\nawait u();",
   },
 );

@@ -14,6 +14,6 @@ export default audioPlayerDemo(
       s.toggleTimeDisplayMode();
       await u();
     },
-    code: "\nF.tick(65);\nawait u();\ns.toggleTimeDisplayMode();\nawait u();\ns.toggleTimeDisplayMode();\nawait u();\n",
+    code: "F.tick(65);\nawait u();\ns.toggleTimeDisplayMode();\nawait u();\ns.toggleTimeDisplayMode();\nawait u();",
   },
 );

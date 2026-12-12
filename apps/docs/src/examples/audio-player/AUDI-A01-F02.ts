@@ -14,6 +14,6 @@ export default audioPlayerDemo(
       await u();
       s.seek(500);
     },
-    code: "\ns.seekFraction(0.5);\nawait u();\nconst track = q('.track');\ntrack.dispatchEvent(new PointerEvent('pointerdown', { clientX: 0, bubbles: true }));\nawait u();\ns.seek(500);\n",
+    code: "s.seekFraction(0.5);\nawait u();\nconst track = q('.track');\ntrack.dispatchEvent(new PointerEvent('pointerdown', { clientX: 0, bubbles: true }));\nawait u();\ns.seek(500);",
   },
 );

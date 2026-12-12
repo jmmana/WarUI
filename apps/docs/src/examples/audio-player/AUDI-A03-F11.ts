@@ -15,6 +15,6 @@ export default audioPlayerDemo(
       await u();
       await u();
     },
-    code: "\nF.tick(50);\ns.toggleAudioDescription();\nawait u();\nawait u();\ns.toggleAudioDescription();\nawait u();\nawait u();\n",
+    code: "F.tick(50);\ns.toggleAudioDescription();\nawait u();\nawait u();\ns.toggleAudioDescription();\nawait u();\nawait u();",
   },
 );

@@ -12,6 +12,6 @@ export default audioPlayerDemo(
       s.preload = 'auto';
       await u();
     },
-    code: "\nawait u();\nawait s.play();\ns.preload = 'auto';\nawait u();\n",
+    code: "await u();\nawait s.play();\ns.preload = 'auto';\nawait u();",
   },
 );

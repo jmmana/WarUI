@@ -1,4 +1,8 @@
 import type { WarAudioPlayer } from './war-audio-player.js';
+import * as audioPlayerModel from './audio-player-model.js';
+import { createAudioController as audioPlayerHeadless } from './audio-player-controller.js';
+
+export { audioPlayerHeadless, audioPlayerModel };
 
 export interface AudioPlayerFake {
   media: HTMLAudioElement;

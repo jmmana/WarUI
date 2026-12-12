@@ -15,6 +15,6 @@ export default audioPlayerDemo(
       await u();
       s.setPlaybackRate(10);
     },
-    code: "\nconst select = q('.speed') as HTMLSelectElement;\nselect.value = '1.5';\nselect.dispatchEvent(new Event('change'));\nawait u();\ns.preservesPitch = false;\nawait u();\ns.setPlaybackRate(10);\n",
+    code: "const select = q('.speed') as HTMLSelectElement;\nselect.value = '1.5';\nselect.dispatchEvent(new Event('change'));\nawait u();\ns.preservesPitch = false;\nawait u();\ns.setPlaybackRate(10);",
   },
 );

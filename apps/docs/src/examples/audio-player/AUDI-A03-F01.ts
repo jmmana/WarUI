@@ -12,6 +12,6 @@ export default audioPlayerDemo(
       s.showChapterTicks = false;
       await u();
     },
-    code: "\nF.tick(40);\nawait u();\ns.showChapterTicks = false;\nawait u();\n",
+    code: "F.tick(40);\nawait u();\ns.showChapterTicks = false;\nawait u();",
   },
 );

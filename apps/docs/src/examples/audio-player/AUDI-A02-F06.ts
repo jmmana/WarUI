@@ -11,6 +11,6 @@ export default audioPlayerDemo(
       s.srcObject = stream;
       await u();
     },
-    code: "\nconst stream = { id: 'mic' } as unknown as MediaStream;\ns.srcObject = stream;\nawait u();\n",
+    code: "const stream = { id: 'mic' } as unknown as MediaStream;\ns.srcObject = stream;\nawait u();",
   },
 );

@@ -18,6 +18,6 @@ export default audioPlayerDemo(
       await u();
       session.restore();
     },
-    code: "\nconst session = stubSession();\ns.trackTitle = 'Episode 1';\ns.artist = 'Ada';\nawait u();\nsession.handlers.play!();\nawait u();\nsession.handlers.seekforward!();\nsession.handlers.pause!();\nawait u();\nsession.restore();\n",
+    code: "const session = stubSession();\ns.trackTitle = 'Episode 1';\ns.artist = 'Ada';\nawait u();\nsession.handlers.play!();\nawait u();\nsession.handlers.seekforward!();\nsession.handlers.pause!();\nawait u();\nsession.restore();",
   },
 );

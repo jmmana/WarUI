@@ -13,6 +13,6 @@ export default audioPlayerDemo(
       s.barWidth = 5;
       await u();
     },
-    code: "\nF.tick(50);\nawait u();\ns.visualizer = 'mirror-waveform';\ns.barWidth = 5;\nawait u();\n",
+    code: "F.tick(50);\nawait u();\ns.visualizer = 'mirror-waveform';\ns.barWidth = 5;\nawait u();",
   },
 );

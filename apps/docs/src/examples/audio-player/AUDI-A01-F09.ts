@@ -16,6 +16,6 @@ export default audioPlayerDemo(
       F.deny('NotAllowedError');
       await s.play();
     },
-    code: "\nF.deny('NotAllowedError');\nawait s.play();\nawait u();\nawait click('.unmute');\ns.pause();\ns.autoplayPolicy = 'strict';\nF.deny('NotAllowedError');\nawait s.play();\n",
+    code: "F.deny('NotAllowedError');\nawait s.play();\nawait u();\nawait click('.unmute');\ns.pause();\ns.autoplayPolicy = 'strict';\nF.deny('NotAllowedError');\nawait s.play();",
   },
 );

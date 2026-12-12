@@ -13,6 +13,6 @@ export default audioPlayerDemo(
       await click('.mute-button');
       s.setVolume(0.8);
     },
-    code: "\ns.setVolume(0.5);\ns.volumeCurve = 'linear';\nawait u();\nawait click('.mute-button');\ns.setVolume(0.8);\n",
+    code: "s.setVolume(0.5);\ns.volumeCurve = 'linear';\nawait u();\nawait click('.mute-button');\ns.setVolume(0.8);",
   },
 );

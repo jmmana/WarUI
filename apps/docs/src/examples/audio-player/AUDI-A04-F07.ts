@@ -11,6 +11,6 @@ export default audioPlayerDemo(
       s.downloadFilename = 'mine.mp3';
       s.download();
     },
-    code: "\nawait click('.download-button');\ns.downloadFilename = 'mine.mp3';\ns.download();\n",
+    code: "await click('.download-button');\ns.downloadFilename = 'mine.mp3';\ns.download();",
   },
 );

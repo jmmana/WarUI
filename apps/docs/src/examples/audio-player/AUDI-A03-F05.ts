@@ -14,6 +14,6 @@ export default audioPlayerDemo(
       s.showCaptions = false;
       await u();
     },
-    code: "\nF.tick(1);\nawait u();\nF.tick(7);\nawait u();\ns.showCaptions = false;\nawait u();\n",
+    code: "F.tick(1);\nawait u();\nF.tick(7);\nawait u();\ns.showCaptions = false;\nawait u();",
   },
 );

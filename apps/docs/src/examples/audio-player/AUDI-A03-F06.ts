@@ -12,6 +12,6 @@ export default audioPlayerDemo(
       F.tick(3);
       await u();
     },
-    code: "\nF.tick(1.5);\nawait u();\nF.tick(3);\nawait u();\n",
+    code: "F.tick(1.5);\nawait u();\nF.tick(3);\nawait u();",
   },
 );

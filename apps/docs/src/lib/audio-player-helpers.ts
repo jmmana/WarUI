@@ -1,4 +1,8 @@
 import type { WarAudioPlayer } from '@warlockcode/warui';
+import * as audioPlayerModel from '@warlockcode/warui';
+import { createAudioController as audioPlayerHeadless } from '@warlockcode/warui';
+
+export { audioPlayerHeadless, audioPlayerModel };
 
 export interface AudioPlayerFake {
   media: HTMLAudioElement;

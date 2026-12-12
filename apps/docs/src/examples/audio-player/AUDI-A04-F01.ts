@@ -17,6 +17,6 @@ export default audioPlayerDemo(
       F.end();
       await u();
     },
-    code: "\ns.nextTrack();\nawait u();\ns.previousTrack();\nawait u();\ns.selectTrack(2);\nawait u();\nawait s.play();\nF.end();\nawait u();\n",
+    code: "s.nextTrack();\nawait u();\ns.previousTrack();\nawait u();\ns.selectTrack(2);\nawait u();\nawait s.play();\nF.end();\nawait u();",
   },
 );

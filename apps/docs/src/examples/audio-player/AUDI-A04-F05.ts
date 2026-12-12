@@ -24,6 +24,6 @@ export default audioPlayerDemo(
       await u();
       s.reportStreamQuality('720p');
     },
-    code: "\nconst seen: string[] = [];\ns.streamLoader = (src) => {\n  seen.push(src);\n  return () => void seen.push('disposed');\n};\ns.src = 'live2.m3u8';\nawait u();\nawait u();\ns.src = 'live3.m3u8';\nawait u();\nawait u();\nF.tick(10);\nawait u();\ns.jumpToLive();\nawait u();\ns.reportStreamQuality('720p');\n",
+    code: "const seen: string[] = [];\ns.streamLoader = (src) => {\n  seen.push(src);\n  return () => void seen.push('disposed');\n};\ns.src = 'live2.m3u8';\nawait u();\nawait u();\ns.src = 'live3.m3u8';\nawait u();\nawait u();\nF.tick(10);\nawait u();\ns.jumpToLive();\nawait u();\ns.reportStreamQuality('720p');",
   },
 );

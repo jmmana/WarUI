@@ -119,10 +119,10 @@ export class WarAudioPlayer extends WarKitElement {
       isLive:B liveEdgeTolerance:N activeCodec downloadFilename showSleepTimer:B sleepTimerMinutes:N eqPreset
       eqBands:O showEq:B onRefreshSource:O autoRetryCount:N clipMode:B clipStart:N clipEnd:N minClipDuration:N
       maxClipDuration:N searchablePlaylist:B showTrackFavorites:B variant:! expanded:B! dismissible:B
-      voiceNote:B unplayed:B! ambientBackdrop:B! showShortcutsHelp:B enableHotkeys:B keyboardSeekStep:N
+      voiceNote:B! unplayed:B! ambientBackdrop:B! showShortcutsHelp:B enableHotkeys:B keyboardSeekStep:N
       milestones:O onAudioGraphReady:O crossOrigin authHeaders:O fetchAudio:O sinkId showOutputDeviceSelector:B
       extractMetadata:B allowFileDrop:B cuePoints:O skipSilence:B silenceThresholdDb:N fadeDuration:N
-      cachePeaks:B surface:! playButtonStyle:! thumbShape:! showThumbOnHover:B printMode:!
+      cachePeaks:B surface:! playButtonStyle:! thumbShape:! showThumbOnHover:B! printMode:!
       mirrorTimeline:B isolateBidi:B publishedAt accentInsensitiveSearch:B announceChanges:B
       pauseVisualizerOffscreen:B warnOnUnloadWhileLive:B crossTabSync:B syncChannel devInspector:B
       audioContextFactory:O audioDecoder:O streamLoader:O`),
@@ -557,6 +557,7 @@ export class WarAudioPlayer extends WarKitElement {
     if (changed.has('peaks') || changed.has('src')) this.maybePeaks();
     if (changed.has('trackTitle') || changed.has('artist') || changed.has('artwork') || changed.has('enableMediaSession')) this.mediaSession();
     if (changed.has('showSpeed') || changed.has('visualizer')) this.stopFrames();
+    if (changed.has('menu')) this.shadowRoot?.querySelector<HTMLElement>('.menu button')?.focus();
     this.toggleAttribute('data-reduced', this.reduced);
     this.setAttribute('data-war-state', this.state);
     this.setAttribute('data-war-muted', String(this.muted));
@@ -1422,7 +1423,7 @@ export class WarAudioPlayer extends WarKitElement {
     const a = this.ownerDocument.createElement('a');
     a.href = this.objectUrl || this.src;
     a.download = name;
-    a.click();
+    if (!WarAudioPlayer.testMode) a.click();
     this.send('download', { filename: name, src: this.src });
   }
   setSleepTimer(value: number | 'end-of-track' | null): void {
@@ -1549,6 +1550,7 @@ export class WarAudioPlayer extends WarKitElement {
       this.menu = '';
       this.showShortcutsHelp = false;
       this.shadowRoot?.querySelector<HTMLElement>('[data-opener]')?.focus();
+      this.requestUpdate();
       return;
     }
     if (!this.enableHotkeys || event.ctrlKey || event.metaKey || event.altKey) return;
@@ -1594,6 +1596,7 @@ export class WarAudioPlayer extends WarKitElement {
       type="button"
       part=${part}
       class=${`btn ${part} ${extra}`.trim()}
+      data-opener=${extra.includes('opener') ? '' : nothing}
       aria-label=${label}
       title=${label}
       aria-pressed=${pressed === undefined ? nothing : String(pressed)}
@@ -1681,6 +1684,7 @@ export class WarAudioPlayer extends WarKitElement {
       ${this.showEq ? html`<select class="eq" part="eq" aria-label="Equalizer" @change=${(e: Event) => (this.eqPreset = (e.target as HTMLSelectElement).value)}>${[...Object.keys(audioPlayerEqPresets), 'custom'].map((p) => html`<option value=${p} ?selected=${p === this.eqPreset}>${p}</option>`)}</select>` : nothing}
       ${this.showOutputDeviceSelector ? html`<select class="sink" part="sink" aria-label="Output device" @change=${(e: Event) => void this.setSinkId((e.target as HTMLSelectElement).value)}><option value="">Default</option></select>` : nothing}
       ${this.chapters.length && this.showChapterList ? this.btn('chapters-button', L('chapters'), () => ((this.menu = this.menu === 'chapters' ? '' : 'chapters'), this.requestUpdate()), 'Ch', this.menu === 'chapters', 'opener') : nothing}
+      ${this.audioDescriptionSrc ? this.btn('ad-button', L('ad'), () => this.toggleAudioDescription(), 'AD', this.audioDescriptionActive) : nothing}
       ${this.btn('help-button', L('shortcuts'), () => (this.showShortcutsHelp = !this.showShortcutsHelp), '?', this.showShortcutsHelp)}
       <slot name="actions-end"></slot>
       ${this.dismissible ? this.btn('dismiss-button', 'Close', () => this.send('dismiss', {}), 'x') : nothing}
@@ -1709,7 +1713,7 @@ export class WarAudioPlayer extends WarKitElement {
       ${this.menu === 'chapters' ? html`<ul class="menu" part="chapter-list" role="menu">${this.chapters.map((c, i) => html`<li role="none"><button type="button" role="menuitem" ?aria-current=${i === this.chapterIndex} @click=${() => (this.goToChapter(i), (this.menu = ''))}>${c.title}</button></li>`)}</ul>` : nothing}
       ${this.showShortcutsHelp ? html`<div class="help" part="help" role="dialog" aria-label=${this.lbl('shortcuts')}><dl>${audioPlayerShortcuts.map(([k, v]) => html`<dt>${k === ' ' ? 'Space' : k}</dt><dd>${v}</dd>`)}</dl><span class="mod">${/Mac/i.test(navigator.platform ?? '') ? 'Cmd' : 'Ctrl'}</span></div>` : nothing}
       ${this.showTranscript
-        ? html`<div class="transcript" part="transcript">
+        ? html`<div class="transcript" part="transcript" role="region" aria-label=${this.lbl('transcript')}>
             ${this.searchableTranscript ? html`<input type="search" aria-label="Search transcript" .value=${this.searchQuery} @input=${(e: Event) => this.searchTranscript((e.target as HTMLInputElement).value)} />` : nothing}
             ${this.showTranscriptExport ? html`<button type="button" class="export" @click=${() => void this.copyTranscript()}>Copy</button>` : nothing}
             ${this.showSpeakers && this.speakers.length ? html`<select class="speakers" aria-label="Speaker" @change=${(e: Event) => this.setSpeakerFilter((e.target as HTMLSelectElement).value)}><option value="">All</option>${this.speakers.map((s) => html`<option value=${s}>${s}</option>`)}</select>` : nothing}

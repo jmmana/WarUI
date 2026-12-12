@@ -17,6 +17,6 @@ export default audioPlayerDemo(
       await u();
       s.setSleepTimer(null);
     },
-    code: "\nawait s.play();\ns.setSleepTimer(0.01);\nawait new Promise((done) => setTimeout(done, 60));\nawait u();\nawait s.play();\ns.setSleepTimer('end-of-track');\nF.end();\nawait u();\ns.setSleepTimer(null);\n",
+    code: "await s.play();\ns.setSleepTimer(0.01);\nawait new Promise((done) => setTimeout(done, 60));\nawait u();\nawait s.play();\ns.setSleepTimer('end-of-track');\nF.end();\nawait u();\ns.setSleepTimer(null);",
   },
 );

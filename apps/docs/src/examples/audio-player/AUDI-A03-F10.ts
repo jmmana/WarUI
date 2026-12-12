@@ -13,6 +13,6 @@ export default audioPlayerDemo(
         configurable: true,
       });
     },
-    code: "\nlet copied = '';\nObject.defineProperty(navigator, 'clipboard', {\n  value: { writeText: (text: string) => Promise.resolve(void (copied = text)) },\n  configurable: true,\n});\n",
+    code: "let copied = '';\nObject.defineProperty(navigator, 'clipboard', {\n  value: { writeText: (text: string) => Promise.resolve(void (copied = text)) },\n  configurable: true,\n});",
   },
 );

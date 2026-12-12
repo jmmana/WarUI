@@ -12,6 +12,6 @@ export default audioPlayerDemo(
       s.setLevelSamples([1, 0]);
       await u();
     },
-    code: "\ns.setLevelSamples([0.5, -0.5]);\nawait u();\ns.setLevelSamples([1, 0]);\nawait u();\n",
+    code: "s.setLevelSamples([0.5, -0.5]);\nawait u();\ns.setLevelSamples([1, 0]);\nawait u();",
   },
 );

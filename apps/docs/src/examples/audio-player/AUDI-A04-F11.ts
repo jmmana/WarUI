@@ -15,6 +15,6 @@ export default audioPlayerDemo(
       F.tick(25);
       await u();
     },
-    code: "\ns.setClip(10, 20);\ns.setClip(10, 30);\ns.setClip(10, 10.5);\ns.setClip(10, 20);\nawait s.play();\nF.tick(25);\nawait u();\n",
+    code: "s.setClip(10, 20);\ns.setClip(10, 30);\ns.setClip(10, 10.5);\ns.setClip(10, 20);\nawait s.play();\nF.tick(25);\nawait u();",
   },
 );
