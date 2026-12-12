@@ -722,3 +722,36 @@ export function calendarNextAvailableSlots(provider: CalendarWindowsProvider, fr
   }
   return out;
 }
+
+export type CalendarDateFormat = 'utc' | 'offset' | 'wall';
+
+function offsetText(minutes: number): string {
+  const abs = Math.abs(minutes);
+  return `${minutes < 0 ? '-' : '+'}${String(Math.floor(abs / 60)).padStart(2, '0')}:${String(abs % 60).padStart(2, '0')}`;
+}
+
+/** Serializes an instant: UTC `Z`, wall time plus offset, or all-day dates / floating wall times. */
+export function calendarSerializeInstant(instant: Date, timeZone: string, format: CalendarDateFormat, allDay = false): string {
+  const wall = calendarInstantToWall(instant, timeZone);
+  if (allDay) return wall.slice(0, 10);
+  if (format === 'utc') return instant.toISOString();
+  if (format === 'wall') return wall;
+  return `${wall}${offsetText(calendarZoneOffsetMinutes(instant, timeZone))}`;
+}
+
+/** Parses `Z`, offset, all-day date or wall text; wall text is read in `timeZone`. Returns null when unparsable. */
+export function calendarParseInstant(text: string, timeZone: string): Date | null {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(text)) return calendarWallToInstants(`${text}T00:00`, timeZone)[0] ?? null;
+  if (/(Z|[+-]\d{2}:\d{2})$/.test(text)) {
+    const d = new Date(text);
+    return Number.isNaN(d.getTime()) ? null : d;
+  }
+  const m = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2})/.exec(text);
+  return m?.[1] ? (calendarResolveDstGap(m[1], timeZone).instant ?? null) : null;
+}
+
+/** Serialize then parse: the instant must survive unchanged. */
+export function calendarRoundTrips(instant: Date, timeZone: string, format: CalendarDateFormat): boolean {
+  const parsed = calendarParseInstant(calendarSerializeInstant(instant, timeZone, format), timeZone);
+  return parsed !== null && parsed.getTime() === instant.getTime();
+}

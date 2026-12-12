@@ -289,4 +289,7 @@ export {
   type CalendarWeekNumberProvider as WarCalendarWeekNumberProvider,  calendarIsWorkingTime,
   calendarAddWorkingDuration,
   calendarNextAvailableSlots,
-  type CalendarWindowsProvider as WarCalendarWindowsProvider,} from '../../calendar/availability.js';
+  type CalendarWindowsProvider as WarCalendarWindowsProvider,  calendarSerializeInstant,
+  calendarParseInstant,
+  calendarRoundTrips,
+  type CalendarDateFormat as WarCalendarDateFormat,} from '../../calendar/availability.js';

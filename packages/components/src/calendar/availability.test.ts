@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calendarIsWorkingTime, calendarAddWorkingDuration, calendarNextAvailableSlots, type CalendarWindowsProvider, calendarWeekLabels, type CalendarWeekNumberProvider, calendarFiscalWeek, calendarIsoWeek, calendarWeekNumber, calendarWeekNumberFor, calendarExpandAvailability, calendarCalendarWindows, calendarApplySpecialDays, calendarHolidayLabel, calendarHolidayWindows, calendarHolidaysOn, calendarBlackoutsAt, calendarIsBlackout, calendarIsDateDisabled, calendarValidateSelection, calendarGotoDate, calendarNavEnabled, calendarConstrainToWorking, calendarSnapIntoWorking, calendarResourceWindows, calendarIsWorkingDay, calendarVisibleWeekdays, calendarIsShadedDay, calendarNonWorkingSegments, calendarBusinessWindows, calendarRepeatedHourLabel, calendarResolveDstAmbiguity, calendarDstTransition, calendarResolveDstGap, calendarAxisOrder, calendarSwapZones, calendarZonePickerOptions, calendarFloatingInstant, calendarFloatingView, calendarWallToInstants, calendarEventZoneAria, calendarEventZoneView, calendarInstantToWall, calendarSetDisplayZone, calendarZoneAxisLabel, calendarZoneOffsetMinutes, calendarLeadingDays, calendarResolveWeekStart, calendarWeekdayOrder, calendarWeekRange } from './availability.js';
+import { calendarSerializeInstant, calendarParseInstant, calendarRoundTrips, calendarIsWorkingTime, calendarAddWorkingDuration, calendarNextAvailableSlots, type CalendarWindowsProvider, calendarWeekLabels, type CalendarWeekNumberProvider, calendarFiscalWeek, calendarIsoWeek, calendarWeekNumber, calendarWeekNumberFor, calendarExpandAvailability, calendarCalendarWindows, calendarApplySpecialDays, calendarHolidayLabel, calendarHolidayWindows, calendarHolidaysOn, calendarBlackoutsAt, calendarIsBlackout, calendarIsDateDisabled, calendarValidateSelection, calendarGotoDate, calendarNavEnabled, calendarConstrainToWorking, calendarSnapIntoWorking, calendarResourceWindows, calendarIsWorkingDay, calendarVisibleWeekdays, calendarIsShadedDay, calendarNonWorkingSegments, calendarBusinessWindows, calendarRepeatedHourLabel, calendarResolveDstAmbiguity, calendarDstTransition, calendarResolveDstGap, calendarAxisOrder, calendarSwapZones, calendarZonePickerOptions, calendarFloatingInstant, calendarFloatingView, calendarWallToInstants, calendarEventZoneAria, calendarEventZoneView, calendarInstantToWall, calendarSetDisplayZone, calendarZoneAxisLabel, calendarZoneOffsetMinutes, calendarLeadingDays, calendarResolveWeekStart, calendarWeekdayOrder, calendarWeekRange } from './availability.js';
 
 describe('first day of the week (CALE-A14-F01)', () => {
   it('option overrides locale; unset uses the locale default', () => {
@@ -339,5 +339,24 @@ describe('availability query API (CALE-A14-F25)', () => {
   it('lists next slots while skipping busy time', () => {
     const slots = calendarNextAvailableSlots(provider, '2024-06-03T09:00', 60, 3, [{ start: '2024-06-03T09:00', end: '2024-06-03T10:00' }]);
     expect(slots.map((s) => s.start)).toEqual(['2024-06-03T10:00', '2024-06-03T10:30', '2024-06-03T11:00']);
+  });
+});
+
+describe('time zone-safe round trip (CALE-A14-F26)', () => {
+  const at = new Date('2024-06-03T12:00:00Z');
+  it('serializes in each format', () => {
+    expect(calendarSerializeInstant(at, 'Asia/Kolkata', 'utc')).toBe('2024-06-03T12:00:00.000Z');
+    expect(calendarSerializeInstant(at, 'Asia/Kolkata', 'offset')).toBe('2024-06-03T17:30+05:30');
+    expect(calendarSerializeInstant(at, 'Asia/Kolkata', 'wall')).toBe('2024-06-03T17:30');
+    expect(calendarSerializeInstant(at, 'Asia/Kolkata', 'utc', true)).toBe('2024-06-03');
+  });
+  it('round trips UTC and offset formats, and wall outside the ambiguous hour', () => {
+    expect(calendarRoundTrips(at, 'America/New_York', 'utc')).toBe(true);
+    expect(calendarRoundTrips(at, 'America/New_York', 'offset')).toBe(true);
+    expect(calendarRoundTrips(at, 'America/New_York', 'wall')).toBe(true);
+  });
+  it('rejects garbage and reads all-day dates in the zone', () => {
+    expect(calendarParseInstant('nope', 'UTC')).toBeNull();
+    expect(calendarParseInstant('2024-06-03', 'Asia/Tokyo')?.toISOString()).toBe('2024-06-02T15:00:00.000Z');
   });
 });
