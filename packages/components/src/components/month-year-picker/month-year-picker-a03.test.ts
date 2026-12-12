@@ -107,4 +107,29 @@ describe('WarMonthYearPicker A03 — Multiple and Discrete Selection', () => {
     expect(sel).toEqual([{ year: 2025 }, { year: 2032 }]);
     expect('month' in (sel[0] as object)).toBe(false);
   });
+
+  it('MONT-A03-F04 Controlled and uncontrolled multi-value binding', async () => {
+    // Uncontrolled: defaultMultiValue ignored after mount
+    const u = await makeMulti({ defaultMultiValue: ['2025-01'] });
+    u.defaultMultiValue = ['2025-09'];
+    await u.updateComplete;
+    expect(u.getSelection()).toEqual([{ year: 2025, month: 1 }]);
+
+    // Controlled: emits proposed new array without mutating previous array
+    const initial = [{ year: 2025, month: 2 }];
+    const c = await makeMulti({ multiValue: initial });
+    const proposed: unknown[] = [];
+    c.addEventListener('war-selection-change', (e) => {
+      proposed.push((e as CustomEvent<{ value: unknown[] }>).detail.value);
+    });
+    multiCell(c, '2025-05')?.click();
+    await c.updateComplete;
+    expect(initial).toHaveLength(1);
+    expect(proposed[0]).toEqual([
+      { year: 2025, month: 2 },
+      { year: 2025, month: 5 },
+    ]);
+    // Rendered selection still reflects controlled prop
+    expect(c.getSelection()).toEqual([{ year: 2025, month: 2 }]);
+  });
 });
