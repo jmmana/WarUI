@@ -153,4 +153,30 @@ describe('WarMonthYearPicker A03 — Multiple and Discrete Selection', () => {
     });
     expect(yr.getSelection()).toEqual(['2024', '2027']);
   });
+
+  it('MONT-A03-F06 Maximum selection count', async () => {
+    const el = await makeMulti({ maxSelections: 2 });
+    let maxReached = 0;
+    el.addEventListener('war-max-reached', () => maxReached++);
+
+    multiCell(el, '2025-01')?.click();
+    await el.updateComplete;
+    multiCell(el, '2025-02')?.click();
+    await el.updateComplete;
+    expect(maxReached).toBe(1);
+
+    // Unselected cells are marked data-limit-disabled="true" (distinct from date disabled)
+    expect(multiCell(el, '2025-03')?.getAttribute('data-limit-disabled')).toBe(
+      'true',
+    );
+    multiCell(el, '2025-03')?.click();
+    await el.updateComplete;
+    expect(el.getSelection()).toHaveLength(2);
+
+    // Lowering maxSelections below current count flags rangeOverflow without dropping values
+    el.maxSelections = 1;
+    await el.updateComplete;
+    expect(el.getSelection()).toHaveLength(2);
+    expect(el.validity.rangeOverflow).toBe(true);
+  });
 });
