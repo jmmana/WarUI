@@ -345,6 +345,43 @@ public partial class WarTransferList : IAsyncDisposable
     [Parameter] public bool? ReorderShortcuts { get; set; }
     [Parameter] public JsonElement? GroupLabel { get; set; }
     [Parameter] public string? Locale { get; set; }
+    [Parameter] public JsonElement? OnLocaleChange { get; set; }
+    [Parameter] public JsonElement? OnKeyAction { get; set; }
+    [Parameter] public bool? ShowMessageKeys { get; set; }
+    [Parameter] public JsonElement? OnMissingMessage { get; set; }
+    [Parameter] public JsonElement? PluralRules { get; set; }
+    [Parameter] public JsonElement? NumberFormatOptions { get; set; }
+    [Parameter] public string? NumberingSystem { get; set; }
+    [Parameter] public bool? CompactCounts { get; set; }
+    [Parameter] public JsonElement? MessageOverrides { get; set; }
+    [Parameter] public bool? InheritDir { get; set; }
+    [Parameter] public JsonElement? Icons { get; set; }
+    [Parameter] public bool? MirrorIcons { get; set; }
+    [Parameter] public JsonElement? KeyboardMap { get; set; }
+    [Parameter] public string? SearchSensitivity { get; set; }
+    [Parameter] public string? SearchLocale { get; set; }
+    [Parameter] public JsonElement? CollatorOptions { get; set; }
+    [Parameter] public string? ItemDir { get; set; }
+    [Parameter] public bool? IsolateItemText { get; set; }
+    [Parameter] public bool? StripBidiControls { get; set; }
+    [Parameter] public string? ItemLang { get; set; }
+    [Parameter] public JsonElement? GetItemLang { get; set; }
+    [Parameter] public JsonElement? AnnouncementMessages { get; set; }
+    [Parameter] public string? AnnouncementVerbosity { get; set; }
+    [Parameter] public JsonElement? FallbackLocales { get; set; }
+    [Parameter] public bool? ShowFallbackOverlay { get; set; }
+    [Parameter] public JsonElement? LocaleLoader { get; set; }
+    [Parameter] public JsonElement? PseudoOptions { get; set; }
+    [Parameter] public string? LabelOverflow { get; set; }
+    [Parameter] public bool? Hyphenate { get; set; }
+    [Parameter] public string? ItemOverflow { get; set; }
+    [Parameter] public JsonElement? MinPanelWidth { get; set; }
+    [Parameter] public bool? ShowSelectionSummary { get; set; }
+    [Parameter] public double? SummaryMaxItems { get; set; }
+    [Parameter] public JsonElement? ListFormatOptions { get; set; }
+    [Parameter] public JsonElement? PanelDir { get; set; }
+    [Parameter] public string? DropIndicatorPosition { get; set; }
+    [Parameter] public string? Theme { get; set; }
     [Parameter] public string? OverflowPolicy { get; set; }
     [Parameter] public bool? ShowCapacity { get; set; }
     [Parameter] public bool? TransferPending { get; set; }
@@ -564,6 +601,26 @@ public partial class WarTransferList : IAsyncDisposable
         ["filter-announcement"] = FilterAnnouncement,
         ["reorder-shortcuts"] = ReorderShortcuts,
         ["locale"] = Locale,
+        ["show-message-keys"] = ShowMessageKeys,
+        ["numbering-system"] = NumberingSystem,
+        ["compact-counts"] = CompactCounts,
+        ["inherit-dir"] = InheritDir,
+        ["mirror-icons"] = MirrorIcons,
+        ["search-sensitivity"] = SearchSensitivity,
+        ["search-locale"] = SearchLocale,
+        ["item-dir"] = ItemDir,
+        ["isolate-item-text"] = IsolateItemText,
+        ["strip-bidi-controls"] = StripBidiControls,
+        ["item-lang"] = ItemLang,
+        ["announcement-verbosity"] = AnnouncementVerbosity,
+        ["show-fallback-overlay"] = ShowFallbackOverlay,
+        ["label-overflow"] = LabelOverflow,
+        ["hyphenate"] = Hyphenate,
+        ["item-overflow"] = ItemOverflow,
+        ["show-selection-summary"] = ShowSelectionSummary,
+        ["summary-max-items"] = SummaryMaxItems,
+        ["drop-indicator-position"] = DropIndicatorPosition,
+        ["theme"] = Theme,
         ["overflow-policy"] = OverflowPolicy,
         ["show-capacity"] = ShowCapacity,
         ["transfer-pending"] = TransferPending,
@@ -921,6 +978,43 @@ public partial class WarTransferList : IAsyncDisposable
             ["reorderShortcuts"] = ReorderShortcuts,
             ["groupLabel"] = GroupLabel,
             ["locale"] = Locale,
+            ["onLocaleChange"] = OnLocaleChange,
+            ["onKeyAction"] = OnKeyAction,
+            ["showMessageKeys"] = ShowMessageKeys,
+            ["onMissingMessage"] = OnMissingMessage,
+            ["pluralRules"] = PluralRules,
+            ["numberFormatOptions"] = NumberFormatOptions,
+            ["numberingSystem"] = NumberingSystem,
+            ["compactCounts"] = CompactCounts,
+            ["messageOverrides"] = MessageOverrides,
+            ["inheritDir"] = InheritDir,
+            ["icons"] = Icons,
+            ["mirrorIcons"] = MirrorIcons,
+            ["keyboardMap"] = KeyboardMap,
+            ["searchSensitivity"] = SearchSensitivity,
+            ["searchLocale"] = SearchLocale,
+            ["collatorOptions"] = CollatorOptions,
+            ["itemDir"] = ItemDir,
+            ["isolateItemText"] = IsolateItemText,
+            ["stripBidiControls"] = StripBidiControls,
+            ["itemLang"] = ItemLang,
+            ["getItemLang"] = GetItemLang,
+            ["announcementMessages"] = AnnouncementMessages,
+            ["announcementVerbosity"] = AnnouncementVerbosity,
+            ["fallbackLocales"] = FallbackLocales,
+            ["showFallbackOverlay"] = ShowFallbackOverlay,
+            ["localeLoader"] = LocaleLoader,
+            ["pseudoOptions"] = PseudoOptions,
+            ["labelOverflow"] = LabelOverflow,
+            ["hyphenate"] = Hyphenate,
+            ["itemOverflow"] = ItemOverflow,
+            ["minPanelWidth"] = MinPanelWidth,
+            ["showSelectionSummary"] = ShowSelectionSummary,
+            ["summaryMaxItems"] = SummaryMaxItems,
+            ["listFormatOptions"] = ListFormatOptions,
+            ["panelDir"] = PanelDir,
+            ["dropIndicatorPosition"] = DropIndicatorPosition,
+            ["theme"] = Theme,
             ["overflowPolicy"] = OverflowPolicy,
             ["showCapacity"] = ShowCapacity,
             ["transferPending"] = TransferPending,

@@ -10,6 +10,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import type { WarTransferList } from '@warlockcode/warui';
 import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
 
 type NativeElement = HTMLElement & {
@@ -449,6 +450,58 @@ type NativeElement = HTMLElement & {
   reorderShortcuts?: boolean;
   groupLabel?: ((group: string) => string) | undefined;
   locale?: string | undefined;
+  onLocaleChange?:
+    | ((detail: {
+        previous: string | undefined;
+        next: string | undefined;
+      }) => void)
+    | undefined;
+  onKeyAction?:
+    | ((detail: { action: string; key: string; side: string }) => void)
+    | undefined;
+  showMessageKeys?: boolean;
+  onMissingMessage?:
+    ((key: string, locale: string | undefined) => void) | undefined;
+  pluralRules?: ((n: number, locale: string | undefined) => string) | undefined;
+  numberFormatOptions?: Intl.NumberFormatOptions | undefined;
+  numberingSystem?: string | undefined;
+  compactCounts?: boolean;
+  messageOverrides?:
+    Record<string, Partial<Record<string, string>>> | undefined;
+  inheritDir?: boolean;
+  icons?: Partial<Record<string, string>> | undefined;
+  mirrorIcons?: boolean;
+  keyboardMap?: { nextPanel?: string; prevPanel?: string } | undefined;
+  searchSensitivity?: 'base' | 'accent' | 'case' | 'variant' | undefined;
+  searchLocale?: string | undefined;
+  collatorOptions?: Intl.CollatorOptions | undefined;
+  itemDir?: 'auto' | 'ltr' | 'rtl' | undefined;
+  isolateItemText?: boolean;
+  stripBidiControls?: boolean;
+  itemLang?: string;
+  getItemLang?: ((item: unknown) => string | undefined) | undefined;
+  announcementMessages?: typeof WarTransferList.prototype.announcements;
+  announcementVerbosity?: 'off' | 'normal' | 'verbose';
+  fallbackLocales?: readonly string[] | undefined;
+  showFallbackOverlay?: boolean;
+  localeLoader?:
+    | ((
+        locale: string,
+      ) => Promise<TransferMessageBundle | { default: TransferMessageBundle }>)
+    | undefined;
+  pseudoOptions?: { expansion?: number; forceRtl?: boolean } | undefined;
+  labelOverflow?: 'wrap' | 'ellipsis';
+  hyphenate?: boolean;
+  itemOverflow?: 'wrap' | 'ellipsis' | 'middle' | undefined;
+  minPanelWidth?: number | undefined;
+  showSelectionSummary?: boolean;
+  summaryMaxItems?: number;
+  listFormatOptions?: Intl.ListFormatOptions | undefined;
+  panelDir?:
+    | { source?: 'ltr' | 'rtl' | 'auto'; target?: 'ltr' | 'rtl' | 'auto' }
+    | undefined;
+  dropIndicatorPosition?: 'block' | 'inline-start';
+  theme?: string | undefined;
   overflowPolicy?: 'truncate' | 'reject';
   showCapacity?: boolean;
   transferPending?: boolean;
@@ -1083,6 +1136,75 @@ export class WarTransferList implements ControlValueAccessor {
   readonly reorderShortcuts = input<boolean>();
   readonly groupLabel = input<((group: string) => string) | undefined>();
   readonly locale = input<string | undefined>();
+  readonly onLocaleChange = input<
+    | ((detail: {
+        previous: string | undefined;
+        next: string | undefined;
+      }) => void)
+    | undefined
+  >();
+  readonly onKeyAction = input<
+    | ((detail: { action: string; key: string; side: string }) => void)
+    | undefined
+  >();
+  readonly showMessageKeys = input<boolean>();
+  readonly onMissingMessage = input<
+    ((key: string, locale: string | undefined) => void) | undefined
+  >();
+  readonly pluralRules = input<
+    ((n: number, locale: string | undefined) => string) | undefined
+  >();
+  readonly numberFormatOptions = input<Intl.NumberFormatOptions | undefined>();
+  readonly numberingSystem = input<string | undefined>();
+  readonly compactCounts = input<boolean>();
+  readonly messageOverrides = input<
+    Record<string, Partial<Record<string, string>>> | undefined
+  >();
+  readonly inheritDir = input<boolean>();
+  readonly icons = input<Partial<Record<string, string>> | undefined>();
+  readonly mirrorIcons = input<boolean>();
+  readonly keyboardMap = input<
+    { nextPanel?: string; prevPanel?: string } | undefined
+  >();
+  readonly searchSensitivity = input<
+    'base' | 'accent' | 'case' | 'variant' | undefined
+  >();
+  readonly searchLocale = input<string | undefined>();
+  readonly collatorOptions = input<Intl.CollatorOptions | undefined>();
+  readonly itemDir = input<'auto' | 'ltr' | 'rtl' | undefined>();
+  readonly isolateItemText = input<boolean>();
+  readonly stripBidiControls = input<boolean>();
+  readonly itemLang = input<string>();
+  readonly getItemLang = input<
+    ((item: unknown) => string | undefined) | undefined
+  >();
+  readonly announcementMessages =
+    input<typeof WarTransferList.prototype.announcements>();
+  readonly announcementVerbosity = input<'off' | 'normal' | 'verbose'>();
+  readonly fallbackLocales = input<readonly string[] | undefined>();
+  readonly showFallbackOverlay = input<boolean>();
+  readonly localeLoader = input<
+    | ((
+        locale: string,
+      ) => Promise<TransferMessageBundle | { default: TransferMessageBundle }>)
+    | undefined
+  >();
+  readonly pseudoOptions = input<
+    { expansion?: number; forceRtl?: boolean } | undefined
+  >();
+  readonly labelOverflow = input<'wrap' | 'ellipsis'>();
+  readonly hyphenate = input<boolean>();
+  readonly itemOverflow = input<'wrap' | 'ellipsis' | 'middle' | undefined>();
+  readonly minPanelWidth = input<number | undefined>();
+  readonly showSelectionSummary = input<boolean>();
+  readonly summaryMaxItems = input<number>();
+  readonly listFormatOptions = input<Intl.ListFormatOptions | undefined>();
+  readonly panelDir = input<
+    | { source?: 'ltr' | 'rtl' | 'auto'; target?: 'ltr' | 'rtl' | 'auto' }
+    | undefined
+  >();
+  readonly dropIndicatorPosition = input<'block' | 'inline-start'>();
+  readonly theme = input<string | undefined>();
   readonly overflowPolicy = input<'truncate' | 'reject'>();
   readonly showCapacity = input<boolean>();
   readonly transferPending = input<boolean>();
@@ -1883,6 +2005,97 @@ export class WarTransferList implements ControlValueAccessor {
       if (groupLabel !== undefined) control.groupLabel = groupLabel;
       const locale = this.locale();
       if (locale !== undefined) control.locale = locale;
+      const onLocaleChange = this.onLocaleChange();
+      if (onLocaleChange !== undefined) control.onLocaleChange = onLocaleChange;
+      const onKeyAction = this.onKeyAction();
+      if (onKeyAction !== undefined) control.onKeyAction = onKeyAction;
+      const showMessageKeys = this.showMessageKeys();
+      if (showMessageKeys !== undefined)
+        control.showMessageKeys = showMessageKeys;
+      const onMissingMessage = this.onMissingMessage();
+      if (onMissingMessage !== undefined)
+        control.onMissingMessage = onMissingMessage;
+      const pluralRules = this.pluralRules();
+      if (pluralRules !== undefined) control.pluralRules = pluralRules;
+      const numberFormatOptions = this.numberFormatOptions();
+      if (numberFormatOptions !== undefined)
+        control.numberFormatOptions = numberFormatOptions;
+      const numberingSystem = this.numberingSystem();
+      if (numberingSystem !== undefined)
+        control.numberingSystem = numberingSystem;
+      const compactCounts = this.compactCounts();
+      if (compactCounts !== undefined) control.compactCounts = compactCounts;
+      const messageOverrides = this.messageOverrides();
+      if (messageOverrides !== undefined)
+        control.messageOverrides = messageOverrides;
+      const inheritDir = this.inheritDir();
+      if (inheritDir !== undefined) control.inheritDir = inheritDir;
+      const icons = this.icons();
+      if (icons !== undefined) control.icons = icons;
+      const mirrorIcons = this.mirrorIcons();
+      if (mirrorIcons !== undefined) control.mirrorIcons = mirrorIcons;
+      const keyboardMap = this.keyboardMap();
+      if (keyboardMap !== undefined) control.keyboardMap = keyboardMap;
+      const searchSensitivity = this.searchSensitivity();
+      if (searchSensitivity !== undefined)
+        control.searchSensitivity = searchSensitivity;
+      const searchLocale = this.searchLocale();
+      if (searchLocale !== undefined) control.searchLocale = searchLocale;
+      const collatorOptions = this.collatorOptions();
+      if (collatorOptions !== undefined)
+        control.collatorOptions = collatorOptions;
+      const itemDir = this.itemDir();
+      if (itemDir !== undefined) control.itemDir = itemDir;
+      const isolateItemText = this.isolateItemText();
+      if (isolateItemText !== undefined)
+        control.isolateItemText = isolateItemText;
+      const stripBidiControls = this.stripBidiControls();
+      if (stripBidiControls !== undefined)
+        control.stripBidiControls = stripBidiControls;
+      const itemLang = this.itemLang();
+      if (itemLang !== undefined) control.itemLang = itemLang;
+      const getItemLang = this.getItemLang();
+      if (getItemLang !== undefined) control.getItemLang = getItemLang;
+      const announcementMessages = this.announcementMessages();
+      if (announcementMessages !== undefined)
+        control.announcementMessages = announcementMessages;
+      const announcementVerbosity = this.announcementVerbosity();
+      if (announcementVerbosity !== undefined)
+        control.announcementVerbosity = announcementVerbosity;
+      const fallbackLocales = this.fallbackLocales();
+      if (fallbackLocales !== undefined)
+        control.fallbackLocales = fallbackLocales;
+      const showFallbackOverlay = this.showFallbackOverlay();
+      if (showFallbackOverlay !== undefined)
+        control.showFallbackOverlay = showFallbackOverlay;
+      const localeLoader = this.localeLoader();
+      if (localeLoader !== undefined) control.localeLoader = localeLoader;
+      const pseudoOptions = this.pseudoOptions();
+      if (pseudoOptions !== undefined) control.pseudoOptions = pseudoOptions;
+      const labelOverflow = this.labelOverflow();
+      if (labelOverflow !== undefined) control.labelOverflow = labelOverflow;
+      const hyphenate = this.hyphenate();
+      if (hyphenate !== undefined) control.hyphenate = hyphenate;
+      const itemOverflow = this.itemOverflow();
+      if (itemOverflow !== undefined) control.itemOverflow = itemOverflow;
+      const minPanelWidth = this.minPanelWidth();
+      if (minPanelWidth !== undefined) control.minPanelWidth = minPanelWidth;
+      const showSelectionSummary = this.showSelectionSummary();
+      if (showSelectionSummary !== undefined)
+        control.showSelectionSummary = showSelectionSummary;
+      const summaryMaxItems = this.summaryMaxItems();
+      if (summaryMaxItems !== undefined)
+        control.summaryMaxItems = summaryMaxItems;
+      const listFormatOptions = this.listFormatOptions();
+      if (listFormatOptions !== undefined)
+        control.listFormatOptions = listFormatOptions;
+      const panelDir = this.panelDir();
+      if (panelDir !== undefined) control.panelDir = panelDir;
+      const dropIndicatorPosition = this.dropIndicatorPosition();
+      if (dropIndicatorPosition !== undefined)
+        control.dropIndicatorPosition = dropIndicatorPosition;
+      const theme = this.theme();
+      if (theme !== undefined) control.theme = theme;
       const overflowPolicy = this.overflowPolicy();
       if (overflowPolicy !== undefined) control.overflowPolicy = overflowPolicy;
       const showCapacity = this.showCapacity();

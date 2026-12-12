@@ -445,6 +445,51 @@ export const transferListStyles = [
       margin: 0;
       padding: 0;
     }
+    .summary {
+      padding: var(--war-space-xs) var(--war-space-sm);
+      font-size: 0.875em;
+      color: var(--_muted);
+    }
+    .text[data-isolate] {
+      unicode-bidi: isolate;
+    }
+    .pane {
+      padding-inline-start: var(--war-transfer-padding-inline-start, 0);
+      border-inline-start: var(
+        --war-transfer-border-inline-start,
+        1px solid var(--_border)
+      );
+      border-start-start-radius: var(
+        --war-transfer-radius-start-start,
+        var(--_radius)
+      );
+      min-inline-size: var(--war-transfer-min-panel-width, 0);
+    }
+    .button[data-mirror='true'] {
+      scale: -1 1;
+    }
+    .root[data-label-overflow='wrap'] .button {
+      white-space: normal;
+    }
+    .root[data-label-overflow='ellipsis'] .button {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .root[data-hyphenate='true'] .item,
+    .root[data-hyphenate='true'] .button {
+      hyphens: auto;
+      overflow-wrap: anywhere;
+    }
+    .root[data-overflow='ellipsis'] .text {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .root[data-drop-position='inline-start'] .item[data-drop] {
+      box-shadow: none;
+      border-inline-start: 3px solid var(--_accent);
+    }
     .sr-only,
     .live {
       position: absolute;

@@ -41,8 +41,8 @@ export function transferNormalizeText(
   let at = 0;
   for (const ch of text) {
     let n = ch;
-    if (o.ignoreDiacritics !== false) n = n.normalize('NFD').replace(MARKS, '');
     if (!o.caseSensitive) n = n.toLocaleLowerCase(o.locale);
+    if (o.ignoreDiacritics !== false) n = n.normalize('NFD').replace(MARKS, '');
     for (let i = 0; i < n.length; i++) {
       starts.push(at);
       ends.push(at + ch.length);

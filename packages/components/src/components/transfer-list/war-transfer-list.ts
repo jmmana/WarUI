@@ -30,6 +30,17 @@ import {
 } from './transfer-messages.js';
 import { transferListStyles } from './transfer-styles.js';
 import {
+  transferBuiltinLoaders,
+  transferIsRtlLocale,
+  transferLocaleChain,
+  transferLocaleLoaded,
+  transferLocalePack,
+  transferPseudo,
+  transferRegisterLocale,
+  transferStripBidi,
+  type TransferMessageBundle,
+} from './transfer-i18n.js';
+import {
   TransferHistory,
   transferDefaultStorage,
   transferEnvelopeParse,
@@ -632,7 +643,45 @@ export class WarTransferList extends WarElement {
     filterAnnouncement: { attribute: 'filter-announcement' },
     reorderShortcuts: { type: Boolean, attribute: 'reorder-shortcuts' },
     groupLabel: { attribute: false },
-    locale: {},
+    locale: { reflect: false },
+    showMessageKeys: { type: Boolean, attribute: 'show-message-keys' },
+    onMissingMessage: { attribute: false },
+    pluralRules: { attribute: false },
+    numberFormatOptions: { attribute: false },
+    numberingSystem: { attribute: 'numbering-system' },
+    compactCounts: { type: Boolean, attribute: 'compact-counts' },
+    messageOverrides: { attribute: false },
+    inheritDir: { type: Boolean, attribute: 'inherit-dir' },
+    icons: { attribute: false },
+    mirrorIcons: { type: Boolean, attribute: 'mirror-icons' },
+    keyboardMap: { attribute: false },
+    searchSensitivity: { attribute: 'search-sensitivity' },
+    searchLocale: { attribute: 'search-locale' },
+    collatorOptions: { attribute: false },
+    itemDir: { attribute: 'item-dir' },
+    isolateItemText: { type: Boolean, attribute: 'isolate-item-text' },
+    stripBidiControls: { type: Boolean, attribute: 'strip-bidi-controls' },
+    itemLang: { attribute: 'item-lang' },
+    getItemLang: { attribute: false },
+    announcementMessages: { attribute: false },
+    announcementVerbosity: { attribute: 'announcement-verbosity' },
+    fallbackLocales: { attribute: false },
+    showFallbackOverlay: { type: Boolean, attribute: 'show-fallback-overlay' },
+    localeLoader: { attribute: false },
+    pseudoOptions: { attribute: false },
+    labelOverflow: { attribute: 'label-overflow' },
+    hyphenate: { type: Boolean },
+    itemOverflow: { attribute: 'item-overflow' },
+    minPanelWidth: { type: Number, attribute: 'min-panel-width' },
+    showSelectionSummary: {
+      type: Boolean,
+      attribute: 'show-selection-summary',
+    },
+    summaryMaxItems: { type: Number, attribute: 'summary-max-items' },
+    listFormatOptions: { attribute: false },
+    panelDir: { attribute: false },
+    dropIndicatorPosition: { attribute: 'drop-indicator-position' },
+    theme: { reflect: true },
     overflowPolicy: { attribute: 'overflow-policy' },
     showCapacity: { type: Boolean, attribute: 'show-capacity' },
     transferPending: {
@@ -1125,6 +1174,59 @@ export class WarTransferList extends WarElement {
   declare reorderShortcuts: boolean;
   declare groupLabel: ((group: string) => string) | undefined;
   declare locale: string | undefined;
+  declare onLocaleChange:
+    | ((detail: {
+        previous: string | undefined;
+        next: string | undefined;
+      }) => void)
+    | undefined;
+  declare onKeyAction:
+    | ((detail: { action: string; key: string; side: string }) => void)
+    | undefined;
+  declare showMessageKeys: boolean;
+  declare onMissingMessage:
+    ((key: string, locale: string | undefined) => void) | undefined;
+  declare pluralRules:
+    ((n: number, locale: string | undefined) => string) | undefined;
+  declare numberFormatOptions: Intl.NumberFormatOptions | undefined;
+  declare numberingSystem: string | undefined;
+  declare compactCounts: boolean;
+  declare messageOverrides:
+    Record<string, Partial<Record<string, string>>> | undefined;
+  declare inheritDir: boolean;
+  declare icons: Partial<Record<string, string>> | undefined;
+  declare mirrorIcons: boolean;
+  declare keyboardMap: { nextPanel?: string; prevPanel?: string } | undefined;
+  declare searchSensitivity: 'base' | 'accent' | 'case' | 'variant' | undefined;
+  declare searchLocale: string | undefined;
+  declare collatorOptions: Intl.CollatorOptions | undefined;
+  declare itemDir: 'auto' | 'ltr' | 'rtl' | undefined;
+  declare isolateItemText: boolean;
+  declare stripBidiControls: boolean;
+  declare itemLang: string;
+  declare getItemLang: ((item: unknown) => string | undefined) | undefined;
+  declare announcementMessages: typeof WarTransferList.prototype.announcements;
+  declare announcementVerbosity: 'off' | 'normal' | 'verbose';
+  declare fallbackLocales: readonly string[] | undefined;
+  declare showFallbackOverlay: boolean;
+  declare localeLoader:
+    | ((
+        locale: string,
+      ) => Promise<TransferMessageBundle | { default: TransferMessageBundle }>)
+    | undefined;
+  declare pseudoOptions: { expansion?: number; forceRtl?: boolean } | undefined;
+  declare labelOverflow: 'wrap' | 'ellipsis';
+  declare hyphenate: boolean;
+  declare itemOverflow: 'wrap' | 'ellipsis' | 'middle' | undefined;
+  declare minPanelWidth: number | undefined;
+  declare showSelectionSummary: boolean;
+  declare summaryMaxItems: number;
+  declare listFormatOptions: Intl.ListFormatOptions | undefined;
+  declare panelDir:
+    | { source?: 'ltr' | 'rtl' | 'auto'; target?: 'ltr' | 'rtl' | 'auto' }
+    | undefined;
+  declare dropIndicatorPosition: 'block' | 'inline-start';
+  declare theme: string | undefined;
   declare overflowPolicy: 'truncate' | 'reject';
   declare showCapacity: boolean;
   declare transferPending: boolean;
@@ -1264,6 +1366,20 @@ export class WarTransferList extends WarElement {
     this.itemMoveButton = false;
     this.doubleClickToMove = false;
     this.reorderShortcuts = true;
+    this.showMessageKeys = false;
+    this.compactCounts = false;
+    this.inheritDir = true;
+    this.mirrorIcons = true;
+    this.isolateItemText = true;
+    this.stripBidiControls = false;
+    this.itemLang = 'lang';
+    this.announcementVerbosity = 'normal';
+    this.showFallbackOverlay = false;
+    this.labelOverflow = 'wrap';
+    this.hyphenate = false;
+    this.showSelectionSummary = false;
+    this.summaryMaxItems = 3;
+    this.dropIndicatorPosition = 'block';
     this.loading = false;
     this.transferPending = false;
     this.transferMode = 'move';
@@ -1595,8 +1711,15 @@ export class WarTransferList extends WarElement {
   }
   #searchOpts(side: string): TransferSearchOptions {
     const own = side === 'source' ? this.sourceSearch : this.targetSearch;
+    const sens = this.searchSensitivity;
     return {
-      locale: this.sortLocale,
+      locale: this.searchLocale ?? this.sortLocale ?? this.#loc,
+      ...(sens
+        ? {
+            caseSensitive: sens === 'case' || sens === 'variant',
+            ignoreDiacritics: sens === 'base' || sens === 'case',
+          }
+        : {}),
       ...this.searchOptions,
       ...own,
       ...this.#viewOf(side).options,
@@ -1717,7 +1840,15 @@ export class WarTransferList extends WarElement {
   }
   #isRtl(): boolean {
     if (this.direction === 'rtl') return true;
-    return this.closest('[dir=rtl],[dir=ltr]')?.getAttribute('dir') === 'rtl';
+    if (this.pseudoOptions?.forceRtl && this.locale?.startsWith('qps'))
+      return true;
+    const own = this.getAttribute('dir');
+    if (own === 'rtl' || own === 'ltr') return own === 'rtl';
+    if (this.inheritDir) {
+      const up = this.parentElement?.closest('[dir=rtl],[dir=ltr]');
+      if (up) return up.getAttribute('dir') === 'rtl';
+    }
+    return transferIsRtlLocale(this.#loc);
   }
   #tree = new Map<
     unknown,
@@ -1914,8 +2045,8 @@ export class WarTransferList extends WarElement {
     const keys = this.#sortKeys(side);
     if (keys.length || this.sortComparator)
       list = transferSortEntries(list, keys, {
-        locale: this.sortLocale,
-        collation: this.sortCollation,
+        locale: this.sortLocale ?? this.#loc,
+        collation: this.sortCollation ?? this.collatorOptions,
         nullsPosition: this.nullsPosition,
         comparator: this.sortComparator,
       });
@@ -2124,13 +2255,145 @@ export class WarTransferList extends WarElement {
     const t = this.targets?.find((b) => b.id === side);
     return t?.title ?? this.targetTitle ?? this.#t('targetTitle');
   }
-  #t(key: string, values: Record<string, string | number> = {}): string {
-    return transferFormat(
-      this.messages?.[key] ?? transferListMessages[key] ?? key,
-      values,
-      this.locale ?? (this.lang || undefined),
-    );
+  get #loc(): string | undefined {
+    return this.locale ?? (this.lang || undefined);
   }
+  #nfCache = new Map<string, Intl.NumberFormat>();
+  #nf(n: number): string {
+    const loc = this.#loc;
+    const tag =
+      loc && this.numberingSystem ? `${loc}-u-nu-${this.numberingSystem}` : loc;
+    const opts: Intl.NumberFormatOptions = {
+      ...(this.compactCounts ? { notation: 'compact' } : {}),
+      ...this.numberFormatOptions,
+    };
+    const id = `${tag ?? ''}|${JSON.stringify(opts)}`;
+    let nf = this.#nfCache.get(id);
+    if (!nf) {
+      try {
+        nf = new Intl.NumberFormat(tag, opts);
+      } catch {
+        nf = new Intl.NumberFormat(undefined, opts);
+      }
+      this.#nfCache.set(id, nf);
+    }
+    return nf.format(n);
+  }
+  #fallbacks = new Map<
+    string,
+    { key: string; requested: string; from: string }
+  >();
+  #lookup(key: string): { text: string; from: string } | undefined {
+    const loc = this.#loc;
+    const ov = this.messageOverrides;
+    const primary = loc ? ov?.[loc]?.[key] : undefined;
+    if (primary !== undefined) return { text: primary, from: loc ?? 'en' };
+    const own = this.messages?.[key];
+    if (own !== undefined) return { text: own, from: loc ?? 'en' };
+    const global = ov?.['*']?.[key];
+    if (global !== undefined) return { text: global, from: loc ?? 'en' };
+    for (const l of transferLocaleChain(loc, this.fallbackLocales)) {
+      const hit = transferLocalePack(l)?.[key];
+      if (hit !== undefined) return { text: hit, from: l };
+    }
+    const base = transferListMessages[key];
+    return base === undefined ? undefined : { text: base, from: 'en' };
+  }
+  #t(key: string, values: Record<string, string | number> = {}): string {
+    if (this.showMessageKeys) return `⟦${key}⟧`;
+    const hit = this.#lookup(key);
+    const loc = this.#loc;
+    if (!hit) {
+      this.onMissingMessage?.(key, loc);
+      this.#fire('missingmessage', '__none', { key, locale: loc });
+      return key;
+    }
+    let text = hit.text;
+    const pseudo = loc?.toLowerCase().startsWith('qps');
+    if (
+      loc &&
+      !pseudo &&
+      hit.from.split('-')[0] !== loc.split('-')[0] &&
+      loc.split('-')[0] !== 'en'
+    ) {
+      if (!this.#fallbacks.has(key))
+        this.#fallbacks.set(key, { key, requested: loc, from: hit.from });
+      if (this.showFallbackOverlay) text = `${text} [${hit.from}]`;
+    }
+    if (pseudo) text = transferPseudo(text, this.pseudoOptions?.expansion);
+    return transferFormat(text, values, loc, {
+      number: (n) => this.#nf(n),
+      plural: this.pluralRules
+        ? (n) => this.pluralRules?.(n, loc) ?? 'other'
+        : undefined,
+    });
+  }
+  /** Every message key of the bundle. */
+  getMessageKeys(): string[] {
+    return Object.keys(transferListMessages);
+  }
+  /** The unformatted pattern a key resolves to. */
+  resolveMessage(key: string): string | undefined {
+    const hit = this.#lookup(key);
+    if (!hit) this.onMissingMessage?.(key, this.#loc);
+    return hit?.text;
+  }
+  /** Formats a bundle key, or a raw pattern, with the active locale. */
+  formatMessage(
+    keyOrPattern: string,
+    values: Record<string, string | number> = {},
+  ): string {
+    if (this.#lookup(keyOrPattern)) return this.#t(keyOrPattern, values);
+    const loc = this.#loc;
+    return transferFormat(keyOrPattern, values, loc, {
+      number: (n) => this.#nf(n),
+      plural: this.pluralRules
+        ? (n) => this.pluralRules?.(n, loc) ?? 'other'
+        : undefined,
+    });
+  }
+  /** The keys that fell back to another locale. */
+  getFallbackReport(): Array<{ key: string; requested: string; from: string }> {
+    return [...this.#fallbacks.values()];
+  }
+  static registerLocale(locale: string, messages: TransferMessageBundle): void {
+    transferRegisterLocale(locale, messages);
+  }
+  /** Loads a locale pack on demand; resolves false when it cannot load. */
+  async loadLocale(locale: string): Promise<boolean> {
+    let ok = true;
+    for (const l of transferLocaleChain(locale, [])) {
+      if (transferLocaleLoaded(l) || l.toLowerCase().startsWith('qps'))
+        continue;
+      const loader =
+        this.localeLoader ?? ((x: string) => transferBuiltinLoaders[x]?.());
+      try {
+        const pack = await loader(l);
+        if (!pack) continue;
+        transferRegisterLocale(
+          l,
+          'default' in pack && typeof pack.default === 'object'
+            ? pack.default
+            : (pack as TransferMessageBundle),
+        );
+      } catch (error) {
+        ok = false;
+        this.#fire('localeloaderror', 'onLocaleLoadError', {
+          locale: l,
+          error,
+        });
+      }
+    }
+    return ok;
+  }
+  /** Loads the pack, then switches the locale. */
+  async setLocale(locale: string): Promise<void> {
+    await this.loadLocale(locale);
+    this.locale = locale;
+    await this.updateComplete;
+  }
+  #lastLocale: string | undefined;
+  #localeInit = false;
 
   // ---- events ------------------------------------------------------------
 
@@ -2603,12 +2866,17 @@ export class WarTransferList extends WarElement {
       });
     }
     this.announce(
-      this.#t(this.announceCounts ? 'movedCounts' : 'moved', {
-        count: keys.length,
-        title: this.#titleOf(to),
-        source: this.#entriesFor('source').length - (to === 'source' ? 0 : 0),
-        target: (next[this.#ids[0] ?? 'target'] ?? []).length,
-      }),
+      this.#t(
+        this.announceCounts || this.announcementVerbosity === 'verbose'
+          ? 'movedCounts'
+          : 'moved',
+        {
+          count: keys.length,
+          title: this.#titleOf(to),
+          source: this.#entriesFor('source').length - (to === 'source' ? 0 : 0),
+          target: (next[this.#ids[0] ?? 'target'] ?? []).length,
+        },
+      ),
     );
     if (refocus) {
       this.#pendingFocus = refocus;
@@ -2836,7 +3104,7 @@ export class WarTransferList extends WarElement {
     this.#fire('tabchange', 'onTabChange', { tab });
   }
   #tooltips(): void {
-    if (!this.showOverflowTooltip) return;
+    if (!this.showOverflowTooltip && this.itemOverflow !== 'ellipsis') return;
     for (const text of this.renderRoot.querySelectorAll<HTMLElement>(
       '.item .text:not(.middle)',
     )) {
@@ -2886,6 +3154,22 @@ export class WarTransferList extends WarElement {
       this.#uncontrolled = this.#parse(this.#uncontrolled['target'] ?? []);
     if (changed.has('items') || changed.has('loading') || changed.has('value'))
       this.#checkMissing();
+    if (changed.has('locale')) {
+      if (this.#localeInit && this.locale !== this.#lastLocale) {
+        this.#fallbacks.clear();
+        this.#fire('localechange', 'onLocaleChange', {
+          previous: this.#lastLocale,
+          next: this.locale,
+        });
+      }
+      this.#lastLocale = this.locale;
+      this.#localeInit = true;
+    }
+    if (changed.has('minPanelWidth'))
+      this.style.setProperty(
+        '--war-transfer-min-panel-width',
+        this.minPanelWidth === undefined ? '' : `${this.minPanelWidth}px`,
+      );
     if (changed.has('filterable') && this.filterable !== undefined)
       this.searchable = this.filterable;
     this.#revalidate();
@@ -3980,7 +4264,38 @@ export class WarTransferList extends WarElement {
     const entry = list[index];
     if (!entry || !this.keyboardShortcuts) return;
     const k = e.key;
-    if (e.altKey && (k === 'ArrowLeft' || k === 'ArrowRight')) {
+    const rtlNow = this.#isRtl();
+    const nextKey =
+      this.keyboardMap?.nextPanel ?? (rtlNow ? 'ArrowLeft' : 'ArrowRight');
+    const prevKey =
+      this.keyboardMap?.prevPanel ?? (rtlNow ? 'ArrowRight' : 'ArrowLeft');
+    if (
+      (k === nextKey || k === prevKey) &&
+      !this.treeMode &&
+      this.viewMode !== 'table' &&
+      !e.altKey &&
+      !e.ctrlKey &&
+      !e.metaKey &&
+      !e.shiftKey
+    ) {
+      const panels = ['source', ...this.#ids];
+      const to = panels[panels.indexOf(side) + (k === nextKey ? 1 : -1)];
+      const dest = to ? this.#visible(to) : [];
+      if (to && dest.length) {
+        e.preventDefault();
+        const remembered = this.focusMemory
+          ? dest.findIndex((x) => x.canon === this.#focus.get(to))
+          : -1;
+        this.#focusMove(to, dest, Math.max(0, remembered), 0, false);
+        this.#fire('keyaction', 'onKeyAction', {
+          action: 'focusPanel',
+          key: k,
+          side: to,
+        });
+      }
+      return;
+    }
+    if ((e.altKey || e.ctrlKey) && (k === 'ArrowLeft' || k === 'ArrowRight')) {
       const rtl = this.#isRtl();
       const toSource = side !== 'source';
       const wants = (k === 'ArrowRight') !== rtl;
@@ -3994,6 +4309,11 @@ export class WarTransferList extends WarElement {
         if (e.shiftKey) void this.moveAll(move, 'keyboard');
         else {
           const sel = this.#selectedMovable(side);
+          this.#fire('keyaction', 'onKeyAction', {
+            action: 'transfer',
+            key: k,
+            side,
+          });
           void this.moveKeys(
             sel.length ? sel : [entry.key],
             move,
@@ -4131,21 +4451,21 @@ export class WarTransferList extends WarElement {
       if (id.startsWith('moveAll'))
         return {
           label,
-          icon: to ? fwd + fwd : back + back,
+          icon: this.icons?.[id] ?? (to ? fwd + fwd : back + back),
           disabled: blocked || !movable(from, false),
           run: () => void this.moveAll(dir, 'button'),
         };
       if (id.startsWith('moveFiltered'))
         return {
           label,
-          icon: to ? fwd : back,
+          icon: this.icons?.[id] ?? (to ? fwd : back),
           disabled: blocked || !filtered(from) || !movable(from, true),
           run: () => void this.moveFiltered(dir, 'button'),
         };
       if (id === 'moveToTarget' || id === 'moveToSource')
         return {
           label,
-          icon: to ? fwd : back,
+          icon: this.icons?.[id] ?? (to ? fwd : back),
           disabled: blocked || !(to ? sourceSel : targetSel),
           run: () => void this.moveSelected(dir, 'button'),
         };
@@ -4299,7 +4619,7 @@ export class WarTransferList extends WarElement {
                   ><span class="mid-start">${e.label.slice(0, -6)}</span
                   ><span class="mid-end">${e.label.slice(-6)}</span></span
                 >`
-              : html`<span class="text">${this.#renderLabel(side, e)}</span>`
+              : this.#renderText(side, e)
           }${
             secondary !== undefined && secondary !== null
               ? html`<span
@@ -4537,7 +4857,7 @@ export class WarTransferList extends WarElement {
       : this.dragGroup?.name;
   }
   #say(kind: string, vars: Record<string, string | number> = {}): void {
-    const custom = this.announcements?.[kind];
+    const custom = (this.announcementMessages ?? this.announcements)?.[kind];
     const text =
       typeof custom === 'function'
         ? custom(vars)
@@ -4549,6 +4869,7 @@ export class WarTransferList extends WarElement {
   #log: string[] = [];
   /** Speaks a message through the persistent live region. */
   announce(text: string): void {
+    if (this.announcementVerbosity === 'off') return;
     this.#live = text;
     this.#log.push(text);
     if (this.#log.length > 100) this.#log.shift();
@@ -5836,9 +6157,45 @@ export class WarTransferList extends WarElement {
     return nothing;
   }
 
+  #renderText(side: string, e: TransferEntry): TemplateResult {
+    const lang = this.getItemLang
+      ? this.getItemLang(e.item)
+      : e.item && typeof e.item === 'object'
+        ? (e.item as Record<string, unknown>)[this.itemLang]
+        : undefined;
+    return html`<span
+      class="text"
+      dir=${this.itemDir ?? nothing}
+      lang=${typeof lang === 'string' && lang ? lang : nothing}
+      ?data-isolate=${this.isolateItemText}
+      >${this.#renderLabel(side, e)}</span
+    >`;
+  }
+  #renderSummary(side: string): TemplateResult | typeof nothing {
+    if (!this.showSelectionSummary) return nothing;
+    const sel = (this.#sel()[side] ?? [])
+      .map((k) => this.#byCanon.get(this.#c(k))?.label)
+      .filter((x): x is string => x !== undefined);
+    if (!sel.length) return nothing;
+    const max = Math.max(1, this.summaryMaxItems);
+    const shown = sel.slice(0, max);
+    if (sel.length > max)
+      shown.push(this.#t('summaryMore', { count: sel.length - max }));
+    let text: string;
+    try {
+      text = new Intl.ListFormat(
+        this.#loc,
+        this.listFormatOptions ?? { style: 'long', type: 'conjunction' },
+      ).format(shown);
+    } catch {
+      text = shown.join(', ');
+    }
+    return html`<div class="summary" part="summary">${text}</div>`;
+  }
   #renderLabel(side: string, e: TransferEntry): TemplateResult | string {
     const q = this.#filterOf(side).trim();
-    if (!this.highlightMatches || !q) return e.label;
+    if (!this.highlightMatches || !q)
+      return this.stripBidiControls ? transferStripBidi(e.label) : e.label;
     const ranges = transferMatchRanges(e.label, q, this.#searchOpts(side));
     if (!ranges.length) return e.label;
     if (this.renderHighlight) return this.renderHighlight(e.label, ranges);
@@ -6199,6 +6556,7 @@ export class WarTransferList extends WarElement {
       class="pane"
       part=${`pane pane-${side}`}
       data-side=${side}
+      dir=${(side === 'source' ? this.panelDir?.source : this.panelDir?.target) ?? nothing}
     >
       <div class="header" part="header">
         ${
@@ -6270,6 +6628,7 @@ export class WarTransferList extends WarElement {
         }
       </ul>
       ${this.#renderFooter(side, sel.length, all.length)}
+      ${this.#renderSummary(side)}
       ${list.length === 0 ? this.#renderEmpty(side, all.length) : nothing}
       ${this.#renderMoveButtons(side)} ${bucketButtons}
     </section>`;
@@ -6293,6 +6652,7 @@ export class WarTransferList extends WarElement {
             part="button"
             type="button"
             data-button=${b.id}
+            data-mirror=${this.mirrorIcons && this.icons?.[b.id] && this.#isRtl() ? 'true' : nothing}
             data-testid=${`transfer-button-${b.id}`}
             aria-label=${b.label}
             title=${this.showButtonTooltips ? b.label : nothing}
@@ -6324,7 +6684,7 @@ export class WarTransferList extends WarElement {
       this.responsive && this.#narrow && this.collapseMode === 'tabs';
     const stack =
       this.responsive && this.#narrow && this.collapseMode === 'stack';
-    const dir = this.dir === 'rtl' || this.dir === 'ltr' ? this.dir : undefined;
+    const dir = this.#isRtl() ? 'rtl' : this.dir === 'ltr' ? 'ltr' : undefined;
     return html`<div
       class="root"
       part="base"
@@ -6332,7 +6692,10 @@ export class WarTransferList extends WarElement {
       data-orientation=${stack ? 'vertical' : this.orientation}
       data-button-position=${pos}
       data-density=${this.density}
-      data-overflow=${this.textOverflow}
+      data-overflow=${this.itemOverflow ?? this.textOverflow}
+      data-label-overflow=${this.labelOverflow}
+      data-hyphenate=${this.hyphenate ? 'true' : nothing}
+      data-drop-position=${this.dropIndicatorPosition}
       data-mode=${tabs ? 'tabs' : nothing}
       data-readonly=${this.readOnly ? 'true' : nothing}
       aria-readonly=${this.readOnly ? 'true' : nothing}

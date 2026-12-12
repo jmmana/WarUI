@@ -57,34 +57,50 @@ export const transferListMessages: TransferMessages = {
   loadError: 'Could not load items',
   retry: 'Retry',
   capacity: '{count} / {max}',
+  summaryMore: '{count} more',
 };
 
-/** Fills the `{name}` placeholders of a message. */
+export interface TransferFormatHooks {
+  /** Formats a number for display. */
+  number?: (n: number) => string;
+  /** The plural category of a number. */
+  plural?: (n: number) => string;
+}
+
+/** Fills `{name}` placeholders and `{n, plural, ...}` forms of a message. */
 export function transferFormat(
   message: string,
   values: Record<string, string | number> = {},
   locale?: string,
+  hooks: TransferFormatHooks = {},
 ): string {
+  const show = (n: number): string =>
+    hooks.number ? hooks.number(n) : String(n);
   const plural = message.replace(
-    /\{(\w+),\s*plural,\s*((?:\w+\s*\{[^{}]*\}\s*)+)\}/g,
+    /\{(\w+),\s*plural,\s*((?:[=\w]+\s*\{[^{}]*\}\s*)+)\}/g,
     (_, name: string, forms: string) => {
       const n = Number(values[name] ?? 0);
       const table = new Map<string, string>();
-      for (const m of forms.matchAll(/(\w+)\s*\{([^{}]*)\}/g))
+      for (const m of forms.matchAll(/([=\w]+)\s*\{([^{}]*)\}/g))
         table.set(m[1] ?? '', m[2] ?? '');
       let cat = 'other';
-      try {
-        cat = new Intl.PluralRules(locale).select(n);
-      } catch {
-        /* unknown locale */
+      if (hooks.plural) cat = hooks.plural(n);
+      else {
+        try {
+          cat = new Intl.PluralRules(locale).select(n);
+        } catch {
+          /* unknown locale */
+        }
       }
-      return (table.get(cat) ?? table.get('other') ?? '').replace(
+      const exact = table.get(`=${n}`);
+      return (exact ?? table.get(cat) ?? table.get('other') ?? '').replace(
         /#/g,
-        String(n),
+        show(n),
       );
     },
   );
-  return plural.replace(/\{(\w+)\}/g, (_, name: string) =>
-    String(values[name] ?? ''),
-  );
+  return plural.replace(/\{(\w+)\}/g, (_, name: string) => {
+    const v = values[name];
+    return typeof v === 'number' ? show(v) : String(v ?? '');
+  });
 }
