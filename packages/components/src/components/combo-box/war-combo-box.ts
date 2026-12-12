@@ -2565,17 +2565,28 @@ export class WarComboBox extends WarAutocomplete {
     if (hit) this.completion = query + hit.label.slice(query.length);
   }
 
+  /** The locale for Intl APIs; an invalid tag falls back to the default locale instead of throwing. */
+  private intlLocale(): string | undefined {
+    if (!this.locale) return undefined;
+    try {
+      return Intl.getCanonicalLocales(this.locale)[0];
+    } catch {
+      return undefined;
+    }
+  }
+
   private order(
     found: readonly OptionItem<unknown>[],
     query: string,
   ): readonly OptionItem<unknown>[] {
     if (!this.sort) return found;
-    const collator = new Intl.Collator(this.locale || undefined, {
+    const locale = this.intlLocale();
+    const collator = new Intl.Collator(locale, {
       numeric: true,
     });
-    const needle = query.trim().toLocaleLowerCase(this.locale || undefined);
+    const needle = query.trim().toLocaleLowerCase(locale);
     const rank = (o: OptionItem<unknown>) => {
-      const label = o.label.toLocaleLowerCase(this.locale || undefined);
+      const label = o.label.toLocaleLowerCase(locale);
       if (!needle) return 0;
       if (label === needle) return 0;
       if (label.startsWith(needle)) return 1;
@@ -2590,7 +2601,7 @@ export class WarComboBox extends WarAutocomplete {
 
   /** Matching that follows the locale: case folding, NFKC and word breaks. */
   private localMatch(query: string): readonly OptionItem<unknown>[] {
-    const locale = this.locale;
+    const locale = this.intlLocale();
     const clean = (value: string) => {
       const folded = value.normalize('NFKC');
       const base = this.ignoreDiacritics
