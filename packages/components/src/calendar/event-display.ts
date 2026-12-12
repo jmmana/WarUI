@@ -241,3 +241,94 @@ export function calendarInverseRanges(range: { start: Date; end: Date }, inverse
   if (cursor < range.end) out.push({ start: cursor, end: range.end });
   return out;
 }
+
+/** Documented event tokens and their fallbacks (CALE-A11-F24). Values are CSS, set on the calendar root. */
+export const CALENDAR_EVENT_TOKENS = {
+  '--war-event-radius': '4px',
+  '--war-event-padding': '2px 6px',
+  '--war-event-font': 'inherit',
+  '--war-event-border-width': '1px',
+  '--war-event-tentative-pattern': 'repeating-linear-gradient(45deg, var(--war-event-stripe-gap) 0 4px, var(--war-event-stripe) 4px 5px)',
+  '--war-event-cascade-step': '8px',
+} as const;
+
+export type CalendarEventToken = keyof typeof CALENDAR_EVENT_TOKENS;
+
+/** Custom properties to set on the root: the defaults merged with the overrides (unknown tokens are dropped). */
+export function calendarEventTokenVars(overrides: Partial<Record<CalendarEventToken, string>> = {}): Record<string, string> {
+  const out: Record<string, string> = { ...CALENDAR_EVENT_TOKENS };
+  for (const [k, v] of Object.entries(overrides)) if (k in CALENDAR_EVENT_TOKENS && typeof v === 'string') out[k] = v;
+  return out;
+}
+
+/** Cascade offset of the nth overlapping event: from the right in RTL. */
+export function calendarCascadeOffset(index: number, step: number, rtl: boolean): { side: 'left' | 'right'; offset: number } {
+  return { side: rtl ? 'right' : 'left', offset: index * step };
+}
+
+/** The glyph for an event that continues before or after the visible segment, in logical direction. */
+export function calendarContinuationGlyph(edge: 'before' | 'after', rtl: boolean): string {
+  const toRight = (edge === 'after') !== rtl;
+  return toRight ? '→' : '←';
+}
+
+const lin = (c: number): number => {
+  const s = c / 255;
+  return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+};
+
+/** WCAG contrast ratio of two sRGB colours given as 0-255 channels. */
+export function calendarContrastRatio(a: readonly [number, number, number], b: readonly [number, number, number]): number {
+  const l = (c: readonly [number, number, number]): number => 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]);
+  const [hi, lo] = l(a) >= l(b) ? [l(a), l(b)] : [l(b), l(a)];
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+/** WCAG AA: 4.5 for normal text, 3 for large text. */
+export function calendarPassesAA(ratio: number, largeText = false): boolean {
+  return ratio >= (largeText ? 3 : 4.5);
+}
+
+export interface CalendarRenderReport {
+  durationMs: number;
+  rendered: number;
+  total: number;
+}
+
+/** Events that intersect `[start, end)` extended by `buffer` ms, for virtualised rendering. */
+export function calendarVirtualWindow(events: readonly EventApi[], range: { start: Date; end: Date }, buffer = 0): EventApi[] {
+  const from = range.start.getTime() - buffer;
+  const to = range.end.getTime() + buffer;
+  return events.filter((e) => e.start.getTime() < to && e.renderEnd.getTime() > from);
+}
+
+/**
+ * Renders `items` in batches of `batchSize` through `renderBatch`, yielding between batches with
+ * `schedule`. `onRenderComplete` gets the duration and counts.
+ */
+export async function calendarRenderInBatches<T>(
+  items: readonly T[],
+  options: {
+    batchSize: number;
+    renderBatch: (batch: readonly T[]) => void;
+    schedule?: () => Promise<void>;
+    now?: () => number;
+    onRenderComplete?: (report: CalendarRenderReport) => void;
+    cancelled?: () => boolean;
+  },
+): Promise<CalendarRenderReport> {
+  const now = options.now ?? (() => performance.now());
+  const t0 = now();
+  const size = Math.max(1, Math.trunc(options.batchSize));
+  let rendered = 0;
+  for (let i = 0; i < items.length; i += size) {
+    if (options.cancelled?.()) break;
+    const batch = items.slice(i, i + size);
+    options.renderBatch(batch);
+    rendered += batch.length;
+    if (i + size < items.length && options.schedule) await options.schedule();
+  }
+  const report = { durationMs: now() - t0, rendered, total: items.length };
+  options.onRenderComplete?.(report);
+  return report;
+}

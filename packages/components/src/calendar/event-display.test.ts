@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calendarCategoryColor, calendarCategoryLegend, buildCalendarMorePopover, calendarInverseRanges, calendarMoreLinkDecision, calendarRenderTemplate, calendarResolveTemplate, calendarSplitDisplay, openCalendarMorePopover, calendarSplitOvernight, type CalendarEventTemplate } from './event-display.js';
+import { calendarCategoryColor, calendarCategoryLegend, CALENDAR_EVENT_TOKENS, buildCalendarMorePopover, calendarCascadeOffset, calendarContinuationGlyph, calendarContrastRatio, calendarEventTokenVars, calendarPassesAA, calendarRenderInBatches, calendarVirtualWindow, calendarInverseRanges, calendarMoreLinkDecision, calendarRenderTemplate, calendarResolveTemplate, calendarSplitDisplay, openCalendarMorePopover, calendarSplitOvernight, type CalendarEventTemplate } from './event-display.js';
 import type { EventApi } from './events.js';
 
 const ev = (id: string, category?: string): EventApi =>
@@ -93,7 +93,7 @@ describe("'+N more' popover (CALE-A11-F20)", () => {
 
 describe('background and highlight events (CALE-A11-F22)', () => {
   const bg = (id: string, display: string, s: number, e: number): EventApi =>
-    ({ ...ev(id), start: new Date(2026, 2, 2, s), renderEnd: new Date(2026, 2, 2, e), extendedProps: { display } }) as unknown as EventApi;
+    ({ ...ev(id), start: new Date(2026, 2, 2, s), renderEnd: new Date(2026, 2, 2, e), extendedProps: { display } });
   it('splits display modes so background events leave counts and collisions alone', () => {
     const list = [ev('a'), bg('b', 'background', 9, 10), bg('c', 'inverse-background', 8, 17)];
     const s = calendarSplitDisplay(list);
@@ -104,5 +104,48 @@ describe('background and highlight events (CALE-A11-F22)', () => {
     const shaded = calendarInverseRanges(range, [bg('c', 'inverse-background', 8, 17)]);
     expect(shaded.map((r) => [r.start.getHours(), r.end.getHours()])).toEqual([[0, 8], [17, 0]]);
     expect(calendarInverseRanges(range, [])).toEqual([range]);
+  });
+});
+
+describe('event tokens and RTL (CALE-A11-F24)', () => {
+  it('merges overrides over documented tokens and drops unknown ones', () => {
+    const vars = calendarEventTokenVars({ '--war-event-radius': '8px', '--nope': 'x' } as never);
+    expect(vars['--war-event-radius']).toBe('8px');
+    expect(vars['--war-event-padding']).toBe(CALENDAR_EVENT_TOKENS['--war-event-padding']);
+    expect('--nope' in vars).toBe(false);
+  });
+  it('mirrors cascade offsets and continuation glyphs in RTL', () => {
+    expect(calendarCascadeOffset(2, 8, false)).toEqual({ side: 'left', offset: 16 });
+    expect(calendarCascadeOffset(2, 8, true)).toEqual({ side: 'right', offset: 16 });
+    expect(calendarContinuationGlyph('after', false)).toBe('\u2192');
+    expect(calendarContinuationGlyph('after', true)).toBe('\u2190');
+    expect(calendarContinuationGlyph('before', true)).toBe('\u2192');
+  });
+  it('computes WCAG contrast', () => {
+    expect(calendarContrastRatio([0, 0, 0], [255, 255, 255])).toBeCloseTo(21, 0);
+    expect(calendarPassesAA(4.4)).toBe(false);
+    expect(calendarPassesAA(3.1, true)).toBe(true);
+  });
+});
+
+describe('high-volume rendering (CALE-A11-F26)', () => {
+  const many = (n: number): EventApi[] => Array.from({ length: n }, (_, i) => ({ ...ev(`e${i}`), start: new Date(2026, 2, 1 + (i % 28), 9), renderEnd: new Date(2026, 2, 1 + (i % 28), 10) }));
+  it('virtualizes to the visible window plus a buffer', () => {
+    const list = many(5000);
+    const visible = calendarVirtualWindow(list, { start: new Date(2026, 2, 3), end: new Date(2026, 2, 4) });
+    expect(visible.length).toBeLessThan(list.length / 20);
+    expect(visible.every((e) => e.start.getDate() === 3)).toBe(true);
+  });
+  it('renders in batches, reports duration and count, and can be cancelled', async () => {
+    const batches: number[] = [];
+    let t = 0;
+    const reports: number[] = [];
+    const r = await calendarRenderInBatches(many(2500), { batchSize: 1000, renderBatch: (b) => batches.push(b.length), schedule: () => Promise.resolve(), now: () => (t += 5), onRenderComplete: (x) => reports.push(x.rendered) });
+    expect(batches).toEqual([1000, 1000, 500]);
+    expect(r).toEqual({ durationMs: 5, rendered: 2500, total: 2500 });
+    expect(reports).toEqual([2500]);
+    let n = 0;
+    const c = await calendarRenderInBatches(many(300), { batchSize: 100, renderBatch: () => undefined, cancelled: () => ++n > 1 });
+    expect(c.rendered).toBe(100);
   });
 });
