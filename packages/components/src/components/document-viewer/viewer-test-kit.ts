@@ -271,7 +271,7 @@ export function fakeCanvas(options: { quality?: boolean } = {}): {
 export class FakeWorker {
   static instances: FakeWorker[] = [];
   static behaviour: {
-    mode: 'ok' | 'script-error' | 'throw' | 'silent';
+    mode: 'ok' | 'script-error' | 'throw' | 'hang';
     throwName?: string;
   } = { mode: 'ok' };
   readonly url: string;
@@ -289,8 +289,7 @@ export class FakeWorker {
     FakeWorker.instances.push(this);
     queueMicrotask(() => {
       if (FakeWorker.behaviour.mode === 'script-error') this.#emit('error', {});
-      else if (FakeWorker.behaviour.mode === 'ok')
-        this.#emit('message', { data: { type: 'ready' } });
+      else this.#emit('message', { data: { type: 'ready' } });
     });
   }
 
@@ -317,6 +316,7 @@ export class FakeWorker {
   ): void {
     this.messages.push(message);
     this.transfers.push(transfer);
+    if (FakeWorker.behaviour.mode === 'hang') return;
     if (message['type'] === 'parse')
       queueMicrotask(() =>
         this.#emit('message', {

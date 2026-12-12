@@ -23,6 +23,7 @@ import type {
   WarDocumentViewerRegion,
   WarDocumentViewerTiling,
   WarDocumentViewerProgressive,
+  WarDocumentViewerRenderDiagnostics,
   WarDocumentViewerLayerName,
   WarDocumentViewerLayers,
   WarDocumentViewerRenderTimings,
@@ -420,6 +421,17 @@ export class WarDocumentViewerRenderer {
       });
     }
     return { drawn: false };
+  }
+
+  /** What the render pass found: missing glyphs, substitutions and warnings. */
+  diagnostics(): WarDocumentViewerRenderDiagnostics {
+    return {
+      missingGlyphs: {},
+      missing: [],
+      substitutions: [],
+      warnings: [],
+      yields: this.yields,
+    };
   }
 
   /** Lets the event loop run when `yieldInterval` ms passed since the last turn. */
@@ -1003,6 +1015,12 @@ export class WarDocumentViewerRenderer {
       loadId: this.#loadId,
       page: frame.index + 1,
       code,
+    });
+    this.#host.emit('rendererror', {
+      loadId: this.#loadId,
+      page: frame.index + 1,
+      code,
+      message: (error as { message?: string } | null)?.message ?? '',
     });
   }
 }

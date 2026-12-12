@@ -752,3 +752,115 @@ test('DOCU-A03-F09 destroying the viewer terminates its worker and a shared work
   fake.restore();
   vi.unstubAllGlobals();
 });
+
+const workerPage = (
+  painted: { n: number },
+  extra: Record<string, unknown> = {},
+): Record<string, unknown> => ({
+  width: 50,
+  height: 50,
+  workerPayload: () => 1,
+  paint: () => void (painted.n += 1),
+  ...extra,
+});
+
+test('DOCU-A03-F10 a blocked worker falls back to the main thread once per viewer with the reason', async () => {
+  FakeWorker.reset();
+  FakeWorker.behaviour = { mode: 'throw', throwName: 'SecurityError' };
+  vi.stubGlobal('Worker', FakeWorker);
+  const fake = fakeCanvas();
+  const painted = { n: 0 };
+  const el = await makeViewer({
+    decoders: [pageDecoder([workerPage(painted), workerPage(painted)])],
+    worker: workerOn(),
+  });
+  const log = collect(el, 'renderfallback', 'workererror', 'pagerendered');
+  await el.load(pdfBytes(2));
+  expect(painted.n).toBe(2);
+  expect(log.filter((e) => e.name === 'renderfallback')).toHaveLength(1);
+  expect(log.find((e) => e.name === 'renderfallback')!.detail['reason']).toBe(
+    'blocked',
+  );
+  expect(log.filter((e) => e.name === 'workererror')).toHaveLength(1);
+  await el.reload();
+  expect(log.filter((e) => e.name === 'renderfallback')).toHaveLength(1);
+  expect(log.filter((e) => e.name === 'pagerendered')).toHaveLength(4);
+  fake.restore();
+  vi.unstubAllGlobals();
+});
+
+test('DOCU-A03-F10 the error policy attempts no rendering and reports a stable error code', async () => {
+  FakeWorker.reset();
+  FakeWorker.behaviour = { mode: 'script-error' };
+  vi.stubGlobal('Worker', FakeWorker);
+  const fake = fakeCanvas();
+  const painted = { n: 0 };
+  const el = await makeViewer({
+    decoders: [pageDecoder([workerPage(painted)])],
+    worker: workerOn({ fallback: 'error' }),
+  });
+  const log = collect(el, 'rendererror', 'renderfallback', 'workererror');
+  await el.load(pdfBytes(1));
+  expect(painted.n).toBe(0);
+  expect(log.map((e) => e.name)).toEqual(['workererror', 'rendererror']);
+  expect(log[1]!.detail).toMatchObject({ code: 'worker-unavailable', page: 1 });
+  expect(
+    el
+      .getPageElement(1)!
+      .querySelector('.page-error')!
+      .getAttribute('data-code'),
+  ).toBe('worker-unavailable');
+  fake.restore();
+  vi.unstubAllGlobals();
+});
+
+test('DOCU-A03-F10 a worker that crashes mid-document switches to the main thread without reloading', async () => {
+  FakeWorker.reset();
+  FakeWorker.behaviour = { mode: 'hang' };
+  vi.stubGlobal('Worker', FakeWorker);
+  const fake = fakeCanvas();
+  const painted = { n: 0 };
+  const el = await makeViewer({
+    decoders: [pageDecoder([workerPage(painted)])],
+    worker: workerOn({ useOffscreenCanvas: false }),
+  });
+  const log = collect(el, 'renderfallback', 'workererror', 'loadstart');
+  const loading = el.load(pdfBytes(1));
+  await settle(5);
+  FakeWorker.instances[0]!.crash();
+  await loading;
+  expect(painted.n).toBe(1);
+  expect(log.map((e) => e.name)).toEqual([
+    'loadstart',
+    'workererror',
+    'renderfallback',
+  ]);
+  expect(log[1]!.detail['reason']).toBe('crashed');
+  fake.restore();
+  vi.unstubAllGlobals();
+});
+
+test('DOCU-A03-F10 fallback rendering yields to the event loop at the configured interval, and 0 yields every time', async () => {
+  FakeWorker.reset();
+  FakeWorker.behaviour = { mode: 'throw' };
+  vi.stubGlobal('Worker', FakeWorker);
+  const fake = fakeCanvas();
+  const painted = { n: 0 };
+  const chunky = workerPage(painted, {
+    paint: async (c: WarDocumentViewerPaintContext) => {
+      for (let i = 0; i < 4; i += 1) await c.yieldToEventLoop();
+    },
+  });
+  const every = await openPages([chunky], {
+    worker: workerOn(),
+    yieldInterval: 0,
+  });
+  expect(every.getRenderDiagnostics().yields).toBeGreaterThanOrEqual(4);
+  const rare = await openPages([chunky], {
+    worker: workerOn(),
+    yieldInterval: 60_000,
+  });
+  expect(rare.getRenderDiagnostics().yields).toBeLessThanOrEqual(2);
+  fake.restore();
+  vi.unstubAllGlobals();
+});

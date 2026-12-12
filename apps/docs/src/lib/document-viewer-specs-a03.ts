@@ -307,4 +307,39 @@ export const documentViewerSpecsA03: Record<string, DocumentViewerSpec> = {
       };
     })(),
   ],
+  'DOCU-A03-F10': [
+    'Main-thread fallback and CSP compatibility',
+    "With the 'main-thread' policy, pages still render and a renderfallback notice appears. With the 'error' policy, a documented error state appears in place of pages.",
+    {
+      props: {
+        decoders: [demoPagesDecoder({ pages: 3 })],
+        worker: {
+          enabled: true,
+          src: 'blob:blocked-by-csp',
+          fallback: 'main-thread',
+        },
+        yieldInterval: 16,
+      },
+      open: 'sample.pdf',
+      actions: {
+        'Fallback: main thread': (e) => {
+          e['worker'] = { ...(e['worker'] as object), fallback: 'main-thread' };
+          void e.reload().catch(() => undefined);
+        },
+        'Fallback: error': (e) => {
+          e['worker'] = { ...(e['worker'] as object), fallback: 'error' };
+          void e.reload().catch(() => undefined);
+        },
+        'yieldInterval 0': (e) => {
+          e['yieldInterval'] = 0;
+        },
+        'yieldInterval 50': (e) => {
+          e['yieldInterval'] = 50;
+        },
+      },
+      events: ['war-workererror', 'war-renderfallback', 'war-rendererror'],
+      state: (e) =>
+        `fallback ${String((e['worker'] as { fallback: string }).fallback)} | yieldInterval ${String(e['yieldInterval'])}`,
+    },
+  ],
 };

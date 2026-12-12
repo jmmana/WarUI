@@ -78,6 +78,7 @@ import type {
   WarDocumentViewerLayers,
   WarDocumentViewerTiling,
   WarDocumentViewerProgressive,
+  WarDocumentViewerRenderDiagnostics,
 } from './viewer-render-types.js';
 
 /** Alias so generated wrappers can import the bare Lit type by a prefixed name. */
@@ -144,6 +145,7 @@ const formatPercent = (loaded: number, total: number | null): number | null =>
  * @fires {CustomEvent} war-workerready - The render worker started.
  * @fires {CustomEvent} war-workererror - The render worker failed to start or crashed.
  * @fires {CustomEvent} war-renderfallback - Rendering moved to the main thread.
+ * @fires {CustomEvent} war-rendererror - A page failed to render.
  * @fires {CustomEvent} war-previewrendered - A low-resolution preview of a page was shown.
  * @fires {CustomEvent} war-tilerendered - A tile of a zoomed page was painted.
  * @fires {CustomEvent} war-pixelratiochange - The device pixel ratio changed.
@@ -1216,6 +1218,11 @@ export class WarDocumentViewer extends WarElement {
     page: number,
   ): ReturnType<WarDocumentViewerRenderer['getVisibleTiles']> {
     return this.#renderer.getVisibleTiles(page);
+  }
+
+  /** What the render pass found so far. */
+  getRenderDiagnostics(): WarDocumentViewerRenderDiagnostics {
+    return this.#renderer.diagnostics();
   }
 
   /** The element of a page (1-based), or null. */
