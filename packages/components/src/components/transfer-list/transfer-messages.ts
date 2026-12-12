@@ -41,6 +41,9 @@ export const transferListMessages: TransferMessages = {
   allTransferred: 'Everything was moved',
   noData: 'No items',
   noMatches: 'No results',
+  loading: 'Loading',
+  loadError: 'Could not load items',
+  retry: 'Retry',
   capacity: '{count} / {max}',
 };
 

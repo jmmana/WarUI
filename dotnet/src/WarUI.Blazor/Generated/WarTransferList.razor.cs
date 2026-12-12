@@ -52,6 +52,66 @@ public partial class WarTransferList : IAsyncDisposable
     [Parameter] public bool? ShowMoveAll { get; set; }
     [Parameter] public bool? ShowMoveFiltered { get; set; }
     [Parameter] public JsonElement? FilterText { get; set; }
+    [Parameter] public JsonElement? OnFocusChange { get; set; }
+    [Parameter] public bool? Virtualization { get; set; }
+    [Parameter] public JsonElement? ItemHeight { get; set; }
+    [Parameter] public double? ListHeight { get; set; }
+    [Parameter] public double? Overscan { get; set; }
+    [Parameter] public double? EstimatedItemHeight { get; set; }
+    [Parameter] public JsonElement? GetItemHeight { get; set; }
+    [Parameter] public bool? ScrollingPlaceholder { get; set; }
+    [Parameter] public double? ScrollDebounceMs { get; set; }
+    [Parameter] public JsonElement? OnScrollStateChange { get; set; }
+    [Parameter] public JsonElement? OnItemMeasured { get; set; }
+    [Parameter] public JsonElement? FocusedKey { get; set; }
+    [Parameter] public double? TransferChunkSize { get; set; }
+    [Parameter] public string? TransferCommitMode { get; set; }
+    [Parameter] public JsonElement? OnTransferProgress { get; set; }
+    [Parameter] public JsonElement? OnTransferCancel { get; set; }
+    [Parameter] public JsonElement? FilterFn { get; set; }
+    [Parameter] public string? FilterStrategy { get; set; }
+    [Parameter] public JsonElement? WorkerFilterFactory { get; set; }
+    [Parameter] public bool? WorkerFallback { get; set; }
+    [Parameter] public JsonElement? OnWorkerError { get; set; }
+    [Parameter] public bool? IncrementalFilter { get; set; }
+    [Parameter] public JsonElement? DataSource { get; set; }
+    [Parameter] public double? LoadingDelay { get; set; }
+    [Parameter] public JsonElement? LoadingContent { get; set; }
+    [Parameter] public JsonElement? EmptyContent { get; set; }
+    [Parameter] public JsonElement? ErrorContent { get; set; }
+    [Parameter] public JsonElement? OnLoadStart { get; set; }
+    [Parameter] public JsonElement? OnLoadEnd { get; set; }
+    [Parameter] public JsonElement? OnLoadError { get; set; }
+    [Parameter] public JsonElement? OnLoadAbort { get; set; }
+    [Parameter] public JsonElement? OnLoadMore { get; set; }
+    [Parameter] public JsonElement? OnPageChange { get; set; }
+    [Parameter] public bool? Skeleton { get; set; }
+    [Parameter] public JsonElement? RenderSkeleton { get; set; }
+    [Parameter] public double? SkeletonCount { get; set; }
+    [Parameter] public string? LoadMode { get; set; }
+    [Parameter] public bool? HasMore { get; set; }
+    [Parameter] public double? LoadThreshold { get; set; }
+    [Parameter] public double? BatchSize { get; set; }
+    [Parameter] public JsonElement? EndContent { get; set; }
+    [Parameter] public double? Page { get; set; }
+    [Parameter] public JsonElement? PageSizeOptions { get; set; }
+    [Parameter] public bool? PrefetchAdjacentPages { get; set; }
+    [Parameter] public double? MaxCachedPages { get; set; }
+    [Parameter] public double? MeasurementCacheLimit { get; set; }
+    [Parameter] public string? EvictionPolicy { get; set; }
+    [Parameter] public JsonElement? OnEvict { get; set; }
+    [Parameter] public bool? CancelOnFilterChange { get; set; }
+    [Parameter] public string? RetryPolicy { get; set; }
+    [Parameter] public double? MaxRetries { get; set; }
+    [Parameter] public double? MinFilterLength { get; set; }
+    [Parameter] public JsonElement? FilterDebounceMs { get; set; }
+    [Parameter] public string? SelectAllMode { get; set; }
+    [Parameter] public string? ScrollAlign { get; set; }
+    [Parameter] public bool? PreserveScrollOnPrepend { get; set; }
+    [Parameter] public JsonElement? OnItemsChange { get; set; }
+    [Parameter] public bool? PerfOverlay { get; set; }
+    [Parameter] public double? PerfSampleRate { get; set; }
+    [Parameter] public JsonElement? OnPerfSample { get; set; }
     [Parameter] public string? TextField { get; set; }
     [Parameter] public string? ValueField { get; set; }
     [Parameter] public string? ItemDisabledField { get; set; }
@@ -233,6 +293,7 @@ public partial class WarTransferList : IAsyncDisposable
     [Parameter] public JsonElement? OnTransferRejected { get; set; }
     [Parameter] public JsonElement? OnKeyboardTransfer { get; set; }
     [Parameter] public JsonElement? OnDisabledItemClick { get; set; }
+    [Parameter] public double? FilterCalls { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSelectionchange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBeforetransfer { get; set; }
@@ -267,6 +328,38 @@ public partial class WarTransferList : IAsyncDisposable
         ["clear-selection-after-move"] = ClearSelectionAfterMove,
         ["show-move-all"] = ShowMoveAll,
         ["show-move-filtered"] = ShowMoveFiltered,
+        ["virtualization"] = Virtualization,
+        ["list-height"] = ListHeight,
+        ["overscan"] = Overscan,
+        ["estimated-item-height"] = EstimatedItemHeight,
+        ["scrolling-placeholder"] = ScrollingPlaceholder,
+        ["scroll-debounce-ms"] = ScrollDebounceMs,
+        ["transfer-chunk-size"] = TransferChunkSize,
+        ["transfer-commit-mode"] = TransferCommitMode,
+        ["filter-strategy"] = FilterStrategy,
+        ["worker-fallback"] = WorkerFallback,
+        ["incremental-filter"] = IncrementalFilter,
+        ["loading-delay"] = LoadingDelay,
+        ["skeleton"] = Skeleton,
+        ["skeleton-count"] = SkeletonCount,
+        ["load-mode"] = LoadMode,
+        ["has-more"] = HasMore,
+        ["load-threshold"] = LoadThreshold,
+        ["batch-size"] = BatchSize,
+        ["page"] = Page,
+        ["prefetch-adjacent-pages"] = PrefetchAdjacentPages,
+        ["max-cached-pages"] = MaxCachedPages,
+        ["measurement-cache-limit"] = MeasurementCacheLimit,
+        ["eviction-policy"] = EvictionPolicy,
+        ["cancel-on-filter-change"] = CancelOnFilterChange,
+        ["retry-policy"] = RetryPolicy,
+        ["max-retries"] = MaxRetries,
+        ["min-filter-length"] = MinFilterLength,
+        ["select-all-mode"] = SelectAllMode,
+        ["scroll-align"] = ScrollAlign,
+        ["preserve-scroll-on-prepend"] = PreserveScrollOnPrepend,
+        ["perf-overlay"] = PerfOverlay,
+        ["perf-sample-rate"] = PerfSampleRate,
         ["text-field"] = TextField,
         ["value-field"] = ValueField,
         ["item-disabled-field"] = ItemDisabledField,
@@ -407,6 +500,66 @@ public partial class WarTransferList : IAsyncDisposable
             ["showMoveAll"] = ShowMoveAll,
             ["showMoveFiltered"] = ShowMoveFiltered,
             ["filterText"] = FilterText,
+            ["onFocusChange"] = OnFocusChange,
+            ["virtualization"] = Virtualization,
+            ["itemHeight"] = ItemHeight,
+            ["listHeight"] = ListHeight,
+            ["overscan"] = Overscan,
+            ["estimatedItemHeight"] = EstimatedItemHeight,
+            ["getItemHeight"] = GetItemHeight,
+            ["scrollingPlaceholder"] = ScrollingPlaceholder,
+            ["scrollDebounceMs"] = ScrollDebounceMs,
+            ["onScrollStateChange"] = OnScrollStateChange,
+            ["onItemMeasured"] = OnItemMeasured,
+            ["focusedKey"] = FocusedKey,
+            ["transferChunkSize"] = TransferChunkSize,
+            ["transferCommitMode"] = TransferCommitMode,
+            ["onTransferProgress"] = OnTransferProgress,
+            ["onTransferCancel"] = OnTransferCancel,
+            ["filterFn"] = FilterFn,
+            ["filterStrategy"] = FilterStrategy,
+            ["workerFilterFactory"] = WorkerFilterFactory,
+            ["workerFallback"] = WorkerFallback,
+            ["onWorkerError"] = OnWorkerError,
+            ["incrementalFilter"] = IncrementalFilter,
+            ["dataSource"] = DataSource,
+            ["loadingDelay"] = LoadingDelay,
+            ["loadingContent"] = LoadingContent,
+            ["emptyContent"] = EmptyContent,
+            ["errorContent"] = ErrorContent,
+            ["onLoadStart"] = OnLoadStart,
+            ["onLoadEnd"] = OnLoadEnd,
+            ["onLoadError"] = OnLoadError,
+            ["onLoadAbort"] = OnLoadAbort,
+            ["onLoadMore"] = OnLoadMore,
+            ["onPageChange"] = OnPageChange,
+            ["skeleton"] = Skeleton,
+            ["renderSkeleton"] = RenderSkeleton,
+            ["skeletonCount"] = SkeletonCount,
+            ["loadMode"] = LoadMode,
+            ["hasMore"] = HasMore,
+            ["loadThreshold"] = LoadThreshold,
+            ["batchSize"] = BatchSize,
+            ["endContent"] = EndContent,
+            ["page"] = Page,
+            ["pageSizeOptions"] = PageSizeOptions,
+            ["prefetchAdjacentPages"] = PrefetchAdjacentPages,
+            ["maxCachedPages"] = MaxCachedPages,
+            ["measurementCacheLimit"] = MeasurementCacheLimit,
+            ["evictionPolicy"] = EvictionPolicy,
+            ["onEvict"] = OnEvict,
+            ["cancelOnFilterChange"] = CancelOnFilterChange,
+            ["retryPolicy"] = RetryPolicy,
+            ["maxRetries"] = MaxRetries,
+            ["minFilterLength"] = MinFilterLength,
+            ["filterDebounceMs"] = FilterDebounceMs,
+            ["selectAllMode"] = SelectAllMode,
+            ["scrollAlign"] = ScrollAlign,
+            ["preserveScrollOnPrepend"] = PreserveScrollOnPrepend,
+            ["onItemsChange"] = OnItemsChange,
+            ["perfOverlay"] = PerfOverlay,
+            ["perfSampleRate"] = PerfSampleRate,
+            ["onPerfSample"] = OnPerfSample,
             ["textField"] = TextField,
             ["valueField"] = ValueField,
             ["itemDisabledField"] = ItemDisabledField,
@@ -588,6 +741,7 @@ public partial class WarTransferList : IAsyncDisposable
             ["onTransferRejected"] = OnTransferRejected,
             ["onKeyboardTransfer"] = OnKeyboardTransfer,
             ["onDisabledItemClick"] = OnDisabledItemClick,
+            ["filterCalls"] = FilterCalls,
         });
     }
 

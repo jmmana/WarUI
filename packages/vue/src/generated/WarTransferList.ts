@@ -43,6 +43,67 @@ type NativeElement = HTMLElement & {
   showMoveAll?: boolean;
   showMoveFiltered?: boolean;
   filterText?: string | Record<string, string> | undefined;
+  onFocusChange?: ((key: TransferKey) => void) | undefined;
+  virtualization?: boolean;
+  itemHeight?: number | 'dynamic';
+  listHeight?: number;
+  overscan?: number;
+  estimatedItemHeight?: number;
+  getItemHeight?: ((item: unknown) => number) | undefined;
+  scrollingPlaceholder?: boolean;
+  scrollDebounceMs?: number;
+  onScrollStateChange?: ((scrolling: boolean) => void) | undefined;
+  onItemMeasured?: ((detail: Record<string, unknown>) => void) | undefined;
+  focusedKey?: unknown;
+  transferChunkSize?: number;
+  transferCommitMode?: 'perChunk' | 'atEnd';
+  onTransferProgress?:
+    ((p: { processed: number; total: number }) => void) | undefined;
+  onTransferCancel?: ((detail: Record<string, unknown>) => void) | undefined;
+  filterFn?: ((item: unknown, query: string) => boolean) | undefined;
+  filterStrategy?: 'main' | 'worker';
+  workerFilterFactory?: (() => TransferWorkerLike) | undefined;
+  workerFallback?: boolean;
+  onWorkerError?: ((error: unknown) => void) | undefined;
+  incrementalFilter?: boolean;
+  dataSource?: TransferDataSource | undefined;
+  loadingDelay?: number;
+  loadingContent?: (() => TemplateResult | string) | undefined;
+  emptyContent?: (() => TemplateResult | string) | undefined;
+  errorContent?: ((error: unknown) => TemplateResult | string) | undefined;
+  onLoadStart?: ((detail: Record<string, unknown>) => void) | undefined;
+  onLoadEnd?: ((detail: Record<string, unknown>) => void) | undefined;
+  onLoadError?: ((detail: Record<string, unknown>) => void) | undefined;
+  onLoadAbort?: ((detail: Record<string, unknown>) => void) | undefined;
+  onLoadMore?: ((detail: Record<string, unknown>) => void) | undefined;
+  onPageChange?: ((page: number) => void) | undefined;
+  skeleton?: boolean;
+  renderSkeleton?: ((index: number) => TemplateResult | string) | undefined;
+  skeletonCount?: number;
+  loadMode?: 'all' | 'infinite' | 'paged';
+  hasMore?: boolean;
+  loadThreshold?: number;
+  batchSize?: number;
+  endContent?: (() => TemplateResult | string) | undefined;
+  page?: number;
+  pageSizeOptions?: readonly number[] | undefined;
+  prefetchAdjacentPages?: boolean;
+  maxCachedPages?: number;
+  measurementCacheLimit?: number;
+  evictionPolicy?: 'lru' | 'fifo';
+  onEvict?: ((detail: Record<string, unknown>) => void) | undefined;
+  cancelOnFilterChange?: boolean;
+  retryPolicy?: 'none' | 'auto';
+  maxRetries?: number;
+  minFilterLength?: number;
+  filterDebounceMs?: number | undefined;
+  selectAllMode?: 'loaded' | 'all-matching';
+  scrollAlign?: 'start' | 'center' | 'end';
+  preserveScrollOnPrepend?: boolean;
+  onItemsChange?: ((items: readonly unknown[]) => void) | undefined;
+  perfOverlay?: boolean;
+  perfSampleRate?: number;
+  onPerfSample?: ((sample: Record<string, unknown>) => void) | undefined;
   textField?: string | undefined;
   valueField?: string | undefined;
   itemDisabledField?: string | undefined;
@@ -316,6 +377,7 @@ type NativeElement = HTMLElement & {
   onKeyboardTransfer?: ((detail: Record<string, unknown>) => void) | undefined;
   onDisabledItemClick?:
     ((key: TransferKey, reason: string | undefined) => void) | undefined;
+  filterCalls?: number;
 };
 
 export const WarTransferList = defineComponent({
@@ -387,6 +449,164 @@ export const WarTransferList = defineComponent({
     filterText: {
       type: null as unknown as PropType<
         string | Record<string, string> | undefined
+      >,
+    },
+    onFocusChange: {
+      type: null as unknown as PropType<
+        ((key: TransferKey) => void) | undefined
+      >,
+    },
+    virtualization: { type: Boolean, default: undefined },
+    itemHeight: { type: null as unknown as PropType<number | 'dynamic'> },
+    listHeight: Number,
+    overscan: Number,
+    estimatedItemHeight: Number,
+    getItemHeight: {
+      type: null as unknown as PropType<
+        ((item: unknown) => number) | undefined
+      >,
+    },
+    scrollingPlaceholder: { type: Boolean, default: undefined },
+    scrollDebounceMs: Number,
+    onScrollStateChange: {
+      type: null as unknown as PropType<
+        ((scrolling: boolean) => void) | undefined
+      >,
+    },
+    onItemMeasured: {
+      type: null as unknown as PropType<
+        ((detail: Record<string, unknown>) => void) | undefined
+      >,
+    },
+    focusedKey: { type: null as unknown as PropType<unknown> },
+    transferChunkSize: Number,
+    transferCommitMode: {
+      type: null as unknown as PropType<'perChunk' | 'atEnd'>,
+    },
+    onTransferProgress: {
+      type: null as unknown as PropType<
+        ((p: { processed: number; total: number }) => void) | undefined
+      >,
+    },
+    onTransferCancel: {
+      type: null as unknown as PropType<
+        ((detail: Record<string, unknown>) => void) | undefined
+      >,
+    },
+    filterFn: {
+      type: null as unknown as PropType<
+        ((item: unknown, query: string) => boolean) | undefined
+      >,
+    },
+    filterStrategy: { type: null as unknown as PropType<'main' | 'worker'> },
+    workerFilterFactory: {
+      type: null as unknown as PropType<(() => TransferWorkerLike) | undefined>,
+    },
+    workerFallback: { type: Boolean, default: undefined },
+    onWorkerError: {
+      type: null as unknown as PropType<((error: unknown) => void) | undefined>,
+    },
+    incrementalFilter: { type: Boolean, default: undefined },
+    dataSource: {
+      type: null as unknown as PropType<TransferDataSource | undefined>,
+    },
+    loadingDelay: Number,
+    loadingContent: {
+      type: null as unknown as PropType<
+        (() => TemplateResult | string) | undefined
+      >,
+    },
+    emptyContent: {
+      type: null as unknown as PropType<
+        (() => TemplateResult | string) | undefined
+      >,
+    },
+    errorContent: {
+      type: null as unknown as PropType<
+        ((error: unknown) => TemplateResult | string) | undefined
+      >,
+    },
+    onLoadStart: {
+      type: null as unknown as PropType<
+        ((detail: Record<string, unknown>) => void) | undefined
+      >,
+    },
+    onLoadEnd: {
+      type: null as unknown as PropType<
+        ((detail: Record<string, unknown>) => void) | undefined
+      >,
+    },
+    onLoadError: {
+      type: null as unknown as PropType<
+        ((detail: Record<string, unknown>) => void) | undefined
+      >,
+    },
+    onLoadAbort: {
+      type: null as unknown as PropType<
+        ((detail: Record<string, unknown>) => void) | undefined
+      >,
+    },
+    onLoadMore: {
+      type: null as unknown as PropType<
+        ((detail: Record<string, unknown>) => void) | undefined
+      >,
+    },
+    onPageChange: {
+      type: null as unknown as PropType<((page: number) => void) | undefined>,
+    },
+    skeleton: { type: Boolean, default: undefined },
+    renderSkeleton: {
+      type: null as unknown as PropType<
+        ((index: number) => TemplateResult | string) | undefined
+      >,
+    },
+    skeletonCount: Number,
+    loadMode: {
+      type: null as unknown as PropType<'all' | 'infinite' | 'paged'>,
+    },
+    hasMore: { type: Boolean, default: undefined },
+    loadThreshold: Number,
+    batchSize: Number,
+    endContent: {
+      type: null as unknown as PropType<
+        (() => TemplateResult | string) | undefined
+      >,
+    },
+    page: Number,
+    pageSizeOptions: {
+      type: null as unknown as PropType<readonly number[] | undefined>,
+    },
+    prefetchAdjacentPages: { type: Boolean, default: undefined },
+    maxCachedPages: Number,
+    measurementCacheLimit: Number,
+    evictionPolicy: { type: null as unknown as PropType<'lru' | 'fifo'> },
+    onEvict: {
+      type: null as unknown as PropType<
+        ((detail: Record<string, unknown>) => void) | undefined
+      >,
+    },
+    cancelOnFilterChange: { type: Boolean, default: undefined },
+    retryPolicy: { type: null as unknown as PropType<'none' | 'auto'> },
+    maxRetries: Number,
+    minFilterLength: Number,
+    filterDebounceMs: { type: null as unknown as PropType<number | undefined> },
+    selectAllMode: {
+      type: null as unknown as PropType<'loaded' | 'all-matching'>,
+    },
+    scrollAlign: {
+      type: null as unknown as PropType<'start' | 'center' | 'end'>,
+    },
+    preserveScrollOnPrepend: { type: Boolean, default: undefined },
+    onItemsChange: {
+      type: null as unknown as PropType<
+        ((items: readonly unknown[]) => void) | undefined
+      >,
+    },
+    perfOverlay: { type: Boolean, default: undefined },
+    perfSampleRate: Number,
+    onPerfSample: {
+      type: null as unknown as PropType<
+        ((sample: Record<string, unknown>) => void) | undefined
       >,
     },
     textField: { type: null as unknown as PropType<string | undefined> },
@@ -1021,6 +1241,7 @@ export const WarTransferList = defineComponent({
         ((key: TransferKey, reason: string | undefined) => void) | undefined
       >,
     },
+    filterCalls: Number,
   },
   emits: {
     change: (event: CustomEvent) => event instanceof CustomEvent,
@@ -1096,6 +1317,110 @@ export const WarTransferList = defineComponent({
         if (props.showMoveFiltered !== undefined)
           node.showMoveFiltered = props.showMoveFiltered;
         if (props.filterText !== undefined) node.filterText = props.filterText;
+        if (props.onFocusChange !== undefined)
+          node.onFocusChange = props.onFocusChange;
+        if (props.virtualization !== undefined)
+          node.virtualization = props.virtualization;
+        if (props.itemHeight !== undefined) node.itemHeight = props.itemHeight;
+        if (props.listHeight !== undefined) node.listHeight = props.listHeight;
+        if (props.overscan !== undefined) node.overscan = props.overscan;
+        if (props.estimatedItemHeight !== undefined)
+          node.estimatedItemHeight = props.estimatedItemHeight;
+        if (props.getItemHeight !== undefined)
+          node.getItemHeight = props.getItemHeight;
+        if (props.scrollingPlaceholder !== undefined)
+          node.scrollingPlaceholder = props.scrollingPlaceholder;
+        if (props.scrollDebounceMs !== undefined)
+          node.scrollDebounceMs = props.scrollDebounceMs;
+        if (props.onScrollStateChange !== undefined)
+          node.onScrollStateChange = props.onScrollStateChange;
+        if (props.onItemMeasured !== undefined)
+          node.onItemMeasured = props.onItemMeasured;
+        if (props.focusedKey !== undefined) node.focusedKey = props.focusedKey;
+        if (props.transferChunkSize !== undefined)
+          node.transferChunkSize = props.transferChunkSize;
+        if (props.transferCommitMode !== undefined)
+          node.transferCommitMode = props.transferCommitMode;
+        if (props.onTransferProgress !== undefined)
+          node.onTransferProgress = props.onTransferProgress;
+        if (props.onTransferCancel !== undefined)
+          node.onTransferCancel = props.onTransferCancel;
+        if (props.filterFn !== undefined) node.filterFn = props.filterFn;
+        if (props.filterStrategy !== undefined)
+          node.filterStrategy = props.filterStrategy;
+        if (props.workerFilterFactory !== undefined)
+          node.workerFilterFactory = props.workerFilterFactory;
+        if (props.workerFallback !== undefined)
+          node.workerFallback = props.workerFallback;
+        if (props.onWorkerError !== undefined)
+          node.onWorkerError = props.onWorkerError;
+        if (props.incrementalFilter !== undefined)
+          node.incrementalFilter = props.incrementalFilter;
+        if (props.dataSource !== undefined) node.dataSource = props.dataSource;
+        if (props.loadingDelay !== undefined)
+          node.loadingDelay = props.loadingDelay;
+        if (props.loadingContent !== undefined)
+          node.loadingContent = props.loadingContent;
+        if (props.emptyContent !== undefined)
+          node.emptyContent = props.emptyContent;
+        if (props.errorContent !== undefined)
+          node.errorContent = props.errorContent;
+        if (props.onLoadStart !== undefined)
+          node.onLoadStart = props.onLoadStart;
+        if (props.onLoadEnd !== undefined) node.onLoadEnd = props.onLoadEnd;
+        if (props.onLoadError !== undefined)
+          node.onLoadError = props.onLoadError;
+        if (props.onLoadAbort !== undefined)
+          node.onLoadAbort = props.onLoadAbort;
+        if (props.onLoadMore !== undefined) node.onLoadMore = props.onLoadMore;
+        if (props.onPageChange !== undefined)
+          node.onPageChange = props.onPageChange;
+        if (props.skeleton !== undefined) node.skeleton = props.skeleton;
+        if (props.renderSkeleton !== undefined)
+          node.renderSkeleton = props.renderSkeleton;
+        if (props.skeletonCount !== undefined)
+          node.skeletonCount = props.skeletonCount;
+        if (props.loadMode !== undefined) node.loadMode = props.loadMode;
+        if (props.hasMore !== undefined) node.hasMore = props.hasMore;
+        if (props.loadThreshold !== undefined)
+          node.loadThreshold = props.loadThreshold;
+        if (props.batchSize !== undefined) node.batchSize = props.batchSize;
+        if (props.endContent !== undefined) node.endContent = props.endContent;
+        if (props.page !== undefined) node.page = props.page;
+        if (props.pageSizeOptions !== undefined)
+          node.pageSizeOptions = props.pageSizeOptions;
+        if (props.prefetchAdjacentPages !== undefined)
+          node.prefetchAdjacentPages = props.prefetchAdjacentPages;
+        if (props.maxCachedPages !== undefined)
+          node.maxCachedPages = props.maxCachedPages;
+        if (props.measurementCacheLimit !== undefined)
+          node.measurementCacheLimit = props.measurementCacheLimit;
+        if (props.evictionPolicy !== undefined)
+          node.evictionPolicy = props.evictionPolicy;
+        if (props.onEvict !== undefined) node.onEvict = props.onEvict;
+        if (props.cancelOnFilterChange !== undefined)
+          node.cancelOnFilterChange = props.cancelOnFilterChange;
+        if (props.retryPolicy !== undefined)
+          node.retryPolicy = props.retryPolicy;
+        if (props.maxRetries !== undefined) node.maxRetries = props.maxRetries;
+        if (props.minFilterLength !== undefined)
+          node.minFilterLength = props.minFilterLength;
+        if (props.filterDebounceMs !== undefined)
+          node.filterDebounceMs = props.filterDebounceMs;
+        if (props.selectAllMode !== undefined)
+          node.selectAllMode = props.selectAllMode;
+        if (props.scrollAlign !== undefined)
+          node.scrollAlign = props.scrollAlign;
+        if (props.preserveScrollOnPrepend !== undefined)
+          node.preserveScrollOnPrepend = props.preserveScrollOnPrepend;
+        if (props.onItemsChange !== undefined)
+          node.onItemsChange = props.onItemsChange;
+        if (props.perfOverlay !== undefined)
+          node.perfOverlay = props.perfOverlay;
+        if (props.perfSampleRate !== undefined)
+          node.perfSampleRate = props.perfSampleRate;
+        if (props.onPerfSample !== undefined)
+          node.onPerfSample = props.onPerfSample;
         if (props.textField !== undefined) node.textField = props.textField;
         if (props.valueField !== undefined) node.valueField = props.valueField;
         if (props.itemDisabledField !== undefined)
@@ -1412,6 +1737,8 @@ export const WarTransferList = defineComponent({
           node.onKeyboardTransfer = props.onKeyboardTransfer;
         if (props.onDisabledItemClick !== undefined)
           node.onDisabledItemClick = props.onDisabledItemClick;
+        if (props.filterCalls !== undefined)
+          node.filterCalls = props.filterCalls;
       },
       { flush: 'post' },
     );

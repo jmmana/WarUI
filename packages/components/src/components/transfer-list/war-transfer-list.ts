@@ -29,6 +29,11 @@ import {
   type TransferMessages,
 } from './transfer-messages.js';
 import { transferListStyles } from './transfer-styles.js';
+import {
+  TransferCache,
+  transferDynamicWindow,
+  transferWindow,
+} from './transfer-load.js';
 import { cssomStyle } from '../../base/cssom-style.js';
 import {
   transferAutoScrollSpeed,
@@ -140,6 +145,27 @@ export interface TransferColumn {
   }) => TemplateResult | string;
   headerTemplate?: (column: TransferColumn) => TemplateResult | string;
 }
+export interface TransferWorkerLike {
+  postMessage(message: { id: number; query: string; labels: string[] }): void;
+  terminate?(): void;
+  onmessage:
+    ((event: { data: { id: number; matches: number[] } }) => void) | null;
+  onerror: ((event: unknown) => void) | null;
+}
+export interface TransferLoadRequest {
+  signal: AbortSignal;
+  offset: number;
+  limit: number;
+  page: number;
+  filter: string;
+  requestId: number;
+}
+export type TransferDataSource = (
+  req: TransferLoadRequest,
+) => Promise<
+  | readonly unknown[]
+  | { items: readonly unknown[]; total?: number; hasMore?: boolean }
+>;
 export interface TransferChip {
   field: string;
   label?: string;
@@ -253,6 +279,79 @@ export class WarTransferList extends WarElement {
     showMoveAll: { type: Boolean, attribute: 'show-move-all' },
     showMoveFiltered: { type: Boolean, attribute: 'show-move-filtered' },
     filterText: { attribute: false },
+    virtualization: { type: Boolean },
+    itemHeight: { attribute: 'item-height' },
+    listHeight: { type: Number, attribute: 'list-height' },
+    overscan: { type: Number },
+    estimatedItemHeight: { type: Number, attribute: 'estimated-item-height' },
+    getItemHeight: { attribute: false },
+    scrollingPlaceholder: { type: Boolean, attribute: 'scrolling-placeholder' },
+    scrollDebounceMs: { type: Number, attribute: 'scroll-debounce-ms' },
+    onScrollStateChange: { attribute: false },
+    onFocusChange: { attribute: false },
+    onItemMeasured: { attribute: false },
+    focusedKey: { attribute: false },
+    transferChunkSize: { type: Number, attribute: 'transfer-chunk-size' },
+    transferCommitMode: { attribute: 'transfer-commit-mode' },
+    onTransferProgress: { attribute: false },
+    onTransferCancel: { attribute: false },
+    filterFn: { attribute: false },
+    filterStrategy: { attribute: 'filter-strategy' },
+    workerFilterFactory: { attribute: false },
+    workerFallback: { type: Boolean, attribute: 'worker-fallback' },
+    onWorkerError: { attribute: false },
+    incrementalFilter: { type: Boolean, attribute: 'incremental-filter' },
+    dataSource: { attribute: false },
+    loadingDelay: { type: Number, attribute: 'loading-delay' },
+    loadingContent: { attribute: false },
+    emptyContent: { attribute: false },
+    errorContent: { attribute: false },
+    onLoadStart: { attribute: false },
+    onLoadEnd: { attribute: false },
+    onLoadError: { attribute: false },
+    onLoadAbort: { attribute: false },
+    onLoadMore: { attribute: false },
+    onPageChange: { attribute: false },
+    skeleton: { type: Boolean },
+    renderSkeleton: { attribute: false },
+    skeletonCount: { type: Number, attribute: 'skeleton-count' },
+    loadMode: { attribute: 'load-mode' },
+    hasMore: { type: Boolean, attribute: 'has-more' },
+    loadThreshold: { type: Number, attribute: 'load-threshold' },
+    batchSize: { type: Number, attribute: 'batch-size' },
+    endContent: { attribute: false },
+    page: { type: Number },
+    pageSize: { type: Number, attribute: 'page-size' },
+    pageSizeOptions: { attribute: false },
+    prefetchAdjacentPages: {
+      type: Boolean,
+      attribute: 'prefetch-adjacent-pages',
+    },
+    maxCachedPages: { type: Number, attribute: 'max-cached-pages' },
+    measurementCacheLimit: {
+      type: Number,
+      attribute: 'measurement-cache-limit',
+    },
+    evictionPolicy: { attribute: 'eviction-policy' },
+    onEvict: { attribute: false },
+    cancelOnFilterChange: {
+      type: Boolean,
+      attribute: 'cancel-on-filter-change',
+    },
+    retryPolicy: { attribute: 'retry-policy' },
+    maxRetries: { type: Number, attribute: 'max-retries' },
+    minFilterLength: { type: Number, attribute: 'min-filter-length' },
+    filterDebounceMs: { type: Number, attribute: 'filter-debounce-ms' },
+    selectAllMode: { attribute: 'select-all-mode' },
+    scrollAlign: { attribute: 'scroll-align' },
+    preserveScrollOnPrepend: {
+      type: Boolean,
+      attribute: 'preserve-scroll-on-prepend',
+    },
+    onItemsChange: { attribute: false },
+    perfOverlay: { type: Boolean, attribute: 'perf-overlay' },
+    perfSampleRate: { type: Number, attribute: 'perf-sample-rate' },
+    onPerfSample: { attribute: false },
     textField: { attribute: 'text-field' },
     valueField: { attribute: 'value-field' },
     itemDisabledField: { attribute: 'item-disabled-field' },
@@ -386,7 +485,6 @@ export class WarTransferList extends WarElement {
     defaultFilterState: { attribute: false },
     filterMode: { attribute: 'filter-mode' },
     dataProvider: { attribute: false },
-    pageSize: { type: Number, attribute: 'page-size' },
     noResultsTemplate: { attribute: false },
     emptyTemplate: { attribute: false },
     noResultsActions: { attribute: false },
@@ -490,6 +588,71 @@ export class WarTransferList extends WarElement {
   declare showMoveAll: boolean;
   declare showMoveFiltered: boolean;
   declare filterText: string | Record<string, string> | undefined;
+  declare onFocusChange: ((key: TransferKey) => void) | undefined;
+  declare virtualization: boolean;
+  declare itemHeight: number | 'dynamic';
+  declare listHeight: number;
+  declare overscan: number;
+  declare estimatedItemHeight: number;
+  declare getItemHeight: ((item: unknown) => number) | undefined;
+  declare scrollingPlaceholder: boolean;
+  declare scrollDebounceMs: number;
+  declare onScrollStateChange: ((scrolling: boolean) => void) | undefined;
+  declare onItemMeasured:
+    ((detail: Record<string, unknown>) => void) | undefined;
+  declare focusedKey: unknown;
+  declare transferChunkSize: number;
+  declare transferCommitMode: 'perChunk' | 'atEnd';
+  declare onTransferProgress:
+    ((p: { processed: number; total: number }) => void) | undefined;
+  declare onTransferCancel:
+    ((detail: Record<string, unknown>) => void) | undefined;
+  declare filterFn: ((item: unknown, query: string) => boolean) | undefined;
+  declare filterStrategy: 'main' | 'worker';
+  declare workerFilterFactory: (() => TransferWorkerLike) | undefined;
+  declare workerFallback: boolean;
+  declare onWorkerError: ((error: unknown) => void) | undefined;
+  declare incrementalFilter: boolean;
+  declare dataSource: TransferDataSource | undefined;
+  declare loadingDelay: number;
+  declare loadingContent: (() => TemplateResult | string) | undefined;
+  declare emptyContent: (() => TemplateResult | string) | undefined;
+  declare errorContent:
+    ((error: unknown) => TemplateResult | string) | undefined;
+  declare onLoadStart: ((detail: Record<string, unknown>) => void) | undefined;
+  declare onLoadEnd: ((detail: Record<string, unknown>) => void) | undefined;
+  declare onLoadError: ((detail: Record<string, unknown>) => void) | undefined;
+  declare onLoadAbort: ((detail: Record<string, unknown>) => void) | undefined;
+  declare onLoadMore: ((detail: Record<string, unknown>) => void) | undefined;
+  declare onPageChange: ((page: number) => void) | undefined;
+  declare skeleton: boolean;
+  declare renderSkeleton:
+    ((index: number) => TemplateResult | string) | undefined;
+  declare skeletonCount: number;
+  declare loadMode: 'all' | 'infinite' | 'paged';
+  declare hasMore: boolean;
+  declare loadThreshold: number;
+  declare batchSize: number;
+  declare endContent: (() => TemplateResult | string) | undefined;
+  declare page: number;
+  declare pageSizeOptions: readonly number[] | undefined;
+  declare prefetchAdjacentPages: boolean;
+  declare maxCachedPages: number;
+  declare measurementCacheLimit: number;
+  declare evictionPolicy: 'lru' | 'fifo';
+  declare onEvict: ((detail: Record<string, unknown>) => void) | undefined;
+  declare cancelOnFilterChange: boolean;
+  declare retryPolicy: 'none' | 'auto';
+  declare maxRetries: number;
+  declare minFilterLength: number;
+  declare filterDebounceMs: number | undefined;
+  declare selectAllMode: 'loaded' | 'all-matching';
+  declare scrollAlign: 'start' | 'center' | 'end';
+  declare preserveScrollOnPrepend: boolean;
+  declare onItemsChange: ((items: readonly unknown[]) => void) | undefined;
+  declare perfOverlay: boolean;
+  declare perfSampleRate: number;
+  declare onPerfSample: ((sample: Record<string, unknown>) => void) | undefined;
   declare textField: string | undefined;
   declare valueField: string | undefined;
   declare itemDisabledField: string | undefined;
@@ -790,7 +953,15 @@ export class WarTransferList extends WarElement {
   #byCanon = new Map<unknown, TransferEntry>();
   #stale = true;
   #inited = false;
-  #uncontrolled: Buckets = {};
+  #unc: Buckets = {};
+  get #uncontrolled(): Buckets {
+    return this.#unc;
+  }
+  set #uncontrolled(v: Buckets) {
+    this.#unc = v;
+    this.#rev++;
+    this.#memo.clear();
+  }
   #selection: TransferSelection = {};
   #anchor = new Map<string, unknown>();
   #focus = new Map<string, unknown>();
@@ -842,6 +1013,39 @@ export class WarTransferList extends WarElement {
     this.loading = false;
     this.transferPending = false;
     this.transferMode = 'move';
+    this.virtualization = false;
+    this.itemHeight = 36;
+    this.listHeight = 256;
+    this.overscan = 3;
+    this.estimatedItemHeight = 36;
+    this.scrollingPlaceholder = false;
+    this.scrollDebounceMs = 150;
+    this.transferChunkSize = 0;
+    this.transferCommitMode = 'perChunk';
+    this.filterStrategy = 'main';
+    this.workerFallback = true;
+    this.incrementalFilter = false;
+    this.loadingDelay = 150;
+    this.skeleton = false;
+    this.skeletonCount = 5;
+    this.loadMode = 'all';
+    this.hasMore = false;
+    this.loadThreshold = 5;
+    this.batchSize = 50;
+    this.page = 1;
+    this.prefetchAdjacentPages = false;
+    this.maxCachedPages = 10;
+    this.measurementCacheLimit = 5000;
+    this.evictionPolicy = 'lru';
+    this.cancelOnFilterChange = true;
+    this.retryPolicy = 'none';
+    this.maxRetries = 2;
+    this.minFilterLength = 0;
+    this.selectAllMode = 'loaded';
+    this.scrollAlign = 'start';
+    this.preserveScrollOnPrepend = false;
+    this.perfOverlay = false;
+    this.perfSampleRate = 1;
     this.avatarFallback = 'initials';
     this.avatarShape = 'circle';
     this.secondaryTextLines = 1;
@@ -974,6 +1178,7 @@ export class WarTransferList extends WarElement {
 
   /** Replaces the target membership without emitting a change. */
   setValue(value: unknown): void {
+    this.#rev++;
     this.#ensure();
     this.#uncontrolled = this.#parse(value);
     this.requestUpdate();
@@ -1136,6 +1341,16 @@ export class WarTransferList extends WarElement {
   #passes(side: string, e: TransferEntry): boolean {
     const q = this.#filterOf(side).trim();
     const opts = this.#searchOpts(side);
+    if (q && this.filterStrategy === 'worker') {
+      const w = this.#workerResult.get(side);
+      if (w && w.query === q)
+        return w.keys.has(e.canon) && this.#chipsPass(side, e);
+      if (!this.#workerFailed) return true;
+    }
+    if (q && this.filterFn) {
+      this.filterCalls++;
+      return this.filterFn(e.item, q) && this.#chipsPass(side, e);
+    }
     if (q) {
       const base = transferMatchEntry(e, q, opts);
       const pred = this.filterPredicate;
@@ -1161,6 +1376,46 @@ export class WarTransferList extends WarElement {
       if (!values.some((x) => this.#c(x) === this.#c(v))) return false;
     }
     return true;
+  }
+  #chipsPass(side: string, e: TransferEntry): boolean {
+    for (const [field, values] of Object.entries(this.#viewOf(side).chips)) {
+      if (!values.length) continue;
+      const v = transferPath(e.item, field);
+      if (!values.some((x) => this.#c(x) === this.#c(v))) return false;
+    }
+    return true;
+  }
+  #worker: TransferWorkerLike | undefined;
+  #workerFailed = false;
+  #workerId = 0;
+  #runWorker(side: string, q: string): void {
+    if (this.filterStrategy !== 'worker' || !this.workerFilterFactory || !q)
+      return;
+    try {
+      this.#worker ??= this.workerFilterFactory();
+      const w = this.#worker;
+      const id = ++this.#workerId;
+      const entries = this.#entriesFor(side);
+      w.onmessage = (ev) => {
+        if (ev.data.id !== this.#workerId) return;
+        this.#workerResult.set(side, {
+          query: q,
+          keys: new Set(ev.data.matches.map((i) => entries[i]?.canon)),
+        });
+        this.#rev++;
+        this.requestUpdate();
+      };
+      w.onerror = (err) => {
+        this.#workerFailed = this.workerFallback;
+        this.onWorkerError?.(err);
+        this.#rev++;
+        this.requestUpdate();
+      };
+      w.postMessage({ id, query: q, labels: entries.map((e) => e.label) });
+    } catch (err) {
+      this.#workerFailed = this.workerFallback;
+      this.onWorkerError?.(err);
+    }
   }
   #hasFilter(side: string): boolean {
     const v = this.#viewOf(side);
@@ -1350,8 +1605,43 @@ export class WarTransferList extends WarElement {
       )
       .map((x) => x[0]);
   }
+  #rev = 0;
+  #memo = new Map<
+    string,
+    { sig: string; result: TransferEntry[]; query: string }
+  >();
+  filterCalls = 0;
   #visibleBase(side: string): TransferEntry[] {
-    const all = this.#entriesFor(side);
+    const q = this.#filterOf(side).trim();
+    const view = this.#viewOf(side);
+    const sig = `${this.#rev}|${q}|${JSON.stringify(view.chips)}|${JSON.stringify(view.sort)}|${JSON.stringify(view.options)}|${this.#pinned.get(side)?.size ?? 0}|${this.#workerSig(side)}`;
+    const hit = this.#memo.get(side);
+    if (hit && hit.sig === sig) return hit.result;
+    const base =
+      hit &&
+      this.incrementalFilter &&
+      q.startsWith(hit.query) &&
+      hit.query !== '' &&
+      hit.sig.split('|')[0] === String(this.#rev) &&
+      this.#memoInputsSame(hit.sig, sig)
+        ? hit.result
+        : undefined;
+    const result = this.#visibleCompute(side, base);
+    this.#memo.set(side, { sig, result, query: q });
+    return result;
+  }
+  #memoInputsSame(a: string, b: string): boolean {
+    const pa = a.split('|');
+    const pb = b.split('|');
+    return pa.slice(2).join('|') === pb.slice(2).join('|');
+  }
+  #workerResult = new Map<string, { query: string; keys: Set<unknown> }>();
+  #workerSig(side: string): string {
+    const r = this.#workerResult.get(side);
+    return r ? `${r.query}:${r.keys.size}` : '';
+  }
+  #visibleCompute(side: string, seed?: TransferEntry[]): TransferEntry[] {
+    const all = seed ?? this.#entriesFor(side);
     const pinned = this.#pinned.get(side);
     let list =
       this.filterMode === 'server' || !this.#hasFilter(side)
@@ -1436,6 +1726,9 @@ export class WarTransferList extends WarElement {
     this.#timers.delete(side);
     this.#setView(side, { query: text });
     this.#fire('searchchange', 'onSearchChange', { list: side, query: text });
+    this.#runWorker(side, text.trim());
+    if (this.dataSource && this.filterMode === 'server' && side === 'source')
+      this.#serverFilter(text.trim());
   }
   #input(side: string, text: string): void {
     this.#raw.set(side, text);
@@ -1520,6 +1813,7 @@ export class WarTransferList extends WarElement {
         for (const e of fresh)
           if (!this.#byCanon.has(e.canon)) this.#byCanon.set(e.canon, e);
         this.#remote.set(side, fresh);
+        this.#rev++;
         this.#remoteTotal.set(side, r.total ?? fresh.length);
         this.requestUpdate();
       },
@@ -1652,6 +1946,10 @@ export class WarTransferList extends WarElement {
   /** Checks every selectable item of a list (the visible ones by default). */
   selectAll(side = 'source'): void {
     if (this.selectionMode === 'single') return;
+    if (this.selectAllMode === 'all-matching' && side === 'source') {
+      this.#allMatching = true;
+      this.#excluded.clear();
+    }
     const pool =
       this.selectAllScope === 'all'
         ? this.#entriesFor(side)
@@ -1967,6 +2265,7 @@ export class WarTransferList extends WarElement {
       targetKeys: [...(next[to === 'source' ? from : to] ?? [])],
       trigger,
     };
+    this.#rev++;
     if (this.value === undefined && !this.controlled) this.#uncontrolled = next;
     if (this.clearSelectionAfterMove)
       this.#commitSelection(
@@ -2076,17 +2375,61 @@ export class WarTransferList extends WarElement {
     trigger: TransferTrigger = 'api',
   ): Promise<TransferResult> {
     const { from } = this.#resolve(move);
-    return this.moveKeys(
-      this.#treeKeys(
-        from,
-        this.#entriesFor(from)
-          .filter((e) => this.#movable(e))
-          .map((e) => e.key),
-      ),
-      move,
-      trigger,
-      'moveAll',
+    const keys = this.#treeKeys(
+      from,
+      this.#entriesFor(from)
+        .filter((e) => this.#movable(e))
+        .map((e) => e.key),
     );
+    if (this.transferChunkSize > 0 && keys.length > this.transferChunkSize)
+      return this.#chunked(keys, move, trigger);
+    const start = performance.now();
+    return this.moveKeys(keys, move, trigger, 'moveAll').then((r) => {
+      this.#perf('transfer', performance.now() - start, keys.length);
+      return r;
+    });
+  }
+  #cancelled = false;
+  /** Stops a chunked move after the chunk in flight. */
+  cancelTransfer(): void {
+    this.#cancelled = true;
+  }
+  async #chunked(
+    keys: TransferKey[],
+    move: Move,
+    trigger: TransferTrigger,
+  ): Promise<TransferResult> {
+    this.#cancelled = false;
+    const size = this.transferChunkSize;
+    const moved: TransferKey[] = [];
+    let last: TransferResult | undefined;
+    const atEnd = this.transferCommitMode === 'atEnd';
+    for (let i = 0; i < keys.length; i += size) {
+      if (this.#cancelled) {
+        this.#fire('transfercancel', 'onTransferCancel', {
+          processed: i,
+          total: keys.length,
+        });
+        break;
+      }
+      const chunk = keys.slice(i, i + size);
+      if (atEnd) moved.push(...chunk);
+      else {
+        last = await this.moveKeys(chunk, move, trigger, 'moveAll');
+        moved.push(...last.movedKeys);
+      }
+      const processed = Math.min(keys.length, i + size);
+      this.#fire(
+        'transferprogress',
+        'onTransferProgress',
+        { processed, total: keys.length },
+        [{ processed, total: keys.length }],
+      );
+      await new Promise<void>((r) => setTimeout(r, 0));
+    }
+    if (atEnd && !this.#cancelled)
+      last = await this.moveKeys(moved, move, trigger, 'moveAll');
+    return last ?? (await this.moveKeys([], move, trigger, 'moveAll'));
   }
   /** Moves the items that match the origin list's filter. */
   moveFiltered(
@@ -2176,6 +2519,18 @@ export class WarTransferList extends WarElement {
   }
 
   override willUpdate(changed: PropertyValues): void {
+    if (changed.size) this.#rev++;
+    if (changed.has('dataSource') && this.dataSource)
+      void this.#load('initial');
+    if (
+      changed.has('page') &&
+      this.loadMode === 'paged' &&
+      this.dataSource &&
+      this.#loadedPage !== this.page
+    )
+      void this.#load('page');
+    if (changed.has('items') && !this.dataSource)
+      this.onItemsChange?.(this.items);
     if (!this.#inited) {
       this.#inited = true;
       this.#stale = true;
@@ -2188,7 +2543,10 @@ export class WarTransferList extends WarElement {
       this.#uncontrolled = this.#parse(this.#uncontrolled['target'] ?? []);
     if (changed.has('items') || changed.has('loading') || changed.has('value'))
       this.#checkMissing();
-    if (changed.has('items') || changed.has('isItemDisabled'))
+    if (
+      (changed.has('items') && !this.dataSource) ||
+      changed.has('isItemDisabled')
+    )
       this.#pruneSelection();
     if (
       changed.has('preserveHiddenSelection') &&
@@ -2377,6 +2735,17 @@ export class WarTransferList extends WarElement {
     if (!target) return;
     this.#focus.set(side, target.canon);
     this.#pendingFocus = { side, canon: target.canon };
+    if (this.virtualization) {
+      const h =
+        this.itemHeight === 'dynamic'
+          ? this.estimatedItemHeight
+          : this.itemHeight;
+      const top = this.#scrollTop.get(side) ?? 0;
+      if (i * h < top) this.#scrollTop.set(side, i * h);
+      else if ((i + 1) * h > top + this.listHeight)
+        this.#scrollTop.set(side, (i + 1) * h - this.listHeight);
+      this.onFocusChange?.(target.key);
+    }
     if (extend && this.selectionMode === 'multiple') {
       const anchor = this.#anchor.get(side) ?? list[from]?.canon;
       this.#anchor.set(side, anchor);
@@ -2403,8 +2772,24 @@ export class WarTransferList extends WarElement {
         k === 'ArrowDown' ? 1 : -1,
         e.shiftKey,
       );
+    } else if (k === 'PageUp' || k === 'PageDown') {
+      e.preventDefault();
+      const h =
+        this.itemHeight === 'dynamic'
+          ? this.estimatedItemHeight
+          : this.itemHeight;
+      const page = Math.max(1, Math.floor(this.listHeight / h));
+      this.#focusMove(
+        side,
+        list,
+        index,
+        k === 'PageDown' ? page : -page,
+        e.shiftKey,
+      );
     } else if (k === 'Home' || k === 'End') {
       e.preventDefault();
+      if (e.shiftKey && this.#anchor.get(side) === undefined)
+        this.#anchor.set(side, entry.canon);
       this.#focusMove(
         side,
         list,
@@ -2789,7 +3174,14 @@ export class WarTransferList extends WarElement {
         start: number;
       }
     | undefined;
-  #sourceOrder: unknown[] = [];
+  #so: unknown[] = [];
+  get #sourceOrder(): unknown[] {
+    return this.#so;
+  }
+  set #sourceOrder(v: unknown[]) {
+    this.#so = v;
+    this.#rev++;
+  }
   #announcedAt = 0;
   #scrollFrame = 0;
   #ghostX = 0;
@@ -3669,6 +4061,445 @@ export class WarTransferList extends WarElement {
     </div>`;
   }
 
+  // ---- large data ------------------------------------------------------------
+
+  #scrollTop = new Map<string, number>();
+  #scrolling = false;
+  #scrollTimer: ReturnType<typeof setTimeout> | undefined;
+  #heights: TransferCache<number> | undefined;
+  /** Rows currently mounted in a pane (for tests and instrumentation). */
+  mountedCount(side = 'source'): number {
+    return this.renderRoot.querySelectorAll(`[data-side="${side}"] .item`)
+      .length;
+  }
+  get isScrolling(): boolean {
+    return this.#scrolling;
+  }
+  #onScroll(side: string, ul: HTMLElement): void {
+    this.#scrollTop.set(side, ul.scrollTop);
+    if (!this.#scrolling) {
+      this.#scrolling = true;
+      this.onScrollStateChange?.(true);
+    }
+    clearTimeout(this.#scrollTimer);
+    this.#scrollTimer = setTimeout(() => {
+      this.#scrolling = false;
+      this.onScrollStateChange?.(false);
+      this.requestUpdate();
+    }, this.scrollDebounceMs);
+    if (this.loadMode === 'infinite' && side === 'source') {
+      const h =
+        this.itemHeight === 'dynamic'
+          ? this.estimatedItemHeight
+          : this.itemHeight;
+      const total = this.#visible(side).length * h;
+      if (ul.scrollTop + this.listHeight >= total - this.loadThreshold * h)
+        void this.loadMore();
+    }
+    this.requestUpdate();
+  }
+  #rowHeight(e: TransferEntry): number {
+    if (this.itemHeight !== 'dynamic') return this.itemHeight;
+    this.#heights ??= new TransferCache<number>(
+      this.measurementCacheLimit,
+      this.evictionPolicy,
+    );
+    return (
+      this.#heights.get(e.canon) ??
+      this.getItemHeight?.(e.item) ??
+      this.estimatedItemHeight
+    );
+  }
+  /** Records a measured row height (dynamic mode). */
+  measureItem(key: TransferKey, height: number): void {
+    this.#heights ??= new TransferCache<number>(
+      this.measurementCacheLimit,
+      this.evictionPolicy,
+    );
+    if (this.#heights.get(this.#c(key)) === height) return;
+    this.#heights.set(this.#c(key), height);
+    this.onItemMeasured?.({ key, height });
+    this.requestUpdate();
+  }
+  resetMeasurementCache(): void {
+    this.#heights?.clear();
+    this.requestUpdate();
+  }
+  #windowOf(
+    side: string,
+    list: TransferEntry[],
+  ): { start: number; end: number; before: number; after: number } {
+    const top = this.#scrollTop.get(side) ?? 0;
+    if (this.itemHeight === 'dynamic')
+      return transferDynamicWindow(
+        list.map((e) => this.#rowHeight(e)),
+        this.overscan,
+        top,
+        this.listHeight,
+      );
+    return transferWindow(
+      list.length,
+      this.itemHeight,
+      this.overscan,
+      top,
+      this.listHeight,
+    );
+  }
+  #renderRows(side: string, list: TransferEntry[]): TemplateResult {
+    const t0 = this.perfOverlay || this.onPerfSample ? performance.now() : 0;
+    let result: TemplateResult;
+    if (this.#loading && this.skeleton && list.length === 0) {
+      const n = this.skeletonCount;
+      result = html`${Array.from({ length: n }, (_, i) => html`<li class="skeleton" part="skeleton" role="presentation" aria-hidden="true">${this.renderSkeleton ? this.renderSkeleton(i) : ''}</li>`)}`;
+    } else if (!this.virtualization) {
+      result = html`${repeat(
+        list,
+        (e) => e.canon as PropertyKey,
+        (e, i) => this.#renderItem(side, e, i),
+      )}`;
+    } else {
+      const w = this.#windowOf(side, list);
+      const dynamic = this.itemHeight === 'dynamic';
+      const slice = list.slice(w.start, w.end);
+      result = html`<li
+          class="spacer"
+          role="presentation"
+          style=${cssomStyle({ height: `${w.before}px` })}
+        ></li>
+        ${repeat(
+          slice,
+          (e) => e.canon as PropertyKey,
+          (e, i) =>
+            this.#scrolling && this.scrollingPlaceholder
+              ? html`<li
+                  class="item placeholder"
+                  role="presentation"
+                  data-index=${w.start + i}
+                ></li>`
+              : this.#renderItem(side, e, w.start + i),
+        )}
+        <li
+          class="spacer"
+          role="presentation"
+          style=${cssomStyle({ height: `${w.after}px` })}
+        ></li>
+        ${dynamic ? nothing : nothing}`;
+    }
+    if (t0) this.#perf('render', performance.now() - t0, list.length);
+    return result;
+  }
+  /** Scrolls a pane so the row at an index is mounted and aligned. */
+  async scrollToIndex(
+    index: number,
+    side = 'source',
+    align: 'start' | 'center' | 'end' = this.scrollAlign,
+  ): Promise<void> {
+    const list = this.#visible(side);
+    const i = Math.max(0, Math.min(list.length - 1, index));
+    const h =
+      this.itemHeight === 'dynamic'
+        ? this.estimatedItemHeight
+        : this.itemHeight;
+    const top =
+      align === 'start'
+        ? i * h
+        : align === 'end'
+          ? (i + 1) * h - this.listHeight
+          : i * h - (this.listHeight - h) / 2;
+    const max = Math.max(0, list.length * h - this.listHeight);
+    const value = Math.max(0, Math.min(max, top));
+    this.#scrollTop.set(side, value);
+    this.requestUpdate();
+    await this.updateComplete;
+    const ul = this.renderRoot.querySelector<HTMLElement>(
+      `[data-side="${side}"] .list`,
+    );
+    if (ul) ul.scrollTop = value;
+  }
+  async scrollToKey(
+    key: TransferKey,
+    side = 'source',
+    align: 'start' | 'center' | 'end' = this.scrollAlign,
+  ): Promise<boolean> {
+    const i = this.#visible(side).findIndex((e) => e.canon === this.#c(key));
+    if (i < 0) return false;
+    await this.scrollToIndex(i, side, align);
+    return true;
+  }
+  #perfLog: Array<Record<string, unknown>> = [];
+  #perfN = 0;
+  #perf(type: string, ms: number, count: number): void {
+    if (!this.perfOverlay && !this.onPerfSample) return;
+    if (
+      ++this.#perfN %
+        Math.max(1, Math.round(1 / Math.max(0.0001, this.perfSampleRate))) !==
+      0
+    )
+      return;
+    const sample = {
+      type,
+      ms,
+      count,
+      mounted: this.mountedCount('source'),
+      ts: Date.now(),
+    };
+    this.#perfLog.push(sample);
+    if (this.#perfLog.length > 100) this.#perfLog.shift();
+    this.onPerfSample?.(sample);
+  }
+  /** The recorded render, filter and transfer samples. */
+  getPerfSnapshot(): {
+    samples: Array<Record<string, unknown>>;
+    enabled: boolean;
+  } {
+    return {
+      samples: [...this.#perfLog],
+      enabled: this.perfOverlay || Boolean(this.onPerfSample),
+    };
+  }
+
+  // ---- async data ----------------------------------------------------------------
+
+  #loading = false;
+  #loadError: unknown;
+  #requestId = 0;
+  #abort: AbortController | undefined;
+  #loadedPage = 0;
+  #pages: TransferCache<readonly unknown[]> | undefined;
+  #lastParams: TransferLoadRequest | undefined;
+  #total: number | undefined;
+  #loadTimer: ReturnType<typeof setTimeout> | undefined;
+  #delayed = false;
+  #excluded = new Set<unknown>();
+  #allMatching = false;
+  #serverTimer: ReturnType<typeof setTimeout> | undefined;
+  get totalCount(): number | undefined {
+    return this.#total;
+  }
+  #serverFilter(q: string): void {
+    clearTimeout(this.#serverTimer);
+    if (q.length > 0 && q.length < this.minFilterLength) return;
+    const wait = this.filterDebounceMs ?? 0;
+    const go = (): void => void this.#load('filter');
+    if (wait > 0) this.#serverTimer = setTimeout(go, wait);
+    else go();
+  }
+  /** Aborts the request in flight, if any. */
+  abortPending(): void {
+    if (this.#abort) {
+      this.#abort.abort();
+      this.#fire('loadabort', 'onLoadAbort', { requestId: this.#requestId });
+      this.#abort = undefined;
+      this.#loading = false;
+    }
+  }
+  async #load(
+    kind: 'initial' | 'page' | 'filter' | 'more' | 'retry',
+    attempt = 1,
+  ): Promise<void> {
+    const ds = this.dataSource;
+    if (!ds) return;
+    const filter = this.#filterOf('source').trim();
+    const limit = this.loadMode === 'paged' ? this.pageSize : this.batchSize;
+    const page = this.loadMode === 'paged' ? this.page : 1;
+    const params: TransferLoadRequest =
+      kind === 'retry' && this.#lastParams
+        ? this.#lastParams
+        : {
+            signal: new AbortController().signal,
+            offset: kind === 'more' ? this.items.length : (page - 1) * limit,
+            limit,
+            page,
+            filter,
+            requestId: 0,
+          };
+    if (
+      this.loadMode === 'paged' &&
+      kind !== 'filter' &&
+      this.#pages?.has(page) &&
+      kind !== 'retry'
+    ) {
+      this.#applyPage(page, this.#pages.get(page) ?? []);
+      return;
+    }
+    if (this.#abort && (kind !== 'filter' || this.cancelOnFilterChange)) {
+      this.#abort.abort();
+      this.#fire('loadabort', 'onLoadAbort', { requestId: this.#requestId });
+    }
+    const ctl = new AbortController();
+    this.#abort = ctl;
+    const id = ++this.#requestId;
+    const req = { ...params, signal: ctl.signal, requestId: id };
+    this.#lastParams = req;
+    this.#loading = true;
+    this.#loadError = undefined;
+    this.#delayed = false;
+    clearTimeout(this.#loadTimer);
+    this.#loadTimer = setTimeout(() => {
+      this.#delayed = true;
+      this.requestUpdate();
+    }, this.loadingDelay);
+    this.#fire('loadstart', 'onLoadStart', { requestId: id, kind });
+    this.requestUpdate();
+    try {
+      const r = await ds(req);
+      if (ctl.signal.aborted || id !== this.#requestId) return;
+      const items = Array.isArray(r)
+        ? (r as readonly unknown[])
+        : (r as { items: readonly unknown[] }).items;
+      const meta = Array.isArray(r)
+        ? {}
+        : (r as { total?: number; hasMore?: boolean });
+      this.#total = meta.total ?? this.#total;
+      if (this.loadMode === 'paged') {
+        this.#pages ??= new TransferCache(
+          this.maxCachedPages,
+          this.evictionPolicy,
+          (k, v) => this.onEvict?.({ page: k, items: v }),
+        );
+        this.#pages.set(req.page, items);
+        this.#applyPage(req.page, items);
+        if (this.prefetchAdjacentPages)
+          for (const n of [req.page - 1, req.page + 1])
+            if (n >= 1 && !this.#pages.has(n))
+              void ds({
+                ...req,
+                page: n,
+                offset: (n - 1) * limit,
+                requestId: ++this.#requestId,
+              }).then(
+                (x) =>
+                  this.#pages?.set(
+                    n,
+                    Array.isArray(x)
+                      ? (x as readonly unknown[])
+                      : (x as { items: readonly unknown[] }).items,
+                  ),
+                () => undefined,
+              );
+      } else {
+        this.items = kind === 'more' ? [...this.items, ...items] : items;
+        this.hasMore =
+          meta.hasMore ??
+          (this.#total !== undefined
+            ? this.items.length < this.#total
+            : items.length >= limit);
+      }
+      this.#finish(id, kind, items.length);
+    } catch (error) {
+      if (ctl.signal.aborted || id !== this.#requestId) return;
+      this.#loadError = error;
+      this.#fire('loaderror', 'onLoadError', {
+        error,
+        params: {
+          offset: req.offset,
+          limit: req.limit,
+          page: req.page,
+          filter: req.filter,
+        },
+        attempt,
+      });
+      this.#finish(id, kind, 0, true);
+      if (this.retryPolicy === 'auto' && attempt <= this.maxRetries)
+        void this.#load('retry', attempt + 1);
+    }
+  }
+  #applyPage(page: number, items: readonly unknown[]): void {
+    this.#loadedPage = page;
+    this.items = items;
+  }
+  #finish(id: number, kind: string, count: number, failed = false): void {
+    clearTimeout(this.#loadTimer);
+    this.#loading = false;
+    this.#delayed = false;
+    this.#fire('loadend', 'onLoadEnd', { requestId: id, kind, count, failed });
+    this.requestUpdate();
+  }
+  /** Reloads the data from the first request. */
+  reload(): Promise<void> {
+    this.#pages?.clear();
+    return this.#load('initial');
+  }
+  /** Re-requests the failed request only. */
+  retry(): Promise<void> {
+    return this.#load('retry');
+  }
+  /** Appends the next batch in infinite mode; one request at a time. */
+  async loadMore(): Promise<void> {
+    if (!this.dataSource || this.#loading || !this.hasMore) return;
+    this.#fire('loadmore', 'onLoadMore', { count: this.items.length });
+    await this.#load('more');
+  }
+  /** Shows another page in paged mode. */
+  setPage(n: number): void {
+    if (n === this.page) return;
+    this.page = n;
+    this.#fire('pagechange', 'onPageChange', { page: n }, [n]);
+  }
+  /** How many items a transfer of the current selection covers. */
+  get selectedCount(): number {
+    if (this.#allMatching)
+      return (this.#total ?? this.items.length) - this.#excluded.size;
+    return (this.#sel()['source'] ?? []).length;
+  }
+  /** A payload that describes the selection without listing every key. */
+  getSelectionDescriptor(): {
+    mode: string;
+    filter: string;
+    excludedKeys: TransferKey[];
+  } {
+    return {
+      mode: this.#allMatching ? 'all-matching' : 'loaded',
+      filter: this.#filterOf('source'),
+      excludedKeys: [...this.#excluded],
+    };
+  }
+  #renderStatus(side: string): TemplateResult | typeof nothing {
+    if (side !== 'source') return nothing;
+    if (this.#loadError !== undefined)
+      return html`<li class="status error" role="alert" part="error">
+        ${this.errorContent ? this.errorContent(this.#loadError) : this.#t('loadError')}<button
+          class="retry"
+          type="button"
+          @click=${() => void this.retry()}
+        >
+          ${this.#t('retry')}
+        </button>
+      </li>`;
+    if (this.#loading && this.#delayed && !this.skeleton)
+      return html`<li class="status loading" role="status" part="loading">
+        ${this.loadingContent ? this.loadingContent() : this.#t('loading')}
+      </li>`;
+    if (this.loadMode === 'paged' && this.dataSource)
+      return html`<li class="status pager" role="presentation">
+        <button
+          class="prev"
+          type="button"
+          ?disabled=${this.page <= 1}
+          @click=${() => this.setPage(this.page - 1)}
+        >
+          ‹</button
+        ><span class="page">${this.page}</span
+        ><button
+          class="next"
+          type="button"
+          @click=${() => this.setPage(this.page + 1)}
+        >
+          ›
+        </button>
+      </li>`;
+    if (
+      this.loadMode === 'infinite' &&
+      !this.hasMore &&
+      this.items.length > 0 &&
+      this.endContent
+    )
+      return html`<li class="status end" role="presentation">
+        ${this.endContent()}
+      </li>`;
+    return nothing;
+  }
+
   #renderLabel(side: string, e: TransferEntry): TemplateResult | string {
     const q = this.#filterOf(side).trim();
     if (!this.highlightMatches || !q) return e.label;
@@ -4073,15 +4904,15 @@ export class WarTransferList extends WarElement {
         role=${this.viewMode === 'table' ? 'grid' : 'listbox'}
         aria-multiselectable=${this.selectionMode === 'multiple' ? 'true' : 'false'}
         aria-labelledby=${`${idx}-title`}
+        aria-busy=${this.#loading ? 'true' : nothing}
+        data-virtual=${this.virtualization ? 'true' : nothing}
+        style=${cssomStyle({ '--_pane-height': this.virtualization ? `${this.listHeight}px` : undefined })}
+        @scroll=${(ev: Event) => this.#onScroll(side, ev.target as HTMLElement)}
       >
-        ${this.#renderColumnHeaders(side)}${
+        ${this.#renderColumnHeaders(side)}${this.#renderStatus(side)}${
           this.groupBy
             ? this.#renderGrouped(side, list)
-            : repeat(
-                list,
-                (e) => e.canon as PropertyKey,
-                (e, i) => this.#renderItem(side, e, i),
-              )
+            : this.#renderRows(side, list)
         }
       </ul>
       ${this.#renderFooter(side, sel.length, all.length)}

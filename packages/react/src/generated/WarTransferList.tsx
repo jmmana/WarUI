@@ -45,6 +45,67 @@ type NativeElement = HTMLElement & {
   showMoveAll?: boolean;
   showMoveFiltered?: boolean;
   filterText?: string | Record<string, string> | undefined;
+  onFocusChange?: ((key: TransferKey) => void) | undefined;
+  virtualization?: boolean;
+  itemHeight?: number | 'dynamic';
+  listHeight?: number;
+  overscan?: number;
+  estimatedItemHeight?: number;
+  getItemHeight?: ((item: unknown) => number) | undefined;
+  scrollingPlaceholder?: boolean;
+  scrollDebounceMs?: number;
+  onScrollStateChange?: ((scrolling: boolean) => void) | undefined;
+  onItemMeasured?: ((detail: Record<string, unknown>) => void) | undefined;
+  focusedKey?: unknown;
+  transferChunkSize?: number;
+  transferCommitMode?: 'perChunk' | 'atEnd';
+  onTransferProgress?:
+    ((p: { processed: number; total: number }) => void) | undefined;
+  onTransferCancel?: ((detail: Record<string, unknown>) => void) | undefined;
+  filterFn?: ((item: unknown, query: string) => boolean) | undefined;
+  filterStrategy?: 'main' | 'worker';
+  workerFilterFactory?: (() => TransferWorkerLike) | undefined;
+  workerFallback?: boolean;
+  onWorkerError?: ((error: unknown) => void) | undefined;
+  incrementalFilter?: boolean;
+  dataSource?: TransferDataSource | undefined;
+  loadingDelay?: number;
+  loadingContent?: (() => TemplateResult | string) | undefined;
+  emptyContent?: (() => TemplateResult | string) | undefined;
+  errorContent?: ((error: unknown) => TemplateResult | string) | undefined;
+  onLoadStart?: ((detail: Record<string, unknown>) => void) | undefined;
+  onLoadEnd?: ((detail: Record<string, unknown>) => void) | undefined;
+  onLoadError?: ((detail: Record<string, unknown>) => void) | undefined;
+  onLoadAbort?: ((detail: Record<string, unknown>) => void) | undefined;
+  onLoadMore?: ((detail: Record<string, unknown>) => void) | undefined;
+  onPageChange?: ((page: number) => void) | undefined;
+  skeleton?: boolean;
+  renderSkeleton?: ((index: number) => TemplateResult | string) | undefined;
+  skeletonCount?: number;
+  loadMode?: 'all' | 'infinite' | 'paged';
+  hasMore?: boolean;
+  loadThreshold?: number;
+  batchSize?: number;
+  endContent?: (() => TemplateResult | string) | undefined;
+  page?: number;
+  pageSizeOptions?: readonly number[] | undefined;
+  prefetchAdjacentPages?: boolean;
+  maxCachedPages?: number;
+  measurementCacheLimit?: number;
+  evictionPolicy?: 'lru' | 'fifo';
+  onEvict?: ((detail: Record<string, unknown>) => void) | undefined;
+  cancelOnFilterChange?: boolean;
+  retryPolicy?: 'none' | 'auto';
+  maxRetries?: number;
+  minFilterLength?: number;
+  filterDebounceMs?: number | undefined;
+  selectAllMode?: 'loaded' | 'all-matching';
+  scrollAlign?: 'start' | 'center' | 'end';
+  preserveScrollOnPrepend?: boolean;
+  onItemsChange?: ((items: readonly unknown[]) => void) | undefined;
+  perfOverlay?: boolean;
+  perfSampleRate?: number;
+  onPerfSample?: ((sample: Record<string, unknown>) => void) | undefined;
   textField?: string | undefined;
   valueField?: string | undefined;
   itemDisabledField?: string | undefined;
@@ -318,6 +379,7 @@ type NativeElement = HTMLElement & {
   onKeyboardTransfer?: ((detail: Record<string, unknown>) => void) | undefined;
   onDisabledItemClick?:
     ((key: TransferKey, reason: string | undefined) => void) | undefined;
+  filterCalls?: number;
 };
 
 export interface WarTransferListProps extends Omit<
@@ -357,6 +419,66 @@ export interface WarTransferListProps extends Omit<
   | 'showMoveAll'
   | 'showMoveFiltered'
   | 'filterText'
+  | 'onFocusChange'
+  | 'virtualization'
+  | 'itemHeight'
+  | 'listHeight'
+  | 'overscan'
+  | 'estimatedItemHeight'
+  | 'getItemHeight'
+  | 'scrollingPlaceholder'
+  | 'scrollDebounceMs'
+  | 'onScrollStateChange'
+  | 'onItemMeasured'
+  | 'focusedKey'
+  | 'transferChunkSize'
+  | 'transferCommitMode'
+  | 'onTransferProgress'
+  | 'onTransferCancel'
+  | 'filterFn'
+  | 'filterStrategy'
+  | 'workerFilterFactory'
+  | 'workerFallback'
+  | 'onWorkerError'
+  | 'incrementalFilter'
+  | 'dataSource'
+  | 'loadingDelay'
+  | 'loadingContent'
+  | 'emptyContent'
+  | 'errorContent'
+  | 'onLoadStart'
+  | 'onLoadEnd'
+  | 'onLoadError'
+  | 'onLoadAbort'
+  | 'onLoadMore'
+  | 'onPageChange'
+  | 'skeleton'
+  | 'renderSkeleton'
+  | 'skeletonCount'
+  | 'loadMode'
+  | 'hasMore'
+  | 'loadThreshold'
+  | 'batchSize'
+  | 'endContent'
+  | 'page'
+  | 'pageSizeOptions'
+  | 'prefetchAdjacentPages'
+  | 'maxCachedPages'
+  | 'measurementCacheLimit'
+  | 'evictionPolicy'
+  | 'onEvict'
+  | 'cancelOnFilterChange'
+  | 'retryPolicy'
+  | 'maxRetries'
+  | 'minFilterLength'
+  | 'filterDebounceMs'
+  | 'selectAllMode'
+  | 'scrollAlign'
+  | 'preserveScrollOnPrepend'
+  | 'onItemsChange'
+  | 'perfOverlay'
+  | 'perfSampleRate'
+  | 'onPerfSample'
   | 'textField'
   | 'valueField'
   | 'itemDisabledField'
@@ -538,6 +660,7 @@ export interface WarTransferListProps extends Omit<
   | 'onTransferRejected'
   | 'onKeyboardTransfer'
   | 'onDisabledItemClick'
+  | 'filterCalls'
   | 'onChange'
   | 'onSelectionchange'
   | 'onBeforetransfer'
@@ -580,6 +703,67 @@ export interface WarTransferListProps extends Omit<
   showMoveAll?: boolean;
   showMoveFiltered?: boolean;
   filterText?: string | Record<string, string> | undefined;
+  onFocusChange?: ((key: TransferKey) => void) | undefined;
+  virtualization?: boolean;
+  itemHeight?: number | 'dynamic';
+  listHeight?: number;
+  overscan?: number;
+  estimatedItemHeight?: number;
+  getItemHeight?: ((item: unknown) => number) | undefined;
+  scrollingPlaceholder?: boolean;
+  scrollDebounceMs?: number;
+  onScrollStateChange?: ((scrolling: boolean) => void) | undefined;
+  onItemMeasured?: ((detail: Record<string, unknown>) => void) | undefined;
+  focusedKey?: unknown;
+  transferChunkSize?: number;
+  transferCommitMode?: 'perChunk' | 'atEnd';
+  onTransferProgress?:
+    ((p: { processed: number; total: number }) => void) | undefined;
+  onTransferCancel?: ((detail: Record<string, unknown>) => void) | undefined;
+  filterFn?: ((item: unknown, query: string) => boolean) | undefined;
+  filterStrategy?: 'main' | 'worker';
+  workerFilterFactory?: (() => TransferWorkerLike) | undefined;
+  workerFallback?: boolean;
+  onWorkerError?: ((error: unknown) => void) | undefined;
+  incrementalFilter?: boolean;
+  dataSource?: TransferDataSource | undefined;
+  loadingDelay?: number;
+  loadingContent?: (() => TemplateResult | string) | undefined;
+  emptyContent?: (() => TemplateResult | string) | undefined;
+  errorContent?: ((error: unknown) => TemplateResult | string) | undefined;
+  onLoadStart?: ((detail: Record<string, unknown>) => void) | undefined;
+  onLoadEnd?: ((detail: Record<string, unknown>) => void) | undefined;
+  onLoadError?: ((detail: Record<string, unknown>) => void) | undefined;
+  onLoadAbort?: ((detail: Record<string, unknown>) => void) | undefined;
+  onLoadMore?: ((detail: Record<string, unknown>) => void) | undefined;
+  onPageChange?: ((page: number) => void) | undefined;
+  skeleton?: boolean;
+  renderSkeleton?: ((index: number) => TemplateResult | string) | undefined;
+  skeletonCount?: number;
+  loadMode?: 'all' | 'infinite' | 'paged';
+  hasMore?: boolean;
+  loadThreshold?: number;
+  batchSize?: number;
+  endContent?: (() => TemplateResult | string) | undefined;
+  page?: number;
+  pageSizeOptions?: readonly number[] | undefined;
+  prefetchAdjacentPages?: boolean;
+  maxCachedPages?: number;
+  measurementCacheLimit?: number;
+  evictionPolicy?: 'lru' | 'fifo';
+  onEvict?: ((detail: Record<string, unknown>) => void) | undefined;
+  cancelOnFilterChange?: boolean;
+  retryPolicy?: 'none' | 'auto';
+  maxRetries?: number;
+  minFilterLength?: number;
+  filterDebounceMs?: number | undefined;
+  selectAllMode?: 'loaded' | 'all-matching';
+  scrollAlign?: 'start' | 'center' | 'end';
+  preserveScrollOnPrepend?: boolean;
+  onItemsChange?: ((items: readonly unknown[]) => void) | undefined;
+  perfOverlay?: boolean;
+  perfSampleRate?: number;
+  onPerfSample?: ((sample: Record<string, unknown>) => void) | undefined;
   textField?: string | undefined;
   valueField?: string | undefined;
   itemDisabledField?: string | undefined;
@@ -853,6 +1037,7 @@ export interface WarTransferListProps extends Omit<
   onKeyboardTransfer?: ((detail: Record<string, unknown>) => void) | undefined;
   onDisabledItemClick?:
     ((key: TransferKey, reason: string | undefined) => void) | undefined;
+  filterCalls?: number;
   onChange?: (event: CustomEvent) => void;
   onSelectionchange?: (event: CustomEvent) => void;
   onBeforetransfer?: (event: CustomEvent) => void;
@@ -899,6 +1084,66 @@ export const WarTransferList = forwardRef<HTMLElement, WarTransferListProps>(
       showMoveAll,
       showMoveFiltered,
       filterText,
+      onFocusChange,
+      virtualization,
+      itemHeight,
+      listHeight,
+      overscan,
+      estimatedItemHeight,
+      getItemHeight,
+      scrollingPlaceholder,
+      scrollDebounceMs,
+      onScrollStateChange,
+      onItemMeasured,
+      focusedKey,
+      transferChunkSize,
+      transferCommitMode,
+      onTransferProgress,
+      onTransferCancel,
+      filterFn,
+      filterStrategy,
+      workerFilterFactory,
+      workerFallback,
+      onWorkerError,
+      incrementalFilter,
+      dataSource,
+      loadingDelay,
+      loadingContent,
+      emptyContent,
+      errorContent,
+      onLoadStart,
+      onLoadEnd,
+      onLoadError,
+      onLoadAbort,
+      onLoadMore,
+      onPageChange,
+      skeleton,
+      renderSkeleton,
+      skeletonCount,
+      loadMode,
+      hasMore,
+      loadThreshold,
+      batchSize,
+      endContent,
+      page,
+      pageSizeOptions,
+      prefetchAdjacentPages,
+      maxCachedPages,
+      measurementCacheLimit,
+      evictionPolicy,
+      onEvict,
+      cancelOnFilterChange,
+      retryPolicy,
+      maxRetries,
+      minFilterLength,
+      filterDebounceMs,
+      selectAllMode,
+      scrollAlign,
+      preserveScrollOnPrepend,
+      onItemsChange,
+      perfOverlay,
+      perfSampleRate,
+      onPerfSample,
       textField,
       valueField,
       itemDisabledField,
@@ -1080,6 +1325,7 @@ export const WarTransferList = forwardRef<HTMLElement, WarTransferListProps>(
       onTransferRejected,
       onKeyboardTransfer,
       onDisabledItemClick,
+      filterCalls,
       onChange,
       onSelectionchange,
       onBeforetransfer,
@@ -1140,6 +1386,81 @@ export const WarTransferList = forwardRef<HTMLElement, WarTransferListProps>(
       if (showMoveFiltered !== undefined)
         node.showMoveFiltered = showMoveFiltered;
       if (filterText !== undefined) node.filterText = filterText;
+      if (onFocusChange !== undefined) node.onFocusChange = onFocusChange;
+      if (virtualization !== undefined) node.virtualization = virtualization;
+      if (itemHeight !== undefined) node.itemHeight = itemHeight;
+      if (listHeight !== undefined) node.listHeight = listHeight;
+      if (overscan !== undefined) node.overscan = overscan;
+      if (estimatedItemHeight !== undefined)
+        node.estimatedItemHeight = estimatedItemHeight;
+      if (getItemHeight !== undefined) node.getItemHeight = getItemHeight;
+      if (scrollingPlaceholder !== undefined)
+        node.scrollingPlaceholder = scrollingPlaceholder;
+      if (scrollDebounceMs !== undefined)
+        node.scrollDebounceMs = scrollDebounceMs;
+      if (onScrollStateChange !== undefined)
+        node.onScrollStateChange = onScrollStateChange;
+      if (onItemMeasured !== undefined) node.onItemMeasured = onItemMeasured;
+      if (focusedKey !== undefined) node.focusedKey = focusedKey;
+      if (transferChunkSize !== undefined)
+        node.transferChunkSize = transferChunkSize;
+      if (transferCommitMode !== undefined)
+        node.transferCommitMode = transferCommitMode;
+      if (onTransferProgress !== undefined)
+        node.onTransferProgress = onTransferProgress;
+      if (onTransferCancel !== undefined)
+        node.onTransferCancel = onTransferCancel;
+      if (filterFn !== undefined) node.filterFn = filterFn;
+      if (filterStrategy !== undefined) node.filterStrategy = filterStrategy;
+      if (workerFilterFactory !== undefined)
+        node.workerFilterFactory = workerFilterFactory;
+      if (workerFallback !== undefined) node.workerFallback = workerFallback;
+      if (onWorkerError !== undefined) node.onWorkerError = onWorkerError;
+      if (incrementalFilter !== undefined)
+        node.incrementalFilter = incrementalFilter;
+      if (dataSource !== undefined) node.dataSource = dataSource;
+      if (loadingDelay !== undefined) node.loadingDelay = loadingDelay;
+      if (loadingContent !== undefined) node.loadingContent = loadingContent;
+      if (emptyContent !== undefined) node.emptyContent = emptyContent;
+      if (errorContent !== undefined) node.errorContent = errorContent;
+      if (onLoadStart !== undefined) node.onLoadStart = onLoadStart;
+      if (onLoadEnd !== undefined) node.onLoadEnd = onLoadEnd;
+      if (onLoadError !== undefined) node.onLoadError = onLoadError;
+      if (onLoadAbort !== undefined) node.onLoadAbort = onLoadAbort;
+      if (onLoadMore !== undefined) node.onLoadMore = onLoadMore;
+      if (onPageChange !== undefined) node.onPageChange = onPageChange;
+      if (skeleton !== undefined) node.skeleton = skeleton;
+      if (renderSkeleton !== undefined) node.renderSkeleton = renderSkeleton;
+      if (skeletonCount !== undefined) node.skeletonCount = skeletonCount;
+      if (loadMode !== undefined) node.loadMode = loadMode;
+      if (hasMore !== undefined) node.hasMore = hasMore;
+      if (loadThreshold !== undefined) node.loadThreshold = loadThreshold;
+      if (batchSize !== undefined) node.batchSize = batchSize;
+      if (endContent !== undefined) node.endContent = endContent;
+      if (page !== undefined) node.page = page;
+      if (pageSizeOptions !== undefined) node.pageSizeOptions = pageSizeOptions;
+      if (prefetchAdjacentPages !== undefined)
+        node.prefetchAdjacentPages = prefetchAdjacentPages;
+      if (maxCachedPages !== undefined) node.maxCachedPages = maxCachedPages;
+      if (measurementCacheLimit !== undefined)
+        node.measurementCacheLimit = measurementCacheLimit;
+      if (evictionPolicy !== undefined) node.evictionPolicy = evictionPolicy;
+      if (onEvict !== undefined) node.onEvict = onEvict;
+      if (cancelOnFilterChange !== undefined)
+        node.cancelOnFilterChange = cancelOnFilterChange;
+      if (retryPolicy !== undefined) node.retryPolicy = retryPolicy;
+      if (maxRetries !== undefined) node.maxRetries = maxRetries;
+      if (minFilterLength !== undefined) node.minFilterLength = minFilterLength;
+      if (filterDebounceMs !== undefined)
+        node.filterDebounceMs = filterDebounceMs;
+      if (selectAllMode !== undefined) node.selectAllMode = selectAllMode;
+      if (scrollAlign !== undefined) node.scrollAlign = scrollAlign;
+      if (preserveScrollOnPrepend !== undefined)
+        node.preserveScrollOnPrepend = preserveScrollOnPrepend;
+      if (onItemsChange !== undefined) node.onItemsChange = onItemsChange;
+      if (perfOverlay !== undefined) node.perfOverlay = perfOverlay;
+      if (perfSampleRate !== undefined) node.perfSampleRate = perfSampleRate;
+      if (onPerfSample !== undefined) node.onPerfSample = onPerfSample;
       if (textField !== undefined) node.textField = textField;
       if (valueField !== undefined) node.valueField = valueField;
       if (itemDisabledField !== undefined)
@@ -1366,6 +1687,7 @@ export const WarTransferList = forwardRef<HTMLElement, WarTransferListProps>(
         node.onKeyboardTransfer = onKeyboardTransfer;
       if (onDisabledItemClick !== undefined)
         node.onDisabledItemClick = onDisabledItemClick;
+      if (filterCalls !== undefined) node.filterCalls = filterCalls;
       const handleonChange = (event: Event) => {
         onChange?.(event as CustomEvent);
         if (value !== undefined) node.value = value;

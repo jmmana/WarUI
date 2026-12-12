@@ -355,6 +355,27 @@ export const transferListStyles = [
       border-block-start: 1px solid var(--_border);
       background: var(--_surface);
     }
+    .skeleton {
+      min-block-size: var(--_row);
+      margin: var(--war-space-xs) var(--war-space-sm);
+      border-radius: var(--_radius);
+      background: var(--_border);
+      animation: war-transfer-pulse 1.2s ease-in-out infinite;
+    }
+    @keyframes war-transfer-pulse {
+      50% {
+        opacity: 0.5;
+      }
+    }
+    .status {
+      padding: var(--war-space-xs) var(--war-space-sm);
+      color: var(--_muted);
+    }
+    .spacer {
+      padding: 0;
+      margin: 0;
+      list-style: none;
+    }
     .live {
       position: absolute;
       inline-size: 1px;

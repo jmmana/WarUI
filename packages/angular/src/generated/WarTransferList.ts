@@ -48,6 +48,67 @@ type NativeElement = HTMLElement & {
   showMoveAll?: boolean;
   showMoveFiltered?: boolean;
   filterText?: string | Record<string, string> | undefined;
+  onFocusChange?: ((key: TransferKey) => void) | undefined;
+  virtualization?: boolean;
+  itemHeight?: number | 'dynamic';
+  listHeight?: number;
+  overscan?: number;
+  estimatedItemHeight?: number;
+  getItemHeight?: ((item: unknown) => number) | undefined;
+  scrollingPlaceholder?: boolean;
+  scrollDebounceMs?: number;
+  onScrollStateChange?: ((scrolling: boolean) => void) | undefined;
+  onItemMeasured?: ((detail: Record<string, unknown>) => void) | undefined;
+  focusedKey?: unknown;
+  transferChunkSize?: number;
+  transferCommitMode?: 'perChunk' | 'atEnd';
+  onTransferProgress?:
+    ((p: { processed: number; total: number }) => void) | undefined;
+  onTransferCancel?: ((detail: Record<string, unknown>) => void) | undefined;
+  filterFn?: ((item: unknown, query: string) => boolean) | undefined;
+  filterStrategy?: 'main' | 'worker';
+  workerFilterFactory?: (() => TransferWorkerLike) | undefined;
+  workerFallback?: boolean;
+  onWorkerError?: ((error: unknown) => void) | undefined;
+  incrementalFilter?: boolean;
+  dataSource?: TransferDataSource | undefined;
+  loadingDelay?: number;
+  loadingContent?: (() => TemplateResult | string) | undefined;
+  emptyContent?: (() => TemplateResult | string) | undefined;
+  errorContent?: ((error: unknown) => TemplateResult | string) | undefined;
+  onLoadStart?: ((detail: Record<string, unknown>) => void) | undefined;
+  onLoadEnd?: ((detail: Record<string, unknown>) => void) | undefined;
+  onLoadError?: ((detail: Record<string, unknown>) => void) | undefined;
+  onLoadAbort?: ((detail: Record<string, unknown>) => void) | undefined;
+  onLoadMore?: ((detail: Record<string, unknown>) => void) | undefined;
+  onPageChange?: ((page: number) => void) | undefined;
+  skeleton?: boolean;
+  renderSkeleton?: ((index: number) => TemplateResult | string) | undefined;
+  skeletonCount?: number;
+  loadMode?: 'all' | 'infinite' | 'paged';
+  hasMore?: boolean;
+  loadThreshold?: number;
+  batchSize?: number;
+  endContent?: (() => TemplateResult | string) | undefined;
+  page?: number;
+  pageSizeOptions?: readonly number[] | undefined;
+  prefetchAdjacentPages?: boolean;
+  maxCachedPages?: number;
+  measurementCacheLimit?: number;
+  evictionPolicy?: 'lru' | 'fifo';
+  onEvict?: ((detail: Record<string, unknown>) => void) | undefined;
+  cancelOnFilterChange?: boolean;
+  retryPolicy?: 'none' | 'auto';
+  maxRetries?: number;
+  minFilterLength?: number;
+  filterDebounceMs?: number | undefined;
+  selectAllMode?: 'loaded' | 'all-matching';
+  scrollAlign?: 'start' | 'center' | 'end';
+  preserveScrollOnPrepend?: boolean;
+  onItemsChange?: ((items: readonly unknown[]) => void) | undefined;
+  perfOverlay?: boolean;
+  perfSampleRate?: number;
+  onPerfSample?: ((sample: Record<string, unknown>) => void) | undefined;
   textField?: string | undefined;
   valueField?: string | undefined;
   itemDisabledField?: string | undefined;
@@ -321,6 +382,7 @@ type NativeElement = HTMLElement & {
   onKeyboardTransfer?: ((detail: Record<string, unknown>) => void) | undefined;
   onDisabledItemClick?:
     ((key: TransferKey, reason: string | undefined) => void) | undefined;
+  filterCalls?: number;
 };
 
 @Component({
@@ -386,6 +448,100 @@ export class WarTransferList implements ControlValueAccessor {
   readonly showMoveAll = input<boolean>();
   readonly showMoveFiltered = input<boolean>();
   readonly filterText = input<string | Record<string, string> | undefined>();
+  readonly onFocusChange = input<((key: TransferKey) => void) | undefined>();
+  readonly virtualization = input<boolean>();
+  readonly itemHeight = input<number | 'dynamic'>();
+  readonly listHeight = input<number>();
+  readonly overscan = input<number>();
+  readonly estimatedItemHeight = input<number>();
+  readonly getItemHeight = input<((item: unknown) => number) | undefined>();
+  readonly scrollingPlaceholder = input<boolean>();
+  readonly scrollDebounceMs = input<number>();
+  readonly onScrollStateChange = input<
+    ((scrolling: boolean) => void) | undefined
+  >();
+  readonly onItemMeasured = input<
+    ((detail: Record<string, unknown>) => void) | undefined
+  >();
+  readonly focusedKey = input<unknown>();
+  readonly transferChunkSize = input<number>();
+  readonly transferCommitMode = input<'perChunk' | 'atEnd'>();
+  readonly onTransferProgress = input<
+    ((p: { processed: number; total: number }) => void) | undefined
+  >();
+  readonly onTransferCancel = input<
+    ((detail: Record<string, unknown>) => void) | undefined
+  >();
+  readonly filterFn = input<
+    ((item: unknown, query: string) => boolean) | undefined
+  >();
+  readonly filterStrategy = input<'main' | 'worker'>();
+  readonly workerFilterFactory = input<
+    (() => TransferWorkerLike) | undefined
+  >();
+  readonly workerFallback = input<boolean>();
+  readonly onWorkerError = input<((error: unknown) => void) | undefined>();
+  readonly incrementalFilter = input<boolean>();
+  readonly dataSource = input<TransferDataSource | undefined>();
+  readonly loadingDelay = input<number>();
+  readonly loadingContent = input<
+    (() => TemplateResult | string) | undefined
+  >();
+  readonly emptyContent = input<(() => TemplateResult | string) | undefined>();
+  readonly errorContent = input<
+    ((error: unknown) => TemplateResult | string) | undefined
+  >();
+  readonly onLoadStart = input<
+    ((detail: Record<string, unknown>) => void) | undefined
+  >();
+  readonly onLoadEnd = input<
+    ((detail: Record<string, unknown>) => void) | undefined
+  >();
+  readonly onLoadError = input<
+    ((detail: Record<string, unknown>) => void) | undefined
+  >();
+  readonly onLoadAbort = input<
+    ((detail: Record<string, unknown>) => void) | undefined
+  >();
+  readonly onLoadMore = input<
+    ((detail: Record<string, unknown>) => void) | undefined
+  >();
+  readonly onPageChange = input<((page: number) => void) | undefined>();
+  readonly skeleton = input<boolean>();
+  readonly renderSkeleton = input<
+    ((index: number) => TemplateResult | string) | undefined
+  >();
+  readonly skeletonCount = input<number>();
+  readonly loadMode = input<'all' | 'infinite' | 'paged'>();
+  readonly hasMore = input<boolean>();
+  readonly loadThreshold = input<number>();
+  readonly batchSize = input<number>();
+  readonly endContent = input<(() => TemplateResult | string) | undefined>();
+  readonly page = input<number>();
+  readonly pageSizeOptions = input<readonly number[] | undefined>();
+  readonly prefetchAdjacentPages = input<boolean>();
+  readonly maxCachedPages = input<number>();
+  readonly measurementCacheLimit = input<number>();
+  readonly evictionPolicy = input<'lru' | 'fifo'>();
+  readonly onEvict = input<
+    ((detail: Record<string, unknown>) => void) | undefined
+  >();
+  readonly cancelOnFilterChange = input<boolean>();
+  readonly retryPolicy = input<'none' | 'auto'>();
+  readonly maxRetries = input<number>();
+  readonly minFilterLength = input<number>();
+  readonly filterDebounceMs = input<number | undefined>();
+  readonly selectAllMode = input<'loaded' | 'all-matching'>();
+  readonly scrollAlign = input<'start' | 'center' | 'end'>();
+  readonly preserveScrollOnPrepend = input<boolean>();
+  readonly onItemsChange = input<
+    ((items: readonly unknown[]) => void) | undefined
+  >();
+  readonly perfOverlay = input<boolean>();
+  readonly perfSampleRate = input<number>();
+  readonly onPerfSample = input<
+    ((sample: Record<string, unknown>) => void) | undefined
+  >();
   readonly textField = input<string | undefined>();
   readonly valueField = input<string | undefined>();
   readonly itemDisabledField = input<string | undefined>();
@@ -765,6 +921,7 @@ export class WarTransferList implements ControlValueAccessor {
   readonly onDisabledItemClick = input<
     ((key: TransferKey, reason: string | undefined) => void) | undefined
   >();
+  readonly filterCalls = input<number>();
   readonly change = output<CustomEvent>();
   readonly selectionchange = output<CustomEvent>();
   readonly beforetransfer = output<CustomEvent>();
@@ -857,6 +1014,143 @@ export class WarTransferList implements ControlValueAccessor {
         control.showMoveFiltered = showMoveFiltered;
       const filterText = this.filterText();
       if (filterText !== undefined) control.filterText = filterText;
+      const onFocusChange = this.onFocusChange();
+      if (onFocusChange !== undefined) control.onFocusChange = onFocusChange;
+      const virtualization = this.virtualization();
+      if (virtualization !== undefined) control.virtualization = virtualization;
+      const itemHeight = this.itemHeight();
+      if (itemHeight !== undefined) control.itemHeight = itemHeight;
+      const listHeight = this.listHeight();
+      if (listHeight !== undefined) control.listHeight = listHeight;
+      const overscan = this.overscan();
+      if (overscan !== undefined) control.overscan = overscan;
+      const estimatedItemHeight = this.estimatedItemHeight();
+      if (estimatedItemHeight !== undefined)
+        control.estimatedItemHeight = estimatedItemHeight;
+      const getItemHeight = this.getItemHeight();
+      if (getItemHeight !== undefined) control.getItemHeight = getItemHeight;
+      const scrollingPlaceholder = this.scrollingPlaceholder();
+      if (scrollingPlaceholder !== undefined)
+        control.scrollingPlaceholder = scrollingPlaceholder;
+      const scrollDebounceMs = this.scrollDebounceMs();
+      if (scrollDebounceMs !== undefined)
+        control.scrollDebounceMs = scrollDebounceMs;
+      const onScrollStateChange = this.onScrollStateChange();
+      if (onScrollStateChange !== undefined)
+        control.onScrollStateChange = onScrollStateChange;
+      const onItemMeasured = this.onItemMeasured();
+      if (onItemMeasured !== undefined) control.onItemMeasured = onItemMeasured;
+      const focusedKey = this.focusedKey();
+      if (focusedKey !== undefined) control.focusedKey = focusedKey;
+      const transferChunkSize = this.transferChunkSize();
+      if (transferChunkSize !== undefined)
+        control.transferChunkSize = transferChunkSize;
+      const transferCommitMode = this.transferCommitMode();
+      if (transferCommitMode !== undefined)
+        control.transferCommitMode = transferCommitMode;
+      const onTransferProgress = this.onTransferProgress();
+      if (onTransferProgress !== undefined)
+        control.onTransferProgress = onTransferProgress;
+      const onTransferCancel = this.onTransferCancel();
+      if (onTransferCancel !== undefined)
+        control.onTransferCancel = onTransferCancel;
+      const filterFn = this.filterFn();
+      if (filterFn !== undefined) control.filterFn = filterFn;
+      const filterStrategy = this.filterStrategy();
+      if (filterStrategy !== undefined) control.filterStrategy = filterStrategy;
+      const workerFilterFactory = this.workerFilterFactory();
+      if (workerFilterFactory !== undefined)
+        control.workerFilterFactory = workerFilterFactory;
+      const workerFallback = this.workerFallback();
+      if (workerFallback !== undefined) control.workerFallback = workerFallback;
+      const onWorkerError = this.onWorkerError();
+      if (onWorkerError !== undefined) control.onWorkerError = onWorkerError;
+      const incrementalFilter = this.incrementalFilter();
+      if (incrementalFilter !== undefined)
+        control.incrementalFilter = incrementalFilter;
+      const dataSource = this.dataSource();
+      if (dataSource !== undefined) control.dataSource = dataSource;
+      const loadingDelay = this.loadingDelay();
+      if (loadingDelay !== undefined) control.loadingDelay = loadingDelay;
+      const loadingContent = this.loadingContent();
+      if (loadingContent !== undefined) control.loadingContent = loadingContent;
+      const emptyContent = this.emptyContent();
+      if (emptyContent !== undefined) control.emptyContent = emptyContent;
+      const errorContent = this.errorContent();
+      if (errorContent !== undefined) control.errorContent = errorContent;
+      const onLoadStart = this.onLoadStart();
+      if (onLoadStart !== undefined) control.onLoadStart = onLoadStart;
+      const onLoadEnd = this.onLoadEnd();
+      if (onLoadEnd !== undefined) control.onLoadEnd = onLoadEnd;
+      const onLoadError = this.onLoadError();
+      if (onLoadError !== undefined) control.onLoadError = onLoadError;
+      const onLoadAbort = this.onLoadAbort();
+      if (onLoadAbort !== undefined) control.onLoadAbort = onLoadAbort;
+      const onLoadMore = this.onLoadMore();
+      if (onLoadMore !== undefined) control.onLoadMore = onLoadMore;
+      const onPageChange = this.onPageChange();
+      if (onPageChange !== undefined) control.onPageChange = onPageChange;
+      const skeleton = this.skeleton();
+      if (skeleton !== undefined) control.skeleton = skeleton;
+      const renderSkeleton = this.renderSkeleton();
+      if (renderSkeleton !== undefined) control.renderSkeleton = renderSkeleton;
+      const skeletonCount = this.skeletonCount();
+      if (skeletonCount !== undefined) control.skeletonCount = skeletonCount;
+      const loadMode = this.loadMode();
+      if (loadMode !== undefined) control.loadMode = loadMode;
+      const hasMore = this.hasMore();
+      if (hasMore !== undefined) control.hasMore = hasMore;
+      const loadThreshold = this.loadThreshold();
+      if (loadThreshold !== undefined) control.loadThreshold = loadThreshold;
+      const batchSize = this.batchSize();
+      if (batchSize !== undefined) control.batchSize = batchSize;
+      const endContent = this.endContent();
+      if (endContent !== undefined) control.endContent = endContent;
+      const page = this.page();
+      if (page !== undefined) control.page = page;
+      const pageSizeOptions = this.pageSizeOptions();
+      if (pageSizeOptions !== undefined)
+        control.pageSizeOptions = pageSizeOptions;
+      const prefetchAdjacentPages = this.prefetchAdjacentPages();
+      if (prefetchAdjacentPages !== undefined)
+        control.prefetchAdjacentPages = prefetchAdjacentPages;
+      const maxCachedPages = this.maxCachedPages();
+      if (maxCachedPages !== undefined) control.maxCachedPages = maxCachedPages;
+      const measurementCacheLimit = this.measurementCacheLimit();
+      if (measurementCacheLimit !== undefined)
+        control.measurementCacheLimit = measurementCacheLimit;
+      const evictionPolicy = this.evictionPolicy();
+      if (evictionPolicy !== undefined) control.evictionPolicy = evictionPolicy;
+      const onEvict = this.onEvict();
+      if (onEvict !== undefined) control.onEvict = onEvict;
+      const cancelOnFilterChange = this.cancelOnFilterChange();
+      if (cancelOnFilterChange !== undefined)
+        control.cancelOnFilterChange = cancelOnFilterChange;
+      const retryPolicy = this.retryPolicy();
+      if (retryPolicy !== undefined) control.retryPolicy = retryPolicy;
+      const maxRetries = this.maxRetries();
+      if (maxRetries !== undefined) control.maxRetries = maxRetries;
+      const minFilterLength = this.minFilterLength();
+      if (minFilterLength !== undefined)
+        control.minFilterLength = minFilterLength;
+      const filterDebounceMs = this.filterDebounceMs();
+      if (filterDebounceMs !== undefined)
+        control.filterDebounceMs = filterDebounceMs;
+      const selectAllMode = this.selectAllMode();
+      if (selectAllMode !== undefined) control.selectAllMode = selectAllMode;
+      const scrollAlign = this.scrollAlign();
+      if (scrollAlign !== undefined) control.scrollAlign = scrollAlign;
+      const preserveScrollOnPrepend = this.preserveScrollOnPrepend();
+      if (preserveScrollOnPrepend !== undefined)
+        control.preserveScrollOnPrepend = preserveScrollOnPrepend;
+      const onItemsChange = this.onItemsChange();
+      if (onItemsChange !== undefined) control.onItemsChange = onItemsChange;
+      const perfOverlay = this.perfOverlay();
+      if (perfOverlay !== undefined) control.perfOverlay = perfOverlay;
+      const perfSampleRate = this.perfSampleRate();
+      if (perfSampleRate !== undefined) control.perfSampleRate = perfSampleRate;
+      const onPerfSample = this.onPerfSample();
+      if (onPerfSample !== undefined) control.onPerfSample = onPerfSample;
       const textField = this.textField();
       if (textField !== undefined) control.textField = textField;
       const valueField = this.valueField();
@@ -1276,6 +1570,8 @@ export class WarTransferList implements ControlValueAccessor {
       const onDisabledItemClick = this.onDisabledItemClick();
       if (onDisabledItemClick !== undefined)
         control.onDisabledItemClick = onDisabledItemClick;
+      const filterCalls = this.filterCalls();
+      if (filterCalls !== undefined) control.filterCalls = filterCalls;
     });
   }
 
