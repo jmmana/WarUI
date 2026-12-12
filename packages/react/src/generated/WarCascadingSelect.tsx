@@ -26,6 +26,12 @@ type NativeElement = HTMLElement & {
     ((raw: Record<string, unknown>, context: unknown) => boolean) | undefined;
   context?: unknown;
   sort?: boolean;
+  spokenSeparator?: string;
+  noResultsText?: string | undefined;
+  contrastMode?: string;
+  prefetch?: boolean;
+  prefetchDelay?: number;
+  prefetchLimit?: number;
   expandIcon?: string;
   loadingIcon?: string;
   scrollToActive?: boolean;
@@ -162,6 +168,12 @@ export interface WarCascadingSelectProps extends Omit<
   | 'visibleWhen'
   | 'context'
   | 'sort'
+  | 'spokenSeparator'
+  | 'noResultsText'
+  | 'contrastMode'
+  | 'prefetch'
+  | 'prefetchDelay'
+  | 'prefetchLimit'
   | 'expandIcon'
   | 'loadingIcon'
   | 'scrollToActive'
@@ -294,6 +306,12 @@ export interface WarCascadingSelectProps extends Omit<
     ((raw: Record<string, unknown>, context: unknown) => boolean) | undefined;
   context?: unknown;
   sort?: boolean;
+  spokenSeparator?: string;
+  noResultsText?: string | undefined;
+  contrastMode?: string;
+  prefetch?: boolean;
+  prefetchDelay?: number;
+  prefetchLimit?: number;
   expandIcon?: string;
   loadingIcon?: string;
   scrollToActive?: boolean;
@@ -441,6 +459,12 @@ export const WarCascadingSelect = forwardRef<
     visibleWhen,
     context,
     sort,
+    spokenSeparator,
+    noResultsText,
+    contrastMode,
+    prefetch,
+    prefetchDelay,
+    prefetchLimit,
     expandIcon,
     loadingIcon,
     scrollToActive,
@@ -582,6 +606,12 @@ export const WarCascadingSelect = forwardRef<
     if (visibleWhen !== undefined) node.visibleWhen = visibleWhen;
     if (context !== undefined) node.context = context;
     if (sort !== undefined) node.sort = sort;
+    if (spokenSeparator !== undefined) node.spokenSeparator = spokenSeparator;
+    if (noResultsText !== undefined) node.noResultsText = noResultsText;
+    if (contrastMode !== undefined) node.contrastMode = contrastMode;
+    if (prefetch !== undefined) node.prefetch = prefetch;
+    if (prefetchDelay !== undefined) node.prefetchDelay = prefetchDelay;
+    if (prefetchLimit !== undefined) node.prefetchLimit = prefetchLimit;
     if (expandIcon !== undefined) node.expandIcon = expandIcon;
     if (loadingIcon !== undefined) node.loadingIcon = loadingIcon;
     if (scrollToActive !== undefined) node.scrollToActive = scrollToActive;

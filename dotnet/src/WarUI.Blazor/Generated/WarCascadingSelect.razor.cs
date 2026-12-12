@@ -32,6 +32,12 @@ public partial class WarCascadingSelect : IAsyncDisposable
     [Parameter] public JsonElement? VisibleWhen { get; set; }
     [Parameter] public JsonElement? Context { get; set; }
     [Parameter] public bool? Sort { get; set; }
+    [Parameter] public string? SpokenSeparator { get; set; }
+    [Parameter] public string? NoResultsText { get; set; }
+    [Parameter] public string? ContrastMode { get; set; }
+    [Parameter] public bool? Prefetch { get; set; }
+    [Parameter] public double? PrefetchDelay { get; set; }
+    [Parameter] public double? PrefetchLimit { get; set; }
     [Parameter] public string? ExpandIcon { get; set; }
     [Parameter] public string? LoadingIcon { get; set; }
     [Parameter] public bool? ScrollToActive { get; set; }
@@ -159,6 +165,12 @@ public partial class WarCascadingSelect : IAsyncDisposable
         ["group-by"] = GroupBy,
         ["leaf-only"] = LeafOnly,
         ["sort"] = Sort,
+        ["spoken-separator"] = SpokenSeparator,
+        ["no-results-text"] = NoResultsText,
+        ["contrast-mode"] = ContrastMode,
+        ["prefetch"] = Prefetch,
+        ["prefetch-delay"] = PrefetchDelay,
+        ["prefetch-limit"] = PrefetchLimit,
         ["expand-icon"] = ExpandIcon,
         ["loading-icon"] = LoadingIcon,
         ["scroll-into-view"] = ScrollToActive,
@@ -279,6 +291,12 @@ public partial class WarCascadingSelect : IAsyncDisposable
             ["visibleWhen"] = VisibleWhen,
             ["context"] = Context,
             ["sort"] = Sort,
+            ["spokenSeparator"] = SpokenSeparator,
+            ["noResultsText"] = NoResultsText,
+            ["contrastMode"] = ContrastMode,
+            ["prefetch"] = Prefetch,
+            ["prefetchDelay"] = PrefetchDelay,
+            ["prefetchLimit"] = PrefetchLimit,
             ["expandIcon"] = ExpandIcon,
             ["loadingIcon"] = LoadingIcon,
             ["scrollToActive"] = ScrollToActive,

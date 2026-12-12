@@ -17,6 +17,8 @@ export interface CascadingMessages {
   selected: string;
   limit: string;
   more: string;
+  selectedCount: string;
+  loadMore: string;
 }
 
 export type CascadingMessageOverrides = Partial<CascadingMessages>;
@@ -41,6 +43,8 @@ export const cascadingSelectMessages: Record<string, CascadingMessages> = {
     selected: 'Selected {path}',
     limit: 'At most {max} can be selected',
     more: '+{count}',
+    loadMore: 'Load more',
+    selectedCount: '{count, plural, one {# selected} other {# selected}}',
   },
   es: {
     placeholder: 'Seleccionar',
@@ -61,6 +65,9 @@ export const cascadingSelectMessages: Record<string, CascadingMessages> = {
     selected: 'Seleccionado {path}',
     limit: 'Se pueden elegir como maximo {max}',
     more: '+{count}',
+    loadMore: 'Cargar mas',
+    selectedCount:
+      '{count, plural, one {# seleccionado} other {# seleccionados}}',
   },
   ar: {
     ...({} as CascadingMessages),
@@ -82,6 +89,8 @@ export const cascadingSelectMessages: Record<string, CascadingMessages> = {
     selected: 'تم اختيار {path}',
     limit: 'الحد الأقصى {max}',
     more: '+{count}',
+    loadMore: 'تحميل المزيد',
+    selectedCount: 'تم اختيار {count}',
   },
 };
 

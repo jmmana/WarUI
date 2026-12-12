@@ -304,6 +304,14 @@ export const cascadingStyles = [
       outline: 2px solid currentcolor;
       outline-offset: -2px;
     }
+    :host([contrast-mode='forced']) .option[data-active='true'] {
+      outline: 2px solid CanvasText;
+      outline-offset: -2px;
+    }
+    :host([motion='reduce']) * {
+      transition: none !important;
+      animation: none !important;
+    }
     @media (forced-colors: active) {
       .option[data-active='true'] {
         outline: 2px solid Highlight;

@@ -24,6 +24,12 @@ type NativeElement = HTMLElement & {
     ((raw: Record<string, unknown>, context: unknown) => boolean) | undefined;
   context?: unknown;
   sort?: boolean;
+  spokenSeparator?: string;
+  noResultsText?: string | undefined;
+  contrastMode?: string;
+  prefetch?: boolean;
+  prefetchDelay?: number;
+  prefetchLimit?: number;
   expandIcon?: string;
   loadingIcon?: string;
   scrollToActive?: boolean;
@@ -181,6 +187,12 @@ export const WarCascadingSelect = defineComponent({
     },
     context: { type: null as unknown as PropType<unknown> },
     sort: { type: Boolean, default: undefined },
+    spokenSeparator: String,
+    noResultsText: { type: null as unknown as PropType<string | undefined> },
+    contrastMode: String,
+    prefetch: { type: Boolean, default: undefined },
+    prefetchDelay: Number,
+    prefetchLimit: Number,
     expandIcon: String,
     loadingIcon: String,
     scrollToActive: { type: Boolean, default: undefined },
@@ -388,6 +400,17 @@ export const WarCascadingSelect = defineComponent({
           node.visibleWhen = props.visibleWhen;
         if (props.context !== undefined) node.context = props.context;
         if (props.sort !== undefined) node.sort = props.sort;
+        if (props.spokenSeparator !== undefined)
+          node.spokenSeparator = props.spokenSeparator;
+        if (props.noResultsText !== undefined)
+          node.noResultsText = props.noResultsText;
+        if (props.contrastMode !== undefined)
+          node.contrastMode = props.contrastMode;
+        if (props.prefetch !== undefined) node.prefetch = props.prefetch;
+        if (props.prefetchDelay !== undefined)
+          node.prefetchDelay = props.prefetchDelay;
+        if (props.prefetchLimit !== undefined)
+          node.prefetchLimit = props.prefetchLimit;
         if (props.expandIcon !== undefined) node.expandIcon = props.expandIcon;
         if (props.loadingIcon !== undefined)
           node.loadingIcon = props.loadingIcon;

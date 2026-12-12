@@ -42,10 +42,17 @@ import {
 import { cascadingStyles } from './cascading-styles.js';
 
 export type CascadingDisplay = 'columns' | 'menu' | 'accordion';
+export interface CascadingPage {
+  offset: number;
+  limit: number;
+}
+export type CascadingLoadResult =
+  readonly unknown[] | { items: readonly unknown[]; total?: number };
 export type CascadingLoader = (
   node: CascadingNode,
   signal: AbortSignal,
-) => Promise<readonly unknown[]> | readonly unknown[];
+  page: CascadingPage,
+) => Promise<CascadingLoadResult> | CascadingLoadResult;
 
 export interface CascadingChangeDetail {
   value: unknown;
@@ -111,6 +118,12 @@ export class WarCascadingSelect extends WarElement {
     visibleWhen: { attribute: false },
     context: { attribute: false },
     sort: { type: Boolean },
+    spokenSeparator: { attribute: 'spoken-separator' },
+    noResultsText: { attribute: 'no-results-text' },
+    contrastMode: { attribute: 'contrast-mode', reflect: true },
+    prefetch: { type: Boolean },
+    prefetchDelay: { type: Number, attribute: 'prefetch-delay' },
+    prefetchLimit: { type: Number, attribute: 'prefetch-limit' },
     expandIcon: { attribute: 'expand-icon' },
     loadingIcon: { attribute: 'loading-icon' },
     scrollToActive: {
@@ -228,7 +241,7 @@ export class WarCascadingSelect extends WarElement {
     mirrorArrows: { type: Boolean, attribute: 'mirror-arrows', reflect: true },
     theme: { reflect: true },
     density: { reflect: true },
-    motion: {},
+    motion: { reflect: true },
     announce: { converter: (v: string | null) => v !== 'false' },
     brandColor: { attribute: 'brand-color' },
     labelLocale: { attribute: false },
@@ -256,6 +269,12 @@ export class WarCascadingSelect extends WarElement {
     ((raw: Record<string, unknown>, context: unknown) => boolean) | undefined;
   declare context: unknown;
   declare sort: boolean;
+  declare spokenSeparator: string;
+  declare noResultsText: string | undefined;
+  declare contrastMode: string;
+  declare prefetch: boolean;
+  declare prefetchDelay: number;
+  declare prefetchLimit: number;
   declare expandIcon: string;
   declare loadingIcon: string;
   declare scrollToActive: boolean;
@@ -394,6 +413,9 @@ export class WarCascadingSelect extends WarElement {
   #remote: CascadingNode[] | undefined;
   #remoteLoading = false;
   #queue: (() => void)[] = [];
+  #totals = new Map<string, number>();
+  #prefetched = new Set<string>();
+  #prefetchTimer: ReturnType<typeof setTimeout> | undefined;
   #running = 0;
   #idle: (() => void)[] = [];
   #vertical = 'bottom';
@@ -421,6 +443,10 @@ export class WarCascadingSelect extends WarElement {
         : undefined;
     this.options = [];
     this.display = 'columns';
+    this.spokenSeparator = ', ';
+    this.contrastMode = 'auto';
+    this.prefetchDelay = 150;
+    this.prefetchLimit = 3;
     this.expandIcon = '›';
     this.loadingIcon = '…';
     this.scrollToActive = true;
@@ -513,6 +539,13 @@ export class WarCascadingSelect extends WarElement {
       this.#strict,
       this.checkStrategy,
     ).concat(this.#extraSelected());
+  }
+  get selectionSummary(): string {
+    return cascadingSelectFormatMessage(
+      this.msgs.selectedCount,
+      { count: this.selectedNodes.length },
+      this.#lang(),
+    );
   }
   get selectedKeys(): ReadonlySet<string> {
     return this.#checked;
@@ -607,6 +640,9 @@ export class WarCascadingSelect extends WarElement {
       this.#syncFromValue();
     if (changed.has('open'))
       this.#afterOpenChange(changed.get('open') as boolean | undefined);
+    if (this.open && !this.#active)
+      this.#active =
+        this.#tree.roots.find((n) => !n.disabled) ?? this.#tree.roots[0];
     if (changed.has('brandColor') && this.brandColor)
       this.#tokens['--war-cascading-accent'] = this.brandColor;
   }
@@ -742,7 +778,7 @@ export class WarCascadingSelect extends WarElement {
       this.#say(
         cascadingSelectFormatMessage(
           this.msgs.selected,
-          { path: cascadingSelectPathText(nodes[0], ', ') },
+          { path: cascadingSelectPathText(nodes[0], this.spokenSeparator) },
           this.#lang(),
         ),
       );
@@ -1080,7 +1116,11 @@ export class WarCascadingSelect extends WarElement {
 
   // ---- async loading ---------------------------------------------------
 
-  async #load(node: CascadingNode, force = false): Promise<void> {
+  async #load(
+    node: CascadingNode,
+    force = false,
+    append = false,
+  ): Promise<void> {
     if (!this.loadData || this.#loading.has(node.key)) return;
     const at = this.#loaded.get(node.key);
     const fresh =
@@ -1094,10 +1134,24 @@ export class WarCascadingSelect extends WarElement {
     const controller = new AbortController();
     this.#controllers.add(controller);
     try {
-      const raw = await this.#schedule(() =>
-        Promise.resolve(this.loadData!(node, controller.signal)),
+      const offset = append ? node.children.length : 0;
+      const result = await this.#schedule(() =>
+        Promise.resolve(
+          this.loadData!(node, controller.signal, {
+            offset,
+            limit: this.pageSize,
+          }),
+        ),
       );
       if (controller.signal.aborted || this.#disposed) return;
+      const raw = Array.isArray(result)
+        ? (result as readonly unknown[])
+        : (result as { items: readonly unknown[] }).items;
+      const total = Array.isArray(result)
+        ? undefined
+        : (result as { total?: number }).total;
+      if (total !== undefined) this.#totals.set(node.key, total);
+      const previous = append ? node.children : [];
       const config = this.#config;
       cascadingSelectBuildTree(
         raw,
@@ -1108,6 +1162,7 @@ export class WarCascadingSelect extends WarElement {
         },
         { parent: node, nodes: this.#tree.nodes },
       );
+      node.children = [...previous, ...node.children];
       node.lazy = false;
       node.leaf = node.children.length === 0;
       this.#loaded.set(node.key, Date.now());
@@ -1148,6 +1203,13 @@ export class WarCascadingSelect extends WarElement {
       if (this.#running < Math.max(1, this.maxConcurrent)) run();
       else this.#queue.push(run);
     });
+  }
+
+  loadMore(path?: readonly unknown[]): void {
+    const node = path
+      ? cascadingSelectFindByPath(this.#tree.roots, path)
+      : this.#path.at(-1);
+    if (node) void this.#load(node, true, true);
   }
 
   retry(): void {
@@ -1781,6 +1843,18 @@ export class WarCascadingSelect extends WarElement {
   }
 
   #onHover(node: CascadingNode): void {
+    if (
+      this.prefetch &&
+      node.lazy &&
+      !this.#prefetched.has(node.key) &&
+      this.#prefetched.size < this.prefetchLimit
+    ) {
+      clearTimeout(this.#prefetchTimer);
+      this.#prefetchTimer = setTimeout(() => {
+        this.#prefetched.add(node.key);
+        void this.#load(node);
+      }, this.prefetchDelay);
+    }
     if (this.expandTrigger !== 'hover' || node.disabled) return;
     clearTimeout(this.#hover);
     this.#hover = setTimeout(() => {
@@ -1836,6 +1910,7 @@ export class WarCascadingSelect extends WarElement {
       ${virtual ? html`<li role="presentation" style=${cssomStyle({ height: `${win.before}px` })}></li>` : nothing}
       ${items}
       ${virtual ? html`<li role="presentation" style=${cssomStyle({ height: `${win.after}px` })}></li>` : nothing}
+      ${parent && !loading && (this.#totals.get(parent.key) ?? 0) > nodes.length ? html`<li class="message"><button type="button" class="more" @click=${() => this.loadMore()}>${this.msgs.loadMore}</button></li>` : nothing}
       ${loading ? html`<li class="message" role="status">${this.msgs.loading}…</li>` : nothing}
       ${
         failed !== undefined
@@ -1873,13 +1948,13 @@ export class WarCascadingSelect extends WarElement {
       </div>`;
     if (results.length === 0)
       return html`<div class="message" role="status">
-        ${this.msgs.noResults}
+        ${this.noResultsText ?? this.msgs.noResults}
       </div>`;
     return html`<ul
       class="results"
       role="listbox"
       part="results"
-      aria-label=${this.msgs.results}
+      aria-label=${cascadingSelectFormatMessage(this.msgs.results, { count: results.length }, this.#lang())}
     >
       ${results.map(
         ({ node, path }, i) =>

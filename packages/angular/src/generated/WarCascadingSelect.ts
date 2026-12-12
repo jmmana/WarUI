@@ -29,6 +29,12 @@ type NativeElement = HTMLElement & {
     ((raw: Record<string, unknown>, context: unknown) => boolean) | undefined;
   context?: unknown;
   sort?: boolean;
+  spokenSeparator?: string;
+  noResultsText?: string | undefined;
+  contrastMode?: string;
+  prefetch?: boolean;
+  prefetchDelay?: number;
+  prefetchLimit?: number;
   expandIcon?: string;
   loadingIcon?: string;
   scrollToActive?: boolean;
@@ -195,6 +201,12 @@ export class WarCascadingSelect implements ControlValueAccessor {
   >();
   readonly context = input<unknown>();
   readonly sort = input<boolean>();
+  readonly spokenSeparator = input<string>();
+  readonly noResultsText = input<string | undefined>();
+  readonly contrastMode = input<string>();
+  readonly prefetch = input<boolean>();
+  readonly prefetchDelay = input<number>();
+  readonly prefetchLimit = input<number>();
   readonly expandIcon = input<string>();
   readonly loadingIcon = input<string>();
   readonly scrollToActive = input<boolean>();
@@ -367,6 +379,19 @@ export class WarCascadingSelect implements ControlValueAccessor {
       if (context !== undefined) control.context = context;
       const sort = this.sort();
       if (sort !== undefined) control.sort = sort;
+      const spokenSeparator = this.spokenSeparator();
+      if (spokenSeparator !== undefined)
+        control.spokenSeparator = spokenSeparator;
+      const noResultsText = this.noResultsText();
+      if (noResultsText !== undefined) control.noResultsText = noResultsText;
+      const contrastMode = this.contrastMode();
+      if (contrastMode !== undefined) control.contrastMode = contrastMode;
+      const prefetch = this.prefetch();
+      if (prefetch !== undefined) control.prefetch = prefetch;
+      const prefetchDelay = this.prefetchDelay();
+      if (prefetchDelay !== undefined) control.prefetchDelay = prefetchDelay;
+      const prefetchLimit = this.prefetchLimit();
+      if (prefetchLimit !== undefined) control.prefetchLimit = prefetchLimit;
       const expandIcon = this.expandIcon();
       if (expandIcon !== undefined) control.expandIcon = expandIcon;
       const loadingIcon = this.loadingIcon();

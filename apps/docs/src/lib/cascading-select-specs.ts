@@ -5,6 +5,8 @@ import {
 import type { Example } from './examples.js';
 import { cascadingSpecsA04 } from './cascading-select-specs-a04.js';
 import { cascadingSpecsA05 } from './cascading-select-specs-a05.js';
+import { cascadingSpecsA06 } from './cascading-select-specs-a06.js';
+import { cascadingSpecsA07 } from './cascading-select-specs-a07.js';
 import { cascadingSpecsA01 } from './cascading-select-specs-a01.js';
 import { cascadingSpecsA03 } from './cascading-select-specs-a03.js';
 import { cascadingSpecsA02 } from './cascading-select-specs-a02.js';
@@ -17,6 +19,8 @@ export type CascadingSpec = readonly [
 
 const specs: Record<string, CascadingSpec> = {
   ...cascadingSpecsA01,
+  ...cascadingSpecsA07,
+  ...cascadingSpecsA06,
   ...cascadingSpecsA05,
   ...cascadingSpecsA04,
   ...cascadingSpecsA02,
