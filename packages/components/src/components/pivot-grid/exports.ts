@@ -261,3 +261,34 @@ export type {
   WarPivotGridBranch,
   WarPivotGridLoadChildren,
 } from './war-pivot-grid.js';
+
+export {
+  STATE_SCHEMA_VERSION as PIVOT_GRID_STATE_SCHEMA_VERSION,
+  getMigrationPath as getPivotGridMigrationPath,
+  isStateEnvelope as isPivotGridStateEnvelope,
+  migrateState as migratePivotGridState,
+  registerStateMigration as registerPivotGridStateMigration,
+  validateState as validatePivotGridState,
+  describeState as describePivotGridState,
+} from './pivot-state.js';
+export type {
+  WarPivotGridHistoryEntry,
+  WarPivotGridHistoryOptions,
+  WarPivotGridStateDiagnostic,
+  WarPivotGridStateDiagnosticCode,
+  WarPivotGridStateEnvelope,
+  WarPivotGridStatePayload,
+  WarPivotGridStateSecurity,
+  WarPivotGridStateSlice,
+  WarPivotGridSummaryOptions,
+  WarPivotGridUrlOptions,
+  WarPivotGridView,
+  WarPivotGridViewBundle,
+} from './pivot-state.js';
+export type {
+  WarPivotGridExpansionState,
+  WarPivotGridSetStateOptions,
+  WarPivotGridSetStateResult,
+  WarPivotGridStateOptions,
+  WarPivotGridStorageAdapter,
+} from './war-pivot-grid.js';

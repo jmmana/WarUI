@@ -34,6 +34,46 @@ import {
   type WarPivotGridXlsxOptions,
 } from './pivot-export.js';
 import {
+  STATE_COMPONENT,
+  STATE_SCHEMA_VERSION,
+  STATE_SLICES,
+  StateHistory,
+  WarPivotGridStateError,
+  changedSlices,
+  clone,
+  decodeState,
+  decodeStateAsync,
+  describeState,
+  encodeState,
+  encodeStateAsync,
+  envelope,
+  isStateEnvelope,
+  migrateState,
+  minify,
+  newViewId,
+  parseState,
+  pickSlices,
+  sanitize,
+  sortViews,
+  splitExtensions,
+  stable,
+  stripCustom,
+  summaryText,
+  uniqueName,
+  validateState,
+  type WarPivotGridHistoryEntry,
+  type WarPivotGridHistoryOptions,
+  type WarPivotGridStateDiagnostic,
+  type WarPivotGridStateEnvelope,
+  type WarPivotGridStatePayload,
+  type WarPivotGridStateSecurity,
+  type WarPivotGridStateSlice,
+  type WarPivotGridSummaryOptions,
+  type WarPivotGridUrlOptions,
+  type WarPivotGridView,
+  type WarPivotGridViewBundle,
+} from './pivot-state.js';
+import {
   ChartBinding,
   chartDataOf,
   chartTypeReason,
@@ -305,6 +345,77 @@ export interface WarPivotGridFormattingOptions {
   cacheSize?: number;
   diagnostics?: boolean;
 }
+
+export interface WarPivotGridStorageAdapter {
+  load(key: string): unknown;
+  save(key: string, envelope: WarPivotGridStateEnvelope): void | Promise<void>;
+  remove(key: string): void | Promise<void>;
+}
+
+export interface WarPivotGridExpansionState {
+  mode: 'paths' | 'level' | 'all';
+  level?: number;
+  rows?: { path: string[]; expanded: boolean }[];
+  columns?: { path: string[]; expanded: boolean }[];
+}
+
+export interface WarPivotGridSetStateOptions {
+  include?: readonly WarPivotGridStateSlice[];
+  exclude?: readonly WarPivotGridStateSlice[];
+  mergeMode?: 'replace' | 'merge';
+  mode?: 'strict' | 'lenient';
+  animateRestore?: boolean;
+  source?: string;
+  label?: string;
+  origin?: string;
+}
+
+export interface WarPivotGridSetStateResult {
+  ok: boolean;
+  code?: string;
+  applied: WarPivotGridStateSlice[];
+  diagnostics: WarPivotGridStateDiagnostic[];
+}
+
+export interface WarPivotGridStateOptions {
+  stateAppTag?: string;
+  stateChangeDebounceMs?: number;
+  initialState?: unknown;
+  memberKeyResolver?: (
+    member: string,
+    depth: number,
+    path: readonly string[],
+  ) => string;
+  persistence?: {
+    adapter?: 'localStorage' | WarPivotGridStorageAdapter;
+    key?: string;
+    autoSave?: boolean;
+    autoRestore?: boolean;
+    expansionMode?: 'paths' | 'level' | 'all';
+    crossTab?: 'off' | 'views' | 'views+state';
+    onExternalChange?: 'apply' | 'prompt' | 'ignore';
+    security?: WarPivotGridStateSecurity;
+    startupOrder?: ('url' | 'storage' | 'defaultView' | 'initialState')[];
+  };
+  history?: WarPivotGridHistoryOptions;
+  views?: {
+    picker?: boolean;
+    defaultViewId?: string;
+    confirmOnSwitchWhenDirty?: boolean;
+  };
+  urlSync?: WarPivotGridUrlOptions & {
+    enabled?: boolean;
+    paramName?: string;
+    mode?: 'query' | 'hash';
+    historyMode?: 'push' | 'replace';
+  };
+  reporting?: {
+    showStateSummary?: boolean;
+    summaryPosition?: 'top' | 'bottom';
+  };
+}
+
+export type WarPivotGridMemberAxisState = WarPivotGridExpansionState;
 
 export type WarPivotGridExportMenuItem =
   'csv' | 'xlsx' | 'json' | 'pdf' | 'print';
@@ -676,6 +787,7 @@ export class WarPivotGrid extends WarElement {
     computeMode: { attribute: 'compute-mode' },
     exportOptions: { attribute: false },
     exportTitle: { attribute: 'export-title' },
+    stateOptions: { attribute: false },
     csvOptions: { attribute: false },
     xlsxOptions: { attribute: false },
     jsonOptions: { attribute: false },
@@ -891,6 +1003,7 @@ export class WarPivotGrid extends WarElement {
   declare computeMode: 'main' | 'worker' | 'auto' | undefined;
   declare exportOptions: WarPivotGridExportOptions | undefined;
   declare exportTitle: string | undefined;
+  declare stateOptions: WarPivotGridStateOptions | undefined;
   declare csvOptions: WarPivotGridCsvOptions | undefined;
   declare xlsxOptions: WarPivotGridXlsxOptions | undefined;
   declare jsonOptions: WarPivotGridJsonOptions | undefined;
@@ -1079,6 +1192,7 @@ export class WarPivotGrid extends WarElement {
   // ------------------------------------------------------------ lifecycle
 
   protected override willUpdate(changed: PropertyValues): void {
+    if (!this.stateBooted && this.hasUpdated === false) this.bootState();
     if (changed.has('dataSource')) this.attachSource();
     if (changed.has('fields') && this.fields)
       this.filterModel.seed(this.fields);
@@ -1179,6 +1293,8 @@ export class WarPivotGrid extends WarElement {
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    this.removeEventListener('keydown', this.onHistoryKey);
+    this.teardownState();
     this.unbindChart();
     clearTimeout(this.stateTimer);
     this.removeEventListener('keydown', this.onHostKey);
@@ -1196,6 +1312,7 @@ export class WarPivotGrid extends WarElement {
   override connectedCallback(): void {
     super.connectedCallback();
     this.addEventListener('keydown', this.onHostKey);
+    this.addEventListener('keydown', this.onHistoryKey);
     if (this.layoutPersistence?.enabled) void this.layoutController.restore();
     if (this.hasUpdated && this.dataSource) this.attachSource();
   }
@@ -3235,6 +3352,7 @@ export class WarPivotGrid extends WarElement {
   }
 
   protected override updated(changed: PropertyValues): void {
+    this.scheduleState();
     for (const b of this.chartBindings) b.binding.notify();
     if (changed.has('result') && this.result) {
       this.autoSizeFor(this.autoSeen ? 'dataChange' : 'load');
@@ -3703,7 +3821,7 @@ export class WarPivotGrid extends WarElement {
         data-panel=${lc.visible && fl?.enabled ? 'open' : 'closed'}
       >
         <div class="main">
-          ${this.renderExportMenu()}${lc.renderGroupingBar()}${this.renderFilterChrome()}${this.renderTable()}
+          ${this.renderExportMenu()}${this.renderStateChrome()}${lc.renderGroupingBar()}${this.renderFilterChrome()}${this.renderTable()}
         </div>
         ${lc.renderPanel()}
       </div>
@@ -6129,6 +6247,1130 @@ export class WarPivotGrid extends WarElement {
     if (f.style === 'currency')
       return `[$${(f.currency ?? 'USD').toUpperCase()}] ${body}`;
     return body;
+  }
+
+  // ------------------------------------------------ state, history and views (A10)
+
+  static readonly STATE_SCHEMA_VERSION = STATE_SCHEMA_VERSION;
+  static isStateEnvelope(value: unknown): boolean {
+    return isStateEnvelope(value);
+  }
+
+  private stateLast: WarPivotGridStatePayload | undefined;
+  private stateInitial: WarPivotGridStatePayload | undefined;
+  private stateExtensions: Record<string, unknown> | undefined;
+  private stateTimerA: ReturnType<typeof setTimeout> | undefined;
+  private statePending = new Set<string>();
+  private stateLabel: string | undefined;
+  private stateBooted = false;
+  private stateHistory = new StateHistory(
+    () => this.stateOptions?.history ?? {},
+  );
+  private viewList: WarPivotGridView[] = [];
+  private activeViewId: string | undefined;
+  private defaultViewId: string | undefined;
+  private dirtyNow = false;
+  private persistStatus = 'idle';
+  private savingNow: Promise<void> | undefined;
+  private urlApplying = false;
+  private tabId = Math.random().toString(36).slice(2);
+  private tabRev = 0;
+  private seenRev = new Map<string, number>();
+  private channel: BroadcastChannel | undefined;
+  private popHandler: (() => void) | undefined;
+
+  /** The persistable state as slices. */
+  getStatePayload(): WarPivotGridStatePayload {
+    const layout = this.getLayoutState();
+    const mode = this.stateOptions?.persistence?.expansionMode ?? 'paths';
+    return {
+      fields: clone({
+        rows: this.rows,
+        columns: this.columns,
+        values: this.values,
+      }),
+      layout: {
+        layoutForm: layout.layoutForm,
+        compactIndent: layout.compactIndent,
+        viewMode: layout.viewMode,
+      },
+      expansion: this.getExpansionState(mode),
+      widths: clone(layout.columnWidths ?? {}),
+      filters: clone(this.getFilterState()),
+      sorts: clone(this.getSortState()),
+      formats: clone(this.getFormatState()),
+      ...(this.stateExtensions ? { extensions: this.stateExtensions } : {}),
+    };
+  }
+
+  /** The state, bare or in an envelope; `include` / `exclude` pick slices. */
+  getState(
+    options: {
+      envelope?: boolean;
+      include?: readonly WarPivotGridStateSlice[];
+      exclude?: readonly WarPivotGridStateSlice[];
+    } = {},
+  ): WarPivotGridStatePayload | WarPivotGridStateEnvelope {
+    const payload = pickSlices(
+      this.getStatePayload(),
+      options.include,
+      options.exclude,
+    );
+    return options.envelope
+      ? envelope(payload, this.stateOptions?.stateAppTag)
+      : payload;
+  }
+
+  validateState(state: unknown): WarPivotGridStateDiagnostic[] {
+    return validateState(state);
+  }
+
+  // expansion
+
+  getExpansionState(
+    mode: 'paths' | 'level' | 'all' = this.stateOptions?.persistence
+      ?.expansionMode ?? 'paths',
+  ): WarPivotGridExpansionState {
+    if (mode === 'all') return { mode, level: -1 };
+    if (mode === 'level') return { mode, level: this.defaultExpandDepth ?? 0 };
+    const resolver = this.stateOptions?.memberKeyResolver;
+    const key = (p: readonly string[]) =>
+      resolver ? p.map((m, i) => resolver(m, i, p.slice(0, i + 1))) : [...p];
+    const list = (axis: WarPivotGridMemberAxis) =>
+      [...this.overrides[axis]].map(([k, expanded]) => ({
+        path: key(pathOfKey(k)),
+        expanded,
+      }));
+    return {
+      mode,
+      level: this.defaultExpandDepth ?? 0,
+      rows: list('rows'),
+      columns: list('columns'),
+    };
+  }
+
+  /** Applies an expansion state; paths that no longer exist are reported, never thrown. */
+  setExpansionState(
+    state: WarPivotGridExpansionState,
+    diagnostics: WarPivotGridStateDiagnostic[] = [],
+  ): WarPivotGridStateDiagnostic[] {
+    if (state.mode === 'all') {
+      this.expandAll();
+      return diagnostics;
+    }
+    if (state.mode === 'level') {
+      this.defaultExpandDepth = state.level ?? 0;
+      this.overrides = { rows: new Map(), columns: new Map() };
+      this.requestUpdate();
+      return diagnostics;
+    }
+    const resolver = this.stateOptions?.memberKeyResolver;
+    const keyOf = (p: readonly string[]) =>
+      (resolver
+        ? p.map((m, i) => resolver(m, i, p.slice(0, i + 1)))
+        : [...p]
+      ).join('\u0000');
+    const next: Record<'rows' | 'columns', Map<string, boolean>> = {
+      rows: new Map(),
+      columns: new Map(),
+    };
+    for (const axis of ['rows', 'columns'] as const) {
+      const known = new Map<string, readonly string[]>();
+      const walk = (n: PivotAxisNode) => {
+        for (const c of n.children) {
+          known.set(keyOf(c.path), c.path);
+          walk(c);
+        }
+      };
+      const tree = this.tree(axis);
+      if (tree) walk(tree);
+      for (const e of state[axis] ?? []) {
+        const actual = known.get(e.path.join('\u0000'));
+        if (!actual && tree) {
+          diagnostics.push({
+            code: 'missing-member',
+            path: `$.expansion.${axis}`,
+            severity: 'warning',
+            message: `The member ${e.path.join(' / ')} no longer exists.`,
+          });
+          continue;
+        }
+        next[axis].set(pivotPathKey(actual ?? e.path), e.expanded);
+      }
+    }
+    if (state.level !== undefined) this.defaultExpandDepth = state.level;
+    this.overrides = next;
+    this.requestUpdate();
+    return diagnostics;
+  }
+
+  // state restore
+
+  setState(
+    input: unknown,
+    options: WarPivotGridSetStateOptions = {},
+  ): WarPivotGridSetStateResult {
+    if (options.include && options.exclude)
+      throw new WarPivotGridStateError(
+        'config-include-exclude',
+        'Use either include or exclude, not both.',
+      );
+    const sec = this.stateOptions?.persistence?.security ?? {};
+    const diagnostics: WarPivotGridStateDiagnostic[] = [];
+    const reject = (code: string, message: string) => {
+      this.emit('state-rejected', { code, message, diagnostics });
+      return {
+        ok: false,
+        code,
+        applied: [],
+        diagnostics,
+      } as WarPivotGridSetStateResult;
+    };
+    let raw =
+      typeof input === 'string' ? parseState(input, sec, diagnostics) : input;
+    if (typeof input !== 'string' && sec.maxBytes !== undefined) {
+      const size = JSON.stringify(input ?? null).length;
+      if (size > sec.maxBytes) {
+        diagnostics.push({
+          code: 'too-large',
+          path: '$',
+          severity: 'error',
+          message: `The state is larger than ${sec.maxBytes} bytes.`,
+        });
+        return reject('too-large', diagnostics[0]?.message ?? '');
+      }
+    }
+    if (raw === undefined)
+      return reject(
+        diagnostics[0]?.code ?? 'not-json',
+        diagnostics[0]?.message ?? 'Unreadable state.',
+      );
+    raw = sanitize(raw, sec, diagnostics);
+    if (diagnostics.some((d) => d.code === 'too-deep'))
+      return reject('too-deep', 'The state is nested too deeply.');
+    const trusted =
+      !sec.trustedSources ||
+      (options.origin !== undefined &&
+        sec.trustedSources.includes(options.origin));
+    let env: WarPivotGridStateEnvelope | undefined;
+    if (isStateEnvelope(raw)) {
+      if (raw.component !== STATE_COMPONENT)
+        return reject(
+          'wrong-component',
+          `The state is for "${raw.component}", not ${STATE_COMPONENT}.`,
+        );
+      if (raw.schemaVersion > STATE_SCHEMA_VERSION)
+        return reject(
+          'unsupported-version',
+          `Schema version ${raw.schemaVersion} is newer than ${STATE_SCHEMA_VERSION}.`,
+        );
+      try {
+        const m = migrateState(raw);
+        env = m.envelope;
+        if (m.steps.length)
+          this.emit('state-migrated', {
+            from: raw.schemaVersion,
+            to: env.schemaVersion,
+            steps: m.steps,
+          });
+      } catch (e) {
+        return reject(
+          (e as WarPivotGridStateError).code ?? 'migration',
+          (e as Error).message,
+        );
+      }
+    }
+    const body = (env?.payload ?? raw) as Record<string, unknown>;
+    diagnostics.push(...validateState(body));
+    const errors = diagnostics.filter((d) => d.severity === 'error');
+    if (diagnostics.length) this.emit('state-diagnostics', { diagnostics });
+    if (options.mode === 'strict' && errors.length)
+      return reject(
+        'invalid-state',
+        'The state has errors; nothing was changed.',
+      );
+    let payload = splitExtensions(body);
+    for (const d of errors) {
+      const slice =
+        /\.(fields|layout|expansion|widths|filters|sorts|formats)\b/.exec(
+          d.path,
+        )?.[1];
+      if (slice) delete payload[slice as WarPivotGridStateSlice];
+    }
+    if (!trusted || sec.allowCustomFormatters !== true)
+      payload = stripCustom(payload);
+    payload = pickSlices(payload, options.include, options.exclude);
+    if (payload.extensions === undefined && !options.include)
+      this.stateExtensions = undefined;
+    if (payload.extensions) this.stateExtensions = payload.extensions;
+    const current = this.getStatePayload();
+    const applied: WarPivotGridStateSlice[] = [];
+    this.stateSilent += 1;
+    try {
+      this.batchUpdate((g) => {
+        const f = payload.fields as
+          | {
+              rows?: string[];
+              columns?: string[];
+              values?: WarPivotGridValue[];
+            }
+          | undefined;
+        if (f && stable(f) !== stable(current.fields)) {
+          if (f.rows) g.rows = [...f.rows];
+          if (f.columns) g.columns = [...f.columns];
+          if (f.values) g.values = [...f.values];
+          applied.push('fields');
+        }
+      });
+      const layout = payload.layout as Record<string, unknown> | undefined;
+      const widths = payload.widths as Record<string, number> | undefined;
+      const same = (s: WarPivotGridStateSlice) =>
+        stable(payload[s]) === stable(current[s]);
+      if ((layout && !same('layout')) || (widths && !same('widths'))) {
+        this.setLayoutState({
+          ...this.getLayoutState(),
+          ...(layout && !same('layout') ? layout : {}),
+          ...(widths && !same('widths') ? { columnWidths: widths } : {}),
+        });
+        if (layout && !same('layout')) applied.push('layout');
+        if (widths && !same('widths')) applied.push('widths');
+      }
+      if (payload.expansion && !same('expansion')) {
+        this.setExpansionState(
+          payload.expansion as WarPivotGridExpansionState,
+          diagnostics,
+        );
+        applied.push('expansion');
+      }
+      if (payload.filters && !same('filters')) {
+        let incoming = payload.filters as { filters?: Record<string, unknown> };
+        if (options.mergeMode === 'merge') {
+          const cur = current.filters as { filters?: Record<string, unknown> };
+          incoming = {
+            ...incoming,
+            filters: { ...cur.filters, ...incoming.filters },
+          };
+        }
+        this.setFilterState(incoming);
+        applied.push('filters');
+      }
+      if (payload.sorts && !same('sorts')) {
+        this.setSortState(payload.sorts);
+        applied.push('sorts');
+      }
+      if (payload.formats && !same('formats')) {
+        this.setFormatState(payload.formats);
+        applied.push('formats');
+      }
+    } finally {
+      this.stateSilent -= 1;
+    }
+    this.statePending.add(options.source ?? 'programmatic');
+    if (options.label) this.stateLabel = options.label;
+    this.flushState();
+    this.emit('state-restored', {
+      state: clone(payload),
+      applied,
+      animate: options.animateRestore ?? false,
+    });
+    return { ok: true, applied, diagnostics };
+  }
+
+  // change detection
+
+  private stateSilent = 0;
+
+  private scheduleState(): void {
+    if (!this.stateLast) return;
+    clearTimeout(this.stateTimerA);
+    this.stateTimerA = setTimeout(
+      () => this.flushState(),
+      this.stateOptions?.stateChangeDebounceMs ?? 50,
+    );
+  }
+
+  /** Detects a change now and emits `state-changed`; returns whether the state changed. */
+  flushState(): boolean {
+    clearTimeout(this.stateTimerA);
+    if (this.stateSilent || !this.stateLast) return false;
+    const now = this.getStatePayload();
+    const prev = this.stateLast;
+    const slices = changedSlices(prev, now);
+    this.stateLast = now;
+    if (!slices.length) {
+      this.statePending.clear();
+      this.stateLabel = undefined;
+      return false;
+    }
+    const reasons = this.statePending.size ? [...this.statePending] : ['user'];
+    this.statePending.clear();
+    const label = this.stateLabel ?? `Change ${slices.join(', ')}`;
+    this.stateLabel = undefined;
+    const skip = [
+      'undo',
+      'redo',
+      'history',
+      'rollback',
+      'restore',
+      'url',
+      'external',
+      'view',
+    ];
+    if (
+      (this.stateOptions?.history?.enabled ?? false) &&
+      !reasons.some((r) => skip.includes(r))
+    ) {
+      this.stateHistory.record(prev, label, reasons[0] ?? 'user');
+      this.emitHistory();
+    }
+    this.emit('state-changed', {
+      changedSlices: slices,
+      reasons,
+      state: clone(now),
+      previous: clone(prev),
+    });
+    this.afterChange(reasons);
+    return true;
+  }
+
+  private afterChange(reasons: string[]): void {
+    const external = reasons.includes('external');
+    const p = this.stateOptions?.persistence;
+    if (p?.adapter && p.autoSave && !reasons.includes('restore'))
+      this.queueSave(
+        envelope(this.getStatePayload(), this.stateOptions?.stateAppTag),
+      );
+    if (this.stateOptions?.urlSync?.enabled && !this.urlApplying)
+      this.writeUrl();
+    const d = this.isDirty();
+    if (d !== this.dirtyNow) {
+      this.dirtyNow = d;
+      this.emit('dirty-changed', { dirty: d, slices: this.getDirtySlices() });
+    }
+    if (!external && p?.crossTab === 'views+state')
+      this.tabPost({
+        kind: 'state',
+        env: envelope(this.getStatePayload(), this.stateOptions?.stateAppTag),
+      });
+  }
+
+  // history
+
+  private emitHistory(): void {
+    this.emit('history-changed', {
+      canUndo: this.stateHistory.canUndo,
+      canRedo: this.stateHistory.canRedo,
+      sizes: this.stateHistory.sizes,
+    });
+    this.requestUpdate();
+  }
+
+  canUndo(): boolean {
+    this.flushState();
+    return this.stateHistory.canUndo;
+  }
+
+  canRedo(): boolean {
+    return this.stateHistory.canRedo;
+  }
+
+  undo(): boolean {
+    this.flushState();
+    const to = this.stateHistory.undo(this.getStatePayload());
+    return this.applyHistory(to, 'undo');
+  }
+
+  redo(): boolean {
+    const to = this.stateHistory.redo(this.getStatePayload());
+    return this.applyHistory(to, 'redo');
+  }
+
+  goToHistoryIndex(index: number): boolean {
+    this.flushState();
+    const to = this.stateHistory.goTo(index, this.getStatePayload());
+    return this.applyHistory(to, 'history');
+  }
+
+  private applyHistory(
+    to: WarPivotGridStatePayload | undefined,
+    reason: string,
+  ): boolean {
+    if (!to) return false;
+    this.setState(to, { source: reason, include: [...STATE_SLICES] });
+    this.emitHistory();
+    return true;
+  }
+
+  getHistory(withState = false): WarPivotGridHistoryEntry[] {
+    this.flushState();
+    return this.stateHistory.list(withState);
+  }
+
+  beginTransaction(label = 'Transaction'): void {
+    this.flushState();
+    this.stateHistory.begin(label, this.getStatePayload());
+  }
+
+  commitTransaction(): void {
+    this.flushState();
+    this.stateHistory.commit(this.getStatePayload());
+    this.emitHistory();
+  }
+
+  rollbackTransaction(): void {
+    const to = this.stateHistory.rollback();
+    if (to) this.setState(to, { source: 'rollback' });
+  }
+
+  clearHistory(): void {
+    this.stateHistory.clear();
+    this.emitHistory();
+  }
+
+  private onHistoryKey = (e: KeyboardEvent): void => {
+    if (
+      !this.stateOptions?.history?.enabled ||
+      this.stateOptions.history.shortcuts === false
+    )
+      return;
+    if (!(e.ctrlKey || e.metaKey)) return;
+    const t = e.composedPath()[0] as HTMLElement | undefined;
+    if (
+      t &&
+      (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable)
+    )
+      return;
+    const k = e.key.toLowerCase();
+    if (k === 'z' && !e.shiftKey) {
+      if (this.undo()) e.preventDefault();
+    } else if ((k === 'z' && e.shiftKey) || k === 'y') {
+      if (this.redo()) e.preventDefault();
+    }
+  };
+
+  // persistence
+
+  private storage(): WarPivotGridStorageAdapter | undefined {
+    const a = this.stateOptions?.persistence?.adapter;
+    if (!a) return undefined;
+    if (a !== 'localStorage') return a;
+    return {
+      load: (k) => {
+        const t = globalThis.localStorage?.getItem(k);
+        return t ? (JSON.parse(t) as unknown) : undefined;
+      },
+      save: (k, v) => globalThis.localStorage?.setItem(k, JSON.stringify(v)),
+      remove: (k) => globalThis.localStorage?.removeItem(k),
+    };
+  }
+
+  private storageKey(suffix = ''): string {
+    return `${this.stateOptions?.persistence?.key ?? 'war-pivot-grid'}${suffix}`;
+  }
+
+  private setPersistStatus(status: string): void {
+    if (this.persistStatus === status) return;
+    this.persistStatus = status;
+    this.emit('persistence-status', { status });
+  }
+
+  getPersistenceStatus(): string {
+    return this.persistStatus;
+  }
+
+  private queueSave(env: WarPivotGridStateEnvelope, suffix = ''): void {
+    const adapter = this.storage();
+    if (!adapter) return;
+    const job = { env, suffix };
+    this.pendingJobs.set(suffix, job);
+    if (this.savingNow) return;
+    this.savingNow = (async () => {
+      while (this.pendingJobs.size) {
+        const [s, j] = this.pendingJobs.entries().next().value as [
+          string,
+          { env: WarPivotGridStateEnvelope; suffix: string },
+        ];
+        this.pendingJobs.delete(s);
+        this.setPersistStatus('saving');
+        try {
+          await adapter.save(this.storageKey(j.suffix), j.env);
+          this.setPersistStatus('saved');
+        } catch (error) {
+          this.setPersistStatus('error');
+          this.emit('persistence-error', { error: String(error), op: 'save' });
+        }
+      }
+      this.savingNow = undefined;
+      this.setPersistStatus('idle');
+    })();
+  }
+
+  private pendingJobs = new Map<
+    string,
+    { env: WarPivotGridStateEnvelope; suffix: string }
+  >();
+
+  /** Waits until queued saves have finished. */
+  async whenSaved(): Promise<void> {
+    while (this.savingNow) await this.savingNow;
+  }
+
+  async clearPersistedState(): Promise<void> {
+    const a = this.storage();
+    if (!a) return;
+    try {
+      await a.remove(this.storageKey());
+    } catch (error) {
+      this.emit('persistence-error', { error: String(error), op: 'remove' });
+    }
+  }
+
+  /** Applies the startup state in the order URL, saved, default view, initial. */
+  private bootState(): void {
+    if (this.stateBooted) return;
+    this.stateBooted = true;
+    this.stateInitial = this.getStatePayload();
+    const p = this.stateOptions?.persistence;
+    this.defaultViewId = this.stateOptions?.views?.defaultViewId;
+    const order = p?.startupOrder ?? [
+      'url',
+      'storage',
+      'defaultView',
+      'initialState',
+    ];
+    const adapter = this.storage();
+    const tryStep = (i: number): void => {
+      const step = order[i];
+      if (step === undefined) {
+        this.stateLast = this.getStatePayload();
+        this.dirtyNow = this.isDirty();
+        return;
+      }
+      const next = () => tryStep(i + 1);
+      const apply = (s: unknown, source: string): boolean => {
+        const r = this.setState(s, { source });
+        return r.ok;
+      };
+      if (step === 'url' && this.stateOptions?.urlSync?.enabled) {
+        const v = this.readUrl();
+        if (v) {
+          try {
+            this.stateLast = this.getStatePayload();
+            if (apply(decodeState(v), 'url')) return this.finishBoot();
+          } catch {
+            /* a bad link falls through */
+          }
+        }
+        return next();
+      }
+      if (step === 'storage' && adapter && p?.autoRestore) {
+        this.setPersistStatus('loading');
+        const done = (value: unknown) => {
+          this.setPersistStatus('idle');
+          this.stateLast = this.getStatePayload();
+          if (value !== undefined && value !== null && apply(value, 'restore'))
+            return this.finishBoot();
+          next();
+        };
+        try {
+          const got = adapter.load(this.storageKey());
+          if (got && typeof (got as Promise<unknown>).then === 'function')
+            void (got as Promise<unknown>).then(done, (error) => {
+              this.setPersistStatus('error');
+              this.emit('persistence-error', {
+                error: String(error),
+                op: 'load',
+              });
+              next();
+            });
+          else done(got);
+        } catch (error) {
+          this.setPersistStatus('error');
+          this.emit('persistence-error', { error: String(error), op: 'load' });
+          next();
+        }
+        return;
+      }
+      if (step === 'defaultView' && this.defaultViewId) {
+        const v = this.viewList.find((x) => x.id === this.defaultViewId);
+        if (v) {
+          this.stateLast = this.getStatePayload();
+          this.activeViewId = v.id;
+          if (apply(v.state, 'view')) return this.finishBoot();
+        }
+        return next();
+      }
+      if (step === 'initialState' && this.stateOptions?.initialState) {
+        this.stateLast = this.getStatePayload();
+        if (apply(this.stateOptions.initialState, 'restore'))
+          return this.finishBoot();
+      }
+      next();
+    };
+    tryStep(0);
+    this.setupUrlAndTabs();
+  }
+
+  private finishBoot(): void {
+    this.stateLast = this.getStatePayload();
+    this.dirtyNow = this.isDirty();
+  }
+
+  // url
+
+  private readUrl(): string | undefined {
+    const u = this.stateOptions?.urlSync;
+    const name = u?.paramName ?? 'pivot';
+    const loc = globalThis.location;
+    if (!loc) return undefined;
+    const src =
+      (u?.mode ?? 'query') === 'hash'
+        ? loc.hash.replace(/^#/, '')
+        : loc.search.replace(/^\?/, '');
+    return new URLSearchParams(src).get(name) ?? undefined;
+  }
+
+  toUrlParam(
+    options: WarPivotGridUrlOptions & {
+      include?: readonly WarPivotGridStateSlice[];
+    } = {},
+  ): string {
+    const o = { ...this.stateOptions?.urlSync, ...options };
+    const payload = pickSlices(this.getStatePayload(), options.include);
+    const r = encodeState(payload, o);
+    if (r.dropped.length)
+      this.emit('url-budget-exceeded', {
+        dropped: r.dropped,
+        maxLength: o.maxLength,
+      });
+    return r.value;
+  }
+
+  fromUrlParam(value: string): WarPivotGridStatePayload {
+    return decodeState(value);
+  }
+
+  async toUrlParamAsync(options: WarPivotGridUrlOptions = {}): Promise<string> {
+    return (
+      await encodeStateAsync(this.getStatePayload(), {
+        ...this.stateOptions?.urlSync,
+        ...options,
+      })
+    ).value;
+  }
+
+  async fromUrlParamAsync(value: string): Promise<WarPivotGridStatePayload> {
+    return decodeStateAsync(value);
+  }
+
+  private writeUrl(): void {
+    const u = this.stateOptions?.urlSync;
+    const loc = globalThis.location;
+    if (!u || !loc || typeof history === 'undefined') return;
+    const name = u.paramName ?? 'pivot';
+    const value = this.toUrlParam();
+    const hash = (u.mode ?? 'query') === 'hash';
+    const params = new URLSearchParams(
+      hash ? loc.hash.replace(/^#/, '') : loc.search.replace(/^\?/, ''),
+    );
+    if (params.get(name) === value) return;
+    params.set(name, value);
+    const url = hash
+      ? `${loc.pathname}${loc.search}#${params.toString()}`
+      : `${loc.pathname}?${params.toString()}${loc.hash}`;
+    if ((u.historyMode ?? 'replace') === 'push')
+      history.pushState(null, '', url);
+    else history.replaceState(null, '', url);
+  }
+
+  private setupUrlAndTabs(): void {
+    const u = this.stateOptions?.urlSync;
+    if (
+      u?.enabled &&
+      (u.historyMode ?? 'replace') === 'push' &&
+      !this.popHandler
+    ) {
+      this.popHandler = () => {
+        const v = this.readUrl();
+        if (!v) return;
+        this.urlApplying = true;
+        try {
+          this.setState(decodeState(v), { source: 'url' });
+        } catch {
+          /* ignore a foreign value */
+        } finally {
+          this.urlApplying = false;
+        }
+      };
+      globalThis.addEventListener('popstate', this.popHandler);
+    }
+    const p = this.stateOptions?.persistence;
+    if (
+      p?.crossTab &&
+      p.crossTab !== 'off' &&
+      !this.channel &&
+      typeof BroadcastChannel !== 'undefined'
+    ) {
+      this.channel = new BroadcastChannel(`war-pivot:${this.storageKey()}`);
+      this.channel.onmessage = (e: MessageEvent) =>
+        this.onTabMessage(
+          e.data as {
+            tab: string;
+            rev: number;
+            kind: string;
+            env?: WarPivotGridStateEnvelope;
+            views?: WarPivotGridView[];
+          },
+        );
+    }
+  }
+
+  private teardownState(): void {
+    clearTimeout(this.stateTimerA);
+    if (this.popHandler)
+      globalThis.removeEventListener('popstate', this.popHandler);
+    this.popHandler = undefined;
+    this.channel?.close();
+    this.channel = undefined;
+  }
+
+  private tabPost(msg: {
+    kind: string;
+    env?: WarPivotGridStateEnvelope;
+    views?: WarPivotGridView[];
+  }): void {
+    this.channel?.postMessage({ tab: this.tabId, rev: ++this.tabRev, ...msg });
+  }
+
+  private onTabMessage(m: {
+    tab: string;
+    rev: number;
+    kind: string;
+    env?: WarPivotGridStateEnvelope;
+    views?: WarPivotGridView[];
+  }): void {
+    if (m.tab === this.tabId) return;
+    if ((this.seenRev.get(m.tab) ?? 0) >= m.rev) return;
+    this.seenRev.set(m.tab, m.rev);
+    const mode = this.stateOptions?.persistence?.onExternalChange ?? 'apply';
+    const detail = {
+      tab: m.tab,
+      revision: m.rev,
+      kind: m.kind,
+      apply: () => {},
+    };
+    const apply = () => {
+      if (m.kind === 'views' && m.views) {
+        this.viewList = m.views;
+        this.emit('views-changed', { views: this.listViews(), external: true });
+      } else if (m.env) this.setState(m.env, { source: 'external' });
+    };
+    detail.apply = apply;
+    this.emit('external-state-change', detail);
+    if (mode === 'apply') apply();
+  }
+
+  // views
+
+  private persistViews(): void {
+    const adapter = this.storage();
+    if (adapter)
+      this.queueSave(
+        {
+          schemaVersion: STATE_SCHEMA_VERSION,
+          component: `${STATE_COMPONENT}Views`,
+          createdAt: new Date().toISOString(),
+          payload: {
+            extensions: {
+              views: this.viewList,
+              defaultViewId: this.defaultViewId,
+            },
+          },
+        },
+        ':views',
+      );
+    if (
+      this.stateOptions?.persistence?.crossTab &&
+      this.stateOptions.persistence.crossTab !== 'off'
+    )
+      this.tabPost({ kind: 'views', views: this.viewList });
+  }
+
+  listViews(): WarPivotGridView[] {
+    return sortViews(this.viewList).map(
+      (v) =>
+        ({ ...v, isDefault: v.id === this.defaultViewId }) as WarPivotGridView,
+    );
+  }
+
+  getActiveViewId(): string | undefined {
+    return this.activeViewId;
+  }
+
+  saveView(
+    name: string,
+    options: { id?: string; include?: readonly WarPivotGridStateSlice[] } = {},
+  ): WarPivotGridView {
+    const now = new Date().toISOString();
+    const existing = options.id
+      ? this.viewList.find((v) => v.id === options.id)
+      : undefined;
+    const env = envelope(
+      pickSlices(this.getStatePayload(), options.include),
+      this.stateOptions?.stateAppTag,
+    );
+    let view: WarPivotGridView;
+    if (existing) {
+      view = Object.assign(existing, { name, updatedAt: now, state: env });
+    } else {
+      view = {
+        id: newViewId(),
+        name,
+        order: this.viewList.length,
+        createdAt: now,
+        updatedAt: now,
+        state: env,
+      };
+      this.viewList.push(view);
+    }
+    this.activeViewId = view.id;
+    this.dirtyNow = false;
+    this.persistViews();
+    this.emit('views-changed', { views: this.listViews() });
+    this.emit('active-view-changed', { id: view.id });
+    this.requestUpdate();
+    return view;
+  }
+
+  loadView(id: string): boolean {
+    const v = this.viewList.find((x) => x.id === id);
+    if (!v) return false;
+    if (this.stateOptions?.views?.confirmOnSwitchWhenDirty && this.isDirty()) {
+      const go = this.emit(
+        'view-switch-confirm',
+        { from: this.activeViewId, to: id, slices: this.getDirtySlices() },
+        { cancelable: true },
+      );
+      if (!go) return false;
+    }
+    this.setState(v.state, { source: 'view', label: `View ${v.name}` });
+    this.activeViewId = id;
+    this.dirtyNow = this.isDirty();
+    this.emit('active-view-changed', { id });
+    this.requestUpdate();
+    return true;
+  }
+
+  renameView(id: string, name: string): boolean {
+    const v = this.viewList.find((x) => x.id === id);
+    if (!v) return false;
+    v.name = name;
+    v.updatedAt = new Date().toISOString();
+    this.persistViews();
+    this.emit('views-changed', { views: this.listViews() });
+    this.requestUpdate();
+    return true;
+  }
+
+  deleteView(id: string): boolean {
+    const at = this.viewList.findIndex((x) => x.id === id);
+    if (at < 0) return false;
+    this.viewList.splice(at, 1);
+    if (this.defaultViewId === id) this.defaultViewId = undefined;
+    if (this.activeViewId === id) {
+      this.activeViewId = undefined;
+      this.emit('active-view-changed', { id: undefined });
+    }
+    this.persistViews();
+    this.emit('views-changed', { views: this.listViews() });
+    this.requestUpdate();
+    return true;
+  }
+
+  setDefaultView(id: string | undefined): boolean {
+    if (id !== undefined && !this.viewList.some((v) => v.id === id))
+      return false;
+    this.defaultViewId = id;
+    this.persistViews();
+    this.emit('views-changed', { views: this.listViews() });
+    return true;
+  }
+
+  getDefaultViewId(): string | undefined {
+    return this.defaultViewId;
+  }
+
+  /** Back to the default view, or to the initial state when there is none. */
+  resetState(options: { target?: 'initial' | 'defaultView' } = {}): void {
+    const dv = this.viewList.find((v) => v.id === this.defaultViewId);
+    const useView = (options.target ?? 'defaultView') === 'defaultView' && dv;
+    const target = useView
+      ? dv.state
+      : (this.stateOptions?.initialState ?? this.stateInitial ?? {});
+    this.flushState();
+    this.stateHistory.record(this.getStatePayload(), 'Reset', 'reset');
+    this.setState(target, { source: 'restore', label: 'Reset' });
+    this.emitHistory();
+    this.activeViewId = useView ? dv.id : undefined;
+  }
+
+  exportViews(ids?: readonly string[]): WarPivotGridViewBundle {
+    return {
+      schemaVersion: STATE_SCHEMA_VERSION,
+      component: `${STATE_COMPONENT}Views`,
+      views: clone(this.viewList.filter((v) => !ids || ids.includes(v.id))),
+    };
+  }
+
+  async importViews(
+    source: unknown,
+    options: { onConflict?: 'rename' | 'skip' | 'overwrite' } = {},
+  ): Promise<{
+    added: number;
+    skipped: number;
+    overwritten: number;
+    failed: number;
+  }> {
+    const counts = { added: 0, skipped: 0, overwritten: 0, failed: 0 };
+    let raw: unknown = source;
+    try {
+      if (typeof Blob !== 'undefined' && source instanceof Blob)
+        raw = JSON.parse(await source.text());
+      else if (typeof source === 'string') raw = JSON.parse(source);
+    } catch {
+      counts.failed++;
+      this.emit('views-imported', counts);
+      return counts;
+    }
+    const list = ((raw as WarPivotGridViewBundle | undefined)?.views ??
+      []) as WarPivotGridView[];
+    for (const v of list) {
+      try {
+        if (!v?.name || !isStateEnvelope(v.state)) throw new Error('bad view');
+        const migrated = migrateState(v.state).envelope;
+        const same = this.viewList.find((x) => x.name === v.name);
+        const policy = options.onConflict ?? 'rename';
+        if (same && policy === 'skip') {
+          counts.skipped++;
+          continue;
+        }
+        if (same && policy === 'overwrite') {
+          Object.assign(same, {
+            state: migrated,
+            updatedAt: new Date().toISOString(),
+          });
+          counts.overwritten++;
+          continue;
+        }
+        const name = same
+          ? uniqueName(
+              v.name,
+              this.viewList.map((x) => x.name),
+            )
+          : v.name;
+        this.viewList.push({
+          ...v,
+          id: newViewId(),
+          name,
+          order: this.viewList.length,
+          state: migrated,
+        });
+        counts.added++;
+      } catch {
+        counts.failed++;
+      }
+    }
+    this.persistViews();
+    this.emit('views-changed', { views: this.listViews() });
+    this.emit('views-imported', counts);
+    this.requestUpdate();
+    return counts;
+  }
+
+  // dirty tracking
+
+  private activePayload(): WarPivotGridStatePayload | undefined {
+    return this.viewList.find((v) => v.id === this.activeViewId)?.state.payload;
+  }
+
+  getDirtySlices(): WarPivotGridStateSlice[] {
+    const saved = this.activePayload();
+    if (!saved) return [];
+    const now = this.getStatePayload();
+    return STATE_SLICES.filter(
+      (s) =>
+        saved[s] !== undefined &&
+        stable(minify(saved[s])) !== stable(minify(now[s])),
+    );
+  }
+
+  isDirty(): boolean {
+    return this.getDirtySlices().length > 0;
+  }
+
+  revertToActiveView(): boolean {
+    const saved = this.activePayload();
+    if (!saved) return false;
+    this.flushState();
+    this.stateHistory.record(this.getStatePayload(), 'Revert', 'revert');
+    this.setState(saved, { source: 'view', label: 'Revert' });
+    this.emitHistory();
+    return true;
+  }
+
+  // summary
+
+  describeState(
+    state: unknown = this.getStatePayload(),
+    options: WarPivotGridSummaryOptions = {},
+  ): { slice: string; text: string }[] {
+    const labels: Record<string, string> = {};
+    for (const f of this.fieldDefs)
+      labels[f.name] = (f as { caption?: string }).caption ?? f.name;
+    const body = (
+      isStateEnvelope(state) ? state.payload : state
+    ) as WarPivotGridStatePayload;
+    return describeState(body, { labels, ...options });
+  }
+
+  protected renderStateChrome(): TemplateResult | typeof nothing {
+    const o = this.stateOptions;
+    const bits: TemplateResult[] = [];
+    if (o?.views?.picker)
+      bits.push(
+        html`<label class="view-picker"
+          >View
+          <select
+            data-action="view-picker"
+            @change=${(e: Event) => {
+              const v = (e.target as HTMLSelectElement).value;
+              if (v) this.loadView(v);
+            }}
+          >
+            <option value="">(none)</option>
+            ${this.listViews().map((v) => html`<option value=${v.id} ?selected=${v.id === this.activeViewId}>${v.name}</option>`)}
+          </select></label
+        >`,
+      );
+    if (o?.history?.panel)
+      bits.push(
+        html`<ol class="history-panel" aria-label="History">
+          ${this.stateHistory.list().map((h, i) => html`<li><button type="button" data-history=${i} @click=${() => this.goToHistoryIndex(i)}>${h.label}</button></li>`)}
+        </ol>`,
+      );
+    if (o?.reporting?.showStateSummary)
+      bits.push(
+        html`<p
+          class="state-summary"
+          role="note"
+          data-position=${o.reporting.summaryPosition ?? 'top'}
+        >
+          ${summaryText(this.describeState())}
+        </p>`,
+      );
+    return bits.length
+      ? html`<div class="state-chrome" part="state-chrome">${bits}</div>`
+      : nothing;
   }
 
   // ------------------------------------------------ export, print and charts (A09)
