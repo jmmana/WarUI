@@ -14,7 +14,6 @@ import {
 } from './rte-schema.js';
 import {
   createState,
-  nodeSizeAt,
   selRange,
   textSel,
   type RichTextState,
@@ -134,14 +133,12 @@ function mapRangeMarks(
       const next = edit(t.marks, path[path.length - 1] ?? state.doc.type);
       const same =
         next.length === (t.marks?.length ?? 0) &&
-        next.every((m, k) => sameMark(m, t.marks![k]!));
+        next.every((m, k) => sameMark(m, (t.marks ?? [])[k]!));
       if (!same) changed = true;
-      out.push({
-        ...t,
-        ...(next.length ? { marks: next } : { marks: undefined }),
-      } as RichTextToken);
-      if (!next.length)
-        delete (out[out.length - 1] as { marks?: unknown }).marks;
+      const nt: RichTextToken = { ...t };
+      if (next.length) nt.marks = next;
+      else delete nt.marks;
+      out.push(nt);
     } else out.push(t);
   }
   if (!changed) return null;
@@ -723,7 +720,7 @@ export interface RichTextCommandResult {
 }
 export type RichTextCommandMap = Record<
   string,
-  (state: RichTextState, ...args: any[]) => RichTextTransaction | null
+  (state: RichTextState, ...args: never[]) => RichTextTransaction | null
 >;
 export const richTextCommands: RichTextCommandMap = {
   toggleMark,
@@ -756,7 +753,7 @@ export function runCommand(
 ): RichTextCommandResult {
   const cmd = commands[name];
   if (!cmd) return { ok: false, tr: null };
-  const tr = cmd(state, ...args);
+  const tr = cmd(state, ...(args as never[]));
   if (!tr || tr.failed) return { ok: false, tr: null };
   if (tr.docChanged && state.schema.validate(tr.doc).length)
     return { ok: false, tr: null };

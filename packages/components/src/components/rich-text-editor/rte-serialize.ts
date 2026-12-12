@@ -1,6 +1,7 @@
 /** JSON, HTML and Markdown serialization, sanitized HTML parsing and versioned migration. */
 import { normalizeDoc, stableStringify } from './rte-doc.js';
 import {
+  attrStr,
   isSafeUrl,
   type RichTextMark,
   type RichTextNode,
@@ -163,7 +164,7 @@ function renderMarks(
   let out = inner;
   for (const m of [...(marks ?? [])].reverse()) {
     if (m.type === 'link')
-      out = `<a href="${escAttr(String(m.attrs?.['href'] ?? ''))}"${m.attrs?.['title'] ? ` title="${escAttr(String(m.attrs['title']))}"` : ''}>${out}</a>`;
+      out = `<a href="${escAttr(attrStr(m.attrs?.['href']))}"${m.attrs?.['title'] ? ` title="${escAttr(attrStr(m.attrs['title']))}"` : ''}>${out}</a>`;
     else if (MARK_TAGS[m.type])
       out = `<${MARK_TAGS[m.type]}>${out}</${MARK_TAGS[m.type]}>`;
     else
@@ -197,13 +198,13 @@ export function renderNodeHTML(
     case 'blockquote':
       return `<blockquote${extra}>${kids}</blockquote>`;
     case 'code_block':
-      return `<pre${extra}><code${a['language'] ? ` class="language-${escAttr(String(a['language']))}"` : ''}>${kids}</code></pre>`;
+      return `<pre${extra}><code${a['language'] ? ` class="language-${escAttr(attrStr(a['language']))}"` : ''}>${kids}</code></pre>`;
     case 'horizontal_rule':
       return `<hr${extra}>`;
     case 'bullet_list':
       return `<ul${extra}>${kids}</ul>`;
     case 'ordered_list':
-      return `<ol${Number(a['start'] ?? 1) !== 1 ? ` start="${String(a['start'])}"` : ''}${extra}>${kids}</ol>`;
+      return `<ol${Number(a['start'] ?? 1) !== 1 ? ` start="${attrStr(a['start'])}"` : ''}${extra}>${kids}</ol>`;
     case 'list_item':
       return `<li${extra}>${kids}</li>`;
     case 'hard_break':
@@ -211,10 +212,10 @@ export function renderNodeHTML(
     case 'image':
       return renderMarks(
         node.marks,
-        `<img src="${escAttr(String(a['src'] ?? ''))}" alt="${escAttr(String(a['alt'] ?? ''))}"${a['title'] ? ` title="${escAttr(String(a['title']))}"` : ''}>`,
+        `<img src="${escAttr(attrStr(a['src']))}" alt="${escAttr(attrStr(a['alt']))}"${a['title'] ? ` title="${escAttr(attrStr(a['title']))}"` : ''}>`,
       );
     case 'mention':
-      return `<span data-mention="${escAttr(String(a['id'] ?? ''))}" data-label="${escAttr(String(a['label'] ?? ''))}">${esc(String(a['label'] ?? ''))}</span>`;
+      return `<span data-mention="${escAttr(attrStr(a['id']))}" data-label="${escAttr(attrStr(a['label']))}">${esc(attrStr(a['label']))}</span>`;
     default:
       return `<div data-node="${escAttr(node.type)}"${node.attrs ? ` data-attrs="${escAttr(JSON.stringify(node.attrs))}"` : ''}>${kids}</div>`;
   }
@@ -321,7 +322,7 @@ export function parseHTML(
       if (/text-decoration[^;]*underline/.test(style))
         return { type: 'underline' };
     }
-    return MARK_FROM_TAG[tag] ? { type: MARK_FROM_TAG[tag]! } : null;
+    return MARK_FROM_TAG[tag] ? { type: MARK_FROM_TAG[tag] } : null;
   };
   const dataAttrs = (el: Element): Record<string, unknown> | undefined => {
     const raw = el.getAttribute('data-attrs');
@@ -569,7 +570,7 @@ export function toMarkdown(
           if (!close) lossy(p, 'strike', 'plain text');
           return '';
         case 'link':
-          return close ? `](${String(m.attrs?.['href'] ?? '')})` : '[';
+          return close ? `](${attrStr(m.attrs?.['href'])})` : '[';
         default:
           if (!close) lossy(p, `mark:${m.type}`, 'plain text');
           return '';
@@ -597,10 +598,10 @@ export function toMarkdown(
           : mdText(c.text!, out === '' || out.endsWith('\n'));
       else if (c.type === 'hard_break') out += '\\\n';
       else if (c.type === 'image')
-        out += `![${mdText(String(c.attrs?.['alt'] ?? ''), false)}](${String(c.attrs?.['src'] ?? '')})`;
+        out += `![${mdText(attrStr(c.attrs?.['alt']), false)}](${attrStr(c.attrs?.['src'])})`;
       else if (c.type === 'mention') {
         lossy(`${path}/${i}`, 'mention', 'label text');
-        out += mdText(String(c.attrs?.['label'] ?? ''), false);
+        out += mdText(attrStr(c.attrs?.['label']), false);
       } else lossy(`${path}/${i}`, c.type, 'dropped');
     });
     for (let j = open.length - 1; j >= 0; j--)
@@ -622,7 +623,7 @@ export function toMarkdown(
         return ['---'];
       case 'code_block':
         return [
-          '```' + String(a['language'] ?? ''),
+          '```' + attrStr(a['language']),
           ...(node.content?.map((c) => c.text ?? '').join('') ?? '').split(
             '\n',
           ),

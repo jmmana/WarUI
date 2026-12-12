@@ -272,14 +272,14 @@ export function validSelection(
 }
 
 export type RichTextOrigin =
+  | (string & Record<never, never>)
   | 'user'
   | 'api'
   | 'external'
   | 'history'
   | 'paste'
   | 'drop'
-  | 'normalize'
-  | string;
+  | 'normalize';
 
 /** A set of steps applied to a document, plus selection, stored marks and metadata. */
 export class RichTextTransaction {
@@ -438,8 +438,7 @@ export function applyTransaction(
   state: RichTextState,
   tr: RichTextTransaction,
 ): RichTextState {
-  let selection =
-    tr.selection ?? mapSelection(state.selection, tr.mapping, tr.doc);
+  let selection = tr.selection ?? mapSelection(state.selection, tr.mapping);
   selection = validSelection(tr.doc, state.schema, selection);
   const storedMarks =
     tr.storedMarks !== undefined
@@ -452,7 +451,6 @@ export function applyTransaction(
 export function mapSelection(
   sel: RichTextSelection,
   mapping: RichTextMapping,
-  doc: RichTextNode,
 ): RichTextSelection {
   switch (sel.type) {
     case 'text': {

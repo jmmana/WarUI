@@ -208,9 +208,9 @@ test('RICH-A01-F04 normalization repairs deterministically, reports each repair 
   for (const e of a.report.entries)
     expect(e).toEqual(
       expect.objectContaining({
-        path: expect.any(String),
-        rule: expect.any(String),
-        action: expect.any(String),
+        path: expect.any(String) as string,
+        rule: expect.any(String) as string,
+        action: expect.any(String) as string,
       }),
     );
   const again = normalizeDoc(richTextSchema, a.doc);
@@ -442,7 +442,7 @@ test('RICH-A01-F09 block commands respect the schema and keep the selected text'
   expect(texts(j)).toEqual(['abcd']);
 });
 
-test('RICH-A01-F10 history groups typing, honours depth and rebases excluded transactions', async () => {
+test('RICH-A01-F10 history groups typing, honours depth and rebases excluded transactions', () => {
   vi.useFakeTimers();
   vi.setSystemTime(1000);
   const c = new RichTextCore({ value: 'a', groupDelay: 500, historyDepth: 3 });
@@ -684,7 +684,7 @@ test('RICH-A01-F15 Markdown round trip, escaping and lossy reports', () => {
   expect(gfm).toEqual(['strike']);
 });
 
-test('RICH-A01-F16 position mapping honours bias, deletion and composition', async () => {
+test('RICH-A01-F16 position mapping honours bias, deletion and composition', () => {
   const c = new RichTextCore({ value: doc(para('abcdef')) });
   const left = c.trackPosition(4, -1);
   const right = c.trackPosition(4, 1);
@@ -716,7 +716,7 @@ test('RICH-A01-F16 position mapping honours bias, deletion and composition', asy
   }
 });
 
-test('RICH-A01-F17 filters reject cleanly and appended transactions share the undo step', async () => {
+test('RICH-A01-F17 filters reject cleanly and appended transactions share the undo step', () => {
   const rejected: string[] = [];
   const c = new RichTextCore({
     value: doc(para('locked'), para('free')),
@@ -764,7 +764,7 @@ test('RICH-A01-F17 filters reject cleanly and appended transactions share the un
   expect(textContent(loop.getValue()).length).toBeLessThan(40);
 });
 
-test('RICH-A01-F18 custom normalizers run in priority order and detect loops', async () => {
+test('RICH-A01-F18 custom normalizers run in priority order and detect loops', () => {
   const titleFirst = {
     name: 'title-first',
     priority: 1,
@@ -977,7 +977,7 @@ test('RICH-A01-F22 composition defers external updates and commits one history s
   expect(depth).toBe(0);
 });
 
-test('RICH-A01-F23 change events carry changed ranges and coalesce when debounced', async () => {
+test('RICH-A01-F23 change events carry changed ranges and coalesce when debounced', () => {
   vi.useFakeTimers();
   const c = new RichTextCore({
     value: doc(para('abcdef')),
@@ -1100,8 +1100,11 @@ test('RICH-A01-F25 schema migrations run in order, validate output and reject ne
     migrateDocument(richTextSchema, { doc: out, schemaVersion: 9 }, {}, 3),
   ).toThrow(/newer/);
   expect(
-    JSON.parse(toJSONString(richTextSchema, out, { schemaVersion: 3 }))
-      .schemaVersion,
+    (
+      JSON.parse(toJSONString(richTextSchema, out, { schemaVersion: 3 })) as {
+        schemaVersion: number;
+      }
+    ).schemaVersion,
   ).toBe(3);
   void [typeText, diffStep];
 });

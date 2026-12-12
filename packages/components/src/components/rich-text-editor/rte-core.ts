@@ -110,7 +110,7 @@ export type RichTextEventName =
   | 'attributeError'
   | 'error'
   | 'history';
-type Listener = (payload: any) => void;
+type Listener = (payload: never) => void;
 
 export class RichTextLoadError extends Error {
   constructor(
@@ -134,12 +134,10 @@ export function parseContent(
   if (typeof value === 'string') {
     const doc: RichTextNode = {
       type: schema.top,
-      content: value
-        .split(/\r?\n/)
-        .map((line) => ({
-          type: schema.defaultBlock,
-          content: line ? [{ type: 'text', text: line }] : [],
-        })),
+      content: value.split(/\r?\n/).map((line) => ({
+        type: schema.defaultBlock,
+        content: line ? [{ type: 'text', text: line }] : [],
+      })),
     };
     return doc;
   }
@@ -270,7 +268,8 @@ export class RichTextCore {
     return () => set.delete(fn);
   }
   emit(event: RichTextEventName, payload: unknown): void {
-    for (const fn of [...(this.listeners.get(event) ?? [])]) fn(payload);
+    for (const fn of [...(this.listeners.get(event) ?? [])])
+      fn(payload as never);
   }
   getValue(): RichTextNode {
     return this.current.doc;
@@ -286,22 +285,30 @@ export class RichTextCore {
   }
 
   // history
-  get history() {
-    const self = this;
-    return {
-      get depth(): number {
-        return self.undoStack.length;
+  get history(): {
+    readonly depth: number;
+    readonly redoDepth: number;
+    readonly groupDelay: number;
+    readonly stack: readonly RichTextHistoryEntry[];
+  } {
+    const live = <T>(read: () => T): PropertyDescriptor => ({
+      get: read,
+      enumerable: true,
+    });
+    return Object.defineProperties(
+      {} as {
+        readonly depth: number;
+        readonly redoDepth: number;
+        readonly groupDelay: number;
+        readonly stack: readonly RichTextHistoryEntry[];
       },
-      get redoDepth(): number {
-        return self.redoStack.length;
+      {
+        depth: live(() => this.undoStack.length),
+        redoDepth: live(() => this.redoStack.length),
+        groupDelay: live(() => this.options.groupDelay ?? 500),
+        stack: live(() => this.undoStack),
       },
-      get groupDelay(): number {
-        return self.options.groupDelay ?? 500;
-      },
-      get stack(): readonly RichTextHistoryEntry[] {
-        return self.undoStack;
-      },
-    };
+    );
   }
   canUndo(): boolean {
     return this.undoStack.length > 0;
@@ -362,8 +369,8 @@ export class RichTextCore {
           steps: e.steps
             .map((s) => s.mapThrough(mapping))
             .filter((s): s is RichTextStep => s !== null),
-          selBefore: mapSelection(e.selBefore, mapping, this.current.doc),
-          selAfter: mapSelection(e.selAfter, mapping, this.current.doc),
+          selBefore: mapSelection(e.selBefore, mapping),
+          selAfter: mapSelection(e.selAfter, mapping),
         }))
         .filter((e) => e.steps.length > 0);
     this.undoStack = fix(this.undoStack);
@@ -592,7 +599,7 @@ export class RichTextCore {
       }
     }
     if (selection && tr.mapping.length > base)
-      tr.selection = mapSelection(selection, tr.mapping.slice(base), tr.doc);
+      tr.selection = mapSelection(selection, tr.mapping.slice(base));
   }
   private finish(
     tr: RichTextTransaction,

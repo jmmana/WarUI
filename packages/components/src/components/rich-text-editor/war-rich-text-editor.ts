@@ -1,5 +1,4 @@
 import { html, type PropertyDeclarations, type PropertyValues } from 'lit';
-import { devWarn } from '../../base/dev-warn.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { activeMarks, insertFragment, isMarkActive } from './rte-commands.js';
@@ -30,18 +29,15 @@ import {
 } from './rte-serialize.js';
 import {
   createSchema,
-  richTextFullSpec,
   richTextHeadlineSpec,
   richTextMinimalSpec,
   richTextSchema,
-  type RichTextNode,
   type RichTextSchema,
 } from './rte-schema.js';
 import {
   nearestTextPos,
   selRange,
   textSel,
-  type RichTextOrigin,
   type RichTextSelection,
 } from './rte-state.js';
 import { richTextStyles } from './rte-styles.js';
@@ -382,7 +378,7 @@ export class WarRichTextEditor extends WarElement {
       try {
         const { doc, report } = migrateDocument(
           this.#schemaCache,
-          fromJSON(this.#schemaCache, raw as object),
+          fromJSON(this.#schemaCache, raw),
           this.migrations ?? {},
           this.schemaVersion,
           { failOnMissing: this.failOnMissingMigration },
@@ -510,7 +506,7 @@ export class WarRichTextEditor extends WarElement {
   #fire(
     name: string,
     detail: unknown,
-    callback: keyof WarRichTextEditor,
+    callback: Extract<keyof WarRichTextEditor, `on${string}`>,
     args?: unknown[],
   ): void {
     const cb = this[callback] as unknown;
@@ -1314,14 +1310,6 @@ function hoistInline(
       : n,
   );
 }
-function validRange(
-  core: RichTextCore,
-  sel: RichTextSelection,
-): RichTextSelection {
-  void core;
-  return sel;
-}
-
 defineWarElement('rich-text-editor', WarRichTextEditor);
 
 declare global {
@@ -1329,7 +1317,3 @@ declare global {
     'war-rich-text-editor': WarRichTextEditor;
   }
 }
-void devWarn;
-void ({} as RichTextOrigin);
-void ({} as RichTextNode);
-void { ...richTextFullSpec };

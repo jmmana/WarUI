@@ -421,7 +421,7 @@ export class RichTextSchema {
           );
         walk(c, `${path}/${i}`);
       });
-      if (m && !(m as ContentMatch).validEnd)
+      if (m && !m.validEnd)
         errors.push(`${path}: "${node.type}" is missing required content`);
       for (const [k, a] of Object.entries(t.spec.attrs ?? {})) {
         const v = node.attrs?.[k] ?? a.default;
@@ -538,3 +538,11 @@ export const richTextHeadlineSpec: RichTextSchemaSpec = {
   marks: { bold: {} },
 };
 export const richTextSchema = createSchema(richTextFullSpec);
+
+/** Stringify an attribute value without the `[object Object]` trap. */
+export function attrStr(v: unknown): string {
+  if (typeof v === 'string') return v;
+  if (typeof v === 'number' || typeof v === 'boolean' || typeof v === 'bigint')
+    return String(v);
+  return '';
+}

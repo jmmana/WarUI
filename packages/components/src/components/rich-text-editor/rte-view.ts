@@ -1,5 +1,6 @@
 /** Renders a document to DOM and maps between DOM boundary points and model positions. */
 import {
+  attrStr,
   type RichTextMark,
   type RichTextNode,
   type RichTextSchema,
@@ -23,8 +24,8 @@ const MARK_TAG: Record<string, string> = {
 function markElement(doc: Document, m: RichTextMark): HTMLElement {
   if (m.type === 'link') {
     const a = doc.createElement('a');
-    a.setAttribute('href', String(m.attrs?.['href'] ?? ''));
-    if (m.attrs?.['title']) a.title = String(m.attrs['title']);
+    a.setAttribute('href', attrStr(m.attrs?.['href']));
+    if (m.attrs?.['title']) a.title = attrStr(m.attrs['title']);
     return a;
   }
   const el = doc.createElement(MARK_TAG[m.type] ?? 'span');
@@ -96,9 +97,9 @@ export function renderInto(
         break;
       case 'image': {
         el = d.createElement('img');
-        el.setAttribute('src', String(a['src'] ?? ''));
-        el.setAttribute('alt', String(a['alt'] ?? ''));
-        if (a['title']) el.title = String(a['title']);
+        el.setAttribute('src', attrStr(a['src']));
+        el.setAttribute('alt', attrStr(a['alt']));
+        if (a['title']) el.title = attrStr(a['title']);
         break;
       }
       default: {
@@ -107,8 +108,10 @@ export function renderInto(
         el.contentEditable = 'false';
         el.textContent = labels.atom
           ? labels.atom(n)
-          : String(a['label'] ?? n.type);
-        if (a['id'] !== undefined) el.dataset['id'] = String(a['id']);
+          : a['label'] === undefined
+            ? n.type
+            : attrStr(a['label']);
+        if (a['id'] !== undefined) el.dataset['id'] = attrStr(a['id']);
       }
     }
     el.dataset['node'] = n.type;
@@ -151,7 +154,7 @@ export function renderInto(
       case 'ordered_list':
         el = d.createElement('ol');
         if (Number(a['start'] ?? 1) !== 1)
-          el.setAttribute('start', String(a['start']));
+          el.setAttribute('start', attrStr(a['start']));
         break;
       case 'list_item':
         el = d.createElement('li');

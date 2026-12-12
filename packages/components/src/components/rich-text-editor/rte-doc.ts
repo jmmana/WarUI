@@ -21,7 +21,7 @@ export function stableStringify(value: unknown, sorted = true): string {
   if (value === null || typeof value !== 'object') return JSON.stringify(value);
   if (Array.isArray(value))
     return `[${value.map((v) => stableStringify(v, sorted)).join(',')}]`;
-  const keys = Object.keys(value as object).filter(
+  const keys = Object.keys(value).filter(
     (k) => (value as Record<string, unknown>)[k] !== undefined,
   );
   if (sorted) keys.sort();
@@ -543,7 +543,7 @@ export function normalizeDoc(
       for (const n of match.next) {
         const mid = match.matchType(n);
         const created =
-          schema.nodes[n] && !schema.nodes[n]!.isText
+          schema.nodes[n] && !schema.nodes[n].isText
             ? schema.createDefault(n)
             : null;
         if (mid && created && mid.matchType(child.type)) {
