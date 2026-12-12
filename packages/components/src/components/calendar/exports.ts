@@ -76,3 +76,24 @@ export { calendarZoneWall, calendarDayHoursInZone } from '../../calendar/timezon
 export * from '../../calendar/view-config.js';
 export * from '../../calendar/toolbar.js';
 export * from '../../calendar/rrule.js';
+export {
+  buildCalendarJumpPicker,
+  calendarDecadePage,
+  calendarJumpDays,
+  calendarYearOptions,
+  type CalendarJumpPickerContext,
+  type CalendarPickerGranularity,
+  type CalendarYearRange,
+} from '../../calendar/jump-picker.js';
+export {
+  CalendarWheelNavigator,
+  calendarSwipeDirection,
+  calendarSwipeThreshold,
+  calendarTransitionPlan,
+  type CalendarNavDirection,
+  type CalendarNavTransition,
+  type CalendarTransitionPlan,
+  type CalendarWheelInput,
+  type CalendarWheelModifier,
+  type CalendarWheelOptions,
+} from '../../calendar/nav-gestures.js';

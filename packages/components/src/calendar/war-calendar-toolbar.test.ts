@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { WarCalendar } from './war-calendar.js';
+import type { CalendarToolbarSlots } from './toolbar.js';
 
 let host: HTMLElement;
 let cal: WarCalendar | undefined;
@@ -188,10 +189,10 @@ describe('navigation transitions (CALE-A08-F18)', () => {
     const calls: { frames: Keyframe[]; duration: number }[] = [];
     const listeners: (() => void)[] = [];
     const cancels: number[] = [];
-    HTMLElement.prototype.animate = ((frames: Keyframe[], opts: { duration: number }) => {
+    HTMLElement.prototype.animate = (frames: Keyframe[], opts: { duration: number }): Animation => {
       calls.push({ frames, duration: opts.duration });
       return { addEventListener: (_: string, f: () => void) => listeners.push(f), cancel: () => cancels.push(1) } as unknown as Animation;
-    }) as unknown as typeof HTMLElement.prototype.animate;
+    };
     window.matchMedia = ((q: string) => ({ matches: matches && q.includes('reduce') })) as unknown as typeof window.matchMedia;
     return { calls, listeners, cancels };
   };
@@ -227,18 +228,17 @@ describe('navigation transitions (CALE-A08-F18)', () => {
 
 describe('toolbar slots (CALE-A08-F20)', () => {
   it('replaces the title and the previous button with live context', () => {
-    mount({
-      toolbarSlots: {
-        title: (c) => `[${c.title}|${c.view}]`,
-        prevButton: (c) => {
-          const b = document.createElement('button');
-          b.className = 'custom-prev';
-          b.textContent = 'Back';
-          b.addEventListener('click', c.prev);
-          return b;
-        },
+    const toolbarSlots: CalendarToolbarSlots = {
+      title: (c) => `[${c.title}|${c.view}]`,
+      prevButton: (c) => {
+        const b = document.createElement('button');
+        b.className = 'custom-prev';
+        b.textContent = 'Back';
+        b.addEventListener('click', () => c.prev());
+        return b;
       },
-    });
+    };
+    mount({ toolbarSlots });
     expect(q('.war-calendar__toolbar-center')?.textContent).toBe('[March 2026|month]');
     q('.custom-prev')?.click();
     expect(q('.war-calendar__toolbar-center')?.textContent).toBe('[February 2026|month]');
