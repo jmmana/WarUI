@@ -28,6 +28,17 @@ export const warMonthYearPickerExample = defineKitExample<WarMonthYearPicker>({
     'war-input-error',
     'war-range-drag-start',
     'war-range-drag-end',
+    'war-selection-change',
+    'war-max-reached',
+    'war-validate',
+    'war-chip-remove',
+    'war-clear',
+    'war-bulk-change',
+    'war-navigate',
+    'war-apply',
+    'war-cancel',
+    'war-draft-change',
+    'war-preset-apply',
   ],
   prepare(picker) {
     picker.label = 'Period';

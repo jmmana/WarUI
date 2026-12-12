@@ -1,6 +1,6 @@
 import { FULL_MONTH_NAMES, pad2, pad4 } from './month-year-picker-model.js';
 
-export type WarMonthYearPickerSelectionMode = 'single' | 'range';
+export type WarMonthYearPickerSelectionMode = 'single' | 'range' | 'multiple';
 export type WarMonthYearPickerGranularity = 'month' | 'year';
 export type WarMonthYearPickerReverseSelection = 'swap' | 'reject' | 'reset';
 export type WarMonthYearPickerDisabledInRange = 'block' | 'allow';

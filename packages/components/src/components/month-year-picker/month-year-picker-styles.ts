@@ -307,4 +307,111 @@ export const monthYearPickerStyles = css`
     user-select: none;
     touch-action: none;
   }
+
+  .myp-chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem;
+    flex: 1 1 auto;
+    min-block-size: var(--war-myp-target);
+    padding-block: 0.2rem;
+  }
+
+  .myp-chips[data-fixed-height='true'] {
+    flex-wrap: nowrap;
+    overflow: hidden;
+  }
+
+  .myp-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    padding: 0.1rem 0.45rem;
+    border-radius: var(--war-myp-radius);
+    border: 1px solid var(--war-myp-border);
+    background: var(--war-myp-surface);
+    font-size: 0.85em;
+    white-space: nowrap;
+  }
+
+  .myp-chip[data-variant='filled'] {
+    border-color: var(--war-myp-accent);
+    font-weight: 600;
+  }
+
+  .myp-chip[data-variant='soft'] {
+    background: var(--war-color-surface-variant, var(--war-myp-surface));
+  }
+
+  .myp-chip-remove {
+    all: unset;
+    cursor: pointer;
+    padding-inline: 0.15rem;
+    font-weight: 700;
+  }
+
+  .myp-chip-remove:focus-visible {
+    outline: 2px solid var(--war-myp-accent);
+  }
+
+  .myp-overflow-badge {
+    font-size: 0.85em;
+    font-weight: 600;
+    padding: 0.1rem 0.4rem;
+    border: 1px solid var(--war-myp-border);
+    border-radius: var(--war-myp-radius);
+  }
+
+  .myp-summary {
+    flex: 1 1 auto;
+    padding-block: 0.35rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .myp-cell[data-limit-disabled='true'] {
+    opacity: 0.55;
+    border-style: dotted;
+    cursor: not-allowed;
+  }
+
+  .myp-cell[data-locked='true'] {
+    border-style: double;
+  }
+
+  .myp-cell-check {
+    font-size: 0.75em;
+    font-weight: 700;
+  }
+
+  .myp-bulk-bar,
+  .myp-shortcuts-bar,
+  .myp-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.35rem;
+  }
+
+  .myp-counter {
+    font-size: 0.85em;
+    font-weight: 600;
+  }
+
+  .myp-year-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    font-size: 0.8em;
+  }
+
+  .myp-year-badge-btn {
+    font-size: 0.8em;
+    padding: 0.1rem 0.4rem;
+    min-block-size: 1.5rem;
+    min-inline-size: auto;
+  }
 `;

@@ -1,0 +1,67 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import './war-month-year-picker.js';
+import type { WarMonthYearPicker } from './war-month-year-picker.js';
+
+async function makeMulti(
+  props: Record<string, unknown> = {},
+): Promise<WarMonthYearPicker> {
+  const el = document.createElement('war-month-year-picker');
+  el.selectionMode = 'multiple';
+  el.viewYear = 2025;
+  el.open = true;
+  Object.assign(el, props);
+  document.body.append(el);
+  await el.updateComplete;
+  return el;
+}
+
+function multiCell(
+  el: WarMonthYearPicker,
+  key: string,
+): HTMLButtonElement | null {
+  return (
+    el.shadowRoot?.querySelector<HTMLButtonElement>(
+      `.myp-cell[data-multi-key='${key}']`,
+    ) ?? null
+  );
+}
+
+afterEach(() => {
+  document.body.replaceChildren();
+  localStorage.clear();
+  vi.restoreAllMocks();
+});
+
+describe('WarMonthYearPicker A03 — Multiple and Discrete Selection', () => {
+  it('MONT-A03-F01 Enable multiple month selection mode', async () => {
+    const el = await makeMulti({ defaultMultiValue: null });
+    expect(Array.isArray(el.getSelection())).toBe(true);
+    expect(el.getSelection()).toHaveLength(0);
+    expect(
+      el.shadowRoot?.querySelector('.myp-grid')?.getAttribute('aria-multiselectable'),
+    ).toBe('true');
+
+    // Click Jan and Apr -> popup stays open
+    multiCell(el, '2025-01')?.click();
+    await el.updateComplete;
+    expect(el.open).toBe(true);
+    multiCell(el, '2025-04')?.click();
+    await el.updateComplete;
+    expect(el.getSelection()).toEqual([
+      { year: 2025, month: 1 },
+      { year: 2025, month: 4 },
+    ]);
+
+    // Switching to single reduces to last selected entry and emits war-value-change once
+    let singleChanges = 0;
+    el.addEventListener('war-value-change', () => singleChanges++);
+    el.selectionMode = 'single';
+    await el.updateComplete;
+    expect(singleChanges).toBe(1);
+    expect(el.getValue()?.key).toBe('2025-04');
+
+    // Scalar initial value coerced to 1-item array
+    const scalar = await makeMulti({ defaultMultiValue: '2025-07' });
+    expect(scalar.getSelection()).toEqual([{ year: 2025, month: 7 }]);
+  });
+});

@@ -70,6 +70,41 @@ import {
   type WarMonthYearPickerSelectionMode,
   type WarMonthYearPickerSpanLengthFormatter,
 } from './month-year-picker-range.js';
+import {
+  computeMultiValidity,
+  defaultPeriodShortcuts,
+  formatMultiAccessibleLabel,
+  formatMultiChipLabel,
+  formatMultiOutput,
+  indexToMultiItem,
+  multiItemIndex,
+  multiItemKey,
+  multiListEquals,
+  normalizeMultiItem,
+  normalizeMultiList,
+  type WarMonthYearPickerChipVariant,
+  type WarMonthYearPickerClearPlacement,
+  type WarMonthYearPickerCommitMode,
+  type WarMonthYearPickerDisplayMode,
+  type WarMonthYearPickerMaxBehavior,
+  type WarMonthYearPickerMinEnforcement,
+  type WarMonthYearPickerMultiApiOptions,
+  type WarMonthYearPickerMultiApiResult,
+  type WarMonthYearPickerMultiBeforeToggleFn,
+  type WarMonthYearPickerMultiChipFormatter,
+  type WarMonthYearPickerMultiItemDisabledFn,
+  type WarMonthYearPickerMultiPeriodShortcut,
+  type WarMonthYearPickerMultiPreset,
+  type WarMonthYearPickerMultiSource,
+  type WarMonthYearPickerMultiValidity,
+  type WarMonthYearPickerMultiValueInput,
+  type WarMonthYearPickerMultiValueItem,
+  type WarMonthYearPickerPresetMode,
+  type WarMonthYearPickerSelectAllScope,
+  type WarMonthYearPickerSelectionModel,
+  type WarMonthYearPickerValueFormat,
+  type WarMonthYearPickerValueOrder,
+} from './month-year-picker-multi.js';
 
 interface GridCellItem {
   label: string;
@@ -106,6 +141,17 @@ interface GridCellItem {
  * @fires war-input-error - Emitted when a typed range input is invalid.
  * @fires war-range-drag-start - Emitted when pointer drag range selection starts.
  * @fires war-range-drag-end - Emitted when pointer drag range selection ends.
+ * @fires war-selection-change - Emitted when the multi-selection array changes.
+ * @fires war-max-reached - Emitted when maxSelections is reached in multiple mode.
+ * @fires war-validate - Emitted when multi-selection validity changes.
+ * @fires war-chip-remove - Emitted when a chip is dismissed in multiple mode.
+ * @fires war-clear - Emitted when clearSelection() clears the multi-selection.
+ * @fires war-bulk-change - Emitted when selectAll or period shortcuts modify the selection.
+ * @fires war-navigate - Emitted when navigating years/pages in multiple mode.
+ * @fires war-apply - Emitted when staged multi-selection changes are applied.
+ * @fires war-cancel - Emitted when staged multi-selection changes are canceled.
+ * @fires war-draft-change - Emitted when the staged multi-selection draft changes.
+ * @fires war-preset-apply - Emitted when a multi-selection preset is applied.
  * @csspart control - The input control container.
  * @csspart input - The text input element.
  * @csspart popup - The calendar grid popup panel.
@@ -192,6 +238,44 @@ export class WarMonthYearPicker extends WarKitElement {
     dragSelection: { type: Boolean, attribute: 'drag-selection' },
     announcements: { attribute: false },
     formatAnnouncement: { attribute: false },
+    multiValue: { attribute: false },
+    defaultMultiValue: { attribute: false },
+    closeOnSelect: { type: Boolean, attribute: 'close-on-select' },
+    toggleOnReselect: { type: Boolean, attribute: 'toggle-on-reselect' },
+    valueOrder: { attribute: 'value-order' },
+    valueFormat: { attribute: 'value-format' },
+    maxSelections: { type: Number, attribute: 'max-selections' },
+    maxBehavior: { attribute: 'max-behavior' },
+    minSelections: { type: Number, attribute: 'min-selections' },
+    minEnforcement: { attribute: 'min-enforcement' },
+    displayMode: { attribute: 'display-mode' },
+    chipVariant: { attribute: 'chip-variant' },
+    chipRemovable: { type: Boolean, attribute: 'chip-removable' },
+    backspaceRemoves: { type: Boolean, attribute: 'backspace-removes' },
+    maxVisibleChips: { type: Number, attribute: 'max-visible-chips' },
+    summaryTemplate: { attribute: 'summary-template' },
+    formatChip: { attribute: false },
+    monthFormat: { attribute: 'month-format' },
+    clearButtonPlacement: { attribute: 'clear-button-placement' },
+    showSelectAll: { type: Boolean, attribute: 'show-select-all' },
+    selectAllScope: { attribute: 'select-all-scope' },
+    showPeriodShortcuts: { type: Boolean, attribute: 'show-period-shortcuts' },
+    periodShortcuts: { attribute: false },
+    shiftRangeSelect: { type: Boolean, attribute: 'shift-range-select' },
+    selectionModel: { attribute: 'selection-model' },
+    isItemDisabled: { attribute: false },
+    lockedValues: { attribute: false },
+    showYearSelectionBadges: {
+      type: Boolean,
+      attribute: 'show-year-selection-badges',
+    },
+    showCounter: { type: Boolean, attribute: 'show-counter' },
+    counterTemplate: { attribute: 'counter-template' },
+    commitMode: { attribute: 'commit-mode' },
+    name: {},
+    beforeToggle: { attribute: false },
+    multiPresets: { attribute: false },
+    presetMode: { attribute: 'preset-mode' },
     _internalMode: { state: true },
     _internalValue: { state: true },
     _internalView: { state: true },
@@ -213,6 +297,10 @@ export class WarMonthYearPicker extends WarKitElement {
     _liveAnnouncement: { state: true },
     _rangeInvalid: { state: true },
     _dragging: { state: true },
+    _internalMulti: { state: true },
+    _multiDraft: { state: true },
+    _multiFocusedIdx: { state: true },
+    _multiActivePresetId: { state: true },
   };
 
   declare mode: WarMonthYearPickerMode | undefined;
@@ -286,6 +374,49 @@ export class WarMonthYearPicker extends WarKitElement {
   declare dragSelection: boolean;
   declare announcements: Record<string, string> | null;
   declare formatAnnouncement: WarMonthYearPickerAnnouncementFormatter | null;
+  declare multiValue:
+    | WarMonthYearPickerMultiValueInput[]
+    | WarMonthYearPickerMultiValueInput
+    | null
+    | undefined;
+  declare defaultMultiValue:
+    | WarMonthYearPickerMultiValueInput[]
+    | WarMonthYearPickerMultiValueInput
+    | null
+    | undefined;
+  declare closeOnSelect: boolean;
+  declare toggleOnReselect: boolean;
+  declare valueOrder: WarMonthYearPickerValueOrder;
+  declare valueFormat: WarMonthYearPickerValueFormat;
+  declare maxSelections: number | null;
+  declare maxBehavior: WarMonthYearPickerMaxBehavior;
+  declare minSelections: number | null;
+  declare minEnforcement: WarMonthYearPickerMinEnforcement;
+  declare displayMode: WarMonthYearPickerDisplayMode;
+  declare chipVariant: WarMonthYearPickerChipVariant;
+  declare chipRemovable: boolean;
+  declare backspaceRemoves: boolean;
+  declare maxVisibleChips: number;
+  declare summaryTemplate: string;
+  declare formatChip: WarMonthYearPickerMultiChipFormatter | null;
+  declare monthFormat: 'short' | 'long' | 'numeric';
+  declare clearButtonPlacement: WarMonthYearPickerClearPlacement;
+  declare showSelectAll: boolean;
+  declare selectAllScope: WarMonthYearPickerSelectAllScope;
+  declare showPeriodShortcuts: boolean;
+  declare periodShortcuts: WarMonthYearPickerMultiPeriodShortcut[] | null;
+  declare shiftRangeSelect: boolean;
+  declare selectionModel: WarMonthYearPickerSelectionModel;
+  declare isItemDisabled: WarMonthYearPickerMultiItemDisabledFn | null;
+  declare lockedValues: WarMonthYearPickerMultiValueInput[] | null;
+  declare showYearSelectionBadges: boolean;
+  declare showCounter: boolean;
+  declare counterTemplate: string;
+  declare commitMode: WarMonthYearPickerCommitMode;
+  declare name: string;
+  declare beforeToggle: WarMonthYearPickerMultiBeforeToggleFn | null;
+  declare multiPresets: WarMonthYearPickerMultiPreset[] | null;
+  declare presetMode: WarMonthYearPickerPresetMode;
 
   declare _internalMode: WarMonthYearPickerMode;
   declare _internalValue: WarMonthYearPickerValue | null;
@@ -308,6 +439,10 @@ export class WarMonthYearPicker extends WarKitElement {
   declare _liveAnnouncement: string;
   declare _rangeInvalid: boolean;
   declare _dragging: boolean;
+  declare _internalMulti: WarMonthYearPickerMultiValueItem[];
+  declare _multiDraft: WarMonthYearPickerMultiValueItem[] | null;
+  declare _multiFocusedIdx: number;
+  declare _multiActivePresetId: string | null;
 
   private _mounted = false;
   private _pendingValue: WarMonthYearPickerValue | null = null;
@@ -316,10 +451,15 @@ export class WarMonthYearPicker extends WarKitElement {
   private _warnedMinMaxInverted = false;
   private _warnedMonthOnlyLimits = false;
   private _warnedSpanInverted = false;
+  private _warnedMinMaxMulti = false;
   private _lastAnnouncement = '';
   private _dragMoved = false;
   private _dragOrigin: WarMonthYearPickerRangePoint | null = null;
   private _focusedRangePoint: WarMonthYearPickerRangePoint | null = null;
+  private _multiAnchor: WarMonthYearPickerMultiValueItem | null = null;
+  private _multiOrderLog: string[] = [];
+  private _initialMultiSnapshot: WarMonthYearPickerMultiValueItem[] = [];
+  private _wasMaxReached = false;
 
   constructor() {
     super();
@@ -395,6 +535,41 @@ export class WarMonthYearPicker extends WarKitElement {
     this.dragSelection = false;
     this.announcements = null;
     this.formatAnnouncement = null;
+    this.multiValue = undefined;
+    this.defaultMultiValue = undefined;
+    this.closeOnSelect = false;
+    this.toggleOnReselect = true;
+    this.valueOrder = 'chronological';
+    this.valueFormat = 'object';
+    this.maxSelections = null;
+    this.maxBehavior = 'block';
+    this.minSelections = null;
+    this.minEnforcement = 'validate';
+    this.displayMode = 'chips';
+    this.chipVariant = 'outlined';
+    this.chipRemovable = true;
+    this.backspaceRemoves = true;
+    this.maxVisibleChips = 3;
+    this.summaryTemplate = '{count} selected';
+    this.formatChip = null;
+    this.monthFormat = 'short';
+    this.clearButtonPlacement = 'input';
+    this.showSelectAll = false;
+    this.selectAllScope = 'page';
+    this.showPeriodShortcuts = false;
+    this.periodShortcuts = null;
+    this.shiftRangeSelect = true;
+    this.selectionModel = 'toggle';
+    this.isItemDisabled = null;
+    this.lockedValues = null;
+    this.showYearSelectionBadges = false;
+    this.showCounter = false;
+    this.counterTemplate = '{count} selected';
+    this.commitMode = 'immediate';
+    this.name = '';
+    this.beforeToggle = null;
+    this.multiPresets = null;
+    this.presetMode = 'replace';
 
     this._internalMode = 'month-year';
     this._internalValue = null;
@@ -417,6 +592,10 @@ export class WarMonthYearPicker extends WarKitElement {
     this._liveAnnouncement = '';
     this._rangeInvalid = false;
     this._dragging = false;
+    this._internalMulti = [];
+    this._multiDraft = null;
+    this._multiFocusedIdx = 0;
+    this._multiActivePresetId = null;
   }
 
   private _now(): Date {
@@ -583,6 +762,20 @@ export class WarMonthYearPicker extends WarKitElement {
         };
         this._syncRangeInputsFromValue();
       }
+      const initMultiRaw =
+        this.multiValue !== undefined
+          ? this.multiValue
+          : (this.defaultMultiValue ?? []);
+      this._internalMulti = normalizeMultiList(
+        initMultiRaw,
+        this.granularity,
+        this.valueOrder,
+      );
+      this._multiOrderLog = this._internalMulti.map((i) =>
+        multiItemKey(i, this.granularity),
+      );
+      this._initialMultiSnapshot = this._internalMulti.map((i) => ({ ...i }));
+      this._checkMultiMinMaxWarning();
       this._checkSpanConfigWarning();
       this._syncInputTextFromValue();
       return;
@@ -706,11 +899,59 @@ export class WarMonthYearPicker extends WarKitElement {
     }
 
     if (changed.has('selectionMode') && this.selectionMode === 'single') {
+      const prevSelectionMode = changed.get('selectionMode') as
+        | WarMonthYearPickerSelectionMode
+        | undefined;
+      if (prevSelectionMode === 'multiple') {
+        const currentMulti = this._activeMultiList();
+        const last = currentMulti[currentMulti.length - 1] ?? null;
+        this._internalMulti = [];
+        this._multiDraft = null;
+        if (last) {
+          const singleVal =
+            this.granularity === 'year'
+              ? createYearValue(last.year, this.rangeEndInclusive)
+              : createMonthYearValue(
+                  last.year,
+                  last.month ?? 1,
+                  this.rangeEndInclusive,
+                );
+          if (singleVal) {
+            this._commitSelection(singleVal, false);
+          }
+        }
+      }
       this._internalRange = null;
       this._draftRange = null;
       this._hoverPoint = null;
       this._rangeInvalid = false;
       this._syncRangeInputsFromValue();
+    }
+
+    if (changed.has('minSelections') || changed.has('maxSelections')) {
+      this._checkMultiMinMaxWarning();
+      this._emit('war-validate', { validity: this.validity });
+    }
+
+    if (changed.has('multiValue')) {
+      this._internalMulti = normalizeMultiList(
+        this.multiValue ?? [],
+        this.granularity,
+        this.valueOrder,
+      );
+      this._multiOrderLog = this._internalMulti.map((i) =>
+        multiItemKey(i, this.granularity),
+      );
+    }
+
+    if (changed.has('valueOrder') && this.selectionMode === 'multiple') {
+      this._internalMulti = this._orderMultiList(this._internalMulti);
+    }
+
+    if (changed.has('open') && this.open && this.selectionMode === 'multiple') {
+      if (this.commitMode === 'apply') {
+        this._multiDraft = this._activeMultiList().map((i) => ({ ...i }));
+      }
     }
 
     if (changed.has('granularity') && this.selectionMode === 'range') {
@@ -960,8 +1201,1235 @@ export class WarMonthYearPicker extends WarKitElement {
   /** Closes the picker popup. */
   hide(reason = 'api'): void {
     if (!this.open) return;
+    if (
+      this.selectionMode === 'multiple' &&
+      this.commitMode === 'apply' &&
+      this._multiDraft !== null &&
+      reason !== 'apply'
+    ) {
+      const discarded = this._multiDraft;
+      this._multiDraft = null;
+      this._emit('war-cancel', { discarded });
+    }
     this.open = false;
     this._emit('war-close', { reason });
+  }
+
+  /** Validity state for form integration (A03-F23). */
+  get validity(): WarMonthYearPickerMultiValidity {
+    const count =
+      this.selectionMode === 'multiple'
+        ? this._activeMultiList().length
+        : this.selectionMode === 'range'
+          ? this._activeRange()
+            ? 1
+            : 0
+          : this._activeValue()
+            ? 1
+            : 0;
+    return computeMultiValidity(
+      count,
+      this.required,
+      this.minSelections,
+      this.maxSelections,
+    );
+  }
+
+  private _checkMultiMinMaxWarning(): void {
+    if (
+      this.minSelections !== null &&
+      this.maxSelections !== null &&
+      this.minSelections > this.maxSelections &&
+      !this._warnedMinMaxMulti
+    ) {
+      this._warnedMinMaxMulti = true;
+      console.error(
+        '[war-month-year-picker] minSelections cannot be greater than maxSelections.',
+      );
+    }
+  }
+
+  private _isControlledMulti(): boolean {
+    return this.multiValue !== undefined;
+  }
+
+  private _activeMultiList(): WarMonthYearPickerMultiValueItem[] {
+    if (this._isControlledMulti()) {
+      return normalizeMultiList(
+        this.multiValue ?? [],
+        this.granularity,
+        this.valueOrder,
+      );
+    }
+    return this._internalMulti;
+  }
+
+  private _workingMultiList(): WarMonthYearPickerMultiValueItem[] {
+    if (this.commitMode === 'apply' && this._multiDraft !== null) {
+      return this._multiDraft;
+    }
+    return this._activeMultiList();
+  }
+
+  private _lockedKeys(): Set<string> {
+    const items = normalizeMultiList(
+      this.lockedValues ?? [],
+      this.granularity,
+      'selection',
+    );
+    return new Set(items.map((i) => multiItemKey(i, this.granularity)));
+  }
+
+  private _isMultiItemLocked(item: WarMonthYearPickerMultiValueItem): boolean {
+    return this._lockedKeys().has(multiItemKey(item, this.granularity));
+  }
+
+  private _isMultiItemDateDisabled(
+    item: WarMonthYearPickerMultiValueItem,
+  ): boolean {
+    const { minPoint, maxPoint } = this._rangeBoundsPoints();
+    const pt: WarMonthYearPickerRangePoint = {
+      year: item.year,
+      month: item.month ?? 1,
+    };
+    if (minPoint && compareRangePoints(pt, minPoint, this.granularity) < 0) {
+      return true;
+    }
+    if (maxPoint && compareRangePoints(pt, maxPoint, this.granularity) > 0) {
+      return true;
+    }
+    if (this.isItemDisabled && this.isItemDisabled(item)) {
+      return true;
+    }
+    return false;
+  }
+
+  private _orderMultiList(
+    items: WarMonthYearPickerMultiValueItem[],
+  ): WarMonthYearPickerMultiValueItem[] {
+    const copy = items.map((i) =>
+      this.granularity === 'year'
+        ? { year: i.year }
+        : { year: i.year, month: i.month ?? 1 },
+    );
+    if (this.valueOrder === 'chronological') {
+      copy.sort(
+        (a, b) =>
+          multiItemIndex(a, this.granularity) -
+          multiItemIndex(b, this.granularity),
+      );
+    }
+    return copy;
+  }
+
+  private _commitMultiList(
+    nextRaw: WarMonthYearPickerMultiValueItem[],
+    source: WarMonthYearPickerMultiSource,
+    options: WarMonthYearPickerMultiApiOptions = {},
+  ): boolean {
+    const prev = this._workingMultiList();
+    const next = this._orderMultiList(nextRaw);
+    const prevKeys = new Set(prev.map((i) => multiItemKey(i, this.granularity)));
+    const nextKeys = new Set(next.map((i) => multiItemKey(i, this.granularity)));
+    const added = next.filter(
+      (i) => !prevKeys.has(multiItemKey(i, this.granularity)),
+    );
+    const removed = prev.filter(
+      (i) => !nextKeys.has(multiItemKey(i, this.granularity)),
+    );
+
+    if (added.length === 0 && removed.length === 0) return false;
+
+    if (this.beforeToggle) {
+      const ok = this.beforeToggle({ added, removed, next, source });
+      if (ok === false) return false;
+    }
+
+    // Track selection-time order for replace-oldest/replace-newest
+    for (const r of removed) {
+      const k = multiItemKey(r, this.granularity);
+      this._multiOrderLog = this._multiOrderLog.filter((x) => x !== k);
+    }
+    for (const a of added) {
+      const k = multiItemKey(a, this.granularity);
+      this._multiOrderLog = this._multiOrderLog.filter((x) => x !== k);
+      this._multiOrderLog.push(k);
+    }
+
+    if (source !== 'preset') {
+      this._multiActivePresetId = null;
+    }
+
+    if (this.commitMode === 'apply' && this.open) {
+      this._multiDraft = next;
+      this._emit('war-draft-change', { draft: next });
+      return true;
+    }
+
+    if (!this._isControlledMulti()) {
+      this._internalMulti = next;
+    }
+
+    const formatted = formatMultiOutput(next, this.granularity, this.valueFormat);
+    if (!options.silent) {
+      this._emit('war-selection-change', {
+        value: formatted,
+        added,
+        removed,
+        source,
+      });
+    }
+
+    const reached =
+      this.maxSelections !== null && next.length >= this.maxSelections;
+    if (reached && !this._wasMaxReached) {
+      this._emit('war-max-reached', {
+        maxSelections: this.maxSelections!,
+        count: next.length,
+      });
+    }
+    this._wasMaxReached = reached;
+
+    this._emit('war-validate', { validity: this.validity });
+
+    if (source !== 'api' || options.announce) {
+      const msg = (
+        this.messages?.selectedCount ?? `${next.length} selected`
+      ).replace('{count}', String(next.length));
+      if (msg !== this._lastAnnouncement) {
+        this._lastAnnouncement = msg;
+        this._liveAnnouncement = msg;
+      }
+    }
+
+    if (this.closeOnSelect && source === 'click' && !this.inline) {
+      this.hide('select');
+    }
+    return true;
+  }
+
+  /** Returns the current multi-selection formatted according to valueFormat. */
+  getSelection(): (WarMonthYearPickerMultiValueItem | string)[] {
+    return formatMultiOutput(
+      this._workingMultiList(),
+      this.granularity,
+      this.valueFormat,
+    );
+  }
+
+  /** Serializes the multi-selection for form submission matching valueFormat. */
+  serializeSelection(): string[] {
+    const items = this._activeMultiList();
+    return items.map((i) => multiItemKey(i, this.granularity));
+  }
+
+  /** Resets the multi-selection to its initial default value (for form reset). */
+  resetForm(): void {
+    const prev = this._activeMultiList();
+    if (multiListEquals(prev, this._initialMultiSnapshot, this.granularity)) {
+      return;
+    }
+    this._multiDraft = null;
+    this._commitMultiList(
+      this._initialMultiSnapshot.map((i) => ({ ...i })),
+      'form-reset',
+    );
+  }
+
+  /** Programmatically selects items in multiple mode. */
+  selectValues(
+    inputs: WarMonthYearPickerMultiValueInput[],
+    options: WarMonthYearPickerMultiApiOptions = {},
+  ): WarMonthYearPickerMultiApiResult {
+    const current = this._workingMultiList().map((i) => ({ ...i }));
+    const keys = new Set(current.map((i) => multiItemKey(i, this.granularity)));
+    const rejected: { item: WarMonthYearPickerMultiValueItem; reason: string }[] =
+      [];
+
+    for (const raw of inputs) {
+      const item = normalizeMultiItem(raw, this.granularity);
+      if (!item) continue;
+      const key = multiItemKey(item, this.granularity);
+      if (keys.has(key)) continue;
+      if (!options.force && this._isMultiItemDateDisabled(item)) {
+        rejected.push({ item, reason: 'disabled' });
+        continue;
+      }
+      if (
+        !options.force &&
+        this.maxSelections !== null &&
+        current.length >= this.maxSelections
+      ) {
+        if (this.maxBehavior === 'block') {
+          rejected.push({ item, reason: 'max-selections' });
+          continue;
+        }
+        const evictKey =
+          this.maxBehavior === 'replace-oldest'
+            ? this._multiOrderLog.find((k) => keys.has(k) && !this._lockedKeys().has(k))
+            : [...this._multiOrderLog]
+                .reverse()
+                .find((k) => keys.has(k) && !this._lockedKeys().has(k));
+        if (!evictKey) {
+          rejected.push({ item, reason: 'max-selections' });
+          continue;
+        }
+        const idx = current.findIndex(
+          (i) => multiItemKey(i, this.granularity) === evictKey,
+        );
+        if (idx >= 0) {
+          current.splice(idx, 1);
+          keys.delete(evictKey);
+        }
+      }
+      current.push(item);
+      keys.add(key);
+    }
+
+    this._commitMultiList(current, 'api', options);
+    return { selection: this._workingMultiList(), rejected };
+  }
+
+  /** Programmatically deselects items in multiple mode. */
+  deselectValues(
+    inputs: WarMonthYearPickerMultiValueInput[],
+    options: WarMonthYearPickerMultiApiOptions = {},
+  ): WarMonthYearPickerMultiApiResult {
+    const current = this._workingMultiList().map((i) => ({ ...i }));
+    const rejected: { item: WarMonthYearPickerMultiValueItem; reason: string }[] =
+      [];
+    const locked = this._lockedKeys();
+
+    for (const raw of inputs) {
+      const item = normalizeMultiItem(raw, this.granularity);
+      if (!item) continue;
+      const key = multiItemKey(item, this.granularity);
+      const idx = current.findIndex(
+        (i) => multiItemKey(i, this.granularity) === key,
+      );
+      if (idx < 0) continue;
+      if (!options.force && locked.has(key)) {
+        rejected.push({ item, reason: 'locked' });
+        continue;
+      }
+      if (
+        !options.force &&
+        this.minSelections !== null &&
+        this.minEnforcement === 'prevent-deselect' &&
+        current.length - 1 < this.minSelections
+      ) {
+        rejected.push({ item, reason: 'min-selections' });
+        continue;
+      }
+      current.splice(idx, 1);
+    }
+
+    this._commitMultiList(current, 'api', options);
+    return { selection: this._workingMultiList(), rejected };
+  }
+
+  /** Programmatically toggles items in multiple mode. */
+  toggleValues(
+    inputs: WarMonthYearPickerMultiValueInput[],
+    options: WarMonthYearPickerMultiApiOptions = {},
+  ): WarMonthYearPickerMultiApiResult {
+    const existingKeys = new Set(
+      this._workingMultiList().map((i) => multiItemKey(i, this.granularity)),
+    );
+    const toAdd: WarMonthYearPickerMultiValueInput[] = [];
+    const toRemove: WarMonthYearPickerMultiValueInput[] = [];
+    for (const raw of inputs) {
+      const item = normalizeMultiItem(raw, this.granularity);
+      if (!item) continue;
+      if (existingKeys.has(multiItemKey(item, this.granularity))) {
+        toRemove.push(item);
+      } else {
+        toAdd.push(item);
+      }
+    }
+    const r1 = toRemove.length ? this.deselectValues(toRemove, options) : { selection: this._workingMultiList(), rejected: [] };
+    const r2 = toAdd.length ? this.selectValues(toAdd, options) : { selection: this._workingMultiList(), rejected: [] };
+    return {
+      selection: this._workingMultiList(),
+      rejected: [...r1.rejected, ...r2.rejected],
+    };
+  }
+
+  /** Clears all removable selections in multiple mode, preserving locked/disabled items unless force:true. */
+  clearSelection(options: WarMonthYearPickerMultiApiOptions = {}): void {
+    if (
+      !options.force &&
+      this.minSelections !== null &&
+      this.minEnforcement === 'prevent-deselect' &&
+      this.minSelections > 0
+    ) {
+      return;
+    }
+    const current = this._workingMultiList();
+    const locked = this._lockedKeys();
+    const preserved = options.force
+      ? []
+      : current.filter(
+          (i) =>
+            locked.has(multiItemKey(i, this.granularity)) ||
+            this._isMultiItemDateDisabled(i),
+        );
+    this._commitMultiList(preserved, 'bulk', options);
+    this._emit('war-clear', { preserved });
+  }
+
+  private _visibleMultiItems(): WarMonthYearPickerMultiValueItem[] {
+    if (this.granularity === 'year') {
+      const perPage = Math.max(1, this.yearsPerPage);
+      return Array.from({ length: perPage }, (_, i) => ({
+        year: this._pageStartYear + i,
+      }));
+    }
+    return Array.from({ length: 12 }, (_, i) => ({
+      year: this.viewYear,
+      month: i + 1,
+    }));
+  }
+
+  /** Selects or deselects all selectable visible items on the current page/year. */
+  selectAll(options: WarMonthYearPickerMultiApiOptions = {}): void {
+    const visible = this._visibleMultiItems().filter(
+      (i) => !this._isMultiItemDateDisabled(i),
+    );
+    const current = this._workingMultiList();
+    const curKeys = new Set(
+      current.map((i) => multiItemKey(i, this.granularity)),
+    );
+    const allSelected =
+      visible.length > 0 &&
+      visible.every((i) => curKeys.has(multiItemKey(i, this.granularity)));
+
+    const locked = this._lockedKeys();
+    let next: WarMonthYearPickerMultiValueItem[];
+    let truncated = false;
+    let action: 'select-all' | 'deselect-all';
+
+    if (allSelected) {
+      action = 'deselect-all';
+      const visKeys = new Set(
+        visible.map((i) => multiItemKey(i, this.granularity)),
+      );
+      next = current.filter((i) => {
+        const k = multiItemKey(i, this.granularity);
+        return !visKeys.has(k) || locked.has(k);
+      });
+      if (
+        !options.force &&
+        this.minSelections !== null &&
+        this.minEnforcement === 'prevent-deselect' &&
+        next.length < this.minSelections
+      ) {
+        return;
+      }
+    } else {
+      action = 'select-all';
+      next = [...current];
+      const existing = new Set(curKeys);
+      const toAdd = visible
+        .filter((i) => !existing.has(multiItemKey(i, this.granularity)))
+        .sort(
+          (a, b) =>
+            multiItemIndex(a, this.granularity) -
+            multiItemIndex(b, this.granularity),
+        );
+      for (const item of toAdd) {
+        if (
+          !options.force &&
+          this.maxSelections !== null &&
+          next.length >= this.maxSelections
+        ) {
+          truncated = true;
+          break;
+        }
+        next.push(item);
+      }
+    }
+
+    const prevKeys = new Set(curKeys);
+    const nextKeys = new Set(
+      next.map((i) => multiItemKey(i, this.granularity)),
+    );
+    const added = next.filter(
+      (i) => !prevKeys.has(multiItemKey(i, this.granularity)),
+    );
+    const removed = current.filter(
+      (i) => !nextKeys.has(multiItemKey(i, this.granularity)),
+    );
+    if (this._commitMultiList(next, 'bulk', options)) {
+      this._emit('war-bulk-change', { action, added, removed, truncated });
+    }
+  }
+
+  /** Applies staged multi-selection draft when commitMode='apply'. */
+  applyDraft(): void {
+    if (this.commitMode !== 'apply' || this._multiDraft === null) return;
+    const draft = this._multiDraft;
+    this._multiDraft = null;
+    if (!this._isControlledMulti()) {
+      this._internalMulti = draft;
+    }
+    const formatted = formatMultiOutput(draft, this.granularity, this.valueFormat);
+    this._emit('war-selection-change', {
+      value: formatted,
+      added: draft,
+      removed: [],
+      source: 'api',
+    });
+    this._emit('war-apply', { value: formatted });
+    this.hide('apply');
+  }
+
+  /** Discards staged multi-selection draft when commitMode='apply'. */
+  cancelDraft(): void {
+    if (this.commitMode !== 'apply') return;
+    const discarded = this._multiDraft ?? [];
+    this._multiDraft = null;
+    this._emit('war-cancel', { discarded });
+    this.hide('cancel');
+  }
+
+  /** Jumps viewYear chronologically to the next year containing a selected month, wrapping around. */
+  jumpToNextSelectedYear(): number | null {
+    const years = Array.from(
+      new Set(this._workingMultiList().map((i) => i.year)),
+    ).sort((a, b) => a - b);
+    if (years.length === 0) return null;
+    const next = years.find((y) => y > this.viewYear) ?? years[0]!;
+    this.viewYear = next;
+    this._emit('war-navigate', {
+      viewYear: this.viewYear,
+      pageStartYear: this._pageStartYear,
+    });
+    return next;
+  }
+
+  /** Applies a multi-selection preset by id (A03-F26). */
+  applyMultiPreset(presetId: string): boolean {
+    const preset = this.multiPresets?.find((p) => p.id === presetId);
+    if (!preset) return false;
+    const ref = this.presetReferenceDate ?? this._now();
+    let rawItems: WarMonthYearPickerMultiValueInput[];
+    try {
+      rawItems = preset.resolve(ref);
+    } catch {
+      return false;
+    }
+
+    const candidates = normalizeMultiList(
+      rawItems,
+      this.granularity,
+      'chronological',
+    );
+    const skipped: WarMonthYearPickerMultiValueItem[] = [];
+    const valid: WarMonthYearPickerMultiValueItem[] = [];
+    for (const item of candidates) {
+      if (this._isMultiItemDateDisabled(item)) {
+        skipped.push(item);
+      } else {
+        valid.push(item);
+      }
+    }
+
+    const base =
+      this.presetMode === 'merge'
+        ? this._workingMultiList().map((i) => ({ ...i }))
+        : this._workingMultiList().filter((i) => this._isMultiItemLocked(i));
+    const existingKeys = new Set(
+      base.map((i) => multiItemKey(i, this.granularity)),
+    );
+    let truncated = false;
+    const added: WarMonthYearPickerMultiValueItem[] = [];
+
+    for (const item of valid) {
+      const k = multiItemKey(item, this.granularity);
+      if (existingKeys.has(k)) continue;
+      if (this.maxSelections !== null && base.length >= this.maxSelections) {
+        truncated = true;
+        break;
+      }
+      base.push(item);
+      existingKeys.add(k);
+      added.push(item);
+    }
+
+    this._multiActivePresetId = preset.id;
+    this._commitMultiList(base, 'preset');
+    this._emit('war-preset-apply', {
+      id: preset.id,
+      added,
+      skipped,
+      truncated,
+    });
+    return true;
+  }
+
+  private _togglePeriodShortcut(shortcut: WarMonthYearPickerMultiPeriodShortcut): void {
+    const items: WarMonthYearPickerMultiValueItem[] = [];
+    const startMonth = clampMonth(this.fiscalYearStartMonth);
+    for (const m of shortcut.months) {
+      // Handle fiscal wrap across calendar year boundary
+      const yr =
+        startMonth > 1 && m < startMonth ? this.viewYear + 1 : this.viewYear;
+      const item = { year: yr, month: m };
+      if (!this._isMultiItemDateDisabled(item)) {
+        items.push(item);
+      }
+    }
+    const current = this._workingMultiList();
+    const curKeys = new Set(
+      current.map((i) => multiItemKey(i, this.granularity)),
+    );
+    const allSelected =
+      items.length > 0 &&
+      items.every((i) => curKeys.has(multiItemKey(i, this.granularity)));
+    const locked = this._lockedKeys();
+
+    let next: WarMonthYearPickerMultiValueItem[];
+    let truncated = false;
+    if (allSelected) {
+      const targetKeys = new Set(
+        items.map((i) => multiItemKey(i, this.granularity)),
+      );
+      next = current.filter((i) => {
+        const k = multiItemKey(i, this.granularity);
+        return !targetKeys.has(k) || locked.has(k);
+      });
+    } else {
+      next = [...current];
+      for (const item of items) {
+        const k = multiItemKey(item, this.granularity);
+        if (curKeys.has(k)) continue;
+        if (this.maxSelections !== null && next.length >= this.maxSelections) {
+          truncated = true;
+          break;
+        }
+        next.push(item);
+      }
+    }
+
+    const prevKeys = new Set(curKeys);
+    const nextKeys = new Set(
+      next.map((i) => multiItemKey(i, this.granularity)),
+    );
+    const added = next.filter(
+      (i) => !prevKeys.has(multiItemKey(i, this.granularity)),
+    );
+    const removed = current.filter(
+      (i) => !nextKeys.has(multiItemKey(i, this.granularity)),
+    );
+    if (this._commitMultiList(next, 'bulk')) {
+      this._emit('war-bulk-change', {
+        action: 'period-shortcut',
+        added,
+        removed,
+        truncated,
+      });
+    }
+  }
+
+  private _handleMultiCellClick(
+    item: WarMonthYearPickerMultiValueItem,
+    event?: MouseEvent,
+  ): void {
+    if (this._isMultiItemDateDisabled(item)) return;
+    const key = multiItemKey(item, this.granularity);
+    const current = this._workingMultiList().map((i) => ({ ...i }));
+    const existingIdx = current.findIndex(
+      (i) => multiItemKey(i, this.granularity) === key,
+    );
+
+    // Shift-click contiguous run (A03-F16)
+    if (this.shiftRangeSelect && event?.shiftKey && this._multiAnchor) {
+      const a = multiItemIndex(this._multiAnchor, this.granularity);
+      const b = multiItemIndex(item, this.granularity);
+      const lo = Math.min(a, b);
+      const hi = Math.max(a, b);
+      const curKeys = new Set(
+        current.map((i) => multiItemKey(i, this.granularity)),
+      );
+      for (let idx = lo; idx <= hi; idx++) {
+        const pt = indexToMultiItem(idx, this.granularity);
+        if (this._isMultiItemDateDisabled(pt)) continue;
+        const pk = multiItemKey(pt, this.granularity);
+        if (curKeys.has(pk)) continue;
+        if (
+          this.maxSelections !== null &&
+          current.length >= this.maxSelections
+        ) {
+          break;
+        }
+        current.push(pt);
+        curKeys.add(pk);
+      }
+      this._commitMultiList(current, 'click');
+      return;
+    }
+
+    // Modifier-key selection model (A03-F17)
+    const isTouch = event && 'pointerType' in event && (event as PointerEvent).pointerType === 'touch';
+    const hasMod = Boolean(event?.metaKey || event?.ctrlKey);
+    if (this.selectionModel === 'modifier' && !hasMod && !isTouch) {
+      const locked = current.filter((i) => this._isMultiItemLocked(i));
+      const next = [...locked];
+      if (!next.some((i) => multiItemKey(i, this.granularity) === key)) {
+        next.push(item);
+      }
+      this._multiAnchor = item;
+      this._commitMultiList(next, 'click');
+      return;
+    }
+
+    // Toggle semantics
+    if (existingIdx >= 0) {
+      if (!this.toggleOnReselect) return;
+      if (this._isMultiItemLocked(item)) return;
+      if (
+        this.minSelections !== null &&
+        this.minEnforcement === 'prevent-deselect' &&
+        current.length - 1 < this.minSelections
+      ) {
+        return;
+      }
+      current.splice(existingIdx, 1);
+      this._multiAnchor = item;
+      this._commitMultiList(current, 'click');
+      return;
+    }
+
+    // Adding new item
+    if (
+      this.maxSelections !== null &&
+      current.length >= this.maxSelections
+    ) {
+      if (this.maxBehavior === 'block') return;
+      const locked = this._lockedKeys();
+      const curKeys = new Set(
+        current.map((i) => multiItemKey(i, this.granularity)),
+      );
+      const evictKey =
+        this.maxBehavior === 'replace-oldest'
+          ? this._multiOrderLog.find((k) => curKeys.has(k) && !locked.has(k))
+          : [...this._multiOrderLog]
+              .reverse()
+              .find((k) => curKeys.has(k) && !locked.has(k));
+      if (!evictKey) return;
+      const evictIdx = current.findIndex(
+        (i) => multiItemKey(i, this.granularity) === evictKey,
+      );
+      if (evictIdx >= 0) current.splice(evictIdx, 1);
+    }
+
+    current.push(item);
+    this._multiAnchor = item;
+    this._commitMultiList(current, 'click');
+  }
+
+  private _handleChipDismiss(item: WarMonthYearPickerMultiValueItem): void {
+    if (!this.chipRemovable || this._isMultiItemLocked(item)) return;
+    const current = this._workingMultiList().map((i) => ({ ...i }));
+    if (
+      this.minSelections !== null &&
+      this.minEnforcement === 'prevent-deselect' &&
+      current.length - 1 < this.minSelections
+    ) {
+      return;
+    }
+    const key = multiItemKey(item, this.granularity);
+    const next = current.filter(
+      (i) => multiItemKey(i, this.granularity) !== key,
+    );
+    if (this._commitMultiList(next, 'chip')) {
+      this._emit('war-chip-remove', { item });
+      void this.updateComplete.then(() => {
+        const nextBtn =
+          this.shadowRoot?.querySelector<HTMLElement>('.myp-chip-remove') ??
+          this.shadowRoot?.querySelector<HTMLElement>('.myp-control');
+        nextBtn?.focus();
+      });
+    }
+  }
+
+  private _handleMultiGridKeyDown(event: KeyboardEvent): void {
+    const items = this._visibleMultiItems();
+    const count = items.length;
+    if (count === 0) return;
+    const cols = this.granularity === 'year' ? 4 : this._gridColumns();
+
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'a') {
+      event.preventDefault();
+      this.selectAll();
+      return;
+    }
+
+    switch (event.key) {
+      case 'ArrowRight':
+        event.preventDefault();
+        this._multiFocusedIdx = (this._multiFocusedIdx + 1) % count;
+        break;
+      case 'ArrowLeft':
+        event.preventDefault();
+        this._multiFocusedIdx = (this._multiFocusedIdx - 1 + count) % count;
+        break;
+      case 'ArrowDown':
+        event.preventDefault();
+        this._multiFocusedIdx = (this._multiFocusedIdx + cols) % count;
+        break;
+      case 'ArrowUp':
+        event.preventDefault();
+        this._multiFocusedIdx = (this._multiFocusedIdx - cols + count) % count;
+        break;
+      case 'Enter':
+      case ' ': {
+        event.preventDefault();
+        const target = items[this._multiFocusedIdx];
+        if (target) this._handleMultiCellClick(target);
+        break;
+      }
+      case 'Escape':
+        event.preventDefault();
+        this.hide('escape');
+        break;
+      default:
+        break;
+    }
+  }
+
+  private _renderMultiControl(): WarMonthYearPickerTemplateResult {
+    const items = this._activeMultiList();
+    const years = new Set(items.map((i) => i.year));
+    const includeYear = years.size > 1;
+    const showClearBtn =
+      this.clearable &&
+      this.clearButtonPlacement === 'input' &&
+      items.length > 0 &&
+      !this.disabled &&
+      !this.readOnly;
+    const clearDisabled =
+      this.minSelections !== null &&
+      this.minEnforcement === 'prevent-deselect' &&
+      this.minSelections > 0;
+
+    const summaryText = this.summaryTemplate.replace(
+      '{count}',
+      String(items.length),
+    );
+    const visibleChips =
+      this.displayMode === 'chips-with-overflow'
+        ? items.slice(0, Math.max(0, this.maxVisibleChips))
+        : items;
+    const overflowCount =
+      this.displayMode === 'chips-with-overflow'
+        ? Math.max(0, items.length - visibleChips.length)
+        : 0;
+
+    return html`
+      <div
+        class="myp-control"
+        part="control"
+        tabindex="0"
+        role="combobox"
+        aria-label=${`${this.label || 'Month and year picker'} (${items.length} selected)`}
+        aria-expanded=${this.open ? 'true' : 'false'}
+        @click=${(e: Event) => {
+          if (
+            (e.target as HTMLElement).closest('button') ||
+            this.disabled ||
+            this.readOnly
+          ) {
+            return;
+          }
+          if (!this.open) this.show();
+        }}
+        @keydown=${(e: KeyboardEvent) => {
+          if (
+            e.key === 'Backspace' &&
+            this.backspaceRemoves &&
+            items.length > 0
+          ) {
+            e.preventDefault();
+            const last = items[items.length - 1];
+            if (last) this._handleChipDismiss(last);
+          } else if (e.key === 'Enter' || e.key === 'ArrowDown') {
+            e.preventDefault();
+            if (!this.open) this.show();
+          }
+        }}
+      >
+        ${this.displayMode === 'summary'
+          ? html`<span class="myp-summary">${summaryText}</span>`
+          : html`
+              <div
+                class="myp-chips"
+                data-fixed-height=${this.displayMode === 'chips-with-overflow'
+                  ? 'true'
+                  : 'false'}
+              >
+                ${items.length === 0
+                  ? html`<span class="myp-summary">${this.placeholder}</span>`
+                  : visibleChips.map((item) => {
+                      const label = formatMultiChipLabel(
+                        item,
+                        this.granularity,
+                        includeYear,
+                        this.monthFormat,
+                        this.locale,
+                        this.formatChip,
+                      );
+                      const a11yLabel = formatMultiAccessibleLabel(
+                        item,
+                        this.granularity,
+                        this.locale,
+                      );
+                      const locked = this._isMultiItemLocked(item);
+                      return html`
+                        <span
+                          class="myp-chip"
+                          data-variant=${this.chipVariant}
+                          data-multi-key=${multiItemKey(item, this.granularity)}
+                          aria-label=${a11yLabel}
+                        >
+                          <span>${label}</span>
+                          ${this.chipRemovable && !locked
+                            ? html`
+                                <button
+                                  type="button"
+                                  class="myp-chip-remove"
+                                  aria-label=${`Remove ${a11yLabel}`}
+                                  @click=${(e: Event) => {
+                                    e.stopPropagation();
+                                    this._handleChipDismiss(item);
+                                  }}
+                                >
+                                  &times;
+                                </button>
+                              `
+                            : nothing}
+                        </span>
+                      `;
+                    })}
+                ${overflowCount > 0
+                  ? html`
+                      <span class="myp-overflow-badge">+${overflowCount}</span>
+                    `
+                  : nothing}
+              </div>
+            `}
+        ${showClearBtn
+          ? html`
+              <button
+                type="button"
+                class="myp-icon-btn"
+                data-action="clear-multi"
+                aria-label="Clear all"
+                ?disabled=${clearDisabled}
+                @click=${() => this.clearSelection()}
+              >
+                &times;
+              </button>
+            `
+          : nothing}
+        <button
+          type="button"
+          class="myp-icon-btn"
+          data-action="toggle"
+          aria-label=${this.open ? 'Close picker' : 'Open picker'}
+          ?disabled=${this.disabled || this.readOnly}
+          @click=${() => {
+            if (this.open) this.hide('toggle');
+            else this.show();
+          }}
+        >
+          ▾
+        </button>
+      </div>
+    `;
+  }
+
+  private _renderMultiPopup(): WarMonthYearPickerTemplateResult {
+    const items = this._visibleMultiItems();
+    const working = this._workingMultiList();
+    const selectedKeys = new Set(
+      working.map((i) => multiItemKey(i, this.granularity)),
+    );
+    const lockedKeys = this._lockedKeys();
+    const atMaxBlock =
+      this.maxSelections !== null &&
+      this.maxBehavior === 'block' &&
+      working.length >= this.maxSelections;
+    const isYear = this.granularity === 'year';
+    const perPage = Math.max(1, this.yearsPerPage);
+    const cols = isYear ? 4 : this._gridColumns();
+    const headerTitle = isYear
+      ? `${this._pageStartYear}–${this._pageStartYear + perPage - 1}`
+      : String(this.viewYear);
+
+    const selectableVisible = items.filter(
+      (i) => !this._isMultiItemDateDisabled(i),
+    );
+    const selectedOnPage = selectableVisible.filter((i) =>
+      selectedKeys.has(multiItemKey(i, this.granularity)),
+    ).length;
+    const selectAllState =
+      selectedOnPage === 0
+        ? 'false'
+        : selectedOnPage === selectableVisible.length
+          ? 'true'
+          : 'mixed';
+
+    const yearCounts = new Map<number, number>();
+    for (const sel of working) {
+      yearCounts.set(sel.year, (yearCounts.get(sel.year) ?? 0) + 1);
+    }
+    const sortedYearEntries = Array.from(yearCounts.entries()).sort(
+      (a, b) => a[0] - b[0],
+    );
+
+    const shortcuts =
+      this.periodShortcuts ?? defaultPeriodShortcuts(this.fiscalYearStartMonth);
+    const counterText = this.counterTemplate.replace(
+      '{count}',
+      String(working.length),
+    );
+    const clearDisabled =
+      working.length === 0 ||
+      (this.minSelections !== null &&
+        this.minEnforcement === 'prevent-deselect' &&
+        this.minSelections > 0);
+
+    const onPrev = (): void => {
+      if (isYear) this._pageStartYear -= perPage;
+      else this.viewYear -= 1;
+      this._emit('war-navigate', {
+        viewYear: this.viewYear,
+        pageStartYear: this._pageStartYear,
+      });
+    };
+    const onNext = (): void => {
+      if (isYear) this._pageStartYear += perPage;
+      else this.viewYear += 1;
+      this._emit('war-navigate', {
+        viewYear: this.viewYear,
+        pageStartYear: this._pageStartYear,
+      });
+    };
+
+    return html`
+      ${this.multiPresets && this.multiPresets.length > 0
+        ? html`
+            <div class="myp-presets" role="group" aria-label="Selection presets">
+              ${this.multiPresets.map(
+                (p) => html`
+                  <button
+                    type="button"
+                    class="myp-preset-btn"
+                    data-multi-preset=${p.id}
+                    aria-pressed=${this._multiActivePresetId === p.id
+                      ? 'true'
+                      : 'false'}
+                    @click=${() => this.applyMultiPreset(p.id)}
+                  >
+                    ${p.label}
+                  </button>
+                `,
+              )}
+            </div>
+          `
+        : nothing}
+      <div class="myp-header" part="header">
+        <button
+          type="button"
+          class="myp-nav-btn"
+          data-nav="prev"
+          aria-label="Previous"
+          @click=${onPrev}
+        >
+          &lsaquo;
+        </button>
+        <span class="myp-header-title">${headerTitle}</span>
+        <button
+          type="button"
+          class="myp-nav-btn"
+          data-nav="next"
+          aria-label="Next"
+          @click=${onNext}
+        >
+          &rsaquo;
+        </button>
+      </div>
+      ${this.showSelectAll ||
+      (this.clearable && this.clearButtonPlacement === 'header')
+        ? html`
+            <div class="myp-bulk-bar">
+              ${this.showSelectAll
+                ? html`
+                    <button
+                      type="button"
+                      class="myp-preset-btn"
+                      data-action="select-all"
+                      role="checkbox"
+                      aria-checked=${selectAllState}
+                      @click=${() => this.selectAll()}
+                    >
+                      Select all
+                    </button>
+                  `
+                : nothing}
+              ${this.clearable && this.clearButtonPlacement === 'header'
+                ? html`
+                    <button
+                      type="button"
+                      class="myp-preset-btn"
+                      data-action="clear-multi"
+                      ?disabled=${clearDisabled}
+                      @click=${() => this.clearSelection()}
+                    >
+                      Clear all
+                    </button>
+                  `
+                : nothing}
+            </div>
+          `
+        : nothing}
+      ${this.showPeriodShortcuts && !isYear
+        ? html`
+            <div
+              class="myp-shortcuts-bar"
+              role="group"
+              aria-label="Period shortcuts"
+            >
+              ${shortcuts.map(
+                (sc) => html`
+                  <button
+                    type="button"
+                    class="myp-preset-btn"
+                    data-shortcut-id=${sc.id}
+                    @click=${() => this._togglePeriodShortcut(sc)}
+                  >
+                    ${sc.label}
+                  </button>
+                `,
+              )}
+            </div>
+          `
+        : nothing}
+      ${this.showYearSelectionBadges && sortedYearEntries.length > 0
+        ? html`
+            <div class="myp-year-badges" role="group" aria-label="Selected years">
+              ${sortedYearEntries.map(
+                ([yr, cnt]) => html`
+                  <button
+                    type="button"
+                    class="myp-year-badge-btn"
+                    data-year-badge=${String(yr)}
+                    @click=${() => {
+                      this.viewYear = yr;
+                      this._emit('war-navigate', {
+                        viewYear: this.viewYear,
+                        pageStartYear: this._pageStartYear,
+                      });
+                    }}
+                  >
+                    ${yr} (${cnt})
+                  </button>
+                `,
+              )}
+            </div>
+          `
+        : nothing}
+      <div
+        class="myp-grid"
+        part="grid"
+        role="grid"
+        aria-multiselectable="true"
+        data-cols=${String(cols)}
+        @keydown=${(e: KeyboardEvent) => this._handleMultiGridKeyDown(e)}
+      >
+        ${items.map((item, idx) => {
+          const key = multiItemKey(item, this.granularity);
+          const selected = selectedKeys.has(key);
+          const dateDisabled = this._isMultiItemDateDisabled(item);
+          const locked = lockedKeys.has(key);
+          const limitDisabled = !selected && !dateDisabled && atMaxBlock;
+          const label = isYear
+            ? String(item.year)
+            : (SHORT_MONTH_NAMES[(item.month ?? 1) - 1] ?? '');
+          return html`
+            <button
+              type="button"
+              class="myp-cell"
+              part="cell"
+              role="gridcell"
+              tabindex=${idx === this._multiFocusedIdx ? '0' : '-1'}
+              data-multi-key=${key}
+              data-limit-disabled=${limitDisabled ? 'true' : 'false'}
+              data-locked=${locked ? 'true' : 'false'}
+              aria-selected=${selected ? 'true' : 'false'}
+              aria-disabled=${dateDisabled || limitDisabled ? 'true' : 'false'}
+              @click=${(e: MouseEvent) => this._handleMultiCellClick(item, e)}
+            >
+              <span class="myp-cell-label">${label}</span>
+              ${selected
+                ? html`<span class="myp-cell-check" aria-hidden="true">✓</span>`
+                : nothing}
+            </button>
+          `;
+        })}
+      </div>
+      ${this.showCounter ||
+      this.commitMode === 'apply' ||
+      (this.clearable && this.clearButtonPlacement === 'footer')
+        ? html`
+            <div class="myp-footer">
+              ${this.showCounter
+                ? html`<span class="myp-counter">${counterText}</span>`
+                : nothing}
+              ${this.clearable && this.clearButtonPlacement === 'footer'
+                ? html`
+                    <button
+                      type="button"
+                      class="myp-preset-btn"
+                      data-action="clear-multi"
+                      ?disabled=${clearDisabled}
+                      @click=${() => this.clearSelection()}
+                    >
+                      Clear all
+                    </button>
+                  `
+                : nothing}
+              ${this.commitMode === 'apply'
+                ? html`
+                    <div>
+                      <button
+                        type="button"
+                        class="myp-preset-btn"
+                        data-action="cancel-draft"
+                        @click=${() => this.cancelDraft()}
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        class="myp-preset-btn"
+                        data-action="apply-draft"
+                        @click=${() => this.applyDraft()}
+                      >
+                        Apply
+                      </button>
+                    </div>
+                  `
+                : nothing}
+            </div>
+          `
+        : nothing}
+      <div class="sr-only" role="status" aria-live="polite">
+        ${this._liveAnnouncement}
+      </div>
+    `;
   }
 
   private _checkSpanConfigWarning(): void {
@@ -2836,7 +4304,9 @@ export class WarMonthYearPicker extends WarKitElement {
       <div class="kit myp-root">
         ${this.inline
           ? nothing
-          : html`
+          : this.selectionMode === 'multiple'
+            ? this._renderMultiControl()
+            : html`
               <div
                 class="myp-control"
                 part="control"
@@ -2909,7 +4379,9 @@ export class WarMonthYearPicker extends WarKitElement {
               >
                 ${this.selectionMode === 'range'
                   ? this._renderRangePopup()
-                  : html`
+                  : this.selectionMode === 'multiple'
+                    ? this._renderMultiPopup()
+                    : html`
                       ${this.modeSwitcherPosition === 'top'
                         ? this._renderSwitcher()
                         : nothing}
