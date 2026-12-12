@@ -252,3 +252,31 @@ export function calendarDstTransition(isoDate: string, timeZone: string): Calend
   }
   return null;
 }
+
+export type CalendarDstAmbiguityPolicy = 'first' | 'second' | 'prompt' | 'reject';
+
+export interface CalendarAmbiguityResolution {
+  instant: Date | null;
+  /** Both candidates when the wall time repeats. */
+  candidates: Date[];
+  needsChoice: boolean;
+  error?: string;
+}
+
+/** Resolves a wall time inside the fall-back repeated hour. */
+export function calendarResolveDstAmbiguity(wall: string, timeZone: string, policy: CalendarDstAmbiguityPolicy = 'first'): CalendarAmbiguityResolution {
+  const candidates = calendarWallToInstants(wall, timeZone);
+  if (candidates.length < 2) return { instant: candidates[0] ?? null, candidates, needsChoice: false };
+  if (policy === 'prompt') return { instant: null, candidates, needsChoice: true };
+  if (policy === 'reject') return { instant: null, candidates, needsChoice: false, error: `${wall} is ambiguous in ${timeZone}` };
+  return { instant: policy === 'second' ? (candidates[1] ?? null) : (candidates[0] ?? null), candidates, needsChoice: false };
+}
+
+/** Display label for a repeated hour such as `01:30 (2nd)`; plain time otherwise. */
+export function calendarRepeatedHourLabel(instant: Date, timeZone: string): string {
+  const wall = calendarInstantToWall(instant, timeZone);
+  const all = calendarWallToInstants(wall, timeZone);
+  const time = wall.slice(11);
+  if (all.length < 2) return time;
+  return `${time} (${all[0]?.getTime() === instant.getTime() ? '1st' : '2nd'})`;
+}

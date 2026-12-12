@@ -225,6 +225,10 @@ export {
   type CalendarRecurringUpdate as WarCalendarRecurringUpdate,
 } from '../../calendar/editor-rules.js';
 export {
+  calendarRepeatedHourLabel,
+  calendarResolveDstAmbiguity,
+  type CalendarAmbiguityResolution as WarCalendarAmbiguityResolution,
+  type CalendarDstAmbiguityPolicy as WarCalendarDstAmbiguityPolicy,
   calendarDstTransition,
   calendarResolveDstGap,
   type CalendarDstGapPolicy as WarCalendarDstGapPolicy,

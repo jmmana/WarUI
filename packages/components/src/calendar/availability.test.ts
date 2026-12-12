@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calendarDstTransition, calendarResolveDstGap, calendarAxisOrder, calendarSwapZones, calendarZonePickerOptions, calendarFloatingInstant, calendarFloatingView, calendarWallToInstants, calendarEventZoneAria, calendarEventZoneView, calendarInstantToWall, calendarSetDisplayZone, calendarZoneAxisLabel, calendarZoneOffsetMinutes, calendarLeadingDays, calendarResolveWeekStart, calendarWeekdayOrder, calendarWeekRange } from './availability.js';
+import { calendarRepeatedHourLabel, calendarResolveDstAmbiguity, calendarDstTransition, calendarResolveDstGap, calendarAxisOrder, calendarSwapZones, calendarZonePickerOptions, calendarFloatingInstant, calendarFloatingView, calendarWallToInstants, calendarEventZoneAria, calendarEventZoneView, calendarInstantToWall, calendarSetDisplayZone, calendarZoneAxisLabel, calendarZoneOffsetMinutes, calendarLeadingDays, calendarResolveWeekStart, calendarWeekdayOrder, calendarWeekRange } from './availability.js';
 
 describe('first day of the week (CALE-A14-F01)', () => {
   it('option overrides locale; unset uses the locale default', () => {
@@ -110,5 +110,22 @@ describe('DST spring-forward gap (CALE-A14-F07)', () => {
   it('marks the transition day', () => {
     expect(calendarDstTransition('2024-03-10', 'America/New_York')).toMatchObject({ kind: 'gap', deltaMinutes: 60 });
     expect(calendarDstTransition('2024-06-10', 'America/New_York')).toBeNull();
+  });
+});
+
+describe('DST fall-back ambiguity (CALE-A14-F08)', () => {
+  it('applies the policy to a repeated time', () => {
+    const first = calendarResolveDstAmbiguity('2024-11-03T01:30', 'America/New_York', 'first');
+    const second = calendarResolveDstAmbiguity('2024-11-03T01:30', 'America/New_York', 'second');
+    expect(second.instant!.getTime() - first.instant!.getTime()).toBe(3_600_000);
+    expect(calendarResolveDstAmbiguity('2024-11-03T01:30', 'America/New_York', 'prompt').needsChoice).toBe(true);
+    expect(calendarResolveDstAmbiguity('2024-11-03T01:30', 'America/New_York', 'reject').error).toContain('ambiguous');
+    expect(calendarResolveDstAmbiguity('2024-11-03T05:30', 'America/New_York').needsChoice).toBe(false);
+  });
+  it('labels each pass through the repeated hour', () => {
+    const c = calendarWallToInstants('2024-11-03T01:30', 'America/New_York');
+    expect(calendarRepeatedHourLabel(c[0]!, 'America/New_York')).toBe('01:30 (1st)');
+    expect(calendarRepeatedHourLabel(c[1]!, 'America/New_York')).toBe('01:30 (2nd)');
+    expect(calendarRepeatedHourLabel(new Date('2024-06-03T12:00:00Z'), 'UTC')).toBe('12:00');
   });
 });
