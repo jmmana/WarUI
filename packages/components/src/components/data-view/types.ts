@@ -1,0 +1,112 @@
+import type { TemplateResult } from 'lit';
+
+export type WarDataViewTemplateResult = TemplateResult;
+export type WarDataViewKey = string | number;
+export type WarDataViewItem = Record<string, unknown>;
+export type WarDataViewLoadState =
+  'idle' | 'loading' | 'loaded' | 'empty' | 'error' | 'refreshing';
+export type WarDataViewEmptyReason = 'no-data' | 'filtered';
+export type WarDataViewUpdateMode = 'immutable' | 'mutable';
+export type WarDataViewStreamMode = 'snapshot' | 'changeset';
+export type WarDataViewConcurrency = 'latest-wins' | 'queue' | 'parallel';
+export type WarDataViewInsertPosition = 'sorted' | 'start' | 'end';
+export type WarDataViewTemplate = () => WarDataViewTemplateResult;
+export type WarDataViewItemTemplate = (
+  item: WarDataViewItem,
+  index: number,
+) => WarDataViewTemplateResult;
+export type WarDataViewErrorTemplate = (
+  error: WarDataViewError,
+  retry: () => void,
+) => WarDataViewTemplateResult;
+export type WarDataViewKeyFn = (
+  item: WarDataViewItem,
+  index: number,
+) => WarDataViewKey;
+export type WarDataViewFilter = (item: WarDataViewItem) => boolean;
+export type WarDataViewCompare = (
+  a: WarDataViewItem,
+  b: WarDataViewItem,
+) => number;
+export interface WarDataViewColumn {
+  field: string;
+  label?: string;
+}
+export interface WarDataViewError {
+  message: string;
+  status?: number;
+  code?: string;
+  cause: unknown;
+  retryable: boolean;
+}
+export interface WarDataViewStateChange {
+  previous: WarDataViewLoadState;
+  current: WarDataViewLoadState;
+  reason: string;
+}
+export interface WarDataViewItemsChanged {
+  added: WarDataViewKey[];
+  updated: WarDataViewKey[];
+  removed: WarDataViewKey[];
+}
+export interface WarDataViewChangeSet {
+  added?: WarDataViewItem[];
+  updated?: WarDataViewItem[];
+  removed?: WarDataViewKey[];
+}
+export type WarDataViewEmission = WarDataViewItem[] | WarDataViewChangeSet;
+export interface WarDataViewObserver {
+  next: (value: WarDataViewEmission) => void;
+  error: (error: unknown) => void;
+  complete: () => void;
+}
+export interface WarDataViewSubscription {
+  unsubscribe: () => void;
+}
+export interface WarDataViewSubscribable {
+  subscribe: (
+    observer: WarDataViewObserver,
+  ) => WarDataViewSubscription | (() => void);
+}
+export interface WarDataViewRequest {
+  signal: AbortSignal;
+  query: Readonly<Record<string, unknown>>;
+}
+export type WarDataViewProvider = (
+  request: WarDataViewRequest,
+) => Promise<WarDataViewItem[]>;
+export type WarDataViewData =
+  | WarDataViewItem[]
+  | null
+  | undefined
+  | Promise<WarDataViewItem[]>
+  | WarDataViewProvider
+  | WarDataViewSubscribable
+  | AsyncIterable<WarDataViewEmission>;
+export interface WarDataViewRetryPolicy {
+  maxAttempts: number;
+  backoff?: 'none' | 'fixed' | 'exponential';
+  baseDelay?: number;
+  /** Fraction of the calculated delay, clamped to 0–1. */
+  jitter?: boolean | number;
+  shouldRetry?: (error: WarDataViewError) => boolean;
+}
+export interface WarDataViewRetry {
+  attempt: number;
+  delay: number;
+  error: WarDataViewError;
+}
+export type WarDataViewDataChangeHandler = (count: number) => void;
+export type WarDataViewStateChangeHandler = (
+  change: WarDataViewStateChange,
+) => void;
+export type WarDataViewErrorHandler = (error: WarDataViewError) => void;
+export type WarDataViewKeyHandler = (key: WarDataViewKey) => void;
+export type WarDataViewRowsRenderedHandler = (keys: WarDataViewKey[]) => void;
+export type WarDataViewItemsChangedHandler = (
+  change: WarDataViewItemsChanged,
+) => void;
+export type WarDataViewRetryHandler = (retry: WarDataViewRetry) => void;
+export type WarDataViewCallback = () => void;
+export type WarDataViewQuery = Readonly<Record<string, unknown>>;
+export type WarDataViewSignal = AbortSignal | undefined;

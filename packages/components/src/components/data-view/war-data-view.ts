@@ -1,0 +1,908 @@
+import { html, nothing, type PropertyValues } from 'lit';
+import { repeat } from 'lit/directives/repeat.js';
+import { defineWarElement } from '../../base/registration.js';
+import { WarElement } from '../../base/war-element.js';
+import type {
+  WarDataViewCallback,
+  WarDataViewColumn,
+  WarDataViewCompare,
+  WarDataViewConcurrency,
+  WarDataViewData,
+  WarDataViewDataChangeHandler,
+  WarDataViewEmission,
+  WarDataViewEmptyReason,
+  WarDataViewError,
+  WarDataViewErrorHandler,
+  WarDataViewErrorTemplate,
+  WarDataViewFilter,
+  WarDataViewInsertPosition,
+  WarDataViewItem,
+  WarDataViewItemTemplate,
+  WarDataViewItemsChanged,
+  WarDataViewItemsChangedHandler,
+  WarDataViewKey,
+  WarDataViewKeyFn,
+  WarDataViewKeyHandler,
+  WarDataViewLoadState,
+  WarDataViewObserver,
+  WarDataViewProvider,
+  WarDataViewQuery,
+  WarDataViewRetryHandler,
+  WarDataViewRetryPolicy,
+  WarDataViewRowsRenderedHandler,
+  WarDataViewSignal,
+  WarDataViewStateChangeHandler,
+  WarDataViewStreamMode,
+  WarDataViewSubscribable,
+  WarDataViewTemplate,
+  WarDataViewTemplateResult,
+  WarDataViewUpdateMode,
+} from './types.js';
+
+interface RowCache {
+  item: WarDataViewItem;
+  snapshot: string;
+  template: WarDataViewTemplateResult;
+}
+interface RequestRun {
+  controller: AbortController;
+  previous: WarDataViewLoadState;
+}
+const transitions: Record<
+  WarDataViewLoadState,
+  readonly WarDataViewLoadState[]
+> = {
+  idle: ['loading', 'loaded', 'empty'],
+  loading: ['idle', 'loaded', 'empty', 'error'],
+  loaded: ['idle', 'loading', 'refreshing', 'empty', 'error'],
+  empty: ['idle', 'loading', 'refreshing', 'loaded', 'error'],
+  error: ['idle', 'loading', 'loaded', 'empty'],
+  refreshing: ['idle', 'loading', 'loaded', 'empty', 'error'],
+};
+const dev = () =>
+  (import.meta as ImportMeta & { env?: { DEV?: boolean } }).env?.DEV !== false;
+const snapshot = (item: WarDataViewItem): string => {
+  try {
+    return JSON.stringify(item);
+  } catch {
+    return '';
+  }
+};
+const normalize = (cause: unknown): WarDataViewError => {
+  const value =
+    cause && typeof cause === 'object'
+      ? (cause as Record<string, unknown>)
+      : {};
+  const status = typeof value.status === 'number' ? value.status : undefined;
+  return {
+    message: typeof value.message === 'string' ? value.message : String(cause),
+    ...(status === undefined ? {} : { status }),
+    ...(typeof value.code === 'string' ? { code: value.code } : {}),
+    cause,
+    retryable:
+      status === undefined || status === 408 || status === 429 || status >= 500,
+  };
+};
+
+/**
+ * Keyed local, asynchronous and streaming data presentation.
+ *
+ * @tag war-data-view
+ */
+export class WarDataView extends WarElement {
+  static override properties = {
+    data: { attribute: false, noAccessor: true },
+    keyField: { type: String },
+    keyFn: { attribute: false },
+    columns: { attribute: false },
+    itemTemplate: { attribute: false },
+    selectedKeys: { attribute: false },
+    filter: { attribute: false },
+    compare: { attribute: false },
+    autoLoad: { type: Boolean, attribute: 'auto-load' },
+    emptyTemplate: { attribute: false },
+    noResultsTemplate: { attribute: false },
+    loadingTemplate: { attribute: false },
+    errorTemplate: { attribute: false },
+    refreshIndicator: { attribute: false },
+    keepDataOnError: { type: Boolean },
+    preserveScroll: { type: Boolean },
+    updateMode: { type: String },
+    streamMode: { type: String },
+    concurrency: { type: String },
+    retryPolicy: { attribute: false },
+    query: { attribute: false },
+    insertPosition: { type: String },
+  };
+
+  declare keyField: string;
+  declare keyFn?: WarDataViewKeyFn;
+  declare columns: WarDataViewColumn[];
+  declare itemTemplate: WarDataViewItemTemplate;
+  declare selectedKeys: WarDataViewKey[];
+  declare filter?: WarDataViewFilter;
+  declare compare?: WarDataViewCompare;
+  declare autoLoad: boolean;
+  declare emptyTemplate: WarDataViewTemplate;
+  declare noResultsTemplate?: WarDataViewTemplate;
+  declare loadingTemplate: WarDataViewTemplate;
+  declare errorTemplate?: WarDataViewErrorTemplate;
+  declare refreshIndicator: WarDataViewTemplate;
+  declare keepDataOnError: boolean;
+  declare preserveScroll: boolean;
+  declare updateMode: WarDataViewUpdateMode;
+  declare streamMode: WarDataViewStreamMode;
+  declare concurrency: WarDataViewConcurrency;
+  declare insertPosition: WarDataViewInsertPosition;
+  declare retryPolicy: WarDataViewRetryPolicy;
+  declare query: WarDataViewQuery;
+  onDataChange?: WarDataViewDataChangeHandler;
+  onLoadStateChange?: WarDataViewStateChangeHandler;
+  onDuplicateKey?: WarDataViewKeyHandler;
+  onError?: WarDataViewErrorHandler;
+  onRowsRendered?: WarDataViewRowsRenderedHandler;
+  onItemsChanged?: WarDataViewItemsChangedHandler;
+  onStreamComplete?: WarDataViewCallback;
+  onStreamError?: WarDataViewErrorHandler;
+  onRequestCancelled?: WarDataViewCallback;
+  onRetry?: WarDataViewRetryHandler;
+  readonly rowRenderCount = new Map<WarDataViewKey, number>();
+  private source: WarDataViewData;
+  private rows: WarDataViewItem[] = [];
+  private keyed = new Map<WarDataViewKey, WarDataViewItem>();
+  private cache = new Map<WarDataViewKey, RowCache>();
+  private dirty = new Set<WarDataViewKey>();
+  private state: WarDataViewLoadState = 'idle';
+  private failure?: WarDataViewError;
+  private runs = new Set<RequestRun>();
+  private currentSignal?: AbortSignal;
+  private lastQuery: WarDataViewQuery = {};
+  private queue: Promise<void> = Promise.resolve();
+  private generation = 0;
+  private queueEpoch = 0;
+  private stopStream?: () => void;
+  private paused = false;
+  private emissions: WarDataViewEmission[] = [];
+  private frame?: number;
+  private streamDone = false;
+  private attempt = 0;
+  private renderedKeys: WarDataViewKey[] = [];
+  private focusedKey?: WarDataViewKey;
+  private announcement = '';
+  private batchFrame = false;
+
+  constructor() {
+    super();
+    this.keyField = '';
+    this.columns = [];
+    this.itemTemplate = (item) => html`${Object.values(item).join(' · ')}`;
+    this.selectedKeys = [];
+    this.autoLoad = true;
+    this.emptyTemplate = () => html`No data`;
+    this.loadingTemplate = () => html`Loading`;
+    this.refreshIndicator = () => html`Refreshing`;
+    this.keepDataOnError = false;
+    this.preserveScroll = true;
+    this.updateMode = 'immutable';
+    this.streamMode = 'snapshot';
+    this.concurrency = 'latest-wins';
+    this.insertPosition = 'end';
+    this.retryPolicy = { maxAttempts: 1 };
+    this.query = {};
+  }
+
+  get data(): WarDataViewData {
+    return this.source;
+  }
+  set data(value: WarDataViewData) {
+    const old = this.source;
+    this.detachSource();
+    this.source = value;
+    if (value instanceof Promise) void value.catch(() => undefined);
+    if (value === undefined) {
+      this.rows = [];
+      this.keyed.clear();
+      this.cache.clear();
+      this.setState('idle', 'unbound');
+      this.onDataChange?.(0);
+    } else if (value === null || Array.isArray(value))
+      this.accept(value ?? [], 'assignment');
+    else {
+      this.setState('idle', 'source');
+      if (this.isConnected && this.autoLoad) void this.load();
+    }
+    this.requestUpdate('data', old);
+  }
+  get loadState(): WarDataViewLoadState {
+    return this.state;
+  }
+  get error(): WarDataViewError | undefined {
+    return this.failure;
+  }
+  get signal(): WarDataViewSignal {
+    return this.currentSignal;
+  }
+  get items(): readonly WarDataViewItem[] {
+    return this.rows;
+  }
+  get itemCount(): number {
+    return this.visible().length;
+  }
+  get emptyReason(): WarDataViewEmptyReason {
+    return this.rows.length ? 'filtered' : 'no-data';
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    if (this.autoLoad && this.source && !Array.isArray(this.source))
+      void this.load();
+  }
+  override disconnectedCallback(): void {
+    this.detachSource();
+    super.disconnectedCallback();
+  }
+  private setState(current: WarDataViewLoadState, reason: string): void {
+    const previous = this.state;
+    if (previous === current) return;
+    if (!transitions[previous].includes(current) && dev())
+      throw new Error(`Illegal data view transition: ${previous} → ${current}`);
+    this.state = current;
+    const change = { previous, current, reason };
+    this.onLoadStateChange?.(change);
+    this.emit('load-state-change', change);
+    this.requestUpdate();
+  }
+  private key(item: WarDataViewItem, index: number): WarDataViewKey {
+    const value = this.keyFn
+      ? this.keyFn(item, index)
+      : this.keyField
+        ? item[this.keyField]
+        : index;
+    return typeof value === 'string' || typeof value === 'number'
+      ? value
+      : index;
+  }
+  private reindex(): void {
+    this.keyed.clear();
+    this.rows.forEach((item, index) => {
+      const key = this.key(item, index);
+      if (this.keyed.has(key)) {
+        this.onDuplicateKey?.(key);
+        if (dev()) console.warn('WarDataView duplicate key', key);
+      } else this.keyed.set(key, item);
+    });
+    this.selectedKeys = this.selectedKeys.filter((key) => this.keyed.has(key));
+    for (const key of this.cache.keys())
+      if (!this.keyed.has(key)) this.cache.delete(key);
+  }
+  getItemByKey(key: WarDataViewKey): WarDataViewItem | undefined {
+    return this.keyed.get(key);
+  }
+  private visible(): [WarDataViewKey, WarDataViewItem][] {
+    let entries = [...this.keyed];
+    if (this.filter)
+      entries = entries.filter(([, item]) => this.filter?.(item));
+    if (this.compare && this.insertPosition === 'sorted')
+      entries.sort((a, b) => this.compare!(a[1], b[1]));
+    return entries;
+  }
+  private accept(rows: WarDataViewItem[], reason: string): void {
+    if (!Array.isArray(rows))
+      throw new TypeError('WarDataView data must resolve to an array');
+    const oldCount = this.itemCount;
+    const refreshing = this.state === 'refreshing';
+    this.rows = [...rows];
+    this.failure = undefined;
+    this.attempt = 0;
+    this.reindex();
+    this.setState(this.itemCount ? 'loaded' : 'empty', reason);
+    if (refreshing && oldCount !== this.itemCount)
+      this.announcement = `${this.itemCount} items`;
+    this.onDataChange?.(this.rows.length);
+    this.emit('data-change', { count: this.rows.length });
+    this.requestUpdate();
+  }
+  protected override willUpdate(changes: PropertyValues<this>): void {
+    if (changes.has('keyField') || changes.has('keyFn')) this.reindex();
+    if (
+      changes.has('itemTemplate') ||
+      changes.has('columns') ||
+      changes.has('updateMode')
+    )
+      this.cache.clear();
+    if (
+      (changes.has('filter') ||
+        changes.has('keyField') ||
+        changes.has('keyFn')) &&
+      (this.state === 'loaded' || this.state === 'empty')
+    )
+      this.setState(this.itemCount ? 'loaded' : 'empty', 'filter');
+    if (
+      changes.has('autoLoad') &&
+      this.autoLoad &&
+      this.state === 'idle' &&
+      this.source &&
+      !Array.isArray(this.source)
+    )
+      void this.load();
+  }
+
+  load(): Promise<void> {
+    return this.start(false, this.query);
+  }
+  reload(): Promise<void> {
+    return this.load();
+  }
+  refresh(): Promise<void> {
+    return this.start(
+      this.state === 'loaded' ||
+        this.state === 'empty' ||
+        this.state === 'refreshing',
+      this.query,
+    );
+  }
+  retry(): Promise<void> {
+    if (this.runs.size) return Promise.resolve();
+    return this.start(false, this.lastQuery);
+  }
+  private start(refresh: boolean, query: WarDataViewQuery): Promise<void> {
+    const source = this.source;
+    if (!this.isConnected) return Promise.resolve();
+    if (source == null || Array.isArray(source)) {
+      if (source !== undefined) this.accept(source ?? [], 'load');
+      return Promise.resolve();
+    }
+    if (
+      typeof source === 'object' &&
+      ('subscribe' in source || Symbol.asyncIterator in source)
+    ) {
+      this.bindStream(source);
+      return Promise.resolve();
+    }
+    const savedQuery = { ...query };
+    if (this.concurrency === 'queue') {
+      const generation = this.generation;
+      const epoch = this.queueEpoch;
+      const next = this.queue.then(() => {
+        if (
+          generation === this.generation &&
+          epoch === this.queueEpoch &&
+          this.isConnected
+        )
+          return this.request(source, refresh, savedQuery);
+      });
+      this.queue = next;
+      return next;
+    }
+    if (this.concurrency === 'latest-wins') this.cancel();
+    return this.request(source, refresh, savedQuery);
+  }
+  private async request(
+    source: Promise<WarDataViewItem[]> | WarDataViewProvider,
+    refresh: boolean,
+    query: WarDataViewQuery,
+  ): Promise<void> {
+    const run: RequestRun = {
+      controller: new AbortController(),
+      previous:
+        this.state === 'loaded' || this.state === 'refreshing'
+          ? 'loaded'
+          : this.state === 'empty'
+            ? 'empty'
+            : 'idle',
+    };
+    const signal = run.controller.signal;
+    this.runs.add(run);
+    this.currentSignal = signal;
+    this.lastQuery = query;
+    this.failure = undefined;
+    this.announcement = '';
+    const scrollTop = this.scrollTop;
+    const scrollLeft = this.scrollLeft;
+    this.setState(refresh ? 'refreshing' : 'loading', 'request');
+    const max = Math.max(1, Math.floor(this.retryPolicy.maxAttempts) || 1);
+    try {
+      for (let attempt = 1; attempt <= max; attempt++) {
+        try {
+          const rows = await (typeof source === 'function'
+            ? source({ signal, query })
+            : source);
+          if (signal.aborted || !this.isConnected) return;
+          this.accept(rows, 'resolved');
+          await this.updateComplete;
+          if (refresh && this.preserveScroll) {
+            this.scrollTop = scrollTop;
+            this.scrollLeft = scrollLeft;
+          }
+          return;
+        } catch (cause) {
+          if (signal.aborted || !this.isConnected) return;
+          const error = normalize(cause);
+          this.onError?.(error);
+          this.emit('error', error);
+          const retryable =
+            this.retryPolicy.shouldRetry?.(error) ?? error.retryable;
+          if (attempt === max || !retryable || typeof source !== 'function') {
+            this.fail(error);
+            return;
+          }
+          const delay = this.retryDelay(attempt, cause);
+          this.attempt = attempt + 1;
+          const detail = { attempt: this.attempt, delay, error };
+          this.onRetry?.(detail);
+          this.emit('retry', detail);
+          this.requestUpdate();
+          await new Promise<void>((resolve) => {
+            const finish = () => {
+              clearTimeout(timer);
+              signal.removeEventListener('abort', finish);
+              resolve();
+            };
+            const timer = setTimeout(finish, delay);
+            signal.addEventListener('abort', finish, { once: true });
+            if (signal.aborted) finish();
+          });
+          if (signal.aborted) return;
+        }
+      }
+    } finally {
+      this.runs.delete(run);
+    }
+  }
+  private retryDelay(attempt: number, cause: unknown): number {
+    const policy = this.retryPolicy;
+    const base = Math.max(0, policy.baseDelay ?? 1000);
+    let delay =
+      policy.backoff === 'none'
+        ? 0
+        : base * (policy.backoff === 'exponential' ? 2 ** (attempt - 1) : 1);
+    const jitter =
+      policy.jitter === true
+        ? 0.2
+        : Math.min(1, Math.max(0, policy.jitter || 0));
+    delay *= 1 + (Math.random() * 2 - 1) * jitter;
+    if (
+      cause &&
+      typeof cause === 'object' &&
+      'headers' in cause &&
+      cause.headers instanceof Headers
+    ) {
+      const after = cause.headers.get('Retry-After');
+      if (after) {
+        const ms = Number.isFinite(Number(after))
+          ? Number(after) * 1000
+          : Date.parse(after) - Date.now();
+        if (Number.isFinite(ms)) delay = Math.max(delay, ms);
+      }
+    }
+    return Math.round(delay);
+  }
+  private fail(error: WarDataViewError): void {
+    const initial = !this.rows.length;
+    this.failure = error;
+    this.attempt = 0;
+    if (!this.keepDataOnError) {
+      this.rows = [];
+      this.keyed.clear();
+    }
+    this.setState('error', 'rejected');
+    if (initial)
+      void this.updateComplete.then(() => {
+        if (this.state === 'error' && this.isConnected)
+          this.renderRoot
+            .querySelector<HTMLButtonElement>('[role="alert"] button')
+            ?.focus();
+      });
+  }
+  cancel(): void {
+    this.queueEpoch++;
+    const runs = [...this.runs];
+    this.runs.clear();
+    for (const run of runs) {
+      run.controller.abort();
+      this.onRequestCancelled?.();
+      this.emit('request-cancelled', {});
+    }
+    if (runs.length) {
+      this.attempt = 0;
+      this.setState(runs[0]!.previous, 'cancelled');
+    }
+  }
+  private detachSource(): void {
+    this.generation++;
+    this.cancel();
+    const stop = this.stopStream;
+    this.stopStream = undefined;
+    stop?.();
+    if (this.frame !== undefined) cancelAnimationFrame(this.frame);
+    this.frame = undefined;
+    this.emissions = [];
+    this.paused = false;
+  }
+
+  notifyChanged(keys: WarDataViewKey | readonly WarDataViewKey[]): void {
+    for (const key of typeof keys === 'string' || typeof keys === 'number'
+      ? [keys]
+      : keys) {
+      if (this.keyed.has(key)) this.dirty.add(key);
+      else if (dev()) console.warn('WarDataView unknown key', key);
+    }
+    this.requestUpdate();
+  }
+  setItemField(key: WarDataViewKey, field: string, value: unknown): void {
+    const item = this.keyed.get(key);
+    if (!item) {
+      this.notifyChanged(key);
+      return;
+    }
+    item[field] = value;
+    this.notifyChanged(key);
+    this.reindex();
+  }
+  /** All batches queued before the next animation frame share one render. */
+  batchUpdates(fn: WarDataViewCallback): void {
+    this.batchFrame = true;
+    try {
+      fn();
+    } finally {
+      this.requestUpdate();
+    }
+  }
+  protected override async scheduleUpdate(): Promise<void> {
+    if (this.batchFrame) {
+      await new Promise<void>((resolve) =>
+        requestAnimationFrame(() => resolve()),
+      );
+      this.batchFrame = false;
+    }
+    await super.scheduleUpdate();
+  }
+  addItems(items: WarDataViewItem | WarDataViewItem[]): void {
+    const incoming = Array.isArray(items) ? items : [items];
+    const keys = new Set(this.keyed.keys());
+    const added: WarDataViewKey[] = [];
+    for (const [index, item] of incoming.entries()) {
+      const key = this.key(item, this.rows.length + index);
+      if (keys.has(key)) {
+        if (dev()) throw new Error(`WarDataView duplicate key: ${key}`);
+        continue;
+      }
+      keys.add(key);
+      added.push(key);
+    }
+    const rows =
+      this.insertPosition === 'start'
+        ? [...incoming, ...this.rows]
+        : [...this.rows, ...incoming];
+    this.commitItems(rows, { added, updated: [], removed: [] });
+  }
+  updateItems(
+    items: WarDataViewItem | WarDataViewItem[],
+    replace = false,
+  ): void {
+    const incoming = Array.isArray(items) ? items : [items];
+    const patches = new Map(
+      incoming.map((item, index) => [this.key(item, index), item]),
+    );
+    const updated: WarDataViewKey[] = [];
+    const rows = this.rows.map((item, index) => {
+      const key = this.key(item, index);
+      const patch = patches.get(key);
+      if (!patch) return item;
+      updated.push(key);
+      return replace ? patch : { ...item, ...patch };
+    });
+    this.commitItems(rows, { added: [], updated, removed: [] });
+  }
+  removeItems(
+    input:
+      WarDataViewKey | WarDataViewItem | (WarDataViewKey | WarDataViewItem)[],
+  ): void {
+    const entries = Array.isArray(input) ? input : [input];
+    const keys = new Set(
+      entries.map((entry) =>
+        typeof entry === 'object'
+          ? this.key(entry, this.rows.indexOf(entry))
+          : entry,
+      ),
+    );
+    const removed = [...this.keyed.keys()].filter((key) => keys.has(key));
+    this.commitItems(
+      this.rows.filter((item, index) => !keys.has(this.key(item, index))),
+      { added: [], updated: [], removed },
+    );
+  }
+  upsertItems(items: WarDataViewItem | WarDataViewItem[]): void {
+    const incoming = Array.isArray(items) ? items : [items];
+    const rows = [...this.rows];
+    const positions = new Map(
+      rows.map((item, index) => [this.key(item, index), index]),
+    );
+    const change: WarDataViewItemsChanged = {
+      added: [],
+      updated: [],
+      removed: [],
+    };
+    const added: WarDataViewItem[] = [];
+    for (const item of incoming) {
+      const key = this.key(item, rows.length + added.length);
+      const index = positions.get(key);
+      if (index === undefined) {
+        positions.set(key, rows.length);
+        rows.push(item);
+        added.push(item);
+        change.added.push(key);
+      } else {
+        rows[index] = { ...rows[index], ...item };
+        change.updated.push(key);
+      }
+    }
+    if (this.insertPosition === 'start' && added.length)
+      rows.unshift(...rows.splice(rows.length - added.length));
+    this.commitItems(rows, change);
+  }
+  private commitItems(
+    rows: WarDataViewItem[],
+    change: WarDataViewItemsChanged,
+  ): void {
+    this.accept(rows, 'items');
+    this.onItemsChanged?.(change);
+    this.emit('items-changed', change);
+  }
+
+  pauseStream(): void {
+    this.paused = true;
+  }
+  resumeStream(): void {
+    this.paused = false;
+    this.flushStream();
+  }
+  private flushStream(): void {
+    if (this.paused || !this.isConnected) return;
+    const values = this.emissions.splice(0);
+    for (const value of values) {
+      if (Array.isArray(value)) this.accept(value, 'stream');
+      else {
+        if (value.added?.length) this.addItems(value.added);
+        if (value.updated?.length) this.updateItems(value.updated);
+        if (value.removed?.length) this.removeItems(value.removed);
+        if (this.state === 'loading') this.accept(this.rows, 'stream');
+      }
+    }
+    if (this.streamDone && this.state === 'loading')
+      this.accept([], 'stream-complete');
+  }
+  private bindStream(
+    source: WarDataViewSubscribable | AsyncIterable<WarDataViewEmission>,
+  ): void {
+    this.detachSource();
+    const generation = this.generation;
+    let ended = false;
+    this.streamDone = false;
+    this.setState('loading', 'stream');
+    const active = () =>
+      generation === this.generation && this.isConnected && !ended;
+    const observer: WarDataViewObserver = {
+      next: (value) => {
+        if (!active()) return;
+        if (this.streamMode === 'snapshot') this.emissions = [value];
+        else this.emissions.push(value);
+        if (this.frame === undefined)
+          this.frame = requestAnimationFrame(() => {
+            this.frame = undefined;
+            if (generation === this.generation) this.flushStream();
+          });
+      },
+      error: (cause) => {
+        if (!active()) return;
+        ended = true;
+        this.emissions = [];
+        const error = normalize(cause);
+        this.onStreamError?.(error);
+        this.onError?.(error);
+        this.fail(error);
+      },
+      complete: () => {
+        if (!active()) return;
+        ended = true;
+        this.streamDone = true;
+        this.flushStream();
+        this.onStreamComplete?.();
+      },
+    };
+    try {
+      if ('subscribe' in source) {
+        const subscription = source.subscribe(observer);
+        let disposed = false;
+        const stop = () => {
+          if (disposed) return;
+          disposed = true;
+          ended = true;
+          if (typeof subscription === 'function') subscription();
+          else subscription.unsubscribe();
+        };
+        if (generation !== this.generation || !this.isConnected) stop();
+        else this.stopStream = stop;
+      } else {
+        const iterator = source[Symbol.asyncIterator]();
+        this.stopStream = () => {
+          ended = true;
+          void iterator.return?.().catch(() => undefined);
+        };
+        void (async () => {
+          try {
+            while (active()) {
+              const result = await iterator.next();
+              if (!active()) return;
+              if (result.done) {
+                observer.complete();
+                return;
+              }
+              observer.next(result.value);
+            }
+          } catch (cause) {
+            observer.error(cause);
+          }
+        })();
+      }
+    } catch (cause) {
+      observer.error(cause);
+    }
+  }
+
+  private safeTemplate(
+    template: WarDataViewTemplate,
+  ): WarDataViewTemplateResult {
+    try {
+      return template();
+    } catch {
+      return html`Unable to display this content`;
+    }
+  }
+  private rowContent(
+    key: WarDataViewKey,
+    item: WarDataViewItem,
+    index: number,
+  ): WarDataViewTemplateResult {
+    const cached = this.cache.get(key);
+    const fingerprint = dev() ? snapshot(item) : '';
+    if (cached && cached.item === item && !this.dirty.has(key)) {
+      if (
+        dev() &&
+        this.updateMode === 'immutable' &&
+        cached.snapshot !== fingerprint
+      ) {
+        console.warn(
+          'WarDataView: replace mutated items immutably or use notifyChanged',
+          key,
+        );
+        cached.snapshot = fingerprint;
+      }
+      return cached.template;
+    }
+    this.dirty.delete(key);
+    const template = this.safeTemplate(() => this.itemTemplate(item, index));
+    this.cache.set(key, { item, snapshot: fingerprint, template });
+    this.rowRenderCount.set(key, (this.rowRenderCount.get(key) ?? 0) + 1);
+    this.renderedKeys.push(key);
+    return template;
+  }
+  protected override update(changes: PropertyValues<this>): void {
+    const hadFocus = Boolean(this.shadowRoot?.activeElement);
+    super.update(changes);
+    if (
+      hadFocus &&
+      !this.shadowRoot?.activeElement &&
+      this.focusedKey !== undefined
+    ) {
+      const index = this.visible().findIndex(
+        ([key]) => key === this.focusedKey,
+      );
+      this.renderRoot
+        .querySelectorAll<HTMLElement>('[role="row"][tabindex]')
+        [index]?.focus();
+    }
+  }
+  protected override updated(): void {
+    const rendered = this.renderedKeys.splice(0);
+    if (rendered.length) this.onRowsRendered?.(rendered);
+  }
+  protected override render(): WarDataViewTemplateResult {
+    const busy = this.state === 'loading' || this.state === 'refreshing';
+    const showRows =
+      this.state === 'loaded' ||
+      this.state === 'refreshing' ||
+      (this.state === 'error' && this.keepDataOnError);
+    return html` <div
+        role="grid"
+        aria-label="Data view"
+        aria-rowcount=${this.itemCount + (this.columns.length ? 1 : 0)}
+        aria-colcount=${this.columns.length || 1}
+        aria-busy=${String(busy)}
+      >
+        ${this.columns.length ? html`<div role="row">${this.columns.map((column) => html`<div role="columnheader">${column.label ?? column.field}</div>`)}</div>` : nothing}
+        ${this.state === 'loading' ? html`<div role="status">${this.safeTemplate(this.loadingTemplate)}</div>` : nothing}
+        ${this.state === 'refreshing' ? html`<div aria-hidden="true">${this.safeTemplate(this.refreshIndicator)}</div>` : nothing}
+        ${this.attempt > 1 ? html`<div role="status">Retrying, attempt ${this.attempt} of ${Math.max(1, this.retryPolicy.maxAttempts)}</div>` : nothing}
+        ${this.state === 'empty' ? html`<div role="status">${this.safeTemplate(this.emptyReason === 'filtered' ? (this.noResultsTemplate ?? this.emptyTemplate) : this.emptyTemplate)}</div>` : nothing}
+        ${
+          this.state === 'error' && this.failure
+            ? html`<div role="alert">
+                ${
+                  this.errorTemplate
+                    ? this.safeTemplate(() =>
+                        this.errorTemplate!(this.failure!, () => {
+                          void this.retry();
+                        }),
+                      )
+                    : html`${this.failure.message}<button
+                          @click=${() => {
+                            void this.retry();
+                          }}
+                        >
+                          Retry
+                        </button>`
+                }
+              </div>`
+            : nothing
+        }
+        ${
+          showRows
+            ? repeat(
+                this.visible(),
+                ([key]) => key,
+                ([key, item], index) => html`
+                  <div
+                    role="row"
+                    tabindex="0"
+                    aria-selected=${String(this.selectedKeys.includes(key))}
+                    @focusin=${() => {
+                      this.focusedKey = key;
+                    }}
+                    @keydown=${(event: KeyboardEvent) => {
+                      if (
+                        event.key === 'ArrowDown' ||
+                        event.key === 'ArrowUp' ||
+                        event.key === 'Home' ||
+                        event.key === 'End'
+                      ) {
+                        event.preventDefault();
+                        const rows =
+                          this.renderRoot.querySelectorAll<HTMLElement>(
+                            '[role="row"][tabindex]',
+                          );
+                        const target =
+                          event.key === 'Home'
+                            ? 0
+                            : event.key === 'End'
+                              ? rows.length - 1
+                              : index + (event.key === 'ArrowDown' ? 1 : -1);
+                        rows[
+                          Math.max(0, Math.min(rows.length - 1, target))
+                        ]?.focus();
+                      }
+                      if (event.key === ' ' || event.key === 'Enter') {
+                        event.preventDefault();
+                        this.selectedKeys = this.selectedKeys.includes(key)
+                          ? this.selectedKeys.filter((entry) => entry !== key)
+                          : [...this.selectedKeys, key];
+                      }
+                    }}
+                  >
+                    <div
+                      role="gridcell"
+                      aria-colspan=${this.columns.length || 1}
+                    >
+                      ${this.rowContent(key, item, index)}
+                    </div>
+                  </div>
+                `,
+              )
+            : nothing
+        }
+      </div>
+      <div role="status" aria-live="polite">${this.announcement}</div>`;
+  }
+}
+
+defineWarElement('data-view', WarDataView);
