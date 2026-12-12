@@ -225,6 +225,10 @@ export {
   type CalendarRecurringUpdate as WarCalendarRecurringUpdate,
 } from '../../calendar/editor-rules.js';
 export {
+  calendarEventZoneAria,
+  calendarEventZoneView,
+  type CalendarEventZoneView as WarCalendarEventZoneView,
+  type CalendarZonedEvent as WarCalendarZonedEvent,
   calendarInstantToWall,
   calendarIsValidTimeZone,
   calendarSetDisplayZone,

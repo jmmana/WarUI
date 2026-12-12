@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calendarInstantToWall, calendarSetDisplayZone, calendarZoneAxisLabel, calendarZoneOffsetMinutes, calendarLeadingDays, calendarResolveWeekStart, calendarWeekdayOrder, calendarWeekRange } from './availability.js';
+import { calendarEventZoneAria, calendarEventZoneView, calendarInstantToWall, calendarSetDisplayZone, calendarZoneAxisLabel, calendarZoneOffsetMinutes, calendarLeadingDays, calendarResolveWeekStart, calendarWeekdayOrder, calendarWeekRange } from './availability.js';
 
 describe('first day of the week (CALE-A14-F01)', () => {
   it('option overrides locale; unset uses the locale default', () => {
@@ -37,5 +37,24 @@ describe('display time zone (CALE-A14-F02)', () => {
   it('keeps the previous zone for an invalid id', () => {
     expect(calendarSetDisplayZone('UTC', 'Nope/Zone')).toMatchObject({ zone: 'UTC', changed: false });
     expect(calendarSetDisplayZone('UTC', 'Asia/Tokyo')).toEqual({ zone: 'Asia/Tokyo', changed: true });
+  });
+});
+
+describe('event zone vs display zone (CALE-A14-F03)', () => {
+  it('shows Tokyo 10:00 as 03:00 in Paris during CEST and reports real duration', () => {
+    const start = new Date('2024-06-03T01:00:00Z');
+    const end = new Date('2024-06-03T12:00:00Z');
+    const v = calendarEventZoneView({ start, end, startTimeZone: 'Asia/Tokyo', endTimeZone: 'America/Los_Angeles' }, 'Europe/Paris');
+    expect(v.startWall).toBe('2024-06-03T03:00');
+    expect(v.durationMinutes).toBe(660);
+    expect(v.originalLabel).toBe('10:00 Asia/Tokyo');
+    expect(calendarEventZoneAria(v)).toBe('03:00, originally 10:00 Asia/Tokyo');
+  });
+  it('omits the label when zones match and flags unknown zones', () => {
+    const e = { start: new Date('2024-06-03T01:00:00Z'), end: new Date('2024-06-03T02:00:00Z') };
+    expect(calendarEventZoneView(e, 'Europe/Paris').originalLabel).toBeNull();
+    const bad = calendarEventZoneView({ ...e, startTimeZone: 'Bad/Zone' }, 'Europe/Paris');
+    expect(bad.invalidZone).toBe(true);
+    expect(bad.startWall).toBe('2024-06-03T03:00');
   });
 });

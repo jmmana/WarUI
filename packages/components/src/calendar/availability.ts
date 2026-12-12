@@ -91,3 +91,44 @@ export function calendarSetDisplayZone(previous: string, next: string): { zone: 
   if (!calendarIsValidTimeZone(next)) return { zone: previous, changed: false, warning: `Unknown time zone ${next}` };
   return { zone: next, changed: next !== previous };
 }
+
+export interface CalendarZonedEvent {
+  start: Date;
+  end: Date;
+  startTimeZone?: string;
+  endTimeZone?: string;
+}
+
+export interface CalendarEventZoneView {
+  startWall: string;
+  endWall: string;
+  /** Real elapsed minutes, never the wall-clock difference. */
+  durationMinutes: number;
+  /** Secondary label such as `10:00 Asia/Tokyo`, or null when the zones match the display zone. */
+  originalLabel: string | null;
+  /** Set when an event zone is unknown; the display zone is used instead. */
+  invalidZone: boolean;
+}
+
+/** Renders an event in the display zone while keeping its source zones for tooltips and labels. */
+export function calendarEventZoneView(event: CalendarZonedEvent, displayZone: string, defaultEventZone?: string): CalendarEventZoneView {
+  const pick = (z: string | undefined): string => z ?? defaultEventZone ?? displayZone;
+  const sz = pick(event.startTimeZone);
+  const ez = pick(event.endTimeZone ?? event.startTimeZone);
+  const invalidZone = !calendarIsValidTimeZone(sz) || !calendarIsValidTimeZone(ez);
+  const okS = calendarIsValidTimeZone(sz) ? sz : displayZone;
+  const labelZone = okS !== displayZone ? okS : null;
+  const originalLabel = invalidZone || labelZone === null ? null : `${calendarInstantToWall(event.start, labelZone).slice(11)} ${labelZone}`;
+  return {
+    startWall: calendarInstantToWall(event.start, displayZone),
+    endWall: calendarInstantToWall(event.end, displayZone),
+    durationMinutes: Math.round((event.end.getTime() - event.start.getTime()) / 60_000),
+    originalLabel,
+    invalidZone,
+  };
+}
+
+/** Accessible name addition: display time first, then the original zone time when it differs. */
+export function calendarEventZoneAria(view: CalendarEventZoneView): string {
+  return view.originalLabel === null ? view.startWall.slice(11) : `${view.startWall.slice(11)}, originally ${view.originalLabel}`;
+}
