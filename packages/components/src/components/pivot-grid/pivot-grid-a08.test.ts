@@ -612,7 +612,9 @@ test('PIVO-A08-F20 benchmark harness: seeded data, flags and environment', async
   const el = await grid({ rowVirtualization: false }, many(10));
   const res = await el.runBenchmark(
     'sort',
-    () => el.setFieldSort('r', { order: 'asc' }),
+    () => {
+      el.setFieldSort('r', { order: 'asc' });
+    },
     { seed: 42, iterations: 4, warmup: 1 },
   );
   expect(res.schema).toBe('warpivot-benchmark/1');

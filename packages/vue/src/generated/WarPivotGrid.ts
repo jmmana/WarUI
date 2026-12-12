@@ -7,6 +7,7 @@ import type {
   WarPivotGridCalculatedItem,
   WarPivotGridCellRenderContext,
   WarPivotGridCellRenderer,
+  WarPivotGridCellTarget,
   WarPivotGridClipboardOptions,
   WarPivotGridConditionalA11y,
   WarPivotGridConditionalRule,
@@ -34,6 +35,7 @@ import type {
   WarPivotGridLayoutHistoryOptions,
   WarPivotGridLayoutPersistenceOptions,
   WarPivotGridLayoutPreset,
+  WarPivotGridLoadChildren,
   WarPivotGridMemberFilter,
   WarPivotGridMessages,
   WarPivotGridNullHandling,
@@ -133,6 +135,38 @@ type NativeElement = HTMLElement & {
       }
     | undefined;
   hoverThrottleMs?: number;
+  rowVirtualization?: boolean;
+  columnVirtualization?: boolean;
+  rowHeight?: number;
+  columnWidth?: number;
+  rowBuffer?: number;
+  columnBuffer?: number;
+  adaptiveBuffer?: boolean;
+  viewportHeight?: number;
+  viewportWidth?: number;
+  estimatedRowHeight?: number;
+  rowHeightMode?: 'fixed' | 'measured' | 'callback';
+  getRowHeight?: ((index: number) => number) | undefined;
+  columnWidthCallback?: ((index: number) => number) | undefined;
+  aggregationCache?: boolean;
+  timeSliceMs?: number;
+  lazyBranches?: boolean;
+  loadChildren?: WarPivotGridLoadChildren | undefined;
+  childCountHint?:
+    ((path: readonly string[]) => number | undefined) | undefined;
+  maxConcurrentLoads?: number;
+  loadPriority?: 'fifo' | 'viewportFirst';
+  maxPivotCells?: number | undefined;
+  maxColumnLeaves?: number | undefined;
+  resultGuardMode?: 'warn' | 'block';
+  budgetProfile?: string | undefined;
+  perfInstrumentation?: boolean;
+  deferRenderOnFastScroll?: boolean;
+  fastScrollThreshold?: number;
+  placeholderRenderer?: ((cell: WarPivotGridCellTarget) => string) | undefined;
+  memoryBudgetMB?: number | undefined;
+  labelledBy?: string | undefined;
+  computeMode?: 'main' | 'worker' | 'auto' | undefined;
   exportOptions?: WarPivotGridExportOptions | undefined;
   defaultFormat?: WarPivotGridNumberFormat | undefined;
   emptyCellDisplay?: WarPivotGridEmptyDisplay | undefined;
@@ -414,6 +448,61 @@ export const WarPivotGrid = defineComponent({
       >,
     },
     hoverThrottleMs: Number,
+    rowVirtualization: { type: Boolean, default: undefined },
+    columnVirtualization: { type: Boolean, default: undefined },
+    rowHeight: Number,
+    columnWidth: Number,
+    rowBuffer: Number,
+    columnBuffer: Number,
+    adaptiveBuffer: { type: Boolean, default: undefined },
+    viewportHeight: Number,
+    viewportWidth: Number,
+    estimatedRowHeight: Number,
+    rowHeightMode: {
+      type: null as unknown as PropType<'fixed' | 'measured' | 'callback'>,
+    },
+    getRowHeight: {
+      type: null as unknown as PropType<
+        ((index: number) => number) | undefined
+      >,
+    },
+    columnWidthCallback: {
+      type: null as unknown as PropType<
+        ((index: number) => number) | undefined
+      >,
+    },
+    aggregationCache: { type: Boolean, default: undefined },
+    timeSliceMs: Number,
+    lazyBranches: { type: Boolean, default: undefined },
+    loadChildren: {
+      type: null as unknown as PropType<WarPivotGridLoadChildren | undefined>,
+    },
+    childCountHint: {
+      type: null as unknown as PropType<
+        ((path: readonly string[]) => number | undefined) | undefined
+      >,
+    },
+    maxConcurrentLoads: Number,
+    loadPriority: {
+      type: null as unknown as PropType<'fifo' | 'viewportFirst'>,
+    },
+    maxPivotCells: { type: null as unknown as PropType<number | undefined> },
+    maxColumnLeaves: { type: null as unknown as PropType<number | undefined> },
+    resultGuardMode: { type: null as unknown as PropType<'warn' | 'block'> },
+    budgetProfile: { type: null as unknown as PropType<string | undefined> },
+    perfInstrumentation: { type: Boolean, default: undefined },
+    deferRenderOnFastScroll: { type: Boolean, default: undefined },
+    fastScrollThreshold: Number,
+    placeholderRenderer: {
+      type: null as unknown as PropType<
+        ((cell: WarPivotGridCellTarget) => string) | undefined
+      >,
+    },
+    memoryBudgetMB: { type: null as unknown as PropType<number | undefined> },
+    labelledBy: { type: null as unknown as PropType<string | undefined> },
+    computeMode: {
+      type: null as unknown as PropType<'main' | 'worker' | 'auto' | undefined>,
+    },
     exportOptions: {
       type: null as unknown as PropType<WarPivotGridExportOptions | undefined>,
     },
@@ -686,6 +775,65 @@ export const WarPivotGrid = defineComponent({
         if (props.stateSync !== undefined) node.stateSync = props.stateSync;
         if (props.hoverThrottleMs !== undefined)
           node.hoverThrottleMs = props.hoverThrottleMs;
+        if (props.rowVirtualization !== undefined)
+          node.rowVirtualization = props.rowVirtualization;
+        if (props.columnVirtualization !== undefined)
+          node.columnVirtualization = props.columnVirtualization;
+        if (props.rowHeight !== undefined) node.rowHeight = props.rowHeight;
+        if (props.columnWidth !== undefined)
+          node.columnWidth = props.columnWidth;
+        if (props.rowBuffer !== undefined) node.rowBuffer = props.rowBuffer;
+        if (props.columnBuffer !== undefined)
+          node.columnBuffer = props.columnBuffer;
+        if (props.adaptiveBuffer !== undefined)
+          node.adaptiveBuffer = props.adaptiveBuffer;
+        if (props.viewportHeight !== undefined)
+          node.viewportHeight = props.viewportHeight;
+        if (props.viewportWidth !== undefined)
+          node.viewportWidth = props.viewportWidth;
+        if (props.estimatedRowHeight !== undefined)
+          node.estimatedRowHeight = props.estimatedRowHeight;
+        if (props.rowHeightMode !== undefined)
+          node.rowHeightMode = props.rowHeightMode;
+        if (props.getRowHeight !== undefined)
+          node.getRowHeight = props.getRowHeight;
+        if (props.columnWidthCallback !== undefined)
+          node.columnWidthCallback = props.columnWidthCallback;
+        if (props.aggregationCache !== undefined)
+          node.aggregationCache = props.aggregationCache;
+        if (props.timeSliceMs !== undefined)
+          node.timeSliceMs = props.timeSliceMs;
+        if (props.lazyBranches !== undefined)
+          node.lazyBranches = props.lazyBranches;
+        if (props.loadChildren !== undefined)
+          node.loadChildren = props.loadChildren;
+        if (props.childCountHint !== undefined)
+          node.childCountHint = props.childCountHint;
+        if (props.maxConcurrentLoads !== undefined)
+          node.maxConcurrentLoads = props.maxConcurrentLoads;
+        if (props.loadPriority !== undefined)
+          node.loadPriority = props.loadPriority;
+        if (props.maxPivotCells !== undefined)
+          node.maxPivotCells = props.maxPivotCells;
+        if (props.maxColumnLeaves !== undefined)
+          node.maxColumnLeaves = props.maxColumnLeaves;
+        if (props.resultGuardMode !== undefined)
+          node.resultGuardMode = props.resultGuardMode;
+        if (props.budgetProfile !== undefined)
+          node.budgetProfile = props.budgetProfile;
+        if (props.perfInstrumentation !== undefined)
+          node.perfInstrumentation = props.perfInstrumentation;
+        if (props.deferRenderOnFastScroll !== undefined)
+          node.deferRenderOnFastScroll = props.deferRenderOnFastScroll;
+        if (props.fastScrollThreshold !== undefined)
+          node.fastScrollThreshold = props.fastScrollThreshold;
+        if (props.placeholderRenderer !== undefined)
+          node.placeholderRenderer = props.placeholderRenderer;
+        if (props.memoryBudgetMB !== undefined)
+          node.memoryBudgetMB = props.memoryBudgetMB;
+        if (props.labelledBy !== undefined) node.labelledBy = props.labelledBy;
+        if (props.computeMode !== undefined)
+          node.computeMode = props.computeMode;
         if (props.exportOptions !== undefined)
           node.exportOptions = props.exportOptions;
         if (props.defaultFormat !== undefined)

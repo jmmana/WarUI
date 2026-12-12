@@ -16,6 +16,7 @@ import type {
   WarPivotGridCalculatedItem,
   WarPivotGridCellRenderContext,
   WarPivotGridCellRenderer,
+  WarPivotGridCellTarget,
   WarPivotGridClipboardOptions,
   WarPivotGridConditionalA11y,
   WarPivotGridConditionalRule,
@@ -43,6 +44,7 @@ import type {
   WarPivotGridLayoutHistoryOptions,
   WarPivotGridLayoutPersistenceOptions,
   WarPivotGridLayoutPreset,
+  WarPivotGridLoadChildren,
   WarPivotGridMemberFilter,
   WarPivotGridMessages,
   WarPivotGridNullHandling,
@@ -135,6 +137,38 @@ type NativeElement = HTMLElement & {
       }
     | undefined;
   hoverThrottleMs?: number;
+  rowVirtualization?: boolean;
+  columnVirtualization?: boolean;
+  rowHeight?: number;
+  columnWidth?: number;
+  rowBuffer?: number;
+  columnBuffer?: number;
+  adaptiveBuffer?: boolean;
+  viewportHeight?: number;
+  viewportWidth?: number;
+  estimatedRowHeight?: number;
+  rowHeightMode?: 'fixed' | 'measured' | 'callback';
+  getRowHeight?: ((index: number) => number) | undefined;
+  columnWidthCallback?: ((index: number) => number) | undefined;
+  aggregationCache?: boolean;
+  timeSliceMs?: number;
+  lazyBranches?: boolean;
+  loadChildren?: WarPivotGridLoadChildren | undefined;
+  childCountHint?:
+    ((path: readonly string[]) => number | undefined) | undefined;
+  maxConcurrentLoads?: number;
+  loadPriority?: 'fifo' | 'viewportFirst';
+  maxPivotCells?: number | undefined;
+  maxColumnLeaves?: number | undefined;
+  resultGuardMode?: 'warn' | 'block';
+  budgetProfile?: string | undefined;
+  perfInstrumentation?: boolean;
+  deferRenderOnFastScroll?: boolean;
+  fastScrollThreshold?: number;
+  placeholderRenderer?: ((cell: WarPivotGridCellTarget) => string) | undefined;
+  memoryBudgetMB?: number | undefined;
+  labelledBy?: string | undefined;
+  computeMode?: 'main' | 'worker' | 'auto' | undefined;
   exportOptions?: WarPivotGridExportOptions | undefined;
   defaultFormat?: WarPivotGridNumberFormat | undefined;
   emptyCellDisplay?: WarPivotGridEmptyDisplay | undefined;
@@ -332,6 +366,43 @@ export class WarPivotGrid {
     | undefined
   >();
   readonly hoverThrottleMs = input<number>();
+  readonly rowVirtualization = input<boolean>();
+  readonly columnVirtualization = input<boolean>();
+  readonly rowHeight = input<number>();
+  readonly columnWidth = input<number>();
+  readonly rowBuffer = input<number>();
+  readonly columnBuffer = input<number>();
+  readonly adaptiveBuffer = input<boolean>();
+  readonly viewportHeight = input<number>();
+  readonly viewportWidth = input<number>();
+  readonly estimatedRowHeight = input<number>();
+  readonly rowHeightMode = input<'fixed' | 'measured' | 'callback'>();
+  readonly getRowHeight = input<((index: number) => number) | undefined>();
+  readonly columnWidthCallback = input<
+    ((index: number) => number) | undefined
+  >();
+  readonly aggregationCache = input<boolean>();
+  readonly timeSliceMs = input<number>();
+  readonly lazyBranches = input<boolean>();
+  readonly loadChildren = input<WarPivotGridLoadChildren | undefined>();
+  readonly childCountHint = input<
+    ((path: readonly string[]) => number | undefined) | undefined
+  >();
+  readonly maxConcurrentLoads = input<number>();
+  readonly loadPriority = input<'fifo' | 'viewportFirst'>();
+  readonly maxPivotCells = input<number | undefined>();
+  readonly maxColumnLeaves = input<number | undefined>();
+  readonly resultGuardMode = input<'warn' | 'block'>();
+  readonly budgetProfile = input<string | undefined>();
+  readonly perfInstrumentation = input<boolean>();
+  readonly deferRenderOnFastScroll = input<boolean>();
+  readonly fastScrollThreshold = input<number>();
+  readonly placeholderRenderer = input<
+    ((cell: WarPivotGridCellTarget) => string) | undefined
+  >();
+  readonly memoryBudgetMB = input<number | undefined>();
+  readonly labelledBy = input<string | undefined>();
+  readonly computeMode = input<'main' | 'worker' | 'auto' | undefined>();
   readonly exportOptions = input<WarPivotGridExportOptions | undefined>();
   readonly defaultFormat = input<WarPivotGridNumberFormat | undefined>();
   readonly emptyCellDisplay = input<WarPivotGridEmptyDisplay | undefined>();
@@ -575,6 +646,80 @@ export class WarPivotGrid {
       const hoverThrottleMs = this.hoverThrottleMs();
       if (hoverThrottleMs !== undefined)
         control.hoverThrottleMs = hoverThrottleMs;
+      const rowVirtualization = this.rowVirtualization();
+      if (rowVirtualization !== undefined)
+        control.rowVirtualization = rowVirtualization;
+      const columnVirtualization = this.columnVirtualization();
+      if (columnVirtualization !== undefined)
+        control.columnVirtualization = columnVirtualization;
+      const rowHeight = this.rowHeight();
+      if (rowHeight !== undefined) control.rowHeight = rowHeight;
+      const columnWidth = this.columnWidth();
+      if (columnWidth !== undefined) control.columnWidth = columnWidth;
+      const rowBuffer = this.rowBuffer();
+      if (rowBuffer !== undefined) control.rowBuffer = rowBuffer;
+      const columnBuffer = this.columnBuffer();
+      if (columnBuffer !== undefined) control.columnBuffer = columnBuffer;
+      const adaptiveBuffer = this.adaptiveBuffer();
+      if (adaptiveBuffer !== undefined) control.adaptiveBuffer = adaptiveBuffer;
+      const viewportHeight = this.viewportHeight();
+      if (viewportHeight !== undefined) control.viewportHeight = viewportHeight;
+      const viewportWidth = this.viewportWidth();
+      if (viewportWidth !== undefined) control.viewportWidth = viewportWidth;
+      const estimatedRowHeight = this.estimatedRowHeight();
+      if (estimatedRowHeight !== undefined)
+        control.estimatedRowHeight = estimatedRowHeight;
+      const rowHeightMode = this.rowHeightMode();
+      if (rowHeightMode !== undefined) control.rowHeightMode = rowHeightMode;
+      const getRowHeight = this.getRowHeight();
+      if (getRowHeight !== undefined) control.getRowHeight = getRowHeight;
+      const columnWidthCallback = this.columnWidthCallback();
+      if (columnWidthCallback !== undefined)
+        control.columnWidthCallback = columnWidthCallback;
+      const aggregationCache = this.aggregationCache();
+      if (aggregationCache !== undefined)
+        control.aggregationCache = aggregationCache;
+      const timeSliceMs = this.timeSliceMs();
+      if (timeSliceMs !== undefined) control.timeSliceMs = timeSliceMs;
+      const lazyBranches = this.lazyBranches();
+      if (lazyBranches !== undefined) control.lazyBranches = lazyBranches;
+      const loadChildren = this.loadChildren();
+      if (loadChildren !== undefined) control.loadChildren = loadChildren;
+      const childCountHint = this.childCountHint();
+      if (childCountHint !== undefined) control.childCountHint = childCountHint;
+      const maxConcurrentLoads = this.maxConcurrentLoads();
+      if (maxConcurrentLoads !== undefined)
+        control.maxConcurrentLoads = maxConcurrentLoads;
+      const loadPriority = this.loadPriority();
+      if (loadPriority !== undefined) control.loadPriority = loadPriority;
+      const maxPivotCells = this.maxPivotCells();
+      if (maxPivotCells !== undefined) control.maxPivotCells = maxPivotCells;
+      const maxColumnLeaves = this.maxColumnLeaves();
+      if (maxColumnLeaves !== undefined)
+        control.maxColumnLeaves = maxColumnLeaves;
+      const resultGuardMode = this.resultGuardMode();
+      if (resultGuardMode !== undefined)
+        control.resultGuardMode = resultGuardMode;
+      const budgetProfile = this.budgetProfile();
+      if (budgetProfile !== undefined) control.budgetProfile = budgetProfile;
+      const perfInstrumentation = this.perfInstrumentation();
+      if (perfInstrumentation !== undefined)
+        control.perfInstrumentation = perfInstrumentation;
+      const deferRenderOnFastScroll = this.deferRenderOnFastScroll();
+      if (deferRenderOnFastScroll !== undefined)
+        control.deferRenderOnFastScroll = deferRenderOnFastScroll;
+      const fastScrollThreshold = this.fastScrollThreshold();
+      if (fastScrollThreshold !== undefined)
+        control.fastScrollThreshold = fastScrollThreshold;
+      const placeholderRenderer = this.placeholderRenderer();
+      if (placeholderRenderer !== undefined)
+        control.placeholderRenderer = placeholderRenderer;
+      const memoryBudgetMB = this.memoryBudgetMB();
+      if (memoryBudgetMB !== undefined) control.memoryBudgetMB = memoryBudgetMB;
+      const labelledBy = this.labelledBy();
+      if (labelledBy !== undefined) control.labelledBy = labelledBy;
+      const computeMode = this.computeMode();
+      if (computeMode !== undefined) control.computeMode = computeMode;
       const exportOptions = this.exportOptions();
       if (exportOptions !== undefined) control.exportOptions = exportOptions;
       const defaultFormat = this.defaultFormat();

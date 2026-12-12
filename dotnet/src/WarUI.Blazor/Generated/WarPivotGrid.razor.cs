@@ -71,6 +71,37 @@ public partial class WarPivotGrid : IAsyncDisposable
     [Parameter] public JsonElement? Breadcrumb { get; set; }
     [Parameter] public JsonElement? StateSync { get; set; }
     [Parameter] public double? HoverThrottleMs { get; set; }
+    [Parameter] public bool? RowVirtualization { get; set; }
+    [Parameter] public bool? ColumnVirtualization { get; set; }
+    [Parameter] public double? RowHeight { get; set; }
+    [Parameter] public double? ColumnWidth { get; set; }
+    [Parameter] public double? RowBuffer { get; set; }
+    [Parameter] public double? ColumnBuffer { get; set; }
+    [Parameter] public bool? AdaptiveBuffer { get; set; }
+    [Parameter] public double? ViewportHeight { get; set; }
+    [Parameter] public double? ViewportWidth { get; set; }
+    [Parameter] public double? EstimatedRowHeight { get; set; }
+    [Parameter] public string? RowHeightMode { get; set; }
+    [Parameter] public JsonElement? GetRowHeight { get; set; }
+    [Parameter] public JsonElement? ColumnWidthCallback { get; set; }
+    [Parameter] public bool? AggregationCache { get; set; }
+    [Parameter] public double? TimeSliceMs { get; set; }
+    [Parameter] public bool? LazyBranches { get; set; }
+    [Parameter] public JsonElement? LoadChildren { get; set; }
+    [Parameter] public JsonElement? ChildCountHint { get; set; }
+    [Parameter] public double? MaxConcurrentLoads { get; set; }
+    [Parameter] public string? LoadPriority { get; set; }
+    [Parameter] public JsonElement? MaxPivotCells { get; set; }
+    [Parameter] public JsonElement? MaxColumnLeaves { get; set; }
+    [Parameter] public string? ResultGuardMode { get; set; }
+    [Parameter] public string? BudgetProfile { get; set; }
+    [Parameter] public bool? PerfInstrumentation { get; set; }
+    [Parameter] public bool? DeferRenderOnFastScroll { get; set; }
+    [Parameter] public double? FastScrollThreshold { get; set; }
+    [Parameter] public JsonElement? PlaceholderRenderer { get; set; }
+    [Parameter] public JsonElement? MemoryBudgetMB { get; set; }
+    [Parameter] public string? LabelledBy { get; set; }
+    [Parameter] public string? ComputeMode { get; set; }
     [Parameter] public JsonElement? ExportOptions { get; set; }
     [Parameter] public JsonElement? DefaultFormat { get; set; }
     [Parameter] public JsonElement? EmptyCellDisplay { get; set; }
@@ -176,6 +207,29 @@ public partial class WarPivotGrid : IAsyncDisposable
         ["empty-cell-text"] = EmptyCellText,
         ["locale"] = Locale,
         ["hover-throttle-ms"] = HoverThrottleMs,
+        ["row-virtualization"] = RowVirtualization,
+        ["column-virtualization"] = ColumnVirtualization,
+        ["row-height"] = RowHeight,
+        ["column-width"] = ColumnWidth,
+        ["row-buffer"] = RowBuffer,
+        ["column-buffer"] = ColumnBuffer,
+        ["adaptive-buffer"] = AdaptiveBuffer,
+        ["viewport-height"] = ViewportHeight,
+        ["viewport-width"] = ViewportWidth,
+        ["estimated-row-height"] = EstimatedRowHeight,
+        ["row-height-mode"] = RowHeightMode,
+        ["aggregation-cache"] = AggregationCache,
+        ["time-slice-ms"] = TimeSliceMs,
+        ["lazy-branches"] = LazyBranches,
+        ["max-concurrent-loads"] = MaxConcurrentLoads,
+        ["load-priority"] = LoadPriority,
+        ["result-guard-mode"] = ResultGuardMode,
+        ["budget-profile"] = BudgetProfile,
+        ["perf-instrumentation"] = PerfInstrumentation,
+        ["defer-render-on-fast-scroll"] = DeferRenderOnFastScroll,
+        ["fast-scroll-threshold"] = FastScrollThreshold,
+        ["labelled-by"] = LabelledBy,
+        ["compute-mode"] = ComputeMode,
         ["total-cell-class"] = TotalCellClass,
         ["grand-total-cell-class"] = GrandTotalCellClass,
         ["error-cell-text"] = ErrorCellText,
@@ -300,6 +354,37 @@ public partial class WarPivotGrid : IAsyncDisposable
             ["breadcrumb"] = Breadcrumb,
             ["stateSync"] = StateSync,
             ["hoverThrottleMs"] = HoverThrottleMs,
+            ["rowVirtualization"] = RowVirtualization,
+            ["columnVirtualization"] = ColumnVirtualization,
+            ["rowHeight"] = RowHeight,
+            ["columnWidth"] = ColumnWidth,
+            ["rowBuffer"] = RowBuffer,
+            ["columnBuffer"] = ColumnBuffer,
+            ["adaptiveBuffer"] = AdaptiveBuffer,
+            ["viewportHeight"] = ViewportHeight,
+            ["viewportWidth"] = ViewportWidth,
+            ["estimatedRowHeight"] = EstimatedRowHeight,
+            ["rowHeightMode"] = RowHeightMode,
+            ["getRowHeight"] = GetRowHeight,
+            ["columnWidthCallback"] = ColumnWidthCallback,
+            ["aggregationCache"] = AggregationCache,
+            ["timeSliceMs"] = TimeSliceMs,
+            ["lazyBranches"] = LazyBranches,
+            ["loadChildren"] = LoadChildren,
+            ["childCountHint"] = ChildCountHint,
+            ["maxConcurrentLoads"] = MaxConcurrentLoads,
+            ["loadPriority"] = LoadPriority,
+            ["maxPivotCells"] = MaxPivotCells,
+            ["maxColumnLeaves"] = MaxColumnLeaves,
+            ["resultGuardMode"] = ResultGuardMode,
+            ["budgetProfile"] = BudgetProfile,
+            ["perfInstrumentation"] = PerfInstrumentation,
+            ["deferRenderOnFastScroll"] = DeferRenderOnFastScroll,
+            ["fastScrollThreshold"] = FastScrollThreshold,
+            ["placeholderRenderer"] = PlaceholderRenderer,
+            ["memoryBudgetMB"] = MemoryBudgetMB,
+            ["labelledBy"] = LabelledBy,
+            ["computeMode"] = ComputeMode,
             ["exportOptions"] = ExportOptions,
             ["defaultFormat"] = DefaultFormat,
             ["emptyCellDisplay"] = EmptyCellDisplay,

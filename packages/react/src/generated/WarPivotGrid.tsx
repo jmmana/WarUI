@@ -8,6 +8,7 @@ import type {
   WarPivotGridCalculatedItem,
   WarPivotGridCellRenderContext,
   WarPivotGridCellRenderer,
+  WarPivotGridCellTarget,
   WarPivotGridClipboardOptions,
   WarPivotGridConditionalA11y,
   WarPivotGridConditionalRule,
@@ -35,6 +36,7 @@ import type {
   WarPivotGridLayoutHistoryOptions,
   WarPivotGridLayoutPersistenceOptions,
   WarPivotGridLayoutPreset,
+  WarPivotGridLoadChildren,
   WarPivotGridMemberFilter,
   WarPivotGridMessages,
   WarPivotGridNullHandling,
@@ -135,6 +137,38 @@ type NativeElement = HTMLElement & {
       }
     | undefined;
   hoverThrottleMs?: number;
+  rowVirtualization?: boolean;
+  columnVirtualization?: boolean;
+  rowHeight?: number;
+  columnWidth?: number;
+  rowBuffer?: number;
+  columnBuffer?: number;
+  adaptiveBuffer?: boolean;
+  viewportHeight?: number;
+  viewportWidth?: number;
+  estimatedRowHeight?: number;
+  rowHeightMode?: 'fixed' | 'measured' | 'callback';
+  getRowHeight?: ((index: number) => number) | undefined;
+  columnWidthCallback?: ((index: number) => number) | undefined;
+  aggregationCache?: boolean;
+  timeSliceMs?: number;
+  lazyBranches?: boolean;
+  loadChildren?: WarPivotGridLoadChildren | undefined;
+  childCountHint?:
+    ((path: readonly string[]) => number | undefined) | undefined;
+  maxConcurrentLoads?: number;
+  loadPriority?: 'fifo' | 'viewportFirst';
+  maxPivotCells?: number | undefined;
+  maxColumnLeaves?: number | undefined;
+  resultGuardMode?: 'warn' | 'block';
+  budgetProfile?: string | undefined;
+  perfInstrumentation?: boolean;
+  deferRenderOnFastScroll?: boolean;
+  fastScrollThreshold?: number;
+  placeholderRenderer?: ((cell: WarPivotGridCellTarget) => string) | undefined;
+  memoryBudgetMB?: number | undefined;
+  labelledBy?: string | undefined;
+  computeMode?: 'main' | 'worker' | 'auto' | undefined;
   exportOptions?: WarPivotGridExportOptions | undefined;
   defaultFormat?: WarPivotGridNumberFormat | undefined;
   emptyCellDisplay?: WarPivotGridEmptyDisplay | undefined;
@@ -269,6 +303,37 @@ export interface WarPivotGridProps extends Omit<
   | 'breadcrumb'
   | 'stateSync'
   | 'hoverThrottleMs'
+  | 'rowVirtualization'
+  | 'columnVirtualization'
+  | 'rowHeight'
+  | 'columnWidth'
+  | 'rowBuffer'
+  | 'columnBuffer'
+  | 'adaptiveBuffer'
+  | 'viewportHeight'
+  | 'viewportWidth'
+  | 'estimatedRowHeight'
+  | 'rowHeightMode'
+  | 'getRowHeight'
+  | 'columnWidthCallback'
+  | 'aggregationCache'
+  | 'timeSliceMs'
+  | 'lazyBranches'
+  | 'loadChildren'
+  | 'childCountHint'
+  | 'maxConcurrentLoads'
+  | 'loadPriority'
+  | 'maxPivotCells'
+  | 'maxColumnLeaves'
+  | 'resultGuardMode'
+  | 'budgetProfile'
+  | 'perfInstrumentation'
+  | 'deferRenderOnFastScroll'
+  | 'fastScrollThreshold'
+  | 'placeholderRenderer'
+  | 'memoryBudgetMB'
+  | 'labelledBy'
+  | 'computeMode'
   | 'exportOptions'
   | 'defaultFormat'
   | 'emptyCellDisplay'
@@ -432,6 +497,38 @@ export interface WarPivotGridProps extends Omit<
       }
     | undefined;
   hoverThrottleMs?: number;
+  rowVirtualization?: boolean;
+  columnVirtualization?: boolean;
+  rowHeight?: number;
+  columnWidth?: number;
+  rowBuffer?: number;
+  columnBuffer?: number;
+  adaptiveBuffer?: boolean;
+  viewportHeight?: number;
+  viewportWidth?: number;
+  estimatedRowHeight?: number;
+  rowHeightMode?: 'fixed' | 'measured' | 'callback';
+  getRowHeight?: ((index: number) => number) | undefined;
+  columnWidthCallback?: ((index: number) => number) | undefined;
+  aggregationCache?: boolean;
+  timeSliceMs?: number;
+  lazyBranches?: boolean;
+  loadChildren?: WarPivotGridLoadChildren | undefined;
+  childCountHint?:
+    ((path: readonly string[]) => number | undefined) | undefined;
+  maxConcurrentLoads?: number;
+  loadPriority?: 'fifo' | 'viewportFirst';
+  maxPivotCells?: number | undefined;
+  maxColumnLeaves?: number | undefined;
+  resultGuardMode?: 'warn' | 'block';
+  budgetProfile?: string | undefined;
+  perfInstrumentation?: boolean;
+  deferRenderOnFastScroll?: boolean;
+  fastScrollThreshold?: number;
+  placeholderRenderer?: ((cell: WarPivotGridCellTarget) => string) | undefined;
+  memoryBudgetMB?: number | undefined;
+  labelledBy?: string | undefined;
+  computeMode?: 'main' | 'worker' | 'auto' | undefined;
   exportOptions?: WarPivotGridExportOptions | undefined;
   defaultFormat?: WarPivotGridNumberFormat | undefined;
   emptyCellDisplay?: WarPivotGridEmptyDisplay | undefined;
@@ -582,6 +679,37 @@ export const WarPivotGrid = forwardRef<HTMLElement, WarPivotGridProps>(
       breadcrumb,
       stateSync,
       hoverThrottleMs,
+      rowVirtualization,
+      columnVirtualization,
+      rowHeight,
+      columnWidth,
+      rowBuffer,
+      columnBuffer,
+      adaptiveBuffer,
+      viewportHeight,
+      viewportWidth,
+      estimatedRowHeight,
+      rowHeightMode,
+      getRowHeight,
+      columnWidthCallback,
+      aggregationCache,
+      timeSliceMs,
+      lazyBranches,
+      loadChildren,
+      childCountHint,
+      maxConcurrentLoads,
+      loadPriority,
+      maxPivotCells,
+      maxColumnLeaves,
+      resultGuardMode,
+      budgetProfile,
+      perfInstrumentation,
+      deferRenderOnFastScroll,
+      fastScrollThreshold,
+      placeholderRenderer,
+      memoryBudgetMB,
+      labelledBy,
+      computeMode,
       exportOptions,
       defaultFormat,
       emptyCellDisplay,
@@ -747,6 +875,47 @@ export const WarPivotGrid = forwardRef<HTMLElement, WarPivotGridProps>(
       if (breadcrumb !== undefined) node.breadcrumb = breadcrumb;
       if (stateSync !== undefined) node.stateSync = stateSync;
       if (hoverThrottleMs !== undefined) node.hoverThrottleMs = hoverThrottleMs;
+      if (rowVirtualization !== undefined)
+        node.rowVirtualization = rowVirtualization;
+      if (columnVirtualization !== undefined)
+        node.columnVirtualization = columnVirtualization;
+      if (rowHeight !== undefined) node.rowHeight = rowHeight;
+      if (columnWidth !== undefined) node.columnWidth = columnWidth;
+      if (rowBuffer !== undefined) node.rowBuffer = rowBuffer;
+      if (columnBuffer !== undefined) node.columnBuffer = columnBuffer;
+      if (adaptiveBuffer !== undefined) node.adaptiveBuffer = adaptiveBuffer;
+      if (viewportHeight !== undefined) node.viewportHeight = viewportHeight;
+      if (viewportWidth !== undefined) node.viewportWidth = viewportWidth;
+      if (estimatedRowHeight !== undefined)
+        node.estimatedRowHeight = estimatedRowHeight;
+      if (rowHeightMode !== undefined) node.rowHeightMode = rowHeightMode;
+      if (getRowHeight !== undefined) node.getRowHeight = getRowHeight;
+      if (columnWidthCallback !== undefined)
+        node.columnWidthCallback = columnWidthCallback;
+      if (aggregationCache !== undefined)
+        node.aggregationCache = aggregationCache;
+      if (timeSliceMs !== undefined) node.timeSliceMs = timeSliceMs;
+      if (lazyBranches !== undefined) node.lazyBranches = lazyBranches;
+      if (loadChildren !== undefined) node.loadChildren = loadChildren;
+      if (childCountHint !== undefined) node.childCountHint = childCountHint;
+      if (maxConcurrentLoads !== undefined)
+        node.maxConcurrentLoads = maxConcurrentLoads;
+      if (loadPriority !== undefined) node.loadPriority = loadPriority;
+      if (maxPivotCells !== undefined) node.maxPivotCells = maxPivotCells;
+      if (maxColumnLeaves !== undefined) node.maxColumnLeaves = maxColumnLeaves;
+      if (resultGuardMode !== undefined) node.resultGuardMode = resultGuardMode;
+      if (budgetProfile !== undefined) node.budgetProfile = budgetProfile;
+      if (perfInstrumentation !== undefined)
+        node.perfInstrumentation = perfInstrumentation;
+      if (deferRenderOnFastScroll !== undefined)
+        node.deferRenderOnFastScroll = deferRenderOnFastScroll;
+      if (fastScrollThreshold !== undefined)
+        node.fastScrollThreshold = fastScrollThreshold;
+      if (placeholderRenderer !== undefined)
+        node.placeholderRenderer = placeholderRenderer;
+      if (memoryBudgetMB !== undefined) node.memoryBudgetMB = memoryBudgetMB;
+      if (labelledBy !== undefined) node.labelledBy = labelledBy;
+      if (computeMode !== undefined) node.computeMode = computeMode;
       if (exportOptions !== undefined) node.exportOptions = exportOptions;
       if (defaultFormat !== undefined) node.defaultFormat = defaultFormat;
       if (emptyCellDisplay !== undefined)
