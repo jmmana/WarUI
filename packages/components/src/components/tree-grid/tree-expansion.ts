@@ -125,7 +125,7 @@ export class TreeExpansion {
 
   private focusId: string | undefined;
   private focusChain: string[] = [];
-  private focusField: string | undefined;
+  focusField: string | undefined;
   private rows: TreeRow[] = [];
   private previousKeys = new Set<string>();
   private enter = new Set<string>();
@@ -140,7 +140,7 @@ export class TreeExpansion {
   private highlighted: string | undefined;
   private bulk: { cancelled: boolean; inflight: Set<string> } | undefined;
   private listeners: [string, EventListener][] = [];
-  private hadFocus = false;
+  hadFocus = false;
 
   constructor(private readonly grid: WarTreeGrid) {
     Object.assign(grid, {
@@ -374,22 +374,27 @@ export class TreeExpansion {
     this.previousKeys = keys;
     this.rows = rows;
     if (this.focusId && !keys.has(this.focusId)) {
-      // The focused row went away: the nearest visible ancestor takes focus.
-      const next = this.focusChain.find((id) => keys.has(id));
+      // The focused row went away: the configured strategy picks the next one.
+      const next =
+        this.grid.a11y.recover(this.focusId, rows, this.focusChain) ??
+        this.focusChain.find((id) => keys.has(id));
       this.focusId = next ?? rows.find((r) => r.kind === 'node')?.key;
       if (this.hadFocus && this.focusId) this.focusRow(this.focusId);
     } else if (!this.focusId)
       this.focusId = rows.find((r) => r.kind === 'node')?.key;
+    this.grid.a11y.noteRows(rows);
   }
 
   focusedId(): string | undefined {
     return this.focusId;
   }
   tabIndexFor(id: string): number {
-    return id === this.focusId && this.grid.focusMode !== 'cell' ? 0 : -1;
+    return id === this.focusId && this.grid.a11y.focusMode() !== 'cell'
+      ? 0
+      : -1;
   }
   cellTabIndex(id: string, field: string): number {
-    if (this.grid.focusMode !== 'cell') return -1;
+    if (this.grid.a11y.focusMode() !== 'cell') return -1;
     return id === this.focusId &&
       field === (this.focusField ?? this.grid.treeField)
       ? 0
@@ -540,7 +545,7 @@ export class TreeExpansion {
     );
   }
 
-  private setFocus(id: string | undefined, field?: string): void {
+  setFocus(id: string | undefined, field?: string): void {
     this.focusId = id;
     this.hadFocus = true;
     if (field) this.focusField = field;
@@ -661,7 +666,7 @@ export class TreeExpansion {
         return;
       default:
     }
-    const rtl = getComputedStyle(this.grid).direction === 'rtl';
+    const rtl = this.grid.a11y.isRtl();
     const forward = event.key === (rtl ? 'ArrowLeft' : 'ArrowRight');
     const backward = event.key === (rtl ? 'ArrowRight' : 'ArrowLeft');
     if (!forward && !backward) return;
@@ -699,7 +704,7 @@ export class TreeExpansion {
         `.row[data-key="${CSS.escape(key)}"]`,
       );
       const cell =
-        this.grid.focusMode === 'cell'
+        this.grid.a11y.focusMode() === 'cell'
           ? row?.querySelector<HTMLElement>(
               `.cell[data-field="${CSS.escape(this.focusField ?? '')}"]`,
             )

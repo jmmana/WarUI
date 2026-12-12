@@ -37,6 +37,11 @@ import {
   type TreeSelectionProps,
 } from './tree-selection.js';
 import { TreeEditing, type TreeEditingProps } from './tree-editing.js';
+import {
+  TreeA11y,
+  type TreeA11yProps,
+  type TreeNavigationMode,
+} from './tree-a11y.js';
 import { TreeServer, type TreeServerProps } from './tree-server.js';
 import {
   TreeIo,
@@ -243,6 +248,7 @@ export class WarTreeGrid extends WarElement {
     ...TreeRows.properties,
     ...TreeScale.properties,
     ...TreeServer.properties,
+    ...TreeA11y.properties,
     ...TreeIo.properties,
     ...TreeImport.properties,
     ...TreePrint.properties,
@@ -277,6 +283,7 @@ export class WarTreeGrid extends WarElement {
   readonly rowx: TreeRows;
   readonly scale: TreeScale;
   readonly server: TreeServer;
+  readonly a11y: TreeA11y;
   readonly io: TreeIo;
   readonly importer: TreeImport;
   readonly printer: TreePrint;
@@ -329,6 +336,7 @@ export class WarTreeGrid extends WarElement {
     this.rowx = new TreeRows(this);
     this.scale = new TreeScale(this);
     this.server = new TreeServer(this);
+    this.a11y = new TreeA11y(this);
     this.io = new TreeIo(this);
     this.importer = new TreeImport(this);
     this.printer = new TreePrint(this, this.io);
@@ -349,6 +357,7 @@ export class WarTreeGrid extends WarElement {
     this.scale.sync(changed);
     this.server.sync(changed);
     this.viewState.sync(changed);
+    this.a11y.sync(changed);
     if (changed.has('dataSource')) this.subscribeSource();
     const serverMode = this.rowModel === 'server';
     if (serverMode) {
@@ -405,6 +414,7 @@ export class WarTreeGrid extends WarElement {
     this.scale.dispose();
     this.server.dispose();
     this.io.dispose();
+    this.a11y.dispose();
     this.viewState.dispose();
     this.sourceCancelled = true;
     this.unsubscribe?.();
@@ -805,6 +815,7 @@ export class WarTreeGrid extends WarElement {
     id: string,
     source: 'api' | 'keyboard' | 'pointer' | 'reveal' = 'api',
   ): boolean | Promise<boolean> {
+    if (!this.a11y.expandRowChecked(id)) return false;
     return this.model.setExpanded(id, true, source);
   }
   collapseRow(
@@ -1038,7 +1049,64 @@ export class WarTreeGrid extends WarElement {
     return this.editUi.cancelRow(id);
   }
   focusCell(id: string, column: string): boolean {
-    return this.editUi.focusCell(id, column);
+    if (this.editUi.focusCell(id, column)) {
+      this.expansion.setFocus(id, column);
+      this.emit('cell-focus', { rowId: id, colId: column, source: 'api' });
+      return true;
+    }
+    return this.a11y.focusCell(id, column);
+  }
+  get focusedCell() {
+    return this.a11y.focusedCell;
+  }
+  setNavigationMode(mode: TreeNavigationMode): void {
+    this.a11y.setNavigationMode(mode);
+  }
+  announce(
+    message: string,
+    politeness: 'polite' | 'assertive' = 'polite',
+  ): void {
+    this.a11y.say(message, 'custom', politeness);
+  }
+  getRowAriaAttributes(id: string) {
+    return this.a11y.getRowAriaAttributes(id);
+  }
+  getAccessibilityTree() {
+    return this.a11y.getAccessibilityTree();
+  }
+  get expandedRowIds(): string[] {
+    return this.a11y.expandedRowIds;
+  }
+  openKeyboardHelp(): void {
+    this.a11y.openKeyboardHelp();
+  }
+  closeKeyboardHelp(): void {
+    this.a11y.closeKeyboardHelp();
+  }
+  getKeyBindings() {
+    return this.a11y.getKeyBindings();
+  }
+  moveRow(
+    id: string,
+    targetId: string,
+    position?: 'before' | 'after' | 'inside',
+  ) {
+    return this.a11y.moveRow(id, targetId, position);
+  }
+  getMoveAvailability(
+    id: string,
+    action: 'up' | 'down' | 'indent' | 'outdent',
+  ) {
+    return this.a11y.getMoveAvailability(id, action);
+  }
+  get effectiveMotion() {
+    return this.a11y.effectiveMotion();
+  }
+  runA11yAudit(options?: Parameters<TreeA11y['runA11yAudit']>[0]) {
+    return this.a11y.runA11yAudit(options);
+  }
+  exportA11yReport(format?: 'json' | 'csv' | 'markdown') {
+    return this.a11y.exportA11yReport(format);
   }
   getPendingChanges() {
     return this.edit.getPendingChanges();
@@ -1222,6 +1290,7 @@ export class WarTreeGrid extends WarElement {
   };
   private onGridKey = (event: KeyboardEvent): void => {
     if (
+      this.a11y.onKeydown(event) ||
       this.rowx.onKeydown(event) ||
       this.scale.onKeydown(event) ||
       this.dnd.onKeydown(event) ||
@@ -1420,6 +1489,8 @@ export class WarTreeGrid extends WarElement {
     this.server.endRender();
     this.server.autoLoadMore();
     this.viewState.afterUpdate();
+    this.a11y.update();
+    this.a11y.afterUpdate();
   }
 
   protected override render(): TemplateResult {
@@ -1474,8 +1545,10 @@ export class WarTreeGrid extends WarElement {
           class="grid"
           part="grid"
           role="treegrid"
-          aria-label=${this.label}
-          aria-rowcount=${rows.length + 1 + (this.filterRow ? 1 : 0) + pinTop.length + pinBottom.length}
+          aria-label=${this.a11y.gridLabel()}
+          aria-description=${this.a11y.describedBy() ?? nothing}
+          aria-multiselectable=${this.a11y.multiselectable() ?? nothing}
+          aria-rowcount=${this.a11y.rowCountAttr(rows.length + (this.filterRow ? 1 : 0) + pinTop.length + pinBottom.length, 1)}
           aria-colcount=${leaves.length}
           style=${cssomStyle({
             '--_cols': template,
@@ -1530,29 +1603,31 @@ export class WarTreeGrid extends WarElement {
                 </div>`
               : nothing
           }
-          <div
-            role="presentation"
-            data-top
-            style=${cssomStyle({ 'block-size': `${heights.offset(first)}px` })}
-          ></div>
-          ${repeat(
-            shown,
-            (r) => r.key,
-            (r, i) =>
-              this.renderRow(
-                r,
-                leaves,
-                widths,
-                first + i + rowBase + pinTop.length,
-                r.key.startsWith('ctx:') ? 'context' : undefined,
-              ),
-          )}
-          <div
-            role="presentation"
-            style=${cssomStyle({
-              'block-size': `${Math.max(0, heights.total - heights.offset(last))}px`,
-            })}
-          ></div>
+          <div class="rg" role="rowgroup" part="body">
+            <div
+              role="presentation"
+              data-top
+              style=${cssomStyle({ 'block-size': `${heights.offset(first)}px` })}
+            ></div>
+            ${repeat(
+              shown,
+              (r) => r.key,
+              (r, i) =>
+                this.renderRow(
+                  r,
+                  leaves,
+                  widths,
+                  first + i + rowBase + pinTop.length,
+                  r.key.startsWith('ctx:') ? 'context' : undefined,
+                ),
+            )}
+            <div
+              role="presentation"
+              style=${cssomStyle({
+                'block-size': `${Math.max(0, heights.total - heights.offset(last))}px`,
+              })}
+            ></div>
+          </div>
           ${this.server.renderStatus()}
           ${
             rows.length === 0 &&
@@ -1591,7 +1666,7 @@ export class WarTreeGrid extends WarElement {
         ${ui.chooserOpen ? this.renderChooser() : nothing}
         ${this.queryUi.renderMenu(leaves, widths)}
       </div>
-      ${this.dnd.renderPreview()}${this.dnd.renderLive()}${this.editUi.renderBar()}${this.selection.renderSummary()}${this.selection.renderPager()}${this.queryUi.renderLive()}${this.selection.renderLive()}${this.rowx.renderLive()}${this.io.renderLive()}
+      ${this.dnd.renderPreview()}${this.dnd.renderLive()}${this.editUi.renderBar()}${this.selection.renderSummary()}${this.selection.renderPager()}${this.queryUi.renderLive()}${this.selection.renderLive()}${this.rowx.renderLive()}${this.io.renderLive()}${this.a11y.renderLive()}${this.a11y.renderHelp()}
     `;
     void rtl;
   }
@@ -2170,7 +2245,7 @@ export class WarTreeGrid extends WarElement {
           } ${agg ? rx.aggregateClasses(leaf.def) : ''} ${rules.cls} ${
             mg ? 'merged-' + mg.role : ''
           }"
-          role=${isTree && num ? 'rowheader' : 'gridcell'}
+          role=${(isTree && num) || leaf.id === this.a11y.rowHeaderField() ? 'rowheader' : 'gridcell'}
           part="cell"
           aria-colindex=${i + 1}
           aria-colspan=${span > 1 ? String(span) : nothing}
@@ -2287,10 +2362,10 @@ export class WarTreeGrid extends WarElement {
         })}
         data-region=${region ?? nothing}
         data-pinned=${pinSide ?? nothing}
-        aria-description=${rr.description ?? nothing}
+        aria-description=${rr.description ?? this.a11y.rowDescription(row) ?? nothing}
         tabindex=${region === 'context' || region === 'sticky' ? '-1' : this.expansion.tabIndexFor(node.id)}
-        aria-level=${row.level}
-        aria-setsize=${row.setsize}
+        aria-level=${this.a11y.levelOf(row)}
+        aria-setsize=${this.a11y.setsizeOf(row)}
         aria-posinset=${row.posinset}
         aria-rowindex=${index}
         aria-expanded=${expandable ? String(open) : nothing}
@@ -2304,7 +2379,7 @@ export class WarTreeGrid extends WarElement {
         data-active-match=${activeMatch ? '' : nothing}
         aria-selected=${selOn ? String(checked) : nothing}
         aria-busy=${s.loadState === 'loading' ? 'true' : nothing}
-        aria-label=${s.filler ? this.fillerLabel(node) : nothing}
+        aria-label=${s.filler ? this.fillerLabel(node) : (this.a11y.rowLabel(row) ?? nothing)}
       >
         ${cells}${this.dnd.renderIndicator(node.id)}
       </div>
@@ -2405,6 +2480,7 @@ export interface WarTreeGrid
     TreeScaleProps,
     TreeServerProps,
     TreeIoProps,
+    TreeA11yProps,
     TreeStateProps {
   importOptions?: TreeImportOptions;
   printOptions?: TreePrintOptions;
