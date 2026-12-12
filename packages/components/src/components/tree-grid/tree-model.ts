@@ -1131,7 +1131,17 @@ export class TreeModel {
     const hook = (this.opt as Rec)[
       open ? 'beforeRowExpand' : 'beforeRowCollapse'
     ] as ((d: typeof detail) => unknown) | undefined;
-    const verdict = hook?.(detail);
+    const guard = (this.opt as Rec)['guard'] as
+      | ((kind: string, d: unknown, key: string) => boolean | Promise<boolean>)
+      | undefined;
+    const gv = guard?.(open ? 'expand' : 'collapse', detail, node.id);
+    const own = hook?.(detail);
+    const verdict =
+      gv === undefined || gv === true
+        ? own
+        : gv === false
+          ? false
+          : Promise.resolve(gv).then((ok) => (ok === false ? false : own));
     if (verdict && typeof (verdict as Promise<unknown>).then === 'function')
       return (verdict as Promise<unknown>).then((v) =>
         v === false

@@ -383,6 +383,40 @@ export const treeSpecsA13: Record<string, TreeSpec> = {
   'TREE-A13-F10': [
     'Cancellable Before-Events',
     'Locked rows cannot be selected, and the reason is shown as a tooltip. A collapse waits on the dialog: confirming collapses and cancelling leaves the row open. A vetoed sort leaves the header indicator unchanged.',
+    {
+      data: treeGenerate(10, 3),
+      props: {
+        defaultExpandDepth: 1,
+        columns: [{ field: 'name' }, { field: 'id' }],
+        defaultExpandDepth: 0,
+        guardTimeoutMs: 2000,
+        onBeforeExpand: (e) => {
+          e.waitUntil(
+            new Promise((resolve) => setTimeout(() => resolve(true), 400)),
+          );
+        },
+      },
+      actions: {
+        'Expand first (deferred)': (el) => {
+          el.api.expandNode(el.getRootNodes()[0].id);
+        },
+        'Expand silently': (el) => {
+          el.api.expandNode(el.getRootNodes()[1].id, { silent: true });
+        },
+        'Block expand': (el) => {
+          el.onBeforeExpand = (e) => e.preventDefault();
+        },
+        'Allow expand': (el) => {
+          el.onBeforeExpand = undefined;
+        },
+        'Block sort': (el) => {
+          el.onBeforeSortChange = (e) => e.preventDefault();
+        },
+      },
+      events: ['war-before-row-expand', 'war-row-expand'],
+      state: (el) =>
+        JSON.stringify({ expanded: el.getExpansionState().expanded }),
+    },
   ],
   'TREE-A13-F11': [
     'Context Menu',

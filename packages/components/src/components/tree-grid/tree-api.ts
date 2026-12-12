@@ -389,19 +389,27 @@ export class TreeApi {
   }
 
   // ------------------------------------------------------------ expansion
-  expandNode(key: string): boolean {
-    return this.live('expandNode') && this.setOpen(key, true);
+  expandNode(key: string, options?: { silent?: boolean }): boolean {
+    return this.live('expandNode') && this.setOpen(key, true, options?.silent);
   }
-  collapseNode(key: string): boolean {
-    return this.live('collapseNode') && this.setOpen(key, false);
+  collapseNode(key: string, options?: { silent?: boolean }): boolean {
+    return this.live('collapseNode') && this.setOpen(key, false, options?.silent);
   }
-  toggleNode(key: string): boolean {
-    return this.live('toggleNode') && this.setOpen(key, !this.isExpanded(key));
+  toggleNode(key: string, options?: { silent?: boolean }): boolean {
+    return (
+      this.live('toggleNode') &&
+      this.setOpen(key, !this.isExpanded(key), options?.silent)
+    );
   }
-  private setOpen(key: string, open: boolean): boolean {
+  private setOpen(key: string, open: boolean, silent = false): boolean {
     const node = this.grid.getNodeById(key);
     if (!node) return false;
-    void this.grid.model.setExpanded(key, open, 'api');
+    if (silent) this.state.silentDepth++;
+    try {
+      void this.grid.model.setExpanded(key, open, 'api');
+    } finally {
+      if (silent) this.state.silentDepth--;
+    }
     return this.isExpanded(key);
   }
   isExpanded(key: string): boolean {
@@ -538,7 +546,22 @@ export interface RowDataUpdate {
   source: 'transaction' | 'setRowData';
 }
 
+/** What an onBefore* handler receives. */
+export interface TreeBeforeEvent<T = unknown> {
+  readonly detail: T;
+  readonly defaultPrevented: boolean;
+  preventDefault(): void;
+  /** Defers the action until the promise settles; a rejection or false cancels. */
+  waitUntil(promise: Promise<boolean | void>): void;
+}
+
 export interface TreeApiProps {
+  onBeforeExpand?: (event: TreeBeforeEvent) => void;
+  onBeforeCollapse?: (event: TreeBeforeEvent) => void;
+  onBeforeSelect?: (event: TreeBeforeEvent) => void;
+  onBeforeEditStart?: (event: TreeBeforeEvent) => void;
+  onBeforeSortChange?: (event: TreeBeforeEvent) => void;
+  guardTimeoutMs?: number;
   onAnyEvent?: (event: TreeGridEvent) => void;
   onRowDataUpdated?: (summary: RowDataUpdate) => void;
   onEditStart?: (detail: EditCommitDetail) => void;
@@ -581,6 +604,12 @@ export class TreeApiState {
     editSwitchBehavior: { attribute: 'edit-switch-behavior' },
     onRowDataUpdated: { attribute: false },
     onAnyEvent: { attribute: false },
+    onBeforeExpand: { attribute: false },
+    onBeforeCollapse: { attribute: false },
+    onBeforeSelect: { attribute: false },
+    onBeforeEditStart: { attribute: false },
+    onBeforeSortChange: { attribute: false },
+    guardTimeoutMs: { attribute: 'guard-timeout-ms', type: Number },
     onReady: { attribute: false },
     onScrollChange: { attribute: false },
     apiRef: { attribute: false },
@@ -599,6 +628,11 @@ export class TreeApiState {
   private warnedSwitch = new Set<string>();
 
   constructor(private readonly grid: WarTreeGrid) {
+    (grid.model.opt as Record<string, unknown>)['guard'] = (
+      kind: Parameters<TreeApiState['guard']>[0],
+      detail: unknown,
+      key?: string,
+    ) => this.guard(kind, detail, key);
     grid.addEventListener('war-expansion-state-change', (e) => {
       if (this.applying) return;
       const d = (
@@ -739,6 +773,85 @@ export class TreeApiState {
         : 'independent';
     if (changed.has('getRowKey') && this.g.getRowKey && !this.grid.getRowId)
       this.grid.getRowId = (row) => this.g.getRowKey!(row);
+  }
+
+  private pendingGuards = new Map<string, Promise<unknown>>();
+  silentDepth = 0;
+  /**
+   * Runs the onBefore* handler of an action. Returns false when it was
+   * prevented, a promise when a handler deferred it with waitUntil.
+   */
+  guard(
+    kind: 'expand' | 'collapse' | 'select' | 'editStart' | 'sortChange',
+    detail: unknown,
+    key = '*',
+  ): boolean | Promise<boolean> {
+    if (this.silentDepth > 0) return true;
+    const prop = (
+      {
+        expand: 'onBeforeExpand',
+        collapse: 'onBeforeCollapse',
+        select: 'onBeforeSelect',
+        editStart: 'onBeforeEditStart',
+        sortChange: 'onBeforeSortChange',
+      } as const
+    )[kind];
+    const handler = this.g[prop];
+    if (!handler) return true;
+    const run = (): boolean | Promise<boolean> => {
+      let prevented = false;
+      const waits: Promise<boolean | void>[] = [];
+      const event: TreeBeforeEvent = {
+        detail,
+        get defaultPrevented() {
+          return prevented;
+        },
+        preventDefault: () => {
+          prevented = true;
+        },
+        waitUntil: (p) => void waits.push(p),
+      };
+      try {
+        handler(event);
+      } catch (error) {
+        console.error(error);
+      }
+      if (prevented) return false;
+      if (!waits.length) return true;
+      const limit = this.g.guardTimeoutMs;
+      const all = Promise.all(waits).then(
+        (r) => r.every((v) => v !== false),
+        () => false,
+      );
+      if (!limit) return all;
+      return Promise.race([
+        all,
+        new Promise<boolean>((resolve) =>
+          setTimeout(() => {
+            devWarn('war-tree-grid', `${prop} timed out after ${limit} ms; cancelled`, true);
+            resolve(false);
+          }, limit),
+        ),
+      ]);
+    };
+    const id = `${kind}|${key}`;
+    const before = this.pendingGuards.get(id);
+    if (!before) {
+      const first = run();
+      if (first instanceof Promise) {
+        const done = first.finally(() => {
+          if (this.pendingGuards.get(id) === done) this.pendingGuards.delete(id);
+        });
+        this.pendingGuards.set(id, done);
+      }
+      return first;
+    }
+    const next = before.then(run, run);
+    const done = next.finally(() => {
+      if (this.pendingGuards.get(id) === done) this.pendingGuards.delete(id);
+    });
+    this.pendingGuards.set(id, done);
+    return next;
   }
 
   readonly log: TreeGridEvent[] = [];

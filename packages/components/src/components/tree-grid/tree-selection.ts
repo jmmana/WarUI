@@ -463,7 +463,14 @@ export class TreeSelection {
     if (emit && !this.fire('selection-changing', detail, true)) return false;
     if (cancelled) return false;
     const hook = this.g.beforeSelectionChange;
-    const verdict = hook ? hook(detail) : true;
+    const own = hook ? hook(detail) : true;
+    const gv = this.grid.apiState.guard('select', detail);
+    const verdict =
+      gv === true
+        ? own
+        : gv === false
+          ? false
+          : Promise.resolve(gv).then((ok) => (ok === false ? false : own));
     const summary = () => this.getSelectionSummary();
     const apply = () => {
       this.inc = next.inc;

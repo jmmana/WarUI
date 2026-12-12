@@ -111,6 +111,7 @@ export class TreeEditingUi {
     const old = ed.valueAt(id, col);
     const detail = { ...this.base(id, col), oldValue: old, newValue: old };
     if (!ed.fire('before-edit-start', detail, true)) return false;
+    if (this.grid.apiState.guard('editStart', detail, id) !== true) return false;
     this.returnFocus = undefined;
     ed.cell = { id, col };
     ed.drafts.set(ck(id, col), initial !== undefined ? initial : old);

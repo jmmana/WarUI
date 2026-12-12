@@ -501,3 +501,78 @@ test('TREE-A13-F09 the catalogue documents every event with payload, source, tim
   const el = await grid();
   expect(el.api.getEventCatalogue()).toBe(TREE_EVENT_CATALOGUE);
 });
+
+// ------------------------------------------------------------------ A13-F10
+test('TREE-A13-F10 preventDefault stops expand, collapse and sort and no after-event fires', async () => {
+  const after = vi.fn();
+  const el = await grid({
+    defaultExpandDepth: 0,
+    onBeforeExpand: (e: any) => e.preventDefault(),
+    onBeforeSortChange: (e: any) => e.preventDefault(),
+  });
+  el.addEventListener('war-row-expand', after);
+  el.addEventListener('war-sort-changed', after);
+  el.api.expandNode('a');
+  await treeClickToggle(el, 'a');
+  expect(exp(el)).toEqual([]);
+  el.setSortModel([{ colId: 'name', sort: 'desc' }]);
+  expect(el.getSortModel()).toEqual([]);
+  expect(after).not.toHaveBeenCalled();
+  el.onBeforeExpand = undefined;
+  el.api.expandNode('a');
+  expect(exp(el)).toEqual(['a']);
+  el.onBeforeCollapse = (e: any) => e.preventDefault();
+  el.api.collapseNode('a');
+  expect(exp(el)).toEqual(['a']);
+});
+test('TREE-A13-F10 waitUntil defers the action; a rejection or false cancels; silent skips guards', async () => {
+  let release!: (v: boolean) => void;
+  const el = await grid({
+    defaultExpandDepth: 0,
+    onBeforeExpand: (e: any) => e.waitUntil(new Promise<boolean>((r) => (release = r))),
+  });
+  el.api.expandNode('a');
+  expect(exp(el)).toEqual([]);
+  release(true);
+  await treeDelay(5);
+  expect(exp(el)).toEqual(['a']);
+  el.onBeforeExpand = (e: any) => e.waitUntil(Promise.resolve(false));
+  el.api.expandNode('b');
+  await treeDelay(5);
+  expect(exp(el)).toEqual(['a']);
+  el.onBeforeExpand = (e: any) => e.waitUntil(Promise.reject(new Error('no')));
+  el.api.expandNode('b');
+  await treeDelay(5);
+  expect(exp(el)).toEqual(['a']);
+  el.onBeforeExpand = (e: any) => e.preventDefault();
+  el.api.expandNode('b', { silent: true });
+  expect(exp(el)).toEqual(['a', 'b']);
+});
+test('TREE-A13-F10 selection and edit-start are guarded; a hung guard times out; same-node guards run in order', async () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const el = await grid({ selectionMode: 'multiple', columns: [{ field: 'name', editable: true }], editMode: 'cell', onBeforeSelect: (e: any) => e.preventDefault(), onBeforeEditStart: (e: any) => e.preventDefault() });
+  el.api.selectNode('a');
+  expect(el.getSelectedKeys()).toEqual([]);
+  expect(el.api.startEdit('a', 'name')).toBe(false);
+  const hung = await grid({ defaultExpandDepth: 0, guardTimeoutMs: 20, onBeforeExpand: (e: any) => e.waitUntil(new Promise(() => {})) });
+  hung.api.expandNode('a');
+  await treeDelay(60);
+  expect(exp(hung)).toEqual([]);
+  expect(warn.mock.calls.flat().join(' ')).toMatch(/timed out/);
+  const order: string[] = [];
+  let n = 0;
+  const seq = await grid({
+    defaultExpandDepth: 0,
+    onBeforeExpand: (e: any) => {
+      const id = ++n;
+      order.push(`start${id}`);
+      e.waitUntil(treeDelay(id === 1 ? 20 : 1).then(() => { order.push(`end${id}`); }));
+    },
+  });
+  seq.api.expandNode('a');
+  seq.api.toggleNode('a');
+  seq.api.toggleNode('a');
+  await treeDelay(80);
+  expect(order.slice(0, 2)).toEqual(['start1', 'end1']);
+  warn.mockRestore();
+});

@@ -488,6 +488,7 @@ export class TreeQuery {
     if (JSON.stringify(next) === JSON.stringify(previous)) return false;
     const detail = { sortModel: next, previous, source };
     if (!this.fire('sort-changing', detail, true)) return false;
+    if (this.grid.apiState.guard('sortChange', detail) !== true) return false;
     if (this.g.controlledSort && source === 'user') {
       this.fire('sort-changed', {
         ...detail,
