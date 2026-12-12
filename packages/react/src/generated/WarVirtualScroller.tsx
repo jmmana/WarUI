@@ -6,6 +6,7 @@ import type {
   WarVirtualScrollerEasing,
   WarVirtualScrollerFetchRange,
   WarVirtualScrollerGroupBy,
+  WarVirtualScrollerItemContext,
   WarVirtualScrollerSizes,
   WarVirtualScrollerStore,
 } from '@warlockcode/warui';
@@ -328,8 +329,38 @@ type NativeElement = HTMLElement & {
   minTargetSize?: number;
   customScrollbar?: boolean;
   selectionIndicator?: 'background' | 'checkmark' | 'both';
+  skin?: 'default' | 'none';
+  headless?: boolean;
+  themeTokens?: Record<string, string> | null;
+  itemClass?:
+    | ((
+        item: unknown,
+        index: number,
+        state: {
+          focused: boolean;
+          selected: boolean;
+          active: boolean;
+          scrolling: boolean;
+        },
+      ) => string | string[] | null)
+    | null;
+  viewportClass?: string;
+  classPrefix?: string;
+  scrollbar?: 'native' | 'overlay' | 'auto' | null;
+  scrollbarVisibility?: 'always' | 'hover' | 'scrolling';
+  positioning?: 'absolute' | 'transform';
+  devDiagnostics?: boolean;
+  styleInjection?: 'constructable' | 'link' | 'none';
+  styleHref?: string;
+  itemTemplate?:
+    | ((context: WarVirtualScrollerItemContext) => TemplateResult | string)
+    | null;
+  loaderPosition?: 'end' | 'start';
   reorderKeyboardShortcut?: 'space' | 'ctrl-arrow' | 'alt-arrow' | null;
   activeCell?: [number, number];
+  density?: 'compact' | 'comfortable' | 'spacious';
+  motion?: 'auto' | 'reduce' | 'full';
+  theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
   label?: string;
   locale?: string;
   messages?: Record<string, string> | null;
@@ -351,14 +382,11 @@ type NativeElement = HTMLElement & {
   textAlternative?: 'sr-only' | 'visible' | 'hidden';
   keymap?: Record<string, string> | null;
   showKeymap?: boolean;
-  motion?: 'auto' | 'reduce' | 'full';
   forcedColors?: 'auto' | 'active';
   touchTargets?: 'auto' | 'large';
-  theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
   brand?: string;
   palette?: string;
   size?: 'sm' | 'md' | 'lg';
-  density?: 'compact' | 'comfortable' | 'spacious';
   fontScale?: number | null;
   nonce?: string;
   adapter?: ((source: never) => unknown) | null;
@@ -630,8 +658,25 @@ export interface WarVirtualScrollerProps extends Omit<
   | 'minTargetSize'
   | 'customScrollbar'
   | 'selectionIndicator'
+  | 'skin'
+  | 'headless'
+  | 'themeTokens'
+  | 'itemClass'
+  | 'viewportClass'
+  | 'classPrefix'
+  | 'scrollbar'
+  | 'scrollbarVisibility'
+  | 'positioning'
+  | 'devDiagnostics'
+  | 'styleInjection'
+  | 'styleHref'
+  | 'itemTemplate'
+  | 'loaderPosition'
   | 'reorderKeyboardShortcut'
   | 'activeCell'
+  | 'density'
+  | 'motion'
+  | 'theme'
   | 'label'
   | 'locale'
   | 'messages'
@@ -653,14 +698,11 @@ export interface WarVirtualScrollerProps extends Omit<
   | 'textAlternative'
   | 'keymap'
   | 'showKeymap'
-  | 'motion'
   | 'forcedColors'
   | 'touchTargets'
-  | 'theme'
   | 'brand'
   | 'palette'
   | 'size'
-  | 'density'
   | 'fontScale'
   | 'nonce'
   | 'adapter'
@@ -983,8 +1025,38 @@ export interface WarVirtualScrollerProps extends Omit<
   minTargetSize?: number;
   customScrollbar?: boolean;
   selectionIndicator?: 'background' | 'checkmark' | 'both';
+  skin?: 'default' | 'none';
+  headless?: boolean;
+  themeTokens?: Record<string, string> | null;
+  itemClass?:
+    | ((
+        item: unknown,
+        index: number,
+        state: {
+          focused: boolean;
+          selected: boolean;
+          active: boolean;
+          scrolling: boolean;
+        },
+      ) => string | string[] | null)
+    | null;
+  viewportClass?: string;
+  classPrefix?: string;
+  scrollbar?: 'native' | 'overlay' | 'auto' | null;
+  scrollbarVisibility?: 'always' | 'hover' | 'scrolling';
+  positioning?: 'absolute' | 'transform';
+  devDiagnostics?: boolean;
+  styleInjection?: 'constructable' | 'link' | 'none';
+  styleHref?: string;
+  itemTemplate?:
+    | ((context: WarVirtualScrollerItemContext) => TemplateResult | string)
+    | null;
+  loaderPosition?: 'end' | 'start';
   reorderKeyboardShortcut?: 'space' | 'ctrl-arrow' | 'alt-arrow' | null;
   activeCell?: [number, number];
+  density?: 'compact' | 'comfortable' | 'spacious';
+  motion?: 'auto' | 'reduce' | 'full';
+  theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
   label?: string;
   locale?: string;
   messages?: Record<string, string> | null;
@@ -1006,14 +1078,11 @@ export interface WarVirtualScrollerProps extends Omit<
   textAlternative?: 'sr-only' | 'visible' | 'hidden';
   keymap?: Record<string, string> | null;
   showKeymap?: boolean;
-  motion?: 'auto' | 'reduce' | 'full';
   forcedColors?: 'auto' | 'active';
   touchTargets?: 'auto' | 'large';
-  theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
   brand?: string;
   palette?: string;
   size?: 'sm' | 'md' | 'lg';
-  density?: 'compact' | 'comfortable' | 'spacious';
   fontScale?: number | null;
   nonce?: string;
   adapter?: ((source: never) => unknown) | null;
@@ -1291,8 +1360,25 @@ export const WarVirtualScroller = forwardRef<
     minTargetSize,
     customScrollbar,
     selectionIndicator,
+    skin,
+    headless,
+    themeTokens,
+    itemClass,
+    viewportClass,
+    classPrefix,
+    scrollbar,
+    scrollbarVisibility,
+    positioning,
+    devDiagnostics,
+    styleInjection,
+    styleHref,
+    itemTemplate,
+    loaderPosition,
     reorderKeyboardShortcut,
     activeCell,
+    density,
+    motion,
+    theme,
     label,
     locale,
     messages,
@@ -1314,14 +1400,11 @@ export const WarVirtualScroller = forwardRef<
     textAlternative,
     keymap,
     showKeymap,
-    motion,
     forcedColors,
     touchTargets,
-    theme,
     brand,
     palette,
     size,
-    density,
     fontScale,
     nonce,
     adapter,
@@ -1674,9 +1757,27 @@ export const WarVirtualScroller = forwardRef<
     if (customScrollbar !== undefined) node.customScrollbar = customScrollbar;
     if (selectionIndicator !== undefined)
       node.selectionIndicator = selectionIndicator;
+    if (skin !== undefined) node.skin = skin;
+    if (headless !== undefined) node.headless = headless;
+    if (themeTokens !== undefined) node.themeTokens = themeTokens;
+    if (itemClass !== undefined) node.itemClass = itemClass;
+    if (viewportClass !== undefined) node.viewportClass = viewportClass;
+    if (classPrefix !== undefined) node.classPrefix = classPrefix;
+    if (scrollbar !== undefined) node.scrollbar = scrollbar;
+    if (scrollbarVisibility !== undefined)
+      node.scrollbarVisibility = scrollbarVisibility;
+    if (positioning !== undefined) node.positioning = positioning;
+    if (devDiagnostics !== undefined) node.devDiagnostics = devDiagnostics;
+    if (styleInjection !== undefined) node.styleInjection = styleInjection;
+    if (styleHref !== undefined) node.styleHref = styleHref;
+    if (itemTemplate !== undefined) node.itemTemplate = itemTemplate;
+    if (loaderPosition !== undefined) node.loaderPosition = loaderPosition;
     if (reorderKeyboardShortcut !== undefined)
       node.reorderKeyboardShortcut = reorderKeyboardShortcut;
     if (activeCell !== undefined) node.activeCell = activeCell;
+    if (density !== undefined) node.density = density;
+    if (motion !== undefined) node.motion = motion;
+    if (theme !== undefined) node.theme = theme;
     if (label !== undefined) node.label = label;
     if (locale !== undefined) node.locale = locale;
     if (messages !== undefined) node.messages = messages;
@@ -1698,14 +1799,11 @@ export const WarVirtualScroller = forwardRef<
     if (textAlternative !== undefined) node.textAlternative = textAlternative;
     if (keymap !== undefined) node.keymap = keymap;
     if (showKeymap !== undefined) node.showKeymap = showKeymap;
-    if (motion !== undefined) node.motion = motion;
     if (forcedColors !== undefined) node.forcedColors = forcedColors;
     if (touchTargets !== undefined) node.touchTargets = touchTargets;
-    if (theme !== undefined) node.theme = theme;
     if (brand !== undefined) node.brand = brand;
     if (palette !== undefined) node.palette = palette;
     if (size !== undefined) node.size = size;
-    if (density !== undefined) node.density = density;
     if (fontScale !== undefined) node.fontScale = fontScale;
     if (nonce !== undefined) node.nonce = nonce;
     if (adapter !== undefined) node.adapter = adapter;

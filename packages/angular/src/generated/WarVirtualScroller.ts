@@ -14,6 +14,7 @@ import type {
   WarVirtualScrollerEasing,
   WarVirtualScrollerFetchRange,
   WarVirtualScrollerGroupBy,
+  WarVirtualScrollerItemContext,
   WarVirtualScrollerSizes,
   WarVirtualScrollerStore,
 } from '@warlockcode/warui';
@@ -328,8 +329,38 @@ type NativeElement = HTMLElement & {
   minTargetSize?: number;
   customScrollbar?: boolean;
   selectionIndicator?: 'background' | 'checkmark' | 'both';
+  skin?: 'default' | 'none';
+  headless?: boolean;
+  themeTokens?: Record<string, string> | null;
+  itemClass?:
+    | ((
+        item: unknown,
+        index: number,
+        state: {
+          focused: boolean;
+          selected: boolean;
+          active: boolean;
+          scrolling: boolean;
+        },
+      ) => string | string[] | null)
+    | null;
+  viewportClass?: string;
+  classPrefix?: string;
+  scrollbar?: 'native' | 'overlay' | 'auto' | null;
+  scrollbarVisibility?: 'always' | 'hover' | 'scrolling';
+  positioning?: 'absolute' | 'transform';
+  devDiagnostics?: boolean;
+  styleInjection?: 'constructable' | 'link' | 'none';
+  styleHref?: string;
+  itemTemplate?:
+    | ((context: WarVirtualScrollerItemContext) => TemplateResult | string)
+    | null;
+  loaderPosition?: 'end' | 'start';
   reorderKeyboardShortcut?: 'space' | 'ctrl-arrow' | 'alt-arrow' | null;
   activeCell?: [number, number];
+  density?: 'compact' | 'comfortable' | 'spacious';
+  motion?: 'auto' | 'reduce' | 'full';
+  theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
   label?: string;
   locale?: string;
   messages?: Record<string, string> | null;
@@ -351,14 +382,11 @@ type NativeElement = HTMLElement & {
   textAlternative?: 'sr-only' | 'visible' | 'hidden';
   keymap?: Record<string, string> | null;
   showKeymap?: boolean;
-  motion?: 'auto' | 'reduce' | 'full';
   forcedColors?: 'auto' | 'active';
   touchTargets?: 'auto' | 'large';
-  theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
   brand?: string;
   palette?: string;
   size?: 'sm' | 'md' | 'lg';
-  density?: 'compact' | 'comfortable' | 'spacious';
   fontScale?: number | null;
   nonce?: string;
   adapter?: ((source: never) => unknown) | null;
@@ -740,10 +768,41 @@ export class WarVirtualScroller {
   readonly minTargetSize = input<number>();
   readonly customScrollbar = input<boolean>();
   readonly selectionIndicator = input<'background' | 'checkmark' | 'both'>();
+  readonly skin = input<'default' | 'none'>();
+  readonly headless = input<boolean>();
+  readonly themeTokens = input<Record<string, string> | null>();
+  readonly itemClass = input<
+    | ((
+        item: unknown,
+        index: number,
+        state: {
+          focused: boolean;
+          selected: boolean;
+          active: boolean;
+          scrolling: boolean;
+        },
+      ) => string | string[] | null)
+    | null
+  >();
+  readonly viewportClass = input<string>();
+  readonly classPrefix = input<string>();
+  readonly scrollbar = input<'native' | 'overlay' | 'auto' | null>();
+  readonly scrollbarVisibility = input<'always' | 'hover' | 'scrolling'>();
+  readonly positioning = input<'absolute' | 'transform'>();
+  readonly devDiagnostics = input<boolean>();
+  readonly styleInjection = input<'constructable' | 'link' | 'none'>();
+  readonly styleHref = input<string>();
+  readonly itemTemplate = input<
+    ((context: WarVirtualScrollerItemContext) => TemplateResult | string) | null
+  >();
+  readonly loaderPosition = input<'end' | 'start'>();
   readonly reorderKeyboardShortcut = input<
     'space' | 'ctrl-arrow' | 'alt-arrow' | null
   >();
   readonly activeCell = input<[number, number]>();
+  readonly density = input<'compact' | 'comfortable' | 'spacious'>();
+  readonly motion = input<'auto' | 'reduce' | 'full'>();
+  readonly theme = input<'auto' | 'light' | 'dark' | 'high-contrast'>();
   readonly label = input<string>();
   readonly locale = input<string>();
   readonly messages = input<Record<string, string> | null>();
@@ -765,14 +824,11 @@ export class WarVirtualScroller {
   readonly textAlternative = input<'sr-only' | 'visible' | 'hidden'>();
   readonly keymap = input<Record<string, string> | null>();
   readonly showKeymap = input<boolean>();
-  readonly motion = input<'auto' | 'reduce' | 'full'>();
   readonly forcedColors = input<'auto' | 'active'>();
   readonly touchTargets = input<'auto' | 'large'>();
-  readonly theme = input<'auto' | 'light' | 'dark' | 'high-contrast'>();
   readonly brand = input<string>();
   readonly palette = input<string>();
   readonly size = input<'sm' | 'md' | 'lg'>();
-  readonly density = input<'compact' | 'comfortable' | 'spacious'>();
   readonly fontScale = input<number | null>();
   readonly nonce = input<string>();
   readonly adapter = input<((source: never) => unknown) | null>();
@@ -1395,11 +1451,46 @@ export class WarVirtualScroller {
       const selectionIndicator = this.selectionIndicator();
       if (selectionIndicator !== undefined)
         control.selectionIndicator = selectionIndicator;
+      const skin = this.skin();
+      if (skin !== undefined) control.skin = skin;
+      const headless = this.headless();
+      if (headless !== undefined) control.headless = headless;
+      const themeTokens = this.themeTokens();
+      if (themeTokens !== undefined) control.themeTokens = themeTokens;
+      const itemClass = this.itemClass();
+      if (itemClass !== undefined) control.itemClass = itemClass;
+      const viewportClass = this.viewportClass();
+      if (viewportClass !== undefined) control.viewportClass = viewportClass;
+      const classPrefix = this.classPrefix();
+      if (classPrefix !== undefined) control.classPrefix = classPrefix;
+      const scrollbar = this.scrollbar();
+      if (scrollbar !== undefined) control.scrollbar = scrollbar;
+      const scrollbarVisibility = this.scrollbarVisibility();
+      if (scrollbarVisibility !== undefined)
+        control.scrollbarVisibility = scrollbarVisibility;
+      const positioning = this.positioning();
+      if (positioning !== undefined) control.positioning = positioning;
+      const devDiagnostics = this.devDiagnostics();
+      if (devDiagnostics !== undefined) control.devDiagnostics = devDiagnostics;
+      const styleInjection = this.styleInjection();
+      if (styleInjection !== undefined) control.styleInjection = styleInjection;
+      const styleHref = this.styleHref();
+      if (styleHref !== undefined) control.styleHref = styleHref;
+      const itemTemplate = this.itemTemplate();
+      if (itemTemplate !== undefined) control.itemTemplate = itemTemplate;
+      const loaderPosition = this.loaderPosition();
+      if (loaderPosition !== undefined) control.loaderPosition = loaderPosition;
       const reorderKeyboardShortcut = this.reorderKeyboardShortcut();
       if (reorderKeyboardShortcut !== undefined)
         control.reorderKeyboardShortcut = reorderKeyboardShortcut;
       const activeCell = this.activeCell();
       if (activeCell !== undefined) control.activeCell = activeCell;
+      const density = this.density();
+      if (density !== undefined) control.density = density;
+      const motion = this.motion();
+      if (motion !== undefined) control.motion = motion;
+      const theme = this.theme();
+      if (theme !== undefined) control.theme = theme;
       const label = this.label();
       if (label !== undefined) control.label = label;
       const locale = this.locale();
@@ -1444,22 +1535,16 @@ export class WarVirtualScroller {
       if (keymap !== undefined) control.keymap = keymap;
       const showKeymap = this.showKeymap();
       if (showKeymap !== undefined) control.showKeymap = showKeymap;
-      const motion = this.motion();
-      if (motion !== undefined) control.motion = motion;
       const forcedColors = this.forcedColors();
       if (forcedColors !== undefined) control.forcedColors = forcedColors;
       const touchTargets = this.touchTargets();
       if (touchTargets !== undefined) control.touchTargets = touchTargets;
-      const theme = this.theme();
-      if (theme !== undefined) control.theme = theme;
       const brand = this.brand();
       if (brand !== undefined) control.brand = brand;
       const palette = this.palette();
       if (palette !== undefined) control.palette = palette;
       const size = this.size();
       if (size !== undefined) control.size = size;
-      const density = this.density();
-      if (density !== undefined) control.density = density;
       const fontScale = this.fontScale();
       if (fontScale !== undefined) control.fontScale = fontScale;
       const nonce = this.nonce();

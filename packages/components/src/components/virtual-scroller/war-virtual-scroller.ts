@@ -4,6 +4,12 @@ import { defineWarElement } from '../../base/registration.js';
 import { WarKitElement } from '../../base/war-kit-element.js';
 import { VirtualAxis } from '@warlockcode/warui-core';
 import { virtualScrollerStyles } from './virtual-scroller-styles.js';
+import { virtualScrollerSkinStyles } from './virtual-scroller-skin.js';
+import * as theming from './virtual-scroller-theme.js';
+import {
+  virtualScrollerDensities,
+  virtualScrollerSizeTokens,
+} from './virtual-scroller-theme.js';
 import {
   virtualScrollerEditable,
   virtualScrollerLanguageIsRtl,
@@ -67,6 +73,23 @@ export interface WarVirtualScrollerRange {
   visibleEnd: number;
 }
 
+/** What an item template receives on every render. */
+export interface WarVirtualScrollerItemContext {
+  item: unknown;
+  index: number;
+  isFocused: boolean;
+  isSelected: boolean;
+  isScrolling: boolean;
+}
+
+/** One rendered item as a headless consumer sees it. */
+export interface WarVirtualScrollerVirtualItem {
+  index: number;
+  start: number;
+  size: number;
+  key: unknown;
+}
+
 /** A saved scroll position that survives remounts and data changes. */
 export interface WarVirtualScrollerState {
   offset: number;
@@ -122,9 +145,17 @@ export class WarVirtualScroller extends WarKitElement {
     history: virtualScrollerHistoryStore,
   };
 
+  /** The token manifest, theme builder and skin sheet, for tools and docs. */
+  static readonly theming = {
+    ...theming,
+    skinCss: virtualScrollerSkinStyles.cssText,
+    styleCss: virtualScrollerStyles.cssText,
+  };
+
   static override styles = [
     WarKitElement.styles as never,
     virtualScrollerStyles,
+    virtualScrollerSkinStyles,
   ];
 
   static override properties = {
@@ -409,6 +440,22 @@ export class WarVirtualScroller extends WarKitElement {
     customScrollbar: { type: Boolean, attribute: 'custom-scrollbar' },
     selectionIndicator: { attribute: 'selection-indicator', reflect: true },
     reorderKeyboardShortcut: { attribute: 'reorder-keyboard-shortcut' },
+    skin: { reflect: true },
+    motion: { reflect: true },
+    headless: { type: Boolean, reflect: true },
+    theme: { reflect: true },
+    themeTokens: { attribute: false },
+    itemClass: { attribute: false },
+    viewportClass: { attribute: 'viewport-class' },
+    classPrefix: { attribute: 'class-prefix' },
+    scrollbar: { reflect: true },
+    scrollbarVisibility: { attribute: 'scrollbar-visibility', reflect: true },
+    positioning: {},
+    devDiagnostics: { type: Boolean, attribute: 'dev-diagnostics' },
+    styleInjection: { attribute: 'style-injection' },
+    styleHref: { attribute: 'style-href' },
+    itemTemplate: { attribute: false },
+    loaderPosition: { attribute: 'loader-position' },
   };
 
   declare items: unknown[] | null;
@@ -724,6 +771,33 @@ export class WarVirtualScroller extends WarKitElement {
   declare minTargetSize: number;
   declare customScrollbar: boolean;
   declare selectionIndicator: 'background' | 'checkmark' | 'both';
+  declare skin: 'default' | 'none';
+  declare headless: boolean;
+  declare themeTokens: Record<string, string> | null;
+  declare itemClass:
+    | ((
+        item: unknown,
+        index: number,
+        state: {
+          focused: boolean;
+          selected: boolean;
+          active: boolean;
+          scrolling: boolean;
+        },
+      ) => string | string[] | null)
+    | null;
+  declare viewportClass: string;
+  declare classPrefix: string;
+  declare scrollbar: 'native' | 'overlay' | 'auto' | null;
+  declare scrollbarVisibility: 'always' | 'hover' | 'scrolling';
+  declare positioning: 'absolute' | 'transform';
+  declare devDiagnostics: boolean;
+  declare styleInjection: 'constructable' | 'link' | 'none';
+  declare styleHref: string;
+  declare itemTemplate:
+    | ((context: WarVirtualScrollerItemContext) => TemplateResult | string)
+    | null;
+  declare loaderPosition: 'end' | 'start';
   declare reorderKeyboardShortcut: 'space' | 'ctrl-arrow' | 'alt-arrow' | null;
 
   private readonly uid = `war-vs-${nextId++}`;
@@ -1024,6 +1098,21 @@ export class WarVirtualScroller extends WarKitElement {
     this.customScrollbar = false;
     this.selectionIndicator = 'background';
     this.reorderKeyboardShortcut = null;
+    (this as unknown as { density: string }).density = 'standard';
+    this.skin = 'default';
+    this.headless = false;
+    this.themeTokens = null;
+    this.itemClass = null;
+    this.viewportClass = '';
+    this.classPrefix = 'war-vs';
+    this.scrollbar = null;
+    this.scrollbarVisibility = 'always';
+    this.positioning = 'absolute';
+    this.devDiagnostics = false;
+    this.styleInjection = 'constructable';
+    this.styleHref = '';
+    this.itemTemplate = null;
+    this.loaderPosition = 'end';
   }
 
   /** The number of items in the list. */
@@ -1992,6 +2081,10 @@ export class WarVirtualScroller extends WarKitElement {
 
   private reduced(): boolean {
     const set = this.reducedMotion;
+    const motion = this.motion as string;
+    if (motion === 'reduced' || motion === 'reduce' || motion === 'none')
+      return true;
+    if (motion === 'full') return false;
     if (set === 'always') return true;
     if (set === 'never' || !this.respectReducedMotion) return false;
     if (set === true) return true;
@@ -2697,6 +2790,7 @@ export class WarVirtualScroller extends WarKitElement {
       }, 120);
     }
     this.send('scroll', { offset });
+    this.markScrolling();
     this.positionSettle();
     this.edges();
     if (this.restoreKey) {
@@ -3155,6 +3249,7 @@ export class WarVirtualScroller extends WarKitElement {
       this.applyInitial();
       this.send('ready', { offset: this.scrollOffset });
     }
+    this.themeUpdated(changed);
     this.jumpEdges();
     this.trackSticky();
     this.placeInteraction(changed);
@@ -3405,7 +3500,18 @@ export class WarVirtualScroller extends WarKitElement {
             viewport -
             (axis.offset(count) - axis.offset(index)),
         );
-      node.style.setProperty(mainStart, `${start}px`);
+      if (this.positioning === 'transform') {
+        node.style.setProperty(mainStart, '0px');
+        node.style.setProperty(
+          'transform',
+          vertical
+            ? `translateY(${start}px)`
+            : `translateX(${rtl && !logical ? -start : start}px)`,
+        );
+      } else {
+        node.style.setProperty(mainStart, `${start}px`);
+        node.style.removeProperty('transform');
+      }
       if (this.tree)
         node.style.setProperty(
           'padding-inline-start',
@@ -5616,7 +5722,11 @@ export class WarVirtualScroller extends WarKitElement {
         );
       }
       return this.skeleton
-        ? html`<span class="skeleton" aria-hidden="true"></span>`
+        ? html`<span
+            class="skeleton"
+            part="placeholder"
+            aria-hidden="true"
+          ></span>`
         : (this.renderPlaceholder?.({ index: i }) ?? `Loading ${i + 1}`);
     }
     if (fast) return this.renderPlaceholder?.({ index: i }) ?? '';
@@ -5624,6 +5734,14 @@ export class WarVirtualScroller extends WarKitElement {
     if (row?.kind === 'header') return this.headerContent(row, false);
     if (row?.kind === 'footer') return this.footerContent(row);
     if (row && this.tree) return this.nodeContent(row, i);
+    if (this.itemTemplate)
+      return this.itemTemplate({
+        item: this.itemAt(i),
+        index: i,
+        isFocused: this.focusAt === i && this.focusKey !== undefined,
+        isSelected: this.isSelected(this.keyOf(i)),
+        isScrolling: this.scrolling || this.flagScrolling,
+      });
     return this.renderItem
       ? this.renderItem(this.itemAt(i), row?.source ?? i)
       : this.defaultText(i);
@@ -6161,11 +6279,11 @@ export class WarVirtualScroller extends WarKitElement {
     if (!this.customScrollbar) return nothing;
     return html`<div
       class="track"
-      part="scrollbar"
+      part="scrollbar track"
       aria-hidden="true"
       @pointerdown=${this.onTrack}
     >
-      <div class="thumb"></div>
+      <div class="thumb" part="thumb"></div>
     </div>`;
   }
 
@@ -6419,18 +6537,289 @@ export class WarVirtualScroller extends WarKitElement {
     }`;
   }
 
+  // theming, skin, density, class hooks (A10)
+  private flagScrolling = false;
+  private flagTimer: ReturnType<typeof setTimeout> | undefined;
+  private appliedTokens = new Set<string>();
+  private ownedClasses = new WeakMap<Element, string[]>();
+  private lastTheme = '';
+  private lastFallback = '';
+  private lastDensityName = '';
+  private autoItemSize: number | null = null;
+  private densityTouched = false;
+  private warnedStyle = new Set<string>();
+  private errorRetries = 0;
+
+  /** The theme in effect: `auto` resolves through prefers-color-scheme. */
+  get resolvedTheme(): 'light' | 'dark' | 'high-contrast' {
+    if (this.theme !== 'auto') return this.theme;
+    return typeof matchMedia === 'function' &&
+      matchMedia('(prefers-color-scheme: dark)').matches
+      ? 'dark'
+      : 'light';
+  }
+
+  /** The scrollbar in effect after the native fallback is applied. */
+  get resolvedScrollbar(): 'native' | 'overlay' {
+    if (this.scrollbar === 'native') return 'native';
+    if (this.scrollbar === null)
+      return this.customScrollbar ? 'overlay' : 'native';
+    const forced =
+      typeof matchMedia === 'function' &&
+      matchMedia('(forced-colors: active)').matches;
+    return forced || this.forcedColors === 'active' ? 'native' : 'overlay';
+  }
+
+  private markScrolling(): void {
+    this.flagScrolling = true;
+    this.toggleAttribute('data-scrolling', true);
+    clearTimeout(this.flagTimer);
+    this.flagTimer = setTimeout(() => {
+      this.flagScrolling = false;
+      this.toggleAttribute('data-scrolling', false);
+      this.applyClassHooks();
+    }, 150);
+    this.applyClassHooks();
+  }
+
+  /** The rendered items with their offsets, for headless consumers. */
+  getVirtualItems(): WarVirtualScrollerVirtualItem[] {
+    const range = this.getVisibleRange();
+    const result: WarVirtualScrollerVirtualItem[] = [];
+    for (let index = range.start; index < range.end; index++)
+      result.push({
+        index,
+        start: this.offsetOf(index),
+        size: this.sizeOf(index),
+        key: this.keyOf(index),
+      });
+    return result;
+  }
+
+  /** The attributes a headless item element needs. */
+  getItemProps(index: number): Record<string, string | number> {
+    return {
+      role: this.rowRole(index) ?? 'listitem',
+      'aria-setsize': this.ariaTotal(),
+      'aria-posinset': index + this.indexBase,
+      'data-index': index,
+      'data-war-key': String(this.keyOf(index)),
+    };
+  }
+
+  /** The attributes the headless scroll element needs. */
+  getScrollElementProps(): Record<string, string | number> {
+    return {
+      role: this.effectiveRole(),
+      tabindex: 0,
+      'aria-label': this.accessibleName(),
+      'data-orientation': this.orientation,
+    };
+  }
+
+  /** Records the size of an element the headless consumer rendered. */
+  measureElement(element: Element | null): void {
+    if (!element) return;
+    const index = Number((element as HTMLElement).dataset.index);
+    if (Number.isNaN(index)) {
+      this.styleWarn('missing-measurement-ref', 'item has no data-index');
+      return;
+    }
+    const box = element.getBoundingClientRect();
+    this.measure(
+      index,
+      this.orientation === 'horizontal' ? box.width : box.height,
+    );
+  }
+
+  private styleWarn(kind: string, message: string): void {
+    if (!this.devDiagnostics || this.warnedStyle.has(kind)) return;
+    this.warnedStyle.add(kind);
+    this.send('stylewarning', { kind, message });
+  }
+
+  private retryAfterError(): void {
+    this.errorRetries++;
+    this.send('retry', { attempt: this.errorRetries });
+  }
+
+  /** Re-reads item sizes after a size-affecting token changes, keeping the anchor. */
+  remeasure(): void {
+    const first = this.rangeOf().visibleStart;
+    const within = this.scrollOffset - this.offsetOf(first);
+    this.measured.clear();
+    this.requestUpdate();
+    void this.updateComplete.then(() => {
+      this.setScroll(this.offsetOf(first) + within);
+    });
+  }
+
+  private applyDensity(): void {
+    const raw = this.density as string;
+    if (raw !== 'standard') this.densityTouched = true;
+    if (!this.densityTouched) return;
+    const names = {
+      compact: 'compact',
+      standard: 'standard',
+      comfortable: 'comfortable',
+      spacious: 'comfortable',
+    } as const;
+    const mapped = names[raw as keyof typeof names] ?? 'standard';
+    if (mapped === this.lastDensityName) return;
+    const preset = virtualScrollerDensities[mapped];
+    const first = this.rangeOf().visibleStart;
+    const within = this.scrollOffset - this.offsetOf(first);
+    const had = this.lastDensityName !== '';
+    this.lastDensityName = mapped;
+    this.style.setProperty('--war-vs-density-scale', String(preset.scale));
+    this.style.setProperty(
+      '--war-vs-item-padding-block',
+      `${preset.paddingBlock}px`,
+    );
+    this.setAttribute('data-density', mapped);
+    const userSet = this.itemSize !== 32 && this.itemSize !== this.autoItemSize;
+    if (!userSet) {
+      this.autoItemSize = preset.itemSize;
+      this.itemSize = preset.itemSize;
+    }
+    this.send('densitychange', { density: mapped, itemSize: this.itemSize });
+    if (had)
+      void this.updateComplete.then(() =>
+        this.setScroll(this.offsetOf(first) + within),
+      );
+  }
+
+  private applyClassHooks(): void {
+    const prefix = this.classPrefix || 'war-vs';
+    const port = this.viewportEl;
+    if (port) {
+      const before = this.ownedClasses.get(port) ?? [];
+      port.classList.remove(...before);
+      const now = [
+        ...this.viewportClass.split(/\s+/).filter(Boolean),
+        ...(this.flagScrolling ? [`${prefix}--scrolling`] : []),
+      ];
+      port.classList.add(...now);
+      this.ownedClasses.set(port, now);
+    }
+    for (const node of this.renderRoot.querySelectorAll<HTMLElement>('.item')) {
+      const index = Number(node.dataset.index);
+      const state = {
+        focused: this.focusAt === index && this.focusKey !== undefined,
+        selected:
+          this.selectionMode !== 'none' && this.isSelected(this.keyOf(index)),
+        active: index === this.activeIndex,
+        scrolling: this.flagScrolling,
+      };
+      const before = this.ownedClasses.get(node) ?? [];
+      node.classList.remove(...before);
+      const user = this.itemClass?.(this.itemAt(index), index, state) ?? [];
+      const now = [
+        ...(state.focused ? [`${prefix}__item--focused`] : []),
+        ...(state.selected ? [`${prefix}__item--selected`] : []),
+        ...(state.active ? [`${prefix}__item--active`] : []),
+        ...(Array.isArray(user) ? user : user.split(/\s+/)).filter(Boolean),
+      ];
+      node.classList.add(...now);
+      this.ownedClasses.set(node, now);
+    }
+  }
+
+  private themeUpdated(changed: PropertyValues): void {
+    const theme = this.resolvedTheme;
+    if (theme !== this.lastTheme) {
+      const first = this.lastTheme === '';
+      this.lastTheme = theme;
+      this.setAttribute('data-war-theme', theme);
+      if (!first) this.send('themechange', { theme, requested: this.theme });
+    }
+    if (changed.has('themeTokens')) {
+      const next = this.themeTokens ?? {};
+      for (const name of this.appliedTokens)
+        if (!(name in next)) this.style.removeProperty(name);
+      this.appliedTokens = new Set(Object.keys(next));
+      for (const [name, value] of Object.entries(next))
+        this.style.setProperty(name, value);
+      if (
+        Object.keys(next).some((n) => virtualScrollerSizeTokens.includes(n)) &&
+        changed.get('themeTokens') !== undefined
+      )
+        this.remeasure();
+    }
+    this.applyDensity();
+    if (this.scrollbar !== null) {
+      const effective = this.resolvedScrollbar;
+      if (this.customScrollbar !== (effective === 'overlay'))
+        this.customScrollbar = effective === 'overlay';
+      if (this.scrollbar === 'auto' && effective === 'native') {
+        if (this.lastFallback !== 'forced-colors') {
+          this.lastFallback = 'forced-colors';
+          this.send('scrollbarfallback', { reason: 'forced-colors' });
+        }
+      } else this.lastFallback = '';
+    }
+    this.applyClassHooks();
+    if (this.styleInjection !== 'constructable' && this.shadowRoot)
+      this.shadowRoot.adoptedStyleSheets = [];
+    if (this.devDiagnostics) this.diagnoseStyles();
+  }
+
+  private diagnoseStyles(): void {
+    for (const node of this.renderRoot.querySelectorAll<HTMLElement>('.item')) {
+      const child = node.firstElementChild as HTMLElement | null;
+      const margin = child?.style.margin || child?.style.marginTop;
+      if (margin && margin !== '0' && margin !== '0px')
+        this.styleWarn(
+          'item-margin',
+          'items must not use margins; use gap or padding',
+        );
+      const transition = child?.style.transition ?? '';
+      if (/\b(height|width|top|left|margin|padding|all)\b/.test(transition))
+        this.styleWarn(
+          'size-transition',
+          'size-affecting transitions break measurement',
+        );
+    }
+  }
+
+  private renderStyleLink(): TemplateResult | typeof nothing {
+    return this.styleInjection === 'link' && this.styleHref
+      ? html`<link
+          rel="stylesheet"
+          href=${this.styleHref}
+          nonce=${this.nonce || nothing}
+        />`
+      : nothing;
+  }
+
   private renderStates(): TemplateResult | typeof nothing {
     const reason = this.emptyReason;
+    if (this.error && !this.isLoading)
+      return html`<div
+        class="state"
+        part="error"
+        role="status"
+        aria-live="polite"
+        data-kind="listerror"
+      >
+        <slot name="error">${this.error}</slot>
+        <button type="button" @click=${() => this.retryAfterError()}>
+          ${this.t('retry')}
+        </button>
+      </div>`;
     if (reason)
       return html`<div
         class="state"
         part="empty"
         role="status"
+        aria-live="polite"
         tabindex=${this.role === 'feed' ? '0' : nothing}
       >
         ${
           this.renderEmpty?.({ reason }) ??
-          this.t(reason === 'filtered' ? 'noResults' : 'noData')
+          html`<slot name="empty"
+            >${this.t(reason === 'filtered' ? 'noResults' : 'noData')}</slot
+          >`
         }
       </div>`;
     if (
@@ -6447,11 +6836,12 @@ export class WarVirtualScroller extends WarKitElement {
     if (this.isLoading || (this.skeleton && this.fetchRange && !this.src.done))
       return html`<div
         class="state"
-        part="loading"
+        part="loading loader"
         role="status"
-        data-edge=${this.hasMoreBefore && !this.hasMore ? 'start' : 'end'}
+        aria-live="polite"
+        data-edge=${this.loaderPosition === 'start' || (this.hasMoreBefore && !this.hasMore) ? 'start' : 'end'}
       >
-        ${this.renderLoading?.() ?? this.t('loading')}
+        ${this.renderLoading?.() ?? html`<slot name="loader">${this.t('loading')}</slot>`}
       </div>`;
     if (!this.hasMore && this.renderEnd && this.totalItems)
       return html`<div class="state" part="end">${this.renderEnd()}</div>`;
@@ -6510,7 +6900,7 @@ export class WarVirtualScroller extends WarKitElement {
       >
         ${this.renderSticky()}
         ${this.debug ? html`<div class="debug" part="debug">${stats}</div>` : nothing}
-        <div class="sizer" part="sizer" role="presentation">
+        <div class="sizer" part="sizer content" role="presentation">
           <div class="slot slot-header" part="header">
             <slot name="header"></slot>
           </div>
@@ -6556,7 +6946,7 @@ export class WarVirtualScroller extends WarKitElement {
                 ?data-active=${i === this.activeIndex}
                 ?data-placeholder=${fast || this.unloaded(i)}
                 ?data-skeleton=${this.skeleton && this.unloaded(i)}
-                aria-hidden=${this.skeleton && this.unloaded(i) && this.focusAt !== i ? 'true' : nothing}
+                aria-hidden=${(this.skeleton && this.unloaded(i) && this.focusAt !== i) || (fast && this.focusAt !== i) ? 'true' : nothing}
                 ?data-error=${this.fetchRange && this.src.statusOf(i) === 'error'}
               >
                 ${this.showCheckboxes && this.selectionMode !== 'none' && (this.rows?.[i]?.kind ?? 'item') === 'item' ? html`<span class="check" part="checkbox" aria-hidden="true" ?data-checked=${this.isSelected(this.keyOf(i))}></span>` : nothing}
@@ -6568,7 +6958,7 @@ export class WarVirtualScroller extends WarKitElement {
         </div>
         ${this.renderBottomPin()}
       </div>
-      ${this.renderFallback()}${this.renderTrack()}
+      ${this.renderStyleLink()}${this.renderFallback()}${this.renderTrack()}
       <div
         class="srlive"
         data-live="polite"

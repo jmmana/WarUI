@@ -275,8 +275,25 @@ public partial class WarVirtualScroller : IAsyncDisposable
     [Parameter] public double? MinTargetSize { get; set; }
     [Parameter] public bool? CustomScrollbar { get; set; }
     [Parameter] public string? SelectionIndicator { get; set; }
+    [Parameter] public string? Skin { get; set; }
+    [Parameter] public bool? Headless { get; set; }
+    [Parameter] public JsonElement? ThemeTokens { get; set; }
+    [Parameter] public JsonElement? ItemClass { get; set; }
+    [Parameter] public string? ViewportClass { get; set; }
+    [Parameter] public string? ClassPrefix { get; set; }
+    [Parameter] public JsonElement? Scrollbar { get; set; }
+    [Parameter] public string? ScrollbarVisibility { get; set; }
+    [Parameter] public string? Positioning { get; set; }
+    [Parameter] public bool? DevDiagnostics { get; set; }
+    [Parameter] public string? StyleInjection { get; set; }
+    [Parameter] public string? StyleHref { get; set; }
+    [Parameter] public JsonElement? ItemTemplate { get; set; }
+    [Parameter] public string? LoaderPosition { get; set; }
     [Parameter] public JsonElement? ReorderKeyboardShortcut { get; set; }
     [Parameter] public JsonElement? ActiveCell { get; set; }
+    [Parameter] public string? Density { get; set; }
+    [Parameter] public string? Motion { get; set; }
+    [Parameter] public string? Theme { get; set; }
     [Parameter] public string? Label { get; set; }
     [Parameter] public string? Locale { get; set; }
     [Parameter] public JsonElement? Messages { get; set; }
@@ -298,14 +315,11 @@ public partial class WarVirtualScroller : IAsyncDisposable
     [Parameter] public string? TextAlternative { get; set; }
     [Parameter] public JsonElement? Keymap { get; set; }
     [Parameter] public bool? ShowKeymap { get; set; }
-    [Parameter] public string? Motion { get; set; }
     [Parameter] public string? ForcedColors { get; set; }
     [Parameter] public string? TouchTargets { get; set; }
-    [Parameter] public string? Theme { get; set; }
     [Parameter] public string? Brand { get; set; }
     [Parameter] public string? Palette { get; set; }
     [Parameter] public string? Size { get; set; }
-    [Parameter] public string? Density { get; set; }
     [Parameter] public JsonElement? FontScale { get; set; }
     [Parameter] public string? Nonce { get; set; }
     [Parameter] public JsonElement? Adapter { get; set; }
@@ -506,6 +520,19 @@ public partial class WarVirtualScroller : IAsyncDisposable
         ["min-target-size"] = MinTargetSize,
         ["custom-scrollbar"] = CustomScrollbar,
         ["selection-indicator"] = SelectionIndicator,
+        ["skin"] = Skin,
+        ["headless"] = Headless,
+        ["viewport-class"] = ViewportClass,
+        ["class-prefix"] = ClassPrefix,
+        ["scrollbar-visibility"] = ScrollbarVisibility,
+        ["positioning"] = Positioning,
+        ["dev-diagnostics"] = DevDiagnostics,
+        ["style-injection"] = StyleInjection,
+        ["style-href"] = StyleHref,
+        ["loader-position"] = LoaderPosition,
+        ["density"] = Density,
+        ["motion"] = Motion,
+        ["theme"] = Theme,
         ["label"] = Label,
         ["locale"] = Locale,
         ["calendar"] = Calendar,
@@ -522,14 +549,11 @@ public partial class WarVirtualScroller : IAsyncDisposable
         ["announce-level"] = AnnounceLevel,
         ["text-alternative"] = TextAlternative,
         ["show-keymap"] = ShowKeymap,
-        ["motion"] = Motion,
         ["forced-colors"] = ForcedColors,
         ["touch-targets"] = TouchTargets,
-        ["theme"] = Theme,
         ["brand"] = Brand,
         ["palette"] = Palette,
         ["size"] = Size,
-        ["density"] = Density,
         ["nonce"] = Nonce,
         ["error"] = Error,
         ["empty-content"] = EmptyContent,
@@ -811,8 +835,25 @@ public partial class WarVirtualScroller : IAsyncDisposable
             ["minTargetSize"] = MinTargetSize,
             ["customScrollbar"] = CustomScrollbar,
             ["selectionIndicator"] = SelectionIndicator,
+            ["skin"] = Skin,
+            ["headless"] = Headless,
+            ["themeTokens"] = ThemeTokens,
+            ["itemClass"] = ItemClass,
+            ["viewportClass"] = ViewportClass,
+            ["classPrefix"] = ClassPrefix,
+            ["scrollbar"] = Scrollbar,
+            ["scrollbarVisibility"] = ScrollbarVisibility,
+            ["positioning"] = Positioning,
+            ["devDiagnostics"] = DevDiagnostics,
+            ["styleInjection"] = StyleInjection,
+            ["styleHref"] = StyleHref,
+            ["itemTemplate"] = ItemTemplate,
+            ["loaderPosition"] = LoaderPosition,
             ["reorderKeyboardShortcut"] = ReorderKeyboardShortcut,
             ["activeCell"] = ActiveCell,
+            ["density"] = Density,
+            ["motion"] = Motion,
+            ["theme"] = Theme,
             ["label"] = Label,
             ["locale"] = Locale,
             ["messages"] = Messages,
@@ -834,14 +875,11 @@ public partial class WarVirtualScroller : IAsyncDisposable
             ["textAlternative"] = TextAlternative,
             ["keymap"] = Keymap,
             ["showKeymap"] = ShowKeymap,
-            ["motion"] = Motion,
             ["forcedColors"] = ForcedColors,
             ["touchTargets"] = TouchTargets,
-            ["theme"] = Theme,
             ["brand"] = Brand,
             ["palette"] = Palette,
             ["size"] = Size,
-            ["density"] = Density,
             ["fontScale"] = FontScale,
             ["nonce"] = Nonce,
             ["adapter"] = Adapter,

@@ -5,6 +5,7 @@ import type {
   WarVirtualScrollerEasing,
   WarVirtualScrollerFetchRange,
   WarVirtualScrollerGroupBy,
+  WarVirtualScrollerItemContext,
   WarVirtualScrollerSizes,
   WarVirtualScrollerStore,
 } from '@warlockcode/warui';
@@ -326,8 +327,38 @@ type NativeElement = HTMLElement & {
   minTargetSize?: number;
   customScrollbar?: boolean;
   selectionIndicator?: 'background' | 'checkmark' | 'both';
+  skin?: 'default' | 'none';
+  headless?: boolean;
+  themeTokens?: Record<string, string> | null;
+  itemClass?:
+    | ((
+        item: unknown,
+        index: number,
+        state: {
+          focused: boolean;
+          selected: boolean;
+          active: boolean;
+          scrolling: boolean;
+        },
+      ) => string | string[] | null)
+    | null;
+  viewportClass?: string;
+  classPrefix?: string;
+  scrollbar?: 'native' | 'overlay' | 'auto' | null;
+  scrollbarVisibility?: 'always' | 'hover' | 'scrolling';
+  positioning?: 'absolute' | 'transform';
+  devDiagnostics?: boolean;
+  styleInjection?: 'constructable' | 'link' | 'none';
+  styleHref?: string;
+  itemTemplate?:
+    | ((context: WarVirtualScrollerItemContext) => TemplateResult | string)
+    | null;
+  loaderPosition?: 'end' | 'start';
   reorderKeyboardShortcut?: 'space' | 'ctrl-arrow' | 'alt-arrow' | null;
   activeCell?: [number, number];
+  density?: 'compact' | 'comfortable' | 'spacious';
+  motion?: 'auto' | 'reduce' | 'full';
+  theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
   label?: string;
   locale?: string;
   messages?: Record<string, string> | null;
@@ -349,14 +380,11 @@ type NativeElement = HTMLElement & {
   textAlternative?: 'sr-only' | 'visible' | 'hidden';
   keymap?: Record<string, string> | null;
   showKeymap?: boolean;
-  motion?: 'auto' | 'reduce' | 'full';
   forcedColors?: 'auto' | 'active';
   touchTargets?: 'auto' | 'large';
-  theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
   brand?: string;
   palette?: string;
   size?: 'sm' | 'md' | 'lg';
-  density?: 'compact' | 'comfortable' | 'spacious';
   fontScale?: number | null;
   nonce?: string;
   adapter?: ((source: never) => unknown) | null;
@@ -900,12 +928,64 @@ export const WarVirtualScroller = defineComponent({
     selectionIndicator: {
       type: null as unknown as PropType<'background' | 'checkmark' | 'both'>,
     },
+    skin: { type: null as unknown as PropType<'default' | 'none'> },
+    headless: { type: Boolean, default: undefined },
+    themeTokens: {
+      type: null as unknown as PropType<Record<string, string> | null>,
+    },
+    itemClass: {
+      type: null as unknown as PropType<
+        | ((
+            item: unknown,
+            index: number,
+            state: {
+              focused: boolean;
+              selected: boolean;
+              active: boolean;
+              scrolling: boolean;
+            },
+          ) => string | string[] | null)
+        | null
+      >,
+    },
+    viewportClass: String,
+    classPrefix: String,
+    scrollbar: {
+      type: null as unknown as PropType<'native' | 'overlay' | 'auto' | null>,
+    },
+    scrollbarVisibility: {
+      type: null as unknown as PropType<'always' | 'hover' | 'scrolling'>,
+    },
+    positioning: {
+      type: null as unknown as PropType<'absolute' | 'transform'>,
+    },
+    devDiagnostics: { type: Boolean, default: undefined },
+    styleInjection: {
+      type: null as unknown as PropType<'constructable' | 'link' | 'none'>,
+    },
+    styleHref: String,
+    itemTemplate: {
+      type: null as unknown as PropType<
+        | ((context: WarVirtualScrollerItemContext) => TemplateResult | string)
+        | null
+      >,
+    },
+    loaderPosition: { type: null as unknown as PropType<'end' | 'start'> },
     reorderKeyboardShortcut: {
       type: null as unknown as PropType<
         'space' | 'ctrl-arrow' | 'alt-arrow' | null
       >,
     },
     activeCell: { type: null as unknown as PropType<[number, number]> },
+    density: {
+      type: null as unknown as PropType<'compact' | 'comfortable' | 'spacious'>,
+    },
+    motion: { type: null as unknown as PropType<'auto' | 'reduce' | 'full'> },
+    theme: {
+      type: null as unknown as PropType<
+        'auto' | 'light' | 'dark' | 'high-contrast'
+      >,
+    },
     label: String,
     locale: String,
     messages: {
@@ -943,20 +1023,11 @@ export const WarVirtualScroller = defineComponent({
       type: null as unknown as PropType<Record<string, string> | null>,
     },
     showKeymap: { type: Boolean, default: undefined },
-    motion: { type: null as unknown as PropType<'auto' | 'reduce' | 'full'> },
     forcedColors: { type: null as unknown as PropType<'auto' | 'active'> },
     touchTargets: { type: null as unknown as PropType<'auto' | 'large'> },
-    theme: {
-      type: null as unknown as PropType<
-        'auto' | 'light' | 'dark' | 'high-contrast'
-      >,
-    },
     brand: String,
     palette: String,
     size: { type: null as unknown as PropType<'sm' | 'md' | 'lg'> },
-    density: {
-      type: null as unknown as PropType<'compact' | 'comfortable' | 'spacious'>,
-    },
     fontScale: { type: null as unknown as PropType<number | null> },
     nonce: String,
     adapter: {
@@ -1421,9 +1492,35 @@ export const WarVirtualScroller = defineComponent({
           node.customScrollbar = props.customScrollbar;
         if (props.selectionIndicator !== undefined)
           node.selectionIndicator = props.selectionIndicator;
+        if (props.skin !== undefined) node.skin = props.skin;
+        if (props.headless !== undefined) node.headless = props.headless;
+        if (props.themeTokens !== undefined)
+          node.themeTokens = props.themeTokens;
+        if (props.itemClass !== undefined) node.itemClass = props.itemClass;
+        if (props.viewportClass !== undefined)
+          node.viewportClass = props.viewportClass;
+        if (props.classPrefix !== undefined)
+          node.classPrefix = props.classPrefix;
+        if (props.scrollbar !== undefined) node.scrollbar = props.scrollbar;
+        if (props.scrollbarVisibility !== undefined)
+          node.scrollbarVisibility = props.scrollbarVisibility;
+        if (props.positioning !== undefined)
+          node.positioning = props.positioning;
+        if (props.devDiagnostics !== undefined)
+          node.devDiagnostics = props.devDiagnostics;
+        if (props.styleInjection !== undefined)
+          node.styleInjection = props.styleInjection;
+        if (props.styleHref !== undefined) node.styleHref = props.styleHref;
+        if (props.itemTemplate !== undefined)
+          node.itemTemplate = props.itemTemplate;
+        if (props.loaderPosition !== undefined)
+          node.loaderPosition = props.loaderPosition;
         if (props.reorderKeyboardShortcut !== undefined)
           node.reorderKeyboardShortcut = props.reorderKeyboardShortcut;
         if (props.activeCell !== undefined) node.activeCell = props.activeCell;
+        if (props.density !== undefined) node.density = props.density;
+        if (props.motion !== undefined) node.motion = props.motion;
+        if (props.theme !== undefined) node.theme = props.theme;
         if (props.label !== undefined) node.label = props.label;
         if (props.locale !== undefined) node.locale = props.locale;
         if (props.messages !== undefined) node.messages = props.messages;
@@ -1451,16 +1548,13 @@ export const WarVirtualScroller = defineComponent({
           node.textAlternative = props.textAlternative;
         if (props.keymap !== undefined) node.keymap = props.keymap;
         if (props.showKeymap !== undefined) node.showKeymap = props.showKeymap;
-        if (props.motion !== undefined) node.motion = props.motion;
         if (props.forcedColors !== undefined)
           node.forcedColors = props.forcedColors;
         if (props.touchTargets !== undefined)
           node.touchTargets = props.touchTargets;
-        if (props.theme !== undefined) node.theme = props.theme;
         if (props.brand !== undefined) node.brand = props.brand;
         if (props.palette !== undefined) node.palette = props.palette;
         if (props.size !== undefined) node.size = props.size;
-        if (props.density !== undefined) node.density = props.density;
         if (props.fontScale !== undefined) node.fontScale = props.fontScale;
         if (props.nonce !== undefined) node.nonce = props.nonce;
         if (props.adapter !== undefined) node.adapter = props.adapter;
