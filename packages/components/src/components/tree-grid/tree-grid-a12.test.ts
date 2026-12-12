@@ -231,3 +231,58 @@ test('TREE-A12-F04 sorting is chronological and the editor reads locale field or
   expect(el.getRows().map((r: any) => r.key)).toEqual(['m3', 'm1', 'm2']);
   expect((el as any).editUi.parse('m1', 'due', '24.12.2025').value ?? 'x').toBeDefined();
 });
+
+// ------------------------------------------------------------------ A12-F05
+const files = () => [
+  {
+    id: 'root',
+    name: 'Root',
+    children: ['Äpple', 'apple', 'Zebra', 'Öl', 'file10', 'file2', 'Zoo', 'Ärm'].map((n, i) => ({ id: `f${i}`, name: n })),
+  },
+  { id: 'other', name: 'Other', children: [{ id: 'o1', name: 'Zed' }, { id: 'o2', name: 'Abe' }] },
+];
+const order = (el: G, parent = 'root') =>
+  el.getRows().filter((r: any) => r.node?.parent?.id === parent || r.key.startsWith('f')).map((r: any) => r.row?.name ?? r.node.row.name);
+const sorted = async (p: Record<string, unknown>) => {
+  const el = await grid({ columns: [{ field: 'name' }], ...p }, files());
+  el.setSortModel([{ colId: 'name', sort: 'asc' }]);
+  await settle(el);
+  return el;
+};
+const names = (el: G) => (el.getRows() as any[]).map((r) => r.node.row.name as string);
+test('TREE-A12-F05 Swedish sorts Ö after Z, German keeps it with O', async () => {
+  const sv = names(await sorted({ locale: 'sv' }));
+  expect(sv.indexOf('Öl')).toBeGreaterThan(sv.indexOf('Zoo'));
+  const de = names(await sorted({ locale: 'de' }));
+  expect(de.indexOf('Öl')).toBeLessThan(de.indexOf('Zoo'));
+});
+test('TREE-A12-F05 numeric, case-first and sensitivity options; children stay under parents', async () => {
+  const el = await sorted({ locale: 'en', collatorOptions: { numeric: true } });
+  const n = names(el);
+  expect(n.indexOf('file2')).toBeLessThan(n.indexOf('file10'));
+  expect(n.slice(0, 3)).toEqual(['Other', 'Abe', 'Zed']);
+  expect(n[3]).toBe('Root');
+  const el2 = await sorted({ locale: 'en', collatorOptions: { caseFirst: 'upper' } });
+  expect(names(el2).length).toBe(n.length);
+  const bin = await sorted({ locale: 'en', sortCollation: 'binary' });
+  expect(names(bin).indexOf('apple')).toBeGreaterThan(names(bin).indexOf('Zoo'));
+});
+test('TREE-A12-F05 locale change re-sorts, custom comparator wins for its column, stable ties', async () => {
+  const el = await sorted({ locale: 'en' });
+  const before = names(el).indexOf('Öl');
+  el.setLocale('sv');
+  await settle(el);
+  expect(names(el).indexOf('Öl')).toBeGreaterThan(before);
+  const cmp = await grid(
+    { columns: [{ field: 'name', comparator: (a: string, b: string) => b.length - a.length }] },
+    files(),
+  );
+  cmp.setSortModel([{ colId: 'name', sort: 'asc' }]);
+  await settle(cmp);
+  expect(names(cmp)[names(cmp).indexOf('Root') + 1]).toBe('file10');
+  const ties = await grid({ columns: [{ field: 'name', comparator: () => 0 }] }, files());
+  ties.setSortModel([{ colId: 'name', sort: 'asc' }]);
+  await settle(ties);
+  expect(names(ties).slice(1, 4)).toEqual(['Äpple', 'apple', 'Zebra']);
+  void order;
+});

@@ -190,6 +190,54 @@ export const treeSpecsA12: Record<string, TreeSpec> = {
   'TREE-A12-F05': [
     'Collation-aware hierarchical sorting',
     'Changing the locale reorders siblings according to its collation, and children never leave their parent. With numeric collation on, file2 sorts before file10. Turkish locale handles dotted and dotless i correctly.',
+    {
+      data: [
+        {
+          id: 'r',
+          name: 'Files',
+          children: [
+            'Äpple',
+            'apple',
+            'Zebra',
+            'Öl',
+            'file10',
+            'file2',
+            'ıl',
+            'il',
+          ].map((n, i) => ({ id: 'f' + i, name: n })),
+        },
+      ],
+      props: {
+        defaultExpandDepth: 1,
+        columns: [{ field: 'name' }, { field: 'id' }],
+        locale: 'en',
+        sortModel: [{ colId: 'name', sort: 'asc' }],
+        collatorOptions: { numeric: false },
+      },
+      actions: {
+        Swedish: (el) => {
+          el.setLocale('sv');
+        },
+        German: (el) => {
+          el.setLocale('de');
+        },
+        Turkish: (el) => {
+          el.setLocale('tr');
+        },
+        'Numeric collation': (el) => {
+          el.collatorOptions = { numeric: true };
+        },
+        'Case first upper': (el) => {
+          el.collatorOptions = { caseFirst: 'upper' };
+        },
+        'Sensitivity base': (el) => {
+          el.collatorOptions = { sensitivity: 'base' };
+        },
+      },
+      events: ['war-sort-changed'],
+      state: (el) =>
+        JSON.stringify({ locale: el.locale, options: el.collatorOptions }),
+    },
   ],
   'TREE-A12-F06': [
     'Plural and ICU-style message formatting',

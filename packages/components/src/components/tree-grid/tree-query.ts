@@ -85,6 +85,8 @@ export interface TreeQueryProps {
   multiSortKey?: 'shift' | 'ctrl' | 'always';
   maxSortColumns?: number;
   collator?: string | Intl.CollatorOptions | Intl.Collator;
+  collatorOptions?: Intl.CollatorOptions;
+  sortCollation?: 'locale' | 'binary';
   sortNulls?: 'first' | 'last' | 'natural';
   sortGroup?: (node: TreeNode) => number;
   controlledSort?: boolean;
@@ -213,6 +215,8 @@ export class TreeQuery {
     multiSortKey: { attribute: 'multi-sort-key' },
     maxSortColumns: { attribute: 'max-sort-columns', type: Number },
     collator: { attribute: false },
+    collatorOptions: { attribute: false },
+    sortCollation: { attribute: 'sort-collation' },
     sortNulls: { attribute: 'sort-nulls' },
     sortGroup: { attribute: false },
     controlledSort: { attribute: 'controlled-sort', type: Boolean },
@@ -285,7 +289,7 @@ export class TreeQuery {
   private searchKey = '';
   private searchList: string[] = [];
   private searchSet = new Set<string>();
-  private collatorCache: { key: string; value: Intl.Collator } | undefined;
+  private collatorCache = new Map<string, Intl.Collator>();
   private requestId = 0;
   private abort: AbortController | undefined;
   private serverKey = '';
@@ -538,13 +542,25 @@ export class TreeQuery {
     const c = this.g.collator;
     if (c instanceof Intl.Collator) return c;
     const locale = this.grid.colsUi.cols.locale as string | undefined;
-    const key = JSON.stringify([c, locale]);
-    if (this.collatorCache?.key === key) return this.collatorCache.value;
-    const value =
-      typeof c === 'string'
-        ? new Intl.Collator(c)
-        : new Intl.Collator(locale, c ?? {});
-    this.collatorCache = { key, value };
+    const extra = this.g.collatorOptions;
+    const key = JSON.stringify([c, locale, extra, this.g.sortCollation]);
+    const hit = this.collatorCache.get(key);
+    if (hit) return hit;
+    let value: Intl.Collator;
+    try {
+      value =
+        this.g.sortCollation === 'binary'
+          ? ({
+              compare: (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0),
+            } as Intl.Collator)
+          : typeof c === 'string'
+            ? new Intl.Collator(c, extra)
+            : new Intl.Collator(locale, { ...extra, ...c });
+    } catch {
+      value = new Intl.Collator(undefined, extra);
+    }
+    if (this.collatorCache.size > 50) this.collatorCache.clear();
+    this.collatorCache.set(key, value);
     return value;
   }
 
@@ -1548,7 +1564,10 @@ export class TreeQuery {
         'operationsMode',
         'sortGroup',
         'collator',
+        'collatorOptions',
+        'sortCollation',
         'sortNulls',
+        'locale',
         'columns',
       ].some((k) => changed.has(k))
     )
