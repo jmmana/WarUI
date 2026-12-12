@@ -105,6 +105,8 @@ export {
   calendarDefaultRecurrenceForm,
   calendarFloatingOccurrences,
   calendarFloatingToIcs,
+  calendarNormalizeUntil,
+  type CalendarUntilResult,
   type CalendarFloatingOccurrence,
   calendarDropScopes,
   calendarFormToRrule,

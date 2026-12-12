@@ -124,3 +124,26 @@ describe('floating and all-day recurrence (CALE-A10-F23)', () => {
     expect(m.calendarFloatingToIcs(series, true)).toContain('DTSTART;VALUE=DATE:20260302');
   });
 });
+
+describe('UNTIL and WKST (CALE-A10-F24)', () => {
+  it('strict mode rejects a local UNTIL with a TZID, lenient converts and warns', async () => {
+    const m = await import('./recurrence-ui.js');
+    const rule = 'FREQ=DAILY;UNTIL=20260310T230000';
+    expect(m.calendarNormalizeUntil(rule, { timeZone: 'America/New_York', mode: 'strict' }).error).toBe('E_UNTIL_FORM');
+    const lenient = m.calendarNormalizeUntil(rule, { timeZone: 'America/New_York', mode: 'lenient' });
+    expect(lenient.error).toBeUndefined();
+    expect(lenient.warning).toBeTruthy();
+    expect(lenient.rrule).toMatch(/UNTIL=20260311T0[3-4]0000Z/);
+    expect(m.calendarNormalizeUntil('FREQ=DAILY;UNTIL=20260310T230000Z', { timeZone: 'America/New_York', mode: 'strict' }).error).toBeUndefined();
+    expect(m.calendarNormalizeUntil('FREQ=DAILY;UNTIL=20260310T230000Z', { timeZone: null, mode: 'strict' }).error).toBe('E_UNTIL_FORM');
+  });
+  it('WKST changes biweekly instances as RFC 5545 defines', async () => {
+    const { calendarParseRRule, calendarExpandRRule } = await import('./rrule.js');
+    const run = (wkst: string) => {
+      const rule = calendarParseRRule(`FREQ=WEEKLY;INTERVAL=2;COUNT=4;BYDAY=TU,SU;WKST=${wkst}`).rule;
+      return calendarExpandRRule(rule as never, new Date(1997, 7, 5, 9), { from: new Date(1997, 7, 1), to: new Date(1997, 11, 31), limit: 10 }).map((d) => d.getDate());
+    };
+    expect(run('MO')).toEqual([5, 10, 19, 24]);
+    expect(run('SU')).toEqual([5, 17, 19, 31]);
+  });
+});

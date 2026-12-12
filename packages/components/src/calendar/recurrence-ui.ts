@@ -327,3 +327,33 @@ export function calendarFloatingToIcs(series: CalendarSeries, allDay = false): s
   lines.push('END:VEVENT');
   return lines.join('\r\n');
 }
+
+export interface CalendarUntilResult {
+  rrule: string;
+  /** `E_UNTIL_FORM` when strict mode refuses the rule. */
+  error?: 'E_UNTIL_FORM';
+  warning?: string;
+}
+
+/**
+ * RFC 5545: UNTIL must be UTC (ends in Z) when DTSTART has a TZID, and local for floating series.
+ * Strict mode refuses a mismatch; lenient mode converts it and warns.
+ */
+export function calendarNormalizeUntil(rrule: string, options: { timeZone: string | null; mode: 'strict' | 'lenient' }): CalendarUntilResult {
+  const m = /(^|;)UNTIL=(\d{8})(?:T(\d{6}))?(Z?)(?=;|$)/.exec(rrule);
+  if (!m) return { rrule };
+  const [, lead, date, time, z] = m as unknown as [string, string, string, string | undefined, string];
+  const hasTz = options.timeZone !== null;
+  const isUtc = z === 'Z';
+  if (hasTz === isUtc || (!hasTz && !time && !isUtc)) return { rrule };
+  const text = `${date}T${time ?? '000000'}`;
+  const local = new Date(Number(text.slice(0, 4)), Number(text.slice(4, 6)) - 1, Number(text.slice(6, 8)), Number(text.slice(9, 11)), Number(text.slice(11, 13)), Number(text.slice(13, 15)));
+  if (options.mode === 'strict') return { rrule, error: 'E_UNTIL_FORM' };
+  const replace = (value: string): string => rrule.replace(m[0], `${lead}UNTIL=${value}`);
+  if (hasTz) {
+    const utc = calendarConvertWall(local, options.timeZone as string, 'UTC');
+    const out = `${utc.getFullYear()}${p2(utc.getMonth() + 1)}${p2(utc.getDate())}T${p2(utc.getHours())}${p2(utc.getMinutes())}${p2(utc.getSeconds())}Z`;
+    return { rrule: replace(out), warning: 'UNTIL was local; converted to UTC as RFC 5545 requires with a TZID.' };
+  }
+  return { rrule: replace(`${date}T${time ?? '000000'}`), warning: 'UNTIL was UTC on a floating series; made local.' };
+}
