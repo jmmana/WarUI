@@ -101,6 +101,8 @@ public partial class WarMasonry : IAsyncDisposable
     [Parameter] public bool? CulturalPacking { get; set; }
     [Parameter] public string? PackPreference { get; set; }
     [Parameter] public string? Scheduler { get; set; }
+    [Parameter] public bool? UseWorker { get; set; }
+    [Parameter] public JsonElement? PackerWorker { get; set; }
     [Parameter] public double? LayoutCount { get; set; }
     [Parameter] public string? Label { get; set; }
     [Parameter] public string? Locale { get; set; }
@@ -232,6 +234,7 @@ public partial class WarMasonry : IAsyncDisposable
         ["cultural-packing"] = CulturalPacking,
         ["pack-preference"] = PackPreference,
         ["scheduler"] = Scheduler,
+        ["use-worker"] = UseWorker,
         ["label"] = Label,
         ["locale"] = Locale,
         ["calendar"] = Calendar,
@@ -370,6 +373,8 @@ public partial class WarMasonry : IAsyncDisposable
             ["culturalPacking"] = CulturalPacking,
             ["packPreference"] = PackPreference,
             ["scheduler"] = Scheduler,
+            ["useWorker"] = UseWorker,
+            ["packerWorker"] = PackerWorker,
             ["layoutCount"] = LayoutCount,
             ["label"] = Label,
             ["locale"] = Locale,
@@ -465,6 +470,33 @@ public partial class WarMasonry : IAsyncDisposable
     public async Task ReceiveOnAnimationCancel(JsonElement detail)
     {
         await OnAnimationCancel.InvokeAsync(detail);
+    }
+
+    public Task LayoutAsync() => CallAsync("layout");
+
+    public Task InvalidateAsync() => CallAsync("invalidate");
+
+    public Task AppendItemsAsync(JsonElement items) => CallAsync("appendItems", items);
+
+    public Task PrependItemsAsync(JsonElement items) => CallAsync("prependItems", items);
+
+    public Task RemoveItemAsync(string key) => CallAsync("removeItem", key);
+
+    public Task UpdateItemAsync(string key, JsonElement patch) => CallAsync("updateItem", key, patch);
+
+    public Task ReorderAsync(int from, int to) => CallAsync("reorder", from, to);
+
+    private async Task CallAsync(string method, params object[] arguments)
+    {
+        if (module is null) return;
+        try
+        {
+            await module.InvokeVoidAsync("call", element, method, arguments);
+        }
+        catch (JSDisconnectedException)
+        {
+            // A disconnected Blazor Server circuit has nothing left to lay out.
+        }
     }
 
     public async ValueTask DisposeAsync()

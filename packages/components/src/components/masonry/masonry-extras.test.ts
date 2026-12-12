@@ -25,7 +25,10 @@ test('presets can be registered', () => {
 });
 
 test('token migration renames and reports unknown tokens', () => {
-  const result = migrateMasonryTokens({ '--msnry-bg': 'var(--surface)', '--x': '1' });
+  const result = migrateMasonryTokens({
+    '--msnry-bg': 'var(--surface)',
+    '--x': '1',
+  });
   expect(result.tokens['--war-masonry-item-bg']).toBe('var(--surface)');
   expect(result.unknown).toEqual(['--x']);
 });

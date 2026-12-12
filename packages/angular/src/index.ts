@@ -28,6 +28,10 @@ export { WarMegaMenu } from './generated/WarMegaMenu.js';
 export { WarGridSystem } from './generated/WarGridSystem.js';
 export { WarResizableBox } from './generated/WarResizableBox.js';
 export { WarMasonry } from './generated/WarMasonry.js';
+export {
+  WarMasonryItemDirective,
+  type WarMasonryItemContext,
+} from './war-masonry-item.directive.js';
 export { WarSplitter } from './generated/WarSplitter.js';
 export { WarTabs } from './generated/WarTabs.js';
 export { WarSpinner } from './generated/WarSpinner.js';
