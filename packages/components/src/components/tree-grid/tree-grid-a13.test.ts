@@ -425,3 +425,79 @@ test('TREE-A13-F08 reloadChildren rejects on a load error and shows the error ro
   el.api.reapplyModels();
   await settle(el);
 });
+
+// ------------------------------------------------------------------ A13-F09
+test('TREE-A13-F09 on returns an unsubscribe; once fires once; listeners added during dispatch miss the current event', async () => {
+  const el = await grid({ defaultExpandDepth: 0 });
+  await settle(el);
+  const a = vi.fn();
+  const off = el.api.on('row-expand', a);
+  const once = vi.fn();
+  el.api.once('row-expand', once);
+  const late = vi.fn();
+  el.api.on('row-expand', () => el.api.on('row-expand', late));
+  el.api.expandNode('a');
+  expect(a).toHaveBeenCalledTimes(1);
+  expect(once).toHaveBeenCalledTimes(1);
+  expect(late).not.toHaveBeenCalled();
+  el.api.expandNode('b');
+  expect(once).toHaveBeenCalledTimes(1);
+  expect(late).toHaveBeenCalledTimes(1);
+  off();
+  el.api.expandNode('c');
+  el.api.collapseNode('a');
+  expect(a).toHaveBeenCalledTimes(2);
+  const fn = vi.fn();
+  el.api.addEventListener('row-collapse', fn);
+  el.api.collapseNode('b');
+  el.api.removeEventListener('row-collapse', fn);
+  el.api.expandNode('b');
+  el.api.collapseNode('b');
+  expect(fn).toHaveBeenCalledTimes(1);
+});
+test('TREE-A13-F09 a throwing listener does not block the others and reaches console.error', async () => {
+  const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const el = await grid({ defaultExpandDepth: 0 });
+  const second = vi.fn();
+  el.api.on('row-expand', () => {
+    throw new Error('bad listener');
+  });
+  el.api.on('row-expand', second);
+  el.api.expandNode('a');
+  expect(second).toHaveBeenCalledOnce();
+  expect(err.mock.calls.flat().join(' ')).toMatch(/bad listener/);
+  err.mockRestore();
+});
+test('TREE-A13-F09 events carry source and timestamp; the order is before, action, after; onAnyEvent sees all', async () => {
+  const any: string[] = [];
+  const el = await grid({ defaultExpandDepth: 0, onAnyEvent: (e: any) => any.push(e.type) });
+  await settle(el);
+  any.length = 0;
+  let ev: any;
+  el.api.on('row-expand', (e) => (ev = e));
+  el.api.expandNode('a');
+  expect(ev.source).toBe('api');
+  expect(typeof ev.timestamp).toBe('number');
+  const at = (n: string) => any.indexOf(n);
+  expect(at('before-row-expand')).toBe(0);
+  expect(at('row-expand')).toBeGreaterThan(at('before-row-expand'));
+  expect(at('expansion-state-change')).toBeGreaterThan(at('row-expand'));
+  any.length = 0;
+  await treeClickToggle(el, 'b');
+  expect(any.indexOf('before-row-expand')).toBeLessThan(any.indexOf('row-expand'));
+  expect(el.api.getEventLog().length).toBeGreaterThan(3);
+});
+test('TREE-A13-F09 the catalogue documents every event with payload, source, timing and cancellability', async () => {
+  const { TREE_EVENT_CATALOGUE } = await import('./tree-api.js');
+  const names = new Set<string>();
+  for (const d of TREE_EVENT_CATALOGUE) {
+    expect(d.payload).toMatch(/^\{.*\}$/);
+    expect(['before', 'after', 'during']).toContain(d.timing);
+    expect(names.has(d.name)).toBe(false);
+    names.add(d.name);
+    if (d.timing === 'before') expect(d.cancellable).toBe(true);
+  }
+  expect(TREE_EVENT_CATALOGUE.length).toBeGreaterThanOrEqual(30);
+  const el = await grid();
+  expect(el.api.getEventCatalogue()).toBe(TREE_EVENT_CATALOGUE);
+});

@@ -126,6 +126,50 @@ export class TreeApi {
     });
   }
 
+  // ----------------------------------------------------------------- events
+  private wrappers = new Map<string, Map<unknown, EventListener>>();
+  /** Adds a listener; the returned function removes it. */
+  on(name: string, listener: (event: TreeGridEvent) => void): () => void {
+    const wrapped: EventListener = (e) => {
+      try {
+        listener(this.state.toEvent(name, e as CustomEvent));
+      } catch (error) {
+        console.error(error);
+      }
+    };
+    const byFn = this.wrappers.get(name) ?? new Map();
+    byFn.set(listener, wrapped);
+    this.wrappers.set(name, byFn);
+    this.grid.addEventListener(`war-${name}`, wrapped);
+    return () => this.off(name, listener);
+  }
+  off(name: string, listener: (event: TreeGridEvent) => void): void {
+    const wrapped = this.wrappers.get(name)?.get(listener);
+    if (!wrapped) return;
+    this.grid.removeEventListener(`war-${name}`, wrapped);
+    this.wrappers.get(name)!.delete(listener);
+  }
+  once(name: string, listener: (event: TreeGridEvent) => void): () => void {
+    const off = this.on(name, (e) => {
+      off();
+      listener(e);
+    });
+    return off;
+  }
+  addEventListener(name: string, listener: (event: TreeGridEvent) => void): void {
+    this.on(name, listener);
+  }
+  removeEventListener(name: string, listener: (event: TreeGridEvent) => void): void {
+    this.off(name, listener);
+  }
+  /** The last 100 events, newest last. */
+  getEventLog(): readonly TreeGridEvent[] {
+    return this.state.log.slice();
+  }
+  getEventCatalogue(): readonly TreeEventDoc[] {
+    return TREE_EVENT_CATALOGUE;
+  }
+
   // --------------------------------------------------------------- refresh
   /** Re-renders the templates of the given cells only. */
   refreshCells(options: { keys?: readonly string[]; columns?: readonly string[] } = {}): void {
@@ -425,6 +469,67 @@ export interface EditCommitDetail {
   source: 'user' | 'api';
 }
 
+/** One documented event: payload, when it fires and whether it can be cancelled. */
+export interface TreeEventDoc {
+  name: string;
+  payload: string;
+  source: string;
+  timing: 'before' | 'after' | 'during';
+  cancellable: boolean;
+}
+const doc = (
+  name: string,
+  payload: string,
+  source: string,
+  timing: TreeEventDoc['timing'],
+  cancellable = false,
+): TreeEventDoc => ({ name, payload, source, timing, cancellable });
+
+/** The event catalogue: every name, payload, source, timing and cancellability. */
+export const TREE_EVENT_CATALOGUE: readonly TreeEventDoc[] = [
+  doc('before-row-expand', '{ rowId, row, level, source }', 'user|keyboard|api', 'before', true),
+  doc('row-expand', '{ rowId, row, level, source }', 'user|keyboard|api', 'after'),
+  doc('before-row-collapse', '{ rowId, row, level, source }', 'user|keyboard|api', 'before', true),
+  doc('row-collapse', '{ rowId, row, level, source }', 'user|keyboard|api', 'after'),
+  doc('expansion-state-change', '{ reason, expanded, collapsed }', 'any', 'after'),
+  doc('selection-changing', '{ source, added, removed, cancel() }', 'user|keyboard|api', 'before', true),
+  doc('selection-changed', '{ source, added, removed }', 'user|keyboard|api', 'after'),
+  doc('sort-changing', '{ model, source }', 'user|api', 'before', true),
+  doc('sort-changed', '{ model, source }', 'user|api', 'after'),
+  doc('filter-changing', '{ model, source }', 'user|api', 'before', true),
+  doc('filter-changed', '{ model, matches, source }', 'user|api', 'after'),
+  doc('before-edit-start', '{ id, field, oldValue }', 'user|api', 'before', true),
+  doc('edit-start', '{ id, field, oldValue }', 'user|api', 'after'),
+  doc('before-edit-commit', '{ id, field, oldValue, newValue }', 'user|api', 'before', true),
+  doc('edit-commit', '{ id, field, oldValue, newValue }', 'user|api', 'after'),
+  doc('edit-cancel', '{ id, field }', 'user|api', 'after'),
+  doc('cell-focus', '{ rowId, colId, source }', 'user|keyboard|api', 'after'),
+  doc('row-focus', '{ rowId, source }', 'user|keyboard|api', 'after'),
+  doc('column-resize', '{ id, width }', 'user|api', 'during'),
+  doc('column-pinned', '{ id, pinned }', 'user|api', 'after'),
+  doc('node-moved', '{ id, parentId, index }', 'user|api', 'after'),
+  doc('transaction-applied', '{ added, updated, removed }', 'api', 'after'),
+  doc('data-bound', '{ count }', 'api', 'after'),
+  doc('children-loaded', '{ id, count }', 'api', 'after'),
+  doc('children-load-error', '{ id, error }', 'api', 'after'),
+  doc('announcement', '{ message, category, politeness }', 'api', 'after'),
+  doc('locale-change', '{ previous, next }', 'api', 'after'),
+  doc('direction-change', '{ previous, next }', 'api', 'after'),
+  doc('theme-change', '{ previous, next, effective }', 'api', 'after'),
+  doc('density-change', '{ previous, next }', 'api', 'after'),
+  doc('missing-message', '{ key, locale }', 'api', 'after'),
+];
+
+/** A grid event as api listeners see it. */
+export interface TreeGridEvent<T = unknown> {
+  readonly type: string;
+  readonly detail: T;
+  readonly source: string;
+  readonly timestamp: number;
+  readonly defaultPrevented: boolean;
+  preventDefault(): void;
+}
+
 export interface RowDataUpdate {
   added: number;
   updated: number;
@@ -434,6 +539,7 @@ export interface RowDataUpdate {
 }
 
 export interface TreeApiProps {
+  onAnyEvent?: (event: TreeGridEvent) => void;
   onRowDataUpdated?: (summary: RowDataUpdate) => void;
   onEditStart?: (detail: EditCommitDetail) => void;
   onEditCommit?: (detail: EditCommitDetail) => void;
@@ -474,6 +580,7 @@ export class TreeApiState {
     onEditCancel: { attribute: false },
     editSwitchBehavior: { attribute: 'edit-switch-behavior' },
     onRowDataUpdated: { attribute: false },
+    onAnyEvent: { attribute: false },
     onReady: { attribute: false },
     onScrollChange: { attribute: false },
     apiRef: { attribute: false },
@@ -632,6 +739,40 @@ export class TreeApiState {
         : 'independent';
     if (changed.has('getRowKey') && this.g.getRowKey && !this.grid.getRowId)
       this.grid.getRowId = (row) => this.g.getRowKey!(row);
+  }
+
+  readonly log: TreeGridEvent[] = [];
+  toEvent(name: string, e: CustomEvent): TreeGridEvent {
+    const d = e.detail as { source?: string } | undefined;
+    return {
+      type: name,
+      detail: e.detail,
+      source: d?.source ?? (this.api.inApiCall ? 'api' : 'user'),
+      timestamp: Date.now(),
+      get defaultPrevented() {
+        return e.defaultPrevented;
+      },
+      preventDefault: () => e.preventDefault(),
+    };
+  }
+  /** Called by the grid for every event it emits. */
+  record(name: string, detail: unknown, cancelable: boolean): void {
+    const ev: TreeGridEvent = {
+      type: name,
+      detail,
+      source: (detail as { source?: string } | undefined)?.source ?? (this.api.inApiCall ? 'api' : 'user'),
+      timestamp: Date.now(),
+      defaultPrevented: false,
+      preventDefault: () => undefined,
+    };
+    void cancelable;
+    this.log.push(ev);
+    if (this.log.length > 100) this.log.shift();
+    try {
+      this.g.onAnyEvent?.(ev);
+    } catch (error) {
+      console.error(error);
+    }
   }
 
   /** Called by the grid after a scroll event. */

@@ -351,6 +351,16 @@ export class WarTreeGrid extends WarElement {
     this.viewState = new TreeState(this);
   }
 
+  protected override emit<T>(
+    name: string,
+    detail: T,
+    options: { cancelable?: boolean } = {},
+  ): boolean {
+    const ok = super.emit(name, detail, options);
+    this.apiState?.record(name, detail, !!options.cancelable);
+    return ok;
+  }
+
   // ------------------------------------------------------------ lifecycle
 
   protected override willUpdate(changed: PropertyValues): void {

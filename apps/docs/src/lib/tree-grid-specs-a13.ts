@@ -343,6 +343,42 @@ export const treeSpecsA13: Record<string, TreeSpec> = {
   'TREE-A13-F09': [
     'Typed Event Catalogue with Live Event Log',
     "Interactions append entries showing the event name, source and payload. The documented ordering (for example focusChange before selectionChange on click) is visible. 'once' unsubscribes after the first event fires.",
+    {
+      data: treeGenerate(10, 3),
+      props: {
+        defaultExpandDepth: 1,
+        columns: [{ field: 'name' }, { field: 'id' }],
+        onAnyEvent: (e) => {
+          const log = document.querySelector('war-tree-grid');
+          if (log) log.dataset.last = e.type;
+        },
+      },
+      actions: {
+        'Expand first': (el) => {
+          el.api.expandNode(el.getRootNodes()[0].id);
+        },
+        'Select first': (el) => {
+          el.selectRows([el.getRootNodes()[0].id]);
+        },
+        'Listen once': (el) => {
+          el.api.once('row-collapse', (e) => {
+            el.dataset.out = e.type + ' ' + e.source;
+          });
+        },
+        'Collapse all': (el) => {
+          el.api.collapseAll();
+        },
+        'Event log size': (el) => {
+          el.dataset.out = String(el.api.getEventLog().length);
+        },
+        'Catalogue size': (el) => {
+          el.dataset.out = String(el.api.getEventCatalogue().length);
+        },
+      },
+      events: ['war-row-expand', 'war-row-collapse'],
+      state: (el) =>
+        JSON.stringify({ last: el.dataset.last, out: el.dataset.out }),
+    },
   ],
   'TREE-A13-F10': [
     'Cancellable Before-Events',
