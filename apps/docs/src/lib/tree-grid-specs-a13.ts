@@ -453,6 +453,43 @@ export const treeSpecsA13: Record<string, TreeSpec> = {
   'TREE-A13-F12': [
     'Configurable Toolbar',
     "Items call the matching API methods. When narrow, items move into an overflow 'More' menu. Toggle buttons reflect state, for example a pressed density button.",
+    {
+      data: treeGenerate(10, 3),
+      props: {
+        defaultExpandDepth: 1,
+        columns: [{ field: 'name' }, { field: 'id' }],
+        toolbar: {
+          position: 'top',
+          items: [
+            'quickFilter',
+            'expandAll',
+            'collapseAll',
+            'density',
+            'export',
+          ],
+        },
+      },
+      actions: {
+        'Toolbar at bottom': (el) => {
+          el.toolbar = { ...el.toolbar, position: 'bottom' };
+        },
+        'Narrow overflow': (el) => {
+          el.toolbar = { ...el.toolbar, overflow: { maxVisible: 2 } };
+        },
+        'Add custom item': (el) => {
+          el.toolbar = {
+            ...el.toolbar,
+            items: [
+              ...el.toolbar.items,
+              { id: 'mine', render: () => 'New folder' },
+            ],
+          };
+        },
+      },
+      events: ['war-command-executed'],
+      state: (el) =>
+        JSON.stringify({ items: el.toolbarUi.items().map((i) => i.id) }),
+    },
   ],
   'TREE-A13-F13': [
     'Column Menu',

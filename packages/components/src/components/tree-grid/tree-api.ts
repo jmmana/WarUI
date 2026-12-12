@@ -247,6 +247,18 @@ export class TreeApi {
       ? this.grid.menu.show(key, columnId, point)
       : Promise.resolve(false);
   }
+  registerCommand(command: import('./tree-commands.js').Command): () => void {
+    return this.grid.commandRegistry.register(command);
+  }
+  unregisterCommand(id: string): boolean {
+    return this.grid.commandRegistry.unregister(id);
+  }
+  executeCommand(id: string, context?: Partial<import('./tree-commands.js').CommandContext>): Promise<unknown> {
+    return this.grid.commandRegistry.execute(id, context);
+  }
+  canExecute(id: string, context?: Partial<import('./tree-commands.js').CommandContext>): boolean {
+    return this.grid.commandRegistry.canExecute(id, context);
+  }
   hideContextMenu(): void {
     this.grid.menu.close();
   }
@@ -506,6 +518,7 @@ const doc = (
 
 /** The event catalogue: every name, payload, source, timing and cancellability. */
 export const TREE_EVENT_CATALOGUE: readonly TreeEventDoc[] = [
+  doc('command-executed', '{ id }', 'user|keyboard|api', 'after'),
   doc('context-menu-open', '{ key, columnId, items }', 'user|keyboard|api', 'after'),
   doc('context-menu-close', '{ key }', 'user|keyboard|api', 'after'),
   doc('before-row-expand', '{ rowId, row, level, source }', 'user|keyboard|api', 'before', true),

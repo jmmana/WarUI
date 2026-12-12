@@ -31,6 +31,8 @@ import {
 } from './tree-query.js';
 import { TreeApiState, type TreeApiProps } from './tree-api.js';
 import { TreeMenu, type TreeMenuProps } from './tree-menu.js';
+import { TreeCommands, type TreeCommandProps } from './tree-commands.js';
+import { TreeToolbar, type TreeToolbarProps } from './tree-toolbar.js';
 import { TREE_PARTS, TreeIntl, type TreeIntlProps } from './tree-intl.js';
 import { TreeQueryUi } from './tree-query-ui.js';
 import {
@@ -255,6 +257,8 @@ export class WarTreeGrid extends WarElement {
     ...TreeIntl.properties,
     ...TreeApiState.properties,
     ...TreeMenu.properties,
+    ...TreeCommands.properties,
+    ...TreeToolbar.properties,
     ...TreeIo.properties,
     ...TreeImport.properties,
     ...TreePrint.properties,
@@ -293,6 +297,8 @@ export class WarTreeGrid extends WarElement {
   readonly intl: TreeIntl;
   readonly apiState: TreeApiState;
   readonly menu: TreeMenu;
+  readonly commandRegistry: TreeCommands;
+  readonly toolbarUi: TreeToolbar;
   readonly io: TreeIo;
   readonly importer: TreeImport;
   readonly printer: TreePrint;
@@ -348,7 +354,9 @@ export class WarTreeGrid extends WarElement {
     this.a11y = new TreeA11y(this);
     this.intl = new TreeIntl(this);
     this.apiState = new TreeApiState(this);
+    this.commandRegistry = new TreeCommands(this);
     this.menu = new TreeMenu(this);
+    this.toolbarUi = new TreeToolbar(this);
     this.io = new TreeIo(this);
     this.importer = new TreeImport(this);
     this.printer = new TreePrint(this, this.io);
@@ -382,6 +390,8 @@ export class WarTreeGrid extends WarElement {
     this.a11y.sync(changed);
     this.intl.sync(changed);
     this.apiState.sync(changed);
+    this.commandRegistry.sync(changed as Map<string, unknown>);
+    this.toolbarUi.sync(changed);
     this.menu.sync(changed);
     if (changed.has('dataSource')) this.subscribeSource();
     const serverMode = this.rowModel === 'server';
@@ -442,6 +452,7 @@ export class WarTreeGrid extends WarElement {
     this.a11y.dispose();
     this.apiState.dispose();
     this.menu.dispose();
+    this.toolbarUi.dispose();
     this.viewState.dispose();
     this.sourceCancelled = true;
     this.unsubscribe?.();
@@ -1565,6 +1576,7 @@ export class WarTreeGrid extends WarElement {
     this.intl.afterUpdate();
     this.apiState.afterUpdate();
     this.menu.afterUpdate();
+    this.toolbarUi.afterUpdate();
   }
 
   protected override render(): TemplateResult {
@@ -1598,7 +1610,7 @@ export class WarTreeGrid extends WarElement {
     const template = leaves.map((l) => `${widths.get(l.id) ?? 0}px`).join(' ');
     const rtl = ui.rtl;
     return html`
-      ${this.queryUi.renderSearch()}
+      ${this.toolbarUi.render('top')}${this.queryUi.renderSearch()}
       <div
         class="scroller"
         part="scroller"
@@ -1769,7 +1781,7 @@ export class WarTreeGrid extends WarElement {
         ${ui.chooserOpen ? this.renderChooser() : nothing}
         ${this.queryUi.renderMenu(leaves, widths)}${this.menu.render()}
       </div>
-      ${this.dnd.renderPreview()}${this.dnd.renderLive()}${this.editUi.renderBar()}${this.selection.renderSummary()}${this.selection.renderPager()}${this.queryUi.renderLive()}${this.selection.renderLive()}${this.rowx.renderLive()}${this.io.renderLive()}${this.a11y.renderLive()}${this.a11y.renderHelp()}
+      ${this.toolbarUi.render('bottom')}${this.dnd.renderPreview()}${this.dnd.renderLive()}${this.editUi.renderBar()}${this.selection.renderSummary()}${this.selection.renderPager()}${this.queryUi.renderLive()}${this.selection.renderLive()}${this.rowx.renderLive()}${this.io.renderLive()}${this.a11y.renderLive()}${this.a11y.renderHelp()}
     `;
     void rtl;
   }
@@ -2622,6 +2634,8 @@ export interface WarTreeGrid
     TreeIntlProps,
     TreeApiProps,
     TreeMenuProps,
+    TreeCommandProps,
+    TreeToolbarProps,
     TreeStateProps {
   importOptions?: TreeImportOptions;
   printOptions?: TreePrintOptions;

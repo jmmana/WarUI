@@ -692,3 +692,68 @@ test('TREE-A13-F11 multi-selection scope, async loader, failure, removed row and
   await el2.updateComplete;
   expect(menuEl(el2)).toBeTruthy();
 });
+
+// ------------------------------------------------------------------ A13-F12
+const bar = (el: any) => el.renderRoot.querySelector('.toolbar') as HTMLElement | null;
+const tbItem = (el: any, id: string) => el.renderRoot.querySelector(`[data-tb-item="${id}"]`) as HTMLElement | null;
+
+test('TREE-A13-F12 built-in items call the matching API and reflect live state', async () => {
+  const el = await grid({ toolbar: true, defaultExpandDepth: 0 });
+  expect(bar(el)!.getAttribute('role')).toBe('toolbar');
+  expect(bar(el)!.getAttribute('aria-label')).toBeTruthy();
+  expect(tbItem(el, 'collapseAll')!.getAttribute('aria-disabled')).toBe('true');
+  tbItem(el, 'expandAll')!.click();
+  await treeDelay(5);
+  await el.updateComplete;
+  expect(exp(el).length).toBeGreaterThan(1);
+  expect(tbItem(el, 'expandAll')!.getAttribute('aria-disabled')).toBe('true');
+  expect(tbItem(el, 'collapseAll')!.getAttribute('aria-disabled')).toBeNull();
+  const search = tbItem(el, 'quickFilter') as HTMLInputElement;
+  search.value = 'Beta';
+  search.dispatchEvent(new Event('input'));
+  await el.updateComplete;
+  expect(el.quickSearch).toBe('Beta');
+  const dens = tbItem(el, 'density')!;
+  expect(dens.getAttribute('aria-pressed')).toBe('false');
+  dens.click();
+  await treeDelay(5);
+  await el.updateComplete;
+  expect(el.density).toBeTruthy();
+});
+test('TREE-A13-F12 zero items render nothing; position bottom; custom render and full replacement receive the api', async () => {
+  const empty = await grid({ toolbar: { items: [] } });
+  expect(bar(empty)).toBeNull();
+  const seen: unknown[] = [];
+  const el = await grid({
+    toolbar: { position: 'bottom', items: ['expandAll', { id: 'mine', render: (api: any) => { seen.push(api); return 'New folder'; } }] },
+  });
+  expect(tbItem(el, 'mine')!.textContent).toContain('New folder');
+  expect(seen[0]).toBe(el.api);
+  const rootKids = [...el.renderRoot.children];
+  expect(rootKids.indexOf(bar(el)!)).toBeGreaterThan(rootKids.indexOf(el.renderRoot.querySelector('.scroller')!));
+  const custom = await grid({ toolbar: true, toolbarRender: (api: any) => { seen.push(api); return document.createElement('b'); } });
+  expect(bar(custom)!.querySelector('b')).toBeTruthy();
+  expect(bar(custom)!.querySelector('[data-tb-item]')).toBeNull();
+});
+test('TREE-A13-F12 overflow keeps order, offers a More menu and supports arrow keys; missing command hides the item', async () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const el = await grid({
+    toolbar: { overflow: { maxVisible: 2 }, items: ['expandAll', 'collapseAll', 'density', { id: 'ghost', label: 'G', command: 'missing' }, 'export'] },
+  });
+  await el.updateComplete;
+  const shown = [...bar(el)!.querySelectorAll(':scope > [data-tb-item]')].map((n) => (n as HTMLElement).dataset['tbItem']);
+  expect(shown).toEqual(['expandAll', 'collapseAll']);
+  const more = bar(el)!.querySelector('.tb-more') as HTMLElement;
+  expect(more.getAttribute('aria-haspopup')).toBe('menu');
+  more.click();
+  await el.updateComplete;
+  const inMenu = [...bar(el)!.querySelectorAll('.tb-menu [data-tb-item]')].map((n) => (n as HTMLElement).dataset['tbItem']);
+  expect(inMenu).toEqual(['density', 'export']);
+  expect(tbItem(el, 'ghost')).toBeNull();
+  expect(warn.mock.calls.flat().join(' ')).toMatch(/missing/);
+  const first = tbItem(el, 'expandAll')!;
+  first.focus();
+  first.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
+  expect(el.renderRoot.activeElement).toBe(tbItem(el, 'collapseAll'));
+  warn.mockRestore();
+});

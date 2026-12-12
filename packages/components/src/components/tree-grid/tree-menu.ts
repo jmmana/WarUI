@@ -229,7 +229,7 @@ export class TreeMenu {
     for (const it of list) {
       const item = typeof it === 'string' ? this.builtIn(it) : { ...it };
       if (!item) {
-        devWarn('war-tree-grid', `unknown context menu item "${String(it)}"`);
+        devWarn('war-tree-grid', `unknown context menu item "${String(it)}"`, true);
         continue;
       }
       if (item.subMenu) item.subMenu = this.normalize(item.subMenu);
@@ -456,7 +456,7 @@ export class TreeMenu {
     try {
       await item.action?.(ctx);
     } catch (error) {
-      devWarn('war-tree-grid', `context menu action "${item.id}" failed: ${String(error)}`);
+      devWarn('war-tree-grid', `context menu action "${item.id}" failed: ${String(error)}`, true);
     }
   }
 
