@@ -407,7 +407,7 @@ test('TRAN-A02-F19 onAfterTransfer fires once per committed transfer only', asyn
   const after = vi.fn();
   const change = vi.fn();
   el.onAfterTransfer = after;
-  el.onChange = change;
+  el.onValueChange = change;
   await el.moveKeys(['read', 'nope'], 'toTarget', 'keyboard');
   expect(after).toHaveBeenCalledTimes(1);
   expect(after.mock.calls[0]![0]).toMatchObject({

@@ -22,7 +22,7 @@ export interface TransferCoreOptions<TItem> {
   labelKey?: keyof TItem;
   idPrefix?: string;
   renderItem?: (item: TItem) => string;
-  onChange?: (
+  onValueChange?: (
     keys: TransferCoreKey[],
     direction: 'right' | 'left',
     moved: TransferCoreKey[],
@@ -214,7 +214,7 @@ export function createTransferListCore<TItem>(
             : state.targetKeys.filter((k) => !moved.includes(k)),
         selected: { ...state.selected, [from]: [] },
       };
-      options.onChange?.(
+      options.onValueChange?.(
         [...state.targetKeys],
         from === 'source' ? 'right' : 'left',
         moved,
@@ -280,15 +280,15 @@ export function transferVModel<TItem>(
 
 /** The four ControlValueAccessor methods of the Angular adapter. */
 export function transferValueAccessor<TItem>(core: TransferCore<TItem>) {
-  let onChange: (v: TransferCoreKey[]) => void = () => undefined;
+  let onValueChange: (v: TransferCoreKey[]) => void = () => undefined;
   let onTouched: () => void = () => undefined;
   let disabled = false;
-  core.subscribe((s) => onChange([...s.targetKeys]));
+  core.subscribe((s) => onValueChange([...s.targetKeys]));
   return {
     writeValue: (v: readonly TransferCoreKey[] | null) =>
       core.setTargetKeys(v ?? []),
     registerOnChange: (fn: (v: TransferCoreKey[]) => void) => {
-      onChange = fn;
+      onValueChange = fn;
     },
     registerOnTouched: (fn: () => void) => {
       onTouched = fn;

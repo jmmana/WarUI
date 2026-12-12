@@ -136,7 +136,7 @@ test('TRAN-A06-F04 Home, End and Page keys move focus by absolute index and scro
 test('TRAN-A06-F05 a batch move is one commit and untouched rows are not re-created', async () => {
   const el = await make({}, gen(30));
   const change = vi.fn();
-  el.onChange = change;
+  el.onValueChange = change;
   const keep = row(el, 'source', 'Row 20');
   await check(el, 'source', 'Row 1', 'Row 2', 'Row 3');
   const r = await el.moveSelected('toTarget');

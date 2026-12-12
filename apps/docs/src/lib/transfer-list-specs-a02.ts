@@ -32,7 +32,7 @@ export const transferSpecsA02: Record<string, TransferSpec> = {
   ],
   'TRAN-A02-F06': [
     'Move Selected Items in Both Directions',
-    'Selecting items enables the matching arrow. Clicking it moves those items, updates targetKeys and fires onChange. The moved items are deselected or stay selected on the destination side, depending on the toggle.',
+    'Selecting items enables the matching arrow. Clicking it moves those items, updates targetKeys and fires onValueChange. The moved items are deselected or stay selected on the destination side, depending on the toggle.',
   ],
   'TRAN-A02-F07': [
     'Move All Items in Both Directions',
@@ -84,7 +84,7 @@ export const transferSpecsA02: Record<string, TransferSpec> = {
   ],
   'TRAN-A02-F19': [
     'afterTransfer Hook and Transfer Event Log',
-    "A transfer logs onBeforeTransfer \u2192 onChange \u2192 onSelectionChange \u2192 onAfterTransfer. Undo reverses the move using the payload's movedKeys and direction.",
+    "A transfer logs onBeforeTransfer \u2192 onValueChange \u2192 onSelectionChange \u2192 onAfterTransfer. Undo reverses the move using the payload's movedKeys and direction.",
   ],
   'TRAN-A02-F20': [
     'Programmatic Selection and Transfer API',

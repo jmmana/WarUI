@@ -92,11 +92,11 @@ test('TRAN-A12-F01 the core mounts, renders both lists and imports no framework'
   const src = (await sources())['transfer-package.ts'] ?? '';
   expect(src).not.toMatch(/from\s+'(?!\.)/);
   const host = document.createElement('div');
-  const onChange = vi.fn();
+  const onValueChange = vi.fn();
   const core = createTransferListCore({
     dataSource: data,
     targetKeys: ['w'],
-    onChange,
+    onValueChange,
   });
   const states = vi.fn();
   core.subscribe(states);
@@ -106,7 +106,7 @@ test('TRAN-A12-F01 the core mounts, renders both lists and imports no framework'
   expect(host.querySelectorAll('button[data-move]')).toHaveLength(2);
   host.querySelector<HTMLElement>('[data-side="source"] li')?.click();
   host.querySelector<HTMLElement>('button[data-move="right"]')?.click();
-  expect(onChange).toHaveBeenCalledWith(['w', 'r'], 'right', ['r']);
+  expect(onValueChange).toHaveBeenCalledWith(['w', 'r'], 'right', ['r']);
   expect(core.getState().targetKeys).toEqual(['w', 'r']);
   core.setOptions({ targetKeys: [] });
   expect(host.querySelectorAll('[data-side="target"] li')).toHaveLength(0);

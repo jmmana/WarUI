@@ -142,7 +142,7 @@ test('TRAN-A01-F08 keyEquality decides how keys are compared', async () => {
 test('TRAN-A01-F09 one change event per transfer carries the moved delta', async () => {
   const el = await make({ defaultValue: ['a'] });
   const calls: unknown[][] = [];
-  el.onChange = (v, d) => calls.push([v, d]);
+  el.onValueChange = (v, d) => calls.push([v, d]);
   await el.moveKeys(['b', 'c', 'a'], 'toTarget', 'button');
   expect(calls).toHaveLength(1);
   const d = calls[0]![1] as Record<string, unknown>;

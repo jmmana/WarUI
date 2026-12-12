@@ -7,7 +7,7 @@ export interface HeadlessItem {
 export interface HeadlessOptions {
   items: readonly HeadlessItem[];
   defaultValue?: ReadonlyArray<string | number>;
-  onChange?: (value: Array<string | number>) => void;
+  onValueChange?: (value: Array<string | number>) => void;
 }
 export interface HeadlessState {
   source: HeadlessItem[];
@@ -84,7 +84,7 @@ export function createTransferList(options: HeadlessOptions) {
         : target.filter((k) => !keys.includes(k));
     selection[from] = [];
     announcement = `${keys.length} moved`;
-    options.onChange?.([...target]);
+    options.onValueChange?.([...target]);
     emit();
     return target;
   };
@@ -114,7 +114,7 @@ export function createTransferList(options: HeadlessOptions) {
         role: 'searchbox',
         'aria-label': `Search ${side}`,
         value: queries[side],
-        onChange: (e: { target: { value: string } }) => {
+        onValueChange: (e: { target: { value: string } }) => {
           queries[side] = e.target.value;
           emit();
         },

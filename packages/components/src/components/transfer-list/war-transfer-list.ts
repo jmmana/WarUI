@@ -81,6 +81,12 @@ import {
   type TransferSortKey,
 } from './transfer-search.js';
 
+export type WarTransferListTemplateResult = TemplateResult;
+export type WarTransferListAnnouncements = Record<
+  string,
+  string | ((vars: Record<string, string | number>) => string)
+>;
+
 export type TransferSide = string;
 export type TransferTrigger =
   'button' | 'doubleClick' | 'keyboard' | 'api' | 'remove' | 'reset' | 'prune';
@@ -155,7 +161,7 @@ export type TransferMiddleware = (ctx: TransferMiddlewareContext) => unknown;
 export interface TransferPluginContext {
   api: TransferApi;
   on(event: string, handler: (...args: unknown[]) => void): () => void;
-  registerSlot(name: string, render: () => TemplateResult | string): void;
+  registerSlot(name: string, render: () => WarTransferListTemplateResult | string): void;
 }
 export interface TransferListPlugin {
   name: string;
@@ -313,8 +319,8 @@ export interface TransferColumn {
   cellTemplate?: (ctx: {
     value: unknown;
     item: unknown;
-  }) => TemplateResult | string;
-  headerTemplate?: (column: TransferColumn) => TemplateResult | string;
+  }) => WarTransferListTemplateResult | string;
+  headerTemplate?: (column: TransferColumn) => WarTransferListTemplateResult | string;
 }
 export interface TransferWorkerLike {
   postMessage(message: { id: number; query: string; labels: string[] }): void;
@@ -847,7 +853,7 @@ export class WarTransferList extends WarElement {
     moveHiddenSelected: { type: Boolean, attribute: 'move-hidden-selected' },
     messages: { attribute: false },
     beforeTransfer: { attribute: false },
-    onChange: { attribute: false },
+    onValueChange: { attribute: false },
     onSelectionChange: { attribute: false },
     onBeforeTransfer: { attribute: false },
     onAfterTransfer: { attribute: false },
@@ -924,10 +930,10 @@ export class WarTransferList extends WarElement {
   declare incrementalFilter: boolean;
   declare dataSource: TransferDataSource | undefined;
   declare loadingDelay: number;
-  declare loadingContent: (() => TemplateResult | string) | undefined;
-  declare emptyContent: (() => TemplateResult | string) | undefined;
+  declare loadingContent: (() => WarTransferListTemplateResult | string) | undefined;
+  declare emptyContent: (() => WarTransferListTemplateResult | string) | undefined;
   declare errorContent:
-    ((error: unknown) => TemplateResult | string) | undefined;
+    ((error: unknown) => WarTransferListTemplateResult | string) | undefined;
   declare onLoadStart: ((detail: Record<string, unknown>) => void) | undefined;
   declare onLoadEnd: ((detail: Record<string, unknown>) => void) | undefined;
   declare onLoadError: ((detail: Record<string, unknown>) => void) | undefined;
@@ -936,13 +942,13 @@ export class WarTransferList extends WarElement {
   declare onPageChange: ((page: number) => void) | undefined;
   declare skeleton: boolean;
   declare renderSkeleton:
-    ((index: number) => TemplateResult | string) | undefined;
+    ((index: number) => WarTransferListTemplateResult | string) | undefined;
   declare skeletonCount: number;
   declare loadMode: 'all' | 'infinite' | 'paged';
   declare hasMore: boolean;
   declare loadThreshold: number;
   declare batchSize: number;
-  declare endContent: (() => TemplateResult | string) | undefined;
+  declare endContent: (() => WarTransferListTemplateResult | string) | undefined;
   declare page: number;
   declare pageSizeOptions: readonly number[] | undefined;
   declare prefetchAdjacentPages: boolean;
@@ -973,7 +979,7 @@ export class WarTransferList extends WarElement {
         panel: string;
         index: number;
         highlightText: string;
-      }) => TemplateResult | string)
+      }) => WarTransferListTemplateResult | string)
     | undefined;
   declare iconField: string | undefined;
   declare avatarField: string | undefined;
@@ -989,7 +995,7 @@ export class WarTransferList extends WarElement {
         value: unknown;
         variant: string;
         item: unknown;
-      }) => TemplateResult | string)
+      }) => WarTransferListTemplateResult | string)
     | undefined;
   declare badgeStyle: 'pill' | 'dot';
   declare titles: readonly string[] | undefined;
@@ -1004,21 +1010,21 @@ export class WarTransferList extends WarElement {
         checkedCount: number;
         totalCount: number;
         filteredCount: number;
-      }) => TemplateResult | string)
+      }) => WarTransferListTemplateResult | string)
     | undefined;
   declare footerTemplate:
     | ((ctx: {
         panel: string;
         checkedCount: number;
         totalCount: number;
-      }) => TemplateResult | string)
+      }) => WarTransferListTemplateResult | string)
     | Record<
         string,
         (ctx: {
           panel: string;
           checkedCount: number;
           totalCount: number;
-        }) => TemplateResult | string
+        }) => WarTransferListTemplateResult | string
       >
     | undefined;
   declare showFooter: boolean;
@@ -1030,7 +1036,7 @@ export class WarTransferList extends WarElement {
         disabled: boolean;
         count: number;
         execute: () => void;
-      }) => TemplateResult | string)
+      }) => WarTransferListTemplateResult | string)
     | undefined;
   declare buttonLayout: 'stacked' | 'inline';
   declare density: 'compact' | 'standard' | 'comfortable' | 'spacious';
@@ -1047,7 +1053,7 @@ export class WarTransferList extends WarElement {
         items: unknown[];
         checkedCount: number;
         collapsed: boolean;
-      }) => TemplateResult | string)
+      }) => WarTransferListTemplateResult | string)
     | undefined;
   declare groupSelectable: boolean;
   declare treeMode: boolean;
@@ -1088,13 +1094,13 @@ export class WarTransferList extends WarElement {
     { position?: 'side' | 'bottom'; showEdge?: boolean } | undefined;
   declare dropIndicator: 'line' | 'placeholder' | 'highlight';
   declare renderDropIndicator:
-    ((ctx: Record<string, unknown>) => TemplateResult | string) | undefined;
+    ((ctx: Record<string, unknown>) => WarTransferListTemplateResult | string) | undefined;
   declare multiDrag: boolean;
   declare dragBadge:
     boolean | { format?: (count: number) => string } | undefined;
   declare dragHandle: boolean;
   declare renderDragPreview:
-    | ((ctx: { count: number; label: string }) => TemplateResult | string)
+    | ((ctx: { count: number; label: string }) => WarTransferListTemplateResult | string)
     | undefined;
   declare autoScroll:
     boolean | { edgeSize?: number; maxSpeed?: number } | undefined;
@@ -1173,7 +1179,7 @@ export class WarTransferList extends WarElement {
   declare highlightMatches: boolean;
   declare highlightClass: string;
   declare renderHighlight:
-    | ((text: string, ranges: TransferRange[]) => TemplateResult | string)
+    | ((text: string, ranges: TransferRange[]) => WarTransferListTemplateResult | string)
     | undefined;
   declare preserveHiddenSelection: boolean | undefined;
   declare transferScope: 'visibleSelected' | 'allSelected' | undefined;
@@ -1186,9 +1192,9 @@ export class WarTransferList extends WarElement {
   declare dataProvider: TransferProvider | undefined;
   declare pageSize: number;
   declare noResultsTemplate:
-    ((ctx: Record<string, unknown>) => TemplateResult | string) | undefined;
+    ((ctx: Record<string, unknown>) => WarTransferListTemplateResult | string) | undefined;
   declare emptyTemplate:
-    ((ctx: Record<string, unknown>) => TemplateResult | string) | undefined;
+    ((ctx: Record<string, unknown>) => WarTransferListTemplateResult | string) | undefined;
   declare noResultsActions: readonly string[] | undefined;
   declare onSearchChange:
     ((detail: Record<string, unknown>) => void) | undefined;
@@ -1240,7 +1246,7 @@ export class WarTransferList extends WarElement {
   declare showErrors: boolean;
   declare errorPlacement: 'top' | 'bottom';
   declare errorTemplate:
-    | ((e: { type: string; message: string }) => TemplateResult | string)
+    | ((e: { type: string; message: string }) => WarTransferListTemplateResult | string)
     | undefined;
   declare validators: readonly TransferValidator[] | undefined;
   declare asyncValidators: readonly TransferAsyncValidator[] | undefined;
@@ -1340,7 +1346,7 @@ export class WarTransferList extends WarElement {
   declare messageOverrides:
     Record<string, Partial<Record<string, string>>> | undefined;
   declare inheritDir: boolean;
-  declare icons: Partial<Record<string, string | TemplateResult>> | undefined;
+  declare icons: Partial<Record<string, string | WarTransferListTemplateResult>> | undefined;
   declare mirrorIcons: boolean;
   declare keyboardMap: { nextPanel?: string; prevPanel?: string } | undefined;
   declare searchSensitivity: 'base' | 'accent' | 'case' | 'variant' | undefined;
@@ -1351,7 +1357,7 @@ export class WarTransferList extends WarElement {
   declare stripBidiControls: boolean;
   declare itemLang: string;
   declare getItemLang: ((item: unknown) => string | undefined) | undefined;
-  declare announcementMessages: typeof WarTransferList.prototype.announcements;
+  declare announcementMessages: WarTransferListAnnouncements;
   declare announcementVerbosity: 'off' | 'normal' | 'verbose';
   declare fallbackLocales: readonly string[] | undefined;
   declare showFallbackOverlay: boolean;
@@ -1409,13 +1415,13 @@ export class WarTransferList extends WarElement {
   declare showHiddenSelectionHint: boolean;
   declare moveHiddenSelected: boolean;
   declare messages: Partial<TransferMessages> | undefined;
-  declare beforeTransfer: BeforeHook | undefined;
-  declare onChange:
+  declare beforeTransfer: TransferBeforeHook | undefined;
+  declare onValueChange:
     ((value: unknown, detail: TransferChangeDetail) => void) | undefined;
   declare onSelectionChange:
     | ((selection: TransferSelection, detail: Record<string, unknown>) => void)
     | undefined;
-  declare onBeforeTransfer: BeforeHook | undefined;
+  declare onBeforeTransfer: TransferBeforeHook | undefined;
   declare onAfterTransfer: ((detail: TransferChangeDetail) => void) | undefined;
   declare onLimitReached:
     ((detail: Record<string, unknown>) => void) | undefined;
@@ -1742,7 +1748,7 @@ export class WarTransferList extends WarElement {
         trigger: 'api',
       };
       this.#fire('input', 'onInput', detail, [detail.value, detail]);
-      this.#fire('change', 'onChange', detail, [detail.value, detail]);
+      this.#fire('change', 'onValueChange', detail, [detail.value, detail]);
     }
   }
 
@@ -3023,7 +3029,7 @@ export class WarTransferList extends WarElement {
     const finish = (): Promise<TransferResult> => {
       const commit = (allowed: TransferKey[]): TransferResult =>
         this.#commit(allowed, plan.skipped, before, buckets);
-      let verdict: ReturnType<BeforeHook> = true;
+      let verdict: ReturnType<TransferBeforeHook> = true;
       if (hook) {
         try {
           verdict = hook(before);
@@ -3229,7 +3235,7 @@ export class WarTransferList extends WarElement {
     );
     this.#fire(
       'change',
-      'onChange',
+      'onValueChange',
       detail as unknown as Record<string, unknown>,
       [value, detail],
     );
@@ -3960,7 +3966,7 @@ export class WarTransferList extends WarElement {
       (when === 'touched' && (this.#touched || this.#submitted));
     return ok ? this.#shown : [];
   }
-  #renderErrors(place: string): TemplateResult | typeof nothing {
+  #renderErrors(place: string): WarTransferListTemplateResult | typeof nothing {
     const errs = this.#visibleErrors();
     if (!errs.length || this.errorPlacement !== place) return nothing;
     return html`<div
@@ -4083,7 +4089,7 @@ export class WarTransferList extends WarElement {
     };
     this.requestUpdate();
     this.#fire('input', 'onInput', detail);
-    this.#fire('change', 'onChange', detail, [detail.value, detail]);
+    this.#fire('change', 'onValueChange', detail, [detail.value, detail]);
     this.#fire('historychange', 'onHistoryChange', this.#historyDetail());
   }
   #historyDetail(): Record<string, unknown> {
@@ -4148,7 +4154,7 @@ export class WarTransferList extends WarElement {
     this.#fire('historychange', 'onHistoryChange', this.#historyDetail());
     this.requestUpdate();
   }
-  #renderHistory(): TemplateResult | typeof nothing {
+  #renderHistory(): WarTransferListTemplateResult | typeof nothing {
     if (!this.history || !this.showHistoryControls) return nothing;
     return html`<div class="history" part="history" role="group">
       <button
@@ -4598,7 +4604,7 @@ export class WarTransferList extends WarElement {
       teardown?: () => void;
     }
   >();
-  #slots = new Map<string, () => TemplateResult | string>();
+  #slots = new Map<string, () => WarTransferListTemplateResult | string>();
   #inMw = false;
   #mw: Record<string, TransferMiddleware[]> = {
     validate: [],
@@ -5537,7 +5543,7 @@ export class WarTransferList extends WarElement {
 
   // ---- render --------------------------------------------------------------
 
-  #icon(id: string): string | TemplateResult | undefined {
+  #icon(id: string): string | WarTransferListTemplateResult | undefined {
     const alias: Record<string, string> = {
       moveToTarget: 'moveRight',
       moveToSource: 'moveLeft',
@@ -5559,7 +5565,7 @@ export class WarTransferList extends WarElement {
     id: string;
     label: string;
     disabled: boolean;
-    icon: string | TemplateResult;
+    icon: string | WarTransferListTemplateResult;
     run: () => void;
   }> {
     const vertical = this.orientation === 'vertical';
@@ -5581,7 +5587,7 @@ export class WarTransferList extends WarElement {
       | {
           label: string;
           disabled: boolean;
-          icon: string | TemplateResult;
+          icon: string | WarTransferListTemplateResult;
           run: () => void;
         }
       | undefined => {
@@ -5630,7 +5636,7 @@ export class WarTransferList extends WarElement {
       id: string;
       label: string;
       disabled: boolean;
-      icon: string | TemplateResult;
+      icon: string | WarTransferListTemplateResult;
       run: () => void;
     }> = [];
     for (const b of ids) {
@@ -5663,7 +5669,7 @@ export class WarTransferList extends WarElement {
     e: TransferEntry,
     index: number,
     selected: boolean,
-  ): TemplateResult {
+  ): WarTransferListTemplateResult {
     const item = e.item;
     const get = (f: string | undefined): unknown =>
       f && isObject(item) ? transferPath(item, f) : undefined;
@@ -5807,7 +5813,7 @@ export class WarTransferList extends WarElement {
         >${lead}${body}${badge}</span
       >`;
   }
-  #renderItem(side: string, e: TransferEntry, index: number): TemplateResult {
+  #renderItem(side: string, e: TransferEntry, index: number): WarTransferListTemplateResult {
     const selected = (this.#sel()[side] ?? []).some(
       (k) => this.#c(k) === e.canon,
     );
@@ -6622,7 +6628,7 @@ export class WarTransferList extends WarElement {
       };
       this.#fire(
         'change',
-        'onChange',
+        'onValueChange',
         change as unknown as Record<string, unknown>,
         [value, change],
       );
@@ -6875,7 +6881,7 @@ export class WarTransferList extends WarElement {
     }
     return false;
   }
-  #renderGhost(): TemplateResult | typeof nothing {
+  #renderGhost(): WarTransferListTemplateResult | typeof nothing {
     const d = this.#drag;
     if (!d?.active) return nothing;
     const count = d.keys.length;
@@ -6897,7 +6903,7 @@ export class WarTransferList extends WarElement {
       ${count > 1 && badge !== false ? html`<span class="badge" part="drag-badge">${format}</span>` : nothing}
     </div>`;
   }
-  #renderMoveButtons(side: string): TemplateResult | typeof nothing {
+  #renderMoveButtons(side: string): WarTransferListTemplateResult | typeof nothing {
     if (!this.showMoveButtons || !this.#canReorder(side)) return nothing;
     const edge = this.moveButtons?.showEdge === true;
     const list = this.#buckets()[side] ?? [];
@@ -7034,9 +7040,9 @@ export class WarTransferList extends WarElement {
       this.listHeight,
     );
   }
-  #renderRows(side: string, list: TransferEntry[]): TemplateResult {
+  #renderRows(side: string, list: TransferEntry[]): WarTransferListTemplateResult {
     const t0 = this.perfOverlay || this.onPerfSample ? performance.now() : 0;
-    let result: TemplateResult;
+    let result: WarTransferListTemplateResult;
     if (this.#loading && this.skeleton && list.length === 0) {
       const n = this.skeletonCount;
       result = html`${Array.from({ length: n }, (_, i) => html`<li class="skeleton" part="skeleton" role="presentation" aria-hidden="true">${this.renderSkeleton ? this.renderSkeleton(i) : ''}</li>`)}`;
@@ -7343,7 +7349,7 @@ export class WarTransferList extends WarElement {
       excludedKeys: [...this.#excluded],
     };
   }
-  #renderStatus(side: string): TemplateResult | typeof nothing {
+  #renderStatus(side: string): WarTransferListTemplateResult | typeof nothing {
     if (side !== 'source') return nothing;
     if (this.#loadError !== undefined)
       return html`<li class="status error" role="alert" part="error">
@@ -7389,7 +7395,7 @@ export class WarTransferList extends WarElement {
     return nothing;
   }
 
-  #renderText(side: string, e: TransferEntry): TemplateResult {
+  #renderText(side: string, e: TransferEntry): WarTransferListTemplateResult {
     const lang = this.getItemLang
       ? this.getItemLang(e.item)
       : e.item && typeof e.item === 'object'
@@ -7404,7 +7410,7 @@ export class WarTransferList extends WarElement {
       >${this.#renderLabel(side, e)}</span
     >`;
   }
-  #renderSummary(side: string): TemplateResult | typeof nothing {
+  #renderSummary(side: string): WarTransferListTemplateResult | typeof nothing {
     if (!this.showSelectionSummary) return nothing;
     const sel = (this.#sel()[side] ?? [])
       .map((k) => this.#byCanon.get(this.#c(k))?.label)
@@ -7425,14 +7431,14 @@ export class WarTransferList extends WarElement {
     }
     return html`<div class="summary" part="summary">${text}</div>`;
   }
-  #renderLabel(side: string, e: TransferEntry): TemplateResult | string {
+  #renderLabel(side: string, e: TransferEntry): WarTransferListTemplateResult | string {
     const q = this.#filterOf(side).trim();
     if (!this.highlightMatches || !q)
       return this.stripBidiControls ? transferStripBidi(e.label) : e.label;
     const ranges = transferMatchRanges(e.label, q, this.#searchOpts(side));
     if (!ranges.length) return e.label;
     if (this.renderHighlight) return this.renderHighlight(e.label, ranges);
-    const parts: Array<TemplateResult | string> = [];
+    const parts: Array<WarTransferListTemplateResult | string> = [];
     let at = 0;
     for (const [s, en] of ranges) {
       parts.push(e.label.slice(at, s));
@@ -7448,7 +7454,7 @@ export class WarTransferList extends WarElement {
     const own = side === 'source' ? this.sourceSearch : this.targetSearch;
     return own?.enabled ?? this.searchOptions?.enabled ?? this.searchable;
   }
-  #renderToolbar(side: string): TemplateResult | typeof nothing {
+  #renderToolbar(side: string): WarTransferListTemplateResult | typeof nothing {
     const opts = this.#searchOpts(side);
     const raw = this.#raw.get(side) ?? this.#filterOf(side);
     const title = this.#titleOf(side);
@@ -7602,7 +7608,7 @@ export class WarTransferList extends WarElement {
     if (typeof f === 'function') return f(c);
     return transferFormat(f ?? '{checked}/{total}', c);
   }
-  #renderColumnHeaders(side: string): TemplateResult | typeof nothing {
+  #renderColumnHeaders(side: string): WarTransferListTemplateResult | typeof nothing {
     if (
       this.viewMode !== 'table' ||
       !this.columns?.length ||
@@ -7613,7 +7619,7 @@ export class WarTransferList extends WarElement {
       ${this.columns.map((c, i) => html`<span class="column-header" role="columnheader" id=${`${this.localName}-${side}-col${i}`} data-align=${c.align ?? nothing}>${c.headerTemplate ? c.headerTemplate(c) : (c.title ?? c.field)}</span>`)}
     </li>`;
   }
-  #renderGrouped(side: string, list: TransferEntry[]): TemplateResult {
+  #renderGrouped(side: string, list: TransferEntry[]): WarTransferListTemplateResult {
     const base = this.#visibleCore(side);
     const groups: string[] = [];
     for (const e of base)
@@ -7700,7 +7706,7 @@ export class WarTransferList extends WarElement {
     side: string,
     checked: number,
     total: number,
-  ): TemplateResult | typeof nothing {
+  ): WarTransferListTemplateResult | typeof nothing {
     const f = this.footerTemplate;
     if (!f && !this.showFooter) return nothing;
     const ctx = { panel: side, checkedCount: checked, totalCount: total };
@@ -7713,7 +7719,7 @@ export class WarTransferList extends WarElement {
       return html`<div class="footer" part="footer">${checked}/${total}</div>`;
     return nothing;
   }
-  #renderEmpty(side: string, total: number): TemplateResult {
+  #renderEmpty(side: string, total: number): WarTransferListTemplateResult {
     const ctx = {
       list: side,
       total,
@@ -7756,7 +7762,7 @@ export class WarTransferList extends WarElement {
       this.setChipFilter(side, field, (chips[field] ?? []).slice(0, -1));
   }
 
-  #renderPane(side: string): TemplateResult {
+  #renderPane(side: string): WarTransferListTemplateResult {
     const title = this.#titleOf(side);
     const list = this.#visible(side);
     const all = this.#entriesFor(side);
@@ -7885,7 +7891,7 @@ export class WarTransferList extends WarElement {
     </section>`;
   }
 
-  protected override render(): TemplateResult {
+  protected override render(): WarTransferListTemplateResult {
     this.#ensure();
     const buttons = this.#multi ? [] : this.#buttonDefs();
     const pos = this.buttonPosition;
@@ -8015,7 +8021,7 @@ const TRANSFER_PERSIST = new Set([
   'filterstatechange',
 ]);
 
-type BeforeHook = (
+export type TransferBeforeHook = (
   detail: TransferBeforeDetail,
 ) => boolean | TransferKey[] | void | Promise<boolean | TransferKey[] | void>;
 

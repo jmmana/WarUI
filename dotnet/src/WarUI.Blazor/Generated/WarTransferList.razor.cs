@@ -410,7 +410,7 @@ public partial class WarTransferList : IAsyncDisposable
     [Parameter] public bool? MoveHiddenSelected { get; set; }
     [Parameter] public JsonElement? Messages { get; set; }
     [Parameter] public JsonElement? BeforeTransfer { get; set; }
-    [Parameter] public JsonElement? OnChange { get; set; }
+    [Parameter] public JsonElement? OnValueChange { get; set; }
     [Parameter] public JsonElement? OnSelectionChange { get; set; }
     [Parameter] public JsonElement? OnBeforeTransfer { get; set; }
     [Parameter] public JsonElement? OnAfterTransfer { get; set; }
@@ -1072,7 +1072,7 @@ public partial class WarTransferList : IAsyncDisposable
             ["moveHiddenSelected"] = MoveHiddenSelected,
             ["messages"] = Messages,
             ["beforeTransfer"] = BeforeTransfer,
-            ["onChange"] = OnChange,
+            ["onValueChange"] = OnValueChange,
             ["onSelectionChange"] = OnSelectionChange,
             ["onBeforeTransfer"] = OnBeforeTransfer,
             ["onAfterTransfer"] = OnAfterTransfer,

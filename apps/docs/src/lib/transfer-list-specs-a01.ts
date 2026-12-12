@@ -19,7 +19,7 @@ export const transferSpecsA01: Record<string, TransferSpec> = {
     'Changing the defaultValue editor has no effect until the user presses Remount. Calling reset() restores the target pane to the defaultValue that was captured at mount.',
   ],
   'TRAN-A01-F03': [
-    'Controlled Mode with value and onChange',
+    'Controlled Mode with value and onValueChange',
     "With 'Apply changes' on, moves update the JSON panel and the panes. With it off, items snap back because value is unchanged. Editing the JSON directly moves items between the panes.",
   ],
   'TRAN-A01-F04': [
@@ -60,15 +60,15 @@ export const transferSpecsA01: Record<string, TransferSpec> = {
   ],
   'TRAN-A01-F13': [
     'Imperative Model API',
-    "Each button calls its method and prints the return value. moveKeys emits onChange with source 'api'. In controlled mode, setValue logs a warning and only emits onChange.",
+    "Each button calls its method and prints the return value. moveKeys emits onValueChange with source 'api'. In controlled mode, setValue logs a warning and only emits onValueChange.",
   ],
   'TRAN-A01-F14': [
     'Stable Identity Across Data Refreshes',
-    'After a refresh, checked items stay checked, the focused option keeps focus, and updated labels are shown. No onChange fires because membership did not change.',
+    'After a refresh, checked items stay checked, the focused option keeps focus, and updated labels are shown. No onValueChange fires because membership did not change.',
   ],
   'TRAN-A01-F15': [
     'Missing and Removed Key Policy',
-    "With 'retain', value keeps 'zz' and it is not shown. With 'prune', onChange fires removing 'zz' once data has loaded. With 'placeholder', the target pane shows a 'Unknown item (zz)' row that can be removed.",
+    "With 'retain', value keeps 'zz' and it is not shown. With 'prune', onValueChange fires removing 'zz' once data has loaded. With 'placeholder', the target pane shows a 'Unknown item (zz)' row that can be removed.",
   ],
   'TRAN-A01-F16': [
     'Duplicate Key Detection and Diagnostics',

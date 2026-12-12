@@ -11,7 +11,42 @@ import {
   viewChild,
 } from '@angular/core';
 import type {
-  WarTransferList,
+  TransferApi,
+  TransferAsyncValidator,
+  TransferBeforeHook,
+  TransferBucket,
+  TransferChangeDetail,
+  TransferChip,
+  TransferClassName,
+  TransferColumn,
+  TransferCustomButton,
+  TransferDataSource,
+  TransferDirection,
+  TransferDropContext,
+  TransferDropVerdict,
+  TransferEntry,
+  TransferFieldNames,
+  TransferFilterContext,
+  TransferFilterState,
+  TransferIssue,
+  TransferKey,
+  TransferKeyEquality,
+  TransferListPlugin,
+  TransferMessageBundle,
+  TransferMessages,
+  TransferMiddleware,
+  TransferProvider,
+  TransferRange,
+  TransferSearchOptions,
+  TransferSelection,
+  TransferSortField,
+  TransferSortKey,
+  TransferStorage,
+  TransferTestIdPart,
+  TransferValidator,
+  TransferWorkerLike,
+  WarTransferListAnnouncements,
+  WarTransferListTemplateResult,
   WarTransferTokenOverrides,
 } from '@warlockcode/warui';
 import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
@@ -77,9 +112,10 @@ type NativeElement = HTMLElement & {
   incrementalFilter?: boolean;
   dataSource?: TransferDataSource | undefined;
   loadingDelay?: number;
-  loadingContent?: (() => TemplateResult | string) | undefined;
-  emptyContent?: (() => TemplateResult | string) | undefined;
-  errorContent?: ((error: unknown) => TemplateResult | string) | undefined;
+  loadingContent?: (() => WarTransferListTemplateResult | string) | undefined;
+  emptyContent?: (() => WarTransferListTemplateResult | string) | undefined;
+  errorContent?:
+    ((error: unknown) => WarTransferListTemplateResult | string) | undefined;
   onLoadStart?: ((detail: Record<string, unknown>) => void) | undefined;
   onLoadEnd?: ((detail: Record<string, unknown>) => void) | undefined;
   onLoadError?: ((detail: Record<string, unknown>) => void) | undefined;
@@ -87,13 +123,14 @@ type NativeElement = HTMLElement & {
   onLoadMore?: ((detail: Record<string, unknown>) => void) | undefined;
   onPageChange?: ((page: number) => void) | undefined;
   skeleton?: boolean;
-  renderSkeleton?: ((index: number) => TemplateResult | string) | undefined;
+  renderSkeleton?:
+    ((index: number) => WarTransferListTemplateResult | string) | undefined;
   skeletonCount?: number;
   loadMode?: 'all' | 'infinite' | 'paged';
   hasMore?: boolean;
   loadThreshold?: number;
   batchSize?: number;
-  endContent?: (() => TemplateResult | string) | undefined;
+  endContent?: (() => WarTransferListTemplateResult | string) | undefined;
   page?: number;
   pageSizeOptions?: readonly number[] | undefined;
   prefetchAdjacentPages?: boolean;
@@ -124,7 +161,7 @@ type NativeElement = HTMLElement & {
         panel: string;
         index: number;
         highlightText: string;
-      }) => TemplateResult | string)
+      }) => WarTransferListTemplateResult | string)
     | undefined;
   iconField?: string | undefined;
   avatarField?: string | undefined;
@@ -140,7 +177,7 @@ type NativeElement = HTMLElement & {
         value: unknown;
         variant: string;
         item: unknown;
-      }) => TemplateResult | string)
+      }) => WarTransferListTemplateResult | string)
     | undefined;
   badgeStyle?: 'pill' | 'dot';
   titles?: readonly string[] | undefined;
@@ -155,21 +192,21 @@ type NativeElement = HTMLElement & {
         checkedCount: number;
         totalCount: number;
         filteredCount: number;
-      }) => TemplateResult | string)
+      }) => WarTransferListTemplateResult | string)
     | undefined;
   footerTemplate?:
     | ((ctx: {
         panel: string;
         checkedCount: number;
         totalCount: number;
-      }) => TemplateResult | string)
+      }) => WarTransferListTemplateResult | string)
     | Record<
         string,
         (ctx: {
           panel: string;
           checkedCount: number;
           totalCount: number;
-        }) => TemplateResult | string
+        }) => WarTransferListTemplateResult | string
       >
     | undefined;
   showFooter?: boolean;
@@ -181,7 +218,7 @@ type NativeElement = HTMLElement & {
         disabled: boolean;
         count: number;
         execute: () => void;
-      }) => TemplateResult | string)
+      }) => WarTransferListTemplateResult | string)
     | undefined;
   buttonLayout?: 'stacked' | 'inline';
   density?: 'compact' | 'standard' | 'comfortable' | 'spacious';
@@ -198,7 +235,7 @@ type NativeElement = HTMLElement & {
         items: unknown[];
         checkedCount: number;
         collapsed: boolean;
-      }) => TemplateResult | string)
+      }) => WarTransferListTemplateResult | string)
     | undefined;
   groupSelectable?: boolean;
   treeMode?: boolean;
@@ -238,12 +275,16 @@ type NativeElement = HTMLElement & {
     { position?: 'side' | 'bottom'; showEdge?: boolean } | undefined;
   dropIndicator?: 'line' | 'placeholder' | 'highlight';
   renderDropIndicator?:
-    ((ctx: Record<string, unknown>) => TemplateResult | string) | undefined;
+    | ((ctx: Record<string, unknown>) => WarTransferListTemplateResult | string)
+    | undefined;
   multiDrag?: boolean;
   dragBadge?: boolean | { format?: (count: number) => string } | undefined;
   dragHandle?: boolean;
   renderDragPreview?:
-    | ((ctx: { count: number; label: string }) => TemplateResult | string)
+    | ((ctx: {
+        count: number;
+        label: string;
+      }) => WarTransferListTemplateResult | string)
     | undefined;
   autoScroll?: boolean | { edgeSize?: number; maxSpeed?: number } | undefined;
   dragThreshold?: number;
@@ -315,7 +356,10 @@ type NativeElement = HTMLElement & {
   highlightMatches?: boolean;
   highlightClass?: string;
   renderHighlight?:
-    | ((text: string, ranges: TransferRange[]) => TemplateResult | string)
+    | ((
+        text: string,
+        ranges: TransferRange[],
+      ) => WarTransferListTemplateResult | string)
     | undefined;
   preserveHiddenSelection?: boolean | undefined;
   transferScope?: 'visibleSelected' | 'allSelected' | undefined;
@@ -328,9 +372,11 @@ type NativeElement = HTMLElement & {
   dataProvider?: TransferProvider | undefined;
   pageSize?: number;
   noResultsTemplate?:
-    ((ctx: Record<string, unknown>) => TemplateResult | string) | undefined;
+    | ((ctx: Record<string, unknown>) => WarTransferListTemplateResult | string)
+    | undefined;
   emptyTemplate?:
-    ((ctx: Record<string, unknown>) => TemplateResult | string) | undefined;
+    | ((ctx: Record<string, unknown>) => WarTransferListTemplateResult | string)
+    | undefined;
   noResultsActions?: readonly string[] | undefined;
   onSearchChange?: ((detail: Record<string, unknown>) => void) | undefined;
   onSearchInput?: ((detail: Record<string, unknown>) => void) | undefined;
@@ -375,7 +421,10 @@ type NativeElement = HTMLElement & {
   showErrors?: boolean;
   errorPlacement?: 'top' | 'bottom';
   errorTemplate?:
-    | ((e: { type: string; message: string }) => TemplateResult | string)
+    | ((e: {
+        type: string;
+        message: string;
+      }) => WarTransferListTemplateResult | string)
     | undefined;
   validators?: readonly TransferValidator[] | undefined;
   asyncValidators?: readonly TransferAsyncValidator[] | undefined;
@@ -472,7 +521,8 @@ type NativeElement = HTMLElement & {
   messageOverrides?:
     Record<string, Partial<Record<string, string>>> | undefined;
   inheritDir?: boolean;
-  icons?: Partial<Record<string, string | TemplateResult>> | undefined;
+  icons?:
+    Partial<Record<string, string | WarTransferListTemplateResult>> | undefined;
   mirrorIcons?: boolean;
   keyboardMap?: { nextPanel?: string; prevPanel?: string } | undefined;
   searchSensitivity?: 'base' | 'accent' | 'case' | 'variant' | undefined;
@@ -483,7 +533,7 @@ type NativeElement = HTMLElement & {
   stripBidiControls?: boolean;
   itemLang?: string;
   getItemLang?: ((item: unknown) => string | undefined) | undefined;
-  announcementMessages?: typeof WarTransferList.prototype.announcements;
+  announcementMessages?: WarTransferListAnnouncements;
   announcementVerbosity?: 'off' | 'normal' | 'verbose';
   fallbackLocales?: readonly string[] | undefined;
   showFallbackOverlay?: boolean;
@@ -540,13 +590,13 @@ type NativeElement = HTMLElement & {
   showHiddenSelectionHint?: boolean;
   moveHiddenSelected?: boolean;
   messages?: Partial<TransferMessages> | undefined;
-  beforeTransfer?: BeforeHook | undefined;
-  onChange?:
+  beforeTransfer?: TransferBeforeHook | undefined;
+  onValueChange?:
     ((value: unknown, detail: TransferChangeDetail) => void) | undefined;
   onSelectionChange?:
     | ((selection: TransferSelection, detail: Record<string, unknown>) => void)
     | undefined;
-  onBeforeTransfer?: BeforeHook | undefined;
+  onBeforeTransfer?: TransferBeforeHook | undefined;
   onAfterTransfer?: ((detail: TransferChangeDetail) => void) | undefined;
   onLimitReached?: ((detail: Record<string, unknown>) => void) | undefined;
   onDataError?: ((detail: { issues: TransferIssue[] }) => void) | undefined;
@@ -661,11 +711,13 @@ export class WarTransferList implements ControlValueAccessor {
   readonly dataSource = input<TransferDataSource | undefined>();
   readonly loadingDelay = input<number>();
   readonly loadingContent = input<
-    (() => TemplateResult | string) | undefined
+    (() => WarTransferListTemplateResult | string) | undefined
   >();
-  readonly emptyContent = input<(() => TemplateResult | string) | undefined>();
+  readonly emptyContent = input<
+    (() => WarTransferListTemplateResult | string) | undefined
+  >();
   readonly errorContent = input<
-    ((error: unknown) => TemplateResult | string) | undefined
+    ((error: unknown) => WarTransferListTemplateResult | string) | undefined
   >();
   readonly onLoadStart = input<
     ((detail: Record<string, unknown>) => void) | undefined
@@ -685,14 +737,16 @@ export class WarTransferList implements ControlValueAccessor {
   readonly onPageChange = input<((page: number) => void) | undefined>();
   readonly skeleton = input<boolean>();
   readonly renderSkeleton = input<
-    ((index: number) => TemplateResult | string) | undefined
+    ((index: number) => WarTransferListTemplateResult | string) | undefined
   >();
   readonly skeletonCount = input<number>();
   readonly loadMode = input<'all' | 'infinite' | 'paged'>();
   readonly hasMore = input<boolean>();
   readonly loadThreshold = input<number>();
   readonly batchSize = input<number>();
-  readonly endContent = input<(() => TemplateResult | string) | undefined>();
+  readonly endContent = input<
+    (() => WarTransferListTemplateResult | string) | undefined
+  >();
   readonly page = input<number>();
   readonly pageSizeOptions = input<readonly number[] | undefined>();
   readonly prefetchAdjacentPages = input<boolean>();
@@ -729,7 +783,7 @@ export class WarTransferList implements ControlValueAccessor {
         panel: string;
         index: number;
         highlightText: string;
-      }) => TemplateResult | string)
+      }) => WarTransferListTemplateResult | string)
     | undefined
   >();
   readonly iconField = input<string | undefined>();
@@ -746,7 +800,7 @@ export class WarTransferList implements ControlValueAccessor {
         value: unknown;
         variant: string;
         item: unknown;
-      }) => TemplateResult | string)
+      }) => WarTransferListTemplateResult | string)
     | undefined
   >();
   readonly badgeStyle = input<'pill' | 'dot'>();
@@ -763,7 +817,7 @@ export class WarTransferList implements ControlValueAccessor {
         checkedCount: number;
         totalCount: number;
         filteredCount: number;
-      }) => TemplateResult | string)
+      }) => WarTransferListTemplateResult | string)
     | undefined
   >();
   readonly footerTemplate = input<
@@ -771,14 +825,14 @@ export class WarTransferList implements ControlValueAccessor {
         panel: string;
         checkedCount: number;
         totalCount: number;
-      }) => TemplateResult | string)
+      }) => WarTransferListTemplateResult | string)
     | Record<
         string,
         (ctx: {
           panel: string;
           checkedCount: number;
           totalCount: number;
-        }) => TemplateResult | string
+        }) => WarTransferListTemplateResult | string
       >
     | undefined
   >();
@@ -792,7 +846,7 @@ export class WarTransferList implements ControlValueAccessor {
         disabled: boolean;
         count: number;
         execute: () => void;
-      }) => TemplateResult | string)
+      }) => WarTransferListTemplateResult | string)
     | undefined
   >();
   readonly buttonLayout = input<'stacked' | 'inline'>();
@@ -814,7 +868,7 @@ export class WarTransferList implements ControlValueAccessor {
         items: unknown[];
         checkedCount: number;
         collapsed: boolean;
-      }) => TemplateResult | string)
+      }) => WarTransferListTemplateResult | string)
     | undefined
   >();
   readonly groupSelectable = input<boolean>();
@@ -867,7 +921,8 @@ export class WarTransferList implements ControlValueAccessor {
   >();
   readonly dropIndicator = input<'line' | 'placeholder' | 'highlight'>();
   readonly renderDropIndicator = input<
-    ((ctx: Record<string, unknown>) => TemplateResult | string) | undefined
+    | ((ctx: Record<string, unknown>) => WarTransferListTemplateResult | string)
+    | undefined
   >();
   readonly multiDrag = input<boolean>();
   readonly dragBadge = input<
@@ -875,7 +930,10 @@ export class WarTransferList implements ControlValueAccessor {
   >();
   readonly dragHandle = input<boolean>();
   readonly renderDragPreview = input<
-    | ((ctx: { count: number; label: string }) => TemplateResult | string)
+    | ((ctx: {
+        count: number;
+        label: string;
+      }) => WarTransferListTemplateResult | string)
     | undefined
   >();
   readonly autoScroll = input<
@@ -988,7 +1046,10 @@ export class WarTransferList implements ControlValueAccessor {
   readonly highlightMatches = input<boolean>();
   readonly highlightClass = input<string>();
   readonly renderHighlight = input<
-    | ((text: string, ranges: TransferRange[]) => TemplateResult | string)
+    | ((
+        text: string,
+        ranges: TransferRange[],
+      ) => WarTransferListTemplateResult | string)
     | undefined
   >();
   readonly preserveHiddenSelection = input<boolean | undefined>();
@@ -1006,10 +1067,12 @@ export class WarTransferList implements ControlValueAccessor {
   readonly dataProvider = input<TransferProvider | undefined>();
   readonly pageSize = input<number>();
   readonly noResultsTemplate = input<
-    ((ctx: Record<string, unknown>) => TemplateResult | string) | undefined
+    | ((ctx: Record<string, unknown>) => WarTransferListTemplateResult | string)
+    | undefined
   >();
   readonly emptyTemplate = input<
-    ((ctx: Record<string, unknown>) => TemplateResult | string) | undefined
+    | ((ctx: Record<string, unknown>) => WarTransferListTemplateResult | string)
+    | undefined
   >();
   readonly noResultsActions = input<readonly string[] | undefined>();
   readonly onSearchChange = input<
@@ -1074,7 +1137,10 @@ export class WarTransferList implements ControlValueAccessor {
   readonly showErrors = input<boolean>();
   readonly errorPlacement = input<'top' | 'bottom'>();
   readonly errorTemplate = input<
-    | ((e: { type: string; message: string }) => TemplateResult | string)
+    | ((e: {
+        type: string;
+        message: string;
+      }) => WarTransferListTemplateResult | string)
     | undefined
   >();
   readonly validators = input<readonly TransferValidator[] | undefined>();
@@ -1194,7 +1260,7 @@ export class WarTransferList implements ControlValueAccessor {
   >();
   readonly inheritDir = input<boolean>();
   readonly icons = input<
-    Partial<Record<string, string | TemplateResult>> | undefined
+    Partial<Record<string, string | WarTransferListTemplateResult>> | undefined
   >();
   readonly mirrorIcons = input<boolean>();
   readonly keyboardMap = input<
@@ -1212,8 +1278,7 @@ export class WarTransferList implements ControlValueAccessor {
   readonly getItemLang = input<
     ((item: unknown) => string | undefined) | undefined
   >();
-  readonly announcementMessages =
-    input<typeof WarTransferList.prototype.announcements>();
+  readonly announcementMessages = input<WarTransferListAnnouncements>();
   readonly announcementVerbosity = input<'off' | 'normal' | 'verbose'>();
   readonly fallbackLocales = input<readonly string[] | undefined>();
   readonly showFallbackOverlay = input<boolean>();
@@ -1283,15 +1348,15 @@ export class WarTransferList implements ControlValueAccessor {
   readonly showHiddenSelectionHint = input<boolean>();
   readonly moveHiddenSelected = input<boolean>();
   readonly messages = input<Partial<TransferMessages> | undefined>();
-  readonly beforeTransfer = input<BeforeHook | undefined>();
-  readonly onChange = input<
+  readonly beforeTransfer = input<TransferBeforeHook | undefined>();
+  readonly onValueChange = input<
     ((value: unknown, detail: TransferChangeDetail) => void) | undefined
   >();
   readonly onSelectionChange = input<
     | ((selection: TransferSelection, detail: Record<string, unknown>) => void)
     | undefined
   >();
-  readonly onBeforeTransfer = input<BeforeHook | undefined>();
+  readonly onBeforeTransfer = input<TransferBeforeHook | undefined>();
   readonly onAfterTransfer = input<
     ((detail: TransferChangeDetail) => void) | undefined
   >();
@@ -2230,8 +2295,8 @@ export class WarTransferList implements ControlValueAccessor {
       if (messages !== undefined) control.messages = messages;
       const beforeTransfer = this.beforeTransfer();
       if (beforeTransfer !== undefined) control.beforeTransfer = beforeTransfer;
-      const onChange = this.onChange();
-      if (onChange !== undefined) control.onChange = onChange;
+      const onValueChange = this.onValueChange();
+      if (onValueChange !== undefined) control.onValueChange = onValueChange;
       const onSelectionChange = this.onSelectionChange();
       if (onSelectionChange !== undefined)
         control.onSelectionChange = onSelectionChange;

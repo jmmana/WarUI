@@ -111,7 +111,7 @@ export const transferSpecsA07: Record<string, TransferSpec> = {
   'TRAN-A07-F12': [
     'React Hook Form Integration',
     "A failed submit focuses the component (through ref.focus) and shows the resolver's message. setValue updates the UI. reset restores the default values and clears isDirty.",
-    { props: { onChange: (value: unknown) => console.info(value) } },
+    { props: { onValueChange: (value: unknown) => console.info(value) } },
   ],
   'TRAN-A07-F13': [
     'Vue v-model Integration',

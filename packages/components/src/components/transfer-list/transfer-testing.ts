@@ -646,7 +646,7 @@ export const TRANSFER_MIGRATION_MAP: Readonly<Record<string, string | null>> = {
   render: 'renderItem',
   showSearch: 'searchable',
   disabled: 'disabled',
-  onChange: 'onChange',
+  onValueChange: 'onValueChange',
   oneWay: 'transferDirection',
   titles: 'sourceLabel',
   pagination: 'loadMode',

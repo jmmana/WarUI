@@ -258,11 +258,11 @@ test('TRAN-A07-F11 the Angular contract exposes error keys and writes without em
   });
 });
 
-test('TRAN-A07-F12 onChange hands a key array and focus moves to the target list', async () => {
-  const onChange = vi.fn();
-  const el = await make({ onChange }, words);
+test('TRAN-A07-F12 onValueChange hands a key array and focus moves to the target list', async () => {
+  const onValueChange = vi.fn();
+  const el = await make({ onValueChange }, words);
   await el.moveKeys(['read'], 'toTarget');
-  expect(onChange.mock.calls[0]?.[0]).toEqual(['read']);
+  expect(onValueChange.mock.calls[0]?.[0]).toEqual(['read']);
   const spy = vi.spyOn(HTMLElement.prototype, 'focus');
   el.focus();
   expect(spy).toHaveBeenCalled();
