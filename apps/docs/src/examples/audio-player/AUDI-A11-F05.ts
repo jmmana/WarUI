@@ -1,4 +1,4 @@
-import { audioPlayerDemo } from '../../lib/audio-player-example.js';
+import { audioPlayerDemo, audioPlayerFakeContext } from '../../lib/audio-player-example.js';
 
 export default audioPlayerDemo(
   'AUDI-A11-F05',
