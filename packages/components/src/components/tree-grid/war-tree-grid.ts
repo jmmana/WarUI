@@ -29,6 +29,7 @@ import {
   type TreeFilterDefinition,
   type TreeQueryProps,
 } from './tree-query.js';
+import { TreeApiState, type TreeApiProps } from './tree-api.js';
 import { TREE_PARTS, TreeIntl, type TreeIntlProps } from './tree-intl.js';
 import { TreeQueryUi } from './tree-query-ui.js';
 import {
@@ -251,6 +252,7 @@ export class WarTreeGrid extends WarElement {
     ...TreeServer.properties,
     ...TreeA11y.properties,
     ...TreeIntl.properties,
+    ...TreeApiState.properties,
     ...TreeIo.properties,
     ...TreeImport.properties,
     ...TreePrint.properties,
@@ -287,6 +289,7 @@ export class WarTreeGrid extends WarElement {
   readonly server: TreeServer;
   readonly a11y: TreeA11y;
   readonly intl: TreeIntl;
+  readonly apiState: TreeApiState;
   readonly io: TreeIo;
   readonly importer: TreeImport;
   readonly printer: TreePrint;
@@ -341,6 +344,7 @@ export class WarTreeGrid extends WarElement {
     this.server = new TreeServer(this);
     this.a11y = new TreeA11y(this);
     this.intl = new TreeIntl(this);
+    this.apiState = new TreeApiState(this);
     this.io = new TreeIo(this);
     this.importer = new TreeImport(this);
     this.printer = new TreePrint(this, this.io);
@@ -363,6 +367,7 @@ export class WarTreeGrid extends WarElement {
     this.viewState.sync(changed);
     this.a11y.sync(changed);
     this.intl.sync(changed);
+    this.apiState.sync(changed);
     if (changed.has('dataSource')) this.subscribeSource();
     const serverMode = this.rowModel === 'server';
     if (serverMode) {
@@ -1537,6 +1542,7 @@ export class WarTreeGrid extends WarElement {
     this.a11y.update();
     this.a11y.afterUpdate();
     this.intl.afterUpdate();
+    this.apiState.afterUpdate();
   }
 
   protected override render(): TemplateResult {
@@ -2581,6 +2587,7 @@ export interface WarTreeGrid
     TreeIoProps,
     TreeA11yProps,
     TreeIntlProps,
+    TreeApiProps,
     TreeStateProps {
   importOptions?: TreeImportOptions;
   printOptions?: TreePrintOptions;

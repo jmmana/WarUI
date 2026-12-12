@@ -1,0 +1,131 @@
+import { html } from 'lit';
+import {
+  treeCatalog,
+  treeFlatData,
+  treeGenerate,
+  treeOrg,
+  treeEditColumns,
+  treeOrgColumns,
+  treePathData,
+} from './tree-grid-kit.js';
+import type { TreeSpec } from './tree-grid-specs.js';
+
+void [
+  treeCatalog,
+  treeFlatData,
+  treeGenerate,
+  treeOrg,
+  treeOrgColumns,
+  treePathData,
+  treeEditColumns,
+  html,
+];
+
+export const treeSpecsA13: Record<string, TreeSpec> = {
+  'TREE-A13-F01': [
+    'Uncontrolled Default State',
+    "After mount, the user can expand, collapse and select freely, and the grid keeps that state internally. Changing a default* control has no effect until 'Remount grid' is pressed, which shows that defaults apply only at mount. The log shows events with the new values.",
+    {
+      data: treeGenerate(10, 3),
+      props: {
+        defaultExpandDepth: 1,
+        columns: [{ field: 'name' }, { field: 'id' }],
+        defaultExpandedKeys: [],
+        defaultSelectedKeys: [],
+        selectionMode: 'multiple',
+      },
+      actions: {
+        'Set defaults after mount': (el) => {
+          el.defaultExpandedKeys = [el.getRootNodes()[1].id];
+        },
+        'Toggle first': (el) => {
+          el.toggleRow(el.getRootNodes()[0].id);
+        },
+        'Select first': (el) => {
+          el.selectRows([el.getRootNodes()[0].id]);
+        },
+        'Read state': (el) => {
+          el.dataset.out = JSON.stringify(el.getExpansionState().expanded);
+        },
+      },
+      events: ['war-expansion-state-change'],
+      state: (el) => JSON.stringify({ out: el.dataset.out }),
+    },
+  ],
+  'TREE-A13-F02': [
+    'Controlled Expansion and Selection',
+    "With control on and 'ignore changes' set, clicking a twisty fires the event but the row does not expand. Editing the JSON panel updates the tree immediately. Switching between controlled and uncontrolled mode at runtime logs a dev warning.",
+  ],
+  'TREE-A13-F03': [
+    'Imperative API Handle and Expansion Methods',
+    "Each button changes the expansion immediately. expandPath opens every ancestor of the target and returns a promise that resolves once the rows are rendered. In controlled mode the methods route through onExpandedChange with source='api'.",
+  ],
+  'TREE-A13-F04': [
+    'Imperative Selection API',
+    "Buttons change the checkboxes and the readout. With cascade on, selecting a parent selects all its descendants and parents show an indeterminate state. 'Select filtered only' affects only rows that are currently visible.",
+  ],
+  'TREE-A13-F05': [
+    'Node Lookup and Traversal API',
+    'The inspector shows node properties, and the breadcrumb updates. Traversal highlights the matched rows and reports a count. getNode on a missing key returns null.',
+  ],
+  'TREE-A13-F06': [
+    'Programmatic Scrolling and Focus',
+    "The target row is revealed at the chosen alignment and briefly highlighted. Hidden targets are revealed only when 'expand ancestors' is on; otherwise the promise resolves false.",
+  ],
+  'TREE-A13-F07': [
+    'Programmatic Cell Editing API',
+    "'Add child & edit' expands the parent, scrolls to the new row, and opens the editor with focus inside it. Commit fires onEditCommit with the old and new values. Cancel restores the old value.",
+  ],
+  'TREE-A13-F08': [
+    'Refresh and Data Invalidation API',
+    'Changed cells flash when the feed is on. reloadChildren shows a loading row, then fetches and re-renders that folder only. setRowData preserves expansion and selection by key when the toggle is on.',
+  ],
+  'TREE-A13-F09': [
+    'Typed Event Catalogue with Live Event Log',
+    "Interactions append entries showing the event name, source and payload. The documented ordering (for example focusChange before selectionChange on click) is visible. 'once' unsubscribes after the first event fires.",
+  ],
+  'TREE-A13-F10': [
+    'Cancellable Before-Events',
+    'Locked rows cannot be selected, and the reason is shown as a tooltip. A collapse waits on the dialog: confirming collapses and cancelling leaves the row open. A vetoed sort leaves the header indicator unchanged.',
+  ],
+  'TREE-A13-F11': [
+    'Context Menu',
+    'The menu items differ by node type. Shift+F10 or the Menu key opens the menu at the focused cell. Actions receive the node and column. Escape closes the menu and returns focus.',
+  ],
+  'TREE-A13-F12': [
+    'Configurable Toolbar',
+    "Items call the matching API methods. When narrow, items move into an overflow 'More' menu. Toggle buttons reflect state, for example a pressed density button.",
+  ],
+  'TREE-A13-F13': [
+    'Column Menu',
+    "The menu opens below the header. Pin, hide and sort take effect immediately and fire the corresponding events. 'Choose columns' shows a checklist. 'Reset columns' restores the initial column state.",
+  ],
+  'TREE-A13-F14': [
+    'Status Bar with Aggregation Panels',
+    'Panels update when the filter, selection or data changes. Sum and average are computed over the selected leaf rows and formatted using the column formatter.',
+  ],
+  'TREE-A13-F15': [
+    'Command Registry and Keyboard Shortcuts',
+    'Toggling read-only disables the command in the menu, the toolbar and the shortcut at the same time. Remapping the shortcut updates the menu hints immediately. Conflicting shortcuts trigger a dev warning.',
+  ],
+  'TREE-A13-F16': [
+    'Get and Set Full Grid State',
+    'Capturing a view stores the JSON. Applying a view restores exactly the chosen slices, while unchecked slices remain untouched. onStateChange fires once per setState call.',
+  ],
+  'TREE-A13-F17': [
+    'Persist State to Storage Adapters',
+    'Changes are written after the debounce. Remounting restores the state. With the migration toggle on, the stored v1 payload is passed through migrate, and the renamed column keeps its width.',
+  ],
+  'TREE-A13-F18': [
+    'Batch Updates and Transactional State Changes',
+    'Without batching, the counters jump by dozens. With batching, the run produces 1 render and one event per slice. With the injected error and rollback on, the state returns to the pre-batch snapshot.',
+  ],
+  'TREE-A13-F19': [
+    'Plugin System',
+    'Installing the plugin adds a menu item, a toolbar button, a status panel and a state slice. Uninstalling removes all of them and leaves no listeners. A missing dependency produces a clear error, and the grid keeps running.',
+  ],
+  'TREE-A13-F20': [
+    'Action Middleware Pipeline',
+    'Edits on archived rows are blocked by the permission middleware and marked as blocked in the log. Reordering so that the logger runs after the permission middleware hides blocked actions from the log. Undo and redo revert and reapply edits and expansion through the pipeline.',
+  ],
+};
