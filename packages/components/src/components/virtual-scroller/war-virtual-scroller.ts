@@ -8,6 +8,7 @@ import { virtualScrollerSkinStyles } from './virtual-scroller-skin.js';
 import * as theming from './virtual-scroller-theme.js';
 import * as perfKit from './virtual-scroller-perf.js';
 import * as envKit from './virtual-scroller-env.js';
+import * as coreKit from './virtual-scroller-core.js';
 import {
   virtualScrollerDensities,
   virtualScrollerSizeTokens,
@@ -7278,6 +7279,11 @@ export class WarVirtualScroller extends WarKitElement {
     }
     return text;
   }
+
+  /** The headless core. */
+  static readonly core = {
+    createVirtualizer: coreKit.createVirtualizer,
+  };
 
   /** Server markup for a first paint, and the range it holds. */
   static readonly ssr = {

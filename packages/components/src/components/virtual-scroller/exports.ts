@@ -74,3 +74,23 @@ export {
   type WarVirtualScrollerBudgetResult,
   type WarVirtualScrollerBenchmarkResult,
 } from './virtual-scroller-perf.js';
+export {
+  createVirtualizer,
+  type WarVirtualizer,
+  type WarVirtualizerOptions,
+  type WarVirtualizerItem,
+  type WarVirtualizerReason,
+  type WarVirtualizerAlign,
+  type WarVirtualizerScrollElement,
+  type WarRangeChangeDetail,
+  type WarVisibleItemsDetail,
+  type WarScrollChangeDetail,
+} from './virtual-scroller-core.js';
+export {
+  mockLayout,
+  setViewport,
+  scrollTo as scrollMock,
+  flushMeasurements,
+  waitForRange,
+  type WarMockScrollElement,
+} from './virtual-scroller-testing.js';
