@@ -1,0 +1,145 @@
+import { html } from 'lit';
+import {
+  treeCatalog,
+  treeFlatData,
+  treeGenerate,
+  treeOrg,
+  treeEditColumns,
+  treeOrgColumns,
+  treePathData,
+} from './tree-grid-kit.js';
+import type { TreeSpec } from './tree-grid-specs.js';
+
+void [
+  treeCatalog,
+  treeFlatData,
+  treeGenerate,
+  treeOrg,
+  treeOrgColumns,
+  treePathData,
+  treeEditColumns,
+  html,
+];
+
+export const treeSpecsA12: Record<string, TreeSpec> = {
+  'TREE-A12-F01': [
+    'Localizable UI text via message bundles',
+    'Selecting a bundle replaces all built-in strings at once. The single-key override takes precedence over the bundle. A removed key shows the English default and fires onMissingMessage once per key.',
+    {
+      data: treeGenerate(10, 3),
+      props: {
+        defaultExpandDepth: 1,
+        columns: [{ field: 'name' }, { field: 'id' }],
+        messages: {
+          de: { noRows: 'Keine Daten', expand: 'Aufklappen' },
+          fr: { noRows: 'Aucune donnée' },
+        },
+        locale: 'en',
+      },
+      actions: {
+        'Bundle de': (el) => {
+          el.locale = 'de';
+        },
+        'Bundle fr': (el) => {
+          el.locale = 'fr';
+        },
+        'Override noRows': (el) => {
+          el.localeText = { noRows: 'Nothing here' };
+        },
+        'Log missing': (el) => {
+          el.onMissingMessage = (d) => {
+            el.dataset.out = JSON.stringify(d);
+          };
+          el.getMessage('yes');
+        },
+      },
+      events: ['war-missing-message'],
+      state: (el) =>
+        JSON.stringify({
+          locale: el.locale,
+          no: el.getMessage('noRows'),
+          out: el.dataset.out,
+        }),
+    },
+  ],
+  'TREE-A12-F02': [
+    'Runtime locale switching without state loss',
+    'Text, numbers, dates and sort order update in place. Expanded nodes, selection, scroll offset and the focused cell are preserved. onLocaleChange reports the previous and next locale.',
+  ],
+  'TREE-A12-F03': [
+    'Locale-aware number formatting',
+    "All cells and aggregates reformat immediately. INR shows Indian digit grouping and JPY shows zero decimals. Edited input such as '1.234,5' in de-DE is stored as 1234.5.",
+  ],
+  'TREE-A12-F04': [
+    'Locale-aware date and time formatting with time zones',
+    'Displayed values shift with the time zone, ordering follows the locale and calendars render their era and month names. Sorting stays chronological whatever the display format.',
+  ],
+  'TREE-A12-F05': [
+    'Collation-aware hierarchical sorting',
+    'Changing the locale reorders siblings according to its collation, and children never leave their parent. With numeric collation on, file2 sorts before file10. Turkish locale handles dotted and dotless i correctly.',
+  ],
+  'TREE-A12-F06': [
+    'Plural and ICU-style message formatting',
+    'The status bar shows the plural category the locale requires (for example Arabic zero/one/two/few/many/other) and the count is number-formatted for the locale.',
+  ],
+  'TREE-A12-F07': [
+    'Localized ARIA labels and screen-reader announcements',
+    'Expanding, collapsing, sorting and filtering produce localized announcements, which appear in the log and in the live region. Verbosity changes how much detail is included.',
+  ],
+  'TREE-A12-F08': [
+    'RTL layout mirroring',
+    "In rtl, columns render right to left. 'start'-pinned columns stick to the right, and resize handles and menus open toward the logical end. Horizontal scrolling starts at the right edge.",
+  ],
+  'TREE-A12-F09': [
+    'RTL tree indentation, toggle icons and arrow-key semantics',
+    'Indentation and guide lines mirror correctly. Collapsed chevrons point left in RTL and rotate down when expanded. ArrowLeft expands or enters a child and ArrowRight collapses or moves to the parent.',
+  ],
+  'TREE-A12-F10': [
+    'Bidirectional text isolation in cells',
+    'With isolation on, mixed strings display in correct reading order. Turning it off shows the reordering problem for comparison. SKU columns forced to ltr stay intact.',
+  ],
+  'TREE-A12-F11': [
+    'CSS custom-property design tokens',
+    'Each control updates a token and the grid restyles instantly with no re-render. The source code panel shows the equivalent CSS override.',
+  ],
+  'TREE-A12-F12': [
+    'Light and dark themes with system preference',
+    "Switching changes all surfaces, text, icons and guide lines. 'system' reacts live to OS changes. Transitions are disabled when reduce motion is on.",
+  ],
+  'TREE-A12-F13': [
+    'Density modes',
+    'Row height and padding change together and the same top row stays in view. In comfortable mode, touch targets meet 44px.',
+  ],
+  'TREE-A12-F14': [
+    'High contrast and forced-colors support',
+    'Selection is shown by both outline and system Highlight color. Toggles render as visible glyphs using CanvasText. Disabled rows use GrayText.',
+  ],
+  'TREE-A12-F15': [
+    'Icon replacement registry',
+    'Icons swap instantly everywhere they are used. The RTL mirror flag controls flipping, and missing icon names fall back to the defaults.',
+  ],
+  'TREE-A12-F16': [
+    'CSS parts for structural styling',
+    'Edits apply live. The overlay outlines each part with its name, and state parts follow expansion and selection changes.',
+  ],
+  'TREE-A12-F17': [
+    'Slots and templates for custom rendering',
+    'Templates render with context. Changing locale or direction re-renders templates with the updated context, and the default behaviors (keyboard, ARIA) remain.',
+  ],
+  'TREE-A12-F18': [
+    'Scoped and nested theming',
+    'Each grid keeps its own theme. Level tints apply per depth, and column overrides affect only that column.',
+  ],
+  'TREE-A12-F19': [
+    'Unstyled mode',
+    'Unstyled mode removes colors, borders and fonts while scrolling, pinning and indentation still work. Applying classNames restyles the grid fully.',
+  ],
+  'TREE-A12-F20': [
+    'Headless mode with state and prop getters',
+    'Custom markup supports expand, collapse, keyboard navigation and sort. Prop getters supply correct ARIA, and locale and direction affect sorting and key mapping.',
+  ],
+  'TREE-A12-F21': [
+    'Theme builder guidance page',
+    'Edits update the preview live. The contrast report flags failing pairs. Export produces a CSS file of custom properties that re-imports to the identical state.',
+  ],
+};

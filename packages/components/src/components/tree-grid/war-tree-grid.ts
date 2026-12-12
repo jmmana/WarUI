@@ -29,6 +29,7 @@ import {
   type TreeFilterDefinition,
   type TreeQueryProps,
 } from './tree-query.js';
+import { TreeIntl, type TreeIntlProps } from './tree-intl.js';
 import { TreeQueryUi } from './tree-query-ui.js';
 import {
   TreeSelection,
@@ -249,6 +250,7 @@ export class WarTreeGrid extends WarElement {
     ...TreeScale.properties,
     ...TreeServer.properties,
     ...TreeA11y.properties,
+    ...TreeIntl.properties,
     ...TreeIo.properties,
     ...TreeImport.properties,
     ...TreePrint.properties,
@@ -284,6 +286,7 @@ export class WarTreeGrid extends WarElement {
   readonly scale: TreeScale;
   readonly server: TreeServer;
   readonly a11y: TreeA11y;
+  readonly intl: TreeIntl;
   readonly io: TreeIo;
   readonly importer: TreeImport;
   readonly printer: TreePrint;
@@ -337,6 +340,7 @@ export class WarTreeGrid extends WarElement {
     this.scale = new TreeScale(this);
     this.server = new TreeServer(this);
     this.a11y = new TreeA11y(this);
+    this.intl = new TreeIntl(this);
     this.io = new TreeIo(this);
     this.importer = new TreeImport(this);
     this.printer = new TreePrint(this, this.io);
@@ -1102,6 +1106,9 @@ export class WarTreeGrid extends WarElement {
   get effectiveMotion() {
     return this.a11y.effectiveMotion();
   }
+  getMessage(key: string, vars?: Record<string, string | number>) {
+    return this.intl.getMessage(key, vars);
+  }
   runA11yAudit(options?: Parameters<TreeA11y['runA11yAudit']>[0]) {
     return this.a11y.runA11yAudit(options);
   }
@@ -1594,7 +1601,7 @@ export class WarTreeGrid extends WarElement {
               ? html`<div
                   class="rg pinned pinned-top"
                   role="rowgroup"
-                  aria-label="Pinned rows"
+                  aria-label=${this.getMessage('pinnedRows')}
                   data-region="top"
                 >
                   ${pinTop.map((r, i) =>
@@ -1636,7 +1643,7 @@ export class WarTreeGrid extends WarElement {
               ? this.query.filterActive()
                 ? this.queryUi.renderEmpty()
                 : html`<div class="empty" part="empty" role="row">
-                    <div role="gridcell">${this.emptyText}</div>
+                    <div role="gridcell">${this.emptyText !== 'No data' ? this.emptyText : this.getMessage('noRows')}</div>
                   </div>`
               : nothing
           }
@@ -1645,7 +1652,7 @@ export class WarTreeGrid extends WarElement {
               ? html`<div
                   class="rg pinned pinned-bottom"
                   role="rowgroup"
-                  aria-label="Pinned rows"
+                  aria-label=${this.getMessage('pinnedRows')}
                   data-region="bottom"
                 >
                   ${pinBottom.map((r, i) =>
@@ -1781,7 +1788,7 @@ export class WarTreeGrid extends WarElement {
               type="button"
               class="group-toggle"
               data-group-toggle=${g.id}
-              aria-label=${collapsed ? 'Expand group' : 'Collapse group'}
+              aria-label=${this.getMessage(collapsed ? 'expandGroup' : 'collapseGroup')}
               @click=${() => ui.cols.toggleGroup(g.id)}
             >
               ${collapsed ? '+' : '-'}
@@ -1863,7 +1870,7 @@ export class WarTreeGrid extends WarElement {
               class="resize"
               role="separator"
               aria-orientation="vertical"
-              aria-label=${`Resize ${def.header ?? leaf.id}`}
+              aria-label=${this.getMessage('resizeColumn', { column: def.header ?? leaf.id })}
               aria-valuenow=${Math.round(width)}
               aria-valuemin=${ui.cols.minOf(def)}
               tabindex="0"
@@ -1927,7 +1934,7 @@ export class WarTreeGrid extends WarElement {
         </div>`,
     );
     return where === 'top'
-      ? html`<div class="rg sumtop" role="rowgroup" aria-label="Summary">
+      ? html`<div class="rg sumtop" role="rowgroup" aria-label=${this.getMessage('summary')}>
           ${body}
         </div>`
       : body;
@@ -1992,7 +1999,7 @@ export class WarTreeGrid extends WarElement {
     return html`<div
       class="rg totals"
       role="rowgroup"
-      aria-label="Totals"
+      aria-label=${this.getMessage('totals')}
       tabindex="-1"
       data-totals
     >
@@ -2007,7 +2014,7 @@ export class WarTreeGrid extends WarElement {
     return html`<div
       class="chooser"
       role="dialog"
-      aria-label="Columns"
+      aria-label=${this.getMessage('columns')}
       data-position=${opts.position ?? 'right'}
     >
       ${
@@ -2015,7 +2022,7 @@ export class WarTreeGrid extends WarElement {
           ? html`<input
               type="search"
               class="chooser-search"
-              aria-label="Search columns"
+              aria-label=${this.getMessage('searchColumns')}
               .value=${ui.chooserQuery}
               @input=${(e: Event) => {
                 ui.chooserQuery = (e.target as HTMLInputElement).value;
@@ -2225,7 +2232,7 @@ export class WarTreeGrid extends WarElement {
                       ? html`<span
                           class="bool"
                           role="img"
-                          aria-label=${value ? 'Yes' : 'No'}
+                          aria-label=${this.getMessage(value ? 'yes' : 'no')}
                           data-value=${String(!!value)}
                           >${value ? '✓' : '✗'}</span
                         >`
@@ -2299,7 +2306,7 @@ export class WarTreeGrid extends WarElement {
                       ? html`<span
                           class="pin-mark"
                           role="img"
-                          aria-label="Pinned"
+                          aria-label=${this.getMessage('pinned')}
                           >⚲</span
                         >`
                       : nothing
@@ -2419,9 +2426,9 @@ export class WarTreeGrid extends WarElement {
                     { length: this.skeletonRows },
                     () =>
                       html`<span class="skeleton" aria-hidden="true"></span>`,
-                  )}<span class="sr-only" role="status">Loading</span>`
+                  )}<span class="sr-only" role="status">${this.getMessage('loadingText')}</span>`
               : html`<span class="spin" aria-hidden="true"></span>
-                  <span class="notice" role="status">Loading</span>`
+                  <span class="notice" role="status">${this.getMessage('loadingText')}</span>`
           : row.kind === 'error'
             ? this.errorRowTemplate
               ? this.errorRowTemplate(
@@ -2448,7 +2455,7 @@ export class WarTreeGrid extends WarElement {
                   more${this.server.remaining(id) === undefined ? '' : ` (${this.server.remaining(id)} remaining)`}
                 </button>`
               : html`<span class="notice" role="status" aria-hidden="false"
-                  >${this.noItemsText}</span
+                  >${this.noItemsText !== 'No items' ? this.noItemsText : this.getMessage('noItems')}</span
                 >`;
     return html`<div
       class="row notice-row war-tree-level-${row.level - 1}"
@@ -2481,6 +2488,7 @@ export interface WarTreeGrid
     TreeServerProps,
     TreeIoProps,
     TreeA11yProps,
+    TreeIntlProps,
     TreeStateProps {
   importOptions?: TreeImportOptions;
   printOptions?: TreePrintOptions;

@@ -458,9 +458,9 @@ export class TreeA11y {
 
   msg(key: string, vars: Record<string, string | number> = {}): string {
     const custom = { ...this.g.a11yMessages, ...this.g.announcementMessages };
-    let template = custom[key];
+    let template = custom[key] ?? this.grid.intl.resolve(key);
     if (template === undefined) {
-      template = TREE_A11Y_MESSAGES[key];
+      template = this.grid.intl.template(key);
       if (template === undefined) {
         this.warnOnce(
           `missing:${key}`,
