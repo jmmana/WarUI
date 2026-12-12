@@ -616,3 +616,77 @@ test('RICH-A02-F08 custom input normalizes valid colors, rejects invalid ones an
   custom(el, H('0af'));
   expect(colors(el)[0]).toBe(fn('rgb', 0, 170, 255));
 });
+
+const shaded = doc(para('Shade this text, and more.'));
+const backgrounds = (el: WarRichTextEditor): string[] =>
+  (el.getValue().content![0]!.content ?? []).map(
+    (c) =>
+      (c.marks?.find((m) => m.type === 'backgroundColor')?.attrs?.['color'] as
+        string | undefined) ?? '',
+  );
+
+test('RICH-A02-F09 background color applies a styled span, independent of highlight, with highlight painted above', async () => {
+  const el = await make({
+    defaultValue: shaded,
+    toolbar: ['backgroundColor', 'highlight'],
+    markOptions: {
+      backgroundColor: { palette: colorPalette },
+      highlight: { palette: colorPalette },
+    },
+  });
+  el.setSelection(1, 12);
+  choose(el, 'backgroundColor', 'var(--c-one)');
+  expect(backgrounds(el)[0]).toBe('var(--c-one)');
+  expect(el.toHTML()).toContain(
+    '<span style="background-color: var(--c-one)">Shade this ',
+  );
+  // highlight and background combine on the same text
+  el.setSelection(1, 6);
+  const hl = el.shadowRoot!.querySelector<HTMLSelectElement>(
+    'select[data-command="highlight-color"]',
+  )!;
+  hl.value = 'var(--c-two)';
+  hl.dispatchEvent(new Event('change', { bubbles: true }));
+  const first = el.getValue().content![0]!.content![0]!;
+  expect(first.marks!.map((m) => m.type).sort()).toEqual([
+    'backgroundColor',
+    'highlight',
+  ]);
+  // documented precedence: the highlight element is nested inside the background
+  // span, so it paints above it
+  const mark = surface(el).querySelector('mark')!;
+  expect(mark.parentElement?.dataset['mark']).toBe('backgroundColor');
+  expect(mark.closest('[data-mark="backgroundColor"]')).not.toBeNull();
+  // removing the background leaves the highlight untouched
+  el.setSelection(1, 12);
+  choose(el, 'backgroundColor', '');
+  expect(backgrounds(el).every((b) => b === '')).toBe(true);
+  expect(el.getValue().content![0]!.content![0]!.marks![0]!.type).toBe(
+    'highlight',
+  );
+});
+
+test('RICH-A02-F09 background color works on whitespace and with the same color as the text', async () => {
+  const el = await make({
+    defaultValue: doc(para('a   b')),
+    toolbar: ['textColor', 'backgroundColor'],
+    markOptions: {
+      textColor: { palette: colorPalette },
+      backgroundColor: { palette: colorPalette },
+    },
+  });
+  el.setSelection(2, 5);
+  choose(el, 'backgroundColor', 'var(--c-one)');
+  expect(backgrounds(el)).toEqual(['', 'var(--c-one)', '']);
+  el.setSelection(1, 6);
+  choose(el, 'textColor', 'var(--c-one)');
+  choose(el, 'backgroundColor', 'var(--c-one)');
+  const kids = el.getValue().content![0]!.content!;
+  expect(kids.every((c) => c.marks!.length === 2)).toBe(true);
+  // the HTML keeps both declarations as nested spans and round-trips
+  const back = await make();
+  back.fromHTML(el.toHTML());
+  expect(back.getValue().content![0]!.content![0]!.marks).toEqual(
+    kids[0]!.marks,
+  );
+});

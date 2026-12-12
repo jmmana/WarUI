@@ -197,4 +197,26 @@ export const richTextScenariosA02: Record<string, RichTextScenario> = {
     },
     state: html,
   },
+  'RICH-A02-F09': {
+    bare: true,
+    props: {
+      toolbar: ['backgroundColor', 'highlight'],
+      markOptions: {
+        backgroundColor: {
+          palette: [
+            { name: 'Sand', color: '#f5e6c8' },
+            { name: 'Sky', color: '#cfe8ff' },
+          ],
+        },
+        highlight: {
+          palette: [
+            { name: 'Lemon', color: '#fff3a3' },
+            { name: 'Rose', color: '#f8bbd0' },
+          ],
+        },
+      },
+      defaultValue: paragraphs('Shade this text, and highlight part of it.'),
+    },
+    state: html,
+  },
 };

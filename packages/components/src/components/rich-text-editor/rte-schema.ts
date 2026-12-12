@@ -516,11 +516,6 @@ export const richTextFullSpec: RichTextSchemaSpec = {
     italic: { group: 'format' },
     underline: { group: 'format' },
     strike: { group: 'format' },
-    highlight: {
-      attrs: {
-        color: { default: '', validate: (v) => isSafeCssValue(v) },
-      },
-    },
     textColor: {
       attrs: { color: { required: true, validate: (v) => isSafeCssValue(v) } },
     },
@@ -532,6 +527,11 @@ export const richTextFullSpec: RichTextSchemaSpec = {
     },
     fontSize: {
       attrs: { size: { required: true, validate: (v) => isSafeCssValue(v) } },
+    },
+    highlight: {
+      attrs: {
+        color: { default: '', validate: (v) => isSafeCssValue(v) },
+      },
     },
     subscript: { excludes: 'superscript' },
     superscript: { excludes: 'subscript' },
