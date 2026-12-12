@@ -4,7 +4,7 @@ const open = [['open', true]] as const;
 const localised = [
   {
     value: 'r',
-    labels: { en: 'Red', es: 'Rojo', ar: 'أحمر' },
+    labels: { en: 'Tea', es: 'Té', ar: 'أحمر' },
     children: [
       { value: 'd', labels: { en: 'Dark', es: 'Oscuro', ar: 'داكن' } },
     ],

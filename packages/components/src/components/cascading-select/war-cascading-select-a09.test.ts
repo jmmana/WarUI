@@ -111,14 +111,14 @@ test('CASC-A09-F07 plural-aware messages', () => {
 });
 
 test('CASC-A09-F08 shows localised option labels with fallbacks', async () => {
-  const data = [{ value: 'a', labels: { en: 'Red', es: 'Rojo' } }];
+  const data = [{ value: 'a', labels: { en: 'Tea', es: 'Té' } }];
   const es = await make({ open: true, locale: 'es' }, data);
-  expect(labels(es)).toEqual(['Rojo']);
+  expect(labels(es)).toEqual(['Té']);
   const fr = await make(
     { open: true, locale: 'fr', fallbackLocales: ['es', 'en'] },
     data,
   );
-  expect(labels(fr)).toEqual(['Rojo']);
+  expect(labels(fr)).toEqual(['Té']);
 });
 
 test('CASC-A09-F09 renders digits in the chosen numbering system', async () => {
@@ -148,7 +148,7 @@ test('CASC-A09-F11 uses the separator that fits the locale', async () => {
 });
 
 test('CASC-A09-F12 switching language keeps the value and reports it', async () => {
-  const data = [{ value: 'a', labels: { en: 'Red', es: 'Rojo' } }];
+  const data = [{ value: 'a', labels: { en: 'Tea', es: 'Té' } }];
   const el = await make({ value: ['a'], locale: 'en' }, data);
   const seen: unknown[] = [];
   el.addEventListener('war-localechange', (e) =>
@@ -157,6 +157,6 @@ test('CASC-A09-F12 switching language keeps the value and reports it', async () 
   el.setLocale('es');
   await el.updateComplete;
   expect(el.value).toEqual(['a']);
-  expect(cascadingSelectPart(el, '.value')!.textContent?.trim()).toBe('Rojo');
+  expect(cascadingSelectPart(el, '.value')!.textContent?.trim()).toBe('Té');
   expect(seen).toHaveLength(1);
 });
