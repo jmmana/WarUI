@@ -23,6 +23,7 @@ import {
   type MdExtOptionMap,
   type MdPreset,
   mdExtensionNames,
+  mdExtensionRequires,
   mdPresetName,
 } from './md-parse.js';
 import { mdDefaultProtocols, mdEscape } from './md-sanitize.js';
@@ -58,6 +59,8 @@ export interface WarMarkdownEditorResolvedDialect {
   preset: WarMarkdownEditorDialectPreset;
   extensions: Record<WarMarkdownEditorExtensionName, boolean>;
   enabled: WarMarkdownEditorExtensionName[];
+  /** Extensions that are off but needed by an enabled one. */
+  implied: WarMarkdownEditorExtensionName[];
   options: MdExtOptionMap;
 }
 export type WarMarkdownEditorExtensions = MdExtensionConfig;
@@ -449,6 +452,7 @@ export class WarMarkdownEditor extends WarElement {
     ) {
       const t0 = typeof performance !== 'undefined' ? performance.now() : 0;
       this.#doc = mdParse(this.text, this.#dialect());
+      this.#parseCount++;
       this.#parseMs =
         typeof performance !== 'undefined' ? performance.now() - t0 : 0;
       this.#docText = this.text;
@@ -542,6 +546,30 @@ export class WarMarkdownEditor extends WarElement {
     return WarMarkdownEditor.dialectPresets;
   }
 
+  /**
+   * Turns one extension on or off, or sets its options (which enables it unless enabled is false).
+   * Returns false and warns for an unknown extension name.
+   */
+  setExtension(
+    name: WarMarkdownEditorExtensionName,
+    value: boolean | Record<string, unknown>,
+  ): boolean {
+    if (!(mdExtensionNames as readonly string[]).includes(name)) {
+      console.warn(
+        `[war-markdown-editor] Unknown extension "${String(name)}"; ignoring setExtension().`,
+      );
+      return false;
+    }
+    this.extensions = { ...this.extensions, [name]: value };
+    return true;
+  }
+
+  /** How many times the document was parsed. */
+  get parseCount(): number {
+    return this.#parseCount;
+  }
+  #parseCount = 0;
+
   /** The active preset and the resolved extension map. */
   getDialect(): WarMarkdownEditorResolvedDialect {
     const resolved = this.#dialect();
@@ -552,6 +580,13 @@ export class WarMarkdownEditor extends WarElement {
       preset: this.presetName,
       extensions,
       enabled: mdExtensionNames.filter((n) => extensions[n]),
+      implied: mdExtensionNames.filter(
+        (n) =>
+          !extensions[n] &&
+          mdExtensionNames.some(
+            (m) => extensions[m] && mdExtensionRequires[m]?.includes(n),
+          ),
+      ),
       options: resolved.options,
     };
   }

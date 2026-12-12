@@ -353,3 +353,58 @@ test('MARK-A02-F07 footnotes number by first reference, prefix ids, omit unrefer
   await el.updateComplete;
   expect(el.getHtml()).not.toContain('footnote');
 });
+
+test('MARK-A02-F08 extensions resolve as preset, then overrides, then options; setExtension re-parses once', async () => {
+  const el = await mdMake({
+    dialect: 'gfm',
+    defaultValue: '~~a~~ ~b~\n\n| x |\n| - |\n| 1 |\n',
+    dialectOptions: { tables: false },
+    extensions: { tables: true, strikethrough: { singleTilde: true } },
+  });
+  const resolved = el.getDialect();
+  expect(resolved.preset).toBe('gfm');
+  expect(resolved.extensions.tables).toBe(true);
+  expect(resolved.options.strikethrough.singleTilde).toBe(true);
+  expect(el.getHtml()).toContain('<table');
+  el.extensions = { tables: { enabled: false } } as never;
+  await el.updateComplete;
+  expect(el.getDialect().extensions.tables).toBe(false);
+  el.extensions = undefined;
+  await el.updateComplete;
+  expect(el.getDialect().extensions.tables).toBe(false);
+  el.dialectOptions = undefined;
+  await el.updateComplete;
+  const before = el.parseCount;
+  const changes = mdRecord(el, 'war-dialectchange');
+  expect(el.setExtension('strikethrough', false)).toBe(true);
+  await el.updateComplete;
+  el.getHtml();
+  expect(el.parseCount - before).toBe(1);
+  expect(changes).toHaveLength(1);
+  expect(JSON.parse(JSON.stringify(el.getDialect()))).toEqual(el.getDialect());
+  expect(changes[0]!.detail['extensions']).toEqual(el.getDialect().extensions);
+  expect(el.getDialect().extensions.strikethrough).toBe(false);
+  const base = el.parseCount;
+  for (let i = 0; i < 10; i++) el.setExtension('tables', i % 2 === 0);
+  await el.updateComplete;
+  el.getHtml();
+  expect(el.parseCount - base).toBe(1);
+  expect(el.getDialect().extensions.tables).toBe(false);
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  expect(el.setExtension('nope' as never, true)).toBe(false);
+  expect(warn).toHaveBeenCalledTimes(1);
+  warn.mockRestore();
+  expect(el.getDialect().extensions).not.toHaveProperty('nope');
+  el.extensions = { admonitions: true, containers: false };
+  await el.updateComplete;
+  expect(el.getDialect().implied).toEqual(['containers']);
+  el.extensions = { tables: false };
+  await el.updateComplete;
+  el.dialectOptions = { tables: false };
+  await el.updateComplete;
+  expect(el.getDialect().extensions.tables).toBe(false);
+  const same = mdRecord(el, 'war-dialectchange');
+  el.extensions = { tables: false };
+  await el.updateComplete;
+  expect(same).toHaveLength(0);
+});

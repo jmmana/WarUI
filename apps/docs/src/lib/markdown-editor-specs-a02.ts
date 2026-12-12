@@ -179,4 +179,36 @@ export const markdownSpecsA02: Record<string, MarkdownSpec> = {
       },
     },
   ],
+  'MARK-A02-F08': [
+    'Granular Extension Toggles',
+    'Toggling an extension marks it as an override and re-parses the content. Changing the preset keeps the explicit overrides. Reset returns the configuration to the pure preset.',
+    {
+      value:
+        '~~strike~~ ~one~\n\n| a | b |\n| - | - |\n| 1 | 2 |\n\n- [x] task\n\nhttps://example.com\n',
+      props: { mode: 'split' },
+      actions: {
+        'tables off': (e) => {
+          e.setExtension('tables', false);
+        },
+        'tables on': (e) => {
+          e.setExtension('tables', true);
+        },
+        singleTilde: (e) => {
+          e.setExtension('strikethrough', { singleTilde: true });
+        },
+        'taskLists off': (e) => {
+          e.setExtension('taskLists', false);
+        },
+        'autolinks off': (e) => {
+          e.setExtension('autolinks', false);
+        },
+        'Show resolved config': (e) => {
+          e.dataset['config'] = JSON.stringify(
+            (e.getDialect() as { enabled: string[] }).enabled,
+          );
+        },
+      },
+      events: ['war-dialectchange'],
+    },
+  ],
 };

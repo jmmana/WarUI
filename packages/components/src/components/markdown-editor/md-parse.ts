@@ -199,6 +199,11 @@ export const mdExtensionNames = [
 export type MdExtensionName = (typeof mdExtensionNames)[number];
 
 /** Resolution order: the preset, then explicit overrides, then per-extension options. */
+/** Extensions that need another one to work; enabling the first brings the second along. */
+export const mdExtensionRequires: Partial<
+  Record<MdExtensionName, readonly MdExtensionName[]>
+> = { admonitions: ['containers'] };
+
 export function mdResolveDialect(
   preset: MdPreset | string | undefined,
   overrides: Partial<MdDialect> | undefined,
