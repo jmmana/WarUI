@@ -9,7 +9,7 @@ import {
 } from './attachment.js';
 import type { DiagramConnector, DiagramNode } from './model.js';
 
-const node = (id: string, x: number, y: number, ports: DiagramNode['ports'] = []): DiagramNode => ({ id, x, y, width: 100, height: 50, ports });
+const node = (id: string, x: number, y: number, ports: DiagramNode['ports'] = []): DiagramNode => ({ id, type: 'node', x, y, width: 100, height: 50, ports });
 const link = (id: string, a: string, b: string, ap?: string, bp?: string): DiagramConnector => ({ id, source: { nodeId: a, portId: ap }, target: { nodeId: b, portId: bp } });
 
 test('floating attachment slides to the boundary facing the other end', () => {

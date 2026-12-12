@@ -9,7 +9,7 @@ import {
 } from './layout-advanced.js';
 import type { DiagramConnector, DiagramNode } from './model.js';
 
-const n = (id: string, extra: Partial<DiagramNode> = {}): DiagramNode => ({ id, x: 0, y: 0, width: 100, height: 40, ...extra });
+const n = (id: string, extra: Partial<DiagramNode> = {}): DiagramNode => ({ id, type: 'node', x: 0, y: 0, width: 100, height: 40, ...extra });
 const link = (a: string, b: string): DiagramConnector => ({ id: `${a}-${b}`, source: { nodeId: a }, target: { nodeId: b } });
 
 test('nested layout fits groups around their grid children', () => {

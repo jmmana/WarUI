@@ -193,14 +193,14 @@ test('paste, files, export, atomic, resources, hostile, fuzz', () => {
   ).toBe('mime');
   expect(diagramSanitizeForExport(['<x>'])).toEqual(['&lt;x&gt;']);
   expect(
-    diagramAtomic(1, [
+    diagramAtomic<number>(1, [
       (s) => s + 1,
       () => {
         throw new Error('x');
       },
     ]),
   ).toEqual({ ok: false, state: 1, failedAt: 1 });
-  expect(diagramAtomic(1, [(s) => s + 1]).state).toBe(2);
+  expect(diagramAtomic<number>(1, [(s) => s + 1]).state).toBe(2);
   expect([
     diagramResourceAllowed('img/a.png'),
     diagramResourceAllowed('https://x.test/a.png'),

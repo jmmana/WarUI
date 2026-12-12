@@ -141,7 +141,7 @@ test('theme helpers', () => {
     { accent: 'base', text: 'ink' },
   );
   expect(t.n).toEqual({ accent: 'warn', text: 'ink' });
-  expect(t.o.accent).toBe('base');
+  expect(t.o?.accent).toBe('base');
   expect(
     diagramLinkStyle(
       'dep',
