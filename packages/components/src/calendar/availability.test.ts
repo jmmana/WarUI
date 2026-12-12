@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calendarBlackoutsAt, calendarIsBlackout, calendarIsDateDisabled, calendarValidateSelection, calendarGotoDate, calendarNavEnabled, calendarConstrainToWorking, calendarSnapIntoWorking, calendarResourceWindows, calendarIsWorkingDay, calendarVisibleWeekdays, calendarIsShadedDay, calendarNonWorkingSegments, calendarBusinessWindows, calendarRepeatedHourLabel, calendarResolveDstAmbiguity, calendarDstTransition, calendarResolveDstGap, calendarAxisOrder, calendarSwapZones, calendarZonePickerOptions, calendarFloatingInstant, calendarFloatingView, calendarWallToInstants, calendarEventZoneAria, calendarEventZoneView, calendarInstantToWall, calendarSetDisplayZone, calendarZoneAxisLabel, calendarZoneOffsetMinutes, calendarLeadingDays, calendarResolveWeekStart, calendarWeekdayOrder, calendarWeekRange } from './availability.js';
+import { calendarHolidayLabel, calendarHolidayWindows, calendarHolidaysOn, calendarBlackoutsAt, calendarIsBlackout, calendarIsDateDisabled, calendarValidateSelection, calendarGotoDate, calendarNavEnabled, calendarConstrainToWorking, calendarSnapIntoWorking, calendarResourceWindows, calendarIsWorkingDay, calendarVisibleWeekdays, calendarIsShadedDay, calendarNonWorkingSegments, calendarBusinessWindows, calendarRepeatedHourLabel, calendarResolveDstAmbiguity, calendarDstTransition, calendarResolveDstGap, calendarAxisOrder, calendarSwapZones, calendarZonePickerOptions, calendarFloatingInstant, calendarFloatingView, calendarWallToInstants, calendarEventZoneAria, calendarEventZoneView, calendarInstantToWall, calendarSetDisplayZone, calendarZoneAxisLabel, calendarZoneOffsetMinutes, calendarLeadingDays, calendarResolveWeekStart, calendarWeekdayOrder, calendarWeekRange } from './availability.js';
 
 describe('first day of the week (CALE-A14-F01)', () => {
   it('option overrides locale; unset uses the locale default', () => {
@@ -228,5 +228,16 @@ describe('blackout periods (CALE-A14-F16)', () => {
   it('reports overlaps with reasons', () => {
     expect(calendarIsBlackout(b, '2024-06-03T11:00', '2024-06-03T13:00')).toEqual({ blocked: true, reasons: ['Maintenance'] });
     expect(calendarIsBlackout(b, '2024-06-03T12:00', '2024-06-03T13:00').blocked).toBe(false);
+  });
+});
+
+describe('holiday calendar (CALE-A14-F17)', () => {
+  const h = [{ date: '2024-12-25', name: 'Christmas', type: 'public' }, { date: '2024-12-24', name: 'Eve', type: 'observance' }];
+  it('labels holidays and removes working windows for non-working types', () => {
+    expect(calendarHolidayLabel(h, '2024-12-25')).toBe('Christmas');
+    expect(calendarHolidayWindows([[540, 1020]], h, '2024-12-25')).toEqual([]);
+    expect(calendarHolidayWindows([[540, 1020]], h, '2024-12-24')).toEqual([[540, 1020]]);
+    expect(calendarHolidayWindows([[540, 1020]], h, '2024-12-25', false)).toEqual([[540, 1020]]);
+    expect(calendarHolidaysOn(h, '2024-12-26')).toEqual([]);
   });
 });

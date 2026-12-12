@@ -274,4 +274,7 @@ export {
   calendarValidateSelection,
   type CalendarDisabledRule as WarCalendarDisabledRule,  calendarBlackoutsAt,
   calendarIsBlackout,
-  type CalendarBlackout as WarCalendarBlackout,} from '../../calendar/availability.js';
+  type CalendarBlackout as WarCalendarBlackout,  calendarHolidayLabel,
+  calendarHolidayWindows,
+  calendarHolidaysOn,
+  type CalendarHoliday as WarCalendarHoliday,} from '../../calendar/availability.js';

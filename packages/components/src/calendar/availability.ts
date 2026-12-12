@@ -474,3 +474,25 @@ export function calendarIsBlackout(blackouts: readonly CalendarBlackout[], start
   const hits = blackouts.filter((b) => start < b.end && end > b.start && (b.resourceIds === undefined || (resourceId !== undefined && b.resourceIds.includes(resourceId))));
   return { blocked: hits.length > 0, reasons: hits.map((b) => b.reason ?? 'Unavailable') };
 }
+
+export interface CalendarHoliday {
+  date: string;
+  name: string;
+  /** `public`, `observance`, `company` or a custom type. */
+  type?: string;
+}
+
+/** Holidays on a date; with `treatAsNonWorking` the day also loses its working windows. */
+export function calendarHolidaysOn(holidays: readonly CalendarHoliday[], isoDate: string): CalendarHoliday[] {
+  return holidays.filter((h) => h.date === isoDate);
+}
+
+export function calendarHolidayWindows(windows: readonly CalendarMinuteWindow[], holidays: readonly CalendarHoliday[], isoDate: string, treatAsNonWorking = true, nonWorkingTypes: readonly string[] = ['public', 'company']): CalendarMinuteWindow[] {
+  if (!treatAsNonWorking) return [...windows];
+  return calendarHolidaysOn(holidays, isoDate).some((h) => nonWorkingTypes.includes(h.type ?? 'public')) ? [] : [...windows];
+}
+
+/** Label text for a day cell: holiday names joined. */
+export function calendarHolidayLabel(holidays: readonly CalendarHoliday[], isoDate: string): string {
+  return calendarHolidaysOn(holidays, isoDate).map((h) => h.name).join(', ');
+}
