@@ -328,4 +328,22 @@ describe('WarMonthYearPicker A01 — Core Selection Modes', () => {
     });
     expect(pickerInput(calA)?.value).toBe(pickerInput(calB)?.value);
   });
+
+  it('MONT-A01-F08 Default mode per instance', async () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const a = await make({ defaultMode: 'quarter' });
+    const b = await make({ defaultMode: 'year' });
+    expect(a.getMode()).toBe('quarter');
+    expect(b.getMode()).toBe('year');
+
+    // defaultMode is not re-applied after mount
+    a.defaultMode = 'month';
+    await a.updateComplete;
+    expect(a.getMode()).toBe('quarter');
+
+    // mode takes precedence over defaultMode with dev warning
+    const c = await make({ mode: 'half-year', defaultMode: 'month' });
+    expect(c.getMode()).toBe('half-year');
+    expect(warnSpy).toHaveBeenCalled();
+  });
 });
