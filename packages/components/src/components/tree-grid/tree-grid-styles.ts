@@ -594,6 +594,12 @@ export const treeGridStyles = [
     .scroller[data-scrolled='true'] .pinned-right.pinned-edge {
       box-shadow: -4px 0 4px -4px var(--_border);
     }
+    .scroller[dir='rtl'][data-scrolled='true'] .pinned-left.pinned-edge {
+      box-shadow: -4px 0 4px -4px var(--_border);
+    }
+    .scroller[dir='rtl'][data-scrolled='true'] .pinned-right.pinned-edge {
+      box-shadow: 4px 0 4px -4px var(--_border);
+    }
     .chooser {
       position: sticky;
       inset-inline-end: 0;

@@ -10,7 +10,7 @@ import {
   type TreeColumnDef,
   type TreeColumnType,
   type TreeDensity,
-  type TreePinSide,
+  type TreePinInput,
 } from './tree-columns.js';
 import { nodeState, type TreeRow } from './tree-model.js';
 import type { WarTreeGrid } from './war-tree-grid.js';
@@ -644,7 +644,7 @@ export class TreeColumnsUi {
 
   // --------------------------------------------------------------- the rest
 
-  pin(id: string, side: TreePinSide = 'left'): void {
+  pin(id: string, side: TreePinInput = 'left'): void {
     this.cols.pin(id, side);
     this.cols.enforcePinLimit(this.width());
   }

@@ -1114,6 +1114,12 @@ export class WarTreeGrid extends WarElement {
   ) {
     return this.intl.formatMessage(template, vars, options);
   }
+  getLogicalScroll() {
+    return this.intl.logicalScroll();
+  }
+  setLogicalScroll(distance: number) {
+    this.intl.setLogicalScroll(distance);
+  }
   setLocale(locale: string) {
     this.intl.setLocale(locale);
   }
@@ -1509,6 +1515,7 @@ export class WarTreeGrid extends WarElement {
     this.viewState.afterUpdate();
     this.a11y.update();
     this.a11y.afterUpdate();
+    this.intl.afterUpdate();
   }
 
   protected override render(): TemplateResult {

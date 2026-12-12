@@ -49,6 +49,7 @@ export interface TreeIntlProps {
   onMissingMessage?: (detail: { key: string; locale: string }) => void;
   timeZone?: string;
   calendar?: string;
+  onDirectionChange?: (detail: { previous: 'ltr' | 'rtl'; next: 'ltr' | 'rtl' }) => void;
   pluralRules?: (n: number, locale: string) => string;
   messageArgs?: Record<string, string | number>;
   onLocaleChange?: (detail: { previous: string; next: string }) => void;
@@ -63,12 +64,15 @@ export class TreeIntl {
     onLocaleChange: { attribute: false },
     timeZone: { attribute: 'time-zone' },
     calendar: {},
+    onDirectionChange: { attribute: false },
     pluralRules: { attribute: false },
     messageArgs: { attribute: false },
   };
 
   private readonly missing = new Set<string>();
   private lastLocale: string | undefined;
+  private lastDirection: 'ltr' | 'rtl' | undefined;
+  private keepScroll: number | undefined;
 
   constructor(private readonly grid: WarTreeGrid) {}
 
@@ -89,6 +93,40 @@ export class TreeIntl {
         emit(n: string, d: unknown, o: { cancelable: boolean }): boolean;
       }
     ).emit('locale-change', detail, { cancelable: false });
+  }
+
+  /** The effective direction, checked after each render. */
+  afterUpdate(): void {
+    const next: 'ltr' | 'rtl' = this.grid.colsUi.rtl ? 'rtl' : 'ltr';
+    const el = this.scroller();
+    if (this.lastDirection === undefined) this.lastDirection = next;
+    else if (next !== this.lastDirection) {
+      const detail = { previous: this.lastDirection, next };
+      this.lastDirection = next;
+      if (el && this.keepScroll !== undefined)
+        el.scrollLeft = next === 'rtl' ? -this.keepScroll : this.keepScroll;
+      this.g.onDirectionChange?.(detail);
+      (
+        this.grid as unknown as {
+          emit(n: string, d: unknown, o: { cancelable: boolean }): boolean;
+        }
+      ).emit('direction-change', detail, { cancelable: false });
+    }
+    this.keepScroll = this.logicalScroll();
+  }
+
+  private scroller(): HTMLElement | null {
+    return this.grid.shadowRoot?.querySelector<HTMLElement>('.scroller') ?? null;
+  }
+
+  /** Horizontal scroll distance from the inline start, in either direction. */
+  logicalScroll(): number {
+    return Math.abs(this.scroller()?.scrollLeft ?? 0);
+  }
+  /** Scrolls to a distance from the inline start, in either direction. */
+  setLogicalScroll(distance: number): void {
+    const el = this.scroller();
+    if (el) el.scrollLeft = this.grid.colsUi.rtl ? -distance : distance;
   }
 
   /** Changes the locale in place; the same locale is a no-op. */

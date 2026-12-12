@@ -331,6 +331,43 @@ export const treeSpecsA12: Record<string, TreeSpec> = {
   'TREE-A12-F08': [
     'RTL layout mirroring',
     "In rtl, columns render right to left. 'start'-pinned columns stick to the right, and resize handles and menus open toward the logical end. Horizontal scrolling starts at the right edge.",
+    {
+      data: treeGenerate(10, 3),
+      props: {
+        defaultExpandDepth: 1,
+        columns: [{ field: 'name' }, { field: 'id' }],
+        layoutDirection: 'ltr',
+        columns: [
+          { field: 'name', pinned: 'start', width: 200 },
+          { field: 'id', width: 700 },
+          { field: 'extra', width: 300 },
+        ],
+      },
+      actions: {
+        'Direction rtl': (el) => {
+          el.layoutDirection = 'rtl';
+        },
+        'Direction ltr': (el) => {
+          el.layoutDirection = 'ltr';
+        },
+        'Direction inherit': (el) => {
+          el.layoutDirection = undefined;
+        },
+        'Pin id at end': (el) => {
+          el.colsUi.cols.pin('id', 'end');
+        },
+        'Arabic locale': (el) => {
+          el.setLocale('ar');
+        },
+      },
+      events: ['war-direction-change', 'war-column-pinned'],
+      state: (el) =>
+        JSON.stringify({
+          direction: el.layoutDirection,
+          rtl: el.colsUi.rtl,
+          scroll: el.getLogicalScroll(),
+        }),
+    },
   ],
   'TREE-A12-F09': [
     'RTL tree indentation, toggle icons and arrow-key semantics',

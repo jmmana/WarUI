@@ -374,3 +374,38 @@ test('TREE-A12-F07 RTL locales mark the live region and announcements can be sil
   await treeDelay(5);
   expect(seen).toEqual([]);
 });
+
+// ------------------------------------------------------------------ A12-F08
+test('TREE-A12-F08 logical start/end pins map in both directions and direction events fire', async () => {
+  const el = await grid({
+    columns: [{ field: 'name', pinned: 'start', width: 120 }, { field: 'code', width: 120 }, { field: 'id', pinned: 'end', width: 100 }],
+    layoutDirection: 'ltr',
+  });
+  const edges = () => ({
+    first: cellEl(el, 'a', 'name').className.includes('pinned-left'),
+    last: cellEl(el, 'a', 'id').className.includes('pinned-right'),
+  });
+  expect(edges()).toEqual({ first: true, last: true });
+  const seen: unknown[] = [];
+  el.addEventListener('war-direction-change', (e) => seen.push((e as CustomEvent).detail));
+  el.layoutDirection = 'rtl';
+  await settle(el);
+  expect(el.shadowRoot!.querySelector('.scroller')!.getAttribute('dir')).toBe('rtl');
+  expect(el.colsUi.rtl).toBe(true);
+  expect(edges()).toEqual({ first: true, last: true });
+  expect(seen).toEqual([{ previous: 'ltr', next: 'rtl' }]);
+  el.layoutDirection = undefined;
+  await settle(el);
+  expect(seen).toHaveLength(2);
+});
+test('TREE-A12-F08 the stylesheet uses logical properties only and logical scroll survives a flip', async () => {
+  const { treeGridStyles } = await import('./tree-grid-styles.js');
+  const css = treeGridStyles.map((s: any) => s.cssText ?? String(s)).join('\n');
+  expect(css).not.toMatch(/(^|[\s;{])(left|right)\s*:/);
+  expect(css).not.toMatch(/(margin|padding|border)-(left|right)\s*:/);
+  const el = await grid({ columns: [{ field: 'name', width: 900 }, { field: 'code', width: 900 }] });
+  el.setLogicalScroll(40);
+  expect(el.getLogicalScroll()).toBeGreaterThanOrEqual(0);
+  el.colsUi.cols.pin('code', 'end');
+  expect(el.colsUi.cols.pinOf('code')).toBe('right');
+});

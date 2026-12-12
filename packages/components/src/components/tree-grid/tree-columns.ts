@@ -20,6 +20,14 @@ import type {
 
 export type TreeColumnTypeName = string;
 export type TreePinSide = 'left' | 'right';
+/** Pin sides accept the logical `start` and `end` as well. */
+export type TreePinInput = TreePinSide | 'start' | 'end';
+const pinSide = (p: unknown): TreePinSide | null =>
+  p === true || p === 'left' || p === 'start'
+    ? 'left'
+    : p === 'right' || p === 'end'
+      ? 'right'
+      : null;
 
 export interface TreeCellContext {
   readonly row: unknown;
@@ -62,7 +70,7 @@ export interface TreeColumnDef {
   readonly resizable?: boolean;
   readonly reorderable?: boolean;
   readonly lockPosition?: boolean;
-  readonly pinned?: TreePinSide | boolean;
+  readonly pinned?: TreePinInput | boolean;
   readonly priority?: number;
   readonly isTreeColumn?: boolean;
   readonly children?: readonly TreeColumnDef[];
@@ -443,7 +451,7 @@ export class TreeColumns {
   pinOf(id: string): TreePinSide | null {
     if (this.pins.has(id)) return this.pins.get(id) ?? null;
     const p = this.byId.get(id)?.pinned;
-    return p === true ? 'left' : p === 'left' || p === 'right' ? p : null;
+    return pinSide(p);
   }
 
   // ---------------------------------------------------------------- layout
@@ -707,7 +715,8 @@ export class TreeColumns {
     return this.ordered(list).map((d, i) => this.idOf(d, i));
   }
 
-  pin(id: string, side: TreePinSide = 'left'): void {
+  pin(id: string, input: TreePinInput = 'left'): void {
+    const side = pinSide(input) ?? 'left';
     this.pins.set(id, side);
     this.enforcePinLimit(1e9);
     this.host.emit('column-pinned', { id, pinned: side });
