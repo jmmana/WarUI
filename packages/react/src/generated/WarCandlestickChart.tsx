@@ -5,9 +5,11 @@ import type {
   WarCandlestickChartAlert,
   WarCandlestickChartCandle,
   WarCandlestickChartDrawing,
+  WarCandlestickChartEventMap,
   WarCandlestickChartFields,
   WarCandlestickChartIndicator,
   WarCandlestickChartMarker,
+  WarCandlestickChartModuleName,
   WarCandlestickChartOrder,
   WarCandlestickChartScale,
   WarCandlestickChartSeries,
@@ -36,6 +38,18 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
+  addEventListener?: {
+    <K extends keyof WarCandlestickChartEventMap>(
+      type: K,
+      listener: (event: CustomEvent<WarCandlestickChartEventMap[K]>) => void,
+      options?: boolean | AddEventListenerOptions,
+    ): void;
+    (
+      type: string,
+      listener: EventListenerOrEventListenerObject,
+      options?: boolean | AddEventListenerOptions,
+    ): void;
+  };
   fields?: Partial<WarCandlestickChartFields>;
   adapter?: ((raw: unknown) => unknown) | undefined;
   trades?:
@@ -104,6 +118,29 @@ type NativeElement = HTMLElement & {
   announceInterval?: number;
   names?: Record<string, string> | undefined;
   tabularNumbers?: boolean;
+  eventMap?: Record<string, string> | undefined;
+  renderer?: 'auto' | 'svg' | 'canvas' | 'gpu';
+  autoThreshold?: number;
+  worker?: boolean;
+  workerFactory?: (() => object) | undefined;
+  preload?: WarCandlestickChartModuleName[] | undefined;
+  incremental?: boolean;
+  staticFallback?: boolean;
+  hydrated?: boolean;
+  tooltipTemplate?: ((candle: unknown, key: string) => unknown) | undefined;
+  legendTemplate?:
+    | ((
+        candle: {
+          open: number;
+          high: number;
+          low: number;
+          close: number;
+          volume: number;
+          time: string;
+        },
+        change: number,
+      ) => string)
+    | undefined;
   height?: number;
   legend?: WarChartLegendPosition;
   selectionMode?: WarChartSelectionMode;
@@ -160,6 +197,7 @@ type NativeElement = HTMLElement & {
 
 export interface WarCandlestickChartProps extends Omit<
   HTMLAttributes<HTMLElement>,
+  | 'addEventListener'
   | 'fields'
   | 'adapter'
   | 'trades'
@@ -225,6 +263,17 @@ export interface WarCandlestickChartProps extends Omit<
   | 'announceInterval'
   | 'names'
   | 'tabularNumbers'
+  | 'eventMap'
+  | 'renderer'
+  | 'autoThreshold'
+  | 'worker'
+  | 'workerFactory'
+  | 'preload'
+  | 'incremental'
+  | 'staticFallback'
+  | 'hydrated'
+  | 'tooltipTemplate'
+  | 'legendTemplate'
   | 'height'
   | 'legend'
   | 'selectionMode'
@@ -289,10 +338,26 @@ export interface WarCandlestickChartProps extends Omit<
   | 'onDataWarning'
   | 'onDataError'
   | 'onLoad'
+  | 'onModuleLoaded'
+  | 'onProgress'
   | 'onThemeChange'
   | 'headerContent'
   | 'footerContent'
+  | 'toolbarContent'
+  | 'staticContent'
 > {
+  addEventListener?: {
+    <K extends keyof WarCandlestickChartEventMap>(
+      type: K,
+      listener: (event: CustomEvent<WarCandlestickChartEventMap[K]>) => void,
+      options?: boolean | AddEventListenerOptions,
+    ): void;
+    (
+      type: string,
+      listener: EventListenerOrEventListenerObject,
+      options?: boolean | AddEventListenerOptions,
+    ): void;
+  };
   fields?: Partial<WarCandlestickChartFields>;
   adapter?: ((raw: unknown) => unknown) | undefined;
   trades?:
@@ -361,6 +426,29 @@ export interface WarCandlestickChartProps extends Omit<
   announceInterval?: number;
   names?: Record<string, string> | undefined;
   tabularNumbers?: boolean;
+  eventMap?: Record<string, string> | undefined;
+  renderer?: 'auto' | 'svg' | 'canvas' | 'gpu';
+  autoThreshold?: number;
+  worker?: boolean;
+  workerFactory?: (() => object) | undefined;
+  preload?: WarCandlestickChartModuleName[] | undefined;
+  incremental?: boolean;
+  staticFallback?: boolean;
+  hydrated?: boolean;
+  tooltipTemplate?: ((candle: unknown, key: string) => unknown) | undefined;
+  legendTemplate?:
+    | ((
+        candle: {
+          open: number;
+          high: number;
+          low: number;
+          close: number;
+          volume: number;
+          time: string;
+        },
+        change: number,
+      ) => string)
+    | undefined;
   height?: number;
   legend?: WarChartLegendPosition;
   selectionMode?: WarChartSelectionMode;
@@ -425,9 +513,13 @@ export interface WarCandlestickChartProps extends Omit<
   onDataWarning?: (event: CustomEvent) => void;
   onDataError?: (event: CustomEvent) => void;
   onLoad?: (event: CustomEvent) => void;
+  onModuleLoaded?: (event: CustomEvent) => void;
+  onProgress?: (event: CustomEvent) => void;
   onThemeChange?: (event: CustomEvent) => void;
   headerContent?: ReactNode;
   footerContent?: ReactNode;
+  toolbarContent?: ReactNode;
+  staticContent?: ReactNode;
 }
 
 export const WarCandlestickChart = forwardRef<
@@ -435,6 +527,7 @@ export const WarCandlestickChart = forwardRef<
   WarCandlestickChartProps
 >(function WarCandlestickChart(
   {
+    addEventListener,
     fields,
     adapter,
     trades,
@@ -500,6 +593,17 @@ export const WarCandlestickChart = forwardRef<
     announceInterval,
     names,
     tabularNumbers,
+    eventMap,
+    renderer,
+    autoThreshold,
+    worker,
+    workerFactory,
+    preload,
+    incremental,
+    staticFallback,
+    hydrated,
+    tooltipTemplate,
+    legendTemplate,
     height,
     legend,
     selectionMode,
@@ -564,9 +668,13 @@ export const WarCandlestickChart = forwardRef<
     onDataWarning,
     onDataError,
     onLoad,
+    onModuleLoaded,
+    onProgress,
     onThemeChange,
     headerContent,
     footerContent,
+    toolbarContent,
+    staticContent,
     children,
     ...attributes
   },
@@ -578,6 +686,8 @@ export const WarCandlestickChart = forwardRef<
   useLayoutEffect(() => {
     const node = element.current;
     if (!node) return;
+    if (addEventListener !== undefined)
+      node.addEventListener = addEventListener;
     if (fields !== undefined) node.fields = fields;
     if (adapter !== undefined) node.adapter = adapter;
     if (trades !== undefined) node.trades = trades;
@@ -645,6 +755,17 @@ export const WarCandlestickChart = forwardRef<
       node.announceInterval = announceInterval;
     if (names !== undefined) node.names = names;
     if (tabularNumbers !== undefined) node.tabularNumbers = tabularNumbers;
+    if (eventMap !== undefined) node.eventMap = eventMap;
+    if (renderer !== undefined) node.renderer = renderer;
+    if (autoThreshold !== undefined) node.autoThreshold = autoThreshold;
+    if (worker !== undefined) node.worker = worker;
+    if (workerFactory !== undefined) node.workerFactory = workerFactory;
+    if (preload !== undefined) node.preload = preload;
+    if (incremental !== undefined) node.incremental = incremental;
+    if (staticFallback !== undefined) node.staticFallback = staticFallback;
+    if (hydrated !== undefined) node.hydrated = hydrated;
+    if (tooltipTemplate !== undefined) node.tooltipTemplate = tooltipTemplate;
+    if (legendTemplate !== undefined) node.legendTemplate = legendTemplate;
     if (height !== undefined) node.height = height;
     if (legend !== undefined) node.legend = legend;
     if (selectionMode !== undefined) node.selectionMode = selectionMode;
@@ -745,6 +866,14 @@ export const WarCandlestickChart = forwardRef<
       onLoad?.(event as CustomEvent);
     };
     node.addEventListener('war-load', handleonLoad);
+    const handleonModuleLoaded = (event: Event) => {
+      onModuleLoaded?.(event as CustomEvent);
+    };
+    node.addEventListener('war-module-loaded', handleonModuleLoaded);
+    const handleonProgress = (event: Event) => {
+      onProgress?.(event as CustomEvent);
+    };
+    node.addEventListener('war-progress', handleonProgress);
     const handleonThemeChange = (event: Event) => {
       onThemeChange?.(event as CustomEvent);
     };
@@ -762,6 +891,8 @@ export const WarCandlestickChart = forwardRef<
       node.removeEventListener('war-data-warning', handleonDataWarning);
       node.removeEventListener('war-data-error', handleonDataError);
       node.removeEventListener('war-load', handleonLoad);
+      node.removeEventListener('war-module-loaded', handleonModuleLoaded);
+      node.removeEventListener('war-progress', handleonProgress);
       node.removeEventListener('war-theme-change', handleonThemeChange);
     };
   });
@@ -782,6 +913,20 @@ export const WarCandlestickChart = forwardRef<
           'span',
           { slot: 'footer', style: { display: 'contents' } },
           footerContent,
+        )
+      : null,
+    toolbarContent !== undefined
+      ? createElement(
+          'span',
+          { slot: 'toolbar', style: { display: 'contents' } },
+          toolbarContent,
+        )
+      : null,
+    staticContent !== undefined
+      ? createElement(
+          'span',
+          { slot: 'static', style: { display: 'contents' } },
+          staticContent,
         )
       : null,
   );

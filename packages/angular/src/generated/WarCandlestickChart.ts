@@ -13,9 +13,11 @@ import type {
   WarCandlestickChartAlert,
   WarCandlestickChartCandle,
   WarCandlestickChartDrawing,
+  WarCandlestickChartEventMap,
   WarCandlestickChartFields,
   WarCandlestickChartIndicator,
   WarCandlestickChartMarker,
+  WarCandlestickChartModuleName,
   WarCandlestickChartOrder,
   WarCandlestickChartScale,
   WarCandlestickChartSeries,
@@ -35,6 +37,18 @@ import type {
 } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
+  addEventListener?: {
+    <K extends keyof WarCandlestickChartEventMap>(
+      type: K,
+      listener: (event: CustomEvent<WarCandlestickChartEventMap[K]>) => void,
+      options?: boolean | AddEventListenerOptions,
+    ): void;
+    (
+      type: string,
+      listener: EventListenerOrEventListenerObject,
+      options?: boolean | AddEventListenerOptions,
+    ): void;
+  };
   fields?: Partial<WarCandlestickChartFields>;
   adapter?: ((raw: unknown) => unknown) | undefined;
   trades?:
@@ -103,6 +117,29 @@ type NativeElement = HTMLElement & {
   announceInterval?: number;
   names?: Record<string, string> | undefined;
   tabularNumbers?: boolean;
+  eventMap?: Record<string, string> | undefined;
+  renderer?: 'auto' | 'svg' | 'canvas' | 'gpu';
+  autoThreshold?: number;
+  worker?: boolean;
+  workerFactory?: (() => object) | undefined;
+  preload?: WarCandlestickChartModuleName[] | undefined;
+  incremental?: boolean;
+  staticFallback?: boolean;
+  hydrated?: boolean;
+  tooltipTemplate?: ((candle: unknown, key: string) => unknown) | undefined;
+  legendTemplate?:
+    | ((
+        candle: {
+          open: number;
+          high: number;
+          low: number;
+          close: number;
+          volume: number;
+          time: string;
+        },
+        change: number,
+      ) => string)
+    | undefined;
   height?: number;
   legend?: WarChartLegendPosition;
   selectionMode?: WarChartSelectionMode;
@@ -177,14 +214,30 @@ type NativeElement = HTMLElement & {
       (war-data-warning)="handleonDataWarning($event)"
       (war-data-error)="handleonDataError($event)"
       (war-load)="handleonLoad($event)"
+      (war-module-loaded)="handleonModuleLoaded($event)"
+      (war-progress)="handleonProgress($event)"
       (war-theme-change)="handleonThemeChange($event)"
     >
       <ng-content select="[slot='header']"></ng-content>
       <ng-content select="[slot='footer']"></ng-content>
+      <ng-content select="[slot='toolbar']"></ng-content>
+      <ng-content select="[slot='static']"></ng-content>
     </war-candlestick-chart>
   `,
 })
 export class WarCandlestickChart {
+  readonly addEventListener = input<{
+    <K extends keyof WarCandlestickChartEventMap>(
+      type: K,
+      listener: (event: CustomEvent<WarCandlestickChartEventMap[K]>) => void,
+      options?: boolean | AddEventListenerOptions,
+    ): void;
+    (
+      type: string,
+      listener: EventListenerOrEventListenerObject,
+      options?: boolean | AddEventListenerOptions,
+    ): void;
+  }>();
   readonly fields = input<Partial<WarCandlestickChartFields>>();
   readonly adapter = input<((raw: unknown) => unknown) | undefined>();
   readonly trades = input<
@@ -255,6 +308,32 @@ export class WarCandlestickChart {
   readonly announceInterval = input<number>();
   readonly names = input<Record<string, string> | undefined>();
   readonly tabularNumbers = input<boolean>();
+  readonly eventMap = input<Record<string, string> | undefined>();
+  readonly renderer = input<'auto' | 'svg' | 'canvas' | 'gpu'>();
+  readonly autoThreshold = input<number>();
+  readonly worker = input<boolean>();
+  readonly workerFactory = input<(() => object) | undefined>();
+  readonly preload = input<WarCandlestickChartModuleName[] | undefined>();
+  readonly incremental = input<boolean>();
+  readonly staticFallback = input<boolean>();
+  readonly hydrated = input<boolean>();
+  readonly tooltipTemplate = input<
+    ((candle: unknown, key: string) => unknown) | undefined
+  >();
+  readonly legendTemplate = input<
+    | ((
+        candle: {
+          open: number;
+          high: number;
+          low: number;
+          close: number;
+          volume: number;
+          time: string;
+        },
+        change: number,
+      ) => string)
+    | undefined
+  >();
   readonly height = input<number>();
   readonly legend = input<WarChartLegendPosition>();
   readonly selectionMode = input<WarChartSelectionMode>();
@@ -325,6 +404,8 @@ export class WarCandlestickChart {
   readonly dataWarning = output<CustomEvent>();
   readonly dataError = output<CustomEvent>();
   readonly load = output<CustomEvent>();
+  readonly moduleLoaded = output<CustomEvent>();
+  readonly progress = output<CustomEvent>();
   readonly themeChange = output<CustomEvent>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
@@ -333,6 +414,9 @@ export class WarCandlestickChart {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
+      const addEventListener = this.addEventListener();
+      if (addEventListener !== undefined)
+        control.addEventListener = addEventListener;
       const fields = this.fields();
       if (fields !== undefined) control.fields = fields;
       const adapter = this.adapter();
@@ -465,6 +549,29 @@ export class WarCandlestickChart {
       if (names !== undefined) control.names = names;
       const tabularNumbers = this.tabularNumbers();
       if (tabularNumbers !== undefined) control.tabularNumbers = tabularNumbers;
+      const eventMap = this.eventMap();
+      if (eventMap !== undefined) control.eventMap = eventMap;
+      const renderer = this.renderer();
+      if (renderer !== undefined) control.renderer = renderer;
+      const autoThreshold = this.autoThreshold();
+      if (autoThreshold !== undefined) control.autoThreshold = autoThreshold;
+      const worker = this.worker();
+      if (worker !== undefined) control.worker = worker;
+      const workerFactory = this.workerFactory();
+      if (workerFactory !== undefined) control.workerFactory = workerFactory;
+      const preload = this.preload();
+      if (preload !== undefined) control.preload = preload;
+      const incremental = this.incremental();
+      if (incremental !== undefined) control.incremental = incremental;
+      const staticFallback = this.staticFallback();
+      if (staticFallback !== undefined) control.staticFallback = staticFallback;
+      const hydrated = this.hydrated();
+      if (hydrated !== undefined) control.hydrated = hydrated;
+      const tooltipTemplate = this.tooltipTemplate();
+      if (tooltipTemplate !== undefined)
+        control.tooltipTemplate = tooltipTemplate;
+      const legendTemplate = this.legendTemplate();
+      if (legendTemplate !== undefined) control.legendTemplate = legendTemplate;
       const height = this.height();
       if (height !== undefined) control.height = height;
       const legend = this.legend();
@@ -642,6 +749,18 @@ export class WarCandlestickChart {
     const customEvent = event as CustomEvent;
 
     this.load.emit(customEvent);
+  }
+
+  protected handleonModuleLoaded(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.moduleLoaded.emit(customEvent);
+  }
+
+  protected handleonProgress(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.progress.emit(customEvent);
   }
 
   protected handleonThemeChange(event: Event): void {

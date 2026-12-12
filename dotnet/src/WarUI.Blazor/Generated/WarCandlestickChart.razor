@@ -11,4 +11,12 @@
     {
         <span slot="footer">@FooterContent</span>
     }
+    @if (ToolbarContent is not null)
+    {
+        <span slot="toolbar">@ToolbarContent</span>
+    }
+    @if (StaticContent is not null)
+    {
+        <span slot="static">@StaticContent</span>
+    }
 </war-candlestick-chart>

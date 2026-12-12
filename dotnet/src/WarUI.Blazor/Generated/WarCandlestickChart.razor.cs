@@ -17,6 +17,7 @@ public partial class WarCandlestickChart : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
+    [Parameter] public JsonElement? AddEventListener { get; set; }
     [Parameter] public JsonElement? Fields { get; set; }
     [Parameter] public JsonElement? Adapter { get; set; }
     [Parameter] public JsonElement? Trades { get; set; }
@@ -82,6 +83,17 @@ public partial class WarCandlestickChart : IAsyncDisposable
     [Parameter] public double? AnnounceInterval { get; set; }
     [Parameter] public JsonElement? Names { get; set; }
     [Parameter] public bool? TabularNumbers { get; set; }
+    [Parameter] public JsonElement? EventMap { get; set; }
+    [Parameter] public string? Renderer { get; set; }
+    [Parameter] public double? AutoThreshold { get; set; }
+    [Parameter] public bool? Worker { get; set; }
+    [Parameter] public JsonElement? WorkerFactory { get; set; }
+    [Parameter] public JsonElement? Preload { get; set; }
+    [Parameter] public bool? Incremental { get; set; }
+    [Parameter] public bool? StaticFallback { get; set; }
+    [Parameter] public bool? Hydrated { get; set; }
+    [Parameter] public JsonElement? TooltipTemplate { get; set; }
+    [Parameter] public JsonElement? LegendTemplate { get; set; }
     [Parameter] public double? Height { get; set; }
     [Parameter] public JsonElement? Legend { get; set; }
     [Parameter] public JsonElement? SelectionMode { get; set; }
@@ -146,9 +158,13 @@ public partial class WarCandlestickChart : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnDataWarning { get; set; }
     [Parameter] public EventCallback<JsonElement> OnDataError { get; set; }
     [Parameter] public EventCallback<JsonElement> OnLoad { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnModuleLoaded { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnProgress { get; set; }
     [Parameter] public EventCallback<JsonElement> OnThemeChange { get; set; }
     [Parameter] public RenderFragment? HeaderContent { get; set; }
     [Parameter] public RenderFragment? FooterContent { get; set; }
+    [Parameter] public RenderFragment? ToolbarContent { get; set; }
+    [Parameter] public RenderFragment? StaticContent { get; set; }
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
@@ -195,6 +211,12 @@ public partial class WarCandlestickChart : IAsyncDisposable
         ["announce-threshold"] = AnnounceThreshold,
         ["announce-interval"] = AnnounceInterval,
         ["tabular-numbers"] = TabularNumbers,
+        ["renderer"] = Renderer,
+        ["auto-threshold"] = AutoThreshold,
+        ["worker"] = Worker,
+        ["incremental"] = Incremental,
+        ["static-fallback"] = StaticFallback,
+        ["hydrated"] = Hydrated,
         ["height"] = Height,
         ["label-field"] = LabelField,
         ["value-field"] = ValueField,
@@ -246,6 +268,8 @@ public partial class WarCandlestickChart : IAsyncDisposable
                 ["war-data-warning"] = nameof(ReceiveOnDataWarning),
                 ["war-data-error"] = nameof(ReceiveOnDataError),
                 ["war-load"] = nameof(ReceiveOnLoad),
+                ["war-module-loaded"] = nameof(ReceiveOnModuleLoaded),
+                ["war-progress"] = nameof(ReceiveOnProgress),
                 ["war-theme-change"] = nameof(ReceiveOnThemeChange),
             });
         }
@@ -253,6 +277,7 @@ public partial class WarCandlestickChart : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
+            ["addEventListener"] = AddEventListener,
             ["fields"] = Fields,
             ["adapter"] = Adapter,
             ["trades"] = Trades,
@@ -318,6 +343,17 @@ public partial class WarCandlestickChart : IAsyncDisposable
             ["announceInterval"] = AnnounceInterval,
             ["names"] = Names,
             ["tabularNumbers"] = TabularNumbers,
+            ["eventMap"] = EventMap,
+            ["renderer"] = Renderer,
+            ["autoThreshold"] = AutoThreshold,
+            ["worker"] = Worker,
+            ["workerFactory"] = WorkerFactory,
+            ["preload"] = Preload,
+            ["incremental"] = Incremental,
+            ["staticFallback"] = StaticFallback,
+            ["hydrated"] = Hydrated,
+            ["tooltipTemplate"] = TooltipTemplate,
+            ["legendTemplate"] = LegendTemplate,
             ["height"] = Height,
             ["legend"] = Legend,
             ["selectionMode"] = SelectionMode,
@@ -443,6 +479,18 @@ public partial class WarCandlestickChart : IAsyncDisposable
     public async Task ReceiveOnLoad(JsonElement detail)
     {
         await OnLoad.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnModuleLoaded(JsonElement detail)
+    {
+        await OnModuleLoaded.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnProgress(JsonElement detail)
+    {
+        await OnProgress.InvokeAsync(detail);
     }
 
     [JSInvokable]

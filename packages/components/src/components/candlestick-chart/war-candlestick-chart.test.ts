@@ -1,12 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import {
-  adjust,
-  fromTrades,
-  heikinAshi,
-  renko,
-  resample,
-  validate,
-} from './candle-data.js';
+import { adjust, fromTrades, resample, validate } from './candle-data.js';
+import { heikinAshi, renko } from './candle-shapes.js';
 import { computeIndicator, sma } from './candle-indicators.js';
 import { WarCandlestickChart } from './war-candlestick-chart.js';
 
