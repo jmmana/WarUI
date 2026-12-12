@@ -132,4 +132,25 @@ describe('WarMonthYearPicker A03 — Multiple and Discrete Selection', () => {
     // Rendered selection still reflects controlled prop
     expect(c.getSelection()).toEqual([{ year: 2025, month: 2 }]);
   });
+
+  it('MONT-A03-F05 Value normalization: sorting, de-duplication and output format', async () => {
+    const el = await makeMulti({
+      valueOrder: 'chronological',
+      valueFormat: 'iso-string',
+      defaultMultiValue: [
+        '2025-08',
+        { year: 2025, month: 2 },
+        '2025-08',
+        { year: 2024, month: 12 },
+      ],
+    });
+    expect(el.getSelection()).toEqual(['2024-12', '2025-02', '2025-08']);
+
+    const yr = await makeMulti({
+      granularity: 'year',
+      valueFormat: 'iso-string',
+      defaultMultiValue: [{ year: 2027 }, '2024', '2027'],
+    });
+    expect(yr.getSelection()).toEqual(['2024', '2027']);
+  });
 });
