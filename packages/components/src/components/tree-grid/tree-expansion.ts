@@ -408,10 +408,7 @@ export class TreeExpansion {
     return this.highlighted === key;
   }
 
-  icon(
-    source: TreeToggleIcon | undefined,
-    ctx: TreeToggleContext,
-  ): unknown {
+  icon(source: TreeToggleIcon | undefined, ctx: TreeToggleContext): unknown {
     if (!source) return undefined;
     if (typeof source === 'function') return source(ctx);
     if (source.trimStart().startsWith('<')) return this.safeSvg(source);

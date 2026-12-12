@@ -300,9 +300,7 @@ export class TreeEditingUi {
       return Number.isNaN(raw) ? { error: 'Enter a number' } : { value: raw };
     const text = treeStr(raw ?? '').trim();
     if (text === '') return { value: null };
-    const loc =
-      (def as { numberFormat?: { locale?: string } } | undefined)?.numberFormat
-        ?.locale ?? this.grid.intl.locale;
+    const loc = def?.numberFormat?.locale ?? this.grid.intl.locale;
     const localized =
       loc.split('-')[0] !== 'en' ||
       !!(def as { numberFormat?: unknown } | undefined)?.numberFormat;
@@ -335,13 +333,16 @@ export class TreeEditingUi {
     const text = treeStr(raw ?? '').trim();
     if (text === '') return { value: null };
     const iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(text);
-    const typed = iso ? undefined : treeParseLocaleDate(text, par.locale ?? this.grid.intl.locale);
+    const typed = iso
+      ? undefined
+      : treeParseLocaleDate(text, par.locale ?? this.grid.intl.locale);
     const d = typed
       ? new Date(`${typed}T00:00:00Z`)
       : iso
-      ? new Date(`${iso[1]}-${iso[2]}-${iso[3]}T00:00:00Z`)
-      : new Date(text);
-    if (Number.isNaN(d.getTime())) return { error: this.grid.getMessage('invalidDate') };
+        ? new Date(`${iso[1]}-${iso[2]}-${iso[3]}T00:00:00Z`)
+        : new Date(text);
+    if (Number.isNaN(d.getTime()))
+      return { error: this.grid.getMessage('invalidDate') };
     return {
       value: par.valueType === 'date' ? d : d.toISOString().slice(0, 10),
     };

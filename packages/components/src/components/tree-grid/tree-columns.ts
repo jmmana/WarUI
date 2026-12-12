@@ -603,13 +603,11 @@ export class TreeColumns {
             })
           : treeStr(value);
       case 'date':
-        return (
-          treeFormatDate(value, this.locale, r.dateFormat, {
-            timeZone: this.timeZone,
-            calendar: this.calendar,
-            warn: this.warn,
-          })
-        );
+        return treeFormatDate(value, this.locale, r.dateFormat, {
+          timeZone: this.timeZone,
+          calendar: this.calendar,
+          warn: this.warn,
+        });
       case 'boolean':
         return value ? 'Yes' : 'No';
       default:

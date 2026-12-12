@@ -1684,17 +1684,24 @@ export class WarTreeGrid extends WarElement {
               ? this.query.filterActive()
                 ? this.queryUi.renderEmpty()
                 : html`<div class="empty" part="empty" role="row">
-                    <div role="gridcell">${
-                      this.emptyTemplate
-                        ? this.intl.runTemplate(
-                            'empty',
-                            undefined,
-                            [rows.length],
-                            () => this.emptyTemplate!(this.intl.templateContext()),
-                            this.getMessage('noRows'),
-                          )
-                        : html`<slot name="empty">${this.emptyText !== 'No data' ? this.emptyText : this.getMessage('noRows')}</slot>`
-                    }</div>
+                    <div role="gridcell">
+                      ${
+                        this.emptyTemplate
+                          ? this.intl.runTemplate(
+                              'empty',
+                              undefined,
+                              [rows.length],
+                              () =>
+                                this.emptyTemplate!(
+                                  this.intl.templateContext(),
+                                ),
+                              this.getMessage('noRows'),
+                            )
+                          : html`<slot name="empty"
+                              >${this.emptyText !== 'No data' ? this.emptyText : this.getMessage('noRows')}</slot
+                            >`
+                      }
+                    </div>
                   </div>`
               : nothing
           }
@@ -1871,7 +1878,7 @@ export class WarTreeGrid extends WarElement {
           filter: this.filterModel,
           groupPath: leaf.path,
           ...this.intl.templateContext(),
-        } as Parameters<NonNullable<typeof def.headerTemplate>>[0]);
+        });
       } catch (error) {
         devWarn(
           'war-tree-grid',
@@ -1986,7 +1993,11 @@ export class WarTreeGrid extends WarElement {
         </div>`,
     );
     return where === 'top'
-      ? html`<div class="rg sumtop" role="rowgroup" aria-label=${this.getMessage('summary')}>
+      ? html`<div
+          class="rg sumtop"
+          role="rowgroup"
+          aria-label=${this.getMessage('summary')}
+        >
           ${body}
         </div>`
       : body;
@@ -2377,7 +2388,10 @@ export class WarTreeGrid extends WarElement {
                           >⚲</span
                         >`
                       : nothing
-                  }<span class="label" dir=${this.intl.contentDir(def) ?? nothing}>${tpl ?? content}</span
+                  }<span
+                    class="label"
+                    dir=${this.intl.contentDir(def) ?? nothing}
+                    >${tpl ?? content}</span
                   >${this.editUi.cellExtras(node.id, leaf.id)}${this.editUi.renderRowActions(node.id)}${
                     badge
                       ? html`<span class="count-badge" part="count-badge"
@@ -2436,7 +2450,9 @@ export class WarTreeGrid extends WarElement {
           ...tokens.level,
           ...tokens.row,
           ...(this.levelTint
-            ? { '--_tint': `${Math.min(30, (row.level - 1) * this.levelTint)}%` }
+            ? {
+                '--_tint': `${Math.min(30, (row.level - 1) * this.levelTint)}%`,
+              }
             : {}),
         })}
         data-region=${region ?? nothing}
@@ -2498,9 +2514,13 @@ export class WarTreeGrid extends WarElement {
                     { length: this.skeletonRows },
                     () =>
                       html`<span class="skeleton" aria-hidden="true"></span>`,
-                  )}<span class="sr-only" role="status">${this.getMessage('loadingText')}</span>`
+                  )}<span class="sr-only" role="status"
+                    >${this.getMessage('loadingText')}</span
+                  >`
               : html`<span class="spin" aria-hidden="true"></span>
-                  <span class="notice" role="status">${this.getMessage('loadingText')}</span>`
+                  <span class="notice" role="status"
+                    >${this.getMessage('loadingText')}</span
+                  >`
           : row.kind === 'error'
             ? this.errorRowTemplate
               ? this.errorRowTemplate(

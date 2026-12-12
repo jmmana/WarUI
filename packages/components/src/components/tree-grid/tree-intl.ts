@@ -22,7 +22,11 @@ import {
   treeThemeImportCss,
   treeTokenName,
 } from './tree-theme.js';
-import { TREE_A11Y_MESSAGES, treeContrastRatio, treeFormat } from './tree-a11y.js';
+import {
+  TREE_A11Y_MESSAGES,
+  treeContrastRatio,
+  treeFormat,
+} from './tree-a11y.js';
 
 /** Every built-in visible string of the grid, with its English default. */
 export const TREE_MESSAGES: Readonly<Record<string, string>> = {
@@ -57,7 +61,9 @@ export const TREE_MESSAGES: Readonly<Record<string, string>> = {
 };
 
 /** The built-in icon names, with the place each one is drawn. */
-export const TREE_ICONS: Readonly<Record<string, { usage: string; mirrorInRtl: boolean }>> = {
+export const TREE_ICONS: Readonly<
+  Record<string, { usage: string; mirrorInRtl: boolean }>
+> = {
   expand: { usage: 'Toggle of a collapsed row', mirrorInRtl: true },
   collapse: { usage: 'Toggle of an expanded row', mirrorInRtl: false },
   loading: { usage: 'Toggle while children load', mirrorInRtl: false },
@@ -97,7 +103,10 @@ export const TREE_PARTS: Readonly<Record<string, string>> = {
 export interface TreeTemplateContext {
   readonly locale: string;
   readonly direction: 'ltr' | 'rtl';
-  readonly messages: (key: string, vars?: Record<string, string | number>) => string;
+  readonly messages: (
+    key: string,
+    vars?: Record<string, string | number>,
+  ) => string;
 }
 
 export interface TreeIconContext {
@@ -109,7 +118,11 @@ export interface TreeIconContext {
 export type TreeIconSource =
   | string
   | ((context: TreeIconContext) => TemplateResult | string | Node)
-  | { svg: string | ((context: TreeIconContext) => TemplateResult | string | Node); mirrorInRtl?: boolean };
+  | {
+      svg:
+        string | ((context: TreeIconContext) => TemplateResult | string | Node);
+      mirrorInRtl?: boolean;
+    };
 
 export type TreeMessageBundle = Record<string, string>;
 export type TreeMessages = Record<string, string | TreeMessageBundle>;
@@ -121,24 +134,47 @@ export interface TreeIntlProps {
   onMissingMessage?: (detail: { key: string; locale: string }) => void;
   timeZone?: string;
   calendar?: string;
-  onDirectionChange?: (detail: { previous: 'ltr' | 'rtl'; next: 'ltr' | 'rtl' }) => void;
+  onDirectionChange?: (detail: {
+    previous: 'ltr' | 'rtl';
+    next: 'ltr' | 'rtl';
+  }) => void;
   unstyled?: boolean;
   structuralStyles?: boolean;
   classNames?: Record<string, string>;
   levelTokens?: Record<number, Record<string, string>>;
-  getRowTokens?: (context: { row: unknown; id: string; level: number }) => Record<string, string> | undefined;
+  getRowTokens?: (context: {
+    row: unknown;
+    id: string;
+    level: number;
+  }) => Record<string, string> | undefined;
   levelTint?: number;
-  rowClass?: string | ((context: { row: unknown; id: string; level: number }) => string | undefined);
+  rowClass?:
+    | string
+    | ((context: {
+        row: unknown;
+        id: string;
+        level: number;
+      }) => string | undefined);
   emptyTemplate?: (context: TreeTemplateContext) => TemplateResult | string;
   loadingTemplate?: (node: unknown) => TemplateResult | string;
   templateMemo?: boolean;
   icons?: Record<string, TreeIconSource>;
-  iconRenderer?: (name: string, context: TreeIconContext) => TemplateResult | string | Node | undefined;
+  iconRenderer?: (
+    name: string,
+    context: TreeIconContext,
+  ) => TemplateResult | string | Node | undefined;
   forcedColorsPreview?: boolean;
   autoDensity?: boolean;
-  onDensityChange?: (detail: { previous: string | undefined; next: string | undefined }) => void;
+  onDensityChange?: (detail: {
+    previous: string | undefined;
+    next: string | undefined;
+  }) => void;
   colorScheme?: 'light' | 'dark' | 'system';
-  onThemeChange?: (detail: { previous: string; next: string; effective: 'light' | 'dark' }) => void;
+  onThemeChange?: (detail: {
+    previous: string;
+    next: string;
+    effective: 'light' | 'dark';
+  }) => void;
   themeTokens?: Record<string, string>;
   bidiIsolation?: boolean;
   maxIndentLevel?: number;
@@ -188,7 +224,8 @@ export class TreeIntl {
   private lastDensity: string | undefined;
   private topRow: { index: number; height: number } | undefined;
   private memo = new Map<string, { row: unknown; sig: string; out: unknown }>();
-  private sheets: { full: CSSStyleSheet[]; structural: CSSStyleSheet[] } | undefined;
+  private sheets:
+    { full: CSSStyleSheet[]; structural: CSSStyleSheet[] } | undefined;
   private appliedClasses = new WeakMap<Element, string[]>();
   private appliedClassNames = false;
   private registry = new Map<string, TreeIconSource>();
@@ -212,11 +249,13 @@ export class TreeIntl {
     if (changed.has('unstyled') || changed.has('structuralStyles'))
       this.applySheets();
     if (changed.has('forcedColorsPreview'))
-      this.grid.toggleAttribute('data-forced-preview', !!this.g.forcedColorsPreview);
+      this.grid.toggleAttribute(
+        'data-forced-preview',
+        !!this.g.forcedColorsPreview,
+      );
     if (changed.has('density') || changed.has('autoDensity'))
       this.beginDensity(changed.get('density') as string | undefined);
-    if (changed.has('theme') || changed.has('colorScheme'))
-      this.applyScheme();
+    if (changed.has('theme') || changed.has('colorScheme')) this.applyScheme();
     const next = this.locale;
     if (this.lastLocale === undefined) this.lastLocale = next;
     if (!changed.has('locale') || next === this.lastLocale) return;
@@ -255,7 +294,9 @@ export class TreeIntl {
   }
 
   private scroller(): HTMLElement | null {
-    return this.grid.shadowRoot?.querySelector<HTMLElement>('.scroller') ?? null;
+    return (
+      this.grid.shadowRoot?.querySelector<HTMLElement>('.scroller') ?? null
+    );
   }
 
   /** Horizontal scroll distance from the inline start, in either direction. */
@@ -284,7 +325,9 @@ export class TreeIntl {
   }
 
   /** The `dir` of a cell's content: a forced column direction, or auto-isolation. */
-  contentDir(def: { textDirection?: 'auto' | 'ltr' | 'rtl' }): string | undefined {
+  contentDir(def: {
+    textDirection?: 'auto' | 'ltr' | 'rtl';
+  }): string | undefined {
     if (def.textDirection) return def.textDirection;
     return this.g.bidiIsolation === false ? undefined : 'auto';
   }
@@ -304,7 +347,9 @@ export class TreeIntl {
   levelTokenSet(level: number): Record<string, string> {
     const map = this.g.levelTokens;
     if (!map) return {};
-    const keys = Object.keys(map).map(Number).sort((a, b) => a - b);
+    const keys = Object.keys(map)
+      .map(Number)
+      .sort((a, b) => a - b);
     const hit = [...keys].reverse().find((k) => k <= level);
     return hit === undefined ? {} : (map[hit] ?? {});
   }
@@ -385,7 +430,11 @@ export class TreeIntl {
     try {
       out = make();
     } catch (error) {
-      devWarn('war-tree-grid', `template "${key}" threw: ${String(error)}`, true);
+      devWarn(
+        'war-tree-grid',
+        `template "${key}" threw: ${String(error)}`,
+        true,
+      );
       return fallback;
     }
     if (this.memo.size > 3000) this.memo.clear();
@@ -413,7 +462,9 @@ export class TreeIntl {
     const source =
       custom !== undefined
         ? custom
-        : (own && Object.hasOwn(own, name) ? own[name] : this.registry.get(name));
+        : own && Object.hasOwn(own, name)
+          ? own[name]
+          : this.registry.get(name);
     if (source === undefined) return undefined;
     let body: unknown = source;
     let mirror = TREE_ICONS[name]?.mirrorInRtl ?? false;
@@ -522,7 +573,8 @@ export class TreeIntl {
     if (effective) this.grid.setAttribute('data-scheme', effective);
     else this.grid.removeAttribute('data-scheme');
     const setting = this.schemeSetting() ?? 'host';
-    if (this.lastScheme === undefined) this.lastScheme = `${setting}|${effective}`;
+    if (this.lastScheme === undefined)
+      this.lastScheme = `${setting}|${effective}`;
     const sig = `${setting}|${effective}`;
     if (sig === this.lastScheme) return;
     const previous = this.lastScheme.split('|')[0]!;
@@ -587,9 +639,14 @@ export class TreeIntl {
   }
 
   /** Applies a theme file; a malformed one changes nothing and says why. */
-  importThemeCss(css: string): { ok: boolean; unknown: string[]; error?: string } {
+  importThemeCss(css: string): {
+    ok: boolean;
+    unknown: string[];
+    error?: string;
+  } {
     const r = treeThemeImportCss(css);
-    if (r.error) return { ok: false, unknown: [], error: this.getMessage(r.error) };
+    if (r.error)
+      return { ok: false, unknown: [], error: this.getMessage(r.error) };
     this.g.themeTokens = { ...r.tokens };
     this.grid.requestUpdate();
     return { ok: true, unknown: Object.keys(r.unknown) };
@@ -712,7 +769,9 @@ export class TreeIntl {
     vars: Record<string, string | number> = {},
     options: { escape?: boolean } = {},
   ): string {
-    const known = Object.hasOwn(TREE_MESSAGES, template) || this.resolve(template) !== undefined;
+    const known =
+      Object.hasOwn(TREE_MESSAGES, template) ||
+      this.resolve(template) !== undefined;
     return treeFormat(
       known ? this.template(template) : template,
       { ...this.g.messageArgs, ...vars },
@@ -779,7 +838,10 @@ function asciiDigits(text: string): string {
  * Parses a localized number. Returns undefined when the text is empty or
  * ambiguous, for example a group separator not followed by a full group.
  */
-export function treeParseNumber(text: string, locale: string): number | null | undefined {
+export function treeParseNumber(
+  text: string,
+  locale: string,
+): number | null | undefined {
   const raw = asciiDigits(text).trim();
   if (raw === '') return null;
   const parts = numberFormatter(locale, {}).formatToParts(12345.6);
@@ -848,7 +910,11 @@ export function treeFormatDate(
   value: unknown,
   locale: string,
   options: TreeDateFormat = {},
-  context: { timeZone?: string; calendar?: string; warn?: (m: string) => void } = {},
+  context: {
+    timeZone?: string;
+    calendar?: string;
+    warn?: (m: string) => void;
+  } = {},
 ): string {
   const d = treeToDate(value);
   if (!d) return '';
@@ -913,14 +979,16 @@ export function treeParseLocaleDate(
   text: string,
   locale: string,
 ): string | undefined {
-  const parts = asciiDigits(text.trim()).split(/[^\d]+/).filter(Boolean);
+  const parts = asciiDigits(text.trim())
+    .split(/[^\d]+/)
+    .filter(Boolean);
   if (parts.length !== 3) return undefined;
   const order = treeDateOrder(locale);
   const f: Record<string, number> = {};
   order.forEach((k, i) => (f[k] = Number(parts[i])));
   let year = f['year']!;
   if (year < 100) year += 2000;
-  const d = new Date(Date.UTC(year, f['month']! - 1, f['day']!));
+  const d = new Date(Date.UTC(year, f['month']! - 1, f['day']));
   if (
     d.getUTCFullYear() !== year ||
     d.getUTCMonth() !== f['month']! - 1 ||
@@ -930,7 +998,18 @@ export function treeParseLocaleDate(
   return d.toISOString().slice(0, 10);
 }
 
-const RTL_LANGS = new Set(['ar', 'he', 'fa', 'ur', 'ps', 'sd', 'yi', 'dv', 'ku', 'ug']);
+const RTL_LANGS = new Set([
+  'ar',
+  'he',
+  'fa',
+  'ur',
+  'ps',
+  'sd',
+  'yi',
+  'dv',
+  'ku',
+  'ug',
+]);
 
 /** The writing direction of a locale. */
 export function treeLocaleDirection(locale: string): 'ltr' | 'rtl' {

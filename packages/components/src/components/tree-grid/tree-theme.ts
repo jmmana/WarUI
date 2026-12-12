@@ -14,25 +14,120 @@ export interface TreeToken {
 
 /** Every themable property of the grid, as a documented `--war-tg-*` token. */
 export const TREE_TOKENS: readonly TreeToken[] = [
-  { name: '--war-tg-surface', tier: 'global', default: 'Canvas', description: 'Background of the grid and its sticky regions' },
-  { name: '--war-tg-text', tier: 'global', default: 'CanvasText', description: 'Primary text colour' },
-  { name: '--war-tg-muted', tier: 'global', default: 'GrayText', description: 'Secondary text, icons and disabled content' },
-  { name: '--war-tg-border', tier: 'global', default: 'ButtonBorder', description: 'Borders and separators' },
-  { name: '--war-tg-accent', tier: 'global', default: 'Highlight', description: 'Accent for selection, focus and drop targets' },
-  { name: '--war-tg-danger', tier: 'global', default: 'LinkText', description: 'Error and invalid states' },
-  { name: '--war-tg-font-family', tier: 'global', default: 'inherit', description: 'Font family of the grid' },
-  { name: '--war-tg-font-size', tier: 'global', default: '0.9rem', description: 'Base font size' },
-  { name: '--war-tg-radius', tier: 'global', default: '0', description: 'Corner radius of the grid frame' },
-  { name: '--war-tg-row-hover', tier: 'semantic', default: 'transparent', description: 'Background of the row under the pointer' },
-  { name: '--war-tg-row-selected', tier: 'semantic', default: 'color-mix(in srgb, var(--war-tg-accent) 14%, transparent)', description: 'Background of selected rows' },
-  { name: '--war-tg-row-stripe', tier: 'semantic', default: 'transparent', description: 'Background of alternate rows' },
-  { name: '--war-tg-focus', tier: 'semantic', default: 'var(--war-tg-accent)', description: 'Focus ring colour' },
-  { name: '--war-tg-guide', tier: 'semantic', default: 'var(--war-tg-border)', description: 'Tree guide line colour' },
-  { name: '--war-tg-row-height', tier: 'component', default: '2rem', description: 'Minimum row height; drives virtualization' },
-  { name: '--war-tg-cell-padding', tier: 'component', default: '0.5rem', description: 'Inline padding of cells' },
-  { name: '--war-tg-indent', tier: 'component', default: '1rem', description: 'Indent per tree level' },
-  { name: '--war-tg-toggle-size', tier: 'component', default: '1.5rem', description: 'Hit area of the expand toggle (24px minimum)' },
-  { name: '--war-tg-height', tier: 'component', default: '24rem', description: 'Maximum height of the scroll area' },
+  {
+    name: '--war-tg-surface',
+    tier: 'global',
+    default: 'Canvas',
+    description: 'Background of the grid and its sticky regions',
+  },
+  {
+    name: '--war-tg-text',
+    tier: 'global',
+    default: 'CanvasText',
+    description: 'Primary text colour',
+  },
+  {
+    name: '--war-tg-muted',
+    tier: 'global',
+    default: 'GrayText',
+    description: 'Secondary text, icons and disabled content',
+  },
+  {
+    name: '--war-tg-border',
+    tier: 'global',
+    default: 'ButtonBorder',
+    description: 'Borders and separators',
+  },
+  {
+    name: '--war-tg-accent',
+    tier: 'global',
+    default: 'Highlight',
+    description: 'Accent for selection, focus and drop targets',
+  },
+  {
+    name: '--war-tg-danger',
+    tier: 'global',
+    default: 'LinkText',
+    description: 'Error and invalid states',
+  },
+  {
+    name: '--war-tg-font-family',
+    tier: 'global',
+    default: 'inherit',
+    description: 'Font family of the grid',
+  },
+  {
+    name: '--war-tg-font-size',
+    tier: 'global',
+    default: '0.9rem',
+    description: 'Base font size',
+  },
+  {
+    name: '--war-tg-radius',
+    tier: 'global',
+    default: '0',
+    description: 'Corner radius of the grid frame',
+  },
+  {
+    name: '--war-tg-row-hover',
+    tier: 'semantic',
+    default: 'transparent',
+    description: 'Background of the row under the pointer',
+  },
+  {
+    name: '--war-tg-row-selected',
+    tier: 'semantic',
+    default: 'color-mix(in srgb, var(--war-tg-accent) 14%, transparent)',
+    description: 'Background of selected rows',
+  },
+  {
+    name: '--war-tg-row-stripe',
+    tier: 'semantic',
+    default: 'transparent',
+    description: 'Background of alternate rows',
+  },
+  {
+    name: '--war-tg-focus',
+    tier: 'semantic',
+    default: 'var(--war-tg-accent)',
+    description: 'Focus ring colour',
+  },
+  {
+    name: '--war-tg-guide',
+    tier: 'semantic',
+    default: 'var(--war-tg-border)',
+    description: 'Tree guide line colour',
+  },
+  {
+    name: '--war-tg-row-height',
+    tier: 'component',
+    default: '2rem',
+    description: 'Minimum row height; drives virtualization',
+  },
+  {
+    name: '--war-tg-cell-padding',
+    tier: 'component',
+    default: '0.5rem',
+    description: 'Inline padding of cells',
+  },
+  {
+    name: '--war-tg-indent',
+    tier: 'component',
+    default: '1rem',
+    description: 'Indent per tree level',
+  },
+  {
+    name: '--war-tg-toggle-size',
+    tier: 'component',
+    default: '1.5rem',
+    description: 'Hit area of the expand toggle (24px minimum)',
+  },
+  {
+    name: '--war-tg-height',
+    tier: 'component',
+    default: '24rem',
+    description: 'Maximum height of the scroll area',
+  },
 ];
 
 const TOKEN_NAME = /^--war-tg-[a-z0-9-]+$/;
@@ -45,10 +140,15 @@ export function treeTokenName(name: string): string | undefined {
 
 /** True when an SVG paints only with currentColor, none or paint servers. */
 export function treeIconUsesCurrentColor(svg: string): boolean {
-  const paint = /\b(?:fill|stroke|stop-color|color)\s*[=:]\s*["']?\s*([^"';\s>]+)/gi;
+  const paint =
+    /\b(?:fill|stroke|stop-color|color)\s*[=:]\s*["']?\s*([^"';\s>]+)/gi;
   for (const m of svg.matchAll(paint)) {
     const v = m[1]!.toLowerCase();
-    if (!/^(currentcolor|none|inherit|transparent|url\(.*)$/.test(v) && !v.startsWith('var(')) return false;
+    if (
+      !/^(currentcolor|none|inherit|transparent|url\(.*)$/.test(v) &&
+      !v.startsWith('var(')
+    )
+      return false;
   }
   return true;
 }
@@ -137,8 +237,13 @@ export function treeParseColor(
   const v = value.trim().toLowerCase();
   const hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/.exec(v);
   if (hex) {
-    const h = hex[1]!.length === 3 ? [...hex[1]!].map((c) => c + c).join('') : hex[1]!;
-    return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)) as [number, number, number];
+    const h =
+      hex[1]!.length === 3 ? [...hex[1]!].map((c) => c + c).join('') : hex[1]!;
+    return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)) as [
+      number,
+      number,
+      number,
+    ];
   }
   const rgb = /^rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)/.exec(v);
   return rgb ? [Number(rgb[1]), Number(rgb[2]), Number(rgb[3])] : undefined;
@@ -171,6 +276,11 @@ export function treeThemeContrastReport(
     const a = get(fg) ?? (fg === 'focus' ? get('accent') : undefined);
     const b = get(bg);
     const r = a && b ? ratio(a, b) : undefined;
-    return { pair, ratio: r, required, pass: r === undefined ? undefined : r >= required };
+    return {
+      pair,
+      ratio: r,
+      required,
+      pass: r === undefined ? undefined : r >= required,
+    };
   });
 }

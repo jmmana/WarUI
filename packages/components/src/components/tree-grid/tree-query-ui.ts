@@ -111,8 +111,9 @@ export class TreeQueryUi {
         >${
           a.state === 'none'
             ? ''
-            : (this.grid.intl.icon(a.state === 'asc' ? 'sortAsc' : 'sortDesc') ??
-              (a.state === 'asc' ? '▲' : '▼'))
+            : (this.grid.intl.icon(
+                a.state === 'asc' ? 'sortAsc' : 'sortDesc',
+              ) ?? (a.state === 'asc' ? '▲' : '▼'))
         }</span
       >${
         a.priority && a.state !== 'none'

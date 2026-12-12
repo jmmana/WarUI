@@ -34,6 +34,11 @@ export interface HeadlessRow<T> {
   index: number;
 }
 
+const text = (v: unknown, fallback: string): string =>
+  typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean'
+    ? String(v)
+    : fallback;
+
 type Handlers = Record<string, ((event: never) => void) | undefined>;
 const merge = (a: Handlers | undefined, b: Handlers): Handlers => {
   const out: Handlers = { ...a };
@@ -60,7 +65,11 @@ export interface TreeGridState<T = Record<string, unknown>> {
   }): { start: number; end: number; offsetTop: number; totalHeight: number };
   getGridProps(extra?: Handlers): Record<string, unknown>;
   getRowProps(id: string, extra?: Handlers): Record<string, unknown>;
-  getCellProps(id: string, column: string, extra?: Handlers): Record<string, unknown>;
+  getCellProps(
+    id: string,
+    column: string,
+    extra?: Handlers,
+  ): Record<string, unknown>;
   getToggleProps(id: string, extra?: Handlers): Record<string, unknown>;
   expand(id: string): void;
   collapse(id: string): void;
@@ -84,7 +93,7 @@ export interface TreeGridState<T = Record<string, unknown>> {
 export function createTreeGridState<T extends Record<string, unknown>>(
   options: HeadlessOptions<T>,
 ): TreeGridState<T> {
-  let opts = { ...options };
+  const opts = { ...options };
   let locale = opts.locale ?? 'en';
   let direction = opts.direction ?? treeLocaleDirection(locale);
   let sort = opts.sort ?? null;
@@ -93,11 +102,10 @@ export function createTreeGridState<T extends Record<string, unknown>>(
   const listeners = new Set<() => void>();
   const childrenField = opts.childrenField ?? 'children';
   const idOf = (row: T, path: string): string =>
-    opts.getRowId?.(row) ?? String(row['id'] ?? path);
+    opts.getRowId?.(row) ?? text(row['id'], path);
   const notify = () => listeners.forEach((l) => l());
 
-  const kids = (row: T): T[] =>
-    ((row[childrenField] as T[] | undefined) ?? []) as T[];
+  const kids = (row: T): T[] => (row[childrenField] as T[] | undefined) ?? [];
   const collator = () => new Intl.Collator(locale, opts.collatorOptions);
 
   const ordered = (list: readonly T[]): T[] => {
@@ -110,11 +118,12 @@ export function createTreeGridState<T extends Record<string, unknown>>(
       .sort((a, b) => {
         const x = a.row[f];
         const y = b.row[f];
-        if (x == null || y == null) return x == null ? (y == null ? a.i - b.i : 1) : -1;
+        if (x == null || y == null)
+          return x == null ? (y == null ? a.i - b.i : 1) : -1;
         const r =
           typeof x === 'number' && typeof y === 'number'
             ? x - y
-            : c.compare(String(x), String(y));
+            : c.compare(text(x, ''), text(y, ''));
         return r * sign || a.i - b.i;
       })
       .map((e) => e.row);
@@ -145,13 +154,28 @@ export function createTreeGridState<T extends Record<string, unknown>>(
   const visible = (): HeadlessRow<T>[] => {
     const exp = expandedSet();
     const out: HeadlessRow<T>[] = [];
-    const walk = (list: readonly T[], level: number, parent: string | undefined, path: string) => {
+    const walk = (
+      list: readonly T[],
+      level: number,
+      parent: string | undefined,
+      path: string,
+    ) => {
       const sorted = ordered(list);
       sorted.forEach((row, i) => {
         const id = idOf(row, `${path}/${i}`);
         const has = kids(row).length > 0;
         const open = has && exp.has(id);
-        out.push({ id, row, level: level + 1, parentId: parent, hasChildren: has, expanded: open, posinset: i + 1, setsize: sorted.length, index: out.length });
+        out.push({
+          id,
+          row,
+          level: level + 1,
+          parentId: parent,
+          hasChildren: has,
+          expanded: open,
+          posinset: i + 1,
+          setsize: sorted.length,
+          index: out.length,
+        });
         if (open) walk(kids(row), level + 1, id, `${path}/${i}`);
       });
     };
@@ -183,19 +207,46 @@ export function createTreeGridState<T extends Record<string, unknown>>(
     getVirtualRange({ scrollTop, viewportHeight, rowHeight, overscan = 3 }) {
       const total = visible().length;
       const start = Math.max(0, Math.floor(scrollTop / rowHeight) - overscan);
-      const end = Math.min(total, Math.ceil((scrollTop + viewportHeight) / rowHeight) + overscan);
-      return { start, end, offsetTop: start * rowHeight, totalHeight: total * rowHeight };
+      const end = Math.min(
+        total,
+        Math.ceil((scrollTop + viewportHeight) / rowHeight) + overscan,
+      );
+      return {
+        start,
+        end,
+        offsetTop: start * rowHeight,
+        totalHeight: total * rowHeight,
+      };
     },
-    getGridProps: (extra) => ({ role: 'treegrid', 'aria-rowcount': visible().length, dir: direction, lang: locale, ...extra }),
+    getGridProps: (extra) => ({
+      role: 'treegrid',
+      'aria-rowcount': visible().length,
+      dir: direction,
+      lang: locale,
+      ...extra,
+    }),
     getRowProps(id, extra) {
       const r = find(id);
       if (!r) return {};
       const mine: Handlers = {
-        onKeyDown: ((e: { key: string; preventDefault(): void }) => {
+        onKeyDown: (e: { key: string; preventDefault(): void }) => {
           const to = api.handleKeyDown(id, e.key);
-          if (to !== undefined || ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)) e.preventDefault();
-        }) as never,
-        onFocus: (() => { focused = id; }) as never,
+          if (
+            to !== undefined ||
+            [
+              'ArrowLeft',
+              'ArrowRight',
+              'ArrowUp',
+              'ArrowDown',
+              'Home',
+              'End',
+            ].includes(e.key)
+          )
+            e.preventDefault();
+        },
+        onFocus: () => {
+          focused = id;
+        },
       };
       return {
         role: 'row',
@@ -209,14 +260,19 @@ export function createTreeGridState<T extends Record<string, unknown>>(
         ...merge(extra, mine),
       };
     },
-    getCellProps: (id, column, extra) => ({ role: 'gridcell', 'data-column': column, 'data-row': id, ...extra }),
+    getCellProps: (id, column, extra) => ({
+      role: 'gridcell',
+      'data-column': column,
+      'data-row': id,
+      ...extra,
+    }),
     getToggleProps(id, extra) {
       const r = find(id);
       return {
         'aria-hidden': true,
         'data-toggle': '',
         'aria-label': api.getMessage(r?.expanded ? 'collapse' : 'expand'),
-        ...merge(extra, { onClick: (() => api.toggle(id)) as never }),
+        ...merge(extra, { onClick: () => api.toggle(id) }),
       };
     },
     expand(id) {

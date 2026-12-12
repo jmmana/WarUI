@@ -16,7 +16,10 @@ const forcedRules: readonly (readonly [readonly string[], string])[] = [
     ['.conn::before', '.conn::after', '.guide::before'],
     'border-color: CanvasText;',
   ],
-  [['.row:focus-visible', '.cell:focus-visible'], 'outline: 3px solid Highlight;'],
+  [
+    ['.row:focus-visible', '.cell:focus-visible'],
+    'outline: 3px solid Highlight;',
+  ],
 ];
 const forcedCss = (prefix: string): string =>
   forcedRules
@@ -122,7 +125,11 @@ export const treeGridStyles = [
       outline-offset: -2px;
     }
     .row.tinted {
-      background: color-mix(in srgb, var(--_accent) var(--_tint, 0%), transparent);
+      background: color-mix(
+        in srgb,
+        var(--_accent) var(--_tint, 0%),
+        transparent
+      );
     }
     .row:hover {
       background: var(--war-tg-row-hover, transparent);
@@ -391,7 +398,8 @@ export const treeGridStyles = [
       position: absolute;
       inset-block: 0;
       inset-inline-start: calc(var(--_toggle) / 2);
-      border-inline-start: 1px solid var(--war-tg-guide, var(--war-tree-guide-color, var(--_border)));
+      border-inline-start: 1px solid
+        var(--war-tg-guide, var(--war-tree-guide-color, var(--_border)));
     }
     .guide[data-active='true']::before {
       border-inline-start-color: var(
@@ -435,10 +443,14 @@ export const treeGridStyles = [
     .toggle.rotate.open > :first-child {
       transform: rotate(90deg);
     }
-    .scroller:dir(rtl) .toggle:not([data-no-mirror]).rotate:not(.open) > :first-child {
+    .scroller:dir(rtl)
+      .toggle:not([data-no-mirror]).rotate:not(.open)
+      > :first-child {
       transform: scaleX(-1);
     }
-    .scroller:dir(rtl) .toggle:not([data-no-mirror]).rotate.open > :first-child {
+    .scroller:dir(rtl)
+      .toggle:not([data-no-mirror]).rotate.open
+      > :first-child {
       transform: scaleX(-1) rotate(90deg);
     }
     .row.entering {
@@ -643,7 +655,10 @@ export const treeGridStyles = [
     .cell,
     .fcell {
       position: relative;
-      padding-inline: var(--war-grid-cell-padding, var(--war-tg-cell-padding, 0.5rem));
+      padding-inline: var(
+        --war-grid-cell-padding,
+        var(--war-tg-cell-padding, 0.5rem)
+      );
       align-self: stretch;
       display: flex;
       align-items: center;
@@ -888,7 +903,8 @@ export const treeGridStyles = [
   css`
     .row:focus-visible,
     .cell:focus-visible {
-      outline: 2px solid var(--war-tg-focus, var(--war-tree-focus, var(--_accent)));
+      outline: 2px solid
+        var(--war-tg-focus, var(--war-tree-focus, var(--_accent)));
       outline-offset: -2px;
     }
     .row[aria-selected='true'] {
