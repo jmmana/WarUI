@@ -386,10 +386,7 @@ test('RICH-A02-F06 the rendered marks keep the paragraph line height stable', as
   const styles = (
     WarRichTextEditor as unknown as { styles: { cssText?: string }[] }
   ).styles;
-  const text = [styles]
-    .flat(2)
-    .map((s) => String(s.cssText ?? ''))
-    .join('');
+  const text = styles.map((s) => String(s.cssText ?? '')).join('');
   expect(text).toMatch(/sub,\s*\.surface sup\s*\{\s*line-height:\s*0/);
 });
 
