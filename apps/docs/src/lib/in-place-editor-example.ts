@@ -11,6 +11,8 @@ export {
   settle,
   shadowText,
   typeInto,
+  inPlaceEditorInteract,
+  inPlaceEditorSetData,
 } from './in-place-editor-helpers.js';
 
 export const warInPlaceEditorExample = defineKitExample<WarInPlaceEditor>({

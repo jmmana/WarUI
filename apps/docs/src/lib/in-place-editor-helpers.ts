@@ -68,3 +68,4 @@ export async function peer(
   await other.updateComplete;
   return other;
 }
+export { inPlaceEditorInteract, inPlaceEditorSetData } from '@warlockcode/warui';

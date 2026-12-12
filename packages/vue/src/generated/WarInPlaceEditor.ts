@@ -122,6 +122,7 @@ type NativeElement = HTMLElement & {
   ariaPosinset?: number;
   ariaSetsize?: number;
   online?: boolean | null;
+  resizeMode?: 'fluid' | 'fit' | 'fixed';
   mentions?: string[];
   triggerChars?: string[];
   registerForm?: ((editor: WarInPlaceEditor) => void) | null;
@@ -333,6 +334,9 @@ export const WarInPlaceEditor = defineComponent({
     ariaPosinset: Number,
     ariaSetsize: Number,
     online: { type: null as unknown as PropType<boolean | null> },
+    resizeMode: {
+      type: null as unknown as PropType<'fluid' | 'fit' | 'fixed'>,
+    },
     mentions: { type: null as unknown as PropType<string[]> },
     triggerChars: { type: null as unknown as PropType<string[]> },
     registerForm: {
@@ -566,6 +570,7 @@ export const WarInPlaceEditor = defineComponent({
         if (props.ariaSetsize !== undefined)
           node.ariaSetsize = props.ariaSetsize;
         if (props.online !== undefined) node.online = props.online;
+        if (props.resizeMode !== undefined) node.resizeMode = props.resizeMode;
         if (props.mentions !== undefined) node.mentions = props.mentions;
         if (props.triggerChars !== undefined)
           node.triggerChars = props.triggerChars;

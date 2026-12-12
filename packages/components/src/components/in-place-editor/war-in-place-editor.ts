@@ -63,6 +63,7 @@ const defaults: Record<string, string> = {
   count: '{count} of {max}',
   validating: 'Checking...',
   loadingOptions: 'Loading options...',
+  invalid: 'Invalid value',
 };
 
 export interface WarInPlaceEditorSaveContext {
@@ -113,6 +114,8 @@ export interface WarInPlaceEditorSnapshot {
  * @csspart buttons - The save and cancel buttons.
  */
 export class WarInPlaceEditor extends WarKitElement {
+  static readonly suffix = 'in-place-editor';
+
   static override styles = [WarKitElement.styles as never, inPlaceEditorStyles];
 
   static override properties = {
@@ -221,6 +224,7 @@ export class WarInPlaceEditor extends WarKitElement {
     ariaSetsize: { type: Number, attribute: 'aria-setsize' },
     registerForm: { attribute: false },
     online: { attribute: false },
+    resizeMode: { attribute: 'resize-mode' },
     mentions: { attribute: false },
     triggerChars: { attribute: false },
   };
@@ -331,6 +335,7 @@ export class WarInPlaceEditor extends WarKitElement {
   declare ariaPosinset: number;
   declare ariaSetsize: number;
   declare online: boolean | null;
+  declare resizeMode: 'fluid' | 'fit' | 'fixed';
   declare mentions: string[];
   declare triggerChars: string[];
   declare registerForm: ((editor: WarInPlaceEditor) => void) | null;
@@ -465,6 +470,7 @@ export class WarInPlaceEditor extends WarKitElement {
     this.ariaSetsize = 0;
     this.registerForm = null;
     this.online = null;
+    this.resizeMode = 'fluid';
     this.mentions = [];
     this.triggerChars = ['@'];
   }
@@ -474,9 +480,64 @@ export class WarInPlaceEditor extends WarKitElement {
   /** A message of this element, looking at `messages` first. */
   msg(key: string, values: Record<string, string | number> = {}): string {
     let text = this.messages?.[key] ?? defaults[key] ?? key;
+    text = text.replace(
+      /\{(\w+), plural, one \{([^}]*)\} other \{([^}]*)\}\}/gu,
+      (_, name: string, one: string, other: string) => {
+        const n = Number(values[name] ?? 0);
+        const form = new Intl.PluralRules(this.language).select(n);
+        return (form === 'one' ? one : other).replaceAll('#', String(n));
+      },
+    );
     for (const [name, replacement] of Object.entries(values))
       text = text.replaceAll(`{${name}}`, inPlaceEditorText(replacement));
     return this.pseudoLocale ? inPlaceEditorPseudo(text) : text;
+  }
+
+  protected override get direction(): 'ltr' | 'rtl' {
+    const declared = this.closest('[dir]')?.getAttribute('dir');
+    return declared === 'rtl' || declared === 'ltr'
+      ? declared
+      : super.direction;
+  }
+
+  /** The states used for visual regression references. */
+  static readonly referenceStates = [
+    'display',
+    'editing',
+    'saving',
+    'error',
+    'disabled',
+  ] as const;
+
+  /** Puts the editor in one of the reference states. */
+  applyReferenceState(
+    name: (typeof WarInPlaceEditor.referenceStates)[number],
+  ): void {
+    if (this.editing) this.cancel();
+    this.saving = false;
+    this.disabled = false;
+    this.errors = [];
+    if (name === 'editing' || name === 'saving' || name === 'error')
+      this.startEdit();
+    if (name === 'saving') this.saving = true;
+    if (name === 'error') this.errors = [this.msg('required')];
+    if (name === 'disabled') this.disabled = true;
+    this.requestUpdate();
+  }
+
+  /** Loads a value from a server model through `adapter`. */
+  fromModel(source: unknown): void {
+    this.value = this.adapter ? this.adapter(source as never) : source;
+  }
+
+  /** The value as a model object keyed by `name`. */
+  toModel(): Record<string, unknown> {
+    return { [this.name || 'value']: this.value };
+  }
+
+  /** Merges translated texts over the defaults. */
+  setMessages(texts: Record<string, string>): void {
+    this.messages = { ...this.messages, ...texts };
   }
 
   protected override get defaultKeys(): Record<string, string> {
@@ -1285,6 +1346,19 @@ export class WarInPlaceEditor extends WarKitElement {
 
   /** The text of the value when not editing. */
   get displayValue(): string {
+    try {
+      return this.computeDisplay();
+    } catch (error) {
+      this.fail(error);
+      const message = error instanceof Error ? error.message : 'error';
+      queueMicrotask(() => {
+        this.error = message;
+      });
+      return '';
+    }
+  }
+
+  private computeDisplay(): string {
     const value = this.value;
     if (this.displayTemplate) return this.displayTemplate(value);
     if (this.formatValue) return this.formatValue(value);
@@ -1313,10 +1387,8 @@ export class WarInPlaceEditor extends WarKitElement {
           .join(', ');
       }
       case 'number':
-        return (
-          this.format(Number(value)) +
-          (this.units.length && this.unit && !this.currency ? '' : '')
-        );
+        if (Number.isNaN(Number(value))) return this.msg('invalid');
+        return this.format(Number(value));
       case 'date':
       case 'datetime':
         return this.format(new Date(inPlaceEditorText(value)));
@@ -1449,7 +1521,10 @@ export class WarInPlaceEditor extends WarKitElement {
 
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
+    if (changed.has('locale') && changed.get('locale') !== undefined)
+      this.send('localechange', { locale: this.locale });
     this.setAttribute('data-animation', this.animation);
+    this.setAttribute('data-resize', this.resizeMode);
     this.style.setProperty(
       '--war-in-place-editor-duration',
       `${this.duration}ms`,
@@ -1507,10 +1582,14 @@ export class WarInPlaceEditor extends WarKitElement {
   // Render ------------------------------------------------------------------------
 
   protected override render(): TemplateResult {
+    const status = this.error || this.loading ? this.renderStatus(false) : null;
     return this.kit(
       html`<div class="root" part="root">
-          ${this.editing ? this.renderEditing() : this.renderDisplay()}
-          ${this.renderStatus2()}
+          ${
+            status ??
+            html`${this.editing ? this.renderEditing() : this.renderDisplay()}
+            ${this.renderStatus2()}`
+          }
         </div>
         ${this.renderExtras()}`,
     );

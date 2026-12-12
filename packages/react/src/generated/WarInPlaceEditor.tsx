@@ -125,6 +125,7 @@ type NativeElement = HTMLElement & {
   ariaPosinset?: number;
   ariaSetsize?: number;
   online?: boolean | null;
+  resizeMode?: 'fluid' | 'fit' | 'fixed';
   mentions?: string[];
   triggerChars?: string[];
   registerForm?: ((editor: WarInPlaceEditor) => void) | null;
@@ -277,6 +278,7 @@ export interface WarInPlaceEditorProps extends Omit<
   | 'ariaPosinset'
   | 'ariaSetsize'
   | 'online'
+  | 'resizeMode'
   | 'mentions'
   | 'triggerChars'
   | 'registerForm'
@@ -443,6 +445,7 @@ export interface WarInPlaceEditorProps extends Omit<
   ariaPosinset?: number;
   ariaSetsize?: number;
   online?: boolean | null;
+  resizeMode?: 'fluid' | 'fit' | 'fixed';
   mentions?: string[];
   triggerChars?: string[];
   registerForm?: ((editor: WarInPlaceEditor) => void) | null;
@@ -610,6 +613,7 @@ export const WarInPlaceEditor = forwardRef<HTMLElement, WarInPlaceEditorProps>(
       ariaPosinset,
       ariaSetsize,
       online,
+      resizeMode,
       mentions,
       triggerChars,
       registerForm,
@@ -783,6 +787,7 @@ export const WarInPlaceEditor = forwardRef<HTMLElement, WarInPlaceEditorProps>(
       if (ariaPosinset !== undefined) node.ariaPosinset = ariaPosinset;
       if (ariaSetsize !== undefined) node.ariaSetsize = ariaSetsize;
       if (online !== undefined) node.online = online;
+      if (resizeMode !== undefined) node.resizeMode = resizeMode;
       if (mentions !== undefined) node.mentions = mentions;
       if (triggerChars !== undefined) node.triggerChars = triggerChars;
       if (registerForm !== undefined) node.registerForm = registerForm;

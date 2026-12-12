@@ -124,6 +124,7 @@ type NativeElement = HTMLElement & {
   ariaPosinset?: number;
   ariaSetsize?: number;
   online?: boolean | null;
+  resizeMode?: 'fluid' | 'fit' | 'fixed';
   mentions?: string[];
   triggerChars?: string[];
   registerForm?: ((editor: WarInPlaceEditor) => void) | null;
@@ -312,6 +313,7 @@ export class WarInPlaceEditor {
   readonly ariaPosinset = input<number>();
   readonly ariaSetsize = input<number>();
   readonly online = input<boolean | null>();
+  readonly resizeMode = input<'fluid' | 'fit' | 'fixed'>();
   readonly mentions = input<string[]>();
   readonly triggerChars = input<string[]>();
   readonly registerForm = input<((editor: WarInPlaceEditor) => void) | null>();
@@ -586,6 +588,8 @@ export class WarInPlaceEditor {
       if (ariaSetsize !== undefined) control.ariaSetsize = ariaSetsize;
       const online = this.online();
       if (online !== undefined) control.online = online;
+      const resizeMode = this.resizeMode();
+      if (resizeMode !== undefined) control.resizeMode = resizeMode;
       const mentions = this.mentions();
       if (mentions !== undefined) control.mentions = mentions;
       const triggerChars = this.triggerChars();

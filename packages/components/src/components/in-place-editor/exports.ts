@@ -21,3 +21,7 @@ export {
   type WarInPlaceEditorType,
   type WarInPlaceEditorValidator,
 } from './in-place-editor-model.js';
+export {
+  inPlaceEditorInteract,
+  inPlaceEditorSetData,
+} from './in-place-editor-testing.js';

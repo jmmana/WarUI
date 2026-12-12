@@ -120,6 +120,7 @@ public partial class WarInPlaceEditor : IAsyncDisposable
     [Parameter] public double? AriaPosinset { get; set; }
     [Parameter] public double? AriaSetsize { get; set; }
     [Parameter] public JsonElement? Online { get; set; }
+    [Parameter] public string? ResizeMode { get; set; }
     [Parameter] public JsonElement? Mentions { get; set; }
     [Parameter] public JsonElement? TriggerChars { get; set; }
     [Parameter] public JsonElement? RegisterForm { get; set; }
@@ -250,6 +251,7 @@ public partial class WarInPlaceEditor : IAsyncDisposable
         ["show-on-focus"] = ShowOnFocus,
         ["aria-posinset"] = AriaPosinset,
         ["aria-setsize"] = AriaSetsize,
+        ["resize-mode"] = ResizeMode,
         ["label"] = Label,
         ["locale"] = Locale,
         ["calendar"] = Calendar,
@@ -410,6 +412,7 @@ public partial class WarInPlaceEditor : IAsyncDisposable
             ["ariaPosinset"] = AriaPosinset,
             ["ariaSetsize"] = AriaSetsize,
             ["online"] = Online,
+            ["resizeMode"] = ResizeMode,
             ["mentions"] = Mentions,
             ["triggerChars"] = TriggerChars,
             ["registerForm"] = RegisterForm,
