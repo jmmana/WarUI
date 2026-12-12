@@ -587,4 +587,51 @@ describe('WarMonthYearPicker A01 — Core Selection Modes', () => {
     // Hidden once value is null
     expect(pickerClearButton(el)).toBeNull();
   });
+
+  it('MONT-A01-F16 Cancelable beforeModeChange event', async () => {
+    const el = await make({
+      defaultValue: '2025-05',
+      showModeSwitcher: true,
+      open: true,
+    });
+    const beforeSources: string[] = [];
+    const afterEvents: string[] = [];
+
+    let veto = true;
+    el.addEventListener('war-before-mode-change', (e) => {
+      const ce = e as CustomEvent<{ mode: string; source: string }>;
+      beforeSources.push(ce.detail.source);
+      if (veto) e.preventDefault();
+    });
+    el.addEventListener('war-mode-change', (e) => {
+      afterEvents.push((e as CustomEvent<{ mode: string }>).detail.mode);
+    });
+
+    // API source vetoed
+    expect(el.setMode('quarter')).toBe(false);
+    expect(el.getMode()).toBe('month-year');
+    expect(el.getValue()?.key).toBe('2025-05');
+    expect(afterEvents).toHaveLength(0);
+
+    // User source vetoed
+    pickerModeButtons(el)
+      .find((b) => b.dataset.mode === 'year')
+      ?.click();
+    await el.updateComplete;
+    expect(el.getMode()).toBe('month-year');
+    expect(afterEvents).toHaveLength(0);
+
+    // Prop source vetoed
+    el.mode = 'quarter';
+    await el.updateComplete;
+    expect(el.getMode()).toBe('month-year');
+    expect(afterEvents).toHaveLength(0);
+    expect(beforeSources).toEqual(['api', 'user', 'prop']);
+
+    // Allow change
+    veto = false;
+    expect(el.setMode('quarter')).toBe(true);
+    expect(el.getMode()).toBe('quarter');
+    expect(afterEvents).toEqual(['quarter']);
+  });
 });
