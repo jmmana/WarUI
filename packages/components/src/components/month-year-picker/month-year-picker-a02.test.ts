@@ -181,4 +181,40 @@ describe('WarMonthYearPicker A02 — Range Selection', () => {
     await el.updateComplete;
     expect(swaps).toHaveLength(1);
   });
+
+  it('MONT-A02-F05 Configurable reverse-pick behavior', async () => {
+    // 'reject' mode
+    const el = await makeRange({ reverseSelection: 'reject' });
+    const rejected: { reason: string; attempted: unknown }[] = [];
+    el.addEventListener('war-range-rejected', (e) => {
+      rejected.push((e as CustomEvent<{ reason: string; attempted: unknown }>).detail);
+    });
+    rangeCell(el, '2024-07')?.click();
+    await el.updateComplete;
+    expect(rangeCell(el, '2024-03')?.getAttribute('data-reverse-hint')).toBe(
+      'true',
+    );
+    rangeCell(el, '2024-03')?.click();
+    await el.updateComplete;
+    expect(rejected[0]?.reason).toBe('reversed');
+    expect(el.getRangeValue()).toEqual({
+      start: { year: 2024, month: 7 },
+      end: null,
+    });
+
+    // 'reset' mode restarts range at earlier click
+    el.reverseSelection = 'reset';
+    await el.updateComplete;
+    const starts: unknown[] = [];
+    el.addEventListener('war-range-start-change', (e) => {
+      starts.push((e as CustomEvent).detail);
+    });
+    rangeCell(el, '2024-02')?.click();
+    await el.updateComplete;
+    expect(starts).toHaveLength(1);
+    expect(el.getRangeValue()).toEqual({
+      start: { year: 2024, month: 2 },
+      end: null,
+    });
+  });
 });
