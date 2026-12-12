@@ -10,7 +10,10 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import type { WarTransferList } from '@warlockcode/warui';
+import type {
+  WarTransferList,
+  WarTransferTokenOverrides,
+} from '@warlockcode/warui';
 import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
 
 type NativeElement = HTMLElement & {
@@ -181,7 +184,7 @@ type NativeElement = HTMLElement & {
       }) => TemplateResult | string)
     | undefined;
   buttonLayout?: 'stacked' | 'inline';
-  density?: 'compact' | 'standard' | 'comfortable';
+  density?: 'compact' | 'standard' | 'comfortable' | 'spacious';
   viewMode?: 'list' | 'table';
   columns?: readonly TransferColumn[] | undefined;
   showColumnHeaders?: boolean;
@@ -438,7 +441,7 @@ type NativeElement = HTMLElement & {
   minTargetSize?: number;
   focusableWhenDisabled?: boolean;
   prefersContrast?: 'auto' | 'more' | 'less';
-  reducedMotion?: 'system' | 'always' | 'never';
+  reducedMotion?: 'system' | 'auto' | 'always' | 'never';
   animationDuration?: number;
   highlightMoved?: boolean;
   itemMoveButton?: boolean;
@@ -469,7 +472,7 @@ type NativeElement = HTMLElement & {
   messageOverrides?:
     Record<string, Partial<Record<string, string>>> | undefined;
   inheritDir?: boolean;
-  icons?: Partial<Record<string, string>> | undefined;
+  icons?: Partial<Record<string, string | TemplateResult>> | undefined;
   mirrorIcons?: boolean;
   keyboardMap?: { nextPanel?: string; prevPanel?: string } | undefined;
   searchSensitivity?: 'base' | 'accent' | 'case' | 'variant' | undefined;
@@ -502,6 +505,20 @@ type NativeElement = HTMLElement & {
     | undefined;
   dropIndicatorPosition?: 'block' | 'inline-start';
   theme?: string | undefined;
+  size?: 'sm' | 'md' | 'lg';
+  tokens?: WarTransferTokenOverrides | undefined;
+  classNames?: Partial<Record<string, TransferClassName>> | undefined;
+  unstyled?: boolean;
+  animation?: 'none' | 'fade' | 'slide' | 'scale';
+  animationStagger?: number;
+  forceState?: string | undefined;
+  onThemeChange?:
+    | ((detail: {
+        theme: string | undefined;
+        resolved: string | undefined;
+      }) => void)
+    | undefined;
+  onTransferAnimationEnd?: ((detail: { count: number }) => void) | undefined;
   overflowPolicy?: 'truncate' | 'reject';
   showCapacity?: boolean;
   transferPending?: boolean;
@@ -766,7 +783,9 @@ export class WarTransferList implements ControlValueAccessor {
     | undefined
   >();
   readonly buttonLayout = input<'stacked' | 'inline'>();
-  readonly density = input<'compact' | 'standard' | 'comfortable'>();
+  readonly density = input<
+    'compact' | 'standard' | 'comfortable' | 'spacious'
+  >();
   readonly viewMode = input<'list' | 'table'>();
   readonly columns = input<readonly TransferColumn[] | undefined>();
   readonly showColumnHeaders = input<boolean>();
@@ -1124,7 +1143,7 @@ export class WarTransferList implements ControlValueAccessor {
   readonly minTargetSize = input<number>();
   readonly focusableWhenDisabled = input<boolean>();
   readonly prefersContrast = input<'auto' | 'more' | 'less'>();
-  readonly reducedMotion = input<'system' | 'always' | 'never'>();
+  readonly reducedMotion = input<'system' | 'auto' | 'always' | 'never'>();
   readonly animationDuration = input<number>();
   readonly highlightMoved = input<boolean>();
   readonly itemMoveButton = input<boolean>();
@@ -1161,7 +1180,9 @@ export class WarTransferList implements ControlValueAccessor {
     Record<string, Partial<Record<string, string>>> | undefined
   >();
   readonly inheritDir = input<boolean>();
-  readonly icons = input<Partial<Record<string, string>> | undefined>();
+  readonly icons = input<
+    Partial<Record<string, string | TemplateResult>> | undefined
+  >();
   readonly mirrorIcons = input<boolean>();
   readonly keyboardMap = input<
     { nextPanel?: string; prevPanel?: string } | undefined
@@ -1205,6 +1226,25 @@ export class WarTransferList implements ControlValueAccessor {
   >();
   readonly dropIndicatorPosition = input<'block' | 'inline-start'>();
   readonly theme = input<string | undefined>();
+  readonly size = input<'sm' | 'md' | 'lg'>();
+  readonly tokens = input<WarTransferTokenOverrides | undefined>();
+  readonly classNames = input<
+    Partial<Record<string, TransferClassName>> | undefined
+  >();
+  readonly unstyled = input<boolean>();
+  readonly animation = input<'none' | 'fade' | 'slide' | 'scale'>();
+  readonly animationStagger = input<number>();
+  readonly forceState = input<string | undefined>();
+  readonly onThemeChange = input<
+    | ((detail: {
+        theme: string | undefined;
+        resolved: string | undefined;
+      }) => void)
+    | undefined
+  >();
+  readonly onTransferAnimationEnd = input<
+    ((detail: { count: number }) => void) | undefined
+  >();
   readonly overflowPolicy = input<'truncate' | 'reject'>();
   readonly showCapacity = input<boolean>();
   readonly transferPending = input<boolean>();
@@ -2096,6 +2136,26 @@ export class WarTransferList implements ControlValueAccessor {
         control.dropIndicatorPosition = dropIndicatorPosition;
       const theme = this.theme();
       if (theme !== undefined) control.theme = theme;
+      const size = this.size();
+      if (size !== undefined) control.size = size;
+      const tokens = this.tokens();
+      if (tokens !== undefined) control.tokens = tokens;
+      const classNames = this.classNames();
+      if (classNames !== undefined) control.classNames = classNames;
+      const unstyled = this.unstyled();
+      if (unstyled !== undefined) control.unstyled = unstyled;
+      const animation = this.animation();
+      if (animation !== undefined) control.animation = animation;
+      const animationStagger = this.animationStagger();
+      if (animationStagger !== undefined)
+        control.animationStagger = animationStagger;
+      const forceState = this.forceState();
+      if (forceState !== undefined) control.forceState = forceState;
+      const onThemeChange = this.onThemeChange();
+      if (onThemeChange !== undefined) control.onThemeChange = onThemeChange;
+      const onTransferAnimationEnd = this.onTransferAnimationEnd();
+      if (onTransferAnimationEnd !== undefined)
+        control.onTransferAnimationEnd = onTransferAnimationEnd;
       const overflowPolicy = this.overflowPolicy();
       if (overflowPolicy !== undefined) control.overflowPolicy = overflowPolicy;
       const showCapacity = this.showCapacity();

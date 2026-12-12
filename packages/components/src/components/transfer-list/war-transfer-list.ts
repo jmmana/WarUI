@@ -28,7 +28,19 @@ import {
   transferListMessages,
   type TransferMessages,
 } from './transfer-messages.js';
-import { transferListStyles } from './transfer-styles.js';
+import {
+  transferListStyles,
+  transferStructuralStyles,
+} from './transfer-styles.js';
+import {
+  transferParts,
+  transferTokenInventory,
+  transferTokenName,
+  type TransferClassName,
+  type TransferPartState,
+  type WarTransferTokenKey,
+  type WarTransferTokenOverrides,
+} from './transfer-theme.js';
 import {
   transferBuiltinLoaders,
   transferIsRtlLocale,
@@ -682,6 +694,13 @@ export class WarTransferList extends WarElement {
     panelDir: { attribute: false },
     dropIndicatorPosition: { attribute: 'drop-indicator-position' },
     theme: { reflect: true },
+    size: { reflect: true },
+    tokens: { attribute: false },
+    classNames: { attribute: false },
+    unstyled: { type: Boolean, reflect: true },
+    animation: { reflect: true },
+    animationStagger: { type: Number, attribute: 'animation-stagger' },
+    forceState: { attribute: 'force-state', reflect: true },
     overflowPolicy: { attribute: 'overflow-policy' },
     showCapacity: { type: Boolean, attribute: 'show-capacity' },
     transferPending: {
@@ -887,7 +906,7 @@ export class WarTransferList extends WarElement {
       }) => TemplateResult | string)
     | undefined;
   declare buttonLayout: 'stacked' | 'inline';
-  declare density: 'compact' | 'standard' | 'comfortable';
+  declare density: 'compact' | 'standard' | 'comfortable' | 'spacious';
   declare viewMode: 'list' | 'table';
   declare columns: readonly TransferColumn[] | undefined;
   declare showColumnHeaders: boolean;
@@ -1162,7 +1181,7 @@ export class WarTransferList extends WarElement {
   declare minTargetSize: number;
   declare focusableWhenDisabled: boolean;
   declare prefersContrast: 'auto' | 'more' | 'less';
-  declare reducedMotion: 'system' | 'always' | 'never';
+  declare reducedMotion: 'system' | 'auto' | 'always' | 'never';
   declare animationDuration: number;
   declare highlightMoved: boolean;
   declare itemMoveButton: boolean;
@@ -1194,7 +1213,7 @@ export class WarTransferList extends WarElement {
   declare messageOverrides:
     Record<string, Partial<Record<string, string>>> | undefined;
   declare inheritDir: boolean;
-  declare icons: Partial<Record<string, string>> | undefined;
+  declare icons: Partial<Record<string, string | TemplateResult>> | undefined;
   declare mirrorIcons: boolean;
   declare keyboardMap: { nextPanel?: string; prevPanel?: string } | undefined;
   declare searchSensitivity: 'base' | 'accent' | 'case' | 'variant' | undefined;
@@ -1227,6 +1246,21 @@ export class WarTransferList extends WarElement {
     | undefined;
   declare dropIndicatorPosition: 'block' | 'inline-start';
   declare theme: string | undefined;
+  declare size: 'sm' | 'md' | 'lg';
+  declare tokens: WarTransferTokenOverrides | undefined;
+  declare classNames: Partial<Record<string, TransferClassName>> | undefined;
+  declare unstyled: boolean;
+  declare animation: 'none' | 'fade' | 'slide' | 'scale';
+  declare animationStagger: number;
+  declare forceState: string | undefined;
+  declare onThemeChange:
+    | ((detail: {
+        theme: string | undefined;
+        resolved: string | undefined;
+      }) => void)
+    | undefined;
+  declare onTransferAnimationEnd:
+    ((detail: { count: number }) => void) | undefined;
   declare overflowPolicy: 'truncate' | 'reject';
   declare showCapacity: boolean;
   declare transferPending: boolean;
@@ -1380,6 +1414,11 @@ export class WarTransferList extends WarElement {
     this.showSelectionSummary = false;
     this.summaryMaxItems = 3;
     this.dropIndicatorPosition = 'block';
+    this.theme = 'inherit';
+    this.size = 'md';
+    this.unstyled = false;
+    this.animation = 'none';
+    this.animationStagger = 20;
     this.loading = false;
     this.transferPending = false;
     this.transferMode = 'move';
@@ -2834,6 +2873,10 @@ export class WarTransferList extends WarElement {
     this.#rev++;
     if (this.value === undefined && !this.controlled) this.#uncontrolled = next;
     if (this.highlightMoved) this.#movedMark(to, keys);
+    if (this.animation !== 'none') {
+      for (const k of keys) this.#entering.add(this.#c(k));
+      this.#animEnd(keys.length);
+    }
     if (this.clearSelectionAfterMove)
       this.#commitSelection(
         from,
@@ -3082,6 +3125,20 @@ export class WarTransferList extends WarElement {
     super.connectedCallback();
     this.addEventListener('focusout', this.#onFocusOut);
     this.addEventListener('keydown', this.#onHostKey);
+    this.addEventListener('keydown', this.#markKbd, true);
+    this.addEventListener('pointerdown', this.#markPointer, true);
+    if (typeof matchMedia === 'function') {
+      this.#schemeQuery = matchMedia('(prefers-color-scheme: dark)');
+      this.#schemeQuery.addEventListener?.('change', this.#onScheme);
+    }
+    if (typeof MutationObserver !== 'undefined' && document.documentElement) {
+      this.#themeObserver = new MutationObserver(() => this.requestUpdate());
+      this.#themeObserver.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['data-war-theme'],
+        subtree: true,
+      });
+    }
     this.#formEl = this.closest('form');
     this.#formEl?.addEventListener('submit', this.#onSubmit);
     if (this.persist && this.stateKey) void this.restoreState();
@@ -3119,6 +3176,10 @@ export class WarTransferList extends WarElement {
   override disconnectedCallback(): void {
     this.removeEventListener('focusout', this.#onFocusOut);
     this.removeEventListener('keydown', this.#onHostKey);
+    this.removeEventListener('keydown', this.#markKbd, true);
+    this.removeEventListener('pointerdown', this.#markPointer, true);
+    this.#schemeQuery?.removeEventListener?.('change', this.#onScheme);
+    this.#themeObserver?.disconnect();
     this.#formEl?.removeEventListener('submit', this.#onSubmit);
     this.#formEl = null;
     clearTimeout(this.#aTimer);
@@ -3270,6 +3331,10 @@ export class WarTransferList extends WarElement {
   }
 
   override updated(): void {
+    this.#themeSync();
+    this.#tokenSync();
+    this.#classSync();
+    this.#styleSync();
     this.style.setProperty(
       '--war-transfer-target-size',
       `${this.minTargetSize}px`,
@@ -3763,6 +3828,7 @@ export class WarTransferList extends WarElement {
     return html`<div class="history" part="history" role="group">
       <button
         class="history-undo"
+        part="history-button history-undo"
         type="button"
         ?disabled=${!this.#hist.canUndo || this.readOnly || this.disabled}
         aria-label=${this.#t('undo')}
@@ -3772,6 +3838,7 @@ export class WarTransferList extends WarElement {
       </button>
       <button
         class="history-redo"
+        part="history-button history-redo"
         type="button"
         ?disabled=${!this.#hist.canRedo || this.readOnly || this.disabled}
         aria-label=${this.#t('redo')}
@@ -4013,6 +4080,179 @@ export class WarTransferList extends WarElement {
     if (el) el.focus(options);
     else super.focus(options);
   }
+  // ---- theming (A10) --------------------------------------------------------
+
+  #kbd = false;
+  #fvCanon: unknown;
+  #fvSide = '';
+  #entering = new Set<unknown>();
+  #appliedTokens = new Set<string>();
+  #appliedClasses = new WeakMap<Element, string[]>();
+  #resolvedTheme: string | undefined;
+  #themeInit = false;
+  #schemeQuery: MediaQueryList | undefined;
+  #themeObserver: MutationObserver | undefined;
+  #onScheme = (): void => this.requestUpdate();
+  #markKbd = (): void => {
+    this.#kbd = true;
+  };
+  #markPointer = (): void => {
+    this.#kbd = false;
+    this.#fvCanon = undefined;
+  };
+
+  /** The theme in effect: the option, else the nearest ancestor scope. */
+  get resolvedTheme(): string | undefined {
+    const own = this.theme;
+    let theme: string | undefined =
+      own && own !== 'inherit'
+        ? own
+        : (this.parentElement
+            ?.closest('[data-war-theme]')
+            ?.getAttribute('data-war-theme') ?? undefined);
+    if (theme === 'auto')
+      theme =
+        typeof matchMedia === 'function' &&
+        matchMedia('(prefers-color-scheme: dark)').matches
+          ? 'dark'
+          : 'light';
+    return theme;
+  }
+  #themeSync(): void {
+    const resolved = this.resolvedTheme;
+    if (resolved === undefined) this.removeAttribute('data-war-theme');
+    else if (this.getAttribute('data-war-theme') !== resolved)
+      this.setAttribute('data-war-theme', resolved);
+    if (this.#themeInit && resolved !== this.#resolvedTheme)
+      this.#fire('themechange', 'onThemeChange', {
+        theme: this.theme,
+        resolved,
+      });
+    this.#resolvedTheme = resolved;
+    this.#themeInit = true;
+  }
+  /** The documented tokens with their current computed values. */
+  getComputedTokens(): Array<{
+    name: string;
+    value: string;
+    fallback: string;
+    global: string;
+  }> {
+    const cs =
+      typeof getComputedStyle === 'function'
+        ? getComputedStyle(this)
+        : undefined;
+    return transferTokenInventory.map((t) => ({
+      name: t.name,
+      global: t.global,
+      fallback: t.fallback,
+      value:
+        this.style.getPropertyValue(t.name) ||
+        cs?.getPropertyValue(t.name).trim() ||
+        '',
+    }));
+  }
+  static get tokenInventory(): typeof transferTokenInventory {
+    return transferTokenInventory;
+  }
+  /** Sets instance-scoped token overrides. */
+  setTokens(tokens: WarTransferTokenOverrides): void {
+    this.tokens = { ...this.tokens, ...tokens };
+  }
+  resetTokens(): void {
+    this.tokens = undefined;
+  }
+  #tokenSync(): void {
+    const next = new Set<string>();
+    for (const [k, v] of Object.entries(this.tokens ?? {})) {
+      if (v === undefined) continue;
+      const name = transferTokenName(k as WarTransferTokenKey);
+      this.style.setProperty(name, v);
+      next.add(name);
+    }
+    for (const name of this.#appliedTokens)
+      if (!next.has(name)) this.style.removeProperty(name);
+    this.#appliedTokens = next;
+  }
+  #partState(el: Element): TransferPartState {
+    const row = el.closest('.item');
+    const holder = row ?? el;
+    return {
+      selected: holder.getAttribute('aria-selected') === 'true',
+      disabled:
+        holder.getAttribute('aria-disabled') === 'true' ||
+        (el as HTMLButtonElement).disabled === true,
+      focused: holder.hasAttribute('data-focus-visible'),
+      side: el.closest('[data-side]')?.getAttribute('data-side') ?? '',
+    };
+  }
+  #classSync(): void {
+    const map = this.classNames;
+    const root = this.renderRoot;
+    for (const el of root.querySelectorAll('[part]')) {
+      const prev = this.#appliedClasses.get(el);
+      if (prev) el.classList.remove(...prev);
+      if (!map) {
+        this.#appliedClasses.delete(el);
+        continue;
+      }
+      const added: string[] = [];
+      for (const name of (el.getAttribute('part') ?? '').split(/\s+/)) {
+        const v = map[name];
+        const cls = typeof v === 'function' ? v(this.#partState(el)) : v;
+        if (cls) added.push(...cls.split(/\s+/).filter(Boolean));
+      }
+      if (added.length) el.classList.add(...added);
+      this.#appliedClasses.set(el, added);
+    }
+    if (map)
+      for (const k of Object.keys(map))
+        if (!(transferParts as readonly string[]).includes(k))
+          devWarn('war-transfer-list', `classNames key "${k}" is not a part`);
+  }
+  /** The stylesheets currently in effect (the structural one when unstyled). */
+  getActiveStyles(): string[] {
+    const own = (this.constructor as typeof WarTransferList).elementStyles;
+    return own
+      .filter((x) => !this.unstyled || x === transferStructuralStyles)
+      .map((x) => ('cssText' in x ? x.cssText : ''));
+  }
+  #styleSync(): void {
+    const root = this.renderRoot as ShadowRoot;
+    const own = (this.constructor as typeof WarTransferList).elementStyles;
+    const keep = (x: unknown): boolean =>
+      !this.unstyled ||
+      x === transferStructuralStyles ||
+      x === WarElement.styles;
+    const adopted = root.adoptedStyleSheets as CSSStyleSheet[] | undefined;
+    if (adopted?.length) {
+      root.adoptedStyleSheets = own
+        .filter(keep)
+        .map((x) =>
+          x instanceof CSSStyleSheet ? x : (x.styleSheet as CSSStyleSheet),
+        )
+        .filter(Boolean);
+      return;
+    }
+    const tags = root.querySelectorAll('style');
+    own.forEach((x, i) => {
+      const tag = tags[i];
+      if (tag) tag.media = keep(x) ? '' : 'not all';
+    });
+  }
+  #animEnd(count: number): void {
+    const ms =
+      this.animation === 'none' || this.reducedMotionActive
+        ? 0
+        : this.animationDuration +
+          this.animationStagger * Math.max(0, count - 1);
+    setTimeout(() => {
+      this.#entering.clear();
+      this.requestUpdate();
+      this.#fire('transferanimationend', 'onTransferAnimationEnd', { count });
+    }, ms);
+  }
+
   formResetCallback(): void {
     this.reset();
   }
@@ -4414,11 +4654,29 @@ export class WarTransferList extends WarElement {
 
   // ---- render --------------------------------------------------------------
 
+  #icon(id: string): string | TemplateResult | undefined {
+    const alias: Record<string, string> = {
+      moveToTarget: 'moveRight',
+      moveToSource: 'moveLeft',
+      moveAllToTarget: 'moveAllRight',
+      moveAllToSource: 'moveAllLeft',
+    };
+    return this.icons?.[id] ?? this.icons?.[alias[id] ?? ''];
+  }
+  #iconSlot(id: string): string {
+    const slots: Record<string, string> = {
+      moveToTarget: 'move-right',
+      moveToSource: 'move-left',
+      moveAllToTarget: 'move-all-right',
+      moveAllToSource: 'move-all-left',
+    };
+    return slots[id] ?? id.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
+  }
   #buttonDefs(): Array<{
     id: string;
     label: string;
     disabled: boolean;
-    icon: string;
+    icon: string | TemplateResult;
     run: () => void;
   }> {
     const vertical = this.orientation === 'vertical';
@@ -4437,7 +4695,12 @@ export class WarTransferList extends WarElement {
     const builtin = (
       id: string,
     ):
-      | { label: string; disabled: boolean; icon: string; run: () => void }
+      | {
+          label: string;
+          disabled: boolean;
+          icon: string | TemplateResult;
+          run: () => void;
+        }
       | undefined => {
       const to = id.endsWith('ToTarget');
       const dir: TransferDirection = to ? 'toTarget' : 'toSource';
@@ -4451,21 +4714,21 @@ export class WarTransferList extends WarElement {
       if (id.startsWith('moveAll'))
         return {
           label,
-          icon: this.icons?.[id] ?? (to ? fwd + fwd : back + back),
+          icon: this.#icon(id) ?? (to ? fwd + fwd : back + back),
           disabled: blocked || !movable(from, false),
           run: () => void this.moveAll(dir, 'button'),
         };
       if (id.startsWith('moveFiltered'))
         return {
           label,
-          icon: this.icons?.[id] ?? (to ? fwd : back),
+          icon: this.#icon(id) ?? (to ? fwd : back),
           disabled: blocked || !filtered(from) || !movable(from, true),
           run: () => void this.moveFiltered(dir, 'button'),
         };
       if (id === 'moveToTarget' || id === 'moveToSource')
         return {
           label,
-          icon: this.icons?.[id] ?? (to ? fwd : back),
+          icon: this.#icon(id) ?? (to ? fwd : back),
           disabled: blocked || !(to ? sourceSel : targetSel),
           run: () => void this.moveSelected(dir, 'button'),
         };
@@ -4484,7 +4747,7 @@ export class WarTransferList extends WarElement {
       id: string;
       label: string;
       disabled: boolean;
-      icon: string;
+      icon: string | TemplateResult;
       run: () => void;
     }> = [];
     for (const b of ids) {
@@ -4536,7 +4799,7 @@ export class WarTransferList extends WarElement {
           data-align=${c.align ?? nothing}
           data-col=${ci}
           aria-describedby=${`${this.localName}-${side}-col${ci}`}
-          >${c.cellTemplate ? c.cellTemplate({ value: raw, item }) : ci === 0 ? html`<span class="text">${this.#renderLabel(side, e)}</span>` : text}</span
+          >${c.cellTemplate ? c.cellTemplate({ value: raw, item }) : ci === 0 ? html`<span class="text" part="item-label">${this.#renderLabel(side, e)}</span>` : text}</span
         >`;
       })}`;
     const icon = get(this.iconField);
@@ -4610,11 +4873,12 @@ export class WarTransferList extends WarElement {
           index,
           highlightText: q,
         })
-      : html`<span class="main"
+      : html`<span class="main" part="item-main"
           >${
             this.textOverflow === 'middle' && e.label.length > 12
               ? html`<span
                   class="text middle"
+                  part="item-label"
                   title=${this.showOverflowTooltip ? e.label : nothing}
                   ><span class="mid-start">${e.label.slice(0, -6)}</span
                   ><span class="mid-end">${e.label.slice(-6)}</span></span
@@ -4681,10 +4945,29 @@ export class WarTransferList extends WarElement {
       aria-expanded=${this.treeMode && this.#tree.get(e.canon)?.children.length ? (this.#expanded().has(e.canon) ? 'true' : 'false') : nothing}
       data-index=${index}
       aria-selected=${selected ? 'true' : 'false'}
+      data-side=${side}
+      ?data-selected=${selected}
+      ?data-disabled=${e.disabled}
+      ?data-focus-visible=${this.#fvCanon === e.canon && this.#fvSide === side}
+      @focus=${() => {
+        if (this.#kbd) {
+          this.#fvCanon = e.canon;
+          this.#fvSide = side;
+          this.requestUpdate();
+        }
+      }}
+      @blur=${() => {
+        if (this.#fvCanon !== undefined) {
+          this.#fvCanon = undefined;
+          this.requestUpdate();
+        }
+      }}
       aria-setsize=${this.#visible(side).length}
       aria-posinset=${index + 1}
       aria-describedby=${e.disabled && e.reason ? `${this.localName}-${side}-r${index}` : nothing}
       ?data-moved=${this.#moved.has(e.canon)}
+      ?data-entering=${this.#entering.has(e.canon)}
+      style=${this.#entering.has(e.canon) ? cssomStyle({ '--_i': index }) : nothing}
       data-drop-style=${this.dropIndicator}
       aria-disabled=${e.disabled || (side === 'source' && this.transferMode === 'copy' && this.#inBucket(e.canon)) ? 'true' : nothing}
       title=${e.disabled && e.reason ? e.reason : nothing}
@@ -4729,6 +5012,15 @@ export class WarTransferList extends WarElement {
             />`
           : nothing
       }
+      ${
+        selected
+          ? html`<span class="check" part="item-check" aria-hidden="true"
+              ><slot name="icon-check"
+                >${this.icons?.['check'] ?? ''}</slot
+              ></span
+            >`
+          : nothing
+      }
       ${this.#renderBody(side, e, index, selected)}
       ${
         e.disabled && e.reason
@@ -4743,7 +5035,7 @@ export class WarTransferList extends WarElement {
         this.itemMoveButton
           ? html`<button
               class="button item-move"
-              part="item-move"
+              part="button item-move"
               type="button"
               tabindex="-1"
               ?disabled=${e.disabled || this.disabled || this.readOnly}
@@ -5706,6 +5998,7 @@ export class WarTransferList extends WarElement {
         const can = probe(step as 'up');
         return html`<button
           class="button"
+          part="button order-button"
           type="button"
           data-order=${step}
           aria-label=${this.#t(msg)}
@@ -6165,6 +6458,7 @@ export class WarTransferList extends WarElement {
         : undefined;
     return html`<span
       class="text"
+      part="item-label"
       dir=${this.itemDir ?? nothing}
       lang=${typeof lang === 'string' && lang ? lang : nothing}
       ?data-isolate=${this.isolateItemText}
@@ -6221,6 +6515,11 @@ export class WarTransferList extends WarElement {
     const title = this.#titleOf(side);
     const search = this.#searchEnabled(side)
       ? html`<div class="search" part="search">
+          <span class="search-icon" part="search-icon" aria-hidden="true"
+            ><slot name="icon-search"
+              >${this.icons?.['search'] ?? ''}</slot
+            ></span
+          >
           <input
             class="search-input"
             type="search"
@@ -6317,6 +6616,7 @@ export class WarTransferList extends WarElement {
             </select>
             <button
               class="sort-dir"
+              part="sort-direction"
               type="button"
               aria-label=${this.#t('sortDirection')}
               ?disabled=${!sortView}
@@ -6328,7 +6628,9 @@ export class WarTransferList extends WarElement {
         : nothing;
     return search === nothing && !chips.length && sort === nothing
       ? nothing
-      : html`<div class="toolbar">${search}${chips}${sort}</div>`;
+      : html`<div class="toolbar" part="toolbar">
+          ${search}${chips}${sort}
+        </div>`;
   }
   #emptyReason(side: string, total: number): string {
     if (total > 0) return 'noMatches';
@@ -6480,6 +6782,9 @@ export class WarTransferList extends WarElement {
     };
     if (total === 0)
       return html`<div class="empty" part="empty">
+        <span class="empty-icon" part="icon" aria-hidden="true"
+          ><slot name="icon-empty">${this.icons?.['empty'] ?? ''}</slot></span
+        >
         ${this.emptyTemplate ? this.emptyTemplate(ctx) : this.#emptyLabel(side, ctx.reason)}
       </div>`;
     const actions = this.noResultsActions ?? [];
@@ -6532,6 +6837,7 @@ export class WarTransferList extends WarElement {
         ? html`<div class="buttons" part="buttons">
             <button
               class="button"
+              part="button bucket-button"
               type="button"
               data-act=${`to:${side}`}
               aria-label=${this.#t('moveToTarget', { title })}
@@ -6542,6 +6848,7 @@ export class WarTransferList extends WarElement {
             </button>
             <button
               class="button"
+              part="button bucket-button"
               type="button"
               data-act=${`from:${side}`}
               aria-label=${this.#t('moveToSource', { title: this.#titleOf('source') })}
@@ -6554,8 +6861,10 @@ export class WarTransferList extends WarElement {
         : nothing;
     return html`<section
       class="pane"
-      part=${`pane pane-${side}`}
+      part=${`pane pane-${side} panel panel-${side === 'source' ? 'source' : 'target'}`}
       data-side=${side}
+      ?data-empty=${this.#visible(side).length === 0}
+      ?data-drop-target=${this.#over?.host === this && this.#over.side === side}
       dir=${(side === 'source' ? this.panelDir?.source : this.panelDir?.target) ?? nothing}
     >
       <div class="header" part="header">
@@ -6573,7 +6882,7 @@ export class WarTransferList extends WarElement {
               />`
             : nothing
         }
-        <span class="title" id=${`${idx}-title`}>${title}</span>
+        <span class="title" part="title" id=${`${idx}-title`}>${title}</span>
         ${this.showCounter ? html`<span class="counter" part="counter">${this.#counterText(side)}</span>` : nothing}
         ${this.headerTemplate ? html`<span class="header-extra">${this.headerTemplate({ panel: side, checkedCount: sel.length, totalCount: all.length, filteredCount: list.length })}</span>` : nothing}
         ${this.showCounts ? html`<span class="counts" part="counts">${this.#countText(side)}</span>` : nothing}
@@ -6649,7 +6958,7 @@ export class WarTransferList extends WarElement {
         (b) =>
           html`<button
             class="button"
-            part="button"
+            part=${`button button-${this.#iconSlot(b.id)} button-${b.id.endsWith('ToSource') ? 'back' : 'forward'}`}
             type="button"
             data-button=${b.id}
             data-mirror=${this.mirrorIcons && this.icons?.[b.id] && this.#isRtl() ? 'true' : nothing}
@@ -6674,7 +6983,9 @@ export class WarTransferList extends WarElement {
                     ).length,
                     execute: b.run,
                   })
-                : b.icon
+                : html`<slot name=${`icon-${this.#iconSlot(b.id)}`}
+                    ><span class="icon" part="icon">${b.icon}</span></slot
+                  >`
             }
           </button>`,
       )}
@@ -6687,13 +6998,15 @@ export class WarTransferList extends WarElement {
     const dir = this.#isRtl() ? 'rtl' : this.dir === 'ltr' ? 'ltr' : undefined;
     return html`<div
       class="root"
-      part="base"
+      part="root base"
       dir=${dir ?? nothing}
       data-orientation=${stack ? 'vertical' : this.orientation}
       data-button-position=${pos}
       data-density=${this.density}
       data-overflow=${this.itemOverflow ?? this.textOverflow}
       data-label-overflow=${this.labelOverflow}
+      data-animation=${this.animation}
+      ?data-transferring=${this.transferPending}
       data-hyphenate=${this.hyphenate ? 'true' : nothing}
       data-drop-position=${this.dropIndicatorPosition}
       data-mode=${tabs ? 'tabs' : nothing}

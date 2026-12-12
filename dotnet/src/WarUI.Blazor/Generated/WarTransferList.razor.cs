@@ -382,6 +382,15 @@ public partial class WarTransferList : IAsyncDisposable
     [Parameter] public JsonElement? PanelDir { get; set; }
     [Parameter] public string? DropIndicatorPosition { get; set; }
     [Parameter] public string? Theme { get; set; }
+    [Parameter] public string? Size { get; set; }
+    [Parameter] public JsonElement? Tokens { get; set; }
+    [Parameter] public JsonElement? ClassNames { get; set; }
+    [Parameter] public bool? Unstyled { get; set; }
+    [Parameter] public string? Animation { get; set; }
+    [Parameter] public double? AnimationStagger { get; set; }
+    [Parameter] public string? ForceState { get; set; }
+    [Parameter] public JsonElement? OnThemeChange { get; set; }
+    [Parameter] public JsonElement? OnTransferAnimationEnd { get; set; }
     [Parameter] public string? OverflowPolicy { get; set; }
     [Parameter] public bool? ShowCapacity { get; set; }
     [Parameter] public bool? TransferPending { get; set; }
@@ -621,6 +630,11 @@ public partial class WarTransferList : IAsyncDisposable
         ["summary-max-items"] = SummaryMaxItems,
         ["drop-indicator-position"] = DropIndicatorPosition,
         ["theme"] = Theme,
+        ["size"] = Size,
+        ["unstyled"] = Unstyled,
+        ["animation"] = Animation,
+        ["animation-stagger"] = AnimationStagger,
+        ["force-state"] = ForceState,
         ["overflow-policy"] = OverflowPolicy,
         ["show-capacity"] = ShowCapacity,
         ["transfer-pending"] = TransferPending,
@@ -1015,6 +1029,15 @@ public partial class WarTransferList : IAsyncDisposable
             ["panelDir"] = PanelDir,
             ["dropIndicatorPosition"] = DropIndicatorPosition,
             ["theme"] = Theme,
+            ["size"] = Size,
+            ["tokens"] = Tokens,
+            ["classNames"] = ClassNames,
+            ["unstyled"] = Unstyled,
+            ["animation"] = Animation,
+            ["animationStagger"] = AnimationStagger,
+            ["forceState"] = ForceState,
+            ["onThemeChange"] = OnThemeChange,
+            ["onTransferAnimationEnd"] = OnTransferAnimationEnd,
             ["overflowPolicy"] = OverflowPolicy,
             ["showCapacity"] = ShowCapacity,
             ["transferPending"] = TransferPending,

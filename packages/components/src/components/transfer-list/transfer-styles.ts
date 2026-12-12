@@ -1,35 +1,121 @@
 import { css } from 'lit';
 import { forcedColors, reducedMotion } from '../../base/styles.js';
 
-export const transferListStyles = [
+/** Layout the component cannot work without; no colour, radius, shadow or type. */
+export const transferStructuralStyles = css`
+  :host {
+    display: block;
+  }
+  :host([hidden]) {
+    display: none;
+  }
+  .root {
+    display: flex;
+    align-items: stretch;
+  }
+  .pane {
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 0;
+  }
+  .list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    overflow: auto;
+  }
+  .item {
+    display: flex;
+    align-items: center;
+  }
+  .group-body,
+  .group-body > ul {
+    display: contents;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .sr-only,
+  .live {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+`;
+
+export const transferThemeStyles = [
   css`
     :host {
-      --_surface: var(--war-transfer-list-surface, var(--war-color-surface));
-      --_text: var(--war-transfer-list-text, var(--war-color-on-surface));
+      --_surface: var(
+        --war-transfer-surface,
+        var(--war-transfer-list-surface, var(--war-color-surface, Canvas))
+      );
+      --_text: var(
+        --war-transfer-text,
+        var(--war-transfer-list-text, var(--war-color-on-surface, CanvasText))
+      );
       --_muted: var(
-        --war-transfer-list-muted,
-        var(--war-color-on-surface-muted)
+        --war-transfer-muted,
+        var(
+          --war-transfer-list-muted,
+          var(--war-color-on-surface-muted, GrayText)
+        )
       );
-      --_border: var(--war-transfer-list-border, var(--war-color-border));
-      --_accent: var(--war-transfer-list-accent, var(--war-color-primary));
+      --_border: var(
+        --war-transfer-border,
+        var(--war-transfer-list-border, var(--war-color-border, ButtonBorder))
+      );
+      --_accent: var(
+        --war-transfer-accent,
+        var(--war-transfer-list-accent, var(--war-color-primary, Highlight))
+      );
       --_on-accent: var(
-        --war-transfer-list-on-accent,
-        var(--war-color-on-primary)
+        --war-transfer-on-accent,
+        var(
+          --war-transfer-list-on-accent,
+          var(--war-color-on-primary, HighlightText)
+        )
       );
-      --_radius: var(--war-transfer-list-radius, var(--war-radius-md));
-      --_row: var(--war-transfer-list-row-height, 2.25rem);
-      --_target: var(--war-transfer-list-target-size, 2.25rem);
-      --_pane-width: var(--war-transfer-list-pane-width, 14rem);
-      --_pane-height: var(--war-transfer-list-pane-height, 16rem);
+      --_radius: var(
+        --war-transfer-radius,
+        var(--war-transfer-list-radius, var(--war-radius-md, 0.375rem))
+      );
+      --_row: var(
+        --war-transfer-list-row-height,
+        var(--war-transfer-size-item-height, 2.25rem)
+      );
+      --_target: var(
+        --war-transfer-list-target-size,
+        var(--war-transfer-size-button, 2.25rem)
+      );
+      --_pane-width: var(
+        --war-transfer-pane-width,
+        var(--war-transfer-list-pane-width, 14rem)
+      );
+      --_pane-height: var(
+        --war-transfer-pane-height,
+        var(--war-transfer-list-pane-height, 16rem)
+      );
+      --_pad-inline: var(
+        --war-transfer-padding-inline,
+        var(--war-transfer-density-padding, var(--war-space-sm, 0.5rem))
+      );
+      --_pad-block: var(--war-transfer-padding-block, 0);
+      --_gap: var(--war-transfer-density-gap, var(--war-space-md, 1rem));
       display: block;
-      font-size: var(--war-transfer-list-font-size, 1rem);
+      font-size: var(
+        --war-transfer-list-font-size,
+        var(--war-transfer-size-font, var(--war-transfer-font-size, 1rem))
+      );
     }
     :host([hidden]) {
       display: none;
     }
     .root {
       display: flex;
-      gap: var(--war-space-md);
+      gap: var(--_gap);
       align-items: stretch;
     }
     .root[data-orientation='vertical'] {
@@ -83,7 +169,8 @@ export const transferListStyles = [
       align-items: center;
       gap: var(--war-space-sm);
       min-block-size: var(--_row);
-      padding-inline: var(--war-space-sm);
+      padding-inline: var(--_pad-inline);
+      padding-block: var(--_pad-block);
       cursor: pointer;
     }
     .item[aria-selected='true'] {
@@ -491,6 +578,114 @@ export const transferListStyles = [
       border-inline-start: 3px solid var(--_accent);
     }
     .sr-only,
+    :host([size='sm']) {
+      --war-transfer-size-font: 0.875rem;
+      --war-transfer-size-item-height: 1.75rem;
+      --war-transfer-size-icon: 0.875rem;
+      --war-transfer-size-button: 1.5rem;
+    }
+    :host([size='lg']) {
+      --war-transfer-size-font: 1.125rem;
+      --war-transfer-size-item-height: 2.75rem;
+      --war-transfer-size-icon: 1.25rem;
+      --war-transfer-size-button: 2.75rem;
+    }
+    :host([density='compact']) {
+      --war-transfer-density-padding: 0.25rem;
+      --war-transfer-density-gap: 0.25rem;
+    }
+    :host([density='comfortable']) {
+      --war-transfer-density-padding: 0.75rem;
+      --war-transfer-density-gap: 0.75rem;
+    }
+    :host([density='spacious']) {
+      --war-transfer-density-padding: 1rem;
+      --war-transfer-density-gap: 1.25rem;
+    }
+    :host([data-war-theme='light']) {
+      color-scheme: light;
+    }
+    :host([data-war-theme='dark']) {
+      color-scheme: dark;
+    }
+    :host([data-war-theme='high-contrast']) {
+      color-scheme: light dark;
+      --_surface: Canvas;
+      --_text: CanvasText;
+      --_muted: CanvasText;
+      --_border: CanvasText;
+      --_accent: Highlight;
+      --_on-accent: HighlightText;
+      --war-transfer-focus-ring-width: 4px;
+    }
+    :host([data-war-theme='high-contrast'])
+      .item[aria-selected='true']::before {
+      content: var(--war-transfer-selected-indicator, '✓');
+      margin-inline-end: var(--war-space-xs, 0.25rem);
+    }
+    :host([data-war-theme='high-contrast']) .item[aria-disabled='true'] {
+      border: 1px dashed currentColor;
+      text-decoration: line-through;
+    }
+    :host([force-state='focus']) .item[tabindex='0'] {
+      outline: var(--war-transfer-focus-ring-width, 3px) solid
+        var(--war-transfer-focus-ring-color, var(--_accent));
+      outline-offset: var(--war-transfer-focus-ring-offset, -3px);
+    }
+    .item[data-entering] {
+      animation: war-transfer-fade var(--war-transfer-motion-duration, 150ms)
+        var(--war-transfer-motion-easing, ease) both;
+      animation-delay: calc(
+        var(--_i, 0) * var(--war-transfer-motion-stagger, 20ms)
+      );
+    }
+    .root[data-animation='slide'] .item[data-entering] {
+      animation-name: war-transfer-slide;
+    }
+    .root[data-animation='scale'] .item[data-entering] {
+      animation-name: war-transfer-scale;
+    }
+    @keyframes war-transfer-fade {
+      from {
+        opacity: 0;
+      }
+      to {
+        opacity: 1;
+      }
+    }
+    @keyframes war-transfer-slide {
+      from {
+        opacity: 0;
+        transform: translateX(-0.5rem);
+      }
+      to {
+        opacity: 1;
+        transform: none;
+      }
+    }
+    @keyframes war-transfer-scale {
+      from {
+        opacity: 0;
+        transform: scale(0.9);
+      }
+      to {
+        opacity: 1;
+        transform: none;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .item[data-entering] {
+        animation-duration: var(--war-transfer-motion-reduced-duration, 0ms);
+        transform: none;
+      }
+    }
+    :host([reduced-motion='always']) .item[data-entering] {
+      transform: none;
+    }
+    .icon {
+      inline-size: var(--war-transfer-icon-size, 1em);
+      color: inherit;
+    }
     .live {
       position: absolute;
       inline-size: 1px;
@@ -530,4 +725,9 @@ export const transferListStyles = [
       }
     }
   `,
+];
+
+export const transferListStyles = [
+  transferStructuralStyles,
+  ...transferThemeStyles,
 ];
