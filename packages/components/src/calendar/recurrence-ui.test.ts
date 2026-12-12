@@ -105,3 +105,22 @@ describe('recurrence editor model (CALE-A10-F17)', () => {
     expect(m.calendarValidateRecurrenceForm(f).map((e) => e.field).sort()).toEqual(['count', 'interval', 'weekdays']);
   });
 });
+
+describe('floating and all-day recurrence (CALE-A10-F23)', () => {
+  it('expands all-day series by date and matches EXDATE as dates', async () => {
+    const m = await import('./recurrence-ui.js');
+    const days = m.calendarAllDayOccurrences('FREQ=DAILY;COUNT=5', '2026-03-01', '2026-03-01', '2026-03-31', ['2026-03-03']);
+    expect(days).toEqual(['2026-03-01', '2026-03-02', '2026-03-04', '2026-03-05']);
+  });
+  it('floating occurrences keep the wall time and export without TZID or Z', async () => {
+    const m = await import('./recurrence-ui.js');
+    const series: CalendarSeries = { id: 'f', start: new Date(2026, 2, 2, 12), duration: 3_600_000, rrule: 'FREQ=DAILY;COUNT=3', title: 'Lunch' };
+    const occ = m.calendarFloatingOccurrences(series, new Date(2026, 2, 1), new Date(2026, 2, 31));
+    expect(occ.map((o) => o.start.getHours())).toEqual([12, 12, 12]);
+    expect(occ.every((o) => o.isFloating)).toBe(true);
+    const ics = m.calendarFloatingToIcs(series);
+    expect(ics).toContain('DTSTART:20260302T120000');
+    expect(ics).not.toMatch(/TZID|\d{6}Z/);
+    expect(m.calendarFloatingToIcs(series, true)).toContain('DTSTART;VALUE=DATE:20260302');
+  });
+});

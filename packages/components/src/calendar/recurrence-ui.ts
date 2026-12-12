@@ -1,5 +1,6 @@
 import {
   calendarEditAll,
+  calendarConvertWall,
   calendarExpandRRule,
   calendarFormatRRule,
   calendarParseRRule,
@@ -279,4 +280,50 @@ export function calendarRecurrencePreview(rrule: string, start: Date, count: num
   const { rule } = calendarParseRRule(rrule);
   if (!rule) return [];
   return calendarExpandRRule(rule, start, { from: start, to: new Date(start.getFullYear() + 200, 0, 1), limit: Math.max(0, count) });
+}
+
+const p2 = (n: number): string => String(n).padStart(2, '0');
+const isoDay = (d: Date): string => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
+const parseIsoDay = (s: string): Date => {
+  const [y, m, d] = s.split('-').map(Number) as [number, number, number];
+  return new Date(y, m - 1, d);
+};
+
+/**
+ * All-day series expand by date only: no time-zone conversion, and EXDATE values are dates.
+ * Returns `YYYY-MM-DD` strings for the window `[from, to)`.
+ */
+export function calendarAllDayOccurrences(rrule: string, startDay: string, from: string, to: string, exdates: readonly string[] = [], limit = 1000): string[] {
+  const { rule } = calendarParseRRule(rrule);
+  if (!rule) return [];
+  const skip = new Set(exdates);
+  return calendarExpandRRule(rule, parseIsoDay(startDay), { from: parseIsoDay(from), to: parseIsoDay(to), limit })
+    .map(isoDay)
+    .filter((d) => !skip.has(d) && d < to);
+}
+
+export interface CalendarFloatingOccurrence {
+  start: Date;
+  /** Floating and all-day occurrences keep their wall time in every display zone. */
+  isFloating: true;
+}
+
+/** Floating occurrences: the wall-clock fields are returned unchanged whatever the display zone. */
+export function calendarFloatingOccurrences(series: CalendarSeries, from: Date, to: Date): CalendarFloatingOccurrence[] {
+  const { rule } = calendarParseRRule(series.rrule);
+  if (!rule) return [];
+  return calendarExpandRRule(rule, series.start, { from, to, limit: 1000, exdates: series.exdates ?? [] }).map((start) => ({ start, isFloating: true as const }));
+}
+
+const wall = (d: Date): string => `${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}T${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}`;
+const dateOnly = (d: Date): string => `${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}`;
+
+/** iCalendar for a floating or all-day series: no TZID and no Z suffix; all-day uses VALUE=DATE. */
+export function calendarFloatingToIcs(series: CalendarSeries, allDay = false): string {
+  const fmt = allDay ? dateOnly : wall;
+  const prop = (name: string, value: Date): string => (allDay ? `${name};VALUE=DATE:${fmt(value)}` : `${name}:${fmt(value)}`);
+  const lines = ['BEGIN:VEVENT', `UID:${series.id}`, prop('DTSTART', series.start), prop('DTEND', new Date(series.start.getTime() + (allDay ? Math.max(series.duration, 86_400_000) : series.duration))), `SUMMARY:${series.title ?? ''}`, `RRULE:${series.rrule}`];
+  for (const d of series.exdates ?? []) lines.push(prop('EXDATE', d));
+  lines.push('END:VEVENT');
+  return lines.join('\r\n');
 }
