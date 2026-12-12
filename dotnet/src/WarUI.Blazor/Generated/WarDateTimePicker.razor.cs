@@ -136,7 +136,27 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public JsonElement? ShowNowButton { get; set; }
     [Parameter] public string? NowLabel { get; set; }
     [Parameter] public string? NowRounding { get; set; }
-    [Parameter] public string? TimeView { get; set; }
+    [Parameter] public JsonElement? TimeView { get; set; }
+    [Parameter] public JsonElement? TimeViews { get; set; }
+    [Parameter] public bool? ShowViewToggle { get; set; }
+    [Parameter] public bool? TimeViewControlled { get; set; }
+    [Parameter] public JsonElement? RenderSlot { get; set; }
+    [Parameter] public JsonElement? SlotClassName { get; set; }
+    [Parameter] public JsonElement? GetOptionLabel { get; set; }
+    [Parameter] public JsonElement? SlotMeta { get; set; }
+    [Parameter] public double? TypeaheadTimeout { get; set; }
+    [Parameter] public double? PageSize { get; set; }
+    [Parameter] public bool? WrapNavigation { get; set; }
+    [Parameter] public bool? ClockAutoAdvance { get; set; }
+    [Parameter] public bool? ClockInnerRing { get; set; }
+    [Parameter] public bool? ClockDrag { get; set; }
+    [Parameter] public string? DragSnap { get; set; }
+    [Parameter] public double? StepperRepeatDelay { get; set; }
+    [Parameter] public double? StepperRepeatRate { get; set; }
+    [Parameter] public bool? StepperWrap { get; set; }
+    [Parameter] public bool? StepperCarry { get; set; }
+    [Parameter] public string? NowTimeZone { get; set; }
+    [Parameter] public string? NowFallback { get; set; }
     [Parameter] public double? ListInterval { get; set; }
     [Parameter] public string? ListStart { get; set; }
     [Parameter] public string? ListEnd { get; set; }
@@ -465,7 +485,21 @@ public partial class WarDateTimePicker : IAsyncDisposable
         ["millisecond-step"] = MillisecondStep,
         ["now-label"] = NowLabel,
         ["now-rounding"] = NowRounding,
-        ["time-view"] = TimeView,
+        ["show-view-toggle"] = ShowViewToggle,
+        ["time-view-controlled"] = TimeViewControlled,
+        ["typeahead-timeout"] = TypeaheadTimeout,
+        ["page-size"] = PageSize,
+        ["wrap-navigation"] = WrapNavigation,
+        ["clock-auto-advance"] = ClockAutoAdvance,
+        ["clock-inner-ring"] = ClockInnerRing,
+        ["clock-drag"] = ClockDrag,
+        ["drag-snap"] = DragSnap,
+        ["stepper-repeat-delay"] = StepperRepeatDelay,
+        ["stepper-repeat-rate"] = StepperRepeatRate,
+        ["stepper-wrap"] = StepperWrap,
+        ["stepper-carry"] = StepperCarry,
+        ["now-time-zone"] = NowTimeZone,
+        ["now-fallback"] = NowFallback,
         ["list-interval"] = ListInterval,
         ["list-start"] = ListStart,
         ["list-end"] = ListEnd,
@@ -703,6 +737,26 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["nowLabel"] = NowLabel,
             ["nowRounding"] = NowRounding,
             ["timeView"] = TimeView,
+            ["timeViews"] = TimeViews,
+            ["showViewToggle"] = ShowViewToggle,
+            ["timeViewControlled"] = TimeViewControlled,
+            ["renderSlot"] = RenderSlot,
+            ["slotClassName"] = SlotClassName,
+            ["getOptionLabel"] = GetOptionLabel,
+            ["slotMeta"] = SlotMeta,
+            ["typeaheadTimeout"] = TypeaheadTimeout,
+            ["pageSize"] = PageSize,
+            ["wrapNavigation"] = WrapNavigation,
+            ["clockAutoAdvance"] = ClockAutoAdvance,
+            ["clockInnerRing"] = ClockInnerRing,
+            ["clockDrag"] = ClockDrag,
+            ["dragSnap"] = DragSnap,
+            ["stepperRepeatDelay"] = StepperRepeatDelay,
+            ["stepperRepeatRate"] = StepperRepeatRate,
+            ["stepperWrap"] = StepperWrap,
+            ["stepperCarry"] = StepperCarry,
+            ["nowTimeZone"] = NowTimeZone,
+            ["nowFallback"] = NowFallback,
             ["listInterval"] = ListInterval,
             ["listStart"] = ListStart,
             ["listEnd"] = ListEnd,

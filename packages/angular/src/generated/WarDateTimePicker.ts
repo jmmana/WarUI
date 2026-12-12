@@ -31,8 +31,11 @@ import type {
   WarDateTimePickerReversePolicy,
   WarDateTimePickerSelection,
   WarDateTimePickerShorthands,
+  WarDateTimePickerSlotContent,
+  WarDateTimePickerSlotContext,
   WarDateTimePickerStepRounding,
   WarDateTimePickerTimeUnit,
+  WarDateTimePickerTimeView,
   WarDateTimePickerValidator,
   WarDateTimePickerValueMode,
   WarDateTimePickerYearRange,
@@ -190,7 +193,31 @@ type NativeElement = HTMLElement & {
   showNowButton?: boolean | undefined;
   nowLabel?: string | undefined;
   nowRounding?: 'none' | 'step';
-  timeView?: 'columns' | 'list';
+  timeView?: WarDateTimePickerTimeView;
+  timeViews?: WarDateTimePickerTimeView[] | undefined;
+  showViewToggle?: boolean;
+  timeViewControlled?: boolean;
+  renderSlot?:
+    | ((context: WarDateTimePickerSlotContext) => WarDateTimePickerSlotContent)
+    | undefined;
+  slotClassName?:
+    ((context: WarDateTimePickerSlotContext) => string) | undefined;
+  getOptionLabel?:
+    ((context: WarDateTimePickerSlotContext) => string) | undefined;
+  slotMeta?: Record<string, unknown> | undefined;
+  typeaheadTimeout?: number;
+  pageSize?: number;
+  wrapNavigation?: boolean;
+  clockAutoAdvance?: boolean;
+  clockInnerRing?: boolean;
+  clockDrag?: boolean;
+  dragSnap?: 'step' | 'label';
+  stepperRepeatDelay?: number;
+  stepperRepeatRate?: number;
+  stepperWrap?: boolean;
+  stepperCarry?: boolean;
+  nowTimeZone?: string | undefined;
+  nowFallback?: 'none' | 'nearest';
   listInterval?: number;
   listStart?: string | undefined;
   listEnd?: string | undefined;
@@ -670,7 +697,34 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly showNowButton = input<boolean | undefined>();
   readonly nowLabel = input<string | undefined>();
   readonly nowRounding = input<'none' | 'step'>();
-  readonly timeView = input<'columns' | 'list'>();
+  readonly timeView = input<WarDateTimePickerTimeView>();
+  readonly timeViews = input<WarDateTimePickerTimeView[] | undefined>();
+  readonly showViewToggle = input<boolean>();
+  readonly timeViewControlled = input<boolean>();
+  readonly renderSlot = input<
+    | ((context: WarDateTimePickerSlotContext) => WarDateTimePickerSlotContent)
+    | undefined
+  >();
+  readonly slotClassName = input<
+    ((context: WarDateTimePickerSlotContext) => string) | undefined
+  >();
+  readonly getOptionLabel = input<
+    ((context: WarDateTimePickerSlotContext) => string) | undefined
+  >();
+  readonly slotMeta = input<Record<string, unknown> | undefined>();
+  readonly typeaheadTimeout = input<number>();
+  readonly pageSize = input<number>();
+  readonly wrapNavigation = input<boolean>();
+  readonly clockAutoAdvance = input<boolean>();
+  readonly clockInnerRing = input<boolean>();
+  readonly clockDrag = input<boolean>();
+  readonly dragSnap = input<'step' | 'label'>();
+  readonly stepperRepeatDelay = input<number>();
+  readonly stepperRepeatRate = input<number>();
+  readonly stepperWrap = input<boolean>();
+  readonly stepperCarry = input<boolean>();
+  readonly nowTimeZone = input<string | undefined>();
+  readonly nowFallback = input<'none' | 'nearest'>();
   readonly listInterval = input<number>();
   readonly listStart = input<string | undefined>();
   readonly listEnd = input<string | undefined>();
@@ -1305,6 +1359,51 @@ export class WarDateTimePicker implements ControlValueAccessor {
       if (nowRounding !== undefined) control.nowRounding = nowRounding;
       const timeView = this.timeView();
       if (timeView !== undefined) control.timeView = timeView;
+      const timeViews = this.timeViews();
+      if (timeViews !== undefined) control.timeViews = timeViews;
+      const showViewToggle = this.showViewToggle();
+      if (showViewToggle !== undefined) control.showViewToggle = showViewToggle;
+      const timeViewControlled = this.timeViewControlled();
+      if (timeViewControlled !== undefined)
+        control.timeViewControlled = timeViewControlled;
+      const renderSlot = this.renderSlot();
+      if (renderSlot !== undefined) control.renderSlot = renderSlot;
+      const slotClassName = this.slotClassName();
+      if (slotClassName !== undefined) control.slotClassName = slotClassName;
+      const getOptionLabel = this.getOptionLabel();
+      if (getOptionLabel !== undefined) control.getOptionLabel = getOptionLabel;
+      const slotMeta = this.slotMeta();
+      if (slotMeta !== undefined) control.slotMeta = slotMeta;
+      const typeaheadTimeout = this.typeaheadTimeout();
+      if (typeaheadTimeout !== undefined)
+        control.typeaheadTimeout = typeaheadTimeout;
+      const pageSize = this.pageSize();
+      if (pageSize !== undefined) control.pageSize = pageSize;
+      const wrapNavigation = this.wrapNavigation();
+      if (wrapNavigation !== undefined) control.wrapNavigation = wrapNavigation;
+      const clockAutoAdvance = this.clockAutoAdvance();
+      if (clockAutoAdvance !== undefined)
+        control.clockAutoAdvance = clockAutoAdvance;
+      const clockInnerRing = this.clockInnerRing();
+      if (clockInnerRing !== undefined) control.clockInnerRing = clockInnerRing;
+      const clockDrag = this.clockDrag();
+      if (clockDrag !== undefined) control.clockDrag = clockDrag;
+      const dragSnap = this.dragSnap();
+      if (dragSnap !== undefined) control.dragSnap = dragSnap;
+      const stepperRepeatDelay = this.stepperRepeatDelay();
+      if (stepperRepeatDelay !== undefined)
+        control.stepperRepeatDelay = stepperRepeatDelay;
+      const stepperRepeatRate = this.stepperRepeatRate();
+      if (stepperRepeatRate !== undefined)
+        control.stepperRepeatRate = stepperRepeatRate;
+      const stepperWrap = this.stepperWrap();
+      if (stepperWrap !== undefined) control.stepperWrap = stepperWrap;
+      const stepperCarry = this.stepperCarry();
+      if (stepperCarry !== undefined) control.stepperCarry = stepperCarry;
+      const nowTimeZone = this.nowTimeZone();
+      if (nowTimeZone !== undefined) control.nowTimeZone = nowTimeZone;
+      const nowFallback = this.nowFallback();
+      if (nowFallback !== undefined) control.nowFallback = nowFallback;
       const listInterval = this.listInterval();
       if (listInterval !== undefined) control.listInterval = listInterval;
       const listStart = this.listStart();

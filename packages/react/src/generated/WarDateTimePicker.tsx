@@ -22,8 +22,11 @@ import type {
   WarDateTimePickerReversePolicy,
   WarDateTimePickerSelection,
   WarDateTimePickerShorthands,
+  WarDateTimePickerSlotContent,
+  WarDateTimePickerSlotContext,
   WarDateTimePickerStepRounding,
   WarDateTimePickerTimeUnit,
+  WarDateTimePickerTimeView,
   WarDateTimePickerValidator,
   WarDateTimePickerValueMode,
   WarDateTimePickerYearRange,
@@ -189,7 +192,31 @@ type NativeElement = HTMLElement & {
   showNowButton?: boolean | undefined;
   nowLabel?: string | undefined;
   nowRounding?: 'none' | 'step';
-  timeView?: 'columns' | 'list';
+  timeView?: WarDateTimePickerTimeView;
+  timeViews?: WarDateTimePickerTimeView[] | undefined;
+  showViewToggle?: boolean;
+  timeViewControlled?: boolean;
+  renderSlot?:
+    | ((context: WarDateTimePickerSlotContext) => WarDateTimePickerSlotContent)
+    | undefined;
+  slotClassName?:
+    ((context: WarDateTimePickerSlotContext) => string) | undefined;
+  getOptionLabel?:
+    ((context: WarDateTimePickerSlotContext) => string) | undefined;
+  slotMeta?: Record<string, unknown> | undefined;
+  typeaheadTimeout?: number;
+  pageSize?: number;
+  wrapNavigation?: boolean;
+  clockAutoAdvance?: boolean;
+  clockInnerRing?: boolean;
+  clockDrag?: boolean;
+  dragSnap?: 'step' | 'label';
+  stepperRepeatDelay?: number;
+  stepperRepeatRate?: number;
+  stepperWrap?: boolean;
+  stepperCarry?: boolean;
+  nowTimeZone?: string | undefined;
+  nowFallback?: 'none' | 'nearest';
   listInterval?: number;
   listStart?: string | undefined;
   listEnd?: string | undefined;
@@ -571,6 +598,26 @@ export interface WarDateTimePickerProps extends Omit<
   | 'nowLabel'
   | 'nowRounding'
   | 'timeView'
+  | 'timeViews'
+  | 'showViewToggle'
+  | 'timeViewControlled'
+  | 'renderSlot'
+  | 'slotClassName'
+  | 'getOptionLabel'
+  | 'slotMeta'
+  | 'typeaheadTimeout'
+  | 'pageSize'
+  | 'wrapNavigation'
+  | 'clockAutoAdvance'
+  | 'clockInnerRing'
+  | 'clockDrag'
+  | 'dragSnap'
+  | 'stepperRepeatDelay'
+  | 'stepperRepeatRate'
+  | 'stepperWrap'
+  | 'stepperCarry'
+  | 'nowTimeZone'
+  | 'nowFallback'
   | 'listInterval'
   | 'listStart'
   | 'listEnd'
@@ -966,7 +1013,31 @@ export interface WarDateTimePickerProps extends Omit<
   showNowButton?: boolean | undefined;
   nowLabel?: string | undefined;
   nowRounding?: 'none' | 'step';
-  timeView?: 'columns' | 'list';
+  timeView?: WarDateTimePickerTimeView;
+  timeViews?: WarDateTimePickerTimeView[] | undefined;
+  showViewToggle?: boolean;
+  timeViewControlled?: boolean;
+  renderSlot?:
+    | ((context: WarDateTimePickerSlotContext) => WarDateTimePickerSlotContent)
+    | undefined;
+  slotClassName?:
+    ((context: WarDateTimePickerSlotContext) => string) | undefined;
+  getOptionLabel?:
+    ((context: WarDateTimePickerSlotContext) => string) | undefined;
+  slotMeta?: Record<string, unknown> | undefined;
+  typeaheadTimeout?: number;
+  pageSize?: number;
+  wrapNavigation?: boolean;
+  clockAutoAdvance?: boolean;
+  clockInnerRing?: boolean;
+  clockDrag?: boolean;
+  dragSnap?: 'step' | 'label';
+  stepperRepeatDelay?: number;
+  stepperRepeatRate?: number;
+  stepperWrap?: boolean;
+  stepperCarry?: boolean;
+  nowTimeZone?: string | undefined;
+  nowFallback?: 'none' | 'nearest';
   listInterval?: number;
   listStart?: string | undefined;
   listEnd?: string | undefined;
@@ -1413,6 +1484,26 @@ export const WarDateTimePicker = forwardRef<
     nowLabel,
     nowRounding,
     timeView,
+    timeViews,
+    showViewToggle,
+    timeViewControlled,
+    renderSlot,
+    slotClassName,
+    getOptionLabel,
+    slotMeta,
+    typeaheadTimeout,
+    pageSize,
+    wrapNavigation,
+    clockAutoAdvance,
+    clockInnerRing,
+    clockDrag,
+    dragSnap,
+    stepperRepeatDelay,
+    stepperRepeatRate,
+    stepperWrap,
+    stepperCarry,
+    nowTimeZone,
+    nowFallback,
     listInterval,
     listStart,
     listEnd,
@@ -1811,6 +1902,31 @@ export const WarDateTimePicker = forwardRef<
     if (nowLabel !== undefined) node.nowLabel = nowLabel;
     if (nowRounding !== undefined) node.nowRounding = nowRounding;
     if (timeView !== undefined) node.timeView = timeView;
+    if (timeViews !== undefined) node.timeViews = timeViews;
+    if (showViewToggle !== undefined) node.showViewToggle = showViewToggle;
+    if (timeViewControlled !== undefined)
+      node.timeViewControlled = timeViewControlled;
+    if (renderSlot !== undefined) node.renderSlot = renderSlot;
+    if (slotClassName !== undefined) node.slotClassName = slotClassName;
+    if (getOptionLabel !== undefined) node.getOptionLabel = getOptionLabel;
+    if (slotMeta !== undefined) node.slotMeta = slotMeta;
+    if (typeaheadTimeout !== undefined)
+      node.typeaheadTimeout = typeaheadTimeout;
+    if (pageSize !== undefined) node.pageSize = pageSize;
+    if (wrapNavigation !== undefined) node.wrapNavigation = wrapNavigation;
+    if (clockAutoAdvance !== undefined)
+      node.clockAutoAdvance = clockAutoAdvance;
+    if (clockInnerRing !== undefined) node.clockInnerRing = clockInnerRing;
+    if (clockDrag !== undefined) node.clockDrag = clockDrag;
+    if (dragSnap !== undefined) node.dragSnap = dragSnap;
+    if (stepperRepeatDelay !== undefined)
+      node.stepperRepeatDelay = stepperRepeatDelay;
+    if (stepperRepeatRate !== undefined)
+      node.stepperRepeatRate = stepperRepeatRate;
+    if (stepperWrap !== undefined) node.stepperWrap = stepperWrap;
+    if (stepperCarry !== undefined) node.stepperCarry = stepperCarry;
+    if (nowTimeZone !== undefined) node.nowTimeZone = nowTimeZone;
+    if (nowFallback !== undefined) node.nowFallback = nowFallback;
     if (listInterval !== undefined) node.listInterval = listInterval;
     if (listStart !== undefined) node.listStart = listStart;
     if (listEnd !== undefined) node.listEnd = listEnd;

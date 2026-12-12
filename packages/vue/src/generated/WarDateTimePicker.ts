@@ -20,8 +20,11 @@ import type {
   WarDateTimePickerReversePolicy,
   WarDateTimePickerSelection,
   WarDateTimePickerShorthands,
+  WarDateTimePickerSlotContent,
+  WarDateTimePickerSlotContext,
   WarDateTimePickerStepRounding,
   WarDateTimePickerTimeUnit,
+  WarDateTimePickerTimeView,
   WarDateTimePickerValidator,
   WarDateTimePickerValueMode,
   WarDateTimePickerYearRange,
@@ -185,7 +188,31 @@ type NativeElement = HTMLElement & {
   showNowButton?: boolean | undefined;
   nowLabel?: string | undefined;
   nowRounding?: 'none' | 'step';
-  timeView?: 'columns' | 'list';
+  timeView?: WarDateTimePickerTimeView;
+  timeViews?: WarDateTimePickerTimeView[] | undefined;
+  showViewToggle?: boolean;
+  timeViewControlled?: boolean;
+  renderSlot?:
+    | ((context: WarDateTimePickerSlotContext) => WarDateTimePickerSlotContent)
+    | undefined;
+  slotClassName?:
+    ((context: WarDateTimePickerSlotContext) => string) | undefined;
+  getOptionLabel?:
+    ((context: WarDateTimePickerSlotContext) => string) | undefined;
+  slotMeta?: Record<string, unknown> | undefined;
+  typeaheadTimeout?: number;
+  pageSize?: number;
+  wrapNavigation?: boolean;
+  clockAutoAdvance?: boolean;
+  clockInnerRing?: boolean;
+  clockDrag?: boolean;
+  dragSnap?: 'step' | 'label';
+  stepperRepeatDelay?: number;
+  stepperRepeatRate?: number;
+  stepperWrap?: boolean;
+  stepperCarry?: boolean;
+  nowTimeZone?: string | undefined;
+  nowFallback?: 'none' | 'nearest';
   listInterval?: number;
   listStart?: string | undefined;
   listEnd?: string | undefined;
@@ -739,7 +766,48 @@ export const WarDateTimePicker = defineComponent({
     showNowButton: { type: null as unknown as PropType<boolean | undefined> },
     nowLabel: { type: null as unknown as PropType<string | undefined> },
     nowRounding: { type: null as unknown as PropType<'none' | 'step'> },
-    timeView: { type: null as unknown as PropType<'columns' | 'list'> },
+    timeView: { type: null as unknown as PropType<WarDateTimePickerTimeView> },
+    timeViews: {
+      type: null as unknown as PropType<
+        WarDateTimePickerTimeView[] | undefined
+      >,
+    },
+    showViewToggle: { type: Boolean, default: undefined },
+    timeViewControlled: { type: Boolean, default: undefined },
+    renderSlot: {
+      type: null as unknown as PropType<
+        | ((
+            context: WarDateTimePickerSlotContext,
+          ) => WarDateTimePickerSlotContent)
+        | undefined
+      >,
+    },
+    slotClassName: {
+      type: null as unknown as PropType<
+        ((context: WarDateTimePickerSlotContext) => string) | undefined
+      >,
+    },
+    getOptionLabel: {
+      type: null as unknown as PropType<
+        ((context: WarDateTimePickerSlotContext) => string) | undefined
+      >,
+    },
+    slotMeta: {
+      type: null as unknown as PropType<Record<string, unknown> | undefined>,
+    },
+    typeaheadTimeout: Number,
+    pageSize: Number,
+    wrapNavigation: { type: Boolean, default: undefined },
+    clockAutoAdvance: { type: Boolean, default: undefined },
+    clockInnerRing: { type: Boolean, default: undefined },
+    clockDrag: { type: Boolean, default: undefined },
+    dragSnap: { type: null as unknown as PropType<'step' | 'label'> },
+    stepperRepeatDelay: Number,
+    stepperRepeatRate: Number,
+    stepperWrap: { type: Boolean, default: undefined },
+    stepperCarry: { type: Boolean, default: undefined },
+    nowTimeZone: { type: null as unknown as PropType<string | undefined> },
+    nowFallback: { type: null as unknown as PropType<'none' | 'nearest'> },
     listInterval: Number,
     listStart: { type: null as unknown as PropType<string | undefined> },
     listEnd: { type: null as unknown as PropType<string | undefined> },
@@ -1577,6 +1645,40 @@ export const WarDateTimePicker = defineComponent({
         if (props.nowRounding !== undefined)
           node.nowRounding = props.nowRounding;
         if (props.timeView !== undefined) node.timeView = props.timeView;
+        if (props.timeViews !== undefined) node.timeViews = props.timeViews;
+        if (props.showViewToggle !== undefined)
+          node.showViewToggle = props.showViewToggle;
+        if (props.timeViewControlled !== undefined)
+          node.timeViewControlled = props.timeViewControlled;
+        if (props.renderSlot !== undefined) node.renderSlot = props.renderSlot;
+        if (props.slotClassName !== undefined)
+          node.slotClassName = props.slotClassName;
+        if (props.getOptionLabel !== undefined)
+          node.getOptionLabel = props.getOptionLabel;
+        if (props.slotMeta !== undefined) node.slotMeta = props.slotMeta;
+        if (props.typeaheadTimeout !== undefined)
+          node.typeaheadTimeout = props.typeaheadTimeout;
+        if (props.pageSize !== undefined) node.pageSize = props.pageSize;
+        if (props.wrapNavigation !== undefined)
+          node.wrapNavigation = props.wrapNavigation;
+        if (props.clockAutoAdvance !== undefined)
+          node.clockAutoAdvance = props.clockAutoAdvance;
+        if (props.clockInnerRing !== undefined)
+          node.clockInnerRing = props.clockInnerRing;
+        if (props.clockDrag !== undefined) node.clockDrag = props.clockDrag;
+        if (props.dragSnap !== undefined) node.dragSnap = props.dragSnap;
+        if (props.stepperRepeatDelay !== undefined)
+          node.stepperRepeatDelay = props.stepperRepeatDelay;
+        if (props.stepperRepeatRate !== undefined)
+          node.stepperRepeatRate = props.stepperRepeatRate;
+        if (props.stepperWrap !== undefined)
+          node.stepperWrap = props.stepperWrap;
+        if (props.stepperCarry !== undefined)
+          node.stepperCarry = props.stepperCarry;
+        if (props.nowTimeZone !== undefined)
+          node.nowTimeZone = props.nowTimeZone;
+        if (props.nowFallback !== undefined)
+          node.nowFallback = props.nowFallback;
         if (props.listInterval !== undefined)
           node.listInterval = props.listInterval;
         if (props.listStart !== undefined) node.listStart = props.listStart;

@@ -49,6 +49,7 @@ import {
 } from '@warlockcode/warui-core';
 import {
   OverlayController,
+  type OverlayCloseReason,
   type OverlayOptions,
 } from '../../controllers/overlay/overlay-controller.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
@@ -192,6 +193,14 @@ import {
   type WarDateTimePickerValidator,
 } from './validation.js';
 import { extraStyles } from './extra-styles.js';
+import { timePanelStyles } from './time-panel-styles.js';
+import { TimePanelController } from './time-panel-controller.js';
+import type { TimeParts } from './time-panel.js';
+import type {
+  WarDateTimePickerSlotContext,
+  WarDateTimePickerSlotContent,
+  WarDateTimePickerTimeView,
+} from './time-panel.js';
 
 export type { WarDateTimePickerPreset, WarDateTimePickerMessages };
 export type {
@@ -478,6 +487,26 @@ export class WarDateTimePicker extends WarElement {
     listStart: { attribute: 'list-start' },
     listEnd: { attribute: 'list-end' },
     durationFrom: { attribute: 'duration-from' },
+    typeaheadTimeout: { type: Number, attribute: 'typeahead-timeout' },
+    pageSize: { type: Number, attribute: 'page-size' },
+    wrapNavigation: { type: Boolean, attribute: 'wrap-navigation' },
+    clockAutoAdvance: { type: Boolean, attribute: 'clock-auto-advance' },
+    clockInnerRing: { type: Boolean, attribute: 'clock-inner-ring' },
+    clockDrag: { type: Boolean, attribute: 'clock-drag' },
+    dragSnap: { attribute: 'drag-snap' },
+    stepperRepeatDelay: { type: Number, attribute: 'stepper-repeat-delay' },
+    stepperRepeatRate: { type: Number, attribute: 'stepper-repeat-rate' },
+    stepperWrap: { type: Boolean, attribute: 'stepper-wrap' },
+    stepperCarry: { type: Boolean, attribute: 'stepper-carry' },
+    nowTimeZone: { attribute: 'now-time-zone' },
+    nowFallback: { attribute: 'now-fallback' },
+    timeViews: { attribute: false },
+    showViewToggle: { type: Boolean, attribute: 'show-view-toggle' },
+    timeViewControlled: { type: Boolean, attribute: 'time-view-controlled' },
+    renderSlot: { attribute: false },
+    slotClassName: { attribute: false },
+    getOptionLabel: { attribute: false },
+    slotMeta: { attribute: false },
     timePanelPosition: { attribute: 'time-panel-position' },
     showChips: { type: Boolean, attribute: 'show-chips' },
     chipLimit: { type: Number, attribute: 'chip-limit' },
@@ -1031,6 +1060,7 @@ export class WarDateTimePicker extends WarElement {
       }
     `,
     extraStyles,
+    timePanelStyles,
     extraPickerStyles,
     cellContentStyles,
     themeStyles,
@@ -1198,7 +1228,50 @@ export class WarDateTimePicker extends WarElement {
   /** `step` snaps Now to the minute (or second) step. */
   declare nowRounding: 'none' | 'step';
   /** Time panel as scrolling columns or a single list of slots. */
-  declare timeView: 'columns' | 'list';
+  declare timeView: WarDateTimePickerTimeView;
+  /** The views the time panel can show; the toggle cycles through them. */
+  declare timeViews: WarDateTimePickerTimeView[] | undefined;
+  /** Shows the view toggle when more than one view is allowed. */
+  declare showViewToggle: boolean;
+  /** The toggle only reports the wish; the host changes `timeView`. */
+  declare timeViewControlled: boolean;
+  /** Custom content of a time slot in the list view. */
+  declare renderSlot:
+    | ((context: WarDateTimePickerSlotContext) => WarDateTimePickerSlotContent)
+    | undefined;
+  /** Extra class names for a time slot; state attributes are untouched. */
+  declare slotClassName:
+    ((context: WarDateTimePickerSlotContext) => string) | undefined;
+  /** Accessible name of a time slot; defaults to the time. */
+  declare getOptionLabel:
+    ((context: WarDateTimePickerSlotContext) => string) | undefined;
+  /** Data handed to the slot callbacks, keyed by `HH:mm`. */
+  declare slotMeta: Record<string, unknown> | undefined;
+  /** Milliseconds a typed digit sequence in a column stays one search. */
+  declare typeaheadTimeout: number;
+  /** Options moved by PageUp and PageDown in a column. */
+  declare pageSize: number;
+  /** Arrow keys wrap from the last option to the first in a column. */
+  declare wrapNavigation: boolean;
+  /** The clock moves on to minutes (then seconds) after a pick. */
+  declare clockAutoAdvance: boolean;
+  /** A 24-hour clock shows 13-00 on an inner ring. */
+  declare clockInnerRing: boolean;
+  /** The clock hand can be dragged. */
+  declare clockDrag: boolean;
+  /** Dragging snaps to the step or to the five-unit labels. */
+  declare dragSnap: 'step' | 'label';
+  declare stepperRepeatDelay: number;
+  declare stepperRepeatRate: number;
+  /** Stepper buttons wrap at the bounds instead of stopping. */
+  declare stepperWrap: boolean;
+  /** A minute or second rolling over moves the hour. */
+  declare stepperCarry: boolean;
+  /** IANA zone whose wall clock the Now button reads; the display zone when unset. */
+  declare nowTimeZone: string | undefined;
+  /** `nearest` moves a blocked Now to the closest allowed time; `none` disables the button. */
+  declare nowFallback: 'none' | 'nearest';
+  declare private timePanel: TimePanelController;
   /** Minutes between slots of the `list` time view. */
   declare listInterval: number;
   declare listStart: string | undefined;
@@ -1513,6 +1586,21 @@ export class WarDateTimePicker extends WarElement {
     this.nowRounding = 'none';
     this.timeView = 'columns';
     this.listInterval = 30;
+    this.typeaheadTimeout = 800;
+    this.pageSize = 10;
+    this.wrapNavigation = false;
+    this.clockAutoAdvance = true;
+    this.clockInnerRing = false;
+    this.clockDrag = true;
+    this.dragSnap = 'step';
+    this.stepperRepeatDelay = 500;
+    this.stepperRepeatRate = 150;
+    this.stepperWrap = false;
+    this.stepperCarry = false;
+    this.nowFallback = 'none';
+    this.showViewToggle = true;
+    this.timeViewControlled = false;
+    this.timePanel = new TimePanelController(this.panelHost());
     this.timePanelPosition = 'end';
     this.autoAdvanceToTime = true;
     this.showInput = false;
@@ -3341,7 +3429,7 @@ export class WarDateTimePicker extends WarElement {
           ? html`<button
               type="button"
               part="now-button"
-              ?disabled=${this.locked}
+              ?disabled=${this.locked || this.nowTarget() === undefined}
               @click=${() => {
                 this.chooseNow();
               }}
@@ -3608,8 +3696,63 @@ export class WarDateTimePicker extends WarElement {
     }, wait + 50);
   }
 
+  /** What the time panel controller reads from and writes to this picker. */
+  private panelHost() {
+    const wallTime = (): TimeParts | undefined => {
+      const sel = this.draft ?? this.selectedWall();
+      if (sel === undefined) return undefined;
+      const t = wallParts(sel);
+      return { hour: t.hour, minute: t.minute, second: t.second };
+    };
+    return {
+      get root() {
+        return null;
+      },
+      hostElement: this as HTMLElement,
+      parts: wallTime,
+      hourCycle: () => (this.hourCycle === 'h12' ? 'h12' : 'h23'),
+      withSeconds: () => this.withSeconds,
+      steps: () => ({
+        hour: Math.max(1, this.hourStep),
+        minute: Math.max(1, this.minuteStep ?? 1),
+        second: Math.max(1, this.secondStep),
+      }),
+      locked: () => this.locked,
+      periods: () => dayPeriods(this.formatLocale),
+      blocked: (unit: 'hour' | 'minute' | 'second', value: number) =>
+        this.timeBlocked(unit, value),
+      pick: (part: 'hour' | 'minute' | 'second', value: number) => {
+        this.pickTime(part, value);
+      },
+      pickParts: (parts: TimeParts) => {
+        this.pickTime('hour', parts.hour, parts);
+      },
+      digits: (text: string) => this.digits(text),
+      emit: (name: string, detail: unknown) => {
+        this.emit(name, detail);
+      },
+      update: () => {
+        this.requestUpdate();
+      },
+      options: () => ({
+        typeaheadTimeout: this.typeaheadTimeout,
+        pageSize: this.pageSize,
+        wrapNavigation: this.wrapNavigation,
+        clockAutoAdvance: this.clockAutoAdvance,
+        clockInnerRing: this.clockInnerRing,
+        clockDrag: this.clockDrag,
+        dragSnap: this.dragSnap,
+        stepperRepeatDelay: this.stepperRepeatDelay,
+        stepperRepeatRate: this.stepperRepeatRate,
+        stepperWrap: this.stepperWrap,
+        stepperCarry: this.stepperCarry,
+      }),
+    };
+  }
+
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    this.timePanel.dispose();
     this.scrollCleanup?.();
     this.scrollCleanup = undefined;
     this.dirObserver?.disconnect();
@@ -3808,6 +3951,7 @@ export class WarDateTimePicker extends WarElement {
   }
 
   private wasOpen = false;
+  private closeReason: string | undefined;
 
   private reportOpen(): void {
     if (this.open === this.wasOpen) return;
@@ -3946,6 +4090,7 @@ export class WarDateTimePicker extends WarElement {
     )
       this.zones.changed(changed.get('displayTimeZone'));
     this.asyncCheck.run(this.selectedDay(), this.asyncValidator);
+    this.syncTimeSlots(changed);
     this.toggleAttribute('data-validating', this.asyncCheck.pending);
     this.loadPack();
     this.readUrl();
@@ -4027,7 +4172,12 @@ export class WarDateTimePicker extends WarElement {
       !this.native &&
       this.resolvedVariant === 'mobile';
     if (wantPopup && !this.popup.isOpen) this.popup.open();
-    if (!wantPopup && this.popup.isOpen) this.popup.close('api');
+    if (!wantPopup && this.popup.isOpen) {
+      this.popup.close(
+        (this.closeReason as OverlayCloseReason | undefined) ?? 'api',
+      );
+      this.closeReason = undefined;
+    }
     if (wantSheet && !this.sheet.isOpen) this.sheet.open();
     if (!wantSheet && this.sheet.isOpen) this.sheet.close('api');
   }
@@ -4051,7 +4201,37 @@ export class WarDateTimePicker extends WarElement {
     )
       return;
     if (options.commit === false) this.model?.revert();
+    this.closeReason = options.reason ?? 'api';
     this.open = false;
+  }
+
+  /** Closes the panel and tells listeners why. */
+  close(reason = 'api'): void {
+    this.hide({ reason });
+  }
+
+  /** Scrolls a time into view in the open time panel without choosing it. */
+  scrollToTime(time: string): boolean {
+    const [h, m] = time.split(':').map(Number);
+    if (h === undefined || m === undefined || Number.isNaN(h + m)) return false;
+    const pad = (n: number): string => String(n).padStart(2, '0');
+    const target =
+      this.renderRoot.querySelector<HTMLElement>(
+        `[data-slot="${pad(h)}:${pad(m)}"]`,
+      ) ??
+      [
+        ...this.renderRoot.querySelectorAll<HTMLElement>(
+          '[aria-label=Hours] [role=option]',
+        ),
+      ].find((o) => o.textContent.trim() === pad(h));
+    target?.scrollIntoView?.({ block: 'center' });
+    return target !== undefined;
+  }
+
+  /** The time waiting for OK in confirm mode, as HH:mm:ss, or null. */
+  getPendingValue(): string | null {
+    if (this.draft === undefined) return null;
+    return new Date(this.draft).toISOString().slice(11, 19);
   }
 
   /** True while the panel is showing. */
@@ -5791,6 +5971,7 @@ export class WarDateTimePicker extends WarElement {
   private pickTime(
     part: 'hour' | 'minute' | 'second' | 'millisecond',
     value: number,
+    all?: TimeParts,
   ): void {
     if (this.locked) return;
     const model = this.api('time');
@@ -5803,6 +5984,7 @@ export class WarDateTimePicker extends WarElement {
       millisecond:
         base === undefined || !this.showMilliseconds ? 0 : t.millisecond,
       [part]: value,
+      ...(all ?? {}),
     };
     if (this.commitMode === 'confirm') {
       const day = startOfDay(base ?? this.nowWall());
@@ -5819,16 +6001,20 @@ export class WarDateTimePicker extends WarElement {
   }
 
   private readonly onConfirm = (): void => {
+    this.emit('accept', { value: this.getPendingValue() });
+    this.closeReason = 'accept';
     if (this.draft !== undefined) this.applyWall(this.draft, 'selection');
     this.draft = undefined;
     this.editing = undefined;
     this.refresh();
-    this.hide();
+    this.hide({ reason: 'accept' });
   };
 
   private readonly onCancel = (): void => {
+    this.emit('cancel', { value: this.getPendingValue() });
+    this.closeReason = 'cancel';
     this.draft = undefined;
-    this.hide();
+    this.hide({ reason: 'cancel' });
   };
 
   private headerText(month: number): string {
@@ -6695,7 +6881,92 @@ export class WarDateTimePicker extends WarElement {
     return timeOptionBlocked(at.getTime(), unit, this.constraints());
   }
 
+  /** Centres the selected slot when the list opens and warns about controls inside custom slots. */
+  private syncTimeSlots(changed: PropertyValues<this>): void {
+    if (this.timeView !== 'list') return;
+    if (changed.has('open') || changed.has('timeView') || !this.hasUpdated)
+      this.renderRoot
+        .querySelector<HTMLElement>('[data-slot][data-selected]')
+        ?.scrollIntoView?.({ block: 'center' });
+    if (
+      this.renderSlot &&
+      this.renderRoot.querySelector(
+        '[data-slot] :is(button, a, input, select, textarea, [tabindex])',
+      )
+    )
+      this.warnOnce(
+        'slot-interactive',
+        'WarDateTimePicker: renderSlot content must not contain interactive elements; the slot itself is the option.',
+      );
+  }
+
+  private effectiveTimeViews(): WarDateTimePickerTimeView[] {
+    const known = ['columns', 'list', 'clock', 'stepper'];
+    const given = this.timeViews;
+    if (given === undefined) return [];
+    const valid = given.filter((v) => known.includes(v));
+    if (valid.length === 0) {
+      this.warnOnce(
+        'time-views',
+        'WarDateTimePicker: timeViews is empty or has no known view; using ["columns"].',
+      );
+      return ['columns'];
+    }
+    return valid;
+  }
+
+  /** Switches the time panel view; a controlled picker only reports it. */
+  setTimeView(view: WarDateTimePickerTimeView): void {
+    const views = this.effectiveTimeViews();
+    if (views.length > 0 && !views.includes(view)) return;
+    const previousView = this.timeView;
+    if (view === previousView) return;
+    this.emit('time-view-change', { view, previousView });
+    if (this.timeViewControlled) return;
+    this.timeView = view;
+    void this.updateComplete.then(() => {
+      this.renderRoot
+        .querySelector<HTMLElement>(
+          '[part=time] [aria-selected=true], [part=clock-hour], [part=stepper-input]',
+        )
+        ?.focus();
+    });
+  }
+
   private renderTime() {
+    const views = this.effectiveTimeViews();
+    const shown =
+      views.length > 0 && !views.includes(this.timeView)
+        ? (views[0] as WarDateTimePickerTimeView)
+        : this.timeView;
+    const toggle =
+      views.length > 1 && this.showViewToggle
+        ? html`<div
+            class="view-toggle"
+            part="view-toggle"
+            role="group"
+            aria-label="Time view"
+          >
+            ${views.map(
+              (v) =>
+                html`<button
+                  type="button"
+                  part="view-button"
+                  data-view=${v}
+                  aria-pressed=${v === shown ? 'true' : 'false'}
+                  @click=${() => {
+                    this.setTimeView(v);
+                  }}
+                >
+                  ${v}
+                </button>`,
+            )}
+          </div>`
+        : nothing;
+    return html`${toggle}${this.renderTimeView(shown)}`;
+  }
+
+  private renderTimeView(view: WarDateTimePickerTimeView) {
     const sel = this.draft ?? this.selectedWall();
     const t = sel === undefined ? undefined : wallParts(sel);
     const h12 = this.hourCycle === 'h12';
@@ -6735,8 +7006,16 @@ export class WarDateTimePicker extends WarElement {
     }));
     const pm = t !== undefined && t.hour >= 12;
     const periods = dayPeriods(this.formatLocale);
-    if (this.timeView === 'list') return this.renderSlots(t);
-    return html`<div class="time" part="time" role="group" aria-label="Time">
+    if (view === 'list') return this.renderSlots(t);
+    if (view === 'clock') return this.timePanel.clock();
+    if (view === 'stepper') return this.timePanel.stepper();
+    return html`<div
+      class="time"
+      part="time"
+      role="group"
+      aria-label="Time"
+      @keydown=${this.timePanel.onColumnKey}
+    >
       ${this.column(
         'Hours',
         hours,
@@ -6825,23 +7104,43 @@ export class WarDateTimePicker extends WarElement {
         ${slots.map((slot) => {
           const selected = t?.hour === slot.hour && t.minute === slot.minute;
           const text = `${pad(slot.hour)}:${pad(slot.minute)}`;
+          const disabled =
+            this.locked || this.slotBlocked(slot.hour, slot.minute);
+          const context: WarDateTimePickerSlotContext = {
+            time: text,
+            hour: slot.hour,
+            minute: slot.minute,
+            selected,
+            disabled,
+            active:
+              this.shadowRoot?.activeElement?.getAttribute('data-slot') ===
+              text,
+            meta: this.slotMeta?.[text],
+          };
+          const custom = this.renderSlot?.(context);
           return html`<button
             type="button"
             role="option"
             data-slot=${text}
+            class=${this.slotClassName?.(context) ?? ''}
+            aria-label=${ifDefined(this.getOptionLabel?.(context))}
             aria-selected=${selected ? 'true' : 'false'}
             ?data-selected=${selected}
-            ?disabled=${this.locked || this.slotBlocked(slot.hour, slot.minute)}
+            ?disabled=${disabled}
             @click=${() => {
               this.pickSlot(slot.hour, slot.minute);
             }}
           >
-            ${text}${
-              from === undefined
-                ? nothing
-                : html` <span part="slot-duration"
-                    >(${durationLabel(slot.minutes - from)})</span
-                  >`
+            ${
+              custom !== undefined
+                ? custom
+                : html`${text}${
+                    from === undefined
+                      ? nothing
+                      : html` <span part="slot-duration"
+                          >(${durationLabel(slot.minutes - from, this.formatLocale)})</span
+                        >`
+                  }`
             }
           </button>`;
         })}
@@ -6907,9 +7206,12 @@ export class WarDateTimePicker extends WarElement {
     </ul>`;
   }
 
-  private chooseNow(): void {
-    if (this.locked) return;
-    let wall = this.nowWall();
+  /** The time Now would pick, or undefined when it is blocked and has no fallback. */
+  private nowTarget(): number | undefined {
+    const instant = this.now?.() ?? Date.now();
+    let wall = this.nowTimeZone
+      ? instantToWall(instant, resolveZone(this.nowTimeZone))
+      : this.nowWall();
     if (this.nowRounding === 'step')
       wall = snapWall(
         wall,
@@ -6919,6 +7221,27 @@ export class WarDateTimePicker extends WarElement {
         },
         this.stepRounding,
       );
+    const blocked = (w: number): boolean => {
+      const t = wallParts(w);
+      return this.slotBlocked(t.hour, t.minute);
+    };
+    if (!blocked(wall)) return wall;
+    if (this.nowFallback !== 'nearest') return undefined;
+    const size = Math.max(1, this.minuteStep ?? 1) * 60_000;
+    const day = startOfDay(wall);
+    for (let i = 1; i <= (24 * 60 * 60_000) / size; i++)
+      for (const dir of [-1, 1]) {
+        const w = wall + dir * i * size;
+        if (w >= day && w < day + DAY_MS && !blocked(w)) return w;
+      }
+    return undefined;
+  }
+
+  private chooseNow(): void {
+    if (this.locked) return;
+    const wall = this.nowTarget();
+    if (wall === undefined) return;
+    this.emit('now', { wall });
     if (this.commitMode === 'confirm') {
       this.draft = wall;
       return;
