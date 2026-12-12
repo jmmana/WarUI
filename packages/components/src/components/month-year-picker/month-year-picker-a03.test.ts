@@ -64,4 +64,28 @@ describe('WarMonthYearPicker A03 — Multiple and Discrete Selection', () => {
     const scalar = await makeMulti({ defaultMultiValue: '2025-07' });
     expect(scalar.getSelection()).toEqual([{ year: 2025, month: 7 }]);
   });
+
+  it('MONT-A03-F02 Toggle a month on and off by clicking', async () => {
+    const el = await makeMulti({
+      defaultMultiValue: ['2025-02', '2025-05'],
+      toggleOnReselect: true,
+    });
+    // Selected cells show non-colour checkmark indicator
+    expect(multiCell(el, '2025-02')?.querySelector('.myp-cell-check')?.textContent).toBe('✓');
+
+    let changes = 0;
+    el.addEventListener('war-selection-change', () => changes++);
+    multiCell(el, '2025-02')?.click();
+    await el.updateComplete;
+    expect(changes).toBe(1);
+    expect(el.getSelection()).toEqual([{ year: 2025, month: 5 }]);
+
+    // toggleOnReselect=false does not deselect or emit
+    el.toggleOnReselect = false;
+    await el.updateComplete;
+    multiCell(el, '2025-05')?.click();
+    await el.updateComplete;
+    expect(changes).toBe(1);
+    expect(el.getSelection()).toEqual([{ year: 2025, month: 5 }]);
+  });
 });
