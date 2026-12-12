@@ -67,7 +67,22 @@ export type MdBlock = { line: number; end: number } & (
   | { t: 'frontmatter'; format: 'yaml' | 'toml'; v: string }
 );
 
+/** Per-extension options; an extension is enabled by giving options unless `enabled` is false. */
+export interface MdExtOptionMap {
+  strikethrough: { singleTilde: boolean };
+}
+
+export type MdExtensionConfig = {
+  [K in keyof MdExtOptionMap]?:
+    boolean | (Partial<MdExtOptionMap[K]> & { enabled?: boolean });
+} & Partial<Record<MdExtensionName, boolean | { enabled?: boolean }>>;
+
+export const mdDefaultOptions: MdExtOptionMap = {
+  strikethrough: { singleTilde: false },
+};
+
 export interface MdDialect {
+  options: MdExtOptionMap;
   tables: boolean;
   strikethrough: boolean;
   taskLists: boolean;
@@ -86,6 +101,7 @@ export interface MdDialect {
 export type MdPreset = 'commonmark' | 'gfm' | 'extended';
 
 const OFF: MdDialect = {
+  options: mdDefaultOptions,
   tables: false,
   strikethrough: false,
   taskLists: false,
@@ -112,6 +128,7 @@ export const mdPresets: Record<MdPreset, MdDialect> = {
     footnotes: true,
   },
   extended: {
+    options: mdDefaultOptions,
     tables: true,
     strikethrough: true,
     taskLists: true,
@@ -167,12 +184,30 @@ export const mdExtensionNames = [
 ] as const;
 export type MdExtensionName = (typeof mdExtensionNames)[number];
 
+/** Resolution order: the preset, then explicit overrides, then per-extension options. */
 export function mdResolveDialect(
   preset: MdPreset | string | undefined,
   overrides: Partial<MdDialect> | undefined,
+  extensions?: MdExtensionConfig,
 ): MdDialect {
   const base = mdPresets[mdPresetName(preset) ?? 'commonmark'];
-  return { ...base, ...overrides };
+  const out: MdDialect = {
+    ...base,
+    ...overrides,
+    options: { ...base.options, ...overrides?.options },
+  };
+  const flags = out as unknown as Record<string, unknown>;
+  const options = out.options as unknown as Record<string, object>;
+  for (const [name, value] of Object.entries(extensions ?? {})) {
+    if (!(mdExtensionNames as readonly string[]).includes(name)) continue;
+    if (typeof value === 'boolean') flags[name] = value;
+    else if (value && typeof value === 'object') {
+      const { enabled, ...rest } = value as { enabled?: boolean };
+      flags[name] = enabled ?? true;
+      if (name in options) options[name] = { ...options[name], ...rest };
+    }
+  }
+  return out;
 }
 
 const FENCE = /^( {0,3})(`{3,}|~{3,})\s*(.*)$/;
@@ -1120,6 +1155,15 @@ function inlineRun(src: string, doc: MdDocument, depth: number): MdInline[] {
     if (ch === '*' || ch === '_' || (ch === '~' && doc.dialect.strikethrough)) {
       let run = 1;
       while (src[i + run] === ch) run++;
+      if (
+        ch === '~' &&
+        (run > 2 ||
+          (run === 1 && !doc.dialect.options.strikethrough.singleTilde))
+      ) {
+        buf += ch.repeat(run);
+        i += run;
+        continue;
+      }
       const before = src[i - 1];
       const after = src[i + run];
       const leftFlank =
@@ -1256,7 +1300,7 @@ function resolveEmphasis(nodes: MdInline[], delims: Delim[]): MdInline[] {
       for (; oi >= 0; oi--) {
         const o = live[oi]!;
         if (o.ch !== closer.ch || !o.open || o.count <= 0) continue;
-        if (closer.ch === '~' && (o.count < 2 || closer.count < 2)) continue;
+        if (closer.ch === '~' && o.count !== closer.count) continue;
         if (
           closer.ch !== '~' &&
           (o.close || closer.open) &&
@@ -1269,7 +1313,11 @@ function resolveEmphasis(nodes: MdInline[], delims: Delim[]): MdInline[] {
       if (oi < 0) break;
       const opener = live[oi]!;
       const use =
-        closer.ch === '~' ? 2 : opener.count >= 2 && closer.count >= 2 ? 2 : 1;
+        closer.ch === '~'
+          ? closer.count
+          : opener.count >= 2 && closer.count >= 2
+            ? 2
+            : 1;
       const from = list.indexOf(opener.node);
       const to = list.indexOf(closer.node);
       const inner = list.splice(from + 1, to - from - 1);

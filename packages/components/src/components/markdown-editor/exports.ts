@@ -7,6 +7,8 @@ export {
   type WarMarkdownEditorDialect,
   type WarMarkdownEditorDialectPreset,
   type WarMarkdownEditorExtensionName,
+  type WarMarkdownEditorExtensionOptions,
+  type WarMarkdownEditorExtensions,
   type WarMarkdownEditorHtmlPolicy,
   type WarMarkdownEditorResolvedDialect,
   type WarMarkdownEditorKeyBindings,

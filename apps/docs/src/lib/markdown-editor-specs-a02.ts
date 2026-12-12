@@ -49,4 +49,23 @@ export const markdownSpecsA02: Record<string, MarkdownSpec> = {
       events: ['war-dialectchange'],
     },
   ],
+  'MARK-A02-F03': [
+    'GFM Strikethrough',
+    'Double-tilde spans render as <del>. Single-tilde spans render as <del> only when the single-tilde option is on. Escaped tildes always stay literal.',
+    {
+      value: '~~double~~, ~single~ and \\\\~~escaped\\\\~~ tildes.\n',
+      props: { mode: 'split' },
+      actions: {
+        'Single tilde on': (e) => {
+          e.extensions = { strikethrough: { singleTilde: true } };
+        },
+        'Single tilde off': (e) => {
+          e.extensions = undefined;
+        },
+        'Strikethrough off': (e) => {
+          e.extensions = { strikethrough: false };
+        },
+      },
+    },
+  ],
 };

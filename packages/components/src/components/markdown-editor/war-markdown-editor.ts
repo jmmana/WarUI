@@ -18,7 +18,9 @@ import {
   type MdBlock,
   type MdDialect,
   type MdDocument,
+  type MdExtensionConfig,
   type MdExtensionName,
+  type MdExtOptionMap,
   type MdPreset,
   mdExtensionNames,
   mdPresetName,
@@ -55,7 +57,10 @@ export interface WarMarkdownEditorResolvedDialect {
   preset: WarMarkdownEditorDialectPreset;
   extensions: Record<WarMarkdownEditorExtensionName, boolean>;
   enabled: WarMarkdownEditorExtensionName[];
+  options: MdExtOptionMap;
 }
+export type WarMarkdownEditorExtensions = MdExtensionConfig;
+export type WarMarkdownEditorExtensionOptions = MdExtOptionMap;
 
 export interface WarMarkdownEditorChangeDetail {
   value: string;
@@ -203,6 +208,7 @@ export class WarMarkdownEditor extends WarElement {
     unsupportedSyntaxStrategy: { attribute: 'unsupported-syntax-strategy' },
     dialect: { attribute: 'dialect' },
     dialectOptions: { attribute: false },
+    extensions: { attribute: false },
     htmlPolicy: { attribute: 'html-policy' },
     sanitize: { type: Boolean },
     linkBase: { attribute: 'link-base' },
@@ -260,6 +266,8 @@ export class WarMarkdownEditor extends WarElement {
   declare unsupportedSyntaxStrategy: 'raw-block' | 'read-only-island';
   declare dialect: WarMarkdownEditorDialectPreset | (string & {});
   declare dialectOptions: Partial<WarMarkdownEditorDialect> | undefined;
+  /** Per-extension switches and options applied on top of the preset. */
+  declare extensions: WarMarkdownEditorExtensions | undefined;
   declare htmlPolicy: WarMarkdownEditorHtmlPolicy;
   declare sanitize: boolean;
   declare linkBase: string;
@@ -348,6 +356,7 @@ export class WarMarkdownEditor extends WarElement {
     this.unsupportedSyntaxStrategy = 'raw-block';
     this.dialect = 'gfm';
     this.dialectOptions = undefined;
+    this.extensions = undefined;
     this.htmlPolicy = 'escape';
     this.sanitize = true;
     this.linkBase = '';
@@ -472,7 +481,11 @@ export class WarMarkdownEditor extends WarElement {
   }
 
   #dialect(): MdDialect {
-    return mdResolveDialect(this.presetName, this.dialectOptions);
+    return mdResolveDialect(
+      this.presetName,
+      this.dialectOptions,
+      this.extensions,
+    );
   }
 
   #warnedPreset: unknown;
@@ -490,7 +503,7 @@ export class WarMarkdownEditor extends WarElement {
   }
 
   #dialectKey(): string {
-    return `${this.presetName}|${JSON.stringify(this.dialectOptions ?? {})}`;
+    return `${this.presetName}|${JSON.stringify(this.dialectOptions ?? {})}|${JSON.stringify(this.extensions ?? {})}`;
   }
 
   /** The named presets and the extensions each one enables. */
@@ -526,6 +539,7 @@ export class WarMarkdownEditor extends WarElement {
       preset: this.presetName,
       extensions,
       enabled: mdExtensionNames.filter((n) => extensions[n]),
+      options: resolved.options,
     };
   }
 

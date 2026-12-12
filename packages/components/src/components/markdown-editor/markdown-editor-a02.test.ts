@@ -111,3 +111,40 @@ test('MARK-A02-F02 presets bundle exact extension sets, resolve case-insensitive
   expect(el.getDialect().extensions.tables).toBe(false);
   expect(el.getDialect().preset).toBe('gfm');
 });
+
+test('MARK-A02-F03 double tildes strike through, single tildes only when enabled, runs of three or more never do', async () => {
+  const el = await mdMake({
+    dialect: 'gfm',
+    defaultValue: '~~double~~ ~single~ \\~~esc\\~~',
+  });
+  let html = el.getHtml();
+  expect(html).toContain('<del>double</del>');
+  expect(html).toContain('~single~');
+  expect(html).toContain('~~esc~~');
+  expect(html).not.toContain('<del>single');
+  el.extensions = { strikethrough: { singleTilde: true } };
+  await el.updateComplete;
+  html = el.getHtml();
+  expect(html).toContain('<del>single</del>');
+  expect(html).toContain('<del>double</del>');
+  expect(el.getDialect().options.strikethrough.singleTilde).toBe(true);
+  el.extensions = undefined;
+  el.setValue('~~~three~~~ and ~~ a~~');
+  await el.updateComplete;
+  expect(el.getHtml()).not.toContain('<del>');
+  el.setValue('~~**bold** in~~ **a ~~b~~ c** `~~code~~` ~~open');
+  await el.updateComplete;
+  html = el.getHtml();
+  expect(html).toContain('<del><strong>bold</strong> in</del>');
+  expect(html).toContain('<strong>a <del>b</del> c</strong>');
+  expect(html).toContain('<code>~~code~~</code>');
+  expect(html).toContain('~~open');
+  el.extensions = { strikethrough: false };
+  await el.updateComplete;
+  expect(el.getHtml()).not.toContain('<del>');
+  expect(el.getHtml()).toContain('~~');
+  el.dialect = 'commonmark';
+  el.extensions = undefined;
+  await el.updateComplete;
+  expect(el.getHtml()).toContain('~~b~~');
+});
