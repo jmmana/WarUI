@@ -282,4 +282,50 @@ describe('WarMonthYearPicker A01 — Core Selection Modes', () => {
     await el.updateComplete;
     expect(pickerCells(el)[0]?.querySelector('.myp-cell-hint')?.textContent).toBe('Jan');
   });
+
+  it('MONT-A01-F07 Fiscal year naming convention', async () => {
+    const el = await make({
+      mode: 'fiscal',
+      viewYear: 2026,
+      fiscalYearStartMonth: 7,
+      fiscalYearNaming: 'end',
+      open: true,
+    });
+    // Select P1 of FY2026 (starts Jul 2025)
+    pickerCells(el)[0]?.click();
+    await el.updateComplete;
+    expect(el.getValue()?.fiscalYear).toBe(2026);
+    expect(el.getValue()?.start).toBe('2025-07-01');
+    expect(el.getValue()?.end).toBe('2025-07-31');
+
+    // Switch naming to 'start' -> labelled 2025, start/end dates unchanged
+    el.fiscalYearNaming = 'start';
+    await el.updateComplete;
+    expect(el.getValue()?.fiscalYear).toBe(2025);
+    expect(el.getValue()?.start).toBe('2025-07-01');
+    expect(el.getValue()?.end).toBe('2025-07-31');
+
+    // Custom label formatter
+    el.fiscalYearLabelFormatter = (_fy, startYr, endYr) =>
+      `FY${startYr}/${String(endYr).slice(-2)}`;
+    await el.updateComplete;
+    expect(pickerInput(el)?.value).toBe('FY2025/26 P1');
+
+    // fiscalYearStartMonth=1 produces identical labels for both naming conventions
+    const calA = await make({
+      mode: 'fiscal',
+      viewYear: 2025,
+      fiscalYearStartMonth: 1,
+      fiscalYearNaming: 'end',
+      defaultValue: { mode: 'fiscal', fiscalYear: 2025, fiscalPeriod: 1 },
+    });
+    const calB = await make({
+      mode: 'fiscal',
+      viewYear: 2025,
+      fiscalYearStartMonth: 1,
+      fiscalYearNaming: 'start',
+      defaultValue: { mode: 'fiscal', fiscalYear: 2025, fiscalPeriod: 1 },
+    });
+    expect(pickerInput(calA)?.value).toBe(pickerInput(calB)?.value);
+  });
 });
