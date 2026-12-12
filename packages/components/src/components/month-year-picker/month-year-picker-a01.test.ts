@@ -240,4 +240,46 @@ describe('WarMonthYearPicker A01 — Core Selection Modes', () => {
     expect(valEvents[1]?.start).toBe('2025-07-01');
     expect(valEvents[1]?.end).toBe('2025-12-31');
   });
+
+  it('MONT-A01-F06 Fiscal period selection with configurable fiscal year', async () => {
+    const el = await make({
+      mode: 'fiscal',
+      viewYear: 2026,
+      fiscalYearStartMonth: 7,
+      fiscalGranularity: 'month',
+      open: true,
+    });
+    const cells = pickerCells(el);
+    expect(cells).toHaveLength(12);
+    expect(cells[0]?.querySelector('.myp-cell-hint')?.textContent).toBe('Jul');
+
+    const valEvents: WarMonthYearPickerValue[] = [];
+    el.addEventListener('war-value-change', (e) => {
+      valEvents.push((e as CustomEvent<{ value: WarMonthYearPickerValue }>).detail.value);
+    });
+    cells[0]?.click();
+    await el.updateComplete;
+    expect(valEvents[0]?.fiscalYear).toBe(2026);
+    expect(valEvents[0]?.fiscalPeriod).toBe(1);
+    expect(valEvents[0]?.start).toBe('2025-07-01');
+    expect(valEvents[0]?.end).toBe('2025-07-31');
+
+    // Granularity 'quarter' renders 4 cells
+    el.fiscalGranularity = 'quarter';
+    el.show();
+    await el.updateComplete;
+    expect(pickerCells(el)).toHaveLength(4);
+
+    // Granularity 'half' renders 2 cells
+    el.fiscalGranularity = 'half';
+    await el.updateComplete;
+    expect(pickerCells(el)).toHaveLength(2);
+
+    // fiscalYearStartMonth=1 equals calendar months
+    el.fiscalYearStartMonth = 1;
+    el.fiscalGranularity = 'month';
+    el.viewYear = 2025;
+    await el.updateComplete;
+    expect(pickerCells(el)[0]?.querySelector('.myp-cell-hint')?.textContent).toBe('Jan');
+  });
 });
