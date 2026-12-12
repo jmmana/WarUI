@@ -11,7 +11,10 @@ import {
 import type {
   WarPivotGridA11yOptions,
   WarPivotGridBlankMember,
+  WarPivotGridCalculatedField,
+  WarPivotGridCalculatedItem,
   WarPivotGridDataSource,
+  WarPivotGridExpressionLimits,
   WarPivotGridField,
   WarPivotGridFieldListOptions,
   WarPivotGridGroupingBarOptions,
@@ -22,10 +25,12 @@ import type {
   WarPivotGridLayoutPreset,
   WarPivotGridMemberFilter,
   WarPivotGridMessages,
+  WarPivotGridNullHandling,
   WarPivotGridPreserveState,
   WarPivotGridRecord,
   WarPivotGridResult,
   WarPivotGridValue,
+  WarPivotGridValuesPlacement,
   WarPivotGridWorkerOptions,
 } from '@warlockcode/warui';
 
@@ -58,11 +63,25 @@ type NativeElement = HTMLElement & {
   layoutPersistence?: WarPivotGridLayoutPersistenceOptions | undefined;
   a11y?: WarPivotGridA11yOptions | undefined;
   messages?: WarPivotGridMessages | undefined;
+  valuesPlacement?: WarPivotGridValuesPlacement;
+  valuesPosition?: number | undefined;
+  showValueHeader?: boolean;
+  nullHandling?: WarPivotGridNullHandling | undefined;
+  emptyCellText?: string;
+  errorCellText?: string;
+  numericMode?: 'float' | 'compensated' | 'decimal' | undefined;
+  decimalScale?: number | undefined;
+  calculatedFields?: readonly WarPivotGridCalculatedField[];
+  calculatedItems?: readonly WarPivotGridCalculatedItem[];
+  expressionLimits?: WarPivotGridExpressionLimits | undefined;
+  allowValueFieldConfig?: boolean;
+  allowedAggregates?: readonly string[] | undefined;
   label?: string;
   emptyText?: string;
   loading?: boolean;
   result?: WarPivotGridResult | undefined;
   layoutController?: unknown;
+  dialog?: unknown;
 };
 
 @Component({
@@ -131,11 +150,27 @@ export class WarPivotGrid {
   >();
   readonly a11y = input<WarPivotGridA11yOptions | undefined>();
   readonly messages = input<WarPivotGridMessages | undefined>();
+  readonly valuesPlacement = input<WarPivotGridValuesPlacement>();
+  readonly valuesPosition = input<number | undefined>();
+  readonly showValueHeader = input<boolean>();
+  readonly nullHandling = input<WarPivotGridNullHandling | undefined>();
+  readonly emptyCellText = input<string>();
+  readonly errorCellText = input<string>();
+  readonly numericMode = input<
+    'float' | 'compensated' | 'decimal' | undefined
+  >();
+  readonly decimalScale = input<number | undefined>();
+  readonly calculatedFields = input<readonly WarPivotGridCalculatedField[]>();
+  readonly calculatedItems = input<readonly WarPivotGridCalculatedItem[]>();
+  readonly expressionLimits = input<WarPivotGridExpressionLimits | undefined>();
+  readonly allowValueFieldConfig = input<boolean>();
+  readonly allowedAggregates = input<readonly string[] | undefined>();
   readonly label = input<string>();
   readonly emptyText = input<string>();
   readonly loading = input<boolean>();
   readonly result = input<WarPivotGridResult | undefined>();
   readonly layoutController = input<unknown>();
+  readonly dialog = input<unknown>();
   readonly dataLoaded = output<CustomEvent>();
   readonly schemaInferred = output<CustomEvent>();
   readonly dataQualityIssues = output<CustomEvent>();
@@ -219,6 +254,39 @@ export class WarPivotGrid {
       if (a11y !== undefined) control.a11y = a11y;
       const messages = this.messages();
       if (messages !== undefined) control.messages = messages;
+      const valuesPlacement = this.valuesPlacement();
+      if (valuesPlacement !== undefined)
+        control.valuesPlacement = valuesPlacement;
+      const valuesPosition = this.valuesPosition();
+      if (valuesPosition !== undefined) control.valuesPosition = valuesPosition;
+      const showValueHeader = this.showValueHeader();
+      if (showValueHeader !== undefined)
+        control.showValueHeader = showValueHeader;
+      const nullHandling = this.nullHandling();
+      if (nullHandling !== undefined) control.nullHandling = nullHandling;
+      const emptyCellText = this.emptyCellText();
+      if (emptyCellText !== undefined) control.emptyCellText = emptyCellText;
+      const errorCellText = this.errorCellText();
+      if (errorCellText !== undefined) control.errorCellText = errorCellText;
+      const numericMode = this.numericMode();
+      if (numericMode !== undefined) control.numericMode = numericMode;
+      const decimalScale = this.decimalScale();
+      if (decimalScale !== undefined) control.decimalScale = decimalScale;
+      const calculatedFields = this.calculatedFields();
+      if (calculatedFields !== undefined)
+        control.calculatedFields = calculatedFields;
+      const calculatedItems = this.calculatedItems();
+      if (calculatedItems !== undefined)
+        control.calculatedItems = calculatedItems;
+      const expressionLimits = this.expressionLimits();
+      if (expressionLimits !== undefined)
+        control.expressionLimits = expressionLimits;
+      const allowValueFieldConfig = this.allowValueFieldConfig();
+      if (allowValueFieldConfig !== undefined)
+        control.allowValueFieldConfig = allowValueFieldConfig;
+      const allowedAggregates = this.allowedAggregates();
+      if (allowedAggregates !== undefined)
+        control.allowedAggregates = allowedAggregates;
       const label = this.label();
       if (label !== undefined) control.label = label;
       const emptyText = this.emptyText();
@@ -230,6 +298,8 @@ export class WarPivotGrid {
       const layoutController = this.layoutController();
       if (layoutController !== undefined)
         control.layoutController = layoutController;
+      const dialog = this.dialog();
+      if (dialog !== undefined) control.dialog = dialog;
     });
   }
 

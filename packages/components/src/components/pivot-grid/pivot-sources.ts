@@ -438,6 +438,7 @@ export async function loadProviderResult(
     colTree,
     values: layout.values.map((v) => ({
       field: v.field,
+      id: v.id ?? v.field,
       aggregate: v.aggregate ?? 'sum',
       caption: v.caption ?? v.field,
     })),
@@ -673,7 +674,7 @@ export function handlePivotWorkerMessage(
     });
     const engine = createPivotEngine({ ...msg.config, fields });
     for (const [name, def] of Object.entries(mod?.aggregators ?? {}))
-      engine.registerAggregator(name, def);
+      engine.registerAggregator(name, def, { override: true });
     engine.setData(msg.records);
     engine.setLayout(msg.layout);
     post({ id: msg.id, type: 'result', result: engine.compute() });

@@ -5,7 +5,27 @@ import {
   pivotValueKey,
   type WarPivotGridAggregator,
   type PivotAggregatorOptions,
+  type PivotAddContext,
 } from './pivot-aggregators.js';
+import {
+  PIVOT_ADDITIVE_AGGREGATES,
+  PIVOT_NUMERIC_AGGREGATES,
+  classifyValue,
+  type WarPivotGridNullHandling,
+} from './pivot-values.js';
+import {
+  applyShowValuesAs,
+  type WarPivotGridShowValuesAs,
+} from './pivot-show-as.js';
+import {
+  PivotExprError,
+  evaluateExpression,
+  parseExpression,
+  type PivotExprFunction,
+  type PivotExprFunctionSignature,
+  type PivotExprLimits,
+  type PivotExprNode,
+} from './pivot-expression.js';
 import {
   dateLevelInfo,
   dateMember,
@@ -29,9 +49,40 @@ export const PIVOT_RESULT_VERSION = 1;
 
 export interface WarPivotGridValue {
   field: string;
+  /** Unique id; defaults to the field (a second use gets `field#2`). */
+  id?: string;
   aggregate?: string;
   caption?: string;
   ignoreNulls?: boolean;
+  orderBy?: string;
+  orderDirection?: 'asc' | 'desc';
+  skipNulls?: boolean;
+  caseSensitive?: boolean;
+  medianMode?: 'interpolate' | 'lower' | 'upper';
+  comparer?: (a: unknown, b: unknown) => number;
+  distinctKey?: (value: unknown) => unknown;
+  weightField?: string;
+  zeroWeightResult?: 'empty' | 'zero';
+  excludeNegativeWeights?: boolean;
+  numericMode?: 'float' | 'compensated' | 'decimal';
+  decimalScale?: number;
+  nullHandling?: WarPivotGridNullHandling;
+  totalMode?: 'recompute' | 'rollup' | 'none';
+  grandTotalMode?: 'recompute' | 'rollup' | 'none';
+  rollupAggregate?: string;
+  totalCaption?: string;
+  showValuesAs?: WarPivotGridShowValuesAs;
+  /** Measure scope expression, e.g. `Sum(Margin) / Sum(Revenue)`. */
+  expression?: string;
+}
+
+export interface WarPivotGridCalculatedItem {
+  field: string;
+  name: string;
+  expression: string;
+  position?: 'first' | 'last' | `after:${string}`;
+  includeInTotals?: boolean;
+  hideSourceMembers?: boolean;
 }
 
 export interface WarPivotGridMemberFilter {
@@ -44,6 +95,11 @@ export interface WarPivotGridLayout {
   columns: readonly string[];
   values: readonly WarPivotGridValue[];
   filters?: Readonly<Record<string, WarPivotGridMemberFilter>>;
+  nullHandling?: WarPivotGridNullHandling;
+  numericMode?: 'float' | 'compensated' | 'decimal';
+  decimalScale?: number;
+  calculatedItems?: readonly WarPivotGridCalculatedItem[];
+  expressionLimits?: PivotExprLimits;
 }
 
 export interface WarPivotGridBlankMember {
@@ -80,15 +136,32 @@ export interface PivotAxisNode {
   level: string;
   blank?: boolean;
   children: PivotAxisNode[];
+  /** A calculated item. */
+  calculated?: boolean;
 }
 
 export interface WarPivotGridResult {
   schemaVersion: number;
   rowTree: PivotAxisNode;
   colTree: PivotAxisNode;
-  values: { field: string; aggregate: string; caption: string }[];
-  /** `cells[rowPathKey + '\u0001' + colPathKey][valueIndex]`. */
+  values: {
+    field: string;
+    id: string;
+    aggregate: string;
+    caption: string;
+    totalCaption?: string;
+    weightField?: string;
+    showValuesAs?: string;
+  }[];
+  /** `cells[rowPathKey + '\u0001' + colPathKey][valueIndex]`, as displayed. */
   cells: Record<string, unknown[]>;
+  /** Aggregates before show values as; only present when a field uses it. */
+  raw?: Record<string, unknown[]>;
+  /** Cell states other than a value: `error` (with record indices) or `unsupported`. */
+  errors?: Record<string, Record<number, { kind: string; records: number[] }>>;
+  /** Cells whose total mode is `none`. */
+  blankedTotals?: string[];
+  diagnostics?: string[];
   recordCount: number;
 }
 
@@ -150,6 +223,20 @@ interface LiveNode {
 interface Cell {
   recs: Set<number>;
   states: unknown[];
+  rn: LiveNode;
+  cn: LiveNode;
+}
+interface ValueDef {
+  field: string;
+  id: string;
+  aggregate: string;
+  caption: string;
+  agg: WarPivotGridAggregator;
+  opts: PivotAggregatorOptions;
+  cfg: WarPivotGridValue;
+  nh: WarPivotGridNullHandling | undefined;
+  numericAgg: boolean;
+  ast?: PivotExprNode;
 }
 interface Placement {
   rows: LiveNode[];
@@ -225,9 +312,65 @@ export class PivotEngine {
     if (this.disposed) throw new Error('PivotEngine is disposed');
   }
 
-  registerAggregator(name: string, definition: WarPivotGridAggregator): void {
+  private regVersion = 0;
+  private unregistered = new Set<string>();
+
+  registerAggregator(
+    name: string,
+    definition: WarPivotGridAggregator,
+    options: { override?: boolean } = {},
+  ): void {
     this.live();
-    this.registry.register(name, definition);
+    this.registry.register(name, definition, options);
+    this.unregistered.delete(name);
+    this.regVersion += 1;
+    this.vdCache = undefined;
+    this.emit('aggregateRegistered', { name, label: definition.label ?? name });
+  }
+
+  /** Removes a custom aggregator; fields that use it revert to the default. */
+  unregisterAggregator(name: string): boolean {
+    this.live();
+    const had = this.registry.unregister(name);
+    if (had) {
+      this.unregistered.add(name);
+      this.regVersion += 1;
+      this.vdCache = undefined;
+      this.snapshot = undefined;
+      this.aggKeyLast = '';
+    }
+    return had;
+  }
+
+  aggregatorLabel(name: string): string {
+    return this.registry.get(name)?.label ?? name;
+  }
+
+  registerExpressionFunction(
+    name: string,
+    fn: PivotExprFunction,
+    sig: PivotExprFunctionSignature,
+  ): void {
+    this.live();
+    if (typeof fn !== 'function')
+      throw new Error('Expression function must be a function');
+    const wrapped: PivotExprFunction = (...args) => {
+      const out = fn(...args);
+      if (out && typeof (out as { then?: unknown }).then === 'function')
+        throw new Error(
+          `Expression function "${name}" must not return a Promise`,
+        );
+      return out;
+    };
+    this.exprFunctions[name.toUpperCase()] = { fn: wrapped, sig };
+    this.snapshot = undefined;
+  }
+
+  get customExpressionFunctions(): Record<
+    string,
+    { fn: PivotExprFunction; sig: PivotExprFunctionSignature }
+  > {
+    return this.exprFunctions;
   }
 
   get aggregators(): readonly string[] {
@@ -471,8 +614,26 @@ export class PivotEngine {
       });
     };
     const values = layout.values.filter((v) => {
-      if (!allowed(v.field, 'values')) return false;
-      if (v.aggregate && !this.registry.get(v.aggregate)) {
+      if (!v.expression && !allowed(v.field, 'values')) return false;
+      if (v.aggregate === 'weightedAvg') {
+        const w = v.weightField;
+        const t = w ? this.schema.get(w)?.type : undefined;
+        if (!w || t !== 'number') {
+          rejected.push({
+            field: v.field,
+            area: 'values',
+            reason: !w
+              ? `weightedAvg of "${v.field}" needs a weightField`
+              : `weightField "${w}" of "${v.field}" is missing or not numeric`,
+          });
+          return false;
+        }
+      }
+      if (
+        v.aggregate &&
+        !this.registry.get(v.aggregate) &&
+        !this.unregistered.has(v.aggregate)
+      ) {
         rejected.push({
           field: v.field,
           area: 'values',
@@ -490,8 +651,53 @@ export class PivotEngine {
     };
     for (const r of rejected) this.emit('layoutRejected', r);
     this.snapshot = undefined;
-    this.rebuild();
+    this.vdCache = undefined;
+    const key = this.aggKey();
+    if (key !== this.aggKeyLast || !this.placementsReady) {
+      this.aggKeyLast = key;
+      this.placementsReady = true;
+      this.rebuild();
+    }
     return { rejected };
+  }
+
+  private placementsReady = false;
+
+  /** Everything that changes the aggregates; display options are left out. */
+  private aggKey(): string {
+    const l = this.layout;
+    const id = (f: unknown): number => {
+      let n = this.fnIds.get(f);
+      if (n === undefined) this.fnIds.set(f, (n = this.fnIds.size + 1));
+      return n;
+    };
+    return JSON.stringify(
+      [
+        l.rows,
+        l.columns,
+        l.filters,
+        l.nullHandling,
+        l.numericMode,
+        l.decimalScale,
+        l.expressionLimits,
+        this.regVersion,
+        this.schemaVersion,
+        l.values.map((v) => {
+          const {
+            showValuesAs: _a,
+            totalMode: _b,
+            grandTotalMode: _c,
+            rollupAggregate: _d,
+            totalCaption: _e,
+            caption: _f,
+            ...rest
+          } = v;
+          void [_a, _b, _c, _d, _e, _f];
+          return rest;
+        }),
+      ],
+      (_k, v: unknown) => (typeof v === 'function' ? `fn${id(v)}` : v),
+    );
   }
 
   getLayout(): WarPivotGridLayout {
@@ -509,27 +715,125 @@ export class PivotEngine {
       }));
   }
 
-  private valueDefs(): {
-    field: string;
-    aggregate: string;
-    caption: string;
-    agg: WarPivotGridAggregator;
-    opts: PivotAggregatorOptions;
-  }[] {
-    const defs = this.layout.values.length ? this.layout.values : [];
-    return defs.map((v) => {
+  private vdCache:
+    { layout: WarPivotGridLayout; ver: number; defs: ValueDef[] } | undefined;
+  private errRecs = new Map<string, Set<number>>();
+  private unsafeRecs = new Map<string, Set<number>>();
+  private layoutDiag: string[] = [];
+  private calcLimits: PivotExprLimits = {};
+  private exprFunctions: Record<
+    string,
+    { fn: PivotExprFunction; sig: PivotExprFunctionSignature }
+  > = {};
+  private aggKeyLast = '';
+  private fnIds = new Map<unknown, number>();
+
+  private valueDefs(): ValueDef[] {
+    const c = this.vdCache;
+    if (c && c.layout === this.layout && c.ver === this.schemaVersion)
+      return c.defs;
+    const ids = new Set<string>();
+    const diag: string[] = [];
+    const defs = this.layout.values.map((v): ValueDef => {
       const type = this.schema.get(v.field)?.type;
-      const aggregate = v.aggregate ?? (type === 'number' ? 'sum' : 'count');
+      let aggregate = v.aggregate ?? (type === 'number' ? 'sum' : 'count');
+      if (v.expression) aggregate = 'measure';
+      let agg = v.expression
+        ? this.registry.get('count')
+        : this.registry.get(aggregate);
+      if (!agg) {
+        diag.push(
+          `Unknown aggregate "${aggregate}" for "${v.field}"; using the default`,
+        );
+        aggregate = type === 'number' ? 'sum' : 'count';
+        agg = this.registry.get(aggregate);
+      }
+      let id = v.id ?? v.field;
+      for (let n = 2; ids.has(id); n += 1) id = `${v.id ?? v.field}#${n}`;
+      ids.add(id);
+      const nh = v.nullHandling ?? this.layout.nullHandling;
+      const mode = v.numericMode ?? this.layout.numericMode;
+      const scale = v.decimalScale ?? this.layout.decimalScale;
+      const opts: PivotAggregatorOptions = {
+        ignoreNulls: v.ignoreNulls !== false,
+        ...(v.caseSensitive === undefined
+          ? {}
+          : { caseSensitive: v.caseSensitive }),
+        ...(v.comparer ? { comparer: v.comparer } : {}),
+        ...(v.medianMode ? { medianMode: v.medianMode } : {}),
+        ...(v.skipNulls === undefined ? {} : { skipNulls: v.skipNulls }),
+        ...(v.orderDirection ? { orderDirection: v.orderDirection } : {}),
+        ...(v.zeroWeightResult ? { zeroWeightResult: v.zeroWeightResult } : {}),
+        ...(v.excludeNegativeWeights ? { excludeNegativeWeights: true } : {}),
+        ...(v.distinctKey ? { distinctKey: v.distinctKey } : {}),
+        ...(mode ? { numericMode: mode } : {}),
+        ...(scale === undefined ? {} : { decimalScale: scale }),
+      };
+      let ast: PivotExprNode | undefined;
+      if (v.expression) {
+        try {
+          ast = parseExpression(v.expression, this.layout.expressionLimits);
+        } catch (error) {
+          diag.push(
+            `Expression of "${v.field}": ${String((error as Error).message)}`,
+          );
+        }
+      }
+      const label = (agg as WarPivotGridAggregator).label;
       return {
         field: v.field,
+        id,
         aggregate,
         caption:
           v.caption ??
-          `${this.defs.get(v.field)?.caption ?? v.field}${v.aggregate ? ` (${aggregate})` : ''}`,
-        agg: this.registry.get(aggregate) as WarPivotGridAggregator,
-        opts: { ignoreNulls: v.ignoreNulls !== false },
+          (v.expression
+            ? v.field
+            : `${this.defs.get(v.field)?.caption ?? v.field}${v.aggregate ? ` (${label ?? aggregate})` : ''}`),
+        agg: agg as WarPivotGridAggregator,
+        opts,
+        cfg: v,
+        nh,
+        numericAgg: PIVOT_NUMERIC_AGGREGATES.has(aggregate),
+        ...(ast ? { ast } : {}),
       };
     });
+    this.layoutDiag = diag;
+    this.vdCache = { layout: this.layout, ver: this.schemaVersion, defs };
+    return defs;
+  }
+
+  /** The value of one record for one value field, after the null rules. */
+  private valueOf(i: number, d: ValueDef): unknown {
+    const norm = this.norm[i]?.[d.field] ?? null;
+    if (typeof norm === 'number' && Math.abs(norm) > Number.MAX_SAFE_INTEGER) {
+      let set = this.unsafeRecs.get(d.id);
+      if (!set) this.unsafeRecs.set(d.id, (set = new Set()));
+      set.add(i);
+    }
+    const nh = d.nh;
+    if (!nh) return norm;
+    const rec = this.records[i];
+    const src = this.defs.get(d.field)?.calculate || !rec ? norm : rec[d.field];
+    const c = classifyValue(src, nh, d.numericAgg);
+    if (c.kind === 'ok') return c.value;
+    const t = nh.treatAs ?? 'ignore';
+    if (t === 'zero') return 0;
+    if (t === 'error') {
+      let set = this.errRecs.get(d.id);
+      if (!set) this.errRecs.set(d.id, (set = new Set()));
+      set.add(i);
+    }
+    return null;
+  }
+
+  private ctx(i: number, d: ValueDef): PivotAddContext {
+    const o = d.cfg.orderBy;
+    const w = d.cfg.weightField;
+    return {
+      index: i,
+      ...(o ? { order: this.norm[i]?.[o] } : {}),
+      ...(w ? { weight: this.norm[i]?.[w] } : {}),
+    };
   }
 
   // ------------------------------------------------------------- members
@@ -778,6 +1082,8 @@ export class PivotEngine {
     this.colRoot = this.makeRoot();
     this.cells.clear();
     this.placements.clear();
+    this.errRecs.clear();
+    this.unsafeRecs.clear();
     this.parentChildCache.clear();
     this.rowAxis = this.axisFor(this.layout.rows);
     this.colAxis = this.axisFor(this.layout.columns);
@@ -785,6 +1091,10 @@ export class PivotEngine {
     this.records.forEach((r, i) => r && this.place(i));
     this.stage('aggregate', t);
     this.perf.computes += 1;
+    this.emit('aggregated', {
+      durationMs: now() - t,
+      recordCount: this.placements.size,
+    });
   }
 
   private place(i: number): void {
@@ -798,6 +1108,7 @@ export class PivotEngine {
     for (const n of cols) n.count += 1;
     this.placements.set(i, { rows, cols });
     const defs = this.valueDefs();
+    const vals = defs.map((d) => (d.ast ? null : this.valueOf(i, d)));
     for (const rn of rows)
       for (const cn of cols) {
         const key = `${rn.pk}\u0001${cn.pk}`;
@@ -806,15 +1117,19 @@ export class PivotEngine {
           cell = {
             recs: new Set(),
             states: defs.map((d) => d.agg.init(d.opts)),
+            rn,
+            cn,
           };
           this.cells.set(key, cell);
         }
         cell.recs.add(i);
         defs.forEach((d, vi) => {
+          if (d.ast) return;
           cell.states[vi] = d.agg.add(
             cell.states[vi],
-            this.norm[i]?.[d.field] ?? null,
+            vals[vi],
             d.opts,
+            this.ctx(i, d),
           );
         });
       }
@@ -825,6 +1140,8 @@ export class PivotEngine {
     const p = this.placements.get(i);
     if (!p) return [];
     this.placements.delete(i);
+    for (const set of this.errRecs.values()) set.delete(i);
+    for (const set of this.unsafeRecs.values()) set.delete(i);
     const defs = this.valueDefs();
     const touched: string[] = [];
     for (const rn of p.rows)
@@ -839,7 +1156,8 @@ export class PivotEngine {
           continue;
         }
         defs.forEach((d, vi) => {
-          if (d.agg.remove)
+          if (d.ast) return;
+          if (d.agg.remove && !d.nh)
             cell.states[vi] = d.agg.remove(
               cell.states[vi],
               this.norm[i]?.[d.field] ?? null,
@@ -848,7 +1166,7 @@ export class PivotEngine {
           else {
             let s = d.agg.init(d.opts);
             for (const r of cell.recs)
-              s = d.agg.add(s, this.norm[r]?.[d.field] ?? null, d.opts);
+              s = d.agg.add(s, this.valueOf(r, d), d.opts, this.ctx(r, d));
             cell.states[vi] = s;
           }
         });
@@ -942,6 +1260,11 @@ export class PivotEngine {
     this.snapshot = undefined;
     this.parentChildCache.clear();
     if (full) this.rebuild();
+    else
+      this.emit('aggregated', {
+        durationMs: now() - t,
+        recordCount: this.placements.size,
+      });
     const result: WarPivotGridChangeResult = {
       applied: true,
       issues,
@@ -966,27 +1289,369 @@ export class PivotEngine {
     if (this.snapshot) return this.snapshot;
     const t = now();
     const defs = this.valueDefs();
-    const cells: Record<string, unknown[]> = {};
+    const diagnostics: string[] = [...this.layoutDiag];
+    const errors: NonNullable<WarPivotGridResult['errors']> = {};
+    const markError = (
+      k: string,
+      vi: number,
+      kind: string,
+      records: number[],
+    ) => {
+      (errors[k] ??= {})[vi] = { kind, records };
+    };
+    // raw aggregates
+    const raw = new Map<string, unknown[]>();
     for (const [k, c] of this.cells)
-      cells[k] = defs.map((d, vi) => d.agg.result(c.states[vi], d.opts));
+      raw.set(
+        k,
+        defs.map((d, vi) =>
+          this.cellResult(d, vi, c, k, markError, diagnostics),
+        ),
+      );
+    // total modes
+    const isTotal = (c: Cell) =>
+      c.rn.children.size > 0 || c.cn.children.size > 0;
+    const isGrand = (c: Cell) =>
+      (c.rn === this.rowRoot && c.rn.children.size > 0) ||
+      (c.cn === this.colRoot && c.cn.children.size > 0);
+    const modeOf = (d: ValueDef, c: Cell) =>
+      isGrand(c)
+        ? (d.cfg.grandTotalMode ?? d.cfg.totalMode ?? 'recompute')
+        : (d.cfg.totalMode ?? 'recompute');
+    const memo = new Map<string, unknown>();
+    const effective = (c: Cell, k: string, vi: number): unknown => {
+      const d = defs[vi] as ValueDef;
+      const base = raw.get(k)?.[vi];
+      if (!isTotal(c) || modeOf(d, c) !== 'rollup') return base;
+      const mk = `${k}\u0002${vi}`;
+      if (memo.has(mk)) return memo.get(mk);
+      const kids: [LiveNode, LiveNode][] = c.rn.children.size
+        ? [...c.rn.children.values()].map((n) => [n, c.cn])
+        : [...c.cn.children.values()].map((n) => [c.rn, n]);
+      const agg = this.registry.get(
+        d.cfg.rollupAggregate ?? 'sum',
+      ) as WarPivotGridAggregator;
+      const o: PivotAggregatorOptions = { ignoreNulls: true };
+      let st = agg.init(o);
+      let any = false;
+      for (const [r, cn] of kids) {
+        const ck = `${r.pk}\u0001${cn.pk}`;
+        const cc = this.cells.get(ck);
+        if (!cc) continue;
+        const v = effective(cc, ck, vi);
+        if (v === null || v === undefined) continue;
+        st = agg.add(st, v, o);
+        any = true;
+      }
+      const out = any ? agg.result(st, o) : null;
+      memo.set(mk, out);
+      return out;
+    };
+    const eff = new Map<string, unknown[]>();
+    const blank = new Set<string>();
+    for (const [k, c] of this.cells) {
+      const row = defs.map((d, vi) => {
+        const m = isTotal(c) ? modeOf(d, c) : 'recompute';
+        if (m === 'none') blank.add(`${k}\u0002${vi}`);
+        return effective(c, k, vi);
+      });
+      eff.set(k, row);
+    }
     this.stage('snapshot', t);
     const t2 = now();
+    const rowTree = this.plainTree(this.rowRoot, this.layout.rows);
+    const colTree = this.plainTree(this.colRoot, this.layout.columns);
+    for (const item of this.layout.calculatedItems ?? [])
+      this.calcItem(item, rowTree, colTree, eff, defs, errors, diagnostics);
+    // show values as
+    const anyShow = defs.some(
+      (d) => d.cfg.showValuesAs && d.cfg.showValuesAs.mode !== 'none',
+    );
+    const rawOut: Record<string, unknown[]> = {};
+    if (anyShow) for (const [k, v] of eff) rawOut[k] = [...v];
+    defs.forEach((d, vi) => {
+      const sa = d.cfg.showValuesAs;
+      if (!sa || sa.mode === 'none') return;
+      const input = new Map<string, unknown>();
+      for (const [k, v] of eff) input.set(k, v[vi]);
+      const out = applyShowValuesAs({
+        rowTree,
+        colTree,
+        raw: input,
+        config: sa,
+        additive: PIVOT_ADDITIVE_AGGREGATES.has(d.aggregate),
+      });
+      for (const m of out.diagnostics) diagnostics.push(`${d.id}: ${m}`);
+      for (const [k, v] of eff) v[vi] = out.values.get(k);
+    });
+    const cells: Record<string, unknown[]> = {};
+    for (const [k, v] of eff) {
+      const row = v.map((x, vi) =>
+        blank.has(`${k}\u0002${vi}`) ? undefined : x,
+      );
+      defs.forEach((_d, vi) => {
+        if (errors[k]?.[vi]) row[vi] = undefined;
+      });
+      cells[k] = row;
+    }
+    const blanked = [...blank];
+    // precision
+    defs.forEach((d, vi) => {
+      const unsafe = this.unsafeRecs.get(d.id);
+      const keys: string[] = [];
+      for (const [k, c] of this.cells) {
+        const x = raw.get(k)?.[vi];
+        if (
+          (typeof x === 'number' && Math.abs(x) > Number.MAX_SAFE_INTEGER) ||
+          (unsafe?.size && [...c.recs].some((r) => unsafe.has(r)))
+        )
+          keys.push(k);
+      }
+      if (keys.length)
+        this.emit('precisionWarning', {
+          field: d.field,
+          id: d.id,
+          cells: keys,
+        });
+    });
+    for (const [k, byVi] of Object.entries(errors))
+      for (const [vi, e] of Object.entries(byVi))
+        if (e.kind === 'error')
+          this.emit('cellError', {
+            key: k,
+            valueIndex: Number(vi),
+            field: defs[Number(vi)]?.field,
+            records: e.records,
+          });
     const result: WarPivotGridResult = {
       schemaVersion: PIVOT_RESULT_VERSION,
-      rowTree: this.plainTree(this.rowRoot, this.layout.rows),
-      colTree: this.plainTree(this.colRoot, this.layout.columns),
-      values: defs.map(({ field, aggregate, caption }) => ({
-        field,
-        aggregate,
-        caption,
+      rowTree,
+      colTree,
+      values: defs.map((d) => ({
+        field: d.field,
+        id: d.id,
+        aggregate: d.aggregate,
+        caption: d.caption,
+        ...(d.cfg.totalCaption ? { totalCaption: d.cfg.totalCaption } : {}),
+        ...(d.cfg.weightField ? { weightField: d.cfg.weightField } : {}),
+        ...(d.cfg.showValuesAs && d.cfg.showValuesAs.mode !== 'none'
+          ? { showValuesAs: d.cfg.showValuesAs.mode }
+          : {}),
       })),
       cells,
+      ...(anyShow ? { raw: rawOut } : {}),
+      ...(Object.keys(errors).length ? { errors } : {}),
+      ...(blanked.length ? { blankedTotals: blanked } : {}),
+      ...(diagnostics.length ? { diagnostics } : {}),
       recordCount: this.placements.size,
     };
     this.stage('sort', t2);
     this.snapshot = result;
     this.emit('computed', { recordCount: result.recordCount });
     return result;
+  }
+
+  private cellResult(
+    d: ValueDef,
+    vi: number,
+    c: Cell,
+    k: string,
+    markError: (k: string, vi: number, kind: string, r: number[]) => void,
+    diagnostics: string[],
+  ): unknown {
+    const bad = this.errRecs.get(d.id);
+    if (bad?.size) {
+      const hit = [...c.recs].filter((r) => bad.has(r));
+      if (hit.length) {
+        markError(k, vi, 'error', hit);
+        return undefined;
+      }
+    }
+    try {
+      if (d.ast) return this.measure(d.ast, c);
+      const v = d.agg.result(c.states[vi], d.opts);
+      const t = d.agg.valueType;
+      if (t && t !== 'any' && v !== null && v !== undefined) {
+        const ok = t === 'date' ? v instanceof Date : typeof v === t;
+        if (!ok) {
+          markError(k, vi, 'error', []);
+          diagnostics.push(`"${d.id}" returned ${typeof v}, expected ${t}`);
+          return undefined;
+        }
+      }
+      return v;
+    } catch (error) {
+      markError(k, vi, 'error', []);
+      const msg = `"${d.id}" failed: ${String((error as Error).message)}`;
+      if (!diagnostics.includes(msg)) diagnostics.push(msg);
+      return undefined;
+    }
+  }
+
+  /** Measure scope: evaluates an expression with aggregates over the cell records. */
+  private measure(ast: PivotExprNode, c: Cell): unknown {
+    const col = (field: string): number[] => {
+      const out: number[] = [];
+      for (const r of c.recs) {
+        const v = this.norm[r]?.[field];
+        if (typeof v === 'number' && Number.isFinite(v)) out.push(v);
+      }
+      return out;
+    };
+    try {
+      return evaluateExpression(ast, {
+        ref: () => null,
+        aggregate: (fn, field) => {
+          if (fn === 'COUNT') {
+            let n = 0;
+            for (const r of c.recs) if (this.norm[r]?.[field] != null) n += 1;
+            return n;
+          }
+          const xs = col(field);
+          if (!xs.length) return null;
+          if (fn === 'SUM') return xs.reduce((a, b) => a + b, 0);
+          if (fn === 'AVG') return xs.reduce((a, b) => a + b, 0) / xs.length;
+          return fn === 'MIN' ? Math.min(...xs) : Math.max(...xs);
+        },
+        functions: this.exprFunctions,
+        limits: this.layout.expressionLimits ?? this.calcLimits,
+      });
+    } catch (error) {
+      if (error instanceof PivotExprError) return undefined;
+      throw error;
+    }
+  }
+
+  /** Adds a calculated item to the plain trees and the effective cells. */
+  private calcItem(
+    item: WarPivotGridCalculatedItem,
+    rowTree: PivotAxisNode,
+    colTree: PivotAxisNode,
+    eff: Map<string, unknown[]>,
+    defs: ValueDef[],
+    errors: NonNullable<WarPivotGridResult['errors']>,
+    diagnostics: string[],
+  ): void {
+    let ast: PivotExprNode;
+    try {
+      ast = parseExpression(item.expression, this.layout.expressionLimits);
+    } catch (error) {
+      diagnostics.push(
+        `Calculated item "${item.name}": ${String((error as Error).message)}`,
+      );
+      return;
+    }
+    const all = (t: PivotAxisNode): PivotAxisNode[] => [
+      t,
+      ...t.children.flatMap(all),
+    ];
+    const onRows = all(rowTree).some((n) => n.level === item.field);
+    const onCols = !onRows && all(colTree).some((n) => n.level === item.field);
+    if (!onRows && !onCols) {
+      diagnostics.push(
+        `Calculated item "${item.name}": "${item.field}" is not on an axis`,
+      );
+      return;
+    }
+    const tree = onRows ? rowTree : colTree;
+    const other = all(onRows ? colTree : rowTree);
+    const parents = all(tree).filter((n) =>
+      n.children.some((c) => c.level === item.field),
+    );
+    const nonAdd = new Set([
+      'distinctCount',
+      'median',
+      'variance',
+      'stdev',
+      'varp',
+      'stdevp',
+    ]);
+    for (const parent of parents) {
+      if (
+        parent.children.some(
+          (c) => c.key === item.name || c.label === item.name,
+        )
+      ) {
+        diagnostics.push(
+          `Calculated item "${item.name}" collides with a member of "${item.field}"`,
+        );
+        continue;
+      }
+      const node: PivotAxisNode = {
+        key: item.name,
+        label: item.name,
+        path: [...parent.path, item.name],
+        depth: parent.depth + 1,
+        level: item.field,
+        calculated: true,
+        children: [],
+      };
+      const keyOf = (np: readonly string[], op: readonly string[]) =>
+        onRows ? pivotCellKey(np, op) : pivotCellKey(op, np);
+      const used = new Set<string>();
+      for (const o of other) {
+        const vals = defs.map((d, vi) => {
+          if (nonAdd.has(d.aggregate)) {
+            (errors[keyOf(node.path, o.path)] ??= {})[vi] = {
+              kind: 'unsupported',
+              records: [],
+            };
+            return undefined;
+          }
+          let missing = false;
+          const v = evaluateExpression(ast, {
+            ref: (name) => {
+              const m = parent.children.find(
+                (c) => c.key === name || c.label === name,
+              );
+              if (!m) {
+                missing = true;
+                return null;
+              }
+              used.add(m.key);
+              const x = eff.get(keyOf(m.path, o.path))?.[vi];
+              return x === undefined ? null : x;
+            },
+            functions: this.exprFunctions,
+            limits: this.layout.expressionLimits ?? this.calcLimits,
+          });
+          if (missing) {
+            const msg = `Calculated item "${item.name}" references a missing member`;
+            if (!diagnostics.includes(msg)) diagnostics.push(msg);
+            return undefined;
+          }
+          return v === null ? undefined : v;
+        });
+        if (vals.some((x) => x !== undefined)) {
+          eff.set(keyOf(node.path, o.path), vals);
+          if (item.includeInTotals) {
+            const tk = keyOf(parent.path, o.path);
+            const t = eff.get(tk);
+            if (t)
+              vals.forEach((x, vi) => {
+                if (typeof x === 'number' && typeof t[vi] === 'number')
+                  t[vi] = t[vi] + x;
+              });
+          }
+        }
+      }
+      const pos = item.position ?? 'last';
+      if (pos === 'first') parent.children.unshift(node);
+      else if (pos.startsWith('after:')) {
+        const at = parent.children.findIndex(
+          (c) => c.key === pos.slice(6) || c.label === pos.slice(6),
+        );
+        parent.children.splice(
+          at < 0 ? parent.children.length : at + 1,
+          0,
+          node,
+        );
+      } else parent.children.push(node);
+      if (item.hideSourceMembers)
+        parent.children = parent.children.filter(
+          (c) => c.calculated || !used.has(c.key),
+        );
+    }
   }
 
   getResult(): WarPivotGridResult {

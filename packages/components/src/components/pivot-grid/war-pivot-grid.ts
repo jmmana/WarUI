@@ -11,8 +11,8 @@ import { WarElement } from '../../base/war-element.js';
 import { pivotText, type WarPivotGridAggregator } from './pivot-aggregators.js';
 import {
   PivotEngine,
+  pivotCellKey,
   pivotPathKey,
-  pivotResultCell,
   type PivotAxisNode,
   type WarPivotGridBlankMember,
   type WarPivotGridChangeResult,
@@ -24,6 +24,7 @@ import {
   type WarPivotGridPerformanceReport,
   type WarPivotGridResult,
   type WarPivotGridValue,
+  type WarPivotGridCalculatedItem,
 } from './pivot-engine.js';
 import type {
   WarPivotGridField,
@@ -45,6 +46,20 @@ import {
   type WarPivotGridStreamMessage,
   type WarPivotGridWorkerOptions,
 } from './pivot-sources.js';
+import {
+  compileCalculatedFields,
+  type WarPivotGridCalculatedField,
+  type WarPivotGridExpressionDiagnostic,
+  type WarPivotGridExpressionFunction,
+  type WarPivotGridExpressionFunctionSignature,
+  type WarPivotGridExpressionLimits,
+} from './pivot-calc.js';
+import {
+  validateExpression as validatePivotExpression,
+  type PivotExprValidation,
+} from './pivot-expression.js';
+import type { WarPivotGridNullHandling } from './pivot-values.js';
+import { renderValueDialog } from './pivot-value-dialog.js';
 import { pivotGridStyles } from './pivot-grid-styles.js';
 import {
   PivotLayoutController,
@@ -66,6 +81,25 @@ import {
 } from './pivot-layout.js';
 
 export type WarPivotGridTemplateResult = TemplateResult;
+export type WarPivotGridValuesPlacement = 'columns' | 'rows';
+export type WarPivotGridExpressionValidation = PivotExprValidation;
+
+export interface WarPivotGridPivotConfig {
+  version: 1;
+  rows: readonly string[];
+  columns: readonly string[];
+  values: readonly WarPivotGridValue[];
+  valuesPlacement: WarPivotGridValuesPlacement;
+  valuesPosition: number | undefined;
+  calculatedFields: readonly WarPivotGridCalculatedField[];
+  calculatedItems: readonly WarPivotGridCalculatedItem[];
+}
+
+export interface WarPivotGridValueFieldChange {
+  id: string;
+  oldConfig: WarPivotGridValue;
+  newConfig: WarPivotGridValue;
+}
 
 export interface WarPivotGridStreamSource {
   subscribe(handler: (message: WarPivotGridStreamMessage) => void): () => void;
@@ -113,6 +147,7 @@ interface Col {
 interface RowItem {
   node: PivotAxisNode;
   kind: 'leaf' | 'subtotal' | 'grand';
+  vi: number;
 }
 
 const ENGINE_KEYS = [
@@ -188,10 +223,27 @@ export class WarPivotGrid extends WarElement {
     layoutPersistence: { attribute: false },
     a11y: { attribute: false },
     messages: { attribute: false },
+    valuesPlacement: { attribute: 'values-placement' },
+    valuesPosition: { attribute: 'values-position', type: Number },
+    showValueHeader: { attribute: 'show-value-header', type: Boolean },
+    nullHandling: { attribute: false },
+    emptyCellText: { attribute: 'empty-cell-text' },
+    errorCellText: { attribute: 'error-cell-text' },
+    numericMode: { attribute: 'numeric-mode' },
+    decimalScale: { attribute: 'decimal-scale', type: Number },
+    calculatedFields: { attribute: false },
+    calculatedItems: { attribute: false },
+    expressionLimits: { attribute: false },
+    allowValueFieldConfig: {
+      attribute: 'allow-value-field-config',
+      type: Boolean,
+    },
+    allowedAggregates: { attribute: false },
     label: {},
     emptyText: { attribute: 'empty-text' },
     loading: { type: Boolean, reflect: true },
     result: { state: true },
+    dialog: { state: true },
   };
 
   declare data: readonly WarPivotGridRecord[] | null | undefined;
@@ -227,6 +279,19 @@ export class WarPivotGrid extends WarElement {
   readonly fieldFilters = new Map<string, WarPivotGridFieldFilter>();
   /** @internal */
   readonly layoutController: PivotLayoutController;
+  declare valuesPlacement: WarPivotGridValuesPlacement;
+  declare valuesPosition: number | undefined;
+  declare showValueHeader: boolean;
+  declare nullHandling: WarPivotGridNullHandling | undefined;
+  declare emptyCellText: string;
+  declare errorCellText: string;
+  declare numericMode: 'float' | 'compensated' | 'decimal' | undefined;
+  declare decimalScale: number | undefined;
+  declare calculatedFields: readonly WarPivotGridCalculatedField[];
+  declare calculatedItems: readonly WarPivotGridCalculatedItem[];
+  declare expressionLimits: WarPivotGridExpressionLimits | undefined;
+  declare allowValueFieldConfig: boolean;
+  declare allowedAggregates: readonly string[] | undefined;
   declare label: string;
   declare emptyText: string;
   declare loading: boolean;
@@ -236,6 +301,7 @@ export class WarPivotGrid extends WarElement {
   private lastData: unknown;
   private lastSource: unknown;
   private engineKey = '';
+  private calcSig = '';
   private overrides: Record<'rows' | 'columns', Map<string, boolean>> = {
     rows: new Map(),
     columns: new Map(),
@@ -257,6 +323,13 @@ export class WarPivotGrid extends WarElement {
     this.rows = [];
     this.columns = [];
     this.values = [];
+    this.valuesPlacement = 'columns';
+    this.showValueHeader = false;
+    this.emptyCellText = '';
+    this.errorCellText = '#ERR';
+    this.calculatedFields = [];
+    this.calculatedItems = [];
+    this.allowValueFieldConfig = false;
     this.defaultExpandDepth = -1;
     this.label = 'Pivot grid';
     this.emptyText = 'No data';
@@ -284,7 +357,17 @@ export class WarPivotGrid extends WarElement {
             (this as unknown as Record<string, unknown>)[k] ?? null,
           ),
     ).join('|');
-    const configChanged = ENGINE_KEYS.some((k) => changed.has(k));
+    const calcKey = JSON.stringify([
+      this.calculatedFields,
+      this.expressionLimits,
+      [...this.expressionFns.keys()],
+    ]);
+    const calcChanged =
+      (changed.has('calculatedFields') || changed.has('expressionLimits')) &&
+      calcKey !== this.calcSig;
+    if (calcChanged) this.calcSig = calcKey;
+    const configChanged =
+      ENGINE_KEYS.some((k) => changed.has(k)) || calcChanged;
     if (
       configChanged &&
       (key !== this.engineKey ||
@@ -307,7 +390,11 @@ export class WarPivotGrid extends WarElement {
       changed.has('rows') ||
       changed.has('columns') ||
       changed.has('values') ||
-      changed.has('filters')
+      changed.has('filters') ||
+      changed.has('nullHandling') ||
+      changed.has('numericMode') ||
+      changed.has('decimalScale') ||
+      changed.has('calculatedItems')
     ) {
       void this.recompute();
     }
@@ -355,7 +442,54 @@ export class WarPivotGrid extends WarElement {
       const v = (this as unknown as Record<string, unknown>)[k];
       if (v !== undefined) c[k] = v;
     }
+    const compiled = this.compiledCalc();
+    if (compiled.fields.length)
+      c['fields'] = [...(this.fields ?? []), ...compiled.fields];
     return c;
+  }
+
+  private calcCache:
+    | { key: string; out: ReturnType<typeof compileCalculatedFields> }
+    | undefined;
+  private customAggregates = new Map<
+    string,
+    { def: WarPivotGridAggregator; override: boolean }
+  >();
+  private expressionFns = new Map<
+    string,
+    {
+      fn: WarPivotGridExpressionFunction;
+      sig: WarPivotGridExpressionFunctionSignature;
+    }
+  >();
+
+  private compiledCalc() {
+    const key = JSON.stringify([
+      this.calculatedFields,
+      this.expressionLimits,
+      [...this.expressionFns.keys()],
+    ]);
+    if (this.calcCache?.key === key) return this.calcCache.out;
+    const known = this.engine
+      ? new Set(Object.keys(this.engine.getInferredSchema()))
+      : undefined;
+    const out = compileCalculatedFields(this.calculatedFields, {
+      ...(known ? { known } : {}),
+      ...(this.expressionLimits ? { limits: this.expressionLimits } : {}),
+      functions: Object.fromEntries(
+        [...this.expressionFns].map(([k, v]) => [k.toUpperCase(), v]),
+      ),
+    });
+    this.calcCache = { key, out };
+    return out;
+  }
+
+  /** Diagnostics of the calculated fields, by field name. */
+  getCalculatedFieldDiagnostics(): Record<
+    string,
+    WarPivotGridExpressionDiagnostic[]
+  > {
+    return this.compiledCalc().diagnostics;
   }
 
   private currentLayout(): WarPivotGridLayout {
@@ -365,11 +499,27 @@ export class WarPivotGrid extends WarElement {
     for (const [field, f] of this.fieldFilters)
       filters[field] =
         f.type === 'include' ? { include: f.values } : { exclude: f.values };
+    const measures = this.compiledCalc().measures;
+    const values = this.values.map((v) => {
+      const e = measures.get(v.field);
+      return e ? { ...v, expression: e } : v;
+    });
     return {
       rows: this.rows,
       columns: this.columns,
-      values: this.values,
+      values,
       ...(Object.keys(filters).length ? { filters } : {}),
+      ...(this.nullHandling ? { nullHandling: this.nullHandling } : {}),
+      ...(this.numericMode ? { numericMode: this.numericMode } : {}),
+      ...(this.decimalScale === undefined
+        ? {}
+        : { decimalScale: this.decimalScale }),
+      ...(this.calculatedItems.length
+        ? { calculatedItems: this.calculatedItems }
+        : {}),
+      ...(this.expressionLimits
+        ? { expressionLimits: this.expressionLimits }
+        : {}),
     };
   }
 
@@ -437,11 +587,17 @@ export class WarPivotGrid extends WarElement {
     this.rows = [...layout.rows];
     this.columns = [...layout.columns];
     this.filterFields = [...layout.filters];
-    this.values = layout.values.map((v) => ({
-      field: v.field,
-      ...(v.summaryType ? { aggregate: v.summaryType } : {}),
-      ...(v.caption ? { caption: v.caption } : {}),
-    }));
+    const old = [...this.values];
+    this.values = layout.values.map((v) => {
+      const at = old.findIndex((p) => p.field === v.field);
+      const prev = at >= 0 ? old.splice(at, 1)[0] : undefined;
+      return {
+        ...(prev ?? {}),
+        field: v.field,
+        ...(v.summaryType ? { aggregate: v.summaryType } : {}),
+        ...(v.caption ? { caption: v.caption } : {}),
+      };
+    });
     this.requestUpdate();
   }
 
@@ -621,11 +777,23 @@ export class WarPivotGrid extends WarElement {
     forward('dataQualityIssues', 'data-quality-issues');
     forward('changesApplied', 'changes-applied');
     forward('layoutRejected', 'layout-rejected');
+    forward('aggregated', 'aggregation-complete');
+    forward('cellError', 'cell-error');
+    forward('precisionWarning', 'precision-warning');
+    forward('aggregateRegistered', 'aggregate-registered');
+    for (const [name, c] of this.customAggregates)
+      engine.registerAggregator(name, c.def, { override: c.override });
+    for (const [name, f] of this.expressionFns)
+      engine.registerExpressionFunction(name, f.fn, f.sig);
     engine.setData(records);
     if (keep?.o.filters) this.pruneFilters(keep.filters);
     const rejected = engine.setLayout(this.currentLayout()).rejected;
     for (const r of rejected) devWarn('war-pivot-grid', r.reason, true);
     this.emit('data-loaded', { count: records.length });
+    for (const [field, diags] of Object.entries(
+      this.compiledCalc().diagnostics,
+    ))
+      for (const d of diags) this.emit('calc-field-error', { field, ...d });
     if (keep) this.reconcile(keep);
     this.publish();
   }
@@ -916,14 +1084,23 @@ export class WarPivotGrid extends WarElement {
     return this.dataSource?.data ?? this.data ?? this.provided;
   }
 
+  /** A cell value; `valueField` is an index or an id. `raw` skips show values as. */
   getCellValue(
     rowPath: readonly string[] = [],
     colPath: readonly string[] = [],
-    valueIndex = 0,
+    valueField: number | string = 0,
+    options: { raw?: boolean } = {},
   ): unknown {
-    return this.result
-      ? pivotResultCell(this.result, rowPath, colPath, valueIndex)
-      : undefined;
+    const result = this.result;
+    if (!result) return undefined;
+    const vi =
+      typeof valueField === 'number'
+        ? valueField
+        : result.values.findIndex((v) => v.id === valueField);
+    if (vi < 0) return undefined;
+    const key = pivotCellKey(rowPath, colPath);
+    if (options.raw && result.raw) return result.raw[key]?.[vi];
+    return result.cells[key]?.[vi];
   }
 
   getCellRecords(
@@ -957,10 +1134,275 @@ export class WarPivotGrid extends WarElement {
     return this.engine?.getPerformanceReport();
   }
 
-  registerAggregator(name: string, definition: WarPivotGridAggregator): void {
+  registerAggregator(
+    name: string,
+    definition: WarPivotGridAggregator,
+    options: { override?: boolean } = {},
+  ): void {
     this.engine ??= new PivotEngine(this.config());
-    this.engine.registerAggregator(name, definition);
+    this.engine.registerAggregator(name, definition, options);
+    this.customAggregates.set(name, {
+      def: definition,
+      override: options.override === true,
+    });
+    if (this.result) void this.recompute();
   }
+
+  /** Registers a custom aggregate (init, add, merge, result). */
+  registerAggregate(
+    name: string,
+    definition: WarPivotGridAggregator,
+    options: { override?: boolean } = {},
+  ): void {
+    this.registerAggregator(name, definition, options);
+  }
+
+  /** Removes a custom aggregate; fields that use it revert to the default. */
+  unregisterAggregate(name: string): boolean {
+    this.customAggregates.delete(name);
+    const had = this.engine?.unregisterAggregator(name) ?? false;
+    if (had) void this.recompute();
+    return had;
+  }
+
+  registerExpressionFunction(
+    name: string,
+    fn: WarPivotGridExpressionFunction,
+    signature: WarPivotGridExpressionFunctionSignature,
+  ): void {
+    this.engine?.registerExpressionFunction(name, fn, signature);
+    this.expressionFns.set(name, { fn, sig: signature });
+    this.calculatedFields = [...this.calculatedFields];
+  }
+
+  /** Checks an expression without side effects. */
+  validateExpression(
+    expression: string,
+    options: { scope?: 'row' | 'measure' } = {},
+  ): WarPivotGridExpressionValidation {
+    const v = validatePivotExpression(expression, {
+      measure: options.scope === 'measure',
+      ...(this.expressionLimits ? { limits: this.expressionLimits } : {}),
+      functions: Object.fromEntries(
+        [...this.expressionFns].map(([k, f]) => [k.toUpperCase(), f]),
+      ),
+    });
+    const known = new Set([
+      ...Object.keys(this.engine?.getInferredSchema() ?? {}),
+      ...this.calculatedFields.map((f) => f.name),
+    ]);
+    const diagnostics = [...v.diagnostics];
+    if (known.size)
+      for (const r of v.references)
+        if (!known.has(r))
+          diagnostics.push({
+            code: 'EXPR_UNKNOWN_FIELD',
+            message: `Unknown field ${r}`,
+            range: { start: 0, end: expression.length },
+          });
+    return { ...v, valid: diagnostics.length === 0, diagnostics };
+  }
+
+  /** Adds a calculated field; an invalid one is rejected with diagnostics. */
+  addCalculatedField(
+    field: WarPivotGridCalculatedField,
+  ): WarPivotGridExpressionValidation {
+    const v = this.validateExpression(field.expression, {
+      scope: field.scope ?? 'row',
+    });
+    const names = new Set(this.calculatedFields.map((f) => f.name));
+    const diagnostics = [...v.diagnostics];
+    if (names.has(field.name))
+      diagnostics.push({
+        code: 'EXPR_DUPLICATE_NAME',
+        message: `Calculated field ${field.name} already exists`,
+        range: { start: 0, end: 0 },
+      });
+    if (diagnostics.length) {
+      for (const d of diagnostics)
+        this.emit('calc-field-error', { field: field.name, ...d });
+      return { ...v, valid: false, diagnostics };
+    }
+    this.calculatedFields = [...this.calculatedFields, field];
+    this.emit('calculated-field-change', { action: 'add', field });
+    return v;
+  }
+
+  removeCalculatedField(name: string): boolean {
+    const field = this.calculatedFields.find((f) => f.name === name);
+    if (!field) return false;
+    this.calculatedFields = this.calculatedFields.filter((f) => f !== field);
+    this.emit('calculated-field-change', { action: 'remove', field });
+    return true;
+  }
+
+  addCalculatedItem(item: WarPivotGridCalculatedItem): boolean {
+    if (
+      this.calculatedItems.some(
+        (i) => i.field === item.field && i.name === item.name,
+      )
+    )
+      return false;
+    this.calculatedItems = [...this.calculatedItems, item];
+    this.emit('calculated-item-change', { action: 'add', item });
+    return true;
+  }
+
+  removeCalculatedItem(field: string, name: string): boolean {
+    const item = this.calculatedItems.find(
+      (i) => i.field === field && i.name === name,
+    );
+    if (!item) return false;
+    this.calculatedItems = this.calculatedItems.filter((i) => i !== item);
+    this.emit('calculated-item-change', { action: 'remove', item });
+    return true;
+  }
+
+  // ---------------------------------------------------------- value fields
+
+  private valueIds(): string[] {
+    const ids = new Set<string>();
+    return this.values.map((v) => {
+      const base = v.id ?? v.field;
+      let id = base;
+      for (let n = 2; ids.has(id); n += 1) id = `${base}#${n}`;
+      ids.add(id);
+      return id;
+    });
+  }
+
+  getValueField(id: string): WarPivotGridValue | undefined {
+    return this.values[this.valueIds().indexOf(id)];
+  }
+
+  /** Changes one value field; `war-value-field-changing` can cancel it. */
+  setValueField(id: string, patch: Partial<WarPivotGridValue>): boolean {
+    const at = this.valueIds().indexOf(id);
+    const old = this.values[at];
+    if (!old) return false;
+    if (
+      patch.aggregate &&
+      this.allowedAggregates &&
+      !this.allowedAggregates.includes(patch.aggregate)
+    )
+      return false;
+    const next: WarPivotGridValue = { ...old, ...patch };
+    const agg = next.aggregate ?? 'sum';
+    const additive = ['sum', 'count', 'countRows', 'countNonEmpty'].includes(
+      agg,
+    );
+    if (next.showValuesAs?.mode === 'index' && !additive) {
+      next.showValuesAs = { ...next.showValuesAs, mode: 'none' };
+      this.emit('value-field-notice', {
+        id,
+        message: 'Index needs an additive aggregate; show values as was reset',
+      });
+    }
+    const ok = this.emit(
+      'value-field-changing',
+      {
+        id,
+        oldConfig: old,
+        newConfig: next,
+      } satisfies WarPivotGridValueFieldChange,
+      { cancelable: true },
+    );
+    if (!ok) return false;
+    this.values = this.values.map((v, i) => (i === at ? next : v));
+    if (
+      (old.showValuesAs?.mode ?? 'none') !== (next.showValuesAs?.mode ?? 'none')
+    )
+      this.emit('show-values-as-change', {
+        id,
+        oldMode: old.showValuesAs?.mode ?? 'none',
+        newMode: next.showValuesAs?.mode ?? 'none',
+      });
+    this.emit('value-field-changed', { id, oldConfig: old, newConfig: next });
+    return true;
+  }
+
+  /** Moves the value fields to rows or columns without re-aggregating. */
+  setValuesPlacement(
+    placement: WarPivotGridValuesPlacement,
+    position?: number,
+  ): void {
+    const old = this.valuesPlacement;
+    this.valuesPlacement = placement;
+    this.valuesPosition = position;
+    this.emit('values-placement-change', {
+      placement,
+      oldPlacement: old,
+      position: this.clampPosition(),
+    });
+  }
+
+  private clampPosition(): number | undefined {
+    const p = this.valuesPosition;
+    if (p === undefined) return undefined;
+    const max = this.valuesPlacement === 'rows' ? 0 : this.columns.length;
+    const c = Math.min(Math.max(0, p), max);
+    if (c !== p)
+      devWarn(
+        'war-pivot-grid',
+        `valuesPosition ${p} was clamped to ${c}`,
+        true,
+      );
+    return c;
+  }
+
+  getPivotConfig(): WarPivotGridPivotConfig {
+    return {
+      version: 1,
+      rows: [...this.rows],
+      columns: [...this.columns],
+      values: this.values.map((v) => ({ ...v })),
+      valuesPlacement: this.valuesPlacement,
+      valuesPosition: this.valuesPosition,
+      calculatedFields: [...this.calculatedFields],
+      calculatedItems: [...this.calculatedItems],
+    };
+  }
+
+  setPivotConfig(config: WarPivotGridPivotConfig): void {
+    this.rows = [...config.rows];
+    this.columns = [...config.columns];
+    this.values = config.values.map((v) => ({ ...v }));
+    this.valuesPlacement = config.valuesPlacement;
+    this.valuesPosition = config.valuesPosition;
+    this.calculatedFields = [...config.calculatedFields];
+    this.calculatedItems = [...config.calculatedItems];
+  }
+
+  /** @internal */
+  declare dialog:
+    | {
+        id: string;
+        draft: Partial<WarPivotGridValue>;
+        error?: string;
+        opener: Element | null;
+      }
+    | undefined;
+
+  /** Opens the value field dialog; focus returns to the opener on close. */
+  openValueFieldDialog(id: string, opener?: Element | null): void {
+    if (!this.getValueField(id)) return;
+    this.dialog = {
+      id,
+      draft: {},
+      opener: opener ?? this.shadowRoot?.activeElement ?? null,
+    };
+    this.dialogFocus = true;
+  }
+
+  closeValueFieldDialog(): void {
+    const opener = this.dialog?.opener;
+    this.dialog = undefined;
+    void this.updateComplete.then(() =>
+      (opener as HTMLElement | null)?.focus?.(),
+    );
+  }
+
+  private dialogFocus = false;
 
   // ------------------------------------------------------------ expansion
 
@@ -1043,15 +1485,44 @@ export class WarPivotGrid extends WarElement {
         kind: 'grand',
       });
     else out.push({ labels: [], trail: [], node: tree, kind: 'grand' });
-    const defs = result.values.length ? result.values : [{ caption: '' }];
-    const showCaption = defs.length > 1 || !this.columns.length;
-    return out.flatMap((c) =>
-      defs.map((d, vi) => ({
-        ...c,
-        labels: showCaption ? [...c.labels, d.caption] : c.labels,
-        vi,
-      })),
+    const inRows = this.valuesPlacement === 'rows';
+    const defs =
+      inRows || !result.values.length
+        ? [{ caption: '', totalCaption: undefined as string | undefined }]
+        : result.values;
+    const showCaption =
+      !inRows &&
+      (defs.length > 1 || !this.columns.length || this.showValueHeader);
+    const pos = this.clampPosition();
+    const placed = out.map((c) =>
+      defs.map((d, vi) => {
+        let labels = c.labels;
+        if (d.totalCaption && c.kind !== 'leaf')
+          labels = [...labels.slice(0, -1), d.totalCaption];
+        if (showCaption) {
+          const at = Math.min(pos ?? labels.length, labels.length);
+          labels = [...labels.slice(0, at), d.caption, ...labels.slice(at)];
+        }
+        return { ...c, labels, vi };
+      }),
     );
+    if (!showCaption || pos === undefined || pos >= this.columns.length)
+      return placed.flat();
+    // value level inside the axis: group the columns by their outer labels
+    const groups = new Map<string, Col[]>();
+    for (const c of placed.flat()) {
+      const key = c.labels.slice(0, pos).join('\u0001');
+      const list = groups.get(key) ?? [];
+      list.push(c);
+      groups.set(key, list);
+    }
+    const flat: Col[] = [];
+    for (const list of groups.values()) {
+      const byVi = new Map<number, Col[]>();
+      for (const c of list) byVi.set(c.vi, [...(byVi.get(c.vi) ?? []), c]);
+      for (const cols of byVi.values()) flat.push(...cols);
+    }
+    return flat;
   }
 
   private rowItems(): RowItem[] {
@@ -1061,13 +1532,14 @@ export class WarPivotGrid extends WarElement {
     const walk = (n: PivotAxisNode) => {
       for (const c of n.children) {
         const open = c.children.length > 0 && this.isExpanded('rows', c.path);
-        out.push({ node: c, kind: open ? 'subtotal' : 'leaf' });
+        out.push({ node: c, kind: open ? 'subtotal' : 'leaf', vi: 0 });
         if (open) walk(c);
       }
     };
     walk(result.rowTree);
-    out.push({ node: result.rowTree, kind: 'grand' });
-    return out;
+    out.push({ node: result.rowTree, kind: 'grand', vi: 0 });
+    if (this.valuesPlacement !== 'rows' || !result.values.length) return out;
+    return out.flatMap((r) => result.values.map((_v, vi) => ({ ...r, vi })));
   }
 
   private toggleMember(axis: 'rows' | 'columns', node: PivotAxisNode): void {
@@ -1080,6 +1552,12 @@ export class WarPivotGrid extends WarElement {
   }
 
   protected override updated(): void {
+    if (this.dialogFocus && this.dialog) {
+      this.dialogFocus = false;
+      this.shadowRoot
+        ?.querySelector<HTMLElement>('.value-dialog select')
+        ?.focus();
+    }
     const p = this.pendingScroll;
     if (!p) return;
     this.pendingScroll = undefined;
@@ -1092,14 +1570,56 @@ export class WarPivotGrid extends WarElement {
     if (scroller) scroller.scrollTop = has ? p.top : 0;
   }
 
-  private fmt(v: unknown): string {
-    if (v === null || v === undefined) return '';
-    if (typeof v === 'number')
+  private fmt(v: unknown, vi = 0): string {
+    if (v === null || v === undefined) return this.emptyCellText;
+    const cfg = this.values[vi]?.showValuesAs;
+    const decimals = cfg?.format?.decimals;
+    const mode = cfg?.mode ?? 'none';
+    if (typeof v === 'number') {
+      if (
+        (mode.startsWith('percent') && mode !== 'percentRunningTotal') ||
+        mode === 'percentRunningTotal' ||
+        mode === 'percentDifferenceFrom'
+      )
+        return new Intl.NumberFormat(undefined, {
+          style: 'percent',
+          maximumFractionDigits: decimals ?? 1,
+          ...(mode === 'percentDifferenceFrom'
+            ? { signDisplay: 'exceptZero' as const }
+            : {}),
+        }).format(v);
+      if (mode === 'differenceFrom')
+        return new Intl.NumberFormat(undefined, {
+          maximumFractionDigits: decimals ?? 2,
+          signDisplay: 'exceptZero',
+        }).format(v);
+      if (mode === 'index') return v.toFixed(decimals ?? 2);
       return new Intl.NumberFormat(undefined, {
-        maximumFractionDigits: 2,
+        maximumFractionDigits: decimals ?? 2,
       }).format(v);
+    }
     if (v instanceof Date) return v.toISOString().slice(0, 10);
     return pivotText(v);
+  }
+
+  private describeCell(
+    result: WarPivotGridResult,
+    r: RowItem,
+    c: Col,
+    vi: number,
+  ): string {
+    const d = result.values[vi];
+    const agg = d
+      ? (this.engine?.aggregatorLabel(d.aggregate) ?? d.aggregate)
+      : '';
+    const parts = [
+      d ? `${agg} of ${d.field}` : '',
+      ...(d?.weightField ? [`weighted by ${d.weightField}`] : []),
+      ...(d?.showValuesAs ? [d.showValuesAs] : []),
+      ...r.node.path.map((k) => k),
+      ...c.node.path.map((k) => k),
+    ];
+    return parts.filter(Boolean).join(', ');
   }
 
   protected override render(): TemplateResult {
@@ -1129,7 +1649,7 @@ export class WarPivotGrid extends WarElement {
         <div class="main">${lc.renderGroupingBar()}${this.renderTable()}</div>
         ${lc.renderPanel()}
       </div>
-      ${lc.renderOverlays()}`;
+      ${lc.renderOverlays()}${this.renderDialog()}`;
   }
 
   protected override firstUpdated(): void {
@@ -1146,6 +1666,61 @@ export class WarPivotGrid extends WarElement {
     )
       this.applyPreset(preset.name);
     else if (this.activePreset) this.applyPreset(this.activePreset);
+  }
+
+  private headerMenu(e: Event, id: string | undefined): void {
+    if (!this.allowValueFieldConfig || !id) return;
+    e.preventDefault();
+    this.openValueFieldDialog(id, e.currentTarget as Element);
+  }
+
+  private renderDialog(): TemplateResult | typeof nothing {
+    const dlg = this.dialog;
+    if (!dlg) return nothing;
+    const base = this.getValueField(dlg.id);
+    if (!base) return nothing;
+    const config = { ...base, ...dlg.draft };
+    const names = [...(this.engine?.aggregators ?? [])].filter(
+      (n) => !this.allowedAggregates || this.allowedAggregates.includes(n),
+    );
+    return renderValueDialog({
+      id: dlg.id,
+      title: `Value field settings: ${base.caption ?? base.field}`,
+      config,
+      aggregates: names.map((name) => ({
+        name,
+        label: this.engine?.aggregatorLabel(name) ?? name,
+      })),
+      modes: [
+        'none',
+        'percentOfGrandTotal',
+        'percentOfRowTotal',
+        'percentOfColumnTotal',
+        'percentOfParentRowTotal',
+        'percentOfParentColumnTotal',
+        'percentOfParentTotal',
+        'differenceFrom',
+        'percentDifferenceFrom',
+        'runningTotal',
+        'percentRunningTotal',
+        'rankAscending',
+        'rankDescending',
+        'index',
+      ],
+      error: dlg.error,
+      onChange: (patch) => {
+        this.dialog = { ...dlg, draft: { ...dlg.draft, ...patch } };
+      },
+      onApply: () => {
+        if (this.setValueField(dlg.id, dlg.draft)) this.closeValueFieldDialog();
+        else
+          this.dialog = {
+            ...dlg,
+            error: 'The change was rejected',
+          };
+      },
+      onCancel: () => this.closeValueFieldDialog(),
+    });
   }
 
   private renderTable(): TemplateResult {
@@ -1196,6 +1771,13 @@ export class WarPivotGrid extends WarElement {
             colspan=${span}
             rowspan=${ends ? depth - d : 1}
             aria-expanded=${expandable && node ? String(this.isExpanded('columns', node.path)) : nothing}
+            data-value-id=${result.values[c.vi]?.id ?? nothing}
+            tabindex=${this.allowValueFieldConfig ? '0' : nothing}
+            @contextmenu=${(e: Event) => this.headerMenu(e, result.values[c.vi]?.id)}
+            @keydown=${(e: KeyboardEvent) => {
+              if (e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey))
+                this.headerMenu(e, result.values[c.vi]?.id);
+            }}
           >
             ${
               expandable && node
@@ -1220,8 +1802,19 @@ export class WarPivotGrid extends WarElement {
           ${
             d === 0
               ? html`<th role="columnheader" rowspan=${depth} class="corner">
-                  ${this.rows.join(' / ')}
-                </th>`
+                    ${this.rows.join(' / ')}
+                  </th>
+                  ${
+                    this.valuesPlacement === 'rows' && result.values.length
+                      ? html`<th
+                          role="columnheader"
+                          rowspan=${depth}
+                          class="corner"
+                        >
+                          Values
+                        </th>`
+                      : nothing
+                  }`
               : nothing
           }${cells}
         </tr>`,
@@ -1269,6 +1862,11 @@ export class WarPivotGrid extends WarElement {
                         </button>`
                       : nothing
                   }${
+                    node.calculated
+                      ? html`<span class="calc-mark" aria-hidden="true">ƒ</span
+                          ><span class="live">calculated item</span>`
+                      : nothing
+                  }${
                     r.kind === 'grand'
                       ? this.rows.length
                         ? 'Grand Total'
@@ -1277,15 +1875,34 @@ export class WarPivotGrid extends WarElement {
                   }</span
                 >
               </th>
-              ${cols.map((c) => {
-                const v = pivotResultCell(result, node.path, c.node.path, c.vi);
+              ${
+                this.valuesPlacement === 'rows' && result.values.length
+                  ? html`<th role="rowheader" scope="row" class="value-header">
+                      ${result.values[r.vi]?.caption}
+                    </th>`
+                  : nothing
+              }${cols.map((c) => {
+                const vi = this.valuesPlacement === 'rows' ? r.vi : c.vi;
+                const key = pivotCellKey(node.path, c.node.path);
+                const v = result.cells[key]?.[vi];
+                const err = result.errors?.[key]?.[vi];
+                const state = err
+                  ? err.kind
+                  : !(key in result.cells)
+                    ? 'no-data'
+                    : v === undefined || v === null
+                      ? 'empty'
+                      : 'value';
                 return html`<td
                   role="gridcell"
                   part="cell"
                   data-kind=${r.kind === 'grand' || c.kind === 'grand' ? 'grand' : 'cell'}
+                  data-state=${state}
                   ?data-empty=${v === undefined || v === null}
+                  aria-invalid=${err?.kind === 'error' ? 'true' : nothing}
+                  aria-description=${err ? (err.kind === 'error' ? 'Error in value' : 'Not supported') : state === 'no-data' ? `no data, ${this.describeCell(result, r, c, vi)}` : this.describeCell(result, r, c, vi)}
                 >
-                  ${this.fmt(v)}
+                  ${err ? (err.kind === 'error' ? this.errorCellText : 'n/a') : this.fmt(v, vi)}
                 </td>`;
               })}
             </tr>`;

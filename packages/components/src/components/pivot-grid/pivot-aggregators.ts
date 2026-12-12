@@ -9,6 +9,7 @@ export interface PivotAggregatorOptions {
   readonly skipNulls?: boolean;
   readonly orderDirection?: 'asc' | 'desc';
   readonly zeroWeightResult?: 'empty' | 'zero';
+  readonly excludeNegativeWeights?: boolean;
   readonly distinctKey?: (value: unknown) => unknown;
   readonly numericMode?: 'float' | 'compensated' | 'decimal';
   readonly decimalScale?: number;
@@ -40,6 +41,10 @@ export interface WarPivotGridAggregator<S = unknown> {
   merge?(a: S, b: S): S;
   result(state: S, options: PivotAggregatorOptions): unknown;
   capabilities?: PivotAggregatorCapabilities;
+  /** Label shown in the aggregate picker and cell descriptions. */
+  label?: string;
+  /** Type of the finalised value; a mismatch is a cell error. */
+  valueType?: 'number' | 'string' | 'boolean' | 'date' | 'any';
 }
 
 const isNum = (v: unknown): v is number =>
@@ -347,7 +352,11 @@ const weightedAgg: WarPivotGridAggregator<{
 }> = {
   init: () => ({ num: 0, den: 0, n: 0 }),
   add(s, v, _o, c) {
-    if (isNum(v) && isNum(c?.weight)) {
+    if (
+      isNum(v) &&
+      isNum(c?.weight) &&
+      !(_o.excludeNegativeWeights && c.weight < 0)
+    ) {
       s.num += v * c.weight;
       s.den += c.weight;
       s.n += 1;
@@ -378,7 +387,14 @@ const builtIns: Record<string, WarPivotGridAggregator> = {
     const v = sampleVariance(xs);
     return v === null ? null : Math.sqrt(v);
   }),
+  varp: collector(populationVariance),
+  stdevp: collector((xs) => root(populationVariance(xs))),
+  first: orderedPick(false),
+  last: orderedPick(true),
+  weightedAvg: weightedAgg,
+  countRows: countRowsAgg,
 };
+builtIns['var'] = builtIns['variance'] as WarPivotGridAggregator;
 builtIns['avg'] = builtIns['average'] as WarPivotGridAggregator;
 
 /** Names of the built-in aggregators, in documentation order. */
@@ -406,9 +422,16 @@ export class PivotAggregatorRegistry {
   private readonly custom = new Map<string, WarPivotGridAggregator>();
 
   /** Registers a custom aggregator; inconsistent definitions throw. */
-  register(name: string, definition: WarPivotGridAggregator): void {
+  register(
+    name: string,
+    definition: WarPivotGridAggregator,
+    options: { override?: boolean } = {},
+  ): void {
     if (!name) throw new Error('Aggregator name must not be empty');
-    if (name in builtIns) throw new Error(`"${name}" is a built-in aggregator`);
+    if (name in builtIns && !options.override)
+      throw new Error(
+        `"${name}" is a built-in aggregator; pass override: true to replace it`,
+      );
     for (const fn of ['init', 'add', 'result'] as const)
       if (typeof definition[fn] !== 'function')
         throw new Error(`Aggregator "${name}" needs a ${fn} function`);
@@ -426,6 +449,15 @@ export class PivotAggregatorRegistry {
         `Aggregator "${name}" has a remove function but does not declare capabilities.remove`,
       );
     this.custom.set(name, definition);
+  }
+
+  /** Removes a custom aggregator; returns whether it existed. */
+  unregister(name: string): boolean {
+    return this.custom.delete(name);
+  }
+
+  has(name: string): boolean {
+    return this.custom.has(name);
   }
 
   get(name: string): WarPivotGridAggregator | undefined {

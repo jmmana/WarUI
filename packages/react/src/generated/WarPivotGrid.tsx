@@ -3,7 +3,10 @@ import '@warlockcode/warui/components/pivot-grid/war-pivot-grid';
 import type {
   WarPivotGridA11yOptions,
   WarPivotGridBlankMember,
+  WarPivotGridCalculatedField,
+  WarPivotGridCalculatedItem,
   WarPivotGridDataSource,
+  WarPivotGridExpressionLimits,
   WarPivotGridField,
   WarPivotGridFieldListOptions,
   WarPivotGridGroupingBarOptions,
@@ -14,10 +17,12 @@ import type {
   WarPivotGridLayoutPreset,
   WarPivotGridMemberFilter,
   WarPivotGridMessages,
+  WarPivotGridNullHandling,
   WarPivotGridPreserveState,
   WarPivotGridRecord,
   WarPivotGridResult,
   WarPivotGridValue,
+  WarPivotGridValuesPlacement,
   WarPivotGridWorkerOptions,
 } from '@warlockcode/warui';
 import {
@@ -58,11 +63,25 @@ type NativeElement = HTMLElement & {
   layoutPersistence?: WarPivotGridLayoutPersistenceOptions | undefined;
   a11y?: WarPivotGridA11yOptions | undefined;
   messages?: WarPivotGridMessages | undefined;
+  valuesPlacement?: WarPivotGridValuesPlacement;
+  valuesPosition?: number | undefined;
+  showValueHeader?: boolean;
+  nullHandling?: WarPivotGridNullHandling | undefined;
+  emptyCellText?: string;
+  errorCellText?: string;
+  numericMode?: 'float' | 'compensated' | 'decimal' | undefined;
+  decimalScale?: number | undefined;
+  calculatedFields?: readonly WarPivotGridCalculatedField[];
+  calculatedItems?: readonly WarPivotGridCalculatedItem[];
+  expressionLimits?: WarPivotGridExpressionLimits | undefined;
+  allowValueFieldConfig?: boolean;
+  allowedAggregates?: readonly string[] | undefined;
   label?: string;
   emptyText?: string;
   loading?: boolean;
   result?: WarPivotGridResult | undefined;
   layoutController?: unknown;
+  dialog?: unknown;
 };
 
 export interface WarPivotGridProps extends Omit<
@@ -95,11 +114,25 @@ export interface WarPivotGridProps extends Omit<
   | 'layoutPersistence'
   | 'a11y'
   | 'messages'
+  | 'valuesPlacement'
+  | 'valuesPosition'
+  | 'showValueHeader'
+  | 'nullHandling'
+  | 'emptyCellText'
+  | 'errorCellText'
+  | 'numericMode'
+  | 'decimalScale'
+  | 'calculatedFields'
+  | 'calculatedItems'
+  | 'expressionLimits'
+  | 'allowValueFieldConfig'
+  | 'allowedAggregates'
   | 'label'
   | 'emptyText'
   | 'loading'
   | 'result'
   | 'layoutController'
+  | 'dialog'
   | 'onDataLoaded'
   | 'onSchemaInferred'
   | 'onDataQualityIssues'
@@ -144,11 +177,25 @@ export interface WarPivotGridProps extends Omit<
   layoutPersistence?: WarPivotGridLayoutPersistenceOptions | undefined;
   a11y?: WarPivotGridA11yOptions | undefined;
   messages?: WarPivotGridMessages | undefined;
+  valuesPlacement?: WarPivotGridValuesPlacement;
+  valuesPosition?: number | undefined;
+  showValueHeader?: boolean;
+  nullHandling?: WarPivotGridNullHandling | undefined;
+  emptyCellText?: string;
+  errorCellText?: string;
+  numericMode?: 'float' | 'compensated' | 'decimal' | undefined;
+  decimalScale?: number | undefined;
+  calculatedFields?: readonly WarPivotGridCalculatedField[];
+  calculatedItems?: readonly WarPivotGridCalculatedItem[];
+  expressionLimits?: WarPivotGridExpressionLimits | undefined;
+  allowValueFieldConfig?: boolean;
+  allowedAggregates?: readonly string[] | undefined;
   label?: string;
   emptyText?: string;
   loading?: boolean;
   result?: WarPivotGridResult | undefined;
   layoutController?: unknown;
+  dialog?: unknown;
   onDataLoaded?: (event: CustomEvent) => void;
   onSchemaInferred?: (event: CustomEvent) => void;
   onDataQualityIssues?: (event: CustomEvent) => void;
@@ -197,11 +244,25 @@ export const WarPivotGrid = forwardRef<HTMLElement, WarPivotGridProps>(
       layoutPersistence,
       a11y,
       messages,
+      valuesPlacement,
+      valuesPosition,
+      showValueHeader,
+      nullHandling,
+      emptyCellText,
+      errorCellText,
+      numericMode,
+      decimalScale,
+      calculatedFields,
+      calculatedItems,
+      expressionLimits,
+      allowValueFieldConfig,
+      allowedAggregates,
       label,
       emptyText,
       loading,
       result,
       layoutController,
+      dialog,
       onDataLoaded,
       onSchemaInferred,
       onDataQualityIssues,
@@ -259,12 +320,30 @@ export const WarPivotGrid = forwardRef<HTMLElement, WarPivotGridProps>(
         node.layoutPersistence = layoutPersistence;
       if (a11y !== undefined) node.a11y = a11y;
       if (messages !== undefined) node.messages = messages;
+      if (valuesPlacement !== undefined) node.valuesPlacement = valuesPlacement;
+      if (valuesPosition !== undefined) node.valuesPosition = valuesPosition;
+      if (showValueHeader !== undefined) node.showValueHeader = showValueHeader;
+      if (nullHandling !== undefined) node.nullHandling = nullHandling;
+      if (emptyCellText !== undefined) node.emptyCellText = emptyCellText;
+      if (errorCellText !== undefined) node.errorCellText = errorCellText;
+      if (numericMode !== undefined) node.numericMode = numericMode;
+      if (decimalScale !== undefined) node.decimalScale = decimalScale;
+      if (calculatedFields !== undefined)
+        node.calculatedFields = calculatedFields;
+      if (calculatedItems !== undefined) node.calculatedItems = calculatedItems;
+      if (expressionLimits !== undefined)
+        node.expressionLimits = expressionLimits;
+      if (allowValueFieldConfig !== undefined)
+        node.allowValueFieldConfig = allowValueFieldConfig;
+      if (allowedAggregates !== undefined)
+        node.allowedAggregates = allowedAggregates;
       if (label !== undefined) node.label = label;
       if (emptyText !== undefined) node.emptyText = emptyText;
       if (loading !== undefined) node.loading = loading;
       if (result !== undefined) node.result = result;
       if (layoutController !== undefined)
         node.layoutController = layoutController;
+      if (dialog !== undefined) node.dialog = dialog;
       const handleonDataLoaded = (event: Event) => {
         onDataLoaded?.(event as CustomEvent);
       };

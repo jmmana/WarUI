@@ -45,11 +45,25 @@ public partial class WarPivotGrid : IAsyncDisposable
     [Parameter] public JsonElement? LayoutPersistence { get; set; }
     [Parameter] public JsonElement? A11y { get; set; }
     [Parameter] public JsonElement? Messages { get; set; }
+    [Parameter] public JsonElement? ValuesPlacement { get; set; }
+    [Parameter] public JsonElement? ValuesPosition { get; set; }
+    [Parameter] public bool? ShowValueHeader { get; set; }
+    [Parameter] public JsonElement? NullHandling { get; set; }
+    [Parameter] public string? EmptyCellText { get; set; }
+    [Parameter] public string? ErrorCellText { get; set; }
+    [Parameter] public string? NumericMode { get; set; }
+    [Parameter] public JsonElement? DecimalScale { get; set; }
+    [Parameter] public JsonElement? CalculatedFields { get; set; }
+    [Parameter] public JsonElement? CalculatedItems { get; set; }
+    [Parameter] public JsonElement? ExpressionLimits { get; set; }
+    [Parameter] public bool? AllowValueFieldConfig { get; set; }
+    [Parameter] public JsonElement? AllowedAggregates { get; set; }
     [Parameter] public string? Label { get; set; }
     [Parameter] public string? EmptyText { get; set; }
     [Parameter] public bool? Loading { get; set; }
     [Parameter] public JsonElement? Result { get; set; }
     [Parameter] public JsonElement? LayoutController { get; set; }
+    [Parameter] public JsonElement? Dialog { get; set; }
     [Parameter] public EventCallback<JsonElement> OnDataLoaded { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSchemaInferred { get; set; }
     [Parameter] public EventCallback<JsonElement> OnDataQualityIssues { get; set; }
@@ -75,6 +89,11 @@ public partial class WarPivotGrid : IAsyncDisposable
         ["sort-locale"] = SortLocale,
         ["default-expand-depth"] = DefaultExpandDepth,
         ["active-preset"] = ActivePreset,
+        ["show-value-header"] = ShowValueHeader,
+        ["empty-cell-text"] = EmptyCellText,
+        ["error-cell-text"] = ErrorCellText,
+        ["numeric-mode"] = NumericMode,
+        ["allow-value-field-config"] = AllowValueFieldConfig,
         ["label"] = Label,
         ["empty-text"] = EmptyText,
         ["loading"] = Loading,
@@ -137,11 +156,25 @@ public partial class WarPivotGrid : IAsyncDisposable
             ["layoutPersistence"] = LayoutPersistence,
             ["a11y"] = A11y,
             ["messages"] = Messages,
+            ["valuesPlacement"] = ValuesPlacement,
+            ["valuesPosition"] = ValuesPosition,
+            ["showValueHeader"] = ShowValueHeader,
+            ["nullHandling"] = NullHandling,
+            ["emptyCellText"] = EmptyCellText,
+            ["errorCellText"] = ErrorCellText,
+            ["numericMode"] = NumericMode,
+            ["decimalScale"] = DecimalScale,
+            ["calculatedFields"] = CalculatedFields,
+            ["calculatedItems"] = CalculatedItems,
+            ["expressionLimits"] = ExpressionLimits,
+            ["allowValueFieldConfig"] = AllowValueFieldConfig,
+            ["allowedAggregates"] = AllowedAggregates,
             ["label"] = Label,
             ["emptyText"] = EmptyText,
             ["loading"] = Loading,
             ["result"] = Result,
             ["layoutController"] = LayoutController,
+            ["dialog"] = Dialog,
         });
     }
 

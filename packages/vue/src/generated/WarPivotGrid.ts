@@ -2,7 +2,10 @@
 import type {
   WarPivotGridA11yOptions,
   WarPivotGridBlankMember,
+  WarPivotGridCalculatedField,
+  WarPivotGridCalculatedItem,
   WarPivotGridDataSource,
+  WarPivotGridExpressionLimits,
   WarPivotGridField,
   WarPivotGridFieldListOptions,
   WarPivotGridGroupingBarOptions,
@@ -13,10 +16,12 @@ import type {
   WarPivotGridLayoutPreset,
   WarPivotGridMemberFilter,
   WarPivotGridMessages,
+  WarPivotGridNullHandling,
   WarPivotGridPreserveState,
   WarPivotGridRecord,
   WarPivotGridResult,
   WarPivotGridValue,
+  WarPivotGridValuesPlacement,
   WarPivotGridWorkerOptions,
 } from '@warlockcode/warui';
 import {
@@ -56,11 +61,25 @@ type NativeElement = HTMLElement & {
   layoutPersistence?: WarPivotGridLayoutPersistenceOptions | undefined;
   a11y?: WarPivotGridA11yOptions | undefined;
   messages?: WarPivotGridMessages | undefined;
+  valuesPlacement?: WarPivotGridValuesPlacement;
+  valuesPosition?: number | undefined;
+  showValueHeader?: boolean;
+  nullHandling?: WarPivotGridNullHandling | undefined;
+  emptyCellText?: string;
+  errorCellText?: string;
+  numericMode?: 'float' | 'compensated' | 'decimal' | undefined;
+  decimalScale?: number | undefined;
+  calculatedFields?: readonly WarPivotGridCalculatedField[];
+  calculatedItems?: readonly WarPivotGridCalculatedItem[];
+  expressionLimits?: WarPivotGridExpressionLimits | undefined;
+  allowValueFieldConfig?: boolean;
+  allowedAggregates?: readonly string[] | undefined;
   label?: string;
   emptyText?: string;
   loading?: boolean;
   result?: WarPivotGridResult | undefined;
   layoutController?: unknown;
+  dialog?: unknown;
 };
 
 export const WarPivotGrid = defineComponent({
@@ -159,6 +178,37 @@ export const WarPivotGrid = defineComponent({
     messages: {
       type: null as unknown as PropType<WarPivotGridMessages | undefined>,
     },
+    valuesPlacement: {
+      type: null as unknown as PropType<WarPivotGridValuesPlacement>,
+    },
+    valuesPosition: { type: null as unknown as PropType<number | undefined> },
+    showValueHeader: { type: Boolean, default: undefined },
+    nullHandling: {
+      type: null as unknown as PropType<WarPivotGridNullHandling | undefined>,
+    },
+    emptyCellText: String,
+    errorCellText: String,
+    numericMode: {
+      type: null as unknown as PropType<
+        'float' | 'compensated' | 'decimal' | undefined
+      >,
+    },
+    decimalScale: { type: null as unknown as PropType<number | undefined> },
+    calculatedFields: {
+      type: null as unknown as PropType<readonly WarPivotGridCalculatedField[]>,
+    },
+    calculatedItems: {
+      type: null as unknown as PropType<readonly WarPivotGridCalculatedItem[]>,
+    },
+    expressionLimits: {
+      type: null as unknown as PropType<
+        WarPivotGridExpressionLimits | undefined
+      >,
+    },
+    allowValueFieldConfig: { type: Boolean, default: undefined },
+    allowedAggregates: {
+      type: null as unknown as PropType<readonly string[] | undefined>,
+    },
     label: String,
     emptyText: String,
     loading: { type: Boolean, default: undefined },
@@ -166,6 +216,7 @@ export const WarPivotGrid = defineComponent({
       type: null as unknown as PropType<WarPivotGridResult | undefined>,
     },
     layoutController: { type: null as unknown as PropType<unknown> },
+    dialog: { type: null as unknown as PropType<unknown> },
   },
   emits: {
     'data-loaded': (event: CustomEvent) => event instanceof CustomEvent,
@@ -232,12 +283,39 @@ export const WarPivotGrid = defineComponent({
           node.layoutPersistence = props.layoutPersistence;
         if (props.a11y !== undefined) node.a11y = props.a11y;
         if (props.messages !== undefined) node.messages = props.messages;
+        if (props.valuesPlacement !== undefined)
+          node.valuesPlacement = props.valuesPlacement;
+        if (props.valuesPosition !== undefined)
+          node.valuesPosition = props.valuesPosition;
+        if (props.showValueHeader !== undefined)
+          node.showValueHeader = props.showValueHeader;
+        if (props.nullHandling !== undefined)
+          node.nullHandling = props.nullHandling;
+        if (props.emptyCellText !== undefined)
+          node.emptyCellText = props.emptyCellText;
+        if (props.errorCellText !== undefined)
+          node.errorCellText = props.errorCellText;
+        if (props.numericMode !== undefined)
+          node.numericMode = props.numericMode;
+        if (props.decimalScale !== undefined)
+          node.decimalScale = props.decimalScale;
+        if (props.calculatedFields !== undefined)
+          node.calculatedFields = props.calculatedFields;
+        if (props.calculatedItems !== undefined)
+          node.calculatedItems = props.calculatedItems;
+        if (props.expressionLimits !== undefined)
+          node.expressionLimits = props.expressionLimits;
+        if (props.allowValueFieldConfig !== undefined)
+          node.allowValueFieldConfig = props.allowValueFieldConfig;
+        if (props.allowedAggregates !== undefined)
+          node.allowedAggregates = props.allowedAggregates;
         if (props.label !== undefined) node.label = props.label;
         if (props.emptyText !== undefined) node.emptyText = props.emptyText;
         if (props.loading !== undefined) node.loading = props.loading;
         if (props.result !== undefined) node.result = props.result;
         if (props.layoutController !== undefined)
           node.layoutController = props.layoutController;
+        if (props.dialog !== undefined) node.dialog = props.dialog;
       },
       { flush: 'post' },
     );

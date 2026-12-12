@@ -100,6 +100,13 @@ const EVENTS = [
   'war-provider-error',
   'war-performance-report',
   'war-cell-drill-through',
+  'war-aggregation-complete',
+  'war-cell-error',
+  'war-values-placement-change',
+  'war-show-values-as-change',
+  'war-value-field-changed',
+  'war-aggregate-registered',
+  'war-precision-warning',
 ];
 
 /** One live war-pivot-grid with controls, state and an event log. */

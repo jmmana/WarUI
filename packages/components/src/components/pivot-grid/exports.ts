@@ -82,3 +82,27 @@ export {
   searchFieldTree,
   windowRange,
 } from './pivot-field-tree.js';
+export type { WarPivotGridCalculatedItem } from './pivot-engine.js';
+export type {
+  WarPivotGridCalculatedField,
+  WarPivotGridExpressionDiagnostic,
+  WarPivotGridExpressionFunction,
+  WarPivotGridExpressionFunctionSignature,
+  WarPivotGridExpressionLimits,
+} from './pivot-calc.js';
+export type { WarPivotGridNullHandling } from './pivot-values.js';
+export type { WarPivotGridShowValuesAs } from './pivot-show-as.js';
+export type {
+  WarPivotGridExpressionValidation,
+  WarPivotGridPivotConfig,
+  WarPivotGridValueFieldChange,
+  WarPivotGridValuesPlacement,
+} from './war-pivot-grid.js';
+export {
+  PIVOT_EXPRESSION_FUNCTIONS,
+  evaluateExpression as evaluatePivotExpression,
+  parseExpression as parsePivotExpression,
+  validateExpression as validatePivotExpression,
+} from './pivot-expression.js';
+export { applyShowValuesAs as applyPivotShowValuesAs } from './pivot-show-as.js';
+export { compileCalculatedFields as compilePivotCalculatedFields } from './pivot-calc.js';
