@@ -942,7 +942,7 @@ export const virtualScrollerSpecsA08: VirtualScrollerSpec[] = [
     {
       ...base,
       typeahead: true,
-      typeaheadTimeout: 50,
+      typeaheadTimeout: 300,
       typeaheadMatchMode: 'startsWith',
       focusModel: 'roving',
       getItemText: (r: Row) => r.name,
@@ -957,7 +957,7 @@ export const virtualScrollerSpecsA08: VirtualScrollerSpec[] = [
       await h.key('m');
       h.check(h.s.activeIndex === 150000, '"zam" finds a far item');
       h.check(!!node(h, 150000), 'and brings it into view');
-      await wait(90);
+      await wait(340);
       await h.key('ä');
       h.check(
         h.s.activeIndex === 150001,
@@ -965,14 +965,14 @@ export const virtualScrollerSpecsA08: VirtualScrollerSpec[] = [
       );
       const count = h.events('announce').length;
       const at = h.s.activeIndex;
-      await wait(90);
+      await wait(340);
       await h.key('q');
       h.check(
         h.s.activeIndex === at && h.events('announce').length === count,
         'no match leaves focus and speech alone',
       );
       h.s.typeaheadMatchMode = 'includes';
-      await wait(90);
+      await wait(340);
       await h.key('o');
       await h.key('a');
       await h.key('n');
