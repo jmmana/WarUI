@@ -47,7 +47,7 @@
 | EPIC-CMP-025 | WarCurrencyInput | M03 | Pending |
 | EPIC-CMP-026 | WarSearchBox | M03 | Pending |
 | EPIC-CMP-027 | WarPinInput | M03 | Pending |
-| EPIC-CMP-028 | WarInPlaceEditor | M03 | Pending |
+| EPIC-CMP-028 | WarInPlaceEditor | M03 | #1993 |
 | EPIC-CMP-029 | WarSlider | M03 | #67 |
 | EPIC-CMP-030 | WarRangeSlider | M03 | Pending |
 | EPIC-CMP-031 | WarRating | M03 | Pending |
