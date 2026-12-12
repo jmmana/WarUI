@@ -210,4 +210,38 @@ describe('WarMonthYearPicker A03 — Multiple and Discrete Selection', () => {
     expect(diffs[0]?.added).toEqual([{ year: 2025, month: 9 }]);
     expect(el.getSelection()).toEqual(['2025-02', '2025-09']);
   });
+
+  it('MONT-A03-F08 Minimum selection count', async () => {
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    // 'validate' never blocks user action
+    const v = await makeMulti({
+      defaultMultiValue: ['2025-01', '2025-02'],
+      minSelections: 2,
+      minEnforcement: 'validate',
+    });
+    multiCell(v, '2025-01')?.click();
+    await v.updateComplete;
+    expect(v.getSelection()).toHaveLength(1);
+    expect(v.validity.rangeUnderflow).toBe(true);
+
+    // 'prevent-deselect' blocks dropping below minimum and disables Clear all
+    const p = await makeMulti({
+      defaultMultiValue: ['2025-01', '2025-02'],
+      minSelections: 2,
+      minEnforcement: 'prevent-deselect',
+      clearable: true,
+    });
+    multiCell(p, '2025-01')?.click();
+    await p.updateComplete;
+    expect(p.getSelection()).toHaveLength(2);
+    expect(
+      p.shadowRoot
+        ?.querySelector<HTMLButtonElement>("[data-action='clear-multi']")
+        ?.disabled,
+    ).toBe(true);
+
+    // minSelections > maxSelections logs configuration error
+    await makeMulti({ minSelections: 5, maxSelections: 2 });
+    expect(errSpy).toHaveBeenCalled();
+  });
 });
