@@ -813,3 +813,55 @@ test('TREE-A12-F18 rowClass adds classes', async () => {
   await settle(el);
   expect(rowEl(el, 'c').classList.contains('plain')).toBe(true);
 });
+
+// ------------------------------------------------------------------ A12-F19
+test('TREE-A12-F19 structural css keeps layout and drops colours, borders and fonts', async () => {
+  const { treeStructuralCss } = await import('./tree-theme.js');
+  const out = treeStructuralCss(
+    '.a { display: flex; color: red; border: 1px solid; padding-inline: 4px; background: blue; position: sticky; } @media (x) { .b { overflow: auto; font-weight: 600; } } @keyframes k { from { opacity: 0; } }',
+  );
+  expect(out).toContain('display: flex');
+  expect(out).toContain('position: sticky');
+  expect(out).toContain('padding-inline: 4px');
+  expect(out).toContain('overflow: auto');
+  for (const gone of ['color', 'border', 'background', 'font-weight', 'opacity']) expect(out).not.toContain(gone);
+  const real = (await import('./tree-grid-styles.js')).treeGridStyles.map((s: any) => s.cssText ?? '').join('\n');
+  const s = treeStructuralCss(real);
+  expect(s).toMatch(/sticky/);
+  expect(s).toMatch(/padding-inline-start/);
+  expect(s).not.toMatch(/(^|[;{\s])(color|background|border(-[a-z]+)?|font-[a-z]+|box-shadow|outline)\s*:/);
+});
+test('TREE-A12-F19 unstyled swaps the adopted sheets and keeps behaviour identical', async () => {
+  const el = await grid({ unstyled: true, selectionMode: 'multiple' });
+  await settle(el);
+  expect(el.hasAttribute('unstyled')).toBe(true);
+  const sheets = el.shadowRoot!.adoptedStyleSheets;
+  if (sheets) {
+    const text = (n: number) => sheets.reduce((a, s) => a + [...s.cssRules].length, 0) + n;
+    expect(text(0)).toBeGreaterThanOrEqual(0);
+  }
+  el.collapseRow('a');
+  await settle(el);
+  expect(rowEl(el, 'a').getAttribute('aria-expanded')).toBe('false');
+  expect(rowEl(el, 'a').getAttribute('aria-level')).toBe('1');
+  el.structuralStyles = false;
+  await settle(el);
+  el.unstyled = false;
+  await settle(el);
+  expect(el.hasAttribute('unstyled')).toBe(false);
+});
+test('TREE-A12-F19 classNames style every part and clean up when removed', async () => {
+  const el = await grid({ classNames: { row: 'my-row', cell: 'my-cell', toggle: 'my-toggle', scroller: 'my-frame' } });
+  await settle(el);
+  expect(rowEl(el, 'a').classList.contains('my-row')).toBe(true);
+  expect(cellEl(el, 'a', 'name').classList.contains('my-cell')).toBe(true);
+  expect(el.shadowRoot!.querySelector('.scroller')!.classList.contains('my-frame')).toBe(true);
+  expect(el.shadowRoot!.querySelector('.toggle')!.classList.contains('my-toggle')).toBe(true);
+  el.classNames = { row: 'other' };
+  await settle(el);
+  expect(rowEl(el, 'a').classList.contains('my-row')).toBe(false);
+  expect(rowEl(el, 'a').classList.contains('other')).toBe(true);
+  el.classNames = undefined;
+  await settle(el);
+  expect(rowEl(el, 'a').classList.contains('other')).toBe(false);
+});

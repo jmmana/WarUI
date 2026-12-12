@@ -762,6 +762,38 @@ export const treeSpecsA12: Record<string, TreeSpec> = {
   'TREE-A12-F19': [
     'Unstyled mode',
     'Unstyled mode removes colors, borders and fonts while scrolling, pinning and indentation still work. Applying classNames restyles the grid fully.',
+    {
+      data: treeGenerate(10, 3),
+      props: {
+        defaultExpandDepth: 1,
+        columns: [{ field: 'name' }, { field: 'id' }],
+        unstyled: false,
+      },
+      actions: {
+        'Unstyled on': (el) => {
+          el.unstyled = true;
+        },
+        'Unstyled off': (el) => {
+          el.unstyled = false;
+        },
+        'Utility classes': (el) => {
+          el.classNames = {
+            row: 'utility-row',
+            cell: 'utility-cell',
+            scroller: 'utility-frame',
+          };
+        },
+        'Drop structural styles': (el) => {
+          el.structuralStyles = false;
+        },
+        'Keep structural styles': (el) => {
+          el.structuralStyles = true;
+        },
+      },
+      events: [],
+      state: (el) =>
+        JSON.stringify({ unstyled: el.unstyled, classNames: el.classNames }),
+    },
   ],
   'TREE-A12-F20': [
     'Headless mode with state and prop getters',

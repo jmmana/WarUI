@@ -52,3 +52,42 @@ export function treeIconUsesCurrentColor(svg: string): boolean {
   }
   return true;
 }
+
+const STRUCTURAL =
+  /^(--_|display$|position$|inset|overflow|flex|grid|inline-size$|block-size$|min-|max-|padding-inline|box-sizing$|align-|justify-|place-|z-index$|white-space$|text-overflow$|contain|content-visibility$|visibility$|direction$|unicode-bidi$|clip|aspect-ratio$|gap$|row-gap$|column-gap$|order$|writing-mode$|pointer-events$|user-select$|touch-action$|scroll-)/;
+
+/**
+ * Keeps only the layout declarations of a stylesheet: what scrolling, pinning,
+ * virtualization and indentation need. Colours, borders, fonts and motion go.
+ */
+export function treeStructuralCss(text: string): string {
+  const out: string[] = [];
+  let i = 0;
+  while (i < text.length) {
+    const open = text.indexOf('{', i);
+    if (open < 0) break;
+    const head = text.slice(i, open).trim();
+    let depth = 1;
+    let j = open + 1;
+    while (j < text.length && depth) {
+      if (text[j] === '{') depth++;
+      else if (text[j] === '}') depth--;
+      j++;
+    }
+    const body = text.slice(open + 1, j - 1);
+    i = j;
+    if (head.startsWith('@media') || head.startsWith('@supports')) {
+      const inner = treeStructuralCss(body);
+      if (inner) out.push(`${head} {\n${inner}\n}`);
+    } else if (head.startsWith('@')) {
+      continue;
+    } else {
+      const kept = body
+        .split(';')
+        .map((d) => d.trim())
+        .filter((d) => d && STRUCTURAL.test(d.split(':')[0]!.trim()));
+      if (kept.length) out.push(`${head} { ${kept.join('; ')}; }`);
+    }
+  }
+  return out.join('\n');
+}

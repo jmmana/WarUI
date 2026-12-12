@@ -13,7 +13,12 @@ import {
 import type { WarTreeGrid } from './war-tree-grid.js';
 import { devWarn } from '../../base/dev-warn.js';
 import { treeDensity } from './tree-columns.js';
-import { TREE_TOKENS, treeIconUsesCurrentColor, treeTokenName } from './tree-theme.js';
+import {
+  TREE_TOKENS,
+  treeIconUsesCurrentColor,
+  treeStructuralCss,
+  treeTokenName,
+} from './tree-theme.js';
 import { TREE_A11Y_MESSAGES, treeFormat } from './tree-a11y.js';
 
 /** Every built-in visible string of the grid, with its English default. */
@@ -113,6 +118,9 @@ export interface TreeIntlProps {
   timeZone?: string;
   calendar?: string;
   onDirectionChange?: (detail: { previous: 'ltr' | 'rtl'; next: 'ltr' | 'rtl' }) => void;
+  unstyled?: boolean;
+  structuralStyles?: boolean;
+  classNames?: Record<string, string>;
   levelTokens?: Record<number, Record<string, string>>;
   getRowTokens?: (context: { row: unknown; id: string; level: number }) => Record<string, string> | undefined;
   levelTint?: number;
@@ -146,6 +154,9 @@ export class TreeIntl {
     timeZone: { attribute: 'time-zone' },
     calendar: {},
     onDirectionChange: { attribute: false },
+    unstyled: { attribute: 'unstyled', type: Boolean, reflect: true },
+    structuralStyles: { attribute: false },
+    classNames: { attribute: false },
     levelTokens: { attribute: false },
     getRowTokens: { attribute: false },
     levelTint: { attribute: 'level-tint', type: Number },
@@ -173,6 +184,9 @@ export class TreeIntl {
   private lastDensity: string | undefined;
   private topRow: { index: number; height: number } | undefined;
   private memo = new Map<string, { row: unknown; sig: string; out: unknown }>();
+  private sheets: { full: CSSStyleSheet[]; structural: CSSStyleSheet[] } | undefined;
+  private appliedClasses = new WeakMap<Element, string[]>();
+  private appliedClassNames = false;
   private registry = new Map<string, TreeIconSource>();
   private warnedIcons = new Set<string>();
   private schemeQuery: MediaQueryList | undefined;
@@ -191,6 +205,8 @@ export class TreeIntl {
   /** Reports a locale change once, with the previous and next locale. */
   sync(changed: PropertyValues): void {
     if (changed.has('themeTokens')) this.applyTokens();
+    if (changed.has('unstyled') || changed.has('structuralStyles'))
+      this.applySheets();
     if (changed.has('forcedColorsPreview'))
       this.grid.toggleAttribute('data-forced-preview', !!this.g.forcedColorsPreview);
     if (changed.has('density') || changed.has('autoDensity'))
@@ -229,6 +245,9 @@ export class TreeIntl {
     }
     this.keepScroll = this.logicalScroll();
     this.finishDensity();
+    if (this.g.classNames || this.appliedClassNames) this.applyClassNames();
+    this.appliedClassNames = !!this.g.classNames;
+    if (this.g.unstyled && !this.sheets) this.applySheets();
   }
 
   private scroller(): HTMLElement | null {
@@ -511,6 +530,51 @@ export class TreeIntl {
         emit(n: string, d: unknown, o: { cancelable: boolean }): boolean;
       }
     ).emit('theme-change', detail, { cancelable: false });
+  }
+
+  /** Swaps the visual stylesheet for the structural one in unstyled mode. */
+  private applySheets(): void {
+    const root = this.grid.shadowRoot;
+    if (!root || typeof CSSStyleSheet === 'undefined') return;
+    if (!this.sheets) {
+      const base = [...root.adoptedStyleSheets];
+      const structural = base.map((sheet) => {
+        const next = new CSSStyleSheet();
+        let text = '';
+        try {
+          text = [...sheet.cssRules].map((r) => r.cssText).join('\n');
+        } catch {
+          /* cross-origin sheet */
+        }
+        next.replaceSync(treeStructuralCss(text));
+        return next;
+      });
+      this.sheets = { full: base, structural };
+    }
+    root.adoptedStyleSheets = this.g.unstyled
+      ? this.g.structuralStyles === false
+        ? []
+        : this.sheets.structural
+      : this.sheets.full;
+  }
+
+  /** Adds the classes of `classNames` to every element that carries the part. */
+  private applyClassNames(): void {
+    const root = this.grid.shadowRoot;
+    if (!root) return;
+    const map = this.g.classNames ?? {};
+    for (const el of root.querySelectorAll('[part]')) {
+      const want = el
+        .getAttribute('part')!
+        .split(' ')
+        .flatMap((p) => (map[p] ?? '').split(/\s+/))
+        .filter(Boolean);
+      const had = this.appliedClasses.get(el) ?? [];
+      if (had.join(' ') === want.join(' ')) continue;
+      el.classList.remove(...had);
+      el.classList.add(...want);
+      this.appliedClasses.set(el, want);
+    }
   }
 
   /** Sets the token overrides straight on the host: no re-render is needed. */
