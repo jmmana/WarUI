@@ -232,7 +232,7 @@ export function renderEvent(
     }
     const title = doc.createElement('span');
     title.className = 'war-calendar__event-title';
-    title.textContent = masked ? (options.privateLabel as string) : event.title;
+    title.textContent = masked ? (options.privateLabel) : event.title;
     if (status === 'cancelled' && options.cancelledDisplay !== 'show') {
       title.style.setProperty('text-decoration', 'line-through');
       el.style.setProperty('opacity', '0.6');
