@@ -43,9 +43,31 @@ type NativeElement = HTMLElement & {
   role?: string;
   debug?: boolean;
   activeIndex?: number;
+  layout?: 'list' | 'masonry' | 'wrap' | 'grid';
+  columns?: number;
+  minItemWidth?: number;
+  breakpoints?: Record<number, number> | null;
+  itemWidths?: ((index: number) => number) | null;
+  stretch?: boolean;
+  inverted?: boolean;
+  stickThreshold?: number;
+  firstItemIndex?: number;
+  loadingStart?: boolean;
+  maxItems?: number;
+  maxInnerStates?: number;
+  wheelToHorizontal?: boolean;
+  columnCount?: number;
+  columnWidth?: number | ((column: number) => number);
+  headerRows?: number;
+  footerRows?: number;
+  pinnedStartColumns?: number;
+  pinnedEndColumns?: number;
+  renderCell?:
+    ((row: number, column: number) => TemplateResult | string) | null;
   keepMounted?: ((index: number) => boolean) | null;
   anchorStrategy?: 'first' | 'focused';
   scrolling?: boolean;
+  activeCell?: [number, number];
   label?: string;
   locale?: string;
   messages?: Record<string, string> | null;
@@ -118,9 +140,30 @@ export interface WarVirtualScrollerProps extends Omit<
   | 'role'
   | 'debug'
   | 'activeIndex'
+  | 'layout'
+  | 'columns'
+  | 'minItemWidth'
+  | 'breakpoints'
+  | 'itemWidths'
+  | 'stretch'
+  | 'inverted'
+  | 'stickThreshold'
+  | 'firstItemIndex'
+  | 'loadingStart'
+  | 'maxItems'
+  | 'maxInnerStates'
+  | 'wheelToHorizontal'
+  | 'columnCount'
+  | 'columnWidth'
+  | 'headerRows'
+  | 'footerRows'
+  | 'pinnedStartColumns'
+  | 'pinnedEndColumns'
+  | 'renderCell'
   | 'keepMounted'
   | 'anchorStrategy'
   | 'scrolling'
+  | 'activeCell'
   | 'label'
   | 'locale'
   | 'messages'
@@ -194,9 +237,31 @@ export interface WarVirtualScrollerProps extends Omit<
   role?: string;
   debug?: boolean;
   activeIndex?: number;
+  layout?: 'list' | 'masonry' | 'wrap' | 'grid';
+  columns?: number;
+  minItemWidth?: number;
+  breakpoints?: Record<number, number> | null;
+  itemWidths?: ((index: number) => number) | null;
+  stretch?: boolean;
+  inverted?: boolean;
+  stickThreshold?: number;
+  firstItemIndex?: number;
+  loadingStart?: boolean;
+  maxItems?: number;
+  maxInnerStates?: number;
+  wheelToHorizontal?: boolean;
+  columnCount?: number;
+  columnWidth?: number | ((column: number) => number);
+  headerRows?: number;
+  footerRows?: number;
+  pinnedStartColumns?: number;
+  pinnedEndColumns?: number;
+  renderCell?:
+    ((row: number, column: number) => TemplateResult | string) | null;
   keepMounted?: ((index: number) => boolean) | null;
   anchorStrategy?: 'first' | 'focused';
   scrolling?: boolean;
+  activeCell?: [number, number];
   label?: string;
   locale?: string;
   messages?: Record<string, string> | null;
@@ -275,9 +340,30 @@ export const WarVirtualScroller = forwardRef<
     role,
     debug,
     activeIndex,
+    layout,
+    columns,
+    minItemWidth,
+    breakpoints,
+    itemWidths,
+    stretch,
+    inverted,
+    stickThreshold,
+    firstItemIndex,
+    loadingStart,
+    maxItems,
+    maxInnerStates,
+    wheelToHorizontal,
+    columnCount,
+    columnWidth,
+    headerRows,
+    footerRows,
+    pinnedStartColumns,
+    pinnedEndColumns,
+    renderCell,
     keepMounted,
     anchorStrategy,
     scrolling,
+    activeCell,
     label,
     locale,
     messages,
@@ -363,9 +449,33 @@ export const WarVirtualScroller = forwardRef<
     if (role !== undefined) node.role = role;
     if (debug !== undefined) node.debug = debug;
     if (activeIndex !== undefined) node.activeIndex = activeIndex;
+    if (layout !== undefined) node.layout = layout;
+    if (columns !== undefined) node.columns = columns;
+    if (minItemWidth !== undefined) node.minItemWidth = minItemWidth;
+    if (breakpoints !== undefined) node.breakpoints = breakpoints;
+    if (itemWidths !== undefined) node.itemWidths = itemWidths;
+    if (stretch !== undefined) node.stretch = stretch;
+    if (inverted !== undefined) node.inverted = inverted;
+    if (stickThreshold !== undefined) node.stickThreshold = stickThreshold;
+    if (firstItemIndex !== undefined) node.firstItemIndex = firstItemIndex;
+    if (loadingStart !== undefined) node.loadingStart = loadingStart;
+    if (maxItems !== undefined) node.maxItems = maxItems;
+    if (maxInnerStates !== undefined) node.maxInnerStates = maxInnerStates;
+    if (wheelToHorizontal !== undefined)
+      node.wheelToHorizontal = wheelToHorizontal;
+    if (columnCount !== undefined) node.columnCount = columnCount;
+    if (columnWidth !== undefined) node.columnWidth = columnWidth;
+    if (headerRows !== undefined) node.headerRows = headerRows;
+    if (footerRows !== undefined) node.footerRows = footerRows;
+    if (pinnedStartColumns !== undefined)
+      node.pinnedStartColumns = pinnedStartColumns;
+    if (pinnedEndColumns !== undefined)
+      node.pinnedEndColumns = pinnedEndColumns;
+    if (renderCell !== undefined) node.renderCell = renderCell;
     if (keepMounted !== undefined) node.keepMounted = keepMounted;
     if (anchorStrategy !== undefined) node.anchorStrategy = anchorStrategy;
     if (scrolling !== undefined) node.scrolling = scrolling;
+    if (activeCell !== undefined) node.activeCell = activeCell;
     if (label !== undefined) node.label = label;
     if (locale !== undefined) node.locale = locale;
     if (messages !== undefined) node.messages = messages;

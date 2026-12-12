@@ -31,13 +31,14 @@ export const virtualScrollerStyles = css`
   .item {
     position: absolute;
     box-sizing: border-box;
-    inset-inline-start: 0;
-    inset-inline-end: 0;
+    left: 0;
+    right: 0;
     overflow: hidden;
   }
   :host([orientation='horizontal']) .item {
-    inset-inline-end: auto;
-    inset-block: 0;
+    top: 0;
+    bottom: 0;
+    right: auto;
   }
   .item[data-active] {
     background: var(--war-virtual-scroller-active);

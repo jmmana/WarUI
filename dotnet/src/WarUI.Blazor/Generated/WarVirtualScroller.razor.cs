@@ -45,9 +45,30 @@ public partial class WarVirtualScroller : IAsyncDisposable
     [Parameter] public string? Role { get; set; }
     [Parameter] public bool? Debug { get; set; }
     [Parameter] public double? ActiveIndex { get; set; }
+    [Parameter] public string? Layout { get; set; }
+    [Parameter] public double? Columns { get; set; }
+    [Parameter] public double? MinItemWidth { get; set; }
+    [Parameter] public JsonElement? Breakpoints { get; set; }
+    [Parameter] public JsonElement? ItemWidths { get; set; }
+    [Parameter] public bool? Stretch { get; set; }
+    [Parameter] public bool? Inverted { get; set; }
+    [Parameter] public double? StickThreshold { get; set; }
+    [Parameter] public double? FirstItemIndex { get; set; }
+    [Parameter] public bool? LoadingStart { get; set; }
+    [Parameter] public double? MaxItems { get; set; }
+    [Parameter] public double? MaxInnerStates { get; set; }
+    [Parameter] public bool? WheelToHorizontal { get; set; }
+    [Parameter] public double? ColumnCount { get; set; }
+    [Parameter] public JsonElement? ColumnWidth { get; set; }
+    [Parameter] public double? HeaderRows { get; set; }
+    [Parameter] public double? FooterRows { get; set; }
+    [Parameter] public double? PinnedStartColumns { get; set; }
+    [Parameter] public double? PinnedEndColumns { get; set; }
+    [Parameter] public JsonElement? RenderCell { get; set; }
     [Parameter] public JsonElement? KeepMounted { get; set; }
     [Parameter] public string? AnchorStrategy { get; set; }
     [Parameter] public bool? Scrolling { get; set; }
+    [Parameter] public JsonElement? ActiveCell { get; set; }
     [Parameter] public string? Label { get; set; }
     [Parameter] public string? Locale { get; set; }
     [Parameter] public JsonElement? Messages { get; set; }
@@ -113,6 +134,22 @@ public partial class WarVirtualScroller : IAsyncDisposable
         ["role"] = Role,
         ["debug"] = Debug,
         ["active-index"] = ActiveIndex,
+        ["layout"] = Layout,
+        ["columns"] = Columns,
+        ["min-item-width"] = MinItemWidth,
+        ["stretch"] = Stretch,
+        ["inverted"] = Inverted,
+        ["stick-threshold"] = StickThreshold,
+        ["first-item-index"] = FirstItemIndex,
+        ["loading-start"] = LoadingStart,
+        ["max-items"] = MaxItems,
+        ["max-inner-states"] = MaxInnerStates,
+        ["wheel-to-horizontal"] = WheelToHorizontal,
+        ["column-count"] = ColumnCount,
+        ["header-rows"] = HeaderRows,
+        ["footer-rows"] = FooterRows,
+        ["pinned-start-columns"] = PinnedStartColumns,
+        ["pinned-end-columns"] = PinnedEndColumns,
         ["anchor-strategy"] = AnchorStrategy,
         ["scrolling"] = Scrolling,
         ["label"] = Label,
@@ -192,9 +229,30 @@ public partial class WarVirtualScroller : IAsyncDisposable
             ["role"] = Role,
             ["debug"] = Debug,
             ["activeIndex"] = ActiveIndex,
+            ["layout"] = Layout,
+            ["columns"] = Columns,
+            ["minItemWidth"] = MinItemWidth,
+            ["breakpoints"] = Breakpoints,
+            ["itemWidths"] = ItemWidths,
+            ["stretch"] = Stretch,
+            ["inverted"] = Inverted,
+            ["stickThreshold"] = StickThreshold,
+            ["firstItemIndex"] = FirstItemIndex,
+            ["loadingStart"] = LoadingStart,
+            ["maxItems"] = MaxItems,
+            ["maxInnerStates"] = MaxInnerStates,
+            ["wheelToHorizontal"] = WheelToHorizontal,
+            ["columnCount"] = ColumnCount,
+            ["columnWidth"] = ColumnWidth,
+            ["headerRows"] = HeaderRows,
+            ["footerRows"] = FooterRows,
+            ["pinnedStartColumns"] = PinnedStartColumns,
+            ["pinnedEndColumns"] = PinnedEndColumns,
+            ["renderCell"] = RenderCell,
             ["keepMounted"] = KeepMounted,
             ["anchorStrategy"] = AnchorStrategy,
             ["scrolling"] = Scrolling,
+            ["activeCell"] = ActiveCell,
             ["label"] = Label,
             ["locale"] = Locale,
             ["messages"] = Messages,

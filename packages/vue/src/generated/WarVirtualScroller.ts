@@ -41,9 +41,31 @@ type NativeElement = HTMLElement & {
   role?: string;
   debug?: boolean;
   activeIndex?: number;
+  layout?: 'list' | 'masonry' | 'wrap' | 'grid';
+  columns?: number;
+  minItemWidth?: number;
+  breakpoints?: Record<number, number> | null;
+  itemWidths?: ((index: number) => number) | null;
+  stretch?: boolean;
+  inverted?: boolean;
+  stickThreshold?: number;
+  firstItemIndex?: number;
+  loadingStart?: boolean;
+  maxItems?: number;
+  maxInnerStates?: number;
+  wheelToHorizontal?: boolean;
+  columnCount?: number;
+  columnWidth?: number | ((column: number) => number);
+  headerRows?: number;
+  footerRows?: number;
+  pinnedStartColumns?: number;
+  pinnedEndColumns?: number;
+  renderCell?:
+    ((row: number, column: number) => TemplateResult | string) | null;
   keepMounted?: ((index: number) => boolean) | null;
   anchorStrategy?: 'first' | 'focused';
   scrolling?: boolean;
+  activeCell?: [number, number];
   label?: string;
   locale?: string;
   messages?: Record<string, string> | null;
@@ -134,11 +156,44 @@ export const WarVirtualScroller = defineComponent({
     role: String,
     debug: { type: Boolean, default: undefined },
     activeIndex: Number,
+    layout: {
+      type: null as unknown as PropType<'list' | 'masonry' | 'wrap' | 'grid'>,
+    },
+    columns: Number,
+    minItemWidth: Number,
+    breakpoints: {
+      type: null as unknown as PropType<Record<number, number> | null>,
+    },
+    itemWidths: {
+      type: null as unknown as PropType<((index: number) => number) | null>,
+    },
+    stretch: { type: Boolean, default: undefined },
+    inverted: { type: Boolean, default: undefined },
+    stickThreshold: Number,
+    firstItemIndex: Number,
+    loadingStart: { type: Boolean, default: undefined },
+    maxItems: Number,
+    maxInnerStates: Number,
+    wheelToHorizontal: { type: Boolean, default: undefined },
+    columnCount: Number,
+    columnWidth: {
+      type: null as unknown as PropType<number | ((column: number) => number)>,
+    },
+    headerRows: Number,
+    footerRows: Number,
+    pinnedStartColumns: Number,
+    pinnedEndColumns: Number,
+    renderCell: {
+      type: null as unknown as PropType<
+        ((row: number, column: number) => TemplateResult | string) | null
+      >,
+    },
     keepMounted: {
       type: null as unknown as PropType<((index: number) => boolean) | null>,
     },
     anchorStrategy: { type: null as unknown as PropType<'first' | 'focused'> },
     scrolling: { type: Boolean, default: undefined },
+    activeCell: { type: null as unknown as PropType<[number, number]> },
     label: String,
     locale: String,
     messages: {
@@ -258,11 +313,43 @@ export const WarVirtualScroller = defineComponent({
         if (props.debug !== undefined) node.debug = props.debug;
         if (props.activeIndex !== undefined)
           node.activeIndex = props.activeIndex;
+        if (props.layout !== undefined) node.layout = props.layout;
+        if (props.columns !== undefined) node.columns = props.columns;
+        if (props.minItemWidth !== undefined)
+          node.minItemWidth = props.minItemWidth;
+        if (props.breakpoints !== undefined)
+          node.breakpoints = props.breakpoints;
+        if (props.itemWidths !== undefined) node.itemWidths = props.itemWidths;
+        if (props.stretch !== undefined) node.stretch = props.stretch;
+        if (props.inverted !== undefined) node.inverted = props.inverted;
+        if (props.stickThreshold !== undefined)
+          node.stickThreshold = props.stickThreshold;
+        if (props.firstItemIndex !== undefined)
+          node.firstItemIndex = props.firstItemIndex;
+        if (props.loadingStart !== undefined)
+          node.loadingStart = props.loadingStart;
+        if (props.maxItems !== undefined) node.maxItems = props.maxItems;
+        if (props.maxInnerStates !== undefined)
+          node.maxInnerStates = props.maxInnerStates;
+        if (props.wheelToHorizontal !== undefined)
+          node.wheelToHorizontal = props.wheelToHorizontal;
+        if (props.columnCount !== undefined)
+          node.columnCount = props.columnCount;
+        if (props.columnWidth !== undefined)
+          node.columnWidth = props.columnWidth;
+        if (props.headerRows !== undefined) node.headerRows = props.headerRows;
+        if (props.footerRows !== undefined) node.footerRows = props.footerRows;
+        if (props.pinnedStartColumns !== undefined)
+          node.pinnedStartColumns = props.pinnedStartColumns;
+        if (props.pinnedEndColumns !== undefined)
+          node.pinnedEndColumns = props.pinnedEndColumns;
+        if (props.renderCell !== undefined) node.renderCell = props.renderCell;
         if (props.keepMounted !== undefined)
           node.keepMounted = props.keepMounted;
         if (props.anchorStrategy !== undefined)
           node.anchorStrategy = props.anchorStrategy;
         if (props.scrolling !== undefined) node.scrolling = props.scrolling;
+        if (props.activeCell !== undefined) node.activeCell = props.activeCell;
         if (props.label !== undefined) node.label = props.label;
         if (props.locale !== undefined) node.locale = props.locale;
         if (props.messages !== undefined) node.messages = props.messages;
