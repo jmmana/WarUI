@@ -389,6 +389,12 @@ public partial class WarTransferList : IAsyncDisposable
     [Parameter] public string? Animation { get; set; }
     [Parameter] public double? AnimationStagger { get; set; }
     [Parameter] public string? ForceState { get; set; }
+    [Parameter] public string? TestIdPrefix { get; set; }
+    [Parameter] public JsonElement? TestIds { get; set; }
+    [Parameter] public bool? TestMode { get; set; }
+    [Parameter] public string? IdPrefix { get; set; }
+    [Parameter] public string? DevWarnings { get; set; }
+    [Parameter] public JsonElement? OnDevWarning { get; set; }
     [Parameter] public JsonElement? OnReady { get; set; }
     [Parameter] public JsonElement? Plugins { get; set; }
     [Parameter] public JsonElement? Middleware { get; set; }
@@ -639,6 +645,10 @@ public partial class WarTransferList : IAsyncDisposable
         ["animation"] = Animation,
         ["animation-stagger"] = AnimationStagger,
         ["force-state"] = ForceState,
+        ["test-id-prefix"] = TestIdPrefix,
+        ["test-mode"] = TestMode,
+        ["id-prefix"] = IdPrefix,
+        ["dev-warnings"] = DevWarnings,
         ["transfer-timeout"] = TransferTimeout,
         ["overflow-policy"] = OverflowPolicy,
         ["show-capacity"] = ShowCapacity,
@@ -1041,6 +1051,12 @@ public partial class WarTransferList : IAsyncDisposable
             ["animation"] = Animation,
             ["animationStagger"] = AnimationStagger,
             ["forceState"] = ForceState,
+            ["testIdPrefix"] = TestIdPrefix,
+            ["testIds"] = TestIds,
+            ["testMode"] = TestMode,
+            ["idPrefix"] = IdPrefix,
+            ["devWarnings"] = DevWarnings,
+            ["onDevWarning"] = OnDevWarning,
             ["onReady"] = OnReady,
             ["plugins"] = Plugins,
             ["middleware"] = Middleware,

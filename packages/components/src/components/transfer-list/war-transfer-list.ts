@@ -116,6 +116,32 @@ export type TransferResult = TransferChangeDetail & {
   skipped?: TransferSkipped[];
 };
 export const TRANSFER_API_VERSION = '1.0.0';
+export const TRANSFER_TEST_ID_PARTS = [
+  'root',
+  'pane-source',
+  'pane-target',
+  'list-source',
+  'list-target',
+  'search-source',
+  'search-target',
+  'select-all-source',
+  'select-all-target',
+  'button-moveToTarget',
+  'button-moveToSource',
+  'button-moveAllToTarget',
+  'button-moveAllToSource',
+  'live',
+] as const;
+export type TransferTestIdPart = (typeof TRANSFER_TEST_ID_PARTS)[number];
+export const TRANSFER_WARNING_CODES: Readonly<Record<string, string>> = {
+  'WTL-W001': 'A transfer was attempted against the configured direction.',
+  'WTL-W002': 'A classNames key does not match a documented part.',
+  'WTL-W003': 'The API was used after the element was destroyed.',
+  'WTL-W004': 'A middleware stage did not call next().',
+  'WTL-W005': 'Duplicate or missing item keys were found.',
+};
+export const transferWarningUrl = (code: string): string =>
+  `https://ui.warlockcode.com/components/transfer-list/warnings#${code.toLowerCase()}`;
 export interface TransferMiddlewareContext {
   items: TransferKey[];
   from: string;
@@ -792,6 +818,12 @@ export class WarTransferList extends WarElement {
     animation: { reflect: true },
     animationStagger: { type: Number, attribute: 'animation-stagger' },
     forceState: { attribute: 'force-state', reflect: true },
+    testIdPrefix: { attribute: 'test-id-prefix' },
+    testIds: { attribute: false },
+    testMode: { type: Boolean, attribute: 'test-mode', reflect: true },
+    idPrefix: { attribute: 'id-prefix' },
+    devWarnings: { attribute: 'dev-warnings' },
+    onDevWarning: { attribute: false },
     onReady: { attribute: false },
     plugins: { attribute: false },
     middleware: { attribute: false },
@@ -1348,6 +1380,13 @@ export class WarTransferList extends WarElement {
   declare animation: 'none' | 'fade' | 'slide' | 'scale';
   declare animationStagger: number;
   declare forceState: string | undefined;
+  declare testIdPrefix: string | undefined;
+  declare testIds: Partial<Record<TransferTestIdPart, string>> | undefined;
+  declare testMode: boolean;
+  declare idPrefix: string | undefined;
+  declare devWarnings: 'console' | 'silent' | 'throw';
+  declare onDevWarning:
+    ((w: { code: string; message: string; url: string }) => void) | undefined;
   declare onReady: ((api: TransferApi) => void) | undefined;
   declare plugins: readonly TransferListPlugin[] | undefined;
   declare middleware:
@@ -1517,6 +1556,8 @@ export class WarTransferList extends WarElement {
     this.dropIndicatorPosition = 'block';
     this.theme = 'inherit';
     this.transferTimeout = 10000;
+    this.testMode = false;
+    this.devWarnings = 'console';
     this.size = 'md';
     this.unstyled = false;
     this.animation = 'none';
@@ -2901,8 +2942,8 @@ export class WarTransferList extends WarElement {
       (trigger !== 'remove' && !this.#allowed(direction))
     ) {
       if (!this.#allowed(direction))
-        devWarn(
-          'war-transfer-list',
+        this.#warn(
+          'WTL-W001',
           `transfer ${String(direction)} is not allowed in ${this.transferDirection} mode`,
         );
       return Promise.resolve(empty(true));
@@ -3435,6 +3476,7 @@ export class WarTransferList extends WarElement {
   }
   override disconnectedCallback(): void {
     this.#ready = false;
+    this.#warned2.clear();
     this.removeEventListener('focusout', this.#onFocusOut);
     this.removeEventListener('keydown', this.#onHostKey);
     this.removeEventListener('keydown', this.#markKbd, true);
@@ -3453,6 +3495,14 @@ export class WarTransferList extends WarElement {
 
   override willUpdate(changed: PropertyValues): void {
     if (changed.size) this.#rev++;
+    if (
+      this.testMode &&
+      (changed.has('testMode') || changed.has('animationDuration'))
+    ) {
+      this.animationDuration = 0;
+      this.searchDebounce = 0;
+      this.animation = 'none';
+    }
     if (changed.has('dataSource') && this.dataSource)
       void this.#load('initial');
     if (
@@ -3592,6 +3642,11 @@ export class WarTransferList extends WarElement {
   }
 
   override updated(): void {
+    if (
+      !this.hasAttribute('data-testid') ||
+      this.getAttribute('data-testid') === this.#rootId
+    )
+      this.setAttribute('data-testid', (this.#rootId = this.getTestId('root')));
     if (!this.#ready) {
       this.#ready = true;
       for (const p of this.plugins ?? [])
@@ -4478,7 +4533,7 @@ export class WarTransferList extends WarElement {
     if (map)
       for (const k of Object.keys(map))
         if (!(transferParts as readonly string[]).includes(k))
-          devWarn('war-transfer-list', `classNames key "${k}" is not a part`);
+          this.#warn('WTL-W002', `classNames key "${k}" is not a part`);
   }
   /** The stylesheets currently in effect (the structural one when unstyled). */
   getActiveStyles(): string[] {
@@ -4576,10 +4631,7 @@ export class WarTransferList extends WarElement {
     if (!this.isConnected) {
       if (!this.#warned) {
         this.#warned = true;
-        devWarn(
-          'war-transfer-list',
-          'the API was used on a destroyed instance',
-        );
+        this.#warn('WTL-W003', 'the API was used on a destroyed instance');
       }
       return fallback;
     }
@@ -4883,10 +4935,7 @@ export class WarTransferList extends WarElement {
       } else await run;
       if (ctx.aborted !== undefined) return { aborted: ctx.aborted, items };
       if (!advanced)
-        devWarn(
-          'war-transfer-list',
-          `the ${stage} middleware did not call next()`,
-        );
+        this.#warn('WTL-W004', `the ${stage} middleware did not call next()`);
     }
     return { items: ctx.items.filter((k) => known.has(this.#c(k))) };
   }
@@ -5061,6 +5110,32 @@ export class WarTransferList extends WarElement {
     };
   }
 
+  /** The stable data-testid of one part (or of one item when a key is given). */
+  getTestId(
+    part: TransferTestIdPart | 'item',
+    key?: TransferKey,
+    side = 'source',
+  ): string {
+    const prefix = this.testIdPrefix ?? 'transfer';
+    if (part === 'item')
+      return `${prefix}-${side}-item-${encodeURIComponent(typeof key === 'string' || typeof key === 'number' ? String(key) : JSON.stringify(key ?? ''))}`;
+    return this.testIds?.[part] ?? `${prefix}-${part}`;
+  }
+  #warned2 = new Set<string>();
+  #rootId = '';
+  #warn(code: string, message: string): void {
+    if (
+      this.devWarnings === 'silent' ||
+      this.#warned2.has(`${code}|${message}`)
+    )
+      return;
+    this.#warned2.add(`${code}|${message}`);
+    const w = { code, message, url: transferWarningUrl(code) };
+    this.onDevWarning?.(w);
+    this.#fire('devwarning', '__none', w);
+    if (this.devWarnings === 'throw') throw new Error(`${code} ${message}`);
+    devWarn('war-transfer-list', `${code} ${message} (${w.url})`);
+  }
   formResetCallback(): void {
     this.reset();
   }
@@ -5748,6 +5823,7 @@ export class WarTransferList extends WarElement {
     return html`<li
       class="item"
       part="item"
+      data-testid=${this.getTestId('item', e.key, side)}
       role=${this.viewMode === 'table' ? 'row' : 'option'}
       aria-level=${this.treeMode ? (this.#tree.get(e.canon)?.depth ?? 0) + 1 : nothing}
       aria-expanded=${this.treeMode && this.#tree.get(e.canon)?.children.length ? (this.#expanded().has(e.canon) ? 'true' : 'false') : nothing}
@@ -7385,6 +7461,7 @@ export class WarTransferList extends WarElement {
           >
           <input
             class="search-input"
+            data-testid=${this.getTestId(side === 'source' ? 'search-source' : 'search-target')}
             type="search"
             part="search-input"
             .value=${raw}
@@ -7693,7 +7770,7 @@ export class WarTransferList extends WarElement {
     const hidden = sel.filter(
       (k) => !list.some((e) => e.canon === this.#c(k)),
     ).length;
-    const idx = `${this.localName}-${side}`;
+    const idx = `${this.idPrefix ?? this.localName}-${side}`;
     const max = side !== 'source' ? this.maxTargetItems : undefined;
     const bucketButtons =
       this.#multi && side !== 'source'
@@ -7724,6 +7801,7 @@ export class WarTransferList extends WarElement {
         : nothing;
     return html`<section
       class="pane"
+      data-testid=${this.getTestId(side === 'source' ? 'pane-source' : 'pane-target')}
       part=${`pane pane-${side} panel panel-${side === 'source' ? 'source' : 'target'}`}
       data-side=${side}
       ?data-empty=${this.#visible(side).length === 0}
@@ -7736,6 +7814,7 @@ export class WarTransferList extends WarElement {
             ? html`<input
                 type="checkbox"
                 class="all"
+                data-testid=${this.getTestId(side === 'source' ? 'select-all-source' : 'select-all-target')}
                 part="select-all"
                 aria-label=${this.#t('selectAll', { title })}
                 .checked=${selectable.length > 0 && picked === selectable.length}
@@ -7785,7 +7864,7 @@ export class WarTransferList extends WarElement {
         role=${this.viewMode === 'table' ? 'grid' : 'listbox'}
         aria-multiselectable=${this.selectionMode === 'multiple' ? 'true' : 'false'}
         id=${`${idx}-list`}
-        data-testid=${`transfer-list-${side}`}
+        data-testid=${this.getTestId(side === 'source' ? 'list-source' : 'list-target')}
         aria-label=${(side === 'source' ? this.sourceLabel : (this.targetLabel ?? undefined)) ?? nothing}
         aria-labelledby=${(side === 'source' ? this.sourceLabelledBy : this.targetLabelledBy) ?? ((side === 'source' ? this.sourceLabel : this.targetLabel) ? nothing : `${idx}-title`)}
         aria-busy=${this.#loading || this.transferPending ? 'true' : nothing}
@@ -7825,7 +7904,7 @@ export class WarTransferList extends WarElement {
             type="button"
             data-button=${b.id}
             data-mirror=${this.mirrorIcons && this.icons?.[b.id] && this.#isRtl() ? 'true' : nothing}
-            data-testid=${`transfer-button-${b.id}`}
+            data-testid=${this.testIds?.[`button-${b.id}` as TransferTestIdPart] ?? `${this.testIdPrefix ?? 'transfer'}-button-${b.id}`}
             aria-label=${b.label}
             title=${this.showButtonTooltips ? b.label : nothing}
             ?disabled=${b.disabled && !this.focusableWhenDisabled}
@@ -7906,7 +7985,7 @@ export class WarTransferList extends WarElement {
       <div
         class="live"
         part="live"
-        data-testid="transfer-live"
+        data-testid=${this.getTestId('live')}
         role=${this.announcementPoliteness === 'assertive' ? 'alert' : 'status'}
         aria-live=${this.announcementPoliteness}
         aria-atomic="true"

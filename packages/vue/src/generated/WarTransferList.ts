@@ -507,6 +507,13 @@ type NativeElement = HTMLElement & {
   animation?: 'none' | 'fade' | 'slide' | 'scale';
   animationStagger?: number;
   forceState?: string | undefined;
+  testIdPrefix?: string | undefined;
+  testIds?: Partial<Record<TransferTestIdPart, string>> | undefined;
+  testMode?: boolean;
+  idPrefix?: string | undefined;
+  devWarnings?: 'console' | 'silent' | 'throw';
+  onDevWarning?:
+    ((w: { code: string; message: string; url: string }) => void) | undefined;
   onReady?: ((api: TransferApi) => void) | undefined;
   plugins?: readonly TransferListPlugin[] | undefined;
   middleware?:
@@ -1630,6 +1637,23 @@ export const WarTransferList = defineComponent({
     },
     animationStagger: Number,
     forceState: { type: null as unknown as PropType<string | undefined> },
+    testIdPrefix: { type: null as unknown as PropType<string | undefined> },
+    testIds: {
+      type: null as unknown as PropType<
+        Partial<Record<TransferTestIdPart, string>> | undefined
+      >,
+    },
+    testMode: { type: Boolean, default: undefined },
+    idPrefix: { type: null as unknown as PropType<string | undefined> },
+    devWarnings: {
+      type: null as unknown as PropType<'console' | 'silent' | 'throw'>,
+    },
+    onDevWarning: {
+      type: null as unknown as PropType<
+        | ((w: { code: string; message: string; url: string }) => void)
+        | undefined
+      >,
+    },
     onReady: {
       type: null as unknown as PropType<
         ((api: TransferApi) => void) | undefined
@@ -2396,6 +2420,15 @@ export const WarTransferList = defineComponent({
         if (props.animationStagger !== undefined)
           node.animationStagger = props.animationStagger;
         if (props.forceState !== undefined) node.forceState = props.forceState;
+        if (props.testIdPrefix !== undefined)
+          node.testIdPrefix = props.testIdPrefix;
+        if (props.testIds !== undefined) node.testIds = props.testIds;
+        if (props.testMode !== undefined) node.testMode = props.testMode;
+        if (props.idPrefix !== undefined) node.idPrefix = props.idPrefix;
+        if (props.devWarnings !== undefined)
+          node.devWarnings = props.devWarnings;
+        if (props.onDevWarning !== undefined)
+          node.onDevWarning = props.onDevWarning;
         if (props.onReady !== undefined) node.onReady = props.onReady;
         if (props.plugins !== undefined) node.plugins = props.plugins;
         if (props.middleware !== undefined) node.middleware = props.middleware;

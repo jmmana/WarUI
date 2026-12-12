@@ -512,6 +512,13 @@ type NativeElement = HTMLElement & {
   animation?: 'none' | 'fade' | 'slide' | 'scale';
   animationStagger?: number;
   forceState?: string | undefined;
+  testIdPrefix?: string | undefined;
+  testIds?: Partial<Record<TransferTestIdPart, string>> | undefined;
+  testMode?: boolean;
+  idPrefix?: string | undefined;
+  devWarnings?: 'console' | 'silent' | 'throw';
+  onDevWarning?:
+    ((w: { code: string; message: string; url: string }) => void) | undefined;
   onReady?: ((api: TransferApi) => void) | undefined;
   plugins?: readonly TransferListPlugin[] | undefined;
   middleware?:
@@ -1241,6 +1248,16 @@ export class WarTransferList implements ControlValueAccessor {
   readonly animation = input<'none' | 'fade' | 'slide' | 'scale'>();
   readonly animationStagger = input<number>();
   readonly forceState = input<string | undefined>();
+  readonly testIdPrefix = input<string | undefined>();
+  readonly testIds = input<
+    Partial<Record<TransferTestIdPart, string>> | undefined
+  >();
+  readonly testMode = input<boolean>();
+  readonly idPrefix = input<string | undefined>();
+  readonly devWarnings = input<'console' | 'silent' | 'throw'>();
+  readonly onDevWarning = input<
+    ((w: { code: string; message: string; url: string }) => void) | undefined
+  >();
   readonly onReady = input<((api: TransferApi) => void) | undefined>();
   readonly plugins = input<readonly TransferListPlugin[] | undefined>();
   readonly middleware = input<
@@ -2164,6 +2181,18 @@ export class WarTransferList implements ControlValueAccessor {
         control.animationStagger = animationStagger;
       const forceState = this.forceState();
       if (forceState !== undefined) control.forceState = forceState;
+      const testIdPrefix = this.testIdPrefix();
+      if (testIdPrefix !== undefined) control.testIdPrefix = testIdPrefix;
+      const testIds = this.testIds();
+      if (testIds !== undefined) control.testIds = testIds;
+      const testMode = this.testMode();
+      if (testMode !== undefined) control.testMode = testMode;
+      const idPrefix = this.idPrefix();
+      if (idPrefix !== undefined) control.idPrefix = idPrefix;
+      const devWarnings = this.devWarnings();
+      if (devWarnings !== undefined) control.devWarnings = devWarnings;
+      const onDevWarning = this.onDevWarning();
+      if (onDevWarning !== undefined) control.onDevWarning = onDevWarning;
       const onReady = this.onReady();
       if (onReady !== undefined) control.onReady = onReady;
       const plugins = this.plugins();

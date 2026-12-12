@@ -509,6 +509,13 @@ type NativeElement = HTMLElement & {
   animation?: 'none' | 'fade' | 'slide' | 'scale';
   animationStagger?: number;
   forceState?: string | undefined;
+  testIdPrefix?: string | undefined;
+  testIds?: Partial<Record<TransferTestIdPart, string>> | undefined;
+  testMode?: boolean;
+  idPrefix?: string | undefined;
+  devWarnings?: 'console' | 'silent' | 'throw';
+  onDevWarning?:
+    ((w: { code: string; message: string; url: string }) => void) | undefined;
   onReady?: ((api: TransferApi) => void) | undefined;
   plugins?: readonly TransferListPlugin[] | undefined;
   middleware?:
@@ -925,6 +932,12 @@ export interface WarTransferListProps extends Omit<
   | 'animation'
   | 'animationStagger'
   | 'forceState'
+  | 'testIdPrefix'
+  | 'testIds'
+  | 'testMode'
+  | 'idPrefix'
+  | 'devWarnings'
+  | 'onDevWarning'
   | 'onReady'
   | 'plugins'
   | 'middleware'
@@ -1456,6 +1469,13 @@ export interface WarTransferListProps extends Omit<
   animation?: 'none' | 'fade' | 'slide' | 'scale';
   animationStagger?: number;
   forceState?: string | undefined;
+  testIdPrefix?: string | undefined;
+  testIds?: Partial<Record<TransferTestIdPart, string>> | undefined;
+  testMode?: boolean;
+  idPrefix?: string | undefined;
+  devWarnings?: 'console' | 'silent' | 'throw';
+  onDevWarning?:
+    ((w: { code: string; message: string; url: string }) => void) | undefined;
   onReady?: ((api: TransferApi) => void) | undefined;
   plugins?: readonly TransferListPlugin[] | undefined;
   middleware?:
@@ -1879,6 +1899,12 @@ export const WarTransferList = forwardRef<HTMLElement, WarTransferListProps>(
       animation,
       animationStagger,
       forceState,
+      testIdPrefix,
+      testIds,
+      testMode,
+      idPrefix,
+      devWarnings,
+      onDevWarning,
       onReady,
       plugins,
       middleware,
@@ -2383,6 +2409,12 @@ export const WarTransferList = forwardRef<HTMLElement, WarTransferListProps>(
       if (animationStagger !== undefined)
         node.animationStagger = animationStagger;
       if (forceState !== undefined) node.forceState = forceState;
+      if (testIdPrefix !== undefined) node.testIdPrefix = testIdPrefix;
+      if (testIds !== undefined) node.testIds = testIds;
+      if (testMode !== undefined) node.testMode = testMode;
+      if (idPrefix !== undefined) node.idPrefix = idPrefix;
+      if (devWarnings !== undefined) node.devWarnings = devWarnings;
+      if (onDevWarning !== undefined) node.onDevWarning = onDevWarning;
       if (onReady !== undefined) node.onReady = onReady;
       if (plugins !== undefined) node.plugins = plugins;
       if (middleware !== undefined) node.middleware = middleware;
