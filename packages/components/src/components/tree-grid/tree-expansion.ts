@@ -407,7 +407,7 @@ export class TreeExpansion {
     return this.highlighted === key;
   }
 
-  private icon(
+  icon(
     source: TreeToggleIcon | undefined,
     ctx: TreeToggleContext,
   ): unknown {
@@ -424,7 +424,7 @@ export class TreeExpansion {
         ></span>`;
   }
 
-  private safeSvg(markup: string): Node | undefined {
+  safeSvg(markup: string): Node | undefined {
     const doc = new DOMParser().parseFromString(markup, 'image/svg+xml');
     const root = doc.documentElement as Element | null;
     if (!root || root.localName !== 'svg' || doc.querySelector('parsererror'))
@@ -462,7 +462,12 @@ export class TreeExpansion {
     };
     const icons = grid.toggleIcons ?? {};
     let content: unknown;
+    const named = grid.intl.icon(
+      ctx.loading ? 'loading' : open ? 'collapse' : 'expand',
+      ctx,
+    );
     if (grid.toggleTemplate) content = grid.toggleTemplate(ctx);
+    else if (named !== undefined) content = named;
     else if (ctx.loading && icons.loading)
       content = this.icon(icons.loading, ctx);
     else if (open && icons.expanded) content = this.icon(icons.expanded, ctx);

@@ -184,6 +184,20 @@ export const treeGridStyles = [
     .label[dir] {
       unicode-bidi: isolate;
     }
+    .icon {
+      display: inline-flex;
+      inline-size: var(--war-tg-icon-size, 1em);
+      block-size: var(--war-tg-icon-size, 1em);
+      color: currentcolor;
+    }
+    .icon > svg {
+      inline-size: 100%;
+      block-size: 100%;
+      fill: currentcolor;
+    }
+    .scroller:dir(rtl) .icon[data-mirror] {
+      transform: scaleX(-1);
+    }
     .label {
       overflow: hidden;
       text-overflow: ellipsis;

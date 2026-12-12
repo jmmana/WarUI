@@ -13,7 +13,7 @@ import {
 import type { WarTreeGrid } from './war-tree-grid.js';
 import { devWarn } from '../../base/dev-warn.js';
 import { treeDensity } from './tree-columns.js';
-import { TREE_TOKENS, treeTokenName } from './tree-theme.js';
+import { TREE_TOKENS, treeIconUsesCurrentColor, treeTokenName } from './tree-theme.js';
 import { TREE_A11Y_MESSAGES, treeFormat } from './tree-a11y.js';
 
 /** Every built-in visible string of the grid, with its English default. */
@@ -47,6 +47,28 @@ export const TREE_MESSAGES: Readonly<Record<string, string>> = {
   invalidDate: 'Enter a valid date',
 };
 
+/** The built-in icon names, with the place each one is drawn. */
+export const TREE_ICONS: Readonly<Record<string, { usage: string; mirrorInRtl: boolean }>> = {
+  expand: { usage: 'Toggle of a collapsed row', mirrorInRtl: true },
+  collapse: { usage: 'Toggle of an expanded row', mirrorInRtl: false },
+  loading: { usage: 'Toggle while children load', mirrorInRtl: false },
+  sortAsc: { usage: 'Column header, ascending sort', mirrorInRtl: false },
+  sortDesc: { usage: 'Column header, descending sort', mirrorInRtl: false },
+  check: { usage: 'Boolean cell, true', mirrorInRtl: false },
+  cross: { usage: 'Boolean cell, false', mirrorInRtl: false },
+};
+
+export interface TreeIconContext {
+  readonly row?: unknown;
+  readonly level?: number;
+  readonly expanded?: boolean;
+  readonly loading?: boolean;
+}
+export type TreeIconSource =
+  | string
+  | ((context: TreeIconContext) => TemplateResult | string | Node)
+  | { svg: string | ((context: TreeIconContext) => TemplateResult | string | Node); mirrorInRtl?: boolean };
+
 export type TreeMessageBundle = Record<string, string>;
 export type TreeMessages = Record<string, string | TreeMessageBundle>;
 
@@ -58,6 +80,8 @@ export interface TreeIntlProps {
   timeZone?: string;
   calendar?: string;
   onDirectionChange?: (detail: { previous: 'ltr' | 'rtl'; next: 'ltr' | 'rtl' }) => void;
+  icons?: Record<string, TreeIconSource>;
+  iconRenderer?: (name: string, context: TreeIconContext) => TemplateResult | string | Node | undefined;
   forcedColorsPreview?: boolean;
   autoDensity?: boolean;
   onDensityChange?: (detail: { previous: string | undefined; next: string | undefined }) => void;
@@ -82,6 +106,8 @@ export class TreeIntl {
     timeZone: { attribute: 'time-zone' },
     calendar: {},
     onDirectionChange: { attribute: false },
+    icons: { attribute: false },
+    iconRenderer: { attribute: false },
     forcedColorsPreview: { attribute: 'forced-colors-preview', type: Boolean },
     autoDensity: { attribute: 'auto-density', type: Boolean },
     onDensityChange: { attribute: false },
@@ -99,6 +125,8 @@ export class TreeIntl {
   private pointerQuery: MediaQueryList | undefined;
   private lastDensity: string | undefined;
   private topRow: { index: number; height: number } | undefined;
+  private registry = new Map<string, TreeIconSource>();
+  private warnedIcons = new Set<string>();
   private schemeQuery: MediaQueryList | undefined;
   private lastScheme: string | undefined;
   private appliedTokens = new Set<string>();
@@ -199,6 +227,59 @@ export class TreeIntl {
       parent: rtl ? 'ArrowRight' : 'ArrowLeft',
       child: rtl ? 'ArrowLeft' : 'ArrowRight',
     };
+  }
+
+  /** Registers or replaces an icon by name. */
+  registerIcon(name: string, source: TreeIconSource): void {
+    this.registry.set(name, source);
+    this.grid.requestUpdate();
+  }
+
+  /**
+   * The drawn icon of a name, or undefined to use the built-in glyph. An empty
+   * svg draws nothing. Unknown names warn once.
+   */
+  icon(name: string, context: TreeIconContext = {}): unknown {
+    if (!Object.hasOwn(TREE_ICONS, name) && !this.warnedIcons.has(name)) {
+      this.warnedIcons.add(name);
+      devWarn('war-tree-grid', `unknown icon "${name}"`, true);
+    }
+    const custom = this.g.iconRenderer?.(name, context);
+    const own = this.g.icons;
+    const source =
+      custom !== undefined
+        ? custom
+        : (own && Object.hasOwn(own, name) ? own[name] : this.registry.get(name));
+    if (source === undefined) return undefined;
+    let body: unknown = source;
+    let mirror = TREE_ICONS[name]?.mirrorInRtl ?? false;
+    if (typeof source === 'object' && source !== null && 'svg' in source) {
+      body = (source as { svg: unknown }).svg;
+      const m = (source as { mirrorInRtl?: boolean }).mirrorInRtl;
+      if (m !== undefined) mirror = m;
+    }
+    if (typeof body === 'function')
+      body = (body as (c: TreeIconContext) => unknown)(context);
+    if (typeof body === 'string') {
+      if (body === '') return html`${nothing}`;
+      if (body.trimStart().startsWith('<')) {
+        if (!treeIconUsesCurrentColor(body))
+          devWarn(
+            'war-tree-grid',
+            `icon "${name}" does not use currentColor and will not follow the theme`,
+            true,
+          );
+        body = this.grid.expansion.safeSvg(body) ?? '';
+      }
+    }
+    return html`<span
+      class="icon"
+      part="icon"
+      data-icon=${name}
+      data-mirror=${mirror ? '' : nothing}
+      aria-hidden="true"
+      >${body}</span
+    >`;
   }
 
   /** The density in effect; coarse pointers get comfortable when autoDensity is on. */

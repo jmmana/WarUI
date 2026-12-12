@@ -632,3 +632,50 @@ test('TREE-A12-F14 high contrast reaches 7:1 and icons are checked for currentCo
   const css = await styleText();
   expect(css).toMatch(/:host\(\[theme='high-contrast'\]\)\s*\{[^}]*--_surface:\s*Canvas/);
 });
+
+// ------------------------------------------------------------------ A12-F15
+const svg = (d: string) => `<svg viewBox="0 0 8 8"><path d="${d}" fill="currentColor"/></svg>`;
+test('TREE-A12-F15 named icons replace the toggle, mirror only when directional, and are decorative', async () => {
+  const { TREE_ICONS } = await import('./tree-intl.js');
+  expect(Object.keys(TREE_ICONS)).toEqual(expect.arrayContaining(['expand', 'collapse', 'loading']));
+  const el = await grid({ defaultExpandDepth: 0, icons: { expand: svg('M0 0h8v8z'), collapse: { svg: svg('M1 1h6'), mirrorInRtl: false } } });
+  const t = (id: string) => rowEl(el, id).querySelector('.toggle .icon')!;
+  expect(t('a').getAttribute('data-icon')).toBe('expand');
+  expect(t('a').hasAttribute('data-mirror')).toBe(true);
+  expect(t('a').getAttribute('aria-hidden')).toBe('true');
+  expect(t('a').querySelector('svg path')!.getAttribute('d')).toBe('M0 0h8v8z');
+  el.expandRow('a');
+  await settle(el);
+  expect(t('a').getAttribute('data-icon')).toBe('collapse');
+  expect(t('a').hasAttribute('data-mirror')).toBe(false);
+});
+test('TREE-A12-F15 registerIcon swaps instantly; empty svg draws nothing; unknown names warn; bad colours warn', async () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const el = await grid({ defaultExpandDepth: 0 });
+  expect(rowEl(el, 'a').querySelector('.toggle .icon')).toBeNull();
+  el.registerIcon('expand', svg('M0 0h8'));
+  await settle(el);
+  expect(rowEl(el, 'a').querySelector('.toggle .icon svg')).not.toBeNull();
+  el.registerIcon('expand', '');
+  await settle(el);
+  expect(rowEl(el, 'a').querySelector('.toggle')!.textContent!.trim()).toBe('');
+  expect(rowEl(el, 'a').querySelector('.toggle')!.getAttribute('data-toggle')).not.toBeNull();
+  el.icons = { nope: 'x' };
+  el.intl.icon('nope');
+  el.registerIcon('collapse', '<svg><path fill="#f00"/></svg>');
+  el.expandRow('a');
+  await settle(el);
+  expect(warn.mock.calls.flat().join(' ')).toMatch(/unknown icon "nope"/);
+  expect(warn.mock.calls.flat().join(' ')).toMatch(/does not use currentColor/);
+  el.iconRenderer = (name: string) => (name === 'collapse' ? 'X' : undefined);
+  await settle(el);
+  expect(rowEl(el, 'a').querySelector('.toggle .icon')!.textContent).toBe('X');
+  warn.mockRestore();
+});
+test('TREE-A12-F15 sort and boolean glyphs come from the registry too', async () => {
+  const el = await grid({ icons: { sortAsc: 'UP', check: 'OK' }, columns: [{ field: 'name', sortable: true }, { field: 'flag', type: 'boolean' }] }, [{ id: 'x', name: 'X', flag: true }]);
+  el.setSortModel([{ colId: 'name', sort: 'asc' }]);
+  await settle(el);
+  expect(el.shadowRoot!.querySelector('.sort-ind')!.textContent!.trim()).toBe('UP');
+  expect(cellEl(el, 'x', 'flag').querySelector('.bool')!.textContent!.trim()).toBe('OK');
+});

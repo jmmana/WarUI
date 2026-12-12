@@ -108,7 +108,12 @@ export class TreeQueryUi {
     const a = this.headerAttrs(id, '');
     if (!a.sortable) return nothing;
     return html`<span class="sort-ind" aria-hidden="true" data-sort=${a.state}
-        >${a.state === 'asc' ? '▲' : a.state === 'desc' ? '▼' : ''}</span
+        >${
+          a.state === 'none'
+            ? ''
+            : (this.grid.intl.icon(a.state === 'asc' ? 'sortAsc' : 'sortDesc') ??
+              (a.state === 'asc' ? '▲' : '▼'))
+        }</span
       >${
         a.priority && a.state !== 'none'
           ? html`<span class="sort-badge" aria-hidden="true"

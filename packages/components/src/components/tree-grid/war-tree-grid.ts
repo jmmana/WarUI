@@ -1114,6 +1114,9 @@ export class WarTreeGrid extends WarElement {
   ) {
     return this.intl.formatMessage(template, vars, options);
   }
+  registerIcon(name: string, source: Parameters<TreeIntl['registerIcon']>[1]) {
+    this.intl.registerIcon(name, source);
+  }
   getComputedTokens() {
     return this.intl.getComputedTokens();
   }
@@ -2260,7 +2263,7 @@ export class WarTreeGrid extends WarElement {
                           role="img"
                           aria-label=${this.getMessage(value ? 'yes' : 'no')}
                           data-value=${String(!!value)}
-                          >${value ? '✓' : '✗'}</span
+                          >${this.intl.icon(value ? 'check' : 'cross') ?? (value ? '✓' : '✗')}</span
                         >`
                       : this.query.highlight(ui.cols.text(leaf.def, viewRow));
       const content = rules.marks.length ? html`${base}${rules.marks}` : base;

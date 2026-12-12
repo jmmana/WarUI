@@ -597,6 +597,50 @@ export const treeSpecsA12: Record<string, TreeSpec> = {
   'TREE-A12-F15': [
     'Icon replacement registry',
     'Icons swap instantly everywhere they are used. The RTL mirror flag controls flipping, and missing icon names fall back to the defaults.',
+    {
+      data: treeGenerate(10, 3),
+      props: {
+        defaultExpandDepth: 1,
+        columns: [{ field: 'name' }, { field: 'id' }],
+        icons: {},
+      },
+      actions: {
+        'Default icons': (el) => {
+          el.icons = {};
+        },
+        'Plus and minus': (el) => {
+          el.icons = { expand: '+', collapse: '-' };
+        },
+        'Folder icons': (el) => {
+          el.icons = {
+            expand:
+              '<svg viewBox="0 0 16 16"><path d="M2 4h5l1 2h6v7H2z" fill="currentColor"/></svg>',
+            collapse:
+              '<svg viewBox="0 0 16 16"><path d="M2 5h12v8H2z" fill="currentColor"/></svg>',
+          };
+        },
+        'Triangle icons': (el) => {
+          el.icons = {
+            expand: {
+              svg: '<svg viewBox="0 0 8 8"><path d="M2 0l5 4-5 4z" fill="currentColor"/></svg>',
+            },
+            collapse:
+              '<svg viewBox="0 0 8 8"><path d="M0 2l8 0-4 5z" fill="currentColor"/></svg>',
+          };
+        },
+        'No mirroring': (el) => {
+          el.icons = {
+            expand: { svg: '+', mirrorInRtl: false },
+            collapse: '-',
+          };
+        },
+        RTL: (el) => {
+          el.layoutDirection = el.layoutDirection === 'rtl' ? 'ltr' : 'rtl';
+        },
+      },
+      events: [],
+      state: (el) => JSON.stringify(Object.keys(el.icons || {})),
+    },
   ],
   'TREE-A12-F16': [
     'CSS parts for structural styling',
