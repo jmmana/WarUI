@@ -1,5 +1,7 @@
 import {
   calendarEditAll,
+  calendarFormatRRule,
+  calendarParseRRule,
   calendarOccurrenceKey,
   calendarSplitSeries,
   type CalendarSeries,
@@ -142,4 +144,42 @@ export function calendarResolveEditScope(
   const scopes = calendarEditScopes(allowed, true);
   if (before.scope) return scopes.includes(before.scope) ? before.scope : 'cancel';
   return scopes.length === 1 ? (scopes[0] as CalendarEditScope) : 'prompt';
+}
+
+export interface CalendarDropScopes {
+  scopes: CalendarEditScope[];
+  /** Why `all` is unavailable. */
+  reason?: string;
+  /** The rule with weekdays or month days moved by the drop, when `all` is allowed. */
+  shiftedRrule?: string;
+}
+
+/**
+ * Scopes offered when an occurrence is dropped `deltaDays` away. `all` needs the rule to move with
+ * it: BYDAY weekdays rotate, BYMONTHDAY numbers shift, nth-weekday and yearly rules cannot.
+ */
+export function calendarDropScopes(
+  series: CalendarSeries,
+  deltaDays: number,
+  options: { allowed?: readonly CalendarEditScope[] | null; recurring?: boolean } = {},
+): CalendarDropScopes {
+  if (options.recurring === false) return { scopes: [], reason: 'Recurring events cannot be dragged.' };
+  const base = calendarEditScopes(options.allowed, true);
+  const { rule } = calendarParseRRule(series.rrule);
+  const without = (reason: string): CalendarDropScopes => ({ scopes: base.filter((s) => s !== 'all'), reason });
+  if (!rule) return without('The rule cannot be read.');
+  if (deltaDays === 0 || (!rule.byDay && !rule.byMonthDay && !rule.byMonth && !rule.byYearDay && !rule.byWeekNo)) {
+    return { scopes: base, shiftedRrule: series.rrule };
+  }
+  if (rule.byDay?.some((b) => b.nth !== undefined) || rule.byYearDay || rule.byWeekNo || rule.byMonth || rule.bySetPos) {
+    return without('The rule depends on a position that a drop cannot shift.');
+  }
+  const shifted = { ...rule };
+  if (rule.byDay) shifted.byDay = rule.byDay.map((b) => ({ day: (((b.day + deltaDays) % 7) + 7) % 7 }));
+  if (rule.byMonthDay) {
+    const days = rule.byMonthDay.map((d) => d + deltaDays);
+    if (days.some((d) => d < 1 || d > 28)) return without('The shifted day does not exist in every month.');
+    shifted.byMonthDay = days;
+  }
+  return { scopes: base, shiftedRrule: calendarFormatRRule(shifted) };
 }

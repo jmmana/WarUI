@@ -51,3 +51,22 @@ describe('scope prompt flow (CALE-A10-F11)', () => {
     expect(calendarResolveEditScope({ ...base }, ['this'])).toBe('this');
   });
 });
+
+describe('drag and resize scopes (CALE-A10-F14)', () => {
+  const mk = (rrule: string): CalendarSeries => ({ id: 'd', start: new Date(2026, 2, 2, 9), duration: 3_600_000, rrule });
+  it('shifts BYDAY weekdays and plain rules', async () => {
+    const { calendarDropScopes } = await import('./recurrence-ui.js');
+    const r = calendarDropScopes(mk('FREQ=WEEKLY;BYDAY=MO,WE'), 1);
+    expect(r.scopes).toContain('all');
+    expect(r.shiftedRrule).toContain('BYDAY=TU,TH');
+    expect(calendarDropScopes(mk('FREQ=DAILY'), 3).scopes).toEqual(['this', 'following', 'all']);
+  });
+  it('disables all with a reason when the rule cannot move', async () => {
+    const { calendarDropScopes } = await import('./recurrence-ui.js');
+    const nth = calendarDropScopes(mk('FREQ=MONTHLY;BYDAY=2TU'), 1);
+    expect(nth.scopes).toEqual(['this', 'following']);
+    expect(nth.reason).toBeTruthy();
+    expect(calendarDropScopes(mk('FREQ=MONTHLY;BYMONTHDAY=28'), 2).scopes).not.toContain('all');
+    expect(calendarDropScopes(mk('FREQ=DAILY'), 1, { recurring: false }).scopes).toEqual([]);
+  });
+});
