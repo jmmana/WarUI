@@ -403,4 +403,55 @@ describe('WarMonthYearPicker A02 — Range Selection', () => {
     expect(el.shadowRoot?.querySelectorAll('.myp-panel')).toHaveLength(1);
     expect(el.getRangeValue()?.start).toEqual({ year: 2024, month: 11 });
   });
+
+  it('MONT-A02-F12 Linked vs independent panel navigation', async () => {
+    const el = await makeRange({
+      panels: 2,
+      viewYear: 2024,
+      panelNavigation: 'independent',
+    });
+    const navEvents: { panelIndex: number; period: number }[] = [];
+    el.addEventListener('war-panel-view-change', (e) => {
+      navEvents.push(
+        (e as CustomEvent<{ panelIndex: number; period: number }>).detail,
+      );
+    });
+
+    // Advance right panel independently -> 2026 while left stays 2024
+    el.shadowRoot
+      ?.querySelector<HTMLButtonElement>(".myp-nav-btn[data-panel-nav='1'][data-nav='next']")
+      ?.click();
+    await el.updateComplete;
+    expect(navEvents[0]).toEqual({ panelIndex: 1, period: 2026 });
+    const titles = Array.from(
+      el.shadowRoot?.querySelectorAll('.myp-header-title') ?? [],
+    ).map((n) => n.textContent);
+    expect(titles).toEqual(['2024', '2026']);
+
+    // Right panel cannot drop <= left panel
+    el.shadowRoot
+      ?.querySelector<HTMLButtonElement>(".myp-nav-btn[data-panel-nav='1'][data-nav='prev']")
+      ?.click();
+    await el.updateComplete;
+    el.shadowRoot
+      ?.querySelector<HTMLButtonElement>(".myp-nav-btn[data-panel-nav='1'][data-nav='prev']")
+      ?.click();
+    await el.updateComplete;
+    const titlesAfter = Array.from(
+      el.shadowRoot?.querySelectorAll('.myp-header-title') ?? [],
+    ).map((n) => n.textContent);
+    expect(titlesAfter).toEqual(['2024', '2025']);
+
+    // Advance right to 2027, then switch back to linked -> realigns to consecutive
+    el.shadowRoot
+      ?.querySelector<HTMLButtonElement>(".myp-nav-btn[data-panel-nav='1'][data-nav='next']")
+      ?.click();
+    await el.updateComplete;
+    el.panelNavigation = 'linked';
+    await el.updateComplete;
+    const linkedTitles = Array.from(
+      el.shadowRoot?.querySelectorAll('.myp-header-title') ?? [],
+    ).map((n) => n.textContent);
+    expect(linkedTitles).toEqual(['2024', '2025']);
+  });
 });
