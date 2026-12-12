@@ -176,6 +176,49 @@ public partial class WarVirtualScroller : IAsyncDisposable
     [Parameter] public bool? CacheChildren { get; set; }
     [Parameter] public string? PersistKey { get; set; }
     [Parameter] public JsonElement? TrackBy { get; set; }
+    [Parameter] public string? SelectionMode { get; set; }
+    [Parameter] public string? SelectionBehavior { get; set; }
+    [Parameter] public JsonElement? SelectedKeys { get; set; }
+    [Parameter] public bool? ControlledSelection { get; set; }
+    [Parameter] public bool? ShowCheckboxes { get; set; }
+    [Parameter] public bool? ShowSelectAll { get; set; }
+    [Parameter] public JsonElement? ItemDisabled { get; set; }
+    [Parameter] public JsonElement? ItemSelectable { get; set; }
+    [Parameter] public string? DisabledBehavior { get; set; }
+    [Parameter] public double? MaxSelection { get; set; }
+    [Parameter] public bool? PruneSelection { get; set; }
+    [Parameter] public string? FocusFallback { get; set; }
+    [Parameter] public string? FocusModel { get; set; }
+    [Parameter] public string? ScrollAnchor { get; set; }
+    [Parameter] public string? DragHandleSelector { get; set; }
+    [Parameter] public JsonElement? ActiveDescendantHost { get; set; }
+    [Parameter] public bool? AutoScroll { get; set; }
+    [Parameter] public bool? AllowDeselect { get; set; }
+    [Parameter] public JsonElement? RenderRefreshIndicator { get; set; }
+    [Parameter] public bool? KeepActiveMounted { get; set; }
+    [Parameter] public bool? Typeahead { get; set; }
+    [Parameter] public double? TypeaheadTimeout { get; set; }
+    [Parameter] public JsonElement? TypeaheadMatcher { get; set; }
+    [Parameter] public JsonElement? GetItemText { get; set; }
+    [Parameter] public bool? FoldDiacritics { get; set; }
+    [Parameter] public bool? Reorderable { get; set; }
+    [Parameter] public double? DragThreshold { get; set; }
+    [Parameter] public string? GrabKey { get; set; }
+    [Parameter] public string? DragGroup { get; set; }
+    [Parameter] public JsonElement? AcceptDrop { get; set; }
+    [Parameter] public bool? DragSelection { get; set; }
+    [Parameter] public string? OrderPolicy { get; set; }
+    [Parameter] public double? AutoScrollEdge { get; set; }
+    [Parameter] public double? AutoScrollSpeed { get; set; }
+    [Parameter] public string? ContextMenuPolicy { get; set; }
+    [Parameter] public double? LongPressDelay { get; set; }
+    [Parameter] public JsonElement? SwipeActions { get; set; }
+    [Parameter] public double? SwipeThreshold { get; set; }
+    [Parameter] public double? SwipeAngle { get; set; }
+    [Parameter] public bool? SwipeMouse { get; set; }
+    [Parameter] public bool? PullToRefresh { get; set; }
+    [Parameter] public double? PullThreshold { get; set; }
+    [Parameter] public JsonElement? OnRefresh { get; set; }
     [Parameter] public JsonElement? ActiveCell { get; set; }
     [Parameter] public string? Label { get; set; }
     [Parameter] public string? Locale { get; set; }
@@ -336,6 +379,39 @@ public partial class WarVirtualScroller : IAsyncDisposable
         ["indent-size"] = IndentSize,
         ["cache-children"] = CacheChildren,
         ["persist-key"] = PersistKey,
+        ["selection-mode"] = SelectionMode,
+        ["selection-behavior"] = SelectionBehavior,
+        ["controlled-selection"] = ControlledSelection,
+        ["show-checkboxes"] = ShowCheckboxes,
+        ["show-select-all"] = ShowSelectAll,
+        ["disabled-behavior"] = DisabledBehavior,
+        ["max-selection"] = MaxSelection,
+        ["prune-selection"] = PruneSelection,
+        ["focus-fallback"] = FocusFallback,
+        ["focus-model"] = FocusModel,
+        ["scroll-anchor"] = ScrollAnchor,
+        ["drag-handle-selector"] = DragHandleSelector,
+        ["auto-scroll"] = AutoScroll,
+        ["allow-deselect"] = AllowDeselect,
+        ["keep-active-mounted"] = KeepActiveMounted,
+        ["typeahead"] = Typeahead,
+        ["typeahead-timeout"] = TypeaheadTimeout,
+        ["fold-diacritics"] = FoldDiacritics,
+        ["reorderable"] = Reorderable,
+        ["drag-threshold"] = DragThreshold,
+        ["grab-key"] = GrabKey,
+        ["drag-group"] = DragGroup,
+        ["drag-selection"] = DragSelection,
+        ["order-policy"] = OrderPolicy,
+        ["auto-scroll-edge"] = AutoScrollEdge,
+        ["auto-scroll-speed"] = AutoScrollSpeed,
+        ["context-menu-policy"] = ContextMenuPolicy,
+        ["long-press-delay"] = LongPressDelay,
+        ["swipe-threshold"] = SwipeThreshold,
+        ["swipe-angle"] = SwipeAngle,
+        ["swipe-mouse"] = SwipeMouse,
+        ["pull-to-refresh"] = PullToRefresh,
+        ["pull-threshold"] = PullThreshold,
         ["label"] = Label,
         ["locale"] = Locale,
         ["calendar"] = Calendar,
@@ -542,6 +618,49 @@ public partial class WarVirtualScroller : IAsyncDisposable
             ["cacheChildren"] = CacheChildren,
             ["persistKey"] = PersistKey,
             ["trackBy"] = TrackBy,
+            ["selectionMode"] = SelectionMode,
+            ["selectionBehavior"] = SelectionBehavior,
+            ["selectedKeys"] = SelectedKeys,
+            ["controlledSelection"] = ControlledSelection,
+            ["showCheckboxes"] = ShowCheckboxes,
+            ["showSelectAll"] = ShowSelectAll,
+            ["itemDisabled"] = ItemDisabled,
+            ["itemSelectable"] = ItemSelectable,
+            ["disabledBehavior"] = DisabledBehavior,
+            ["maxSelection"] = MaxSelection,
+            ["pruneSelection"] = PruneSelection,
+            ["focusFallback"] = FocusFallback,
+            ["focusModel"] = FocusModel,
+            ["scrollAnchor"] = ScrollAnchor,
+            ["dragHandleSelector"] = DragHandleSelector,
+            ["activeDescendantHost"] = ActiveDescendantHost,
+            ["autoScroll"] = AutoScroll,
+            ["allowDeselect"] = AllowDeselect,
+            ["renderRefreshIndicator"] = RenderRefreshIndicator,
+            ["keepActiveMounted"] = KeepActiveMounted,
+            ["typeahead"] = Typeahead,
+            ["typeaheadTimeout"] = TypeaheadTimeout,
+            ["typeaheadMatcher"] = TypeaheadMatcher,
+            ["getItemText"] = GetItemText,
+            ["foldDiacritics"] = FoldDiacritics,
+            ["reorderable"] = Reorderable,
+            ["dragThreshold"] = DragThreshold,
+            ["grabKey"] = GrabKey,
+            ["dragGroup"] = DragGroup,
+            ["acceptDrop"] = AcceptDrop,
+            ["dragSelection"] = DragSelection,
+            ["orderPolicy"] = OrderPolicy,
+            ["autoScrollEdge"] = AutoScrollEdge,
+            ["autoScrollSpeed"] = AutoScrollSpeed,
+            ["contextMenuPolicy"] = ContextMenuPolicy,
+            ["longPressDelay"] = LongPressDelay,
+            ["swipeActions"] = SwipeActions,
+            ["swipeThreshold"] = SwipeThreshold,
+            ["swipeAngle"] = SwipeAngle,
+            ["swipeMouse"] = SwipeMouse,
+            ["pullToRefresh"] = PullToRefresh,
+            ["pullThreshold"] = PullThreshold,
+            ["onRefresh"] = OnRefresh,
             ["activeCell"] = ActiveCell,
             ["label"] = Label,
             ["locale"] = Locale,

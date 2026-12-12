@@ -288,6 +288,49 @@ export class WarVirtualScroller extends WarKitElement {
     cacheChildren: { type: Boolean, attribute: 'cache-children' },
     persistKey: { attribute: 'persist-key' },
     trackBy: { attribute: false },
+    selectionMode: { attribute: 'selection-mode' },
+    selectionBehavior: { attribute: 'selection-behavior' },
+    selectedKeys: { attribute: false },
+    controlledSelection: { type: Boolean, attribute: 'controlled-selection' },
+    showCheckboxes: { type: Boolean, attribute: 'show-checkboxes' },
+    showSelectAll: { type: Boolean, attribute: 'show-select-all' },
+    itemDisabled: { attribute: false },
+    itemSelectable: { attribute: false },
+    disabledBehavior: { attribute: 'disabled-behavior' },
+    maxSelection: { type: Number, attribute: 'max-selection' },
+    pruneSelection: { type: Boolean, attribute: 'prune-selection' },
+    focusFallback: { attribute: 'focus-fallback' },
+    focusModel: { attribute: 'focus-model' },
+    scrollAnchor: { attribute: 'scroll-anchor' },
+    dragHandleSelector: { attribute: 'drag-handle-selector' },
+    activeDescendantHost: { attribute: false },
+    autoScroll: { type: Boolean, attribute: 'auto-scroll' },
+    allowDeselect: { type: Boolean, attribute: 'allow-deselect' },
+    renderRefreshIndicator: { attribute: false },
+    keepActiveMounted: { type: Boolean, attribute: 'keep-active-mounted' },
+    typeahead: { type: Boolean },
+    typeaheadTimeout: { type: Number, attribute: 'typeahead-timeout' },
+    typeaheadMatcher: { attribute: false },
+    getItemText: { attribute: false },
+    foldDiacritics: { type: Boolean, attribute: 'fold-diacritics' },
+    reorderable: { type: Boolean },
+    dragThreshold: { type: Number, attribute: 'drag-threshold' },
+    grabKey: { attribute: 'grab-key' },
+    dragGroup: { attribute: 'drag-group' },
+    acceptDrop: { attribute: false },
+    dragSelection: { type: Boolean, attribute: 'drag-selection' },
+    orderPolicy: { attribute: 'order-policy' },
+    autoScrollEdge: { type: Number, attribute: 'auto-scroll-edge' },
+    autoScrollSpeed: { type: Number, attribute: 'auto-scroll-speed' },
+    contextMenuPolicy: { attribute: 'context-menu-policy' },
+    longPressDelay: { type: Number, attribute: 'long-press-delay' },
+    swipeActions: { attribute: false },
+    swipeThreshold: { type: Number, attribute: 'swipe-threshold' },
+    swipeAngle: { type: Number, attribute: 'swipe-angle' },
+    swipeMouse: { type: Boolean, attribute: 'swipe-mouse' },
+    pullToRefresh: { type: Boolean, attribute: 'pull-to-refresh' },
+    pullThreshold: { type: Number, attribute: 'pull-threshold' },
+    onRefresh: { attribute: false },
   };
 
   declare items: unknown[] | null;
@@ -487,6 +530,60 @@ export class WarVirtualScroller extends WarKitElement {
   declare cacheChildren: boolean;
   declare persistKey: string;
   declare trackBy: ((item: unknown, index: number) => unknown) | null;
+  declare selectionMode: 'none' | 'single' | 'multiple';
+  declare selectionBehavior: 'replace' | 'toggle';
+  declare selectedKeys: Iterable<unknown> | null;
+  declare controlledSelection: boolean;
+  declare showCheckboxes: boolean;
+  declare showSelectAll: boolean;
+  declare itemDisabled: ((item: unknown, index: number) => boolean) | null;
+  declare itemSelectable: ((item: unknown, index: number) => boolean) | null;
+  declare disabledBehavior: 'skip-focus' | 'focus-only';
+  declare maxSelection: number;
+  declare pruneSelection: boolean;
+  declare focusFallback: 'next' | 'previous' | 'none';
+  declare focusModel: 'pinned' | 'roving' | 'activedescendant';
+  declare scrollAnchor: 'first' | 'focused';
+  declare dragHandleSelector: string;
+  declare activeDescendantHost: HTMLElement | null;
+  declare autoScroll: boolean;
+  declare allowDeselect: boolean;
+  declare renderRefreshIndicator:
+    ((state: { pull: number; refreshing: boolean }) => unknown) | null;
+  declare keepActiveMounted: boolean;
+  declare typeahead: boolean;
+  declare typeaheadTimeout: number;
+  declare typeaheadMatcher:
+    'prefix' | 'contains' | ((text: string, query: string) => boolean);
+  declare getItemText: ((item: unknown, index: number) => string) | null;
+  declare foldDiacritics: boolean;
+  declare reorderable: boolean;
+  declare dragThreshold: number;
+  declare grabKey: 'space' | 'ctrl-arrow';
+  declare dragGroup: string;
+  declare acceptDrop:
+    | ((drop: {
+        keys: unknown[];
+        items: unknown[];
+        source: WarVirtualScroller;
+      }) => boolean)
+    | null;
+  declare dragSelection: boolean;
+  declare orderPolicy: 'preserve' | 'selection';
+  declare autoScrollEdge: number;
+  declare autoScrollSpeed: number;
+  declare contextMenuPolicy: 'select-target' | 'keep' | 'add';
+  declare longPressDelay: number;
+  declare swipeActions: {
+    leading?: { id: string; label?: string }[];
+    trailing?: { id: string; label?: string }[];
+  } | null;
+  declare swipeThreshold: number;
+  declare swipeAngle: number;
+  declare swipeMouse: boolean;
+  declare pullToRefresh: boolean;
+  declare pullThreshold: number;
+  declare onRefresh: (() => Promise<unknown>) | null;
 
   private readonly uid = `war-vs-${nextId++}`;
   private axis: VirtualScrollerAxis | null = null;
@@ -686,6 +783,49 @@ export class WarVirtualScroller extends WarKitElement {
     this.cacheChildren = true;
     this.persistKey = '';
     this.trackBy = null;
+    this.selectionMode = 'none';
+    this.selectionBehavior = 'replace';
+    this.selectedKeys = null;
+    this.controlledSelection = false;
+    this.showCheckboxes = false;
+    this.showSelectAll = false;
+    this.itemDisabled = null;
+    this.itemSelectable = null;
+    this.disabledBehavior = 'skip-focus';
+    this.maxSelection = 0;
+    this.pruneSelection = true;
+    this.focusFallback = 'next';
+    this.focusModel = 'pinned';
+    this.scrollAnchor = 'first';
+    this.dragHandleSelector = '';
+    this.activeDescendantHost = null;
+    this.autoScroll = true;
+    this.allowDeselect = false;
+    this.renderRefreshIndicator = null;
+    this.keepActiveMounted = true;
+    this.typeahead = false;
+    this.typeaheadTimeout = 500;
+    this.typeaheadMatcher = 'prefix';
+    this.getItemText = null;
+    this.foldDiacritics = true;
+    this.reorderable = false;
+    this.dragThreshold = 4;
+    this.grabKey = 'space';
+    this.dragGroup = '';
+    this.acceptDrop = null;
+    this.dragSelection = false;
+    this.orderPolicy = 'preserve';
+    this.autoScrollEdge = 60;
+    this.autoScrollSpeed = 600;
+    this.contextMenuPolicy = 'select-target';
+    this.longPressDelay = 500;
+    this.swipeActions = null;
+    this.swipeThreshold = 80;
+    this.swipeAngle = 30;
+    this.swipeMouse = false;
+    this.pullToRefresh = false;
+    this.pullThreshold = 70;
+    this.onRefresh = null;
   }
 
   /** The number of items in the list. */
@@ -956,7 +1096,11 @@ export class WarVirtualScroller extends WarKitElement {
         this.scrollOffset <=
         this.stickThreshold;
     if (old && itemsChanged && this.keysByIndex.length) {
-      const first = this.rangeOf().visibleStart;
+      const focusedAt =
+        this.scrollAnchor === 'focused' && this.focusKey !== undefined
+          ? this.keysByIndex.indexOf(this.focusKey)
+          : -1;
+      const first = focusedAt >= 0 ? focusedAt : this.rangeOf().visibleStart;
       const anchorKey = this.keysByIndex[first];
       if (anchorKey !== undefined)
         this.anchor = {
@@ -2068,6 +2212,7 @@ export class WarVirtualScroller extends WarKitElement {
       window.addEventListener('scroll', this.onWindowScroll, { passive: true });
     window.addEventListener('online', this.onNet);
     window.addEventListener('offline', this.onNet);
+    WarVirtualScroller.lists.add(this);
   }
 
   override disconnectedCallback(): void {
@@ -2075,6 +2220,10 @@ export class WarVirtualScroller extends WarKitElement {
     window.removeEventListener('scroll', this.onWindowScroll);
     window.removeEventListener('online', this.onNet);
     window.removeEventListener('offline', this.onNet);
+    WarVirtualScroller.lists.delete(this);
+    window.removeEventListener('pointermove', this.onPointerMove);
+    window.removeEventListener('pointerup', this.onPointerUp);
+    window.removeEventListener('keydown', this.onDragKey);
     this.src.cancelAll('unmount');
     this.active?.finish('cancelled');
     if (this.restoreKey && this.didReady) this.saveScroll();
@@ -2204,10 +2353,29 @@ export class WarVirtualScroller extends WarKitElement {
   private readonly onFocusIn = (event: FocusEvent): void => {
     const item = (event.target as HTMLElement).closest<HTMLElement>('.item');
     this.focusIndex = item ? Number(item.dataset.index) : -1;
+    this.focusInside = true;
+    if (item) {
+      const at = Number(item.dataset.index);
+      this.focusKey = this.keyOf(at);
+      this.focusAt = at;
+      this.activeIndex = at;
+      this.requestUpdate();
+    } else if (
+      event.target === this.viewportEl &&
+      this.focusModel === 'roving' &&
+      this.focusKey !== undefined &&
+      !this.parking &&
+      this.getIndexForKey(this.focusKey) >= 0
+    )
+      void this.focusItem(this.focusKey);
   };
 
-  private readonly onFocusOut = (): void => {
+  private readonly onFocusOut = (event: FocusEvent): void => {
     this.focusIndex = -1;
+    const next = event.relatedTarget as Node | null;
+    if (!next || !this.renderRoot.contains(next)) {
+      if (next || !this.parking) this.focusInside = false;
+    }
   };
 
   private readonly onKey = (event: KeyboardEvent): void => {
@@ -2221,6 +2389,7 @@ export class WarVirtualScroller extends WarKitElement {
         : Math.max(1, this.pageStep);
     const here =
       this.activeIndex < 0 ? this.rangeOf().visibleStart : this.activeIndex;
+    if (this.interactKey(event, here)) return;
     const lanes = this.laneCount;
     const forward = this.rtl && !vertical ? 'ArrowLeft' : 'ArrowRight';
     const back = this.rtl && !vertical ? 'ArrowRight' : 'ArrowLeft';
@@ -2281,12 +2450,45 @@ export class WarVirtualScroller extends WarKitElement {
         return;
       }
     }
-    const next = moves[event.key];
+    let next = moves[event.key];
     if (next === undefined) return;
     event.preventDefault();
-    this.activeIndex = Math.max(0, Math.min(last, next));
+    if (
+      this.pageStep === 'viewport' &&
+      (event.key === 'PageDown' || event.key === 'PageUp') &&
+      this.viewportSize > 0
+    ) {
+      const edge =
+        this.offsetOf(here) +
+        (event.key === 'PageDown' ? this.viewportSize : -this.viewportSize);
+      const at = this.findIndexAtOffset(Math.max(0, edge));
+      next =
+        event.key === 'PageDown'
+          ? Math.max(here + 1, at - 1)
+          : Math.min(here - 1, at);
+    }
+    let target = Math.max(0, Math.min(last, next));
+    if (this.disabledBehavior === 'skip-focus' && this.itemDisabled) {
+      const step: 1 | -1 =
+        event.key === 'Home'
+          ? 1
+          : event.key === 'End'
+            ? -1
+            : target >= here
+              ? 1
+              : -1;
+      const found = this.nextEnabled(target, step);
+      if (found < 0) return;
+      target = found;
+    }
+    this.activeIndex = target;
+    this.setFocus(target);
+    if (event.shiftKey && this.selectionMode === 'multiple') {
+      this.anchorKey ??= this.keyOf(here);
+      this.selectRange(this.anchorKey, this.keyOf(target));
+    }
     const arrived = this.scrollToIndex(this.activeIndex, 'auto');
-    if (this.focusOnArrive) {
+    if (this.focusOnArrive || this.focusModel === 'roving') {
       this.focusIndex = this.activeIndex;
       this.requestUpdate();
       void arrived
@@ -2306,6 +2508,81 @@ export class WarVirtualScroller extends WarKitElement {
       'verbose',
     );
   };
+
+  private placeInteraction(changed: PropertyValues): void {
+    const root = this.renderRoot as ShadowRoot;
+    const d = this.drag;
+    const preview = root.querySelector<HTMLElement>('.dragpreview');
+    if (preview && d) {
+      preview.style.setProperty('left', `${d.x + 12}px`);
+      preview.style.setProperty('top', `${d.y + 12}px`);
+    }
+    const line = root.querySelector<HTMLElement>('.dropline');
+    if (line && d && d.to >= 0)
+      line.style.setProperty(
+        'top',
+        `${d.to >= this.totalItems ? this.getTotalSize() : this.offsetOf(d.to)}px`,
+      );
+    for (const node of root.querySelectorAll<HTMLElement>(
+      '.item[data-swipe]',
+    )) {
+      const at = Number(node.dataset.index);
+      node.style.setProperty(
+        '--war-vs-swipe',
+        `${this.swipe && this.swipe.index === at ? this.swipe.dx : this.swipeOpenOffset(at)}px`,
+      );
+    }
+    root
+      .querySelector<HTMLElement>('.refresh')
+      ?.style.setProperty(
+        '--war-vs-pull',
+        `${Math.min(this.pullState?.dy ?? 0, this.pullThreshold * 1.5)}px`,
+      );
+    if (
+      changed.has('items') ||
+      changed.has('groupBy') ||
+      changed.has('getItemKey')
+    )
+      this.missing();
+    if (this.swipeOpen !== undefined) {
+      const at = this.getIndexForKey(this.swipeOpen);
+      const range = this.rangeOf();
+      if (at < range.start || at >= range.end) this.swipeOpen = undefined;
+    }
+    if (this.activeDescendantHost) {
+      const id = this.getActiveDescendantId();
+      if (id)
+        this.activeDescendantHost.setAttribute('aria-activedescendant', id);
+      else this.activeDescendantHost.removeAttribute('aria-activedescendant');
+    }
+    if (
+      this.focusModel === 'roving' &&
+      this.focusInside &&
+      this.focusKey !== undefined &&
+      !this.activeInside()
+    ) {
+      this.parking = true;
+      this.viewportEl?.setAttribute('data-parked', '');
+      this.viewportEl?.focus({ preventScroll: true });
+      this.parking = false;
+    } else if (this.activeInside() !== this.viewportEl)
+      this.viewportEl?.removeAttribute('data-parked');
+  }
+
+  /** The element inside the shadow root that has focus, if any. */
+  private activeInside(): Element | null {
+    try {
+      return (this.renderRoot as ShadowRoot).activeElement;
+    } catch {
+      return null;
+    }
+  }
+
+  private swipeOpenOffset(index: number): number {
+    if (this.swipeOpen === undefined || this.keyOf(index) !== this.swipeOpen)
+      return 0;
+    return -this.swipeThreshold;
+  }
 
   private layoutKey(): string {
     return `${this.layout}-${this.orientation}`;
@@ -2408,6 +2685,7 @@ export class WarVirtualScroller extends WarKitElement {
     }
     this.jumpEdges();
     this.trackSticky();
+    this.placeInteraction(changed);
     if (this.followSmooth) {
       this.followSmooth = false;
       this.followAdjusts++;
@@ -2659,10 +2937,17 @@ export class WarVirtualScroller extends WarKitElement {
     const result: number[] = [];
     const outside = (i: number) =>
       i >= 0 && i < this.totalItems && (i < range.start || i >= range.end);
-    if (outside(this.focusIndex)) result.push(this.focusIndex);
+    if (this.focusModel === 'pinned' && outside(this.focusIndex))
+      result.push(this.focusIndex);
+    if (
+      this.focusModel === 'activedescendant' &&
+      this.keepActiveMounted &&
+      outside(this.activeIndex)
+    )
+      result.push(this.activeIndex);
     if (this.keepMounted)
       for (let i = 0; i < this.totalItems && result.length < 50; i++)
-        if (outside(i) && i !== this.focusIndex && this.keepMounted(i))
+        if (outside(i) && !result.includes(i) && this.keepMounted(i))
           result.push(i);
     return result;
   }
@@ -3581,6 +3866,1064 @@ export class WarVirtualScroller extends WarKitElement {
     );
   }
 
+  // ---- selection, focus, drag ------------------------------------------
+  private picked = new Set<unknown>();
+  private allMode = false;
+  private excluded = new Set<unknown>();
+  private anchorKey: unknown = undefined;
+  private focusKey: unknown = undefined;
+  private focusAt = -1;
+  private modality: 'mouse' | 'touch' | 'keyboard' = 'mouse';
+  private selRef: unknown = null;
+  private focusInside = false;
+  private parking = false;
+  private suppressClick = false;
+  private typed = '';
+  private typedTimer: ReturnType<typeof setTimeout> | undefined;
+  private drag: {
+    keys: unknown[];
+    from: number;
+    to: number;
+    source: 'pointer' | 'keyboard';
+    started: boolean;
+    x: number;
+    y: number;
+    x0: number;
+    y0: number;
+    group: string;
+    accepted: Map<WarVirtualScroller, boolean>;
+    target: WarVirtualScroller | null;
+    handle: boolean;
+  } | null = null;
+  private autoSpeed = 0;
+  private autoFrame = 0;
+  private press: {
+    key: unknown;
+    x: number;
+    y: number;
+    timer?: ReturnType<typeof setTimeout>;
+    pointer: string;
+  } | null = null;
+  private swipe: {
+    index: number;
+    x: number;
+    y: number;
+    dx: number;
+    locked: boolean | null;
+  } | null = null;
+  private swipeOpen: unknown = undefined;
+  private pullState: { y: number; dy: number } | null = null;
+  private refreshing = false;
+  static readonly lists = new Set<WarVirtualScroller>();
+  static dragging: {
+    source: WarVirtualScroller;
+    group: string;
+    keys: unknown[];
+  } | null = null;
+
+  private disabledAt(index: number): boolean {
+    const item = this.itemAt(index);
+    return !!this.itemDisabled?.(item, index);
+  }
+
+  private selectableAt(index: number): boolean {
+    const row = this.rows?.[index];
+    if (row && row.kind !== 'item') return false;
+    if (this.disabledAt(index)) return false;
+    return this.itemSelectable
+      ? this.itemSelectable(this.itemAt(index), index)
+      : true;
+  }
+
+  /** Whether a key is selected; works for rows that are not mounted. */
+  isSelected(key: unknown): boolean {
+    this.syncSelection();
+    if (!this.allMode) return this.picked.has(key);
+    const at = this.getIndexForKey(key);
+    return at >= 0 && this.selectableAt(at) && !this.excluded.has(key);
+  }
+
+  private syncSelection(): void {
+    if (this.selectedKeys !== this.selRef) {
+      this.selRef = this.selectedKeys;
+      this.picked = new Set(this.selectedKeys ?? []);
+      this.allMode = false;
+      this.excluded = new Set();
+    }
+  }
+
+  /** What is selected: the keys, or everything except the exclusions. */
+  getSelection(): {
+    mode: 'keys' | 'all';
+    keys: unknown[];
+    exclusions: unknown[];
+  } {
+    this.syncSelection();
+    return this.allMode
+      ? { mode: 'all', keys: [], exclusions: [...this.excluded] }
+      : { mode: 'keys', keys: [...this.picked], exclusions: [] };
+  }
+
+  /** How many items are selected, without listing them in all mode. */
+  getSelectedCount(): number {
+    this.syncSelection();
+    if (!this.allMode) return this.picked.size;
+    let blocked = 0;
+    if (this.itemDisabled || this.itemSelectable || this.rows)
+      for (let i = 0; i < this.totalItems; i++)
+        if (!this.selectableAt(i)) blocked++;
+    return Math.max(0, this.totalItems - blocked - this.excluded.size);
+  }
+
+  private commit(
+    next: { picked?: Set<unknown>; all?: boolean; excluded?: Set<unknown> },
+    reason: string,
+    keys: unknown[],
+  ): boolean {
+    this.syncSelection();
+    const source = this.modality;
+    const proposed = next.all
+      ? { mode: 'all', keys: [], exclusions: [...(next.excluded ?? [])] }
+      : {
+          mode: 'keys',
+          keys: [...(next.picked ?? this.picked)],
+          exclusions: [],
+        };
+    const limit = this.maxSelection;
+    if (limit > 0 && !next.all && proposed.keys.length > limit) {
+      this.send('selectionblocked', { reason, limit });
+      return false;
+    }
+    const detail = { ...proposed, reason, source, changed: keys };
+    if (!this.send('beforeselectionchange', detail, true)) return false;
+    if (!this.controlledSelection) {
+      this.allMode = !!next.all;
+      this.excluded = next.excluded ?? new Set();
+      if (!next.all) this.picked = next.picked ?? this.picked;
+    }
+    this.send('selectionchange', detail);
+    if (reason === 'range' || reason === 'all')
+      this.say('selected', '{count} selected', {
+        count: next.all ? this.getSelectedCount() : proposed.keys.length,
+      });
+    this.requestUpdate();
+    return true;
+  }
+
+  /** Selects one item and nothing else, or adds it with `add`. */
+  select(key: unknown, add = false): void {
+    if (this.selectionMode === 'none') return;
+    this.syncSelection();
+    const at = this.getIndexForKey(key);
+    if (at >= 0 && !this.selectableAt(at)) return;
+    const next = new Set(
+      add && this.selectionMode === 'multiple' ? this.picked : [],
+    );
+    next.add(key);
+    this.anchorKey = key;
+    this.commit({ picked: next }, 'select', [key]);
+  }
+
+  /** Flips one item and keeps the rest. */
+  toggleSelection(key: unknown): void {
+    if (this.selectionMode === 'none') return;
+    this.syncSelection();
+    const at = this.getIndexForKey(key);
+    if (at >= 0 && !this.selectableAt(at)) return;
+    this.anchorKey = key;
+    if (this.allMode) {
+      const excluded = new Set(this.excluded);
+      if (excluded.has(key)) excluded.delete(key);
+      else excluded.add(key);
+      this.commit({ all: true, excluded }, 'toggle', [key]);
+      return;
+    }
+    const next =
+      this.selectionMode === 'multiple'
+        ? new Set(this.picked)
+        : new Set<unknown>();
+    if (this.picked.has(key)) next.delete(key);
+    else next.add(key);
+    this.commit({ picked: next }, 'toggle', [key]);
+  }
+
+  /** Selects the items from one key to another, unmounted ones included. */
+  selectRange(from: unknown, to: unknown, add = false): void {
+    if (this.selectionMode !== 'multiple') return;
+    this.syncSelection();
+    const a = this.getIndexForKey(from);
+    const b = this.getIndexForKey(to);
+    if (a < 0 || b < 0) return;
+    const next = new Set(add ? this.picked : []);
+    const keys: unknown[] = [];
+    for (let i = Math.min(a, b); i <= Math.max(a, b); i++)
+      if (this.selectableAt(i)) {
+        const key = this.keyOf(i);
+        next.add(key);
+        keys.push(key);
+      }
+    this.commit({ picked: next }, 'range', keys);
+  }
+
+  /** Selects everything; deselecting afterwards records exclusions. */
+  selectAll(): void {
+    if (this.selectionMode !== 'multiple') return;
+    this.commit({ all: true, excluded: new Set() }, 'all', []);
+  }
+
+  /** Empties the selection. */
+  clearSelection(): void {
+    this.commit({ picked: new Set() }, 'clear', []);
+  }
+
+  /** The anchor of range selection and the key that has focus. */
+  getFocus(): { focusedKey: unknown; anchorKey: unknown } {
+    return { focusedKey: this.focusKey, anchorKey: this.anchorKey };
+  }
+
+  private setFocus(index: number): void {
+    const key = this.keyOf(index);
+    if (key !== this.focusKey) {
+      if (
+        !this.send('beforefocus', { key, index, source: this.modality }, true)
+      )
+        return;
+      this.send('focuschange', { key, index, source: this.modality });
+    }
+    this.focusKey = key;
+    this.focusAt = index;
+    this.activeIndex = index;
+    this.focusIndex = this.focusFocused() ? index : this.focusIndex;
+  }
+
+  private focusFocused(): boolean {
+    return this.focusInside;
+  }
+
+  /** Scrolls to an item that may not be mounted and focuses it once it is. */
+  async focusItem(key: unknown): Promise<void> {
+    const at = this.getIndexForKey(key);
+    if (at < 0) return;
+    this.setFocus(at);
+    this.focusIndex = at;
+    await this.scrollToIndex(at, 'auto');
+    await this.updateComplete;
+    if (this.focusModel === 'roving')
+      this.renderRoot
+        .querySelector<HTMLElement>(`[data-index="${at}"]`)
+        ?.focus({ preventScroll: true });
+  }
+
+  private isDisabledForFocus(index: number): boolean {
+    return this.disabledBehavior === 'skip-focus' && this.disabledAt(index);
+  }
+
+  private nextEnabled(from: number, step: 1 | -1): number {
+    for (let i = from; i >= 0 && i < this.totalItems; i += step)
+      if (!this.isDisabledForFocus(i)) return i;
+    return -1;
+  }
+
+  private itemId(index: number): string {
+    return `${this.uid}-${String(this.keyOf(index)).replace(/[^\w-]/gu, '_')}`;
+  }
+
+  /** The id of the active item, or nothing when it is not in the DOM. */
+  getActiveDescendantId(): string | undefined {
+    const at = this.activeIndex;
+    const range = this.rangeOf();
+    const mounted =
+      (at >= range.start && at < range.end) ||
+      (this.keepActiveMounted &&
+        this.focusModel === 'activedescendant' &&
+        at >= 0);
+    return at >= 0 && at < this.totalItems && mounted
+      ? this.itemId(at)
+      : undefined;
+  }
+
+  /** Lets another element, such as a text input, drive the list. */
+  handleKeydown(event: KeyboardEvent): void {
+    this.onKey(event);
+  }
+
+  private interactKey(event: KeyboardEvent, here: number): boolean {
+    const target = event.target as HTMLElement | null;
+    if (target !== this.viewportEl && !target?.closest?.('.item')) return false;
+    this.modality = 'keyboard';
+    const key = event.key;
+    const mod = event.ctrlKey || event.metaKey;
+    if (key === 'ContextMenu' || (key === 'F10' && event.shiftKey)) {
+      if (here < 0 || here >= this.totalItems) return false;
+      const rect = this.renderRoot
+        .querySelector<HTMLElement>(`[data-index="${here}"]`)
+        ?.getBoundingClientRect();
+      this.openMenu(here, 'keyboard', rect?.x ?? 0, rect?.y ?? 0, event, rect);
+      event.preventDefault();
+      return true;
+    }
+    if (this.keyboardReorder(event, here)) return true;
+    if (this.typeAhead(event)) return true;
+    if (this.selectionMode === 'none') return false;
+    if (mod && key.toLowerCase() === 'a' && this.selectionMode === 'multiple') {
+      event.preventDefault();
+      this.selectAll();
+      return true;
+    }
+    if (
+      (key === ' ' || key === 'Enter') &&
+      here >= 0 &&
+      here < this.totalItems
+    ) {
+      if (this.rows && this.rows[here]?.kind !== 'item') return false;
+      event.preventDefault();
+      this.setFocus(here);
+      const id = this.keyOf(here);
+      if (!this.selectableAt(here)) return true;
+      const multiple = this.selectionMode === 'multiple';
+      if (event.ctrlKey) {
+        const keep = this.anchorKey;
+        this.toggleSelection(id);
+        this.anchorKey = keep;
+      } else if (event.shiftKey && multiple && this.anchorKey !== undefined)
+        this.selectRange(this.anchorKey, id);
+      else if (multiple && this.selectionBehavior === 'toggle')
+        this.toggleSelection(id);
+      else if (
+        this.allowDeselect &&
+        this.selectionMode === 'single' &&
+        this.isSelected(id)
+      )
+        this.toggleSelection(id);
+      else this.select(id);
+      return true;
+    }
+    return false;
+  }
+
+  private typeAhead(event: KeyboardEvent): boolean {
+    if (!this.typeahead || event.ctrlKey || event.metaKey || event.altKey)
+      return false;
+    if (event.key === ' ' && !this.typed) return false;
+    if (event.key.length !== 1) return false;
+    clearTimeout(this.typedTimer);
+    this.typedTimer = setTimeout(
+      () => (this.typed = ''),
+      this.typeaheadTimeout,
+    );
+    this.typed += event.key;
+    const fold = (t: string) =>
+      (this.foldDiacritics
+        ? t.normalize('NFD').replace(/\p{M}/gu, '')
+        : t
+      ).toLowerCase();
+    const repeat =
+      this.typed.length > 1 &&
+      [...this.typed].every((c) => c === this.typed[0]);
+    const query = fold(repeat ? this.typed[0]! : this.typed);
+    const start =
+      this.focusAt >= 0 ? this.focusAt : this.rangeOf().visibleStart - 1;
+    const test = (text: string) =>
+      typeof this.typeaheadMatcher === 'function'
+        ? this.typeaheadMatcher(text, query)
+        : this.typeaheadMatcher === 'contains'
+          ? text.includes(query)
+          : text.startsWith(query);
+    const total = this.totalItems;
+    for (let n = repeat || this.typed.length === 1 ? 1 : 0; n <= total; n++) {
+      const i = (start + n + total) % total;
+      const text = fold(
+        this.getItemText?.(this.itemAt(i), i) ?? this.defaultText(i),
+      );
+      if (!this.disabledAt(i) && test(text)) {
+        event.preventDefault();
+        this.setFocus(i);
+        void this.focusItem(this.keyOf(i));
+        return true;
+      }
+    }
+    return true;
+  }
+
+  private missing(): void {
+    this.syncSelection();
+    const live = new Set(this.keysByIndex.length ? this.keysByIndex : []);
+    if (!this.items && !this.rows) return;
+    const gone: unknown[] = [];
+    for (const key of this.picked) if (!live.has(key)) gone.push(key);
+    if (this.focusKey !== undefined && !live.has(this.focusKey)) {
+      gone.push(this.focusKey);
+      const at = Math.min(Math.max(0, this.totalItems - 1), this.focusAt);
+      const next =
+        this.focusFallback === 'none' || !this.totalItems
+          ? -1
+          : this.focusFallback === 'previous'
+            ? Math.max(0, at - 1)
+            : Math.min(this.totalItems - 1, at);
+      this.focusKey = next >= 0 ? this.keyOf(next) : undefined;
+      this.focusAt = next;
+      if (this.focusInside) void this.focusItem(this.focusKey);
+    } else if (this.focusKey !== undefined) {
+      this.focusAt = this.keysByIndex.indexOf(this.focusKey);
+    }
+    if (!gone.length && !this.picked.size) return;
+    const pickedGone = gone.filter((k) => this.picked.has(k));
+    if (pickedGone.length && this.pruneSelection && !this.controlledSelection)
+      this.picked = new Set([...this.picked].filter((k) => live.has(k)));
+    if (gone.length)
+      this.send('missingkeys', {
+        keys: gone,
+        orphaned: this.pruneSelection ? [] : pickedGone,
+      });
+  }
+
+  // click, checkbox, context menu
+  private select_(event: MouseEvent, index: number): void {
+    const key = this.keyOf(index);
+    this.setFocus(index);
+    if (this.selectionMode === 'none' || !this.selectableAt(index)) return;
+    const touch = this.modality === 'touch';
+    const toggle = event.ctrlKey || event.metaKey;
+    if (
+      this.selectionMode === 'multiple' &&
+      event.shiftKey &&
+      this.anchorKey !== undefined
+    )
+      return this.selectRange(this.anchorKey, key, toggle);
+    if (
+      this.selectionMode === 'multiple' &&
+      (toggle || touch || this.selectionBehavior === 'toggle')
+    )
+      return this.toggleSelection(key);
+    if (
+      this.allowDeselect &&
+      this.selectionMode === 'single' &&
+      this.isSelected(key)
+    )
+      return this.toggleSelection(key);
+    this.select(key);
+  }
+
+  private onItemClick(event: MouseEvent): boolean {
+    const node = (event.target as HTMLElement).closest<HTMLElement>('.item');
+    if (!node) return false;
+    const index = Number(node.dataset.index);
+    if ((event.target as HTMLElement).closest('.check')) {
+      this.setFocus(index);
+      this.toggleSelection(this.keyOf(index));
+      return true;
+    }
+    if (this.rows?.[index]?.kind === 'header') return false;
+    this.select_(event, index);
+    return true;
+  }
+
+  private contextPayload(
+    index: number,
+    trigger: string,
+    x: number,
+    y: number,
+    rect?: DOMRect,
+  ) {
+    return {
+      key: this.keyOf(index),
+      index,
+      trigger,
+      x,
+      y,
+      rect: rect ?? { x, y, width: 0, height: 0 },
+      selection: this.getSelection(),
+    };
+  }
+
+  private openMenu(
+    index: number,
+    trigger: string,
+    x: number,
+    y: number,
+    native?: Event,
+    rect?: DOMRect,
+  ): void {
+    const key = this.keyOf(index);
+    if (this.contextMenuPolicy === 'select-target' && !this.isSelected(key))
+      this.select(key);
+    else if (this.contextMenuPolicy === 'add' && !this.isSelected(key))
+      this.toggleSelection(key);
+    const ok = this.send(
+      'contextmenu',
+      this.contextPayload(index, trigger, x, y, rect),
+      true,
+    );
+    if (!ok) native?.preventDefault();
+  }
+
+  private readonly onContext = (event: MouseEvent): void => {
+    const node = (event.target as HTMLElement).closest<HTMLElement>('.item');
+    if (!node) return;
+    this.openMenu(
+      Number(node.dataset.index),
+      'mouse',
+      event.clientX,
+      event.clientY,
+      event,
+    );
+  };
+
+  private readonly onPointerDown = (event: PointerEvent): void => {
+    this.interrupt();
+    this.modality = event.pointerType === 'touch' ? 'touch' : 'mouse';
+    window.addEventListener('pointermove', this.onPointerMove);
+    window.addEventListener('pointerup', this.onPointerUp);
+    const node = (event.target as HTMLElement).closest<HTMLElement>('.item');
+    const at = this.viewportEl?.scrollTop ?? 0;
+    if (
+      this.pullToRefresh &&
+      event.pointerType === 'touch' &&
+      at === 0 &&
+      !this.refreshing
+    )
+      this.pullState = { y: event.clientY, dy: 0 };
+    if (!node) return;
+    const index = Number(node.dataset.index);
+    if (this.longPressDelay > 0 && event.pointerType !== 'mouse') {
+      const press = {
+        key: this.keyOf(index),
+        x: event.clientX,
+        y: event.clientY,
+        pointer: event.pointerType,
+        timer: undefined as ReturnType<typeof setTimeout> | undefined,
+      };
+      press.timer = setTimeout(() => {
+        this.press = null;
+        this.openMenu(index, 'long-press', press.x, press.y);
+      }, this.longPressDelay);
+      this.press = press;
+    }
+    if (this.swipeActions && (event.pointerType === 'touch' || this.swipeMouse))
+      this.swipe = {
+        index,
+        x: event.clientX,
+        y: event.clientY,
+        dx: 0,
+        locked: null,
+      };
+    const handleOnly = this.dragHandleSelector !== '';
+    const onHandle =
+      handleOnly &&
+      (event.target as HTMLElement).closest(this.dragHandleSelector) !== null;
+    if (
+      this.reorderable &&
+      this.selectableAt(index) &&
+      (!handleOnly || onHandle)
+    )
+      this.beginDrag(index, event, 'pointer');
+  };
+
+  private readonly onPointerMove = (event: PointerEvent): void => {
+    if (this.press) {
+      const moved = Math.hypot(
+        event.clientX - this.press.x,
+        event.clientY - this.press.y,
+      );
+      if (moved > 10) {
+        clearTimeout(this.press.timer);
+        this.press = null;
+      }
+    }
+    if (this.swipe) this.moveSwipe(event);
+    if (this.pullState) this.movePull(event);
+    if (this.drag) this.moveDrag(event);
+  };
+
+  private readonly onPointerUp = (event: PointerEvent): void => {
+    if (this.press) clearTimeout(this.press.timer);
+    this.press = null;
+    if (this.swipe) this.endSwipe();
+    if (this.swipe === null && this.suppressClick)
+      setTimeout(() => (this.suppressClick = false), 0);
+    if (this.pullState) this.endPull();
+    if (this.drag) this.endDrag(false, event);
+    window.removeEventListener('pointermove', this.onPointerMove);
+    window.removeEventListener('pointerup', this.onPointerUp);
+  };
+
+  // swipe
+  private moveSwipe(event: PointerEvent): void {
+    const s = this.swipe!;
+    const dx = event.clientX - s.x;
+    const dy = event.clientY - s.y;
+    s.dx = dx;
+    if (s.locked === null && Math.hypot(dx, dy) > 8) {
+      const angle = (Math.atan2(Math.abs(dx), Math.abs(dy)) * 180) / Math.PI;
+      s.locked = angle >= this.swipeAngle;
+      if (!s.locked) this.swipe = null;
+    }
+    if (this.swipe?.locked) this.requestUpdate();
+  }
+
+  private endSwipe(): void {
+    const s = this.swipe!;
+    this.swipe = null;
+    if (!s.locked) return;
+    this.suppressClick = true;
+    setTimeout(() => (this.suppressClick = false), 0);
+    const side =
+      s.dx > 0 ? this.swipeActions?.leading : this.swipeActions?.trailing;
+    if (!side?.length) return;
+    const key = this.keyOf(s.index);
+    if (Math.abs(s.dx) >= this.swipeThreshold * 2) {
+      this.swipeOpen = undefined;
+      this.send('swipeaction', { action: side[0]!.id, key });
+    } else if (Math.abs(s.dx) >= this.swipeThreshold) this.swipeOpen = key;
+    this.requestUpdate();
+  }
+
+  /** Closes the open swipe row. */
+  closeSwipe(): void {
+    this.swipeOpen = undefined;
+    this.requestUpdate();
+  }
+
+  /** Runs one swipe action of an open row. */
+  runSwipeAction(id: string): void {
+    if (this.swipeOpen === undefined) return;
+    this.send('swipeaction', { action: id, key: this.swipeOpen });
+    this.swipeOpen = undefined;
+    this.requestUpdate();
+  }
+
+  // pull to refresh
+  private movePull(event: PointerEvent): void {
+    const p = this.pullState!;
+    p.dy = Math.max(0, event.clientY - p.y);
+    if ((this.viewportEl?.scrollTop ?? 0) > 0) this.pullState = null;
+    this.requestUpdate();
+  }
+
+  private endPull(): void {
+    const p = this.pullState!;
+    this.pullState = null;
+    if (p.dy >= this.pullThreshold) void this.refresh();
+    this.requestUpdate();
+  }
+
+  /** Runs the refresh flow; a second call while refreshing does nothing. */
+  async refresh(): Promise<void> {
+    if (this.refreshing || !this.onRefresh) return;
+    this.refreshing = true;
+    this.send('refreshstart', {});
+    this.requestUpdate();
+    try {
+      await this.onRefresh();
+    } catch (error) {
+      this.send('refresherror', { error });
+    } finally {
+      this.refreshing = false;
+      this.send('refreshend', {});
+      this.requestUpdate();
+    }
+  }
+
+  /** Whether a refresh is running. */
+  get isRefreshing(): boolean {
+    return this.refreshing;
+  }
+
+  // drag and drop
+  private beginDrag(
+    index: number,
+    event: PointerEvent,
+    source: 'pointer' | 'keyboard',
+  ): void {
+    const key = this.keyOf(index);
+    const selected =
+      this.dragSelection && this.isSelected(key) && this.picked.size > 1;
+    const keys = selected ? this.orderedSelection() : [key];
+    this.drag = {
+      keys,
+      from: index,
+      to: index,
+      source,
+      started: false,
+      x: event.clientX,
+      y: event.clientY,
+      x0: event.clientX,
+      y0: event.clientY,
+      group: this.dragGroup,
+      accepted: new Map(),
+      target: null,
+      handle: false,
+    };
+    window.addEventListener('keydown', this.onDragKey);
+  }
+
+  private orderedSelection(): unknown[] {
+    const keys = [...this.picked];
+    if (this.orderPolicy === 'selection') return keys;
+    return keys
+      .map((k) => [this.getIndexForKey(k), k] as const)
+      .filter(([i]) => i >= 0)
+      .sort((a, b) => a[0] - b[0])
+      .map(([, k]) => k);
+  }
+
+  private readonly onDragKey = (event: KeyboardEvent): void => {
+    if (event.key === 'Escape' && this.drag?.source === 'pointer')
+      this.endDrag(true);
+  };
+
+  private dropIndex(clientY: number, clientX = 0): number {
+    const el = this.viewportEl;
+    if (!el) return 0;
+    const rect = el.getBoundingClientRect();
+    const along = this.vertical ? clientY - rect.top : clientX - rect.left;
+    const at = this.findIndexAtOffset(this.scrollOffset + along);
+    return Math.max(0, Math.min(this.totalItems, at));
+  }
+
+  private moveDrag(event: PointerEvent): void {
+    const d = this.drag!;
+    d.x = event.clientX;
+    d.y = event.clientY;
+    if (!d.started) {
+      if (Math.hypot(d.x - d.x0, d.y - d.y0) <= this.dragThreshold) return;
+      d.started = true;
+      this.setAttribute('data-dragging', '');
+      this.send('dragstart', { keys: d.keys });
+      WarVirtualScroller.dragging = {
+        source: this,
+        group: d.group,
+        keys: d.keys,
+      };
+    }
+    const target = this.listUnder(event.clientX, event.clientY);
+    d.target = target;
+    if (target && target !== this) {
+      const accepted = this.accepts(target, d);
+      d.to = accepted ? target.dropIndex(event.clientY, event.clientX) : -1;
+    } else if (target === this)
+      d.to = this.dropIndex(event.clientY, event.clientX);
+    else d.to = -1;
+    this.autoSpeed = this.autoScrollFor(event.clientY, event.clientX);
+    if (this.autoSpeed && !this.autoFrame) this.autoLoop();
+    this.requestUpdate();
+  }
+
+  private accepts(
+    target: WarVirtualScroller,
+    d: NonNullable<WarVirtualScroller['drag']>,
+  ): boolean {
+    if (d.group !== target.dragGroup || !d.group) return false;
+    if (!d.accepted.has(target))
+      d.accepted.set(
+        target,
+        target.acceptDrop?.({
+          keys: d.keys,
+          items: d.keys.map((k) => this.itemAt(this.getIndexForKey(k))),
+          source: this,
+        }) ?? true,
+      );
+    return d.accepted.get(target)!;
+  }
+
+  private listUnder(x: number, y: number): WarVirtualScroller | null {
+    for (const list of [this, ...WarVirtualScroller.lists]) {
+      const r = list.getBoundingClientRect();
+      if (
+        x >= r.left &&
+        x <= r.right &&
+        y >= r.top &&
+        y <= r.bottom &&
+        (r.width || r.height)
+      )
+        return list;
+    }
+    return this.drag && this.drag.group === '' ? this : null;
+  }
+
+  /** The speed, in pixels per second, near an edge: 0 inside, the maximum at the edge. */
+  getAutoScrollSpeed(clientY: number, clientX = 0): number {
+    return this.autoScrollFor(clientY, clientX);
+  }
+
+  private autoScrollFor(clientY: number, clientX: number): number {
+    const r = this.viewportEl?.getBoundingClientRect();
+    if (!r || !this.autoScroll) return 0;
+    const edge = Math.max(1, this.autoScrollEdge);
+    const pos = this.vertical ? clientY - r.top : clientX - r.left;
+    const size = this.vertical ? r.height : r.width;
+    let speed = 0;
+    if (pos < edge) speed = -Math.min(1, (edge - pos) / edge);
+    else if (pos > size - edge)
+      speed = Math.min(1, (pos - (size - edge)) / edge);
+    const cap = this.reduced() ? 0.25 : 1;
+    return speed * this.autoScrollSpeed * cap;
+  }
+
+  /** Moves the scroll by the auto-scroll speed over the given milliseconds. */
+  autoScrollTick(ms: number): void {
+    if (!this.autoSpeed) return;
+    this.setScroll(this.scrollOffset + (this.autoSpeed * ms) / 1000);
+  }
+
+  private autoLoop(): void {
+    let last = this.now();
+    const step = () => {
+      if (!this.drag || !this.autoSpeed) {
+        this.autoFrame = 0;
+        return;
+      }
+      const now = this.now();
+      this.autoScrollTick(now - last);
+      last = now;
+      this.autoFrame = 1;
+      this.frame(step);
+    };
+    this.autoFrame = 1;
+    this.frame(step);
+  }
+
+  private endDrag(cancel: boolean, event?: PointerEvent): void {
+    const d = this.drag!;
+    this.drag = null;
+    this.autoSpeed = 0;
+    window.removeEventListener('pointermove', this.onPointerMove);
+    window.removeEventListener('pointerup', this.onPointerUp);
+    window.removeEventListener('keydown', this.onDragKey);
+    this.removeAttribute('data-dragging');
+    WarVirtualScroller.dragging = null;
+    this.requestUpdate();
+    if (!d.started) return;
+    this.suppressClick = true;
+    setTimeout(() => (this.suppressClick = false), 0);
+    if (cancel)
+      return void this.send('reordercancel', { keys: d.keys, from: d.from });
+    if (d.to < 0 || !d.target) return;
+    if (d.target !== this) {
+      const items = d.keys.map((k) => this.itemAt(this.getIndexForKey(k)));
+      if (
+        d.target.send(
+          'transfer',
+          { keys: d.keys, items, index: d.to, source: this },
+          true,
+        )
+      ) {
+        this.send('transferred', { keys: d.keys, target: d.target });
+        this.picked = new Set(
+          [...this.picked].filter((k) => !d.keys.includes(k)),
+        );
+        if (d.keys.includes(this.focusKey)) this.focusKey = undefined;
+      }
+      return;
+    }
+    this.finishReorder(d.keys, d.from, d.to, 'pointer');
+    void event;
+  }
+
+  private finishReorder(
+    keys: unknown[],
+    from: number,
+    to: number,
+    source: string,
+  ): void {
+    const indices = keys
+      .map((k) => this.getIndexForKey(k))
+      .filter((i) => i >= 0);
+    const below = indices.filter((i) => i < to).length;
+    const target = Math.max(0, to - below);
+    if (
+      indices.length === 1 &&
+      (target === from || target === indices[0]) &&
+      to === from
+    )
+      return;
+    const detail = { keys, indices, from, to: target, source };
+    if (!this.send('beforereorder', detail, true)) return;
+    this.send('reorder', detail);
+    if (keys.length > 1 || this.picked.has(keys[0])) {
+      /* the moved items stay selected */
+    }
+    this.focusKey = keys.includes(this.keyOf(from))
+      ? this.keyOf(from)
+      : this.focusKey;
+  }
+
+  // keyboard reorder
+  private grabbed: { key: unknown; from: number; to: number } | null = null;
+
+  private say(
+    key: string,
+    fallback: string,
+    values: Record<string, number>,
+  ): void {
+    let text = this.messages?.[key] ?? fallback;
+    for (const [name, value] of Object.entries(values))
+      text = text.split(`{${name}}`).join(String(value));
+    this.speak(text, 'minimal');
+  }
+
+  private keyboardReorder(event: KeyboardEvent, here: number): boolean {
+    if (!this.reorderable) return false;
+    const total = this.totalItems;
+    const up = event.key === 'ArrowUp' || event.key === 'ArrowLeft';
+    const down = event.key === 'ArrowDown' || event.key === 'ArrowRight';
+    if (this.grabKey === 'ctrl-arrow' && event.ctrlKey && (up || down)) {
+      event.preventDefault();
+      const to = Math.max(0, Math.min(total - 1, here + (up ? -1 : 1)));
+      if (to !== here) {
+        this.finishReorder(
+          [this.keyOf(here)],
+          here,
+          to + (to > here ? 1 : 0),
+          'keyboard',
+        );
+        this.say('moved', 'Moved to position {position} of {count}', {
+          position: to + 1,
+          count: total,
+        });
+        this.setFocus(to);
+      }
+      return true;
+    }
+    if (this.grabKey === 'space' && event.key === ' ' && !this.grabbed) {
+      event.preventDefault();
+      this.grabbed = { key: this.keyOf(here), from: here, to: here };
+      this.say('grabbed', 'Grabbed item {position} of {count}', {
+        position: here + 1,
+        count: total,
+      });
+      return true;
+    }
+    const g = this.grabbed;
+    if (!g) return false;
+    event.preventDefault();
+    if (up || down) {
+      g.to = Math.max(0, Math.min(total - 1, g.to + (up ? -1 : 1)));
+      this.say('moved', 'Moved to position {position} of {count}', {
+        position: g.to + 1,
+        count: total,
+      });
+    } else if (event.key === ' ' || event.key === 'Enter') {
+      this.grabbed = null;
+      this.finishReorder(
+        [g.key],
+        g.from,
+        g.to + (g.to > g.from ? 1 : 0),
+        'keyboard',
+      );
+      this.say('dropped', 'Dropped at position {position} of {count}', {
+        position: g.to + 1,
+        count: total,
+      });
+    } else if (event.key === 'Escape') {
+      this.grabbed = null;
+      this.send('reordercancel', { keys: [g.key], from: g.from });
+      this.say(
+        'cancelled',
+        'Cancelled. Back to position {position} of {count}',
+        { position: g.from + 1, count: total },
+      );
+    }
+    return true;
+  }
+
+  /** The state of selection, focus and anchor as plain, versioned data. */
+  getInteractionState(): {
+    version: 1;
+    selection: { mode: 'keys' | 'all'; keys: unknown[]; exclusions: unknown[] };
+    focusedKey: unknown;
+    anchorKey: unknown;
+  } {
+    return {
+      version: 1,
+      selection: this.getSelection(),
+      focusedKey: this.focusKey,
+      anchorKey: this.anchorKey,
+    };
+  }
+
+  /** Restores a saved state; keys that are not loaded yet are waited for. */
+  async setInteractionState(
+    state: unknown,
+    options: { restoreFocus?: boolean; timeout?: number } = {},
+  ): Promise<{
+    status: 'complete' | 'partial' | 'failed';
+    missing: unknown[];
+  }> {
+    const raw = state as Record<string, unknown> | null;
+    if (!raw || typeof raw !== 'object')
+      return { status: 'failed', missing: [] };
+    const version = (raw.version as number | undefined) ?? 0;
+    if (version > 1) return { status: 'failed', missing: [] };
+    const selection = (
+      version === 0
+        ? { mode: 'keys', keys: raw.keys ?? [], exclusions: [] }
+        : raw.selection
+    ) as { mode: 'keys' | 'all'; keys: unknown[]; exclusions: unknown[] };
+    const wanted = selection.mode === 'all' ? [] : selection.keys;
+    const deadline = this.now() + (options.timeout ?? 1000);
+    let missing = wanted.filter((k) => this.getIndexForKey(k) < 0);
+    while (missing.length && this.now() < deadline) {
+      await new Promise((done) => setTimeout(done, 20));
+      missing = wanted.filter((k) => this.getIndexForKey(k) < 0);
+    }
+    const present = wanted.filter((k) => !missing.includes(k));
+    this.syncSelection();
+    if (selection.mode === 'all')
+      this.commit(
+        { all: true, excluded: new Set(selection.exclusions) },
+        'restore',
+        [],
+      );
+    else this.commit({ picked: new Set(present) }, 'restore', present);
+    this.anchorKey = raw.anchorKey;
+    const focused = raw.focusedKey;
+    const at = focused === undefined ? -1 : this.getIndexForKey(focused);
+    if (at >= 0) {
+      this.focusKey = focused;
+      this.focusAt = at;
+      this.activeIndex = at;
+      if (options.restoreFocus) await this.focusItem(focused);
+    }
+    return { status: missing.length ? 'partial' : 'complete', missing };
+  }
+
+  private renderDragLayer(): TemplateResult | typeof nothing {
+    const d = this.drag;
+    if (!d?.started) return nothing;
+    return html`<div class="dragpreview" part="drag-preview" aria-hidden="true">
+        ${d.keys.length > 1 ? `${d.keys.length}` : this.defaultText(d.from)}
+      </div>
+      ${
+        d.to >= 0 && d.target === this
+          ? html`<div
+              class="dropline"
+              part="drop-indicator"
+              data-index=${d.to}
+            ></div>`
+          : nothing
+      }`;
+  }
+
+  private renderSelectAll(): TemplateResult | typeof nothing {
+    if (!this.showSelectAll || this.selectionMode !== 'multiple')
+      return nothing;
+    const count = this.getSelectedCount();
+    const state =
+      count === 0 ? 'false' : count >= this.totalItems ? 'true' : 'mixed';
+    return html`<div
+      class="selectall"
+      part="select-all"
+      role="checkbox"
+      tabindex="-1"
+      aria-checked=${state}
+      aria-label=${(this.messages?.selectAll ?? 'Select all {count} items').replace('{count}', this.totalItems.toLocaleString('en'))}
+      @click=${() => (state === 'true' ? this.clearSelection() : this.selectAll())}
+    >
+      ${count} / ${this.totalItems}
+    </div>`;
+  }
+
   private unloaded(i: number): boolean {
     return !!this.fetchRange && !this.src.hasRow(i);
   }
@@ -3611,12 +4954,89 @@ export class WarVirtualScroller extends WarKitElement {
       : this.defaultText(i);
   }
 
+  private effectiveRole(): string {
+    return this.selectionMode !== 'none' && this.role === 'list'
+      ? 'listbox'
+      : this.role;
+  }
+
   private rowRole(i: number): string {
     const kind = this.rows?.[i]?.kind;
     if (this.tree) return 'treeitem';
     if (kind === 'header') return 'presentation';
     if (kind === 'footer') return 'presentation';
-    return this.itemRole;
+    return this.selectionMode !== 'none' && this.itemRole === 'listitem'
+      ? 'option'
+      : this.itemRole;
+  }
+
+  private readonly onViewportClick = (event: MouseEvent): void => {
+    if (
+      this.swipeOpen !== undefined &&
+      !(event.target as HTMLElement).closest('.swipeactions')
+    ) {
+      this.swipeOpen = undefined;
+      this.requestUpdate();
+    }
+    if ((event.target as HTMLElement).closest('.swipeactions')) return;
+    if (this.suppressClick) {
+      this.suppressClick = false;
+      return;
+    }
+    this.onClick(event);
+    if (this.selectionMode !== 'none') this.onItemClick(event);
+  };
+
+  private renderSwipe(i: number): TemplateResult | typeof nothing {
+    const actions = this.swipeActions;
+    if (!actions) return nothing;
+    const key = this.keyOf(i);
+    if (
+      this.swipeOpen !== key &&
+      !(this.swipe?.locked && this.swipe.index === i)
+    )
+      return nothing;
+    const side = (
+      list: { id: string; label?: string }[] | undefined,
+      edge: string,
+    ) =>
+      list?.length
+        ? html`<span class="swipeactions" part="swipe-actions" data-edge=${edge}
+            >${list.map(
+              (a) =>
+                html`<button
+                  type="button"
+                  data-action=${a.id}
+                  @click=${() => this.runSwipeAction(a.id)}
+                >
+                  ${a.label ?? a.id}
+                </button>`,
+            )}</span
+          >`
+        : nothing;
+    return html`${side(actions.leading, 'start')}${side(actions.trailing, 'end')}`;
+  }
+
+  private renderRefresh(): TemplateResult | typeof nothing {
+    if (!this.pullToRefresh || (!this.pullState?.dy && !this.refreshing))
+      return nothing;
+    const pull = this.pullState?.dy ?? 0;
+    return html`<div
+      class="refresh"
+      part="refresh-indicator"
+      role="status"
+      ?data-ready=${pull >= this.pullThreshold}
+      ?data-refreshing=${this.refreshing}
+    >
+      ${
+        this.renderRefreshIndicator?.({ pull, refreshing: this.refreshing }) ??
+        (this.refreshing
+          ? (this.messages?.refreshing ?? 'Refreshing')
+          : pull >= this.pullThreshold
+            ? (this.messages?.release ?? 'Release to refresh')
+            : (this.messages?.pull ?? 'Pull to refresh'))
+      }
+    </div>`;
   }
 
   private readonly onClick = (event: MouseEvent): void => {
@@ -3728,24 +5148,22 @@ export class WarVirtualScroller extends WarKitElement {
         class="viewport"
         part="viewport"
         tabindex="0"
-        role=${this.role}
+        role=${this.effectiveRole()}
+        aria-multiselectable=${this.selectionMode === 'multiple' ? 'true' : nothing}
+        ?data-swipeable=${!!this.swipeActions}
+        ?data-reorderable=${this.reorderable}
         aria-label=${this.label || nothing}
         aria-rowcount=${this.role === 'grid' ? (this.totalKnown ? total : -1) : nothing}
-        aria-activedescendant=${
-          this.activeIndex >= 0 &&
-          this.activeIndex >= range.start &&
-          this.activeIndex < range.end
-            ? `${this.uid}-${this.activeIndex}`
-            : nothing
-        }
+        aria-activedescendant=${this.getActiveDescendantId() ?? nothing}
         @scroll=${this.onScroll}
         @keydown=${this.onKey}
         @wheel=${this.onWheel}
-        @pointerdown=${this.onInput}
         @touchstart=${this.onInput}
         @focusin=${this.onFocusIn}
         @focusout=${this.onFocusOut}
-        @click=${this.onClick}
+        @click=${this.onViewportClick}
+        @contextmenu=${this.onContext}
+        @pointerdown=${this.onPointerDown}
       >
         ${this.renderSticky()}
         ${this.debug ? html`<div class="debug" part="debug">${stats}</div>` : nothing}
@@ -3764,8 +5182,15 @@ export class WarVirtualScroller extends WarKitElement {
               return html`<div
                 class="item"
                 part="item"
-                id=${`${this.uid}-${i}`}
+                id=${this.itemId(i)}
                 role=${this.rowRole(i)}
+                aria-selected=${this.selectionMode !== 'none' && this.rows?.[i]?.kind !== 'header' && this.rows?.[i]?.kind !== 'footer' ? String(this.isSelected(this.keyOf(i))) : nothing}
+                aria-disabled=${this.disabledAt(i) ? 'true' : nothing}
+                ?data-selected=${this.selectionMode !== 'none' && this.isSelected(this.keyOf(i))}
+                ?data-focused=${this.focusAt === i && this.focusKey !== undefined}
+                ?data-grabbed=${this.grabbed?.from === i}
+                ?data-dragging=${!!this.drag?.started && this.drag.keys.includes(this.keyOf(i))}
+                ?data-swipe=${!!this.swipeActions && ((this.swipe?.locked === true && this.swipe.index === i) || this.swipeOpen === this.keyOf(i))}
                 data-index=${i}
                 data-kind=${this.rows?.[i]?.kind ?? nothing}
                 data-level=${this.tree ? (this.rows?.[i]?.level ?? nothing) : nothing}
@@ -3774,22 +5199,25 @@ export class WarVirtualScroller extends WarKitElement {
                 aria-busy=${this.loadingNodes.has(this.rows?.[i]?.key) ? 'true' : nothing}
                 aria-setsize=${this.totalKnown ? total : -1}
                 aria-posinset=${i + 1}
-                tabindex="-1"
+                tabindex=${this.focusModel === 'roving' && this.focusAt === i ? '0' : '-1'}
                 ?data-active=${i === this.activeIndex}
                 ?data-placeholder=${fast || this.unloaded(i)}
                 ?data-skeleton=${this.skeleton && this.unloaded(i)}
                 aria-hidden=${this.skeleton && this.unloaded(i) ? 'true' : nothing}
                 ?data-error=${this.fetchRange && this.src.statusOf(i) === 'error'}
               >
-                ${this.content(i, fast)}
+                ${this.showCheckboxes && this.selectionMode !== 'none' && (this.rows?.[i]?.kind ?? 'item') === 'item' ? html`<span class="check" part="checkbox" aria-hidden="true" ?data-checked=${this.isSelected(this.keyOf(i))}></span>` : nothing}
+                ${this.content(i, fast)}${this.renderSwipe(i)}
               </div>`;
             },
           )}
+          ${this.renderDragLayer()}
         </div>
         ${this.renderBottomPin()}
       </div>
-      ${this.renderRail()} ${this.renderJump('top')}
-      ${this.renderJump('bottom')} ${this.renderStates()}
+      ${this.renderSelectAll()} ${this.renderRefresh()} ${this.renderRail()}
+      ${this.renderJump('top')} ${this.renderJump('bottom')}
+      ${this.renderStates()}
       ${
         this.followOutput !== 'off' && this.unread > 0
           ? html`<button

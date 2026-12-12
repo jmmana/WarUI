@@ -9,6 +9,7 @@ import {
   viewChild,
 } from '@angular/core';
 import type {
+  WarVirtualScroller,
   WarVirtualScrollerCache,
   WarVirtualScrollerEasing,
   WarVirtualScrollerFetchRange,
@@ -214,6 +215,60 @@ type NativeElement = HTMLElement & {
   cacheChildren?: boolean;
   persistKey?: string;
   trackBy?: ((item: unknown, index: number) => unknown) | null;
+  selectionMode?: 'none' | 'single' | 'multiple';
+  selectionBehavior?: 'replace' | 'toggle';
+  selectedKeys?: Iterable<unknown> | null;
+  controlledSelection?: boolean;
+  showCheckboxes?: boolean;
+  showSelectAll?: boolean;
+  itemDisabled?: ((item: unknown, index: number) => boolean) | null;
+  itemSelectable?: ((item: unknown, index: number) => boolean) | null;
+  disabledBehavior?: 'skip-focus' | 'focus-only';
+  maxSelection?: number;
+  pruneSelection?: boolean;
+  focusFallback?: 'next' | 'previous' | 'none';
+  focusModel?: 'pinned' | 'roving' | 'activedescendant';
+  scrollAnchor?: 'first' | 'focused';
+  dragHandleSelector?: string;
+  activeDescendantHost?: HTMLElement | null;
+  autoScroll?: boolean;
+  allowDeselect?: boolean;
+  renderRefreshIndicator?:
+    ((state: { pull: number; refreshing: boolean }) => unknown) | null;
+  keepActiveMounted?: boolean;
+  typeahead?: boolean;
+  typeaheadTimeout?: number;
+  typeaheadMatcher?:
+    'prefix' | 'contains' | ((text: string, query: string) => boolean);
+  getItemText?: ((item: unknown, index: number) => string) | null;
+  foldDiacritics?: boolean;
+  reorderable?: boolean;
+  dragThreshold?: number;
+  grabKey?: 'space' | 'ctrl-arrow';
+  dragGroup?: string;
+  acceptDrop?:
+    | ((drop: {
+        keys: unknown[];
+        items: unknown[];
+        source: WarVirtualScroller;
+      }) => boolean)
+    | null;
+  dragSelection?: boolean;
+  orderPolicy?: 'preserve' | 'selection';
+  autoScrollEdge?: number;
+  autoScrollSpeed?: number;
+  contextMenuPolicy?: 'select-target' | 'keep' | 'add';
+  longPressDelay?: number;
+  swipeActions?: {
+    leading?: { id: string; label?: string }[];
+    trailing?: { id: string; label?: string }[];
+  } | null;
+  swipeThreshold?: number;
+  swipeAngle?: number;
+  swipeMouse?: boolean;
+  pullToRefresh?: boolean;
+  pullThreshold?: number;
+  onRefresh?: (() => Promise<unknown>) | null;
   activeCell?: [number, number];
   label?: string;
   locale?: string;
@@ -487,6 +542,69 @@ export class WarVirtualScroller {
   readonly trackBy = input<
     ((item: unknown, index: number) => unknown) | null
   >();
+  readonly selectionMode = input<'none' | 'single' | 'multiple'>();
+  readonly selectionBehavior = input<'replace' | 'toggle'>();
+  readonly selectedKeys = input<Iterable<unknown> | null>();
+  readonly controlledSelection = input<boolean>();
+  readonly showCheckboxes = input<boolean>();
+  readonly showSelectAll = input<boolean>();
+  readonly itemDisabled = input<
+    ((item: unknown, index: number) => boolean) | null
+  >();
+  readonly itemSelectable = input<
+    ((item: unknown, index: number) => boolean) | null
+  >();
+  readonly disabledBehavior = input<'skip-focus' | 'focus-only'>();
+  readonly maxSelection = input<number>();
+  readonly pruneSelection = input<boolean>();
+  readonly focusFallback = input<'next' | 'previous' | 'none'>();
+  readonly focusModel = input<'pinned' | 'roving' | 'activedescendant'>();
+  readonly scrollAnchor = input<'first' | 'focused'>();
+  readonly dragHandleSelector = input<string>();
+  readonly activeDescendantHost = input<HTMLElement | null>();
+  readonly autoScroll = input<boolean>();
+  readonly allowDeselect = input<boolean>();
+  readonly renderRefreshIndicator = input<
+    ((state: { pull: number; refreshing: boolean }) => unknown) | null
+  >();
+  readonly keepActiveMounted = input<boolean>();
+  readonly typeahead = input<boolean>();
+  readonly typeaheadTimeout = input<number>();
+  readonly typeaheadMatcher = input<
+    'prefix' | 'contains' | ((text: string, query: string) => boolean)
+  >();
+  readonly getItemText = input<
+    ((item: unknown, index: number) => string) | null
+  >();
+  readonly foldDiacritics = input<boolean>();
+  readonly reorderable = input<boolean>();
+  readonly dragThreshold = input<number>();
+  readonly grabKey = input<'space' | 'ctrl-arrow'>();
+  readonly dragGroup = input<string>();
+  readonly acceptDrop = input<
+    | ((drop: {
+        keys: unknown[];
+        items: unknown[];
+        source: WarVirtualScroller;
+      }) => boolean)
+    | null
+  >();
+  readonly dragSelection = input<boolean>();
+  readonly orderPolicy = input<'preserve' | 'selection'>();
+  readonly autoScrollEdge = input<number>();
+  readonly autoScrollSpeed = input<number>();
+  readonly contextMenuPolicy = input<'select-target' | 'keep' | 'add'>();
+  readonly longPressDelay = input<number>();
+  readonly swipeActions = input<{
+    leading?: { id: string; label?: string }[];
+    trailing?: { id: string; label?: string }[];
+  } | null>();
+  readonly swipeThreshold = input<number>();
+  readonly swipeAngle = input<number>();
+  readonly swipeMouse = input<boolean>();
+  readonly pullToRefresh = input<boolean>();
+  readonly pullThreshold = input<number>();
+  readonly onRefresh = input<(() => Promise<unknown>) | null>();
   readonly activeCell = input<[number, number]>();
   readonly label = input<string>();
   readonly locale = input<string>();
@@ -899,6 +1017,103 @@ export class WarVirtualScroller {
       if (persistKey !== undefined) control.persistKey = persistKey;
       const trackBy = this.trackBy();
       if (trackBy !== undefined) control.trackBy = trackBy;
+      const selectionMode = this.selectionMode();
+      if (selectionMode !== undefined) control.selectionMode = selectionMode;
+      const selectionBehavior = this.selectionBehavior();
+      if (selectionBehavior !== undefined)
+        control.selectionBehavior = selectionBehavior;
+      const selectedKeys = this.selectedKeys();
+      if (selectedKeys !== undefined) control.selectedKeys = selectedKeys;
+      const controlledSelection = this.controlledSelection();
+      if (controlledSelection !== undefined)
+        control.controlledSelection = controlledSelection;
+      const showCheckboxes = this.showCheckboxes();
+      if (showCheckboxes !== undefined) control.showCheckboxes = showCheckboxes;
+      const showSelectAll = this.showSelectAll();
+      if (showSelectAll !== undefined) control.showSelectAll = showSelectAll;
+      const itemDisabled = this.itemDisabled();
+      if (itemDisabled !== undefined) control.itemDisabled = itemDisabled;
+      const itemSelectable = this.itemSelectable();
+      if (itemSelectable !== undefined) control.itemSelectable = itemSelectable;
+      const disabledBehavior = this.disabledBehavior();
+      if (disabledBehavior !== undefined)
+        control.disabledBehavior = disabledBehavior;
+      const maxSelection = this.maxSelection();
+      if (maxSelection !== undefined) control.maxSelection = maxSelection;
+      const pruneSelection = this.pruneSelection();
+      if (pruneSelection !== undefined) control.pruneSelection = pruneSelection;
+      const focusFallback = this.focusFallback();
+      if (focusFallback !== undefined) control.focusFallback = focusFallback;
+      const focusModel = this.focusModel();
+      if (focusModel !== undefined) control.focusModel = focusModel;
+      const scrollAnchor = this.scrollAnchor();
+      if (scrollAnchor !== undefined) control.scrollAnchor = scrollAnchor;
+      const dragHandleSelector = this.dragHandleSelector();
+      if (dragHandleSelector !== undefined)
+        control.dragHandleSelector = dragHandleSelector;
+      const activeDescendantHost = this.activeDescendantHost();
+      if (activeDescendantHost !== undefined)
+        control.activeDescendantHost = activeDescendantHost;
+      const autoScroll = this.autoScroll();
+      if (autoScroll !== undefined) control.autoScroll = autoScroll;
+      const allowDeselect = this.allowDeselect();
+      if (allowDeselect !== undefined) control.allowDeselect = allowDeselect;
+      const renderRefreshIndicator = this.renderRefreshIndicator();
+      if (renderRefreshIndicator !== undefined)
+        control.renderRefreshIndicator = renderRefreshIndicator;
+      const keepActiveMounted = this.keepActiveMounted();
+      if (keepActiveMounted !== undefined)
+        control.keepActiveMounted = keepActiveMounted;
+      const typeahead = this.typeahead();
+      if (typeahead !== undefined) control.typeahead = typeahead;
+      const typeaheadTimeout = this.typeaheadTimeout();
+      if (typeaheadTimeout !== undefined)
+        control.typeaheadTimeout = typeaheadTimeout;
+      const typeaheadMatcher = this.typeaheadMatcher();
+      if (typeaheadMatcher !== undefined)
+        control.typeaheadMatcher = typeaheadMatcher;
+      const getItemText = this.getItemText();
+      if (getItemText !== undefined) control.getItemText = getItemText;
+      const foldDiacritics = this.foldDiacritics();
+      if (foldDiacritics !== undefined) control.foldDiacritics = foldDiacritics;
+      const reorderable = this.reorderable();
+      if (reorderable !== undefined) control.reorderable = reorderable;
+      const dragThreshold = this.dragThreshold();
+      if (dragThreshold !== undefined) control.dragThreshold = dragThreshold;
+      const grabKey = this.grabKey();
+      if (grabKey !== undefined) control.grabKey = grabKey;
+      const dragGroup = this.dragGroup();
+      if (dragGroup !== undefined) control.dragGroup = dragGroup;
+      const acceptDrop = this.acceptDrop();
+      if (acceptDrop !== undefined) control.acceptDrop = acceptDrop;
+      const dragSelection = this.dragSelection();
+      if (dragSelection !== undefined) control.dragSelection = dragSelection;
+      const orderPolicy = this.orderPolicy();
+      if (orderPolicy !== undefined) control.orderPolicy = orderPolicy;
+      const autoScrollEdge = this.autoScrollEdge();
+      if (autoScrollEdge !== undefined) control.autoScrollEdge = autoScrollEdge;
+      const autoScrollSpeed = this.autoScrollSpeed();
+      if (autoScrollSpeed !== undefined)
+        control.autoScrollSpeed = autoScrollSpeed;
+      const contextMenuPolicy = this.contextMenuPolicy();
+      if (contextMenuPolicy !== undefined)
+        control.contextMenuPolicy = contextMenuPolicy;
+      const longPressDelay = this.longPressDelay();
+      if (longPressDelay !== undefined) control.longPressDelay = longPressDelay;
+      const swipeActions = this.swipeActions();
+      if (swipeActions !== undefined) control.swipeActions = swipeActions;
+      const swipeThreshold = this.swipeThreshold();
+      if (swipeThreshold !== undefined) control.swipeThreshold = swipeThreshold;
+      const swipeAngle = this.swipeAngle();
+      if (swipeAngle !== undefined) control.swipeAngle = swipeAngle;
+      const swipeMouse = this.swipeMouse();
+      if (swipeMouse !== undefined) control.swipeMouse = swipeMouse;
+      const pullToRefresh = this.pullToRefresh();
+      if (pullToRefresh !== undefined) control.pullToRefresh = pullToRefresh;
+      const pullThreshold = this.pullThreshold();
+      if (pullThreshold !== undefined) control.pullThreshold = pullThreshold;
+      const onRefresh = this.onRefresh();
+      if (onRefresh !== undefined) control.onRefresh = onRefresh;
       const activeCell = this.activeCell();
       if (activeCell !== undefined) control.activeCell = activeCell;
       const label = this.label();
