@@ -77,6 +77,7 @@ import type {
   WarDocumentViewerLayerName,
   WarDocumentViewerLayers,
   WarDocumentViewerTiling,
+  WarDocumentViewerProgressive,
 } from './viewer-render-types.js';
 
 /** Alias so generated wrappers can import the bare Lit type by a prefixed name. */
@@ -140,6 +141,7 @@ const formatPercent = (loaded: number, total: number | null): number | null =>
  * @fires {CustomEvent} war-pagerendered - One page finished with all its enabled layers.
  * @fires {CustomEvent} war-layerchange - A layer was turned on or off.
  * @fires {CustomEvent} war-renderqualityclamped - A canvas was rendered at a lower scale than requested.
+ * @fires {CustomEvent} war-previewrendered - A low-resolution preview of a page was shown.
  * @fires {CustomEvent} war-tilerendered - A tile of a zoomed page was painted.
  * @fires {CustomEvent} war-pixelratiochange - The device pixel ratio changed.
  * @csspart viewer - The outer frame.
@@ -202,6 +204,7 @@ export class WarDocumentViewer extends WarElement {
     },
     prefetchPages: { type: Number, attribute: 'prefetch-pages' },
     zoom: { type: Number },
+    progressive: { attribute: false },
     tiling: { attribute: false },
     pageBackground: { attribute: 'page-background' },
     pageBorder: { type: Boolean, attribute: 'page-border' },
@@ -337,6 +340,8 @@ export class WarDocumentViewer extends WarElement {
   declare prefetchPages: number;
   /** Page scale: CSS size of a page is its size in page units times zoom. */
   declare zoom: number;
+  /** Paints a low-resolution preview of each page before the full render. */
+  declare progressive: WarDocumentViewerProgressive;
   /** Renders tiles instead of one canvas when the zoom passes `threshold`. */
   declare tiling: WarDocumentViewerTiling;
   /** What lies under the page content: `paper` (the theme paper colour), `transparent` or any CSS colour. */
@@ -442,6 +447,7 @@ export class WarDocumentViewer extends WarElement {
       pixelRatio: this.pixelRatio ?? 'auto',
       maxCanvasPixels: this.maxCanvasPixels,
       tiling: this.tiling ?? {},
+      progressive: this.progressive ?? {},
       pageBackground: this.pageBackground ?? 'paper',
       pageBorder: this.pageBorder !== false,
       imageSmoothing: this.imageSmoothing !== false,
@@ -508,6 +514,7 @@ export class WarDocumentViewer extends WarElement {
     this.maxConcurrentRequests = 4;
     this.prefetchPages = 2;
     this.zoom = 1;
+    this.progressive = { enabled: false, previewScale: 0.25, fade: true };
     this.tiling = { enabled: false, threshold: 2, tileSize: 512, margin: 1 };
     this.pageBackground = 'paper';
     this.pageBorder = true;
@@ -590,6 +597,8 @@ export class WarDocumentViewer extends WarElement {
       (changed.has('pageBorder') && changed.get('pageBorder') !== undefined)
     )
       void this.#renderer.restyle();
+    if (changed.has('progressive') && changed.get('progressive') !== undefined)
+      void this.#renderer.refresh({ canvas: true });
     if (changed.has('tiling') && changed.get('tiling') !== undefined)
       void this.#renderer.refresh({ canvas: true });
     if (changed.has('pixelRatio') && changed.get('pixelRatio') !== undefined)

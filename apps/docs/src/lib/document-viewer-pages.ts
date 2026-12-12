@@ -1,6 +1,12 @@
 /** A decoder with drawn demo pages, text, an annotation and a form field. */
 export function demoPagesDecoder(
-  options: { pages?: number; width?: number; height?: number } = {},
+  options: {
+    pages?: number;
+    width?: number;
+    height?: number;
+    /** Milliseconds a full render takes; read on every paint, so demos can change it. */
+    delay?: number;
+  } = {},
 ): Record<string, unknown> {
   const pageCount = options.pages ?? 3;
   const width = options.width ?? 300;
@@ -17,10 +23,13 @@ export function demoPagesDecoder(
           Promise.resolve({
             width,
             height,
-            paint: (c: {
+            paint: async (c: {
               ctx: CanvasRenderingContext2D;
               smoothing: boolean;
+              canvas: HTMLCanvasElement;
             }) => {
+              if (options.delay && c.canvas.className !== 'preview')
+                await new Promise((r) => setTimeout(r, options.delay));
               c.ctx.imageSmoothingEnabled = c.smoothing;
               c.ctx.fillStyle = 'CanvasText';
               c.ctx.globalAlpha = 0.06;

@@ -15,6 +15,7 @@ import type {
   WarDocumentViewerPaintContext,
   WarDocumentViewerRegion,
   WarDocumentViewerTiling,
+  WarDocumentViewerProgressive,
   WarDocumentViewerLayerName,
   WarDocumentViewerLayers,
   WarDocumentViewerRenderTimings,
@@ -42,6 +43,7 @@ export interface RenderSettings {
   pageBackground: string;
   pageBorder: boolean;
   tiling: WarDocumentViewerTiling;
+  progressive: WarDocumentViewerProgressive;
 }
 
 /** What the renderer needs from the component. */
@@ -159,7 +161,12 @@ export class WarDocumentViewerRenderer {
     }
     for (const frame of this.frames)
       if (frame.page && this.inWindow(frame.index))
-        await this.#render(frame, signal);
+        try {
+          await this.#render(frame, signal);
+        } catch (error) {
+          // A render cancelled on its own leaves its page as it was; only a cancelled load stops here.
+          if (signal.aborted) throw error;
+        }
   }
 
   /** The element of a page, 1-based, or null. */
@@ -421,17 +428,34 @@ export class WarDocumentViewerRenderer {
         });
       const ctx = this.#context(canvas);
       ctx.setTransform?.(applied, 0, 0, applied, 0, 0);
-      await page.paint(
-        this.#paintContext(frame, page, canvas, ctx, signal, applied, ratio, {
-          x: 0,
-          y: 0,
-          width: page.width,
-          height: page.height,
-        }),
+      let finished = false;
+      const preview = this.#preview(
+        frame,
+        page,
+        signal,
+        applied,
+        ratio,
+        () => finished,
       );
+      try {
+        await page.paint(
+          this.#paintContext(frame, page, canvas, ctx, signal, applied, ratio, {
+            x: 0,
+            y: 0,
+            width: page.width,
+            height: page.height,
+          }),
+        );
+      } catch (error) {
+        // A cancelled render keeps the preview; any other failure drops it.
+        finished = (error as { name?: string } | null)?.name !== 'AbortError';
+        await preview;
+        throw error;
+      }
+      finished = true;
+      await preview;
       if (signal.aborted) throw ABORT();
-      this.#layer(frame, 'canvas').replaceChildren(canvas);
-      this.layerBuilds['canvas'] = (this.layerBuilds['canvas'] ?? 0) + 1;
+      this.#show(frame, canvas);
       return;
     }
     const buffer = doc.createElement('div');
@@ -449,6 +473,71 @@ export class WarDocumentViewerRenderer {
     this.layerBuilds['canvas'] = (this.layerBuilds['canvas'] ?? 0) + 1;
   }
 
+  /** Puts a finished canvas into the canvas layer, replacing any preview. */
+  #show(frame: PageFrame, canvas: HTMLCanvasElement): void {
+    const progressive = this.#host.settings().progressive;
+    if (progressive?.enabled && progressive.fade !== false)
+      canvas.classList.add('fade-in');
+    this.#layer(frame, 'canvas').replaceChildren(canvas);
+    this.layerBuilds['canvas'] = (this.layerBuilds['canvas'] ?? 0) + 1;
+  }
+
+  /**
+   * Paints a low-resolution copy of the page first. The preview stays in
+   * place when the full render is cancelled and is dropped when the full
+   * render wins the race.
+   */
+  async #preview(
+    frame: PageFrame,
+    page: WarDocumentViewerPageHandle,
+    signal: AbortSignal,
+    scale: number,
+    ratio: number,
+    full: () => boolean,
+    inTiles = false,
+  ): Promise<void> {
+    const progressive = this.#host.settings().progressive;
+    if (!progressive?.enabled || !page.paint || !page.width || !page.height)
+      return;
+    const previewScale = scale * (progressive.previewScale ?? 0.25);
+    const canvas = frame.element.ownerDocument.createElement('canvas');
+    canvas.className = 'preview';
+    canvas.width = Math.max(1, Math.round(page.width * previewScale));
+    canvas.height = Math.max(1, Math.round(page.height * previewScale));
+    const ctx = this.#context(canvas);
+    ctx.setTransform?.(previewScale, 0, 0, previewScale, 0, 0);
+    try {
+      await page.paint(
+        this.#paintContext(
+          frame,
+          page,
+          canvas,
+          ctx,
+          signal,
+          previewScale,
+          ratio,
+          {
+            x: 0,
+            y: 0,
+            width: page.width,
+            height: page.height,
+          },
+        ),
+      );
+    } catch {
+      return;
+    }
+    if (full() || signal.aborted) return;
+    if (progressive.fade !== false) canvas.classList.add('fade-in');
+    const layer = this.#layer(frame, 'canvas');
+    if (inTiles) layer.prepend(canvas);
+    else layer.replaceChildren(canvas);
+    this.#host.emit('previewrendered', {
+      page: frame.index + 1,
+      scale: previewScale,
+    });
+  }
+
   /** Whether pages render as tiles at the current zoom. */
   tilingActive(): boolean {
     const { tiling, zoom } = this.#host.settings();
@@ -463,12 +552,13 @@ export class WarDocumentViewerRenderer {
     ratio: number,
   ): Promise<void> {
     const layer = this.#layer(frame, 'canvas');
-    if (layer.firstElementChild?.className !== 'tiles') {
+    if (!layer.querySelector(':scope > .tiles')) {
       const holder = frame.element.ownerDocument.createElement('div');
       holder.className = 'tiles';
       layer.replaceChildren(holder);
       frame.tiles.clear();
       this.layerBuilds['canvas'] = (this.layerBuilds['canvas'] ?? 0) + 1;
+      await this.#preview(frame, page, signal, scale, ratio, () => false, true);
     }
     if (frame.renderScale !== scale) {
       for (const tile of frame.tiles.values()) tile.canvas.remove();
@@ -538,7 +628,9 @@ export class WarDocumentViewerRenderer {
         frame.tiles.delete(key);
       }
     frame.element.dataset['tiles'] = tiling?.showGrid ? 'grid' : 'on';
-    const holder = frame.layers.get('canvas')?.firstElementChild as HTMLElement;
+    const holder = frame.layers
+      .get('canvas')!
+      .querySelector<HTMLElement>(':scope > .tiles')!;
     let order = 0;
     for (const spec of wanted) {
       order += 1;

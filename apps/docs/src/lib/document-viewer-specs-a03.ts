@@ -215,4 +215,51 @@ export const documentViewerSpecsA03: Record<string, DocumentViewerSpec> = {
       events: ['war-tilerendered'],
     },
   ],
+  'DOCU-A03-F08': [
+    'Progressive rendering with preview pass',
+    'While slowdown is active, blurry previews appear first and then sharpen. Turning progressive mode off shows placeholders until the full render completes.',
+    (() => {
+      const slow = { pages: 3, delay: 800 };
+      return {
+        props: {
+          decoders: [demoPagesDecoder(slow)],
+          progressive: { enabled: true, previewScale: 0.25, fade: true },
+        },
+        open: 'sample.pdf',
+        actions: {
+          'Progressive on': (e: DocumentViewerElement) => {
+            e['progressive'] = {
+              ...(e['progressive'] as object),
+              enabled: true,
+            };
+            void e.reload().catch(() => undefined);
+          },
+          'Progressive off': (e: DocumentViewerElement) => {
+            e['progressive'] = {
+              ...(e['progressive'] as object),
+              enabled: false,
+            };
+            void e.reload().catch(() => undefined);
+          },
+          'Preview 0.25': (e: DocumentViewerElement) => {
+            e['progressive'] = {
+              ...(e['progressive'] as object),
+              previewScale: 0.25,
+            };
+          },
+          'Preview 0.5': (e: DocumentViewerElement) => {
+            e['progressive'] = {
+              ...(e['progressive'] as object),
+              previewScale: 0.5,
+            };
+          },
+          'Slowdown 0 / 800 ms': () => {
+            slow.delay = slow.delay ? 0 : 800;
+          },
+        },
+        events: ['war-previewrendered', 'war-pagerendered'],
+        state: () => `simulated slowdown ${slow.delay} ms`,
+      };
+    })(),
+  ],
 };

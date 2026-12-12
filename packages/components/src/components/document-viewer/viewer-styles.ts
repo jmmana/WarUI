@@ -76,6 +76,19 @@ export const viewerStyles = css`
   .page-frame[data-smoothing='off'] img {
     image-rendering: pixelated;
   }
+  @media (prefers-reduced-motion: no-preference) {
+    .layer-canvas .fade-in {
+      animation: war-viewer-fade 150ms ease-out;
+    }
+  }
+  @keyframes war-viewer-fade {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
   .tiles {
     position: absolute;
     inset: 0;

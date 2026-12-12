@@ -560,3 +560,104 @@ test('DOCU-A03-F07 scrolling renders the new tiles, drops the old ones and the g
   fake.restore();
   vi.unstubAllGlobals();
 });
+
+const isPreview = (c: WarDocumentViewerPaintContext): boolean =>
+  c.canvas.className === 'preview';
+
+test('DOCU-A03-F08 the preview shows first at a smaller scale and the full render replaces it in place', async () => {
+  const fake = fakeCanvas();
+  vi.stubGlobal('devicePixelRatio', 1);
+  const order: string[] = [];
+  const page = {
+    width: 400,
+    height: 200,
+    paint: (c: WarDocumentViewerPaintContext) =>
+      void order.push(isPreview(c) ? 'paint-preview' : 'paint-full'),
+  };
+  const el = await makeViewer({
+    decoders: [pageDecoder([page])],
+    progressive: { enabled: true, previewScale: 0.25 },
+  });
+  const log = collect(el, 'previewrendered', 'pagerendered');
+  await el.load(pdfBytes(1));
+  expect(log.map((e) => e.name)).toEqual(['previewrendered', 'pagerendered']);
+  expect(log[0]!.detail).toMatchObject({ page: 1, scale: 0.25 });
+  const layer = el.getPageElement(1)!.querySelector('.layer-canvas')!;
+  expect(layer.children).toHaveLength(1);
+  const canvas = layer.firstElementChild as HTMLCanvasElement;
+  expect(canvas.className).toContain('fade-in');
+  expect(canvas.className).not.toContain('preview');
+  expect(canvas.width).toBe(400);
+  expect(
+    el.getPageElement(1)!.style.getPropertyValue('--war-page-height'),
+  ).toBe('200px');
+  expect(order[0]).toBe('paint-preview');
+  fake.restore();
+  vi.unstubAllGlobals();
+});
+
+test('DOCU-A03-F08 a cancelled full render leaves the preview visible and a faster full render discards it', async () => {
+  const fake = fakeCanvas();
+  vi.stubGlobal('devicePixelRatio', 1);
+  const cancelled = {
+    width: 400,
+    height: 200,
+    paint: (c: WarDocumentViewerPaintContext) => {
+      if (!isPreview(c)) throw new DOMException('stop', 'AbortError');
+    },
+  };
+  const el = await makeViewer({
+    decoders: [pageDecoder([cancelled])],
+    progressive: { enabled: true, previewScale: 0.5 },
+  });
+  await el.load(pdfBytes(1)).catch(() => undefined);
+  const canvas =
+    el.shadowRoot!.querySelector<HTMLCanvasElement>('.page-frame canvas')!;
+  expect(canvas.className).toContain('preview');
+  expect(canvas.width).toBe(200);
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  const slow = {
+    width: 400,
+    height: 200,
+    paint: async (c: WarDocumentViewerPaintContext) => {
+      if (isPreview(c)) await gate;
+    },
+  };
+  const second = await makeViewer({
+    decoders: [pageDecoder([slow])],
+    progressive: { enabled: true },
+  });
+  const events = collect(second, 'previewrendered');
+  const loading = second.load(pdfBytes(1));
+  await settle(0);
+  release();
+  await loading;
+  expect(events).toHaveLength(0);
+  expect(second.getPageElement(1)!.querySelectorAll('canvas')).toHaveLength(1);
+  fake.restore();
+  vi.unstubAllGlobals();
+});
+
+test('DOCU-A03-F08 fading only applies under no-preference motion and plain renders do not fade', async () => {
+  const fake = fakeCanvas();
+  const css = WarDocumentViewer.styles
+    .flat()
+    .map((s) => (s as { cssText?: string }).cssText ?? '')
+    .join('');
+  expect(css).toMatch(
+    /prefers-reduced-motion:\s*no-preference\)\s*\{\s*\.layer-canvas \.fade-in/,
+  );
+  const el = await openPages([
+    { width: 10, height: 10, paint: () => undefined },
+  ]);
+  expect(el.getPageElement(1)!.querySelector('canvas')!.className).toBe('');
+  const faded = await openPages(
+    [{ width: 10, height: 10, paint: () => undefined }],
+    {
+      progressive: { enabled: true, fade: false },
+    },
+  );
+  expect(faded.getPageElement(1)!.querySelector('canvas')!.className).toBe('');
+  fake.restore();
+});
