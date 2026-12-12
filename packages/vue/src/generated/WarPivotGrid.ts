@@ -8,16 +8,20 @@ import type {
   WarPivotGridCellRenderContext,
   WarPivotGridCellRenderer,
   WarPivotGridCellTarget,
+  WarPivotGridChartDataOptions,
+  WarPivotGridChartTypeOptions,
   WarPivotGridClipboardOptions,
   WarPivotGridConditionalA11y,
   WarPivotGridConditionalRule,
   WarPivotGridContextMenuOptions,
   WarPivotGridCornerContext,
+  WarPivotGridCsvOptions,
   WarPivotGridDataSource,
   WarPivotGridDrillDownOptions,
   WarPivotGridDrillThroughOptions,
   WarPivotGridEmptyDisplay,
   WarPivotGridEvaluationStage,
+  WarPivotGridExportMenuItem,
   WarPivotGridExportOptions,
   WarPivotGridExpressionLimits,
   WarPivotGridField,
@@ -31,6 +35,7 @@ import type {
   WarPivotGridHeaderTemplate,
   WarPivotGridHierarchy,
   WarPivotGridInferOptions,
+  WarPivotGridJsonOptions,
   WarPivotGridLayoutForm,
   WarPivotGridLayoutHistoryOptions,
   WarPivotGridLayoutPersistenceOptions,
@@ -40,7 +45,9 @@ import type {
   WarPivotGridMessages,
   WarPivotGridNullHandling,
   WarPivotGridNumberFormat,
+  WarPivotGridPdfOptions,
   WarPivotGridPreserveState,
+  WarPivotGridPrintOptions,
   WarPivotGridRecord,
   WarPivotGridReportFilter,
   WarPivotGridResult,
@@ -54,6 +61,7 @@ import type {
   WarPivotGridValuesPlacement,
   WarPivotGridViewMode,
   WarPivotGridWorkerOptions,
+  WarPivotGridXlsxOptions,
 } from '@warlockcode/warui';
 import {
   defineComponent,
@@ -168,6 +176,20 @@ type NativeElement = HTMLElement & {
   labelledBy?: string | undefined;
   computeMode?: 'main' | 'worker' | 'auto' | undefined;
   exportOptions?: WarPivotGridExportOptions | undefined;
+  exportTitle?: string | undefined;
+  csvOptions?: WarPivotGridCsvOptions | undefined;
+  xlsxOptions?: WarPivotGridXlsxOptions | undefined;
+  jsonOptions?: WarPivotGridJsonOptions | undefined;
+  pdfOptions?: WarPivotGridPdfOptions | undefined;
+  printOptions?: WarPivotGridPrintOptions | undefined;
+  exportMenuItems?: WarPivotGridExportMenuItem[] | undefined;
+  showExportMenu?: boolean | undefined;
+  exportMenuPosition?: 'start' | 'end' | undefined;
+  enableCsvExport?: boolean | undefined;
+  enableXlsxExport?: boolean | undefined;
+  chartDataOptions?: WarPivotGridChartDataOptions | undefined;
+  chartTypeOptions?: WarPivotGridChartTypeOptions | undefined;
+  showChartTypePicker?: boolean | undefined;
   defaultFormat?: WarPivotGridNumberFormat | undefined;
   emptyCellDisplay?: WarPivotGridEmptyDisplay | undefined;
   formatOverrides?: readonly WarPivotGridFormatOverride[];
@@ -506,6 +528,48 @@ export const WarPivotGrid = defineComponent({
     exportOptions: {
       type: null as unknown as PropType<WarPivotGridExportOptions | undefined>,
     },
+    exportTitle: { type: null as unknown as PropType<string | undefined> },
+    csvOptions: {
+      type: null as unknown as PropType<WarPivotGridCsvOptions | undefined>,
+    },
+    xlsxOptions: {
+      type: null as unknown as PropType<WarPivotGridXlsxOptions | undefined>,
+    },
+    jsonOptions: {
+      type: null as unknown as PropType<WarPivotGridJsonOptions | undefined>,
+    },
+    pdfOptions: {
+      type: null as unknown as PropType<WarPivotGridPdfOptions | undefined>,
+    },
+    printOptions: {
+      type: null as unknown as PropType<WarPivotGridPrintOptions | undefined>,
+    },
+    exportMenuItems: {
+      type: null as unknown as PropType<
+        WarPivotGridExportMenuItem[] | undefined
+      >,
+    },
+    showExportMenu: { type: null as unknown as PropType<boolean | undefined> },
+    exportMenuPosition: {
+      type: null as unknown as PropType<'start' | 'end' | undefined>,
+    },
+    enableCsvExport: { type: null as unknown as PropType<boolean | undefined> },
+    enableXlsxExport: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    chartDataOptions: {
+      type: null as unknown as PropType<
+        WarPivotGridChartDataOptions | undefined
+      >,
+    },
+    chartTypeOptions: {
+      type: null as unknown as PropType<
+        WarPivotGridChartTypeOptions | undefined
+      >,
+    },
+    showChartTypePicker: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
     defaultFormat: {
       type: null as unknown as PropType<WarPivotGridNumberFormat | undefined>,
     },
@@ -836,6 +900,32 @@ export const WarPivotGrid = defineComponent({
           node.computeMode = props.computeMode;
         if (props.exportOptions !== undefined)
           node.exportOptions = props.exportOptions;
+        if (props.exportTitle !== undefined)
+          node.exportTitle = props.exportTitle;
+        if (props.csvOptions !== undefined) node.csvOptions = props.csvOptions;
+        if (props.xlsxOptions !== undefined)
+          node.xlsxOptions = props.xlsxOptions;
+        if (props.jsonOptions !== undefined)
+          node.jsonOptions = props.jsonOptions;
+        if (props.pdfOptions !== undefined) node.pdfOptions = props.pdfOptions;
+        if (props.printOptions !== undefined)
+          node.printOptions = props.printOptions;
+        if (props.exportMenuItems !== undefined)
+          node.exportMenuItems = props.exportMenuItems;
+        if (props.showExportMenu !== undefined)
+          node.showExportMenu = props.showExportMenu;
+        if (props.exportMenuPosition !== undefined)
+          node.exportMenuPosition = props.exportMenuPosition;
+        if (props.enableCsvExport !== undefined)
+          node.enableCsvExport = props.enableCsvExport;
+        if (props.enableXlsxExport !== undefined)
+          node.enableXlsxExport = props.enableXlsxExport;
+        if (props.chartDataOptions !== undefined)
+          node.chartDataOptions = props.chartDataOptions;
+        if (props.chartTypeOptions !== undefined)
+          node.chartTypeOptions = props.chartTypeOptions;
+        if (props.showChartTypePicker !== undefined)
+          node.showChartTypePicker = props.showChartTypePicker;
         if (props.defaultFormat !== undefined)
           node.defaultFormat = props.defaultFormat;
         if (props.emptyCellDisplay !== undefined)

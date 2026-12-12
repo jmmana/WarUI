@@ -9,16 +9,20 @@ import type {
   WarPivotGridCellRenderContext,
   WarPivotGridCellRenderer,
   WarPivotGridCellTarget,
+  WarPivotGridChartDataOptions,
+  WarPivotGridChartTypeOptions,
   WarPivotGridClipboardOptions,
   WarPivotGridConditionalA11y,
   WarPivotGridConditionalRule,
   WarPivotGridContextMenuOptions,
   WarPivotGridCornerContext,
+  WarPivotGridCsvOptions,
   WarPivotGridDataSource,
   WarPivotGridDrillDownOptions,
   WarPivotGridDrillThroughOptions,
   WarPivotGridEmptyDisplay,
   WarPivotGridEvaluationStage,
+  WarPivotGridExportMenuItem,
   WarPivotGridExportOptions,
   WarPivotGridExpressionLimits,
   WarPivotGridField,
@@ -32,6 +36,7 @@ import type {
   WarPivotGridHeaderTemplate,
   WarPivotGridHierarchy,
   WarPivotGridInferOptions,
+  WarPivotGridJsonOptions,
   WarPivotGridLayoutForm,
   WarPivotGridLayoutHistoryOptions,
   WarPivotGridLayoutPersistenceOptions,
@@ -41,7 +46,9 @@ import type {
   WarPivotGridMessages,
   WarPivotGridNullHandling,
   WarPivotGridNumberFormat,
+  WarPivotGridPdfOptions,
   WarPivotGridPreserveState,
+  WarPivotGridPrintOptions,
   WarPivotGridRecord,
   WarPivotGridReportFilter,
   WarPivotGridResult,
@@ -55,6 +62,7 @@ import type {
   WarPivotGridValuesPlacement,
   WarPivotGridViewMode,
   WarPivotGridWorkerOptions,
+  WarPivotGridXlsxOptions,
 } from '@warlockcode/warui';
 import {
   createElement,
@@ -170,6 +178,20 @@ type NativeElement = HTMLElement & {
   labelledBy?: string | undefined;
   computeMode?: 'main' | 'worker' | 'auto' | undefined;
   exportOptions?: WarPivotGridExportOptions | undefined;
+  exportTitle?: string | undefined;
+  csvOptions?: WarPivotGridCsvOptions | undefined;
+  xlsxOptions?: WarPivotGridXlsxOptions | undefined;
+  jsonOptions?: WarPivotGridJsonOptions | undefined;
+  pdfOptions?: WarPivotGridPdfOptions | undefined;
+  printOptions?: WarPivotGridPrintOptions | undefined;
+  exportMenuItems?: WarPivotGridExportMenuItem[] | undefined;
+  showExportMenu?: boolean | undefined;
+  exportMenuPosition?: 'start' | 'end' | undefined;
+  enableCsvExport?: boolean | undefined;
+  enableXlsxExport?: boolean | undefined;
+  chartDataOptions?: WarPivotGridChartDataOptions | undefined;
+  chartTypeOptions?: WarPivotGridChartTypeOptions | undefined;
+  showChartTypePicker?: boolean | undefined;
   defaultFormat?: WarPivotGridNumberFormat | undefined;
   emptyCellDisplay?: WarPivotGridEmptyDisplay | undefined;
   formatOverrides?: readonly WarPivotGridFormatOverride[];
@@ -335,6 +357,20 @@ export interface WarPivotGridProps extends Omit<
   | 'labelledBy'
   | 'computeMode'
   | 'exportOptions'
+  | 'exportTitle'
+  | 'csvOptions'
+  | 'xlsxOptions'
+  | 'jsonOptions'
+  | 'pdfOptions'
+  | 'printOptions'
+  | 'exportMenuItems'
+  | 'showExportMenu'
+  | 'exportMenuPosition'
+  | 'enableCsvExport'
+  | 'enableXlsxExport'
+  | 'chartDataOptions'
+  | 'chartTypeOptions'
+  | 'showChartTypePicker'
   | 'defaultFormat'
   | 'emptyCellDisplay'
   | 'formatOverrides'
@@ -530,6 +566,20 @@ export interface WarPivotGridProps extends Omit<
   labelledBy?: string | undefined;
   computeMode?: 'main' | 'worker' | 'auto' | undefined;
   exportOptions?: WarPivotGridExportOptions | undefined;
+  exportTitle?: string | undefined;
+  csvOptions?: WarPivotGridCsvOptions | undefined;
+  xlsxOptions?: WarPivotGridXlsxOptions | undefined;
+  jsonOptions?: WarPivotGridJsonOptions | undefined;
+  pdfOptions?: WarPivotGridPdfOptions | undefined;
+  printOptions?: WarPivotGridPrintOptions | undefined;
+  exportMenuItems?: WarPivotGridExportMenuItem[] | undefined;
+  showExportMenu?: boolean | undefined;
+  exportMenuPosition?: 'start' | 'end' | undefined;
+  enableCsvExport?: boolean | undefined;
+  enableXlsxExport?: boolean | undefined;
+  chartDataOptions?: WarPivotGridChartDataOptions | undefined;
+  chartTypeOptions?: WarPivotGridChartTypeOptions | undefined;
+  showChartTypePicker?: boolean | undefined;
   defaultFormat?: WarPivotGridNumberFormat | undefined;
   emptyCellDisplay?: WarPivotGridEmptyDisplay | undefined;
   formatOverrides?: readonly WarPivotGridFormatOverride[];
@@ -711,6 +761,20 @@ export const WarPivotGrid = forwardRef<HTMLElement, WarPivotGridProps>(
       labelledBy,
       computeMode,
       exportOptions,
+      exportTitle,
+      csvOptions,
+      xlsxOptions,
+      jsonOptions,
+      pdfOptions,
+      printOptions,
+      exportMenuItems,
+      showExportMenu,
+      exportMenuPosition,
+      enableCsvExport,
+      enableXlsxExport,
+      chartDataOptions,
+      chartTypeOptions,
+      showChartTypePicker,
       defaultFormat,
       emptyCellDisplay,
       formatOverrides,
@@ -917,6 +981,25 @@ export const WarPivotGrid = forwardRef<HTMLElement, WarPivotGridProps>(
       if (labelledBy !== undefined) node.labelledBy = labelledBy;
       if (computeMode !== undefined) node.computeMode = computeMode;
       if (exportOptions !== undefined) node.exportOptions = exportOptions;
+      if (exportTitle !== undefined) node.exportTitle = exportTitle;
+      if (csvOptions !== undefined) node.csvOptions = csvOptions;
+      if (xlsxOptions !== undefined) node.xlsxOptions = xlsxOptions;
+      if (jsonOptions !== undefined) node.jsonOptions = jsonOptions;
+      if (pdfOptions !== undefined) node.pdfOptions = pdfOptions;
+      if (printOptions !== undefined) node.printOptions = printOptions;
+      if (exportMenuItems !== undefined) node.exportMenuItems = exportMenuItems;
+      if (showExportMenu !== undefined) node.showExportMenu = showExportMenu;
+      if (exportMenuPosition !== undefined)
+        node.exportMenuPosition = exportMenuPosition;
+      if (enableCsvExport !== undefined) node.enableCsvExport = enableCsvExport;
+      if (enableXlsxExport !== undefined)
+        node.enableXlsxExport = enableXlsxExport;
+      if (chartDataOptions !== undefined)
+        node.chartDataOptions = chartDataOptions;
+      if (chartTypeOptions !== undefined)
+        node.chartTypeOptions = chartTypeOptions;
+      if (showChartTypePicker !== undefined)
+        node.showChartTypePicker = showChartTypePicker;
       if (defaultFormat !== undefined) node.defaultFormat = defaultFormat;
       if (emptyCellDisplay !== undefined)
         node.emptyCellDisplay = emptyCellDisplay;

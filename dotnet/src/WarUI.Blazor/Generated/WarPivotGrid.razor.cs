@@ -103,6 +103,20 @@ public partial class WarPivotGrid : IAsyncDisposable
     [Parameter] public string? LabelledBy { get; set; }
     [Parameter] public string? ComputeMode { get; set; }
     [Parameter] public JsonElement? ExportOptions { get; set; }
+    [Parameter] public string? ExportTitle { get; set; }
+    [Parameter] public JsonElement? CsvOptions { get; set; }
+    [Parameter] public JsonElement? XlsxOptions { get; set; }
+    [Parameter] public JsonElement? JsonOptions { get; set; }
+    [Parameter] public JsonElement? PdfOptions { get; set; }
+    [Parameter] public JsonElement? PrintOptions { get; set; }
+    [Parameter] public JsonElement? ExportMenuItems { get; set; }
+    [Parameter] public JsonElement? ShowExportMenu { get; set; }
+    [Parameter] public string? ExportMenuPosition { get; set; }
+    [Parameter] public JsonElement? EnableCsvExport { get; set; }
+    [Parameter] public JsonElement? EnableXlsxExport { get; set; }
+    [Parameter] public JsonElement? ChartDataOptions { get; set; }
+    [Parameter] public JsonElement? ChartTypeOptions { get; set; }
+    [Parameter] public JsonElement? ShowChartTypePicker { get; set; }
     [Parameter] public JsonElement? DefaultFormat { get; set; }
     [Parameter] public JsonElement? EmptyCellDisplay { get; set; }
     [Parameter] public JsonElement? FormatOverrides { get; set; }
@@ -230,6 +244,8 @@ public partial class WarPivotGrid : IAsyncDisposable
         ["fast-scroll-threshold"] = FastScrollThreshold,
         ["labelled-by"] = LabelledBy,
         ["compute-mode"] = ComputeMode,
+        ["export-title"] = ExportTitle,
+        ["export-menu-position"] = ExportMenuPosition,
         ["total-cell-class"] = TotalCellClass,
         ["grand-total-cell-class"] = GrandTotalCellClass,
         ["error-cell-text"] = ErrorCellText,
@@ -386,6 +402,20 @@ public partial class WarPivotGrid : IAsyncDisposable
             ["labelledBy"] = LabelledBy,
             ["computeMode"] = ComputeMode,
             ["exportOptions"] = ExportOptions,
+            ["exportTitle"] = ExportTitle,
+            ["csvOptions"] = CsvOptions,
+            ["xlsxOptions"] = XlsxOptions,
+            ["jsonOptions"] = JsonOptions,
+            ["pdfOptions"] = PdfOptions,
+            ["printOptions"] = PrintOptions,
+            ["exportMenuItems"] = ExportMenuItems,
+            ["showExportMenu"] = ShowExportMenu,
+            ["exportMenuPosition"] = ExportMenuPosition,
+            ["enableCsvExport"] = EnableCsvExport,
+            ["enableXlsxExport"] = EnableXlsxExport,
+            ["chartDataOptions"] = ChartDataOptions,
+            ["chartTypeOptions"] = ChartTypeOptions,
+            ["showChartTypePicker"] = ShowChartTypePicker,
             ["defaultFormat"] = DefaultFormat,
             ["emptyCellDisplay"] = EmptyCellDisplay,
             ["formatOverrides"] = FormatOverrides,

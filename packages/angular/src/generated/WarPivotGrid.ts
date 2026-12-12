@@ -17,16 +17,20 @@ import type {
   WarPivotGridCellRenderContext,
   WarPivotGridCellRenderer,
   WarPivotGridCellTarget,
+  WarPivotGridChartDataOptions,
+  WarPivotGridChartTypeOptions,
   WarPivotGridClipboardOptions,
   WarPivotGridConditionalA11y,
   WarPivotGridConditionalRule,
   WarPivotGridContextMenuOptions,
   WarPivotGridCornerContext,
+  WarPivotGridCsvOptions,
   WarPivotGridDataSource,
   WarPivotGridDrillDownOptions,
   WarPivotGridDrillThroughOptions,
   WarPivotGridEmptyDisplay,
   WarPivotGridEvaluationStage,
+  WarPivotGridExportMenuItem,
   WarPivotGridExportOptions,
   WarPivotGridExpressionLimits,
   WarPivotGridField,
@@ -40,6 +44,7 @@ import type {
   WarPivotGridHeaderTemplate,
   WarPivotGridHierarchy,
   WarPivotGridInferOptions,
+  WarPivotGridJsonOptions,
   WarPivotGridLayoutForm,
   WarPivotGridLayoutHistoryOptions,
   WarPivotGridLayoutPersistenceOptions,
@@ -49,7 +54,9 @@ import type {
   WarPivotGridMessages,
   WarPivotGridNullHandling,
   WarPivotGridNumberFormat,
+  WarPivotGridPdfOptions,
   WarPivotGridPreserveState,
+  WarPivotGridPrintOptions,
   WarPivotGridRecord,
   WarPivotGridReportFilter,
   WarPivotGridResult,
@@ -63,6 +70,7 @@ import type {
   WarPivotGridValuesPlacement,
   WarPivotGridViewMode,
   WarPivotGridWorkerOptions,
+  WarPivotGridXlsxOptions,
 } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
@@ -170,6 +178,20 @@ type NativeElement = HTMLElement & {
   labelledBy?: string | undefined;
   computeMode?: 'main' | 'worker' | 'auto' | undefined;
   exportOptions?: WarPivotGridExportOptions | undefined;
+  exportTitle?: string | undefined;
+  csvOptions?: WarPivotGridCsvOptions | undefined;
+  xlsxOptions?: WarPivotGridXlsxOptions | undefined;
+  jsonOptions?: WarPivotGridJsonOptions | undefined;
+  pdfOptions?: WarPivotGridPdfOptions | undefined;
+  printOptions?: WarPivotGridPrintOptions | undefined;
+  exportMenuItems?: WarPivotGridExportMenuItem[] | undefined;
+  showExportMenu?: boolean | undefined;
+  exportMenuPosition?: 'start' | 'end' | undefined;
+  enableCsvExport?: boolean | undefined;
+  enableXlsxExport?: boolean | undefined;
+  chartDataOptions?: WarPivotGridChartDataOptions | undefined;
+  chartTypeOptions?: WarPivotGridChartTypeOptions | undefined;
+  showChartTypePicker?: boolean | undefined;
   defaultFormat?: WarPivotGridNumberFormat | undefined;
   emptyCellDisplay?: WarPivotGridEmptyDisplay | undefined;
   formatOverrides?: readonly WarPivotGridFormatOverride[];
@@ -404,6 +426,20 @@ export class WarPivotGrid {
   readonly labelledBy = input<string | undefined>();
   readonly computeMode = input<'main' | 'worker' | 'auto' | undefined>();
   readonly exportOptions = input<WarPivotGridExportOptions | undefined>();
+  readonly exportTitle = input<string | undefined>();
+  readonly csvOptions = input<WarPivotGridCsvOptions | undefined>();
+  readonly xlsxOptions = input<WarPivotGridXlsxOptions | undefined>();
+  readonly jsonOptions = input<WarPivotGridJsonOptions | undefined>();
+  readonly pdfOptions = input<WarPivotGridPdfOptions | undefined>();
+  readonly printOptions = input<WarPivotGridPrintOptions | undefined>();
+  readonly exportMenuItems = input<WarPivotGridExportMenuItem[] | undefined>();
+  readonly showExportMenu = input<boolean | undefined>();
+  readonly exportMenuPosition = input<'start' | 'end' | undefined>();
+  readonly enableCsvExport = input<boolean | undefined>();
+  readonly enableXlsxExport = input<boolean | undefined>();
+  readonly chartDataOptions = input<WarPivotGridChartDataOptions | undefined>();
+  readonly chartTypeOptions = input<WarPivotGridChartTypeOptions | undefined>();
+  readonly showChartTypePicker = input<boolean | undefined>();
   readonly defaultFormat = input<WarPivotGridNumberFormat | undefined>();
   readonly emptyCellDisplay = input<WarPivotGridEmptyDisplay | undefined>();
   readonly formatOverrides = input<readonly WarPivotGridFormatOverride[]>();
@@ -722,6 +758,41 @@ export class WarPivotGrid {
       if (computeMode !== undefined) control.computeMode = computeMode;
       const exportOptions = this.exportOptions();
       if (exportOptions !== undefined) control.exportOptions = exportOptions;
+      const exportTitle = this.exportTitle();
+      if (exportTitle !== undefined) control.exportTitle = exportTitle;
+      const csvOptions = this.csvOptions();
+      if (csvOptions !== undefined) control.csvOptions = csvOptions;
+      const xlsxOptions = this.xlsxOptions();
+      if (xlsxOptions !== undefined) control.xlsxOptions = xlsxOptions;
+      const jsonOptions = this.jsonOptions();
+      if (jsonOptions !== undefined) control.jsonOptions = jsonOptions;
+      const pdfOptions = this.pdfOptions();
+      if (pdfOptions !== undefined) control.pdfOptions = pdfOptions;
+      const printOptions = this.printOptions();
+      if (printOptions !== undefined) control.printOptions = printOptions;
+      const exportMenuItems = this.exportMenuItems();
+      if (exportMenuItems !== undefined)
+        control.exportMenuItems = exportMenuItems;
+      const showExportMenu = this.showExportMenu();
+      if (showExportMenu !== undefined) control.showExportMenu = showExportMenu;
+      const exportMenuPosition = this.exportMenuPosition();
+      if (exportMenuPosition !== undefined)
+        control.exportMenuPosition = exportMenuPosition;
+      const enableCsvExport = this.enableCsvExport();
+      if (enableCsvExport !== undefined)
+        control.enableCsvExport = enableCsvExport;
+      const enableXlsxExport = this.enableXlsxExport();
+      if (enableXlsxExport !== undefined)
+        control.enableXlsxExport = enableXlsxExport;
+      const chartDataOptions = this.chartDataOptions();
+      if (chartDataOptions !== undefined)
+        control.chartDataOptions = chartDataOptions;
+      const chartTypeOptions = this.chartTypeOptions();
+      if (chartTypeOptions !== undefined)
+        control.chartTypeOptions = chartTypeOptions;
+      const showChartTypePicker = this.showChartTypePicker();
+      if (showChartTypePicker !== undefined)
+        control.showChartTypePicker = showChartTypePicker;
       const defaultFormat = this.defaultFormat();
       if (defaultFormat !== undefined) control.defaultFormat = defaultFormat;
       const emptyCellDisplay = this.emptyCellDisplay();
