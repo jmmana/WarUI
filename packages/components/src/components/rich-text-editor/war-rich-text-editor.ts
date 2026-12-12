@@ -88,6 +88,7 @@ import type {
   WarRichTextEditorFilter,
   WarRichTextEditorLossyReport,
   WarRichTextEditorMarkOptions,
+  WarRichTextEditorMarkStates,
   WarRichTextEditorMarkState,
   WarRichTextEditorPlatform,
   WarRichTextEditorMigration,
@@ -136,6 +137,7 @@ const MARK_COMMANDS = new Set([
  * @fires {CustomEvent} war-compositionend - An IME composition ended.
  * @fires {CustomEvent} war-attributeerror - A node attribute was invalid.
  * @fires {CustomEvent} war-error - The editor could not load or apply something.
+ * @fires {CustomEvent} war-markstatechange - The active state of a mark changed; detail has the state of every mark.
  * @fires {CustomEvent} war-markadjusted - A typed value was limited to the allowed range; detail has the mark, requested and applied value.
  * @fires {CustomEvent} war-markrejected - A mark change was refused; detail has the mark, value and reason.
  * @csspart frame - The bordered frame.
@@ -190,6 +192,8 @@ export class WarRichTextEditor extends WarElement {
       attribute: 'fail-on-missing-migration',
     },
     keepStoredMarks: { type: Boolean, attribute: 'keep-stored-marks' },
+    markStateDebounce: { type: Number, attribute: 'mark-state-debounce' },
+    markStateAttributes: { type: Boolean, attribute: 'mark-state-attributes' },
     toolbar: { attribute: false },
     keymap: { attribute: false },
     markOptions: { attribute: false },
@@ -214,6 +218,7 @@ export class WarRichTextEditor extends WarElement {
     onEditorError: { attribute: false },
     onMarkRejected: { attribute: false },
     onMarkAdjusted: { attribute: false },
+    onMarkStateChange: { attribute: false },
   };
 
   /** Controlled document. When set, the host owns the content and receives changes through onValueChange. */
@@ -261,6 +266,10 @@ export class WarRichTextEditor extends WarElement {
   declare schemaVersion: number | undefined;
   declare migrations: Record<number, WarRichTextEditorMigration> | undefined;
   declare failOnMissingMigration: boolean;
+  /** Milliseconds to wait before reporting a mark state change (0 reports at once). */
+  declare markStateDebounce: number;
+  /** Include the attributes of active marks in the reported state. */
+  declare markStateAttributes: boolean;
   /** Keep marks toggled at a caret when the caret moves, instead of discarding them. */
   declare keepStoredMarks: boolean;
   /** Toolbar items in order, for example `['bold', 'italic']`. Omit it for no toolbar. */
@@ -269,6 +278,8 @@ export class WarRichTextEditor extends WarElement {
   declare keymap: Record<string, string | false> | undefined;
   /** Per-mark options such as the HTML tag used when serializing. */
   declare markOptions: WarRichTextEditorMarkOptions | undefined;
+  /** Called when the active state of any mark changes at the caret or selection. */
+  declare onMarkStateChange: ((detail: Meta) => void) | undefined;
   /** Called when a typed value was limited to the allowed range. */
   declare onMarkAdjusted: ((detail: Meta) => void) | undefined;
   /** Called when a mark change is refused, with the mark, value and reason. */
@@ -375,12 +386,15 @@ export class WarRichTextEditor extends WarElement {
     this.required = false;
     this.failOnMissingMigration = false;
     this.keepStoredMarks = false;
+    this.markStateDebounce = 0;
+    this.markStateAttributes = false;
     this.toolbar = undefined;
     this.keymap = undefined;
     this.markOptions = undefined;
     this.platform = undefined;
     this.onMarkRejected = undefined;
     this.onMarkAdjusted = undefined;
+    this.onMarkStateChange = undefined;
     this.pasteAsPlainText = false;
     this.stripUnknownMarks = true;
     this.plainTextNewlines = 'paragraph';
@@ -959,6 +973,7 @@ export class WarRichTextEditor extends WarElement {
           );
           this.#renderView();
           this.#syncToolbar();
+          this.#checkMarkState();
         },
       ),
       core.on('change', (e: WarRichTextEditorChange) => {
@@ -979,6 +994,7 @@ export class WarRichTextEditor extends WarElement {
           );
           this.#applyDomSelection();
           this.#syncToolbar();
+          this.#checkMarkState();
         },
       ),
       core.on('rejected', (p: WarRichTextEditorRejection) =>
@@ -1015,6 +1031,9 @@ export class WarRichTextEditor extends WarElement {
     this.#syncForm();
   }
   #teardown(): void {
+    clearTimeout(this.#markStateTimer);
+    this.#markStateTimer = undefined;
+    this.#markStateSig = '';
     for (const u of this.#unsubscribe) u();
     this.#unsubscribe = [];
     this.#core?.destroy();
@@ -1581,6 +1600,43 @@ export class WarRichTextEditor extends WarElement {
   /** Removes a mark from the selection or from an explicit range. */
   unsetMark(name: string, range?: WarRichTextEditorRange): boolean {
     return this.core.run('unsetMark', name, range);
+  }
+  /** The state of every mark of the schema: active, inactive or mixed, with attributes when enabled. */
+  getMarkState(): WarRichTextEditorMarkStates {
+    const state = this.core.state;
+    const out: WarRichTextEditorMarkStates = {};
+    for (const name of Object.keys(state.schema.marks)) {
+      const s = isMarkActive(state, name);
+      const entry: WarRichTextEditorMarkStates[string] = {
+        state: s === 'all' ? 'active' : s === 'some' ? 'mixed' : 'inactive',
+      };
+      if (this.markStateAttributes && s === 'all') {
+        const m = activeMarks(state).find((x) => x.type === name);
+        if (m?.attrs) entry.attrs = m.attrs;
+      }
+      out[name] = entry;
+    }
+    return out;
+  }
+  #markStateSig = '';
+  #markStateTimer: ReturnType<typeof setTimeout> | undefined;
+  /** Reports the mark state when it differs from the last report. */
+  #checkMarkState(): void {
+    const report = (): void => {
+      this.#markStateTimer = undefined;
+      if (!this.#core) return;
+      const states = this.getMarkState();
+      const sig = JSON.stringify(states);
+      if (sig === this.#markStateSig) return;
+      this.#markStateSig = sig;
+      this.#fire('markstatechange', { marks: states }, 'onMarkStateChange', [
+        states,
+      ]);
+    };
+    if (this.markStateDebounce > 0) {
+      clearTimeout(this.#markStateTimer);
+      this.#markStateTimer = setTimeout(report, this.markStateDebounce);
+    } else report();
   }
   isMarkActive(name: string): WarRichTextEditorMarkState {
     return isMarkActive(this.core.state, name);

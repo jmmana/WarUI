@@ -53,4 +53,8 @@ export const richTextSpecsA02: Record<string, RichTextSpec> = {
     'Stored Marks at Collapsed Caret',
     'Toggling bold and italic lights up both buttons. Typed text carries both marks. Moving the caret clears the pending marks when the reset option is on.',
   ],
+  'RICH-A02-F14': [
+    'Active-State Reporting API',
+    'Moving the caret or selection updates the inspector. The event fires only when the state actually changes.',
+  ],
 };

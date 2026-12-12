@@ -1035,3 +1035,76 @@ test('RICH-A02-F13 composition text receives the stored marks', async () => {
   compose(el, 'kana');
   expect(runs(el)).toEqual(['kana:bold']);
 });
+
+const mixedBold = doc({
+  type: 'paragraph',
+  content: [
+    { type: 'text', text: 'plain ' },
+    { type: 'text', text: 'strong', marks: [{ type: 'bold' }] },
+    { type: 'text', text: ' and ' },
+    {
+      type: 'text',
+      text: 'tinted',
+      marks: [{ type: 'textColor', attrs: { color: 'var(--c-one)' } }],
+    },
+  ],
+});
+
+test('RICH-A02-F14 getMarkState reports an entry per mark with its state and optional attributes', async () => {
+  const el = await make({ defaultValue: mixedBold, markStateAttributes: true });
+  el.setSelection(8);
+  let state = el.getMarkState();
+  expect(Object.keys(state)).toEqual(
+    expect.arrayContaining(['bold', 'italic', 'textColor', 'link', 'code']),
+  );
+  expect(state['bold']).toEqual({ state: 'active' });
+  expect(state['italic']).toEqual({ state: 'inactive' });
+  el.setSelection(1, 10);
+  expect(el.getMarkState()['bold']!.state).toBe('mixed');
+  el.setSelection(21);
+  state = el.getMarkState();
+  expect(state['textColor']).toEqual({
+    state: 'active',
+    attrs: { color: 'var(--c-one)' },
+  });
+  el.markStateAttributes = false;
+  expect(el.getMarkState()['textColor']).toEqual({ state: 'active' });
+  // stored marks count when the caret is collapsed
+  el.setSelection(2);
+  el.toggleMark('italic');
+  expect(el.getMarkState()['italic']!.state).toBe('active');
+});
+
+test('RICH-A02-F14 onMarkStateChange fires only on real changes, debounces and follows undo and redo', async () => {
+  vi.useFakeTimers();
+  const calls: Record<string, { state: string }>[] = [];
+  const el = await make({
+    defaultValue: mixedBold,
+    onMarkStateChange: (s: Record<string, { state: string }>) => calls.push(s),
+  });
+  el.setSelection(2);
+  const start = calls.length;
+  // moving inside the same plain text leaves the state unchanged
+  el.setSelection(3);
+  el.setSelection(4);
+  expect(calls.length).toBe(start);
+  el.setSelection(9);
+  expect(calls.length).toBe(start + 1);
+  expect(calls.at(-1)!['bold']!.state).toBe('active');
+  // undo and redo report an accurate state at once
+  el.setSelection(3, 5);
+  el.toggleMark('italic');
+  expect(calls.at(-1)!['italic']!.state).toBe('active');
+  el.undo();
+  expect(calls.at(-1)!['italic']!.state).toBe('inactive');
+  el.redo();
+  expect(calls.at(-1)!['italic']!.state).toBe('active');
+  // a debounce coalesces rapid movement into one report
+  el.markStateDebounce = 100;
+  const before = calls.length;
+  for (let i = 1; i < 20; i++) el.setSelection(i);
+  expect(calls.length).toBe(before);
+  vi.advanceTimersByTime(150);
+  expect(calls.length).toBe(before + 1);
+  vi.useRealTimers();
+});

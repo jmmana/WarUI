@@ -328,4 +328,28 @@ export const richTextScenariosA02: Record<string, RichTextScenario> = {
     state: (el) =>
       `stored marks: ${JSON.stringify(el.getStoredMarks())}\n${el.toHTML()}`,
   },
+  'RICH-A02-F14': {
+    bare: true,
+    props: {
+      toolbar: ['bold', 'italic', 'textColor'],
+      markStateAttributes: true,
+      defaultValue: paragraphs('A formatted paragraph to inspect.'),
+    },
+    actions: {
+      'Debounce 0 ms': (el) => {
+        el.markStateDebounce = 0;
+      },
+      'Debounce 200 ms': (el) => {
+        el.markStateDebounce = 200;
+      },
+      'Attributes on': (el) => {
+        el.markStateAttributes = true;
+      },
+      'Attributes off': (el) => {
+        el.markStateAttributes = false;
+      },
+    },
+    events: ['war-markstatechange'],
+    state: (el) => JSON.stringify(el.getMarkState()),
+  },
 };

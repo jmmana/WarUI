@@ -27,6 +27,9 @@ export type RichTextElement = HTMLElement &
     runCommand(command: string, ...args: unknown[]): boolean;
     getSelection(): unknown;
     getStoredMarks(): unknown;
+    getMarkState(): unknown;
+    markStateDebounce: number;
+    markStateAttributes: boolean;
     keepStoredMarks: boolean;
     paste(payload: { html?: string; text?: string }): boolean;
     hash: string;

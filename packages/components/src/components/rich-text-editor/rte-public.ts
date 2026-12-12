@@ -75,6 +75,15 @@ export type WarRichTextEditorEnvelope = RichTextEnvelope;
 export type WarRichTextEditorLossyReport = RichTextLossyReport;
 export type WarRichTextEditorMigration = RichTextMigration;
 export type WarRichTextEditorMigrationReport = RichTextMigrationReport;
+export interface WarRichTextEditorMarkStateEntry {
+  state: 'active' | 'inactive' | 'mixed';
+  /** Attributes of the mark when it is active and `markStateAttributes` is on. */
+  attrs?: Record<string, unknown>;
+}
+export type WarRichTextEditorMarkStates = Record<
+  string,
+  WarRichTextEditorMarkStateEntry
+>;
 export interface WarRichTextEditorRange {
   from: number;
   to: number;
