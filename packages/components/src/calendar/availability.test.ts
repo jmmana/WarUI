@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calendarIsWorkingDay, calendarVisibleWeekdays, calendarIsShadedDay, calendarNonWorkingSegments, calendarBusinessWindows, calendarRepeatedHourLabel, calendarResolveDstAmbiguity, calendarDstTransition, calendarResolveDstGap, calendarAxisOrder, calendarSwapZones, calendarZonePickerOptions, calendarFloatingInstant, calendarFloatingView, calendarWallToInstants, calendarEventZoneAria, calendarEventZoneView, calendarInstantToWall, calendarSetDisplayZone, calendarZoneAxisLabel, calendarZoneOffsetMinutes, calendarLeadingDays, calendarResolveWeekStart, calendarWeekdayOrder, calendarWeekRange } from './availability.js';
+import { calendarResourceWindows, calendarIsWorkingDay, calendarVisibleWeekdays, calendarIsShadedDay, calendarNonWorkingSegments, calendarBusinessWindows, calendarRepeatedHourLabel, calendarResolveDstAmbiguity, calendarDstTransition, calendarResolveDstGap, calendarAxisOrder, calendarSwapZones, calendarZonePickerOptions, calendarFloatingInstant, calendarFloatingView, calendarWallToInstants, calendarEventZoneAria, calendarEventZoneView, calendarInstantToWall, calendarSetDisplayZone, calendarZoneAxisLabel, calendarZoneOffsetMinutes, calendarLeadingDays, calendarResolveWeekStart, calendarWeekdayOrder, calendarWeekRange } from './availability.js';
 
 describe('first day of the week (CALE-A14-F01)', () => {
   it('option overrides locale; unset uses the locale default', () => {
@@ -164,5 +164,15 @@ describe('working days (CALE-A14-F11)', () => {
   it('classifies dates', () => {
     expect(calendarIsWorkingDay('2024-06-03', [1, 2, 3, 4, 5])).toBe(true);
     expect(calendarIsWorkingDay('2024-06-02', [1, 2, 3, 4, 5])).toBe(false);
+  });
+});
+
+describe('per-resource working hours (CALE-A14-F12)', () => {
+  const g: [number, number][] = [[540, 1020]];
+  it('inherits, replaces, intersects and unions', () => {
+    expect(calendarResourceWindows(g, undefined)).toEqual([[540, 1020]]);
+    expect(calendarResourceWindows(g, [[600, 720]])).toEqual([[600, 720]]);
+    expect(calendarResourceWindows(g, [[480, 600], [900, 1100]], 'intersect')).toEqual([[540, 600], [900, 1020]]);
+    expect(calendarResourceWindows(g, [[1000, 1100]], 'union')).toEqual([[540, 1100]]);
   });
 });

@@ -361,3 +361,30 @@ export function calendarIsWorkingDay(isoDate: string, workingDays: readonly numb
   const [y, m, d] = isoDate.split('-').map(Number) as [number, number, number];
   return workingDays.includes(new Date(Date.UTC(y, m - 1, d)).getUTCDay());
 }
+
+export type CalendarResourceHoursMode = 'replace' | 'intersect' | 'union';
+
+function mergeWindows(list: readonly CalendarMinuteWindow[]): CalendarMinuteWindow[] {
+  const out: [number, number][] = [];
+  for (const w of [...list].sort((a, b) => a[0] - b[0])) {
+    const last = out[out.length - 1];
+    if (last && w[0] <= last[1]) last[1] = Math.max(last[1], w[1]);
+    else out.push([w[0], w[1]]);
+  }
+  return out;
+}
+
+/** Effective windows for a resource given the global windows. A resource without its own hours inherits the global ones. */
+export function calendarResourceWindows(global: readonly CalendarMinuteWindow[], own: readonly CalendarMinuteWindow[] | undefined, mode: CalendarResourceHoursMode = 'replace'): CalendarMinuteWindow[] {
+  if (own === undefined) return mergeWindows(global);
+  if (mode === 'replace') return mergeWindows(own);
+  if (mode === 'union') return mergeWindows([...global, ...own]);
+  const out: [number, number][] = [];
+  for (const [a, b] of mergeWindows(global))
+    for (const [c, d] of mergeWindows(own)) {
+      const s = Math.max(a, c);
+      const e = Math.min(b, d);
+      if (e > s) out.push([s, e]);
+    }
+  return mergeWindows(out);
+}
