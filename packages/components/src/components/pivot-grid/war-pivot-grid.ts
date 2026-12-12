@@ -3991,11 +3991,7 @@ export class WarPivotGrid extends WarElement {
   // result size guards
 
   estimateResultSize(): WarPivotGridSizeEstimate {
-    return estimateSize(
-      this.getDataSource(),
-      this.rows,
-      this.columns,
-    );
+    return estimateSize(this.getDataSource(), this.rows, this.columns);
   }
 
   private guardOk(): boolean {
