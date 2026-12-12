@@ -12,6 +12,22 @@ import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { pivotText, type WarPivotGridAggregator } from './pivot-aggregators.js';
 import {
+  BUDGET_PROFILES,
+  HeightIndex,
+  LoadQueue,
+  PERFORMANCE_BUDGETS,
+  estimateSize,
+  fromColumnar,
+  summarizeRuns,
+  toColumnar,
+  violates,
+  windowFor,
+  type WarPivotGridBenchmarkResult,
+  type WarPivotGridColumnarData,
+  type WarPivotGridSizeEstimate,
+  type WarPivotGridWindow,
+} from './pivot-perf.js';
+import {
   defaultMenuItems,
   normalizeRange,
   renderMenu,
@@ -188,6 +204,18 @@ export interface WarPivotGridHeaderContext {
   childCount?: number;
   toggle?: () => void;
 }
+
+export interface WarPivotGridBranch {
+  label: string;
+  /** Values by measure id; shown in the grand total column. */
+  values: Record<string, number>;
+  childCountHint?: number;
+}
+
+export type WarPivotGridLoadChildren = (request: {
+  path: readonly string[];
+  signal: AbortSignal;
+}) => Promise<readonly WarPivotGridBranch[]>;
 
 export interface WarPivotGridDrillDownOptions {
   enabled?: boolean;
@@ -411,6 +439,7 @@ interface RowItem {
 
 const ENGINE_KEYS = [
   'locale',
+  'aggregationCache',
   'fields',
   'hierarchies',
   'inferTypes',
@@ -509,6 +538,40 @@ export class WarPivotGrid extends WarElement {
     breadcrumb: { attribute: false },
     stateSync: { attribute: false },
     hoverThrottleMs: { attribute: 'hover-throttle-ms', type: Number },
+    rowVirtualization: { attribute: 'row-virtualization', type: Boolean },
+    columnVirtualization: { attribute: 'column-virtualization', type: Boolean },
+    rowHeight: { attribute: 'row-height', type: Number },
+    columnWidth: { attribute: 'column-width', type: Number },
+    rowBuffer: { attribute: 'row-buffer', type: Number },
+    columnBuffer: { attribute: 'column-buffer', type: Number },
+    adaptiveBuffer: { attribute: 'adaptive-buffer', type: Boolean },
+    viewportHeight: { attribute: 'viewport-height', type: Number },
+    viewportWidth: { attribute: 'viewport-width', type: Number },
+    estimatedRowHeight: { attribute: 'estimated-row-height', type: Number },
+    rowHeightMode: { attribute: 'row-height-mode' },
+    getRowHeight: { attribute: false },
+    columnWidthCallback: { attribute: false },
+    aggregationCache: { attribute: 'aggregation-cache', type: Boolean },
+    timeSliceMs: { attribute: 'time-slice-ms', type: Number },
+    lazyBranches: { attribute: 'lazy-branches', type: Boolean },
+    loadChildren: { attribute: false },
+    childCountHint: { attribute: false },
+    maxConcurrentLoads: { attribute: 'max-concurrent-loads', type: Number },
+    loadPriority: { attribute: 'load-priority' },
+    maxPivotCells: { attribute: 'max-pivot-cells', type: Number },
+    maxColumnLeaves: { attribute: 'max-column-leaves', type: Number },
+    resultGuardMode: { attribute: 'result-guard-mode' },
+    budgetProfile: { attribute: 'budget-profile' },
+    perfInstrumentation: { attribute: 'perf-instrumentation', type: Boolean },
+    deferRenderOnFastScroll: {
+      attribute: 'defer-render-on-fast-scroll',
+      type: Boolean,
+    },
+    fastScrollThreshold: { attribute: 'fast-scroll-threshold', type: Number },
+    placeholderRenderer: { attribute: false },
+    memoryBudgetMB: { attribute: 'memory-budget-mb', type: Number },
+    labelledBy: { attribute: 'labelled-by' },
+    computeMode: { attribute: 'compute-mode' },
     exportOptions: { attribute: false },
     defaultFormat: { attribute: false },
     emptyCellDisplay: { attribute: false },
@@ -677,6 +740,39 @@ export class WarPivotGrid extends WarElement {
       }
     | undefined;
   declare hoverThrottleMs: number;
+  declare rowVirtualization: boolean;
+  declare columnVirtualization: boolean;
+  declare rowHeight: number;
+  declare columnWidth: number;
+  declare rowBuffer: number;
+  declare columnBuffer: number;
+  declare adaptiveBuffer: boolean;
+  declare viewportHeight: number;
+  declare viewportWidth: number;
+  declare estimatedRowHeight: number;
+  declare rowHeightMode: 'fixed' | 'measured' | 'callback';
+  declare getRowHeight: ((index: number) => number) | undefined;
+  declare columnWidthCallback: ((index: number) => number) | undefined;
+  declare aggregationCache: boolean;
+  declare timeSliceMs: number;
+  declare lazyBranches: boolean;
+  declare loadChildren: WarPivotGridLoadChildren | undefined;
+  declare childCountHint:
+    ((path: readonly string[]) => number | undefined) | undefined;
+  declare maxConcurrentLoads: number;
+  declare loadPriority: 'fifo' | 'viewportFirst';
+  declare maxPivotCells: number | undefined;
+  declare maxColumnLeaves: number | undefined;
+  declare resultGuardMode: 'warn' | 'block';
+  declare budgetProfile: string | undefined;
+  declare perfInstrumentation: boolean;
+  declare deferRenderOnFastScroll: boolean;
+  declare fastScrollThreshold: number;
+  declare placeholderRenderer:
+    ((cell: WarPivotGridCellTarget) => string) | undefined;
+  declare memoryBudgetMB: number | undefined;
+  declare labelledBy: string | undefined;
+  declare computeMode: 'main' | 'worker' | 'auto' | undefined;
   declare exportOptions: WarPivotGridExportOptions | undefined;
   declare defaultFormat: WarPivotGridNumberFormat | undefined;
   declare emptyCellDisplay: WarPivotGridEmptyDisplay | undefined;
@@ -792,6 +888,18 @@ export class WarPivotGrid extends WarElement {
     this.formatOverrides = [];
     this.conditionalRules = [];
     this.hoverThrottleMs = 50;
+    this.rowHeight = 28;
+    this.columnWidth = 96;
+    this.rowBuffer = 3;
+    this.columnBuffer = 2;
+    this.estimatedRowHeight = 28;
+    this.rowHeightMode = 'fixed';
+    this.aggregationCache = true;
+    this.timeSliceMs = 0;
+    this.maxConcurrentLoads = 4;
+    this.loadPriority = 'fifo';
+    this.resultGuardMode = 'warn';
+    this.fastScrollThreshold = 2000;
     this.errorCellText = '#ERR';
     this.calculatedFields = [];
     this.calculatedItems = [];
@@ -1410,8 +1518,11 @@ export class WarPivotGrid extends WarElement {
   private publish(): void {
     const engine = this.engine;
     if (!engine) return;
-    if (this.worker?.enabled) {
-      void this.workerCompute();
+    if (this.worker?.enabled || this.computeMode === 'worker') {
+      this.emit('compute-start', { mode: 'worker' });
+      void this.workerCompute().then(() =>
+        this.emit('compute-end', { mode: 'worker' }),
+      );
       return;
     }
     this.result = this.post(engine.compute());
@@ -1422,6 +1533,8 @@ export class WarPivotGrid extends WarElement {
     if (this.dataSource?.provider) return this.providerLoad();
     const engine = this.engine;
     if (!engine) return;
+    if (!this.guardOk()) return;
+    if (this.timeSliceMs > 0) return this.slicedCompute();
     const rejected = engine.setLayout(this.currentLayout()).rejected;
     for (const r of rejected) devWarn('war-pivot-grid', r.reason, true);
     this.publish();
@@ -1669,7 +1782,13 @@ export class WarPivotGrid extends WarElement {
       durationMs: 0,
       strategy: 'incremental' as const,
     };
-    if (res.applied) this.publish();
+    if (res.applied) {
+      this.publish();
+      this.emit('cache-invalidate', {
+        invalidated: res.affectedCells,
+        strategy: res.strategy,
+      });
+    }
     return res;
   }
 
@@ -2291,7 +2410,10 @@ export class WarPivotGrid extends WarElement {
       subtotals: this.rowSubtotals,
       grandTotal: this.rows.length ? this.rowGrandTotal : ('bottom' as const),
       repeatLabels: this.repeatItemLabels,
-      mergeCells: this.mergeRepeatedHeaderCells && !this.repeatItemLabels,
+      mergeCells:
+        this.mergeRepeatedHeaderCells &&
+        !this.repeatItemLabels &&
+        !this.rowVirtualization,
       subtotalLabel: this.subtotalLabelFormat,
       grandLabel: this.grandTotalLabel,
       isExpanded: (p: readonly string[]) => this.isExpanded('rows', p),
@@ -2986,7 +3108,10 @@ export class WarPivotGrid extends WarElement {
       this.autoSizeFor(this.autoSeen ? 'dataChange' : 'load');
       this.autoSeen = true;
     }
+    this.enforceMemoryBudget();
     this.syncHostVars();
+    this.paintVirtual();
+    this.measureRows();
     this.wireInteraction();
     this.paintRules();
     this.paintSelection();
@@ -3258,7 +3383,16 @@ export class WarPivotGrid extends WarElement {
     state: string,
   ): unknown {
     let body: unknown = text;
-    if (this.cellRenderer && state !== 'parent') {
+    if (this.cellRenderer && state !== 'parent' && this.fast) {
+      const ph = this.placeholderRenderer?.({
+        area: 'data',
+        rowPath: ctx.rowPath,
+        colPath: ctx.columnPath,
+        raw: ctx.rawValue,
+        formatted: text,
+      });
+      if (ph !== undefined) body = ph;
+    } else if (this.cellRenderer && state !== 'parent') {
       const rc: WarPivotGridCellRenderContext = {
         ...ctx,
         formattedValue: text,
@@ -3475,6 +3609,704 @@ export class WarPivotGrid extends WarElement {
       this.openLevelMenu(e, axis, level);
   }
 
+  // ------------------------------------------------ performance (A08)
+
+  /** @internal */
+  rowBase = 0;
+  private lastWin: {
+    r: WarPivotGridWindow;
+    c: WarPivotGridWindow;
+    topPx: number;
+    bottomPx: number;
+    leftPx: number;
+    rightPx: number;
+  } = {
+    r: { first: 0, last: -1 },
+    c: { first: 0, last: -1 },
+    topPx: 0,
+    bottomPx: 0,
+    leftPx: 0,
+    rightPx: 0,
+  };
+  private scrollTopV = 0;
+  private scrollLeftV = 0;
+  private scrollDir: 1 | -1 | 0 = 0;
+  private dirTimer: ReturnType<typeof setTimeout> | undefined;
+  private scrollRaf: ReturnType<typeof setTimeout> | undefined;
+  private lastScrollAt = 0;
+  private lastScrollTop = 0;
+  private viewportSig = '';
+  private measuredRows = new Map<string, number>();
+  private measuredPending = new Set<number>();
+  private measuredTimer: ReturnType<typeof setTimeout> | undefined;
+  private rowKeys: string[] = [];
+  private hIndex = new HeightIndex(0);
+  /** Rows, in px, that the viewport shows. */
+  private viewportPx(): number {
+    const sc = this.shadowRoot?.querySelector('.scroller');
+    return this.viewportHeight || sc?.clientHeight || 400;
+  }
+
+  private liOf(tr: Element): number {
+    const v = (tr as HTMLElement).dataset['li'];
+    if (v !== undefined) return Number(v);
+    return [...(this.shadowRoot?.querySelectorAll('tbody tr') ?? [])].indexOf(
+      tr,
+    );
+  }
+
+  /** The rows and columns to draw, with the space around them. */
+  private windows(rows: readonly RowItem[], cols: readonly Col[]) {
+    const full = {
+      r: { first: 0, last: rows.length - 1 },
+      c: { first: 0, last: cols.length - 1 },
+      topPx: 0,
+      bottomPx: 0,
+      leftPx: 0,
+      rightPx: 0,
+    };
+    this.rowKeys = rows.map((r) => `${pivotPathKey(r.node.path)}\u0001${r.vi}`);
+    this.hIndex = new HeightIndex(
+      rows.length,
+      this.rowHeightMode === 'fixed' ? this.rowHeight : this.estimatedRowHeight,
+      this.rowHeightMode === 'callback' ? this.getRowHeight : undefined,
+      (i) => this.rowKeys[i] ?? String(i),
+      this.measuredRows,
+    );
+    if (this.rowVirtualization) {
+      const vp = this.viewportPx();
+      const lead = this.adaptiveBuffer ? this.rowBuffer * 2 : 0;
+      full.r = windowFor(
+        this.hIndex,
+        this.scrollTopV,
+        vp,
+        this.rowBuffer,
+        lead,
+        this.adaptiveBuffer ? this.scrollDir : 0,
+      );
+      full.topPx = this.hIndex.offset(full.r.first);
+      full.bottomPx = Math.max(
+        0,
+        this.hIndex.total - this.hIndex.offset(full.r.last + 1),
+      );
+    }
+    if (this.columnVirtualization) {
+      const w = (i: number) =>
+        this.columnWidthCallback?.(i) ?? this.columnWidth;
+      const ci = new HeightIndex(cols.length, this.columnWidth, w);
+      const vw =
+        this.viewportWidth ||
+        this.shadowRoot?.querySelector('.scroller')?.clientWidth ||
+        800;
+      full.c = windowFor(ci, this.scrollLeftV, vw, this.columnBuffer);
+      full.leftPx = ci.offset(full.c.first);
+      full.rightPx = Math.max(0, ci.total - ci.offset(full.c.last + 1));
+      this.colIndex = ci;
+    }
+    return full;
+  }
+  private colIndex = new HeightIndex(0);
+
+  private onScrollV(e: Event): void {
+    if (!this.rowVirtualization && !this.columnVirtualization) return;
+    const sc = e.currentTarget as HTMLElement;
+    const now = Date.now();
+    const speed =
+      (Math.abs(sc.scrollTop - this.lastScrollTop) /
+        Math.max(1, now - this.lastScrollAt)) *
+      1000;
+    this.scrollDir =
+      sc.scrollTop > this.scrollTopV
+        ? 1
+        : sc.scrollTop < this.scrollTopV
+          ? -1
+          : this.scrollDir;
+    this.lastScrollTop = sc.scrollTop;
+    this.lastScrollAt = now;
+    this.scrollTopV = sc.scrollTop;
+    this.scrollLeftV = sc.scrollLeft;
+    this.fast =
+      this.deferRenderOnFastScroll && speed > this.fastScrollThreshold;
+    clearTimeout(this.dirTimer);
+    this.dirTimer = setTimeout(() => {
+      this.scrollDir = 0;
+      if (this.fast) this.fast = false;
+      this.requestUpdate();
+      this.emit('scroll-idle', {});
+    }, 150);
+    this.requestUpdate();
+  }
+  private fast = false;
+
+  /** Moves the active cell to a logical position and brings it into view. */
+  focusCell(row: number, col: number): void {
+    const total = this.hIndex.count;
+    const r = Math.max(0, Math.min(total - 1, row));
+    const c = Math.max(0, col);
+    this.active = { r, c };
+    this.anchor = { r, c };
+    this.ranges = [{ r1: r, c1: c, r2: r, c2: c }];
+    this.scrollToRow(r);
+    this.emit('active-cell-change', { next: { row: r, col: c } });
+    this.requestUpdate();
+  }
+
+  private visibleRowCount(): number {
+    return Math.max(
+      1,
+      Math.floor(
+        this.viewportPx() /
+          (this.rowHeightMode === 'fixed'
+            ? this.rowHeight
+            : this.estimatedRowHeight),
+      ),
+    );
+  }
+
+  private handleVirtualKey(e: KeyboardEvent): boolean {
+    if ((this.selection?.mode ?? 'none') === 'none') return false;
+    const cur = this.active ?? { r: 0, c: 0 };
+    const total = this.hIndex.count;
+    const page = this.visibleRowCount();
+    const cols = Math.max(
+      1,
+      this.drawn[cur.r]?.length ?? this.lastWin.c.last + 1,
+    );
+    let next: { r: number; c: number } | undefined;
+    if (e.key === 'PageDown') next = { r: cur.r + page, c: cur.c };
+    else if (e.key === 'PageUp') next = { r: cur.r - page, c: cur.c };
+    else if (e.key === 'End' && (e.ctrlKey || e.metaKey))
+      next = { r: total - 1, c: cols - 1 };
+    else if (e.key === 'Home' && (e.ctrlKey || e.metaKey))
+      next = { r: 0, c: 0 };
+    else if (e.key === 'ArrowDown') next = { r: cur.r + 1, c: cur.c };
+    else if (e.key === 'ArrowUp') next = { r: cur.r - 1, c: cur.c };
+    if (!next) return false;
+    e.preventDefault();
+    this.focusCell(next.r, next.c);
+    return true;
+  }
+
+  getRenderedRowRange(): { first: number; last: number } {
+    const rows = [
+      ...(this.shadowRoot?.querySelectorAll('tbody tr[data-li]') ?? []),
+    ].map((tr) => this.liOf(tr));
+    return rows.length
+      ? { first: Math.min(...rows), last: Math.max(...rows) }
+      : { first: 0, last: -1 };
+  }
+
+  getRenderedColumnRange(): { first: number; last: number } {
+    return { ...this.lastWin.c };
+  }
+
+  /** Scrolls so that logical row n is visible; one `viewport-change` follows. */
+  scrollToRow(n: number): void {
+    const sc = this.shadowRoot?.querySelector<HTMLElement>('.scroller');
+    const top = this.hIndex.offset(n);
+    const vp = this.viewportPx();
+    const cur = this.scrollTopV;
+    const next =
+      top < cur
+        ? top
+        : top + this.hIndex.height(n) > cur + vp
+          ? top + this.hIndex.height(n) - vp
+          : cur;
+    this.scrollTopV = next;
+    if (sc) sc.scrollTop = next;
+    this.requestUpdate();
+  }
+
+  scrollToColumn(index: number): void {
+    const left = this.colIndex.offset(index);
+    this.scrollLeftV = left;
+    const sc = this.shadowRoot?.querySelector<HTMLElement>('.scroller');
+    if (sc) sc.scrollLeft = left;
+    this.requestUpdate();
+  }
+
+  /** Offset of a logical row or column, for checks and custom UI. */
+  getRowOffset(i: number): number {
+    return this.hIndex.offset(i);
+  }
+
+  getColumnOffset(i: number): number {
+    return this.colIndex.offset(i);
+  }
+
+  getTotalScrollHeight(): number {
+    return this.hIndex.total;
+  }
+
+  resetRowHeights(): void {
+    this.measuredRows.clear();
+    this.requestUpdate();
+  }
+
+  /** Reads the real heights of the drawn rows, in measured mode only. */
+  private measureRows(): void {
+    if (this.rowHeightMode !== 'measured' || !this.rowVirtualization) return;
+    let changed = false;
+    for (const tr of this.shadowRoot?.querySelectorAll('tbody tr[data-li]') ??
+      []) {
+      const li = this.liOf(tr);
+      const key = this.rowKeys[li];
+      if (key === undefined || this.measuredRows.has(key)) continue;
+      const h = tr.getBoundingClientRect().height;
+      if (h > 0) {
+        this.measuredRows.set(key, h);
+        this.measuredPending.add(li);
+        changed = true;
+      }
+    }
+    if (!changed) return;
+    clearTimeout(this.measuredTimer);
+    this.measuredTimer = setTimeout(() => {
+      this.emit('row-heights-measured', { rows: [...this.measuredPending] });
+      this.measuredPending.clear();
+    }, 0);
+    this.requestUpdate();
+  }
+
+  /** Paints the spacer sizes and column offset, then reports viewport changes. */
+  private paintVirtual(): void {
+    const root = this.shadowRoot;
+    if (!root) return;
+    for (const td of root.querySelectorAll<HTMLElement>('tr.vspacer td'))
+      td.style.setProperty(
+        'block-size',
+        `${td.parentElement?.dataset['px'] ?? 0}px`,
+      );
+    const table = root.querySelector<HTMLElement>('table[data-virtual]');
+    if (table) {
+      table.style.setProperty(
+        'margin-inline-start',
+        `${this.lastWin.leftPx}px`,
+      );
+      table.style.setProperty('min-block-size', '0');
+    }
+    if (!this.rowVirtualization && !this.columnVirtualization) return;
+    const w = this.lastWin;
+    const sig = `${w.r.first}:${w.r.last}:${w.c.first}:${w.c.last}`;
+    if (sig === this.viewportSig) return;
+    this.viewportSig = sig;
+    this.emit('viewport-change', {
+      firstRow: w.r.first,
+      lastRow: w.r.last,
+      firstColumn: w.c.first,
+      lastColumn: w.c.last,
+      scrollTop: this.scrollTopV,
+    });
+    this.perfMark('viewport', 0);
+  }
+
+  // cache
+
+  getCacheStats(): {
+    hits: number;
+    misses: number;
+    entries: number;
+    approxBytes: number;
+  } {
+    return (
+      this.engine?.getCacheStats() ?? {
+        hits: 0,
+        misses: 0,
+        entries: 0,
+        approxBytes: 0,
+      }
+    );
+  }
+
+  clearAggregationCache(): void {
+    this.engine?.clearAggregationCache();
+    void this.recompute();
+    this.emit('cache-stats', this.getCacheStats());
+  }
+
+  // batching
+
+  private batchDepth = 0;
+  private batchChanges = 0;
+  private batchSnapshot: Record<string, unknown> | undefined;
+
+  beginUpdate(): void {
+    if (this.batchDepth === 0) {
+      this.batchChanges = 0;
+      this.batchSnapshot = {
+        rows: this.rows,
+        columns: this.columns,
+        values: this.values,
+        data: this.data,
+        fieldFilters: new Map(this.fieldFilters),
+      };
+    }
+    this.batchDepth++;
+  }
+
+  endUpdate(): void {
+    if (this.batchDepth === 0) return;
+    this.batchDepth--;
+    if (this.batchDepth > 0) return;
+    const t = performance.now();
+    this.batchSnapshot = undefined;
+    this.requestUpdate();
+    void this.updateComplete.then(() =>
+      this.emit('batch-committed', {
+        changes: this.batchChanges,
+        durationMs: performance.now() - t,
+      }),
+    );
+  }
+
+  /** Runs `fn` with one recomputation at the end; a throw restores the grid. */
+  batchUpdate(fn: (grid: this) => void): void {
+    this.beginUpdate();
+    this.batchChanges = 0;
+    const snap = this.batchSnapshot as {
+      rows: string[];
+      columns: string[];
+      values: WarPivotGridValue[];
+      data: unknown;
+      fieldFilters: Map<string, never>;
+    };
+    try {
+      fn(this);
+      this.batchChanges = this.batchChanges || 1;
+    } catch (error) {
+      this.rows = snap.rows;
+      this.columns = snap.columns;
+      this.values = snap.values;
+      this.data = snap.data as typeof this.data;
+      this.fieldFilters.clear();
+      for (const [k, v] of snap.fieldFilters) this.fieldFilters.set(k, v);
+      this.batchDepth = 0;
+      this.batchSnapshot = undefined;
+      this.requestUpdate();
+      throw error;
+    }
+    this.endUpdate();
+  }
+
+  // result size guards
+
+  estimateResultSize(): WarPivotGridSizeEstimate {
+    return estimateSize(
+      this.getDataSource(),
+      this.rows,
+      this.columns,
+    );
+  }
+
+  private guardOk(): boolean {
+    if (this.maxPivotCells === undefined && this.maxColumnLeaves === undefined)
+      return true;
+    const est = this.estimateResultSize();
+    const over =
+      (this.maxPivotCells !== undefined && est.cells > this.maxPivotCells) ||
+      (this.maxColumnLeaves !== undefined &&
+        est.columnLeaves > this.maxColumnLeaves);
+    if (!over) return true;
+    this.emit('result-size-exceeded', {
+      estimate: est,
+      limits: {
+        maxPivotCells: this.maxPivotCells,
+        maxColumnLeaves: this.maxColumnLeaves,
+      },
+    });
+    return this.resultGuardMode !== 'block';
+  }
+
+  // time slicing
+
+  private sliceCancelled = false;
+  private sliceRunning = false;
+
+  cancelCompute(): void {
+    if (this.sliceRunning) this.sliceCancelled = true;
+  }
+
+  private async slicedCompute(): Promise<void> {
+    const engine = this.engine;
+    if (!engine) return;
+    const rejected = engine.setLayout(this.currentLayout(), {
+      deferRebuild: true,
+    }).rejected;
+    for (const r of rejected) devWarn('war-pivot-grid', r.reason, true);
+    if (!engine.rebuildPending) return this.publish();
+    this.sliceCancelled = false;
+    this.sliceRunning = true;
+    const ok = await engine.rebuildSliced({
+      sliceMs: this.timeSliceMs,
+      onProgress: (p) => this.emit('compute-progress', { progress: p }),
+      isCancelled: () => this.sliceCancelled,
+    });
+    this.sliceRunning = false;
+    if (!ok) {
+      this.emit('compute-cancel', {});
+      return;
+    }
+    this.publish();
+  }
+
+  // columnar
+
+  /** Loads a columnar set; dictionary columns are decoded. */
+  loadColumnar(data: WarPivotGridColumnarData): void {
+    const records = fromColumnar(data);
+    this.data = records;
+    this.emit('data-ingested', {
+      rowCount: data.rowCount,
+      columns: Object.keys(data.columns),
+    });
+  }
+
+  toColumnar(): { data: WarPivotGridColumnarData; inconsistent: string[] } {
+    return toColumnar(this.getDataSource());
+  }
+
+  // instrumentation
+
+  private timeline: {
+    operation: string;
+    phase: string;
+    durationMs: number;
+    rowCount: number;
+    cacheHits: number;
+  }[] = [];
+
+  /** @internal */
+  perfMark(operation: string, durationMs: number, phase = 'end'): void {
+    if (!this.perfInstrumentation) return;
+    const m = {
+      operation,
+      phase,
+      durationMs,
+      rowCount: this.result?.recordCount ?? 0,
+      cacheHits: this.getCacheStats().hits,
+    };
+    this.timeline.push(m);
+    if (this.timeline.length > 500) this.timeline.shift();
+    try {
+      performance.mark?.(`warpivot:${operation}:${phase}`);
+    } catch {
+      /* the timeline is not available */
+    }
+    this.emit('perf-metric', m);
+  }
+
+  getPerfTimeline(): readonly {
+    operation: string;
+    phase: string;
+    durationMs: number;
+    rowCount: number;
+    cacheHits: number;
+  }[] {
+    return this.timeline;
+  }
+
+  /** The timeline as JSON text; nothing leaves the page. */
+  exportPerfTimeline(): string {
+    return JSON.stringify({
+      schema: 'warpivot-perf/1',
+      timeline: this.timeline,
+    });
+  }
+
+  /** Checks a measured value against the active budget profile. */
+  checkBudget(id: string, valueMs: number): boolean {
+    const b = PERFORMANCE_BUDGETS.find((x) => x.id === id);
+    const limit = BUDGET_PROFILES[this.budgetProfile ?? 'desktop']?.[id];
+    if (!b || limit === undefined) return false;
+    const bad = violates(b, valueMs, limit);
+    if (bad) {
+      this.emit('budget-violation', { id, valueMs, limit });
+      this.warn(`budget "${id}" exceeded: ${valueMs}ms > ${limit}ms`);
+    }
+    return bad;
+  }
+
+  /** Runs a scenario locally and returns the result file. */
+  async runBenchmark(
+    scenario: string,
+    run: () => void | Promise<void>,
+    options: { seed?: number; iterations?: number; warmup?: number } = {},
+  ): Promise<WarPivotGridBenchmarkResult> {
+    const iterations = options.iterations ?? 5;
+    const warmup = options.warmup ?? 1;
+    const samples: number[] = [];
+    for (let i = 0; i < warmup + iterations; i++) {
+      const t = performance.now();
+      await run();
+      if (i >= warmup) samples.push(performance.now() - t);
+    }
+    return summarizeRuns(scenario, options.seed ?? 1, warmup, samples, 0.25, {
+      userAgent:
+        typeof navigator === 'undefined' ? 'unknown' : navigator.userAgent,
+      cores:
+        typeof navigator === 'undefined'
+          ? undefined
+          : navigator.hardwareConcurrency,
+    });
+  }
+
+  // lazy branches
+
+  private readonly lazyCache = new Map<string, readonly WarPivotGridBranch[]>();
+  private readonly lazyState = new Map<string, 'loading' | 'error'>();
+  private loadQueue = new LoadQueue<readonly WarPivotGridBranch[]>(4);
+  private lazyOpen = new Set<string>();
+
+  getBranch(
+    path: readonly string[],
+  ): readonly WarPivotGridBranch[] | undefined {
+    return this.lazyCache.get(pivotPathKey(path));
+  }
+
+  async expandBranch(path: readonly string[]): Promise<void> {
+    const key = pivotPathKey(path);
+    this.lazyOpen.add(key);
+    this.requestUpdate();
+    if (this.lazyCache.has(key) || !this.loadChildren) return;
+    this.loadQueue.max = this.maxConcurrentLoads;
+    this.lazyState.set(key, 'loading');
+    this.requestUpdate();
+    const priority =
+      this.loadPriority === 'viewportFirst' &&
+      this.drawnRows.some((r) => r && pivotPathKey(r.path) === key)
+        ? 10
+        : 0;
+    try {
+      const res = await this.loadQueue.load(
+        key,
+        (signal) =>
+          (this.loadChildren as WarPivotGridLoadChildren)({ path, signal }),
+        priority,
+      );
+      this.lazyState.delete(key);
+      if (!res || !this.lazyOpen.has(key)) {
+        this.emit('branch-load-cancel', { path });
+        return;
+      }
+      this.lazyCache.set(key, res);
+      this.emit('branch-load', { path, count: res.length });
+    } catch (error) {
+      this.lazyState.set(key, 'error');
+      this.emit('branch-load-error', {
+        path,
+        error: String((error as Error).message ?? error),
+      });
+    }
+    this.requestUpdate();
+  }
+
+  collapseBranch(path: readonly string[]): void {
+    this.lazyOpen.delete(pivotPathKey(path));
+    this.requestUpdate();
+  }
+
+  cancelBranchLoad(path: readonly string[]): boolean {
+    const key = pivotPathKey(path);
+    this.lazyOpen.delete(key);
+    this.lazyState.delete(key);
+    const ok = this.loadQueue.cancel(key);
+    this.requestUpdate();
+    return ok;
+  }
+
+  invalidateBranches(): void {
+    this.lazyCache.clear();
+    this.requestUpdate();
+  }
+
+  /** The loaded children under a row, drawn as lines of their own. */
+  private renderBranch(
+    r: RowItem,
+    cols: readonly Col[],
+    result: WarPivotGridResult,
+  ): TemplateResult | typeof nothing {
+    if (!this.lazyBranches || r.kind !== 'leaf' || r.line.kind === 'grand')
+      return nothing;
+    const path = r.node.path;
+    const key = pivotPathKey(path);
+    const hint = this.childCountHint?.(path);
+    const open = this.lazyOpen.has(key);
+    const loaded = this.lazyCache.get(key);
+    const state = this.lazyState.get(key);
+    const colspan = cols.length + 1;
+    return html`<tr
+        class="branch"
+        role="row"
+        data-branch=${key}
+        data-state=${state ?? (open ? 'open' : 'closed')}
+      >
+        <th role="rowheader" scope="row" class="branch-head">
+          <button
+            type="button"
+            class="toggle"
+            data-branch-toggle
+            aria-expanded=${String(open)}
+            @click=${() => (open ? this.collapseBranch(path) : void this.expandBranch(path))}
+          >
+            ${open ? '−' : '+'}
+          </button>
+          <span class="hint"
+            >${hint !== undefined && !loaded ? `${hint} children` : ''}</span
+          >
+          ${state === 'loading' ? html`<span role="status">Loading</span>` : nothing}
+          ${state === 'error' ? html`<button type="button" data-retry @click=${() => void this.expandBranch(path)}>Retry</button>` : nothing}
+        </th>
+        <td colspan=${colspan - 1}></td>
+      </tr>
+      ${
+        open && loaded
+          ? loaded.map(
+              (b) =>
+                html`<tr class="branch-child" role="row" data-parent=${key}>
+                  <th role="rowheader" scope="row">${b.label}</th>
+                  ${cols.map((c, i) => html`<td role="gridcell">${i === cols.length - 1 ? this.fmt(b.values[result.values[c.vi]?.id ?? ''] ?? Object.values(b.values)[0], c.vi) : ''}</td>`)}
+                </tr>`,
+            )
+          : nothing
+      }`;
+  }
+
+  // memory
+
+  getMemoryStats(): { estimatedMB: number; entries: number; pinned: number } {
+    const s = this.getCacheStats();
+    const branchBytes = [...this.lazyCache.values()].reduce(
+      (a, v) => a + v.length * 128,
+      0,
+    );
+    return {
+      estimatedMB: (s.approxBytes + branchBytes) / 1048576,
+      entries: s.entries + this.lazyCache.size,
+      pinned: this.pinnedBranches.size,
+    };
+  }
+
+  private readonly pinnedBranches = new Set<string>();
+  pinBranch(path: readonly string[]): void {
+    this.pinnedBranches.add(pivotPathKey(path));
+  }
+
+  /** Drops lazy branches that are not pinned or open until the budget fits. */
+  enforceMemoryBudget(): number {
+    if (this.memoryBudgetMB === undefined) return 0;
+    let freed = 0;
+    let count = 0;
+    for (const k of [...this.lazyCache.keys()]) {
+      if (this.getMemoryStats().estimatedMB <= this.memoryBudgetMB) break;
+      if (this.pinnedBranches.has(k) || this.lazyOpen.has(k)) continue;
+      freed += (this.lazyCache.get(k)?.length ?? 0) * 128;
+      count++;
+      this.lazyCache.delete(k);
+    }
+    if (count) this.emit('evict', { count, bytes: freed });
+    return count;
+  }
+
   // ------------------------------------------------ interaction (A07)
 
   private active: { r: number; c: number } | undefined;
@@ -3519,8 +4351,7 @@ export class WarPivotGrid extends WarElement {
     const td = el?.closest('td');
     const tr = el?.closest('tbody tr');
     if (td && tr) {
-      const body = [...(this.shadowRoot?.querySelectorAll('tbody tr') ?? [])];
-      const r = body.indexOf(tr);
+      const r = this.liOf(tr);
       const c = [...tr.querySelectorAll('td')].indexOf(td);
       const cell = this.drawn[r]?.[c];
       if (!cell) return undefined;
@@ -3540,9 +4371,7 @@ export class WarPivotGrid extends WarElement {
     const th = el?.closest('th');
     if (!th) return undefined;
     if (th.getAttribute('role') === 'rowheader' && tr) {
-      const r = [
-        ...(this.shadowRoot?.querySelectorAll('tbody tr') ?? []),
-      ].indexOf(tr);
+      const r = this.liOf(tr);
       return {
         area: 'rowHeader',
         rowPath: this.drawnRows[r]?.path ?? [],
@@ -3758,9 +4587,20 @@ export class WarPivotGrid extends WarElement {
     };
   }
 
+  /** The active cell; it keeps its logical place while its row is not drawn. */
   getActiveCell(): WarPivotGridCellTarget | undefined {
-    return this.describeCoord(this.active);
+    const live = this.describeCoord(this.active);
+    if (live || !this.active) return live;
+    return {
+      area: 'data',
+      rowPath: this.activeDesc?.rowPath ?? [],
+      colPath: this.activeDesc?.colPath ?? [],
+      row: this.active.r,
+      col: this.active.c,
+    };
   }
+
+  private activeDesc: WarPivotGridCellTarget | undefined;
 
   setActiveCell(row: number, col: number): boolean {
     if (!this.drawn[row]?.[col]) return false;
@@ -3861,6 +4701,7 @@ export class WarPivotGrid extends WarElement {
       ArrowLeft: [0, -1],
       ArrowRight: [0, 1],
     };
+    if (this.rowVirtualization && this.handleVirtualKey(e)) return;
     const mv = dir[e.key];
     if (
       e.key === 'c' &&
@@ -3884,8 +4725,10 @@ export class WarPivotGrid extends WarElement {
 
   /** Paints selection state onto the drawn cells. */
   private paintSelection(): void {
+    const live = this.describeCoord(this.active);
+    if (live) this.activeDesc = live;
     const body = [...(this.shadowRoot?.querySelectorAll('tbody tr') ?? [])];
-    body.forEach((tr, r) =>
+    body.forEach((tr, _i, _a, r = this.liOf(tr)) =>
       [...tr.querySelectorAll('td')].forEach((td, c) => {
         const sel = this.isSelected(r, c);
         td.toggleAttribute('data-selected', sel);
@@ -4492,7 +5335,9 @@ export class WarPivotGrid extends WarElement {
   }
 
   scrollToCell(row: number, col: number): void {
-    const tr = this.shadowRoot?.querySelectorAll('tbody tr')[row];
+    const tr = [...(this.shadowRoot?.querySelectorAll('tbody tr') ?? [])].find(
+      (x) => this.liOf(x) === row,
+    );
     (
       tr?.querySelectorAll('td')[col] as HTMLElement | undefined
     )?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
@@ -5097,7 +5942,7 @@ export class WarPivotGrid extends WarElement {
         ),
       );
     const trs = [...root.querySelectorAll('tbody tr')];
-    trs.forEach((tr, i) => {
+    trs.forEach((tr, _x, _y, i = this.liOf(tr)) => {
       const heads = [...tr.querySelectorAll('th')].map(
         (th) => th.textContent?.replace(/[+−]/g, '').trim() ?? '',
       );
@@ -5728,8 +6573,13 @@ export class WarPivotGrid extends WarElement {
         </div>
       </div>`;
     if (this.viewMode === 'flat') return this.renderFlat(result);
-    const cols = this.colItems();
-    const rows = this.rowItems();
+    const allCols = this.colItems();
+    const allRows = this.rowItems();
+    const win = this.windows(allRows, allCols);
+    const cols = allCols.slice(win.c.first, win.c.last + 1);
+    const rows = allRows.slice(win.r.first, win.r.last + 1);
+    this.rowBase = win.r.first;
+    this.lastWin = win;
     const depth = Math.max(1, ...cols.map((c) => c.labels.length));
     const opts = this.viewOptions();
     const K = headerColumns(opts);
@@ -5965,6 +6815,7 @@ export class WarPivotGrid extends WarElement {
     };
     return html`<div
       class="scroller"
+      @scroll=${(e: Event) => this.onScrollV(e)}
       @click=${() => {
         if (this.levelMenu) this.levelMenu = undefined;
       }}
@@ -5977,10 +6828,12 @@ export class WarPivotGrid extends WarElement {
         data-fixed-header=${this.autoHeaderHeight ? nothing : ''}
         data-sized=${sized ?? nothing}
         data-repeat-style=${this.repeatItemLabels ? this.repeatItemLabelsStyle : nothing}
-        aria-label=${this.label}
+        aria-label=${this.labelledBy ? nothing : this.label}
+        aria-labelledby=${this.labelledBy ?? nothing}
         aria-busy=${String(this.loading)}
-        aria-rowcount=${rows.length + depth}
-        aria-colcount=${cols.length + 1}
+        aria-rowcount=${allRows.length + depth}
+        aria-colcount=${allCols.length + 1}
+        data-virtual=${this.rowVirtualization || this.columnVirtualization ? '' : nothing}
       >
         <colgroup>
           ${Array.from({ length: K }, (_u, i) => {
@@ -5997,81 +6850,111 @@ export class WarPivotGrid extends WarElement {
           ${headRows}
         </thead>
         <tbody role="rowgroup">
-          ${rows.map((r) => {
-            const node = r.node;
-            this.drawn.push([]);
-            this.drawnRows.push({ path: node.path, kind: r.kind });
-            return html`<tr
-              role="row"
-              data-key=${pivotPathKey(node.path) || 'grand'}
-              data-kind=${r.line.kind}
-              data-pinned=${r.kind === 'grand' && this.pinGrandTotal ? this.rowGrandTotal : nothing}
-            >
-              ${this.rowCells(r, cell)}
-              ${
-                this.valuesPlacement === 'rows' && result.values.length
-                  ? html`<th role="rowheader" scope="row" class="value-header">
-                      ${result.values[r.vi]?.caption}
-                    </th>`
-                  : nothing
-              }${cols.map((c) => {
-                const vi = this.valuesPlacement === 'rows' ? r.vi : c.vi;
-                const key = pivotCellKey(node.path, c.node.path);
-                const v = r.line.values ? result.cells[key]?.[vi] : undefined;
-                const err = r.line.values
-                  ? result.errors?.[key]?.[vi]
-                  : undefined;
-                const state = !r.line.values
-                  ? 'parent'
-                  : err
-                    ? err.kind
-                    : !(key in result.cells)
-                      ? 'no-data'
-                      : v === undefined || v === null
-                        ? 'empty'
-                        : 'value';
-                const hasCols = this.columns.length > 0;
-                const kind: WarPivotGridCellKind =
-                  r.kind === 'grand' || (hasCols && c.kind === 'grand')
-                    ? 'grandTotal'
-                    : r.kind === 'subtotal' ||
-                        (hasCols && c.kind === 'subtotal')
-                      ? 'subtotal'
-                      : 'value';
-                const cctx = this.cellContext(
-                  v,
-                  vi,
-                  kind,
-                  node.path,
-                  c.node.path,
-                );
-                const dl = (this.drawn[this.drawn.length - 1] ??= []);
-                const ckey = `${pivotPathKey(node.path)}\u0001${this.colKey(c)}\u0001${vi}`;
-                const fxc = run?.effects.get(ckey);
-                const text = err
-                  ? err.kind === 'error'
-                    ? this.errorCellText
-                    : 'n/a'
-                  : this.fmt(v, vi, kind, cctx, state);
-                return html`<td
-                  role="gridcell"
-                  part="cell"
-                  data-kind=${r.kind === 'grand' || c.kind === 'grand' ? 'grand' : 'cell'}
-                  data-cell-kind=${kind}
-                  class=${[this.cellClasses(kind, state, vi), ...(fxc?.classes ?? []), this.patternClass(fxc), fxc?.bar ? 'has-bar' : '', fxc?.icon ? 'has-icon' : ''].filter(Boolean).join(' ') || nothing}
-                  data-cf=${fxc ? ckey : nothing}
-                  data-rules=${fxc?.ruleIds.join(' ') || nothing}
-                  title=${this.fullText(v, vi, kind) ?? nothing}
-                  data-state=${state}
-                  data-empty=${state === 'no-data' ? 'no-data' : v === undefined || v === null ? 'null' : nothing}
-                  aria-invalid=${err?.kind === 'error' ? 'true' : nothing}
-                  aria-description=${!r.line.values ? nothing : this.announce(fxc) ? `${this.describeCell(result, r, c, vi)}, ${this.announce(fxc)}` : this.isAccountingNegative(v, vi, kind, cctx) ? `negative, ${this.describeCell(result, r, c, vi)}` : err ? (err.kind === 'error' ? 'Error in value' : 'Not supported') : state === 'no-data' ? `no data, ${this.describeCell(result, r, c, vi)}` : this.describeCell(result, r, c, vi)}
+          ${
+            win.topPx > 0
+              ? html`<tr
+                  class="vspacer"
+                  data-edge="top"
+                  aria-hidden="true"
+                  data-px=${win.topPx}
                 >
-                  ${(dl.push({ raw: v, text, rowPath: node.path, colPath: c.node.path, vi, kind, state }), '')}${this.cellBody(text, cctx, err ? undefined : fxc, live, ckey, state)}
-                </td>`;
-              })}
-            </tr>`;
-          })}
+                  <td colspan="999"></td>
+                </tr>`
+              : nothing
+          }${rows.map((r, ri) => {
+            const node = r.node;
+            const li = win.r.first + ri;
+            this.drawn[li] = [];
+            this.drawnRows[li] = { path: node.path, kind: r.kind };
+            return html`<tr
+                role="row"
+                data-li=${li}
+                aria-rowindex=${this.rowVirtualization ? li + depth + 1 : nothing}
+                data-key=${pivotPathKey(node.path) || 'grand'}
+                data-kind=${r.line.kind}
+                data-pinned=${r.kind === 'grand' && this.pinGrandTotal ? this.rowGrandTotal : nothing}
+              >
+                ${this.rowCells(r, cell)}
+                ${
+                  this.valuesPlacement === 'rows' && result.values.length
+                    ? html`<th
+                        role="rowheader"
+                        scope="row"
+                        class="value-header"
+                      >
+                        ${result.values[r.vi]?.caption}
+                      </th>`
+                    : nothing
+                }${cols.map((c) => {
+                  const vi = this.valuesPlacement === 'rows' ? r.vi : c.vi;
+                  const key = pivotCellKey(node.path, c.node.path);
+                  const v = r.line.values ? result.cells[key]?.[vi] : undefined;
+                  const err = r.line.values
+                    ? result.errors?.[key]?.[vi]
+                    : undefined;
+                  const state = !r.line.values
+                    ? 'parent'
+                    : err
+                      ? err.kind
+                      : !(key in result.cells)
+                        ? 'no-data'
+                        : v === undefined || v === null
+                          ? 'empty'
+                          : 'value';
+                  const hasCols = this.columns.length > 0;
+                  const kind: WarPivotGridCellKind =
+                    r.kind === 'grand' || (hasCols && c.kind === 'grand')
+                      ? 'grandTotal'
+                      : r.kind === 'subtotal' ||
+                          (hasCols && c.kind === 'subtotal')
+                        ? 'subtotal'
+                        : 'value';
+                  const cctx = this.cellContext(
+                    v,
+                    vi,
+                    kind,
+                    node.path,
+                    c.node.path,
+                  );
+                  const dl = (this.drawn[li] ??= []);
+                  const ckey = `${pivotPathKey(node.path)}\u0001${this.colKey(c)}\u0001${vi}`;
+                  const fxc = run?.effects.get(ckey);
+                  const text = err
+                    ? err.kind === 'error'
+                      ? this.errorCellText
+                      : 'n/a'
+                    : this.fmt(v, vi, kind, cctx, state);
+                  return html`<td
+                    role="gridcell"
+                    part="cell"
+                    data-kind=${r.kind === 'grand' || c.kind === 'grand' ? 'grand' : 'cell'}
+                    data-cell-kind=${kind}
+                    class=${[this.cellClasses(kind, state, vi), ...(fxc?.classes ?? []), this.patternClass(fxc), fxc?.bar ? 'has-bar' : '', fxc?.icon ? 'has-icon' : ''].filter(Boolean).join(' ') || nothing}
+                    data-cf=${fxc ? ckey : nothing}
+                    data-rules=${fxc?.ruleIds.join(' ') || nothing}
+                    title=${this.fullText(v, vi, kind) ?? nothing}
+                    data-state=${state}
+                    data-empty=${state === 'no-data' ? 'no-data' : v === undefined || v === null ? 'null' : nothing}
+                    aria-invalid=${err?.kind === 'error' ? 'true' : nothing}
+                    aria-description=${!r.line.values ? nothing : this.announce(fxc) ? `${this.describeCell(result, r, c, vi)}, ${this.announce(fxc)}` : this.isAccountingNegative(v, vi, kind, cctx) ? `negative, ${this.describeCell(result, r, c, vi)}` : err ? (err.kind === 'error' ? 'Error in value' : 'Not supported') : state === 'no-data' ? `no data, ${this.describeCell(result, r, c, vi)}` : this.describeCell(result, r, c, vi)}
+                  >
+                    ${(dl.push({ raw: v, text, rowPath: node.path, colPath: c.node.path, vi, kind, state }), '')}${this.cellBody(text, cctx, err ? undefined : fxc, live, ckey, state)}
+                  </td>`;
+                })}
+              </tr>
+              ${this.renderBranch(r, cols, result)}`;
+          })}${
+            win.bottomPx > 0
+              ? html`<tr
+                  class="vspacer"
+                  data-edge="bottom"
+                  aria-hidden="true"
+                  data-px=${win.bottomPx}
+                >
+                  <td colspan="999"></td>
+                </tr>`
+              : nothing
+          }
         </tbody>
       </table>
       ${this.settleCells(live)}${this.renderLevelMenu()}

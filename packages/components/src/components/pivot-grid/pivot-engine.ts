@@ -3,6 +3,7 @@ import type {
   WarPivotGridEmptyDisplay,
   WarPivotGridNumberFormat,
 } from './pivot-format.js';
+import { sliced } from './pivot-perf.js';
 import {
   PivotAggregatorRegistry,
   pivotText,
@@ -147,6 +148,7 @@ export interface PivotEngineConfig {
   recalcStrategy?: 'incremental' | 'full';
   instrumentation?: { enabled?: boolean };
   sortLocale?: string;
+  aggregationCache?: boolean;
   /** Locale of date member labels. */
   locale?: string;
   layout?: WarPivotGridLayout;
@@ -605,7 +607,10 @@ export class PivotEngine {
   // --------------------------------------------------------------- layout
 
   /** Applies a layout. Rejected placements are reported and left out. */
-  setLayout(layout: WarPivotGridLayout): {
+  setLayout(
+    layout: WarPivotGridLayout,
+    options: { deferRebuild?: boolean } = {},
+  ): {
     rejected: { field: string; area: string; reason: string }[];
   } {
     this.live();
@@ -682,15 +687,80 @@ export class PivotEngine {
     this.snapshot = undefined;
     this.vdCache = undefined;
     const key = this.aggKey();
-    if (key !== this.aggKeyLast || !this.placementsReady) {
+    if (
+      key !== this.aggKeyLast ||
+      !this.placementsReady ||
+      this.cfg.aggregationCache === false
+    ) {
+      this.cacheMisses += 1;
       this.aggKeyLast = key;
       this.placementsReady = true;
-      this.rebuild();
-    }
+      if (options.deferRebuild) this.rebuildPending = true;
+      else this.rebuild();
+    } else this.cacheHits += 1;
     return { rejected };
   }
 
   private placementsReady = false;
+  private cacheHits = 0;
+  private cacheMisses = 0;
+  /** True after a deferred `setLayout` until `rebuildSliced` finishes. */
+  rebuildPending = false;
+
+  getCacheStats(): {
+    hits: number;
+    misses: number;
+    entries: number;
+    approxBytes: number;
+  } {
+    return {
+      hits: this.cacheHits,
+      misses: this.cacheMisses,
+      entries: this.cells.size,
+      approxBytes: this.cells.size * 96,
+    };
+  }
+
+  clearAggregationCache(): void {
+    this.aggKeyLast = '';
+    this.placementsReady = false;
+  }
+
+  /** Places the records in slices; returns false when cancelled. */
+  async rebuildSliced(options: {
+    sliceMs: number;
+    onProgress?: (p: number) => void;
+    isCancelled?: () => boolean;
+  }): Promise<boolean> {
+    this.rebuildPending = false;
+    this.rowRoot = this.makeRoot();
+    this.colRoot = this.makeRoot();
+    this.cells.clear();
+    this.placements.clear();
+    this.errRecs.clear();
+    this.unsafeRecs.clear();
+    this.parentChildCache.clear();
+    this.rowAxis = this.axisFor(this.layout.rows);
+    this.colAxis = this.axisFor(this.layout.columns);
+    const t = now();
+    const res = await sliced(
+      this.records.length,
+      (i) => {
+        if (this.records[i]) this.place(i);
+      },
+      options,
+    );
+    if (!res.done) {
+      this.aggKeyLast = '';
+      this.placementsReady = false;
+      return false;
+    }
+    this.stage('aggregate', t);
+    this.perf.computes += 1;
+    this.snapshot = undefined;
+    this.vdCache = undefined;
+    return true;
+  }
 
   /** Everything that changes the aggregates; display options are left out. */
   private aggKey(): string {
