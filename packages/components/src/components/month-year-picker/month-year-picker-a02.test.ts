@@ -563,4 +563,43 @@ describe('WarMonthYearPicker A02 — Range Selection', () => {
       end: { year: 2024, month: 4 },
     });
   });
+
+  it('MONT-A02-F16 Clear and restart a range', async () => {
+    const el = await makeRange({ clearable: true, minSpan: 2 });
+    let cleared = 0;
+    el.addEventListener('war-range-clear', () => cleared++);
+
+    // setRange validates against span limits
+    expect(
+      el.setRange({
+        start: { year: 2024, month: 3 },
+        end: { year: 2024, month: 3 },
+      }),
+    ).toBe(false);
+    expect(
+      el.setRange({
+        start: { year: 2024, month: 3 },
+        end: { year: 2024, month: 5 },
+      }),
+    ).toBe(true);
+
+    // clearRange resets to idle and emits rangeClear
+    el.clearRange();
+    await el.updateComplete;
+    expect(el.getRangeValue()).toBeNull();
+    expect(cleared).toBe(1);
+
+    // Clicking any cell on a completed range begins a new start
+    el.setRange({
+      start: { year: 2024, month: 1 },
+      end: { year: 2024, month: 3 },
+    });
+    await el.updateComplete;
+    rangeCell(el, '2024-09')?.click();
+    await el.updateComplete;
+    expect(el.getRangeValue()).toEqual({
+      start: { year: 2024, month: 9 },
+      end: null,
+    });
+  });
 });
