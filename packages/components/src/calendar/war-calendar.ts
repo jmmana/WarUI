@@ -69,7 +69,7 @@ import {
   type EventSourceInput,
   type NormalizeSettings,
 } from './events.js';
-import { CalendarWheelNavigator, calendarSwipeDirection, calendarSwipeThreshold } from './nav-gestures.js';
+import { CalendarWheelNavigator, calendarTransitionPlan, calendarSwipeDirection, calendarSwipeThreshold } from './nav-gestures.js';
 import { buildCalendarJumpPicker, calendarYearOptions } from './jump-picker.js';
 import { buildToolbarContent, calendarToolbarLayoutForWidth, CALENDAR_DEFAULT_TOOLBAR } from './toolbar.js';
 import { calendarZoneWall } from './timezone-axis.js';
@@ -155,6 +155,8 @@ export interface WarCalendarEventMap extends InteractionEventMap, EditorEventMap
   resourceselect: { resourceId: string; start: Date; end: Date };
   agendaretry: Record<string, never>;
   beforenavigate: { source: string; from: Date; to: Date };
+  /** After a date change, once its transition (if any) has finished. */
+  navigated: { from: Date; to: Date };
   viewchange: { view: 'month' | 'week' | 'day'; date: Date };
   /** Fires once per change of the visible range; `end` is exclusive. */
   datesset: { start: Date; end: Date; month: Date };
@@ -797,8 +799,10 @@ export class WarCalendar {
 
   setView(view: 'month' | 'week' | 'day'): void {
     if (!this.alive()) return;
+    const changed = this.resolved.view !== view;
     this.setOptions({ view }, { pinned: true });
     this.flush();
+    if (changed) this.playTransition(this.viewDate, this.viewDate, true);
   }
 
   /** The date the displayed period is anchored on. */
@@ -873,8 +877,46 @@ export class WarCalendar {
   goTo(date: Date): void {
     if (!this.alive()) return;
     if (this.guarded('goto', date)) return;
+    const from = this.viewDate;
     this.viewDate = this.clampToValid(new Date(date.getFullYear(), date.getMonth(), date.getDate()));
     this.flush();
+    this.playTransition(from, this.viewDate);
+  }
+
+  private transition: Animation | undefined;
+
+  /** Slides or fades the body after a date change; `navigated` fires when it ends. */
+  private playTransition(from: Date, to: Date, viewChanged = false): void {
+    const o = this.resolved;
+    this.transition?.cancel();
+    this.transition = undefined;
+    const reduced = this.el.ownerDocument.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    const plan = calendarTransitionPlan(o.navigationTransition, o.transitionDuration, {
+      from,
+      to,
+      viewChanged,
+      rtl: this.direction() === 'rtl',
+      reducedMotion: reduced,
+      respectReducedMotion: o.respectReducedMotion,
+    });
+    const body = this.entries.get('body')?.element;
+    const done = (): void => {
+      this.transition = undefined;
+      this.emitter.emit('navigated', { from, to });
+    };
+    const moved = from.getTime() !== to.getTime() || viewChanged;
+    if (!moved) return;
+    if (plan.kind === 'none' || !body || typeof body.animate !== 'function') {
+      done();
+      return;
+    }
+    const frames: Keyframe[] =
+      plan.kind === 'fade'
+        ? [{ opacity: 0 }, { opacity: 1 }]
+        : [{ transform: `translateX(${plan.from * 24}px)`, opacity: 0.4 }, { transform: 'translateX(0)', opacity: 1 }];
+    const anim = body.animate(frames, { duration: plan.duration, easing: 'ease-out' });
+    this.transition = anim;
+    anim.addEventListener('finish', done, { once: true });
   }
 
   /** Layout of the time-grid day columns for the current options. */
@@ -1072,25 +1114,23 @@ export class WarCalendar {
   next(): void {
     if (!this.alive()) return;
     if (this.guarded('next', this.stepFrom(1))) return;
-    if (this.resolved.periodView) {
-      this.viewDate = calendarShiftPeriod(this.resolved.periodView, this.viewDate, 1, this.resolved.agendaDays, this.monthsCount());
-      this.flush();
-      return;
-    }
-    this.viewDate = this.clampToValid(shiftDate(this.viewDate, this.resolved.view, 1, this.stepDays()));
+    const from = this.viewDate;
+    this.viewDate = this.resolved.periodView
+      ? calendarShiftPeriod(this.resolved.periodView, this.viewDate, 1, this.resolved.agendaDays, this.monthsCount())
+      : this.clampToValid(shiftDate(this.viewDate, this.resolved.view, 1, this.stepDays()));
     this.flush();
+    this.playTransition(from, this.viewDate);
   }
 
   prev(): void {
     if (!this.alive()) return;
     if (this.guarded('prev', this.stepFrom(-1))) return;
-    if (this.resolved.periodView) {
-      this.viewDate = calendarShiftPeriod(this.resolved.periodView, this.viewDate, -1, this.resolved.agendaDays, this.monthsCount());
-      this.flush();
-      return;
-    }
-    this.viewDate = this.clampToValid(shiftDate(this.viewDate, this.resolved.view, -1, this.stepDays()));
+    const from = this.viewDate;
+    this.viewDate = this.resolved.periodView
+      ? calendarShiftPeriod(this.resolved.periodView, this.viewDate, -1, this.resolved.agendaDays, this.monthsCount())
+      : this.clampToValid(shiftDate(this.viewDate, this.resolved.view, -1, this.stepDays()));
     this.flush();
+    this.playTransition(from, this.viewDate);
   }
 
   getRegionElement(name: string): HTMLElement | null {

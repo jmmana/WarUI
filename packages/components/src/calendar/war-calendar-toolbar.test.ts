@@ -182,3 +182,45 @@ describe('month and year dropdowns (CALE-A08-F11, F12)', () => {
     expect(years()[0]).toBe('2033');
   });
 });
+
+describe('navigation transitions (CALE-A08-F18)', () => {
+  const stub = (matches: boolean) => {
+    const calls: { frames: Keyframe[]; duration: number }[] = [];
+    const listeners: (() => void)[] = [];
+    const cancels: number[] = [];
+    HTMLElement.prototype.animate = ((frames: Keyframe[], opts: { duration: number }) => {
+      calls.push({ frames, duration: opts.duration });
+      return { addEventListener: (_: string, f: () => void) => listeners.push(f), cancel: () => cancels.push(1) } as unknown as Animation;
+    }) as unknown as typeof HTMLElement.prototype.animate;
+    window.matchMedia = ((q: string) => ({ matches: matches && q.includes('reduce') })) as unknown as typeof window.matchMedia;
+    return { calls, listeners, cancels };
+  };
+  afterEach(() => {
+    delete (HTMLElement.prototype as { animate?: unknown }).animate;
+  });
+  it('slides in the temporal direction and fires navigated after it ends', () => {
+    const s = stub(false);
+    mount({ navigationTransition: 'slide', transitionDuration: 250 });
+    const seen: unknown[] = [];
+    cal?.on('navigated', (d) => seen.push(d));
+    cal?.next();
+    expect(s.calls.at(-1)?.duration).toBe(250);
+    expect(JSON.stringify(s.calls.at(-1)?.frames[0])).toContain('translateX(24px)');
+    expect(seen.length).toBe(0);
+    s.listeners.at(-1)?.();
+    expect(seen.length).toBe(1);
+    cal?.prev();
+    expect(JSON.stringify(s.calls.at(-1)?.frames[0])).toContain('translateX(-24px)');
+    cal?.next();
+    expect(s.cancels.length).toBeGreaterThan(0);
+  });
+  it('view changes fade and reduced motion skips the animation', () => {
+    const s = stub(false);
+    mount({ navigationTransition: 'slide' });
+    cal?.setView('week');
+    expect(s.calls.at(-1)?.frames[0]).toEqual({ opacity: 0 });
+    const r = stub(true);
+    cal?.next();
+    expect(r.calls.length).toBe(0);
+  });
+});
