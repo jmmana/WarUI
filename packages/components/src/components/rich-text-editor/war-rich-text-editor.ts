@@ -189,6 +189,7 @@ export class WarRichTextEditor extends WarElement {
       type: Boolean,
       attribute: 'fail-on-missing-migration',
     },
+    keepStoredMarks: { type: Boolean, attribute: 'keep-stored-marks' },
     toolbar: { attribute: false },
     keymap: { attribute: false },
     markOptions: { attribute: false },
@@ -260,6 +261,8 @@ export class WarRichTextEditor extends WarElement {
   declare schemaVersion: number | undefined;
   declare migrations: Record<number, WarRichTextEditorMigration> | undefined;
   declare failOnMissingMigration: boolean;
+  /** Keep marks toggled at a caret when the caret moves, instead of discarding them. */
+  declare keepStoredMarks: boolean;
   /** Toolbar items in order, for example `['bold', 'italic']`. Omit it for no toolbar. */
   declare toolbar: string[] | undefined;
   /** Shortcut overrides per command, such as `{ strike: 'Mod-Shift-s' }`. Use false to disable a binding. */
@@ -371,6 +374,7 @@ export class WarRichTextEditor extends WarElement {
     this.name = '';
     this.required = false;
     this.failOnMissingMigration = false;
+    this.keepStoredMarks = false;
     this.toolbar = undefined;
     this.keymap = undefined;
     this.markOptions = undefined;
@@ -869,6 +873,7 @@ export class WarRichTextEditor extends WarElement {
       changeDebounce: this.changeDebounce,
       coalesce: this.coalesceChanges,
       atomBackspace: this.atomBackspace,
+      keepStoredMarks: this.keepStoredMarks,
     };
   }
   #schemaCache: RichTextSchema = richTextSchema;
@@ -1104,6 +1109,7 @@ export class WarRichTextEditor extends WarElement {
       'strictMode',
       'attrPolicy',
       'clearHistoryOnExternal',
+      'keepStoredMarks',
     ] as const)
       if (changed.has(k)) {
         const key =
@@ -1578,6 +1584,14 @@ export class WarRichTextEditor extends WarElement {
   }
   isMarkActive(name: string): WarRichTextEditorMarkState {
     return isMarkActive(this.core.state, name);
+  }
+  /** The marks pending for the next typed text, or null when the caret's own marks apply. */
+  getStoredMarks(): WarRichTextEditorMark[] | null {
+    return this.core.state.storedMarks;
+  }
+  /** Sets the marks for the next typed text; null clears them. */
+  setStoredMarks(marks: WarRichTextEditorMark[] | null): boolean {
+    return this.core.dispatch(this.core.state.tr.setStoredMarks(marks), 'api');
   }
   get storedMarks(): WarRichTextEditorMark[] | null {
     return this.core.state.storedMarks;

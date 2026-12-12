@@ -99,6 +99,8 @@ export interface RichTextCoreOptions {
   commands?: RichTextCommandMap;
   atomBackspace?: 'select' | 'delete';
   appendIterationCap?: number;
+  /** Keep the pending stored marks when the caret moves (default false: they are discarded). */
+  keepStoredMarks?: boolean;
 }
 export type RichTextEventName =
   | 'transaction'
@@ -734,9 +736,10 @@ export class RichTextCore {
         'war-rich-text-editor',
         `Selection ${JSON.stringify(sel)} is not valid in the document and was moved.`,
       );
-    this.commit(this.current.tr.setSelection(fixed), origin, {
-      skipChecks: true,
-    });
+    const tr = this.current.tr.setSelection(fixed);
+    if (this.options.keepStoredMarks && this.current.storedMarks)
+      tr.setStoredMarks(this.current.storedMarks);
+    this.commit(tr, origin, { skipChecks: true });
   }
   setTextSelection(
     anchor: number,

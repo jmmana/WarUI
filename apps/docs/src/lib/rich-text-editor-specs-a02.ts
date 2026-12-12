@@ -49,4 +49,8 @@ export const richTextSpecsA02: Record<string, RichTextSpec> = {
     'Clear Formatting',
     'Clicking Clear formatting strips all marks except the preserved ones. With a collapsed caret, it clears the stored marks for the next typed text.',
   ],
+  'RICH-A02-F13': [
+    'Stored Marks at Collapsed Caret',
+    'Toggling bold and italic lights up both buttons. Typed text carries both marks. Moving the caret clears the pending marks when the reset option is on.',
+  ],
 };

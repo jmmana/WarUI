@@ -311,4 +311,21 @@ export const richTextScenariosA02: Record<string, RichTextScenario> = {
     },
     state: html,
   },
+  'RICH-A02-F13': {
+    bare: true,
+    props: {
+      toolbar: ['bold', 'italic'],
+      defaultValue: paragraphs(''),
+    },
+    actions: {
+      'Reset on caret move': (el) => {
+        el.keepStoredMarks = false;
+      },
+      'Keep on caret move': (el) => {
+        el.keepStoredMarks = true;
+      },
+    },
+    state: (el) =>
+      `stored marks: ${JSON.stringify(el.getStoredMarks())}\n${el.toHTML()}`,
+  },
 };

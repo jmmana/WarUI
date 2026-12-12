@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { setDevMode } from '../../base/dev-warn.js';
-import { doc, make, para, surface } from './rte-test-kit.js';
+import { compose, doc, make, para, surface, type } from './rte-test-kit.js';
 import { WarRichTextEditor } from './war-rich-text-editor.js';
 
 beforeEach(() => vi.useRealTimers());
@@ -970,4 +970,68 @@ test('RICH-A02-F12 with a caret it resets the stored marks for the next typed te
   // an explicit range clears without touching the selection
   expect(el.clearFormatting({ from: 8, to: 12 })).toBe(true);
   expect(el.clearFormatting({ from: 1, to: 5 })).toBe(false);
+});
+
+const empty = doc(para(''));
+
+test('RICH-A02-F13 stored marks light the buttons before typing and apply to the next inserted text', async () => {
+  const el = await make({
+    defaultValue: empty,
+    toolbar: ['bold', 'italic'],
+    platform: 'windows',
+  });
+  el.setSelection(1);
+  expect(el.getStoredMarks()).toBeNull();
+  key(el, 'b', { ctrlKey: true });
+  button(el, 'italic').click();
+  await el.updateComplete;
+  expect(
+    el
+      .getStoredMarks()
+      ?.map((m) => m.type)
+      .sort(),
+  ).toEqual(['bold', 'italic']);
+  expect(button(el, 'bold').getAttribute('aria-pressed')).toBe('true');
+  expect(button(el, 'italic').getAttribute('aria-pressed')).toBe('true');
+  type(el, 'ab');
+  expect(runs(el)).toEqual(['ab:bold,italic']);
+  // after typing, the caret keeps reporting both marks
+  expect(el.isMarkActive('bold')).toBe('all');
+  expect(el.isMarkActive('italic')).toBe('all');
+  // toggling off inside already bold text stores "no bold" for the next text
+  key(el, 'b', { ctrlKey: true });
+  expect(el.getStoredMarks()?.map((m) => m.type)).toEqual(['italic']);
+  type(el, 'c');
+  expect(runs(el)).toEqual(['ab:bold,italic', 'c:italic']);
+});
+
+test('RICH-A02-F13 moving the caret clears pending marks unless the reset is turned off', async () => {
+  const el = await make({ defaultValue: doc(para('abc')) });
+  el.setSelection(2);
+  el.toggleMark('bold');
+  expect(el.getStoredMarks()).not.toBeNull();
+  el.setSelection(3);
+  expect(el.getStoredMarks()).toBeNull();
+  el.keepStoredMarks = true;
+  await el.updateComplete;
+  el.toggleMark('bold');
+  el.setSelection(1);
+  expect(el.getStoredMarks()?.map((m) => m.type)).toEqual(['bold']);
+  type(el, 'z');
+  expect(runs(el)[0]).toBe('z:bold');
+  // setStoredMarks sets and clears them through the API
+  expect(el.setStoredMarks([{ type: 'italic' }])).toBe(true);
+  expect(button(el, 'italic')).toBeNull();
+  expect(el.isMarkActive('italic')).toBe('all');
+  el.setStoredMarks(null);
+  expect(el.isMarkActive('italic')).toBe('none');
+});
+
+test('RICH-A02-F13 composition text receives the stored marks', async () => {
+  const el = await make({ defaultValue: empty });
+  el.setSelection(1);
+  el.toggleMark('bold');
+  surface(el).dispatchEvent(new Event('compositionstart', { bubbles: true }));
+  compose(el, 'kana');
+  expect(runs(el)).toEqual(['kana:bold']);
 });
