@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CalendarLongPress, calendarAutoScrollDelta, calendarAutoScrollSpeed, calendarCheckOverlap } from './drag-rules.js';
+import { CalendarDragNavigator, CalendarLongPress, calendarConvertAllDay, calendarDragNavigateZone, calendarMiniDrop, calendarResourceDrop, calendarAutoScrollDelta, calendarAutoScrollSpeed, calendarCheckOverlap } from './drag-rules.js';
 import type { EventApi } from './events.js';
 
 const ev = (id: string, s: number, e: number, props: Record<string, unknown> = {}): EventApi =>
@@ -67,5 +67,64 @@ describe('auto-scroll (CALE-A12-F17)', () => {
     expect(calendarAutoScrollDelta(495, rect, { position: 95, max: 100 }, { edge: 50, maxSpeed: 20, active: true })).toBe(5);
     expect(calendarAutoScrollDelta(2, rect, { position: 0, max: 100 }, { edge: 50, maxSpeed: 20, active: true })).toBe(0);
     expect(calendarAutoScrollDelta(2, rect, { position: 30, max: 100 }, { edge: 50, maxSpeed: 20, active: true })).toBe(-19.2);
+  });
+});
+
+describe('drag across resources (CALE-A12-F18)', () => {
+  const multi = { ...ev('m', 9, 10), resourceIds: ['r1', 'r2'] } as EventApi;
+  it('reports old and new resource and moves only the dragged instance', () => {
+    const r = calendarResourceDrop(multi, 'r1', 'r3', { eventResourceEditable: true });
+    expect(r).toEqual({ ok: true, resourceIds: ['r2', 'r3'], oldResource: 'r1', newResource: 'r3' });
+  });
+  it('time-only when not editable, and constraints reject targets', () => {
+    expect(calendarResourceDrop(multi, 'r1', 'r3', { eventResourceEditable: false }).ok).toBe(false);
+    const c = calendarResourceDrop(multi, 'r1', 'r3', { eventResourceEditable: true, resourceConstraint: (id) => id !== 'r3' });
+    expect(c.ok).toBe(false);
+    expect(c.resourceIds).toEqual(['r1', 'r2']);
+    expect(calendarResourceDrop(multi, 'r1', 'r1', { eventResourceEditable: false }).ok).toBe(true);
+  });
+});
+
+describe('all-day conversion (CALE-A12-F19)', () => {
+  const opts = { allDayMaintainDuration: false, defaultTimedEventDuration: 60, defaultAllDayEventDuration: 1 };
+  const allDay = { start: new Date(2026, 2, 2), renderEnd: new Date(2026, 2, 4), allDay: true };
+  const timed = { start: new Date(2026, 2, 2, 9), renderEnd: new Date(2026, 2, 2, 12), allDay: false };
+  it('all-day to timed uses the default duration unless maintained', () => {
+    const drop = { start: new Date(2026, 2, 5, 14), allDay: false };
+    const a = calendarConvertAllDay(allDay, drop, opts);
+    expect([a.allDay, a.allDayChanged, a.end.getHours()]).toEqual([false, true, 15]);
+    const b = calendarConvertAllDay(allDay, drop, { ...opts, allDayMaintainDuration: true });
+    expect(b.end.getTime() - b.start.getTime()).toBe(2 * 86_400_000);
+  });
+  it('timed to all-day spans the start day or the kept duration', () => {
+    const drop = { start: new Date(2026, 2, 5, 14), allDay: true };
+    const a = calendarConvertAllDay(timed, drop, opts);
+    expect([a.start.getDate(), a.end.getDate(), a.allDayChanged]).toEqual([5, 6, true]);
+    expect(calendarConvertAllDay(timed, drop, { ...opts, allDayMaintainDuration: true }).end.getDate()).toBe(6);
+    expect(calendarConvertAllDay(timed, { start: new Date(2026, 2, 5, 10), allDay: false }, opts).allDayChanged).toBe(false);
+  });
+});
+
+describe('drag across ranges and views (CALE-A12-F20)', () => {
+  it('zones map to prev and next, mirrored in RTL', () => {
+    const rect = { left: 0, right: 500 };
+    expect(calendarDragNavigateZone(10, rect, 40)).toBe('prev');
+    expect(calendarDragNavigateZone(490, rect, 40)).toBe('next');
+    expect(calendarDragNavigateZone(250, rect, 40)).toBeNull();
+    expect(calendarDragNavigateZone(10, rect, 40, true)).toBe('next');
+  });
+  it('repeats at the delay interval while held and resets on leaving', () => {
+    const n = new CalendarDragNavigator(600);
+    expect(n.tick('next', 0)).toBeNull();
+    expect(n.tick('next', 500)).toBeNull();
+    expect(n.tick('next', 650)).toBe('next');
+    expect(n.tick('next', 900)).toBeNull();
+    expect(n.tick('next', 1300)).toBe('next');
+    expect(n.tick(null, 1400)).toBeNull();
+    expect(n.tick('prev', 1500)).toBeNull();
+  });
+  it('a mini-calendar drop keeps time of day and duration', () => {
+    const r = calendarMiniDrop(ev('a', 9, 11), new Date(2026, 5, 20));
+    expect([r.start.getDate(), r.start.getHours(), r.end.getHours()]).toEqual([20, 9, 11]);
   });
 });

@@ -162,7 +162,16 @@ export {
   type CalendarLegendItem,
 } from '../../calendar/event-display.js';
 export {
+  CalendarDragNavigator,
   CalendarLongPress,
+  calendarConvertAllDay,
+  calendarDragNavigateZone,
+  calendarMiniDrop,
+  calendarResourceDrop,
+  type CalendarAllDayConversion,
+  type CalendarAllDayConversionOptions,
+  type CalendarResourceDropOptions,
+  type CalendarResourceDropResult,
   calendarAutoScrollDelta,
   calendarAutoScrollSpeed,
   calendarCheckOverlap,
