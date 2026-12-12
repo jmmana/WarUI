@@ -97,3 +97,14 @@ export {
   type CalendarWheelModifier,
   type CalendarWheelOptions,
 } from '../../calendar/nav-gestures.js';
+export {
+  CALENDAR_EDIT_SCOPES,
+  buildCalendarScopePrompt,
+  calendarApplyScopedEdit,
+  calendarEditScopes,
+  calendarResolveEditScope,
+  type CalendarBeforeRecurringEdit,
+  type CalendarEditScope,
+  type CalendarRecurringEditPatch,
+  type CalendarScopedEditResult,
+} from '../../calendar/recurrence-ui.js';

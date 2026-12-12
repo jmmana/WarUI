@@ -1,0 +1,53 @@
+import { describe, expect, it } from 'vitest';
+import { calendarApplyScopedEdit, calendarEditScopes } from './recurrence-ui.js';
+import { calendarSeriesOccurrences, type CalendarSeries } from './rrule.js';
+
+const series: CalendarSeries = { id: 's', start: new Date(2026, 2, 2, 9), duration: 3_600_000, rrule: 'FREQ=DAILY;COUNT=5', title: 'Standup' };
+const day = (n: number) => new Date(2026, 2, n, 9);
+const titles = (list: CalendarSeries[]) =>
+  list.flatMap((s) => calendarSeriesOccurrences(s, new Date(2026, 2, 1), new Date(2026, 2, 31)).map((o) => `${o.start.getDate()}:${o.title}`));
+
+describe('edit scopes (CALE-A10-F11)', () => {
+  it('lists only allowed scopes and none for a non-recurring event', () => {
+    expect(calendarEditScopes(['this', 'all'], true)).toEqual(['this', 'all']);
+    expect(calendarEditScopes(undefined, true)).toEqual(['this', 'following', 'all']);
+    expect(calendarEditScopes(['this', 'all'], false)).toEqual([]);
+  });
+  it('cancelling or a disallowed scope changes nothing', () => {
+    expect(calendarApplyScopedEdit(series, day(3), null, { title: 'X' })).toBeNull();
+    expect(calendarApplyScopedEdit(series, day(3), 'all', { title: 'X' }, ['this'])).toBeNull();
+  });
+  it('this edits one occurrence', () => {
+    const r = calendarApplyScopedEdit(series, day(3), 'this', { title: 'Solo' });
+    expect(titles(r?.series ?? [])).toEqual(['2:Standup', '3:Solo', '4:Standup', '5:Standup', '6:Standup']);
+    expect(r?.occurrenceKey).toContain('s@');
+  });
+  it('following splits the series', () => {
+    const r = calendarApplyScopedEdit(series, day(4), 'following', { title: 'New' });
+    expect(r?.series).toHaveLength(2);
+    expect(titles(r?.series ?? [])).toEqual(['2:Standup', '3:Standup', '4:New', '5:New', '6:New']);
+  });
+  it('all edits every occurrence and shifts the start', () => {
+    const r = calendarApplyScopedEdit(series, day(3), 'all', { title: 'All', start: new Date(2026, 2, 3, 10) });
+    expect(titles(r?.series ?? [])).toEqual(['2:All', '3:All', '4:All', '5:All', '6:All']);
+    expect(r?.series[0]?.start.getHours()).toBe(10);
+  });
+});
+
+describe('scope prompt flow (CALE-A10-F11)', () => {
+  it('the prompt lists allowed scopes, chooses and cancels on Escape', async () => {
+    const { buildCalendarScopePrompt, calendarResolveEditScope } = await import('./recurrence-ui.js');
+    const chosen: string[] = [];
+    const el = buildCalendarScopePrompt(document, ['this', 'all'], { onChoose: (s) => chosen.push(s), onCancel: () => chosen.push('cancel') });
+    expect(el.querySelectorAll('[data-scope]')).toHaveLength(2);
+    (el.querySelector('[data-scope="all"]') as HTMLElement).click();
+    el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(chosen).toEqual(['all', 'cancel']);
+    const base = { seriesId: 's', occurrenceKey: 'k', patch: {}, scopes: ['this', 'all'] as const, cancel: false };
+    expect(calendarResolveEditScope({ ...base })).toBe('prompt');
+    expect(calendarResolveEditScope({ ...base, scope: 'all' })).toBe('all');
+    expect(calendarResolveEditScope({ ...base, scope: 'following' }, ['this', 'all'])).toBe('cancel');
+    expect(calendarResolveEditScope({ ...base, cancel: true })).toBe('cancel');
+    expect(calendarResolveEditScope({ ...base }, ['this'])).toBe('this');
+  });
+});
