@@ -45,8 +45,7 @@ export const pivotGridStyles = [
       white-space: nowrap;
     }
     thead th {
-      position: sticky;
-      inset-block-start: 0;
+      position: relative;
       z-index: 1;
       background: var(--_surface);
       font-weight: 600;
@@ -288,6 +287,83 @@ export const pivotGridStyles = [
       opacity: 0.6;
     }
     ${unsafeCSS(depthRules)}
+    table[data-freeze-head] thead th {
+      position: sticky;
+      inset-block-start: var(--war-pivot-sticky-top, 0);
+    }
+    table[data-sized] {
+      table-layout: fixed;
+    }
+    th[data-frozen],
+    th.corner {
+      position: sticky;
+      z-index: 2;
+      background: var(--_surface);
+    }
+    th[data-frozen='0'] {
+      inset-inline-start: var(--war-pivot-rh-0, 0);
+    }
+    th[data-frozen='1'] {
+      inset-inline-start: var(--war-pivot-rh-1, 0);
+    }
+    th[data-frozen='2'] {
+      inset-inline-start: var(--war-pivot-rh-2, 0);
+    }
+    th[data-frozen='3'] {
+      inset-inline-start: var(--war-pivot-rh-3, 0);
+    }
+    th[data-frozen='4'] {
+      inset-inline-start: var(--war-pivot-rh-4, 0);
+    }
+    th[data-frozen][data-shadow] {
+      box-shadow: 4px 0 4px -2px var(--_border);
+    }
+    thead th.corner {
+      z-index: 3;
+    }
+    table[data-wrap] .htext {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: var(--war-pivot-header-lines, 2);
+      overflow: hidden;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    table[data-wrap] thead th {
+      white-space: normal;
+    }
+    .resize-handle {
+      position: absolute;
+      inset-block: 0;
+      inset-inline-end: 0;
+      inline-size: 6px;
+      cursor: col-resize;
+    }
+    .resize-handle:focus-visible,
+    .resize-handle:hover {
+      background: var(--_accent);
+    }
+    tr[data-pinned='bottom'] > * {
+      position: sticky;
+      inset-block-end: 0;
+      background: var(--_surface);
+      z-index: 1;
+    }
+    tr[data-pinned='top'] > * {
+      position: sticky;
+      inset-block-start: 2.5rem;
+      background: var(--_surface);
+      z-index: 1;
+    }
+    table[data-repeat-style='muted'] th[data-repeated] {
+      color: var(--_muted);
+    }
+    th[data-blank] {
+      border-block-end-color: transparent;
+    }
+    table[data-view='flat'] tbody th {
+      font-weight: 400;
+    }
   `,
   forcedColors,
 ];

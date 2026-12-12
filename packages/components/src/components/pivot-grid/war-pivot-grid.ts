@@ -62,6 +62,22 @@ import type { WarPivotGridNullHandling } from './pivot-values.js';
 import { renderValueDialog } from './pivot-value-dialog.js';
 import { pivotGridStyles } from './pivot-grid-styles.js';
 import {
+  buildRowLines,
+  formAt,
+  headerColumns,
+  headerTree,
+  membersAtLevel,
+  pathOfKey,
+  type PivotHeaderCell,
+  type PivotRowLine,
+  type WarPivotGridAutoSize,
+  type WarPivotGridFieldOption,
+  type WarPivotGridHeaderTreeNode,
+  type WarPivotGridLayoutForm,
+  type WarPivotGridTotalPlacement,
+  type WarPivotGridViewMode,
+} from './pivot-view.js';
+import {
   PivotLayoutController,
   type WarPivotGridA11yOptions,
   type WarPivotGridFieldFilter,
@@ -82,6 +98,42 @@ import {
 
 export type WarPivotGridTemplateResult = TemplateResult;
 export type WarPivotGridValuesPlacement = 'columns' | 'rows';
+const LAYOUT_STATE_VERSION = 1;
+export type WarPivotGridMemberAxis = 'rows' | 'columns';
+
+/** Context passed to the header and toggle templates. */
+export interface WarPivotGridHeaderContext {
+  label: string;
+  path: string[];
+  level: number;
+  axis: WarPivotGridMemberAxis;
+  expanded: boolean;
+  expandable: boolean;
+}
+
+export type WarPivotGridHeaderTemplate = (
+  context: WarPivotGridHeaderContext,
+) => TemplateResult | string;
+
+/** The persisted layout and expansion state. */
+export interface WarPivotGridLayoutStateSnapshot {
+  version: number;
+  layoutForm: WarPivotGridLayoutForm;
+  compactIndent: number;
+  viewMode: WarPivotGridViewMode;
+  defaultExpandDepth: number;
+  expansion: {
+    rows: { path: string[]; expanded: boolean }[];
+    columns: { path: string[]; expanded: boolean }[];
+  };
+  columnWidths: Record<string, number>;
+}
+
+export interface WarPivotGridColumnResizeDetail {
+  columnKey: string;
+  oldWidth: number;
+  newWidth: number;
+}
 export type WarPivotGridExpressionValidation = PivotExprValidation;
 
 export interface WarPivotGridPivotConfig {
@@ -148,6 +200,7 @@ interface RowItem {
   node: PivotAxisNode;
   kind: 'leaf' | 'subtotal' | 'grand';
   vi: number;
+  line: PivotRowLine;
 }
 
 const ENGINE_KEYS = [
@@ -239,6 +292,57 @@ export class WarPivotGrid extends WarElement {
       type: Boolean,
     },
     allowedAggregates: { attribute: false },
+    layoutForm: { attribute: 'layout-form', reflect: true },
+    compactIndent: { attribute: 'compact-indent', type: Number },
+    compactHeaderCaption: { attribute: 'compact-header-caption' },
+    fieldHeaderCaptions: { attribute: false },
+    mergeRepeatedHeaderCells: {
+      attribute: 'merge-repeated-header-cells',
+      type: Boolean,
+    },
+    repeatItemLabels: { attribute: 'repeat-item-labels', type: Boolean },
+    repeatItemLabelsStyle: { attribute: 'repeat-item-labels-style' },
+    rowSubtotals: { attribute: 'row-subtotals' },
+    rowGrandTotal: { attribute: 'row-grand-total' },
+    pinGrandTotal: { attribute: 'pin-grand-total', type: Boolean },
+    grandTotalLabel: { attribute: 'grand-total-label' },
+    subtotalLabelFormat: { attribute: 'subtotal-label-format' },
+    columnSubtotals: { attribute: 'column-subtotals' },
+    columnGrandTotal: { attribute: 'column-grand-total' },
+    fieldOptions: { attribute: false },
+    suppressEmptyRows: { attribute: 'suppress-empty-rows', type: Boolean },
+    suppressEmptyColumns: {
+      attribute: 'suppress-empty-columns',
+      type: Boolean,
+    },
+    treatZeroAsEmpty: { attribute: 'treat-zero-as-empty', type: Boolean },
+    autoSizeColumns: { attribute: 'auto-size-columns' },
+    autoSizeOn: { attribute: false },
+    minColumnWidth: { attribute: 'min-column-width', type: Number },
+    maxColumnWidth: { attribute: 'max-column-width', type: Number },
+    resizableColumns: { attribute: 'resizable-columns', type: Boolean },
+    resizeGroupMode: { attribute: 'resize-group-mode' },
+    freezeColumnHeaders: { attribute: 'freeze-column-headers', type: Boolean },
+    stickyOffsetTop: { attribute: 'sticky-offset-top', type: Number },
+    freezeRowHeaders: { attribute: false },
+    frozenShadow: { attribute: 'frozen-shadow', type: Boolean },
+    wrapHeaderText: { attribute: 'wrap-header-text', type: Boolean },
+    headerMaxLines: { attribute: 'header-max-lines', type: Number },
+    autoHeaderHeight: { attribute: 'auto-header-height', type: Boolean },
+    viewMode: { attribute: 'view-mode', reflect: true },
+    flatIncludeTotals: { attribute: 'flat-include-totals', type: Boolean },
+    preserveExpandOnRefresh: {
+      attribute: 'preserve-expand-on-refresh',
+      type: Boolean,
+    },
+    initialExpandDepth: { attribute: 'initial-expand-depth', type: Number },
+    headerContextMenu: { attribute: 'header-context-menu', type: Boolean },
+    rowHeaderTemplate: { attribute: false },
+    columnHeaderTemplate: { attribute: false },
+    expandToggleTemplate: { attribute: false },
+    subtotalRowTemplate: { attribute: false },
+    levelMenu: { state: true },
+    widthsTick: { state: true },
     label: {},
     emptyText: { attribute: 'empty-text' },
     loading: { type: Boolean, reflect: true },
@@ -292,6 +396,52 @@ export class WarPivotGrid extends WarElement {
   declare expressionLimits: WarPivotGridExpressionLimits | undefined;
   declare allowValueFieldConfig: boolean;
   declare allowedAggregates: readonly string[] | undefined;
+  declare layoutForm: WarPivotGridLayoutForm;
+  declare compactIndent: number;
+  declare compactHeaderCaption: string | undefined;
+  declare fieldHeaderCaptions: Readonly<Record<string, string>> | undefined;
+  declare mergeRepeatedHeaderCells: boolean;
+  declare repeatItemLabels: boolean;
+  declare repeatItemLabelsStyle: 'repeat' | 'muted';
+  declare rowSubtotals: WarPivotGridTotalPlacement | undefined;
+  declare rowGrandTotal: WarPivotGridTotalPlacement;
+  declare pinGrandTotal: boolean;
+  declare grandTotalLabel: string;
+  declare subtotalLabelFormat: string;
+  declare columnSubtotals: WarPivotGridTotalPlacement | undefined;
+  declare columnGrandTotal: WarPivotGridTotalPlacement;
+  declare fieldOptions:
+    Readonly<Record<string, WarPivotGridFieldOption>> | undefined;
+  declare suppressEmptyRows: boolean;
+  declare suppressEmptyColumns: boolean;
+  declare treatZeroAsEmpty: boolean;
+  declare autoSizeColumns: WarPivotGridAutoSize;
+  declare autoSizeOn: readonly ('load' | 'expand' | 'dataChange')[] | undefined;
+  declare minColumnWidth: number;
+  declare maxColumnWidth: number;
+  declare resizableColumns: boolean;
+  declare resizeGroupMode: 'leaf' | 'proportional';
+  declare freezeColumnHeaders: boolean;
+  declare stickyOffsetTop: number;
+  declare freezeRowHeaders: boolean | number | undefined;
+  declare frozenShadow: boolean;
+  declare wrapHeaderText: boolean;
+  declare headerMaxLines: number;
+  declare autoHeaderHeight: boolean;
+  declare viewMode: WarPivotGridViewMode;
+  declare flatIncludeTotals: boolean;
+  declare preserveExpandOnRefresh: boolean;
+  declare initialExpandDepth: number | undefined;
+  declare headerContextMenu: boolean;
+  declare rowHeaderTemplate: WarPivotGridHeaderTemplate | undefined;
+  declare columnHeaderTemplate: WarPivotGridHeaderTemplate | undefined;
+  declare expandToggleTemplate: WarPivotGridHeaderTemplate | undefined;
+  declare subtotalRowTemplate: WarPivotGridHeaderTemplate | undefined;
+  /** @internal */
+  declare levelMenu:
+    { axis: WarPivotGridMemberAxis; level: number } | undefined;
+  /** @internal */
+  declare widthsTick: number;
   declare label: string;
   declare emptyText: string;
   declare loading: boolean;
@@ -331,6 +481,35 @@ export class WarPivotGrid extends WarElement {
     this.calculatedItems = [];
     this.allowValueFieldConfig = false;
     this.defaultExpandDepth = -1;
+    this.layoutForm = 'compact';
+    this.compactIndent = 16;
+    this.mergeRepeatedHeaderCells = false;
+    this.repeatItemLabels = false;
+    this.repeatItemLabelsStyle = 'repeat';
+    this.rowGrandTotal = 'bottom';
+    this.pinGrandTotal = false;
+    this.grandTotalLabel = 'Grand Total';
+    this.subtotalLabelFormat = '{label} Total';
+    this.columnGrandTotal = 'bottom';
+    this.suppressEmptyRows = false;
+    this.suppressEmptyColumns = false;
+    this.treatZeroAsEmpty = false;
+    this.autoSizeColumns = 'none';
+    this.minColumnWidth = 48;
+    this.maxColumnWidth = 480;
+    this.resizableColumns = false;
+    this.resizeGroupMode = 'leaf';
+    this.freezeColumnHeaders = true;
+    this.stickyOffsetTop = 0;
+    this.frozenShadow = false;
+    this.wrapHeaderText = false;
+    this.headerMaxLines = 2;
+    this.autoHeaderHeight = true;
+    this.viewMode = 'pivot';
+    this.flatIncludeTotals = false;
+    this.preserveExpandOnRefresh = false;
+    this.headerContextMenu = true;
+    this.widthsTick = 0;
     this.label = 'Pivot grid';
     this.emptyText = 'No data';
     this.loading = false;
@@ -341,6 +520,13 @@ export class WarPivotGrid extends WarElement {
 
   protected override willUpdate(changed: PropertyValues): void {
     if (changed.has('dataSource')) this.attachSource();
+    if (
+      changed.has('initialExpandDepth') &&
+      this.initialExpandDepth !== undefined
+    ) {
+      this.defaultExpandDepth = this.initialExpandDepth;
+      this.overrides = { rows: new Map(), columns: new Map() };
+    }
     if (
       changed.has('rows') ||
       changed.has('columns') ||
@@ -384,8 +570,10 @@ export class WarPivotGrid extends WarElement {
       !this.dataSource?.provider &&
       (data !== this.lastData || !this.engine)
     ) {
+      const refresh = this.engine !== undefined && this.lastData !== undefined;
       this.lastData = data;
       this.bind(data);
+      if (refresh) this.refreshExpansion();
     } else if (
       changed.has('rows') ||
       changed.has('columns') ||
@@ -403,7 +591,10 @@ export class WarPivotGrid extends WarElement {
   }
 
   private readonly onHostKey = (event: KeyboardEvent): void => {
-    if (event.key === 'Escape') this.layoutController.cancelDrag();
+    if (event.key === 'Escape') {
+      this.layoutController.cancelDrag();
+      this.levelMenu = undefined;
+    }
     const shortcut = this.a11y?.describeLayoutShortcut ?? 'Alt+L';
     const [mod, key] = shortcut.includes('+')
       ? shortcut.split('+')
@@ -419,6 +610,7 @@ export class WarPivotGrid extends WarElement {
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    clearTimeout(this.stateTimer);
     this.removeEventListener('keydown', this.onHostKey);
     this.layoutController.dispose();
     this.detachSource();
@@ -1422,12 +1614,44 @@ export class WarPivotGrid extends WarElement {
     );
   }
 
-  expandMember(path: readonly string[], axis?: 'rows' | 'columns'): void {
-    this.setExpanded(axis ?? this.axisOf(path), path, true);
+  /** Whether a member is expanded. */
+  isMemberExpanded(
+    axis: WarPivotGridMemberAxis,
+    path: readonly string[],
+  ): boolean {
+    return this.isExpanded(axis, path);
   }
 
-  collapseMember(path: readonly string[], axis?: 'rows' | 'columns'): void {
-    this.setExpanded(axis ?? this.axisOf(path), path, false);
+  expandMember(path: readonly string[], axis?: WarPivotGridMemberAxis): void;
+  expandMember(axis: WarPivotGridMemberAxis, path: readonly string[]): void;
+  expandMember(a: unknown, b?: unknown): void {
+    const { axis, path } = this.memberArgs(a, b);
+    this.setExpanded(axis, path, true);
+  }
+
+  collapseMember(path: readonly string[], axis?: WarPivotGridMemberAxis): void;
+  collapseMember(axis: WarPivotGridMemberAxis, path: readonly string[]): void;
+  collapseMember(a: unknown, b?: unknown): void {
+    const { axis, path } = this.memberArgs(a, b);
+    this.setExpanded(axis, path, false);
+  }
+
+  /** Flips one member without raising the cancelable user event. */
+  toggleMember(axis: WarPivotGridMemberAxis, path: readonly string[]): void {
+    this.setExpanded(axis, path, !this.isExpanded(axis, path));
+  }
+
+  private memberArgs(
+    a: unknown,
+    b: unknown,
+  ): { axis: WarPivotGridMemberAxis; path: readonly string[] } {
+    if (typeof a === 'string')
+      return {
+        axis: a as WarPivotGridMemberAxis,
+        path: (b as readonly string[]) ?? [],
+      };
+    const path = a as readonly string[];
+    return { axis: (b as WarPivotGridMemberAxis) ?? this.axisOf(path), path };
   }
 
   private setExpanded(
@@ -1437,54 +1661,156 @@ export class WarPivotGrid extends WarElement {
   ): void {
     this.overrides[axis].set(pivotPathKey(path), value);
     this.requestUpdate();
+    this.autoSizeFor('expand');
     if (this.dataSource?.provider) void this.providerLoad();
   }
 
-  expandAll(): void {
-    this.defaultExpandDepth = -1;
-    this.overrides = { rows: new Map(), columns: new Map() };
+  private tree(axis: WarPivotGridMemberAxis): PivotAxisNode | undefined {
+    return axis === 'rows' ? this.result?.rowTree : this.result?.colTree;
   }
 
-  collapseAll(): void {
-    this.defaultExpandDepth = 0;
-    this.overrides = { rows: new Map(), columns: new Map() };
+  /** Expands every member at a level (0 is the outermost). */
+  expandLevel(axis: WarPivotGridMemberAxis, levelIndex: number): void {
+    this.setLevel(axis, levelIndex, true);
+  }
+
+  /** Collapses every member at a level. */
+  collapseLevel(axis: WarPivotGridMemberAxis, levelIndex: number): void {
+    this.setLevel(axis, levelIndex, false);
+  }
+
+  private setLevel(
+    axis: WarPivotGridMemberAxis,
+    level: number,
+    expanded: boolean,
+  ): void {
+    const tree = this.tree(axis);
+    const members = tree ? membersAtLevel(tree, level) : [];
+    for (const m of members)
+      this.overrides[axis].set(pivotPathKey(m.path), expanded);
+    this.requestUpdate();
+    this.autoSizeFor('expand');
+    this.emit('level-expand-change', {
+      axis,
+      level,
+      expanded,
+      count: members.length,
+    });
+  }
+
+  expandAll(axis?: WarPivotGridMemberAxis): void {
+    this.setAll(axis, true);
+  }
+
+  collapseAll(axis?: WarPivotGridMemberAxis): void {
+    this.setAll(axis, false);
+  }
+
+  private setAll(
+    axis: WarPivotGridMemberAxis | undefined,
+    open: boolean,
+  ): void {
+    if (!axis) {
+      this.defaultExpandDepth = open ? -1 : 0;
+      this.overrides = { rows: new Map(), columns: new Map() };
+    } else {
+      const tree = this.tree(axis);
+      const walk = (n: PivotAxisNode) => {
+        for (const c of n.children) {
+          if (c.children.length)
+            this.overrides[axis].set(pivotPathKey(c.path), open);
+          walk(c);
+        }
+      };
+      if (tree) walk(tree);
+    }
+    this.requestUpdate();
+    this.autoSizeFor('expand');
+    this.emit('expand-all-change', { axis: axis ?? 'both', expanded: open });
+  }
+
+  /** Header tree of the rows, with every member and its expand state. */
+  getRowHeaderTree(): WarPivotGridHeaderTreeNode[] {
+    const t = this.result?.rowTree;
+    return t ? headerTree(t, (p) => this.isExpanded('rows', p), false) : [];
+  }
+
+  /** Header tree of the columns that are currently visible. */
+  getColumnHeaderTree(): WarPivotGridHeaderTreeNode[] {
+    const t = this.result?.colTree;
+    return t ? headerTree(t, (p) => this.isExpanded('columns', p), true) : [];
   }
 
   // --------------------------------------------------------------- render
+
+  private isEmptyValue(v: unknown): boolean {
+    return v === null || v === undefined || (this.treatZeroAsEmpty && v === 0);
+  }
+
+  private emptyAt(rowPath: string[], colPath: string[]): boolean {
+    const result = this.result;
+    const cells = result?.cells[pivotCellKey(rowPath, colPath)];
+    const n = Math.max(1, result?.values.length ?? 0);
+    for (let i = 0; i < n; i += 1)
+      if (!this.isEmptyValue(cells?.[i])) return false;
+    return true;
+  }
+
+  private colKey(c: Col): string {
+    const base =
+      c.kind === 'grand'
+        ? 'grand'
+        : `${c.node.path.join('/')}${c.kind === 'subtotal' ? '#total' : ''}`;
+    return `${base}@${c.vi}`;
+  }
 
   private colItems(): Col[] {
     const result = this.result;
     if (!result) return [];
     const tree = result.colTree;
     const out: Omit<Col, 'vi'>[] = [];
+    const fieldSub = (node: PivotAxisNode) =>
+      this.fieldOptions?.[node.level]?.subtotals;
     const walk = (
       n: PivotAxisNode,
       labels: string[],
       trail: PivotAxisNode[],
     ) => {
       for (const c of n.children) {
+        if (this.suppressEmptyColumns && this.emptyAt([], c.path)) continue;
         const l = [...labels, c.label];
         const t = [...trail, c];
         if (c.children.length && this.isExpanded('columns', c.path)) {
-          walk(c, l, t);
-          out.push({
+          const place = fieldSub(c) ?? this.columnSubtotals ?? 'bottom';
+          const sub = {
             labels: [...l, 'Total'],
             trail: t,
             node: c,
-            kind: 'subtotal',
-          });
+            kind: 'subtotal' as const,
+          };
+          if (place === 'top') out.push(sub);
+          walk(c, l, t);
+          if (place === 'bottom') out.push(sub);
         } else out.push({ labels: l, trail: t, node: c, kind: 'leaf' });
       }
     };
     walk(tree, [], []);
-    if (this.columns.length)
-      out.push({
-        labels: ['Grand Total'],
-        trail: [],
-        node: tree,
-        kind: 'grand',
-      });
-    else out.push({ labels: [], trail: [], node: tree, kind: 'grand' });
+    const grand = this.columns.length
+      ? {
+          labels: ['Grand Total'],
+          trail: [] as PivotAxisNode[],
+          node: tree,
+          kind: 'grand' as const,
+        }
+      : {
+          labels: [] as string[],
+          trail: [] as PivotAxisNode[],
+          node: tree,
+          kind: 'grand' as const,
+        };
+    const gp = this.columns.length ? this.columnGrandTotal : 'bottom';
+    if (gp === 'top') out.unshift(grand);
+    else if (gp === 'bottom') out.push(grand);
     const inRows = this.valuesPlacement === 'rows';
     const defs =
       inRows || !result.values.length
@@ -1525,25 +1851,93 @@ export class WarPivotGrid extends WarElement {
     return flat;
   }
 
+  private viewOptions() {
+    return {
+      form: this.layoutForm,
+      rowFields: this.rows,
+      fieldOptions: this.fieldOptions ?? {},
+      subtotals: this.rowSubtotals,
+      grandTotal: this.rows.length ? this.rowGrandTotal : ('bottom' as const),
+      repeatLabels: this.repeatItemLabels,
+      mergeCells: this.mergeRepeatedHeaderCells && !this.repeatItemLabels,
+      subtotalLabel: this.subtotalLabelFormat,
+      grandLabel: this.grandTotalLabel,
+      isExpanded: (p: readonly string[]) => this.isExpanded('rows', p),
+      isEmpty: this.suppressEmptyRows
+        ? (n: PivotAxisNode) => this.emptyAt(n.path, [])
+        : undefined,
+    };
+  }
+
   private rowItems(): RowItem[] {
     const result = this.result;
     if (!result) return [];
-    const out: RowItem[] = [];
-    const walk = (n: PivotAxisNode) => {
-      for (const c of n.children) {
-        const open = c.children.length > 0 && this.isExpanded('rows', c.path);
-        out.push({ node: c, kind: open ? 'subtotal' : 'leaf', vi: 0 });
-        if (open) walk(c);
-      }
-    };
-    walk(result.rowTree);
-    out.push({ node: result.rowTree, kind: 'grand', vi: 0 });
+    const lines = buildRowLines(result.rowTree, this.viewOptions());
+    const out: RowItem[] = lines.map((line) => ({
+      node: line.node,
+      kind: line.kind === 'parent' ? 'leaf' : line.kind,
+      vi: 0,
+      line,
+    }));
     if (this.valuesPlacement !== 'rows' || !result.values.length) return out;
-    return out.flatMap((r) => result.values.map((_v, vi) => ({ ...r, vi })));
+    return out.flatMap((r) =>
+      result.values.map((_v, vi) => ({
+        ...r,
+        vi,
+        line: {
+          ...r.line,
+          cells: r.line.cells.map((c) => ({ ...c, rowspan: 1 })),
+        },
+      })),
+    );
   }
 
-  private toggleMember(axis: 'rows' | 'columns', node: PivotAxisNode): void {
+  /** After the data was replaced: keep expand state of paths that still exist, or reset. */
+  private refreshExpansion(): void {
+    if (!this.preserveExpandOnRefresh) {
+      this.overrides = { rows: new Map(), columns: new Map() };
+      return;
+    }
+    const result = this.engine?.compute();
+    for (const axis of ['rows', 'columns'] as const) {
+      const tree = axis === 'rows' ? result?.rowTree : result?.colTree;
+      const exists = new Set<string>();
+      const walk = (n: PivotAxisNode) => {
+        exists.add(pivotPathKey(n.path));
+        n.children.forEach(walk);
+      };
+      if (tree) walk(tree);
+      for (const k of [...this.overrides[axis].keys()])
+        if (!exists.has(k)) this.overrides[axis].delete(k);
+    }
+  }
+
+  private rowCells(
+    r: RowItem,
+    cell: (r: RowItem, c: PivotHeaderCell, ci: number) => TemplateResult,
+  ): (TemplateResult | typeof nothing)[] {
+    const out: (TemplateResult | typeof nothing)[] = [];
+    let covered = 0;
+    r.line.cells.forEach((c, ci) => {
+      if (covered > 0) {
+        covered -= 1;
+        return;
+      }
+      if (c.rowspan === 0) return;
+      out.push(cell(r, c, ci));
+      covered = c.colspan - 1;
+    });
+    return out;
+  }
+
+  private userToggle(axis: 'rows' | 'columns', node: PivotAxisNode): void {
     const open = this.isExpanded(axis, node.path);
+    const go = this.emit(
+      'member-expand-change',
+      { axis, path: node.path, expanded: !open },
+      { cancelable: true },
+    );
+    if (!go) return;
     this.setExpanded(axis, node.path, !open);
     this.emit(open ? 'member-collapse' : 'member-expand', {
       axis,
@@ -1551,7 +1945,311 @@ export class WarPivotGrid extends WarElement {
     });
   }
 
-  protected override updated(): void {
+  // ------------------------------------------------------- widths and state
+
+  private readonly autoWidths = new Map<string, number>();
+  private readonly manualWidths = new Map<string, number>();
+  private resizing:
+    | {
+        keys: string[];
+        startX: number;
+        base: Map<string, number>;
+        moved: boolean;
+      }
+    | undefined;
+  private stateSig: string | undefined;
+  private stateTimer: ReturnType<typeof setTimeout> | undefined;
+  private autoSeen = false;
+
+  /** Rows sampled when auto-sizing; larger sets are measured on this many. */
+  static readonly autoSizeSample = 200;
+
+  private widthOf(key: string): number | undefined {
+    return this.manualWidths.get(key) ?? this.autoWidths.get(key);
+  }
+
+  private clampWidth(w: number): number {
+    return Math.min(
+      this.maxColumnWidth,
+      Math.max(this.minColumnWidth, Math.round(w)),
+    );
+  }
+
+  /** Sets the width of one column, in pixels. */
+  setColumnWidth(columnKey: string, width: number): void {
+    this.manualWidths.set(columnKey, this.clampWidth(width));
+    this.widthsTick += 1;
+  }
+
+  /** The current width of a column, if one is set. */
+  getColumnWidth(columnKey: string): number | undefined {
+    return this.widthOf(columnKey);
+  }
+
+  autoSizeAllColumns(): void {
+    this.manualWidths.clear();
+    this.measure(undefined);
+  }
+
+  autoSizeColumn(columnKey: string): void {
+    this.manualWidths.delete(columnKey);
+    this.measure(columnKey);
+  }
+
+  private autoSizeFor(trigger: 'load' | 'expand' | 'dataChange'): void {
+    if (this.autoSizeColumns === 'none') return;
+    if (
+      !(this.autoSizeOn ?? ['load', 'expand', 'dataChange']).includes(trigger)
+    )
+      return;
+    this.measure(undefined, true);
+  }
+
+  /** Character-based measure of the header and a sample of the body. */
+  private measure(only?: string, keepManual = false): void {
+    if (!this.result) return;
+    const mode =
+      this.autoSizeColumns === 'none' ? 'both' : this.autoSizeColumns;
+    const cols = this.colItems();
+    const rows = this.rowItems().slice(0, WarPivotGrid.autoSizeSample);
+    const px = (chars: number) => this.clampWidth(chars * 8 + 24);
+    const next = new Map(this.autoWidths);
+    const result = this.result;
+    for (const c of cols) {
+      const key = this.colKey(c);
+      if (only && key !== only) continue;
+      if (keepManual && this.manualWidths.has(key)) continue;
+      let chars = 0;
+      if (mode === 'header' || mode === 'both')
+        chars = Math.max(chars, ...c.labels.map((l) => l.length));
+      if (mode === 'content' || mode === 'both')
+        for (const r of rows) {
+          const vi = this.valuesPlacement === 'rows' ? r.vi : c.vi;
+          const v = result.cells[pivotCellKey(r.node.path, c.node.path)]?.[vi];
+          chars = Math.max(chars, this.fmt(v, vi).length);
+        }
+      next.set(key, px(chars));
+    }
+    const K = headerColumns(this.viewOptions());
+    for (let i = 0; i < K; i += 1) {
+      const key = `rowheader:${i}`;
+      if (only && key !== only) continue;
+      if (keepManual && this.manualWidths.has(key)) continue;
+      let chars = 0;
+      for (const r of rows) {
+        const cell = r.line.cells[i];
+        if (!cell) continue;
+        const indent =
+          formAt(this.viewOptions(), cell.depth) === 'compact'
+            ? cell.depth * 2
+            : 0;
+        chars = Math.max(chars, cell.text.length + indent + 3);
+      }
+      next.set(key, px(chars));
+    }
+    const same =
+      next.size === this.autoWidths.size &&
+      [...next].every(([k, v]) => this.autoWidths.get(k) === v);
+    if (same) return;
+    this.autoWidths.clear();
+    for (const [k, v] of next) this.autoWidths.set(k, v);
+    this.widthsTick += 1;
+  }
+
+  private beginResize(e: PointerEvent, keys: string[]): void {
+    e.preventDefault();
+    (e.currentTarget as HTMLElement | null)?.setPointerCapture?.(e.pointerId);
+    const base = new Map(keys.map((k) => [k, this.widthOf(k) ?? 120]));
+    this.resizing = { keys, startX: e.clientX, base, moved: false };
+  }
+
+  private moveResize(e: PointerEvent): void {
+    const r = this.resizing;
+    if (!r) return;
+    const dx = (e.clientX - r.startX) * (this.direction === 'rtl' ? -1 : 1);
+    r.moved = r.moved || dx !== 0;
+    this.applyResize(r.keys, r.base, dx);
+  }
+
+  private endResize(): void {
+    const r = this.resizing;
+    this.resizing = undefined;
+    if (!r?.moved) return;
+    for (const k of r.keys) {
+      const oldWidth = r.base.get(k) ?? 0;
+      const newWidth = this.widthOf(k) ?? oldWidth;
+      if (newWidth !== oldWidth)
+        this.emit('column-resize-end', { columnKey: k, oldWidth, newWidth });
+    }
+  }
+
+  private applyResize(
+    keys: string[],
+    base: Map<string, number>,
+    dx: number,
+  ): void {
+    if (keys.length === 1) {
+      const key = keys[0] as string;
+      this.changeWidth(key, (base.get(key) ?? 120) + dx, base.get(key) ?? 120);
+      return;
+    }
+    if (this.resizeGroupMode === 'leaf') {
+      const key = keys[keys.length - 1] as string;
+      this.changeWidth(key, (base.get(key) ?? 120) + dx, base.get(key) ?? 120);
+      return;
+    }
+    const total = [...base.values()].reduce((a, b) => a + b, 0) || 1;
+    const factor = Math.max(0, total + dx) / total;
+    for (const k of keys) {
+      const old = base.get(k) ?? 120;
+      this.changeWidth(k, old * factor, old);
+    }
+  }
+
+  private changeWidth(key: string, width: number, oldWidth: number): void {
+    const newWidth = this.clampWidth(width);
+    this.manualWidths.set(key, newWidth);
+    this.widthsTick += 1;
+    this.emit('column-resize', { columnKey: key, oldWidth, newWidth });
+  }
+
+  private resizeKey(e: KeyboardEvent, keys: string[]): void {
+    const step = e.shiftKey ? 50 : 10;
+    const key = keys[keys.length - 1] as string;
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      this.autoSizeColumn(key);
+      return;
+    }
+    const dir = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+    if (!dir) return;
+    e.preventDefault();
+    const sign = this.direction === 'rtl' ? -1 : 1;
+    const old = this.widthOf(key) ?? 120;
+    this.changeWidth(key, old + dir * sign * step, old);
+    this.emit('column-resize-end', {
+      columnKey: key,
+      oldWidth: old,
+      newWidth: this.widthOf(key) ?? old,
+    });
+  }
+
+  /** The layout and expansion state, ready to persist. */
+  getLayoutState(): WarPivotGridLayoutStateSnapshot {
+    const list = (axis: WarPivotGridMemberAxis) =>
+      [...this.overrides[axis]].map(([k, expanded]) => ({
+        path: pathOfKey(k),
+        expanded,
+      }));
+    return {
+      version: LAYOUT_STATE_VERSION,
+      layoutForm: this.layoutForm,
+      compactIndent: this.compactIndent,
+      viewMode: this.viewMode,
+      defaultExpandDepth: this.defaultExpandDepth,
+      expansion: { rows: list('rows'), columns: list('columns') },
+      columnWidths: Object.fromEntries(this.manualWidths),
+    };
+  }
+
+  /** Restores a state from `getLayoutState()`; unknown versions are rejected. */
+  setLayoutState(state: unknown): void {
+    const s = state as Partial<WarPivotGridLayoutStateSnapshot> & {
+      version?: unknown;
+    };
+    if (!s || typeof s !== 'object')
+      throw new Error('war-pivot-grid: layout state must be an object');
+    if (typeof s.version !== 'number' || s.version !== LAYOUT_STATE_VERSION)
+      throw new Error(
+        `war-pivot-grid: unsupported layout state version ${String(s.version)} (this build reads version ${LAYOUT_STATE_VERSION})`,
+      );
+    const known = new Set([
+      'version',
+      'layoutForm',
+      'compactIndent',
+      'viewMode',
+      'defaultExpandDepth',
+      'expansion',
+      'columnWidths',
+    ]);
+    for (const k of Object.keys(s))
+      if (!known.has(k))
+        devWarn(
+          'war-pivot-grid',
+          `ignored unknown layout state key "${k}"`,
+          true,
+        );
+    if (s.layoutForm) this.layoutForm = s.layoutForm;
+    if (typeof s.compactIndent === 'number')
+      this.compactIndent = s.compactIndent;
+    if (s.viewMode) this.viewMode = s.viewMode;
+    if (typeof s.defaultExpandDepth === 'number')
+      this.defaultExpandDepth = s.defaultExpandDepth;
+    if (s.expansion) {
+      this.overrides = { rows: new Map(), columns: new Map() };
+      for (const axis of ['rows', 'columns'] as const)
+        for (const e of s.expansion[axis] ?? [])
+          this.overrides[axis].set(pivotPathKey(e.path), !!e.expanded);
+    }
+    if (s.columnWidths) {
+      this.manualWidths.clear();
+      for (const [k, v] of Object.entries(s.columnWidths))
+        this.manualWidths.set(k, v);
+    }
+    this.widthsTick += 1;
+    this.requestUpdate();
+  }
+
+  /** Switches between the pivot and the flat view. */
+  toggleViewMode(): void {
+    const previous = this.viewMode;
+    this.viewMode = previous === 'pivot' ? 'flat' : 'pivot';
+    this.emit('view-mode-change', { previous, current: this.viewMode });
+  }
+
+  private watchState(): void {
+    const sig = JSON.stringify(this.getLayoutState());
+    if (this.stateSig === undefined) this.stateSig = sig;
+    else if (sig !== this.stateSig) {
+      this.stateSig = sig;
+      clearTimeout(this.stateTimer);
+      this.stateTimer = setTimeout(
+        () =>
+          this.emit('layout-state-change', { state: this.getLayoutState() }),
+        150,
+      );
+    }
+  }
+
+  /** Mirrors geometry options onto host custom properties (no inline styles in the template). */
+  private syncHostVars(): void {
+    const set = (k: string, v: string) => this.style.setProperty(k, v);
+    set('--war-pivot-indent', `${this.compactIndent}px`);
+    set('--war-pivot-sticky-top', `${this.stickyOffsetTop}px`);
+    set('--war-pivot-header-lines', String(this.headerMaxLines));
+    const K = headerColumns(this.viewOptions());
+    let left = 0;
+    for (let i = 0; i < K; i += 1) {
+      set(`--war-pivot-rh-${i}`, `${left}px`);
+      left += this.widthOf(`rowheader:${i}`) ?? 128;
+    }
+  }
+
+  private frozenCount(): number {
+    const K = headerColumns(this.viewOptions());
+    const f = this.freezeRowHeaders;
+    if (f === true) return K;
+    if (typeof f === 'number') return Math.max(0, Math.min(K, Math.floor(f)));
+    return 0;
+  }
+
+  protected override updated(changed: PropertyValues): void {
+    if (changed.has('result') && this.result) {
+      this.autoSizeFor(this.autoSeen ? 'dataChange' : 'load');
+      this.autoSeen = true;
+    }
+    this.syncHostVars();
+    this.watchState();
     if (this.dialogFocus && this.dialog) {
       this.dialogFocus = false;
       this.shadowRoot
@@ -1668,10 +2366,19 @@ export class WarPivotGrid extends WarElement {
     else if (this.activePreset) this.applyPreset(this.activePreset);
   }
 
-  private headerMenu(e: Event, id: string | undefined): void {
-    if (!this.allowValueFieldConfig || !id) return;
-    e.preventDefault();
-    this.openValueFieldDialog(id, e.currentTarget as Element);
+  private headerMenu(
+    e: Event,
+    id: string | undefined,
+    axis?: WarPivotGridMemberAxis,
+    level?: number,
+  ): void {
+    if (this.allowValueFieldConfig && id) {
+      e.preventDefault();
+      this.openValueFieldDialog(id, e.currentTarget as Element);
+      return;
+    }
+    if (axis !== undefined && level !== undefined)
+      this.openLevelMenu(e, axis, level);
   }
 
   private renderDialog(): TemplateResult | typeof nothing {
@@ -1723,6 +2430,190 @@ export class WarPivotGrid extends WarElement {
     });
   }
 
+  private tpl(
+    template: WarPivotGridHeaderTemplate | undefined,
+    ctx: WarPivotGridHeaderContext,
+    fallback: unknown,
+  ): unknown {
+    return template ? template(ctx) : fallback;
+  }
+
+  private openLevelMenu(
+    e: Event,
+    axis: WarPivotGridMemberAxis,
+    level: number,
+  ): void {
+    if (!this.headerContextMenu) return;
+    e.preventDefault();
+    this.levelMenu = { axis, level };
+  }
+
+  private renderLevelMenu(): TemplateResult | typeof nothing {
+    const m = this.levelMenu;
+    if (!m) return nothing;
+    const act = (open: boolean) => {
+      if (open) this.expandLevel(m.axis, m.level);
+      else this.collapseLevel(m.axis, m.level);
+      this.levelMenu = undefined;
+    };
+    return html`<div class="menu" role="menu" data-menu="level">
+      <button
+        type="button"
+        role="menuitem"
+        data-action="expand-level"
+        @click=${() => act(true)}
+      >
+        Expand level
+      </button>
+      <button
+        type="button"
+        role="menuitem"
+        data-action="collapse-level"
+        @click=${() => act(false)}
+      >
+        Collapse level
+      </button>
+    </div>`;
+  }
+
+  private renderFlat(result: WarPivotGridResult): TemplateResult {
+    const leaves = (t: PivotAxisNode, fields: number): PivotAxisNode[] => {
+      if (!fields) return [t];
+      const out: PivotAxisNode[] = [];
+      const walk = (n: PivotAxisNode) => {
+        if (!n.children.length) out.push(n);
+        else n.children.forEach(walk);
+      };
+      walk(t);
+      return out;
+    };
+    const rowLeaves = leaves(result.rowTree, this.rows.length);
+    const colLeaves = leaves(result.colTree, this.columns.length);
+    interface Flat {
+      kind: string;
+      labels: string[];
+      path: string[];
+      cpath: string[];
+    }
+    const lines: Flat[] = [];
+    const labelsOf = (root: PivotAxisNode, n: PivotAxisNode): string[] => {
+      const out: string[] = [];
+      let node = root;
+      for (const k of n.path) {
+        node = node.children.find((c) => c.key === k) as PivotAxisNode;
+        out.push(node.label);
+      }
+      return out;
+    };
+    for (const r of rowLeaves)
+      for (const c of colLeaves)
+        if (pivotCellKey(r.path, c.path) in result.cells)
+          lines.push({
+            kind: 'leaf',
+            labels: [
+              ...labelsOf(result.rowTree, r),
+              ...labelsOf(result.colTree, c),
+            ],
+            path: r.path,
+            cpath: c.path,
+          });
+    if (this.flatIncludeTotals) {
+      const walk = (n: PivotAxisNode) => {
+        for (const c of n.children)
+          if (c.children.length) {
+            lines.push({
+              kind: 'subtotal',
+              labels: [`${c.label} Total`],
+              path: c.path,
+              cpath: [],
+            });
+            walk(c);
+          }
+      };
+      walk(result.rowTree);
+      lines.push({
+        kind: 'grand',
+        labels: [this.grandTotalLabel],
+        path: [],
+        cpath: [],
+      });
+    }
+    const heads = [...this.rows, ...this.columns];
+    const vals = result.values.length
+      ? result.values
+      : [{ caption: '', id: '' }];
+    return html`<div class="scroller">
+      <table
+        role="grid"
+        data-view="flat"
+        aria-label=${this.label}
+        aria-rowcount=${lines.length + 1}
+      >
+        <thead role="rowgroup">
+          <tr role="row">
+            ${heads.map(
+              (h) =>
+                html`<th role="columnheader" scope="col">
+                  ${this.fieldHeaderCaptions?.[h] ?? h}
+                </th>`,
+            )}${vals.map(
+              (v) =>
+                html`<th role="columnheader" scope="col">${v.caption}</th>`,
+            )}
+          </tr>
+        </thead>
+        <tbody role="rowgroup">
+          ${lines.map(
+            (l) =>
+              html`<tr role="row" data-flat=${l.kind}>
+                ${heads.map((_h, i) =>
+                  l.kind === 'leaf' || i === 0
+                    ? html`<th role="rowheader" scope="row">
+                        ${l.labels[i] ?? ''}
+                      </th>`
+                    : html`<th role="rowheader" scope="row"></th>`,
+                )}${vals.map((_v, vi) => {
+                  const v = result.cells[pivotCellKey(l.path, l.cpath)]?.[vi];
+                  return html`<td
+                    role="gridcell"
+                    part="cell"
+                    ?data-empty=${v === undefined || v === null}
+                  >
+                    ${this.fmt(v, vi)}
+                  </td>`;
+                })}
+              </tr>`,
+          )}
+        </tbody>
+      </table>
+    </div>`;
+  }
+
+  private headerCaptions(): string[] {
+    const o = this.viewOptions();
+    const K = headerColumns(o);
+    const caps: string[][] = Array.from({ length: K }, () => []);
+    this.rows.forEach((f, i) => {
+      const col = Math.min(K - 1, this.columnIndexOf(i));
+      caps[col]?.push(this.fieldHeaderCaptions?.[f] ?? f);
+    });
+    return caps.map((c, i) =>
+      K === 1 && this.compactHeaderCaption !== undefined
+        ? this.compactHeaderCaption
+        : c.join(' / ') || (i === 0 ? this.rows.join(' / ') : ''),
+    );
+  }
+
+  private columnIndexOf(level: number): number {
+    const o = this.viewOptions();
+    let n = -1;
+    for (let i = 0; i <= level; i += 1) {
+      const f = formAt(o, i);
+      if (i === 0 || f !== 'compact' || formAt(o, i - 1) !== 'compact') n += 1;
+    }
+    return Math.max(0, n);
+  }
+
   private renderTable(): TemplateResult {
     const result = this.result;
     const empty =
@@ -1733,9 +2624,14 @@ export class WarPivotGrid extends WarElement {
           ${this.emptyText}
         </div>
       </div>`;
+    if (this.viewMode === 'flat') return this.renderFlat(result);
     const cols = this.colItems();
     const rows = this.rowItems();
     const depth = Math.max(1, ...cols.map((c) => c.labels.length));
+    const opts = this.viewOptions();
+    const K = headerColumns(opts);
+    const frozen = this.frozenCount();
+    const captions = this.headerCaptions();
     const headRows: TemplateResult[] = [];
     for (let d = 0; d < depth; d += 1) {
       const cells: TemplateResult[] = [];
@@ -1758,11 +2654,18 @@ export class WarPivotGrid extends WarElement {
         const ends = (cols[i] as Col).labels.length === d + 1;
         const node = c.trail[d];
         const expandable =
-          (!!node && node.children.length > 0 && c.kind !== 'subtotal') ||
-          (!!node &&
-            c.kind === 'subtotal' &&
-            d === c.trail.length - 1 &&
-            false);
+          !!node && node.children.length > 0 && c.kind !== 'subtotal';
+        const open = !!node && this.isExpanded('columns', node.path);
+        const keys = cols.slice(i, j).map((x) => this.colKey(x));
+        const ctx: WarPivotGridHeaderContext = {
+          label: c.labels[d] as string,
+          path: node?.path ?? [],
+          level: d,
+          axis: 'columns',
+          expanded: open,
+          expandable,
+        };
+        const glyph = open ? '−' : '+';
         cells.push(
           html`<th
             role="columnheader"
@@ -1770,13 +2673,14 @@ export class WarPivotGrid extends WarElement {
             scope="col"
             colspan=${span}
             rowspan=${ends ? depth - d : 1}
-            aria-expanded=${expandable && node ? String(this.isExpanded('columns', node.path)) : nothing}
+            aria-expanded=${expandable ? String(open) : nothing}
             data-value-id=${result.values[c.vi]?.id ?? nothing}
+            data-column-key=${this.colKey(c)}
             tabindex=${this.allowValueFieldConfig ? '0' : nothing}
-            @contextmenu=${(e: Event) => this.headerMenu(e, result.values[c.vi]?.id)}
+            @contextmenu=${(e: Event) => this.headerMenu(e, result.values[c.vi]?.id, 'columns', d)}
             @keydown=${(e: KeyboardEvent) => {
               if (e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey))
-                this.headerMenu(e, result.values[c.vi]?.id);
+                this.headerMenu(e, result.values[c.vi]?.id, 'columns', d);
             }}
           >
             ${
@@ -1786,13 +2690,34 @@ export class WarPivotGrid extends WarElement {
                     part="toggle"
                     type="button"
                     data-toggle="columns"
-                    aria-label=${`${this.isExpanded('columns', node.path) ? 'Collapse' : 'Expand'} ${c.labels[d]}`}
-                    @click=${() => this.toggleMember('columns', node)}
+                    aria-label=${`${open ? 'Collapse' : 'Expand'} ${c.labels[d]}`}
+                    @click=${() => this.userToggle('columns', node)}
                   >
-                    ${this.isExpanded('columns', node.path) ? '−' : '+'}
+                    ${this.tpl(this.expandToggleTemplate, ctx, glyph)}
                   </button>`
                 : nothing
-            }${c.labels[d]}
+            }<span class="htext"
+              >${node && c.kind !== 'subtotal' && c.kind !== 'grand' ? this.tpl(this.columnHeaderTemplate, ctx, c.labels[d]) : c.labels[d]}</span
+            >${
+              this.resizableColumns && (ends || span > 1)
+                ? html`<span
+                    class="resize-handle"
+                    role="separator"
+                    aria-orientation="vertical"
+                    aria-label=${`Resize ${c.labels[d]}`}
+                    aria-valuenow=${this.widthOf(keys[keys.length - 1] as string) ?? 120}
+                    aria-valuemin=${this.minColumnWidth}
+                    aria-valuemax=${this.maxColumnWidth}
+                    tabindex="0"
+                    data-resize=${keys[keys.length - 1]}
+                    @pointerdown=${(e: PointerEvent) => this.beginResize(e, keys)}
+                    @pointermove=${(e: PointerEvent) => this.moveResize(e)}
+                    @pointerup=${() => this.endResize()}
+                    @dblclick=${() => keys.forEach((k) => this.autoSizeColumn(k))}
+                    @keydown=${(e: KeyboardEvent) => this.resizeKey(e, keys)}
+                  ></span>`
+                : nothing
+            }
           </th>`,
         );
         i = j;
@@ -1801,80 +2726,158 @@ export class WarPivotGrid extends WarElement {
         html`<tr role="row">
           ${
             d === 0
-              ? html`<th role="columnheader" rowspan=${depth} class="corner">
-                    ${this.rows.join(' / ')}
-                  </th>
-                  ${
-                    this.valuesPlacement === 'rows' && result.values.length
-                      ? html`<th
-                          role="columnheader"
-                          rowspan=${depth}
-                          class="corner"
-                        >
-                          Values
-                        </th>`
-                      : nothing
-                  }`
+              ? html`${captions.map(
+                  (cap, ci) =>
+                    html`<th
+                      role="columnheader"
+                      rowspan=${depth}
+                      class="corner"
+                      data-column-key=${`rowheader:${ci}`}
+                      data-frozen=${ci < frozen ? String(ci) : nothing}
+                      ?data-shadow=${this.frozenShadow && ci === frozen - 1}
+                    >
+                      ${cap}${
+                        this.resizableColumns
+                          ? html`<span
+                              class="resize-handle"
+                              role="separator"
+                              aria-orientation="vertical"
+                              aria-label=${`Resize ${cap}`}
+                              aria-valuenow=${this.widthOf(`rowheader:${ci}`) ?? 128}
+                              tabindex="0"
+                              data-resize=${`rowheader:${ci}`}
+                              @pointerdown=${(e: PointerEvent) => this.beginResize(e, [`rowheader:${ci}`])}
+                              @pointermove=${(e: PointerEvent) => this.moveResize(e)}
+                              @pointerup=${() => this.endResize()}
+                              @dblclick=${() => this.autoSizeColumn(`rowheader:${ci}`)}
+                              @keydown=${(e: KeyboardEvent) => this.resizeKey(e, [`rowheader:${ci}`])}
+                            ></span>`
+                          : nothing
+                      }
+                    </th>`,
+                )}
+                ${
+                  this.valuesPlacement === 'rows' && result.values.length
+                    ? html`<th
+                        role="columnheader"
+                        rowspan=${depth}
+                        class="corner"
+                      >
+                        Values
+                      </th>`
+                    : nothing
+                }`
               : nothing
           }${cells}
         </tr>`,
       );
     }
-    return html`<div class="scroller">
+    const sized =
+      this.autoWidths.size > 0 || this.manualWidths.size > 0 ? '' : undefined;
+    const cell = (r: RowItem, c: PivotHeaderCell, ci: number) => {
+      const node = c.node;
+      const expandable =
+        c.toggle && !!node && node.children.length > 0 && r.kind !== 'grand';
+      const open = !!node && this.isExpanded('rows', node.path);
+      const ctx: WarPivotGridHeaderContext = {
+        label: c.text,
+        path: node?.path ?? [],
+        level: c.depth,
+        axis: 'rows',
+        expanded: open,
+        expandable,
+      };
+      const isTotal = !!node && c.text !== node.label && r.kind !== 'grand';
+      const body: unknown =
+        isTotal && this.subtotalRowTemplate
+          ? this.subtotalRowTemplate(ctx)
+          : !isTotal && node && r.kind !== 'grand' && !c.blank
+            ? this.tpl(this.rowHeaderTemplate, ctx, c.text)
+            : c.text;
+      return html`<th
+        role="rowheader"
+        part="row-header"
+        scope="row"
+        rowspan=${c.rowspan > 1 ? c.rowspan : nothing}
+        colspan=${c.colspan > 1 ? c.colspan : nothing}
+        data-depth=${
+          formAt(opts, c.depth) === 'compact' && !c.blank
+            ? Math.min(10, Math.max(0, c.depth))
+            : 0
+        }
+        data-kind=${r.kind}
+        @contextmenu=${(e: Event) => this.openLevelMenu(e, 'rows', c.depth)}
+        ?data-blank=${c.blank}
+        data-frozen=${ci < frozen ? String(ci) : nothing}
+        ?data-shadow=${this.frozenShadow && ci === frozen - 1}
+        aria-expanded=${expandable ? String(open) : nothing}
+      >
+        <span class="label"
+          >${
+            expandable && node
+              ? html`<button
+                  class="toggle"
+                  part="toggle"
+                  type="button"
+                  data-toggle="rows"
+                  aria-label=${`${open ? 'Collapse' : 'Expand'} ${node.label}`}
+                  @click=${() => this.userToggle('rows', node)}
+                >
+                  ${this.tpl(this.expandToggleTemplate, ctx, open ? '−' : '+')}
+                </button>`
+              : nothing
+          }${
+            node?.calculated && !c.blank
+              ? html`<span class="calc-mark" aria-hidden="true">ƒ</span
+                  ><span class="live">calculated item</span>`
+              : nothing
+          }${body}</span
+        >
+      </th>`;
+    };
+    return html`<div
+      class="scroller"
+      @click=${() => {
+        if (this.levelMenu) this.levelMenu = undefined;
+      }}
+    >
       <table
         role="grid"
+        data-form=${this.layoutForm}
+        data-freeze-head=${this.freezeColumnHeaders ? '' : nothing}
+        data-wrap=${this.wrapHeaderText ? '' : nothing}
+        data-fixed-header=${this.autoHeaderHeight ? nothing : ''}
+        data-sized=${sized ?? nothing}
+        data-repeat-style=${this.repeatItemLabels ? this.repeatItemLabelsStyle : nothing}
         aria-label=${this.label}
         aria-busy=${String(this.loading)}
         aria-rowcount=${rows.length + depth}
         aria-colcount=${cols.length + 1}
       >
+        <colgroup>
+          ${Array.from({ length: K }, (_u, i) => {
+            const w = this.widthOf(`rowheader:${i}`);
+            return html`<col width=${w ?? nothing} />`;
+          })}${this.valuesPlacement === 'rows' && result.values.length ? html`<col />` : nothing}${cols.map(
+            (c) => {
+              const w = this.widthOf(this.colKey(c));
+              return html`<col width=${w ?? nothing} />`;
+            },
+          )}
+        </colgroup>
         <thead role="rowgroup">
           ${headRows}
         </thead>
         <tbody role="rowgroup">
           ${rows.map((r) => {
             const node = r.node;
-            const expandable = node.children.length > 0 && r.kind !== 'grand';
             return html`<tr
               role="row"
               data-key=${pivotPathKey(node.path) || 'grand'}
+              data-kind=${r.line.kind}
+              data-pinned=${r.kind === 'grand' && this.pinGrandTotal ? this.rowGrandTotal : nothing}
             >
-              <th
-                role="rowheader"
-                part="row-header"
-                scope="row"
-                data-depth=${Math.min(10, Math.max(0, node.depth - 1))}
-                data-kind=${r.kind}
-                aria-expanded=${expandable ? String(this.isExpanded('rows', node.path)) : nothing}
-              >
-                <span class="label"
-                  >${
-                    expandable
-                      ? html`<button
-                          class="toggle"
-                          part="toggle"
-                          type="button"
-                          data-toggle="rows"
-                          aria-label=${`${this.isExpanded('rows', node.path) ? 'Collapse' : 'Expand'} ${node.label}`}
-                          @click=${() => this.toggleMember('rows', node)}
-                        >
-                          ${this.isExpanded('rows', node.path) ? '−' : '+'}
-                        </button>`
-                      : nothing
-                  }${
-                    node.calculated
-                      ? html`<span class="calc-mark" aria-hidden="true">ƒ</span
-                          ><span class="live">calculated item</span>`
-                      : nothing
-                  }${
-                    r.kind === 'grand'
-                      ? this.rows.length
-                        ? 'Grand Total'
-                        : 'Total'
-                      : node.label
-                  }</span
-                >
-              </th>
+              ${this.rowCells(r, cell)}
               ${
                 this.valuesPlacement === 'rows' && result.values.length
                   ? html`<th role="rowheader" scope="row" class="value-header">
@@ -1884,15 +2887,19 @@ export class WarPivotGrid extends WarElement {
               }${cols.map((c) => {
                 const vi = this.valuesPlacement === 'rows' ? r.vi : c.vi;
                 const key = pivotCellKey(node.path, c.node.path);
-                const v = result.cells[key]?.[vi];
-                const err = result.errors?.[key]?.[vi];
-                const state = err
-                  ? err.kind
-                  : !(key in result.cells)
-                    ? 'no-data'
-                    : v === undefined || v === null
-                      ? 'empty'
-                      : 'value';
+                const v = r.line.values ? result.cells[key]?.[vi] : undefined;
+                const err = r.line.values
+                  ? result.errors?.[key]?.[vi]
+                  : undefined;
+                const state = !r.line.values
+                  ? 'parent'
+                  : err
+                    ? err.kind
+                    : !(key in result.cells)
+                      ? 'no-data'
+                      : v === undefined || v === null
+                        ? 'empty'
+                        : 'value';
                 return html`<td
                   role="gridcell"
                   part="cell"
@@ -1900,7 +2907,7 @@ export class WarPivotGrid extends WarElement {
                   data-state=${state}
                   ?data-empty=${v === undefined || v === null}
                   aria-invalid=${err?.kind === 'error' ? 'true' : nothing}
-                  aria-description=${err ? (err.kind === 'error' ? 'Error in value' : 'Not supported') : state === 'no-data' ? `no data, ${this.describeCell(result, r, c, vi)}` : this.describeCell(result, r, c, vi)}
+                  aria-description=${!r.line.values ? nothing : err ? (err.kind === 'error' ? 'Error in value' : 'Not supported') : state === 'no-data' ? `no data, ${this.describeCell(result, r, c, vi)}` : this.describeCell(result, r, c, vi)}
                 >
                   ${err ? (err.kind === 'error' ? this.errorCellText : 'n/a') : this.fmt(v, vi)}
                 </td>`;
@@ -1909,6 +2916,7 @@ export class WarPivotGrid extends WarElement {
           })}
         </tbody>
       </table>
+      ${this.renderLevelMenu()}
     </div>`;
   }
 }

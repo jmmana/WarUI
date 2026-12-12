@@ -106,3 +106,18 @@ export {
 } from './pivot-expression.js';
 export { applyShowValuesAs as applyPivotShowValuesAs } from './pivot-show-as.js';
 export { compileCalculatedFields as compilePivotCalculatedFields } from './pivot-calc.js';
+export type {
+  WarPivotGridColumnResizeDetail,
+  WarPivotGridHeaderContext,
+  WarPivotGridHeaderTemplate,
+  WarPivotGridLayoutStateSnapshot,
+  WarPivotGridMemberAxis,
+} from './war-pivot-grid.js';
+export type {
+  WarPivotGridAutoSize,
+  WarPivotGridFieldOption,
+  WarPivotGridHeaderTreeNode,
+  WarPivotGridLayoutForm,
+  WarPivotGridTotalPlacement,
+  WarPivotGridViewMode,
+} from './pivot-view.js';

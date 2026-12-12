@@ -58,11 +58,53 @@ public partial class WarPivotGrid : IAsyncDisposable
     [Parameter] public JsonElement? ExpressionLimits { get; set; }
     [Parameter] public bool? AllowValueFieldConfig { get; set; }
     [Parameter] public JsonElement? AllowedAggregates { get; set; }
+    [Parameter] public JsonElement? LayoutForm { get; set; }
+    [Parameter] public double? CompactIndent { get; set; }
+    [Parameter] public string? CompactHeaderCaption { get; set; }
+    [Parameter] public JsonElement? FieldHeaderCaptions { get; set; }
+    [Parameter] public bool? MergeRepeatedHeaderCells { get; set; }
+    [Parameter] public bool? RepeatItemLabels { get; set; }
+    [Parameter] public string? RepeatItemLabelsStyle { get; set; }
+    [Parameter] public JsonElement? RowSubtotals { get; set; }
+    [Parameter] public JsonElement? RowGrandTotal { get; set; }
+    [Parameter] public bool? PinGrandTotal { get; set; }
+    [Parameter] public string? GrandTotalLabel { get; set; }
+    [Parameter] public string? SubtotalLabelFormat { get; set; }
+    [Parameter] public JsonElement? ColumnSubtotals { get; set; }
+    [Parameter] public JsonElement? ColumnGrandTotal { get; set; }
+    [Parameter] public JsonElement? FieldOptions { get; set; }
+    [Parameter] public bool? SuppressEmptyRows { get; set; }
+    [Parameter] public bool? SuppressEmptyColumns { get; set; }
+    [Parameter] public bool? TreatZeroAsEmpty { get; set; }
+    [Parameter] public JsonElement? AutoSizeColumns { get; set; }
+    [Parameter] public JsonElement? AutoSizeOn { get; set; }
+    [Parameter] public double? MinColumnWidth { get; set; }
+    [Parameter] public double? MaxColumnWidth { get; set; }
+    [Parameter] public bool? ResizableColumns { get; set; }
+    [Parameter] public string? ResizeGroupMode { get; set; }
+    [Parameter] public bool? FreezeColumnHeaders { get; set; }
+    [Parameter] public double? StickyOffsetTop { get; set; }
+    [Parameter] public JsonElement? FreezeRowHeaders { get; set; }
+    [Parameter] public bool? FrozenShadow { get; set; }
+    [Parameter] public bool? WrapHeaderText { get; set; }
+    [Parameter] public double? HeaderMaxLines { get; set; }
+    [Parameter] public bool? AutoHeaderHeight { get; set; }
+    [Parameter] public JsonElement? ViewMode { get; set; }
+    [Parameter] public bool? FlatIncludeTotals { get; set; }
+    [Parameter] public bool? PreserveExpandOnRefresh { get; set; }
+    [Parameter] public JsonElement? InitialExpandDepth { get; set; }
+    [Parameter] public bool? HeaderContextMenu { get; set; }
+    [Parameter] public JsonElement? RowHeaderTemplate { get; set; }
+    [Parameter] public JsonElement? ColumnHeaderTemplate { get; set; }
+    [Parameter] public JsonElement? ExpandToggleTemplate { get; set; }
+    [Parameter] public JsonElement? SubtotalRowTemplate { get; set; }
     [Parameter] public string? Label { get; set; }
     [Parameter] public string? EmptyText { get; set; }
     [Parameter] public bool? Loading { get; set; }
     [Parameter] public JsonElement? Result { get; set; }
+    [Parameter] public double? WidthsTick { get; set; }
     [Parameter] public JsonElement? LayoutController { get; set; }
+    [Parameter] public JsonElement? LevelMenu { get; set; }
     [Parameter] public JsonElement? Dialog { get; set; }
     [Parameter] public EventCallback<JsonElement> OnDataLoaded { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSchemaInferred { get; set; }
@@ -94,9 +136,34 @@ public partial class WarPivotGrid : IAsyncDisposable
         ["error-cell-text"] = ErrorCellText,
         ["numeric-mode"] = NumericMode,
         ["allow-value-field-config"] = AllowValueFieldConfig,
+        ["compact-indent"] = CompactIndent,
+        ["compact-header-caption"] = CompactHeaderCaption,
+        ["merge-repeated-header-cells"] = MergeRepeatedHeaderCells,
+        ["repeat-item-labels"] = RepeatItemLabels,
+        ["repeat-item-labels-style"] = RepeatItemLabelsStyle,
+        ["pin-grand-total"] = PinGrandTotal,
+        ["grand-total-label"] = GrandTotalLabel,
+        ["subtotal-label-format"] = SubtotalLabelFormat,
+        ["suppress-empty-rows"] = SuppressEmptyRows,
+        ["suppress-empty-columns"] = SuppressEmptyColumns,
+        ["treat-zero-as-empty"] = TreatZeroAsEmpty,
+        ["min-column-width"] = MinColumnWidth,
+        ["max-column-width"] = MaxColumnWidth,
+        ["resizable-columns"] = ResizableColumns,
+        ["resize-group-mode"] = ResizeGroupMode,
+        ["freeze-column-headers"] = FreezeColumnHeaders,
+        ["sticky-offset-top"] = StickyOffsetTop,
+        ["frozen-shadow"] = FrozenShadow,
+        ["wrap-header-text"] = WrapHeaderText,
+        ["header-max-lines"] = HeaderMaxLines,
+        ["auto-header-height"] = AutoHeaderHeight,
+        ["flat-include-totals"] = FlatIncludeTotals,
+        ["preserve-expand-on-refresh"] = PreserveExpandOnRefresh,
+        ["header-context-menu"] = HeaderContextMenu,
         ["label"] = Label,
         ["empty-text"] = EmptyText,
         ["loading"] = Loading,
+        ["widthsTick"] = WidthsTick,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -169,11 +236,53 @@ public partial class WarPivotGrid : IAsyncDisposable
             ["expressionLimits"] = ExpressionLimits,
             ["allowValueFieldConfig"] = AllowValueFieldConfig,
             ["allowedAggregates"] = AllowedAggregates,
+            ["layoutForm"] = LayoutForm,
+            ["compactIndent"] = CompactIndent,
+            ["compactHeaderCaption"] = CompactHeaderCaption,
+            ["fieldHeaderCaptions"] = FieldHeaderCaptions,
+            ["mergeRepeatedHeaderCells"] = MergeRepeatedHeaderCells,
+            ["repeatItemLabels"] = RepeatItemLabels,
+            ["repeatItemLabelsStyle"] = RepeatItemLabelsStyle,
+            ["rowSubtotals"] = RowSubtotals,
+            ["rowGrandTotal"] = RowGrandTotal,
+            ["pinGrandTotal"] = PinGrandTotal,
+            ["grandTotalLabel"] = GrandTotalLabel,
+            ["subtotalLabelFormat"] = SubtotalLabelFormat,
+            ["columnSubtotals"] = ColumnSubtotals,
+            ["columnGrandTotal"] = ColumnGrandTotal,
+            ["fieldOptions"] = FieldOptions,
+            ["suppressEmptyRows"] = SuppressEmptyRows,
+            ["suppressEmptyColumns"] = SuppressEmptyColumns,
+            ["treatZeroAsEmpty"] = TreatZeroAsEmpty,
+            ["autoSizeColumns"] = AutoSizeColumns,
+            ["autoSizeOn"] = AutoSizeOn,
+            ["minColumnWidth"] = MinColumnWidth,
+            ["maxColumnWidth"] = MaxColumnWidth,
+            ["resizableColumns"] = ResizableColumns,
+            ["resizeGroupMode"] = ResizeGroupMode,
+            ["freezeColumnHeaders"] = FreezeColumnHeaders,
+            ["stickyOffsetTop"] = StickyOffsetTop,
+            ["freezeRowHeaders"] = FreezeRowHeaders,
+            ["frozenShadow"] = FrozenShadow,
+            ["wrapHeaderText"] = WrapHeaderText,
+            ["headerMaxLines"] = HeaderMaxLines,
+            ["autoHeaderHeight"] = AutoHeaderHeight,
+            ["viewMode"] = ViewMode,
+            ["flatIncludeTotals"] = FlatIncludeTotals,
+            ["preserveExpandOnRefresh"] = PreserveExpandOnRefresh,
+            ["initialExpandDepth"] = InitialExpandDepth,
+            ["headerContextMenu"] = HeaderContextMenu,
+            ["rowHeaderTemplate"] = RowHeaderTemplate,
+            ["columnHeaderTemplate"] = ColumnHeaderTemplate,
+            ["expandToggleTemplate"] = ExpandToggleTemplate,
+            ["subtotalRowTemplate"] = SubtotalRowTemplate,
             ["label"] = Label,
             ["emptyText"] = EmptyText,
             ["loading"] = Loading,
             ["result"] = Result,
+            ["widthsTick"] = WidthsTick,
             ["layoutController"] = LayoutController,
+            ["levelMenu"] = LevelMenu,
             ["dialog"] = Dialog,
         });
     }

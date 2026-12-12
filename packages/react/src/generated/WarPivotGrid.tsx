@@ -2,6 +2,7 @@
 import '@warlockcode/warui/components/pivot-grid/war-pivot-grid';
 import type {
   WarPivotGridA11yOptions,
+  WarPivotGridAutoSize,
   WarPivotGridBlankMember,
   WarPivotGridCalculatedField,
   WarPivotGridCalculatedItem,
@@ -9,9 +10,12 @@ import type {
   WarPivotGridExpressionLimits,
   WarPivotGridField,
   WarPivotGridFieldListOptions,
+  WarPivotGridFieldOption,
   WarPivotGridGroupingBarOptions,
+  WarPivotGridHeaderTemplate,
   WarPivotGridHierarchy,
   WarPivotGridInferOptions,
+  WarPivotGridLayoutForm,
   WarPivotGridLayoutHistoryOptions,
   WarPivotGridLayoutPersistenceOptions,
   WarPivotGridLayoutPreset,
@@ -21,8 +25,10 @@ import type {
   WarPivotGridPreserveState,
   WarPivotGridRecord,
   WarPivotGridResult,
+  WarPivotGridTotalPlacement,
   WarPivotGridValue,
   WarPivotGridValuesPlacement,
+  WarPivotGridViewMode,
   WarPivotGridWorkerOptions,
 } from '@warlockcode/warui';
 import {
@@ -76,11 +82,53 @@ type NativeElement = HTMLElement & {
   expressionLimits?: WarPivotGridExpressionLimits | undefined;
   allowValueFieldConfig?: boolean;
   allowedAggregates?: readonly string[] | undefined;
+  layoutForm?: WarPivotGridLayoutForm;
+  compactIndent?: number;
+  compactHeaderCaption?: string | undefined;
+  fieldHeaderCaptions?: Readonly<Record<string, string>> | undefined;
+  mergeRepeatedHeaderCells?: boolean;
+  repeatItemLabels?: boolean;
+  repeatItemLabelsStyle?: 'repeat' | 'muted';
+  rowSubtotals?: WarPivotGridTotalPlacement | undefined;
+  rowGrandTotal?: WarPivotGridTotalPlacement;
+  pinGrandTotal?: boolean;
+  grandTotalLabel?: string;
+  subtotalLabelFormat?: string;
+  columnSubtotals?: WarPivotGridTotalPlacement | undefined;
+  columnGrandTotal?: WarPivotGridTotalPlacement;
+  fieldOptions?: Readonly<Record<string, WarPivotGridFieldOption>> | undefined;
+  suppressEmptyRows?: boolean;
+  suppressEmptyColumns?: boolean;
+  treatZeroAsEmpty?: boolean;
+  autoSizeColumns?: WarPivotGridAutoSize;
+  autoSizeOn?: readonly ('load' | 'expand' | 'dataChange')[] | undefined;
+  minColumnWidth?: number;
+  maxColumnWidth?: number;
+  resizableColumns?: boolean;
+  resizeGroupMode?: 'leaf' | 'proportional';
+  freezeColumnHeaders?: boolean;
+  stickyOffsetTop?: number;
+  freezeRowHeaders?: boolean | number | undefined;
+  frozenShadow?: boolean;
+  wrapHeaderText?: boolean;
+  headerMaxLines?: number;
+  autoHeaderHeight?: boolean;
+  viewMode?: WarPivotGridViewMode;
+  flatIncludeTotals?: boolean;
+  preserveExpandOnRefresh?: boolean;
+  initialExpandDepth?: number | undefined;
+  headerContextMenu?: boolean;
+  rowHeaderTemplate?: WarPivotGridHeaderTemplate | undefined;
+  columnHeaderTemplate?: WarPivotGridHeaderTemplate | undefined;
+  expandToggleTemplate?: WarPivotGridHeaderTemplate | undefined;
+  subtotalRowTemplate?: WarPivotGridHeaderTemplate | undefined;
   label?: string;
   emptyText?: string;
   loading?: boolean;
   result?: WarPivotGridResult | undefined;
+  widthsTick?: number;
   layoutController?: unknown;
+  levelMenu?: unknown;
   dialog?: unknown;
 };
 
@@ -127,11 +175,53 @@ export interface WarPivotGridProps extends Omit<
   | 'expressionLimits'
   | 'allowValueFieldConfig'
   | 'allowedAggregates'
+  | 'layoutForm'
+  | 'compactIndent'
+  | 'compactHeaderCaption'
+  | 'fieldHeaderCaptions'
+  | 'mergeRepeatedHeaderCells'
+  | 'repeatItemLabels'
+  | 'repeatItemLabelsStyle'
+  | 'rowSubtotals'
+  | 'rowGrandTotal'
+  | 'pinGrandTotal'
+  | 'grandTotalLabel'
+  | 'subtotalLabelFormat'
+  | 'columnSubtotals'
+  | 'columnGrandTotal'
+  | 'fieldOptions'
+  | 'suppressEmptyRows'
+  | 'suppressEmptyColumns'
+  | 'treatZeroAsEmpty'
+  | 'autoSizeColumns'
+  | 'autoSizeOn'
+  | 'minColumnWidth'
+  | 'maxColumnWidth'
+  | 'resizableColumns'
+  | 'resizeGroupMode'
+  | 'freezeColumnHeaders'
+  | 'stickyOffsetTop'
+  | 'freezeRowHeaders'
+  | 'frozenShadow'
+  | 'wrapHeaderText'
+  | 'headerMaxLines'
+  | 'autoHeaderHeight'
+  | 'viewMode'
+  | 'flatIncludeTotals'
+  | 'preserveExpandOnRefresh'
+  | 'initialExpandDepth'
+  | 'headerContextMenu'
+  | 'rowHeaderTemplate'
+  | 'columnHeaderTemplate'
+  | 'expandToggleTemplate'
+  | 'subtotalRowTemplate'
   | 'label'
   | 'emptyText'
   | 'loading'
   | 'result'
+  | 'widthsTick'
   | 'layoutController'
+  | 'levelMenu'
   | 'dialog'
   | 'onDataLoaded'
   | 'onSchemaInferred'
@@ -190,11 +280,53 @@ export interface WarPivotGridProps extends Omit<
   expressionLimits?: WarPivotGridExpressionLimits | undefined;
   allowValueFieldConfig?: boolean;
   allowedAggregates?: readonly string[] | undefined;
+  layoutForm?: WarPivotGridLayoutForm;
+  compactIndent?: number;
+  compactHeaderCaption?: string | undefined;
+  fieldHeaderCaptions?: Readonly<Record<string, string>> | undefined;
+  mergeRepeatedHeaderCells?: boolean;
+  repeatItemLabels?: boolean;
+  repeatItemLabelsStyle?: 'repeat' | 'muted';
+  rowSubtotals?: WarPivotGridTotalPlacement | undefined;
+  rowGrandTotal?: WarPivotGridTotalPlacement;
+  pinGrandTotal?: boolean;
+  grandTotalLabel?: string;
+  subtotalLabelFormat?: string;
+  columnSubtotals?: WarPivotGridTotalPlacement | undefined;
+  columnGrandTotal?: WarPivotGridTotalPlacement;
+  fieldOptions?: Readonly<Record<string, WarPivotGridFieldOption>> | undefined;
+  suppressEmptyRows?: boolean;
+  suppressEmptyColumns?: boolean;
+  treatZeroAsEmpty?: boolean;
+  autoSizeColumns?: WarPivotGridAutoSize;
+  autoSizeOn?: readonly ('load' | 'expand' | 'dataChange')[] | undefined;
+  minColumnWidth?: number;
+  maxColumnWidth?: number;
+  resizableColumns?: boolean;
+  resizeGroupMode?: 'leaf' | 'proportional';
+  freezeColumnHeaders?: boolean;
+  stickyOffsetTop?: number;
+  freezeRowHeaders?: boolean | number | undefined;
+  frozenShadow?: boolean;
+  wrapHeaderText?: boolean;
+  headerMaxLines?: number;
+  autoHeaderHeight?: boolean;
+  viewMode?: WarPivotGridViewMode;
+  flatIncludeTotals?: boolean;
+  preserveExpandOnRefresh?: boolean;
+  initialExpandDepth?: number | undefined;
+  headerContextMenu?: boolean;
+  rowHeaderTemplate?: WarPivotGridHeaderTemplate | undefined;
+  columnHeaderTemplate?: WarPivotGridHeaderTemplate | undefined;
+  expandToggleTemplate?: WarPivotGridHeaderTemplate | undefined;
+  subtotalRowTemplate?: WarPivotGridHeaderTemplate | undefined;
   label?: string;
   emptyText?: string;
   loading?: boolean;
   result?: WarPivotGridResult | undefined;
+  widthsTick?: number;
   layoutController?: unknown;
+  levelMenu?: unknown;
   dialog?: unknown;
   onDataLoaded?: (event: CustomEvent) => void;
   onSchemaInferred?: (event: CustomEvent) => void;
@@ -257,11 +389,53 @@ export const WarPivotGrid = forwardRef<HTMLElement, WarPivotGridProps>(
       expressionLimits,
       allowValueFieldConfig,
       allowedAggregates,
+      layoutForm,
+      compactIndent,
+      compactHeaderCaption,
+      fieldHeaderCaptions,
+      mergeRepeatedHeaderCells,
+      repeatItemLabels,
+      repeatItemLabelsStyle,
+      rowSubtotals,
+      rowGrandTotal,
+      pinGrandTotal,
+      grandTotalLabel,
+      subtotalLabelFormat,
+      columnSubtotals,
+      columnGrandTotal,
+      fieldOptions,
+      suppressEmptyRows,
+      suppressEmptyColumns,
+      treatZeroAsEmpty,
+      autoSizeColumns,
+      autoSizeOn,
+      minColumnWidth,
+      maxColumnWidth,
+      resizableColumns,
+      resizeGroupMode,
+      freezeColumnHeaders,
+      stickyOffsetTop,
+      freezeRowHeaders,
+      frozenShadow,
+      wrapHeaderText,
+      headerMaxLines,
+      autoHeaderHeight,
+      viewMode,
+      flatIncludeTotals,
+      preserveExpandOnRefresh,
+      initialExpandDepth,
+      headerContextMenu,
+      rowHeaderTemplate,
+      columnHeaderTemplate,
+      expandToggleTemplate,
+      subtotalRowTemplate,
       label,
       emptyText,
       loading,
       result,
+      widthsTick,
       layoutController,
+      levelMenu,
       dialog,
       onDataLoaded,
       onSchemaInferred,
@@ -337,12 +511,76 @@ export const WarPivotGrid = forwardRef<HTMLElement, WarPivotGridProps>(
         node.allowValueFieldConfig = allowValueFieldConfig;
       if (allowedAggregates !== undefined)
         node.allowedAggregates = allowedAggregates;
+      if (layoutForm !== undefined) node.layoutForm = layoutForm;
+      if (compactIndent !== undefined) node.compactIndent = compactIndent;
+      if (compactHeaderCaption !== undefined)
+        node.compactHeaderCaption = compactHeaderCaption;
+      if (fieldHeaderCaptions !== undefined)
+        node.fieldHeaderCaptions = fieldHeaderCaptions;
+      if (mergeRepeatedHeaderCells !== undefined)
+        node.mergeRepeatedHeaderCells = mergeRepeatedHeaderCells;
+      if (repeatItemLabels !== undefined)
+        node.repeatItemLabels = repeatItemLabels;
+      if (repeatItemLabelsStyle !== undefined)
+        node.repeatItemLabelsStyle = repeatItemLabelsStyle;
+      if (rowSubtotals !== undefined) node.rowSubtotals = rowSubtotals;
+      if (rowGrandTotal !== undefined) node.rowGrandTotal = rowGrandTotal;
+      if (pinGrandTotal !== undefined) node.pinGrandTotal = pinGrandTotal;
+      if (grandTotalLabel !== undefined) node.grandTotalLabel = grandTotalLabel;
+      if (subtotalLabelFormat !== undefined)
+        node.subtotalLabelFormat = subtotalLabelFormat;
+      if (columnSubtotals !== undefined) node.columnSubtotals = columnSubtotals;
+      if (columnGrandTotal !== undefined)
+        node.columnGrandTotal = columnGrandTotal;
+      if (fieldOptions !== undefined) node.fieldOptions = fieldOptions;
+      if (suppressEmptyRows !== undefined)
+        node.suppressEmptyRows = suppressEmptyRows;
+      if (suppressEmptyColumns !== undefined)
+        node.suppressEmptyColumns = suppressEmptyColumns;
+      if (treatZeroAsEmpty !== undefined)
+        node.treatZeroAsEmpty = treatZeroAsEmpty;
+      if (autoSizeColumns !== undefined) node.autoSizeColumns = autoSizeColumns;
+      if (autoSizeOn !== undefined) node.autoSizeOn = autoSizeOn;
+      if (minColumnWidth !== undefined) node.minColumnWidth = minColumnWidth;
+      if (maxColumnWidth !== undefined) node.maxColumnWidth = maxColumnWidth;
+      if (resizableColumns !== undefined)
+        node.resizableColumns = resizableColumns;
+      if (resizeGroupMode !== undefined) node.resizeGroupMode = resizeGroupMode;
+      if (freezeColumnHeaders !== undefined)
+        node.freezeColumnHeaders = freezeColumnHeaders;
+      if (stickyOffsetTop !== undefined) node.stickyOffsetTop = stickyOffsetTop;
+      if (freezeRowHeaders !== undefined)
+        node.freezeRowHeaders = freezeRowHeaders;
+      if (frozenShadow !== undefined) node.frozenShadow = frozenShadow;
+      if (wrapHeaderText !== undefined) node.wrapHeaderText = wrapHeaderText;
+      if (headerMaxLines !== undefined) node.headerMaxLines = headerMaxLines;
+      if (autoHeaderHeight !== undefined)
+        node.autoHeaderHeight = autoHeaderHeight;
+      if (viewMode !== undefined) node.viewMode = viewMode;
+      if (flatIncludeTotals !== undefined)
+        node.flatIncludeTotals = flatIncludeTotals;
+      if (preserveExpandOnRefresh !== undefined)
+        node.preserveExpandOnRefresh = preserveExpandOnRefresh;
+      if (initialExpandDepth !== undefined)
+        node.initialExpandDepth = initialExpandDepth;
+      if (headerContextMenu !== undefined)
+        node.headerContextMenu = headerContextMenu;
+      if (rowHeaderTemplate !== undefined)
+        node.rowHeaderTemplate = rowHeaderTemplate;
+      if (columnHeaderTemplate !== undefined)
+        node.columnHeaderTemplate = columnHeaderTemplate;
+      if (expandToggleTemplate !== undefined)
+        node.expandToggleTemplate = expandToggleTemplate;
+      if (subtotalRowTemplate !== undefined)
+        node.subtotalRowTemplate = subtotalRowTemplate;
       if (label !== undefined) node.label = label;
       if (emptyText !== undefined) node.emptyText = emptyText;
       if (loading !== undefined) node.loading = loading;
       if (result !== undefined) node.result = result;
+      if (widthsTick !== undefined) node.widthsTick = widthsTick;
       if (layoutController !== undefined)
         node.layoutController = layoutController;
+      if (levelMenu !== undefined) node.levelMenu = levelMenu;
       if (dialog !== undefined) node.dialog = dialog;
       const handleonDataLoaded = (event: Event) => {
         onDataLoaded?.(event as CustomEvent);

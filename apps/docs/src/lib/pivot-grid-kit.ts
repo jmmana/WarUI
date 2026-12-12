@@ -107,6 +107,13 @@ const EVENTS = [
   'war-value-field-changed',
   'war-aggregate-registered',
   'war-precision-warning',
+  'war-member-expand-change',
+  'war-level-expand-change',
+  'war-expand-all-change',
+  'war-column-resize',
+  'war-column-resize-end',
+  'war-view-mode-change',
+  'war-layout-state-change',
 ];
 
 /** One live war-pivot-grid with controls, state and an event log. */
