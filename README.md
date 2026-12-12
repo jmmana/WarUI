@@ -234,7 +234,7 @@ A feature counts as developed when its live example is on the docs portal. Run `
 | WarDivider | Layout & Surfaces | [#2569](https://github.com/jmmana/warui/issues/2569) | 108 | 108 | ██████████ 100.0% |
 | WarScrollArea | Layout & Surfaces | [#1808](https://github.com/jmmana/warui/issues/1808) | 108 | 108 | ██████████ 100.0% |
 | WarResizableBox | Layout & Surfaces | [#2233](https://github.com/jmmana/warui/issues/2233) | 107 | 101 | █████████░ 94.4% |
-| WarMasonry | Layout & Surfaces | [#1655](https://github.com/jmmana/warui/issues/1655) | 121 | 113 | █████████░ 93.4% |
+| WarMasonry | Layout & Surfaces | [#1655](https://github.com/jmmana/warui/issues/1655) | 121 | 121 | ██████████ 100.0% |
 | WarModal | Overlays & Dialogs | [#88](https://github.com/jmmana/warui/issues/88) | 132 | 132 | ██████████ 100.0% |
 | WarAlertDialog | Overlays & Dialogs | [#1735](https://github.com/jmmana/warui/issues/1735) | 108 | 108 | ██████████ 100.0% |
 | WarDrawer | Overlays & Dialogs | [#1119](https://github.com/jmmana/warui/issues/1119) | 294 | 261 | █████████░ 88.8% |
@@ -257,7 +257,7 @@ A feature counts as developed when its live example is on the docs portal. Run `
 | WarResultPage | Feedback & Indicators | [#2116](https://github.com/jmmana/warui/issues/2116) | 108 | 108 | ██████████ 100.0% |
 | WarTour | Feedback & Indicators | [#2439](https://github.com/jmmana/warui/issues/2439) | 132 | 132 | ██████████ 100.0% |
 | WarLineChart | Charts & Data Viz | [#598](https://github.com/jmmana/warui/issues/598) | 738 | 145 | ██░░░░░░░░ 19.6% |
-| WarBarChart | Charts & Data Viz | [#587](https://github.com/jmmana/warui/issues/587) | 761 | 642 | ████████░░ 84.4% |
+| WarBarChart | Charts & Data Viz | [#587](https://github.com/jmmana/warui/issues/587) | 761 | 735 | ██████████ 96.6% |
 | WarPieChart | Charts & Data Viz | [#2185](https://github.com/jmmana/warui/issues/2185) | 132 | 132 | ██████████ 100.0% |
 | WarScatterChart | Charts & Data Viz | [#2287](https://github.com/jmmana/warui/issues/2287) | 132 | 131 | ██████████ 99.2% |
 | WarRadarChart | Charts & Data Viz | [#2221](https://github.com/jmmana/warui/issues/2221) | 132 | 132 | ██████████ 100.0% |
