@@ -26,6 +26,17 @@ type NativeElement = HTMLElement & {
     ((raw: Record<string, unknown>, context: unknown) => boolean) | undefined;
   context?: unknown;
   sort?: boolean;
+  labelDir?: string | undefined;
+  autoDetectDir?: boolean;
+  fallbackLocales?: readonly string[];
+  numberingSystem?: string | undefined;
+  labelWrap?: boolean;
+  localeSeparators?: Record<string, string> | undefined;
+  searchLocale?: string | undefined;
+  searchNormalize?: ((text: string) => string) | undefined;
+  columnStyle?: Record<string, string> | undefined;
+  stateStyles?: Record<string, string> | undefined;
+  themeTransition?: boolean;
   spokenSeparator?: string;
   noResultsText?: string | undefined;
   contrastMode?: string;
@@ -168,6 +179,17 @@ export interface WarCascadingSelectProps extends Omit<
   | 'visibleWhen'
   | 'context'
   | 'sort'
+  | 'labelDir'
+  | 'autoDetectDir'
+  | 'fallbackLocales'
+  | 'numberingSystem'
+  | 'labelWrap'
+  | 'localeSeparators'
+  | 'searchLocale'
+  | 'searchNormalize'
+  | 'columnStyle'
+  | 'stateStyles'
+  | 'themeTransition'
   | 'spokenSeparator'
   | 'noResultsText'
   | 'contrastMode'
@@ -306,6 +328,17 @@ export interface WarCascadingSelectProps extends Omit<
     ((raw: Record<string, unknown>, context: unknown) => boolean) | undefined;
   context?: unknown;
   sort?: boolean;
+  labelDir?: string | undefined;
+  autoDetectDir?: boolean;
+  fallbackLocales?: readonly string[];
+  numberingSystem?: string | undefined;
+  labelWrap?: boolean;
+  localeSeparators?: Record<string, string> | undefined;
+  searchLocale?: string | undefined;
+  searchNormalize?: ((text: string) => string) | undefined;
+  columnStyle?: Record<string, string> | undefined;
+  stateStyles?: Record<string, string> | undefined;
+  themeTransition?: boolean;
   spokenSeparator?: string;
   noResultsText?: string | undefined;
   contrastMode?: string;
@@ -459,6 +492,17 @@ export const WarCascadingSelect = forwardRef<
     visibleWhen,
     context,
     sort,
+    labelDir,
+    autoDetectDir,
+    fallbackLocales,
+    numberingSystem,
+    labelWrap,
+    localeSeparators,
+    searchLocale,
+    searchNormalize,
+    columnStyle,
+    stateStyles,
+    themeTransition,
     spokenSeparator,
     noResultsText,
     contrastMode,
@@ -606,6 +650,18 @@ export const WarCascadingSelect = forwardRef<
     if (visibleWhen !== undefined) node.visibleWhen = visibleWhen;
     if (context !== undefined) node.context = context;
     if (sort !== undefined) node.sort = sort;
+    if (labelDir !== undefined) node.labelDir = labelDir;
+    if (autoDetectDir !== undefined) node.autoDetectDir = autoDetectDir;
+    if (fallbackLocales !== undefined) node.fallbackLocales = fallbackLocales;
+    if (numberingSystem !== undefined) node.numberingSystem = numberingSystem;
+    if (labelWrap !== undefined) node.labelWrap = labelWrap;
+    if (localeSeparators !== undefined)
+      node.localeSeparators = localeSeparators;
+    if (searchLocale !== undefined) node.searchLocale = searchLocale;
+    if (searchNormalize !== undefined) node.searchNormalize = searchNormalize;
+    if (columnStyle !== undefined) node.columnStyle = columnStyle;
+    if (stateStyles !== undefined) node.stateStyles = stateStyles;
+    if (themeTransition !== undefined) node.themeTransition = themeTransition;
     if (spokenSeparator !== undefined) node.spokenSeparator = spokenSeparator;
     if (noResultsText !== undefined) node.noResultsText = noResultsText;
     if (contrastMode !== undefined) node.contrastMode = contrastMode;

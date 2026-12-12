@@ -32,6 +32,17 @@ public partial class WarCascadingSelect : IAsyncDisposable
     [Parameter] public JsonElement? VisibleWhen { get; set; }
     [Parameter] public JsonElement? Context { get; set; }
     [Parameter] public bool? Sort { get; set; }
+    [Parameter] public string? LabelDir { get; set; }
+    [Parameter] public bool? AutoDetectDir { get; set; }
+    [Parameter] public JsonElement? FallbackLocales { get; set; }
+    [Parameter] public string? NumberingSystem { get; set; }
+    [Parameter] public bool? LabelWrap { get; set; }
+    [Parameter] public JsonElement? LocaleSeparators { get; set; }
+    [Parameter] public string? SearchLocale { get; set; }
+    [Parameter] public JsonElement? SearchNormalize { get; set; }
+    [Parameter] public JsonElement? ColumnStyle { get; set; }
+    [Parameter] public JsonElement? StateStyles { get; set; }
+    [Parameter] public bool? ThemeTransition { get; set; }
     [Parameter] public string? SpokenSeparator { get; set; }
     [Parameter] public string? NoResultsText { get; set; }
     [Parameter] public string? ContrastMode { get; set; }
@@ -165,6 +176,12 @@ public partial class WarCascadingSelect : IAsyncDisposable
         ["group-by"] = GroupBy,
         ["leaf-only"] = LeafOnly,
         ["sort"] = Sort,
+        ["label-dir"] = LabelDir,
+        ["auto-detect-dir"] = AutoDetectDir,
+        ["numbering-system"] = NumberingSystem,
+        ["label-wrap"] = LabelWrap,
+        ["search-locale"] = SearchLocale,
+        ["theme-transition"] = ThemeTransition,
         ["spoken-separator"] = SpokenSeparator,
         ["no-results-text"] = NoResultsText,
         ["contrast-mode"] = ContrastMode,
@@ -291,6 +308,17 @@ public partial class WarCascadingSelect : IAsyncDisposable
             ["visibleWhen"] = VisibleWhen,
             ["context"] = Context,
             ["sort"] = Sort,
+            ["labelDir"] = LabelDir,
+            ["autoDetectDir"] = AutoDetectDir,
+            ["fallbackLocales"] = FallbackLocales,
+            ["numberingSystem"] = NumberingSystem,
+            ["labelWrap"] = LabelWrap,
+            ["localeSeparators"] = LocaleSeparators,
+            ["searchLocale"] = SearchLocale,
+            ["searchNormalize"] = SearchNormalize,
+            ["columnStyle"] = ColumnStyle,
+            ["stateStyles"] = StateStyles,
+            ["themeTransition"] = ThemeTransition,
             ["spokenSeparator"] = SpokenSeparator,
             ["noResultsText"] = NoResultsText,
             ["contrastMode"] = ContrastMode,

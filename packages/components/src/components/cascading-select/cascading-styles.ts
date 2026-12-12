@@ -21,6 +21,14 @@ export const cascadingStyles = [
       min-width: 12rem;
       font-size: var(--war-cascading-font-size, 1rem);
       font-weight: var(--war-cascading-font-weight, 400);
+      font-family: var(--war-cascading-font-family, inherit);
+    }
+    :host([theme-transition]) .field,
+    :host([theme-transition]) .popup {
+      transition:
+        background-color 0.2s,
+        color 0.2s,
+        border-color 0.2s;
     }
     :host([block]) {
       display: block;
@@ -188,7 +196,8 @@ export const cascadingStyles = [
       min-width: var(--_col-width);
       max-height: var(--_max-height, 16rem);
       overflow-y: auto;
-      border-inline-end: 1px solid var(--_border);
+      border-inline-end: 1px solid
+        var(--war-cascading-column-border, var(--_border));
       background: var(--war-cascading-column-surface, transparent);
     }
     .column:last-child {
@@ -208,6 +217,9 @@ export const cascadingStyles = [
       overflow: hidden;
       text-overflow: ellipsis;
     }
+    :host([label-wrap]) .option .label {
+      white-space: normal;
+    }
     .option .desc,
     .option .badge {
       color: var(--_muted);
@@ -215,10 +227,16 @@ export const cascadingStyles = [
     }
     .option[aria-selected='true'],
     .option[data-path='true'] {
-      background: color-mix(in srgb, var(--_accent) 12%, var(--_surface));
+      background: var(
+        --war-cascading-option-selected,
+        color-mix(in srgb, var(--_accent) 12%, var(--_surface))
+      );
     }
     .option[data-active='true'] {
-      background: color-mix(in srgb, var(--_accent) 22%, var(--_surface));
+      background: var(
+        --war-cascading-option-active,
+        color-mix(in srgb, var(--_accent) 22%, var(--_surface))
+      );
     }
     .option[aria-disabled='true'] {
       opacity: 0.5;

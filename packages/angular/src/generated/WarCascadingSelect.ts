@@ -29,6 +29,17 @@ type NativeElement = HTMLElement & {
     ((raw: Record<string, unknown>, context: unknown) => boolean) | undefined;
   context?: unknown;
   sort?: boolean;
+  labelDir?: string | undefined;
+  autoDetectDir?: boolean;
+  fallbackLocales?: readonly string[];
+  numberingSystem?: string | undefined;
+  labelWrap?: boolean;
+  localeSeparators?: Record<string, string> | undefined;
+  searchLocale?: string | undefined;
+  searchNormalize?: ((text: string) => string) | undefined;
+  columnStyle?: Record<string, string> | undefined;
+  stateStyles?: Record<string, string> | undefined;
+  themeTransition?: boolean;
   spokenSeparator?: string;
   noResultsText?: string | undefined;
   contrastMode?: string;
@@ -201,6 +212,17 @@ export class WarCascadingSelect implements ControlValueAccessor {
   >();
   readonly context = input<unknown>();
   readonly sort = input<boolean>();
+  readonly labelDir = input<string | undefined>();
+  readonly autoDetectDir = input<boolean>();
+  readonly fallbackLocales = input<readonly string[]>();
+  readonly numberingSystem = input<string | undefined>();
+  readonly labelWrap = input<boolean>();
+  readonly localeSeparators = input<Record<string, string> | undefined>();
+  readonly searchLocale = input<string | undefined>();
+  readonly searchNormalize = input<((text: string) => string) | undefined>();
+  readonly columnStyle = input<Record<string, string> | undefined>();
+  readonly stateStyles = input<Record<string, string> | undefined>();
+  readonly themeTransition = input<boolean>();
   readonly spokenSeparator = input<string>();
   readonly noResultsText = input<string | undefined>();
   readonly contrastMode = input<string>();
@@ -379,6 +401,33 @@ export class WarCascadingSelect implements ControlValueAccessor {
       if (context !== undefined) control.context = context;
       const sort = this.sort();
       if (sort !== undefined) control.sort = sort;
+      const labelDir = this.labelDir();
+      if (labelDir !== undefined) control.labelDir = labelDir;
+      const autoDetectDir = this.autoDetectDir();
+      if (autoDetectDir !== undefined) control.autoDetectDir = autoDetectDir;
+      const fallbackLocales = this.fallbackLocales();
+      if (fallbackLocales !== undefined)
+        control.fallbackLocales = fallbackLocales;
+      const numberingSystem = this.numberingSystem();
+      if (numberingSystem !== undefined)
+        control.numberingSystem = numberingSystem;
+      const labelWrap = this.labelWrap();
+      if (labelWrap !== undefined) control.labelWrap = labelWrap;
+      const localeSeparators = this.localeSeparators();
+      if (localeSeparators !== undefined)
+        control.localeSeparators = localeSeparators;
+      const searchLocale = this.searchLocale();
+      if (searchLocale !== undefined) control.searchLocale = searchLocale;
+      const searchNormalize = this.searchNormalize();
+      if (searchNormalize !== undefined)
+        control.searchNormalize = searchNormalize;
+      const columnStyle = this.columnStyle();
+      if (columnStyle !== undefined) control.columnStyle = columnStyle;
+      const stateStyles = this.stateStyles();
+      if (stateStyles !== undefined) control.stateStyles = stateStyles;
+      const themeTransition = this.themeTransition();
+      if (themeTransition !== undefined)
+        control.themeTransition = themeTransition;
       const spokenSeparator = this.spokenSeparator();
       if (spokenSeparator !== undefined)
         control.spokenSeparator = spokenSeparator;

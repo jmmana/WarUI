@@ -118,6 +118,21 @@ export class WarCascadingSelect extends WarElement {
     visibleWhen: { attribute: false },
     context: { attribute: false },
     sort: { type: Boolean },
+    labelDir: { attribute: 'label-dir' },
+    autoDetectDir: { type: Boolean, attribute: 'auto-detect-dir' },
+    fallbackLocales: { attribute: false },
+    numberingSystem: { attribute: 'numbering-system' },
+    labelWrap: { type: Boolean, attribute: 'label-wrap', reflect: true },
+    localeSeparators: { attribute: false },
+    searchLocale: { attribute: 'search-locale' },
+    searchNormalize: { attribute: false },
+    columnStyle: { attribute: false },
+    stateStyles: { attribute: false },
+    themeTransition: {
+      type: Boolean,
+      attribute: 'theme-transition',
+      reflect: true,
+    },
     spokenSeparator: { attribute: 'spoken-separator' },
     noResultsText: { attribute: 'no-results-text' },
     contrastMode: { attribute: 'contrast-mode', reflect: true },
@@ -269,6 +284,17 @@ export class WarCascadingSelect extends WarElement {
     ((raw: Record<string, unknown>, context: unknown) => boolean) | undefined;
   declare context: unknown;
   declare sort: boolean;
+  declare labelDir: string | undefined;
+  declare autoDetectDir: boolean;
+  declare fallbackLocales: readonly string[];
+  declare numberingSystem: string | undefined;
+  declare labelWrap: boolean;
+  declare localeSeparators: Record<string, string> | undefined;
+  declare searchLocale: string | undefined;
+  declare searchNormalize: ((text: string) => string) | undefined;
+  declare columnStyle: Record<string, string> | undefined;
+  declare stateStyles: Record<string, string> | undefined;
+  declare themeTransition: boolean;
   declare spokenSeparator: string;
   declare noResultsText: string | undefined;
   declare contrastMode: string;
@@ -443,6 +469,7 @@ export class WarCascadingSelect extends WarElement {
         : undefined;
     this.options = [];
     this.display = 'columns';
+    this.fallbackLocales = ['en'];
     this.spokenSeparator = ', ';
     this.contrastMode = 'auto';
     this.prefetchDelay = 150;
@@ -580,7 +607,7 @@ export class WarCascadingSelect extends WarElement {
       context: this.context,
       leafOnly: this.leafOnly,
       locale: this.labelLocale ?? this.#lang(),
-      fallbackLocales: ['en'],
+      fallbackLocales: this.fallbackLocales,
       sort: this.sort,
       numericSort: this.numericSort,
     };
@@ -644,7 +671,13 @@ export class WarCascadingSelect extends WarElement {
       this.#active =
         this.#tree.roots.find((n) => !n.disabled) ?? this.#tree.roots[0];
     if (changed.has('brandColor') && this.brandColor)
-      this.#tokens['--war-cascading-accent'] = this.brandColor;
+      Object.assign(this.#tokens, this.generateTheme(this.brandColor));
+    if (changed.has('columnStyle'))
+      for (const [k, v] of Object.entries(this.columnStyle ?? {}))
+        this.#tokens[`--war-cascading-column-${k}`] = v;
+    if (changed.has('stateStyles'))
+      for (const [k, v] of Object.entries(this.stateStyles ?? {}))
+        this.#tokens[`--war-cascading-option-${k}`] = v;
   }
 
   protected override updated(changed: PropertyValues): void {
@@ -1302,7 +1335,8 @@ export class WarCascadingSelect extends WarElement {
       fuzzy: this.fuzzy,
       ...(this.resultLimit !== undefined ? { limit: this.resultLimit } : {}),
       sort: this.sortResults,
-      locale: this.#lang(),
+      locale: this.searchLocale ?? this.#lang(),
+      ...(this.searchNormalize ? { normalize: this.searchNormalize } : {}),
     };
   }
 
@@ -1625,11 +1659,48 @@ export class WarCascadingSelect extends WarElement {
 
   #say(text: string): void {
     if (!this.announce) return;
+    if (this.numberingSystem)
+      text = text.replace(/\d/g, (d) =>
+        new Intl.NumberFormat(this.#lang(), {
+          numberingSystem: this.numberingSystem,
+        }).format(Number(d)),
+      );
     this.#live = text === this.#announced ? `${text} ` : text;
     this.#announced = text;
   }
 
   // ---- theme -----------------------------------------------------------
+
+  /** Builds a token set from one seed colour using runtime colour mixing. */
+  generateTheme(seed: string): Record<string, string> {
+    return {
+      '--war-cascading-accent': seed,
+      '--war-cascading-border': `color-mix(in srgb, ${seed} 35%, var(--war-color-border))`,
+      '--war-cascading-option-active': `color-mix(in srgb, ${seed} 22%, var(--war-color-surface))`,
+      '--war-cascading-option-selected': `color-mix(in srgb, ${seed} 12%, var(--war-color-surface))`,
+    };
+  }
+
+  static readonly tokenNames: readonly string[] = [
+    '--war-cascading-surface',
+    '--war-cascading-text',
+    '--war-cascading-muted',
+    '--war-cascading-border',
+    '--war-cascading-accent',
+    '--war-cascading-on-accent',
+    '--war-cascading-danger',
+    '--war-cascading-radius',
+    '--war-cascading-target-size',
+    '--war-cascading-row-height',
+    '--war-cascading-column-width',
+    '--war-cascading-padding',
+    '--war-cascading-font-size',
+    '--war-cascading-font-weight',
+    '--war-cascading-column-surface',
+    '--war-cascading-column-border',
+    '--war-cascading-option-active',
+    '--war-cascading-option-selected',
+  ];
 
   setTheme(theme: string): void {
     const previous = this.theme;
@@ -1637,13 +1708,13 @@ export class WarCascadingSelect extends WarElement {
     this.emit('themechange', { theme, previous });
   }
   getToken(name: string): string {
+    const own = this.#tokens[name];
+    if (own !== undefined) return own;
     return (
       this.ownerDocument.defaultView
         ?.getComputedStyle(this)
         .getPropertyValue(name)
-        .trim() ??
-      this.#tokens[name] ??
-      ''
+        .trim() ?? ''
     );
   }
   setToken(name: string, value: string): void {
@@ -1686,7 +1757,11 @@ export class WarCascadingSelect extends WarElement {
     );
     if (this.displayMode === 'leaf') return labels.at(-1) ?? '';
     if (this.formatPath) return this.formatPath(labels);
-    return labels.join(this.separator === '/' ? ' / ' : ` ${this.separator} `);
+    const separator =
+      this.localeSeparators?.[this.#lang()] ??
+      this.localeSeparators?.[this.#lang().split('-')[0] ?? ''] ??
+      this.separator;
+    return labels.join(separator === '/' ? ' / ' : ` ${separator} `);
   }
 
   #renderValue(): TemplateResult {
@@ -1810,7 +1885,10 @@ export class WarCascadingSelect extends WarElement {
     >
       ${this.multiple ? html`<input type="checkbox" tabindex="-1" aria-hidden="true" .checked=${selected === 'checked'} .indeterminate=${selected === 'indeterminate'} />` : nothing}
       ${node.icon ? html`<span class="icon" aria-hidden="true">${node.icon}</span>` : nothing}
-      <span class="label" part="label"
+      <span
+        class="label"
+        part="label"
+        dir=${this.labelDir ?? (this.autoDetectDir ? 'auto' : nothing)}
         >${this.#renderLabel(node)}${node.description ? html`<span class="desc"> ${node.description}</span>` : nothing}</span
       >
       ${node.badge ? html`<span class="badge" part="badge">${node.badge}</span>` : nothing}
@@ -1999,7 +2077,7 @@ export class WarCascadingSelect extends WarElement {
       data-vertical=${this.#vertical}
       data-align=${this.#align}
       data-compact=${String(compact)}
-      style=${cssomStyle({ '--_offset': `${this.offset}px`, '--_col-width': this.columnWidth, '--_max-height': this.maxHeight ?? this.height })}
+      style=${cssomStyle({ '--_offset': `${this.offset}px`, '--_col-width': this.columnWidth === 'auto' ? 'max-content' : this.columnWidth, '--_max-height': this.maxHeight ?? this.height })}
       @keydown=${this.#onKeydown}
     >
       ${

@@ -24,6 +24,17 @@ type NativeElement = HTMLElement & {
     ((raw: Record<string, unknown>, context: unknown) => boolean) | undefined;
   context?: unknown;
   sort?: boolean;
+  labelDir?: string | undefined;
+  autoDetectDir?: boolean;
+  fallbackLocales?: readonly string[];
+  numberingSystem?: string | undefined;
+  labelWrap?: boolean;
+  localeSeparators?: Record<string, string> | undefined;
+  searchLocale?: string | undefined;
+  searchNormalize?: ((text: string) => string) | undefined;
+  columnStyle?: Record<string, string> | undefined;
+  stateStyles?: Record<string, string> | undefined;
+  themeTransition?: boolean;
   spokenSeparator?: string;
   noResultsText?: string | undefined;
   contrastMode?: string;
@@ -187,6 +198,25 @@ export const WarCascadingSelect = defineComponent({
     },
     context: { type: null as unknown as PropType<unknown> },
     sort: { type: Boolean, default: undefined },
+    labelDir: { type: null as unknown as PropType<string | undefined> },
+    autoDetectDir: { type: Boolean, default: undefined },
+    fallbackLocales: { type: null as unknown as PropType<readonly string[]> },
+    numberingSystem: { type: null as unknown as PropType<string | undefined> },
+    labelWrap: { type: Boolean, default: undefined },
+    localeSeparators: {
+      type: null as unknown as PropType<Record<string, string> | undefined>,
+    },
+    searchLocale: { type: null as unknown as PropType<string | undefined> },
+    searchNormalize: {
+      type: null as unknown as PropType<((text: string) => string) | undefined>,
+    },
+    columnStyle: {
+      type: null as unknown as PropType<Record<string, string> | undefined>,
+    },
+    stateStyles: {
+      type: null as unknown as PropType<Record<string, string> | undefined>,
+    },
+    themeTransition: { type: Boolean, default: undefined },
     spokenSeparator: String,
     noResultsText: { type: null as unknown as PropType<string | undefined> },
     contrastMode: String,
@@ -400,6 +430,26 @@ export const WarCascadingSelect = defineComponent({
           node.visibleWhen = props.visibleWhen;
         if (props.context !== undefined) node.context = props.context;
         if (props.sort !== undefined) node.sort = props.sort;
+        if (props.labelDir !== undefined) node.labelDir = props.labelDir;
+        if (props.autoDetectDir !== undefined)
+          node.autoDetectDir = props.autoDetectDir;
+        if (props.fallbackLocales !== undefined)
+          node.fallbackLocales = props.fallbackLocales;
+        if (props.numberingSystem !== undefined)
+          node.numberingSystem = props.numberingSystem;
+        if (props.labelWrap !== undefined) node.labelWrap = props.labelWrap;
+        if (props.localeSeparators !== undefined)
+          node.localeSeparators = props.localeSeparators;
+        if (props.searchLocale !== undefined)
+          node.searchLocale = props.searchLocale;
+        if (props.searchNormalize !== undefined)
+          node.searchNormalize = props.searchNormalize;
+        if (props.columnStyle !== undefined)
+          node.columnStyle = props.columnStyle;
+        if (props.stateStyles !== undefined)
+          node.stateStyles = props.stateStyles;
+        if (props.themeTransition !== undefined)
+          node.themeTransition = props.themeTransition;
         if (props.spokenSeparator !== undefined)
           node.spokenSeparator = props.spokenSeparator;
         if (props.noResultsText !== undefined)
