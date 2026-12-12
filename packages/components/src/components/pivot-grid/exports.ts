@@ -56,3 +56,29 @@ export {
   runProviderConformance,
   validatePivotPayload,
 } from './pivot-sources.js';
+export type {
+  WarPivotGridA11yOptions,
+  WarPivotGridFieldFilter,
+  WarPivotGridFieldListOptions,
+  WarPivotGridGroupingBarOptions,
+  WarPivotGridLayoutHistoryOptions,
+  WarPivotGridLayoutPersistenceOptions,
+  WarPivotGridLayoutPreset,
+  WarPivotGridMessages,
+  WarPivotGridPersistenceAdapter,
+} from './pivot-layout-ui.js';
+export { PIVOT_MESSAGES } from './pivot-layout-ui.js';
+export type {
+  WarPivotGridArea,
+  WarPivotGridLayoutResult,
+  WarPivotGridLayoutSource,
+  WarPivotGridLayoutState,
+  WarPivotGridValueItem,
+} from './pivot-layout.js';
+export { PivotLayoutModel, PIVOT_LAYOUT_VERSION } from './pivot-layout.js';
+export {
+  buildFieldTree,
+  flattenTree,
+  searchFieldTree,
+  windowRange,
+} from './pivot-field-tree.js';

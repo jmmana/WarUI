@@ -195,6 +195,8 @@ export class PivotEngine {
     computes: 0,
   };
   private collator: Intl.Collator;
+  /** Counts schema rebuilds, so callers can cache what they derive. */
+  schemaVersion = 0;
   /** How many times a calculated field ran (for dependency tests). */
   calculateRuns = 0;
   private parentChildCache = new Map<string, Map<number, Member[] | 'drop'>>();
@@ -270,6 +272,7 @@ export class PivotEngine {
         (r, i) => r && this.keyIndex.set(r[this.cfg.recordKey as string], i),
       );
     this.stage('normalize', t);
+    this.schemaVersion += 1;
     this.emitQuality();
     this.snapshot = undefined;
     this.rebuild();
@@ -1082,6 +1085,26 @@ export class PivotEngine {
       if (!options.fields) return rec;
       return Object.fromEntries(options.fields.map((f) => [f, rec[f]]));
     });
+  }
+
+  /** Every distinct member of one field, unfiltered, in sorted order. */
+  getFieldMembers(
+    field: string,
+  ): { key: string; label: string; value: unknown }[] {
+    this.live();
+    const root = this.makeRoot();
+    const members = new Map<string, Member>();
+    this.records.forEach((r, i) => {
+      if (!r) return;
+      const m = this.fieldMember(field, this.norm[i]?.[field]);
+      members.set(m.key, m);
+      this.descend(root, [m]);
+    });
+    return this.sortedChildren(root).map((n) => ({
+      key: n.member.key,
+      label: n.member.label,
+      value: n.member.raw,
+    }));
   }
 
   /** Direct children of one hierarchy path, in sorted order. */

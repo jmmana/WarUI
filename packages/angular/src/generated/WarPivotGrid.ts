@@ -9,13 +9,19 @@ import {
   viewChild,
 } from '@angular/core';
 import type {
+  WarPivotGridA11yOptions,
   WarPivotGridBlankMember,
-  WarPivotGridCubeField,
   WarPivotGridDataSource,
   WarPivotGridField,
+  WarPivotGridFieldListOptions,
+  WarPivotGridGroupingBarOptions,
   WarPivotGridHierarchy,
   WarPivotGridInferOptions,
+  WarPivotGridLayoutHistoryOptions,
+  WarPivotGridLayoutPersistenceOptions,
+  WarPivotGridLayoutPreset,
   WarPivotGridMemberFilter,
+  WarPivotGridMessages,
   WarPivotGridPreserveState,
   WarPivotGridRecord,
   WarPivotGridResult,
@@ -43,11 +49,20 @@ type NativeElement = HTMLElement & {
   worker?: WarPivotGridWorkerOptions | undefined;
   preserveState?: WarPivotGridPreserveState | undefined;
   defaultExpandDepth?: number;
+  filterFields?: readonly string[] | undefined;
+  fieldList?: WarPivotGridFieldListOptions | undefined;
+  groupingBar?: WarPivotGridGroupingBarOptions | undefined;
+  layoutPresets?: readonly WarPivotGridLayoutPreset[] | undefined;
+  activePreset?: string | undefined;
+  layoutHistory?: WarPivotGridLayoutHistoryOptions | undefined;
+  layoutPersistence?: WarPivotGridLayoutPersistenceOptions | undefined;
+  a11y?: WarPivotGridA11yOptions | undefined;
+  messages?: WarPivotGridMessages | undefined;
   label?: string;
   emptyText?: string;
   loading?: boolean;
   result?: WarPivotGridResult | undefined;
-  cubeFieldList?: WarPivotGridCubeField[];
+  layoutController?: unknown;
 };
 
 @Component({
@@ -101,11 +116,26 @@ export class WarPivotGrid {
   readonly worker = input<WarPivotGridWorkerOptions | undefined>();
   readonly preserveState = input<WarPivotGridPreserveState | undefined>();
   readonly defaultExpandDepth = input<number>();
+  readonly filterFields = input<readonly string[] | undefined>();
+  readonly fieldList = input<WarPivotGridFieldListOptions | undefined>();
+  readonly groupingBar = input<WarPivotGridGroupingBarOptions | undefined>();
+  readonly layoutPresets = input<
+    readonly WarPivotGridLayoutPreset[] | undefined
+  >();
+  readonly activePreset = input<string | undefined>();
+  readonly layoutHistory = input<
+    WarPivotGridLayoutHistoryOptions | undefined
+  >();
+  readonly layoutPersistence = input<
+    WarPivotGridLayoutPersistenceOptions | undefined
+  >();
+  readonly a11y = input<WarPivotGridA11yOptions | undefined>();
+  readonly messages = input<WarPivotGridMessages | undefined>();
   readonly label = input<string>();
   readonly emptyText = input<string>();
   readonly loading = input<boolean>();
   readonly result = input<WarPivotGridResult | undefined>();
-  readonly cubeFieldList = input<WarPivotGridCubeField[]>();
+  readonly layoutController = input<unknown>();
   readonly dataLoaded = output<CustomEvent>();
   readonly schemaInferred = output<CustomEvent>();
   readonly dataQualityIssues = output<CustomEvent>();
@@ -170,6 +200,25 @@ export class WarPivotGrid {
       const defaultExpandDepth = this.defaultExpandDepth();
       if (defaultExpandDepth !== undefined)
         control.defaultExpandDepth = defaultExpandDepth;
+      const filterFields = this.filterFields();
+      if (filterFields !== undefined) control.filterFields = filterFields;
+      const fieldList = this.fieldList();
+      if (fieldList !== undefined) control.fieldList = fieldList;
+      const groupingBar = this.groupingBar();
+      if (groupingBar !== undefined) control.groupingBar = groupingBar;
+      const layoutPresets = this.layoutPresets();
+      if (layoutPresets !== undefined) control.layoutPresets = layoutPresets;
+      const activePreset = this.activePreset();
+      if (activePreset !== undefined) control.activePreset = activePreset;
+      const layoutHistory = this.layoutHistory();
+      if (layoutHistory !== undefined) control.layoutHistory = layoutHistory;
+      const layoutPersistence = this.layoutPersistence();
+      if (layoutPersistence !== undefined)
+        control.layoutPersistence = layoutPersistence;
+      const a11y = this.a11y();
+      if (a11y !== undefined) control.a11y = a11y;
+      const messages = this.messages();
+      if (messages !== undefined) control.messages = messages;
       const label = this.label();
       if (label !== undefined) control.label = label;
       const emptyText = this.emptyText();
@@ -178,8 +227,9 @@ export class WarPivotGrid {
       if (loading !== undefined) control.loading = loading;
       const result = this.result();
       if (result !== undefined) control.result = result;
-      const cubeFieldList = this.cubeFieldList();
-      if (cubeFieldList !== undefined) control.cubeFieldList = cubeFieldList;
+      const layoutController = this.layoutController();
+      if (layoutController !== undefined)
+        control.layoutController = layoutController;
     });
   }
 

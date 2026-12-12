@@ -36,11 +36,20 @@ public partial class WarPivotGrid : IAsyncDisposable
     [Parameter] public JsonElement? Worker { get; set; }
     [Parameter] public JsonElement? PreserveState { get; set; }
     [Parameter] public double? DefaultExpandDepth { get; set; }
+    [Parameter] public JsonElement? FilterFields { get; set; }
+    [Parameter] public JsonElement? FieldList { get; set; }
+    [Parameter] public JsonElement? GroupingBar { get; set; }
+    [Parameter] public JsonElement? LayoutPresets { get; set; }
+    [Parameter] public string? ActivePreset { get; set; }
+    [Parameter] public JsonElement? LayoutHistory { get; set; }
+    [Parameter] public JsonElement? LayoutPersistence { get; set; }
+    [Parameter] public JsonElement? A11y { get; set; }
+    [Parameter] public JsonElement? Messages { get; set; }
     [Parameter] public string? Label { get; set; }
     [Parameter] public string? EmptyText { get; set; }
     [Parameter] public bool? Loading { get; set; }
     [Parameter] public JsonElement? Result { get; set; }
-    [Parameter] public JsonElement? CubeFieldList { get; set; }
+    [Parameter] public JsonElement? LayoutController { get; set; }
     [Parameter] public EventCallback<JsonElement> OnDataLoaded { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSchemaInferred { get; set; }
     [Parameter] public EventCallback<JsonElement> OnDataQualityIssues { get; set; }
@@ -65,6 +74,7 @@ public partial class WarPivotGrid : IAsyncDisposable
         ["recalc-strategy"] = RecalcStrategy,
         ["sort-locale"] = SortLocale,
         ["default-expand-depth"] = DefaultExpandDepth,
+        ["active-preset"] = ActivePreset,
         ["label"] = Label,
         ["empty-text"] = EmptyText,
         ["loading"] = Loading,
@@ -118,11 +128,20 @@ public partial class WarPivotGrid : IAsyncDisposable
             ["worker"] = Worker,
             ["preserveState"] = PreserveState,
             ["defaultExpandDepth"] = DefaultExpandDepth,
+            ["filterFields"] = FilterFields,
+            ["fieldList"] = FieldList,
+            ["groupingBar"] = GroupingBar,
+            ["layoutPresets"] = LayoutPresets,
+            ["activePreset"] = ActivePreset,
+            ["layoutHistory"] = LayoutHistory,
+            ["layoutPersistence"] = LayoutPersistence,
+            ["a11y"] = A11y,
+            ["messages"] = Messages,
             ["label"] = Label,
             ["emptyText"] = EmptyText,
             ["loading"] = Loading,
             ["result"] = Result,
-            ["cubeFieldList"] = CubeFieldList,
+            ["layoutController"] = LayoutController,
         });
     }
 

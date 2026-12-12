@@ -46,6 +46,24 @@ import {
   type WarPivotGridWorkerOptions,
 } from './pivot-sources.js';
 import { pivotGridStyles } from './pivot-grid-styles.js';
+import {
+  PivotLayoutController,
+  type WarPivotGridA11yOptions,
+  type WarPivotGridFieldFilter,
+  type WarPivotGridFieldListOptions,
+  type WarPivotGridGroupingBarOptions,
+  type WarPivotGridLayoutHistoryOptions,
+  type WarPivotGridLayoutPersistenceOptions,
+  type WarPivotGridLayoutPreset,
+  type WarPivotGridMessages,
+} from './pivot-layout-ui.js';
+import {
+  emptyLayout,
+  type WarPivotGridArea,
+  type WarPivotGridLayoutResult,
+  type WarPivotGridLayoutSource,
+  type WarPivotGridLayoutState,
+} from './pivot-layout.js';
 
 export type WarPivotGridTemplateResult = TemplateResult;
 
@@ -73,6 +91,16 @@ export interface WarPivotGridPreserveState {
   expansion?: boolean;
   filters?: boolean;
   sort?: boolean;
+}
+
+interface FieldDef {
+  name: string;
+  caption?: string;
+  displayFolder?: string;
+  allowedAreas?: readonly string[];
+  allowRemove?: boolean;
+  dataType?: string;
+  visible: boolean;
 }
 
 interface Col {
@@ -151,6 +179,15 @@ export class WarPivotGrid extends WarElement {
     worker: { attribute: false },
     preserveState: { attribute: false },
     defaultExpandDepth: { attribute: 'default-expand-depth', type: Number },
+    filterFields: { attribute: false },
+    fieldList: { attribute: false },
+    groupingBar: { attribute: false },
+    layoutPresets: { attribute: false },
+    activePreset: { attribute: 'active-preset' },
+    layoutHistory: { attribute: false },
+    layoutPersistence: { attribute: false },
+    a11y: { attribute: false },
+    messages: { attribute: false },
     label: {},
     emptyText: { attribute: 'empty-text' },
     loading: { type: Boolean, reflect: true },
@@ -177,6 +214,19 @@ export class WarPivotGrid extends WarElement {
   declare worker: WarPivotGridWorkerOptions | undefined;
   declare preserveState: WarPivotGridPreserveState | undefined;
   declare defaultExpandDepth: number;
+  declare filterFields: readonly string[] | undefined;
+  declare fieldList: WarPivotGridFieldListOptions | undefined;
+  declare groupingBar: WarPivotGridGroupingBarOptions | undefined;
+  declare layoutPresets: readonly WarPivotGridLayoutPreset[] | undefined;
+  declare activePreset: string | undefined;
+  declare layoutHistory: WarPivotGridLayoutHistoryOptions | undefined;
+  declare layoutPersistence: WarPivotGridLayoutPersistenceOptions | undefined;
+  declare a11y: WarPivotGridA11yOptions | undefined;
+  declare messages: WarPivotGridMessages | undefined;
+  /** @internal */
+  readonly fieldFilters = new Map<string, WarPivotGridFieldFilter>();
+  /** @internal */
+  readonly layoutController: PivotLayoutController;
   declare label: string;
   declare emptyText: string;
   declare loading: boolean;
@@ -198,6 +248,7 @@ export class WarPivotGrid extends WarElement {
   private seq = 0;
   private provided: readonly WarPivotGridRecord[] = [];
   /** Field list tree of the active cube. */
+  /** @internal */
   cubeFieldList: WarPivotGridCubeField[] = [];
   private activeCube: string | undefined;
 
@@ -210,12 +261,20 @@ export class WarPivotGrid extends WarElement {
     this.label = 'Pivot grid';
     this.emptyText = 'No data';
     this.loading = false;
+    this.layoutController = new PivotLayoutController(this);
   }
 
   // ------------------------------------------------------------ lifecycle
 
   protected override willUpdate(changed: PropertyValues): void {
     if (changed.has('dataSource')) this.attachSource();
+    if (
+      changed.has('rows') ||
+      changed.has('columns') ||
+      changed.has('values') ||
+      changed.has('filterFields')
+    )
+      this.syncModel();
     const key = ENGINE_KEYS.map((k) =>
       k === 'fields' || k === 'hierarchies'
         ? String(
@@ -256,8 +315,25 @@ export class WarPivotGrid extends WarElement {
     this.setAttribute('aria-busy', String(this.loading));
   }
 
+  private readonly onHostKey = (event: KeyboardEvent): void => {
+    if (event.key === 'Escape') this.layoutController.cancelDrag();
+    const shortcut = this.a11y?.describeLayoutShortcut ?? 'Alt+L';
+    const [mod, key] = shortcut.includes('+')
+      ? shortcut.split('+')
+      : ['', shortcut];
+    if (
+      event.key.toLowerCase() === key?.toLowerCase() &&
+      (!mod || event[`${mod.toLowerCase()}Key` as 'altKey'])
+    ) {
+      event.preventDefault();
+      this.layoutController.announce(this.describeLayout());
+    }
+  };
+
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    this.removeEventListener('keydown', this.onHostKey);
+    this.layoutController.dispose();
     this.detachSource();
     this.workerClient?.dispose();
     this.engine?.dispose();
@@ -268,6 +344,8 @@ export class WarPivotGrid extends WarElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
+    this.addEventListener('keydown', this.onHostKey);
+    if (this.layoutPersistence?.enabled) void this.layoutController.restore();
     if (this.hasUpdated && this.dataSource) this.attachSource();
   }
 
@@ -281,12 +359,255 @@ export class WarPivotGrid extends WarElement {
   }
 
   private currentLayout(): WarPivotGridLayout {
+    const filters: Record<string, WarPivotGridMemberFilter> = {
+      ...this.filters,
+    };
+    for (const [field, f] of this.fieldFilters)
+      filters[field] =
+        f.type === 'include' ? { include: f.values } : { exclude: f.values };
     return {
       rows: this.rows,
       columns: this.columns,
       values: this.values,
-      ...(this.filters ? { filters: this.filters } : {}),
+      ...(Object.keys(filters).length ? { filters } : {}),
     };
+  }
+
+  // ----------------------------------------------------- layout controller
+
+  /** Schema fields with their rules, for the layout surfaces. */
+  private defsCache:
+    | {
+        fields: unknown;
+        engine: unknown;
+        version: number;
+        list: FieldDef[];
+        map: Map<string, FieldDef>;
+      }
+    | undefined;
+
+  private defs(): NonNullable<WarPivotGrid['defsCache']> {
+    const version = this.engine?.schemaVersion ?? 0;
+    const c = this.defsCache;
+    if (
+      c &&
+      c.fields === this.fields &&
+      c.engine === this.engine &&
+      c.version === version
+    )
+      return c;
+    const defs = new Map((this.fields ?? []).map((f) => [f.name, f]));
+    const schema = this.engine?.getInferredSchema() ?? {};
+    const names = [...new Set([...Object.keys(schema), ...defs.keys()])];
+    const list = names.map((name): FieldDef => {
+      const d = defs.get(name);
+      return {
+        name,
+        ...(d?.caption ? { caption: d.caption } : {}),
+        ...(d?.displayFolder ? { displayFolder: d.displayFolder } : {}),
+        ...(d?.allowedAreas ? { allowedAreas: d.allowedAreas } : {}),
+        ...(d?.allowRemove === undefined ? {} : { allowRemove: d.allowRemove }),
+        ...(schema[name] ? { dataType: schema[name].type } : {}),
+        visible: d?.visible !== false,
+      };
+    });
+    return (this.defsCache = {
+      fields: this.fields,
+      engine: this.engine,
+      version,
+      list,
+      map: new Map(list.map((f) => [f.name, f])),
+    });
+  }
+
+  /** Schema fields with their rules, for the layout surfaces. */
+  /** @internal */
+  get fieldDefs(): FieldDef[] {
+    return this.defs().list;
+  }
+
+  /** @internal */
+  get fieldDefMap(): Map<string, FieldDef> {
+    return this.defs().map;
+  }
+
+  /** Applies the layout model to the engine properties. */
+  /** @internal */
+  pushLayout(layout: WarPivotGridLayoutState): void {
+    this.rows = [...layout.rows];
+    this.columns = [...layout.columns];
+    this.filterFields = [...layout.filters];
+    this.values = layout.values.map((v) => ({
+      field: v.field,
+      ...(v.summaryType ? { aggregate: v.summaryType } : {}),
+      ...(v.caption ? { caption: v.caption } : {}),
+    }));
+    this.requestUpdate();
+  }
+
+  private layoutFromProps(): WarPivotGridLayoutState {
+    const ids = new Set<string>();
+    return {
+      ...emptyLayout(),
+      rows: [...this.rows],
+      columns: [...this.columns],
+      filters: [...(this.filterFields ?? [])],
+      values: this.values.map((v) => {
+        let id = v.field;
+        for (let n = 2; ids.has(id); n += 1) id = `${v.field}#${n}`;
+        ids.add(id);
+        return {
+          id,
+          field: v.field,
+          ...(v.aggregate ? { summaryType: v.aggregate } : {}),
+          ...(v.caption ? { caption: v.caption } : {}),
+        };
+      }),
+    };
+  }
+
+  private syncModel(): void {
+    const next = this.layoutFromProps();
+    const project = (l: WarPivotGridLayoutState) =>
+      JSON.stringify([
+        l.rows,
+        l.columns,
+        l.filters,
+        l.values.map((v) => [
+          v.field,
+          v.summaryType ?? null,
+          v.caption ?? null,
+        ]),
+      ]);
+    if (project(next) !== project(this.layoutController.model.applied))
+      this.layoutController.model.seed(next);
+  }
+
+  /** @internal */
+  fieldMembers(field: string) {
+    return this.engine?.getFieldMembers(field) ?? [];
+  }
+
+  /** Recomputes after a field filter changed. */
+  /** @internal */
+  refilter(): void {
+    void this.recompute();
+    this.requestUpdate();
+  }
+
+  /** @internal */
+  warn(message: string): void {
+    devWarn('war-pivot-grid', message, true);
+  }
+
+  showFieldList(): void {
+    this.layoutController.show();
+  }
+
+  hideFieldList(): void {
+    this.layoutController.hide();
+  }
+
+  getLayout(): WarPivotGridLayoutState {
+    return this.layoutController.model.getLayout();
+  }
+
+  setLayout(
+    layout: Partial<WarPivotGridLayoutState>,
+    options: { source?: WarPivotGridLayoutSource; strict?: boolean } = {},
+  ): WarPivotGridLayoutResult {
+    return this.layoutController.model.setLayout(layout, options);
+  }
+
+  moveField(id: string, area: WarPivotGridArea, index?: number): boolean {
+    return this.layoutController.moveField(id, area, index, 'api');
+  }
+
+  removeField(id: string): WarPivotGridLayoutResult {
+    return this.layoutController.model.removeField(id);
+  }
+
+  addField(
+    config: { field: string; summaryType?: string; caption?: string },
+    area: WarPivotGridArea,
+    index?: number,
+  ): WarPivotGridLayoutResult {
+    return this.layoutController.model.addField(config, area, index);
+  }
+
+  beginLayoutUpdate(): void {
+    this.layoutController.model.beginLayoutUpdate();
+  }
+
+  endLayoutUpdate(): WarPivotGridLayoutResult {
+    return this.layoutController.model.endLayoutUpdate();
+  }
+
+  applyPendingLayout(): WarPivotGridLayoutResult {
+    return this.layoutController.model.applyPending();
+  }
+
+  discardPendingLayout(): void {
+    this.layoutController.model.discardPending();
+    this.requestUpdate();
+  }
+
+  hasPendingLayout(): boolean {
+    return this.layoutController.model.hasPending();
+  }
+
+  undoLayout(): WarPivotGridLayoutResult {
+    return this.layoutController.model.undo();
+  }
+
+  redoLayout(): WarPivotGridLayoutResult {
+    return this.layoutController.model.redo();
+  }
+
+  canUndoLayout(): boolean {
+    return this.layoutController.model.canUndo();
+  }
+
+  canRedoLayout(): boolean {
+    return this.layoutController.model.canRedo();
+  }
+
+  applyPreset(
+    name: string,
+    options: { strict?: boolean } = {},
+  ): WarPivotGridLayoutResult {
+    const res = this.layoutController.applyPreset(name, options);
+    if (res.ok) this.activePreset = name;
+    return res;
+  }
+
+  /** The text announced to screen readers after a layout change. */
+  describeLayout(): string {
+    return this.layoutController.describeLayout();
+  }
+
+  resetCaption(field: string): void {
+    this.layoutController.resetCaption(field);
+  }
+
+  setFieldCaption(field: string, caption: string): boolean {
+    return this.layoutController.setCaption(field, caption);
+  }
+
+  openValueFieldSettings(id: string): void {
+    this.layoutController.openValueSettings(id);
+  }
+
+  openFieldFilter(field: string): void {
+    this.layoutController.openFilter(field);
+  }
+
+  clearFieldFilter(field: string): void {
+    this.layoutController.clearFieldFilter(field);
+  }
+
+  clearPersistedLayout(): Promise<void> {
+    return this.layoutController.clearPersisted();
   }
 
   /** Builds the engine for `records` and computes. */
@@ -782,6 +1103,50 @@ export class WarPivotGrid extends WarElement {
   }
 
   protected override render(): TemplateResult {
+    const lc = this.layoutController;
+    const fl = this.fieldList;
+    return html`${
+        fl?.enabled
+          ? html`<div class="toolbar" part="toolbar">
+              <button
+                type="button"
+                data-action="open-field-list"
+                aria-expanded=${String(lc.visible)}
+                @click=${() => lc.setVisible(!lc.visible)}
+              >
+                ${lc.t('fieldList.open')}
+              </button>
+            </div>`
+          : nothing
+      }
+      <div
+        class="workspace"
+        part="workspace"
+        data-mode=${fl?.mode ?? 'docked'}
+        data-position=${fl?.position ?? 'end'}
+        data-panel=${lc.visible && fl?.enabled ? 'open' : 'closed'}
+      >
+        <div class="main">${lc.renderGroupingBar()}${this.renderTable()}</div>
+        ${lc.renderPanel()}
+      </div>
+      ${lc.renderOverlays()}`;
+  }
+
+  protected override firstUpdated(): void {
+    if (this.fieldList?.enabled && this.fieldList.visible)
+      this.layoutController.visible = true;
+    const preset = this.layoutPresets?.find((p) => p.isDefault);
+    if (
+      preset &&
+      !this.rows.length &&
+      !this.columns.length &&
+      !this.values.length
+    )
+      this.applyPreset(preset.name);
+    else if (this.activePreset) this.applyPreset(this.activePreset);
+  }
+
+  private renderTable(): TemplateResult {
     const result = this.result;
     const empty =
       !result || (result.recordCount === 0 && !this.dataSource?.provider);

@@ -74,3 +74,83 @@ export function deepFreeze<T>(v: T): T {
   }
   return v;
 }
+
+export const q = <T extends Element = HTMLElement>(
+  el: Element,
+  selector: string,
+) => el.shadowRoot?.querySelector<T>(selector) ?? null;
+export const qa = <T extends Element = HTMLElement>(
+  el: Element,
+  selector: string,
+) => [...(el.shadowRoot?.querySelectorAll<T>(selector) ?? [])];
+
+/** Field ids of one zone of the field list panel. */
+export const zoneIds = (el: Element, area: string, bar = false): string[] =>
+  qa(el, `${bar ? '.bar-zone' : '.zone'}[data-zone="${area}"] .chip`).map(
+    (c) => c.dataset['id'] ?? '',
+  );
+
+export async function openPanel(
+  props: Record<string, unknown> = {},
+  data: unknown = sales(),
+): Promise<WarPivotGrid> {
+  const el = await make(
+    {
+      rows: [],
+      columns: [],
+      values: [],
+      ...props,
+      fieldList: {
+        enabled: true,
+        ...(props['fieldList'] as object | undefined),
+      },
+    },
+    data,
+  );
+  el.showFieldList();
+  await el.updateComplete;
+  return el;
+}
+
+export async function drag(
+  el: WarPivotGrid,
+  id: string,
+  area: string,
+  index?: number,
+  fromBar = false,
+) {
+  const source =
+    qa(el, `[data-id="${id}"]`)[0] ?? q(el, `[data-field="${id}"]`);
+  source?.dispatchEvent(
+    new Event('dragstart', { bubbles: true, composed: true }),
+  );
+  const zone =
+    q(el, `${fromBar ? '.bar-zone' : '.zone'}[data-zone="${area}"]`) ??
+    q(el, `.zone[data-zone="${area}"]`);
+  const target =
+    index === undefined
+      ? zone
+      : (zone?.querySelectorAll('.chip')[index] ?? zone);
+  target?.dispatchEvent(
+    new Event('drop', { bubbles: true, composed: true, cancelable: true }),
+  );
+  await el.updateComplete;
+}
+
+export async function key(
+  el: WarPivotGrid,
+  target: Element | null,
+  k: string,
+  init: KeyboardEventInit = {},
+) {
+  target?.dispatchEvent(
+    new KeyboardEvent('keydown', {
+      key: k,
+      bubbles: true,
+      composed: true,
+      cancelable: true,
+      ...init,
+    }),
+  );
+  await el.updateComplete;
+}

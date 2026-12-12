@@ -45,6 +45,8 @@ export interface WarPivotGridField {
   ) => number;
   sortLocale?: string;
   isKey?: boolean;
+  displayFolder?: string;
+  allowRemove?: boolean;
 }
 
 export interface WarPivotGridHierarchy {
