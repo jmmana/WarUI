@@ -558,3 +558,45 @@ test('TREE-A12-F12 both schemes meet AA for text, icons and the focus indicator'
   ];
   for (const [name, fg, bg] of pairs) expect(treeContrastRatio(fg, bg), name).toBeGreaterThanOrEqual(4.5);
 });
+
+// ------------------------------------------------------------------ A12-F13
+const many = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `r${i}`, name: `Row ${i}`, code: String(i) }));
+test('TREE-A12-F13 density changes row height and keeps the top row in view', async () => {
+  const el = await grid({ density: 'standard', viewportRows: 30 }, many(400));
+  const sc = el.shadowRoot!.querySelector<HTMLElement>('.scroller')!;
+  sc.scrollTop = 36 * 100;
+  sc.dispatchEvent(new Event('scroll'));
+  await settle(el);
+  const seen: unknown[] = [];
+  el.addEventListener('war-density-change', (e) => seen.push((e as CustomEvent).detail));
+  el.density = 'compact';
+  await settle(el);
+  expect(sc.scrollTop).toBe(28 * 100);
+  expect(seen).toEqual([{ previous: 'standard', next: 'compact' }]);
+  expect(sc.style.getPropertyValue('--war-grid-row-height')).toBe('28px');
+  el.density = 'comfortable';
+  await settle(el);
+  expect(sc.scrollTop).toBe(48 * 100);
+});
+test('TREE-A12-F13 toggle targets meet 24px compact and 44px comfortable; auto density follows the pointer', async () => {
+  const el = await grid({ density: 'compact' }, many(5));
+  const sc = el.shadowRoot!.querySelector<HTMLElement>('.scroller')!;
+  expect(sc.style.getPropertyValue('--_target')).toBe('24px');
+  el.density = 'comfortable';
+  await settle(el);
+  expect(sc.style.getPropertyValue('--_target')).toBe('44px');
+  const css = (await import('./tree-grid-styles.js')).treeGridStyles.map((s: any) => s.cssText ?? '').join('');
+  expect(css).toMatch(/inline-size:\s*max\(var\(--_toggle\),\s*var\(--_target/);
+  const listeners = new Set<() => void>();
+  const q = { matches: true, addEventListener: (_: string, f: () => void) => listeners.add(f), removeEventListener() {} };
+  vi.stubGlobal('matchMedia', (m: string) => (m.includes('pointer') ? q : { matches: false, addEventListener() {}, removeEventListener() {} }));
+  el.density = 'compact';
+  el.autoDensity = true;
+  await settle(el);
+  expect(sc.style.getPropertyValue('--_target')).toBe('44px');
+  q.matches = false;
+  listeners.forEach((f) => f());
+  await settle(el);
+  expect(sc.style.getPropertyValue('--_target')).toBe('24px');
+  vi.unstubAllGlobals();
+});

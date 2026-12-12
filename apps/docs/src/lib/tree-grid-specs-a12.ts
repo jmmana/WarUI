@@ -522,6 +522,39 @@ export const treeSpecsA12: Record<string, TreeSpec> = {
   'TREE-A12-F13': [
     'Density modes',
     'Row height and padding change together and the same top row stays in view. In comfortable mode, touch targets meet 44px.',
+    {
+      data: treeGenerate(10, 3),
+      props: {
+        defaultExpandDepth: 1,
+        columns: [{ field: 'name' }, { field: 'id' }],
+        density: 'standard',
+      },
+      actions: {
+        Compact: (el) => {
+          el.density = 'compact';
+        },
+        Standard: (el) => {
+          el.density = 'standard';
+        },
+        Comfortable: (el) => {
+          el.density = 'comfortable';
+        },
+        'Auto by pointer': (el) => {
+          el.autoDensity = !el.autoDensity;
+        },
+        'Custom density': (el) => {
+          el.registerDensity('tight', {
+            rowHeight: 22,
+            cellPadding: 2,
+            target: 24,
+          });
+          el.density = 'tight';
+        },
+      },
+      events: ['war-density-change'],
+      state: (el) =>
+        JSON.stringify({ density: el.density, auto: el.autoDensity }),
+    },
   ],
   'TREE-A12-F14': [
     'High contrast and forced-colors support',

@@ -12,6 +12,7 @@ import {
 } from 'lit';
 import type { WarTreeGrid } from './war-tree-grid.js';
 import { devWarn } from '../../base/dev-warn.js';
+import { treeDensity } from './tree-columns.js';
 import { TREE_TOKENS, treeTokenName } from './tree-theme.js';
 import { TREE_A11Y_MESSAGES, treeFormat } from './tree-a11y.js';
 
@@ -57,6 +58,8 @@ export interface TreeIntlProps {
   timeZone?: string;
   calendar?: string;
   onDirectionChange?: (detail: { previous: 'ltr' | 'rtl'; next: 'ltr' | 'rtl' }) => void;
+  autoDensity?: boolean;
+  onDensityChange?: (detail: { previous: string | undefined; next: string | undefined }) => void;
   colorScheme?: 'light' | 'dark' | 'system';
   onThemeChange?: (detail: { previous: string; next: string; effective: 'light' | 'dark' }) => void;
   themeTokens?: Record<string, string>;
@@ -78,6 +81,8 @@ export class TreeIntl {
     timeZone: { attribute: 'time-zone' },
     calendar: {},
     onDirectionChange: { attribute: false },
+    autoDensity: { attribute: 'auto-density', type: Boolean },
+    onDensityChange: { attribute: false },
     colorScheme: { attribute: 'color-scheme' },
     onThemeChange: { attribute: false },
     themeTokens: { attribute: false },
@@ -89,6 +94,9 @@ export class TreeIntl {
   };
 
   private readonly missing = new Set<string>();
+  private pointerQuery: MediaQueryList | undefined;
+  private lastDensity: string | undefined;
+  private topRow: { index: number; height: number } | undefined;
   private schemeQuery: MediaQueryList | undefined;
   private lastScheme: string | undefined;
   private appliedTokens = new Set<string>();
@@ -105,6 +113,8 @@ export class TreeIntl {
   /** Reports a locale change once, with the previous and next locale. */
   sync(changed: PropertyValues): void {
     if (changed.has('themeTokens')) this.applyTokens();
+    if (changed.has('density') || changed.has('autoDensity'))
+      this.beginDensity(changed.get('density') as string | undefined);
     if (changed.has('theme') || changed.has('colorScheme'))
       this.applyScheme();
     const next = this.locale;
@@ -138,6 +148,7 @@ export class TreeIntl {
       ).emit('direction-change', detail, { cancelable: false });
     }
     this.keepScroll = this.logicalScroll();
+    this.finishDensity();
   }
 
   private scroller(): HTMLElement | null {
@@ -184,6 +195,49 @@ export class TreeIntl {
       parent: rtl ? 'ArrowRight' : 'ArrowLeft',
       child: rtl ? 'ArrowLeft' : 'ArrowRight',
     };
+  }
+
+  /** The density in effect; coarse pointers get comfortable when autoDensity is on. */
+  density(): string | undefined {
+    const own = (this.grid as unknown as { density?: string }).density;
+    if (!this.g.autoDensity) return own;
+    if (!this.pointerQuery && typeof matchMedia === 'function') {
+      this.pointerQuery = matchMedia('(pointer: coarse)');
+      this.pointerQuery.addEventListener('change', () =>
+        this.grid.requestUpdate(),
+      );
+    }
+    return this.pointerQuery?.matches ? 'comfortable' : own;
+  }
+
+  /** Remembers the top visible row so the new density keeps it in view. */
+  private beginDensity(previous: string | undefined): void {
+    const el = this.scroller();
+    const height = treeDensity(previous ?? this.lastDensity)?.rowHeight;
+    if (el && height && !this.topRow)
+      this.topRow = { index: el.scrollTop / height, height };
+  }
+
+  private finishDensity(): void {
+    const next = this.density();
+    if (this.lastDensity === undefined) this.lastDensity = next;
+    if (next !== this.lastDensity) {
+      const detail = { previous: this.lastDensity, next };
+      this.lastDensity = next;
+      const el = this.scroller();
+      const height = treeDensity(next)?.rowHeight;
+      if (el && height && this.topRow) {
+        el.scrollTop = Math.round(this.topRow.index * height);
+        el.dispatchEvent(new Event('scroll'));
+      }
+      this.g.onDensityChange?.(detail);
+      (
+        this.grid as unknown as {
+          emit(n: string, d: unknown, o: { cancelable: boolean }): boolean;
+        }
+      ).emit('density-change', detail, { cancelable: false });
+    }
+    this.topRow = undefined;
   }
 
   /** The requested scheme: an explicit theme, the colorScheme, or system. */

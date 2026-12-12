@@ -120,9 +120,9 @@ export const treeGridStyles = [
       flex: none;
       align-items: center;
       justify-content: center;
-      inline-size: var(--_toggle);
-      block-size: var(--_toggle);
-      min-inline-size: var(--_toggle);
+      inline-size: max(var(--_toggle), var(--_target, 0px));
+      block-size: max(var(--_toggle), var(--_target, 0px));
+      min-inline-size: max(var(--_toggle), var(--_target, 0px));
       cursor: pointer;
       user-select: none;
     }

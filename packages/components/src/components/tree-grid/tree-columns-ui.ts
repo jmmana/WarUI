@@ -240,11 +240,11 @@ export class TreeColumnsUi {
   // --------------------------------------------------------------- heights
 
   get baseRowHeight(): number {
-    const d = treeDensity(this.grid.density);
+    const d = treeDensity(this.grid.intl.density());
     return this.grid.rowHeight ?? d?.rowHeight ?? 32;
   }
   densityPreset(): TreeDensity | undefined {
-    return treeDensity(this.grid.density);
+    return treeDensity(this.grid.intl.density());
   }
   heightOf(row: TreeRow, index: number): number {
     const g = this.grid;
