@@ -1,0 +1,47 @@
+import type { TemplateResult as WarColorPickerTemplateResult } from 'lit';
+import type { WarColorPickerValue, WarColorPickerFormat } from './color.js';
+export type { TemplateResult as WarColorPickerTemplateResult } from 'lit';
+export type WarColorPickerDisplayMode = 'inline' | 'popover' | 'dropdown';
+export type WarColorPickerTrigger = 'swatch' | 'input' | 'custom';
+export type WarColorPickerSize = 'compact' | 'default' | 'expanded';
+export type WarColorPickerVariant = 'square';
+export type WarColorPickerOrientation = 'horizontal' | 'vertical';
+export type WarColorPickerPosition = 'bottom' | 'top' | 'start' | 'end';
+export type WarColorPickerPanel =
+  'area' | 'hue' | 'alpha' | 'preview' | 'inputs' | 'eyedropper';
+export type WarColorPickerOpenReason =
+  'trigger' | 'escape' | 'outside' | 'programmatic' | 'select';
+export interface WarColorPickerOpenChange {
+  open: boolean;
+  reason: WarColorPickerOpenReason;
+}
+export interface WarColorPickerValueEvent {
+  value: string;
+  format: WarColorPickerFormat;
+}
+export interface WarColorPickerSlotContext {
+  value: string;
+  open: boolean;
+  setValue: (value: WarColorPickerValue) => void;
+}
+export type WarColorPickerRenderer = (
+  context: WarColorPickerSlotContext,
+) => WarColorPickerTemplateResult;
+export type WarColorPickerPanelSlots = Partial<
+  Record<WarColorPickerPanel, WarColorPickerRenderer>
+>;
+export type WarColorPickerParser = (
+  text: string,
+) => WarColorPickerValue | undefined;
+export type WarColorPickerValueCallback = (
+  event: WarColorPickerValueEvent,
+) => void;
+export interface WarColorPickerTriggerProps {
+  'aria-haspopup': 'dialog';
+  'aria-expanded': 'true' | 'false';
+  'aria-controls': string;
+  onClick: () => void;
+  onKeyDown: (event: KeyboardEvent) => void;
+}
+
+export type WarColorPickerAnchorElement = HTMLElement;
