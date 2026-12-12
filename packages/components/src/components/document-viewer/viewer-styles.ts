@@ -44,6 +44,41 @@ export const viewerStyles = css`
     overflow: auto;
     padding: var(--war-space-xs, 0.5rem);
   }
+  .page-frame {
+    position: relative;
+    margin: 0 auto var(--war-space-xs, 0.5rem);
+    max-width: 100%;
+  }
+  .page-frame[data-sized='true'] {
+    width: var(--war-page-width);
+    height: var(--war-page-height);
+  }
+  .page-frame[data-sized='true'] > .layer-canvas {
+    position: absolute;
+    inset: 0;
+  }
+  .layer-text,
+  .layer-annotations,
+  .layer-forms {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+  }
+  .layer-text span,
+  .layer-annotations .annotation,
+  .layer-forms input {
+    position: absolute;
+    box-sizing: border-box;
+  }
+  .layer-text span {
+    white-space: pre;
+    color: transparent;
+    line-height: 1;
+  }
+  .layer-text span::selection {
+    background: var(--war-color-selection, Highlight);
+    color: var(--war-color-on-selection, HighlightText);
+  }
   .page {
     margin: 0 auto var(--war-space-xs, 0.5rem);
     max-width: 100%;

@@ -21,6 +21,9 @@ export type DocumentViewerElement = HTMLElement &
     close(): void;
     destroy(): void;
     openFilePicker(): void;
+    getPageElement(page: number): HTMLElement | null;
+    setLayerEnabled(name: string, enabled: boolean): void;
+    getLayerBuildCount(): Record<string, number>;
   };
 
 export interface DocumentViewerScenario {

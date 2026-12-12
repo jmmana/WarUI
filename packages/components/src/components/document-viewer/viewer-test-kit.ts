@@ -2,6 +2,7 @@ import { WarDocumentViewer } from './war-document-viewer.js';
 import {
   WarDocumentViewerError,
   type WarDocumentViewerDecoder,
+  type WarDocumentViewerPageHandle,
 } from './viewer-types.js';
 
 export const enc = (text: string): Uint8Array => new TextEncoder().encode(text);
@@ -166,3 +167,57 @@ export const lockedDecoder = (password: string): WarDocumentViewerDecoder => ({
     };
   },
 });
+
+export type PageSpec = Partial<WarDocumentViewerPageHandle>;
+
+/** A decoder for PDF bytes whose pages are the given page handles. */
+export const pageDecoder = (
+  pages: readonly (PageSpec | ((index: number) => PageSpec))[],
+): WarDocumentViewerDecoder => ({
+  name: 'pages',
+  formats: ['pdf'],
+  priority: 100,
+  open: () =>
+    Promise.resolve({
+      pageCount: pages.length,
+      getPage: (index: number) => {
+        const entry = pages[index]!;
+        const spec = typeof entry === 'function' ? entry(index) : entry;
+        return Promise.resolve({
+          width: 200,
+          height: 100,
+          render: (host: HTMLElement) => {
+            const box = document.createElement('div');
+            box.className = 'content';
+            host.append(box);
+          },
+          ...spec,
+        } satisfies WarDocumentViewerPageHandle);
+      },
+      dispose: () => undefined,
+    }),
+});
+
+/** A viewer that already opened a document made of the given pages. */
+export async function openPages(
+  pages: readonly (PageSpec | ((index: number) => PageSpec))[],
+  props: Record<string, unknown> = {},
+): Promise<WarDocumentViewer> {
+  const el = await makeViewer({ decoders: [pageDecoder(pages)], ...props });
+  await el.load(pdfBytes(pages.length));
+  await el.updateComplete;
+  return el;
+}
+
+/** Collects the named events of an element. */
+export function collect(el: Element, ...names: string[]): LoggedEvent[] {
+  const log: LoggedEvent[] = [];
+  for (const name of names)
+    el.addEventListener(`war-${name}`, (e) =>
+      log.push({
+        name,
+        detail: (e as CustomEvent<Record<string, unknown>>).detail,
+      }),
+    );
+  return log;
+}

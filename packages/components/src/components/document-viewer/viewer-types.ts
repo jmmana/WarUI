@@ -1,4 +1,11 @@
 /** Public types of the document viewer. Every name starts with WarDocumentViewer. */
+import type {
+  WarDocumentViewerAnnotationItem,
+  WarDocumentViewerFontInfo,
+  WarDocumentViewerFormFieldItem,
+  WarDocumentViewerPaintContext,
+  WarDocumentViewerTextItem,
+} from './viewer-render-types.js';
 
 /** Why a load failed. */
 export type WarDocumentViewerErrorCode =
@@ -164,10 +171,29 @@ export interface WarDocumentViewerMemoryUsage {
 
 /** One page produced by a decoder. */
 export interface WarDocumentViewerPageHandle {
-  /** Paints the page into the host. */
-  render(host: HTMLElement, signal?: AbortSignal): void | Promise<void>;
+  /** Paints the page into the host. Optional when the page paints a canvas with `paint`. */
+  render?(host: HTMLElement, signal?: AbortSignal): void | Promise<void>;
+  /** Page size in page units (CSS pixels at zoom 1). */
   width?: number;
   height?: number;
+  /** Page-space origin of the page box; the layers subtract it. */
+  origin?: { x: number; y: number };
+  /** Heavy parsing done before rasterising; counted as the parse phase. */
+  parse?(signal: AbortSignal): void | Promise<void>;
+  /** Draws the page onto a canvas, honouring pixel ratio, scale limits and tiles. */
+  paint?(context: WarDocumentViewerPaintContext): void | Promise<void>;
+  /** Positioned text for the selectable text layer. */
+  getTextItems?(): readonly WarDocumentViewerTextItem[];
+  /** Annotations for the annotation layer. */
+  getAnnotations?(): readonly WarDocumentViewerAnnotationItem[];
+  /** Fields for the form layer. */
+  getFormFields?(): readonly WarDocumentViewerFormFieldItem[];
+  /** Fonts the page references. */
+  getFonts?(): readonly WarDocumentViewerFontInfo[];
+  /** Data sent to the render worker when one is configured. */
+  workerPayload?(): unknown;
+  /** Page images carry their own interpolation hint. */
+  interpolate?: boolean;
   /** A page that failed to decode; shown as an inline placeholder. */
   errorCode?: string;
 }

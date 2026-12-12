@@ -365,7 +365,7 @@ export async function runDecoderConformance(
       const handle = await open(fixtures.valid);
       const host = document.createElement('div');
       const page = await handle.getPage(0);
-      await page.render(host);
+      await page.render?.(host);
       handle.dispose();
       return host.childNodes.length > 0
         ? null

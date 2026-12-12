@@ -1,0 +1,313 @@
+import { WarDocumentViewerError } from './viewer-types.js';
+import type {
+  WarDocumentViewerDocumentHandle,
+  WarDocumentViewerPageHandle,
+} from './viewer-types.js';
+import type {
+  WarDocumentViewerLayerName,
+  WarDocumentViewerLayers,
+  WarDocumentViewerRenderTimings,
+} from './viewer-render-types.js';
+
+/** The built-in layers from the bottom of the stack to the top. */
+export const LAYER_ORDER: readonly WarDocumentViewerLayerName[] = [
+  'canvas',
+  'text',
+  'annotations',
+  'forms',
+];
+
+/** What the renderer reads from the component. */
+export interface RenderSettings {
+  zoom: number;
+  layers: WarDocumentViewerLayers;
+  prefetchPages: number;
+}
+
+/** What the renderer needs from the component. */
+export interface RendererHost {
+  settings(): RenderSettings;
+  root(): HTMLElement | null;
+  emit(name: string, detail: Record<string, unknown>): void;
+}
+
+/** One page of the viewer: its element, layers and render state. */
+export interface PageFrame {
+  index: number;
+  element: HTMLElement;
+  layers: Map<string, HTMLElement>;
+  page: WarDocumentViewerPageHandle | null;
+  state: 'idle' | 'queued' | 'rendering' | 'done' | 'cancelled' | 'error';
+  timings: WarDocumentViewerRenderTimings | null;
+}
+
+export const isLayerName = (name: string): name is WarDocumentViewerLayerName =>
+  (LAYER_ORDER as readonly string[]).includes(name);
+
+const ABORT = (): DOMException =>
+  new DOMException('The render was cancelled.', 'AbortError');
+
+/** Builds each page from stacked layers and renders them. */
+export class WarDocumentViewerRenderer {
+  readonly frames: PageFrame[] = [];
+  readonly layerBuilds: Record<string, number> = {
+    canvas: 0,
+    text: 0,
+    annotations: 0,
+    forms: 0,
+  };
+  #host: RendererHost;
+  #loadId = 0;
+  #applied: Record<string, boolean> = {};
+
+  constructor(host: RendererHost) {
+    this.#host = host;
+  }
+
+  /** Removes all pages. */
+  clear(): void {
+    this.frames.length = 0;
+    this.#host.root()?.replaceChildren();
+  }
+
+  enabled(name: string): boolean {
+    return (
+      this.#host.settings().layers?.[name as WarDocumentViewerLayerName] !==
+      false
+    );
+  }
+
+  /** Builds the page frames and renders the pages in the window. */
+  async start(
+    handle: WarDocumentViewerDocumentHandle,
+    loadId: number,
+    signal: AbortSignal,
+  ): Promise<void> {
+    const root = this.#host.root();
+    if (!root) return;
+    this.clear();
+    this.#loadId = loadId;
+    this.#applied = Object.fromEntries(
+      LAYER_ORDER.map((name) => [name, this.enabled(name)]),
+    );
+    const doc = root.ownerDocument;
+    for (let index = 0; index < handle.pageCount; index += 1) {
+      const element = doc.createElement('div');
+      element.className = 'page-frame';
+      element.dataset['frame'] = String(index + 1);
+      element.setAttribute('role', 'region');
+      element.setAttribute(
+        'aria-label',
+        `Page ${index + 1} of ${handle.pageCount}`,
+      );
+      const frame: PageFrame = {
+        index,
+        element,
+        layers: new Map(),
+        page: null,
+        state: 'idle',
+        timings: null,
+      };
+      this.frames.push(frame);
+      root.append(element);
+      try {
+        frame.page = await handle.getPage(index);
+        this.#size(frame);
+      } catch (error) {
+        this.#fail(frame, error);
+      }
+    }
+    for (const frame of this.frames)
+      if (frame.page && this.inWindow(frame.index))
+        await this.#render(frame, signal);
+  }
+
+  /** The element of a page, 1-based, or null. */
+  getPageElement(page: number): HTMLElement | null {
+    return this.frames[page - 1]?.element ?? null;
+  }
+
+  /** Whether a page lies in the visible and prefetch window. */
+  inWindow(index: number): boolean {
+    void index;
+    return true;
+  }
+
+  #size(frame: PageFrame): void {
+    const { zoom } = this.#host.settings();
+    const { page, element } = frame;
+    if (page?.width && page.height) {
+      element.style.setProperty('--war-page-width', `${page.width * zoom}px`);
+      element.style.setProperty('--war-page-height', `${page.height * zoom}px`);
+      element.dataset['sized'] = 'true';
+    }
+    element.style.setProperty('--war-zoom', String(zoom));
+  }
+
+  #layer(frame: PageFrame, name: string): HTMLElement {
+    let layer = frame.layers.get(name);
+    if (!layer) {
+      layer = frame.element.ownerDocument.createElement('div');
+      layer.className = `layer layer-${name}`;
+      layer.dataset['layer'] = name;
+      if (name === 'canvas') layer.setAttribute('aria-hidden', 'true');
+      frame.layers.set(name, layer);
+      const at = LAYER_ORDER.indexOf(name as WarDocumentViewerLayerName);
+      const next = LAYER_ORDER.slice(at + 1)
+        .map((n) => frame.layers.get(n))
+        .find(Boolean);
+      frame.element.insertBefore(layer, next ?? null);
+    }
+    return layer;
+  }
+
+  async #render(frame: PageFrame, signal: AbortSignal): Promise<void> {
+    const page = frame.page;
+    if (!page) return;
+    frame.state = 'rendering';
+    try {
+      if (signal.aborted) throw ABORT();
+      if (this.enabled('canvas')) await this.#buildCanvas(frame, page, signal);
+      if (signal.aborted) throw ABORT();
+      for (const name of ['text', 'annotations', 'forms'] as const)
+        if (this.enabled(name)) this.#buildLayer(frame, name);
+      frame.state = 'done';
+      this.#host.emit('pagerendered', {
+        loadId: this.#loadId,
+        page: frame.index + 1,
+        layers: [...frame.layers.keys()],
+      });
+    } catch (error) {
+      if ((error as { name?: string } | null)?.name === 'AbortError') {
+        frame.state = 'cancelled';
+        throw error;
+      }
+      this.#fail(frame, error);
+    }
+  }
+
+  async #buildCanvas(
+    frame: PageFrame,
+    page: WarDocumentViewerPageHandle,
+    signal: AbortSignal,
+  ): Promise<void> {
+    const buffer = frame.element.ownerDocument.createElement('div');
+    await page.render?.(buffer, signal);
+    if (signal.aborted) throw ABORT();
+    if (!buffer.childNodes.length)
+      throw new WarDocumentViewerError('decoder', 'The page is empty.');
+    const first = buffer.firstElementChild as HTMLElement | null;
+    if (first && (!first.dataset['page'] || frame.index > 0))
+      first.dataset['page'] = String(frame.index + 1);
+    this.#layer(frame, 'canvas').replaceChildren(...buffer.childNodes);
+    this.layerBuilds['canvas'] = (this.layerBuilds['canvas'] ?? 0) + 1;
+  }
+
+  #buildLayer(frame: PageFrame, name: 'text' | 'annotations' | 'forms'): void {
+    const layer = this.#layer(frame, name);
+    layer.replaceChildren();
+    const page = frame.page;
+    const doc = frame.element.ownerDocument;
+    const origin = page?.origin ?? { x: 0, y: 0 };
+    const place = (
+      el: HTMLElement,
+      box: { x: number; y: number; width: number; height: number },
+    ): void => {
+      el.style.setProperty('left', `${(box.x - origin.x) * this.#zoom()}px`);
+      el.style.setProperty('top', `${(box.y - origin.y) * this.#zoom()}px`);
+      el.style.setProperty('width', `${box.width * this.#zoom()}px`);
+      el.style.setProperty('height', `${box.height * this.#zoom()}px`);
+    };
+    if (name === 'text') {
+      for (const item of page?.getTextItems?.() ?? []) {
+        const span = doc.createElement('span');
+        span.textContent = item.text;
+        if (item.font) span.dataset['font'] = item.font;
+        place(span, item);
+        layer.append(span);
+      }
+    } else if (name === 'annotations') {
+      for (const item of page?.getAnnotations?.() ?? []) {
+        const note = doc.createElement('div');
+        note.className = 'annotation';
+        note.dataset['type'] = item.type;
+        if (item.contents) note.title = item.contents;
+        place(note, item);
+        layer.append(note);
+      }
+    } else {
+      for (const field of page?.getFormFields?.() ?? []) {
+        const input = doc.createElement('input');
+        input.type = field.type === 'checkbox' ? 'checkbox' : 'text';
+        input.name = field.name;
+        input.setAttribute('aria-label', field.name);
+        if (field.value !== undefined) input.value = field.value;
+        place(input, field);
+        layer.append(input);
+      }
+    }
+    this.layerBuilds[name] = (this.layerBuilds[name] ?? 0) + 1;
+  }
+
+  #zoom(): number {
+    return this.#host.settings().zoom || 1;
+  }
+
+  /** Brings the built layers in line with the enabled ones. */
+  syncLayers(): void {
+    for (const name of LAYER_ORDER) {
+      const on = this.enabled(name);
+      if (this.#applied[name] === on) continue;
+      this.#applied[name] = on;
+      for (const frame of this.frames) {
+        if (!on) {
+          frame.layers.get(name)?.remove();
+          frame.layers.delete(name);
+        } else if (
+          frame.state === 'done' &&
+          frame.page &&
+          this.inWindow(frame.index)
+        ) {
+          if (name === 'canvas')
+            void this.rebuild(frame, ['canvas']).catch(() => undefined);
+          else this.#buildLayer(frame, name);
+        }
+      }
+      this.#host.emit('layerchange', {
+        layer: name,
+        enabled: on,
+        layers: Object.fromEntries(
+          LAYER_ORDER.map((n) => [n, this.enabled(n)]),
+        ),
+      });
+    }
+  }
+
+  async rebuild(frame: PageFrame, only: readonly string[]): Promise<void> {
+    const page = frame.page;
+    if (!page) return;
+    if (only.includes('canvas'))
+      await this.#buildCanvas(frame, page, new AbortController().signal);
+  }
+
+  #fail(frame: PageFrame, error: unknown): void {
+    const code =
+      (error as { subtype?: string; code?: string } | null)?.subtype ??
+      (error as { code?: string } | null)?.code ??
+      'decoder';
+    frame.state = 'error';
+    frame.layers.clear();
+    const box = frame.element.ownerDocument.createElement('div');
+    box.className = 'page page-error';
+    box.dataset['page'] = String(frame.index + 1);
+    box.dataset['code'] = code;
+    box.setAttribute('role', 'alert');
+    box.textContent = `Page ${frame.index + 1} could not be shown (${code}).`;
+    frame.element.replaceChildren(box);
+    this.#host.emit('pageerror', {
+      loadId: this.#loadId,
+      page: frame.index + 1,
+      code,
+    });
+  }
+}

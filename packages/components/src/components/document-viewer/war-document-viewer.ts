@@ -64,6 +64,15 @@ import {
   type WarDocumentViewerSourceEncoding,
   type WarDocumentViewerTemplateContext,
 } from './viewer-types.js';
+import {
+  isLayerName,
+  LAYER_ORDER,
+  WarDocumentViewerRenderer,
+} from './viewer-render.js';
+import type {
+  WarDocumentViewerLayerName,
+  WarDocumentViewerLayers,
+} from './viewer-render-types.js';
 
 /** Alias so generated wrappers can import the bare Lit type by a prefixed name. */
 export type WarDocumentViewerTemplateResult = TemplateResult;
@@ -123,6 +132,8 @@ const formatPercent = (loaded: number, total: number | null): number | null =>
  * @fires {CustomEvent} war-firstpagerendered - The first page is visible.
  * @fires {CustomEvent} war-documentinteractive - The document can be used.
  * @fires {CustomEvent} war-documentclosed - The document was closed.
+ * @fires {CustomEvent} war-pagerendered - One page finished with all its enabled layers.
+ * @fires {CustomEvent} war-layerchange - A layer was turned on or off.
  * @csspart viewer - The outer frame.
  * @csspart pages - The page container.
  */
@@ -182,6 +193,8 @@ export class WarDocumentViewer extends WarElement {
       attribute: 'max-concurrent-requests',
     },
     prefetchPages: { type: Number, attribute: 'prefetch-pages' },
+    zoom: { type: Number },
+    layers: { attribute: false },
     progressiveRender: { type: Boolean, attribute: 'progressive-render' },
     streamLength: { type: Number, attribute: 'stream-length' },
     passwordProvider: { attribute: false },
@@ -293,6 +306,10 @@ export class WarDocumentViewer extends WarElement {
   declare maxConcurrentRequests: number;
   /** Pages fetched ahead of the current page by page-aware decoders. */
   declare prefetchPages: number;
+  /** Page scale: CSS size of a page is its size in page units times zoom. */
+  declare zoom: number;
+  /** Which page layers are built; a missing key means enabled. */
+  declare layers: WarDocumentViewerLayers;
   /** Paint the first page from the first bytes before the download ends. */
   declare progressiveRender: boolean;
   /** Total length of a stream source, when known. */
@@ -370,6 +387,15 @@ export class WarDocumentViewer extends WarElement {
   };
   #lastInfo: WarDocumentViewerInfo | null = null;
   #pool: WarDocumentViewerWorkerPool | null = null;
+  #renderer = new WarDocumentViewerRenderer({
+    settings: () => ({
+      zoom: this.zoom,
+      layers: this.layers ?? {},
+      prefetchPages: this.prefetchPages,
+    }),
+    root: () => this.#pagesHost(),
+    emit: (name, detail) => this.emit(name, detail),
+  });
   #animation: 'playing' | 'paused' = 'playing';
   #builtIns = createBuiltInDecoders({
     image: () => this.image ?? {},
@@ -425,6 +451,8 @@ export class WarDocumentViewer extends WarElement {
     this.rangeChunkSize = 512 * 1024;
     this.maxConcurrentRequests = 4;
     this.prefetchPages = 2;
+    this.zoom = 1;
+    this.layers = {};
     this.progressiveRender = false;
     this.streamLength = null;
     this.passwordProvider = null;
@@ -465,7 +493,12 @@ export class WarDocumentViewer extends WarElement {
     return this.#current?.bytes ?? null;
   }
 
+  /** The built-in layers from the bottom to the top. */
+  static readonly layerOrder: readonly WarDocumentViewerLayerName[] =
+    LAYER_ORDER;
+
   protected override updated(changed: PropertyValues<this>): void {
+    if (changed.has('layers')) this.#renderer.syncLayers();
     if (changed.has('source') && this.source !== this.#lastSource) {
       if (
         this.source === null ||
@@ -505,6 +538,7 @@ export class WarDocumentViewer extends WarElement {
   }
 
   #disposeCurrent(): void {
+    this.#renderer.clear();
     this.#current?.handle.dispose();
     this.#current = null;
     this.capabilities = {};
@@ -1045,37 +1079,31 @@ export class WarDocumentViewer extends WarElement {
     id: number,
     signal: AbortSignal,
   ): Promise<void> {
-    const host = this.#pagesHost();
-    if (!host) return;
-    host.replaceChildren();
-    for (let index = 0; index < handle.pageCount; index += 1) {
-      const slot = this.ownerDocument.createElement('div');
-      try {
-        const page = await handle.getPage(index);
-        await page.render(slot, signal);
-        if (!slot.childNodes.length)
-          throw new WarDocumentViewerError('decoder', 'The page is empty.');
-        const first = slot.firstElementChild as HTMLElement | null;
-        if (first && !first.dataset['page'])
-          first.dataset['page'] = String(index + 1);
-        else if (first && index > 0) first.dataset['page'] = String(index + 1);
-      } catch (error) {
-        const code =
-          (error as { subtype?: string; code?: string } | null)?.subtype ??
-          (error as { code?: string } | null)?.code ??
-          'decoder';
-        slot.replaceChildren();
-        const box = this.ownerDocument.createElement('div');
-        box.className = 'page page-error';
-        box.dataset['page'] = String(index + 1);
-        box.dataset['code'] = code;
-        box.setAttribute('role', 'alert');
-        box.textContent = `Page ${index + 1} could not be shown (${code}).`;
-        slot.append(box);
-        this.emit('pageerror', { loadId: id, page: index + 1, code });
-      }
-      host.append(...slot.childNodes);
-    }
+    await this.#renderer.start(handle, id, signal);
+  }
+
+  /** The element of a page (1-based), or null. */
+  getPageElement(page: number): HTMLElement | null {
+    return this.#renderer.getPageElement(page);
+  }
+
+  /** Turns a layer on or off. Throws for a layer name that does not exist. */
+  setLayerEnabled(name: WarDocumentViewerLayerName, enabled: boolean): void {
+    if (!isLayerName(name))
+      throw new WarDocumentViewerError(
+        'format',
+        `Unknown layer "${String(name)}".`,
+        {
+          subtype: 'unknown-layer',
+        },
+      );
+    this.layers = { ...this.layers, [name]: enabled };
+    this.#renderer.syncLayers();
+  }
+
+  /** How many times each layer was built; a disabled layer does no work. */
+  getLayerBuildCount(): Record<string, number> {
+    return { ...this.#renderer.layerBuilds };
   }
 
   /** Cancels the load in progress. */
