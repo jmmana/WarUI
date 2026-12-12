@@ -181,4 +181,20 @@ export const richTextScenariosA02: Record<string, RichTextScenario> = {
     },
     state: html,
   },
+  'RICH-A02-F08': {
+    bare: true,
+    props: {
+      toolbar: ['textColor'],
+      markOptions: { textColor: { allowCustom: true, valueFormat: 'hex' } },
+      defaultValue: paragraphs('Alpha Beta Gamma Delta'),
+    },
+    actions: {
+      'Format: hex': options('textColor', { valueFormat: 'hex' }),
+      'Format: rgb': options('textColor', { valueFormat: 'rgb' }),
+      'Format: css variable': options('textColor', { valueFormat: 'variable' }),
+      'Custom input on': options('textColor', { allowCustom: true }),
+      'Custom input off': options('textColor', { allowCustom: false }),
+    },
+    state: html,
+  },
 };

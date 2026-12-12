@@ -11,6 +11,7 @@ import {
   blockingMark,
   insertFragment,
   isMarkActive,
+  markValues,
 } from './rte-commands.js';
 import {
   RichTextCore,
@@ -59,7 +60,11 @@ import {
   resolveKeymap,
   resolveTags,
   richTextToolbarLabels,
+  normalizeColor,
+  richTextDefaultFonts,
   richTextDefaultHighlightPalette,
+  richTextDefaultTextPalette,
+  richTextValueAttr,
   type RichTextPaletteEntry,
 } from './rte-marks.js';
 import { richTextStyles } from './rte-styles.js';
@@ -128,6 +133,7 @@ const MARK_COMMANDS = new Set([
  * @fires {CustomEvent} war-compositionend - An IME composition ended.
  * @fires {CustomEvent} war-attributeerror - A node attribute was invalid.
  * @fires {CustomEvent} war-error - The editor could not load or apply something.
+ * @fires {CustomEvent} war-markrejected - A mark change was refused; detail has the mark, value and reason.
  * @csspart frame - The bordered frame.
  * @csspart surface - The editable surface.
  */
@@ -201,6 +207,7 @@ export class WarRichTextEditor extends WarElement {
     onMigrate: { attribute: false },
     onLossyConversion: { attribute: false },
     onEditorError: { attribute: false },
+    onMarkRejected: { attribute: false },
   };
 
   /** Controlled document. When set, the host owns the content and receives changes through onValueChange. */
@@ -254,6 +261,8 @@ export class WarRichTextEditor extends WarElement {
   declare keymap: Record<string, string | false> | undefined;
   /** Per-mark options such as the HTML tag used when serializing. */
   declare markOptions: WarRichTextEditorMarkOptions | undefined;
+  /** Called when a mark change is refused, with the mark, value and reason. */
+  declare onMarkRejected: ((detail: Meta) => void) | undefined;
   /** Platform used to resolve the Mod key; detected from the browser when omitted. */
   declare platform: WarRichTextEditorPlatform | undefined;
   declare pasteAsPlainText: boolean;
@@ -359,6 +368,7 @@ export class WarRichTextEditor extends WarElement {
     this.keymap = undefined;
     this.markOptions = undefined;
     this.platform = undefined;
+    this.onMarkRejected = undefined;
     this.pasteAsPlainText = false;
     this.stripUnknownMarks = true;
     this.plainTextNewlines = 'paragraph';
@@ -378,11 +388,13 @@ export class WarRichTextEditor extends WarElement {
     if (!this.toolbar?.length || !this.#core) return;
     const sig = this.toolbar
       .map((n) =>
-        n === 'highlight'
-          ? `${this.isMarkActive(n)}${this.#highlightColor()}`
-          : MARK_COMMANDS.has(n)
-            ? `${this.isMarkActive(n)}${blockingMark(this.core.state, n) ?? ''}`
-            : n,
+        richTextValueAttr[n]
+          ? `${this.#valueState(n).current}|${this.#valueState(n).mixed}`
+          : n === 'highlight'
+            ? `${this.isMarkActive(n)}${this.#highlightColor()}`
+            : MARK_COMMANDS.has(n)
+              ? `${this.isMarkActive(n)}${blockingMark(this.core.state, n) ?? ''}`
+              : n,
       )
       .join(',');
     if (sig === this.#toolbarSig) return;
@@ -464,6 +476,135 @@ export class WarRichTextEditor extends WarElement {
       }
     </span>`;
   }
+  #valueMessage = '';
+  #valueEntries(mark: string): { label: string; value: string }[] {
+    const o = this.markOptions?.[mark];
+    if (mark === 'fontFamily')
+      return (o?.options?.length ? o.options : richTextDefaultFonts).map(
+        (f) => ({ label: f.label, value: f.stack }),
+      );
+    const palette = o?.palette?.length ? o.palette : richTextDefaultTextPalette;
+    return palette.map((p) => ({ label: p.name, value: p.color }));
+  }
+  #valueState(mark: string): {
+    current: string;
+    mixed: boolean;
+    has: boolean;
+  } {
+    const { values, uncovered } = markValues(
+      this.core.state,
+      mark,
+      richTextValueAttr[mark]!,
+    );
+    return {
+      current: values.length === 1 ? values[0]! : '',
+      mixed: values.length > 1 || (values.length === 1 && uncovered),
+      has: values.length > 0,
+    };
+  }
+  /** Normalizes the value of a value mark; null when it is not acceptable. */
+  #normalizeValue(mark: string, value: string): string | null {
+    if (mark === 'textColor' || mark === 'backgroundColor')
+      return normalizeColor(
+        value,
+        this.markOptions?.[mark]?.valueFormat ?? 'hex',
+      );
+    if (mark === 'fontFamily')
+      return this.#valueEntries(mark).some((e) => e.value === value)
+        ? value
+        : null;
+    return value;
+  }
+  /** Applies a value mark (a color, a font family or a size) after validating the value. */
+  #applyValue(mark: string, raw: string | null): boolean {
+    this.#valueMessage = '';
+    if (raw === null || raw === '') {
+      const ok = this.core.runAsUser('unsetMark', mark);
+      this.requestUpdate();
+      return ok;
+    }
+    const value = this.#normalizeValue(mark, raw);
+    if (value === null) {
+      this.#valueMessage = `Invalid value for ${(richTextToolbarLabels[mark] ?? mark).toLowerCase()}`;
+      this.#fire(
+        'markrejected',
+        { mark, value: raw, reason: 'invalid' },
+        'onMarkRejected',
+      );
+      this.requestUpdate();
+      return false;
+    }
+    const ok = this.core.runAsUser('setMark', mark, {
+      [richTextValueAttr[mark]!]: value,
+    });
+    this.requestUpdate();
+    return ok;
+  }
+  #renderValue(
+    mark: string,
+    editable: boolean,
+  ): WarRichTextEditorTemplateResult {
+    const label = richTextToolbarLabels[mark] ?? mark;
+    const entries = this.#valueEntries(mark);
+    const st = this.#valueState(mark);
+    const custom =
+      (mark === 'textColor' || mark === 'backgroundColor') &&
+      this.markOptions?.[mark]?.allowCustom === true;
+    const known = entries.some((e) => e.value === st.current);
+    return html`<span class="split" part="toolbar-split">
+      <select
+        part="toolbar-select"
+        data-command=${mark}
+        aria-label=${label}
+        data-current=${st.current || nothing}
+        ?disabled=${!editable}
+        @change=${(e: Event) => {
+          const v = (e.target as HTMLSelectElement).value;
+          if (v !== '__mixed') this.#applyValue(mark, v);
+          this.#surface?.focus();
+        }}
+      >
+        <option value="" ?selected=${!st.has && !st.mixed}>
+          ${mark === 'fontFamily' ? 'Default' : 'Default color'}
+        </option>
+        ${
+          st.mixed
+            ? html`<option value="__mixed" selected disabled>Mixed</option>`
+            : nothing
+        }
+        ${
+          st.has && !st.mixed && !known
+            ? html`<option value=${st.current} selected>${st.current}</option>`
+            : nothing
+        }
+        ${entries.map(
+          (en) =>
+            html`<option
+              value=${en.value}
+              ?selected=${!st.mixed && st.current === en.value}
+            >
+              ${en.label}
+            </option>`,
+        )}
+      </select>
+      ${
+        custom
+          ? html`<input
+              type="text"
+              part="toolbar-input"
+              data-command=${`${mark}-custom`}
+              aria-label=${`Custom ${label.toLowerCase()}`}
+              ?disabled=${!editable}
+              @change=${(e: Event) => {
+                const input = e.target as HTMLInputElement;
+                if (this.#applyValue(mark, input.value)) input.value = '';
+              }}
+            />`
+          : nothing
+      }
+      <span class="message" role="alert">${this.#valueMessage}</span>
+    </span>`;
+  }
   #renderToolbar(): WarRichTextEditorTemplateResult | typeof nothing {
     const items = this.toolbar;
     if (!items?.length) return nothing;
@@ -478,6 +619,7 @@ export class WarRichTextEditor extends WarElement {
     >
       ${items.map((name) => {
         if (name === 'highlight') return this.#renderHighlight(editable);
+        if (richTextValueAttr[name]) return this.#renderValue(name, editable);
         const isMark = MARK_COMMANDS.has(name);
         const state = isMark ? this.isMarkActive(name) : 'none';
         const binding = keymap[name];

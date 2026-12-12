@@ -521,6 +521,18 @@ export const richTextFullSpec: RichTextSchemaSpec = {
         color: { default: '', validate: (v) => isSafeCssValue(v) },
       },
     },
+    textColor: {
+      attrs: { color: { required: true, validate: (v) => isSafeCssValue(v) } },
+    },
+    backgroundColor: {
+      attrs: { color: { required: true, validate: (v) => isSafeCssValue(v) } },
+    },
+    fontFamily: {
+      attrs: { family: { required: true, validate: (v) => isSafeCssValue(v) } },
+    },
+    fontSize: {
+      attrs: { size: { required: true, validate: (v) => isSafeCssValue(v) } },
+    },
     subscript: { excludes: 'superscript' },
     superscript: { excludes: 'subscript' },
     code: { excludes: '_' },

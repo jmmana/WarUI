@@ -41,6 +41,22 @@ export const richTextStyles = [
       color: inherit;
       cursor: pointer;
     }
+    .toolbar .split {
+      display: inline-flex;
+      gap: 0.125rem;
+      align-items: center;
+    }
+    .toolbar select,
+    .toolbar input {
+      font: inherit;
+      padding: 0.25rem;
+      min-inline-size: 0;
+      max-inline-size: 10rem;
+    }
+    .toolbar .message {
+      color: var(--war-color-error, CanvasText);
+      font-size: 0.85em;
+    }
     .toolbar button[aria-pressed='true'] {
       background: var(--war-color-primary, Highlight);
       color: var(--war-color-on-primary, HighlightText);

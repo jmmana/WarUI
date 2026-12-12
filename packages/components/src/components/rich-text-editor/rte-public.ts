@@ -10,7 +10,12 @@ import type {
   RichTextTrackedPosition,
 } from './rte-core.js';
 import type { RichTextMarkState, RichTextCommandMap } from './rte-commands.js';
-import type { RichTextMarkOptions, RichTextPlatform } from './rte-marks.js';
+import type {
+  RichTextFontOption,
+  RichTextMarkOptions,
+  RichTextPaletteEntry,
+  RichTextPlatform,
+} from './rte-marks.js';
 import type {
   RichTextNormalizationReport,
   RichTextAttrIssue,
@@ -62,6 +67,8 @@ export type WarRichTextEditorBookmark = RichTextBookmark;
 export type WarRichTextEditorTrackedPosition = RichTextTrackedPosition;
 export type WarRichTextEditorMarkState = RichTextMarkState;
 export type WarRichTextEditorMarkOptions = RichTextMarkOptions;
+export type WarRichTextEditorFontOption = RichTextFontOption;
+export type WarRichTextEditorPaletteEntry = RichTextPaletteEntry;
 export type WarRichTextEditorPlatform = RichTextPlatform;
 export type WarRichTextEditorCommands = RichTextCommandMap;
 export type WarRichTextEditorEnvelope = RichTextEnvelope;

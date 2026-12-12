@@ -1,6 +1,10 @@
 /** JSON, HTML and Markdown serialization, sanitized HTML parsing and versioned migration. */
 import { normalizeDoc, stableStringify } from './rte-doc.js';
-import { isSafeCssValue } from './rte-marks.js';
+import {
+  isSafeCssValue,
+  richTextValueAttr,
+  richTextValueCss,
+} from './rte-marks.js';
 import {
   attrStr,
   isSafeUrl,
@@ -180,6 +184,11 @@ function renderMarks(
         options.multicolor !== false && color
           ? `<mark data-color="${escAttr(color)}">${out}</mark>`
           : `<mark>${out}</mark>`;
+    } else if (richTextValueCss[m.type]) {
+      const v = attrStr(m.attrs?.[richTextValueAttr[m.type]!]);
+      out = isSafeCssValue(v)
+        ? `<span style="${escAttr(`${richTextValueCss[m.type]}: ${v}`)}">${out}</span>`
+        : out;
     } else if (MARK_TAGS[m.type]) {
       const tag = tags?.[m.type] ?? MARK_TAGS[m.type];
       out =
@@ -353,6 +362,29 @@ export function parseHTML(
     }
     return MARK_FROM_TAG[tag] ? { type: MARK_FROM_TAG[tag] } : null;
   };
+  const STYLE_MARKS: Record<string, string> = {
+    color: 'textColor',
+    'background-color': 'backgroundColor',
+    'font-family': 'fontFamily',
+    'font-size': 'fontSize',
+  };
+  const styleMarks = (el: Element): RichTextMark[] => {
+    const out: RichTextMark[] = [];
+    for (const decl of (el.getAttribute('style') ?? '').split(';')) {
+      const at = decl.indexOf(':');
+      if (at < 0) continue;
+      const type = STYLE_MARKS[decl.slice(0, at).trim().toLowerCase()];
+      const value = decl.slice(at + 1).trim();
+      if (
+        type &&
+        value &&
+        !/^(inherit|initial|unset|revert)$/i.test(value) &&
+        isSafeCssValue(value)
+      )
+        out.push({ type, attrs: { [richTextValueAttr[type]!]: value } });
+    }
+    return out;
+  };
   const dataAttrs = (el: Element): Record<string, unknown> | undefined => {
     const raw = el.getAttribute('data-attrs');
     if (!raw) return undefined;
@@ -406,13 +438,19 @@ export function parseHTML(
         continue;
       }
       const m = markOf(el);
-      if (m) {
-        if (!schema.hasMark(m.type)) {
-          if (options.stripUnknownMarks === false)
-            removed.push(`mark:${m.type}`);
-          walk(el, marks, into, pre);
-        } else
-          walk(el, [...marks.filter((x) => x.type !== m.type), m], into, pre);
+      const found = [
+        ...(m ? [m] : []),
+        ...(tag === 'SPAN' ? styleMarks(el) : []),
+      ];
+      if (found.length) {
+        let cur = marks;
+        for (const mk of found) {
+          if (!schema.hasMark(mk.type)) {
+            if (options.stripUnknownMarks === false)
+              removed.push(`mark:${mk.type}`);
+          } else cur = [...cur.filter((x) => x.type !== mk.type), mk];
+        }
+        walk(el, cur, into, pre);
         continue;
       }
       const dn = el.getAttribute('data-node');

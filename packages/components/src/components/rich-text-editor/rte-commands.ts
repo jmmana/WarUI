@@ -8,6 +8,7 @@ import {
   type RichTextToken,
 } from './rte-doc.js';
 import {
+  attrStr,
   type RichTextMark,
   type RichTextNode,
   type RichTextSchema,
@@ -89,6 +90,30 @@ export function activeMarks(state: RichTextState): RichTextMark[] {
       ? marksAt(state.schema, state.doc, from)
       : marksAt(state.schema, state.doc, from + 1 > to ? from : from + 1))
   );
+}
+/** The distinct values of a mark attribute under the selection, and whether some text lacks it. */
+export function markValues(
+  state: RichTextState,
+  name: string,
+  attr: string,
+): { values: string[]; uncovered: boolean } {
+  const { from, to } = selRange(state.selection, state.doc);
+  const values = new Set<string>();
+  let uncovered = false;
+  const take = (marks: readonly RichTextMark[] | undefined): void => {
+    const m = marks?.find((x) => x.type === name);
+    if (!m) uncovered = true;
+    else values.add(attrStr(m.attrs?.[attr]));
+  };
+  if (from === to) take(activeMarks(state));
+  else {
+    const tokens = tokensOf(state.doc);
+    for (let i = from; i < to; i++) {
+      const t = tokens[i]!;
+      if (t.k === 't') take(t.marks);
+    }
+  }
+  return { values: [...values], uncovered };
 }
 export function isMarkActive(
   state: RichTextState,

@@ -29,4 +29,8 @@ export const richTextSpecsA02: Record<string, RichTextSpec> = {
     'Highlight Mark with Palette',
     'The main button applies the last-used color. The dropdown offers the palette. Applying a different color to highlighted text replaces the color rather than nesting a second highlight.',
   ],
+  'RICH-A02-F08': [
+    'Text Color',
+    'The chosen color applies to the selection, and the picker indicator shows the current color. Custom input accepts valid CSS colors and rejects invalid ones with an inline message.',
+  ],
 };

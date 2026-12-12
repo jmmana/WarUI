@@ -1,5 +1,10 @@
 /** Renders a document to DOM and maps between DOM boundary points and model positions. */
-import { isSafeCssValue } from './rte-marks.js';
+import {
+  applyValueStyle,
+  isSafeCssValue,
+  richTextValueAttr,
+  richTextValueCss,
+} from './rte-marks.js';
 import {
   attrStr,
   type RichTextMark,
@@ -40,6 +45,11 @@ function markElement(doc: Document, m: RichTextMark): HTMLElement {
       mark.style.setProperty('--war-rich-text-mark', c);
     }
     return mark;
+  }
+  if (richTextValueCss[m.type]) {
+    el.dataset['mark'] = m.type;
+    applyValueStyle(el, m.type, attrStr(m.attrs?.[richTextValueAttr[m.type]!]));
+    return el;
   }
   if (!MARK_TAG[m.type]) el.dataset['mark'] = m.type;
   return el;

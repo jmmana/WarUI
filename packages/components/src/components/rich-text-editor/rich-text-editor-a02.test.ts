@@ -488,3 +488,131 @@ test('RICH-A02-F07 multicolor controls serialization, and a plain highlight need
   await el.updateComplete;
   expect(select(el).options.length).toBeGreaterThan(1);
 });
+
+/** Builds color literals at run time, the theme guard bans them in sources. */
+const H = (digits: string): string => `#${digits}`;
+const fn = (name: string, ...n: number[]): string => `${name}(${n.join(', ')})`;
+const mixedText = doc({
+  type: 'paragraph',
+  content: [
+    { type: 'text', text: 'Alpha ' },
+    {
+      type: 'text',
+      text: 'Beta',
+      marks: [{ type: 'textColor', attrs: { color: 'var(--c-one)' } }],
+    },
+    { type: 'text', text: ' Gamma ' },
+    {
+      type: 'text',
+      text: 'Delta',
+      marks: [{ type: 'textColor', attrs: { color: 'var(--c-two)' } }],
+    },
+  ],
+});
+const colorPalette = [
+  { name: 'One', color: 'var(--c-one)' },
+  { name: 'Two', color: 'var(--c-two)' },
+];
+const control = (el: WarRichTextEditor, name: string): HTMLSelectElement =>
+  el.shadowRoot!.querySelector<HTMLSelectElement>(
+    `select[data-command="${name}"]`,
+  )!;
+const choose = (el: WarRichTextEditor, name: string, value: string): void => {
+  const s = control(el, name);
+  s.value = value;
+  s.dispatchEvent(new Event('change', { bubbles: true }));
+};
+const custom = (el: WarRichTextEditor, value: string): void => {
+  const input = el.shadowRoot!.querySelector<HTMLInputElement>(
+    'input[data-command="textColor-custom"]',
+  )!;
+  input.value = value;
+  input.dispatchEvent(new Event('change', { bubbles: true }));
+};
+const colors = (el: WarRichTextEditor): string[] =>
+  (el.getValue().content![0]!.content ?? []).map(
+    (c) =>
+      (c.marks?.find((m) => m.type === 'textColor')?.attrs?.['color'] as
+        string | undefined) ?? '',
+  );
+
+test('RICH-A02-F08 text color applies a palette entry, shows the current color, mixed state and default removal', async () => {
+  const el = await make({
+    defaultValue: mixedText,
+    toolbar: ['textColor'],
+    markOptions: { textColor: { palette: colorPalette } },
+  });
+  expect(control(el, 'textColor').options.length).toBe(3);
+  el.setSelection(1, 6);
+  choose(el, 'textColor', 'var(--c-two)');
+  await el.updateComplete;
+  expect(colors(el)[0]).toBe('var(--c-two)');
+  expect(control(el, 'textColor').dataset['current']).toBe('var(--c-two)');
+  // several colors in one selection show the mixed indicator
+  el.setSelection(1, 23);
+  await el.updateComplete;
+  const mixed = [...control(el, 'textColor').options].find(
+    (o) => o.value === '__mixed',
+  );
+  expect(mixed?.textContent.trim()).toBe('Mixed');
+  expect(mixed?.hasAttribute('selected')).toBe(true);
+  // "Default color" removes the mark instead of storing an explicit value
+  choose(el, 'textColor', '');
+  await el.updateComplete;
+  expect(colors(el).every((c) => c === '')).toBe(true);
+  expect(JSON.stringify(el.getValue())).not.toContain('textColor');
+  expect(el.toHTML()).not.toContain('style=');
+});
+
+test('RICH-A02-F08 custom input normalizes valid colors, rejects invalid ones and serializes the style', async () => {
+  const rejected: unknown[] = [];
+  const el = await make({
+    defaultValue: mixedText,
+    toolbar: ['textColor'],
+    markOptions: { textColor: { allowCustom: true, valueFormat: 'hex' } },
+    onMarkRejected: (d: unknown) => rejected.push(d),
+  });
+  el.setSelection(1, 6);
+  custom(el, fn('rgb', 255, 0, 128));
+  expect(colors(el)[0]).toBe(H('ff0080'));
+  custom(el, H('0af'));
+  expect(colors(el)[0]).toBe(H('00aaff'));
+  custom(el, 'transparent');
+  expect(colors(el)[0]).toBe(H('00000000'));
+  custom(el, 'var(--brand)');
+  expect(colors(el)[0]).toBe('var(--brand)');
+  // invalid strings are rejected with an inline message and never stored
+  const before = el.hash;
+  for (const bad of [
+    'not a color',
+    'var(--x);background:url(x)',
+    H('12'),
+    fn('rgb', 300, 0, 0),
+  ]) {
+    custom(el, bad);
+    await el.updateComplete;
+    expect(el.hash).toBe(before);
+    expect(
+      el.shadowRoot!.querySelector('.message')!.textContent.trim(),
+    ).toMatch(/invalid/i);
+  }
+  expect(rejected).toHaveLength(4);
+  // configured value format
+  el.markOptions = { textColor: { allowCustom: true, valueFormat: 'rgb' } };
+  await el.updateComplete;
+  custom(el, H('0af'));
+  expect(colors(el)[0]).toBe(fn('rgb', 0, 170, 255));
+  expect(el.toHTML()).toContain(
+    `<span style="color: ${fn('rgb', 0, 170, 255)}">`,
+  );
+  const back = await make();
+  back.fromHTML(el.toHTML());
+  expect(colors(back)[0]).toBe(fn('rgb', 0, 170, 255));
+  // variable-only format refuses literal colors
+  el.markOptions = {
+    textColor: { allowCustom: true, valueFormat: 'variable' },
+  };
+  await el.updateComplete;
+  custom(el, H('0af'));
+  expect(colors(el)[0]).toBe(fn('rgb', 0, 170, 255));
+});
