@@ -224,3 +224,30 @@ describe('navigation transitions (CALE-A08-F18)', () => {
     expect(r.calls.length).toBe(0);
   });
 });
+
+describe('toolbar slots (CALE-A08-F20)', () => {
+  it('replaces the title and the previous button with live context', () => {
+    mount({
+      toolbarSlots: {
+        title: (c) => `[${c.title}|${c.view}]`,
+        prevButton: (c) => {
+          const b = document.createElement('button');
+          b.className = 'custom-prev';
+          b.textContent = 'Back';
+          b.addEventListener('click', c.prev);
+          return b;
+        },
+      },
+    });
+    expect(q('.war-calendar__toolbar-center')?.textContent).toBe('[March 2026|month]');
+    q('.custom-prev')?.click();
+    expect(q('.war-calendar__toolbar-center')?.textContent).toBe('[February 2026|month]');
+    expect(q('.war-calendar__prev')).toBeNull();
+    expect(q('.war-calendar__next')).not.toBeNull();
+  });
+  it('a region slot replaces the whole region and falls back when it returns null', () => {
+    mount({ toolbarSlots: { end: () => 'custom end', start: () => null } });
+    expect(q('.war-calendar__toolbar-end')?.textContent).toBe('custom end');
+    expect(q('.war-calendar__prev')).not.toBeNull();
+  });
+});

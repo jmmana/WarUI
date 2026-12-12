@@ -71,6 +71,8 @@ export interface WarCalendarOptions extends Partial<ExtraOptions> {
   pickerGranularity?: 'day' | 'month' | 'year';
   /** Closes the jump popover after a pick. */
   closeOnSelect?: boolean;
+  /** Replaces toolbar regions or the title, previous and next buttons; each receives the live toolbar context. */
+  toolbarSlots?: import('./toolbar.js').CalendarToolbarSlots;
   /** Swipe left/right (reversed in RTL) on touch to move to the next or previous period. */
   swipeNavigation?: boolean;
   /** Pixels, or a percentage such as `'25%'` of the calendar width. */
@@ -355,6 +357,7 @@ const defaults: ResolvedWarCalendarOptions = {
   titleAction: 'none',
   pickerGranularity: 'day',
   closeOnSelect: true,
+  toolbarSlots: {},
   swipeNavigation: false,
   swipeThreshold: 50,
   wheelNavigation: false,
@@ -568,6 +571,7 @@ const CHECKS: Readonly<Record<string, Check>> = {
   titleAction: oneOf('none', 'datePicker'),
   pickerGranularity: oneOf('day', 'month', 'year'),
   closeOnSelect: bool,
+  toolbarSlots: (v) => (v && typeof v === 'object' && !Array.isArray(v) ? ok(v) : 'must be an object of functions'),
   swipeNavigation: bool,
   swipeThreshold: (v) => ((typeof v === 'number' && v >= 0) || (typeof v === 'string' && /^\d+(\.\d+)?%$/.test(v)) ? ok(v) : 'must be pixels or a percentage string'),
   wheelNavigation: bool,

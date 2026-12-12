@@ -25,7 +25,35 @@ export interface CalendarToolbarSelect {
   onChange: (value: string) => void;
 }
 
+export interface CalendarToolbarSlotContext {
+  title: string;
+  range: { start: Date; end: Date };
+  view: string;
+  views: readonly string[];
+  canPrev: boolean;
+  canNext: boolean;
+  isTodayVisible: boolean;
+  prev: () => void;
+  next: () => void;
+  today: () => void;
+  gotoDate: (date: Date | string) => void;
+  changeView: (view: string) => void;
+}
+
+export type CalendarToolbarSlot = (context: CalendarToolbarSlotContext) => Node | string | null | undefined;
+
+export interface CalendarToolbarSlots {
+  start?: CalendarToolbarSlot;
+  center?: CalendarToolbarSlot;
+  end?: CalendarToolbarSlot;
+  title?: CalendarToolbarSlot;
+  prevButton?: CalendarToolbarSlot;
+  nextButton?: CalendarToolbarSlot;
+}
+
 export interface CalendarToolbarContext {
+  slots?: CalendarToolbarSlots;
+  slotContext?: CalendarToolbarSlotContext;
   layout: CalendarToolbarLayout;
   title: string;
   views: readonly string[];
@@ -90,18 +118,33 @@ export function buildToolbarContent(doc: Document, ctx: CalendarToolbarContext):
   for (const region of ['start', 'center', 'end'] as const) {
     const group = el(doc, 'div', `war-calendar__toolbar-${region}`);
     group.dataset.region = region;
+    const whole = ctx.slots?.[region] && ctx.slotContext ? ctx.slots[region]?.(ctx.slotContext) : null;
+    if (whole != null) {
+      group.append(typeof whole === 'string' ? doc.createTextNode(whole) : whole);
+      frag.append(group);
+      continue;
+    }
+    const part = (name: 'title' | 'prevButton' | 'nextButton'): boolean => {
+      const out = ctx.slots?.[name] && ctx.slotContext ? ctx.slots[name]?.(ctx.slotContext) : null;
+      if (out == null) return false;
+      group.append(typeof out === 'string' ? doc.createTextNode(out) : out);
+      return true;
+    };
     for (const token of ctx.layout[region] ?? []) {
       switch (token) {
         case 'prev':
+          if (part('prevButton')) break;
           group.append(button(doc, 'war-calendar__prev', ctx.labels.prev, ctx.onPrev, !ctx.canPrev));
           break;
         case 'next':
+          if (part('nextButton')) break;
           group.append(button(doc, 'war-calendar__next', ctx.labels.next, ctx.onNext, !ctx.canNext));
           break;
         case 'today':
           group.append(button(doc, 'war-calendar__today', ctx.labels.today, ctx.onToday, ctx.todayVisible));
           break;
         case 'title': {
+          if (part('title')) break;
           if (ctx.titleAsButton) {
             const t = button(doc, 'war-calendar__title-button', ctx.title, ctx.onTitle);
             t.setAttribute('aria-haspopup', 'dialog');

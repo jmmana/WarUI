@@ -981,7 +981,23 @@ export class WarCalendar {
     const prev = this.stepFrom(-1);
     const sameDay = (a: Date, b: Date): boolean => a.getTime() === b.getTime();
     const title = o.titleFormat ? o.titleFormat({ ...range, view: o.periodView ?? o.view }) : this.title();
+    const slotContext: import('./toolbar.js').CalendarToolbarSlotContext = {
+      title,
+      range,
+      view: o.view,
+      views: o.toolbarViews,
+      canPrev: !sameDay(prev, this.viewDate),
+      canNext: !sameDay(next, this.viewDate),
+      isTodayVisible: now >= range.start && now < range.end,
+      prev: () => this.prev(),
+      next: () => this.next(),
+      today: () => this.today(),
+      gotoDate: (d) => this.gotoDate(d),
+      changeView: (v) => this.setView(v as 'month' | 'week' | 'day'),
+    };
     return buildToolbarContent(doc, {
+      slots: o.toolbarSlots,
+      slotContext,
       layout,
       title,
       views: o.toolbarViews,
@@ -1749,7 +1765,7 @@ export class WarCalendar {
     const inputs: unknown[] = [o.renderRegion, this.contentFor(region)];
     const period = `${o.view}:${isoDate(this.viewDate)}`;
     if (region === 'header') inputs.push(o.headingLevel, period);
-    if (region === 'toolbar' && o.toolbarLayout) inputs.push(period, o.toolbarLayout, o.toolbarLayouts, o.toolbarButtons, o.toolbarViews, o.viewSwitcher, o.titleAction, o.yearRange, o.monthSelectFormat, o.titleFormat, o.minDate, o.maxDate, o.periodView, this.activeBreakpoint, o.now, this.toolbarVersion);
+    if (region === 'toolbar' && o.toolbarLayout) inputs.push(period, o.toolbarLayout, o.toolbarLayouts, o.toolbarButtons, o.toolbarViews, o.viewSwitcher, o.toolbarSlots, o.titleAction, o.yearRange, o.monthSelectFormat, o.titleFormat, o.minDate, o.maxDate, o.periodView, this.activeBreakpoint, o.now, this.toolbarVersion);
     if (region === 'body') {
       inputs.push(
         period,
