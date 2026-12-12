@@ -30,7 +30,7 @@ export interface GridPicker<T extends Record<string, unknown>> {
   readonly highlighted: () => number;
 }
 
-const text = (v: unknown): string =>
+const cellText = (v: unknown): string =>
   typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean'
     ? String(v)
     : '';
@@ -59,7 +59,7 @@ export function createGridPicker<T extends Record<string, unknown>>(
           (r) =>
             needle === '' ||
             options.pickerColumns.some((c) =>
-              text(r[c.id]).toLowerCase().includes(needle),
+              cellText(r[c.id]).toLowerCase().includes(needle),
             ),
         );
       }
@@ -80,7 +80,7 @@ export function createGridPicker<T extends Record<string, unknown>>(
     pick(index) {
       const row = rows[index];
       if (!row) return value;
-      const v = text(row[options.valueField]);
+      const v = cellText(row[options.valueField]);
       value = options.multiple
         ? value.includes(v)
           ? value.filter((x) => x !== v)
@@ -94,8 +94,10 @@ export function createGridPicker<T extends Record<string, unknown>>(
       return { picked, closed: !options.multiple };
     },
     display(v) {
-      const row = known.find((r) => text(r[options.valueField]) === text(v));
-      return row ? text(row[options.displayField]) : text(v);
+      const row = known.find(
+        (r) => cellText(r[options.valueField]) === cellText(v),
+      );
+      return row ? cellText(row[options.displayField]) : cellText(v);
     },
   };
 }
