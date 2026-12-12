@@ -366,4 +366,28 @@ export const markdownSpecsA02: Record<string, MarkdownSpec> = {
       },
     },
   ],
+  'MARK-A02-F15': [
+    'Front Matter',
+    'The front matter block does not appear in the preview, and the JSON viewer shows the parsed data. A syntax error keeps the raw text available and emits a diagnostic, and the body still renders.',
+    {
+      value:
+        '---\ntitle: Release notes\ntags: [news, v2]\nauthor:\n  name: Ana\n---\n# Heading\n\nBody text.\n',
+      props: { mode: 'split', dialect: 'extended' },
+      actions: {
+        'Show front matter': (e) => {
+          e.dataset['fm'] = JSON.stringify(e.getFrontMatter());
+        },
+        'TOML sample': (e) => {
+          e.setValue('+++\ntitle = "Hello"\ndraft = true\n+++\nBody\n');
+        },
+        'Broken YAML': (e) => {
+          e.setValue('---\nkey: [oops\n---\nBody\n');
+        },
+        'Front matter off': (e) => {
+          e.extensions = { frontMatter: false };
+        },
+      },
+      events: ['war-frontmatterchange'],
+    },
+  ],
 };

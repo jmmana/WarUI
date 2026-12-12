@@ -7,6 +7,7 @@ import {
 import { devWarn } from '../../base/dev-warn.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
+import { type MdFrontMatter } from './md-frontmatter.js';
 import { htmlToMarkdown } from './md-html.js';
 import { mdHighlight } from './md-highlight.js';
 import { MdHistory, type MdSnapshot } from './md-history.js';
@@ -80,6 +81,7 @@ export type WarMarkdownEditorExtensions = MdExtensionConfig;
 export type WarMarkdownEditorContainerRenderer = MdContainerRenderer;
 export type WarMarkdownEditorHeadingNode = MdHeading;
 export type WarMarkdownEditorOutlineEntry = MdOutlineEntry;
+export type WarMarkdownEditorFrontMatter = MdFrontMatter;
 export type WarMarkdownEditorFootnote = MdRendered['footnotes'][number];
 export type WarMarkdownEditorExtensionOptions = MdExtOptionMap;
 
@@ -185,6 +187,7 @@ const isMac = (): boolean =>
  * @fires {CustomEvent} war-linkcreate - A bare URL, www host or email address became a link (detail: href, text, kind).
  * @fires {CustomEvent} war-htmlsanitized - The preview removed unsafe HTML (detail: removed, each with kind, name, line and column).
  * @fires {CustomEvent} war-outlinechange - The heading outline changed after a parse (detail: outline).
+ * @fires {CustomEvent} war-frontmatterchange - The front matter changed after a parse (detail: frontMatter).
  * @fires {CustomEvent} war-previewrender - The preview was rendered (detail: duration and block stats).
  * @fires {CustomEvent} war-linkclick - Cancelable; a link in the preview was activated.
  * @fires {CustomEvent} war-editattempt - An edit was refused because the editor is read-only.
@@ -522,6 +525,11 @@ export class WarMarkdownEditor extends WarElement {
         dialect: this.dialect,
       });
       for (const link of doc.autolinks) this.emit('linkcreate', { ...link });
+      const front = this.getFrontMatter();
+      const frontKey = JSON.stringify(front);
+      if (this.#frontKey !== undefined && frontKey !== this.#frontKey)
+        this.emit('frontmatterchange', { frontMatter: front });
+      this.#frontKey = frontKey;
       const outline = this.getOutline();
       const outlineKey = JSON.stringify(outline);
       if (this.#outlineKey !== undefined && outlineKey !== this.#outlineKey)
@@ -534,6 +542,7 @@ export class WarMarkdownEditor extends WarElement {
         : 0;
     if (wait === 0 && !this.#ready) {
       this.#outlineKey = JSON.stringify(this.getOutline());
+      this.#frontKey = JSON.stringify(this.getFrontMatter());
       return;
     }
     if (wait === 0) run();
@@ -2008,6 +2017,13 @@ export class WarMarkdownEditor extends WarElement {
     this.#adVersion++;
     this.requestUpdate();
   }
+
+  /** The front matter at the start of the document: { format, raw, data, error }, or null. */
+  getFrontMatter(): MdFrontMatter | null {
+    const fm = this.parsed.frontMatter;
+    return fm ? { ...fm } : null;
+  }
+  #frontKey: string | undefined;
 
   /** Alias of getHTML(). */
   getHtml(): string {

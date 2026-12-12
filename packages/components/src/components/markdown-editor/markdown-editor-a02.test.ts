@@ -767,3 +767,76 @@ test('MARK-A02-F14 admonitions parse from containers and block-quote alerts into
   await el.updateComplete;
   expect(el.getHtml()).toContain('<blockquote>');
 });
+
+test('MARK-A02-F15 front matter is read at the start only, parsed from YAML or TOML and hidden from the output', async () => {
+  const yaml =
+    '---\ntitle: "Hello: world"\ndraft: false\ncount: 3\ntags: [a, "b c", 1]\nauthor:\n  name: Ana\n  langs:\n    - es\n    - en\nnotes: |\n  line one\n  line two\n# comment\nempty:\n---\n# Body\n';
+  const el = await mdMake({ dialect: 'extended', defaultValue: yaml });
+  const fm = el.getFrontMatter()!;
+  expect(fm.format).toBe('yaml');
+  expect(fm.error).toBeNull();
+  expect(fm.raw).toContain('title: "Hello: world"');
+  expect(fm.data).toEqual({
+    title: 'Hello: world',
+    draft: false,
+    count: 3,
+    tags: ['a', 'b c', 1],
+    author: { name: 'Ana', langs: ['es', 'en'] },
+    notes: 'line one\nline two',
+    empty: null,
+  });
+  const html = el.getHtml();
+  expect(html).toBe('<h1 id="body">Body</h1>');
+  const changes = mdRecord(el, 'war-frontmatterchange');
+  el.setValue(
+    '+++\ntitle = "T"\nn = 2\nlist = [1, 2]\n[server]\nhost = "h"\n+++\ntext',
+  );
+  await el.updateComplete;
+  expect(el.getFrontMatter()).toMatchObject({
+    format: 'toml',
+    data: { title: 'T', n: 2, list: [1, 2], server: { host: 'h' } },
+    error: null,
+  });
+  expect(changes).toHaveLength(1);
+  el.setValue('﻿---\na: 1\n---\nx');
+  await el.updateComplete;
+  expect(el.getFrontMatter()!.data).toEqual({ a: 1 });
+  el.setValue('\n---\na: 1\n---\nx');
+  await el.updateComplete;
+  expect(el.getFrontMatter()).toBeNull();
+  expect(el.getHtml()).toContain('<hr>');
+  el.setValue('---\na: 1\nno close');
+  await el.updateComplete;
+  expect(el.getFrontMatter()).toBeNull();
+  el.setValue('---\n---\nbody');
+  await el.updateComplete;
+  expect(el.getFrontMatter()).toMatchObject({
+    raw: '',
+    data: null,
+    error: null,
+  });
+  el.setValue('---\nkey: [unclosed\n---\nbody');
+  await el.updateComplete;
+  expect(el.getFrontMatter()!.error).toMatch(/\]/);
+  expect(el.getFrontMatter()!.data).toBeNull();
+  expect(el.getHtml()).toBe('<p>body</p>');
+  el.setValue('text\n\n---\nnot: frontmatter\n---\n');
+  await el.updateComplete;
+  expect(el.getFrontMatter()).toBeNull();
+  el.extensions = {
+    frontMatter: { parser: (raw, format) => ({ custom: raw.length, format }) },
+  };
+  el.setValue('---\nabc\n---\nx');
+  await el.updateComplete;
+  expect(el.getFrontMatter()!.data).toEqual({ custom: 3, format: 'yaml' });
+  el.extensions = { frontMatter: { formats: ['toml'] } };
+  await el.updateComplete;
+  expect(el.getFrontMatter()).toBeNull();
+  el.extensions = { frontMatter: false };
+  await el.updateComplete;
+  expect(el.getHtml()).toContain('<hr>');
+  el.dialect = 'commonmark';
+  el.extensions = undefined;
+  await el.updateComplete;
+  expect(el.getHtml()).toContain('<hr>');
+});

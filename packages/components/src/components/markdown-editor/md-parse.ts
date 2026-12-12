@@ -3,6 +3,13 @@
  * Every block carries its source line range so previews can map back to the source.
  */
 
+import {
+  mdReadFrontMatter,
+  type MdFrontMatter,
+  type MdFrontMatterFormat,
+  type MdFrontMatterParser,
+} from './md-frontmatter.js';
+
 export type MdAlign = 'left' | 'right' | 'center' | null;
 
 export type MdInline =
@@ -90,6 +97,10 @@ export interface MdExtOptionMap {
     types: Record<string, { label: string; icon: string }>;
     syntax: 'both' | 'container' | 'quote';
   };
+  frontMatter: {
+    formats: MdFrontMatterFormat[];
+    parser?: MdFrontMatterParser;
+  };
   tables: {
     alignmentMode: 'class' | 'attribute' | 'style';
     scrollable: boolean;
@@ -122,6 +133,7 @@ export const mdDefaultOptions: MdExtOptionMap = {
     },
     syntax: 'both',
   },
+  frontMatter: { formats: ['yaml', 'toml'] },
   tables: { alignmentMode: 'class', scrollable: true, label: 'Table' },
 };
 
@@ -197,6 +209,7 @@ export interface MdDocument {
   diagnostics: MdDiagnostic[];
   /** Links created from bare URLs, www hosts and email addresses. */
   autolinks: { href: string; text: string; kind: 'url' | 'www' | 'email' }[];
+  frontMatter: MdFrontMatter | null;
   dialect: MdDialect;
   lineCount: number;
 }
@@ -302,7 +315,7 @@ export function mdParse(
   source: string,
   dialect: MdDialect = mdPresets.gfm,
 ): MdDocument {
-  const text = mdNormalizeEol(source);
+  const text = mdNormalizeEol(source).replace(/^\uFEFF/, '');
   const lines = text.split('\n').map(expandTabs);
   const doc: MdDocument = {
     blocks: [],
@@ -315,14 +328,21 @@ export function mdParse(
     footnotes: [],
     diagnostics: [],
     autolinks: [],
+    frontMatter: null,
     dialect,
     lineCount: lines.length,
   };
   let start = 0;
   if (dialect.frontMatter) {
-    const fm = readFrontMatter(lines);
+    const fm = readFrontMatter(lines, dialect.options.frontMatter.formats);
     if (fm) {
       doc.blocks.push(fm.block);
+      const b = fm.block as Extract<MdBlock, { t: 'frontmatter' }>;
+      doc.frontMatter = mdReadFrontMatter(
+        b.v,
+        b.format,
+        dialect.options.frontMatter.parser,
+      );
       start = fm.next;
     }
   }
@@ -367,9 +387,14 @@ function collectDefinitions(
 
 function readFrontMatter(
   lines: string[],
+  formats: readonly MdFrontMatterFormat[],
 ): { block: MdBlock; next: number } | null {
   const open = lines[0]?.trim();
-  if (open !== '---' && open !== '+++') return null;
+  if (
+    (open !== '---' || !formats.includes('yaml')) &&
+    (open !== '+++' || !formats.includes('toml'))
+  )
+    return null;
   for (let i = 1; i < lines.length; i++) {
     if (lines[i]!.trim() === open) {
       return {

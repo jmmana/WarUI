@@ -11,6 +11,7 @@ export {
   type WarMarkdownEditorExtensionOptions,
   type WarMarkdownEditorExtensions,
   type WarMarkdownEditorFootnote,
+  type WarMarkdownEditorFrontMatter,
   type WarMarkdownEditorHeadingNode,
   type WarMarkdownEditorHtmlAllowlist,
   type WarMarkdownEditorOutlineEntry,
