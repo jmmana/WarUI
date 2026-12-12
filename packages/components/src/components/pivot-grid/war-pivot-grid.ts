@@ -1,6 +1,7 @@
 import {
   html,
   nothing,
+  svg,
   render as litRender,
   type PropertyDeclarations,
   type PropertyValues,
@@ -10,6 +11,13 @@ import { devWarn } from '../../base/dev-warn.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { pivotText, type WarPivotGridAggregator } from './pivot-aggregators.js';
+import {
+  evaluateRules,
+  type PivotCellEffects,
+  type WarPivotGridConditionalRule,
+  type WarPivotGridRuleCell,
+  type WarPivotGridRuleStatus,
+} from './pivot-rules.js';
 import {
   FormatterCache,
   formatFull,
@@ -139,7 +147,32 @@ export interface WarPivotGridHeaderContext {
   axis: WarPivotGridMemberAxis;
   expanded: boolean;
   expandable: boolean;
+  /** The member as the data holds it. */
+  member?: string;
+  depth?: number;
+  isExpanded?: boolean;
+  childCount?: number;
+  toggle?: () => void;
 }
+
+/** Context of the corner renderer. */
+export interface WarPivotGridCornerContext {
+  captions: readonly string[];
+}
+
+/** Draws a header; a thrown error falls back to the label. */
+export type WarPivotGridHeaderRenderer = (
+  context: WarPivotGridHeaderContext,
+) => TemplateResult | string | Node;
+
+/** What a cell renderer sees; `refresh` draws the cell again. */
+export interface WarPivotGridCellRenderContext extends WarPivotGridCellContext {
+  refresh: () => void;
+}
+
+export type WarPivotGridCellRenderer = (
+  context: WarPivotGridCellRenderContext,
+) => TemplateResult | string | Node | undefined;
 
 export type WarPivotGridHeaderTemplate = (
   context: WarPivotGridHeaderContext,
@@ -347,6 +380,12 @@ export class WarPivotGrid extends WarElement {
     nullHandling: { attribute: false },
     emptyCellText: { attribute: 'empty-cell-text' },
     locale: { attribute: 'locale' },
+    cellRenderer: { attribute: false },
+    cellRendererDestroy: { attribute: false },
+    rowHeaderRenderer: { attribute: false },
+    columnHeaderRenderer: { attribute: false },
+    cornerRenderer: { attribute: false },
+    conditionalRules: { attribute: false },
     defaultFormat: { attribute: false },
     emptyCellDisplay: { attribute: false },
     formatOverrides: { attribute: false },
@@ -477,6 +516,15 @@ export class WarPivotGrid extends WarElement {
   declare nullHandling: WarPivotGridNullHandling | undefined;
   declare emptyCellText: string;
   declare locale: string | undefined;
+  declare cellRenderer: WarPivotGridCellRenderer | undefined;
+  declare cellRendererDestroy:
+    ((context: WarPivotGridCellRenderContext) => void) | undefined;
+  declare rowHeaderRenderer: WarPivotGridHeaderRenderer | undefined;
+  declare columnHeaderRenderer: WarPivotGridHeaderRenderer | undefined;
+  declare cornerRenderer:
+    | ((context: WarPivotGridCornerContext) => TemplateResult | string)
+    | undefined;
+  declare conditionalRules: readonly WarPivotGridConditionalRule[];
   declare defaultFormat: WarPivotGridNumberFormat | undefined;
   declare emptyCellDisplay: WarPivotGridEmptyDisplay | undefined;
   declare formatOverrides: readonly WarPivotGridFormatOverride[];
@@ -589,6 +637,7 @@ export class WarPivotGrid extends WarElement {
     this.showValueHeader = false;
     this.emptyCellText = '';
     this.formatOverrides = [];
+    this.conditionalRules = [];
     this.errorCellText = '#ERR';
     this.calculatedFields = [];
     this.calculatedItems = [];
@@ -741,6 +790,8 @@ export class WarPivotGrid extends WarElement {
     clearTimeout(this.stateTimer);
     this.removeEventListener('keydown', this.onHostKey);
     this.layoutController.dispose();
+    for (const c of this.rendered.values()) this.safeDestroy(c);
+    this.rendered = new Map();
     this.detachSource();
     this.workerClient?.dispose();
     this.engine?.dispose();
@@ -2730,6 +2781,7 @@ export class WarPivotGrid extends WarElement {
       this.autoSeen = true;
     }
     this.syncHostVars();
+    this.paintRules();
     this.watchState();
     if (this.dialogFocus && this.dialog) {
       this.dialogFocus = false;
@@ -2884,6 +2936,183 @@ export class WarPivotGrid extends WarElement {
       typeof v === 'number' &&
       v < 0
     );
+  }
+
+  private rendered = new Map<string, WarPivotGridCellRenderContext>();
+  private effectsNow = new Map<string, PivotCellEffects>();
+  private ruleStatus: WarPivotGridRuleStatus[] = [];
+  private ruleSig = '';
+  private readonly statsCache = new Map();
+
+  /** Rule outcome of every drawn cell; `undefined` without rules. */
+  private computeEffects(
+    rows: readonly RowItem[],
+    cols: readonly Col[],
+    result: WarPivotGridResult,
+  ): ReturnType<typeof evaluateRules> | undefined {
+    if (!this.conditionalRules.length) {
+      this.effectsNow = new Map();
+      this.ruleStatus = [];
+      return undefined;
+    }
+    const cells: WarPivotGridRuleCell[] = [];
+    const hasCols = this.columns.length > 0;
+    for (const r of rows) {
+      if (!r.line.values) continue;
+      for (const c of cols) {
+        const vi = this.valuesPlacement === 'rows' ? r.vi : c.vi;
+        const key = pivotCellKey(r.node.path, c.node.path);
+        const v = result.cells[key]?.[vi];
+        const kind: WarPivotGridCellKind =
+          r.kind === 'grand' || (hasCols && c.kind === 'grand')
+            ? 'grandTotal'
+            : r.kind === 'subtotal' || (hasCols && c.kind === 'subtotal')
+              ? 'subtotal'
+              : 'value';
+        cells.push({
+          key: `${pivotPathKey(r.node.path)}\u0001${this.colKey(c)}\u0001${vi}`,
+          rawValue: v,
+          field: this.values[vi]?.id ?? this.values[vi]?.field ?? '',
+          cellKind: kind,
+          rowPath: r.node.path,
+          columnPath: c.node.path,
+          rowKey: pivotPathKey(r.node.path),
+          columnKey: this.colKey(c),
+          level: r.node.path.length - 1,
+        });
+      }
+    }
+    const ids = new Set(this.values.map((v) => v.id ?? v.field));
+    const out = evaluateRules(
+      this.conditionalRules,
+      cells,
+      ids,
+      this.statsCache,
+    );
+    this.effectsNow = out.effects;
+    this.ruleStatus = out.status;
+    const sig = JSON.stringify(
+      out.status.map((x) => [x.id, x.active, x.matched]),
+    );
+    if (sig !== this.ruleSig) {
+      this.ruleSig = sig;
+      queueMicrotask(() =>
+        this.emit('rule-evaluated', { rules: this.ruleStatus }),
+      );
+    }
+    return out;
+  }
+
+  /** Per rule: whether it is active in this layout and how many cells it hit. */
+  getRuleStatus(): readonly WarPivotGridRuleStatus[] {
+    return this.ruleStatus;
+  }
+
+  /** Moves the rules with these ids to the front, in this order. */
+  reorderRules(ids: readonly string[]): void {
+    const by = new Map(
+      this.conditionalRules.map((r, i) => [r.id ?? `rule-${i}`, r]),
+    );
+    const first = ids
+      .map((id) => by.get(id))
+      .filter((r): r is WarPivotGridConditionalRule => !!r);
+    const rest = this.conditionalRules.filter((r) => !first.includes(r));
+    this.conditionalRules = [...first, ...rest].map((r, i) => ({
+      ...r,
+      priority: first.length + rest.length - i,
+    }));
+  }
+
+  /** Content of one value cell: renderer output, icon, bar or text. */
+  private cellBody(
+    text: string,
+    ctx: WarPivotGridCellContext,
+    fx: PivotCellEffects | undefined,
+    live: Map<string, WarPivotGridCellRenderContext>,
+    key: string,
+    state: string,
+  ): unknown {
+    let body: unknown = text;
+    if (this.cellRenderer && state !== 'parent') {
+      const rc: WarPivotGridCellRenderContext = {
+        ...ctx,
+        formattedValue: text,
+        refresh: () => this.requestUpdate(),
+      };
+      try {
+        const out = this.cellRenderer(rc);
+        if (out !== undefined) body = out;
+        live.set(key, rc);
+      } catch (error) {
+        this.warnOnce(`cell renderer failed: ${String(error)}`);
+      }
+    }
+    if (fx?.icon) {
+      const i = fx.icon;
+      const glyph = i.def?.path
+        ? svg`<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d=${i.def.path} fill="currentColor"></path></svg>`
+        : html`<span aria-hidden="true">${i.def?.glyph ?? ''}</span>`;
+      return html`<span
+          class="cf-icon"
+          data-icon=${i.id}
+          role="img"
+          aria-label=${i.label}
+          >${glyph}</span
+        >${i.iconOnly ? html`<span class="cf-text" hidden>${body}</span>` : body}`;
+    }
+    if (fx?.bar && !fx.bar.showValue)
+      return html`<span class="cf-text" hidden>${body}</span>`;
+    return body;
+  }
+
+  /** Calls the destroy hook of cells that are gone. */
+  private settleCells(
+    live: Map<string, WarPivotGridCellRenderContext>,
+  ): string {
+    const gone = [...this.rendered].filter(([k]) => !live.has(k));
+    this.rendered = live;
+    if (gone.length && this.cellRendererDestroy)
+      queueMicrotask(() => {
+        for (const [, c] of gone) this.safeDestroy(c);
+      });
+    return '';
+  }
+
+  private safeDestroy(c: WarPivotGridCellRenderContext): void {
+    try {
+      this.cellRendererDestroy?.(c);
+    } catch (error) {
+      this.warnOnce(`cell renderer destroy failed: ${String(error)}`);
+    }
+  }
+
+  /** Writes rule colours as CSS properties; templates carry no inline styles. */
+  private paintRules(): void {
+    const tds =
+      this.shadowRoot?.querySelectorAll<HTMLElement>('tbody td') ?? [];
+    for (const td of tds) {
+      const key = td.dataset['cf'];
+      const fx = key ? this.effectsNow.get(key) : undefined;
+      if (!fx) {
+        if (td.hasAttribute('style')) td.removeAttribute('style');
+        continue;
+      }
+      td.removeAttribute('style');
+      for (const [k, v] of Object.entries(fx.style))
+        td.style.setProperty(
+          k.replace(/[A-Z]/g, (m) => `-${m.toLowerCase()}`),
+          v,
+        );
+      if (fx.bar) {
+        const b = fx.bar;
+        td.style.setProperty('--war-pivot-bar-start', `${b.start}%`);
+        td.style.setProperty('--war-pivot-bar-size', `${b.size}%`);
+        td.style.setProperty('--war-pivot-bar-color', b.color);
+        td.dataset['barFill'] = b.fill;
+        td.dataset['barDir'] =
+          b.rtl === 'context' ? 'context' : b.rtl ? 'rtl' : 'ltr';
+      }
+    }
   }
 
   private cellContext(
@@ -3054,11 +3283,33 @@ export class WarPivotGrid extends WarElement {
   }
 
   private tpl(
-    template: WarPivotGridHeaderTemplate | undefined,
+    template: WarPivotGridHeaderRenderer | undefined,
     ctx: WarPivotGridHeaderContext,
     fallback: unknown,
   ): unknown {
-    return template ? template(ctx) : fallback;
+    if (!template) return fallback;
+    try {
+      return template(ctx);
+    } catch (error) {
+      this.warnOnce(`header renderer failed: ${String(error)}`);
+      return fallback;
+    }
+  }
+
+  private safeCorner(captions: readonly string[], fallback: string): unknown {
+    try {
+      return this.cornerRenderer?.({ captions }) ?? fallback;
+    } catch (error) {
+      this.warnOnce(`corner renderer failed: ${String(error)}`);
+      return fallback;
+    }
+  }
+
+  private readonly warned = new Set<string>();
+  private warnOnce(message: string): void {
+    if (this.warned.has(message)) return;
+    this.warned.add(message);
+    this.warn(message);
   }
 
   private openLevelMenu(
@@ -3510,6 +3761,11 @@ export class WarPivotGrid extends WarElement {
           axis: 'columns',
           expanded: open,
           expandable,
+          member: node?.label,
+          depth: d,
+          isExpanded: open,
+          childCount: node?.children.length ?? 0,
+          toggle: () => node && this.userToggle('columns', node),
         };
         const glyph = open ? '−' : '+';
         cells.push(
@@ -3545,7 +3801,7 @@ export class WarPivotGrid extends WarElement {
                   </button>`
                 : nothing
             }<span class="htext"
-              >${node && c.kind !== 'subtotal' && c.kind !== 'grand' ? this.tpl(this.columnHeaderTemplate, ctx, c.labels[d]) : c.labels[d]}</span
+              >${node && c.kind !== 'subtotal' && c.kind !== 'grand' ? this.tpl(this.columnHeaderTemplate ?? this.columnHeaderRenderer, ctx, c.labels[d]) : c.labels[d]}</span
             >${
               this.resizableColumns && (ends || span > 1)
                 ? html`<span
@@ -3584,7 +3840,7 @@ export class WarPivotGrid extends WarElement {
                       data-frozen=${ci < frozen ? String(ci) : nothing}
                       ?data-shadow=${this.frozenShadow && ci === frozen - 1}
                     >
-                      ${cap}${
+                      ${this.cornerRenderer ? this.safeCorner(captions, cap) : cap}${
                         this.resizableColumns
                           ? html`<span
                               class="resize-handle"
@@ -3622,6 +3878,8 @@ export class WarPivotGrid extends WarElement {
     }
     const sized =
       this.autoWidths.size > 0 || this.manualWidths.size > 0 ? '' : undefined;
+    const run = this.computeEffects(rows, cols, result);
+    const live = new Map<string, WarPivotGridCellRenderContext>();
     const cell = (r: RowItem, c: PivotHeaderCell, ci: number) => {
       const node = c.node;
       const expandable =
@@ -3634,13 +3892,22 @@ export class WarPivotGrid extends WarElement {
         axis: 'rows',
         expanded: open,
         expandable,
+        member: node?.label,
+        depth: c.depth,
+        isExpanded: open,
+        childCount: node?.children.length ?? 0,
+        toggle: () => node && this.userToggle('rows', node),
       };
       const isTotal = !!node && c.text !== node.label && r.kind !== 'grand';
       const body: unknown =
         isTotal && this.subtotalRowTemplate
           ? this.subtotalRowTemplate(ctx)
           : !isTotal && node && r.kind !== 'grand' && !c.blank
-            ? this.tpl(this.rowHeaderTemplate, ctx, c.text)
+            ? this.tpl(
+                this.rowHeaderTemplate ?? this.rowHeaderRenderer,
+                ctx,
+                c.text,
+              )
             : c.text;
       return html`<th
         role="rowheader"
@@ -3763,6 +4030,8 @@ export class WarPivotGrid extends WarElement {
                   node.path,
                   c.node.path,
                 );
+                const ckey = `${pivotPathKey(node.path)}\u0001${this.colKey(c)}\u0001${vi}`;
+                const fxc = run?.effects.get(ckey);
                 const text = err
                   ? err.kind === 'error'
                     ? this.errorCellText
@@ -3773,21 +4042,23 @@ export class WarPivotGrid extends WarElement {
                   part="cell"
                   data-kind=${r.kind === 'grand' || c.kind === 'grand' ? 'grand' : 'cell'}
                   data-cell-kind=${kind}
-                  class=${this.cellClasses(kind, state, vi) || nothing}
+                  class=${[this.cellClasses(kind, state, vi), ...(fxc?.classes ?? []), fxc?.bar ? 'has-bar' : '', fxc?.icon ? 'has-icon' : ''].filter(Boolean).join(' ') || nothing}
+                  data-cf=${fxc ? ckey : nothing}
+                  data-rules=${fxc?.ruleIds.join(' ') || nothing}
                   title=${this.fullText(v, vi, kind) ?? nothing}
                   data-state=${state}
                   data-empty=${state === 'no-data' ? 'no-data' : v === undefined || v === null ? 'null' : nothing}
                   aria-invalid=${err?.kind === 'error' ? 'true' : nothing}
                   aria-description=${!r.line.values ? nothing : this.isAccountingNegative(v, vi, kind, cctx) ? `negative, ${this.describeCell(result, r, c, vi)}` : err ? (err.kind === 'error' ? 'Error in value' : 'Not supported') : state === 'no-data' ? `no data, ${this.describeCell(result, r, c, vi)}` : this.describeCell(result, r, c, vi)}
                 >
-                  ${text}
+                  ${this.cellBody(text, cctx, err ? undefined : fxc, live, ckey, state)}
                 </td>`;
               })}
             </tr>`;
           })}
         </tbody>
       </table>
-      ${this.renderLevelMenu()}
+      ${this.settleCells(live)}${this.renderLevelMenu()}
     </div>`;
   }
 }

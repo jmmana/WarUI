@@ -3,6 +3,9 @@ import { make, q, qa, record, delay } from './pivot-grid-test-kit.js';
 import { WarUITestMode } from '../../base/dev-warn.js';
 import type { WarPivotGrid } from './war-pivot-grid.js';
 import type { WarPivotGridNumberFormat } from './pivot-format.js';
+import type { WarPivotGridConditionalRule } from './pivot-rules.js';
+import { contrastRatio, parseColor, registerIconSet } from './pivot-rules.js';
+import { html } from 'lit';
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -385,4 +388,361 @@ test('PIVO-A06-F05 date member labels, chronology, zone before grouping, invalid
   expect(
     qa(el, 'tbody th[role="rowheader"]').map((t) => t.textContent?.trim()),
   ).toContain('Dezember 2023');
+});
+
+const S: Row[] = [
+  { c: 'A', p: 'x', v: 10 },
+  { c: 'B', p: 'x', v: 50 },
+  { c: 'C', p: 'x', v: 90 },
+  { c: 'D', p: 'x', v: 50 },
+];
+const withRules = (
+  rules: WarPivotGridConditionalRule[],
+  props: Record<string, unknown> = {},
+  data = S,
+) => grid({ locale: 'en-US' }, { conditionalRules: rules, ...props }, data);
+const tdOf = (el: WarPivotGrid, i: number) =>
+  qa(el, 'tbody td')[i] as HTMLElement;
+
+test('PIVO-A06-F10 cell renderers: text, node, template, destroy and error fallback', async () => {
+  const destroyed: string[] = [];
+  const el = await grid(
+    { locale: 'en-US' },
+    {
+      cellRenderer: (c: { formattedValue: string; rawValue: unknown }) =>
+        `<b>${c.formattedValue}</b>`,
+      cellRendererDestroy: (c: { rawValue: unknown }) =>
+        destroyed.push(String(c.rawValue)),
+    },
+    S,
+  );
+  expect(cell(el)).toBe('<b>10</b>');
+  expect(qa(el, 'tbody td b')).toHaveLength(0);
+  el.cellRenderer = (c) => {
+    const n = document.createElement('i');
+    n.textContent = c.formattedValue;
+    return n;
+  };
+  await el.updateComplete;
+  expect(qa(el, 'tbody td i')[0]?.textContent).toBe('10');
+  el.cellRenderer = (c) => html`<em>${c.rawValue}</em>`;
+  await el.updateComplete;
+  expect(qa(el, 'tbody td em')[0]?.textContent).toBe('10');
+  const spy = warnings();
+  el.warn = (m) => spy(m);
+  el.cellRenderer = () => {
+    throw new Error('boom');
+  };
+  await el.updateComplete;
+  expect(cell(el)).toBe('10');
+  expect(spy).toHaveBeenCalledTimes(1);
+  el.cellRenderer = (c) => c.formattedValue;
+  el.data = S.slice(0, 2);
+  await delay(0);
+  await el.updateComplete;
+  await delay(0);
+  expect(destroyed.length).toBeGreaterThan(0);
+  el.remove();
+});
+
+test('PIVO-A06-F11 header renderers get member, depth and toggle; errors fall back', async () => {
+  const seen: unknown[] = [];
+  const el = await make({
+    rows: ['region', 'category'],
+    columns: [],
+    values: val(),
+    rowHeaderRenderer: (c: {
+      member?: string;
+      depth?: number;
+      childCount?: number;
+    }) => {
+      seen.push([c.member, c.depth, c.childCount]);
+      return `#${c.member}`;
+    },
+    columnHeaderRenderer: () => 'never',
+    cornerRenderer: (c: { captions: readonly string[] }) =>
+      `corner ${c.captions.join('/')}`,
+  });
+  const labs = qa(el, 'tbody th[role="rowheader"]').map(
+    (t) => t.textContent ?? '',
+  );
+  expect(labs.some((l) => l.includes('#North'))).toBe(true);
+  expect(seen.length).toBeGreaterThan(0);
+  expect(qa(el, 'thead th.corner')[0]?.textContent).toContain('corner');
+  const spy = warnings();
+  el.warn = (m) => spy(m);
+  el.rowHeaderRenderer = () => {
+    throw new Error('x');
+  };
+  await el.updateComplete;
+  expect(rowText(el)).toContain('North');
+  expect(spy).toHaveBeenCalled();
+});
+const rowText = (el: WarPivotGrid) =>
+  qa(el, 'tbody th[role="rowheader"]')
+    .map((t) => t.textContent ?? '')
+    .join('|');
+
+test('PIVO-A06-F12 threshold rules compare raw values, between is inclusive, ties for topN', async () => {
+  const el = await withRules([
+    {
+      id: 'hi',
+      type: 'threshold',
+      operator: 'gt',
+      value: 60,
+      style: { preset: 'good' },
+    },
+    {
+      id: 'mid',
+      type: 'threshold',
+      operator: 'between',
+      value: 10,
+      value2: 50,
+      className: 'mid',
+    },
+    { id: 'top', type: 'threshold', operator: 'topN', n: 2, className: 'top' },
+  ]);
+  expect(tdOf(el, 2).classList.contains('cf-good')).toBe(true);
+  expect([0, 1, 3].every((i) => tdOf(el, i).classList.contains('mid'))).toBe(
+    true,
+  );
+  expect(tdOf(el, 2).classList.contains('mid')).toBe(false);
+  // top 2 values are 90 and 50; the tied 50 cells are both included
+  expect([1, 2, 3].every((i) => tdOf(el, i).classList.contains('top'))).toBe(
+    true,
+  );
+  expect(tdOf(el, 0).classList.contains('top')).toBe(false);
+  el.conditionalRules = [
+    {
+      type: 'threshold',
+      operator: 'between',
+      value: 10,
+      value2: 50,
+      exclusive: true,
+      className: 'ex',
+    },
+  ];
+  await el.updateComplete;
+  expect(tdOf(el, 0).classList.contains('ex')).toBe(false);
+  const gap = await withRules(
+    [{ type: 'threshold', operator: 'lt', value: 5, className: 'low' }],
+    {},
+    [
+      { c: 'A', v: null },
+      { c: 'B', v: 1 },
+    ],
+  );
+  expect(tdOf(gap, 0).classList.contains('low')).toBe(false);
+  gap.conditionalRules = [
+    {
+      type: 'threshold',
+      operator: 'isEmpty',
+      includeEmpty: true,
+      className: 'low',
+    },
+  ];
+  await gap.updateComplete;
+  expect(tdOf(gap, 0).classList.contains('low')).toBe(true);
+});
+
+test('PIVO-A06-F13 colour scale: exact ends, clamped, equal values, contrast', async () => {
+  const el = await withRules([
+    {
+      type: 'colorScale',
+      min: { kind: 'min', color: '#ffffff' },
+      max: { kind: 'max', color: '#000000' },
+      autoContrastText: true,
+    },
+  ]);
+  expect(parseColor(tdOf(el, 0).style.background)).toEqual([255, 255, 255]);
+  expect(parseColor(tdOf(el, 2).style.background)).toEqual([0, 0, 0]);
+  const mid = tdOf(el, 1);
+  const bg = parseColor(mid.style.background) as [number, number, number];
+  const fg = parseColor(mid.style.color) as [number, number, number];
+  expect(contrastRatio(bg, fg)).toBeGreaterThanOrEqual(4.5);
+  const same = await withRules(
+    [
+      {
+        type: 'colorScale',
+        min: { kind: 'min', color: '#112233' },
+        max: { kind: 'max', color: '#ffeedd' },
+      },
+    ],
+    {},
+    [
+      { c: 'A', v: 5 },
+      { c: 'B', v: 5 },
+    ],
+  );
+  expect(tdOf(same, 0).style.background).not.toContain('NaN');
+  expect(tdOf(same, 1).style.background).toBe(tdOf(same, 0).style.background);
+  el.conditionalRules = [
+    {
+      type: 'colorScale',
+      min: { kind: 'number', value: 30, color: '#ff0000' },
+      max: { kind: 'number', value: 70, color: '#0000ff' },
+    },
+  ];
+  await el.updateComplete;
+  expect(tdOf(el, 0).style.background).toBe(tdOf(el, 0).style.background);
+  expect(parseColor(tdOf(el, 0).style.background)).toEqual([255, 0, 0]);
+  expect(parseColor(tdOf(el, 2).style.background)).toEqual([0, 0, 255]);
+  el.conditionalRules = [
+    {
+      type: 'colorScale',
+      min: { kind: 'percentile', value: 25, color: '#000000' },
+      max: { kind: 'percentile', value: 75, color: '#ffffff' },
+    },
+  ];
+  await el.updateComplete;
+  expect(parseColor(tdOf(el, 0).style.background)).toEqual([0, 0, 0]);
+});
+
+test('PIVO-A06-F14 data bars are proportional and mixed signs use an axis', async () => {
+  const el = await withRules(
+    [{ type: 'dataBar', positiveColor: '#00aa00', negativeColor: '#aa0000' }],
+    {},
+    [
+      { c: 'A', v: 50 },
+      { c: 'B', v: 100 },
+      { c: 'C', v: -100 },
+    ],
+  );
+  const size = (i: number) =>
+    parseFloat(tdOf(el, i).style.getPropertyValue('--war-pivot-bar-size'));
+  const start = (i: number) =>
+    parseFloat(tdOf(el, i).style.getPropertyValue('--war-pivot-bar-start'));
+  expect(size(0) / size(1)).toBeCloseTo(0.5, 1);
+  expect(start(1)).toBeCloseTo(50, 0);
+  expect(start(2) + size(2)).toBeCloseTo(50, 0);
+  expect(tdOf(el, 1).classList.contains('has-bar')).toBe(true);
+  expect(cell(el, 1)).toBe('100');
+  el.conditionalRules = [
+    { type: 'dataBar', showValue: false, direction: 'rtl' },
+  ];
+  await el.updateComplete;
+  expect(tdOf(el, 1).dataset['barDir']).toBe('rtl');
+  expect(qa(el, 'tbody td .cf-text[hidden]').length).toBeGreaterThan(0);
+});
+
+test('PIVO-A06-F15 icon sets: bands, labels, custom sets, validation', async () => {
+  const el = await withRules([
+    {
+      type: 'iconSet',
+      iconSet: 'traffic',
+      bands: [
+        { operator: 'gte', value: 80, icon: 'good', label: 'Within SLA' },
+        { operator: 'gte', value: 40, icon: 'warn', label: 'At risk' },
+        { operator: 'lt', icon: 'bad', label: 'Breached' },
+      ],
+    },
+  ]);
+  const icons = qa(el, 'tbody td .cf-icon');
+  expect(icons.map((i) => i.getAttribute('aria-label'))).toEqual([
+    'Breached',
+    'At risk',
+    'Within SLA',
+    'At risk',
+  ]);
+  expect(icons[0]?.querySelector('svg path')).not.toBeNull();
+  registerIconSet('mine', { yes: { glyph: 'Y', label: 'Yes' } });
+  el.conditionalRules = [
+    {
+      type: 'iconSet',
+      iconSet: 'mine',
+      iconOnly: true,
+      bands: [{ operator: 'gte', value: 0, icon: 'yes', label: 'Yes' }],
+    },
+  ];
+  await el.updateComplete;
+  expect(el.getRuleStatus()[0]?.errors.length).toBeGreaterThan(0);
+  el.conditionalRules = [
+    {
+      type: 'iconSet',
+      iconSet: 'mine',
+      iconOnly: true,
+      bands: [
+        { operator: 'gte', value: 0, icon: 'yes', label: 'Yes' },
+        { operator: 'isNotEmpty', icon: 'yes', label: 'Yes' },
+      ],
+    },
+  ];
+  await el.updateComplete;
+  expect(qa(el, 'tbody td .cf-icon')[0]?.textContent).toContain('Y');
+  expect(qa(el, 'tbody td .cf-text[hidden]').length).toBe(4);
+});
+
+test('PIVO-A06-F16 scope, priority, stop-if-true, inactive rules, reorder, event', async () => {
+  const el = await withRules(
+    [
+      {
+        id: 'a',
+        type: 'threshold',
+        operator: 'gt',
+        value: 0,
+        priority: 1,
+        style: { color: 'red' },
+        className: 'ra',
+      },
+      {
+        id: 'b',
+        type: 'threshold',
+        operator: 'gt',
+        value: 0,
+        priority: 5,
+        style: { color: 'blue', fontWeight: '700' },
+        className: 'rb',
+      },
+      {
+        id: 'ghost',
+        type: 'threshold',
+        operator: 'gt',
+        value: 0,
+        scope: { fields: ['nope'] },
+      },
+      {
+        id: 'tot',
+        type: 'threshold',
+        operator: 'gt',
+        value: 0,
+        scope: { cellKinds: ['grandTotal'] },
+        className: 'rt',
+      },
+    ],
+    {},
+  );
+  const t = tdOf(el, 0);
+  expect(t.style.color).toBe('blue');
+  expect(t.style.fontWeight).toBe('700');
+  expect(t.classList.contains('ra') && t.classList.contains('rb')).toBe(true);
+  expect(t.classList.contains('rt')).toBe(false);
+  expect(qa(el, 'td.rt').length).toBe(1);
+  const st = el.getRuleStatus();
+  expect(st.find((r) => r.id === 'ghost')?.active).toBe(false);
+  el.conditionalRules = el.conditionalRules.map((r) =>
+    r.id === 'b' ? { ...r, stopIfTrue: true } : r,
+  );
+  await el.updateComplete;
+  expect(tdOf(el, 0).classList.contains('ra')).toBe(false);
+  el.reorderRules(['a']);
+  await el.updateComplete;
+  expect(el.conditionalRules[0]?.id).toBe('a');
+  const events = record(el, 'war-rule-evaluated');
+  el.conditionalRules = [
+    { id: 'z', type: 'threshold', operator: 'gt', value: 20, className: 'z' },
+  ];
+  await el.updateComplete;
+  await delay(0);
+  expect(events.length).toBe(1);
+  expect(el.getRuleStatus()[0]?.matched).toBe(3);
+  const rowDomain = await withRules([
+    {
+      type: 'threshold',
+      operator: 'topN',
+      n: 1,
+      scope: { domain: 'row' },
+      className: 'rowtop',
+    },
+  ]);
+  expect(qa(rowDomain, 'td.rowtop').length).toBe(4);
 });

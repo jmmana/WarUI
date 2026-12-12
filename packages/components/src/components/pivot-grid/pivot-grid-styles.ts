@@ -65,6 +65,70 @@ export const pivotGridStyles = [
       text-align: end;
       font-variant-numeric: tabular-nums;
     }
+    td.cf-good {
+      background: color-mix(
+        in srgb,
+        var(--war-color-success, Highlight) 22%,
+        var(--_surface)
+      );
+    }
+    td.cf-warning {
+      background: color-mix(
+        in srgb,
+        var(--war-color-warning, Mark) 28%,
+        var(--_surface)
+      );
+    }
+    td.cf-bad {
+      background: color-mix(
+        in srgb,
+        var(--war-color-error, Highlight) 22%,
+        var(--_surface)
+      );
+    }
+    td.cf-neutral {
+      background: color-mix(in srgb, var(--_muted) 14%, var(--_surface));
+    }
+    td.has-bar {
+      --_bar-dir: to right;
+      background-image: linear-gradient(
+        var(--_bar-dir),
+        transparent var(--war-pivot-bar-start, 0%),
+        var(--war-pivot-bar-color, var(--_accent))
+          var(--war-pivot-bar-start, 0%),
+        var(--war-pivot-bar-color, var(--_accent))
+          calc(var(--war-pivot-bar-start, 0%) + var(--war-pivot-bar-size, 0%)),
+        transparent
+          calc(var(--war-pivot-bar-start, 0%) + var(--war-pivot-bar-size, 0%))
+      );
+    }
+    td.has-bar[data-bar-fill='gradient'] {
+      background-image: linear-gradient(
+        var(--_bar-dir),
+        color-mix(
+            in srgb,
+            var(--war-pivot-bar-color, var(--_accent)) 20%,
+            transparent
+          )
+          var(--war-pivot-bar-start, 0%),
+        var(--war-pivot-bar-color, var(--_accent))
+          calc(var(--war-pivot-bar-start, 0%) + var(--war-pivot-bar-size, 0%)),
+        transparent
+          calc(var(--war-pivot-bar-start, 0%) + var(--war-pivot-bar-size, 0%))
+      );
+    }
+    td.has-bar[data-bar-dir='rtl'] {
+      --_bar-dir: to left;
+    }
+    :host(:dir(rtl)) td.has-bar[data-bar-dir='context'] {
+      --_bar-dir: to left;
+    }
+    .cf-icon {
+      display: inline-flex;
+      align-items: center;
+      margin-inline-end: 0.25rem;
+      color: inherit;
+    }
     td[data-empty] {
       color: var(--_muted);
     }
