@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calendarRepeatedHourLabel, calendarResolveDstAmbiguity, calendarDstTransition, calendarResolveDstGap, calendarAxisOrder, calendarSwapZones, calendarZonePickerOptions, calendarFloatingInstant, calendarFloatingView, calendarWallToInstants, calendarEventZoneAria, calendarEventZoneView, calendarInstantToWall, calendarSetDisplayZone, calendarZoneAxisLabel, calendarZoneOffsetMinutes, calendarLeadingDays, calendarResolveWeekStart, calendarWeekdayOrder, calendarWeekRange } from './availability.js';
+import { calendarBusinessWindows, calendarRepeatedHourLabel, calendarResolveDstAmbiguity, calendarDstTransition, calendarResolveDstGap, calendarAxisOrder, calendarSwapZones, calendarZonePickerOptions, calendarFloatingInstant, calendarFloatingView, calendarWallToInstants, calendarEventZoneAria, calendarEventZoneView, calendarInstantToWall, calendarSetDisplayZone, calendarZoneAxisLabel, calendarZoneOffsetMinutes, calendarLeadingDays, calendarResolveWeekStart, calendarWeekdayOrder, calendarWeekRange } from './availability.js';
 
 describe('first day of the week (CALE-A14-F01)', () => {
   it('option overrides locale; unset uses the locale default', () => {
@@ -127,5 +127,17 @@ describe('DST fall-back ambiguity (CALE-A14-F08)', () => {
     expect(calendarRepeatedHourLabel(c[0]!, 'America/New_York')).toBe('01:30 (1st)');
     expect(calendarRepeatedHourLabel(c[1]!, 'America/New_York')).toBe('01:30 (2nd)');
     expect(calendarRepeatedHourLabel(new Date('2024-06-03T12:00:00Z'), 'UTC')).toBe('12:00');
+  });
+});
+
+describe('global business hours (CALE-A14-F09)', () => {
+  const hours = [{ daysOfWeek: [1, 2, 3, 4, 5], startTime: '09:00', endTime: '17:00' }];
+  it('returns the window on working days and none on weekends', () => {
+    expect(calendarBusinessWindows(hours, '2024-06-03', 'UTC', 'UTC')).toEqual([[540, 1020]]);
+    expect(calendarBusinessWindows(hours, '2024-06-02', 'UTC', 'UTC')).toEqual([]);
+  });
+  it('converts from the business zone to the display zone', () => {
+    expect(calendarBusinessWindows(hours, '2024-06-03', 'America/New_York', 'Europe/London')).toEqual([[840, 1320]]);
+    expect(calendarBusinessWindows(hours, '2024-06-03', 'Asia/Tokyo', 'UTC')).toEqual([[0, 480]]);
   });
 });

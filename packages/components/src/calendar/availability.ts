@@ -280,3 +280,53 @@ export function calendarRepeatedHourLabel(instant: Date, timeZone: string): stri
   if (all.length < 2) return time;
   return `${time} (${all[0]?.getTime() === instant.getTime() ? '1st' : '2nd'})`;
 }
+
+export interface CalendarBusinessHoursInput {
+  daysOfWeek: readonly number[];
+  startTime: string;
+  endTime: string;
+}
+
+export type CalendarMinuteWindow = readonly [start: number, end: number];
+
+function hm(text: string): number | null {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(text);
+  if (!m) return null;
+  const v = Number(m[1]) * 60 + Number(m[2]);
+  return v <= 1440 ? v : null;
+}
+
+/**
+ * Business windows (minutes since local midnight) for `isoDate` in the display zone.
+ * Hours are defined in `businessZone`; the display zone converts them, shifting across dates where needed.
+ */
+export function calendarBusinessWindows(hours: readonly CalendarBusinessHoursInput[], isoDate: string, businessZone: string, displayZone: string): CalendarMinuteWindow[] {
+  const out: [number, number][] = [];
+  for (const day of [-1, 0, 1]) {
+    const [y, m, d] = isoDate.split('-').map(Number) as [number, number, number];
+    const base = new Date(Date.UTC(y, m - 1, d + day));
+    const bizDate = base.toISOString().slice(0, 10);
+    const weekday = base.getUTCDay();
+    for (const h of hours) {
+      const s = hm(h.startTime);
+      const e = hm(h.endTime);
+      if (s === null || e === null || e <= s || !h.daysOfWeek.includes(weekday)) continue;
+      const startWall = `${bizDate}T${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+      const si = calendarResolveDstGap(startWall, businessZone).instant;
+      if (!si) continue;
+      const ds = calendarInstantToWall(si, displayZone);
+      const startMin = (Date.UTC(Number(ds.slice(0, 4)), Number(ds.slice(5, 7)) - 1, Number(ds.slice(8, 10))) - Date.UTC(y, m - 1, d)) / 60_000 + Number(ds.slice(11, 13)) * 60 + Number(ds.slice(14, 16));
+      const a = Math.max(0, startMin);
+      const b = Math.min(1440, startMin + (e - s));
+      if (b > a) out.push([a, b]);
+    }
+  }
+  out.sort((x, y) => x[0] - y[0]);
+  const merged: [number, number][] = [];
+  for (const w of out) {
+    const last = merged[merged.length - 1];
+    if (last && w[0] <= last[1]) last[1] = Math.max(last[1], w[1]);
+    else merged.push([w[0], w[1]]);
+  }
+  return merged;
+}

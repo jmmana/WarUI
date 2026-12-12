@@ -225,6 +225,9 @@ export {
   type CalendarRecurringUpdate as WarCalendarRecurringUpdate,
 } from '../../calendar/editor-rules.js';
 export {
+  calendarBusinessWindows,
+  type CalendarBusinessHoursInput as WarCalendarBusinessHoursInput,
+  type CalendarMinuteWindow as WarCalendarMinuteWindow,
   calendarRepeatedHourLabel,
   calendarResolveDstAmbiguity,
   type CalendarAmbiguityResolution as WarCalendarAmbiguityResolution,
