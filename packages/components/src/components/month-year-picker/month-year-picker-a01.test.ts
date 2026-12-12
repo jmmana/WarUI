@@ -860,4 +860,56 @@ describe('WarMonthYearPicker A01 — Core Selection Modes', () => {
     expect(el.getValue()?.key).toBe('M01');
     expect('year' in (el.getValue() ?? {})).toBe(false);
   });
+
+  it('MONT-A01-F23 Opt-in local persistence of last-used mode', async () => {
+    // Nothing written unless persistMode=true and persistKey is set
+    const off = await make({ persistKey: 'myp-off' });
+    off.setMode('quarter');
+    expect(localStorage.getItem('myp-off')).toBeNull();
+
+    // Custom storageAdapter replaces localStorage
+    const store = new Map<string, string>();
+    const adapter = {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        store.set(k, v);
+      },
+    };
+    const first = await make({
+      persistMode: true,
+      persistKey: 'myp-mode',
+      storageAdapter: adapter,
+    });
+    first.setMode('quarter');
+    expect(store.get('myp-mode')).toBe('quarter');
+    expect(localStorage.getItem('myp-mode')).toBeNull();
+
+    // Restores persisted mode on new instance
+    const second = await make({
+      persistMode: true,
+      persistKey: 'myp-mode',
+      defaultMode: 'month-year',
+      storageAdapter: adapter,
+    });
+    expect(second.getMode()).toBe('quarter');
+
+    // Disallowed persisted mode is ignored -> uses defaultMode
+    const restricted = await make({
+      persistMode: true,
+      persistKey: 'myp-mode',
+      defaultMode: 'year',
+      allowedModes: ['month-year', 'year'],
+      storageAdapter: adapter,
+    });
+    expect(restricted.getMode()).toBe('year');
+
+    // Controlled mode always overrides persisted mode
+    const controlled = await make({
+      persistMode: true,
+      persistKey: 'myp-mode',
+      mode: 'half-year',
+      storageAdapter: adapter,
+    });
+    expect(controlled.getMode()).toBe('half-year');
+  });
 });
