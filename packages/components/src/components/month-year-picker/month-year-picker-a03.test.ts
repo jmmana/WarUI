@@ -299,4 +299,27 @@ describe('WarMonthYearPicker A03 — Multiple and Discrete Selection', () => {
     await el.updateComplete;
     expect(el.getSelection()).toHaveLength(1);
   });
+
+  it('MONT-A03-F11 Summary display with overflow count', async () => {
+    const el = await makeMulti({
+      displayMode: 'chips-with-overflow',
+      maxVisibleChips: 2,
+      defaultMultiValue: ['2025-01', '2025-02', '2025-03', '2025-04', '2025-05'],
+    });
+    expect(el.shadowRoot?.querySelectorAll('.myp-chip')).toHaveLength(2);
+    expect(
+      el.shadowRoot?.querySelector('.myp-overflow-badge')?.textContent?.trim(),
+    ).toBe('+3');
+    expect(
+      el.shadowRoot?.querySelector('.myp-chips')?.getAttribute('data-fixed-height'),
+    ).toBe('true');
+
+    // Summary mode renders template
+    el.displayMode = 'summary';
+    el.summaryTemplate = '{count} months chosen';
+    await el.updateComplete;
+    expect(el.shadowRoot?.querySelector('.myp-summary')?.textContent?.trim()).toBe(
+      '5 months chosen',
+    );
+  });
 });
