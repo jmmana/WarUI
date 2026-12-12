@@ -284,4 +284,42 @@ describe('WarMonthYearPicker A02 — Range Selection', () => {
       end: { year: 2024, month: 6 },
     });
   });
+
+  it('MONT-A02-F08 Maximum span length', async () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const el = await makeRange({ maxSpan: 3 });
+    expect(
+      el.isRangeValid({
+        start: { year: 2024, month: 1 },
+        end: { year: 2024, month: 3 },
+      }),
+    ).toBe(true);
+    expect(
+      el.isRangeValid({
+        start: { year: 2024, month: 1 },
+        end: { year: 2024, month: 4 },
+      }),
+    ).toBe(false);
+
+    // Controlled value exceeding maxSpan is flagged invalid and not silently truncated
+    el.rangeValue = {
+      start: { year: 2024, month: 1 },
+      end: { year: 2024, month: 6 },
+    };
+    await el.updateComplete;
+    expect(
+      el.shadowRoot?.querySelector('.myp-popup')?.getAttribute('data-range-invalid'),
+    ).toBe('true');
+    expect(el.getRangeValue()?.end?.month).toBe(6);
+
+    // minSpan > maxSpan logs warning and falls back to unbounded
+    const inv = await makeRange({ minSpan: 6, maxSpan: 2 });
+    expect(warnSpy).toHaveBeenCalled();
+    expect(
+      inv.isRangeValid({
+        start: { year: 2024, month: 1 },
+        end: { year: 2024, month: 10 },
+      }),
+    ).toBe(true);
+  });
 });
