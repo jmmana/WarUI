@@ -20,8 +20,14 @@
 export interface WarDocumentViewerWorkerPort {
   postMessage(message: unknown, transfer?: Transferable[]): void;
   terminate(): void;
-  addEventListener(type: string, listener: (event: never) => void): void;
-  removeEventListener(type: string, listener: (event: never) => void): void;
+  addEventListener(
+    type: string,
+    listener: (event: { data?: Record<string, unknown> }) => void,
+  ): void;
+  removeEventListener(
+    type: string,
+    listener: (event: { data?: Record<string, unknown> }) => void,
+  ): void;
 }
 
 export type WarDocumentViewerWorkerFactory = (
@@ -42,7 +48,7 @@ export class WarDocumentViewerWorkerFailure extends Error {
 }
 
 interface Pending {
-  resolve(value: unknown): void;
+  resolve(value: Record<string, unknown>): void;
   reject(error: unknown): void;
 }
 
@@ -109,10 +115,8 @@ export class WarDocumentViewerRenderWorkerClient {
         reject(failure);
         this.onCrash?.(failure);
       };
-      port.addEventListener('message', ((event: {
-        data: Record<string, unknown>;
-      }) => {
-        const message = event.data;
+      port.addEventListener('message', (event) => {
+        const message = event.data ?? {};
         if (message['type'] === 'ready') {
           isReady = true;
           clearTimeout(timer);
@@ -125,21 +129,29 @@ export class WarDocumentViewerRenderWorkerClient {
         if (message['type'] === 'error')
           job.reject(
             Object.assign(
-              new Error(String(message['message'] ?? 'Worker error')),
+              new Error(
+                typeof message['message'] === 'string'
+                  ? message['message']
+                  : 'Worker error',
+              ),
               {
-                code: String(message['code'] ?? 'worker'),
+                code:
+                  typeof message['code'] === 'string'
+                    ? message['code']
+                    : 'worker',
               },
             ),
           );
         else job.resolve(message);
-      }) as (event: never) => void);
-      port.addEventListener('error', (() =>
+      });
+      port.addEventListener('error', () =>
         fail(
           new WarDocumentViewerWorkerFailure(
             isReady ? 'crashed' : 'script',
             'The worker script failed.',
           ),
-        )) as (event: never) => void);
+        ),
+      );
     });
     return this.#ready;
   }
@@ -157,7 +169,7 @@ export class WarDocumentViewerRenderWorkerClient {
         return;
       }
       this.#pending.set(id, {
-        resolve: resolve as (v: unknown) => void,
+        resolve,
         reject,
       });
       this.#port.postMessage({ ...message, id }, transfer);
@@ -193,7 +205,7 @@ const shared = new Map<
 export function acquireSharedWorker(
   src: string,
   create: WarDocumentViewerWorkerFactory,
-): { client: WarDocumentViewerRenderWorkerClient; release(): void } {
+): { client: WarDocumentViewerRenderWorkerClient; release: () => void } {
   let entry = shared.get(src);
   if (!entry || !entry.client.alive) {
     entry = {

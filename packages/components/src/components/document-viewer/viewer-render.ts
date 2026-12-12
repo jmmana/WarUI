@@ -398,7 +398,7 @@ export class WarDocumentViewerRenderer {
     } catch (error) {
       if ((error as { name?: string } | null)?.name === 'AbortError')
         throw error;
-      return { ...(await this.#afterFailure(error)), transferred };
+      return { ...this.#afterFailure(error), transferred };
     }
   }
 
