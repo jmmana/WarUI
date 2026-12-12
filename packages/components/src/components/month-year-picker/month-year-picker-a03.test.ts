@@ -88,4 +88,23 @@ describe('WarMonthYearPicker A03 — Multiple and Discrete Selection', () => {
     expect(changes).toBe(1);
     expect(el.getSelection()).toEqual([{ year: 2025, month: 5 }]);
   });
+
+  it('MONT-A03-F03 Multiple year selection', async () => {
+    const el = await makeMulti({ granularity: 'year', yearsPerPage: 10 });
+    expect(el.shadowRoot?.querySelectorAll('.myp-cell')).toHaveLength(10);
+
+    multiCell(el, '2025')?.click();
+    await el.updateComplete;
+    // Page forward and pick a year on next page
+    el.shadowRoot
+      ?.querySelector<HTMLButtonElement>(".myp-nav-btn[data-nav='next']")
+      ?.click();
+    await el.updateComplete;
+    multiCell(el, '2032')?.click();
+    await el.updateComplete;
+
+    const sel = el.getSelection();
+    expect(sel).toEqual([{ year: 2025 }, { year: 2032 }]);
+    expect('month' in (sel[0] as object)).toBe(false);
+  });
 });
