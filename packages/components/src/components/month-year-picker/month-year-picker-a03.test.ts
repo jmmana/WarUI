@@ -179,4 +179,35 @@ describe('WarMonthYearPicker A03 — Multiple and Discrete Selection', () => {
     expect(el.getSelection()).toHaveLength(2);
     expect(el.validity.rangeOverflow).toBe(true);
   });
+
+  it('MONT-A03-F07 Max-reached policy: block or replace oldest', async () => {
+    const el = await makeMulti({
+      maxSelections: 2,
+      maxBehavior: 'replace-oldest',
+      valueFormat: 'iso-string',
+    });
+    // Pick Jun first, then Feb -> oldest by selection time is Jun
+    multiCell(el, '2025-06')?.click();
+    await el.updateComplete;
+    multiCell(el, '2025-02')?.click();
+    await el.updateComplete;
+
+    // Cells are never limit-disabled in replace mode
+    expect(multiCell(el, '2025-09')?.getAttribute('data-limit-disabled')).toBe(
+      'false',
+    );
+
+    const diffs: { added: unknown[]; removed: unknown[] }[] = [];
+    el.addEventListener('war-selection-change', (e) => {
+      const d = (e as CustomEvent<{ added: unknown[]; removed: unknown[] }>).detail;
+      diffs.push({ added: d.added, removed: d.removed });
+    });
+
+    multiCell(el, '2025-09')?.click();
+    await el.updateComplete;
+    expect(diffs).toHaveLength(1);
+    expect(diffs[0]?.removed).toEqual([{ year: 2025, month: 6 }]);
+    expect(diffs[0]?.added).toEqual([{ year: 2025, month: 9 }]);
+    expect(el.getSelection()).toEqual(['2025-02', '2025-09']);
+  });
 });
