@@ -9,4 +9,8 @@ export const richTextSpecsA02: Record<string, RichTextSpec> = {
     'Italic Toggle',
     'Italic applies on top of existing bold without removing it. Both buttons show as pressed when the selection is inside text that carries both marks.',
   ],
+  'RICH-A02-F03': [
+    'Underline Toggle',
+    'Underlined text and linked text both show underlines, but each keeps its own mark. Removing the underline does not affect the link.',
+  ],
 };

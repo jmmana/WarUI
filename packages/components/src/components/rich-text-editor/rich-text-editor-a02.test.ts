@@ -163,3 +163,108 @@ test('RICH-A02-F02 italic serializes as em or i depending on outputTag without c
   el.setSelection(1, 5);
   expect(key(el, 'i', { ctrlKey: true }).defaultPrevented).toBe(false);
 });
+
+const withLink = doc({
+  type: 'paragraph',
+  content: [
+    { type: 'text', text: 'See ' },
+    {
+      type: 'text',
+      text: 'the clause',
+      marks: [{ type: 'link', attrs: { href: 'https://example.com' } }],
+    },
+    { type: 'text', text: ' today' },
+  ],
+});
+const markNames = (el: WarRichTextEditor, i: number): string =>
+  (el.getValue().content![0]!.content![i]!.marks ?? [])
+    .map((m) => m.type)
+    .sort()
+    .join('+');
+
+test('RICH-A02-F03 underline toggles with the shortcut and stays independent of the link mark', async () => {
+  const el = await make({ defaultValue: withLink, platform: 'windows' });
+  el.setSelection(5, 15);
+  expect(key(el, 'u', { ctrlKey: true }).defaultPrevented).toBe(true);
+  expect(markNames(el, 1)).toBe('link+underline');
+  // removing the underline leaves the link untouched
+  key(el, 'u', { ctrlKey: true });
+  expect(markNames(el, 1)).toBe('link');
+  // underline over a link range plus partial plain text
+  el.setSelection(3, 8);
+  el.toggleMark('underline');
+  expect(markNames(el, 1)).toBe('underline');
+  expect(markNames(el, 2)).toBe('link+underline');
+  // underline combined with strikethrough keeps both decorations
+  el.toggleMark('strike');
+  expect(markNames(el, 1)).toBe('strike+underline');
+  expect(el.toHTML()).toMatch(/<s><u>|<u><s>/);
+});
+
+test('RICH-A02-F03 the output mode changes serialization but not the document model', async () => {
+  const el = await make({ defaultValue: withLink, platform: 'windows' });
+  el.setSelection(1, 4);
+  el.toggleMark('underline');
+  const model = JSON.stringify(el.getValue());
+  expect(el.toHTML()).toContain('<u>See</u>');
+  el.markOptions = { underline: { outputTag: 'span' } };
+  expect(el.toHTML()).toContain(
+    '<span style="text-decoration: underline">See</span>',
+  );
+  expect(JSON.stringify(el.getValue())).toBe(model);
+  // the styled span imports back as the same underline mark
+  const back = await make();
+  expect(back.fromHTML(el.toHTML())).toBe(true);
+  expect(markNames(back, 0)).toBe('underline');
+  el.markOptions = { underline: { shortcut: false } };
+  expect(key(el, 'u', { ctrlKey: true }).defaultPrevented).toBe(false);
+});
+
+const tasks = doc(para('Write the report'), para('Send the invoice'));
+
+test('RICH-A02-F04 strikethrough toggles with Mod-Shift-X across blocks and renders with underline', async () => {
+  const el = await make({
+    defaultValue: tasks,
+    toolbar: ['strike'],
+    platform: 'windows',
+  });
+  expect(button(el, 'strike').getAttribute('aria-label')).toBe('Strikethrough');
+  expect(button(el, 'strike').getAttribute('aria-keyshortcuts')).toBe(
+    'Control+Shift+X',
+  );
+  el.setSelection(7, 27);
+  const ev = key(el, 'X', { ctrlKey: true, shiftKey: true });
+  expect(ev.defaultPrevented).toBe(true);
+  await el.updateComplete;
+  expect(runs(el, 0)).toEqual(['Write :', 'the report:strike']);
+  expect(runs(el, 1)).toEqual(['Send the:strike', ' invoice:']);
+  expect(button(el, 'strike').getAttribute('aria-pressed')).toBe('true');
+  el.setSelection(8, 12);
+  el.toggleMark('underline');
+  expect(el.toHTML()).toMatch(/<s><u>|<u><s>/);
+  // the surface renders both decorations as nested elements
+  expect(surface(el).querySelector('s u, u s')).not.toBeNull();
+});
+
+test('RICH-A02-F04 del output, rebinding and disabling the shortcut', async () => {
+  const el = await make({ defaultValue: tasks, platform: 'mac' });
+  el.setSelection(1, 6);
+  el.toggleMark('strike');
+  expect(el.toHTML()).toContain('<s>Write</s>');
+  el.markOptions = { strike: { outputTag: 'del' } };
+  expect(el.toHTML()).toContain('<del>Write</del>');
+  // rebinding moves the shortcut, the old one no longer toggles
+  el.keymap = { strike: 'Mod-Shift-s' };
+  el.setSelection(8, 12);
+  expect(key(el, 'x', { metaKey: true, shiftKey: true }).defaultPrevented).toBe(
+    false,
+  );
+  expect(key(el, 's', { metaKey: true, shiftKey: true }).defaultPrevented).toBe(
+    true,
+  );
+  expect(runs(el, 0)).toContain('he r:strike');
+  el.keymap = { strike: false };
+  expect(key(el, 's', { metaKey: true, shiftKey: true }).defaultPrevented).toBe(
+    false,
+  );
+});

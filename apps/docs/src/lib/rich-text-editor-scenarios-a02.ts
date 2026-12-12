@@ -68,4 +68,36 @@ export const richTextScenariosA02: Record<string, RichTextScenario> = {
     },
     state: html,
   },
+  'RICH-A02-F03': {
+    bare: true,
+    props: {
+      toolbar: ['underline'],
+      defaultValue: {
+        type: 'doc',
+        content: [
+          {
+            type: 'paragraph',
+            content: [
+              { type: 'text', text: 'See ' },
+              {
+                type: 'text',
+                text: 'the clause',
+                marks: [
+                  { type: 'link', attrs: { href: 'https://example.com' } },
+                ],
+              },
+              { type: 'text', text: ' today' },
+            ],
+          },
+        ],
+      },
+    },
+    actions: {
+      'Output: u tag': options('underline', { outputTag: 'u' }),
+      'Output: styled span': options('underline', { outputTag: 'span' }),
+      'Shortcut off': options('underline', { shortcut: false }),
+      'Shortcut on': options('underline', { shortcut: true }),
+    },
+    state: html,
+  },
 };
