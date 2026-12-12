@@ -12,6 +12,7 @@ import type {
   WarVirtualScrollerCache,
   WarVirtualScrollerEasing,
   WarVirtualScrollerFetchRange,
+  WarVirtualScrollerGroupBy,
   WarVirtualScrollerSizes,
   WarVirtualScrollerStore,
 } from '@warlockcode/warui';
@@ -158,6 +159,61 @@ type NativeElement = HTMLElement & {
   paginationMode?: 'infinite' | 'paged';
   pageSize?: number;
   currentPage?: number;
+  groupBy?: WarVirtualScrollerGroupBy | WarVirtualScrollerGroupBy[] | null;
+  groupSort?: 'asc' | 'desc' | 'none';
+  itemSort?: ((a: unknown, b: unknown) => number) | null;
+  groupHeaderSize?: number;
+  groupFooterSize?: number;
+  showGroupFooters?: boolean;
+  groupAggregate?: ((items: unknown[]) => unknown) | null;
+  renderGroupHeader?:
+    | ((group: {
+        key: unknown;
+        path: unknown[];
+        level: number;
+        count: number;
+        expanded: boolean;
+        sticky: boolean;
+      }) => TemplateResult | string)
+    | null;
+  renderGroupFooter?:
+    | ((group: {
+        key: unknown;
+        count: number;
+        items: unknown[];
+        aggregate: unknown;
+      }) => TemplateResult | string)
+    | null;
+  collapsible?: boolean;
+  collapsedGroups?: unknown[];
+  controlledGroups?: boolean;
+  stickyHeaders?: boolean;
+  stickyOffsetTop?: number;
+  stickyOffsetBottom?: number;
+  stickyLevels?: number;
+  stackMode?: 'stack' | 'replace-deepest-only';
+  stickyTransition?: 'instant' | 'push';
+  headerSize?: number;
+  footerSize?: number;
+  pinnedItems?: number;
+  pinLast?: boolean;
+  pinLastMode?: 'always' | 'until-natural';
+  indexRail?: boolean;
+  indexLabels?: string[] | null;
+  indexPosition?: 'start' | 'end';
+  emptyIndexBehavior?: 'dim' | 'hide' | 'snap-to-next';
+  railMapping?: 'pixel' | 'group';
+  railBubble?: boolean;
+  railAutoHide?: number;
+  tree?: boolean;
+  getChildren?: ((node: unknown) => unknown[] | null | undefined) | null;
+  hasChildren?: ((node: unknown) => boolean) | null;
+  expandedNodes?: unknown[];
+  indentSize?: number;
+  loadChildren?: ((node: unknown) => Promise<unknown[]>) | null;
+  cacheChildren?: boolean;
+  persistKey?: string;
+  trackBy?: ((item: unknown, index: number) => unknown) | null;
   activeCell?: [number, number];
   label?: string;
   locale?: string;
@@ -191,7 +247,6 @@ type NativeElement = HTMLElement & {
   fontScale?: number | null;
   nonce?: string;
   adapter?: ((source: never) => unknown) | null;
-  persistKey?: string;
   error?: string;
   emptyContent?: string;
   loadFeature?: (() => Promise<(host: Element) => string>) | null;
@@ -367,6 +422,71 @@ export class WarVirtualScroller {
   readonly paginationMode = input<'infinite' | 'paged'>();
   readonly pageSize = input<number>();
   readonly currentPage = input<number>();
+  readonly groupBy = input<
+    WarVirtualScrollerGroupBy | WarVirtualScrollerGroupBy[] | null
+  >();
+  readonly groupSort = input<'asc' | 'desc' | 'none'>();
+  readonly itemSort = input<((a: unknown, b: unknown) => number) | null>();
+  readonly groupHeaderSize = input<number>();
+  readonly groupFooterSize = input<number>();
+  readonly showGroupFooters = input<boolean>();
+  readonly groupAggregate = input<((items: unknown[]) => unknown) | null>();
+  readonly renderGroupHeader = input<
+    | ((group: {
+        key: unknown;
+        path: unknown[];
+        level: number;
+        count: number;
+        expanded: boolean;
+        sticky: boolean;
+      }) => TemplateResult | string)
+    | null
+  >();
+  readonly renderGroupFooter = input<
+    | ((group: {
+        key: unknown;
+        count: number;
+        items: unknown[];
+        aggregate: unknown;
+      }) => TemplateResult | string)
+    | null
+  >();
+  readonly collapsible = input<boolean>();
+  readonly collapsedGroups = input<unknown[]>();
+  readonly controlledGroups = input<boolean>();
+  readonly stickyHeaders = input<boolean>();
+  readonly stickyOffsetTop = input<number>();
+  readonly stickyOffsetBottom = input<number>();
+  readonly stickyLevels = input<number>();
+  readonly stackMode = input<'stack' | 'replace-deepest-only'>();
+  readonly stickyTransition = input<'instant' | 'push'>();
+  readonly headerSize = input<number>();
+  readonly footerSize = input<number>();
+  readonly pinnedItems = input<number>();
+  readonly pinLast = input<boolean>();
+  readonly pinLastMode = input<'always' | 'until-natural'>();
+  readonly indexRail = input<boolean>();
+  readonly indexLabels = input<string[] | null>();
+  readonly indexPosition = input<'start' | 'end'>();
+  readonly emptyIndexBehavior = input<'dim' | 'hide' | 'snap-to-next'>();
+  readonly railMapping = input<'pixel' | 'group'>();
+  readonly railBubble = input<boolean>();
+  readonly railAutoHide = input<number>();
+  readonly tree = input<boolean>();
+  readonly getChildren = input<
+    ((node: unknown) => unknown[] | null | undefined) | null
+  >();
+  readonly hasChildren = input<((node: unknown) => boolean) | null>();
+  readonly expandedNodes = input<unknown[]>();
+  readonly indentSize = input<number>();
+  readonly loadChildren = input<
+    ((node: unknown) => Promise<unknown[]>) | null
+  >();
+  readonly cacheChildren = input<boolean>();
+  readonly persistKey = input<string>();
+  readonly trackBy = input<
+    ((item: unknown, index: number) => unknown) | null
+  >();
   readonly activeCell = input<[number, number]>();
   readonly label = input<string>();
   readonly locale = input<string>();
@@ -400,7 +520,6 @@ export class WarVirtualScroller {
   readonly fontScale = input<number | null>();
   readonly nonce = input<string>();
   readonly adapter = input<((source: never) => unknown) | null>();
-  readonly persistKey = input<string>();
   readonly error = input<string>();
   readonly emptyContent = input<string>();
   readonly loadFeature = input<
@@ -691,6 +810,95 @@ export class WarVirtualScroller {
       if (pageSize !== undefined) control.pageSize = pageSize;
       const currentPage = this.currentPage();
       if (currentPage !== undefined) control.currentPage = currentPage;
+      const groupBy = this.groupBy();
+      if (groupBy !== undefined) control.groupBy = groupBy;
+      const groupSort = this.groupSort();
+      if (groupSort !== undefined) control.groupSort = groupSort;
+      const itemSort = this.itemSort();
+      if (itemSort !== undefined) control.itemSort = itemSort;
+      const groupHeaderSize = this.groupHeaderSize();
+      if (groupHeaderSize !== undefined)
+        control.groupHeaderSize = groupHeaderSize;
+      const groupFooterSize = this.groupFooterSize();
+      if (groupFooterSize !== undefined)
+        control.groupFooterSize = groupFooterSize;
+      const showGroupFooters = this.showGroupFooters();
+      if (showGroupFooters !== undefined)
+        control.showGroupFooters = showGroupFooters;
+      const groupAggregate = this.groupAggregate();
+      if (groupAggregate !== undefined) control.groupAggregate = groupAggregate;
+      const renderGroupHeader = this.renderGroupHeader();
+      if (renderGroupHeader !== undefined)
+        control.renderGroupHeader = renderGroupHeader;
+      const renderGroupFooter = this.renderGroupFooter();
+      if (renderGroupFooter !== undefined)
+        control.renderGroupFooter = renderGroupFooter;
+      const collapsible = this.collapsible();
+      if (collapsible !== undefined) control.collapsible = collapsible;
+      const collapsedGroups = this.collapsedGroups();
+      if (collapsedGroups !== undefined)
+        control.collapsedGroups = collapsedGroups;
+      const controlledGroups = this.controlledGroups();
+      if (controlledGroups !== undefined)
+        control.controlledGroups = controlledGroups;
+      const stickyHeaders = this.stickyHeaders();
+      if (stickyHeaders !== undefined) control.stickyHeaders = stickyHeaders;
+      const stickyOffsetTop = this.stickyOffsetTop();
+      if (stickyOffsetTop !== undefined)
+        control.stickyOffsetTop = stickyOffsetTop;
+      const stickyOffsetBottom = this.stickyOffsetBottom();
+      if (stickyOffsetBottom !== undefined)
+        control.stickyOffsetBottom = stickyOffsetBottom;
+      const stickyLevels = this.stickyLevels();
+      if (stickyLevels !== undefined) control.stickyLevels = stickyLevels;
+      const stackMode = this.stackMode();
+      if (stackMode !== undefined) control.stackMode = stackMode;
+      const stickyTransition = this.stickyTransition();
+      if (stickyTransition !== undefined)
+        control.stickyTransition = stickyTransition;
+      const headerSize = this.headerSize();
+      if (headerSize !== undefined) control.headerSize = headerSize;
+      const footerSize = this.footerSize();
+      if (footerSize !== undefined) control.footerSize = footerSize;
+      const pinnedItems = this.pinnedItems();
+      if (pinnedItems !== undefined) control.pinnedItems = pinnedItems;
+      const pinLast = this.pinLast();
+      if (pinLast !== undefined) control.pinLast = pinLast;
+      const pinLastMode = this.pinLastMode();
+      if (pinLastMode !== undefined) control.pinLastMode = pinLastMode;
+      const indexRail = this.indexRail();
+      if (indexRail !== undefined) control.indexRail = indexRail;
+      const indexLabels = this.indexLabels();
+      if (indexLabels !== undefined) control.indexLabels = indexLabels;
+      const indexPosition = this.indexPosition();
+      if (indexPosition !== undefined) control.indexPosition = indexPosition;
+      const emptyIndexBehavior = this.emptyIndexBehavior();
+      if (emptyIndexBehavior !== undefined)
+        control.emptyIndexBehavior = emptyIndexBehavior;
+      const railMapping = this.railMapping();
+      if (railMapping !== undefined) control.railMapping = railMapping;
+      const railBubble = this.railBubble();
+      if (railBubble !== undefined) control.railBubble = railBubble;
+      const railAutoHide = this.railAutoHide();
+      if (railAutoHide !== undefined) control.railAutoHide = railAutoHide;
+      const tree = this.tree();
+      if (tree !== undefined) control.tree = tree;
+      const getChildren = this.getChildren();
+      if (getChildren !== undefined) control.getChildren = getChildren;
+      const hasChildren = this.hasChildren();
+      if (hasChildren !== undefined) control.hasChildren = hasChildren;
+      const expandedNodes = this.expandedNodes();
+      if (expandedNodes !== undefined) control.expandedNodes = expandedNodes;
+      const indentSize = this.indentSize();
+      if (indentSize !== undefined) control.indentSize = indentSize;
+      const loadChildren = this.loadChildren();
+      if (loadChildren !== undefined) control.loadChildren = loadChildren;
+      const cacheChildren = this.cacheChildren();
+      if (cacheChildren !== undefined) control.cacheChildren = cacheChildren;
+      const persistKey = this.persistKey();
+      if (persistKey !== undefined) control.persistKey = persistKey;
+      const trackBy = this.trackBy();
+      if (trackBy !== undefined) control.trackBy = trackBy;
       const activeCell = this.activeCell();
       if (activeCell !== undefined) control.activeCell = activeCell;
       const label = this.label();
@@ -759,8 +967,6 @@ export class WarVirtualScroller {
       if (nonce !== undefined) control.nonce = nonce;
       const adapter = this.adapter();
       if (adapter !== undefined) control.adapter = adapter;
-      const persistKey = this.persistKey();
-      if (persistKey !== undefined) control.persistKey = persistKey;
       const error = this.error();
       if (error !== undefined) control.error = error;
       const emptyContent = this.emptyContent();

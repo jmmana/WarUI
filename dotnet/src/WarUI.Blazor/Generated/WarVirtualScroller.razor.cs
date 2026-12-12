@@ -137,6 +137,45 @@ public partial class WarVirtualScroller : IAsyncDisposable
     [Parameter] public string? PaginationMode { get; set; }
     [Parameter] public double? PageSize { get; set; }
     [Parameter] public double? CurrentPage { get; set; }
+    [Parameter] public JsonElement? GroupBy { get; set; }
+    [Parameter] public string? GroupSort { get; set; }
+    [Parameter] public JsonElement? ItemSort { get; set; }
+    [Parameter] public double? GroupHeaderSize { get; set; }
+    [Parameter] public double? GroupFooterSize { get; set; }
+    [Parameter] public bool? ShowGroupFooters { get; set; }
+    [Parameter] public JsonElement? GroupAggregate { get; set; }
+    [Parameter] public JsonElement? RenderGroupHeader { get; set; }
+    [Parameter] public JsonElement? RenderGroupFooter { get; set; }
+    [Parameter] public bool? Collapsible { get; set; }
+    [Parameter] public JsonElement? CollapsedGroups { get; set; }
+    [Parameter] public bool? ControlledGroups { get; set; }
+    [Parameter] public bool? StickyHeaders { get; set; }
+    [Parameter] public double? StickyOffsetTop { get; set; }
+    [Parameter] public double? StickyOffsetBottom { get; set; }
+    [Parameter] public double? StickyLevels { get; set; }
+    [Parameter] public string? StackMode { get; set; }
+    [Parameter] public string? StickyTransition { get; set; }
+    [Parameter] public double? HeaderSize { get; set; }
+    [Parameter] public double? FooterSize { get; set; }
+    [Parameter] public double? PinnedItems { get; set; }
+    [Parameter] public bool? PinLast { get; set; }
+    [Parameter] public string? PinLastMode { get; set; }
+    [Parameter] public bool? IndexRail { get; set; }
+    [Parameter] public JsonElement? IndexLabels { get; set; }
+    [Parameter] public string? IndexPosition { get; set; }
+    [Parameter] public string? EmptyIndexBehavior { get; set; }
+    [Parameter] public string? RailMapping { get; set; }
+    [Parameter] public bool? RailBubble { get; set; }
+    [Parameter] public double? RailAutoHide { get; set; }
+    [Parameter] public bool? Tree { get; set; }
+    [Parameter] public JsonElement? GetChildren { get; set; }
+    [Parameter] public JsonElement? HasChildren { get; set; }
+    [Parameter] public JsonElement? ExpandedNodes { get; set; }
+    [Parameter] public double? IndentSize { get; set; }
+    [Parameter] public JsonElement? LoadChildren { get; set; }
+    [Parameter] public bool? CacheChildren { get; set; }
+    [Parameter] public string? PersistKey { get; set; }
+    [Parameter] public JsonElement? TrackBy { get; set; }
     [Parameter] public JsonElement? ActiveCell { get; set; }
     [Parameter] public string? Label { get; set; }
     [Parameter] public string? Locale { get; set; }
@@ -170,7 +209,6 @@ public partial class WarVirtualScroller : IAsyncDisposable
     [Parameter] public JsonElement? FontScale { get; set; }
     [Parameter] public string? Nonce { get; set; }
     [Parameter] public JsonElement? Adapter { get; set; }
-    [Parameter] public string? PersistKey { get; set; }
     [Parameter] public string? Error { get; set; }
     [Parameter] public string? EmptyContent { get; set; }
     [Parameter] public JsonElement? LoadFeature { get; set; }
@@ -271,6 +309,33 @@ public partial class WarVirtualScroller : IAsyncDisposable
         ["pagination-mode"] = PaginationMode,
         ["page-size"] = PageSize,
         ["current-page"] = CurrentPage,
+        ["group-sort"] = GroupSort,
+        ["group-header-size"] = GroupHeaderSize,
+        ["group-footer-size"] = GroupFooterSize,
+        ["show-group-footers"] = ShowGroupFooters,
+        ["collapsible"] = Collapsible,
+        ["controlled-groups"] = ControlledGroups,
+        ["sticky-headers"] = StickyHeaders,
+        ["sticky-offset-top"] = StickyOffsetTop,
+        ["sticky-offset-bottom"] = StickyOffsetBottom,
+        ["sticky-levels"] = StickyLevels,
+        ["stack-mode"] = StackMode,
+        ["sticky-transition"] = StickyTransition,
+        ["header-size"] = HeaderSize,
+        ["footer-size"] = FooterSize,
+        ["pinned-items"] = PinnedItems,
+        ["pin-last"] = PinLast,
+        ["pin-last-mode"] = PinLastMode,
+        ["index-rail"] = IndexRail,
+        ["index-position"] = IndexPosition,
+        ["empty-index-behavior"] = EmptyIndexBehavior,
+        ["rail-mapping"] = RailMapping,
+        ["rail-bubble"] = RailBubble,
+        ["rail-auto-hide"] = RailAutoHide,
+        ["tree"] = Tree,
+        ["indent-size"] = IndentSize,
+        ["cache-children"] = CacheChildren,
+        ["persist-key"] = PersistKey,
         ["label"] = Label,
         ["locale"] = Locale,
         ["calendar"] = Calendar,
@@ -296,7 +361,6 @@ public partial class WarVirtualScroller : IAsyncDisposable
         ["size"] = Size,
         ["density"] = Density,
         ["nonce"] = Nonce,
-        ["persist-key"] = PersistKey,
         ["error"] = Error,
         ["empty-content"] = EmptyContent,
         ["render-budget"] = RenderBudget,
@@ -439,6 +503,45 @@ public partial class WarVirtualScroller : IAsyncDisposable
             ["paginationMode"] = PaginationMode,
             ["pageSize"] = PageSize,
             ["currentPage"] = CurrentPage,
+            ["groupBy"] = GroupBy,
+            ["groupSort"] = GroupSort,
+            ["itemSort"] = ItemSort,
+            ["groupHeaderSize"] = GroupHeaderSize,
+            ["groupFooterSize"] = GroupFooterSize,
+            ["showGroupFooters"] = ShowGroupFooters,
+            ["groupAggregate"] = GroupAggregate,
+            ["renderGroupHeader"] = RenderGroupHeader,
+            ["renderGroupFooter"] = RenderGroupFooter,
+            ["collapsible"] = Collapsible,
+            ["collapsedGroups"] = CollapsedGroups,
+            ["controlledGroups"] = ControlledGroups,
+            ["stickyHeaders"] = StickyHeaders,
+            ["stickyOffsetTop"] = StickyOffsetTop,
+            ["stickyOffsetBottom"] = StickyOffsetBottom,
+            ["stickyLevels"] = StickyLevels,
+            ["stackMode"] = StackMode,
+            ["stickyTransition"] = StickyTransition,
+            ["headerSize"] = HeaderSize,
+            ["footerSize"] = FooterSize,
+            ["pinnedItems"] = PinnedItems,
+            ["pinLast"] = PinLast,
+            ["pinLastMode"] = PinLastMode,
+            ["indexRail"] = IndexRail,
+            ["indexLabels"] = IndexLabels,
+            ["indexPosition"] = IndexPosition,
+            ["emptyIndexBehavior"] = EmptyIndexBehavior,
+            ["railMapping"] = RailMapping,
+            ["railBubble"] = RailBubble,
+            ["railAutoHide"] = RailAutoHide,
+            ["tree"] = Tree,
+            ["getChildren"] = GetChildren,
+            ["hasChildren"] = HasChildren,
+            ["expandedNodes"] = ExpandedNodes,
+            ["indentSize"] = IndentSize,
+            ["loadChildren"] = LoadChildren,
+            ["cacheChildren"] = CacheChildren,
+            ["persistKey"] = PersistKey,
+            ["trackBy"] = TrackBy,
             ["activeCell"] = ActiveCell,
             ["label"] = Label,
             ["locale"] = Locale,
@@ -472,7 +575,6 @@ public partial class WarVirtualScroller : IAsyncDisposable
             ["fontScale"] = FontScale,
             ["nonce"] = Nonce,
             ["adapter"] = Adapter,
-            ["persistKey"] = PersistKey,
             ["error"] = Error,
             ["emptyContent"] = EmptyContent,
             ["loadFeature"] = LoadFeature,

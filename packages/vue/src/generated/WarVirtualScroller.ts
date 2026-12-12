@@ -3,6 +3,7 @@ import type {
   WarVirtualScrollerCache,
   WarVirtualScrollerEasing,
   WarVirtualScrollerFetchRange,
+  WarVirtualScrollerGroupBy,
   WarVirtualScrollerSizes,
   WarVirtualScrollerStore,
 } from '@warlockcode/warui';
@@ -156,6 +157,61 @@ type NativeElement = HTMLElement & {
   paginationMode?: 'infinite' | 'paged';
   pageSize?: number;
   currentPage?: number;
+  groupBy?: WarVirtualScrollerGroupBy | WarVirtualScrollerGroupBy[] | null;
+  groupSort?: 'asc' | 'desc' | 'none';
+  itemSort?: ((a: unknown, b: unknown) => number) | null;
+  groupHeaderSize?: number;
+  groupFooterSize?: number;
+  showGroupFooters?: boolean;
+  groupAggregate?: ((items: unknown[]) => unknown) | null;
+  renderGroupHeader?:
+    | ((group: {
+        key: unknown;
+        path: unknown[];
+        level: number;
+        count: number;
+        expanded: boolean;
+        sticky: boolean;
+      }) => TemplateResult | string)
+    | null;
+  renderGroupFooter?:
+    | ((group: {
+        key: unknown;
+        count: number;
+        items: unknown[];
+        aggregate: unknown;
+      }) => TemplateResult | string)
+    | null;
+  collapsible?: boolean;
+  collapsedGroups?: unknown[];
+  controlledGroups?: boolean;
+  stickyHeaders?: boolean;
+  stickyOffsetTop?: number;
+  stickyOffsetBottom?: number;
+  stickyLevels?: number;
+  stackMode?: 'stack' | 'replace-deepest-only';
+  stickyTransition?: 'instant' | 'push';
+  headerSize?: number;
+  footerSize?: number;
+  pinnedItems?: number;
+  pinLast?: boolean;
+  pinLastMode?: 'always' | 'until-natural';
+  indexRail?: boolean;
+  indexLabels?: string[] | null;
+  indexPosition?: 'start' | 'end';
+  emptyIndexBehavior?: 'dim' | 'hide' | 'snap-to-next';
+  railMapping?: 'pixel' | 'group';
+  railBubble?: boolean;
+  railAutoHide?: number;
+  tree?: boolean;
+  getChildren?: ((node: unknown) => unknown[] | null | undefined) | null;
+  hasChildren?: ((node: unknown) => boolean) | null;
+  expandedNodes?: unknown[];
+  indentSize?: number;
+  loadChildren?: ((node: unknown) => Promise<unknown[]>) | null;
+  cacheChildren?: boolean;
+  persistKey?: string;
+  trackBy?: ((item: unknown, index: number) => unknown) | null;
   activeCell?: [number, number];
   label?: string;
   locale?: string;
@@ -189,7 +245,6 @@ type NativeElement = HTMLElement & {
   fontScale?: number | null;
   nonce?: string;
   adapter?: ((source: never) => unknown) | null;
-  persistKey?: string;
   error?: string;
   emptyContent?: string;
   loadFeature?: (() => Promise<(host: Element) => string>) | null;
@@ -412,6 +467,97 @@ export const WarVirtualScroller = defineComponent({
     paginationMode: { type: null as unknown as PropType<'infinite' | 'paged'> },
     pageSize: Number,
     currentPage: Number,
+    groupBy: {
+      type: null as unknown as PropType<
+        WarVirtualScrollerGroupBy | WarVirtualScrollerGroupBy[] | null
+      >,
+    },
+    groupSort: { type: null as unknown as PropType<'asc' | 'desc' | 'none'> },
+    itemSort: {
+      type: null as unknown as PropType<
+        ((a: unknown, b: unknown) => number) | null
+      >,
+    },
+    groupHeaderSize: Number,
+    groupFooterSize: Number,
+    showGroupFooters: { type: Boolean, default: undefined },
+    groupAggregate: {
+      type: null as unknown as PropType<((items: unknown[]) => unknown) | null>,
+    },
+    renderGroupHeader: {
+      type: null as unknown as PropType<
+        | ((group: {
+            key: unknown;
+            path: unknown[];
+            level: number;
+            count: number;
+            expanded: boolean;
+            sticky: boolean;
+          }) => TemplateResult | string)
+        | null
+      >,
+    },
+    renderGroupFooter: {
+      type: null as unknown as PropType<
+        | ((group: {
+            key: unknown;
+            count: number;
+            items: unknown[];
+            aggregate: unknown;
+          }) => TemplateResult | string)
+        | null
+      >,
+    },
+    collapsible: { type: Boolean, default: undefined },
+    collapsedGroups: { type: null as unknown as PropType<unknown[]> },
+    controlledGroups: { type: Boolean, default: undefined },
+    stickyHeaders: { type: Boolean, default: undefined },
+    stickyOffsetTop: Number,
+    stickyOffsetBottom: Number,
+    stickyLevels: Number,
+    stackMode: {
+      type: null as unknown as PropType<'stack' | 'replace-deepest-only'>,
+    },
+    stickyTransition: { type: null as unknown as PropType<'instant' | 'push'> },
+    headerSize: Number,
+    footerSize: Number,
+    pinnedItems: Number,
+    pinLast: { type: Boolean, default: undefined },
+    pinLastMode: {
+      type: null as unknown as PropType<'always' | 'until-natural'>,
+    },
+    indexRail: { type: Boolean, default: undefined },
+    indexLabels: { type: null as unknown as PropType<string[] | null> },
+    indexPosition: { type: null as unknown as PropType<'start' | 'end'> },
+    emptyIndexBehavior: {
+      type: null as unknown as PropType<'dim' | 'hide' | 'snap-to-next'>,
+    },
+    railMapping: { type: null as unknown as PropType<'pixel' | 'group'> },
+    railBubble: { type: Boolean, default: undefined },
+    railAutoHide: Number,
+    tree: { type: Boolean, default: undefined },
+    getChildren: {
+      type: null as unknown as PropType<
+        ((node: unknown) => unknown[] | null | undefined) | null
+      >,
+    },
+    hasChildren: {
+      type: null as unknown as PropType<((node: unknown) => boolean) | null>,
+    },
+    expandedNodes: { type: null as unknown as PropType<unknown[]> },
+    indentSize: Number,
+    loadChildren: {
+      type: null as unknown as PropType<
+        ((node: unknown) => Promise<unknown[]>) | null
+      >,
+    },
+    cacheChildren: { type: Boolean, default: undefined },
+    persistKey: String,
+    trackBy: {
+      type: null as unknown as PropType<
+        ((item: unknown, index: number) => unknown) | null
+      >,
+    },
     activeCell: { type: null as unknown as PropType<[number, number]> },
     label: String,
     locale: String,
@@ -469,7 +615,6 @@ export const WarVirtualScroller = defineComponent({
     adapter: {
       type: null as unknown as PropType<((source: never) => unknown) | null>,
     },
-    persistKey: String,
     error: String,
     emptyContent: String,
     loadFeature: {
@@ -687,6 +832,71 @@ export const WarVirtualScroller = defineComponent({
         if (props.pageSize !== undefined) node.pageSize = props.pageSize;
         if (props.currentPage !== undefined)
           node.currentPage = props.currentPage;
+        if (props.groupBy !== undefined) node.groupBy = props.groupBy;
+        if (props.groupSort !== undefined) node.groupSort = props.groupSort;
+        if (props.itemSort !== undefined) node.itemSort = props.itemSort;
+        if (props.groupHeaderSize !== undefined)
+          node.groupHeaderSize = props.groupHeaderSize;
+        if (props.groupFooterSize !== undefined)
+          node.groupFooterSize = props.groupFooterSize;
+        if (props.showGroupFooters !== undefined)
+          node.showGroupFooters = props.showGroupFooters;
+        if (props.groupAggregate !== undefined)
+          node.groupAggregate = props.groupAggregate;
+        if (props.renderGroupHeader !== undefined)
+          node.renderGroupHeader = props.renderGroupHeader;
+        if (props.renderGroupFooter !== undefined)
+          node.renderGroupFooter = props.renderGroupFooter;
+        if (props.collapsible !== undefined)
+          node.collapsible = props.collapsible;
+        if (props.collapsedGroups !== undefined)
+          node.collapsedGroups = props.collapsedGroups;
+        if (props.controlledGroups !== undefined)
+          node.controlledGroups = props.controlledGroups;
+        if (props.stickyHeaders !== undefined)
+          node.stickyHeaders = props.stickyHeaders;
+        if (props.stickyOffsetTop !== undefined)
+          node.stickyOffsetTop = props.stickyOffsetTop;
+        if (props.stickyOffsetBottom !== undefined)
+          node.stickyOffsetBottom = props.stickyOffsetBottom;
+        if (props.stickyLevels !== undefined)
+          node.stickyLevels = props.stickyLevels;
+        if (props.stackMode !== undefined) node.stackMode = props.stackMode;
+        if (props.stickyTransition !== undefined)
+          node.stickyTransition = props.stickyTransition;
+        if (props.headerSize !== undefined) node.headerSize = props.headerSize;
+        if (props.footerSize !== undefined) node.footerSize = props.footerSize;
+        if (props.pinnedItems !== undefined)
+          node.pinnedItems = props.pinnedItems;
+        if (props.pinLast !== undefined) node.pinLast = props.pinLast;
+        if (props.pinLastMode !== undefined)
+          node.pinLastMode = props.pinLastMode;
+        if (props.indexRail !== undefined) node.indexRail = props.indexRail;
+        if (props.indexLabels !== undefined)
+          node.indexLabels = props.indexLabels;
+        if (props.indexPosition !== undefined)
+          node.indexPosition = props.indexPosition;
+        if (props.emptyIndexBehavior !== undefined)
+          node.emptyIndexBehavior = props.emptyIndexBehavior;
+        if (props.railMapping !== undefined)
+          node.railMapping = props.railMapping;
+        if (props.railBubble !== undefined) node.railBubble = props.railBubble;
+        if (props.railAutoHide !== undefined)
+          node.railAutoHide = props.railAutoHide;
+        if (props.tree !== undefined) node.tree = props.tree;
+        if (props.getChildren !== undefined)
+          node.getChildren = props.getChildren;
+        if (props.hasChildren !== undefined)
+          node.hasChildren = props.hasChildren;
+        if (props.expandedNodes !== undefined)
+          node.expandedNodes = props.expandedNodes;
+        if (props.indentSize !== undefined) node.indentSize = props.indentSize;
+        if (props.loadChildren !== undefined)
+          node.loadChildren = props.loadChildren;
+        if (props.cacheChildren !== undefined)
+          node.cacheChildren = props.cacheChildren;
+        if (props.persistKey !== undefined) node.persistKey = props.persistKey;
+        if (props.trackBy !== undefined) node.trackBy = props.trackBy;
         if (props.activeCell !== undefined) node.activeCell = props.activeCell;
         if (props.label !== undefined) node.label = props.label;
         if (props.locale !== undefined) node.locale = props.locale;
@@ -728,7 +938,6 @@ export const WarVirtualScroller = defineComponent({
         if (props.fontScale !== undefined) node.fontScale = props.fontScale;
         if (props.nonce !== undefined) node.nonce = props.nonce;
         if (props.adapter !== undefined) node.adapter = props.adapter;
-        if (props.persistKey !== undefined) node.persistKey = props.persistKey;
         if (props.error !== undefined) node.error = props.error;
         if (props.emptyContent !== undefined)
           node.emptyContent = props.emptyContent;

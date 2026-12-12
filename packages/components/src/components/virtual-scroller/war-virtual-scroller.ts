@@ -35,6 +35,14 @@ import {
   type VirtualScrollerSourceOptions,
   type WarVirtualScrollerFetchRange,
 } from './virtual-scroller-source.js';
+import {
+  virtualScrollerBuildGroups,
+  virtualScrollerFlattenTree,
+  virtualScrollerGroupId,
+  type WarVirtualScrollerGroup,
+  type WarVirtualScrollerGroupBy,
+  type WarVirtualScrollerRow,
+} from './virtual-scroller-groups.js';
 
 /** The mounted and visible index ranges, end exclusive. */
 export interface WarVirtualScrollerRange {
@@ -241,6 +249,45 @@ export class WarVirtualScroller extends WarKitElement {
     paginationMode: { attribute: 'pagination-mode' },
     pageSize: { type: Number, attribute: 'page-size' },
     currentPage: { type: Number, attribute: 'current-page' },
+    groupBy: { attribute: false },
+    groupSort: { attribute: 'group-sort' },
+    itemSort: { attribute: false },
+    groupHeaderSize: { type: Number, attribute: 'group-header-size' },
+    groupFooterSize: { type: Number, attribute: 'group-footer-size' },
+    showGroupFooters: { type: Boolean, attribute: 'show-group-footers' },
+    groupAggregate: { attribute: false },
+    renderGroupHeader: { attribute: false },
+    renderGroupFooter: { attribute: false },
+    collapsible: { type: Boolean },
+    collapsedGroups: { attribute: false },
+    controlledGroups: { type: Boolean, attribute: 'controlled-groups' },
+    stickyHeaders: { type: Boolean, attribute: 'sticky-headers' },
+    stickyOffsetTop: { type: Number, attribute: 'sticky-offset-top' },
+    stickyOffsetBottom: { type: Number, attribute: 'sticky-offset-bottom' },
+    stickyLevels: { type: Number, attribute: 'sticky-levels' },
+    stackMode: { attribute: 'stack-mode' },
+    stickyTransition: { attribute: 'sticky-transition' },
+    headerSize: { type: Number, attribute: 'header-size' },
+    footerSize: { type: Number, attribute: 'footer-size' },
+    pinnedItems: { type: Number, attribute: 'pinned-items' },
+    pinLast: { type: Boolean, attribute: 'pin-last' },
+    pinLastMode: { attribute: 'pin-last-mode' },
+    indexRail: { type: Boolean, attribute: 'index-rail' },
+    indexLabels: { attribute: false },
+    indexPosition: { attribute: 'index-position', reflect: true },
+    emptyIndexBehavior: { attribute: 'empty-index-behavior' },
+    railMapping: { attribute: 'rail-mapping' },
+    railBubble: { type: Boolean, attribute: 'rail-bubble' },
+    railAutoHide: { type: Number, attribute: 'rail-auto-hide' },
+    tree: { type: Boolean },
+    getChildren: { attribute: false },
+    hasChildren: { attribute: false },
+    expandedNodes: { attribute: false },
+    indentSize: { type: Number, attribute: 'indent-size' },
+    loadChildren: { attribute: false },
+    cacheChildren: { type: Boolean, attribute: 'cache-children' },
+    persistKey: { attribute: 'persist-key' },
+    trackBy: { attribute: false },
   };
 
   declare items: unknown[] | null;
@@ -384,6 +431,62 @@ export class WarVirtualScroller extends WarKitElement {
   declare paginationMode: 'infinite' | 'paged';
   declare pageSize: number;
   declare currentPage: number;
+  declare groupBy:
+    WarVirtualScrollerGroupBy | WarVirtualScrollerGroupBy[] | null;
+  declare groupSort: 'asc' | 'desc' | 'none';
+  declare itemSort: ((a: unknown, b: unknown) => number) | null;
+  declare groupHeaderSize: number;
+  declare groupFooterSize: number;
+  declare showGroupFooters: boolean;
+  declare groupAggregate: ((items: unknown[]) => unknown) | null;
+  declare renderGroupHeader:
+    | ((group: {
+        key: unknown;
+        path: unknown[];
+        level: number;
+        count: number;
+        expanded: boolean;
+        sticky: boolean;
+      }) => TemplateResult | string)
+    | null;
+  declare renderGroupFooter:
+    | ((group: {
+        key: unknown;
+        count: number;
+        items: unknown[];
+        aggregate: unknown;
+      }) => TemplateResult | string)
+    | null;
+  declare collapsible: boolean;
+  declare collapsedGroups: unknown[];
+  declare controlledGroups: boolean;
+  declare stickyHeaders: boolean;
+  declare stickyOffsetTop: number;
+  declare stickyOffsetBottom: number;
+  declare stickyLevels: number;
+  declare stackMode: 'stack' | 'replace-deepest-only';
+  declare stickyTransition: 'instant' | 'push';
+  declare headerSize: number;
+  declare footerSize: number;
+  declare pinnedItems: number;
+  declare pinLast: boolean;
+  declare pinLastMode: 'always' | 'until-natural';
+  declare indexRail: boolean;
+  declare indexLabels: string[] | null;
+  declare indexPosition: 'start' | 'end';
+  declare emptyIndexBehavior: 'dim' | 'hide' | 'snap-to-next';
+  declare railMapping: 'pixel' | 'group';
+  declare railBubble: boolean;
+  declare railAutoHide: number;
+  declare tree: boolean;
+  declare getChildren: ((node: unknown) => unknown[] | null | undefined) | null;
+  declare hasChildren: ((node: unknown) => boolean) | null;
+  declare expandedNodes: unknown[];
+  declare indentSize: number;
+  declare loadChildren: ((node: unknown) => Promise<unknown[]>) | null;
+  declare cacheChildren: boolean;
+  declare persistKey: string;
+  declare trackBy: ((item: unknown, index: number) => unknown) | null;
 
   private readonly uid = `war-vs-${nextId++}`;
   private axis: VirtualScrollerAxis | null = null;
@@ -544,6 +647,45 @@ export class WarVirtualScroller extends WarKitElement {
     this.paginationMode = 'infinite';
     this.pageSize = 100;
     this.currentPage = 0;
+    this.groupBy = null;
+    this.groupSort = 'asc';
+    this.itemSort = null;
+    this.groupHeaderSize = 0;
+    this.groupFooterSize = 0;
+    this.showGroupFooters = false;
+    this.groupAggregate = null;
+    this.renderGroupHeader = null;
+    this.renderGroupFooter = null;
+    this.collapsible = false;
+    this.collapsedGroups = [];
+    this.controlledGroups = false;
+    this.stickyHeaders = false;
+    this.stickyOffsetTop = 0;
+    this.stickyOffsetBottom = 0;
+    this.stickyLevels = 1;
+    this.stackMode = 'stack';
+    this.stickyTransition = 'instant';
+    this.headerSize = 0;
+    this.footerSize = 0;
+    this.pinnedItems = 0;
+    this.pinLast = false;
+    this.pinLastMode = 'always';
+    this.indexRail = false;
+    this.indexLabels = null;
+    this.indexPosition = 'end';
+    this.emptyIndexBehavior = 'dim';
+    this.railMapping = 'pixel';
+    this.railBubble = true;
+    this.railAutoHide = 1500;
+    this.tree = false;
+    this.getChildren = null;
+    this.hasChildren = null;
+    this.expandedNodes = [];
+    this.indentSize = 20;
+    this.loadChildren = null;
+    this.cacheChildren = true;
+    this.persistKey = '';
+    this.trackBy = null;
   }
 
   /** The number of items in the list. */
@@ -558,7 +700,8 @@ export class WarVirtualScroller extends WarKitElement {
           (this.hasMore ? Math.max(0, this.overshootBlocks) * size : 0),
       );
     }
-    return Math.max(0, this.itemCount ?? this.items?.length ?? 0);
+    if (this.rows) return this.rows.length;
+    return Math.max(0, this.itemCount ?? this.list?.length ?? 0);
   }
 
   private get paged(): boolean {
@@ -589,7 +732,8 @@ export class WarVirtualScroller extends WarKitElement {
 
   /** The item at an index, from the array, the iterator or the loaded blocks. */
   itemAt(index: number): unknown {
-    return this.fetchRange ? this.src.row(index) : this.items?.[index];
+    if (this.fetchRange) return this.src.row(index);
+    return this.rows ? this.rows[index]?.item : this.items?.[index];
   }
 
   private readonly src: VirtualScrollerSource = new VirtualScrollerSource(
@@ -712,11 +856,11 @@ export class WarVirtualScroller extends WarKitElement {
   }
 
   private get padStart(): number {
-    return this.paddingStart ?? this.padding;
+    return (this.paddingStart ?? this.padding) + this.headerSize;
   }
 
   private get padEnd(): number {
-    return this.paddingEnd ?? this.padding;
+    return (this.paddingEnd ?? this.padding) + this.footerSize;
   }
 
   private get viewportEl(): HTMLElement | null {
@@ -748,12 +892,18 @@ export class WarVirtualScroller extends WarKitElement {
   }
 
   private keyOf(index: number): unknown {
+    if (this.rows) return this.rows[index]?.key ?? index;
     return this.getItemKey && this.items && index < this.items.length
       ? this.getItemKey(this.items[index], index)
       : index + this.firstItemIndex;
   }
 
   private slotOf(index: number): number {
+    const row = this.rows?.[index];
+    if (row?.kind === 'header')
+      return (this.groupHeaderSize || this.itemSize) + this.gap;
+    if (row?.kind === 'footer')
+      return (this.groupFooterSize || this.itemSize) + this.gap;
     const sizes = this.itemSizes;
     const size = !sizes
       ? this.itemSize
@@ -773,7 +923,7 @@ export class WarVirtualScroller extends WarKitElement {
 
   /** Rebuilds the position cache when its inputs change. */
   private rebuild(): void {
-    const sizes = this.itemSizes;
+    const sizes = this.itemSizes ?? (this.rows ? this.rowSizes : null);
     const identity =
       typeof sizes === 'function' ? 'fn' : sizes ? sizes.length : 0;
     const key = [
@@ -791,7 +941,7 @@ export class WarVirtualScroller extends WarKitElement {
     ].join('|');
     const sizesChanged =
       this.sizesRef !== sizes || this.keyFnRef !== this.getItemKey;
-    const itemsChanged = this.itemsRef !== this.items;
+    const itemsChanged = this.itemsRef !== this.list;
     if (this.axis && key === this.axisKey && !sizesChanged && !itemsChanged)
       return;
     const old = this.axis;
@@ -816,7 +966,7 @@ export class WarVirtualScroller extends WarKitElement {
     }
     this.sizesRef = sizes;
     this.keyFnRef = this.getItemKey;
-    this.itemsRef = this.items;
+    this.itemsRef = this.list;
     this.axisKey = key;
     const count = this.totalItems;
     const lanes = this.laneCount;
@@ -859,10 +1009,14 @@ export class WarVirtualScroller extends WarKitElement {
       );
     else axis = made(count);
     this.axis = axis;
-    if (this.items) {
-      this.keysByIndex = this.items.map((item, i) =>
-        this.getItemKey ? this.getItemKey(item, i) : i + this.firstItemIndex,
-      );
+    if (this.list) {
+      this.keysByIndex = this.rows
+        ? this.rows.map((row) => row.key)
+        : (this.items ?? []).map((item, i) =>
+            this.getItemKey
+              ? this.getItemKey(item, i)
+              : i + this.firstItemIndex,
+          );
       if (new Set(this.keysByIndex).size !== this.keysByIndex.length)
         this.warn('duplicate-key', 'duplicate item keys');
     } else {
@@ -954,6 +1108,13 @@ export class WarVirtualScroller extends WarKitElement {
   private sizesRef: WarVirtualScrollerSizes | null = null;
   private keyFnRef: unknown = null;
   private itemsRef: unknown[] | null = null;
+  private rows: WarVirtualScrollerRow[] | null = null;
+  private groupList: WarVirtualScrollerGroup[] = [];
+  private readonly rowSizes = (index: number): number =>
+    this.slotOf(index) - this.gap;
+  private get list(): unknown[] | null {
+    return this.rows ?? this.items;
+  }
 
   /** The mounted range and the visible range of the current scroll position. */
   private rangeOf(): WarVirtualScrollerRange {
@@ -1531,7 +1692,7 @@ export class WarVirtualScroller extends WarKitElement {
           this.viewportSize,
           this.logicalOffset(),
           options.align ?? this.defaultAlign,
-          this.scrollPaddingStart,
+          this.scrollPaddingStart + (this.rows ? this.insetFor(index) : 0),
           this.scrollPaddingEnd,
         ) + (options.offset ?? 0),
     };
@@ -1588,7 +1749,7 @@ export class WarVirtualScroller extends WarKitElement {
   /** The index of a key, or -1; the key index is built once per data. */
   getIndexForKey(key: unknown): number {
     this.rebuild();
-    if (!this.items) {
+    if (!this.list) {
       const at = Number(key) - this.firstItemIndex;
       return Number.isInteger(at) && at >= 0 && at < this.totalItems ? at : -1;
     }
@@ -1674,6 +1835,11 @@ export class WarVirtualScroller extends WarKitElement {
         'initialScrollIndex and initialScrollOffset are both set; the index wins',
       );
     this.rebuild();
+    const stored = this.viewStore()?.get(this.persistKey);
+    if (stored)
+      this.restoreViewState(
+        stored as ReturnType<WarVirtualScroller['getViewState']>,
+      );
     const key = this.initialScrollKey;
     const wanted = key === undefined ? -1 : this.getIndexForKey(key);
     const saved = this.restoreKey
@@ -1912,6 +2078,7 @@ export class WarVirtualScroller extends WarKitElement {
     this.src.cancelAll('unmount');
     this.active?.finish('cancelled');
     if (this.restoreKey && this.didReady) this.saveScroll();
+    if (this.persistKey && this.didReady) this.saveView();
     clearTimeout(this.saveTimer);
     clearTimeout(this.settleTimer);
     this.observer?.disconnect();
@@ -1958,6 +2125,7 @@ export class WarVirtualScroller extends WarKitElement {
       else if (!this.active) this.detach();
     }
     this.jumpEdges();
+    this.trackSticky();
     if (bottom !== this.bottomState) {
       this.bottomState = bottom;
       this.send('bottomchange', { atBottom: bottom });
@@ -2074,6 +2242,45 @@ export class WarVirtualScroller extends WarKitElement {
       Home: 0,
       End: last,
     });
+    if (this.rows) {
+      const row = this.rows[here];
+      const headers = this.rows
+        .map((r, i) => (r.kind === 'header' ? i : -1))
+        .filter((i) => i >= 0);
+      let jump: number | undefined;
+      if (event.ctrlKey && event.key === 'ArrowDown')
+        jump = headers.find((i) => i > here);
+      else if (event.ctrlKey && event.key === 'ArrowUp')
+        jump = [...headers].reverse().find((i) => i < here);
+      else if (
+        this.tree &&
+        row?.hasChildren &&
+        event.key === 'ArrowRight' &&
+        !row.expanded
+      ) {
+        event.preventDefault();
+        return this.toggleNode(row.key, true);
+      } else if (this.tree && event.key === 'ArrowLeft' && row) {
+        event.preventDefault();
+        if (row.expanded) return this.toggleNode(row.key, false);
+        const parent = row.path.at(-1);
+        const at = this.rows.findIndex((r) => r.key === parent);
+        if (at >= 0) jump = at;
+      } else if (
+        (event.key === 'Enter' || event.key === ' ') &&
+        row?.kind === 'header' &&
+        this.collapsible
+      ) {
+        event.preventDefault();
+        return this.toggleGroup(virtualScrollerGroupId(row.path));
+      }
+      if (jump !== undefined) {
+        event.preventDefault();
+        this.activeIndex = jump;
+        void this.scrollToIndex(jump, 'auto');
+        return;
+      }
+    }
     const next = moves[event.key];
     if (next === undefined) return;
     event.preventDefault();
@@ -2128,6 +2335,33 @@ export class WarVirtualScroller extends WarKitElement {
     }
     this.lastMode = this.paginationMode;
     this.lastBlock = this.blockSize;
+    if (
+      changed.has('headerSize') &&
+      this.scrollOffset >
+        this.padStart -
+          (this.headerSize - ((changed.get('headerSize') as number) ?? 0))
+    )
+      this.pendingScroll =
+        this.scrollOffset +
+        (this.headerSize -
+          ((changed.get('headerSize') as number | undefined) ?? 0));
+    if (
+      [
+        'items',
+        'groupBy',
+        'groupSort',
+        'itemSort',
+        'showGroupFooters',
+        'tree',
+        'getChildren',
+        'hasChildren',
+        'collapsedGroups',
+        'expandedNodes',
+        'trackBy',
+      ].some((name) => changed.has(name))
+    )
+      this.rowsDirty = true;
+    this.syncRows();
     if (changed.has('paused') && !this.paused) this.src.resume();
     if (
       changed.has('items') ||
@@ -2173,6 +2407,7 @@ export class WarVirtualScroller extends WarKitElement {
       this.send('ready', { offset: this.scrollOffset });
     }
     this.jumpEdges();
+    this.trackSticky();
     if (this.followSmooth) {
       this.followSmooth = false;
       this.followAdjusts++;
@@ -2343,6 +2578,25 @@ export class WarVirtualScroller extends WarKitElement {
       el.style.setProperty('height', `${this.height}px`);
     }
     sizer?.style.setProperty(vertical ? 'height' : 'width', `${total}px`);
+    const sticky = el.querySelector<HTMLElement>('.sticky');
+    sticky?.style.setProperty('--war-vs-pad', `${this.padStart}px`);
+    sticky?.style.setProperty('--war-vs-top', `${this.stickyOffsetTop}px`);
+    el.querySelector<HTMLElement>('.stack[data-last]')?.style.setProperty(
+      'transform',
+      this.pushPx ? `translateY(${-this.pushPx}px)` : 'none',
+    );
+    el.querySelector<HTMLElement>('.stickybottom')?.style.setProperty(
+      '--war-vs-bottom',
+      `${this.stickyOffsetBottom}px`,
+    );
+    el.querySelector<HTMLElement>('.slot-header')?.style.setProperty(
+      'block-size',
+      `${this.headerSize}px`,
+    );
+    el.querySelector<HTMLElement>('.slot-footer')?.style.setProperty(
+      'block-size',
+      `${this.footerSize}px`,
+    );
     const lanes = this.laneCount;
     const extent = this.crossExtent();
     const laneSize = (extent - this.gap * (lanes - 1)) / lanes;
@@ -2354,6 +2608,11 @@ export class WarVirtualScroller extends WarKitElement {
       const index = Number(node.dataset.index);
       const start = this.padStart + shift + lift + axis.offset(index);
       node.style.setProperty(mainStart, `${start}px`);
+      if (this.tree)
+        node.style.setProperty(
+          'padding-inline-start',
+          `${Math.max(0, Number(node.dataset.level ?? 1) - 1) * this.indentSize}px`,
+        );
       node.style.setProperty(mainOther, 'auto');
       if (!this.measureItems)
         node.style.setProperty(
@@ -2666,6 +2925,662 @@ export class WarVirtualScroller extends WarKitElement {
   /** The cell that has keyboard focus in a grid. */
   activeCell: [number, number] = [0, 0];
 
+  private collapsed = new Set<unknown>();
+  private expanded = new Set<unknown>();
+  private loadedKids = new Map<unknown, unknown[]>();
+  private loadingNodes = new Set<unknown>();
+  private failedNodes = new Set<unknown>();
+  private rowsDirty = true;
+  private recomputes = 0;
+  private activePath: unknown[] = [];
+  private pushPx = 0;
+  private lastInset = -1;
+  private lastProgress = 0;
+  private railLabel = '';
+  private railTimer: ReturnType<typeof setTimeout> | undefined;
+  private railDrag = false;
+  private pinTop = 0;
+
+  private get grouped(): boolean {
+    return this.groupBy !== null || this.tree;
+  }
+
+  private nodeKey(node: unknown): unknown {
+    if (this.getItemKey) return this.getItemKey(node, 0);
+    return (node as { id?: unknown } | null)?.id ?? node;
+  }
+
+  /** Builds the flat rows again from the items, groups, tree and collapse state. */
+  private recompute(): void {
+    this.recomputes++;
+    if (!this.grouped || !this.items) {
+      this.rows = null;
+      this.groupList = [];
+      return;
+    }
+    const before = this.groupList
+      .map((g) => `${String(g.key)}:${g.count}`)
+      .join();
+    if (this.tree) {
+      this.rows = virtualScrollerFlattenTree(this.items, {
+        children: (n) =>
+          this.getChildren?.(n) ??
+          this.loadedKids.get(this.nodeKey(n)) ??
+          (n as { children?: unknown[] } | null)?.children,
+        hasChildren: (n) =>
+          this.hasChildren?.(n) ??
+          (!!(n as { hasChildren?: boolean } | null)?.hasChildren ||
+            !!(n as { children?: unknown[] } | null)?.children?.length),
+        key: (n) => this.nodeKey(n),
+        expanded: this.expanded,
+      });
+      this.groupList = [];
+    } else {
+      const levels = Array.isArray(this.groupBy)
+        ? this.groupBy
+        : [this.groupBy!];
+      const built = virtualScrollerBuildGroups(this.items, {
+        levels,
+        order: this.groupSort,
+        itemSort: this.itemSort,
+        collapsed: this.collapsed,
+        footers: this.showGroupFooters,
+      });
+      const keyFn = this.trackBy ?? this.getItemKey;
+      for (const row of built.rows)
+        if (row.kind === 'item' && keyFn && row.source !== undefined)
+          row.key = keyFn(row.item, row.source);
+      this.rows = built.rows;
+      this.groupList = built.groups;
+    }
+    const after = this.groupList
+      .map((g) => `${String(g.key)}:${g.count}`)
+      .join();
+    if (before !== after && !this.tree)
+      this.send('groupschange', {
+        groups: this.groupList.map((g) => ({ key: g.key, count: g.count })),
+      });
+  }
+
+  /** Counts how often the flat rows were rebuilt. */
+  getGroupStats(): { recomputes: number; groups: number; rows: number } {
+    return {
+      recomputes: this.recomputes,
+      groups: this.groupList.length,
+      rows: this.rows?.length ?? 0,
+    };
+  }
+
+  /** The groups, in order, with their sizes and whether they are collapsed. */
+  getGroups(): { key: unknown; count: number; collapsed: boolean }[] {
+    this.syncRows();
+    return this.groupList.map((g) => ({
+      key: g.key,
+      count: g.count,
+      collapsed: g.collapsed,
+    }));
+  }
+
+  private sigs: unknown[] = [];
+
+  private syncRows(): void {
+    const now = [
+      this.items,
+      this.groupBy,
+      this.groupSort,
+      this.itemSort,
+      this.showGroupFooters,
+      this.tree,
+      this.getChildren,
+      this.hasChildren,
+      this.expandedNodes,
+      this.collapsedGroups,
+      this.trackBy,
+    ];
+    if (now.some((v, i) => v !== this.sigs[i])) {
+      if (now[8] !== this.sigs[8]) this.expanded = new Set(this.expandedNodes);
+      if (now[9] !== this.sigs[9])
+        this.collapsed = new Set(this.collapsedGroups);
+      this.sigs = now;
+      this.rowsDirty = true;
+    }
+    if (this.rowsDirty) {
+      this.rowsDirty = false;
+      this.recompute();
+    }
+  }
+
+  /** The flat rows: headers, items and footers, or tree nodes. */
+  getRows(): WarVirtualScrollerRow[] {
+    this.syncRows();
+    return this.rows ?? [];
+  }
+
+  private reflow(action: () => void, anchorKey?: unknown): void {
+    this.syncRows();
+    const at =
+      anchorKey === undefined ? -1 : this.keysByIndex.indexOf(anchorKey);
+    const before = at >= 0 ? this.offsetOf(at) - this.scrollOffset : 0;
+    action();
+    this.rowsDirty = false;
+    this.recompute();
+    this.axisKey = '';
+    this.rebuild();
+    if (anchorKey !== undefined) {
+      const now = this.keysByIndex.indexOf(anchorKey);
+      if (now >= 0) this.setScroll(this.offsetOf(now) - before);
+    }
+    this.requestUpdate();
+  }
+
+  private emitCollapsed(): void {
+    this.send('collapsedgroupschange', { collapsed: [...this.collapsed] });
+    this.saveView();
+  }
+
+  /** Opens or closes a group; the header keeps its place on screen. */
+  toggleGroup(key: unknown, expanded?: boolean): void {
+    this.syncRows();
+    const open = expanded ?? this.collapsed.has(key);
+    this.send('grouptoggle', { key, expanded: open });
+    if (this.controlledGroups) {
+      const next = new Set(this.collapsed);
+      if (open) next.delete(key);
+      else next.add(key);
+      return void this.send('collapsedgroupschange', { collapsed: [...next] });
+    }
+    this.reflow(
+      () => {
+        if (open) this.collapsed.delete(key);
+        else this.collapsed.add(key);
+      },
+      `h:${String(key)}`,
+    );
+    this.emitCollapsed();
+  }
+
+  /** Sets which groups are collapsed; one layout pass. */
+  setCollapsedGroups(keys: unknown[]): void {
+    this.syncRows();
+    const first = this.rows?.[this.rangeOf().visibleStart];
+    this.reflow(
+      () => {
+        this.collapsed = new Set(keys);
+      },
+      first?.kind === 'header' ? first.key : undefined,
+    );
+    this.emitCollapsed();
+  }
+
+  /** Opens every group. */
+  expandAll(): void {
+    if (this.controlledGroups)
+      return void this.send('collapsedgroupschange', { collapsed: [] });
+    this.setCollapsedGroups([]);
+  }
+
+  /** Closes every group, nested ones too. */
+  collapseAll(): void {
+    this.syncRows();
+    const all = new Set<unknown>();
+    if (this.items && this.groupBy) {
+      const levels = Array.isArray(this.groupBy)
+        ? this.groupBy
+        : [this.groupBy];
+      for (const g of virtualScrollerBuildGroups(this.items, {
+        levels,
+        order: this.groupSort,
+        itemSort: null,
+        collapsed: new Set(),
+        footers: false,
+      }).groups)
+        all.add(g.key);
+    }
+    if (this.controlledGroups)
+      return void this.send('collapsedgroupschange', { collapsed: [...all] });
+    this.setCollapsedGroups([...all]);
+  }
+
+  /** Opens or closes a tree node; a node with unloaded children is loaded once. */
+  toggleNode(key: unknown, open?: boolean): void {
+    this.syncRows();
+    const want = open ?? !this.expanded.has(key);
+    this.reflow(() => {
+      if (want) this.expanded.add(key);
+      else this.expanded.delete(key);
+    }, key);
+    this.send('nodetoggle', { key, expanded: want });
+    if (want) void this.loadNode(key);
+    this.saveView();
+  }
+
+  /** Opens every node down to a level; the roots are level 1. */
+  expandToLevel(level: number): void {
+    const open = new Set<unknown>();
+    const visit = (nodes: unknown[], depth: number) => {
+      if (depth >= level) return;
+      for (const node of nodes) {
+        const kids =
+          this.getChildren?.(node) ??
+          (node as { children?: unknown[] } | null)?.children;
+        if (kids?.length) {
+          open.add(this.nodeKey(node));
+          visit(kids, depth + 1);
+        }
+      }
+    };
+    this.reflow(() => {
+      visit(this.items ?? [], 1);
+      this.expanded = open;
+    });
+  }
+
+  private async loadNode(key: unknown, force = false): Promise<void> {
+    const node = this.items && this.rows?.find((r) => r.key === key)?.item;
+    if (!node || !this.loadChildren) return;
+    if (this.loadingNodes.has(key)) return;
+    if (!force && this.loadedKids.has(key) && this.cacheChildren) return;
+    if (
+      (node as { children?: unknown[] }).children?.length ||
+      !(
+        (node as { hasChildren?: boolean }).hasChildren ??
+        this.hasChildren?.(node)
+      )
+    )
+      return;
+    this.loadingNodes.add(key);
+    this.failedNodes.delete(key);
+    this.requestUpdate();
+    try {
+      const kids = await this.loadChildren(node);
+      this.loadedKids.set(key, kids);
+      this.loadingNodes.delete(key);
+      if (this.expanded.has(key)) this.reflow(() => undefined, key);
+    } catch {
+      this.loadingNodes.delete(key);
+      this.failedNodes.add(key);
+      this.send('childrenfailed', { key });
+      this.requestUpdate();
+    }
+  }
+
+  /** Loads the children of a node again after a failure. */
+  retryLoad(key: unknown): void {
+    void this.loadNode(key, true);
+  }
+
+  /** The height that sticky chrome takes at the top of the viewport. */
+  getStickyInset(): number {
+    if (!this.rows || !this.stickyVisible()) return this.stickyOffsetTop;
+    let inset = this.stickyOffsetTop;
+    for (let i = 0; i < this.pinnedItems && i < this.rows.length; i++)
+      inset += this.sizeOf(i);
+    if (this.stickyHeaders)
+      inset += this.stackHeaders().reduce(
+        (n, g) => n + this.sizeOf(g.start),
+        0,
+      );
+    return inset;
+  }
+
+  /** The sticky chrome that will cover the top once a row is scrolled to. */
+  private insetFor(index: number): number {
+    const row = this.rows?.[index];
+    if (!row || this.tree) return this.stickyOffsetTop;
+    const path = row.kind === 'header' ? row.path.slice(0, -1) : row.path;
+    let inset = this.stickyOffsetTop;
+    for (let i = 0; i < this.pinnedItems && i < this.rows!.length; i++)
+      inset += this.sizeOf(i);
+    if (this.stickyHeaders)
+      inset += this.stackHeaders(path).reduce(
+        (n, g) => n + this.sizeOf(g.start),
+        0,
+      );
+    return inset;
+  }
+
+  private stickyVisible(): boolean {
+    return this.scrollOffset >= this.padStart;
+  }
+
+  private stackHeaders(
+    path: unknown[] = this.activePath,
+  ): WarVirtualScrollerGroup[] {
+    if (!path.length || this.tree) return [];
+    const levels = Math.max(1, this.stickyLevels);
+    const shown = Math.min(levels, path.length);
+    const picks: WarVirtualScrollerGroup[] = [];
+    const from = this.stackMode === 'replace-deepest-only' ? shown - 1 : 0;
+    for (let l = from; l < shown; l++) {
+      const g = this.groupList.find(
+        (x) => x.key === virtualScrollerGroupId(path.slice(0, l + 1)),
+      );
+      if (g) picks.push(g);
+    }
+    return picks;
+  }
+
+  /** The group of the topmost visible row, and the push of the next header. */
+  private trackSticky(): void {
+    if (!this.rows || this.tree) return;
+    const top =
+      this.rows[
+        Math.min(
+          this.rows.length - 1,
+          this.rangeOf().visibleStart + this.pinnedItems,
+        )
+      ];
+    const path = top?.path ?? [];
+    if (path.join('\u0001') !== this.activePath.join('\u0001')) {
+      this.activePath = path;
+      this.send('activegroupchange', {
+        key: path.length ? virtualScrollerGroupId(path) : undefined,
+        path,
+      });
+      this.requestUpdate();
+    }
+    let push = 0;
+    const stack = this.stackHeaders();
+    const last = stack.at(-1);
+    const inset = this.getStickyInset();
+    if (inset !== this.lastInset) {
+      this.lastInset = inset;
+      this.send('stickystackchange', { height: inset });
+    }
+    if (this.stickyTransition === 'push' && last && !this.reduced()) {
+      const height = this.sizeOf(last.start);
+      const bottom = this.scrollOffset + inset;
+      const range = this.rangeOf();
+      for (
+        let i = Math.max(last.start + 1, range.visibleStart);
+        i < Math.min(this.rows.length, range.visibleEnd + 1);
+        i++
+      ) {
+        const row = this.rows[i]!;
+        if (row.kind === 'header' && row.level <= last.path.length - 1) {
+          const overlap = bottom - this.offsetOf(i);
+          if (overlap > 0) push = Math.min(height, overlap);
+          break;
+        }
+      }
+    }
+    if (push !== this.pushPx) {
+      this.pushPx = push;
+      const height = last ? this.sizeOf(last.start) : 1;
+      const progress = height ? push / height : 0;
+      if (progress !== this.lastProgress) {
+        this.lastProgress = progress;
+        this.send('stickyprogress', { progress });
+      }
+      this.requestUpdate();
+    }
+  }
+
+  /** Scrolls to a group header, below sticky chrome. */
+  scrollToGroup(
+    key: unknown,
+    options: WarVirtualScrollerScrollOptions = {},
+  ): Promise<WarVirtualScrollerResult> {
+    this.syncRows();
+    const found = this.groupList.find((g) => g.key === key);
+    if (!found) {
+      this.send('keynotfound', { key });
+      return this.settled('not-found');
+    }
+    return this.scrollToIndex(found.start, { align: 'start', ...options });
+  }
+
+  /** Scrolls to an item by key, opening its group first when asked. */
+  async scrollToItem(
+    key: unknown,
+    options: WarVirtualScrollerScrollOptions & {
+      expandIfCollapsed?: boolean;
+    } = {},
+  ): Promise<WarVirtualScrollerResult> {
+    this.syncRows();
+    if (options.expandIfCollapsed && this.items && this.groupBy) {
+      const at = this.items.findIndex(
+        (item, i) =>
+          (this.trackBy ?? this.getItemKey ?? ((_, n) => n))(item, i) === key,
+      );
+      const levels = Array.isArray(this.groupBy)
+        ? this.groupBy
+        : [this.groupBy];
+      if (at >= 0) {
+        const path = levels.map((f) => f(this.items![at], at));
+        const hidden = path
+          .map((_, l) => virtualScrollerGroupId(path.slice(0, l + 1)))
+          .filter((id) => this.collapsed.has(id));
+        if (hidden.length)
+          this.reflow(() => hidden.forEach((id) => this.collapsed.delete(id)));
+      }
+    }
+    return this.scrollToKey(key, { align: 'start', ...options });
+  }
+
+  /** Where a scroll lands so that the group `fraction` through the rail shows. */
+  dragRail(fraction: number): void {
+    this.syncRows();
+    const f = Math.max(0, Math.min(1, fraction));
+    this.railDrag = true;
+    clearTimeout(this.railTimer);
+    if (this.railMapping === 'group' && this.groupList.length) {
+      const tops = this.groupList.filter((g) => g.path.length === 1);
+      const g = tops[Math.min(tops.length - 1, Math.floor(f * tops.length))]!;
+      this.railLabel = String(g.key);
+      void this.scrollToIndex(g.start, { align: 'start' });
+    } else {
+      void this.scrollToOffset(
+        f * Math.max(0, this.getTotalSize() - this.viewportSize),
+      );
+      const row = this.rows?.[this.findIndexAtOffset(this.scrollOffset)];
+      this.railLabel = `${(row?.path[0] as string | number | undefined) ?? ''}`;
+    }
+    this.requestUpdate();
+  }
+
+  /** Ends a rail drag; the bubble hides after its delay. */
+  endRailDrag(): void {
+    this.railDrag = false;
+    clearTimeout(this.railTimer);
+    this.railTimer = setTimeout(
+      () => {
+        this.railLabel = '';
+        this.requestUpdate();
+      },
+      Math.max(0, this.railAutoHide),
+    );
+  }
+
+  /** The label of the bubble while the rail is dragged. */
+  get railBubbleLabel(): string {
+    return this.railLabel;
+  }
+
+  private viewStore(): WarVirtualScrollerStore | null {
+    if (!this.persistKey || typeof sessionStorage === 'undefined') return null;
+    return virtualScrollerStorageStore(sessionStorage);
+  }
+
+  /** What is needed to come back to this view: collapse state and position. */
+  getViewState(): {
+    version: 1;
+    collapsed: unknown[];
+    expanded: unknown[];
+    scroll: WarVirtualScrollerSnapshot;
+  } {
+    return {
+      version: 1,
+      collapsed: [...this.collapsed],
+      expanded: [...this.expanded],
+      scroll: this.captureScroll(),
+    };
+  }
+
+  /** Goes back to a saved view. */
+  restoreViewState(
+    state: ReturnType<WarVirtualScroller['getViewState']>,
+  ): void {
+    if (!state || state.version !== 1) return;
+    this.collapsed = new Set(state.collapsed);
+    this.expanded = new Set(state.expanded);
+    this.rowsDirty = true;
+    this.syncRows();
+    this.axisKey = '';
+    this.rebuild();
+    this.restoreScroll(state.scroll);
+    this.requestUpdate();
+  }
+
+  private saveView(): void {
+    this.viewStore()?.set(this.persistKey, this.getViewState());
+  }
+
+  private indexLabelList(): { label: string; key: unknown; empty: boolean }[] {
+    const have = new Map(
+      this.groupList
+        .filter((g) => g.path.length === 1)
+        .map((g) => [String(g.key), g]),
+    );
+    const labels = this.indexLabels ?? [...have.keys()];
+    return labels.map((label) => ({
+      label,
+      key: have.get(label)?.key ?? label,
+      empty: !have.has(label),
+    }));
+  }
+
+  private railClick(entry: {
+    label: string;
+    key: unknown;
+    empty: boolean;
+  }): void {
+    let target = entry;
+    if (entry.empty && this.emptyIndexBehavior === 'snap-to-next') {
+      const list = this.indexLabelList();
+      const from = list.findIndex((e) => e.label === entry.label);
+      target = list.slice(from).find((e) => !e.empty) ?? entry;
+    }
+    if (target.empty) return;
+    this.send('indexselect', { label: target.label });
+    void this.scrollToGroup(target.key);
+  }
+
+  private renderSticky(): TemplateResult | typeof nothing {
+    if (!this.rows || this.tree || !this.stickyVisible()) return nothing;
+    const pins = Array.from(
+      { length: Math.min(this.pinnedItems, this.rows.length) },
+      (_, i) => i,
+    );
+    const stack = this.stickyHeaders ? this.stackHeaders() : [];
+    if (!pins.length && !stack.length) return nothing;
+    return html`<div class="sticky" part="sticky">
+      ${pins.map(
+        (i) =>
+          html`<div class="pin" data-index=${i} data-pinned>
+            ${this.content(i, false)}
+          </div>`,
+      )}
+      ${stack.map(
+        (g, n) =>
+          html`<div
+            class="stack"
+            part="sticky-header"
+            data-level=${g.path.length - 1}
+            ?data-last=${n === stack.length - 1}
+          >
+            ${this.headerContent(this.rows![g.start]!, true)}
+          </div>`,
+      )}
+    </div>`;
+  }
+
+  private headerContent(
+    row: WarVirtualScrollerRow,
+    sticky: boolean,
+  ): TemplateResult | string {
+    const id = virtualScrollerGroupId(row.path);
+    const info = {
+      key: id,
+      path: row.path,
+      level: row.level,
+      count: row.count ?? 0,
+      expanded: row.expanded ?? true,
+      sticky,
+    };
+    return (
+      this.renderGroupHeader?.(info) ??
+      html`${this.collapsible ? html`<span aria-hidden="true">${info.expanded ? '▾' : '▸'}</span> ` : nothing}${String(row.path.at(-1))}
+        <small>${info.count}</small>`
+    );
+  }
+
+  private renderRail(): TemplateResult | typeof nothing {
+    if (!this.indexRail || !this.groupList.length) return nothing;
+    const active = `${(this.activePath[0] as string | number | undefined) ?? ''}`;
+    return html`<div
+        class="rail"
+        part="rail"
+        role="navigation"
+        aria-label=${this.messages?.index ?? 'Index'}
+        @pointerdown=${(e: PointerEvent) => this.railPointer(e)}
+        @pointermove=${(e: PointerEvent) => this.railDrag && this.railPointer(e)}
+        @pointerup=${() => this.endRailDrag()}
+      >
+        ${this.indexLabelList()
+          .filter((e) => !(e.empty && this.emptyIndexBehavior === 'hide'))
+          .map(
+            (e) =>
+              html`<button
+                type="button"
+                data-label=${e.label}
+                ?data-empty=${e.empty}
+                ?data-active=${e.label === active}
+                @click=${() => this.railClick(e)}
+              >
+                ${e.label}
+              </button>`,
+          )}
+      </div>
+      ${
+        this.railBubble && this.railLabel
+          ? html`<div class="bubble" part="bubble" role="status">
+              ${this.railLabel}
+            </div>`
+          : nothing
+      }`;
+  }
+
+  private railPointer(event: PointerEvent): void {
+    const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    if (box.height && event.type === 'pointermove')
+      this.dragRail((event.clientY - box.top) / box.height);
+    else if (box.height && event.target === event.currentTarget)
+      this.dragRail((event.clientY - box.top) / box.height);
+  }
+
+  private renderBottomPin(): TemplateResult | typeof nothing {
+    if (!this.rows || !this.pinLast || !this.rows.length) return nothing;
+    const index = this.rows.length - 1;
+    return this.bottomPinned()
+      ? html`<div class="stickybottom" part="sticky-bottom">
+          <div class="pin" data-index=${index} data-pinned>
+            ${this.content(index, false)}
+          </div>
+        </div>`
+      : nothing;
+  }
+
+  private bottomPinned(): boolean {
+    if (!this.rows || !this.pinLast || !this.rows.length) return false;
+    if (this.pinLastMode === 'always') return true;
+    const natural =
+      this.offsetOf(this.rows.length - 1) + this.sizeOf(this.rows.length - 1);
+    return (
+      natural > this.scrollOffset + this.viewportSize - this.stickyOffsetBottom
+    );
+  }
+
   private unloaded(i: number): boolean {
     return !!this.fetchRange && !this.src.hasRow(i);
   }
@@ -2687,9 +3602,82 @@ export class WarVirtualScroller extends WarKitElement {
         : (this.renderPlaceholder?.({ index: i }) ?? `Loading ${i + 1}`);
     }
     if (fast) return this.renderPlaceholder?.({ index: i }) ?? '';
+    const row = this.rows?.[i];
+    if (row?.kind === 'header') return this.headerContent(row, false);
+    if (row?.kind === 'footer') return this.footerContent(row);
+    if (row && this.tree) return this.nodeContent(row, i);
     return this.renderItem
-      ? this.renderItem(this.itemAt(i), i)
+      ? this.renderItem(this.itemAt(i), row?.source ?? i)
       : this.defaultText(i);
+  }
+
+  private rowRole(i: number): string {
+    const kind = this.rows?.[i]?.kind;
+    if (this.tree) return 'treeitem';
+    if (kind === 'header') return 'presentation';
+    if (kind === 'footer') return 'presentation';
+    return this.itemRole;
+  }
+
+  private readonly onClick = (event: MouseEvent): void => {
+    const node = (event.target as HTMLElement).closest<HTMLElement>(
+      '.item[data-kind="header"]',
+    );
+    if (!node || !this.collapsible) return;
+    const row = this.rows?.[Number(node.dataset.index)];
+    if (row) this.toggleGroup(virtualScrollerGroupId(row.path));
+  };
+
+  private footerContent(row: WarVirtualScrollerRow): TemplateResult | string {
+    const items = (this.items ?? []).filter((item, i) => {
+      const levels = Array.isArray(this.groupBy)
+        ? this.groupBy
+        : [this.groupBy!];
+      return levels.every((f, l) => f(item, i) === row.path[l]);
+    });
+    const aggregate = this.groupAggregate?.(items);
+    return (
+      this.renderGroupFooter?.({
+        key: virtualScrollerGroupId(row.path),
+        count: row.count ?? 0,
+        items,
+        aggregate,
+      }) ??
+      `${row.count} ${aggregate === undefined ? '' : `${aggregate as string | number}`}`
+    );
+  }
+
+  private nodeContent(
+    row: WarVirtualScrollerRow,
+    i: number,
+  ): TemplateResult | string {
+    const body = this.renderItem
+      ? this.renderItem(row.item, i)
+      : this.defaultText(i);
+    const busy = this.loadingNodes.has(row.key);
+    const failed = this.failedNodes.has(row.key);
+    return html`${
+      row.hasChildren
+        ? html`<button
+            type="button"
+            class="twisty"
+            tabindex="-1"
+            aria-label=${row.expanded ? 'Collapse' : 'Expand'}
+            @click=${(e: Event) => {
+              e.stopPropagation();
+              this.toggleNode(row.key);
+            }}
+          >
+            ${row.expanded ? '▾' : '▸'}
+          </button>`
+        : nothing
+    }${body}${busy ? html` <span class="spin" role="status">${this.messages?.loading ?? 'Loading'}</span>` : nothing}${
+      failed
+        ? html` <button type="button" @click=${() => this.retryLoad(row.key)}>
+            ${this.messages?.retry ?? 'Retry'}
+          </button>`
+        : nothing
+    }`;
   }
 
   private renderStates(): TemplateResult | typeof nothing {
@@ -2728,6 +3716,11 @@ export class WarVirtualScroller extends WarKitElement {
     const indices: number[] = [];
     for (let i = range.start; i < range.end; i++) indices.push(i);
     for (const pin of this.pinned(range)) indices.push(pin);
+    const skipTop = this.rows && this.stickyVisible() ? this.pinnedItems : 0;
+    const skipLast = this.bottomPinned() ? this.totalItems - 1 : -1;
+    for (let k = indices.length - 1; k >= 0; k--)
+      if (indices[k]! < skipTop || indices[k] === skipLast)
+        indices.splice(k, 1);
     const total = this.totalItems;
     if (!this.recycle) this.created = Math.max(this.created, indices.length);
     const stats = `${indices.length} mounted · ${range.visibleStart}-${range.visibleEnd} visible · ${total} total`;
@@ -2752,9 +3745,17 @@ export class WarVirtualScroller extends WarKitElement {
         @touchstart=${this.onInput}
         @focusin=${this.onFocusIn}
         @focusout=${this.onFocusOut}
+        @click=${this.onClick}
       >
+        ${this.renderSticky()}
         ${this.debug ? html`<div class="debug" part="debug">${stats}</div>` : nothing}
         <div class="sizer" part="sizer">
+          <div class="slot slot-header" part="header">
+            <slot name="header"></slot>
+          </div>
+          <div class="slot slot-footer" part="footer">
+            <slot name="footer"></slot>
+          </div>
           ${repeat(
             indices,
             (i) => this.slotFor(i, range),
@@ -2764,8 +3765,13 @@ export class WarVirtualScroller extends WarKitElement {
                 class="item"
                 part="item"
                 id=${`${this.uid}-${i}`}
-                role=${this.itemRole}
+                role=${this.rowRole(i)}
                 data-index=${i}
+                data-kind=${this.rows?.[i]?.kind ?? nothing}
+                data-level=${this.tree ? (this.rows?.[i]?.level ?? nothing) : nothing}
+                aria-level=${this.tree ? (this.rows?.[i]?.level ?? nothing) : nothing}
+                aria-expanded=${this.tree && this.rows?.[i]?.hasChildren ? String(!!this.rows[i]?.expanded) : nothing}
+                aria-busy=${this.loadingNodes.has(this.rows?.[i]?.key) ? 'true' : nothing}
                 aria-setsize=${this.totalKnown ? total : -1}
                 aria-posinset=${i + 1}
                 tabindex="-1"
@@ -2780,9 +3786,10 @@ export class WarVirtualScroller extends WarKitElement {
             },
           )}
         </div>
+        ${this.renderBottomPin()}
       </div>
-      ${this.renderJump('top')} ${this.renderJump('bottom')}
-      ${this.renderStates()}
+      ${this.renderRail()} ${this.renderJump('top')}
+      ${this.renderJump('bottom')} ${this.renderStates()}
       ${
         this.followOutput !== 'off' && this.unread > 0
           ? html`<button
