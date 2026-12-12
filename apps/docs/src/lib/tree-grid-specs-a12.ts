@@ -283,6 +283,50 @@ export const treeSpecsA12: Record<string, TreeSpec> = {
   'TREE-A12-F07': [
     'Localized ARIA labels and screen-reader announcements',
     'Expanding, collapsing, sorting and filtering produce localized announcements, which appear in the log and in the live region. Verbosity changes how much detail is included.',
+    {
+      data: treeGenerate(10, 3),
+      props: {
+        defaultExpandDepth: 1,
+        columns: [{ field: 'name' }, { field: 'id' }],
+        locale: 'en',
+        defaultExpandDepth: 0,
+        announcementVerbosity: 'standard',
+      },
+      actions: {
+        'Expand first': (el) => {
+          el.expandRow(el.getRootNodes()[0].id);
+        },
+        'Collapse first': (el) => {
+          el.collapseRow(el.getRootNodes()[0].id);
+        },
+        Minimal: (el) => {
+          el.announcementVerbosity = 'minimal';
+        },
+        Verbose: (el) => {
+          el.announcementVerbosity = 'verbose';
+        },
+        Silence: (el) => {
+          el.announcements = false;
+        },
+        German: (el) => {
+          el.messages = {
+            de: {
+              expanded: '{label} aufgeklappt',
+              collapsed: '{label} zugeklappt',
+            },
+          };
+          el.setLocale('de');
+        },
+      },
+      events: ['war-announcement'],
+      state: (el) =>
+        (
+          (el.shadowRoot &&
+            el.shadowRoot.querySelector('[data-a11y-live]')) || {
+            textContent: '',
+          }
+        ).textContent.trim(),
+    },
   ],
   'TREE-A12-F08': [
     'RTL layout mirroring',

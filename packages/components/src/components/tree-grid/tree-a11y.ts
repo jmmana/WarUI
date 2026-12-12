@@ -11,6 +11,7 @@ import {
   type PropertyValues,
   type TemplateResult,
 } from 'lit';
+import { treeLocaleDirection } from './tree-intl.js';
 import { devWarn } from '../../base/dev-warn.js';
 import type { WarTreeGrid } from './war-tree-grid.js';
 import { nodeState, treeRead, type TreeRow } from './tree-model.js';
@@ -47,6 +48,8 @@ export interface TreeA11yProps {
   announcementMessages?: Record<string, string>;
   a11yMessages?: Record<string, string>;
   announcementDebounce?: number;
+  announcementVerbosity?: 'minimal' | 'standard' | 'verbose';
+  onAnnounce?: (message: string) => void;
   locale?: string;
   motion?: 'system' | 'reduce' | 'full';
   animationDuration?: number;
@@ -349,6 +352,8 @@ export class TreeA11y {
     announcementMessages: { attribute: false },
     a11yMessages: { attribute: false },
     announcementDebounce: { attribute: 'announcement-debounce', type: Number },
+    announcementVerbosity: { attribute: 'announcement-verbosity' },
+    onAnnounce: { attribute: false },
     locale: { attribute: 'locale' },
     motion: { attribute: 'motion' },
     animationDuration: { attribute: 'animation-duration', type: Number },
@@ -566,6 +571,7 @@ export class TreeA11y {
       this.politeness = p.politeness as 'polite' | 'assertive';
       this.liveCategory = category;
       this.grid.requestUpdate();
+      this.g.onAnnounce?.(p.msg);
       this.fire('announcement', {
         message: p.msg,
         category,
@@ -582,6 +588,7 @@ export class TreeA11y {
       aria-live=${this.politeness}
       aria-atomic="true"
       lang=${this.lang}
+      dir=${treeLocaleDirection(this.lang)}
       data-category=${this.liveCategory || nothing}
     >
       ${this.liveText}
@@ -741,12 +748,28 @@ export class TreeA11y {
     const label = this.labelOf(d.id);
     if (open) {
       if (node.children.length)
-        this.announce(
-          'expanded',
-          { label, count: node.children.length },
-          'expansion',
-        );
+        this.announceExpanded(d.id, label, node.children.length);
     } else this.announce('collapsed', { label }, 'expansion');
+  }
+
+  private announceExpanded(id: string, label: string, count: number): void {
+    const verbosity = this.g.announcementVerbosity ?? 'standard';
+    if (verbosity === 'minimal')
+      return this.announce('expandedMinimal', { label }, 'expansion');
+    if (verbosity === 'standard')
+      return this.announce('expanded', { label, count }, 'expansion');
+    const a = this.getRowAriaAttributes(id) ?? {};
+    this.announce(
+      'expandedVerbose',
+      {
+        label,
+        count,
+        level: Number(a['aria-level'] ?? 1),
+        position: Number(a['aria-posinset'] ?? 1),
+        size: Number(a['aria-setsize'] ?? 1),
+      },
+      'expansion',
+    );
   }
 
   labelOf(id: string): string {

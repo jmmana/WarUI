@@ -321,3 +321,56 @@ test('TREE-A12-F06 the selection status uses the locale plural form', async () =
   await settle(el);
   expect(el.shadowRoot!.querySelector('[data-sel-status]')!.textContent).toBe('2 rows selected');
 });
+
+// ------------------------------------------------------------------ A12-F07
+test('TREE-A12-F07 announcements are localized and reach onAnnounce verbatim', async () => {
+  const seen: string[] = [];
+  const el = await grid({
+    defaultExpandDepth: 0,
+    locale: 'de',
+    messages: { de: { expanded: '{label} aufgeklappt, {count} Kinder', collapsed: '{label} zugeklappt' } },
+    onAnnounce: (m: string) => seen.push(m),
+  });
+  el.expandRow('a');
+  await settle(el);
+  await treeDelay(5);
+  expect(seen).toEqual(['Alpha aufgeklappt, 2 Kinder']);
+  expect(el.shadowRoot!.querySelector('[data-a11y-live]')!.textContent!.trim()).toBe(seen[0]);
+  el.collapseRow('a');
+  await treeDelay(5);
+  expect(seen.at(-1)).toBe('Alpha zugeklappt');
+  expect(el.shadowRoot!.querySelector('[data-a11y-live]')!.getAttribute('lang')).toBe('de');
+});
+test('TREE-A12-F07 verbosity trims or extends the text; numeric aria stays numeric', async () => {
+  const el = await grid({ defaultExpandDepth: 0 });
+  const seen: string[] = [];
+  el.onAnnounce = (m: string) => seen.push(m);
+  el.announcementVerbosity = 'minimal';
+  el.expandRow('a');
+  await treeDelay(5);
+  expect(seen.at(-1)).toBe('Alpha expanded');
+  el.collapseRow('a');
+  await treeDelay(5);
+  el.announcementVerbosity = 'verbose';
+  el.expandRow('b');
+  await treeDelay(5);
+  expect(seen.at(-1)).toBe('Beta expanded, 1 child, level 1, position 2 of 3');
+  el.locale = 'fr';
+  el.messages = { aria: { roleDescription: 'arbre' } };
+  await settle(el);
+  const g = el.shadowRoot!.querySelector('[role=treegrid]')!;
+  expect(g.getAttribute('aria-roledescription')).toBe('arbre');
+  expect(rowEl(el, 'b1').getAttribute('aria-level')).toBe('2');
+  expect(rowEl(el, 'b1').getAttribute('aria-posinset')).toBe('1');
+});
+test('TREE-A12-F07 RTL locales mark the live region and announcements can be silenced', async () => {
+  const el = await grid({ defaultExpandDepth: 0, locale: 'ar' });
+  await settle(el);
+  expect(el.shadowRoot!.querySelector('[data-a11y-live]')!.getAttribute('dir')).toBe('rtl');
+  const seen: string[] = [];
+  el.onAnnounce = (m: string) => seen.push(m);
+  el.announcements = false;
+  el.expandRow('a');
+  await treeDelay(5);
+  expect(seen).toEqual([]);
+});

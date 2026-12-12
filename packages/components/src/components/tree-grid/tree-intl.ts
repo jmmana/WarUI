@@ -29,6 +29,9 @@ export const TREE_MESSAGES: Readonly<Record<string, string>> = {
   loadMoreRemaining: 'Load more ({count} remaining)',
   expand: 'Expand',
   collapse: 'Collapse',
+  expandedMinimal: '{label} expanded',
+  expandedVerbose:
+    '{label} expanded, {count, plural, one {# child} other {# children}}, level {level}, position {position} of {size}',
   invalidNumber: 'Enter a number',
   selectedCount:
     '{count, plural, zero {Nothing selected} one {# row selected} other {# rows selected}}',
@@ -121,6 +124,9 @@ export class TreeIntl {
           if (b && typeof b === 'object' && Object.hasOwn(b, key))
             return b[key];
         }
+      const aria = bundles['aria'];
+      if (aria && typeof aria === 'object' && Object.hasOwn(aria, key))
+        return aria[key];
       const flat = bundles[key];
       if (typeof flat === 'string') return flat;
     }
@@ -389,4 +395,21 @@ export function treeParseLocaleDate(
   )
     return undefined;
   return d.toISOString().slice(0, 10);
+}
+
+const RTL_LANGS = new Set(['ar', 'he', 'fa', 'ur', 'ps', 'sd', 'yi', 'dv', 'ku', 'ug']);
+
+/** The writing direction of a locale. */
+export function treeLocaleDirection(locale: string): 'ltr' | 'rtl' {
+  try {
+    const loc = new Intl.Locale(locale) as Intl.Locale & {
+      getTextInfo?: () => { direction: string };
+      textInfo?: { direction: string };
+    };
+    const info = loc.getTextInfo?.() ?? loc.textInfo;
+    if (info) return info.direction === 'rtl' ? 'rtl' : 'ltr';
+  } catch {
+    /* fall through */
+  }
+  return RTL_LANGS.has(locale.split('-')[0]!.toLowerCase()) ? 'rtl' : 'ltr';
 }

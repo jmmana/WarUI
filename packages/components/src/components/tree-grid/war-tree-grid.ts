@@ -1565,6 +1565,7 @@ export class WarTreeGrid extends WarElement {
           part="grid"
           role="treegrid"
           aria-label=${this.a11y.gridLabel()}
+          aria-roledescription=${this.intl.resolve('roleDescription') ?? nothing}
           aria-description=${this.a11y.describedBy() ?? nothing}
           aria-multiselectable=${this.a11y.multiselectable() ?? nothing}
           aria-rowcount=${this.a11y.rowCountAttr(rows.length + (this.filterRow ? 1 : 0) + pinTop.length + pinBottom.length, 1)}
