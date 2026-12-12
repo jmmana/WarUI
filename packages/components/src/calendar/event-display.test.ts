@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calendarCategoryColor, calendarCategoryLegend, calendarRenderTemplate, calendarResolveTemplate, calendarSplitOvernight, type CalendarEventTemplate } from './event-display.js';
+import { calendarCategoryColor, calendarCategoryLegend, buildCalendarMorePopover, calendarInverseRanges, calendarMoreLinkDecision, calendarRenderTemplate, calendarResolveTemplate, calendarSplitDisplay, openCalendarMorePopover, calendarSplitOvernight, type CalendarEventTemplate } from './event-display.js';
 import type { EventApi } from './events.js';
 
 const ev = (id: string, category?: string): EventApi =>
@@ -54,5 +54,55 @@ describe('overnight segments (CALE-A11-F14)', () => {
     expect(early).toHaveLength(1);
     expect(early[0]?.end.getHours()).toBe(1);
     expect(calendarSplitOvernight(new Date(2026, 2, 2, 22), new Date(2026, 2, 4, 6))).toHaveLength(3);
+  });
+});
+
+describe("'+N more' popover (CALE-A11-F20)", () => {
+  it('lists events in order, contains focus and closes on Escape returning focus', () => {
+    const host = document.createElement('div');
+    const trigger = document.createElement('button');
+    document.body.append(host, trigger);
+    let closed = 0;
+    const close = openCalendarMorePopover(trigger, host, { events: [ev('a'), ev('b'), ev('c')], header: 'March 2', onClose: () => (closed += 1) });
+    const pop = host.querySelector('.war-calendar__more-popover') as HTMLElement;
+    expect([...pop.querySelectorAll('.war-calendar__more-event')].map((b) => b.textContent)).toEqual(['a', 'b', 'c']);
+    const buttons = [...pop.querySelectorAll<HTMLElement>('button')];
+    (buttons.at(-1) as HTMLElement).focus();
+    const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
+    buttons.at(-1)?.dispatchEvent(tab);
+    expect(tab.defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(buttons[0]);
+    pop.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(host.querySelector('.war-calendar__more-popover')).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+    close();
+    expect(closed).toBe(1);
+  });
+  it('clicking outside closes, a handler returning false cancels the default action', () => {
+    const host = document.createElement('div');
+    const trigger = document.createElement('button');
+    document.body.append(host, trigger);
+    openCalendarMorePopover(trigger, host, { events: [ev('a')], header: 'x' });
+    document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    expect(host.querySelector('.war-calendar__more-popover')).toBeNull();
+    expect(calendarMoreLinkDecision('popover', () => false)).toBe('none');
+    expect(calendarMoreLinkDecision('popover', () => undefined)).toBe('popover');
+    expect(buildCalendarMorePopover(document, { events: [], header: 'h', onClose: () => undefined }).getAttribute('role')).toBe('dialog');
+  });
+});
+
+describe('background and highlight events (CALE-A11-F22)', () => {
+  const bg = (id: string, display: string, s: number, e: number): EventApi =>
+    ({ ...ev(id), start: new Date(2026, 2, 2, s), renderEnd: new Date(2026, 2, 2, e), extendedProps: { display } }) as unknown as EventApi;
+  it('splits display modes so background events leave counts and collisions alone', () => {
+    const list = [ev('a'), bg('b', 'background', 9, 10), bg('c', 'inverse-background', 8, 17)];
+    const s = calendarSplitDisplay(list);
+    expect([s.foreground.length, s.background.length, s.inverse.length]).toEqual([1, 1, 1]);
+  });
+  it('inverse mode shades the range minus the event range', () => {
+    const range = { start: new Date(2026, 2, 2, 0), end: new Date(2026, 2, 3, 0) };
+    const shaded = calendarInverseRanges(range, [bg('c', 'inverse-background', 8, 17)]);
+    expect(shaded.map((r) => [r.start.getHours(), r.end.getHours()])).toEqual([[0, 8], [17, 0]]);
+    expect(calendarInverseRanges(range, [])).toEqual([range]);
   });
 });

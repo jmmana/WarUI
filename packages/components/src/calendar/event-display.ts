@@ -114,3 +114,130 @@ export function calendarSplitOvernight(start: Date, end: Date, nextDayThreshold 
   }
   return out;
 }
+
+export interface CalendarMorePopoverOptions {
+  events: readonly EventApi[];
+  header: string;
+  /** Renders one entry; the default is the title. */
+  render?: (event: EventApi) => string | Node | null | undefined;
+  onEventClick?: (event: EventApi) => void;
+  onClose: () => void;
+}
+
+const FOCUSABLE = 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
+
+/** The '+N more' popover: all events of the day in cell order, focus contained, Escape closes. */
+export function buildCalendarMorePopover(doc: Document, options: CalendarMorePopoverOptions): HTMLElement {
+  const root = doc.createElement('div');
+  root.className = 'war-calendar__more-popover';
+  root.setAttribute('role', 'dialog');
+  root.setAttribute('aria-label', options.header);
+  const head = doc.createElement('div');
+  head.className = 'war-calendar__more-header';
+  head.textContent = options.header;
+  const close = doc.createElement('button');
+  close.type = 'button';
+  close.className = 'war-calendar__more-close';
+  close.setAttribute('aria-label', 'Close');
+  close.textContent = '×';
+  close.addEventListener('click', options.onClose);
+  head.append(close);
+  const list = doc.createElement('ul');
+  list.className = 'war-calendar__more-list';
+  for (const event of options.events) {
+    const li = doc.createElement('li');
+    const b = doc.createElement('button');
+    b.type = 'button';
+    b.className = 'war-calendar__more-event';
+    b.dataset.eventId = event.id;
+    const content = options.render?.(event);
+    if (content === undefined || content === null) b.textContent = event.title;
+    else if (typeof content === 'string') b.textContent = content;
+    else b.append(content);
+    b.addEventListener('click', () => options.onEventClick?.(event));
+    li.append(b);
+    list.append(li);
+  }
+  root.append(head, list);
+  root.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      e.stopPropagation();
+      options.onClose();
+    } else if (e.key === 'Tab') {
+      const items = [...root.querySelectorAll<HTMLElement>(FOCUSABLE)];
+      if (items.length === 0) return;
+      const first = items[0] as HTMLElement;
+      const last = items[items.length - 1] as HTMLElement;
+      const active = doc.activeElement;
+      if (e.shiftKey && active === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && active === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
+  });
+  return root;
+}
+
+/** Opens a popover and wires outside-click and focus return; returns a close function. */
+export function openCalendarMorePopover(trigger: HTMLElement, host: HTMLElement, options: Omit<CalendarMorePopoverOptions, 'onClose'> & { onClose?: () => void }): () => void {
+  const doc = host.ownerDocument;
+  let closed = false;
+  const outside = (e: Event): void => {
+    if (!popover.contains(e.target as Node) && e.target !== trigger) close();
+  };
+  const close = (): void => {
+    if (closed) return;
+    closed = true;
+    doc.removeEventListener('pointerdown', outside, true);
+    popover.remove();
+    trigger.focus();
+    options.onClose?.();
+  };
+  const popover = buildCalendarMorePopover(doc, { ...options, onClose: close });
+  host.append(popover);
+  doc.addEventListener('pointerdown', outside, true);
+  popover.querySelector<HTMLElement>(FOCUSABLE)?.focus();
+  return close;
+}
+
+/** `moreLinkAction`: a handler returning `false` cancels the default action. */
+export function calendarMoreLinkDecision(action: 'popover' | 'expand' | 'day' | 'none', handler?: ((date: Date) => boolean | void) | null, date: Date = new Date()): 'popover' | 'expand' | 'day' | 'none' {
+  return handler?.(date) === false ? 'none' : action;
+}
+
+export type CalendarEventDisplay = 'auto' | 'background' | 'inverse-background';
+
+/** Display mode of an event from `extendedProps.display`. */
+export function calendarEventDisplay(event: EventApi): CalendarEventDisplay {
+  const v = event.extendedProps.display;
+  return v === 'background' || v === 'inverse-background' ? v : 'auto';
+}
+
+/** Foreground events (for collision groups and +N counts) and background events (shading). */
+export function calendarSplitDisplay(events: readonly EventApi[]): { foreground: EventApi[]; background: EventApi[]; inverse: EventApi[] } {
+  const out = { foreground: [] as EventApi[], background: [] as EventApi[], inverse: [] as EventApi[] };
+  for (const e of events) {
+    const d = calendarEventDisplay(e);
+    (d === 'background' ? out.background : d === 'inverse-background' ? out.inverse : out.foreground).push(e);
+  }
+  return out;
+}
+
+/** Ranges of `range` NOT covered by any inverse-background event: the shaded parts. */
+export function calendarInverseRanges(range: { start: Date; end: Date }, inverse: readonly EventApi[]): { start: Date; end: Date }[] {
+  const covers = inverse
+    .map((e) => ({ start: e.start < range.start ? range.start : e.start, end: e.renderEnd > range.end ? range.end : e.renderEnd }))
+    .filter((c) => c.start < c.end)
+    .sort((a, b) => a.start.getTime() - b.start.getTime());
+  const out: { start: Date; end: Date }[] = [];
+  let cursor = range.start;
+  for (const c of covers) {
+    if (c.start > cursor) out.push({ start: cursor, end: c.start });
+    if (c.end > cursor) cursor = c.end;
+  }
+  if (cursor < range.end) out.push({ start: cursor, end: range.end });
+  return out;
+}
