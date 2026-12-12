@@ -686,4 +686,24 @@ describe('WarMonthYearPicker A02 — Range Selection', () => {
       end: { year: 2024, month: 3 },
     });
   });
+
+  it('MONT-A02-F19 Screen-reader range announcements', async () => {
+    // Verified via DOM live-region text in jsdom (live screen reader untested)
+    const el = await makeRange({
+      announcements: {
+        commit: 'Range {start} -> {end} ({length})',
+      },
+    });
+    const liveRegions = el.shadowRoot?.querySelectorAll('[aria-live="polite"]');
+    expect(liveRegions).toHaveLength(1);
+
+    el.setRange({
+      start: { year: 2024, month: 2 },
+      end: { year: 2024, month: 5 },
+    });
+    await el.updateComplete;
+    expect(liveRegions?.[0]?.textContent?.trim()).toBe(
+      'Range February 2024 -> May 2024 (4)',
+    );
+  });
 });
