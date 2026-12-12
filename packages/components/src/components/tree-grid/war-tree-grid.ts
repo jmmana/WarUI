@@ -425,6 +425,7 @@ export class WarTreeGrid extends WarElement {
     this.server.dispose();
     this.io.dispose();
     this.a11y.dispose();
+    this.apiState.dispose();
     this.viewState.dispose();
     this.sourceCancelled = true;
     this.unsubscribe?.();
@@ -1148,6 +1149,9 @@ export class WarTreeGrid extends WarElement {
   }
   setLocale(locale: string) {
     this.intl.setLocale(locale);
+  }
+  get api() {
+    return this.apiState.api;
   }
   getMessage(key: string, vars?: Record<string, string | number>) {
     return this.intl.getMessage(key, vars);

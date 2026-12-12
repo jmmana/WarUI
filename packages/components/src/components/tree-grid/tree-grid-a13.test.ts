@@ -134,3 +134,58 @@ test('TREE-A13-F02 switching controlled to uncontrolled warns exactly once', asy
   expect(hits).toHaveLength(1);
   warn.mockRestore();
 });
+
+// ------------------------------------------------------------------ A13-F03
+test('TREE-A13-F03 the api is ready synchronously in onReady and through apiRef', async () => {
+  const ref: any = { current: null };
+  let inReady: any;
+  const el = await grid({ apiRef: ref, onReady: (a: any) => (inReady = a) });
+  await settle(el);
+  expect(inReady).toBeDefined();
+  expect(ref.current).toBe(inReady);
+  expect(el.api).toBe(inReady);
+  expect(inReady.expandNode('a')).toBe(true);
+  expect(inReady.isExpanded('a')).toBe(true);
+  inReady.toggleNode('a');
+  expect(inReady.isExpanded('a')).toBe(false);
+  inReady.expandAll();
+  await settle(el);
+  expect(exp(el)).toEqual(['a', 'a1', 'b']);
+  inReady.collapseAll();
+  expect(exp(el)).toEqual([]);
+});
+test('TREE-A13-F03 expandToLevel expands exactly depth < n; expandPath validates without throwing', async () => {
+  const el = await grid();
+  await settle(el);
+  el.api.expandToLevel(1);
+  expect(exp(el)).toEqual(['a', 'b']);
+  el.api.expandToLevel(2);
+  expect(exp(el)).toEqual(['a', 'a1', 'b']);
+  el.api.expandToLevel(0);
+  expect(exp(el)).toEqual([]);
+  expect(el.api.expandPath(['a', 'a1', 'a1x'])).toBe(true);
+  expect(exp(el)).toEqual(['a', 'a1']);
+  expect(el.api.expandPath(['a', 'nope'])).toBe(false);
+  expect(el.api.expandPath(['b', 'a1'])).toBe(false);
+});
+test('TREE-A13-F03 in controlled mode api calls only emit; after destroy they warn and do nothing', async () => {
+  const seen: any[] = [];
+  const el = await grid({ expandedKeys: ['a'], onExpandedChange: (d: unknown) => seen.push(d) });
+  await settle(el);
+  el.api.expandNode('b');
+  el.api.expandAll();
+  el.api.collapseAll();
+  await settle(el);
+  expect(exp(el)).toEqual(['a']);
+  expect(seen.map((d) => d.source)).toEqual(['api', 'api', 'api']);
+  expect(seen[0]).toMatchObject({ nextKeys: ['a', 'b'], key: 'b', expanded: true });
+  expect(seen[1].nextKeys.sort()).toEqual(['a', 'a1', 'b']);
+  expect(seen[2].nextKeys).toEqual([]);
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const free = await grid();
+  const api = free.api;
+  free.remove();
+  expect(api.expandNode('a')).toBe(false);
+  expect(warn.mock.calls.flat().join(' ')).toMatch(/after the grid was destroyed/);
+  warn.mockRestore();
+});

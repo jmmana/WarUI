@@ -94,6 +94,44 @@ export const treeSpecsA13: Record<string, TreeSpec> = {
   'TREE-A13-F03': [
     'Imperative API Handle and Expansion Methods',
     "Each button changes the expansion immediately. expandPath opens every ancestor of the target and returns a promise that resolves once the rows are rendered. In controlled mode the methods route through onExpandedChange with source='api'.",
+    {
+      data: treeGenerate(10, 3),
+      props: {
+        defaultExpandDepth: 1,
+        columns: [{ field: 'name' }, { field: 'id' }],
+        apiRef: { current: null },
+      },
+      actions: {
+        'expandToLevel(1)': (el) => {
+          el.api.expandToLevel(1);
+        },
+        'expandToLevel(2)': (el) => {
+          el.api.expandToLevel(2);
+        },
+        'expandNode first': (el) => {
+          el.api.expandNode(el.getRootNodes()[0].id);
+        },
+        'toggleNode first': (el) => {
+          el.api.toggleNode(el.getRootNodes()[0].id);
+        },
+        expandAll: (el) => {
+          el.api.expandAll();
+        },
+        collapseAll: (el) => {
+          el.api.collapseAll();
+        },
+        expandPath: (el) => {
+          const r = el.getRootNodes()[0];
+          el.dataset.out = String(el.api.expandPath([r.id, r.children[0].id]));
+        },
+      },
+      events: ['war-expansion-state-change'],
+      state: (el) =>
+        JSON.stringify({
+          expanded: el.getExpansionState().expanded.length,
+          out: el.dataset.out,
+        }),
+    },
   ],
   'TREE-A13-F04': [
     'Imperative Selection API',

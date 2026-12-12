@@ -20,7 +20,103 @@ export interface SelectionChangeDetail {
   source: string;
 }
 
+/** The imperative handle: one object with every grid operation. */
+export class TreeApi {
+  constructor(
+    private readonly grid: WarTreeGrid,
+    private readonly state: TreeApiState,
+  ) {}
+
+  /** False after the grid left the document; calls then warn and do nothing. */
+  private live(method: string): boolean {
+    if (this.grid.isConnected) return true;
+    devWarn(
+      'war-tree-grid',
+      `api.${method}() called after the grid was destroyed; ignored`,
+      true,
+    );
+    return false;
+  }
+
+  private get g(): WarTreeGrid & TreeApiProps {
+    return this.grid;
+  }
+
+  // ------------------------------------------------------------ expansion
+  expandNode(key: string): boolean {
+    return this.live('expandNode') && this.setOpen(key, true);
+  }
+  collapseNode(key: string): boolean {
+    return this.live('collapseNode') && this.setOpen(key, false);
+  }
+  toggleNode(key: string): boolean {
+    return this.live('toggleNode') && this.setOpen(key, !this.isExpanded(key));
+  }
+  private setOpen(key: string, open: boolean): boolean {
+    const node = this.grid.getNodeById(key);
+    if (!node) return false;
+    void this.grid.model.setExpanded(key, open, 'api');
+    return this.isExpanded(key);
+  }
+  isExpanded(key: string): boolean {
+    return this.grid.getExpansionState().expanded.includes(key);
+  }
+  /** Sets the expansion, or only reports it when expansion is controlled. */
+  private commitKeys(next: string[]): void {
+    if (this.g.expandedKeys !== undefined) {
+      this.g.onExpandedChange?.({
+        nextKeys: next,
+        key: undefined,
+        expanded: undefined,
+        source: 'api',
+      });
+      return;
+    }
+    this.grid.setExpansionState({ expanded: next });
+  }
+  expandAll(): void {
+    if (!this.live('expandAll')) return;
+    if (this.g.expandedKeys !== undefined) {
+      const all: string[] = [];
+      this.grid.forEachNode((n) => {
+        if (!this.grid.isLeafNode(n.id)) all.push(n.id);
+      });
+      this.commitKeys(all);
+    } else this.grid.expandAll();
+  }
+  collapseAll(): void {
+    if (!this.live('collapseAll')) return;
+    if (this.g.expandedKeys !== undefined) this.commitKeys([]);
+    else this.grid.collapseAll();
+  }
+  /** Expands exactly the nodes whose depth is below `level`. */
+  expandToLevel(level: number): void {
+    if (!this.live('expandToLevel')) return;
+    const keys: string[] = [];
+    this.grid.forEachNode((n) => {
+      if (n.level < level && !this.grid.isLeafNode(n.id)) keys.push(n.id);
+    });
+    this.commitKeys(keys);
+  }
+  /** Expands each node along a root-to-node key path. False if the path is broken. */
+  expandPath(path: readonly string[]): boolean {
+    if (!this.live('expandPath')) return false;
+    let parent: string | undefined;
+    for (const key of path) {
+      const node = this.grid.getNodeById(key);
+      if (!node || (parent !== undefined && node.parent?.id !== parent))
+        return false;
+      parent = key;
+    }
+    const now = this.grid.getExpansionState().expanded;
+    this.commitKeys([...new Set([...now, ...path.slice(0, -1)])]);
+    return true;
+  }
+}
+
 export interface TreeApiProps {
+  onReady?: (api: TreeApi) => void;
+  apiRef?: { current: TreeApi | null };
   defaultExpandedKeys?: readonly string[];
   defaultSelectedKeys?: readonly string[];
   defaultSortModel?: readonly unknown[];
@@ -46,8 +142,12 @@ export class TreeApiState {
     selectedKeys: { attribute: false },
     onExpandedChange: { attribute: false },
     onSelectionChange: { attribute: false },
+    onReady: { attribute: false },
+    apiRef: { attribute: false },
   };
 
+  private handle: TreeApi | undefined;
+  private ready = false;
   private defaultsApplied = false;
   private applying = false;
   private controlledExp: boolean | undefined;
@@ -136,6 +236,16 @@ export class TreeApiState {
     return this.grid;
   }
 
+  /** The imperative handle, available from construction. */
+  get api(): TreeApi {
+    return (this.handle ??= new TreeApi(this.grid, this));
+  }
+
+  dispose(): void {
+    if (this.g.apiRef) this.g.apiRef.current = null;
+    this.ready = false;
+  }
+
   sync(changed: PropertyValues): void {
     for (const [prop, kind] of [
       ['expandedKeys', 'expansion'],
@@ -165,6 +275,11 @@ export class TreeApiState {
       this.applyDefaults();
     }
     this.enforceControlled();
+    if (!this.ready) {
+      this.ready = true;
+      if (this.g.apiRef) this.g.apiRef.current = this.api;
+      this.g.onReady?.(this.api);
+    }
   }
 
   private same(a: readonly string[], b: readonly string[]): boolean {
