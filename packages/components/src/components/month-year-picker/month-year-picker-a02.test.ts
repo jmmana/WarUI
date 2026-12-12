@@ -706,4 +706,33 @@ describe('WarMonthYearPicker A02 — Range Selection', () => {
       'Range February 2024 -> May 2024 (4)',
     );
   });
+
+  it('MONT-A02-F20 Span length indicator', async () => {
+    const el = await makeRange({
+      showSpanLength: true,
+      minSpan: 3,
+      maxSpan: 6,
+      defaultRangeValue: {
+        start: { year: 2024, month: 4 },
+        end: { year: 2024, month: 6 },
+      },
+    });
+    const ind = () =>
+      el.shadowRoot?.querySelector<HTMLElement>('.myp-span-indicator');
+    expect(ind()?.textContent?.trim()).toBe('3 months');
+    expect(ind()?.getAttribute('data-limit-state')).toBe('ok');
+
+    // Hover preview under min shows under-min limit state
+    rangeCell(el, '2024-04')?.click();
+    await el.updateComplete;
+    rangeCell(el, '2024-05')?.dispatchEvent(new MouseEvent('mouseenter'));
+    await el.updateComplete;
+    expect(ind()?.textContent?.trim()).toBe('2 months');
+    expect(ind()?.getAttribute('data-limit-state')).toBe('under-min');
+
+    // Custom formatter
+    el.formatSpanLength = (count, _unit, state) => `${count}m [${state}]`;
+    await el.updateComplete;
+    expect(ind()?.textContent?.trim()).toBe('2m [under-min]');
+  });
 });
