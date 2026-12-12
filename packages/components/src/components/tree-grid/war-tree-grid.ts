@@ -25,6 +25,12 @@ import { treeGridStyles } from './tree-grid-styles.js';
 import { TreeExpansion, type TreeExpansionProps } from './tree-expansion.js';
 import { TreeColumnsUi, type TreeColumnProps } from './tree-columns-ui.js';
 import {
+  TreeQuery,
+  type TreeFilterDefinition,
+  type TreeQueryProps,
+} from './tree-query.js';
+import { TreeQueryUi } from './tree-query-ui.js';
+import {
   registerTreeColumnType,
   type TreeColumnDef,
   type TreeColumns,
@@ -183,6 +189,7 @@ export class WarTreeGrid extends WarElement {
     ),
     ...TreeExpansion.properties,
     ...TreeColumnsUi.properties,
+    ...TreeQuery.properties,
   };
 
   declare data: readonly unknown[] | null | undefined;
@@ -201,6 +208,8 @@ export class WarTreeGrid extends WarElement {
   readonly model: TreeModel;
   readonly expansion: TreeExpansion;
   readonly colsUi: TreeColumnsUi;
+  readonly query: TreeQuery;
+  readonly queryUi: TreeQueryUi;
   private bodyScroll = 0;
   private lastData: readonly unknown[] | null | undefined;
   private lastKey = '';
@@ -238,6 +247,8 @@ export class WarTreeGrid extends WarElement {
     });
     this.colsUi = new TreeColumnsUi(this);
     this.expansion = new TreeExpansion(this);
+    this.query = new TreeQuery(this);
+    this.queryUi = new TreeQueryUi(this, this.query);
   }
 
   // ------------------------------------------------------------ lifecycle
@@ -246,6 +257,7 @@ export class WarTreeGrid extends WarElement {
     const optionChanged = OPTION_KEYS.some((key) => changed.has(key));
     this.colsUi.sync(changed);
     this.expansion.sync(changed);
+    this.query.sync(changed);
     if (changed.has('dataSource')) this.subscribeSource();
     const serverMode = this.rowModel === 'server';
     if (serverMode) {
@@ -303,6 +315,8 @@ export class WarTreeGrid extends WarElement {
     this.unsubscribe = undefined;
     this.expansion.dispose();
     this.colsUi.dispose();
+    this.query.dispose();
+    this.queryUi.dispose();
     this.model.destroy();
   }
 
@@ -567,6 +581,61 @@ export class WarTreeGrid extends WarElement {
     if (scroller) scroller.scrollTop = this.bodyScroll;
     this.requestUpdate();
   }
+  // ---------------------------------------------------- sort and filter API
+
+  getSortModel() {
+    return this.query.getSortModel();
+  }
+  setSortModel(model: readonly unknown[]): boolean {
+    return this.query.setSortModel(model, 'api');
+  }
+  clearSort(): boolean {
+    return this.query.clearSort();
+  }
+  getFilterModel() {
+    return this.query.getFilterModel();
+  }
+  setFilterModel(model: unknown): boolean {
+    return this.query.setFilterModel(model, 'api');
+  }
+  clearFilters(): boolean {
+    return this.query.clearFilters();
+  }
+  registerFilter(name: string, definition: TreeFilterDefinition): void {
+    this.query.registerFilter(name, definition);
+  }
+  refreshFilters(): void {
+    this.query.refreshFilters();
+  }
+  searchNext(): boolean {
+    return this.query.searchNext();
+  }
+  searchPrevious(): boolean {
+    return this.query.searchPrevious();
+  }
+  get activeMatch() {
+    return this.query.activeMatch;
+  }
+  getMatchCount() {
+    return this.query.getMatchCount();
+  }
+  getNodeMatchCount(id: string) {
+    return this.query.getNodeMatchCount(id);
+  }
+  rowFilterState(id: string) {
+    return this.query.rowState(id);
+  }
+  cancelRequest(): void {
+    this.query.cancelRequest();
+  }
+  retryQuery(): Promise<void> {
+    return this.query.retryQuery();
+  }
+  /** Marks the search matches inside a custom cell renderer. */
+  highlight(text: string): unknown {
+    return this.query.highlight(text);
+  }
+
   /** Field names of the shown columns, in order. */
   fieldsInOrder(): string[] {
     return this.colsUi.cols.leaves().map((l) => l.id);
@@ -698,6 +767,7 @@ export class WarTreeGrid extends WarElement {
   protected override updated(): void {
     this.colsUi.measure();
     this.colsUi.maybeAutoSizeOnLoad();
+    this.query.afterUpdate();
   }
 
   protected override render(): TemplateResult {
@@ -716,6 +786,7 @@ export class WarTreeGrid extends WarElement {
     const template = leaves.map((l) => `${widths.get(l.id) ?? 0}px`).join(' ');
     const rtl = ui.rtl;
     return html`
+      ${this.queryUi.renderSearch()}
       <div
         class="scroller"
         part="scroller"
@@ -737,7 +808,7 @@ export class WarTreeGrid extends WarElement {
           part="grid"
           role="treegrid"
           aria-label=${this.label}
-          aria-rowcount=${rows.length + 1}
+          aria-rowcount=${rows.length + 1 + (this.filterRow ? 1 : 0)}
           aria-colcount=${leaves.length}
           style=${cssomStyle({
             '--_cols': template,
@@ -757,7 +828,13 @@ export class WarTreeGrid extends WarElement {
           ${repeat(
             shown,
             (r) => r.key,
-            (r, i) => this.renderRow(r, leaves, widths, first + i + 2),
+            (r, i) =>
+              this.renderRow(
+                r,
+                leaves,
+                widths,
+                first + i + 2 + (this.filterRow ? 1 : 0),
+              ),
           )}
           <div
             role="presentation"
@@ -767,15 +844,19 @@ export class WarTreeGrid extends WarElement {
           ></div>
           ${
             rows.length === 0
-              ? html`<div class="empty" part="empty" role="row">
-                  <div role="gridcell">${this.emptyText}</div>
-                </div>`
+              ? this.query.filterActive()
+                ? this.queryUi.renderEmpty()
+                : html`<div class="empty" part="empty" role="row">
+                    <div role="gridcell">${this.emptyText}</div>
+                  </div>`
               : nothing
           }
           ${this.showFooter ? this.renderFooter(leaves, widths, rows) : nothing}
         </div>
         ${ui.chooserOpen ? this.renderChooser() : nothing}
+        ${this.queryUi.renderMenu(leaves, widths)}
       </div>
+      ${this.queryUi.renderLive()}
     `;
     void rtl;
   }
@@ -850,6 +931,15 @@ export class WarTreeGrid extends WarElement {
       @dblclick=${ui.onDblClick}
     >
       ${rowsOut}
+      ${
+        this.filterRow
+          ? this.queryUi.renderFilterRow(
+              leaves,
+              (i) => this.pinStyle(leaves, widths, i),
+              rowsCount + 1,
+            )
+          : nothing
+      }
     </div>`;
   }
 
@@ -922,6 +1012,10 @@ export class WarTreeGrid extends WarElement {
     }
     const width = widths.get(leaf.id) ?? 0;
     const target = ui.dropTarget === leaf.id;
+    const qa = this.queryUi.headerAttrs(
+      leaf.id,
+      typeof def.header === 'string' ? def.header : leaf.id,
+    );
     return html`<div
       class="hcell ${pin.cls} ${def.headerClass ?? ''} ${target ? 'drop' : ''}"
       role="columnheader"
@@ -930,6 +1024,12 @@ export class WarTreeGrid extends WarElement {
       data-align=${ui.cols.alignOf(leaf.def)}
       tabindex="0"
       title=${def.headerTooltip ?? nothing}
+      aria-sort=${qa.ariaSort ?? nothing}
+      aria-label=${qa.name ?? nothing}
+      aria-description=${qa.description ?? nothing}
+      data-sortable=${qa.sortable ? '' : nothing}
+      @click=${(e: MouseEvent) => this.queryUi.onHeaderClick(e, leaf.id)}
+      @keydown=${(e: KeyboardEvent) => this.queryUi.onHeaderKey(e, leaf.id)}
       aria-colindex=${index + 1}
       style=${cssomStyle({
         'grid-column': String(index + 1),
@@ -938,6 +1038,10 @@ export class WarTreeGrid extends WarElement {
       })}
     >
       <span class="label">${content}</span>
+      ${this.queryUi.renderSortMark(leaf.id)}${this.queryUi.renderMenuButton(
+        leaf.id,
+        typeof def.header === 'string' ? def.header : leaf.id,
+      )}
       ${
         def.resizable !== false && this.resizable !== false
           ? html`<span
@@ -1119,10 +1223,16 @@ export class WarTreeGrid extends WarElement {
       return this.renderNotice(row, levelVars, index, heightStyle);
     const expandable = this.model.isExpandable(node);
     const open = this.model.isExpanded(node.id);
+    const fstate = this.query.rowState(node.id);
+    const badge = this.queryUi.badge(node.id, open);
+    const activeMatch = this.query.activeMatch.id === node.id;
     const cls = [
       'row',
       `${this.levelClassPrefix ?? 'war-tree-level-'}${row.level - 1}`,
       s.filler ? 'filler' : '',
+      fstate === 'context' && this.query.isContext(node.id)
+        ? (this.contextRowClass ?? 'war-context-row')
+        : '',
       this.expansion.isEntering(row.key) ? 'entering' : '',
       this.expansion.isRevealed(row.key)
         ? this.expansion.reducedMotion()
@@ -1149,6 +1259,7 @@ export class WarTreeGrid extends WarElement {
         isExpanded: open,
         hasChildren: expandable,
         column: leaf.def,
+        highlight: (text: string) => this.query.highlight(text),
       };
       const extra =
         typeof def.cellClass === 'function'
@@ -1165,7 +1276,7 @@ export class WarTreeGrid extends WarElement {
               data-value=${String(!!value)}
               >${value ? '✓' : '✗'}</span
             >`
-          : ui.cols.text(leaf.def, s.row);
+          : this.query.highlight(ui.cols.text(leaf.def, s.row));
       cells.push(
         html`<div
           class="cell ${isTree ? 'tree-cell' : ''} ${pin.cls} ${extra} ${
@@ -1192,7 +1303,13 @@ export class WarTreeGrid extends WarElement {
                     expandable,
                     open,
                     s.loadState,
-                  )}<span class="label">${content}</span>`
+                  )}<span class="label">${content}</span>${
+                    badge
+                      ? html`<span class="count-badge" part="count-badge"
+                          >${badge}</span
+                        >`
+                      : nothing
+                  }`
               : content
           }
         </div>`,
@@ -1216,6 +1333,8 @@ export class WarTreeGrid extends WarElement {
       aria-posinset=${row.posinset}
       aria-rowindex=${index}
       aria-expanded=${expandable ? String(open) : nothing}
+      data-filter-state=${fstate === 'none' ? nothing : fstate}
+      data-active-match=${activeMatch ? '' : nothing}
       aria-busy=${s.loadState === 'loading' ? 'true' : nothing}
       aria-label=${s.filler ? this.fillerLabel(node) : nothing}
     >
@@ -1307,7 +1426,8 @@ export interface WarTreeGrid
   extends
     Partial<Omit<TreeOptions, 'dataMode'>>,
     TreeExpansionProps,
-    TreeColumnProps {
+    TreeColumnProps,
+    TreeQueryProps {
   dataMode?: TreeOptions['dataMode'];
   beforeRowExpand?: (detail: unknown) => unknown;
   beforeRowCollapse?: (detail: unknown) => unknown;

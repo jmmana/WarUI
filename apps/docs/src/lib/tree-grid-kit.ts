@@ -33,6 +33,53 @@ export interface TreeScenario {
   state?: (element: TreeGridElement) => string;
 }
 
+/** Region, office and employee tree with a numeric salary column. */
+export const treeOrg = [
+  {
+    id: 'r1',
+    name: 'East',
+    salary: 0,
+    children: [
+      {
+        id: 'o1',
+        name: 'Office B',
+        salary: 5,
+        children: [
+          { id: 'e1', name: 'Zed', salary: 30 },
+          { id: 'e2', name: 'Amy', salary: 10 },
+          { id: 'e3', name: 'Bob', salary: 20 },
+        ],
+      },
+      {
+        id: 'o2',
+        name: 'Office A',
+        salary: 9,
+        children: [
+          { id: 'e4', name: 'Cat', salary: 15 },
+          { id: 'e5', name: 'Dan', salary: 5 },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'r2',
+    name: 'West',
+    salary: 1,
+    children: [
+      {
+        id: 'o3',
+        name: 'Office C',
+        salary: 2,
+        children: [{ id: 'e6', name: 'Eve', salary: 7 }],
+      },
+    ],
+  },
+];
+export const treeOrgColumns = [
+  { field: 'name' },
+  { field: 'salary', type: 'number' },
+];
+
 export const treeCatalog = [
   {
     id: 'hw',

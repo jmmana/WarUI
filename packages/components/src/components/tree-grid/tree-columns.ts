@@ -4,7 +4,8 @@
  * element draws what this class computes.
  */
 import type { TemplateResult } from 'lit';
-import { treeRead, treeStr } from './tree-model.js';
+import { treeRead, treeStr, type TreeNode } from './tree-model.js';
+import type { TreeFilterDefinition } from './tree-query.js';
 
 export type TreeColumnTypeName = string;
 export type TreePinSide = 'left' | 'right';
@@ -73,7 +74,26 @@ export interface TreeColumnDef {
     | readonly ('sum' | 'avg' | 'min' | 'max' | 'count')[];
   readonly cellTemplate?: (context: TreeCellContext) => TemplateResult | string;
   readonly cellClass?: string | ((context: TreeCellContext) => string);
-  readonly comparator?: (a: unknown, b: unknown) => number;
+  readonly comparator?: (
+    a: unknown,
+    b: unknown,
+    nodeA: TreeNode,
+    nodeB: TreeNode,
+    context: {
+      readonly direction: 'asc' | 'desc';
+      readonly column: TreeColumnDef;
+      readonly colId: string;
+    },
+  ) => number;
+  readonly sortable?: boolean;
+  readonly sortCycle?: string | readonly ('asc' | 'desc' | 'none')[];
+  readonly sortNulls?: 'first' | 'last' | 'natural';
+  readonly filterable?: boolean;
+  readonly filterOperators?: readonly string[];
+  readonly filterType?: 'text' | 'number' | 'date' | 'boolean' | 'enum';
+  readonly filterValues?: readonly string[];
+  readonly filter?: string | TreeFilterDefinition;
+  readonly menuTabs?: readonly ('filter' | 'set')[];
   readonly wrapText?: boolean;
   readonly colSpan?: number;
   readonly currency?: string;

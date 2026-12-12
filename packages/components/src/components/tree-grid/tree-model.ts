@@ -8,7 +8,7 @@ export type TreeKey = string;
 export type TreeDataMode = 'nested' | 'flat' | 'path' | 'auto';
 export type TreeLoadState = 'idle' | 'loading' | 'loaded' | 'error';
 export type TreeExpandSource =
-  'pointer' | 'keyboard' | 'api' | 'init' | 'reveal';
+  'pointer' | 'keyboard' | 'api' | 'init' | 'reveal' | 'filter' | 'search';
 type Rec = Record<string, unknown>;
 
 export interface TreeLoadResult {
@@ -260,6 +260,17 @@ export class TreeModel {
   readonly expanded = new Set<TreeKey>();
   readonly dirtyAggregates = new Set<TreeKey>();
   opt: TreeOptions = {};
+  /** Bumped by every structural change; caches key on it. */
+  rev = 0;
+  /** Orders and filters each sibling list before the rows are drawn. */
+  view:
+    | {
+        list(
+          list: readonly TreeNode[],
+          parent: TreeNode | undefined,
+        ): readonly TreeNode[];
+      }
+    | undefined;
   recalcCount = 0;
   childrenCalls = new Map<unknown, number>();
   private source: unknown[] = [];
@@ -310,6 +321,7 @@ export class TreeModel {
 
   /** Binds a data set. Throws (keeping the old data) when a policy says so. */
   bind(data: readonly unknown[] | null | undefined): TreeBindResult {
+    this.rev++;
     const rows = Array.isArray(data) ? (data as unknown[]) : [];
     this.identityOpen = new Set(
       [...this.expanded]
@@ -869,7 +881,13 @@ export class TreeModel {
       i: number;
       level: number;
       parent?: TreeNode;
-    }[] = [{ list: this.roots, i: 0, level: 1 }];
+    }[] = [
+      {
+        list: this.view ? this.view.list(this.roots, undefined) : this.roots,
+        i: 0,
+        level: 1,
+      },
+    ];
     while (stack.length) {
       const f = stack[stack.length - 1]!;
       if (f.i >= f.list.length) {
@@ -919,7 +937,7 @@ export class TreeModel {
           }
         } else if (s.children.length)
           stack.push({
-            list: s.children,
+            list: this.view ? this.view.list(s.children, node) : s.children,
             i: 0,
             level: f.level + 1,
             parent: node,
@@ -1053,7 +1071,12 @@ export class TreeModel {
   }
 
   /** Bulk change with one event and no per-row events. */
-  setMany(reason: string, open: boolean, ids: readonly string[]): string[] {
+  setMany(
+    reason: string,
+    open: boolean,
+    ids: readonly string[],
+    source?: TreeExpandSource,
+  ): string[] {
     const changed: string[] = [];
     for (const id of ids) {
       const node = this.nodes.get(id);
@@ -1069,6 +1092,7 @@ export class TreeModel {
       expanded: open ? changed : [],
       collapsed: open ? [] : changed,
       ids: changed,
+      ...(source ? { source } : {}),
     });
     this.host.changed();
     return changed;
@@ -1261,6 +1285,7 @@ export class TreeModel {
   }
 
   private finishTransaction(result: TreeTransactionResult): void {
+    this.rev++;
     this.recalcCount++;
     this.host.emit('transaction-applied', {
       added: result.added.map((n) => n.id),
@@ -1438,6 +1463,7 @@ export class TreeModel {
     more: boolean,
     reconcile: boolean,
   ): void {
+    this.rev++;
     const s = nodeState(node);
     s.loader = undefined;
     const old = new Map(s.children.map((c) => [c.id, c]));
@@ -1539,6 +1565,7 @@ export class TreeModel {
 
   /** Stores a loaded range of children for a node with a known count. */
   acceptRange(node: TreeNode, start: number, rows: readonly unknown[]): void {
+    this.rev++;
     const s = nodeState(node);
     s.slots ??= [];
     rows.forEach((row, i) => {
@@ -1558,6 +1585,7 @@ export class TreeModel {
 
   /** Forgets the loaded children of a node; the next expand loads again. */
   invalidateNode(id: string): void {
+    this.rev++;
     const node = this.nodes.get(String(id));
     if (!node) return;
     const s = nodeState(node);

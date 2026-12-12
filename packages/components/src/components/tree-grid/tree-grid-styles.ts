@@ -113,6 +113,112 @@ export const treeGridStyles = [
       color: var(--_muted);
       padding-inline: 0.5rem;
     }
+    .hcell[data-sortable] {
+      cursor: pointer;
+    }
+    .sort-ind,
+    .sort-badge,
+    .filter-ind {
+      margin-inline-start: 0.25rem;
+      font-size: 0.75em;
+    }
+    .sort-badge {
+      border: 1px solid var(--_border);
+      border-radius: 50%;
+      min-inline-size: 1.2em;
+      text-align: center;
+    }
+    .frow .fcell {
+      display: flex;
+      gap: 0.25rem;
+      align-items: center;
+    }
+    .frow input,
+    .frow select {
+      min-inline-size: 0;
+      flex: 1;
+      font: inherit;
+      color: inherit;
+      background: var(--_surface);
+      border: 1px solid var(--_border);
+    }
+    .frow input[aria-invalid='true'] {
+      outline: 2px solid var(--_accent);
+    }
+    .menu-btn,
+    .fclear {
+      min-inline-size: max(24px, var(--_target, 0px));
+      min-block-size: max(24px, var(--_target, 0px));
+      background: transparent;
+      border: 0;
+      color: inherit;
+      cursor: pointer;
+    }
+    .menu {
+      position: absolute;
+      inset-block-start: 2.25rem;
+      z-index: 5;
+      display: grid;
+      gap: 0.5rem;
+      padding: 0.5rem;
+      background: var(--_surface);
+      border: 1px solid var(--_border);
+      min-inline-size: 14rem;
+    }
+    .menu .mbody {
+      display: grid;
+      gap: 0.25rem;
+    }
+    .menu .set {
+      max-block-size: 10rem;
+      overflow: auto;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .menu .mfoot {
+      display: flex;
+      gap: 0.25rem;
+    }
+    .qs {
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+      padding-block-end: 0.25rem;
+    }
+    .qs input {
+      flex: 1;
+      font: inherit;
+    }
+    .qs-count {
+      color: var(--_muted);
+      font-variant-numeric: tabular-nums;
+    }
+    mark {
+      background: color-mix(in srgb, var(--_accent) 35%, transparent);
+      color: inherit;
+      text-decoration: underline;
+    }
+    .row[data-active-match] mark {
+      background: color-mix(in srgb, var(--_accent) 70%, transparent);
+      outline: 1px solid var(--_accent);
+    }
+    .row[data-active-match] {
+      outline: 2px solid var(--_accent);
+      outline-offset: -2px;
+    }
+    .war-context-row {
+      color: var(--_muted);
+      font-style: italic;
+    }
+    .count-badge {
+      margin-inline-start: 0.5rem;
+      padding-inline: 0.4rem;
+      border: 1px solid var(--_border);
+      border-radius: 1em;
+      font-size: 0.75em;
+      color: var(--_muted);
+    }
     .empty {
       padding: 1rem;
       color: var(--_muted);
