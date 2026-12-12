@@ -735,4 +735,60 @@ describe('WarMonthYearPicker A02 — Range Selection', () => {
     await el.updateComplete;
     expect(ind()?.textContent?.trim()).toBe('2m [under-min]');
   });
+
+  it('MONT-A02-F21 Range presets', async () => {
+    const refDate = new Date(2024, 5, 15); // June 2024
+    const el = await makeRange({
+      presetReferenceDate: refDate,
+      presets: [
+        {
+          id: 'ytd',
+          label: 'YTD',
+          resolve: (d) => ({
+            start: { year: d.getFullYear(), month: 1 },
+            end: { year: d.getFullYear(), month: d.getMonth() + 1 },
+          }),
+        },
+        {
+          id: 'q1',
+          label: 'Q1',
+          resolve: (d) => ({
+            start: { year: d.getFullYear(), month: 1 },
+            end: { year: d.getFullYear(), month: 3 },
+          }),
+        },
+      ],
+    });
+    const selectedIds: string[] = [];
+    el.addEventListener('war-preset-select', (e) => {
+      selectedIds.push((e as CustomEvent<{ id: string }>).detail.id);
+    });
+
+    el.shadowRoot
+      ?.querySelector<HTMLButtonElement>(".myp-preset-btn[data-preset-id='ytd']")
+      ?.click();
+    await el.updateComplete;
+    expect(selectedIds).toEqual(['ytd']);
+    expect(el.getRangeValue()).toEqual({
+      start: { year: 2024, month: 1 },
+      end: { year: 2024, month: 6 },
+    });
+    expect(
+      el.shadowRoot
+        ?.querySelector(".myp-preset-btn[data-preset-id='ytd']")
+        ?.getAttribute('aria-pressed'),
+    ).toBe('true');
+
+    // Manual edit clears active preset highlight
+    el.setRange({
+      start: { year: 2024, month: 2 },
+      end: { year: 2024, month: 5 },
+    });
+    await el.updateComplete;
+    expect(
+      el.shadowRoot
+        ?.querySelector(".myp-preset-btn[data-preset-id='ytd']")
+        ?.getAttribute('aria-pressed'),
+    ).toBe('false');
+  });
 });
