@@ -349,4 +349,36 @@ describe('WarMonthYearPicker A02 — Range Selection', () => {
       'in-range',
     );
   });
+
+  it('MONT-A02-F10 Open-start range (up to a month)', async () => {
+    const el = await makeRange({
+      allowOpenStart: false,
+      minPeriod: '2024-03',
+    });
+    expect(
+      el.setRange({ start: null, end: { year: 2024, month: 6 } }),
+    ).toBe(false);
+
+    el.allowOpenStart = true;
+    await el.updateComplete;
+    expect(
+      el.setRange({ start: null, end: { year: 2024, month: 6 } }),
+    ).toBe(true);
+    await el.updateComplete;
+    expect(el.getRangeValue()).toEqual({
+      start: null,
+      end: { year: 2024, month: 6 },
+    });
+    // Min clamps shading visually without altering value
+    expect(rangeCell(el, '2024-04')?.getAttribute('data-range-state')).toBe(
+      'in-range',
+    );
+    expect(rangeCell(el, '2024-02')?.getAttribute('data-range-state')).toBeNull();
+
+    // Both allowOpenStart and allowOpenEnd permits fully unbounded {start:null, end:null}
+    el.allowOpenEnd = true;
+    await el.updateComplete;
+    expect(el.commitOpenRange('both')).toBe(true);
+    expect(el.getRangeValue()).toEqual({ start: null, end: null });
+  });
 });
