@@ -2,11 +2,11 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import type { WarPivotGridRecord } from './pivot-schema.js';
 
-export type WarPivotGridArea =
+export type WarPivotGridCellArea =
   'data' | 'total' | 'rowHeader' | 'columnHeader' | 'corner';
 
 export interface WarPivotGridCellTarget {
-  area: WarPivotGridArea;
+  area: WarPivotGridCellArea;
   rowPath: readonly string[];
   colPath: readonly string[];
   measure?: string;

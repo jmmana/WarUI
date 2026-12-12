@@ -194,3 +194,26 @@ export type {
   WarPivotGridHeaderRenderer,
   WarPivotGridSheetModel,
 } from './war-pivot-grid.js';
+export type {
+  WarPivotGridCellArea,
+  WarPivotGridCellTarget,
+  WarPivotGridClipboardOptions,
+  WarPivotGridContextMenuOptions,
+  WarPivotGridDrillColumn,
+  WarPivotGridDrillRequest,
+  WarPivotGridDrillState,
+  WarPivotGridDrillThroughOptions,
+  WarPivotGridMenuContext,
+  WarPivotGridMenuItem,
+  WarPivotGridRange,
+  WarPivotGridRangeInfo,
+  WarPivotGridRecordQuery,
+  WarPivotGridSelectionOptions,
+  WarPivotGridTooltipOptions,
+} from './pivot-interact.js';
+export type {
+  WarPivotGridCell,
+  WarPivotGridDrillDownOptions,
+  WarPivotGridInteractionState,
+  WarPivotGridMember,
+} from './war-pivot-grid.js';
