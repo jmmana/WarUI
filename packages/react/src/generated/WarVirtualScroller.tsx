@@ -330,6 +330,20 @@ type NativeElement = HTMLElement & {
   customScrollbar?: boolean;
   selectionIndicator?: 'background' | 'checkmark' | 'both';
   skin?: 'default' | 'none';
+  passiveListeners?: boolean;
+  renderBatching?: boolean;
+  scheduler?: ((callback: () => void) => () => void) | null;
+  devLayoutGuard?: boolean;
+  overscanDirectionBias?: boolean;
+  recyclePoolSize?: number;
+  useIsScrolling?: boolean;
+  downgradeRendered?: boolean;
+  scrollSettleDelay?: number;
+  nativeScrollEnd?: 'auto' | 'on' | 'off';
+  containment?: 'standard' | 'strict' | 'none';
+  perfHud?: boolean;
+  metricsInterval?: number;
+  devLeakCheck?: boolean;
   headless?: boolean;
   themeTokens?: Record<string, string> | null;
   itemClass?:
@@ -358,6 +372,8 @@ type NativeElement = HTMLElement & {
   loaderPosition?: 'end' | 'start';
   reorderKeyboardShortcut?: 'space' | 'ctrl-arrow' | 'alt-arrow' | null;
   activeCell?: [number, number];
+  maxPhysicalSize?: number;
+  measurementCacheLimit?: number;
   density?: 'compact' | 'comfortable' | 'spacious';
   motion?: 'auto' | 'reduce' | 'full';
   theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
@@ -659,6 +675,20 @@ export interface WarVirtualScrollerProps extends Omit<
   | 'customScrollbar'
   | 'selectionIndicator'
   | 'skin'
+  | 'passiveListeners'
+  | 'renderBatching'
+  | 'scheduler'
+  | 'devLayoutGuard'
+  | 'overscanDirectionBias'
+  | 'recyclePoolSize'
+  | 'useIsScrolling'
+  | 'downgradeRendered'
+  | 'scrollSettleDelay'
+  | 'nativeScrollEnd'
+  | 'containment'
+  | 'perfHud'
+  | 'metricsInterval'
+  | 'devLeakCheck'
   | 'headless'
   | 'themeTokens'
   | 'itemClass'
@@ -674,6 +704,8 @@ export interface WarVirtualScrollerProps extends Omit<
   | 'loaderPosition'
   | 'reorderKeyboardShortcut'
   | 'activeCell'
+  | 'maxPhysicalSize'
+  | 'measurementCacheLimit'
   | 'density'
   | 'motion'
   | 'theme'
@@ -1026,6 +1058,20 @@ export interface WarVirtualScrollerProps extends Omit<
   customScrollbar?: boolean;
   selectionIndicator?: 'background' | 'checkmark' | 'both';
   skin?: 'default' | 'none';
+  passiveListeners?: boolean;
+  renderBatching?: boolean;
+  scheduler?: ((callback: () => void) => () => void) | null;
+  devLayoutGuard?: boolean;
+  overscanDirectionBias?: boolean;
+  recyclePoolSize?: number;
+  useIsScrolling?: boolean;
+  downgradeRendered?: boolean;
+  scrollSettleDelay?: number;
+  nativeScrollEnd?: 'auto' | 'on' | 'off';
+  containment?: 'standard' | 'strict' | 'none';
+  perfHud?: boolean;
+  metricsInterval?: number;
+  devLeakCheck?: boolean;
   headless?: boolean;
   themeTokens?: Record<string, string> | null;
   itemClass?:
@@ -1054,6 +1100,8 @@ export interface WarVirtualScrollerProps extends Omit<
   loaderPosition?: 'end' | 'start';
   reorderKeyboardShortcut?: 'space' | 'ctrl-arrow' | 'alt-arrow' | null;
   activeCell?: [number, number];
+  maxPhysicalSize?: number;
+  measurementCacheLimit?: number;
   density?: 'compact' | 'comfortable' | 'spacious';
   motion?: 'auto' | 'reduce' | 'full';
   theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
@@ -1361,6 +1409,20 @@ export const WarVirtualScroller = forwardRef<
     customScrollbar,
     selectionIndicator,
     skin,
+    passiveListeners,
+    renderBatching,
+    scheduler,
+    devLayoutGuard,
+    overscanDirectionBias,
+    recyclePoolSize,
+    useIsScrolling,
+    downgradeRendered,
+    scrollSettleDelay,
+    nativeScrollEnd,
+    containment,
+    perfHud,
+    metricsInterval,
+    devLeakCheck,
     headless,
     themeTokens,
     itemClass,
@@ -1376,6 +1438,8 @@ export const WarVirtualScroller = forwardRef<
     loaderPosition,
     reorderKeyboardShortcut,
     activeCell,
+    maxPhysicalSize,
+    measurementCacheLimit,
     density,
     motion,
     theme,
@@ -1758,6 +1822,24 @@ export const WarVirtualScroller = forwardRef<
     if (selectionIndicator !== undefined)
       node.selectionIndicator = selectionIndicator;
     if (skin !== undefined) node.skin = skin;
+    if (passiveListeners !== undefined)
+      node.passiveListeners = passiveListeners;
+    if (renderBatching !== undefined) node.renderBatching = renderBatching;
+    if (scheduler !== undefined) node.scheduler = scheduler;
+    if (devLayoutGuard !== undefined) node.devLayoutGuard = devLayoutGuard;
+    if (overscanDirectionBias !== undefined)
+      node.overscanDirectionBias = overscanDirectionBias;
+    if (recyclePoolSize !== undefined) node.recyclePoolSize = recyclePoolSize;
+    if (useIsScrolling !== undefined) node.useIsScrolling = useIsScrolling;
+    if (downgradeRendered !== undefined)
+      node.downgradeRendered = downgradeRendered;
+    if (scrollSettleDelay !== undefined)
+      node.scrollSettleDelay = scrollSettleDelay;
+    if (nativeScrollEnd !== undefined) node.nativeScrollEnd = nativeScrollEnd;
+    if (containment !== undefined) node.containment = containment;
+    if (perfHud !== undefined) node.perfHud = perfHud;
+    if (metricsInterval !== undefined) node.metricsInterval = metricsInterval;
+    if (devLeakCheck !== undefined) node.devLeakCheck = devLeakCheck;
     if (headless !== undefined) node.headless = headless;
     if (themeTokens !== undefined) node.themeTokens = themeTokens;
     if (itemClass !== undefined) node.itemClass = itemClass;
@@ -1775,6 +1857,9 @@ export const WarVirtualScroller = forwardRef<
     if (reorderKeyboardShortcut !== undefined)
       node.reorderKeyboardShortcut = reorderKeyboardShortcut;
     if (activeCell !== undefined) node.activeCell = activeCell;
+    if (maxPhysicalSize !== undefined) node.maxPhysicalSize = maxPhysicalSize;
+    if (measurementCacheLimit !== undefined)
+      node.measurementCacheLimit = measurementCacheLimit;
     if (density !== undefined) node.density = density;
     if (motion !== undefined) node.motion = motion;
     if (theme !== undefined) node.theme = theme;

@@ -6,6 +6,7 @@ import { VirtualAxis } from '@warlockcode/warui-core';
 import { virtualScrollerStyles } from './virtual-scroller-styles.js';
 import { virtualScrollerSkinStyles } from './virtual-scroller-skin.js';
 import * as theming from './virtual-scroller-theme.js';
+import * as perfKit from './virtual-scroller-perf.js';
 import {
   virtualScrollerDensities,
   virtualScrollerSizeTokens,
@@ -441,6 +442,23 @@ export class WarVirtualScroller extends WarKitElement {
     selectionIndicator: { attribute: 'selection-indicator', reflect: true },
     reorderKeyboardShortcut: { attribute: 'reorder-keyboard-shortcut' },
     skin: { reflect: true },
+    passiveListeners: { type: Boolean, attribute: 'passive-listeners' },
+    renderBatching: { type: Boolean, attribute: 'render-batching' },
+    scheduler: { attribute: false },
+    devLayoutGuard: { type: Boolean, attribute: 'dev-layout-guard' },
+    overscanDirectionBias: {
+      type: Boolean,
+      attribute: 'overscan-direction-bias',
+    },
+    recyclePoolSize: { type: Number, attribute: 'recycle-pool-size' },
+    useIsScrolling: { type: Boolean, attribute: 'use-is-scrolling' },
+    downgradeRendered: { type: Boolean, attribute: 'downgrade-rendered' },
+    scrollSettleDelay: { type: Number, attribute: 'scroll-settle-delay' },
+    nativeScrollEnd: { attribute: 'native-scroll-end' },
+    containment: { reflect: true },
+    perfHud: { type: Boolean, attribute: 'perf-hud', reflect: true },
+    metricsInterval: { type: Number, attribute: 'metrics-interval' },
+    devLeakCheck: { type: Boolean, attribute: 'dev-leak-check' },
     motion: { reflect: true },
     headless: { type: Boolean, reflect: true },
     theme: { reflect: true },
@@ -772,6 +790,20 @@ export class WarVirtualScroller extends WarKitElement {
   declare customScrollbar: boolean;
   declare selectionIndicator: 'background' | 'checkmark' | 'both';
   declare skin: 'default' | 'none';
+  declare passiveListeners: boolean;
+  declare renderBatching: boolean;
+  declare scheduler: ((callback: () => void) => () => void) | null;
+  declare devLayoutGuard: boolean;
+  declare overscanDirectionBias: boolean;
+  declare recyclePoolSize: number;
+  declare useIsScrolling: boolean;
+  declare downgradeRendered: boolean;
+  declare scrollSettleDelay: number;
+  declare nativeScrollEnd: 'auto' | 'on' | 'off';
+  declare containment: 'standard' | 'strict' | 'none';
+  declare perfHud: boolean;
+  declare metricsInterval: number;
+  declare devLeakCheck: boolean;
   declare headless: boolean;
   declare themeTokens: Record<string, string> | null;
   declare itemClass:
@@ -1100,6 +1132,20 @@ export class WarVirtualScroller extends WarKitElement {
     this.reorderKeyboardShortcut = null;
     (this as unknown as { density: string }).density = 'standard';
     this.skin = 'default';
+    this.passiveListeners = true;
+    this.renderBatching = false;
+    this.scheduler = null;
+    this.devLayoutGuard = false;
+    this.overscanDirectionBias = false;
+    this.recyclePoolSize = 0;
+    this.useIsScrolling = false;
+    this.downgradeRendered = false;
+    this.scrollSettleDelay = 150;
+    this.nativeScrollEnd = 'auto';
+    this.containment = 'standard';
+    this.perfHud = false;
+    this.metricsInterval = 1000;
+    this.devLeakCheck = false;
     this.headless = false;
     this.themeTokens = null;
     this.itemClass = null;
@@ -1598,8 +1644,11 @@ export class WarVirtualScroller extends WarKitElement {
       this.keysByIndex = [];
     }
     const estimate = this.estimate();
+    const block = this.sizeBlock;
     for (let i = 0; i < count; i++) {
-      const known = this.measured.get(this.keyOf(i));
+      const known =
+        this.measured.get(this.keyOf(i)) ??
+        ((block?.[i] ?? 0) > 0 ? block?.[i] : undefined);
       const slot = known ?? (sizes ? this.slotOf(i) : estimate);
       if (slot !== estimate) axis.measure(i, slot, 0, 1);
     }
@@ -1700,9 +1749,16 @@ export class WarVirtualScroller extends WarKitElement {
     const scroll = Math.max(0, this.scrollOffset - this.padStart);
     const { visible } = axis.visibleRange(scroll, viewport);
     const extra = Math.ceil(Math.max(0, this.overscan) * this.boost);
+    const lean =
+      this.overscanDirectionBias && this.flagScrolling && this.scrollDir !== 0;
+    const ahead = lean ? Math.round(extra * 1.5) : extra;
+    const behind = lean ? extra * 2 - ahead : extra;
     return {
-      start: Math.max(0, visible.start - extra),
-      end: Math.min(this.totalItems, visible.end + extra),
+      start: Math.max(0, visible.start - (this.scrollDir > 0 ? behind : ahead)),
+      end: Math.min(
+        this.totalItems,
+        visible.end + (this.scrollDir > 0 ? ahead : behind),
+      ),
       visibleStart: visible.start,
       visibleEnd: visible.end,
     };
@@ -1791,8 +1847,16 @@ export class WarVirtualScroller extends WarKitElement {
     this.measured.delete(key);
     this.measured.set(key, slot);
     const limit = this.maxCacheEntries;
-    while (limit > 0 && this.measured.size > limit)
-      this.measured.delete(this.measured.keys().next().value);
+    if (limit > 0 && this.measured.size > limit) {
+      const live = new Set<unknown>();
+      for (let i = range.start; i < range.end; i++) live.add(this.keyOf(i));
+      for (const old of this.measured.keys()) {
+        if (this.measured.size <= limit) break;
+        if (live.has(old)) continue;
+        this.measured.delete(old);
+        this.perfEvictions++;
+      }
+    }
     this.updates++;
     this.lastInvalidate = index;
     axis.measure(index, slot, this.scrollOffset, this.viewportSize);
@@ -1828,6 +1892,7 @@ export class WarVirtualScroller extends WarKitElement {
       keys.push(this.keyOf(index));
     }
     this.send('measurebatch', { keys, ms: performance.now() - started });
+    this.send('sizechange', { count: entries.length });
   }
 
   /** True only after the item was really measured. */
@@ -2648,6 +2713,11 @@ export class WarVirtualScroller extends WarKitElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
+    this.perfDestroyed = false;
+    this.perfBorn = performance.now();
+    this.perfFirst = 0;
+    if (this.devLeakCheck)
+      WarVirtualScroller.leaks?.register(this, this.id || 'instance', this);
     if (this.scrollParent === 'window')
       window.addEventListener('scroll', this.onWindowScroll, { passive: true });
     window.addEventListener('online', this.onNet);
@@ -2673,6 +2743,8 @@ export class WarVirtualScroller extends WarKitElement {
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     window.removeEventListener('scroll', this.onWindowScroll);
+    this.release();
+    if (this.devLeakCheck) WarVirtualScroller.leaks?.unregister(this);
     window.removeEventListener('online', this.onNet);
     window.removeEventListener('offline', this.onNet);
     this.dirWatch?.disconnect();
@@ -2760,6 +2832,38 @@ export class WarVirtualScroller extends WarKitElement {
   }
 
   private track(offset: number): void {
+    this.perfEvents++;
+    if (!this.renderBatching) return this.trackNow(offset);
+    this.queuedOffset = offset;
+    if (this.frameCancel) return;
+    const run = (): void => {
+      this.frameCancel = null;
+      this.perfFrames++;
+      const started = performance.now();
+      const latest = this.queuedOffset;
+      this.queuedOffset = null;
+      if (latest !== null) this.trackNow(latest);
+      this.perfMaxFrame = Math.max(
+        this.perfMaxFrame,
+        performance.now() - started,
+      );
+    };
+    const schedule =
+      this.scheduler ??
+      ((cb: () => void) => {
+        if (typeof requestAnimationFrame === 'function') {
+          const id = requestAnimationFrame(cb);
+          return () => cancelAnimationFrame(id);
+        }
+        const id = setTimeout(cb, 16);
+        return () => clearTimeout(id);
+      });
+    this.frameCancel = schedule(run);
+  }
+
+  private trackNow(offset: number): void {
+    if (offset !== this.lastScroll)
+      this.scrollDir = offset > this.lastScroll ? 1 : -1;
     const now = this.clock ? this.clock() : Date.now();
     const elapsed = Math.max(1, now - this.lastTime);
     const speed = Math.abs(offset - this.lastScroll) / elapsed;
@@ -3238,6 +3342,21 @@ export class WarVirtualScroller extends WarKitElement {
 
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
+    this.perfRenders++;
+    this.phase = 'idle';
+    if (this.perfFrames || this.renderBatching)
+      this.perfFrameTimes.push(performance.now());
+    if (!this.perfFirst && this.perfBorn)
+      this.perfFirst = performance.now() - this.perfBorn;
+    this.syncListenerLog();
+    this.syncSampler();
+    if (changed.has('passiveListeners') && !this.passiveListeners)
+      this.send('warning', { code: 'non-passive-listeners' });
+    if (
+      changed.has('overscan') &&
+      (this.overscan < 0 || !Number.isInteger(this.overscan))
+    )
+      this.send('warning', { code: 'overscan-clamped' });
     const el = this.viewportEl;
     if (el && this.pendingScroll !== null) {
       const target = this.pendingScroll;
@@ -3250,6 +3369,9 @@ export class WarVirtualScroller extends WarKitElement {
       this.send('ready', { offset: this.scrollOffset });
     }
     this.themeUpdated(changed);
+    if (changed.has('items') && this.measured.size && this.list)
+      for (const key of [...this.measured.keys()])
+        if (this.getIndexForKey(key) < 0) this.measured.delete(key);
     this.jumpEdges();
     this.trackSticky();
     this.placeInteraction(changed);
@@ -3387,6 +3509,7 @@ export class WarVirtualScroller extends WarKitElement {
 
   private observeItems(el: HTMLElement | null): void {
     this.observer ??= new ResizeObserver((entries) => {
+      const batch: [number, number][] = [];
       for (const entry of entries) {
         const index = Number((entry.target as HTMLElement).dataset.index);
         const box = entry.borderBoxSize?.[0];
@@ -3397,11 +3520,21 @@ export class WarVirtualScroller extends WarKitElement {
           : this.vertical
             ? entry.contentRect.height
             : entry.contentRect.width;
-        this.measure(index, size);
+        batch.push([index, size]);
       }
+      if (batch.length) this.measureBatch(batch);
     });
-    for (const node of el?.querySelectorAll<HTMLElement>('.item') ?? [])
-      this.observer.observe(node);
+    const live = new Set(el?.querySelectorAll<HTMLElement>('.item') ?? []);
+    for (const node of this.observed)
+      if (!live.has(node)) {
+        this.observer.unobserve(node);
+        this.observed.delete(node);
+      }
+    for (const node of live)
+      if (!this.observed.has(node)) {
+        this.observer.observe(node);
+        this.observed.add(node);
+      }
   }
 
   /** Writes positions into the items without inline style attributes. */
@@ -3412,6 +3545,7 @@ export class WarVirtualScroller extends WarKitElement {
     const scroll = Math.max(0, this.scrollOffset - this.padStart);
     const shift = scroll - axis.toLogical(scroll, viewport);
     const sizer = el.querySelector<HTMLElement>('.sizer');
+    this.style.setProperty('--war-vs-intrinsic', `${this.estimate()}px`);
     const total = this.getTotalSize();
     const vertical = this.vertical;
     const rtl = this.rtl;
@@ -3546,8 +3680,15 @@ export class WarVirtualScroller extends WarKitElement {
     const slot = index % pool;
     const previous = this.slots.get(slot);
     if (previous === undefined) this.created++;
-    else if (previous !== index) this.recycled++;
+    else if (previous !== index) {
+      this.recycled++;
+      this.send('itemrecycled', { index, from: previous });
+    }
     this.slots.set(slot, index);
+    if (this.recyclePoolSize > 0)
+      for (const key of [...this.slots.keys()])
+        if (typeof key === 'number' && key >= pool - 1 + this.recyclePoolSize)
+          this.slots.delete(key);
     return slot;
   }
 
@@ -6574,13 +6715,456 @@ export class WarVirtualScroller extends WarKitElement {
     this.flagScrolling = true;
     this.toggleAttribute('data-scrolling', true);
     clearTimeout(this.flagTimer);
-    this.flagTimer = setTimeout(() => {
-      this.flagScrolling = false;
-      this.toggleAttribute('data-scrolling', false);
-      this.applyClassHooks();
-    }, 150);
+    this.flagTimer = undefined;
+    this.flagTimer = setTimeout(
+      () => this.endScroll(),
+      this.nativeScrollEnd === 'on'
+        ? 1000
+        : Math.max(0, this.scrollSettleDelay),
+    );
     this.applyClassHooks();
   }
+
+  private endScroll(): void {
+    clearTimeout(this.flagTimer);
+    this.flagTimer = undefined;
+    if (!this.flagScrolling) return;
+    this.flagScrolling = false;
+    this.scrollDir = 0;
+    this.fullRows.clear();
+    this.toggleAttribute('data-scrolling', false);
+    this.applyClassHooks();
+    this.send('scrollend', { offset: this.scrollOffset });
+    this.requestUpdate();
+  }
+
+  private readonly onScrollEnd = (): void => {
+    if (this.nativeScrollEnd !== 'off') this.endScroll();
+  };
+
+  // performance and scalability (A11)
+  private perfEvents = 0;
+  private perfRenders = 0;
+  private perfFrames = 0;
+  private perfMaxFrame = 0;
+  private perfFirst = 0;
+  private perfBorn = 0;
+  private perfViolations = 0;
+  private perfEvictions = 0;
+  private perfSampled = 0;
+  private perfTimer: ReturnType<typeof setInterval> | undefined;
+  private perfFrameTimes: number[] = [];
+  private perfLongTasks = 0;
+  private perfObserver: PerformanceObserver | null = null;
+  private perfHudLine = '';
+  private perfDestroyed = false;
+  private phase: 'idle' | 'read' | 'write' = 'idle';
+  private scrollDir = 0;
+  private queuedOffset: number | null = null;
+  private frameCancel: (() => void) | null = null;
+  private listenerLog: perfKit.WarVirtualScrollerListenerInfo[] = [];
+  private observed = new Set<HTMLElement>();
+  private fullRows = new Set<number>();
+  private sizeBlock: Float64Array | null = null;
+  private listenerCache = new Map<string, EventListenerObject>();
+  private static readonly leaks =
+    typeof FinalizationRegistry === 'function'
+      ? new FinalizationRegistry<string>((label) => {
+          console.warn(
+            `war-virtual-scroller leaked without destroy(): ${label}`,
+          );
+        })
+      : null;
+
+  /** The options used for scroll-related listeners. */
+  get scrollListenerOptions(): { passive: boolean } {
+    return { passive: this.passiveListeners };
+  }
+
+  /** A listener object whose passive flag follows the component option. */
+  private passive(
+    type: string,
+    fn: (event: never) => void,
+    force = this.passiveListeners,
+  ): EventListenerObject {
+    const hit = this.listenerCache.get(type);
+    if (hit && (hit as { passive?: boolean }).passive === force) return hit;
+    const made = {
+      handleEvent: fn as unknown as (event: Event) => void,
+      passive: force,
+    };
+    this.listenerCache.set(type, made);
+    return made;
+  }
+
+  /** Every listener the scroller registered, with its passive flag. */
+  getListenerDiagnostics(): perfKit.WarVirtualScrollerListenerInfo[] {
+    return this.listenerLog.map((entry) => ({ ...entry }));
+  }
+
+  private syncListenerLog(): void {
+    const on = this.perfDestroyed || !this.isConnected ? [] : null;
+    if (on) {
+      this.listenerLog = on;
+      return;
+    }
+    const passive = this.passiveListeners;
+    const wheel = passive && !this.wheelToHorizontal;
+    this.listenerLog = [
+      { target: 'viewport', type: 'scroll', passive },
+      { target: 'viewport', type: 'wheel', passive: wheel },
+      { target: 'viewport', type: 'touchstart', passive },
+      { target: 'viewport', type: 'touchmove', passive },
+      ...(this.scrollParent === 'window'
+        ? [{ target: 'window' as const, type: 'scroll', passive: true }]
+        : []),
+    ];
+  }
+
+  /** The counters of the work done so far. */
+  getMetrics(): perfKit.WarVirtualScrollerMetrics {
+    return {
+      eventsReceived: this.perfEvents,
+      rendersCommitted: this.perfRenders,
+      framesCommitted: this.perfFrames,
+      nodesCreated: this.created,
+      nodesReused: this.recycled,
+      poolSize: Math.max(
+        0,
+        this.slots.size -
+          (this.shadowRoot?.querySelectorAll('.item').length ?? 0),
+      ),
+      layoutViolations: this.perfViolations,
+      cacheEntries: this.measured.size,
+      cacheEvictions: this.perfEvictions,
+      scaleFactor: this.getScaleFactor(),
+      renderedNodes: this.shadowRoot?.querySelectorAll('.item').length ?? 0,
+      maxFrameMs: this.perfMaxFrame,
+      firstRenderMs: this.perfFirst,
+    };
+  }
+
+  /** Clears the counters. */
+  resetMetrics(): void {
+    this.perfEvents = 0;
+    this.perfRenders = 0;
+    this.perfFrames = 0;
+    this.perfMaxFrame = 0;
+    this.perfViolations = 0;
+    this.created = this.slots.size;
+    this.recycled = 0;
+  }
+
+  /** The range that is mounted, including the overscan. */
+  getRenderedRange(): { start: number; end: number } {
+    const { start, end } = this.getVisibleRange();
+    return { start, end };
+  }
+
+  /** The lookup helpers, under the names the docs use. */
+  getIndexAtOffset(offset: number): number {
+    return this.findIndexAtOffset(offset);
+  }
+  getOffsetForIndex(index: number): number {
+    return this.offsetOf(index);
+  }
+
+  /** How many logical pixels one physical pixel stands for. */
+  getScaleFactor(): number {
+    this.rebuild();
+    const axis = this.axis;
+    if (!axis) return 1;
+    const physical = axis.scrollSize(this.viewportSize);
+    return physical > 0 ? Math.max(1, axis.totalSize / physical) : 1;
+  }
+
+  /** The size of the spacer that really exists in the page. */
+  getPhysicalSize(): number {
+    return this.getTotalSize();
+  }
+
+  /** The largest spacer, in pixels, before offsets are scaled. */
+  get maxPhysicalSize(): number {
+    return this.maxScrollSize;
+  }
+  set maxPhysicalSize(value: number) {
+    this.maxScrollSize = value;
+  }
+
+  /** The most measured sizes that are kept. */
+  get measurementCacheLimit(): number {
+    return this.maxCacheEntries;
+  }
+  set measurementCacheLimit(value: number) {
+    this.maxCacheEntries = value;
+  }
+
+  /** `fixed`, `estimated` or `measured`, from how sizes are found. */
+  get sizingMode(): 'fixed' | 'estimated' | 'measured' {
+    if (this.measureItems) return 'measured';
+    return this.estimatedItemSize !== null || this.itemSizes
+      ? 'estimated'
+      : 'fixed';
+  }
+
+  /** Entries, hits, misses and evictions of the size cache. */
+  getCacheCounters(): {
+    entries: number;
+    hits: number;
+    misses: number;
+    evictions: number;
+  } {
+    return {
+      entries: this.measured.size,
+      hits: this.hits,
+      misses: this.misses,
+      evictions: this.perfEvictions,
+    };
+  }
+
+  /** Runs reads inside the measure phase. */
+  measurePhase<T>(read: () => T): T {
+    const before = this.phase;
+    this.phase = 'read';
+    try {
+      return read();
+    } finally {
+      this.phase = before;
+    }
+  }
+
+  /** Runs writes inside the mutate phase. */
+  mutatePhase<T>(write: () => T): T {
+    const before = this.phase;
+    this.phase = 'write';
+    try {
+      return write();
+    } finally {
+      this.phase = before;
+    }
+  }
+
+  /** Consumer code calls this before it reads layout, to be checked. */
+  guardRead(source = 'unknown'): void {
+    if (!this.devLayoutGuard || this.phase !== 'write') return;
+    this.perfViolations++;
+    this.send('layoutviolation', { source });
+  }
+
+  /** Exports the sizes as a versioned object of typed arrays. */
+  exportSizeCache(): perfKit.WarVirtualScrollerSizeCache {
+    this.rebuild();
+    const sizes = new Float64Array(this.totalItems);
+    for (let i = 0; i < this.totalItems; i++)
+      sizes[i] = this.measured.get(this.keyOf(i)) ?? this.sizeBlock?.[i] ?? 0;
+    return perfKit.exportSizes(sizes, this.totalItems);
+  }
+
+  /** Loads an exported cache; a bad one is rejected and estimates stay. */
+  importSizeCache(data: unknown): boolean {
+    try {
+      this.sizeBlock = perfKit.importSizes(data, this.totalItems).sizes;
+    } catch (error) {
+      this.send('warning', {
+        code: 'size-cache-rejected',
+        reason: (error as perfKit.WarVirtualScrollerCacheError).code,
+      });
+      return false;
+    }
+    this.axisKey = '';
+    this.requestUpdate();
+    return true;
+  }
+
+  /** What is still alive on this instance. */
+  getResourceReport(): perfKit.WarVirtualScrollerResourceReport {
+    return {
+      listeners: this.listenerLog.length,
+      observers: (this.observer ? 1 : 0) + (this.perfObserver ? 1 : 0),
+      rafHandles: this.frameCancel ? 1 : 0,
+      timers: (this.flagTimer ? 1 : 0) + (this.perfTimer ? 1 : 0),
+      cacheEntries: this.measured.size,
+      destroyed: this.perfDestroyed,
+    };
+  }
+
+  /** Releases listeners, observers, frames, timers and caches. */
+  destroy(): void {
+    this.release();
+    this.perfDestroyed = true;
+    this.measured.clear();
+    this.sizeBlock = null;
+    this.slots.clear();
+  }
+
+  private release(): void {
+    this.frameCancel?.();
+    this.frameCancel = null;
+    this.queuedOffset = null;
+    clearTimeout(this.flagTimer);
+    this.flagTimer = undefined;
+    clearTimeout(this.settleTimer);
+    clearInterval(this.perfTimer);
+    this.perfTimer = undefined;
+    this.perfObserver?.disconnect();
+    this.perfObserver = null;
+    this.observer?.disconnect();
+    this.observer = null;
+    this.observed.clear();
+    this.listenerLog = [];
+    this.flagScrolling = false;
+  }
+
+  /** The published budgets checked against the numbers of this instance. */
+  checkBudgets(): perfKit.WarVirtualScrollerBudgetResult[] {
+    const metrics = this.getMetrics();
+    return perfKit.checkBudgets({
+      'dom-nodes': metrics.renderedNodes,
+      'frame-script': metrics.maxFrameMs,
+      'memory-100k':
+        (this.exportSizeCache().sizes.byteLength /
+          Math.max(1, this.totalItems)) *
+        100000,
+      'first-render': metrics.firstRenderMs,
+    });
+  }
+
+  private sampleMetrics(): void {
+    const now = performance.now();
+    const gap = this.perfSampled
+      ? now - this.perfSampled
+      : this.metricsInterval;
+    this.perfSampled = now;
+    const frames = this.perfFrameTimes;
+    this.perfFrameTimes = [];
+    const fps = frames.length
+      ? Math.round((frames.length * 1000) / Math.max(1, gap))
+      : 0;
+    const sample = {
+      fps,
+      frameP50: perfKit.percentile(frames, 0.5),
+      frameP95: perfKit.percentile(frames, 0.95),
+      longTasks: this.perfLongTasks,
+      nodes: this.getMetrics().renderedNodes,
+      cacheEntries: this.measured.size,
+      scaleFactor: this.getScaleFactor(),
+    };
+    this.perfHudLine = `${sample.fps} fps · ${sample.nodes} nodes · ${sample.cacheEntries} cached · x${sample.scaleFactor.toFixed(1)}`;
+    this.send('metricssample', sample);
+    if (this.perfHud) this.requestUpdate();
+  }
+
+  private syncSampler(): void {
+    const want = this.perfHud && this.isConnected && !this.perfDestroyed;
+    if (want && !this.perfTimer) {
+      this.perfTimer = setInterval(
+        () => this.sampleMetrics(),
+        Math.max(10, this.metricsInterval),
+      );
+      if (typeof PerformanceObserver === 'function') {
+        try {
+          this.perfObserver = new PerformanceObserver((list) => {
+            this.perfLongTasks += list.getEntries().length;
+          });
+          this.perfObserver.observe({ entryTypes: ['longtask'] });
+        } catch {
+          this.perfObserver = null;
+        }
+      }
+    } else if (!want && this.perfTimer) {
+      clearInterval(this.perfTimer);
+      this.perfTimer = undefined;
+      this.perfObserver?.disconnect();
+      this.perfObserver = null;
+    }
+  }
+
+  /** Runs a scripted, seeded set of scenarios and reports the counters. */
+  async runBenchmark(
+    options: {
+      seed?: number;
+      steps?: number;
+      cpuSlowdown?: number;
+      refreshRate?: number;
+    } = {},
+  ): Promise<perfKit.WarVirtualScrollerBenchmarkResult> {
+    const seed = options.seed ?? 1;
+    const steps = options.steps ?? 20;
+    const random = perfKit.seededRandom(seed);
+    const scenarios: perfKit.WarVirtualScrollerBenchmarkResult['scenarios'] =
+      {};
+    const frame = (): Promise<void> =>
+      new Promise((done) => setTimeout(done, 0));
+    const run = async (
+      name: string,
+      step: (i: number) => void | Promise<void>,
+    ): Promise<void> => {
+      this.resetMetrics();
+      const started = performance.now();
+      let nodes = 0;
+      for (let i = 0; i < steps; i++) {
+        await step(i);
+        await this.updateComplete;
+        await frame();
+        nodes = Math.max(
+          nodes,
+          this.shadowRoot?.querySelectorAll('.item').length ?? 0,
+        );
+      }
+      scenarios[name] = {
+        steps,
+        nodes,
+        renders: this.perfRenders,
+        ms: performance.now() - started,
+      };
+    };
+    const total = Math.max(1, this.getTotalSize());
+    const saved = { items: this.items, height: this.height };
+    const move = (offset: number): void => {
+      const el = this.viewportEl;
+      if (!el) return;
+      el.scrollTop = offset;
+      el.dispatchEvent(new Event('scroll'));
+    };
+    move(0);
+    await this.updateComplete;
+    await run('fling', (i) => move(Math.floor((total * i) / steps)));
+    await run('jump', () => move(Math.floor(random() * total)));
+    await run('stream', () => this.appendItems([...Array(10).keys()]));
+    await run('resize', (i) => {
+      this.height = 200 + (i % 2) * 50;
+    });
+    await run('mount', async () => {
+      const copy = this.ownerDocument.createElement('war-virtual-scroller');
+      copy.items = this.items;
+      this.parentElement?.append(copy);
+      await copy.updateComplete;
+      copy.remove();
+    });
+    this.items = saved.items;
+    this.height = saved.height;
+    move(0);
+    await this.updateComplete;
+    return {
+      seed,
+      environment: {
+        agent:
+          typeof navigator === 'undefined' ? 'unknown' : navigator.userAgent,
+        cpuSlowdown: options.cpuSlowdown ?? 1,
+        refreshRate: options.refreshRate ?? 60,
+        pixelRatio: typeof devicePixelRatio === 'number' ? devicePixelRatio : 1,
+      },
+      scenarios,
+    };
+  }
+
+  /** The numbers behind the published budgets. */
+  static readonly performance = {
+    budgets: perfKit.virtualScrollerBudgets,
+    history: perfKit.virtualScrollerBudgetHistory,
+    math: perfKit.WarVirtualMath,
+    compareBenchmarks: perfKit.compareBenchmarks,
+  };
 
   /** The rendered items with their offsets, for headless consumers. */
   getVirtualItems(): WarVirtualScrollerVirtualItem[] {
@@ -6850,6 +7434,7 @@ export class WarVirtualScroller extends WarKitElement {
 
   protected override render(): TemplateResult {
     if (this.layout === 'grid') return this.renderGrid();
+    this.phase = 'write';
     this.rebuild();
     const range = this.shownRange();
     const indices: number[] = [];
@@ -6888,10 +7473,12 @@ export class WarVirtualScroller extends WarKitElement {
         aria-busy=${this.busy() ? 'true' : nothing}
         aria-rowcount=${this.role === 'grid' ? (this.ariaTotal() < 0 ? -1 : this.ariaTotal() + this.headerRowCount) : nothing}
         aria-activedescendant=${this.getActiveDescendantId() ?? nothing}
-        @scroll=${this.onScroll}
+        @scroll=${this.passive('scroll', this.onScroll)}
+        @scrollend=${this.onScrollEnd}
         @keydown=${this.onKey}
-        @wheel=${this.onWheel}
-        @touchstart=${this.onInput}
+        @wheel=${this.passive('wheel', this.onWheel, this.passiveListeners && !this.wheelToHorizontal)}
+        @touchstart=${this.passive('touchstart', this.onInput)}
+        @touchmove=${this.passive('touchmove', this.onInput)}
         @focusin=${this.onFocusIn}
         @focusout=${this.onFocusOut}
         @click=${this.onViewportClick}
@@ -6900,6 +7487,7 @@ export class WarVirtualScroller extends WarKitElement {
       >
         ${this.renderSticky()}
         ${this.debug ? html`<div class="debug" part="debug">${stats}</div>` : nothing}
+        ${this.perfHud ? html`<div class="hud" part="hud" role="status" aria-hidden="true">${this.perfHudLine || 'measuring'}</div>` : nothing}
         <div class="sizer" part="sizer content" role="presentation">
           <div class="slot slot-header" part="header">
             <slot name="header"></slot>
@@ -6914,7 +7502,12 @@ export class WarVirtualScroller extends WarKitElement {
                 ? 'pin:focus'
                 : this.slotFor(i, range),
             (i) => {
-              const fast = this.placeholders && this.scrolling;
+              const active =
+                this.placeholders &&
+                (this.scrolling || (this.useIsScrolling && this.flagScrolling));
+              const fast =
+                active && (this.downgradeRendered || !this.fullRows.has(i));
+              if (!active) this.fullRows.add(i);
               return html`<div
                 class="item"
                 part="item"
@@ -6945,6 +7538,7 @@ export class WarVirtualScroller extends WarKitElement {
                 tabindex=${tabRow === i || (this.role === 'feed' && this.focusModel !== 'roving' && this.focusAt === i) ? '0' : '-1'}
                 ?data-active=${i === this.activeIndex}
                 ?data-placeholder=${fast || this.unloaded(i)}
+                ?data-overscan=${i < range.visibleStart || i >= range.visibleEnd}
                 ?data-skeleton=${this.skeleton && this.unloaded(i)}
                 aria-hidden=${(this.skeleton && this.unloaded(i) && this.focusAt !== i) || (fast && this.focusAt !== i) ? 'true' : nothing}
                 ?data-error=${this.fetchRange && this.src.statusOf(i) === 'error'}

@@ -328,6 +328,20 @@ type NativeElement = HTMLElement & {
   customScrollbar?: boolean;
   selectionIndicator?: 'background' | 'checkmark' | 'both';
   skin?: 'default' | 'none';
+  passiveListeners?: boolean;
+  renderBatching?: boolean;
+  scheduler?: ((callback: () => void) => () => void) | null;
+  devLayoutGuard?: boolean;
+  overscanDirectionBias?: boolean;
+  recyclePoolSize?: number;
+  useIsScrolling?: boolean;
+  downgradeRendered?: boolean;
+  scrollSettleDelay?: number;
+  nativeScrollEnd?: 'auto' | 'on' | 'off';
+  containment?: 'standard' | 'strict' | 'none';
+  perfHud?: boolean;
+  metricsInterval?: number;
+  devLeakCheck?: boolean;
   headless?: boolean;
   themeTokens?: Record<string, string> | null;
   itemClass?:
@@ -356,6 +370,8 @@ type NativeElement = HTMLElement & {
   loaderPosition?: 'end' | 'start';
   reorderKeyboardShortcut?: 'space' | 'ctrl-arrow' | 'alt-arrow' | null;
   activeCell?: [number, number];
+  maxPhysicalSize?: number;
+  measurementCacheLimit?: number;
   density?: 'compact' | 'comfortable' | 'spacious';
   motion?: 'auto' | 'reduce' | 'full';
   theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
@@ -929,6 +945,28 @@ export const WarVirtualScroller = defineComponent({
       type: null as unknown as PropType<'background' | 'checkmark' | 'both'>,
     },
     skin: { type: null as unknown as PropType<'default' | 'none'> },
+    passiveListeners: { type: Boolean, default: undefined },
+    renderBatching: { type: Boolean, default: undefined },
+    scheduler: {
+      type: null as unknown as PropType<
+        ((callback: () => void) => () => void) | null
+      >,
+    },
+    devLayoutGuard: { type: Boolean, default: undefined },
+    overscanDirectionBias: { type: Boolean, default: undefined },
+    recyclePoolSize: Number,
+    useIsScrolling: { type: Boolean, default: undefined },
+    downgradeRendered: { type: Boolean, default: undefined },
+    scrollSettleDelay: Number,
+    nativeScrollEnd: {
+      type: null as unknown as PropType<'auto' | 'on' | 'off'>,
+    },
+    containment: {
+      type: null as unknown as PropType<'standard' | 'strict' | 'none'>,
+    },
+    perfHud: { type: Boolean, default: undefined },
+    metricsInterval: Number,
+    devLeakCheck: { type: Boolean, default: undefined },
     headless: { type: Boolean, default: undefined },
     themeTokens: {
       type: null as unknown as PropType<Record<string, string> | null>,
@@ -977,6 +1015,8 @@ export const WarVirtualScroller = defineComponent({
       >,
     },
     activeCell: { type: null as unknown as PropType<[number, number]> },
+    maxPhysicalSize: Number,
+    measurementCacheLimit: Number,
     density: {
       type: null as unknown as PropType<'compact' | 'comfortable' | 'spacious'>,
     },
@@ -1493,6 +1533,32 @@ export const WarVirtualScroller = defineComponent({
         if (props.selectionIndicator !== undefined)
           node.selectionIndicator = props.selectionIndicator;
         if (props.skin !== undefined) node.skin = props.skin;
+        if (props.passiveListeners !== undefined)
+          node.passiveListeners = props.passiveListeners;
+        if (props.renderBatching !== undefined)
+          node.renderBatching = props.renderBatching;
+        if (props.scheduler !== undefined) node.scheduler = props.scheduler;
+        if (props.devLayoutGuard !== undefined)
+          node.devLayoutGuard = props.devLayoutGuard;
+        if (props.overscanDirectionBias !== undefined)
+          node.overscanDirectionBias = props.overscanDirectionBias;
+        if (props.recyclePoolSize !== undefined)
+          node.recyclePoolSize = props.recyclePoolSize;
+        if (props.useIsScrolling !== undefined)
+          node.useIsScrolling = props.useIsScrolling;
+        if (props.downgradeRendered !== undefined)
+          node.downgradeRendered = props.downgradeRendered;
+        if (props.scrollSettleDelay !== undefined)
+          node.scrollSettleDelay = props.scrollSettleDelay;
+        if (props.nativeScrollEnd !== undefined)
+          node.nativeScrollEnd = props.nativeScrollEnd;
+        if (props.containment !== undefined)
+          node.containment = props.containment;
+        if (props.perfHud !== undefined) node.perfHud = props.perfHud;
+        if (props.metricsInterval !== undefined)
+          node.metricsInterval = props.metricsInterval;
+        if (props.devLeakCheck !== undefined)
+          node.devLeakCheck = props.devLeakCheck;
         if (props.headless !== undefined) node.headless = props.headless;
         if (props.themeTokens !== undefined)
           node.themeTokens = props.themeTokens;
@@ -1518,6 +1584,10 @@ export const WarVirtualScroller = defineComponent({
         if (props.reorderKeyboardShortcut !== undefined)
           node.reorderKeyboardShortcut = props.reorderKeyboardShortcut;
         if (props.activeCell !== undefined) node.activeCell = props.activeCell;
+        if (props.maxPhysicalSize !== undefined)
+          node.maxPhysicalSize = props.maxPhysicalSize;
+        if (props.measurementCacheLimit !== undefined)
+          node.measurementCacheLimit = props.measurementCacheLimit;
         if (props.density !== undefined) node.density = props.density;
         if (props.motion !== undefined) node.motion = props.motion;
         if (props.theme !== undefined) node.theme = props.theme;

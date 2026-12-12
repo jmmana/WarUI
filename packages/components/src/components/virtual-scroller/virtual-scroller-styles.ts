@@ -42,6 +42,25 @@ export const virtualScrollerStyles = css`
     bottom: 0;
     right: auto;
   }
+  :host(:not([containment='none'])) .item {
+    contain: layout style;
+  }
+  :host([containment='strict']) .item {
+    contain: layout paint style;
+  }
+  :host(:not([containment='none'])) .item[data-overscan] {
+    content-visibility: auto;
+    contain-intrinsic-size: auto var(--war-vs-intrinsic, 40px);
+  }
+  .hud {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    width: max-content;
+    padding: 2px 6px;
+    font: 11px/1.4 monospace;
+    pointer-events: none;
+  }
   .item[data-active] {
     background: var(--war-virtual-scroller-active);
   }

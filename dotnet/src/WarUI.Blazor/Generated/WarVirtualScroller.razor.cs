@@ -276,6 +276,20 @@ public partial class WarVirtualScroller : IAsyncDisposable
     [Parameter] public bool? CustomScrollbar { get; set; }
     [Parameter] public string? SelectionIndicator { get; set; }
     [Parameter] public string? Skin { get; set; }
+    [Parameter] public bool? PassiveListeners { get; set; }
+    [Parameter] public bool? RenderBatching { get; set; }
+    [Parameter] public JsonElement? Scheduler { get; set; }
+    [Parameter] public bool? DevLayoutGuard { get; set; }
+    [Parameter] public bool? OverscanDirectionBias { get; set; }
+    [Parameter] public double? RecyclePoolSize { get; set; }
+    [Parameter] public bool? UseIsScrolling { get; set; }
+    [Parameter] public bool? DowngradeRendered { get; set; }
+    [Parameter] public double? ScrollSettleDelay { get; set; }
+    [Parameter] public string? NativeScrollEnd { get; set; }
+    [Parameter] public string? Containment { get; set; }
+    [Parameter] public bool? PerfHud { get; set; }
+    [Parameter] public double? MetricsInterval { get; set; }
+    [Parameter] public bool? DevLeakCheck { get; set; }
     [Parameter] public bool? Headless { get; set; }
     [Parameter] public JsonElement? ThemeTokens { get; set; }
     [Parameter] public JsonElement? ItemClass { get; set; }
@@ -291,6 +305,8 @@ public partial class WarVirtualScroller : IAsyncDisposable
     [Parameter] public string? LoaderPosition { get; set; }
     [Parameter] public JsonElement? ReorderKeyboardShortcut { get; set; }
     [Parameter] public JsonElement? ActiveCell { get; set; }
+    [Parameter] public double? MaxPhysicalSize { get; set; }
+    [Parameter] public double? MeasurementCacheLimit { get; set; }
     [Parameter] public string? Density { get; set; }
     [Parameter] public string? Motion { get; set; }
     [Parameter] public string? Theme { get; set; }
@@ -521,6 +537,19 @@ public partial class WarVirtualScroller : IAsyncDisposable
         ["custom-scrollbar"] = CustomScrollbar,
         ["selection-indicator"] = SelectionIndicator,
         ["skin"] = Skin,
+        ["passive-listeners"] = PassiveListeners,
+        ["render-batching"] = RenderBatching,
+        ["dev-layout-guard"] = DevLayoutGuard,
+        ["overscan-direction-bias"] = OverscanDirectionBias,
+        ["recycle-pool-size"] = RecyclePoolSize,
+        ["use-is-scrolling"] = UseIsScrolling,
+        ["downgrade-rendered"] = DowngradeRendered,
+        ["scroll-settle-delay"] = ScrollSettleDelay,
+        ["native-scroll-end"] = NativeScrollEnd,
+        ["containment"] = Containment,
+        ["perf-hud"] = PerfHud,
+        ["metrics-interval"] = MetricsInterval,
+        ["dev-leak-check"] = DevLeakCheck,
         ["headless"] = Headless,
         ["viewport-class"] = ViewportClass,
         ["class-prefix"] = ClassPrefix,
@@ -836,6 +865,20 @@ public partial class WarVirtualScroller : IAsyncDisposable
             ["customScrollbar"] = CustomScrollbar,
             ["selectionIndicator"] = SelectionIndicator,
             ["skin"] = Skin,
+            ["passiveListeners"] = PassiveListeners,
+            ["renderBatching"] = RenderBatching,
+            ["scheduler"] = Scheduler,
+            ["devLayoutGuard"] = DevLayoutGuard,
+            ["overscanDirectionBias"] = OverscanDirectionBias,
+            ["recyclePoolSize"] = RecyclePoolSize,
+            ["useIsScrolling"] = UseIsScrolling,
+            ["downgradeRendered"] = DowngradeRendered,
+            ["scrollSettleDelay"] = ScrollSettleDelay,
+            ["nativeScrollEnd"] = NativeScrollEnd,
+            ["containment"] = Containment,
+            ["perfHud"] = PerfHud,
+            ["metricsInterval"] = MetricsInterval,
+            ["devLeakCheck"] = DevLeakCheck,
             ["headless"] = Headless,
             ["themeTokens"] = ThemeTokens,
             ["itemClass"] = ItemClass,
@@ -851,6 +894,8 @@ public partial class WarVirtualScroller : IAsyncDisposable
             ["loaderPosition"] = LoaderPosition,
             ["reorderKeyboardShortcut"] = ReorderKeyboardShortcut,
             ["activeCell"] = ActiveCell,
+            ["maxPhysicalSize"] = MaxPhysicalSize,
+            ["measurementCacheLimit"] = MeasurementCacheLimit,
             ["density"] = Density,
             ["motion"] = Motion,
             ["theme"] = Theme,

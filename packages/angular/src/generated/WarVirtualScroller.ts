@@ -330,6 +330,20 @@ type NativeElement = HTMLElement & {
   customScrollbar?: boolean;
   selectionIndicator?: 'background' | 'checkmark' | 'both';
   skin?: 'default' | 'none';
+  passiveListeners?: boolean;
+  renderBatching?: boolean;
+  scheduler?: ((callback: () => void) => () => void) | null;
+  devLayoutGuard?: boolean;
+  overscanDirectionBias?: boolean;
+  recyclePoolSize?: number;
+  useIsScrolling?: boolean;
+  downgradeRendered?: boolean;
+  scrollSettleDelay?: number;
+  nativeScrollEnd?: 'auto' | 'on' | 'off';
+  containment?: 'standard' | 'strict' | 'none';
+  perfHud?: boolean;
+  metricsInterval?: number;
+  devLeakCheck?: boolean;
   headless?: boolean;
   themeTokens?: Record<string, string> | null;
   itemClass?:
@@ -358,6 +372,8 @@ type NativeElement = HTMLElement & {
   loaderPosition?: 'end' | 'start';
   reorderKeyboardShortcut?: 'space' | 'ctrl-arrow' | 'alt-arrow' | null;
   activeCell?: [number, number];
+  maxPhysicalSize?: number;
+  measurementCacheLimit?: number;
   density?: 'compact' | 'comfortable' | 'spacious';
   motion?: 'auto' | 'reduce' | 'full';
   theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
@@ -769,6 +785,20 @@ export class WarVirtualScroller {
   readonly customScrollbar = input<boolean>();
   readonly selectionIndicator = input<'background' | 'checkmark' | 'both'>();
   readonly skin = input<'default' | 'none'>();
+  readonly passiveListeners = input<boolean>();
+  readonly renderBatching = input<boolean>();
+  readonly scheduler = input<((callback: () => void) => () => void) | null>();
+  readonly devLayoutGuard = input<boolean>();
+  readonly overscanDirectionBias = input<boolean>();
+  readonly recyclePoolSize = input<number>();
+  readonly useIsScrolling = input<boolean>();
+  readonly downgradeRendered = input<boolean>();
+  readonly scrollSettleDelay = input<number>();
+  readonly nativeScrollEnd = input<'auto' | 'on' | 'off'>();
+  readonly containment = input<'standard' | 'strict' | 'none'>();
+  readonly perfHud = input<boolean>();
+  readonly metricsInterval = input<number>();
+  readonly devLeakCheck = input<boolean>();
   readonly headless = input<boolean>();
   readonly themeTokens = input<Record<string, string> | null>();
   readonly itemClass = input<
@@ -800,6 +830,8 @@ export class WarVirtualScroller {
     'space' | 'ctrl-arrow' | 'alt-arrow' | null
   >();
   readonly activeCell = input<[number, number]>();
+  readonly maxPhysicalSize = input<number>();
+  readonly measurementCacheLimit = input<number>();
   readonly density = input<'compact' | 'comfortable' | 'spacious'>();
   readonly motion = input<'auto' | 'reduce' | 'full'>();
   readonly theme = input<'auto' | 'light' | 'dark' | 'high-contrast'>();
@@ -1453,6 +1485,41 @@ export class WarVirtualScroller {
         control.selectionIndicator = selectionIndicator;
       const skin = this.skin();
       if (skin !== undefined) control.skin = skin;
+      const passiveListeners = this.passiveListeners();
+      if (passiveListeners !== undefined)
+        control.passiveListeners = passiveListeners;
+      const renderBatching = this.renderBatching();
+      if (renderBatching !== undefined) control.renderBatching = renderBatching;
+      const scheduler = this.scheduler();
+      if (scheduler !== undefined) control.scheduler = scheduler;
+      const devLayoutGuard = this.devLayoutGuard();
+      if (devLayoutGuard !== undefined) control.devLayoutGuard = devLayoutGuard;
+      const overscanDirectionBias = this.overscanDirectionBias();
+      if (overscanDirectionBias !== undefined)
+        control.overscanDirectionBias = overscanDirectionBias;
+      const recyclePoolSize = this.recyclePoolSize();
+      if (recyclePoolSize !== undefined)
+        control.recyclePoolSize = recyclePoolSize;
+      const useIsScrolling = this.useIsScrolling();
+      if (useIsScrolling !== undefined) control.useIsScrolling = useIsScrolling;
+      const downgradeRendered = this.downgradeRendered();
+      if (downgradeRendered !== undefined)
+        control.downgradeRendered = downgradeRendered;
+      const scrollSettleDelay = this.scrollSettleDelay();
+      if (scrollSettleDelay !== undefined)
+        control.scrollSettleDelay = scrollSettleDelay;
+      const nativeScrollEnd = this.nativeScrollEnd();
+      if (nativeScrollEnd !== undefined)
+        control.nativeScrollEnd = nativeScrollEnd;
+      const containment = this.containment();
+      if (containment !== undefined) control.containment = containment;
+      const perfHud = this.perfHud();
+      if (perfHud !== undefined) control.perfHud = perfHud;
+      const metricsInterval = this.metricsInterval();
+      if (metricsInterval !== undefined)
+        control.metricsInterval = metricsInterval;
+      const devLeakCheck = this.devLeakCheck();
+      if (devLeakCheck !== undefined) control.devLeakCheck = devLeakCheck;
       const headless = this.headless();
       if (headless !== undefined) control.headless = headless;
       const themeTokens = this.themeTokens();
@@ -1485,6 +1552,12 @@ export class WarVirtualScroller {
         control.reorderKeyboardShortcut = reorderKeyboardShortcut;
       const activeCell = this.activeCell();
       if (activeCell !== undefined) control.activeCell = activeCell;
+      const maxPhysicalSize = this.maxPhysicalSize();
+      if (maxPhysicalSize !== undefined)
+        control.maxPhysicalSize = maxPhysicalSize;
+      const measurementCacheLimit = this.measurementCacheLimit();
+      if (measurementCacheLimit !== undefined)
+        control.measurementCacheLimit = measurementCacheLimit;
       const density = this.density();
       if (density !== undefined) control.density = density;
       const motion = this.motion();

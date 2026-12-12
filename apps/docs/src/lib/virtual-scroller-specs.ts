@@ -8,6 +8,7 @@ import { virtualScrollerSpecsA06 } from './virtual-scroller-specs-a06.js';
 import { virtualScrollerSpecsA05 } from './virtual-scroller-specs-a05.js';
 import { virtualScrollerSpecsA04 } from './virtual-scroller-specs-a04.js';
 import { virtualScrollerSpecsA10 } from './virtual-scroller-specs-a10.js';
+import { virtualScrollerSpecsA11 } from './virtual-scroller-specs-a11.js';
 import { virtualScrollerSpecsA01 } from './virtual-scroller-specs-a01.js';
 
 /** Every planned feature as data, by area. */
@@ -22,6 +23,7 @@ export const virtualScrollerSpecs: VirtualScrollerSpec[] = [
   ...virtualScrollerSpecsA08,
   ...virtualScrollerSpecsA09,
   ...virtualScrollerSpecsA10,
+  ...virtualScrollerSpecsA11,
 ];
 
 export function virtualScrollerSpecById(id: string): VirtualScrollerSpec {

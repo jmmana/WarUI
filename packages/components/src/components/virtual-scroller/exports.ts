@@ -55,3 +55,22 @@ export type {
   WarVirtualScrollerItemContext,
   WarVirtualScrollerVirtualItem,
 } from './war-virtual-scroller.js';
+export {
+  virtualScrollerBudgets,
+  virtualScrollerBudgetHistory,
+  checkBudgets as virtualScrollerCheckBudgets,
+  exportSizes as virtualScrollerExportSizes,
+  importSizes as virtualScrollerImportSizes,
+  estimateTextSizes as virtualScrollerEstimateTextSizes,
+  compareBenchmarks as virtualScrollerCompareBenchmarks,
+  seededRandom as virtualScrollerSeededRandom,
+  WarVirtualMath,
+  WarVirtualScrollerCacheError,
+  type WarVirtualScrollerMetrics,
+  type WarVirtualScrollerListenerInfo,
+  type WarVirtualScrollerResourceReport,
+  type WarVirtualScrollerSizeCache,
+  type WarVirtualScrollerBudget,
+  type WarVirtualScrollerBudgetResult,
+  type WarVirtualScrollerBenchmarkResult,
+} from './virtual-scroller-perf.js';
