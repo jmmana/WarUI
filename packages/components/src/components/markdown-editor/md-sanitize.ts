@@ -1,10 +1,39 @@
 /** URL and HTML sanitising for WarMarkdownEditor. Every markdown-to-HTML path goes through here. */
 
+export interface MdRemoval {
+  kind: 'tag' | 'attribute' | 'url';
+  /** The tag name, `tag[attribute]` or the blocked URL. */
+  name: string;
+  /** 1-based source line and column of the markup that was removed. */
+  line: number;
+  column: number;
+}
+
 export interface MdSanitizeReport {
   removedTags: string[];
   removedAttributes: string[];
   blockedUrls: string[];
+  /** Every removal with its source position; filled when `at` is set. */
+  removed?: MdRemoval[];
+  /** The source position the markup being sanitised starts at. */
+  at?: { line: number; column: number };
 }
+
+const note = (
+  report: MdSanitizeReport,
+  kind: MdRemoval['kind'],
+  name: string,
+): void => {
+  report.removed?.push({
+    kind,
+    name,
+    line: report.at?.line ?? 1,
+    column: report.at?.column ?? 1,
+  });
+};
+
+/** Never allowed, whatever the allowlist says. */
+const NEVER_TAGS = new Set(['script', 'style']);
 
 export interface MdSanitizeOptions {
   tags?: readonly string[];
@@ -137,7 +166,11 @@ export function mdSanitizeHtml(
   },
 ): string {
   if (typeof document === 'undefined') return mdEscape(html);
-  const tags = new Set(options.tags ?? mdSafeTags);
+  const tags = new Set(
+    (options.tags ?? mdSafeTags).filter(
+      (t) => !NEVER_TAGS.has(t.toLowerCase()),
+    ),
+  );
   const attrs = options.attributes ?? mdSafeAttributes;
   const protocols = options.protocols ?? mdDefaultProtocols;
   const template = document.createElement('template');
@@ -153,6 +186,7 @@ export function mdSanitizeHtml(
       const tag = el.tagName.toLowerCase();
       if (!tags.has(tag)) {
         report.removedTags.push(tag);
+        note(report, 'tag', tag);
         if (
           /^(script|style|iframe|object|embed|svg|math|template|noscript|form|input|textarea|select|button|link|meta|base)$/.test(
             tag,
@@ -171,6 +205,7 @@ export function mdSanitizeHtml(
         const name = attr.name.toLowerCase();
         if (!allowed.has(name) || name.startsWith('on')) {
           report.removedAttributes.push(`${tag}[${name}]`);
+          note(report, 'attribute', `${tag}[${name}]`);
           el.removeAttribute(attr.name);
           continue;
         }
@@ -178,6 +213,7 @@ export function mdSanitizeHtml(
           const ok = mdSafeUrl(attr.value, protocols, { allowRelative: true });
           if (ok === null) {
             report.blockedUrls.push(attr.value);
+            note(report, 'url', attr.value);
             el.removeAttribute(attr.name);
           }
         }
@@ -188,6 +224,7 @@ export function mdSanitizeHtml(
           )
         ) {
           report.removedAttributes.push(`${tag}[${name}]`);
+          note(report, 'attribute', `${tag}[${name}]`);
           el.removeAttribute(attr.name);
         }
       }
@@ -213,8 +250,9 @@ export function mdSanitizeTag(
   const m = /^<(\/?)([a-zA-Z][a-zA-Z0-9-]*)((?:\s[^<>]*)?)(\/?)>$/.exec(tag);
   if (!m) return '';
   const name = m[2]!.toLowerCase();
-  if (!new Set(options.tags ?? mdSafeTags).has(name)) {
+  if (NEVER_TAGS.has(name) || !new Set(options.tags ?? mdSafeTags).has(name)) {
     report.removedTags.push(name);
+    note(report, 'tag', name);
     return '';
   }
   if (m[1]) return `</${name}>`;
@@ -229,11 +267,13 @@ export function mdSanitizeTag(
     value = value.replace(/^["']|["']$/g, '');
     if (!allowed.has(key) || key.startsWith('on')) {
       report.removedAttributes.push(`${name}[${key}]`);
+      note(report, 'attribute', `${name}[${key}]`);
       continue;
     }
     if (key === 'href' || key === 'src') {
       if (mdSafeUrl(value, options.protocols ?? mdDefaultProtocols) === null) {
         report.blockedUrls.push(value);
+        note(report, 'url', value);
         continue;
       }
     }

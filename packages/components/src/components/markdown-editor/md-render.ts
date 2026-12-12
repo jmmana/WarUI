@@ -20,7 +20,8 @@ import {
   type MdSanitizeReport,
 } from './md-sanitize.js';
 
-export type MdHtmlPolicy = 'escape' | 'allowlist' | 'allow' | 'strip';
+export type MdHtmlPolicy =
+  'escape' | 'strip' | 'sanitize' | 'allowlist' | 'allow';
 
 export interface MdRenderOptions {
   html?: MdHtmlPolicy;
@@ -44,6 +45,11 @@ export interface MdRenderOptions {
     info: string,
   ) => string | undefined;
   report?: MdSanitizeReport;
+  /** Extra tags and attributes the sanitize policy keeps; script, style and on* attributes never survive. */
+  allowlist?: {
+    tags?: readonly string[];
+    attributes?: Readonly<Record<string, readonly string[]>>;
+  };
   /** Render frontmatter and footnote definitions too (rich editing keeps every line). */
   keepAll?: boolean;
 }
@@ -68,6 +74,7 @@ interface Ctx {
   footOrder: string[];
   footRefs: Map<string, number>;
   defs: Extract<MdBlock, { t: 'footdef' }>[];
+  cur?: { line: number; raw: string; cursor: number };
   report: MdSanitizeReport;
 }
 
@@ -152,6 +159,7 @@ export function mdRenderDoc(
       removedTags: [],
       removedAttributes: [],
       blockedUrls: [],
+      removed: [],
     },
   };
   let html = blocks(
@@ -190,8 +198,10 @@ export function mdRenderDoc(
     }
     html += `<section class="footnotes" role="doc-endnotes" aria-label="${mdEscape(fn.sectionLabel)}"><hr><ol>${items}</ol></section>`;
   }
-  if (opts.html === 'allowlist')
-    html = mdSanitizeHtml(html, RENDERED, ctx.report);
+  if (isSanitizing(opts.html)) {
+    ctx.report.at = undefined;
+    html = mdSanitizeHtml(html, renderedList(opts), ctx.report);
+  }
   return { html, doc, headings: ctx.headings, footnotes };
 }
 
@@ -210,6 +220,9 @@ function block(b: MdBlock, ctx: Ctx, tight: boolean): string {
 
 function blockHtml(b: MdBlock, ctx: Ctx, tight: boolean): string {
   const at = attrLine(b, ctx);
+  if (b.t === 'paragraph' || b.t === 'heading')
+    ctx.cur = { line: b.line, raw: b.raw, cursor: 0 };
+  else if (b.t !== 'html') ctx.cur = undefined;
   switch (b.t) {
     case 'heading': {
       const text = plainOf(b.c);
@@ -285,6 +298,7 @@ function blockHtml(b: MdBlock, ctx: Ctx, tight: boolean): string {
     case 'hr':
       return `<hr${at}>`;
     case 'html':
+      ctx.report.at = { line: b.line + 1, column: 1 };
       return htmlBlock(b.v, ctx);
     case 'math':
       return `<div class="math math-display"${at} data-math>${mdEscape(b.v)}</div>`;
@@ -303,12 +317,60 @@ function blockHtml(b: MdBlock, ctx: Ctx, tight: boolean): string {
   }
 }
 
+const isSanitizing = (policy: MdHtmlPolicy | undefined): boolean =>
+  policy === 'sanitize' || policy === 'allowlist';
+
+/** The default allowlist extended with the host's tags and attributes. */
+function userList(opts: MdRenderOptions): {
+  tags: readonly string[];
+  attributes: Record<string, readonly string[]>;
+} {
+  const attributes: Record<string, readonly string[]> = {
+    ...mdSafeAttributes,
+  };
+  for (const [k, v] of Object.entries(opts.allowlist?.attributes ?? {}))
+    attributes[k] = [...(attributes[k] ?? []), ...v];
+  return {
+    tags: [...mdSafeTags, ...(opts.allowlist?.tags ?? [])],
+    attributes,
+  };
+}
+
+function renderedList(opts: MdRenderOptions): {
+  tags: readonly string[];
+  attributes: Record<string, readonly string[]>;
+} {
+  const user = userList(opts);
+  const attributes: Record<string, readonly string[]> = {
+    ...RENDERED.attributes,
+  };
+  for (const [k, v] of Object.entries(user.attributes))
+    attributes[k] = [...new Set([...(attributes[k] ?? []), ...v])];
+  return { tags: [...new Set([...RENDERED.tags, ...user.tags])], attributes };
+}
+
+/** Records where in the source the inline markup being sanitised starts. */
+function locate(ctx: Ctx, text: string): void {
+  const cur = ctx.cur;
+  if (!cur) return;
+  const idx = cur.raw.indexOf(text, cur.cursor);
+  const at = idx < 0 ? cur.cursor : idx;
+  if (idx >= 0) cur.cursor = idx + text.length;
+  const before = cur.raw.slice(0, at);
+  const nl = before.lastIndexOf('\n');
+  ctx.report.at = {
+    line: cur.line + 1 + (before.match(/\n/g)?.length ?? 0),
+    column: at - nl,
+  };
+}
+
 function htmlBlock(raw: string, ctx: Ctx): string {
   switch (ctx.opts.html ?? 'escape') {
     case 'allow':
       return raw;
+    case 'sanitize':
     case 'allowlist':
-      return mdSanitizeHtml(raw, {}, ctx.report);
+      return mdSanitizeHtml(raw, userList(ctx.opts), ctx.report);
     case 'strip':
       return '';
     default:
@@ -357,8 +419,10 @@ function inline(n: MdInline, ctx: Ctx): string {
       switch (ctx.opts.html ?? 'escape') {
         case 'allow':
           return n.v;
+        case 'sanitize':
         case 'allowlist':
-          return mdSanitizeTag(n.v, {}, ctx.report);
+          locate(ctx, n.v);
+          return mdSanitizeTag(n.v, userList(ctx.opts), ctx.report);
         case 'strip':
           return '';
         default:

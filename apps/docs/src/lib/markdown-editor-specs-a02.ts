@@ -211,4 +211,33 @@ export const markdownSpecsA02: Record<string, MarkdownSpec> = {
       events: ['war-dialectchange'],
     },
   ],
+  'MARK-A02-F09': [
+    'Raw HTML Policy',
+    "'escape' shows the tags as text, and 'strip' removes them. 'sanitize' keeps the allowlisted tags and drops dangerous ones, logging each removal. 'allow' shows a prominent warning banner in the demo.",
+    {
+      value:
+        'Inline <b onclick="alert(1)">bold</b> and <script>bad()</script>.\n\n<div class="box" onmouseover="x()">\n<a href="javascript:alert(1)">link</a>\n</div>\n',
+      props: { mode: 'split' },
+      actions: {
+        escape: (e) => {
+          e.htmlPolicy = 'escape';
+        },
+        strip: (e) => {
+          e.htmlPolicy = 'strip';
+        },
+        sanitize: (e) => {
+          e.htmlPolicy = 'sanitize';
+        },
+        'sanitize + mark': (e) => {
+          e.htmlPolicy = 'sanitize';
+          e.htmlAllowlist = { tags: ['mark'] };
+        },
+        'allow (unsafe)': (e) => {
+          e.sanitize = false;
+          e.htmlPolicy = 'allow';
+        },
+      },
+      events: ['war-htmlsanitized'],
+    },
+  ],
 };

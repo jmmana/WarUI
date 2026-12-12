@@ -408,3 +408,66 @@ test('MARK-A02-F08 extensions resolve as preset, then overrides, then options; s
   await el.updateComplete;
   expect(same).toHaveLength(0);
 });
+
+test('MARK-A02-F09 the html policy escapes by default and sanitize removes unsafe markup with source positions', async () => {
+  const src =
+    'Intro <b onclick="x()">bold</b> and <script>bad()</script> done.\n\n<div class="k" onmouseover="y()">\n<a href="javascript:alert(1)">js</a>\n<img src="data:text/html;base64,AAA">\n</div>\n\n- item\n\n  <style>p{}</style>\n\n<span unclosed\n';
+  const el = await mdMake({ defaultValue: src });
+  expect(el.htmlPolicy).toBe('escape');
+  let html = el.getHtml();
+  expect(html).toContain('&lt;b onclick');
+  expect(html).not.toContain('<b ');
+  expect(html).toContain('&lt;div class');
+  el.htmlPolicy = 'strip';
+  await el.updateComplete;
+  html = el.getHtml();
+  expect(html).not.toContain('onclick');
+  expect(html).not.toContain('<div');
+  expect(html).toContain('Intro bold and bad() done.');
+  const events = mdRecord(el, 'war-htmlsanitized');
+  el.htmlPolicy = 'sanitize';
+  el.htmlAllowlist = {
+    tags: ['script', 'style', 'mark'],
+    attributes: { b: ['onclick', 'title'], div: ['onmouseover', 'class'] },
+  };
+  el.mode = 'preview';
+  await el.updateComplete;
+  html = el.getHtml();
+  expect(html).toContain('<b>bold</b>');
+  expect(html).not.toContain('onclick');
+  expect(html).not.toContain('<script');
+  expect(html).not.toContain('<style');
+  expect(html).not.toContain('onmouseover');
+  expect(html).toContain('<div class="k">');
+  expect(html).not.toContain('javascript:');
+  expect(html).not.toContain('data:text/html');
+  expect(html).toContain('bad()');
+  expect(events.length).toBeGreaterThan(0);
+  const removed = events.at(-1)!.detail['removed'] as {
+    kind: string;
+    name: string;
+    line: number;
+    column: number;
+  }[];
+  const find = (name: string) => removed.find((r) => r.name === name)!;
+  expect(find('script')).toMatchObject({ kind: 'tag', line: 1 });
+  expect(find('script').column).toBe(
+    src.split('\n')[0]!.indexOf('<script') + 1,
+  );
+  expect(find('b[onclick]')).toMatchObject({ kind: 'attribute', line: 1 });
+  expect(find('div[onmouseover]')).toMatchObject({
+    kind: 'attribute',
+    line: 3,
+  });
+  expect(
+    removed.some((r) => r.kind === 'url' && r.name.startsWith('javascript')),
+  ).toBe(true);
+  expect(removed.some((r) => r.name === 'style')).toBe(true);
+  el.htmlPolicy = 'allow';
+  el.sanitize = false;
+  await el.updateComplete;
+  expect(el.getHtml()).toContain('<script>bad()</script>');
+  el.sanitize = true;
+  await el.updateComplete;
+  expect(el.getHtml()).not.toContain('<script');
+});

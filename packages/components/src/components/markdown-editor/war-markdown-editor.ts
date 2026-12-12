@@ -26,7 +26,12 @@ import {
   mdExtensionRequires,
   mdPresetName,
 } from './md-parse.js';
-import { mdDefaultProtocols, mdEscape } from './md-sanitize.js';
+import {
+  mdDefaultProtocols,
+  mdEscape,
+  type MdRemoval,
+  type MdSanitizeReport,
+} from './md-sanitize.js';
 import {
   mdRenderDoc,
   type MdRendered,
@@ -52,6 +57,10 @@ export type WarMarkdownEditorSplitOrientation =
   'horizontal' | 'vertical' | 'auto';
 export type WarMarkdownEditorLayout = 'side' | 'stacked' | 'tabs';
 export type WarMarkdownEditorHtmlPolicy = MdHtmlPolicy;
+export type WarMarkdownEditorHtmlAllowlist = NonNullable<
+  MdRenderOptions['allowlist']
+>;
+export type WarMarkdownEditorHtmlRemoval = MdRemoval;
 export type WarMarkdownEditorDialectPreset = MdPreset;
 export type WarMarkdownEditorDialect = MdDialect;
 export type WarMarkdownEditorExtensionName = MdExtensionName;
@@ -167,6 +176,7 @@ const isMac = (): boolean =>
  * @fires {CustomEvent} war-dialectchange - The dialect preset or extension overrides changed (detail: preset, extensions, enabled, previous).
  * @fires {CustomEvent} war-tasktoggle - A task checkbox was toggled (detail: line, checked, text).
  * @fires {CustomEvent} war-linkcreate - A bare URL, www host or email address became a link (detail: href, text, kind).
+ * @fires {CustomEvent} war-htmlsanitized - The preview removed unsafe HTML (detail: removed, each with kind, name, line and column).
  * @fires {CustomEvent} war-previewrender - The preview was rendered (detail: duration and block stats).
  * @fires {CustomEvent} war-linkclick - Cancelable; a link in the preview was activated.
  * @fires {CustomEvent} war-editattempt - An edit was refused because the editor is read-only.
@@ -217,6 +227,7 @@ export class WarMarkdownEditor extends WarElement {
     dialectOptions: { attribute: false },
     extensions: { attribute: false },
     htmlPolicy: { attribute: 'html-policy' },
+    htmlAllowlist: { attribute: false },
     sanitize: { type: Boolean },
     linkBase: { attribute: 'link-base' },
     linkTarget: { attribute: 'link-target' },
@@ -278,6 +289,8 @@ export class WarMarkdownEditor extends WarElement {
   /** Per-extension switches and options applied on top of the preset. */
   declare extensions: WarMarkdownEditorExtensions | undefined;
   declare htmlPolicy: WarMarkdownEditorHtmlPolicy;
+  /** Extra tags and attributes kept by the sanitize policy; script, style and on* attributes never survive. */
+  declare htmlAllowlist: WarMarkdownEditorHtmlAllowlist | undefined;
   declare sanitize: boolean;
   declare linkBase: string;
   /** The target attribute of external links, for example _blank. */
@@ -371,6 +384,7 @@ export class WarMarkdownEditor extends WarElement {
     this.dialectOptions = undefined;
     this.extensions = undefined;
     this.htmlPolicy = 'escape';
+    this.htmlAllowlist = undefined;
     this.sanitize = true;
     this.linkBase = '';
     this.linkTarget = '';
@@ -1696,10 +1710,10 @@ export class WarMarkdownEditor extends WarElement {
 
   // ------------------------------------------------------------ preview
 
-  #renderOptions(lines = true): MdRenderOptions {
+  #renderOptions(lines = true, report?: MdSanitizeReport): MdRenderOptions {
     const policy: MdHtmlPolicy =
       this.htmlPolicy === 'allow' && this.sanitize
-        ? 'allowlist'
+        ? 'sanitize'
         : this.htmlPolicy;
     const schemes = this.parsed.dialect.options.autolinks.protocols
       .map((p) => `${p.replace(/:$/, '').toLowerCase()}:`)
@@ -1710,6 +1724,8 @@ export class WarMarkdownEditor extends WarElement {
       baseUrl: this.linkBase || undefined,
       linkTarget: this.linkTarget || undefined,
       linkRel: this.linkRel,
+      allowlist: this.htmlAllowlist,
+      report,
       protocols: [...new Set([...mdDefaultProtocols, ...schemes])],
     };
   }
@@ -1720,7 +1736,7 @@ export class WarMarkdownEditor extends WarElement {
       this.#previewTextRendered = undefined;
       return;
     }
-    const key = `${this.#dialectKey()}|${this.htmlPolicy}|${this.sanitize}|${this.linkBase}|${this.linkTarget}|${this.linkRel}|${this.dir}`;
+    const key = `${this.#dialectKey()}|${this.htmlPolicy}|${JSON.stringify(this.htmlAllowlist ?? {})}|${this.sanitize}|${this.linkBase}|${this.linkTarget}|${this.linkRel}|${this.dir}`;
     const text = this.text;
     const dirty =
       this.#previewTextRendered !== text ||
@@ -1760,12 +1776,20 @@ export class WarMarkdownEditor extends WarElement {
     clearTimeout(this.#previewTimer);
     const text = this.text;
     const doc = this.parsed;
-    const out = mdRenderDoc(doc, this.#renderOptions());
+    const report: MdSanitizeReport = {
+      removedTags: [],
+      removedAttributes: [],
+      blockedUrls: [],
+      removed: [],
+    };
+    const out = mdRenderDoc(doc, this.#renderOptions(true, report));
+    if (report.removed?.length)
+      this.emit('htmlsanitized', { removed: [...report.removed] });
     const stats = this.#patch(host, out.html, this.incrementalPreview);
     if (this.dir === 'auto')
       for (const c of host.children) c.setAttribute('dir', 'auto');
     this.#previewTextRendered = text;
-    this.#previewKey = `${this.#dialectKey()}|${this.htmlPolicy}|${this.sanitize}|${this.linkBase}|${this.linkTarget}|${this.linkRel}|${this.dir}`;
+    this.#previewKey = `${this.#dialectKey()}|${this.htmlPolicy}|${JSON.stringify(this.htmlAllowlist ?? {})}|${this.sanitize}|${this.linkBase}|${this.linkTarget}|${this.linkRel}|${this.dir}`;
     this.#setStale(false);
     const durationMs =
       typeof performance !== 'undefined' ? performance.now() - t0 : 0;
