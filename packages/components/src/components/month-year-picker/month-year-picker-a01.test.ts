@@ -443,4 +443,52 @@ describe('WarMonthYearPicker A01 — Core Selection Modes', () => {
     expect(el.setMode('fiscal')).toBe(true);
     expect(warnSpy).toHaveBeenCalled();
   });
+
+  it('MONT-A01-F12 Value conversion strategy on mode switch', async () => {
+    const el = await make({
+      defaultMode: 'month-year',
+      defaultValue: { mode: 'month-year', year: 2025, month: 5 },
+      modeSwitchValueStrategy: 'convert',
+    });
+    // Finer -> coarser: May 2025 -> Q2 2025 -> H1 2025 -> 2025
+    el.setMode('quarter');
+    expect(el.getValue()?.key).toBe('2025-Q2');
+    el.setMode('half-year');
+    expect(el.getValue()?.key).toBe('2025-H1');
+    el.setMode('year');
+    expect(el.getValue()?.key).toBe('2025');
+
+    // Coarser -> finer: 2025 -> Jan 2025 -> Q1 2025
+    el.setMode('month-year');
+    expect(el.getValue()?.key).toBe('2025-01');
+    el.setMode('quarter');
+    expect(el.getValue()?.key).toBe('2025-Q1');
+
+    // Into month drops year; from month uses viewYear
+    el.setMode('month');
+    expect(el.getValue()?.key).toBe('M01');
+    expect('year' in (el.getValue() ?? {})).toBe(false);
+    el.viewYear = 2027;
+    el.setMode('month-year');
+    expect(el.getValue()?.key).toBe('2027-01');
+
+    // 'clear' emits valueChange(null) after modeChange
+    const order: string[] = [];
+    el.modeSwitchValueStrategy = 'clear';
+    el.addEventListener('war-mode-change', () => order.push('mode'));
+    el.addEventListener('war-value-change', (e) => {
+      const val = (e as CustomEvent<{ value: WarMonthYearPickerValue | null }>).detail.value;
+      order.push(`value:${val === null ? 'null' : val.key}`);
+    });
+    el.setMode('quarter');
+    expect(order).toEqual(['mode', 'value:null']);
+    expect(el.getValue()).toBeNull();
+
+    // 'keep-pending' emits no valueChange until user selects
+    el.selectPeriod({ mode: 'quarter', year: 2025, quarter: 2 });
+    const countBefore = order.length;
+    el.modeSwitchValueStrategy = 'keep-pending';
+    el.setMode('month-year');
+    expect(order.slice(countBefore)).toEqual(['mode']);
+  });
 });
