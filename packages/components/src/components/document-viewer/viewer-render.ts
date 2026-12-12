@@ -33,6 +33,8 @@ export interface RenderSettings {
   imageSmoothing: boolean;
   imageSmoothingQuality: 'low' | 'medium' | 'high';
   respectInterpolateFlag: boolean;
+  pageBackground: string;
+  pageBorder: boolean;
 }
 
 /** What the renderer needs from the component. */
@@ -162,6 +164,37 @@ export class WarDocumentViewerRenderer {
       element.dataset['sized'] = 'true';
     }
     element.style.setProperty('--war-zoom', String(zoom));
+    this.#style(frame);
+  }
+
+  #style(frame: PageFrame): void {
+    const { pageBackground, pageBorder } = this.#host.settings();
+    const el = frame.element;
+    const kind =
+      pageBackground === 'transparent'
+        ? 'transparent'
+        : !pageBackground || pageBackground === 'paper'
+          ? 'paper'
+          : 'custom';
+    el.dataset['background'] = kind;
+    if (kind === 'custom')
+      el.style.setProperty('--war-page-background', pageBackground);
+    else el.style.removeProperty('--war-page-background');
+    el.dataset['border'] = pageBorder === false ? 'off' : 'on';
+  }
+
+  /** Applies background and border to every page and renders the pages again. */
+  async restyle(): Promise<void> {
+    for (const frame of this.frames) this.#style(frame);
+    await this.refresh({ canvas: true });
+  }
+
+  #background(frame: PageFrame): string | null {
+    const kind = frame.element.dataset['background'];
+    if (kind === 'transparent') return null;
+    if (kind === 'custom')
+      return frame.element.style.getPropertyValue('--war-page-background');
+    return 'paper';
   }
 
   #layer(frame: PageFrame, name: string): HTMLElement {
@@ -318,6 +351,7 @@ export class WarDocumentViewerRenderer {
         signal,
         region: { x: 0, y: 0, width: page.width, height: page.height },
         smoothing: ctx.imageSmoothingEnabled,
+        background: this.#background(frame),
         applySmoothing: apply,
         fonts: [],
         fontFor: (name) => name,

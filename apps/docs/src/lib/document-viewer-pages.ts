@@ -22,9 +22,10 @@ export function demoPagesDecoder(
               smoothing: boolean;
             }) => {
               c.ctx.imageSmoothingEnabled = c.smoothing;
-              c.ctx.fillStyle = 'rgba(0, 0, 0, 0.06)';
+              c.ctx.fillStyle = 'CanvasText';
+              c.ctx.globalAlpha = 0.06;
               c.ctx.fillRect(0, 0, width, height);
-              c.ctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
+              c.ctx.globalAlpha = 0.8;
               c.ctx.font = '16px sans-serif';
               c.ctx.fillText(`Page ${index + 1} of ${pageCount}`, 20, 40);
             },

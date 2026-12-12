@@ -142,4 +142,40 @@ export const documentViewerSpecsA03: Record<string, DocumentViewerSpec> = {
         `smoothing ${String(e['imageSmoothing'])} | quality ${String(e['imageSmoothingQuality'])} | respect flag ${String(e['respectInterpolateFlag'])}`,
     },
   ],
+  'DOCU-A03-F06': [
+    'Page background and paper color',
+    'Transparent mode reveals the checkerboard through empty page regions. A custom color fills the page area only, not the gutter between pages.',
+    {
+      props: { decoders: [demoPagesDecoder({ pages: 2 })] },
+      open: 'sample.pdf',
+      actions: {
+        Paper: (e) => {
+          e['pageBackground'] = 'paper';
+        },
+        Transparent: (e) => {
+          e['pageBackground'] = 'transparent';
+        },
+        'Custom colour': (e) => {
+          e['pageBackground'] = 'color-mix(in srgb, Highlight 35%, Canvas)';
+        },
+        'Toggle border': (e) => {
+          e['pageBorder'] = !e['pageBorder'];
+        },
+        'Toggle checkerboard': (e) => {
+          const id = 'war-doc-checker';
+          const doc = e.ownerDocument;
+          if (!doc.getElementById(id)) {
+            const style = doc.createElement('style');
+            style.id = id;
+            style.textContent =
+              'war-document-viewer[data-checker]::part(pages) { background: repeating-conic-gradient(color-mix(in srgb, CanvasText 15%, Canvas) 0 25%, Canvas 0 50%) 0 0 / 16px 16px; }';
+            doc.head.append(style);
+          }
+          e.toggleAttribute('data-checker');
+        },
+      },
+      state: (e) =>
+        `background ${String(e['pageBackground'])} | border ${String(e['pageBorder'])}`,
+    },
+  ],
 };

@@ -200,6 +200,8 @@ export class WarDocumentViewer extends WarElement {
     },
     prefetchPages: { type: Number, attribute: 'prefetch-pages' },
     zoom: { type: Number },
+    pageBackground: { attribute: 'page-background' },
+    pageBorder: { type: Boolean, attribute: 'page-border' },
     imageSmoothing: { type: Boolean, attribute: 'image-smoothing' },
     imageSmoothingQuality: { attribute: 'image-smoothing-quality' },
     respectInterpolateFlag: {
@@ -332,6 +334,10 @@ export class WarDocumentViewer extends WarElement {
   declare prefetchPages: number;
   /** Page scale: CSS size of a page is its size in page units times zoom. */
   declare zoom: number;
+  /** What lies under the page content: `paper` (the theme paper colour), `transparent` or any CSS colour. */
+  declare pageBackground: string;
+  /** Draws a thin border around each page. */
+  declare pageBorder: boolean;
   /** Interpolate scaled raster images; turn off to keep pixel art and barcodes crisp. */
   declare imageSmoothing: boolean;
   /** Interpolation quality where the browser supports it. */
@@ -430,6 +436,8 @@ export class WarDocumentViewer extends WarElement {
       prefetchPages: this.prefetchPages,
       pixelRatio: this.pixelRatio ?? 'auto',
       maxCanvasPixels: this.maxCanvasPixels,
+      pageBackground: this.pageBackground ?? 'paper',
+      pageBorder: this.pageBorder !== false,
       imageSmoothing: this.imageSmoothing !== false,
       imageSmoothingQuality: this.imageSmoothingQuality ?? 'low',
       respectInterpolateFlag: this.respectInterpolateFlag !== false,
@@ -494,6 +502,8 @@ export class WarDocumentViewer extends WarElement {
     this.maxConcurrentRequests = 4;
     this.prefetchPages = 2;
     this.zoom = 1;
+    this.pageBackground = 'paper';
+    this.pageBorder = true;
     this.imageSmoothing = true;
     this.imageSmoothingQuality = 'low';
     this.respectInterpolateFlag = true;
@@ -567,6 +577,12 @@ export class WarDocumentViewer extends WarElement {
       )
     )
       void this.#renderer.refresh({ canvas: true });
+    if (
+      (changed.has('pageBackground') &&
+        changed.get('pageBackground') !== undefined) ||
+      (changed.has('pageBorder') && changed.get('pageBorder') !== undefined)
+    )
+      void this.#renderer.restyle();
     if (changed.has('pixelRatio') && changed.get('pixelRatio') !== undefined)
       void this.#renderer.refresh({ canvas: true });
     if (changed.has('source') && this.source !== this.#lastSource) {

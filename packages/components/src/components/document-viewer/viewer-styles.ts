@@ -49,6 +49,22 @@ export const viewerStyles = css`
     margin: 0 auto var(--war-space-xs, 0.5rem);
     max-width: 100%;
   }
+  .page-frame[data-background='paper'] {
+    background: var(--war-color-paper, Canvas);
+  }
+  .page-frame[data-background='custom'] {
+    background: var(--war-page-background);
+  }
+  .page-frame[data-border='on'] {
+    border: var(--war-border-width, 1px) solid var(--war-color-border);
+    box-sizing: content-box;
+  }
+  @media (forced-colors: active) {
+    .page-frame[data-background] {
+      background: Canvas;
+      border-color: CanvasText;
+    }
+  }
   .page-frame[data-sized='true'] {
     width: var(--war-page-width);
     height: var(--war-page-height);

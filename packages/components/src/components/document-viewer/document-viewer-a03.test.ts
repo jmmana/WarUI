@@ -385,3 +385,52 @@ test('DOCU-A03-F05 browsers without imageSmoothingQuality only get the on/off sw
   const flat = await openPages([{}], { imageSmoothing: false });
   expect(flat.getPageElement(1)!.dataset['smoothing']).toBe('off');
 });
+
+test('DOCU-A03-F06 paper, transparent and custom backgrounds sit under the content and the canvas stays unfilled', async () => {
+  const fake = fakeCanvas();
+  const seen: (string | null)[] = [];
+  const page = {
+    width: 50,
+    height: 50,
+    paint: (c: WarDocumentViewerPaintContext) => void seen.push(c.background),
+  };
+  const el = await openPages([page, richPage]);
+  const frame = el.getPageElement(1)!;
+  expect(frame.dataset['background']).toBe('paper');
+  expect(frame.dataset['border']).toBe('on');
+  el.pageBackground = 'transparent';
+  await el.updateComplete;
+  await settle(0);
+  expect(frame.dataset['background']).toBe('transparent');
+  expect(seen.at(-1)).toBeNull();
+  expect(fake.contexts.at(-1)!.calls.some((c) => c[0] === 'fillRect')).toBe(
+    false,
+  );
+  expect(el.getPageElement(2)!.querySelector('.layer-text')!.textContent).toBe(
+    'HelloWorld',
+  );
+  el.pageBackground = 'color-mix(in srgb, currentColor 50%, transparent)';
+  await el.updateComplete;
+  await settle(0);
+  expect(frame.dataset['background']).toBe('custom');
+  expect(frame.style.getPropertyValue('--war-page-background')).toBe(
+    'color-mix(in srgb, currentColor 50%, transparent)',
+  );
+  expect(seen.at(-1)).toBe('color-mix(in srgb, currentColor 50%, transparent)');
+  const layers = [...frame.children].map(
+    (c) => (c as HTMLElement).dataset['layer'],
+  );
+  expect(layers[0]).toBe('canvas');
+  fake.restore();
+});
+
+test('DOCU-A03-F06 changing the background re-renders without reloading and the border can be removed', async () => {
+  const el = await openPages([richPage]);
+  const starts = collect(el, 'loadstart', 'pagerendered');
+  el.pageBackground = 'transparent';
+  el.pageBorder = false;
+  await el.updateComplete;
+  await settle(0);
+  expect(starts.map((e) => e.name)).toEqual(['pagerendered']);
+  expect(el.getPageElement(1)!.dataset['border']).toBe('off');
+});

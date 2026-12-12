@@ -82,6 +82,8 @@ export interface WarDocumentViewerPaintContext {
   /** The part of the page to paint when rendering a tile, in page units at zoom 1. */
   region: { x: number; y: number; width: number; height: number };
   smoothing: boolean;
+  /** The page background colour as the page shows it, or null when transparent. */
+  background: string | null;
   /** Sets the smoothing for one image draw; `interpolate` is the document's own hint. */
   applySmoothing(interpolate?: boolean): void;
   fonts: readonly WarDocumentViewerFontInfo[];
