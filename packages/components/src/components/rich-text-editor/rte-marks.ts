@@ -116,6 +116,7 @@ export function resolveKeymap(
   return out;
 }
 
+export type RichTextSizeUnit = 'px' | 'pt' | 'rem' | 'em';
 export interface RichTextMarkOption {
   /** HTML element used when serializing the mark. */
   outputTag?: string;
@@ -127,12 +128,21 @@ export interface RichTextMarkOption {
   palette?: readonly RichTextPaletteEntry[];
   /** For `highlight`: store and serialize a color (default true). */
   multicolor?: boolean;
-  /** For `textColor`: accept colors typed by the user (default true). */
+  /** For colors (default false) and `fontSize` (default true): accept typed values. */
   allowCustom?: boolean;
   /** For colors: how values are stored (default `hex`). */
   valueFormat?: RichTextColorFormat;
   /** For `fontFamily`: what happens to pasted families that are not in the list (default `strip`). */
   pastePolicy?: 'strip' | 'map';
+  /** For `fontSize`: unit of the stored sizes (default `px`). */
+  unit?: RichTextSizeUnit;
+  /** For `fontSize`: the preset sizes in the configured unit. */
+  presets?: readonly number[];
+  /** For `fontSize`: smallest and largest accepted size. */
+  min?: number;
+  max?: number;
+  /** For `fontSize`: the size of unmarked text, the start of relative steps. */
+  baseSize?: number;
   /** For `fontFamily`: the allowed font stacks. */
   options?: readonly RichTextFontOption[];
 }
@@ -304,4 +314,45 @@ export function applyValueStyle(
 ): void {
   const prop = richTextValueCss[mark];
   if (prop && value && isSafeCssValue(value)) el.style.setProperty(prop, value);
+}
+
+const UNIT_PX: Record<RichTextSizeUnit, number> = {
+  px: 1,
+  pt: 4 / 3,
+  rem: 16,
+  em: 16,
+};
+export const richTextDefaultSizes: readonly number[] = [
+  10, 12, 14, 16, 18, 24, 32, 48,
+];
+export interface RichTextSizeConfig {
+  unit: RichTextSizeUnit;
+  presets: readonly number[];
+  min: number;
+  max: number;
+  base: number;
+}
+/** Parses a stored size such as `14px` and converts it to the configured unit. */
+export function parseSize(
+  value: string | undefined,
+  unit: RichTextSizeUnit,
+): number | null {
+  const m = /^(\d+(?:\.\d+)?)(px|pt|rem|em)$/.exec((value ?? '').trim());
+  if (!m) return null;
+  const n = (Number(m[1]) * UNIT_PX[m[2] as RichTextSizeUnit]) / UNIT_PX[unit];
+  return Math.round(n * 100) / 100;
+}
+/** The size after one step through the presets, or null when already at the end. */
+export function stepSize(
+  current: number,
+  dir: 1 | -1,
+  c: RichTextSizeConfig,
+): number | null {
+  const sorted = [...c.presets].sort((a, b) => a - b);
+  const next =
+    dir === 1
+      ? sorted.find((p) => p > current)
+      : [...sorted].reverse().find((p) => p < current);
+  if (next === undefined) return null;
+  return Math.min(c.max, Math.max(c.min, next));
 }

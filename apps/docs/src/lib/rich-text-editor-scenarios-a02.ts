@@ -252,4 +252,28 @@ export const richTextScenariosA02: Record<string, RichTextScenario> = {
     },
     state: html,
   },
+  'RICH-A02-F11': {
+    bare: true,
+    props: {
+      toolbar: ['fontSize'],
+      markOptions: { fontSize: { min: 8, max: 72 } },
+      defaultValue: paragraphs(
+        'A paragraph at the default size, with +/- buttons and presets.',
+      ),
+    },
+    actions: {
+      'Unit: px': options('fontSize', { unit: 'px' }),
+      'Unit: pt': options('fontSize', { unit: 'pt' }),
+      'Unit: rem': options('fontSize', {
+        unit: 'rem',
+        presets: [0.75, 1, 1.25, 1.5, 2],
+        min: 0.5,
+        max: 4,
+        baseSize: 1,
+      }),
+      'Allow custom input': options('fontSize', { allowCustom: true }),
+      'Presets only': options('fontSize', { allowCustom: false }),
+    },
+    state: html,
+  },
 };

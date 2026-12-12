@@ -7,6 +7,7 @@ import {
   tokensOf,
   type RichTextToken,
 } from './rte-doc.js';
+import { parseSize, stepSize, type RichTextSizeConfig } from './rte-marks.js';
 import {
   attrStr,
   type RichTextMark,
@@ -763,7 +764,37 @@ export type RichTextCommandMap = Record<
   string,
   (state: RichTextState, ...args: never[]) => RichTextTransaction | null
 >;
+/** Moves the font size of every text run one preset up or down, each from its own size. */
+export function stepFontSize(
+  state: RichTextState,
+  dir: 1 | -1,
+  config: RichTextSizeConfig,
+): RichTextTransaction | null {
+  if (!state.schema.hasMark('fontSize')) return null;
+  const stepMarks = (
+    marks: readonly RichTextMark[] | undefined,
+  ): RichTextMark[] => {
+    const own = marks?.find((m) => m.type === 'fontSize');
+    const current =
+      parseSize(attrStr(own?.attrs?.['size']), config.unit) ?? config.base;
+    const next = stepSize(current, dir, config);
+    if (next === null) return [...(marks ?? [])];
+    return addMarkTo(state.schema, marks, {
+      type: 'fontSize',
+      attrs: { size: `${next}${config.unit}` },
+    });
+  };
+  const { from, to } = selRange(state.selection, state.doc);
+  if (from === to)
+    return state.tr.setStoredMarks(stepMarks(activeMarks(state)));
+  return mapRangeMarks(state, from, to, (marks, parent) =>
+    state.schema.allowsMark(parent, 'fontSize')
+      ? stepMarks(marks)
+      : (marks ?? []),
+  );
+}
 export const richTextCommands: RichTextCommandMap = {
+  stepFontSize,
   toggleMark,
   setMark: addMark,
   unsetMark: removeMark,

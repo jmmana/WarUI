@@ -61,6 +61,9 @@ import {
   resolveTags,
   richTextToolbarLabels,
   normalizeColor,
+  parseSize,
+  richTextDefaultSizes,
+  type RichTextSizeConfig,
   richTextDefaultFonts,
   richTextDefaultHighlightPalette,
   richTextDefaultTextPalette,
@@ -133,6 +136,7 @@ const MARK_COMMANDS = new Set([
  * @fires {CustomEvent} war-compositionend - An IME composition ended.
  * @fires {CustomEvent} war-attributeerror - A node attribute was invalid.
  * @fires {CustomEvent} war-error - The editor could not load or apply something.
+ * @fires {CustomEvent} war-markadjusted - A typed value was limited to the allowed range; detail has the mark, requested and applied value.
  * @fires {CustomEvent} war-markrejected - A mark change was refused; detail has the mark, value and reason.
  * @csspart frame - The bordered frame.
  * @csspart surface - The editable surface.
@@ -208,6 +212,7 @@ export class WarRichTextEditor extends WarElement {
     onLossyConversion: { attribute: false },
     onEditorError: { attribute: false },
     onMarkRejected: { attribute: false },
+    onMarkAdjusted: { attribute: false },
   };
 
   /** Controlled document. When set, the host owns the content and receives changes through onValueChange. */
@@ -261,6 +266,8 @@ export class WarRichTextEditor extends WarElement {
   declare keymap: Record<string, string | false> | undefined;
   /** Per-mark options such as the HTML tag used when serializing. */
   declare markOptions: WarRichTextEditorMarkOptions | undefined;
+  /** Called when a typed value was limited to the allowed range. */
+  declare onMarkAdjusted: ((detail: Meta) => void) | undefined;
   /** Called when a mark change is refused, with the mark, value and reason. */
   declare onMarkRejected: ((detail: Meta) => void) | undefined;
   /** Platform used to resolve the Mod key; detected from the browser when omitted. */
@@ -369,6 +376,7 @@ export class WarRichTextEditor extends WarElement {
     this.markOptions = undefined;
     this.platform = undefined;
     this.onMarkRejected = undefined;
+    this.onMarkAdjusted = undefined;
     this.pasteAsPlainText = false;
     this.stripUnknownMarks = true;
     this.plainTextNewlines = 'paragraph';
@@ -481,6 +489,144 @@ export class WarRichTextEditor extends WarElement {
       fontStacks: this.#valueEntries('fontFamily').map((e) => e.value),
       fontPolicy: this.markOptions?.['fontFamily']?.pastePolicy ?? 'strip',
     };
+  }
+  #sizeConfig(): RichTextSizeConfig {
+    const o = this.markOptions?.['fontSize'];
+    const presets = o?.presets?.length ? o.presets : richTextDefaultSizes;
+    return {
+      unit: o?.unit ?? 'px',
+      presets,
+      min: o?.min ?? Math.min(8, ...presets),
+      max: o?.max ?? Math.max(96, ...presets),
+      base: o?.baseSize ?? 16,
+    };
+  }
+  /** Moves every selected run to the next larger preset, each from its own size. */
+  increaseFontSize(): boolean {
+    return this.core.run('stepFontSize', 1, this.#sizeConfig());
+  }
+  /** Moves every selected run to the next smaller preset, each from its own size. */
+  decreaseFontSize(): boolean {
+    return this.core.run('stepFontSize', -1, this.#sizeConfig());
+  }
+  /** Applies a typed or preset size, clamped to the configured range. */
+  #applySize(raw: string, user = true): boolean {
+    this.#valueMessage = '';
+    const c = this.#sizeConfig();
+    const text = raw.trim();
+    if (text === '') {
+      const ok = this.core.runAsUser('unsetMark', 'fontSize');
+      this.requestUpdate();
+      return ok;
+    }
+    const n = /^\d+(\.\d{1,2})?$/.test(text)
+      ? Number(text)
+      : parseSize(text, c.unit);
+    if (n === null || !Number.isFinite(n) || n <= 0) {
+      this.#valueMessage = 'Invalid value for font size';
+      this.#fire(
+        'markrejected',
+        { mark: 'fontSize', value: raw, reason: 'invalid' },
+        'onMarkRejected',
+      );
+      this.requestUpdate();
+      return false;
+    }
+    const size = Math.min(c.max, Math.max(c.min, n));
+    if (size !== n) {
+      this.#valueMessage = `Size limited to ${size}${c.unit} (allowed ${c.min} to ${c.max})`;
+      this.#fire(
+        'markadjusted',
+        { mark: 'fontSize', requested: n, applied: size },
+        'onMarkAdjusted',
+      );
+    }
+    const attrs = { size: `${size}${c.unit}` };
+    const ok = user
+      ? this.core.runAsUser('setMark', 'fontSize', attrs)
+      : this.core.run('setMark', 'fontSize', attrs);
+    this.requestUpdate();
+    return ok;
+  }
+  #renderSize(editable: boolean): WarRichTextEditorTemplateResult {
+    const c = this.#sizeConfig();
+    const st = this.#valueState('fontSize');
+    const allowCustom = this.markOptions?.['fontSize']?.allowCustom !== false;
+    const step = (dir: 1 | -1) => (): void => {
+      this.core.runAsUser('stepFontSize', dir, c);
+      this.#surface?.focus();
+    };
+    return html`<span class="split" part="toolbar-split">
+      <button
+        type="button"
+        part="toolbar-button"
+        data-command="decreaseFontSize"
+        aria-label="Decrease font size"
+        ?disabled=${!editable}
+        @mousedown=${(e: Event) => e.preventDefault()}
+        @click=${step(-1)}
+      >
+        A-
+      </button>
+      <select
+        part="toolbar-select"
+        data-command="fontSize"
+        aria-label="Font size"
+        data-current=${st.current || nothing}
+        ?disabled=${!editable}
+        @change=${(e: Event) => {
+          const v = (e.target as HTMLSelectElement).value;
+          if (v !== '__mixed') this.#applySize(v);
+          this.#surface?.focus();
+        }}
+      >
+        <option value="" ?selected=${!st.has && !st.mixed}>Default</option>
+        ${
+          st.mixed
+            ? html`<option value="__mixed" selected disabled>Mixed</option>`
+            : nothing
+        }
+        ${[...c.presets]
+          .sort((a, b) => a - b)
+          .map((p) => {
+            const v = `${p}${c.unit}`;
+            return html`<option
+              value=${v}
+              ?selected=${!st.mixed && st.current === v}
+            >
+              ${p}
+            </option>`;
+          })}
+      </select>
+      ${
+        allowCustom
+          ? html`<input
+              type="text"
+              inputmode="decimal"
+              part="toolbar-input"
+              data-command="fontSize-custom"
+              aria-label="Custom font size"
+              ?disabled=${!editable}
+              @change=${(e: Event) => {
+                const input = e.target as HTMLInputElement;
+                if (this.#applySize(input.value)) input.value = '';
+              }}
+            />`
+          : nothing
+      }
+      <button
+        type="button"
+        part="toolbar-button"
+        data-command="increaseFontSize"
+        aria-label="Increase font size"
+        ?disabled=${!editable}
+        @mousedown=${(e: Event) => e.preventDefault()}
+        @click=${step(1)}
+      >
+        A+
+      </button>
+      <span class="message" role="alert">${this.#valueMessage}</span>
+    </span>`;
   }
   #valueMessage = '';
   #valueEntries(mark: string): { label: string; value: string }[] {
@@ -625,6 +771,7 @@ export class WarRichTextEditor extends WarElement {
     >
       ${items.map((name) => {
         if (name === 'highlight') return this.#renderHighlight(editable);
+        if (name === 'fontSize') return this.#renderSize(editable);
         if (richTextValueAttr[name]) return this.#renderValue(name, editable);
         const isMark = MARK_COMMANDS.has(name);
         const state = isMark ? this.isMarkActive(name) : 'none';
@@ -1380,6 +1527,20 @@ export class WarRichTextEditor extends WarElement {
   ): Record<string, unknown> | undefined | null {
     const key = richTextValueAttr[name];
     if (!key) return attrs;
+    if (name === 'fontSize') {
+      const c = this.#sizeConfig();
+      const n = parseSize(attrStr(attrs?.[key]), c.unit);
+      if (n === null) {
+        this.#fire(
+          'markrejected',
+          { mark: name, value: attrs?.[key], reason: 'invalid' },
+          'onMarkRejected',
+        );
+        return null;
+      }
+      const size = Math.min(c.max, Math.max(c.min, n));
+      return { ...attrs, [key]: `${size}${c.unit}` };
+    }
     const raw = attrs?.[key];
     const value =
       typeof raw === 'string' ? this.#normalizeValue(name, raw) : null;

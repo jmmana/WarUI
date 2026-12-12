@@ -41,4 +41,8 @@ export const richTextSpecsA02: Record<string, RichTextSpec> = {
     'Font Family',
     "The selected text takes the chosen family. The dropdown label shows the current family, or 'Mixed' for a mixed selection.",
   ],
+  'RICH-A02-F11': [
+    'Font Size',
+    'Presets apply exactly. Custom values are clamped to min/max. The +/- buttons move to the next preset and step each part of a mixed selection relative to its own size.',
+  ],
 };

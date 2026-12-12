@@ -767,3 +767,122 @@ test('RICH-A02-F10 pasted font families outside the list are stripped or mapped,
   });
   expect(control(dflt, 'fontFamily').options.length).toBeGreaterThan(1);
 });
+
+const sizeDoc = doc({
+  type: 'paragraph',
+  content: [
+    { type: 'text', text: 'Small ' },
+    {
+      type: 'text',
+      text: 'Medium',
+      marks: [{ type: 'fontSize', attrs: { size: '18px' } }],
+    },
+    { type: 'text', text: ' Large ' },
+    {
+      type: 'text',
+      text: 'Big',
+      marks: [{ type: 'fontSize', attrs: { size: '48px' } }],
+    },
+  ],
+});
+const sizes = (el: WarRichTextEditor): string[] =>
+  (el.getValue().content![0]!.content ?? []).map(
+    (c) =>
+      (c.marks?.find((m) => m.type === 'fontSize')?.attrs?.['size'] as
+        string | undefined) ?? '',
+  );
+const typeSize = (el: WarRichTextEditor, value: string): void => {
+  const input = el.shadowRoot!.querySelector<HTMLInputElement>(
+    'input[data-command="fontSize-custom"]',
+  )!;
+  input.value = value;
+  input.dispatchEvent(new Event('change', { bubbles: true }));
+};
+
+test('RICH-A02-F11 font size applies presets exactly, clamps custom values and notifies', async () => {
+  const adjusted: unknown[] = [];
+  const el = await make({
+    defaultValue: sizeDoc,
+    toolbar: ['fontSize'],
+    markOptions: { fontSize: { min: 10, max: 60 } },
+    onMarkAdjusted: (d: unknown) => adjusted.push(d),
+  });
+  el.setSelection(1, 6);
+  choose(el, 'fontSize', '24px');
+  expect(sizes(el)[0]).toBe('24px');
+  typeSize(el, '200');
+  await el.updateComplete;
+  expect(sizes(el)[0]).toBe('60px');
+  expect(adjusted).toEqual([{ mark: 'fontSize', requested: 200, applied: 60 }]);
+  expect(el.shadowRoot!.querySelector('.message')!.textContent).toMatch(
+    /limited to 60px/,
+  );
+  typeSize(el, '2');
+  expect(sizes(el)[0]).toBe('10px');
+  typeSize(el, '12.5');
+  expect(sizes(el)[0]).toBe('12.5px');
+  // non-numeric input is rejected and nothing changes
+  const hash = el.hash;
+  typeSize(el, 'big');
+  await el.updateComplete;
+  expect(el.hash).toBe(hash);
+  expect(el.shadowRoot!.querySelector('.message')!.textContent).toMatch(
+    /invalid/i,
+  );
+  // "Default" removes the mark
+  choose(el, 'fontSize', '');
+  expect(sizes(el)[0]).toBe('');
+});
+
+test('RICH-A02-F11 increase and decrease step each run from its own size and stop at the ends', async () => {
+  const el = await make({
+    defaultValue: sizeDoc,
+    toolbar: ['fontSize'],
+  });
+  el.setSelection(1, 23);
+  el.increaseFontSize();
+  // unmarked text starts from the 16px base, marked text from its own size
+  expect(sizes(el)).toEqual(['18px', '24px', '18px', '48px']);
+  const kids = el.getValue().content![0]!.content!;
+  expect(kids.map((k) => k.text)).toEqual([
+    'Small ',
+    'Medium',
+    ' Large ',
+    'Big',
+  ]);
+  el.decreaseFontSize();
+  expect(sizes(el).slice(0, 3)).toEqual(['16px', '18px', '16px']);
+  // beyond the largest preset the size stays put
+  el.setSelection(20, 23);
+  el.increaseFontSize();
+  expect(sizes(el)[3]).toBe('48px');
+  // the toolbar buttons use the same command, and one undo restores the step
+  const before = el.hash;
+  el.setSelection(1, 7);
+  el.shadowRoot!.querySelector<HTMLButtonElement>(
+    'button[data-command="increaseFontSize"]',
+  )!.click();
+  expect(el.hash).not.toBe(before);
+  el.undo();
+  expect(el.hash).toBe(before);
+});
+
+test('RICH-A02-F11 sizes are stored in the configured unit', async () => {
+  const el = await make({
+    defaultValue: sizeDoc,
+    toolbar: ['fontSize'],
+    markOptions: { fontSize: { unit: 'pt', presets: [10, 12, 14] } },
+  });
+  el.setSelection(1, 6);
+  choose(el, 'fontSize', '12pt');
+  expect(sizes(el)[0]).toBe('12pt');
+  expect(el.toHTML()).toContain('font-size: 12pt');
+  // a size stored in px is converted before stepping: 18px is 13.5pt
+  el.setSelection(7, 13);
+  el.increaseFontSize();
+  expect(sizes(el)[2]).toBe('14pt');
+  expect(el.setMark('fontSize', { size: '20px' }, { from: 1, to: 6 })).toBe(
+    true,
+  );
+  expect(sizes(el)[0]).toBe('15pt');
+});
