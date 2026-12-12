@@ -1,4 +1,4 @@
-import { warButtonPrepareHydration } from '@warlockcode/warui/components/button/button-hydration.js';
+import { warButtonPrepareHydration } from '@warlockcode/warui/components/button/button-hydration';
 import { buttonExample, choice } from '../../lib/button-example.js';
 
 export default buttonExample(

@@ -1,7 +1,7 @@
 import {
   warButtonApplyProps,
   warButtonStableCallback,
-} from '@warlockcode/warui/components/button/button-performance.js';
+} from '@warlockcode/warui/components/button/button-performance';
 import {
   button,
   buttonExample,

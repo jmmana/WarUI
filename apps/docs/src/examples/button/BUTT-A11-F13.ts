@@ -1,4 +1,4 @@
-import { WarButtonIconRegistry } from '@warlockcode/warui/components/button/button-sprite.js';
+import { WarButtonIconRegistry } from '@warlockcode/warui/components/button/button-sprite';
 import {
   button,
   buttonExample,

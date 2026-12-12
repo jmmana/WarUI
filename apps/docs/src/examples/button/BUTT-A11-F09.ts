@@ -1,7 +1,7 @@
 import {
   warButtonLite,
   warButtonLiteCss,
-} from '@warlockcode/warui/components/button/button-lite.js';
+} from '@warlockcode/warui/components/button/button-lite';
 import {
   button,
   buttonExample,

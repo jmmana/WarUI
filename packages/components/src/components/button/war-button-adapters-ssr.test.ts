@@ -101,8 +101,8 @@ test('A12-F14 stream yields placeholders first, then resolved replacements', asy
     true,
     true,
   ]);
-  expect(chunks[2].html).toContain('data-replace="war-button-1"');
-  expect(chunks[3].html).toContain('>B</war-button>');
+  expect(chunks[2]?.html).toContain('data-replace="war-button-1"');
+  expect(chunks[3]?.html).toContain('>B</war-button>');
 });
 
 test('A12-F15 islands hydrate by strategy', () => {

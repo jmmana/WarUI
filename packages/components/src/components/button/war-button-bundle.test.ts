@@ -56,7 +56,7 @@ test('A11-F04 budget report fails over budget and unknown modules', () => {
   const over = warButtonBudgetReport(manifest, [
     { module: 'core', gzip: 3001, brotli: 1 },
   ]);
-  expect(over[0].ok).toBe(false);
+  expect(over[0]?.ok).toBe(false);
   expect(
     warButtonBudgetChanges(manifest, { core: { gzip: 3100, brotli: 2700 } }),
   ).toEqual(['core']);
