@@ -117,7 +117,10 @@ export function publicTypeImport(element: ElementModel): string {
   );
   const componentTypes = [...new Set(source.match(componentTypePattern) ?? [])]
     // `nativeTypeImport` already brings the event map of native-typed elements.
-    .filter((name) => name !== `${prefix}Props` && name !== element.eventMap)
+    .filter(
+      (name) =>
+        name !== prefix && name !== `${prefix}Props` && name !== element.eventMap,
+    )
     .sort();
   // War code view option types are plain aliases of the core namespace; the components package re-exports them.
   if (prefix === 'WarCodeView') {
