@@ -45,6 +45,71 @@ type NativeElement = HTMLElement & {
   showMoveAll?: boolean;
   showMoveFiltered?: boolean;
   filterText?: string | Record<string, string> | undefined;
+  dragDrop?:
+    | { enabled?: boolean; pointer?: boolean; keyboardGrab?: boolean }
+    | undefined;
+  transferMode?: 'move' | 'copy';
+  reorderable?:
+    | boolean
+    | 'source'
+    | 'target'
+    | 'both'
+    | 'none'
+    | { source?: boolean; target?: boolean }
+    | undefined;
+  dropPosition?: 'at-pointer' | 'end';
+  showMoveButtons?: boolean;
+  moveButtons?:
+    { position?: 'side' | 'bottom'; showEdge?: boolean } | undefined;
+  dropIndicator?: 'line' | 'placeholder' | 'highlight';
+  renderDropIndicator?:
+    ((ctx: Record<string, unknown>) => TemplateResult | string) | undefined;
+  multiDrag?: boolean;
+  dragBadge?: boolean | { format?: (count: number) => string } | undefined;
+  dragHandle?: boolean;
+  renderDragPreview?:
+    | ((ctx: { count: number; label: string }) => TemplateResult | string)
+    | undefined;
+  autoScroll?: boolean | { edgeSize?: number; maxSpeed?: number } | undefined;
+  dragThreshold?: number;
+  cancelOnEscape?: boolean;
+  revertAnimation?: boolean;
+  keyboardDrag?: { enabled?: boolean; grabKey?: string } | undefined;
+  announcements?:
+    | Record<
+        string,
+        string | ((vars: Record<string, string | number>) => string)
+      >
+    | undefined;
+  touch?:
+    | { activationDelay?: number; tolerance?: number; haptics?: boolean }
+    | undefined;
+  pointerTypes?:
+    { mouse?: boolean; pen?: boolean; touch?: boolean } | undefined;
+  canDrop?: ((ctx: TransferDropContext) => TransferDropVerdict) | undefined;
+  dropRules?:
+    | ReadonlyArray<(ctx: TransferDropContext) => TransferDropVerdict>
+    | undefined;
+  isItemDraggable?: ((item: unknown) => boolean) | undefined;
+  pinnedField?: string;
+  onBeforeDrop?:
+    | ((ctx: TransferDropContext) => boolean | void | Promise<boolean | void>)
+    | undefined;
+  dropValidation?: { mode?: 'blocking' | 'optimistic' } | undefined;
+  dragGroup?: string | { name: string } | undefined;
+  acceptsTypes?: readonly unknown[] | undefined;
+  itemType?: string | ((item: unknown) => unknown) | undefined;
+  controlled?: boolean;
+  onDragStart?: ((detail: Record<string, unknown>) => void) | undefined;
+  onDragEnd?: ((detail: Record<string, unknown>) => void) | undefined;
+  onDragCancel?: ((detail: Record<string, unknown>) => void) | undefined;
+  onReorder?: ((detail: Record<string, unknown>) => void) | undefined;
+  onDropRejected?: ((detail: Record<string, unknown>) => void) | undefined;
+  onDrop?: ((detail: Record<string, unknown>) => void) | undefined;
+  onTransfer?: ((detail: Record<string, unknown>) => void) | undefined;
+  onExternalDrop?: ((detail: Record<string, unknown>) => void) | undefined;
+  onExternalDragOut?: ((detail: Record<string, unknown>) => void) | undefined;
+  onOrderChange?: ((detail: Record<string, unknown>) => void) | undefined;
   sourceSearch?: TransferSearchOptions | undefined;
   targetSearch?: TransferSearchOptions | undefined;
   searchOptions?: TransferSearchOptions | undefined;
@@ -185,6 +250,46 @@ export interface WarTransferListProps extends Omit<
   | 'showMoveAll'
   | 'showMoveFiltered'
   | 'filterText'
+  | 'dragDrop'
+  | 'transferMode'
+  | 'reorderable'
+  | 'dropPosition'
+  | 'showMoveButtons'
+  | 'moveButtons'
+  | 'dropIndicator'
+  | 'renderDropIndicator'
+  | 'multiDrag'
+  | 'dragBadge'
+  | 'dragHandle'
+  | 'renderDragPreview'
+  | 'autoScroll'
+  | 'dragThreshold'
+  | 'cancelOnEscape'
+  | 'revertAnimation'
+  | 'keyboardDrag'
+  | 'announcements'
+  | 'touch'
+  | 'pointerTypes'
+  | 'canDrop'
+  | 'dropRules'
+  | 'isItemDraggable'
+  | 'pinnedField'
+  | 'onBeforeDrop'
+  | 'dropValidation'
+  | 'dragGroup'
+  | 'acceptsTypes'
+  | 'itemType'
+  | 'controlled'
+  | 'onDragStart'
+  | 'onDragEnd'
+  | 'onDragCancel'
+  | 'onReorder'
+  | 'onDropRejected'
+  | 'onDrop'
+  | 'onTransfer'
+  | 'onExternalDrop'
+  | 'onExternalDragOut'
+  | 'onOrderChange'
   | 'sourceSearch'
   | 'targetSearch'
   | 'searchOptions'
@@ -315,6 +420,71 @@ export interface WarTransferListProps extends Omit<
   showMoveAll?: boolean;
   showMoveFiltered?: boolean;
   filterText?: string | Record<string, string> | undefined;
+  dragDrop?:
+    | { enabled?: boolean; pointer?: boolean; keyboardGrab?: boolean }
+    | undefined;
+  transferMode?: 'move' | 'copy';
+  reorderable?:
+    | boolean
+    | 'source'
+    | 'target'
+    | 'both'
+    | 'none'
+    | { source?: boolean; target?: boolean }
+    | undefined;
+  dropPosition?: 'at-pointer' | 'end';
+  showMoveButtons?: boolean;
+  moveButtons?:
+    { position?: 'side' | 'bottom'; showEdge?: boolean } | undefined;
+  dropIndicator?: 'line' | 'placeholder' | 'highlight';
+  renderDropIndicator?:
+    ((ctx: Record<string, unknown>) => TemplateResult | string) | undefined;
+  multiDrag?: boolean;
+  dragBadge?: boolean | { format?: (count: number) => string } | undefined;
+  dragHandle?: boolean;
+  renderDragPreview?:
+    | ((ctx: { count: number; label: string }) => TemplateResult | string)
+    | undefined;
+  autoScroll?: boolean | { edgeSize?: number; maxSpeed?: number } | undefined;
+  dragThreshold?: number;
+  cancelOnEscape?: boolean;
+  revertAnimation?: boolean;
+  keyboardDrag?: { enabled?: boolean; grabKey?: string } | undefined;
+  announcements?:
+    | Record<
+        string,
+        string | ((vars: Record<string, string | number>) => string)
+      >
+    | undefined;
+  touch?:
+    | { activationDelay?: number; tolerance?: number; haptics?: boolean }
+    | undefined;
+  pointerTypes?:
+    { mouse?: boolean; pen?: boolean; touch?: boolean } | undefined;
+  canDrop?: ((ctx: TransferDropContext) => TransferDropVerdict) | undefined;
+  dropRules?:
+    | ReadonlyArray<(ctx: TransferDropContext) => TransferDropVerdict>
+    | undefined;
+  isItemDraggable?: ((item: unknown) => boolean) | undefined;
+  pinnedField?: string;
+  onBeforeDrop?:
+    | ((ctx: TransferDropContext) => boolean | void | Promise<boolean | void>)
+    | undefined;
+  dropValidation?: { mode?: 'blocking' | 'optimistic' } | undefined;
+  dragGroup?: string | { name: string } | undefined;
+  acceptsTypes?: readonly unknown[] | undefined;
+  itemType?: string | ((item: unknown) => unknown) | undefined;
+  controlled?: boolean;
+  onDragStart?: ((detail: Record<string, unknown>) => void) | undefined;
+  onDragEnd?: ((detail: Record<string, unknown>) => void) | undefined;
+  onDragCancel?: ((detail: Record<string, unknown>) => void) | undefined;
+  onReorder?: ((detail: Record<string, unknown>) => void) | undefined;
+  onDropRejected?: ((detail: Record<string, unknown>) => void) | undefined;
+  onDrop?: ((detail: Record<string, unknown>) => void) | undefined;
+  onTransfer?: ((detail: Record<string, unknown>) => void) | undefined;
+  onExternalDrop?: ((detail: Record<string, unknown>) => void) | undefined;
+  onExternalDragOut?: ((detail: Record<string, unknown>) => void) | undefined;
+  onOrderChange?: ((detail: Record<string, unknown>) => void) | undefined;
   sourceSearch?: TransferSearchOptions | undefined;
   targetSearch?: TransferSearchOptions | undefined;
   searchOptions?: TransferSearchOptions | undefined;
@@ -462,6 +632,46 @@ export const WarTransferList = forwardRef<HTMLElement, WarTransferListProps>(
       showMoveAll,
       showMoveFiltered,
       filterText,
+      dragDrop,
+      transferMode,
+      reorderable,
+      dropPosition,
+      showMoveButtons,
+      moveButtons,
+      dropIndicator,
+      renderDropIndicator,
+      multiDrag,
+      dragBadge,
+      dragHandle,
+      renderDragPreview,
+      autoScroll,
+      dragThreshold,
+      cancelOnEscape,
+      revertAnimation,
+      keyboardDrag,
+      announcements,
+      touch,
+      pointerTypes,
+      canDrop,
+      dropRules,
+      isItemDraggable,
+      pinnedField,
+      onBeforeDrop,
+      dropValidation,
+      dragGroup,
+      acceptsTypes,
+      itemType,
+      controlled,
+      onDragStart,
+      onDragEnd,
+      onDragCancel,
+      onReorder,
+      onDropRejected,
+      onDrop,
+      onTransfer,
+      onExternalDrop,
+      onExternalDragOut,
+      onOrderChange,
       sourceSearch,
       targetSearch,
       searchOptions,
@@ -610,6 +820,49 @@ export const WarTransferList = forwardRef<HTMLElement, WarTransferListProps>(
       if (showMoveFiltered !== undefined)
         node.showMoveFiltered = showMoveFiltered;
       if (filterText !== undefined) node.filterText = filterText;
+      if (dragDrop !== undefined) node.dragDrop = dragDrop;
+      if (transferMode !== undefined) node.transferMode = transferMode;
+      if (reorderable !== undefined) node.reorderable = reorderable;
+      if (dropPosition !== undefined) node.dropPosition = dropPosition;
+      if (showMoveButtons !== undefined) node.showMoveButtons = showMoveButtons;
+      if (moveButtons !== undefined) node.moveButtons = moveButtons;
+      if (dropIndicator !== undefined) node.dropIndicator = dropIndicator;
+      if (renderDropIndicator !== undefined)
+        node.renderDropIndicator = renderDropIndicator;
+      if (multiDrag !== undefined) node.multiDrag = multiDrag;
+      if (dragBadge !== undefined) node.dragBadge = dragBadge;
+      if (dragHandle !== undefined) node.dragHandle = dragHandle;
+      if (renderDragPreview !== undefined)
+        node.renderDragPreview = renderDragPreview;
+      if (autoScroll !== undefined) node.autoScroll = autoScroll;
+      if (dragThreshold !== undefined) node.dragThreshold = dragThreshold;
+      if (cancelOnEscape !== undefined) node.cancelOnEscape = cancelOnEscape;
+      if (revertAnimation !== undefined) node.revertAnimation = revertAnimation;
+      if (keyboardDrag !== undefined) node.keyboardDrag = keyboardDrag;
+      if (announcements !== undefined) node.announcements = announcements;
+      if (touch !== undefined) node.touch = touch;
+      if (pointerTypes !== undefined) node.pointerTypes = pointerTypes;
+      if (canDrop !== undefined) node.canDrop = canDrop;
+      if (dropRules !== undefined) node.dropRules = dropRules;
+      if (isItemDraggable !== undefined) node.isItemDraggable = isItemDraggable;
+      if (pinnedField !== undefined) node.pinnedField = pinnedField;
+      if (onBeforeDrop !== undefined) node.onBeforeDrop = onBeforeDrop;
+      if (dropValidation !== undefined) node.dropValidation = dropValidation;
+      if (dragGroup !== undefined) node.dragGroup = dragGroup;
+      if (acceptsTypes !== undefined) node.acceptsTypes = acceptsTypes;
+      if (itemType !== undefined) node.itemType = itemType;
+      if (controlled !== undefined) node.controlled = controlled;
+      if (onDragStart !== undefined) node.onDragStart = onDragStart;
+      if (onDragEnd !== undefined) node.onDragEnd = onDragEnd;
+      if (onDragCancel !== undefined) node.onDragCancel = onDragCancel;
+      if (onReorder !== undefined) node.onReorder = onReorder;
+      if (onDropRejected !== undefined) node.onDropRejected = onDropRejected;
+      if (onDrop !== undefined) node.onDrop = onDrop;
+      if (onTransfer !== undefined) node.onTransfer = onTransfer;
+      if (onExternalDrop !== undefined) node.onExternalDrop = onExternalDrop;
+      if (onExternalDragOut !== undefined)
+        node.onExternalDragOut = onExternalDragOut;
+      if (onOrderChange !== undefined) node.onOrderChange = onOrderChange;
       if (sourceSearch !== undefined) node.sourceSearch = sourceSearch;
       if (targetSearch !== undefined) node.targetSearch = targetSearch;
       if (searchOptions !== undefined) node.searchOptions = searchOptions;

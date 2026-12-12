@@ -126,3 +126,40 @@ export function transferListRecord(
   );
   return log;
 }
+
+/** Dispatches one pointer event with coordinates and a pointer type. */
+export function transferListPointer(
+  type: 'pointerdown' | 'pointermove' | 'pointerup' | 'pointercancel',
+  target: EventTarget | null | undefined,
+  init: { x?: number; y?: number; pointerType?: string; button?: number } = {},
+): void {
+  const ev = new MouseEvent(type, {
+    bubbles: true,
+    composed: true,
+    cancelable: true,
+    clientX: init.x ?? 0,
+    clientY: init.y ?? 0,
+    button: init.button ?? 0,
+  });
+  Object.defineProperty(ev, 'pointerType', {
+    value: init.pointerType ?? 'mouse',
+  });
+  target?.dispatchEvent(ev);
+}
+
+/** A full mouse drag from one node to another; y picks before (-1) or after (1). */
+export async function transferListDrag(
+  el: WarTransferList,
+  from: HTMLElement | null | undefined,
+  to: HTMLElement | null | undefined,
+  y = 1,
+  pointerType = 'mouse',
+): Promise<void> {
+  transferListPointer('pointerdown', from, { x: 0, y: 0, pointerType });
+  transferListPointer('pointermove', from, { x: 20, y: 20, pointerType });
+  transferListPointer('pointermove', to, { x: 40, y, pointerType });
+  transferListPointer('pointerup', to, { x: 40, y, pointerType });
+  await Promise.resolve();
+  await Promise.resolve();
+  await el.updateComplete;
+}

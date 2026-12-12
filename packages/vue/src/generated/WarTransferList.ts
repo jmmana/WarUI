@@ -43,6 +43,71 @@ type NativeElement = HTMLElement & {
   showMoveAll?: boolean;
   showMoveFiltered?: boolean;
   filterText?: string | Record<string, string> | undefined;
+  dragDrop?:
+    | { enabled?: boolean; pointer?: boolean; keyboardGrab?: boolean }
+    | undefined;
+  transferMode?: 'move' | 'copy';
+  reorderable?:
+    | boolean
+    | 'source'
+    | 'target'
+    | 'both'
+    | 'none'
+    | { source?: boolean; target?: boolean }
+    | undefined;
+  dropPosition?: 'at-pointer' | 'end';
+  showMoveButtons?: boolean;
+  moveButtons?:
+    { position?: 'side' | 'bottom'; showEdge?: boolean } | undefined;
+  dropIndicator?: 'line' | 'placeholder' | 'highlight';
+  renderDropIndicator?:
+    ((ctx: Record<string, unknown>) => TemplateResult | string) | undefined;
+  multiDrag?: boolean;
+  dragBadge?: boolean | { format?: (count: number) => string } | undefined;
+  dragHandle?: boolean;
+  renderDragPreview?:
+    | ((ctx: { count: number; label: string }) => TemplateResult | string)
+    | undefined;
+  autoScroll?: boolean | { edgeSize?: number; maxSpeed?: number } | undefined;
+  dragThreshold?: number;
+  cancelOnEscape?: boolean;
+  revertAnimation?: boolean;
+  keyboardDrag?: { enabled?: boolean; grabKey?: string } | undefined;
+  announcements?:
+    | Record<
+        string,
+        string | ((vars: Record<string, string | number>) => string)
+      >
+    | undefined;
+  touch?:
+    | { activationDelay?: number; tolerance?: number; haptics?: boolean }
+    | undefined;
+  pointerTypes?:
+    { mouse?: boolean; pen?: boolean; touch?: boolean } | undefined;
+  canDrop?: ((ctx: TransferDropContext) => TransferDropVerdict) | undefined;
+  dropRules?:
+    | ReadonlyArray<(ctx: TransferDropContext) => TransferDropVerdict>
+    | undefined;
+  isItemDraggable?: ((item: unknown) => boolean) | undefined;
+  pinnedField?: string;
+  onBeforeDrop?:
+    | ((ctx: TransferDropContext) => boolean | void | Promise<boolean | void>)
+    | undefined;
+  dropValidation?: { mode?: 'blocking' | 'optimistic' } | undefined;
+  dragGroup?: string | { name: string } | undefined;
+  acceptsTypes?: readonly unknown[] | undefined;
+  itemType?: string | ((item: unknown) => unknown) | undefined;
+  controlled?: boolean;
+  onDragStart?: ((detail: Record<string, unknown>) => void) | undefined;
+  onDragEnd?: ((detail: Record<string, unknown>) => void) | undefined;
+  onDragCancel?: ((detail: Record<string, unknown>) => void) | undefined;
+  onReorder?: ((detail: Record<string, unknown>) => void) | undefined;
+  onDropRejected?: ((detail: Record<string, unknown>) => void) | undefined;
+  onDrop?: ((detail: Record<string, unknown>) => void) | undefined;
+  onTransfer?: ((detail: Record<string, unknown>) => void) | undefined;
+  onExternalDrop?: ((detail: Record<string, unknown>) => void) | undefined;
+  onExternalDragOut?: ((detail: Record<string, unknown>) => void) | undefined;
+  onOrderChange?: ((detail: Record<string, unknown>) => void) | undefined;
   sourceSearch?: TransferSearchOptions | undefined;
   targetSearch?: TransferSearchOptions | undefined;
   searchOptions?: TransferSearchOptions | undefined;
@@ -215,6 +280,177 @@ export const WarTransferList = defineComponent({
     filterText: {
       type: null as unknown as PropType<
         string | Record<string, string> | undefined
+      >,
+    },
+    dragDrop: {
+      type: null as unknown as PropType<
+        | { enabled?: boolean; pointer?: boolean; keyboardGrab?: boolean }
+        | undefined
+      >,
+    },
+    transferMode: { type: null as unknown as PropType<'move' | 'copy'> },
+    reorderable: {
+      type: null as unknown as PropType<
+        | boolean
+        | 'source'
+        | 'target'
+        | 'both'
+        | 'none'
+        | { source?: boolean; target?: boolean }
+        | undefined
+      >,
+    },
+    dropPosition: { type: null as unknown as PropType<'at-pointer' | 'end'> },
+    showMoveButtons: { type: Boolean, default: undefined },
+    moveButtons: {
+      type: null as unknown as PropType<
+        { position?: 'side' | 'bottom'; showEdge?: boolean } | undefined
+      >,
+    },
+    dropIndicator: {
+      type: null as unknown as PropType<'line' | 'placeholder' | 'highlight'>,
+    },
+    renderDropIndicator: {
+      type: null as unknown as PropType<
+        ((ctx: Record<string, unknown>) => TemplateResult | string) | undefined
+      >,
+    },
+    multiDrag: { type: Boolean, default: undefined },
+    dragBadge: {
+      type: null as unknown as PropType<
+        boolean | { format?: (count: number) => string } | undefined
+      >,
+    },
+    dragHandle: { type: Boolean, default: undefined },
+    renderDragPreview: {
+      type: null as unknown as PropType<
+        | ((ctx: { count: number; label: string }) => TemplateResult | string)
+        | undefined
+      >,
+    },
+    autoScroll: {
+      type: null as unknown as PropType<
+        boolean | { edgeSize?: number; maxSpeed?: number } | undefined
+      >,
+    },
+    dragThreshold: Number,
+    cancelOnEscape: { type: Boolean, default: undefined },
+    revertAnimation: { type: Boolean, default: undefined },
+    keyboardDrag: {
+      type: null as unknown as PropType<
+        { enabled?: boolean; grabKey?: string } | undefined
+      >,
+    },
+    announcements: {
+      type: null as unknown as PropType<
+        | Record<
+            string,
+            string | ((vars: Record<string, string | number>) => string)
+          >
+        | undefined
+      >,
+    },
+    touch: {
+      type: null as unknown as PropType<
+        | { activationDelay?: number; tolerance?: number; haptics?: boolean }
+        | undefined
+      >,
+    },
+    pointerTypes: {
+      type: null as unknown as PropType<
+        { mouse?: boolean; pen?: boolean; touch?: boolean } | undefined
+      >,
+    },
+    canDrop: {
+      type: null as unknown as PropType<
+        ((ctx: TransferDropContext) => TransferDropVerdict) | undefined
+      >,
+    },
+    dropRules: {
+      type: null as unknown as PropType<
+        | ReadonlyArray<(ctx: TransferDropContext) => TransferDropVerdict>
+        | undefined
+      >,
+    },
+    isItemDraggable: {
+      type: null as unknown as PropType<
+        ((item: unknown) => boolean) | undefined
+      >,
+    },
+    pinnedField: String,
+    onBeforeDrop: {
+      type: null as unknown as PropType<
+        | ((
+            ctx: TransferDropContext,
+          ) => boolean | void | Promise<boolean | void>)
+        | undefined
+      >,
+    },
+    dropValidation: {
+      type: null as unknown as PropType<
+        { mode?: 'blocking' | 'optimistic' } | undefined
+      >,
+    },
+    dragGroup: {
+      type: null as unknown as PropType<string | { name: string } | undefined>,
+    },
+    acceptsTypes: {
+      type: null as unknown as PropType<readonly unknown[] | undefined>,
+    },
+    itemType: {
+      type: null as unknown as PropType<
+        string | ((item: unknown) => unknown) | undefined
+      >,
+    },
+    controlled: { type: Boolean, default: undefined },
+    onDragStart: {
+      type: null as unknown as PropType<
+        ((detail: Record<string, unknown>) => void) | undefined
+      >,
+    },
+    onDragEnd: {
+      type: null as unknown as PropType<
+        ((detail: Record<string, unknown>) => void) | undefined
+      >,
+    },
+    onDragCancel: {
+      type: null as unknown as PropType<
+        ((detail: Record<string, unknown>) => void) | undefined
+      >,
+    },
+    onReorder: {
+      type: null as unknown as PropType<
+        ((detail: Record<string, unknown>) => void) | undefined
+      >,
+    },
+    onDropRejected: {
+      type: null as unknown as PropType<
+        ((detail: Record<string, unknown>) => void) | undefined
+      >,
+    },
+    onDrop: {
+      type: null as unknown as PropType<
+        ((detail: Record<string, unknown>) => void) | undefined
+      >,
+    },
+    onTransfer: {
+      type: null as unknown as PropType<
+        ((detail: Record<string, unknown>) => void) | undefined
+      >,
+    },
+    onExternalDrop: {
+      type: null as unknown as PropType<
+        ((detail: Record<string, unknown>) => void) | undefined
+      >,
+    },
+    onExternalDragOut: {
+      type: null as unknown as PropType<
+        ((detail: Record<string, unknown>) => void) | undefined
+      >,
+    },
+    onOrderChange: {
+      type: null as unknown as PropType<
+        ((detail: Record<string, unknown>) => void) | undefined
       >,
     },
     sourceSearch: {
@@ -564,6 +800,71 @@ export const WarTransferList = defineComponent({
         if (props.showMoveFiltered !== undefined)
           node.showMoveFiltered = props.showMoveFiltered;
         if (props.filterText !== undefined) node.filterText = props.filterText;
+        if (props.dragDrop !== undefined) node.dragDrop = props.dragDrop;
+        if (props.transferMode !== undefined)
+          node.transferMode = props.transferMode;
+        if (props.reorderable !== undefined)
+          node.reorderable = props.reorderable;
+        if (props.dropPosition !== undefined)
+          node.dropPosition = props.dropPosition;
+        if (props.showMoveButtons !== undefined)
+          node.showMoveButtons = props.showMoveButtons;
+        if (props.moveButtons !== undefined)
+          node.moveButtons = props.moveButtons;
+        if (props.dropIndicator !== undefined)
+          node.dropIndicator = props.dropIndicator;
+        if (props.renderDropIndicator !== undefined)
+          node.renderDropIndicator = props.renderDropIndicator;
+        if (props.multiDrag !== undefined) node.multiDrag = props.multiDrag;
+        if (props.dragBadge !== undefined) node.dragBadge = props.dragBadge;
+        if (props.dragHandle !== undefined) node.dragHandle = props.dragHandle;
+        if (props.renderDragPreview !== undefined)
+          node.renderDragPreview = props.renderDragPreview;
+        if (props.autoScroll !== undefined) node.autoScroll = props.autoScroll;
+        if (props.dragThreshold !== undefined)
+          node.dragThreshold = props.dragThreshold;
+        if (props.cancelOnEscape !== undefined)
+          node.cancelOnEscape = props.cancelOnEscape;
+        if (props.revertAnimation !== undefined)
+          node.revertAnimation = props.revertAnimation;
+        if (props.keyboardDrag !== undefined)
+          node.keyboardDrag = props.keyboardDrag;
+        if (props.announcements !== undefined)
+          node.announcements = props.announcements;
+        if (props.touch !== undefined) node.touch = props.touch;
+        if (props.pointerTypes !== undefined)
+          node.pointerTypes = props.pointerTypes;
+        if (props.canDrop !== undefined) node.canDrop = props.canDrop;
+        if (props.dropRules !== undefined) node.dropRules = props.dropRules;
+        if (props.isItemDraggable !== undefined)
+          node.isItemDraggable = props.isItemDraggable;
+        if (props.pinnedField !== undefined)
+          node.pinnedField = props.pinnedField;
+        if (props.onBeforeDrop !== undefined)
+          node.onBeforeDrop = props.onBeforeDrop;
+        if (props.dropValidation !== undefined)
+          node.dropValidation = props.dropValidation;
+        if (props.dragGroup !== undefined) node.dragGroup = props.dragGroup;
+        if (props.acceptsTypes !== undefined)
+          node.acceptsTypes = props.acceptsTypes;
+        if (props.itemType !== undefined) node.itemType = props.itemType;
+        if (props.controlled !== undefined) node.controlled = props.controlled;
+        if (props.onDragStart !== undefined)
+          node.onDragStart = props.onDragStart;
+        if (props.onDragEnd !== undefined) node.onDragEnd = props.onDragEnd;
+        if (props.onDragCancel !== undefined)
+          node.onDragCancel = props.onDragCancel;
+        if (props.onReorder !== undefined) node.onReorder = props.onReorder;
+        if (props.onDropRejected !== undefined)
+          node.onDropRejected = props.onDropRejected;
+        if (props.onDrop !== undefined) node.onDrop = props.onDrop;
+        if (props.onTransfer !== undefined) node.onTransfer = props.onTransfer;
+        if (props.onExternalDrop !== undefined)
+          node.onExternalDrop = props.onExternalDrop;
+        if (props.onExternalDragOut !== undefined)
+          node.onExternalDragOut = props.onExternalDragOut;
+        if (props.onOrderChange !== undefined)
+          node.onOrderChange = props.onOrderChange;
         if (props.sourceSearch !== undefined)
           node.sourceSearch = props.sourceSearch;
         if (props.targetSearch !== undefined)

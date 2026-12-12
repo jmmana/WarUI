@@ -52,6 +52,46 @@ public partial class WarTransferList : IAsyncDisposable
     [Parameter] public bool? ShowMoveAll { get; set; }
     [Parameter] public bool? ShowMoveFiltered { get; set; }
     [Parameter] public JsonElement? FilterText { get; set; }
+    [Parameter] public JsonElement? DragDrop { get; set; }
+    [Parameter] public string? TransferMode { get; set; }
+    [Parameter] public JsonElement? Reorderable { get; set; }
+    [Parameter] public string? DropPosition { get; set; }
+    [Parameter] public bool? ShowMoveButtons { get; set; }
+    [Parameter] public JsonElement? MoveButtons { get; set; }
+    [Parameter] public string? DropIndicator { get; set; }
+    [Parameter] public JsonElement? RenderDropIndicator { get; set; }
+    [Parameter] public bool? MultiDrag { get; set; }
+    [Parameter] public JsonElement? DragBadge { get; set; }
+    [Parameter] public bool? DragHandle { get; set; }
+    [Parameter] public JsonElement? RenderDragPreview { get; set; }
+    [Parameter] public JsonElement? AutoScroll { get; set; }
+    [Parameter] public double? DragThreshold { get; set; }
+    [Parameter] public bool? CancelOnEscape { get; set; }
+    [Parameter] public bool? RevertAnimation { get; set; }
+    [Parameter] public JsonElement? KeyboardDrag { get; set; }
+    [Parameter] public JsonElement? Announcements { get; set; }
+    [Parameter] public JsonElement? Touch { get; set; }
+    [Parameter] public JsonElement? PointerTypes { get; set; }
+    [Parameter] public JsonElement? CanDrop { get; set; }
+    [Parameter] public JsonElement? DropRules { get; set; }
+    [Parameter] public JsonElement? IsItemDraggable { get; set; }
+    [Parameter] public string? PinnedField { get; set; }
+    [Parameter] public JsonElement? OnBeforeDrop { get; set; }
+    [Parameter] public JsonElement? DropValidation { get; set; }
+    [Parameter] public JsonElement? DragGroup { get; set; }
+    [Parameter] public JsonElement? AcceptsTypes { get; set; }
+    [Parameter] public JsonElement? ItemType { get; set; }
+    [Parameter] public bool? Controlled { get; set; }
+    [Parameter] public JsonElement? OnDragStart { get; set; }
+    [Parameter] public JsonElement? OnDragEnd { get; set; }
+    [Parameter] public JsonElement? OnDragCancel { get; set; }
+    [Parameter] public JsonElement? OnReorder { get; set; }
+    [Parameter] public JsonElement? OnDropRejected { get; set; }
+    [Parameter] public JsonElement? OnDrop { get; set; }
+    [Parameter] public JsonElement? OnTransfer { get; set; }
+    [Parameter] public JsonElement? OnExternalDrop { get; set; }
+    [Parameter] public JsonElement? OnExternalDragOut { get; set; }
+    [Parameter] public JsonElement? OnOrderChange { get; set; }
     [Parameter] public JsonElement? SourceSearch { get; set; }
     [Parameter] public JsonElement? TargetSearch { get; set; }
     [Parameter] public JsonElement? SearchOptions { get; set; }
@@ -174,6 +214,17 @@ public partial class WarTransferList : IAsyncDisposable
         ["clear-selection-after-move"] = ClearSelectionAfterMove,
         ["show-move-all"] = ShowMoveAll,
         ["show-move-filtered"] = ShowMoveFiltered,
+        ["transfer-mode"] = TransferMode,
+        ["drop-position"] = DropPosition,
+        ["show-move-buttons"] = ShowMoveButtons,
+        ["drop-indicator"] = DropIndicator,
+        ["multi-drag"] = MultiDrag,
+        ["drag-handle"] = DragHandle,
+        ["drag-threshold"] = DragThreshold,
+        ["cancel-on-escape"] = CancelOnEscape,
+        ["revert-animation"] = RevertAnimation,
+        ["pinned-field"] = PinnedField,
+        ["controlled"] = Controlled,
         ["searchable"] = Searchable,
         ["search-debounce"] = SearchDebounce,
         ["clear-on-escape"] = ClearOnEscape,
@@ -269,6 +320,46 @@ public partial class WarTransferList : IAsyncDisposable
             ["showMoveAll"] = ShowMoveAll,
             ["showMoveFiltered"] = ShowMoveFiltered,
             ["filterText"] = FilterText,
+            ["dragDrop"] = DragDrop,
+            ["transferMode"] = TransferMode,
+            ["reorderable"] = Reorderable,
+            ["dropPosition"] = DropPosition,
+            ["showMoveButtons"] = ShowMoveButtons,
+            ["moveButtons"] = MoveButtons,
+            ["dropIndicator"] = DropIndicator,
+            ["renderDropIndicator"] = RenderDropIndicator,
+            ["multiDrag"] = MultiDrag,
+            ["dragBadge"] = DragBadge,
+            ["dragHandle"] = DragHandle,
+            ["renderDragPreview"] = RenderDragPreview,
+            ["autoScroll"] = AutoScroll,
+            ["dragThreshold"] = DragThreshold,
+            ["cancelOnEscape"] = CancelOnEscape,
+            ["revertAnimation"] = RevertAnimation,
+            ["keyboardDrag"] = KeyboardDrag,
+            ["announcements"] = Announcements,
+            ["touch"] = Touch,
+            ["pointerTypes"] = PointerTypes,
+            ["canDrop"] = CanDrop,
+            ["dropRules"] = DropRules,
+            ["isItemDraggable"] = IsItemDraggable,
+            ["pinnedField"] = PinnedField,
+            ["onBeforeDrop"] = OnBeforeDrop,
+            ["dropValidation"] = DropValidation,
+            ["dragGroup"] = DragGroup,
+            ["acceptsTypes"] = AcceptsTypes,
+            ["itemType"] = ItemType,
+            ["controlled"] = Controlled,
+            ["onDragStart"] = OnDragStart,
+            ["onDragEnd"] = OnDragEnd,
+            ["onDragCancel"] = OnDragCancel,
+            ["onReorder"] = OnReorder,
+            ["onDropRejected"] = OnDropRejected,
+            ["onDrop"] = OnDrop,
+            ["onTransfer"] = OnTransfer,
+            ["onExternalDrop"] = OnExternalDrop,
+            ["onExternalDragOut"] = OnExternalDragOut,
+            ["onOrderChange"] = OnOrderChange,
             ["sourceSearch"] = SourceSearch,
             ["targetSearch"] = TargetSearch,
             ["searchOptions"] = SearchOptions,

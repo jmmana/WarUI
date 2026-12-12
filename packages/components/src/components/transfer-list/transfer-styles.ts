@@ -166,6 +166,53 @@ export const transferListStyles = [
       background: var(--_accent);
       color: var(--_on-accent);
     }
+    .item[data-drop='before'] {
+      box-shadow: inset 0 2px 0 var(--_accent);
+    }
+    .item[data-drop='after'] {
+      box-shadow: inset 0 -2px 0 var(--_accent);
+    }
+    .item[data-drop][data-drop-style='highlight'] {
+      box-shadow: none;
+      outline: 2px solid var(--_accent);
+    }
+    .item[data-drop][data-drop-style='placeholder'] {
+      box-shadow: none;
+      border: 1px dashed var(--_accent);
+    }
+    .item[data-invalid] {
+      box-shadow: none;
+      outline: 2px solid var(--war-color-danger);
+    }
+    .item[data-dragging] {
+      opacity: 0.5;
+    }
+    .item[aria-grabbed='true'] {
+      outline: 2px solid var(--_accent);
+    }
+    .ghost {
+      position: fixed;
+      inset-block-start: var(--_gy);
+      inset-inline-start: var(--_gx);
+      pointer-events: none;
+      padding: var(--war-space-xs) var(--war-space-sm);
+      border: 1px solid var(--_border);
+      border-radius: var(--_radius);
+      background: var(--_surface);
+      color: var(--_text);
+    }
+    .badge {
+      margin-inline-start: var(--war-space-xs);
+      padding-inline: var(--war-space-xs);
+      border-radius: var(--_radius);
+      background: var(--_accent);
+      color: var(--_on-accent);
+    }
+    .order-buttons {
+      display: flex;
+      gap: var(--war-space-xs);
+      padding: var(--war-space-xs);
+    }
     .live {
       position: absolute;
       inline-size: 1px;

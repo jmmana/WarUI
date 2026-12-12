@@ -28,6 +28,12 @@ import {
   type TransferMessages,
 } from './transfer-messages.js';
 import { transferListStyles } from './transfer-styles.js';
+import { cssomStyle } from '../../base/cssom-style.js';
+import {
+  transferAutoScrollSpeed,
+  transferReorder,
+  transferShift,
+} from './transfer-dnd.js';
 import {
   transferMatchEntry,
   transferMatchRanges,
@@ -85,6 +91,42 @@ export interface TransferFilterState {
   version: 1;
   [side: string]: TransferViewState | 1;
 }
+export interface TransferDropContext {
+  items: TransferKey[];
+  from: string;
+  to: string;
+  index: number;
+}
+export type TransferDropVerdict =
+  boolean | { allowed: boolean; reason?: string };
+interface DragState {
+  side: string;
+  keys: TransferKey[];
+  label: string;
+  x: number;
+  y: number;
+  pointerType: string;
+  active: boolean;
+  timer?: ReturnType<typeof setTimeout>;
+  type: unknown;
+}
+interface DragOver {
+  host: WarTransferList;
+  side: string;
+  index: number;
+  row: number;
+  before: boolean;
+  allowed: boolean;
+  reason?: string;
+}
+interface SharedDrag {
+  group: string;
+  keys: TransferKey[];
+  items: unknown[];
+  origin: WarTransferList;
+  type: unknown;
+}
+let sharedDrag: SharedDrag | undefined;
 export interface TransferChip {
   field: string;
   label?: string;
@@ -192,6 +234,46 @@ export class WarTransferList extends WarElement {
     showMoveAll: { type: Boolean, attribute: 'show-move-all' },
     showMoveFiltered: { type: Boolean, attribute: 'show-move-filtered' },
     filterText: { attribute: false },
+    dragDrop: { attribute: false },
+    transferMode: { attribute: 'transfer-mode' },
+    reorderable: { attribute: false },
+    dropPosition: { attribute: 'drop-position' },
+    showMoveButtons: { type: Boolean, attribute: 'show-move-buttons' },
+    moveButtons: { attribute: false },
+    dropIndicator: { attribute: 'drop-indicator', reflect: true },
+    renderDropIndicator: { attribute: false },
+    multiDrag: { type: Boolean, attribute: 'multi-drag' },
+    dragBadge: { attribute: false },
+    dragHandle: { type: Boolean, attribute: 'drag-handle' },
+    renderDragPreview: { attribute: false },
+    autoScroll: { attribute: false },
+    dragThreshold: { type: Number, attribute: 'drag-threshold' },
+    cancelOnEscape: { type: Boolean, attribute: 'cancel-on-escape' },
+    revertAnimation: { type: Boolean, attribute: 'revert-animation' },
+    keyboardDrag: { attribute: false },
+    announcements: { attribute: false },
+    touch: { attribute: false },
+    pointerTypes: { attribute: false },
+    canDrop: { attribute: false },
+    dropRules: { attribute: false },
+    isItemDraggable: { attribute: false },
+    pinnedField: { attribute: 'pinned-field' },
+    onBeforeDrop: { attribute: false },
+    dropValidation: { attribute: false },
+    dragGroup: { attribute: false },
+    acceptsTypes: { attribute: false },
+    itemType: { attribute: false },
+    controlled: { type: Boolean },
+    onDragStart: { attribute: false },
+    onDragEnd: { attribute: false },
+    onDragCancel: { attribute: false },
+    onReorder: { attribute: false },
+    onDropRejected: { attribute: false },
+    onDrop: { attribute: false },
+    onTransfer: { attribute: false },
+    onExternalDrop: { attribute: false },
+    onExternalDragOut: { attribute: false },
+    onOrderChange: { attribute: false },
     sourceSearch: { attribute: false },
     targetSearch: { attribute: false },
     searchOptions: { attribute: false },
@@ -336,6 +418,78 @@ export class WarTransferList extends WarElement {
   declare showMoveAll: boolean;
   declare showMoveFiltered: boolean;
   declare filterText: string | Record<string, string> | undefined;
+  declare dragDrop:
+    | { enabled?: boolean; pointer?: boolean; keyboardGrab?: boolean }
+    | undefined;
+  declare transferMode: 'move' | 'copy';
+  declare reorderable:
+    | boolean
+    | 'source'
+    | 'target'
+    | 'both'
+    | 'none'
+    | { source?: boolean; target?: boolean }
+    | undefined;
+  declare dropPosition: 'at-pointer' | 'end';
+  declare showMoveButtons: boolean;
+  declare moveButtons:
+    { position?: 'side' | 'bottom'; showEdge?: boolean } | undefined;
+  declare dropIndicator: 'line' | 'placeholder' | 'highlight';
+  declare renderDropIndicator:
+    ((ctx: Record<string, unknown>) => TemplateResult | string) | undefined;
+  declare multiDrag: boolean;
+  declare dragBadge:
+    boolean | { format?: (count: number) => string } | undefined;
+  declare dragHandle: boolean;
+  declare renderDragPreview:
+    | ((ctx: { count: number; label: string }) => TemplateResult | string)
+    | undefined;
+  declare autoScroll:
+    boolean | { edgeSize?: number; maxSpeed?: number } | undefined;
+  declare dragThreshold: number;
+  declare cancelOnEscape: boolean;
+  declare revertAnimation: boolean;
+  declare keyboardDrag: { enabled?: boolean; grabKey?: string } | undefined;
+  declare announcements:
+    | Record<
+        string,
+        string | ((vars: Record<string, string | number>) => string)
+      >
+    | undefined;
+  declare touch:
+    | { activationDelay?: number; tolerance?: number; haptics?: boolean }
+    | undefined;
+  declare pointerTypes:
+    { mouse?: boolean; pen?: boolean; touch?: boolean } | undefined;
+  declare canDrop:
+    ((ctx: TransferDropContext) => TransferDropVerdict) | undefined;
+  declare dropRules:
+    | ReadonlyArray<(ctx: TransferDropContext) => TransferDropVerdict>
+    | undefined;
+  declare isItemDraggable: ((item: unknown) => boolean) | undefined;
+  declare pinnedField: string;
+  declare onBeforeDrop:
+    | ((ctx: TransferDropContext) => boolean | void | Promise<boolean | void>)
+    | undefined;
+  declare dropValidation: { mode?: 'blocking' | 'optimistic' } | undefined;
+  declare dragGroup: string | { name: string } | undefined;
+  declare acceptsTypes: readonly unknown[] | undefined;
+  declare itemType: string | ((item: unknown) => unknown) | undefined;
+  declare controlled: boolean;
+  declare onDragStart: ((detail: Record<string, unknown>) => void) | undefined;
+  declare onDragEnd: ((detail: Record<string, unknown>) => void) | undefined;
+  declare onDragCancel: ((detail: Record<string, unknown>) => void) | undefined;
+  declare onReorder: ((detail: Record<string, unknown>) => void) | undefined;
+  declare onDropRejected:
+    ((detail: Record<string, unknown>) => void) | undefined;
+  declare onDrop: ((detail: Record<string, unknown>) => void) | undefined;
+  declare onTransfer: ((detail: Record<string, unknown>) => void) | undefined;
+  declare onExternalDrop:
+    ((detail: Record<string, unknown>) => void) | undefined;
+  declare onExternalDragOut:
+    ((detail: Record<string, unknown>) => void) | undefined;
+  declare onOrderChange:
+    ((detail: Record<string, unknown>) => void) | undefined;
   declare sourceSearch: TransferSearchOptions | undefined;
   declare targetSearch: TransferSearchOptions | undefined;
   declare searchOptions: TransferSearchOptions | undefined;
@@ -507,6 +661,14 @@ export class WarTransferList extends WarElement {
     this.required = false;
     this.loading = false;
     this.transferPending = false;
+    this.transferMode = 'move';
+    this.dropPosition = 'at-pointer';
+    this.dropIndicator = 'line';
+    this.multiDrag = true;
+    this.dragThreshold = 4;
+    this.cancelOnEscape = true;
+    this.pinnedField = 'pinned';
+    this.controlled = false;
     this.searchDebounce = 0;
     this.sortDirection = 'asc';
     this.nullsPosition = 'last';
@@ -621,11 +783,24 @@ export class WarTransferList extends WarElement {
         this.filterMode === 'server' && this.#remote.has('source')
           ? (this.#remote.get('source') ?? [])
           : this.#entries;
-      if (this.#shared || this.sourceRetainsItems) return base;
-      const taken = new Set<unknown>();
-      for (const id of this.#ids)
-        for (const k of buckets[id] ?? []) taken.add(this.#c(k));
-      return base.filter((e) => !taken.has(e.canon));
+      let src = base;
+      if (!(
+        this.#shared ||
+        this.sourceRetainsItems ||
+        this.transferMode === 'copy'
+      )) {
+        const taken = new Set<unknown>();
+        for (const id of this.#ids)
+          for (const k of buckets[id] ?? []) taken.add(this.#c(k));
+        src = base.filter((e) => !taken.has(e.canon));
+      }
+      if (this.#sourceOrder.length) {
+        const pos = new Map(this.#sourceOrder.map((c, i) => [c, i]));
+        src = [...src].sort(
+          (a, b) => (pos.get(a.canon) ?? 1e9) - (pos.get(b.canon) ?? 1e9),
+        );
+      }
+      return src;
     }
     const out: TransferEntry[] = [];
     for (const key of buckets[side] ?? []) {
@@ -1352,7 +1527,7 @@ export class WarTransferList extends WarElement {
       targetKeys: [...(next[to === 'source' ? from : to] ?? [])],
       trigger,
     };
-    if (this.value === undefined) this.#uncontrolled = next;
+    if (this.value === undefined && !this.controlled) this.#uncontrolled = next;
     if (this.clearSelectionAfterMove)
       this.#commitSelection(
         from,
@@ -1484,6 +1659,13 @@ export class WarTransferList extends WarElement {
   }
 
   // ---- lifecycle ---------------------------------------------------------
+
+  override disconnectedCallback(): void {
+    this.#endDrag();
+    for (const timer of this.#timers.values()) clearTimeout(timer);
+    this.#timers.clear();
+    super.disconnectedCallback();
+  }
 
   override willUpdate(changed: PropertyValues): void {
     if (!this.#inited) {
@@ -1698,6 +1880,7 @@ export class WarTransferList extends WarElement {
     this.requestUpdate();
   }
   #key(e: KeyboardEvent, side: string, index: number): void {
+    if (this.#grabKey(e, side, index)) return;
     const list = this.#visible(side);
     const entry = list[index];
     if (!entry || !this.keyboardShortcuts) return;
@@ -1864,8 +2047,10 @@ export class WarTransferList extends WarElement {
       role="option"
       data-index=${index}
       aria-selected=${selected ? 'true' : 'false'}
-      aria-disabled=${e.disabled ? 'true' : nothing}
+      data-drop-style=${this.dropIndicator}
+      aria-disabled=${e.disabled || (side === 'source' && this.transferMode === 'copy' && this.#inBucket(e.canon)) ? 'true' : nothing}
       title=${e.disabled && e.reason ? e.reason : nothing}
+      ?data-copied=${side === 'source' && this.transferMode === 'copy' && this.#inBucket(e.canon)}
       ?data-locked=${e.locked}
       ?data-missing=${e.missing}
       tabindex=${tabbable ? 0 : -1}
@@ -1878,6 +2063,11 @@ export class WarTransferList extends WarElement {
           });
       }}
       @dblclick=${() => this.#dbl(side, e)}
+      @pointerdown=${this.#dndOn() ? (ev: PointerEvent) => this.#pointerDown(ev, side, e) : undefined}
+      aria-grabbed=${this.#grab && this.#grab.canon === e.canon && this.#grab.side === side ? 'true' : nothing}
+      data-drop=${this.#over?.host === this && this.#over.side === side && this.#over.row === index ? (this.#over.before ? 'before' : 'after') : nothing}
+      ?data-invalid=${this.#over?.host === this && this.#over.side === side && this.#over.row === index && !this.#over.allowed}
+      ?data-dragging=${Boolean(this.#drag?.active && this.#drag.side === side && this.#drag.keys.some((k) => this.#c(k) === e.canon))}
       @keydown=${(ev: KeyboardEvent) => this.#key(ev, side, index)}
     >
       ${
@@ -1929,6 +2119,901 @@ export class WarTransferList extends WarElement {
           : nothing
       }
     </li>`;
+  }
+
+  // ---- drag and drop -------------------------------------------------------
+
+  #drag: DragState | undefined;
+  #over: DragOver | undefined;
+  #grab:
+    | {
+        side: string;
+        canon: unknown;
+        key: TransferKey;
+        snapshot: Buckets;
+        start: number;
+      }
+    | undefined;
+  #sourceOrder: unknown[] = [];
+  #announcedAt = 0;
+  #scrollFrame = 0;
+  #ghostX = 0;
+  #ghostY = 0;
+  #listeners: Array<[string, EventListener]> = [];
+
+  #dndOn(): boolean {
+    return this.dragDrop?.enabled !== false && this.dragDrop?.pointer !== false;
+  }
+  #canReorder(side: string): boolean {
+    const r = this.reorderable;
+    if (r === undefined || r === true || r === 'target')
+      return side !== 'source';
+    if (r === false || r === 'none') return false;
+    if (r === 'both') return true;
+    if (r === 'source') return side === 'source';
+    return side === 'source' ? r.source === true : r.target !== false;
+  }
+  #isPinned(e: TransferEntry | undefined): boolean {
+    return Boolean(
+      e && isObject(e.item) && transferPath(e.item, this.pinnedField) === true,
+    );
+  }
+  #pinnedKey = (k: TransferKey): boolean =>
+    this.#isPinned(this.#byCanon.get(this.#c(k)));
+  #draggable(e: TransferEntry): boolean {
+    if (e.disabled || e.locked || this.#isPinned(e) || this.disabled)
+      return false;
+    if (this.transferMode === 'copy' && this.#inBucket(e.canon)) return false;
+    return this.isItemDraggable ? this.isItemDraggable(e.item) : true;
+  }
+  #inBucket(canon: unknown): boolean {
+    const b = this.#buckets();
+    return this.#ids.some((id) =>
+      (b[id] ?? []).some((k) => this.#c(k) === canon),
+    );
+  }
+  #groupName(): string | undefined {
+    return typeof this.dragGroup === 'string'
+      ? this.dragGroup
+      : this.dragGroup?.name;
+  }
+  #say(kind: string, vars: Record<string, string | number> = {}): void {
+    const custom = this.announcements?.[kind];
+    const text =
+      typeof custom === 'function'
+        ? custom(vars)
+        : custom !== undefined
+          ? transferFormat(custom, vars)
+          : this.#t('announce_' + kind, vars);
+    this.#live = text;
+    this.requestUpdate();
+  }
+  #pointerDown(ev: PointerEvent, side: string, entry: TransferEntry): void {
+    if (ev.button !== 0 && ev.button !== undefined) return;
+    const type = ev.pointerType || 'mouse';
+    const allowed = this.pointerTypes?.[type as 'mouse' | 'pen' | 'touch'];
+    if (allowed === false) return;
+    if (!this.#draggable(entry)) return;
+    const path = ev.composedPath();
+    const within = (sel: string): boolean =>
+      path.some((n) => n instanceof HTMLElement && n.matches(sel));
+    if (within('input,button,a,select,textarea')) return;
+    if (this.dragHandle && !within('.handle')) return;
+    const sel = this.#sel()[side] ?? [];
+    const selected = sel.some((k) => this.#c(k) === entry.canon);
+    let keys: TransferKey[] = [entry.key];
+    if (this.multiDrag && selected && sel.length > 1)
+      keys = this.#entriesFor(side)
+        .filter(
+          (e) => sel.some((k) => this.#c(k) === e.canon) && this.#draggable(e),
+        )
+        .map((e) => e.key);
+    const it = this.itemType;
+    const drag: DragState = {
+      side,
+      keys,
+      label: entry.label,
+      x: ev.clientX,
+      y: ev.clientY,
+      pointerType: type,
+      active: false,
+      type:
+        typeof it === 'function'
+          ? it(entry.item)
+          : it
+            ? transferPath(entry.item, it)
+            : undefined,
+    };
+    this.#drag = drag;
+    const on = (name: string, fn: (e: Event) => void): void => {
+      const l: EventListener = fn;
+      window.addEventListener(name, l);
+      this.#listeners.push([name, l]);
+    };
+    on('pointermove', (e) => this.#pointerMove(e as PointerEvent));
+    on('pointerup', (e) => this.#pointerUp(e as PointerEvent));
+    on('pointercancel', () => this.cancelDrag('pointer-lost'));
+    on('keydown', (e) => {
+      if (
+        (e as KeyboardEvent).key === 'Escape' &&
+        this.cancelOnEscape &&
+        this.#drag?.active
+      )
+        this.cancelDrag('escape');
+    });
+    if (type === 'touch') {
+      const delay = this.touch?.activationDelay ?? 300;
+      drag.timer = setTimeout(() => this.#activate(), delay);
+    }
+  }
+  #activate(): void {
+    const d = this.#drag;
+    if (!d || d.active) return;
+    d.active = true;
+    d.timer = undefined;
+    if (d.pointerType === 'touch' && this.touch?.haptics)
+      navigator.vibrate?.(10);
+    const group = this.#groupName();
+    if (group)
+      sharedDrag = {
+        group,
+        keys: d.keys,
+        items: d.keys.map((k) => this.#byCanon.get(this.#c(k))?.item ?? k),
+        origin: this,
+        type: d.type,
+      };
+    this.#announcedAt = Date.now();
+    this.#fire('dragstart', 'onDragStart', {
+      list: d.side,
+      keys: d.keys,
+      pointerType: d.pointerType,
+    });
+    this.#say('dragStart', { label: d.label, count: d.keys.length });
+    this.requestUpdate();
+  }
+  #hit(ev: PointerEvent): DragOver | undefined {
+    let host: WarTransferList | undefined;
+    let row: HTMLElement | undefined;
+    let pane: HTMLElement | undefined;
+    let list: HTMLElement | undefined;
+    for (const n of ev.composedPath()) {
+      if (!(n instanceof HTMLElement)) continue;
+      if (!row && n.classList.contains('item')) row = n;
+      if (!list && n.classList.contains('list')) list = n;
+      if (!pane && n.classList.contains('pane')) pane = n;
+      if (n instanceof WarTransferList) {
+        host = n;
+        break;
+      }
+    }
+    if (!host || !pane?.dataset['side']) return undefined;
+    const side = pane.dataset['side'];
+    const count = host.#visible(side).length;
+    if (row) {
+      const idx = Number(row.dataset['index']);
+      const rect = row.getBoundingClientRect();
+      const before = ev.clientY < rect.top + rect.height / 2;
+      const at = before ? idx : idx + 1;
+      return {
+        host,
+        side,
+        index: host.dropPosition === 'end' ? count : at,
+        row: idx,
+        before,
+        allowed: true,
+      };
+    }
+    return {
+      host,
+      side,
+      index: count,
+      row: count - 1,
+      before: false,
+      allowed: true,
+    };
+  }
+  #verdict(
+    host: WarTransferList,
+    side: string,
+    index: number,
+  ): { allowed: boolean; reason?: string } {
+    const d = this.#drag;
+    const shared = sharedDrag;
+    const keys = d?.keys ?? shared?.keys ?? [];
+    const from = d?.side ?? 'source';
+    const external = host !== this;
+    const ctx: TransferDropContext = { items: keys, from, to: side, index };
+    if (external) {
+      const g = host.#groupName();
+      if (!g || g !== this.#groupName())
+        return { allowed: false, reason: 'group' };
+      if (host.acceptsTypes && !host.acceptsTypes.includes(d?.type))
+        return { allowed: false, reason: 'type' };
+    } else if (from === side) {
+      if (!this.#canReorder(side))
+        return { allowed: false, reason: 'reorder-disabled' };
+    } else {
+      const dir: TransferDirection | undefined =
+        side === 'source'
+          ? 'toSource'
+          : from === 'source'
+            ? 'toTarget'
+            : undefined;
+      if (!host.#allowed(dir)) return { allowed: false, reason: 'direction' };
+      if (side !== 'source' && host.maxTargetItems !== undefined) {
+        const have = host.#buckets()[side]?.length ?? 0;
+        if (have + keys.length > host.maxTargetItems)
+          return { allowed: false, reason: 'limit' };
+      }
+    }
+    for (const k of keys) {
+      const e = this.#byCanon.get(this.#c(k));
+      const lists = e && isObject(e.item) ? e.item['allowedLists'] : undefined;
+      if (Array.isArray(lists) && !lists.includes(side) && from !== side)
+        return { allowed: false, reason: 'not-allowed-list' };
+    }
+    const rules = [
+      ...(host.dropRules ?? []),
+      ...(host.canDrop ? [host.canDrop] : []),
+    ];
+    for (const rule of rules) {
+      const r = rule(ctx);
+      const ok = typeof r === 'boolean' ? r : r.allowed;
+      if (!ok)
+        return {
+          allowed: false,
+          reason: typeof r === 'object' ? (r.reason ?? 'rule') : 'rule',
+        };
+    }
+    return { allowed: true };
+  }
+  #pointerMove(ev: PointerEvent): void {
+    const d = this.#drag;
+    if (!d) return;
+    const dist = Math.hypot(ev.clientX - d.x, ev.clientY - d.y);
+    if (!d.active) {
+      if (d.pointerType === 'touch') {
+        if (dist > (this.touch?.tolerance ?? 8)) this.#endDrag();
+        return;
+      }
+      if (dist < this.dragThreshold) return;
+      this.#activate();
+    }
+    this.#ghostX = ev.clientX;
+    this.#ghostY = ev.clientY;
+    const hit = this.#hit(ev);
+    const prev = this.#over;
+    if (hit) {
+      const v = this.#verdict(hit.host, hit.side, hit.index);
+      hit.allowed = v.allowed;
+      if (v.reason) hit.reason = v.reason;
+      this.#over = hit;
+      if (prev?.host !== hit.host && prev && prev.host !== this)
+        this.#fire('externaldragout', 'onExternalDragOut', { keys: d.keys });
+      if (!prev || prev.side !== hit.side || prev.index !== hit.index) {
+        this.#fire('dragover', '__none', {
+          list: hit.side,
+          index: hit.index,
+          allowed: v.allowed,
+          reason: v.reason,
+        });
+        const now = Date.now();
+        if (now - this.#announcedAt >= 500) {
+          this.#announcedAt = now;
+          this.#say('dragOver', {
+            title: hit.host.#titleOf(hit.side),
+            position: hit.index + 1,
+            label: d.label,
+          });
+        }
+      }
+    } else this.#over = undefined;
+    this.#doAutoScroll(ev);
+    this.requestUpdate();
+  }
+  #doAutoScroll(ev: PointerEvent): void {
+    if (this.autoScroll === false) return;
+    const opts = typeof this.autoScroll === 'object' ? this.autoScroll : {};
+    const edge = opts.edgeSize ?? 40;
+    const max = opts.maxSpeed ?? 20;
+    const list = ev
+      .composedPath()
+      .find((n) => n instanceof HTMLElement && n.classList.contains('list')) as
+      HTMLElement | undefined;
+    if (!list) return;
+    const rect = list.getBoundingClientRect();
+    const up = transferAutoScrollSpeed(ev.clientY - rect.top, edge, max);
+    const down = transferAutoScrollSpeed(rect.bottom - ev.clientY, edge, max);
+    const speed = up > 0 ? -up : down;
+    if (speed !== 0) list.scrollTop += speed;
+  }
+  #pointerUp(ev: PointerEvent): void {
+    const d = this.#drag;
+    if (!d) return;
+    if (!d.active) {
+      this.#endDrag();
+      return;
+    }
+    const hit = this.#hit(ev);
+    this.#suppressClick();
+    if (!hit) {
+      this.cancelDrag('outside');
+      return;
+    }
+    void this.#drop(hit);
+  }
+  #suppressClick(): void {
+    const stop = (e: Event): void => {
+      if (e.composedPath().includes(this)) e.stopPropagation();
+    };
+    window.addEventListener('click', stop, { capture: true, once: true });
+    setTimeout(
+      () => window.removeEventListener('click', stop, { capture: true }),
+      0,
+    );
+  }
+  #endDrag(): void {
+    const d = this.#drag;
+    if (d?.timer) clearTimeout(d.timer);
+    for (const [name, fn] of this.#listeners)
+      window.removeEventListener(name, fn);
+    this.#listeners = [];
+    this.#drag = undefined;
+    this.#over = undefined;
+    sharedDrag = undefined;
+    this.requestUpdate();
+  }
+  /** Stops the drag in progress without dropping. */
+  cancelDrag(
+    reason:
+      | 'escape'
+      | 'outside'
+      | 'pointer-lost'
+      | 'programmatic'
+      | 'rule' = 'programmatic',
+  ): void {
+    const d = this.#drag;
+    const active = d?.active ?? false;
+    this.#endDrag();
+    if (d && active) {
+      this.#fire('dragcancel', 'onDragCancel', {
+        reason,
+        list: d.side,
+        keys: d.keys,
+      });
+      this.#fire('dragend', 'onDragEnd', {
+        list: d.side,
+        keys: d.keys,
+        cancelled: true,
+      });
+      this.#say('cancel');
+    }
+  }
+  #reject(d: DragState, reason: string, hit: DragOver): void {
+    this.#fire('droprejected', 'onDropRejected', {
+      reason,
+      items: d.keys,
+      from: d.side,
+      to: hit.side,
+      index: hit.index,
+    });
+    this.#say('rejected', { reason });
+    this.#fire('dragend', 'onDragEnd', {
+      list: d.side,
+      keys: d.keys,
+      cancelled: true,
+    });
+    this.#endDrag();
+  }
+  async #drop(hit: DragOver): Promise<void> {
+    const d = this.#drag;
+    if (!d) return;
+    const v = this.#verdict(hit.host, hit.side, hit.index);
+    if (!v.allowed) {
+      this.#reject(d, v.reason ?? 'rule', hit);
+      return;
+    }
+    const ctx: TransferDropContext = {
+      items: d.keys,
+      from: d.side,
+      to: hit.side,
+      index: hit.index,
+    };
+    this.#fire('beforedrop', '__none', { ...ctx });
+    let ok: boolean | void = true;
+    const mode = this.dropValidation?.mode ?? 'blocking';
+    const pending = this.onBeforeDrop ? this.#guard(ctx) : undefined;
+    if (pending && mode === 'blocking') {
+      this.transferPending = true;
+      ok = await pending;
+      this.transferPending = false;
+    }
+    if (ok === false) {
+      this.#reject(d, 'vetoed', hit);
+      return;
+    }
+    const snapshot = this.#buckets();
+    await this.#applyDrop(d, hit);
+    if (pending && mode === 'optimistic' && (await pending) === false) {
+      this.#uncontrolled = snapshot;
+      this.requestUpdate();
+      this.#fire('droprejected', 'onDropRejected', {
+        reason: 'vetoed',
+        ...ctx,
+      });
+    }
+    this.#fire('dragend', 'onDragEnd', {
+      list: d.side,
+      keys: d.keys,
+      cancelled: false,
+    });
+    this.#endDrag();
+  }
+  async #guard(ctx: TransferDropContext): Promise<boolean | void> {
+    try {
+      return await this.onBeforeDrop?.(ctx);
+    } catch {
+      return false;
+    }
+  }
+  async #applyDrop(d: DragState, hit: DragOver): Promise<void> {
+    const host = hit.host;
+    const detail = {
+      items: d.keys,
+      from: d.side,
+      to: hit.side,
+      index: hit.index,
+    };
+    if (host === this && d.side === hit.side) {
+      this.#reorder(d.side, d.keys, hit.index, 'pointer');
+      this.#fire('drop', 'onDrop', detail);
+      this.#say('drop', {
+        label: d.label,
+        title: this.#titleOf(hit.side),
+        position: hit.index + 1,
+      });
+      return;
+    }
+    if (host === this) {
+      const r = await this.moveKeys(
+        d.keys,
+        { from: d.side, to: hit.side },
+        'button',
+        'drop',
+      );
+      if (
+        !r.cancelled &&
+        hit.side !== 'source' &&
+        this.dropPosition === 'at-pointer'
+      )
+        this.#reorder(hit.side, r.movedKeys, hit.index, 'pointer');
+      this.#fire('drop', 'onDrop', detail);
+      this.#fire('transfer', 'onTransfer', {
+        ...detail,
+        movedKeys: r.movedKeys,
+      });
+      this.#say('drop', {
+        label: d.label,
+        title: this.#titleOf(hit.side),
+        position: hit.index + 1,
+      });
+      return;
+    }
+    const shared = sharedDrag;
+    if (!shared) return;
+    const known = new Set(host.#entries.map((e) => e.canon));
+    const fresh = shared.items.filter(
+      (it) => !known.has(host.#c(host.#itemKey(it))),
+    );
+    if (fresh.length) host.items = [...host.items, ...fresh];
+    host.#stale = true;
+    host.#ensure();
+    const r = await host.moveKeys(
+      shared.keys,
+      { from: 'source', to: hit.side },
+      'api',
+      'externalDrop',
+    );
+    if (!r.cancelled && this.transferMode !== 'copy') {
+      const origin = this.#buckets();
+      const gone = new Set(shared.keys.map((k) => this.#c(k)));
+      const side = shared.origin === this ? d.side : d.side;
+      if (side === 'source') {
+        // source membership is implicit: drop the item from the origin list
+        this.items = this.items.filter(
+          (it) => !gone.has(this.#c(this.#itemKey(it))),
+        );
+        this.#stale = true;
+      } else {
+        origin[side] = (origin[side] ?? []).filter(
+          (k) => !gone.has(this.#c(k)),
+        );
+        if (this.value === undefined) this.#uncontrolled = origin;
+      }
+      this.requestUpdate();
+    }
+    host.#fire('externaldrop', 'onExternalDrop', {
+      ...detail,
+      items: shared.items,
+      movedKeys: r.movedKeys,
+    });
+    this.#fire('drop', 'onDrop', detail);
+  }
+  /** Reorders keys inside one list to an index of the remaining items. */
+  #reorder(
+    side: string,
+    keys: readonly TransferKey[],
+    index: number,
+    trigger: string,
+  ): boolean {
+    this.#ensure();
+    const current =
+      side === 'source'
+        ? this.#entriesFor('source').map((e) => e.key)
+        : [...(this.#buckets()[side] ?? [])];
+    const from = current.findIndex((k) =>
+      keys.some((m) => this.#c(m) === this.#c(k)),
+    );
+    const before = current
+      .slice(0, Math.max(0, index))
+      .filter((k) => !keys.some((m) => this.#c(m) === this.#c(k))).length;
+    const next = transferReorder(
+      current,
+      keys,
+      before,
+      (k) => this.#c(k),
+      this.#pinnedKey,
+    );
+    if (next.every((k, i) => this.#c(k) === this.#c(current[i]))) return false;
+    return this.#commitOrder(side, current, next, keys, from, trigger);
+  }
+  #commitOrder(
+    side: string,
+    current: TransferKey[],
+    next: TransferKey[],
+    keys: readonly TransferKey[],
+    from: number,
+    trigger: string,
+  ): boolean {
+    const to = next.findIndex((k) =>
+      keys.some((m) => this.#c(m) === this.#c(k)),
+    );
+    const detail = {
+      itemIds: [...keys],
+      fromIndex: from,
+      toIndex: to,
+      list: side,
+      trigger,
+    };
+    if (side === 'source') {
+      if (!this.controlled) this.#sourceOrder = next.map((k) => this.#c(k));
+    } else {
+      const buckets = this.#buckets();
+      const previous = this.#out(buckets);
+      buckets[side] = next;
+      if (this.value === undefined && !this.controlled)
+        this.#uncontrolled = buckets;
+      const value = this.#out(buckets);
+      const change: TransferChangeDetail = {
+        value,
+        previousValue: previous,
+        direction: undefined,
+        from: side,
+        to: side,
+        movedKeys: [...keys],
+        movedItems: keys.map((k) => this.#byCanon.get(this.#c(k))?.item ?? k),
+        skippedKeys: [],
+        targetKeys: next,
+        trigger: 'api',
+      };
+      this.#fire(
+        'change',
+        'onChange',
+        change as unknown as Record<string, unknown>,
+        [value, change],
+      );
+    }
+    void current;
+    this.requestUpdate();
+    this.#fire('reorder', 'onReorder', detail);
+    this.#fire('orderchange', 'onOrderChange', { list: side, order: next });
+    return true;
+  }
+  #shift(side: string, step: 'up' | 'down' | 'top' | 'bottom'): boolean {
+    this.#ensure();
+    const current =
+      side === 'source'
+        ? this.#entriesFor('source').map((e) => e.key)
+        : [...(this.#buckets()[side] ?? [])];
+    const chosen = (this.#sel()[side] ?? []).filter((k) => !this.#pinnedKey(k));
+    if (!chosen.length || !this.#canReorder(side)) return false;
+    const next = transferShift(
+      current,
+      chosen,
+      step,
+      (k) => this.#c(k),
+      this.#pinnedKey,
+    );
+    if (next.every((k, i) => this.#c(k) === this.#c(current[i]))) return false;
+    const from = current.findIndex((k) =>
+      chosen.some((m) => this.#c(m) === this.#c(k)),
+    );
+    return this.#commitOrder(side, current, next, chosen, from, 'button');
+  }
+  moveUp(side = 'target'): boolean {
+    return this.#shift(side, 'up');
+  }
+  moveDown(side = 'target'): boolean {
+    return this.#shift(side, 'down');
+  }
+  moveToTop(side = 'target'): boolean {
+    return this.#shift(side, 'top');
+  }
+  moveToBottom(side = 'target'): boolean {
+    return this.#shift(side, 'bottom');
+  }
+  /** Moves items to a list and index; the result lists what was applied. */
+  async moveItems(
+    request: { ids: readonly TransferKey[]; to: string; index?: number },
+    options: { validate?: boolean } = {},
+  ): Promise<{
+    applied: TransferKey[];
+    rejected: TransferSkipped[];
+    reason?: string;
+  }> {
+    this.#ensure();
+    const first = request.ids[0];
+    const buckets = this.#buckets();
+    const from =
+      this.#ids.find((id) =>
+        (buckets[id] ?? []).some(
+          (k) => first !== undefined && this.#c(k) === this.#c(first),
+        ),
+      ) ?? 'source';
+    const index = request.index ?? this.#visible(request.to).length;
+    if (options.validate !== false) {
+      const saved = this.#drag;
+      this.#drag = {
+        side: from,
+        keys: [...request.ids],
+        label: '',
+        x: 0,
+        y: 0,
+        pointerType: 'api',
+        active: false,
+        type: undefined,
+      };
+      const v = this.#verdict(this, request.to, index);
+      this.#drag = saved;
+      if (!v.allowed)
+        return {
+          applied: [],
+          rejected: request.ids.map((key) => ({
+            key,
+            reason: v.reason ?? 'rule',
+          })),
+          reason: v.reason,
+        };
+    }
+    if (from === request.to) {
+      const ok = this.#reorder(from, request.ids, index, 'api');
+      return { applied: ok ? [...request.ids] : [], rejected: [] };
+    }
+    const r = await this.moveKeys(
+      request.ids,
+      { from, to: request.to },
+      'api',
+      'moveItems',
+    );
+    if (request.to !== 'source' && request.index !== undefined)
+      this.#reorder(request.to, r.movedKeys, request.index, 'api');
+    return {
+      applied: r.movedKeys,
+      rejected: r.skippedKeys,
+      reason: r.cancelled ? 'vetoed' : undefined,
+    };
+  }
+  #grabKey(e: KeyboardEvent, side: string, index: number): boolean {
+    const kd = this.keyboardDrag;
+    if (
+      kd?.enabled === false ||
+      this.dragDrop?.enabled === false ||
+      this.dragDrop?.keyboardGrab === false
+    )
+      return false;
+    const list = this.#visible(side);
+    const entry = list[index];
+    if (!entry) return false;
+    const grabKey = kd?.grabKey ?? 'Alt+Space';
+    const pressed = `${e.altKey ? 'Alt+' : ''}${e.ctrlKey ? 'Ctrl+' : ''}${e.shiftKey ? 'Shift+' : ''}${e.key === ' ' ? 'Space' : e.key}`;
+    const g = this.#grab;
+    if (!g) {
+      if (pressed !== grabKey || !this.#draggable(entry)) return false;
+      e.preventDefault();
+      this.#grab = {
+        side,
+        canon: entry.canon,
+        key: entry.key,
+        snapshot: this.#buckets(),
+        start: index,
+      };
+      this.#say('dragStart', { label: entry.label, count: 1 });
+      this.#fire('dragstart', 'onDragStart', {
+        list: side,
+        keys: [entry.key],
+        pointerType: 'keyboard',
+      });
+      this.requestUpdate();
+      return true;
+    }
+    const rtl =
+      this.direction === 'rtl' ||
+      this.closest('[dir]')?.getAttribute('dir') === 'rtl';
+    const done = (): void => {
+      this.#grab = undefined;
+      this.requestUpdate();
+    };
+    const focus = (s: string, canon: unknown): void => {
+      this.#pendingFocus = { side: s, canon };
+      this.#focus.set(s, canon);
+    };
+    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+      e.preventDefault();
+      const delta = e.key === 'ArrowDown' ? 1 : -1;
+      const keys = [g.key];
+      const cur = this.#visible(g.side);
+      const at = cur.findIndex((x) => x.canon === g.canon);
+      const target = Math.max(0, Math.min(cur.length - 1, at + delta));
+      if (this.#canReorder(g.side) && target !== at) {
+        this.#reorder(
+          g.side,
+          keys,
+          delta > 0 ? target + 1 : target,
+          'keyboard',
+        );
+        this.#say('dragOver', {
+          title: this.#titleOf(g.side),
+          position: target + 1,
+          label: entry.label,
+        });
+      }
+      focus(g.side, g.canon);
+      return true;
+    }
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      e.preventDefault();
+      const forward = (e.key === 'ArrowRight') !== rtl;
+      const to = forward
+        ? g.side === 'source'
+          ? (this.#ids[0] ?? 'target')
+          : undefined
+        : g.side === 'source'
+          ? undefined
+          : 'source';
+      if (to === undefined) return true;
+      const from = g.side;
+      void this.moveKeys(
+        [g.key],
+        { from, to },
+        'keyboard',
+        'keyboardDrag',
+      ).then((r) => {
+        if (r.cancelled || !r.movedKeys.length) return;
+        this.#grab = { ...g, side: to };
+        this.#say('dragOver', {
+          title: this.#titleOf(to),
+          position: this.#entriesFor(to).length,
+          label: entry.label,
+        });
+        focus(to, g.canon);
+        this.requestUpdate();
+      });
+      return true;
+    }
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      this.#say('drop', {
+        label: entry.label,
+        title: this.#titleOf(g.side),
+        position:
+          this.#visible(g.side).findIndex((x) => x.canon === g.canon) + 1,
+      });
+      this.#fire('dragend', 'onDragEnd', {
+        list: g.side,
+        keys: [g.key],
+        cancelled: false,
+      });
+      done();
+      return true;
+    }
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      if (this.value === undefined && !this.controlled)
+        this.#uncontrolled = g.snapshot;
+      this.#say('cancel');
+      this.#fire('dragcancel', 'onDragCancel', {
+        reason: 'escape',
+        list: g.side,
+        keys: [g.key],
+      });
+      focus(g.side, g.canon);
+      done();
+      return true;
+    }
+    return false;
+  }
+  #renderGhost(): TemplateResult | typeof nothing {
+    const d = this.#drag;
+    if (!d?.active) return nothing;
+    const count = d.keys.length;
+    const badge = this.dragBadge;
+    const format =
+      typeof badge === 'object' && badge.format
+        ? badge.format(count)
+        : String(count);
+    const body = this.renderDragPreview
+      ? this.renderDragPreview({ count, label: d.label })
+      : html`<span class="ghost-label">${d.label}</span>`;
+    return html`<div
+      class="ghost"
+      part="drag-preview"
+      aria-hidden="true"
+      style=${cssomStyle({ '--_gx': `${this.#ghostX}px`, '--_gy': `${this.#ghostY}px` })}
+    >
+      ${body}
+      ${count > 1 && badge !== false ? html`<span class="badge" part="drag-badge">${format}</span>` : nothing}
+    </div>`;
+  }
+  #renderMoveButtons(side: string): TemplateResult | typeof nothing {
+    if (!this.showMoveButtons || !this.#canReorder(side)) return nothing;
+    const edge = this.moveButtons?.showEdge === true;
+    const list = this.#buckets()[side] ?? [];
+    const chosen = (this.#sel()[side] ?? []).filter((k) => !this.#pinnedKey(k));
+    const probe = (step: 'up' | 'down' | 'top' | 'bottom'): boolean => {
+      if (!chosen.length) return false;
+      const next = transferShift(
+        list,
+        chosen,
+        step,
+        (k) => this.#c(k),
+        this.#pinnedKey,
+      );
+      return next.some((k, i) => this.#c(k) !== this.#c(list[i]));
+    };
+    const defs: Array<[string, string, string, () => boolean]> = [
+      ...(edge
+        ? ([['top', '⇈', 'moveToTop', () => this.moveToTop(side)]] as Array<
+            [string, string, string, () => boolean]
+          >)
+        : []),
+      ['up', '↑', 'moveUp', () => this.moveUp(side)],
+      ['down', '↓', 'moveDown', () => this.moveDown(side)],
+      ...(edge
+        ? ([
+            ['bottom', '⇊', 'moveToBottom', () => this.moveToBottom(side)],
+          ] as Array<[string, string, string, () => boolean]>)
+        : []),
+    ];
+    return html`<div
+      class="order-buttons"
+      part="order-buttons"
+      role="group"
+      data-position=${this.moveButtons?.position ?? 'bottom'}
+    >
+      ${defs.map(([step, icon, msg, run]) => {
+        const can = probe(step as 'up');
+        return html`<button
+          class="button"
+          type="button"
+          data-order=${step}
+          aria-label=${this.#t(msg)}
+          aria-disabled=${can ? 'false' : 'true'}
+          @click=${() => can && run()}
+        >
+          ${icon}
+        </button>`;
+      })}
+    </div>`;
   }
 
   #renderLabel(side: string, e: TransferEntry): TemplateResult | string {
@@ -2209,7 +3294,7 @@ export class WarTransferList extends WarElement {
         )}
       </ul>
       ${list.length === 0 ? this.#renderEmpty(side, all.length) : nothing}
-      ${bucketButtons}
+      ${this.#renderMoveButtons(side)} ${bucketButtons}
     </section>`;
   }
 
@@ -2252,6 +3337,7 @@ export class WarTransferList extends WarElement {
       ${pos === 'center' && !this.#multi ? group : nothing}
       ${this.#ids.map((id) => this.#renderPane(id))}
       ${pos === 'bottom' && !this.#multi ? group : nothing}
+      ${this.#renderGhost()}
       <div class="live" role="status" aria-live="polite" aria-atomic="true">
         ${this.#live}
       </div>

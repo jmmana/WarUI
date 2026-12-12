@@ -29,6 +29,15 @@ export const transferListMessages: TransferMessages = {
   noResults: 'No results',
   resetAll: 'Reset filters',
   removeLastChip: 'Remove last filter',
+  moveUp: 'Move up',
+  moveDown: 'Move down',
+  moveToTop: 'Move to top',
+  moveToBottom: 'Move to bottom',
+  announce_dragStart: 'Picked up {label}',
+  announce_dragOver: '{label} over {title}, position {position}',
+  announce_drop: 'Dropped {label} in {title}, position {position}',
+  announce_cancel: 'Drag cancelled',
+  announce_rejected: 'Drop not allowed: {reason}',
   capacity: '{count} / {max}',
 };
 
