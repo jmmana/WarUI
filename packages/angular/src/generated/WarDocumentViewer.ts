@@ -10,19 +10,32 @@ import {
 } from '@angular/core';
 import type {
   WarDocumentViewerAuthChallenge,
+  WarDocumentViewerCapabilities,
+  WarDocumentViewerConverter,
   WarDocumentViewerDecoder,
+  WarDocumentViewerDecoderLoader,
+  WarDocumentViewerDetection,
+  WarDocumentViewerDiagnosticEntry,
+  WarDocumentViewerDiagnosticsOptions,
   WarDocumentViewerError,
   WarDocumentViewerErrorCode,
+  WarDocumentViewerFallback,
   WarDocumentViewerFetch,
+  WarDocumentViewerImageOptions,
   WarDocumentViewerInfo,
   WarDocumentViewerLoadState,
+  WarDocumentViewerMarkdownOptions,
   WarDocumentViewerPasswordProvider,
+  WarDocumentViewerPolicy,
   WarDocumentViewerProgress,
   WarDocumentViewerRetry,
   WarDocumentViewerSource,
   WarDocumentViewerSourceEncoding,
+  WarDocumentViewerSvgOptions,
   WarDocumentViewerTemplateContext,
   WarDocumentViewerTemplateResult,
+  WarDocumentViewerTextOptions,
+  WarDocumentViewerWorkerOptions,
 } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
@@ -86,6 +99,20 @@ type NativeElement = HTMLElement & {
   lastError?: WarDocumentViewerError | null;
   documentInfo?: WarDocumentViewerInfo | null;
   loadId?: number;
+  policy?: WarDocumentViewerPolicy;
+  detection?: WarDocumentViewerDetection;
+  fallback?: WarDocumentViewerFallback;
+  image?: WarDocumentViewerImageOptions;
+  svg?: WarDocumentViewerSvgOptions;
+  text?: WarDocumentViewerTextOptions;
+  markdown?: WarDocumentViewerMarkdownOptions;
+  worker?: WarDocumentViewerWorkerOptions;
+  diagnostics?: WarDocumentViewerDiagnosticsOptions;
+  converters?: WarDocumentViewerConverter[];
+  decoderLoader?: WarDocumentViewerDecoderLoader | null;
+  assetBaseUrl?: string;
+  capabilities?: WarDocumentViewerCapabilities;
+  diagnosticsLog?: WarDocumentViewerDiagnosticEntry[];
   dragging?: boolean;
   rejection?: WarDocumentViewerError | null;
   passwordPrompt?: {
@@ -187,6 +214,20 @@ export class WarDocumentViewer {
   readonly lastError = input<WarDocumentViewerError | null>();
   readonly documentInfo = input<WarDocumentViewerInfo | null>();
   readonly loadId = input<number>();
+  readonly policy = input<WarDocumentViewerPolicy>();
+  readonly detection = input<WarDocumentViewerDetection>();
+  readonly fallback = input<WarDocumentViewerFallback>();
+  readonly image = input<WarDocumentViewerImageOptions>();
+  readonly svg = input<WarDocumentViewerSvgOptions>();
+  readonly text = input<WarDocumentViewerTextOptions>();
+  readonly markdown = input<WarDocumentViewerMarkdownOptions>();
+  readonly worker = input<WarDocumentViewerWorkerOptions>();
+  readonly diagnostics = input<WarDocumentViewerDiagnosticsOptions>();
+  readonly converters = input<WarDocumentViewerConverter[]>();
+  readonly decoderLoader = input<WarDocumentViewerDecoderLoader | null>();
+  readonly assetBaseUrl = input<string>();
+  readonly capabilities = input<WarDocumentViewerCapabilities>();
+  readonly diagnosticsLog = input<WarDocumentViewerDiagnosticEntry[]>();
   readonly dragging = input<boolean>();
   readonly rejection = input<WarDocumentViewerError | null>();
   readonly passwordPrompt = input<{
@@ -312,6 +353,34 @@ export class WarDocumentViewer {
       if (documentInfo !== undefined) control.documentInfo = documentInfo;
       const loadId = this.loadId();
       if (loadId !== undefined) control.loadId = loadId;
+      const policy = this.policy();
+      if (policy !== undefined) control.policy = policy;
+      const detection = this.detection();
+      if (detection !== undefined) control.detection = detection;
+      const fallback = this.fallback();
+      if (fallback !== undefined) control.fallback = fallback;
+      const image = this.image();
+      if (image !== undefined) control.image = image;
+      const svg = this.svg();
+      if (svg !== undefined) control.svg = svg;
+      const text = this.text();
+      if (text !== undefined) control.text = text;
+      const markdown = this.markdown();
+      if (markdown !== undefined) control.markdown = markdown;
+      const worker = this.worker();
+      if (worker !== undefined) control.worker = worker;
+      const diagnostics = this.diagnostics();
+      if (diagnostics !== undefined) control.diagnostics = diagnostics;
+      const converters = this.converters();
+      if (converters !== undefined) control.converters = converters;
+      const decoderLoader = this.decoderLoader();
+      if (decoderLoader !== undefined) control.decoderLoader = decoderLoader;
+      const assetBaseUrl = this.assetBaseUrl();
+      if (assetBaseUrl !== undefined) control.assetBaseUrl = assetBaseUrl;
+      const capabilities = this.capabilities();
+      if (capabilities !== undefined) control.capabilities = capabilities;
+      const diagnosticsLog = this.diagnosticsLog();
+      if (diagnosticsLog !== undefined) control.diagnosticsLog = diagnosticsLog;
       const dragging = this.dragging();
       if (dragging !== undefined) control.dragging = dragging;
       const rejection = this.rejection();

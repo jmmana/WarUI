@@ -7,7 +7,21 @@ import {
 } from 'lit';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
-import { builtInDecoders } from './viewer-decoders.js';
+import { createBuiltInDecoders } from './viewer-decoders.js';
+import {
+  createConverterDecoder,
+  WarDocumentViewerWorkerPool,
+  type WorkerLike,
+} from './viewer-extend.js';
+import {
+  checkPolicy,
+  decideFormat,
+  runDecoderConformance,
+  WarDocumentViewerDiagnostics,
+  WarDocumentViewerRegistry,
+  withDecodeTimeout,
+  type WarDocumentViewerConformanceResult,
+} from './viewer-formats.js';
 import {
   detectFormat,
   formatFromHint,
@@ -24,7 +38,20 @@ import { viewerStyles } from './viewer-styles.js';
 import {
   WarDocumentViewerError,
   type WarDocumentViewerAuthChallenge,
-  type WarDocumentViewerDecoded,
+  type WarDocumentViewerCapabilities,
+  type WarDocumentViewerConverter,
+  type WarDocumentViewerDecoderLoader,
+  type WarDocumentViewerDetection,
+  type WarDocumentViewerDiagnosticEntry,
+  type WarDocumentViewerDiagnosticsOptions,
+  type WarDocumentViewerDocumentHandle,
+  type WarDocumentViewerFallback,
+  type WarDocumentViewerImageOptions,
+  type WarDocumentViewerMarkdownOptions,
+  type WarDocumentViewerPolicy,
+  type WarDocumentViewerSvgOptions,
+  type WarDocumentViewerTextOptions,
+  type WarDocumentViewerWorkerOptions,
   type WarDocumentViewerDecoder,
   type WarDocumentViewerErrorCode,
   type WarDocumentViewerFetch,
@@ -166,6 +193,20 @@ export class WarDocumentViewer extends WarElement {
     lastError: { attribute: false },
     documentInfo: { attribute: false },
     loadId: { type: Number, attribute: false },
+    policy: { attribute: false },
+    detection: { attribute: false },
+    fallback: { attribute: false },
+    image: { attribute: false },
+    svg: { attribute: false },
+    text: { attribute: false },
+    markdown: { attribute: false },
+    worker: { attribute: false },
+    diagnostics: { attribute: false },
+    converters: { attribute: false },
+    decoderLoader: { attribute: false },
+    assetBaseUrl: { attribute: 'asset-base-url' },
+    capabilities: { attribute: false },
+    diagnosticsLog: { attribute: false },
     dragging: { state: true },
     rejection: { state: true },
     passwordPrompt: { state: true },
@@ -274,6 +315,34 @@ export class WarDocumentViewer extends WarElement {
   declare documentInfo: WarDocumentViewerInfo | null;
   /** Identifier of the latest load. */
   declare loadId: number;
+  /** Limits on size, pixels, pages and decode time. */
+  declare policy: WarDocumentViewerPolicy;
+  /** How the format is decided: signal order, sniffing and conflict handling. */
+  declare detection: WarDocumentViewerDetection;
+  /** What the unsupported-file panel shows. */
+  declare fallback: WarDocumentViewerFallback;
+  /** Image options: EXIF orientation, colour management, animation. */
+  declare image: WarDocumentViewerImageOptions;
+  /** SVG options: sanitising mode and external resources. */
+  declare svg: WarDocumentViewerSvgOptions;
+  /** Plain text options: encoding, wrapping, line numbers, tab size. */
+  declare text: WarDocumentViewerTextOptions;
+  /** Markdown options: HTML, GFM, link policy and image URL resolver. */
+  declare markdown: WarDocumentViewerMarkdownOptions;
+  /** Off-main-thread decoding options. */
+  declare worker: WarDocumentViewerWorkerOptions;
+  /** Diagnostics timeline options. */
+  declare diagnostics: WarDocumentViewerDiagnosticsOptions;
+  /** Converters that turn other formats, such as Office files, into a viewable one. */
+  declare converters: WarDocumentViewerConverter[];
+  /** Loads a decoder the first time its format is opened. */
+  declare decoderLoader: WarDocumentViewerDecoderLoader | null;
+  /** Base URL handed to the decoder loader. */
+  declare assetBaseUrl: string;
+  /** What the active decoder supports. */
+  declare capabilities: WarDocumentViewerCapabilities;
+  /** The timeline of the last load when diagnostics are on. */
+  declare diagnosticsLog: WarDocumentViewerDiagnosticEntry[];
   declare dragging: boolean;
   declare rejection: WarDocumentViewerError | null;
   declare passwordPrompt: {
@@ -283,7 +352,7 @@ export class WarDocumentViewer extends WarElement {
 
   #controller: AbortController | null = null;
   #current: {
-    decoded: WarDocumentViewerDecoded;
+    handle: WarDocumentViewerDocumentHandle;
     info: WarDocumentViewerInfo;
     bytes: Uint8Array;
   } | null = null;
@@ -293,6 +362,34 @@ export class WarDocumentViewer extends WarElement {
   #destroyed = false;
   #firstPage = false;
   #handled = -1;
+  #registered: { decoder: WarDocumentViewerDecoder; override: boolean }[] = [];
+  #lastBytes: Uint8Array | null = null;
+  #lastFacts: { fileName: string; mimeType: string; format?: string } = {
+    fileName: '',
+    mimeType: '',
+  };
+  #lastInfo: WarDocumentViewerInfo | null = null;
+  #pool: WarDocumentViewerWorkerPool | null = null;
+  #animation: 'playing' | 'paused' = 'playing';
+  #builtIns = createBuiltInDecoders({
+    image: () => this.image ?? {},
+    svg: () => this.svg ?? {},
+    text: () => this.text ?? {},
+    markdown: () => this.markdown ?? {},
+    checkPixels: (pixels) => checkPolicy(this.policy ?? {}, { pixels }),
+    checkPages: (pages) => checkPolicy(this.policy ?? {}, { pages }),
+    securityWarning: (blocked) => this.emit('securitywarning', { blocked }),
+    linkClick: (href, event) => this.emit('linkclick', { href, event }),
+    animationPlaying: () => this.#animation === 'playing',
+    animationState: (state) => {
+      this.#animation = state;
+      this.emit('animationstatechange', { state });
+    },
+  });
+  #converterDecoders = new Map<
+    WarDocumentViewerConverter,
+    WarDocumentViewerDecoder
+  >();
 
   constructor() {
     super();
@@ -339,6 +436,20 @@ export class WarDocumentViewer extends WarElement {
     this.lastError = null;
     this.documentInfo = null;
     this.loadId = 0;
+    this.policy = {};
+    this.detection = {};
+    this.fallback = {};
+    this.image = {};
+    this.svg = {};
+    this.text = {};
+    this.markdown = {};
+    this.worker = { enabled: false, poolSize: 2 };
+    this.diagnostics = { enabled: false, redact: false };
+    this.converters = [];
+    this.decoderLoader = null;
+    this.assetBaseUrl = '';
+    this.capabilities = {};
+    this.diagnosticsLog = [];
     this.dragging = false;
     this.rejection = null;
     this.passwordPrompt = null;
@@ -394,8 +505,9 @@ export class WarDocumentViewer extends WarElement {
   }
 
   #disposeCurrent(): void {
-    this.#current?.decoded.dispose?.();
+    this.#current?.handle.dispose();
     this.#current = null;
+    this.capabilities = {};
     this.#pagesHost()?.replaceChildren();
   }
 
@@ -411,6 +523,7 @@ export class WarDocumentViewer extends WarElement {
    */
   async load(
     source?: WarDocumentViewerSource,
+    options: { signal?: AbortSignal } = {},
   ): Promise<WarDocumentViewerInfo | null> {
     if (this.#destroyed) return null;
     if (source !== undefined) {
@@ -427,8 +540,10 @@ export class WarDocumentViewer extends WarElement {
     this.lastError = null;
     this.#firstPage = false;
     const link = (): void => controller.abort();
+    const extra = options.signal;
     this.signal?.addEventListener('abort', link, { once: true });
-    if (this.signal?.aborted) controller.abort();
+    extra?.addEventListener('abort', link, { once: true });
+    if (this.signal?.aborted || extra?.aborted) controller.abort();
     this.loadProgress = { loaded: 0, total: null, percent: null };
     this.#setState('loading');
     this.emit('loadstart', { loadId: id });
@@ -454,6 +569,7 @@ export class WarDocumentViewer extends WarElement {
       throw error;
     } finally {
       this.signal?.removeEventListener('abort', link);
+      extra?.removeEventListener('abort', link);
       if (this.#controller === controller) this.#controller = null;
     }
   }
@@ -536,100 +652,137 @@ export class WarDocumentViewer extends WarElement {
     };
     const loaded = await loadBytes(options);
     if (id !== this.loadId || controller.signal.aborted) throw ABORT();
-    const hint = this.formatHint ? formatFromHint(this.formatHint) : null;
-    const detected = hint
-      ? {
-          format: hint,
-          mime: formatFromHint(hint)
-            ? mimeOf(hint)
-            : 'application/octet-stream',
-        }
-      : detectFormat(loaded.bytes);
-    if (
-      detected.format === 'unknown' ||
-      !isAccepted(detected, this.acceptedTypes)
-    )
-      throw new WarDocumentViewerError(
-        'unsupported-type',
-        `Format ${detected.format} is not accepted.`,
-        { subtype: detected.format },
-      );
-    const decoder = [...this.decoders, ...builtInDecoders].find((d) =>
-      d.formats.includes(detected.format),
+    const diag = new WarDocumentViewerDiagnostics(
+      this.diagnostics?.enabled === true,
+      this.diagnostics?.redact === true,
     );
-    if (!decoder)
-      throw new WarDocumentViewerError(
-        'unsupported-type',
-        `No decoder is registered for ${detected.format}.`,
-        { subtype: detected.format },
+    diag.add('sniff', diag.summarize(loaded.bytes));
+    this.#lastBytes = loaded.bytes;
+    this.#lastFacts = { fileName: loaded.fileName, mimeType: loaded.mimeType };
+    const registry = this.#buildRegistry();
+    const policy = this.policy ?? {};
+    try {
+      checkPolicy(policy, { bytes: loaded.bytes.byteLength });
+      const decision = decideFormat({
+        bytes: loaded.bytes,
+        mimeType: loaded.mimeType,
+        fileName: loaded.fileName,
+        explicit: this.formatHint,
+        detection: this.detection ?? {},
+        decoders: registry.getDecoders(),
+      });
+      diag.add(
+        'detect',
+        decision.considered
+          .map((c) => `${c.signal}=${c.format ?? '-'}`)
+          .join(' ') + ` -> ${decision.format} (${decision.signal})`,
       );
-    const info = makeInfo(detected, {
-      fileName: loaded.fileName,
-      fileSize: loaded.bytes.byteLength,
-      loadMode: loaded.mode,
-    });
-    let password: string | undefined;
-    let attempt = 0;
-    let decoded: WarDocumentViewerDecoded | undefined;
-    for (;;) {
-      try {
-        decoded = await decoder.decode(
-          { bytes: loaded.bytes, info },
-          password === undefined ? {} : { password },
+      this.#lastFacts.format = decision.format;
+      const mime = mimeOf(decision.format);
+      let decoder =
+        decision.format === 'unknown'
+          ? undefined
+          : registry.find(decision.format);
+      if (!decoder && this.decoderLoader && decision.format !== 'unknown')
+        decoder = await this.#lazyDecoder(decision.format, registry);
+      this.emit('formatdetected', {
+        loadId: id,
+        format: decision.format,
+        signal: decision.signal,
+        decoder: decoder?.name ?? null,
+        considered: decision.considered,
+      });
+      if (decision.mismatch)
+        this.emit('formatmismatch', { loadId: id, ...decision.mismatch });
+      if (decision.format === 'unknown' || !decoder) {
+        this.emit('unsupportedformat', {
+          loadId: id,
+          format: decision.format,
+          fileName: loaded.fileName,
+          fileSize: loaded.bytes.byteLength,
+        });
+        throw new WarDocumentViewerError(
+          'unsupported-type',
+          `No decoder is registered for ${decision.format}.`,
+          { subtype: decision.format },
         );
-        break;
-      } catch (error) {
-        if ((error as { code?: string } | null)?.code !== 'password')
-          throw error;
-        info.encrypted = true;
-        attempt += 1;
-        const limit = this.maxPasswordAttempts;
-        if (limit > 0 && attempt > limit)
-          throw new WarDocumentViewerError(
-            'password',
-            'Too many wrong passwords.',
-            {
-              subtype: 'attempts',
-            },
-          );
-        const reason = attempt === 1 ? 'need' : 'incorrect';
-        const entered = await this.#askPassword(
-          { attempt, reason },
-          controller.signal,
-        );
-        if (entered === null || controller.signal.aborted || id !== this.loadId)
-          throw ABORT();
-        password = entered;
       }
+      checkPolicy(policy, { format: decision.format });
+      if (!isAccepted({ format: decision.format, mime }, this.acceptedTypes))
+        throw new WarDocumentViewerError(
+          'unsupported-type',
+          `Format ${decision.format} is not accepted.`,
+          { subtype: decision.format },
+        );
+      const info = makeInfo(
+        { format: decision.format, mime },
+        {
+          fileName: loaded.fileName,
+          fileSize: loaded.bytes.byteLength,
+          loadMode: loaded.mode,
+        },
+      );
+      this.#lastInfo = info;
+      const handle = await this.#openHandle(
+        decoder,
+        loaded.bytes,
+        info,
+        id,
+        controller,
+        diag,
+      );
+      if (id !== this.loadId || controller.signal.aborted) {
+        handle.dispose();
+        throw ABORT();
+      }
+      checkPolicy(policy, { pages: handle.pageCount });
+      info.pageCount = handle.pageCount;
+      this.#disposeCurrent();
+      this.#current = { handle, info, bytes: loaded.bytes };
+      this.passwordPrompt = null;
+      this.documentInfo = info;
+      this.capabilities = { ...(decoder.capabilities ?? {}) };
+      this.emit('capabilitieschange', {
+        loadId: id,
+        capabilities: this.capabilities,
+      });
+      this.#setState('loaded');
+      await this.updateComplete;
+      await this.#renderPages(handle, id, controller.signal);
+      diag.add('render', `${handle.pageCount} page(s)`);
+      this.diagnosticsLog = diag.entries;
+      if (diag.enabled)
+        this.emit('diagnostics', { loadId: id, entries: diag.entries });
+      if (!this.#firstPage) {
+        this.#firstPage = true;
+        this.emit('firstpagerendered', { loadId: id });
+      }
+      this.emit('documentinteractive', { loadId: id });
+      this.emit('loadcomplete', {
+        loadId: id,
+        info,
+        metadata: handle.metadata ?? {},
+      });
+      return info;
+    } catch (error) {
+      this.diagnosticsLog = diag.entries;
+      if (
+        error instanceof WarDocumentViewerError &&
+        error.subtype?.startsWith('policy:')
+      )
+        this.emit('policyviolation', {
+          loadId: id,
+          rule: error.subtype.slice(7),
+          message: error.message,
+        });
+      throw error;
     }
-    if (id !== this.loadId || controller.signal.aborted) {
-      decoded.dispose?.();
-      throw ABORT();
-    }
-    info.pageCount = decoded.pageCount;
-    this.#disposeCurrent();
-    this.#current = { decoded, info, bytes: loaded.bytes };
-    this.passwordPrompt = null;
-    this.documentInfo = info;
-    this.#setState('loaded');
-    await this.updateComplete;
-    const host = this.#pagesHost();
-    if (host) decoded.render(host);
-    if (!this.#firstPage) {
-      this.#firstPage = true;
-      this.emit('firstpagerendered', { loadId: id });
-    }
-    this.emit('documentinteractive', { loadId: id });
-    this.emit('loadcomplete', { loadId: id, info });
-    return info;
   }
 
   #paintPrefix(prefix: Uint8Array, id: number): void {
     if (!this.progressiveRender || this.#firstPage) return;
     const detected = detectFormat(prefix);
-    const decoder = [...this.decoders, ...builtInDecoders].find((d) =>
-      d.formats.includes(detected.format),
-    );
+    const decoder = this.#buildRegistry().find(detected.format);
     const host = this.#pagesHost();
     if (!decoder?.decodeFirstPage || !host) return;
     const info = makeInfo(detected, { fileSize: prefix.byteLength });
@@ -660,6 +813,269 @@ export class WarDocumentViewer extends WarElement {
       this.#passwordResolve = null;
       if (this.loadState === 'password') this.#setState('loading');
     });
+  }
+
+  #buildRegistry(): WarDocumentViewerRegistry {
+    const registry = new WarDocumentViewerRegistry(this.#builtIns);
+    for (const decoder of this.decoders ?? [])
+      registry.register(decoder, { override: true });
+    for (const entry of this.#registered)
+      registry.register(entry.decoder, { override: entry.override });
+    for (const converter of this.converters ?? []) {
+      let decoder = this.#converterDecoders.get(converter);
+      if (!decoder) {
+        decoder = createConverterDecoder(converter, {
+          registry: () => this.#buildRegistry(),
+          start: (detail) => this.emit('conversionstart', detail),
+          end: (detail) => this.emit('conversionend', detail),
+        });
+        this.#converterDecoders.set(converter, decoder);
+      }
+      registry.register(decoder, { override: true });
+    }
+    return registry;
+  }
+
+  /** Registers a decoder for a format; an existing name needs `override`. */
+  registerDecoder(
+    decoder: WarDocumentViewerDecoder,
+    options: { override?: boolean } = {},
+  ): void {
+    const registry = this.#buildRegistry();
+    if (
+      !options.override &&
+      registry.getDecoders().some((d) => d.name === decoder.name)
+    )
+      throw new Error(`A decoder named ${decoder.name} is already registered.`);
+    this.#registered = this.#registered.filter(
+      (e) => e.decoder.name !== decoder.name,
+    );
+    this.#registered.push({ decoder, override: options.override === true });
+  }
+
+  /** Removes a registered decoder by name. */
+  unregisterDecoder(name: string): boolean {
+    const before = this.#registered.length;
+    this.#registered = this.#registered.filter((e) => e.decoder.name !== name);
+    return this.#registered.length !== before;
+  }
+
+  /** Decoders in the order they are tried. */
+  getDecoders(): WarDocumentViewerDecoder[] {
+    return this.#buildRegistry().getDecoders();
+  }
+
+  /** Runs the conformance checks on a decoder. */
+  runConformance(
+    decoder: WarDocumentViewerDecoder,
+    fixtures: { valid: Uint8Array; corrupt: Uint8Array },
+  ): Promise<WarDocumentViewerConformanceResult[]> {
+    return runDecoderConformance(decoder, fixtures);
+  }
+
+  /** The detection and decoding timeline of the last load. */
+  getDiagnostics(): WarDocumentViewerDiagnosticEntry[] {
+    return [...this.diagnosticsLog];
+  }
+
+  /** Saves the bytes of the file that was opened or rejected. */
+  download(): void {
+    const bytes = this.#current?.bytes ?? this.#lastBytes;
+    if (!bytes) return;
+    const name = this.#lastFacts.fileName || 'document';
+    const blob = new Blob([bytes as BlobPart], {
+      type: this.#lastFacts.mimeType,
+    });
+    const a = this.ownerDocument.createElement('a');
+    if (typeof URL.createObjectURL === 'function') {
+      const url = URL.createObjectURL(blob);
+      a.href = url;
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+    a.download = name;
+    this.emit('download', { fileName: name, size: bytes.byteLength });
+    a.click();
+  }
+
+  /** Retries the last load. */
+  retryLoad(): Promise<WarDocumentViewerInfo | null> {
+    return this.load();
+  }
+
+  /** Plays an animated image. */
+  playAnimation(): void {
+    this.#setAnimation('playing');
+  }
+
+  /** Pauses an animated image on its first frame. */
+  pauseAnimation(): void {
+    this.#setAnimation('paused');
+  }
+
+  #setAnimation(state: 'playing' | 'paused'): void {
+    this.#animation = state;
+    for (const page of this.renderRoot?.querySelectorAll<HTMLElement>(
+      '.page[data-animation]',
+    ) ?? [])
+      page.dataset['animation'] = state;
+    this.emit('animationstatechange', { state });
+  }
+
+  async #lazyDecoder(
+    format: string,
+    registry: WarDocumentViewerRegistry,
+  ): Promise<WarDocumentViewerDecoder | undefined> {
+    const started = Date.now();
+    this.emit('decoderloadstart', { format });
+    try {
+      const decoder = await this.decoderLoader!(format, this.assetBaseUrl);
+      registry.register(decoder, { override: true });
+      this.#registered = this.#registered.filter(
+        (e) => e.decoder.name !== decoder.name,
+      );
+      this.#registered.push({ decoder, override: true });
+      this.emit('decoderloadend', {
+        format,
+        name: decoder.name,
+        ms: Date.now() - started,
+        ok: true,
+      });
+      return decoder;
+    } catch (cause) {
+      this.emit('decoderloadend', {
+        format,
+        ok: false,
+        ms: Date.now() - started,
+        cause,
+      });
+      return undefined;
+    }
+  }
+
+  async #openHandle(
+    decoder: WarDocumentViewerDecoder,
+    bytes: Uint8Array,
+    info: WarDocumentViewerInfo,
+    id: number,
+    controller: AbortController,
+    diag: WarDocumentViewerDiagnostics,
+  ): Promise<WarDocumentViewerDocumentHandle> {
+    let password: string | undefined;
+    let attempt = 0;
+    let prepared: unknown;
+    if (
+      decoder.workerUrl &&
+      this.worker?.enabled &&
+      typeof Worker !== 'undefined'
+    ) {
+      this.#pool ??= new WarDocumentViewerWorkerPool(
+        (url) => new Worker(url) as unknown as WorkerLike,
+        Math.max(1, this.worker.poolSize ?? 2),
+      );
+      try {
+        prepared = await this.#pool.run(decoder.workerUrl, {
+          bytes: bytes.slice(),
+          info,
+        });
+        diag.add('worker', `${decoder.name} prepared off the main thread`);
+      } catch {
+        diag.add('worker', 'worker failed, decoding on the main thread');
+      }
+    }
+    for (;;) {
+      try {
+        const handle = await withDecodeTimeout(
+          this.policy?.decodeTimeoutMs,
+          async () => {
+            if (decoder.open)
+              return decoder.open(
+                { bytes, info },
+                {
+                  ...(password === undefined ? {} : { password }),
+                  signal: controller.signal,
+                  ...(prepared === undefined ? {} : { prepared }),
+                },
+              );
+            const decoded = await decoder.decode!(
+              { bytes, info },
+              password === undefined ? {} : { password },
+            );
+            return {
+              pageCount: decoded.pageCount,
+              getPage: () =>
+                Promise.resolve({
+                  render: (host: HTMLElement) => decoded.render(host),
+                }),
+              dispose: () => decoded.dispose?.(),
+            } satisfies WarDocumentViewerDocumentHandle;
+          },
+        );
+        diag.add('decode', `${decoder.name}: ${handle.pageCount} page(s)`);
+        return handle;
+      } catch (error) {
+        if ((error as { code?: string } | null)?.code !== 'password')
+          throw error;
+        info.encrypted = true;
+        attempt += 1;
+        const limit = this.maxPasswordAttempts;
+        if (limit > 0 && attempt > limit)
+          throw new WarDocumentViewerError(
+            'password',
+            'Too many wrong passwords.',
+            {
+              subtype: 'attempts',
+            },
+          );
+        const reason = attempt === 1 ? 'need' : 'incorrect';
+        if (reason === 'incorrect')
+          this.emit('passwordincorrect', { loadId: id, attempt });
+        const entered = await this.#askPassword(
+          { attempt, reason },
+          controller.signal,
+        );
+        if (entered === null || controller.signal.aborted || id !== this.loadId)
+          throw ABORT();
+        password = entered;
+      }
+    }
+  }
+
+  async #renderPages(
+    handle: WarDocumentViewerDocumentHandle,
+    id: number,
+    signal: AbortSignal,
+  ): Promise<void> {
+    const host = this.#pagesHost();
+    if (!host) return;
+    host.replaceChildren();
+    for (let index = 0; index < handle.pageCount; index += 1) {
+      const slot = this.ownerDocument.createElement('div');
+      try {
+        const page = await handle.getPage(index);
+        await page.render(slot, signal);
+        if (!slot.childNodes.length)
+          throw new WarDocumentViewerError('decoder', 'The page is empty.');
+        const first = slot.firstElementChild as HTMLElement | null;
+        if (first && !first.dataset['page'])
+          first.dataset['page'] = String(index + 1);
+        else if (first && index > 0) first.dataset['page'] = String(index + 1);
+      } catch (error) {
+        const code =
+          (error as { subtype?: string; code?: string } | null)?.subtype ??
+          (error as { code?: string } | null)?.code ??
+          'decoder';
+        slot.replaceChildren();
+        const box = this.ownerDocument.createElement('div');
+        box.className = 'page page-error';
+        box.dataset['page'] = String(index + 1);
+        box.dataset['code'] = code;
+        box.setAttribute('role', 'alert');
+        box.textContent = `Page ${index + 1} could not be shown (${code}).`;
+        slot.append(box);
+        this.emit('pageerror', { loadId: id, page: index + 1, code });
+      }
+      host.append(...slot.childNodes);
+    }
   }
 
   /** Cancels the load in progress. */
@@ -819,11 +1235,70 @@ export class WarDocumentViewer extends WarElement {
     const error = this.lastError;
     if (!error) return html``;
     if (this.errorTemplate) return this.errorTemplate(this.#context());
-    return html`<div class="overlay error" part="error" role="alert">
+    const facts = this.#lastFacts;
+    const isFallback = [
+      'unsupported-type',
+      'too-large',
+      'password',
+      'decoder',
+    ].includes(error.code);
+    const size = this.#lastBytes?.byteLength ?? 0;
+    const reason = error.subtype?.startsWith('policy:')
+      ? `policy ${error.subtype.slice(7)}`
+      : this.#message(error);
+    const custom = this.fallback?.template;
+    if (isFallback && custom)
+      return html`<div
+        class="overlay error fallback"
+        part="fallback"
+        role="alert"
+      >
+        ${custom({
+          fileName: facts.fileName || 'Untitled',
+          fileSize: size,
+          format: facts.format ?? 'unknown',
+          mimeType: facts.mimeType,
+          reason,
+          download: () => this.download(),
+        })}
+        <p class="error-code" data-code=${error.code} hidden>${error.code}</p>
+      </div>`;
+    return html`<div
+      class="overlay error ${isFallback ? 'fallback' : ''}"
+      part="error"
+      role="alert"
+    >
       <p>${this.#message(error)}</p>
+      ${
+        isFallback
+          ? html`<dl class="fallback-facts">
+              <dt>File</dt>
+              <dd class="fact-name">${facts.fileName || 'Untitled'}</dd>
+              <dt>Size</dt>
+              <dd class="fact-size">${size} bytes</dd>
+              <dt>Type</dt>
+              <dd class="fact-type">${facts.format ?? 'unknown'}</dd>
+              <dt>Reason</dt>
+              <dd class="fact-reason">${reason}</dd>
+            </dl>`
+          : nothing
+      }
       <p class="error-code" data-code=${error.code}>
-        ${error.code}${error.status ? ` ${error.status}` : ''}
+        ${error.code}${error.status ? ` ${error.status}` : ''}${
+          error.subtype ? ` / ${error.subtype}` : ''
+        }
       </p>
+      ${
+        isFallback && this.#lastBytes && this.fallback?.showDownload !== false
+          ? html`<button
+              type="button"
+              data-action="download"
+              @click=${() => this.download()}
+            >
+              Download
+            </button>`
+          : nothing
+      }
       <button
         type="button"
         data-action="retry"
@@ -894,6 +1369,12 @@ export class WarDocumentViewer extends WarElement {
         <span class="title" part="title"
           >${info ? info.fileName || 'Untitled' : ''}</span
         >
+        ${Object.entries(this.capabilities ?? {})
+          .filter(([, on]) => on)
+          .map(
+            ([name]) =>
+              html`<span class="cap" data-capability=${name}>${name}</span>`,
+          )}
         ${
           this.showOpenButton
             ? html`<button

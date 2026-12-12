@@ -60,6 +60,20 @@ public partial class WarDocumentViewer : IAsyncDisposable
     [Parameter] public JsonElement? LastError { get; set; }
     [Parameter] public JsonElement? DocumentInfo { get; set; }
     [Parameter] public double? LoadId { get; set; }
+    [Parameter] public JsonElement? Policy { get; set; }
+    [Parameter] public JsonElement? Detection { get; set; }
+    [Parameter] public JsonElement? Fallback { get; set; }
+    [Parameter] public JsonElement? Image { get; set; }
+    [Parameter] public JsonElement? Svg { get; set; }
+    [Parameter] public JsonElement? Text { get; set; }
+    [Parameter] public JsonElement? Markdown { get; set; }
+    [Parameter] public JsonElement? Worker { get; set; }
+    [Parameter] public JsonElement? Diagnostics { get; set; }
+    [Parameter] public JsonElement? Converters { get; set; }
+    [Parameter] public JsonElement? DecoderLoader { get; set; }
+    [Parameter] public string? AssetBaseUrl { get; set; }
+    [Parameter] public JsonElement? Capabilities { get; set; }
+    [Parameter] public JsonElement? DiagnosticsLog { get; set; }
     [Parameter] public bool? Dragging { get; set; }
     [Parameter] public JsonElement? Rejection { get; set; }
     [Parameter] public JsonElement? PasswordPrompt { get; set; }
@@ -99,6 +113,7 @@ public partial class WarDocumentViewer : IAsyncDisposable
         ["prefetch-pages"] = PrefetchPages,
         ["progressive-render"] = ProgressiveRender,
         ["max-password-attempts"] = MaxPasswordAttempts,
+        ["asset-base-url"] = AssetBaseUrl,
         ["dragging"] = Dragging,
     };
 
@@ -172,6 +187,20 @@ public partial class WarDocumentViewer : IAsyncDisposable
             ["lastError"] = LastError,
             ["documentInfo"] = DocumentInfo,
             ["loadId"] = LoadId,
+            ["policy"] = Policy,
+            ["detection"] = Detection,
+            ["fallback"] = Fallback,
+            ["image"] = Image,
+            ["svg"] = Svg,
+            ["text"] = Text,
+            ["markdown"] = Markdown,
+            ["worker"] = Worker,
+            ["diagnostics"] = Diagnostics,
+            ["converters"] = Converters,
+            ["decoderLoader"] = DecoderLoader,
+            ["assetBaseUrl"] = AssetBaseUrl,
+            ["capabilities"] = Capabilities,
+            ["diagnosticsLog"] = DiagnosticsLog,
             ["dragging"] = Dragging,
             ["rejection"] = Rejection,
             ["passwordPrompt"] = PasswordPrompt,

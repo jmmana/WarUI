@@ -4,6 +4,7 @@ import {
 } from './document-viewer-kit.js';
 import type { Example } from './examples.js';
 import { documentViewerSpecsA01 } from './document-viewer-specs-a01.js';
+import { documentViewerSpecsA02 } from './document-viewer-specs-a02.js';
 
 export type DocumentViewerSpec = readonly [
   title: string,
@@ -13,6 +14,7 @@ export type DocumentViewerSpec = readonly [
 
 const specs: Record<string, DocumentViewerSpec> = {
   ...documentViewerSpecsA01,
+  ...documentViewerSpecsA02,
 };
 
 /** The live example of one DOCU feature ID. */

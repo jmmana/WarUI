@@ -3,19 +3,32 @@
 import '@warlockcode/warui/components/document-viewer/war-document-viewer';
 import type {
   WarDocumentViewerAuthChallenge,
+  WarDocumentViewerCapabilities,
+  WarDocumentViewerConverter,
   WarDocumentViewerDecoder,
+  WarDocumentViewerDecoderLoader,
+  WarDocumentViewerDetection,
+  WarDocumentViewerDiagnosticEntry,
+  WarDocumentViewerDiagnosticsOptions,
   WarDocumentViewerError,
   WarDocumentViewerErrorCode,
+  WarDocumentViewerFallback,
   WarDocumentViewerFetch,
+  WarDocumentViewerImageOptions,
   WarDocumentViewerInfo,
   WarDocumentViewerLoadState,
+  WarDocumentViewerMarkdownOptions,
   WarDocumentViewerPasswordProvider,
+  WarDocumentViewerPolicy,
   WarDocumentViewerProgress,
   WarDocumentViewerRetry,
   WarDocumentViewerSource,
   WarDocumentViewerSourceEncoding,
+  WarDocumentViewerSvgOptions,
   WarDocumentViewerTemplateContext,
   WarDocumentViewerTemplateResult,
+  WarDocumentViewerTextOptions,
+  WarDocumentViewerWorkerOptions,
 } from '@warlockcode/warui';
 import {
   createElement,
@@ -87,6 +100,20 @@ type NativeElement = HTMLElement & {
   lastError?: WarDocumentViewerError | null;
   documentInfo?: WarDocumentViewerInfo | null;
   loadId?: number;
+  policy?: WarDocumentViewerPolicy;
+  detection?: WarDocumentViewerDetection;
+  fallback?: WarDocumentViewerFallback;
+  image?: WarDocumentViewerImageOptions;
+  svg?: WarDocumentViewerSvgOptions;
+  text?: WarDocumentViewerTextOptions;
+  markdown?: WarDocumentViewerMarkdownOptions;
+  worker?: WarDocumentViewerWorkerOptions;
+  diagnostics?: WarDocumentViewerDiagnosticsOptions;
+  converters?: WarDocumentViewerConverter[];
+  decoderLoader?: WarDocumentViewerDecoderLoader | null;
+  assetBaseUrl?: string;
+  capabilities?: WarDocumentViewerCapabilities;
+  diagnosticsLog?: WarDocumentViewerDiagnosticEntry[];
   dragging?: boolean;
   rejection?: WarDocumentViewerError | null;
   passwordPrompt?: {
@@ -140,6 +167,20 @@ export interface WarDocumentViewerProps extends Omit<
   | 'lastError'
   | 'documentInfo'
   | 'loadId'
+  | 'policy'
+  | 'detection'
+  | 'fallback'
+  | 'image'
+  | 'svg'
+  | 'text'
+  | 'markdown'
+  | 'worker'
+  | 'diagnostics'
+  | 'converters'
+  | 'decoderLoader'
+  | 'assetBaseUrl'
+  | 'capabilities'
+  | 'diagnosticsLog'
   | 'dragging'
   | 'rejection'
   | 'passwordPrompt'
@@ -217,6 +258,20 @@ export interface WarDocumentViewerProps extends Omit<
   lastError?: WarDocumentViewerError | null;
   documentInfo?: WarDocumentViewerInfo | null;
   loadId?: number;
+  policy?: WarDocumentViewerPolicy;
+  detection?: WarDocumentViewerDetection;
+  fallback?: WarDocumentViewerFallback;
+  image?: WarDocumentViewerImageOptions;
+  svg?: WarDocumentViewerSvgOptions;
+  text?: WarDocumentViewerTextOptions;
+  markdown?: WarDocumentViewerMarkdownOptions;
+  worker?: WarDocumentViewerWorkerOptions;
+  diagnostics?: WarDocumentViewerDiagnosticsOptions;
+  converters?: WarDocumentViewerConverter[];
+  decoderLoader?: WarDocumentViewerDecoderLoader | null;
+  assetBaseUrl?: string;
+  capabilities?: WarDocumentViewerCapabilities;
+  diagnosticsLog?: WarDocumentViewerDiagnosticEntry[];
   dragging?: boolean;
   rejection?: WarDocumentViewerError | null;
   passwordPrompt?: {
@@ -286,6 +341,20 @@ export const WarDocumentViewer = forwardRef<
     lastError,
     documentInfo,
     loadId,
+    policy,
+    detection,
+    fallback,
+    image,
+    svg,
+    text,
+    markdown,
+    worker,
+    diagnostics,
+    converters,
+    decoderLoader,
+    assetBaseUrl,
+    capabilities,
+    diagnosticsLog,
     dragging,
     rejection,
     passwordPrompt,
@@ -365,6 +434,20 @@ export const WarDocumentViewer = forwardRef<
     if (lastError !== undefined) node.lastError = lastError;
     if (documentInfo !== undefined) node.documentInfo = documentInfo;
     if (loadId !== undefined) node.loadId = loadId;
+    if (policy !== undefined) node.policy = policy;
+    if (detection !== undefined) node.detection = detection;
+    if (fallback !== undefined) node.fallback = fallback;
+    if (image !== undefined) node.image = image;
+    if (svg !== undefined) node.svg = svg;
+    if (text !== undefined) node.text = text;
+    if (markdown !== undefined) node.markdown = markdown;
+    if (worker !== undefined) node.worker = worker;
+    if (diagnostics !== undefined) node.diagnostics = diagnostics;
+    if (converters !== undefined) node.converters = converters;
+    if (decoderLoader !== undefined) node.decoderLoader = decoderLoader;
+    if (assetBaseUrl !== undefined) node.assetBaseUrl = assetBaseUrl;
+    if (capabilities !== undefined) node.capabilities = capabilities;
+    if (diagnosticsLog !== undefined) node.diagnosticsLog = diagnosticsLog;
     if (dragging !== undefined) node.dragging = dragging;
     if (rejection !== undefined) node.rejection = rejection;
     if (passwordPrompt !== undefined) node.passwordPrompt = passwordPrompt;

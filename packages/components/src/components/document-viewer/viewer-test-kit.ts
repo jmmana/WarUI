@@ -121,6 +121,16 @@ export function recordEvents(el: Element): LoggedEvent[] {
     'chunkloaded',
     'firstpagerendered',
     'documentinteractive',
+    'formatdetected',
+    'formatmismatch',
+    'unsupportedformat',
+    'pageerror',
+    'passwordincorrect',
+    'policyviolation',
+    'securitywarning',
+    'conversionstart',
+    'conversionend',
+    'capabilitieschange',
     'documentclosed',
   ])
     el.addEventListener(`war-${name}`, (e) =>

@@ -48,6 +48,54 @@ export const viewerStyles = css`
     margin: 0 auto var(--war-space-xs, 0.5rem);
     max-width: 100%;
   }
+  .page-text[data-wrap='off'] {
+    white-space: pre;
+  }
+  .page-text[data-tab-size='2'] {
+    tab-size: 2;
+  }
+  .page-text[data-tab-size='4'] {
+    tab-size: 4;
+  }
+  .page-text[data-tab-size='8'] {
+    tab-size: 8;
+  }
+  .line-no {
+    opacity: 0.6;
+    user-select: none;
+  }
+  .page[data-animation='paused'] img {
+    display: none;
+  }
+  .page:not([data-animation='paused']) canvas.freeze {
+    display: none;
+  }
+  .page-error {
+    padding: var(--war-space-xs, 0.5rem);
+    border: var(--war-border-width, 1px) dashed var(--war-color-danger);
+    color: var(--war-color-danger);
+  }
+  .page-image[data-exif='2'] {
+    transform: scaleX(-1);
+  }
+  .page-image[data-exif='3'] {
+    transform: rotate(180deg);
+  }
+  .page-image[data-exif='4'] {
+    transform: scaleY(-1);
+  }
+  .page-image[data-exif='5'] {
+    transform: rotate(90deg) scaleY(-1);
+  }
+  .page-image[data-exif='6'] {
+    transform: rotate(90deg);
+  }
+  .page-image[data-exif='7'] {
+    transform: rotate(-90deg) scaleY(-1);
+  }
+  .page-image[data-exif='8'] {
+    transform: rotate(-90deg);
+  }
   .page-image {
     display: block;
     max-width: 100%;

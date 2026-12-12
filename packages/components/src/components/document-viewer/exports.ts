@@ -4,6 +4,22 @@ export {
 } from './war-document-viewer.js';
 export {
   WarDocumentViewerError,
+  type WarDocumentViewerCapabilities,
+  type WarDocumentViewerConverter,
+  type WarDocumentViewerDecoderLoader,
+  type WarDocumentViewerDetection,
+  type WarDocumentViewerDetectionSignal,
+  type WarDocumentViewerDiagnosticEntry,
+  type WarDocumentViewerDiagnosticsOptions,
+  type WarDocumentViewerDocumentHandle,
+  type WarDocumentViewerFallback,
+  type WarDocumentViewerImageOptions,
+  type WarDocumentViewerMarkdownOptions,
+  type WarDocumentViewerPageHandle,
+  type WarDocumentViewerPolicy,
+  type WarDocumentViewerSvgOptions,
+  type WarDocumentViewerTextOptions,
+  type WarDocumentViewerWorkerOptions,
   type WarDocumentViewerAuthChallenge,
   type WarDocumentViewerAuthResult,
   type WarDocumentViewerBytes,
@@ -24,3 +40,9 @@ export {
   type WarDocumentViewerTemplateContext,
 } from './viewer-types.js';
 export { detectFormat as warDocumentViewerDetectFormat } from './viewer-format.js';
+export {
+  runDecoderConformance as warDocumentViewerRunConformance,
+  WarDocumentViewerRegistry,
+  type WarDocumentViewerConformanceResult,
+} from './viewer-formats.js';
+export { WarDocumentViewerWorkerPool } from './viewer-extend.js';

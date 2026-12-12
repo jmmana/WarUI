@@ -54,6 +54,12 @@ export function detectFormat(bytes: Uint8Array): DetectedFormat {
     mime: MIME_BY_FORMAT[format] ?? MIME_BY_FORMAT['unknown']!,
   });
   if (bytes.length >= 5 && ascii(bytes, 0, 5) === '%PDF-') return make('pdf');
+  if (
+    (bytes[0] === 0xff && bytes[1] === 0xfe) ||
+    (bytes[0] === 0xfe && bytes[1] === 0xff) ||
+    (bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf)
+  )
+    return make('text');
   if (bytes.length >= 8 && bytes[0] === 0x89 && ascii(bytes, 1, 4) === 'PNG')
     return make('png');
   if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8)
