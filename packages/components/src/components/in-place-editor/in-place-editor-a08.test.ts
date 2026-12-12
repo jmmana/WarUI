@@ -78,7 +78,7 @@ describe('A08 features', () => {
 
   it('INPL-A08-F06 State attributes for styling', async () => {
     const s = await make({
-      onSave: (value: unknown) =>
+      saveHandler: (value: unknown) =>
         new Promise((done) => setTimeout(() => done(value), 20)),
     });
     const states = [s.getAttribute('data-state')];

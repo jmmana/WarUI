@@ -10,7 +10,7 @@ export default warInPlaceEditorExample(
   {
     setup: async (demo) => {
       const { s, log } = demo;
-      Object.assign(s, { version: 3, onConflict: () => 'take' });
+      Object.assign(s, { version: 3, conflictHandler: () => 'take' });
       await s.updateComplete;
       demo.button('Try it', async () => {
         s.startEdit();
@@ -18,7 +18,7 @@ export default warInPlaceEditorExample(
         await typeInto(s, 'mine');
         const first = s.reportRemote('theirs', 4);
         const taken = s.value;
-        s.onConflict = () => 'keep';
+        s.conflictHandler = () => 'keep';
         const second = s.reportRemote('other', 5);
         void first;
         void taken;
@@ -26,13 +26,13 @@ export default warInPlaceEditorExample(
         log(JSON.stringify(s.getSnapshot()));
       });
     },
-    code: `Object.assign(s, { version: 3, onConflict: () => 'take' });
+    code: `Object.assign(s, { version: 3, conflictHandler: () => 'take' });
 s.startEdit();
 await s.updateComplete;
 await typeInto(s, 'mine');
 const first = s.reportRemote('theirs', 4);
 const taken = s.value;
-s.onConflict = () => 'keep';
+s.conflictHandler = () => 'keep';
 const second = s.reportRemote('other', 5);`,
   },
 );

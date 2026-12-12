@@ -122,7 +122,7 @@ describe('A04 features', () => {
 
   it('INPL-A04-F07 Server-side error mapping', async () => {
     const s = await make({
-      onSave: () =>
+      saveHandler: () =>
         Promise.reject(Object.assign(new Error('dup'), { code: 'E_DUP' })),
       mapError: (error: unknown) =>
         (error as { code?: string }).code === 'E_DUP'
@@ -207,10 +207,10 @@ describe('A04 features', () => {
     await s.updateComplete;
     const back = s.currentDraft;
     await typeInto(s, 'Grace');
-    s.onSave = () => Promise.reject(new Error('down'));
+    s.saveHandler = () => Promise.reject(new Error('down'));
     await s.save();
     const failed = s.errorMessage;
-    s.onSave = () => Promise.resolve('Grace');
+    s.saveHandler = () => Promise.resolve('Grace');
     s.retry();
     await settle(s);
     expect(back).toBe('Ada Lovelace');

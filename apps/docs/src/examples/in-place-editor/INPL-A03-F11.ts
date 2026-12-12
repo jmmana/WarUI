@@ -14,7 +14,7 @@ export default warInPlaceEditorExample(
       await s.updateComplete;
       demo.button('Try it', async () => {
         const sent: unknown[] = [];
-        s.onSave = (value) => {
+        s.saveHandler = (value) => {
           sent.push(value);
           return Promise.resolve(value);
         };
@@ -32,7 +32,7 @@ export default warInPlaceEditorExample(
     },
     code: `Object.assign(s, { offlineQueue: true });
 const sent: unknown[] = [];
-s.onSave = (value) => { sent.push(value); return Promise.resolve(value); };
+s.saveHandler = (value) => { sent.push(value); return Promise.resolve(value); };
 s.online = false;
 s.startEdit();
 await s.updateComplete;

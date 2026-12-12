@@ -21,10 +21,10 @@ export default warInPlaceEditorExample(
         await s.updateComplete;
         const back = s.currentDraft;
         await typeInto(s, 'Grace');
-        s.onSave = () => Promise.reject(new Error('down'));
+        s.saveHandler = () => Promise.reject(new Error('down'));
         await s.save();
         const failed = s.errorMessage;
-        s.onSave = () => Promise.resolve('Grace');
+        s.saveHandler = () => Promise.resolve('Grace');
         s.retry();
         await settle(s);
         void back;
@@ -40,10 +40,10 @@ s.reset();
 await s.updateComplete;
 const back = s.currentDraft;
 await typeInto(s, 'Grace');
-s.onSave = () => Promise.reject(new Error('down'));
+s.saveHandler = () => Promise.reject(new Error('down'));
 await s.save();
 const failed = s.errorMessage;
-s.onSave = () => Promise.resolve('Grace');
+s.saveHandler = () => Promise.resolve('Grace');
 s.retry();
 await settle(s);`,
   },

@@ -14,7 +14,7 @@ export default warInPlaceEditorExample(
       await s.updateComplete;
       demo.button('Try it', async () => {
         const calls: unknown[] = [];
-        s.onSave = (value) => {
+        s.saveHandler = (value) => {
           calls.push(value);
           return Promise.resolve(value);
         };
@@ -30,7 +30,7 @@ export default warInPlaceEditorExample(
     },
     code: `Object.assign(s, { skipUnchanged: true });
 const calls: unknown[] = [];
-s.onSave = (value) => { calls.push(value); return Promise.resolve(value); };
+s.saveHandler = (value) => { calls.push(value); return Promise.resolve(value); };
 s.startEdit();
 await s.updateComplete;
 await s.save();

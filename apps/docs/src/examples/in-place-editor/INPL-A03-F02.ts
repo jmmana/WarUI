@@ -12,7 +12,7 @@ export default warInPlaceEditorExample(
     setup: async (demo) => {
       const { s, log } = demo;
       Object.assign(s, {
-        onSave: async (value: unknown) => {
+        saveHandler: async (value: unknown) => {
           await new Promise((done) => setTimeout(done, 10));
           return value;
         },
@@ -27,7 +27,7 @@ export default warInPlaceEditorExample(
         const during = s.saving;
         await pending;
         const after = s.value;
-        s.onSave = () => Promise.reject(new Error('Server said no'));
+        s.saveHandler = () => Promise.reject(new Error('Server said no'));
         s.startEdit();
         await s.updateComplete;
         await typeInto(s, 'Other');
@@ -37,7 +37,7 @@ export default warInPlaceEditorExample(
         log(JSON.stringify(s.getSnapshot()));
       });
     },
-    code: `Object.assign(s, { onSave: async (value: unknown) => { await new Promise((done) => setTimeout(done, 10)); return value; } });
+    code: `Object.assign(s, { saveHandler: async (value: unknown) => { await new Promise((done) => setTimeout(done, 10)); return value; } });
 s.startEdit();
 await s.updateComplete;
 await typeInto(s, 'Grace');
@@ -46,7 +46,7 @@ await settle(s);
 const during = s.saving;
 await pending;
 const after = s.value;
-s.onSave = () => Promise.reject(new Error('Server said no'));
+s.saveHandler = () => Promise.reject(new Error('Server said no'));
 s.startEdit();
 await s.updateComplete;
 await typeInto(s, 'Other');

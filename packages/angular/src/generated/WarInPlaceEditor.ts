@@ -9,7 +9,6 @@ import {
   viewChild,
 } from '@angular/core';
 import type {
-  WarInPlaceEditor,
   WarInPlaceEditorField,
   WarInPlaceEditorOption,
   WarInPlaceEditorSaveContext,
@@ -65,20 +64,20 @@ type NativeElement = HTMLElement & {
   buttonPosition?: 'end' | 'below';
   saveLabel?: string;
   cancelLabel?: string;
-  onSave?:
+  saveHandler?:
     ((value: unknown, context: WarInPlaceEditorSaveContext) => unknown) | null;
   saving?: boolean;
   errorMessage?: string;
   successFeedback?: 'none' | 'text' | 'flash';
   optimistic?: boolean;
   skipUnchanged?: boolean;
-  equals?: ((a: unknown, b: unknown) => boolean) | null;
+  valueEquals?: ((a: unknown, b: unknown) => boolean) | null;
   undoWindow?: number;
   confirm?: boolean;
   confirmMessage?: string;
   draftKey?: string;
   version?: number;
-  onConflict?:
+  conflictHandler?:
     ((local: unknown, remote: unknown) => 'keep' | 'take' | 'merge') | null;
   autoSave?: boolean;
   autoSaveDelay?: number;
@@ -127,7 +126,7 @@ type NativeElement = HTMLElement & {
   resizeMode?: 'fluid' | 'fit' | 'fixed';
   mentions?: string[];
   triggerChars?: string[];
-  registerForm?: ((editor: WarInPlaceEditor) => void) | null;
+  registerForm?: ((editor: HTMLElement) => void) | null;
   lastAnnouncement?: string;
   unmaskValue?: boolean;
   label?: string;
@@ -249,7 +248,7 @@ export class WarInPlaceEditor {
   readonly buttonPosition = input<'end' | 'below'>();
   readonly saveLabel = input<string>();
   readonly cancelLabel = input<string>();
-  readonly onSave = input<
+  readonly saveHandler = input<
     ((value: unknown, context: WarInPlaceEditorSaveContext) => unknown) | null
   >();
   readonly saving = input<boolean>();
@@ -257,13 +256,13 @@ export class WarInPlaceEditor {
   readonly successFeedback = input<'none' | 'text' | 'flash'>();
   readonly optimistic = input<boolean>();
   readonly skipUnchanged = input<boolean>();
-  readonly equals = input<((a: unknown, b: unknown) => boolean) | null>();
+  readonly valueEquals = input<((a: unknown, b: unknown) => boolean) | null>();
   readonly undoWindow = input<number>();
   readonly confirm = input<boolean>();
   readonly confirmMessage = input<string>();
   readonly draftKey = input<string>();
   readonly version = input<number>();
-  readonly onConflict = input<
+  readonly conflictHandler = input<
     ((local: unknown, remote: unknown) => 'keep' | 'take' | 'merge') | null
   >();
   readonly autoSave = input<boolean>();
@@ -316,7 +315,7 @@ export class WarInPlaceEditor {
   readonly resizeMode = input<'fluid' | 'fit' | 'fixed'>();
   readonly mentions = input<string[]>();
   readonly triggerChars = input<string[]>();
-  readonly registerForm = input<((editor: WarInPlaceEditor) => void) | null>();
+  readonly registerForm = input<((editor: HTMLElement) => void) | null>();
   readonly lastAnnouncement = input<string>();
   readonly unmaskValue = input<boolean>();
   readonly label = input<string>();
@@ -474,8 +473,8 @@ export class WarInPlaceEditor {
       if (saveLabel !== undefined) control.saveLabel = saveLabel;
       const cancelLabel = this.cancelLabel();
       if (cancelLabel !== undefined) control.cancelLabel = cancelLabel;
-      const onSave = this.onSave();
-      if (onSave !== undefined) control.onSave = onSave;
+      const saveHandler = this.saveHandler();
+      if (saveHandler !== undefined) control.saveHandler = saveHandler;
       const saving = this.saving();
       if (saving !== undefined) control.saving = saving;
       const errorMessage = this.errorMessage();
@@ -487,8 +486,8 @@ export class WarInPlaceEditor {
       if (optimistic !== undefined) control.optimistic = optimistic;
       const skipUnchanged = this.skipUnchanged();
       if (skipUnchanged !== undefined) control.skipUnchanged = skipUnchanged;
-      const equals = this.equals();
-      if (equals !== undefined) control.equals = equals;
+      const valueEquals = this.valueEquals();
+      if (valueEquals !== undefined) control.valueEquals = valueEquals;
       const undoWindow = this.undoWindow();
       if (undoWindow !== undefined) control.undoWindow = undoWindow;
       const confirm = this.confirm();
@@ -499,8 +498,9 @@ export class WarInPlaceEditor {
       if (draftKey !== undefined) control.draftKey = draftKey;
       const version = this.version();
       if (version !== undefined) control.version = version;
-      const onConflict = this.onConflict();
-      if (onConflict !== undefined) control.onConflict = onConflict;
+      const conflictHandler = this.conflictHandler();
+      if (conflictHandler !== undefined)
+        control.conflictHandler = conflictHandler;
       const autoSave = this.autoSave();
       if (autoSave !== undefined) control.autoSave = autoSave;
       const autoSaveDelay = this.autoSaveDelay();

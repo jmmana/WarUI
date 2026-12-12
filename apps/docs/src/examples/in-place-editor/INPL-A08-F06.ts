@@ -12,7 +12,7 @@ export default warInPlaceEditorExample(
     setup: async (demo) => {
       const { s, log } = demo;
       Object.assign(s, {
-        onSave: (value: unknown) =>
+        saveHandler: (value: unknown) =>
           new Promise((done) => setTimeout(() => done(value), 20)),
       });
       await s.updateComplete;
@@ -31,7 +31,7 @@ export default warInPlaceEditorExample(
         log(JSON.stringify(s.getSnapshot()));
       });
     },
-    code: `Object.assign(s, { onSave: (value: unknown) => new Promise((done) => setTimeout(() => done(value), 20)) });
+    code: `Object.assign(s, { saveHandler: (value: unknown) => new Promise((done) => setTimeout(() => done(value), 20)) });
 const states = [s.getAttribute('data-state')];
 s.startEdit();
 await s.updateComplete;

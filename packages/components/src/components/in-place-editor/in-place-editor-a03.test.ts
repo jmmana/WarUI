@@ -45,7 +45,7 @@ describe('A03 features', () => {
 
   it('INPL-A03-F02 Asynchronous save', async () => {
     const s = await make({
-      onSave: async (value: unknown) => {
+      saveHandler: async (value: unknown) => {
         await new Promise((done) => setTimeout(done, 10));
         return value;
       },
@@ -58,7 +58,7 @@ describe('A03 features', () => {
     const during = s.saving;
     await pending;
     const after = s.value;
-    s.onSave = () => Promise.reject(new Error('Server said no'));
+    s.saveHandler = () => Promise.reject(new Error('Server said no'));
     s.startEdit();
     await s.updateComplete;
     await typeInto(s, 'Other');
@@ -73,7 +73,7 @@ describe('A03 features', () => {
   it('INPL-A03-F03 Optimistic updates and rollback', async () => {
     const s = await make({
       optimistic: true,
-      onSave: async () => {
+      saveHandler: async () => {
         await new Promise((done) => setTimeout(done, 10));
         throw new Error('nope');
       },
@@ -95,7 +95,7 @@ describe('A03 features', () => {
   it('INPL-A03-F04 Unchanged value handling', async () => {
     const s = await make({ skipUnchanged: true });
     const calls: unknown[] = [];
-    s.onSave = (value) => {
+    s.saveHandler = (value) => {
       calls.push(value);
       return Promise.resolve(value);
     };
@@ -157,13 +157,13 @@ describe('A03 features', () => {
   });
 
   it('INPL-A03-F08 Conflict detection', async () => {
-    const s = await make({ version: 3, onConflict: () => 'take' });
+    const s = await make({ version: 3, conflictHandler: () => 'take' });
     s.startEdit();
     await s.updateComplete;
     await typeInto(s, 'mine');
     const first = s.reportRemote('theirs', 4);
     const taken = s.value;
-    s.onConflict = () => 'keep';
+    s.conflictHandler = () => 'keep';
     const second = s.reportRemote('other', 5);
     expect(first).toBe('take');
     expect(taken).toBe('theirs');
@@ -194,7 +194,7 @@ describe('A03 features', () => {
   it('INPL-A03-F11 Offline and retry queue', async () => {
     const s = await make({ offlineQueue: true });
     const sent: unknown[] = [];
-    s.onSave = (value) => {
+    s.saveHandler = (value) => {
       sent.push(value);
       return Promise.resolve(value);
     };
@@ -214,7 +214,7 @@ describe('A03 features', () => {
 
   it('INPL-A03-F12 Save result mapping and normalisation', async () => {
     const s = await make({
-      onSave: () => Promise.resolve({ name: '  Grace  ', id: 7 }),
+      saveHandler: () => Promise.resolve({ name: '  Grace  ', id: 7 }),
       mapResponse: (response: unknown) =>
         (response as { name: string }).name.trim(),
     });

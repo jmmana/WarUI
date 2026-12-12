@@ -11,7 +11,7 @@ export default warInPlaceEditorExample(
     setup: async (demo) => {
       const { s, log } = demo;
       Object.assign(s, {
-        onSave: () =>
+        saveHandler: () =>
           Promise.reject(Object.assign(new Error('dup'), { code: 'E_DUP' })),
         mapError: (error: unknown) =>
           (error as { code?: string }).code === 'E_DUP'
@@ -27,7 +27,7 @@ export default warInPlaceEditorExample(
         log(JSON.stringify(s.getSnapshot()));
       });
     },
-    code: `Object.assign(s, { onSave: () => Promise.reject(Object.assign(new Error('dup'), { code: 'E_DUP' })), mapError: (error: unknown) => ((error as { code?: string }).code === 'E_DUP' ? 'Name already used' : 'Failed') });
+    code: `Object.assign(s, { saveHandler: () => Promise.reject(Object.assign(new Error('dup'), { code: 'E_DUP' })), mapError: (error: unknown) => ((error as { code?: string }).code === 'E_DUP' ? 'Name already used' : 'Failed') });
 s.startEdit();
 await s.updateComplete;
 await typeInto(s, 'Grace');

@@ -13,7 +13,7 @@ export default warInPlaceEditorExample(
       const { s, log } = demo;
       Object.assign(s, {
         optimistic: true,
-        onSave: async () => {
+        saveHandler: async () => {
           await new Promise((done) => setTimeout(done, 10));
           throw new Error('nope');
         },
@@ -32,7 +32,7 @@ export default warInPlaceEditorExample(
         log(JSON.stringify(s.getSnapshot()));
       });
     },
-    code: `Object.assign(s, { optimistic: true, onSave: async () => { await new Promise((done) => setTimeout(done, 10)); throw new Error('nope'); } });
+    code: `Object.assign(s, { optimistic: true, saveHandler: async () => { await new Promise((done) => setTimeout(done, 10)); throw new Error('nope'); } });
 s.startEdit();
 await s.updateComplete;
 await typeInto(s, 'Grace');

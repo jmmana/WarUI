@@ -64,19 +64,19 @@ public partial class WarInPlaceEditor : IAsyncDisposable
     [Parameter] public string? ButtonPosition { get; set; }
     [Parameter] public string? SaveLabel { get; set; }
     [Parameter] public string? CancelLabel { get; set; }
-    [Parameter] public JsonElement? OnSave { get; set; }
+    [Parameter] public JsonElement? SaveHandler { get; set; }
     [Parameter] public bool? Saving { get; set; }
     [Parameter] public string? ErrorMessage { get; set; }
     [Parameter] public string? SuccessFeedback { get; set; }
     [Parameter] public bool? Optimistic { get; set; }
     [Parameter] public bool? SkipUnchanged { get; set; }
-    [Parameter] public JsonElement? Equals { get; set; }
+    [Parameter] public JsonElement? ValueEquals { get; set; }
     [Parameter] public double? UndoWindow { get; set; }
     [Parameter] public bool? Confirm { get; set; }
     [Parameter] public string? ConfirmMessage { get; set; }
     [Parameter] public string? DraftKey { get; set; }
     [Parameter] public double? Version { get; set; }
-    [Parameter] public JsonElement? OnConflict { get; set; }
+    [Parameter] public JsonElement? ConflictHandler { get; set; }
     [Parameter] public bool? AutoSave { get; set; }
     [Parameter] public double? AutoSaveDelay { get; set; }
     [Parameter] public bool? OfflineQueue { get; set; }
@@ -356,19 +356,19 @@ public partial class WarInPlaceEditor : IAsyncDisposable
             ["buttonPosition"] = ButtonPosition,
             ["saveLabel"] = SaveLabel,
             ["cancelLabel"] = CancelLabel,
-            ["onSave"] = OnSave,
+            ["saveHandler"] = SaveHandler,
             ["saving"] = Saving,
             ["errorMessage"] = ErrorMessage,
             ["successFeedback"] = SuccessFeedback,
             ["optimistic"] = Optimistic,
             ["skipUnchanged"] = SkipUnchanged,
-            ["equals"] = Equals,
+            ["valueEquals"] = ValueEquals,
             ["undoWindow"] = UndoWindow,
             ["confirm"] = Confirm,
             ["confirmMessage"] = ConfirmMessage,
             ["draftKey"] = DraftKey,
             ["version"] = Version,
-            ["onConflict"] = OnConflict,
+            ["conflictHandler"] = ConflictHandler,
             ["autoSave"] = AutoSave,
             ["autoSaveDelay"] = AutoSaveDelay,
             ["offlineQueue"] = OfflineQueue,

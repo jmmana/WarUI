@@ -11,7 +11,7 @@ export default warInPlaceEditorExample(
     setup: async (demo) => {
       const { s, log } = demo;
       Object.assign(s, {
-        onSave: () => Promise.resolve({ name: '  Grace  ', id: 7 }),
+        saveHandler: () => Promise.resolve({ name: '  Grace  ', id: 7 }),
         mapResponse: (response: unknown) =>
           (response as { name: string }).name.trim(),
       });
@@ -24,7 +24,7 @@ export default warInPlaceEditorExample(
         log(JSON.stringify(s.getSnapshot()));
       });
     },
-    code: `Object.assign(s, { onSave: () => Promise.resolve({ name: '  Grace  ', id: 7 }), mapResponse: (response: unknown) => (response as { name: string }).name.trim() });
+    code: `Object.assign(s, { saveHandler: () => Promise.resolve({ name: '  Grace  ', id: 7 }), mapResponse: (response: unknown) => (response as { name: string }).name.trim() });
 s.startEdit();
 await s.updateComplete;
 await typeInto(s, 'Grace');

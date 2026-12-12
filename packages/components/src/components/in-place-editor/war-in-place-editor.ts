@@ -167,19 +167,19 @@ export class WarInPlaceEditor extends WarKitElement {
     buttonPosition: { attribute: 'button-position', reflect: true },
     saveLabel: { attribute: 'save-label' },
     cancelLabel: { attribute: 'cancel-label' },
-    onSave: { attribute: false },
+    saveHandler: { attribute: false },
     saving: { type: Boolean, reflect: true },
     errorMessage: { attribute: 'error-message' },
     successFeedback: { attribute: 'success-feedback' },
     optimistic: { type: Boolean },
     skipUnchanged: { type: Boolean, attribute: 'skip-unchanged' },
-    equals: { attribute: false },
+    valueEquals: { attribute: false },
     undoWindow: { type: Number, attribute: 'undo-window' },
     confirm: { type: Boolean },
     confirmMessage: { attribute: 'confirm-message' },
     draftKey: { attribute: 'draft-key' },
     version: { type: Number },
-    onConflict: { attribute: false },
+    conflictHandler: { attribute: false },
     autoSave: { type: Boolean, attribute: 'auto-save' },
     autoSaveDelay: { type: Number, attribute: 'auto-save-delay' },
     offlineQueue: { type: Boolean, attribute: 'offline-queue' },
@@ -276,20 +276,20 @@ export class WarInPlaceEditor extends WarKitElement {
   declare buttonPosition: 'end' | 'below';
   declare saveLabel: string;
   declare cancelLabel: string;
-  declare onSave:
+  declare saveHandler:
     ((value: unknown, context: WarInPlaceEditorSaveContext) => unknown) | null;
   declare saving: boolean;
   declare errorMessage: string;
   declare successFeedback: 'none' | 'text' | 'flash';
   declare optimistic: boolean;
   declare skipUnchanged: boolean;
-  declare equals: ((a: unknown, b: unknown) => boolean) | null;
+  declare valueEquals: ((a: unknown, b: unknown) => boolean) | null;
   declare undoWindow: number;
   declare confirm: boolean;
   declare confirmMessage: string;
   declare draftKey: string;
   declare version: number;
-  declare onConflict:
+  declare conflictHandler:
     ((local: unknown, remote: unknown) => 'keep' | 'take' | 'merge') | null;
   declare autoSave: boolean;
   declare autoSaveDelay: number;
@@ -338,7 +338,7 @@ export class WarInPlaceEditor extends WarKitElement {
   declare resizeMode: 'fluid' | 'fit' | 'fixed';
   declare mentions: string[];
   declare triggerChars: string[];
-  declare registerForm: ((editor: WarInPlaceEditor) => void) | null;
+  declare registerForm: ((editor: HTMLElement) => void) | null;
 
   private draft: unknown = '';
   private errors: string[] = [];
@@ -413,19 +413,19 @@ export class WarInPlaceEditor extends WarKitElement {
     this.buttonPosition = 'end';
     this.saveLabel = '';
     this.cancelLabel = '';
-    this.onSave = null;
+    this.saveHandler = null;
     this.saving = false;
     this.errorMessage = '';
     this.successFeedback = 'none';
     this.optimistic = false;
     this.skipUnchanged = true;
-    this.equals = null;
+    this.valueEquals = null;
     this.undoWindow = 0;
     this.confirm = false;
     this.confirmMessage = '';
     this.draftKey = '';
     this.version = 0;
-    this.onConflict = null;
+    this.conflictHandler = null;
     this.autoSave = false;
     this.autoSaveDelay = 800;
     this.offlineQueue = false;
@@ -644,7 +644,7 @@ export class WarInPlaceEditor extends WarKitElement {
   }
 
   private get isEqual(): (a: unknown, b: unknown) => boolean {
-    return this.equals ?? inPlaceEditorEquals;
+    return this.valueEquals ?? inPlaceEditorEquals;
   }
 
   /** Whether the user may start editing now. */
@@ -923,7 +923,7 @@ export class WarInPlaceEditor extends WarKitElement {
       this.value = next;
       this.finish('save');
     }
-    if (!this.onSave) {
+    if (!this.saveHandler) {
       this.applySaved(next, previous);
       return true;
     }
@@ -933,7 +933,7 @@ export class WarInPlaceEditor extends WarKitElement {
     this.abort = new AbortController();
     const mine = ++this.seq;
     try {
-      const response = await this.onSave(next, {
+      const response = await this.saveHandler(next, {
         signal: this.abort.signal,
         version: this.version,
         previous,
@@ -1006,8 +1006,8 @@ export class WarInPlaceEditor extends WarKitElement {
     const queue = this.pendingSaves.splice(0);
     for (const [index, value] of queue.entries()) {
       try {
-        if (this.onSave)
-          await this.onSave(value, {
+        if (this.saveHandler)
+          await this.saveHandler(value, {
             signal: new AbortController().signal,
             version: this.version,
             previous: this.lastSaved,
@@ -1091,7 +1091,7 @@ export class WarInPlaceEditor extends WarKitElement {
     if (version === this.version) return 'none';
     this.hasConflict = true;
     this.send('conflict', { local: this.draft, remote, version });
-    const choice = this.onConflict?.(this.draft, remote) ?? 'keep';
+    const choice = this.conflictHandler?.(this.draft, remote) ?? 'keep';
     if (choice === 'take') {
       this.value = remote;
       this.draft = this.toDraft(remote);
