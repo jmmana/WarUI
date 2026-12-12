@@ -42,4 +42,30 @@ export const richTextScenariosA02: Record<string, RichTextScenario> = {
     },
     state: html,
   },
+  'RICH-A02-F02': {
+    bare: true,
+    props: {
+      toolbar: ['bold', 'italic'],
+      defaultValue: {
+        type: 'doc',
+        content: [
+          {
+            type: 'paragraph',
+            content: [
+              { type: 'text', text: 'Read ' },
+              { type: 'text', text: 'the book', marks: [{ type: 'bold' }] },
+              { type: 'text', text: ' now' },
+            ],
+          },
+        ],
+      },
+    },
+    actions: {
+      'Output tag: em': options('italic', { outputTag: 'em' }),
+      'Output tag: i': options('italic', { outputTag: 'i' }),
+      'Shortcut off': options('italic', { shortcut: false }),
+      'Shortcut on': options('italic', { shortcut: true }),
+    },
+    state: html,
+  },
 };

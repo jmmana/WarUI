@@ -105,7 +105,7 @@ export type RichTextMarkOptions = Record<string, RichTextMarkOption>;
 export const richTextOutputTags: Readonly<Record<string, readonly string[]>> = {
   bold: ['strong', 'b'],
   italic: ['em', 'i'],
-  underline: ['u'],
+  underline: ['u', 'span'],
   strike: ['s', 'del'],
 };
 

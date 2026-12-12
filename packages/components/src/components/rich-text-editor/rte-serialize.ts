@@ -170,7 +170,10 @@ function renderMarks(
       out = `<a href="${escAttr(attrStr(m.attrs?.['href']))}"${m.attrs?.['title'] ? ` title="${escAttr(attrStr(m.attrs['title']))}"` : ''}>${out}</a>`;
     else if (MARK_TAGS[m.type]) {
       const tag = tags?.[m.type] ?? MARK_TAGS[m.type];
-      out = `<${tag}>${out}</${tag}>`;
+      out =
+        tag === 'span' && m.type === 'underline'
+          ? `<span style="text-decoration: underline">${out}</span>`
+          : `<${tag}>${out}</${tag}>`;
     } else
       out = `<span data-mark="${escAttr(m.type)}"${m.attrs ? ` data-attrs="${escAttr(JSON.stringify(m.attrs))}"` : ''}>${out}</span>`;
   }
