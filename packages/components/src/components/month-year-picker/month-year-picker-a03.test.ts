@@ -595,4 +595,51 @@ describe('WarMonthYearPicker A03 — Multiple and Discrete Selection', () => {
       el.shadowRoot?.querySelector('[aria-live="polite"]')?.textContent?.trim(),
     ).toBe('Total: 12');
   });
+
+  it('MONT-A03-F22 Staged selection with Apply and Cancel', async () => {
+    const el = await makeMulti({
+      commitMode: 'apply',
+      defaultMultiValue: ['2025-01'],
+      open: false,
+      valueFormat: 'iso-string',
+    });
+    let commits = 0;
+    let drafts = 0;
+    let applied = 0;
+    let canceled = 0;
+    el.addEventListener('war-selection-change', () => commits++);
+    el.addEventListener('war-draft-change', () => drafts++);
+    el.addEventListener('war-apply', () => applied++);
+    el.addEventListener('war-cancel', () => canceled++);
+
+    el.show();
+    await el.updateComplete;
+    multiCell(el, '2025-04')?.click();
+    await el.updateComplete;
+    // In apply mode, selection-change does NOT fire until Apply
+    expect(commits).toBe(0);
+    expect(drafts).toBe(1);
+
+    // Cancel discards draft
+    el.shadowRoot
+      ?.querySelector<HTMLButtonElement>("[data-action='cancel-draft']")
+      ?.click();
+    await el.updateComplete;
+    expect(canceled).toBe(1);
+    expect(commits).toBe(0);
+    expect(el.getSelection()).toEqual(['2025-01']);
+
+    // Reopen resets draft; Apply commits
+    el.show();
+    await el.updateComplete;
+    multiCell(el, '2025-06')?.click();
+    await el.updateComplete;
+    el.shadowRoot
+      ?.querySelector<HTMLButtonElement>("[data-action='apply-draft']")
+      ?.click();
+    await el.updateComplete;
+    expect(applied).toBe(1);
+    expect(commits).toBe(1);
+    expect(el.getSelection()).toEqual(['2025-01', '2025-06']);
+  });
 });
