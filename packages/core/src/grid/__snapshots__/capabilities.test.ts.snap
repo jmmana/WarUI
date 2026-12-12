@@ -2640,6 +2640,7 @@ export declare function decodePage(type: ColumnStoreType, bytes: Uint8Array, pat
 import type { ExportAdapter, ExportModelColumn, ExportModelRow } from './export-adapters.js';
 import type { ExportHeaderMatrix } from './export-headers.js';
 import { type PdfFontSource } from './pdf-font.js';
+import { type PdfSecurityOptions } from './pdf-security.js';
 export type PdfPageSize = 'A4' | 'A3' | 'Letter' | 'Legal' | readonly [number, number];
 export type PdfFitMode = 'fitWidth' | 'splitColumns' | 'clip';
 export interface PdfMargins {
@@ -2673,6 +2674,8 @@ export interface PdfExportOptions {
     readonly fonts?: readonly PdfFontFace[];
     /** Family names in the order they are tried per character (families not listed follow). */
     readonly fontFallbacks?: readonly string[];
+    /** GRID-A20-F54: user and owner passwords and permission flags. AES-128 encryption. */
+    readonly security?: PdfSecurityOptions;
     /** Fonts are always subset to the glyphs used; \`false\` is rejected so a full font is never embedded by accident. */
     readonly subsetFonts?: boolean;
     /** GRID-A20-F55: text read by assistive technology as the table summary. */
@@ -2818,6 +2821,41 @@ export interface EmbeddedFont extends PdfFont {
 }
 /** Parses a TrueType font for embedding. CFF (\`OTTO\`) and collections are rejected. */
 export declare function parseTrueType(source: PdfFontSource): EmbeddedFont;",
+  "pdf-security.d.ts": "/**
+ * PDF standard security handler, revision 4 (AES-128, \`/CFM /AESV2\`).
+ * Passwords stay in the closure of one export call: they are never logged, put in events or stored.
+ */
+export interface PdfPermissions {
+    readonly print?: boolean;
+    readonly copy?: boolean;
+    readonly modify?: boolean;
+    readonly annotate?: boolean;
+}
+export interface PdfSecurityOptions {
+    readonly userPassword?: string;
+    /** Empty or missing: a random owner password is generated and discarded. */
+    readonly ownerPassword?: string;
+    /** Every flag defaults to allowed. */
+    readonly permissions?: PdfPermissions;
+}
+export interface PdfEncryption {
+    /** The \`/Encrypt\` dictionary body. */
+    readonly dictionary: string;
+    /** Hex of the first \`/ID\` string the file must carry. */
+    readonly idHex: string;
+    readonly permissionBits: number;
+    readonly warnings: readonly string[];
+    /** Encrypts the bytes of one stream or string of object \`number\`. */
+    encrypt(number: number, data: Uint8Array): Uint8Array;
+}
+export declare function md5(input: Uint8Array): Uint8Array;
+export declare function rc4(key: Uint8Array, data: Uint8Array): Uint8Array;
+/** AES-128-CBC with PKCS#7 padding; the 16-byte IV is written first, as PDF requires. */
+export declare function aes128cbc(key: Uint8Array, iv: Uint8Array, data: Uint8Array): Uint8Array;
+/** The \`/P\` value. Bits: 3 print, 4 modify, 5 copy, 6 annotate; reserved bits set. */
+export declare function permissionBits(permissions?: PdfPermissions): number;
+export declare function passwordWarnings(options: PdfSecurityOptions): string[];
+export declare function createPdfEncryption(options: PdfSecurityOptions, seed?: Uint8Array): PdfEncryption;",
   "pdf-text.d.ts": "/**
  * GRID-A20-F13: text for the PDF writer. Arabic letters take their contextual
  * presentation forms (when the font has them), lines wrap at spaces and
