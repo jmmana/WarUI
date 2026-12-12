@@ -54,7 +54,7 @@ export interface TreeA11yProps {
   motion?: 'system' | 'reduce' | 'full';
   animationDuration?: number;
   scrollBehavior?: 'auto' | 'smooth';
-  theme?: 'default' | 'high-contrast';
+  theme?: 'default' | 'high-contrast' | 'light' | 'dark' | 'system';
   forcedColorsAdjust?: 'auto' | 'none';
   highContrastTokens?: Record<string, string>;
   keyBindings?: Record<string, string | readonly string[]>;

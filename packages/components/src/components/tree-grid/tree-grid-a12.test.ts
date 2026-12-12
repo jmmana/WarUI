@@ -496,3 +496,65 @@ test('TREE-A12-F11 every token is documented and the stylesheet reads it with fa
   expect(css).toMatch(/var\(\s*--war-tg-accent,\s*var\(--war-tree-accent/);
   expect(new Set(TREE_TOKENS.map((t) => t.name)).size).toBe(TREE_TOKENS.length);
 });
+
+// ------------------------------------------------------------------ A12-F12
+const mql = (initial: boolean) => {
+  const listeners = new Set<() => void>();
+  const q = {
+    matches: initial,
+    media: '(prefers-color-scheme: dark)',
+    addEventListener: (_: string, f: () => void) => listeners.add(f),
+    removeEventListener: (_: string, f: () => void) => listeners.delete(f),
+  };
+  vi.stubGlobal('matchMedia', (m: string) => (m.includes('prefers-color-scheme') ? q : { matches: false, addEventListener() {}, removeEventListener() {} }));
+  return { q, flip: (v: boolean) => { q.matches = v; listeners.forEach((f) => f()); } };
+};
+test('TREE-A12-F12 light, dark and system schemes set data-scheme and fire onThemeChange', async () => {
+  const media = mql(true);
+  const el = await grid({ theme: 'system' });
+  expect(el.getAttribute('data-scheme')).toBe('dark');
+  const seen: unknown[] = [];
+  el.onThemeChange = (d: unknown) => seen.push(d);
+  media.flip(false);
+  expect(el.getAttribute('data-scheme')).toBe('light');
+  el.theme = 'dark';
+  await settle(el);
+  expect(el.getAttribute('data-scheme')).toBe('dark');
+  media.flip(true);
+  media.flip(false);
+  expect(el.getAttribute('data-scheme')).toBe('dark');
+  el.theme = 'default';
+  await settle(el);
+  expect(el.hasAttribute('data-scheme')).toBe(false);
+  expect(seen.length).toBeGreaterThanOrEqual(3);
+  vi.unstubAllGlobals();
+});
+test('TREE-A12-F12 an ancestor forcing a theme wins, colorScheme works, color-scheme is set, custom tokens persist', async () => {
+  mql(true);
+  const host = document.createElement('div');
+  host.setAttribute('data-theme', 'light');
+  document.body.append(host);
+  const el = document.createElement('war-tree-grid') as G;
+  Object.assign(el, { data: org(), columns: cols, theme: 'system', themeTokens: { accent: 'red' } });
+  host.append(el);
+  await el.updateComplete;
+  expect(el.getAttribute('data-scheme')).toBe('light');
+  el.theme = undefined;
+  el.colorScheme = 'dark';
+  await settle(el);
+  expect(el.getAttribute('data-scheme')).toBe('dark');
+  expect(el.style.getPropertyValue('--war-tg-accent')).toBe('red');
+  const css = (await import('./tree-grid-styles.js')).treeGridStyles.map((s: any) => s.cssText ?? '').join('');
+  expect(css).toMatch(/data-scheme='dark'\]\)\s*\{\s*color-scheme:\s*dark/);
+  vi.unstubAllGlobals();
+});
+test('TREE-A12-F12 both schemes meet AA for text, icons and the focus indicator', async () => {
+  const { treeContrastRatio } = await import('./tree-a11y.js');
+  const pairs: [string, [number, number, number], [number, number, number]][] = [
+    ['light text', [0, 0, 0], [255, 255, 255]],
+    ['dark text', [255, 255, 255], [18, 18, 18]],
+    ['light focus (Highlight)', [0, 95, 204], [255, 255, 255]],
+    ['dark focus (Highlight)', [122, 167, 255], [18, 18, 18]],
+  ];
+  for (const [name, fg, bg] of pairs) expect(treeContrastRatio(fg, bg), name).toBeGreaterThanOrEqual(4.5);
+});

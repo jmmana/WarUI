@@ -39,6 +39,21 @@ export const treeGridStyles = [
       font-family: var(--war-tg-font-family, inherit);
       font-size: var(--war-tg-font-size, var(--war-tree-font-size, 0.9rem));
     }
+    :host([data-scheme='light']),
+    :host([data-scheme='dark']) {
+      --_surface: var(--war-tg-surface, Canvas);
+      --_text: var(--war-tg-text, CanvasText);
+      --_muted: var(--war-tg-muted, GrayText);
+      --_border: var(--war-tg-border, ButtonBorder);
+      --_accent: var(--war-tg-accent, Highlight);
+      --_danger: var(--war-tg-danger, LinkText);
+    }
+    :host([data-scheme='light']) {
+      color-scheme: light;
+    }
+    :host([data-scheme='dark']) {
+      color-scheme: dark;
+    }
     :host([hidden]) {
       display: none;
     }

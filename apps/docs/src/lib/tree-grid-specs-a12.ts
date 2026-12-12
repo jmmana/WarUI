@@ -486,6 +486,38 @@ export const treeSpecsA12: Record<string, TreeSpec> = {
   'TREE-A12-F12': [
     'Light and dark themes with system preference',
     "Switching changes all surfaces, text, icons and guide lines. 'system' reacts live to OS changes. Transitions are disabled when reduce motion is on.",
+    {
+      data: treeGenerate(10, 3),
+      props: {
+        defaultExpandDepth: 1,
+        columns: [{ field: 'name' }, { field: 'id' }],
+        theme: 'system',
+        selectionMode: 'multiple',
+      },
+      actions: {
+        Light: (el) => {
+          el.theme = 'light';
+        },
+        Dark: (el) => {
+          el.theme = 'dark';
+        },
+        System: (el) => {
+          el.theme = 'system';
+        },
+        'Reduce motion': (el) => {
+          el.motion = 'reduce';
+        },
+        'Select first': (el) => {
+          el.selectRows([el.getRootNodes()[0].id]);
+        },
+      },
+      events: ['war-theme-change'],
+      state: (el) =>
+        JSON.stringify({
+          theme: el.theme,
+          scheme: el.getAttribute('data-scheme'),
+        }),
+    },
   ],
   'TREE-A12-F13': [
     'Density modes',

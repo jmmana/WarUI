@@ -42,33 +42,3 @@ export function treeTokenName(name: string): string | undefined {
   const full = name.startsWith('--') ? name : `--war-tg-${name}`;
   return TOKEN_NAME.test(full) ? full : undefined;
 }
-
-/** Light tokens: the defaults, left to the host page where possible. */
-export const TREE_THEME_LIGHT: Readonly<Record<string, string>> = {
-  '--war-tg-surface': '#ffffff',
-  '--war-tg-text': '#1b1f24',
-  '--war-tg-muted': '#545d68',
-  '--war-tg-border': '#c7ccd1',
-  '--war-tg-accent': '#0b57d0',
-  '--war-tg-danger': '#b3261e',
-};
-
-/** Dark tokens. */
-export const TREE_THEME_DARK: Readonly<Record<string, string>> = {
-  '--war-tg-surface': '#14181d',
-  '--war-tg-text': '#e6e9ed',
-  '--war-tg-muted': '#aab2bb',
-  '--war-tg-border': '#3b434c',
-  '--war-tg-accent': '#8ab4f8',
-  '--war-tg-danger': '#f2b8b5',
-};
-
-/** High-contrast tokens with 7:1 text contrast. */
-export const TREE_THEME_CONTRAST: Readonly<Record<string, string>> = {
-  '--war-tg-surface': '#000000',
-  '--war-tg-text': '#ffffff',
-  '--war-tg-muted': '#e0e0e0',
-  '--war-tg-border': '#ffffff',
-  '--war-tg-accent': '#ffff00',
-  '--war-tg-danger': '#ff9c9c',
-};

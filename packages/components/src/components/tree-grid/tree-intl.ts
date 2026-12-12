@@ -57,6 +57,8 @@ export interface TreeIntlProps {
   timeZone?: string;
   calendar?: string;
   onDirectionChange?: (detail: { previous: 'ltr' | 'rtl'; next: 'ltr' | 'rtl' }) => void;
+  colorScheme?: 'light' | 'dark' | 'system';
+  onThemeChange?: (detail: { previous: string; next: string; effective: 'light' | 'dark' }) => void;
   themeTokens?: Record<string, string>;
   bidiIsolation?: boolean;
   maxIndentLevel?: number;
@@ -76,6 +78,8 @@ export class TreeIntl {
     timeZone: { attribute: 'time-zone' },
     calendar: {},
     onDirectionChange: { attribute: false },
+    colorScheme: { attribute: 'color-scheme' },
+    onThemeChange: { attribute: false },
     themeTokens: { attribute: false },
     bidiIsolation: { attribute: 'bidi-isolation', type: Boolean },
     maxIndentLevel: { attribute: 'max-indent-level', type: Number },
@@ -85,6 +89,8 @@ export class TreeIntl {
   };
 
   private readonly missing = new Set<string>();
+  private schemeQuery: MediaQueryList | undefined;
+  private lastScheme: string | undefined;
   private appliedTokens = new Set<string>();
   private lastLocale: string | undefined;
   private lastDirection: 'ltr' | 'rtl' | undefined;
@@ -99,6 +105,8 @@ export class TreeIntl {
   /** Reports a locale change once, with the previous and next locale. */
   sync(changed: PropertyValues): void {
     if (changed.has('themeTokens')) this.applyTokens();
+    if (changed.has('theme') || changed.has('colorScheme'))
+      this.applyScheme();
     const next = this.locale;
     if (this.lastLocale === undefined) this.lastLocale = next;
     if (!changed.has('locale') || next === this.lastLocale) return;
@@ -176,6 +184,53 @@ export class TreeIntl {
       parent: rtl ? 'ArrowRight' : 'ArrowLeft',
       child: rtl ? 'ArrowLeft' : 'ArrowRight',
     };
+  }
+
+  /** The requested scheme: an explicit theme, the colorScheme, or system. */
+  schemeSetting(): 'light' | 'dark' | 'system' | undefined {
+    const t = (this.grid as unknown as { theme?: string }).theme;
+    if (t === 'light' || t === 'dark' || t === 'system') return t;
+    if (t === 'default' || t === 'high-contrast') return undefined;
+    return this.g.colorScheme;
+  }
+
+  /** The scheme in effect: light or dark, or undefined for the host theme. */
+  effectiveScheme(): 'light' | 'dark' | undefined {
+    const s = this.schemeSetting();
+    if (!s) return undefined;
+    if (s !== 'system') return s;
+    const forced = this.grid
+      .closest('[data-theme="dark"],[data-theme="light"]')
+      ?.getAttribute('data-theme');
+    if (forced === 'dark' || forced === 'light') return forced;
+    return this.schemeQuery?.matches ? 'dark' : 'light';
+  }
+
+  private applyScheme(): void {
+    if (
+      !this.schemeQuery &&
+      this.schemeSetting() === 'system' &&
+      typeof matchMedia === 'function'
+    ) {
+      this.schemeQuery = matchMedia('(prefers-color-scheme: dark)');
+      this.schemeQuery.addEventListener('change', () => this.applyScheme());
+    }
+    const effective = this.effectiveScheme();
+    if (effective) this.grid.setAttribute('data-scheme', effective);
+    else this.grid.removeAttribute('data-scheme');
+    const setting = this.schemeSetting() ?? 'host';
+    if (this.lastScheme === undefined) this.lastScheme = `${setting}|${effective}`;
+    const sig = `${setting}|${effective}`;
+    if (sig === this.lastScheme) return;
+    const previous = this.lastScheme.split('|')[0]!;
+    this.lastScheme = sig;
+    const detail = { previous, next: setting, effective: effective ?? 'light' };
+    this.g.onThemeChange?.(detail);
+    (
+      this.grid as unknown as {
+        emit(n: string, d: unknown, o: { cancelable: boolean }): boolean;
+      }
+    ).emit('theme-change', detail, { cancelable: false });
   }
 
   /** Sets the token overrides straight on the host: no re-render is needed. */
