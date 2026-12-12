@@ -22,6 +22,9 @@ public partial class WarSankeyDiagram : IAsyncDisposable
     [Parameter] public string? TargetField { get; set; }
     [Parameter] public string? GroupField { get; set; }
     [Parameter] public bool? MergeParallel { get; set; }
+    [Parameter] public JsonElement? Collapsed { get; set; }
+    [Parameter] public bool? Expandable { get; set; }
+    [Parameter] public bool? Brush { get; set; }
     [Parameter] public double? MinValue { get; set; }
     [Parameter] public JsonElement? Align { get; set; }
     [Parameter] public JsonElement? Orientation { get; set; }
@@ -123,6 +126,8 @@ public partial class WarSankeyDiagram : IAsyncDisposable
         ["target-field"] = TargetField,
         ["group-field"] = GroupField,
         ["merge-parallel"] = MergeParallel,
+        ["expandable"] = Expandable,
+        ["brush"] = Brush,
         ["min-value"] = MinValue,
         ["node-width"] = NodeWidth,
         ["node-padding"] = NodePadding,
@@ -204,6 +209,9 @@ public partial class WarSankeyDiagram : IAsyncDisposable
             ["targetField"] = TargetField,
             ["groupField"] = GroupField,
             ["mergeParallel"] = MergeParallel,
+            ["collapsed"] = Collapsed,
+            ["expandable"] = Expandable,
+            ["brush"] = Brush,
             ["minValue"] = MinValue,
             ["align"] = Align,
             ["orientation"] = Orientation,

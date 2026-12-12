@@ -91,7 +91,9 @@ const components = [
   'tour',
   'gauge',
   'alert-dialog',
+  'combo-box',
   'currency-input',
+  'masonry',
 ];
 const sizes = {
   measuredWith: `esbuild, minified, ES modules, tree-shaken`,
@@ -151,9 +153,41 @@ sizes.variants['currency-input'] = {
     `import { addMoney } from '${comp}/currency-input/money'; console.log(addMoney);`,
   ),
 };
+// Packing alone, the helpers and the element: a page pays only for what it imports.
+sizes.variants['masonry'] = {
+  packingOnly: await measure(
+    `import { pack } from '${comp}/masonry/masonry-model'; console.log(pack);`,
+  ),
+  helpers: await measure(
+    `import { findOverlaps } from '${comp}/masonry/masonry-extras'; console.log(findOverlaps);`,
+  ),
+  element: await measure(eager('masonry')),
+};
 sizes.variants['sidebar'] = {
   loader: await measure(
     `import { loadSidebar } from '${comp}/sidebar/sidebar-tooling'; loadSidebar();`,
+  ),
+};
+// Standalone WarComboBox modules: what each one costs when imported on its own.
+sizes.variants['combo-box'] = {
+  core: await measure(eager('combo-box')),
+  headless: await measure(
+    `import { createWarComboBox } from '${comp}/combo-box/combo-headless'; console.log(createWarComboBox);`,
+  ),
+  'worker-filter': await measure(
+    `import { FilterWorkerClient } from '${comp}/combo-box/combo-filter'; console.log(FilterWorkerClient);`,
+  ),
+  fuzzy: await measure(
+    `import { filterLabels } from '${comp}/combo-box/combo-filter'; console.log(filterLabels);`,
+  ),
+  bindings: await measure(
+    `import { bindComboBox } from '${comp}/combo-box/combo-bindings'; console.log(bindComboBox);`,
+  ),
+  harness: await measure(
+    `import { WarComboBoxHarness } from '${comp}/combo-box/combo-harness'; console.log(WarComboBoxHarness);`,
+  ),
+  transfer: await measure(
+    `import { readTransfer } from '${comp}/combo-box/combo-transfer'; console.log(readTransfer);`,
   ),
 };
 mkdirSync(`${root}src/data`, { recursive: true });

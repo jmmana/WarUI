@@ -6,9 +6,12 @@ import type {
   WarComboBoxColumn,
   WarComboBoxFilterMode,
   WarComboBoxMessages,
+  WarComboBoxMiddleware,
+  WarComboBoxPlugin,
   WarComboBoxPredicate,
   WarComboBoxRow,
   WarComboBoxSourceOptions,
+  WarComboBoxStateReducer,
 } from '@warlockcode/warui';
 import {
   defineComponent,
@@ -91,6 +94,58 @@ type NativeElement = HTMLElement & {
   emptyTemplate?: ((query: string) => unknown) | undefined;
   valueTemplate?: ((item: unknown) => unknown) | undefined;
   columns?: readonly WarComboBoxColumn[] | undefined;
+  stateReducer?: WarComboBoxStateReducer | undefined;
+  middleware?: readonly WarComboBoxMiddleware[];
+  plugins?: readonly WarComboBoxPlugin[];
+  devtools?: boolean;
+  debugLabel?: string;
+  styleInjection?: 'adopted' | 'nonce-style-element' | 'none';
+  nonce?: string;
+  inputMode?: string;
+  enterKeyHint?: string;
+  mobilePopupPlacement?: 'auto' | 'above' | 'fullscreen-sheet';
+  touchSelectThreshold?: number;
+  keyboardInset?: number;
+  defaultOpen?: boolean;
+  ssrRenderPopup?: boolean;
+  preserveEarlyInput?: boolean;
+  getOptionId?: ((item: unknown, index: number) => string) | undefined;
+  popupMode?: 'popover' | 'bottomSheet';
+  sheetSnapPoints?: readonly number[];
+  sheetInitialSnap?: number;
+  sheetDismissOnSwipe?: boolean;
+  sheetBackdrop?: boolean;
+  sheetFraction?: number;
+  popupType?: 'listbox' | 'grid' | 'tree';
+  childrenField?: string;
+  parentIdField?: string;
+  idField?: string;
+  expandedKeys?: readonly unknown[];
+  expandOnFilter?: boolean;
+  selectableNodes?: 'leaf' | 'all';
+  indentSize?: number;
+  cascade?: 'none' | 'down' | 'both';
+  valueMode?: 'leaves' | 'parents' | 'all';
+  loadChildren?:
+    | ((item: unknown, signal: AbortSignal) => Promise<readonly unknown[]>)
+    | undefined;
+  renderCell?:
+    ((item: unknown, column: WarComboBoxColumn) => unknown) | undefined;
+  pathSeparator?: string;
+  memoizeFilter?: boolean;
+  filterCacheSize?: number;
+  filterDebounceMs?: number;
+  filterScheduling?: 'sync' | 'transition' | 'idle';
+  renderCounter?: boolean;
+  incrementalRendering?: boolean;
+  frameBudgetMs?: number;
+  chunkSize?: number;
+  filterWorker?: boolean;
+  workerFactory?: (() => Worker) | undefined;
+  autoItemHeight?: boolean;
+  estimatedItemHeight?: number;
+  estimateItemHeight?: ((item: unknown, index: number) => number) | undefined;
+  groupHeaderHeight?: number;
   iconField?: string | undefined;
   avatarField?: string | undefined;
   badgeField?: string | undefined;
@@ -130,6 +185,9 @@ type NativeElement = HTMLElement & {
   testMode?: boolean;
   devWarnings?: boolean;
   suppressWarnings?: string;
+  lastFilter?:
+    | { query: string; ms: number; cached: boolean; narrowedFrom?: string }
+    | undefined;
   options?: readonly unknown[];
   value?: string;
   placeholder?: string;
@@ -176,6 +234,7 @@ type NativeElement = HTMLElement & {
   normalizerPosition?: 'before' | 'after' | undefined;
   totalMatches?: number;
   virtualScroll?: boolean;
+  idPrefix?: string;
   itemHeight?: number;
   listHeight?: number;
   overscan?: number;
@@ -384,6 +443,92 @@ export const WarComboBox = defineComponent({
         readonly WarComboBoxColumn[] | undefined
       >,
     },
+    stateReducer: {
+      type: null as unknown as PropType<WarComboBoxStateReducer | undefined>,
+    },
+    middleware: {
+      type: null as unknown as PropType<readonly WarComboBoxMiddleware[]>,
+    },
+    plugins: {
+      type: null as unknown as PropType<readonly WarComboBoxPlugin[]>,
+    },
+    devtools: { type: Boolean, default: undefined },
+    debugLabel: String,
+    styleInjection: {
+      type: null as unknown as PropType<
+        'adopted' | 'nonce-style-element' | 'none'
+      >,
+    },
+    nonce: String,
+    inputMode: String,
+    enterKeyHint: String,
+    mobilePopupPlacement: {
+      type: null as unknown as PropType<'auto' | 'above' | 'fullscreen-sheet'>,
+    },
+    touchSelectThreshold: Number,
+    keyboardInset: Number,
+    defaultOpen: { type: Boolean, default: undefined },
+    ssrRenderPopup: { type: Boolean, default: undefined },
+    preserveEarlyInput: { type: Boolean, default: undefined },
+    getOptionId: {
+      type: null as unknown as PropType<
+        ((item: unknown, index: number) => string) | undefined
+      >,
+    },
+    popupMode: { type: null as unknown as PropType<'popover' | 'bottomSheet'> },
+    sheetSnapPoints: { type: null as unknown as PropType<readonly number[]> },
+    sheetInitialSnap: Number,
+    sheetDismissOnSwipe: { type: Boolean, default: undefined },
+    sheetBackdrop: { type: Boolean, default: undefined },
+    sheetFraction: Number,
+    popupType: {
+      type: null as unknown as PropType<'listbox' | 'grid' | 'tree'>,
+    },
+    childrenField: String,
+    parentIdField: String,
+    idField: String,
+    expandedKeys: { type: null as unknown as PropType<readonly unknown[]> },
+    expandOnFilter: { type: Boolean, default: undefined },
+    selectableNodes: { type: null as unknown as PropType<'leaf' | 'all'> },
+    indentSize: Number,
+    cascade: { type: null as unknown as PropType<'none' | 'down' | 'both'> },
+    valueMode: {
+      type: null as unknown as PropType<'leaves' | 'parents' | 'all'>,
+    },
+    loadChildren: {
+      type: null as unknown as PropType<
+        | ((item: unknown, signal: AbortSignal) => Promise<readonly unknown[]>)
+        | undefined
+      >,
+    },
+    renderCell: {
+      type: null as unknown as PropType<
+        ((item: unknown, column: WarComboBoxColumn) => unknown) | undefined
+      >,
+    },
+    pathSeparator: String,
+    memoizeFilter: { type: Boolean, default: undefined },
+    filterCacheSize: Number,
+    filterDebounceMs: Number,
+    filterScheduling: {
+      type: null as unknown as PropType<'sync' | 'transition' | 'idle'>,
+    },
+    renderCounter: { type: Boolean, default: undefined },
+    incrementalRendering: { type: Boolean, default: undefined },
+    frameBudgetMs: Number,
+    chunkSize: Number,
+    filterWorker: { type: Boolean, default: undefined },
+    workerFactory: {
+      type: null as unknown as PropType<(() => Worker) | undefined>,
+    },
+    autoItemHeight: { type: Boolean, default: undefined },
+    estimatedItemHeight: Number,
+    estimateItemHeight: {
+      type: null as unknown as PropType<
+        ((item: unknown, index: number) => number) | undefined
+      >,
+    },
+    groupHeaderHeight: Number,
     iconField: { type: null as unknown as PropType<string | undefined> },
     avatarField: { type: null as unknown as PropType<string | undefined> },
     badgeField: { type: null as unknown as PropType<string | undefined> },
@@ -450,6 +595,12 @@ export const WarComboBox = defineComponent({
     testMode: { type: Boolean, default: undefined },
     devWarnings: { type: Boolean, default: undefined },
     suppressWarnings: String,
+    lastFilter: {
+      type: null as unknown as PropType<
+        | { query: string; ms: number; cached: boolean; narrowedFrom?: string }
+        | undefined
+      >,
+    },
     options: { type: null as unknown as PropType<readonly unknown[]> },
     modelValue: String,
     placeholder: String,
@@ -519,6 +670,7 @@ export const WarComboBox = defineComponent({
     },
     totalMatches: Number,
     virtualScroll: { type: Boolean, default: undefined },
+    idPrefix: String,
     itemHeight: Number,
     listHeight: Number,
     overscan: Number,
@@ -726,6 +878,90 @@ export const WarComboBox = defineComponent({
         if (props.valueTemplate !== undefined)
           node.valueTemplate = props.valueTemplate;
         if (props.columns !== undefined) node.columns = props.columns;
+        if (props.stateReducer !== undefined)
+          node.stateReducer = props.stateReducer;
+        if (props.middleware !== undefined) node.middleware = props.middleware;
+        if (props.plugins !== undefined) node.plugins = props.plugins;
+        if (props.devtools !== undefined) node.devtools = props.devtools;
+        if (props.debugLabel !== undefined) node.debugLabel = props.debugLabel;
+        if (props.styleInjection !== undefined)
+          node.styleInjection = props.styleInjection;
+        if (props.nonce !== undefined) node.nonce = props.nonce;
+        if (props.inputMode !== undefined) node.inputMode = props.inputMode;
+        if (props.enterKeyHint !== undefined)
+          node.enterKeyHint = props.enterKeyHint;
+        if (props.mobilePopupPlacement !== undefined)
+          node.mobilePopupPlacement = props.mobilePopupPlacement;
+        if (props.touchSelectThreshold !== undefined)
+          node.touchSelectThreshold = props.touchSelectThreshold;
+        if (props.keyboardInset !== undefined)
+          node.keyboardInset = props.keyboardInset;
+        if (props.defaultOpen !== undefined)
+          node.defaultOpen = props.defaultOpen;
+        if (props.ssrRenderPopup !== undefined)
+          node.ssrRenderPopup = props.ssrRenderPopup;
+        if (props.preserveEarlyInput !== undefined)
+          node.preserveEarlyInput = props.preserveEarlyInput;
+        if (props.getOptionId !== undefined)
+          node.getOptionId = props.getOptionId;
+        if (props.popupMode !== undefined) node.popupMode = props.popupMode;
+        if (props.sheetSnapPoints !== undefined)
+          node.sheetSnapPoints = props.sheetSnapPoints;
+        if (props.sheetInitialSnap !== undefined)
+          node.sheetInitialSnap = props.sheetInitialSnap;
+        if (props.sheetDismissOnSwipe !== undefined)
+          node.sheetDismissOnSwipe = props.sheetDismissOnSwipe;
+        if (props.sheetBackdrop !== undefined)
+          node.sheetBackdrop = props.sheetBackdrop;
+        if (props.sheetFraction !== undefined)
+          node.sheetFraction = props.sheetFraction;
+        if (props.popupType !== undefined) node.popupType = props.popupType;
+        if (props.childrenField !== undefined)
+          node.childrenField = props.childrenField;
+        if (props.parentIdField !== undefined)
+          node.parentIdField = props.parentIdField;
+        if (props.idField !== undefined) node.idField = props.idField;
+        if (props.expandedKeys !== undefined)
+          node.expandedKeys = props.expandedKeys;
+        if (props.expandOnFilter !== undefined)
+          node.expandOnFilter = props.expandOnFilter;
+        if (props.selectableNodes !== undefined)
+          node.selectableNodes = props.selectableNodes;
+        if (props.indentSize !== undefined) node.indentSize = props.indentSize;
+        if (props.cascade !== undefined) node.cascade = props.cascade;
+        if (props.valueMode !== undefined) node.valueMode = props.valueMode;
+        if (props.loadChildren !== undefined)
+          node.loadChildren = props.loadChildren;
+        if (props.renderCell !== undefined) node.renderCell = props.renderCell;
+        if (props.pathSeparator !== undefined)
+          node.pathSeparator = props.pathSeparator;
+        if (props.memoizeFilter !== undefined)
+          node.memoizeFilter = props.memoizeFilter;
+        if (props.filterCacheSize !== undefined)
+          node.filterCacheSize = props.filterCacheSize;
+        if (props.filterDebounceMs !== undefined)
+          node.filterDebounceMs = props.filterDebounceMs;
+        if (props.filterScheduling !== undefined)
+          node.filterScheduling = props.filterScheduling;
+        if (props.renderCounter !== undefined)
+          node.renderCounter = props.renderCounter;
+        if (props.incrementalRendering !== undefined)
+          node.incrementalRendering = props.incrementalRendering;
+        if (props.frameBudgetMs !== undefined)
+          node.frameBudgetMs = props.frameBudgetMs;
+        if (props.chunkSize !== undefined) node.chunkSize = props.chunkSize;
+        if (props.filterWorker !== undefined)
+          node.filterWorker = props.filterWorker;
+        if (props.workerFactory !== undefined)
+          node.workerFactory = props.workerFactory;
+        if (props.autoItemHeight !== undefined)
+          node.autoItemHeight = props.autoItemHeight;
+        if (props.estimatedItemHeight !== undefined)
+          node.estimatedItemHeight = props.estimatedItemHeight;
+        if (props.estimateItemHeight !== undefined)
+          node.estimateItemHeight = props.estimateItemHeight;
+        if (props.groupHeaderHeight !== undefined)
+          node.groupHeaderHeight = props.groupHeaderHeight;
         if (props.iconField !== undefined) node.iconField = props.iconField;
         if (props.avatarField !== undefined)
           node.avatarField = props.avatarField;
@@ -781,6 +1017,7 @@ export const WarComboBox = defineComponent({
           node.devWarnings = props.devWarnings;
         if (props.suppressWarnings !== undefined)
           node.suppressWarnings = props.suppressWarnings;
+        if (props.lastFilter !== undefined) node.lastFilter = props.lastFilter;
         if (props.options !== undefined) node.options = props.options;
         if (props.modelValue !== undefined) node.value = props.modelValue;
         if (props.placeholder !== undefined)
@@ -837,6 +1074,7 @@ export const WarComboBox = defineComponent({
           node.totalMatches = props.totalMatches;
         if (props.virtualScroll !== undefined)
           node.virtualScroll = props.virtualScroll;
+        if (props.idPrefix !== undefined) node.idPrefix = props.idPrefix;
         if (props.itemHeight !== undefined) node.itemHeight = props.itemHeight;
         if (props.listHeight !== undefined) node.listHeight = props.listHeight;
         if (props.overscan !== undefined) node.overscan = props.overscan;

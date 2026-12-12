@@ -7,6 +7,9 @@ export const en = {
   lineChartCategory: 'Category',
   lineChartLegend: 'Legend',
   lineChartPoint: '{category}: {values}',
+  lineChartLoading: 'Loading data',
+  lineChartError: 'The data could not be loaded',
+  lineChartRetry: 'Retry',
 };
 
 export const es = {
@@ -18,4 +21,7 @@ export const es = {
   lineChartCategory: 'Categoría',
   lineChartLegend: 'Leyenda',
   lineChartPoint: '{category}: {values}',
+  lineChartLoading: 'Cargando datos',
+  lineChartError: 'No se pudieron cargar los datos',
+  lineChartRetry: 'Reintentar',
 };

@@ -13,11 +13,29 @@ export function clampViewport(
 ): WarBarChartViewport {
   const max = Math.max(1, Math.min(total, zoom.maxSpan ?? total));
   const min = Math.min(max, Math.max(1, zoom.minSpan ?? 1));
-  const span = Math.min(
-    max,
-    Math.max(min, Math.round(view.end - view.start) || min),
-  );
-  const start = Math.max(0, Math.min(total - span, Math.round(view.start)));
+  if (zoom.snap === false) {
+    // Free viewport: fractions are kept; the chart draws the whole bars that cover it.
+    const span = Math.min(max, Math.max(min, view.end - view.start || min));
+    const start = Math.max(0, Math.min(total - span, view.start));
+    return { start, end: start + span };
+  }
+  const mode = zoom.snapMode ?? 'nearest';
+  const low =
+    mode === 'outward'
+      ? Math.floor
+      : mode === 'inward'
+        ? Math.ceil
+        : Math.round;
+  const high =
+    mode === 'outward'
+      ? Math.ceil
+      : mode === 'inward'
+        ? Math.floor
+        : Math.round;
+  const from = low(view.start);
+  const to = high(view.end);
+  const span = Math.min(max, Math.max(min, to - from || min));
+  const start = Math.max(0, Math.min(total - span, from));
   return { start, end: start + span };
 }
 
@@ -42,6 +60,8 @@ export interface ZoomHost {
   readonly total: number;
   readonly horizontalBars: boolean;
   readonly mirrored: boolean;
+  /** `categoryAxis.reverse`: the first category is drawn last. */
+  readonly reversed?: boolean;
   announce(text: string): void;
   emit(name: string, detail: unknown): boolean;
   requestUpdate(): void;
@@ -122,6 +142,12 @@ export class ZoomController {
     this.set(view, false);
   }
 
+  /** True when categories run against the screen's left-to-right (or top-to-bottom) order. */
+  get flipped(): boolean {
+    const text = this.host.mirrored && !this.host.horizontalBars;
+    return text !== Boolean(this.host.reversed);
+  }
+
   /** Share of the plot under the pointer along the category axis. */
   private share(event: { clientX: number; clientY: number }, node: Element) {
     const box = node.getBoundingClientRect();
@@ -131,7 +157,7 @@ export class ZoomController {
     const share = Number.isFinite(along)
       ? Math.max(0, Math.min(1, along))
       : 0.5;
-    return this.host.mirrored && !this.host.horizontalBars ? 1 - share : share;
+    return this.flipped ? 1 - share : share;
   }
 
   wheel = (event: WheelEvent): void => {
@@ -262,7 +288,7 @@ export class ZoomController {
       node.setPointerCapture?.(event.pointerId);
       const box = node.getBoundingClientRect();
       let at = ((event.clientX - box.left) / (box.width || 1)) * total;
-      if (this.host.mirrored) at = total - at;
+      if (this.flipped) at = total - at;
       const half = (end - start) / 2;
       this.set({ start: at - half, end: at + half }, false);
     };
@@ -282,7 +308,7 @@ export class ZoomController {
         const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
         if (!step) return;
         event.preventDefault();
-        this.pan(step);
+        this.pan(this.flipped ? -step : step);
       }}
     >
       ${

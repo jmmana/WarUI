@@ -1,5 +1,6 @@
 /** Lazy part of `war-bar-chart`: toolbar, context menu and tool shortcuts. */
 import { html, nothing, type TemplateResult } from 'lit';
+import { physicalSide } from './bar-chart-i18n.js';
 import type {
   WarBarChartContextMenu,
   WarBarChartExportFormat,
@@ -16,6 +17,8 @@ import type {
 } from './bar-chart-types.js';
 
 export interface ToolbarHost extends HTMLElement {
+  /** True when the reading direction is right to left. */
+  readonly inlineReversed?: boolean;
   toolbar: boolean | WarBarChartToolbar | undefined;
   contextMenu: boolean | WarBarChartContextMenu | undefined;
   toolState: Record<string, WarBarChartToolState>;
@@ -23,6 +26,7 @@ export interface ToolbarHost extends HTMLElement {
   showDataTable: boolean;
   exportOptions: WarBarChartExport | undefined;
   locale: string | undefined;
+  messages?: Record<string, unknown>;
   readonly renderRoot: HTMLElement | DocumentFragment;
   readonly updateComplete: Promise<unknown>;
   readonly plotDirection: 'vertical' | 'horizontal';
@@ -146,8 +150,12 @@ export class ToolbarController {
 
   private word(key: keyof Words): string {
     const language = (this.host.locale ?? 'en').split('-')[0]!;
+    const scoped = this.host.messages?.[`export.${key}`];
     return (
-      this.options.labels?.[key] ?? (dictionaries[language] ?? english)[key]
+      this.options.labels?.[key] ??
+      (typeof scoped === 'string' ? scoped : undefined) ??
+      (dictionaries[language] ?? english)[key] ??
+      english[key]
     );
   }
 
@@ -404,7 +412,9 @@ export class ToolbarController {
         );
       }
     }
-    const side = options.position ?? 'top';
+    const side =
+      physicalSide(options.position, this.host.inlineReversed === true) ??
+      'top';
     let index = 0;
     return html`<div
       part="toolbar"

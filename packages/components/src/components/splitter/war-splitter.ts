@@ -78,6 +78,8 @@ const links = new Map<string, Set<WarSplitter>>();
  * @fires war-collapse - A pane was collapsed or expanded.
  * @fires war-close - A pane was closed or reopened.
  * @fires war-reorder - Panes changed places.
+ * @fires war-dock - A pane was docked by drop: beside another one or as a tab.
+ * @fires war-float - A pane left the layout to float, or came back.
  * @csspart base
  * @csspart panes
  * @csspart pane
@@ -128,12 +130,20 @@ export class WarSplitter extends WarKitElement {
     gripText: { attribute: 'grip-text' },
     presets: { type: Array },
     rearrange: { type: Boolean },
+    dockable: { type: Boolean },
+    floatable: { type: Boolean },
     link: {},
     breakpoints: { type: Object },
     stackBelow: { type: Number, attribute: 'stack-below' },
     collapseBelow: { type: Number, attribute: 'collapse-below' },
     drawerBelow: { type: Number, attribute: 'drawer-below' },
     safeAreas: { type: Boolean, attribute: 'safe-areas', reflect: true },
+    keyboardAvoidance: {
+      type: Boolean,
+      attribute: 'keyboard-avoidance',
+      reflect: true,
+    },
+    safeAreaOffset: { type: Number, attribute: 'safe-area-offset' },
     showSize: { type: Boolean, attribute: 'show-size' },
   };
 
@@ -156,12 +166,20 @@ export class WarSplitter extends WarKitElement {
   declare gripText: string;
   declare presets: WarSplitterPreset[];
   declare rearrange: boolean;
+  /** Dropping a pane on another one docks it: edges split, the middle tabs. */
+  declare dockable: boolean;
+  /** Panes get a button that detaches them into a floating window. */
+  declare floatable: boolean;
   declare link: string;
   declare breakpoints: Record<string, WarSplitterBreakpoint> | null;
   declare stackBelow: number;
   declare collapseBelow: number;
   declare drawerBelow: number;
   declare safeAreas: boolean;
+  /** Keeps panes above the on-screen keyboard, from `visualViewport`. */
+  declare keyboardAvoidance: boolean;
+  /** Extra space in pixels kept free at the top and bottom, on top of the safe areas. */
+  declare safeAreaOffset: number;
   declare showSize: boolean;
 
   private items: Info[] = [];
@@ -186,6 +204,9 @@ export class WarSplitter extends WarKitElement {
   private undoStack: WarSplitterLayout[] = [];
   private redoStack: WarSplitterLayout[] = [];
   private dragged = -1;
+  private zone: { key: number; zone: 'start' | 'end' | 'tab' } | null = null;
+  private stacks: number[][] = [];
+  private floats = new Map<number, { x: number; y: number; at: number }>();
   private reported: string[] = [];
   private mutations: MutationObserver | undefined;
   private ready = false;
@@ -211,12 +232,16 @@ export class WarSplitter extends WarKitElement {
     this.gripText = '';
     this.presets = [];
     this.rearrange = false;
+    this.dockable = false;
+    this.floatable = false;
     this.link = '';
     this.breakpoints = null;
     this.stackBelow = 0;
     this.collapseBelow = 0;
     this.drawerBelow = 0;
     this.safeAreas = false;
+    this.keyboardAvoidance = false;
+    this.safeAreaOffset = 0;
     this.showSize = false;
   }
 
@@ -919,6 +944,16 @@ export class WarSplitter extends WarKitElement {
       observer.observe(this);
       this.disposables.add(() => observer.disconnect());
     }
+    const viewport = view?.visualViewport;
+    if (viewport) {
+      const follow = () => this.followKeyboard();
+      viewport.addEventListener('resize', follow);
+      viewport.addEventListener('scroll', follow);
+      this.disposables.add(() => {
+        viewport.removeEventListener('resize', follow);
+        viewport.removeEventListener('scroll', follow);
+      });
+    }
     this.mutations = new MutationObserver((records) => {
       if (
         records.some(
@@ -969,6 +1004,22 @@ export class WarSplitter extends WarKitElement {
     requestAnimationFrame(() => (this.syncing = false));
   }
 
+  /** Space the on-screen keyboard takes from the bottom of the layout viewport. */
+  keyboardInset(): number {
+    const view = this.ownerDocument.defaultView;
+    const viewport = view?.visualViewport;
+    if (!this.keyboardAvoidance || !view || !viewport) return 0;
+    return Math.max(
+      0,
+      Math.round(view.innerHeight - viewport.height - viewport.offsetTop),
+    );
+  }
+
+  private followKeyboard(): void {
+    this.style?.setProperty('--_keyboard', `${this.keyboardInset()}px`);
+    this.measure();
+  }
+
   /** Reads the size of the element and adapts the layout to it. */
   measure(): void {
     const box = this.renderRoot?.querySelector<HTMLElement>('.panes');
@@ -995,6 +1046,7 @@ export class WarSplitter extends WarKitElement {
 
   protected override willUpdate(changed: PropertyValues = new Map()): void {
     super.willUpdate();
+    this.style?.setProperty('--_offset', `${this.safeAreaOffset}px`);
     this.collect();
     if (!this.ready && this.items.length) {
       this.ready = true;
@@ -1015,6 +1067,7 @@ export class WarSplitter extends WarKitElement {
 
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
+    if (changed.has('keyboardAvoidance')) this.followKeyboard();
     this.measure();
     this.stampLazy();
     this.reportSizes();
@@ -1124,13 +1177,32 @@ export class WarSplitter extends WarKitElement {
     </div>`;
   }
 
+  /**
+   * Before the container is measured (server HTML, first client frame) a pane
+   * takes a share of the container, so the layout is right without any browser
+   * measurement and does not jump when the real pixel sizes arrive.
+   */
+  private basis(size: number): string {
+    const axis =
+      this.currentOrientation === 'vertical'
+        ? this.extent.height
+        : this.extent.width;
+    if (axis) return `${size}px`;
+    const total = this.total;
+    return total ? `${Math.round((size / total) * 10000) / 100}%` : '0px';
+  }
+
   private pane(item: Info, index: number, drawer = false): TemplateResult {
     const size = this.pixels[index] ?? 0;
     const collapsed = this.collapsed.has(item.key) || this.auto.has(item.key);
     const name = this.paneName(item.key);
     const header =
       item.data.title !== undefined &&
-      (this.rearrange || item.data.closable || item.data.title !== '');
+      (this.rearrange ||
+        this.dockable ||
+        this.floatable ||
+        item.data.closable ||
+        item.data.title !== '');
     const colour = this.palette
       ? this.swatches(this.items.length)[item.key]
       : undefined;
@@ -1144,20 +1216,40 @@ export class WarSplitter extends WarKitElement {
       ?data-drawer=${drawer}
       ?data-open=${drawer && this.drawerOpen}
       style=${styleMap({
-        flexBasis: drawer ? 'auto' : `${size}px`,
+        flexBasis: drawer ? 'auto' : this.basis(size),
         '--_pane-colour': colour ?? '',
       })}
       @keydown=${(event: KeyboardEvent) => {
         if (drawer && event.key === 'Escape') this.toggleDrawer(false);
       }}
+      data-zone=${this.zone?.key === item.key ? this.zone.zone : nothing}
       @dragover=${(event: DragEvent) => {
-        if (this.rearrange && this.dragged >= 0) event.preventDefault();
+        if (this.dockable && this.dragged >= 0) {
+          event.preventDefault();
+          const zone = this.zoneAt(event.currentTarget as HTMLElement, event);
+          if (this.zone?.key !== item.key || this.zone.zone !== zone) {
+            this.zone = { key: item.key, zone };
+            this.requestUpdate();
+          }
+        } else if (this.rearrange && this.dragged >= 0) event.preventDefault();
+      }}
+      @dragleave=${() => {
+        if (this.zone?.key === item.key) {
+          this.zone = null;
+          this.requestUpdate();
+        }
       }}
       @drop=${(event: DragEvent) => {
         event.preventDefault();
-        if (this.dragged >= 0)
-          this.movePane(this.dragged, this.order.indexOf(item.key));
+        const from = this.dragged;
+        const where = this.dockable
+          ? this.zoneAt(event.currentTarget as HTMLElement, event)
+          : null;
         this.dragged = -1;
+        this.zone = null;
+        if (from >= 0 && where) this.dock(this.order[from]!, item.key, where);
+        else if (from >= 0) this.movePane(from, this.order.indexOf(item.key));
+        this.requestUpdate();
       }}
     >
       ${
@@ -1165,10 +1257,39 @@ export class WarSplitter extends WarKitElement {
           ? html`<div
               class="head"
               part="header"
-              draggable=${this.rearrange ? 'true' : 'false'}
+              draggable=${this.rearrange || this.dockable ? 'true' : 'false'}
               @dragstart=${() => (this.dragged = this.order.indexOf(item.key))}
             >
-              <strong>${this.isolate(item.data.title ?? '')}</strong>
+              ${
+                this.stackOf(item.key).length > 1
+                  ? html`<span role="tablist" part="tabs"
+                      >${this.stackOf(item.key).map(
+                        (key) =>
+                          html`<button
+                            type="button"
+                            role="tab"
+                            aria-selected=${key === item.key ? 'true' : 'false'}
+                            @click=${() => this.activateTab(key)}
+                          >
+                            ${this.paneName(key)}
+                          </button>`,
+                      )}</span
+                    >`
+                  : html`<strong
+                      >${this.isolate(item.data.title ?? '')}</strong
+                    >`
+              }
+              ${
+                this.floatable
+                  ? html`<button
+                      type="button"
+                      aria-label=${this.text('splitterFloat', { name })}
+                      @click=${() => this.float(item.key)}
+                    >
+                      ⇱
+                    </button>`
+                  : nothing
+              }
               ${
                 this.rearrange
                   ? html`<button
@@ -1224,6 +1345,205 @@ export class WarSplitter extends WarKitElement {
     </div>`;
   }
 
+  /** Where on `target` a drop at `point` lands: an edge splits, the middle tabs. */
+  private zoneAt(
+    target: HTMLElement,
+    event: DragEvent,
+  ): 'start' | 'end' | 'tab' {
+    const box = target.getBoundingClientRect();
+    const vertical = this.currentOrientation === 'vertical';
+    const at = vertical
+      ? (event.clientY - box.top) / (box.height || 1)
+      : (event.clientX - box.left) / (box.width || 1);
+    return at < 0.25 ? 'start' : at > 0.75 ? 'end' : 'tab';
+  }
+
+  /**
+   * Docks `key` on `target`. `start` and `end` put it before or after the
+   * target as its own pane, `tab` stacks it behind the target.
+   */
+  dock(key: number, target: number, zone: 'start' | 'end' | 'tab'): boolean {
+    if (key === target || !this.items[key] || !this.items[target]) return false;
+    this.floats.delete(key);
+    let done: boolean;
+    if (zone === 'tab') {
+      this.checkpoint();
+      const group = this.stacks.find((g) => g.includes(target)) ?? [target];
+      if (!this.stacks.includes(group)) this.stacks.push(group);
+      for (const other of this.stacks)
+        if (other !== group && other.includes(key))
+          other.splice(other.indexOf(key), 1);
+      if (!group.includes(key)) group.push(key);
+      done = this.setLayout({
+        hidden: [
+          ...[...this.closed].filter((k) => !group.includes(k)),
+          ...group.filter((k) => k !== target),
+        ],
+      });
+    } else {
+      this.leaveStack(key);
+      const rest = this.order.filter((k) => k !== key);
+      const to = rest.indexOf(target) + (zone === 'end' ? 1 : 0);
+      this.checkpoint();
+      const order = [...rest];
+      order.splice(to, 0, key);
+      done = this.setLayout({
+        order,
+        hidden: [...this.closed].filter((k) => k !== key),
+      });
+    }
+    if (done) {
+      this.send('dock', { pane: key, target, zone, order: [...this.order] });
+      this.speak(
+        this.text('splitterDocked', {
+          name: this.paneName(key),
+          target: this.paneName(target),
+        }),
+      );
+    }
+    this.requestUpdate();
+    return done;
+  }
+
+  private leaveStack(key: number): void {
+    for (const group of this.stacks) {
+      const at = group.indexOf(key);
+      if (at >= 0) group.splice(at, 1);
+    }
+    this.stacks = this.stacks.filter((group) => group.length > 1);
+  }
+
+  /** Shows the tab `key` of its stack and hides the rest of the stack. */
+  activateTab(key: number): boolean {
+    const group = this.stacks.find((g) => g.includes(key));
+    if (!group) return false;
+    this.checkpoint();
+    const done = this.setLayout({
+      hidden: [
+        ...[...this.closed].filter((k) => !group.includes(k)),
+        ...group.filter((k) => k !== key),
+      ],
+    });
+    this.requestUpdate();
+    return done;
+  }
+
+  /** Panes currently floating, with their position. */
+  get floating(): { pane: number; x: number; y: number }[] {
+    return [...this.floats].map(([pane, { x, y }]) => ({ pane, x, y }));
+  }
+
+  /** Detaches a pane into a floating window that keeps its position. */
+  float(key: number, x = 24, y = 24): boolean {
+    if (!this.items[key] || this.floats.has(key)) return false;
+    const at = this.order.indexOf(key);
+    this.leaveStack(key);
+    this.checkpoint();
+    const done = this.setLayout({ hidden: [...this.closed, key] });
+    if (!done) return false;
+    this.floats.set(key, { x, y, at });
+    this.send('float', { pane: key, floating: true, x, y });
+    this.speak(this.text('splitterFloated', { name: this.paneName(key) }));
+    this.requestUpdate();
+    return true;
+  }
+
+  /** Moves a floating pane. */
+  moveFloat(key: number, x: number, y: number): void {
+    const pane = this.floats.get(key);
+    if (!pane) return;
+    pane.x = Math.max(0, x);
+    pane.y = Math.max(0, y);
+    this.send('float', { pane: key, floating: true, x: pane.x, y: pane.y });
+    this.requestUpdate();
+  }
+
+  /** Returns a floating pane to the place it came from. */
+  unfloat(key: number): boolean {
+    const pane = this.floats.get(key);
+    if (!pane) return false;
+    this.floats.delete(key);
+    this.checkpoint();
+    const order = this.order.filter((k) => k !== key);
+    order.splice(Math.min(pane.at, order.length), 0, key);
+    const done = this.setLayout({
+      order,
+      hidden: [...this.closed].filter((k) => k !== key),
+    });
+    this.send('float', { pane: key, floating: false, x: pane.x, y: pane.y });
+    this.speak(this.text('splitterDockedBack', { name: this.paneName(key) }));
+    this.requestUpdate();
+    return done;
+  }
+
+  private renderFloat(key: number): TemplateResult {
+    const pane = this.floats.get(key)!;
+    const name = this.paneName(key);
+    const item = this.items[key]!;
+    const move = (event: PointerEvent) => {
+      const head = event.currentTarget as HTMLElement;
+      const startX = event.clientX - pane.x;
+      const startY = event.clientY - pane.y;
+      head.setPointerCapture?.(event.pointerId);
+      const over = (next: PointerEvent) =>
+        this.moveFloat(key, next.clientX - startX, next.clientY - startY);
+      const end = () => {
+        head.removeEventListener('pointermove', over);
+        head.removeEventListener('pointerup', end);
+      };
+      head.addEventListener('pointermove', over);
+      head.addEventListener('pointerup', end);
+    };
+    return html`<div
+      class="float"
+      part="float"
+      role="dialog"
+      aria-label=${name}
+      data-key=${key}
+      style=${styleMap({ insetInlineStart: `${pane.x}px`, top: `${pane.y}px` })}
+      @keydown=${(event: KeyboardEvent) => {
+        const by = event.shiftKey ? 40 : 10;
+        const keys: Record<string, [number, number]> = {
+          ArrowLeft: [-by, 0],
+          ArrowRight: [by, 0],
+          ArrowUp: [0, -by],
+          ArrowDown: [0, by],
+        };
+        if (event.target === event.currentTarget && keys[event.key]) {
+          event.preventDefault();
+          this.moveFloat(
+            key,
+            pane.x + keys[event.key]![0],
+            pane.y + keys[event.key]![1],
+          );
+        } else if (event.key === 'Escape') this.unfloat(key);
+      }}
+      tabindex="0"
+    >
+      <div class="head" part="header" @pointerdown=${move}>
+        <strong>${this.isolate(item.data.title ?? name)}</strong>
+        <button
+          type="button"
+          aria-label=${this.text('splitterDockBack', { name })}
+          @click=${() => this.unfloat(key)}
+        >
+          ⇲
+        </button>
+      </div>
+      <div class="body" part="body">
+        ${
+          item.element
+            ? html`<slot name="pane-${key}"></slot>`
+            : this.isolate(item.data.text ?? '')
+        }
+      </div>
+    </div>`;
+  }
+
+  private stackOf(key: number): number[] {
+    return this.stacks.find((g) => g.includes(key)) ?? [];
+  }
+
   private stepPane(key: number, by: number): void {
     const at = this.order.indexOf(key);
     this.movePane(at, at + by);
@@ -1272,6 +1592,7 @@ export class WarSplitter extends WarKitElement {
               }`,
           )}
           ${drawerPane ? this.pane(drawerPane, 0, true) : nothing}
+          ${[...this.floats.keys()].map((key) => this.renderFloat(key))}
           ${
             this.ghost === null
               ? nothing

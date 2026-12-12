@@ -62,6 +62,7 @@ export interface ElementModel {
 const inheritedTypePrefixes: Readonly<Record<string, readonly string[]>> = {
   WarImageViewer: ['WarTile'],
   WarImageComparer: ['WarTile'],
+  WarDashboardLayout: ['Dashboard'],
   WarMaskedInput: ['WarTextBox'],
   WarPieChart: ['WarChart'],
   WarScatterChart: ['WarChart', 'WarScatter'],
@@ -116,8 +117,17 @@ export function publicTypeImport(element: ElementModel): string {
   );
   const componentTypes = [...new Set(source.match(componentTypePattern) ?? [])]
     // `nativeTypeImport` already brings the event map of native-typed elements.
-    .filter((name) => name !== `${prefix}Props` && name !== element.eventMap)
+    .filter(
+      (name) =>
+        name !== prefix && name !== `${prefix}Props` && name !== element.eventMap,
+    )
     .sort();
+  // War code view option types are plain aliases of the core namespace; the components package re-exports them.
+  if (prefix === 'WarCodeView') {
+    for (const name of ['CodeDiagnostic', 'FormatSqlOptions', 'LineRange', 'SchemaDef', 'TokenOverlay'])
+      if (new RegExp(`\\b${name}\\b`).test(source) && !componentTypes.includes(name))
+        componentTypes.push(name);
+  }
   // Option types declared by the diagram element itself ship from the components package.
   const diagramElementTypes = new Set(['DiagramPortOptions', 'DiagramTransformOptions']);
   const allDiagramTypes =
@@ -143,6 +153,11 @@ export function publicTypeImport(element: ElementModel): string {
   // WarDateTimePicker day-annotation types are named WarDay* / WarHeatmap* and ship from the components package.
   if (prefix === 'WarDateTimePicker') {
     for (const name of source.match(/\bWar(?:Day|Heatmap)[A-Z][A-Za-z0-9_]*\b/g) ?? [])
+      if (!componentTypes.includes(name)) componentTypes.push(name);
+  }
+  // WarCascadingSelect public types are named Cascading* and ship from the components package.
+  if (prefix === 'WarCascadingSelect') {
+    for (const name of source.match(/\bCascading[A-Z][A-Za-z0-9_]*\b/g) ?? [])
       if (!componentTypes.includes(name)) componentTypes.push(name);
   }
   componentTypes.sort();

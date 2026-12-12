@@ -315,3 +315,28 @@ describe('DASH-A01-F24 headless engine', () => {
     expect(() => engine.apply({ type: 'add', item: item('a', 0, 0, 1, 1) })).toThrow(RangeError);
   });
 });
+describe('batch transactions (F25)', () => {
+  it('applies in order, rolls back on error and reports rejections', () => {
+    const engine = createLayoutEngine({
+      columns: 12,
+      collisionMode: 'block',
+      layout: [item('a', 0, 0, 2, 2), item('b', 2, 0, 2, 2)],
+    });
+    const before = engine.getLayout();
+    expect(() =>
+      engine.batch([
+        { type: 'move', id: 'a', x: 0, y: 5 },
+        { type: 'remove', id: 'nope' },
+      ]),
+    ).toThrow(RangeError);
+    expect(engine.getLayout()).toEqual(before);
+    const seen: number[] = [];
+    engine.on('columnsChange', (c) => seen.push(c.to));
+    const r = engine.batch([
+      { type: 'move', id: 'a', x: 2, y: 0 },
+      { type: 'setColumns', columns: 6 },
+    ]);
+    expect(r.rejected.map((e) => e.index)).toEqual([0]);
+    expect(seen).toEqual([6]);
+  });
+});

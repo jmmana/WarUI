@@ -84,6 +84,117 @@ export const lineChartStyles = [
     .hit {
       fill: transparent;
     }
+    .fill-group.dimmed {
+      opacity: 0.25;
+    }
+    @media (forced-colors: active) {
+      .area,
+      .band {
+        fill: CanvasText;
+        fill-opacity: 0.15;
+      }
+    }
+    .series.dimmed {
+      opacity: 0.25;
+    }
+    .line.flow {
+      animation: war-linechart-flow 1s linear infinite;
+    }
+    @keyframes war-linechart-flow {
+      to {
+        stroke-dashoffset: -20;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .line.flow {
+        animation: none;
+      }
+    }
+    @media (forced-colors: active) {
+      .line {
+        stroke: CanvasText;
+        forced-color-adjust: none;
+      }
+      .series:nth-child(2n) .line {
+        stroke-dasharray: 6 3;
+      }
+    }
+    .legend-item,
+    .legend-group-button {
+      all: unset;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--war-space-1, 0.25rem);
+    }
+    .legend-item:focus-visible,
+    .legend-group-button:focus-visible {
+      outline: 2px solid var(--war-color-focus, currentColor);
+      outline-offset: 2px;
+    }
+    li[data-hidden] .legend-item {
+      opacity: 0.5;
+      text-decoration: line-through;
+    }
+    .marker.selected {
+      stroke: var(--war-linechart-selected, var(--war-color-text));
+      stroke-width: 2.5;
+    }
+    .focus-marker {
+      stroke: var(--war-linechart-focus, var(--war-color-text));
+      stroke-width: 2;
+    }
+    .marker-canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+    }
+    .marker[data-anim='fade'] {
+      animation: war-linechart-marker-fade 300ms ease-out
+        var(--war-linechart-duration, 600ms) both;
+    }
+    .marker[data-anim='scale'] {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: war-linechart-marker-scale 300ms ease-out
+        var(--war-linechart-duration, 600ms) both;
+    }
+    @keyframes war-linechart-marker-fade {
+      from {
+        opacity: 0;
+      }
+    }
+    @keyframes war-linechart-marker-scale {
+      from {
+        transform: scale(0);
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .marker[data-anim] {
+        animation: none;
+      }
+    }
+    @media (forced-colors: active) {
+      .marker {
+        forced-color-adjust: none;
+        fill: currentColor;
+        stroke: currentColor;
+      }
+      .marker.selected {
+        stroke-width: 3;
+      }
+    }
+    .marker[data-mode='hover'] {
+      opacity: 0;
+    }
+    .frame:hover .marker[data-mode='hover'] {
+      opacity: 1;
+    }
+    .status {
+      padding: var(--war-space-2, 0.5rem);
+      color: var(--war-color-text-muted, inherit);
+    }
     .legend {
       display: flex;
       flex-wrap: wrap;

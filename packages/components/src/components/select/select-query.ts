@@ -1,7 +1,12 @@
 import { duplicate, isThenable, tokens } from './select-create.js';
 import { SelectRequests } from './select-loader.js';
 import { collectItems, type Item } from './select-model.js';
-import { filterItems, type SearchSettings } from './select-search.js';
+import {
+  filterItems,
+  indexedFilter,
+  type SearchIndex,
+  type SearchSettings,
+} from './select-search.js';
 
 import { CREATE, type WarSelectCloseDetail } from './select-types.js';
 import { weighted } from './select-rank.js';
@@ -26,6 +31,12 @@ export abstract class SelectQuery extends SelectSource {
       if (this.isConnected) this.emit('load', { query, count: options.length });
       void this.updateComplete.then(() => this.resetActive(true));
     },
+    partial: (_query, options) => {
+      this.loaded = options;
+    },
+    event: (detail) => {
+      if (this.isConnected) this.emit('request', detail);
+    },
     fail: (query, error) => {
       this.pending = false;
       this.loadFailed = true;
@@ -34,6 +45,40 @@ export abstract class SelectQuery extends SelectSource {
       if (this.isConnected) this.emit('load-error', { query, error });
     },
   });
+
+  /** The first load started before the list opened. */
+  protected warmed = false;
+  /** Why the list closed last. */
+  protected closeReason = 'api';
+
+  private pageDone = false;
+  private pageBusy = false;
+
+  /** Fetches the next page and appends it; an empty page ends the list. */
+  protected loadPage(): void {
+    if (!this.loader || this.pageBusy || this.pageDone || this.pending) return;
+    const loader = this.loader;
+    const query = this.appliedQuery;
+    const offset = this.loaded?.length ?? 0;
+    this.pageBusy = true;
+    const done = () => (this.pageBusy = false);
+    this.emit('load-start', { query, offset });
+    void Promise.resolve(
+      loader(query, { signal: new AbortController().signal, offset }),
+    )
+      .then(async (page) => {
+        const rows: unknown[] = [];
+        if (Symbol.asyncIterator in page)
+          for await (const chunk of page) rows.push(...chunk);
+        else rows.push(...page);
+        if (query !== this.appliedQuery) return;
+        if (!rows.length) this.pageDone = true;
+        else this.loaded = [...(this.loaded ?? []), ...rows];
+        this.emit('load', { query, count: rows.length });
+      })
+      .catch((error: unknown) => this.emit('load-error', { query, error }))
+      .finally(done);
+  }
 
   protected get searching(): boolean {
     return this.searchable || this.creatable || this.freeText;
@@ -58,6 +103,8 @@ export abstract class SelectQuery extends SelectSource {
       if (this.working.length >= this.maxSelected)
         return this.say(this.text('maxReached', this.maxSelected));
     if (this.canCreate && !this.canCreate(text)) return;
+    const rejected = this.createValidator?.(text);
+    if (rejected) return this.say(rejected);
     const before = { text };
     let wanted = text;
     Object.defineProperty(before, 'setText', {
@@ -126,6 +173,7 @@ export abstract class SelectQuery extends SelectSource {
 
   protected load(query: string, wait = 0): void {
     if (!this.loader) return;
+    this.pageDone = false;
     if (query.length < this.minQueryLength) {
       this.requests.cancel();
       this.pending = false;
@@ -140,6 +188,9 @@ export abstract class SelectQuery extends SelectSource {
         retryDelay: this.retryDelay,
         timeout: this.loadTimeout,
         cache: this.cacheResults,
+        shared: this.requestCache,
+        staleAfter: this.staleAfter,
+        paged: this.paged,
         sort: this.sortMode === 'server' ? this.activeSort : undefined,
       },
       wait,
@@ -190,6 +241,66 @@ export abstract class SelectQuery extends SelectSource {
     };
   }
 
+  private searchIndex: SearchIndex = new Map();
+  private cacheFor: unknown[] = [];
+  private lastFilter:
+    { query: string; size: number; found: Item[] } | undefined;
+  /** Options examined by the last local filter run. */
+  scanned = 0;
+
+  /** Local filter: indexed keys and narrowing of the previous result are opt-in. */
+  private matching(pool: Item[]): Item[] {
+    const query = this.appliedQuery;
+    const inputs = [
+      this.options,
+      this.accentSensitive,
+      this.caseSensitive,
+      this.normalizeSearch,
+      this.searchFields,
+      this.matchMode,
+    ];
+    if (inputs.some((value, i) => value !== this.cacheFor[i])) {
+      this.searchIndex = new Map();
+      this.lastFilter = undefined;
+      this.cacheFor = inputs;
+    }
+    const last = this.lastFilter;
+    const narrowing =
+      this.incrementalFilter &&
+      (!this.filter || this.filterIsMonotonic) &&
+      this.matchMode !== 'fuzzy' &&
+      last !== undefined &&
+      last.size === pool.length &&
+      query.startsWith(last.query) &&
+      last.query.trim() !== '';
+    const candidates = narrowing ? last.found : pool;
+    this.scanned = candidates.length;
+    let found: Item[];
+    if (
+      this.indexSearch &&
+      !this.filter &&
+      this.matchMode === 'contains' &&
+      query.trim()
+    ) {
+      const result = indexedFilter(
+        candidates,
+        query,
+        this.settings,
+        this.searchIndex,
+        this.normalizeSearch,
+      );
+      found = result.found;
+      if (result.built)
+        this.emit('index-built', { count: result.built, duration: 0 });
+    } else found = filterItems(candidates, query, this.settings);
+    this.lastFilter = {
+      query,
+      size: pool.length,
+      found,
+    };
+    return found;
+  }
+
   protected computeView(): void {
     const source =
       (this.optionsFrom
@@ -201,8 +312,14 @@ export abstract class SelectQuery extends SelectSource {
       this.created.length ? [...source, ...this.created] : source,
     );
     const keep = this.view[this.active];
+    const made = this.createdGroup ? new Set(this.created) : undefined;
     this.items = this.applyAvailability(
-      this.sorted(all, this.unique(collectItems(all, this))),
+      this.sorted(
+        all,
+        this.unique(collectItems(all, this)).map((item) =>
+          made?.has(item.option) ? { ...item, group: this.createdGroup } : item,
+        ),
+      ),
     );
     if (this.multiple) {
       // A lookup table keeps thousands of chosen values fast.
@@ -226,7 +343,7 @@ export abstract class SelectQuery extends SelectSource {
     if (!local) found = pool;
     else if (this.appliedQuery.length < this.minQueryLength) found = [];
     else if (this.searchScorer && text) found = pool;
-    else found = filterItems(pool, this.appliedQuery, this.settings);
+    else found = this.matching(pool);
     this.view = this.arrange(found, local ? text : '', this.settings);
     if (
       this.creatable &&
