@@ -58,6 +58,32 @@ export const TREE_ICONS: Readonly<Record<string, { usage: string; mirrorInRtl: b
   cross: { usage: 'Boolean cell, false', mirrorInRtl: false },
 };
 
+/** The public ::part() names: a semver-stable API. Class names are private. */
+export const TREE_PARTS: Readonly<Record<string, string>> = {
+  scroller: 'The scrolling frame',
+  grid: 'The treegrid element',
+  header: 'The header row group',
+  'header-cell': 'A column header cell',
+  body: 'The body row group',
+  row: 'A data row',
+  cell: 'A data cell',
+  'tree-cell': 'The cell that holds the tree column',
+  toggle: 'The expand and collapse toggle',
+  icon: 'A replaceable icon',
+  expanded: 'State part of an expanded row',
+  collapsed: 'State part of a collapsed expandable row',
+  leaf: 'State part of a row without children',
+  selected: 'State part of a selected row',
+  'level-badge': 'Level badge of rows deeper than the indent cap',
+  'row-number': 'Hierarchical row number',
+  'count-badge': 'Child count of a collapsed row',
+  empty: 'The empty state',
+  footer: 'The footer region',
+  'summary-row': 'Aggregate summary row',
+  'filter-row': 'The filter row',
+  search: 'The search box',
+};
+
 export interface TreeIconContext {
   readonly row?: unknown;
   readonly level?: number;
@@ -227,6 +253,23 @@ export class TreeIntl {
       parent: rtl ? 'ArrowRight' : 'ArrowLeft',
       child: rtl ? 'ArrowLeft' : 'ArrowRight',
     };
+  }
+
+  /** The `part` list of a row: the structural part plus its state parts. */
+  rowParts(
+    expandable: boolean,
+    open: boolean,
+    selected: boolean,
+    level: number,
+  ): string {
+    return [
+      'row',
+      expandable ? (open ? 'expanded' : 'collapsed') : 'leaf',
+      selected ? 'selected' : '',
+      `level-${Math.min(level, 20)}`,
+    ]
+      .filter(Boolean)
+      .join(' ');
   }
 
   /** Registers or replaces an icon by name. */

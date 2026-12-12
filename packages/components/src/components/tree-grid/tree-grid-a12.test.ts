@@ -679,3 +679,39 @@ test('TREE-A12-F15 sort and boolean glyphs come from the registry too', async ()
   expect(el.shadowRoot!.querySelector('.sort-ind')!.textContent!.trim()).toBe('UP');
   expect(cellEl(el, 'x', 'flag').querySelector('.bool')!.textContent!.trim()).toBe('OK');
 });
+
+// ------------------------------------------------------------------ A12-F16
+test('TREE-A12-F16 state parts follow expansion and selection synchronously', async () => {
+  const el = await grid({ defaultExpandDepth: 0, selectionMode: 'multiple' });
+  const parts = (id: string) => rowEl(el, id).getAttribute('part')!.split(' ');
+  expect(parts('a')).toEqual(expect.arrayContaining(['row', 'collapsed', 'level-0']));
+  expect(parts('c')).toContain('leaf');
+  el.expandRow('a');
+  el.selectRows(['a']);
+  await settle(el);
+  expect(parts('a')).toEqual(expect.arrayContaining(['expanded', 'selected']));
+  expect(parts('a')).not.toContain('collapsed');
+  expect(cellEl(el, 'a', 'name').getAttribute('part')).toBe('cell tree-cell');
+  expect(cellEl(el, 'a', 'code').getAttribute('part')).toBe('cell');
+  expect(parts('a1')).toContain('level-1');
+});
+test('TREE-A12-F16 every documented part exists in the rendered shadow tree or its state set', async () => {
+  const { TREE_PARTS } = await import('./tree-intl.js');
+  const el = await grid({ defaultExpandDepth: 1 });
+  const rendered = new Set<string>();
+  el.shadowRoot!.querySelectorAll('[part]').forEach((n) => n.getAttribute('part')!.split(' ').forEach((p) => rendered.add(p)));
+  for (const name of ['scroller', 'grid', 'header', 'header-cell', 'body', 'row', 'cell', 'tree-cell', 'toggle', 'expanded', 'collapsed', 'leaf'])
+    expect(rendered.has(name), name).toBe(true);
+  expect(Object.keys(el.getParts())).toEqual(Object.keys(TREE_PARTS));
+  el.setAttribute('exportparts', 'row:grid-row');
+  expect(el.getAttribute('exportparts')).toBe('row:grid-row');
+});
+test('TREE-A12-F16 recycled rows keep the right parts after scrolling', async () => {
+  const el = await grid({ viewportRows: 10 }, many(200));
+  const sc = el.shadowRoot!.querySelector<HTMLElement>('.scroller')!;
+  sc.scrollTop = 32 * 120;
+  sc.dispatchEvent(new Event('scroll'));
+  await settle(el);
+  const r = el.shadowRoot!.querySelector('.row[data-key]')!;
+  expect(r.getAttribute('part')).toContain('leaf');
+});

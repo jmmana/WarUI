@@ -645,6 +645,38 @@ export const treeSpecsA12: Record<string, TreeSpec> = {
   'TREE-A12-F16': [
     'CSS parts for structural styling',
     'Edits apply live. The overlay outlines each part with its name, and state parts follow expansion and selection changes.',
+    {
+      data: treeGenerate(10, 3),
+      props: {
+        defaultExpandDepth: 1,
+        columns: [{ field: 'name' }, { field: 'id' }],
+        selectionMode: 'multiple',
+      },
+      actions: {
+        'Zebra rows': (el) => {
+          el.dataset.css = 'row:nth-child(even)';
+          el.toggleAttribute('data-zebra');
+        },
+        'Highlight parts': (el) => {
+          el.toggleAttribute('data-a11y-debug');
+        },
+        'List parts': (el) => {
+          el.dataset.out = Object.keys(el.getParts()).join(', ');
+        },
+        'Select first': (el) => {
+          el.selectRows([el.getRootNodes()[0].id]);
+        },
+        'Expand all': (el) => {
+          el.expandAll();
+        },
+      },
+      events: [],
+      state: (el) =>
+        JSON.stringify({
+          parts: Object.keys(el.getParts()).length,
+          out: el.dataset.out,
+        }),
+    },
   ],
   'TREE-A12-F17': [
     'Slots and templates for custom rendering',

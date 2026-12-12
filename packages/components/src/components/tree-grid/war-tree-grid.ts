@@ -29,7 +29,7 @@ import {
   type TreeFilterDefinition,
   type TreeQueryProps,
 } from './tree-query.js';
-import { TreeIntl, type TreeIntlProps } from './tree-intl.js';
+import { TREE_PARTS, TreeIntl, type TreeIntlProps } from './tree-intl.js';
 import { TreeQueryUi } from './tree-query-ui.js';
 import {
   TreeSelection,
@@ -1116,6 +1116,9 @@ export class WarTreeGrid extends WarElement {
   }
   registerIcon(name: string, source: Parameters<TreeIntl['registerIcon']>[1]) {
     this.intl.registerIcon(name, source);
+  }
+  getParts() {
+    return TREE_PARTS;
   }
   getComputedTokens() {
     return this.intl.getComputedTokens();
@@ -2282,7 +2285,7 @@ export class WarTreeGrid extends WarElement {
             mg ? 'merged-' + mg.role : ''
           }"
           role=${(isTree && num) || leaf.id === this.a11y.rowHeaderField() ? 'rowheader' : 'gridcell'}
-          part="cell"
+          part=${isTree ? 'cell tree-cell' : 'cell'}
           aria-colindex=${i + 1}
           aria-colspan=${span > 1 ? String(span) : nothing}
           aria-rowspan=${mg?.role === 'first' ? String(mg.n) : nothing}
@@ -2387,7 +2390,7 @@ export class WarTreeGrid extends WarElement {
     void levelVars;
     return html`<div
         class=${cls + (flash ? ' agg-flash' : '')}
-        part="row"
+        part=${this.intl.rowParts(expandable, open, checked, row.level - 1)}
         role="row"
         data-key=${region === 'context' ? row.key : node.id}
         data-context=${region === 'context' ? 'true' : nothing}
