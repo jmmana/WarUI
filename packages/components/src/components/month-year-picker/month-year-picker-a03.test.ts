@@ -417,4 +417,37 @@ describe('WarMonthYearPicker A03 — Multiple and Discrete Selection', () => {
     await el.updateComplete;
     expect(el.getSelection()).toEqual(['2025-01']);
   });
+
+  it('MONT-A03-F15 Quarter and half-year bulk selection', async () => {
+    const el = await makeMulti({
+      showPeriodShortcuts: true,
+      fiscalYearStartMonth: 10, // Q1 = Oct, Nov, Dec; Q2 = Jan, Feb, Mar (next calendar year)
+      defaultMultiValue: ['2025-10'],
+      valueFormat: 'iso-string',
+    });
+    let changes = 0;
+    el.addEventListener('war-selection-change', () => changes++);
+
+    // Partially selected Q1 becomes fully selected on first click with 1 event
+    el.shadowRoot
+      ?.querySelector<HTMLButtonElement>("[data-shortcut-id='q1']")
+      ?.click();
+    await el.updateComplete;
+    expect(changes).toBe(1);
+    expect(el.getSelection()).toEqual(['2025-10', '2025-11', '2025-12']);
+
+    // Q2 wraps across year boundary into 2026
+    el.shadowRoot
+      ?.querySelector<HTMLButtonElement>("[data-shortcut-id='q2']")
+      ?.click();
+    await el.updateComplete;
+    expect(el.getSelection()).toEqual([
+      '2025-10',
+      '2025-11',
+      '2025-12',
+      '2026-01',
+      '2026-02',
+      '2026-03',
+    ]);
+  });
 });
