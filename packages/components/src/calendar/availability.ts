@@ -431,3 +431,28 @@ export function calendarGotoDate(target: string, minDate?: string, maxDate?: str
 export function calendarNavEnabled(visibleStart: string, visibleEnd: string, minDate?: string, maxDate?: string): { prev: boolean; next: boolean } {
   return { prev: minDate === undefined || visibleStart > minDate, next: maxDate === undefined || visibleEnd < maxDate };
 }
+
+export type CalendarDisabledRule = string | { from: string; to: string } | { weekday: number } | ((isoDate: string) => boolean);
+
+/** `isDateDisabled`: dates, ranges, weekdays or a predicate. */
+export function calendarIsDateDisabled(isoDate: string, rules: readonly CalendarDisabledRule[]): boolean {
+  const [y, m, d] = isoDate.split('-').map(Number) as [number, number, number];
+  const weekday = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+  return rules.some((r) => {
+    if (typeof r === 'string') return r === isoDate;
+    if (typeof r === 'function') return r(isoDate);
+    if ('weekday' in r) return r.weekday === weekday;
+    return isoDate >= r.from && isoDate <= r.to;
+  });
+}
+
+/** Guard for dateClick and select: a selection touching a disabled date is rejected. */
+export function calendarValidateSelection(startIso: string, endIso: string, rules: readonly CalendarDisabledRule[]): { ok: boolean; firstDisabled?: string } {
+  const [y, m, d] = startIso.split('-').map(Number) as [number, number, number];
+  for (let t = Date.UTC(y, m - 1, d); ; t += 86_400_000) {
+    const iso = new Date(t).toISOString().slice(0, 10);
+    if (iso > endIso) break;
+    if (calendarIsDateDisabled(iso, rules)) return { ok: false, firstDisabled: iso };
+  }
+  return { ok: true };
+}

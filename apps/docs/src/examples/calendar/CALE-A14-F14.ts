@@ -2,7 +2,7 @@ import type { Example } from '../../lib/examples.js';
 import { WarCalendar } from '@warlockcode/warui';
 import { mountCalendar, sampleEvents } from '../../lib/calendar-demo.js';
 
-const source = "import { WarCalendar } from '@warlockcode/warui';\n\nconst calendar = new WarCalendar(document.querySelector('#host'), { periodView: null, validRange: { start: '2026-01-01', end: '2026-12-31' } });\ncalendar.mount();";
+const source = "import { WarCalendar } from '@warlockcode/warui';\n\nconst calendar = new WarCalendar(document.querySelector('#host'), { periodView: null, minDate: '2026-01-01', maxDate: '2026-12-31' });\ncalendar.mount();";
 
 export default {
   featureId: "CALE-A14-F14",
@@ -34,7 +34,7 @@ export default {
   },
   render(target) {
     const doc = target.ownerDocument;
-    const { calendar } = mountCalendar(doc, target, (host) => new WarCalendar(host, { ...{ periodView: null, validRange: { start: '2026-01-01', end: '2026-12-31' } }, toolbarLayout: { start: ['prev', 'next', 'today'], center: ['title'], end: ['views'] }, events: sampleEvents() }));
+    const { calendar } = mountCalendar(doc, target, (host) => new WarCalendar(host, { ...{ periodView: null, minDate: '2026-01-01', maxDate: '2026-12-31' }, toolbarLayout: { start: ['prev', 'next', 'today'], center: ['title'], end: ['views'] }, events: sampleEvents() }));
 
   },
 } satisfies Example;

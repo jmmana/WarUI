@@ -270,4 +270,6 @@ export {
   type CalendarWeekStartResult as WarCalendarWeekStartResult,
   calendarGotoDate,
   calendarNavEnabled,
-  type CalendarNavigationResult as WarCalendarNavigationResult,} from '../../calendar/availability.js';
+  type CalendarNavigationResult as WarCalendarNavigationResult,  calendarIsDateDisabled,
+  calendarValidateSelection,
+  type CalendarDisabledRule as WarCalendarDisabledRule,} from '../../calendar/availability.js';

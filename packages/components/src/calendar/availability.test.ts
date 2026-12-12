@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calendarGotoDate, calendarNavEnabled, calendarConstrainToWorking, calendarSnapIntoWorking, calendarResourceWindows, calendarIsWorkingDay, calendarVisibleWeekdays, calendarIsShadedDay, calendarNonWorkingSegments, calendarBusinessWindows, calendarRepeatedHourLabel, calendarResolveDstAmbiguity, calendarDstTransition, calendarResolveDstGap, calendarAxisOrder, calendarSwapZones, calendarZonePickerOptions, calendarFloatingInstant, calendarFloatingView, calendarWallToInstants, calendarEventZoneAria, calendarEventZoneView, calendarInstantToWall, calendarSetDisplayZone, calendarZoneAxisLabel, calendarZoneOffsetMinutes, calendarLeadingDays, calendarResolveWeekStart, calendarWeekdayOrder, calendarWeekRange } from './availability.js';
+import { calendarIsDateDisabled, calendarValidateSelection, calendarGotoDate, calendarNavEnabled, calendarConstrainToWorking, calendarSnapIntoWorking, calendarResourceWindows, calendarIsWorkingDay, calendarVisibleWeekdays, calendarIsShadedDay, calendarNonWorkingSegments, calendarBusinessWindows, calendarRepeatedHourLabel, calendarResolveDstAmbiguity, calendarDstTransition, calendarResolveDstGap, calendarAxisOrder, calendarSwapZones, calendarZonePickerOptions, calendarFloatingInstant, calendarFloatingView, calendarWallToInstants, calendarEventZoneAria, calendarEventZoneView, calendarInstantToWall, calendarSetDisplayZone, calendarZoneAxisLabel, calendarZoneOffsetMinutes, calendarLeadingDays, calendarResolveWeekStart, calendarWeekdayOrder, calendarWeekRange } from './availability.js';
 
 describe('first day of the week (CALE-A14-F01)', () => {
   it('option overrides locale; unset uses the locale default', () => {
@@ -200,5 +200,20 @@ describe('min and max date range (CALE-A14-F14)', () => {
   it('disables buttons at the edges', () => {
     expect(calendarNavEnabled('2024-03-01', '2024-03-31', '2024-03-01', '2024-09-30')).toEqual({ prev: false, next: true });
     expect(calendarNavEnabled('2024-09-01', '2024-09-30', undefined, '2024-09-30').next).toBe(false);
+  });
+});
+
+describe('disabled dates (CALE-A14-F15)', () => {
+  const rules = ['2024-06-05', { from: '2024-06-10', to: '2024-06-12' }, { weekday: 0 }, (iso: string) => iso.endsWith('-25')];
+  it('matches dates, ranges, weekdays and predicates', () => {
+    expect(calendarIsDateDisabled('2024-06-05', rules)).toBe(true);
+    expect(calendarIsDateDisabled('2024-06-11', rules)).toBe(true);
+    expect(calendarIsDateDisabled('2024-06-09', rules)).toBe(true);
+    expect(calendarIsDateDisabled('2024-06-25', rules)).toBe(true);
+    expect(calendarIsDateDisabled('2024-06-06', rules)).toBe(false);
+  });
+  it('rejects selections that cross a disabled date', () => {
+    expect(calendarValidateSelection('2024-06-03', '2024-06-04', rules)).toEqual({ ok: true });
+    expect(calendarValidateSelection('2024-06-04', '2024-06-06', rules)).toEqual({ ok: false, firstDisabled: '2024-06-05' });
   });
 });
