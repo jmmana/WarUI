@@ -244,4 +244,24 @@ describe('WarMonthYearPicker A03 — Multiple and Discrete Selection', () => {
     await makeMulti({ minSelections: 5, maxSelections: 2 });
     expect(errSpy).toHaveBeenCalled();
   });
+
+  it('MONT-A03-F09 Chip display of selected values', async () => {
+    const el = await makeMulti({
+      displayMode: 'chips',
+      chipVariant: 'filled',
+      defaultMultiValue: ['2025-01', '2025-04'],
+    });
+    let chips = Array.from(el.shadowRoot?.querySelectorAll('.myp-chip') ?? []);
+    expect(chips).toHaveLength(2);
+    expect(chips[0]?.getAttribute('data-variant')).toBe('filled');
+    expect(chips[0]?.querySelector('span')?.textContent).toBe('Jan');
+
+    // Spanning multiple years includes year in chip text
+    el.selectValues(['2026-02']);
+    await el.updateComplete;
+    chips = Array.from(el.shadowRoot?.querySelectorAll('.myp-chip') ?? []);
+    expect(chips).toHaveLength(3);
+    expect(chips[0]?.querySelector('span')?.textContent).toBe('Jan 2025');
+    expect(chips[2]?.querySelector('span')?.textContent).toBe('Feb 2026');
+  });
 });
