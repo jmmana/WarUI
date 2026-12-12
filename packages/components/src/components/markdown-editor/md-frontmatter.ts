@@ -142,7 +142,7 @@ export function mdParseYaml(raw: string): unknown {
   const KEY =
     /^("(?:[^"\\]|\\.)*"|'(?:[^']|'')*'|[^\s:#'"[{][^:]*?)\s*:(?:\s+(.*))?$/;
 
-  const block = (indent: number): unknown => {
+  const block = (): unknown => {
     const first = lines[at]!;
     if (/^-(\s|$)/.test(first.text)) return list(first.indent);
     if (KEY.test(first.text)) return map(first.indent);
@@ -169,9 +169,7 @@ export function mdParseYaml(raw: string): unknown {
       if (rest === '') {
         at++;
         out.push(
-          at < lines.length && lines[at]!.indent > indent
-            ? block(lines[at]!.indent)
-            : null,
+          at < lines.length && lines[at]!.indent > indent ? block() : null,
         );
       } else if (KEY.test(rest) && !/^[[{]/.test(rest)) {
         lines[at] = { indent: indent + 2, text: rest };
@@ -204,7 +202,7 @@ export function mdParseYaml(raw: string): unknown {
           next &&
           (next.indent > indent ||
             (next.indent === indent && /^-(\s|$)/.test(next.text)))
-            ? block(next.indent)
+            ? block()
             : null;
       } else out[key] = inline(rest);
     }
