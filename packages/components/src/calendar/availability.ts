@@ -665,3 +665,60 @@ export async function calendarWeekLabels(weekStarts: readonly string[], provider
     }),
   );
 }
+
+export type CalendarWindowsProvider = (isoDate: string) => readonly CalendarMinuteWindow[];
+
+function splitWall(wall: string): { date: string; minute: number } {
+  const [date = '', t = '00:00'] = wall.split('T');
+  return { date, minute: hm(t) ?? 0 };
+}
+
+function addDay(isoDate: string, n: number): string {
+  return new Date((utcDay(isoDate) + n) * 86_400_000).toISOString().slice(0, 10);
+}
+
+function wallOf(date: string, minute: number): string {
+  return `${date}T${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`;
+}
+
+/** `isWorkingTime` for a wall instant (`YYYY-MM-DDTHH:mm`). */
+export function calendarIsWorkingTime(provider: CalendarWindowsProvider, wall: string): boolean {
+  const { date, minute } = splitWall(wall);
+  return provider(date).some(([a, b]) => minute >= a && minute < b);
+}
+
+/** `addWorkingDuration`: the wall instant reached after `minutes` of working time. Null if none within 366 days. */
+export function calendarAddWorkingDuration(provider: CalendarWindowsProvider, wall: string, minutes: number): string | null {
+  let { date, minute } = splitWall(wall);
+  let left = minutes;
+  for (let i = 0; i < 366; i++) {
+    for (const [a, b] of provider(date)) {
+      const s = Math.max(a, minute);
+      if (b <= s) continue;
+      if (b - s >= left) return wallOf(date, s + left);
+      left -= b - s;
+    }
+    date = addDay(date, 1);
+    minute = 0;
+  }
+  return null;
+}
+
+/** `getNextAvailableSlots`: up to `count` slots of `duration` minutes, stepping by `step`, avoiding busy intervals. */
+export function calendarNextAvailableSlots(provider: CalendarWindowsProvider, from: string, duration: number, count: number, busy: readonly { start: string; end: string }[] = [], step = 30): { start: string; end: string }[] {
+  const out: { start: string; end: string }[] = [];
+  let { date, minute } = splitWall(from);
+  minute = Math.ceil(minute / step) * step;
+  for (let i = 0; i < 366 && out.length < count; i++) {
+    for (const [a, b] of provider(date)) {
+      for (let s = Math.max(a, minute); s + duration <= b && out.length < count; s += step) {
+        const start = wallOf(date, s);
+        const end = wallOf(date, s + duration);
+        if (!busy.some((x) => start < x.end && end > x.start)) out.push({ start, end });
+      }
+    }
+    date = addDay(date, 1);
+    minute = 0;
+  }
+  return out;
+}

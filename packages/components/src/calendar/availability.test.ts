@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calendarWeekLabels, type CalendarWeekNumberProvider, calendarFiscalWeek, calendarIsoWeek, calendarWeekNumber, calendarWeekNumberFor, calendarExpandAvailability, calendarCalendarWindows, calendarApplySpecialDays, calendarHolidayLabel, calendarHolidayWindows, calendarHolidaysOn, calendarBlackoutsAt, calendarIsBlackout, calendarIsDateDisabled, calendarValidateSelection, calendarGotoDate, calendarNavEnabled, calendarConstrainToWorking, calendarSnapIntoWorking, calendarResourceWindows, calendarIsWorkingDay, calendarVisibleWeekdays, calendarIsShadedDay, calendarNonWorkingSegments, calendarBusinessWindows, calendarRepeatedHourLabel, calendarResolveDstAmbiguity, calendarDstTransition, calendarResolveDstGap, calendarAxisOrder, calendarSwapZones, calendarZonePickerOptions, calendarFloatingInstant, calendarFloatingView, calendarWallToInstants, calendarEventZoneAria, calendarEventZoneView, calendarInstantToWall, calendarSetDisplayZone, calendarZoneAxisLabel, calendarZoneOffsetMinutes, calendarLeadingDays, calendarResolveWeekStart, calendarWeekdayOrder, calendarWeekRange } from './availability.js';
+import { calendarIsWorkingTime, calendarAddWorkingDuration, calendarNextAvailableSlots, type CalendarWindowsProvider, calendarWeekLabels, type CalendarWeekNumberProvider, calendarFiscalWeek, calendarIsoWeek, calendarWeekNumber, calendarWeekNumberFor, calendarExpandAvailability, calendarCalendarWindows, calendarApplySpecialDays, calendarHolidayLabel, calendarHolidayWindows, calendarHolidaysOn, calendarBlackoutsAt, calendarIsBlackout, calendarIsDateDisabled, calendarValidateSelection, calendarGotoDate, calendarNavEnabled, calendarConstrainToWorking, calendarSnapIntoWorking, calendarResourceWindows, calendarIsWorkingDay, calendarVisibleWeekdays, calendarIsShadedDay, calendarNonWorkingSegments, calendarBusinessWindows, calendarRepeatedHourLabel, calendarResolveDstAmbiguity, calendarDstTransition, calendarResolveDstGap, calendarAxisOrder, calendarSwapZones, calendarZonePickerOptions, calendarFloatingInstant, calendarFloatingView, calendarWallToInstants, calendarEventZoneAria, calendarEventZoneView, calendarInstantToWall, calendarSetDisplayZone, calendarZoneAxisLabel, calendarZoneOffsetMinutes, calendarLeadingDays, calendarResolveWeekStart, calendarWeekdayOrder, calendarWeekRange } from './availability.js';
 
 describe('first day of the week (CALE-A14-F01)', () => {
   it('option overrides locale; unset uses the locale default', () => {
@@ -321,5 +321,23 @@ describe('custom week number provider (CALE-A14-F24)', () => {
   });
   it('supports async providers', async () => {
     expect(await calendarWeekLabels(['2024-06-03'], () => Promise.resolve(7), () => '-')).toEqual(['7']);
+  });
+});
+
+describe('availability query API (CALE-A14-F25)', () => {
+  const provider: CalendarWindowsProvider = (iso) => (['2024-06-03', '2024-06-04'].includes(iso) ? [[540, 720], [780, 1020]] : []);
+  it('answers isWorkingTime', () => {
+    expect(calendarIsWorkingTime(provider, '2024-06-03T10:00')).toBe(true);
+    expect(calendarIsWorkingTime(provider, '2024-06-03T12:30')).toBe(false);
+    expect(calendarIsWorkingTime(provider, '2024-06-05T10:00')).toBe(false);
+  });
+  it('adds working duration across breaks and days', () => {
+    expect(calendarAddWorkingDuration(provider, '2024-06-03T11:00', 120)).toBe('2024-06-03T14:00');
+    expect(calendarAddWorkingDuration(provider, '2024-06-03T16:00', 120)).toBe('2024-06-04T10:00');
+    expect(calendarAddWorkingDuration(() => [], '2024-06-03T09:00', 60)).toBeNull();
+  });
+  it('lists next slots while skipping busy time', () => {
+    const slots = calendarNextAvailableSlots(provider, '2024-06-03T09:00', 60, 3, [{ start: '2024-06-03T09:00', end: '2024-06-03T10:00' }]);
+    expect(slots.map((s) => s.start)).toEqual(['2024-06-03T10:00', '2024-06-03T10:30', '2024-06-03T11:00']);
   });
 });
