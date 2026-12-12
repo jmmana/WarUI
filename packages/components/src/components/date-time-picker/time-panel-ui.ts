@@ -27,6 +27,7 @@ export interface ClockContext {
   onPointerMove: (event: PointerEvent) => void;
   onPointerUp: (event: PointerEvent) => void;
   label(text: string): string;
+  t(key: string, fallback: string, values?: Record<string, string>): string;
 }
 
 /** Analog dial: hours on one or two rings, minutes and seconds in fives. */
@@ -66,7 +67,12 @@ export function renderClock(c: ClockContext): TemplateResult {
     handValue === undefined
       ? undefined
       : handPoint(valueAngle(c.unit, handValue), innerHand ? 24 : 38);
-  return html`<div class="clock" part="clock" role="group" aria-label="Clock">
+  return html`<div
+    class="clock"
+    part="clock"
+    role="group"
+    aria-label=${c.t('clock', 'Clock')}
+  >
     <div class="clock-header" part="clock-header">
       <button
         type="button"
@@ -134,7 +140,7 @@ export function renderClock(c: ClockContext): TemplateResult {
       part="dial"
       viewBox="0 0 100 100"
       role="listbox"
-      aria-label=${c.unit === 'hour' ? 'Hours' : c.unit === 'minute' ? 'Minutes' : 'Seconds'}
+      aria-label=${c.unit === 'hour' ? c.t('hours', 'Hours') : c.unit === 'minute' ? c.t('minutes', 'Minutes') : c.t('seconds', 'Seconds')}
       @pointerdown=${c.onPointerDown}
       @pointermove=${c.onPointerMove}
       @pointerup=${c.onPointerUp}
@@ -182,12 +188,13 @@ export interface StepperContext {
   type(unit: ClockUnit, text: string): void;
   setPeriod(pm: boolean): void;
   label(text: string): string;
+  t(key: string, fallback: string, values?: Record<string, string>): string;
 }
 
-const NAMES: Record<ClockUnit, string> = {
-  hour: 'Hours',
-  minute: 'Minutes',
-  second: 'Seconds',
+const NAMES: Record<ClockUnit, [string, string]> = {
+  hour: ['hours', 'Hours'],
+  minute: ['minutes', 'Minutes'],
+  second: ['seconds', 'Seconds'],
 };
 
 /** Spinner mode: a value field with up and down buttons per part. */
@@ -206,7 +213,7 @@ export function renderStepper(c: StepperContext): TemplateResult {
       type="button"
       part=${dir === 1 ? 'stepper-up' : 'stepper-down'}
       data-unit=${unit}
-      aria-label=${`${dir === 1 ? 'Increase' : 'Decrease'} ${NAMES[unit].toLowerCase()}`}
+      aria-label=${c.t(dir === 1 ? 'increase' : 'decrease', `${dir === 1 ? 'Increase' : 'Decrease'} {unit}`, { unit: c.t(...NAMES[unit]).toLowerCase() })}
       aria-disabled=${off ? 'true' : 'false'}
       @click=${() => {
         if (!off) c.step(unit, dir);
@@ -225,7 +232,7 @@ export function renderStepper(c: StepperContext): TemplateResult {
     class="time stepper"
     part="stepper"
     role="group"
-    aria-label="Time"
+    aria-label=${c.t('time', 'Time')}
   >
     ${units.map(
       (unit) =>
@@ -234,7 +241,7 @@ export function renderStepper(c: StepperContext): TemplateResult {
           <input
             part="stepper-input"
             inputmode="numeric"
-            aria-label=${NAMES[unit]}
+            aria-label=${c.t(...NAMES[unit])}
             .value=${c.label(text(unit))}
             ?disabled=${c.locked}
             @change=${(e: Event) => {

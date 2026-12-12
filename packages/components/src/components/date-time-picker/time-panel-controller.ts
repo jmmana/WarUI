@@ -32,6 +32,7 @@ export interface TimePanelHost {
   pick(part: ClockUnit, value: number): void;
   pickParts(parts: TimeParts): void;
   digits(text: string): string;
+  t(key: string, fallback: string, values?: Record<string, string>): string;
   emit(name: string, detail: unknown): void;
   update(): void;
   options(): {
@@ -258,6 +259,7 @@ export class TimePanelController {
       onPointerMove: this.move,
       onPointerUp: this.up,
       label: (text) => h.digits(text),
+      t: (key, fallback, values) => h.t(key, fallback, values),
     };
     return renderClock(ctx);
   }
@@ -352,6 +354,7 @@ export class TimePanelController {
         h.pick('hour', hour + (pm ? 12 : 0));
       },
       label: (text) => h.digits(text),
+      t: (key, fallback, values) => h.t(key, fallback, values),
     };
     return renderStepper(ctx);
   }

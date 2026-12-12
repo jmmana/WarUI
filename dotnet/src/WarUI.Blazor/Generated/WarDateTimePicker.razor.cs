@@ -137,6 +137,8 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public string? NowLabel { get; set; }
     [Parameter] public string? NowRounding { get; set; }
     [Parameter] public JsonElement? TimeView { get; set; }
+    [Parameter] public JsonElement? Formatter { get; set; }
+    [Parameter] public JsonElement? Parser { get; set; }
     [Parameter] public JsonElement? TimeViews { get; set; }
     [Parameter] public bool? ShowViewToggle { get; set; }
     [Parameter] public bool? TimeViewControlled { get; set; }
@@ -156,6 +158,13 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public bool? StepperWrap { get; set; }
     [Parameter] public bool? StepperCarry { get; set; }
     [Parameter] public string? NowTimeZone { get; set; }
+    [Parameter] public string? Separator { get; set; }
+    [Parameter] public JsonElement? ParseSeparators { get; set; }
+    [Parameter] public JsonElement? MeridiemLabels { get; set; }
+    [Parameter] public JsonElement? MeridiemParseAliases { get; set; }
+    [Parameter] public string? MeridiemPosition { get; set; }
+    [Parameter] public string? EditFormat { get; set; }
+    [Parameter] public JsonElement? ParseAnyDigits { get; set; }
     [Parameter] public string? NowFallback { get; set; }
     [Parameter] public double? ListInterval { get; set; }
     [Parameter] public string? ListStart { get; set; }
@@ -499,6 +508,9 @@ public partial class WarDateTimePicker : IAsyncDisposable
         ["stepper-wrap"] = StepperWrap,
         ["stepper-carry"] = StepperCarry,
         ["now-time-zone"] = NowTimeZone,
+        ["separator"] = Separator,
+        ["meridiem-position"] = MeridiemPosition,
+        ["edit-format"] = EditFormat,
         ["now-fallback"] = NowFallback,
         ["list-interval"] = ListInterval,
         ["list-start"] = ListStart,
@@ -737,6 +749,8 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["nowLabel"] = NowLabel,
             ["nowRounding"] = NowRounding,
             ["timeView"] = TimeView,
+            ["formatter"] = Formatter,
+            ["parser"] = Parser,
             ["timeViews"] = TimeViews,
             ["showViewToggle"] = ShowViewToggle,
             ["timeViewControlled"] = TimeViewControlled,
@@ -756,6 +770,13 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["stepperWrap"] = StepperWrap,
             ["stepperCarry"] = StepperCarry,
             ["nowTimeZone"] = NowTimeZone,
+            ["separator"] = Separator,
+            ["parseSeparators"] = ParseSeparators,
+            ["meridiemLabels"] = MeridiemLabels,
+            ["meridiemParseAliases"] = MeridiemParseAliases,
+            ["meridiemPosition"] = MeridiemPosition,
+            ["editFormat"] = EditFormat,
+            ["parseAnyDigits"] = ParseAnyDigits,
             ["nowFallback"] = NowFallback,
             ["listInterval"] = ListInterval,
             ["listStart"] = ListStart,

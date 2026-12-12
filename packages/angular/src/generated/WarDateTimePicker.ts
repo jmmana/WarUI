@@ -17,6 +17,7 @@ import type {
   WarDateTimePickerCollisionPadding,
   WarDateTimePickerDisabledRange,
   WarDateTimePickerDisabledTime,
+  WarDateTimePickerFormatContext,
   WarDateTimePickerFormatStyle,
   WarDateTimePickerHeaderFormats,
   WarDateTimePickerIndicator,
@@ -24,6 +25,7 @@ import type {
   WarDateTimePickerKeyBindings,
   WarDateTimePickerMessages,
   WarDateTimePickerOffsetLabelFormat,
+  WarDateTimePickerParseContext,
   WarDateTimePickerPlacement,
   WarDateTimePickerPreset,
   WarDateTimePickerRange,
@@ -194,6 +196,18 @@ type NativeElement = HTMLElement & {
   nowLabel?: string | undefined;
   nowRounding?: 'none' | 'step';
   timeView?: WarDateTimePickerTimeView;
+  formatter?:
+    | ((
+        value: Date,
+        context: WarDateTimePickerFormatContext,
+      ) => string | undefined)
+    | undefined;
+  parser?:
+    | ((
+        text: string,
+        context: WarDateTimePickerParseContext,
+      ) => Date | number | null | undefined)
+    | undefined;
   timeViews?: WarDateTimePickerTimeView[] | undefined;
   showViewToggle?: boolean;
   timeViewControlled?: boolean;
@@ -217,6 +231,13 @@ type NativeElement = HTMLElement & {
   stepperWrap?: boolean;
   stepperCarry?: boolean;
   nowTimeZone?: string | undefined;
+  separator?: string | undefined;
+  parseSeparators?: string[] | undefined;
+  meridiemLabels?: { am: string; pm: string } | undefined;
+  meridiemParseAliases?: Partial<Record<'am' | 'pm', string[]>> | undefined;
+  meridiemPosition?: 'auto' | 'before' | 'after' | undefined;
+  editFormat?: string | undefined;
+  parseAnyDigits?: boolean | undefined;
   nowFallback?: 'none' | 'nearest';
   listInterval?: number;
   listStart?: string | undefined;
@@ -698,6 +719,20 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly nowLabel = input<string | undefined>();
   readonly nowRounding = input<'none' | 'step'>();
   readonly timeView = input<WarDateTimePickerTimeView>();
+  readonly formatter = input<
+    | ((
+        value: Date,
+        context: WarDateTimePickerFormatContext,
+      ) => string | undefined)
+    | undefined
+  >();
+  readonly parser = input<
+    | ((
+        text: string,
+        context: WarDateTimePickerParseContext,
+      ) => Date | number | null | undefined)
+    | undefined
+  >();
   readonly timeViews = input<WarDateTimePickerTimeView[] | undefined>();
   readonly showViewToggle = input<boolean>();
   readonly timeViewControlled = input<boolean>();
@@ -724,6 +759,15 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly stepperWrap = input<boolean>();
   readonly stepperCarry = input<boolean>();
   readonly nowTimeZone = input<string | undefined>();
+  readonly separator = input<string | undefined>();
+  readonly parseSeparators = input<string[] | undefined>();
+  readonly meridiemLabels = input<{ am: string; pm: string } | undefined>();
+  readonly meridiemParseAliases = input<
+    Partial<Record<'am' | 'pm', string[]>> | undefined
+  >();
+  readonly meridiemPosition = input<'auto' | 'before' | 'after' | undefined>();
+  readonly editFormat = input<string | undefined>();
+  readonly parseAnyDigits = input<boolean | undefined>();
   readonly nowFallback = input<'none' | 'nearest'>();
   readonly listInterval = input<number>();
   readonly listStart = input<string | undefined>();
@@ -1359,6 +1403,10 @@ export class WarDateTimePicker implements ControlValueAccessor {
       if (nowRounding !== undefined) control.nowRounding = nowRounding;
       const timeView = this.timeView();
       if (timeView !== undefined) control.timeView = timeView;
+      const formatter = this.formatter();
+      if (formatter !== undefined) control.formatter = formatter;
+      const parser = this.parser();
+      if (parser !== undefined) control.parser = parser;
       const timeViews = this.timeViews();
       if (timeViews !== undefined) control.timeViews = timeViews;
       const showViewToggle = this.showViewToggle();
@@ -1402,6 +1450,23 @@ export class WarDateTimePicker implements ControlValueAccessor {
       if (stepperCarry !== undefined) control.stepperCarry = stepperCarry;
       const nowTimeZone = this.nowTimeZone();
       if (nowTimeZone !== undefined) control.nowTimeZone = nowTimeZone;
+      const separator = this.separator();
+      if (separator !== undefined) control.separator = separator;
+      const parseSeparators = this.parseSeparators();
+      if (parseSeparators !== undefined)
+        control.parseSeparators = parseSeparators;
+      const meridiemLabels = this.meridiemLabels();
+      if (meridiemLabels !== undefined) control.meridiemLabels = meridiemLabels;
+      const meridiemParseAliases = this.meridiemParseAliases();
+      if (meridiemParseAliases !== undefined)
+        control.meridiemParseAliases = meridiemParseAliases;
+      const meridiemPosition = this.meridiemPosition();
+      if (meridiemPosition !== undefined)
+        control.meridiemPosition = meridiemPosition;
+      const editFormat = this.editFormat();
+      if (editFormat !== undefined) control.editFormat = editFormat;
+      const parseAnyDigits = this.parseAnyDigits();
+      if (parseAnyDigits !== undefined) control.parseAnyDigits = parseAnyDigits;
       const nowFallback = this.nowFallback();
       if (nowFallback !== undefined) control.nowFallback = nowFallback;
       const listInterval = this.listInterval();

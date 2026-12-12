@@ -6,6 +6,7 @@ import type {
   WarDateTimePickerCollisionPadding,
   WarDateTimePickerDisabledRange,
   WarDateTimePickerDisabledTime,
+  WarDateTimePickerFormatContext,
   WarDateTimePickerFormatStyle,
   WarDateTimePickerHeaderFormats,
   WarDateTimePickerIndicator,
@@ -13,6 +14,7 @@ import type {
   WarDateTimePickerKeyBindings,
   WarDateTimePickerMessages,
   WarDateTimePickerOffsetLabelFormat,
+  WarDateTimePickerParseContext,
   WarDateTimePickerPlacement,
   WarDateTimePickerPreset,
   WarDateTimePickerRange,
@@ -189,6 +191,18 @@ type NativeElement = HTMLElement & {
   nowLabel?: string | undefined;
   nowRounding?: 'none' | 'step';
   timeView?: WarDateTimePickerTimeView;
+  formatter?:
+    | ((
+        value: Date,
+        context: WarDateTimePickerFormatContext,
+      ) => string | undefined)
+    | undefined;
+  parser?:
+    | ((
+        text: string,
+        context: WarDateTimePickerParseContext,
+      ) => Date | number | null | undefined)
+    | undefined;
   timeViews?: WarDateTimePickerTimeView[] | undefined;
   showViewToggle?: boolean;
   timeViewControlled?: boolean;
@@ -212,6 +226,13 @@ type NativeElement = HTMLElement & {
   stepperWrap?: boolean;
   stepperCarry?: boolean;
   nowTimeZone?: string | undefined;
+  separator?: string | undefined;
+  parseSeparators?: string[] | undefined;
+  meridiemLabels?: { am: string; pm: string } | undefined;
+  meridiemParseAliases?: Partial<Record<'am' | 'pm', string[]>> | undefined;
+  meridiemPosition?: 'auto' | 'before' | 'after' | undefined;
+  editFormat?: string | undefined;
+  parseAnyDigits?: boolean | undefined;
   nowFallback?: 'none' | 'nearest';
   listInterval?: number;
   listStart?: string | undefined;
@@ -767,6 +788,24 @@ export const WarDateTimePicker = defineComponent({
     nowLabel: { type: null as unknown as PropType<string | undefined> },
     nowRounding: { type: null as unknown as PropType<'none' | 'step'> },
     timeView: { type: null as unknown as PropType<WarDateTimePickerTimeView> },
+    formatter: {
+      type: null as unknown as PropType<
+        | ((
+            value: Date,
+            context: WarDateTimePickerFormatContext,
+          ) => string | undefined)
+        | undefined
+      >,
+    },
+    parser: {
+      type: null as unknown as PropType<
+        | ((
+            text: string,
+            context: WarDateTimePickerParseContext,
+          ) => Date | number | null | undefined)
+        | undefined
+      >,
+    },
     timeViews: {
       type: null as unknown as PropType<
         WarDateTimePickerTimeView[] | undefined
@@ -807,6 +846,25 @@ export const WarDateTimePicker = defineComponent({
     stepperWrap: { type: Boolean, default: undefined },
     stepperCarry: { type: Boolean, default: undefined },
     nowTimeZone: { type: null as unknown as PropType<string | undefined> },
+    separator: { type: null as unknown as PropType<string | undefined> },
+    parseSeparators: {
+      type: null as unknown as PropType<string[] | undefined>,
+    },
+    meridiemLabels: {
+      type: null as unknown as PropType<{ am: string; pm: string } | undefined>,
+    },
+    meridiemParseAliases: {
+      type: null as unknown as PropType<
+        Partial<Record<'am' | 'pm', string[]>> | undefined
+      >,
+    },
+    meridiemPosition: {
+      type: null as unknown as PropType<
+        'auto' | 'before' | 'after' | undefined
+      >,
+    },
+    editFormat: { type: null as unknown as PropType<string | undefined> },
+    parseAnyDigits: { type: null as unknown as PropType<boolean | undefined> },
     nowFallback: { type: null as unknown as PropType<'none' | 'nearest'> },
     listInterval: Number,
     listStart: { type: null as unknown as PropType<string | undefined> },
@@ -1645,6 +1703,8 @@ export const WarDateTimePicker = defineComponent({
         if (props.nowRounding !== undefined)
           node.nowRounding = props.nowRounding;
         if (props.timeView !== undefined) node.timeView = props.timeView;
+        if (props.formatter !== undefined) node.formatter = props.formatter;
+        if (props.parser !== undefined) node.parser = props.parser;
         if (props.timeViews !== undefined) node.timeViews = props.timeViews;
         if (props.showViewToggle !== undefined)
           node.showViewToggle = props.showViewToggle;
@@ -1677,6 +1737,18 @@ export const WarDateTimePicker = defineComponent({
           node.stepperCarry = props.stepperCarry;
         if (props.nowTimeZone !== undefined)
           node.nowTimeZone = props.nowTimeZone;
+        if (props.separator !== undefined) node.separator = props.separator;
+        if (props.parseSeparators !== undefined)
+          node.parseSeparators = props.parseSeparators;
+        if (props.meridiemLabels !== undefined)
+          node.meridiemLabels = props.meridiemLabels;
+        if (props.meridiemParseAliases !== undefined)
+          node.meridiemParseAliases = props.meridiemParseAliases;
+        if (props.meridiemPosition !== undefined)
+          node.meridiemPosition = props.meridiemPosition;
+        if (props.editFormat !== undefined) node.editFormat = props.editFormat;
+        if (props.parseAnyDigits !== undefined)
+          node.parseAnyDigits = props.parseAnyDigits;
         if (props.nowFallback !== undefined)
           node.nowFallback = props.nowFallback;
         if (props.listInterval !== undefined)

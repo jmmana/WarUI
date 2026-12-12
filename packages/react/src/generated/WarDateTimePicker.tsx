@@ -8,6 +8,7 @@ import type {
   WarDateTimePickerCollisionPadding,
   WarDateTimePickerDisabledRange,
   WarDateTimePickerDisabledTime,
+  WarDateTimePickerFormatContext,
   WarDateTimePickerFormatStyle,
   WarDateTimePickerHeaderFormats,
   WarDateTimePickerIndicator,
@@ -15,6 +16,7 @@ import type {
   WarDateTimePickerKeyBindings,
   WarDateTimePickerMessages,
   WarDateTimePickerOffsetLabelFormat,
+  WarDateTimePickerParseContext,
   WarDateTimePickerPlacement,
   WarDateTimePickerPreset,
   WarDateTimePickerRange,
@@ -193,6 +195,18 @@ type NativeElement = HTMLElement & {
   nowLabel?: string | undefined;
   nowRounding?: 'none' | 'step';
   timeView?: WarDateTimePickerTimeView;
+  formatter?:
+    | ((
+        value: Date,
+        context: WarDateTimePickerFormatContext,
+      ) => string | undefined)
+    | undefined;
+  parser?:
+    | ((
+        text: string,
+        context: WarDateTimePickerParseContext,
+      ) => Date | number | null | undefined)
+    | undefined;
   timeViews?: WarDateTimePickerTimeView[] | undefined;
   showViewToggle?: boolean;
   timeViewControlled?: boolean;
@@ -216,6 +230,13 @@ type NativeElement = HTMLElement & {
   stepperWrap?: boolean;
   stepperCarry?: boolean;
   nowTimeZone?: string | undefined;
+  separator?: string | undefined;
+  parseSeparators?: string[] | undefined;
+  meridiemLabels?: { am: string; pm: string } | undefined;
+  meridiemParseAliases?: Partial<Record<'am' | 'pm', string[]>> | undefined;
+  meridiemPosition?: 'auto' | 'before' | 'after' | undefined;
+  editFormat?: string | undefined;
+  parseAnyDigits?: boolean | undefined;
   nowFallback?: 'none' | 'nearest';
   listInterval?: number;
   listStart?: string | undefined;
@@ -598,6 +619,8 @@ export interface WarDateTimePickerProps extends Omit<
   | 'nowLabel'
   | 'nowRounding'
   | 'timeView'
+  | 'formatter'
+  | 'parser'
   | 'timeViews'
   | 'showViewToggle'
   | 'timeViewControlled'
@@ -617,6 +640,13 @@ export interface WarDateTimePickerProps extends Omit<
   | 'stepperWrap'
   | 'stepperCarry'
   | 'nowTimeZone'
+  | 'separator'
+  | 'parseSeparators'
+  | 'meridiemLabels'
+  | 'meridiemParseAliases'
+  | 'meridiemPosition'
+  | 'editFormat'
+  | 'parseAnyDigits'
   | 'nowFallback'
   | 'listInterval'
   | 'listStart'
@@ -1014,6 +1044,18 @@ export interface WarDateTimePickerProps extends Omit<
   nowLabel?: string | undefined;
   nowRounding?: 'none' | 'step';
   timeView?: WarDateTimePickerTimeView;
+  formatter?:
+    | ((
+        value: Date,
+        context: WarDateTimePickerFormatContext,
+      ) => string | undefined)
+    | undefined;
+  parser?:
+    | ((
+        text: string,
+        context: WarDateTimePickerParseContext,
+      ) => Date | number | null | undefined)
+    | undefined;
   timeViews?: WarDateTimePickerTimeView[] | undefined;
   showViewToggle?: boolean;
   timeViewControlled?: boolean;
@@ -1037,6 +1079,13 @@ export interface WarDateTimePickerProps extends Omit<
   stepperWrap?: boolean;
   stepperCarry?: boolean;
   nowTimeZone?: string | undefined;
+  separator?: string | undefined;
+  parseSeparators?: string[] | undefined;
+  meridiemLabels?: { am: string; pm: string } | undefined;
+  meridiemParseAliases?: Partial<Record<'am' | 'pm', string[]>> | undefined;
+  meridiemPosition?: 'auto' | 'before' | 'after' | undefined;
+  editFormat?: string | undefined;
+  parseAnyDigits?: boolean | undefined;
   nowFallback?: 'none' | 'nearest';
   listInterval?: number;
   listStart?: string | undefined;
@@ -1484,6 +1533,8 @@ export const WarDateTimePicker = forwardRef<
     nowLabel,
     nowRounding,
     timeView,
+    formatter,
+    parser,
     timeViews,
     showViewToggle,
     timeViewControlled,
@@ -1503,6 +1554,13 @@ export const WarDateTimePicker = forwardRef<
     stepperWrap,
     stepperCarry,
     nowTimeZone,
+    separator,
+    parseSeparators,
+    meridiemLabels,
+    meridiemParseAliases,
+    meridiemPosition,
+    editFormat,
+    parseAnyDigits,
     nowFallback,
     listInterval,
     listStart,
@@ -1902,6 +1960,8 @@ export const WarDateTimePicker = forwardRef<
     if (nowLabel !== undefined) node.nowLabel = nowLabel;
     if (nowRounding !== undefined) node.nowRounding = nowRounding;
     if (timeView !== undefined) node.timeView = timeView;
+    if (formatter !== undefined) node.formatter = formatter;
+    if (parser !== undefined) node.parser = parser;
     if (timeViews !== undefined) node.timeViews = timeViews;
     if (showViewToggle !== undefined) node.showViewToggle = showViewToggle;
     if (timeViewControlled !== undefined)
@@ -1926,6 +1986,15 @@ export const WarDateTimePicker = forwardRef<
     if (stepperWrap !== undefined) node.stepperWrap = stepperWrap;
     if (stepperCarry !== undefined) node.stepperCarry = stepperCarry;
     if (nowTimeZone !== undefined) node.nowTimeZone = nowTimeZone;
+    if (separator !== undefined) node.separator = separator;
+    if (parseSeparators !== undefined) node.parseSeparators = parseSeparators;
+    if (meridiemLabels !== undefined) node.meridiemLabels = meridiemLabels;
+    if (meridiemParseAliases !== undefined)
+      node.meridiemParseAliases = meridiemParseAliases;
+    if (meridiemPosition !== undefined)
+      node.meridiemPosition = meridiemPosition;
+    if (editFormat !== undefined) node.editFormat = editFormat;
+    if (parseAnyDigits !== undefined) node.parseAnyDigits = parseAnyDigits;
     if (nowFallback !== undefined) node.nowFallback = nowFallback;
     if (listInterval !== undefined) node.listInterval = listInterval;
     if (listStart !== undefined) node.listStart = listStart;

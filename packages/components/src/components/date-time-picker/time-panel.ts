@@ -196,3 +196,20 @@ export interface WarDateTimePickerSlotContext {
 
 /** Content a slot renderer may return. */
 export type WarDateTimePickerSlotContent = TemplateResult | string;
+
+/** What `formatter` receives. */
+export interface WarDateTimePickerFormatContext {
+  locale: string | undefined;
+  format: string;
+  target: 'input' | 'column';
+  /** The text the picker would show without the hook. */
+  defaultFormat: () => string;
+}
+
+/** What `parser` receives. */
+export interface WarDateTimePickerParseContext {
+  locale: string | undefined;
+  format: string;
+  /** The built-in reading of a text. */
+  defaultParse: (text: string) => Date | null;
+}

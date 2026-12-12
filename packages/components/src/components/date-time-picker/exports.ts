@@ -37,7 +37,13 @@ export type {
   WarDateTimePickerIndicatorCategory,
 } from './cell-content.js';
 export type { WarDateTimePickerCalendarContext } from './calendar-context.js';
-export { missingMessages } from './strings.js';
+export {
+  missingMessages,
+  messageKeys,
+  registerLocaleText,
+  unregisterLocaleText,
+  getLocaleText,
+} from './strings.js';
 export { resolveExpression } from './presets.js';
 export * as dateTimeZones from './zones.js';
 export type {
@@ -63,4 +69,6 @@ export type {
   WarDateTimePickerSlotContent,
   WarDateTimePickerSlotContext,
   WarDateTimePickerTimeView,
+  WarDateTimePickerFormatContext,
+  WarDateTimePickerParseContext,
 } from './time-panel.js';
