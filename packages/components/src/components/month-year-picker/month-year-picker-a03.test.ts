@@ -345,4 +345,31 @@ describe('WarMonthYearPicker A03 — Multiple and Discrete Selection', () => {
     expect(seenLocales).toContain('en-US');
     expect(chip?.getAttribute('aria-label')).toBe('March 2025');
   });
+
+  it('MONT-A03-F13 Clear all selections', async () => {
+    const el = await makeMulti({
+      clearable: true,
+      clearButtonPlacement: 'header',
+      defaultMultiValue: ['2025-01', '2025-02', '2025-03'],
+      lockedValues: ['2025-01'],
+      valueFormat: 'iso-string',
+    });
+    let changes = 0;
+    let cleared = 0;
+    el.addEventListener('war-selection-change', () => changes++);
+    el.addEventListener('war-clear', () => cleared++);
+
+    el.shadowRoot
+      ?.querySelector<HTMLButtonElement>("[data-action='clear-multi']")
+      ?.click();
+    await el.updateComplete;
+    expect(changes).toBe(1);
+    expect(cleared).toBe(1);
+    // Locked value preserved
+    expect(el.getSelection()).toEqual(['2025-01']);
+
+    // Empty picker hides/disables clear button
+    const empty = await makeMulti({ clearable: true, clearButtonPlacement: 'input' });
+    expect(empty.shadowRoot?.querySelector("[data-action='clear-multi']")).toBeNull();
+  });
 });
