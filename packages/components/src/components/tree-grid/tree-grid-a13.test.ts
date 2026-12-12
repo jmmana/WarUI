@@ -757,3 +757,68 @@ test('TREE-A13-F12 overflow keeps order, offers a More menu and supports arrow k
   expect(el.renderRoot.activeElement).toBe(tbItem(el, 'collapseAll'));
   warn.mockRestore();
 });
+
+// ------------------------------------------------------------------ A13-F13
+const cmBtn = (el: any, col: string) => el.renderRoot.querySelector(`[data-col-menu="${col}"]`) as HTMLElement | null;
+const cmItem = (el: any, id: string) => menuEl(el)!.querySelector(`[data-id="${id}"]`) as HTMLElement | null;
+
+test('TREE-A13-F13 header button opens a menu whose actions pin, sort, hide and reset through the API', async () => {
+  const el = await grid({ columnMenu: {}, columns: [{ field: 'name' }, { field: 'code' }, { field: 'extra' }] });
+  const btn = cmBtn(el, 'code')!;
+  expect(btn.getAttribute('aria-haspopup')).toBe('menu');
+  expect(btn.getAttribute('aria-label')).toBe('code column options'.replace('code', 'code'));
+  btn.click();
+  await treeDelay(5);
+  await el.updateComplete;
+  expect(menuEl(el)!.getAttribute('role')).toBe('menu');
+  cmItem(el, 'pinLeft')!.click();
+  await treeDelay(5);
+  await el.updateComplete;
+  expect(el.getColumnState().columns.find((c: any) => c.id === 'code').pinned).toBe('left');
+  cmBtn(el, 'code')!.click();
+  await treeDelay(5);
+  await el.updateComplete;
+  cmItem(el, 'sortDesc')!.click();
+  await treeDelay(5);
+  expect(el.getSortModel()[0]).toMatchObject({ colId: 'code', sort: 'desc' });
+  await el.api.showColumnMenu('extra');
+  await el.updateComplete;
+  cmItem(el, 'hide')!.click();
+  await treeDelay(5);
+  expect(el.fieldsInOrder()).not.toContain('extra');
+  await el.api.showColumnMenu('code');
+  await el.updateComplete;
+  cmItem(el, 'reset')!.click();
+  await treeDelay(5);
+  expect(el.fieldsInOrder()).toContain('extra');
+});
+test('TREE-A13-F13 tree column and last column cannot be hidden; suppressColumnMenu; Alt+ArrowDown; chooser; removed column', async () => {
+  const el = await grid({ columnMenu: {}, columns: [{ field: 'name' }, { field: 'code', suppressColumnMenu: true }, { field: 'extra' }] });
+  expect(cmBtn(el, 'code')).toBeNull();
+  await el.api.showColumnMenu('name');
+  await el.updateComplete;
+  expect(cmItem(el, 'hide')!.getAttribute('aria-disabled')).toBe('true');
+  el.api.hideColumnMenu();
+  await el.updateComplete;
+  expect(menuEl(el)).toBeNull();
+  const h = el.renderRoot.querySelector('.hcell[data-col="extra"]') as HTMLElement;
+  h.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', altKey: true, bubbles: true, cancelable: true }));
+  await treeDelay(5);
+  await el.updateComplete;
+  expect(menuEl(el)).toBeTruthy();
+  const keys = ['name', 'code', 'extra'];
+  expect(keys.every((k) => el.menu.open.items.find((i: any) => i.id === 'chooseColumns').subMenu.some((s: any) => s.id === `col:${k}`))).toBe(true);
+  el.setColumns?.([{ field: 'name' }]);
+  el.columns = [{ field: 'name' }];
+  await el.updateComplete;
+  await treeDelay(5);
+  expect(menuEl(el)).toBeNull();
+  const one = await grid({ columnMenu: {}, columns: [{ field: 'code' }] });
+  await one.api.showColumnMenu('code');
+  await one.updateComplete;
+  expect(cmItem(one, 'hide')!.getAttribute('aria-disabled')).toBe('true');
+  const custom = await grid({ columnMenu: {}, getColumnMenuItems: (c: any) => ['sortAsc', { id: 'copy', label: `Copy ${c.header}` }] });
+  await custom.api.showColumnMenu('name');
+  await custom.updateComplete;
+  expect(menuEl(custom)!.textContent).toContain('Copy');
+});

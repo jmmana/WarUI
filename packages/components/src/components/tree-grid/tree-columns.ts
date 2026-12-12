@@ -157,6 +157,7 @@ export interface TreeColumnDef {
   readonly filterType?: 'text' | 'number' | 'date' | 'boolean' | 'enum';
   readonly filterValues?: readonly string[];
   readonly filter?: string | TreeFilterDefinition;
+  readonly suppressColumnMenu?: boolean;
   readonly menuTabs?: readonly ('filter' | 'set')[];
   readonly wrapText?: boolean;
   readonly colSpan?: number | ((row: unknown) => number);

@@ -42,7 +42,40 @@ export const TREE_MENU_BUILTINS = [
   'separator',
 ] as const;
 
+export interface ColumnMenuContext {
+  columnId: string;
+  header: string;
+  api: WarTreeGrid['api'];
+}
+
+export const TREE_COLUMN_MENU_BUILTINS = [
+  'sortAsc',
+  'sortDesc',
+  'clearSort',
+  'pinLeft',
+  'pinRight',
+  'unpin',
+  'autoSize',
+  'hide',
+  'filter',
+  'chooseColumns',
+  'reset',
+] as const;
+
+export interface ColumnMenuConfig {
+  items?: readonly (ContextMenuItem | string)[];
+  allowHideTree?: boolean;
+}
+
 export interface TreeMenuProps {
+  getColumnMenuItems?: (
+    context: ColumnMenuContext,
+  ) =>
+    | readonly (ContextMenuItem | string)[]
+    | Promise<readonly (ContextMenuItem | string)[]>;
+  onColumnMenuOpen?: (
+    context: ColumnMenuContext & { items: readonly ContextMenuItem[] },
+  ) => void;
   contextMenu?: boolean | ContextMenuConfig;
   getContextMenuItems?: (
     context: ContextMenuContext,
@@ -65,6 +98,7 @@ interface OpenMenu {
   loading: boolean;
   error?: string;
   active: number[];
+  column?: boolean;
   returnTo?: HTMLElement;
 }
 
@@ -74,6 +108,8 @@ export class TreeMenu {
     getContextMenuItems: { attribute: false },
     onContextMenuOpen: { attribute: false },
     suppressBrowserContextMenu: { attribute: 'suppress-browser-context-menu', type: Boolean },
+    getColumnMenuItems: { attribute: false },
+    onColumnMenuOpen: { attribute: false },
   };
 
   open: OpenMenu | undefined;
@@ -113,11 +149,11 @@ export class TreeMenu {
   }
 
   sync(_changed: PropertyValues): void {
-    if (this.open && !this.grid.getNodeById(this.open.key)) this.close(false);
+    if (this.open && !this.stillExists()) this.close(false);
   }
   afterUpdate(): void {
     const o = this.open;
-    if (o && !this.grid.getNodeById(o.key)) {
+    if (o && !this.stillExists()) {
       this.close(false);
       return;
     }
@@ -139,6 +175,13 @@ export class TreeMenu {
       this.needsFocus = false;
       this.activeEl()?.focus();
     }
+  }
+  private stillExists(): boolean {
+    const o = this.open;
+    if (!o) return true;
+    if (o.column)
+      return this.grid.fieldsInOrder().includes(o.columnId);
+    return !!this.grid.getNodeById(o.key);
   }
   private element(): HTMLElement | null {
     return this.grid.renderRoot?.querySelector<HTMLElement>('.ctx-menu') ?? null;
@@ -294,6 +337,201 @@ export class TreeMenu {
     this.g.onContextMenuOpen?.({ ...ctx, items });
     return true;
   }
+  get columnMenuEnabled(): boolean {
+    const g = this.grid as unknown as { columnMenu?: unknown };
+    return (
+      !!this.g.getColumnMenuItems ||
+      (typeof g.columnMenu === 'object' && g.columnMenu !== null)
+    );
+  }
+  private columnConfig(): ColumnMenuConfig {
+    const c = (this.grid as unknown as { columnMenu?: unknown }).columnMenu;
+    return typeof c === 'object' && c ? (c as ColumnMenuConfig) : {};
+  }
+  columnSuppressed(id: string): boolean {
+    const def = this.grid.colsUi.cols.leaves(true).find((l) => l.id === id)?.def as
+      | { suppressColumnMenu?: boolean }
+      | undefined;
+    return !!def?.suppressColumnMenu;
+  }
+  private columnBuiltIn(id: string, col: string): ContextMenuItem | undefined {
+    const g = this.grid;
+    const t = (k: string, d: string) => this.msg(`columnMenu.${k}`, d);
+    const visible = g.fieldsInOrder();
+    const isTree = col === g.treeField;
+    const cfg = this.columnConfig();
+    switch (id) {
+      case 'separator':
+        return { id, separator: true };
+      case 'sortAsc':
+      case 'sortDesc':
+        return {
+          id,
+          label: t(id, id === 'sortAsc' ? 'Sort ascending' : 'Sort descending'),
+          action: () => {
+            g.setSortModel([{ colId: col, sort: id === 'sortAsc' ? 'asc' : 'desc' }]);
+          },
+        };
+      case 'clearSort':
+        return { id, label: t(id, 'Clear sort'), action: () => void g.setSortModel([]) };
+      case 'pinLeft':
+        return { id, label: t(id, 'Pin left'), action: () => g.pinColumn(col, 'left') };
+      case 'pinRight':
+        return { id, label: t(id, 'Pin right'), action: () => g.pinColumn(col, 'right') };
+      case 'unpin':
+        return { id, label: t(id, 'Unpin'), action: () => g.unpinColumn(col) };
+      case 'autoSize':
+        return { id, label: t(id, 'Auto-size'), action: () => void g.autoSizeColumn(col) };
+      case 'hide':
+        return {
+          id,
+          label: t(id, 'Hide column'),
+          disabled: visible.length <= 1 || (isTree && !cfg.allowHideTree),
+          action: () => void g.setColumnVisible(col, false),
+        };
+      case 'filter':
+        return {
+          id,
+          label: t(id, 'Filter…'),
+          action: () => g.queryUi.toggleMenu(col),
+        };
+      case 'chooseColumns':
+        return {
+          id,
+          label: t(id, 'Choose columns'),
+          subMenu: g.colsUi.cols.leaves(true).map((l) => l.id).map((cid) => {
+            const on = visible.includes(cid);
+            const def = g.colsUi.cols.leaves(true).find((l) => l.id === cid)?.def;
+            return {
+              id: `col:${cid}`,
+              label: `${on ? '✓ ' : '   '}${def?.header ?? cid}`,
+              disabled: on && (visible.length <= 1 || (cid === g.treeField && !cfg.allowHideTree)),
+              action: () => void g.setColumnVisible(cid, !on),
+            };
+          }),
+        };
+      case 'reset':
+        return { id, label: t(id, 'Reset columns'), action: () => g.resetColumnState() };
+      default:
+        return undefined;
+    }
+  }
+  async showColumn(
+    columnId: string,
+    point?: { x: number; y: number },
+    anchor?: HTMLElement,
+  ): Promise<boolean> {
+    const g = this.grid;
+    if (!this.columnMenuEnabled || !g.fieldsInOrder().includes(columnId)) return false;
+    if (this.columnSuppressed(columnId)) return false;
+    const def = g.colsUi.cols.leaves(true).find((l) => l.id === columnId)?.def;
+    const ctx: ColumnMenuContext = {
+      columnId,
+      header: typeof def?.header === 'string' ? def.header : columnId,
+      api: g.api,
+    };
+    const id = ++this.seq;
+    const r = anchor?.getBoundingClientRect();
+    this.open = {
+      key: '',
+      columnId,
+      column: true,
+      x: point?.x ?? r?.left ?? 0,
+      y: point?.y ?? (r ? r.top + r.height : 0),
+      nodes: [],
+      items: [],
+      loading: true,
+      active: [0],
+      returnTo:
+        anchor ??
+        g.renderRoot?.querySelector<HTMLElement>(`.hcell[data-col="${CSS.escape(columnId)}"]`) ??
+        undefined,
+    };
+    this.needsPlace = true;
+    g.requestUpdate();
+    let list: readonly (ContextMenuItem | string)[] = this.columnConfig().items ?? [
+      'sortAsc',
+      'sortDesc',
+      'clearSort',
+      'separator',
+      'pinLeft',
+      'pinRight',
+      'unpin',
+      'separator',
+      'autoSize',
+      'hide',
+      'chooseColumns',
+      'filter',
+      'separator',
+      'reset',
+    ];
+    try {
+      const custom = this.g.getColumnMenuItems;
+      if (custom) {
+        const res = custom(ctx);
+        list = res instanceof Promise ? await res : res;
+      }
+    } catch (error) {
+      if (id !== this.seq || !this.open) return false;
+      this.open.loading = false;
+      this.open.error = error instanceof Error ? error.message : String(error);
+      g.requestUpdate();
+      this.needsFocus = true;
+      return true;
+    }
+    if (id !== this.seq || !this.open) return false;
+    const items = this.normalizeColumn(list, columnId);
+    this.open.items = items;
+    this.open.loading = false;
+    this.open.active = [Math.max(0, items.findIndex((i) => !i.disabled && !i.separator))];
+    this.needsFocus = true;
+    g.requestUpdate();
+    this.fire('column-menu-open', { columnId, items: items.map((i) => i.id) });
+    this.g.onColumnMenuOpen?.({ ...ctx, items });
+    return true;
+  }
+  private normalizeColumn(
+    list: readonly (ContextMenuItem | string)[],
+    col: string,
+  ): ContextMenuItem[] {
+    return list.flatMap((it) => {
+      const item = typeof it === 'string' ? this.columnBuiltIn(it, col) : { ...it };
+      if (!item) {
+        devWarn('war-tree-grid', `unknown column menu item "${String(it)}"`, true);
+        return [];
+      }
+      if (item.subMenu) item.subMenu = this.normalizeColumn(item.subMenu, col);
+      return [item];
+    });
+  }
+  onHeaderKey(event: KeyboardEvent, columnId: string): boolean {
+    if (!this.columnMenuEnabled || this.open) return false;
+    if (event.altKey && event.key === 'ArrowDown') {
+      event.preventDefault();
+      void this.showColumn(columnId);
+      return true;
+    }
+    return false;
+  }
+  renderButton(columnId: string, label: string): TemplateResult | typeof nothing {
+    if (!this.columnMenuEnabled || this.columnSuppressed(columnId)) return nothing;
+    const open = this.open?.column && this.open.columnId === columnId;
+    return html`<button
+      type="button"
+      class="menu-btn col-menu-btn"
+      data-col-menu=${columnId}
+      aria-haspopup="menu"
+      aria-expanded=${String(!!open)}
+      aria-label=${this.msg('columnMenu.label', '{label} column options').replace('{label}', label)}
+      @click=${(e: Event) => {
+        e.stopPropagation();
+        if (open) this.close();
+        else void this.showColumn(columnId, undefined, e.currentTarget as HTMLElement);
+      }}
+    >
+      ⋮
+    </button>`;
+  }
   private cellRect(key: string, col: string): { x: number; y: number } {
     const el = this.grid.renderRoot?.querySelector<HTMLElement>(
       `.row[data-key="${CSS.escape(key)}"] .cell[data-field="${CSS.escape(col)}"]`,
@@ -307,7 +545,7 @@ export class TreeMenu {
     this.open = undefined;
     this.seq++;
     this.grid.requestUpdate();
-    this.fire('context-menu-close', { key: o.key });
+    this.fire(o.column ? 'column-menu-close' : 'context-menu-close', o.column ? { columnId: o.columnId } : { key: o.key });
     if (restoreFocus) o.returnTo?.focus();
   }
 
@@ -450,8 +688,10 @@ export class TreeMenu {
       this.grid.requestUpdate();
       return;
     }
-    const ctx = this.contextFor(o.key, o.columnId);
-    ctx.nodes = o.nodes;
+    const ctx = o.column
+      ? ({ ...this.contextFor('', o.columnId), key: '', nodes: [] } as ContextMenuContext)
+      : this.contextFor(o.key, o.columnId);
+    if (!o.column) ctx.nodes = o.nodes;
     this.close();
     try {
       await item.action?.(ctx);

@@ -1957,7 +1957,9 @@ export class WarTreeGrid extends WarElement {
       aria-description=${qa.description ?? this.rowx.headerDescription(leaf.def) ?? nothing}
       data-sortable=${qa.sortable ? '' : nothing}
       @click=${(e: MouseEvent) => this.queryUi.onHeaderClick(e, leaf.id)}
-      @keydown=${(e: KeyboardEvent) => this.queryUi.onHeaderKey(e, leaf.id)}
+      @keydown=${(e: KeyboardEvent) => {
+        if (!this.menu.onHeaderKey(e, leaf.id)) this.queryUi.onHeaderKey(e, leaf.id);
+      }}
       aria-colindex=${index + 1}
       style=${cssomStyle({
         'grid-column': String(index + 1),
@@ -1969,7 +1971,7 @@ export class WarTreeGrid extends WarElement {
         class="label"
         >${content}</span
       >
-      ${this.queryUi.renderSortMark(leaf.id)}${this.queryUi.renderMenuButton(
+      ${this.queryUi.renderSortMark(leaf.id)}${this.menu.columnMenuEnabled ? this.menu.renderButton(leaf.id, typeof def.header === 'string' ? def.header : leaf.id) : this.queryUi.renderMenuButton(
         leaf.id,
         typeof def.header === 'string' ? def.header : leaf.id,
       )}

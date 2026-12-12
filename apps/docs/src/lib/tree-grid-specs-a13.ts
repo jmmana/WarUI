@@ -494,6 +494,39 @@ export const treeSpecsA13: Record<string, TreeSpec> = {
   'TREE-A13-F13': [
     'Column Menu',
     "The menu opens below the header. Pin, hide and sort take effect immediately and fire the corresponding events. 'Choose columns' shows a checklist. 'Reset columns' restores the initial column state.",
+    {
+      data: treeGenerate(10, 3),
+      props: {
+        defaultExpandDepth: 1,
+        columns: [{ field: 'name' }, { field: 'id' }],
+        columnMenu: { allowHideTree: false },
+        columns: [
+          { field: 'name', header: 'Name' },
+          { field: 'code', header: 'Code' },
+          { field: 'qty', header: 'Qty' },
+        ],
+      },
+      actions: {
+        'Open menu on Code': (el) => {
+          el.api.showColumnMenu('code');
+        },
+        'Close menu': (el) => {
+          el.api.hideColumnMenu();
+        },
+        'Add custom item': (el) => {
+          el.getColumnMenuItems = (c) => [
+            'sortAsc',
+            'pinLeft',
+            { id: 'copy', label: 'Copy column' },
+          ];
+        },
+        'Reset columns': (el) => {
+          el.resetColumnState();
+        },
+      },
+      events: ['war-column-menu-open', 'war-column-menu-close'],
+      state: (el) => JSON.stringify({ open: el.menu.isOpen }),
+    },
   ],
   'TREE-A13-F14': [
     'Status Bar with Aggregation Panels',

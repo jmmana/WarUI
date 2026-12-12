@@ -109,7 +109,7 @@ export interface TreeQueryProps {
   wrapSearch?: boolean;
   searchReveal?: boolean;
   externalFilter?: (row: unknown, node: TreeNode) => boolean;
-  columnMenu?: boolean;
+  columnMenu?: boolean | import('./tree-menu.js').ColumnMenuConfig;
   filterApplyMode?: 'instant' | 'apply';
   showFilterIndicator?: boolean;
   announceMatches?: boolean;
