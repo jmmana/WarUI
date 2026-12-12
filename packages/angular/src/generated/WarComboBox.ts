@@ -17,9 +17,12 @@ import type {
   WarComboBoxColumn,
   WarComboBoxFilterMode,
   WarComboBoxMessages,
+  WarComboBoxMiddleware,
+  WarComboBoxPlugin,
   WarComboBoxPredicate,
   WarComboBoxRow,
   WarComboBoxSourceOptions,
+  WarComboBoxStateReducer,
 } from '@warlockcode/warui';
 import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
 
@@ -96,6 +99,58 @@ type NativeElement = HTMLElement & {
   emptyTemplate?: ((query: string) => unknown) | undefined;
   valueTemplate?: ((item: unknown) => unknown) | undefined;
   columns?: readonly WarComboBoxColumn[] | undefined;
+  stateReducer?: WarComboBoxStateReducer | undefined;
+  middleware?: readonly WarComboBoxMiddleware[];
+  plugins?: readonly WarComboBoxPlugin[];
+  devtools?: boolean;
+  debugLabel?: string;
+  styleInjection?: 'adopted' | 'nonce-style-element' | 'none';
+  nonce?: string;
+  inputMode?: string;
+  enterKeyHint?: string;
+  mobilePopupPlacement?: 'auto' | 'above' | 'fullscreen-sheet';
+  touchSelectThreshold?: number;
+  keyboardInset?: number;
+  defaultOpen?: boolean;
+  ssrRenderPopup?: boolean;
+  preserveEarlyInput?: boolean;
+  getOptionId?: ((item: unknown, index: number) => string) | undefined;
+  popupMode?: 'popover' | 'bottomSheet';
+  sheetSnapPoints?: readonly number[];
+  sheetInitialSnap?: number;
+  sheetDismissOnSwipe?: boolean;
+  sheetBackdrop?: boolean;
+  sheetFraction?: number;
+  popupType?: 'listbox' | 'grid' | 'tree';
+  childrenField?: string;
+  parentIdField?: string;
+  idField?: string;
+  expandedKeys?: readonly unknown[];
+  expandOnFilter?: boolean;
+  selectableNodes?: 'leaf' | 'all';
+  indentSize?: number;
+  cascade?: 'none' | 'down' | 'both';
+  valueMode?: 'leaves' | 'parents' | 'all';
+  loadChildren?:
+    | ((item: unknown, signal: AbortSignal) => Promise<readonly unknown[]>)
+    | undefined;
+  renderCell?:
+    ((item: unknown, column: WarComboBoxColumn) => unknown) | undefined;
+  pathSeparator?: string;
+  memoizeFilter?: boolean;
+  filterCacheSize?: number;
+  filterDebounceMs?: number;
+  filterScheduling?: 'sync' | 'transition' | 'idle';
+  renderCounter?: boolean;
+  incrementalRendering?: boolean;
+  frameBudgetMs?: number;
+  chunkSize?: number;
+  filterWorker?: boolean;
+  workerFactory?: (() => Worker) | undefined;
+  autoItemHeight?: boolean;
+  estimatedItemHeight?: number;
+  estimateItemHeight?: ((item: unknown, index: number) => number) | undefined;
+  groupHeaderHeight?: number;
   iconField?: string | undefined;
   avatarField?: string | undefined;
   badgeField?: string | undefined;
@@ -135,6 +190,9 @@ type NativeElement = HTMLElement & {
   testMode?: boolean;
   devWarnings?: boolean;
   suppressWarnings?: string;
+  lastFilter?:
+    | { query: string; ms: number; cached: boolean; narrowedFrom?: string }
+    | undefined;
   options?: readonly unknown[];
   value?: string;
   placeholder?: string;
@@ -181,6 +239,7 @@ type NativeElement = HTMLElement & {
   normalizerPosition?: 'before' | 'after' | undefined;
   totalMatches?: number;
   virtualScroll?: boolean;
+  idPrefix?: string;
   itemHeight?: number;
   listHeight?: number;
   overscan?: number;
@@ -351,6 +410,66 @@ export class WarComboBox implements ControlValueAccessor {
   readonly emptyTemplate = input<((query: string) => unknown) | undefined>();
   readonly valueTemplate = input<((item: unknown) => unknown) | undefined>();
   readonly columns = input<readonly WarComboBoxColumn[] | undefined>();
+  readonly stateReducer = input<WarComboBoxStateReducer | undefined>();
+  readonly middleware = input<readonly WarComboBoxMiddleware[]>();
+  readonly plugins = input<readonly WarComboBoxPlugin[]>();
+  readonly devtools = input<boolean>();
+  readonly debugLabel = input<string>();
+  readonly styleInjection = input<'adopted' | 'nonce-style-element' | 'none'>();
+  readonly nonce = input<string>();
+  readonly inputMode = input<string>();
+  readonly enterKeyHint = input<string>();
+  readonly mobilePopupPlacement = input<
+    'auto' | 'above' | 'fullscreen-sheet'
+  >();
+  readonly touchSelectThreshold = input<number>();
+  readonly keyboardInset = input<number>();
+  readonly defaultOpen = input<boolean>();
+  readonly ssrRenderPopup = input<boolean>();
+  readonly preserveEarlyInput = input<boolean>();
+  readonly getOptionId = input<
+    ((item: unknown, index: number) => string) | undefined
+  >();
+  readonly popupMode = input<'popover' | 'bottomSheet'>();
+  readonly sheetSnapPoints = input<readonly number[]>();
+  readonly sheetInitialSnap = input<number>();
+  readonly sheetDismissOnSwipe = input<boolean>();
+  readonly sheetBackdrop = input<boolean>();
+  readonly sheetFraction = input<number>();
+  readonly popupType = input<'listbox' | 'grid' | 'tree'>();
+  readonly childrenField = input<string>();
+  readonly parentIdField = input<string>();
+  readonly idField = input<string>();
+  readonly expandedKeys = input<readonly unknown[]>();
+  readonly expandOnFilter = input<boolean>();
+  readonly selectableNodes = input<'leaf' | 'all'>();
+  readonly indentSize = input<number>();
+  readonly cascade = input<'none' | 'down' | 'both'>();
+  readonly valueMode = input<'leaves' | 'parents' | 'all'>();
+  readonly loadChildren = input<
+    | ((item: unknown, signal: AbortSignal) => Promise<readonly unknown[]>)
+    | undefined
+  >();
+  readonly renderCell = input<
+    ((item: unknown, column: WarComboBoxColumn) => unknown) | undefined
+  >();
+  readonly pathSeparator = input<string>();
+  readonly memoizeFilter = input<boolean>();
+  readonly filterCacheSize = input<number>();
+  readonly filterDebounceMs = input<number>();
+  readonly filterScheduling = input<'sync' | 'transition' | 'idle'>();
+  readonly renderCounter = input<boolean>();
+  readonly incrementalRendering = input<boolean>();
+  readonly frameBudgetMs = input<number>();
+  readonly chunkSize = input<number>();
+  readonly filterWorker = input<boolean>();
+  readonly workerFactory = input<(() => Worker) | undefined>();
+  readonly autoItemHeight = input<boolean>();
+  readonly estimatedItemHeight = input<number>();
+  readonly estimateItemHeight = input<
+    ((item: unknown, index: number) => number) | undefined
+  >();
+  readonly groupHeaderHeight = input<number>();
   readonly iconField = input<string | undefined>();
   readonly avatarField = input<string | undefined>();
   readonly badgeField = input<string | undefined>();
@@ -396,6 +515,10 @@ export class WarComboBox implements ControlValueAccessor {
   readonly testMode = input<boolean>();
   readonly devWarnings = input<boolean>();
   readonly suppressWarnings = input<string>();
+  readonly lastFilter = input<
+    | { query: string; ms: number; cached: boolean; narrowedFrom?: string }
+    | undefined
+  >();
   readonly options = input<readonly unknown[]>();
   readonly value = input<string>();
   readonly placeholder = input<string>();
@@ -447,6 +570,7 @@ export class WarComboBox implements ControlValueAccessor {
   readonly normalizerPosition = input<'before' | 'after' | undefined>();
   readonly totalMatches = input<number>();
   readonly virtualScroll = input<boolean>();
+  readonly idPrefix = input<string>();
   readonly itemHeight = input<number>();
   readonly listHeight = input<number>();
   readonly overscan = input<number>();
@@ -662,6 +786,118 @@ export class WarComboBox implements ControlValueAccessor {
       if (valueTemplate !== undefined) control.valueTemplate = valueTemplate;
       const columns = this.columns();
       if (columns !== undefined) control.columns = columns;
+      const stateReducer = this.stateReducer();
+      if (stateReducer !== undefined) control.stateReducer = stateReducer;
+      const middleware = this.middleware();
+      if (middleware !== undefined) control.middleware = middleware;
+      const plugins = this.plugins();
+      if (plugins !== undefined) control.plugins = plugins;
+      const devtools = this.devtools();
+      if (devtools !== undefined) control.devtools = devtools;
+      const debugLabel = this.debugLabel();
+      if (debugLabel !== undefined) control.debugLabel = debugLabel;
+      const styleInjection = this.styleInjection();
+      if (styleInjection !== undefined) control.styleInjection = styleInjection;
+      const nonce = this.nonce();
+      if (nonce !== undefined) control.nonce = nonce;
+      const inputMode = this.inputMode();
+      if (inputMode !== undefined) control.inputMode = inputMode;
+      const enterKeyHint = this.enterKeyHint();
+      if (enterKeyHint !== undefined) control.enterKeyHint = enterKeyHint;
+      const mobilePopupPlacement = this.mobilePopupPlacement();
+      if (mobilePopupPlacement !== undefined)
+        control.mobilePopupPlacement = mobilePopupPlacement;
+      const touchSelectThreshold = this.touchSelectThreshold();
+      if (touchSelectThreshold !== undefined)
+        control.touchSelectThreshold = touchSelectThreshold;
+      const keyboardInset = this.keyboardInset();
+      if (keyboardInset !== undefined) control.keyboardInset = keyboardInset;
+      const defaultOpen = this.defaultOpen();
+      if (defaultOpen !== undefined) control.defaultOpen = defaultOpen;
+      const ssrRenderPopup = this.ssrRenderPopup();
+      if (ssrRenderPopup !== undefined) control.ssrRenderPopup = ssrRenderPopup;
+      const preserveEarlyInput = this.preserveEarlyInput();
+      if (preserveEarlyInput !== undefined)
+        control.preserveEarlyInput = preserveEarlyInput;
+      const getOptionId = this.getOptionId();
+      if (getOptionId !== undefined) control.getOptionId = getOptionId;
+      const popupMode = this.popupMode();
+      if (popupMode !== undefined) control.popupMode = popupMode;
+      const sheetSnapPoints = this.sheetSnapPoints();
+      if (sheetSnapPoints !== undefined)
+        control.sheetSnapPoints = sheetSnapPoints;
+      const sheetInitialSnap = this.sheetInitialSnap();
+      if (sheetInitialSnap !== undefined)
+        control.sheetInitialSnap = sheetInitialSnap;
+      const sheetDismissOnSwipe = this.sheetDismissOnSwipe();
+      if (sheetDismissOnSwipe !== undefined)
+        control.sheetDismissOnSwipe = sheetDismissOnSwipe;
+      const sheetBackdrop = this.sheetBackdrop();
+      if (sheetBackdrop !== undefined) control.sheetBackdrop = sheetBackdrop;
+      const sheetFraction = this.sheetFraction();
+      if (sheetFraction !== undefined) control.sheetFraction = sheetFraction;
+      const popupType = this.popupType();
+      if (popupType !== undefined) control.popupType = popupType;
+      const childrenField = this.childrenField();
+      if (childrenField !== undefined) control.childrenField = childrenField;
+      const parentIdField = this.parentIdField();
+      if (parentIdField !== undefined) control.parentIdField = parentIdField;
+      const idField = this.idField();
+      if (idField !== undefined) control.idField = idField;
+      const expandedKeys = this.expandedKeys();
+      if (expandedKeys !== undefined) control.expandedKeys = expandedKeys;
+      const expandOnFilter = this.expandOnFilter();
+      if (expandOnFilter !== undefined) control.expandOnFilter = expandOnFilter;
+      const selectableNodes = this.selectableNodes();
+      if (selectableNodes !== undefined)
+        control.selectableNodes = selectableNodes;
+      const indentSize = this.indentSize();
+      if (indentSize !== undefined) control.indentSize = indentSize;
+      const cascade = this.cascade();
+      if (cascade !== undefined) control.cascade = cascade;
+      const valueMode = this.valueMode();
+      if (valueMode !== undefined) control.valueMode = valueMode;
+      const loadChildren = this.loadChildren();
+      if (loadChildren !== undefined) control.loadChildren = loadChildren;
+      const renderCell = this.renderCell();
+      if (renderCell !== undefined) control.renderCell = renderCell;
+      const pathSeparator = this.pathSeparator();
+      if (pathSeparator !== undefined) control.pathSeparator = pathSeparator;
+      const memoizeFilter = this.memoizeFilter();
+      if (memoizeFilter !== undefined) control.memoizeFilter = memoizeFilter;
+      const filterCacheSize = this.filterCacheSize();
+      if (filterCacheSize !== undefined)
+        control.filterCacheSize = filterCacheSize;
+      const filterDebounceMs = this.filterDebounceMs();
+      if (filterDebounceMs !== undefined)
+        control.filterDebounceMs = filterDebounceMs;
+      const filterScheduling = this.filterScheduling();
+      if (filterScheduling !== undefined)
+        control.filterScheduling = filterScheduling;
+      const renderCounter = this.renderCounter();
+      if (renderCounter !== undefined) control.renderCounter = renderCounter;
+      const incrementalRendering = this.incrementalRendering();
+      if (incrementalRendering !== undefined)
+        control.incrementalRendering = incrementalRendering;
+      const frameBudgetMs = this.frameBudgetMs();
+      if (frameBudgetMs !== undefined) control.frameBudgetMs = frameBudgetMs;
+      const chunkSize = this.chunkSize();
+      if (chunkSize !== undefined) control.chunkSize = chunkSize;
+      const filterWorker = this.filterWorker();
+      if (filterWorker !== undefined) control.filterWorker = filterWorker;
+      const workerFactory = this.workerFactory();
+      if (workerFactory !== undefined) control.workerFactory = workerFactory;
+      const autoItemHeight = this.autoItemHeight();
+      if (autoItemHeight !== undefined) control.autoItemHeight = autoItemHeight;
+      const estimatedItemHeight = this.estimatedItemHeight();
+      if (estimatedItemHeight !== undefined)
+        control.estimatedItemHeight = estimatedItemHeight;
+      const estimateItemHeight = this.estimateItemHeight();
+      if (estimateItemHeight !== undefined)
+        control.estimateItemHeight = estimateItemHeight;
+      const groupHeaderHeight = this.groupHeaderHeight();
+      if (groupHeaderHeight !== undefined)
+        control.groupHeaderHeight = groupHeaderHeight;
       const iconField = this.iconField();
       if (iconField !== undefined) control.iconField = iconField;
       const avatarField = this.avatarField();
@@ -739,6 +975,8 @@ export class WarComboBox implements ControlValueAccessor {
       const suppressWarnings = this.suppressWarnings();
       if (suppressWarnings !== undefined)
         control.suppressWarnings = suppressWarnings;
+      const lastFilter = this.lastFilter();
+      if (lastFilter !== undefined) control.lastFilter = lastFilter;
       const options = this.options();
       if (options !== undefined) control.options = options;
       const value = this.value() ?? this.formValue();
@@ -818,6 +1056,8 @@ export class WarComboBox implements ControlValueAccessor {
       if (totalMatches !== undefined) control.totalMatches = totalMatches;
       const virtualScroll = this.virtualScroll();
       if (virtualScroll !== undefined) control.virtualScroll = virtualScroll;
+      const idPrefix = this.idPrefix();
+      if (idPrefix !== undefined) control.idPrefix = idPrefix;
       const itemHeight = this.itemHeight();
       if (itemHeight !== undefined) control.itemHeight = itemHeight;
       const listHeight = this.listHeight();
