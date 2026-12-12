@@ -474,4 +474,27 @@ describe('WarMonthYearPicker A03 — Multiple and Discrete Selection', () => {
       '2025-06',
     ]);
   });
+
+  it('MONT-A03-F17 Modifier-key selection model (additive vs replace)', async () => {
+    const el = await makeMulti({
+      selectionModel: 'modifier',
+      defaultMultiValue: ['2025-01', '2025-03'],
+      valueFormat: 'iso-string',
+    });
+    let changes = 0;
+    el.addEventListener('war-selection-change', () => changes++);
+
+    // Plain click replaces selection in one event
+    multiCell(el, '2025-05')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await el.updateComplete;
+    expect(changes).toBe(1);
+    expect(el.getSelection()).toEqual(['2025-05']);
+
+    // Cmd/Ctrl click adds
+    multiCell(el, '2025-08')?.dispatchEvent(
+      new MouseEvent('click', { bubbles: true, metaKey: true }),
+    );
+    await el.updateComplete;
+    expect(el.getSelection()).toEqual(['2025-05', '2025-08']);
+  });
 });
