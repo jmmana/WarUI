@@ -55,6 +55,9 @@ type NativeElement = HTMLElement & {
   loadingDelay?: number;
   pending?: boolean;
   loadState?: WarAccordionLoadState;
+  headerTabIndex?: number;
+  hiddenUntilFound?: boolean;
+  keepMounted?: boolean;
 };
 
 @Component({
@@ -117,6 +120,9 @@ export class WarAccordionItem {
   readonly loadingDelay = input<number>();
   readonly pending = input<boolean>();
   readonly loadState = input<WarAccordionLoadState>();
+  readonly headerTabIndex = input<number>();
+  readonly hiddenUntilFound = input<boolean>();
+  readonly keepMounted = input<boolean>();
   readonly accordionItemToggle = output<CustomEvent>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
@@ -206,6 +212,13 @@ export class WarAccordionItem {
       if (pending !== undefined) control.pending = pending;
       const loadState = this.loadState();
       if (loadState !== undefined) control.loadState = loadState;
+      const headerTabIndex = this.headerTabIndex();
+      if (headerTabIndex !== undefined) control.headerTabIndex = headerTabIndex;
+      const hiddenUntilFound = this.hiddenUntilFound();
+      if (hiddenUntilFound !== undefined)
+        control.hiddenUntilFound = hiddenUntilFound;
+      const keepMounted = this.keepMounted();
+      if (keepMounted !== undefined) control.keepMounted = keepMounted;
     });
   }
 

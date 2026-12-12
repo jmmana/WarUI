@@ -21,6 +21,21 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
+  focusMode?: 'all' | 'roving';
+  activeItemId?: string;
+  arrowNavigation?: boolean;
+  announce?: 'off' | 'programmatic' | 'all';
+  announceMessages?: {
+    expanded: string;
+    collapsed: string;
+    expandedMany: string;
+    collapsedMany: string;
+  };
+  announceDebounce?: number;
+  showBulkControls?: boolean;
+  bulkLabels?: { expand: string; collapse: string };
+  hiddenUntilFound?: boolean;
+  keepMounted?: boolean;
   expandMode?: 'single' | 'multiple';
   collapsible?: boolean;
   expanded?: string[] | undefined;
@@ -110,6 +125,16 @@ type NativeElement = HTMLElement & {
 
 export interface WarAccordionListProps extends Omit<
   HTMLAttributes<HTMLElement>,
+  | 'focusMode'
+  | 'activeItemId'
+  | 'arrowNavigation'
+  | 'announce'
+  | 'announceMessages'
+  | 'announceDebounce'
+  | 'showBulkControls'
+  | 'bulkLabels'
+  | 'hiddenUntilFound'
+  | 'keepMounted'
   | 'expandMode'
   | 'collapsible'
   | 'expanded'
@@ -195,6 +220,21 @@ export interface WarAccordionListProps extends Omit<
   | 'onItemsChange'
   | 'emptyContent'
 > {
+  focusMode?: 'all' | 'roving';
+  activeItemId?: string;
+  arrowNavigation?: boolean;
+  announce?: 'off' | 'programmatic' | 'all';
+  announceMessages?: {
+    expanded: string;
+    collapsed: string;
+    expandedMany: string;
+    collapsedMany: string;
+  };
+  announceDebounce?: number;
+  showBulkControls?: boolean;
+  bulkLabels?: { expand: string; collapse: string };
+  hiddenUntilFound?: boolean;
+  keepMounted?: boolean;
   expandMode?: 'single' | 'multiple';
   collapsible?: boolean;
   expanded?: string[] | undefined;
@@ -292,6 +332,16 @@ export interface WarAccordionListProps extends Omit<
 export const WarAccordionList = forwardRef<HTMLElement, WarAccordionListProps>(
   function WarAccordionList(
     {
+      focusMode,
+      activeItemId,
+      arrowNavigation,
+      announce,
+      announceMessages,
+      announceDebounce,
+      showBulkControls,
+      bulkLabels,
+      hiddenUntilFound,
+      keepMounted,
       expandMode,
       collapsible,
       expanded,
@@ -387,6 +437,20 @@ export const WarAccordionList = forwardRef<HTMLElement, WarAccordionListProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
+      if (focusMode !== undefined) node.focusMode = focusMode;
+      if (activeItemId !== undefined) node.activeItemId = activeItemId;
+      if (arrowNavigation !== undefined) node.arrowNavigation = arrowNavigation;
+      if (announce !== undefined) node.announce = announce;
+      if (announceMessages !== undefined)
+        node.announceMessages = announceMessages;
+      if (announceDebounce !== undefined)
+        node.announceDebounce = announceDebounce;
+      if (showBulkControls !== undefined)
+        node.showBulkControls = showBulkControls;
+      if (bulkLabels !== undefined) node.bulkLabels = bulkLabels;
+      if (hiddenUntilFound !== undefined)
+        node.hiddenUntilFound = hiddenUntilFound;
+      if (keepMounted !== undefined) node.keepMounted = keepMounted;
       if (expandMode !== undefined) node.expandMode = expandMode;
       if (collapsible !== undefined) node.collapsible = collapsible;
       if (expanded !== undefined) node.expanded = expanded;

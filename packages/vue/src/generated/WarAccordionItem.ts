@@ -53,6 +53,9 @@ type NativeElement = HTMLElement & {
   loadingDelay?: number;
   pending?: boolean;
   loadState?: WarAccordionLoadState;
+  headerTabIndex?: number;
+  hiddenUntilFound?: boolean;
+  keepMounted?: boolean;
 };
 
 export const WarAccordionItem = defineComponent({
@@ -118,6 +121,9 @@ export const WarAccordionItem = defineComponent({
     loadingDelay: Number,
     pending: { type: Boolean, default: undefined },
     loadState: { type: null as unknown as PropType<WarAccordionLoadState> },
+    headerTabIndex: Number,
+    hiddenUntilFound: { type: Boolean, default: undefined },
+    keepMounted: { type: Boolean, default: undefined },
   },
   emits: {
     'accordion-item-toggle': (event: CustomEvent) =>
@@ -183,6 +189,12 @@ export const WarAccordionItem = defineComponent({
           node.loadingDelay = props.loadingDelay;
         if (props.pending !== undefined) node.pending = props.pending;
         if (props.loadState !== undefined) node.loadState = props.loadState;
+        if (props.headerTabIndex !== undefined)
+          node.headerTabIndex = props.headerTabIndex;
+        if (props.hiddenUntilFound !== undefined)
+          node.hiddenUntilFound = props.hiddenUntilFound;
+        if (props.keepMounted !== undefined)
+          node.keepMounted = props.keepMounted;
       },
       { flush: 'post' },
     );

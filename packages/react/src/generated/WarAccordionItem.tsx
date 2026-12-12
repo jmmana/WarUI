@@ -56,6 +56,9 @@ type NativeElement = HTMLElement & {
   loadingDelay?: number;
   pending?: boolean;
   loadState?: WarAccordionLoadState;
+  headerTabIndex?: number;
+  hiddenUntilFound?: boolean;
+  keepMounted?: boolean;
 };
 
 export interface WarAccordionItemProps extends Omit<
@@ -97,6 +100,9 @@ export interface WarAccordionItemProps extends Omit<
   | 'loadingDelay'
   | 'pending'
   | 'loadState'
+  | 'headerTabIndex'
+  | 'hiddenUntilFound'
+  | 'keepMounted'
   | 'onAccordionItemToggle'
   | 'headerContent'
   | 'titleContent'
@@ -143,6 +149,9 @@ export interface WarAccordionItemProps extends Omit<
   loadingDelay?: number;
   pending?: boolean;
   loadState?: WarAccordionLoadState;
+  headerTabIndex?: number;
+  hiddenUntilFound?: boolean;
+  keepMounted?: boolean;
   onAccordionItemToggle?: (event: CustomEvent) => void;
   headerContent?: ReactNode;
   titleContent?: ReactNode;
@@ -193,6 +202,9 @@ export const WarAccordionItem = forwardRef<HTMLElement, WarAccordionItemProps>(
       loadingDelay,
       pending,
       loadState,
+      headerTabIndex,
+      hiddenUntilFound,
+      keepMounted,
       onAccordionItemToggle,
       headerContent,
       titleContent,
@@ -256,6 +268,10 @@ export const WarAccordionItem = forwardRef<HTMLElement, WarAccordionItemProps>(
       if (loadingDelay !== undefined) node.loadingDelay = loadingDelay;
       if (pending !== undefined) node.pending = pending;
       if (loadState !== undefined) node.loadState = loadState;
+      if (headerTabIndex !== undefined) node.headerTabIndex = headerTabIndex;
+      if (hiddenUntilFound !== undefined)
+        node.hiddenUntilFound = hiddenUntilFound;
+      if (keepMounted !== undefined) node.keepMounted = keepMounted;
       const handleonAccordionItemToggle = (event: Event) => {
         onAccordionItemToggle?.(event as CustomEvent);
       };

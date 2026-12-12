@@ -17,6 +17,16 @@ public partial class WarAccordionList : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
+    [Parameter] public string? FocusMode { get; set; }
+    [Parameter] public string? ActiveItemId { get; set; }
+    [Parameter] public bool? ArrowNavigation { get; set; }
+    [Parameter] public string? Announce { get; set; }
+    [Parameter] public JsonElement? AnnounceMessages { get; set; }
+    [Parameter] public double? AnnounceDebounce { get; set; }
+    [Parameter] public bool? ShowBulkControls { get; set; }
+    [Parameter] public JsonElement? BulkLabels { get; set; }
+    [Parameter] public bool? HiddenUntilFound { get; set; }
+    [Parameter] public bool? KeepMounted { get; set; }
     [Parameter] public string? ExpandMode { get; set; }
     [Parameter] public bool? Collapsible { get; set; }
     [Parameter] public JsonElement? Expanded { get; set; }
@@ -105,6 +115,14 @@ public partial class WarAccordionList : IAsyncDisposable
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
+        ["focus-mode"] = FocusMode,
+        ["active-item-id"] = ActiveItemId,
+        ["arrow-navigation"] = ArrowNavigation,
+        ["announce"] = Announce,
+        ["announce-debounce"] = AnnounceDebounce,
+        ["show-bulk-controls"] = ShowBulkControls,
+        ["hidden-until-found"] = HiddenUntilFound,
+        ["keep-mounted"] = KeepMounted,
         ["expand-mode"] = ExpandMode,
         ["collapsible"] = Collapsible,
         ["max-expanded"] = MaxExpanded,
@@ -187,6 +205,16 @@ public partial class WarAccordionList : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
+            ["focusMode"] = FocusMode,
+            ["activeItemId"] = ActiveItemId,
+            ["arrowNavigation"] = ArrowNavigation,
+            ["announce"] = Announce,
+            ["announceMessages"] = AnnounceMessages,
+            ["announceDebounce"] = AnnounceDebounce,
+            ["showBulkControls"] = ShowBulkControls,
+            ["bulkLabels"] = BulkLabels,
+            ["hiddenUntilFound"] = HiddenUntilFound,
+            ["keepMounted"] = KeepMounted,
             ["expandMode"] = ExpandMode,
             ["collapsible"] = Collapsible,
             ["expanded"] = Expanded,

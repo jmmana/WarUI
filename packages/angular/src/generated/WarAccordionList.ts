@@ -20,6 +20,21 @@ import type {
 } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
+  focusMode?: 'all' | 'roving';
+  activeItemId?: string;
+  arrowNavigation?: boolean;
+  announce?: 'off' | 'programmatic' | 'all';
+  announceMessages?: {
+    expanded: string;
+    collapsed: string;
+    expandedMany: string;
+    collapsedMany: string;
+  };
+  announceDebounce?: number;
+  showBulkControls?: boolean;
+  bulkLabels?: { expand: string; collapse: string };
+  hiddenUntilFound?: boolean;
+  keepMounted?: boolean;
   expandMode?: 'single' | 'multiple';
   collapsible?: boolean;
   expanded?: string[] | undefined;
@@ -128,6 +143,21 @@ type NativeElement = HTMLElement & {
   `,
 })
 export class WarAccordionList {
+  readonly focusMode = input<'all' | 'roving'>();
+  readonly activeItemId = input<string>();
+  readonly arrowNavigation = input<boolean>();
+  readonly announce = input<'off' | 'programmatic' | 'all'>();
+  readonly announceMessages = input<{
+    expanded: string;
+    collapsed: string;
+    expandedMany: string;
+    collapsedMany: string;
+  }>();
+  readonly announceDebounce = input<number>();
+  readonly showBulkControls = input<boolean>();
+  readonly bulkLabels = input<{ expand: string; collapse: string }>();
+  readonly hiddenUntilFound = input<boolean>();
+  readonly keepMounted = input<boolean>();
   readonly expandMode = input<'single' | 'multiple'>();
   readonly collapsible = input<boolean>();
   readonly expanded = input<string[] | undefined>();
@@ -237,6 +267,31 @@ export class WarAccordionList {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
+      const focusMode = this.focusMode();
+      if (focusMode !== undefined) control.focusMode = focusMode;
+      const activeItemId = this.activeItemId();
+      if (activeItemId !== undefined) control.activeItemId = activeItemId;
+      const arrowNavigation = this.arrowNavigation();
+      if (arrowNavigation !== undefined)
+        control.arrowNavigation = arrowNavigation;
+      const announce = this.announce();
+      if (announce !== undefined) control.announce = announce;
+      const announceMessages = this.announceMessages();
+      if (announceMessages !== undefined)
+        control.announceMessages = announceMessages;
+      const announceDebounce = this.announceDebounce();
+      if (announceDebounce !== undefined)
+        control.announceDebounce = announceDebounce;
+      const showBulkControls = this.showBulkControls();
+      if (showBulkControls !== undefined)
+        control.showBulkControls = showBulkControls;
+      const bulkLabels = this.bulkLabels();
+      if (bulkLabels !== undefined) control.bulkLabels = bulkLabels;
+      const hiddenUntilFound = this.hiddenUntilFound();
+      if (hiddenUntilFound !== undefined)
+        control.hiddenUntilFound = hiddenUntilFound;
+      const keepMounted = this.keepMounted();
+      if (keepMounted !== undefined) control.keepMounted = keepMounted;
       const expandMode = this.expandMode();
       if (expandMode !== undefined) control.expandMode = expandMode;
       const collapsible = this.collapsible();

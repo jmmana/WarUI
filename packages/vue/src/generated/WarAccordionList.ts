@@ -18,6 +18,21 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
+  focusMode?: 'all' | 'roving';
+  activeItemId?: string;
+  arrowNavigation?: boolean;
+  announce?: 'off' | 'programmatic' | 'all';
+  announceMessages?: {
+    expanded: string;
+    collapsed: string;
+    expandedMany: string;
+    collapsedMany: string;
+  };
+  announceDebounce?: number;
+  showBulkControls?: boolean;
+  bulkLabels?: { expand: string; collapse: string };
+  hiddenUntilFound?: boolean;
+  keepMounted?: boolean;
   expandMode?: 'single' | 'multiple';
   collapsible?: boolean;
   expanded?: string[] | undefined;
@@ -109,6 +124,27 @@ export const WarAccordionList = defineComponent({
   name: 'WarAccordionList',
   inheritAttrs: false,
   props: {
+    focusMode: { type: null as unknown as PropType<'all' | 'roving'> },
+    activeItemId: String,
+    arrowNavigation: { type: Boolean, default: undefined },
+    announce: {
+      type: null as unknown as PropType<'off' | 'programmatic' | 'all'>,
+    },
+    announceMessages: {
+      type: null as unknown as PropType<{
+        expanded: string;
+        collapsed: string;
+        expandedMany: string;
+        collapsedMany: string;
+      }>,
+    },
+    announceDebounce: Number,
+    showBulkControls: { type: Boolean, default: undefined },
+    bulkLabels: {
+      type: null as unknown as PropType<{ expand: string; collapse: string }>,
+    },
+    hiddenUntilFound: { type: Boolean, default: undefined },
+    keepMounted: { type: Boolean, default: undefined },
     expandMode: { type: null as unknown as PropType<'single' | 'multiple'> },
     collapsible: { type: Boolean, default: undefined },
     expanded: { type: null as unknown as PropType<string[] | undefined> },
@@ -262,6 +298,23 @@ export const WarAccordionList = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
+        if (props.focusMode !== undefined) node.focusMode = props.focusMode;
+        if (props.activeItemId !== undefined)
+          node.activeItemId = props.activeItemId;
+        if (props.arrowNavigation !== undefined)
+          node.arrowNavigation = props.arrowNavigation;
+        if (props.announce !== undefined) node.announce = props.announce;
+        if (props.announceMessages !== undefined)
+          node.announceMessages = props.announceMessages;
+        if (props.announceDebounce !== undefined)
+          node.announceDebounce = props.announceDebounce;
+        if (props.showBulkControls !== undefined)
+          node.showBulkControls = props.showBulkControls;
+        if (props.bulkLabels !== undefined) node.bulkLabels = props.bulkLabels;
+        if (props.hiddenUntilFound !== undefined)
+          node.hiddenUntilFound = props.hiddenUntilFound;
+        if (props.keepMounted !== undefined)
+          node.keepMounted = props.keepMounted;
         if (props.expandMode !== undefined) node.expandMode = props.expandMode;
         if (props.collapsible !== undefined)
           node.collapsible = props.collapsible;

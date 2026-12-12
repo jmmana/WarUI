@@ -54,6 +54,9 @@ public partial class WarAccordionItem : IAsyncDisposable
     [Parameter] public double? LoadingDelay { get; set; }
     [Parameter] public bool? Pending { get; set; }
     [Parameter] public JsonElement? LoadState { get; set; }
+    [Parameter] public double? HeaderTabIndex { get; set; }
+    [Parameter] public bool? HiddenUntilFound { get; set; }
+    [Parameter] public bool? KeepMounted { get; set; }
     [Parameter] public EventCallback<JsonElement> OnAccordionItemToggle { get; set; }
     [Parameter] public RenderFragment? HeaderContent { get; set; }
     [Parameter] public RenderFragment? TitleContent { get; set; }
@@ -92,6 +95,8 @@ public partial class WarAccordionItem : IAsyncDisposable
         ["content-html"] = ContentHtml,
         ["loading-delay"] = LoadingDelay,
         ["pending"] = Pending,
+        ["hidden-until-found"] = HiddenUntilFound,
+        ["keep-mounted"] = KeepMounted,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -146,6 +151,9 @@ public partial class WarAccordionItem : IAsyncDisposable
             ["loadingDelay"] = LoadingDelay,
             ["pending"] = Pending,
             ["loadState"] = LoadState,
+            ["headerTabIndex"] = HeaderTabIndex,
+            ["hiddenUntilFound"] = HiddenUntilFound,
+            ["keepMounted"] = KeepMounted,
         });
     }
 

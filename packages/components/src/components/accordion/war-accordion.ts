@@ -1,6 +1,7 @@
 import { html, nothing, type PropertyValues } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 import { defineWarElement } from '../../base/registration.js';
+import { devWarn } from '../../base/dev-warn.js';
 import { WarElement } from '../../base/war-element.js';
 import { accordionStyles } from './accordion-styles.js';
 import {
@@ -29,7 +30,7 @@ export type WarAccordionFilterPredicate = (
   query: string,
 ) => boolean;
 export type WarAccordionSource =
-  'user' | 'api' | 'mode-change' | 'search' | 'hash' | 'storage';
+  'user' | 'api' | 'find' | 'mode-change' | 'search' | 'hash' | 'storage';
 export type WarAccordionErrorCode =
   'item-not-found' | 'blocked-by-limit' | 'not-collapsible' | 'guard-failed';
 export type WarAccordionGuard = (
@@ -55,6 +56,7 @@ export interface WarAccordionChangeDetail {
 export interface WarAccordionExpandedDetail extends WarAccordionChangeDetail {
   /** Expanded values in document order. */
   values: string[];
+  reason: WarAccordionSource;
 }
 export interface WarAccordionResult {
   status:
@@ -93,6 +95,23 @@ const text = (value: unknown): string =>
  */
 export class WarAccordion extends WarElement {
   static override properties = {
+    focusMode: { attribute: 'focus-mode' },
+    activeItemId: { attribute: 'active-item-id' },
+    arrowNavigation: {
+      converter: (v: string | null) => v !== 'false',
+      attribute: 'arrow-navigation',
+    },
+    announce: { type: String },
+    announceMessages: { attribute: false },
+    announceDebounce: { type: Number, attribute: 'announce-debounce' },
+    showBulkControls: { type: Boolean, attribute: 'show-bulk-controls' },
+    bulkLabels: { attribute: false },
+    hiddenUntilFound: { type: Boolean, attribute: 'hidden-until-found' },
+    keepMounted: {
+      converter: (v: string | null) => v !== 'false',
+      attribute: 'keep-mounted',
+    },
+    stateAnnouncement: { state: true },
     expandMode: { type: String, attribute: 'expand-mode' },
     collapsible: {
       converter: (value: string | null) => value !== 'false',
@@ -186,6 +205,103 @@ export class WarAccordion extends WarElement {
     announcement: { state: true },
   };
   static override styles = [WarElement.styles, accordionStyles];
+
+  declare focusMode: 'all' | 'roving';
+  declare activeItemId: string;
+  declare arrowNavigation: boolean;
+  declare announce: 'off' | 'programmatic' | 'all';
+  declare announceMessages: {
+    expanded: string;
+    collapsed: string;
+    expandedMany: string;
+    collapsedMany: string;
+  };
+  declare announceDebounce: number;
+  declare showBulkControls: boolean;
+  declare bulkLabels: { expand: string; collapse: string };
+  declare hiddenUntilFound: boolean;
+  declare keepMounted: boolean;
+  declare protected stateAnnouncement: string;
+  #announceTimer?: ReturnType<typeof setTimeout>;
+  #announcedChanges = new Map<string, { open: boolean; label: string }>();
+
+  #tabStops(): void {
+    const enabled = this.getItems().filter(
+      (item) => !item.disabled && !item.hidden,
+    );
+    if (!enabled.some((item) => item.value === this.activeItemId))
+      this.activeItemId = enabled[0]?.value ?? '';
+    for (const item of this.getItems())
+      item.headerTabIndex =
+        this.focusMode === 'all' || item.value === this.activeItemId ? 0 : -1;
+  }
+
+  #announceChange(
+    item: WarAccordionItem,
+    open: boolean,
+    source: WarAccordionSource,
+  ): void {
+    if (
+      this.announce === 'off' ||
+      (source === 'user' && this.announce !== 'all')
+    )
+      return;
+    this.#announcedChanges.set(item.value, { open, label: item.header });
+    clearTimeout(this.#announceTimer);
+    this.#announceTimer = setTimeout(
+      () => {
+        const changes = [...this.#announcedChanges.values()];
+        this.#announcedChanges.clear();
+        this.stateAnnouncement = [true, false]
+          .map((expanded) => {
+            const group = changes.filter((change) => change.open === expanded);
+            if (!group.length) return '';
+            const key =
+              group.length === 1
+                ? expanded
+                  ? 'expanded'
+                  : 'collapsed'
+                : expanded
+                  ? 'expandedMany'
+                  : 'collapsedMany';
+            return this.announceMessages[key]
+              .replaceAll('{count}', String(group.length))
+              .replaceAll('{label}', group[0]!.label);
+          })
+          .filter(Boolean)
+          .join(' ');
+      },
+      Math.max(0, this.announceDebounce),
+    );
+  }
+
+  #bulkControls() {
+    if (!this.showBulkControls) return nothing;
+    const enabled = this.getItems().filter((item) => !item.disabled);
+    const label = this.getAttribute('aria-label') ?? 'sections';
+    return html`<div part="bulk-controls">
+      ${
+        this.expandMode === 'multiple'
+          ? html`<button
+              type="button"
+              aria-label=${`${this.bulkLabels.expand}: ${label}`}
+              aria-disabled=${String(enabled.every((item) => item.expanded))}
+              @click=${() => this.expandAll()}
+            >
+              ${this.bulkLabels.expand}
+            </button>`
+          : nothing
+      }
+      <button
+        type="button"
+        aria-label=${`${this.bulkLabels.collapse}: ${label}`}
+        aria-disabled=${String(enabled.every((item) => !item.expanded))}
+        @click=${() => this.collapseAll()}
+      >
+        ${this.bulkLabels.collapse}
+      </button>
+    </div>`;
+  }
 
   /** `single` closes the open item when another one opens. */
   declare expandMode: WarAccordionExpandMode;
@@ -530,6 +646,28 @@ export class WarAccordion extends WarElement {
     this.contentField = 'content';
     this.footerField = 'footer';
     this.expandedField = 'expanded';
+    this.focusMode = 'all';
+    this.activeItemId = '';
+    this.arrowNavigation = true;
+    this.announce = 'off';
+    this.announceMessages = {
+      expanded: '{label} expanded',
+      collapsed: '{label} collapsed',
+      expandedMany: '{count} sections expanded',
+      collapsedMany: '{count} sections collapsed',
+    };
+    this.announceDebounce = 100;
+    this.showBulkControls = false;
+    this.bulkLabels = { expand: 'Expand all', collapse: 'Collapse all' };
+    this.hiddenUntilFound = false;
+    this.keepMounted = true;
+    this.stateAnnouncement = '';
+    this.addEventListener('war-accordion-item-find', (event) => {
+      const item = event.composedPath()[0] as WarAccordionItem;
+      if (!this.getItems().includes(item)) return;
+      event.stopPropagation();
+      if (!item.disabled) this.#request(item, true, 'find');
+    });
     this.emptyText = 'No items';
     this.variant = '';
     this.density = '';
@@ -634,11 +772,18 @@ export class WarAccordion extends WarElement {
       const item = this.getItems().find((entry) =>
         event.composedPath().includes(entry),
       );
-      if (item)
+      if (item) {
+        this.activeItemId = item.value;
+        this.#tabStops();
+        this.emit('focus-change', {
+          value: item.value,
+          index: this.getItems().indexOf(item),
+        });
         this.emit('item-focus', {
           value: item.value,
           index: this.getItems().indexOf(item),
         });
+      }
     });
     this.addEventListener('war-accordion-item-toggle', (event) => {
       const item = event.composedPath()[0] as WarAccordionItem;
@@ -651,7 +796,7 @@ export class WarAccordion extends WarElement {
 
   /** Arrow keys, Home and End move between the headers of this accordion. */
   #navigate = (event: KeyboardEvent): void => {
-    if (event.isComposing) return;
+    if (event.isComposing || !this.arrowNavigation) return;
     const path = event.composedPath();
     const from = path[0];
     if (!(from instanceof HTMLElement)) return;
@@ -676,6 +821,7 @@ export class WarAccordion extends WarElement {
     }[event.key];
     if (next === undefined) return;
     event.preventDefault();
+    event.stopPropagation();
     items[next]!.focus();
   };
 
@@ -880,6 +1026,9 @@ export class WarAccordion extends WarElement {
   focusItem(value: string): WarAccordionResult {
     const item = this.#find(value);
     if (!item) return this.#missing(value);
+    if (item.disabled) return { status: 'blocked' };
+    this.activeItemId = item.value;
+    this.#tabStops();
     item.focus();
     return { status: 'unchanged' };
   }
@@ -1033,6 +1182,7 @@ export class WarAccordion extends WarElement {
       if (!this.expanded) this.#apply(next, source);
       this.emit<WarAccordionExpandedDetail>('expanded-change', {
         ...detail,
+        reason: source,
         values,
       });
     };
@@ -1072,6 +1222,8 @@ export class WarAccordion extends WarElement {
       item.animationStrategy = this.animationStrategy;
       item.scrollIntoViewOnExpand = this.scrollIntoViewOnExpand;
       item.expanded = open;
+      this.#announceChange(item, open, source);
+      this.requestUpdate();
       if (!open && this.closeChildrenOnCollapse)
         for (const nested of item.querySelectorAll<WarAccordion>(
           'war-accordion-list',
@@ -1187,6 +1339,8 @@ export class WarAccordion extends WarElement {
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    clearTimeout(this.#announceTimer);
+    this.#announcedChanges.clear();
     this.#resizeObserver?.disconnect();
     this.#observed.clear();
     cancelAnimationFrame(this.#measureFrame);
@@ -1221,6 +1375,8 @@ export class WarAccordion extends WarElement {
     const items = this.getItems();
     this.count = items.length;
     for (const item of items) {
+      item.hiddenUntilFound = this.hiddenUntilFound;
+      item.keepMounted = this.keepMounted;
       item.animationStrategy = this.animationStrategy;
       item.scrollIntoViewOnExpand = this.scrollIntoViewOnExpand;
       item.toggleAttribute('data-scroll-anchoring', this.scrollAnchoring);
@@ -1248,6 +1404,7 @@ export class WarAccordion extends WarElement {
       const first = items.find((item) => !item.disabled);
       if (first && !this.expanded) first.expanded = true;
     }
+    this.#tabStops();
     this.#remember();
     this.#lock();
     if (!this.#restored && items.length > 0) {
@@ -1688,6 +1845,13 @@ export class WarAccordion extends WarElement {
   }
 
   protected override updated(changed: PropertyValues): void {
+    if (this.focusMode === 'roving' && !this.arrowNavigation) {
+      devWarn(
+        'war-accordion-list',
+        'Roving focus requires arrowNavigation; enabling it.',
+      );
+      this.arrowNavigation = true;
+    }
     this.#motion();
     if (
       changed.get('expandMode') === 'multiple' &&
@@ -1711,9 +1875,11 @@ export class WarAccordion extends WarElement {
     const data = (this.items ?? []).filter(
       (entry): entry is WarAccordionData => !!entry,
     );
-    return html`${this.#renderSearch()}<slot
-        @slotchange=${this.#slotChange}
-      ></slot>
+    return html`${this.#bulkControls()}
+      <div class="sr-only" aria-live="polite" aria-atomic="true">
+        ${this.stateAnnouncement}
+      </div>
+      ${this.#renderSearch()}<slot @slotchange=${this.#slotChange}></slot>
       ${repeat(
         data,
         (entry, index) => text(entry.value) || index,

@@ -51,6 +51,12 @@ const ownSlots = new Set([
  */
 export class WarAccordionItem extends WarElement {
   static override properties = {
+    headerTabIndex: { type: Number, attribute: false },
+    hiddenUntilFound: { type: Boolean, attribute: 'hidden-until-found' },
+    keepMounted: {
+      converter: (v: string | null) => v !== 'false',
+      attribute: 'keep-mounted',
+    },
     value: { type: String, reflect: true },
     header: { type: String },
     subtitle: { type: String },
@@ -201,6 +207,9 @@ export class WarAccordionItem extends WarElement {
   declare protected loaded: string;
   declare protected spinnerVisible: boolean;
 
+  declare headerTabIndex: number;
+  declare hiddenUntilFound: boolean;
+  declare keepMounted: boolean;
   constructor() {
     super();
     this.addEventListener('click', (event) => {
@@ -225,6 +234,9 @@ export class WarAccordionItem extends WarElement {
         this.#click(event);
     });
     this.addEventListener('keydown', this.#customKey);
+    this.headerTabIndex = 0;
+    this.hiddenUntilFound = false;
+    this.keepMounted = true;
     this.value = '';
     this.header = '';
     this.subtitle = '';
@@ -294,6 +306,7 @@ export class WarAccordionItem extends WarElement {
 
   #shouldRender(): boolean {
     return (
+      (this.hiddenUntilFound && this.keepMounted) ||
       this.#prepared ||
       this.#closing ||
       this.mount === 'eager' ||
@@ -693,6 +706,7 @@ export class WarAccordionItem extends WarElement {
           ?hidden=${!!custom}
           type="button"
           part="trigger"
+          tabindex=${this.headerTabIndex}
           id="${this.#id}-trigger"
           aria-controls="${this.#id}-panel"
           aria-expanded=${this.expanded ? 'true' : 'false'}
@@ -714,7 +728,13 @@ export class WarAccordionItem extends WarElement {
         role="region"
         id="${this.#id}-panel"
         aria-labelledby=${custom?.id || `${this.#id}-trigger`}
+        hidden=${this.expanded || this.#closing ? nothing : this.hiddenUntilFound && this.keepMounted && typeof document !== 'undefined' && 'onbeforematch' in document.documentElement ? 'until-found' : ''}
         ?inert=${!this.expanded}
+        @beforematch=${() => {
+          if (!this.hiddenUntilFound || !this.keepMounted || this.disabled)
+            return;
+          this.emit('accordion-item-find', { value: this.value });
+        }}
         @transitionrun=${this.#transition}
         @transitionend=${this.#transition}
       >
