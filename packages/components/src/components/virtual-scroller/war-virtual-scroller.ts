@@ -5,6 +5,10 @@ import { WarKitElement } from '../../base/war-kit-element.js';
 import { VirtualAxis } from '@warlockcode/warui-core';
 import { virtualScrollerStyles } from './virtual-scroller-styles.js';
 import {
+  virtualScrollerEditable,
+  virtualScrollerText,
+} from './virtual-scroller-a11y.js';
+import {
   virtualScrollerAxis,
   VirtualScrollerPrefixAxis,
   VirtualScrollerMasonryAxis,
@@ -331,6 +335,46 @@ export class WarVirtualScroller extends WarKitElement {
     pullToRefresh: { type: Boolean, attribute: 'pull-to-refresh' },
     pullThreshold: { type: Number, attribute: 'pull-threshold' },
     onRefresh: { attribute: false },
+    indexBase: { type: Number, attribute: 'index-base' },
+    totalCountMode: { attribute: 'total-count-mode' },
+    headerRowCount: { type: Number, attribute: 'header-row-count' },
+    getArticleLabelId: { attribute: false },
+    getArticleDescriptionId: { attribute: false },
+    focusMode: { attribute: 'focus-mode' },
+    defaultActiveIndex: { type: Number, attribute: 'default-active-index' },
+    wrapNavigation: { type: Boolean, attribute: 'wrap-navigation' },
+    pinFocusedItem: { attribute: 'pin-focused-item' },
+    focusRecoveryStrategy: { attribute: 'focus-recovery-strategy' },
+    announcementDebounceMs: {
+      type: Number,
+      attribute: 'announcement-debounce-ms',
+    },
+    disableAnnouncements: { type: Boolean, attribute: 'disable-announcements' },
+    announcePosition: { attribute: 'announce-position' },
+    positionShortcut: { attribute: 'position-shortcut' },
+    positionSettleMs: { type: Number, attribute: 'position-settle-ms' },
+    labelledBy: { attribute: 'labelled-by' },
+    describedBy: { attribute: 'described-by' },
+    showKeyboardHint: { type: Boolean, attribute: 'show-keyboard-hint' },
+    keyboardHintVisible: { type: Boolean, attribute: 'keyboard-hint-visible' },
+    onTypeaheadSearch: { attribute: false },
+    typeaheadMatchMode: { attribute: 'typeahead-match-mode' },
+    cellInteractionMode: { attribute: 'cell-interaction-mode' },
+    scrollAlignment: { attribute: 'scroll-alignment' },
+    stickyHeaderHeight: { type: Number, attribute: 'sticky-header-height' },
+    stickyFooterHeight: { type: Number, attribute: 'sticky-footer-height' },
+    placeholderAnimation: { attribute: 'placeholder-animation' },
+    virtualization: { attribute: 'virtualization' },
+    renderAllThreshold: { type: Number, attribute: 'render-all-threshold' },
+    fallbackStrategy: { attribute: 'fallback-strategy' },
+    showAll: { type: Boolean, attribute: 'show-all' },
+    printMode: { attribute: 'print-mode' },
+    printMaxItems: { type: Number, attribute: 'print-max-items' },
+    printRange: { attribute: false },
+    minTargetSize: { type: Number, attribute: 'min-target-size' },
+    customScrollbar: { type: Boolean, attribute: 'custom-scrollbar' },
+    selectionIndicator: { attribute: 'selection-indicator', reflect: true },
+    reorderKeyboardShortcut: { attribute: 'reorder-keyboard-shortcut' },
   };
 
   declare items: unknown[] | null;
@@ -397,7 +441,7 @@ export class WarVirtualScroller extends WarKitElement {
   declare scrollMarginStart: number;
   declare scrollPaddingInline: number | null;
   declare respectReducedMotion: boolean;
-  declare reducedMotion: boolean | null;
+  declare reducedMotion: boolean | 'system' | 'always' | 'never' | null;
   declare scrollDuration: number;
   declare scrollEasing: WarVirtualScrollerEasing;
   declare interruptOnUserInput: boolean;
@@ -559,7 +603,7 @@ export class WarVirtualScroller extends WarKitElement {
   declare foldDiacritics: boolean;
   declare reorderable: boolean;
   declare dragThreshold: number;
-  declare grabKey: 'space' | 'ctrl-arrow';
+  declare grabKey: 'space' | 'ctrl-arrow' | 'alt-arrow';
   declare dragGroup: string;
   declare acceptDrop:
     | ((drop: {
@@ -584,6 +628,47 @@ export class WarVirtualScroller extends WarKitElement {
   declare pullToRefresh: boolean;
   declare pullThreshold: number;
   declare onRefresh: (() => Promise<unknown>) | null;
+  declare indexBase: number;
+  declare totalCountMode: 'known' | 'unknown' | 'estimated';
+  declare headerRowCount: number;
+  declare getArticleLabelId: ((index: number) => string | undefined) | null;
+  declare getArticleDescriptionId:
+    ((index: number) => string | undefined) | null;
+  declare focusMode: 'roving' | 'activedescendant' | null;
+  declare defaultActiveIndex: number;
+  declare wrapNavigation: boolean;
+  declare pinFocusedItem: boolean | null;
+  declare focusRecoveryStrategy: 'next' | 'previous' | 'container' | null;
+  declare announcementDebounceMs: number;
+  declare disableAnnouncements: boolean;
+  declare announcePosition: 'off' | 'on-settle' | 'on-focus-jump';
+  declare positionShortcut: string | null;
+  declare positionSettleMs: number;
+  declare labelledBy: string;
+  declare describedBy: string;
+  declare showKeyboardHint: boolean;
+  declare keyboardHintVisible: boolean;
+  declare onTypeaheadSearch:
+    | ((query: string, from: number) => number | null | Promise<number | null>)
+    | null;
+  declare typeaheadMatchMode: 'startsWith' | 'includes' | null;
+  declare cellInteractionMode: 'enter' | 'none';
+  declare scrollAlignment: 'nearest' | 'center' | 'start';
+  declare stickyHeaderHeight: number;
+  declare stickyFooterHeight: number;
+  declare placeholderAnimation: 'auto' | 'none';
+  declare virtualization: 'auto' | 'off';
+  declare renderAllThreshold: number;
+  declare fallbackStrategy:
+    'render-all' | 'hidden-until-found' | 'search-box' | null;
+  declare showAll: boolean;
+  declare printMode: 'full' | 'visible' | 'custom-range';
+  declare printMaxItems: number;
+  declare printRange: [number, number] | null;
+  declare minTargetSize: number;
+  declare customScrollbar: boolean;
+  declare selectionIndicator: 'background' | 'checkmark' | 'both';
+  declare reorderKeyboardShortcut: 'space' | 'ctrl-arrow' | 'alt-arrow' | null;
 
   private readonly uid = `war-vs-${nextId++}`;
   private axis: VirtualScrollerAxis | null = null;
@@ -826,6 +911,43 @@ export class WarVirtualScroller extends WarKitElement {
     this.pullToRefresh = false;
     this.pullThreshold = 70;
     this.onRefresh = null;
+    this.indexBase = 1;
+    this.totalCountMode = 'known';
+    this.headerRowCount = 0;
+    this.getArticleLabelId = null;
+    this.getArticleDescriptionId = null;
+    this.focusMode = null;
+    this.defaultActiveIndex = -1;
+    this.wrapNavigation = false;
+    this.pinFocusedItem = null;
+    this.focusRecoveryStrategy = null;
+    this.announcementDebounceMs = 150;
+    this.disableAnnouncements = false;
+    this.announcePosition = 'off';
+    this.positionShortcut = 'Ctrl+Shift+P';
+    this.positionSettleMs = 400;
+    this.labelledBy = '';
+    this.describedBy = '';
+    this.showKeyboardHint = false;
+    this.keyboardHintVisible = false;
+    this.onTypeaheadSearch = null;
+    this.typeaheadMatchMode = null;
+    this.cellInteractionMode = 'enter';
+    this.scrollAlignment = 'nearest';
+    this.stickyHeaderHeight = 0;
+    this.stickyFooterHeight = 0;
+    this.placeholderAnimation = 'auto';
+    this.virtualization = 'auto';
+    this.renderAllThreshold = 5000;
+    this.fallbackStrategy = null;
+    this.showAll = false;
+    this.printMode = 'full';
+    this.printMaxItems = 2000;
+    this.printRange = null;
+    this.minTargetSize = 24;
+    this.customScrollbar = false;
+    this.selectionIndicator = 'background';
+    this.reorderKeyboardShortcut = null;
   }
 
   /** The number of items in the list. */
@@ -880,6 +1002,12 @@ export class WarVirtualScroller extends WarKitElement {
     () => this.sourceOptions(),
     (name, detail) => {
       this.send(name, detail);
+      if (name === 'requeststart') this.loadStarted();
+      if (name === 'rangefailed') this.loadFailed();
+      if (name === 'requestend') {
+        const span = detail as { start: number; end: number };
+        this.loadEnded(Math.max(0, span.end - span.start));
+      }
       if (name === 'rangefailed' && !this.src.done)
         this.send('sourceerror', detail);
     },
@@ -1649,11 +1777,14 @@ export class WarVirtualScroller extends WarKitElement {
   }
 
   private reduced(): boolean {
-    if (!this.respectReducedMotion) return false;
+    const set = this.reducedMotion;
+    if (set === 'always') return true;
+    if (set === 'never' || !this.respectReducedMotion) return false;
+    if (set === true) return true;
+    if (set === false) return false;
     return (
-      this.reducedMotion ??
-      (typeof matchMedia === 'function' &&
-        matchMedia('(prefers-reduced-motion: reduce)').matches)
+      typeof matchMedia === 'function' &&
+      matchMedia('(prefers-reduced-motion: reduce)').matches
     );
   }
 
@@ -1836,8 +1967,10 @@ export class WarVirtualScroller extends WarKitElement {
           this.viewportSize,
           this.logicalOffset(),
           options.align ?? this.defaultAlign,
-          this.scrollPaddingStart + (this.rows ? this.insetFor(index) : 0),
-          this.scrollPaddingEnd,
+          this.scrollPaddingStart +
+            this.stickyHeaderHeight +
+            (this.rows ? this.insetFor(index) : 0),
+          this.scrollPaddingEnd + this.stickyFooterHeight,
         ) + (options.offset ?? 0),
     };
   }
@@ -2212,6 +2345,12 @@ export class WarVirtualScroller extends WarKitElement {
       window.addEventListener('scroll', this.onWindowScroll, { passive: true });
     window.addEventListener('online', this.onNet);
     window.addEventListener('offline', this.onNet);
+    window.addEventListener('beforeprint', this.onBeforePrint);
+    window.addEventListener('afterprint', this.onAfterPrint);
+    if (typeof matchMedia === 'function') {
+      this.mql = matchMedia('(prefers-reduced-motion: reduce)');
+      this.mql.addEventListener?.('change', this.onMotion);
+    }
     WarVirtualScroller.lists.add(this);
   }
 
@@ -2220,6 +2359,12 @@ export class WarVirtualScroller extends WarKitElement {
     window.removeEventListener('scroll', this.onWindowScroll);
     window.removeEventListener('online', this.onNet);
     window.removeEventListener('offline', this.onNet);
+    window.removeEventListener('beforeprint', this.onBeforePrint);
+    window.removeEventListener('afterprint', this.onAfterPrint);
+    this.mql?.removeEventListener?.('change', this.onMotion);
+    this.mql = null;
+    clearTimeout(this.liveTimer);
+    clearTimeout(this.positionTimer);
     WarVirtualScroller.lists.delete(this);
     window.removeEventListener('pointermove', this.onPointerMove);
     window.removeEventListener('pointerup', this.onPointerUp);
@@ -2327,6 +2472,7 @@ export class WarVirtualScroller extends WarKitElement {
       }, 120);
     }
     this.send('scroll', { offset });
+    this.positionSettle();
     this.edges();
     if (this.restoreKey) {
       clearTimeout(this.saveTimer);
@@ -2371,6 +2517,7 @@ export class WarVirtualScroller extends WarKitElement {
   };
 
   private readonly onFocusOut = (event: FocusEvent): void => {
+    if (this.refocus >= 0) return;
     this.focusIndex = -1;
     const next = event.relatedTarget as Node | null;
     if (!next || !this.renderRoot.contains(next)) {
@@ -2381,7 +2528,21 @@ export class WarVirtualScroller extends WarKitElement {
   private readonly onKey = (event: KeyboardEvent): void => {
     this.interrupt();
     const last = this.totalItems - 1;
+    if (last >= 0 && this.matchesShortcut(event)) {
+      event.preventDefault();
+      this.speakPosition();
+      return;
+    }
     if (last < 0 || !this.keyboardNavigation) return;
+    if (
+      this.role === 'feed' &&
+      event.ctrlKey &&
+      (event.key === 'End' || event.key === 'Home')
+    ) {
+      event.preventDefault();
+      this.leaveFeed(event.key === 'End' ? 1 : -1);
+      return;
+    }
     const vertical = this.vertical;
     const page =
       this.pageStep === 'viewport'
@@ -2411,6 +2572,8 @@ export class WarVirtualScroller extends WarKitElement {
       Home: 0,
       End: last,
     });
+    if (this.role === 'feed')
+      Object.assign(moves, { PageDown: here + 1, PageUp: here - 1 });
     if (this.rows) {
       const row = this.rows[here];
       const headers = this.rows
@@ -2446,7 +2609,7 @@ export class WarVirtualScroller extends WarKitElement {
       if (jump !== undefined) {
         event.preventDefault();
         this.activeIndex = jump;
-        void this.scrollToIndex(jump, 'auto');
+        void this.scrollToIndex(jump, this.keyAlign());
         return;
       }
     }
@@ -2455,6 +2618,7 @@ export class WarVirtualScroller extends WarKitElement {
     event.preventDefault();
     if (
       this.pageStep === 'viewport' &&
+      this.role !== 'feed' &&
       (event.key === 'PageDown' || event.key === 'PageUp') &&
       this.viewportSize > 0
     ) {
@@ -2466,6 +2630,16 @@ export class WarVirtualScroller extends WarKitElement {
         event.key === 'PageDown'
           ? Math.max(here + 1, at - 1)
           : Math.min(here - 1, at);
+    }
+    if (this.wrapNavigation && lanes <= 1) {
+      const step =
+        event.key === (vertical ? 'ArrowDown' : forward)
+          ? 1
+          : event.key === (vertical ? 'ArrowUp' : back)
+            ? -1
+            : 0;
+      if (step > 0 && next > last) next = 0;
+      else if (step < 0 && next < 0) next = last;
     }
     let target = Math.max(0, Math.min(last, next));
     if (this.disabledBehavior === 'skip-focus' && this.itemDisabled) {
@@ -2487,7 +2661,12 @@ export class WarVirtualScroller extends WarKitElement {
       this.anchorKey ??= this.keyOf(here);
       this.selectRange(this.anchorKey, this.keyOf(target));
     }
-    const arrived = this.scrollToIndex(this.activeIndex, 'auto');
+    const arrived = this.scrollToIndex(this.activeIndex, this.keyAlign());
+    if (
+      this.announcePosition === 'on-focus-jump' &&
+      ['Home', 'End', 'PageUp', 'PageDown'].includes(event.key)
+    )
+      void arrived.then(() => this.speakPosition());
     if (this.focusOnArrive || this.focusModel === 'roving') {
       this.focusIndex = this.activeIndex;
       this.requestUpdate();
@@ -2590,6 +2769,49 @@ export class WarVirtualScroller extends WarKitElement {
 
   protected override willUpdate(changed: PropertyValues): void {
     super.willUpdate(changed);
+    if (changed.has('loading') && !this.fetchRange) {
+      if (this.loading) {
+        this.loadStartLength = this.list?.length ?? this.totalItems;
+        this.loadStarted();
+      } else if (changed.get('loading') === true)
+        this.loadEnded(
+          Math.max(
+            0,
+            (this.list?.length ?? this.totalItems) - this.loadStartLength,
+          ),
+        );
+    }
+    if (
+      this.pinFocusedItem === true &&
+      this.focusIndex >= 0 &&
+      this.focusKey !== undefined &&
+      (changed.has('items') || changed.has('getItemKey'))
+    ) {
+      const at = this.getIndexForKey(this.focusKey);
+      if (at >= 0 && at !== this.focusIndex) {
+        if (this.activeIndex === this.focusIndex) this.activeIndex = at;
+        this.focusIndex = at;
+        this.focusAt = at;
+      }
+    }
+    if (changed.has('focusMode') && this.focusMode)
+      this.focusModel = this.focusMode;
+    if (changed.has('focusRecoveryStrategy') && this.focusRecoveryStrategy)
+      this.focusFallback =
+        this.focusRecoveryStrategy === 'container'
+          ? 'none'
+          : this.focusRecoveryStrategy;
+    if (changed.has('reorderKeyboardShortcut') && this.reorderKeyboardShortcut)
+      this.grabKey = this.reorderKeyboardShortcut;
+    if (!this.didDefault && this.defaultActiveIndex >= 0 && this.totalItems) {
+      this.didDefault = true;
+      this.quiet = true;
+      this.rebuild();
+      const at = Math.min(this.defaultActiveIndex, this.totalItems - 1);
+      this.activeIndex = at;
+      this.focusAt = at;
+      this.focusKey = this.keyOf(at);
+    }
     if (
       this.lastBlock !== undefined &&
       (changed.has('fetchRange') ||
@@ -2686,6 +2908,7 @@ export class WarVirtualScroller extends WarKitElement {
     this.jumpEdges();
     this.trackSticky();
     this.placeInteraction(changed);
+    this.a11yUpdated(changed);
     if (this.followSmooth) {
       this.followSmooth = false;
       this.followAdjusts++;
@@ -2937,7 +3160,12 @@ export class WarVirtualScroller extends WarKitElement {
     const result: number[] = [];
     const outside = (i: number) =>
       i >= 0 && i < this.totalItems && (i < range.start || i >= range.end);
-    if (this.focusModel === 'pinned' && outside(this.focusIndex))
+    if (
+      this.pinFocusedItem !== false &&
+      (this.focusModel === 'pinned' ||
+        (this.focusModel === 'roving' && this.pinFocusedItem === true)) &&
+      outside(this.focusIndex)
+    )
       result.push(this.focusIndex);
     if (
       this.focusModel === 'activedescendant' &&
@@ -3110,38 +3338,73 @@ export class WarVirtualScroller extends WarKitElement {
         (_, i) => cells.colStart + i,
       ),
     ];
-    const total = this.totalItems;
-    return html`<div
-      class="viewport"
-      part="viewport"
-      tabindex="0"
-      role="grid"
-      aria-label=${this.label || nothing}
-      aria-rowcount=${total}
-      aria-colcount=${this.columnCount}
-      @scroll=${this.onScroll}
-      @keydown=${this.onGridKey}
-    >
-      <div class="sizer" part="sizer">
-        ${rowIndices.flatMap((r) =>
-          colIndices.map(
-            (c) =>
-              html`<div
-                class="item cell"
-                part="item"
-                role="gridcell"
-                data-index=${r}
-                data-row=${r}
-                data-col=${c}
-                aria-rowindex=${r + 1}
-                aria-colindex=${c + 1}
-              >
-                ${this.renderCell ? this.renderCell(r, c) : `${r},${c}`}
-              </div>`,
-          ),
+    const sorted = [...new Set(rowIndices)].sort((a, b) => a - b);
+    const [ar, ac] = this.activeCell;
+    const mounted = sorted.includes(ar) && colIndices.includes(ac);
+    const roving = this.focusModel === 'roving';
+    const head = sorted.filter((r) => r < this.headerRows);
+    const body = sorted.filter((r) => r >= this.headerRows);
+    const rowOf = (r: number) =>
+      html`<div
+        class="row"
+        role="row"
+        data-row-index=${r}
+        aria-rowindex=${r + this.indexBase + this.headerRowCount}
+      >
+        ${colIndices.map(
+          (c) =>
+            html`<div
+              class="item cell"
+              part="item"
+              role=${r < this.headerRows ? 'columnheader' : 'gridcell'}
+              id=${this.cellId(r, c)}
+              tabindex=${roving && r === ar && c === ac ? '0' : '-1'}
+              ?data-active=${r === ar && c === ac}
+              data-index=${r}
+              data-row=${r}
+              data-col=${c}
+              aria-rowindex=${r + this.indexBase + this.headerRowCount}
+              aria-colindex=${c + 1}
+            >
+              ${this.renderCell ? this.renderCell(r, c) : `${r},${c}`}
+            </div>`,
         )}
+      </div>`;
+    return html`<div
+        class="viewport"
+        part="viewport"
+        tabindex=${roving && mounted ? '-1' : '0'}
+        role="grid"
+        aria-label=${this.accessibleName() || nothing}
+        aria-labelledby=${this.labelledBy || nothing}
+        aria-describedby=${this.describedIds() || nothing}
+        aria-busy=${this.busy() ? 'true' : nothing}
+        aria-rowcount=${this.ariaTotal() < 0 ? -1 : this.ariaTotal() + this.headerRowCount}
+        aria-colcount=${this.columnCount}
+        aria-activedescendant=${this.focusModel === 'activedescendant' && mounted ? this.cellId(ar, ac) : nothing}
+        @scroll=${this.onScroll}
+        @keydown=${this.onGridKey}
+      >
+        <div class="sizer" part="sizer" role="presentation">
+          ${head.length ? html`<div class="rowgroup" role="rowgroup">${head.map(rowOf)}</div>` : nothing}
+          <div class="rowgroup" role="rowgroup">${body.map(rowOf)}</div>
+        </div>
       </div>
-    </div>`;
+      <div
+        class="srlive"
+        data-live="polite"
+        aria-live="polite"
+        aria-atomic="true"
+      ></div>
+      <div
+        class="srlive"
+        data-live="assertive"
+        role="alert"
+        aria-live="assertive"
+        aria-atomic="true"
+      ></div>
+      ${this.showKeyboardHint ? html`<div id="${this.uid}-hint" class=${this.keyboardHintVisible ? 'hint' : 'srlive'} part="hint">${this.t('keyboardHint')}</div>` : nothing}
+      ${this.renderPrint()}`;
   }
 
   private placeGrid(el: HTMLElement): void {
@@ -3178,10 +3441,55 @@ export class WarVirtualScroller extends WarKitElement {
       );
       if (r < head || c < this.pinnedStartColumns)
         node.setAttribute('data-pinned', '');
+      const here =
+        this.interactive &&
+        this.activeCell[0] === r &&
+        this.activeCell[1] === c;
+      for (const inner of node.querySelectorAll<HTMLElement>(
+        'button, a[href], input, select, textarea',
+      ))
+        inner.setAttribute('tabindex', here ? '0' : '-1');
     }
   }
 
+  private cellId(r: number, c: number): string {
+    return `${this.uid}-cell-${r}-${c}`;
+  }
+
+  private cellEl(r: number, c: number): HTMLElement | null {
+    return this.renderRoot.querySelector<HTMLElement>(
+      `[data-row="${r}"][data-col="${c}"]`,
+    );
+  }
+
   private readonly onGridKey = (event: KeyboardEvent): void => {
+    const [cr, cc] = this.activeCell;
+    if (this.interactive) {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        this.interactive = false;
+        this.placeGrid(this.viewportEl!);
+        (this.cellEl(cr, cc) ?? this.viewportEl)?.focus({
+          preventScroll: true,
+        });
+      }
+      return;
+    }
+    if (
+      (event.key === 'Enter' || event.key === 'F2') &&
+      this.cellInteractionMode === 'enter'
+    ) {
+      const inner = this.cellEl(cr, cc)?.querySelector<HTMLElement>(
+        'button, a[href], input, select, textarea, [tabindex]',
+      );
+      if (inner) {
+        event.preventDefault();
+        this.interactive = true;
+        this.placeGrid(this.viewportEl!);
+        inner.focus();
+      }
+      return;
+    }
     const rowLast = this.totalItems - 1;
     const colLast = this.columnCount - 1;
     const [row, col] = this.activeCell;
@@ -3200,11 +3508,28 @@ export class WarVirtualScroller extends WarKitElement {
       next = event.ctrlKey ? [rowLast, colLast] : [row, colLast];
     if (!next) return;
     event.preventDefault();
+    const previous = this.activeCell;
     this.activeCell = [
       Math.max(0, Math.min(rowLast, next[0])),
       Math.max(0, Math.min(colLast, next[1])),
     ];
-    void this.scrollToCell(this.activeCell[0], this.activeCell[1], 'auto');
+    if (
+      previous[0] !== this.activeCell[0] ||
+      previous[1] !== this.activeCell[1]
+    )
+      this.send('activecellchange', {
+        row: this.activeCell[0],
+        col: this.activeCell[1],
+        previous,
+      });
+    this.requestUpdate();
+    const [nr, nc] = this.activeCell;
+    void this.scrollToCell(nr, nc, 'auto')
+      .then(() => this.updateComplete)
+      .then(() => {
+        if (this.focusModel === 'roving')
+          this.cellEl(nr, nc)?.focus({ preventScroll: true });
+      });
   };
 
   /** The cell that has keyboard focus in a grid. */
@@ -4204,6 +4529,7 @@ export class WarVirtualScroller extends WarKitElement {
   private typeAhead(event: KeyboardEvent): boolean {
     if (!this.typeahead || event.ctrlKey || event.metaKey || event.altKey)
       return false;
+    if (virtualScrollerEditable(event.target)) return false;
     if (event.key === ' ' && !this.typed) return false;
     if (event.key.length !== 1) return false;
     clearTimeout(this.typedTimer);
@@ -4217,20 +4543,35 @@ export class WarVirtualScroller extends WarKitElement {
         ? t.normalize('NFD').replace(/\p{M}/gu, '')
         : t
       ).toLowerCase();
-    const repeat =
+    const repeat_ =
       this.typed.length > 1 &&
       [...this.typed].every((c) => c === this.typed[0]);
-    const query = fold(repeat ? this.typed[0]! : this.typed);
+    const query = fold(repeat_ ? this.typed[0]! : this.typed);
     const start =
       this.focusAt >= 0 ? this.focusAt : this.rangeOf().visibleStart - 1;
+    if (this.onTypeaheadSearch) {
+      event.preventDefault();
+      const raw = repeat_ ? this.typed[0]! : this.typed;
+      void Promise.resolve(this.onTypeaheadSearch(raw, start)).then((at) => {
+        if (typeof at !== 'number' || at < 0 || at >= this.totalItems) return;
+        this.setFocus(at);
+        void this.focusItem(this.keyOf(at));
+      });
+      return true;
+    }
+    const collator = this.typeaheadMatchMode
+      ? new Intl.Collator(this.language, { sensitivity: 'base' })
+      : null;
     const test = (text: string) =>
-      typeof this.typeaheadMatcher === 'function'
-        ? this.typeaheadMatcher(text, query)
-        : this.typeaheadMatcher === 'contains'
-          ? text.includes(query)
-          : text.startsWith(query);
+      collator
+        ? this.collated(collator, text, query)
+        : typeof this.typeaheadMatcher === 'function'
+          ? this.typeaheadMatcher(text, query)
+          : this.typeaheadMatcher === 'contains'
+            ? text.includes(query)
+            : text.startsWith(query);
     const total = this.totalItems;
-    for (let n = repeat || this.typed.length === 1 ? 1 : 0; n <= total; n++) {
+    for (let n = repeat_ || this.typed.length === 1 ? 1 : 0; n <= total; n++) {
       const i = (start + n + total) % total;
       const text = fold(
         this.getItemText?.(this.itemAt(i), i) ?? this.defaultText(i),
@@ -4260,11 +4601,38 @@ export class WarVirtualScroller extends WarKitElement {
           : this.focusFallback === 'previous'
             ? Math.max(0, at - 1)
             : Math.min(this.totalItems - 1, at);
+      const lost = this.focusKey;
       this.focusKey = next >= 0 ? this.keyOf(next) : undefined;
       this.focusAt = next;
-      if (this.focusInside) void this.focusItem(this.focusKey);
+      if (this.focusInside) {
+        if (next >= 0) void this.focusItem(this.focusKey);
+        else {
+          this.focusInside = false;
+          this.parking = true;
+          this.viewportEl?.focus({ preventScroll: true });
+          this.parking = false;
+          this.focusInside = true;
+        }
+      }
+      this.send('focusrecovered', {
+        reason: this.filtered ? 'filtered' : 'removed',
+        key: this.focusKey,
+        index: next,
+        previousKey: lost,
+      });
+      if (this.focusInside)
+        this.speak(
+          next >= 0
+            ? this.t('itemOf', { index: next + 1, total: this.totalItems })
+            : this.t('empty'),
+          'normal',
+        );
     } else if (this.focusKey !== undefined) {
       this.focusAt = this.keysByIndex.indexOf(this.focusKey);
+      if (this.focusIndex >= 0 && this.focusIndex !== this.focusAt) {
+        this.focusIndex = this.focusAt;
+        this.requestUpdate();
+      }
     }
     if (!gone.length && !this.picked.size) return;
     const pickedGone = gone.filter((k) => this.picked.has(k));
@@ -4767,7 +5135,11 @@ export class WarVirtualScroller extends WarKitElement {
     const total = this.totalItems;
     const up = event.key === 'ArrowUp' || event.key === 'ArrowLeft';
     const down = event.key === 'ArrowDown' || event.key === 'ArrowRight';
-    if (this.grabKey === 'ctrl-arrow' && event.ctrlKey && (up || down)) {
+    if (
+      ((this.grabKey === 'ctrl-arrow' && event.ctrlKey) ||
+        (this.grabKey === 'alt-arrow' && event.altKey)) &&
+      (up || down)
+    ) {
       event.preventDefault();
       const to = Math.max(0, Math.min(total - 1, here + (up ? -1 : 1)));
       if (to !== here) {
@@ -4954,6 +5326,513 @@ export class WarVirtualScroller extends WarKitElement {
       : this.defaultText(i);
   }
 
+  // accessibility: live regions, announcements, fallbacks, print
+  private liveTimer: ReturnType<typeof setTimeout> | undefined;
+  private positionTimer: ReturnType<typeof setTimeout> | undefined;
+  private loadActive = 0;
+  private loadedSince = 0;
+  private loadStartLength = 0;
+  private lastAriaTotal: number | undefined;
+  private didDefault = false;
+  private quiet = false;
+  private refocus = -1;
+  private mql: MediaQueryList | null = null;
+  private printing = false;
+  private printScroll = 0;
+  private found = 0;
+  private interactive = false;
+
+  private t(key: string, values: Record<string, string | number> = {}): string {
+    return virtualScrollerText(this.language, key, values, this.messages);
+  }
+
+  protected override speak(
+    message: string,
+    level: 'minimal' | 'normal' | 'verbose' = 'normal',
+  ): void {
+    const order = ['off', 'minimal', 'normal', 'verbose'];
+    if (
+      !this.announce ||
+      this.disableAnnouncements ||
+      order.indexOf(this.announceLevel) < order.indexOf(level)
+    )
+      return;
+    this.voice(message, false, 0);
+  }
+
+  /** Sends your own message to the live region; errors can be assertive. */
+  announceMessage(message: string, assertive = false): void {
+    if (!this.disableAnnouncements) this.voice(message, assertive, 0);
+  }
+
+  private voice(message: string, assertive: boolean, wait: number): void {
+    const flush = () => {
+      this.liveTimer = undefined;
+      this.send('announce', {
+        message,
+        politeness: assertive ? 'assertive' : 'polite',
+      });
+      const el = this.renderRoot?.querySelector<HTMLElement>(
+        assertive ? '[data-live="assertive"]' : '[data-live="polite"]',
+      );
+      if (!el) return;
+      if (el.textContent === message) {
+        el.textContent = '';
+        queueMicrotask(() => (el.textContent = message));
+      } else el.textContent = message;
+    };
+    if (!assertive) clearTimeout(this.liveTimer);
+    if (assertive || wait <= 0) flush();
+    else this.liveTimer = setTimeout(flush, wait);
+  }
+
+  private loadStarted(): void {
+    if (this.loadActive === 0 && this.liveTimer === undefined)
+      this.loadedSince = 0;
+    this.loadActive++;
+    if (this.announce && !this.disableAnnouncements)
+      this.voice(this.t('loadStart'), false, this.announcementDebounceMs);
+    this.requestUpdate();
+  }
+
+  private loadEnded(count: number): void {
+    this.loadActive = Math.max(0, this.loadActive - 1);
+    this.loadedSince += count;
+    if (this.loadActive === 0 && this.announce && !this.disableAnnouncements)
+      this.voice(
+        this.t('loadDone', {
+          count: this.loadedSince,
+          total: this.totalItems,
+        }),
+        false,
+        this.announcementDebounceMs,
+      );
+    this.requestUpdate();
+  }
+
+  private loadFailed(): void {
+    this.loadActive = Math.max(0, this.loadActive - 1);
+    if (this.announce && !this.disableAnnouncements)
+      this.voice(this.t('loadError'), true, 0);
+    this.requestUpdate();
+  }
+
+  private busy(): boolean {
+    return this.loadActive > 0 || this.loading;
+  }
+
+  private ariaTotal(): number {
+    return this.totalCountMode !== 'known' || !this.totalKnown
+      ? -1
+      : this.totalItems;
+  }
+
+  private accessibleName(): string {
+    return this.label || this.getAttribute('aria-label') || '';
+  }
+
+  private describedIds(): string {
+    return [this.showKeyboardHint ? `${this.uid}-hint` : '', this.describedBy]
+      .filter(Boolean)
+      .join(' ');
+  }
+
+  private keyAlign(): 'auto' | 'center' | 'start' {
+    return this.scrollAlignment === 'nearest' ? 'auto' : this.scrollAlignment;
+  }
+
+  private matchesShortcut(event: KeyboardEvent): boolean {
+    const parts = (this.positionShortcut ?? '').toLowerCase().split('+');
+    const key = parts.pop()?.trim();
+    return (
+      !!key &&
+      event.key.toLowerCase() === key &&
+      event.ctrlKey === parts.includes('ctrl') &&
+      event.shiftKey === parts.includes('shift') &&
+      event.altKey === parts.includes('alt') &&
+      event.metaKey === (parts.includes('meta') || parts.includes('cmd'))
+    );
+  }
+
+  private speakPosition(): void {
+    const total = this.totalItems;
+    const at =
+      this.activeIndex >= 0 ? this.activeIndex : this.rangeOf().visibleStart;
+    this.voice(
+      this.t('positionNow', {
+        index: this.pageBase + at + 1,
+        total: this.knownTotal() ?? total,
+        percent: Math.round(((at + 1) / Math.max(1, total)) * 100),
+      }),
+      false,
+      0,
+    );
+  }
+
+  private positionSettle(): void {
+    if (this.announcePosition !== 'on-settle') return;
+    clearTimeout(this.positionTimer);
+    this.positionTimer = setTimeout(() => {
+      const r = this.rangeOf();
+      this.voice(
+        this.t('positionRange', {
+          from: this.pageBase + r.visibleStart + 1,
+          to: this.pageBase + r.visibleEnd,
+          total: this.knownTotal() ?? this.totalItems,
+        }),
+        false,
+        0,
+      );
+    }, this.positionSettleMs);
+  }
+
+  private collated(c: Intl.Collator, text: string, query: string): boolean {
+    if (this.typeaheadMatchMode === 'startsWith')
+      return c.compare(text.slice(0, query.length), query) === 0;
+    for (let i = 0; i + query.length <= text.length; i++)
+      if (c.compare(text.slice(i, i + query.length), query) === 0) return true;
+    return false;
+  }
+
+  /** Moves focus to the first control after (1) or before (-1) the feed. */
+  private leaveFeed(direction: 1 | -1): void {
+    const found = [
+      ...this.ownerDocument.querySelectorAll<HTMLElement>(
+        'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]',
+      ),
+    ].filter((el) => !this.contains(el) && el.tabIndex >= 0);
+    const side =
+      direction > 0
+        ? Node.DOCUMENT_POSITION_FOLLOWING
+        : Node.DOCUMENT_POSITION_PRECEDING;
+    const hits = found.filter((el) => this.compareDocumentPosition(el) & side);
+    (direction > 0 ? hits[0] : hits.at(-1))?.focus();
+  }
+
+  private readonly onMotion = (): void => {
+    this.requestUpdate();
+    this.send('motionchange', { reduced: this.reduced() });
+  };
+
+  private readonly onBeforePrint = (): void => {
+    this.printScroll = this.scrollOffset;
+    this.printing = true;
+    this.send('beforeprint', { mode: this.printMode });
+    this.requestUpdate();
+  };
+
+  private readonly onAfterPrint = (): void => {
+    if (!this.printing) return;
+    this.printing = false;
+    this.requestUpdate();
+    void this.updateComplete.then(() => {
+      this.setScroll(this.printScroll);
+      if (this.focusInside && this.focusKey !== undefined)
+        void this.focusItem(this.focusKey);
+      this.send('afterprint', { offset: this.printScroll });
+    });
+  };
+
+  /** Draws the printable markup at once, as `beforeprint` does. */
+  renderForPrint(): Promise<boolean> {
+    this.onBeforePrint();
+    return this.updateComplete;
+  }
+
+  /** Ends the printable view and brings the scroll position back. */
+  endPrint(): void {
+    this.onAfterPrint();
+  }
+
+  private printSpan(): { from: number; to: number; truncated: boolean } {
+    const total = this.totalItems;
+    const r = this.rangeOf();
+    let [from, to] =
+      this.printMode === 'visible'
+        ? [r.visibleStart, r.visibleEnd]
+        : this.printMode === 'custom-range' && this.printRange
+          ? this.printRange
+          : [0, total];
+    from = Math.max(0, Math.min(total, from));
+    to = Math.max(from, Math.min(total, to));
+    const cap = from + Math.max(1, this.printMaxItems);
+    return { from, to: Math.min(to, cap), truncated: to > cap };
+  }
+
+  private renderPrint(): TemplateResult | typeof nothing {
+    if (!this.printing) return nothing;
+    const { from, to, truncated } = this.printSpan();
+    const rows = Array.from({ length: to - from }, (_, k) => from + k);
+    const note = truncated
+      ? html`<p class="printnote">
+          ${this.t('printTruncated', { max: this.printMaxItems, total: this.totalItems })}
+        </p>`
+      : nothing;
+    if (this.layout === 'grid') {
+      const cols = Array.from({ length: this.columnCount }, (_, c) => c);
+      const head = rows.filter((r) => r < this.headerRows);
+      const body = rows.filter((r) => r >= this.headerRows);
+      const line = (r: number, tag: 'th' | 'td') =>
+        html`<tr>
+          ${cols.map((c) => (tag === 'th' ? html`<th scope="col">${this.renderCell?.(r, c) ?? `${r},${c}`}</th>` : html`<td>${this.renderCell?.(r, c) ?? `${r},${c}`}</td>`))}
+        </tr>`;
+      return html`<div class="printout" part="print">
+        <table>
+          <thead class="printhead">
+            ${head.map((r) => line(r, 'th'))}
+          </thead>
+          <tbody>
+            ${body.map((r) => line(r, 'td'))}
+          </tbody>
+        </table>
+        ${note}
+      </div>`;
+    }
+    if (this.role === 'grid')
+      return html`<div class="printout" part="print">
+        <table>
+          <tbody>
+            ${rows.map(
+              (i) =>
+                html`<tr data-print=${i}>
+                  <td>${this.content(i, false)}</td>
+                </tr>`,
+            )}
+          </tbody>
+        </table>
+        ${note}
+      </div>`;
+    return html`<div class="printout" part="print">
+      <ol start=${from + 1}>
+        ${rows.map((i) => html`<li data-print=${i}>${this.content(i, false)}</li>`)}
+      </ol>
+      ${note}
+    </div>`;
+  }
+
+  private allShown(): boolean {
+    return (
+      !this.fetchRange &&
+      this.totalItems <= this.renderAllThreshold &&
+      (this.virtualization === 'off' ||
+        (this.showAll && this.fallbackStrategy === 'render-all'))
+    );
+  }
+
+  private shownRange(): WarVirtualScrollerRange {
+    const r = this.rangeOf();
+    return this.allShown() ? { ...r, start: 0, end: this.totalItems } : r;
+  }
+
+  private readonly toggleAll = (): void => {
+    this.showAll = !this.showAll;
+    this.send('fallbackchange', {
+      strategy: this.fallbackStrategy,
+      showAll: this.showAll,
+    });
+    void this.updateComplete.then(() => {
+      if (this.focusInside && this.focusKey !== undefined)
+        void this.focusItem(this.focusKey);
+    });
+  };
+
+  private readonly onSearchInput = (event: Event): void => {
+    const query = (event.target as HTMLInputElement).value.trim();
+    const collator = new Intl.Collator(this.language, { sensitivity: 'base' });
+    let first = -1;
+    this.found = 0;
+    if (query)
+      for (let i = 0; i < this.totalItems; i++) {
+        const text =
+          this.getItemText?.(this.itemAt(i), i) ?? this.defaultText(i);
+        if (this.collated(collator, text, query)) {
+          this.found++;
+          if (first < 0) first = i;
+        }
+      }
+    if (first >= 0) {
+      this.activeIndex = first;
+      void this.scrollToIndex(first, 'center');
+    }
+    this.voice(this.t('searchResult', { count: this.found }), false, 0);
+    this.requestUpdate();
+  };
+
+  private renderFallback(): TemplateResult | typeof nothing {
+    const strategy = this.fallbackStrategy;
+    if (!strategy || this.fetchRange) return nothing;
+    const big = this.totalItems > this.renderAllThreshold;
+    return html`<div class="fallback" part="fallback">
+      ${
+        strategy === 'render-all'
+          ? html`<button
+                type="button"
+                class="fallbacktoggle"
+                aria-pressed=${String(this.allShown())}
+                aria-describedby=${big ? `${this.uid}-big` : nothing}
+                ?disabled=${big}
+                @click=${this.toggleAll}
+              >
+                ${this.t('showAll')}
+              </button>
+              ${
+                big
+                  ? html`<span id="${this.uid}-big"
+                      >${this.t('showAllTooLarge')}</span
+                    >`
+                  : nothing
+              }`
+          : nothing
+      }
+      ${
+        strategy === 'search-box' || big
+          ? html`<input
+                type="search"
+                class="fallbacksearch"
+                aria-label=${this.t('search')}
+                @input=${this.onSearchInput}
+              /><span class="fallbackcount" role="status"
+                >${this.found ? this.t('searchResult', { count: this.found }) : ''}</span
+              >`
+          : nothing
+      }
+    </div>`;
+  }
+
+  private renderFound(indices: number[]): TemplateResult | typeof nothing {
+    const total = this.totalItems;
+    if (
+      this.fallbackStrategy !== 'hidden-until-found' ||
+      this.fetchRange ||
+      total > this.renderAllThreshold
+    )
+      return nothing;
+    const mounted = new Set(indices);
+    const out: TemplateResult[] = [];
+    for (let i = 0; i < total; i++)
+      if (!mounted.has(i))
+        out.push(
+          html`<div
+            class="found"
+            hidden="until-found"
+            data-found=${i}
+            @beforematch=${() => this.onFound(i)}
+          >
+            ${this.getItemText?.(this.itemAt(i), i) ?? this.defaultText(i)}
+          </div>`,
+        );
+    return html`${out}`;
+  }
+
+  private onFound(index: number): void {
+    this.activeIndex = index;
+    this.send('fallbackchange', { strategy: 'hidden-until-found', index });
+    void this.scrollToIndex(index, 'center').then(() =>
+      this.focusItem(this.keyOf(index)),
+    );
+  }
+
+  private renderTrack(): TemplateResult | typeof nothing {
+    if (!this.customScrollbar) return nothing;
+    return html`<div
+      class="track"
+      part="scrollbar"
+      aria-hidden="true"
+      @pointerdown=${this.onTrack}
+    >
+      <div class="thumb"></div>
+    </div>`;
+  }
+
+  private readonly onTrack = (event: PointerEvent): void => {
+    const track = event.currentTarget as HTMLElement;
+    const box = track.getBoundingClientRect();
+    const move = (e: MouseEvent) => {
+      const ratio = Math.max(
+        0,
+        Math.min(1, (e.clientY - box.top) / Math.max(1, box.height)),
+      );
+      this.setScroll(
+        ratio * Math.max(0, this.getTotalSize() - this.viewportSize),
+      );
+    };
+    move(event);
+    const stop = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', stop);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', stop);
+  };
+
+  private a11yUpdated(changed: PropertyValues): void {
+    if (this.refocus >= 0) {
+      const at = this.refocus;
+      this.refocus = -1;
+      const el = this.renderRoot.querySelector<HTMLElement>(
+        `[data-index="${at}"]`,
+      );
+      if (el && (this.renderRoot as ShadowRoot).activeElement !== el)
+        el.focus({ preventScroll: true });
+    }
+    this.toggleAttribute(
+      'data-reduced-motion',
+      this.reduced() || this.placeholderAnimation === 'none',
+    );
+    this.toggleAttribute('data-custom-scrollbar', this.customScrollbar);
+    this.style.setProperty('--war-vs-target', `${this.minTargetSize}px`);
+    const thumb = this.renderRoot.querySelector<HTMLElement>('.thumb');
+    if (thumb) {
+      const total = Math.max(1, this.getTotalSize());
+      const view = this.viewportSize;
+      const size = Math.max(this.minTargetSize, (view / total) * view);
+      const room = Math.max(0, view - size);
+      const max = Math.max(1, total - view);
+      thumb.style.setProperty('height', `${Math.min(view, size)}px`);
+      thumb.style.setProperty(
+        'transform',
+        `translateY(${Math.min(1, this.scrollOffset / max) * room}px)`,
+      );
+    }
+    if (!this.didName) {
+      this.didName = true;
+      if (!this.accessibleName() && !this.labelledBy)
+        this.warn(
+          'no-accessible-name',
+          'the list has no accessible name; set label, labelled-by or aria-label',
+        );
+    }
+    if (changed.has('activeIndex')) {
+      const previous = changed.get('activeIndex') as number | undefined;
+      if (this.quiet) this.quiet = false;
+      else if (previous !== undefined && previous !== this.activeIndex)
+        this.send('activeindexchange', {
+          index: this.activeIndex,
+          previous,
+        });
+    }
+    if (changed.has('error') && this.error)
+      this.voice(this.t('loadError'), true, 0);
+    const total = this.totalItems;
+    const aria = this.ariaTotal();
+    if (this.lastAriaTotal === -1 && aria >= 0) {
+      this.send('totalcountresolved', { total: aria });
+      if (this.announce && !this.disableAnnouncements)
+        this.voice(
+          this.t('totalResolved', { total: aria }),
+          false,
+          this.announcementDebounceMs,
+        );
+    }
+    this.lastAriaTotal = aria;
+    if (this.focusAt >= total && total > 0) {
+      this.setFocus(total - 1);
+      if (this.focusInside) void this.focusItem(this.keyOf(total - 1));
+    }
+  }
+
+  private didName = false;
+
   private effectiveRole(): string {
     return this.selectionMode !== 'none' && this.role === 'list'
       ? 'listbox'
@@ -4965,9 +5844,9 @@ export class WarVirtualScroller extends WarKitElement {
     if (this.tree) return 'treeitem';
     if (kind === 'header') return 'presentation';
     if (kind === 'footer') return 'presentation';
-    return this.selectionMode !== 'none' && this.itemRole === 'listitem'
-      ? 'option'
-      : this.itemRole;
+    if (this.itemRole !== 'listitem') return this.itemRole;
+    if (this.role === 'feed') return 'article';
+    return this.selectionMode !== 'none' ? 'option' : this.itemRole;
   }
 
   private readonly onViewportClick = (event: MouseEvent): void => {
@@ -5103,7 +5982,12 @@ export class WarVirtualScroller extends WarKitElement {
   private renderStates(): TemplateResult | typeof nothing {
     const reason = this.emptyReason;
     if (reason)
-      return html`<div class="state" part="empty" role="status">
+      return html`<div
+        class="state"
+        part="empty"
+        role="status"
+        tabindex=${this.role === 'feed' ? '0' : nothing}
+      >
         ${
           this.renderEmpty?.({ reason }) ??
           (reason === 'filtered' ? 'No results' : 'No data')
@@ -5132,7 +6016,7 @@ export class WarVirtualScroller extends WarKitElement {
   protected override render(): TemplateResult {
     if (this.layout === 'grid') return this.renderGrid();
     this.rebuild();
-    const range = this.rangeOf();
+    const range = this.shownRange();
     const indices: number[] = [];
     for (let i = range.start; i < range.end; i++) indices.push(i);
     for (const pin of this.pinned(range)) indices.push(pin);
@@ -5143,17 +6027,31 @@ export class WarVirtualScroller extends WarKitElement {
         indices.splice(k, 1);
     const total = this.totalItems;
     if (!this.recycle) this.created = Math.max(this.created, indices.length);
+    const grid = this.role === 'grid' && this.itemRole === 'row';
+    if (this.pinFocusedItem === true && this.focusIndex >= 0)
+      this.refocus = this.focusIndex;
+    const tabRow =
+      this.focusModel === 'roving'
+        ? ([this.focusAt, this.activeIndex].find(
+            (i) => i >= 0 && indices.includes(i),
+          ) ??
+          indices.find((i) => i >= range.visibleStart) ??
+          -1)
+        : -1;
     const stats = `${indices.length} mounted · ${range.visibleStart}-${range.visibleEnd} visible · ${total} total`;
     return html`<div
         class="viewport"
         part="viewport"
-        tabindex="0"
+        tabindex=${tabRow >= 0 ? '-1' : '0'}
         role=${this.effectiveRole()}
         aria-multiselectable=${this.selectionMode === 'multiple' ? 'true' : nothing}
         ?data-swipeable=${!!this.swipeActions}
         ?data-reorderable=${this.reorderable}
-        aria-label=${this.label || nothing}
-        aria-rowcount=${this.role === 'grid' ? (this.totalKnown ? total : -1) : nothing}
+        aria-label=${this.accessibleName() || nothing}
+        aria-labelledby=${this.labelledBy || nothing}
+        aria-describedby=${this.describedIds() || nothing}
+        aria-busy=${this.busy() ? 'true' : nothing}
+        aria-rowcount=${this.role === 'grid' ? (this.ariaTotal() < 0 ? -1 : this.ariaTotal() + this.headerRowCount) : nothing}
         aria-activedescendant=${this.getActiveDescendantId() ?? nothing}
         @scroll=${this.onScroll}
         @keydown=${this.onKey}
@@ -5167,7 +6065,7 @@ export class WarVirtualScroller extends WarKitElement {
       >
         ${this.renderSticky()}
         ${this.debug ? html`<div class="debug" part="debug">${stats}</div>` : nothing}
-        <div class="sizer" part="sizer">
+        <div class="sizer" part="sizer" role="presentation">
           <div class="slot slot-header" part="header">
             <slot name="header"></slot>
           </div>
@@ -5176,7 +6074,10 @@ export class WarVirtualScroller extends WarKitElement {
           </div>
           ${repeat(
             indices,
-            (i) => this.slotFor(i, range),
+            (i) =>
+              this.pinFocusedItem === true && i === this.focusIndex
+                ? 'pin:focus'
+                : this.slotFor(i, range),
             (i) => {
               const fast = this.placeholders && this.scrolling;
               return html`<div
@@ -5196,28 +6097,47 @@ export class WarVirtualScroller extends WarKitElement {
                 data-level=${this.tree ? (this.rows?.[i]?.level ?? nothing) : nothing}
                 aria-level=${this.tree ? (this.rows?.[i]?.level ?? nothing) : nothing}
                 aria-expanded=${this.tree && this.rows?.[i]?.hasChildren ? String(!!this.rows[i]?.expanded) : nothing}
-                aria-busy=${this.loadingNodes.has(this.rows?.[i]?.key) ? 'true' : nothing}
-                aria-setsize=${this.totalKnown ? total : -1}
-                aria-posinset=${i + 1}
-                tabindex=${this.focusModel === 'roving' && this.focusAt === i ? '0' : '-1'}
+                aria-busy=${this.loadingNodes.has(this.rows?.[i]?.key) || this.unloaded(i) ? 'true' : nothing}
+                aria-setsize=${grid ? nothing : this.ariaTotal()}
+                aria-posinset=${grid ? nothing : i + this.indexBase}
+                aria-rowindex=${grid ? i + this.indexBase + this.headerRowCount : nothing}
+                aria-labelledby=${this.role === 'feed' ? (this.getArticleLabelId?.(i) ?? nothing) : nothing}
+                aria-describedby=${this.role === 'feed' ? (this.getArticleDescriptionId?.(i) ?? nothing) : nothing}
+                aria-label=${this.unloaded(i) && !this.skeleton ? this.t('loadingItem', { index: i + this.indexBase }) : nothing}
+                tabindex=${tabRow === i || (this.role === 'feed' && this.focusModel !== 'roving' && this.focusAt === i) ? '0' : '-1'}
                 ?data-active=${i === this.activeIndex}
                 ?data-placeholder=${fast || this.unloaded(i)}
                 ?data-skeleton=${this.skeleton && this.unloaded(i)}
-                aria-hidden=${this.skeleton && this.unloaded(i) ? 'true' : nothing}
+                aria-hidden=${this.skeleton && this.unloaded(i) && this.focusAt !== i ? 'true' : nothing}
                 ?data-error=${this.fetchRange && this.src.statusOf(i) === 'error'}
               >
                 ${this.showCheckboxes && this.selectionMode !== 'none' && (this.rows?.[i]?.kind ?? 'item') === 'item' ? html`<span class="check" part="checkbox" aria-hidden="true" ?data-checked=${this.isSelected(this.keyOf(i))}></span>` : nothing}
-                ${this.content(i, fast)}${this.renderSwipe(i)}
+                ${grid ? html`<div role="gridcell" class="gridcell">${this.content(i, fast)}</div>` : this.content(i, fast)}${this.renderSwipe(i)}
               </div>`;
             },
           )}
-          ${this.renderDragLayer()}
+          ${this.renderFound(indices)}${this.renderDragLayer()}
         </div>
         ${this.renderBottomPin()}
       </div>
-      ${this.renderSelectAll()} ${this.renderRefresh()} ${this.renderRail()}
-      ${this.renderJump('top')} ${this.renderJump('bottom')}
-      ${this.renderStates()}
+      ${this.renderFallback()}${this.renderTrack()}
+      <div
+        class="srlive"
+        data-live="polite"
+        aria-live="polite"
+        aria-atomic="true"
+      ></div>
+      <div
+        class="srlive"
+        data-live="assertive"
+        role="alert"
+        aria-live="assertive"
+        aria-atomic="true"
+      ></div>
+      ${this.showKeyboardHint ? html`<div id="${this.uid}-hint" class=${this.keyboardHintVisible ? 'hint' : 'srlive'} part="hint">${this.t('keyboardHint')}</div>` : nothing}
+      ${this.renderPrint()} ${this.renderSelectAll()} ${this.renderRefresh()}
+      ${this.renderRail()} ${this.renderJump('top')}
+      ${this.renderJump('bottom')} ${this.renderStates()}
       ${
         this.followOutput !== 'off' && this.unread > 0
           ? html`<button

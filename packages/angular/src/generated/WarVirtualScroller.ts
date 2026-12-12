@@ -83,7 +83,7 @@ type NativeElement = HTMLElement & {
   scrollMarginStart?: number;
   scrollPaddingInline?: number | null;
   respectReducedMotion?: boolean;
-  reducedMotion?: boolean | null;
+  reducedMotion?: boolean | 'system' | 'always' | 'never' | null;
   scrollDuration?: number;
   scrollEasing?: WarVirtualScrollerEasing;
   interruptOnUserInput?: boolean;
@@ -244,7 +244,7 @@ type NativeElement = HTMLElement & {
   foldDiacritics?: boolean;
   reorderable?: boolean;
   dragThreshold?: number;
-  grabKey?: 'space' | 'ctrl-arrow';
+  grabKey?: 'space' | 'ctrl-arrow' | 'alt-arrow';
   dragGroup?: string;
   acceptDrop?:
     | ((drop: {
@@ -269,6 +269,45 @@ type NativeElement = HTMLElement & {
   pullToRefresh?: boolean;
   pullThreshold?: number;
   onRefresh?: (() => Promise<unknown>) | null;
+  indexBase?: number;
+  totalCountMode?: 'known' | 'unknown' | 'estimated';
+  headerRowCount?: number;
+  getArticleLabelId?: ((index: number) => string | undefined) | null;
+  getArticleDescriptionId?: ((index: number) => string | undefined) | null;
+  focusMode?: 'roving' | 'activedescendant' | null;
+  defaultActiveIndex?: number;
+  wrapNavigation?: boolean;
+  pinFocusedItem?: boolean | null;
+  focusRecoveryStrategy?: 'next' | 'previous' | 'container' | null;
+  announcementDebounceMs?: number;
+  disableAnnouncements?: boolean;
+  announcePosition?: 'off' | 'on-settle' | 'on-focus-jump';
+  positionShortcut?: string | null;
+  positionSettleMs?: number;
+  labelledBy?: string;
+  describedBy?: string;
+  showKeyboardHint?: boolean;
+  keyboardHintVisible?: boolean;
+  onTypeaheadSearch?:
+    | ((query: string, from: number) => number | null | Promise<number | null>)
+    | null;
+  typeaheadMatchMode?: 'startsWith' | 'includes' | null;
+  cellInteractionMode?: 'enter' | 'none';
+  scrollAlignment?: 'nearest' | 'center' | 'start';
+  stickyHeaderHeight?: number;
+  stickyFooterHeight?: number;
+  placeholderAnimation?: 'auto' | 'none';
+  virtualization?: 'auto' | 'off';
+  renderAllThreshold?: number;
+  fallbackStrategy?: 'render-all' | 'hidden-until-found' | 'search-box' | null;
+  showAll?: boolean;
+  printMode?: 'full' | 'visible' | 'custom-range';
+  printMaxItems?: number;
+  printRange?: [number, number] | null;
+  minTargetSize?: number;
+  customScrollbar?: boolean;
+  selectionIndicator?: 'background' | 'checkmark' | 'both';
+  reorderKeyboardShortcut?: 'space' | 'ctrl-arrow' | 'alt-arrow' | null;
   activeCell?: [number, number];
   label?: string;
   locale?: string;
@@ -396,7 +435,9 @@ export class WarVirtualScroller {
   readonly scrollMarginStart = input<number>();
   readonly scrollPaddingInline = input<number | null>();
   readonly respectReducedMotion = input<boolean>();
-  readonly reducedMotion = input<boolean | null>();
+  readonly reducedMotion = input<
+    boolean | 'system' | 'always' | 'never' | null
+  >();
   readonly scrollDuration = input<number>();
   readonly scrollEasing = input<WarVirtualScrollerEasing>();
   readonly interruptOnUserInput = input<boolean>();
@@ -579,7 +620,7 @@ export class WarVirtualScroller {
   readonly foldDiacritics = input<boolean>();
   readonly reorderable = input<boolean>();
   readonly dragThreshold = input<number>();
-  readonly grabKey = input<'space' | 'ctrl-arrow'>();
+  readonly grabKey = input<'space' | 'ctrl-arrow' | 'alt-arrow'>();
   readonly dragGroup = input<string>();
   readonly acceptDrop = input<
     | ((drop: {
@@ -605,6 +646,56 @@ export class WarVirtualScroller {
   readonly pullToRefresh = input<boolean>();
   readonly pullThreshold = input<number>();
   readonly onRefresh = input<(() => Promise<unknown>) | null>();
+  readonly indexBase = input<number>();
+  readonly totalCountMode = input<'known' | 'unknown' | 'estimated'>();
+  readonly headerRowCount = input<number>();
+  readonly getArticleLabelId = input<
+    ((index: number) => string | undefined) | null
+  >();
+  readonly getArticleDescriptionId = input<
+    ((index: number) => string | undefined) | null
+  >();
+  readonly focusMode = input<'roving' | 'activedescendant' | null>();
+  readonly defaultActiveIndex = input<number>();
+  readonly wrapNavigation = input<boolean>();
+  readonly pinFocusedItem = input<boolean | null>();
+  readonly focusRecoveryStrategy = input<
+    'next' | 'previous' | 'container' | null
+  >();
+  readonly announcementDebounceMs = input<number>();
+  readonly disableAnnouncements = input<boolean>();
+  readonly announcePosition = input<'off' | 'on-settle' | 'on-focus-jump'>();
+  readonly positionShortcut = input<string | null>();
+  readonly positionSettleMs = input<number>();
+  readonly labelledBy = input<string>();
+  readonly describedBy = input<string>();
+  readonly showKeyboardHint = input<boolean>();
+  readonly keyboardHintVisible = input<boolean>();
+  readonly onTypeaheadSearch = input<
+    | ((query: string, from: number) => number | null | Promise<number | null>)
+    | null
+  >();
+  readonly typeaheadMatchMode = input<'startsWith' | 'includes' | null>();
+  readonly cellInteractionMode = input<'enter' | 'none'>();
+  readonly scrollAlignment = input<'nearest' | 'center' | 'start'>();
+  readonly stickyHeaderHeight = input<number>();
+  readonly stickyFooterHeight = input<number>();
+  readonly placeholderAnimation = input<'auto' | 'none'>();
+  readonly virtualization = input<'auto' | 'off'>();
+  readonly renderAllThreshold = input<number>();
+  readonly fallbackStrategy = input<
+    'render-all' | 'hidden-until-found' | 'search-box' | null
+  >();
+  readonly showAll = input<boolean>();
+  readonly printMode = input<'full' | 'visible' | 'custom-range'>();
+  readonly printMaxItems = input<number>();
+  readonly printRange = input<[number, number] | null>();
+  readonly minTargetSize = input<number>();
+  readonly customScrollbar = input<boolean>();
+  readonly selectionIndicator = input<'background' | 'checkmark' | 'both'>();
+  readonly reorderKeyboardShortcut = input<
+    'space' | 'ctrl-arrow' | 'alt-arrow' | null
+  >();
   readonly activeCell = input<[number, number]>();
   readonly label = input<string>();
   readonly locale = input<string>();
@@ -1114,6 +1205,103 @@ export class WarVirtualScroller {
       if (pullThreshold !== undefined) control.pullThreshold = pullThreshold;
       const onRefresh = this.onRefresh();
       if (onRefresh !== undefined) control.onRefresh = onRefresh;
+      const indexBase = this.indexBase();
+      if (indexBase !== undefined) control.indexBase = indexBase;
+      const totalCountMode = this.totalCountMode();
+      if (totalCountMode !== undefined) control.totalCountMode = totalCountMode;
+      const headerRowCount = this.headerRowCount();
+      if (headerRowCount !== undefined) control.headerRowCount = headerRowCount;
+      const getArticleLabelId = this.getArticleLabelId();
+      if (getArticleLabelId !== undefined)
+        control.getArticleLabelId = getArticleLabelId;
+      const getArticleDescriptionId = this.getArticleDescriptionId();
+      if (getArticleDescriptionId !== undefined)
+        control.getArticleDescriptionId = getArticleDescriptionId;
+      const focusMode = this.focusMode();
+      if (focusMode !== undefined) control.focusMode = focusMode;
+      const defaultActiveIndex = this.defaultActiveIndex();
+      if (defaultActiveIndex !== undefined)
+        control.defaultActiveIndex = defaultActiveIndex;
+      const wrapNavigation = this.wrapNavigation();
+      if (wrapNavigation !== undefined) control.wrapNavigation = wrapNavigation;
+      const pinFocusedItem = this.pinFocusedItem();
+      if (pinFocusedItem !== undefined) control.pinFocusedItem = pinFocusedItem;
+      const focusRecoveryStrategy = this.focusRecoveryStrategy();
+      if (focusRecoveryStrategy !== undefined)
+        control.focusRecoveryStrategy = focusRecoveryStrategy;
+      const announcementDebounceMs = this.announcementDebounceMs();
+      if (announcementDebounceMs !== undefined)
+        control.announcementDebounceMs = announcementDebounceMs;
+      const disableAnnouncements = this.disableAnnouncements();
+      if (disableAnnouncements !== undefined)
+        control.disableAnnouncements = disableAnnouncements;
+      const announcePosition = this.announcePosition();
+      if (announcePosition !== undefined)
+        control.announcePosition = announcePosition;
+      const positionShortcut = this.positionShortcut();
+      if (positionShortcut !== undefined)
+        control.positionShortcut = positionShortcut;
+      const positionSettleMs = this.positionSettleMs();
+      if (positionSettleMs !== undefined)
+        control.positionSettleMs = positionSettleMs;
+      const labelledBy = this.labelledBy();
+      if (labelledBy !== undefined) control.labelledBy = labelledBy;
+      const describedBy = this.describedBy();
+      if (describedBy !== undefined) control.describedBy = describedBy;
+      const showKeyboardHint = this.showKeyboardHint();
+      if (showKeyboardHint !== undefined)
+        control.showKeyboardHint = showKeyboardHint;
+      const keyboardHintVisible = this.keyboardHintVisible();
+      if (keyboardHintVisible !== undefined)
+        control.keyboardHintVisible = keyboardHintVisible;
+      const onTypeaheadSearch = this.onTypeaheadSearch();
+      if (onTypeaheadSearch !== undefined)
+        control.onTypeaheadSearch = onTypeaheadSearch;
+      const typeaheadMatchMode = this.typeaheadMatchMode();
+      if (typeaheadMatchMode !== undefined)
+        control.typeaheadMatchMode = typeaheadMatchMode;
+      const cellInteractionMode = this.cellInteractionMode();
+      if (cellInteractionMode !== undefined)
+        control.cellInteractionMode = cellInteractionMode;
+      const scrollAlignment = this.scrollAlignment();
+      if (scrollAlignment !== undefined)
+        control.scrollAlignment = scrollAlignment;
+      const stickyHeaderHeight = this.stickyHeaderHeight();
+      if (stickyHeaderHeight !== undefined)
+        control.stickyHeaderHeight = stickyHeaderHeight;
+      const stickyFooterHeight = this.stickyFooterHeight();
+      if (stickyFooterHeight !== undefined)
+        control.stickyFooterHeight = stickyFooterHeight;
+      const placeholderAnimation = this.placeholderAnimation();
+      if (placeholderAnimation !== undefined)
+        control.placeholderAnimation = placeholderAnimation;
+      const virtualization = this.virtualization();
+      if (virtualization !== undefined) control.virtualization = virtualization;
+      const renderAllThreshold = this.renderAllThreshold();
+      if (renderAllThreshold !== undefined)
+        control.renderAllThreshold = renderAllThreshold;
+      const fallbackStrategy = this.fallbackStrategy();
+      if (fallbackStrategy !== undefined)
+        control.fallbackStrategy = fallbackStrategy;
+      const showAll = this.showAll();
+      if (showAll !== undefined) control.showAll = showAll;
+      const printMode = this.printMode();
+      if (printMode !== undefined) control.printMode = printMode;
+      const printMaxItems = this.printMaxItems();
+      if (printMaxItems !== undefined) control.printMaxItems = printMaxItems;
+      const printRange = this.printRange();
+      if (printRange !== undefined) control.printRange = printRange;
+      const minTargetSize = this.minTargetSize();
+      if (minTargetSize !== undefined) control.minTargetSize = minTargetSize;
+      const customScrollbar = this.customScrollbar();
+      if (customScrollbar !== undefined)
+        control.customScrollbar = customScrollbar;
+      const selectionIndicator = this.selectionIndicator();
+      if (selectionIndicator !== undefined)
+        control.selectionIndicator = selectionIndicator;
+      const reorderKeyboardShortcut = this.reorderKeyboardShortcut();
+      if (reorderKeyboardShortcut !== undefined)
+        control.reorderKeyboardShortcut = reorderKeyboardShortcut;
       const activeCell = this.activeCell();
       if (activeCell !== undefined) control.activeCell = activeCell;
       const label = this.label();

@@ -83,7 +83,7 @@ type NativeElement = HTMLElement & {
   scrollMarginStart?: number;
   scrollPaddingInline?: number | null;
   respectReducedMotion?: boolean;
-  reducedMotion?: boolean | null;
+  reducedMotion?: boolean | 'system' | 'always' | 'never' | null;
   scrollDuration?: number;
   scrollEasing?: WarVirtualScrollerEasing;
   interruptOnUserInput?: boolean;
@@ -244,7 +244,7 @@ type NativeElement = HTMLElement & {
   foldDiacritics?: boolean;
   reorderable?: boolean;
   dragThreshold?: number;
-  grabKey?: 'space' | 'ctrl-arrow';
+  grabKey?: 'space' | 'ctrl-arrow' | 'alt-arrow';
   dragGroup?: string;
   acceptDrop?:
     | ((drop: {
@@ -269,6 +269,45 @@ type NativeElement = HTMLElement & {
   pullToRefresh?: boolean;
   pullThreshold?: number;
   onRefresh?: (() => Promise<unknown>) | null;
+  indexBase?: number;
+  totalCountMode?: 'known' | 'unknown' | 'estimated';
+  headerRowCount?: number;
+  getArticleLabelId?: ((index: number) => string | undefined) | null;
+  getArticleDescriptionId?: ((index: number) => string | undefined) | null;
+  focusMode?: 'roving' | 'activedescendant' | null;
+  defaultActiveIndex?: number;
+  wrapNavigation?: boolean;
+  pinFocusedItem?: boolean | null;
+  focusRecoveryStrategy?: 'next' | 'previous' | 'container' | null;
+  announcementDebounceMs?: number;
+  disableAnnouncements?: boolean;
+  announcePosition?: 'off' | 'on-settle' | 'on-focus-jump';
+  positionShortcut?: string | null;
+  positionSettleMs?: number;
+  labelledBy?: string;
+  describedBy?: string;
+  showKeyboardHint?: boolean;
+  keyboardHintVisible?: boolean;
+  onTypeaheadSearch?:
+    | ((query: string, from: number) => number | null | Promise<number | null>)
+    | null;
+  typeaheadMatchMode?: 'startsWith' | 'includes' | null;
+  cellInteractionMode?: 'enter' | 'none';
+  scrollAlignment?: 'nearest' | 'center' | 'start';
+  stickyHeaderHeight?: number;
+  stickyFooterHeight?: number;
+  placeholderAnimation?: 'auto' | 'none';
+  virtualization?: 'auto' | 'off';
+  renderAllThreshold?: number;
+  fallbackStrategy?: 'render-all' | 'hidden-until-found' | 'search-box' | null;
+  showAll?: boolean;
+  printMode?: 'full' | 'visible' | 'custom-range';
+  printMaxItems?: number;
+  printRange?: [number, number] | null;
+  minTargetSize?: number;
+  customScrollbar?: boolean;
+  selectionIndicator?: 'background' | 'checkmark' | 'both';
+  reorderKeyboardShortcut?: 'space' | 'ctrl-arrow' | 'alt-arrow' | null;
   activeCell?: [number, number];
   label?: string;
   locale?: string;
@@ -514,6 +553,43 @@ export interface WarVirtualScrollerProps extends Omit<
   | 'pullToRefresh'
   | 'pullThreshold'
   | 'onRefresh'
+  | 'indexBase'
+  | 'totalCountMode'
+  | 'headerRowCount'
+  | 'getArticleLabelId'
+  | 'getArticleDescriptionId'
+  | 'focusMode'
+  | 'defaultActiveIndex'
+  | 'wrapNavigation'
+  | 'pinFocusedItem'
+  | 'focusRecoveryStrategy'
+  | 'announcementDebounceMs'
+  | 'disableAnnouncements'
+  | 'announcePosition'
+  | 'positionShortcut'
+  | 'positionSettleMs'
+  | 'labelledBy'
+  | 'describedBy'
+  | 'showKeyboardHint'
+  | 'keyboardHintVisible'
+  | 'onTypeaheadSearch'
+  | 'typeaheadMatchMode'
+  | 'cellInteractionMode'
+  | 'scrollAlignment'
+  | 'stickyHeaderHeight'
+  | 'stickyFooterHeight'
+  | 'placeholderAnimation'
+  | 'virtualization'
+  | 'renderAllThreshold'
+  | 'fallbackStrategy'
+  | 'showAll'
+  | 'printMode'
+  | 'printMaxItems'
+  | 'printRange'
+  | 'minTargetSize'
+  | 'customScrollbar'
+  | 'selectionIndicator'
+  | 'reorderKeyboardShortcut'
   | 'activeCell'
   | 'label'
   | 'locale'
@@ -621,7 +697,7 @@ export interface WarVirtualScrollerProps extends Omit<
   scrollMarginStart?: number;
   scrollPaddingInline?: number | null;
   respectReducedMotion?: boolean;
-  reducedMotion?: boolean | null;
+  reducedMotion?: boolean | 'system' | 'always' | 'never' | null;
   scrollDuration?: number;
   scrollEasing?: WarVirtualScrollerEasing;
   interruptOnUserInput?: boolean;
@@ -782,7 +858,7 @@ export interface WarVirtualScrollerProps extends Omit<
   foldDiacritics?: boolean;
   reorderable?: boolean;
   dragThreshold?: number;
-  grabKey?: 'space' | 'ctrl-arrow';
+  grabKey?: 'space' | 'ctrl-arrow' | 'alt-arrow';
   dragGroup?: string;
   acceptDrop?:
     | ((drop: {
@@ -807,6 +883,45 @@ export interface WarVirtualScrollerProps extends Omit<
   pullToRefresh?: boolean;
   pullThreshold?: number;
   onRefresh?: (() => Promise<unknown>) | null;
+  indexBase?: number;
+  totalCountMode?: 'known' | 'unknown' | 'estimated';
+  headerRowCount?: number;
+  getArticleLabelId?: ((index: number) => string | undefined) | null;
+  getArticleDescriptionId?: ((index: number) => string | undefined) | null;
+  focusMode?: 'roving' | 'activedescendant' | null;
+  defaultActiveIndex?: number;
+  wrapNavigation?: boolean;
+  pinFocusedItem?: boolean | null;
+  focusRecoveryStrategy?: 'next' | 'previous' | 'container' | null;
+  announcementDebounceMs?: number;
+  disableAnnouncements?: boolean;
+  announcePosition?: 'off' | 'on-settle' | 'on-focus-jump';
+  positionShortcut?: string | null;
+  positionSettleMs?: number;
+  labelledBy?: string;
+  describedBy?: string;
+  showKeyboardHint?: boolean;
+  keyboardHintVisible?: boolean;
+  onTypeaheadSearch?:
+    | ((query: string, from: number) => number | null | Promise<number | null>)
+    | null;
+  typeaheadMatchMode?: 'startsWith' | 'includes' | null;
+  cellInteractionMode?: 'enter' | 'none';
+  scrollAlignment?: 'nearest' | 'center' | 'start';
+  stickyHeaderHeight?: number;
+  stickyFooterHeight?: number;
+  placeholderAnimation?: 'auto' | 'none';
+  virtualization?: 'auto' | 'off';
+  renderAllThreshold?: number;
+  fallbackStrategy?: 'render-all' | 'hidden-until-found' | 'search-box' | null;
+  showAll?: boolean;
+  printMode?: 'full' | 'visible' | 'custom-range';
+  printMaxItems?: number;
+  printRange?: [number, number] | null;
+  minTargetSize?: number;
+  customScrollbar?: boolean;
+  selectionIndicator?: 'background' | 'checkmark' | 'both';
+  reorderKeyboardShortcut?: 'space' | 'ctrl-arrow' | 'alt-arrow' | null;
   activeCell?: [number, number];
   label?: string;
   locale?: string;
@@ -1058,6 +1173,43 @@ export const WarVirtualScroller = forwardRef<
     pullToRefresh,
     pullThreshold,
     onRefresh,
+    indexBase,
+    totalCountMode,
+    headerRowCount,
+    getArticleLabelId,
+    getArticleDescriptionId,
+    focusMode,
+    defaultActiveIndex,
+    wrapNavigation,
+    pinFocusedItem,
+    focusRecoveryStrategy,
+    announcementDebounceMs,
+    disableAnnouncements,
+    announcePosition,
+    positionShortcut,
+    positionSettleMs,
+    labelledBy,
+    describedBy,
+    showKeyboardHint,
+    keyboardHintVisible,
+    onTypeaheadSearch,
+    typeaheadMatchMode,
+    cellInteractionMode,
+    scrollAlignment,
+    stickyHeaderHeight,
+    stickyFooterHeight,
+    placeholderAnimation,
+    virtualization,
+    renderAllThreshold,
+    fallbackStrategy,
+    showAll,
+    printMode,
+    printMaxItems,
+    printRange,
+    minTargetSize,
+    customScrollbar,
+    selectionIndicator,
+    reorderKeyboardShortcut,
     activeCell,
     label,
     locale,
@@ -1357,6 +1509,64 @@ export const WarVirtualScroller = forwardRef<
     if (pullToRefresh !== undefined) node.pullToRefresh = pullToRefresh;
     if (pullThreshold !== undefined) node.pullThreshold = pullThreshold;
     if (onRefresh !== undefined) node.onRefresh = onRefresh;
+    if (indexBase !== undefined) node.indexBase = indexBase;
+    if (totalCountMode !== undefined) node.totalCountMode = totalCountMode;
+    if (headerRowCount !== undefined) node.headerRowCount = headerRowCount;
+    if (getArticleLabelId !== undefined)
+      node.getArticleLabelId = getArticleLabelId;
+    if (getArticleDescriptionId !== undefined)
+      node.getArticleDescriptionId = getArticleDescriptionId;
+    if (focusMode !== undefined) node.focusMode = focusMode;
+    if (defaultActiveIndex !== undefined)
+      node.defaultActiveIndex = defaultActiveIndex;
+    if (wrapNavigation !== undefined) node.wrapNavigation = wrapNavigation;
+    if (pinFocusedItem !== undefined) node.pinFocusedItem = pinFocusedItem;
+    if (focusRecoveryStrategy !== undefined)
+      node.focusRecoveryStrategy = focusRecoveryStrategy;
+    if (announcementDebounceMs !== undefined)
+      node.announcementDebounceMs = announcementDebounceMs;
+    if (disableAnnouncements !== undefined)
+      node.disableAnnouncements = disableAnnouncements;
+    if (announcePosition !== undefined)
+      node.announcePosition = announcePosition;
+    if (positionShortcut !== undefined)
+      node.positionShortcut = positionShortcut;
+    if (positionSettleMs !== undefined)
+      node.positionSettleMs = positionSettleMs;
+    if (labelledBy !== undefined) node.labelledBy = labelledBy;
+    if (describedBy !== undefined) node.describedBy = describedBy;
+    if (showKeyboardHint !== undefined)
+      node.showKeyboardHint = showKeyboardHint;
+    if (keyboardHintVisible !== undefined)
+      node.keyboardHintVisible = keyboardHintVisible;
+    if (onTypeaheadSearch !== undefined)
+      node.onTypeaheadSearch = onTypeaheadSearch;
+    if (typeaheadMatchMode !== undefined)
+      node.typeaheadMatchMode = typeaheadMatchMode;
+    if (cellInteractionMode !== undefined)
+      node.cellInteractionMode = cellInteractionMode;
+    if (scrollAlignment !== undefined) node.scrollAlignment = scrollAlignment;
+    if (stickyHeaderHeight !== undefined)
+      node.stickyHeaderHeight = stickyHeaderHeight;
+    if (stickyFooterHeight !== undefined)
+      node.stickyFooterHeight = stickyFooterHeight;
+    if (placeholderAnimation !== undefined)
+      node.placeholderAnimation = placeholderAnimation;
+    if (virtualization !== undefined) node.virtualization = virtualization;
+    if (renderAllThreshold !== undefined)
+      node.renderAllThreshold = renderAllThreshold;
+    if (fallbackStrategy !== undefined)
+      node.fallbackStrategy = fallbackStrategy;
+    if (showAll !== undefined) node.showAll = showAll;
+    if (printMode !== undefined) node.printMode = printMode;
+    if (printMaxItems !== undefined) node.printMaxItems = printMaxItems;
+    if (printRange !== undefined) node.printRange = printRange;
+    if (minTargetSize !== undefined) node.minTargetSize = minTargetSize;
+    if (customScrollbar !== undefined) node.customScrollbar = customScrollbar;
+    if (selectionIndicator !== undefined)
+      node.selectionIndicator = selectionIndicator;
+    if (reorderKeyboardShortcut !== undefined)
+      node.reorderKeyboardShortcut = reorderKeyboardShortcut;
     if (activeCell !== undefined) node.activeCell = activeCell;
     if (label !== undefined) node.label = label;
     if (locale !== undefined) node.locale = locale;

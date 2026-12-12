@@ -219,6 +219,43 @@ public partial class WarVirtualScroller : IAsyncDisposable
     [Parameter] public bool? PullToRefresh { get; set; }
     [Parameter] public double? PullThreshold { get; set; }
     [Parameter] public JsonElement? OnRefresh { get; set; }
+    [Parameter] public double? IndexBase { get; set; }
+    [Parameter] public string? TotalCountMode { get; set; }
+    [Parameter] public double? HeaderRowCount { get; set; }
+    [Parameter] public JsonElement? GetArticleLabelId { get; set; }
+    [Parameter] public JsonElement? GetArticleDescriptionId { get; set; }
+    [Parameter] public JsonElement? FocusMode { get; set; }
+    [Parameter] public double? DefaultActiveIndex { get; set; }
+    [Parameter] public bool? WrapNavigation { get; set; }
+    [Parameter] public JsonElement? PinFocusedItem { get; set; }
+    [Parameter] public JsonElement? FocusRecoveryStrategy { get; set; }
+    [Parameter] public double? AnnouncementDebounceMs { get; set; }
+    [Parameter] public bool? DisableAnnouncements { get; set; }
+    [Parameter] public string? AnnouncePosition { get; set; }
+    [Parameter] public JsonElement? PositionShortcut { get; set; }
+    [Parameter] public double? PositionSettleMs { get; set; }
+    [Parameter] public string? LabelledBy { get; set; }
+    [Parameter] public string? DescribedBy { get; set; }
+    [Parameter] public bool? ShowKeyboardHint { get; set; }
+    [Parameter] public bool? KeyboardHintVisible { get; set; }
+    [Parameter] public JsonElement? OnTypeaheadSearch { get; set; }
+    [Parameter] public JsonElement? TypeaheadMatchMode { get; set; }
+    [Parameter] public string? CellInteractionMode { get; set; }
+    [Parameter] public string? ScrollAlignment { get; set; }
+    [Parameter] public double? StickyHeaderHeight { get; set; }
+    [Parameter] public double? StickyFooterHeight { get; set; }
+    [Parameter] public string? PlaceholderAnimation { get; set; }
+    [Parameter] public string? Virtualization { get; set; }
+    [Parameter] public double? RenderAllThreshold { get; set; }
+    [Parameter] public JsonElement? FallbackStrategy { get; set; }
+    [Parameter] public bool? ShowAll { get; set; }
+    [Parameter] public string? PrintMode { get; set; }
+    [Parameter] public double? PrintMaxItems { get; set; }
+    [Parameter] public JsonElement? PrintRange { get; set; }
+    [Parameter] public double? MinTargetSize { get; set; }
+    [Parameter] public bool? CustomScrollbar { get; set; }
+    [Parameter] public string? SelectionIndicator { get; set; }
+    [Parameter] public JsonElement? ReorderKeyboardShortcut { get; set; }
     [Parameter] public JsonElement? ActiveCell { get; set; }
     [Parameter] public string? Label { get; set; }
     [Parameter] public string? Locale { get; set; }
@@ -412,6 +449,32 @@ public partial class WarVirtualScroller : IAsyncDisposable
         ["swipe-mouse"] = SwipeMouse,
         ["pull-to-refresh"] = PullToRefresh,
         ["pull-threshold"] = PullThreshold,
+        ["index-base"] = IndexBase,
+        ["total-count-mode"] = TotalCountMode,
+        ["header-row-count"] = HeaderRowCount,
+        ["default-active-index"] = DefaultActiveIndex,
+        ["wrap-navigation"] = WrapNavigation,
+        ["announcement-debounce-ms"] = AnnouncementDebounceMs,
+        ["disable-announcements"] = DisableAnnouncements,
+        ["announce-position"] = AnnouncePosition,
+        ["position-settle-ms"] = PositionSettleMs,
+        ["labelled-by"] = LabelledBy,
+        ["described-by"] = DescribedBy,
+        ["show-keyboard-hint"] = ShowKeyboardHint,
+        ["keyboard-hint-visible"] = KeyboardHintVisible,
+        ["cell-interaction-mode"] = CellInteractionMode,
+        ["scroll-alignment"] = ScrollAlignment,
+        ["sticky-header-height"] = StickyHeaderHeight,
+        ["sticky-footer-height"] = StickyFooterHeight,
+        ["placeholder-animation"] = PlaceholderAnimation,
+        ["virtualization"] = Virtualization,
+        ["render-all-threshold"] = RenderAllThreshold,
+        ["show-all"] = ShowAll,
+        ["print-mode"] = PrintMode,
+        ["print-max-items"] = PrintMaxItems,
+        ["min-target-size"] = MinTargetSize,
+        ["custom-scrollbar"] = CustomScrollbar,
+        ["selection-indicator"] = SelectionIndicator,
         ["label"] = Label,
         ["locale"] = Locale,
         ["calendar"] = Calendar,
@@ -661,6 +724,43 @@ public partial class WarVirtualScroller : IAsyncDisposable
             ["pullToRefresh"] = PullToRefresh,
             ["pullThreshold"] = PullThreshold,
             ["onRefresh"] = OnRefresh,
+            ["indexBase"] = IndexBase,
+            ["totalCountMode"] = TotalCountMode,
+            ["headerRowCount"] = HeaderRowCount,
+            ["getArticleLabelId"] = GetArticleLabelId,
+            ["getArticleDescriptionId"] = GetArticleDescriptionId,
+            ["focusMode"] = FocusMode,
+            ["defaultActiveIndex"] = DefaultActiveIndex,
+            ["wrapNavigation"] = WrapNavigation,
+            ["pinFocusedItem"] = PinFocusedItem,
+            ["focusRecoveryStrategy"] = FocusRecoveryStrategy,
+            ["announcementDebounceMs"] = AnnouncementDebounceMs,
+            ["disableAnnouncements"] = DisableAnnouncements,
+            ["announcePosition"] = AnnouncePosition,
+            ["positionShortcut"] = PositionShortcut,
+            ["positionSettleMs"] = PositionSettleMs,
+            ["labelledBy"] = LabelledBy,
+            ["describedBy"] = DescribedBy,
+            ["showKeyboardHint"] = ShowKeyboardHint,
+            ["keyboardHintVisible"] = KeyboardHintVisible,
+            ["onTypeaheadSearch"] = OnTypeaheadSearch,
+            ["typeaheadMatchMode"] = TypeaheadMatchMode,
+            ["cellInteractionMode"] = CellInteractionMode,
+            ["scrollAlignment"] = ScrollAlignment,
+            ["stickyHeaderHeight"] = StickyHeaderHeight,
+            ["stickyFooterHeight"] = StickyFooterHeight,
+            ["placeholderAnimation"] = PlaceholderAnimation,
+            ["virtualization"] = Virtualization,
+            ["renderAllThreshold"] = RenderAllThreshold,
+            ["fallbackStrategy"] = FallbackStrategy,
+            ["showAll"] = ShowAll,
+            ["printMode"] = PrintMode,
+            ["printMaxItems"] = PrintMaxItems,
+            ["printRange"] = PrintRange,
+            ["minTargetSize"] = MinTargetSize,
+            ["customScrollbar"] = CustomScrollbar,
+            ["selectionIndicator"] = SelectionIndicator,
+            ["reorderKeyboardShortcut"] = ReorderKeyboardShortcut,
             ["activeCell"] = ActiveCell,
             ["label"] = Label,
             ["locale"] = Locale,

@@ -81,7 +81,7 @@ type NativeElement = HTMLElement & {
   scrollMarginStart?: number;
   scrollPaddingInline?: number | null;
   respectReducedMotion?: boolean;
-  reducedMotion?: boolean | null;
+  reducedMotion?: boolean | 'system' | 'always' | 'never' | null;
   scrollDuration?: number;
   scrollEasing?: WarVirtualScrollerEasing;
   interruptOnUserInput?: boolean;
@@ -242,7 +242,7 @@ type NativeElement = HTMLElement & {
   foldDiacritics?: boolean;
   reorderable?: boolean;
   dragThreshold?: number;
-  grabKey?: 'space' | 'ctrl-arrow';
+  grabKey?: 'space' | 'ctrl-arrow' | 'alt-arrow';
   dragGroup?: string;
   acceptDrop?:
     | ((drop: {
@@ -267,6 +267,45 @@ type NativeElement = HTMLElement & {
   pullToRefresh?: boolean;
   pullThreshold?: number;
   onRefresh?: (() => Promise<unknown>) | null;
+  indexBase?: number;
+  totalCountMode?: 'known' | 'unknown' | 'estimated';
+  headerRowCount?: number;
+  getArticleLabelId?: ((index: number) => string | undefined) | null;
+  getArticleDescriptionId?: ((index: number) => string | undefined) | null;
+  focusMode?: 'roving' | 'activedescendant' | null;
+  defaultActiveIndex?: number;
+  wrapNavigation?: boolean;
+  pinFocusedItem?: boolean | null;
+  focusRecoveryStrategy?: 'next' | 'previous' | 'container' | null;
+  announcementDebounceMs?: number;
+  disableAnnouncements?: boolean;
+  announcePosition?: 'off' | 'on-settle' | 'on-focus-jump';
+  positionShortcut?: string | null;
+  positionSettleMs?: number;
+  labelledBy?: string;
+  describedBy?: string;
+  showKeyboardHint?: boolean;
+  keyboardHintVisible?: boolean;
+  onTypeaheadSearch?:
+    | ((query: string, from: number) => number | null | Promise<number | null>)
+    | null;
+  typeaheadMatchMode?: 'startsWith' | 'includes' | null;
+  cellInteractionMode?: 'enter' | 'none';
+  scrollAlignment?: 'nearest' | 'center' | 'start';
+  stickyHeaderHeight?: number;
+  stickyFooterHeight?: number;
+  placeholderAnimation?: 'auto' | 'none';
+  virtualization?: 'auto' | 'off';
+  renderAllThreshold?: number;
+  fallbackStrategy?: 'render-all' | 'hidden-until-found' | 'search-box' | null;
+  showAll?: boolean;
+  printMode?: 'full' | 'visible' | 'custom-range';
+  printMaxItems?: number;
+  printRange?: [number, number] | null;
+  minTargetSize?: number;
+  customScrollbar?: boolean;
+  selectionIndicator?: 'background' | 'checkmark' | 'both';
+  reorderKeyboardShortcut?: 'space' | 'ctrl-arrow' | 'alt-arrow' | null;
   activeCell?: [number, number];
   label?: string;
   locale?: string;
@@ -409,7 +448,11 @@ export const WarVirtualScroller = defineComponent({
     scrollMarginStart: Number,
     scrollPaddingInline: { type: null as unknown as PropType<number | null> },
     respectReducedMotion: { type: Boolean, default: undefined },
-    reducedMotion: { type: null as unknown as PropType<boolean | null> },
+    reducedMotion: {
+      type: null as unknown as PropType<
+        boolean | 'system' | 'always' | 'never' | null
+      >,
+    },
     scrollDuration: Number,
     scrollEasing: {
       type: null as unknown as PropType<WarVirtualScrollerEasing>,
@@ -676,7 +719,9 @@ export const WarVirtualScroller = defineComponent({
     foldDiacritics: { type: Boolean, default: undefined },
     reorderable: { type: Boolean, default: undefined },
     dragThreshold: Number,
-    grabKey: { type: null as unknown as PropType<'space' | 'ctrl-arrow'> },
+    grabKey: {
+      type: null as unknown as PropType<'space' | 'ctrl-arrow' | 'alt-arrow'>,
+    },
     dragGroup: String,
     acceptDrop: {
       type: null as unknown as PropType<
@@ -711,6 +756,89 @@ export const WarVirtualScroller = defineComponent({
     pullThreshold: Number,
     onRefresh: {
       type: null as unknown as PropType<(() => Promise<unknown>) | null>,
+    },
+    indexBase: Number,
+    totalCountMode: {
+      type: null as unknown as PropType<'known' | 'unknown' | 'estimated'>,
+    },
+    headerRowCount: Number,
+    getArticleLabelId: {
+      type: null as unknown as PropType<
+        ((index: number) => string | undefined) | null
+      >,
+    },
+    getArticleDescriptionId: {
+      type: null as unknown as PropType<
+        ((index: number) => string | undefined) | null
+      >,
+    },
+    focusMode: {
+      type: null as unknown as PropType<'roving' | 'activedescendant' | null>,
+    },
+    defaultActiveIndex: Number,
+    wrapNavigation: { type: Boolean, default: undefined },
+    pinFocusedItem: { type: null as unknown as PropType<boolean | null> },
+    focusRecoveryStrategy: {
+      type: null as unknown as PropType<
+        'next' | 'previous' | 'container' | null
+      >,
+    },
+    announcementDebounceMs: Number,
+    disableAnnouncements: { type: Boolean, default: undefined },
+    announcePosition: {
+      type: null as unknown as PropType<'off' | 'on-settle' | 'on-focus-jump'>,
+    },
+    positionShortcut: { type: null as unknown as PropType<string | null> },
+    positionSettleMs: Number,
+    labelledBy: String,
+    describedBy: String,
+    showKeyboardHint: { type: Boolean, default: undefined },
+    keyboardHintVisible: { type: Boolean, default: undefined },
+    onTypeaheadSearch: {
+      type: null as unknown as PropType<
+        | ((
+            query: string,
+            from: number,
+          ) => number | null | Promise<number | null>)
+        | null
+      >,
+    },
+    typeaheadMatchMode: {
+      type: null as unknown as PropType<'startsWith' | 'includes' | null>,
+    },
+    cellInteractionMode: {
+      type: null as unknown as PropType<'enter' | 'none'>,
+    },
+    scrollAlignment: {
+      type: null as unknown as PropType<'nearest' | 'center' | 'start'>,
+    },
+    stickyHeaderHeight: Number,
+    stickyFooterHeight: Number,
+    placeholderAnimation: {
+      type: null as unknown as PropType<'auto' | 'none'>,
+    },
+    virtualization: { type: null as unknown as PropType<'auto' | 'off'> },
+    renderAllThreshold: Number,
+    fallbackStrategy: {
+      type: null as unknown as PropType<
+        'render-all' | 'hidden-until-found' | 'search-box' | null
+      >,
+    },
+    showAll: { type: Boolean, default: undefined },
+    printMode: {
+      type: null as unknown as PropType<'full' | 'visible' | 'custom-range'>,
+    },
+    printMaxItems: Number,
+    printRange: { type: null as unknown as PropType<[number, number] | null> },
+    minTargetSize: Number,
+    customScrollbar: { type: Boolean, default: undefined },
+    selectionIndicator: {
+      type: null as unknown as PropType<'background' | 'checkmark' | 'both'>,
+    },
+    reorderKeyboardShortcut: {
+      type: null as unknown as PropType<
+        'space' | 'ctrl-arrow' | 'alt-arrow' | null
+      >,
     },
     activeCell: { type: null as unknown as PropType<[number, number]> },
     label: String,
@@ -1128,6 +1256,74 @@ export const WarVirtualScroller = defineComponent({
         if (props.pullThreshold !== undefined)
           node.pullThreshold = props.pullThreshold;
         if (props.onRefresh !== undefined) node.onRefresh = props.onRefresh;
+        if (props.indexBase !== undefined) node.indexBase = props.indexBase;
+        if (props.totalCountMode !== undefined)
+          node.totalCountMode = props.totalCountMode;
+        if (props.headerRowCount !== undefined)
+          node.headerRowCount = props.headerRowCount;
+        if (props.getArticleLabelId !== undefined)
+          node.getArticleLabelId = props.getArticleLabelId;
+        if (props.getArticleDescriptionId !== undefined)
+          node.getArticleDescriptionId = props.getArticleDescriptionId;
+        if (props.focusMode !== undefined) node.focusMode = props.focusMode;
+        if (props.defaultActiveIndex !== undefined)
+          node.defaultActiveIndex = props.defaultActiveIndex;
+        if (props.wrapNavigation !== undefined)
+          node.wrapNavigation = props.wrapNavigation;
+        if (props.pinFocusedItem !== undefined)
+          node.pinFocusedItem = props.pinFocusedItem;
+        if (props.focusRecoveryStrategy !== undefined)
+          node.focusRecoveryStrategy = props.focusRecoveryStrategy;
+        if (props.announcementDebounceMs !== undefined)
+          node.announcementDebounceMs = props.announcementDebounceMs;
+        if (props.disableAnnouncements !== undefined)
+          node.disableAnnouncements = props.disableAnnouncements;
+        if (props.announcePosition !== undefined)
+          node.announcePosition = props.announcePosition;
+        if (props.positionShortcut !== undefined)
+          node.positionShortcut = props.positionShortcut;
+        if (props.positionSettleMs !== undefined)
+          node.positionSettleMs = props.positionSettleMs;
+        if (props.labelledBy !== undefined) node.labelledBy = props.labelledBy;
+        if (props.describedBy !== undefined)
+          node.describedBy = props.describedBy;
+        if (props.showKeyboardHint !== undefined)
+          node.showKeyboardHint = props.showKeyboardHint;
+        if (props.keyboardHintVisible !== undefined)
+          node.keyboardHintVisible = props.keyboardHintVisible;
+        if (props.onTypeaheadSearch !== undefined)
+          node.onTypeaheadSearch = props.onTypeaheadSearch;
+        if (props.typeaheadMatchMode !== undefined)
+          node.typeaheadMatchMode = props.typeaheadMatchMode;
+        if (props.cellInteractionMode !== undefined)
+          node.cellInteractionMode = props.cellInteractionMode;
+        if (props.scrollAlignment !== undefined)
+          node.scrollAlignment = props.scrollAlignment;
+        if (props.stickyHeaderHeight !== undefined)
+          node.stickyHeaderHeight = props.stickyHeaderHeight;
+        if (props.stickyFooterHeight !== undefined)
+          node.stickyFooterHeight = props.stickyFooterHeight;
+        if (props.placeholderAnimation !== undefined)
+          node.placeholderAnimation = props.placeholderAnimation;
+        if (props.virtualization !== undefined)
+          node.virtualization = props.virtualization;
+        if (props.renderAllThreshold !== undefined)
+          node.renderAllThreshold = props.renderAllThreshold;
+        if (props.fallbackStrategy !== undefined)
+          node.fallbackStrategy = props.fallbackStrategy;
+        if (props.showAll !== undefined) node.showAll = props.showAll;
+        if (props.printMode !== undefined) node.printMode = props.printMode;
+        if (props.printMaxItems !== undefined)
+          node.printMaxItems = props.printMaxItems;
+        if (props.printRange !== undefined) node.printRange = props.printRange;
+        if (props.minTargetSize !== undefined)
+          node.minTargetSize = props.minTargetSize;
+        if (props.customScrollbar !== undefined)
+          node.customScrollbar = props.customScrollbar;
+        if (props.selectionIndicator !== undefined)
+          node.selectionIndicator = props.selectionIndicator;
+        if (props.reorderKeyboardShortcut !== undefined)
+          node.reorderKeyboardShortcut = props.reorderKeyboardShortcut;
         if (props.activeCell !== undefined) node.activeCell = props.activeCell;
         if (props.label !== undefined) node.label = props.label;
         if (props.locale !== undefined) node.locale = props.locale;
