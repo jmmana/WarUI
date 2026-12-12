@@ -831,4 +831,33 @@ describe('WarMonthYearPicker A01 — Core Selection Modes', () => {
     expect(el.getValue()?.key).toBe('2025-Q3');
     expect(pickerInput(el)?.getAttribute('aria-invalid')).toBe('true');
   });
+
+  it('MONT-A01-F22 Programmatic selection API', async () => {
+    const fixedClock = () => new Date(2025, 5, 15).getTime(); // June 2025
+    const el = await make({
+      defaultMode: 'month-year',
+      clock: fixedClock,
+    });
+
+    // stepPeriod on null selects current period (June 2025)
+    expect(el.stepPeriod(1)).toBe(true);
+    expect(el.getValue()?.key).toBe('2025-06');
+
+    // stepPeriod moves by n units
+    expect(el.stepPeriod(7)).toBe(true);
+    expect(el.getValue()?.key).toBe('2026-01');
+    expect(el.stepPeriod(-2)).toBe(true);
+    expect(el.getValue()?.key).toBe('2025-11');
+
+    // selectPeriod with incompatible mode returns false and changes nothing
+    expect(el.selectPeriod({ mode: 'quarter', year: 2025, quarter: 1 })).toBe(false);
+    expect(el.getValue()?.key).toBe('2025-11');
+
+    // In month-only mode, stepping wraps Dec -> Jan with no year
+    el.setMode('month');
+    el.selectPeriod({ mode: 'month', month: 12 });
+    expect(el.stepPeriod(1)).toBe(true);
+    expect(el.getValue()?.key).toBe('M01');
+    expect('year' in (el.getValue() ?? {})).toBe(false);
+  });
 });
