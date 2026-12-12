@@ -20,6 +20,16 @@ export interface SelectionChangeDetail {
   source: string;
 }
 
+/** A read-only view of a node. */
+export interface ApiNode {
+  readonly key: string;
+  readonly data: unknown;
+  readonly level: number;
+  readonly isLeaf: boolean;
+  readonly visibleIndex: number;
+  readonly parentKey: string | undefined;
+}
+
 /** The imperative handle: one object with every grid operation. */
 export class TreeApi {
   constructor(
@@ -40,6 +50,79 @@ export class TreeApi {
 
   private get g(): WarTreeGrid & TreeApiProps {
     return this.grid;
+  }
+
+  // ------------------------------------------------------------ selection
+  selectNode(key: string): boolean {
+    return this.live('selectNode') && this.pick([key], 'select');
+  }
+  deselectNode(key: string): boolean {
+    return this.live('deselectNode') && this.pick([key], 'deselect');
+  }
+  /** Selects the keys in one change; single mode keeps only the last key. */
+  selectNodes(keys: readonly string[]): boolean {
+    if (!this.live('selectNodes')) return false;
+    let list = keys;
+    if (this.grid.selectionMode === 'single' && keys.length > 1) {
+      devWarn(
+        'war-tree-grid',
+        'selectNodes() with several keys in single selection mode: selecting the last key only',
+        true,
+      );
+      list = keys.slice(-1);
+    }
+    return this.pick(list, 'select');
+  }
+  private pick(keys: readonly string[], op: 'select' | 'deselect'): boolean {
+    const known = keys.filter((k) => this.grid.getNodeById(k));
+    if (!known.length) return false;
+    if (op === 'select') void this.grid.selectRows(known, { source: 'api' } as never);
+    else void this.grid.deselectRows(known, { source: 'api' } as never);
+    return true;
+  }
+  selectAll(options?: { scope?: 'all' | 'filtered' | 'currentPage' }): boolean {
+    return this.live('selectAll') && this.grid.selectAll(options);
+  }
+  deselectAll(options?: { scope?: 'all' | 'filtered' | 'currentPage' }): boolean {
+    return this.live('deselectAll') && this.grid.deselectAll(options);
+  }
+  /** Selects the visible rows between two keys, inclusive. */
+  selectRange(from: string, to: string): boolean {
+    if (!this.live('selectRange')) return false;
+    const keys = this.grid.getRows().map((r) => r.key);
+    const a = keys.indexOf(from);
+    const b = keys.indexOf(to);
+    if (a < 0 || b < 0) return false;
+    return this.pick(keys.slice(Math.min(a, b), Math.max(a, b) + 1), 'select');
+  }
+  getSelectedKeys(): string[] {
+    return this.getSelectedNodes().map((n) => n.key);
+  }
+  /** Selected nodes in tree (depth-first) order. */
+  getSelectedNodes(): ApiNode[] {
+    const chosen = new Set(this.grid.getSelectedKeys());
+    const out: ApiNode[] = [];
+    this.grid.forEachNode((n) => {
+      if (chosen.has(n.id)) out.push(this.view(n));
+    });
+    return out;
+  }
+  /** True, false, or null when a cascading parent is partly selected. */
+  isSelected(key: string): boolean | null {
+    const s = this.grid.getCheckState(key);
+    return s === 'checked' ? true : s === 'indeterminate' ? null : false;
+  }
+  /** A frozen view of a node. */
+  view(node: { id: string; row: unknown; level: number; parent?: { id: string } }): ApiNode {
+    const visible = this.grid.getRows().findIndex((r) => r.key === node.id);
+    return Object.freeze({
+      key: node.id,
+      data: node.row,
+      level: node.level,
+      isLeaf: this.grid.isLeafNode(node.id),
+      visibleIndex: visible,
+      parentKey: node.parent?.id,
+    });
   }
 
   // ------------------------------------------------------------ expansion
@@ -122,6 +205,7 @@ export interface TreeApiProps {
   defaultSortModel?: readonly unknown[];
   defaultFocusedKey?: string;
   getRowKey?: (row: unknown) => unknown;
+  selectionCascade?: boolean;
   expandedKeys?: readonly string[];
   selectedKeys?: readonly string[];
   onExpandedChange?: (detail: ExpansionChangeDetail) => void;
@@ -138,6 +222,7 @@ export class TreeApiState {
     defaultSortModel: { attribute: false },
     defaultFocusedKey: { attribute: 'default-focused-key' },
     getRowKey: { attribute: false },
+    selectionCascade: { attribute: 'selection-cascade', type: Boolean },
     expandedKeys: { attribute: false },
     selectedKeys: { attribute: false },
     onExpandedChange: { attribute: false },
@@ -264,6 +349,11 @@ export class TreeApiState {
       if (kind === 'expansion') this.controlledExp = now;
       else this.controlledSel = now;
     }
+    if (changed.has('selectionCascade') && this.g.selectionCascade !== undefined)
+      (this.grid as unknown as { cascadeMode: string }).cascadeMode = this.g
+        .selectionCascade
+        ? 'cascade'
+        : 'independent';
     if (changed.has('getRowKey') && this.g.getRowKey && !this.grid.getRowId)
       this.grid.getRowId = (row) => this.g.getRowKey!(row);
   }

@@ -189,3 +189,47 @@ test('TREE-A13-F03 in controlled mode api calls only emit; after destroy they wa
   expect(warn.mock.calls.flat().join(' ')).toMatch(/after the grid was destroyed/);
   warn.mockRestore();
 });
+
+// ------------------------------------------------------------------ A13-F04
+test('TREE-A13-F04 select, deselect and getSelectedNodes in tree order', async () => {
+  const el = await grid({ selectionMode: 'multiple', defaultExpandDepth: 9 });
+  await settle(el);
+  el.api.selectNodes(['c', 'a2', 'a']);
+  expect(el.api.getSelectedNodes().map((n: any) => n.key)).toEqual(['a', 'a2', 'c']);
+  expect(el.api.getSelectedKeys()).toEqual(['a', 'a2', 'c']);
+  expect(el.api.getSelectedNodes()[0]).toMatchObject({ level: 0, isLeaf: false, parentKey: undefined });
+  expect(Object.isFrozen(el.api.getSelectedNodes()[0])).toBe(true);
+  el.api.deselectNode('a2');
+  expect(el.api.isSelected('a2')).toBe(false);
+  expect(el.api.selectNode('ghost')).toBe(false);
+  el.api.deselectAll();
+  expect(el.api.getSelectedKeys()).toEqual([]);
+  expect(el.api.selectRange('a1', 'b')).toBe(true);
+  expect(el.api.getSelectedKeys()).toEqual(['a1', 'a1x', 'a2', 'b']);
+});
+test('TREE-A13-F04 batch selection emits one change; single mode keeps the last key and warns', async () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const el = await grid({ selectionMode: 'multiple', defaultExpandDepth: 9 });
+  const n = vi.fn();
+  el.addEventListener('war-selection-changed', n);
+  el.api.selectNodes(['a', 'b', 'c']);
+  expect(n).toHaveBeenCalledTimes(1);
+  const one = await grid({ selectionMode: 'single' });
+  one.api.selectNodes(['a', 'b']);
+  expect(one.api.getSelectedKeys()).toEqual(['b']);
+  expect(warn.mock.calls.flat().join(' ')).toMatch(/single selection mode/);
+  warn.mockRestore();
+});
+test('TREE-A13-F04 cascade reports indeterminate parents; selectAll can use the filtered scope', async () => {
+  const el = await grid({ selectionMode: 'multiple', selectionCascade: true, defaultExpandDepth: 9 });
+  await settle(el);
+  el.api.selectNode('a2');
+  expect(el.api.isSelected('a')).toBeNull();
+  expect(el.api.isSelected('a2')).toBe(true);
+  const f = await grid({ selectionMode: 'multiple', defaultExpandDepth: 9 });
+  f.setFilterModel({ version: 1, columns: { name: { type: 'text', operator: 'contains', value: 'Beta' } } });
+  await settle(f);
+  f.api.selectAll({ scope: 'filtered' });
+  expect(f.api.getSelectedKeys()).not.toContain('c');
+  expect(f.api.getSelectedKeys()).toContain('b');
+});

@@ -136,6 +136,45 @@ export const treeSpecsA13: Record<string, TreeSpec> = {
   'TREE-A13-F04': [
     'Imperative Selection API',
     "Buttons change the checkboxes and the readout. With cascade on, selecting a parent selects all its descendants and parents show an indeterminate state. 'Select filtered only' affects only rows that are currently visible.",
+    {
+      data: treeGenerate(10, 3),
+      props: {
+        defaultExpandDepth: 1,
+        columns: [{ field: 'name' }, { field: 'id' }],
+        selectionMode: 'multiple',
+        selectionCascade: true,
+        checkboxSelection: true,
+      },
+      actions: {
+        'selectNode first': (el) => {
+          el.api.selectNode(el.getRootNodes()[0].id);
+        },
+        'selectNodes two': (el) => {
+          el.api.selectNodes(
+            el
+              .getRootNodes()
+              .slice(0, 2)
+              .map((n) => n.id),
+          );
+        },
+        selectAll: (el) => {
+          el.api.selectAll();
+        },
+        deselectAll: (el) => {
+          el.api.deselectAll();
+        },
+        selectRange: (el) => {
+          const k = el.getRows().map((r) => r.key);
+          el.api.selectRange(k[0], k[3]);
+        },
+        'isSelected first': (el) => {
+          el.dataset.out = String(el.api.isSelected(el.getRootNodes()[0].id));
+        },
+      },
+      events: ['war-selection-changed'],
+      state: (el) =>
+        JSON.stringify({ keys: el.api.getSelectedKeys(), out: el.dataset.out }),
+    },
   ],
   'TREE-A13-F05': [
     'Node Lookup and Traversal API',
