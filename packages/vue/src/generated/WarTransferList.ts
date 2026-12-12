@@ -351,6 +351,64 @@ type NativeElement = HTMLElement & {
   lockedSelectable?: boolean;
   maxTargetItems?: number | undefined;
   minTargetItems?: number | undefined;
+  serializeMode?: 'repeat' | 'delimited' | 'json';
+  delimiter?: string;
+  valueKey?: string | undefined;
+  serializer?:
+    | ((
+        keys: TransferKey[],
+        ctx: { name: string; list: string },
+      ) => Array<[string, string]>)
+    | undefined;
+  minItems?: number | undefined;
+  maxItems?: number | undefined;
+  maxBehavior?: 'block' | 'allow';
+  showErrors?: boolean;
+  errorPlacement?: 'top' | 'bottom';
+  errorTemplate?:
+    | ((e: { type: string; message: string }) => TemplateResult | string)
+    | undefined;
+  validators?: readonly TransferValidator[] | undefined;
+  asyncValidators?: readonly TransferAsyncValidator[] | undefined;
+  asyncDebounce?: number;
+  validateOn?: 'change' | 'blur' | 'submit' | 'manual';
+  showErrorsWhen?: 'touched' | 'dirty' | 'submitted' | 'always';
+  initialValue?: unknown;
+  dirtyCompare?: ((a: unknown, b: unknown) => boolean) | undefined;
+  resetScope?: 'value' | 'all';
+  readOnly?: boolean;
+  history?: boolean;
+  maxHistory?: number;
+  coalesceMs?: number;
+  showHistoryControls?: boolean;
+  undoShortcut?: boolean;
+  stateKey?: string | undefined;
+  persist?: boolean;
+  persistFields?: readonly string[] | undefined;
+  storage?: TransferStorage | undefined;
+  scrollAnchor?: 'offset' | 'key';
+  restoreScroll?: boolean;
+  stateVersion?: number;
+  migrate?:
+    | ((
+        data: Record<string, unknown>,
+        from: number,
+        to: number,
+      ) => Record<string, unknown> | Promise<Record<string, unknown>>)
+    | undefined;
+  reconcile?: 'drop' | 'keep';
+  onStaleItems?: ((detail: { keys: TransferKey[] }) => void) | undefined;
+  restoreValidation?: boolean;
+  stateTtl?: number | undefined;
+  storeKeysOnly?: boolean;
+  stateTransform?:
+    | {
+        serialize?: (text: string) => string;
+        deserialize?: (text: string) => string;
+      }
+    | undefined;
+  clearOnSubmit?: boolean;
+  stateLoading?: boolean;
   overflowPolicy?: 'truncate' | 'reject';
   showCapacity?: boolean;
   transferPending?: boolean;
@@ -1161,6 +1219,104 @@ export const WarTransferList = defineComponent({
     lockedSelectable: { type: Boolean, default: undefined },
     maxTargetItems: { type: null as unknown as PropType<number | undefined> },
     minTargetItems: { type: null as unknown as PropType<number | undefined> },
+    serializeMode: {
+      type: null as unknown as PropType<'repeat' | 'delimited' | 'json'>,
+    },
+    delimiter: String,
+    valueKey: { type: null as unknown as PropType<string | undefined> },
+    serializer: {
+      type: null as unknown as PropType<
+        | ((
+            keys: TransferKey[],
+            ctx: { name: string; list: string },
+          ) => Array<[string, string]>)
+        | undefined
+      >,
+    },
+    minItems: { type: null as unknown as PropType<number | undefined> },
+    maxItems: { type: null as unknown as PropType<number | undefined> },
+    maxBehavior: { type: null as unknown as PropType<'block' | 'allow'> },
+    showErrors: { type: Boolean, default: undefined },
+    errorPlacement: { type: null as unknown as PropType<'top' | 'bottom'> },
+    errorTemplate: {
+      type: null as unknown as PropType<
+        | ((e: { type: string; message: string }) => TemplateResult | string)
+        | undefined
+      >,
+    },
+    validators: {
+      type: null as unknown as PropType<
+        readonly TransferValidator[] | undefined
+      >,
+    },
+    asyncValidators: {
+      type: null as unknown as PropType<
+        readonly TransferAsyncValidator[] | undefined
+      >,
+    },
+    asyncDebounce: Number,
+    validateOn: {
+      type: null as unknown as PropType<
+        'change' | 'blur' | 'submit' | 'manual'
+      >,
+    },
+    showErrorsWhen: {
+      type: null as unknown as PropType<
+        'touched' | 'dirty' | 'submitted' | 'always'
+      >,
+    },
+    initialValue: { type: null as unknown as PropType<unknown> },
+    dirtyCompare: {
+      type: null as unknown as PropType<
+        ((a: unknown, b: unknown) => boolean) | undefined
+      >,
+    },
+    resetScope: { type: null as unknown as PropType<'value' | 'all'> },
+    readOnly: { type: Boolean, default: undefined },
+    history: { type: Boolean, default: undefined },
+    maxHistory: Number,
+    coalesceMs: Number,
+    showHistoryControls: { type: Boolean, default: undefined },
+    undoShortcut: { type: Boolean, default: undefined },
+    stateKey: { type: null as unknown as PropType<string | undefined> },
+    persist: { type: Boolean, default: undefined },
+    persistFields: {
+      type: null as unknown as PropType<readonly string[] | undefined>,
+    },
+    storage: { type: null as unknown as PropType<TransferStorage | undefined> },
+    scrollAnchor: { type: null as unknown as PropType<'offset' | 'key'> },
+    restoreScroll: { type: Boolean, default: undefined },
+    stateVersion: Number,
+    migrate: {
+      type: null as unknown as PropType<
+        | ((
+            data: Record<string, unknown>,
+            from: number,
+            to: number,
+          ) => Record<string, unknown> | Promise<Record<string, unknown>>)
+        | undefined
+      >,
+    },
+    reconcile: { type: null as unknown as PropType<'drop' | 'keep'> },
+    onStaleItems: {
+      type: null as unknown as PropType<
+        ((detail: { keys: TransferKey[] }) => void) | undefined
+      >,
+    },
+    restoreValidation: { type: Boolean, default: undefined },
+    stateTtl: { type: null as unknown as PropType<number | undefined> },
+    storeKeysOnly: { type: Boolean, default: undefined },
+    stateTransform: {
+      type: null as unknown as PropType<
+        | {
+            serialize?: (text: string) => string;
+            deserialize?: (text: string) => string;
+          }
+        | undefined
+      >,
+    },
+    clearOnSubmit: { type: Boolean, default: undefined },
+    stateLoading: { type: Boolean, default: undefined },
     overflowPolicy: {
       type: null as unknown as PropType<'truncate' | 'reject'>,
     },
@@ -1695,6 +1851,67 @@ export const WarTransferList = defineComponent({
           node.maxTargetItems = props.maxTargetItems;
         if (props.minTargetItems !== undefined)
           node.minTargetItems = props.minTargetItems;
+        if (props.serializeMode !== undefined)
+          node.serializeMode = props.serializeMode;
+        if (props.delimiter !== undefined) node.delimiter = props.delimiter;
+        if (props.valueKey !== undefined) node.valueKey = props.valueKey;
+        if (props.serializer !== undefined) node.serializer = props.serializer;
+        if (props.minItems !== undefined) node.minItems = props.minItems;
+        if (props.maxItems !== undefined) node.maxItems = props.maxItems;
+        if (props.maxBehavior !== undefined)
+          node.maxBehavior = props.maxBehavior;
+        if (props.showErrors !== undefined) node.showErrors = props.showErrors;
+        if (props.errorPlacement !== undefined)
+          node.errorPlacement = props.errorPlacement;
+        if (props.errorTemplate !== undefined)
+          node.errorTemplate = props.errorTemplate;
+        if (props.validators !== undefined) node.validators = props.validators;
+        if (props.asyncValidators !== undefined)
+          node.asyncValidators = props.asyncValidators;
+        if (props.asyncDebounce !== undefined)
+          node.asyncDebounce = props.asyncDebounce;
+        if (props.validateOn !== undefined) node.validateOn = props.validateOn;
+        if (props.showErrorsWhen !== undefined)
+          node.showErrorsWhen = props.showErrorsWhen;
+        if (props.initialValue !== undefined)
+          node.initialValue = props.initialValue;
+        if (props.dirtyCompare !== undefined)
+          node.dirtyCompare = props.dirtyCompare;
+        if (props.resetScope !== undefined) node.resetScope = props.resetScope;
+        if (props.readOnly !== undefined) node.readOnly = props.readOnly;
+        if (props.history !== undefined) node.history = props.history;
+        if (props.maxHistory !== undefined) node.maxHistory = props.maxHistory;
+        if (props.coalesceMs !== undefined) node.coalesceMs = props.coalesceMs;
+        if (props.showHistoryControls !== undefined)
+          node.showHistoryControls = props.showHistoryControls;
+        if (props.undoShortcut !== undefined)
+          node.undoShortcut = props.undoShortcut;
+        if (props.stateKey !== undefined) node.stateKey = props.stateKey;
+        if (props.persist !== undefined) node.persist = props.persist;
+        if (props.persistFields !== undefined)
+          node.persistFields = props.persistFields;
+        if (props.storage !== undefined) node.storage = props.storage;
+        if (props.scrollAnchor !== undefined)
+          node.scrollAnchor = props.scrollAnchor;
+        if (props.restoreScroll !== undefined)
+          node.restoreScroll = props.restoreScroll;
+        if (props.stateVersion !== undefined)
+          node.stateVersion = props.stateVersion;
+        if (props.migrate !== undefined) node.migrate = props.migrate;
+        if (props.reconcile !== undefined) node.reconcile = props.reconcile;
+        if (props.onStaleItems !== undefined)
+          node.onStaleItems = props.onStaleItems;
+        if (props.restoreValidation !== undefined)
+          node.restoreValidation = props.restoreValidation;
+        if (props.stateTtl !== undefined) node.stateTtl = props.stateTtl;
+        if (props.storeKeysOnly !== undefined)
+          node.storeKeysOnly = props.storeKeysOnly;
+        if (props.stateTransform !== undefined)
+          node.stateTransform = props.stateTransform;
+        if (props.clearOnSubmit !== undefined)
+          node.clearOnSubmit = props.clearOnSubmit;
+        if (props.stateLoading !== undefined)
+          node.stateLoading = props.stateLoading;
         if (props.overflowPolicy !== undefined)
           node.overflowPolicy = props.overflowPolicy;
         if (props.showCapacity !== undefined)

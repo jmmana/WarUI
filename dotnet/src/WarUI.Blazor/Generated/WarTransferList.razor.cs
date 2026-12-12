@@ -271,6 +271,46 @@ public partial class WarTransferList : IAsyncDisposable
     [Parameter] public bool? LockedSelectable { get; set; }
     [Parameter] public JsonElement? MaxTargetItems { get; set; }
     [Parameter] public JsonElement? MinTargetItems { get; set; }
+    [Parameter] public string? SerializeMode { get; set; }
+    [Parameter] public string? Delimiter { get; set; }
+    [Parameter] public string? ValueKey { get; set; }
+    [Parameter] public JsonElement? Serializer { get; set; }
+    [Parameter] public JsonElement? MinItems { get; set; }
+    [Parameter] public JsonElement? MaxItems { get; set; }
+    [Parameter] public string? MaxBehavior { get; set; }
+    [Parameter] public bool? ShowErrors { get; set; }
+    [Parameter] public string? ErrorPlacement { get; set; }
+    [Parameter] public JsonElement? ErrorTemplate { get; set; }
+    [Parameter] public JsonElement? Validators { get; set; }
+    [Parameter] public JsonElement? AsyncValidators { get; set; }
+    [Parameter] public double? AsyncDebounce { get; set; }
+    [Parameter] public string? ValidateOn { get; set; }
+    [Parameter] public string? ShowErrorsWhen { get; set; }
+    [Parameter] public JsonElement? InitialValue { get; set; }
+    [Parameter] public JsonElement? DirtyCompare { get; set; }
+    [Parameter] public string? ResetScope { get; set; }
+    [Parameter] public bool? ReadOnly { get; set; }
+    [Parameter] public bool? History { get; set; }
+    [Parameter] public double? MaxHistory { get; set; }
+    [Parameter] public double? CoalesceMs { get; set; }
+    [Parameter] public bool? ShowHistoryControls { get; set; }
+    [Parameter] public bool? UndoShortcut { get; set; }
+    [Parameter] public string? StateKey { get; set; }
+    [Parameter] public bool? Persist { get; set; }
+    [Parameter] public JsonElement? PersistFields { get; set; }
+    [Parameter] public JsonElement? Storage { get; set; }
+    [Parameter] public string? ScrollAnchor { get; set; }
+    [Parameter] public bool? RestoreScroll { get; set; }
+    [Parameter] public double? StateVersion { get; set; }
+    [Parameter] public JsonElement? Migrate { get; set; }
+    [Parameter] public string? Reconcile { get; set; }
+    [Parameter] public JsonElement? OnStaleItems { get; set; }
+    [Parameter] public bool? RestoreValidation { get; set; }
+    [Parameter] public JsonElement? StateTtl { get; set; }
+    [Parameter] public bool? StoreKeysOnly { get; set; }
+    [Parameter] public JsonElement? StateTransform { get; set; }
+    [Parameter] public bool? ClearOnSubmit { get; set; }
+    [Parameter] public bool? StateLoading { get; set; }
     [Parameter] public string? OverflowPolicy { get; set; }
     [Parameter] public bool? ShowCapacity { get; set; }
     [Parameter] public bool? TransferPending { get; set; }
@@ -436,6 +476,32 @@ public partial class WarTransferList : IAsyncDisposable
         ["locked-field"] = LockedField,
         ["locked-reason-field"] = LockedReasonField,
         ["locked-selectable"] = LockedSelectable,
+        ["serialize-mode"] = SerializeMode,
+        ["delimiter"] = Delimiter,
+        ["value-key"] = ValueKey,
+        ["max-behavior"] = MaxBehavior,
+        ["show-errors"] = ShowErrors,
+        ["error-placement"] = ErrorPlacement,
+        ["async-debounce"] = AsyncDebounce,
+        ["validate-on"] = ValidateOn,
+        ["show-errors-when"] = ShowErrorsWhen,
+        ["reset-scope"] = ResetScope,
+        ["readonly"] = ReadOnly,
+        ["history"] = History,
+        ["max-history"] = MaxHistory,
+        ["coalesce-ms"] = CoalesceMs,
+        ["show-history-controls"] = ShowHistoryControls,
+        ["undo-shortcut"] = UndoShortcut,
+        ["state-key"] = StateKey,
+        ["persist"] = Persist,
+        ["scroll-anchor"] = ScrollAnchor,
+        ["restore-scroll"] = RestoreScroll,
+        ["state-version"] = StateVersion,
+        ["reconcile"] = Reconcile,
+        ["restore-validation"] = RestoreValidation,
+        ["store-keys-only"] = StoreKeysOnly,
+        ["clear-on-submit"] = ClearOnSubmit,
+        ["state-loading"] = StateLoading,
         ["overflow-policy"] = OverflowPolicy,
         ["show-capacity"] = ShowCapacity,
         ["transfer-pending"] = TransferPending,
@@ -719,6 +785,46 @@ public partial class WarTransferList : IAsyncDisposable
             ["lockedSelectable"] = LockedSelectable,
             ["maxTargetItems"] = MaxTargetItems,
             ["minTargetItems"] = MinTargetItems,
+            ["serializeMode"] = SerializeMode,
+            ["delimiter"] = Delimiter,
+            ["valueKey"] = ValueKey,
+            ["serializer"] = Serializer,
+            ["minItems"] = MinItems,
+            ["maxItems"] = MaxItems,
+            ["maxBehavior"] = MaxBehavior,
+            ["showErrors"] = ShowErrors,
+            ["errorPlacement"] = ErrorPlacement,
+            ["errorTemplate"] = ErrorTemplate,
+            ["validators"] = Validators,
+            ["asyncValidators"] = AsyncValidators,
+            ["asyncDebounce"] = AsyncDebounce,
+            ["validateOn"] = ValidateOn,
+            ["showErrorsWhen"] = ShowErrorsWhen,
+            ["initialValue"] = InitialValue,
+            ["dirtyCompare"] = DirtyCompare,
+            ["resetScope"] = ResetScope,
+            ["readOnly"] = ReadOnly,
+            ["history"] = History,
+            ["maxHistory"] = MaxHistory,
+            ["coalesceMs"] = CoalesceMs,
+            ["showHistoryControls"] = ShowHistoryControls,
+            ["undoShortcut"] = UndoShortcut,
+            ["stateKey"] = StateKey,
+            ["persist"] = Persist,
+            ["persistFields"] = PersistFields,
+            ["storage"] = Storage,
+            ["scrollAnchor"] = ScrollAnchor,
+            ["restoreScroll"] = RestoreScroll,
+            ["stateVersion"] = StateVersion,
+            ["migrate"] = Migrate,
+            ["reconcile"] = Reconcile,
+            ["onStaleItems"] = OnStaleItems,
+            ["restoreValidation"] = RestoreValidation,
+            ["stateTtl"] = StateTtl,
+            ["storeKeysOnly"] = StoreKeysOnly,
+            ["stateTransform"] = StateTransform,
+            ["clearOnSubmit"] = ClearOnSubmit,
+            ["stateLoading"] = StateLoading,
             ["overflowPolicy"] = OverflowPolicy,
             ["showCapacity"] = ShowCapacity,
             ["transferPending"] = TransferPending,

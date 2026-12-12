@@ -356,6 +356,64 @@ type NativeElement = HTMLElement & {
   lockedSelectable?: boolean;
   maxTargetItems?: number | undefined;
   minTargetItems?: number | undefined;
+  serializeMode?: 'repeat' | 'delimited' | 'json';
+  delimiter?: string;
+  valueKey?: string | undefined;
+  serializer?:
+    | ((
+        keys: TransferKey[],
+        ctx: { name: string; list: string },
+      ) => Array<[string, string]>)
+    | undefined;
+  minItems?: number | undefined;
+  maxItems?: number | undefined;
+  maxBehavior?: 'block' | 'allow';
+  showErrors?: boolean;
+  errorPlacement?: 'top' | 'bottom';
+  errorTemplate?:
+    | ((e: { type: string; message: string }) => TemplateResult | string)
+    | undefined;
+  validators?: readonly TransferValidator[] | undefined;
+  asyncValidators?: readonly TransferAsyncValidator[] | undefined;
+  asyncDebounce?: number;
+  validateOn?: 'change' | 'blur' | 'submit' | 'manual';
+  showErrorsWhen?: 'touched' | 'dirty' | 'submitted' | 'always';
+  initialValue?: unknown;
+  dirtyCompare?: ((a: unknown, b: unknown) => boolean) | undefined;
+  resetScope?: 'value' | 'all';
+  readOnly?: boolean;
+  history?: boolean;
+  maxHistory?: number;
+  coalesceMs?: number;
+  showHistoryControls?: boolean;
+  undoShortcut?: boolean;
+  stateKey?: string | undefined;
+  persist?: boolean;
+  persistFields?: readonly string[] | undefined;
+  storage?: TransferStorage | undefined;
+  scrollAnchor?: 'offset' | 'key';
+  restoreScroll?: boolean;
+  stateVersion?: number;
+  migrate?:
+    | ((
+        data: Record<string, unknown>,
+        from: number,
+        to: number,
+      ) => Record<string, unknown> | Promise<Record<string, unknown>>)
+    | undefined;
+  reconcile?: 'drop' | 'keep';
+  onStaleItems?: ((detail: { keys: TransferKey[] }) => void) | undefined;
+  restoreValidation?: boolean;
+  stateTtl?: number | undefined;
+  storeKeysOnly?: boolean;
+  stateTransform?:
+    | {
+        serialize?: (text: string) => string;
+        deserialize?: (text: string) => string;
+      }
+    | undefined;
+  clearOnSubmit?: boolean;
+  stateLoading?: boolean;
   overflowPolicy?: 'truncate' | 'reject';
   showCapacity?: boolean;
   transferPending?: boolean;
@@ -880,6 +938,76 @@ export class WarTransferList implements ControlValueAccessor {
   readonly lockedSelectable = input<boolean>();
   readonly maxTargetItems = input<number | undefined>();
   readonly minTargetItems = input<number | undefined>();
+  readonly serializeMode = input<'repeat' | 'delimited' | 'json'>();
+  readonly delimiter = input<string>();
+  readonly valueKey = input<string | undefined>();
+  readonly serializer = input<
+    | ((
+        keys: TransferKey[],
+        ctx: { name: string; list: string },
+      ) => Array<[string, string]>)
+    | undefined
+  >();
+  readonly minItems = input<number | undefined>();
+  readonly maxItems = input<number | undefined>();
+  readonly maxBehavior = input<'block' | 'allow'>();
+  readonly showErrors = input<boolean>();
+  readonly errorPlacement = input<'top' | 'bottom'>();
+  readonly errorTemplate = input<
+    | ((e: { type: string; message: string }) => TemplateResult | string)
+    | undefined
+  >();
+  readonly validators = input<readonly TransferValidator[] | undefined>();
+  readonly asyncValidators = input<
+    readonly TransferAsyncValidator[] | undefined
+  >();
+  readonly asyncDebounce = input<number>();
+  readonly validateOn = input<'change' | 'blur' | 'submit' | 'manual'>();
+  readonly showErrorsWhen = input<
+    'touched' | 'dirty' | 'submitted' | 'always'
+  >();
+  readonly initialValue = input<unknown>();
+  readonly dirtyCompare = input<
+    ((a: unknown, b: unknown) => boolean) | undefined
+  >();
+  readonly resetScope = input<'value' | 'all'>();
+  readonly readOnly = input<boolean>();
+  readonly history = input<boolean>();
+  readonly maxHistory = input<number>();
+  readonly coalesceMs = input<number>();
+  readonly showHistoryControls = input<boolean>();
+  readonly undoShortcut = input<boolean>();
+  readonly stateKey = input<string | undefined>();
+  readonly persist = input<boolean>();
+  readonly persistFields = input<readonly string[] | undefined>();
+  readonly storage = input<TransferStorage | undefined>();
+  readonly scrollAnchor = input<'offset' | 'key'>();
+  readonly restoreScroll = input<boolean>();
+  readonly stateVersion = input<number>();
+  readonly migrate = input<
+    | ((
+        data: Record<string, unknown>,
+        from: number,
+        to: number,
+      ) => Record<string, unknown> | Promise<Record<string, unknown>>)
+    | undefined
+  >();
+  readonly reconcile = input<'drop' | 'keep'>();
+  readonly onStaleItems = input<
+    ((detail: { keys: TransferKey[] }) => void) | undefined
+  >();
+  readonly restoreValidation = input<boolean>();
+  readonly stateTtl = input<number | undefined>();
+  readonly storeKeysOnly = input<boolean>();
+  readonly stateTransform = input<
+    | {
+        serialize?: (text: string) => string;
+        deserialize?: (text: string) => string;
+      }
+    | undefined
+  >();
+  readonly clearOnSubmit = input<boolean>();
+  readonly stateLoading = input<boolean>();
   readonly overflowPolicy = input<'truncate' | 'reject'>();
   readonly showCapacity = input<boolean>();
   readonly transferPending = input<boolean>();
@@ -1513,6 +1641,89 @@ export class WarTransferList implements ControlValueAccessor {
       if (maxTargetItems !== undefined) control.maxTargetItems = maxTargetItems;
       const minTargetItems = this.minTargetItems();
       if (minTargetItems !== undefined) control.minTargetItems = minTargetItems;
+      const serializeMode = this.serializeMode();
+      if (serializeMode !== undefined) control.serializeMode = serializeMode;
+      const delimiter = this.delimiter();
+      if (delimiter !== undefined) control.delimiter = delimiter;
+      const valueKey = this.valueKey();
+      if (valueKey !== undefined) control.valueKey = valueKey;
+      const serializer = this.serializer();
+      if (serializer !== undefined) control.serializer = serializer;
+      const minItems = this.minItems();
+      if (minItems !== undefined) control.minItems = minItems;
+      const maxItems = this.maxItems();
+      if (maxItems !== undefined) control.maxItems = maxItems;
+      const maxBehavior = this.maxBehavior();
+      if (maxBehavior !== undefined) control.maxBehavior = maxBehavior;
+      const showErrors = this.showErrors();
+      if (showErrors !== undefined) control.showErrors = showErrors;
+      const errorPlacement = this.errorPlacement();
+      if (errorPlacement !== undefined) control.errorPlacement = errorPlacement;
+      const errorTemplate = this.errorTemplate();
+      if (errorTemplate !== undefined) control.errorTemplate = errorTemplate;
+      const validators = this.validators();
+      if (validators !== undefined) control.validators = validators;
+      const asyncValidators = this.asyncValidators();
+      if (asyncValidators !== undefined)
+        control.asyncValidators = asyncValidators;
+      const asyncDebounce = this.asyncDebounce();
+      if (asyncDebounce !== undefined) control.asyncDebounce = asyncDebounce;
+      const validateOn = this.validateOn();
+      if (validateOn !== undefined) control.validateOn = validateOn;
+      const showErrorsWhen = this.showErrorsWhen();
+      if (showErrorsWhen !== undefined) control.showErrorsWhen = showErrorsWhen;
+      const initialValue = this.initialValue();
+      if (initialValue !== undefined) control.initialValue = initialValue;
+      const dirtyCompare = this.dirtyCompare();
+      if (dirtyCompare !== undefined) control.dirtyCompare = dirtyCompare;
+      const resetScope = this.resetScope();
+      if (resetScope !== undefined) control.resetScope = resetScope;
+      const readOnly = this.readOnly();
+      if (readOnly !== undefined) control.readOnly = readOnly;
+      const history = this.history();
+      if (history !== undefined) control.history = history;
+      const maxHistory = this.maxHistory();
+      if (maxHistory !== undefined) control.maxHistory = maxHistory;
+      const coalesceMs = this.coalesceMs();
+      if (coalesceMs !== undefined) control.coalesceMs = coalesceMs;
+      const showHistoryControls = this.showHistoryControls();
+      if (showHistoryControls !== undefined)
+        control.showHistoryControls = showHistoryControls;
+      const undoShortcut = this.undoShortcut();
+      if (undoShortcut !== undefined) control.undoShortcut = undoShortcut;
+      const stateKey = this.stateKey();
+      if (stateKey !== undefined) control.stateKey = stateKey;
+      const persist = this.persist();
+      if (persist !== undefined) control.persist = persist;
+      const persistFields = this.persistFields();
+      if (persistFields !== undefined) control.persistFields = persistFields;
+      const storage = this.storage();
+      if (storage !== undefined) control.storage = storage;
+      const scrollAnchor = this.scrollAnchor();
+      if (scrollAnchor !== undefined) control.scrollAnchor = scrollAnchor;
+      const restoreScroll = this.restoreScroll();
+      if (restoreScroll !== undefined) control.restoreScroll = restoreScroll;
+      const stateVersion = this.stateVersion();
+      if (stateVersion !== undefined) control.stateVersion = stateVersion;
+      const migrate = this.migrate();
+      if (migrate !== undefined) control.migrate = migrate;
+      const reconcile = this.reconcile();
+      if (reconcile !== undefined) control.reconcile = reconcile;
+      const onStaleItems = this.onStaleItems();
+      if (onStaleItems !== undefined) control.onStaleItems = onStaleItems;
+      const restoreValidation = this.restoreValidation();
+      if (restoreValidation !== undefined)
+        control.restoreValidation = restoreValidation;
+      const stateTtl = this.stateTtl();
+      if (stateTtl !== undefined) control.stateTtl = stateTtl;
+      const storeKeysOnly = this.storeKeysOnly();
+      if (storeKeysOnly !== undefined) control.storeKeysOnly = storeKeysOnly;
+      const stateTransform = this.stateTransform();
+      if (stateTransform !== undefined) control.stateTransform = stateTransform;
+      const clearOnSubmit = this.clearOnSubmit();
+      if (clearOnSubmit !== undefined) control.clearOnSubmit = clearOnSubmit;
+      const stateLoading = this.stateLoading();
+      if (stateLoading !== undefined) control.stateLoading = stateLoading;
       const overflowPolicy = this.overflowPolicy();
       if (overflowPolicy !== undefined) control.overflowPolicy = overflowPolicy;
       const showCapacity = this.showCapacity();

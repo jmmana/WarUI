@@ -376,6 +376,16 @@ export const transferListStyles = [
       margin: 0;
       list-style: none;
     }
+    .error {
+      color: var(--war-color-danger);
+      font-size: var(--war-font-size-sm);
+      grid-column: 1 / -1;
+    }
+    .history {
+      display: flex;
+      gap: var(--war-space-2);
+      grid-column: 1 / -1;
+    }
     .live {
       position: absolute;
       inline-size: 1px;

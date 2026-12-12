@@ -353,6 +353,64 @@ type NativeElement = HTMLElement & {
   lockedSelectable?: boolean;
   maxTargetItems?: number | undefined;
   minTargetItems?: number | undefined;
+  serializeMode?: 'repeat' | 'delimited' | 'json';
+  delimiter?: string;
+  valueKey?: string | undefined;
+  serializer?:
+    | ((
+        keys: TransferKey[],
+        ctx: { name: string; list: string },
+      ) => Array<[string, string]>)
+    | undefined;
+  minItems?: number | undefined;
+  maxItems?: number | undefined;
+  maxBehavior?: 'block' | 'allow';
+  showErrors?: boolean;
+  errorPlacement?: 'top' | 'bottom';
+  errorTemplate?:
+    | ((e: { type: string; message: string }) => TemplateResult | string)
+    | undefined;
+  validators?: readonly TransferValidator[] | undefined;
+  asyncValidators?: readonly TransferAsyncValidator[] | undefined;
+  asyncDebounce?: number;
+  validateOn?: 'change' | 'blur' | 'submit' | 'manual';
+  showErrorsWhen?: 'touched' | 'dirty' | 'submitted' | 'always';
+  initialValue?: unknown;
+  dirtyCompare?: ((a: unknown, b: unknown) => boolean) | undefined;
+  resetScope?: 'value' | 'all';
+  readOnly?: boolean;
+  history?: boolean;
+  maxHistory?: number;
+  coalesceMs?: number;
+  showHistoryControls?: boolean;
+  undoShortcut?: boolean;
+  stateKey?: string | undefined;
+  persist?: boolean;
+  persistFields?: readonly string[] | undefined;
+  storage?: TransferStorage | undefined;
+  scrollAnchor?: 'offset' | 'key';
+  restoreScroll?: boolean;
+  stateVersion?: number;
+  migrate?:
+    | ((
+        data: Record<string, unknown>,
+        from: number,
+        to: number,
+      ) => Record<string, unknown> | Promise<Record<string, unknown>>)
+    | undefined;
+  reconcile?: 'drop' | 'keep';
+  onStaleItems?: ((detail: { keys: TransferKey[] }) => void) | undefined;
+  restoreValidation?: boolean;
+  stateTtl?: number | undefined;
+  storeKeysOnly?: boolean;
+  stateTransform?:
+    | {
+        serialize?: (text: string) => string;
+        deserialize?: (text: string) => string;
+      }
+    | undefined;
+  clearOnSubmit?: boolean;
+  stateLoading?: boolean;
   overflowPolicy?: 'truncate' | 'reject';
   showCapacity?: boolean;
   transferPending?: boolean;
@@ -638,6 +696,46 @@ export interface WarTransferListProps extends Omit<
   | 'lockedSelectable'
   | 'maxTargetItems'
   | 'minTargetItems'
+  | 'serializeMode'
+  | 'delimiter'
+  | 'valueKey'
+  | 'serializer'
+  | 'minItems'
+  | 'maxItems'
+  | 'maxBehavior'
+  | 'showErrors'
+  | 'errorPlacement'
+  | 'errorTemplate'
+  | 'validators'
+  | 'asyncValidators'
+  | 'asyncDebounce'
+  | 'validateOn'
+  | 'showErrorsWhen'
+  | 'initialValue'
+  | 'dirtyCompare'
+  | 'resetScope'
+  | 'readOnly'
+  | 'history'
+  | 'maxHistory'
+  | 'coalesceMs'
+  | 'showHistoryControls'
+  | 'undoShortcut'
+  | 'stateKey'
+  | 'persist'
+  | 'persistFields'
+  | 'storage'
+  | 'scrollAnchor'
+  | 'restoreScroll'
+  | 'stateVersion'
+  | 'migrate'
+  | 'reconcile'
+  | 'onStaleItems'
+  | 'restoreValidation'
+  | 'stateTtl'
+  | 'storeKeysOnly'
+  | 'stateTransform'
+  | 'clearOnSubmit'
+  | 'stateLoading'
   | 'overflowPolicy'
   | 'showCapacity'
   | 'transferPending'
@@ -1011,6 +1109,64 @@ export interface WarTransferListProps extends Omit<
   lockedSelectable?: boolean;
   maxTargetItems?: number | undefined;
   minTargetItems?: number | undefined;
+  serializeMode?: 'repeat' | 'delimited' | 'json';
+  delimiter?: string;
+  valueKey?: string | undefined;
+  serializer?:
+    | ((
+        keys: TransferKey[],
+        ctx: { name: string; list: string },
+      ) => Array<[string, string]>)
+    | undefined;
+  minItems?: number | undefined;
+  maxItems?: number | undefined;
+  maxBehavior?: 'block' | 'allow';
+  showErrors?: boolean;
+  errorPlacement?: 'top' | 'bottom';
+  errorTemplate?:
+    | ((e: { type: string; message: string }) => TemplateResult | string)
+    | undefined;
+  validators?: readonly TransferValidator[] | undefined;
+  asyncValidators?: readonly TransferAsyncValidator[] | undefined;
+  asyncDebounce?: number;
+  validateOn?: 'change' | 'blur' | 'submit' | 'manual';
+  showErrorsWhen?: 'touched' | 'dirty' | 'submitted' | 'always';
+  initialValue?: unknown;
+  dirtyCompare?: ((a: unknown, b: unknown) => boolean) | undefined;
+  resetScope?: 'value' | 'all';
+  readOnly?: boolean;
+  history?: boolean;
+  maxHistory?: number;
+  coalesceMs?: number;
+  showHistoryControls?: boolean;
+  undoShortcut?: boolean;
+  stateKey?: string | undefined;
+  persist?: boolean;
+  persistFields?: readonly string[] | undefined;
+  storage?: TransferStorage | undefined;
+  scrollAnchor?: 'offset' | 'key';
+  restoreScroll?: boolean;
+  stateVersion?: number;
+  migrate?:
+    | ((
+        data: Record<string, unknown>,
+        from: number,
+        to: number,
+      ) => Record<string, unknown> | Promise<Record<string, unknown>>)
+    | undefined;
+  reconcile?: 'drop' | 'keep';
+  onStaleItems?: ((detail: { keys: TransferKey[] }) => void) | undefined;
+  restoreValidation?: boolean;
+  stateTtl?: number | undefined;
+  storeKeysOnly?: boolean;
+  stateTransform?:
+    | {
+        serialize?: (text: string) => string;
+        deserialize?: (text: string) => string;
+      }
+    | undefined;
+  clearOnSubmit?: boolean;
+  stateLoading?: boolean;
   overflowPolicy?: 'truncate' | 'reject';
   showCapacity?: boolean;
   transferPending?: boolean;
@@ -1303,6 +1459,46 @@ export const WarTransferList = forwardRef<HTMLElement, WarTransferListProps>(
       lockedSelectable,
       maxTargetItems,
       minTargetItems,
+      serializeMode,
+      delimiter,
+      valueKey,
+      serializer,
+      minItems,
+      maxItems,
+      maxBehavior,
+      showErrors,
+      errorPlacement,
+      errorTemplate,
+      validators,
+      asyncValidators,
+      asyncDebounce,
+      validateOn,
+      showErrorsWhen,
+      initialValue,
+      dirtyCompare,
+      resetScope,
+      readOnly,
+      history,
+      maxHistory,
+      coalesceMs,
+      showHistoryControls,
+      undoShortcut,
+      stateKey,
+      persist,
+      persistFields,
+      storage,
+      scrollAnchor,
+      restoreScroll,
+      stateVersion,
+      migrate,
+      reconcile,
+      onStaleItems,
+      restoreValidation,
+      stateTtl,
+      storeKeysOnly,
+      stateTransform,
+      clearOnSubmit,
+      stateLoading,
       overflowPolicy,
       showCapacity,
       transferPending,
@@ -1654,6 +1850,48 @@ export const WarTransferList = forwardRef<HTMLElement, WarTransferListProps>(
         node.lockedSelectable = lockedSelectable;
       if (maxTargetItems !== undefined) node.maxTargetItems = maxTargetItems;
       if (minTargetItems !== undefined) node.minTargetItems = minTargetItems;
+      if (serializeMode !== undefined) node.serializeMode = serializeMode;
+      if (delimiter !== undefined) node.delimiter = delimiter;
+      if (valueKey !== undefined) node.valueKey = valueKey;
+      if (serializer !== undefined) node.serializer = serializer;
+      if (minItems !== undefined) node.minItems = minItems;
+      if (maxItems !== undefined) node.maxItems = maxItems;
+      if (maxBehavior !== undefined) node.maxBehavior = maxBehavior;
+      if (showErrors !== undefined) node.showErrors = showErrors;
+      if (errorPlacement !== undefined) node.errorPlacement = errorPlacement;
+      if (errorTemplate !== undefined) node.errorTemplate = errorTemplate;
+      if (validators !== undefined) node.validators = validators;
+      if (asyncValidators !== undefined) node.asyncValidators = asyncValidators;
+      if (asyncDebounce !== undefined) node.asyncDebounce = asyncDebounce;
+      if (validateOn !== undefined) node.validateOn = validateOn;
+      if (showErrorsWhen !== undefined) node.showErrorsWhen = showErrorsWhen;
+      if (initialValue !== undefined) node.initialValue = initialValue;
+      if (dirtyCompare !== undefined) node.dirtyCompare = dirtyCompare;
+      if (resetScope !== undefined) node.resetScope = resetScope;
+      if (readOnly !== undefined) node.readOnly = readOnly;
+      if (history !== undefined) node.history = history;
+      if (maxHistory !== undefined) node.maxHistory = maxHistory;
+      if (coalesceMs !== undefined) node.coalesceMs = coalesceMs;
+      if (showHistoryControls !== undefined)
+        node.showHistoryControls = showHistoryControls;
+      if (undoShortcut !== undefined) node.undoShortcut = undoShortcut;
+      if (stateKey !== undefined) node.stateKey = stateKey;
+      if (persist !== undefined) node.persist = persist;
+      if (persistFields !== undefined) node.persistFields = persistFields;
+      if (storage !== undefined) node.storage = storage;
+      if (scrollAnchor !== undefined) node.scrollAnchor = scrollAnchor;
+      if (restoreScroll !== undefined) node.restoreScroll = restoreScroll;
+      if (stateVersion !== undefined) node.stateVersion = stateVersion;
+      if (migrate !== undefined) node.migrate = migrate;
+      if (reconcile !== undefined) node.reconcile = reconcile;
+      if (onStaleItems !== undefined) node.onStaleItems = onStaleItems;
+      if (restoreValidation !== undefined)
+        node.restoreValidation = restoreValidation;
+      if (stateTtl !== undefined) node.stateTtl = stateTtl;
+      if (storeKeysOnly !== undefined) node.storeKeysOnly = storeKeysOnly;
+      if (stateTransform !== undefined) node.stateTransform = stateTransform;
+      if (clearOnSubmit !== undefined) node.clearOnSubmit = clearOnSubmit;
+      if (stateLoading !== undefined) node.stateLoading = stateLoading;
       if (overflowPolicy !== undefined) node.overflowPolicy = overflowPolicy;
       if (showCapacity !== undefined) node.showCapacity = showCapacity;
       if (transferPending !== undefined) node.transferPending = transferPending;

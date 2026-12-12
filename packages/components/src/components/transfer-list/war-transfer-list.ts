@@ -30,6 +30,15 @@ import {
 } from './transfer-messages.js';
 import { transferListStyles } from './transfer-styles.js';
 import {
+  TransferHistory,
+  transferDefaultStorage,
+  transferEnvelopeParse,
+  transferSerialize,
+  transferSignature,
+  type TransferSnapshot,
+  type TransferStorage,
+} from './transfer-state.js';
+import {
   TransferCache,
   transferDynamicWindow,
   transferWindow,
@@ -93,6 +102,28 @@ export interface TransferViewState {
   chips: Record<string, unknown[]>;
   sort?: { field?: string; direction: 'asc' | 'desc' };
 }
+export interface TransferValidity {
+  valueMissing: boolean;
+  rangeUnderflow: boolean;
+  rangeOverflow: boolean;
+  customError: boolean;
+  validatorError: boolean;
+  valid: boolean;
+}
+export interface TransferValidatorContext {
+  value: unknown;
+  keys: TransferSnapshot;
+  count: number;
+  name: string;
+}
+export type TransferValidatorResult =
+  string | null | undefined | false | { message: string; type?: string };
+export type TransferValidator = (
+  ctx: TransferValidatorContext,
+) => TransferValidatorResult;
+export type TransferAsyncValidator = (
+  ctx: TransferValidatorContext,
+) => TransferValidatorResult | Promise<TransferValidatorResult>;
 export interface TransferFilterState {
   version: 1;
   [side: string]: TransferViewState | 1;
@@ -519,6 +550,45 @@ export class WarTransferList extends WarElement {
     lockedSelectable: { type: Boolean, attribute: 'locked-selectable' },
     maxTargetItems: { type: Number, attribute: 'max-target-items' },
     minTargetItems: { type: Number, attribute: 'min-target-items' },
+    serializeMode: { attribute: 'serialize-mode' },
+    delimiter: {},
+    valueKey: { attribute: 'value-key' },
+    serializer: { attribute: false },
+    minItems: { type: Number, attribute: 'min-items' },
+    maxItems: { type: Number, attribute: 'max-items' },
+    maxBehavior: { attribute: 'max-behavior' },
+    showErrors: { type: Boolean, attribute: 'show-errors' },
+    errorPlacement: { attribute: 'error-placement' },
+    errorTemplate: { attribute: false },
+    validators: { attribute: false },
+    asyncValidators: { attribute: false },
+    asyncDebounce: { type: Number, attribute: 'async-debounce' },
+    validateOn: { attribute: 'validate-on' },
+    showErrorsWhen: { attribute: 'show-errors-when' },
+    initialValue: { attribute: false },
+    dirtyCompare: { attribute: false },
+    resetScope: { attribute: 'reset-scope' },
+    readOnly: { type: Boolean, attribute: 'readonly', reflect: true },
+    history: { type: Boolean },
+    maxHistory: { type: Number, attribute: 'max-history' },
+    coalesceMs: { type: Number, attribute: 'coalesce-ms' },
+    showHistoryControls: { type: Boolean, attribute: 'show-history-controls' },
+    undoShortcut: { type: Boolean, attribute: 'undo-shortcut' },
+    stateKey: { attribute: 'state-key' },
+    persist: { type: Boolean },
+    persistFields: { attribute: false },
+    storage: { attribute: false },
+    scrollAnchor: { attribute: 'scroll-anchor' },
+    restoreScroll: { type: Boolean, attribute: 'restore-scroll' },
+    stateVersion: { type: Number, attribute: 'state-version' },
+    migrate: { attribute: false },
+    reconcile: {},
+    restoreValidation: { type: Boolean, attribute: 'restore-validation' },
+    stateTtl: { type: Number, attribute: 'state-ttl' },
+    storeKeysOnly: { type: Boolean, attribute: 'store-keys-only' },
+    stateTransform: { attribute: false },
+    clearOnSubmit: { type: Boolean, attribute: 'clear-on-submit' },
+    stateLoading: { type: Boolean, attribute: 'state-loading', reflect: true },
     overflowPolicy: { attribute: 'overflow-policy' },
     showCapacity: { type: Boolean, attribute: 'show-capacity' },
     transferPending: {
@@ -916,6 +986,64 @@ export class WarTransferList extends WarElement {
   declare lockedSelectable: boolean;
   declare maxTargetItems: number | undefined;
   declare minTargetItems: number | undefined;
+  declare serializeMode: 'repeat' | 'delimited' | 'json';
+  declare delimiter: string;
+  declare valueKey: string | undefined;
+  declare serializer:
+    | ((
+        keys: TransferKey[],
+        ctx: { name: string; list: string },
+      ) => Array<[string, string]>)
+    | undefined;
+  declare minItems: number | undefined;
+  declare maxItems: number | undefined;
+  declare maxBehavior: 'block' | 'allow';
+  declare showErrors: boolean;
+  declare errorPlacement: 'top' | 'bottom';
+  declare errorTemplate:
+    | ((e: { type: string; message: string }) => TemplateResult | string)
+    | undefined;
+  declare validators: readonly TransferValidator[] | undefined;
+  declare asyncValidators: readonly TransferAsyncValidator[] | undefined;
+  declare asyncDebounce: number;
+  declare validateOn: 'change' | 'blur' | 'submit' | 'manual';
+  declare showErrorsWhen: 'touched' | 'dirty' | 'submitted' | 'always';
+  declare initialValue: unknown;
+  declare dirtyCompare: ((a: unknown, b: unknown) => boolean) | undefined;
+  declare resetScope: 'value' | 'all';
+  declare readOnly: boolean;
+  declare history: boolean;
+  declare maxHistory: number;
+  declare coalesceMs: number;
+  declare showHistoryControls: boolean;
+  declare undoShortcut: boolean;
+  declare stateKey: string | undefined;
+  declare persist: boolean;
+  declare persistFields: readonly string[] | undefined;
+  declare storage: TransferStorage | undefined;
+  declare scrollAnchor: 'offset' | 'key';
+  declare restoreScroll: boolean;
+  declare stateVersion: number;
+  declare migrate:
+    | ((
+        data: Record<string, unknown>,
+        from: number,
+        to: number,
+      ) => Record<string, unknown> | Promise<Record<string, unknown>>)
+    | undefined;
+  declare reconcile: 'drop' | 'keep';
+  declare onStaleItems: ((detail: { keys: TransferKey[] }) => void) | undefined;
+  declare restoreValidation: boolean;
+  declare stateTtl: number | undefined;
+  declare storeKeysOnly: boolean;
+  declare stateTransform:
+    | {
+        serialize?: (text: string) => string;
+        deserialize?: (text: string) => string;
+      }
+    | undefined;
+  declare clearOnSubmit: boolean;
+  declare stateLoading: boolean;
   declare overflowPolicy: 'truncate' | 'reject';
   declare showCapacity: boolean;
   declare transferPending: boolean;
@@ -1010,6 +1138,30 @@ export class WarTransferList extends WarElement {
     this.preserveSelectionOnFilter = true;
     this.disabled = false;
     this.required = false;
+    this.serializeMode = 'repeat';
+    this.delimiter = ',';
+    this.maxBehavior = 'block';
+    this.showErrors = true;
+    this.errorPlacement = 'bottom';
+    this.asyncDebounce = 0;
+    this.validateOn = 'change';
+    this.showErrorsWhen = 'touched';
+    this.resetScope = 'value';
+    this.readOnly = false;
+    this.history = false;
+    this.maxHistory = 100;
+    this.coalesceMs = 0;
+    this.showHistoryControls = false;
+    this.undoShortcut = true;
+    this.persist = false;
+    this.scrollAnchor = 'offset';
+    this.restoreScroll = true;
+    this.stateVersion = 1;
+    this.reconcile = 'drop';
+    this.restoreValidation = false;
+    this.storeKeysOnly = false;
+    this.clearOnSubmit = false;
+    this.stateLoading = false;
     this.loading = false;
     this.transferPending = false;
     this.transferMode = 'move';
@@ -1177,11 +1329,21 @@ export class WarTransferList extends WarElement {
   }
 
   /** Replaces the target membership without emitting a change. */
-  setValue(value: unknown): void {
+  setValue(value: unknown, options: { emit?: boolean } = {}): void {
     this.#rev++;
     this.#ensure();
+    const previous = this.#buckets();
     this.#uncontrolled = this.#parse(value);
     this.requestUpdate();
+    if (options.emit) {
+      const detail = {
+        value: this.getValue(),
+        previousValue: this.#out(previous),
+        trigger: 'api',
+      };
+      this.#fire('input', 'onInput', detail, [detail.value, detail]);
+      this.#fire('change', 'onChange', detail, [detail.value, detail]);
+    }
   }
 
   #entriesFor(side: string): TransferEntry[] {
@@ -1874,6 +2036,24 @@ export class WarTransferList extends WarElement {
     this.dispatchEvent(event);
     const cb = (this as unknown as Record<string, unknown>)[callback];
     if (typeof cb === 'function') (cb as (...a: unknown[]) => void)(...args);
+    const alias = TRANSFER_ALIAS[name];
+    if (alias) {
+      const value =
+        name === 'change'
+          ? detail['value']
+          : name === 'searchchange'
+            ? detail['query']
+            : this.#sel();
+      this.dispatchEvent(
+        new CustomEvent(`war-update:${alias}`, {
+          detail: { value },
+          bubbles: true,
+          composed: true,
+        }),
+      );
+    }
+    if (this.persist && this.stateKey && TRANSFER_PERSIST.has(name))
+      this.#schedulePersist();
     return !event.defaultPrevented;
   }
 
@@ -2112,7 +2292,11 @@ export class WarTransferList extends WarElement {
       trigger,
       cancelled,
     });
-    if (this.disabled || (trigger !== 'remove' && !this.#allowed(direction))) {
+    if (
+      this.disabled ||
+      this.readOnly ||
+      (trigger !== 'remove' && !this.#allowed(direction))
+    ) {
       if (!this.#allowed(direction))
         devWarn(
           'war-transfer-list',
@@ -2123,13 +2307,9 @@ export class WarTransferList extends WarElement {
     const origin = new Set<unknown>(this.#entriesFor(from).map((e) => e.canon));
     const destBucket = to === 'source' ? undefined : buckets[to];
     const count = destBucket?.length ?? 0;
-    const max = to !== 'source' ? this.maxTargetItems : undefined;
-    const min =
-      from !== 'source' && !this.#shared
-        ? this.minTargetItems
-        : from !== 'source'
-          ? this.minTargetItems
-          : undefined;
+    const max =
+      to !== 'source' && this.maxBehavior !== 'allow' ? this.#maxN : undefined;
+    const min = from !== 'source' ? this.#minN : undefined;
     const plan = transferPlanMove({
       keys,
       byCanon: this.#byCanon,
@@ -2153,6 +2333,12 @@ export class WarTransferList extends WarElement {
         limit: plan.limited.limit === 'max' ? max : min,
         kind: plan.limited.limit,
       });
+      if (plan.limited.limit === 'max')
+        this.#fire('transferblocked', 'onTransferBlocked', {
+          reason: 'maxItems',
+          limit: max,
+          rejectedKeys: plan.limited.rejected,
+        });
     }
     const before: TransferBeforeDetail = {
       direction,
@@ -2303,6 +2489,22 @@ export class WarTransferList extends WarElement {
       title: this.#titleOf(to),
     });
     this.requestUpdate();
+    if (this.history && !this.#replaying) {
+      this.#syncHistory();
+      this.#hist.record(
+        this.#snap(previous),
+        this.#snap(next),
+        'transfer',
+        Date.now(),
+      );
+      this.#fire('historychange', 'onHistoryChange', this.#historyDetail());
+    }
+    this.#fire(
+      'input',
+      'onInput',
+      detail as unknown as Record<string, unknown>,
+      [value, detail],
+    );
     this.#fire(
       'change',
       'onChange',
@@ -2455,30 +2657,40 @@ export class WarTransferList extends WarElement {
   /** Restores the default value and clears the checked keys. */
   reset(): void {
     this.#ensure();
-    const before = this.#out(this.#buckets());
+    const scope = this.resetScope;
+    if (!this.#fire('beforereset', '__none', { scope }, [], true)) return;
+    this.#rev++;
     this.#uncontrolled = this.#parse(this.defaultValue ?? []);
     this.#selection = { ...(this.defaultSelectedKeys ?? {}) };
+    if (scope === 'all') {
+      for (const id of ['source', ...this.#ids]) {
+        this.clearSearch(id);
+        this.#setView(id, { chips: {}, sort: undefined });
+      }
+      this.#hist.clear();
+      this.#custom = '';
+      this.#base = this.#snap();
+      this.#touched = false;
+      this.#submitted = false;
+      this.#shown = undefined;
+    }
     this.requestUpdate();
-    void before;
+    this.#fire('reset', 'onReset', { scope, value: this.getValue() });
   }
   /** True while the target counts are within the minimum and maximum. */
   get isValid(): boolean {
-    this.#ensure();
-    const n = this.#ids.reduce(
-      (a, id) => a + (this.#buckets()[id]?.length ?? 0),
-      0,
-    );
-    return (
-      (this.minTargetItems === undefined || n >= this.minTargetItems) &&
-      (this.maxTargetItems === undefined || n <= this.maxTargetItems) &&
-      !(this.required && n === 0)
-    );
+    return this.validity.valid;
   }
 
   // ---- lifecycle ---------------------------------------------------------
 
   override connectedCallback(): void {
     super.connectedCallback();
+    this.addEventListener('focusout', this.#onFocusOut);
+    this.addEventListener('keydown', this.#onHostKey);
+    this.#formEl = this.closest('form');
+    this.#formEl?.addEventListener('submit', this.#onSubmit);
+    if (this.persist && this.stateKey) void this.restoreState();
     if (typeof ResizeObserver !== 'undefined') {
       this.#resize = new ResizeObserver((entries) => {
         const width = entries[0]?.contentRect.width ?? this.clientWidth;
@@ -2511,6 +2723,11 @@ export class WarTransferList extends WarElement {
     }
   }
   override disconnectedCallback(): void {
+    this.removeEventListener('focusout', this.#onFocusOut);
+    this.removeEventListener('keydown', this.#onHostKey);
+    this.#formEl?.removeEventListener('submit', this.#onSubmit);
+    this.#formEl = null;
+    clearTimeout(this.#aTimer);
     this.#resize?.disconnect();
     this.#endDrag();
     for (const timer of this.#timers.values()) clearTimeout(timer);
@@ -2543,6 +2760,7 @@ export class WarTransferList extends WarElement {
       this.#uncontrolled = this.#parse(this.#uncontrolled['target'] ?? []);
     if (changed.has('items') || changed.has('loading') || changed.has('value'))
       this.#checkMissing();
+    this.#revalidate();
     if (
       (changed.has('items') && !this.dataSource) ||
       changed.has('isItemDisabled')
@@ -2661,42 +2879,755 @@ export class WarTransferList extends WarElement {
         ?.focus();
     }
   }
+  // ---- forms, validation, state (A07) ---------------------------------------
+
+  #touched = false;
+  #submitted = false;
+  #custom = '';
+  #base: TransferSnapshot | undefined;
+  #shown: Array<{ type: string; message: string }> | undefined;
+  #vErr: Array<{ type: string; message: string }> = [];
+  #aErr: Array<{ type: string; message: string }> = [];
+  #vSig = '';
+  #vState = '';
+  #aSeq = 0;
+  #aTimer: ReturnType<typeof setTimeout> | undefined;
+  #aPending = false;
+  #stateSig = '';
+  #hist = new TransferHistory();
+  #replaying = false;
+  #restoring = false;
+  #formEl: HTMLFormElement | null = null;
+  #pendingScroll: Record<string, unknown> | undefined;
+
+  #snap(b: Buckets = this.#buckets()): TransferSnapshot {
+    const out: TransferSnapshot = {};
+    for (const id of this.#ids) out[id] = [...(b[id] ?? [])];
+    return out;
+  }
+  #count(): number {
+    const b = this.#buckets();
+    return this.#ids.reduce((a, id) => a + (b[id]?.length ?? 0), 0);
+  }
+  get #minN(): number | undefined {
+    return this.minItems ?? this.minTargetItems;
+  }
+  get #maxN(): number | undefined {
+    return this.maxItems ?? this.maxTargetItems;
+  }
+  #fmt(key: string): string {
+    return this.#t(key, {
+      min: this.#minN ?? '',
+      max: this.#maxN ?? '',
+      count: this.#count(),
+      label: this.getAttribute('aria-label') ?? this.name ?? '',
+    });
+  }
+
+  /** The `[name, value]` pairs the element submits with its form. */
+  getFormEntries(): Array<[string, string]> {
+    this.#ensure();
+    const name = this.name;
+    if (!name) return [];
+    const b = this.#buckets();
+    const out: Array<[string, string]> = [];
+    for (const id of this.#ids) {
+      const n = this.#multi ? `${name}[${id}]` : name;
+      const keys = (b[id] ?? []).map((k) => {
+        if (!this.valueKey) return k;
+        const item = this.#byCanon.get(this.#c(k))?.item;
+        return item && typeof item === 'object'
+          ? (item as Record<string, unknown>)[this.valueKey]
+          : k;
+      });
+      if (this.serializer)
+        out.push(...this.serializer(keys, { name: n, list: id }));
+      else
+        out.push(
+          ...transferSerialize(n, keys, this.serializeMode, this.delimiter),
+        );
+    }
+    return out;
+  }
+
+  /** Constraint flags, like `ElementInternals.validity`. */
+  get validity(): TransferValidity {
+    this.#ensure();
+    const n = this.#count();
+    const min = this.#minN;
+    const max = this.#maxN;
+    const valueMissing = this.required && n === 0;
+    const rangeUnderflow = min !== undefined && n < min;
+    const rangeOverflow = max !== undefined && n > max;
+    const customError = this.#custom !== '';
+    const validatorError = this.#vErr.length + this.#aErr.length > 0;
+    return {
+      valueMissing,
+      rangeUnderflow,
+      rangeOverflow,
+      customError,
+      validatorError,
+      valid:
+        !valueMissing &&
+        !rangeUnderflow &&
+        !rangeOverflow &&
+        !customError &&
+        !validatorError,
+    };
+  }
+  #errors(): Array<{ type: string; message: string }> {
+    const v = this.validity;
+    const out: Array<{ type: string; message: string }> = [];
+    if (v.valueMissing)
+      out.push({ type: 'required', message: this.#fmt('requiredError') });
+    if (v.rangeUnderflow)
+      out.push({ type: 'minItems', message: this.#fmt('minItemsError') });
+    if (v.rangeOverflow)
+      out.push({ type: 'maxItems', message: this.#fmt('maxItemsError') });
+    if (v.customError) out.push({ type: 'custom', message: this.#custom });
+    out.push(...this.#vErr, ...this.#aErr);
+    return out;
+  }
+  /** Angular-style error map, or null when valid. */
+  getErrors(): Record<string, unknown> | null {
+    const v = this.validity;
+    if (v.valid) return null;
+    const n = this.#count();
+    const out: Record<string, unknown> = {};
+    if (v.valueMissing) out['required'] = true;
+    if (v.rangeUnderflow) out['minItems'] = { required: this.#minN, actual: n };
+    if (v.rangeOverflow) out['maxItems'] = { required: this.#maxN, actual: n };
+    if (v.customError) out['custom'] = this.#custom;
+    for (const e of [...this.#vErr, ...this.#aErr]) out[e.type] = e.message;
+    return out;
+  }
+  get validationMessage(): string {
+    return this.#errors()[0]?.message ?? '';
+  }
+  get willValidate(): boolean {
+    return !this.disabled && !this.readOnly;
+  }
+  get validationState(): 'valid' | 'invalid' | 'pending' {
+    if (this.#aPending) return 'pending';
+    return this.validity.valid ? 'valid' : 'invalid';
+  }
+  setCustomValidity(message: string): void {
+    this.#custom = message;
+    this.#shown = this.#errors();
+    this.#syncForm();
+    this.requestUpdate();
+  }
+  checkValidity(): boolean {
+    const ok = this.validity.valid;
+    if (!ok) this.dispatchEvent(new Event('invalid', { cancelable: true }));
+    return ok;
+  }
+  reportValidity(): boolean {
+    const ok = this.checkValidity();
+    this.#shown = this.#errors();
+    this.#touched = true;
+    this.requestUpdate();
+    if (!ok) this.focus();
+    return ok;
+  }
+  /** Runs every validator now and resolves with the validity. */
+  async validate(): Promise<boolean> {
+    this.#ensure();
+    this.#runSync();
+    await this.#runAsync(true);
+    this.#shown = this.#errors();
+    this.#syncForm();
+    this.requestUpdate();
+    return this.validity.valid;
+  }
+  #ctx(): TransferValidatorContext {
+    const value = this.getValue();
+    return { value, keys: this.#snap(), count: this.#count(), name: this.name };
+  }
+  #runSync(): void {
+    const ctx = this.#ctx();
+    this.#vErr = [];
+    for (const fn of this.validators ?? []) {
+      const r = fn(ctx);
+      const msg =
+        typeof r === 'string' ? r : r && typeof r === 'object' ? r.message : '';
+      if (msg)
+        this.#vErr.push({
+          type: typeof r === 'object' && r?.type ? r.type : 'validator',
+          message: msg,
+        });
+    }
+  }
+  #runAsync(immediate: boolean): Promise<void> {
+    const fns = this.asyncValidators ?? [];
+    clearTimeout(this.#aTimer);
+    if (!fns.length) {
+      this.#aPending = false;
+      this.#aErr = [];
+      return Promise.resolve();
+    }
+    const seq = ++this.#aSeq;
+    this.#aPending = true;
+    return new Promise<void>((resolve) => {
+      const run = (): void => {
+        const ctx = this.#ctx();
+        void Promise.all(
+          fns.map((f) => Promise.resolve(f(ctx)).catch(() => undefined)),
+        ).then((rs) => {
+          if (seq === this.#aSeq) {
+            this.#aErr = rs.flatMap((r) => {
+              const msg =
+                typeof r === 'string'
+                  ? r
+                  : r && typeof r === 'object'
+                    ? r.message
+                    : '';
+              return msg
+                ? [
+                    {
+                      type: typeof r === 'object' && r?.type ? r.type : 'async',
+                      message: msg,
+                    },
+                  ]
+                : [];
+            });
+            this.#aPending = false;
+            this.#shown = this.#errors();
+            this.#notifyValidation();
+            this.requestUpdate();
+          }
+          resolve();
+        });
+      };
+      if (immediate || !this.asyncDebounce) run();
+      else this.#aTimer = setTimeout(run, this.asyncDebounce);
+    });
+  }
+  #notifyValidation(): void {
+    const sig = `${this.validationState}|${this.#errors()
+      .map((e) => e.message)
+      .join('|')}`;
+    if (sig === this.#vState) return;
+    this.#vState = sig;
+    const errors = this.#errors();
+    this.#fire('validationchange', 'onValidationChange', {
+      state: this.validationState,
+      valid: this.validity.valid,
+      errors,
+    });
+  }
+  #refreshShown(trigger: 'change' | 'blur' | 'submit'): void {
+    const on = this.validateOn;
+    if (
+      trigger === 'submit' ||
+      (trigger === 'blur' && on !== 'submit' && on !== 'manual') ||
+      (trigger === 'change' && on === 'change')
+    )
+      this.#shown = this.#errors();
+  }
+  #visibleErrors(): Array<{ type: string; message: string }> {
+    if (!this.showErrors || !this.#shown?.length) return [];
+    const when = this.showErrorsWhen;
+    const ok =
+      when === 'always' ||
+      (when === 'dirty' && this.dirty) ||
+      (when === 'submitted' && this.#submitted) ||
+      (when === 'touched' && (this.#touched || this.#submitted));
+    return ok ? this.#shown : [];
+  }
+  #renderErrors(place: string): TemplateResult | typeof nothing {
+    const errs = this.#visibleErrors();
+    if (!errs.length || this.errorPlacement !== place) return nothing;
+    return html`<div
+      class="error"
+      part="error"
+      role="alert"
+      data-placement=${place}
+    >
+      ${errs.map((e) =>
+        this.errorTemplate
+          ? this.errorTemplate(e)
+          : html`<span class="error-text" data-type=${e.type}
+              >${e.message}</span
+            >`,
+      )}
+    </div>`;
+  }
+
+  get dirty(): boolean {
+    const base =
+      this.initialValue !== undefined
+        ? this.#parse(this.initialValue)
+        : this.#base;
+    if (!base) return false;
+    if (this.dirtyCompare)
+      return this.dirtyCompare(this.getValue(), this.#out(base));
+    return (
+      transferSignature(this.#snap()) !== transferSignature(this.#snap(base))
+    );
+  }
+  get touched(): boolean {
+    return this.#touched;
+  }
+  get pristine(): boolean {
+    return !this.dirty;
+  }
+  get submitted(): boolean {
+    return this.#submitted;
+  }
+  markAsTouched(): void {
+    this.#touched = true;
+    this.requestUpdate();
+  }
+  markAsPristine(): void {
+    this.#ensure();
+    this.#base = this.#snap();
+    this.#touched = false;
+    this.#submitted = false;
+    this.requestUpdate();
+  }
+  /** Marks the form as submitted: shows errors and honours clearOnSubmit. */
+  markSubmitted(): void {
+    this.#submitted = true;
+    this.#refreshShown('submit');
+    this.requestUpdate();
+    if (this.clearOnSubmit) void this.clearState();
+  }
+  #onFocusOut = (ev: FocusEvent): void => {
+    const to = ev.relatedTarget as Node | null;
+    if (to && (this.contains(to) || this.shadowRoot?.contains(to))) return;
+    this.#touched = true;
+    this.#refreshShown('blur');
+    this.requestUpdate();
+    this.#fire('blur', 'onBlur', { value: this.getValue() });
+  };
+  #onSubmit = (): void => this.markSubmitted();
+  #onHostKey = (ev: KeyboardEvent): void => {
+    if (!this.history || this.undoShortcut === false) return;
+    if (!(ev.ctrlKey || ev.metaKey) || this.readOnly || this.disabled) return;
+    const k = ev.key.toLowerCase();
+    if (k === 'z' && !ev.shiftKey) {
+      ev.preventDefault();
+      this.undo();
+    } else if ((k === 'z' && ev.shiftKey) || k === 'y') {
+      ev.preventDefault();
+      this.redo();
+    }
+  };
+  #notifyState(): void {
+    const s = {
+      dirty: this.dirty,
+      touched: this.#touched,
+      pristine: !this.dirty,
+      submitted: this.#submitted,
+      valid: this.validity.valid,
+    };
+    const sig = JSON.stringify(s);
+    if (sig === this.#stateSig) return;
+    const first = this.#stateSig === '';
+    this.#stateSig = sig;
+    this.toggleAttribute('data-dirty', s.dirty);
+    this.toggleAttribute('data-touched', s.touched);
+    this.toggleAttribute('data-invalid', !s.valid);
+    if (!first) this.#fire('statechange', 'onStateChange', s);
+  }
+
+  // ---- history ---------------------------------------------------------------
+
+  get canUndo(): boolean {
+    return this.#hist.canUndo;
+  }
+  get canRedo(): boolean {
+    return this.#hist.canRedo;
+  }
+  #syncHistory(): void {
+    this.#hist.max = this.maxHistory ?? 100;
+    this.#hist.coalesceMs = this.coalesceMs ?? 0;
+  }
+  #apply(snap: TransferSnapshot, trigger: string): void {
+    const previous = this.#buckets();
+    this.#replaying = true;
+    this.#rev++;
+    if (!this.controlled && this.value === undefined)
+      this.#uncontrolled = { ...snap };
+    this.#replaying = false;
+    const detail = {
+      value: this.#out(snap),
+      previousValue: this.#out(previous),
+      trigger,
+    };
+    this.requestUpdate();
+    this.#fire('input', 'onInput', detail);
+    this.#fire('change', 'onChange', detail, [detail.value, detail]);
+    this.#fire('historychange', 'onHistoryChange', this.#historyDetail());
+  }
+  #historyDetail(): Record<string, unknown> {
+    return {
+      canUndo: this.#hist.canUndo,
+      canRedo: this.#hist.canRedo,
+      undoCount: this.#hist.past.length,
+      redoCount: this.#hist.future.length,
+    };
+  }
+  undo(): boolean {
+    if (!this.history || this.readOnly || this.disabled) return false;
+    this.#syncHistory();
+    const e = this.#hist.undo();
+    if (!e) return false;
+    this.#apply(e.before, 'undo');
+    return true;
+  }
+  redo(): boolean {
+    if (!this.history || this.readOnly || this.disabled) return false;
+    this.#syncHistory();
+    const e = this.#hist.redo();
+    if (!e) return false;
+    this.#apply(e.after, 'redo');
+    return true;
+  }
+  beginTransaction(): void {
+    this.#ensure();
+    this.#syncHistory();
+    this.#hist.begin(this.#snap());
+  }
+  commitTransaction(label = 'transaction'): void {
+    if (this.#hist.commit(this.#snap(), label, Date.now()))
+      this.#fire('historychange', 'onHistoryChange', this.#historyDetail());
+    this.requestUpdate();
+  }
+  /** Runs `fn` as one undo step. */
+  transaction(fn: () => void, label = 'transaction'): void {
+    this.beginTransaction();
+    try {
+      fn();
+    } finally {
+      this.commitTransaction(label);
+    }
+  }
+  getHistory(): {
+    past: Array<{ label: string; time: number }>;
+    future: Array<{ label: string; time: number }>;
+  } & Record<string, unknown> {
+    const pick = (e: {
+      label: string;
+      time: number;
+    }): { label: string; time: number } => ({ label: e.label, time: e.time });
+    return {
+      past: this.#hist.past.map(pick),
+      future: this.#hist.future.map(pick),
+      ...this.#historyDetail(),
+    };
+  }
+  clearHistory(): void {
+    this.#hist.clear();
+    this.#fire('historychange', 'onHistoryChange', this.#historyDetail());
+    this.requestUpdate();
+  }
+  #renderHistory(): TemplateResult | typeof nothing {
+    if (!this.history || !this.showHistoryControls) return nothing;
+    return html`<div class="history" part="history" role="group">
+      <button
+        class="history-undo"
+        type="button"
+        ?disabled=${!this.#hist.canUndo || this.readOnly || this.disabled}
+        aria-label=${this.#t('undo')}
+        @click=${() => this.undo()}
+      >
+        ${this.#t('undo')}
+      </button>
+      <button
+        class="history-redo"
+        type="button"
+        ?disabled=${!this.#hist.canRedo || this.readOnly || this.disabled}
+        aria-label=${this.#t('redo')}
+        @click=${() => this.redo()}
+      >
+        ${this.#t('redo')}
+      </button>
+    </div>`;
+  }
+
+  // ---- persisted state ---------------------------------------------------------
+
+  #store(): TransferStorage | undefined {
+    return this.storage ?? transferDefaultStorage();
+  }
+  #sizeOf(): number {
+    return typeof this.itemHeight === 'number' ? this.itemHeight : 36;
+  }
+  #stateData(): Record<string, unknown> {
+    this.#ensure();
+    const fields = this.storeKeysOnly
+      ? ['value']
+      : (this.persistFields ?? [
+          'value',
+          'selection',
+          'search',
+          'sort',
+          'scroll',
+        ]);
+    const data: Record<string, unknown> = {};
+    if (fields.includes('value')) data['value'] = this.#snap();
+    if (fields.includes('selection')) data['selection'] = this.getSelection();
+    const fs = this.getFilterState();
+    if (fields.includes('search')) {
+      const s: Record<string, unknown> = {};
+      for (const id of ['source', ...this.#ids]) {
+        const v = fs[id] as TransferViewState;
+        s[id] = { query: v.query, options: v.options, chips: v.chips };
+      }
+      data['search'] = s;
+    }
+    if (fields.includes('sort')) {
+      const s: Record<string, unknown> = {};
+      for (const id of ['source', ...this.#ids])
+        s[id] = (fs[id] as TransferViewState).sort;
+      data['sort'] = s;
+    }
+    if (fields.includes('scroll')) {
+      const s: Record<string, unknown> = {};
+      for (const id of ['source', ...this.#ids]) {
+        const ul = this.renderRoot.querySelector<HTMLElement>(
+          `[data-side="${id}"] .list`,
+        );
+        const top = ul?.scrollTop ?? 0;
+        if (this.scrollAnchor === 'key') {
+          const row = this.#visible(id)[Math.floor(top / this.#sizeOf())];
+          s[id] = { key: row?.key };
+        } else s[id] = { top };
+      }
+      data['scroll'] = s;
+    }
+    return data;
+  }
+  /** Writes the persisted state to the storage adapter. */
+  async saveState(): Promise<boolean> {
+    const store = this.#store();
+    if (!store || !this.stateKey) return false;
+    try {
+      let text = JSON.stringify({
+        version: this.stateVersion ?? 1,
+        savedAt: Date.now(),
+        data: this.#stateData(),
+      });
+      if (this.stateTransform?.serialize)
+        text = this.stateTransform.serialize(text);
+      await store.set(this.stateKey, text);
+      this.#fire('statesaved', 'onStateSaved', {
+        key: this.stateKey,
+        version: this.stateVersion ?? 1,
+      });
+      return true;
+    } catch (error) {
+      this.#fire('storageerror', 'onStorageError', { operation: 'set', error });
+      return false;
+    }
+  }
+  async clearState(): Promise<void> {
+    const store = this.#store();
+    if (!store || !this.stateKey) return;
+    try {
+      await store.remove(this.stateKey);
+      this.#fire('statecleared', 'onStateCleared', { key: this.stateKey });
+    } catch (error) {
+      this.#fire('storageerror', 'onStorageError', {
+        operation: 'remove',
+        error,
+      });
+    }
+  }
+  /** Reads the persisted state and applies it; resolves false when none applies. */
+  async restoreState(): Promise<boolean> {
+    const store = this.#store();
+    const key = this.stateKey;
+    if (!store || !key) return false;
+    this.#restoring = true;
+    this.stateLoading = true;
+    this.toggleAttribute('data-state-loading', true);
+    try {
+      let raw = await store.get(key);
+      if (raw === null || raw === undefined) return false;
+      if (this.stateTransform?.deserialize)
+        raw = this.stateTransform.deserialize(raw);
+      const env = transferEnvelopeParse(raw);
+      if (!env) {
+        await store.remove(key);
+        return false;
+      }
+      if (this.stateTtl && Date.now() - env.savedAt > this.stateTtl) {
+        await store.remove(key);
+        this.#fire('statediscarded', 'onStateDiscarded', {
+          key,
+          reason: 'expired',
+        });
+        return false;
+      }
+      const current = this.stateVersion ?? 1;
+      let data = env.data;
+      if (env.version !== current) {
+        if (!this.migrate) {
+          await store.remove(key);
+          this.#fire('statediscarded', 'onStateDiscarded', {
+            key,
+            reason: 'version',
+          });
+          return false;
+        }
+        data = await this.migrate(data, env.version, current);
+      }
+      const stale = this.#applyState(data);
+      this.#fire('staterestored', 'onStateRestored', {
+        key,
+        version: current,
+        staleKeys: stale,
+      });
+      await this.updateComplete;
+      this.#applyScroll();
+      if (this.restoreValidation) await this.validate();
+      return true;
+    } catch (error) {
+      this.#fire('storageerror', 'onStorageError', { operation: 'get', error });
+      return false;
+    } finally {
+      this.#restoring = false;
+      this.stateLoading = false;
+      this.toggleAttribute('data-state-loading', false);
+    }
+  }
+  #applyState(data: Record<string, unknown>): TransferKey[] {
+    this.#ensure();
+    const stale: TransferKey[] = [];
+    const saved = data['value'] as TransferSnapshot | undefined;
+    if (saved && typeof saved === 'object') {
+      const next: Buckets = {};
+      const known = this.#entries.length > 0;
+      for (const id of this.#ids) {
+        next[id] = (saved[id] ?? []).filter((k) => {
+          if (!known || this.#byCanon.has(this.#c(k))) return true;
+          stale.push(k);
+          return this.reconcile === 'keep';
+        });
+      }
+      if (this.value === undefined && !this.controlled) {
+        this.#rev++;
+        this.#uncontrolled = next;
+      }
+      if (stale.length) {
+        this.#fire('staleitems', 'onStaleItems', { keys: stale });
+      }
+    }
+    const sel = data['selection'] as TransferSelection | undefined;
+    if (sel && typeof sel === 'object' && this.selectedKeys === undefined)
+      this.#selection = { ...sel };
+    const search = data['search'] as
+      Record<string, Partial<TransferViewState>> | undefined;
+    const sort = data['sort'] as
+      Record<string, TransferViewState['sort']> | undefined;
+    if (search || sort) {
+      const fs: TransferFilterState = { version: 1 };
+      for (const id of ['source', ...this.#ids]) {
+        const cur = this.getFilterState()[id] as TransferViewState;
+        fs[id] = {
+          ...cur,
+          ...(search?.[id] ?? {}),
+          ...(sort && sort[id] ? { sort: sort[id] } : {}),
+        };
+      }
+      this.setFilterState(fs);
+    }
+    this.#pendingScroll = data['scroll'] as Record<string, unknown> | undefined;
+    this.requestUpdate();
+    return stale;
+  }
+  #applyScroll(): void {
+    const sc = this.#pendingScroll;
+    this.#pendingScroll = undefined;
+    if (!sc || this.restoreScroll === false) return;
+    const positions: Record<string, number> = {};
+    for (const [id, pos] of Object.entries(sc)) {
+      const ul = this.renderRoot.querySelector<HTMLElement>(
+        `[data-side="${id}"] .list`,
+      );
+      if (!ul || !pos || typeof pos !== 'object') continue;
+      const p = pos as { top?: number; key?: TransferKey };
+      let top = p.top ?? 0;
+      if (p.key !== undefined) {
+        const at = this.#visible(id).findIndex(
+          (e) => e.canon === this.#c(p.key),
+        );
+        top = at < 0 ? 0 : at * this.#sizeOf();
+      }
+      ul.scrollTop = top;
+      positions[id] = top;
+    }
+    this.#fire('scrollrestored', 'onScrollRestored', { positions });
+  }
+  #schedulePersist(): void {
+    if (this.#restoring) return;
+    queueMicrotask(() => void this.saveState());
+  }
+
+  override focus(options?: FocusOptions): void {
+    const side = this.#ids[0] ?? 'target';
+    const pane = this.renderRoot.querySelector<HTMLElement>(
+      `[data-side="${side}"]`,
+    );
+    const el =
+      pane?.querySelector<HTMLElement>('.item') ??
+      pane?.querySelector<HTMLElement>('.list');
+    if (el) el.focus(options);
+    else super.focus(options);
+  }
   formResetCallback(): void {
     this.reset();
   }
   formDisabledCallback(disabled: boolean): void {
     this.disabled = disabled;
   }
+  #revalidate(): void {
+    this.#ensure();
+    if (this.#base === undefined) this.#base = this.#snap();
+    const sig = transferSignature(this.#snap());
+    if (sig === this.#vSig) return;
+    this.#vSig = sig;
+    this.#runSync();
+    void this.#runAsync(false);
+    this.#refreshShown('change');
+  }
   #syncForm(): void {
     const internals = this.internals;
-    const buckets = this.#buckets();
+    this.#ensure();
     if (internals?.setFormValue && this.name) {
       const data = new FormData();
-      for (const id of this.#ids)
-        for (const k of buckets[id] ?? [])
-          data.append(
-            this.#multi ? `${this.name}[${id}]` : this.name,
-            String(k),
-          );
+      for (const [k, v] of this.getFormEntries()) data.append(k, v);
       internals.setFormValue(data);
     }
-    const n = this.#ids.reduce((a, id) => a + (buckets[id]?.length ?? 0), 0);
-    const empty = this.required && n === 0;
-    const under = this.minTargetItems !== undefined && n < this.minTargetItems;
-    const over = this.maxTargetItems !== undefined && n > this.maxTargetItems;
-    const valid = !empty && !under && !over;
+    const v = this.validity;
     if (internals?.setValidity) {
-      if (valid) internals.setValidity({});
+      if (v.valid) internals.setValidity({});
       else
         internals.setValidity(
-          { valueMissing: empty, rangeUnderflow: under, rangeOverflow: over },
-          empty ? 'Choose at least one item' : 'Out of range',
+          {
+            valueMissing: v.valueMissing,
+            rangeUnderflow: v.rangeUnderflow,
+            rangeOverflow: v.rangeOverflow,
+            customError: v.customError || v.validatorError,
+          },
+          this.validationMessage || 'Invalid',
         );
     }
-    if (valid !== this.#valid) {
-      this.#valid = valid;
-      this.#fire('validitychange', 'onValidityChange', { valid }, [valid]);
+    if (v.valid !== this.#valid) {
+      this.#valid = v.valid;
+      this.#fire('validitychange', 'onValidityChange', { valid: v.valid }, [
+        v.valid,
+      ]);
     }
+    if (this.#vState === '') {
+      this.#vState = `${this.validationState}|${this.#errors()
+        .map((e) => e.message)
+        .join('|')}`;
+    } else this.#notifyValidation();
+    this.#notifyState();
   }
 
   // ---- interaction ---------------------------------------------------------
@@ -4979,7 +5910,10 @@ export class WarTransferList extends WarElement {
       data-density=${this.density}
       data-overflow=${this.textOverflow}
       data-mode=${tabs ? 'tabs' : nothing}
+      data-readonly=${this.readOnly ? 'true' : nothing}
+      aria-readonly=${this.readOnly ? 'true' : nothing}
     >
+      ${this.#renderHistory()}${this.#renderErrors('top')}
       ${
         tabs
           ? html`<div class="tabs" role="tablist" part="tabs">
@@ -5004,13 +5938,26 @@ export class WarTransferList extends WarElement {
       ${pos === 'center' && !this.#multi && !tabs ? group : nothing}
       ${tabs && this.activeTab === 'source' ? nothing : this.#ids.map((id) => this.#renderPane(id))}
       ${pos === 'bottom' && !this.#multi ? group : nothing}
-      ${this.#renderGhost()}
+      ${this.#renderErrors('bottom')} ${this.#renderGhost()}
       <div class="live" role="status" aria-live="polite" aria-atomic="true">
         ${this.#live}
       </div>
     </div>`;
   }
 }
+
+const TRANSFER_ALIAS: Record<string, string> = {
+  change: 'modelValue',
+  searchchange: 'search',
+  selectionchange: 'selection',
+};
+const TRANSFER_PERSIST = new Set([
+  'change',
+  'selectionchange',
+  'searchchange',
+  'sortchange',
+  'filterstatechange',
+]);
 
 type BeforeHook = (
   detail: TransferBeforeDetail,
