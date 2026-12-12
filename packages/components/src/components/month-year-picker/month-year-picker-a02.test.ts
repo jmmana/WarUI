@@ -75,4 +75,27 @@ describe('WarMonthYearPicker A02 — Range Selection', () => {
     await el.updateComplete;
     expect(el.getRangeValue()).toBeNull();
   });
+
+  it('MONT-A02-F02 Year range selection', async () => {
+    const el = await makeRange({ granularity: 'year', yearsPerPage: 12 });
+    rangeCell(el, '2020')?.click();
+    await el.updateComplete;
+    rangeCell(el, '2025')?.click();
+    await el.updateComplete;
+
+    // Start uses month 1, end uses month 12
+    expect(el.getRangeValue()).toEqual({
+      start: { year: 2020, month: 1 },
+      end: { year: 2025, month: 12 },
+    });
+    expect(rangeCell(el, '2023')?.getAttribute('data-range-state')).toBe('in-range');
+
+    // Changing granularity normalizes complete range
+    el.granularity = 'month';
+    await el.updateComplete;
+    expect(el.getRangeValue()).toEqual({
+      start: { year: 2020, month: 1 },
+      end: { year: 2025, month: 12 },
+    });
+  });
 });
