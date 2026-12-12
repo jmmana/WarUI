@@ -2174,6 +2174,7 @@ export class WarTreeGrid extends WarElement {
     this.bodyScroll = el.scrollTop;
     this.colsUi.onScrollX(el.scrollLeft);
     this.scale.onScroll(el.scrollTop);
+    this.apiState.scrolled();
     this.requestUpdate();
   };
 

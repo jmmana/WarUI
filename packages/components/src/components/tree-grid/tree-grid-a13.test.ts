@@ -270,3 +270,47 @@ test('TREE-A13-F05 traversal is pre-order; visible traversal follows collapse, f
   expect(v2.every(([, i, vi]) => i === vi)).toBe(true);
   expect(el.api.getNode('b1')!.visibleIndex).toBe(-1);
 });
+
+// ------------------------------------------------------------------ A13-F06
+const longTree = () => Array.from({ length: 300 }, (_, i) => ({ id: `r${i}`, name: `Row ${i}`, code: String(i) }));
+test('TREE-A13-F06 scrollToNode resolves after the row renders; auto does not move a visible row', async () => {
+  const el = await grid({ viewportRows: 20, rowHeight: 30 }, longTree());
+  await settle(el);
+  const pos: any[] = [];
+  el.onScrollChange = (p: unknown) => pos.push(p);
+  expect(await el.api.scrollToNode('r150', { align: 'start' })).toBe(true);
+  expect(rowEl(el, 'r150')).toBeTruthy();
+  const top = el.api.getScrollPosition().top;
+  expect(top).toBeGreaterThan(0);
+  expect(await el.api.scrollToNode('r150', { align: 'auto' })).toBe(true);
+  expect(el.api.getScrollPosition().top).toBe(top);
+  expect(await el.api.scrollToNode('ghost')).toBe(false);
+  expect(await el.api.scrollToIndex(5)).toBe(true);
+  expect(el.api.getScrollPosition().top).toBeLessThan(top);
+});
+test('TREE-A13-F06 a newer scroll cancels a pending one; reduced motion disables smooth', async () => {
+  const el = await grid({ viewportRows: 20, rowHeight: 30 }, longTree());
+  await settle(el);
+  const first = el.api.scrollToNode('r200', { align: 'start' });
+  const second = el.api.scrollToNode('r10', { align: 'start' });
+  expect(await first).toBe(false);
+  expect(await second).toBe(true);
+  el.motion = 'reduce';
+  await settle(el);
+  expect((el.api as any).behavior('smooth')).toBe('instant');
+  el.motion = 'full';
+  el.scrollBehavior = 'smooth';
+  await settle(el);
+  expect((el.api as any).behavior('smooth')).toBe('smooth');
+});
+test('TREE-A13-F06 focusNode sets the roving tabindex; scrollToColumn moves horizontally', async () => {
+  const el = await grid({ columns: [{ field: 'name', width: 300 }, { field: 'code', width: 300 }] }, org());
+  await settle(el);
+  expect(await el.api.focusNode('b')).toBe(true);
+  await settle(el);
+  expect(el.api.getFocusedNode()!.key).toBe('b');
+  expect(rowEl(el, 'b').getAttribute('tabindex')).toBe('0');
+  expect(rowEl(el, 'a').getAttribute('tabindex')).toBe('-1');
+  expect(el.api.scrollToColumn('code')).toBe(true);
+  expect(el.api.scrollToColumn('nope')).toBe(false);
+});

@@ -125,6 +125,75 @@ export class TreeApi {
     });
   }
 
+  // ------------------------------------------------------ scroll and focus
+  private scrollToken = 0;
+  /** Smooth scrolling is dropped when the user prefers reduced motion. */
+  private behavior(
+    asked: 'instant' | 'smooth' | undefined,
+  ): 'instant' | 'smooth' {
+    const motion = this.grid.a11y.effectiveScrollBehavior();
+    return (asked ?? (motion === 'smooth' ? 'smooth' : 'instant')) ===
+      'smooth' && motion === 'smooth'
+      ? 'smooth'
+      : 'instant';
+  }
+  /**
+   * Scrolls a row into view and resolves once it is rendered. A newer scroll
+   * call cancels an older one that is still pending (it resolves false).
+   */
+  async scrollToNode(
+    key: string,
+    options: {
+      align?: 'auto' | 'start' | 'center' | 'end' | 'nearest';
+      behavior?: 'instant' | 'smooth';
+      focus?: boolean;
+    } = {},
+  ): Promise<boolean> {
+    if (!this.live('scrollToNode')) return false;
+    const token = ++this.scrollToken;
+    const align = options.align === 'auto' ? 'nearest' : options.align;
+    const ok = await this.grid.scale.scrollToNode(key, {
+      align,
+      behavior: this.behavior(options.behavior),
+      focus: options.focus,
+    });
+    await this.grid.updateComplete;
+    if (token !== this.scrollToken) return false;
+    return ok && !!this.grid.shadowRoot?.querySelector(`.row[data-key="${CSS.escape(key)}"]`);
+  }
+  scrollToIndex(index: number, options?: Parameters<TreeApi['scrollToNode']>[1]): Promise<boolean> {
+    const row = this.grid.getRows()[index];
+    return row ? this.scrollToNode(row.key, options) : Promise.resolve(false);
+  }
+  /** Scrolls horizontally so the column starts at the inline start. */
+  scrollToColumn(columnId: string): boolean {
+    if (!this.live('scrollToColumn')) return false;
+    const { widths } = this.grid.colsUi.layout();
+    let x = 0;
+    let found = false;
+    for (const leaf of this.grid.colsUi.cols.leaves()) {
+      if (leaf.id === columnId) {
+        found = true;
+        break;
+      }
+      x += widths.get(leaf.id) ?? 0;
+    }
+    if (found) this.grid.setLogicalScroll(x);
+    return found;
+  }
+  focusNode(key: string): Promise<boolean> {
+    return this.live('focusNode')
+      ? this.grid.scale.scrollToNode(key, { align: 'nearest', focus: true })
+      : Promise.resolve(false);
+  }
+  getFocusedNode(): ApiNode | null {
+    const id = this.grid.expansion.focusedId();
+    return id ? this.getNode(id) : null;
+  }
+  getScrollPosition(): { top: number; left: number } {
+    return { top: this.grid.scrollTop, left: this.grid.getLogicalScroll() };
+  }
+
   // --------------------------------------------------------------- lookup
   /** The node of a key, or null. Never throws. */
   getNode(key: string): ApiNode | null {
@@ -241,6 +310,7 @@ export class TreeApi {
 
 export interface TreeApiProps {
   onReady?: (api: TreeApi) => void;
+  onScrollChange?: (position: { top: number; left: number }) => void;
   apiRef?: { current: TreeApi | null };
   defaultExpandedKeys?: readonly string[];
   defaultSelectedKeys?: readonly string[];
@@ -270,6 +340,7 @@ export class TreeApiState {
     onExpandedChange: { attribute: false },
     onSelectionChange: { attribute: false },
     onReady: { attribute: false },
+    onScrollChange: { attribute: false },
     apiRef: { attribute: false },
   };
 
@@ -398,6 +469,11 @@ export class TreeApiState {
         : 'independent';
     if (changed.has('getRowKey') && this.g.getRowKey && !this.grid.getRowId)
       this.grid.getRowId = (row) => this.g.getRowKey!(row);
+  }
+
+  /** Called by the grid after a scroll event. */
+  scrolled(): void {
+    this.g.onScrollChange?.(this.api.getScrollPosition());
   }
 
   /** Runs after each render: defaults once, controlled values every time. */

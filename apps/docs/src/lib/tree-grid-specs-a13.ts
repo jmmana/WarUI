@@ -223,6 +223,41 @@ export const treeSpecsA13: Record<string, TreeSpec> = {
   'TREE-A13-F06': [
     'Programmatic Scrolling and Focus',
     "The target row is revealed at the chosen alignment and briefly highlighted. Hidden targets are revealed only when 'expand ancestors' is on; otherwise the promise resolves false.",
+    {
+      data: treeGenerate(60, 2),
+      props: {
+        defaultExpandDepth: 1,
+        columns: [{ field: 'name' }, { field: 'id' }],
+        viewportRows: 12,
+      },
+      actions: {
+        'scrollToNode last': (el) => {
+          const r = el.getRows();
+          el.api.scrollToNode(r[r.length - 1].key, { align: 'end' });
+        },
+        'scrollToIndex 0': (el) => {
+          el.api.scrollToIndex(0);
+        },
+        focusNode: (el) => {
+          el.api.focusNode(el.getRows()[2].key);
+        },
+        'scrollToColumn id': (el) => {
+          el.api.scrollToColumn('id');
+        },
+        'Scroll position': (el) => {
+          el.dataset.out = JSON.stringify(el.api.getScrollPosition());
+        },
+        'Reduced motion': (el) => {
+          el.motion = 'reduce';
+        },
+      },
+      events: ['war-node-scrolled-into-view'],
+      state: (el) =>
+        JSON.stringify({
+          out: el.dataset.out,
+          focused: el.api.getFocusedNode() && el.api.getFocusedNode().key,
+        }),
+    },
   ],
   'TREE-A13-F07': [
     'Programmatic Cell Editing API',
