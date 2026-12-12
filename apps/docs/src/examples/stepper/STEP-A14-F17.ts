@@ -8,7 +8,7 @@ export default warStepperExample('STEP-A14-F17', 'Generated API Reference', 'Ins
     const search = doc.createElement('input'); search.type = 'search'; label.append(search);
     const categoryLabel = doc.createElement('label'); categoryLabel.append('Category ');
     const category = doc.createElement('select');
-    for (const value of ['all', 'export', 'property', 'method', 'fires', 'csspart', 'slot']) category.add(new Option(value, value));
+    for (const value of ['all', 'export', 'property', 'method', 'fires', 'csspart', 'slot']) category.add(Object.assign(document.createElement('option'), { value: value, textContent: value }));
     categoryLabel.append(category);
     const deprecatedLabel = doc.createElement('label'); deprecatedLabel.append('Show deprecated ');
     const deprecated = doc.createElement('input'); deprecated.type = 'checkbox'; deprecatedLabel.append(deprecated);

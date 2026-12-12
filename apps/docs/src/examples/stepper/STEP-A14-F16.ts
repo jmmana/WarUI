@@ -8,7 +8,7 @@ export default warStepperExample('STEP-A14-F16', 'Live Config Playground with So
       const label = doc.createElement('label');
       label.append(`${name} `);
       const select = doc.createElement('select');
-      for (const value of values) select.add(new Option(value, value));
+      for (const value of values) select.add(Object.assign(document.createElement('option'), { value: value, textContent: value }));
       label.append(select); form.append(label); return select;
     };
     const orientation = field('Orientation', ['horizontal', 'vertical']);
