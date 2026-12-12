@@ -146,6 +146,46 @@ export const treeSpecsA12: Record<string, TreeSpec> = {
   'TREE-A12-F04': [
     'Locale-aware date and time formatting with time zones',
     'Displayed values shift with the time zone, ordering follows the locale and calendars render their era and month names. Sorting stays chronological whatever the display format.',
+    {
+      data: treeGenerate(10, 3).map((r) => ({
+        ...r,
+        start: '2025-03-30T23:30:00Z',
+        due: '2025-03-31',
+      })),
+      props: {
+        defaultExpandDepth: 1,
+        columns: [{ field: 'name' }, { field: 'id' }],
+        locale: 'en-GB',
+        timeZone: 'Europe/London',
+        columns: [
+          { field: 'name' },
+          {
+            field: 'start',
+            type: 'date',
+            dateFormat: { dateStyle: 'medium', timeStyle: 'short' },
+          },
+          { field: 'due', type: 'date' },
+        ],
+      },
+      actions: {
+        'New York': (el) => {
+          el.timeZone = 'America/New_York';
+        },
+        Tokyo: (el) => {
+          el.timeZone = 'Asia/Tokyo';
+        },
+        'Japanese calendar': (el) => {
+          el.calendar = 'japanese';
+          el.setLocale('ja-JP');
+        },
+        'Islamic calendar': (el) => {
+          el.calendar = 'islamic-umalqura';
+          el.setLocale('ar-SA');
+        },
+      },
+      events: [],
+      state: (el) => JSON.stringify({ tz: el.timeZone, calendar: el.calendar }),
+    },
   ],
   'TREE-A12-F05': [
     'Collation-aware hierarchical sorting',

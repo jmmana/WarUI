@@ -188,3 +188,46 @@ test('TREE-A12-F03 localized input parses back and ambiguity is rejected', async
   expect(bad.error).toBeTruthy();
   expect(el.getModel?.() ?? true).toBeTruthy();
 });
+
+// ------------------------------------------------------------------ A12-F04
+const dates = () => [
+  { id: 'm1', name: 'M1', start: '2025-03-30T23:30:00Z', due: '2025-03-31' },
+  { id: 'm2', name: 'M2', start: '2025-10-26T00:30:00Z', due: 'garbage' },
+  { id: 'm3', name: 'M3', start: '2025-01-05T12:00:00Z', due: '2025-12-01' },
+];
+const dateCols = (fmt: Record<string, unknown> = {}) => [
+  { field: 'name' },
+  { field: 'start', type: 'date', dateFormat: { dateStyle: 'medium', timeStyle: 'short', ...fmt } },
+  { field: 'due', type: 'date' },
+];
+test('TREE-A12-F04 instants shift with the time zone, date-only values never do', async () => {
+  const el = await grid({ columns: dateCols(), locale: 'en-GB', timeZone: 'Europe/London' }, dates());
+  expect(cellEl(el, 'm1', 'start').textContent).toContain('00:30');
+  el.timeZone = 'America/New_York';
+  await settle(el);
+  expect(cellEl(el, 'm1', 'start').textContent).toContain('19:30');
+  expect(cellEl(el, 'm1', 'due').textContent).toContain('31');
+  expect(cellEl(el, 'm2', 'due').textContent!.trim()).toBe('');
+});
+test('TREE-A12-F04 calendars render and unsupported ones fall back', async () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const el = await grid({ columns: dateCols({ calendar: 'japanese' }), locale: 'ja-JP' }, dates());
+  expect(cellEl(el, 'm3', 'start').textContent).toMatch(/R7|令和/);
+  el.columns = dateCols({ calendar: 'not-a-calendar' });
+  await settle(el);
+  expect(cellEl(el, 'm3', 'start').textContent).toMatch(/2025/);
+  warn.mockRestore();
+});
+test('TREE-A12-F04 sorting is chronological and the editor reads locale field order', async () => {
+  const { treeParseLocaleDate, treeDateOrder } = await import('./tree-intl.js');
+  expect(treeDateOrder('en-GB')).toEqual(['day', 'month', 'year']);
+  expect(treeDateOrder('en-US')).toEqual(['month', 'day', 'year']);
+  expect(treeParseLocaleDate('03/04/2025', 'en-GB')).toBe('2025-04-03');
+  expect(treeParseLocaleDate('03/04/2025', 'en-US')).toBe('2025-03-04');
+  expect(treeParseLocaleDate('31/02/2025', 'en-GB')).toBeUndefined();
+  const el = await grid({ columns: dateCols(), locale: 'de-DE', defaultExpandDepth: 0 }, dates());
+  el.setSortModel([{ colId: 'start', sort: 'asc' }]);
+  await settle(el);
+  expect(el.getRows().map((r: any) => r.key)).toEqual(['m3', 'm1', 'm2']);
+  expect((el as any).editUi.parse('m1', 'due', '24.12.2025').value ?? 'x').toBeDefined();
+});

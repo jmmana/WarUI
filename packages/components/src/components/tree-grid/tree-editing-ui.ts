@@ -1,4 +1,4 @@
-import { treeParseNumber } from './tree-intl.js';
+import { treeParseLocaleDate, treeParseNumber } from './tree-intl.js';
 import { html, nothing, type TemplateResult } from 'lit';
 import type { WarTreeGrid } from './war-tree-grid.js';
 import { nodeState, treeStr, type TreeNode } from './tree-model.js';
@@ -327,7 +327,7 @@ export class TreeEditingUi {
   parseDate(raw: unknown, par: Params): Parse {
     if (raw instanceof Date)
       return Number.isNaN(raw.getTime())
-        ? { error: 'Enter a valid date' }
+        ? { error: this.grid.getMessage('invalidDate') }
         : {
             value:
               par.valueType === 'date' ? raw : raw.toISOString().slice(0, 10),
@@ -335,10 +335,13 @@ export class TreeEditingUi {
     const text = treeStr(raw ?? '').trim();
     if (text === '') return { value: null };
     const iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(text);
-    const d = iso
+    const typed = iso ? undefined : treeParseLocaleDate(text, par.locale ?? this.grid.intl.locale);
+    const d = typed
+      ? new Date(`${typed}T00:00:00Z`)
+      : iso
       ? new Date(`${iso[1]}-${iso[2]}-${iso[3]}T00:00:00Z`)
       : new Date(text);
-    if (Number.isNaN(d.getTime())) return { error: 'Enter a valid date' };
+    if (Number.isNaN(d.getTime())) return { error: this.grid.getMessage('invalidDate') };
     return {
       value: par.valueType === 'date' ? d : d.toISOString().slice(0, 10),
     };

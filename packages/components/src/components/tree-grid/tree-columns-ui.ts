@@ -162,6 +162,9 @@ export class TreeColumnsUi {
     c.onStateMigrate = g.onStateMigrate;
     c.columnTypes = g.columnTypes ?? {};
     c.locale = g.locale ?? 'en';
+    c.timeZone = (g as { timeZone?: string }).timeZone;
+    c.calendar = (g as { calendar?: string }).calendar;
+    c.warn = (m) => devWarn('war-tree-grid', m, true);
     if (g.columns !== this.lastDefs || !this.lastDefs) {
       this.lastDefs = g.columns;
       c.setDefs(

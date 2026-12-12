@@ -3,7 +3,12 @@
  * pinning, groups, visibility, state and row heights. Pure TypeScript; the
  * element draws what this class computes.
  */
-import { treeFormatNumber, type TreeNumberFormat } from './tree-intl.js';
+import {
+  treeFormatDate,
+  treeFormatNumber,
+  type TreeDateFormat,
+  type TreeNumberFormat,
+} from './tree-intl.js';
 import type { TemplateResult } from 'lit';
 import { treeRead, treeStr, type TreeNode } from './tree-model.js';
 import type { TreeFilterDefinition } from './tree-query.js';
@@ -44,6 +49,7 @@ export interface TreeColumnDef {
   readonly format?: (value: unknown, row: unknown) => string;
   readonly valueFormatter?: (value: unknown, row: unknown) => string;
   readonly numberFormat?: TreeNumberFormat;
+  readonly dateFormat?: TreeDateFormat;
   readonly align?: 'start' | 'center' | 'end';
   readonly valueGetter?: (row: unknown) => unknown;
   readonly width?: number;
@@ -277,6 +283,9 @@ export class TreeColumns {
   defs: readonly TreeColumnDef[] = [];
   defaultColumnWidth = 120;
   locale = 'en';
+  timeZone?: string;
+  calendar?: string;
+  warn?: (message: string) => void;
   sizes = new Map<string, number>();
   hiddenUser = new Set<string>();
   autoHidden = new Set<string>();
@@ -582,13 +591,14 @@ export class TreeColumns {
               ...r.numberFormat,
             })
           : treeStr(value);
-      case 'date': {
-        const d =
-          value instanceof Date ? value : new Date(value as string | number);
-        return Number.isNaN(d.getTime())
-          ? treeStr(value)
-          : new Intl.DateTimeFormat(this.locale, { timeZone: 'UTC' }).format(d);
-      }
+      case 'date':
+        return (
+          treeFormatDate(value, this.locale, r.dateFormat, {
+            timeZone: this.timeZone,
+            calendar: this.calendar,
+            warn: this.warn,
+          })
+        );
       case 'boolean':
         return value ? 'Yes' : 'No';
       default:
