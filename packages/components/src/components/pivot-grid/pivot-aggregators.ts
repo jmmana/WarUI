@@ -3,6 +3,22 @@
 export interface PivotAggregatorOptions {
   /** Nulls are skipped (default) or counted as zero. */
   readonly ignoreNulls: boolean;
+  readonly caseSensitive?: boolean;
+  readonly comparer?: (a: unknown, b: unknown) => number;
+  readonly medianMode?: 'interpolate' | 'lower' | 'upper';
+  readonly skipNulls?: boolean;
+  readonly orderDirection?: 'asc' | 'desc';
+  readonly zeroWeightResult?: 'empty' | 'zero';
+  readonly distinctKey?: (value: unknown) => unknown;
+  readonly numericMode?: 'float' | 'compensated' | 'decimal';
+  readonly decimalScale?: number;
+}
+
+/** What the engine knows about the record being added. */
+export interface PivotAddContext {
+  readonly index: number;
+  readonly order?: unknown;
+  readonly weight?: unknown;
 }
 
 export interface PivotAggregatorCapabilities {
@@ -14,7 +30,12 @@ export interface PivotAggregatorCapabilities {
 
 export interface WarPivotGridAggregator<S = unknown> {
   init(options: PivotAggregatorOptions): S;
-  add(state: S, value: unknown, options: PivotAggregatorOptions): S;
+  add(
+    state: S,
+    value: unknown,
+    options: PivotAggregatorOptions,
+    context?: PivotAddContext,
+  ): S;
   remove?(state: S, value: unknown, options: PivotAggregatorOptions): S;
   merge?(a: S, b: S): S;
   result(state: S, options: PivotAggregatorOptions): unknown;
@@ -73,40 +94,106 @@ export function pivotValueKey(v: unknown): string {
   return `${typeof v}:${String(v)}`;
 }
 
-const sumAgg: WarPivotGridAggregator<Sum> = {
-  init: () => ({ sum: 0, c: 0, n: 0 }),
+/** Decimal accumulation in scaled integers, half-even rounding of the inputs. */
+interface Dec {
+  big: bigint;
+  n: number;
+  scale: number;
+}
+function toScaled(x: number, scale: number): bigint {
+  const text = Math.abs(x).toFixed(Math.min(100, scale + 15));
+  const [int = '0', frac = ''] = text.split('.');
+  const keep = frac.slice(0, scale).padEnd(scale, '0');
+  const rest = frac.slice(scale);
+  let v = BigInt(int + keep);
+  const half = '5'.padEnd(rest.length, '0');
+  if (rest > half || (rest === half && v % 2n === 1n)) v += 1n;
+  return x < 0 ? -v : v;
+}
+function fromScaled(v: bigint, scale: number): number {
+  const neg = v < 0n;
+  const digits = (neg ? -v : v).toString().padStart(scale + 1, '0');
+  const text = scale
+    ? `${digits.slice(0, digits.length - scale)}.${digits.slice(digits.length - scale)}`
+    : digits;
+  return Number(`${neg ? '-' : ''}${text}`);
+}
+
+type SumState = Sum | Dec;
+const isDec = (s: SumState): s is Dec => 'big' in s;
+const sumStateFor = (o: PivotAggregatorOptions): SumState =>
+  o.numericMode === 'decimal'
+    ? { big: 0n, n: 0, scale: o.decimalScale ?? 2 }
+    : { sum: 0, c: 0, n: 0 };
+function sumPlus(
+  s: SumState,
+  x: number,
+  sign: 1 | -1,
+  o: PivotAggregatorOptions,
+): void {
+  if (isDec(s)) {
+    s.big += BigInt(sign) * toScaled(x, s.scale);
+    s.n += sign;
+  } else if (o.numericMode === 'float') {
+    s.sum += sign * x;
+    s.n += sign;
+  } else {
+    sumAdd(s, sign * x);
+    if (sign < 0) s.n -= 2;
+  }
+}
+const sumValue = (s: SumState, o: PivotAggregatorOptions): number =>
+  isDec(s)
+    ? fromScaled(s.big, s.scale)
+    : o.numericMode === 'float'
+      ? s.sum
+      : sumOf(s);
+
+const sumAgg: WarPivotGridAggregator<SumState> = {
+  init: sumStateFor,
   add(s, v, o) {
     const x = numeric(v, o);
-    if (x !== undefined) sumAdd(s, x);
+    if (x !== undefined) sumPlus(s, x, 1, o);
     return s;
   },
   remove(s, v, o) {
     const x = numeric(v, o);
-    if (x !== undefined) {
-      sumAdd(s, -x);
-      s.n -= 2;
-    }
+    if (x !== undefined) sumPlus(s, x, -1, o);
     return s;
   },
   merge(a, b) {
-    sumAdd(a, b.sum);
-    sumAdd(a, b.c);
-    a.n += b.n - 2;
+    if (isDec(a) && isDec(b)) {
+      a.big += b.big;
+      a.n += b.n;
+    } else if (!isDec(a) && !isDec(b)) {
+      sumAdd(a, b.sum);
+      sumAdd(a, b.c);
+      a.n += b.n - 2;
+    }
     return a;
   },
-  result: (s) => (s.n > 0 ? sumOf(s) : null),
+  result: (s, o) => (s.n > 0 ? sumValue(s, o) : null),
   capabilities: { remove: true, merge: true },
 };
 
-const avgAgg: WarPivotGridAggregator<Sum> = {
+const avgAgg: WarPivotGridAggregator<SumState> = {
   ...sumAgg,
-  result: (s) => (s.n > 0 ? sumOf(s) / s.n : null),
+  result: (s, o) => (s.n > 0 ? sumValue(s, o) / s.n : null),
+};
+
+const countRowsAgg: WarPivotGridAggregator<{ n: number }> = {
+  init: () => ({ n: 0 }),
+  add: (s) => ((s.n += 1), s),
+  remove: (s) => ((s.n -= 1), s),
+  merge: (a, b) => ((a.n += b.n), a),
+  result: (s) => s.n,
+  capabilities: { remove: true, merge: true },
 };
 
 const countAgg: WarPivotGridAggregator<{ n: number }> = {
   init: () => ({ n: 0 }),
-  add: (s) => ((s.n += 1), s),
-  remove: (s) => ((s.n -= 1), s),
+  add: (s, v) => ((s.n += isNil(v) ? 0 : 1), s),
+  remove: (s, v) => ((s.n -= isNil(v) ? 0 : 1), s),
   merge: (a, b) => ((a.n += b.n), a),
   result: (s) => s.n,
   capabilities: { remove: true, merge: true },
@@ -118,18 +205,26 @@ const countNonEmptyAgg: WarPivotGridAggregator<{ n: number }> = {
   remove: (s, v) => ((s.n -= isEmpty(v) ? 0 : 1), s),
 };
 
-const distinctAgg: WarPivotGridAggregator<Map<string, number>> = {
+function distinctKeyOf(v: unknown, o: PivotAggregatorOptions): unknown {
+  const raw = o.distinctKey ? o.distinctKey(v) : v;
+  if (raw instanceof Date) return `d:${raw.getTime()}`;
+  if (raw !== null && typeof raw === 'object') return raw; // by reference
+  return o.caseSensitive === false && typeof raw === 'string'
+    ? `string:${raw.toLocaleLowerCase()}`
+    : `${typeof raw}:${pivotText(raw)}`;
+}
+const distinctAgg: WarPivotGridAggregator<Map<unknown, number>> = {
   init: () => new Map(),
-  add(s, v) {
+  add(s, v, o) {
     if (!isNil(v)) {
-      const k = pivotValueKey(v);
+      const k = distinctKeyOf(v, o);
       s.set(k, (s.get(k) ?? 0) + 1);
     }
     return s;
   },
-  remove(s, v) {
+  remove(s, v, o) {
     if (!isNil(v)) {
-      const k = pivotValueKey(v);
+      const k = distinctKeyOf(v, o);
       const n = (s.get(k) ?? 0) - 1;
       if (n > 0) s.set(k, n);
       else s.delete(k);
@@ -149,17 +244,8 @@ function extreme(
 ): WarPivotGridAggregator<{ v: unknown; has: boolean }> {
   return {
     init: () => ({ v: undefined, has: false }),
-    add(s, v) {
-      if (isNil(v)) return s;
-      if (!s.has || pivotCompare(v, s.v) * sign < 0) {
-        s.v = v;
-        s.has = true;
-      }
-      return s;
-    },
-    merge(a, b) {
-      return b.has ? extremeAdd(a, b.v, sign) : a;
-    },
+    add: (s, v, o) => (isNil(v) ? s : extremeAdd(s, v, sign, o.comparer)),
+    merge: (a, b) => (b.has ? extremeAdd(a, b.v, sign) : a),
     result: (s) => (s.has ? s.v : null),
     capabilities: { merge: true },
   };
@@ -168,8 +254,9 @@ function extremeAdd(
   s: { v: unknown; has: boolean },
   v: unknown,
   sign: 1 | -1,
+  comparer: (a: unknown, b: unknown) => number = pivotCompare,
 ): { v: unknown; has: boolean } {
-  if (!s.has || pivotCompare(v, s.v) * sign < 0) {
+  if (!s.has || comparer(v, s.v) * sign < 0) {
     s.v = v;
     s.has = true;
   }
@@ -178,7 +265,7 @@ function extremeAdd(
 
 /** Values collected for the order statistics. */
 function collector(
-  finish: (xs: number[]) => unknown,
+  finish: (xs: number[], o: PivotAggregatorOptions) => unknown,
 ): WarPivotGridAggregator<number[]> {
   return {
     init: () => [],
@@ -196,15 +283,22 @@ function collector(
       return s;
     },
     merge: (a, b) => (a.push(...b), a),
-    result: (s) => (s.length ? finish(s) : null),
+    result: (s, o) => (s.length ? finish(s, o) : null),
     capabilities: { remove: true, merge: true },
   };
 }
 
-function median(xs: number[]): number {
+function median(xs: number[], o: PivotAggregatorOptions): number {
   const s = [...xs].sort((a, b) => a - b);
   const m = s.length >> 1;
-  return s.length % 2 ? (s[m] ?? 0) : ((s[m - 1] ?? 0) + (s[m] ?? 0)) / 2;
+  if (s.length % 2) return s[m] ?? 0;
+  const lo = s[m - 1] ?? 0;
+  const hi = s[m] ?? 0;
+  return o.medianMode === 'lower'
+    ? lo
+    : o.medianMode === 'upper'
+      ? hi
+      : (lo + hi) / 2;
 }
 /** Sum of squared deviations from the mean, two pass. */
 function ss(xs: number[]): number {
@@ -213,6 +307,62 @@ function ss(xs: number[]): number {
 }
 export const sampleVariance = (xs: number[]): number | null =>
   xs.length > 1 ? ss(xs) / (xs.length - 1) : null;
+export const populationVariance = (xs: number[]): number | null =>
+  xs.length ? ss(xs) / xs.length : null;
+const root = (v: number | null): number | null =>
+  v === null ? null : Math.sqrt(v);
+
+interface Ordered {
+  has: boolean;
+  v: unknown;
+  ord: unknown;
+  idx: number;
+}
+function orderedPick(last: boolean): WarPivotGridAggregator<Ordered> {
+  return {
+    init: () => ({ has: false, v: null, ord: undefined, idx: 0 }),
+    add(s, v, o, c) {
+      if (o.skipNulls && isNil(v)) return s;
+      const ord = c?.order ?? c?.index ?? 0;
+      const idx = c?.index ?? 0;
+      let cmp = s.has ? pivotCompare(ord, s.ord) : 0;
+      if (o.orderDirection === 'desc') cmp = -cmp;
+      if (cmp === 0) cmp = idx - s.idx;
+      if (!s.has || (last ? cmp > 0 : cmp < 0)) {
+        s.has = true;
+        s.v = v;
+        s.ord = ord;
+        s.idx = idx;
+      }
+      return s;
+    },
+    result: (s) => (s.has ? (s.v ?? null) : null),
+  };
+}
+
+const weightedAgg: WarPivotGridAggregator<{
+  num: number;
+  den: number;
+  n: number;
+}> = {
+  init: () => ({ num: 0, den: 0, n: 0 }),
+  add(s, v, _o, c) {
+    if (isNum(v) && isNum(c?.weight)) {
+      s.num += v * c.weight;
+      s.den += c.weight;
+      s.n += 1;
+    }
+    return s;
+  },
+  result: (s, o) =>
+    s.n === 0
+      ? null
+      : s.den === 0
+        ? o.zeroWeightResult === 'zero'
+          ? 0
+          : null
+        : s.num / s.den,
+};
 
 const builtIns: Record<string, WarPivotGridAggregator> = {
   sum: sumAgg,
@@ -243,6 +393,12 @@ export const PIVOT_BUILT_IN_AGGREGATES: readonly string[] = [
   'median',
   'variance',
   'stdev',
+  'varp',
+  'stdevp',
+  'first',
+  'last',
+  'weightedAvg',
+  'countRows',
 ];
 
 /** Registry of the aggregators known to one engine. */
