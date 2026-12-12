@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "vitest run --config ../../vitest.config.ts --project docs",
+    "test": "vitest run --config ../../vitest.config.ts --project docs --maxWorkers=2",
     "build": "node scripts/measure-bundles.mjs && node scripts/astro.mjs build && node scripts/write-redirects.mjs && vite build --config ../../tools/wrapper-gen/vite.empty-state.config.ts && vite build --config ../../tools/wrapper-gen/vite.collapse.config.ts",
     "preview": "node scripts/astro.mjs preview",
     "dev": "node scripts/astro.mjs dev"
