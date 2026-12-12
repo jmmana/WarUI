@@ -131,6 +131,9 @@ export function createVirtualScrollerHarness(
     'war-afterprint',
     'war-motionchange',
     'war-activecellchange',
+    'war-dirchange',
+    'war-restored',
+    'war-i18nwarning',
   ])
     s.addEventListener(type, (event) => seen.push(event as CustomEvent));
   const settle = async () => {

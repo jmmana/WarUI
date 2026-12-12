@@ -267,6 +267,27 @@ type NativeElement = HTMLElement & {
   pullToRefresh?: boolean;
   pullThreshold?: number;
   onRefresh?: (() => Promise<unknown>) | null;
+  indexRailPosition?: 'inline-start' | 'inline-end' | null;
+  scrollModel?: 'auto' | 'negative' | 'reverse' | 'default';
+  preservePositionOnDirChange?: boolean;
+  itemDir?: 'inherit' | 'auto';
+  itemDirResolver?: ((item: unknown) => 'ltr' | 'rtl' | 'auto') | null;
+  isolateItems?: boolean;
+  scrollAxis?: 'block' | 'inline' | null;
+  scrollbarGutter?: string;
+  stressMode?: 'off' | 'expand' | 'expand+rtl';
+  stressFactor?: number;
+  positionIndicator?: boolean;
+  formatPosition?:
+    ((first: number, last: number, total: number) => string) | null;
+  announceThrottleMs?: number | null;
+  indexRailAlphabet?: 'auto' | string[] | null;
+  indexRailStrategy?: string | VirtualScrollerIndexStrategy | null;
+  collator?: Intl.Collator | null;
+  indexRailOther?: string;
+  logicalPositioning?: boolean;
+  pinStart?: number;
+  pinEnd?: number;
   indexBase?: number;
   totalCountMode?: 'known' | 'unknown' | 'estimated';
   headerRowCount?: number;
@@ -757,6 +778,50 @@ export const WarVirtualScroller = defineComponent({
     onRefresh: {
       type: null as unknown as PropType<(() => Promise<unknown>) | null>,
     },
+    indexRailPosition: {
+      type: null as unknown as PropType<'inline-start' | 'inline-end' | null>,
+    },
+    scrollModel: {
+      type: null as unknown as PropType<
+        'auto' | 'negative' | 'reverse' | 'default'
+      >,
+    },
+    preservePositionOnDirChange: { type: Boolean, default: undefined },
+    itemDir: { type: null as unknown as PropType<'inherit' | 'auto'> },
+    itemDirResolver: {
+      type: null as unknown as PropType<
+        ((item: unknown) => 'ltr' | 'rtl' | 'auto') | null
+      >,
+    },
+    isolateItems: { type: Boolean, default: undefined },
+    scrollAxis: {
+      type: null as unknown as PropType<'block' | 'inline' | null>,
+    },
+    scrollbarGutter: String,
+    stressMode: {
+      type: null as unknown as PropType<'off' | 'expand' | 'expand+rtl'>,
+    },
+    stressFactor: Number,
+    positionIndicator: { type: Boolean, default: undefined },
+    formatPosition: {
+      type: null as unknown as PropType<
+        ((first: number, last: number, total: number) => string) | null
+      >,
+    },
+    announceThrottleMs: { type: null as unknown as PropType<number | null> },
+    indexRailAlphabet: {
+      type: null as unknown as PropType<'auto' | string[] | null>,
+    },
+    indexRailStrategy: {
+      type: null as unknown as PropType<
+        string | VirtualScrollerIndexStrategy | null
+      >,
+    },
+    collator: { type: null as unknown as PropType<Intl.Collator | null> },
+    indexRailOther: String,
+    logicalPositioning: { type: Boolean, default: undefined },
+    pinStart: Number,
+    pinEnd: Number,
     indexBase: Number,
     totalCountMode: {
       type: null as unknown as PropType<'known' | 'unknown' | 'estimated'>,
@@ -1256,6 +1321,40 @@ export const WarVirtualScroller = defineComponent({
         if (props.pullThreshold !== undefined)
           node.pullThreshold = props.pullThreshold;
         if (props.onRefresh !== undefined) node.onRefresh = props.onRefresh;
+        if (props.indexRailPosition !== undefined)
+          node.indexRailPosition = props.indexRailPosition;
+        if (props.scrollModel !== undefined)
+          node.scrollModel = props.scrollModel;
+        if (props.preservePositionOnDirChange !== undefined)
+          node.preservePositionOnDirChange = props.preservePositionOnDirChange;
+        if (props.itemDir !== undefined) node.itemDir = props.itemDir;
+        if (props.itemDirResolver !== undefined)
+          node.itemDirResolver = props.itemDirResolver;
+        if (props.isolateItems !== undefined)
+          node.isolateItems = props.isolateItems;
+        if (props.scrollAxis !== undefined) node.scrollAxis = props.scrollAxis;
+        if (props.scrollbarGutter !== undefined)
+          node.scrollbarGutter = props.scrollbarGutter;
+        if (props.stressMode !== undefined) node.stressMode = props.stressMode;
+        if (props.stressFactor !== undefined)
+          node.stressFactor = props.stressFactor;
+        if (props.positionIndicator !== undefined)
+          node.positionIndicator = props.positionIndicator;
+        if (props.formatPosition !== undefined)
+          node.formatPosition = props.formatPosition;
+        if (props.announceThrottleMs !== undefined)
+          node.announceThrottleMs = props.announceThrottleMs;
+        if (props.indexRailAlphabet !== undefined)
+          node.indexRailAlphabet = props.indexRailAlphabet;
+        if (props.indexRailStrategy !== undefined)
+          node.indexRailStrategy = props.indexRailStrategy;
+        if (props.collator !== undefined) node.collator = props.collator;
+        if (props.indexRailOther !== undefined)
+          node.indexRailOther = props.indexRailOther;
+        if (props.logicalPositioning !== undefined)
+          node.logicalPositioning = props.logicalPositioning;
+        if (props.pinStart !== undefined) node.pinStart = props.pinStart;
+        if (props.pinEnd !== undefined) node.pinEnd = props.pinEnd;
         if (props.indexBase !== undefined) node.indexBase = props.indexBase;
         if (props.totalCountMode !== undefined)
           node.totalCountMode = props.totalCountMode;

@@ -1,6 +1,7 @@
 import type { VirtualScrollerSpec } from './virtual-scroller-harness.js';
 import { virtualScrollerSpecsA02 } from './virtual-scroller-specs-a02.js';
 import { virtualScrollerSpecsA03 } from './virtual-scroller-specs-a03.js';
+import { virtualScrollerSpecsA09 } from './virtual-scroller-specs-a09.js';
 import { virtualScrollerSpecsA08 } from './virtual-scroller-specs-a08.js';
 import { virtualScrollerSpecsA07 } from './virtual-scroller-specs-a07.js';
 import { virtualScrollerSpecsA06 } from './virtual-scroller-specs-a06.js';
@@ -18,6 +19,7 @@ export const virtualScrollerSpecs: VirtualScrollerSpec[] = [
   ...virtualScrollerSpecsA06,
   ...virtualScrollerSpecsA07,
   ...virtualScrollerSpecsA08,
+  ...virtualScrollerSpecsA09,
 ];
 
 export function virtualScrollerSpecById(id: string): VirtualScrollerSpec {

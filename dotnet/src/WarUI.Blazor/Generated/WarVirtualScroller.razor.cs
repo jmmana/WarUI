@@ -219,6 +219,26 @@ public partial class WarVirtualScroller : IAsyncDisposable
     [Parameter] public bool? PullToRefresh { get; set; }
     [Parameter] public double? PullThreshold { get; set; }
     [Parameter] public JsonElement? OnRefresh { get; set; }
+    [Parameter] public JsonElement? IndexRailPosition { get; set; }
+    [Parameter] public string? ScrollModel { get; set; }
+    [Parameter] public bool? PreservePositionOnDirChange { get; set; }
+    [Parameter] public string? ItemDir { get; set; }
+    [Parameter] public JsonElement? ItemDirResolver { get; set; }
+    [Parameter] public bool? IsolateItems { get; set; }
+    [Parameter] public JsonElement? ScrollAxis { get; set; }
+    [Parameter] public string? ScrollbarGutter { get; set; }
+    [Parameter] public JsonElement? StressMode { get; set; }
+    [Parameter] public double? StressFactor { get; set; }
+    [Parameter] public bool? PositionIndicator { get; set; }
+    [Parameter] public JsonElement? FormatPosition { get; set; }
+    [Parameter] public JsonElement? AnnounceThrottleMs { get; set; }
+    [Parameter] public JsonElement? IndexRailAlphabet { get; set; }
+    [Parameter] public JsonElement? IndexRailStrategy { get; set; }
+    [Parameter] public JsonElement? Collator { get; set; }
+    [Parameter] public string? IndexRailOther { get; set; }
+    [Parameter] public bool? LogicalPositioning { get; set; }
+    [Parameter] public double? PinStart { get; set; }
+    [Parameter] public double? PinEnd { get; set; }
     [Parameter] public double? IndexBase { get; set; }
     [Parameter] public string? TotalCountMode { get; set; }
     [Parameter] public double? HeaderRowCount { get; set; }
@@ -449,6 +469,17 @@ public partial class WarVirtualScroller : IAsyncDisposable
         ["swipe-mouse"] = SwipeMouse,
         ["pull-to-refresh"] = PullToRefresh,
         ["pull-threshold"] = PullThreshold,
+        ["scroll-model"] = ScrollModel,
+        ["preserve-position-on-dir-change"] = PreservePositionOnDirChange,
+        ["item-dir"] = ItemDir,
+        ["isolate-items"] = IsolateItems,
+        ["scrollbar-gutter"] = ScrollbarGutter,
+        ["stress-factor"] = StressFactor,
+        ["position-indicator"] = PositionIndicator,
+        ["index-rail-other"] = IndexRailOther,
+        ["logical-positioning"] = LogicalPositioning,
+        ["pin-start"] = PinStart,
+        ["pin-end"] = PinEnd,
         ["index-base"] = IndexBase,
         ["total-count-mode"] = TotalCountMode,
         ["header-row-count"] = HeaderRowCount,
@@ -724,6 +755,26 @@ public partial class WarVirtualScroller : IAsyncDisposable
             ["pullToRefresh"] = PullToRefresh,
             ["pullThreshold"] = PullThreshold,
             ["onRefresh"] = OnRefresh,
+            ["indexRailPosition"] = IndexRailPosition,
+            ["scrollModel"] = ScrollModel,
+            ["preservePositionOnDirChange"] = PreservePositionOnDirChange,
+            ["itemDir"] = ItemDir,
+            ["itemDirResolver"] = ItemDirResolver,
+            ["isolateItems"] = IsolateItems,
+            ["scrollAxis"] = ScrollAxis,
+            ["scrollbarGutter"] = ScrollbarGutter,
+            ["stressMode"] = StressMode,
+            ["stressFactor"] = StressFactor,
+            ["positionIndicator"] = PositionIndicator,
+            ["formatPosition"] = FormatPosition,
+            ["announceThrottleMs"] = AnnounceThrottleMs,
+            ["indexRailAlphabet"] = IndexRailAlphabet,
+            ["indexRailStrategy"] = IndexRailStrategy,
+            ["collator"] = Collator,
+            ["indexRailOther"] = IndexRailOther,
+            ["logicalPositioning"] = LogicalPositioning,
+            ["pinStart"] = PinStart,
+            ["pinEnd"] = PinEnd,
             ["indexBase"] = IndexBase,
             ["totalCountMode"] = TotalCountMode,
             ["headerRowCount"] = HeaderRowCount,

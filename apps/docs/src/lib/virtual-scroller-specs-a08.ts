@@ -575,7 +575,7 @@ export const virtualScrollerSpecsA08: VirtualScrollerSpec[] = [
       h.check(
         !!last() &&
           last()!.getAttribute('aria-busy') === 'true' &&
-          last()!.getAttribute('aria-label') === 'Loading item 1000000',
+          last()!.getAttribute('aria-label') === 'Loading item 1,000,000',
         'a placeholder with a name stands in for the unloaded row',
       );
       h.check(
@@ -676,7 +676,7 @@ export const virtualScrollerSpecsA08: VirtualScrollerSpec[] = [
         h.s.activeIndex === 10 || active(h.s) === node(h, 10),
         'the next item takes the place',
       );
-      h.check(/Item 11 of 2999/u.test(live(h)), 'the new item is announced');
+      h.check(/Item 11 of 2,999/u.test(live(h)), 'the new item is announced');
       h.s.focusRecoveryStrategy = 'previous';
       await h.settle();
       await h.s.focusItem(20);
@@ -742,7 +742,7 @@ export const virtualScrollerSpecsA08: VirtualScrollerSpec[] = [
         'overlapping loads give one completion message',
       );
       h.check(
-        /\d+ results loaded, 500 total/u.test(done[0]!.detail.message),
+        /[\d,]+ results loaded, 500 total/u.test(done[0]!.detail.message),
         'count and total fill the template',
       );
       h.check(
@@ -845,20 +845,22 @@ export const virtualScrollerSpecsA08: VirtualScrollerSpec[] = [
         .filter((e) => /Showing/u.test(e.detail.message));
       h.check(said.length === 1, 'exactly one message per settle');
       h.check(
-        /Showing items 1301 to 13\d\d of 10000/u.test(said[0]!.detail.message),
+        /Showing items 1,301 to 1,3\d\d of 10,000/u.test(
+          said[0]!.detail.message,
+        ),
         'it uses the true dataset range',
       );
       h.s.announcePosition = 'off';
       await h.key('ArrowDown');
       await h.key('p', { ctrlKey: true, shiftKey: true });
       h.check(
-        /Item \d+ of 10000, \d+ percent/u.test(live(h)),
+        /Item [\d,]+ of 10,000, \d+ percent/u.test(live(h)),
         'the shortcut speaks the active item',
       );
       h.s.positionShortcut = 'Alt+Q';
       await h.key('q', { altKey: true });
       h.check(
-        /Item \d+ of 10000/u.test(live(h)),
+        /Item [\d,]+ of 10,000/u.test(live(h)),
         'the shortcut is configurable',
       );
       const count = h.events('announce').length;
@@ -871,7 +873,7 @@ export const virtualScrollerSpecsA08: VirtualScrollerSpec[] = [
       h.s.announcePosition = 'on-focus-jump';
       await h.key('End');
       await wait(10);
-      h.check(/Item 10000 of 10000/u.test(live(h)), 'a jump announces');
+      h.check(/Item 10,000 of 10,000/u.test(live(h)), 'a jump announces');
       const before = h.events('announce').length;
       await h.key('ArrowUp');
       h.check(h.events('announce').length === before, 'a single step does not');

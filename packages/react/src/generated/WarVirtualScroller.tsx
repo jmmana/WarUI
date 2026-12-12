@@ -269,6 +269,27 @@ type NativeElement = HTMLElement & {
   pullToRefresh?: boolean;
   pullThreshold?: number;
   onRefresh?: (() => Promise<unknown>) | null;
+  indexRailPosition?: 'inline-start' | 'inline-end' | null;
+  scrollModel?: 'auto' | 'negative' | 'reverse' | 'default';
+  preservePositionOnDirChange?: boolean;
+  itemDir?: 'inherit' | 'auto';
+  itemDirResolver?: ((item: unknown) => 'ltr' | 'rtl' | 'auto') | null;
+  isolateItems?: boolean;
+  scrollAxis?: 'block' | 'inline' | null;
+  scrollbarGutter?: string;
+  stressMode?: 'off' | 'expand' | 'expand+rtl';
+  stressFactor?: number;
+  positionIndicator?: boolean;
+  formatPosition?:
+    ((first: number, last: number, total: number) => string) | null;
+  announceThrottleMs?: number | null;
+  indexRailAlphabet?: 'auto' | string[] | null;
+  indexRailStrategy?: string | VirtualScrollerIndexStrategy | null;
+  collator?: Intl.Collator | null;
+  indexRailOther?: string;
+  logicalPositioning?: boolean;
+  pinStart?: number;
+  pinEnd?: number;
   indexBase?: number;
   totalCountMode?: 'known' | 'unknown' | 'estimated';
   headerRowCount?: number;
@@ -553,6 +574,26 @@ export interface WarVirtualScrollerProps extends Omit<
   | 'pullToRefresh'
   | 'pullThreshold'
   | 'onRefresh'
+  | 'indexRailPosition'
+  | 'scrollModel'
+  | 'preservePositionOnDirChange'
+  | 'itemDir'
+  | 'itemDirResolver'
+  | 'isolateItems'
+  | 'scrollAxis'
+  | 'scrollbarGutter'
+  | 'stressMode'
+  | 'stressFactor'
+  | 'positionIndicator'
+  | 'formatPosition'
+  | 'announceThrottleMs'
+  | 'indexRailAlphabet'
+  | 'indexRailStrategy'
+  | 'collator'
+  | 'indexRailOther'
+  | 'logicalPositioning'
+  | 'pinStart'
+  | 'pinEnd'
   | 'indexBase'
   | 'totalCountMode'
   | 'headerRowCount'
@@ -883,6 +924,27 @@ export interface WarVirtualScrollerProps extends Omit<
   pullToRefresh?: boolean;
   pullThreshold?: number;
   onRefresh?: (() => Promise<unknown>) | null;
+  indexRailPosition?: 'inline-start' | 'inline-end' | null;
+  scrollModel?: 'auto' | 'negative' | 'reverse' | 'default';
+  preservePositionOnDirChange?: boolean;
+  itemDir?: 'inherit' | 'auto';
+  itemDirResolver?: ((item: unknown) => 'ltr' | 'rtl' | 'auto') | null;
+  isolateItems?: boolean;
+  scrollAxis?: 'block' | 'inline' | null;
+  scrollbarGutter?: string;
+  stressMode?: 'off' | 'expand' | 'expand+rtl';
+  stressFactor?: number;
+  positionIndicator?: boolean;
+  formatPosition?:
+    ((first: number, last: number, total: number) => string) | null;
+  announceThrottleMs?: number | null;
+  indexRailAlphabet?: 'auto' | string[] | null;
+  indexRailStrategy?: string | VirtualScrollerIndexStrategy | null;
+  collator?: Intl.Collator | null;
+  indexRailOther?: string;
+  logicalPositioning?: boolean;
+  pinStart?: number;
+  pinEnd?: number;
   indexBase?: number;
   totalCountMode?: 'known' | 'unknown' | 'estimated';
   headerRowCount?: number;
@@ -1173,6 +1235,26 @@ export const WarVirtualScroller = forwardRef<
     pullToRefresh,
     pullThreshold,
     onRefresh,
+    indexRailPosition,
+    scrollModel,
+    preservePositionOnDirChange,
+    itemDir,
+    itemDirResolver,
+    isolateItems,
+    scrollAxis,
+    scrollbarGutter,
+    stressMode,
+    stressFactor,
+    positionIndicator,
+    formatPosition,
+    announceThrottleMs,
+    indexRailAlphabet,
+    indexRailStrategy,
+    collator,
+    indexRailOther,
+    logicalPositioning,
+    pinStart,
+    pinEnd,
     indexBase,
     totalCountMode,
     headerRowCount,
@@ -1509,6 +1591,33 @@ export const WarVirtualScroller = forwardRef<
     if (pullToRefresh !== undefined) node.pullToRefresh = pullToRefresh;
     if (pullThreshold !== undefined) node.pullThreshold = pullThreshold;
     if (onRefresh !== undefined) node.onRefresh = onRefresh;
+    if (indexRailPosition !== undefined)
+      node.indexRailPosition = indexRailPosition;
+    if (scrollModel !== undefined) node.scrollModel = scrollModel;
+    if (preservePositionOnDirChange !== undefined)
+      node.preservePositionOnDirChange = preservePositionOnDirChange;
+    if (itemDir !== undefined) node.itemDir = itemDir;
+    if (itemDirResolver !== undefined) node.itemDirResolver = itemDirResolver;
+    if (isolateItems !== undefined) node.isolateItems = isolateItems;
+    if (scrollAxis !== undefined) node.scrollAxis = scrollAxis;
+    if (scrollbarGutter !== undefined) node.scrollbarGutter = scrollbarGutter;
+    if (stressMode !== undefined) node.stressMode = stressMode;
+    if (stressFactor !== undefined) node.stressFactor = stressFactor;
+    if (positionIndicator !== undefined)
+      node.positionIndicator = positionIndicator;
+    if (formatPosition !== undefined) node.formatPosition = formatPosition;
+    if (announceThrottleMs !== undefined)
+      node.announceThrottleMs = announceThrottleMs;
+    if (indexRailAlphabet !== undefined)
+      node.indexRailAlphabet = indexRailAlphabet;
+    if (indexRailStrategy !== undefined)
+      node.indexRailStrategy = indexRailStrategy;
+    if (collator !== undefined) node.collator = collator;
+    if (indexRailOther !== undefined) node.indexRailOther = indexRailOther;
+    if (logicalPositioning !== undefined)
+      node.logicalPositioning = logicalPositioning;
+    if (pinStart !== undefined) node.pinStart = pinStart;
+    if (pinEnd !== undefined) node.pinEnd = pinEnd;
     if (indexBase !== undefined) node.indexBase = indexBase;
     if (totalCountMode !== undefined) node.totalCountMode = totalCountMode;
     if (headerRowCount !== undefined) node.headerRowCount = headerRowCount;

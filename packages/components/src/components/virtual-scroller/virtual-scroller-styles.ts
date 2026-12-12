@@ -415,4 +415,26 @@ export const virtualScrollerStyles = css`
       break-inside: avoid;
     }
   }
+  .item[data-isolate] {
+    unicode-bidi: isolate;
+  }
+  .item[data-pinned] {
+    z-index: 2;
+  }
+  .position {
+    position: absolute;
+    inset-block-end: 4px;
+    inset-inline-start: 8px;
+    z-index: 5;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: var(--_surface);
+    color: var(--_text);
+  }
+  .position bdi {
+    unicode-bidi: isolate;
+  }
+  .rail {
+    margin-inline-end: var(--war-vs-rail-inset, 0px);
+  }
 `;

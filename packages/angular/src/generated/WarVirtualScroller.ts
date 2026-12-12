@@ -269,6 +269,27 @@ type NativeElement = HTMLElement & {
   pullToRefresh?: boolean;
   pullThreshold?: number;
   onRefresh?: (() => Promise<unknown>) | null;
+  indexRailPosition?: 'inline-start' | 'inline-end' | null;
+  scrollModel?: 'auto' | 'negative' | 'reverse' | 'default';
+  preservePositionOnDirChange?: boolean;
+  itemDir?: 'inherit' | 'auto';
+  itemDirResolver?: ((item: unknown) => 'ltr' | 'rtl' | 'auto') | null;
+  isolateItems?: boolean;
+  scrollAxis?: 'block' | 'inline' | null;
+  scrollbarGutter?: string;
+  stressMode?: 'off' | 'expand' | 'expand+rtl';
+  stressFactor?: number;
+  positionIndicator?: boolean;
+  formatPosition?:
+    ((first: number, last: number, total: number) => string) | null;
+  announceThrottleMs?: number | null;
+  indexRailAlphabet?: 'auto' | string[] | null;
+  indexRailStrategy?: string | VirtualScrollerIndexStrategy | null;
+  collator?: Intl.Collator | null;
+  indexRailOther?: string;
+  logicalPositioning?: boolean;
+  pinStart?: number;
+  pinEnd?: number;
   indexBase?: number;
   totalCountMode?: 'known' | 'unknown' | 'estimated';
   headerRowCount?: number;
@@ -646,6 +667,32 @@ export class WarVirtualScroller {
   readonly pullToRefresh = input<boolean>();
   readonly pullThreshold = input<number>();
   readonly onRefresh = input<(() => Promise<unknown>) | null>();
+  readonly indexRailPosition = input<'inline-start' | 'inline-end' | null>();
+  readonly scrollModel = input<'auto' | 'negative' | 'reverse' | 'default'>();
+  readonly preservePositionOnDirChange = input<boolean>();
+  readonly itemDir = input<'inherit' | 'auto'>();
+  readonly itemDirResolver = input<
+    ((item: unknown) => 'ltr' | 'rtl' | 'auto') | null
+  >();
+  readonly isolateItems = input<boolean>();
+  readonly scrollAxis = input<'block' | 'inline' | null>();
+  readonly scrollbarGutter = input<string>();
+  readonly stressMode = input<'off' | 'expand' | 'expand+rtl'>();
+  readonly stressFactor = input<number>();
+  readonly positionIndicator = input<boolean>();
+  readonly formatPosition = input<
+    ((first: number, last: number, total: number) => string) | null
+  >();
+  readonly announceThrottleMs = input<number | null>();
+  readonly indexRailAlphabet = input<'auto' | string[] | null>();
+  readonly indexRailStrategy = input<
+    string | VirtualScrollerIndexStrategy | null
+  >();
+  readonly collator = input<Intl.Collator | null>();
+  readonly indexRailOther = input<string>();
+  readonly logicalPositioning = input<boolean>();
+  readonly pinStart = input<number>();
+  readonly pinEnd = input<number>();
   readonly indexBase = input<number>();
   readonly totalCountMode = input<'known' | 'unknown' | 'estimated'>();
   readonly headerRowCount = input<number>();
@@ -1205,6 +1252,55 @@ export class WarVirtualScroller {
       if (pullThreshold !== undefined) control.pullThreshold = pullThreshold;
       const onRefresh = this.onRefresh();
       if (onRefresh !== undefined) control.onRefresh = onRefresh;
+      const indexRailPosition = this.indexRailPosition();
+      if (indexRailPosition !== undefined)
+        control.indexRailPosition = indexRailPosition;
+      const scrollModel = this.scrollModel();
+      if (scrollModel !== undefined) control.scrollModel = scrollModel;
+      const preservePositionOnDirChange = this.preservePositionOnDirChange();
+      if (preservePositionOnDirChange !== undefined)
+        control.preservePositionOnDirChange = preservePositionOnDirChange;
+      const itemDir = this.itemDir();
+      if (itemDir !== undefined) control.itemDir = itemDir;
+      const itemDirResolver = this.itemDirResolver();
+      if (itemDirResolver !== undefined)
+        control.itemDirResolver = itemDirResolver;
+      const isolateItems = this.isolateItems();
+      if (isolateItems !== undefined) control.isolateItems = isolateItems;
+      const scrollAxis = this.scrollAxis();
+      if (scrollAxis !== undefined) control.scrollAxis = scrollAxis;
+      const scrollbarGutter = this.scrollbarGutter();
+      if (scrollbarGutter !== undefined)
+        control.scrollbarGutter = scrollbarGutter;
+      const stressMode = this.stressMode();
+      if (stressMode !== undefined) control.stressMode = stressMode;
+      const stressFactor = this.stressFactor();
+      if (stressFactor !== undefined) control.stressFactor = stressFactor;
+      const positionIndicator = this.positionIndicator();
+      if (positionIndicator !== undefined)
+        control.positionIndicator = positionIndicator;
+      const formatPosition = this.formatPosition();
+      if (formatPosition !== undefined) control.formatPosition = formatPosition;
+      const announceThrottleMs = this.announceThrottleMs();
+      if (announceThrottleMs !== undefined)
+        control.announceThrottleMs = announceThrottleMs;
+      const indexRailAlphabet = this.indexRailAlphabet();
+      if (indexRailAlphabet !== undefined)
+        control.indexRailAlphabet = indexRailAlphabet;
+      const indexRailStrategy = this.indexRailStrategy();
+      if (indexRailStrategy !== undefined)
+        control.indexRailStrategy = indexRailStrategy;
+      const collator = this.collator();
+      if (collator !== undefined) control.collator = collator;
+      const indexRailOther = this.indexRailOther();
+      if (indexRailOther !== undefined) control.indexRailOther = indexRailOther;
+      const logicalPositioning = this.logicalPositioning();
+      if (logicalPositioning !== undefined)
+        control.logicalPositioning = logicalPositioning;
+      const pinStart = this.pinStart();
+      if (pinStart !== undefined) control.pinStart = pinStart;
+      const pinEnd = this.pinEnd();
+      if (pinEnd !== undefined) control.pinEnd = pinEnd;
       const indexBase = this.indexBase();
       if (indexBase !== undefined) control.indexBase = indexBase;
       const totalCountMode = this.totalCountMode();

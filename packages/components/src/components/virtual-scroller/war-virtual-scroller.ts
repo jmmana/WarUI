@@ -6,8 +6,19 @@ import { VirtualAxis } from '@warlockcode/warui-core';
 import { virtualScrollerStyles } from './virtual-scroller-styles.js';
 import {
   virtualScrollerEditable,
+  virtualScrollerLanguageIsRtl,
+  virtualScrollerRegisterLocale,
   virtualScrollerText,
 } from './virtual-scroller-a11y.js';
+import {
+  virtualScrollerAlphabet,
+  virtualScrollerBucket,
+  virtualScrollerHangulLabels,
+  virtualScrollerIndexStrategy,
+  virtualScrollerKanaRows,
+  virtualScrollerRegisterIndexStrategy,
+  type VirtualScrollerIndexStrategy,
+} from './virtual-scroller-index.js';
 import {
   virtualScrollerAxis,
   VirtualScrollerPrefixAxis,
@@ -335,6 +346,29 @@ export class WarVirtualScroller extends WarKitElement {
     pullToRefresh: { type: Boolean, attribute: 'pull-to-refresh' },
     pullThreshold: { type: Number, attribute: 'pull-threshold' },
     onRefresh: { attribute: false },
+    indexRailPosition: { attribute: 'index-rail-position' },
+    scrollModel: { attribute: 'scroll-model' },
+    preservePositionOnDirChange: {
+      type: Boolean,
+      attribute: 'preserve-position-on-dir-change',
+    },
+    itemDir: { attribute: 'item-dir' },
+    itemDirResolver: { attribute: false },
+    isolateItems: { type: Boolean, attribute: 'isolate-items' },
+    scrollAxis: { attribute: 'axis' },
+    scrollbarGutter: { attribute: 'scrollbar-gutter' },
+    stressMode: { attribute: 'stress-mode' },
+    stressFactor: { type: Number, attribute: 'stress-factor' },
+    positionIndicator: { type: Boolean, attribute: 'position-indicator' },
+    formatPosition: { attribute: false },
+    announceThrottleMs: { type: Number, attribute: 'announce-throttle-ms' },
+    indexRailAlphabet: { attribute: 'index-rail-alphabet' },
+    indexRailStrategy: { attribute: 'index-rail-strategy' },
+    collator: { attribute: false },
+    indexRailOther: { attribute: 'index-rail-other' },
+    logicalPositioning: { type: Boolean, attribute: 'logical-positioning' },
+    pinStart: { type: Number, attribute: 'pin-start' },
+    pinEnd: { type: Number, attribute: 'pin-end' },
     indexBase: { type: Number, attribute: 'index-base' },
     totalCountMode: { attribute: 'total-count-mode' },
     headerRowCount: { type: Number, attribute: 'header-row-count' },
@@ -628,6 +662,28 @@ export class WarVirtualScroller extends WarKitElement {
   declare pullToRefresh: boolean;
   declare pullThreshold: number;
   declare onRefresh: (() => Promise<unknown>) | null;
+  declare indexRailPosition: 'inline-start' | 'inline-end' | null;
+  declare scrollModel: 'auto' | 'negative' | 'reverse' | 'default';
+  declare preservePositionOnDirChange: boolean;
+  declare itemDir: 'inherit' | 'auto';
+  declare itemDirResolver: ((item: unknown) => 'ltr' | 'rtl' | 'auto') | null;
+  declare isolateItems: boolean;
+  declare scrollAxis: 'block' | 'inline' | null;
+  declare scrollbarGutter: string;
+  declare stressMode: 'off' | 'expand' | 'expand+rtl';
+  declare stressFactor: number;
+  declare positionIndicator: boolean;
+  declare formatPosition:
+    ((first: number, last: number, total: number) => string) | null;
+  declare announceThrottleMs: number | null;
+  declare indexRailAlphabet: 'auto' | string[] | null;
+  declare indexRailStrategy: string | VirtualScrollerIndexStrategy | null;
+  declare collator: Intl.Collator | null;
+  declare indexRailOther: string;
+  declare logicalPositioning: boolean;
+  declare pinStart: number;
+  declare pinEnd: number;
+
   declare indexBase: number;
   declare totalCountMode: 'known' | 'unknown' | 'estimated';
   declare headerRowCount: number;
@@ -911,6 +967,26 @@ export class WarVirtualScroller extends WarKitElement {
     this.pullToRefresh = false;
     this.pullThreshold = 70;
     this.onRefresh = null;
+    this.indexRailPosition = null;
+    this.scrollModel = 'auto';
+    this.preservePositionOnDirChange = true;
+    this.itemDir = 'inherit';
+    this.itemDirResolver = null;
+    this.isolateItems = false;
+    this.scrollAxis = null;
+    this.scrollbarGutter = 'auto';
+    this.stressMode = 'off';
+    this.stressFactor = 40;
+    this.positionIndicator = false;
+    this.formatPosition = null;
+    this.announceThrottleMs = null;
+    this.indexRailAlphabet = null;
+    this.indexRailStrategy = null;
+    this.collator = null;
+    this.indexRailOther = '#';
+    this.logicalPositioning = false;
+    this.pinStart = 0;
+    this.pinEnd = 0;
     this.indexBase = 1;
     this.totalCountMode = 'known';
     this.headerRowCount = 0;
@@ -1153,10 +1229,148 @@ export class WarVirtualScroller extends WarKitElement {
 
   /** Whether the list reads right to left. */
   get rtl(): boolean {
-    return (
-      this.closest('[dir]')?.getAttribute('dir') === 'rtl' ||
-      getComputedStyle(this).direction === 'rtl'
-    );
+    if (this.stressMode === 'expand+rtl') return true;
+    if (this.writingMode === 'vertical-rl' && this.scrollAxis === 'block')
+      return true;
+    const marked = this.closest('[dir]')?.getAttribute('dir');
+    if (marked === 'rtl' || marked === 'ltr') return marked === 'rtl';
+    if (this.locale && virtualScrollerLanguageIsRtl(this.locale)) return true;
+    return getComputedStyle(this).direction === 'rtl';
+  }
+
+  /** The direction the list uses: its own `dir`, the page's or the locale's. */
+  get resolvedDir(): 'ltr' | 'rtl' {
+    return this.rtl ? 'rtl' : 'ltr';
+  }
+
+  /** Adds or extends the built-in texts of a language for every list. */
+  static registerLocale(
+    locale: string,
+    messages: Record<string, string>,
+  ): void {
+    virtualScrollerRegisterLocale(locale, messages);
+  }
+
+  /** Adds a way to group items on the index rail, for example a Chinese pinyin key. */
+  static registerIndexStrategy(
+    name: string,
+    strategy: VirtualScrollerIndexStrategy,
+  ): void {
+    virtualScrollerRegisterIndexStrategy(name, strategy);
+  }
+
+  private rawModel(): 'negative' | 'reverse' | 'default' {
+    if (this.scrollModel !== 'auto') return this.scrollModel;
+    return (WarVirtualScroller.detected ??= WarVirtualScroller.detectModel());
+  }
+  private static detected: 'negative' | 'reverse' | 'default' | undefined;
+  private static detectModel(): 'negative' | 'reverse' | 'default' {
+    try {
+      const box = document.createElement('div');
+      box.setAttribute('dir', 'rtl');
+      const inner = document.createElement('div');
+      for (const [name, value] of [
+        ['position', 'fixed'],
+        ['inline-size', '4px'],
+        ['block-size', '1px'],
+        ['overflow', 'scroll'],
+        ['visibility', 'hidden'],
+      ] as const)
+        box.style.setProperty(name, value);
+      inner.style.setProperty('inline-size', '8px');
+      inner.style.setProperty('block-size', '1px');
+      box.append(inner);
+      document.body.append(box);
+      let model: 'negative' | 'reverse' | 'default' = 'negative';
+      if (box.scrollWidth <= box.clientWidth) model = 'negative';
+      else if (box.scrollLeft > 0) model = 'default';
+      else {
+        box.scrollLeft = 1;
+        model = box.scrollLeft === 0 ? 'negative' : 'reverse';
+      }
+      box.remove();
+      return model;
+    } catch {
+      return 'negative';
+    }
+  }
+
+  /** From the raw scrollLeft to a distance from the inline-start edge. */
+  private fromRaw(raw: number): number {
+    if (!this.rtl) return raw;
+    const max = Math.max(0, this.getTotalSize() - this.viewportSize);
+    const model = this.rawModel();
+    return model === 'negative' ? -raw : model === 'reverse' ? raw : max - raw;
+  }
+
+  /** From a distance from the inline-start edge to the raw scrollLeft. */
+  private toRaw(logical: number): number {
+    if (!this.rtl) return logical;
+    const max = Math.max(0, this.getTotalSize() - this.viewportSize);
+    const model = this.rawModel();
+    return model === 'negative'
+      ? -logical
+      : model === 'reverse'
+        ? logical
+        : max - logical;
+  }
+
+  /** The largest logical scroll offset. */
+  getMaxScrollOffset(): number {
+    this.rebuild();
+    return Math.max(0, this.getTotalSize() - this.viewportSize);
+  }
+
+  /** Which logical sides the scrollbar takes space on, and how much. */
+  getViewportInsets(): {
+    start: number;
+    end: number;
+    top: number;
+    bottom: number;
+  } {
+    const el = this.viewportEl;
+    const bar = el ? Math.max(0, el.offsetWidth - el.clientWidth) : 0;
+    const low = el ? Math.max(0, el.offsetHeight - el.clientHeight) : 0;
+    const side = this.vertical ? (this.rtl ? 'start' : 'end') : 'bottom';
+    return {
+      start: side === 'start' ? bar : 0,
+      end: side === 'end' ? bar : 0,
+      top: 0,
+      bottom: side === 'bottom' ? low : 0,
+    };
+  }
+
+  /** A position that is the same in any direction, locale or browser. */
+  getSnapshot(): { version: 2; index: number; offset: number; key: unknown } {
+    this.rebuild();
+    const index = this.rangeOf().visibleStart;
+    return {
+      version: 2,
+      index,
+      offset: this.scrollOffset - this.offsetOf(index),
+      key: this.keyOf(index),
+    };
+  }
+
+  /** Puts a snapshot back; the achieved accuracy is sent with `war-restored`. */
+  restoreSnapshot(snapshot: {
+    version: number;
+    index: number;
+    offset: number;
+    key?: unknown;
+  }): { accuracy: 'exact' | 'item' | 'rejected' } {
+    if (!snapshot || snapshot.version !== 2) {
+      this.send('restored', { accuracy: 'rejected' });
+      return { accuracy: 'rejected' };
+    }
+    this.rebuild();
+    let at = this.getItemKey ? this.getIndexForKey(snapshot.key) : -1;
+    const moved = at >= 0 && at !== snapshot.index;
+    if (at < 0) at = Math.min(snapshot.index, Math.max(0, this.totalItems - 1));
+    this.setScroll(this.offsetOf(at) + snapshot.offset);
+    const accuracy = moved ? 'item' : 'exact';
+    this.send('restored', { accuracy });
+    return { accuracy };
   }
 
   private keyOf(index: number): unknown {
@@ -1679,7 +1893,7 @@ export class WarVirtualScroller extends WarKitElement {
     if (this.scrollParent === 'window') window.scrollTo?.(0, value);
     else if (el) {
       if (this.vertical) el.scrollTop = value;
-      else el.scrollLeft = this.rtl ? -value : value;
+      else el.scrollLeft = this.toRaw(value);
     }
     this.requestUpdate();
   }
@@ -1810,7 +2024,7 @@ export class WarVirtualScroller extends WarKitElement {
       this.scrollCross = cross;
       if (el) {
         el.scrollTop = offset;
-        el.scrollLeft = this.rtl ? -cross : cross;
+        el.scrollLeft = this.toRaw(cross);
       }
       this.requestUpdate();
     }
@@ -2345,6 +2559,15 @@ export class WarVirtualScroller extends WarKitElement {
       window.addEventListener('scroll', this.onWindowScroll, { passive: true });
     window.addEventListener('online', this.onNet);
     window.addEventListener('offline', this.onNet);
+    this.lastDir = this.resolvedDir;
+    if (typeof MutationObserver === 'function') {
+      this.dirWatch = new MutationObserver(this.onDirMutation);
+      this.dirWatch.observe(this.ownerDocument, {
+        attributes: true,
+        attributeFilter: ['dir', 'lang'],
+        subtree: true,
+      });
+    }
     window.addEventListener('beforeprint', this.onBeforePrint);
     window.addEventListener('afterprint', this.onAfterPrint);
     if (typeof matchMedia === 'function') {
@@ -2359,6 +2582,8 @@ export class WarVirtualScroller extends WarKitElement {
     window.removeEventListener('scroll', this.onWindowScroll);
     window.removeEventListener('online', this.onNet);
     window.removeEventListener('offline', this.onNet);
+    this.dirWatch?.disconnect();
+    this.dirWatch = null;
     window.removeEventListener('beforeprint', this.onBeforePrint);
     window.removeEventListener('afterprint', this.onAfterPrint);
     this.mql?.removeEventListener?.('change', this.onMotion);
@@ -2393,11 +2618,11 @@ export class WarVirtualScroller extends WarKitElement {
 
   private readonly onScroll = (event: Event): void => {
     const el = event.currentTarget as HTMLElement;
-    if (this.layout === 'grid') this.scrollCross = Math.abs(el.scrollLeft);
+    if (this.layout === 'grid') this.scrollCross = this.fromRaw(el.scrollLeft);
     this.track(
       this.vertical || this.layout === 'grid'
         ? el.scrollTop
-        : Math.abs(el.scrollLeft),
+        : this.fromRaw(el.scrollLeft),
     );
   };
 
@@ -2527,6 +2752,7 @@ export class WarVirtualScroller extends WarKitElement {
 
   private readonly onKey = (event: KeyboardEvent): void => {
     this.interrupt();
+    if (virtualScrollerEditable(event.target)) return;
     const last = this.totalItems - 1;
     if (last >= 0 && this.matchesShortcut(event)) {
       event.preventDefault();
@@ -2794,6 +3020,30 @@ export class WarVirtualScroller extends WarKitElement {
         this.focusAt = at;
       }
     }
+    if (changed.has('disableAnnouncements') && this.disableAnnouncements)
+      for (const live of this.renderRoot?.querySelectorAll('[data-live]') ?? [])
+        live.textContent = '';
+    if (changed.has('scrollAxis') || changed.has('writingMode')) {
+      const vertical = (this.writingMode as string).startsWith('vertical');
+      if (this.scrollAxis)
+        this.orientation =
+          vertical === (this.scrollAxis === 'block')
+            ? 'horizontal'
+            : 'vertical';
+    }
+    if (
+      changed.has('indexRailAlphabet') ||
+      changed.has('indexRailStrategy') ||
+      changed.has('collator') ||
+      changed.has('locale') ||
+      changed.has('indexRailOther')
+    )
+      this.applyIndexRail();
+    if (changed.has('stressMode') && this.stressMode !== 'off')
+      this.pseudoLocale = false;
+    if (changed.has('indexRailPosition') && this.indexRailPosition)
+      this.indexPosition =
+        this.indexRailPosition === 'inline-start' ? 'start' : 'end';
     if (changed.has('focusMode') && this.focusMode)
       this.focusModel = this.focusMode;
     if (changed.has('focusRecoveryStrategy') && this.focusRecoveryStrategy)
@@ -3101,13 +3351,60 @@ export class WarVirtualScroller extends WarKitElement {
     const lanes = this.laneCount;
     const extent = this.crossExtent();
     const laneSize = (extent - this.gap * (lanes - 1)) / lanes;
-    const mainStart = vertical ? 'top' : rtl ? 'right' : 'left';
-    const mainOther = vertical ? 'bottom' : rtl ? 'left' : 'right';
-    const crossStart = vertical ? (rtl ? 'right' : 'left') : 'top';
-    const crossOther = vertical ? (rtl ? 'left' : 'right') : 'bottom';
+    const logical = this.logicalPositioning;
+    const mainStart = logical
+      ? vertical
+        ? 'inset-block-start'
+        : 'inset-inline-start'
+      : vertical
+        ? 'top'
+        : rtl
+          ? 'right'
+          : 'left';
+    const mainOther = logical
+      ? vertical
+        ? 'inset-block-end'
+        : 'inset-inline-end'
+      : vertical
+        ? 'bottom'
+        : rtl
+          ? 'left'
+          : 'right';
+    const crossStart = logical
+      ? vertical
+        ? 'inset-inline-start'
+        : 'inset-block-start'
+      : vertical
+        ? rtl
+          ? 'right'
+          : 'left'
+        : 'top';
+    const crossOther = logical
+      ? vertical
+        ? 'inset-inline-end'
+        : 'inset-block-end'
+      : vertical
+        ? rtl
+          ? 'left'
+          : 'right'
+        : 'bottom';
+    const count = this.totalItems;
     for (const node of el.querySelectorAll<HTMLElement>('.item')) {
       const index = Number(node.dataset.index);
-      const start = this.padStart + shift + lift + axis.offset(index);
+      let start = this.padStart + shift + lift + axis.offset(index);
+      if (index < this.pinStart)
+        start = Math.max(
+          start,
+          this.padStart + scroll + axis.offset(index) - axis.offset(0),
+        );
+      else if (this.pinEnd && index >= count - this.pinEnd)
+        start = Math.min(
+          start,
+          this.padStart +
+            scroll +
+            viewport -
+            (axis.offset(count) - axis.offset(index)),
+        );
       node.style.setProperty(mainStart, `${start}px`);
       if (this.tree)
         node.style.setProperty(
@@ -3173,6 +3470,14 @@ export class WarVirtualScroller extends WarKitElement {
       outside(this.activeIndex)
     )
       result.push(this.activeIndex);
+    for (let i = 0; i < this.pinStart; i++) if (outside(i)) result.push(i);
+    if (this.pinEnd)
+      for (
+        let i = Math.max(0, this.totalItems - this.pinEnd);
+        i < this.totalItems;
+        i++
+      )
+        if (outside(i)) result.push(i);
     if (this.keepMounted)
       for (let i = 0; i < this.totalItems && result.length < 50; i++)
         if (outside(i) && !result.includes(i) && this.keepMounted(i))
@@ -3589,7 +3894,7 @@ export class WarVirtualScroller extends WarKitElement {
       const levels = Array.isArray(this.groupBy)
         ? this.groupBy
         : [this.groupBy!];
-      const built = virtualScrollerBuildGroups(this.items, {
+      const built = virtualScrollerBuildGroups(this.indexSource(this.items), {
         levels,
         order: this.groupSort,
         itemSort: this.itemSort,
@@ -5306,10 +5611,8 @@ export class WarVirtualScroller extends WarKitElement {
         const retry = () => this.src.retryFailed();
         return (
           this.renderError?.({ index: i, retry }) ??
-          html`<span>${this.messages?.failed ?? 'Failed to load'}</span>
-            <button type="button" @click=${retry}>
-              ${this.messages?.retry ?? 'Retry'}
-            </button>`
+          html`<span>${this.t('failed')}</span>
+            <button type="button" @click=${retry}>${this.t('retry')}</button>`
         );
       }
       return this.skeleton
@@ -5343,8 +5646,110 @@ export class WarVirtualScroller extends WarKitElement {
   private interactive = false;
 
   private t(key: string, values: Record<string, string | number> = {}): string {
-    return virtualScrollerText(this.language, key, values, this.messages);
+    let text = virtualScrollerText(
+      this.language,
+      key,
+      values,
+      this.messages,
+      this.numberingSystem,
+    );
+    if (this.stressMode !== 'off') {
+      text = `[${text}${'~'.repeat(Math.ceil((text.length * this.stressFactor) / 100))}]`;
+      if (!this.messages?.[key] && this.language.slice(0, 2) === 'en')
+        this.i18nWarn('fallback', `"${key}" comes from the English default`);
+    }
+    return text;
   }
+
+  private autoIndex = false;
+  private indexOrder = new Map<string, number>();
+
+  private indexSource(items: unknown[]): unknown[] {
+    if (!this.autoIndex || !this.indexOrder.size || !this.groupBy) return items;
+    const by = this.groupBy as (item: unknown, index: number) => unknown;
+    const collator =
+      this.collator ??
+      new Intl.Collator(this.language, { sensitivity: 'base' });
+    const text = (item: unknown) =>
+      this.getItemText?.(item, 0) ??
+      (typeof item === 'string'
+        ? item
+        : String((item as { name?: unknown } | null)?.name ?? item));
+    const rank = (item: unknown) =>
+      this.indexOrder.get(String(by(item, 0))) ?? this.indexOrder.size;
+    return [...items].sort(
+      (a, b) => rank(a) - rank(b) || collator.compare(text(a), text(b)),
+    );
+  }
+
+  private positionText(range: WarVirtualScrollerRange): string {
+    const first = this.pageBase + range.visibleStart + 1;
+    const last = this.pageBase + range.visibleEnd;
+    const total = this.knownTotal() ?? this.totalItems;
+    return (
+      this.formatPosition?.(first, last, total) ??
+      this.t('indicator', { first, total })
+    );
+  }
+
+  private applyIndexRail(): void {
+    const strategy = this.indexRailStrategy;
+    const alphabet = this.indexRailAlphabet;
+    if (!strategy && !alphabet) {
+      if (this.autoIndex) {
+        this.autoIndex = false;
+        this.groupBy = null;
+        this.indexLabels = null;
+      }
+      return;
+    }
+    const lang = this.language;
+    const other = this.indexRailOther;
+    const text = (item: unknown): string =>
+      this.getItemText?.(item, 0) ??
+      (typeof item === 'string'
+        ? item
+        : String((item as { name?: unknown } | null)?.name ?? item));
+    let labels: string[];
+    if (strategy) {
+      const run =
+        typeof strategy === 'function'
+          ? strategy
+          : virtualScrollerIndexStrategy(strategy);
+      this.groupBy = (item) => {
+        const r = run?.(item, text(item)) ?? other;
+        return typeof r === 'string' ? r : r.label;
+      };
+      labels =
+        strategy === 'hangul-initial'
+          ? [...virtualScrollerHangulLabels, other]
+          : strategy === 'kana-row'
+            ? [...virtualScrollerKanaRows, other]
+            : [];
+    } else {
+      const letters =
+        alphabet === 'auto' || !alphabet
+          ? virtualScrollerAlphabet(lang)
+          : alphabet;
+      const collator =
+        this.collator ?? new Intl.Collator(lang, { sensitivity: 'base' });
+      this.groupBy = (item) =>
+        virtualScrollerBucket(text(item), letters, collator, other);
+      labels = [...letters, other];
+    }
+    this.indexOrder = new Map(labels.map((l, i) => [l, i]));
+    this.indexLabels = labels.length ? labels : null;
+    this.indexRail = true;
+    this.groupSort = 'none';
+    this.autoIndex = true;
+  }
+
+  private i18nWarn(code: string, message: string): void {
+    if (this.stressMode === 'off' || this.i18nSeen.has(code + message)) return;
+    this.i18nSeen.add(code + message);
+    this.send('i18nwarning', { code, message });
+  }
+  private readonly i18nSeen = new Set<string>();
 
   protected override speak(
     message: string,
@@ -5391,7 +5796,11 @@ export class WarVirtualScroller extends WarKitElement {
       this.loadedSince = 0;
     this.loadActive++;
     if (this.announce && !this.disableAnnouncements)
-      this.voice(this.t('loadStart'), false, this.announcementDebounceMs);
+      this.voice(
+        this.t('loadStart'),
+        false,
+        this.announceThrottleMs ?? this.announcementDebounceMs,
+      );
     this.requestUpdate();
   }
 
@@ -5405,7 +5814,7 @@ export class WarVirtualScroller extends WarKitElement {
           total: this.totalItems,
         }),
         false,
-        this.announcementDebounceMs,
+        this.announceThrottleMs ?? this.announcementDebounceMs,
       );
     this.requestUpdate();
   }
@@ -5508,6 +5917,22 @@ export class WarVirtualScroller extends WarKitElement {
     const hits = found.filter((el) => this.compareDocumentPosition(el) & side);
     (direction > 0 ? hits[0] : hits.at(-1))?.focus();
   }
+
+  private lastDir: 'ltr' | 'rtl' = 'ltr';
+  private dirWatch: MutationObserver | null = null;
+  private readonly onDirMutation = (): void => {
+    const next = this.resolvedDir;
+    if (next === this.lastDir) return;
+    const logical = this.scrollOffset;
+    this.lastDir = next;
+    this.axisKey = '';
+    this.send('dirchange', { dir: next });
+    this.requestUpdate();
+    void this.updateComplete.then(() => {
+      this.setScroll(this.preservePositionOnDirChange ? logical : 0);
+      this.send('scrollcomplete', { cause: 'dir', offset: this.scrollOffset });
+    });
+  };
 
   private readonly onMotion = (): void => {
     this.requestUpdate();
@@ -5780,6 +6205,21 @@ export class WarVirtualScroller extends WarKitElement {
       this.reduced() || this.placeholderAnimation === 'none',
     );
     this.toggleAttribute('data-custom-scrollbar', this.customScrollbar);
+    const port = this.viewportEl;
+    if (port) {
+      port.style.setProperty('scrollbar-gutter', this.scrollbarGutter);
+      const insets = this.getViewportInsets();
+      const onBar = this.indexPosition === 'start' ? insets.start : insets.end;
+      this.style.setProperty('--war-vs-rail-inset', `${onBar}px`);
+    }
+    if (this.stressMode !== 'off')
+      for (const item of this.renderRoot.querySelectorAll<HTMLElement>('.item'))
+        for (const inner of item.querySelectorAll<HTMLElement>('[style]'))
+          if (inner.style.left || inner.style.right)
+            this.i18nWarn(
+              'physical-style',
+              'an item uses left or right instead of logical properties',
+            );
     this.style.setProperty('--war-vs-target', `${this.minTargetSize}px`);
     const thumb = this.renderRoot.querySelector<HTMLElement>('.thumb');
     if (thumb) {
@@ -5821,7 +6261,7 @@ export class WarVirtualScroller extends WarKitElement {
         this.voice(
           this.t('totalResolved', { total: aria }),
           false,
-          this.announcementDebounceMs,
+          this.announceThrottleMs ?? this.announcementDebounceMs,
         );
     }
     this.lastAriaTotal = aria;
@@ -5970,10 +6410,10 @@ export class WarVirtualScroller extends WarKitElement {
             ${row.expanded ? '▾' : '▸'}
           </button>`
         : nothing
-    }${body}${busy ? html` <span class="spin" role="status">${this.messages?.loading ?? 'Loading'}</span>` : nothing}${
+    }${body}${busy ? html` <span class="spin" role="status">${this.t('loading')}</span>` : nothing}${
       failed
         ? html` <button type="button" @click=${() => this.retryLoad(row.key)}>
-            ${this.messages?.retry ?? 'Retry'}
+            ${this.t('retry')}
           </button>`
         : nothing
     }`;
@@ -5990,7 +6430,7 @@ export class WarVirtualScroller extends WarKitElement {
       >
         ${
           this.renderEmpty?.({ reason }) ??
-          (reason === 'filtered' ? 'No results' : 'No data')
+          this.t(reason === 'filtered' ? 'noResults' : 'noData')
         }
       </div>`;
     if (
@@ -5999,14 +6439,19 @@ export class WarVirtualScroller extends WarKitElement {
       this.src.getCacheState().some((b) => b.status === 'error')
     )
       return html`<div class="state" part="error" role="alert">
-        ${this.messages?.failed ?? 'Failed to load'}
+        ${this.t('failed')}
         <button type="button" @click=${() => this.src.retryFailed()}>
-          ${this.messages?.retry ?? 'Retry'}
+          ${this.t('retry')}
         </button>
       </div>`;
     if (this.isLoading || (this.skeleton && this.fetchRange && !this.src.done))
-      return html`<div class="state" part="loading" role="status">
-        ${this.renderLoading?.() ?? this.messages?.loading ?? 'Loading'}
+      return html`<div
+        class="state"
+        part="loading"
+        role="status"
+        data-edge=${this.hasMoreBefore && !this.hasMore ? 'start' : 'end'}
+      >
+        ${this.renderLoading?.() ?? this.t('loading')}
       </div>`;
     if (!this.hasMore && this.renderEnd && this.totalItems)
       return html`<div class="state" part="end">${this.renderEnd()}</div>`;
@@ -6092,6 +6537,9 @@ export class WarVirtualScroller extends WarKitElement {
                 ?data-grabbed=${this.grabbed?.from === i}
                 ?data-dragging=${!!this.drag?.started && this.drag.keys.includes(this.keyOf(i))}
                 ?data-swipe=${!!this.swipeActions && ((this.swipe?.locked === true && this.swipe.index === i) || this.swipeOpen === this.keyOf(i))}
+                dir=${this.itemDirResolver ? this.itemDirResolver(this.itemAt(i)) : this.itemDir === 'auto' ? 'auto' : nothing}
+                ?data-isolate=${this.isolateItems}
+                ?data-pinned=${i < this.pinStart || (this.pinEnd > 0 && i >= total - this.pinEnd)}
                 data-index=${i}
                 data-kind=${this.rows?.[i]?.kind ?? nothing}
                 data-level=${this.tree ? (this.rows?.[i]?.level ?? nothing) : nothing}
@@ -6138,6 +6586,7 @@ export class WarVirtualScroller extends WarKitElement {
       ${this.renderPrint()} ${this.renderSelectAll()} ${this.renderRefresh()}
       ${this.renderRail()} ${this.renderJump('top')}
       ${this.renderJump('bottom')} ${this.renderStates()}
+      ${this.positionIndicator && total ? html`<div class="position" part="position"><bdi>${this.positionText(range)}</bdi></div>` : nothing}
       ${
         this.followOutput !== 'off' && this.unread > 0
           ? html`<button
