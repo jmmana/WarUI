@@ -362,6 +362,7 @@ export class WarTreeGrid extends WarElement {
     this.server.sync(changed);
     this.viewState.sync(changed);
     this.a11y.sync(changed);
+    this.intl.sync(changed);
     if (changed.has('dataSource')) this.subscribeSource();
     const serverMode = this.rowModel === 'server';
     if (serverMode) {
@@ -1106,6 +1107,9 @@ export class WarTreeGrid extends WarElement {
   get effectiveMotion() {
     return this.a11y.effectiveMotion();
   }
+  setLocale(locale: string) {
+    this.intl.setLocale(locale);
+  }
   getMessage(key: string, vars?: Record<string, string | number>) {
     return this.intl.getMessage(key, vars);
   }
@@ -1536,6 +1540,7 @@ export class WarTreeGrid extends WarElement {
         class="scroller"
         part="scroller"
         dir=${this.layoutDirection ?? nothing}
+        lang=${this.intl.locale}
         style=${cssomStyle({
           '--war-grid-row-height': `${ui.baseRowHeight}px`,
           '--war-grid-cell-padding': density

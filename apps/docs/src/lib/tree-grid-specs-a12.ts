@@ -65,6 +65,35 @@ export const treeSpecsA12: Record<string, TreeSpec> = {
   'TREE-A12-F02': [
     'Runtime locale switching without state loss',
     'Text, numbers, dates and sort order update in place. Expanded nodes, selection, scroll offset and the focused cell are preserved. onLocaleChange reports the previous and next locale.',
+    {
+      data: treeGenerate(10, 3),
+      props: {
+        defaultExpandDepth: 1,
+        columns: [{ field: 'name' }, { field: 'id' }],
+        locale: 'en-US',
+        selectionMode: 'multiple',
+      },
+      actions: {
+        'fr-FR': (el) => {
+          el.setLocale('fr-FR');
+        },
+        'de-DE': (el) => {
+          el.setLocale('de-DE');
+        },
+        'ar-EG': (el) => {
+          el.setLocale('ar-EG');
+        },
+        'ja-JP': (el) => {
+          el.setLocale('ja-JP');
+        },
+      },
+      events: ['war-locale-change'],
+      state: (el) =>
+        JSON.stringify({
+          locale: el.locale,
+          expanded: el.expandedRowIds.length,
+        }),
+    },
   ],
   'TREE-A12-F03': [
     'Locale-aware number formatting',

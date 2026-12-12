@@ -87,3 +87,52 @@ test('TREE-A12-F01 empty strings are honoured and html is text', async () => {
   el.messages = { de: { unknownKey: 'x' } };
   await settle(el);
 });
+
+// ------------------------------------------------------------------ A12-F02
+test('TREE-A12-F02 switching locale keeps expansion, selection and focus', async () => {
+  const el = await grid({ selectionMode: 'multiple', locale: 'en-US' });
+  el.selectRows(['a1']);
+  el.collapseRow('b');
+  cellEl(el, 'a2', 'name').focus();
+  await settle(el);
+  const exp = [...el.expandedRowIds].sort();
+  const sel = el.getSelectedKeys();
+  const events: unknown[] = [];
+  el.addEventListener('war-locale-change', (e) =>
+    events.push((e as CustomEvent).detail),
+  );
+  el.setLocale('fr-FR');
+  await settle(el);
+  expect([...el.expandedRowIds].sort()).toEqual(exp);
+  expect(el.getSelectedKeys()).toEqual(sel);
+  expect(el.shadowRoot!.activeElement).toBe(cellEl(el, 'a2', 'name'));
+  expect(events).toEqual([{ previous: 'en-US', next: 'fr-FR' }]);
+  expect(el.shadowRoot!.querySelector('.scroller')!.getAttribute('lang')).toBe('fr-FR');
+});
+test('TREE-A12-F02 same locale is a no-op; unknown locale falls back', async () => {
+  const el = await grid({ locale: 'en', messages: { en: { noRows: 'None' } } });
+  const fn = vi.fn();
+  el.onLocaleChange = fn;
+  el.setLocale('en');
+  await settle(el);
+  expect(fn).not.toHaveBeenCalled();
+  el.setLocale('xx-YY');
+  await settle(el);
+  expect(fn).toHaveBeenCalledOnce();
+  expect(el.intl.chain()).toEqual(['xx-YY', 'xx', 'en']);
+  expect(el.getMessage('yes')).toBe('Yes');
+});
+test('TREE-A12-F02 rapid switching settles on the last locale', async () => {
+  const el = await grid();
+  const seen: string[] = [];
+  el.addEventListener('war-locale-change', (e) =>
+    seen.push((e as CustomEvent).detail.next),
+  );
+  for (const l of ['fr', 'de', 'ar-EG', 'ja-JP', 'en-US']) {
+    el.setLocale(l);
+    await settle(el);
+  }
+  expect(seen).toEqual(['fr', 'de', 'ar-EG', 'ja-JP', 'en-US']);
+  expect(el.locale).toBe('en-US');
+  expect(treeRow(el, 'a2')).toBeTruthy();
+});

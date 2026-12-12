@@ -3,7 +3,7 @@
  * message bundles, runtime locale switching, locale-aware formatting and
  * collation, theme tokens, icons, parts, templates and headless mode.
  */
-import { type PropertyDeclarations } from 'lit';
+import { type PropertyDeclarations, type PropertyValues } from 'lit';
 import type { WarTreeGrid } from './war-tree-grid.js';
 import { TREE_A11Y_MESSAGES, treeFormat } from './tree-a11y.js';
 
@@ -40,6 +40,7 @@ export interface TreeIntlProps {
   localeText?: Record<string, string>;
   messageFallback?: Record<string, string>;
   onMissingMessage?: (detail: { key: string; locale: string }) => void;
+  onLocaleChange?: (detail: { previous: string; next: string }) => void;
 }
 
 export class TreeIntl {
@@ -48,14 +49,37 @@ export class TreeIntl {
     localeText: { attribute: false },
     messageFallback: { attribute: false },
     onMissingMessage: { attribute: false },
+    onLocaleChange: { attribute: false },
   };
 
   private readonly missing = new Set<string>();
+  private lastLocale: string | undefined;
 
   constructor(private readonly grid: WarTreeGrid) {}
 
   private get g(): WarTreeGrid & TreeIntlProps {
     return this.grid;
+  }
+
+  /** Reports a locale change once, with the previous and next locale. */
+  sync(changed: PropertyValues): void {
+    const next = this.locale;
+    if (this.lastLocale === undefined) this.lastLocale = next;
+    if (!changed.has('locale') || next === this.lastLocale) return;
+    const detail = { previous: this.lastLocale, next };
+    this.lastLocale = next;
+    this.g.onLocaleChange?.(detail);
+    (
+      this.grid as unknown as {
+        emit(n: string, d: unknown, o: { cancelable: boolean }): boolean;
+      }
+    ).emit('locale-change', detail, { cancelable: false });
+  }
+
+  /** Changes the locale in place; the same locale is a no-op. */
+  setLocale(locale: string): void {
+    if (locale === this.locale) return;
+    (this.grid as unknown as { locale: string }).locale = locale;
   }
 
   /** The active locale. */
