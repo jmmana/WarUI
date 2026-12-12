@@ -554,3 +554,48 @@ export function calendarExpandAvailability(rule: CalendarAvailabilityRule, from:
   if (rule.recurrence === undefined) return rule.date >= from && rule.date <= to && !exceptions.has(rule.date) ? [rule.date] : [];
   return calendarAllDayOccurrences(rule.recurrence, rule.date, from, to, [...exceptions]);
 }
+
+export interface CalendarWeekNumber {
+  week: number;
+  /** The week-year, which can differ from the calendar year near January and December. */
+  year: number;
+}
+
+function utcDay(iso: string): number {
+  const [y, m, d] = iso.split('-').map(Number) as [number, number, number];
+  return Date.UTC(y, m - 1, d) / 86_400_000;
+}
+
+/** ISO 8601 week number (Monday start, week 1 contains January 4). */
+export function calendarIsoWeek(isoDate: string): CalendarWeekNumber {
+  return calendarWeekNumber(isoDate, 1, 4);
+}
+
+/**
+ * Week number for a first weekday and the minimal days in the first week.
+ * ISO is `(1, 4)`; the US convention is `(0, 1)`.
+ */
+export function calendarWeekNumber(isoDate: string, firstDay: number, minimalDays: number): CalendarWeekNumber {
+  const day = utcDay(isoDate);
+  const year = new Date(day * 86_400_000).getUTCFullYear();
+  const weekStartOf = (y: number): number => {
+    const jan1 = Date.UTC(y, 0, 1) / 86_400_000;
+    const dow = new Date(jan1 * 86_400_000).getUTCDay();
+    const lead = (dow - firstDay + 7) % 7;
+    const start = jan1 - lead;
+    return 7 - lead >= minimalDays ? start : start + 7;
+  };
+  let y = year;
+  if (day >= weekStartOf(year + 1)) y = year + 1;
+  else if (day < weekStartOf(year)) y = year - 1;
+  return { week: Math.floor((day - weekStartOf(y)) / 7) + 1, year: y };
+}
+
+/** Weekday-aware week number scheme: `iso`, `us` or `locale` (resolved from the locale). */
+export function calendarWeekNumberFor(isoDate: string, scheme: 'iso' | 'us' | 'locale', locale = 'en-US', firstDayOfWeek?: number | null, minimalDays?: number): CalendarWeekNumber {
+  if (scheme === 'iso') return calendarIsoWeek(isoDate);
+  if (scheme === 'us') return calendarWeekNumber(isoDate, 0, 1);
+  const first = calendarResolveWeekStart(locale, firstDayOfWeek).day;
+  const min = minimalDays ?? (first === 1 ? 4 : 1);
+  return calendarWeekNumber(isoDate, first, min);
+}

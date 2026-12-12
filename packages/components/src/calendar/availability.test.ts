@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calendarExpandAvailability, calendarCalendarWindows, calendarApplySpecialDays, calendarHolidayLabel, calendarHolidayWindows, calendarHolidaysOn, calendarBlackoutsAt, calendarIsBlackout, calendarIsDateDisabled, calendarValidateSelection, calendarGotoDate, calendarNavEnabled, calendarConstrainToWorking, calendarSnapIntoWorking, calendarResourceWindows, calendarIsWorkingDay, calendarVisibleWeekdays, calendarIsShadedDay, calendarNonWorkingSegments, calendarBusinessWindows, calendarRepeatedHourLabel, calendarResolveDstAmbiguity, calendarDstTransition, calendarResolveDstGap, calendarAxisOrder, calendarSwapZones, calendarZonePickerOptions, calendarFloatingInstant, calendarFloatingView, calendarWallToInstants, calendarEventZoneAria, calendarEventZoneView, calendarInstantToWall, calendarSetDisplayZone, calendarZoneAxisLabel, calendarZoneOffsetMinutes, calendarLeadingDays, calendarResolveWeekStart, calendarWeekdayOrder, calendarWeekRange } from './availability.js';
+import { calendarIsoWeek, calendarWeekNumber, calendarWeekNumberFor, calendarExpandAvailability, calendarCalendarWindows, calendarApplySpecialDays, calendarHolidayLabel, calendarHolidayWindows, calendarHolidaysOn, calendarBlackoutsAt, calendarIsBlackout, calendarIsDateDisabled, calendarValidateSelection, calendarGotoDate, calendarNavEnabled, calendarConstrainToWorking, calendarSnapIntoWorking, calendarResourceWindows, calendarIsWorkingDay, calendarVisibleWeekdays, calendarIsShadedDay, calendarNonWorkingSegments, calendarBusinessWindows, calendarRepeatedHourLabel, calendarResolveDstAmbiguity, calendarDstTransition, calendarResolveDstGap, calendarAxisOrder, calendarSwapZones, calendarZonePickerOptions, calendarFloatingInstant, calendarFloatingView, calendarWallToInstants, calendarEventZoneAria, calendarEventZoneView, calendarInstantToWall, calendarSetDisplayZone, calendarZoneAxisLabel, calendarZoneOffsetMinutes, calendarLeadingDays, calendarResolveWeekStart, calendarWeekdayOrder, calendarWeekRange } from './availability.js';
 
 describe('first day of the week (CALE-A14-F01)', () => {
   it('option overrides locale; unset uses the locale default', () => {
@@ -272,5 +272,21 @@ describe('recurring availability exceptions (CALE-A14-F20)', () => {
   it('handles one-off rules', () => {
     expect(calendarExpandAvailability({ date: '2024-06-07' }, '2024-06-01', '2024-06-30')).toEqual(['2024-06-07']);
     expect(calendarExpandAvailability({ date: '2024-06-07', exceptions: ['2024-06-07'] }, '2024-06-01', '2024-06-30')).toEqual([]);
+  });
+});
+
+describe('ISO and locale week numbers (CALE-A14-F21, F22)', () => {
+  it('matches ISO 8601 at year boundaries', () => {
+    expect(calendarIsoWeek('2021-01-03')).toEqual({ week: 53, year: 2020 });
+    expect(calendarIsoWeek('2024-12-30')).toEqual({ week: 1, year: 2025 });
+    expect(calendarIsoWeek('2024-06-03')).toEqual({ week: 23, year: 2024 });
+    expect(calendarIsoWeek('2026-01-01')).toEqual({ week: 1, year: 2026 });
+    expect(calendarWeekNumber('2024-06-03', 1, 4)).toEqual({ week: 23, year: 2024 });
+  });
+  it('uses the US scheme and locale defaults', () => {
+    expect(calendarWeekNumberFor('2024-01-01', 'us')).toEqual({ week: 1, year: 2024 });
+    expect(calendarWeekNumberFor('2024-12-30', 'us')).toEqual({ week: 1, year: 2025 });
+    expect(calendarWeekNumberFor('2024-12-30', 'locale', 'de-DE')).toEqual({ week: 1, year: 2025 });
+    expect(calendarWeekNumberFor('2024-01-03', 'locale', 'en-US', 1, 1)).toEqual({ week: 1, year: 2024 });
   });
 });
