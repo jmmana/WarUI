@@ -98,6 +98,55 @@ public partial class WarComboBox : IAsyncDisposable
     [Parameter] public JsonElement? EmptyTemplate { get; set; }
     [Parameter] public JsonElement? ValueTemplate { get; set; }
     [Parameter] public JsonElement? Columns { get; set; }
+    [Parameter] public JsonElement? StateReducer { get; set; }
+    [Parameter] public JsonElement? Middleware { get; set; }
+    [Parameter] public JsonElement? Plugins { get; set; }
+    [Parameter] public bool? Devtools { get; set; }
+    [Parameter] public string? DebugLabel { get; set; }
+    [Parameter] public string? StyleInjection { get; set; }
+    [Parameter] public string? Nonce { get; set; }
+    [Parameter] public string? InputMode { get; set; }
+    [Parameter] public string? EnterKeyHint { get; set; }
+    [Parameter] public string? MobilePopupPlacement { get; set; }
+    [Parameter] public double? TouchSelectThreshold { get; set; }
+    [Parameter] public double? KeyboardInset { get; set; }
+    [Parameter] public bool? DefaultOpen { get; set; }
+    [Parameter] public bool? SsrRenderPopup { get; set; }
+    [Parameter] public bool? PreserveEarlyInput { get; set; }
+    [Parameter] public JsonElement? GetOptionId { get; set; }
+    [Parameter] public string? PopupMode { get; set; }
+    [Parameter] public JsonElement? SheetSnapPoints { get; set; }
+    [Parameter] public double? SheetInitialSnap { get; set; }
+    [Parameter] public bool? SheetDismissOnSwipe { get; set; }
+    [Parameter] public bool? SheetBackdrop { get; set; }
+    [Parameter] public double? SheetFraction { get; set; }
+    [Parameter] public string? PopupType { get; set; }
+    [Parameter] public string? ChildrenField { get; set; }
+    [Parameter] public string? ParentIdField { get; set; }
+    [Parameter] public string? IdField { get; set; }
+    [Parameter] public JsonElement? ExpandedKeys { get; set; }
+    [Parameter] public bool? ExpandOnFilter { get; set; }
+    [Parameter] public string? SelectableNodes { get; set; }
+    [Parameter] public double? IndentSize { get; set; }
+    [Parameter] public string? Cascade { get; set; }
+    [Parameter] public string? ValueMode { get; set; }
+    [Parameter] public JsonElement? LoadChildren { get; set; }
+    [Parameter] public JsonElement? RenderCell { get; set; }
+    [Parameter] public string? PathSeparator { get; set; }
+    [Parameter] public bool? MemoizeFilter { get; set; }
+    [Parameter] public double? FilterCacheSize { get; set; }
+    [Parameter] public double? FilterDebounceMs { get; set; }
+    [Parameter] public string? FilterScheduling { get; set; }
+    [Parameter] public bool? RenderCounter { get; set; }
+    [Parameter] public bool? IncrementalRendering { get; set; }
+    [Parameter] public double? FrameBudgetMs { get; set; }
+    [Parameter] public double? ChunkSize { get; set; }
+    [Parameter] public bool? FilterWorker { get; set; }
+    [Parameter] public JsonElement? WorkerFactory { get; set; }
+    [Parameter] public bool? AutoItemHeight { get; set; }
+    [Parameter] public double? EstimatedItemHeight { get; set; }
+    [Parameter] public JsonElement? EstimateItemHeight { get; set; }
+    [Parameter] public double? GroupHeaderHeight { get; set; }
     [Parameter] public string? IconField { get; set; }
     [Parameter] public string? AvatarField { get; set; }
     [Parameter] public string? BadgeField { get; set; }
@@ -135,6 +184,7 @@ public partial class WarComboBox : IAsyncDisposable
     [Parameter] public bool? TestMode { get; set; }
     [Parameter] public bool? DevWarnings { get; set; }
     [Parameter] public string? SuppressWarnings { get; set; }
+    [Parameter] public JsonElement? LastFilter { get; set; }
     [Parameter] public JsonElement? Options { get; set; }
     [Parameter] public string? Value { get; set; }
     [Parameter] public string? Placeholder { get; set; }
@@ -195,7 +245,6 @@ public partial class WarComboBox : IAsyncDisposable
     [Parameter] public JsonElement? QueryMiddleware { get; set; }
     [Parameter] public JsonElement? ResultsMiddleware { get; set; }
     [Parameter] public JsonElement? SelectionMiddleware { get; set; }
-    [Parameter] public JsonElement? Plugins { get; set; }
     [Parameter] public JsonElement? RecentSearches { get; set; }
     [Parameter] public JsonElement? EmptyQuery { get; set; }
     [Parameter] public string? SuggestionContext { get; set; }
@@ -240,8 +289,6 @@ public partial class WarComboBox : IAsyncDisposable
     [Parameter] public JsonElement? AutoLoadPageLimit { get; set; }
     [Parameter] public string? TotalCountKind { get; set; }
     [Parameter] public bool? PreserveScrollOnLoad { get; set; }
-    [Parameter] public bool? MemoizeFilter { get; set; }
-    [Parameter] public double? FilterCacheSize { get; set; }
     [Parameter] public double? FilterDelayMs { get; set; }
     [Parameter] public JsonElement? MaxRendered { get; set; }
     [Parameter] public bool? LazyMount { get; set; }
@@ -348,6 +395,7 @@ public partial class WarComboBox : IAsyncDisposable
     [Parameter] public string? NormalizerPosition { get; set; }
     [Parameter] public double? TotalMatches { get; set; }
     [Parameter] public bool? VirtualScroll { get; set; }
+    [Parameter] public string? IdPrefix { get; set; }
     [Parameter] public double? ItemHeight { get; set; }
     [Parameter] public double? ListHeight { get; set; }
     [Parameter] public double? Overscan { get; set; }
@@ -457,6 +505,45 @@ public partial class WarComboBox : IAsyncDisposable
         ["animated"] = Animated,
         ["mobile-mode"] = MobileMode,
         ["mobile-breakpoint"] = MobileBreakpoint,
+        ["devtools"] = Devtools,
+        ["debug-label"] = DebugLabel,
+        ["style-injection"] = StyleInjection,
+        ["nonce"] = Nonce,
+        ["input-mode"] = InputMode,
+        ["enter-key-hint"] = EnterKeyHint,
+        ["mobile-popup-placement"] = MobilePopupPlacement,
+        ["touch-select-threshold"] = TouchSelectThreshold,
+        ["keyboard-inset"] = KeyboardInset,
+        ["default-open"] = DefaultOpen,
+        ["ssr-render-popup"] = SsrRenderPopup,
+        ["preserve-early-input"] = PreserveEarlyInput,
+        ["popup-mode"] = PopupMode,
+        ["sheet-initial-snap"] = SheetInitialSnap,
+        ["sheet-dismiss-on-swipe"] = SheetDismissOnSwipe,
+        ["sheet-backdrop"] = SheetBackdrop,
+        ["sheetFraction"] = SheetFraction,
+        ["popup-type"] = PopupType,
+        ["children-field"] = ChildrenField,
+        ["parent-id-field"] = ParentIdField,
+        ["id-field"] = IdField,
+        ["expand-on-filter"] = ExpandOnFilter,
+        ["selectable-nodes"] = SelectableNodes,
+        ["indent-size"] = IndentSize,
+        ["cascade"] = Cascade,
+        ["value-mode"] = ValueMode,
+        ["path-separator"] = PathSeparator,
+        ["memoize-filter"] = MemoizeFilter,
+        ["filter-cache-size"] = FilterCacheSize,
+        ["filter-debounce-ms"] = FilterDebounceMs,
+        ["filter-scheduling"] = FilterScheduling,
+        ["render-counter"] = RenderCounter,
+        ["incremental-rendering"] = IncrementalRendering,
+        ["frame-budget-ms"] = FrameBudgetMs,
+        ["chunk-size"] = ChunkSize,
+        ["filter-worker"] = FilterWorker,
+        ["auto-item-height"] = AutoItemHeight,
+        ["estimated-item-height"] = EstimatedItemHeight,
+        ["group-header-height"] = GroupHeaderHeight,
         ["icon-field"] = IconField,
         ["avatar-field"] = AvatarField,
         ["badge-field"] = BadgeField,
@@ -550,8 +637,6 @@ public partial class WarComboBox : IAsyncDisposable
         ["error-timing"] = ErrorTiming,
         ["total-count-kind"] = TotalCountKind,
         ["preserve-scroll-on-load"] = PreserveScrollOnLoad,
-        ["memoize-filter"] = MemoizeFilter,
-        ["filter-cache-size"] = FilterCacheSize,
         ["filter-delay-ms"] = FilterDelayMs,
         ["lazy-mount"] = LazyMount,
         ["enable-metrics"] = EnableMetrics,
@@ -608,6 +693,7 @@ public partial class WarComboBox : IAsyncDisposable
         ["no-trim-query"] = NoTrimQuery,
         ["normalizer-position"] = NormalizerPosition,
         ["virtual-scroll"] = VirtualScroll,
+        ["id-prefix"] = IdPrefix,
         ["item-height"] = ItemHeight,
         ["list-height"] = ListHeight,
         ["overscan"] = Overscan,
@@ -744,6 +830,55 @@ public partial class WarComboBox : IAsyncDisposable
             ["emptyTemplate"] = EmptyTemplate,
             ["valueTemplate"] = ValueTemplate,
             ["columns"] = Columns,
+            ["stateReducer"] = StateReducer,
+            ["middleware"] = Middleware,
+            ["plugins"] = Plugins,
+            ["devtools"] = Devtools,
+            ["debugLabel"] = DebugLabel,
+            ["styleInjection"] = StyleInjection,
+            ["nonce"] = Nonce,
+            ["inputMode"] = InputMode,
+            ["enterKeyHint"] = EnterKeyHint,
+            ["mobilePopupPlacement"] = MobilePopupPlacement,
+            ["touchSelectThreshold"] = TouchSelectThreshold,
+            ["keyboardInset"] = KeyboardInset,
+            ["defaultOpen"] = DefaultOpen,
+            ["ssrRenderPopup"] = SsrRenderPopup,
+            ["preserveEarlyInput"] = PreserveEarlyInput,
+            ["getOptionId"] = GetOptionId,
+            ["popupMode"] = PopupMode,
+            ["sheetSnapPoints"] = SheetSnapPoints,
+            ["sheetInitialSnap"] = SheetInitialSnap,
+            ["sheetDismissOnSwipe"] = SheetDismissOnSwipe,
+            ["sheetBackdrop"] = SheetBackdrop,
+            ["sheetFraction"] = SheetFraction,
+            ["popupType"] = PopupType,
+            ["childrenField"] = ChildrenField,
+            ["parentIdField"] = ParentIdField,
+            ["idField"] = IdField,
+            ["expandedKeys"] = ExpandedKeys,
+            ["expandOnFilter"] = ExpandOnFilter,
+            ["selectableNodes"] = SelectableNodes,
+            ["indentSize"] = IndentSize,
+            ["cascade"] = Cascade,
+            ["valueMode"] = ValueMode,
+            ["loadChildren"] = LoadChildren,
+            ["renderCell"] = RenderCell,
+            ["pathSeparator"] = PathSeparator,
+            ["memoizeFilter"] = MemoizeFilter,
+            ["filterCacheSize"] = FilterCacheSize,
+            ["filterDebounceMs"] = FilterDebounceMs,
+            ["filterScheduling"] = FilterScheduling,
+            ["renderCounter"] = RenderCounter,
+            ["incrementalRendering"] = IncrementalRendering,
+            ["frameBudgetMs"] = FrameBudgetMs,
+            ["chunkSize"] = ChunkSize,
+            ["filterWorker"] = FilterWorker,
+            ["workerFactory"] = WorkerFactory,
+            ["autoItemHeight"] = AutoItemHeight,
+            ["estimatedItemHeight"] = EstimatedItemHeight,
+            ["estimateItemHeight"] = EstimateItemHeight,
+            ["groupHeaderHeight"] = GroupHeaderHeight,
             ["iconField"] = IconField,
             ["avatarField"] = AvatarField,
             ["badgeField"] = BadgeField,
@@ -781,6 +916,7 @@ public partial class WarComboBox : IAsyncDisposable
             ["testMode"] = TestMode,
             ["devWarnings"] = DevWarnings,
             ["suppressWarnings"] = SuppressWarnings,
+            ["lastFilter"] = LastFilter,
             ["options"] = Options,
             ["value"] = Value,
             ["placeholder"] = Placeholder,
@@ -841,7 +977,6 @@ public partial class WarComboBox : IAsyncDisposable
             ["queryMiddleware"] = QueryMiddleware,
             ["resultsMiddleware"] = ResultsMiddleware,
             ["selectionMiddleware"] = SelectionMiddleware,
-            ["plugins"] = Plugins,
             ["recentSearches"] = RecentSearches,
             ["emptyQuery"] = EmptyQuery,
             ["suggestionContext"] = SuggestionContext,
@@ -886,8 +1021,6 @@ public partial class WarComboBox : IAsyncDisposable
             ["autoLoadPageLimit"] = AutoLoadPageLimit,
             ["totalCountKind"] = TotalCountKind,
             ["preserveScrollOnLoad"] = PreserveScrollOnLoad,
-            ["memoizeFilter"] = MemoizeFilter,
-            ["filterCacheSize"] = FilterCacheSize,
             ["filterDelayMs"] = FilterDelayMs,
             ["maxRendered"] = MaxRendered,
             ["lazyMount"] = LazyMount,
@@ -994,6 +1127,7 @@ public partial class WarComboBox : IAsyncDisposable
             ["normalizerPosition"] = NormalizerPosition,
             ["totalMatches"] = TotalMatches,
             ["virtualScroll"] = VirtualScroll,
+            ["idPrefix"] = IdPrefix,
             ["itemHeight"] = ItemHeight,
             ["listHeight"] = ListHeight,
             ["overscan"] = Overscan,

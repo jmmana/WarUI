@@ -255,6 +255,7 @@ public partial class WarAutocomplete : IAsyncDisposable
     [Parameter] public string? NormalizerPosition { get; set; }
     [Parameter] public double? TotalMatches { get; set; }
     [Parameter] public bool? VirtualScroll { get; set; }
+    [Parameter] public string? IdPrefix { get; set; }
     [Parameter] public double? ItemHeight { get; set; }
     [Parameter] public double? ListHeight { get; set; }
     [Parameter] public double? Overscan { get; set; }
@@ -442,6 +443,7 @@ public partial class WarAutocomplete : IAsyncDisposable
         ["locale"] = Locale,
         ["normalizer-position"] = NormalizerPosition,
         ["virtual-scroll"] = VirtualScroll,
+        ["id-prefix"] = IdPrefix,
         ["item-height"] = ItemHeight,
         ["list-height"] = ListHeight,
         ["overscan"] = Overscan,
@@ -733,6 +735,7 @@ public partial class WarAutocomplete : IAsyncDisposable
             ["normalizerPosition"] = NormalizerPosition,
             ["totalMatches"] = TotalMatches,
             ["virtualScroll"] = VirtualScroll,
+            ["idPrefix"] = IdPrefix,
             ["itemHeight"] = ItemHeight,
             ["listHeight"] = ListHeight,
             ["overscan"] = Overscan,

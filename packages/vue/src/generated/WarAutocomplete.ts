@@ -350,6 +350,7 @@ type NativeElement = HTMLElement & {
   normalizerPosition?: 'before' | 'after' | undefined;
   totalMatches?: number;
   virtualScroll?: boolean;
+  idPrefix?: string;
   itemHeight?: number;
   listHeight?: number;
   overscan?: number;
@@ -1001,6 +1002,7 @@ export const WarAutocomplete = defineComponent({
     },
     totalMatches: Number,
     virtualScroll: { type: Boolean, default: undefined },
+    idPrefix: String,
     itemHeight: Number,
     listHeight: Number,
     overscan: Number,
@@ -1481,6 +1483,7 @@ export const WarAutocomplete = defineComponent({
           node.totalMatches = props.totalMatches;
         if (props.virtualScroll !== undefined)
           node.virtualScroll = props.virtualScroll;
+        if (props.idPrefix !== undefined) node.idPrefix = props.idPrefix;
         if (props.itemHeight !== undefined) node.itemHeight = props.itemHeight;
         if (props.listHeight !== undefined) node.listHeight = props.listHeight;
         if (props.overscan !== undefined) node.overscan = props.overscan;

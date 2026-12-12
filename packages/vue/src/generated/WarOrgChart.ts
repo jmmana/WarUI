@@ -94,7 +94,14 @@ type NativeElement = HTMLElement & {
   actions?: WarOrgChartAction[] | undefined;
   layoutMode?: 'tree' | 'radial';
   inlineEdit?: boolean;
+  nodeActions?: boolean;
+  tableView?: boolean;
+  tableColumns?: string[] | undefined;
+  tableSort?: { field: string; dir: 'asc' | 'desc' } | undefined;
+  tableFilter?: string;
+  lineHeight?: number | undefined;
   labelField?: string;
+  writingMode?: WarChartWritingMode;
   legend?: WarChartLegendPosition;
   height?: number;
   data?: unknown[];
@@ -143,8 +150,6 @@ type NativeElement = HTMLElement & {
   patterns?: boolean;
   gradient?: boolean;
   exportName?: string;
-  writingMode?: WarChartWritingMode;
-  lineHeight?: number | undefined;
   lazy?: boolean;
 };
 
@@ -251,7 +256,18 @@ export const WarOrgChart = defineComponent({
     },
     layoutMode: { type: null as unknown as PropType<'tree' | 'radial'> },
     inlineEdit: { type: Boolean, default: undefined },
+    nodeActions: { type: Boolean, default: undefined },
+    tableView: { type: Boolean, default: undefined },
+    tableColumns: { type: null as unknown as PropType<string[] | undefined> },
+    tableSort: {
+      type: null as unknown as PropType<
+        { field: string; dir: 'asc' | 'desc' } | undefined
+      >,
+    },
+    tableFilter: String,
+    lineHeight: { type: null as unknown as PropType<number | undefined> },
     labelField: String,
+    writingMode: { type: null as unknown as PropType<WarChartWritingMode> },
     legend: { type: null as unknown as PropType<WarChartLegendPosition> },
     height: Number,
     data: { type: null as unknown as PropType<unknown[]> },
@@ -332,8 +348,6 @@ export const WarOrgChart = defineComponent({
     patterns: { type: Boolean, default: undefined },
     gradient: { type: Boolean, default: undefined },
     exportName: String,
-    writingMode: { type: null as unknown as PropType<WarChartWritingMode> },
-    lineHeight: { type: null as unknown as PropType<number | undefined> },
     lazy: { type: Boolean, default: undefined },
   },
   emits: {
@@ -442,7 +456,18 @@ export const WarOrgChart = defineComponent({
         if (props.actions !== undefined) node.actions = props.actions;
         if (props.layoutMode !== undefined) node.layoutMode = props.layoutMode;
         if (props.inlineEdit !== undefined) node.inlineEdit = props.inlineEdit;
+        if (props.nodeActions !== undefined)
+          node.nodeActions = props.nodeActions;
+        if (props.tableView !== undefined) node.tableView = props.tableView;
+        if (props.tableColumns !== undefined)
+          node.tableColumns = props.tableColumns;
+        if (props.tableSort !== undefined) node.tableSort = props.tableSort;
+        if (props.tableFilter !== undefined)
+          node.tableFilter = props.tableFilter;
+        if (props.lineHeight !== undefined) node.lineHeight = props.lineHeight;
         if (props.labelField !== undefined) node.labelField = props.labelField;
+        if (props.writingMode !== undefined)
+          node.writingMode = props.writingMode;
         if (props.legend !== undefined) node.legend = props.legend;
         if (props.height !== undefined) node.height = props.height;
         if (props.data !== undefined) node.data = props.data;
@@ -503,9 +528,6 @@ export const WarOrgChart = defineComponent({
         if (props.patterns !== undefined) node.patterns = props.patterns;
         if (props.gradient !== undefined) node.gradient = props.gradient;
         if (props.exportName !== undefined) node.exportName = props.exportName;
-        if (props.writingMode !== undefined)
-          node.writingMode = props.writingMode;
-        if (props.lineHeight !== undefined) node.lineHeight = props.lineHeight;
         if (props.lazy !== undefined) node.lazy = props.lazy;
       },
       { flush: 'post' },

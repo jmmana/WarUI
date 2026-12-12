@@ -105,6 +105,13 @@ import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 
 let nextId = 0;
+const prefixed = new Map<string, number>();
+
+/** Restarts the id counters, for example before rendering a page on the server. */
+export function resetAutocompleteIds(): void {
+  nextId = 0;
+  prefixed.clear();
+}
 
 /** Custom matcher: return true to keep the option for the typed text. */
 /** Recent-search history options of the core history store, named for the generated wrappers. */
@@ -472,6 +479,7 @@ export class WarAutocomplete extends WarElement {
     normalizer: { attribute: false },
     normalizerPosition: { attribute: 'normalizer-position' },
     virtualScroll: { type: Boolean, attribute: 'virtual-scroll' },
+    idPrefix: { attribute: 'id-prefix' },
     itemHeight: { type: Number, attribute: 'item-height' },
     listHeight: { type: Number, attribute: 'list-height' },
     overscan: { type: Number },
@@ -986,7 +994,7 @@ export class WarAutocomplete extends WarElement {
     readonly AutoCompleteSelectionMiddleware<unknown>[] | undefined;
   declare plugins: readonly AutoCompletePlugin[] | undefined;
   private readonly bus = new AutoCompleteBus();
-  private installed: readonly AutoCompletePlugin[] = [];
+  private installedPlugins: readonly AutoCompletePlugin[] = [];
   private lastHighlight = '';
   /** Recent searches: `{ maxItems, ttlMs, namespace, storage, recordOn, isSensitive, private, label, limit, showWhileTyping }`. */
   declare recentSearches:
@@ -1126,7 +1134,7 @@ export class WarAutocomplete extends WarElement {
   private readonly memoStats = { hits: 0, misses: 0 };
   private savedScroll = 0;
   private filterPending = false;
-  private filterTimer: ReturnType<typeof setTimeout> | undefined;
+  private queryFilterTimer: ReturnType<typeof setTimeout> | undefined;
   /** Where the list opens: `bottom-start` (default), `bottom-end`, `top-start`, `top-end`. */
   declare listPlacement: AutoCompletePlacement;
   /** Open on the opposite side when the preferred one lacks room. */
@@ -1334,10 +1342,12 @@ export class WarAutocomplete extends WarElement {
   /** How many options matched the last typed text, before `maxResults` cut the list. */
   totalMatches = 0;
   declare virtualScroll: boolean;
+  /** Prefix for generated ids (listbox, options, groups). */
+  declare idPrefix: string;
   declare itemHeight: number;
   declare listHeight: number;
   declare overscan: number;
-  declare private listScroll: number;
+  declare protected listScroll: number;
   /** Option field (or function) that names each option's group. Headers are not focusable. */
   declare groupBy:
     string | ((item: unknown) => string | null | undefined) | undefined;
@@ -1384,7 +1394,28 @@ export class WarAutocomplete extends WarElement {
     typeof this.attachInternals === 'function'
       ? this.attachInternals()
       : undefined;
-  private readonly uid = `war-autocomplete-${++nextId}`;
+  private readonly serial = ++nextId;
+  private idCache: { key: string; value: string } | undefined;
+
+  /** Base of every generated id: the element's `id`, else `idPrefix`-n, else a serial. */
+  protected get uid(): string {
+    const key = `${this.id}|${this.idPrefix}`;
+    if (this.idCache?.key === key) return this.idCache.value;
+    let value: string;
+    if (this.id) value = this.id;
+    else if (this.idPrefix) {
+      const n = (prefixed.get(this.idPrefix) ?? 0) + 1;
+      prefixed.set(this.idPrefix, n);
+      value = `${this.idPrefix}-${n}`;
+    } else value = `war-autocomplete-${this.serial}`;
+    this.idCache = { key, value };
+    return value;
+  }
+
+  /** The DOM id of an option. Subclasses may derive it from the option's key. */
+  protected optionDomId(option: OptionItem<unknown>): string {
+    return `${this.uid}-opt-${option.id}`;
+  }
   protected optionModel = new OptionModel<unknown>([]);
   protected engine = new SearchEngine<unknown>(this.optionModel);
   protected results: readonly OptionItem<unknown>[] = [];
@@ -1399,7 +1430,7 @@ export class WarAutocomplete extends WarElement {
   private lastRange = '';
   protected readonly matchRanges = new Map<string, [number, number][]>();
   private groupModel: GroupModel<unknown> | undefined;
-  private groupRows: readonly GroupRow<unknown>[] | undefined;
+  protected groupRows: readonly GroupRow<unknown>[] | undefined;
   protected source: AsyncSource<unknown> | undefined;
   private unsubscribeSource: (() => void) | undefined;
   private sourceItems: readonly unknown[] | undefined;
@@ -1431,6 +1462,7 @@ export class WarAutocomplete extends WarElement {
     this.debounce = 250;
     this.highlight = false;
     this.virtualScroll = false;
+    this.idPrefix = '';
     this.itemHeight = 32;
     this.listHeight = 320;
     this.overscan = 5;
@@ -2079,7 +2111,7 @@ export class WarAutocomplete extends WarElement {
       changed.has('searchFields');
     if (rebuild) {
       this.optionModel = new OptionModel<unknown>(
-        this.source ? (asyncItems ?? []) : this.options,
+        this.source ? (asyncItems ?? []) : this.optionItems(),
         this.optionConfig(),
       );
       this.engine = new SearchEngine<unknown>(this.optionModel);
@@ -2211,6 +2243,31 @@ export class WarAutocomplete extends WarElement {
     if (this.multiple)
       return this.multiModel.has(this.optionModel.committedOf(option));
     return this.optionModel.isSelected(option, this.model.value);
+  }
+
+  /** Role of the popup element and value of `aria-haspopup`. */
+  protected get popupRole(): string {
+    return 'listbox';
+  }
+
+  /** Id the input points to with `aria-activedescendant`. */
+  protected activeDescendant(active: OptionItem<unknown>): string {
+    return this.optionDomId(active);
+  }
+
+  /** Lets a subclass draw the rows itself (tree, grid). `undefined` keeps the default. */
+  protected renderCustomRows(
+    results: readonly OptionItem<unknown>[],
+    active: OptionItem<unknown> | undefined,
+  ): unknown {
+    void results;
+    void active;
+    return undefined;
+  }
+
+  /** The items the option model is built from. */
+  protected optionItems(): readonly unknown[] {
+    return this.options;
   }
 
   /** The inside of one option row. */
@@ -2412,7 +2469,7 @@ export class WarAutocomplete extends WarElement {
     }
     const chain = [
       ...(this.resultsMiddleware ?? []),
-      ...this.installed.flatMap((p) =>
+      ...this.installedPlugins.flatMap((p) =>
         p.resultsMiddleware
           ? [
               p.resultsMiddleware as AutoCompleteResultsMiddleware<
@@ -3484,9 +3541,9 @@ export class WarAutocomplete extends WarElement {
   }
 
   private syncPlugins(): void {
-    for (const p of this.installed) p.destroy?.();
+    for (const p of this.installedPlugins) p.destroy?.();
     const { order, errors } = autoCompleteResolvePlugins(this.plugins ?? []);
-    this.installed = order;
+    this.installedPlugins = order;
     for (const p of order) p.install?.(this);
     for (const e of errors) this.emit('plugin-error', { message: e });
   }
@@ -3494,7 +3551,7 @@ export class WarAutocomplete extends WarElement {
   private allQuery(): readonly AutoCompleteQueryMiddleware[] {
     return [
       ...(this.queryMiddleware ?? []),
-      ...this.installed.flatMap((p) =>
+      ...this.installedPlugins.flatMap((p) =>
         p.queryMiddleware ? [p.queryMiddleware] : [],
       ),
     ];
@@ -3503,7 +3560,7 @@ export class WarAutocomplete extends WarElement {
   private allSelection(): readonly AutoCompleteSelectionMiddleware<unknown>[] {
     return [
       ...(this.selectionMiddleware ?? []),
-      ...this.installed.flatMap((p) =>
+      ...this.installedPlugins.flatMap((p) =>
         p.selectionMiddleware ? [p.selectionMiddleware] : [],
       ),
     ];
@@ -3715,10 +3772,10 @@ export class WarAutocomplete extends WarElement {
     if (this.composer) this.refreshSections();
     if (mapped !== null) this.source?.input(mapped, this.model.isComposing);
     if (this.filterDelayMs > 0 && !this.source) {
-      clearTimeout(this.filterTimer);
+      clearTimeout(this.queryFilterTimer);
       const latest = text;
       this.filterPending = true;
-      this.filterTimer = setTimeout(() => {
+      this.queryFilterTimer = setTimeout(() => {
         this.filterPending = false;
         if (this.model.inputValue !== latest) return;
         this.results = this.computeResults();
@@ -4014,7 +4071,7 @@ export class WarAutocomplete extends WarElement {
     this.setOpen(false);
   };
 
-  private get virtualActive(): boolean {
+  protected get virtualActive(): boolean {
     return this.virtualScroll && !this.groupRows;
   }
 
@@ -4132,7 +4189,7 @@ export class WarAutocomplete extends WarElement {
     this.listScroll = top;
   }
 
-  private renderVirtual(
+  protected renderVirtual(
     results: readonly OptionItem<unknown>[],
     active: OptionItem<unknown> | undefined,
   ) {
@@ -4185,18 +4242,24 @@ export class WarAutocomplete extends WarElement {
     return parts;
   }
 
-  private renderOption(
+  protected renderOption(
     option: OptionItem<unknown>,
     results: readonly OptionItem<unknown>[],
     active: OptionItem<unknown> | undefined,
-    position?: { index: number; total: number; height: number },
+    position?: { index: number; total: number; height?: number },
   ) {
     const isActive = active?.id === option.id;
     return html`<div
-      style=${ifDefined(
+      style=${styleMap(
         position
-          ? `block-size:${position.height}px;box-sizing:border-box;overflow:hidden`
-          : undefined,
+          ? position.height === undefined
+            ? { boxSizing: 'border-box' }
+            : {
+                blockSize: `${position.height}px`,
+                boxSizing: 'border-box',
+                overflow: 'hidden',
+              }
+          : {},
       )}
       aria-setsize=${ifDefined(position ? String(position.total) : undefined)}
       aria-posinset=${ifDefined(position ? String(position.index + 1) : undefined)}
@@ -4206,7 +4269,7 @@ export class WarAutocomplete extends WarElement {
       data-selected=${ifDefined(this.isSelected(option) ? '' : undefined)}
       data-disabled=${ifDefined(option.disabled ? '' : undefined)}
       role="option"
-      id="${this.uid}-opt-${option.id}"
+      id=${this.optionDomId(option)}
       title=${ifDefined(this.truncate ? option.label : undefined)}
       aria-selected=${String(this.isSelected(option))}
       aria-disabled=${ifDefined(option.disabled ? 'true' : undefined)}
@@ -4304,6 +4367,9 @@ export class WarAutocomplete extends WarElement {
     const active = this.tracker.active;
     const showClear = this.showClear;
     const results = this.listMounted ? this.results : [];
+    const custom = results.length
+      ? this.renderCustomRows(results, active)
+      : undefined;
     return html`
       ${
         this.label && this.labelPosition !== 'none'
@@ -4337,11 +4403,11 @@ export class WarAutocomplete extends WarElement {
           autocorrect=${ifDefined(this.autoCorrect)}
           spellcheck=${String(this.spellCheck)}
           aria-autocomplete=${this.ariaAutocomplete}
-          aria-haspopup="listbox"
+          aria-haspopup=${this.popupRole}
           aria-expanded=${String(this.open)}
           aria-busy=${ifDefined(this.requestPending ? 'true' : undefined)}
           aria-controls=${listId}
-          aria-activedescendant=${ifDefined(this.open && active ? `${this.uid}-opt-${active.id}` : undefined)}
+          aria-activedescendant=${ifDefined(this.open && active ? this.activeDescendant(active) : undefined)}
           aria-label=${ifDefined(this.label || undefined)}
           aria-required=${ifDefined(this.required ? 'true' : undefined)}
           .value=${this.model.inputValue}
@@ -4421,12 +4487,12 @@ export class WarAutocomplete extends WarElement {
         <div
           part="listbox"
           class=${this.classNames?.listbox ?? ''}
-          role="listbox"
+          role=${this.popupRole}
           id=${listId}
           aria-multiselectable=${ifDefined(this.listMultiselectable ? 'true' : undefined)}
           ?hidden=${!this.open}
           style=${styleMap(
-            this.virtualScroll && !this.groupRows
+            this.virtualActive
               ? { blockSize: `${this.listHeight}px`, maxBlockSize: 'none' }
               : {},
           )}
@@ -4476,13 +4542,15 @@ export class WarAutocomplete extends WarElement {
                             : this.renderEmpty()
                         }
                       </div>`
-              : this.virtualActive
-                ? this.renderVirtual(results, active)
-                : this.groupRows
-                  ? this.renderGroups(results, active)
-                  : results.map((option) =>
-                      this.renderOption(option, results, active),
-                    )
+              : custom !== undefined
+                ? custom
+                : this.virtualActive
+                  ? this.renderVirtual(results, active)
+                  : this.groupRows
+                    ? this.renderGroups(results, active)
+                    : results.map((option) =>
+                        this.renderOption(option, results, active),
+                      )
           }
           ${this.createPosition === 'bottom' ? this.renderCreateRow() : nothing}
           ${this.renderListEnd()} ${this.renderPaging(results.length)}
