@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calendarLeadingDays, calendarResolveWeekStart, calendarWeekdayOrder, calendarWeekRange } from './availability.js';
+import { calendarInstantToWall, calendarSetDisplayZone, calendarZoneAxisLabel, calendarZoneOffsetMinutes, calendarLeadingDays, calendarResolveWeekStart, calendarWeekdayOrder, calendarWeekRange } from './availability.js';
 
 describe('first day of the week (CALE-A14-F01)', () => {
   it('option overrides locale; unset uses the locale default', () => {
@@ -19,5 +19,23 @@ describe('first day of the week (CALE-A14-F01)', () => {
     expect(start.getDay()).toBe(1);
     expect(end.getTime() - start.getTime()).toBe(7 * 86_400_000);
     expect(calendarLeadingDays(2026, 2, 0)).toBe(0);
+  });
+});
+
+describe('display time zone (CALE-A14-F02)', () => {
+  const utc = new Date('2024-06-03T12:00:00Z');
+  it('converts stored instants without mutating them', () => {
+    expect(calendarInstantToWall(utc, 'Europe/London')).toBe('2024-06-03T13:00');
+    expect(calendarInstantToWall(utc, 'Asia/Kolkata')).toBe('2024-06-03T17:30');
+    expect(utc.toISOString()).toBe('2024-06-03T12:00:00.000Z');
+  });
+  it('labels the axis, including half-hour and 45-minute zones', () => {
+    expect(calendarZoneAxisLabel('Europe/London', utc)).toBe('Times shown in Europe/London, UTC+1');
+    expect(calendarZoneAxisLabel('Asia/Kolkata', utc)).toContain('UTC+5:30');
+    expect(calendarZoneOffsetMinutes(utc, 'Asia/Kathmandu')).toBe(345);
+  });
+  it('keeps the previous zone for an invalid id', () => {
+    expect(calendarSetDisplayZone('UTC', 'Nope/Zone')).toMatchObject({ zone: 'UTC', changed: false });
+    expect(calendarSetDisplayZone('UTC', 'Asia/Tokyo')).toEqual({ zone: 'Asia/Tokyo', changed: true });
   });
 });

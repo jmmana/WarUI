@@ -225,6 +225,11 @@ export {
   type CalendarRecurringUpdate as WarCalendarRecurringUpdate,
 } from '../../calendar/editor-rules.js';
 export {
+  calendarInstantToWall,
+  calendarIsValidTimeZone,
+  calendarSetDisplayZone,
+  calendarZoneAxisLabel,
+  calendarZoneOffsetMinutes,
   calendarLeadingDays,
   calendarResolveWeekStart,
   calendarWeekdayOrder,
