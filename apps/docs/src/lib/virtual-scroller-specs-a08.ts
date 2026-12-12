@@ -1508,6 +1508,42 @@ export const virtualScrollerSpecsA08: VirtualScrollerSpec[] = [
       h.check(h.s.scrollPosition > 10000, 'the track scrolls on a click');
       await h.key('PageDown');
       h.check(h.s.activeIndex > 6, 'the keyboard still scrolls');
+      h.s.reorderButtons = true;
+      await h.settle();
+      const moves =
+        h.s.shadowRoot?.querySelectorAll<HTMLButtonElement>('.move') ?? [];
+      h.check(
+        moves.length >= 2,
+        'move up and down buttons are drawn for a pointer user',
+      );
+      const before = h.events('reorder').length;
+      const row = h.nodes()[2] as HTMLElement;
+      const at = Number(row.dataset.index);
+      const down = row.querySelector<HTMLButtonElement>('[data-move="down"]');
+      h.check(
+        new RegExp(`^Move item ${at + 1} of 1[,.]?000 down$`, 'u').test(
+          down?.getAttribute('aria-label') ?? '',
+        ),
+        'a button has an accessible name with the position',
+      );
+      down?.click();
+      await h.settle();
+      h.check(
+        h.events('reorder').length === before + 1,
+        'a button click reorders like the keyboard',
+      );
+      h.check(
+        new RegExp(`Moved to position ${at + 2} of 1[,.]?000`, 'u').test(
+          live(h),
+        ),
+        'the move is announced',
+      );
+      const top = h.nodes()[0] as HTMLElement;
+      h.check(
+        top.querySelector<HTMLButtonElement>('[data-move="up"]')?.disabled ===
+          (top.dataset.index === '0'),
+        'the first item cannot move up',
+      );
     },
   ),
   spec(

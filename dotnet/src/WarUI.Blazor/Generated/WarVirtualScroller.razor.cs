@@ -287,6 +287,7 @@ public partial class WarVirtualScroller : IAsyncDisposable
     [Parameter] public double? ScrollSettleDelay { get; set; }
     [Parameter] public string? NativeScrollEnd { get; set; }
     [Parameter] public string? Containment { get; set; }
+    [Parameter] public bool? ReorderButtons { get; set; }
     [Parameter] public bool? ObserveContainer { get; set; }
     [Parameter] public string? ReestimateOnResize { get; set; }
     [Parameter] public string? AnimatedResizeMode { get; set; }
@@ -585,6 +586,7 @@ public partial class WarVirtualScroller : IAsyncDisposable
         ["scroll-settle-delay"] = ScrollSettleDelay,
         ["native-scroll-end"] = NativeScrollEnd,
         ["containment"] = Containment,
+        ["reorder-buttons"] = ReorderButtons,
         ["observe-container"] = ObserveContainer,
         ["reestimate-on-resize"] = ReestimateOnResize,
         ["animated-resize-mode"] = AnimatedResizeMode,
@@ -942,6 +944,7 @@ public partial class WarVirtualScroller : IAsyncDisposable
             ["scrollSettleDelay"] = ScrollSettleDelay,
             ["nativeScrollEnd"] = NativeScrollEnd,
             ["containment"] = Containment,
+            ["reorderButtons"] = ReorderButtons,
             ["observeContainer"] = ObserveContainer,
             ["reestimateOnResize"] = ReestimateOnResize,
             ["animatedResizeMode"] = AnimatedResizeMode,

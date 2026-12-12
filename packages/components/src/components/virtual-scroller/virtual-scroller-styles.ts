@@ -117,6 +117,17 @@ export const virtualScrollerStyles = css`
     bottom: 0;
     inset-inline-end: 0;
   }
+  .moves {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0;
+    display: flex;
+    align-items: center;
+  }
+  .move {
+    min-block-size: var(--war-vs-target, 24px);
+    min-inline-size: var(--war-vs-target, 24px);
+  }
   .hud {
     position: sticky;
     top: 0;

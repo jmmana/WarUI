@@ -813,6 +813,12 @@ export const virtualScrollerSpecsA09: VirtualScrollerSpec[] = [
           ) <= 1,
           `${dir}: the end item rides the inline-end edge`,
         );
+        const seen = el.getVisibleRange();
+        h.check(
+          seen.visibleStart === 201 &&
+            seen.visibleEnd - seen.visibleStart === 5,
+          `${dir}: the visible range leaves out the pinned sizes (${seen.visibleStart}-${seen.visibleEnd})`,
+        );
         wrapper.remove();
       }
     },

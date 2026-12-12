@@ -341,6 +341,7 @@ type NativeElement = HTMLElement & {
   scrollSettleDelay?: number;
   nativeScrollEnd?: 'auto' | 'on' | 'off';
   containment?: 'standard' | 'strict' | 'none';
+  reorderButtons?: boolean;
   observeContainer?: boolean;
   reestimateOnResize?: 'none' | 'invalidate-all' | 'scale-by-width-ratio';
   animatedResizeMode?: 'follow-frames' | 'settle-on-transitionend';
@@ -839,6 +840,7 @@ export class WarVirtualScroller {
   readonly scrollSettleDelay = input<number>();
   readonly nativeScrollEnd = input<'auto' | 'on' | 'off'>();
   readonly containment = input<'standard' | 'strict' | 'none'>();
+  readonly reorderButtons = input<boolean>();
   readonly observeContainer = input<boolean>();
   readonly reestimateOnResize = input<
     'none' | 'invalidate-all' | 'scale-by-width-ratio'
@@ -1611,6 +1613,8 @@ export class WarVirtualScroller {
         control.nativeScrollEnd = nativeScrollEnd;
       const containment = this.containment();
       if (containment !== undefined) control.containment = containment;
+      const reorderButtons = this.reorderButtons();
+      if (reorderButtons !== undefined) control.reorderButtons = reorderButtons;
       const observeContainer = this.observeContainer();
       if (observeContainer !== undefined)
         control.observeContainer = observeContainer;

@@ -25,6 +25,8 @@ const texts: Record<string, Record<string, string>> = {
     showAllTooLarge: 'Too many rows to show at once. Use the search box.',
     search: 'Search rows',
     moved: 'Moved to position {position} of {count}',
+    moveUp: 'Move item {position} of {count} up',
+    moveDown: 'Move item {position} of {count} down',
     printTruncated: 'Only the first {max} of {total} rows are printed.',
   },
   es: {
@@ -52,6 +54,8 @@ const texts: Record<string, Record<string, string>> = {
     showAllTooLarge: 'Hay demasiadas filas. Use el cuadro de búsqueda.',
     search: 'Buscar filas',
     moved: 'Movido a la posición {position} de {count}',
+    moveUp: 'Subir el elemento {position} de {count}',
+    moveDown: 'Bajar el elemento {position} de {count}',
     printTruncated: 'Solo se imprimen las primeras {max} de {total} filas.',
   },
   ar: {

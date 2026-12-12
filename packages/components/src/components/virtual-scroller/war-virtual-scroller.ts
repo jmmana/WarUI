@@ -459,6 +459,7 @@ export class WarVirtualScroller extends WarKitElement {
     scrollSettleDelay: { type: Number, attribute: 'scroll-settle-delay' },
     nativeScrollEnd: { attribute: 'native-scroll-end' },
     containment: { reflect: true },
+    reorderButtons: { type: Boolean, attribute: 'reorder-buttons' },
     observeContainer: { type: Boolean, attribute: 'observe-container' },
     reestimateOnResize: { attribute: 'reestimate-on-resize' },
     animatedResizeMode: { attribute: 'animated-resize-mode' },
@@ -843,6 +844,7 @@ export class WarVirtualScroller extends WarKitElement {
   declare scrollSettleDelay: number;
   declare nativeScrollEnd: 'auto' | 'on' | 'off';
   declare containment: 'standard' | 'strict' | 'none';
+  declare reorderButtons: boolean;
   declare observeContainer: boolean;
   declare reestimateOnResize:
     'none' | 'invalidate-all' | 'scale-by-width-ratio';
@@ -1227,6 +1229,7 @@ export class WarVirtualScroller extends WarKitElement {
     this.scrollSettleDelay = 150;
     this.nativeScrollEnd = 'auto';
     this.containment = 'standard';
+    this.reorderButtons = false;
     this.observeContainer = true;
     this.reestimateOnResize = 'invalidate-all';
     this.animatedResizeMode = 'follow-frames';
@@ -1885,8 +1888,18 @@ export class WarVirtualScroller extends WarKitElement {
         return { start: 0, end: 0, visibleStart: 0, visibleEnd: 0 };
       if (this.scrollOffset < 0) viewport += this.scrollOffset;
     }
-    const scroll = Math.max(0, this.scrollOffset - this.padStart);
-    const { visible } = axis.visibleRange(scroll, viewport);
+    const count = this.totalItems;
+    const pinS =
+      this.pinStart > 0 ? axis.offset(Math.min(this.pinStart, count)) : 0;
+    const pinE =
+      this.pinEnd > 0
+        ? axis.totalSize - axis.offset(Math.max(0, count - this.pinEnd))
+        : 0;
+    const scroll = Math.max(0, this.scrollOffset - this.padStart) + pinS;
+    const { visible } = axis.visibleRange(
+      scroll,
+      Math.max(1, viewport - pinS - pinE),
+    );
     const inset = Math.ceil(
       (this.scrollPaddingStart + this.scrollPaddingEnd) / this.estimate(),
     );
@@ -5905,6 +5918,54 @@ export class WarVirtualScroller extends WarKitElement {
     this.speak(text, 'minimal');
   }
 
+  /** Moves one item up or down; keys and buttons share this path. */
+  private moveItem(here: number, delta: 1 | -1, source: string): void {
+    const total = this.totalItems;
+    const to = Math.max(0, Math.min(total - 1, here + delta));
+    if (to === here) return;
+    this.finishReorder(
+      [this.keyOf(here)],
+      here,
+      to + (to > here ? 1 : 0),
+      source,
+    );
+    this.say('moved', 'Moved to position {position} of {count}', {
+      position: to + 1,
+      count: total,
+    });
+    this.setFocus(to);
+  }
+
+  private renderMoveButtons(i: number): TemplateResult | typeof nothing {
+    if (!this.reorderable || !this.reorderButtons) return nothing;
+    const label = (dir: string): string =>
+      this.t(dir === 'up' ? 'moveUp' : 'moveDown', {
+        position: i + 1,
+        count: this.totalItems,
+      });
+    return html`<span class="moves" part="move-buttons"
+      ><button
+        type="button"
+        class="move"
+        data-move="up"
+        ?disabled=${i === 0}
+        aria-label=${label('up')}
+        @click=${() => this.moveItem(i, -1, 'button')}
+      >
+        ▲</button
+      ><button
+        type="button"
+        class="move"
+        data-move="down"
+        ?disabled=${i === this.totalItems - 1}
+        aria-label=${label('down')}
+        @click=${() => this.moveItem(i, 1, 'button')}
+      >
+        ▼
+      </button></span
+    >`;
+  }
+
   private keyboardReorder(event: KeyboardEvent, here: number): boolean {
     if (!this.reorderable) return false;
     const total = this.totalItems;
@@ -5916,20 +5977,7 @@ export class WarVirtualScroller extends WarKitElement {
       (up || down)
     ) {
       event.preventDefault();
-      const to = Math.max(0, Math.min(total - 1, here + (up ? -1 : 1)));
-      if (to !== here) {
-        this.finishReorder(
-          [this.keyOf(here)],
-          here,
-          to + (to > here ? 1 : 0),
-          'keyboard',
-        );
-        this.say('moved', 'Moved to position {position} of {count}', {
-          position: to + 1,
-          count: total,
-        });
-        this.setFocus(to);
-      }
+      this.moveItem(here, up ? -1 : 1, 'keyboard');
       return true;
     }
     if (this.grabKey === 'space' && event.key === ' ' && !this.grabbed) {
@@ -8761,7 +8809,7 @@ export class WarVirtualScroller extends WarKitElement {
                 ?data-error=${this.fetchRange && this.src.statusOf(i) === 'error'}
               >
                 ${this.showCheckboxes && this.selectionMode !== 'none' && (this.rows?.[i]?.kind ?? 'item') === 'item' ? html`<span class="check" part="checkbox" aria-hidden="true" ?data-checked=${this.isSelected(this.keyOf(i))}></span>` : nothing}
-                ${grid ? html`<div role="gridcell" class="gridcell">${this.content(i, fast)}</div>` : this.content(i, fast)}${this.renderSwipe(i)}
+                ${grid ? html`<div role="gridcell" class="gridcell">${this.content(i, fast)}</div>` : this.content(i, fast)}${this.renderSwipe(i)}${this.renderMoveButtons(i)}
               </div>`;
             },
           )}

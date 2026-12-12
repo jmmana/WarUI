@@ -341,6 +341,7 @@ type NativeElement = HTMLElement & {
   scrollSettleDelay?: number;
   nativeScrollEnd?: 'auto' | 'on' | 'off';
   containment?: 'standard' | 'strict' | 'none';
+  reorderButtons?: boolean;
   observeContainer?: boolean;
   reestimateOnResize?: 'none' | 'invalidate-all' | 'scale-by-width-ratio';
   animatedResizeMode?: 'follow-frames' | 'settle-on-transitionend';
@@ -729,6 +730,7 @@ export interface WarVirtualScrollerProps extends Omit<
   | 'scrollSettleDelay'
   | 'nativeScrollEnd'
   | 'containment'
+  | 'reorderButtons'
   | 'observeContainer'
   | 'reestimateOnResize'
   | 'animatedResizeMode'
@@ -1150,6 +1152,7 @@ export interface WarVirtualScrollerProps extends Omit<
   scrollSettleDelay?: number;
   nativeScrollEnd?: 'auto' | 'on' | 'off';
   containment?: 'standard' | 'strict' | 'none';
+  reorderButtons?: boolean;
   observeContainer?: boolean;
   reestimateOnResize?: 'none' | 'invalidate-all' | 'scale-by-width-ratio';
   animatedResizeMode?: 'follow-frames' | 'settle-on-transitionend';
@@ -1544,6 +1547,7 @@ export const WarVirtualScroller = forwardRef<
     scrollSettleDelay,
     nativeScrollEnd,
     containment,
+    reorderButtons,
     observeContainer,
     reestimateOnResize,
     animatedResizeMode,
@@ -1999,6 +2003,7 @@ export const WarVirtualScroller = forwardRef<
       node.scrollSettleDelay = scrollSettleDelay;
     if (nativeScrollEnd !== undefined) node.nativeScrollEnd = nativeScrollEnd;
     if (containment !== undefined) node.containment = containment;
+    if (reorderButtons !== undefined) node.reorderButtons = reorderButtons;
     if (observeContainer !== undefined)
       node.observeContainer = observeContainer;
     if (reestimateOnResize !== undefined)
