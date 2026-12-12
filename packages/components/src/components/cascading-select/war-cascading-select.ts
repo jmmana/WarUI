@@ -1637,8 +1637,8 @@ export class WarCascadingSelect extends WarElement {
     if (this.displayRender)
       return html`<span class="value" part="value"
         >${this.displayRender(
-          nodes.map((n) => n.label),
-          nodes,
+          cascadingSelectPath(nodes[0]!).map((n) => n.label),
+          cascadingSelectPath(nodes[0]!),
         )}</span
       >`;
     if (!this.multiple || this.tagMode === 'text') {
@@ -1885,7 +1885,7 @@ export class WarCascadingSelect extends WarElement {
         ({ node, path }, i) =>
           html`<li
             id=${this.#optionId(node)}
-            class="option"
+            class="option result"
             part="option result"
             role="option"
             aria-selected=${String(this.#checked.has(node.key))}
