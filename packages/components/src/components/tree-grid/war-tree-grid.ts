@@ -1107,6 +1107,13 @@ export class WarTreeGrid extends WarElement {
   get effectiveMotion() {
     return this.a11y.effectiveMotion();
   }
+  formatMessage(
+    template: string,
+    vars?: Record<string, string | number>,
+    options?: { escape?: boolean },
+  ) {
+    return this.intl.formatMessage(template, vars, options);
+  }
   setLocale(locale: string) {
     this.intl.setLocale(locale);
   }

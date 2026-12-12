@@ -5,6 +5,7 @@
  */
 import { type PropertyDeclarations, type PropertyValues } from 'lit';
 import type { WarTreeGrid } from './war-tree-grid.js';
+import { devWarn } from '../../base/dev-warn.js';
 import { TREE_A11Y_MESSAGES, treeFormat } from './tree-a11y.js';
 
 /** Every built-in visible string of the grid, with its English default. */
@@ -29,6 +30,9 @@ export const TREE_MESSAGES: Readonly<Record<string, string>> = {
   expand: 'Expand',
   collapse: 'Collapse',
   invalidNumber: 'Enter a number',
+  selectedCount:
+    '{count, plural, zero {Nothing selected} one {# row selected} other {# rows selected}}',
+  childCount: '{count, plural, one {# child} other {# children}}',
   invalidDate: 'Enter a valid date',
 };
 
@@ -42,6 +46,8 @@ export interface TreeIntlProps {
   onMissingMessage?: (detail: { key: string; locale: string }) => void;
   timeZone?: string;
   calendar?: string;
+  pluralRules?: (n: number, locale: string) => string;
+  messageArgs?: Record<string, string | number>;
   onLocaleChange?: (detail: { previous: string; next: string }) => void;
 }
 
@@ -54,6 +60,8 @@ export class TreeIntl {
     onLocaleChange: { attribute: false },
     timeZone: { attribute: 'time-zone' },
     calendar: {},
+    pluralRules: { attribute: false },
+    messageArgs: { attribute: false },
   };
 
   private readonly missing = new Set<string>();
@@ -156,7 +164,26 @@ export class TreeIntl {
 
   /** A formatted message in the active locale. */
   getMessage(key: string, vars: Record<string, string | number> = {}): string {
-    return treeFormat(this.template(key), vars, this.locale);
+    return this.formatMessage(this.template(key), vars);
+  }
+
+  /** Formats a template or message key: placeholders and plurals, escaped on request. */
+  formatMessage(
+    template: string,
+    vars: Record<string, string | number> = {},
+    options: { escape?: boolean } = {},
+  ): string {
+    const known = Object.hasOwn(TREE_MESSAGES, template) || this.resolve(template) !== undefined;
+    return treeFormat(
+      known ? this.template(template) : template,
+      { ...this.g.messageArgs, ...vars },
+      this.locale,
+      {
+        plural: this.g.pluralRules,
+        escape: options.escape,
+        warn: (m) => devWarn('war-tree-grid', m),
+      },
+    );
   }
 }
 

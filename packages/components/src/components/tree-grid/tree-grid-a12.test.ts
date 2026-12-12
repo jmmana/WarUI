@@ -286,3 +286,38 @@ test('TREE-A12-F05 locale change re-sorts, custom comparator wins for its column
   expect(names(ties).slice(1, 4)).toEqual(['Äpple', 'apple', 'Zebra']);
   void order;
 });
+
+// ------------------------------------------------------------------ A12-F06
+test('TREE-A12-F06 plural categories follow the locale, numbers are localized', async () => {
+  const el = await grid({ locale: 'ar' });
+  const t =
+    '{n, plural, zero {لا شيء} one {واحد} two {اثنان} few {# قليل} many {# كثير} other {# آخر}}';
+  expect(el.formatMessage(t, { n: 0 })).toBe('لا شيء');
+  expect(el.formatMessage(t, { n: 2 })).toBe('اثنان');
+  expect(el.formatMessage(t, { n: 11 })).toBe(`${new Intl.NumberFormat('ar').format(11)} كثير`);
+  el.setLocale('pl');
+  await settle(el);
+  const p = '{n, plural, one {# plik} few {# pliki} many {# plików} other {# pliku}}';
+  expect(el.formatMessage(p, { n: 3 })).toBe('3 pliki');
+  expect(el.formatMessage(p, { n: 5 })).toBe('5 plików');
+  expect(el.formatMessage(p, { n: 1.5 })).toBe('1,5 pliku');
+});
+test('TREE-A12-F06 missing category falls back to other, zero is explicit, markup is escaped', async () => {
+  const el = await grid({ locale: 'en' });
+  expect(el.formatMessage('{n, plural, other {# things}}', { n: 1 })).toBe('1 things');
+  expect(el.formatMessage('{n, plural, zero {none} one {# item} other {# items}}', { n: 0 })).toBe('none');
+  expect(el.formatMessage('{n, plural, =0 {exactly none} other {# items}}', { n: 0 })).toBe('exactly none');
+  expect(el.formatMessage('Hi {who}', { who: '<img src=x>' }, { escape: true })).toBe('Hi &lt;img src=x&gt;');
+  expect(el.formatMessage('Hi {nobody}')).toBe('Hi ');
+  el.pluralRules = () => 'one';
+  expect(el.formatMessage('{n, plural, one {singular} other {many}}', { n: 9 })).toBe('singular');
+  el.pluralRules = undefined;
+  el.messageArgs = { app: 'Atlas' };
+  expect(el.formatMessage('{app} has {n, plural, one {# row} other {# rows}}', { n: 1200 })).toBe('Atlas has 1,200 rows');
+});
+test('TREE-A12-F06 the selection status uses the locale plural form', async () => {
+  const el = await grid({ selectionMode: 'multiple', selectionSummary: true, locale: 'en' });
+  el.selectRows(['a', 'b']);
+  await settle(el);
+  expect(el.shadowRoot!.querySelector('[data-sel-status]')!.textContent).toBe('2 rows selected');
+});

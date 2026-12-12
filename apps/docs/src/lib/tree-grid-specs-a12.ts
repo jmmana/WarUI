@@ -242,6 +242,43 @@ export const treeSpecsA12: Record<string, TreeSpec> = {
   'TREE-A12-F06': [
     'Plural and ICU-style message formatting',
     'The status bar shows the plural category the locale requires (for example Arabic zero/one/two/few/many/other) and the count is number-formatted for the locale.',
+    {
+      data: treeGenerate(10, 3),
+      props: {
+        defaultExpandDepth: 1,
+        columns: [{ field: 'name' }, { field: 'id' }],
+        locale: 'en',
+        selectionMode: 'multiple',
+        selectionSummary: true,
+      },
+      actions: {
+        Polish: (el) => {
+          el.setLocale('pl');
+        },
+        Arabic: (el) => {
+          el.setLocale('ar');
+        },
+        Russian: (el) => {
+          el.setLocale('ru');
+        },
+        'Select 5': (el) => {
+          el.selectRows(
+            el
+              .getRows()
+              .slice(0, 5)
+              .map((r) => r.key),
+          );
+        },
+        'Format 11': (el) => {
+          el.dataset.out = el.formatMessage(
+            '{n, plural, zero {none} one {# row} other {# rows}}',
+            { n: 11 },
+          );
+        },
+      },
+      events: ['war-selection-changed'],
+      state: (el) => JSON.stringify({ locale: el.locale, out: el.dataset.out }),
+    },
   ],
   'TREE-A12-F07': [
     'Localized ARIA labels and screen-reader announcements',

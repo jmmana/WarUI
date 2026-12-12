@@ -1424,6 +1424,7 @@ export class TreeSelection {
     const s = this.getSelectionSummary();
     const counts = this.getSelectionCounts();
     return html`<div class="sel-summary" role="status" data-sel-summary>
+      <span data-sel-status>${this.grid.getMessage('selectedCount', { count: s.selected })}</span>
       Selected:
       ${s.selected}${counts.hidden ? ` (hidden: ${counts.hidden})` : ''}${s.partial ? ' (partial)' : ''}
       ${Object.entries(s.columns).map(([id, c]) => html`<span data-sum=${id}>${id}: ${c['sum']}</span>`)}

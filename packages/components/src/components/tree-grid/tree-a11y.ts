@@ -178,12 +178,40 @@ const WCAG: readonly [
   ['4.1.3', 'Status Messages', 'AA', 'partial'],
 ];
 
+export interface TreeFormatOptions {
+  /** Overrides plural category selection. */
+  plural?: (n: number, locale: string) => string;
+  /** Escapes markup characters of interpolated values. */
+  escape?: boolean;
+  warn?: (message: string) => void;
+}
+
+const escapeMarkup = (s: string): string =>
+  s.replace(
+    /[&<>"']/g,
+    (c) =>
+      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[
+        c
+      ]!,
+  );
+
 /** ICU-style formatting: {name}, and {n, plural, one {# x} other {# xs}}. */
 export function treeFormat(
   template: string,
   vars: Record<string, string | number>,
   locale = 'en',
+  options: TreeFormatOptions = {},
 ): string {
+  let nf: Intl.NumberFormat;
+  try {
+    nf = new Intl.NumberFormat(locale);
+  } catch {
+    nf = new Intl.NumberFormat('en');
+  }
+  const show = (v: string | number): string => {
+    const t = typeof v === 'number' ? nf.format(v) : v;
+    return options.escape ? escapeMarkup(t) : t;
+  };
   const parse = (s: string): string => {
     let out = '';
     for (let i = 0; i < s.length; i++) {
@@ -203,7 +231,9 @@ export function treeFormat(
       if (!m) {
         out += body;
       } else if (m[2] === undefined) {
-        out += String(vars[m[1]!] ?? '');
+        const v = vars[m[1]!];
+        if (v === undefined) options.warn?.(`unknown placeholder "${m[1]}"`);
+        out += v === undefined ? '' : show(v);
       } else {
         const n = Number(vars[m[1]!] ?? 0);
         const forms = new Map<string, string>();
@@ -223,19 +253,27 @@ export function treeFormat(
         }
         let cat = 'other';
         try {
-          cat = new Intl.PluralRules(locale).select(n);
+          cat = options.plural
+            ? options.plural(n, locale)
+            : new Intl.PluralRules(locale).select(n);
         } catch {
           /* default */
         }
         const pick =
-          forms.get(`=${n}`) ?? forms.get(cat) ?? forms.get('other') ?? '';
-        out += parse(pick.replace(/#/g, String(n)));
+          forms.get(`=${n}`) ??
+          (n === 0 ? forms.get('zero') : undefined) ??
+          forms.get(cat) ??
+          forms.get('other') ??
+          '';
+        out += parse(pick.replace(/#/g, () => '\u0000'.concat(String(n))));
       }
       i = j - 1;
     }
     return out;
   };
-  return parse(template);
+  return parse(template).replace(/\u0000(-?[\d.]+)/g, (_, d: string) =>
+    show(Number(d)),
+  );
 }
 
 /** Relative luminance contrast of two sRGB triples (0-255). */
