@@ -38,6 +38,12 @@ import {
 } from './tree-selection.js';
 import { TreeEditing, type TreeEditingProps } from './tree-editing.js';
 import {
+  TreeScale,
+  type TreeScaleProps,
+  type TreeScrollToNodeOptions,
+  type TreeViewState,
+} from './tree-scale.js';
+import {
   TreeRows,
   registerTreeAggregate,
   type TreeAggregateFn,
@@ -215,6 +221,7 @@ export class WarTreeGrid extends WarElement {
     ...TreeEditing.properties,
     ...TreeDnd.properties,
     ...TreeRows.properties,
+    ...TreeScale.properties,
   };
 
   declare data: readonly unknown[] | null | undefined;
@@ -241,7 +248,9 @@ export class WarTreeGrid extends WarElement {
   readonly clip: TreeClipboard;
   readonly dnd: TreeDnd;
   readonly rowx: TreeRows;
+  readonly scale: TreeScale;
   private bodyScroll = 0;
+  private colKeep: Set<number> | undefined;
   private lastData: readonly unknown[] | null | undefined;
   private lastKey = '';
   private unsubscribe: (() => void) | undefined;
@@ -286,6 +295,7 @@ export class WarTreeGrid extends WarElement {
     this.clip = new TreeClipboard(this, this.edit, this.editUi);
     this.dnd = new TreeDnd(this);
     this.rowx = new TreeRows(this);
+    this.scale = new TreeScale(this);
   }
 
   // ------------------------------------------------------------ lifecycle
@@ -299,6 +309,7 @@ export class WarTreeGrid extends WarElement {
     this.edit.sync(changed);
     this.dnd.sync(changed);
     this.rowx.sync(changed);
+    this.scale.sync(changed);
     if (changed.has('dataSource')) this.subscribeSource();
     const serverMode = this.rowModel === 'server';
     if (serverMode) {
@@ -352,6 +363,7 @@ export class WarTreeGrid extends WarElement {
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this.rowx.dispose();
+    this.scale.dispose();
     this.sourceCancelled = true;
     this.unsubscribe?.();
     this.unsubscribe = undefined;
@@ -535,6 +547,77 @@ export class WarTreeGrid extends WarElement {
   }
   isDetailOpen(id: string): boolean {
     return this.rowx.isDetailOpen(id);
+  }
+
+  get scrollTop(): number {
+    return this.bodyScroll;
+  }
+  setScrollTop(top: number, behavior: 'instant' | 'smooth' = 'instant'): void {
+    this.bodyScroll = top;
+    const scroller = this.shadowRoot?.querySelector<HTMLElement>('.scroller');
+    if (scroller) {
+      if (behavior === 'smooth' && typeof scroller.scrollTo === 'function')
+        scroller.scrollTo({ top, behavior });
+      else scroller.scrollTop = top;
+    }
+    this.requestUpdate();
+  }
+  getRenderedRowRange(): { first: number; last: number } {
+    return this.scale.getRenderedRowRange();
+  }
+  get virtualScrollHeight(): number {
+    return this.scale.virtualScrollHeight;
+  }
+  setRowHeight(height: number): Promise<void> {
+    return this.scale.setRowHeight(height);
+  }
+  getRenderedColumnRange(): { first: number; last: number } {
+    return this.scale.getRenderedColumnRange();
+  }
+  getFlatRowCount(): number {
+    return this.scale.getFlatRowCount();
+  }
+  get flattenStats() {
+    return this.scale.flattenStats;
+  }
+  setNodeExpanded(id: string, open: boolean) {
+    return this.scale.setNodeExpanded(id, open);
+  }
+  toggleNode(id: string) {
+    return this.scale.toggleNode(id);
+  }
+  expandToLevel(
+    level: number,
+    options?: { signal?: AbortSignal; chunkSize?: number },
+  ) {
+    return this.scale.expandToLevel(level, options);
+  }
+  scrollToNode(
+    id: string,
+    options?: TreeScrollToNodeOptions,
+  ): Promise<boolean> {
+    return this.scale.scrollToNode(id, options);
+  }
+  ensureNodeVisible(id: string): Promise<boolean> {
+    return this.scale.ensureNodeVisible(id);
+  }
+  getViewState(): TreeViewState {
+    return this.scale.getViewState();
+  }
+  setViewState(
+    state: TreeViewState,
+    options?: { strategy?: 'anchor' | 'pixel' },
+  ) {
+    return this.scale.setViewState(state, options);
+  }
+  get focusedNode(): TreeNode | undefined {
+    return this.scale.focusedNode;
+  }
+  setFocusedNode(id: string): Promise<boolean> {
+    return this.scale.setFocusedNode(id);
+  }
+  navigateToNextVisible(direction: 1 | -1 = 1): string | undefined {
+    return this.scale.navigateToNextVisible(direction);
   }
 
   getNodeById(id: string): TreeNode | undefined {
@@ -1005,6 +1088,7 @@ export class WarTreeGrid extends WarElement {
   private onGridKey = (event: KeyboardEvent): void => {
     if (
       this.rowx.onKeydown(event) ||
+      this.scale.onKeydown(event) ||
       this.dnd.onKeydown(event) ||
       this.editUi.onKeydown(event) ||
       this.clip.onKeydown(event)
@@ -1020,6 +1104,10 @@ export class WarTreeGrid extends WarElement {
   private onGridFocus = (event: FocusEvent): void => {
     this.expansion.onFocusIn(event);
     this.rowx.onFocusIn(event);
+    const fr = (event.target as HTMLElement).closest<HTMLElement>(
+      '.row[data-key]',
+    );
+    if (fr) this.scale.noteFocus(fr.dataset['key']!);
     const row = (event.target as HTMLElement).closest<HTMLElement>(
       '.row[data-key]',
     );
@@ -1193,6 +1281,7 @@ export class WarTreeGrid extends WarElement {
     this.query.afterUpdate();
     this.editUi.afterUpdate();
     this.rowx.afterUpdate();
+    this.scale.afterUpdate();
   }
 
   protected override render(): TemplateResult {
@@ -1202,8 +1291,13 @@ export class WarTreeGrid extends WarElement {
     const leaves = ui.cols.leaves();
     const total = leaves.reduce((a, l) => a + (widths.get(l.id) ?? 0), 0);
     const heights = ui.heights(rows);
-    const first = Math.max(0, heights.indexAt(this.bodyScroll) - 5);
-    const last = Math.min(rows.length, first + this.viewportRows);
+    const { first, last } = this.scale.window(rows, heights, this.bodyScroll);
+    this.scale.note(first, last, heights.total);
+    this.colKeep = this.scale.columnWindow(
+      leaves,
+      widths,
+      this.colsUi.scrollLeft,
+    );
     const shown = rows.slice(first, last);
     this.expansion.rendered(rows);
     this.rowx.prepare(rows, leaves);
@@ -1252,6 +1346,7 @@ export class WarTreeGrid extends WarElement {
             this.editUi.onFocusOut(e);
             if (!e.relatedTarget) this.dnd.onBlur();
             this.rowx.onFocusOut();
+            this.scale.onFocusOut(e);
           }}
           @pointerover=${(e: PointerEvent) => this.rowx.onOver(e)}
           @pointerout=${(e: PointerEvent) => this.rowx.onOut(e)}
@@ -1397,9 +1492,11 @@ export class WarTreeGrid extends WarElement {
           style=${rowStyle}
         >
           ${groups.map((g) => this.renderGroupCell(g, r))}
-          ${own.map(({ l, i }) =>
-            this.renderHeaderCell(l, i, leaves, widths, r, rowsCount),
-          )}
+          ${own
+            .filter(({ i }) => !this.colKeep || this.colKeep.has(i))
+            .map(({ l, i }) =>
+              this.renderHeaderCell(l, i, leaves, widths, r, rowsCount),
+            )}
         </div>`,
       );
     }
@@ -1764,6 +1861,7 @@ export class WarTreeGrid extends WarElement {
     const el = event.target as HTMLElement;
     this.bodyScroll = el.scrollTop;
     this.colsUi.onScrollX(el.scrollLeft);
+    this.scale.onScroll(el.scrollTop);
     this.requestUpdate();
   };
 
@@ -1808,6 +1906,7 @@ export class WarTreeGrid extends WarElement {
       `${this.levelClassPrefix ?? 'war-tree-level-'}${row.level - 1}`,
       s.filler ? 'filler' : '',
       region ? 'pinned-row' : '',
+      this.scale.highlightId === node.id ? 'flash-target' : '',
       pinSide ? 'pin-placeholder' : '',
       rr.cls,
       checked ? 'selected' : '',
@@ -1833,6 +1932,7 @@ export class WarTreeGrid extends WarElement {
     let flash = false;
     for (let i = 0; i < (fw ? 0 : leaves.length); i++) {
       const leaf = leaves[i]!;
+      if (this.colKeep && !this.colKeep.has(i)) continue;
       const def = ui.cols.resolved(leaf.def);
       const span = spans.get(i) ?? 1;
       const pin = this.pinStyle(leaves, widths, i);
@@ -1925,7 +2025,11 @@ export class WarTreeGrid extends WarElement {
           title=${st.title ?? (agg && this.aggregateLabelMode === 'tooltip' ? rx.describe(leaf.def, agg) : nothing)}
           aria-selected=${sel.unit !== 'row' && sel.mode !== 'none' ? String(sel.cellSelected(node.id, leaf.id)) : nothing}
           style=${cssomStyle({
-            ...(span > 1 ? { 'grid-column': `${i + 1} / span ${span}` } : {}),
+            ...(span > 1
+              ? { 'grid-column': `${i + 1} / span ${span}` }
+              : this.colKeep
+                ? { 'grid-column': String(i + 1) }
+                : {}),
             ...pin.style,
             ...rules.style,
             ...(isTree ? { '--_level': String(row.level - 1) } : {}),
@@ -2125,7 +2229,8 @@ export interface WarTreeGrid
     TreeSelectionProps,
     TreeEditingProps,
     TreeDndProps,
-    TreeRowsProps {
+    TreeRowsProps,
+    TreeScaleProps {
   dataMode?: TreeOptions['dataMode'];
   beforeRowExpand?: (detail: unknown) => unknown;
   beforeRowCollapse?: (detail: unknown) => unknown;

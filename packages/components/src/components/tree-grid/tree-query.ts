@@ -294,6 +294,14 @@ export class TreeQuery {
   private searchTerm = '';
 
   constructor(private readonly grid: WarTreeGrid) {
+    grid.model.viewVersion = () =>
+      `${this.version}:${grid.selection.version}:${this.g.page ?? 0}:${this.g.pageSize ?? 25}:${this.g.pagination ? 1 : 0}:${this.g.showSelectedOnly ? 1 : 0}:${grid.sortModel.length}`;
+    grid.model.viewIdentity = () =>
+      !this.server &&
+      !this.view()?.visible &&
+      !this.grid.sortModel.length &&
+      !(this.g.showSelectedOnly && this.grid.selection.mode !== 'none') &&
+      !this.g.pagination;
     grid.model.view = {
       list: (list, parent) => this.list(list, parent),
     };

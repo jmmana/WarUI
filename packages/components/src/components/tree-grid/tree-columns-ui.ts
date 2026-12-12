@@ -245,7 +245,7 @@ export class TreeColumnsUi {
   }
   heightOf(row: TreeRow, index: number): number {
     const g = this.grid;
-    const mode = g.rowHeightMode ?? 'fixed';
+    const mode = g.autoRowHeight ? 'auto' : (g.rowHeightMode ?? 'fixed');
     const base = this.baseRowHeight;
     if (mode === 'callback' && g.getRowHeight && row.kind === 'node') {
       const cached = this.heightCache.get(row.key);
@@ -272,7 +272,12 @@ export class TreeColumnsUi {
     }
     return base;
   }
+  private heightRev = -1;
   heights(rows: readonly TreeRow[]): TreeRowHeights {
+    if (this.heightRev !== this.grid.model.rev) {
+      this.heightRev = this.grid.model.rev;
+      this.heightCache.clear();
+    }
     return new TreeRowHeights(
       rows.map(
         (r, i) => this.heightOf(r, i) + this.grid.rowx.detailHeight(r.key),
@@ -281,6 +286,7 @@ export class TreeColumnsUi {
   }
   refreshRowHeights(): void {
     this.heightCache.clear();
+    this.fire('row-heights-changed', { reason: 'refresh' });
     this.grid.requestUpdate();
   }
   resetRowHeights(): void {
@@ -290,8 +296,12 @@ export class TreeColumnsUi {
   /** Reads the height of the drawn rows in auto mode. */
   measure(): void {
     const g = this.grid;
-    if (g.rowHeightMode !== 'auto') return;
+    if (g.rowHeightMode !== 'auto' && !g.autoRowHeight) return;
     let changed = false;
+    const rowsNow = g.getRows();
+    const top = this.heights(rowsNow).indexAt(g.scrollTop);
+    const above = new Map(rowsNow.slice(0, top).map((r, i) => [r.key, i]));
+    let shift = 0;
     for (const el of g.shadowRoot?.querySelectorAll<HTMLElement>(
       '.row[data-key]',
     ) ?? []) {
@@ -309,10 +319,16 @@ export class TreeColumnsUi {
         const old = this.measuredHeights.get(key);
         this.measuredHeights.set(key, h);
         changed = true;
+        if (above.has(key))
+          shift += h - (old ?? g.estimatedRowHeight ?? this.baseRowHeight);
         this.fire('row-height-change', { key, height: h, previous: old });
       }
     }
-    if (changed) g.requestUpdate();
+    if (changed) {
+      if (shift) g.setScrollTop(Math.max(0, g.scrollTop + shift));
+      this.fire('row-heights-changed', { reason: 'measure', shift });
+      g.requestUpdate();
+    }
   }
 
   // ---------------------------------------------------------------- footer
@@ -613,7 +629,9 @@ export class TreeColumnsUi {
     if (handle) this.autoSizeColumn(handle.dataset['resize']!);
   };
 
+  scrollLeft = 0;
   onScrollX = (left: number): void => {
+    this.scrollLeft = left;
     const next = Math.abs(left) > 0;
     if (next !== this.scrolledX) {
       this.scrolledX = next;

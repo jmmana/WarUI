@@ -254,10 +254,49 @@ export interface TreeTransactionResult {
   rejected: { id: string; reason: 'cycle' | 'vetoed' | 'notFound' }[];
 }
 
+/** A set that counts its own changes so cached views can tell they are stale. */
+export class TreeVersionedSet extends Set<string> {
+  ver = 0;
+  override add(value: string): this {
+    if (!this.has(value)) this.ver++;
+    return super.add(value);
+  }
+  override delete(value: string): boolean {
+    const had = super.delete(value);
+    if (had) this.ver++;
+    return had;
+  }
+  override clear(): void {
+    if (this.size) this.ver++;
+    super.clear();
+  }
+}
+
 export class TreeModel {
   roots: TreeNode[] = [];
   readonly nodes = new Map<TreeKey, TreeNode>();
-  readonly expanded = new Set<TreeKey>();
+  readonly expanded = new TreeVersionedSet();
+  /** Bumped whenever the model asks the element to draw again. */
+  ver = 0;
+  viewVersion: (() => string) | undefined;
+  viewIdentity: (() => boolean) | undefined;
+  flatStats = {
+    strategy: 'full' as 'full' | 'incremental',
+    rowsTouched: 0,
+    ms: 0,
+    rebuilds: 0,
+    last: undefined as { id: string; open: boolean } | undefined,
+  };
+  private flatCache:
+    | { key: string; rows: TreeRow[]; ver: number; ev: number; rev: number }
+    | undefined;
+  private flatPending:
+    | {
+        cache: NonNullable<TreeModel['flatCache']>;
+        id: string;
+        open: boolean;
+      }
+    | undefined;
   readonly dirtyAggregates = new Set<TreeKey>();
   opt: TreeOptions = {};
   /** Bumped by every structural change; caches key on it. */
@@ -305,7 +344,9 @@ export class TreeModel {
     fallback: string,
   ): string {
     const o = this.opt;
-    const custom = o.getRowId?.(row, parent);
+    const custom = (
+      o.getRowId ?? (o as { getNodeId?: TreeOptions['getRowId'] }).getNodeId
+    )?.(row, parent);
     if (custom !== undefined && custom !== null) return treeStr(custom);
     const field = read(row, o.idField ?? 'id');
     if (field !== undefined && field !== null) return treeStr(field);
@@ -434,7 +475,7 @@ export class TreeModel {
     this.host.emit('data-integrity-report', issues);
     this.host.emit('data-bound', result);
     if (!this.roots.length) this.host.emit('data-empty', {});
-    this.host.changed();
+    this.touch();
     return result;
   }
 
@@ -872,8 +913,85 @@ export class TreeModel {
       this.dirtyAggregates.add(nodeState(n).id);
   }
 
+  private touch(): void {
+    this.ver++;
+    this.host.changed();
+  }
+
+  private flatKey(): string {
+    return `${this.rev}|${this.expanded.ver}|${this.viewVersion?.() ?? ''}|${this.view ? 1 : 0}`;
+  }
+
   /** The rows to draw: every node whose ancestors are all expanded. */
   rows(): TreeRow[] {
+    const t0 = typeof performance === 'undefined' ? 0 : performance.now();
+    const key = this.flatKey();
+    const cache = this.flatCache;
+    if (cache && cache.key === key && cache.ver === this.ver) return cache.rows;
+    const pending = this.flatPending;
+    this.flatPending = undefined;
+    const strategy =
+      (this.opt as { flattenStrategy?: string }).flattenStrategy ??
+      'incremental';
+    let rows: TreeRow[] | undefined;
+    if (
+      pending &&
+      cache &&
+      pending.cache === cache &&
+      strategy === 'incremental' &&
+      (!this.view || this.viewIdentity?.()) &&
+      !(this.opt.loadChildrenRange && this.opt.childCountField) &&
+      cache.rev === this.rev &&
+      cache.ev + 1 === this.expanded.ver
+    ) {
+      rows = this.spliceRows(cache.rows, pending.id, pending.open);
+    }
+    if (!rows) {
+      rows = this.flatten(
+        this.view ? this.view.list(this.roots, undefined) : this.roots,
+        1,
+      );
+      this.flatStats.rowsTouched = rows.length;
+      this.flatStats.strategy = 'full';
+      this.flatStats.rebuilds++;
+    } else this.flatStats.strategy = 'incremental';
+    this.flatStats.ms =
+      (typeof performance === 'undefined' ? 0 : performance.now()) - t0;
+    this.flatCache = {
+      key,
+      rows,
+      ver: this.ver,
+      ev: this.expanded.ver,
+      rev: this.rev,
+    };
+    return rows;
+  }
+
+  private spliceRows(
+    rows: TreeRow[],
+    id: string,
+    open: boolean,
+  ): TreeRow[] | undefined {
+    const at = rows.findIndex((r) => r.key === id && r.kind === 'node');
+    if (at < 0) return undefined;
+    const node = rows[at]!.node;
+    const level = rows[at]!.level;
+    const next = rows.slice();
+    if (open) {
+      const sub = this.flatten([node], level).slice(1);
+      next.splice(at + 1, 0, ...sub);
+      this.flatStats.rowsTouched = sub.length;
+    } else {
+      let end = at + 1;
+      while (end < next.length && next[end]!.level > level) end++;
+      next.splice(at + 1, end - at - 1);
+      this.flatStats.rowsTouched = end - at - 1;
+    }
+    this.flatStats.last = { id, open };
+    return next;
+  }
+
+  private flatten(start: readonly TreeNode[], level0: number): TreeRow[] {
     const out: TreeRow[] = [];
     const o = this.opt;
     const stack: {
@@ -883,9 +1001,9 @@ export class TreeModel {
       parent?: TreeNode;
     }[] = [
       {
-        list: this.view ? this.view.list(this.roots, undefined) : this.roots,
+        list: start,
         i: 0,
-        level: 1,
+        level: level0,
       },
     ];
     while (stack.length) {
@@ -1039,6 +1157,12 @@ export class TreeModel {
     },
   ): boolean {
     if (this.expanded.has(node.id) === open) return open;
+    const base =
+      this.flatCache &&
+      this.flatCache.key === this.flatKey() &&
+      this.flatCache.ver === this.ver
+        ? this.flatCache
+        : undefined;
     if (open) this.expanded.add(node.id);
     else {
       this.expanded.delete(node.id);
@@ -1058,7 +1182,8 @@ export class TreeModel {
     } finally {
       this.endDispatch();
     }
-    this.host.changed();
+    this.flatPending = base ? { cache: base, id: node.id, open } : undefined;
+    this.touch();
     if (open && this.isLazy(node) && nodeState(node).loadState === 'idle')
       void this.loadNode(node);
     else if (open && nodeState(node).loadState === 'error')
@@ -1094,7 +1219,7 @@ export class TreeModel {
       ids: changed,
       ...(source ? { source } : {}),
     });
-    this.host.changed();
+    this.touch();
     return changed;
   }
 
@@ -1320,7 +1445,7 @@ export class TreeModel {
         cycles: [],
         duplicates: [],
       });
-    this.host.changed();
+    this.touch();
   }
 
   applyTransactionAsync(tx: TreeTransaction): Promise<TreeTransactionResult> {
@@ -1329,9 +1454,19 @@ export class TreeModel {
       if (this.asyncTimer === undefined)
         this.asyncTimer = setTimeout(
           () => this.flushAsyncTransactions(),
-          this.opt.asyncTransactionWaitMillis ?? 50,
+          this.waitMs(),
         );
     });
+  }
+
+  private waitMs(): number {
+    const alias = (this.opt as { asyncTransactionWaitMs?: number | 'frame' })
+      .asyncTransactionWaitMs;
+    if (alias === 'frame') return 16;
+    return (
+      this.opt.asyncTransactionWaitMillis ??
+      (typeof alias === 'number' ? alias : 50)
+    );
   }
 
   flushAsyncTransactions(): void {
@@ -1423,7 +1558,7 @@ export class TreeModel {
     s.loadState = 'loading';
     s.attempts = 0;
     this.host.emit('children-load-start', { id: s.id });
-    this.host.changed();
+    this.touch();
     const cursor = options.more ? s.nextCursor : undefined;
     const run = async (): Promise<void> => {
       const retry = o.childLoadRetry;
@@ -1468,7 +1603,7 @@ export class TreeModel {
         attempts: s.attempts,
         attempt: s.attempts,
       });
-      this.host.changed();
+      this.touch();
     };
     const p = run().finally(() => {
       if (this.inflight.get(s.id) === p) this.inflight.delete(s.id);
@@ -1545,7 +1680,7 @@ export class TreeModel {
       count: made.length,
       total: page.totalCount,
     });
-    this.host.changed();
+    this.touch();
     this.evict();
   }
 
@@ -1600,7 +1735,7 @@ export class TreeModel {
       start,
       end: start + rows.length,
     });
-    this.host.changed();
+    this.touch();
   }
 
   /** Forgets the loaded children of a node; the next expand loads again. */
@@ -1618,7 +1753,7 @@ export class TreeModel {
     s.loadState = 'idle';
     s.nextCursor = undefined;
     s.total = undefined;
-    this.host.changed();
+    this.touch();
   }
   invalidateAll(): void {
     for (const n of [...this.nodes.values()])
@@ -1710,7 +1845,7 @@ export class TreeModel {
         }
       }),
     );
-    this.host.changed();
+    this.touch();
     this.host.emit('expansion-restored', { restored, missing, failed });
     return { restored, missing, failed };
   }
