@@ -21,7 +21,7 @@ public partial class WarTreeGrid : IAsyncDisposable
     [Parameter] public JsonElement? DataSource { get; set; }
     [Parameter] public JsonElement? Columns { get; set; }
     [Parameter] public string? TreeColumn { get; set; }
-    [Parameter] public double? RowHeight { get; set; }
+    [Parameter] public JsonElement? RowHeight { get; set; }
     [Parameter] public double? ViewportRows { get; set; }
     [Parameter] public JsonElement? IndentSize { get; set; }
     [Parameter] public string? Label { get; set; }
@@ -50,7 +50,6 @@ public partial class WarTreeGrid : IAsyncDisposable
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
         ["tree-column"] = TreeColumn,
-        ["row-height"] = RowHeight,
         ["viewport-rows"] = ViewportRows,
         ["label"] = Label,
         ["empty-text"] = EmptyText,

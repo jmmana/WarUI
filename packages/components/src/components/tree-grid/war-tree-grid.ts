@@ -23,14 +23,17 @@ import {
 } from './tree-model.js';
 import { treeGridStyles } from './tree-grid-styles.js';
 import { TreeExpansion, type TreeExpansionProps } from './tree-expansion.js';
+import { TreeColumnsUi, type TreeColumnProps } from './tree-columns-ui.js';
+import {
+  registerTreeColumnType,
+  type TreeColumnDef,
+  type TreeColumns,
+  type TreeColumnType,
+  type TreeDensity,
+  type TreeLeaf,
+} from './tree-columns.js';
 
-export interface TreeColumn {
-  readonly field: string;
-  readonly header?: string;
-  readonly width?: string;
-  readonly hidden?: boolean;
-  readonly pinned?: boolean;
-}
+export type TreeColumn = TreeColumnDef;
 
 /** Option names the element forwards to the model one for one. */
 const OPTION_KEYS = [
@@ -179,13 +182,14 @@ export class WarTreeGrid extends WarElement {
       }),
     ),
     ...TreeExpansion.properties,
+    ...TreeColumnsUi.properties,
   };
 
   declare data: readonly unknown[] | null | undefined;
   declare dataSource: unknown;
   declare columns: readonly TreeColumn[] | undefined;
   declare treeColumn: string | undefined;
-  declare rowHeight: number;
+  declare rowHeight: number | undefined;
   declare viewportRows: number;
   declare indentSize: number | undefined;
   declare label: string;
@@ -196,6 +200,7 @@ export class WarTreeGrid extends WarElement {
 
   readonly model: TreeModel;
   readonly expansion: TreeExpansion;
+  readonly colsUi: TreeColumnsUi;
   private bodyScroll = 0;
   private lastData: readonly unknown[] | null | undefined;
   private lastKey = '';
@@ -207,7 +212,6 @@ export class WarTreeGrid extends WarElement {
 
   constructor() {
     super();
-    this.rowHeight = 32;
     this.viewportRows = 60;
     this.label = 'Tree grid';
     this.emptyText = 'No data';
@@ -232,6 +236,7 @@ export class WarTreeGrid extends WarElement {
         return true;
       },
     });
+    this.colsUi = new TreeColumnsUi(this);
     this.expansion = new TreeExpansion(this);
   }
 
@@ -239,6 +244,7 @@ export class WarTreeGrid extends WarElement {
 
   protected override willUpdate(changed: PropertyValues): void {
     const optionChanged = OPTION_KEYS.some((key) => changed.has(key));
+    this.colsUi.sync(changed);
     this.expansion.sync(changed);
     if (changed.has('dataSource')) this.subscribeSource();
     const serverMode = this.rowModel === 'server';
@@ -296,6 +302,7 @@ export class WarTreeGrid extends WarElement {
     this.unsubscribe?.();
     this.unsubscribe = undefined;
     this.expansion.dispose();
+    this.colsUi.dispose();
     this.model.destroy();
   }
 
@@ -555,14 +562,91 @@ export class WarTreeGrid extends WarElement {
   scrollToKey(key: string): void {
     const index = this.getRows().findIndex((r) => r.key === key);
     if (index < 0) return;
-    this.bodyScroll = index * this.rowHeight;
+    this.bodyScroll = this.colsUi.heights(this.getRows()).offset(index);
     const scroller = this.shadowRoot?.querySelector<HTMLElement>('.scroller');
     if (scroller) scroller.scrollTop = this.bodyScroll;
     this.requestUpdate();
   }
   /** Field names of the shown columns, in order. */
   fieldsInOrder(): string[] {
-    return this.shownColumns.map((c) => c.field);
+    return this.colsUi.cols.leaves().map((l) => l.id);
+  }
+  // --- columns (A03)
+  static registerColumnType(
+    name: string,
+    type: TreeColumnType,
+    options: { override?: boolean } = {},
+  ): boolean {
+    return registerTreeColumnType(name, type, {
+      ...options,
+      warn: (m) => devWarn('war-tree-grid', m, true),
+    });
+  }
+  setColumnWidth(id: string, width: number): number {
+    return this.colsUi.cols.setWidth(
+      id,
+      width,
+      this.resizeMode ?? 'expand',
+      this.colsUi.width(),
+    );
+  }
+  getColumnLayout() {
+    const { widths, scroll } = this.colsUi.layout();
+    return { widths: Object.fromEntries(widths), scroll };
+  }
+  autoSizeColumn(id: string): number {
+    return this.colsUi.autoSizeColumn(id);
+  }
+  autoSizeColumns(): Promise<Record<string, number>> {
+    return this.colsUi.autoSizeColumns();
+  }
+  moveColumn(id: string, index: number): boolean {
+    const from = this.colsUi.cols.siblingIds(id).indexOf(id);
+    this.colsUi.fire('column-reorder-start', { id, from });
+    const ok = this.colsUi.cols.move(id, index);
+    this.colsUi.fire('column-reorder-end', { id, from, to: ok ? index : from });
+    return ok;
+  }
+  pinColumn(id: string, side: 'left' | 'right' = 'left'): void {
+    this.colsUi.pin(id, side);
+  }
+  unpinColumn(id: string): void {
+    this.colsUi.cols.unpin(id);
+  }
+  setColumnVisible(id: string, visible: boolean): boolean {
+    return this.colsUi.cols.setVisible(id, visible);
+  }
+  showColumnChooser(open = true): void {
+    this.colsUi.chooserOpen = open;
+    this.requestUpdate();
+  }
+  toggleColumnGroup(id: string): boolean {
+    return this.colsUi.cols.toggleGroup(id);
+  }
+  getColumnState() {
+    return this.colsUi.cols.getState();
+  }
+  applyColumnState(state: unknown) {
+    return this.colsUi.cols.applyState(state);
+  }
+  resetColumnState(): void {
+    this.colsUi.cols.reset();
+  }
+  getFooterValues(): Record<string, unknown> {
+    return this.colsUi.getFooterValues(this.getRows());
+  }
+  refreshRowHeights(): void {
+    this.colsUi.refreshRowHeights();
+  }
+  resetRowHeights(): void {
+    this.colsUi.resetRowHeights();
+  }
+  scrollToRow(index: number): void {
+    const key = this.getRows()[index]?.key;
+    if (key) this.scrollToKey(key);
+  }
+  registerDensity(name: string, density: TreeDensity): void {
+    this.colsUi.registerDensity(name, density);
   }
   getDirtyAggregateIds(): string[] {
     return [...this.model.dirtyAggregates];
@@ -576,16 +660,24 @@ export class WarTreeGrid extends WarElement {
 
   // ---------------------------------------------------------------- render
 
+  /** Definitions of the visible leaf columns, in display order. */
   protected get shownColumns(): readonly TreeColumn[] {
-    const cols = (this.columns ?? []).filter((c) => !c.hidden);
-    if (cols.length) return cols;
-    return [
-      { field: this.treeColumn ?? 'name', header: this.treeColumn ?? 'Name' },
-    ];
+    return this.colsUi.cols.leaves().map((l) => ({ ...l.def, id: l.id }));
   }
 
+  /** The id of the column that draws the tree. */
   get treeField(): string {
-    return this.expansion.treeField(this.shownColumns, this.columns);
+    const leaves = this.colsUi.cols.leaves();
+    const all = this.colsUi.cols.leaves(true);
+    const named = (x?: string) =>
+      all.find((l) => l.id === x || l.field === x)?.id;
+    const wanted =
+      named(this.treeColumn) ?? all.find((l) => l.def.isTreeColumn)?.id;
+    return this.expansion.treeField(
+      leaves.map((l) => l.id),
+      all.map((l) => l.id),
+      wanted,
+    );
   }
 
   /** The rows to draw; cached until the model changes. */
@@ -599,50 +691,78 @@ export class WarTreeGrid extends WarElement {
     return treeStr(value);
   }
 
+  protected override firstUpdated(): void {
+    this.colsUi.firstRender();
+  }
+
+  protected override updated(): void {
+    this.colsUi.measure();
+    this.colsUi.maybeAutoSizeOnLoad();
+  }
+
   protected override render(): TemplateResult {
     const rows = this.getRows();
-    const cols = this.shownColumns;
-    const first = Math.max(0, Math.floor(this.bodyScroll / this.rowHeight) - 5);
+    const ui = this.colsUi;
+    const { widths } = ui.layout();
+    const leaves = ui.cols.leaves();
+    const total = leaves.reduce((a, l) => a + (widths.get(l.id) ?? 0), 0);
+    const heights = ui.heights(rows);
+    const first = Math.max(0, heights.indexAt(this.bodyScroll) - 5);
     const last = Math.min(rows.length, first + this.viewportRows);
     const shown = rows.slice(first, last);
     this.expansion.rendered(rows);
-    this.requestRanges(rows.slice(first, last));
+    this.requestRanges(shown);
+    const density = ui.densityPreset();
+    const template = leaves.map((l) => `${widths.get(l.id) ?? 0}px`).join(' ');
+    const rtl = ui.rtl;
     return html`
-      <div class="scroller" part="scroller" @scroll=${this.onScroll}>
+      <div
+        class="scroller"
+        part="scroller"
+        dir=${this.layoutDirection ?? nothing}
+        style=${cssomStyle({
+          '--war-grid-row-height': `${ui.baseRowHeight}px`,
+          '--war-grid-cell-padding': density
+            ? `${density.cellPadding}px`
+            : undefined,
+          '--_target': density ? `${density.target}px` : undefined,
+        })}
+        data-scrolled=${
+          ui.scrolledX && this.pinnedShadow !== false ? 'true' : nothing
+        }
+        @scroll=${this.onScroll}
+      >
         <div
           class="grid"
           part="grid"
           role="treegrid"
           aria-label=${this.label}
           aria-rowcount=${rows.length + 1}
-          aria-colcount=${cols.length}
+          aria-colcount=${leaves.length}
+          style=${cssomStyle({
+            '--_cols': template,
+            'inline-size': `${total}px`,
+          })}
           @click=${this.expansion.onClick}
           @dblclick=${this.expansion.onDblClick}
           @keydown=${this.expansion.onKeydown}
           @focusin=${this.expansion.onFocusIn}
         >
-          <div class="head" role="row" part="header-row">
-            ${cols.map(
-              (c) =>
-                html`<div class="hcell" role="columnheader" part="header-cell">
-                  ${c.header ?? c.field}
-                </div>`,
-            )}
-          </div>
+          ${this.renderHeader(leaves, widths)}
           <div
             role="presentation"
             data-top
-            style=${cssomStyle({ 'block-size': `${first * this.rowHeight}px` })}
+            style=${cssomStyle({ 'block-size': `${heights.offset(first)}px` })}
           ></div>
           ${repeat(
             shown,
             (r) => r.key,
-            (r, i) => this.renderRow(r, cols, first + i + 2),
+            (r, i) => this.renderRow(r, leaves, widths, first + i + 2),
           )}
           <div
             role="presentation"
             style=${cssomStyle({
-              'block-size': `${Math.max(0, rows.length - last) * this.rowHeight}px`,
+              'block-size': `${Math.max(0, heights.total - heights.offset(last))}px`,
             })}
           ></div>
           ${
@@ -652,9 +772,281 @@ export class WarTreeGrid extends WarElement {
                 </div>`
               : nothing
           }
+          ${this.showFooter ? this.renderFooter(leaves, widths, rows) : nothing}
         </div>
+        ${ui.chooserOpen ? this.renderChooser() : nothing}
       </div>
     `;
+    void rtl;
+  }
+
+  private pinStyle(
+    leaves: readonly TreeLeaf[],
+    widths: Map<string, number>,
+    index: number,
+  ): { cls: string; style: Record<string, string> } {
+    const cols = this.colsUi.cols;
+    const side = cols.pinOf(leaves[index]!.id);
+    if (!side) return { cls: '', style: {} };
+    let offset = 0;
+    const range =
+      side === 'left'
+        ? leaves.slice(0, index)
+        : leaves.slice(index + 1).reverse();
+    for (const l of range)
+      if (cols.pinOf(l.id) === side) offset += widths.get(l.id) ?? 0;
+    const edge =
+      side === 'left'
+        ? cols.pinOf(leaves[index + 1]?.id ?? '') !== 'left'
+        : cols.pinOf(leaves[index - 1]?.id ?? '') !== 'right';
+    return {
+      cls: `pinned pinned-${side}${edge ? ' pinned-edge' : ''}`,
+      style: {
+        [side === 'left' ? 'inset-inline-start' : 'inset-inline-end']:
+          `${offset}px`,
+      },
+    };
+  }
+
+  private renderHeader(
+    leaves: readonly TreeLeaf[],
+    widths: Map<string, number>,
+  ): TemplateResult {
+    const ui = this.colsUi;
+    const { cells, depth } = ui.cols.groupCells(widths);
+    const rowsCount = depth + 1;
+    const headH = this.headerRowHeight;
+    const rowStyle = cssomStyle({
+      '--_head-h': typeof headH === 'number' ? `${headH}px` : undefined,
+    });
+    const rowsOut: TemplateResult[] = [];
+    for (let r = 0; r < rowsCount; r++) {
+      const groups = cells.filter((c) => c.depth === r);
+      const own = leaves
+        .map((l, i) => ({ l, i }))
+        .filter(({ l }) => l.path.length === r);
+      rowsOut.push(
+        html`<div
+          class="hrow"
+          role="row"
+          aria-rowindex=${r + 1}
+          style=${rowStyle}
+        >
+          ${groups.map((g) => this.renderGroupCell(g, r))}
+          ${own.map(({ l, i }) =>
+            this.renderHeaderCell(l, i, leaves, widths, r, rowsCount),
+          )}
+        </div>`,
+      );
+    }
+    return html`<div
+      class="head ${headH === 'auto' ? 'auto' : ''}"
+      role="rowgroup"
+      part="header"
+      @pointerdown=${ui.onPointerDown}
+      @pointermove=${ui.onPointerMove}
+      @pointerup=${ui.onPointerUp}
+      @keydown=${ui.onKeyDown}
+      @dblclick=${ui.onDblClick}
+    >
+      ${rowsOut}
+    </div>`;
+  }
+
+  private renderGroupCell(
+    g: ReturnType<TreeColumns['groupCells']>['cells'][number],
+    row: number,
+  ): TemplateResult {
+    const ui = this.colsUi;
+    const collapsed = ui.cols.collapsed.has(g.id);
+    return html`<div
+      class="hcell group ${g.def.headerClass ?? ''}"
+      role="columnheader"
+      data-col=${g.id}
+      data-group
+      tabindex="0"
+      aria-colspan=${g.span}
+      aria-expanded=${g.def.collapsible ? String(!collapsed) : nothing}
+      style=${cssomStyle({
+        'grid-column': `${g.start + 1} / span ${g.span}`,
+        'grid-row': String(row + 1),
+      })}
+    >
+      <span class="label">${g.def.header ?? g.id}</span>
+      ${
+        g.def.collapsible
+          ? html`<button
+              type="button"
+              class="group-toggle"
+              data-group-toggle=${g.id}
+              aria-label=${collapsed ? 'Expand group' : 'Collapse group'}
+              @click=${() => ui.cols.toggleGroup(g.id)}
+            >
+              ${collapsed ? '+' : '-'}
+            </button>`
+          : nothing
+      }
+    </div>`;
+  }
+
+  private renderHeaderCell(
+    leaf: TreeLeaf,
+    index: number,
+    leaves: readonly TreeLeaf[],
+    widths: Map<string, number>,
+    row: number,
+    rows: number,
+  ): TemplateResult {
+    const ui = this.colsUi;
+    const def = ui.cols.resolved(leaf.def);
+    const pin = this.pinStyle(leaves, widths, index);
+    let content: unknown = def.header ?? leaf.id;
+    if (def.headerTemplate) {
+      try {
+        content = def.headerTemplate({
+          column: leaf.def,
+          sort: this.sortModel.find(
+            (s) => (s as { colId?: string }).colId === leaf.id,
+          ),
+          filter: this.filterModel,
+          groupPath: leaf.path,
+        });
+      } catch (error) {
+        devWarn(
+          'war-tree-grid',
+          `header template of "${leaf.id}" threw: ${String(error)}`,
+          true,
+        );
+        content = def.header ?? leaf.id;
+      }
+    }
+    const width = widths.get(leaf.id) ?? 0;
+    const target = ui.dropTarget === leaf.id;
+    return html`<div
+      class="hcell ${pin.cls} ${def.headerClass ?? ''} ${target ? 'drop' : ''}"
+      role="columnheader"
+      part="header-cell"
+      data-col=${leaf.id}
+      data-align=${ui.cols.alignOf(leaf.def)}
+      tabindex="0"
+      title=${def.headerTooltip ?? nothing}
+      aria-colindex=${index + 1}
+      style=${cssomStyle({
+        'grid-column': String(index + 1),
+        'grid-row': `${row + 1} / span ${rows - row}`,
+        ...pin.style,
+      })}
+    >
+      <span class="label">${content}</span>
+      ${
+        def.resizable !== false && this.resizable !== false
+          ? html`<span
+              class="resize"
+              role="separator"
+              aria-orientation="vertical"
+              aria-label=${`Resize ${def.header ?? leaf.id}`}
+              aria-valuenow=${Math.round(width)}
+              aria-valuemin=${ui.cols.minOf(def)}
+              tabindex="0"
+              data-resize=${leaf.id}
+            ></span>`
+          : nothing
+      }
+    </div>`;
+  }
+
+  private renderFooter(
+    leaves: readonly TreeLeaf[],
+    widths: Map<string, number>,
+    rows: TreeRow[],
+  ): TemplateResult {
+    const ui = this.colsUi;
+    const data = ui.footerRows(rows);
+    const count = Math.max(
+      1,
+      ...leaves.map((l) =>
+        Array.isArray(l.def.aggregate) ? l.def.aggregate.length : 1,
+      ),
+    );
+    return html`${Array.from(
+      { length: count },
+      (_, r) =>
+        html`<div class="foot" role="row" part="footer">
+          ${leaves.map((l, i) => {
+            const pin = this.pinStyle(leaves, widths, i);
+            const values = (
+              Array.isArray(l.def.aggregate)
+                ? l.def.aggregate
+                : [l.def.aggregate]
+            ).map((_a, k) => ui.cols.aggregateOf(l.def, data, k));
+            const value = values[r];
+            const content = l.def.footerTemplate
+              ? l.def.footerTemplate({ column: l.def, values, rows: data })
+              : value === undefined
+                ? ''
+                : ui.cols.text({ ...l.def, valueGetter: () => value }, {});
+            return html`<div
+              class="fcell ${pin.cls}"
+              role="gridcell"
+              data-col=${l.id}
+              data-align=${ui.cols.alignOf(l.def)}
+              style=${cssomStyle(pin.style)}
+            >
+              ${content}
+            </div>`;
+          })}
+        </div>`,
+    )}`;
+  }
+
+  private renderChooser(): TemplateResult {
+    const ui = this.colsUi;
+    const opts = this.columnChooser ?? {};
+    const items = ui.cols.chooserItems(ui.chooserQuery);
+    return html`<div
+      class="chooser"
+      role="dialog"
+      aria-label="Columns"
+      data-position=${opts.position ?? 'right'}
+    >
+      ${
+        opts.searchable
+          ? html`<input
+              type="search"
+              class="chooser-search"
+              aria-label="Search columns"
+              .value=${ui.chooserQuery}
+              @input=${(e: Event) => {
+                ui.chooserQuery = (e.target as HTMLInputElement).value;
+                this.requestUpdate();
+              }}
+            />`
+          : nothing
+      }
+      <ul>
+        ${items.map(
+          (item) =>
+            html`<li data-depth=${item.depth}>
+              <label>
+                <input
+                  type="checkbox"
+                  data-chooser=${item.id}
+                  .checked=${item.state === 'all'}
+                  .indeterminate=${item.state === 'some'}
+                  @change=${(e: Event) => {
+                    const ok = ui.cols.setVisible(
+                      item.id,
+                      (e.target as HTMLInputElement).checked,
+                    );
+                    if (!ok) this.requestUpdate();
+                  }}
+                />
+                ${item.label}${item.byGroup ? ' (hidden by group)' : ''}
+              </label>
+            </li>`,
+        )}
+      </ul>
+    </div>`;
   }
 
   private rangeTimers = new Map<string, ReturnType<typeof setTimeout>>();
@@ -697,24 +1089,34 @@ export class WarTreeGrid extends WarElement {
   }
 
   private onScroll = (event: Event) => {
-    this.bodyScroll = (event.target as HTMLElement).scrollTop;
+    const el = event.target as HTMLElement;
+    this.bodyScroll = el.scrollTop;
+    this.colsUi.onScrollX(el.scrollLeft);
     this.requestUpdate();
   };
 
   protected renderRow(
     row: TreeRow,
-    cols: readonly TreeColumn[],
+    leaves: readonly TreeLeaf[],
+    widths: Map<string, number>,
     index: number,
   ): TemplateResult {
     const node = row.node;
     const s = nodeState(node);
+    const ui = this.colsUi;
     const levelVars = cssomStyle({
       '--_level': String(row.level - 1),
       ...(this.indentSize !== undefined
         ? { '--_indent': `${this.indentSize}px` }
         : {}),
     });
-    if (row.kind !== 'node') return this.renderNotice(row, levelVars, index);
+    const height = ui.heightOf(row, index - 2);
+    const heightStyle: Record<string, string> =
+      this.rowHeightMode === 'auto'
+        ? { 'min-block-size': `${height}px` }
+        : { 'block-size': `${height}px` };
+    if (row.kind !== 'node')
+      return this.renderNotice(row, levelVars, index, heightStyle);
     const expandable = this.model.isExpandable(node);
     const open = this.model.isExpanded(node.id);
     const cls = [
@@ -731,6 +1133,73 @@ export class WarTreeGrid extends WarElement {
       .filter(Boolean)
       .join(' ');
     const duration = this.expandAnimation?.duration ?? 200;
+    const spans = ui.spanMap(s.row, leaves);
+    const treeId = this.treeField;
+    const cells: TemplateResult[] = [];
+    for (let i = 0; i < leaves.length; i++) {
+      const leaf = leaves[i]!;
+      const def = ui.cols.resolved(leaf.def);
+      const span = spans.get(i) ?? 1;
+      const pin = this.pinStyle(leaves, widths, i);
+      const value = ui.cols.valueOf(leaf.def, s.row);
+      const ctx = {
+        row: s.row,
+        value,
+        level: row.level - 1,
+        isExpanded: open,
+        hasChildren: expandable,
+        column: leaf.def,
+      };
+      const extra =
+        typeof def.cellClass === 'function'
+          ? def.cellClass(ctx)
+          : (def.cellClass ?? '');
+      const isTree = leaf.id === treeId;
+      const content = def.cellTemplate
+        ? def.cellTemplate(ctx)
+        : def.type === 'boolean'
+          ? html`<span
+              class="bool"
+              role="img"
+              aria-label=${value ? 'Yes' : 'No'}
+              data-value=${String(!!value)}
+              >${value ? '✓' : '✗'}</span
+            >`
+          : ui.cols.text(leaf.def, s.row);
+      cells.push(
+        html`<div
+          class="cell ${isTree ? 'tree-cell' : ''} ${pin.cls} ${extra} ${
+            def.wrapText ? 'wrap' : ''
+          }"
+          role="gridcell"
+          part="cell"
+          data-field=${leaf.id}
+          data-align=${ui.cols.alignOf(leaf.def)}
+          tabindex=${this.expansion.cellTabIndex(node.id, leaf.id)}
+          style=${cssomStyle({
+            ...(span > 1 ? { 'grid-column': `${i + 1} / span ${span}` } : {}),
+            ...pin.style,
+            ...(isTree ? { '--_level': String(row.level - 1) } : {}),
+            ...(isTree && this.indentSize !== undefined
+              ? { '--_indent': `${this.indentSize}px` }
+              : {}),
+          })}
+        >
+          ${
+            isTree
+              ? html`${this.expansion.renderLead(row)}${this.expansion.renderToggle(
+                    node,
+                    expandable,
+                    open,
+                    s.loadState,
+                  )}<span class="label">${content}</span>`
+              : content
+          }
+        </div>`,
+      );
+      i += span - 1;
+    }
+    void levelVars;
     return html`<div
       class=${cls}
       part="row"
@@ -739,6 +1208,7 @@ export class WarTreeGrid extends WarElement {
       style=${cssomStyle({
         '--_enter-dur': this.expandAnimation ? `${duration}ms` : undefined,
         '--_enter-ease': this.expandAnimation?.easing,
+        ...heightStyle,
       })}
       tabindex=${this.expansion.tabIndexFor(node.id)}
       aria-level=${row.level}
@@ -749,30 +1219,7 @@ export class WarTreeGrid extends WarElement {
       aria-busy=${s.loadState === 'loading' ? 'true' : nothing}
       aria-label=${s.filler ? this.fillerLabel(node) : nothing}
     >
-      ${cols.map((c) =>
-        c.field === this.treeField
-          ? html`<div
-              class="cell tree-cell ${c.pinned ? 'pinned' : ''}"
-              role="gridcell"
-              part="cell"
-              data-field=${c.field}
-              tabindex=${this.expansion.cellTabIndex(node.id, c.field)}
-              style=${levelVars}
-            >
-              ${this.expansion.renderLead(row)}
-              ${this.expansion.renderToggle(node, expandable, open, s.loadState)}
-              <span class="label">${this.cellText(s.row, c.field)}</span>
-            </div>`
-          : html`<div
-              class="cell ${c.pinned ? 'pinned' : ''}"
-              role="gridcell"
-              part="cell"
-              data-field=${c.field}
-              tabindex=${this.expansion.cellTabIndex(node.id, c.field)}
-            >
-              ${this.cellText(s.row, c.field)}
-            </div>`,
-      )}
+      ${cells}
     </div>`;
   }
 
@@ -785,7 +1232,9 @@ export class WarTreeGrid extends WarElement {
     row: TreeRow,
     levelVars: ReturnType<typeof cssomStyle>,
     index: number,
+    heightStyle: Record<string, string>,
   ): TemplateResult {
+    void heightStyle;
     const id = row.node.id;
     const base = html`<div
       class="row notice-row war-tree-level-${row.level - 1}"
@@ -855,7 +1304,10 @@ export class WarTreeGrid extends WarElement {
 
 // eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging
 export interface WarTreeGrid
-  extends Partial<Omit<TreeOptions, 'dataMode'>>, TreeExpansionProps {
+  extends
+    Partial<Omit<TreeOptions, 'dataMode'>>,
+    TreeExpansionProps,
+    TreeColumnProps {
   dataMode?: TreeOptions['dataMode'];
   beforeRowExpand?: (detail: unknown) => unknown;
   beforeRowCollapse?: (detail: unknown) => unknown;

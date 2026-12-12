@@ -12,7 +12,7 @@ type NativeElement = HTMLElement & {
   dataSource?: unknown;
   columns?: readonly TreeColumn[] | undefined;
   treeColumn?: string | undefined;
-  rowHeight?: number;
+  rowHeight?: number | undefined;
   viewportRows?: number;
   indentSize?: number | undefined;
   label?: string;
@@ -35,7 +35,7 @@ export const WarTreeGrid = defineComponent({
       type: null as unknown as PropType<readonly TreeColumn[] | undefined>,
     },
     treeColumn: { type: null as unknown as PropType<string | undefined> },
-    rowHeight: Number,
+    rowHeight: { type: null as unknown as PropType<number | undefined> },
     viewportRows: Number,
     indentSize: { type: null as unknown as PropType<number | undefined> },
     label: String,

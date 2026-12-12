@@ -14,7 +14,7 @@ type NativeElement = HTMLElement & {
   dataSource?: unknown;
   columns?: readonly TreeColumn[] | undefined;
   treeColumn?: string | undefined;
-  rowHeight?: number;
+  rowHeight?: number | undefined;
   viewportRows?: number;
   indentSize?: number | undefined;
   label?: string;
@@ -60,7 +60,7 @@ export interface WarTreeGridProps extends Omit<
   dataSource?: unknown;
   columns?: readonly TreeColumn[] | undefined;
   treeColumn?: string | undefined;
-  rowHeight?: number;
+  rowHeight?: number | undefined;
   viewportRows?: number;
   indentSize?: number | undefined;
   label?: string;

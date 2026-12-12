@@ -6,7 +6,7 @@ import {
   type TemplateResult,
 } from 'lit';
 import { devWarn } from '../../base/dev-warn.js';
-import type { TreeColumn, WarTreeGrid } from './war-tree-grid.js';
+import type { WarTreeGrid } from './war-tree-grid.js';
 import {
   nodeState,
   type TreeExpandSource,
@@ -199,22 +199,26 @@ export class TreeExpansion {
 
   /** The column that draws indentation and the toggle. */
   treeField(
-    shown: readonly TreeColumn[],
-    all: readonly TreeColumn[] | undefined,
+    shown: readonly string[],
+    all: readonly string[],
+    wanted?: string,
   ): string {
-    const wanted = this.grid.treeColumn;
-    if (!wanted) return shown[0]?.field ?? 'name';
-    if (shown.some((c) => c.field === wanted) || !all?.length) return wanted;
+    if (!wanted || !all.includes(wanted)) return shown[0] ?? '';
+    if (shown.includes(wanted)) return wanted;
     if (this.grid.treeColumnFallback === 'none') {
-      devWarn(
-        'war-tree-grid',
-        `tree column "${wanted}" is hidden; no tree is drawn.`,
-        true,
-      );
+      if (!this.warnedHidden) {
+        this.warnedHidden = true;
+        devWarn(
+          'war-tree-grid',
+          `tree column "${wanted}" is hidden; no tree is drawn.`,
+          true,
+        );
+      }
       return '';
     }
-    return shown[0]?.field ?? wanted;
+    return shown[0] ?? '';
   }
+  private warnedHidden = false;
 
   // ----------------------------------------------------------- persistence
 
