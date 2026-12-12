@@ -98,6 +98,50 @@ export const treeSpecsA12: Record<string, TreeSpec> = {
   'TREE-A12-F03': [
     'Locale-aware number formatting',
     "All cells and aggregates reformat immediately. INR shows Indian digit grouping and JPY shows zero decimals. Edited input such as '1.234,5' in de-DE is stored as 1234.5.",
+    {
+      data: treeOrg.map((r) => ({ ...r, share: 0.2 })),
+      props: {
+        defaultExpandDepth: 1,
+        columns: [{ field: 'name' }, { field: 'id' }],
+        locale: 'de-DE',
+        editMode: 'cell',
+        columns: [
+          { field: 'name' },
+          {
+            field: 'salary',
+            type: 'currency',
+            currency: 'EUR',
+            editable: true,
+            aggregate: 'sum',
+          },
+          {
+            field: 'share',
+            type: 'number',
+            numberFormat: { style: 'percent' },
+          },
+        ],
+      },
+      actions: {
+        'de-DE': (el) => {
+          el.setLocale('de-DE');
+        },
+        'en-IN': (el) => {
+          el.setLocale('en-IN');
+        },
+        'ar-EG': (el) => {
+          el.setLocale('ar-EG');
+        },
+        'Compact notation': (el) => {
+          el.columns = el.columns.map((c) =>
+            c.field === 'salary'
+              ? { ...c, numberFormat: { notation: 'compact' } }
+              : c,
+          );
+        },
+      },
+      events: [],
+      state: (el) => JSON.stringify({ locale: el.locale }),
+    },
   ],
   'TREE-A12-F04': [
     'Locale-aware date and time formatting with time zones',

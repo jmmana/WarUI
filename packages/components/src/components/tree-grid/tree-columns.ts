@@ -3,6 +3,7 @@
  * pinning, groups, visibility, state and row heights. Pure TypeScript; the
  * element draws what this class computes.
  */
+import { treeFormatNumber, type TreeNumberFormat } from './tree-intl.js';
 import type { TemplateResult } from 'lit';
 import { treeRead, treeStr, type TreeNode } from './tree-model.js';
 import type { TreeFilterDefinition } from './tree-query.js';
@@ -41,6 +42,8 @@ export interface TreeColumnDef {
   readonly header?: string;
   readonly type?: TreeColumnTypeName;
   readonly format?: (value: unknown, row: unknown) => string;
+  readonly valueFormatter?: (value: unknown, row: unknown) => string;
+  readonly numberFormat?: TreeNumberFormat;
   readonly align?: 'start' | 'center' | 'end';
   readonly valueGetter?: (row: unknown) => unknown;
   readonly width?: number;
@@ -564,18 +567,20 @@ export class TreeColumns {
     const r = this.resolved(def);
     const value = this.valueOf(def, row);
     if (r.format) return r.format(value, row);
+    if (r.valueFormatter) return r.valueFormatter(value, row);
     if (value === null || value === undefined) return '';
     switch (r.baseType) {
       case 'number':
         return typeof value === 'number'
-          ? new Intl.NumberFormat(this.locale).format(value)
+          ? treeFormatNumber(value, this.locale, r.numberFormat)
           : treeStr(value);
       case 'currency':
         return typeof value === 'number'
-          ? new Intl.NumberFormat(this.locale, {
+          ? treeFormatNumber(value, this.locale, {
               style: 'currency',
               currency: r.currency ?? 'USD',
-            }).format(value)
+              ...r.numberFormat,
+            })
           : treeStr(value);
       case 'date': {
         const d =

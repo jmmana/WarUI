@@ -136,3 +136,55 @@ test('TREE-A12-F02 rapid switching settles on the last locale', async () => {
   expect(el.locale).toBe('en-US');
   expect(treeRow(el, 'a2')).toBeTruthy();
 });
+
+// ------------------------------------------------------------------ A12-F03
+const money = () => [
+  { id: 'p', name: 'P', budget: 1234.5, share: 0.25, children: [{ id: 'p1', name: 'P1', budget: 1000, share: 0.1 }, { id: 'p2', name: 'P2', budget: 234.5, share: 0.15 }] },
+  { id: 'q', name: 'Q', budget: null, share: Number.NaN },
+];
+const moneyCols = (extra: Record<string, unknown> = {}) => [
+  { field: 'name' },
+  { field: 'budget', type: 'currency', currency: 'EUR', editable: true, aggregate: 'sum', ...extra },
+  { field: 'share', type: 'number', numberFormat: { style: 'percent' } },
+];
+test('TREE-A12-F03 numbers follow the locale, aggregates use the same options', async () => {
+  const el = await grid({ columns: moneyCols(), locale: 'de-DE' }, money());
+  const c = cellEl(el, 'p1', 'budget').textContent!.replace(/\s/g, ' ').trim();
+  expect(c).toBe(new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(1000).replace(/\s/g, ' '));
+  const agg = cellEl(el, 'p', 'budget').textContent!;
+  expect(agg).toContain('1.234,50');
+  expect(cellEl(el, 'p', 'share').textContent).toContain('25');
+  el.locale = 'ja-JP';
+  el.columns = moneyCols({ numberFormat: { currency: 'JPY' }, currency: 'JPY' });
+  await settle(el);
+  expect(cellEl(el, 'p1', 'budget').textContent).toMatch(/1,000/);
+});
+test('TREE-A12-F03 INR grouping, native digits and empty cells', async () => {
+  const el = await grid(
+    { columns: [{ field: 'name' }, { field: 'budget', type: 'number', numberFormat: { maximumFractionDigits: 0 } }], locale: 'en-IN' },
+    [{ id: 'x', name: 'X', budget: 1234567 }, { id: 'y', name: 'Y', budget: Number.NaN }, { id: 'z', name: 'Z', budget: null }],
+  );
+  expect(cellEl(el, 'x', 'budget').textContent).toContain('12,34,567');
+  el.locale = 'ar-EG';
+  await settle(el);
+  expect(cellEl(el, 'x', 'budget').textContent).toMatch(/[٠-٩]/);
+  expect(cellEl(el, 'y', 'budget').textContent!.trim()).toBe('');
+  expect(cellEl(el, 'z', 'budget').textContent!.trim()).toBe('');
+  expect(cellEl(el, 'y', 'budget').textContent).not.toContain('NaN');
+});
+test('TREE-A12-F03 localized input parses back and ambiguity is rejected', async () => {
+  const { treeParseNumber } = await import('./tree-intl.js');
+  expect(treeParseNumber('1.234,5', 'de-DE')).toBe(1234.5);
+  expect(treeParseNumber('1.5', 'de-DE')).toBeUndefined();
+  expect(treeParseNumber('1,234.5', 'en-US')).toBe(1234.5);
+  expect(treeParseNumber('-12,5', 'fr-FR')).toBe(-12.5);
+  expect(treeParseNumber('١٢٣٫٥', 'ar-EG')).toBe(123.5);
+  expect(treeParseNumber('1,2,3', 'en-US')).toBeUndefined();
+  expect(treeParseNumber('', 'en-US')).toBeNull();
+  const el = await grid({ columns: moneyCols(), locale: 'de-DE' }, money());
+  const ok = (el as any).editUi.parse('p1', 'budget', '1.234,5');
+  expect(ok.value).toBe(1234.5);
+  const bad = (el as any).editUi.parse('p1', 'budget', '1.5');
+  expect(bad.error).toBeTruthy();
+  expect(el.getModel?.() ?? true).toBeTruthy();
+});

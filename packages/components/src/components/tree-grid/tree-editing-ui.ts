@@ -1,3 +1,4 @@
+import { treeParseNumber } from './tree-intl.js';
 import { html, nothing, type TemplateResult } from 'lit';
 import type { WarTreeGrid } from './war-tree-grid.js';
 import { nodeState, treeStr, type TreeNode } from './tree-model.js';
@@ -284,7 +285,7 @@ export class TreeEditingUi {
     }
     const kind = this.editorKind(col);
     const par = this.params(def);
-    if (kind === 'number') return this.parseNumber(raw, par);
+    if (kind === 'number') return this.parseNumber(raw, par, def);
     if (kind === 'date') return this.parseDate(raw, par);
     if (kind === 'checkbox') return { value: raw === true || raw === 'true' };
     if (kind === 'select') {
@@ -294,13 +295,22 @@ export class TreeEditingUi {
     }
     return { value: raw === undefined || raw === null ? '' : raw };
   }
-  parseNumber(raw: unknown, par: Params): Parse {
+  parseNumber(raw: unknown, par: Params, def?: TreeColumnDef): Parse {
     if (typeof raw === 'number')
       return Number.isNaN(raw) ? { error: 'Enter a number' } : { value: raw };
     const text = treeStr(raw ?? '').trim();
     if (text === '') return { value: null };
-    const n = Number(text.replace(/[,\s]/g, ''));
-    if (!Number.isFinite(n)) return { error: 'Enter a number' };
+    const loc =
+      (def as { numberFormat?: { locale?: string } } | undefined)?.numberFormat
+        ?.locale ?? this.grid.intl.locale;
+    const localized =
+      loc.split('-')[0] !== 'en' ||
+      !!(def as { numberFormat?: unknown } | undefined)?.numberFormat;
+    const n = localized
+      ? treeParseNumber(text, loc)
+      : Number(text.replace(/[,\s]/g, ''));
+    if (n === undefined || n === null || !Number.isFinite(n))
+      return { error: this.grid.getMessage('invalidNumber') };
     let v = n;
     const lo = par.min;
     const hi = par.max;
