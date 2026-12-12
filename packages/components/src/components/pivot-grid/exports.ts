@@ -145,3 +145,52 @@ export type {
   WarPivotGridServerCapabilities,
   WarPivotGridServerQuery,
 } from './war-pivot-grid.js';
+export type {
+  WarPivotGridCellContext,
+  WarPivotGridCellKind,
+  WarPivotGridEmptyDisplay,
+  WarPivotGridFormatOverride,
+  WarPivotGridNumberFormat,
+} from './pivot-format.js';
+export type {
+  WarPivotGridColorAnchor,
+  WarPivotGridColorScaleRule,
+  WarPivotGridConditionalRule,
+  WarPivotGridDataBarRule,
+  WarPivotGridIconBand,
+  WarPivotGridIconDefinition,
+  WarPivotGridIconSetRule,
+  WarPivotGridRuleCell,
+  WarPivotGridRuleOperator,
+  WarPivotGridRuleScope,
+  WarPivotGridRuleStatus,
+  WarPivotGridRuleStyle,
+  WarPivotGridStylePreset,
+  WarPivotGridThresholdRule,
+} from './pivot-rules.js';
+export { registerIconSet as registerPivotIconSet } from './pivot-rules.js';
+export type {
+  WarPivotGridRuleEditorLabels,
+  WarPivotGridRuleEditorOptions,
+  WarPivotGridRulesDiff,
+} from './pivot-rule-editor.js';
+export type {
+  WarPivotGridFormatPersistence,
+  WarPivotGridFormatState,
+  WarPivotGridFormatStateError,
+  WarPivotGridFormatStateResult,
+  WarPivotGridValueFormatState,
+} from './pivot-format-state.js';
+export { migrateFormatState as migratePivotFormatState } from './pivot-format-state.js';
+export type { WarPivotGridDateFormat } from './pivot-schema.js';
+export type {
+  WarPivotGridCellRenderContext,
+  WarPivotGridCellRenderer,
+  WarPivotGridConditionalA11y,
+  WarPivotGridCornerContext,
+  WarPivotGridExportOptions,
+  WarPivotGridExportReport,
+  WarPivotGridFormattingOptions,
+  WarPivotGridHeaderRenderer,
+  WarPivotGridSheetModel,
+} from './war-pivot-grid.js';

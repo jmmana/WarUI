@@ -3350,10 +3350,18 @@ export class WarPivotGrid extends WarElement {
     this.ruleDraft = {
       rules: this.conditionalRules.map((r) => ({ ...r })),
       before: this.conditionalRules,
-      opener: this.shadowRoot?.activeElement ?? document.activeElement,
+      opener: this.activeInside(),
     };
     this.ruleEditorFocus = true;
     this.requestUpdate();
+  }
+
+  private activeInside(): Element | null {
+    try {
+      return this.shadowRoot?.activeElement ?? document.activeElement;
+    } catch {
+      return null;
+    }
   }
 
   closeRuleEditor(): void {

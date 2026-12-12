@@ -53,7 +53,7 @@ const RULE_TYPES = new Set(['threshold', 'colorScale', 'dataBar', 'iconSet']);
 export function migrateFormatState(input: unknown): unknown {
   if (!input || typeof input !== 'object') return input;
   const s = { ...(input as Record<string, unknown>) };
-  const v = typeof s['version'] === 'number' ? (s['version']) : 0;
+  const v = typeof s['version'] === 'number' ? s['version'] : 0;
   if (v < 1) {
     if ('rules' in s && !('conditionalRules' in s)) {
       s['conditionalRules'] = s['rules'];
