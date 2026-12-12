@@ -842,4 +842,34 @@ describe('WarMonthYearPicker A02 — Range Selection', () => {
       end: null,
     });
   });
+
+  it('MONT-A02-F23 Span step (quarter/half-year snapping)', async () => {
+    const el = await makeRange({
+      spanStep: 3,
+      stepAnchorMonth: 1,
+      minSpan: 3,
+    });
+    // Picking Feb -> May snaps to Q1 start (Jan) .. Q2 end (Jun)
+    rangeCell(el, '2024-02')?.click();
+    await el.updateComplete;
+    rangeCell(el, '2024-05')?.click();
+    await el.updateComplete;
+    expect(el.getRangeValue()).toEqual({
+      start: { year: 2024, month: 1 },
+      end: { year: 2024, month: 6 },
+    });
+
+    // Anchor shifts step grid: stepAnchorMonth=4 -> April-June fiscal quarter
+    el.stepAnchorMonth = 4;
+    el.clearRange();
+    await el.updateComplete;
+    rangeCell(el, '2024-05')?.click();
+    await el.updateComplete;
+    rangeCell(el, '2024-05')?.click();
+    await el.updateComplete;
+    expect(el.getRangeValue()).toEqual({
+      start: { year: 2024, month: 4 },
+      end: { year: 2024, month: 6 },
+    });
+  });
 });
