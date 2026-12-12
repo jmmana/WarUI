@@ -75,6 +75,7 @@ export interface MdExtOptionMap {
   footnotes: { idPrefix: string; sectionLabel: string };
   definitionLists: { tight: boolean };
   abbreviations: { globals: Record<string, string> };
+  containers: { unknown: 'div' | 'paragraph' | 'strip' };
   tables: {
     alignmentMode: 'class' | 'attribute' | 'style';
     scrollable: boolean;
@@ -94,6 +95,7 @@ export const mdDefaultOptions: MdExtOptionMap = {
   footnotes: { idPrefix: '', sectionLabel: 'Footnotes' },
   definitionLists: { tight: true },
   abbreviations: { globals: {} },
+  containers: { unknown: 'div' },
   tables: { alignmentMode: 'class', scrollable: true, label: 'Table' },
 };
 
@@ -527,8 +529,19 @@ function parseBlocks(
       if (c && c[2]) {
         const body: string[] = [];
         let j = i + 1;
-        while (j < n && !new RegExp(`^${c[1]!}:*\\s*$`).test(lines[j]!))
-          body.push(lines[j++]!);
+        let fence = '';
+        while (j < n) {
+          const l = lines[j]!;
+          const f = /^ {0,3}(`{3,}|~{3,})/.exec(l);
+          if (fence) {
+            if (f && f[1]![0] === fence[0] && f[1]!.length >= fence.length)
+              fence = '';
+          } else if (f) fence = f[1]!;
+          else if (/^\s*(:{3,})\s*$/.test(l) && l.trim().length >= c[1]!.length)
+            break;
+          body.push(l);
+          j++;
+        }
         const closed = j < n;
         if (!closed)
           doc.diagnostics.push({

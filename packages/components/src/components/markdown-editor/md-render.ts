@@ -33,7 +33,28 @@ export interface MdOutlineEntry {
   children: MdOutlineEntry[];
 }
 
+export interface MdContainerPosition {
+  start: { line: number; column: number };
+  end: { line: number; column: number };
+}
+
+export interface MdContainerContext {
+  name: string;
+  args: string;
+  /** The rendered HTML of the container body. */
+  children: string;
+  node: Extract<MdBlock, { t: 'container' }>;
+  position: MdContainerPosition;
+}
+
+/** Returns the HTML of one container, or undefined to use the default markup. */
+export type MdContainerRenderer = (
+  ctx: MdContainerContext,
+) => string | undefined;
+
 export interface MdRenderOptions {
+  /** Renderers of registered container names. */
+  containers?: ReadonlyMap<string, MdContainerRenderer>;
   html?: MdHtmlPolicy;
   protocols?: readonly string[];
   linkRel?: string;
@@ -409,8 +430,29 @@ function blockHtml(b: MdBlock, ctx: Ctx, tight: boolean): string {
         )
         .join('')}</dl>`;
     }
-    case 'container':
-      return `<div class="container container-${mdEscape(b.name)}" data-container="${mdEscape(b.name)}"${at}>${b.title ? `<p class="container-title">${mdEscape(b.title)}</p>` : ''}${blocks(b.children, ctx, false)}</div>`;
+    case 'container': {
+      const children = blocks(b.children, ctx, false);
+      const custom = ctx.opts.containers?.get(b.name);
+      if (custom) {
+        const out = custom({
+          name: b.name,
+          args: b.title,
+          children,
+          node: b,
+          position: {
+            start: { line: b.line + 1, column: 1 },
+            end: { line: b.end, column: 1 },
+          },
+        });
+        if (out !== undefined) return out;
+      }
+      const mode = ctx.doc.dialect.options.containers.unknown;
+      if (mode === 'strip') return '';
+      if (mode === 'paragraph')
+        return `<p${at}>${mdEscape(`::: ${b.name}${b.title ? ` ${b.title}` : ''}`)}</p>\n${children}`;
+      const safe = b.name.toLowerCase().replace(/[^a-z0-9_-]/g, '');
+      return `<div class="war-container war-container--${safe}" data-container="${safe}"${at}>${children}</div>`;
+    }
     case 'footdef':
     case 'frontmatter':
       return '';

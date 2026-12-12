@@ -623,3 +623,72 @@ test('MARK-A02-F12 abbreviations wrap whole case-sensitive words outside code an
   expect(el.getHtml()).toContain('*[CSS]: Doc wins');
   expect(el.getAbbreviations()).toEqual({});
 });
+
+test('MARK-A02-F13 containers nest by colon count, run to the end when unclosed and use registered renderers', async () => {
+  const el = await mdMake({ dialect: 'extended' });
+  const r = (v: string): string => {
+    el.setValue(v);
+    return el.getHtml();
+  };
+  expect(r('::: note Title here\nbody\n:::')).toBe(
+    '<div class="war-container war-container--note" data-container="note"><p>body</p></div>',
+  );
+  const nested = r(':::: outer\n::: inner\nx\n:::\ny\n::::\nafter');
+  expect(nested).toContain(
+    'war-container--outer" data-container="outer"><div class="war-container war-container--inner"',
+  );
+  expect(nested).toContain('<p>y</p></div>\n<p>after</p>');
+  expect(r('::: open\nnever closed\n\nstill inside')).toBe(
+    '<div class="war-container war-container--open" data-container="open"><p>never closed</p>\n<p>still inside</p></div>',
+  );
+  expect(r('- item\n\n  ::: inner\n  text\n:::\nout')).toContain('</ul>');
+  expect(r('```\n::: note\n```')).toBe('<pre><code>::: note</code></pre>');
+  expect(r('::: note\n```\n:::\n```\n:::\nafter')).toContain(
+    '<pre><code>:::</code></pre>',
+  );
+  expect(r('::: Weird_Name\nx\n:::')).toContain('war-container--weird_name');
+  const deep =
+    Array.from({ length: 12 }, (_, i) => `${':'.repeat(15 - i)} d${i}`).join(
+      '\n',
+    ) +
+    '\ncore\n' +
+    Array.from({ length: 12 }, (_, i) => ':'.repeat(4 + i)).join('\n');
+  const depth = r(deep);
+  expect(depth.match(/war-container--d\d+"/g)).toHaveLength(12);
+  expect(depth).toContain('<p>core</p>');
+  const seen: Record<string, unknown>[] = [];
+  const off = el.registerContainer('card', (c) => {
+    seen.push({
+      name: c.name,
+      args: c.args,
+      children: c.children,
+      position: c.position,
+    });
+    return `<section class="card">${c.children}</section>`;
+  });
+  expect(r('x\n\n::: card big red\ninside\n:::')).toContain(
+    '<section class="card"><p>inside</p></section>',
+  );
+  expect(seen[0]).toMatchObject({
+    name: 'card',
+    args: 'big red',
+    children: '<p>inside</p>',
+  });
+  expect(seen[0]!['position']).toEqual({
+    start: { line: 3, column: 1 },
+    end: { line: 5, column: 1 },
+  });
+  off();
+  await el.updateComplete;
+  expect(el.getHtml()).toContain('war-container--card');
+  el.extensions = { containers: { unknown: 'strip' } };
+  await el.updateComplete;
+  expect(el.getHtml()).not.toContain('card');
+  el.extensions = { containers: { unknown: 'paragraph' } };
+  await el.updateComplete;
+  expect(el.getHtml()).toContain('<p>::: card big red</p>');
+  el.dialect = 'gfm';
+  el.extensions = undefined;
+  await el.updateComplete;
+  expect(el.getHtml()).toContain('<p>::: card big red');
+});

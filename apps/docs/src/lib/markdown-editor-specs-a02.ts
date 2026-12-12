@@ -315,4 +315,31 @@ export const markdownSpecsA02: Record<string, MarkdownSpec> = {
       },
     },
   ],
+  'MARK-A02-F13': [
+    'Custom Containers',
+    'Registered containers use their renderer and receive the name, the args and the child AST. Unknown containers follow the selected handling. Nesting resolves by fence length.',
+    {
+      value:
+        ':::: outer\n::: inner Args here\nNested content\n:::\nMore outer content\n::::\n\n::: card big\nRendered by a registered container.\n:::\n\n::: never-closed\nRuns to the end.\n',
+      props: { mode: 'split', dialect: 'extended' },
+      actions: {
+        'Register card': (e) => {
+          (e as unknown as { __off?: () => void }).__off = e.registerContainer(
+            'card',
+            (c: { children: string; args: string }) =>
+              `<section class="card" data-args="${c.args}">${c.children}</section>`,
+          );
+        },
+        'Unregister card': (e) => {
+          (e as unknown as { __off?: () => void }).__off?.();
+        },
+        'Unknown: strip': (e) => {
+          e.extensions = { containers: { unknown: 'strip' } };
+        },
+        'Unknown: div': (e) => {
+          e.extensions = { containers: { unknown: 'div' } };
+        },
+      },
+    },
+  ],
 };

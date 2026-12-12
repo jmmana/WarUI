@@ -50,7 +50,7 @@ test('gfm extensions and dialect toggles', () => {
   expect(r('see https://x.io/a.', 'commonmark')).not.toContain('<a');
   expect(r('t[^1]\n\n[^1]: note', 'extended')).toContain('footnotes');
   expect(r('::: warning Careful\nx\n:::', 'extended')).toContain(
-    'container-warning',
+    'war-container--warning',
   );
   expect(r('Term\n: Def', 'extended')).toContain('<dt>Term</dt><dd>Def</dd>');
 });

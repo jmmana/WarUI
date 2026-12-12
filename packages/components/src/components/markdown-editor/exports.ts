@@ -4,6 +4,7 @@ export {
   warMarkdownEditorModes,
   type WarMarkdownEditorChangeDetail,
   type WarMarkdownEditorChangeOrigin,
+  type WarMarkdownEditorContainerRenderer,
   type WarMarkdownEditorDialect,
   type WarMarkdownEditorDialectPreset,
   type WarMarkdownEditorExtensionName,

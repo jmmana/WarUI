@@ -35,6 +35,7 @@ import {
 import {
   mdOutline,
   mdRenderDoc,
+  type MdContainerRenderer,
   type MdHeading,
   type MdOutlineEntry,
   type MdRendered,
@@ -76,6 +77,7 @@ export interface WarMarkdownEditorResolvedDialect {
   options: MdExtOptionMap;
 }
 export type WarMarkdownEditorExtensions = MdExtensionConfig;
+export type WarMarkdownEditorContainerRenderer = MdContainerRenderer;
 export type WarMarkdownEditorHeadingNode = MdHeading;
 export type WarMarkdownEditorOutlineEntry = MdOutlineEntry;
 export type WarMarkdownEditorFootnote = MdRendered['footnotes'][number];
@@ -1755,6 +1757,7 @@ export class WarMarkdownEditor extends WarElement {
       slugify: this.slugify,
       linkRel: this.linkRel,
       allowlist: this.htmlAllowlist,
+      containers: this.#containers,
       report,
       protocols: [...new Set([...mdDefaultProtocols, ...schemes])],
     };
@@ -1766,7 +1769,7 @@ export class WarMarkdownEditor extends WarElement {
       this.#previewTextRendered = undefined;
       return;
     }
-    const key = `${this.#dialectKey()}|${this.htmlPolicy}|${JSON.stringify(this.htmlAllowlist ?? {})}|${this.sanitize}|${this.linkBase}|${this.linkTarget}|${this.linkRel}|${this.headingIds}|${this.headingIdPrefix}|${this.#slugKey()}|${this.dir}`;
+    const key = `${this.#dialectKey()}|${this.htmlPolicy}|${JSON.stringify(this.htmlAllowlist ?? {})}|${this.sanitize}|${this.linkBase}|${this.linkTarget}|${this.linkRel}|${this.headingIds}|${this.headingIdPrefix}|${this.#containerVersion}|${this.#slugKey()}|${this.dir}`;
     const text = this.text;
     const dirty =
       this.#previewTextRendered !== text ||
@@ -1819,7 +1822,7 @@ export class WarMarkdownEditor extends WarElement {
     if (this.dir === 'auto')
       for (const c of host.children) c.setAttribute('dir', 'auto');
     this.#previewTextRendered = text;
-    this.#previewKey = `${this.#dialectKey()}|${this.htmlPolicy}|${JSON.stringify(this.htmlAllowlist ?? {})}|${this.sanitize}|${this.linkBase}|${this.linkTarget}|${this.linkRel}|${this.headingIds}|${this.headingIdPrefix}|${this.#slugKey()}|${this.dir}`;
+    this.#previewKey = `${this.#dialectKey()}|${this.htmlPolicy}|${JSON.stringify(this.htmlAllowlist ?? {})}|${this.sanitize}|${this.linkBase}|${this.linkTarget}|${this.linkRel}|${this.headingIds}|${this.headingIdPrefix}|${this.#containerVersion}|${this.#slugKey()}|${this.dir}`;
     this.#setStale(false);
     const durationMs =
       typeof performance !== 'undefined' ? performance.now() - t0 : 0;
@@ -1959,6 +1962,26 @@ export class WarMarkdownEditor extends WarElement {
   /** The abbreviations in effect: the configured globals merged with the document's own definitions. */
   getAbbreviations(): Record<string, string> {
     return Object.fromEntries(this.parsed.abbrs);
+  }
+
+  #containers = new Map<string, MdContainerRenderer>();
+  #containerVersion = 0;
+
+  /**
+   * Registers a renderer for `::: name` containers. It receives { name, args, children, node, position }
+   * and returns trusted HTML, or undefined for the default markup. Returns a function that unregisters it.
+   */
+  registerContainer(name: string, renderer: MdContainerRenderer): () => void {
+    this.#containers.set(name, renderer);
+    this.#containerVersion++;
+    this.requestUpdate();
+    return () => {
+      if (this.#containers.get(name) === renderer) {
+        this.#containers.delete(name);
+        this.#containerVersion++;
+        this.requestUpdate();
+      }
+    };
   }
 
   /** Alias of getHTML(). */
