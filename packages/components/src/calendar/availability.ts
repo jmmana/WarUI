@@ -330,3 +330,22 @@ export function calendarBusinessWindows(hours: readonly CalendarBusinessHoursInp
   }
   return merged;
 }
+
+/** Non-working segments of a day: the complement of the working windows within `[0, 1440]`. */
+export function calendarNonWorkingSegments(windows: readonly CalendarMinuteWindow[], dayMinutes = 1440): CalendarMinuteWindow[] {
+  const out: [number, number][] = [];
+  let cursor = 0;
+  for (const [s, e] of [...windows].sort((a, b) => a[0] - b[0])) {
+    if (s > cursor) out.push([cursor, s]);
+    cursor = Math.max(cursor, e);
+  }
+  if (cursor < dayMinutes) out.push([cursor, dayMinutes]);
+  return out;
+}
+
+/** Whether a whole day is shaded: a weekend with `shadeWeekends`, or a day with no working windows. */
+export function calendarIsShadedDay(isoDate: string, windows: readonly CalendarMinuteWindow[], shadeWeekends: boolean, weekend: readonly number[] = [0, 6]): boolean {
+  const [y, m, d] = isoDate.split('-').map(Number) as [number, number, number];
+  if (shadeWeekends && weekend.includes(new Date(Date.UTC(y, m - 1, d)).getUTCDay())) return true;
+  return windows.length === 0;
+}

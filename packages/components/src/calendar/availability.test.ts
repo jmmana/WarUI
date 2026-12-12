@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calendarBusinessWindows, calendarRepeatedHourLabel, calendarResolveDstAmbiguity, calendarDstTransition, calendarResolveDstGap, calendarAxisOrder, calendarSwapZones, calendarZonePickerOptions, calendarFloatingInstant, calendarFloatingView, calendarWallToInstants, calendarEventZoneAria, calendarEventZoneView, calendarInstantToWall, calendarSetDisplayZone, calendarZoneAxisLabel, calendarZoneOffsetMinutes, calendarLeadingDays, calendarResolveWeekStart, calendarWeekdayOrder, calendarWeekRange } from './availability.js';
+import { calendarIsShadedDay, calendarNonWorkingSegments, calendarBusinessWindows, calendarRepeatedHourLabel, calendarResolveDstAmbiguity, calendarDstTransition, calendarResolveDstGap, calendarAxisOrder, calendarSwapZones, calendarZonePickerOptions, calendarFloatingInstant, calendarFloatingView, calendarWallToInstants, calendarEventZoneAria, calendarEventZoneView, calendarInstantToWall, calendarSetDisplayZone, calendarZoneAxisLabel, calendarZoneOffsetMinutes, calendarLeadingDays, calendarResolveWeekStart, calendarWeekdayOrder, calendarWeekRange } from './availability.js';
 
 describe('first day of the week (CALE-A14-F01)', () => {
   it('option overrides locale; unset uses the locale default', () => {
@@ -139,5 +139,18 @@ describe('global business hours (CALE-A14-F09)', () => {
   it('converts from the business zone to the display zone', () => {
     expect(calendarBusinessWindows(hours, '2024-06-03', 'America/New_York', 'Europe/London')).toEqual([[840, 1320]]);
     expect(calendarBusinessWindows(hours, '2024-06-03', 'Asia/Tokyo', 'UTC')).toEqual([[0, 480]]);
+  });
+});
+
+describe('non-working shading (CALE-A14-F10)', () => {
+  it('shades the complement of working windows', () => {
+    expect(calendarNonWorkingSegments([[540, 1020]])).toEqual([[0, 540], [1020, 1440]]);
+    expect(calendarNonWorkingSegments([[0, 1440]])).toEqual([]);
+    expect(calendarNonWorkingSegments([])).toEqual([[0, 1440]]);
+  });
+  it('shades weekend and closed days', () => {
+    expect(calendarIsShadedDay('2024-06-01', [[540, 1020]], true)).toBe(true);
+    expect(calendarIsShadedDay('2024-06-01', [[540, 1020]], false)).toBe(false);
+    expect(calendarIsShadedDay('2024-06-03', [], false)).toBe(true);
   });
 });
