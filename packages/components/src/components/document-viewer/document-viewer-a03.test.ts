@@ -371,12 +371,9 @@ test('DOCU-A03-F05 the document interpolate flag keeps an image smooth only whil
 
 test('DOCU-A03-F05 browsers without imageSmoothingQuality only get the on/off switch, and raster pages are flagged', async () => {
   const fake = fakeCanvas({ quality: false });
-  const el = await openPages(
-    [{ width: 10, height: 10, paint: () => undefined }],
-    {
-      imageSmoothingQuality: 'high',
-    },
-  );
+  await openPages([{ width: 10, height: 10, paint: () => undefined }], {
+    imageSmoothingQuality: 'high',
+  });
   expect(smoothingSet(fake.contexts[0]!, 'imageSmoothingQuality')).toEqual([]);
   expect(smoothingSet(fake.contexts[0]!, 'imageSmoothingEnabled')).toEqual([
     true,

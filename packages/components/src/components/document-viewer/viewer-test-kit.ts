@@ -240,19 +240,22 @@ export function fakeCanvas(options: { quality?: boolean } = {}): {
   const original = proto.getContext;
   proto.getContext = function (this: HTMLCanvasElement): FakeContext {
     const calls: FakeContext['calls'] = [];
-    const ctx: FakeContext = new Proxy({ calls } as FakeContext, {
-      get(target, key: string) {
-        if (key in target) return target[key];
-        return (...args: unknown[]) => calls.push([key, ...args]);
+    const ctx: FakeContext = new Proxy<FakeContext>(
+      { calls },
+      {
+        get(target, key: string) {
+          if (key in target) return target[key];
+          return (...args: unknown[]) => calls.push([key, ...args]);
+        },
+        has: (_target, key) =>
+          key !== 'imageSmoothingQuality' || options.quality !== false,
+        set(target, key: string, value: unknown) {
+          target[key] = value;
+          calls.push([`set:${key}`, value]);
+          return true;
+        },
       },
-      has: (_target, key) =>
-        key !== 'imageSmoothingQuality' || options.quality !== false,
-      set(target, key: string, value: unknown) {
-        target[key] = value;
-        calls.push([`set:${key}`, value]);
-        return true;
-      },
-    });
+    );
     contexts.push(ctx);
     return ctx;
   };
