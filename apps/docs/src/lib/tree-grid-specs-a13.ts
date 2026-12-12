@@ -421,6 +421,34 @@ export const treeSpecsA13: Record<string, TreeSpec> = {
   'TREE-A13-F11': [
     'Context Menu',
     'The menu items differ by node type. Shift+F10 or the Menu key opens the menu at the focused cell. Actions receive the node and column. Escape closes the menu and returns focus.',
+    {
+      data: treeGenerate(10, 3),
+      props: {
+        defaultExpandDepth: 1,
+        columns: [{ field: 'name' }, { field: 'id' }],
+        contextMenu: { items: ['expandSubtree', 'collapseSubtree', 'copy'] },
+        getContextMenuItems: (c) =>
+          c.node.children?.length
+            ? ['expandSubtree', { id: 'new', label: 'New file' }, 'copy']
+            : [{ id: 'open', label: 'Open' }],
+        suppressBrowserContextMenu: true,
+      },
+      actions: {
+        'Open menu on focused row via API': (el) => {
+          el.api.showContextMenu(
+            el.api.getFocusedNode()?.key ?? el.getRootNodes()[0].id,
+          );
+        },
+        'Close menu': (el) => {
+          el.api.hideContextMenu();
+        },
+        'Allow browser menu': (el) => {
+          el.suppressBrowserContextMenu = false;
+        },
+      },
+      events: ['war-context-menu-open', 'war-context-menu-close'],
+      state: (el) => JSON.stringify({ open: el.api.isContextMenuOpen() }),
+    },
   ],
   'TREE-A13-F12': [
     'Configurable Toolbar',

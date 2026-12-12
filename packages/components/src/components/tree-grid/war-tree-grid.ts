@@ -30,6 +30,7 @@ import {
   type TreeQueryProps,
 } from './tree-query.js';
 import { TreeApiState, type TreeApiProps } from './tree-api.js';
+import { TreeMenu, type TreeMenuProps } from './tree-menu.js';
 import { TREE_PARTS, TreeIntl, type TreeIntlProps } from './tree-intl.js';
 import { TreeQueryUi } from './tree-query-ui.js';
 import {
@@ -253,6 +254,7 @@ export class WarTreeGrid extends WarElement {
     ...TreeA11y.properties,
     ...TreeIntl.properties,
     ...TreeApiState.properties,
+    ...TreeMenu.properties,
     ...TreeIo.properties,
     ...TreeImport.properties,
     ...TreePrint.properties,
@@ -290,6 +292,7 @@ export class WarTreeGrid extends WarElement {
   readonly a11y: TreeA11y;
   readonly intl: TreeIntl;
   readonly apiState: TreeApiState;
+  readonly menu: TreeMenu;
   readonly io: TreeIo;
   readonly importer: TreeImport;
   readonly printer: TreePrint;
@@ -345,6 +348,7 @@ export class WarTreeGrid extends WarElement {
     this.a11y = new TreeA11y(this);
     this.intl = new TreeIntl(this);
     this.apiState = new TreeApiState(this);
+    this.menu = new TreeMenu(this);
     this.io = new TreeIo(this);
     this.importer = new TreeImport(this);
     this.printer = new TreePrint(this, this.io);
@@ -378,6 +382,7 @@ export class WarTreeGrid extends WarElement {
     this.a11y.sync(changed);
     this.intl.sync(changed);
     this.apiState.sync(changed);
+    this.menu.sync(changed);
     if (changed.has('dataSource')) this.subscribeSource();
     const serverMode = this.rowModel === 'server';
     if (serverMode) {
@@ -436,6 +441,7 @@ export class WarTreeGrid extends WarElement {
     this.io.dispose();
     this.a11y.dispose();
     this.apiState.dispose();
+    this.menu.dispose();
     this.viewState.dispose();
     this.sourceCancelled = true;
     this.unsubscribe?.();
@@ -1354,6 +1360,7 @@ export class WarTreeGrid extends WarElement {
   };
   private onGridKey = (event: KeyboardEvent): void => {
     if (
+      this.menu.onKeydown(event) ||
       this.a11y.onKeydown(event) ||
       this.rowx.onKeydown(event) ||
       this.scale.onKeydown(event) ||
@@ -1557,6 +1564,7 @@ export class WarTreeGrid extends WarElement {
     this.a11y.afterUpdate();
     this.intl.afterUpdate();
     this.apiState.afterUpdate();
+    this.menu.afterUpdate();
   }
 
   protected override render(): TemplateResult {
@@ -1635,15 +1643,25 @@ export class WarTreeGrid extends WarElement {
           }}
           @pointerover=${(e: PointerEvent) => this.rowx.onOver(e)}
           @pointerout=${(e: PointerEvent) => this.rowx.onOut(e)}
-          @pointerdown=${(e: PointerEvent) => this.dnd.onPointerDown(e)}
+          @pointerdown=${(e: PointerEvent) => {
+            this.menu.onPointerDown(e);
+            this.dnd.onPointerDown(e);
+          }}
           @pointermove=${(e: PointerEvent) => this.dnd.onPointerMove(e)}
-          @pointerup=${(e: PointerEvent) => this.dnd.onPointerUp(e)}
-          @pointercancel=${() => this.dnd.onPointerCancel()}
+          @pointerup=${(e: PointerEvent) => {
+            this.menu.cancelPress();
+            this.dnd.onPointerUp(e);
+          }}
+          @pointercancel=${() => {
+            this.menu.cancelPress();
+            this.dnd.onPointerCancel();
+          }}
           @dragover=${(e: DragEvent) => this.dnd.onDragOver(e)}
           @drop=${(e: DragEvent) => void this.dnd.onDrop(e)}
           @dragstart=${(e: DragEvent) => this.dnd.onDragStart(e)}
           @dragend=${(e: DragEvent) => this.dnd.onDragEnd(e)}
           @keydown=${this.onGridKey}
+          @contextmenu=${this.menu.onContextMenu}
           @focusin=${this.onGridFocus}
         >
           ${this.renderHeader(leaves, widths)}
@@ -1749,7 +1767,7 @@ export class WarTreeGrid extends WarElement {
         </div>
         ${this.rowx.renderTip()}${this.server.renderOverlay()}
         ${ui.chooserOpen ? this.renderChooser() : nothing}
-        ${this.queryUi.renderMenu(leaves, widths)}
+        ${this.queryUi.renderMenu(leaves, widths)}${this.menu.render()}
       </div>
       ${this.dnd.renderPreview()}${this.dnd.renderLive()}${this.editUi.renderBar()}${this.selection.renderSummary()}${this.selection.renderPager()}${this.queryUi.renderLive()}${this.selection.renderLive()}${this.rowx.renderLive()}${this.io.renderLive()}${this.a11y.renderLive()}${this.a11y.renderHelp()}
     `;
@@ -2603,6 +2621,7 @@ export interface WarTreeGrid
     TreeA11yProps,
     TreeIntlProps,
     TreeApiProps,
+    TreeMenuProps,
     TreeStateProps {
   importOptions?: TreeImportOptions;
   printOptions?: TreePrintOptions;

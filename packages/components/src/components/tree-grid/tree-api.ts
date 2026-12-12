@@ -242,6 +242,17 @@ export class TreeApi {
 
   // ---------------------------------------------------------------- editing
   /** Starts editing a cell; false when it is not editable. */
+  showContextMenu(key: string, columnId?: string, point?: { x: number; y: number }): Promise<boolean> {
+    return this.live('showContextMenu')
+      ? this.grid.menu.show(key, columnId, point)
+      : Promise.resolve(false);
+  }
+  hideContextMenu(): void {
+    this.grid.menu.close();
+  }
+  isContextMenuOpen(): boolean {
+    return this.grid.menu.isOpen;
+  }
   startEdit(key: string, columnId: string, initial?: string): boolean {
     if (!this.live('startEdit')) return false;
     if (this.g.editSwitchBehavior === 'cancel' && this.grid.edit.cell)
@@ -495,6 +506,8 @@ const doc = (
 
 /** The event catalogue: every name, payload, source, timing and cancellability. */
 export const TREE_EVENT_CATALOGUE: readonly TreeEventDoc[] = [
+  doc('context-menu-open', '{ key, columnId, items }', 'user|keyboard|api', 'after'),
+  doc('context-menu-close', '{ key }', 'user|keyboard|api', 'after'),
   doc('before-row-expand', '{ rowId, row, level, source }', 'user|keyboard|api', 'before', true),
   doc('row-expand', '{ rowId, row, level, source }', 'user|keyboard|api', 'after'),
   doc('before-row-collapse', '{ rowId, row, level, source }', 'user|keyboard|api', 'before', true),

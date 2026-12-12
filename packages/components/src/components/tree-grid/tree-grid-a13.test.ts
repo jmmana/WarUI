@@ -576,3 +576,119 @@ test('TREE-A13-F10 selection and edit-start are guarded; a hung guard times out;
   expect(order.slice(0, 2)).toEqual(['start1', 'end1']);
   warn.mockRestore();
 });
+
+// ------------------------------------------------------------------ A13-F11
+const menuEl = (el: any) => el.renderRoot.querySelector('.ctx-menu') as HTMLElement | null;
+const rightClick = async (el: any, key: string) => {
+  const c = rowEl(el, key).querySelector('.cell') as HTMLElement;
+  const ev = new MouseEvent('contextmenu', { bubbles: true, composed: true, cancelable: true, clientX: 5, clientY: 6 });
+  c.dispatchEvent(ev);
+  await treeDelay(5);
+  await el.updateComplete;
+  return ev;
+};
+const ids = (el: any) => [...menuEl(el)!.querySelectorAll('[role=menuitem]')].map((n) => (n as HTMLElement).dataset['id']);
+
+test('TREE-A13-F11 right-click opens a node-aware menu with built-in ids and prevents the browser menu', async () => {
+  const seen: any[] = [];
+  const el = await grid({
+    contextMenu: { items: ['expandSubtree', 'separator', 'copy'] },
+    getContextMenuItems: (c: any) => {
+      seen.push(c);
+      return c.key === 'a' ? ['expandSubtree', { id: 'new', label: 'New file' }] : ['copy'];
+    },
+  });
+  const ev = await rightClick(el, 'a');
+  expect(ev.defaultPrevented).toBe(true);
+  expect(menuEl(el)!.getAttribute('role')).toBe('menu');
+  expect(ids(el)).toEqual(['expandSubtree', 'new']);
+  expect(seen[0].key).toBe('a');
+  expect(seen[0].columnId).toBeTruthy();
+  el.api.hideContextMenu();
+  await el.updateComplete;
+  await rightClick(el, 'b');
+  expect(ids(el)).toEqual(['copy']);
+  el.suppressBrowserContextMenu = false;
+  await el.updateComplete;
+  const open = vi.fn();
+  el.onContextMenuOpen = open;
+  el.api.hideContextMenu();
+  await el.api.showContextMenu('a');
+  await el.updateComplete;
+  expect(open).toHaveBeenCalled();
+});
+test('TREE-A13-F11 keyboard opens the menu, arrows move, Enter runs the action, Escape returns focus', async () => {
+  const action = vi.fn();
+  const el = await grid({
+    contextMenu: true,
+    getContextMenuItems: () => [
+      { id: 'one', label: 'One', action },
+      { id: 'off', label: 'Off', disabled: true },
+      { id: 'two', label: 'Two', subMenu: [{ id: 'deep', label: 'Deep', action }] },
+    ],
+  });
+  el.api.focusNode('a');
+  await treeDelay(40);
+  const cell = rowEl(el, 'a').querySelector('.cell') as HTMLElement;
+  cell.focus();
+  cell.dispatchEvent(new KeyboardEvent('keydown', { key: 'F10', shiftKey: true, bubbles: true, composed: true, cancelable: true }));
+  await treeDelay(5);
+  await el.updateComplete;
+  const menu = menuEl(el)!;
+  expect(menu).toBeTruthy();
+  const items = [...menu.querySelectorAll('[role=menuitem]')];
+  expect(items[1]!.getAttribute('aria-disabled')).toBe('true');
+  const key = (k: string) => {
+    (el.renderRoot.activeElement ?? menu).dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, composed: true, cancelable: true }));
+    return el.updateComplete;
+  };
+  await key('ArrowDown');
+  expect((el.renderRoot.activeElement as HTMLElement).dataset['id']).toBe('two');
+  await key('ArrowRight');
+  expect(menu.querySelector('.ctx-sub')).toBeTruthy();
+  await key('Enter');
+  expect(action).toHaveBeenCalledTimes(1);
+  expect(action.mock.calls[0]![0].key).toBe('a');
+  expect(menuEl(el)).toBeNull();
+  await el.api.showContextMenu('a');
+  await el.updateComplete;
+  await key('Escape');
+  expect(menuEl(el)).toBeNull();
+});
+test('TREE-A13-F11 multi-selection scope, async loader, failure, removed row and long-press', async () => {
+  const action = vi.fn();
+  let resolve!: (v: any) => void;
+  const el = await grid({
+    selectionMode: 'multiple',
+    contextMenu: true,
+    getContextMenuItems: () => new Promise((r) => (resolve = r)),
+  });
+  el.api.selectNodes(['a', 'b']);
+  await el.updateComplete;
+  await rightClick(el, 'a');
+  expect(menuEl(el)!.getAttribute('aria-busy')).toBe('true');
+  resolve([{ id: 'x', label: 'X', action }]);
+  await treeDelay(5);
+  await el.updateComplete;
+  (menuEl(el)!.querySelector('[data-id=x]') as HTMLElement).click();
+  await treeDelay(5);
+  expect(action.mock.calls[0]![0].nodes).toEqual(['a', 'b']);
+  el.getContextMenuItems = () => { throw new Error('boom'); };
+  await rightClick(el, 'a');
+  expect(menuEl(el)!.textContent).toContain('boom');
+  el.getContextMenuItems = () => [{ id: 'y', label: 'Y' }];
+  await rightClick(el, 'b');
+  el.setRowData?.([]);
+  el.data = [];
+  await el.updateComplete;
+  await treeDelay(5);
+  expect(menuEl(el)).toBeNull();
+  const el2 = await grid({ contextMenu: { longPressMs: 10 }, getContextMenuItems: () => [{ id: 'z' }] });
+  const c = rowEl(el2, 'a').querySelector('.cell') as HTMLElement;
+  const pd = new Event('pointerdown', { bubbles: true, composed: true });
+  Object.assign(pd, { pointerType: 'touch', clientX: 1, clientY: 1 });
+  c.dispatchEvent(pd);
+  await treeDelay(40);
+  await el2.updateComplete;
+  expect(menuEl(el2)).toBeTruthy();
+});
