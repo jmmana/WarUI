@@ -144,6 +144,7 @@ const isMac = (): boolean =>
  * @fires {CustomEvent} war-ready - First render finished.
  * @fires {CustomEvent} war-beforemodechange - Cancelable; a mode switch is about to happen.
  * @fires {CustomEvent} war-modechange - The mode changed or a controlled mode change was requested.
+ * @fires {CustomEvent} war-parse - The document was parsed after a settled change (detail: durationMs, blocks, length, dialect).
  * @fires {CustomEvent} war-previewrender - The preview was rendered (detail: duration and block stats).
  * @fires {CustomEvent} war-linkclick - Cancelable; a link in the preview was activated.
  * @fires {CustomEvent} war-editattempt - An edit was refused because the editor is read-only.
@@ -415,13 +416,50 @@ export class WarMarkdownEditor extends WarElement {
       this.#docText !== this.text ||
       this.#docDialectKey !== this.#dialectKey()
     ) {
+      const t0 = typeof performance !== 'undefined' ? performance.now() : 0;
       this.#doc = mdParse(this.text, this.#dialect());
+      this.#parseMs =
+        typeof performance !== 'undefined' ? performance.now() - t0 : 0;
       this.#docText = this.text;
       this.#docDialectKey = this.#dialectKey();
     }
     return this.#doc;
   }
   #docDialectKey = '';
+  #parseMs = 0;
+
+  /** The CommonMark spec version the core targets. */
+  static readonly commonmarkVersion = '0.31.2';
+  get commonmarkVersion(): string {
+    return WarMarkdownEditor.commonmarkVersion;
+  }
+
+  #parseKey: string | undefined;
+  #parseTimer: ReturnType<typeof setTimeout> | undefined;
+
+  /** Fires war-parse once per settled content or dialect change, debounced like the preview. */
+  #scheduleParse(): void {
+    const key = `${this.#dialectKey()}\u0000${this.text}`;
+    if (key === this.#parseKey) return;
+    this.#parseKey = key;
+    clearTimeout(this.#parseTimer);
+    const run = (): void => {
+      const doc = this.parsed;
+      this.emit('parse', {
+        durationMs: this.#parseMs,
+        blocks: doc.blocks.length,
+        length: this.text.length,
+        dialect: this.dialect,
+      });
+    };
+    const wait =
+      this.previewUpdate === 'debounce' || this.previewUpdate === 'idle'
+        ? Math.max(0, this.previewDebounceMs)
+        : 0;
+    if (wait === 0 && !this.#ready) return;
+    if (wait === 0) run();
+    else this.#parseTimer = setTimeout(run, wait);
+  }
 
   #dialect(): MdDialect {
     return mdResolveDialect(this.dialect, this.dialectOptions);
@@ -490,6 +528,7 @@ export class WarMarkdownEditor extends WarElement {
     this.removeEventListener('focusout', this.#onFocusOut);
     this.#observer?.disconnect();
     clearTimeout(this.#previewTimer);
+    clearTimeout(this.#parseTimer);
     this.#ready = false;
   }
 
@@ -595,6 +634,7 @@ export class WarMarkdownEditor extends WarElement {
     const mode = this.currentMode;
     this.#renderRich(mode);
     this.#renderPreview(changed);
+    this.#scheduleParse();
     if (this.#restore) {
       this.#restore = false;
       this.#restoreView();
@@ -1647,6 +1687,11 @@ export class WarMarkdownEditor extends WarElement {
   /** The sanitised HTML the preview shows for the current value. */
   getHTML(): string {
     return mdRenderDoc(this.parsed, this.#renderOptions(false)).html;
+  }
+
+  /** Alias of getHTML(). */
+  getHtml(): string {
+    return this.getHTML();
   }
 
   // --------------------------------------------------------------- rich
