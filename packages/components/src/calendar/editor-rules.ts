@@ -130,3 +130,135 @@ export function calendarRecurringDelete(series: CalendarSeries, originalStart: D
   const affected = scope === 'this' ? [originalStart] : scope === 'following' ? occurrences.filter((d) => d >= originalStart) : [...occurrences];
   return { series: calendarDeleteScope(series, originalStart, scope), payload: { scope, seriesId: series.id, affected } };
 }
+
+export interface CalendarResourceChoice {
+  id: string;
+  label: string;
+  disabled?: boolean;
+}
+
+/** Options of the resource field: configured resources only, disabled ones shown but not selectable. */
+export function calendarResourceOptions(resources: readonly CalendarResourceChoice[], selected: readonly string[], multiple: boolean): { id: string; label: string; disabled: boolean; selected: boolean }[] {
+  const keep = multiple ? selected : selected.slice(0, 1);
+  return resources.map((r) => ({ id: r.id, label: r.label, disabled: r.disabled === true, selected: keep.includes(r.id) }));
+}
+
+/** Toggles a resource: unknown and disabled ids are ignored; single mode replaces the selection. */
+export function calendarToggleResource(resources: readonly CalendarResourceChoice[], selected: readonly string[], id: string, multiple: boolean): string[] {
+  const r = resources.find((x) => x.id === id);
+  if (!r || r.disabled) return [...selected];
+  if (!multiple) return selected.includes(id) ? [] : [id];
+  return selected.includes(id) ? selected.filter((x) => x !== id) : [...selected, id];
+}
+
+export interface CalendarReminder {
+  offsetMinutes: number;
+  method: 'popup' | 'email' | 'push';
+}
+
+export const CALENDAR_REMINDER_PRESETS: readonly number[] = [0, 5, 10, 15, 30, 60, 1440];
+
+/** Adds a reminder unless it duplicates an offset or exceeds `maxReminders`. */
+export function calendarAddReminder(
+  list: readonly CalendarReminder[],
+  reminder: CalendarReminder,
+  maxReminders: number,
+): { list: CalendarReminder[]; error: 'max' | 'duplicate' | 'invalid' | null } {
+  if (!Number.isInteger(reminder.offsetMinutes) || reminder.offsetMinutes < 0) return { list: [...list], error: 'invalid' };
+  if (list.length >= maxReminders) return { list: [...list], error: 'max' };
+  if (list.some((r) => r.offsetMinutes === reminder.offsetMinutes)) return { list: [...list], error: 'duplicate' };
+  return { list: [...list, reminder].sort((a, b) => b.offsetMinutes - a.offsetMinutes), error: null };
+}
+
+export type CalendarEventOperation = 'create' | 'update' | 'delete';
+
+export interface CalendarControlledChange<E> {
+  type: CalendarEventOperation;
+  event: E;
+}
+
+/**
+ * Controlled mode: the host owns `events`. A change is reported through `onChange`
+ * (after `onCreating`/`onUpdating` may veto it) and the internal store is not mutated.
+ */
+export function calendarControlledChange<E>(
+  change: CalendarControlledChange<E>,
+  options: {
+    controlled: boolean;
+    guard?: ((change: CalendarControlledChange<E>) => boolean) | null;
+    onChange: (change: CalendarControlledChange<E>) => void;
+    mutate: (change: CalendarControlledChange<E>) => void;
+  },
+): 'applied' | 'requested' | 'vetoed' {
+  if (options.guard && !options.guard(change)) return 'vetoed';
+  if (options.controlled) {
+    options.onChange(change);
+    return 'requested';
+  }
+  options.mutate(change);
+  options.onChange(change);
+  return 'applied';
+}
+
+export type CalendarOverlapPolicy = 'allow' | 'warn' | 'block';
+
+export interface CalendarValidationRule<V> {
+  id: string;
+  /** Resolves to an error message, or `null` when valid. */
+  check: (value: V, signal: { stale: () => boolean }) => Promise<string | null>;
+  /** Treat the message as a warning the user can acknowledge. */
+  severity?: 'error' | 'warning';
+}
+
+export interface CalendarValidationOutcome {
+  errors: { rule: string; message: string }[];
+  warnings: { rule: string; message: string }[];
+  /** Saving is allowed (possibly after acknowledging warnings). */
+  canSave: boolean;
+  needsAcknowledge: boolean;
+}
+
+/** Runs async rules and discards the result when a newer validation started. */
+export class CalendarAsyncValidator<V> {
+  private ticket = 0;
+
+  constructor(
+    private readonly rules: readonly CalendarValidationRule<V>[],
+    private readonly overlap: { policy: CalendarOverlapPolicy; hasOverlap: (value: V) => boolean } | null = null,
+  ) {}
+
+  /** `null` when a newer call superseded this one. */
+  async validate(value: V): Promise<CalendarValidationOutcome | null> {
+    const mine = ++this.ticket;
+    const stale = (): boolean => mine !== this.ticket;
+    const results = await Promise.all(this.rules.map(async (r) => ({ r, message: await r.check(value, { stale }) })));
+    if (stale()) return null;
+    const errors: CalendarValidationOutcome['errors'] = [];
+    const warnings: CalendarValidationOutcome['warnings'] = [];
+    for (const { r, message } of results) {
+      if (message === null) continue;
+      (r.severity === 'warning' ? warnings : errors).push({ rule: r.id, message });
+    }
+    if (this.overlap && this.overlap.policy !== 'allow' && this.overlap.hasOverlap(value)) {
+      (this.overlap.policy === 'block' ? errors : warnings).push({ rule: 'overlap', message: 'This overlaps another event.' });
+    }
+    return { errors, warnings, canSave: errors.length === 0, needsAcknowledge: warnings.length > 0 };
+  }
+}
+
+export type CalendarEditorMode = 'dialog' | 'drawer' | 'popover' | 'fullscreen';
+
+/** Presentation of the editor: below the breakpoint it is always full screen; otherwise the chosen mode. */
+export function calendarEditorLayout(viewportWidth: number, options: { editorMode: Exclude<CalendarEditorMode, 'fullscreen'>; editorBreakpoint: number; editorWidth: number }): { mode: CalendarEditorMode; width: number | '100%' } {
+  if (viewportWidth < options.editorBreakpoint) return { mode: 'fullscreen', width: '100%' };
+  return { mode: options.editorMode, width: Math.min(options.editorWidth, viewportWidth) };
+}
+
+/** Side of the drawer that does not cover the selected slot when there is room. */
+export function calendarDrawerSide(slot: { left: number; right: number }, viewportWidth: number, drawerWidth: number): 'start' | 'end' {
+  const roomEnd = viewportWidth - slot.right;
+  const roomStart = slot.left;
+  if (roomEnd >= drawerWidth) return 'end';
+  if (roomStart >= drawerWidth) return 'start';
+  return roomEnd >= roomStart ? 'end' : 'start';
+}

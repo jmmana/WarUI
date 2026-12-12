@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildCalendarQuickAdd, calendarAnchorPosition, calendarRecurrenceEditorState, calendarRecurringDelete, calendarRecurringUpdate, openCalendarQuickAdd } from './editor-rules.js';
+import { CALENDAR_REMINDER_PRESETS, CalendarAsyncValidator, buildCalendarQuickAdd, calendarAddReminder, calendarControlledChange, calendarDrawerSide, calendarEditorLayout, calendarResourceOptions, calendarToggleResource, calendarAnchorPosition, calendarRecurrenceEditorState, calendarRecurringDelete, calendarRecurringUpdate, openCalendarQuickAdd } from './editor-rules.js';
 import { calendarDefaultRecurrenceForm } from './recurrence-ui.js';
 import { calendarSeriesOccurrences, type CalendarSeries } from './rrule.js';
 
@@ -86,5 +86,77 @@ describe('recurring edit and delete scopes (CALE-A13-F12, F13)', () => {
     expect(b.payload.affected).toEqual([day(5), day(6)]);
     const c = calendarRecurringDelete(series, day(3), 'all', occ);
     expect(c.series).toBeNull();
+  });
+});
+
+describe('resource and reminder fields (CALE-A13-F14, F15)', () => {
+  const res = [{ id: 'r1', label: 'Room 1' }, { id: 'r2', label: 'Room 2', disabled: true }, { id: 'r3', label: 'Room 3' }];
+  it('lists configured resources, shows disabled ones and refuses them', () => {
+    expect(calendarResourceOptions(res, ['r1', 'zz'], true).map((o) => [o.id, o.selected, o.disabled])).toEqual([['r1', true, false], ['r2', false, true], ['r3', false, false]]);
+    expect(calendarToggleResource(res, ['r1'], 'r2', true)).toEqual(['r1']);
+    expect(calendarToggleResource(res, ['r1'], 'r3', true)).toEqual(['r1', 'r3']);
+    expect(calendarToggleResource(res, ['r1'], 'r3', false)).toEqual(['r3']);
+    expect(calendarToggleResource(res, ['r1'], 'unknown', true)).toEqual(['r1']);
+  });
+  it('reminders reject duplicates and honour the maximum', () => {
+    const a = calendarAddReminder([], { offsetMinutes: 10, method: 'popup' }, 2);
+    expect(a.list).toEqual([{ offsetMinutes: 10, method: 'popup' }]);
+    expect(calendarAddReminder(a.list, { offsetMinutes: 10, method: 'email' }, 2).error).toBe('duplicate');
+    const b = calendarAddReminder(a.list, { offsetMinutes: 60, method: 'email' }, 2);
+    expect(b.list.map((r) => r.offsetMinutes)).toEqual([60, 10]);
+    expect(calendarAddReminder(b.list, { offsetMinutes: 5, method: 'popup' }, 2).error).toBe('max');
+    expect(calendarAddReminder([], { offsetMinutes: -1, method: 'popup' }, 2).error).toBe('invalid');
+    expect(CALENDAR_REMINDER_PRESETS).toContain(15);
+  });
+});
+
+describe('controlled state (CALE-A13-F20)', () => {
+  it('controlled mode requests the change without mutating the store', () => {
+    const store: string[] = [];
+    const seen: string[] = [];
+    const run = (controlled: boolean, guard?: () => boolean) =>
+      calendarControlledChange({ type: 'create', event: 'x' }, { controlled, guard: guard ?? null, onChange: (c) => seen.push(`${c.type}:${c.event}`), mutate: (c) => store.push(c.event) });
+    expect(run(true)).toBe('requested');
+    expect(store).toEqual([]);
+    expect(run(false)).toBe('applied');
+    expect(store).toEqual(['x']);
+    expect(run(true, () => false)).toBe('vetoed');
+    expect(seen).toEqual(['create:x', 'create:x']);
+  });
+});
+
+describe('async validation (CALE-A13-F22)', () => {
+  const rule = (delay: Promise<void>, message: string | null, severity?: 'warning') => ({ id: 'r', severity, check: async () => (await delay, message) });
+  it('warn allows saving after acknowledging; block prevents it', async () => {
+    const warn = new CalendarAsyncValidator<number>([rule(Promise.resolve(), 'busy', 'warning')], { policy: 'warn', hasOverlap: () => true });
+    const w = await warn.validate(1);
+    expect([w?.canSave, w?.needsAcknowledge, w?.warnings.length]).toEqual([true, true, 2]);
+    const block = new CalendarAsyncValidator<number>([], { policy: 'block', hasOverlap: () => true });
+    const b = await block.validate(1);
+    expect([b?.canSave, b?.errors[0]?.rule]).toEqual([false, 'overlap']);
+  });
+  it('discards stale results', async () => {
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((r) => (release = r));
+    const v = new CalendarAsyncValidator<number>([{ id: 'slow', check: async (n) => (n === 1 ? (await gate, 'old') : null) }]);
+    const first = v.validate(1);
+    const second = await v.validate(2);
+    release();
+    expect(await first).toBeNull();
+    expect(second?.canSave).toBe(true);
+  });
+});
+
+describe('editor presentation (CALE-A13-F26)', () => {
+  it('goes full screen below the breakpoint and otherwise keeps the mode and width', () => {
+    const o = { editorMode: 'drawer' as const, editorBreakpoint: 640, editorWidth: 420 };
+    expect(calendarEditorLayout(500, o)).toEqual({ mode: 'fullscreen', width: '100%' });
+    expect(calendarEditorLayout(1000, o)).toEqual({ mode: 'drawer', width: 420 });
+    expect(calendarEditorLayout(700, { ...o, editorWidth: 900 }).width).toBe(700);
+  });
+  it('the drawer picks the side that does not cover the slot', () => {
+    expect(calendarDrawerSide({ left: 50, right: 300 }, 1000, 400)).toBe('end');
+    expect(calendarDrawerSide({ left: 600, right: 900 }, 1000, 400)).toBe('start');
+    expect(calendarDrawerSide({ left: 200, right: 700 }, 1000, 400)).toBe('end');
   });
 });
