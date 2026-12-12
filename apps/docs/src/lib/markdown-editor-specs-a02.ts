@@ -95,4 +95,31 @@ export const markdownSpecsA02: Record<string, MarkdownSpec> = {
       events: ['war-parse'],
     },
   ],
+  'MARK-A02-F05': [
+    'GFM Task Lists',
+    'Clicking a checkbox flips [ ] and [x] in the source at the exact line. onTaskToggle logs the line number, the new state and the item text. In non-interactive mode, the checkboxes are disabled.',
+    {
+      value:
+        '- [x] Write spec\n- [ ] Review\n  - [ ] Nested item\n- [ ] Ship\n\n> - [ ] Quoted task\n',
+      props: {
+        mode: 'split',
+        extensions: { taskLists: { interactive: true } },
+      },
+      actions: {
+        'Interactive off': (e) => {
+          e.extensions = { taskLists: { interactive: false } };
+        },
+        'Interactive on': (e) => {
+          e.extensions = { taskLists: { interactive: true } };
+        },
+        'Toggle line 2': (e) => {
+          e.toggleTask(2);
+        },
+        'Task lists off': (e) => {
+          e.extensions = { taskLists: false };
+        },
+      },
+      events: ['war-tasktoggle'],
+    },
+  ],
 };

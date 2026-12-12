@@ -160,6 +160,7 @@ const isMac = (): boolean =>
  * @fires {CustomEvent} war-modechange - The mode changed or a controlled mode change was requested.
  * @fires {CustomEvent} war-parse - The document was parsed after a settled change (detail: durationMs, blocks, length, dialect).
  * @fires {CustomEvent} war-dialectchange - The dialect preset or extension overrides changed (detail: preset, extensions, enabled, previous).
+ * @fires {CustomEvent} war-tasktoggle - A task checkbox was toggled (detail: line, checked, text).
  * @fires {CustomEvent} war-previewrender - The preview was rendered (detail: duration and block stats).
  * @fires {CustomEvent} war-linkclick - Cancelable; a link in the preview was activated.
  * @fires {CustomEvent} war-editattempt - An edit was refused because the editor is read-only.
@@ -1771,7 +1772,41 @@ export class WarMarkdownEditor extends WarElement {
     return this.#stats;
   }
 
+  /**
+   * Flips the task checkbox on a 1-based source line by editing exactly one character.
+   * Returns the new state, or undefined when the line holds no task item or the editor is read-only.
+   */
+  toggleTask(line: number): boolean | undefined {
+    const lines = this.text.split('\n');
+    const src = lines[line - 1];
+    if (src === undefined) return undefined;
+    const m =
+      /^((?:[ \t]*>)*[ \t]*(?:[-*+]|\d{1,9}[.)])[ \t]+\[)([ xX])\](.*)$/.exec(
+        src,
+      );
+    if (!m || !this.parsed.dialect.taskLists) return undefined;
+    if (this.readOnly || this.disabled) {
+      this.emit('editattempt', { type: 'tasktoggle' });
+      return undefined;
+    }
+    const checked = m[2] === ' ';
+    const col = m[1]!.length;
+    lines[line - 1] =
+      `${src.slice(0, col)}${checked ? 'x' : ' '}${src.slice(col + 1)}`;
+    this.setValue(lines.join('\n'), 'api');
+    this.emit('tasktoggle', { line, checked, text: m[3]!.trim() });
+    return checked;
+  }
+
   #onPreviewClick = (event: MouseEvent): void => {
+    const box = (event.target as Element | null)?.closest?.<HTMLInputElement>(
+      'input[data-task-line]',
+    );
+    if (box) {
+      const line = Number(box.getAttribute('data-task-line'));
+      if (this.toggleTask(line) === undefined) event.preventDefault();
+      return;
+    }
     const a = (event.target as Element | null)?.closest?.('a');
     if (!a) return;
     const href = a.getAttribute('href') ?? '';

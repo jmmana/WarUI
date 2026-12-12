@@ -70,6 +70,7 @@ export type MdBlock = { line: number; end: number } & (
 /** Per-extension options; an extension is enabled by giving options unless `enabled` is false. */
 export interface MdExtOptionMap {
   strikethrough: { singleTilde: boolean };
+  taskLists: { interactive: boolean };
   tables: {
     alignmentMode: 'class' | 'attribute' | 'style';
     scrollable: boolean;
@@ -84,6 +85,7 @@ export type MdExtensionConfig = {
 
 export const mdDefaultOptions: MdExtOptionMap = {
   strikethrough: { singleTilde: false },
+  taskLists: { interactive: false },
   tables: { alignmentMode: 'class', scrollable: true, label: 'Table' },
 };
 

@@ -32,6 +32,8 @@ export interface MdRenderOptions {
   baseUrl?: string;
   resolveUrl?: (url: string, kind: 'link' | 'image') => string;
   headingIdPrefix?: string;
+  /** Prefix of the ids generated for task labels and footnotes. */
+  idPrefix?: string;
   allowDataImages?: boolean;
   /** Replaces the HTML of one node; return undefined to keep the default. */
   nodeRenderer?: (block: MdBlock, html: string) => string | undefined;
@@ -75,7 +77,15 @@ const RENDERED = {
       'role',
       'aria-label',
     ],
-    input: ['type', 'checked', 'disabled'],
+    input: [
+      'type',
+      'checked',
+      'disabled',
+      'class',
+      'data-task-line',
+      'aria-labelledby',
+    ],
+    div: ['tabindex'],
     code: ['class'],
     table: [],
   },
@@ -204,11 +214,21 @@ function blockHtml(b: MdBlock, ctx: Ctx, tight: boolean): string {
         : '';
       const items = b.items
         .map((item) => {
-          const box =
-            item.task === null
-              ? ''
-              : `<input type="checkbox" disabled${item.task ? ' checked' : ''}> `;
-          const body = blocks(item.children, ctx, b.tight);
+          let box = '';
+          let body = blocks(item.children, ctx, b.tight);
+          if (item.task !== null) {
+            const id = `${ctx.opts.idPrefix ?? ''}task-${item.line + 1}`;
+            const interactive = ctx.doc.dialect.options.taskLists.interactive;
+            box = `<input type="checkbox" class="task-checkbox" data-task-line="${item.line + 1}" aria-labelledby="${mdEscape(id)}"${interactive ? '' : ' disabled'}${item.task ? ' checked' : ''}> `;
+            const first = item.children[0];
+            if (first?.t === 'paragraph') {
+              const rest = blocks(item.children.slice(1), ctx, b.tight);
+              const text = `<span class="task-text" id="${mdEscape(id)}">${inlines(first.c, ctx)}</span>`;
+              body = b.tight
+                ? text + (rest ? `\n${rest}` : '')
+                : `<p>${text}</p>${rest ? `\n${rest}` : ''}`;
+            }
+          }
           return `<li${item.task === null ? '' : ' class="task-list-item"'}>${box}${body}</li>`;
         })
         .join('\n');

@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { mdMake, mdPart, mdRecord, mdType } from './md-test-kit.js';
+import { mdAll, mdMake, mdPart, mdRecord, mdType } from './md-test-kit.js';
 
 afterEach(() => document.body.replaceChildren());
 
@@ -197,4 +197,62 @@ test('MARK-A02-F04 pipe tables render semantic tables with alignment modes, a sc
   const rich = await mdMake({ mode: 'wysiwyg', defaultValue: src });
   expect(rich.richElement?.querySelector('.table-scroll')).toBeNull();
   expect(rich.richElement?.querySelector('table')).not.toBeNull();
+});
+
+test('MARK-A02-F05 task lists render checkboxes and an interactive toggle edits one source character', async () => {
+  const src =
+    '- [ ] open\n- [x] done\n- [X] caps\n1. [ ] ordered\n- [] no\n- [ ]x\n> - [ ] quoted\n';
+  const el = await mdMake({ dialect: 'gfm', mode: 'split', defaultValue: src });
+  let html = el.getHtml();
+  expect(html.match(/type="checkbox"/g)).toHaveLength(5);
+  expect(html.match(/ checked>/g)).toHaveLength(2);
+  expect(html.match(/ disabled/g)).toHaveLength(5);
+  expect(html).toContain('<span class="task-text" id="task-1">open</span>');
+  expect(html).toContain('aria-labelledby="task-1"');
+  expect(html).toContain('[] no');
+  expect(html).toContain('[ ]x');
+  const boxes = mdAll(el, '.preview input[type="checkbox"]');
+  expect(boxes.every((b) => (b as HTMLInputElement).disabled)).toBe(true);
+  el.extensions = { taskLists: { interactive: true } };
+  await el.updateComplete;
+  const toggles = mdRecord(el, 'war-tasktoggle');
+  const open = mdAll(el, '.preview input[data-task-line="1"]')[0]!;
+  expect((open as HTMLInputElement).disabled).toBe(false);
+  open.click();
+  await el.updateComplete;
+  const next = el.getValue();
+  expect(next).toBe(src.replace('- [ ] open', '- [x] open'));
+  let diff = 0;
+  for (let i = 0; i < src.length; i++) if (src[i] !== next[i]) diff++;
+  expect(diff).toBe(1);
+  expect(toggles[0]!.detail).toEqual({ line: 1, checked: true, text: 'open' });
+  expect(el.undo()).toBe(true);
+  await el.updateComplete;
+  expect(el.getValue()).toBe(src);
+  expect(el.toggleTask(7)).toBe(true);
+  expect(el.getValue()).toContain('> - [x] quoted');
+  expect(el.toggleTask(7)).toBe(false);
+  expect(el.toggleTask(4)).toBe(true);
+  expect(el.toggleTask(5)).toBeUndefined();
+  expect(el.toggleTask(99)).toBeUndefined();
+  expect(toggles.at(-1)!.detail['line']).toBe(4);
+  el.toggleTask(2);
+  el.toggleTask(2);
+  el.toggleTask(2);
+  expect(el.getValue().split('\n')[1]).toBe('- [ ] done');
+  el.readOnly = true;
+  await el.updateComplete;
+  const attempts = mdRecord(el, 'war-editattempt');
+  expect(el.toggleTask(1)).toBeUndefined();
+  expect(attempts).toHaveLength(1);
+  el.readOnly = false;
+  el.extensions = { taskLists: { interactive: false } };
+  await el.updateComplete;
+  html = el.getHtml();
+  expect(html).toContain(' disabled');
+  el.dialect = 'commonmark';
+  el.extensions = undefined;
+  await el.updateComplete;
+  expect(el.getHtml()).not.toContain('checkbox');
+  expect(el.toggleTask(1)).toBeUndefined();
 });

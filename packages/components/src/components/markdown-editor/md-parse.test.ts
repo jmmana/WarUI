@@ -40,7 +40,7 @@ test('parser renders core commonmark constructs', () => {
 test('gfm extensions and dialect toggles', () => {
   expect(r('~~x~~')).toBe('<p><del>x</del></p>');
   expect(r('~~x~~', 'commonmark')).toBe('<p>~~x~~</p>');
-  expect(r('- [x] a\n- [ ] b')).toContain('type="checkbox" disabled checked');
+  expect(r('- [x] a\n- [ ] b')).toContain('disabled checked>');
   expect(r('|a|b|\n|:-|-:|\n|1|2|')).toContain(
     '<th scope="col" class="align-left">a</th>',
   );
