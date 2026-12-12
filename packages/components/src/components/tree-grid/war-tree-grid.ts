@@ -2286,6 +2286,7 @@ export class WarTreeGrid extends WarElement {
           data-aggregate=${agg ? agg.fn : nothing}
           aria-describedby=${rx.tipFor(node.id, leaf.id) ?? nothing}
           data-field=${leaf.id}
+          dir=${isTree ? nothing : (this.intl.contentDir(def) ?? nothing)}
           data-align=${ui.cols.alignOf(leaf.def)}
           tabindex=${this.expansion.cellTabIndex(node.id, leaf.id)}
           aria-readonly=${st.readonly ?? nothing}
@@ -2335,7 +2336,7 @@ export class WarTreeGrid extends WarElement {
                           >⚲</span
                         >`
                       : nothing
-                  }<span class="label">${tpl ?? content}</span
+                  }<span class="label" dir=${this.intl.contentDir(def) ?? nothing}>${tpl ?? content}</span
                   >${this.editUi.cellExtras(node.id, leaf.id)}${this.editUi.renderRowActions(node.id)}${
                     badge
                       ? html`<span class="count-badge" part="count-badge"

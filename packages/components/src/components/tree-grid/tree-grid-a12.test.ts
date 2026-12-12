@@ -439,3 +439,32 @@ test('TREE-A12-F09 indentation is logical, deep levels cap with a badge, mirrori
   await settle(el);
   expect(el.shadowRoot!.querySelector('.toggle[data-toggle]')!.hasAttribute('data-no-mirror')).toBe(true);
 });
+
+// ------------------------------------------------------------------ A12-F10
+const mixed = () => [
+  { id: 'p1', name: 'مرحبا Widget 12', sku: 'AB-1234', phone: '+971 4 123 4567' },
+  { id: 'p2', name: '123 كتاب', sku: 'XY-9', phone: '' },
+];
+test('TREE-A12-F10 isolation sets dir=auto on content, forced columns keep their direction', async () => {
+  const el = await grid(
+    { layoutDirection: 'rtl', columns: [{ field: 'name' }, { field: 'sku', textDirection: 'ltr' }, { field: 'phone' }] },
+    mixed(),
+  );
+  expect(rowEl(el, 'p1').querySelector('.label')!.getAttribute('dir')).toBe('auto');
+  expect(cellEl(el, 'p1', 'sku').getAttribute('dir')).toBe('ltr');
+  expect(cellEl(el, 'p1', 'phone').getAttribute('dir')).toBe('auto');
+  expect(el.shadowRoot!.querySelector('.scroller')!.getAttribute('dir')).toBe('rtl');
+  el.bidiIsolation = false;
+  await settle(el);
+  expect(rowEl(el, 'p1').querySelector('.label')!.hasAttribute('dir')).toBe(false);
+  expect(cellEl(el, 'p1', 'sku').getAttribute('dir')).toBe('ltr');
+});
+test('TREE-A12-F10 empty cells and the logical text order are untouched', async () => {
+  const el = await grid({ columns: [{ field: 'name' }, { field: 'phone' }] }, mixed());
+  expect(cellEl(el, 'p2', 'phone').textContent!.trim()).toBe('');
+  expect(el.cols?.text ?? true).toBeTruthy();
+  expect(el.colsUi.cols.text({ field: 'name' }, mixed()[0])).toBe('مرحبا Widget 12');
+  const css = (await import('./tree-grid-styles.js')).treeGridStyles.map((s: any) => s.cssText ?? '').join('');
+  expect(css).toMatch(/unicode-bidi:\s*isolate/);
+  expect(css).toMatch(/text-overflow:\s*ellipsis/);
+});

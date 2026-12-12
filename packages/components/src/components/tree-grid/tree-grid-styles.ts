@@ -114,6 +114,10 @@ export const treeGridStyles = [
     .row[aria-expanded='true'] .chev {
       transform: rotate(45deg);
     }
+    .cell[dir],
+    .label[dir] {
+      unicode-bidi: isolate;
+    }
     .label {
       overflow: hidden;
       text-overflow: ellipsis;

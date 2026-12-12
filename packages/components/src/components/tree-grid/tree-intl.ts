@@ -56,6 +56,7 @@ export interface TreeIntlProps {
   timeZone?: string;
   calendar?: string;
   onDirectionChange?: (detail: { previous: 'ltr' | 'rtl'; next: 'ltr' | 'rtl' }) => void;
+  bidiIsolation?: boolean;
   maxIndentLevel?: number;
   mirrorToggleIcons?: boolean;
   pluralRules?: (n: number, locale: string) => string;
@@ -73,6 +74,7 @@ export class TreeIntl {
     timeZone: { attribute: 'time-zone' },
     calendar: {},
     onDirectionChange: { attribute: false },
+    bidiIsolation: { attribute: 'bidi-isolation', type: Boolean },
     maxIndentLevel: { attribute: 'max-indent-level', type: Number },
     mirrorToggleIcons: { attribute: false },
     pluralRules: { attribute: false },
@@ -152,6 +154,12 @@ export class TreeIntl {
           >${level + 1}</span
         >`
       : nothing;
+  }
+
+  /** The `dir` of a cell's content: a forced column direction, or auto-isolation. */
+  contentDir(def: { textDirection?: 'auto' | 'ltr' | 'rtl' }): string | undefined {
+    if (def.textDirection) return def.textDirection;
+    return this.g.bidiIsolation === false ? undefined : 'auto';
   }
 
   /** The keys that expand, collapse and move to the parent or first child. */

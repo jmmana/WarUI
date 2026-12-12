@@ -408,6 +408,40 @@ export const treeSpecsA12: Record<string, TreeSpec> = {
   'TREE-A12-F10': [
     'Bidirectional text isolation in cells',
     'With isolation on, mixed strings display in correct reading order. Turning it off shows the reordering problem for comparison. SKU columns forced to ltr stay intact.',
+    {
+      data: [
+        { id: 'p1', name: 'مرحبا Widget 12' },
+        { id: 'p2', name: '123 كتاب (new)' },
+      ],
+      props: {
+        defaultExpandDepth: 1,
+        columns: [{ field: 'name' }, { field: 'id' }],
+        layoutDirection: 'rtl',
+        columns: [{ field: 'name' }, { field: 'id', textDirection: 'ltr' }],
+      },
+      actions: {
+        'Isolation off': (el) => {
+          el.bidiIsolation = false;
+        },
+        'Isolation on': (el) => {
+          el.bidiIsolation = true;
+        },
+        'Grid ltr': (el) => {
+          el.layoutDirection = 'ltr';
+        },
+        'Grid rtl': (el) => {
+          el.layoutDirection = 'rtl';
+        },
+        'ID column auto': (el) => {
+          el.columns = [
+            { field: 'name' },
+            { field: 'id', textDirection: 'auto' },
+          ];
+        },
+      },
+      events: [],
+      state: (el) => JSON.stringify({ isolation: el.bidiIsolation }),
+    },
   ],
   'TREE-A12-F11': [
     'CSS custom-property design tokens',
