@@ -12,7 +12,7 @@ export type WarMonthYearPickerMode =
 
 export type WarMonthYearPickerFiscalGranularity = 'month' | 'quarter' | 'half';
 export type WarMonthYearPickerFiscalYearNaming = 'end' | 'start';
-export type WarMonthYearPickerView = 'month' | 'year' | 'decade';
+export type WarMonthYearPickerView = 'month' | 'year' | 'decade' | 'century';
 export type WarMonthYearPickerModeSource =
   | 'user'
   | 'api'

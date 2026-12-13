@@ -414,4 +414,33 @@ export const monthYearPickerStyles = css`
     min-block-size: 1.5rem;
     min-inline-size: auto;
   }
+
+  .myp-cell[data-today='true'] {
+    border-width: 2px;
+    border-style: solid;
+    border-color: var(--war-myp-accent);
+  }
+
+  .myp-cell[data-adjacent='true'] {
+    opacity: 0.55;
+    border-style: dashed;
+  }
+
+  .myp-cell[data-partial='true'] {
+    border-style: dotted;
+  }
+
+  .myp-cell-placeholder {
+    visibility: hidden;
+    pointer-events: none;
+    min-block-size: var(--war-myp-target);
+  }
+
+  .myp-grid[data-cols='1'] {
+    --war-myp-cols: 1;
+  }
+
+  .myp-grid[data-cols='5'] {
+    --war-myp-cols: 5;
+  }
 `;

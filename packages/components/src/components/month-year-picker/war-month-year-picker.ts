@@ -105,6 +105,29 @@ import {
   type WarMonthYearPickerValueFormat,
   type WarMonthYearPickerValueOrder,
 } from './month-year-picker-multi.js';
+import {
+  broaderView,
+  clampViewToBounds,
+  deeperView,
+  formatLocaleMonth,
+  mypFormatLocaleNumber,
+  formatLocaleYearRange,
+  isPickerView,
+  mypIsRtlLocale,
+  sanitizeHeaderHtml,
+  viewRank,
+  type WarMonthYearPickerActivePeriod,
+  type WarMonthYearPickerCellClassFn,
+  type WarMonthYearPickerCellTemplateFn,
+  type WarMonthYearPickerColumnsByView,
+  type WarMonthYearPickerHeaderFormatFn,
+  type WarMonthYearPickerInterruptPolicy,
+  type WarMonthYearPickerPagingTransition,
+  type WarMonthYearPickerReopenBehavior,
+  type WarMonthYearPickerViewAnnouncementFormatFn,
+  type WarMonthYearPickerViewCellContext,
+  type WarMonthYearPickerViewTransition,
+} from './month-year-picker-views.js';
 
 interface GridCellItem {
   label: string;
@@ -112,6 +135,11 @@ interface GridCellItem {
   value: WarMonthYearPickerValue;
   selected: boolean;
   disabled: boolean;
+  isToday?: boolean;
+  isPartial?: boolean;
+  isAdjacent?: boolean;
+  endYear?: number;
+  ariaLabel?: string;
 }
 
 /**
@@ -152,6 +180,12 @@ interface GridCellItem {
  * @fires war-cancel - Emitted when staged multi-selection changes are canceled.
  * @fires war-draft-change - Emitted when the staged multi-selection draft changes.
  * @fires war-preset-apply - Emitted when a multi-selection preset is applied.
+ * @fires war-active-period-change - Emitted when the viewed activePeriod changes.
+ * @fires war-focus-change - Emitted when the focused cell period changes.
+ * @fires war-transition-start - Emitted when an animated view transition starts.
+ * @fires war-transition-end - Emitted when an animated view transition ends.
+ * @fires war-transition-cancel - Emitted when an animated view transition is interrupted.
+ * @fires war-view-navigate - Emitted when paging previous/next in a view.
  * @csspart control - The input control container.
  * @csspart input - The text input element.
  * @csspart popup - The calendar grid popup panel.
@@ -276,6 +310,31 @@ export class WarMonthYearPicker extends WarKitElement {
     beforeToggle: { attribute: false },
     multiPresets: { attribute: false },
     presetMode: { attribute: 'preset-mode' },
+    startView: { attribute: 'start-view' },
+    deepestView: { attribute: 'deepest-view' },
+    topmostView: { attribute: 'topmost-view' },
+    decadeStart: { type: Number, attribute: 'decade-start' },
+    showAdjacentPeriods: { type: Boolean, attribute: 'show-adjacent-periods' },
+    transition: {},
+    transitionDuration: { type: Number, attribute: 'transition-duration' },
+    transitionEasing: { attribute: 'transition-easing' },
+    respectReducedMotion: { type: Boolean, attribute: 'respect-reduced-motion' },
+    pagingTransition: { attribute: 'paging-transition' },
+    activePeriod: { attribute: false },
+    rememberDrillFocus: { type: Boolean, attribute: 'remember-drill-focus' },
+    showToday: { type: Boolean, attribute: 'show-today' },
+    today: { attribute: false },
+    headerFormat: { attribute: false },
+    cellTemplate: { attribute: false },
+    cellClass: { attribute: false },
+    columns: { type: Number },
+    columnsByView: { attribute: false },
+    reopenBehavior: { attribute: 'reopen-behavior' },
+    announcementFormat: { attribute: false },
+    interruptPolicy: { attribute: 'interrupt-policy' },
+    prevLabel: { attribute: 'prev-label' },
+    nextLabel: { attribute: 'next-label' },
+    disabledPeriods: { attribute: false },
     _internalMode: { state: true },
     _internalValue: { state: true },
     _internalView: { state: true },
@@ -301,6 +360,9 @@ export class WarMonthYearPicker extends WarKitElement {
     _multiDraft: { state: true },
     _multiFocusedIdx: { state: true },
     _multiActivePresetId: { state: true },
+    _centuryStartYear: { state: true },
+    _transitioning: { state: true },
+    _lastSlideDir: { state: true },
   };
 
   declare mode: WarMonthYearPickerMode | undefined;
@@ -417,6 +479,31 @@ export class WarMonthYearPicker extends WarKitElement {
   declare beforeToggle: WarMonthYearPickerMultiBeforeToggleFn | null;
   declare multiPresets: WarMonthYearPickerMultiPreset[] | null;
   declare presetMode: WarMonthYearPickerPresetMode;
+  declare startView: WarMonthYearPickerView | undefined;
+  declare deepestView: WarMonthYearPickerView;
+  declare topmostView: WarMonthYearPickerView;
+  declare decadeStart: number | null;
+  declare showAdjacentPeriods: boolean;
+  declare transition: WarMonthYearPickerViewTransition;
+  declare transitionDuration: number;
+  declare transitionEasing: string;
+  declare respectReducedMotion: boolean;
+  declare pagingTransition: WarMonthYearPickerPagingTransition;
+  declare activePeriod: WarMonthYearPickerActivePeriod | null;
+  declare rememberDrillFocus: boolean;
+  declare showToday: boolean;
+  declare today: Date | null;
+  declare headerFormat: WarMonthYearPickerHeaderFormatFn | null;
+  declare cellTemplate: WarMonthYearPickerCellTemplateFn | null;
+  declare cellClass: WarMonthYearPickerCellClassFn | null;
+  declare columns: number | null;
+  declare columnsByView: WarMonthYearPickerColumnsByView | null;
+  declare reopenBehavior: WarMonthYearPickerReopenBehavior;
+  declare announcementFormat: WarMonthYearPickerViewAnnouncementFormatFn | null;
+  declare interruptPolicy: WarMonthYearPickerInterruptPolicy;
+  declare prevLabel: string;
+  declare nextLabel: string;
+  declare disabledPeriods: string[] | null;
 
   declare _internalMode: WarMonthYearPickerMode;
   declare _internalValue: WarMonthYearPickerValue | null;
@@ -443,6 +530,9 @@ export class WarMonthYearPicker extends WarKitElement {
   declare _multiDraft: WarMonthYearPickerMultiValueItem[] | null;
   declare _multiFocusedIdx: number;
   declare _multiActivePresetId: string | null;
+  declare _centuryStartYear: number;
+  declare _transitioning: boolean;
+  declare _lastSlideDir: '' | 'left' | 'right';
 
   private _mounted = false;
   private _pendingValue: WarMonthYearPickerValue | null = null;
@@ -460,6 +550,15 @@ export class WarMonthYearPicker extends WarKitElement {
   private _multiOrderLog: string[] = [];
   private _initialMultiSnapshot: WarMonthYearPickerMultiValueItem[] = [];
   private _wasMaxReached = false;
+  private _rememberedChildByView = new Map<WarMonthYearPickerView, number>();
+  private _lastClosedView: WarMonthYearPickerView | null = null;
+  private _lastClosedYear: number | null = null;
+  private _valueChangedWhileClosed = false;
+  private _transitionTimer: ReturnType<typeof setTimeout> | null = null;
+  private _transitionFrom: WarMonthYearPickerView | null = null;
+  private _transitionTo: WarMonthYearPickerView | null = null;
+  private _transitionQueue: WarMonthYearPickerView[] = [];
+  private _destroyed = false;
 
   constructor() {
     super();
@@ -570,6 +669,31 @@ export class WarMonthYearPicker extends WarKitElement {
     this.beforeToggle = null;
     this.multiPresets = null;
     this.presetMode = 'replace';
+    this.startView = undefined;
+    this.deepestView = 'month';
+    this.topmostView = 'decade';
+    this.decadeStart = null;
+    this.showAdjacentPeriods = false;
+    this.transition = 'none';
+    this.transitionDuration = 150;
+    this.transitionEasing = 'ease';
+    this.respectReducedMotion = true;
+    this.pagingTransition = 'none';
+    this.activePeriod = null;
+    this.rememberDrillFocus = true;
+    this.showToday = true;
+    this.today = null;
+    this.headerFormat = null;
+    this.cellTemplate = null;
+    this.cellClass = null;
+    this.columns = null;
+    this.columnsByView = null;
+    this.reopenBehavior = 'reset';
+    this.announcementFormat = null;
+    this.interruptPolicy = 'cancel';
+    this.prevLabel = 'Previous';
+    this.nextLabel = 'Next';
+    this.disabledPeriods = null;
 
     this._internalMode = 'month-year';
     this._internalValue = null;
@@ -596,6 +720,18 @@ export class WarMonthYearPicker extends WarKitElement {
     this._multiDraft = null;
     this._multiFocusedIdx = 0;
     this._multiActivePresetId = null;
+    this._centuryStartYear = Math.floor(nowYear / 1000) * 1000;
+    this._transitioning = false;
+    this._lastSlideDir = '';
+  }
+
+  override disconnectedCallback(): void {
+    this._destroyed = true;
+    if (this._transitionTimer) {
+      clearTimeout(this._transitionTimer);
+      this._transitionTimer = null;
+    }
+    super.disconnectedCallback();
   }
 
   private _now(): Date {
@@ -717,7 +853,24 @@ export class WarMonthYearPicker extends WarKitElement {
       }
 
       this._internalMode = initialMode;
-      this._internalView = this.view ?? this._defaultViewForMode(initialMode);
+      if (viewRank(this.topmostView) < viewRank(this.deepestView)) {
+        console.warn(
+          '[war-month-year-picker] topmostView cannot be deeper than deepestView; clamping.',
+        );
+        this.topmostView = this.deepestView;
+      }
+      const requestedInitialView =
+        this.view ??
+        this.startView ??
+        this._defaultViewForMode(initialMode);
+      this._internalView = clampViewToBounds(
+        requestedInitialView,
+        this.deepestView,
+        this.topmostView,
+      );
+      if (this.activePeriod) {
+        this.viewYear = this.activePeriod.year;
+      }
 
       const initialRaw =
         this.value !== undefined ? this.value : (this.defaultValue ?? null);
@@ -748,7 +901,11 @@ export class WarMonthYearPicker extends WarKitElement {
         this._activeValue()?.year ?? this.viewYear,
         this.yearsPerPage,
       );
-      this._decadeStartYear = Math.floor(this.viewYear / 100) * 100;
+      this._decadeStartYear =
+        this.decadeStart !== null
+          ? this.decadeStart
+          : Math.floor(this.viewYear / 100) * 100;
+      this._centuryStartYear = Math.floor(this.viewYear / 1000) * 1000;
       this._rightPanelYear = this.viewYear + 1;
       this._rightPageStartYear = this._pageStartYear + Math.max(1, this.yearsPerPage);
       const initRange =
@@ -833,7 +990,46 @@ export class WarMonthYearPicker extends WarKitElement {
     }
 
     if (changed.has('view') && this.view !== undefined) {
-      this._internalView = this.view;
+      this._internalView = clampViewToBounds(
+        this.view,
+        this.deepestView,
+        this.topmostView,
+      );
+    }
+
+    if (changed.has('topmostView') || changed.has('deepestView')) {
+      if (viewRank(this.topmostView) < viewRank(this.deepestView)) {
+        console.warn(
+          '[war-month-year-picker] topmostView cannot be deeper than deepestView; rejecting.',
+        );
+        this.topmostView = this.deepestView;
+      }
+      this._internalView = clampViewToBounds(
+        this._internalView,
+        this.deepestView,
+        this.topmostView,
+      );
+    }
+
+    if (changed.has('activePeriod') && this.activePeriod) {
+      this.viewYear = this.activePeriod.year;
+      this._pageStartYear = this._computePageStart(
+        this.viewYear,
+        this.yearsPerPage,
+      );
+      this._decadeStartYear =
+        this.decadeStart !== null
+          ? this.decadeStart
+          : Math.floor(this.viewYear / 100) * 100;
+      this._centuryStartYear = Math.floor(this.viewYear / 1000) * 1000;
+    }
+
+    if (changed.has('decadeStart') && this.decadeStart !== null) {
+      this._decadeStartYear = this.decadeStart;
+    }
+
+    if (changed.has('value') && !this.open) {
+      this._valueChangedWhileClosed = true;
     }
 
     if (changed.has('yearsPerPage')) {
@@ -1065,6 +1261,9 @@ export class WarMonthYearPicker extends WarKitElement {
   }
 
   private _isDisabledPeriod(candidate: WarMonthYearPickerValue): boolean {
+    if (this.disabledPeriods?.includes(candidate.key)) {
+      return true;
+    }
     const { minBounds, maxBounds } = this._resolveConstraintBounds();
     if (
       isPeriodOutsideBounds(
@@ -1190,6 +1389,51 @@ export class WarMonthYearPicker extends WarKitElement {
   /** Opens the picker popup. */
   show(): void {
     if (this.disabled || this.open) return;
+    if (this.selectionMode === 'single') {
+      const val = this._activeValue();
+      const targetYear = val?.year ?? val?.fiscalYear ?? this._todayDate().getFullYear();
+      if (
+        this.reopenBehavior === 'resume' &&
+        this._lastClosedView !== null &&
+        !this._valueChangedWhileClosed
+      ) {
+        if (this.view === undefined) {
+          this._internalView = clampViewToBounds(
+            this._lastClosedView,
+            this.deepestView,
+            this.topmostView,
+          );
+        }
+        if (this._lastClosedYear !== null) {
+          this.viewYear = this._lastClosedYear;
+        }
+      } else {
+        const startV =
+          this.view ??
+          this.startView ??
+          this._defaultViewForMode(this._internalMode);
+        if (this.view === undefined) {
+          this._internalView = clampViewToBounds(
+            startV,
+            this.deepestView,
+            this.topmostView,
+          );
+        }
+        if (val?.year !== undefined || this._valueChangedWhileClosed) {
+          this.viewYear = targetYear;
+        }
+      }
+      this._pageStartYear = this._computePageStart(
+        this.viewYear,
+        this.yearsPerPage,
+      );
+      this._decadeStartYear =
+        this.decadeStart !== null
+          ? this.decadeStart
+          : Math.floor(this.viewYear / 100) * 100;
+      this._centuryStartYear = Math.floor(this.viewYear / 1000) * 1000;
+      this._valueChangedWhileClosed = false;
+    }
     this.open = true;
     this._syncFocusToSelected();
     this._emit('war-open', {
@@ -1201,6 +1445,8 @@ export class WarMonthYearPicker extends WarKitElement {
   /** Closes the picker popup. */
   hide(reason = 'api'): void {
     if (!this.open) return;
+    this._lastClosedView = this._internalView;
+    this._lastClosedYear = this.viewYear;
     if (
       this.selectionMode === 'multiple' &&
       this.commitMode === 'apply' &&
@@ -1213,6 +1459,292 @@ export class WarMonthYearPicker extends WarKitElement {
     }
     this.open = false;
     this._emit('war-close', { reason });
+  }
+
+  private _todayDate(): Date {
+    return this.today ?? this._now();
+  }
+
+  private _isReducedMotion(): boolean {
+    if (!this.respectReducedMotion) return false;
+    if (this.motion === 'reduce') return true;
+    if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+      try {
+        return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      } catch {
+        return false;
+      }
+    }
+    return false;
+  }
+
+  private _announceView(view: WarMonthYearPickerView): void {
+    if (!this.announce) return;
+    const label = this._headerTitle();
+    const loc = this.locale || 'en-US';
+    const text = this.announcementFormat
+      ? this.announcementFormat({ view, label, locale: loc })
+      : (this.messages?.viewChange ?? `${view} view, ${label}`)
+          .replace('{view}', view)
+          .replace('{label}', label);
+    if (text && text !== this._lastAnnouncement) {
+      this._lastAnnouncement = text;
+      this._liveAnnouncement = text;
+    }
+  }
+
+  /** Returns the currently displayed panel view. */
+  getView(): WarMonthYearPickerView {
+    return this._internalView;
+  }
+
+  /** Programmatically changes the view. Returns a promise resolving after any transition. */
+  setView(
+    nextView: WarMonthYearPickerView,
+    reason: 'drill-up' | 'drill-down' | 'api' | 'reopen' | 'prop' = 'api',
+  ): Promise<boolean> {
+    if (!isPickerView(nextView)) {
+      return Promise.reject(
+        Object.assign(new Error(`Invalid view: "${String(nextView)}"`), {
+          code: 'INVALID_VIEW',
+        }),
+      );
+    }
+    const clamped = clampViewToBounds(
+      nextView,
+      this.deepestView,
+      this.topmostView,
+    );
+    const previousView = this._internalView;
+    if (clamped === previousView) return Promise.resolve(false);
+
+    if (this._transitioning) {
+      if (this.interruptPolicy === 'ignore') {
+        return Promise.resolve(false);
+      }
+      if (this.interruptPolicy === 'queue') {
+        this._transitionQueue.push(clamped);
+        return Promise.resolve(true);
+      }
+      // 'cancel'
+      if (this._transitionTimer) {
+        clearTimeout(this._transitionTimer);
+        this._transitionTimer = null;
+      }
+      this._transitioning = false;
+      this._emit('war-transition-cancel', {
+        from: this._transitionFrom ?? previousView,
+        to: this._transitionTo ?? clamped,
+      });
+    }
+
+    const allowed = this._emit(
+      'war-view-change',
+      { view: clamped, previousView, reason },
+      true,
+    );
+    if (!allowed) return Promise.resolve(false);
+
+    // Controlled view prop: only updates when host updates view prop
+    if (this.view !== undefined && reason !== 'prop') {
+      return Promise.resolve(true);
+    }
+
+    this._internalView = clamped;
+    if (clamped === 'year') {
+      this._pageStartYear = this._computePageStart(
+        this.viewYear,
+        this.yearsPerPage,
+      );
+    } else if (clamped === 'decade') {
+      this._decadeStartYear =
+        this.decadeStart !== null
+          ? this.decadeStart
+          : Math.floor(this.viewYear / 100) * 100;
+    } else if (clamped === 'century') {
+      this._centuryStartYear = Math.floor(this.viewYear / 1000) * 1000;
+    }
+
+    this._announceView(clamped);
+
+    const shouldAnimate =
+      this.transition !== 'none' &&
+      this.transitionDuration > 0 &&
+      !this._isReducedMotion();
+
+    if (!shouldAnimate) {
+      return Promise.resolve(true);
+    }
+
+    this._transitioning = true;
+    this._transitionFrom = previousView;
+    this._transitionTo = clamped;
+    this._emit('war-transition-start', {
+      from: previousView,
+      to: clamped,
+      transition: this.transition,
+    });
+
+    return new Promise<boolean>((resolve) => {
+      this._transitionTimer = setTimeout(() => {
+        this._transitionTimer = null;
+        this._transitioning = false;
+        if (this._destroyed) {
+          resolve(false);
+          return;
+        }
+        this._emit('war-transition-end', { view: this._internalView });
+        const queued = this._transitionQueue.shift();
+        if (queued) {
+          void this.setView(queued, 'api');
+        }
+        resolve(true);
+      }, this.transitionDuration);
+    });
+  }
+
+  /** Drills up one view level toward topmostView. Resolves false if already at topmostView. */
+  drillUp(): Promise<boolean> {
+    if (!this.allowDrillUp) return Promise.resolve(false);
+    const next = broaderView(this._internalView, this.topmostView);
+    if (!next) return Promise.resolve(false);
+    this._rememberedChildByView.set(this._internalView, this._focusedIndex);
+    return this.setView(next, 'drill-up');
+  }
+
+  /** Drills down one view level toward deepestView. Resolves false if already at deepestView. */
+  drillDown(targetYear?: number): Promise<boolean> {
+    const next = deeperView(this._internalView, this.deepestView);
+    if (!next) return Promise.resolve(false);
+    if (targetYear !== undefined) {
+      const previousViewYear = this.viewYear;
+      this.viewYear = targetYear;
+      if (targetYear !== previousViewYear) {
+        this._emit('war-view-year-change', {
+          viewYear: targetYear,
+          previousViewYear,
+        });
+        this._emit('war-active-period-change', {
+          activePeriod: { year: targetYear },
+        });
+      }
+    }
+    const remembered = this.rememberDrillFocus
+      ? this._rememberedChildByView.get(next)
+      : undefined;
+    if (remembered !== undefined) {
+      this._focusedIndex = remembered;
+    }
+    return this.setView(next, 'drill-down');
+  }
+
+  /** Pages the current view forward (+1) or backward (-1) by its natural span. */
+  navigate(step: number): {
+    view: WarMonthYearPickerView;
+    direction: 'prev' | 'next';
+    periodStart: number;
+    periodEnd: number;
+  } {
+    const dir: 'prev' | 'next' = step >= 0 ? 'next' : 'prev';
+    const isRtl = mypIsRtlLocale(this.locale, this.dir);
+    if (this.pagingTransition === 'slide' && !this._isReducedMotion()) {
+      this._lastSlideDir =
+        dir === 'next' ? (isRtl ? 'right' : 'left') : isRtl ? 'left' : 'right';
+    } else {
+      this._lastSlideDir = '';
+    }
+
+    let periodStart = this.viewYear;
+    let periodEnd = this.viewYear;
+    if (this._internalView === 'century') {
+      this._centuryStartYear += step * 1000;
+      periodStart = this._centuryStartYear;
+      periodEnd = this._centuryStartYear + 999;
+      this._emit('war-page-change', {
+        startYear: periodStart,
+        endYear: periodEnd,
+        yearsPerPage: 1000,
+      });
+    } else if (this._internalView === 'decade') {
+      this._stepDecadePage(step);
+      periodStart = this._decadeStartYear;
+      periodEnd = this._decadeStartYear + 99;
+    } else if (this._internalView === 'year') {
+      this._stepYearPage(step);
+      const perPage = Math.max(1, this.yearsPerPage);
+      periodStart = this._pageStartYear;
+      periodEnd = this._pageStartYear + perPage - 1;
+    } else {
+      this._stepViewYear(step);
+      periodStart = this.viewYear;
+      periodEnd = this.viewYear;
+    }
+
+    const detail = {
+      view: this._internalView,
+      direction: dir,
+      periodStart,
+      periodEnd,
+    };
+    this._emit('war-view-navigate', detail);
+    this._emit('war-active-period-change', {
+      activePeriod: { year: periodStart },
+    });
+    return detail;
+  }
+
+  /** Navigates the active period to target year/month, clamping to minPeriod/maxPeriod if set. */
+  navigateTo(target: {
+    year: number;
+    month?: number;
+  }): Promise<{ year: number; month?: number; clamped: boolean }> {
+    if (!target || !Number.isInteger(target.year)) {
+      return Promise.reject(
+        Object.assign(new Error('Invalid target period'), {
+          code: 'INVALID_PERIOD',
+        }),
+      );
+    }
+    const { minPoint, maxPoint } = this._rangeBoundsPoints();
+    let yr = target.year;
+    let mo = target.month;
+    let clamped = false;
+    if (minPoint && yr < minPoint.year) {
+      yr = minPoint.year;
+      if (mo !== undefined) mo = minPoint.month;
+      clamped = true;
+    }
+    if (maxPoint && yr > maxPoint.year) {
+      yr = maxPoint.year;
+      if (mo !== undefined) mo = maxPoint.month;
+      clamped = true;
+    }
+    this.viewYear = yr;
+    this._pageStartYear = this._computePageStart(yr, this.yearsPerPage);
+    this._decadeStartYear =
+      this.decadeStart !== null ? this.decadeStart : Math.floor(yr / 100) * 100;
+    this._centuryStartYear = Math.floor(yr / 1000) * 1000;
+    this._emit('war-active-period-change', {
+      activePeriod: { year: yr, ...(mo !== undefined ? { month: mo } : {}) },
+    });
+    return Promise.resolve({ year: yr, ...(mo !== undefined ? { month: mo } : {}), clamped });
+  }
+
+  /** Focuses a cell by index in the current grid and emits war-focus-change. */
+  focusCell(index: number): void {
+    const cells = this._buildCells();
+    if (index < 0 || index >= cells.length) return;
+    this._focusCell(index);
+    const cell = cells[index];
+    if (cell) {
+      this._emit('war-focus-change', {
+        view: this._internalView,
+        period: {
+          year: cell.value.year ?? this.viewYear,
+          ...(cell.value.month !== undefined ? { month: cell.value.month } : {}),
+        },
+      });
+    }
   }
 
   /** Validity state for form integration (A03-F23). */
@@ -3654,31 +4186,126 @@ export class WarMonthYearPicker extends WarKitElement {
     this._emit('war-view-change', { view: nextView, previousView });
   }
 
+  private _isSpanPartial(startYear: number, endYear: number): boolean {
+    const { minBounds, maxBounds } = this._resolveConstraintBounds();
+    if (!minBounds && !maxBounds) return false;
+    const spanStart = `${String(startYear).padStart(4, '0')}-01-01`;
+    const spanEnd = `${String(endYear).padStart(4, '0')}-12-31`;
+    const completelyOut =
+      (minBounds && spanEnd < minBounds.start) ||
+      (maxBounds && spanStart > maxBounds.end);
+    if (completelyOut) return false;
+    const partialMin = Boolean(minBounds && spanStart < minBounds.start);
+    const partialMax = Boolean(maxBounds && spanEnd > maxBounds.end);
+    return partialMin || partialMax;
+  }
+
   private _handleDrillUp(): void {
     if (!this.allowDrillUp) return;
-    if (this._internalView === 'month' && this._internalMode !== 'month') {
-      this._setView('year');
-    } else if (this._internalView === 'year') {
-      this._setView('decade');
-    }
+    void this.drillUp();
   }
 
   private _buildCells(): GridCellItem[] {
     const selectedVal = this._pendingValue ? null : this._activeValue();
     const cfg = this._fiscalConfig();
+    const todayDate = this._todayDate();
+    const todayYear = todayDate.getFullYear();
+    const todayMonth = todayDate.getMonth() + 1;
+    const selYear = selectedVal?.year ?? selectedVal?.fiscalYear;
+
+    if (this._internalView === 'century') {
+      const items: GridCellItem[] = [];
+      for (let i = 0; i < 10; i++) {
+        const cStart = this._centuryStartYear + i * 100;
+        const cEnd = cStart + 99;
+        const val = createYearValue(cStart, this.rangeEndInclusive)!;
+        items.push({
+          label: formatLocaleYearRange(
+            cStart,
+            cEnd,
+            this.locale,
+            this.numberingSystem,
+          ),
+          value: val,
+          endYear: cEnd,
+          selected:
+            selYear !== undefined && selYear >= cStart && selYear <= cEnd,
+          isToday:
+            this.showToday && todayYear >= cStart && todayYear <= cEnd,
+          isPartial: this._isSpanPartial(cStart, cEnd),
+          disabled: !this._canNavigateToYearRange(cStart, cEnd),
+        });
+      }
+      return items;
+    }
 
     if (this._internalView === 'decade') {
       const items: GridCellItem[] = [];
+      if (this.showAdjacentPeriods) {
+        const prevStart = this._decadeStartYear - 10;
+        const prevEnd = prevStart + 9;
+        items.push({
+          label: formatLocaleYearRange(
+            prevStart,
+            prevEnd,
+            this.locale,
+            this.numberingSystem,
+          ),
+          value: createYearValue(prevStart, this.rangeEndInclusive)!,
+          endYear: prevEnd,
+          selected:
+            selYear !== undefined && selYear >= prevStart && selYear <= prevEnd,
+          isToday:
+            this.showToday && todayYear >= prevStart && todayYear <= prevEnd,
+          isPartial: this._isSpanPartial(prevStart, prevEnd),
+          isAdjacent: true,
+          disabled: !this._canNavigateToYearRange(prevStart, prevEnd),
+        });
+      }
       for (let i = 0; i < 10; i++) {
         const decadeStart = this._decadeStartYear + i * 10;
         const decadeEnd = decadeStart + 9;
         const val = createYearValue(decadeStart, this.rangeEndInclusive)!;
         items.push({
-          label: `${decadeStart}–${decadeEnd}`,
+          label: formatLocaleYearRange(
+            decadeStart,
+            decadeEnd,
+            this.locale,
+            this.numberingSystem,
+          ),
           value: val,
+          endYear: decadeEnd,
           selected:
-            this.viewYear >= decadeStart && this.viewYear <= decadeEnd,
+            selYear !== undefined
+              ? selYear >= decadeStart && selYear <= decadeEnd
+              : this.viewYear >= decadeStart && this.viewYear <= decadeEnd,
+          isToday:
+            this.showToday &&
+            todayYear >= decadeStart &&
+            todayYear <= decadeEnd,
+          isPartial: this._isSpanPartial(decadeStart, decadeEnd),
           disabled: !this._canNavigateToYearRange(decadeStart, decadeEnd),
+        });
+      }
+      if (this.showAdjacentPeriods) {
+        const nextStart = this._decadeStartYear + 100;
+        const nextEnd = nextStart + 9;
+        items.push({
+          label: formatLocaleYearRange(
+            nextStart,
+            nextEnd,
+            this.locale,
+            this.numberingSystem,
+          ),
+          value: createYearValue(nextStart, this.rangeEndInclusive)!,
+          endYear: nextEnd,
+          selected:
+            selYear !== undefined && selYear >= nextStart && selYear <= nextEnd,
+          isToday:
+            this.showToday && todayYear >= nextStart && todayYear <= nextEnd,
+          isPartial: this._isSpanPartial(nextStart, nextEnd),
+          isAdjacent: true,
+          disabled: !this._canNavigateToYearRange(nextStart, nextEnd),
         });
       }
       return items;
@@ -3687,21 +4314,55 @@ export class WarMonthYearPicker extends WarKitElement {
     if (this._internalView === 'year') {
       const perPage = Math.max(1, this.yearsPerPage);
       const items: GridCellItem[] = [];
+      if (this.showAdjacentPeriods) {
+        const prevYr = this._pageStartYear - 1;
+        const val = createYearValue(prevYr, this.rangeEndInclusive)!;
+        items.push({
+          label: mypFormatLocaleNumber(prevYr, this.locale, this.numberingSystem),
+          value: val,
+          selected: selYear === prevYr,
+          isToday: this.showToday && todayYear === prevYr,
+          isPartial: this._isSpanPartial(prevYr, prevYr),
+          isAdjacent: true,
+          disabled:
+            this._internalMode === 'year' || this.deepestView === 'year'
+              ? this._isDisabledPeriod(val)
+              : !this._canNavigateToYear(prevYr),
+        });
+      }
       for (let i = 0; i < perPage; i++) {
         const yr = this._pageStartYear + i;
         const val = createYearValue(yr, this.rangeEndInclusive)!;
         const isSelected =
-          this._internalMode === 'year'
-            ? selectedVal?.mode === 'year' && selectedVal.year === yr
-            : this.viewYear === yr;
+          selYear !== undefined
+            ? selYear === yr
+            : this._internalMode !== 'year' && this.viewYear === yr;
         items.push({
-          label: String(yr),
+          label: mypFormatLocaleNumber(yr, this.locale, this.numberingSystem),
           value: val,
           selected: isSelected,
+          isToday: this.showToday && todayYear === yr,
+          isPartial: this._isSpanPartial(yr, yr),
           disabled:
-            this._internalMode === 'year'
+            this._internalMode === 'year' || this.deepestView === 'year'
               ? this._isDisabledPeriod(val)
               : !this._canNavigateToYear(yr),
+        });
+      }
+      if (this.showAdjacentPeriods) {
+        const nextYr = this._pageStartYear + perPage;
+        const val = createYearValue(nextYr, this.rangeEndInclusive)!;
+        items.push({
+          label: mypFormatLocaleNumber(nextYr, this.locale, this.numberingSystem),
+          value: val,
+          selected: selYear === nextYr,
+          isToday: this.showToday && todayYear === nextYr,
+          isPartial: this._isSpanPartial(nextYr, nextYr),
+          isAdjacent: true,
+          disabled:
+            this._internalMode === 'year' || this.deepestView === 'year'
+              ? this._isDisabledPeriod(val)
+              : !this._canNavigateToYear(nextYr),
         });
       }
       return items;
@@ -3710,32 +4371,50 @@ export class WarMonthYearPicker extends WarKitElement {
     // Mode-specific primary grid ('month' view)
     switch (this._internalMode) {
       case 'month': {
-        return SHORT_MONTH_NAMES.map((name, idx) => {
+        return SHORT_MONTH_NAMES.map((_name, idx) => {
           const month = idx + 1;
           const val = createMonthValue(month)!;
           return {
-            label: name,
+            label: formatLocaleMonth(this.viewYear, month, this.locale, 'short'),
+            ariaLabel: formatLocaleMonth(this.viewYear, month, this.locale, 'long'),
             value: val,
             selected: selectedVal?.mode === 'month' && selectedVal.month === month,
+            isToday: this.showToday && todayMonth === month,
             disabled: this._isDisabledPeriod(val),
           };
         });
       }
       case 'month-year': {
-        return SHORT_MONTH_NAMES.map((name, idx) => {
+        return SHORT_MONTH_NAMES.map((_name, idx) => {
           const month = idx + 1;
           const val = createMonthYearValue(
             this.viewYear,
             month,
             this.rangeEndInclusive,
           )!;
+          const longMonth = formatLocaleMonth(
+            this.viewYear,
+            month,
+            this.locale,
+            'long',
+          );
+          const yrLabel = mypFormatLocaleNumber(
+            this.viewYear,
+            this.locale,
+            this.numberingSystem,
+          );
           return {
-            label: name,
+            label: formatLocaleMonth(this.viewYear, month, this.locale, 'short'),
+            ariaLabel: `${longMonth} ${yrLabel}`,
             value: val,
             selected:
               selectedVal?.mode === 'month-year' &&
               selectedVal.year === this.viewYear &&
               selectedVal.month === month,
+            isToday:
+              this.showToday &&
+              todayYear === this.viewYear &&
+              todayMonth === month,
             disabled: this._isDisabledPeriod(val),
           };
         });
@@ -3838,6 +4517,17 @@ export class WarMonthYearPicker extends WarKitElement {
   }
 
   private _gridColumns(): number {
+    const override =
+      this.columnsByView?.[this._internalView] ?? this.columns;
+    if (override !== null && override !== undefined) {
+      if (Number.isInteger(override) && override >= 1 && override <= 6) {
+        return override;
+      }
+      console.warn(
+        `[war-month-year-picker] Invalid columns value (${String(override)}); using default.`,
+      );
+    }
+    if (this._internalView === 'century') return 2;
     if (this._internalView === 'decade') return 2;
     if (this._internalView === 'year') {
       return this.yearsPerPage === 10 ? 2 : this.yearsPerPage % 4 === 0 ? 4 : 3;
@@ -3887,26 +4577,64 @@ export class WarMonthYearPicker extends WarKitElement {
     this._focusedIndex = index;
     if (cell.disabled) return;
 
-    if (this._internalView === 'decade') {
+    if (cell.isAdjacent && cell.value.year !== undefined) {
+      const dir =
+        cell.value.year <
+        (this._internalView === 'decade'
+          ? this._decadeStartYear
+          : this._pageStartYear)
+          ? -1
+          : 1;
+      this.navigate(dir);
+    }
+
+    if (this._internalView === 'century') {
       const startYr = cell.value.year ?? this.viewYear;
-      this.viewYear = startYr;
-      this._pageStartYear = this._computePageStart(startYr, this.yearsPerPage);
-      this._setView('year');
+      this._decadeStartYear = startYr;
+      if (this.deepestView === 'century') {
+        this._commitSelection(cell.value, true);
+        return;
+      }
+      void this.drillDown(startYr);
       return;
     }
 
-    if (this._internalView === 'year' && this._internalMode !== 'year') {
-      const pickedYear = cell.value.year ?? this.viewYear;
-      const previousViewYear = this.viewYear;
-      this.viewYear = pickedYear;
-      if (pickedYear !== previousViewYear) {
-        this._emit('war-view-year-change', {
-          viewYear: pickedYear,
-          previousViewYear,
-        });
+    if (this._internalView === 'decade') {
+      const startYr = cell.value.year ?? this.viewYear;
+      this._pageStartYear = this._computePageStart(startYr, this.yearsPerPage);
+      if (this.deepestView === 'decade') {
+        this._commitSelection(cell.value, true);
+        return;
       }
-      this._setView('month');
+      void this.drillDown(startYr);
       return;
+    }
+
+    if (
+      this._internalView === 'year' &&
+      this._internalMode !== 'year' &&
+      this.deepestView !== 'year'
+    ) {
+      const pickedYear = cell.value.year ?? this.viewYear;
+      void this.drillDown(pickedYear);
+      return;
+    }
+
+    // At deepestView (or year mode): commit value normalized to start of period
+    if (
+      this.deepestView === 'year' &&
+      this._internalMode === 'month-year' &&
+      cell.value.year !== undefined
+    ) {
+      const normalized = createMonthYearValue(
+        cell.value.year,
+        1,
+        this.rangeEndInclusive,
+      );
+      if (normalized) {
+        this._commitSelection(normalized, true);
+        return;
+      }
     }
 
     this._commitSelection(cell.value, true);
@@ -3971,10 +4699,23 @@ export class WarMonthYearPicker extends WarKitElement {
         move(-1);
         break;
       case 'ArrowDown':
-        move(cols);
+        if (event.ctrlKey) {
+          event.preventDefault();
+          const focused = cells[this._focusedIndex];
+          if (focused && !focused.disabled) {
+            void this.drillDown(focused.value.year);
+          }
+        } else {
+          move(cols);
+        }
         break;
       case 'ArrowUp':
-        move(-cols);
+        if (event.ctrlKey) {
+          event.preventDefault();
+          void this.drillUp();
+        } else {
+          move(-cols);
+        }
         break;
       case 'Home':
         event.preventDefault();
@@ -4118,12 +4859,38 @@ export class WarMonthYearPicker extends WarKitElement {
   }
 
   private _headerTitle(): string {
-    if (this._internalView === 'decade') {
-      return `${this._decadeStartYear}–${this._decadeStartYear + 99}`;
+    const loc = this.locale || 'en-US';
+    let periodStart = this.viewYear;
+    let periodEnd = this.viewYear;
+    if (this._internalView === 'century') {
+      periodStart = this._centuryStartYear;
+      periodEnd = this._centuryStartYear + 999;
+    } else if (this._internalView === 'decade') {
+      periodStart = this._decadeStartYear;
+      periodEnd = this._decadeStartYear + 99;
+    } else if (this._internalView === 'year') {
+      periodStart = this._pageStartYear;
+      periodEnd = this._pageStartYear + Math.max(1, this.yearsPerPage) - 1;
     }
-    if (this._internalView === 'year') {
-      const end = this._pageStartYear + Math.max(1, this.yearsPerPage) - 1;
-      return `${this._pageStartYear}–${end}`;
+
+    if (this.headerFormat) {
+      return sanitizeHeaderHtml(
+        this.headerFormat({
+          view: this._internalView,
+          periodStart,
+          periodEnd,
+          locale: loc,
+        }),
+      );
+    }
+
+    if (this._internalView === 'century' || this._internalView === 'decade' || this._internalView === 'year') {
+      return formatLocaleYearRange(
+        periodStart,
+        periodEnd,
+        this.locale,
+        this.numberingSystem,
+      );
     }
     if (this._internalMode === 'fiscal') {
       const cfg = this._fiscalConfig();
@@ -4141,7 +4908,7 @@ export class WarMonthYearPicker extends WarKitElement {
       }
       return `FY ${this.viewYear}`;
     }
-    return String(this.viewYear);
+    return mypFormatLocaleNumber(this.viewYear, this.locale, this.numberingSystem);
   }
 
   private _renderSwitcher(): WarMonthYearPickerTemplateResult | typeof nothing {
@@ -4179,14 +4946,10 @@ export class WarMonthYearPicker extends WarKitElement {
     }
 
     const onPrev = (): void => {
-      if (this._internalView === 'decade') this._stepDecadePage(-1);
-      else if (this._internalView === 'year') this._stepYearPage(-1);
-      else this._stepViewYear(-1);
+      this.navigate(-1);
     };
     const onNext = (): void => {
-      if (this._internalView === 'decade') this._stepDecadePage(1);
-      else if (this._internalView === 'year') this._stepYearPage(1);
-      else this._stepViewYear(1);
+      this.navigate(1);
     };
 
     const prevDisabled =
@@ -4197,7 +4960,12 @@ export class WarMonthYearPicker extends WarKitElement {
               this._pageStartYear - Math.max(1, this.yearsPerPage),
               this._pageStartYear - 1,
             )
-          : false;
+          : this._internalView === 'decade'
+            ? !this._canNavigateToYearRange(
+                this._decadeStartYear - 100,
+                this._decadeStartYear - 1,
+              )
+            : false;
     const nextDisabled =
       this._internalView === 'month'
         ? !this._canNavigateToYear(this.viewYear + 1)
@@ -4206,10 +4974,16 @@ export class WarMonthYearPicker extends WarKitElement {
               this._pageStartYear + Math.max(1, this.yearsPerPage),
               this._pageStartYear + Math.max(1, this.yearsPerPage) * 2 - 1,
             )
-          : false;
+          : this._internalView === 'decade'
+            ? !this._canNavigateToYearRange(
+                this._decadeStartYear + 100,
+                this._decadeStartYear + 199,
+              )
+            : false;
 
-    const canDrill =
-      this.allowDrillUp && this._internalView !== 'decade';
+    const atTopmost = broaderView(this._internalView, this.topmostView) === null;
+    const canDrill = this.allowDrillUp && !atTopmost;
+    const title = this._headerTitle();
 
     return html`
       <div class="myp-header" part="header">
@@ -4217,7 +4991,7 @@ export class WarMonthYearPicker extends WarKitElement {
           type="button"
           class="myp-nav-btn"
           data-nav="prev"
-          aria-label="Previous"
+          aria-label=${this.prevLabel}
           ?disabled=${prevDisabled}
           @click=${onPrev}
         >
@@ -4229,19 +5003,25 @@ export class WarMonthYearPicker extends WarKitElement {
                 type="button"
                 class="myp-header-btn"
                 data-action="drill-up"
+                aria-label=${`Switch to broader view from ${title}`}
                 @click=${() => this._handleDrillUp()}
               >
-                ${this._headerTitle()}
+                ${title}
               </button>
             `
           : html`
-              <span class="myp-header-title">${this._headerTitle()}</span>
+              <span
+                class="myp-header-title"
+                aria-disabled=${atTopmost ? 'true' : nothing}
+              >
+                ${title}
+              </span>
             `}
         <button
           type="button"
           class="myp-nav-btn"
           data-nav="next"
-          aria-label="Next"
+          aria-label=${this.nextLabel}
           ?disabled=${nextDisabled}
           @click=${onNext}
         >
@@ -4262,28 +5042,59 @@ export class WarMonthYearPicker extends WarKitElement {
         data-cols=${String(cols)}
         data-mode=${this._internalMode}
         data-view=${this._internalView}
+        data-transition=${this.transition}
+        data-slide-dir=${this._lastSlideDir || nothing}
         @keydown=${(e: KeyboardEvent) => this._handleGridKeyDown(e)}
       >
-        ${cells.map(
-          (cell, index) => html`
+        ${cells.map((cell, index) => {
+          const ctx: WarMonthYearPickerViewCellContext = {
+            view: this._internalView,
+            period: {
+              year: cell.value.year ?? this.viewYear,
+              ...(cell.value.month !== undefined
+                ? { month: cell.value.month }
+                : {}),
+              ...(cell.endYear !== undefined ? { endYear: cell.endYear } : {}),
+            },
+            label: cell.label,
+            isDisabled: cell.disabled,
+            isSelected: cell.selected,
+            isToday: Boolean(cell.isToday),
+            isPartial: Boolean(cell.isPartial),
+            isAdjacent: Boolean(cell.isAdjacent),
+          };
+          const extraClass = this.cellClass ? this.cellClass(ctx) : '';
+          const className = extraClass ? `myp-cell ${extraClass}` : 'myp-cell';
+          return html`
             <button
               type="button"
-              class="myp-cell"
+              class=${className}
               part="cell"
               role="gridcell"
               tabindex=${index === this._focusedIndex ? '0' : '-1'}
               data-key=${cell.value.key}
+              data-today=${cell.isToday ? 'true' : nothing}
+              data-partial=${cell.isPartial ? 'true' : nothing}
+              data-adjacent=${cell.isAdjacent ? 'true' : nothing}
+              aria-label=${cell.ariaLabel ?? nothing}
               aria-selected=${cell.selected ? 'true' : 'false'}
               aria-disabled=${cell.disabled ? 'true' : 'false'}
               @click=${() => this._handleCellClick(cell, index)}
             >
-              <span class="myp-cell-label">${cell.label}</span>
-              ${cell.hint
-                ? html`<span class="myp-cell-hint">${cell.hint}</span>`
-                : nothing}
+              ${this.cellTemplate
+                ? this.cellTemplate(ctx)
+                : html`
+                    <span class="myp-cell-label">${cell.label}</span>
+                    ${cell.hint
+                      ? html`<span class="myp-cell-hint">${cell.hint}</span>`
+                      : nothing}
+                  `}
             </button>
-          `,
-        )}
+          `;
+        })}
+      </div>
+      <div class="sr-only" role="status" aria-live="polite">
+        ${this._liveAnnouncement}
       </div>
     `;
   }
@@ -4300,8 +5111,13 @@ export class WarMonthYearPicker extends WarKitElement {
         )
       : '';
 
+    const isRtl = mypIsRtlLocale(this.locale, this.dir);
     return html`
-      <div class="kit myp-root">
+      <div
+        class="kit myp-root"
+        lang=${this.locale || nothing}
+        dir=${isRtl ? 'rtl' : this.dir || 'ltr'}
+      >
         ${this.inline
           ? nothing
           : this.selectionMode === 'multiple'
