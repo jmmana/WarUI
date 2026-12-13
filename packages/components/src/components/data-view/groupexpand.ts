@@ -1,4 +1,4 @@
-import { registerDataViewFeatures } from './features.js';
+import { dataViewFeatures, registerDataViewFeatures } from './features.js';
 import type {
   WarDataViewGroupInfo,
   WarDataViewGroupOptions,
@@ -38,7 +38,7 @@ const defaultExpanded = (
 };
 
 const explicitExpanded = new WeakMap<object, Set<string>>();
-const expandedSet = (host: object): Set<string> => {
+export const expandedSet = (host: object): Set<string> => {
   let set = explicitExpanded.get(host);
   if (!set) explicitExpanded.set(host, (set = new Set()));
   return set;
@@ -96,6 +96,7 @@ export function setGroupsExpanded(
         expanded: changed[0]![1],
         source,
       };
+  dataViewFeatures.persistExpansion?.(host);
   host.groupToggle?.(detail);
   host.emit('group-toggle', detail);
   host.requestUpdate();

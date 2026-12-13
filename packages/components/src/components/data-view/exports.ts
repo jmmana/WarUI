@@ -151,8 +151,12 @@ export type {
   WarDataViewGroupsChange,
   WarDataViewGroupOptions,
   WarDataViewGroupSort,
+  WarDataViewExpansionAdapter,
+  WarDataViewExpansionPersistence,
 } from './grouping.js';
 export { resolveGroupPath } from './grouping.js';
 import './groupexpand.js';
 import './grouping.js';
 export type { WarDataViewGroupToggleDetail } from './groupexpand.js';
+import './groupstore.js';
+export type { WarDataViewExpansionRestore } from './groupstore.js';

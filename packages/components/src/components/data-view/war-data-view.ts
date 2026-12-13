@@ -2908,6 +2908,8 @@ export class WarDataView extends WarElement {
     this.requestUpdate();
   }
   protected override willUpdate(changes: PropertyValues<this>): void {
+    if (this.groupOptions?.expansionPersistence)
+      F.restoreExpansion?.(this as never);
     if (changes.has('mode') && this.mode === 'server')
       this.remoteOperations = {
         sort: true,
@@ -5039,6 +5041,9 @@ export class WarDataView extends WarElement {
   }
   collapseGroup(keyPath: string[]): void {
     this.setGroups([keyPath], false, 'api');
+  }
+  clearPersistedExpansion(): void {
+    F.clearPersistedExpansion?.(this as never);
   }
   expandAll(level?: number): void {
     this.setGroups(undefined, true, 'api', level);

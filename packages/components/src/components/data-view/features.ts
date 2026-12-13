@@ -22,6 +22,11 @@ import type {
   isGroupCollapsed,
   setGroupsExpanded,
 } from './groupexpand.js';
+import type {
+  clearPersistedExpansion,
+  persistExpansion,
+  restoreExpansion,
+} from './groupstore.js';
 import type { sanitizeDataViewHtml } from './sanitize.js';
 
 /**
@@ -48,6 +53,9 @@ export interface WarDataViewFeatureSet {
   isGroupCollapsed?: typeof isGroupCollapsed;
   setGroupsExpanded?: typeof setGroupsExpanded;
   groupKeyOf?: typeof groupKeyOf;
+  persistExpansion?: typeof persistExpansion;
+  restoreExpansion?: typeof restoreExpansion;
+  clearPersistedExpansion?: typeof clearPersistedExpansion;
   groupsSignature?: typeof groupsSignature;
 }
 

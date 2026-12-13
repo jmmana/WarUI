@@ -21,6 +21,19 @@ export interface WarDataViewGroupsChange {
   groups: WarDataViewGroupInfo[];
 }
 
+export interface WarDataViewExpansionAdapter {
+  get(key: string): string | null;
+  set(key: string, value: string): void;
+  remove(key: string): void;
+}
+export interface WarDataViewExpansionPersistence {
+  storage: 'local' | 'session' | WarDataViewExpansionAdapter;
+  key: string;
+  version?: number;
+  /** Write debounce in milliseconds, default 250. */
+  debounce?: number;
+}
+
 export type WarDataViewGroupSort =
   | 'asc'
   | 'desc'
@@ -37,6 +50,7 @@ export interface WarDataViewGroupOptions {
   groupOrder?: string[] | string[][];
   /** Initial expansion, for every level or per level. Default true. */
   groupsExpandedByDefault?: boolean | boolean[];
+  expansionPersistence?: WarDataViewExpansionPersistence;
 }
 
 export interface WarDataViewGroupingOptions extends WarDataViewGroupOptions {

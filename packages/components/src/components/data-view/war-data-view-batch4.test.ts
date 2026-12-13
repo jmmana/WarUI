@@ -254,3 +254,101 @@ describe('WarDataView DATA-A05-F05 collapse and expand', () => {
     expect(rendered(element)).toBe(4);
   });
 });
+
+describe('WarDataView DATA-A05-F06 persisted expansion', () => {
+  const data = [
+    { id: 1, a: 'x' },
+    { id: 2, a: 'y' },
+  ];
+  const memoryAdapter = (initial: Record<string, string> = {}) => {
+    const map = new Map(Object.entries(initial));
+    return {
+      map,
+      get: (k: string) => map.get(k) ?? null,
+      set: (k: string, v: string) => void map.set(k, v),
+      remove: (k: string) => void map.delete(k),
+    };
+  };
+  it('DATA-A05-F06 restores before the first paint and debounces writes', async () => {
+    vi.useFakeTimers();
+    const adapter = memoryAdapter({
+      k: JSON.stringify({ v: 1, collapsed: ['x'], expanded: [] }),
+    });
+    const element = view();
+    const restore = vi.fn();
+    element.addEventListener('war-expansion-restore', (e) =>
+      restore((e as CustomEvent).detail),
+    );
+    element.data = data;
+    element.groupBy = 'a';
+    element.groupOptions = {
+      expansionPersistence: { storage: adapter, key: 'k' },
+    };
+    await mount(element);
+    expect(restore).toHaveBeenCalledWith({ restored: true });
+    expect(element.collapsedGroups).toEqual(['x']);
+    element.collapseGroup(['y']);
+    element.collapseGroup(['y']);
+    expect(JSON.parse(adapter.map.get('k')!).collapsed).toEqual(['x']);
+    vi.advanceTimersByTime(300);
+    expect(JSON.parse(adapter.map.get('k')!).collapsed).toEqual(['x', 'y']);
+    element.clearPersistedExpansion();
+    expect(adapter.map.has('k')).toBe(false);
+    vi.useRealTimers();
+  });
+  it('DATA-A05-F06 discards a version mismatch and prunes missing keys', async () => {
+    vi.useFakeTimers();
+    const adapter = memoryAdapter({
+      k: JSON.stringify({ v: 1, collapsed: ['x'], expanded: [] }),
+    });
+    const element = view();
+    const restore = vi.fn();
+    element.addEventListener('war-expansion-restore', (e) =>
+      restore((e as CustomEvent).detail),
+    );
+    element.data = data;
+    element.groupBy = 'a';
+    element.groupOptions = {
+      expansionPersistence: { storage: adapter, key: 'k', version: 2 },
+    };
+    await mount(element);
+    expect(restore).toHaveBeenCalledWith({
+      restored: false,
+      reason: 'version',
+    });
+    element.collapsedGroups = ['gone'];
+    element.collapseGroup(['x']);
+    vi.advanceTimersByTime(300);
+    expect(JSON.parse(adapter.map.get('k')!)).toEqual({
+      v: 2,
+      collapsed: ['x'],
+      expanded: [],
+    });
+    vi.useRealTimers();
+  });
+  it('DATA-A05-F06 survives storage failures', async () => {
+    vi.useFakeTimers();
+    const element = view();
+    element.data = data;
+    element.groupBy = 'a';
+    element.groupOptions = {
+      expansionPersistence: {
+        storage: {
+          get: () => {
+            throw new Error('denied');
+          },
+          set: () => {
+            throw new Error('quota');
+          },
+          remove: () => {},
+        },
+        key: 'k',
+      },
+    };
+    await mount(element);
+    element.collapseGroup(['x']);
+    expect(() => vi.advanceTimersByTime(300)).not.toThrow();
+    expect(element.collapsedGroups).toEqual(['x']);
+    vi.useRealTimers();
+  });
+});
