@@ -255,5 +255,77 @@ describe('WarColorPicker area A02 formats', () => {
     await e.updateComplete;
     expect(root.querySelectorAll('[role="tab"]').length).toBe(3);
   });
+  it('COLO-A02-F08 applies the alpha output policy', async () => {
+    const half = hsv(0, 100, 100, 0.5);
+    expect(formatColor(half, 'hex', { alphaOutput: 'never' })).toBe(
+      hx('ff0000'),
+    );
+    expect(
+      formatColor(hsv(0, 100, 100), 'hex', { alphaOutput: 'always' }),
+    ).toBe(hx('ff0000ff'));
+    expect(
+      formatColor(hsv(0, 100, 100), 'rgb', { alphaOutput: 'always' }),
+    ).toBe(fn('rgba', '255, 0, 0, 1'));
+    expect(
+      formatColor(half, 'rgb', { rgbSyntax: 'modern', alphaUnit: 'percent' }),
+    ).toBe(fn('rgb', '255 0 0 / 50%'));
+    expect(
+      formatColor(hsv(0, 100, 100, 0.12345), 'rgb', {
+        rgbSyntax: 'modern',
+        alphaPrecision: 2,
+      }),
+    ).toBe(fn('rgb', '255 0 0 / 0.12'));
+    const e = await mount({
+      alphaOutput: 'never',
+      showAlpha: true,
+      defaultValue: hsv(0, 100, 100, 1),
+    });
+    const seen = vi.fn();
+    e.addEventListener('alphaDiscarded', seen);
+    const alpha = e.shadowRoot!.querySelector<HTMLElement>(
+      '[data-panel="alpha"] [role="slider"]',
+    )!;
+    alpha.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'ArrowLeft',
+        bubbles: true,
+        composed: true,
+      }),
+    );
+    await e.updateComplete;
+    expect(e.currentValue).toBe(hx('ff0000'));
+    expect(seen).toHaveBeenCalledTimes(1);
+  });
+  it('COLO-A02-F09 converts cmyk and supports a custom converter', async () => {
+    expect(rgbOf(fn('cmyk', '0% 0% 0% 100%'))).toEqual([0, 0, 0]);
+    expect(rgbOf(fn('cmyk', '0% 0% 0% 0%'))).toEqual([255, 255, 255]);
+    expect(rgbOf(fn('cmyk', '0% 100% 100% 0%'))).toEqual([255, 0, 0]);
+    expect(formatColor(hsv(0, 100, 100), 'cmyk')).toBe(
+      fn('cmyk', '0% 100% 100% 0%'),
+    );
+    const fromRgb = vi.fn(
+      () => [0.1, 0.2, 0.3, 0.4] as [number, number, number, number],
+    );
+    const toRgb = vi.fn(() => [1, 0, 0] as [number, number, number]);
+    const custom = { fromRgb, toRgb };
+    expect(
+      formatColor(hsv(0, 100, 100), 'cmyk', { cmykConverter: custom }),
+    ).toBe(fn('cmyk', '10% 20% 30% 40%'));
+    expect(fromRgb).toHaveBeenCalledWith([1, 0, 0]);
+    expect(rgbOf(fn('cmyk', '1% 1% 1% 1%'), { cmykConverter: custom })).toEqual(
+      [255, 0, 0],
+    );
+    expect(
+      formatColor(hsv(0, 100, 100), 'cmyk', {
+        cmykStringTemplate: '{c}/{m}/{y}/{k}',
+      }),
+    ).toBe('0%/100%/100%/0%');
+    const e = await mount({ panels: ['area', 'inputs'], inputFormat: 'cmyk' });
+    expect(e.shadowRoot!.querySelector('.non-css')).not.toBeNull();
+    expect(e.shadowRoot!.querySelector('.approximation')).not.toBeNull();
+    e.showApproximationNotice = false;
+    await e.updateComplete;
+    expect(e.shadowRoot!.querySelector('.approximation')).toBeNull();
+  });
 });
 void roundTo;

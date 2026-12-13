@@ -1,5 +1,6 @@
 import { normalize, type WarColorPickerColor } from './color.js';
 import { html } from 'lit';
+import { WarColorPicker } from './war-color-picker.js';
 import { features, type FormatHost } from './features.js';
 import {
   cmykFromRgb,
@@ -52,6 +53,12 @@ export interface WarColorPickerFormatOptions {
   hsvLabel?: 'HSV' | 'HSB';
   /** Template with {label}, {h}, {s}, {v} and {a} placeholders for hsv output. */
   hsvStringTemplate?: string;
+  cmykConverter?: WarColorPickerCmykConverter;
+  cmykStringTemplate?: string;
+  acceptedSyntax?: 'css4' | 'css3' | 'loose';
+  onParseError?: (error: WarColorPickerParseError) => void;
+  emitNone?: boolean;
+  preserveHueOnAchromatic?: boolean;
   alphaOutput?: WarColorPickerAlphaOutput;
   alphaPrecision?: number;
   precision?: WarColorPickerPrecision;
@@ -232,12 +239,17 @@ export function formatColor(
       );
     }
     case 'cmyk': {
-      const k = cmykFromRgb(rgb);
-      return fn(
-        'cmyk',
-        k.map((n, i) => `${num(n * 100, 'cmyk' + i, 1)}%`).join(' ') +
-          tail(' / '),
-      );
+      const k = o.cmykConverter
+        ? o.cmykConverter.fromRgb(rgb)
+        : cmykFromRgb(rgb);
+      const p = k.map((n, i) => `${num(n * 100, 'cmyk' + i, 1)}%`);
+      if (o.cmykStringTemplate)
+        return o.cmykStringTemplate
+          .replace('{c}', p[0]!)
+          .replace('{m}', p[1]!)
+          .replace('{y}', p[2]!)
+          .replace('{k}', p[3]!);
+      return fn('cmyk', p.join(' ') + tail(' / '));
     }
     case 'lab':
     case 'lch': {
@@ -274,6 +286,16 @@ export function formatColor(
   }
 }
 
+/** Custom CMYK conversion pair; channels are 0..1. */
+export interface WarColorPickerCmykConverter {
+  fromRgb(rgb: [number, number, number]): [number, number, number, number];
+  toRgb(cmyk: [number, number, number, number]): [number, number, number];
+}
+export interface WarColorPickerParseError {
+  message: string;
+  index: number;
+  input: string;
+}
 export interface WarColorPickerParseMeta {
   /** Channels that were outside their range and have been clamped. */
   clamped: string[];
@@ -461,7 +483,15 @@ export function parseFormatted(
           'cmyk'[i]!,
         ),
       );
-      return done(fromRgbUnit(rgbFromCmyk(k), a), 'cmyk');
+      return done(
+        fromRgbUnit(
+          o.cmykConverter
+            ? o.cmykConverter.toRgb(k as [number, number, number, number])
+            : rgbFromCmyk(k),
+          a,
+        ),
+        'cmyk',
+      );
     }
     case 'lab':
     case 'oklab':
@@ -513,7 +543,8 @@ function switchFormat(h: FormatHost, next: WarColorPickerTextFormat): void {
 function extras(h: FormatHost) {
   const list = h.formats ?? SWITCHER_DEFAULT;
   const badge = NON_CSS_FORMATS.includes(h.inputFormat)
-    ? html`<span class="non-css" role="note">Not a CSS format</span>`
+    ? html`<span class="non-css" role="note">Not a CSS format</span
+        >${h.inputFormat === 'cmyk' && h.showApproximationNotice !== false ? html`<span class="approximation" role="note">Approximate, profile-free conversion</span>` : undefined}`
     : undefined;
   if (!h.showFormatSwitcher) return badge;
   const variant = h.formatSwitcherVariant;
@@ -563,4 +594,45 @@ function extras(h: FormatHost) {
           </select>`;
   return html`${control}${badge}`;
 }
-features.format = { format: formatColor, parse: parseFormatted, extras };
+function committed(h: FormatHost): void {
+  const a = h.getColor().a;
+  if (h.alphaOutput === 'never' && a < 1)
+    h.event('alphaDiscarded', { alpha: a });
+}
+features.format = {
+  format: formatColor,
+  parse: parseFormatted,
+  extras,
+  committed,
+};
+// Options that have no attribute are added at runtime to keep the main entry small.
+for (const name of [
+  'cmykConverter',
+  'cmykStringTemplate',
+  'showApproximationNotice',
+  'acceptedSyntax',
+  'onParseError',
+  'valueType',
+  'serialize',
+  'deserialize',
+  'onError',
+  'roundOnlyOnOutput',
+  'workingGamut',
+  'detectDisplayGamut',
+  'onDisplayGamutDetected',
+  'fallbackFormat',
+  'gamutCheck',
+  'showGamutWarning',
+  'gamutDistanceMetric',
+  'gamutMap',
+  'gamutMapTarget',
+  'customGamutMapper',
+  'mapOn',
+  'showFormatTable',
+  'formatTableFormats',
+  'copyFormatter',
+  'emitNone',
+  'preserveHueOnAchromatic',
+  'outputFormat',
+])
+  WarColorPicker.createProperty(name, { attribute: false });

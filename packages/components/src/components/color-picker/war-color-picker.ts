@@ -11,23 +11,25 @@ import {
   type WarColorPickerFormat,
   type WarColorPickerValue,
 } from './color.js';
-import {
-  type WarColorPickerAlphaOutput,
-  type WarColorPickerChannelUnit,
-  type WarColorPickerFormatOptions,
-  type WarColorPickerHexLength,
-  type WarColorPickerHueUnit,
-  type WarColorPickerPrecision,
-  type WarColorPickerRoundingMode,
-  type WarColorPickerSyntax,
+import type {
+  WarColorPickerAlphaOutput,
+  WarColorPickerCmykConverter,
+  WarColorPickerParseError,
+  WarColorPickerChannelUnit,
+  WarColorPickerFormatOptions,
+  WarColorPickerHexLength,
+  WarColorPickerHueUnit,
+  WarColorPickerPrecision,
+  WarColorPickerRoundingMode,
+  WarColorPickerSyntax,
 } from './formats.js';
-import {
-  features,
-  type FormatHost,
-  type LayoutHost,
-  type OverlayHost,
-  type PickerHost,
-  type ResponsiveHost,
+import { features } from './features.js';
+import type {
+  FormatHost,
+  LayoutHost,
+  OverlayHost,
+  PickerHost,
+  ResponsiveHost,
 } from './features.js';
 import { pickerStyles } from './styles.js';
 import type {
@@ -165,6 +167,34 @@ export class WarColorPicker extends WarElement {
   declare formats: WarColorPickerFormat[] | undefined;
   declare showFormatSwitcher: boolean;
   declare formatSwitcherVariant: 'select' | 'cycle' | 'tabs';
+  /* Runtime-registered by the formats module (no attribute); declared for typing. */
+  declare cmykConverter: WarColorPickerCmykConverter | undefined;
+  declare cmykStringTemplate: string | undefined;
+  declare showApproximationNotice: boolean | undefined;
+  declare acceptedSyntax: 'css4' | 'css3' | 'loose' | undefined;
+  declare onParseError: ((error: WarColorPickerParseError) => void) | undefined;
+  declare valueType: 'string' | 'object' | 'custom' | undefined;
+  declare serialize: ((color: WarColorPickerColor) => unknown) | undefined;
+  declare deserialize: ((value: unknown) => WarColorPickerValue) | undefined;
+  declare onError: ((error: unknown) => void) | undefined;
+  declare roundOnlyOnOutput: boolean | undefined;
+  declare workingGamut: 'srgb' | 'display-p3' | 'rec2020' | undefined;
+  declare detectDisplayGamut: boolean | undefined;
+  declare onDisplayGamutDetected: ((gamut: string) => void) | undefined;
+  declare fallbackFormat: WarColorPickerFormat | undefined;
+  declare gamutCheck: string[] | undefined;
+  declare showGamutWarning: boolean | undefined;
+  declare gamutDistanceMetric: 'deltaEOK' | 'deltaE2000' | undefined;
+  declare gamutMap: 'clip' | 'css4-chroma' | 'custom' | 'none' | undefined;
+  declare gamutMapTarget: string | undefined;
+  declare customGamutMapper: ((color: number[]) => number[]) | undefined;
+  declare mapOn: 'output' | 'commit' | 'never' | undefined;
+  declare showFormatTable: boolean | undefined;
+  declare formatTableFormats: WarColorPickerFormat[] | undefined;
+  declare copyFormatter: ((format: string, text: string) => string) | undefined;
+  declare emitNone: boolean | undefined;
+  declare preserveHueOnAchromatic: boolean | undefined;
+  declare outputFormat: WarColorPickerFormat | undefined;
   declare alphaOutput: WarColorPickerAlphaOutput;
   declare alphaPrecision: number;
   declare precision: WarColorPickerPrecision | undefined;
@@ -523,6 +553,7 @@ export class WarColorPicker extends WarElement {
       const detail = { value: this.currentValue, format: this.format };
       this.event<WarColorPickerValueEvent>('valueChange', detail);
       this.onValueChange?.(detail);
+      features.format?.committed(this as unknown as FormatHost);
       if (this.closeOnSelect) this.requestOpen(false, 'select');
     }
     if (this.value !== undefined) {

@@ -47,12 +47,17 @@ export interface FormatHost extends HTMLElement {
   showFormatSwitcher: boolean;
   formatSwitcherVariant: 'select' | 'cycle' | 'tabs';
   hsvLabel: string;
+  alphaOutput: string | undefined;
+  showApproximationNotice: boolean | undefined;
+  getColor(): { a: number };
   event(name: string, detail: unknown): void;
   requestUpdate(): void;
 }
 export interface FormatFeature {
   /** Non-CSS notice and the optional format switcher rendered beside the text input. */
   extras(host: FormatHost): TemplateResult | undefined;
+  /** Called after a committed change. */
+  committed(host: FormatHost): void;
   format(
     color: WarColorPickerColor,
     format: WarColorPickerTextFormat,
