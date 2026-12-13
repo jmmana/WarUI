@@ -548,4 +548,34 @@ describe('WarMonthYearPicker A06 — Constraints and Disabled Values', () => {
     await el.updateComplete;
     expect(el.getValue()).toBeNull();
   });
+
+  it('MONT-A06-F20 Constraints depending on non-date fields', async () => {
+    const el = await makeConstrained({
+      inline: true,
+      viewYear: 2025,
+      constraintContext: { plan: 'standard' },
+      constraintKey: 'standard',
+      isMonthDisabled: ({ month }, ctx) => {
+        const plan = (ctx.constraintContext as { plan?: string } | undefined)?.plan;
+        if (plan === 'seasonal' && (month < 4 || month > 9)) {
+          return { disabled: true, reason: 'Seasonal plan: Apr–Sep only' };
+        }
+        return false;
+      },
+    });
+    expect(pickerCells(el)[0]?.getAttribute('aria-disabled')).toBe('false');
+
+    // Switch plan to 'seasonal' -> Jan disabled, Apr enabled, live region announces update
+    el.constraintContext = { plan: 'seasonal' };
+    el.constraintKey = 'seasonal';
+    await el.updateComplete;
+    await new Promise((r) => setTimeout(r, 10));
+    await el.updateComplete;
+    expect(pickerCells(el)[0]?.getAttribute('aria-disabled')).toBe('true');
+    expect(pickerCells(el)[3]?.getAttribute('aria-disabled')).toBe('false');
+    expect(el.getPeriodState('2025-01').winningReason).toContain('Seasonal plan');
+    expect(el.shadowRoot?.querySelector('[aria-live="polite"]')?.textContent?.trim()).toBe(
+      'Available months updated',
+    );
+  });
 });
