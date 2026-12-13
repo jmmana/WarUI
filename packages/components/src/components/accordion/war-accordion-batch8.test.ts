@@ -356,3 +356,16 @@ it('ACCO-A13-F04 API reference is generated from the class and filters by sectio
   expect(d.filterAccordionApi(rows, { query: 'zzzz' })).toEqual([]);
   expect(d.filterAccordionApi(rows, { showDeprecated: false }).length).toBe(rows.filter((r) => !r.deprecated).length);
 });
+
+it('ACCO-A13-F05 every behaviour note is backed by a passing test and a broken build marks it failing', async () => {
+  const d = await import('./accordion-docs-tools.js');
+  const dev = await import('./accordion-devtools.js');
+  const ok = await d.verifyBehaviourNotes(dev.accordionStateSuite, dev.runAccordionSuite);
+  expect(ok).toHaveLength(d.accordionBehaviourNotes.length);
+  expect(ok.every((n) => n.status === 'verified')).toBe(true);
+  const bad = await d.verifyBehaviourNotes(dev.accordionStateSuite, dev.runAccordionSuite, ['single'], { injectRegression: true });
+  expect(bad).toHaveLength(1);
+  const one = await d.verifyBehaviourNotes(dev.accordionStateSuite, dev.runAccordionSuite, ['multiple']);
+  expect(one.map((n) => n.id)).toEqual(['multiple']);
+  expect(bad[0]!.status).toBe('failing');
+});

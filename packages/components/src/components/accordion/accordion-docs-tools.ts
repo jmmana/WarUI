@@ -172,3 +172,33 @@ export function filterAccordionApi(
   const needle = query.trim().toLowerCase();
   return rows.filter((r) => (!section || r.section === section) && (showDeprecated || !r.deprecated) && (!needle || r.name.toLowerCase().includes(needle)));
 }
+
+export interface WarAccordionBehaviourNote {
+  id: string;
+  text: string;
+  /** Id of the state-suite case that proves the note. */
+  caseId: string;
+}
+export const accordionBehaviourNotes: readonly WarAccordionBehaviourNote[] = [
+  { id: 'single', text: 'In single mode, opening an item closes the previous one.', caseId: 'state-3' },
+  { id: 'multiple', text: 'In multiple mode, items open independently.', caseId: 'state-4' },
+  { id: 'collapsible', text: 'collapsible=false keeps the last open item open.', caseId: 'state-6' },
+  { id: 'controlled', text: 'A controlled value ignores internal toggles until the parent updates it.', caseId: 'state-7' },
+  { id: 'value-change', text: 'value-change fires once per user change and never on prop sync.', caseId: 'state-8' },
+];
+export interface WarAccordionNoteStatus { id: string; text: string; status: 'verified' | 'failing'; error?: string }
+
+/** Runs the scripted interaction behind each note, so a badge reflects a real test run. */
+export async function verifyBehaviourNotes(
+  suite: readonly import('./accordion-devtools.js').WarAccordionSuiteCase[],
+  run: typeof import('./accordion-devtools.js').runAccordionSuite,
+  ids?: readonly string[],
+  options?: import('./accordion-devtools.js').WarAccordionSuiteOptions,
+): Promise<WarAccordionNoteStatus[]> {
+  const notes = accordionBehaviourNotes.filter((n) => !ids || ids.includes(n.id));
+  const results = await run(suite.filter((c) => notes.some((n) => n.caseId === c.id)), options);
+  return notes.map((note) => {
+    const hit = results.find((r) => r.id === note.caseId);
+    return { id: note.id, text: note.text, status: hit?.pass ? 'verified' : 'failing', error: hit?.error ?? (hit ? undefined : 'no test') };
+  });
+}

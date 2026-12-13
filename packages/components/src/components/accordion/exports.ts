@@ -268,7 +268,11 @@ export {
 } from './accordion-devtools.js';
 export {
   accordionConfigDiff,
+  accordionBehaviourNotes,
   accordionQuickStart,
+  verifyBehaviourNotes,
+  type WarAccordionBehaviourNote,
+  type WarAccordionNoteStatus,
   buildAccordionApiReference,
   filterAccordionApi,
   type WarAccordionApiMember,

@@ -325,6 +325,7 @@ export function createSuiteContext(
       return el;
     },
     async click(el, value) {
+      if (options.injectRegression) return;
       const item = el.getItems().find((candidate) => candidate.value === value);
       item?.shadowRoot?.querySelector<HTMLElement>('[part=trigger]')?.click();
       await settleAll(el);
