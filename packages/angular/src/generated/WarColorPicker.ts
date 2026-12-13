@@ -327,6 +327,103 @@ type NativeElement = HTMLElement & {
   setCustomValidity?: (message: string) => void;
   markPristine?: () => void;
   markUntouched?: () => void;
+  hueLabel?: string | undefined;
+  ariaLabelledBy?: string | undefined;
+  alphaLabel?: string | undefined;
+  formatAlphaText?: ((percent: number, alpha: number) => string) | undefined;
+  getAxisElement?: (axis: string) => HTMLElement | null;
+  areaMode?: 'combined' | 'split' | undefined;
+  areaLabel?: string | undefined;
+  colorNameMode?: 'off' | 'descriptive' | 'nearest-named' | undefined;
+  valueTextFormat?:
+    | string
+    | ((context: {
+        axis: string;
+        value: string;
+        name: string;
+        color: WarColorPickerColor;
+      }) => string)
+    | undefined;
+  valueTextOrder?: 'name-first' | 'value-first' | undefined;
+  colorNamer?:
+    | ((color: WarColorPickerColor, context: Record<string, unknown>) => string)
+    | undefined;
+  getColorName?: () => string;
+  auditContrast?: boolean | undefined;
+  onContrastAudit?:
+    | ((
+        report: {
+          pair: string;
+          ratio: number;
+          required: number;
+          pass: boolean;
+        }[],
+      ) => void)
+    | undefined;
+  showContrastAgainst?: string | undefined;
+  runContrastAudit?: () => {
+    pair: string;
+    foreground: string;
+    background: string;
+    ratio: number;
+    required: number;
+    pass: boolean;
+    element: string;
+  }[];
+  validateOn?: 'commit' | 'input' | undefined;
+  errorMessages?: { invalid?: string } | undefined;
+  onInvalidInput?: ((detail: { value: string }) => void) | undefined;
+  announceChanges?: boolean | undefined;
+  announceDebounceMs?: number | undefined;
+  announceProgrammatic?: boolean | undefined;
+  onAnnounce?: ((message: string) => void) | undefined;
+  announce?: (message: string) => void;
+  verbosity?: 'off' | 'name' | 'value' | 'full' | undefined;
+  persistVerbosity?: boolean | undefined;
+  setVerbosity?: (level: string) => void;
+  keyboardStepPerAxis?:
+    Partial<Record<'h' | 's' | 'v' | 'a', number>> | undefined;
+  fineStep?: number | undefined;
+  wrapHue?: boolean | undefined;
+  onKeyStep?: ((detail: Record<string, unknown>) => void) | undefined;
+  pageStepPerAxis?: Partial<Record<'h' | 's' | 'v' | 'a', number>> | undefined;
+  homeEndAxisInArea?: 'saturation' | 'brightness' | undefined;
+  areaCornerKeys?: boolean | undefined;
+  onLocaleChange?:
+    ((detail: { locale: string; previous: string }) => void) | undefined;
+  focusRingStyle?: 'dual' | 'theme' | undefined;
+  forceFocusRing?: boolean | undefined;
+  forcedColorsStrategy?: 'auto' | 'preserve-swatches' | undefined;
+  forcedColorsEmulate?: boolean | undefined;
+  contrast?: 'auto' | 'standard' | 'high' | undefined;
+  onContrastModeChange?:
+    ((detail: { mode: string; source: string }) => void) | undefined;
+  reducedMotion?: 'auto' | 'always' | 'never' | undefined;
+  animateThumb?: boolean | undefined;
+  minTargetSize?: number | undefined;
+  auditTargets?: () => {
+    element: Element;
+    width: number;
+    height: number;
+  }[];
+  initialFocus?: 'area' | 'hue' | 'input' | 'first' | undefined;
+  returnFocus?: boolean | undefined;
+  triggerLabel?: string | undefined;
+  inertBackground?: boolean | undefined;
+  tabOrder?: string[] | undefined;
+  onFocusEscapeAttempt?: ((detail: { shift: boolean }) => void) | undefined;
+  closeOnBlur?: boolean | undefined;
+  clickToSet?: boolean | undefined;
+  showStepButtons?: boolean | undefined;
+  stepButtonLabels?: Record<string, [string, string]> | undefined;
+  stepRepeat?: boolean | undefined;
+  pointerCancelBehavior?: 'revert' | 'keep' | undefined;
+  swatchPattern?: 'listbox' | 'grid' | undefined;
+  swatchLabel?:
+    ((context: { index: number; label: string }) => string) | undefined;
+  onSwatchSelect?: ((detail: unknown) => void) | undefined;
+  selectionFollowsFocus?: boolean | undefined;
+  close?: (reason?: string) => void;
   apcaTargets?: Record<string, number> | undefined;
   apcaPolarityDisplay?: 'signed' | 'absolute' | undefined;
   harmonies?:
@@ -894,6 +991,132 @@ export class WarColorPicker implements ControlValueAccessor {
   readonly setCustomValidity = input<(message: string) => void>();
   readonly markPristine = input<() => void>();
   readonly markUntouched = input<() => void>();
+  readonly hueLabel = input<string | undefined>();
+  readonly ariaLabelledBy = input<string | undefined>();
+  readonly alphaLabel = input<string | undefined>();
+  readonly formatAlphaText = input<
+    ((percent: number, alpha: number) => string) | undefined
+  >();
+  readonly getAxisElement = input<(axis: string) => HTMLElement | null>();
+  readonly areaMode = input<'combined' | 'split' | undefined>();
+  readonly areaLabel = input<string | undefined>();
+  readonly colorNameMode = input<
+    'off' | 'descriptive' | 'nearest-named' | undefined
+  >();
+  readonly valueTextFormat = input<
+    | string
+    | ((context: {
+        axis: string;
+        value: string;
+        name: string;
+        color: WarColorPickerColor;
+      }) => string)
+    | undefined
+  >();
+  readonly valueTextOrder = input<'name-first' | 'value-first' | undefined>();
+  readonly colorNamer = input<
+    | ((color: WarColorPickerColor, context: Record<string, unknown>) => string)
+    | undefined
+  >();
+  readonly getColorName = input<() => string>();
+  readonly auditContrast = input<boolean | undefined>();
+  readonly onContrastAudit = input<
+    | ((
+        report: {
+          pair: string;
+          ratio: number;
+          required: number;
+          pass: boolean;
+        }[],
+      ) => void)
+    | undefined
+  >();
+  readonly showContrastAgainst = input<string | undefined>();
+  readonly runContrastAudit = input<
+    () => {
+      pair: string;
+      foreground: string;
+      background: string;
+      ratio: number;
+      required: number;
+      pass: boolean;
+      element: string;
+    }[]
+  >();
+  readonly validateOn = input<'commit' | 'input' | undefined>();
+  readonly errorMessages = input<{ invalid?: string } | undefined>();
+  readonly onInvalidInput = input<
+    ((detail: { value: string }) => void) | undefined
+  >();
+  readonly announceChanges = input<boolean | undefined>();
+  readonly announceDebounceMs = input<number | undefined>();
+  readonly announceProgrammatic = input<boolean | undefined>();
+  readonly onAnnounce = input<((message: string) => void) | undefined>();
+  readonly announce = input<(message: string) => void>();
+  readonly verbosity = input<'off' | 'name' | 'value' | 'full' | undefined>();
+  readonly persistVerbosity = input<boolean | undefined>();
+  readonly setVerbosity = input<(level: string) => void>();
+  readonly keyboardStepPerAxis = input<
+    Partial<Record<'h' | 's' | 'v' | 'a', number>> | undefined
+  >();
+  readonly fineStep = input<number | undefined>();
+  readonly wrapHue = input<boolean | undefined>();
+  readonly onKeyStep = input<
+    ((detail: Record<string, unknown>) => void) | undefined
+  >();
+  readonly pageStepPerAxis = input<
+    Partial<Record<'h' | 's' | 'v' | 'a', number>> | undefined
+  >();
+  readonly homeEndAxisInArea = input<'saturation' | 'brightness' | undefined>();
+  readonly areaCornerKeys = input<boolean | undefined>();
+  readonly onLocaleChange = input<
+    ((detail: { locale: string; previous: string }) => void) | undefined
+  >();
+  readonly focusRingStyle = input<'dual' | 'theme' | undefined>();
+  readonly forceFocusRing = input<boolean | undefined>();
+  readonly forcedColorsStrategy = input<
+    'auto' | 'preserve-swatches' | undefined
+  >();
+  readonly forcedColorsEmulate = input<boolean | undefined>();
+  readonly contrast = input<'auto' | 'standard' | 'high' | undefined>();
+  readonly onContrastModeChange = input<
+    ((detail: { mode: string; source: string }) => void) | undefined
+  >();
+  readonly reducedMotion = input<'auto' | 'always' | 'never' | undefined>();
+  readonly animateThumb = input<boolean | undefined>();
+  readonly minTargetSize = input<number | undefined>();
+  readonly auditTargets = input<
+    () => {
+      element: Element;
+      width: number;
+      height: number;
+    }[]
+  >();
+  readonly initialFocus = input<
+    'area' | 'hue' | 'input' | 'first' | undefined
+  >();
+  readonly returnFocus = input<boolean | undefined>();
+  readonly triggerLabel = input<string | undefined>();
+  readonly inertBackground = input<boolean | undefined>();
+  readonly tabOrder = input<string[] | undefined>();
+  readonly onFocusEscapeAttempt = input<
+    ((detail: { shift: boolean }) => void) | undefined
+  >();
+  readonly closeOnBlur = input<boolean | undefined>();
+  readonly clickToSet = input<boolean | undefined>();
+  readonly showStepButtons = input<boolean | undefined>();
+  readonly stepButtonLabels = input<
+    Record<string, [string, string]> | undefined
+  >();
+  readonly stepRepeat = input<boolean | undefined>();
+  readonly pointerCancelBehavior = input<'revert' | 'keep' | undefined>();
+  readonly swatchPattern = input<'listbox' | 'grid' | undefined>();
+  readonly swatchLabel = input<
+    ((context: { index: number; label: string }) => string) | undefined
+  >();
+  readonly onSwatchSelect = input<((detail: unknown) => void) | undefined>();
+  readonly selectionFollowsFocus = input<boolean | undefined>();
+  readonly close = input<(reason?: string) => void>();
   readonly apcaTargets = input<Record<string, number> | undefined>();
   readonly apcaPolarityDisplay = input<'signed' | 'absolute' | undefined>();
   readonly harmonies = input<
@@ -1679,6 +1902,151 @@ export class WarColorPicker implements ControlValueAccessor {
       if (markPristine !== undefined) control.markPristine = markPristine;
       const markUntouched = this.markUntouched();
       if (markUntouched !== undefined) control.markUntouched = markUntouched;
+      const hueLabel = this.hueLabel();
+      if (hueLabel !== undefined) control.hueLabel = hueLabel;
+      const ariaLabelledBy = this.ariaLabelledBy();
+      if (ariaLabelledBy !== undefined) control.ariaLabelledBy = ariaLabelledBy;
+      const alphaLabel = this.alphaLabel();
+      if (alphaLabel !== undefined) control.alphaLabel = alphaLabel;
+      const formatAlphaText = this.formatAlphaText();
+      if (formatAlphaText !== undefined)
+        control.formatAlphaText = formatAlphaText;
+      const getAxisElement = this.getAxisElement();
+      if (getAxisElement !== undefined) control.getAxisElement = getAxisElement;
+      const areaMode = this.areaMode();
+      if (areaMode !== undefined) control.areaMode = areaMode;
+      const areaLabel = this.areaLabel();
+      if (areaLabel !== undefined) control.areaLabel = areaLabel;
+      const colorNameMode = this.colorNameMode();
+      if (colorNameMode !== undefined) control.colorNameMode = colorNameMode;
+      const valueTextFormat = this.valueTextFormat();
+      if (valueTextFormat !== undefined)
+        control.valueTextFormat = valueTextFormat;
+      const valueTextOrder = this.valueTextOrder();
+      if (valueTextOrder !== undefined) control.valueTextOrder = valueTextOrder;
+      const colorNamer = this.colorNamer();
+      if (colorNamer !== undefined) control.colorNamer = colorNamer;
+      const getColorName = this.getColorName();
+      if (getColorName !== undefined) control.getColorName = getColorName;
+      const auditContrast = this.auditContrast();
+      if (auditContrast !== undefined) control.auditContrast = auditContrast;
+      const onContrastAudit = this.onContrastAudit();
+      if (onContrastAudit !== undefined)
+        control.onContrastAudit = onContrastAudit;
+      const showContrastAgainst = this.showContrastAgainst();
+      if (showContrastAgainst !== undefined)
+        control.showContrastAgainst = showContrastAgainst;
+      const runContrastAudit = this.runContrastAudit();
+      if (runContrastAudit !== undefined)
+        control.runContrastAudit = runContrastAudit;
+      const validateOn = this.validateOn();
+      if (validateOn !== undefined) control.validateOn = validateOn;
+      const errorMessages = this.errorMessages();
+      if (errorMessages !== undefined) control.errorMessages = errorMessages;
+      const onInvalidInput = this.onInvalidInput();
+      if (onInvalidInput !== undefined) control.onInvalidInput = onInvalidInput;
+      const announceChanges = this.announceChanges();
+      if (announceChanges !== undefined)
+        control.announceChanges = announceChanges;
+      const announceDebounceMs = this.announceDebounceMs();
+      if (announceDebounceMs !== undefined)
+        control.announceDebounceMs = announceDebounceMs;
+      const announceProgrammatic = this.announceProgrammatic();
+      if (announceProgrammatic !== undefined)
+        control.announceProgrammatic = announceProgrammatic;
+      const onAnnounce = this.onAnnounce();
+      if (onAnnounce !== undefined) control.onAnnounce = onAnnounce;
+      const announce = this.announce();
+      if (announce !== undefined) control.announce = announce;
+      const verbosity = this.verbosity();
+      if (verbosity !== undefined) control.verbosity = verbosity;
+      const persistVerbosity = this.persistVerbosity();
+      if (persistVerbosity !== undefined)
+        control.persistVerbosity = persistVerbosity;
+      const setVerbosity = this.setVerbosity();
+      if (setVerbosity !== undefined) control.setVerbosity = setVerbosity;
+      const keyboardStepPerAxis = this.keyboardStepPerAxis();
+      if (keyboardStepPerAxis !== undefined)
+        control.keyboardStepPerAxis = keyboardStepPerAxis;
+      const fineStep = this.fineStep();
+      if (fineStep !== undefined) control.fineStep = fineStep;
+      const wrapHue = this.wrapHue();
+      if (wrapHue !== undefined) control.wrapHue = wrapHue;
+      const onKeyStep = this.onKeyStep();
+      if (onKeyStep !== undefined) control.onKeyStep = onKeyStep;
+      const pageStepPerAxis = this.pageStepPerAxis();
+      if (pageStepPerAxis !== undefined)
+        control.pageStepPerAxis = pageStepPerAxis;
+      const homeEndAxisInArea = this.homeEndAxisInArea();
+      if (homeEndAxisInArea !== undefined)
+        control.homeEndAxisInArea = homeEndAxisInArea;
+      const areaCornerKeys = this.areaCornerKeys();
+      if (areaCornerKeys !== undefined) control.areaCornerKeys = areaCornerKeys;
+      const onLocaleChange = this.onLocaleChange();
+      if (onLocaleChange !== undefined) control.onLocaleChange = onLocaleChange;
+      const focusRingStyle = this.focusRingStyle();
+      if (focusRingStyle !== undefined) control.focusRingStyle = focusRingStyle;
+      const forceFocusRing = this.forceFocusRing();
+      if (forceFocusRing !== undefined) control.forceFocusRing = forceFocusRing;
+      const forcedColorsStrategy = this.forcedColorsStrategy();
+      if (forcedColorsStrategy !== undefined)
+        control.forcedColorsStrategy = forcedColorsStrategy;
+      const forcedColorsEmulate = this.forcedColorsEmulate();
+      if (forcedColorsEmulate !== undefined)
+        control.forcedColorsEmulate = forcedColorsEmulate;
+      const contrast = this.contrast();
+      if (contrast !== undefined) control.contrast = contrast;
+      const onContrastModeChange = this.onContrastModeChange();
+      if (onContrastModeChange !== undefined)
+        control.onContrastModeChange = onContrastModeChange;
+      const reducedMotion = this.reducedMotion();
+      if (reducedMotion !== undefined) control.reducedMotion = reducedMotion;
+      const animateThumb = this.animateThumb();
+      if (animateThumb !== undefined) control.animateThumb = animateThumb;
+      const minTargetSize = this.minTargetSize();
+      if (minTargetSize !== undefined) control.minTargetSize = minTargetSize;
+      const auditTargets = this.auditTargets();
+      if (auditTargets !== undefined) control.auditTargets = auditTargets;
+      const initialFocus = this.initialFocus();
+      if (initialFocus !== undefined) control.initialFocus = initialFocus;
+      const returnFocus = this.returnFocus();
+      if (returnFocus !== undefined) control.returnFocus = returnFocus;
+      const triggerLabel = this.triggerLabel();
+      if (triggerLabel !== undefined) control.triggerLabel = triggerLabel;
+      const inertBackground = this.inertBackground();
+      if (inertBackground !== undefined)
+        control.inertBackground = inertBackground;
+      const tabOrder = this.tabOrder();
+      if (tabOrder !== undefined) control.tabOrder = tabOrder;
+      const onFocusEscapeAttempt = this.onFocusEscapeAttempt();
+      if (onFocusEscapeAttempt !== undefined)
+        control.onFocusEscapeAttempt = onFocusEscapeAttempt;
+      const closeOnBlur = this.closeOnBlur();
+      if (closeOnBlur !== undefined) control.closeOnBlur = closeOnBlur;
+      const clickToSet = this.clickToSet();
+      if (clickToSet !== undefined) control.clickToSet = clickToSet;
+      const showStepButtons = this.showStepButtons();
+      if (showStepButtons !== undefined)
+        control.showStepButtons = showStepButtons;
+      const stepButtonLabels = this.stepButtonLabels();
+      if (stepButtonLabels !== undefined)
+        control.stepButtonLabels = stepButtonLabels;
+      const stepRepeat = this.stepRepeat();
+      if (stepRepeat !== undefined) control.stepRepeat = stepRepeat;
+      const pointerCancelBehavior = this.pointerCancelBehavior();
+      if (pointerCancelBehavior !== undefined)
+        control.pointerCancelBehavior = pointerCancelBehavior;
+      const swatchPattern = this.swatchPattern();
+      if (swatchPattern !== undefined) control.swatchPattern = swatchPattern;
+      const swatchLabel = this.swatchLabel();
+      if (swatchLabel !== undefined) control.swatchLabel = swatchLabel;
+      const onSwatchSelect = this.onSwatchSelect();
+      if (onSwatchSelect !== undefined) control.onSwatchSelect = onSwatchSelect;
+      const selectionFollowsFocus = this.selectionFollowsFocus();
+      if (selectionFollowsFocus !== undefined)
+        control.selectionFollowsFocus = selectionFollowsFocus;
+      const close = this.close();
+      if (close !== undefined) control.close = close;
       const apcaTargets = this.apcaTargets();
       if (apcaTargets !== undefined) control.apcaTargets = apcaTargets;
       const apcaPolarityDisplay = this.apcaPolarityDisplay();

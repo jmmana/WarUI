@@ -323,6 +323,103 @@ type NativeElement = HTMLElement & {
   setCustomValidity?: (message: string) => void;
   markPristine?: () => void;
   markUntouched?: () => void;
+  hueLabel?: string | undefined;
+  ariaLabelledBy?: string | undefined;
+  alphaLabel?: string | undefined;
+  formatAlphaText?: ((percent: number, alpha: number) => string) | undefined;
+  getAxisElement?: (axis: string) => HTMLElement | null;
+  areaMode?: 'combined' | 'split' | undefined;
+  areaLabel?: string | undefined;
+  colorNameMode?: 'off' | 'descriptive' | 'nearest-named' | undefined;
+  valueTextFormat?:
+    | string
+    | ((context: {
+        axis: string;
+        value: string;
+        name: string;
+        color: WarColorPickerColor;
+      }) => string)
+    | undefined;
+  valueTextOrder?: 'name-first' | 'value-first' | undefined;
+  colorNamer?:
+    | ((color: WarColorPickerColor, context: Record<string, unknown>) => string)
+    | undefined;
+  getColorName?: () => string;
+  auditContrast?: boolean | undefined;
+  onContrastAudit?:
+    | ((
+        report: {
+          pair: string;
+          ratio: number;
+          required: number;
+          pass: boolean;
+        }[],
+      ) => void)
+    | undefined;
+  showContrastAgainst?: string | undefined;
+  runContrastAudit?: () => {
+    pair: string;
+    foreground: string;
+    background: string;
+    ratio: number;
+    required: number;
+    pass: boolean;
+    element: string;
+  }[];
+  validateOn?: 'commit' | 'input' | undefined;
+  errorMessages?: { invalid?: string } | undefined;
+  onInvalidInput?: ((detail: { value: string }) => void) | undefined;
+  announceChanges?: boolean | undefined;
+  announceDebounceMs?: number | undefined;
+  announceProgrammatic?: boolean | undefined;
+  onAnnounce?: ((message: string) => void) | undefined;
+  announce?: (message: string) => void;
+  verbosity?: 'off' | 'name' | 'value' | 'full' | undefined;
+  persistVerbosity?: boolean | undefined;
+  setVerbosity?: (level: string) => void;
+  keyboardStepPerAxis?:
+    Partial<Record<'h' | 's' | 'v' | 'a', number>> | undefined;
+  fineStep?: number | undefined;
+  wrapHue?: boolean | undefined;
+  onKeyStep?: ((detail: Record<string, unknown>) => void) | undefined;
+  pageStepPerAxis?: Partial<Record<'h' | 's' | 'v' | 'a', number>> | undefined;
+  homeEndAxisInArea?: 'saturation' | 'brightness' | undefined;
+  areaCornerKeys?: boolean | undefined;
+  onLocaleChange?:
+    ((detail: { locale: string; previous: string }) => void) | undefined;
+  focusRingStyle?: 'dual' | 'theme' | undefined;
+  forceFocusRing?: boolean | undefined;
+  forcedColorsStrategy?: 'auto' | 'preserve-swatches' | undefined;
+  forcedColorsEmulate?: boolean | undefined;
+  contrast?: 'auto' | 'standard' | 'high' | undefined;
+  onContrastModeChange?:
+    ((detail: { mode: string; source: string }) => void) | undefined;
+  reducedMotion?: 'auto' | 'always' | 'never' | undefined;
+  animateThumb?: boolean | undefined;
+  minTargetSize?: number | undefined;
+  auditTargets?: () => {
+    element: Element;
+    width: number;
+    height: number;
+  }[];
+  initialFocus?: 'area' | 'hue' | 'input' | 'first' | undefined;
+  returnFocus?: boolean | undefined;
+  triggerLabel?: string | undefined;
+  inertBackground?: boolean | undefined;
+  tabOrder?: string[] | undefined;
+  onFocusEscapeAttempt?: ((detail: { shift: boolean }) => void) | undefined;
+  closeOnBlur?: boolean | undefined;
+  clickToSet?: boolean | undefined;
+  showStepButtons?: boolean | undefined;
+  stepButtonLabels?: Record<string, [string, string]> | undefined;
+  stepRepeat?: boolean | undefined;
+  pointerCancelBehavior?: 'revert' | 'keep' | undefined;
+  swatchPattern?: 'listbox' | 'grid' | undefined;
+  swatchLabel?:
+    ((context: { index: number; label: string }) => string) | undefined;
+  onSwatchSelect?: ((detail: unknown) => void) | undefined;
+  selectionFollowsFocus?: boolean | undefined;
+  close?: (reason?: string) => void;
   apcaTargets?: Record<string, number> | undefined;
   apcaPolarityDisplay?: 'signed' | 'absolute' | undefined;
   harmonies?:
@@ -1130,6 +1227,227 @@ export const WarColorPicker = defineComponent({
     },
     markPristine: { type: null as unknown as PropType<() => void> },
     markUntouched: { type: null as unknown as PropType<() => void> },
+    hueLabel: { type: null as unknown as PropType<string | undefined> },
+    ariaLabelledBy: { type: null as unknown as PropType<string | undefined> },
+    alphaLabel: { type: null as unknown as PropType<string | undefined> },
+    formatAlphaText: {
+      type: null as unknown as PropType<
+        ((percent: number, alpha: number) => string) | undefined
+      >,
+    },
+    getAxisElement: {
+      type: null as unknown as PropType<(axis: string) => HTMLElement | null>,
+    },
+    areaMode: {
+      type: null as unknown as PropType<'combined' | 'split' | undefined>,
+    },
+    areaLabel: { type: null as unknown as PropType<string | undefined> },
+    colorNameMode: {
+      type: null as unknown as PropType<
+        'off' | 'descriptive' | 'nearest-named' | undefined
+      >,
+    },
+    valueTextFormat: {
+      type: null as unknown as PropType<
+        | string
+        | ((context: {
+            axis: string;
+            value: string;
+            name: string;
+            color: WarColorPickerColor;
+          }) => string)
+        | undefined
+      >,
+    },
+    valueTextOrder: {
+      type: null as unknown as PropType<
+        'name-first' | 'value-first' | undefined
+      >,
+    },
+    colorNamer: {
+      type: null as unknown as PropType<
+        | ((
+            color: WarColorPickerColor,
+            context: Record<string, unknown>,
+          ) => string)
+        | undefined
+      >,
+    },
+    getColorName: { type: null as unknown as PropType<() => string> },
+    auditContrast: { type: null as unknown as PropType<boolean | undefined> },
+    onContrastAudit: {
+      type: null as unknown as PropType<
+        | ((
+            report: {
+              pair: string;
+              ratio: number;
+              required: number;
+              pass: boolean;
+            }[],
+          ) => void)
+        | undefined
+      >,
+    },
+    showContrastAgainst: {
+      type: null as unknown as PropType<string | undefined>,
+    },
+    runContrastAudit: {
+      type: null as unknown as PropType<
+        () => {
+          pair: string;
+          foreground: string;
+          background: string;
+          ratio: number;
+          required: number;
+          pass: boolean;
+          element: string;
+        }[]
+      >,
+    },
+    validateOn: {
+      type: null as unknown as PropType<'commit' | 'input' | undefined>,
+    },
+    errorMessages: {
+      type: null as unknown as PropType<{ invalid?: string } | undefined>,
+    },
+    onInvalidInput: {
+      type: null as unknown as PropType<
+        ((detail: { value: string }) => void) | undefined
+      >,
+    },
+    announceChanges: { type: null as unknown as PropType<boolean | undefined> },
+    announceDebounceMs: {
+      type: null as unknown as PropType<number | undefined>,
+    },
+    announceProgrammatic: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    onAnnounce: {
+      type: null as unknown as PropType<
+        ((message: string) => void) | undefined
+      >,
+    },
+    announce: { type: null as unknown as PropType<(message: string) => void> },
+    verbosity: {
+      type: null as unknown as PropType<
+        'off' | 'name' | 'value' | 'full' | undefined
+      >,
+    },
+    persistVerbosity: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    setVerbosity: {
+      type: null as unknown as PropType<(level: string) => void>,
+    },
+    keyboardStepPerAxis: {
+      type: null as unknown as PropType<
+        Partial<Record<'h' | 's' | 'v' | 'a', number>> | undefined
+      >,
+    },
+    fineStep: { type: null as unknown as PropType<number | undefined> },
+    wrapHue: { type: null as unknown as PropType<boolean | undefined> },
+    onKeyStep: {
+      type: null as unknown as PropType<
+        ((detail: Record<string, unknown>) => void) | undefined
+      >,
+    },
+    pageStepPerAxis: {
+      type: null as unknown as PropType<
+        Partial<Record<'h' | 's' | 'v' | 'a', number>> | undefined
+      >,
+    },
+    homeEndAxisInArea: {
+      type: null as unknown as PropType<
+        'saturation' | 'brightness' | undefined
+      >,
+    },
+    areaCornerKeys: { type: null as unknown as PropType<boolean | undefined> },
+    onLocaleChange: {
+      type: null as unknown as PropType<
+        ((detail: { locale: string; previous: string }) => void) | undefined
+      >,
+    },
+    focusRingStyle: {
+      type: null as unknown as PropType<'dual' | 'theme' | undefined>,
+    },
+    forceFocusRing: { type: null as unknown as PropType<boolean | undefined> },
+    forcedColorsStrategy: {
+      type: null as unknown as PropType<
+        'auto' | 'preserve-swatches' | undefined
+      >,
+    },
+    forcedColorsEmulate: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    contrast: {
+      type: null as unknown as PropType<
+        'auto' | 'standard' | 'high' | undefined
+      >,
+    },
+    onContrastModeChange: {
+      type: null as unknown as PropType<
+        ((detail: { mode: string; source: string }) => void) | undefined
+      >,
+    },
+    reducedMotion: {
+      type: null as unknown as PropType<
+        'auto' | 'always' | 'never' | undefined
+      >,
+    },
+    animateThumb: { type: null as unknown as PropType<boolean | undefined> },
+    minTargetSize: { type: null as unknown as PropType<number | undefined> },
+    auditTargets: {
+      type: null as unknown as PropType<
+        () => {
+          element: Element;
+          width: number;
+          height: number;
+        }[]
+      >,
+    },
+    initialFocus: {
+      type: null as unknown as PropType<
+        'area' | 'hue' | 'input' | 'first' | undefined
+      >,
+    },
+    returnFocus: { type: null as unknown as PropType<boolean | undefined> },
+    triggerLabel: { type: null as unknown as PropType<string | undefined> },
+    inertBackground: { type: null as unknown as PropType<boolean | undefined> },
+    tabOrder: { type: null as unknown as PropType<string[] | undefined> },
+    onFocusEscapeAttempt: {
+      type: null as unknown as PropType<
+        ((detail: { shift: boolean }) => void) | undefined
+      >,
+    },
+    closeOnBlur: { type: null as unknown as PropType<boolean | undefined> },
+    clickToSet: { type: null as unknown as PropType<boolean | undefined> },
+    showStepButtons: { type: null as unknown as PropType<boolean | undefined> },
+    stepButtonLabels: {
+      type: null as unknown as PropType<
+        Record<string, [string, string]> | undefined
+      >,
+    },
+    stepRepeat: { type: null as unknown as PropType<boolean | undefined> },
+    pointerCancelBehavior: {
+      type: null as unknown as PropType<'revert' | 'keep' | undefined>,
+    },
+    swatchPattern: {
+      type: null as unknown as PropType<'listbox' | 'grid' | undefined>,
+    },
+    swatchLabel: {
+      type: null as unknown as PropType<
+        ((context: { index: number; label: string }) => string) | undefined
+      >,
+    },
+    onSwatchSelect: {
+      type: null as unknown as PropType<
+        ((detail: unknown) => void) | undefined
+      >,
+    },
+    selectionFollowsFocus: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    close: { type: null as unknown as PropType<(reason?: string) => void> },
     apcaTargets: {
       type: null as unknown as PropType<Record<string, number> | undefined>,
     },
@@ -1963,6 +2281,113 @@ export const WarColorPicker = defineComponent({
           node.markPristine = props.markPristine;
         if (props.markUntouched !== undefined)
           node.markUntouched = props.markUntouched;
+        if (props.hueLabel !== undefined) node.hueLabel = props.hueLabel;
+        if (props.ariaLabelledBy !== undefined)
+          node.ariaLabelledBy = props.ariaLabelledBy;
+        if (props.alphaLabel !== undefined) node.alphaLabel = props.alphaLabel;
+        if (props.formatAlphaText !== undefined)
+          node.formatAlphaText = props.formatAlphaText;
+        if (props.getAxisElement !== undefined)
+          node.getAxisElement = props.getAxisElement;
+        if (props.areaMode !== undefined) node.areaMode = props.areaMode;
+        if (props.areaLabel !== undefined) node.areaLabel = props.areaLabel;
+        if (props.colorNameMode !== undefined)
+          node.colorNameMode = props.colorNameMode;
+        if (props.valueTextFormat !== undefined)
+          node.valueTextFormat = props.valueTextFormat;
+        if (props.valueTextOrder !== undefined)
+          node.valueTextOrder = props.valueTextOrder;
+        if (props.colorNamer !== undefined) node.colorNamer = props.colorNamer;
+        if (props.getColorName !== undefined)
+          node.getColorName = props.getColorName;
+        if (props.auditContrast !== undefined)
+          node.auditContrast = props.auditContrast;
+        if (props.onContrastAudit !== undefined)
+          node.onContrastAudit = props.onContrastAudit;
+        if (props.showContrastAgainst !== undefined)
+          node.showContrastAgainst = props.showContrastAgainst;
+        if (props.runContrastAudit !== undefined)
+          node.runContrastAudit = props.runContrastAudit;
+        if (props.validateOn !== undefined) node.validateOn = props.validateOn;
+        if (props.errorMessages !== undefined)
+          node.errorMessages = props.errorMessages;
+        if (props.onInvalidInput !== undefined)
+          node.onInvalidInput = props.onInvalidInput;
+        if (props.announceChanges !== undefined)
+          node.announceChanges = props.announceChanges;
+        if (props.announceDebounceMs !== undefined)
+          node.announceDebounceMs = props.announceDebounceMs;
+        if (props.announceProgrammatic !== undefined)
+          node.announceProgrammatic = props.announceProgrammatic;
+        if (props.onAnnounce !== undefined) node.onAnnounce = props.onAnnounce;
+        if (props.announce !== undefined) node.announce = props.announce;
+        if (props.verbosity !== undefined) node.verbosity = props.verbosity;
+        if (props.persistVerbosity !== undefined)
+          node.persistVerbosity = props.persistVerbosity;
+        if (props.setVerbosity !== undefined)
+          node.setVerbosity = props.setVerbosity;
+        if (props.keyboardStepPerAxis !== undefined)
+          node.keyboardStepPerAxis = props.keyboardStepPerAxis;
+        if (props.fineStep !== undefined) node.fineStep = props.fineStep;
+        if (props.wrapHue !== undefined) node.wrapHue = props.wrapHue;
+        if (props.onKeyStep !== undefined) node.onKeyStep = props.onKeyStep;
+        if (props.pageStepPerAxis !== undefined)
+          node.pageStepPerAxis = props.pageStepPerAxis;
+        if (props.homeEndAxisInArea !== undefined)
+          node.homeEndAxisInArea = props.homeEndAxisInArea;
+        if (props.areaCornerKeys !== undefined)
+          node.areaCornerKeys = props.areaCornerKeys;
+        if (props.onLocaleChange !== undefined)
+          node.onLocaleChange = props.onLocaleChange;
+        if (props.focusRingStyle !== undefined)
+          node.focusRingStyle = props.focusRingStyle;
+        if (props.forceFocusRing !== undefined)
+          node.forceFocusRing = props.forceFocusRing;
+        if (props.forcedColorsStrategy !== undefined)
+          node.forcedColorsStrategy = props.forcedColorsStrategy;
+        if (props.forcedColorsEmulate !== undefined)
+          node.forcedColorsEmulate = props.forcedColorsEmulate;
+        if (props.contrast !== undefined) node.contrast = props.contrast;
+        if (props.onContrastModeChange !== undefined)
+          node.onContrastModeChange = props.onContrastModeChange;
+        if (props.reducedMotion !== undefined)
+          node.reducedMotion = props.reducedMotion;
+        if (props.animateThumb !== undefined)
+          node.animateThumb = props.animateThumb;
+        if (props.minTargetSize !== undefined)
+          node.minTargetSize = props.minTargetSize;
+        if (props.auditTargets !== undefined)
+          node.auditTargets = props.auditTargets;
+        if (props.initialFocus !== undefined)
+          node.initialFocus = props.initialFocus;
+        if (props.returnFocus !== undefined)
+          node.returnFocus = props.returnFocus;
+        if (props.triggerLabel !== undefined)
+          node.triggerLabel = props.triggerLabel;
+        if (props.inertBackground !== undefined)
+          node.inertBackground = props.inertBackground;
+        if (props.tabOrder !== undefined) node.tabOrder = props.tabOrder;
+        if (props.onFocusEscapeAttempt !== undefined)
+          node.onFocusEscapeAttempt = props.onFocusEscapeAttempt;
+        if (props.closeOnBlur !== undefined)
+          node.closeOnBlur = props.closeOnBlur;
+        if (props.clickToSet !== undefined) node.clickToSet = props.clickToSet;
+        if (props.showStepButtons !== undefined)
+          node.showStepButtons = props.showStepButtons;
+        if (props.stepButtonLabels !== undefined)
+          node.stepButtonLabels = props.stepButtonLabels;
+        if (props.stepRepeat !== undefined) node.stepRepeat = props.stepRepeat;
+        if (props.pointerCancelBehavior !== undefined)
+          node.pointerCancelBehavior = props.pointerCancelBehavior;
+        if (props.swatchPattern !== undefined)
+          node.swatchPattern = props.swatchPattern;
+        if (props.swatchLabel !== undefined)
+          node.swatchLabel = props.swatchLabel;
+        if (props.onSwatchSelect !== undefined)
+          node.onSwatchSelect = props.onSwatchSelect;
+        if (props.selectionFollowsFocus !== undefined)
+          node.selectionFollowsFocus = props.selectionFollowsFocus;
+        if (props.close !== undefined) node.close = props.close;
         if (props.apcaTargets !== undefined)
           node.apcaTargets = props.apcaTargets;
         if (props.apcaPolarityDisplay !== undefined)

@@ -3,6 +3,8 @@ import { features, type SwatchesHost } from './features.js';
 
 type Rec = Record<string, unknown>;
 const rec = (host: SwatchesHost) => host as unknown as Rec;
+const str = (v: unknown, fallback: string): string =>
+  typeof v === 'string' ? v : fallback;
 const TARGETS =
   'button, input, select, [role="slider"], [role="radio"], [role="gridcell"], [role="tab"], .swatch';
 
@@ -68,10 +70,10 @@ function sync(host: SwatchesHost): void {
   else if (media(host, '(forced-colors: active)'))
     host.setAttribute(
       'data-forced-colors',
-      String(r.forcedColorsStrategy ?? 'auto'),
+      str(r.forcedColorsStrategy, 'auto'),
     );
   else host.removeAttribute('data-forced-colors');
-  const mode = String(r.contrast ?? 'auto');
+  const mode = str(r.contrast, 'auto');
   const high =
     mode === 'high' ||
     (mode === 'auto' && media(host, '(prefers-contrast: more)'));
@@ -85,7 +87,7 @@ function sync(host: SwatchesHost): void {
       (r.onContrastModeChange as ((d: unknown) => void) | undefined)?.(detail);
     }
   }
-  const motion = String(r.reducedMotion ?? 'auto');
+  const motion = str(r.reducedMotion, 'auto');
   host.toggleAttribute(
     'data-reduced-motion',
     motion === 'always' ||
@@ -359,7 +361,7 @@ type Pop = SwatchesHost & {
 const pop = (host: SwatchesHost) => host as Pop;
 const first = (host: SwatchesHost): HTMLElement | null => {
   const root = host.shadowRoot;
-  const where = String(rec(host).initialFocus ?? 'first');
+  const where = str(rec(host).initialFocus, 'first');
   if (!root) return null;
   const pick = (sel: string) => root.querySelector<HTMLElement>(sel);
   if (where === 'input') return pick('.panel input, .overlay input');
@@ -474,7 +476,7 @@ function label(host: SwatchesHost): void {
   const r = rec(host);
   if (!trigger || (!r.triggerLabel && !r.colorNameMode)) return;
   const name = (host as unknown as { getColorName(): string }).getColorName();
-  const text = `${String(r.triggerLabel ?? 'Choose color')}${name ? `: ${name}` : ''}`;
+  const text = `${str(r.triggerLabel, 'Choose color')}${name ? `: ${name}` : ''}`;
   if (trigger.getAttribute('aria-label') !== text)
     trigger.setAttribute('aria-label', text);
 }

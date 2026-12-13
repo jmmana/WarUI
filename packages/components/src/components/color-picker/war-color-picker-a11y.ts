@@ -8,6 +8,8 @@ type Rec = Record<string, unknown>;
 type Full = Required<WarColorPickerColor>;
 type Axis = 'h' | 's' | 'v' | 'a';
 const rec = (host: SwatchesHost) => host as unknown as Rec;
+const str = (v: unknown, fallback: string): string =>
+  typeof v === 'string' ? v : fallback;
 const priv = (host: SwatchesHost) =>
   host as unknown as {
     color: Full;
@@ -99,9 +101,7 @@ export function message(
   vars: Record<string, string | number> = {},
 ): string {
   const custom = rec(host).messages as Record<string, string> | undefined;
-  const lang = String(rec(host).locale ?? '')
-    .toLowerCase()
-    .split('-')[0]!;
+  const lang = str(rec(host).locale, '').toLowerCase().split('-')[0]!;
   let text = custom?.[key] ?? BUNDLES[lang]?.[key];
   if (text === undefined) {
     text = A11Y_MESSAGES[key] ?? key;
@@ -605,7 +605,7 @@ function areaSliders(host: SwatchesHost, c: Full): void {
   );
   if (!area) return;
   const split = rec(host).areaMode === 'split';
-  const label = String(rec(host).areaLabel ?? message(host, 'area'));
+  const label = str(rec(host).areaLabel, message(host, 'area'));
   setAttr(area, 'aria-valuemin', '0');
   setAttr(area, 'aria-valuemax', '100');
   setAttr(area, 'aria-valuenow', String(R(c.s)));
@@ -789,7 +789,7 @@ function after(host: SwatchesHost): void {
   if (hue) {
     setLabel(
       hue,
-      String(rec(host).hueLabel ?? message(host, 'hue')),
+      str(rec(host).hueLabel, message(host, 'hue')),
       rec(host).ariaLabelledBy as string | undefined,
     );
     setAttr(hue, 'aria-valuenow', String(R(h.color.h)));
@@ -799,7 +799,7 @@ function after(host: SwatchesHost): void {
   }
   const alpha = slider(host, 'alpha');
   if (alpha) {
-    setLabel(alpha, String(rec(host).alphaLabel ?? message(host, 'alpha')));
+    setLabel(alpha, str(rec(host).alphaLabel, message(host, 'alpha')));
     setAttr(alpha, 'aria-valuemin', '0');
     setAttr(alpha, 'aria-valuemax', '100');
     setAttr(alpha, 'aria-valuenow', String(alphaPercent(h.color.a)));
@@ -815,7 +815,7 @@ function after(host: SwatchesHost): void {
       setAttr(hue, 'aria-valuetext', text);
   }
   areaSliders(host, h.color);
-  const locale = String(rec(host).locale ?? '');
+  const locale = str(rec(host).locale, '');
   const seen = locales.get(host);
   locales.set(host, locale);
   if (seen !== undefined && seen !== locale) {

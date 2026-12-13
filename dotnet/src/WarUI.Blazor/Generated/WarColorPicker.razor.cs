@@ -237,6 +237,68 @@ public partial class WarColorPicker : IAsyncDisposable
     [Parameter] public JsonElement? SetCustomValidity { get; set; }
     [Parameter] public JsonElement? MarkPristine { get; set; }
     [Parameter] public JsonElement? MarkUntouched { get; set; }
+    [Parameter] public string? HueLabel { get; set; }
+    [Parameter] public string? AriaLabelledBy { get; set; }
+    [Parameter] public string? AlphaLabel { get; set; }
+    [Parameter] public JsonElement? FormatAlphaText { get; set; }
+    [Parameter] public JsonElement? GetAxisElement { get; set; }
+    [Parameter] public string? AreaMode { get; set; }
+    [Parameter] public string? AreaLabel { get; set; }
+    [Parameter] public string? ColorNameMode { get; set; }
+    [Parameter] public JsonElement? ValueTextFormat { get; set; }
+    [Parameter] public string? ValueTextOrder { get; set; }
+    [Parameter] public JsonElement? ColorNamer { get; set; }
+    [Parameter] public JsonElement? GetColorName { get; set; }
+    [Parameter] public JsonElement? AuditContrast { get; set; }
+    [Parameter] public JsonElement? OnContrastAudit { get; set; }
+    [Parameter] public string? ShowContrastAgainst { get; set; }
+    [Parameter] public JsonElement? RunContrastAudit { get; set; }
+    [Parameter] public string? ValidateOn { get; set; }
+    [Parameter] public JsonElement? ErrorMessages { get; set; }
+    [Parameter] public JsonElement? OnInvalidInput { get; set; }
+    [Parameter] public JsonElement? AnnounceChanges { get; set; }
+    [Parameter] public JsonElement? AnnounceDebounceMs { get; set; }
+    [Parameter] public JsonElement? AnnounceProgrammatic { get; set; }
+    [Parameter] public JsonElement? OnAnnounce { get; set; }
+    [Parameter] public JsonElement? Announce { get; set; }
+    [Parameter] public string? Verbosity { get; set; }
+    [Parameter] public JsonElement? PersistVerbosity { get; set; }
+    [Parameter] public JsonElement? SetVerbosity { get; set; }
+    [Parameter] public JsonElement? KeyboardStepPerAxis { get; set; }
+    [Parameter] public JsonElement? FineStep { get; set; }
+    [Parameter] public JsonElement? WrapHue { get; set; }
+    [Parameter] public JsonElement? OnKeyStep { get; set; }
+    [Parameter] public JsonElement? PageStepPerAxis { get; set; }
+    [Parameter] public string? HomeEndAxisInArea { get; set; }
+    [Parameter] public JsonElement? AreaCornerKeys { get; set; }
+    [Parameter] public JsonElement? OnLocaleChange { get; set; }
+    [Parameter] public string? FocusRingStyle { get; set; }
+    [Parameter] public JsonElement? ForceFocusRing { get; set; }
+    [Parameter] public string? ForcedColorsStrategy { get; set; }
+    [Parameter] public JsonElement? ForcedColorsEmulate { get; set; }
+    [Parameter] public string? Contrast { get; set; }
+    [Parameter] public JsonElement? OnContrastModeChange { get; set; }
+    [Parameter] public string? ReducedMotion { get; set; }
+    [Parameter] public JsonElement? AnimateThumb { get; set; }
+    [Parameter] public JsonElement? MinTargetSize { get; set; }
+    [Parameter] public JsonElement? AuditTargets { get; set; }
+    [Parameter] public string? InitialFocus { get; set; }
+    [Parameter] public JsonElement? ReturnFocus { get; set; }
+    [Parameter] public string? TriggerLabel { get; set; }
+    [Parameter] public JsonElement? InertBackground { get; set; }
+    [Parameter] public JsonElement? TabOrder { get; set; }
+    [Parameter] public JsonElement? OnFocusEscapeAttempt { get; set; }
+    [Parameter] public JsonElement? CloseOnBlur { get; set; }
+    [Parameter] public JsonElement? ClickToSet { get; set; }
+    [Parameter] public JsonElement? ShowStepButtons { get; set; }
+    [Parameter] public JsonElement? StepButtonLabels { get; set; }
+    [Parameter] public JsonElement? StepRepeat { get; set; }
+    [Parameter] public string? PointerCancelBehavior { get; set; }
+    [Parameter] public string? SwatchPattern { get; set; }
+    [Parameter] public JsonElement? SwatchLabel { get; set; }
+    [Parameter] public JsonElement? OnSwatchSelect { get; set; }
+    [Parameter] public JsonElement? SelectionFollowsFocus { get; set; }
+    [Parameter] public JsonElement? Close { get; set; }
     [Parameter] public JsonElement? ApcaTargets { get; set; }
     [Parameter] public string? ApcaPolarityDisplay { get; set; }
     [Parameter] public JsonElement? Harmonies { get; set; }
@@ -674,6 +736,68 @@ public partial class WarColorPicker : IAsyncDisposable
             ["setCustomValidity"] = SetCustomValidity,
             ["markPristine"] = MarkPristine,
             ["markUntouched"] = MarkUntouched,
+            ["hueLabel"] = HueLabel,
+            ["ariaLabelledBy"] = AriaLabelledBy,
+            ["alphaLabel"] = AlphaLabel,
+            ["formatAlphaText"] = FormatAlphaText,
+            ["getAxisElement"] = GetAxisElement,
+            ["areaMode"] = AreaMode,
+            ["areaLabel"] = AreaLabel,
+            ["colorNameMode"] = ColorNameMode,
+            ["valueTextFormat"] = ValueTextFormat,
+            ["valueTextOrder"] = ValueTextOrder,
+            ["colorNamer"] = ColorNamer,
+            ["getColorName"] = GetColorName,
+            ["auditContrast"] = AuditContrast,
+            ["onContrastAudit"] = OnContrastAudit,
+            ["showContrastAgainst"] = ShowContrastAgainst,
+            ["runContrastAudit"] = RunContrastAudit,
+            ["validateOn"] = ValidateOn,
+            ["errorMessages"] = ErrorMessages,
+            ["onInvalidInput"] = OnInvalidInput,
+            ["announceChanges"] = AnnounceChanges,
+            ["announceDebounceMs"] = AnnounceDebounceMs,
+            ["announceProgrammatic"] = AnnounceProgrammatic,
+            ["onAnnounce"] = OnAnnounce,
+            ["announce"] = Announce,
+            ["verbosity"] = Verbosity,
+            ["persistVerbosity"] = PersistVerbosity,
+            ["setVerbosity"] = SetVerbosity,
+            ["keyboardStepPerAxis"] = KeyboardStepPerAxis,
+            ["fineStep"] = FineStep,
+            ["wrapHue"] = WrapHue,
+            ["onKeyStep"] = OnKeyStep,
+            ["pageStepPerAxis"] = PageStepPerAxis,
+            ["homeEndAxisInArea"] = HomeEndAxisInArea,
+            ["areaCornerKeys"] = AreaCornerKeys,
+            ["onLocaleChange"] = OnLocaleChange,
+            ["focusRingStyle"] = FocusRingStyle,
+            ["forceFocusRing"] = ForceFocusRing,
+            ["forcedColorsStrategy"] = ForcedColorsStrategy,
+            ["forcedColorsEmulate"] = ForcedColorsEmulate,
+            ["contrast"] = Contrast,
+            ["onContrastModeChange"] = OnContrastModeChange,
+            ["reducedMotion"] = ReducedMotion,
+            ["animateThumb"] = AnimateThumb,
+            ["minTargetSize"] = MinTargetSize,
+            ["auditTargets"] = AuditTargets,
+            ["initialFocus"] = InitialFocus,
+            ["returnFocus"] = ReturnFocus,
+            ["triggerLabel"] = TriggerLabel,
+            ["inertBackground"] = InertBackground,
+            ["tabOrder"] = TabOrder,
+            ["onFocusEscapeAttempt"] = OnFocusEscapeAttempt,
+            ["closeOnBlur"] = CloseOnBlur,
+            ["clickToSet"] = ClickToSet,
+            ["showStepButtons"] = ShowStepButtons,
+            ["stepButtonLabels"] = StepButtonLabels,
+            ["stepRepeat"] = StepRepeat,
+            ["pointerCancelBehavior"] = PointerCancelBehavior,
+            ["swatchPattern"] = SwatchPattern,
+            ["swatchLabel"] = SwatchLabel,
+            ["onSwatchSelect"] = OnSwatchSelect,
+            ["selectionFollowsFocus"] = SelectionFollowsFocus,
+            ["close"] = Close,
             ["apcaTargets"] = ApcaTargets,
             ["apcaPolarityDisplay"] = ApcaPolarityDisplay,
             ["harmonies"] = Harmonies,

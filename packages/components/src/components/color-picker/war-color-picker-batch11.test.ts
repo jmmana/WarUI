@@ -1,10 +1,17 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import './war-color-picker.js';
+import './war-color-picker-state.js';
 import './war-color-picker-layout.js';
 import './war-color-picker-overlay.js';
 import './war-color-picker-swatches.js';
 import './war-color-picker-a11y.js';
 import './war-color-picker-a11y-ui.js';
+import {
+  bindValue,
+  createValueAccessor,
+  fieldProps,
+  vueModel,
+} from './war-color-picker-adapters.js';
 import type { WarColorPicker } from './war-color-picker.js';
 
 const hsv = (h: number, s = 80, v = 80, a = 1) => ({ h, s, v, a });
@@ -283,9 +290,9 @@ describe('WarColorPicker area A08 accessibility', () => {
   });
 
   const style = (el: WarColorPicker) =>
-    el.shadowRoot!.querySelector('style[data-a11y-ui]')!.textContent!;
+    el.shadowRoot!.querySelector('style[data-a11y-ui]')!.textContent;
   const stubMedia = (matching: string[]) => {
-    const original = window.matchMedia;
+    const original = window.matchMedia.bind(window);
     window.matchMedia = ((query: string) => ({
       matches: matching.includes(query),
       media: query,
@@ -409,13 +416,14 @@ describe('WarColorPicker area A08 accessibility', () => {
   it('COLO-A08-F16 sets the minimum target size and reports undersized targets', async () => {
     const el = await mount({ minTargetSize: 44 });
     expect(style(el)).toContain('--war-target-min:44px');
-    const original = HTMLElement.prototype.getBoundingClientRect;
-    HTMLElement.prototype.getBoundingClientRect = function () {
-      const size = this.getAttribute('role') === 'slider' ? 30 : 50;
-      return { width: size, height: size } as DOMRect;
-    };
+    const spy = vi
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockImplementation(function (this: HTMLElement) {
+        const size = this.getAttribute('role') === 'slider' ? 30 : 50;
+        return { width: size, height: size } as DOMRect;
+      });
     const small = el.auditTargets();
-    HTMLElement.prototype.getBoundingClientRect = original;
+    spy.mockRestore();
     expect(small.length).toBeGreaterThan(0);
     expect(small.every((t) => t.width < 44)).toBe(true);
     const restore = stubMedia(['(pointer: coarse)']);
@@ -794,5 +802,80 @@ describe('WarColorPicker area A08 accessibility', () => {
     expect(String(heard.mock.lastCall![0])).toMatch(
       /contrast [\d.]+ to 1 (pass|fail)/,
     );
+  });
+});
+
+describe('WarColorPicker adapters A07 F18 to F21', () => {
+  const el = async (props: Record<string, unknown> = {}) =>
+    mount({ displayMode: 'inline', ...props });
+  it('COLO-A07-F18 writes without emitting, reports changes and touched, and validates', async () => {
+    const picker = await el({ required: true, emptyStart: true });
+    const access = createValueAccessor(picker);
+    const changes = vi.fn();
+    const touched = vi.fn();
+    access.registerOnChange(changes);
+    access.registerOnTouched(touched);
+    expect(access.validate()).toEqual({ required: true });
+    access.writeValue('#3366cc');
+    expect(changes).not.toHaveBeenCalled();
+    expect(access.validate()).toBeNull();
+    (picker as unknown as { setColor(v: unknown): void }).setColor(hsv(10));
+    expect(changes).toHaveBeenCalledTimes(1);
+    picker.dispatchEvent(new Event('focusout'));
+    expect(touched).toHaveBeenCalledTimes(1);
+    access.setDisabledState(true);
+    expect(picker.disabled).toBe(true);
+    access.writeValue(null);
+    expect(picker.empty).toBe(true);
+    access.dispose();
+  });
+  it('COLO-A07-F18 defers the change until blur when updateOn is blur', async () => {
+    const picker = await el({});
+    const access = createValueAccessor(picker, { updateOn: 'blur' });
+    const changes = vi.fn();
+    access.registerOnChange(changes);
+    (picker as unknown as { setColor(v: unknown): void }).setColor(hsv(30));
+    expect(changes).not.toHaveBeenCalled();
+    picker.dispatchEvent(new Event('focusout'));
+    expect(changes).toHaveBeenCalledTimes(1);
+  });
+  it('COLO-A07-F19 maps a hook form field to committed values and focus', () => {
+    const field = {
+      value: '#336699',
+      onChange: vi.fn(),
+      onBlur: vi.fn(),
+      name: 'accent',
+    };
+    const props = fieldProps(field);
+    expect(props.value).toBe('#336699');
+    props.onValueChange({ value: '#112233' });
+    props.onBlur();
+    expect(field.onChange).toHaveBeenCalledWith('#112233');
+    expect(field.onBlur).toHaveBeenCalled();
+    expect(fieldProps({ ...field, value: null }).value).toBeUndefined();
+  });
+  it('COLO-A07-F20 emits update events, lazily when asked, and never echoes external sets', async () => {
+    const picker = await el({});
+    const emit = vi.fn();
+    const stop = vueModel(picker, emit, { lazy: true, name: 'value' });
+    expect(picker.changeTiming).toBe('commit');
+    (picker as unknown as { setColor(v: unknown): void }).setColor(hsv(50));
+    expect(emit).toHaveBeenCalledWith('update:value', picker.currentValue);
+    emit.mockClear();
+    picker.setValue('#223344', { emit: false });
+    expect(emit).not.toHaveBeenCalled();
+    stop();
+  });
+  it('COLO-A07-F21 binds a Svelte action in both directions', async () => {
+    const picker = await el({});
+    const update = vi.fn();
+    const action = bindValue(picker, { value: '#445566', update });
+    expect(picker.currentValue.toLowerCase()).toBe('#445566');
+    (picker as unknown as { setColor(v: unknown): void }).setColor(hsv(120));
+    expect(update).toHaveBeenCalledTimes(1);
+    action.update({ value: '#778899', update });
+    expect(picker.currentValue.toLowerCase()).toBe('#778899');
+    expect(update).toHaveBeenCalledTimes(1);
+    action.destroy();
   });
 });
