@@ -270,3 +270,34 @@ describe('WarDataView DATA-A11 parts', () => {
     expect(root.querySelector('style[data-war-part-styles]')).toBeNull();
   });
 });
+
+describe('WarDataView DATA-A11 conditional styling', () => {
+  it('DATA-A11-F12 applies classes and tokens, memoises and survives throwing callbacks', async () => {
+    const rowStyle = vi.fn((item: Record<string, unknown>) =>
+      Number(item.id) === 1
+        ? { classes: 'neg', tokens: { 'row-marker': 'x', 'Bad Name': 'y' } }
+        : undefined,
+    );
+    const element = await make({ theme: { rowStyle } });
+    const row = element.shadowRoot!.querySelector<HTMLElement>(
+      '[data-war-row][data-key="1"]',
+    )!;
+    expect(row.classList.contains('neg')).toBe(true);
+    expect(row.style.getPropertyValue('--war-dv-row-marker')).toBe('x');
+    const calls = rowStyle.mock.calls.length;
+    element.requestUpdate();
+    await element.updateComplete;
+    expect(rowStyle.mock.calls.length).toBe(calls);
+    element.refreshStyles();
+    expect(rowStyle.mock.calls.length).toBe(calls * 2);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    element.theme = {
+      rowStyle: () => {
+        throw new Error('boom');
+      },
+    };
+    element.refreshStyles();
+    expect(row.classList.contains('neg')).toBe(false);
+    expect(warn).toHaveBeenCalledTimes(1);
+  });
+});

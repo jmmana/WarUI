@@ -5047,6 +5047,7 @@ export class WarDataView extends WarElement {
     F.syncStates?.(this);
     F.syncMotion2?.(this);
     F.syncParts?.(this);
+    F.syncConditional?.(this);
     if (this.indexBar) F.syncIndex?.(this);
     if (this.hasAttribute('dir') || this.locale) F.syncDir?.(this);
     if (this.formatting?.relativeRefreshInterval !== undefined)
@@ -5418,6 +5419,9 @@ export class WarDataView extends WarElement {
   }
   focusItem(key: WarDataViewKey): boolean {
     return F.focusItem?.(this, key) ?? false;
+  }
+  refreshStyles(): void {
+    F.refreshStyles?.(this);
   }
   getResolvedTheme(): string {
     return F.resolveTheme?.(this) ?? 'light';

@@ -1,3 +1,7 @@
+import type {
+  WarDataViewStyleContext,
+  WarDataViewStyleResult,
+} from './themeconditional.js';
 import { registerDataViewFeatures } from './features.js';
 
 export type WarDataViewTokenType =
@@ -50,6 +54,17 @@ export interface WarDataViewTheme {
   partClassNames?: Record<string, string>;
   /** Declarations per part name, scoped to the shadow root. */
   partStyles?: Record<string, string>;
+  /** Classes or token map for a row, from its data. */
+  rowStyle?: (
+    item: Record<string, unknown>,
+    context: WarDataViewStyleContext,
+  ) => WarDataViewStyleResult;
+  /** Classes or token map for a cell, from its data and column. */
+  cellStyle?: (
+    item: Record<string, unknown>,
+    column: { field: string },
+    context: WarDataViewStyleContext,
+  ) => WarDataViewStyleResult;
   osScheme?: 'light' | 'dark';
 }
 

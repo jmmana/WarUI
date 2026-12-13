@@ -222,6 +222,7 @@ import type { isDisabledRow, syncStates } from './themestates.js';
 import type { defaultSkeleton } from './themeskeleton.js';
 import type { resolveMotion, syncMotion2 } from './thememotion.js';
 import type { partReference, syncParts } from './themeparts.js';
+import type { refreshStyles, syncConditional } from './themeconditional.js';
 import type { getTokenValue, syncTokens } from './themetokens.js';
 import type { syncRestore } from './a11yrestore.js';
 import type { syncAction } from './a11yaction.js';
@@ -508,6 +509,8 @@ export interface WarDataViewFeatureSet {
   resolveMotion?: typeof resolveMotion;
   syncParts?: typeof syncParts;
   partReference?: typeof partReference;
+  syncConditional?: typeof syncConditional;
+  refreshStyles?: typeof refreshStyles;
   syncTokens?: typeof syncTokens;
   getTokenValue?: typeof getTokenValue;
   resolveDir?: typeof resolveDir;

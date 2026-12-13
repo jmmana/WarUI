@@ -343,6 +343,7 @@ import './i18nindex.js';
 import './i18ndir.js';
 import './themetokens.js';
 import './theme.js';
+import './themeconditional.js';
 import './themeparts.js';
 import './thememotion.js';
 import './themeskeleton.js';
@@ -387,3 +388,7 @@ export type { WarDataViewResolvedTheme } from './theme.js';
 export { contrastRatio } from './themehc.js';
 export { DENSITY_TOKENS } from './themedensity.js';
 export { PART_NAMES, partReference } from './themeparts.js';
+export type {
+  WarDataViewStyleContext,
+  WarDataViewStyleResult,
+} from './themeconditional.js';
