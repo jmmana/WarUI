@@ -117,7 +117,10 @@ import {
   autoCompleteScopeCounts,
   type AutoCompleteScope,
 } from './autocomplete-scope.js';
-import { autoCompletePseudoLocale } from './autocomplete-devtools.js';
+import {
+  autoCompleteDebugSnapshot,
+  autoCompletePseudoLocale,
+} from './autocomplete-devtools.js';
 import {
   autoCompleteFlattenTree,
   autoCompleteNodeSelectable,
@@ -5436,11 +5439,62 @@ export class WarAutocomplete extends WarElement {
         name,
         sequence: ++this.eventSeq,
         timestamp: performance.now(),
+        ...(name === 'request' ? { detail } : {}),
       });
       if (this.eventLog.length > 200) this.eventLog.shift();
     }
     this.bus.emit(name, detail);
     return super.emit(name, detail, options);
+  }
+
+  /** A bug-report snapshot: configuration, state and warnings. The query text is redacted unless `includeQuery`. */
+  getDebugSnapshot(
+    options: { includeQuery?: boolean } = {},
+  ): ReturnType<typeof autoCompleteDebugSnapshot> {
+    return autoCompleteDebugSnapshot(
+      {
+        options: this.options,
+        dataSource: this.dataSource,
+        multiple: this.multiple,
+        freeSolo: this.freeSolo,
+        debounce: this.debounce,
+        label: this.label,
+        placeholder: this.placeholder,
+        disabled: this.disabled,
+        readonly: this.readonly,
+        virtualized: this.virtualScroll,
+        maxResults: this.maxResults,
+        autoHighlight: this.autoHighlight,
+      },
+      {
+        query: this.model.inputValue,
+        open: this.open,
+        resultCount: this.results.length,
+        activeIndex: this.tracker.index,
+      },
+      options,
+    );
+  }
+
+  /** With `debug` on: request start, end and error events with their times, oldest first. */
+  getDebugTimeline(): { phase: string; query: string; at: number }[] {
+    return this.eventLog
+      .filter((e) => e.name === 'request')
+      .map((e) => {
+        const d = e.detail as { phase: string; query: string };
+        return { phase: d.phase, query: d.query, at: e.timestamp };
+      });
+  }
+
+  /** The key bindings and the ARIA state the field uses right now. */
+  getKeyboardMap(): {
+    keys: Record<string, readonly string[]>;
+    aria: ReturnType<WarAutocomplete['getA11yState']>;
+  } {
+    return {
+      keys: { ...autoCompleteDefaultKeys, ...(this.keyBindings ?? {}) },
+      aria: this.getA11yState(),
+    };
   }
 
   /** With `debug` on: the last 200 events with their order and time, oldest first. */

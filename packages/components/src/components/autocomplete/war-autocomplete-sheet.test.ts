@@ -492,3 +492,20 @@ describe('A23 grid editor helpers', () => {
     expect(el.open).toBe(false);
   });
 });
+
+describe('A26 debug hooks', () => {
+  it('F15/F16/F14 snapshot, timeline and key map', async () => {
+    const el = await sheet((e) => {
+      e.mobileMode = 'dropdown';
+      e.debug = true;
+    });
+    el.setInput('secret');
+    const snap = el.getDebugSnapshot();
+    expect(snap.state.query).toBe('[6 chars]');
+    expect(el.getDebugSnapshot({ includeQuery: true }).state.query).toBe(
+      'secret',
+    );
+    expect(Array.isArray(el.getDebugTimeline())).toBe(true);
+    expect(el.getKeyboardMap().keys.next).toEqual(['ArrowDown']);
+  });
+});
