@@ -169,3 +169,37 @@ describe('A19 autofill', () => {
     expect(el.value).toBe('Lima');
   });
 });
+
+describe('A13 scale helpers', () => {
+  it('F18 selectAllMatching selects every match, F22 overlay shows counts', async () => {
+    const el = await sheet((e) => {
+      e.mobileMode = 'dropdown';
+      e.multiple = true;
+      e.debugOverlay = true;
+      e.options = Array.from({ length: 50 }, (_, i) => `Item ${i}`);
+    });
+    expect(el.selectAllMatching()).toBe(50);
+    expect(el.getSelectedKeys()).toHaveLength(50);
+    await el.updateComplete;
+    expect(part(el, 'debug-overlay')?.textContent).toContain('/ 50');
+  });
+  it('F09 rows become placeholders while scrolling and return when idle', async () => {
+    const el = await sheet((e) => {
+      e.mobileMode = 'dropdown';
+      e.placeholderWhileScrolling = true;
+      e.scrollIdleMs = 10;
+    });
+    el.shadowRoot!.querySelector('[part=listbox]')!.dispatchEvent(
+      new Event('scroll'),
+    );
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelectorAll('[part=placeholder]').length).toBe(
+      2,
+    );
+    await new Promise((r) => setTimeout(r, 40));
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelectorAll('[part=placeholder]').length).toBe(
+      0,
+    );
+  });
+});

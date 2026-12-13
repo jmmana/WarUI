@@ -244,6 +244,7 @@ export type WarAutocompleteFilterFn = (
  * @fires {CustomEvent<{index: number, height: number}>} war-detent-change - The sheet moved to another detent.
  * @fires {CustomEvent<Record<string, never>>} war-keyboard-hidden - Scrolling the results hid the keyboard.
  * @fires {CustomEvent<{value: string}>} war-autofill - The browser filled the field.
+ * @fires {CustomEvent<{scrolling: boolean}>} war-scroll-state-change - The list started or stopped scrolling (`placeholder-while-scrolling`).
  * @fires {CustomEvent<{loading: boolean}>} war-loading-change - A request started or settled.
  * @fires {CustomEvent<{phase: string, query: string, ok?: boolean}>} war-request - A request started, ended or failed.
  * @fires {CustomEvent<{value: unknown, reason: string}>} war-change - The committed value changed.
@@ -274,6 +275,8 @@ export type WarAutocompleteFilterFn = (
  * @csspart sheet-close - The sheet close button.
  * @csspart sheet-done - The sheet done button (multiple mode).
  * @csspart sheet-handle - The drag handle at the top of the sheet.
+ * @csspart debug-overlay - The counts and timings panel (`debug-overlay`).
+ * @csspart placeholder - A row placeholder shown while scrolling.
  * @csspart match - The highlighted part of an option label.
  * @csspart group - Wrapper of one group of options.
  * @csspart group-label - Heading of a group.
@@ -528,6 +531,13 @@ export class WarAutocomplete extends WarElement {
     dataSource: { attribute: false },
     debounce: { type: Number },
     highlight: { type: Boolean },
+    debugOverlay: { type: Boolean, attribute: 'debug-overlay' },
+    placeholderWhileScrolling: {
+      type: Boolean,
+      attribute: 'placeholder-while-scrolling',
+    },
+    placeholderTemplate: { attribute: false },
+    scrollIdleMs: { type: Number, attribute: 'scroll-idle-ms' },
     autofillBehavior: { attribute: 'autofill-behavior' },
     optionMatcher: { attribute: false },
     sheetTitle: { attribute: 'sheet-title' },
@@ -1586,6 +1596,17 @@ export class WarAutocomplete extends WarElement {
   declare debounce: number;
   /** Wrap the matched part of each label in a `mark` element. */
   declare highlight: boolean;
+  /** Show a small panel with counts and timings (rendered rows, total, last filter time). */
+  declare debugOverlay: boolean;
+  /** While the list scrolls, rows render `placeholderTemplate` instead of the (heavy) option template. */
+  declare placeholderWhileScrolling: boolean;
+  declare placeholderTemplate:
+    ((ctx: { index: number; label: string }) => unknown) | undefined;
+  /** Quiet time in ms after the last scroll before real rows return. Default 120. */
+  declare scrollIdleMs: number;
+  private scrolling = false;
+  private scrollIdleTimer: ReturnType<typeof setTimeout> | undefined;
+  private lastFilterMs = 0;
   /** What to do when the browser autofills the field: keep the text (`acceptAsText`), pick the matching option (`resolveToOption`) or `ignore` it. */
   declare autofillBehavior: 'acceptAsText' | 'resolveToOption' | 'ignore';
   /** Finds the option for autofilled text; default is a case-insensitive label match. */
@@ -1877,6 +1898,10 @@ export class WarAutocomplete extends WarElement {
     this.dataSource = undefined;
     this.debounce = 250;
     this.highlight = false;
+    this.debugOverlay = false;
+    this.placeholderWhileScrolling = false;
+    this.placeholderTemplate = undefined;
+    this.scrollIdleMs = 120;
     this.autofillBehavior = 'acceptAsText';
     this.optionMatcher = undefined;
     this.sheetTitle = '';
@@ -2925,6 +2950,16 @@ export class WarAutocomplete extends WarElement {
     const icon = field(this.iconField);
     const meta = field(this.metaField);
     const reason = option.disabled ? field(this.disabledReasonField) : '';
+    if (this.placeholderWhileScrolling && this.scrolling) {
+      return this.placeholderTemplate
+        ? this.placeholderTemplate({
+            index: this.results.indexOf(option),
+            label: option.label,
+          })
+        : html`<span part="placeholder" aria-hidden="true"
+            >${option.label}</span
+          >`;
+    }
     const template =
       (this.optionTemplates
         ? this.optionTemplates[
@@ -2979,7 +3014,13 @@ export class WarAutocomplete extends WarElement {
 
   /** Content below the field row. */
   protected renderAfter(): unknown {
-    return nothing;
+    return this.debugOverlay
+      ? html`<div part="debug-overlay" aria-hidden="true">
+          rows ${this.shadowRoot?.querySelectorAll('[role=option]').length ?? 0}
+          / ${this.results.length} (matches ${this.totalMatches}) · filter
+          ${this.lastFilterMs.toFixed(1)} ms
+        </div>`
+      : nothing;
   }
 
   protected get clearLabel(): string {
@@ -3142,8 +3183,10 @@ export class WarAutocomplete extends WarElement {
   }
 
   protected computeResults(): readonly OptionItem<unknown>[] {
-    const started = this.enableMetrics ? performance.now() : 0;
+    const started =
+      this.enableMetrics || this.debugOverlay ? performance.now() : 0;
     const out = this.computeResultsCore();
+    if (this.debugOverlay) this.lastFilterMs = performance.now() - started;
     if (this.enableMetrics) {
       this.metrics.enabled = true;
       this.metrics.sampleRate = this.metricsSampleRate;
@@ -3512,6 +3555,23 @@ export class WarAutocomplete extends WarElement {
     const opts = this.groupOptionsOf(key);
     const on = opts.filter((o) => this.isSelected(o)).length;
     return on === 0 ? false : on === opts.length ? true : 'mixed';
+  }
+
+  /** Selects every option that matches the typed text, not just the rendered ones; returns how many. */
+  selectAllMatching(): number {
+    const all = this.filterOptions(
+      this.typed ? this.model.inputValue : '',
+    ).filter((o) => !o.disabled);
+    this.multiModel.selectMany(
+      all.map((o) => this.optionModel.committedOf(o)),
+      'selectAll',
+    );
+    return all.length;
+  }
+
+  /** The selected values, as keys. */
+  getSelectedKeys(): readonly unknown[] {
+    return [...this.selection];
   }
 
   deselectAll(): void {
@@ -5685,6 +5745,19 @@ export class WarAutocomplete extends WarElement {
   private readonly onScroll = (event: Event): void => {
     const list = event.target as HTMLElement;
     this.loadNearEnd(list);
+    if (this.placeholderWhileScrolling) {
+      if (!this.scrolling) {
+        this.scrolling = true;
+        this.emit('scroll-state-change', { scrolling: true });
+        this.requestUpdate();
+      }
+      clearTimeout(this.scrollIdleTimer);
+      this.scrollIdleTimer = setTimeout(() => {
+        this.scrolling = false;
+        this.emit('scroll-state-change', { scrolling: false });
+        this.requestUpdate();
+      }, this.scrollIdleMs);
+    }
     if (!this.virtualActive) return;
     this.listScroll = list.scrollTop;
   };
