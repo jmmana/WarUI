@@ -224,7 +224,9 @@ importers:
       lit:
         specifier: 3.3.3
         version: 3.3.3
-    devDependencies:
+      '@lit-labs/ssr-client':
+        specifier: ^1.1.8
+        version: 1.1.8
       '@lit-labs/ssr':
         specifier: ^4.1.0
         version: 4.1.0(@types/node@22.20.7)

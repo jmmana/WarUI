@@ -5,37 +5,55 @@ import type {
   WarDateTimePickerBadge,
   WarDateTimePickerCellContext,
   WarDateTimePickerCollisionPadding,
+  WarDateTimePickerCompareMode,
   WarDateTimePickerConstraintPreset,
   WarDateTimePickerDisabledRange,
   WarDateTimePickerDisabledTime,
+  WarDateTimePickerEdgeAdvance,
+  WarDateTimePickerEndBoundary,
+  WarDateTimePickerErrorDisplay,
   WarDateTimePickerFormatContext,
   WarDateTimePickerFormatStyle,
   WarDateTimePickerHeaderFormats,
+  WarDateTimePickerIncompleteOnClose,
   WarDateTimePickerIndicator,
   WarDateTimePickerIndicatorCategory,
   WarDateTimePickerKeyBindings,
   WarDateTimePickerMessages,
+  WarDateTimePickerNamedRange,
   WarDateTimePickerOffsetLabelFormat,
+  WarDateTimePickerOverlapPolicy,
   WarDateTimePickerParseContext,
+  WarDateTimePickerPeriod,
   WarDateTimePickerPlacement,
   WarDateTimePickerPreset,
   WarDateTimePickerRange,
+  WarDateTimePickerRangeAdapter,
+  WarDateTimePickerRangeGranularity,
   WarDateTimePickerRangeValidator,
+  WarDateTimePickerReselectMode,
+  WarDateTimePickerRetailCalendar,
   WarDateTimePickerReversePolicy,
   WarDateTimePickerSelection,
   WarDateTimePickerShorthands,
   WarDateTimePickerSlotContent,
   WarDateTimePickerSlotContext,
   WarDateTimePickerStepRounding,
+  WarDateTimePickerTimePrecision,
   WarDateTimePickerTimeUnit,
   WarDateTimePickerTimeValidator,
   WarDateTimePickerTimeView,
+  WarDateTimePickerValidateOn,
   WarDateTimePickerValidator,
   WarDateTimePickerValueMode,
+  WarDateTimePickerValueShape,
   WarDateTimePickerYearRange,
   WarDateTimePickerZoneFallback,
   WarDateTimePickerZoneMessageKey,
   WarDateTimePickerZoneProvider,
+  WarDayCategory,
+  WarDayMeta,
+  WarHeatmapOptions,
 } from '@warlockcode/warui';
 import {
   defineComponent,
@@ -208,8 +226,8 @@ type NativeElement = HTMLElement & {
   asyncFailure?: 'allow' | 'block';
   submitWhilePending?: 'allow' | 'block';
   linkedTo?: string | HTMLElement | undefined;
-  minDuration?: string | undefined;
-  maxDuration?: string | undefined;
+  minDuration?: string | number | undefined;
+  maxDuration?: string | number | undefined;
   autoAdjustEnd?: boolean | undefined;
   relativeRefreshInterval?: number | undefined;
   disabledOptionMode?: 'disable' | 'hide' | 'disable-with-reason' | undefined;
@@ -286,7 +304,7 @@ type NativeElement = HTMLElement & {
   separatorAdvances?: boolean;
   segmentWrap?: 'wrap' | 'clamp' | 'roll';
   pageStep?: Partial<Record<string, number>> | undefined;
-  snapTypedToStep?: 'nearest' | 'floor' | 'none';
+  snapTypedToStep?: 'nearest' | 'floor' | 'none' | 'reject';
   clearAllShortcut?: 'ctrl-backspace' | 'none';
   allowPartialOnBlur?: boolean;
   parseFormats?: string[] | undefined;
@@ -409,8 +427,179 @@ type NativeElement = HTMLElement & {
   positionTarget?: string | undefined;
   resizeBehavior?: 'reposition' | 'close' | undefined;
   reversePolicy?: WarDateTimePickerReversePolicy | undefined;
+  valueShape?: WarDateTimePickerValueShape | undefined;
+  endBoundary?: WarDateTimePickerEndBoundary | undefined;
+  rangeAdapter?: 'iso' | 'date' | WarDateTimePickerRangeAdapter | undefined;
+  formatRangeValue?: ((range: WarDateTimePickerRange) => unknown) | undefined;
+  parseRangeValue?:
+    ((raw: unknown) => WarDateTimePickerRange | null) | undefined;
+  touchDragDelay?: number | undefined;
+  autoNavigateDelay?: number | null | undefined;
+  navigationAnimation?: 'slide' | 'fade' | undefined;
+  rangeGranularity?: WarDateTimePickerRangeGranularity | undefined;
+  customPeriods?:
+    | readonly WarDateTimePickerPeriod[]
+    | ((day: string) => WarDateTimePickerPeriod | undefined)
+    | undefined;
+  retailCalendar?: WarDateTimePickerRetailCalendar | undefined;
+  singlePeriod?: boolean | undefined;
+  minPeriods?: number | undefined;
+  maxPeriods?: number | undefined;
+  showRangeTime?: boolean | undefined;
+  startTimeEnabled?: boolean | undefined;
+  endTimeEnabled?: boolean | undefined;
+  timeRequired?: boolean | undefined;
+  rangeTimePrecision?: WarDateTimePickerTimePrecision | undefined;
+  rangeTimeLayout?: 'inputs' | 'columns' | 'dial' | undefined;
+  allDay?: boolean | undefined;
+  showAllDayToggle?: boolean | undefined;
+  rangeMinTime?: string | undefined;
+  rangeMaxTime?: string | undefined;
+  showDuration?: boolean | undefined;
+  rangeTimeOnly?: boolean | undefined;
+  showTimeZoneLabel?: boolean | undefined;
+  dstGapPolicy?: 'forward' | 'reject' | undefined;
+  disabledRangeTime?:
+    ((time: string, edge: 'start' | 'end') => boolean) | undefined;
+  timePresets?:
+    | readonly { id: string; label: string; start: string; end: string }[]
+    | undefined;
+  nowTime?: string | undefined;
+  minRelative?: string | undefined;
+  maxRelative?: string | undefined;
+  spanExcludesDisabled?: boolean | undefined;
+  minSpanFor?: ((start: string) => number | undefined) | undefined;
+  maxSpanFor?: ((start: string) => number | undefined) | undefined;
+  validateOn?: WarDateTimePickerValidateOn | undefined;
+  errorDisplay?: WarDateTimePickerErrorDisplay | undefined;
+  messageResolver?:
+    ((code: string, context: { locale: string }) => string) | undefined;
+  skipDisabledOnArrow?: boolean | undefined;
+  presetInvalidBehavior?: 'disable' | 'clamp' | undefined;
+  presetPlacement?:
+    'side' | 'footer' | 'top' | 'dropdown' | 'hidden' | undefined;
+  presetBreakpoint?: number | undefined;
+  presetDropdownLabel?: string | undefined;
+  presetPreview?: boolean | undefined;
+  presetTemplate?:
+    | ((
+        preset: WarDateTimePickerPreset,
+        range: { start: string; end: string } | undefined,
+      ) => unknown)
+    | undefined;
+  recentPresets?: boolean | undefined;
+  recentLimit?: number | undefined;
+  pinnablePresets?: boolean | undefined;
+  presetStorage?: string | undefined;
+  compareEnabled?: boolean | undefined;
+  compareMode?: WarDateTimePickerCompareMode | undefined;
+  compareValue?: { start: string; end: string } | undefined;
+  compareLockLength?: boolean | undefined;
+  compareResolver?:
+    | ((primary: { start: string; end: string }) => {
+        start: string;
+        end: string;
+      } | null)
+    | undefined;
+  showCompareToggle?: boolean | undefined;
+  multipleRanges?: boolean | undefined;
+  maxRanges?: number | undefined;
+  rangeOverlapPolicy?: WarDateTimePickerOverlapPolicy | undefined;
+  ranges?: WarDateTimePickerNamedRange[] | undefined;
+  rangePatterns?: boolean | undefined;
+  combinedApply?: boolean | undefined;
+  sharedKey?: string | undefined;
+  dayMeta?: Record<string, WarDayMeta> | undefined;
+  dayMetaResolver?: ((day: string) => WarDayMeta | undefined) | undefined;
+  holidays?: Record<string, string> | undefined;
+  holidayProvider?: ((year: number) => Record<string, string>) | undefined;
+  holidayDisplay?: 'dot' | 'background' | undefined;
+  disableHolidays?: boolean | undefined;
+  dayCategories?: Record<string, WarDayCategory> | undefined;
+  showLegend?: boolean | undefined;
+  legendPosition?: 'top' | 'bottom' | undefined;
+  dayTooltip?: boolean | undefined;
+  tooltipDelay?: number | undefined;
+  tooltipTemplate?:
+    | ((day: string, meta: WarDayMeta | undefined, loaded?: string) => unknown)
+    | undefined;
+  tooltipLoader?:
+    ((day: string, signal: AbortSignal) => Promise<string>) | undefined;
+  annotationAnnouncement?: boolean | undefined;
+  monthCaptionTemplate?:
+    | ((context: { year: number; month: number; label: string }) => unknown)
+    | undefined;
+  monthFooterTemplate?:
+    ((context: { year: number; month: number }) => unknown) | undefined;
+  weekdayHeaderTemplate?:
+    ((context: { weekday: number; label: string }) => unknown) | undefined;
+  footerTemplate?: (() => unknown) | undefined;
+  heatmap?: WarHeatmapOptions | undefined;
+  annotationPlacement?: 'below' | 'corner' | undefined;
+  dayMetaLoader?:
+    | ((
+        range: { from: string; to: string },
+        signal: AbortSignal,
+      ) => Promise<Record<string, WarDayMeta>>)
+    | undefined;
+  metaLoadingDisplay?: 'spinner' | 'dim' | 'none' | undefined;
+  initialFocus?:
+    'selection-start' | 'today' | 'first-enabled' | 'none' | undefined;
+  focusOnOpen?: boolean | undefined;
+  showKeyboardPreview?: boolean | undefined;
+  escapeBehavior?: 'layered' | 'close' | undefined;
+  crossOffset?: number | undefined;
+  disablePortal?: boolean | undefined;
+  positionStrategy?: 'fixed' | 'absolute' | undefined;
+  repositionOnResize?: boolean | undefined;
+  layerZIndex?: number | undefined;
+  confirmDiscard?: boolean | undefined;
+  mountStrategy?:
+    'lazy' | 'eager' | 'keep-mounted' | 'destroy-on-close' | undefined;
+  dayRenderKey?: ((day: string) => string) | undefined;
+  startName?: string | undefined;
+  endName?: string | undefined;
+  keywordTokens?:
+    | Record<string, WarDateTimePickerRange | (() => WarDateTimePickerRange)>
+    | undefined;
+  historyLimit?: number | undefined;
+  shiftExtend?: boolean | undefined;
+  sanitizeInput?: boolean | undefined;
+  ambiguityMode?: 'accept' | 'reject' | undefined;
+  iconMirror?:
+    | Partial<Record<'previous' | 'next', 'auto' | 'always' | 'never'>>
+    | undefined;
+  todayTimeZone?: string | undefined;
+  haptics?: boolean | undefined;
+  restoreFocus?: 'trigger' | 'end-input' | 'none' | undefined;
+  dayDescriptionFormatter?: ((iso: string) => string | undefined) | undefined;
+  inRangeLabel?: string | undefined;
+  contrast?: 'standard' | 'high' | 'auto' | undefined;
+  touchTargetMode?: 'auto' | 'off' | undefined;
+  previewDescriptionTemplate?: string | undefined;
+  adjustMode?: 'tap-to-move' | 'keyboard-only' | undefined;
+  shiftExtendMode?: 'anchor-start' | 'active-endpoint' | undefined;
+  edgeDrag?: boolean | undefined;
+  rangeAnnouncements?: boolean | undefined;
+  formatAnnouncement?:
+    ((range: WarDateTimePickerRange, text: string) => string) | undefined;
+  reselectMode?: WarDateTimePickerReselectMode | undefined;
+  activeEdgeAdvance?: WarDateTimePickerEdgeAdvance | undefined;
+  closeOnComplete?: boolean | undefined;
+  allowOpenStart?: boolean | undefined;
+  incompleteOnClose?: WarDateTimePickerIncompleteOnClose | undefined;
+  stampEvents?: boolean | undefined;
+  exclusiveEnd?: boolean | undefined;
   showRangeEnds?: boolean | undefined;
   noSameDay?: boolean | undefined;
+  shiftOnSelect?: 'none' | 'start-to-first-pane' | undefined;
+  scrollMode?: boolean | undefined;
+  scrollMonths?: number | undefined;
+  virtualize?: boolean | undefined;
+  overscanMonths?: number | undefined;
+  infiniteScroll?: boolean | undefined;
+  stickyMonthHeaders?: boolean | undefined;
+  scrollBehavior?: 'auto' | 'smooth' | undefined;
   rangeMonths?: number | undefined;
   numberOfMonths?: number | undefined;
   panelOrientation?: 'horizontal' | 'vertical' | 'auto' | undefined;
@@ -853,8 +1042,12 @@ export const WarDateTimePicker = defineComponent({
     linkedTo: {
       type: null as unknown as PropType<string | HTMLElement | undefined>,
     },
-    minDuration: { type: null as unknown as PropType<string | undefined> },
-    maxDuration: { type: null as unknown as PropType<string | undefined> },
+    minDuration: {
+      type: null as unknown as PropType<string | number | undefined>,
+    },
+    maxDuration: {
+      type: null as unknown as PropType<string | number | undefined>,
+    },
     autoAdjustEnd: { type: null as unknown as PropType<boolean | undefined> },
     relativeRefreshInterval: {
       type: null as unknown as PropType<number | undefined>,
@@ -994,7 +1187,9 @@ export const WarDateTimePicker = defineComponent({
       >,
     },
     snapTypedToStep: {
-      type: null as unknown as PropType<'nearest' | 'floor' | 'none'>,
+      type: null as unknown as PropType<
+        'nearest' | 'floor' | 'none' | 'reject'
+      >,
     },
     clearAllShortcut: {
       type: null as unknown as PropType<'ctrl-backspace' | 'none'>,
@@ -1280,8 +1475,419 @@ export const WarDateTimePicker = defineComponent({
         WarDateTimePickerReversePolicy | undefined
       >,
     },
+    valueShape: {
+      type: null as unknown as PropType<
+        WarDateTimePickerValueShape | undefined
+      >,
+    },
+    endBoundary: {
+      type: null as unknown as PropType<
+        WarDateTimePickerEndBoundary | undefined
+      >,
+    },
+    rangeAdapter: {
+      type: null as unknown as PropType<
+        'iso' | 'date' | WarDateTimePickerRangeAdapter | undefined
+      >,
+    },
+    formatRangeValue: {
+      type: null as unknown as PropType<
+        ((range: WarDateTimePickerRange) => unknown) | undefined
+      >,
+    },
+    parseRangeValue: {
+      type: null as unknown as PropType<
+        ((raw: unknown) => WarDateTimePickerRange | null) | undefined
+      >,
+    },
+    touchDragDelay: { type: null as unknown as PropType<number | undefined> },
+    autoNavigateDelay: {
+      type: null as unknown as PropType<number | null | undefined>,
+    },
+    navigationAnimation: {
+      type: null as unknown as PropType<'slide' | 'fade' | undefined>,
+    },
+    rangeGranularity: {
+      type: null as unknown as PropType<
+        WarDateTimePickerRangeGranularity | undefined
+      >,
+    },
+    customPeriods: {
+      type: null as unknown as PropType<
+        | readonly WarDateTimePickerPeriod[]
+        | ((day: string) => WarDateTimePickerPeriod | undefined)
+        | undefined
+      >,
+    },
+    retailCalendar: {
+      type: null as unknown as PropType<
+        WarDateTimePickerRetailCalendar | undefined
+      >,
+    },
+    singlePeriod: { type: null as unknown as PropType<boolean | undefined> },
+    minPeriods: { type: null as unknown as PropType<number | undefined> },
+    maxPeriods: { type: null as unknown as PropType<number | undefined> },
+    showRangeTime: { type: null as unknown as PropType<boolean | undefined> },
+    startTimeEnabled: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    endTimeEnabled: { type: null as unknown as PropType<boolean | undefined> },
+    timeRequired: { type: null as unknown as PropType<boolean | undefined> },
+    rangeTimePrecision: {
+      type: null as unknown as PropType<
+        WarDateTimePickerTimePrecision | undefined
+      >,
+    },
+    rangeTimeLayout: {
+      type: null as unknown as PropType<
+        'inputs' | 'columns' | 'dial' | undefined
+      >,
+    },
+    allDay: { type: null as unknown as PropType<boolean | undefined> },
+    showAllDayToggle: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    rangeMinTime: { type: null as unknown as PropType<string | undefined> },
+    rangeMaxTime: { type: null as unknown as PropType<string | undefined> },
+    showDuration: { type: null as unknown as PropType<boolean | undefined> },
+    rangeTimeOnly: { type: null as unknown as PropType<boolean | undefined> },
+    showTimeZoneLabel: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    dstGapPolicy: {
+      type: null as unknown as PropType<'forward' | 'reject' | undefined>,
+    },
+    disabledRangeTime: {
+      type: null as unknown as PropType<
+        ((time: string, edge: 'start' | 'end') => boolean) | undefined
+      >,
+    },
+    timePresets: {
+      type: null as unknown as PropType<
+        | readonly { id: string; label: string; start: string; end: string }[]
+        | undefined
+      >,
+    },
+    nowTime: { type: null as unknown as PropType<string | undefined> },
+    minRelative: { type: null as unknown as PropType<string | undefined> },
+    maxRelative: { type: null as unknown as PropType<string | undefined> },
+    spanExcludesDisabled: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    minSpanFor: {
+      type: null as unknown as PropType<
+        ((start: string) => number | undefined) | undefined
+      >,
+    },
+    maxSpanFor: {
+      type: null as unknown as PropType<
+        ((start: string) => number | undefined) | undefined
+      >,
+    },
+    validateOn: {
+      type: null as unknown as PropType<
+        WarDateTimePickerValidateOn | undefined
+      >,
+    },
+    errorDisplay: {
+      type: null as unknown as PropType<
+        WarDateTimePickerErrorDisplay | undefined
+      >,
+    },
+    messageResolver: {
+      type: null as unknown as PropType<
+        ((code: string, context: { locale: string }) => string) | undefined
+      >,
+    },
+    skipDisabledOnArrow: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    presetInvalidBehavior: {
+      type: null as unknown as PropType<'disable' | 'clamp' | undefined>,
+    },
+    presetPlacement: {
+      type: null as unknown as PropType<
+        'side' | 'footer' | 'top' | 'dropdown' | 'hidden' | undefined
+      >,
+    },
+    presetBreakpoint: { type: null as unknown as PropType<number | undefined> },
+    presetDropdownLabel: {
+      type: null as unknown as PropType<string | undefined>,
+    },
+    presetPreview: { type: null as unknown as PropType<boolean | undefined> },
+    presetTemplate: {
+      type: null as unknown as PropType<
+        | ((
+            preset: WarDateTimePickerPreset,
+            range: { start: string; end: string } | undefined,
+          ) => unknown)
+        | undefined
+      >,
+    },
+    recentPresets: { type: null as unknown as PropType<boolean | undefined> },
+    recentLimit: { type: null as unknown as PropType<number | undefined> },
+    pinnablePresets: { type: null as unknown as PropType<boolean | undefined> },
+    presetStorage: { type: null as unknown as PropType<string | undefined> },
+    compareEnabled: { type: null as unknown as PropType<boolean | undefined> },
+    compareMode: {
+      type: null as unknown as PropType<
+        WarDateTimePickerCompareMode | undefined
+      >,
+    },
+    compareValue: {
+      type: null as unknown as PropType<
+        { start: string; end: string } | undefined
+      >,
+    },
+    compareLockLength: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    compareResolver: {
+      type: null as unknown as PropType<
+        | ((primary: { start: string; end: string }) => {
+            start: string;
+            end: string;
+          } | null)
+        | undefined
+      >,
+    },
+    showCompareToggle: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    multipleRanges: { type: null as unknown as PropType<boolean | undefined> },
+    maxRanges: { type: null as unknown as PropType<number | undefined> },
+    rangeOverlapPolicy: {
+      type: null as unknown as PropType<
+        WarDateTimePickerOverlapPolicy | undefined
+      >,
+    },
+    ranges: {
+      type: null as unknown as PropType<
+        WarDateTimePickerNamedRange[] | undefined
+      >,
+    },
+    rangePatterns: { type: null as unknown as PropType<boolean | undefined> },
+    combinedApply: { type: null as unknown as PropType<boolean | undefined> },
+    sharedKey: { type: null as unknown as PropType<string | undefined> },
+    dayMeta: {
+      type: null as unknown as PropType<Record<string, WarDayMeta> | undefined>,
+    },
+    dayMetaResolver: {
+      type: null as unknown as PropType<
+        ((day: string) => WarDayMeta | undefined) | undefined
+      >,
+    },
+    holidays: {
+      type: null as unknown as PropType<Record<string, string> | undefined>,
+    },
+    holidayProvider: {
+      type: null as unknown as PropType<
+        ((year: number) => Record<string, string>) | undefined
+      >,
+    },
+    holidayDisplay: {
+      type: null as unknown as PropType<'dot' | 'background' | undefined>,
+    },
+    disableHolidays: { type: null as unknown as PropType<boolean | undefined> },
+    dayCategories: {
+      type: null as unknown as PropType<
+        Record<string, WarDayCategory> | undefined
+      >,
+    },
+    showLegend: { type: null as unknown as PropType<boolean | undefined> },
+    legendPosition: {
+      type: null as unknown as PropType<'top' | 'bottom' | undefined>,
+    },
+    dayTooltip: { type: null as unknown as PropType<boolean | undefined> },
+    tooltipDelay: { type: null as unknown as PropType<number | undefined> },
+    tooltipTemplate: {
+      type: null as unknown as PropType<
+        | ((
+            day: string,
+            meta: WarDayMeta | undefined,
+            loaded?: string,
+          ) => unknown)
+        | undefined
+      >,
+    },
+    tooltipLoader: {
+      type: null as unknown as PropType<
+        ((day: string, signal: AbortSignal) => Promise<string>) | undefined
+      >,
+    },
+    annotationAnnouncement: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    monthCaptionTemplate: {
+      type: null as unknown as PropType<
+        | ((context: { year: number; month: number; label: string }) => unknown)
+        | undefined
+      >,
+    },
+    monthFooterTemplate: {
+      type: null as unknown as PropType<
+        ((context: { year: number; month: number }) => unknown) | undefined
+      >,
+    },
+    weekdayHeaderTemplate: {
+      type: null as unknown as PropType<
+        ((context: { weekday: number; label: string }) => unknown) | undefined
+      >,
+    },
+    footerTemplate: {
+      type: null as unknown as PropType<(() => unknown) | undefined>,
+    },
+    heatmap: {
+      type: null as unknown as PropType<WarHeatmapOptions | undefined>,
+    },
+    annotationPlacement: {
+      type: null as unknown as PropType<'below' | 'corner' | undefined>,
+    },
+    dayMetaLoader: {
+      type: null as unknown as PropType<
+        | ((
+            range: { from: string; to: string },
+            signal: AbortSignal,
+          ) => Promise<Record<string, WarDayMeta>>)
+        | undefined
+      >,
+    },
+    metaLoadingDisplay: {
+      type: null as unknown as PropType<'spinner' | 'dim' | 'none' | undefined>,
+    },
+    initialFocus: {
+      type: null as unknown as PropType<
+        'selection-start' | 'today' | 'first-enabled' | 'none' | undefined
+      >,
+    },
+    focusOnOpen: { type: null as unknown as PropType<boolean | undefined> },
+    showKeyboardPreview: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    escapeBehavior: {
+      type: null as unknown as PropType<'layered' | 'close' | undefined>,
+    },
+    crossOffset: { type: null as unknown as PropType<number | undefined> },
+    disablePortal: { type: null as unknown as PropType<boolean | undefined> },
+    positionStrategy: {
+      type: null as unknown as PropType<'fixed' | 'absolute' | undefined>,
+    },
+    repositionOnResize: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    layerZIndex: { type: null as unknown as PropType<number | undefined> },
+    confirmDiscard: { type: null as unknown as PropType<boolean | undefined> },
+    mountStrategy: {
+      type: null as unknown as PropType<
+        'lazy' | 'eager' | 'keep-mounted' | 'destroy-on-close' | undefined
+      >,
+    },
+    dayRenderKey: {
+      type: null as unknown as PropType<((day: string) => string) | undefined>,
+    },
+    startName: { type: null as unknown as PropType<string | undefined> },
+    endName: { type: null as unknown as PropType<string | undefined> },
+    keywordTokens: {
+      type: null as unknown as PropType<
+        | Record<
+            string,
+            WarDateTimePickerRange | (() => WarDateTimePickerRange)
+          >
+        | undefined
+      >,
+    },
+    historyLimit: { type: null as unknown as PropType<number | undefined> },
+    shiftExtend: { type: null as unknown as PropType<boolean | undefined> },
+    sanitizeInput: { type: null as unknown as PropType<boolean | undefined> },
+    ambiguityMode: {
+      type: null as unknown as PropType<'accept' | 'reject' | undefined>,
+    },
+    iconMirror: {
+      type: null as unknown as PropType<
+        | Partial<Record<'previous' | 'next', 'auto' | 'always' | 'never'>>
+        | undefined
+      >,
+    },
+    todayTimeZone: { type: null as unknown as PropType<string | undefined> },
+    haptics: { type: null as unknown as PropType<boolean | undefined> },
+    restoreFocus: {
+      type: null as unknown as PropType<
+        'trigger' | 'end-input' | 'none' | undefined
+      >,
+    },
+    dayDescriptionFormatter: {
+      type: null as unknown as PropType<
+        ((iso: string) => string | undefined) | undefined
+      >,
+    },
+    inRangeLabel: { type: null as unknown as PropType<string | undefined> },
+    contrast: {
+      type: null as unknown as PropType<
+        'standard' | 'high' | 'auto' | undefined
+      >,
+    },
+    touchTargetMode: {
+      type: null as unknown as PropType<'auto' | 'off' | undefined>,
+    },
+    previewDescriptionTemplate: {
+      type: null as unknown as PropType<string | undefined>,
+    },
+    adjustMode: {
+      type: null as unknown as PropType<
+        'tap-to-move' | 'keyboard-only' | undefined
+      >,
+    },
+    shiftExtendMode: {
+      type: null as unknown as PropType<
+        'anchor-start' | 'active-endpoint' | undefined
+      >,
+    },
+    edgeDrag: { type: null as unknown as PropType<boolean | undefined> },
+    rangeAnnouncements: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    formatAnnouncement: {
+      type: null as unknown as PropType<
+        ((range: WarDateTimePickerRange, text: string) => string) | undefined
+      >,
+    },
+    reselectMode: {
+      type: null as unknown as PropType<
+        WarDateTimePickerReselectMode | undefined
+      >,
+    },
+    activeEdgeAdvance: {
+      type: null as unknown as PropType<
+        WarDateTimePickerEdgeAdvance | undefined
+      >,
+    },
+    closeOnComplete: { type: null as unknown as PropType<boolean | undefined> },
+    allowOpenStart: { type: null as unknown as PropType<boolean | undefined> },
+    incompleteOnClose: {
+      type: null as unknown as PropType<
+        WarDateTimePickerIncompleteOnClose | undefined
+      >,
+    },
+    stampEvents: { type: null as unknown as PropType<boolean | undefined> },
+    exclusiveEnd: { type: null as unknown as PropType<boolean | undefined> },
     showRangeEnds: { type: null as unknown as PropType<boolean | undefined> },
     noSameDay: { type: null as unknown as PropType<boolean | undefined> },
+    shiftOnSelect: {
+      type: null as unknown as PropType<
+        'none' | 'start-to-first-pane' | undefined
+      >,
+    },
+    scrollMode: { type: null as unknown as PropType<boolean | undefined> },
+    scrollMonths: { type: null as unknown as PropType<number | undefined> },
+    virtualize: { type: null as unknown as PropType<boolean | undefined> },
+    overscanMonths: { type: null as unknown as PropType<number | undefined> },
+    infiniteScroll: { type: null as unknown as PropType<boolean | undefined> },
+    stickyMonthHeaders: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    scrollBehavior: {
+      type: null as unknown as PropType<'auto' | 'smooth' | undefined>,
+    },
     rangeMonths: { type: null as unknown as PropType<number | undefined> },
     numberOfMonths: { type: null as unknown as PropType<number | undefined> },
     panelOrientation: {
@@ -1558,6 +2164,16 @@ export const WarDateTimePicker = defineComponent({
     ) => event instanceof CustomEvent,
     invalid: (event: CustomEvent<{ text: string; reason: string }>) =>
       event instanceof CustomEvent,
+    'before-commit': (
+      event: CustomEvent<{ value: { start: string; end: string } }>,
+    ) => event instanceof CustomEvent,
+    'hydrate-reconcile': (
+      event: CustomEvent<{
+        serverToday: string;
+        clientToday: string;
+        reconciled: boolean;
+      }>,
+    ) => event instanceof CustomEvent,
     'range-violation': (
       event: CustomEvent<{
         attempted: unknown;
@@ -2093,9 +2709,250 @@ export const WarDateTimePicker = defineComponent({
           node.resizeBehavior = props.resizeBehavior;
         if (props.reversePolicy !== undefined)
           node.reversePolicy = props.reversePolicy;
+        if (props.valueShape !== undefined) node.valueShape = props.valueShape;
+        if (props.endBoundary !== undefined)
+          node.endBoundary = props.endBoundary;
+        if (props.rangeAdapter !== undefined)
+          node.rangeAdapter = props.rangeAdapter;
+        if (props.formatRangeValue !== undefined)
+          node.formatRangeValue = props.formatRangeValue;
+        if (props.parseRangeValue !== undefined)
+          node.parseRangeValue = props.parseRangeValue;
+        if (props.touchDragDelay !== undefined)
+          node.touchDragDelay = props.touchDragDelay;
+        if (props.autoNavigateDelay !== undefined)
+          node.autoNavigateDelay = props.autoNavigateDelay;
+        if (props.navigationAnimation !== undefined)
+          node.navigationAnimation = props.navigationAnimation;
+        if (props.rangeGranularity !== undefined)
+          node.rangeGranularity = props.rangeGranularity;
+        if (props.customPeriods !== undefined)
+          node.customPeriods = props.customPeriods;
+        if (props.retailCalendar !== undefined)
+          node.retailCalendar = props.retailCalendar;
+        if (props.singlePeriod !== undefined)
+          node.singlePeriod = props.singlePeriod;
+        if (props.minPeriods !== undefined) node.minPeriods = props.minPeriods;
+        if (props.maxPeriods !== undefined) node.maxPeriods = props.maxPeriods;
+        if (props.showRangeTime !== undefined)
+          node.showRangeTime = props.showRangeTime;
+        if (props.startTimeEnabled !== undefined)
+          node.startTimeEnabled = props.startTimeEnabled;
+        if (props.endTimeEnabled !== undefined)
+          node.endTimeEnabled = props.endTimeEnabled;
+        if (props.timeRequired !== undefined)
+          node.timeRequired = props.timeRequired;
+        if (props.rangeTimePrecision !== undefined)
+          node.rangeTimePrecision = props.rangeTimePrecision;
+        if (props.rangeTimeLayout !== undefined)
+          node.rangeTimeLayout = props.rangeTimeLayout;
+        if (props.allDay !== undefined) node.allDay = props.allDay;
+        if (props.showAllDayToggle !== undefined)
+          node.showAllDayToggle = props.showAllDayToggle;
+        if (props.rangeMinTime !== undefined)
+          node.rangeMinTime = props.rangeMinTime;
+        if (props.rangeMaxTime !== undefined)
+          node.rangeMaxTime = props.rangeMaxTime;
+        if (props.showDuration !== undefined)
+          node.showDuration = props.showDuration;
+        if (props.rangeTimeOnly !== undefined)
+          node.rangeTimeOnly = props.rangeTimeOnly;
+        if (props.showTimeZoneLabel !== undefined)
+          node.showTimeZoneLabel = props.showTimeZoneLabel;
+        if (props.dstGapPolicy !== undefined)
+          node.dstGapPolicy = props.dstGapPolicy;
+        if (props.disabledRangeTime !== undefined)
+          node.disabledRangeTime = props.disabledRangeTime;
+        if (props.timePresets !== undefined)
+          node.timePresets = props.timePresets;
+        if (props.nowTime !== undefined) node.nowTime = props.nowTime;
+        if (props.minRelative !== undefined)
+          node.minRelative = props.minRelative;
+        if (props.maxRelative !== undefined)
+          node.maxRelative = props.maxRelative;
+        if (props.spanExcludesDisabled !== undefined)
+          node.spanExcludesDisabled = props.spanExcludesDisabled;
+        if (props.minSpanFor !== undefined) node.minSpanFor = props.minSpanFor;
+        if (props.maxSpanFor !== undefined) node.maxSpanFor = props.maxSpanFor;
+        if (props.validateOn !== undefined) node.validateOn = props.validateOn;
+        if (props.errorDisplay !== undefined)
+          node.errorDisplay = props.errorDisplay;
+        if (props.messageResolver !== undefined)
+          node.messageResolver = props.messageResolver;
+        if (props.skipDisabledOnArrow !== undefined)
+          node.skipDisabledOnArrow = props.skipDisabledOnArrow;
+        if (props.presetInvalidBehavior !== undefined)
+          node.presetInvalidBehavior = props.presetInvalidBehavior;
+        if (props.presetPlacement !== undefined)
+          node.presetPlacement = props.presetPlacement;
+        if (props.presetBreakpoint !== undefined)
+          node.presetBreakpoint = props.presetBreakpoint;
+        if (props.presetDropdownLabel !== undefined)
+          node.presetDropdownLabel = props.presetDropdownLabel;
+        if (props.presetPreview !== undefined)
+          node.presetPreview = props.presetPreview;
+        if (props.presetTemplate !== undefined)
+          node.presetTemplate = props.presetTemplate;
+        if (props.recentPresets !== undefined)
+          node.recentPresets = props.recentPresets;
+        if (props.recentLimit !== undefined)
+          node.recentLimit = props.recentLimit;
+        if (props.pinnablePresets !== undefined)
+          node.pinnablePresets = props.pinnablePresets;
+        if (props.presetStorage !== undefined)
+          node.presetStorage = props.presetStorage;
+        if (props.compareEnabled !== undefined)
+          node.compareEnabled = props.compareEnabled;
+        if (props.compareMode !== undefined)
+          node.compareMode = props.compareMode;
+        if (props.compareValue !== undefined)
+          node.compareValue = props.compareValue;
+        if (props.compareLockLength !== undefined)
+          node.compareLockLength = props.compareLockLength;
+        if (props.compareResolver !== undefined)
+          node.compareResolver = props.compareResolver;
+        if (props.showCompareToggle !== undefined)
+          node.showCompareToggle = props.showCompareToggle;
+        if (props.multipleRanges !== undefined)
+          node.multipleRanges = props.multipleRanges;
+        if (props.maxRanges !== undefined) node.maxRanges = props.maxRanges;
+        if (props.rangeOverlapPolicy !== undefined)
+          node.rangeOverlapPolicy = props.rangeOverlapPolicy;
+        if (props.ranges !== undefined) node.ranges = props.ranges;
+        if (props.rangePatterns !== undefined)
+          node.rangePatterns = props.rangePatterns;
+        if (props.combinedApply !== undefined)
+          node.combinedApply = props.combinedApply;
+        if (props.sharedKey !== undefined) node.sharedKey = props.sharedKey;
+        if (props.dayMeta !== undefined) node.dayMeta = props.dayMeta;
+        if (props.dayMetaResolver !== undefined)
+          node.dayMetaResolver = props.dayMetaResolver;
+        if (props.holidays !== undefined) node.holidays = props.holidays;
+        if (props.holidayProvider !== undefined)
+          node.holidayProvider = props.holidayProvider;
+        if (props.holidayDisplay !== undefined)
+          node.holidayDisplay = props.holidayDisplay;
+        if (props.disableHolidays !== undefined)
+          node.disableHolidays = props.disableHolidays;
+        if (props.dayCategories !== undefined)
+          node.dayCategories = props.dayCategories;
+        if (props.showLegend !== undefined) node.showLegend = props.showLegend;
+        if (props.legendPosition !== undefined)
+          node.legendPosition = props.legendPosition;
+        if (props.dayTooltip !== undefined) node.dayTooltip = props.dayTooltip;
+        if (props.tooltipDelay !== undefined)
+          node.tooltipDelay = props.tooltipDelay;
+        if (props.tooltipTemplate !== undefined)
+          node.tooltipTemplate = props.tooltipTemplate;
+        if (props.tooltipLoader !== undefined)
+          node.tooltipLoader = props.tooltipLoader;
+        if (props.annotationAnnouncement !== undefined)
+          node.annotationAnnouncement = props.annotationAnnouncement;
+        if (props.monthCaptionTemplate !== undefined)
+          node.monthCaptionTemplate = props.monthCaptionTemplate;
+        if (props.monthFooterTemplate !== undefined)
+          node.monthFooterTemplate = props.monthFooterTemplate;
+        if (props.weekdayHeaderTemplate !== undefined)
+          node.weekdayHeaderTemplate = props.weekdayHeaderTemplate;
+        if (props.footerTemplate !== undefined)
+          node.footerTemplate = props.footerTemplate;
+        if (props.heatmap !== undefined) node.heatmap = props.heatmap;
+        if (props.annotationPlacement !== undefined)
+          node.annotationPlacement = props.annotationPlacement;
+        if (props.dayMetaLoader !== undefined)
+          node.dayMetaLoader = props.dayMetaLoader;
+        if (props.metaLoadingDisplay !== undefined)
+          node.metaLoadingDisplay = props.metaLoadingDisplay;
+        if (props.initialFocus !== undefined)
+          node.initialFocus = props.initialFocus;
+        if (props.focusOnOpen !== undefined)
+          node.focusOnOpen = props.focusOnOpen;
+        if (props.showKeyboardPreview !== undefined)
+          node.showKeyboardPreview = props.showKeyboardPreview;
+        if (props.escapeBehavior !== undefined)
+          node.escapeBehavior = props.escapeBehavior;
+        if (props.crossOffset !== undefined)
+          node.crossOffset = props.crossOffset;
+        if (props.disablePortal !== undefined)
+          node.disablePortal = props.disablePortal;
+        if (props.positionStrategy !== undefined)
+          node.positionStrategy = props.positionStrategy;
+        if (props.repositionOnResize !== undefined)
+          node.repositionOnResize = props.repositionOnResize;
+        if (props.layerZIndex !== undefined)
+          node.layerZIndex = props.layerZIndex;
+        if (props.confirmDiscard !== undefined)
+          node.confirmDiscard = props.confirmDiscard;
+        if (props.mountStrategy !== undefined)
+          node.mountStrategy = props.mountStrategy;
+        if (props.dayRenderKey !== undefined)
+          node.dayRenderKey = props.dayRenderKey;
+        if (props.startName !== undefined) node.startName = props.startName;
+        if (props.endName !== undefined) node.endName = props.endName;
+        if (props.keywordTokens !== undefined)
+          node.keywordTokens = props.keywordTokens;
+        if (props.historyLimit !== undefined)
+          node.historyLimit = props.historyLimit;
+        if (props.shiftExtend !== undefined)
+          node.shiftExtend = props.shiftExtend;
+        if (props.sanitizeInput !== undefined)
+          node.sanitizeInput = props.sanitizeInput;
+        if (props.ambiguityMode !== undefined)
+          node.ambiguityMode = props.ambiguityMode;
+        if (props.iconMirror !== undefined) node.iconMirror = props.iconMirror;
+        if (props.todayTimeZone !== undefined)
+          node.todayTimeZone = props.todayTimeZone;
+        if (props.haptics !== undefined) node.haptics = props.haptics;
+        if (props.restoreFocus !== undefined)
+          node.restoreFocus = props.restoreFocus;
+        if (props.dayDescriptionFormatter !== undefined)
+          node.dayDescriptionFormatter = props.dayDescriptionFormatter;
+        if (props.inRangeLabel !== undefined)
+          node.inRangeLabel = props.inRangeLabel;
+        if (props.contrast !== undefined) node.contrast = props.contrast;
+        if (props.touchTargetMode !== undefined)
+          node.touchTargetMode = props.touchTargetMode;
+        if (props.previewDescriptionTemplate !== undefined)
+          node.previewDescriptionTemplate = props.previewDescriptionTemplate;
+        if (props.adjustMode !== undefined) node.adjustMode = props.adjustMode;
+        if (props.shiftExtendMode !== undefined)
+          node.shiftExtendMode = props.shiftExtendMode;
+        if (props.edgeDrag !== undefined) node.edgeDrag = props.edgeDrag;
+        if (props.rangeAnnouncements !== undefined)
+          node.rangeAnnouncements = props.rangeAnnouncements;
+        if (props.formatAnnouncement !== undefined)
+          node.formatAnnouncement = props.formatAnnouncement;
+        if (props.reselectMode !== undefined)
+          node.reselectMode = props.reselectMode;
+        if (props.activeEdgeAdvance !== undefined)
+          node.activeEdgeAdvance = props.activeEdgeAdvance;
+        if (props.closeOnComplete !== undefined)
+          node.closeOnComplete = props.closeOnComplete;
+        if (props.allowOpenStart !== undefined)
+          node.allowOpenStart = props.allowOpenStart;
+        if (props.incompleteOnClose !== undefined)
+          node.incompleteOnClose = props.incompleteOnClose;
+        if (props.stampEvents !== undefined)
+          node.stampEvents = props.stampEvents;
+        if (props.exclusiveEnd !== undefined)
+          node.exclusiveEnd = props.exclusiveEnd;
         if (props.showRangeEnds !== undefined)
           node.showRangeEnds = props.showRangeEnds;
         if (props.noSameDay !== undefined) node.noSameDay = props.noSameDay;
+        if (props.shiftOnSelect !== undefined)
+          node.shiftOnSelect = props.shiftOnSelect;
+        if (props.scrollMode !== undefined) node.scrollMode = props.scrollMode;
+        if (props.scrollMonths !== undefined)
+          node.scrollMonths = props.scrollMonths;
+        if (props.virtualize !== undefined) node.virtualize = props.virtualize;
+        if (props.overscanMonths !== undefined)
+          node.overscanMonths = props.overscanMonths;
+        if (props.infiniteScroll !== undefined)
+          node.infiniteScroll = props.infiniteScroll;
+        if (props.stickyMonthHeaders !== undefined)
+          node.stickyMonthHeaders = props.stickyMonthHeaders;
+        if (props.scrollBehavior !== undefined)
+          node.scrollBehavior = props.scrollBehavior;
         if (props.rangeMonths !== undefined)
           node.rangeMonths = props.rangeMonths;
         if (props.numberOfMonths !== undefined)
@@ -2314,6 +3171,20 @@ export const WarDateTimePicker = defineComponent({
             event: CustomEvent<{ text: string; reason: string }>,
           ) => {
             emit('invalid', event);
+          },
+          'on:war-before-commit': (
+            event: CustomEvent<{ value: { start: string; end: string } }>,
+          ) => {
+            emit('before-commit', event);
+          },
+          'on:war-hydrate-reconcile': (
+            event: CustomEvent<{
+              serverToday: string;
+              clientToday: string;
+              reconciled: boolean;
+            }>,
+          ) => {
+            emit('hydrate-reconcile', event);
           },
           'on:war-range-violation': (
             event: CustomEvent<{
