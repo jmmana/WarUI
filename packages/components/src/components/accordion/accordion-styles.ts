@@ -87,6 +87,17 @@ export const accordionStyles = css`
     font-weight: 600;
     padding-block: var(--war-space-sm);
   }
+  :host([sticky-sections]) .section {
+    position: sticky;
+    top: var(--war-accordion-top, 0px);
+    z-index: 2;
+    background: var(--war-color-surface);
+  }
+  :host([sticky-sections][sticky-stacking='replace'])
+    .section-block[data-item-stuck]
+    .section {
+    position: static;
+  }
   .section button {
     font: inherit;
     color: inherit;

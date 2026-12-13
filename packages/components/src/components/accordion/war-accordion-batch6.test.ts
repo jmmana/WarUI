@@ -276,3 +276,32 @@ it('ACCO-A09-F14 pins expanded headers, marks stuck state and emits stickyChange
   await settle(el);
   expect(a!.hasAttribute('sticky')).toBe(false);
 });
+
+it('ACCO-A09-F15 stacks item headers under measured section headings', async () => {
+  const el = await mountGrouped({
+    groups: [{ id: 'account' }, { id: 'notifications' }],
+    stickyHeaders: true,
+    stickySections: true,
+    stickyOffset: 10,
+  });
+  expect(el.hasAttribute('sticky-sections')).toBe(true);
+  expect(el.shadowRoot!.querySelectorAll('.section-block')).toHaveLength(3);
+  const item = el.getItems()[0]!;
+  expect(item.style.getPropertyValue('--war-accordion-sticky-offset')).toBe(
+    'calc(10px + var(--war-accordion-section-height, 0px))',
+  );
+  el.shadowRoot!.querySelectorAll<HTMLElement>('.section').forEach((n) => {
+    n.getBoundingClientRect = () => ({ height: 32 }) as DOMRect;
+  });
+  el.stickyOffset = 20;
+  await settle(el);
+  expect(el.style.getPropertyValue('--war-accordion-section-height')).toBe(
+    '32px',
+  );
+  expect(el.style.scrollPaddingTop).toContain('32px');
+  el.stickyStacking = 'replace';
+  await settle(el);
+  expect(item.style.getPropertyValue('--war-accordion-sticky-offset')).toBe(
+    '20px',
+  );
+});

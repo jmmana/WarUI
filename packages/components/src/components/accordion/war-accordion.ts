@@ -148,6 +148,10 @@ const text = (value: unknown): string =>
  * @fires war-item-collapse - An item closed.
  * @fires war-items-change - A new `items` array was set.
  */
+type UnitOf =
+  | { kind: 'item'; entry: WarAccordionData; index: number; collapsed: boolean }
+  | { kind: 'section'; section: WarAccordionSection; collapsed: boolean };
+
 export class WarAccordion extends WarElement {
   static override properties = {
     showItemCount: { type: Boolean, attribute: 'show-item-count' },
@@ -229,6 +233,16 @@ export class WarAccordion extends WarElement {
     },
     sectionCounts: { state: true },
     stickyHeaders: { type: Boolean, attribute: 'sticky-headers' },
+    stickySections: {
+      type: Boolean,
+      attribute: 'sticky-sections',
+      reflect: true,
+    },
+    stickyStacking: {
+      type: String,
+      attribute: 'sticky-stacking',
+      reflect: true,
+    },
     stickyOffset: { type: Number, attribute: 'sticky-offset' },
     stickyContainer: { type: String, attribute: 'sticky-container' },
     reorderable: { type: Boolean },
@@ -967,6 +981,86 @@ export class WarAccordion extends WarElement {
     });
     return true;
   }
+  #unitKey(unit: UnitOf): string {
+    return unit.kind === 'section'
+      ? `section:${unit.section.id}`
+      : this.#key(unit.entry, unit.index);
+  }
+  #blocks(units: UnitOf[], all: ReadonlyArray<WarAccordionData | null>) {
+    const blocks: Array<{
+      section: WarAccordionSection;
+      collapsed: boolean;
+      items: UnitOf[];
+    }> = [];
+    for (const unit of units) {
+      if (unit.kind === 'section')
+        blocks.push({
+          section: unit.section,
+          collapsed: unit.collapsed,
+          items: [],
+        });
+      else blocks[blocks.length - 1]?.items.push(unit);
+    }
+    return repeat(
+      blocks,
+      (block) => `section:${block.section.id}`,
+      (block) =>
+        html`<div
+          class="section-block"
+          part="section-block"
+          data-section-block=${block.section.id}
+        >
+          ${this.#sectionHeading(block.section, block.collapsed)}
+          ${repeat(
+            block.items,
+            (unit) => this.#unitKey(unit),
+            (unit) => this.#renderUnit(unit, all),
+          )}
+        </div>`,
+    );
+  }
+  #renderUnit(unit: UnitOf, all: ReadonlyArray<WarAccordionData | null>) {
+    if (unit.kind === 'section')
+      return this.#sectionHeading(unit.section, unit.collapsed);
+    const { entry, index } = unit;
+    return html`<war-accordion-item
+      ?data-section-collapsed=${unit.collapsed}
+      data-index=${index}
+      lang=${text(entry.lang) || this.locale || 'en'}
+      dir=${ifDefined(this.itemContentDirMode === 'whole-item' ? text(entry.dir) || undefined : undefined)}
+      .contentDir=${text(entry.dir)}
+      .headerTextOverflow=${this.headerTextOverflow}
+      .headerMaxLines=${this.headerMaxLines}
+      .countText=${this.showItemCount ? this.formatCount(typeof entry.count === 'number' ? entry.count : Array.isArray(entry[this.childrenField]) ? (entry[this.childrenField] as unknown[]).length : 0) : ''}
+      data-orientation=${this.orientation}
+      ?data-writing-mode-aware=${this.writingModeAware}
+      .idPrefix=${`${this.idPrefix}-${encodeURIComponent(this.#key(entry, index))}`}
+      .position=${index + 1}
+      .setSize=${all.length}
+      .disabled=${entry.disabled === true}
+      .expanded=${(this.expandedIds ?? this.expanded ?? this.defaultExpanded).includes(this.#key(entry, index)) || this.#virtualOpen.has(this.#key(entry, index))}
+      .mount=${this.ssrMountStrategy === 'eager-all' ? 'eager' : this.ssrMountStrategy === 'expanded-only' ? 'lazy' : (this.mountStrategy ?? 'eager')}
+      value=${this.#key(entry, this.items?.indexOf(entry) ?? index)}
+      .header=${text(entry[this.headerField])}
+      .subtitle=${text(entry[this.subtitleField])}
+      .content=${text(entry[this.contentField])}
+      .footer=${text(entry[this.footerField])}
+      .defaultOpen=${entry[this.expandedField] === true}
+    >
+      ${this.#metadata(entry, index)}
+      ${
+        Array.isArray(entry[this.childrenField])
+          ? html`<war-accordion-list
+              slot="panel"
+              header-field=${this.headerField}
+              content-field=${this.contentField}
+              children-field=${this.childrenField}
+              .items=${entry[this.childrenField]}
+            ></war-accordion-list>`
+          : nothing
+      }
+    </war-accordion-item>`;
+  }
   #metadata(entry: WarAccordionData, index: number) {
     const meta = this.headerMeta[this.#key(entry, index)];
     if (!meta) return nothing;
@@ -1160,6 +1254,9 @@ export class WarAccordion extends WarElement {
   declare protected sectionCounts?: Record<string, number>;
   #sectionOf = new Map<string, string>();
   declare stickyHeaders: boolean;
+  declare stickySections: boolean;
+  declare stickyStacking: 'stack' | 'replace';
+  #sectionObserver?: ResizeObserver;
   declare stickyOffset: number;
   declare stickyContainer: string;
   #stickyTarget?: EventTarget;
@@ -1612,6 +1709,8 @@ export class WarAccordion extends WarElement {
     this.groups = [];
     this.reorderable = false;
     this.stickyHeaders = false;
+    this.stickySections = false;
+    this.stickyStacking = 'stack';
     this.stickyOffset = 0;
     this.stickyContainer = 'window';
     this.crossSectionReorder = false;
@@ -2482,6 +2581,7 @@ export class WarAccordion extends WarElement {
     this.#mediaCleanup?.();
     this.#stickyTarget?.removeEventListener('scroll', this.#onStickyScroll);
     cancelAnimationFrame(this.#stickyFrame);
+    this.#sectionObserver?.disconnect();
     clearInterval(this.#dateTimer);
     this.#unsubscribeLocale?.();
     this.#virtualObserver?.disconnect();
@@ -2565,7 +2665,7 @@ export class WarAccordion extends WarElement {
       item.sticky = this.stickyHeaders;
       item.style.setProperty(
         '--war-accordion-sticky-offset',
-        `${this.stickyOffset}px`,
+        this.#itemOffset(),
       );
       item.dragHandle =
         this.reorderable &&
@@ -3140,6 +3240,62 @@ export class WarAccordion extends WarElement {
       ? { target: custom, top: custom.getBoundingClientRect().top }
       : { target: this.ownerDocument.defaultView ?? this, top: 0 };
   }
+  #itemOffset(): string {
+    return this.stickySections && this.stickyStacking === 'stack'
+      ? `calc(${this.stickyOffset}px + var(--war-accordion-section-height, 0px))`
+      : `${this.stickyOffset}px`;
+  }
+  /** Measures pinned section headings so item headers stack beneath them. */
+  #measureSections = (): void => {
+    const headings = [
+      ...(this.renderRoot?.querySelectorAll<HTMLElement>('.section') ?? []),
+    ];
+    const height = this.stickySections
+      ? Math.max(
+          0,
+          ...headings.map((node) => node.getBoundingClientRect().height),
+        )
+      : 0;
+    this.style.setProperty('--war-accordion-section-height', `${height}px`);
+    this.style.setProperty('--war-accordion-top', `${this.stickyOffset}px`);
+    const header = Math.max(
+      0,
+      ...this.getItems().map(
+        (item) =>
+          item.shadowRoot?.querySelector('.heading')?.getBoundingClientRect()
+            .height ?? 0,
+      ),
+    );
+    const stacked =
+      this.stickySections || this.stickyHeaders
+        ? `calc(${this.stickyOffset}px + ${this.stickyStacking === 'stack' ? height : Math.max(height, 0)}px + ${header}px)`
+        : '';
+    this.style.scrollPaddingTop = stacked;
+    for (const item of this.getItems())
+      item.style.setProperty(
+        '--war-accordion-sticky-offset',
+        this.#itemOffset(),
+      );
+  };
+  #syncSections(changed: PropertyValues): void {
+    if (
+      ![
+        'stickySections',
+        'stickyStacking',
+        'stickyOffset',
+        'stickyHeaders',
+        'items',
+        'groups',
+      ].some((key) => changed.has(key))
+    )
+      return;
+    this.#sectionObserver?.disconnect();
+    this.#measureSections();
+    if (!this.stickySections || typeof ResizeObserver === 'undefined') return;
+    this.#sectionObserver ??= new ResizeObserver(this.#measureSections);
+    for (const node of this.renderRoot?.querySelectorAll('.section') ?? [])
+      this.#sectionObserver.observe(node);
+  }
   #updateStuck = (): void => {
     const { top } = this.#stickyScroller();
     const line = top + this.stickyOffset;
@@ -3158,6 +3314,14 @@ export class WarAccordion extends WarElement {
         this.#stuck.delete(item.value);
         item.removeAttribute('data-stuck');
       }
+      item.closest('.section-block')?.toggleAttribute(
+        'data-item-stuck',
+        this.getItems().some(
+          (other) =>
+            other.hasAttribute('data-stuck') &&
+            other.closest('.section-block') === item.closest('.section-block'),
+        ),
+      );
       this.emit('sticky-change', { itemId: item.value, stuck });
     }
   };
@@ -3174,7 +3338,7 @@ export class WarAccordion extends WarElement {
       item.sticky = this.stickyHeaders;
       item.style.setProperty(
         '--war-accordion-sticky-offset',
-        `${this.stickyOffset}px`,
+        this.#itemOffset(),
       );
     }
     if (!this.stickyHeaders) {
@@ -3193,6 +3357,7 @@ export class WarAccordion extends WarElement {
   };
   protected override updated(changed: PropertyValues): void {
     this.#syncSticky(changed);
+    this.#syncSections(changed);
     if (this.focusMode === 'roving' && !this.arrowNavigation) {
       devWarn(
         'war-accordion-list',
@@ -3328,55 +3493,15 @@ export class WarAccordion extends WarElement {
         @scroll=${this.#virtualScroll}
       >
         <div class=${this.virtualize ? 'virtual-space' : 'item-list'}>
-          ${repeat(
-            units,
-            (unit) =>
-              unit.kind === 'section'
-                ? `section:${unit.section.id}`
-                : this.#key(unit.entry, unit.index),
-            (unit) => {
-              if (unit.kind === 'section')
-                return this.#sectionHeading(unit.section, unit.collapsed);
-              const { entry, index } = unit;
-              return html`<war-accordion-item
-                ?data-section-collapsed=${unit.collapsed}
-                data-index=${index}
-                lang=${text(entry.lang) || this.locale || 'en'}
-                dir=${ifDefined(this.itemContentDirMode === 'whole-item' ? text(entry.dir) || undefined : undefined)}
-                .contentDir=${text(entry.dir)}
-                .headerTextOverflow=${this.headerTextOverflow}
-                .headerMaxLines=${this.headerMaxLines}
-                .countText=${this.showItemCount ? this.formatCount(typeof entry.count === 'number' ? entry.count : Array.isArray(entry[this.childrenField]) ? (entry[this.childrenField] as unknown[]).length : 0) : ''}
-                data-orientation=${this.orientation}
-                ?data-writing-mode-aware=${this.writingModeAware}
-                .idPrefix=${`${this.idPrefix}-${encodeURIComponent(this.#key(entry, index))}`}
-                .position=${index + 1}
-                .setSize=${all.length}
-                .disabled=${entry.disabled === true}
-                .expanded=${(this.expandedIds ?? this.expanded ?? this.defaultExpanded).includes(this.#key(entry, index)) || this.#virtualOpen.has(this.#key(entry, index))}
-                .mount=${this.ssrMountStrategy === 'eager-all' ? 'eager' : this.ssrMountStrategy === 'expanded-only' ? 'lazy' : (this.mountStrategy ?? 'eager')}
-                value=${this.#key(entry, this.items?.indexOf(entry) ?? index)}
-                .header=${text(entry[this.headerField])}
-                .subtitle=${text(entry[this.subtitleField])}
-                .content=${text(entry[this.contentField])}
-                .footer=${text(entry[this.footerField])}
-                .defaultOpen=${entry[this.expandedField] === true}
-              >
-                ${this.#metadata(entry, index)}
-                ${
-                  Array.isArray(entry[this.childrenField])
-                    ? html`<war-accordion-list
-                        slot="panel"
-                        header-field=${this.headerField}
-                        content-field=${this.contentField}
-                        children-field=${this.childrenField}
-                        .items=${entry[this.childrenField]}
-                      ></war-accordion-list>`
-                    : nothing
-                }
-              </war-accordion-item>`;
-            },
-          )}
+          ${
+            this.#grouped()
+              ? this.#blocks(units, all)
+              : repeat(
+                  units,
+                  (unit) => this.#unitKey(unit),
+                  (unit) => this.#renderUnit(unit, all),
+                )
+          }
         </div>
       </div>
       ${
