@@ -16,6 +16,8 @@ async function sheet(
   await el.updateComplete;
   return el;
 }
+const isOpen = (el: WarAutocomplete): boolean =>
+  !el.shadowRoot!.querySelector<HTMLElement>('[part=listbox]')!.hidden;
 const part = (el: WarAutocomplete, p: string) =>
   el.shadowRoot!.querySelector<HTMLElement>(`[part~=${p}]`);
 afterEach(() => {
@@ -39,7 +41,7 @@ describe('A19 sheet', () => {
     expect(part(el, 'sheet-title')?.textContent).toBe('City');
     part(el, 'sheet-close')!.click();
     expect(reasons).toEqual(['close-button']);
-    expect(el.open).toBe(false);
+    expect(isOpen(el)).toBe(false);
   });
   it('F08 focuses the input on open and returns it on close', async () => {
     const opened = vi.fn();
@@ -48,7 +50,7 @@ describe('A19 sheet', () => {
     });
     expect(opened).toHaveBeenCalled();
     el.closeSheet('api');
-    expect(el.open).toBe(false);
+    expect(isOpen(el)).toBe(false);
   });
   it('F16 lockBodyScroll locks while open and restores', async () => {
     const el = await sheet((e) => {
@@ -431,7 +433,7 @@ describe('A23 grid editor helpers', () => {
     el.hide();
     el.startEdit('Li');
     await el.updateComplete;
-    expect(el.open).toBe(true);
+    expect(isOpen(el)).toBe(true);
     expect(el.inputValue).toBe('Li');
   });
   it('F17 isOptionDisabled disables per context', async () => {
@@ -489,7 +491,7 @@ describe('A23 grid editor helpers', () => {
     });
     el.shadowRoot!.querySelector('input')!.dispatchEvent(ev);
     expect(ev.defaultPrevented).toBe(false);
-    expect(el.open).toBe(false);
+    expect(isOpen(el)).toBe(false);
   });
 });
 

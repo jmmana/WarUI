@@ -4503,10 +4503,12 @@ export class WarAutocomplete extends WarElement {
           if (this.unresolvedPolicy === 'clear') this.clear();
         } else {
           const rec = item as Record<string, unknown>;
+          const raw =
+            typeof item === 'string' ? item : rec[this.textField || 'label'];
           const label =
-            typeof item === 'string'
-              ? item
-              : String(rec[this.textField || 'label'] ?? value);
+            typeof raw === 'string' || typeof raw === 'number'
+              ? String(raw)
+              : value;
           this.model.setInputValue(label, { emitEvent: false });
         }
         this.emit('hydrated', {

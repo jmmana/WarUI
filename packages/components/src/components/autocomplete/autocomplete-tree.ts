@@ -35,7 +35,9 @@ export function autoCompleteFlattenTree(
   ): void => {
     for (const item of list) {
       const key = String(get(item, cfg.keyField));
-      const label = String(get(item, cfg.labelField) ?? key);
+      const raw = get(item, cfg.labelField);
+      const label =
+        typeof raw === 'string' || typeof raw === 'number' ? String(raw) : key;
       const kids = get(item, cfg.childrenField);
       const children = Array.isArray(kids) ? (kids as unknown[]) : [];
       const hasChildren =
