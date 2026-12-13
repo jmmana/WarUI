@@ -139,4 +139,37 @@ describe('WarMonthYearPicker A04 — Panel Views and Drill Navigation', () => {
       reason: 'drill-down',
     });
   });
+
+  it('MONT-A04-F06 Drill-Up via Header Title', async () => {
+    const el = await makeView({ startView: 'month', topmostView: 'decade' });
+    const events: { previousView: string; view: string; reason: string }[] = [];
+    el.addEventListener('war-view-change', (e) => {
+      events.push(
+        (e as CustomEvent<{ previousView: string; view: string; reason: string }>)
+          .detail,
+      );
+    });
+
+    pickerDrillButton(el)?.click();
+    await el.updateComplete;
+    expect(events[0]).toEqual({
+      previousView: 'month',
+      view: 'year',
+      reason: 'drill-up',
+    });
+
+    pickerDrillButton(el)?.click();
+    await el.updateComplete;
+    expect(events[1]).toEqual({
+      previousView: 'year',
+      view: 'decade',
+      reason: 'drill-up',
+    });
+
+    // At topmostView, header has aria-disabled="true" and no drill button
+    expect(pickerDrillButton(el)).toBeNull();
+    expect(
+      el.shadowRoot?.querySelector('.myp-header-title')?.getAttribute('aria-disabled'),
+    ).toBe('true');
+  });
 });
