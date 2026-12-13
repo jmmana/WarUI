@@ -169,4 +169,31 @@ describe('WarMonthYearPicker A06 — Constraints and Disabled Values', () => {
     expect(enabled.length).toBe(1);
     expect(enabled[0]?.dataset.key).toBe('2025-05');
   });
+
+  it('MONT-A06-F06 Reference date and time zone for relative constraints', async () => {
+    // 2025-05-31T20:00:00Z is May in America/Los_Angeles, but already June in Asia/Tokyo
+    const instant = new Date('2025-05-31T20:00:00Z');
+    const el = await makeConstrained({
+      inline: true,
+      viewYear: 2025,
+      disablePast: true,
+      referenceDate: instant,
+      timeZone: 'Asia/Tokyo',
+    });
+    // In Tokyo it is June 2025 -> May is past and disabled
+    expect(pickerCells(el)[4]?.getAttribute('aria-disabled')).toBe('true');
+    expect(pickerCells(el)[5]?.getAttribute('aria-disabled')).toBe('false');
+
+    // Switching to America/Los_Angeles re-enables May synchronously
+    el.timeZone = 'America/Los_Angeles';
+    await el.updateComplete;
+    expect(pickerCells(el)[4]?.getAttribute('aria-disabled')).toBe('false');
+
+    // Invalid timeZone warns and falls back gracefully
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    el.timeZone = 'Invalid/Zone_XYZ';
+    await el.updateComplete;
+    expect(warnSpy).toHaveBeenCalled();
+    warnSpy.mockRestore();
+  });
 });
