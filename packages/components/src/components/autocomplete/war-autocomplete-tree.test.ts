@@ -103,3 +103,32 @@ describe('A06 tree', () => {
     expect(rows(el)).toEqual(['Root', 'Kid']);
   });
 });
+
+describe('A06 group select all', () => {
+  it('F25 header checkbox selects and clears a group', async () => {
+    const el = await create((e) => {
+      e.options = [
+        { name: 'A', g: 'x' },
+        { name: 'B', g: 'x' },
+        { name: 'C', g: 'y' },
+      ];
+      e.groupBy = 'g';
+      e.multiple = true;
+      e.groupSelectAll = true;
+      e.valueField = 'name';
+    });
+    const box = () =>
+      el.shadowRoot!.querySelector<HTMLElement>('[part~=group-select]')!;
+    expect(box().getAttribute('aria-checked')).toBe('false');
+    let n = 0;
+    el.addEventListener('war-group-selection-change', () => n++);
+    box().click();
+    await el.updateComplete;
+    expect(el.selection).toEqual(['A', 'B']);
+    expect(box().getAttribute('aria-checked')).toBe('true');
+    el.deselectGroup('x');
+    await el.updateComplete;
+    expect(el.selection).toEqual([]);
+    expect(n).toBe(2);
+  });
+});

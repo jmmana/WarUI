@@ -223,6 +223,7 @@ export type WarAutocompleteFilterFn = (
  * @fires {CustomEvent<{key: string}>} war-node-expand - A tree branch expanded.
  * @fires {CustomEvent<{key: string}>} war-node-collapse - A tree branch collapsed.
  * @fires {CustomEvent<{key: string, error: unknown}>} war-child-load-error - `loadChildren` failed.
+ * @fires {CustomEvent<{key: string, selected: boolean, count: number}>} war-group-selection-change - A group was selected or cleared as a whole.
  * @fires {CustomEvent<{loading: boolean}>} war-loading-change - A request started or settled.
  * @fires {CustomEvent<{phase: string, query: string, ok?: boolean}>} war-request - A request started, ended or failed.
  * @fires {CustomEvent<{value: unknown, reason: string}>} war-change - The committed value changed.
@@ -243,6 +244,7 @@ export type WarAutocompleteFilterFn = (
  * @csspart node-toggle - The expand/collapse arrow of a tree branch.
  * @csspart node-indent - The depth indentation of a tree node.
  * @csspart node-path - The ancestor path under a flat tree match.
+ * @csspart group-select - The tri-state checkbox in a group header (`group-select-all`).
  * @csspart match - The highlighted part of an option label.
  * @csspart group - Wrapper of one group of options.
  * @csspart group-label - Heading of a group.
@@ -497,6 +499,7 @@ export class WarAutocomplete extends WarElement {
     dataSource: { attribute: false },
     debounce: { type: Number },
     highlight: { type: Boolean },
+    groupSelectAll: { type: Boolean, attribute: 'group-select-all' },
     treeData: { attribute: false },
     childrenField: { attribute: 'children-field' },
     hasChildrenField: { attribute: 'has-children-field' },
@@ -1377,6 +1380,8 @@ export class WarAutocomplete extends WarElement {
   declare debounce: number;
   /** Wrap the matched part of each label in a `mark` element. */
   declare highlight: boolean;
+  /** In multiple mode, give each group header a tri-state checkbox that selects or clears the whole group. */
+  declare groupSelectAll: boolean;
   /** Hierarchical data; rendered as an expandable tree (each node needs the `valueField` key). */
   declare treeData: readonly unknown[] | undefined;
   /** Node field that holds the child array. Default `children`. */
@@ -1569,6 +1574,7 @@ export class WarAutocomplete extends WarElement {
     this.dataSource = undefined;
     this.debounce = 250;
     this.highlight = false;
+    this.groupSelectAll = false;
     this.treeData = undefined;
     this.childrenField = 'children';
     this.hasChildrenField = undefined;
@@ -3084,6 +3090,51 @@ export class WarAutocomplete extends WarElement {
       'selectAll',
     );
   }
+  /** The listed, enabled options of one group. */
+  protected groupOptionsOf(key: string): OptionItem<unknown>[] {
+    const out: OptionItem<unknown>[] = [];
+    let inside = false;
+    for (const row of this.groupRows ?? []) {
+      if (row.type === 'header') inside = row.key === key;
+      else if (row.type === 'option' && inside && !row.option.disabled)
+        out.push(row.option);
+    }
+    return out;
+  }
+
+  /** Selects every listed option of a group and fires `group-selection-change`. */
+  selectGroup(key: string): void {
+    const opts = this.groupOptionsOf(key);
+    this.multiModel.selectMany(
+      opts.map((o) => this.optionModel.committedOf(o)),
+      'selectAll',
+    );
+    this.emit('group-selection-change', {
+      key,
+      selected: true,
+      count: opts.length,
+    });
+  }
+
+  /** Clears every listed option of a group and fires `group-selection-change`. */
+  deselectGroup(key: string): void {
+    const opts = this.groupOptionsOf(key);
+    for (const o of opts)
+      this.multiModel.deselect(this.optionModel.committedOf(o));
+    this.emit('group-selection-change', {
+      key,
+      selected: false,
+      count: opts.length,
+    });
+  }
+
+  /** `true`, `false` or `'mixed'` for how much of a group is selected. */
+  groupSelectionState(key: string): boolean | 'mixed' {
+    const opts = this.groupOptionsOf(key);
+    const on = opts.filter((o) => this.isSelected(o)).length;
+    return on === 0 ? false : on === opts.length ? true : 'mixed';
+  }
+
   deselectAll(): void {
     for (const o of this.results)
       this.multiModel.deselect(this.optionModel.committedOf(o));
@@ -4722,6 +4773,23 @@ export class WarAutocomplete extends WarElement {
                     ${this.renderGroupHeader(header)}
                   </button>`
                 : this.renderGroupHeader(header)
+            }
+            ${
+              this.multiple && this.groupSelectAll
+                ? html`<button
+                    part="group-select"
+                    type="button"
+                    role="checkbox"
+                    tabindex="-1"
+                    aria-label=${`Select all in ${header.label}`}
+                    aria-checked=${String(this.groupSelectionState(header.key))}
+                    @mousedown=${(e: Event) => e.preventDefault()}
+                    @click=${() =>
+                      this.groupSelectionState(header.key) === true
+                        ? this.deselectGroup(header.key)
+                        : this.selectGroup(header.key)}
+                  ></button>`
+                : nothing
             }
             ${
               this.showGroupCount
