@@ -622,7 +622,7 @@ export class WarDataList extends WarElement {
         this.announcementAt = Date.now();
       }
       if (index >= 0) {
-        detail.focusKey = this.rows[index].key;
+        detail.focusKey = this.rows[index]?.key;
         this.focusedKey = detail.focusKey;
         this.shadowRoot
           ?.querySelector<HTMLElement>(`[data-index="${index}"]`)

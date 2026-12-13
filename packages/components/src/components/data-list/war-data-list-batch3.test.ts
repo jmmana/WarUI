@@ -226,7 +226,10 @@ describe('WarDataList DATA-A01-F20 state-preserving refresh', () => {
     list.selectedKeys = [2, 3];
     const details: { restoredKeys: number[]; droppedKeys: number[] }[] = [];
     list.addEventListener('stateRestore', (e) =>
-      details.push((e as CustomEvent).detail),
+      details.push(
+        (e as CustomEvent<{ restoredKeys: number[]; droppedKeys: number[] }>)
+          .detail,
+      ),
     );
     list.dataProvider = () => ({ items: tickets([3, 4]) });
     await settle(list);

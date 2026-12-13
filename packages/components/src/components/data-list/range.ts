@@ -62,7 +62,7 @@ export class WarDataListRangeLoader {
     return out;
   }
 
-  itemAt(index: number): WarDataListItem | undefined {
+  itemAt(index: number): WarDataListItem {
     return this.pages.get(Math.floor(index / this.pageSize))?.[
       index % this.pageSize
     ];
@@ -124,7 +124,7 @@ export class WarDataListRangeLoader {
     while (this.pages.size > this.pageCacheSize) {
       const victim =
         [...this.pages.keys()].find((page) => !wanted.has(page)) ??
-        (this.pages.keys().next().value as number);
+        this.pages.keys().next().value!;
       this.pages.delete(victim);
     }
   }
