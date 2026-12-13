@@ -24,6 +24,7 @@ const slicePart = (n: GridStateSlice): TreeStatePart => (n === 'filter' ? 'filte
 export interface TreeGridState {
   version: number;
   schemaVersion?: number;
+  plugins?: Record<string, unknown>;
   focus?: { key: string; columnId?: string } | null;
   columns?: unknown;
   sort?: unknown;
@@ -244,6 +245,9 @@ export class TreeState {
       const f = this.grid.a11y.focusedCell;
       state.focus = f ? { key: f.rowId, columnId: f.colId } : null;
     }
+    const plug = this.grid.pluginHost.sliceState();
+    if (plug && (!parts?.length || (parts as readonly string[]).includes('plugins')))
+      state.plugins = plug;
     return state;
   }
 
@@ -350,6 +354,8 @@ export class TreeState {
       this.fire('state-change', { state: this.getState(), source: 'setState' });
       this.grid.a11y.announce('viewApplied', {}, 'state');
     }
+    if (!options.parts?.length || (options.parts as readonly string[]).includes('plugins'))
+      this.grid.pluginHost.applySlices(state.plugins);
     for (const w of warnings) devWarn('war-tree-grid', w, true);
     return result;
   }

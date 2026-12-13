@@ -34,6 +34,7 @@ import { TreeMenu, type TreeMenuProps } from './tree-menu.js';
 import { TreeCommands, type TreeCommandProps } from './tree-commands.js';
 import { TreeToolbar, type TreeToolbarProps } from './tree-toolbar.js';
 import { TreeStatus, type TreeStatusProps } from './tree-status.js';
+import { TreePlugins, type TreePluginProps } from './tree-plugins.js';
 import { TREE_PARTS, TreeIntl, type TreeIntlProps } from './tree-intl.js';
 import { TreeQueryUi } from './tree-query-ui.js';
 import {
@@ -261,6 +262,7 @@ export class WarTreeGrid extends WarElement {
     ...TreeCommands.properties,
     ...TreeToolbar.properties,
     ...TreeStatus.properties,
+    ...TreePlugins.properties,
     ...TreeIo.properties,
     ...TreeImport.properties,
     ...TreePrint.properties,
@@ -302,6 +304,7 @@ export class WarTreeGrid extends WarElement {
   readonly commandRegistry: TreeCommands;
   readonly toolbarUi: TreeToolbar;
   readonly statusUi: TreeStatus;
+  readonly pluginHost: TreePlugins;
   readonly io: TreeIo;
   readonly importer: TreeImport;
   readonly printer: TreePrint;
@@ -361,6 +364,7 @@ export class WarTreeGrid extends WarElement {
     this.menu = new TreeMenu(this);
     this.toolbarUi = new TreeToolbar(this);
     this.statusUi = new TreeStatus(this);
+    this.pluginHost = new TreePlugins(this);
     this.io = new TreeIo(this);
     this.importer = new TreeImport(this);
     this.printer = new TreePrint(this, this.io);
@@ -402,6 +406,7 @@ export class WarTreeGrid extends WarElement {
     this.apiState.sync(changed);
     this.commandRegistry.sync(changed as Map<string, unknown>);
     this.toolbarUi.sync(changed);
+    this.pluginHost.sync(changed);
     this.menu.sync(changed);
     if (changed.has('dataSource')) this.subscribeSource();
     const serverMode = this.rowModel === 'server';
@@ -464,6 +469,7 @@ export class WarTreeGrid extends WarElement {
     this.menu.dispose();
     this.toolbarUi.dispose();
     this.statusUi.dispose();
+    this.pluginHost.dispose();
     this.viewState.dispose();
     this.sourceCancelled = true;
     this.unsubscribe?.();
@@ -2652,6 +2658,7 @@ export interface WarTreeGrid
     TreeCommandProps,
     TreeToolbarProps,
     TreeStatusProps,
+    TreePluginProps,
     TreeStateProps {
   importOptions?: TreeImportOptions;
   printOptions?: TreePrintOptions;

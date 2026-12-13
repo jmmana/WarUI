@@ -1178,3 +1178,65 @@ test('TREE-A13-F18 rollback restores touched slices and emits no change events; 
   await treeDelay(300);
   expect(said.length).toBeLessThanOrEqual(1);
 });
+
+// ------------------------------------------------------------------ A13-F19
+const bookmarks = (calls: string[] = []) => ({
+  name: 'bookmarks',
+  version: '1.2.0',
+  install: (c: any) => {
+    let marked: string[] = [];
+    c.registerCommand({ id: 'bm.toggle', label: 'Bookmark', run: () => calls.push('toggle') });
+    c.registerMenuItem({ id: 'bm', label: 'Bookmark', command: 'bm.toggle' });
+    c.registerToolbarItem({ id: 'bmt', label: 'Bookmarks', command: 'bm.toggle' });
+    c.registerStatusPanel({ id: 'bmp', label: 'Marked', render: () => String(marked.length) });
+    c.registerStateSlice('marked', { get: () => marked, set: (v: string[]) => (marked = v) });
+    c.extendApi('bookmark', (k: string) => marked.push(k));
+    c.on('row-expand', () => calls.push('expand'));
+  },
+});
+
+test('TREE-A13-F19 a plugin contributes everywhere and uninstalling removes every contribution and listener', async () => {
+  const calls: string[] = [];
+  const el = await grid({ toolbar: { items: [] }, statusBar: { panels: [] }, contextMenu: true, plugins: [bookmarks(calls)] });
+  await el.updateComplete;
+  expect(el.api.hasPlugin('bookmarks')).toBe(true);
+  expect(el.api.getPlugin('bookmarks')!.contributions.length).toBeGreaterThan(4);
+  expect(tbItem(el, 'bmt')).toBeTruthy();
+  expect(sbVal(el, 'bmp')).toBe('0');
+  await el.api.showContextMenu('a');
+  await el.updateComplete;
+  expect(cmItem(el, 'bm')).toBeTruthy();
+  el.api.hideContextMenu();
+  (el.api as any).bookmark('a');
+  expect(el.api.getState().plugins['plugin:marked']).toEqual(['a']);
+  el.api.expandNode('a');
+  expect(calls).toContain('expand');
+  el.plugins = [];
+  await el.updateComplete;
+  expect(el.api.hasPlugin('bookmarks')).toBe(false);
+  expect(el.api.canExecute('bm.toggle')).toBe(false);
+  expect((el.api as any).bookmark).toBeUndefined();
+  expect(el.api.getState().plugins).toBeUndefined();
+  calls.length = 0;
+  el.api.collapseNode('a');
+  el.api.expandNode('a');
+  expect(calls).toEqual([]);
+  expect(tbItem(el, 'bmt')).toBeNull();
+});
+test('TREE-A13-F19 dependencies install in order; cycles, missing and mismatched dependencies, duplicates and throwing plugins are isolated', async () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const order: string[] = [];
+  const mk = (name: string, dependsOn: string[] = [], boom = false, version = '1.0.0') => ({ name, version, dependsOn, install: () => { order.push(name); if (boom) throw new Error('bad'); } });
+  const errs: any[] = [];
+  const el = await grid({
+    onPluginError: (e: any) => errs.push(`${e.plugin}:${e.phase}`),
+    plugins: [mk('c', ['b']), mk('b', ['a@^1.0.0']), mk('a'), mk('x', ['y']), mk('y', ['x']), mk('lonely', ['ghost']), mk('old', ['a@^2.0.0']), mk('a'), mk('thrower', [], true)],
+  });
+  await el.updateComplete;
+  expect(order.slice(0, 3)).toEqual(['a', 'b', 'c']);
+  expect(errs).toEqual(expect.arrayContaining(['x:cycle', 'lonely:dependency', 'old:dependency', 'a:duplicate', 'thrower:install']));
+  expect(el.api.hasPlugin('thrower')).toBe(false);
+  expect(el.api.hasPlugin('c')).toBe(true);
+  expect(el.api.installPlugin(mk('late', ['nobody']))).toBe(true);
+  warn.mockRestore();
+});

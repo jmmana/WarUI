@@ -73,7 +73,7 @@ export class TreeToolbar {
   items(): ToolbarItem[] {
     const cfg = this.config;
     if (!cfg) return [];
-    const list = cfg.items ?? [...TREE_TOOLBAR_BUILTINS];
+    const list = [...(cfg.items ?? [...TREE_TOOLBAR_BUILTINS]), ...this.grid.pluginHost.toolbarItems];
     const out: ToolbarItem[] = [];
     for (const it of list) {
       const item = typeof it === 'string' ? this.builtIn(it) : it;

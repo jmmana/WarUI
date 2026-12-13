@@ -763,6 +763,53 @@ export const treeSpecsA13: Record<string, TreeSpec> = {
   'TREE-A13-F19': [
     'Plugin System',
     'Installing the plugin adds a menu item, a toolbar button, a status panel and a state slice. Uninstalling removes all of them and leaves no listeners. A missing dependency produces a clear error, and the grid keeps running.',
+    {
+      data: treeGenerate(10, 3),
+      props: {
+        defaultExpandDepth: 1,
+        columns: [{ field: 'name' }, { field: 'id' }],
+        toolbar: { items: [] },
+        statusBar: { panels: [] },
+        contextMenu: true,
+        plugins: [],
+      },
+      actions: {
+        'Install Bookmarks plugin': (el) => {
+          el.api.installPlugin({
+            name: 'bookmarks',
+            version: '1.0.0',
+            install: (c) => {
+              c.registerToolbarItem({ id: 'bm', label: 'Bookmark' });
+              c.registerStatusPanel({
+                id: 'bmp',
+                label: 'Marked',
+                render: () => '0',
+              });
+            },
+          });
+        },
+        'Uninstall Bookmarks': (el) => {
+          el.api.uninstallPlugin('bookmarks');
+        },
+        'Install with missing dependency': (el) => {
+          el.api.installAll?.([]);
+          el.pluginHost.installAll([
+            {
+              name: 'bad',
+              version: '1.0.0',
+              dependsOn: ['ghost'],
+              install: () => {},
+            },
+          ]);
+        },
+      },
+      events: [
+        'war-plugin-installed',
+        'war-plugin-uninstalled',
+        'war-plugin-error',
+      ],
+      state: (el) => JSON.stringify({ plugins: el.pluginHost.list() }),
+    },
   ],
   'TREE-A13-F20': [
     'Action Middleware Pipeline',

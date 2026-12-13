@@ -7,6 +7,7 @@ import { type PropertyDeclarations, type PropertyValues } from 'lit';
 import { devWarn } from '../../base/dev-warn.js';
 import type { WarTreeGrid } from './war-tree-grid.js';
 import { nodeState, type TreeTransaction } from './tree-model.js';
+import type { Plugin, TreeApiExtensions } from './tree-plugins.js';
 
 export interface ExpansionChangeDetail {
   nextKeys: string[];
@@ -32,6 +33,9 @@ export interface ApiNode {
 }
 
 /** The imperative handle: one object with every grid operation. */
+// eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging
+export interface TreeApi extends TreeApiExtensions {}
+// eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging
 export class TreeApi {
   constructor(
     private readonly grid: WarTreeGrid,
@@ -326,6 +330,18 @@ export class TreeApi {
   endBatch(): void {
     this.state.endBatch();
   }
+  getPlugin(name: string) {
+    return this.grid.pluginHost.get(name);
+  }
+  hasPlugin(name: string): boolean {
+    return this.grid.pluginHost.has(name);
+  }
+  installPlugin(plugin: Plugin): boolean {
+    return this.grid.pluginHost.install(plugin);
+  }
+  uninstallPlugin(name: string): boolean {
+    return this.grid.pluginHost.uninstall(name);
+  }
   hideContextMenu(): void {
     this.grid.menu.close();
   }
@@ -585,6 +601,9 @@ const doc = (
 
 /** The event catalogue: every name, payload, source, timing and cancellability. */
 export const TREE_EVENT_CATALOGUE: readonly TreeEventDoc[] = [
+  doc('plugin-installed', '{ name, version }', 'api', 'after'),
+  doc('plugin-uninstalled', '{ name }', 'api', 'after'),
+  doc('plugin-error', '{ plugin, phase, error }', 'api', 'after'),
   doc('column-menu-open', '{ columnId, items }', 'user|keyboard|api', 'after'),
   doc('column-menu-close', '{ columnId }', 'user|keyboard|api', 'after'),
   doc('command-executed', '{ id }', 'user|keyboard|api', 'after'),

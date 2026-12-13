@@ -98,7 +98,7 @@ export class TreeStatus {
   panels(): StatusPanel[] {
     const cfg = this.config;
     if (!cfg) return [];
-    const list = cfg.panels ?? ['total', 'visible', 'selected'];
+    const list = [...(cfg.panels ?? ['total', 'visible', 'selected']), ...this.grid.pluginHost.statusPanels];
     const out: StatusPanel[] = [];
     for (const p of list) {
       const panel = typeof p === 'string' ? this.builtIn(p) : p;

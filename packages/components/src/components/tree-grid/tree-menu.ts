@@ -328,12 +328,12 @@ export class TreeMenu {
     };
     this.needsPlace = true;
     this.grid.requestUpdate();
-    let list: readonly (ContextMenuItem | string)[] = base;
+    let list: readonly (ContextMenuItem | string)[] = [...base, ...this.grid.pluginHost.menuItems];
     try {
       const custom = this.g.getContextMenuItems;
       if (custom) {
         const res = custom({ ...ctx });
-        list = res instanceof Promise ? await res : res;
+        list = [...(res instanceof Promise ? await res : res), ...this.grid.pluginHost.menuItems];
       }
     } catch (error) {
       if (id !== this.seq || !this.open) return false;
@@ -481,12 +481,13 @@ export class TreeMenu {
       'filter',
       'separator',
       'reset',
+      ...this.grid.pluginHost.columnMenuItems,
     ];
     try {
       const custom = this.g.getColumnMenuItems;
       if (custom) {
         const res = custom(ctx);
-        list = res instanceof Promise ? await res : res;
+        list = [...(res instanceof Promise ? await res : res), ...this.grid.pluginHost.columnMenuItems];
       }
     } catch (error) {
       if (id !== this.seq || !this.open) return false;
