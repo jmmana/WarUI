@@ -171,7 +171,7 @@ function detail(
         }
       : null,
     reason,
-    source: s.source ?? 'user',
+    source: s.source ?? (rec(host).inputSource as string | undefined) ?? 'user',
     committed: true,
     ...extra,
   };
@@ -350,6 +350,13 @@ function after(host: SwatchesHost): void {
         flags(host, before);
       });
     });
+    const track = (name: string | undefined) => () => {
+      rec(host).inputSource = name;
+    };
+    host.addEventListener('pointerdown', track('pointer'), { capture: true });
+    host.addEventListener('keydown', track('keyboard'), { capture: true });
+    for (const n of ['pointerup', 'pointercancel', 'keyup'])
+      host.addEventListener(n, track(undefined));
     host.addEventListener('openChange', (event) => {
       const open = (event as CustomEvent<{ open: boolean }>).detail.open;
       if (open) {

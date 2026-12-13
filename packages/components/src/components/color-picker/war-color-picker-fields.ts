@@ -954,7 +954,10 @@ export function pasteText(host: FieldsHost, text: string): boolean {
   }
   problemsOf(host).delete('paste');
   noteGamut(host, text, r);
+  const was = rec(host).inputSource;
+  rec(host).inputSource = 'paste';
   apply(host, r.color);
+  rec(host).inputSource = was;
   host.event('parse', { input: text, format: r.format, color: r.color });
   host.event('paste', { target: 'root', format: r.format });
   host.requestUpdate();

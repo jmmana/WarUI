@@ -87,4 +87,57 @@ describe('WarColorPicker closing round', () => {
     });
     expect(seen.length).toBeGreaterThan(0);
   });
+  it('A07-F05 live timing emits every distinct value once and never repeats a value', async () => {
+    const el = await mount({ changeTiming: 'live', panels: ['area', 'hue'] });
+    const seen: Record<string, unknown>[] = [];
+    el.addEventListener('valueChange', (e) =>
+      seen.push((e as CustomEvent<Record<string, unknown>>).detail),
+    );
+    const hsv = (h: number) => ({ h, s: 80, v: 80, a: 1 });
+    el.setColor(hsv(10));
+    el.setColor(hsv(20));
+    el.setColor(hsv(30));
+    await new Promise((r) => setTimeout(r, 60));
+    const values = seen.map((d) => d.value);
+    expect(new Set(values).size).toBe(values.length);
+    expect(values.length).toBeGreaterThanOrEqual(1);
+    const last = seen[seen.length - 1]!;
+    expect(last.value).toBe(el.currentValue);
+    await new Promise((r) => setTimeout(r, 60));
+    expect(seen[seen.length - 1]).toBe(last);
+  });
+  it('A07-F06 reports pointer, keyboard, paste, eyedropper and api sources', async () => {
+    const el = await mount({
+      eyeDropperImpl: class {
+        open() {
+          return Promise.resolve({ sRGBHex: hx('336699') });
+        }
+      },
+      clipboardImpl: {
+        writeText: () => Promise.resolve(),
+        readText: () => Promise.resolve(hx('445566')),
+      },
+    });
+    const sources: unknown[] = [];
+    el.addEventListener('valueChange', (e) =>
+      sources.push((e as CustomEvent<{ source: unknown }>).detail.source),
+    );
+    const hsv = (h: number) => ({ h, s: 80, v: 80, a: 1 });
+    el.dispatchEvent(new Event('pointerdown'));
+    el.setColor(hsv(10));
+    el.dispatchEvent(new Event('pointerup'));
+    el.dispatchEvent(new Event('keydown'));
+    el.setColor(hsv(20));
+    el.dispatchEvent(new Event('keyup'));
+    await el.paste();
+    await el.openEyedropper();
+    el.setValue(hx('112233'), { emit: true });
+    expect(sources).toEqual([
+      'pointer',
+      'keyboard',
+      'paste',
+      'eyedropper',
+      'api',
+    ]);
+  });
 });

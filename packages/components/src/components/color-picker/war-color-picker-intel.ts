@@ -484,7 +484,9 @@ async function openEyedropper(
   host.requestUpdate();
   try {
     const { sRGBHex } = await new Ctor().open({ signal: controller.signal });
+    rec(host).inputSource = 'eyedropper';
     host.setColor(sRGBHex);
+    rec(host).inputSource = undefined;
     host.event('eyedropperPick', { color: sRGBHex });
     return sRGBHex;
   } catch (error) {
