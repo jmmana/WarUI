@@ -46,7 +46,7 @@ function el<K extends keyof HTMLElementTagNameMap>(
 ): HTMLElementTagNameMap[K] {
   const element = document.createElement(tag);
   Object.assign(element, props);
-  element.append(...children);
+  (element as HTMLElement).append(...children);
   return element;
 }
 

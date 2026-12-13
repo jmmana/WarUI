@@ -179,7 +179,8 @@ export const selectStyles = css`
     font-weight: var(--war-font-weight-semibold);
     color: var(--war-color-on-surface-muted);
   }
-  :host([sticky-groups]) [part='group-label'] {
+  :host([sticky-groups]) [part='group-label'],
+  :host([sticky-group-headers]) [part='group-label'] {
     position: sticky;
     inset-block-start: 0;
     background: var(--war-color-surface);

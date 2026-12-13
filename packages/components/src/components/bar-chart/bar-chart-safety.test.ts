@@ -40,3 +40,18 @@ describe('custom scales', () => {
     expect(s.ticks(-9, 99, 5)).toEqual([-1, 0, 1, 10]);
   });
 });
+
+describe('symlog constant', () => {
+  it('widens the linear zone and inverts exactly', async () => {
+    const { symlogScale } = await import('./bar-chart-scales.js');
+    const a = symlogScale({ min: -100, max: 100, constant: 1 });
+    const b = symlogScale({ min: -100, max: 100, constant: 10 });
+    expect(b.map(5)).toBeLessThan(a.map(5));
+    expect(b.map(0)).toBe(0);
+    for (const v of [-73, -2, 0, 4, 98])
+      expect(Math.abs(b.invert(b.map(v)) - v)).toBeLessThanOrEqual(
+        1e-9 * Math.max(1, Math.abs(v)),
+      );
+    expect(b.ticks(-100, 100, 5)).toEqual([-100, -10, 0, 10, 100]);
+  });
+});

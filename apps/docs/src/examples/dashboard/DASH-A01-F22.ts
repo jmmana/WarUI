@@ -1,8 +1,4 @@
-import {
-  createLayoutEngine,
-  reflowStrategies,
-  type ColumnsChange,
-} from '@warlockcode/warui-core';
+import { createLayoutEngine, reflowStrategies, type ColumnsChange } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
 import { action } from '../../lib/grid-demo.js';
 import { baseLayout, demoColumns, miniMap } from '../../lib/layout-demo.js';

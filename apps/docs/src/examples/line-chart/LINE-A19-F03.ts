@@ -21,7 +21,6 @@ export default lineChartExample({
       for (const t of ['auto', 'light', 'dark'] as const)
         button(target, t, () => {
           chart.theme = t;
-          
         });
     },
   },

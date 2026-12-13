@@ -51,6 +51,40 @@ export const splitterStyles = css`
   .pane[data-collapsed] > .body {
     visibility: hidden;
   }
+  .pane[data-zone] {
+    outline: 2px dashed var(--_accent);
+    outline-offset: -2px;
+  }
+  .pane[data-zone='start'] {
+    box-shadow: inset 0.5rem 0 0 var(--_accent);
+  }
+  .pane[data-zone='end'] {
+    box-shadow: inset -0.5rem 0 0 var(--_accent);
+  }
+  .head [role='tablist'] {
+    display: flex;
+    flex: 1;
+    gap: 0.125rem;
+  }
+  .head [role='tab'][aria-selected='true'] {
+    font-weight: 600;
+    border-block-end: 2px solid var(--_accent);
+  }
+  .float {
+    position: absolute;
+    z-index: 3;
+    inline-size: min(20rem, 80%);
+    max-block-size: 80%;
+    display: flex;
+    flex-direction: column;
+    background: var(--_surface);
+    border: 1px solid var(--_border);
+    box-shadow: 0 0.5rem 1.5rem var(--_border);
+  }
+  .float .head {
+    cursor: move;
+    touch-action: none;
+  }
   .head {
     display: flex;
     align-items: center;
@@ -232,8 +266,20 @@ export const splitterStyles = css`
     visibility: visible;
   }
   :host([safe-areas]) .panes {
-    padding: env(safe-area-inset-top) env(safe-area-inset-right)
-      env(safe-area-inset-bottom) env(safe-area-inset-left);
+    padding: calc(env(safe-area-inset-top) + var(--_offset, 0px))
+      env(safe-area-inset-right)
+      calc(env(safe-area-inset-bottom) + var(--_offset, 0px))
+      env(safe-area-inset-left);
+  }
+  :host([keyboard-avoidance]) .panes {
+    padding-block-end: calc(
+      var(--_keyboard, 0px) + var(--_offset, 0px) + var(--_safe-bottom, 0px)
+    );
+  }
+  :host([keyboard-avoidance][safe-areas]) .panes {
+    padding-block-end: calc(
+      env(safe-area-inset-bottom) + var(--_keyboard, 0px) + var(--_offset, 0px)
+    );
   }
   .kit[data-forced='active'] .divider {
     background: ButtonText;

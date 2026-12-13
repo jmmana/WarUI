@@ -82,6 +82,36 @@ const carouselMethods = `
     }
 `;
 
+/** The masonry's imperative API from C#: the element lays out, Blazor only asks. */
+const masonryMethods = `
+    public Task LayoutAsync() => CallAsync("layout");
+
+    public Task InvalidateAsync() => CallAsync("invalidate");
+
+    public Task AppendItemsAsync(JsonElement items) => CallAsync("appendItems", items);
+
+    public Task PrependItemsAsync(JsonElement items) => CallAsync("prependItems", items);
+
+    public Task RemoveItemAsync(string key) => CallAsync("removeItem", key);
+
+    public Task UpdateItemAsync(string key, JsonElement patch) => CallAsync("updateItem", key, patch);
+
+    public Task ReorderAsync(int from, int to) => CallAsync("reorder", from, to);
+
+    private async Task CallAsync(string method, params object[] arguments)
+    {
+        if (module is null) return;
+        try
+        {
+            await module.InvokeVoidAsync("call", element, method, arguments);
+        }
+        catch (JSDisconnectedException)
+        {
+            // A disconnected Blazor Server circuit has nothing left to lay out.
+        }
+    }
+`;
+
 export function renderBlazor(element: ElementModel): {
   razor: string;
   code: string;
@@ -203,6 +233,13 @@ ${formMarkup}`;
         Value = JsonSerializer.SerializeToElement(detail.Value);${notifyForm}`;
       }
       if (model) changeLines = '';
+      if (tag === 'war-splitter' && name === 'war-resize')
+        changeLines = `
+        if (detail.ValueKind == JsonValueKind.Object && detail.TryGetProperty("sizes", out var sizes))
+        {
+            Sizes = sizes.Clone();
+            await SizesChanged.InvokeAsync(Sizes);
+        }`;
       if (tag === 'war-carousel' && name === 'war-slide-change')
         changeLines = `
         if (detail.ValueKind == JsonValueKind.Object && detail.TryGetProperty("index", out var index) && index.ValueKind == JsonValueKind.Number)
@@ -262,7 +299,7 @@ public partial class ${name} : IAsyncDisposable
 ${properties.map(({ parameter, type }) => `    [Parameter] public ${type}? ${parameter} { get; set; }`).join('\n')}
 ${events.map(({ callback, type }) => `    [Parameter] public EventCallback<${type}> ${callback} { get; set; }`).join('\n')}
 ${slots.map(({ parameter }) => `    [Parameter] public RenderFragment? ${parameter} { get; set; }`).join('\n')}
-${model && !valueModel ? `    [Parameter] public EventCallback<bool?> ${bound}Changed { get; set; }\n` : ''}${
+${tag === 'war-splitter' ? `    [Parameter] public EventCallback<JsonElement?> SizesChanged { get; set; }\n` : ''}${model && !valueModel ? `    [Parameter] public EventCallback<bool?> ${bound}Changed { get; set; }\n` : ''}${
     tag === 'war-carousel'
       ? `    [Parameter] public EventCallback<double?> ActiveIndexChanged { get; set; }
     [Parameter] public EventCallback<bool?> AutoplayChanged { get; set; }
@@ -305,7 +342,7 @@ ${values}
     }
 
 ${callbackBody}
-${modelBody}${tag === 'war-carousel' ? carouselMethods : ''}
+${modelBody}${tag === 'war-carousel' ? carouselMethods : tag === 'war-masonry' ? masonryMethods : ''}
     public async ValueTask DisposeAsync()
     {
 ${name === 'WarAlertDialog' ? '        Answer(false);\n' : ''}        try

@@ -47,7 +47,7 @@
 | EPIC-CMP-025 | WarCurrencyInput | M03 | Pending |
 | EPIC-CMP-026 | WarSearchBox | M03 | Pending |
 | EPIC-CMP-027 | WarPinInput | M03 | Pending |
-| EPIC-CMP-028 | WarInPlaceEditor | M03 | Pending |
+| EPIC-CMP-028 | WarInPlaceEditor | M03 | #1993 |
 | EPIC-CMP-029 | WarSlider | M03 | #67 |
 | EPIC-CMP-030 | WarRangeSlider | M03 | Pending |
 | EPIC-CMP-031 | WarRating | M03 | Pending |
@@ -64,8 +64,8 @@
 | EPIC-CMP-042 | WarComboBox | M04 | #12 |
 | EPIC-CMP-043 | WarMultiSelect | M04 | #59 |
 | EPIC-CMP-044 | WarAutoComplete | M04 | #60 |
-| EPIC-CMP-045 | WarCascadingSelect | M04 | Pending |
-| EPIC-CMP-046 | WarTransferList | M04 | Pending |
+| EPIC-CMP-045 | WarCascadingSelect | M04 | #1910 |
+| EPIC-CMP-046 | WarTransferList | M04 | #1136 |
 | EPIC-CMP-047 | WarListBox | M04 | Pending |
 | EPIC-CMP-048 | WarDatePicker | M05 | #61 |
 | EPIC-CMP-049 | WarDateRangePicker | M05 | Pending |
@@ -154,7 +154,8 @@
 | EPIC-CMP-132 | WarImageEditor | M12 | #70 |
 | EPIC-CMP-133 | WarCarousel | M12 | Pending |
 | EPIC-CMP-134 | WarVideoPlayer | M12 | Pending |
-| EPIC-CMP-135 | WarAudioPlayer | M12 | Pending |
+| EPIC-CMP-135 | WarAudioPlayer | M12 | #1708 |
 | EPIC-CMP-136 | WarPDFViewer | M12 | #71 |
 | EPIC-CMP-137 | WarDocumentViewer | M12 | #72 |
+| EPIC-CMP-139 | WarCodeView | M12 | #3690 |
 | EPIC-CMP-138 | WarChat | M12 | #3578 |
