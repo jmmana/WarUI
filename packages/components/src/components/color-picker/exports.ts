@@ -8,6 +8,7 @@ export type {
   WarColorPickerAnchorElement,
   WarColorPickerTemplateResult,
   WarColorPickerDisplayMode,
+  WarColorPickerCommitMode,
   WarColorPickerTrigger,
   WarColorPickerSize,
   WarColorPickerVariant,

@@ -109,6 +109,31 @@ export const pickerStyles = css`
     max-height: calc(100vh - 16px);
     overflow: auto;
   }
+  .backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: var(--war-overlay-z-index, 1000);
+    background: var(--war-color-backdrop, var(--war-color-surface));
+    opacity: 0.6;
+  }
+  .overlay.modal,
+  .overlay.bottom-sheet {
+    z-index: calc(var(--war-overlay-z-index, 1000) + 1);
+  }
+  .overlay.modal {
+    inset: 50% auto auto 50%;
+    transform: translate(-50%, -50%);
+  }
+  .footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    padding-top: 8px;
+  }
+  .footer button {
+    min-width: 24px;
+    min-height: 24px;
+  }
   button {
     color: inherit;
     font: inherit;

@@ -15,6 +15,7 @@ import { pickerStyles } from './styles.js';
 import type {
   WarColorPickerAnchorElement,
   WarColorPickerDisplayMode,
+  WarColorPickerCommitMode,
   WarColorPickerTrigger,
   WarColorPickerSize,
   WarColorPickerVariant,
@@ -49,6 +50,7 @@ let nextId = 0;
  * @fires valueInput - Continuous color preview ({value, format}).
  * @fires valueChange - Committed color ({value, format}).
  * @fires openChange - Open request ({open, reason}).
+ * @fires draftChange - Uncommitted color in confirm mode ({value, format}).
  * @fires invalidInput - Rejected text ({value}).
  */
 export class WarColorPicker extends WarElement {
@@ -82,6 +84,9 @@ export class WarColorPicker extends WarElement {
     matchTriggerWidth: { type: Boolean, attribute: 'match-trigger-width' },
     minPanelWidth: { type: Number, attribute: 'min-panel-width' },
     onValueChange: { attribute: false },
+    commitMode: { attribute: 'commit-mode' },
+    applyLabel: { attribute: 'apply-label' },
+    cancelLabel: { attribute: 'cancel-label' },
   };
   declare value: WarColorPickerValue | undefined;
   declare defaultValue: WarColorPickerValue;
@@ -111,6 +116,11 @@ export class WarColorPicker extends WarElement {
   declare matchTriggerWidth: boolean;
   declare minPanelWidth: number;
   declare onValueChange: WarColorPickerValueCallback | undefined;
+  declare commitMode: WarColorPickerCommitMode;
+  declare applyLabel: string;
+  declare cancelLabel: string;
+  private baseline: WarColorPickerColor | undefined;
+  private inerted: HTMLElement[] = [];
   private color = normalize({ h: 215, s: 76, v: 96 });
   private internalOpen = false;
   private wasOpen = false;
@@ -155,6 +165,15 @@ export class WarColorPicker extends WarElement {
     this.sliderPosition = 'bottom';
     this.matchTriggerWidth = true;
     this.minPanelWidth = 200;
+    this.commitMode = 'live';
+    this.applyLabel = 'Apply';
+    this.cancelLabel = 'Cancel';
+  }
+  private get modalLike(): boolean {
+    return this.displayMode === 'modal' || this.displayMode === 'bottom-sheet';
+  }
+  private get confirming(): boolean {
+    return this.modalLike && this.commitMode === 'confirm' && this.isOpen;
   }
 
   get currentValue(): string {
@@ -294,6 +313,7 @@ export class WarColorPicker extends WarElement {
   }
   protected override updated(changed: PropertyValues<this>): void {
     this.paint();
+    this.syncInert();
     this.syncInput();
     this.wireCustomTrigger();
     if (this.isOpen !== this.wasOpen && this.displayMode !== 'inline') {
@@ -352,6 +372,7 @@ export class WarColorPicker extends WarElement {
     this.ownerDocument.removeEventListener('pointercancel', this.cancel);
     this.observer?.disconnect();
     this.cancelGesture();
+    this.syncInertOff();
     super.disconnectedCallback();
   }
   private readonly outside = (event: PointerEvent) => {
@@ -389,7 +410,12 @@ export class WarColorPicker extends WarElement {
       this.warn('Custom trigger must render a focusable control.');
       return;
     }
-    if (open) this.returnTarget = this.triggerElement;
+    if (open) {
+      this.returnTarget = this.triggerElement;
+      this.baseline = { ...this.color };
+    } else if (this.confirming && reason !== 'select' && this.baseline) {
+      this.color = normalize(this.baseline);
+    }
     if (this.open === undefined) this.internalOpen = open;
     this.event<WarColorPickerOpenChange>('openChange', { open, reason });
     this.requestUpdate();
@@ -408,6 +434,56 @@ export class WarColorPicker extends WarElement {
         }, 0);
       }
     });
+  }
+  private apply(): void {
+    const before = this.baseline;
+    const changed =
+      !!before &&
+      serializeColor(before, 'hsv') !== serializeColor(this.color, 'hsv');
+    const detail = { value: this.currentValue, format: this.format };
+    const wasConfirming = this.confirming;
+    this.requestOpen(false, 'select');
+    if (wasConfirming && changed) {
+      this.event<WarColorPickerValueEvent>('valueChange', detail);
+      this.onValueChange?.(detail);
+    }
+  }
+  private trapFocus(event: KeyboardEvent): void {
+    if (event.key !== 'Tab' || !this.modalLike) return;
+    const items = [
+      ...(this.shadowRoot?.querySelectorAll<HTMLElement>(
+        '.overlay [tabindex="0"], .overlay input, .overlay button',
+      ) ?? []),
+    ].filter((n) => !n.hasAttribute('disabled'));
+    if (!items.length) return;
+    const active = this.shadowRoot?.activeElement as HTMLElement | null;
+    const first = items[0]!,
+      last = items[items.length - 1]!;
+    if (event.shiftKey && (active === first || !active)) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && active === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+  private syncInertOff(): void {
+    for (const child of this.inerted) child.removeAttribute('inert');
+    this.inerted = [];
+  }
+  private syncInert(): void {
+    const body = this.ownerDocument.body;
+    if (this.modalLike && this.isOpen) {
+      if (this.inerted.length) return;
+      for (const child of Array.from(body.children) as HTMLElement[]) {
+        if (child.contains(this) || child.hasAttribute('inert')) continue;
+        child.setAttribute('inert', '');
+        this.inerted.push(child);
+      }
+    } else {
+      for (const child of this.inerted) child.removeAttribute('inert');
+      this.inerted = [];
+    }
   }
   private wireCustomTrigger(): void {
     if (this.trigger !== 'custom' || this.displayMode === 'inline') return;
@@ -444,7 +520,7 @@ export class WarColorPicker extends WarElement {
     }
   }
   private positionOverlay(): void {
-    if (!this.isOpen || this.displayMode === 'inline') return;
+    if (!this.isOpen || this.displayMode === 'inline' || this.modalLike) return;
     const anchor =
       this.anchorElement ??
       (this.trigger === 'custom'
@@ -495,6 +571,15 @@ export class WarColorPicker extends WarElement {
     this.requestUpdate();
   }
   private commit(before: WarColorPickerColor): void {
+    if (this.confirming) {
+      if (serializeColor(before, 'hsv') !== serializeColor(this.color, 'hsv'))
+        this.event<WarColorPickerValueEvent>('draftChange', {
+          value: this.currentValue,
+          format: this.format,
+        });
+      this.requestUpdate();
+      return;
+    }
     if (serializeColor(before, 'hsv') !== serializeColor(this.color, 'hsv')) {
       const detail = { value: this.currentValue, format: this.format };
       this.event<WarColorPickerValueEvent>('valueChange', detail);
@@ -842,10 +927,14 @@ export class WarColorPicker extends WarElement {
           left: ${vertical ? 50 : this.color.a * 100}%;
           top: ${vertical ? this.color.a * 100 : 50}%;
         }
-        .overlay {
+        ${
+          this.modalLike
+            ? ''
+            : `.overlay {
           left: ${this.geometry.x}px;
           top: ${this.geometry.y}px;
           width: ${this.geometry.width}px;
+        }`
         }
         .vertical {
           grid-template-columns: ${this.position === 'start' ? `${tracks} minmax(0, 1fr)` : `minmax(0, 1fr) ${tracks}`};
@@ -854,11 +943,16 @@ export class WarColorPicker extends WarElement {
       ${this.displayMode === 'inline' ? nothing : this.renderTrigger()}
       ${
         this.displayMode === 'inline' || this.isOpen
-          ? html`<div
+          ? html`${this.modalLike ? html`<div class="backdrop" data-backdrop></div>` : nothing}<div
               id=${this.panelId}
-              class=${this.displayMode === 'inline' ? 'panel' : 'panel overlay'}
+              class=${this.displayMode === 'inline'
+                ? 'panel'
+                : `panel overlay ${this.displayMode}`}
               role=${this.displayMode === 'inline' ? 'group' : 'dialog'}
+              aria-modal=${this.modalLike ? 'true' : nothing}
+              data-commit-mode=${this.modalLike ? this.commitMode : nothing}
               aria-label="Color picker"
+              @keydown=${(event: KeyboardEvent) => this.trapFocus(event)}
             >
               <div class=${vertical ? 'layout vertical' : 'layout'}>
                 ${repeat(
@@ -867,6 +961,12 @@ export class WarColorPicker extends WarElement {
                   (p) => this.panel(p),
                 )}
               </div>
+              ${this.confirming
+                ? html`<div class="footer">
+                    <button type="button" data-action="cancel" @click=${() => this.requestOpen(false, 'escape')}>${this.cancelLabel}</button>
+                    <button type="button" data-action="apply" @click=${() => this.apply()}>${this.applyLabel}</button>
+                  </div>`
+                : nothing}
             </div>`
           : nothing
       }`;
@@ -927,7 +1027,12 @@ export class WarColorPicker extends WarElement {
             gradient.addColorStop(1, color({ ...this.color, a: 1 }));
           }
           ctx.fillStyle = gradient;
-        } else ctx.fillStyle = color(this.color);
+        } else
+          ctx.fillStyle = color(
+            kind === 'swatch' && this.confirming && this.baseline
+              ? this.baseline
+              : this.color,
+          );
         ctx.fillRect(0, 0, canvas.width, canvas.height);
       }
     }
