@@ -784,4 +784,87 @@ export const virtualScrollerSpecsA14: VirtualScrollerSpec[] = [
       );
     },
   ),
+  spec(
+    'VIRT-A14-F15',
+    'API reference generated from types',
+    'Entries come from the declaration text, filter instantly and flag gaps and wrong defaults.',
+    {},
+    async (h) => {
+      const declaration = `
+        /**
+         * The rows rendered beyond the viewport.
+         * @defaultValue 3
+         * @since 1.0.0
+         * @example overscan
+         */
+        overscan: number;
+        /**
+         * Scrolls a row into view.
+         * @since 1.0.0
+         * @example scroll-to-index
+         */
+        scrollToIndex(index: number): Promise<void>;
+        /**
+         * Called when the range changes.
+         * @example range
+         */
+        onRangeChange?: (range: unknown) => void;
+        /**
+         * The old way to set the buffer.
+         * @deprecated use overscan; removed in 2.0
+         * @defaultValue 4
+         */
+        buffer: number;
+        height: number;
+      `;
+      const entries = docs.extractWarApi(declaration);
+      h.check(
+        entries.map((e) => e.kind).join() === 'prop,method,event,prop',
+        'props, methods and events are told apart',
+      );
+      const overscan = entries.find((e) => e.name === 'overscan')!;
+      h.check(
+        overscan.defaultValue === '3' &&
+          overscan.since === '1.0.0' &&
+          overscan.examples[0] === 'overscan',
+        'the default, the version and the example link are read',
+      );
+      h.check(
+        entries
+          .find((e) => e.name === 'buffer')
+          ?.deprecated?.includes('2.0') === true,
+        'a deprecation keeps its replacement and removal version',
+      );
+      h.check(
+        docs.filterWarApi(entries, { kind: 'method' }).length === 1 &&
+          docs.filterWarApi(entries, { query: 'range' }).length === 1 &&
+          docs.filterWarApi(entries, { deprecated: false }).length === 3,
+        'the kind, search and deprecated filters work',
+      );
+      const gaps = docs.checkWarApi(entries);
+      h.check(
+        gaps.withoutExample.includes('buffer') &&
+          !gaps.withoutExample.includes('overscan'),
+        'the coverage report names props without a live example',
+      );
+      h.check(
+        !gaps.defaultMismatch.includes('overscan') &&
+          gaps.defaultMismatch.includes('buffer') === false,
+        'the documented overscan default equals the runtime default',
+      );
+      const wrong = docs.checkWarApi(
+        docs.extractWarApi(
+          '/**\n * The buffer.\n * @defaultValue 9\n */\noverscan: number;',
+        ),
+      );
+      h.check(
+        wrong.defaultMismatch[0] === 'overscan',
+        'a documented default that differs from the runtime is caught',
+      );
+      h.check(
+        h.s.overscan === Number(overscan.defaultValue),
+        'the element agrees',
+      );
+    },
+  ),
 ];
