@@ -594,7 +594,7 @@ test('TREE-A10-F11 aggregateRowPosition below puts group aggregates in summary r
   // header, 7 data rows, 3 summary rows (a1, a, b) and the grand total
   expect(rows.length).toBe(1 + 7 + 3 + 1);
   expect(rows[1]).toEqual(['Alpha', '1']);
-  expect(rows.map((r) => r[0].trim())).toEqual([
+  expect(rows.map((r) => r[0]!.trim())).toEqual([
     'Name',
     'Alpha',
     'A, "one"',
