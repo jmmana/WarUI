@@ -1,5 +1,5 @@
 import { html, nothing, type TemplateResult } from 'lit';
-import { registerDataViewFeatures } from './features.js';
+import { dataViewFeatures, registerDataViewFeatures } from './features.js';
 import type { WarDataViewEditing } from './edit.js';
 
 type Key = string | number;
@@ -119,9 +119,11 @@ export function renderDirty(
   host: DirtyHost,
   key: Key,
 ): TemplateResult | typeof nothing {
-  return baselines.get(host)?.has(key)
-    ? html`<span part="dirty-marker" data-dirty>modified</span>`
-    : nothing;
+  return html`${
+    baselines.get(host)?.has(key)
+      ? html`<span part="dirty-marker" data-dirty>modified</span>`
+      : nothing
+  }${dataViewFeatures.renderDeleteMark?.(host as never, key)}`;
 }
 
 registerDataViewFeatures({

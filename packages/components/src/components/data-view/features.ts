@@ -193,6 +193,14 @@ import type {
   trackChange,
 } from './editdirty.js';
 import type { addItem, isDraft, settleDraft } from './editcreate.js';
+import type {
+  deleteItems,
+  deleteKeydown,
+  isSoftDeleted,
+  renderDeleteDialog,
+  renderDeleteMark,
+  restoreDeleted,
+} from './editdelete.js';
 import type { applyTransaction } from './perfharness.js';
 import type {
   focusIndex,
@@ -355,6 +363,12 @@ export interface WarDataViewFeatureSet {
   addItem?: typeof addItem;
   isDraft?: typeof isDraft;
   settleDraft?: typeof settleDraft;
+  deleteItems?: typeof deleteItems;
+  deleteKeydown?: typeof deleteKeydown;
+  isSoftDeleted?: typeof isSoftDeleted;
+  renderDeleteDialog?: typeof renderDeleteDialog;
+  renderDeleteMark?: typeof renderDeleteMark;
+  restoreDeleted?: typeof restoreDeleted;
   getChanges?: typeof getChanges;
   isDirty?: typeof isDirty;
   renderDirty?: typeof renderDirty;

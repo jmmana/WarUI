@@ -346,6 +346,7 @@ export function editKeydown(
   event: KeyboardEvent,
   key: Key,
 ): boolean {
+  if (dataViewFeatures.deleteKeydown?.(host as never, event, key)) return true;
   const trigger = host.editing?.editTrigger ?? 'click';
   if (trigger === 'api' || event.isComposing) return false;
   if (event.key === 'F2' || (event.key === 'Enter' && trigger === 'key')) {
