@@ -629,4 +629,21 @@ describe('WarMonthYearPicker A04 — Panel Views and Drill Navigation', () => {
     expect(resumeEl.getView()).toBe('month');
     expect(resumeEl.viewYear).toBe(2029);
   });
+
+  it('MONT-A04-F25 Live Region Announcements for View Changes', async () => {
+    const el = await makeView({
+      viewYear: 2025,
+      announcementFormat: ({ view, label }) => `View ${view}: ${label}`,
+    });
+    await el.drillUp();
+    await el.updateComplete;
+    const liveRegion = el.shadowRoot?.querySelector('[aria-live="polite"]');
+    expect(liveRegion?.textContent?.trim()).toContain('View year:');
+
+    // Suppress announcements when announce="off"
+    el.announce = 'off';
+    await el.drillUp();
+    await el.updateComplete;
+    expect(liveRegion?.textContent?.trim()).not.toContain('View decade:');
+  });
 });
