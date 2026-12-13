@@ -679,4 +679,34 @@ describe('WarMonthYearPicker A05 — Navigation Controls', () => {
     expect(warnSpy).toHaveBeenCalled();
     warnSpy.mockRestore();
   });
+
+  it('MONT-A05-F23 Multi-panel synchronized navigation', async () => {
+    const el = await makeNav({
+      viewYear: 2025,
+      panels: 2,
+      panelStep: 'one',
+      maxDate: '2027-12',
+    });
+    const panels = el.shadowRoot?.querySelectorAll<HTMLElement>('.myp-panel') ?? [];
+    expect(panels.length).toBe(2);
+    expect(panels[0]?.dataset.year).toBe('2025');
+    expect(panels[1]?.dataset.year).toBe('2026');
+
+    // panelStep='one' shifts both panels by 1 year -> 2026 & 2027
+    pickerNavButton(el, 'next')?.click();
+    await el.updateComplete;
+    const afterOne = el.shadowRoot?.querySelectorAll<HTMLElement>('.myp-panel') ?? [];
+    expect(afterOne[0]?.dataset.year).toBe('2026');
+    expect(afterOne[1]?.dataset.year).toBe('2027');
+    // Outermost panel hit maxDate (2027) -> Next disabled
+    expect(pickerNavButton(el, 'next')?.disabled).toBe(true);
+
+    // panelStep='all' shifts by panel count (2 years)
+    el.maxDate = null;
+    el.panelStep = 'all';
+    await el.updateComplete;
+    pickerNavButton(el, 'next')?.click();
+    await el.updateComplete;
+    expect(el.viewYear).toBe(2028);
+  });
 });
