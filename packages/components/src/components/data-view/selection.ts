@@ -1,3 +1,4 @@
+import { html, nothing, type TemplateResult } from 'lit';
 import { registerDataViewFeatures } from './features.js';
 
 type Key = string | number;
@@ -199,7 +200,35 @@ export function syncSelection(host: SelectionHost): void {
   }
 }
 
+/** Sets the range anchor programmatically. */
+export function setAnchorKey(host: object, key: Key | undefined): void {
+  if (key === undefined) anchors.delete(host);
+  else anchors.set(host, key);
+}
+
+/** Checkbox control of an item; clicking it toggles, shift extends a range. */
+export function renderSelectionCheckbox(
+  host: SelectionHost,
+  key: Key,
+  label = 'Select item',
+): TemplateResult | typeof nothing {
+  if (normalizeMode(host.selectionMode) !== 'checkbox') return nothing;
+  return html`<input
+    type="checkbox"
+    part="selection-checkbox"
+    aria-label=${label}
+    .checked=${host.selectedKeys.includes(key)}
+    @click=${(event: MouseEvent) => {
+      event.stopPropagation();
+      applySelection(host, key, event, 'checkbox');
+    }}
+  />`;
+}
+
 registerDataViewFeatures({
+  anchorKeyOf,
+  setAnchorKey,
+  renderSelectionCheckbox,
   syncSelection,
   applySelection,
   reconcileSelectionMode,

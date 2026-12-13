@@ -5285,6 +5285,12 @@ export class WarDataView extends WarElement {
   ): boolean {
     return F.applySelection?.(this as never, key, event, source) ?? false;
   }
+  get anchorKey(): WarDataViewKey | undefined {
+    return F.anchorKeyOf?.(this as never);
+  }
+  set anchorKey(key: WarDataViewKey | undefined) {
+    F.setAnchorKey?.(this as never, key);
+  }
   focusIndex(index: number): Promise<void> {
     return F.focusIndex?.(this as never, index) ?? Promise.resolve();
   }

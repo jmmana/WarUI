@@ -106,6 +106,8 @@ import type {
   applySelection,
   commitSelection,
   reconcileSelectionMode,
+  renderSelectionCheckbox,
+  setAnchorKey,
   syncSelection,
 } from './selection.js';
 import type { applyTransaction } from './perfharness.js';
@@ -265,6 +267,9 @@ export interface WarDataViewFeatureSet {
   syncCursor?: typeof syncCursor;
   applySelection?: typeof applySelection;
   syncSelection?: typeof syncSelection;
+  setAnchorKey?: typeof setAnchorKey;
+  renderSelectionCheckbox?: typeof renderSelectionCheckbox;
+  anchorKeyOf?: (host: object) => string | number | undefined;
   commitSelection?: typeof commitSelection;
   reconcileSelectionMode?: typeof reconcileSelectionMode;
   applyTransaction?: typeof applyTransaction;

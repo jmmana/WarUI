@@ -1743,3 +1743,94 @@ describe('WarDataView DATA-A07 single selection rules', () => {
     expect(element.selectedKeys).toEqual([3]);
   });
 });
+
+describe('WarDataView DATA-A07 multiple selection gestures', () => {
+  async function multi(count = 60, options = {}): Promise<WarDataView> {
+    const element = view();
+    element.data = Array.from({ length: count }, (_, id) => ({ id }));
+    element.selectionMode = 'multiple';
+    element.selectionOptions = options;
+    await mount(element);
+    return element;
+  }
+
+  it('DATA-A07-F03 plain click replaces, ctrl and meta toggle, and a resolver can remap modifiers', async () => {
+    const element = await multi();
+    element.applySelection(1);
+    element.applySelection(2);
+    expect(element.selectedKeys).toEqual([2]);
+    element.applySelection(5, { ctrlKey: true });
+    element.applySelection(7, { metaKey: true });
+    expect(element.selectedKeys).toEqual([2, 5, 7]);
+    element.applySelection(5, { ctrlKey: true });
+    expect(element.selectedKeys).toEqual([2, 7]);
+    const toggling = await multi(10, { selectionBehavior: 'toggle' });
+    toggling.applySelection(1);
+    toggling.applySelection(2);
+    expect(toggling.selectedKeys).toEqual([1, 2]);
+    const remapped = await multi(10, {
+      modifierKeyResolver: (e: { altKey?: boolean }) => ({
+        toggle: Boolean(e.altKey),
+        range: false,
+      }),
+    });
+    remapped.applySelection(1);
+    remapped.applySelection(3, { altKey: true } as never);
+    expect(remapped.selectedKeys).toEqual([1, 3]);
+  });
+
+  it('DATA-A07-F04 shift selects 36 items from the anchor, re-anchors on the same start and unions with ctrl', async () => {
+    const element = await multi();
+    element.applySelection(10);
+    element.applySelection(45, { shiftKey: true });
+    expect(element.selectedKeys).toHaveLength(36);
+    expect(element.anchorKey).toBe(10);
+    element.applySelection(20, { shiftKey: true });
+    expect(element.selectedKeys).toEqual(
+      Array.from({ length: 11 }, (_, i) => 10 + i),
+    );
+    element.applySelection(50, { ctrlKey: true });
+    element.applySelection(55, { ctrlKey: true, shiftKey: true });
+    expect(element.selectedKeys).toContain(10);
+    expect(element.selectedKeys).toContain(55);
+    expect(element.selectedKeys).toHaveLength(11 + 6);
+    element.anchorKey = 0;
+    element.applySelection(3, { shiftKey: true });
+    expect(element.selectedKeys).toEqual([0, 1, 2, 3]);
+    const { rangeKeys } = await import('./selection.js');
+    expect(rangeKeys([1, 2, 3], 3, 1)).toEqual([1, 2, 3]);
+    expect(rangeKeys([1, 2, 3], 9, 1)).toEqual([1]);
+  });
+
+  it('DATA-A07-F05 renders a checkbox per item that toggles without a modifier and extends with shift', async () => {
+    const { dataViewFeatures } = await import('./features.js');
+    const element = await multi(10);
+    element.selectionMode = 'checkbox';
+    await element.updateComplete;
+    const host = document.createElement('div');
+    const { render } = await import('lit');
+    render(
+      dataViewFeatures.renderSelectionCheckbox!(element as never, 3) as never,
+      host,
+    );
+    const box = host.querySelector('input')!;
+    expect(box.getAttribute('aria-label')).toBe('Select item');
+    box.click();
+    expect(element.selectedKeys).toEqual([3]);
+    box.click();
+    expect(element.selectedKeys).toEqual([]);
+    element.applySelection(2, {}, 'checkbox');
+    element.applySelection(5, { shiftKey: true }, 'checkbox');
+    expect(element.selectedKeys).toEqual([2, 3, 4, 5]);
+    expect(element.applySelection(7, {}, 'pointer')).toBe(false);
+    element.selectionOptions = { clickSelectsInCheckboxMode: true };
+    expect(element.applySelection(7, {}, 'pointer')).toBe(true);
+    element.selectionMode = 'single';
+    const none = document.createElement('div');
+    render(
+      dataViewFeatures.renderSelectionCheckbox!(element as never, 1) as never,
+      none,
+    );
+    expect(none.querySelector('input')).toBeNull();
+  });
+});
