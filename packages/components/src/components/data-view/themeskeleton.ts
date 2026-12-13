@@ -1,6 +1,6 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import { ref } from 'lit/directives/ref.js';
-import { layerCss } from './themelayers.js';
+import { installStyle, layerCss } from './themelayers.js';
 import { registerDataViewFeatures } from './features.js';
 import type { WarDataViewTheme } from './themetokens.js';
 
@@ -25,13 +25,7 @@ export function defaultSkeleton(
 ): ((index: number) => TemplateResult | typeof nothing) | undefined {
   const appearance = host.theme?.loadingAppearance;
   if (!appearance || appearance === 'overlay') return undefined;
-  const root = host.shadowRoot;
-  if (root && !root.querySelector('style[data-war-skeleton]')) {
-    const style = document.createElement('style');
-    style.setAttribute('data-war-skeleton', '');
-    style.textContent = layerCss(host, 'states', SKELETON_CSS);
-    root.append(style);
-  }
+  installStyle(host, 'data-war-skeleton', 'states', SKELETON_CSS);
   host.toggleAttribute('data-war-shimmer', !!host.theme?.skeletonShimmer);
   if (appearance === 'none') return () => nothing;
   const widths = host.shownColumns().map((column) => column.width ?? '1fr');

@@ -223,7 +223,12 @@ import type { defaultSkeleton } from './themeskeleton.js';
 import type { resolveMotion, syncMotion2 } from './thememotion.js';
 import type { partReference, syncParts } from './themeparts.js';
 import type { refreshStyles, syncConditional } from './themeconditional.js';
-import type { auditLayers, layerCss } from './themelayers.js';
+import type {
+  adoptStyles,
+  auditLayers,
+  installStyle,
+  layerCss,
+} from './themelayers.js';
 import type {
   getCellProps,
   getHeaderProps,
@@ -521,6 +526,8 @@ export interface WarDataViewFeatureSet {
   syncConditional?: typeof syncConditional;
   refreshStyles?: typeof refreshStyles;
   auditLayers?: typeof auditLayers;
+  installStyle?: typeof installStyle;
+  adoptStyles?: typeof adoptStyles;
   layerCss?: typeof layerCss;
   syncUnstyled?: typeof syncUnstyled;
   getRowProps?: typeof getRowProps;

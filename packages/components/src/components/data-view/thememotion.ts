@@ -1,4 +1,4 @@
-import { layerCss } from './themelayers.js';
+import { installStyle, layerCss } from './themelayers.js';
 import { registerDataViewFeatures } from './features.js';
 import type { WarDataViewTheme } from './themetokens.js';
 
@@ -38,12 +38,7 @@ export function syncMotion2(host: MotionHost): void {
   const theme = host.theme;
   const root = host.shadowRoot;
   if (!theme || !root) return;
-  if (!root.querySelector('style[data-war-motion-sheet]')) {
-    const style = document.createElement('style');
-    style.setAttribute('data-war-motion-sheet', '');
-    style.textContent = layerCss(host, 'motion', MOTION_CSS);
-    root.append(style);
-  }
+  installStyle(host, 'data-war-motion-sheet', 'motion', MOTION_CSS);
   host.setAttribute('data-war-motion', resolveMotion(host));
   if (theme.easing)
     host.style.setProperty(

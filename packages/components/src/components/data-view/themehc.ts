@@ -1,4 +1,4 @@
-import { layerCss } from './themelayers.js';
+import { installStyle, layerCss } from './themelayers.js';
 import { registerDataViewFeatures } from './features.js';
 
 interface HcHost extends HTMLElement {
@@ -28,12 +28,7 @@ export const HC_CSS = [
   .join('');
 
 export function syncHighContrast(host: HcHost): void {
-  const root = host.shadowRoot;
-  if (!root || root.querySelector('style[data-war-hc]')) return;
-  const style = document.createElement('style');
-  style.setAttribute('data-war-hc', '');
-  style.textContent = layerCss(host, 'theme', HC_CSS);
-  root.append(style);
+  installStyle(host, 'data-war-hc', 'theme', HC_CSS);
 }
 
 function luminance(hex: string): number {

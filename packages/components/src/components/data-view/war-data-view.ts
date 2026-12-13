@@ -5422,6 +5422,9 @@ export class WarDataView extends WarElement {
   focusItem(key: WarDataViewKey): boolean {
     return F.focusItem?.(this, key) ?? false;
   }
+  adoptStyles(target: ShadowRoot): number {
+    return F.adoptStyles?.(this, target) ?? 0;
+  }
   mountOverlay(overlay: HTMLElement): HTMLElement {
     return F.portalTarget?.(this, overlay) ?? overlay;
   }

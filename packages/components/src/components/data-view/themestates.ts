@@ -1,4 +1,4 @@
-import { layerCss } from './themelayers.js';
+import { installStyle, layerCss } from './themelayers.js';
 import { registerDataViewFeatures } from './features.js';
 import type { WarDataViewTheme } from './themetokens.js';
 
@@ -94,12 +94,7 @@ export function syncStates(host: StateHost): void {
   const theme = host.theme;
   const root = host.shadowRoot;
   if (!theme || !root) return;
-  if (!root.querySelector('style[data-war-states]')) {
-    const style = document.createElement('style');
-    style.setAttribute('data-war-states', '');
-    style.textContent = layerCss(host, 'states', STATES_CSS);
-    root.append(style);
-  }
+  installStyle(host, 'data-war-states', 'states', STATES_CSS);
   bind(host, root);
   const set = (name: string, value: string | undefined): void => {
     if (value) host.setAttribute(name, value);

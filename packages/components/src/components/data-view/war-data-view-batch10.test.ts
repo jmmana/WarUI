@@ -482,3 +482,44 @@ describe('WarDataView DATA-A11 scopes', () => {
     expect(tokens).toBeTruthy();
   });
 });
+
+describe('WarDataView DATA-A11 csp', () => {
+  it('DATA-A11-F19 installs styles by strategy and adopts them elsewhere', async () => {
+    const styled = await make({
+      theme: { hoverMode: 'row', styleNonce: 'n1' },
+    });
+    expect(
+      (
+        styled.shadowRoot!.querySelector(
+          'style[data-war-states]',
+        ) as HTMLStyleElement
+      ).nonce,
+    ).toBe('n1');
+    const constructable = await make({
+      theme: { hoverMode: 'row', styleStrategy: 'constructable' },
+    });
+    expect(
+      constructable.shadowRoot!.querySelector('style[data-war-states]'),
+    ).toBeNull();
+    expect(constructable.shadowRoot!.adoptedStyleSheets.length).toBeGreaterThan(
+      0,
+    );
+    expect(constructable.auditLayers().unlayered).toBe(0);
+    const none = await make({
+      theme: { hoverMode: 'row', styleStrategy: 'none' },
+    });
+    expect(none.shadowRoot!.querySelector('style[data-war-states]')).toBeNull();
+    const target = document.createElement('div').attachShadow({ mode: 'open' });
+    expect(styled.adoptStyles(target)).toBeGreaterThan(0);
+    const link = await make({
+      theme: {
+        hoverMode: 'row',
+        styleStrategy: 'link',
+        stylesheetHref: '/war.css',
+      },
+    });
+    expect(
+      link.shadowRoot!.querySelectorAll('link[data-war-link]'),
+    ).toHaveLength(1);
+  });
+});

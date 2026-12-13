@@ -1,4 +1,4 @@
-import { layerCss } from './themelayers.js';
+import { installStyle, layerCss } from './themelayers.js';
 import { hasTheme, themeToCss } from './themedefine.js';
 import { dataViewFeatures, registerDataViewFeatures } from './features.js';
 import type { WarDataViewTheme } from './themetokens.js';
@@ -72,12 +72,7 @@ export function syncTheme(host: ThemeHost): void {
     const layered = layerCss(host, 'theme', css);
     if (custom.textContent !== layered) custom.textContent = layered;
   }
-  if (root && !root.querySelector('style[data-war-theme-sheet]')) {
-    const style = document.createElement('style');
-    style.setAttribute('data-war-theme-sheet', '');
-    style.textContent = layerCss(host, 'theme', THEME_CSS);
-    root.append(style);
-  }
+  installStyle(host, 'data-war-theme-sheet', 'theme', THEME_CSS);
   if (mode === 'auto' && !listeners.has(host)) {
     const query = media();
     const onChange = (): void => syncTheme(host);

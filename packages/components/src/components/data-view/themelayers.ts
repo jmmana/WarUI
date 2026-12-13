@@ -24,25 +24,88 @@ export function layerCss(host: LayerHost, layer: string, css: string): string {
   return `@layer ${order};@layer ${name}.${layer}{${css}}`;
 }
 
+const built = new WeakMap<HTMLElement, Map<string, string>>();
+
 /** Stylesheet audit: styles outside a layer and !important declarations. */
 export function auditLayers(host: LayerHost): {
   styles: number;
   unlayered: number;
   important: number;
 } {
-  const sheets = [
-    ...(host.shadowRoot?.querySelectorAll(
-      'style[data-war-theme-sheet],style[data-war-hc],style[data-war-states],style[data-war-skeleton],style[data-war-motion-sheet],style[data-war-part-styles]',
-    ) ?? []),
-  ];
+  const texts = [...(built.get(host)?.values() ?? [])];
+  for (const sheet of host.shadowRoot?.querySelectorAll(
+    'style[data-war-theme-custom],style[data-war-part-styles]',
+  ) ?? [])
+    texts.push(sheet.textContent ?? '');
   let unlayered = 0;
   let important = 0;
-  for (const sheet of sheets) {
-    const text = sheet.textContent ?? '';
+  for (const text of texts) {
     if (!/@layer\s+[\w.-]+\s*\{/.test(text)) unlayered++;
     important += (text.match(/!important/g) ?? []).length;
   }
-  return { styles: sheets.length, unlayered, important };
+  return { styles: texts.length, unlayered, important };
 }
 
-registerDataViewFeatures({ layerCss, auditLayers });
+const installed = new WeakMap<HTMLElement, Set<string>>();
+
+/** Installs a built-in sheet by the configured strategy: style (nonce), constructable, link or none. */
+export function installStyle(
+  host: LayerHost,
+  attr: string,
+  layer: string,
+  css: string,
+): void {
+  const root = host.shadowRoot;
+  if (!root) return;
+  const done = installed.get(host) ?? new Set<string>();
+  installed.set(host, done);
+  const text = layerCss(host, layer, css);
+  const book = built.get(host) ?? new Map<string, string>();
+  built.set(host, book);
+  book.set(attr, text);
+  const strategy = host.theme?.styleStrategy ?? 'style';
+  if (strategy === 'none' || done.has(attr)) return;
+  const adopted = root as ShadowRoot & { adoptedStyleSheets?: CSSStyleSheet[] };
+  if (strategy === 'constructable' && adopted.adoptedStyleSheets) {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(text);
+    adopted.adoptedStyleSheets = [...adopted.adoptedStyleSheets, sheet];
+    done.add(attr);
+    return;
+  }
+  if (strategy === 'link' && host.theme?.stylesheetHref) {
+    if (!root.querySelector('link[data-war-link]')) {
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = host.theme.stylesheetHref;
+      link.setAttribute('data-war-link', '');
+      if (host.theme.styleNonce) link.nonce = host.theme.styleNonce;
+      root.append(link);
+    }
+    done.add(attr);
+    return;
+  }
+  const style = document.createElement('style');
+  style.setAttribute(attr, '');
+  if (host.theme?.styleNonce) style.nonce = host.theme.styleNonce;
+  style.textContent = text;
+  root.append(style);
+  done.add(attr);
+}
+
+/** Adopts every built-in sheet of the host into another shadow root. */
+export function adoptStyles(host: LayerHost, target: ShadowRoot): number {
+  const sheets = [...(built.get(host)?.values() ?? [])].map((text) => {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(text);
+    return sheet;
+  });
+  const adopted = target as ShadowRoot & {
+    adoptedStyleSheets?: CSSStyleSheet[];
+  };
+  if (adopted.adoptedStyleSheets)
+    adopted.adoptedStyleSheets = [...adopted.adoptedStyleSheets, ...sheets];
+  return sheets.length;
+}
+
+registerDataViewFeatures({ layerCss, auditLayers, installStyle, adoptStyles });

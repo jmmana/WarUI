@@ -79,6 +79,12 @@ export interface WarDataViewTheme {
   portalContainer?: HTMLElement;
   /** Take the theme of the nearest themed ancestor when no mode is set. */
   inheritTheme?: boolean;
+  /** CSP nonce for injected style and link elements. */
+  styleNonce?: string;
+  /** How built-in CSS is installed: style element, constructable sheet, link or none. */
+  styleStrategy?: 'style' | 'constructable' | 'link' | 'none';
+  /** Stylesheet URL for the link strategy. */
+  stylesheetHref?: string;
   osScheme?: 'light' | 'dark';
 }
 
