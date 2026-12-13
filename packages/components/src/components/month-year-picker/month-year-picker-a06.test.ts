@@ -196,4 +196,37 @@ describe('WarMonthYearPicker A06 — Constraints and Disabled Values', () => {
     expect(warnSpy).toHaveBeenCalled();
     warnSpy.mockRestore();
   });
+
+  it('MONT-A06-F07 isMonthDisabled callback', async () => {
+    const calledMonths: number[] = [];
+    const el = await makeConstrained({
+      inline: true,
+      viewYear: 2025,
+      min: '2025-02',
+      isMonthDisabled: ({ month }, ctx) => {
+        calledMonths.push(month);
+        if (month % 2 === 1) {
+          return { disabled: true, reason: `Odd month locked (${ctx.min})` };
+        }
+        return false;
+      },
+    });
+    // Jan (month 1) is short-circuited by min='2025-02', so callback is NOT invoked for month 1
+    expect(calledMonths).not.toContain(1);
+    // Mar (index 2) disabled with custom reason
+    expect(pickerCells(el)[2]?.getAttribute('aria-disabled')).toBe('true');
+    expect(el.getPeriodState('2025-03').winningReason).toBe('Odd month locked (2025-02)');
+    // Apr (index 3) enabled
+    expect(pickerCells(el)[3]?.getAttribute('aria-disabled')).toBe('false');
+
+    // Throwing callback is caught, logged, and cell treated as enabled
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    el.isMonthDisabled = () => {
+      throw new Error('cb boom');
+    };
+    await el.updateComplete;
+    expect(pickerCells(el)[2]?.getAttribute('aria-disabled')).toBe('false');
+    expect(errSpy).toHaveBeenCalled();
+    errSpy.mockRestore();
+  });
 });
