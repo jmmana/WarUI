@@ -441,10 +441,33 @@ export interface WarDataViewHighlight {
   className?: string;
 }
 
+export interface WarDataViewSortContext {
+  field: string;
+  direction: 'asc' | 'desc';
+  locale?: string;
+}
+export type WarDataViewComparator = (
+  a: unknown,
+  b: unknown,
+  context: WarDataViewSortContext,
+) => number;
+export interface WarDataViewCollation {
+  locale?: string;
+  sensitivity?: 'base' | 'accent' | 'case' | 'variant';
+  numeric?: boolean;
+  caseFirst?: 'upper' | 'lower' | 'false';
+  ignorePunctuation?: boolean;
+}
 export interface WarDataViewSortOption {
   field: string;
   label?: string;
   defaultDirection?: 'asc' | 'desc';
+  /** Comparator function, or the name of one registered with registerComparator(). Wins over sortValue. */
+  comparator?: WarDataViewComparator | string;
+  /** Derives the value compared with the default comparison. */
+  sortValue?: (item: WarDataViewItem) => unknown;
+  /** Per-field collation; overrides the element collation. */
+  collation?: WarDataViewCollation;
 }
 export interface WarDataViewSortChange {
   sort: WarDataViewSortDescriptor[];

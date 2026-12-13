@@ -67,6 +67,8 @@ import type {
   WarDataViewSlots,
   WarDataViewEmptyContext,
   WarDataViewSortChange,
+  WarDataViewCollation,
+  WarDataViewComparator,
   WarDataViewSortOption,
   WarDataViewFormatHelpers,
   WarDataViewSelectionMode,
@@ -208,6 +210,8 @@ export class WarDataView extends WarElement {
     sortDropdownLabel: { type: String, attribute: 'sort-dropdown-label' },
     showUnsorted: { type: Boolean, attribute: 'show-unsorted' },
     multiSort: { type: Boolean, attribute: 'multi-sort' },
+    comparators: { attribute: false },
+    collation: { attribute: false },
     maxSortLevels: { type: Number, attribute: 'max-sort-levels' },
     showSortDirection: { type: Boolean, attribute: 'show-sort-direction' },
     sortMenuOpen: { state: true },
@@ -395,6 +399,10 @@ export class WarDataView extends WarElement {
   declare showUnsorted: boolean;
   /** Lets the sort panel stack several levels. */
   declare multiSort: boolean;
+  /** Named comparators that sortOptions[].comparator can reference. */
+  declare comparators: Record<string, WarDataViewComparator>;
+  /** Collation for string sorting (Intl.Collator options). */
+  declare collation: WarDataViewCollation | undefined;
   /** Most levels the sort panel accepts when multiSort is on. */
   declare maxSortLevels: number;
   declare showSortDirection: boolean;
@@ -643,6 +651,8 @@ export class WarDataView extends WarElement {
     this.sortDropdownLabel = 'Sort';
     this.showUnsorted = true;
     this.multiSort = false;
+    this.comparators = {};
+    this.collation = undefined;
     this.maxSortLevels = 3;
     this.showSortDirection = true;
     this.sortMenuOpen = false;
@@ -961,6 +971,64 @@ export class WarDataView extends WarElement {
   /** Sort state shown in the dropdown. */
   getSort(): WarDataViewSortDescriptor[] {
     return this.sortDescriptors.map((entry) => ({ ...entry }));
+  }
+  registerComparator(name: string, comparator: WarDataViewComparator): void {
+    this.comparators = { ...this.comparators, [name]: comparator };
+  }
+  private collators = new Map<string, Intl.Collator | null>();
+  private collatorFor(
+    option: WarDataViewCollation | undefined,
+  ): Intl.Collator | undefined {
+    const merged = { ...this.collation, ...option };
+    if (!Object.keys(merged).length) return undefined;
+    const id = JSON.stringify(merged);
+    let collator = this.collators.get(id);
+    if (collator === undefined) {
+      try {
+        const { locale, ...rest } = merged;
+        collator = new Intl.Collator(locale, rest);
+        if (locale && Intl.Collator.supportedLocalesOf(locale).length === 0)
+          console.warn(`WarDataView: collation locale "${locale}" unsupported`);
+      } catch {
+        console.warn('WarDataView: invalid collation options');
+        collator = null;
+      }
+      this.collators.set(id, collator);
+    }
+    return collator ?? undefined;
+  }
+  /** Compares two items ascending for one sort level; nulls are handled by the caller. */
+  private compareField(
+    field: string,
+    direction: 'asc' | 'desc',
+    a: WarDataViewItem,
+    b: WarDataViewItem,
+  ): number {
+    const option = this.sortOptions.find((o) => o.field === field);
+    const custom =
+      typeof option?.comparator === 'string'
+        ? this.comparators[option.comparator]
+        : option?.comparator;
+    const locale = this.collation?.locale ?? option?.collation?.locale;
+    const x = option?.sortValue && !custom ? option.sortValue(a) : a[field];
+    const y = option?.sortValue && !custom ? option.sortValue(b) : b[field];
+    if (custom) {
+      try {
+        const result = custom(a[field], b[field], { field, direction, locale });
+        if (typeof result === 'number' && !Number.isNaN(result)) return result;
+        console.warn('WarDataView: comparator returned a non-number');
+        return 0;
+      } catch (error) {
+        console.error('WarDataView: comparator failed', error);
+      }
+    }
+    if (typeof x === 'number' && typeof y === 'number') return x - y;
+    if (typeof x === 'number') return -1;
+    if (typeof y === 'number') return 1;
+    const collator = this.collatorFor(option?.collation);
+    return collator
+      ? collator.compare(display(x), display(y))
+      : display(x).localeCompare(display(y));
   }
   /** Sets (or with null clears) the sort; fires onSortChange once per change. */
   setSort(
@@ -1799,22 +1867,16 @@ export class WarDataView extends WarElement {
     if (this.sortDescriptors.length && !this.remoteOperations.sort)
       entries.sort((a, b) => {
         for (const { field, direction } of this.sortDescriptors) {
-          const x = a[1][field];
-          const y = b[1][field];
+          const option = this.sortOptions.find((o) => o.field === field);
+          const x = option?.sortValue ? option.sortValue(a[1]) : a[1][field];
+          const y = option?.sortValue ? option.sortValue(b[1]) : b[1][field];
           const missingX = x === null || x === undefined;
           const missingY = y === null || y === undefined;
           if (missingX || missingY) {
             if (missingX && missingY) continue;
             return missingX ? 1 : -1;
           }
-          const order =
-            typeof x === 'number' && typeof y === 'number'
-              ? x - y
-              : typeof x === 'number'
-                ? -1
-                : typeof y === 'number'
-                  ? 1
-                  : display(x).localeCompare(display(y));
+          const order = this.compareField(field, direction, a[1], b[1]);
           if (order) return direction === 'desc' ? -order : order;
         }
         return 0;

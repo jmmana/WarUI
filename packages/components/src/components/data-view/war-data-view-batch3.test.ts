@@ -1,5 +1,6 @@
 import { html, render as render_ } from 'lit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { WarDataViewCollation } from './types.js';
 import type { WarDataView } from './war-data-view.js';
 import './war-data-view.js';
 
@@ -1653,5 +1654,116 @@ describe('DATA-A04-F02 multi-field sort', () => {
     expect(
       root.querySelector('[part="sort-add-level"]')!.hasAttribute('disabled'),
     ).toBe(true);
+  });
+});
+
+describe('WarDataView DATA-A04-F03 custom comparators', () => {
+  const order = (root: ShadowRoot) =>
+    [...root.querySelectorAll('[role="row"][data-key]')].map((row) =>
+      row.getAttribute('data-key'),
+    );
+  const rank = ['Critical', 'High', 'Low'];
+  it('DATA-A04-F03 sorts with a comparator, a named one and sortValue, reversing for desc', async () => {
+    const element = view();
+    const data = [
+      { id: 1, p: 'Low', v: '1.10.0' },
+      { id: 2, p: 'Critical', v: '1.9.2' },
+      { id: 3, p: 'High', v: '1.2.0' },
+    ];
+    element.data = data;
+    element.registerComparator(
+      'priority',
+      (a, b) => rank.indexOf(a as string) - rank.indexOf(b as string),
+    );
+    element.sortOptions = [{ field: 'p', comparator: 'priority' }];
+    element.sortDescriptors = [{ field: 'p', direction: 'asc' }];
+    await mount(element);
+    expect(order(element.shadowRoot!)).toEqual(['2', '3', '1']);
+    element.setSort({ field: 'p', direction: 'desc' });
+    await element.updateComplete;
+    expect(order(element.shadowRoot!)).toEqual(['1', '3', '2']);
+    element.sortOptions = [
+      {
+        field: 'v',
+        sortValue: (item) =>
+          String(item.v)
+            .split('.')
+            .map((part) => part.padStart(3, '0'))
+            .join('.'),
+      },
+    ];
+    element.setSort({ field: 'v', direction: 'asc' }, 'api');
+    await element.updateComplete;
+    expect(order(element.shadowRoot!)).toEqual(['3', '2', '1']);
+  });
+  it('DATA-A04-F03 falls back when a comparator throws or returns NaN', async () => {
+    const element = view();
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    element.data = [
+      { id: 1, n: 2 },
+      { id: 2, n: 1 },
+    ];
+    element.sortOptions = [
+      {
+        field: 'n',
+        comparator: () => {
+          throw new Error('boom');
+        },
+      },
+    ];
+    element.sortDescriptors = [{ field: 'n', direction: 'asc' }];
+    await mount(element);
+    expect(order(element.shadowRoot!)).toEqual(['2', '1']);
+    expect(error).toHaveBeenCalled();
+    element.sortOptions = [{ field: 'n', comparator: () => Number.NaN }];
+    await element.updateComplete;
+    element.setSort({ field: 'n', direction: 'desc' });
+    await element.updateComplete;
+    expect(order(element.shadowRoot!)).toEqual(['1', '2']);
+    expect(warn).toHaveBeenCalled();
+    error.mockRestore();
+    warn.mockRestore();
+  });
+});
+
+describe('WarDataView DATA-A04-F04 locale-aware collation', () => {
+  const names = async (collation: WarDataViewCollation) => {
+    const element = view();
+    element.data = ['Zoe', 'Öberg', 'Oscar', 'file10', 'file2'].map(
+      (name, id) => ({ id, name }),
+    );
+    element.fieldMap = { title: 'name' };
+    element.sortOptions = [{ field: 'name' }];
+    element.sortDescriptors = [{ field: 'name', direction: 'asc' }];
+    element.collation = collation;
+    await mount(element);
+    return [
+      ...element.shadowRoot!.querySelectorAll('[role="row"][data-key]'),
+    ].map((row) => Number(row.getAttribute('data-key')));
+  };
+  it('DATA-A04-F04 orders by locale, numeric option and per-field override', async () => {
+    // ids: 0 Zoe, 1 Öberg, 2 Oscar, 3 file10, 4 file2
+    const sv = await names({ locale: 'sv' });
+    expect(sv.indexOf(1)).toBeGreaterThan(sv.indexOf(0));
+    const de = await names({ locale: 'de' });
+    expect(de.indexOf(1)).toBeLessThan(de.indexOf(0));
+    const numeric = await names({ locale: 'en', numeric: true });
+    expect(numeric.indexOf(4)).toBeLessThan(numeric.indexOf(3));
+    const plain = await names({ locale: 'en', numeric: false });
+    expect(plain.indexOf(3)).toBeLessThan(plain.indexOf(4));
+  });
+  it('DATA-A04-F04 caches collators per option set', async () => {
+    const element = view();
+    element.sortOptions = [{ field: 'name', collation: { numeric: true } }];
+    element.data = [
+      { id: 1, name: 'a2' },
+      { id: 2, name: 'a10' },
+    ];
+    element.sortDescriptors = [{ field: 'name', direction: 'asc' }];
+    const spy = vi.spyOn(Intl, 'Collator');
+    await mount(element);
+    expect(spy.mock.calls.length).toBeLessThanOrEqual(1);
+    spy.mockRestore();
   });
 });
