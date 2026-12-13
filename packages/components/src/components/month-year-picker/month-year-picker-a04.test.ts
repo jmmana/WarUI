@@ -172,4 +172,30 @@ describe('WarMonthYearPicker A04 — Panel Views and Drill Navigation', () => {
       el.shadowRoot?.querySelector('.myp-header-title')?.getAttribute('aria-disabled'),
     ).toBe('true');
   });
+
+  it('MONT-A04-F07 Configurable Start View', async () => {
+    // Clamps startView outside deepestView..topmostView
+    const clamped = await makeView({
+      startView: 'century',
+      deepestView: 'month',
+      topmostView: 'year',
+    });
+    expect(clamped.getView()).toBe('year');
+
+    // Reopens in startView containing current value
+    const el = await makeView({
+      startView: 'year',
+      defaultValue: '2031-05',
+      open: false,
+    });
+    el.show();
+    await el.updateComplete;
+    expect(el.getView()).toBe('year');
+    expect(el.viewYear).toBe(2031);
+    await el.drillDown(2031);
+    el.hide();
+    el.show();
+    await el.updateComplete;
+    expect(el.getView()).toBe('year');
+  });
 });
