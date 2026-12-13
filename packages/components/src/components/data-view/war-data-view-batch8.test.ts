@@ -1052,3 +1052,50 @@ describe('WarDataView DATA-A09 position semantics', () => {
     );
   });
 });
+
+describe('WarDataView DATA-A09 reduced motion', () => {
+  it('DATA-A09-F18 always reduces and never does not', async () => {
+    const always = await make({
+      layout: 'list',
+      a11y: { label: 'S', warnings: false, reducedMotion: 'always' },
+    });
+    expect(always.hasAttribute('data-reduced-motion')).toBe(true);
+    expect(q(always, 'style[data-war-motion]')!.textContent).toContain(
+      'scroll-behavior',
+    );
+    const { scrollBehaviorFor } = await import('./a11ymotion.js');
+    expect(scrollBehaviorFor(always as any)).toBe('auto');
+    vi.spyOn(console, 'info').mockImplementation(() => {});
+    const never = await make({
+      layout: 'list',
+      a11y: { label: 'S', warnings: false, reducedMotion: 'never' },
+    });
+    expect(never.hasAttribute('data-reduced-motion')).toBe(false);
+    expect(scrollBehaviorFor(never as any)).toBe('smooth');
+  });
+  it('DATA-A09-F18 follows the media query for system', async () => {
+    vi.stubGlobal('matchMedia', () => ({
+      matches: true,
+      addEventListener() {},
+    }));
+    const element = await make({
+      layout: 'list',
+      a11y: { label: 'S', warnings: false },
+    });
+    expect(element.hasAttribute('data-reduced-motion')).toBe(true);
+    vi.unstubAllGlobals();
+  });
+});
+
+describe('WarDataView DATA-A09 forced colors', () => {
+  it('DATA-A09-F19 ships outline-based forced-colors rules without colour names', async () => {
+    const element = await make({
+      layout: 'list',
+      a11y: { label: 'S', warnings: false },
+    });
+    const css = q(element, 'style[data-war-forced]')!.textContent!;
+    expect(css).toContain('@media (forced-colors: active)');
+    expect(css).toContain('outline');
+    expect(css).not.toMatch(/CanvasText|Highlight|GrayText/);
+  });
+});

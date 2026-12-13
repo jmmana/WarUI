@@ -329,6 +329,8 @@ import './a11yring.js';
 import './a11yrestore.js';
 import './a11yaction.js';
 import './a11yposition.js';
+import './a11ymotion.js';
+import './a11yforced.js';
 export type { WarDataViewEditCommit, WarDataViewEditing } from './edit.js';
 export type {
   WarDataViewFieldRules,

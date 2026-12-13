@@ -64,6 +64,8 @@ export interface WarDataViewA11y {
   defaultItemAction?: 'enter-action-mode' | 'open-link' | 'none';
   /** Size reported to assistive tech: a number, or 'unknown' for -1. */
   totalCount?: number | 'unknown';
+  /** Motion policy: follow the OS, always reduce or never reduce. Default system. */
+  reducedMotion?: 'system' | 'always' | 'never';
   /** px hidden by a sticky bar above the items; focus scrolls clear of it. */
   stickyOffsetTop?: number;
   /** Extra px of scroll margin around a focused item. */
