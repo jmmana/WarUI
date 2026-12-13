@@ -474,3 +474,44 @@ test('TREE-A14-F09 controlled and uncontrolled state behave identically on every
     await settle(el);
   }
 });
+
+test('TREE-A14-F10 canonical events carry a normalised source, an adapter name and a deterministic order', async () => {
+  const {
+    treeEventInspector,
+    treeAdapterEventName,
+    TREE_EVENT_CONTRACT,
+    TREE_EVENT_ORDER,
+  } = await import('./tree-events.js');
+  const el = await grid({ defaultExpandDepth: 0, selectionMode: 'multiple' });
+  const insp = treeEventInspector(el, 'react');
+  const order: string[] = [];
+  for (const n of TREE_EVENT_ORDER['toggle']!)
+    el.addEventListener(n, () => order.push(n));
+  el.expandRow('a');
+  el.selectRows(['b']);
+  await settle(el);
+  const toggle = insp.log.find((r) => r.canonical === 'nodeToggle')!;
+  expect(toggle.adapterName).toBe('onNodeToggle');
+  expect(toggle.detail['expanded']).toBe(true);
+  expect(['user', 'api']).toContain(toggle.source);
+  expect(insp.log.some((r) => r.canonical === 'selectionChange')).toBe(true);
+  expect(insp.log.map((r) => r.seq)).toEqual(insp.log.map((_, i) => i + 1));
+  expect(order.indexOf('war-before-row-expand')).toBeLessThan(
+    order.indexOf('war-row-expand'),
+  );
+  // payload is identical across framework tabs; only the binding name changes
+  insp.setFramework('vue');
+  insp.filter = 'nodeToggle';
+  el.collapseRow('a');
+  const last = insp.log.at(-1)!;
+  expect(last.adapterName).toBe('@node-toggle');
+  expect(last.detail['source']).toBe(toggle.detail['source']);
+  insp.paused = true;
+  const n = insp.log.length;
+  el.expandRow('a');
+  expect(insp.log.length).toBe(n);
+  insp.dispose();
+  expect(treeAdapterEventName('cellFocus', 'angular')).toBe('(cellFocus)');
+  expect(treeAdapterEventName('cellFocus', 'svelte')).toBe('oncellfocus');
+  for (const c of TREE_EVENT_CONTRACT) expect(c.payload).toContain('source');
+});

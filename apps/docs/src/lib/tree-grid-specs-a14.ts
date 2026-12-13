@@ -16,6 +16,7 @@ import {
   warTreeGrid,
 } from '../../../../packages/components/src/components/tree-grid/tree-adapters.js';
 import { defineTreeGridOptions } from '../../../../packages/components/src/components/tree-grid/tree-types.js';
+import { treeEventInspector } from '../../../../packages/components/src/components/tree-grid/tree-events.js';
 import type { TreeSpec } from './tree-grid-specs.js';
 
 void [
@@ -296,6 +297,31 @@ export const treeSpecsA14: Record<string, TreeSpec> = {
           controlled: el.expandedKeys,
           expanded: (el.getExpansionState() as { expanded: string[] }).expanded,
         }),
+    },
+  ],
+  'TREE-A14-F10': [
+    'Unified Event and Lifecycle Contract',
+    'Every interaction logs its canonical event name, the adapter-specific binding name for the selected framework and a payload with a normalised user or api source. The payload is identical on every framework tab and the order of events for one interaction is fixed.',
+    {
+      data: treeCatalog,
+      props: {
+        columns: [{ field: 'name' }, { field: 'id' }],
+        defaultExpandDepth: 0,
+        selectionMode: 'multiple',
+      },
+      actions: {
+        'Interact and read the inspector': (el) => {
+          const insp = treeEventInspector(el, 'react');
+          el.expandRow('hw');
+          el.selectRows(['sw']);
+          el.dataset.out = JSON.stringify(
+            insp.log.map((r) => [r.canonical, r.adapterName, r.source]),
+          );
+          insp.dispose();
+        },
+      },
+      events: ['war-ready', 'war-row-expand', 'war-selection-changed'],
+      state: (el) => JSON.stringify({ log: el.dataset.out }),
     },
   ],
 };
