@@ -1,3 +1,7 @@
+import {
+  virtualScrollerChecks,
+  virtualScrollerStatements,
+} from './virtual-scroller-behaviour.js';
 import * as docs from '../../../../packages/components/src/components/virtual-scroller/virtual-scroller-docs.js';
 import * as typed from '../../../../packages/components/src/components/virtual-scroller/virtual-scroller-types.js';
 import {
@@ -864,6 +868,84 @@ export const virtualScrollerSpecsA14: VirtualScrollerSpec[] = [
       h.check(
         h.s.overscan === Number(overscan.defaultValue),
         'the element agrees',
+      );
+    },
+  ),
+  spec(
+    'VIRT-A14-F16',
+    'Expected behaviour panel with runnable checks',
+    'Each statement has one check, results carry timing and values, and a violated knob shows a failure.',
+    {},
+    async (h) => {
+      const list = await make(h, {
+        items: nums(1000),
+        itemSize: 40,
+        height: 200,
+        overscan: 3,
+        label: 'Checks',
+      });
+      const ok = await docs.runWarBehaviorChecks(
+        virtualScrollerStatements,
+        virtualScrollerChecks,
+        list,
+      );
+      h.check(
+        ok.results.length === 4 && ok.results.every((r) => r.status === 'pass'),
+        'every statement passes on the default setup',
+      );
+      h.check(
+        ok.results.every((r) => r.ms >= 0 && r.measured !== null),
+        'results include timing and measured values',
+      );
+      h.check(
+        ok.orphans.length === 0 && ok.extra.length === 0,
+        'no statement is without a check and no check without a statement',
+      );
+      const orphan = await docs.runWarBehaviorChecks(
+        [
+          ...virtualScrollerStatements,
+          { id: 'extra', statement: 'Unchecked.' },
+        ],
+        virtualScrollerChecks,
+        list,
+      );
+      h.check(
+        orphan.orphans[0] === 'extra' &&
+          orphan.results.at(-1)?.status === 'pending',
+        'an orphan statement is reported',
+      );
+      const viewport =
+        list.shadowRoot!.querySelector<HTMLElement>('.viewport')!;
+      const where = viewport.scrollTop;
+      await docs.runWarBehaviorChecks(
+        virtualScrollerStatements,
+        virtualScrollerChecks,
+        list,
+      );
+      h.check(viewport.scrollTop === where, 'scrolling is restored afterwards');
+      const single = await docs.runWarBehaviorChecks(
+        virtualScrollerStatements,
+        virtualScrollerChecks,
+        list,
+        'bounded-dom',
+      );
+      h.check(single.results.length === 1, 'a single check can run alone');
+      const bare = await make(h, {
+        items: nums(1000),
+        itemSize: 40,
+        height: 200,
+        overscan: 0,
+        label: 'Bare',
+      });
+      const bad = await docs.runWarBehaviorChecks(
+        virtualScrollerStatements,
+        virtualScrollerChecks,
+        bare,
+      );
+      const buffer = bad.results.find((r) => r.id === 'buffer-rows')!;
+      h.check(
+        buffer.status === 'fail' && /Measured/u.test(buffer.explanation),
+        'overscan 0 fails the buffer statement with an explanation',
       );
     },
   ),
