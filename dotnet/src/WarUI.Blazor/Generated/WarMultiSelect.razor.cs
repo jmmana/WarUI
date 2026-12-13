@@ -12,6 +12,7 @@ public sealed record WarMultiSelectCreateDetail([property: JsonPropertyName("val
 public sealed record WarMultiSelectVirtualRangeDetail([property: JsonPropertyName("startIndex")] double StartIndex, [property: JsonPropertyName("endIndex")] double EndIndex);
 public sealed record WarMultiSelectInputDetail([property: JsonPropertyName("text")] string Text);
 public sealed record WarMultiSelectLimitDetail([property: JsonPropertyName("kind")] string Kind, [property: JsonPropertyName("limit")] double Limit);
+public sealed record WarMultiSelectBeforeKeyActionDetail([property: JsonPropertyName("action")] string Action, [property: JsonPropertyName("key")] string Key);
 public sealed record WarMultiSelectReorderDetail([property: JsonPropertyName("from")] double From, [property: JsonPropertyName("to")] double To);
 
 public partial class WarMultiSelect : IAsyncDisposable
@@ -23,6 +24,7 @@ public partial class WarMultiSelect : IAsyncDisposable
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
     [Parameter] public JsonElement? Options { get; set; }
+    [Parameter] public JsonElement? OptionsContext { get; set; }
     [Parameter] public JsonElement? Value { get; set; }
     [Parameter] public string? Placeholder { get; set; }
     [Parameter] public string? Label { get; set; }
@@ -30,6 +32,14 @@ public partial class WarMultiSelect : IAsyncDisposable
     [Parameter] public bool? Disabled { get; set; }
     [Parameter] public bool? Readonly { get; set; }
     [Parameter] public bool? Required { get; set; }
+    [Parameter] public JsonElement? ValidateOn { get; set; }
+    [Parameter] public JsonElement? RevalidateOn { get; set; }
+    [Parameter] public bool? ShowErrors { get; set; }
+    [Parameter] public string? ErrorPlacement { get; set; }
+    [Parameter] public JsonElement? ErrorMessages { get; set; }
+    [Parameter] public JsonElement? Validators { get; set; }
+    [Parameter] public JsonElement? AsyncValidators { get; set; }
+    [Parameter] public bool? Touched { get; set; }
     [Parameter] public JsonElement? MaxSelected { get; set; }
     [Parameter] public JsonElement? MinSelected { get; set; }
     [Parameter] public string? TextField { get; set; }
@@ -67,6 +77,125 @@ public partial class WarMultiSelect : IAsyncDisposable
     [Parameter] public string? DisplayMode { get; set; }
     [Parameter] public string? CountText { get; set; }
     [Parameter] public JsonElement? LockedValues { get; set; }
+    [Parameter] public string? FilterMatchMode { get; set; }
+    [Parameter] public double? FilterMinLength { get; set; }
+    [Parameter] public double? FilterMaxResults { get; set; }
+    [Parameter] public JsonElement? FilterResetOn { get; set; }
+    [Parameter] public double? HiddenResultCount { get; set; }
+    [Parameter] public string? Orphans { get; set; }
+    [Parameter] public string? ValueMode { get; set; }
+    [Parameter] public string? LoadOn { get; set; }
+    [Parameter] public JsonElement? NormalizeOption { get; set; }
+    [Parameter] public JsonElement? InvalidOptions { get; set; }
+    [Parameter] public JsonElement? OptionsSource { get; set; }
+    [Parameter] public JsonElement? FilterMatcher { get; set; }
+    [Parameter] public JsonElement? FilterFields { get; set; }
+    [Parameter] public bool? FilterSort { get; set; }
+    [Parameter] public string? FilterLocale { get; set; }
+    [Parameter] public JsonElement? NormalizeEntry { get; set; }
+    [Parameter] public JsonElement? ValidateEntry { get; set; }
+    [Parameter] public JsonElement? EntryMinLength { get; set; }
+    [Parameter] public JsonElement? EntryMaxLength { get; set; }
+    [Parameter] public string? EntryPattern { get; set; }
+    [Parameter] public string? PasteDelimiters { get; set; }
+    [Parameter] public JsonElement? CreateOption { get; set; }
+    [Parameter] public JsonElement? CreateHandler { get; set; }
+    [Parameter] public JsonElement? BeforeCreate { get; set; }
+    [Parameter] public bool? CommitOnBlur { get; set; }
+    [Parameter] public bool? BackspaceEdit { get; set; }
+    [Parameter] public JsonElement? OutsideIgnore { get; set; }
+    [Parameter] public bool? OutsidePassThrough { get; set; }
+    [Parameter] public bool? LockScroll { get; set; }
+    [Parameter] public bool? DragSelect { get; set; }
+    [Parameter] public double? TouchSlop { get; set; }
+    [Parameter] public bool? LongPressSelect { get; set; }
+    [Parameter] public double? LongPressMs { get; set; }
+    [Parameter] public JsonElement? BeforePointerSelect { get; set; }
+    [Parameter] public JsonElement? PinnedValues { get; set; }
+    [Parameter] public JsonElement? CanReorder { get; set; }
+    [Parameter] public bool? TagMenu { get; set; }
+    [Parameter] public bool? TouchTargets { get; set; }
+    [Parameter] public bool? Chevron { get; set; }
+    [Parameter] public bool? GroupKeyboard { get; set; }
+    [Parameter] public double? AnnounceDelay { get; set; }
+    [Parameter] public string? ReducedMotion { get; set; }
+    [Parameter] public string? FocusStrategy { get; set; }
+    [Parameter] public bool? Filterable { get; set; }
+    [Parameter] public double? PageSize { get; set; }
+    [Parameter] public bool? WrapNavigation { get; set; }
+    [Parameter] public bool? EscapeClearsSelection { get; set; }
+    [Parameter] public bool? AutoActivate { get; set; }
+    [Parameter] public double? TypeAheadDelay { get; set; }
+    [Parameter] public string? TabCommit { get; set; }
+    [Parameter] public JsonElement? KeyBindings { get; set; }
+    [Parameter] public JsonElement? KeyAnnouncements { get; set; }
+    [Parameter] public bool? KeyHelp { get; set; }
+    [Parameter] public string? CreateScope { get; set; }
+    [Parameter] public string? EntryError { get; set; }
+    [Parameter] public JsonElement? PendingValues { get; set; }
+    [Parameter] public JsonElement? FailedEntries { get; set; }
+    [Parameter] public JsonElement? LastPasteSummary { get; set; }
+    [Parameter] public bool? CreatedBadge { get; set; }
+    [Parameter] public string? CreatedBadgeText { get; set; }
+    [Parameter] public string? CreateRowPosition { get; set; }
+    [Parameter] public string? CreateRowTemplate { get; set; }
+    [Parameter] public bool? HideCreateOnExact { get; set; }
+    [Parameter] public double? CreatedTick { get; set; }
+    [Parameter] public JsonElement? CreatedValues { get; set; }
+    [Parameter] public JsonElement? Groups { get; set; }
+    [Parameter] public string? FilterPlacement { get; set; }
+    [Parameter] public JsonElement? GroupOrder { get; set; }
+    [Parameter] public JsonElement? OptionSort { get; set; }
+    [Parameter] public bool? SelectedFirst { get; set; }
+    [Parameter] public JsonElement? GroupLimits { get; set; }
+    [Parameter] public JsonElement? TreeData { get; set; }
+    [Parameter] public bool? Cascade { get; set; }
+    [Parameter] public JsonElement? TreeStrategy { get; set; }
+    [Parameter] public JsonElement? Commands { get; set; }
+    [Parameter] public bool? Toolbar { get; set; }
+    [Parameter] public JsonElement? BulkTemplates { get; set; }
+    [Parameter] public JsonElement? OpenOn { get; set; }
+    [Parameter] public string? ApplyMode { get; set; }
+    [Parameter] public bool? PanelAnimation { get; set; }
+    [Parameter] public string? PositionStrategy { get; set; }
+    [Parameter] public JsonElement? WidthMode { get; set; }
+    [Parameter] public JsonElement? PanelVariant { get; set; }
+    [Parameter] public double? FullscreenBreakpoint { get; set; }
+    [Parameter] public string? MobileVariant { get; set; }
+    [Parameter] public string? Indicator { get; set; }
+    [Parameter] public JsonElement? OptionIcon { get; set; }
+    [Parameter] public JsonElement? OptionAvatar { get; set; }
+    [Parameter] public JsonElement? OptionMeta { get; set; }
+    [Parameter] public JsonElement? DisabledReason { get; set; }
+    [Parameter] public JsonElement? DividerAfter { get; set; }
+    [Parameter] public string? Density { get; set; }
+    [Parameter] public string? TextOverflow { get; set; }
+    [Parameter] public bool? StableOrder { get; set; }
+    [Parameter] public JsonElement? SelectedSort { get; set; }
+    [Parameter] public JsonElement? OptionTemplate { get; set; }
+    [Parameter] public JsonElement? OptionClass { get; set; }
+    [Parameter] public JsonElement? FailedAvatars { get; set; }
+    [Parameter] public JsonElement? TransformResponse { get; set; }
+    [Parameter] public JsonElement? SourceParams { get; set; }
+    [Parameter] public string? FetchOn { get; set; }
+    [Parameter] public bool? DebugLog { get; set; }
+    [Parameter] public string? OfflineText { get; set; }
+    [Parameter] public string? TotalTemplate { get; set; }
+    [Parameter] public bool? Offline { get; set; }
+    [Parameter] public JsonElement? ServerTotal { get; set; }
+    [Parameter] public string? ScrollOnOpen { get; set; }
+    [Parameter] public bool? RestoreScroll { get; set; }
+    [Parameter] public JsonElement? OnTiming { get; set; }
+    [Parameter] public JsonElement? BeforeChange { get; set; }
+    [Parameter] public JsonElement? GetOptionLabel { get; set; }
+    [Parameter] public JsonElement? GetOptionValue { get; set; }
+    [Parameter] public JsonElement? OptionKey { get; set; }
+    [Parameter] public JsonElement? ValueEquals { get; set; }
+    [Parameter] public JsonElement? DuplicatePolicy { get; set; }
+    [Parameter] public JsonElement? DuplicateKeys { get; set; }
+    [Parameter] public JsonElement? IsOptionEqual { get; set; }
+    [Parameter] public JsonElement? Serialize { get; set; }
+    [Parameter] public JsonElement? Parse { get; set; }
     [Parameter] public string? LockedField { get; set; }
     [Parameter] public JsonElement? TagTemplate { get; set; }
     [Parameter] public JsonElement? TagColorOf { get; set; }
@@ -80,6 +209,7 @@ public partial class WarMultiSelect : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnChange { get; set; }
     [Parameter] public EventCallback<WarMultiSelectInputDetail> OnInput { get; set; }
     [Parameter] public EventCallback<WarMultiSelectLimitDetail> OnLimit { get; set; }
+    [Parameter] public EventCallback<WarMultiSelectBeforeKeyActionDetail> OnBeforeKeyAction { get; set; }
     [Parameter] public EventCallback<JsonElement> OnOpen { get; set; }
     [Parameter] public EventCallback<JsonElement> OnClose { get; set; }
     [Parameter] public EventCallback<JsonElement> OnTagRemove { get; set; }
@@ -99,6 +229,8 @@ public partial class WarMultiSelect : IAsyncDisposable
         ["disabled"] = Disabled,
         ["readonly"] = Readonly,
         ["required"] = Required,
+        ["show-errors"] = ShowErrors,
+        ["error-placement"] = ErrorPlacement,
         ["text-field"] = TextField,
         ["value-field"] = ValueField,
         ["description-field"] = DescriptionField,
@@ -128,6 +260,67 @@ public partial class WarMultiSelect : IAsyncDisposable
         ["tag-color"] = TagColor,
         ["display-mode"] = DisplayMode,
         ["count-text"] = CountText,
+        ["filter-match-mode"] = FilterMatchMode,
+        ["filter-min-length"] = FilterMinLength,
+        ["filter-max-results"] = FilterMaxResults,
+        ["orphans"] = Orphans,
+        ["value-mode"] = ValueMode,
+        ["load-on"] = LoadOn,
+        ["filter-sort"] = FilterSort,
+        ["filter-locale"] = FilterLocale,
+        ["entry-pattern"] = EntryPattern,
+        ["paste-delimiters"] = PasteDelimiters,
+        ["commit-on-blur"] = CommitOnBlur,
+        ["backspace-edit"] = BackspaceEdit,
+        ["outsidePassThrough"] = OutsidePassThrough,
+        ["lock-scroll"] = LockScroll,
+        ["drag-select"] = DragSelect,
+        ["touch-slop"] = TouchSlop,
+        ["long-press-select"] = LongPressSelect,
+        ["long-press-ms"] = LongPressMs,
+        ["tag-menu"] = TagMenu,
+        ["touch-targets"] = TouchTargets,
+        ["chevron"] = Chevron,
+        ["group-keyboard"] = GroupKeyboard,
+        ["announce-delay"] = AnnounceDelay,
+        ["reduced-motion"] = ReducedMotion,
+        ["focus-strategy"] = FocusStrategy,
+        ["filterable"] = Filterable,
+        ["page-size"] = PageSize,
+        ["wrap-navigation"] = WrapNavigation,
+        ["escape-clears-selection"] = EscapeClearsSelection,
+        ["auto-activate"] = AutoActivate,
+        ["type-ahead-delay"] = TypeAheadDelay,
+        ["tab-commit"] = TabCommit,
+        ["key-help"] = KeyHelp,
+        ["create-scope"] = CreateScope,
+        ["entryError"] = EntryError,
+        ["created-badge"] = CreatedBadge,
+        ["created-badge-text"] = CreatedBadgeText,
+        ["create-row-position"] = CreateRowPosition,
+        ["create-row-template"] = CreateRowTemplate,
+        ["hide-create-on-exact"] = HideCreateOnExact,
+        ["createdTick"] = CreatedTick,
+        ["filter-placement"] = FilterPlacement,
+        ["selected-first"] = SelectedFirst,
+        ["cascade"] = Cascade,
+        ["toolbar"] = Toolbar,
+        ["apply-mode"] = ApplyMode,
+        ["panel-animation"] = PanelAnimation,
+        ["position-strategy"] = PositionStrategy,
+        ["fullscreen-breakpoint"] = FullscreenBreakpoint,
+        ["mobile-variant"] = MobileVariant,
+        ["indicator"] = Indicator,
+        ["density"] = Density,
+        ["text-overflow"] = TextOverflow,
+        ["stable-order"] = StableOrder,
+        ["fetch-on"] = FetchOn,
+        ["debug-log"] = DebugLog,
+        ["offline-text"] = OfflineText,
+        ["total-template"] = TotalTemplate,
+        ["offline"] = Offline,
+        ["scroll-on-open"] = ScrollOnOpen,
+        ["restore-scroll"] = RestoreScroll,
         ["locked-field"] = LockedField,
         ["clearable"] = Clearable,
         ["reorderable"] = Reorderable,
@@ -149,6 +342,7 @@ public partial class WarMultiSelect : IAsyncDisposable
                 ["war-change"] = nameof(ReceiveOnChange),
                 ["war-input"] = nameof(ReceiveOnInput),
                 ["war-limit"] = nameof(ReceiveOnLimit),
+                ["war-before-key-action"] = nameof(ReceiveOnBeforeKeyAction),
                 ["war-open"] = nameof(ReceiveOnOpen),
                 ["war-close"] = nameof(ReceiveOnClose),
                 ["war-tag-remove"] = nameof(ReceiveOnTagRemove),
@@ -162,6 +356,7 @@ public partial class WarMultiSelect : IAsyncDisposable
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
             ["options"] = Options,
+            ["optionsContext"] = OptionsContext,
             ["value"] = Value,
             ["placeholder"] = Placeholder,
             ["label"] = Label,
@@ -169,6 +364,14 @@ public partial class WarMultiSelect : IAsyncDisposable
             ["disabled"] = Disabled,
             ["readonly"] = Readonly,
             ["required"] = Required,
+            ["validateOn"] = ValidateOn,
+            ["revalidateOn"] = RevalidateOn,
+            ["showErrors"] = ShowErrors,
+            ["errorPlacement"] = ErrorPlacement,
+            ["errorMessages"] = ErrorMessages,
+            ["validators"] = Validators,
+            ["asyncValidators"] = AsyncValidators,
+            ["touched"] = Touched,
             ["maxSelected"] = MaxSelected,
             ["minSelected"] = MinSelected,
             ["textField"] = TextField,
@@ -206,6 +409,125 @@ public partial class WarMultiSelect : IAsyncDisposable
             ["displayMode"] = DisplayMode,
             ["countText"] = CountText,
             ["lockedValues"] = LockedValues,
+            ["filterMatchMode"] = FilterMatchMode,
+            ["filterMinLength"] = FilterMinLength,
+            ["filterMaxResults"] = FilterMaxResults,
+            ["filterResetOn"] = FilterResetOn,
+            ["hiddenResultCount"] = HiddenResultCount,
+            ["orphans"] = Orphans,
+            ["valueMode"] = ValueMode,
+            ["loadOn"] = LoadOn,
+            ["normalizeOption"] = NormalizeOption,
+            ["invalidOptions"] = InvalidOptions,
+            ["optionsSource"] = OptionsSource,
+            ["filterMatcher"] = FilterMatcher,
+            ["filterFields"] = FilterFields,
+            ["filterSort"] = FilterSort,
+            ["filterLocale"] = FilterLocale,
+            ["normalizeEntry"] = NormalizeEntry,
+            ["validateEntry"] = ValidateEntry,
+            ["entryMinLength"] = EntryMinLength,
+            ["entryMaxLength"] = EntryMaxLength,
+            ["entryPattern"] = EntryPattern,
+            ["pasteDelimiters"] = PasteDelimiters,
+            ["createOption"] = CreateOption,
+            ["createHandler"] = CreateHandler,
+            ["beforeCreate"] = BeforeCreate,
+            ["commitOnBlur"] = CommitOnBlur,
+            ["backspaceEdit"] = BackspaceEdit,
+            ["outsideIgnore"] = OutsideIgnore,
+            ["outsidePassThrough"] = OutsidePassThrough,
+            ["lockScroll"] = LockScroll,
+            ["dragSelect"] = DragSelect,
+            ["touchSlop"] = TouchSlop,
+            ["longPressSelect"] = LongPressSelect,
+            ["longPressMs"] = LongPressMs,
+            ["beforePointerSelect"] = BeforePointerSelect,
+            ["pinnedValues"] = PinnedValues,
+            ["canReorder"] = CanReorder,
+            ["tagMenu"] = TagMenu,
+            ["touchTargets"] = TouchTargets,
+            ["chevron"] = Chevron,
+            ["groupKeyboard"] = GroupKeyboard,
+            ["announceDelay"] = AnnounceDelay,
+            ["reducedMotion"] = ReducedMotion,
+            ["focusStrategy"] = FocusStrategy,
+            ["filterable"] = Filterable,
+            ["pageSize"] = PageSize,
+            ["wrapNavigation"] = WrapNavigation,
+            ["escapeClearsSelection"] = EscapeClearsSelection,
+            ["autoActivate"] = AutoActivate,
+            ["typeAheadDelay"] = TypeAheadDelay,
+            ["tabCommit"] = TabCommit,
+            ["keyBindings"] = KeyBindings,
+            ["keyAnnouncements"] = KeyAnnouncements,
+            ["keyHelp"] = KeyHelp,
+            ["createScope"] = CreateScope,
+            ["entryError"] = EntryError,
+            ["pendingValues"] = PendingValues,
+            ["failedEntries"] = FailedEntries,
+            ["lastPasteSummary"] = LastPasteSummary,
+            ["createdBadge"] = CreatedBadge,
+            ["createdBadgeText"] = CreatedBadgeText,
+            ["createRowPosition"] = CreateRowPosition,
+            ["createRowTemplate"] = CreateRowTemplate,
+            ["hideCreateOnExact"] = HideCreateOnExact,
+            ["createdTick"] = CreatedTick,
+            ["createdValues"] = CreatedValues,
+            ["groups"] = Groups,
+            ["filterPlacement"] = FilterPlacement,
+            ["groupOrder"] = GroupOrder,
+            ["optionSort"] = OptionSort,
+            ["selectedFirst"] = SelectedFirst,
+            ["groupLimits"] = GroupLimits,
+            ["treeData"] = TreeData,
+            ["cascade"] = Cascade,
+            ["treeStrategy"] = TreeStrategy,
+            ["commands"] = Commands,
+            ["toolbar"] = Toolbar,
+            ["bulkTemplates"] = BulkTemplates,
+            ["openOn"] = OpenOn,
+            ["applyMode"] = ApplyMode,
+            ["panelAnimation"] = PanelAnimation,
+            ["positionStrategy"] = PositionStrategy,
+            ["widthMode"] = WidthMode,
+            ["panelVariant"] = PanelVariant,
+            ["fullscreenBreakpoint"] = FullscreenBreakpoint,
+            ["mobileVariant"] = MobileVariant,
+            ["indicator"] = Indicator,
+            ["optionIcon"] = OptionIcon,
+            ["optionAvatar"] = OptionAvatar,
+            ["optionMeta"] = OptionMeta,
+            ["disabledReason"] = DisabledReason,
+            ["dividerAfter"] = DividerAfter,
+            ["density"] = Density,
+            ["textOverflow"] = TextOverflow,
+            ["stableOrder"] = StableOrder,
+            ["selectedSort"] = SelectedSort,
+            ["optionTemplate"] = OptionTemplate,
+            ["optionClass"] = OptionClass,
+            ["failedAvatars"] = FailedAvatars,
+            ["transformResponse"] = TransformResponse,
+            ["sourceParams"] = SourceParams,
+            ["fetchOn"] = FetchOn,
+            ["debugLog"] = DebugLog,
+            ["offlineText"] = OfflineText,
+            ["totalTemplate"] = TotalTemplate,
+            ["offline"] = Offline,
+            ["serverTotal"] = ServerTotal,
+            ["scrollOnOpen"] = ScrollOnOpen,
+            ["restoreScroll"] = RestoreScroll,
+            ["onTiming"] = OnTiming,
+            ["beforeChange"] = BeforeChange,
+            ["getOptionLabel"] = GetOptionLabel,
+            ["getOptionValue"] = GetOptionValue,
+            ["optionKey"] = OptionKey,
+            ["valueEquals"] = ValueEquals,
+            ["duplicatePolicy"] = DuplicatePolicy,
+            ["duplicateKeys"] = DuplicateKeys,
+            ["isOptionEqual"] = IsOptionEqual,
+            ["serialize"] = Serialize,
+            ["parse"] = Parse,
             ["lockedField"] = LockedField,
             ["tagTemplate"] = TagTemplate,
             ["tagColorOf"] = TagColorOf,
@@ -252,6 +574,12 @@ public partial class WarMultiSelect : IAsyncDisposable
     public async Task ReceiveOnLimit(WarMultiSelectLimitDetail detail)
     {
         await OnLimit.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnBeforeKeyAction(WarMultiSelectBeforeKeyActionDetail detail)
+    {
+        await OnBeforeKeyAction.InvokeAsync(detail);
     }
 
     [JSInvokable]

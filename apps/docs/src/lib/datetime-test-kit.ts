@@ -17,8 +17,11 @@ HTMLElement.prototype.attachInternals = function () {
 const wait = (ms = 30) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** Renders a date-time-picker example and returns helpers to drive and read it. */
-export async function openExample(id: string) {
-  const module = (await import(`../examples/date-time-picker/${id}.ts`)) as {
+export async function openExample(
+  id: string,
+  folder: 'date-time-picker' | 'time-picker' = 'date-time-picker',
+) {
+  const module = (await import(`../examples/${folder}/${id}.ts`)) as {
     default: Example;
   };
   const target = document.createElement('div');
