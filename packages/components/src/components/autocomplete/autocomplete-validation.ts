@@ -181,3 +181,34 @@ export class AutoCompleteAsyncValidation {
     });
   }
 }
+
+/** The part of a Standard Schema (https://standardschema.dev) this adapter reads. */
+export interface AutoCompleteStandardSchema {
+  '~standard': {
+    validate: (value: unknown) =>
+      | {
+          issues?: readonly { message: string; path?: readonly unknown[] }[];
+        }
+      | Promise<unknown>;
+  };
+}
+
+/** Turns a Standard Schema into a synchronous validator; async schemas are skipped. */
+export function autoCompleteSchemaValidator(
+  schema: AutoCompleteStandardSchema,
+  mapIssue: (issue: {
+    message: string;
+    path?: readonly unknown[];
+  }) => AutoCompleteValidationError | string = (i) => ({
+    key: 'schema',
+    message: i.message,
+  }),
+  multiple = false,
+): AutoCompleteValidator {
+  return (values) => {
+    const result = schema['~standard'].validate(multiple ? values : values[0]);
+    if (result instanceof Promise) return null;
+    const issue = result.issues?.[0];
+    return issue ? mapIssue(issue) : null;
+  };
+}

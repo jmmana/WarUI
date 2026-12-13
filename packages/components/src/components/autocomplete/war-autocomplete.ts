@@ -49,7 +49,9 @@ import {
 import { AutoCompleteMetrics } from './autocomplete-perf.js';
 import {
   AutoCompleteAsyncValidation,
+  autoCompleteSchemaValidator,
   autoCompleteValidate,
+  type AutoCompleteStandardSchema,
   type AutoCompleteAsyncValidator,
   type AutoCompleteMessages,
   type AutoCompleteValidationError,
@@ -253,6 +255,7 @@ export type WarAutocompleteFilterFn = (
  * @fires {CustomEvent<Record<string, never>>} war-keyboard-hidden - Scrolling the results hid the keyboard.
  * @fires {CustomEvent<{value: string}>} war-autofill - The browser filled the field.
  * @fires {CustomEvent<{scrolling: boolean}>} war-scroll-state-change - The list started or stopped scrolling (`placeholder-while-scrolling`).
+ * @fires {CustomEvent<{value: string, resolved: boolean}>} war-hydrated - `resolveValue` settled for a preset value.
  * @fires {CustomEvent<{loading: boolean}>} war-loading-change - A request started or settled.
  * @fires {CustomEvent<{phase: string, query: string, ok?: boolean}>} war-request - A request started, ended or failed.
  * @fires {CustomEvent<{value: unknown, reason: string}>} war-change - The committed value changed.
@@ -539,6 +542,10 @@ export class WarAutocomplete extends WarElement {
     dataSource: { attribute: false },
     debounce: { type: Number },
     highlight: { type: Boolean },
+    schema: { attribute: false },
+    schemaIssueMapper: { attribute: false },
+    resolveValue: { attribute: false },
+    unresolvedPolicy: { attribute: 'unresolved-policy' },
     prefixTemplate: { attribute: false },
     suffixTemplate: { attribute: false },
     clearTemplate: { attribute: false },
@@ -1624,6 +1631,20 @@ export class WarAutocomplete extends WarElement {
   declare debounce: number;
   /** Wrap the matched part of each label in a `mark` element. */
   declare highlight: boolean;
+  /** A Standard Schema validated against the value (or the values in multiple mode). */
+  declare schema: AutoCompleteStandardSchema | undefined;
+  declare schemaIssueMapper:
+    | ((issue: {
+        message: string;
+        path?: readonly unknown[];
+      }) => AutoCompleteValidationError | string)
+    | undefined;
+  /** Looks up the item for a preset value that is not in the loaded options; the field is `hydrating` meanwhile. */
+  declare resolveValue: ((value: string) => Promise<unknown>) | undefined;
+  /** When the resolver finds nothing: `keep` the value (default) or `clear` it. */
+  declare unresolvedPolicy: 'keep' | 'clear';
+  hydrating = false;
+  private hydratedFor = '';
   /** Custom content for the adornments; each gets `{ open, loading, value, disabled }`. */
   declare prefixTemplate:
     ((ctx: AutoCompleteAdornmentContext) => unknown) | undefined;
@@ -1953,6 +1974,10 @@ export class WarAutocomplete extends WarElement {
     this.dataSource = undefined;
     this.debounce = 250;
     this.highlight = false;
+    this.schema = undefined;
+    this.schemaIssueMapper = undefined;
+    this.resolveValue = undefined;
+    this.unresolvedPolicy = 'keep';
     this.prefixTemplate = undefined;
     this.suffixTemplate = undefined;
     this.clearTemplate = undefined;
@@ -3142,6 +3167,14 @@ export class WarAutocomplete extends WarElement {
   }
 
   protected override updated(changed: PropertyValues<this>): void {
+    if (
+      !this.multiple &&
+      this.resolveValue &&
+      this.value !== '' &&
+      this.value !== this.hydratedFor &&
+      !this.optionModel.find(this.model.value)
+    )
+      this.hydrate(this.value, this.resolveValue);
     this.toggleAttribute('data-no-safe-area', !this.respectSafeArea);
     this.style.setProperty('--war-ac-mirror', this.mirrorIcons ? '-1' : '1');
     if (this.minInputWidth !== undefined)
@@ -3453,7 +3486,22 @@ export class WarAutocomplete extends WarElement {
           ...((this.maxItems ?? this.maxSelected) !== undefined
             ? { maxItems: this.maxItems ?? this.maxSelected }
             : {}),
-          ...(this.validators ? { validators: this.validators } : {}),
+          ...(this.validators || this.schema
+            ? {
+                validators: [
+                  ...(this.validators ?? []),
+                  ...(this.schema
+                    ? [
+                        autoCompleteSchemaValidator(
+                          this.schema,
+                          this.schemaIssueMapper,
+                          this.multiple,
+                        ),
+                      ]
+                    : []),
+                ],
+              }
+            : {}),
           ...(this.validationMessages
             ? { messages: this.validationMessages }
             : {}),
@@ -4278,6 +4326,40 @@ export class WarAutocomplete extends WarElement {
       name,
       issues,
     };
+  }
+
+  private hydrate(
+    value: string,
+    resolver: (value: string) => Promise<unknown>,
+  ): void {
+    this.hydratedFor = value;
+    this.hydrating = true;
+    this.requestUpdate();
+    void resolver(value).then(
+      (item) => {
+        this.hydrating = false;
+        if (item === undefined || item === null) {
+          if (this.unresolvedPolicy === 'clear') this.clear();
+        } else {
+          const rec = item as Record<string, unknown>;
+          const label =
+            typeof item === 'string'
+              ? item
+              : String(rec[this.textField || 'label'] ?? value);
+          this.model.setInputValue(label, { emitEvent: false });
+        }
+        this.emit('hydrated', {
+          value,
+          resolved: item !== undefined && item !== null,
+        });
+        this.requestUpdate();
+      },
+      () => {
+        this.hydrating = false;
+        this.emit('hydrated', { value, resolved: false });
+        this.requestUpdate();
+      },
+    );
   }
 
   /** Browser autofill fires `input` without a typing `inputType`. */

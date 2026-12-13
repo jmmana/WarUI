@@ -239,3 +239,40 @@ describe('A16 adornments', () => {
     expect(el.style.getPropertyValue('--war-ac-min-input')).toBe('120px');
   });
 });
+
+describe('A15 schema and hydration', () => {
+  it('F23 a Standard Schema produces the error message', async () => {
+    const el = await sheet((e) => {
+      e.mobileMode = 'dropdown';
+      e.schema = {
+        '~standard': {
+          validate: (v) =>
+            v === 'Lima' ? {} : { issues: [{ message: 'Only Lima' }] },
+        },
+      };
+    });
+    el.value = 'Lima';
+    await el.updateComplete;
+    expect(el.errors).toEqual([]);
+    el.value = 'Cali';
+    await el.updateComplete;
+    expect(el.errors.map((e) => e.message)).toEqual(['Only Lima']);
+  });
+  it('F22 resolveValue hydrates the label of a preset value', async () => {
+    let hydrated = false;
+    const el = await sheet((e) => {
+      e.mobileMode = 'dropdown';
+      e.options = [];
+      e.valueField = 'id';
+      e.textField = 'name';
+      e.value = '7';
+      e.resolveValue = () =>
+        new Promise((r) => setTimeout(() => r({ id: '7', name: 'Seven' }), 20));
+      e.addEventListener('war-hydrated', () => (hydrated = true));
+    });
+    expect(el.hydrating).toBe(true);
+    await new Promise((r) => setTimeout(r, 60));
+    expect(hydrated).toBe(true);
+    expect(el.inputValue).toBe('Seven');
+  });
+});
