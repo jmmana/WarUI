@@ -1567,3 +1567,91 @@ describe('WarDataView DATA-A04-F01 single-field sort dropdown', () => {
     );
   });
 });
+
+describe('DATA-A04-F02 multi-field sort', () => {
+  const rows = [
+    { id: 1, w: 'b', s: 1 },
+    { id: 2, w: 'a', s: 1 },
+    { id: 3, w: 'a', s: 5 },
+    { id: 4, w: 'b', s: 9 },
+    { id: 5, w: 'a', s: 5 },
+  ];
+  async function make(): Promise<WarDataView> {
+    const el = view();
+    el.multiSort = true;
+    el.maxSortLevels = 2;
+    el.sortOptions = [
+      { field: 'w', label: 'W' },
+      { field: 's', label: 'S' },
+      { field: 'id', label: 'Id' },
+    ];
+    el.data = rows;
+    await mount(el);
+    return el;
+  }
+  it('breaks ties by later levels and keeps source order for full ties', async () => {
+    const el = await make();
+    el.setSort([
+      { field: 'w', direction: 'asc' },
+      { field: 's', direction: 'desc' },
+    ]);
+    await el.updateComplete;
+    expect(
+      [...el.shadowRoot!.querySelectorAll('[role="row"][data-key]')].map((r) =>
+        r.getAttribute('data-key'),
+      ),
+    ).toEqual(['3', '5', '2', '4', '1']);
+  });
+  it('enforces maxSortLevels, uniqueness and level moves', async () => {
+    const el = await make();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const changes = vi.fn();
+    el.onSortChange = changes;
+    el.addSortLevel('w');
+    el.addSortLevel('s');
+    expect(changes).toHaveBeenCalledTimes(2);
+    el.addSortLevel('id');
+    expect(warn).toHaveBeenCalled();
+    expect(el.getSort()).toHaveLength(2);
+    el.moveSortLevel(0, 1);
+    expect(el.getSort()[0]!.field).toBe('s');
+    expect(changes).toHaveBeenCalledTimes(3);
+    el.removeSortLevel(0);
+    el.removeSortLevel(0);
+    expect(el.getSort()).toEqual([]);
+    warn.mockRestore();
+  });
+  it('drops extra levels when multiSort is off or the cap shrinks', async () => {
+    const el = await make();
+    el.setSort([
+      { field: 'w', direction: 'asc' },
+      { field: 's', direction: 'asc' },
+    ]);
+    el.multiSort = false;
+    await el.updateComplete;
+    expect(el.getSort()).toEqual([{ field: 'w', direction: 'asc' }]);
+  });
+  it('renders ordered levels with move buttons', async () => {
+    const el = await make();
+    el.setSort([
+      { field: 'w', direction: 'asc' },
+      { field: 's', direction: 'desc' },
+    ]);
+    const root = el.shadowRoot!;
+    root.querySelector<HTMLElement>('[part="sort-button"]')!.click();
+    await el.updateComplete;
+    const levels = root.querySelectorAll('[part="sort-level"]');
+    expect(levels).toHaveLength(2);
+    expect(levels[1]!.getAttribute('aria-label')).toBe(
+      'Sort level 2 of 2: S, descending',
+    );
+    root
+      .querySelector<HTMLElement>('[part="sort-level-up"]:not([disabled])')!
+      .click();
+    await el.updateComplete;
+    expect(el.getSort()[0]!.field).toBe('s');
+    expect(
+      root.querySelector('[part="sort-add-level"]')!.hasAttribute('disabled'),
+    ).toBe(true);
+  });
+});

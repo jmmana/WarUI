@@ -207,6 +207,8 @@ export class WarDataView extends WarElement {
     defaultSort: { attribute: false },
     sortDropdownLabel: { type: String, attribute: 'sort-dropdown-label' },
     showUnsorted: { type: Boolean, attribute: 'show-unsorted' },
+    multiSort: { type: Boolean, attribute: 'multi-sort' },
+    maxSortLevels: { type: Number, attribute: 'max-sort-levels' },
     showSortDirection: { type: Boolean, attribute: 'show-sort-direction' },
     sortMenuOpen: { state: true },
     onSortChange: { attribute: false },
@@ -391,6 +393,10 @@ export class WarDataView extends WarElement {
   declare defaultSort?: WarDataViewSortDescriptor;
   declare sortDropdownLabel: string;
   declare showUnsorted: boolean;
+  /** Lets the sort panel stack several levels. */
+  declare multiSort: boolean;
+  /** Most levels the sort panel accepts when multiSort is on. */
+  declare maxSortLevels: number;
   declare showSortDirection: boolean;
   declare sortMenuOpen: boolean;
   declare onSortChange?: (detail: WarDataViewSortChange) => void;
@@ -636,6 +642,8 @@ export class WarDataView extends WarElement {
     this.sortOptions = [];
     this.sortDropdownLabel = 'Sort';
     this.showUnsorted = true;
+    this.multiSort = false;
+    this.maxSortLevels = 3;
     this.showSortDirection = true;
     this.sortMenuOpen = false;
     this.searchText = '';
@@ -969,6 +977,10 @@ export class WarDataView extends WarElement {
       console.warn('WarDataView: setSort field is not in sortOptions');
       return;
     }
+    if (new Set(list.map((entry) => entry.field)).size !== list.length) {
+      console.warn('WarDataView: setSort fields must be unique');
+      return;
+    }
     const previousSort = this.getSort();
     if (JSON.stringify(previousSort) === JSON.stringify(list)) return;
     this.sortDescriptors = list.map((entry) => ({ ...entry }));
@@ -991,13 +1003,158 @@ export class WarDataView extends WarElement {
   clearSort(): void {
     this.setSort(null, 'api');
   }
+  /** Appends a sort level (first unused option when no field is given); rejected past maxSortLevels. */
+  addSortLevel(
+    field?: string,
+    direction: 'asc' | 'desc' = 'asc',
+    source: 'user' | 'api' = 'api',
+  ): void {
+    const levels = this.getSort();
+    const chosen =
+      field ??
+      this.sortOptions.find((o) => !levels.some((l) => l.field === o.field))
+        ?.field;
+    if (!chosen || levels.some((l) => l.field === chosen)) {
+      console.warn('WarDataView: addSortLevel needs an unused field');
+      return;
+    }
+    if (levels.length >= Math.max(1, this.maxSortLevels)) {
+      console.warn('WarDataView: addSortLevel exceeds maxSortLevels');
+      return;
+    }
+    this.setSort([...levels, { field: chosen, direction }], source);
+  }
+  removeSortLevel(index: number, source: 'user' | 'api' = 'api'): void {
+    const levels = this.getSort();
+    if (index < 0 || index >= levels.length) return;
+    levels.splice(index, 1);
+    this.setSort(levels, source);
+  }
+  moveSortLevel(
+    from: number,
+    to: number,
+    source: 'user' | 'api' = 'api',
+  ): void {
+    const levels = this.getSort();
+    if (from < 0 || from >= levels.length || to < 0 || to >= levels.length)
+      return;
+    levels.splice(to, 0, ...levels.splice(from, 1));
+    this.setSort(levels, source);
+    this.announcement = `Sort level moved to position ${to + 1} of ${levels.length}`;
+  }
+  private multiSortPanel(): WarDataViewTemplateResult {
+    const levels = this.sortDescriptors;
+    const label = (field: string): string =>
+      this.sortOptions.find((o) => o.field === field)?.label ?? field;
+    const atMax = levels.length >= Math.max(1, this.maxSortLevels);
+    return html`<ol part="sort-levels" aria-label="Sort levels">
+      ${levels.map(
+        (level, index) =>
+          html`<li
+            part="sort-level"
+            aria-label=${`Sort level ${index + 1} of ${levels.length}: ${label(level.field)}, ${level.direction === 'desc' ? 'descending' : 'ascending'}`}
+          >
+            <select
+              part="sort-level-field"
+              aria-label=${`Field for level ${index + 1}`}
+              @change=${(event: Event) => {
+                const next = this.getSort();
+                next[index] = {
+                  ...level,
+                  field: (event.target as HTMLSelectElement).value,
+                };
+                this.setSort(next, 'user');
+              }}
+            >
+              ${this.sortOptions.map(
+                (o) =>
+                  html`<option
+                    value=${o.field}
+                    ?selected=${o.field === level.field}
+                    ?disabled=${
+                      o.field !== level.field &&
+                      levels.some((l) => l.field === o.field)
+                    }
+                  >
+                    ${o.label ?? o.field}
+                  </option>`,
+              )}
+            </select>
+            <button
+              type="button"
+              part="sort-level-direction"
+              aria-label=${level.direction === 'desc' ? 'Sort ascending' : 'Sort descending'}
+              @click=${() => {
+                const next = this.getSort();
+                next[index] = {
+                  ...level,
+                  direction: level.direction === 'desc' ? 'asc' : 'desc',
+                };
+                this.setSort(next, 'user');
+              }}
+            >
+              ${level.direction === 'desc' ? '↓' : '↑'}
+            </button>
+            <button
+              type="button"
+              part="sort-level-up"
+              aria-label=${`Move level ${index + 1} up`}
+              ?disabled=${index === 0}
+              @click=${() => this.moveSortLevel(index, index - 1, 'user')}
+            >
+              ▲
+            </button>
+            <button
+              type="button"
+              part="sort-level-down"
+              aria-label=${`Move level ${index + 1} down`}
+              ?disabled=${index === levels.length - 1}
+              @click=${() => this.moveSortLevel(index, index + 1, 'user')}
+            >
+              ▼
+            </button>
+            <button
+              type="button"
+              part="sort-level-remove"
+              aria-label=${`Remove level ${index + 1}`}
+              @click=${() => this.removeSortLevel(index, 'user')}
+            >
+              ✕
+            </button>
+          </li>`,
+      )}
+      <li part="sort-level-actions">
+        <button
+          type="button"
+          part="sort-add-level"
+          ?disabled=${atMax || levels.length >= this.sortOptions.length}
+          @click=${() => this.addSortLevel(undefined, 'asc', 'user')}
+        >
+          Add level
+        </button>
+        ${atMax ? html`<span part="sort-level-hint">Maximum levels reached</span>` : nothing}
+        <button
+          type="button"
+          part="sort-reset"
+          ?disabled=${!levels.length}
+          @click=${() => this.setSort(null, 'user')}
+        >
+          Reset
+        </button>
+      </li>
+    </ol>`;
+  }
   private sortLabel(): string {
     const first = this.sortDescriptors[0];
     if (!first) return `${this.sortDropdownLabel}: Unsorted`;
     const label =
       this.sortOptions.find((o) => o.field === first.field)?.label ??
       first.field;
-    return `${this.sortDropdownLabel}: ${label} ${first.direction === 'desc' ? '↓' : '↑'}`;
+    const more =
+      this.sortDescriptors.length > 1
+        ? ` +${this.sortDescriptors.length - 1}`
+        : '';
+    return `${this.sortDropdownLabel}: ${label} ${first.direction === 'desc' ? '↓' : '↑'}${more}`;
   }
   private sortTemplate(): WarDataViewTemplateResult | typeof nothing {
     if (!this.sortOptions.length) return nothing;
@@ -1102,27 +1259,29 @@ export class WarDataView extends WarElement {
           : nothing
       }
       ${
-        this.sortMenuOpen
-          ? html`<div
-              role="listbox"
-              part="sort-list"
-              aria-label="Sort by"
-              @keydown=${move}
-            >
-              ${options.map(
-                (option) =>
-                  html`<div
-                    role="option"
-                    part="sort-option"
-                    tabindex="-1"
-                    aria-selected=${String((current?.field ?? null) === option.field)}
-                    @click=${() => choose(option.field)}
-                  >
-                    ${option.label}
-                  </div>`,
-              )}
-            </div>`
-          : nothing
+        this.sortMenuOpen && this.multiSort
+          ? this.multiSortPanel()
+          : this.sortMenuOpen
+            ? html`<div
+                role="listbox"
+                part="sort-list"
+                aria-label="Sort by"
+                @keydown=${move}
+              >
+                ${options.map(
+                  (option) =>
+                    html`<div
+                      role="option"
+                      part="sort-option"
+                      tabindex="-1"
+                      aria-selected=${String((current?.field ?? null) === option.field)}
+                      @click=${() => choose(option.field)}
+                    >
+                      ${option.label}
+                    </div>`,
+                )}
+              </div>`
+            : nothing
       }
     </div>`;
   }
@@ -1684,6 +1843,14 @@ export class WarDataView extends WarElement {
     this.requestUpdate();
   }
   protected override willUpdate(changes: PropertyValues<this>): void {
+    if (
+      (changes.has('multiSort') || changes.has('maxSortLevels')) &&
+      this.hasUpdated
+    ) {
+      const cap = this.multiSort ? Math.max(1, this.maxSortLevels) : 1;
+      if (this.sortDescriptors.length > cap)
+        this.setSort(this.getSort().slice(0, cap), 'api');
+    }
     if (changes.has('persistLayout')) this.restorePersisted();
     if (
       (changes.has('layout') && changes.get('layout') !== undefined) ||
