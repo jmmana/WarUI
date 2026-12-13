@@ -6327,24 +6327,31 @@ export class WarDateTimePicker extends WarElement {
   }
 
   private layoutQuery: MediaQueryList | undefined;
+  private layoutQueryText = '';
   private readonly onLayoutChange = (): void => {
-    this.syncLayout();
+    this.applyLayout();
   };
+
+  private applyLayout(): void {
+    const narrow = !!this.layoutQuery?.matches;
+    const sheet =
+      this.popupLayout === 'sheet' ||
+      ((this.popupLayout === 'auto' || this.popupLayout === undefined) &&
+        narrow);
+    const layout = sheet ? 'sheet' : 'anchored';
+    if (this.dataset['layout'] !== layout) this.dataset['layout'] = layout;
+  }
 
   /** Chooses the popup layout: a sheet under the breakpoint or when forced. */
   private syncLayout(): void {
-    const forced = this.popupLayout === 'sheet';
-    let narrow = false;
-    if (this.popupLayout === 'auto' || this.popupLayout === undefined) {
+    const text = `(max-width: ${this.responsiveBreakpoint ?? 480}px)`;
+    if (text !== this.layoutQueryText) {
       this.layoutQuery?.removeEventListener('change', this.onLayoutChange);
-      this.layoutQuery = globalThis.matchMedia?.(
-        `(max-width: ${this.responsiveBreakpoint ?? 480}px)`,
-      );
+      this.layoutQueryText = text;
+      this.layoutQuery = globalThis.matchMedia?.(text);
       this.layoutQuery?.addEventListener('change', this.onLayoutChange);
-      narrow = !!this.layoutQuery?.matches;
     }
-    const layout = forced || narrow ? 'sheet' : 'anchored';
-    if (this.dataset['layout'] !== layout) this.dataset['layout'] = layout;
+    this.applyLayout();
   }
 
   protected override updated(changed: PropertyValues<this>): void {
