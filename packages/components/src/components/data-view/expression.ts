@@ -85,3 +85,10 @@ export function evaluateExpression(
   }
   return (expression as { negate?: boolean }).negate ? !result : result;
 }
+
+import { registerDataViewFeatures } from './features.js';
+registerDataViewFeatures({
+  builtInOperators,
+  evaluateExpression,
+  validateFilterExpression,
+});

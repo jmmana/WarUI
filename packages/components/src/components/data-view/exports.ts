@@ -1,3 +1,9 @@
+import './fuzzy.js';
+import './expression.js';
+import './facets.js';
+import './presets.js';
+import './querystate.js';
+import './sanitize.js';
 export { WarDataView } from './war-data-view.js';
 export { createRestProvider } from './rest.js';
 export { createGraphQLProvider } from './graphql.js';

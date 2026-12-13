@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { WarDataView } from './war-data-view.js';
 import type { WarDataViewItem } from './types.js';
 import './war-data-view.js';
+import './exports.js';
 
 function view(): WarDataView {
   const element = document.createElement(

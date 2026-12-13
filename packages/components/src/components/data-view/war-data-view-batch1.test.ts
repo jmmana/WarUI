@@ -7,6 +7,7 @@ import type {
   WarDataViewStateChange,
 } from './types.js';
 import './war-data-view.js';
+import './exports.js';
 
 function view(): WarDataView {
   const element = document.createElement(

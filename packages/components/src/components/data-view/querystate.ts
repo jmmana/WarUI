@@ -61,3 +61,6 @@ export function parseQueryState(
     return null;
   }
 }
+
+import { registerDataViewFeatures } from './features.js';
+registerDataViewFeatures({ parseQueryState, serializeQueryState });

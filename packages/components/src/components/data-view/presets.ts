@@ -82,3 +82,6 @@ export function scopedState(
   if (scope.includes('expression')) out.expression = state.expression;
   return out;
 }
+
+import { registerDataViewFeatures } from './features.js';
+registerDataViewFeatures({ localPresetStorage, scopedState });

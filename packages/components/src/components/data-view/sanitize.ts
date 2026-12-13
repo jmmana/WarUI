@@ -53,3 +53,6 @@ export function sanitizeDataViewHtml(markup: string): string {
   clean(template.content);
   return template.innerHTML;
 }
+
+import { registerDataViewFeatures } from './features.js';
+registerDataViewFeatures({ sanitizeDataViewHtml });

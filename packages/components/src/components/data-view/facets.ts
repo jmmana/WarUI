@@ -70,8 +70,8 @@ export interface WarDataViewFilterChange {
 }
 
 export const EMPTY = '\u0000empty';
-export const facetId = (facet: WarDataViewFacet): string =>
-  facet.id ?? facet.field;
+export { facetId } from './features.js';
+import { facetId } from './features.js';
 
 export const DEFAULT_PRESETS: WarDataViewFacetPreset[] = [
   { id: 'today', label: 'Today' },
@@ -570,3 +570,6 @@ function facetBody(
     }
   </div>`;
 }
+
+import { registerDataViewFeatures } from './features.js';
+registerDataViewFeatures({ isFacetActive, matchesFacet, renderFacetPanel });

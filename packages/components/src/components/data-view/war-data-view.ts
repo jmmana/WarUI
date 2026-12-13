@@ -2,38 +2,27 @@ import { css, html, nothing, type PropertyValues } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { unsafeHTML } from 'lit/directives/unsafe-html.js';
-import { sanitizeDataViewHtml } from './sanitize.js';
-import {
-  builtInOperators,
-  evaluateExpression,
-  validateFilterExpression as validateExpression,
-  type WarDataViewExpressionError,
-  type WarDataViewOperator,
+import type {
+  WarDataViewExpressionError,
+  WarDataViewOperator,
 } from './expression.js';
-import {
-  localPresetStorage,
-  scopedState,
-  type WarDataViewPreset,
-  type WarDataViewPresetChange,
-  type WarDataViewPresetScope,
-  type WarDataViewPresetStorage,
+import type {
+  WarDataViewPreset,
+  WarDataViewPresetChange,
+  WarDataViewPresetScope,
+  WarDataViewPresetStorage,
 } from './presets.js';
-import {
-  parseQueryState,
-  serializeQueryState,
-  type WarDataViewQueryState,
-  type WarDataViewUrlSync,
+import type {
+  WarDataViewQueryState,
+  WarDataViewUrlSync,
 } from './querystate.js';
-import { fuzzyMatch, type WarDataViewFuzzy } from './fuzzy.js';
-import {
-  facetId,
-  matchesFacet,
-  isFacetActive,
-  renderFacetPanel,
-  type WarDataViewFacet,
-  type WarDataViewFacetValue,
-  type WarDataViewFilterChange,
+import type { WarDataViewFuzzy } from './fuzzy.js';
+import type {
+  WarDataViewFacet,
+  WarDataViewFacetValue,
+  WarDataViewFilterChange,
 } from './facets.js';
+import { dataViewFeatures as F, facetId } from './features.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
@@ -1477,7 +1466,7 @@ export class WarDataView extends WarElement {
     if (this.fuzzy?.enabled && query.length > 2) {
       const merged: [number, number][] = [];
       for (const range of (
-        fuzzyMatch(text, query, this.fuzzy)?.ranges ?? []
+        F.fuzzyMatch?.(text, query, this.fuzzy)?.ranges ?? []
       ).sort((a, b) => a[0] - b[0])) {
         const last = merged.at(-1);
         if (last && range[0] <= last[1]) last[1] = Math.max(last[1], range[1]);
@@ -1760,10 +1749,10 @@ export class WarDataView extends WarElement {
     expression: WarDataViewFilterExpression | undefined,
   ): WarDataViewExpressionError[] {
     const errors = expression
-      ? validateExpression(expression, {
-          ...builtInOperators,
+      ? (F.validateFilterExpression?.(expression, {
+          ...F.builtInOperators,
           ...this.operators,
-        })
+        }) ?? [])
       : [];
     if (errors.length) return errors;
     const previousFilters = this.getFilters();
@@ -1781,10 +1770,12 @@ export class WarDataView extends WarElement {
     return this.filterExpression && structuredClone(this.filterExpression);
   }
   validateFilterExpression(expression: unknown): WarDataViewExpressionError[] {
-    return validateExpression(expression, {
-      ...builtInOperators,
-      ...this.operators,
-    });
+    return (
+      F.validateFilterExpression?.(expression, {
+        ...F.builtInOperators,
+        ...this.operators,
+      }) ?? []
+    );
   }
   registerOperator(name: string, operator: WarDataViewOperator): void {
     this.operators = { ...this.operators, [name]: operator };
@@ -1798,7 +1789,7 @@ export class WarDataView extends WarElement {
     for (const facet of this.facets) {
       const id = facetId(facet);
       const value = this.facetState[id];
-      if (!value || !isFacetActive(value)) continue;
+      if (!value || !(F.isFacetActive?.(value) ?? !!value)) continue;
       const name = facet.label ?? facet.field;
       let parts: string[];
       if (Array.isArray(value))
@@ -1928,7 +1919,7 @@ export class WarDataView extends WarElement {
     </div>`;
   }
   private presetsAdapter(): WarDataViewPresetStorage {
-    return (this.presetStorage ??= localPresetStorage());
+    return (this.presetStorage ??= F.localPresetStorage!());
   }
   /** Built-in presets followed by the stored ones. */
   getPresets(): WarDataViewPreset[] {
@@ -1967,7 +1958,10 @@ export class WarDataView extends WarElement {
         `preset-${Date.now().toString(36)}-${this.storedPresets.length}`,
       name: clean,
       v: 1,
-      state: scopedState(this.getQueryState(), this.presetScope),
+      state: (F.scopedState ?? ((s: WarDataViewQueryState) => s))(
+        this.getQueryState(),
+        this.presetScope,
+      ),
     };
     try {
       await this.presetsAdapter().save(preset);
@@ -2054,9 +2048,14 @@ export class WarDataView extends WarElement {
     const preset = this.getPresets().find((p) => p.id === this.activePresetId);
     if (!preset) return false;
     return (
-      JSON.stringify(scopedState(this.getQueryState(), this.presetScope)) !==
       JSON.stringify(
-        scopedState(
+        (F.scopedState ?? ((s: WarDataViewQueryState) => s))(
+          this.getQueryState(),
+          this.presetScope,
+        ),
+      ) !==
+      JSON.stringify(
+        (F.scopedState ?? ((s: WarDataViewQueryState) => s))(
           {
             v: 1,
             sort: [],
@@ -2167,7 +2166,7 @@ export class WarDataView extends WarElement {
       Object.keys(state.facets).length ||
       state.expression;
     const query = hasState
-      ? [params.toString(), serializeQueryState(state, prefix)]
+      ? [params.toString(), F.serializeQueryState?.(state, prefix) ?? '']
           .filter(Boolean)
           .join('&')
       : params.toString();
@@ -2192,7 +2191,8 @@ export class WarDataView extends WarElement {
     }
     const previousFilters = this.getFilters();
     const next = { ...this.facetState };
-    if (value === null || !isFacetActive(value)) delete next[id];
+    if (value === null || !(F.isFacetActive?.(value) ?? !!value))
+      delete next[id];
     else next[id] = value;
     if (JSON.stringify(next) === JSON.stringify(previousFilters)) return;
     this.facetState = next;
@@ -2207,41 +2207,43 @@ export class WarDataView extends WarElement {
   private facetPanel(): WarDataViewTemplateResult | typeof nothing {
     this.visible();
     const now = this.now();
-    return renderFacetPanel(
-      {
-        facets: this.facets,
-        state: this.facetState,
-        itemsFor: (facet) => {
-          const mode =
-            (this.facetState[facetId(facet)] as { mode?: string } | undefined)
-              ?.mode ?? facet.matchMode;
-          const own = facet.disjunctive === false || mode === 'all';
-          return this.preFacet
-            .filter(([, item]) =>
-              this.facets.every(
-                (other) =>
-                  (other === facet && !own) ||
-                  matchesFacet(
-                    item,
-                    other,
-                    this.facetState[facetId(other)],
-                    now,
-                  ),
-              ),
-            )
-            .map(([, item]) => item);
+    return (
+      F.renderFacetPanel?.(
+        {
+          facets: this.facets,
+          state: this.facetState,
+          itemsFor: (facet) => {
+            const mode =
+              (this.facetState[facetId(facet)] as { mode?: string } | undefined)
+                ?.mode ?? facet.matchMode;
+            const own = facet.disjunctive === false || mode === 'all';
+            return this.preFacet
+              .filter(([, item]) =>
+                this.facets.every(
+                  (other) =>
+                    (other === facet && !own) ||
+                    (F.matchesFacet ?? (() => true))(
+                      item,
+                      other,
+                      this.facetState[facetId(other)],
+                      now,
+                    ),
+                ),
+              )
+              .map(([, item]) => item);
+          },
+          ...this.facetUi,
+          server: this.mode === 'server' ? this.serverFacets : undefined,
+          countsLoading: this.facetCountsLoading,
+          loadOptions: (id, query) => void this.loadFacetOptions(id, query),
+          set: (facet, value) =>
+            this.setFacetValue(facetId(facet), value, 'user'),
+          rerender: () => {
+            this.facetTick += 1;
+          },
         },
-        ...this.facetUi,
-        server: this.mode === 'server' ? this.serverFacets : undefined,
-        countsLoading: this.facetCountsLoading,
-        loadOptions: (id, query) => void this.loadFacetOptions(id, query),
-        set: (facet, value) =>
-          this.setFacetValue(facetId(facet), value, 'user'),
-        rerender: () => {
-          this.facetTick += 1;
-        },
-      },
-      now,
+        now,
+      ) ?? nothing
     );
   }
   /** Number of items matching the current search, filters and expression. */
@@ -2431,7 +2433,7 @@ export class WarDataView extends WarElement {
   override connectedCallback(): void {
     super.connectedCallback();
     if (this.urlSync && this.urlSync.enabled !== false) {
-      const restored = parseQueryState(
+      const restored = F.parseQueryState?.(
         location.search,
         this.urlSync.paramPrefix,
       );
@@ -2800,7 +2802,7 @@ export class WarDataView extends WarElement {
           if (!text) continue;
           const weight = f.weight ?? 1;
           if (fuzzy && needle.length > 2) {
-            const hit = fuzzyMatch(text, trimmed, fuzzy);
+            const hit = F.fuzzyMatch?.(text, trimmed, fuzzy);
             if (hit) best = Math.max(best, hit.score * weight);
           } else if (fold(text).includes(needle)) best = Math.max(best, weight);
         }
@@ -2819,10 +2821,11 @@ export class WarDataView extends WarElement {
     const expression = this.remoteOperations.filter
       ? undefined
       : this.filterExpression;
-    const operators = { ...builtInOperators, ...this.operators };
+    const operators = { ...F.builtInOperators, ...this.operators };
     if (expression)
-      entries = entries.filter(([, item]) =>
-        evaluateExpression(item, expression, operators),
+      entries = entries.filter(
+        ([, item]) =>
+          F.evaluateExpression?.(item, expression, operators) ?? true,
       );
     this.preFacet = entries;
     if (
@@ -2832,7 +2835,12 @@ export class WarDataView extends WarElement {
       const now = this.now();
       entries = entries.filter(([, item]) =>
         this.facets.every((facet) =>
-          matchesFacet(item, facet, this.facetState[facetId(facet)], now),
+          (F.matchesFacet ?? (() => true))(
+            item,
+            facet,
+            this.facetState[facetId(facet)],
+            now,
+          ),
         ),
       );
     }
@@ -2928,7 +2936,7 @@ export class WarDataView extends WarElement {
       changes.has('urlSync') &&
       this.urlSync?.enabled !== false
     ) {
-      const restored = parseQueryState(
+      const restored = F.parseQueryState?.(
         location.search,
         this.urlSync?.paramPrefix,
       );
@@ -4389,7 +4397,8 @@ export class WarDataView extends WarElement {
         console.warn('WarDataView: allowUnsafeHtml renders HTML unsanitized');
       return html`${unsafeHTML(text)}`;
     }
-    return html`${unsafeHTML((this.sanitizer ?? sanitizeDataViewHtml)(text))}`;
+    const clean = this.sanitizer ?? F.sanitizeDataViewHtml;
+    return clean ? html`${unsafeHTML(clean(text))}` : html`${text}`;
   }
   private formatHelpers(): WarDataViewFormatHelpers {
     const locale = this.locale || undefined;

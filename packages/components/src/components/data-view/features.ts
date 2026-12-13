@@ -1,0 +1,43 @@
+import type { fuzzyMatch } from './fuzzy.js';
+import type {
+  builtInOperators,
+  evaluateExpression,
+  validateFilterExpression,
+} from './expression.js';
+import type {
+  isFacetActive,
+  matchesFacet,
+  renderFacetPanel,
+} from './facets.js';
+import type { localPresetStorage, scopedState } from './presets.js';
+import type { parseQueryState, serializeQueryState } from './querystate.js';
+import type { sanitizeDataViewHtml } from './sanitize.js';
+
+/**
+ * Opt-in feature registry. Heavy data-view logic lives in separate modules
+ * that register themselves here when imported; the barrel (exports.ts)
+ * imports all of them, a lean consumer may import only `war-data-view.ts`.
+ */
+export interface WarDataViewFeatureSet {
+  fuzzyMatch?: typeof fuzzyMatch;
+  builtInOperators?: typeof builtInOperators;
+  evaluateExpression?: typeof evaluateExpression;
+  validateFilterExpression?: typeof validateFilterExpression;
+  isFacetActive?: typeof isFacetActive;
+  matchesFacet?: typeof matchesFacet;
+  renderFacetPanel?: typeof renderFacetPanel;
+  localPresetStorage?: typeof localPresetStorage;
+  scopedState?: typeof scopedState;
+  parseQueryState?: typeof parseQueryState;
+  serializeQueryState?: typeof serializeQueryState;
+  sanitizeDataViewHtml?: typeof sanitizeDataViewHtml;
+}
+
+export const dataViewFeatures: WarDataViewFeatureSet = {};
+
+export function registerDataViewFeatures(set: WarDataViewFeatureSet): void {
+  Object.assign(dataViewFeatures, set);
+}
+
+export const facetId = (facet: { id?: string; field: string }): string =>
+  facet.id ?? facet.field;

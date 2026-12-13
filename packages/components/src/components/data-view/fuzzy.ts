@@ -79,3 +79,6 @@ export function fuzzyMatch(
   }
   return { score: total / tokens.length, ranges };
 }
+
+import { registerDataViewFeatures } from './features.js';
+registerDataViewFeatures({ fuzzyMatch });

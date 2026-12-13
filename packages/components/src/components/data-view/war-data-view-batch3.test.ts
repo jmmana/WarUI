@@ -4,6 +4,7 @@ import type { WarDataViewCollation } from './types.js';
 import { memoryPresetStorage } from './presets.js';
 import type { WarDataView } from './war-data-view.js';
 import './war-data-view.js';
+import './exports.js';
 
 function view(): WarDataView {
   const element = document.createElement(
