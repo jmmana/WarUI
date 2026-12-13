@@ -35,4 +35,41 @@ describe('pivot-grid live examples', () => {
     expect(error).not.toHaveBeenCalled();
     error.mockRestore();
   });
+
+  const run = async (id: string, button: number | undefined) => {
+    const example = Object.values(modules).find(
+      (m) => m.default.featureId === id,
+    )!.default;
+    const target = document.body.appendChild(document.createElement('div'));
+    await example.render(target, {});
+    const grid = target.querySelector(example.element!) as unknown as {
+      updateComplete: Promise<unknown>;
+    };
+    await grid.updateComplete;
+    if (button !== undefined)
+      target
+        .querySelectorAll<HTMLButtonElement>(':scope > div > button')
+        [button]!.click();
+    await new Promise((r) => setTimeout(r, 100));
+    await grid.updateComplete;
+    return target.querySelector('[data-role="state"]')!.textContent;
+  };
+
+  test('A03-F04 the outlier button changes stdev', async () => {
+    const before = await run('PIVO-A03-F04', undefined);
+    const after = await run('PIVO-A03-F04', 0);
+    expect(after).not.toBe(before);
+  });
+
+  test('A14-F11 the bundle inspector reports kept and dropped modules', async () => {
+    const out = await run('PIVO-A14-F11', 0);
+    expect(out).toMatch(/kept theme, engine/);
+    expect(out).toMatch(/left out .*export-pdf/);
+  });
+
+  test('A14-F18 the migration demo converts and applies the config', async () => {
+    const out = await run('PIVO-A14-F18', 1);
+    expect(out).toMatch(/"values":\[\{"field":"revenue","aggregate":"median"\}\]/);
+    expect(out).toMatch(/Filters are not converted/);
+  });
 });

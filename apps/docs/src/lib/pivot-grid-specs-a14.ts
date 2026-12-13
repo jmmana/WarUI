@@ -4,6 +4,30 @@ import type { PivotSpec } from './pivot-grid-specs.js';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 void pivotSales;
 
+let bundleReport = 'Press a button to inspect the bundle.';
+let migrationReport = 'Press a button to convert a legacy config.';
+const DEV = '@warlockcode/warui/components/pivot-grid/pivot-dev';
+
+async function inspect(_el: any, imported: string[]): Promise<void> {
+  const dev: any = await import(/* @vite-ignore */ DEV);
+  const sizes = Object.fromEntries(
+    dev.pivotModules.map((m: any) => [m.id, 1000]),
+  );
+  const r = dev.inspectBundle(imported, sizes);
+  bundleReport = `kept ${r.included.join(', ')}; left out ${r.excluded.join(', ') || 'nothing'}; ${r.bytes} bytes`;
+}
+
+async function convert(
+  el: any,
+  from: string,
+  legacy: Record<string, unknown>,
+): Promise<void> {
+  const dev: any = await import(/* @vite-ignore */ DEV);
+  const r = dev.convertLegacyConfig(legacy, from);
+  Object.assign(el, r.config);
+  migrationReport = `${JSON.stringify(r.config)} | notes: ${r.notes.join(' ')}`;
+}
+
 export const pivotSpecsA14: Record<string, PivotSpec> = {
   'PIVO-A14-F01': [
     'Framework-agnostic core quick start',
@@ -192,11 +216,18 @@ export const pivotSpecsA14: Record<string, PivotSpec> = {
         values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }],
       },
       actions: {
-        Catalogue: (el: any) => {
-          (window as any).__b = el.getApiReference().methods.length;
-        },
+        'Inspect: theme only': (el: any) => inspect(el, ['theme']),
+        'Inspect: nothing optional': (el: any) => inspect(el, []),
+        'Inspect: all modules': (el: any) =>
+          inspect(el, [
+            'export-xlsx',
+            'export-pdf',
+            'i18n',
+            'theme',
+            'dev',
+          ]),
       },
-      state: (el: any) => String((window as any).__b ?? '') + ' public methods',
+      state: () => bundleReport,
     },
   ],
   'PIVO-A14-F12': [
@@ -319,11 +350,22 @@ export const pivotSpecsA14: Record<string, PivotSpec> = {
         values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }],
       },
       actions: {
-        Convert: (el: any) => {
-          (window as any).__b = JSON.stringify(el.constructor.name);
-        },
+        'Convert PivotTable.js config': (el: any) =>
+          convert(el, 'pivottable', {
+            rows: ['region'],
+            cols: ['category'],
+            vals: ['revenue'],
+            aggregatorName: 'Sum',
+          }),
+        'Convert Flexmonster config': (el: any) =>
+          convert(el, 'flexmonster', {
+            rows: [{ uniqueName: 'region' }],
+            columns: [{ uniqueName: 'category' }],
+            measures: [{ uniqueName: 'revenue', aggregation: 'Median' }],
+            inclusions: { region: ['North'] },
+          }),
       },
-      state: (el: any) => String((window as any).__b ?? ''),
+      state: () => migrationReport,
     },
   ],
   'PIVO-A14-F19': [

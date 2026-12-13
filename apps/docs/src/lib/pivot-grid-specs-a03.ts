@@ -44,10 +44,29 @@ export const pivotSpecsA03: Record<string, PivotSpec> = {
           { field: 'revenue', aggregate: 'median' },
           { field: 'revenue', aggregate: 'stdev' },
         ],
+        recordKey: 'id',
       },
       actions: {
-        'Add outlier': (el) => (el as any).applyChanges?.({ add: [] }),
+        'Add outlier': (el) =>
+          (el as any).applyChanges({
+            add: [
+              {
+                id: 9001,
+                region: 'North',
+                category: 'Books',
+                revenue: 100000,
+                cost: 1,
+                units: 1,
+                customerId: 'c0',
+                orderDate: new Date(Date.UTC(2023, 0, 1)),
+              },
+            ],
+          }),
+        'Remove outlier': (el) =>
+          (el as any).applyChanges({ remove: [9001] }),
       },
+      state: (el) =>
+        `grand total median ${String(el.getCellValue([], [], 0))}, stdev ${String(el.getCellValue([], [], 1))}`,
     },
   ],
   'PIVO-A03-F05': [

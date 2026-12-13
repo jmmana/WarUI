@@ -42,7 +42,10 @@ export interface PivotScenario {
   attributes?: readonly Attribute[];
   data?: readonly unknown[];
   props?: Record<string, unknown>;
-  actions?: Record<string, (element: PivotGridElement) => void>;
+  actions?: Record<
+    string,
+    (element: PivotGridElement) => void | Promise<void>
+  >;
   events?: readonly string[];
   state?: (element: PivotGridElement) => string;
 }
@@ -184,8 +187,9 @@ export function pivotGridDemo(
           button.type = 'button';
           button.textContent = text;
           button.addEventListener('click', () => {
-            run(element);
-            setTimeout(refresh);
+            void Promise.resolve(run(element)).finally(() =>
+              setTimeout(refresh),
+            );
           });
           row.append(button);
         }
