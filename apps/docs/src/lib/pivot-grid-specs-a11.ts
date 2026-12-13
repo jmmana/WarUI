@@ -386,4 +386,14 @@ export const pivotSpecsA11: Record<string, PivotSpec> = {
       state: (el: any) => (el.getAttribute('data-density') ?? '') + ' reduced=' + el.hasAttribute('data-reduced-motion'),
     },
   ],
+  'PIVO-A11-F20': [
+    'Localized Accessibility Strings and RTL Mirroring',
+    'Announcements and labels come from a locale bundle with ICU-style plurals; registerLocale adds bundles, a11yStrings overrides one string, lang is set when the locale differs, and direction rtl mirrors Left/Right navigation, expand/collapse and Alt+Arrow reorder.',
+    {
+      props: { rows: ['region'], columns: ['category'], values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }], a11y: { ariaLabel: 'Sales pivot', direction: 'auto' } },
+      actions: { 'RTL': (el: any) => { el.a11y = { ...el.a11y, direction: 'rtl' }; }, 'LTR': (el: any) => { el.a11y = { ...el.a11y, direction: 'ltr' }; }, 'German locale': (el: any) => { el.locale = 'de'; }, 'Override a string': (el: any) => { el.a11y = { ...el.a11y, a11yStrings: { grandTotal: 'Everything' } }; }, 'Announce update': (el: any) => { el.rows = ['category']; el.rows = ['region']; } },
+      
+      state: (el: any) => (el.getAttribute('lang') ?? '-') + ' ' + (el.getAttribute('dir') ?? '-') + ' ' + (el.shadowRoot.querySelector('[data-a11y-live]')?.textContent ?? ''),
+    },
+  ],
 };
