@@ -78,7 +78,9 @@ export function syncPaging(host: PagingHost): void {
       ),
     );
   } catch (error) {
-    promise = Promise.reject(error);
+    promise = Promise.reject(
+      error instanceof Error ? error : new Error(String(error)),
+    );
   }
   promise.then(
     (result) => {

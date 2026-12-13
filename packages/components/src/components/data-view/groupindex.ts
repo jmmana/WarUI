@@ -65,7 +65,7 @@ export function scrollToIndex(host: IndexHost, letter: string): boolean {
     host.groupOptions?.indexJumpExpands !== false &&
     dataViewFeatures.isGroupCollapsed?.(host, group)
   )
-    dataViewFeatures.setGroupsExpanded?.(host as never, [group], true, 'api');
+    dataViewFeatures.setGroupsExpanded?.(host, [group], true, 'api');
   host.emit('index-jump', { letter, key: group.key });
   const target = host.shadowRoot?.querySelector<HTMLElement>(
     `[part="group-header"][data-key="${CSS.escape(group.key)}"]`,

@@ -81,7 +81,9 @@ export function loadMore(host: PagingHost): void {
       ),
     );
   } catch (error) {
-    promise = Promise.reject(error);
+    promise = Promise.reject(
+      error instanceof Error ? error : new Error(String(error)),
+    );
   }
   promise.then(
     (result) => {
@@ -109,9 +111,7 @@ export function loadMore(host: PagingHost): void {
       state.loading = false;
       state.error = error;
       host.emit('load-error', { error });
-      dataViewFeatures.onBatchFailure?.(host as never, error, () =>
-        loadMore(host),
-      );
+      dataViewFeatures.onBatchFailure?.(host, error, () => loadMore(host));
       host.requestUpdate();
     },
   );

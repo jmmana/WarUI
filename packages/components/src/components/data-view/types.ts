@@ -37,7 +37,8 @@ export interface WarDataViewFormatHelpers {
   number(value: unknown, options?: Intl.NumberFormatOptions): string;
   plural(count: number, forms: { one: string; other: string }): string;
 }
-export type WarDataViewSelectionMode = 'none' | 'single' | 'multi';
+export type WarDataViewSelectionMode =
+  'none' | 'single' | 'multi' | 'multiple' | 'checkbox';
 export type WarDataViewTemplateSelector = (
   item: WarDataViewItem,
   index: number,

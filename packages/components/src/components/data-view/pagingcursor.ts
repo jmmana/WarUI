@@ -111,7 +111,9 @@ export function loadNextCursor(host: PagingHost): void {
       ),
     );
   } catch (error) {
-    promise = Promise.reject(error);
+    promise = Promise.reject(
+      error instanceof Error ? error : new Error(String(error)),
+    );
   }
   promise.then(
     (result) => {
@@ -151,7 +153,7 @@ export function loadNextCursor(host: PagingHost): void {
       state.error = error;
       host.removeAttribute('aria-busy');
       host.emit('load-error', { error });
-      dataViewFeatures.onBatchFailure?.(host as never, error, () =>
+      dataViewFeatures.onBatchFailure?.(host, error, () =>
         loadNextCursor(host),
       );
       host.requestUpdate();

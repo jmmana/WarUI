@@ -199,7 +199,7 @@ export function setItemExpanded(
     if (expanded) {
       open.add(key);
       if (host.treeData?.loadChildren)
-        dataViewFeatures.loadChildren?.(host as never, key);
+        dataViewFeatures.loadChildren?.(host, key);
     } else {
       open.delete(key);
       dataViewFeatures.cancelChildren?.(host, key);
@@ -267,7 +267,7 @@ export function renderTreeToggle(
               part="tree-retry"
               @click=${(event: Event) => {
                 event.stopPropagation();
-                dataViewFeatures.reloadChildren?.(host as never, key);
+                dataViewFeatures.reloadChildren?.(host, key);
               }}
             >
               Retry

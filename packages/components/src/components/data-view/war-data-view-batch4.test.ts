@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-argument, @typescript-eslint/unbound-method */
 import { html } from 'lit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { WarDataView } from './war-data-view.js';
@@ -424,7 +425,7 @@ describe('WarDataView DATA-A05-F08 header counts', () => {
   const header = (element: WarDataView, at = 0): string =>
     element
       .shadowRoot!.querySelectorAll('[part="group-header"] button')
-      [at]!.textContent!.trim();
+      [at]!.textContent.trim();
   it('DATA-A05-F08 shows leaf counts by default, also when collapsed', async () => {
     const element = view();
     element.data = data;
@@ -787,7 +788,7 @@ describe('WarDataView DATA-A05-F13 index bar', () => {
     element.groupBy = 'n';
     element.groupOptions = { indexBar: true, groupSort: 'asc' };
     await mount(element);
-    expect(bar(element).map((b) => b.textContent!.trim())).toEqual([
+    expect(bar(element).map((b) => b.textContent.trim())).toEqual([
       'A',
       'B',
       'Z',
@@ -1133,7 +1134,7 @@ describe('WarDataView DATA-A05-F17 master-detail panels', () => {
     element.shadowRoot!.querySelector<HTMLButtonElement>('.close')!.click();
     await element.updateComplete;
     expect(panels(element).filter((p) => !p.hidden)).toHaveLength(1);
-    element.detail = { ...element.detail!, expanded: [2] };
+    element.detail = { ...element.detail, expanded: [2] };
     await element.updateComplete;
     element.closeDetail(2);
     expect(

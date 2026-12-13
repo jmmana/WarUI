@@ -93,7 +93,7 @@ export function syncKeyboard(host: KeysHost): void {
     const options = host.keyboardNavigation;
     const target = targetIndex(
       focusedIndexOf(host),
-      (event as KeyboardEvent).key,
+      event.key,
       host.visibleKeys().length,
       options?.pageRows,
       options?.wrap,

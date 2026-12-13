@@ -291,7 +291,7 @@ export function notifyRange(host: EngineHost, range: WarDataViewRange): void {
   const schedule: (cb: () => void) => number =
     typeof requestAnimationFrame === 'function'
       ? requestAnimationFrame
-      : (cb) => setTimeout(cb, 16) as unknown as number;
+      : (cb) => setTimeout(cb, 16);
   const entry = { frame: 0, range };
   pending.set(host, entry);
   entry.frame = schedule(() => {

@@ -85,7 +85,7 @@ export async function scrollToItemKey(
   const total = host.paging?.totalCount ?? host.visibleKeys().length;
   const text = `Item ${(index + 1).toLocaleString('en-US')} of ${host.paging?.totalCount === undefined ? 'about ' : ''}${total.toLocaleString('en-US')}`;
   host.emit('scroll-to-item', { key, index, announcement: text });
-  dataViewFeatures.announceScroll?.(host as never, text);
+  dataViewFeatures.announceScroll?.(host, text);
 }
 
 function announceScroll(host: object, text: string): void {

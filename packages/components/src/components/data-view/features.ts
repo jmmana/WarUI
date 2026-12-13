@@ -102,6 +102,11 @@ import type {
   notifyLayout,
   stableColumns,
 } from './virtualengine.js';
+import type {
+  applySelection,
+  commitSelection,
+  reconcileSelectionMode,
+} from './selection.js';
 import type { applyTransaction } from './perfharness.js';
 import type {
   focusIndex,
@@ -257,6 +262,9 @@ export interface WarDataViewFeatureSet {
   getVisibleRange?: typeof getVisibleRange;
   ariaRowAttributes?: typeof ariaRowAttributes;
   syncCursor?: typeof syncCursor;
+  applySelection?: typeof applySelection;
+  commitSelection?: typeof commitSelection;
+  reconcileSelectionMode?: typeof reconcileSelectionMode;
   applyTransaction?: typeof applyTransaction;
   focusIndex?: typeof focusIndex;
   focusedIndexOf?: typeof focusedIndexOf;

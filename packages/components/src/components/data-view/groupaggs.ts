@@ -84,7 +84,11 @@ export function formatAggregate(
   if (typeof def.format === 'function') return def.format(value, group);
   if (typeof value === 'number')
     return new Intl.NumberFormat(locale, def.format).format(value);
-  return value == null ? '' : String(value);
+  return value == null
+    ? ''
+    : typeof value === 'string'
+      ? value
+      : JSON.stringify(value);
 }
 
 interface AggNode extends WarDataViewGroupInfo {

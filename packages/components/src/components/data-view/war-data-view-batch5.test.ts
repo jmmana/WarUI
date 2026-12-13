@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/require-await */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { WarDataView } from './war-data-view.js';
 import './war-data-view.js';
@@ -189,10 +190,10 @@ describe('WarDataView DATA-A05 virtualized groups', () => {
     element.scrollToGroup(['hub1']);
     expect(scrollTo).toHaveBeenLastCalledWith({ top: 20 });
     const features = (await import('./features.js')).dataViewFeatures;
-    features.setStickyOffset!(element as never, 8);
+    features.setStickyOffset!(element, 8);
     element.scrollToGroup(['hub1']);
     expect(scrollTo).toHaveBeenLastCalledWith({ top: 12 });
-    features.setFocusedRow!(element as never, 'h:hub1');
+    features.setFocusedRow!(element, 'h:hub1');
     const win = element.groupWindow(5000, 100)!;
     expect(win.rows.some((r) => r.id === 'h:hub1')).toBe(true);
     expect(features.measureRow!(element as never, 'h:hub1', 30, true, 20)).toBe(
@@ -229,9 +230,9 @@ describe('WarDataView DATA-A06 paging', () => {
     const nav = root(element).querySelector('nav[aria-label="Pagination"]')!;
     const numbered = [...nav.querySelectorAll('button[aria-label^="Page "]')];
     expect(numbered.length).toBeLessThanOrEqual(5 + 2);
-    expect(
-      nav.querySelector('[aria-current="page"]')!.textContent!.trim(),
-    ).toBe('1');
+    expect(nav.querySelector('[aria-current="page"]')!.textContent.trim()).toBe(
+      '1',
+    );
     expect(
       nav.querySelector<HTMLButtonElement>('[aria-label="First page"]')!
         .disabled,
@@ -571,7 +572,7 @@ describe('WarDataView DATA-A06 load more', () => {
     element.loadMore();
     await flush();
     await element.updateComplete;
-    expect(button(element).textContent!.trim()).toBe('Retry');
+    expect(button(element).textContent.trim()).toBe('Retry');
     button(element).click();
     await flush();
     await element.updateComplete;
@@ -688,7 +689,7 @@ describe('WarDataView DATA-A06 cursor infinite scroll', () => {
       items: [{ id: 1 }, { id: 1 }, { id: 2 }],
       nextCursor: 'n',
     }));
-    const element = await make(load as never);
+    const element = await make(load);
     expect(element.visibleKeys()).toEqual([1, 2]);
     const { dataViewFeatures } = await import('./features.js');
     expect(dataViewFeatures.feedArticleAttributes!(element, 0)).toMatchObject({
@@ -1350,7 +1351,7 @@ describe('WarDataView DATA-A06 loading states', () => {
     let fail = false;
     const onLoadError = vi.fn();
     const error = vi.fn(
-      ({ retry, error: e }: { retry: () => void; error: unknown }) =>
+      ({ error: e }: { retry: () => void; error: unknown }) =>
         `failed ${String((e as Error).message)}`,
     );
     const element = view();
@@ -1640,5 +1641,56 @@ describe('WarDataView DATA-A06 performance harness', () => {
     expect(out.sorted.at(-2)!).toBeLessThanOrEqual(out.sorted.at(-1)!);
     expect(out.yields).toBeGreaterThan(8);
     expect(out.longestSlice).toBeLessThan(200);
+  });
+});
+
+describe('WarDataView DATA-A07 selection', () => {
+  async function selectable(mode: string, options = {}): Promise<WarDataView> {
+    const element = view();
+    element.data = Array.from({ length: 10 }, (_, id) => ({ id }));
+    element.selectionMode = mode as never;
+    element.selectionOptions = options;
+    await mount(element);
+    return element;
+  }
+
+  it('DATA-A07-F01 none ignores selection, single keeps one key and checkbox needs the checkbox', async () => {
+    const none = await selectable('none');
+    const fired = vi.fn();
+    none.addEventListener('war-selection-change', fired);
+    expect(none.applySelection(1)).toBe(false);
+    expect(fired).not.toHaveBeenCalled();
+    const single = await selectable('single');
+    single.applySelection(1);
+    single.applySelection(2);
+    expect(single.selectedKeys).toEqual([2]);
+    const box = await selectable('checkbox');
+    expect(box.applySelection(1, {}, 'pointer')).toBe(false);
+    box.applySelection(1, {}, 'checkbox');
+    box.applySelection(2, {}, 'checkbox');
+    expect(box.selectedKeys).toEqual([1, 2]);
+  });
+
+  it('DATA-A07-F01 switching multiple to single keeps the latest key with one event', async () => {
+    const element = await selectable('multi');
+    element.applySelection(1, { ctrlKey: true });
+    element.applySelection(3, { ctrlKey: true });
+    element.applySelection(5, { ctrlKey: true });
+    const changes = vi.fn();
+    element.addEventListener('war-selection-change', (e) =>
+      changes((e as CustomEvent).detail),
+    );
+    element.selectionMode = 'single';
+    await element.updateComplete;
+    expect(element.selectedKeys).toEqual([5]);
+    expect(changes).toHaveBeenCalledTimes(1);
+    expect(changes.mock.calls[0]![0]).toMatchObject({
+      added: [],
+      removed: [1, 3],
+      source: 'mode-change',
+    });
+    element.selectionMode = 'none';
+    await element.updateComplete;
+    expect(element.selectedKeys).toEqual([]);
   });
 });

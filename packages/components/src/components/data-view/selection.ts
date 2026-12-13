@@ -1,0 +1,169 @@
+import { registerDataViewFeatures } from './features.js';
+
+type Key = string | number;
+
+export type WarDataViewSelectionSource =
+  'pointer' | 'keyboard' | 'checkbox' | 'api' | 'mode-change';
+
+export interface WarDataViewSelectionOptions {
+  allowDeselect?: boolean;
+  selectionRequired?: boolean;
+  /** 'replace': a plain click replaces; 'toggle': a plain click toggles. */
+  selectionBehavior?: 'replace' | 'toggle';
+  clickSelectsInCheckboxMode?: boolean;
+  checkboxPosition?: 'start' | 'end';
+  modifierKeyResolver?: (event: ModifierState) => {
+    toggle: boolean;
+    range: boolean;
+  };
+}
+
+export interface ModifierState {
+  ctrlKey?: boolean;
+  metaKey?: boolean;
+  shiftKey?: boolean;
+}
+
+export interface WarDataViewSelectionChange {
+  keys: Key[];
+  added: Key[];
+  removed: Key[];
+  source: WarDataViewSelectionSource;
+  reason: string;
+}
+
+interface SelectionHost extends HTMLElement {
+  selectionMode: string;
+  selectedKeys: Key[];
+  selectionOptions?: WarDataViewSelectionOptions;
+  onSelectionChange?: (change: WarDataViewSelectionChange) => void;
+  visibleKeys(): Key[];
+  emit(name: string, detail: unknown): void;
+  requestUpdate(): void;
+}
+
+export type NormalizedSelectionMode =
+  'none' | 'single' | 'multiple' | 'checkbox';
+
+export const normalizeMode = (mode: string): NormalizedSelectionMode =>
+  mode === 'multi' || mode === 'multiple'
+    ? 'multiple'
+    : mode === 'single' || mode === 'checkbox'
+      ? mode
+      : 'none';
+
+const anchors = new WeakMap<object, Key>();
+export const anchorKeyOf = (host: object): Key | undefined => anchors.get(host);
+
+/** The single place where selection changes: computes the diff and emits. */
+export function commitSelection(
+  host: SelectionHost,
+  keys: Key[],
+  source: WarDataViewSelectionSource,
+  reason: string,
+): boolean {
+  const before = host.selectedKeys;
+  const added = keys.filter((key) => !before.includes(key));
+  const removed = before.filter((key) => !keys.includes(key));
+  if (!added.length && !removed.length) return false;
+  host.selectedKeys = keys;
+  const change: WarDataViewSelectionChange = {
+    keys,
+    added,
+    removed,
+    source,
+    reason,
+  };
+  host.onSelectionChange?.(change);
+  host.emit('selection-change', change);
+  host.requestUpdate();
+  return true;
+}
+
+/** Keys between two items in visible order, inclusive. */
+export function rangeKeys(order: Key[], from: Key, to: Key): Key[] {
+  const a = order.indexOf(from);
+  const b = order.indexOf(to);
+  if (a < 0 || b < 0) return [to];
+  return order.slice(Math.min(a, b), Math.max(a, b) + 1);
+}
+
+/** Applies one user gesture on an item according to the selection mode. */
+export function applySelection(
+  host: SelectionHost,
+  key: Key,
+  event: ModifierState = {},
+  source: WarDataViewSelectionSource = 'pointer',
+): boolean {
+  const mode = normalizeMode(host.selectionMode);
+  const options = host.selectionOptions ?? {};
+  if (mode === 'none') return false;
+  const current = host.selectedKeys;
+  const selected = current.includes(key);
+  const resolved = options.modifierKeyResolver?.(event) ?? {
+    toggle: Boolean(event.ctrlKey || event.metaKey),
+    range: Boolean(event.shiftKey),
+  };
+  const deselectAllowed =
+    options.allowDeselect !== false && !options.selectionRequired;
+  if (mode === 'single') {
+    if (selected)
+      return deselectAllowed
+        ? commitSelection(host, [], source, 'deselect')
+        : false;
+    anchors.set(host, key);
+    return commitSelection(host, [key], source, 'select');
+  }
+  if (mode === 'checkbox' && source === 'pointer') {
+    if (options.clickSelectsInCheckboxMode !== true) return false;
+  }
+  const checkbox = mode === 'checkbox';
+  if (resolved.range && anchors.has(host)) {
+    const range = rangeKeys(host.visibleKeys(), anchors.get(host)!, key);
+    const base = checkbox || resolved.toggle ? current : [];
+    return commitSelection(
+      host,
+      [...new Set([...base, ...range])],
+      source,
+      'range',
+    );
+  }
+  anchors.set(host, key);
+  const toggle =
+    checkbox || resolved.toggle || options.selectionBehavior === 'toggle';
+  if (toggle) {
+    if (selected) {
+      if (options.selectionRequired && current.length === 1) return false;
+      return commitSelection(
+        host,
+        current.filter((entry) => entry !== key),
+        source,
+        'toggle-off',
+      );
+    }
+    return commitSelection(host, [...current, key], source, 'toggle-on');
+  }
+  return commitSelection(host, [key], source, 'replace');
+}
+
+/** Runs when selectionMode changes: truncates or clears, one event at most. */
+export function reconcileSelectionMode(host: SelectionHost): boolean {
+  const mode = normalizeMode(host.selectionMode);
+  const current = host.selectedKeys;
+  if (mode === 'none')
+    return commitSelection(host, [], 'mode-change', 'mode-none');
+  if (mode === 'single' && current.length > 1)
+    return commitSelection(
+      host,
+      [current[current.length - 1]!],
+      'mode-change',
+      'mode-single',
+    );
+  return false;
+}
+
+registerDataViewFeatures({
+  applySelection,
+  reconcileSelectionMode,
+  commitSelection,
+});

@@ -325,7 +325,7 @@ export function goToPagerPage(
   }
   state.page = next;
   state.announcement = `Page ${next} of ${countOf(host)}`;
-  dataViewFeatures.writePagingUrl?.(host as never);
+  dataViewFeatures.writePagingUrl?.(host);
   host.onPageChange?.(detail as never);
   host.emit('page-change', detail);
   host.requestUpdate();
@@ -467,7 +467,7 @@ export function renderPager(
   if (!options) return nothing;
   if (options.mode === 'loadMore')
     return position === 'bottom'
-      ? (dataViewFeatures.renderLoadMore?.(host as never) ?? nothing)
+      ? (dataViewFeatures.renderLoadMore?.(host) ?? nothing)
       : nothing;
   const where = options.position ?? 'bottom';
   if (where !== 'both' && where !== position) return nothing;

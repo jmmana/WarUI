@@ -287,3 +287,9 @@ export type {
   WarDataViewFrameStats,
   WarDataViewTransaction,
 } from './perfharness.js';
+import './selection.js';
+export type {
+  WarDataViewSelectionChange,
+  WarDataViewSelectionOptions,
+  WarDataViewSelectionSource,
+} from './selection.js';

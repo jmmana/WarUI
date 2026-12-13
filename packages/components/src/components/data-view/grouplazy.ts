@@ -39,7 +39,7 @@ interface Slot {
 const slots = new WeakMap<object, Map<Key, Slot>>();
 const slotsOf = (host: object): Map<Key, Slot> => {
   let map = slots.get(host);
-  if (!map) slots.set(host, (map = new Map()));
+  if (!map) slots.set(host, (map = new Map<Key, Slot>()));
   return map;
 };
 

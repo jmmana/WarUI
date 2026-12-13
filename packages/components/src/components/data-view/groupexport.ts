@@ -51,7 +51,9 @@ export function csvCell(value: unknown): string {
       ? ''
       : typeof value === 'object'
         ? JSON.stringify(value)
-        : String(value);
+        : typeof value === 'string'
+          ? value
+          : JSON.stringify(value);
   if (/^[=+\-@\t\r]/.test(text)) text = `'${text}`;
   return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
 }
@@ -199,13 +201,13 @@ export function setViewState(
   state: WarDataViewViewState,
 ): void {
   host.groupBy = state.groupBy.length ? state.groupBy : undefined;
-  host.sortDescriptors = state.sort.map((s) => ({ ...s })) as never;
+  host.sortDescriptors = state.sort.map((s) => ({ ...s }));
   host.collapsedGroups = [...state.collapsedGroups];
   const open = expandedSet(host);
   open.clear();
   for (const key of state.expandedGroups) open.add(key);
   host.searchText = state.search;
-  host.facetState = { ...state.facets } as never;
+  host.facetState = { ...state.facets };
   host.emit('view-state-change', getViewState(host));
   host.requestUpdate();
 }

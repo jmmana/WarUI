@@ -54,7 +54,7 @@ export function prefetchPages(
   const info = getPageInfo(host);
   const remote = remoteOf(host);
   let map = flights.get(host);
-  if (!map) flights.set(host, (map = new Map()));
+  if (!map) flights.set(host, (map = new Map<number, AbortController>()));
   const cached = new Set<number>();
   for (let p = 1; p <= info.pageCount; p++)
     if (remote.cache.has(keyOf(host, p, info.pageSize))) cached.add(p);

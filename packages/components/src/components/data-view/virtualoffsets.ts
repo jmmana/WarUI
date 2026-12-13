@@ -110,7 +110,7 @@ const indexes = new WeakMap<object, OffsetIndex>();
 const measured = new WeakMap<object, Map<Key, number>>();
 const measuredOf = (host: object): Map<Key, number> => {
   let map = measured.get(host);
-  if (!map) measured.set(host, (map = new Map()));
+  if (!map) measured.set(host, (map = new Map<Key, number>()));
   return map;
 };
 
@@ -259,7 +259,6 @@ export function alignedScrollTop(
 interface ScrollHost extends MeasureHost {
   clientHeight: number;
   paging?: { mode?: string; load?: unknown };
-  scrollTo?: (options: ScrollToOptions) => void;
   emit(name: string, detail: unknown): void;
 }
 
@@ -319,7 +318,7 @@ export async function scrollToIndexAligned(
       host.scrollTop,
     );
     if (Math.abs(top - host.scrollTop) <= 1 && attempt > 0) break;
-    if (smooth && attempt === 0 && host.scrollTo)
+    if (smooth && attempt === 0 && typeof host.scrollTo === 'function')
       host.scrollTo({ top, behavior: 'smooth' });
     else host.scrollTop = top;
     host.requestUpdate();

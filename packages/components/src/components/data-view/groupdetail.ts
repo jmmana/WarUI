@@ -109,8 +109,7 @@ export function renderRowPrefix(
   key: Key,
   item: WarDataViewItem,
 ): TemplateResult | typeof nothing {
-  const tree =
-    dataViewFeatures.renderTreeToggle?.(host as never, key) ?? nothing;
+  const tree = dataViewFeatures.renderTreeToggle?.(host, key) ?? nothing;
   const config = host.detail;
   if (!config?.template || !available(host, key)) return html`${tree}`;
   const isOpen = isDetailOpen(host, key);

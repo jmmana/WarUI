@@ -32,6 +32,10 @@ import type {
   WarDataViewPageInfo,
   WarDataViewPagingOptions,
 } from './paging.js';
+import type {
+  WarDataViewSelectionChange,
+  WarDataViewSelectionOptions,
+} from './selection.js';
 import type { WarDataViewTransaction } from './perfharness.js';
 import type { WarDataViewKeyboardNavigation } from './virtualkeys.js';
 import type {
@@ -253,6 +257,8 @@ export class WarDataView extends WarElement {
     groupOptions: { attribute: false },
     groupDataSource: { attribute: false },
     paging: { attribute: false },
+    selectionOptions: { attribute: false },
+    onSelectionChange: { attribute: false },
     scrollRestoration: { attribute: false },
     keyboardNavigation: { attribute: false },
     virtualization: { attribute: false },
@@ -505,6 +511,8 @@ export class WarDataView extends WarElement {
   declare virtualization?: WarDataViewVirtualization;
   declare keyboardNavigation?: WarDataViewKeyboardNavigation;
   declare scrollRestoration?: WarDataViewScrollRestoration;
+  declare selectionOptions?: WarDataViewSelectionOptions;
+  declare onSelectionChange?: (change: WarDataViewSelectionChange) => void;
   declare paging?: WarDataViewPagingOptions;
   declare virtualize?: boolean | WarDataViewVirtualizeOptions;
   declare groupDataSource?: WarDataViewGroupDataSource;
@@ -3002,6 +3010,11 @@ export class WarDataView extends WarElement {
     this.requestUpdate();
   }
   protected override willUpdate(changes: PropertyValues<this>): void {
+    if (
+      changes.has('selectionMode') &&
+      changes.get('selectionMode') !== undefined
+    )
+      F.reconcileSelectionMode?.(this as never);
     if (changes.has('virtualization') && this.virtualization?.enabled)
       this.virtual = true;
     if (this.groupOptions?.expansionPersistence)
@@ -5231,22 +5244,22 @@ export class WarDataView extends WarElement {
     return F.measureItemHeight?.(this as never, key, height) ?? 0;
   }
   getItemOffset(index: number): number {
-    return F.getItemOffset?.(this as never, index) ?? 0;
+    return F.getItemOffset?.(this, index) ?? 0;
   }
   resetItemSizes(fromIndex = 0): void {
-    F.resetItemSizes?.(this as never, fromIndex);
+    F.resetItemSizes?.(this, fromIndex);
   }
   getVisibleRange(): WarDataViewRange | undefined {
-    return F.getVisibleRange?.(this as never);
+    return F.getVisibleRange?.(this);
   }
   get hasMoreBefore(): boolean {
-    return F.hasMoreBefore?.(this as never) ?? false;
+    return F.hasMoreBefore?.(this) ?? false;
   }
   get hasMoreAfter(): boolean {
-    return F.hasMoreAfter?.(this as never) ?? false;
+    return F.hasMoreAfter?.(this) ?? false;
   }
   get unseenCount(): number {
-    return F.unseenCount?.(this as never) ?? 0;
+    return F.unseenCount?.(this) ?? 0;
   }
   prefetch(direction: 1 | -1 = 1, velocity = 0): void {
     F.prefetchPages?.(this as never, direction, velocity);
@@ -5263,6 +5276,13 @@ export class WarDataView extends WarElement {
         removed: 0,
       }
     );
+  }
+  applySelection(
+    key: WarDataViewKey,
+    event: { ctrlKey?: boolean; metaKey?: boolean; shiftKey?: boolean } = {},
+    source: 'pointer' | 'keyboard' | 'checkbox' | 'api' = 'pointer',
+  ): boolean {
+    return F.applySelection?.(this as never, key, event, source) ?? false;
   }
   focusIndex(index: number): Promise<void> {
     return F.focusIndex?.(this as never, index) ?? Promise.resolve();
@@ -5310,7 +5330,7 @@ export class WarDataView extends WarElement {
     F.refreshGroups?.(this as never);
   }
   getLazyGroups(): WarDataViewLazyGroupState[] {
-    return F.lazyGroupsOf?.(this as never) ?? [];
+    return F.lazyGroupsOf?.(this) ?? [];
   }
   expandLazyGroup(keyPath: string[]): void {
     F.expandLazyGroup?.(this as never, keyPath);

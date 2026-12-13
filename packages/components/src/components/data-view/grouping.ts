@@ -158,7 +158,12 @@ function describeKey(value: unknown): { raw: unknown; label?: string } {
     const wrapped = value as { key: unknown; label?: unknown };
     return {
       raw: wrapped.key,
-      label: wrapped.label == null ? undefined : String(wrapped.label),
+      label:
+        wrapped.label == null
+          ? undefined
+          : typeof wrapped.label === 'string'
+            ? wrapped.label
+            : JSON.stringify(wrapped.label),
     };
   }
   return { raw: value };
@@ -167,7 +172,11 @@ function describeKey(value: unknown): { raw: unknown; label?: string } {
 function textOf(raw: unknown): string {
   if (raw == null) return NULL_GROUP_KEY;
   if (raw instanceof Date) return raw.toISOString();
-  return typeof raw === 'object' ? JSON.stringify(raw) : String(raw);
+  return typeof raw === 'object'
+    ? JSON.stringify(raw)
+    : typeof raw === 'string'
+      ? raw
+      : JSON.stringify(raw);
 }
 
 /** Normalised, de-duplicated level specs; extra field levels are ignored with a warning. */
@@ -361,7 +370,7 @@ export function buildGroupTree(
       node.count++;
     }
     addEmptyGroups(nodes, level, parent, options);
-    dataViewFeatures.attachAggregates?.(nodes as never, options);
+    dataViewFeatures.attachAggregates?.(nodes, options);
     sortNodes(nodes, level, options);
     placeNullGroup(nodes, options.nullGroupPosition);
     for (const node of nodes) {
