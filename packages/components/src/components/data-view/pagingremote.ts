@@ -38,7 +38,7 @@ function apply(
 /** Runs after each render: loads the page when page, size, sort or filter changed. */
 export function syncPaging(host: PagingHost): void {
   const options = host.paging;
-  if (!options?.load) return;
+  if (!options?.load || (options.mode && options.mode !== 'pager')) return;
   const remote = remoteOf(host);
   const state = pagingState(host);
   // Before the total is known any requested page is trusted.

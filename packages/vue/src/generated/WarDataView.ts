@@ -13,6 +13,7 @@ import type {
   WarDataViewData,
   WarDataViewDataChangeHandler,
   WarDataViewDataProvider,
+  WarDataViewDetailOptions,
   WarDataViewEmptyContext,
   WarDataViewError,
   WarDataViewErrorHandler,
@@ -27,10 +28,14 @@ import type {
   WarDataViewFilterSerializer,
   WarDataViewFuzzy,
   WarDataViewGroupBy,
+  WarDataViewGroupDataSource,
   WarDataViewGroupDescriptor,
   WarDataViewGroupExpandHandler,
   WarDataViewGroupHeaderTemplate,
   WarDataViewGroupInfo,
+  WarDataViewGroupLoadMode,
+  WarDataViewGroupOptions,
+  WarDataViewGroupToggleDetail,
   WarDataViewHighlight,
   WarDataViewHookContext,
   WarDataViewInsertPosition,
@@ -48,6 +53,7 @@ import type {
   WarDataViewMutationHandler,
   WarDataViewOperator,
   WarDataViewPageChangeHandler,
+  WarDataViewPagingOptions,
   WarDataViewPollHandler,
   WarDataViewPreset,
   WarDataViewPresetChange,
@@ -73,13 +79,16 @@ import type {
   WarDataViewSortDescriptor,
   WarDataViewSortOption,
   WarDataViewStateChangeHandler,
+  WarDataViewStickyGroupHeadersOption,
   WarDataViewStorageAdapter,
   WarDataViewStreamMode,
   WarDataViewTemplate,
   WarDataViewTemplateResult,
   WarDataViewTemplateSelector,
+  WarDataViewTreeData,
   WarDataViewUpdateMode,
   WarDataViewUrlSync,
+  WarDataViewVirtualizeOptions,
 } from '@warlockcode/warui';
 import {
   defineComponent,
@@ -125,14 +134,21 @@ type NativeElement = HTMLElement & {
   groupKeyEquals?: (a: unknown, b: unknown) => boolean | undefined;
   maxGroupDepth?: number | undefined;
   groupIndent?: number;
+  groupOptions?: WarDataViewGroupOptions | undefined;
+  paging?: WarDataViewPagingOptions | undefined;
+  virtualize?: boolean | WarDataViewVirtualizeOptions | undefined;
+  groupDataSource?: WarDataViewGroupDataSource | undefined;
+  groupPageSize?: number | undefined;
+  groupLoadMode?: WarDataViewGroupLoadMode | undefined;
+  treeData?: WarDataViewTreeData | undefined;
+  detail?: WarDataViewDetailOptions | undefined;
+  expandedItems?: (string | number)[] | undefined;
   layoutGroupHeaderTemplates?:
     Record<string, WarDataViewGroupHeaderTemplate> | undefined;
-  stickyGroupHeaders?: boolean;
+  stickyGroupHeaders?: WarDataViewStickyGroupHeadersOption;
   collapsedGroups?: string[];
-  groupToggle?: (detail: {
-    key: string;
-    collapsed: boolean;
-  }) => void | undefined;
+  expandedGroups?: string[] | undefined;
+  groupToggle?: (detail: WarDataViewGroupToggleDetail) => void | undefined;
   errorMode?: WarDataViewErrorMode;
   loadError?: (detail: {
     error: WarDataViewError;
@@ -448,16 +464,46 @@ export const WarDataView = defineComponent({
     },
     maxGroupDepth: { type: null as unknown as PropType<number | undefined> },
     groupIndent: Number,
+    groupOptions: {
+      type: null as unknown as PropType<WarDataViewGroupOptions | undefined>,
+    },
+    paging: {
+      type: null as unknown as PropType<WarDataViewPagingOptions | undefined>,
+    },
+    virtualize: {
+      type: null as unknown as PropType<
+        boolean | WarDataViewVirtualizeOptions | undefined
+      >,
+    },
+    groupDataSource: {
+      type: null as unknown as PropType<WarDataViewGroupDataSource | undefined>,
+    },
+    groupPageSize: { type: null as unknown as PropType<number | undefined> },
+    groupLoadMode: {
+      type: null as unknown as PropType<WarDataViewGroupLoadMode | undefined>,
+    },
+    treeData: {
+      type: null as unknown as PropType<WarDataViewTreeData | undefined>,
+    },
+    detail: {
+      type: null as unknown as PropType<WarDataViewDetailOptions | undefined>,
+    },
+    expandedItems: {
+      type: null as unknown as PropType<(string | number)[] | undefined>,
+    },
     layoutGroupHeaderTemplates: {
       type: null as unknown as PropType<
         Record<string, WarDataViewGroupHeaderTemplate> | undefined
       >,
     },
-    stickyGroupHeaders: { type: Boolean, default: undefined },
+    stickyGroupHeaders: {
+      type: null as unknown as PropType<WarDataViewStickyGroupHeadersOption>,
+    },
     collapsedGroups: { type: null as unknown as PropType<string[]> },
+    expandedGroups: { type: null as unknown as PropType<string[] | undefined> },
     groupToggle: {
       type: null as unknown as PropType<
-        (detail: { key: string; collapsed: boolean }) => void | undefined
+        (detail: WarDataViewGroupToggleDetail) => void | undefined
       >,
     },
     errorMode: { type: null as unknown as PropType<WarDataViewErrorMode> },
@@ -1015,12 +1061,28 @@ export const WarDataView = defineComponent({
           node.maxGroupDepth = props.maxGroupDepth;
         if (props.groupIndent !== undefined)
           node.groupIndent = props.groupIndent;
+        if (props.groupOptions !== undefined)
+          node.groupOptions = props.groupOptions;
+        if (props.paging !== undefined) node.paging = props.paging;
+        if (props.virtualize !== undefined) node.virtualize = props.virtualize;
+        if (props.groupDataSource !== undefined)
+          node.groupDataSource = props.groupDataSource;
+        if (props.groupPageSize !== undefined)
+          node.groupPageSize = props.groupPageSize;
+        if (props.groupLoadMode !== undefined)
+          node.groupLoadMode = props.groupLoadMode;
+        if (props.treeData !== undefined) node.treeData = props.treeData;
+        if (props.detail !== undefined) node.detail = props.detail;
+        if (props.expandedItems !== undefined)
+          node.expandedItems = props.expandedItems;
         if (props.layoutGroupHeaderTemplates !== undefined)
           node.layoutGroupHeaderTemplates = props.layoutGroupHeaderTemplates;
         if (props.stickyGroupHeaders !== undefined)
           node.stickyGroupHeaders = props.stickyGroupHeaders;
         if (props.collapsedGroups !== undefined)
           node.collapsedGroups = props.collapsedGroups;
+        if (props.expandedGroups !== undefined)
+          node.expandedGroups = props.expandedGroups;
         if (props.groupToggle !== undefined)
           node.groupToggle = props.groupToggle;
         if (props.errorMode !== undefined) node.errorMode = props.errorMode;

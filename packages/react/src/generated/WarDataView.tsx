@@ -15,6 +15,7 @@ import type {
   WarDataViewData,
   WarDataViewDataChangeHandler,
   WarDataViewDataProvider,
+  WarDataViewDetailOptions,
   WarDataViewEmptyContext,
   WarDataViewError,
   WarDataViewErrorHandler,
@@ -29,10 +30,14 @@ import type {
   WarDataViewFilterSerializer,
   WarDataViewFuzzy,
   WarDataViewGroupBy,
+  WarDataViewGroupDataSource,
   WarDataViewGroupDescriptor,
   WarDataViewGroupExpandHandler,
   WarDataViewGroupHeaderTemplate,
   WarDataViewGroupInfo,
+  WarDataViewGroupLoadMode,
+  WarDataViewGroupOptions,
+  WarDataViewGroupToggleDetail,
   WarDataViewHighlight,
   WarDataViewHookContext,
   WarDataViewInsertPosition,
@@ -50,6 +55,7 @@ import type {
   WarDataViewMutationHandler,
   WarDataViewOperator,
   WarDataViewPageChangeHandler,
+  WarDataViewPagingOptions,
   WarDataViewPollHandler,
   WarDataViewPreset,
   WarDataViewPresetChange,
@@ -75,13 +81,16 @@ import type {
   WarDataViewSortDescriptor,
   WarDataViewSortOption,
   WarDataViewStateChangeHandler,
+  WarDataViewStickyGroupHeadersOption,
   WarDataViewStorageAdapter,
   WarDataViewStreamMode,
   WarDataViewTemplate,
   WarDataViewTemplateResult,
   WarDataViewTemplateSelector,
+  WarDataViewTreeData,
   WarDataViewUpdateMode,
   WarDataViewUrlSync,
+  WarDataViewVirtualizeOptions,
 } from '@warlockcode/warui';
 import {
   createElement,
@@ -128,14 +137,21 @@ type NativeElement = HTMLElement & {
   groupKeyEquals?: (a: unknown, b: unknown) => boolean | undefined;
   maxGroupDepth?: number | undefined;
   groupIndent?: number;
+  groupOptions?: WarDataViewGroupOptions | undefined;
+  paging?: WarDataViewPagingOptions | undefined;
+  virtualize?: boolean | WarDataViewVirtualizeOptions | undefined;
+  groupDataSource?: WarDataViewGroupDataSource | undefined;
+  groupPageSize?: number | undefined;
+  groupLoadMode?: WarDataViewGroupLoadMode | undefined;
+  treeData?: WarDataViewTreeData | undefined;
+  detail?: WarDataViewDetailOptions | undefined;
+  expandedItems?: (string | number)[] | undefined;
   layoutGroupHeaderTemplates?:
     Record<string, WarDataViewGroupHeaderTemplate> | undefined;
-  stickyGroupHeaders?: boolean;
+  stickyGroupHeaders?: WarDataViewStickyGroupHeadersOption;
   collapsedGroups?: string[];
-  groupToggle?: (detail: {
-    key: string;
-    collapsed: boolean;
-  }) => void | undefined;
+  expandedGroups?: string[] | undefined;
+  groupToggle?: (detail: WarDataViewGroupToggleDetail) => void | undefined;
   errorMode?: WarDataViewErrorMode;
   loadError?: (detail: {
     error: WarDataViewError;
@@ -401,9 +417,19 @@ export interface WarDataViewProps extends Omit<
   | 'groupKeyEquals'
   | 'maxGroupDepth'
   | 'groupIndent'
+  | 'groupOptions'
+  | 'paging'
+  | 'virtualize'
+  | 'groupDataSource'
+  | 'groupPageSize'
+  | 'groupLoadMode'
+  | 'treeData'
+  | 'detail'
+  | 'expandedItems'
   | 'layoutGroupHeaderTemplates'
   | 'stickyGroupHeaders'
   | 'collapsedGroups'
+  | 'expandedGroups'
   | 'groupToggle'
   | 'errorMode'
   | 'loadError'
@@ -634,14 +660,21 @@ export interface WarDataViewProps extends Omit<
   groupKeyEquals?: (a: unknown, b: unknown) => boolean | undefined;
   maxGroupDepth?: number | undefined;
   groupIndent?: number;
+  groupOptions?: WarDataViewGroupOptions | undefined;
+  paging?: WarDataViewPagingOptions | undefined;
+  virtualize?: boolean | WarDataViewVirtualizeOptions | undefined;
+  groupDataSource?: WarDataViewGroupDataSource | undefined;
+  groupPageSize?: number | undefined;
+  groupLoadMode?: WarDataViewGroupLoadMode | undefined;
+  treeData?: WarDataViewTreeData | undefined;
+  detail?: WarDataViewDetailOptions | undefined;
+  expandedItems?: (string | number)[] | undefined;
   layoutGroupHeaderTemplates?:
     Record<string, WarDataViewGroupHeaderTemplate> | undefined;
-  stickyGroupHeaders?: boolean;
+  stickyGroupHeaders?: WarDataViewStickyGroupHeadersOption;
   collapsedGroups?: string[];
-  groupToggle?: (detail: {
-    key: string;
-    collapsed: boolean;
-  }) => void | undefined;
+  expandedGroups?: string[] | undefined;
+  groupToggle?: (detail: WarDataViewGroupToggleDetail) => void | undefined;
   errorMode?: WarDataViewErrorMode;
   loadError?: (detail: {
     error: WarDataViewError;
@@ -908,9 +941,19 @@ export const WarDataView = forwardRef<HTMLElement, WarDataViewProps>(
       groupKeyEquals,
       maxGroupDepth,
       groupIndent,
+      groupOptions,
+      paging,
+      virtualize,
+      groupDataSource,
+      groupPageSize,
+      groupLoadMode,
+      treeData,
+      detail,
+      expandedItems,
       layoutGroupHeaderTemplates,
       stickyGroupHeaders,
       collapsedGroups,
+      expandedGroups,
       groupToggle,
       errorMode,
       loadError,
@@ -1150,11 +1193,21 @@ export const WarDataView = forwardRef<HTMLElement, WarDataViewProps>(
       if (groupKeyEquals !== undefined) node.groupKeyEquals = groupKeyEquals;
       if (maxGroupDepth !== undefined) node.maxGroupDepth = maxGroupDepth;
       if (groupIndent !== undefined) node.groupIndent = groupIndent;
+      if (groupOptions !== undefined) node.groupOptions = groupOptions;
+      if (paging !== undefined) node.paging = paging;
+      if (virtualize !== undefined) node.virtualize = virtualize;
+      if (groupDataSource !== undefined) node.groupDataSource = groupDataSource;
+      if (groupPageSize !== undefined) node.groupPageSize = groupPageSize;
+      if (groupLoadMode !== undefined) node.groupLoadMode = groupLoadMode;
+      if (treeData !== undefined) node.treeData = treeData;
+      if (detail !== undefined) node.detail = detail;
+      if (expandedItems !== undefined) node.expandedItems = expandedItems;
       if (layoutGroupHeaderTemplates !== undefined)
         node.layoutGroupHeaderTemplates = layoutGroupHeaderTemplates;
       if (stickyGroupHeaders !== undefined)
         node.stickyGroupHeaders = stickyGroupHeaders;
       if (collapsedGroups !== undefined) node.collapsedGroups = collapsedGroups;
+      if (expandedGroups !== undefined) node.expandedGroups = expandedGroups;
       if (groupToggle !== undefined) node.groupToggle = groupToggle;
       if (errorMode !== undefined) node.errorMode = errorMode;
       if (loadError !== undefined) node.loadError = loadError;

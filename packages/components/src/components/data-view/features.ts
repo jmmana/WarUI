@@ -72,6 +72,12 @@ import type {
   setPagerContainerWidth,
   renderPager,
 } from './paging.js';
+import type {
+  hasMore,
+  loadMore,
+  renderLoadMore,
+  syncLoadMore,
+} from './pagingmore.js';
 import type { syncPaging } from './pagingremote.js';
 import type {
   ariaForRow,
@@ -166,6 +172,10 @@ export interface WarDataViewFeatureSet {
   csvCell?: typeof csvCell;
   pageSlice?: typeof pageSlice;
   syncPaging?: typeof syncPaging;
+  loadMore?: typeof loadMore;
+  syncLoadMore?: typeof syncLoadMore;
+  renderLoadMore?: typeof renderLoadMore;
+  hasMore?: typeof hasMore;
   refreshPaging?: typeof refreshPaging;
   activeVariant?: typeof activeVariant;
   commitJump?: typeof commitJump;

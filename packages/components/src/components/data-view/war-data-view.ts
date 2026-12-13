@@ -4894,7 +4894,10 @@ export class WarDataView extends WarElement {
     const rendered = this.renderedKeys.splice(0);
     if (rendered.length) this.onRowsRendered?.(rendered);
     this.runHooks(false);
-    if (this.paging) F.syncPaging?.(this as never);
+    if (this.paging) {
+      F.syncPaging?.(this as never);
+      F.syncLoadMore?.(this as never);
+    }
     if (this.groupDataSource) F.syncLazyGroups?.(this as never);
     if (this.groupBy || this.groupsSeen) {
       this.notifyGroups();
@@ -5160,6 +5163,12 @@ export class WarDataView extends WarElement {
   }
   getPageInfo(): WarDataViewPageInfo | undefined {
     return F.getPageInfo?.(this as never);
+  }
+  loadMore(): void {
+    F.loadMore?.(this as never);
+  }
+  get hasMore(): boolean {
+    return F.hasMore?.(this as never) ?? false;
   }
   refreshPage(): void {
     F.refreshPaging?.(this as never);

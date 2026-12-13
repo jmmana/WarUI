@@ -503,3 +503,83 @@ describe('WarDataView DATA-A06 remote paging', () => {
     expect(sync.shadowRoot!.querySelector('[role="alert"]')).not.toBeNull();
   });
 });
+
+describe('WarDataView DATA-A06 load more', () => {
+  function server(total = 60, batch = 24) {
+    const load = vi.fn(async (p: { offset?: number; pageSize: number }) => {
+      const offset = p.offset ?? 0;
+      const n = Math.max(0, Math.min(p.pageSize, total - offset));
+      return {
+        total,
+        items: Array.from({ length: n }, (_, i) => ({ id: offset + i })),
+      };
+    });
+    return { load, batch };
+  }
+  async function make(
+    s: ReturnType<typeof server>,
+    extra = {},
+  ): Promise<WarDataView> {
+    const element = view();
+    element.paging = {
+      mode: 'loadMore',
+      batchSize: s.batch,
+      load: s.load,
+      ...extra,
+    };
+    await mount(element);
+    await flush();
+    await element.updateComplete;
+    return element;
+  }
+  const button = (e: WarDataView) =>
+    e.shadowRoot!.querySelector<HTMLButtonElement>(
+      '[part="load-more"] button',
+    )!;
+
+  it('DATA-A06-F05 appends one batch per click, labels remaining count and ends with a message', async () => {
+    const s = server();
+    const element = await make(s);
+    expect(element.visibleKeys()).toHaveLength(24);
+    expect(button(element).getAttribute('aria-label')).toBe(
+      'Load 24 more (36 remaining)',
+    );
+    button(element).click();
+    await flush();
+    await element.updateComplete;
+    expect(element.visibleKeys()).toHaveLength(48);
+    button(element).click();
+    await flush();
+    await element.updateComplete;
+    expect(element.visibleKeys()).toHaveLength(60);
+    expect(element.hasMore).toBe(false);
+    expect(element.shadowRoot!.querySelector('[part="load-more"]')).toBeNull();
+    expect(
+      element.shadowRoot!.querySelector('[part="load-more-end"]')!.textContent,
+    ).toBe('All items loaded');
+  });
+
+  it('DATA-A06-F05 blocks double clicks, retries after errors and resets on sort change', async () => {
+    const s = server();
+    const element = await make(s);
+    element.loadMore();
+    element.loadMore();
+    expect(s.load).toHaveBeenCalledTimes(2);
+    await flush();
+    await element.updateComplete;
+    s.load.mockRejectedValueOnce(new Error('x'));
+    element.loadMore();
+    await flush();
+    await element.updateComplete;
+    expect(button(element).textContent!.trim()).toBe('Retry');
+    button(element).click();
+    await flush();
+    await element.updateComplete;
+    expect(element.visibleKeys()).toHaveLength(60);
+    element.sortDescriptors = [{ field: 'id', direction: 'desc' }];
+    await element.updateComplete;
+    await flush();
+    await element.updateComplete;
+    expect(element.visibleKeys()).toHaveLength(24);
+  });
+});

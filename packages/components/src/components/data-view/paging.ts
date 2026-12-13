@@ -1,5 +1,5 @@
 import { html, nothing, type TemplateResult } from 'lit';
-import { registerDataViewFeatures } from './features.js';
+import { dataViewFeatures, registerDataViewFeatures } from './features.js';
 
 export type WarDataViewPagerVariant = 'numbered' | 'simple' | 'jumpTo';
 
@@ -17,6 +17,10 @@ export interface WarDataViewPagingOptions {
     signal: AbortSignal,
   ) => Promise<WarDataViewPageLoadResult>;
   totalCount?: number;
+  /** loadMore and infinite: items fetched per request. */
+  batchSize?: number;
+  loadMoreLabel?: string;
+  maxAutoBatches?: number;
   cachePages?: number;
   pageSizeOptions?: (number | 'all')[];
   showPageSizeSelector?: boolean;
@@ -40,6 +44,8 @@ export interface WarDataViewPageInfo {
 }
 
 export interface WarDataViewPageLoadParams {
+  /** Items already loaded, for append modes. */
+  offset?: number;
   page: number;
   pageSize: number;
   sort: unknown;
@@ -197,7 +203,7 @@ export function getPageInfo(host: PagingHost): WarDataViewPageInfo {
 export function pageSlice<T>(host: PagingHost, entries: T[]): T[] {
   if (!host.paging) return entries;
   const state = stateOf(host);
-  if (host.paging.load) return entries;
+  if (host.paging.load || host.paging.mode === 'loadMore') return entries;
   state.total = entries.length;
   state.page = clampPage(state.page, countOf(host));
   const size = sizeOf(host);
@@ -352,6 +358,10 @@ export function renderPager(
 ): TemplateResult | typeof nothing {
   const options = host.paging;
   if (!options) return nothing;
+  if (options.mode === 'loadMore')
+    return position === 'bottom'
+      ? (dataViewFeatures.renderLoadMore?.(host as never) ?? nothing)
+      : nothing;
   const where = options.position ?? 'bottom';
   if (where !== 'both' && where !== position) return nothing;
   const info = getPageInfo(host);

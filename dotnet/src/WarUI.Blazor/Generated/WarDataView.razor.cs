@@ -44,9 +44,19 @@ public partial class WarDataView : IAsyncDisposable
     [Parameter] public JsonElement? GroupKeyEquals { get; set; }
     [Parameter] public JsonElement? MaxGroupDepth { get; set; }
     [Parameter] public double? GroupIndent { get; set; }
+    [Parameter] public JsonElement? GroupOptions { get; set; }
+    [Parameter] public JsonElement? Paging { get; set; }
+    [Parameter] public JsonElement? Virtualize { get; set; }
+    [Parameter] public JsonElement? GroupDataSource { get; set; }
+    [Parameter] public JsonElement? GroupPageSize { get; set; }
+    [Parameter] public JsonElement? GroupLoadMode { get; set; }
+    [Parameter] public JsonElement? TreeData { get; set; }
+    [Parameter] public JsonElement? Detail { get; set; }
+    [Parameter] public JsonElement? ExpandedItems { get; set; }
     [Parameter] public JsonElement? LayoutGroupHeaderTemplates { get; set; }
-    [Parameter] public bool? StickyGroupHeaders { get; set; }
+    [Parameter] public JsonElement? StickyGroupHeaders { get; set; }
     [Parameter] public JsonElement? CollapsedGroups { get; set; }
+    [Parameter] public JsonElement? ExpandedGroups { get; set; }
     [Parameter] public JsonElement? GroupToggle { get; set; }
     [Parameter] public JsonElement? ErrorMode { get; set; }
     [Parameter] public JsonElement? LoadError { get; set; }
@@ -253,7 +263,6 @@ public partial class WarDataView : IAsyncDisposable
         ["keepDataOnError"] = KeepDataOnError,
         ["show-separators"] = ShowSeparators,
         ["group-indent"] = GroupIndent,
-        ["sticky-group-headers"] = StickyGroupHeaders,
         ["preserveScroll"] = PreserveScroll,
         ["polling-interval"] = PollingInterval,
         ["pause-when-hidden"] = PauseWhenHidden,
@@ -382,9 +391,19 @@ public partial class WarDataView : IAsyncDisposable
             ["groupKeyEquals"] = GroupKeyEquals,
             ["maxGroupDepth"] = MaxGroupDepth,
             ["groupIndent"] = GroupIndent,
+            ["groupOptions"] = GroupOptions,
+            ["paging"] = Paging,
+            ["virtualize"] = Virtualize,
+            ["groupDataSource"] = GroupDataSource,
+            ["groupPageSize"] = GroupPageSize,
+            ["groupLoadMode"] = GroupLoadMode,
+            ["treeData"] = TreeData,
+            ["detail"] = Detail,
+            ["expandedItems"] = ExpandedItems,
             ["layoutGroupHeaderTemplates"] = LayoutGroupHeaderTemplates,
             ["stickyGroupHeaders"] = StickyGroupHeaders,
             ["collapsedGroups"] = CollapsedGroups,
+            ["expandedGroups"] = ExpandedGroups,
             ["groupToggle"] = GroupToggle,
             ["errorMode"] = ErrorMode,
             ["loadError"] = LoadError,

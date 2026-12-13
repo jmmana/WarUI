@@ -230,6 +230,7 @@ export type {
 } from './groupvirtual.js';
 import './paging.js';
 import './pagingremote.js';
+import './pagingmore.js';
 export type {
   WarDataViewPageChange,
   WarDataViewPageInfo,

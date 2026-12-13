@@ -21,6 +21,7 @@ import type {
   WarDataViewData,
   WarDataViewDataChangeHandler,
   WarDataViewDataProvider,
+  WarDataViewDetailOptions,
   WarDataViewEmptyContext,
   WarDataViewError,
   WarDataViewErrorHandler,
@@ -35,10 +36,14 @@ import type {
   WarDataViewFilterSerializer,
   WarDataViewFuzzy,
   WarDataViewGroupBy,
+  WarDataViewGroupDataSource,
   WarDataViewGroupDescriptor,
   WarDataViewGroupExpandHandler,
   WarDataViewGroupHeaderTemplate,
   WarDataViewGroupInfo,
+  WarDataViewGroupLoadMode,
+  WarDataViewGroupOptions,
+  WarDataViewGroupToggleDetail,
   WarDataViewHighlight,
   WarDataViewHookContext,
   WarDataViewInsertPosition,
@@ -56,6 +61,7 @@ import type {
   WarDataViewMutationHandler,
   WarDataViewOperator,
   WarDataViewPageChangeHandler,
+  WarDataViewPagingOptions,
   WarDataViewPollHandler,
   WarDataViewPreset,
   WarDataViewPresetChange,
@@ -81,13 +87,16 @@ import type {
   WarDataViewSortDescriptor,
   WarDataViewSortOption,
   WarDataViewStateChangeHandler,
+  WarDataViewStickyGroupHeadersOption,
   WarDataViewStorageAdapter,
   WarDataViewStreamMode,
   WarDataViewTemplate,
   WarDataViewTemplateResult,
   WarDataViewTemplateSelector,
+  WarDataViewTreeData,
   WarDataViewUpdateMode,
   WarDataViewUrlSync,
+  WarDataViewVirtualizeOptions,
 } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
@@ -126,14 +135,21 @@ type NativeElement = HTMLElement & {
   groupKeyEquals?: (a: unknown, b: unknown) => boolean | undefined;
   maxGroupDepth?: number | undefined;
   groupIndent?: number;
+  groupOptions?: WarDataViewGroupOptions | undefined;
+  paging?: WarDataViewPagingOptions | undefined;
+  virtualize?: boolean | WarDataViewVirtualizeOptions | undefined;
+  groupDataSource?: WarDataViewGroupDataSource | undefined;
+  groupPageSize?: number | undefined;
+  groupLoadMode?: WarDataViewGroupLoadMode | undefined;
+  treeData?: WarDataViewTreeData | undefined;
+  detail?: WarDataViewDetailOptions | undefined;
+  expandedItems?: (string | number)[] | undefined;
   layoutGroupHeaderTemplates?:
     Record<string, WarDataViewGroupHeaderTemplate> | undefined;
-  stickyGroupHeaders?: boolean;
+  stickyGroupHeaders?: WarDataViewStickyGroupHeadersOption;
   collapsedGroups?: string[];
-  groupToggle?: (detail: {
-    key: string;
-    collapsed: boolean;
-  }) => void | undefined;
+  expandedGroups?: string[] | undefined;
+  groupToggle?: (detail: WarDataViewGroupToggleDetail) => void | undefined;
   errorMode?: WarDataViewErrorMode;
   loadError?: (detail: {
     error: WarDataViewError;
@@ -420,13 +436,25 @@ export class WarDataView {
     input<(a: unknown, b: unknown) => boolean | undefined>();
   readonly maxGroupDepth = input<number | undefined>();
   readonly groupIndent = input<number>();
+  readonly groupOptions = input<WarDataViewGroupOptions | undefined>();
+  readonly paging = input<WarDataViewPagingOptions | undefined>();
+  readonly virtualize = input<
+    boolean | WarDataViewVirtualizeOptions | undefined
+  >();
+  readonly groupDataSource = input<WarDataViewGroupDataSource | undefined>();
+  readonly groupPageSize = input<number | undefined>();
+  readonly groupLoadMode = input<WarDataViewGroupLoadMode | undefined>();
+  readonly treeData = input<WarDataViewTreeData | undefined>();
+  readonly detail = input<WarDataViewDetailOptions | undefined>();
+  readonly expandedItems = input<(string | number)[] | undefined>();
   readonly layoutGroupHeaderTemplates = input<
     Record<string, WarDataViewGroupHeaderTemplate> | undefined
   >();
-  readonly stickyGroupHeaders = input<boolean>();
+  readonly stickyGroupHeaders = input<WarDataViewStickyGroupHeadersOption>();
   readonly collapsedGroups = input<string[]>();
+  readonly expandedGroups = input<string[] | undefined>();
   readonly groupToggle =
-    input<(detail: { key: string; collapsed: boolean }) => void | undefined>();
+    input<(detail: WarDataViewGroupToggleDetail) => void | undefined>();
   readonly errorMode = input<WarDataViewErrorMode>();
   readonly loadError =
     input<
@@ -771,6 +799,25 @@ export class WarDataView {
       if (maxGroupDepth !== undefined) control.maxGroupDepth = maxGroupDepth;
       const groupIndent = this.groupIndent();
       if (groupIndent !== undefined) control.groupIndent = groupIndent;
+      const groupOptions = this.groupOptions();
+      if (groupOptions !== undefined) control.groupOptions = groupOptions;
+      const paging = this.paging();
+      if (paging !== undefined) control.paging = paging;
+      const virtualize = this.virtualize();
+      if (virtualize !== undefined) control.virtualize = virtualize;
+      const groupDataSource = this.groupDataSource();
+      if (groupDataSource !== undefined)
+        control.groupDataSource = groupDataSource;
+      const groupPageSize = this.groupPageSize();
+      if (groupPageSize !== undefined) control.groupPageSize = groupPageSize;
+      const groupLoadMode = this.groupLoadMode();
+      if (groupLoadMode !== undefined) control.groupLoadMode = groupLoadMode;
+      const treeData = this.treeData();
+      if (treeData !== undefined) control.treeData = treeData;
+      const detail = this.detail();
+      if (detail !== undefined) control.detail = detail;
+      const expandedItems = this.expandedItems();
+      if (expandedItems !== undefined) control.expandedItems = expandedItems;
       const layoutGroupHeaderTemplates = this.layoutGroupHeaderTemplates();
       if (layoutGroupHeaderTemplates !== undefined)
         control.layoutGroupHeaderTemplates = layoutGroupHeaderTemplates;
@@ -780,6 +827,8 @@ export class WarDataView {
       const collapsedGroups = this.collapsedGroups();
       if (collapsedGroups !== undefined)
         control.collapsedGroups = collapsedGroups;
+      const expandedGroups = this.expandedGroups();
+      if (expandedGroups !== undefined) control.expandedGroups = expandedGroups;
       const groupToggle = this.groupToggle();
       if (groupToggle !== undefined) control.groupToggle = groupToggle;
       const errorMode = this.errorMode();
