@@ -112,3 +112,12 @@ export type {
   WarAccordionEventName,
 } from './accordion-events.js';
 export type WarAccordionState = ReturnType<WarAccordionClass['getState']>;
+export {
+  createAccordionCore,
+  type WarAccordionCore,
+  type WarAccordionCoreChange,
+  type WarAccordionCoreMode,
+  type WarAccordionCoreOptions,
+  type WarAccordionCoreState,
+  type WarAccordionCoreValue,
+} from './accordion-core.js';

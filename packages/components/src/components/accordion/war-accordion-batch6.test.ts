@@ -649,3 +649,29 @@ it('ACCO-A10-F20 isolates nested instance events and cascades parentCollapse', a
   await new Promise((r) => setTimeout(r, 20));
   expect(sources).toEqual(['parentCollapse']);
 });
+
+it('ACCO-A11-F01 core keeps single/multiple state, ignores disabled toggles and unsubscribes', async () => {
+  const { createAccordionCore } = await import('./accordion-core.js');
+  const core = createAccordionCore({
+    defaultValue: 'shipping',
+    disabledItems: ['billing'],
+  });
+  for (const id of ['shipping', 'billing', 'review']) core.registerItem(id);
+  expect(core.getState().value).toBe('shipping');
+  const seen: string[] = [];
+  const off = core.subscribe((change) => seen.push(change.itemId));
+  expect(core.toggle('billing')).toBe(false);
+  expect(seen).toEqual([]);
+  expect(core.expand('review', 'user')).toBe(true);
+  expect(core.getState().value).toBe('review');
+  const locked = createAccordionCore({ collapsible: false, defaultValue: 'a' });
+  expect(locked.collapse('a')).toBe(false);
+  off();
+  core.collapse('review');
+  expect(seen).toEqual(['review']);
+  const multi = createAccordionCore({ mode: 'multiple', defaultValue: ['a'] });
+  multi.expand('b');
+  expect(multi.getState().value).toEqual(['a', 'b']);
+  multi.destroy();
+  expect(multi.getState().items).toEqual([]);
+});
