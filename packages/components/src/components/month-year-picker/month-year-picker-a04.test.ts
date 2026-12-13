@@ -198,4 +198,28 @@ describe('WarMonthYearPicker A04 — Panel Views and Drill Navigation', () => {
     await el.updateComplete;
     expect(el.getView()).toBe('year');
   });
+
+  it('MONT-A04-F08 Configurable Deepest View (Year-Only Picker)', async () => {
+    const el = await makeView({
+      deepestView: 'year',
+      startView: 'year',
+      viewYear: 2025,
+    });
+    expect(await el.drillDown(2025)).toBe(false);
+    expect(el.getView()).toBe('year');
+
+    const vals: { year?: number; month?: number }[] = [];
+    el.addEventListener('war-value-change', (e) => {
+      vals.push(
+        (e as CustomEvent<{ value: { year?: number; month?: number } }>).detail
+          .value,
+      );
+    });
+    pickerCells(el)
+      .find((c) => c.textContent?.trim() === '2026')
+      ?.click();
+    await el.updateComplete;
+    expect(vals[0]?.year).toBe(2026);
+    expect(vals[0]?.month).toBe(1);
+  });
 });
