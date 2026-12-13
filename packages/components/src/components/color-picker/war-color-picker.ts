@@ -247,6 +247,16 @@ export class WarColorPicker extends WarElement {
   declare smartChannelPaste: boolean | undefined;
   declare updateMode: 'commit' | 'live' | undefined;
   declare debounceMs: number | undefined;
+  declare showCopyButton: boolean | undefined;
+  declare copyFormat: WarColorPickerFormat | undefined;
+  declare copyFormats: WarColorPickerFormat[] | undefined;
+  declare showPasteButton: boolean | undefined;
+  declare pasteShortcut: boolean | undefined;
+  declare clipboardReadPermission: 'prompt' | 'never' | undefined;
+  /** Copies the colour in a format (default copyFormat) and resolves to the text. */
+  declare copy: (format?: WarColorPickerFormat) => Promise<string>;
+  /** Reads the clipboard after a user gesture and applies the first colour found. */
+  declare paste: () => Promise<boolean>;
   declare channelLabels: 'short' | 'long' | undefined;
   declare alphaFormat: 'percent' | 'decimal' | undefined;
   declare showFormatTable: boolean | undefined;

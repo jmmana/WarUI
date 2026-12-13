@@ -755,12 +755,158 @@ function alphaField(host: FieldsHost): TemplateResult {
   });
 }
 
+const copyFormats = new WeakMap<FieldsHost, string>();
+const copyQueue = new WeakMap<FieldsHost, Promise<unknown>>();
+/** Text of the colour in a format; copyFormatter may rewrite it. */
+function copyText(
+  host: FieldsHost,
+  format?: string,
+): { format: string; text: string } {
+  const fmt =
+    format ?? copyFormats.get(host) ?? opt<string>(host, 'copyFormat', 'hex');
+  const text = host.formatAs(fmt);
+  const formatter = rec(host).copyFormatter as
+    ((f: string, t: string) => string) | undefined;
+  return { format: fmt, text: formatter ? formatter(fmt, text) : text };
+}
+/** Copies the colour in the chosen format; selects the hex field when the clipboard is unavailable. */
+export function copyColor(host: FieldsHost, format?: string): Promise<string> {
+  const { format: fmt, text } = copyText(host, format);
+  const run = async () => {
+    host.event('copy', { format: fmt, text });
+    const clip = host.ownerDocument.defaultView?.navigator.clipboard;
+    try {
+      if (!clip?.writeText) throw new Error('clipboard unavailable');
+      await clip.writeText(text);
+    } catch {
+      host.event('copyFallback', { format: fmt, text });
+      host.shadowRoot
+        ?.querySelector<HTMLInputElement>('input[data-f="hex"]')
+        ?.select();
+    }
+    return text;
+  };
+  const next = (copyQueue.get(host) ?? Promise.resolve()).then(run, run);
+  copyQueue.set(host, next);
+  return next as Promise<string>;
+}
+/** Applies clipboard text; the first colour found in longer text wins. */
+export function pasteText(host: FieldsHost, text: string): boolean {
+  if (host.disabled || host.readonly) return false;
+  const r = readAny(host, text);
+  if (!('color' in r)) {
+    report(host, 'paste', text, { reason: r.reason }, '');
+    host.requestUpdate();
+    return false;
+  }
+  problemsOf(host).delete('paste');
+  apply(host, r.color);
+  host.event('parse', { input: text, format: r.format, color: r.color });
+  host.event('paste', { target: 'root', format: r.format });
+  host.requestUpdate();
+  return true;
+}
+/** Reads the clipboard after a user gesture and applies it. */
+export async function pasteColor(host: FieldsHost): Promise<boolean> {
+  const clip = host.ownerDocument.defaultView?.navigator.clipboard;
+  if (
+    opt<string>(host, 'clipboardReadPermission', 'prompt') === 'never' ||
+    !clip?.readText
+  ) {
+    report(host, 'paste', '', { reason: 'unsupported' }, '');
+    host.requestUpdate();
+    return false;
+  }
+  try {
+    return pasteText(host, await clip.readText());
+  } catch {
+    report(host, 'paste', '', { reason: 'unsupported' }, '');
+    host.requestUpdate();
+    return false;
+  }
+}
+const wired = new WeakSet<FieldsHost>();
+function wirePaste(host: FieldsHost): void {
+  if (wired.has(host)) return;
+  wired.add(host);
+  host.addEventListener('paste', (e) => {
+    // The picker also dispatches its own 'paste' notification as a CustomEvent.
+    if (e instanceof CustomEvent) return;
+    if (!rec(host).showPasteButton && !rec(host).pasteShortcut) return;
+    const origin = e.composedPath()[0] as HTMLElement | undefined;
+    if (origin && /^(INPUT|TEXTAREA)$/.test(origin.tagName)) return;
+    const text = (e as ClipboardEvent).clipboardData?.getData('text') ?? '';
+    e.preventDefault();
+    pasteText(host, text);
+  });
+}
+
+function actions(host: FieldsHost): TemplateResult | typeof nothing {
+  const h = rec(host);
+  const formats = opt<string[]>(host, 'copyFormats', []);
+  const current =
+    copyFormats.get(host) ?? opt<string>(host, 'copyFormat', 'hex');
+  const note = problemsOf(host).get('paste');
+  if (!h.showCopyButton && !h.showPasteButton) return nothing;
+  return html`${
+    h.showCopyButton
+      ? html`${
+            formats.length > 1
+              ? html`<select
+                  aria-label="Copy format"
+                  data-f="copy-format"
+                  @change=${(e: Event) => {
+                    copyFormats.set(
+                      host,
+                      (e.target as HTMLSelectElement).value,
+                    );
+                    host.requestUpdate();
+                  }}
+                >
+                  ${formats.map(
+                    (f) =>
+                      html`<option value=${f} ?selected=${f === current}>
+                        ${f}
+                      </option>`,
+                  )}
+                </select>`
+              : nothing
+          }<button
+            type="button"
+            data-copy
+            aria-label=${`Copy color as ${current}`}
+            @click=${() => void copyColor(host)}
+          >
+            Copy
+          </button>`
+      : nothing
+  }${
+    h.showPasteButton
+      ? html`<button
+          type="button"
+          data-paste
+          aria-label="Paste color"
+          ?disabled=${host.disabled || host.readonly}
+          @click=${() => void pasteColor(host)}
+        >
+          Paste
+        </button>`
+      : nothing
+  }${
+    note
+      ? html`<span class="err" role="status">${note.message}</span>`
+      : nothing
+  }`;
+}
+
 function render(host: FieldsHost): TemplateResult | undefined {
   const h = rec(host);
+  wirePaste(host);
   const parts = [
     h.showHexField ? hexField(host) : nothing,
     h.showChannelFields ? channelFields(host) : nothing,
     h.showAlpha && h.showChannelFields ? alphaField(host) : nothing,
+    actions(host),
   ];
   if (parts.every((p) => p === nothing)) return undefined;
   return html`<style>
@@ -799,6 +945,12 @@ for (const [name, type] of [
   ['tolerantParsing', Boolean],
   ['acceptFormats', Object],
   ['smartChannelPaste', Boolean],
+  ['showCopyButton', Boolean],
+  ['copyFormat', String],
+  ['copyFormats', Object],
+  ['showPasteButton', Boolean],
+  ['pasteShortcut', Boolean],
+  ['clipboardReadPermission', String],
   ['updateMode', String],
   ['debounceMs', Number],
   ['hexHashPrefix', Boolean],
@@ -816,6 +968,18 @@ Object.defineProperty(WarColorPicker.prototype, 'parseColor', {
   value(this: FieldsHost, text: string) {
     const r = readText(this, text);
     return 'color' in r ? r : undefined;
+  },
+});
+Object.defineProperties(WarColorPicker.prototype, {
+  copy: {
+    value(this: FieldsHost, format?: string) {
+      return copyColor(this, format);
+    },
+  },
+  paste: {
+    value(this: FieldsHost) {
+      return pasteColor(this);
+    },
   },
 });
 Object.defineProperty(WarColorPicker.prototype, 'revert', {

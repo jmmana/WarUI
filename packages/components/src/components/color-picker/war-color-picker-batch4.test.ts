@@ -572,4 +572,87 @@ describe('WarColorPicker area A03 text input', () => {
     expect(field(el, 'g').value).toBe('187');
     vi.useRealTimers();
   });
+  it('COLO-A03-F14 copies the colour in the chosen format and falls back without a clipboard', async () => {
+    const write = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: write },
+      configurable: true,
+    });
+    const el = await mount({
+      defaultValue: hx('3366cc'),
+      showHexField: true,
+      showCopyButton: true,
+      copyFormats: ['hex', 'rgb'],
+      copyFormat: 'hex',
+    });
+    const copied = vi.fn(),
+      fallback = vi.fn();
+    el.addEventListener('copy', copied);
+    el.addEventListener('copyFallback', fallback);
+    const text = await el.copy();
+    expect(text.toLowerCase()).toBe(hx('3366cc'));
+    expect(write).toHaveBeenCalledWith(text);
+    expect((copied.mock.calls[0]![0] as CustomEvent).detail.format).toBe('hex');
+    const select = el.shadowRoot!.querySelector<HTMLSelectElement>(
+      'select[data-f="copy-format"]',
+    )!;
+    select.value = 'rgb';
+    select.dispatchEvent(new Event('change'));
+    await el.updateComplete;
+    el.shadowRoot!.querySelector<HTMLButtonElement>(
+      'button[data-copy]',
+    )!.click();
+    await Promise.resolve();
+    expect((copied.mock.calls[1]![0] as CustomEvent).detail.text).toMatch(
+      /^rgb/,
+    );
+    await Promise.all([el.copy('hsl'), el.copy('hsl')]);
+    expect(write).toHaveBeenCalledTimes(4);
+    Object.defineProperty(navigator, 'clipboard', {
+      value: undefined,
+      configurable: true,
+    });
+    await el.copy();
+    expect(fallback).toHaveBeenCalledTimes(1);
+  });
+  it('COLO-A03-F15 pastes the whole value with the button and the shortcut', async () => {
+    const read = vi
+      .fn()
+      .mockResolvedValue(`/* palette */ ${hx('00ff00')} ${hx('ff0000')}`);
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { readText: read },
+      configurable: true,
+    });
+    const el = await mount({
+      defaultValue: hx('3366cc'),
+      showPasteButton: true,
+      showValidation: true,
+    });
+    const invalid = vi.fn();
+    el.addEventListener('invalidInput', invalid);
+    expect(read).not.toHaveBeenCalled();
+    el.shadowRoot!.querySelector<HTMLButtonElement>(
+      'button[data-paste]',
+    )!.click();
+    await new Promise((r) => setTimeout(r));
+    await el.updateComplete;
+    expect(el.currentValue.toLowerCase()).toBe(hx('00ff00'));
+    const e = new Event('paste', { bubbles: true, cancelable: true });
+    Object.defineProperty(e, 'clipboardData', {
+      value: { getData: () => 'not a color' },
+    });
+    el.dispatchEvent(e);
+    await el.updateComplete;
+    console.log(
+      JSON.stringify(
+        invalid.mock.calls.map((c) => (c[0] as CustomEvent).detail),
+      ),
+    );
+    expect(invalid).toHaveBeenCalledTimes(1);
+    expect(el.currentValue.toLowerCase()).toBe(hx('00ff00'));
+    expect(el.shadowRoot!.querySelector('[role="status"]')).not.toBeNull();
+    el.clipboardReadPermission = 'never';
+    expect(await el.paste()).toBe(false);
+    expect(read).toHaveBeenCalledTimes(1);
+  });
 });
