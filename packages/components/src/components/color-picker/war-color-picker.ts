@@ -326,6 +326,20 @@ export class WarColorPicker extends WarElement {
     ok: boolean;
     reason?: string;
   };
+  declare allowCustomReorder: boolean | undefined;
+  declare customStorageKey: string | undefined;
+  declare customMergeStrategy: 'replace' | 'prepend' | 'append' | undefined;
+  declare customStorage:
+    | 'local'
+    | {
+        load: (key: string) => unknown;
+        save: (key: string, payload: unknown) => unknown;
+        clear: (key: string) => unknown;
+      }
+    | undefined;
+  declare migrateStorage: ((payload: unknown) => unknown) | undefined;
+  /** Moves a custom swatch; indexes are clamped to the list. */
+  declare moveCustomSwatch: (from: number, to: number) => boolean;
   /** Removes a custom swatch by index; Undo restores it. */
   declare removeCustomSwatch: (index: number) => boolean;
   declare palettes:

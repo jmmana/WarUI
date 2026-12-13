@@ -304,6 +304,7 @@ interface Collections {
   loaded: boolean;
   custom: Entry[];
   customProp: unknown;
+  customInit?: boolean;
   removed?: { entry: Entry; index: number };
   wired: boolean;
 }
@@ -381,8 +382,11 @@ interface Adapter {
   clear(key: string): unknown;
 }
 /** Adapter chosen by recentStorage: memory (none), the string local, or a custom object. */
-function adapterOf(host: SwatchesHost): Adapter | undefined {
-  const s = rec(host).recentStorage;
+function adapterOf(
+  host: SwatchesHost,
+  option = 'recentStorage',
+): Adapter | undefined {
+  const s = rec(host)[option];
   if (s && typeof s === 'object') return s as Adapter;
   if (s !== 'local') return undefined;
   const store = host.ownerDocument.defaultView?.localStorage;
@@ -441,18 +445,73 @@ function clearRecent(host: SwatchesHost): void {
 function customsOf(host: SwatchesHost): Entry[] {
   const c = collectionsOf(host);
   const prop = rec(host).customSwatches;
-  if (prop !== c.customProp) {
+  if (prop !== c.customProp || !c.customInit) {
+    c.customInit = true;
     c.customProp = prop;
     c.custom = [...((prop as Entry[] | undefined) ?? [])];
+    void loadCustom(host);
   }
   return c.custom;
 }
-const emitCustom = (host: SwatchesHost) =>
+/** Loads stored custom swatches once and merges them with the prop (customMergeStrategy). */
+async function loadCustom(host: SwatchesHost): Promise<void> {
+  const adapter = adapterOf(host, 'customStorage');
+  if (!adapter) return;
+  const key = shown(rec(host).customStorageKey, 'war-color-picker:custom');
+  try {
+    let payload = (await adapter.load(key)) as
+      { version?: number; swatches?: unknown } | undefined;
+    if (!payload) return;
+    if (payload.version !== SCHEMA) {
+      const migrate = rec(host).migrateStorage as
+        ((p: unknown) => typeof payload) | undefined;
+      if (!migrate) throw new Error('Unsupported stored schema');
+      payload = migrate(payload);
+    }
+    const stored = (
+      Array.isArray(payload?.swatches) ? payload!.swatches : []
+    ).filter((e): e is string => {
+      const ok = typeof e === 'string' && Boolean(host.parseAny(e));
+      if (!ok)
+        host.warn('A stored custom swatch with an invalid color was dropped.');
+      return ok;
+    });
+    const c = collectionsOf(host);
+    const strategy = String(rec(host).customMergeStrategy ?? 'replace');
+    c.custom =
+      strategy === 'prepend'
+        ? [...stored, ...c.custom]
+        : strategy === 'append'
+          ? [...c.custom, ...stored]
+          : stored;
+    host.requestUpdate();
+  } catch (error) {
+    host.event('storageError', { operation: 'load', error });
+  }
+}
+async function saveCustom(host: SwatchesHost): Promise<void> {
+  const adapter = adapterOf(host, 'customStorage');
+  if (!adapter) return;
+  try {
+    await adapter.save(
+      shown(rec(host).customStorageKey, 'war-color-picker:custom'),
+      {
+        version: SCHEMA,
+        swatches: collectionsOf(host).custom,
+      },
+    );
+  } catch (error) {
+    host.event('storageError', { operation: 'save', error });
+  }
+}
+const emitCustom = (host: SwatchesHost) => {
+  void saveCustom(host);
   host.event('customSwatchesChange', {
     swatches: collectionsOf(host).custom.map((e) =>
       typeof e === 'string' ? e : { ...(e as object) },
     ),
   });
+};
 export function addCustom(
   host: SwatchesHost,
   color?: string | WarColorPickerColor,
@@ -500,6 +559,77 @@ export function removeCustom(host: SwatchesHost, index: number): boolean {
     );
   else focusSwatch(host, viewOf(host).focus ?? 0);
   return true;
+}
+/** Moves a custom swatch; both indexes are clamped to the list. */
+export function moveCustom(
+  host: SwatchesHost,
+  from: number,
+  to: number,
+): boolean {
+  const c = collectionsOf(host);
+  customsOf(host);
+  const last = c.custom.length - 1;
+  const a = Math.min(last, Math.max(0, from));
+  const b = Math.min(last, Math.max(0, to));
+  if (last < 1 || a === b) return false;
+  const [entry] = c.custom.splice(a, 1);
+  c.custom.splice(b, 0, entry!);
+  emitCustom(host);
+  host.requestUpdate();
+  return true;
+}
+/** Starts a pointer drag of a custom swatch; the drop target is the swatch under the pointer. */
+function dragCustom(host: SwatchesHost, e: PointerEvent, local: number): void {
+  if (
+    !rec(host).allowCustomReorder ||
+    e.button !== 0 ||
+    host.disabled ||
+    host.readonly
+  )
+    return;
+  const root = host.shadowRoot!;
+  let dragging = false;
+  const finish = (cancel: boolean, ev?: PointerEvent) => {
+    root.removeEventListener('pointermove', move as EventListener);
+    root.removeEventListener('pointerup', up as EventListener);
+    root.removeEventListener('pointercancel', abort);
+    host.ownerDocument.removeEventListener('keydown', esc, true);
+    if (!dragging) return;
+    const target =
+      ev &&
+      (
+        root.elementFromPoint(ev.clientX, ev.clientY) as HTMLElement | null
+      )?.closest<HTMLElement>('.custom-grid .sw');
+    const to = target ? Number(target.dataset.local) : -1;
+    const ok = !cancel && to >= 0;
+    if (ok) moveCustom(host, local, to);
+    host.event('reorderEnd', {
+      from: local,
+      to: ok ? to : local,
+      cancelled: !ok,
+    });
+  };
+  const move = (m: PointerEvent) => {
+    if (
+      !dragging &&
+      Math.hypot(m.clientX - e.clientX, m.clientY - e.clientY) > 4
+    ) {
+      dragging = true;
+      host.event('reorderStart', { from: local });
+    }
+  };
+  const up = (u: PointerEvent) => finish(false, u);
+  const abort = () => finish(true);
+  const esc = (k: KeyboardEvent) => {
+    if (k.key === 'Escape') {
+      k.stopPropagation();
+      finish(true);
+    }
+  };
+  root.addEventListener('pointermove', move as EventListener);
+  root.addEventListener('pointerup', up as EventListener);
+  root.addEventListener('pointercancel', abort);
+  host.ownerDocument.addEventListener('keydown', esc, true);
 }
 function undoCustom(host: SwatchesHost): boolean {
   const c = collectionsOf(host);
@@ -621,7 +751,7 @@ function render(host: SwatchesHost): TemplateResult | undefined {
   const grid = (sec: Section) => {
     const base = flat.indexOf(sec.items[0]!);
     return html`<div
-      class="swatches"
+      class=${`swatches${sec.source === 'custom' ? ' custom-grid' : ''}`}
       role="radiogroup"
       aria-label=${sec.name ?? 'Preset colors'}
       @focusout=${(e: FocusEvent) => {
@@ -644,6 +774,7 @@ function render(host: SwatchesHost): TemplateResult | undefined {
           class=${`sw${isNone ? ' none' : ''}`}
           role="radio"
           data-i=${i}
+          data-local=${local}
           data-a=${sw && sw.color.a < 1 && rec(host).showCheckerboard !== false ? '' : nothing}
           aria-checked=${checked ? 'true' : 'false'}
           aria-label=${name}
@@ -653,8 +784,10 @@ function render(host: SwatchesHost): TemplateResult | undefined {
           @click=${() => (isNone ? selectNone(host) : select(host, sw!, sec.source ?? 'preset'))}
           @pointerenter=${() => tips && show(i, delay)}
           @pointerleave=${hide}
-          @pointerdown=${(e: PointerEvent) =>
-            tips && e.pointerType === 'touch' && show(i, 500)}
+          @pointerdown=${(e: PointerEvent) => {
+            if (sec.source === 'custom') dragCustom(host, e, local);
+            if (tips && e.pointerType === 'touch') show(i, 500);
+          }}
           @pointerup=${(e: PointerEvent) =>
             e.pointerType === 'touch' && window.clearTimeout(view.timer)}
           @focus=${() => {
@@ -679,6 +812,19 @@ function render(host: SwatchesHost): TemplateResult | undefined {
               wrap,
               isRtl(host),
             );
+            if (
+              e.altKey &&
+              sec.source === 'custom' &&
+              rec(host).allowCustomReorder &&
+              (e.key === 'ArrowLeft' || e.key === 'ArrowRight')
+            ) {
+              e.preventDefault();
+              const dir =
+                (e.key === 'ArrowRight' ? 1 : -1) * (isRtl(host) ? -1 : 1);
+              if (moveCustom(host, local, local + dir))
+                focusSwatch(host, i + dir);
+              return;
+            }
             if (
               (e.key === 'Delete' || e.key === 'Backspace') &&
               sec.source === 'custom' &&
@@ -837,6 +983,9 @@ for (const [name, type] of [
   ['customLabel', String],
   ['allowCustomAdd', Boolean],
   ['allowCustomRemove', Boolean],
+  ['allowCustomReorder', Boolean],
+  ['customStorageKey', String],
+  ['customMergeStrategy', String],
   ['allowDuplicates', Boolean],
   ['customMax', Number],
   ['paletteLayout', String],
@@ -865,6 +1014,8 @@ for (const name of [
   'recentColors',
   'recentStorage',
   'customSwatches',
+  'customStorage',
+  'migrateStorage',
   'palettes',
   'swatchTooltipFormat',
   'swatchAriaLabel',
@@ -881,6 +1032,11 @@ Object.defineProperties(WarColorPicker.prototype, {
   addCustomSwatch: {
     value(this: SwatchesHost, color?: string | WarColorPickerColor) {
       return addCustom(this, color);
+    },
+  },
+  moveCustomSwatch: {
+    value(this: SwatchesHost, from: number, to: number) {
+      return moveCustom(this, from, to);
     },
   },
   removeCustomSwatch: {

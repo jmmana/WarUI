@@ -468,4 +468,112 @@ describe('WarColorPicker area A04 swatches and palettes', () => {
     expect(el.shadowRoot!.activeElement).toBe(add());
     expect(rejected).toHaveBeenCalledTimes(2);
   });
+  it('COLO-A04-F13 reorders custom swatches by pointer, keyboard and method', async () => {
+    const el = await mount({
+      swatches: [],
+      customSwatches: SET.slice(0, 4),
+      allowCustomReorder: true,
+    });
+    const changed = vi.fn(),
+      ended = vi.fn();
+    el.addEventListener('customSwatchesChange', changed);
+    el.addEventListener('reorderEnd', ended);
+    const names = () => sw(el).map((b) => b.getAttribute('aria-label'));
+    const first = names()[0];
+    const root = el.shadowRoot as unknown as {
+      elementFromPoint: (x: number, y: number) => Element | null;
+    };
+    root.elementFromPoint = () => sw(el)[2]!;
+    sw(el)[0]!.dispatchEvent(
+      new PointerEvent('pointerdown', {
+        button: 0,
+        clientX: 0,
+        clientY: 0,
+        bubbles: true,
+      }),
+    );
+    el.shadowRoot!.dispatchEvent(
+      new PointerEvent('pointermove', { clientX: 30, clientY: 0 }),
+    );
+    el.shadowRoot!.dispatchEvent(
+      new PointerEvent('pointerup', { clientX: 30, clientY: 0 }),
+    );
+    await el.updateComplete;
+    expect(names()[2]).toBe(first);
+    expect(changed).toHaveBeenCalledTimes(1);
+    sw(el)[0]!.dispatchEvent(
+      new PointerEvent('pointerdown', {
+        button: 0,
+        clientX: 0,
+        clientY: 0,
+        bubbles: true,
+      }),
+    );
+    el.shadowRoot!.dispatchEvent(
+      new PointerEvent('pointermove', { clientX: 30, clientY: 0 }),
+    );
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect((ended.mock.calls.at(-1)![0] as CustomEvent).detail.cancelled).toBe(
+      true,
+    );
+    expect(changed).toHaveBeenCalledTimes(1);
+    press(sw(el)[0]!, 'ArrowRight', { altKey: true });
+    await el.updateComplete;
+    expect(changed).toHaveBeenCalledTimes(2);
+    expect(el.moveCustomSwatch(-5, 99)).toBe(true);
+    expect(changed).toHaveBeenCalledTimes(3);
+    expect(el.moveCustomSwatch(2, 2)).toBe(false);
+  });
+  it('COLO-A04-F14 loads and saves custom swatches with merge strategies', async () => {
+    const stored = new Map<string, unknown>([
+      ['c1', { version: 1, swatches: [SET[2]!, 'bad value', SET[3]!] }],
+      ['old', { version: 0, swatches: [SET[4]!] }],
+    ]);
+    const adapter = {
+      load: async (k: string) => stored.get(k),
+      save: vi.fn(async (k: string, p: unknown) => void stored.set(k, p)),
+      clear: async (k: string) => void stored.delete(k),
+    };
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const el = await mount({
+      swatches: [],
+      customSwatches: [SET[0]!],
+      customStorage: adapter,
+      customStorageKey: 'c1',
+      customMergeStrategy: 'append',
+    });
+    await new Promise((r) => setTimeout(r));
+    await el.updateComplete;
+    expect(sw(el)).toHaveLength(3);
+    expect(sw(el)[0]!.getAttribute('aria-label')!.toLowerCase()).toBe(SET[0]);
+    el.addCustomSwatch(SET[5]!);
+    await new Promise((r) => setTimeout(r));
+    expect((stored.get('c1') as { swatches: unknown[] }).swatches).toHaveLength(
+      4,
+    );
+    const errors = vi.fn();
+    const old = await mount({
+      swatches: [],
+      customStorage: adapter,
+      customStorageKey: 'old',
+      migrateStorage: (p) => ({
+        version: 1,
+        swatches: (p as { swatches: string[] }).swatches,
+      }),
+    });
+    old.addEventListener('storageError', errors);
+    await new Promise((r) => setTimeout(r));
+    await old.updateComplete;
+    expect(sw(old)).toHaveLength(1);
+    const noMigrate = await mount({
+      swatches: [],
+      customStorage: adapter,
+      customStorageKey: 'old',
+    });
+    noMigrate.addEventListener('storageError', errors);
+    noMigrate.customSwatches = [SET[1]!];
+    await new Promise((r) => setTimeout(r));
+    expect(errors).toHaveBeenCalled();
+    expect(sw(noMigrate)).toHaveLength(1);
+  });
 });
