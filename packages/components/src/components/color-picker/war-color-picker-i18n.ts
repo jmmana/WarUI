@@ -5,7 +5,7 @@ import { normalize, serializeColor } from './color.js';
 type Msgs = Record<string, string>;
 type Rec = Record<string, unknown>;
 export const rec = (host: object) => host as Rec;
-const str = (v: unknown, fallback: string): string =>
+export const str = (v: unknown, fallback: string): string =>
   typeof v === 'string' && v ? v : fallback;
 const lc = (s: string) => s.toLowerCase();
 
@@ -584,7 +584,7 @@ const methods: Record<string, (host: SwatchesHost, ...a: never[]) => unknown> =
     formatHue: (h, n: number) => formatHue(h, n),
     parseHue: (h, t: string) => parseHue(h, t),
     setLocale: (h, l: string) => setLocale(h, l),
-    resolvedDirection: (h) => resolvedDirection(h as unknown as HTMLElement),
+    resolvedDirection: (h) => resolvedDirection(h),
   };
 for (const [name, fn] of Object.entries(methods))
   Object.defineProperty(WarColorPicker.prototype, name, {

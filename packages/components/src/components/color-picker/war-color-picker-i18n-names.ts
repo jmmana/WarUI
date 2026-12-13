@@ -7,7 +7,7 @@ import {
 } from './color.js';
 import { srgbToLab, srgbToOklab } from './spaces.js';
 import { NAMED, namedHex } from './named-colors.js';
-import { getMessage, localeOf, rec } from './war-color-picker-i18n.js';
+import { getMessage, localeOf, rec, str } from './war-color-picker-i18n.js';
 
 type Full = Required<WarColorPickerColor>;
 /** A dictionary maps display names to a six-digit hex or a CSS keyword. */
@@ -75,7 +75,7 @@ for (const [code, list] of Object.entries(LOCAL)) {
   const names: Record<string, string> = {};
   const order = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16];
   order.forEach((i) => {
-    if (words[i]) names[words[i]!] = TARGETS[i]!;
+    if (words[i]) names[words[i]] = TARGETS[i]!;
   });
   registerColorDictionary({ id: `css-${code}`, locale: code, names });
 }
@@ -85,7 +85,7 @@ function active(host: object): string[] {
   const off = new Set((r.disabledColorDictionaries as string[]) ?? []);
   const ids = r.colorDictionaries as string[] | undefined;
   if (ids) return ids.filter((id) => DICTS.has(id) && !off.has(id));
-  const l = lang(String(r.colorNameLocale ?? localeOf(host)));
+  const l = lang(str(r.colorNameLocale, localeOf(host)));
   const own: string[] = [];
   const free: string[] = [];
   for (const [id, d] of DICTS) {
@@ -252,7 +252,7 @@ export function resolveColorName(
   host: object,
   text: string,
 ): NameMatch | undefined {
-  const mode = String(rec(host).nameMatching ?? 'ignore-case');
+  const mode = str(rec(host).nameMatching, 'ignore-case');
   const want = fold(mode, text);
   if (!want) return undefined;
   for (const id of active(host)) {
@@ -275,7 +275,7 @@ export function suggestColorNames(
   text: string,
   limit = 8,
 ): string[] {
-  const mode = String(rec(host).nameMatching ?? 'ignore-case');
+  const mode = str(rec(host).nameMatching, 'ignore-case');
   const want = fold(mode, text);
   const out: string[] = [];
   if (!want) return out;

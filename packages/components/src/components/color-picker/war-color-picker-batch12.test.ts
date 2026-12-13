@@ -61,7 +61,9 @@ describe('WarColorPicker area A09 internationalization', () => {
     expect(el.getMessage(odd)).toBe(odd);
     el.getMessage(odd);
     expect(
-      seen.mock.calls.filter((c) => (c[0] as CustomEvent).detail.key === odd),
+      seen.mock.calls.filter(
+        (c) => (c[0] as CustomEvent<{ key: string }>).detail.key === odd,
+      ),
     ).toHaveLength(1);
     el.missingMessageStrategy = 'empty';
     expect(el.getMessage(odd)).toBe('');
@@ -216,9 +218,10 @@ describe('WarColorPicker area A09 internationalization', () => {
     el.addEventListener('nameResolve', got);
     field.value = 'rojo';
     field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
-    expect((got.mock.calls[0]![0] as CustomEvent).detail.dictionary).toBe(
-      'css-es',
-    );
+    expect(
+      (got.mock.calls[0]![0] as CustomEvent<{ dictionary: string }>).detail
+        .dictionary,
+    ).toBe('css-es');
   });
   it('F12 mirrors by dir with the picker override winning and fires directionChange', async () => {
     const box = document.createElement('div');
@@ -348,10 +351,10 @@ describe('WarColorPicker area A09 internationalization', () => {
     let fail = false;
     const el = await mount({
       localeLoaders: {
-        pt: async () => {
-          if (fail) throw new Error('offline');
-          return { hue: 'Matiz' };
-        },
+        pt: () =>
+          fail
+            ? Promise.reject(new Error('offline'))
+            : Promise.resolve({ hue: 'Matiz' }),
       },
     });
     const events: string[] = [];

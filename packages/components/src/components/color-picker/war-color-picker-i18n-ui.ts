@@ -16,6 +16,7 @@ import {
   parsePercent,
   rec,
   resolvedDirection,
+  str,
 } from './war-color-picker-i18n.js';
 import {
   describeName,
@@ -151,7 +152,7 @@ function labels(host: Host): void {
   const sr = host.shadowRoot!;
   if (!localizing(host)) return;
   const r = rec(host);
-  const style = String(r.channelLabelStyle ?? 'short');
+  const style = str(r.channelLabelStyle, 'short');
   for (const input of sr.querySelectorAll<HTMLInputElement>('input[data-f]')) {
     const key = input.dataset.f!;
     if (key === 'hex') {
@@ -265,7 +266,7 @@ function readout(host: Host, box: Element): void {
     else if (item === 'numbers') line(out, 'HSL', hslText(host, c), host);
     else if (item === 'rgb') line(out, 'RGB', rgbParts(host, c), host);
     else if (item === 'value') {
-      const f = String(rec(host).readoutFormat ?? 'hex');
+      const f = str(rec(host).readoutFormat, 'hex');
       line(
         out,
         f,
