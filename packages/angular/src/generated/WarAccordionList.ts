@@ -112,6 +112,8 @@ type NativeElement = HTMLElement & {
   autoExpandSections?: boolean;
   sectionMatchCount?: boolean;
   restoreSectionsOnClear?: boolean;
+  collapseDescendants?: boolean;
+  reentrancyLimit?: number;
   stickyHeaders?: boolean;
   scrollIntoViewOnOpen?: 'never' | 'ifNeeded' | 'always';
   scrollBehavior?: 'auto' | 'smooth';
@@ -328,6 +330,8 @@ export class WarAccordionList {
   readonly autoExpandSections = input<boolean>();
   readonly sectionMatchCount = input<boolean>();
   readonly restoreSectionsOnClear = input<boolean>();
+  readonly collapseDescendants = input<boolean>();
+  readonly reentrancyLimit = input<number>();
   readonly stickyHeaders = input<boolean>();
   readonly scrollIntoViewOnOpen = input<'never' | 'ifNeeded' | 'always'>();
   readonly scrollBehavior = input<'auto' | 'smooth'>();
@@ -633,6 +637,12 @@ export class WarAccordionList {
       const restoreSectionsOnClear = this.restoreSectionsOnClear();
       if (restoreSectionsOnClear !== undefined)
         control.restoreSectionsOnClear = restoreSectionsOnClear;
+      const collapseDescendants = this.collapseDescendants();
+      if (collapseDescendants !== undefined)
+        control.collapseDescendants = collapseDescendants;
+      const reentrancyLimit = this.reentrancyLimit();
+      if (reentrancyLimit !== undefined)
+        control.reentrancyLimit = reentrancyLimit;
       const stickyHeaders = this.stickyHeaders();
       if (stickyHeaders !== undefined) control.stickyHeaders = stickyHeaders;
       const scrollIntoViewOnOpen = this.scrollIntoViewOnOpen();

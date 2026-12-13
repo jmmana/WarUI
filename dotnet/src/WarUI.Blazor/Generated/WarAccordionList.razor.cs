@@ -81,6 +81,8 @@ public partial class WarAccordionList : IAsyncDisposable
     [Parameter] public bool? AutoExpandSections { get; set; }
     [Parameter] public bool? SectionMatchCount { get; set; }
     [Parameter] public bool? RestoreSectionsOnClear { get; set; }
+    [Parameter] public bool? CollapseDescendants { get; set; }
+    [Parameter] public double? ReentrancyLimit { get; set; }
     [Parameter] public bool? StickyHeaders { get; set; }
     [Parameter] public string? ScrollIntoViewOnOpen { get; set; }
     [Parameter] public string? ScrollBehavior { get; set; }
@@ -237,6 +239,8 @@ public partial class WarAccordionList : IAsyncDisposable
         ["auto-expand-sections"] = AutoExpandSections,
         ["section-match-count"] = SectionMatchCount,
         ["restore-sections-on-clear"] = RestoreSectionsOnClear,
+        ["collapse-descendants"] = CollapseDescendants,
+        ["reentrancy-limit"] = ReentrancyLimit,
         ["sticky-headers"] = StickyHeaders,
         ["scroll-into-view-on-open"] = ScrollIntoViewOnOpen,
         ["scroll-behavior"] = ScrollBehavior,
@@ -409,6 +413,8 @@ public partial class WarAccordionList : IAsyncDisposable
             ["autoExpandSections"] = AutoExpandSections,
             ["sectionMatchCount"] = SectionMatchCount,
             ["restoreSectionsOnClear"] = RestoreSectionsOnClear,
+            ["collapseDescendants"] = CollapseDescendants,
+            ["reentrancyLimit"] = ReentrancyLimit,
             ["stickyHeaders"] = StickyHeaders,
             ["scrollIntoViewOnOpen"] = ScrollIntoViewOnOpen,
             ["scrollBehavior"] = ScrollBehavior,

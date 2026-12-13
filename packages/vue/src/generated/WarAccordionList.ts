@@ -110,6 +110,8 @@ type NativeElement = HTMLElement & {
   autoExpandSections?: boolean;
   sectionMatchCount?: boolean;
   restoreSectionsOnClear?: boolean;
+  collapseDescendants?: boolean;
+  reentrancyLimit?: number;
   stickyHeaders?: boolean;
   scrollIntoViewOnOpen?: 'never' | 'ifNeeded' | 'always';
   scrollBehavior?: 'auto' | 'smooth';
@@ -351,6 +353,8 @@ export const WarAccordionList = defineComponent({
     autoExpandSections: { type: Boolean, default: undefined },
     sectionMatchCount: { type: Boolean, default: undefined },
     restoreSectionsOnClear: { type: Boolean, default: undefined },
+    collapseDescendants: { type: Boolean, default: undefined },
+    reentrancyLimit: Number,
     stickyHeaders: { type: Boolean, default: undefined },
     scrollIntoViewOnOpen: {
       type: null as unknown as PropType<'never' | 'ifNeeded' | 'always'>,
@@ -672,6 +676,10 @@ export const WarAccordionList = defineComponent({
           node.sectionMatchCount = props.sectionMatchCount;
         if (props.restoreSectionsOnClear !== undefined)
           node.restoreSectionsOnClear = props.restoreSectionsOnClear;
+        if (props.collapseDescendants !== undefined)
+          node.collapseDescendants = props.collapseDescendants;
+        if (props.reentrancyLimit !== undefined)
+          node.reentrancyLimit = props.reentrancyLimit;
         if (props.stickyHeaders !== undefined)
           node.stickyHeaders = props.stickyHeaders;
         if (props.scrollIntoViewOnOpen !== undefined)

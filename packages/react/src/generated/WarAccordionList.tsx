@@ -114,6 +114,8 @@ type NativeElement = HTMLElement & {
   autoExpandSections?: boolean;
   sectionMatchCount?: boolean;
   restoreSectionsOnClear?: boolean;
+  collapseDescendants?: boolean;
+  reentrancyLimit?: number;
   stickyHeaders?: boolean;
   scrollIntoViewOnOpen?: 'never' | 'ifNeeded' | 'always';
   scrollBehavior?: 'auto' | 'smooth';
@@ -304,6 +306,8 @@ export interface WarAccordionListProps extends Omit<
   | 'autoExpandSections'
   | 'sectionMatchCount'
   | 'restoreSectionsOnClear'
+  | 'collapseDescendants'
+  | 'reentrancyLimit'
   | 'stickyHeaders'
   | 'scrollIntoViewOnOpen'
   | 'scrollBehavior'
@@ -491,6 +495,8 @@ export interface WarAccordionListProps extends Omit<
   autoExpandSections?: boolean;
   sectionMatchCount?: boolean;
   restoreSectionsOnClear?: boolean;
+  collapseDescendants?: boolean;
+  reentrancyLimit?: number;
   stickyHeaders?: boolean;
   scrollIntoViewOnOpen?: 'never' | 'ifNeeded' | 'always';
   scrollBehavior?: 'auto' | 'smooth';
@@ -689,6 +695,8 @@ export const WarAccordionList = forwardRef<HTMLElement, WarAccordionListProps>(
       autoExpandSections,
       sectionMatchCount,
       restoreSectionsOnClear,
+      collapseDescendants,
+      reentrancyLimit,
       stickyHeaders,
       scrollIntoViewOnOpen,
       scrollBehavior,
@@ -904,6 +912,9 @@ export const WarAccordionList = forwardRef<HTMLElement, WarAccordionListProps>(
         node.sectionMatchCount = sectionMatchCount;
       if (restoreSectionsOnClear !== undefined)
         node.restoreSectionsOnClear = restoreSectionsOnClear;
+      if (collapseDescendants !== undefined)
+        node.collapseDescendants = collapseDescendants;
+      if (reentrancyLimit !== undefined) node.reentrancyLimit = reentrancyLimit;
       if (stickyHeaders !== undefined) node.stickyHeaders = stickyHeaders;
       if (scrollIntoViewOnOpen !== undefined)
         node.scrollIntoViewOnOpen = scrollIntoViewOnOpen;
