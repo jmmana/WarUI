@@ -5474,6 +5474,18 @@ export class WarDataView extends WarElement {
   ): Promise<boolean> {
     return F.revealItem?.(this, key, options) ?? Promise.resolve(false);
   }
+  saveView(name: string): string | undefined {
+    return F.saveView?.(this, name);
+  }
+  applyView(id: string): boolean {
+    return F.applyView?.(this, id) ?? false;
+  }
+  deleteView(id: string): boolean {
+    return F.deleteView?.(this, id) ?? false;
+  }
+  listViews(): { id: string; name: string }[] {
+    return F.listViews?.(this) ?? [];
+  }
   print(options?: WarDataViewPrintOptions): void {
     F.printView?.(this, options);
   }

@@ -259,6 +259,12 @@ import type {
   writeUrl,
 } from './stateurl.js';
 import type { getItemLink, revealItem, syncDeepLink } from './stateitems.js';
+import type {
+  applyView,
+  deleteView,
+  listViews,
+  saveView,
+} from './statesaved.js';
 import type { getTokenValue, syncTokens } from './themetokens.js';
 import type { syncRestore } from './a11yrestore.js';
 import type { syncAction } from './a11yaction.js';
@@ -581,6 +587,10 @@ export interface WarDataViewFeatureSet {
   getItemLink?: typeof getItemLink;
   revealItem?: typeof revealItem;
   syncDeepLink?: typeof syncDeepLink;
+  applyView?: typeof applyView;
+  deleteView?: typeof deleteView;
+  listViews?: typeof listViews;
+  saveView?: typeof saveView;
   syncTokens?: typeof syncTokens;
   getTokenValue?: typeof getTokenValue;
   resolveDir?: typeof resolveDir;

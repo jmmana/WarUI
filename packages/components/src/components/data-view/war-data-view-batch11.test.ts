@@ -578,3 +578,28 @@ describe('WarDataView DATA-A12 deep links', () => {
     history.replaceState(null, '', '/');
   });
 });
+
+describe('WarDataView DATA-A12 saved views', () => {
+  it('DATA-A12-F16 saves, applies, replaces and deletes named views', async () => {
+    localStorage.clear();
+    const element = await make({ stateOptions: { savedViews: { key: 'sv' } } });
+    const changes: any[] = [];
+    element.addEventListener('war-views-change', (event) =>
+      changes.push((event as CustomEvent).detail.views.length),
+    );
+    element.setSort({ field: 'name', direction: 'desc' });
+    const id = element.saveView('  Desc  ')!;
+    element.setSort({ field: 'name', direction: 'asc' });
+    expect(element.applyView(id)).toBe(true);
+    expect(element.getSort()[0]?.direction).toBe('desc');
+    expect(element.saveView('Desc')).toBe(id);
+    expect(element.listViews()).toEqual([{ id, name: 'Desc' }]);
+    expect(element.saveView('   ')).toBeUndefined();
+    const again = await make({ stateOptions: { savedViews: { key: 'sv' } } });
+    expect(again.listViews()).toHaveLength(1);
+    expect(element.deleteView(id)).toBe(true);
+    expect(element.deleteView(id)).toBe(false);
+    expect(element.applyView(id)).toBe(false);
+    expect(changes).toEqual([1, 1, 0]);
+  });
+});

@@ -4,6 +4,7 @@ import type {
   WarDataViewStateValidation,
   WarDataViewUrlSyncOptions,
 } from './stateurl.js';
+import type { WarDataViewSavedViews } from './statesaved.js';
 import type { WarDataViewDeepLink } from './stateitems.js';
 import type { WarDataViewClipboardOptions } from './clipboard.js';
 import type { WarDataViewPersistence } from './statepersist.js';
@@ -58,6 +59,7 @@ export interface WarDataViewStateOptions {
   clipboard?: WarDataViewClipboardOptions;
   urlSync?: WarDataViewUrlSyncOptions;
   deepLink?: WarDataViewDeepLink;
+  savedViews?: WarDataViewSavedViews;
   validation?: WarDataViewStateValidation;
   [extra: string]: unknown;
 }

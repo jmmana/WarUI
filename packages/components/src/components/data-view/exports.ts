@@ -344,6 +344,7 @@ import './i18ndir.js';
 import './themetokens.js';
 import './theme.js';
 import './state.js';
+import './statesaved.js';
 import './stateitems.js';
 import './stateurl.js';
 import './clipboard.js';
@@ -452,3 +453,7 @@ export type {
   WarDataViewDeepLink,
   WarDataViewRevealOptions,
 } from './stateitems.js';
+export type {
+  WarDataViewSavedView,
+  WarDataViewSavedViews,
+} from './statesaved.js';
