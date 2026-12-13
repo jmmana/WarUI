@@ -499,4 +499,37 @@ describe('WarMonthYearPicker A05 — Navigation Controls', () => {
     expect(el.viewYear).toBe(2026);
     expect(navEvents).toEqual([{ kind: 'scroll', viewYear: 2026 }]);
   });
+
+  it('MONT-A05-F16 Initial scroll position and scroll-to-selection', async () => {
+    // Precedence: value -> initialViewDate -> today
+    const el = await makeNav({
+      open: false,
+      value: '2003-05',
+      initialViewDate: '2019-01',
+      openTo: 'auto',
+    });
+    el.show();
+    await el.updateComplete;
+    expect(el.viewYear).toBe(2003);
+    expect(pickerCells(el)[4]?.getAttribute('tabindex')).toBe('0');
+
+    // Navigate away, then scrollToValue() re-centers on 2003-05
+    el.navigate('next', 'fast');
+    await el.updateComplete;
+    expect(el.viewYear).toBe(2013);
+    el.scrollToValue();
+    await el.updateComplete;
+    expect(el.viewYear).toBe(2003);
+
+    // openTo='initialViewDate' overrides value
+    const initEl = await makeNav({
+      open: false,
+      value: '2003-05',
+      initialViewDate: '2019-01',
+      openTo: 'initialViewDate',
+    });
+    initEl.show();
+    await initEl.updateComplete;
+    expect(initEl.viewYear).toBe(2019);
+  });
 });
