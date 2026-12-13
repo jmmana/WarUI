@@ -2,13 +2,17 @@ import { features, type ResponsiveHost } from './features.js';
 import type { WarColorPickerDisplayMode } from './types.js';
 
 function watchSize(h: ResponsiveHost): void {
-  if (!h.responsive || typeof ResizeObserver === 'undefined') {
+  const RO =
+    (h as unknown as { resizeObserverImpl?: typeof ResizeObserver })
+      .resizeObserverImpl ??
+    (typeof ResizeObserver === 'undefined' ? undefined : ResizeObserver);
+  if (!h.responsive || !RO) {
     h.resizeObserver?.disconnect();
     h.resizeObserver = undefined;
     return;
   }
   if (h.resizeObserver) return;
-  h.resizeObserver = new ResizeObserver(() => {
+  h.resizeObserver = new RO(() => {
     if (h.resizeFrame) return;
     h.resizeFrame = (
       h.ownerDocument.defaultView ?? window

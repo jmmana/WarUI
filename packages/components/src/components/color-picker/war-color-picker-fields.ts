@@ -925,7 +925,9 @@ export function copyColor(host: FieldsHost, format?: string): Promise<string> {
   const { format: fmt, text } = copyText(host, format);
   const run = async () => {
     host.event('copy', { format: fmt, text });
-    const clip = host.ownerDocument.defaultView?.navigator.clipboard;
+    const clip =
+      opt<Clipboard | undefined>(host, 'clipboardImpl', undefined) ??
+      host.ownerDocument.defaultView?.navigator.clipboard;
     try {
       if (!clip?.writeText) throw new Error('clipboard unavailable');
       await clip.writeText(text);
@@ -960,7 +962,9 @@ export function pasteText(host: FieldsHost, text: string): boolean {
 }
 /** Reads the clipboard after a user gesture and applies it. */
 export async function pasteColor(host: FieldsHost): Promise<boolean> {
-  const clip = host.ownerDocument.defaultView?.navigator.clipboard;
+  const clip =
+    opt<Clipboard | undefined>(host, 'clipboardImpl', undefined) ??
+    host.ownerDocument.defaultView?.navigator.clipboard;
   if (
     opt<string>(host, 'clipboardReadPermission', 'prompt') === 'never' ||
     !clip?.readText

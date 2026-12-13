@@ -433,7 +433,9 @@ function conflicts(host: FieldsHost, simulated: Full[]): void {
 }
 async function copyScale(host: FieldsHost, kind: WarColorPickerScaleKind) {
   const text = scaleOf(host, kind).map(cssHex).join(', ');
-  const clip = host.ownerDocument.defaultView?.navigator.clipboard;
+  const clip =
+    (rec(host).clipboardImpl as Clipboard | undefined) ??
+    host.ownerDocument.defaultView?.navigator.clipboard;
   host.event('copy', { format: `scale:${kind}`, text });
   try {
     await clip?.writeText(text);
@@ -449,22 +451,27 @@ interface EyeDropperLike {
 }
 const active = new WeakMap<FieldsHost, AbortController>();
 const eyedropperActive = new WeakSet<FieldsHost>();
-const supported = (host: FieldsHost) =>
-  Boolean(
-    (host.ownerDocument.defaultView as unknown as { EyeDropper?: unknown })
-      ?.EyeDropper,
-  );
-async function openEyedropper(
-  host: FieldsHost,
-  options: { signal?: AbortSignal } = {},
-): Promise<string | undefined> {
-  const Ctor = (
+const dropperCtor = (host: FieldsHost) =>
+  (rec(host).eyeDropperImpl as (new () => EyeDropperLike) | undefined) ??
+  (
     host.ownerDocument.defaultView as unknown as {
       EyeDropper?: new () => EyeDropperLike;
     }
   )?.EyeDropper;
+const supported = (host: FieldsHost) => Boolean(dropperCtor(host));
+const dropperFailed = (host: FieldsHost, reason: string, error?: unknown) =>
+  (
+    rec(host).onEyeDropperError as
+      ((reason: string, error?: unknown) => void) | undefined
+  )?.(reason, error);
+async function openEyedropper(
+  host: FieldsHost,
+  options: { signal?: AbortSignal } = {},
+): Promise<string | undefined> {
+  const Ctor = dropperCtor(host);
   if (!Ctor || host.disabled || host.readonly) {
     host.event('eyedropperError', { reason: 'unsupported' });
+    dropperFailed(host, 'unsupported');
     return undefined;
   }
   const controller = new AbortController();
@@ -486,6 +493,7 @@ async function openEyedropper(
       reason: aborted ? 'cancelled' : 'failed',
       error,
     });
+    if (!aborted) dropperFailed(host, 'failed', error);
     return undefined;
   } finally {
     active.delete(host);
@@ -621,6 +629,10 @@ for (const name of [
   'cvdTypes',
   'messages',
   'eyedropperFallbackSource',
+  'eyeDropperImpl',
+  'clipboardImpl',
+  'resizeObserverImpl',
+  'onEyeDropperError',
 ])
   WarColorPicker.createProperty(name, { attribute: false });
 

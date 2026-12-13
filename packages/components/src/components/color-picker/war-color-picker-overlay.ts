@@ -256,8 +256,12 @@ function watchAnchor(h: OverlayHost): void {
   h.observer?.disconnect();
   const anchor =
     h.anchorElement ?? h.shadowRoot?.querySelector<HTMLElement>('.trigger');
-  if (anchor && typeof ResizeObserver !== 'undefined') {
-    h.observer = new ResizeObserver(h.reposition);
+  const RO =
+    (h as unknown as { resizeObserverImpl?: typeof ResizeObserver })
+      .resizeObserverImpl ??
+    (typeof ResizeObserver === 'undefined' ? undefined : ResizeObserver);
+  if (anchor && RO) {
+    h.observer = new RO(h.reposition);
     h.observer.observe(anchor);
   }
 }

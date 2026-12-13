@@ -606,6 +606,19 @@ export class WarColorPicker extends WarElement {
   declare eyedropperFallbackSource:
     HTMLImageElement | HTMLCanvasElement | undefined;
   declare eyedropperUnsupportedText: string | undefined;
+  /** Injected EyeDropper constructor (tests, embedded webviews). */
+  declare eyeDropperImpl:
+    | (new () => {
+        open(o?: { signal?: AbortSignal }): Promise<{ sRGBHex: string }>;
+      })
+    | undefined;
+  /** Injected clipboard (writeText/readText). */
+  declare clipboardImpl: Pick<Clipboard, 'writeText' | 'readText'> | undefined;
+  /** Injected ResizeObserver constructor. */
+  declare resizeObserverImpl: typeof ResizeObserver | undefined;
+  /** Called when the eyedropper is unsupported or fails (not on cancel). */
+  declare onEyeDropperError:
+    ((reason: string, error?: unknown) => void) | undefined;
   declare readonly eyedropperSupported: boolean;
   declare readonly eyedropperActive: boolean;
   /** Opens the native eyedropper; resolves to the picked hex or undefined. */
