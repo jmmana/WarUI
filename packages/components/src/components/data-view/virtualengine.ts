@@ -1,9 +1,12 @@
-import { registerDataViewFeatures } from './features.js';
+import { dataViewFeatures, registerDataViewFeatures } from './features.js';
 
 export interface WarDataViewVirtualization {
   enabled?: boolean;
   itemHeight?: number;
   overscan?: number;
+  /** Number: fixed. Function: known per item. 'dynamic': measured. */
+  itemSize?: number | 'dynamic' | ((index: number, item: unknown) => number);
+  estimatedItemSize?: number;
 }
 
 export interface WarDataViewRange {
@@ -296,6 +299,22 @@ export function engineWindow(
 ): WarDataViewEngineWindow | undefined {
   const options = host.virtualization;
   if (!options?.enabled) return undefined;
+  if (
+    typeof options.itemSize === 'function' ||
+    options.itemSize === 'dynamic'
+  ) {
+    const sized = dataViewFeatures.sizedWindow?.(
+      host as never,
+      scrollTop,
+      viewport,
+      options.overscan ?? 5,
+    );
+    if (sized) {
+      lastRange.set(host, { start: sized.start, end: sized.end });
+      notifyRange(host, { start: sized.start, end: sized.end });
+      return { ...sized, total: count };
+    }
+  }
   const window = fixedRange(
     count,
     options.itemHeight ?? 40,

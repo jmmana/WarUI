@@ -834,3 +834,54 @@ describe('WarDataView DATA-A06 column virtualization', () => {
     expect(events).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('WarDataView DATA-A06 variable item heights', () => {
+  it('DATA-A06-F10 offsets equal the prefix sums and lookups invert them', async () => {
+    const { OffsetIndex } = await import('./virtualoffsets.js');
+    const sizeOf = (i: number): number => (i % 7 === 0 ? 40 : 64);
+    const index = new OffsetIndex(200000, sizeOf);
+    let sum = 0;
+    for (let i = 0; i <= 1000; i++) {
+      expect(index.offset(i)).toBe(sum);
+      expect(index.indexAt(sum)).toBe(i);
+      sum += sizeOf(i);
+    }
+    expect(index.indexAt(sum - 1)).toBe(1000);
+    expect(index.total()).toBe(
+      Array.from({ length: 200000 }, (_, i) => sizeOf(i)).reduce(
+        (a, b) => a + b,
+        0,
+      ),
+    );
+  });
+
+  it('DATA-A06-F10 resets from an index, clamps bad sizes and works through the host', async () => {
+    const { OffsetIndex } = await import('./virtualoffsets.js');
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    let tall = 10;
+    const index = new OffsetIndex(5, (i) =>
+      i === 2 ? tall : i === 3 ? 0 : 20,
+    );
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(index.size(3)).toBe(1);
+    const before = index.offset(2);
+    tall = 100;
+    index.reset(2);
+    expect(index.offset(2)).toBe(before);
+    expect(index.offset(3)).toBe(before + 100);
+    const element = view();
+    element.data = Array.from({ length: 100 }, (_, id) => ({
+      id,
+      big: id % 10 === 0,
+    }));
+    element.virtualization = {
+      enabled: true,
+      overscan: 1,
+      itemSize: (_i, item) => ((item as { big: boolean }).big ? 40 : 64),
+    };
+    await mount(element);
+    expect(element.getItemOffset(2)).toBe(104);
+    element.resetItemSizes(0);
+    expect(element.getItemOffset(100)).toBe(10 * 40 + 90 * 64);
+  });
+});

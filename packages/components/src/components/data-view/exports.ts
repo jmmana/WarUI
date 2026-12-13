@@ -253,3 +253,5 @@ export type {
   WarDataViewRange,
   WarDataViewVirtualization,
 } from './virtualengine.js';
+import './virtualoffsets.js';
+export type { WarDataViewSizedVirtualization } from './virtualoffsets.js';

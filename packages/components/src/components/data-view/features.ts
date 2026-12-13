@@ -73,6 +73,11 @@ import type {
   renderPager,
 } from './paging.js';
 import type {
+  getItemOffset,
+  resetItemSizes,
+  sizedWindow,
+} from './virtualoffsets.js';
+import type {
   ariaColumnAttributes,
   ariaRowAttributes,
   columnWindow,
@@ -191,6 +196,9 @@ export interface WarDataViewFeatureSet {
   pageSlice?: typeof pageSlice;
   syncPaging?: typeof syncPaging;
   engineWindow?: typeof engineWindow;
+  getItemOffset?: typeof getItemOffset;
+  resetItemSizes?: typeof resetItemSizes;
+  sizedWindow?: typeof sizedWindow;
   columnWindow?: typeof columnWindow;
   ariaColumnAttributes?: typeof ariaColumnAttributes;
   notifyColumnRange?: typeof notifyColumnRange;

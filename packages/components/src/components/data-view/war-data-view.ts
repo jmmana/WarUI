@@ -5182,6 +5182,12 @@ export class WarDataView extends WarElement {
   getPageInfo(): WarDataViewPageInfo | undefined {
     return F.getPageInfo?.(this as never);
   }
+  getItemOffset(index: number): number {
+    return F.getItemOffset?.(this as never, index) ?? 0;
+  }
+  resetItemSizes(fromIndex = 0): void {
+    F.resetItemSizes?.(this as never, fromIndex);
+  }
   getVisibleRange(): WarDataViewRange | undefined {
     return F.getVisibleRange?.(this as never);
   }
