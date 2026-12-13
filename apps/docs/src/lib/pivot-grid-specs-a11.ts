@@ -171,4 +171,14 @@ export const pivotSpecsA11: Record<string, PivotSpec> = {
       state: (el: any) => JSON.stringify(el.getLayout().rows),
     },
   ],
+  'PIVO-A11-F11': [
+    'Screen-Reader Announcements for Recalculation',
+    'One polite live region exists per grid. A recalculation sets aria-busy, then announces a single summary after announceDebounceMs; errors are assertive; beforeAnnounce can edit or cancel a message. The state line mirrors the live-region text.',
+    {
+      props: { rows: ['region'], columns: ['category'], values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }], a11y: { ariaLabel: 'Sales pivot', announceDebounceMs: 100 } },
+      actions: { 'Change layout': (el: any) => { el.rows = ['category']; el.rows = ['region', 'category']; }, 'Announce hello': (el: any) => el.announceMessage('Hello'), 'Reload data': (el: any) => el.setData((window as any).__d ?? []),  },
+      events: ['war-calculation-start', 'war-calculation-end'],
+      state: (el: any) => el.shadowRoot.querySelector('[data-a11y-live]')?.textContent ?? '',
+    },
+  ],
 };
