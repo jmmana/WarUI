@@ -376,3 +376,39 @@ it('ACCO-A09-F17 selects independently of expansion, single/multiple and selecta
   el.clearSelection();
   expect(events.at(-1)).toMatchObject({ selectedIds: [], removed: ['c'] });
 });
+
+it('ACCO-A09-F18 shows tri-state section checkboxes and selects whole sections', async () => {
+  const el = await mountGrouped({
+    groups: [{ id: 'account' }, { id: 'notifications' }],
+    selectionMode: 'multiple',
+    sectionSelection: true,
+  });
+  el.items = [
+    ...el.items!.slice(0, 3),
+    { value: 'd', header: 'Misc', selectable: false, group: 'account' },
+  ];
+  await settle(el);
+  const events: Array<Record<string, unknown>> = [];
+  el.addEventListener('war-selection-change', (e) =>
+    events.push((e as CustomEvent<Record<string, unknown>>).detail),
+  );
+  const box = (id: string) =>
+    el.shadowRoot!.querySelector<HTMLInputElement>(
+      `[data-section="${id}"] .section-select`,
+    )!;
+  box('account').checked = true;
+  box('account').dispatchEvent(new Event('change'));
+  await settle(el);
+  expect(events).toHaveLength(1);
+  expect(events[0]!.selectedIds).toEqual(['a', 'c']);
+  expect(box('account').checked).toBe(true);
+  el.deselectItem('a');
+  await settle(el);
+  expect(box('account').indeterminate).toBe(true);
+  expect(box('account').checked).toBe(false);
+  box('account').checked = false;
+  box('account').dispatchEvent(new Event('change'));
+  expect(el.selectedIds).toEqual([]);
+  el.selectAll();
+  expect(el.selectedIds.sort()).toEqual(['a', 'b', 'c']);
+});

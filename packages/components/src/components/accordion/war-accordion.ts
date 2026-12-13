@@ -254,6 +254,7 @@ export class WarAccordion extends WarElement {
     stickyContainer: { type: String, attribute: 'sticky-container' },
     selectionMode: { type: String, attribute: 'selection-mode' },
     selectedIds: { attribute: false },
+    sectionSelection: { type: Boolean, attribute: 'section-selection' },
     selectionPosition: { type: String, attribute: 'selection-position' },
     reorderable: { type: Boolean },
     crossSectionReorder: { type: Boolean, attribute: 'cross-section-reorder' },
@@ -561,6 +562,25 @@ export class WarAccordion extends WarElement {
         : section.label;
     const empty = found === 0;
     if (empty && this.hideEmptySections) return nothing;
+    const selectable = this.#selectableIn(section.id);
+    const chosen = selectable.filter((id) => this.selectedIds.includes(id));
+    const box =
+      this.sectionSelection &&
+      this.selectionMode === 'multiple' &&
+      selectable.length > 0
+        ? html`<input
+            type="checkbox"
+            class="section-select"
+            part="section-select"
+            .checked=${chosen.length === selectable.length}
+            .indeterminate=${chosen.length > 0 && chosen.length < selectable.length}
+            aria-label=${`Select all in ${section.label}`}
+            @change=${(event: Event) =>
+              (event.target as HTMLInputElement).checked
+                ? this.selectSection(section.id)
+                : this.deselectSection(section.id)}
+          />`
+        : nothing;
     return html`<div
       class="section"
       part="section"
@@ -568,6 +588,7 @@ export class WarAccordion extends WarElement {
       aria-level=${level}
       data-section=${section.id}
     >
+      ${box}
       ${
         this.sectionCollapsible
           ? html`<button
@@ -593,6 +614,33 @@ export class WarAccordion extends WarElement {
     if (added.length === 0 && removed.length === 0) return;
     this.selectedIds = next;
     this.emit('selection-change', { selectedIds: next, added, removed });
+  }
+  /** Selectable item ids of a section (all sections when omitted). */
+  #selectableIn(section?: string): string[] {
+    return (this.items ?? []).flatMap((entry, index) => {
+      if (!entry || entry.selectable === false || entry.disabled === true)
+        return [];
+      const id = text(entry.value) || `item-${index}`;
+      return section === undefined || this.#sectionOf.get(id) === section
+        ? [id]
+        : [];
+    });
+  }
+  selectSection(section: string): void {
+    if (this.selectionMode !== 'multiple') return;
+    const ids = this.#selectableIn(section);
+    this.#setSelection([
+      ...this.selectedIds,
+      ...ids.filter((id) => !this.selectedIds.includes(id)),
+    ]);
+  }
+  deselectSection(section: string): void {
+    const ids = this.#selectableIn(section);
+    this.#setSelection(this.selectedIds.filter((id) => !ids.includes(id)));
+  }
+  selectAll(): void {
+    if (this.selectionMode !== 'multiple') return;
+    this.#setSelection(this.#selectableIn());
   }
   selectItem(id: string): void {
     if (this.selectionMode === 'none' || !this.#isSelectable(id)) return;
@@ -1317,6 +1365,7 @@ export class WarAccordion extends WarElement {
   readonly #stuck = new Set<string>();
   declare selectionMode: 'none' | 'single' | 'multiple';
   declare selectedIds: string[];
+  declare sectionSelection: boolean;
   declare selectionPosition: 'start' | 'end';
   declare reorderable: boolean;
   declare crossSectionReorder: boolean;
@@ -1766,6 +1815,7 @@ export class WarAccordion extends WarElement {
     this.reorderable = false;
     this.selectionMode = 'none';
     this.selectedIds = [];
+    this.sectionSelection = false;
     this.selectionPosition = 'start';
     this.addEventListener('war-accordion-select', (event) => {
       const item = event.composedPath()[0] as WarAccordionItem;
