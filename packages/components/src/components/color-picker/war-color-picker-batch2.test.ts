@@ -301,7 +301,7 @@ describe('WarColorPicker area A01 layout modes', () => {
     expect(parseColor(e.currentValue)!.h).toBeCloseTo(0, 0);
     expect(parseColor(e.currentValue)!.s).toBeCloseTo(50, 0);
     const thumb = () =>
-      e.shadowRoot!.querySelector('style')!.textContent!.match(/thumb\.inner \{\s*left: ([\d.]+)%/)![1];
+      e.shadowRoot!.querySelector('style')!.textContent.match(/thumb\.inner \{\s*left: ([\d.]+)%/)![1];
     e.value = { h: 0, s: 100, v: 100 };
     await e.updateComplete;
     const thin = Number(thumb());
@@ -381,7 +381,7 @@ describe('WarColorPicker area A01 layout modes', () => {
       minSize: 150,
       maxSize: 400,
     });
-    const css = e.shadowRoot!.querySelector('style')!.textContent!;
+    const css = e.shadowRoot!.querySelector('style')!.textContent;
     expect(css).toContain('min-width: 150px');
     expect(css).toContain('max-width: 400px');
     expect(css).toContain('aspect-ratio: 1.3333');
@@ -394,7 +394,6 @@ describe('WarColorPicker area A01 layout modes', () => {
     callbacks.forEach((cb) => cb());
     callbacks.forEach((cb) => cb());
     expect(frames).toHaveLength(1);
-    window.requestAnimationFrame = window.requestAnimationFrame;
     frames.shift()!(0);
     expect(seen).toHaveBeenCalledTimes(1);
     width = 150;
