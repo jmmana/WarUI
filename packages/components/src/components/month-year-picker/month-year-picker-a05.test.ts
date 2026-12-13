@@ -329,4 +329,30 @@ describe('WarMonthYearPicker A05 — Navigation Controls', () => {
     expect(warnSpy).toHaveBeenCalled();
     warnSpy.mockRestore();
   });
+
+  it('MONT-A05-F11 Keyboard navigation shortcuts', async () => {
+    const el = await makeNav({ viewYear: 2025 });
+    // Focus March (index 2)
+    el.focusCell(2);
+    await el.updateComplete;
+
+    // PageDown moves forward 1 year and preserves month index 2
+    await pressGridKey(el, 'PageDown');
+    expect(el.viewYear).toBe(2026);
+    expect(pickerCells(el)[2]?.getAttribute('tabindex')).toBe('0');
+
+    // Shift+PageDown fast-jumps 10 years
+    await pressGridKey(el, 'PageDown', { shiftKey: true });
+    expect(el.viewYear).toBe(2036);
+
+    // Shift+PageUp fast-jumps back 10 years
+    await pressGridKey(el, 'PageUp', { shiftKey: true });
+    expect(el.viewYear).toBe(2026);
+
+    // Custom keyBindings override defaults
+    el.keyBindings = { nextPage: 'Alt+ArrowRight' };
+    await el.updateComplete;
+    await pressGridKey(el, 'ArrowRight', { altKey: true });
+    expect(el.viewYear).toBe(2027);
+  });
 });
