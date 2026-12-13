@@ -35,6 +35,7 @@ export type {
   WarColorPickerDisplayMode,
   WarColorPickerCommitMode,
   WarColorPickerAdaptiveRules,
+  WarColorPickerPalette,
   WarColorPickerAxisLockModifier,
   WarColorPickerPlacement,
   WarColorPickerSide,

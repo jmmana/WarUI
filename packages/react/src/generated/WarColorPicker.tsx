@@ -2,7 +2,6 @@
 'use client';
 import '@warlockcode/warui/components/color-picker/war-color-picker';
 import type {
-  WarColorPicker,
   WarColorPickerAdaptiveRules,
   WarColorPickerAlphaOutput,
   WarColorPickerAnchorElement,
@@ -21,6 +20,7 @@ import type {
   WarColorPickerHexLength,
   WarColorPickerHueUnit,
   WarColorPickerOrientation,
+  WarColorPickerPalette,
   WarColorPickerPanel,
   WarColorPickerPanelSlots,
   WarColorPickerParseError,
@@ -454,6 +454,14 @@ type NativeElement = HTMLElement & {
   eyedropperFallback?: 'hide' | 'message' | 'source' | undefined;
   eyedropperFallbackSource?: HTMLImageElement | HTMLCanvasElement | undefined;
   eyedropperUnsupportedText?: string | undefined;
+  eyeDropperImpl?:
+    | (new () => {
+        open(o?: { signal?: AbortSignal }): Promise<{ sRGBHex: string }>;
+      })
+    | undefined;
+  clipboardImpl?: Pick<Clipboard, 'writeText' | 'readText'> | undefined;
+  resizeObserverImpl?: typeof ResizeObserver | undefined;
+  onEyeDropperError?: ((reason: string, error?: unknown) => void) | undefined;
   openEyedropper?: (options?: {
     signal?: AbortSignal;
   }) => Promise<string | undefined>;
@@ -500,7 +508,7 @@ type NativeElement = HTMLElement & {
     data: unknown,
     format: 'material' | 'tailwind' | 'openColor' | 'generic',
   ) => {
-    palettes: NonNullable<WarColorPicker['palettes']>;
+    palettes: WarColorPickerPalette[];
     warnings: { path: string; reason: string }[];
   };
   paletteDisplay?: 'grid' | 'matrix' | undefined;
@@ -551,15 +559,7 @@ type NativeElement = HTMLElement & {
   migrateStorage?: ((payload: unknown) => unknown) | undefined;
   moveCustomSwatch?: (from: number, to: number) => boolean;
   removeCustomSwatch?: (index: number) => boolean;
-  palettes?:
-    | {
-        id: string;
-        name: string;
-        swatches?: (string | WarColorPickerColor)[];
-        tokens?: Record<string, string> | string[];
-        scale?: Record<string, Record<string, string | WarColorPickerColor>>;
-      }[]
-    | undefined;
+  palettes?: WarColorPickerPalette[] | undefined;
   paletteLayout?: 'groups' | 'tabs' | undefined;
   collapsibleGroups?: boolean | undefined;
   activePaletteId?: string | undefined;
@@ -959,6 +959,10 @@ export interface WarColorPickerProps extends Omit<
   | 'eyedropperFallback'
   | 'eyedropperFallbackSource'
   | 'eyedropperUnsupportedText'
+  | 'eyeDropperImpl'
+  | 'clipboardImpl'
+  | 'resizeObserverImpl'
+  | 'onEyeDropperError'
   | 'openEyedropper'
   | 'getContrastRatio'
   | 'getApcaContrast'
@@ -1492,6 +1496,14 @@ export interface WarColorPickerProps extends Omit<
   eyedropperFallback?: 'hide' | 'message' | 'source' | undefined;
   eyedropperFallbackSource?: HTMLImageElement | HTMLCanvasElement | undefined;
   eyedropperUnsupportedText?: string | undefined;
+  eyeDropperImpl?:
+    | (new () => {
+        open(o?: { signal?: AbortSignal }): Promise<{ sRGBHex: string }>;
+      })
+    | undefined;
+  clipboardImpl?: Pick<Clipboard, 'writeText' | 'readText'> | undefined;
+  resizeObserverImpl?: typeof ResizeObserver | undefined;
+  onEyeDropperError?: ((reason: string, error?: unknown) => void) | undefined;
   openEyedropper?: (options?: {
     signal?: AbortSignal;
   }) => Promise<string | undefined>;
@@ -1538,7 +1550,7 @@ export interface WarColorPickerProps extends Omit<
     data: unknown,
     format: 'material' | 'tailwind' | 'openColor' | 'generic',
   ) => {
-    palettes: NonNullable<WarColorPicker['palettes']>;
+    palettes: WarColorPickerPalette[];
     warnings: { path: string; reason: string }[];
   };
   paletteDisplay?: 'grid' | 'matrix' | undefined;
@@ -1589,15 +1601,7 @@ export interface WarColorPickerProps extends Omit<
   migrateStorage?: ((payload: unknown) => unknown) | undefined;
   moveCustomSwatch?: (from: number, to: number) => boolean;
   removeCustomSwatch?: (index: number) => boolean;
-  palettes?:
-    | {
-        id: string;
-        name: string;
-        swatches?: (string | WarColorPickerColor)[];
-        tokens?: Record<string, string> | string[];
-        scale?: Record<string, Record<string, string | WarColorPickerColor>>;
-      }[]
-    | undefined;
+  palettes?: WarColorPickerPalette[] | undefined;
   paletteLayout?: 'groups' | 'tabs' | undefined;
   collapsibleGroups?: boolean | undefined;
   activePaletteId?: string | undefined;
@@ -2000,6 +2004,10 @@ export const WarColorPicker = forwardRef<HTMLElement, WarColorPickerProps>(
       eyedropperFallback,
       eyedropperFallbackSource,
       eyedropperUnsupportedText,
+      eyeDropperImpl,
+      clipboardImpl,
+      resizeObserverImpl,
+      onEyeDropperError,
       openEyedropper,
       getContrastRatio,
       getApcaContrast,
@@ -2529,6 +2537,12 @@ export const WarColorPicker = forwardRef<HTMLElement, WarColorPickerProps>(
         node.eyedropperFallbackSource = eyedropperFallbackSource;
       if (eyedropperUnsupportedText !== undefined)
         node.eyedropperUnsupportedText = eyedropperUnsupportedText;
+      if (eyeDropperImpl !== undefined) node.eyeDropperImpl = eyeDropperImpl;
+      if (clipboardImpl !== undefined) node.clipboardImpl = clipboardImpl;
+      if (resizeObserverImpl !== undefined)
+        node.resizeObserverImpl = resizeObserverImpl;
+      if (onEyeDropperError !== undefined)
+        node.onEyeDropperError = onEyeDropperError;
       if (openEyedropper !== undefined) node.openEyedropper = openEyedropper;
       if (getContrastRatio !== undefined)
         node.getContrastRatio = getContrastRatio;

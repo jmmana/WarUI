@@ -47,6 +47,7 @@ import type {
   WarColorPickerDisplayMode,
   WarColorPickerCommitMode,
   WarColorPickerAdaptiveRules,
+  WarColorPickerPalette,
   WarColorPickerAxisLockModifier,
   WarColorPickerPlacement,
   WarColorPickerPortalTarget,
@@ -675,7 +676,7 @@ export class WarColorPicker extends WarElement {
     data: unknown,
     format: 'material' | 'tailwind' | 'openColor' | 'generic',
   ) => {
-    palettes: NonNullable<WarColorPicker['palettes']>;
+    palettes: WarColorPickerPalette[];
     warnings: { path: string; reason: string }[];
   };
   declare paletteDisplay: 'grid' | 'matrix' | undefined;
@@ -730,15 +731,7 @@ export class WarColorPicker extends WarElement {
   declare moveCustomSwatch: (from: number, to: number) => boolean;
   /** Removes a custom swatch by index; Undo restores it. */
   declare removeCustomSwatch: (index: number) => boolean;
-  declare palettes:
-    | {
-        id: string;
-        name: string;
-        swatches?: (string | WarColorPickerColor)[];
-        tokens?: Record<string, string> | string[];
-        scale?: Record<string, Record<string, string | WarColorPickerColor>>;
-      }[]
-    | undefined;
+  declare palettes: WarColorPickerPalette[] | undefined;
   declare paletteLayout: 'groups' | 'tabs' | undefined;
   declare collapsibleGroups: boolean | undefined;
   declare activePaletteId: string | undefined;

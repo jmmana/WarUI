@@ -326,6 +326,10 @@ public partial class WarColorPicker : IAsyncDisposable
     [Parameter] public string? EyedropperFallback { get; set; }
     [Parameter] public JsonElement? EyedropperFallbackSource { get; set; }
     [Parameter] public string? EyedropperUnsupportedText { get; set; }
+    [Parameter] public JsonElement? EyeDropperImpl { get; set; }
+    [Parameter] public JsonElement? ClipboardImpl { get; set; }
+    [Parameter] public JsonElement? ResizeObserverImpl { get; set; }
+    [Parameter] public JsonElement? OnEyeDropperError { get; set; }
     [Parameter] public JsonElement? OpenEyedropper { get; set; }
     [Parameter] public JsonElement? GetContrastRatio { get; set; }
     [Parameter] public JsonElement? GetApcaContrast { get; set; }
@@ -825,6 +829,10 @@ public partial class WarColorPicker : IAsyncDisposable
             ["eyedropperFallback"] = EyedropperFallback,
             ["eyedropperFallbackSource"] = EyedropperFallbackSource,
             ["eyedropperUnsupportedText"] = EyedropperUnsupportedText,
+            ["eyeDropperImpl"] = EyeDropperImpl,
+            ["clipboardImpl"] = ClipboardImpl,
+            ["resizeObserverImpl"] = ResizeObserverImpl,
+            ["onEyeDropperError"] = OnEyeDropperError,
             ["openEyedropper"] = OpenEyedropper,
             ["getContrastRatio"] = GetContrastRatio,
             ["getApcaContrast"] = GetApcaContrast,

@@ -10,7 +10,6 @@ import {
   viewChild,
 } from '@angular/core';
 import type {
-  WarColorPicker,
   WarColorPickerAdaptiveRules,
   WarColorPickerAlphaOutput,
   WarColorPickerAnchorElement,
@@ -29,6 +28,7 @@ import type {
   WarColorPickerHexLength,
   WarColorPickerHueUnit,
   WarColorPickerOrientation,
+  WarColorPickerPalette,
   WarColorPickerPanel,
   WarColorPickerPanelSlots,
   WarColorPickerParseError,
@@ -454,6 +454,14 @@ type NativeElement = HTMLElement & {
   eyedropperFallback?: 'hide' | 'message' | 'source' | undefined;
   eyedropperFallbackSource?: HTMLImageElement | HTMLCanvasElement | undefined;
   eyedropperUnsupportedText?: string | undefined;
+  eyeDropperImpl?:
+    | (new () => {
+        open(o?: { signal?: AbortSignal }): Promise<{ sRGBHex: string }>;
+      })
+    | undefined;
+  clipboardImpl?: Pick<Clipboard, 'writeText' | 'readText'> | undefined;
+  resizeObserverImpl?: typeof ResizeObserver | undefined;
+  onEyeDropperError?: ((reason: string, error?: unknown) => void) | undefined;
   openEyedropper?: (options?: {
     signal?: AbortSignal;
   }) => Promise<string | undefined>;
@@ -500,7 +508,7 @@ type NativeElement = HTMLElement & {
     data: unknown,
     format: 'material' | 'tailwind' | 'openColor' | 'generic',
   ) => {
-    palettes: NonNullable<WarColorPicker['palettes']>;
+    palettes: WarColorPickerPalette[];
     warnings: { path: string; reason: string }[];
   };
   paletteDisplay?: 'grid' | 'matrix' | undefined;
@@ -551,15 +559,7 @@ type NativeElement = HTMLElement & {
   migrateStorage?: ((payload: unknown) => unknown) | undefined;
   moveCustomSwatch?: (from: number, to: number) => boolean;
   removeCustomSwatch?: (index: number) => boolean;
-  palettes?:
-    | {
-        id: string;
-        name: string;
-        swatches?: (string | WarColorPickerColor)[];
-        tokens?: Record<string, string> | string[];
-        scale?: Record<string, Record<string, string | WarColorPickerColor>>;
-      }[]
-    | undefined;
+  palettes?: WarColorPickerPalette[] | undefined;
   paletteLayout?: 'groups' | 'tabs' | undefined;
   collapsibleGroups?: boolean | undefined;
   activePaletteId?: string | undefined;
@@ -1153,6 +1153,19 @@ export class WarColorPicker implements ControlValueAccessor {
     HTMLImageElement | HTMLCanvasElement | undefined
   >();
   readonly eyedropperUnsupportedText = input<string | undefined>();
+  readonly eyeDropperImpl = input<
+    | (new () => {
+        open(o?: { signal?: AbortSignal }): Promise<{ sRGBHex: string }>;
+      })
+    | undefined
+  >();
+  readonly clipboardImpl = input<
+    Pick<Clipboard, 'writeText' | 'readText'> | undefined
+  >();
+  readonly resizeObserverImpl = input<typeof ResizeObserver | undefined>();
+  readonly onEyeDropperError = input<
+    ((reason: string, error?: unknown) => void) | undefined
+  >();
   readonly openEyedropper =
     input<
       (options?: { signal?: AbortSignal }) => Promise<string | undefined>
@@ -1222,7 +1235,7 @@ export class WarColorPicker implements ControlValueAccessor {
       data: unknown,
       format: 'material' | 'tailwind' | 'openColor' | 'generic',
     ) => {
-      palettes: NonNullable<WarColorPicker['palettes']>;
+      palettes: WarColorPickerPalette[];
       warnings: { path: string; reason: string }[];
     }
   >();
@@ -1286,16 +1299,7 @@ export class WarColorPicker implements ControlValueAccessor {
   >();
   readonly moveCustomSwatch = input<(from: number, to: number) => boolean>();
   readonly removeCustomSwatch = input<(index: number) => boolean>();
-  readonly palettes = input<
-    | {
-        id: string;
-        name: string;
-        swatches?: (string | WarColorPickerColor)[];
-        tokens?: Record<string, string> | string[];
-        scale?: Record<string, Record<string, string | WarColorPickerColor>>;
-      }[]
-    | undefined
-  >();
+  readonly palettes = input<WarColorPickerPalette[] | undefined>();
   readonly paletteLayout = input<'groups' | 'tabs' | undefined>();
   readonly collapsibleGroups = input<boolean | undefined>();
   readonly activePaletteId = input<string | undefined>();
@@ -2111,6 +2115,16 @@ export class WarColorPicker implements ControlValueAccessor {
       const eyedropperUnsupportedText = this.eyedropperUnsupportedText();
       if (eyedropperUnsupportedText !== undefined)
         control.eyedropperUnsupportedText = eyedropperUnsupportedText;
+      const eyeDropperImpl = this.eyeDropperImpl();
+      if (eyeDropperImpl !== undefined) control.eyeDropperImpl = eyeDropperImpl;
+      const clipboardImpl = this.clipboardImpl();
+      if (clipboardImpl !== undefined) control.clipboardImpl = clipboardImpl;
+      const resizeObserverImpl = this.resizeObserverImpl();
+      if (resizeObserverImpl !== undefined)
+        control.resizeObserverImpl = resizeObserverImpl;
+      const onEyeDropperError = this.onEyeDropperError();
+      if (onEyeDropperError !== undefined)
+        control.onEyeDropperError = onEyeDropperError;
       const openEyedropper = this.openEyedropper();
       if (openEyedropper !== undefined) control.openEyedropper = openEyedropper;
       const getContrastRatio = this.getContrastRatio();
