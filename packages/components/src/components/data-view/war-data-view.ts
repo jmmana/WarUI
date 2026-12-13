@@ -184,6 +184,12 @@ export class WarDataView extends WarElement {
       attribute: 'layout-switcher-position',
     },
     onLayoutChange: { attribute: false },
+    transition: { type: String },
+    transitionDuration: { type: Number, attribute: 'transition-duration' },
+    transitionEasing: { type: String, attribute: 'transition-easing' },
+    transitionMaxItems: { type: Number, attribute: 'transition-max-items' },
+    onTransitionStart: { attribute: false },
+    onTransitionEnd: { attribute: false },
     gap: { type: String },
     rowGap: { type: String, attribute: 'row-gap' },
     columnGap: { type: String, attribute: 'column-gap' },
@@ -268,6 +274,14 @@ export class WarDataView extends WarElement {
     next: WarDataViewLayout;
     source: 'user' | 'api';
   }) => void;
+  declare transition: 'none' | 'fade' | 'move';
+  declare transitionDuration: number;
+  declare transitionEasing: string;
+  declare transitionMaxItems: number;
+  declare onTransitionStart?: () => void;
+  declare onTransitionEnd?: () => void;
+  private flipFirst?: Map<Element, DOMRect>;
+  private flipRuns: Animation[] = [];
   declare gap: string;
   declare rowGap?: string;
   declare columnGap?: string;
@@ -384,6 +398,10 @@ export class WarDataView extends WarElement {
     this.layoutSwitcher = false;
     this.layoutModes = [];
     this.layoutSwitcherPosition = 'toolbar-start';
+    this.transition = 'none';
+    this.transitionDuration = 300;
+    this.transitionEasing = 'ease';
+    this.transitionMaxItems = 50;
     this.gap = 'md';
     this.masonryOrder = 'balanced';
     this.stripAtStart = true;
@@ -813,6 +831,8 @@ export class WarDataView extends WarElement {
     this.requestUpdate();
   }
   protected override willUpdate(changes: PropertyValues<this>): void {
+    if (changes.has('layout') && changes.get('layout') !== undefined)
+      this.recordFlip();
     if (changes.has('keyField') || changes.has('keyFn')) this.reindex();
     if (changes.has('dataProvider')) {
       const provider = this.dataProvider;
@@ -1877,7 +1897,67 @@ export class WarDataView extends WarElement {
         [index]?.focus();
     }
   }
+  private recordFlip(): void {
+    if (!this.flipEnabled()) return;
+    const bounds = this.getBoundingClientRect();
+    const first = new Map<Element, DOMRect>();
+    for (const row of this.renderRoot.querySelectorAll(
+      '.items > [role="row"]',
+    )) {
+      if (first.size >= this.transitionMaxItems) break;
+      const rect = row.getBoundingClientRect();
+      if (rect.bottom >= bounds.top && rect.top <= bounds.bottom + 4000)
+        first.set(row, rect);
+    }
+    this.flipFirst = first;
+  }
+  private flipEnabled(): boolean {
+    return (
+      this.transition !== 'none' &&
+      this.transitionDuration > 0 &&
+      !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    );
+  }
+  /** FLIP: animates transform/opacity from the recorded rects; cancels any run in flight. */
+  private playFlip(): void {
+    const first = this.flipFirst;
+    this.flipFirst = undefined;
+    for (const run of this.flipRuns.splice(0)) run.cancel();
+    if (!first?.size) return;
+    const runs: Animation[] = [];
+    for (const [row, before] of first) {
+      if (!(row instanceof HTMLElement) || typeof row.animate !== 'function')
+        continue;
+      const after = row.getBoundingClientRect();
+      const keyframes: Keyframe[] =
+        this.transition === 'fade'
+          ? [{ opacity: 0 }, { opacity: 1 }]
+          : [
+              {
+                transform: `translate(${before.left - after.left}px, ${before.top - after.top}px)`,
+              },
+              { transform: 'none' },
+            ];
+      runs.push(
+        row.animate(keyframes, {
+          duration: this.transitionDuration,
+          easing: this.transitionEasing,
+        }),
+      );
+    }
+    if (!runs.length) return;
+    this.flipRuns = runs;
+    this.onTransitionStart?.();
+    this.emit('transition-start', {});
+    void Promise.allSettled(runs.map((run) => run.finished)).then(() => {
+      if (this.flipRuns !== runs) return;
+      this.flipRuns = [];
+      this.onTransitionEnd?.();
+      this.emit('transition-end', {});
+    });
+  }
   protected override updated(): void {
+    if (this.flipFirst) this.playFlip();
     const rendered = this.renderedKeys.splice(0);
     if (rendered.length) this.onRowsRendered?.(rendered);
   }

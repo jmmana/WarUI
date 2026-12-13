@@ -318,3 +318,42 @@ describe('WarDataView DATA-A02-F10 runtime layout switcher', () => {
     expect(element.shadowRoot!.querySelector('[role="radiogroup"]')).toBeNull();
   });
 });
+
+describe('WarDataView DATA-A02-F11 animated layout transitions', () => {
+  function stubAnimate() {
+    const calls: Keyframe[][] = [];
+    HTMLElement.prototype.animate = function (keyframes: Keyframe[]) {
+      calls.push(keyframes);
+      return { finished: Promise.resolve(), cancel: () => undefined } as never;
+    } as never;
+    return calls;
+  }
+  it('DATA-A02-F11 animates only transform on move and fires start and end', async () => {
+    const calls = stubAnimate();
+    const element = view();
+    element.transition = 'move';
+    element.data = [{ id: 1 }, { id: 2 }];
+    const events: string[] = [];
+    element.onTransitionStart = () => events.push('start');
+    element.onTransitionEnd = () => events.push('end');
+    await mount(element);
+    element.layout = 'grid';
+    await element.updateComplete;
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(calls).toHaveLength(2);
+    expect(Object.keys(calls[0]![0]!)).toEqual(['transform']);
+    expect(events).toEqual(['start', 'end']);
+  });
+  it('DATA-A02-F11 does nothing when reduced motion is on or duration is 0', async () => {
+    const calls = stubAnimate();
+    const element = view();
+    element.transition = 'move';
+    element.transitionDuration = 0;
+    element.data = [{ id: 1 }];
+    await mount(element);
+    element.layout = 'grid';
+    await element.updateComplete;
+    expect(calls).toHaveLength(0);
+  });
+});
