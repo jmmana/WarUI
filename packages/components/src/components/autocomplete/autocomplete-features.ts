@@ -13,6 +13,8 @@ import type * as theme from './autocomplete-theme.js';
 import type * as tree from './autocomplete-tree.js';
 
 export interface AutoCompleteFeatureMap {
+  /** Server data sources: paging, retries, caching and adapters. */
+  async: Pick<typeof core, 'AsyncSource' | 'adapterDataSource' | 'withHooks'>;
   /** Recent searches, pinned items and the empty-query sections. */
   history: Pick<
     typeof core,

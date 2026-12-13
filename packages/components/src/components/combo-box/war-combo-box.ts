@@ -1,3 +1,4 @@
+import '../autocomplete/autocomplete-feature-async.js';
 import '../autocomplete/autocomplete-feature-groups.js';
 import '../autocomplete/autocomplete-feature-history.js';
 import '../autocomplete/autocomplete-feature-multi.js';

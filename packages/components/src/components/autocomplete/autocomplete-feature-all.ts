@@ -8,3 +8,4 @@ import './autocomplete-feature-groups.js';
 import './autocomplete-feature-history.js';
 import './autocomplete-feature-multi.js';
 import './autocomplete-feature-virtual.js';
+import './autocomplete-feature-async.js';

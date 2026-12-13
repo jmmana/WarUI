@@ -11,8 +11,6 @@ import { styleMap } from 'lit/directives/style-map.js';
 import { unsafeHTML } from 'lit/directives/unsafe-html.js';
 import {
   ActiveTracker,
-  adapterDataSource,
-  withHooks,
   type AdapterHooks,
   type DataAdapter,
   type LruCacheOptions,
@@ -26,7 +24,7 @@ import {
   type Page,
   OptionModel,
   SearchEngine,
-  AsyncSource,
+  type AsyncSource,
   type GroupModel,
   type VirtualAxis,
   type GroupHeaderRow,
@@ -2643,7 +2641,7 @@ export class WarAutocomplete extends WarElement {
     this.teardownSource();
     const dataSource = this.effectiveDataSource();
     if (!dataSource) return;
-    const source = new AsyncSource<unknown>({
+    const source = new (autoCompleteFeature('async').AsyncSource)<unknown>({
       dataSource,
       debounceMs: this.debounce,
       minLength: this.minLength,
@@ -2718,11 +2716,14 @@ export class WarAutocomplete extends WarElement {
     if (this.dataSource) return this.mapGroups(this.dataSource);
     if (!this.adapter) return undefined;
     const adapter = this.hooks
-      ? withHooks(this.adapter, this.hooks)
+      ? autoCompleteFeature('async').withHooks(this.adapter, this.hooks)
       : this.adapter;
-    return adapterDataSource<unknown>(adapter, () => ({
-      ...(this.extraParams ? { extraParams: this.extraParams } : {}),
-    }));
+    return autoCompleteFeature('async').adapterDataSource<unknown>(
+      adapter,
+      () => ({
+        ...(this.extraParams ? { extraParams: this.extraParams } : {}),
+      }),
+    );
   }
 
   private mapGroups(
