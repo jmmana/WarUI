@@ -107,6 +107,7 @@ type NativeElement = HTMLElement & {
   layoutPersistence?: WarPivotGridLayoutPersistenceOptions | undefined;
   a11y?: WarPivotGridA11yOptions | undefined;
   i18n?: WarPivotGridI18nOptions | undefined;
+  deterministic?: boolean | undefined;
   theme?: string | undefined;
   density?: WarPivotGridDensity | undefined;
   styling?: WarPivotGridStylingOptions | undefined;
@@ -309,6 +310,7 @@ export interface WarPivotGridProps extends Omit<
   | 'layoutPersistence'
   | 'a11y'
   | 'i18n'
+  | 'deterministic'
   | 'theme'
   | 'density'
   | 'styling'
@@ -505,6 +507,7 @@ export interface WarPivotGridProps extends Omit<
   layoutPersistence?: WarPivotGridLayoutPersistenceOptions | undefined;
   a11y?: WarPivotGridA11yOptions | undefined;
   i18n?: WarPivotGridI18nOptions | undefined;
+  deterministic?: boolean | undefined;
   theme?: string | undefined;
   density?: WarPivotGridDensity | undefined;
   styling?: WarPivotGridStylingOptions | undefined;
@@ -723,6 +726,7 @@ export const WarPivotGrid = forwardRef<HTMLElement, WarPivotGridProps>(
       layoutPersistence,
       a11y,
       i18n,
+      deterministic,
       theme,
       density,
       styling,
@@ -932,6 +936,7 @@ export const WarPivotGrid = forwardRef<HTMLElement, WarPivotGridProps>(
         node.layoutPersistence = layoutPersistence;
       if (a11y !== undefined) node.a11y = a11y;
       if (i18n !== undefined) node.i18n = i18n;
+      if (deterministic !== undefined) node.deterministic = deterministic;
       if (theme !== undefined) node.theme = theme;
       if (density !== undefined) node.density = density;
       if (styling !== undefined) node.styling = styling;

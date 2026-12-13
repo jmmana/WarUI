@@ -104,6 +104,7 @@ type NativeElement = HTMLElement & {
   layoutPersistence?: WarPivotGridLayoutPersistenceOptions | undefined;
   a11y?: WarPivotGridA11yOptions | undefined;
   i18n?: WarPivotGridI18nOptions | undefined;
+  deterministic?: boolean | undefined;
   theme?: string | undefined;
   density?: WarPivotGridDensity | undefined;
   styling?: WarPivotGridStylingOptions | undefined;
@@ -372,6 +373,7 @@ export const WarPivotGrid = defineComponent({
     i18n: {
       type: null as unknown as PropType<WarPivotGridI18nOptions | undefined>,
     },
+    deterministic: { type: null as unknown as PropType<boolean | undefined> },
     theme: { type: null as unknown as PropType<string | undefined> },
     density: {
       type: null as unknown as PropType<WarPivotGridDensity | undefined>,
@@ -819,6 +821,8 @@ export const WarPivotGrid = defineComponent({
           node.layoutPersistence = props.layoutPersistence;
         if (props.a11y !== undefined) node.a11y = props.a11y;
         if (props.i18n !== undefined) node.i18n = props.i18n;
+        if (props.deterministic !== undefined)
+          node.deterministic = props.deterministic;
         if (props.theme !== undefined) node.theme = props.theme;
         if (props.density !== undefined) node.density = props.density;
         if (props.styling !== undefined) node.styling = props.styling;

@@ -45,6 +45,7 @@ public partial class WarPivotGrid : IAsyncDisposable
     [Parameter] public JsonElement? LayoutPersistence { get; set; }
     [Parameter] public JsonElement? A11y { get; set; }
     [Parameter] public JsonElement? I18n { get; set; }
+    [Parameter] public JsonElement? Deterministic { get; set; }
     [Parameter] public string? Theme { get; set; }
     [Parameter] public JsonElement? Density { get; set; }
     [Parameter] public JsonElement? Styling { get; set; }
@@ -350,6 +351,7 @@ public partial class WarPivotGrid : IAsyncDisposable
             ["layoutPersistence"] = LayoutPersistence,
             ["a11y"] = A11y,
             ["i18n"] = I18n,
+            ["deterministic"] = Deterministic,
             ["theme"] = Theme,
             ["density"] = Density,
             ["styling"] = Styling,

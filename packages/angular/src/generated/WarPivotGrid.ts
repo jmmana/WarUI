@@ -106,6 +106,7 @@ type NativeElement = HTMLElement & {
   layoutPersistence?: WarPivotGridLayoutPersistenceOptions | undefined;
   a11y?: WarPivotGridA11yOptions | undefined;
   i18n?: WarPivotGridI18nOptions | undefined;
+  deterministic?: boolean | undefined;
   theme?: string | undefined;
   density?: WarPivotGridDensity | undefined;
   styling?: WarPivotGridStylingOptions | undefined;
@@ -344,6 +345,7 @@ export class WarPivotGrid {
   >();
   readonly a11y = input<WarPivotGridA11yOptions | undefined>();
   readonly i18n = input<WarPivotGridI18nOptions | undefined>();
+  readonly deterministic = input<boolean | undefined>();
   readonly theme = input<string | undefined>();
   readonly density = input<WarPivotGridDensity | undefined>();
   readonly styling = input<WarPivotGridStylingOptions | undefined>();
@@ -634,6 +636,8 @@ export class WarPivotGrid {
       if (a11y !== undefined) control.a11y = a11y;
       const i18n = this.i18n();
       if (i18n !== undefined) control.i18n = i18n;
+      const deterministic = this.deterministic();
+      if (deterministic !== undefined) control.deterministic = deterministic;
       const theme = this.theme();
       if (theme !== undefined) control.theme = theme;
       const density = this.density();
