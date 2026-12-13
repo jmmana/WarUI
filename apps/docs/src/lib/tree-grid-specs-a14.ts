@@ -17,6 +17,7 @@ import {
 } from '../../../../packages/components/src/components/tree-grid/tree-adapters.js';
 import { defineTreeGridOptions } from '../../../../packages/components/src/components/tree-grid/tree-types.js';
 import { treeEventInspector } from '../../../../packages/components/src/components/tree-grid/tree-events.js';
+import { TreeGridHarness } from '../../../../packages/components/src/components/tree-grid/tree-testing.js';
 import type { TreeSpec } from './tree-grid-specs.js';
 
 void [
@@ -364,6 +365,39 @@ export const treeSpecsA14: Record<string, TreeSpec> = {
           stamped: el.shadowRoot?.querySelectorAll('[data-testid]').length ?? 0,
           selector: el.dataset.out,
         }),
+    },
+  ],
+  'TREE-A14-F12': [
+    'Unit Test Harness',
+    'TreeGridHarness drives a live grid through ARIA, test ids and the public API: expand, select, read cells and wait for stability. Run the sample tests to see them pass. Injecting a bug makes an assertion fail with a message that names the row.',
+    {
+      data: treeOrg,
+      props: { columns: treeOrgColumns, defaultExpandDepth: 0 },
+      actions: {
+        'Run tests': (el) => {
+          void (async () => {
+            const h = TreeGridHarness.attach(el as never);
+            const out: string[] = [];
+            await h.expand('r1');
+            out.push(`rows after expand: ${h.getVisibleRows().length}`);
+            out.push(`cell: ${await h.getCellText('e1', 'name')}`);
+            h.detach();
+            el.dataset.out = out.join(' | ');
+          })();
+        },
+        'Inject a bug': (el) => {
+          void (async () => {
+            const h = TreeGridHarness.attach(el as never);
+            try {
+              await h.getRow('missing-row');
+            } catch (e) {
+              el.dataset.out = (e as Error).message;
+            }
+            h.detach();
+          })();
+        },
+      },
+      state: (el) => JSON.stringify({ out: el.dataset.out }),
     },
   ],
 };

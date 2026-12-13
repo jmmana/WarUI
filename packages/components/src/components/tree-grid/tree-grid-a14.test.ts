@@ -559,3 +559,43 @@ test('TREE-A14-F11 test ids depend only on node and column ids, escape consisten
   expect(el.shadowRoot!.querySelector('[data-testid]')).toBeNull();
   expect(treeTestIdEscape('ok_1.2-3')).toBe('ok_1.2-3');
 });
+
+test('TREE-A14-F12 the harness drives the grid through ARIA, test ids and the API and reports failures readably', async () => {
+  const { TreeGridHarness } = await import('./tree-testing.js');
+  const el = await grid({ defaultExpandDepth: 0, selectionMode: 'multiple' });
+  const h = TreeGridHarness.attach(el);
+  await h.whenStable();
+  expect(h.getVisibleRows().map((r) => r.id)).toEqual(['a', 'b', 'c']);
+  expect((await h.getRow('a')).expanded).toBe(false);
+  expect((await h.getRow('c')).expanded).toBeUndefined();
+  await h.expand('a');
+  expect(h.getVisibleRows().map((r) => r.id)).toEqual([
+    'a',
+    'a1',
+    'a2',
+    'b',
+    'c',
+  ]);
+  expect((await h.getRow('a1')).level).toBe(2);
+  expect(await h.getCellText('a1', 'code')).toBe('A1');
+  await h.select('b');
+  expect((await h.getRow('b')).selected).toBe(true);
+  await h.collapse('a');
+  expect(h.getVisibleRows()).toHaveLength(3);
+  await expect(h.getRow('nope')).rejects.toThrow(/row "nope"/);
+  await expect(h.getCellText('a', 'missing')).rejects.toThrow(
+    /cell "missing" of row "a"/,
+  );
+  // a row outside the drawn window is scrolled into the DOM first
+  const big = Array.from({ length: 300 }, (_, i) => ({
+    id: `n${i}`,
+    name: `N${i}`,
+    code: `C${i}`,
+  }));
+  const bg = await grid({ viewportRows: 10 }, big);
+  const bh = TreeGridHarness.attach(bg);
+  expect(await bh.getCellText('n250', 'code')).toBe('C250');
+  bh.detach();
+  expect(bg.testIds).toBeFalsy();
+  h.detach();
+});
