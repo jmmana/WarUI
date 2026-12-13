@@ -177,6 +177,79 @@ export function notifyLayout(
 }
 const lastLayout = new WeakMap<object, string>();
 
+export interface WarDataViewColumnWindow {
+  /** Absolute indices to render: pinned first, then the visible range. */
+  indices: number[];
+  /** Spacer before and after the scrolling columns, in px. */
+  before: number;
+  after: number;
+  start: number;
+  end: number;
+}
+
+/** Visible column range from cumulative widths; pinned columns always render. */
+export function columnWindow(
+  widths: number[],
+  pinned: number[],
+  scrollLeft: number,
+  viewport: number,
+  overscan: number,
+): WarDataViewColumnWindow {
+  const pinSet = new Set(pinned);
+  const scrolling = widths.map((_, i) => i).filter((i) => !pinSet.has(i));
+  const pinnedWidth = pinned.reduce((n, i) => n + (widths[i] ?? 0), 0);
+  const room = Math.max(0, viewport - pinnedWidth);
+  const offsets: number[] = [];
+  let sum = 0;
+  for (const i of scrolling) {
+    offsets.push(sum);
+    sum += widths[i]!;
+  }
+  let first = scrolling.length;
+  for (let k = 0; k < scrolling.length; k++)
+    if (offsets[k]! + widths[scrolling[k]!]! > scrollLeft) {
+      first = k;
+      break;
+    }
+  let last = first;
+  while (last < scrolling.length && offsets[last]! < scrollLeft + room) last++;
+  const start = Math.max(0, first - overscan);
+  const end = Math.min(scrolling.length, last + overscan);
+  const before = start < scrolling.length ? offsets[start]! : sum;
+  const shownWidth = scrolling
+    .slice(start, end)
+    .reduce((n, i) => n + widths[i]!, 0);
+  return {
+    indices: [...pinned, ...scrolling.slice(start, end)],
+    before,
+    after: Math.max(0, sum - before - shownWidth),
+    start,
+    end,
+  };
+}
+
+/** ARIA column attributes using absolute positions. */
+export const ariaColumnAttributes = (
+  index: number,
+  count: number,
+): Record<string, string> => ({
+  'aria-colindex': String(index + 1),
+  'aria-colcount': String(count),
+});
+
+/** Reports the visible column range only when it changes. */
+export function notifyColumnRange(
+  host: EngineHost,
+  range: WarDataViewRange,
+): boolean {
+  const signature = `${range.start}:${range.end}`;
+  if (lastColumns.get(host) === signature) return false;
+  lastColumns.set(host, signature);
+  host.emit('visible-column-range-change', range);
+  return true;
+}
+const lastColumns = new WeakMap<object, string>();
+
 interface EngineHost extends HTMLElement {
   virtualization?: WarDataViewVirtualization;
   emit(name: string, detail: unknown): void;
@@ -236,6 +309,9 @@ export function engineWindow(
 }
 
 registerDataViewFeatures({
+  columnWindow,
+  ariaColumnAttributes,
+  notifyColumnRange,
   gridColumns,
   stableColumns,
   gridWindow,

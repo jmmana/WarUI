@@ -246,6 +246,7 @@ export type {
 } from './paging.js';
 import './virtualengine.js';
 export type {
+  WarDataViewColumnWindow,
   WarDataViewEngineWindow,
   WarDataViewGridLayout,
   WarDataViewGridOptions,

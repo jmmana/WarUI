@@ -73,12 +73,15 @@ import type {
   renderPager,
 } from './paging.js';
 import type {
+  ariaColumnAttributes,
   ariaRowAttributes,
+  columnWindow,
   engineWindow,
   getVisibleRange,
   gridColumns,
   gridWindow,
   navigateGrid,
+  notifyColumnRange,
   notifyLayout,
   stableColumns,
 } from './virtualengine.js';
@@ -188,6 +191,9 @@ export interface WarDataViewFeatureSet {
   pageSlice?: typeof pageSlice;
   syncPaging?: typeof syncPaging;
   engineWindow?: typeof engineWindow;
+  columnWindow?: typeof columnWindow;
+  ariaColumnAttributes?: typeof ariaColumnAttributes;
+  notifyColumnRange?: typeof notifyColumnRange;
   gridColumns?: typeof gridColumns;
   stableColumns?: typeof stableColumns;
   gridWindow?: typeof gridWindow;

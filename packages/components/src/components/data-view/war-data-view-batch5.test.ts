@@ -794,3 +794,43 @@ describe('WarDataView DATA-A06 virtual card grid', () => {
     expect(changes).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('WarDataView DATA-A06 column virtualization', () => {
+  it('DATA-A06-F09 renders pinned columns plus the visible range with bounded cell counts', async () => {
+    const e = await import('./virtualengine.js');
+    const widths = Array.from({ length: 500 }, (_, i) => (i % 2 ? 80 : 120));
+    const w = e.columnWindow(widths, [0], 5000, 800, 2);
+    expect(w.indices[0]).toBe(0);
+    expect(w.indices.length).toBeLessThanOrEqual(
+      1 + Math.ceil(800 / 80) + 1 + 2 * 2,
+    );
+    expect(new Set(w.indices).size).toBe(w.indices.length);
+    const scrollingWidth = widths.slice(1).reduce((a, b) => a + b, 0);
+    const shown = w.indices.slice(1).reduce((n, i) => n + widths[i]!, 0);
+    expect(w.before + shown + w.after).toBe(scrollingWidth);
+    expect(w.indices.every((i) => i === 0 || i >= w.start)).toBe(true);
+    expect(e.ariaColumnAttributes(41, 500)).toEqual({
+      'aria-colindex': '42',
+      'aria-colcount': '500',
+    });
+  });
+
+  it('DATA-A06-F09 handles all columns pinned, scrolled past the end and range events', async () => {
+    const e = await import('./virtualengine.js');
+    expect(e.columnWindow([50, 50], [0, 1], 0, 40, 1).indices).toEqual([0, 1]);
+    const end = e.columnWindow([100, 100, 100], [], 10000, 100, 1);
+    expect(end.after).toBe(0);
+    const element = view();
+    const events = vi.fn();
+    element.addEventListener('war-visible-column-range-change', (ev) =>
+      events((ev as CustomEvent).detail),
+    );
+    expect(e.notifyColumnRange(element as never, { start: 0, end: 5 })).toBe(
+      true,
+    );
+    expect(e.notifyColumnRange(element as never, { start: 0, end: 5 })).toBe(
+      false,
+    );
+    expect(events).toHaveBeenCalledTimes(1);
+  });
+});
