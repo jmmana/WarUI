@@ -499,4 +499,23 @@ describe('WarMonthYearPicker A06 — Constraints and Disabled Values', () => {
     expect(clampEl.getValue()?.key).toBe('2024-12');
     expect(ci?.getAttribute('aria-invalid')).toBe('true');
   });
+
+  it('MONT-A06-F18 Initial or programmatic value that violates constraints', async () => {
+    const el = await makeConstrained({
+      inline: true,
+      viewYear: 2021,
+      min: '2022-01',
+      value: '2021-03',
+    });
+    // Value is NOT mutated automatically
+    expect(el.getValue()?.key).toBe('2021-03');
+    // validate() returns { valid: false, code: 'beforeMin' }
+    const res = el.validate();
+    expect(res.valid).toBe(false);
+    expect(res.code).toBe('beforeMin');
+    // Selected cell is marked as both selected and invalid-selected
+    const marCell = pickerCells(el)[2];
+    expect(marCell?.getAttribute('aria-selected')).toBe('true');
+    expect(marCell?.dataset.state).toBe('invalid-selected');
+  });
 });
