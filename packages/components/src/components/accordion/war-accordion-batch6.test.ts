@@ -1,4 +1,4 @@
-import { afterEach, expect, it } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import './war-accordion.js';
 import { WarTheme } from './accordion-theme.js';
 import type { WarAccordion } from './war-accordion.js';
@@ -304,4 +304,39 @@ it('ACCO-A09-F15 stacks item headers under measured section headings', async () 
   expect(item.style.getPropertyValue('--war-accordion-sticky-offset')).toBe(
     '20px',
   );
+});
+
+it('ACCO-A09-F16 scrolls opened items into view honouring offset, mode and scrollToItem', async () => {
+  const el = await mountGrouped({
+    scrollIntoViewOnOpen: 'ifNeeded',
+    scrollBlock: 'start',
+    scrollOffset: 64,
+    scrollBehavior: 'smooth',
+  });
+  vi.stubGlobal('innerHeight', 600);
+  const spy = vi.spyOn(window, 'scrollBy').mockImplementation(() => undefined);
+  const [a, b] = el.getItems();
+  const place = (item: HTMLElement, top: number) => {
+    const rect = { top, bottom: top + 60, height: 60 } as DOMRect;
+    item.getBoundingClientRect = () => rect;
+    item.shadowRoot!.querySelector('.heading')!.getBoundingClientRect = () =>
+      rect;
+  };
+  place(a!, 30);
+  el.open('a');
+  await new Promise((r) => setTimeout(r, 20));
+  expect(spy).toHaveBeenCalledTimes(1);
+  expect(spy.mock.calls[0]![0]).toMatchObject({ top: -34, behavior: 'smooth' });
+  spy.mockClear();
+  place(b!, 560);
+  el.scrollIntoViewOnOpen = 'never';
+  el.scrollToItem('b');
+  await new Promise((r) => setTimeout(r, 20));
+  expect(spy.mock.calls[0]![0]).toMatchObject({ top: 496 });
+  spy.mockClear();
+  el.scrollIntoViewOnOpen = 'ifNeeded';
+  place(b!, 200);
+  el.open('b');
+  await new Promise((r) => setTimeout(r, 20));
+  expect(spy).not.toHaveBeenCalled();
 });

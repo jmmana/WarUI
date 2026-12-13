@@ -233,6 +233,13 @@ export class WarAccordion extends WarElement {
     },
     sectionCounts: { state: true },
     stickyHeaders: { type: Boolean, attribute: 'sticky-headers' },
+    scrollIntoViewOnOpen: {
+      type: String,
+      attribute: 'scroll-into-view-on-open',
+    },
+    scrollBehavior: { type: String, attribute: 'scroll-behavior' },
+    scrollBlock: { type: String, attribute: 'scroll-block' },
+    scrollOffset: { type: Number, attribute: 'scroll-offset' },
     stickySections: {
       type: Boolean,
       attribute: 'sticky-sections',
@@ -1146,7 +1153,18 @@ export class WarAccordion extends WarElement {
     return low;
   }
   /** Align a logical item, with two measurement correction frames. */
-  scrollToItem(index: number, align: WarAccordionAlignment = 'start'): void {
+  scrollToItem(
+    target: number | string,
+    align: WarAccordionAlignment = 'start',
+  ): void {
+    if (typeof target === 'string') {
+      const item = this.getItems().find(
+        (candidate) => candidate.value === target,
+      );
+      if (item) void this.#scrollOpened(item, true);
+      return;
+    }
+    const index = target;
     if (!this.items?.[index]) return;
     const place = () => {
       const viewport =
@@ -1254,6 +1272,10 @@ export class WarAccordion extends WarElement {
   declare protected sectionCounts?: Record<string, number>;
   #sectionOf = new Map<string, string>();
   declare stickyHeaders: boolean;
+  declare scrollIntoViewOnOpen: 'never' | 'ifNeeded' | 'always';
+  declare scrollBehavior: 'auto' | 'smooth';
+  declare scrollBlock: 'start' | 'nearest' | 'panel';
+  declare scrollOffset: number;
   declare stickySections: boolean;
   declare stickyStacking: 'stack' | 'replace';
   #sectionObserver?: ResizeObserver;
@@ -1709,6 +1731,10 @@ export class WarAccordion extends WarElement {
     this.groups = [];
     this.reorderable = false;
     this.stickyHeaders = false;
+    this.scrollIntoViewOnOpen = 'never';
+    this.scrollBehavior = 'smooth';
+    this.scrollBlock = 'nearest';
+    this.scrollOffset = 0;
     this.stickySections = false;
     this.stickyStacking = 'stack';
     this.stickyOffset = 0;
@@ -2421,12 +2447,24 @@ export class WarAccordion extends WarElement {
         else this.#virtualOpen.delete(item.value);
       }
     }
+    const closing = items.some(
+      (other) => other.expanded && !values.includes(other.value),
+    );
     items.forEach((item, index) => {
       const open = values.includes(item.value);
       if (item.expanded === open) return;
       item.animationStrategy = this.animationStrategy;
       item.scrollIntoViewOnExpand = this.scrollIntoViewOnExpand;
       item.expanded = open;
+      if (
+        open &&
+        source !== 'search' &&
+        this.scrollIntoViewOnOpen !== 'never'
+      ) {
+        const previous = closing && this.expandMode === 'single';
+        const wait = previous ? (this.collapseDuration ?? this.duration) : 0;
+        setTimeout(() => void this.#scrollOpened(item), wait);
+      }
       this.#announceChange(item, open, source);
       this.requestUpdate();
       if (!open && this.closeChildrenOnCollapse)
@@ -3325,6 +3363,50 @@ export class WarAccordion extends WarElement {
       this.emit('sticky-change', { itemId: item.value, stuck });
     }
   };
+  /** Scrolls an opened item into view; returns the applied delta in px. */
+  async #scrollOpened(item: WarAccordionItem, force = false): Promise<number> {
+    await item.updateComplete;
+    const view = this.ownerDocument.defaultView;
+    if (!view) return 0;
+    const top =
+      this.scrollOffset +
+      (this.stickySections
+        ? parseFloat(
+            this.style.getPropertyValue('--war-accordion-section-height'),
+          ) || 0
+        : 0);
+    const rect = item.getBoundingClientRect();
+    const heading =
+      item.shadowRoot?.querySelector('.heading')?.getBoundingClientRect() ??
+      rect;
+    const height = view.innerHeight;
+    const always = force || this.scrollIntoViewOnOpen === 'always';
+    const panelFits =
+      this.scrollBlock === 'panel' && rect.height <= height - top;
+    const start = rect.top - top;
+    const bottom = (panelFits ? rect.bottom : heading.bottom) - height;
+    const needed = start < 0 || bottom > 0;
+    if (!always && !needed) return 0;
+    let delta = start;
+    if (this.scrollBlock === 'nearest' || panelFits)
+      delta =
+        start < 0
+          ? start
+          : bottom > 0
+            ? Math.min(bottom, start)
+            : always
+              ? 0
+              : 0;
+    if (delta === 0) return 0;
+    const reduced = view.matchMedia?.(
+      '(prefers-reduced-motion: reduce)',
+    ).matches;
+    view.scrollBy({
+      top: delta,
+      behavior: reduced ? 'auto' : this.scrollBehavior,
+    });
+    return delta;
+  }
   #syncSticky(changed: PropertyValues): void {
     if (
       !changed.has('stickyHeaders') &&
