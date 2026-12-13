@@ -1,6 +1,6 @@
 import { mountGridDemo } from './_demo/index.js';
 import {
-  resolveStructuredReference,
+  resolveStructuredFieldReference,
   expandStructuredFormula,
 } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
@@ -13,7 +13,7 @@ interface Row {
 }
 
 const snippet =
-  "import { defineWarGrid, resolveStructuredReference, expandStructuredFormula } from '@warlockcode/warui-core';\n\ndefineWarGrid();\n\n    const rows = [\n      { qty: 2, price: 5 },\n      { qty: 3, price: 10 },\n    ];\n    const pairs: [string, string][] = [\n      ['=[@qty]*[@price] (row 2)', expandStructuredFormula('=[@qty]*[@price]', rows[1] ?? {}, rows)],\n      ['[#Totals.price]', String(resolveStructuredReference('[#Totals.price]', rows[0] ?? {}, rows))],\n      ['[@missing]', String(resolveStructuredReference('[@missing]', rows[0] ?? {}, rows))],\n    ];\n\nconst grid = document.createElement('war-grid');\ngrid.label = \"Structured column references\";\ngrid.columns = [\n  { id: 'input', field: 'input', header: 'Case', width: 260 },\n  { id: 'result', field: 'result', header: 'Outcome', width: 340 },\n];\ngrid.rowData = pairs.map(([input, result], i) => ({ id: String(i + 1), input, result }));\ngrid.height = 320;\ntarget.append(grid);\n";
+  "import { defineWarGrid, resolveStructuredFieldReference, expandStructuredFormula } from '@warlockcode/warui-core';\n\ndefineWarGrid();\n\n    const rows = [\n      { qty: 2, price: 5 },\n      { qty: 3, price: 10 },\n    ];\n    const pairs: [string, string][] = [\n      ['=[@qty]*[@price] (row 2)', expandStructuredFormula('=[@qty]*[@price]', rows[1] ?? {}, rows)],\n      ['[#Totals.price]', String(resolveStructuredFieldReference('[#Totals.price]', rows[0] ?? {}, rows))],\n      ['[@missing]', String(resolveStructuredFieldReference('[@missing]', rows[0] ?? {}, rows))],\n    ];\n\nconst grid = document.createElement('war-grid');\ngrid.label = \"Structured column references\";\ngrid.columns = [\n  { id: 'input', field: 'input', header: 'Case', width: 260 },\n  { id: 'result', field: 'result', header: 'Outcome', width: 340 },\n];\ngrid.rowData = pairs.map(([input, result], i) => ({ id: String(i + 1), input, result }));\ngrid.height = 320;\ntarget.append(grid);\n";
 
 export default {
   featureId: 'GRID-A13-F14',
@@ -27,7 +27,7 @@ export default {
   api: [
     {
       kind: 'Function',
-      name: 'resolveStructuredReference',
+      name: 'resolveStructuredFieldReference',
       description:
         'Resolves [@field], [field] and [#Totals] references against a row and the column totals.',
     },
@@ -52,12 +52,18 @@ export default {
       [
         '[#Totals.price]',
         String(
-          resolveStructuredReference('[#Totals.price]', rows[0] ?? {}, rows),
+          resolveStructuredFieldReference(
+            '[#Totals.price]',
+            rows[0] ?? {},
+            rows,
+          ),
         ),
       ],
       [
         '[@missing]',
-        String(resolveStructuredReference('[@missing]', rows[0] ?? {}, rows)),
+        String(
+          resolveStructuredFieldReference('[@missing]', rows[0] ?? {}, rows),
+        ),
       ],
     ];
     const tableRows: Row[] = pairs.map(([input, result], i) => ({

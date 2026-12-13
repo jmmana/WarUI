@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   expandStructuredFormula,
-  resolveStructuredReference,
+  resolveStructuredFieldReference,
 } from './formula-structured-refs.js';
 
 const rows = [
@@ -10,12 +10,14 @@ const rows = [
 ];
 describe('structured references', () => {
   it('resolves row, column and totals references', () => {
-    expect(resolveStructuredReference('[@qty]', rows[0]!, rows)).toBe(2);
-    expect(resolveStructuredReference('[qty]', rows[0]!, rows)).toEqual([2, 3]);
-    expect(resolveStructuredReference('[#Totals.price]', rows[0]!, rows)).toBe(
-      15,
-    );
-    expect(resolveStructuredReference('[@missing]', rows[0]!, rows)).toBe(
+    expect(resolveStructuredFieldReference('[@qty]', rows[0]!, rows)).toBe(2);
+    expect(resolveStructuredFieldReference('[qty]', rows[0]!, rows)).toEqual([
+      2, 3,
+    ]);
+    expect(
+      resolveStructuredFieldReference('[#Totals.price]', rows[0]!, rows),
+    ).toBe(15);
+    expect(resolveStructuredFieldReference('[@missing]', rows[0]!, rows)).toBe(
       '#REF!',
     );
   });

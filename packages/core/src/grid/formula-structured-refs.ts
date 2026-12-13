@@ -1,5 +1,5 @@
 /** Resolves [@field], [field] and [#Totals] references against a row and the column totals. */
-export function resolveStructuredReference(
+export function resolveStructuredFieldReference(
   ref: string,
   row: Record<string, unknown>,
   rows: readonly Record<string, unknown>[],
@@ -26,7 +26,7 @@ export function expandStructuredFormula(
   rows: readonly Record<string, unknown>[],
 ): string {
   return formula.replace(/\[[^\]]+\]/g, (ref) => {
-    const v = resolveStructuredReference(ref, row, rows);
+    const v = resolveStructuredFieldReference(ref, row, rows);
     return Array.isArray(v) ? `[${v.join(',')}]` : String(v);
   });
 }

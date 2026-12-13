@@ -1,4 +1,4 @@
 export {
-  resolveStructuredReference,
+  resolveStructuredFieldReference,
   expandStructuredFormula,
 } from './formula-structured-refs.js';
