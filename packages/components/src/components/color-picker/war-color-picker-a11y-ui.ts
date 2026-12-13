@@ -29,6 +29,7 @@ function css(host: SwatchesHost): string {
     `[role="slider"]:focus-visible,.split-v:focus-visible{${ring}position:relative;z-index:1}` +
     `[role="slider"]:focus-visible .thumb,:host([data-force-focus]) [role="slider"] .thumb{${ring}}` +
     `:host([data-force-focus]) [role="slider"]{${ring}}` +
+    `.sw[aria-checked="true"]::after,.sw[aria-selected="true"]::after{content:"\\2713";display:grid;place-items:center;font-weight:700;color:var(--war-color-on-surface);text-shadow:0 0 2px var(--war-color-surface),0 0 2px var(--war-color-surface)}` +
     `:host{--war-target-min:${min}}` +
     `${TARGETS}{min-block-size:var(--war-target-min,24px)}` +
     `:host([data-contrast="high"]) *{border-width:var(--war-hc-border-width,2px);border-color:var(--war-color-on-surface)}` +
@@ -156,6 +157,71 @@ Object.defineProperties(WarColorPicker.prototype, {
     },
   },
 });
+
+/* ---- swatch grid semantics (COLO-A08-F18) ---- */
+function swatchSemantics(host: SwatchesHost): void {
+  const root = host.shadowRoot;
+  const r = rec(host);
+  if (!root) return;
+  for (const group of root.querySelectorAll<HTMLElement>('.swatches')) {
+    const items = [...group.querySelectorAll<HTMLElement>('.sw:not(.none)')];
+    if (
+      r.swatchPattern === 'listbox' &&
+      group.getAttribute('role') !== 'grid'
+    ) {
+      group.setAttribute('role', 'listbox');
+      for (const sw of items) {
+        sw.setAttribute('role', 'option');
+        const on =
+          sw.getAttribute('aria-checked') ?? sw.getAttribute('aria-selected');
+        sw.removeAttribute('aria-checked');
+        sw.setAttribute('aria-selected', on ?? 'false');
+      }
+    }
+    const seen = new Map<string, number>();
+    items.forEach((sw, index) => {
+      const base = sw.dataset.a11yName ?? sw.getAttribute('aria-label') ?? '';
+      sw.dataset.a11yName = base;
+      let text = base;
+      const make = r.swatchLabel as
+        ((c: { index: number; label: string }) => string) | undefined;
+      if (typeof make === 'function')
+        try {
+          text = make({ index, label: base }) || base;
+        } catch {
+          text = base;
+        }
+      const n = (seen.get(text) ?? 0) + 1;
+      seen.set(text, n);
+      const same = items.filter(
+        (o) => (o.dataset.a11yName ?? '') === base,
+      ).length;
+      const out = same > 1 && text === base ? `${text}, ${n} of ${same}` : text;
+      if (sw.getAttribute('aria-label') !== out)
+        sw.setAttribute('aria-label', out);
+    });
+  }
+}
+const swatchWired = new WeakSet<object>();
+function wireSwatches(host: SwatchesHost): void {
+  if (swatchWired.has(host) || !host.shadowRoot) return;
+  swatchWired.add(host);
+  host.shadowRoot.addEventListener('focusin', (event) => {
+    const t = event.target as HTMLElement;
+    if (
+      rec(host).selectionFollowsFocus === true &&
+      t.matches?.('.sw') &&
+      t.getAttribute('aria-checked') !== 'true' &&
+      t.getAttribute('aria-selected') !== 'true'
+    )
+      t.click();
+  });
+  host.addEventListener('swatchSelect', (event) =>
+    (rec(host).onSwatchSelect as ((d: unknown) => void) | undefined)?.(
+      (event as CustomEvent).detail,
+    ),
+  );
+}
 
 /* ---- popover focus management and trap (COLO-A08-F09, F10) ---- */
 type Pop = SwatchesHost & {
@@ -302,6 +368,8 @@ Object.defineProperty(WarColorPicker.prototype, 'close', {
   },
 });
 features.after.push((host) => {
+  wireSwatches(host);
+  swatchSemantics(host);
   wireOverlay(host);
   label(host);
 });

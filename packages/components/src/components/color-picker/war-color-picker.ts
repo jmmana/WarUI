@@ -497,6 +497,9 @@ export class WarColorPicker extends WarElement {
     | ((color: WarColorPickerColor, context: Record<string, unknown>) => string)
     | undefined;
   declare getColorName: () => string;
+  declare validateOn: 'commit' | 'input' | undefined;
+  declare errorMessages: { invalid?: string } | undefined;
+  declare onInvalidInput: ((detail: { value: string }) => void) | undefined;
   declare announceChanges: boolean | undefined;
   declare announceDebounceMs: number | undefined;
   declare announceProgrammatic: boolean | undefined;
@@ -540,6 +543,11 @@ export class WarColorPicker extends WarElement {
   declare onFocusEscapeAttempt:
     ((detail: { shift: boolean }) => void) | undefined;
   declare closeOnBlur: boolean | undefined;
+  declare swatchPattern: 'listbox' | 'grid' | undefined;
+  declare swatchLabel:
+    ((context: { index: number; label: string }) => string) | undefined;
+  declare onSwatchSelect: ((detail: unknown) => void) | undefined;
+  declare selectionFollowsFocus: boolean | undefined;
   declare close: (reason?: string) => void;
   declare apcaTargets: Record<string, number> | undefined;
   declare apcaPolarityDisplay: 'signed' | 'absolute' | undefined;

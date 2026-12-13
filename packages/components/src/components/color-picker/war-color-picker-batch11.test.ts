@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import './war-color-picker.js';
 import './war-color-picker-layout.js';
 import './war-color-picker-overlay.js';
+import './war-color-picker-swatches.js';
 import './war-color-picker-a11y.js';
 import './war-color-picker-a11y-ui.js';
 import type { WarColorPicker } from './war-color-picker.js';
@@ -589,5 +590,103 @@ describe('WarColorPicker area A08 accessibility', () => {
       'name',
     );
     window.localStorage.removeItem('war-color-picker:verbosity');
+  });
+
+  const typeInto = (el: WarColorPicker, text: string) => {
+    const input = q(el, 'input[aria-label="Hex color"]') as HTMLInputElement;
+    input.value = text;
+    input.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+    return input;
+  };
+  it('COLO-A08-F17 labels the field, links the error and clears it once valid', async () => {
+    const el = await mount({
+      panels: ['area', 'hue', 'inputs'],
+      validateOn: 'input',
+      errorMessages: { invalid: 'Not a color' },
+    });
+    const input = typeInto(el, 'zzz');
+    await el.updateComplete;
+    expect(input.getAttribute('aria-label')).toBe('Hex color');
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+    const note = el.shadowRoot!.getElementById(
+      input.getAttribute('aria-describedby')!,
+    )!;
+    expect(note.getAttribute('role')).toBe('alert');
+    expect(note.textContent).toBe('Not a color');
+    typeInto(el, '  #3366cc ');
+    await el.updateComplete;
+    expect(input.getAttribute('aria-invalid')).toBe('false');
+    expect(input.hasAttribute('aria-describedby')).toBe(false);
+  });
+  it('COLO-A08-F17 waits for IME composition and reports invalid input once', async () => {
+    const bad = vi.fn();
+    const el = await mount({
+      panels: ['area', 'hue', 'inputs'],
+      validateOn: 'input',
+      onInvalidInput: bad,
+    });
+    const input = q(el, 'input[aria-label="Hex color"]') as HTMLInputElement;
+    input.dispatchEvent(
+      new Event('compositionstart', { bubbles: true, composed: true }),
+    );
+    typeInto(el, 'zz');
+    await el.updateComplete;
+    expect(input.getAttribute('aria-invalid')).toBe('false');
+    input.dispatchEvent(
+      new Event('compositionend', { bubbles: true, composed: true }),
+    );
+    typeInto(el, 'zzz');
+    await el.updateComplete;
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+    expect(bad).toHaveBeenCalledTimes(1);
+  });
+
+  const SET = ['#3366cc', '#cc6633', '#33cc66', '#3366cc'];
+  it('COLO-A08-F18 exposes the swatch grid as one tab stop with a check and unique names', async () => {
+    const el = await mount({
+      panels: ['swatches'],
+      swatches: [
+        { color: SET[0]!, label: 'Brand' },
+        { color: SET[1]!, label: 'Brand' },
+        SET[2]!,
+      ],
+      swatchColumns: 2,
+      defaultValue: SET[0],
+    });
+    await el.updateComplete;
+    const sws = [...el.shadowRoot!.querySelectorAll<HTMLElement>('.sw')];
+    expect(sws.filter((n) => n.getAttribute('tabindex') === '0').length).toBe(
+      1,
+    );
+    const names = sws.map((n) => n.getAttribute('aria-label'));
+    expect(new Set(names).size).toBe(names.length);
+    expect(names[0]).toContain('Brand');
+    expect(style(el)).toContain('aria-checked="true"]::after');
+  });
+  it('COLO-A08-F18 can use the listbox pattern, custom labels and selection that follows focus', async () => {
+    const picked = vi.fn();
+    const el = await mount({
+      panels: ['swatches'],
+      swatches: [SET[0]!, SET[1]!, SET[2]!],
+      swatchPattern: 'listbox',
+      swatchLabel: ({ index, label }: { index: number; label: string }) =>
+        `Swatch ${index + 1} ${label}`,
+      selectionFollowsFocus: true,
+      onSwatchSelect: picked,
+    });
+    await el.updateComplete;
+    const group = q(el, '.swatches')!;
+    expect(group.getAttribute('role')).toBe('listbox');
+    const sws = [...el.shadowRoot!.querySelectorAll<HTMLElement>('.sw')];
+    expect(sws[0]!.getAttribute('role')).toBe('option');
+    expect(sws[1]!.getAttribute('aria-label')!.startsWith('Swatch 2')).toBe(
+      true,
+    );
+    sws[1]!.dispatchEvent(
+      new FocusEvent('focusin', { bubbles: true, composed: true }),
+    );
+    await el.updateComplete;
+    expect(picked).toHaveBeenCalled();
+    expect(sws[1]!.getAttribute('aria-selected')).toBe('true');
   });
 });

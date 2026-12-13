@@ -34,6 +34,7 @@ export const A11Y_MESSAGES: Record<string, string> = {
   areaText: 'Saturation {s}%, brightness {v}%',
   blackNote: 'black, saturation has no effect',
   percent: '{n}%',
+  invalidColor: 'Enter a valid color value.',
   mostlyTransparent: 'mostly transparent {name}',
 };
 const BUNDLES: Record<string, Record<string, string>> = {
@@ -443,6 +444,56 @@ Object.defineProperty(WarColorPicker.prototype, 'setVerbosity', {
   },
 });
 
+/* ---- accessible text inputs (COLO-A08-F17) ---- */
+const textInput = (host: SwatchesHost) =>
+  host.shadowRoot?.querySelector<HTMLInputElement>(
+    'input[aria-label="Hex color"], input[aria-label="Color value"]',
+  ) ?? null;
+function inputErrors(host: SwatchesHost): void {
+  const r = rec(host);
+  const input = textInput(host);
+  if (!input || input.getAttribute('aria-invalid') !== 'true') return;
+  const id = input.getAttribute('aria-describedby');
+  const note = id ? host.shadowRoot?.getElementById(id) : null;
+  const custom = (r.errorMessages as Record<string, string> | undefined)
+    ?.invalid;
+  const text = custom ?? message(host, 'invalidColor');
+  if (note && note.textContent !== text) note.textContent = text;
+}
+function wireInputs(host: SwatchesHost): void {
+  const root = host.shadowRoot!;
+  let composing = false;
+  const check = () => {
+    const input = textInput(host);
+    if (!input || composing || rec(host).validateOn !== 'input') return;
+    const text = input.value.trim();
+    const bad =
+      text !== '' &&
+      !(host as unknown as { parseAny(v: string): unknown }).parseAny(text);
+    const was = (host as unknown as { invalid: boolean }).invalid;
+    (host as unknown as { invalid: boolean }).invalid = bad;
+    if (bad !== was) host.requestUpdate();
+    if (bad && !was) {
+      host.event('invalidInput', { value: text });
+    }
+  };
+  root.addEventListener('compositionstart', () => (composing = true), true);
+  root.addEventListener(
+    'compositionend',
+    () => {
+      composing = false;
+      check();
+    },
+    true,
+  );
+  root.addEventListener('input', check, true);
+  host.addEventListener('invalidInput', (event) =>
+    (rec(host).onInvalidInput as ((d: unknown) => void) | undefined)?.(
+      (event as CustomEvent).detail,
+    ),
+  );
+}
+
 /* ---- area as a two-axis control (COLO-A08-F03) ---- */
 function areaSliders(host: SwatchesHost, c: Full): void {
   const area = host.shadowRoot?.querySelector<HTMLElement>(
@@ -624,6 +675,11 @@ function after(host: SwatchesHost): void {
   const h = priv(host);
   wireLive(host);
   wire(host);
+  if (!inputsWired.has(host) && host.shadowRoot) {
+    inputsWired.add(host);
+    wireInputs(host);
+  }
+  inputErrors(host);
   const hue = slider(host, 'hue');
   if (hue) {
     setLabel(
@@ -663,6 +719,7 @@ function after(host: SwatchesHost): void {
     (rec(host).onLocaleChange as ((d: unknown) => void) | undefined)?.(detail);
   }
 }
+const inputsWired = new WeakSet<object>();
 const locales = new WeakMap<object, string>();
 
 const AXIS_PROPS = [
@@ -684,6 +741,9 @@ const AXIS_PROPS = [
   'homeEndAxisInArea',
   'areaCornerKeys',
   'onLocaleChange',
+  'validateOn',
+  'errorMessages',
+  'onInvalidInput',
   'announceChanges',
   'announceDebounceMs',
   'onAnnounce',
