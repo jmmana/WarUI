@@ -1,6 +1,6 @@
 import { createElement, type ReactElement } from 'react';
 import { createRoot } from 'react-dom/client';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { resetWarToast } from '@warlockcode/warui';
 import { WarToasterProvider, useToast, useToasterState } from './use-toast.js';
 
@@ -22,8 +22,7 @@ describe('TOAS-A10-F03 React adapter', () => {
         createElement(Probe),
       ),
     );
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(count).toBe(1);
+    await vi.waitFor(() => expect(count).toBe(1));
     root.unmount();
   });
 });

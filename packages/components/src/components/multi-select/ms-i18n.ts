@@ -9,6 +9,9 @@ export const MS_EN: MsMessages = {
   clearAll: 'Clear all',
   'count.one': '{n} selected',
   'count.other': '{n} selected',
+  'results.one': '{n} result available',
+  'results.other': '{n} results available',
+  overflow: '{n} more selected, show all',
 };
 
 export const MS_ES: MsMessages = {
@@ -19,6 +22,9 @@ export const MS_ES: MsMessages = {
   clearAll: 'Borrar todo',
   'count.one': '{n} seleccionado',
   'count.other': '{n} seleccionados',
+  'results.one': '{n} resultado disponible',
+  'results.other': '{n} resultados disponibles',
+  overflow: '{n} más seleccionados, mostrar todos',
 };
 
 /** Locale chain: `es-MX` falls back to `es`, then to the default locale. */
@@ -86,12 +92,17 @@ export class MsI18n {
 
   /** Pluralised count summary, e.g. "3 seleccionados". */
   count(n: number): string {
+    return this.plural('count', n);
+  }
+
+  /** Message `base.<category>` chosen with Intl.PluralRules, falling back to `.other`. */
+  plural(base: string, n: number): string {
     const category = new Intl.PluralRules(this.locale).select(n);
-    const key = `count.${category}`;
+    const key = `${base}.${category}`;
     const found = msFallbackChain(this.locale, this.fallback).some(
       (l) => this.bundles[l]?.[key] !== undefined,
     );
-    return this.t(found ? key : 'count.other', { n });
+    return this.t(found ? key : `${base}.other`, { n });
   }
 }
 

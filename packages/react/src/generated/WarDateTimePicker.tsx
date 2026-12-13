@@ -2,16 +2,19 @@
 'use client';
 import '@warlockcode/warui/components/date-time-picker/war-date-time-picker';
 import type {
+  WarDateTimePickerAsyncTimeValidator,
   WarDateTimePickerAsyncValidator,
   WarDateTimePickerBadge,
   WarDateTimePickerCellContext,
   WarDateTimePickerCollisionPadding,
   WarDateTimePickerCompareMode,
+  WarDateTimePickerConstraintPreset,
   WarDateTimePickerDisabledRange,
   WarDateTimePickerDisabledTime,
   WarDateTimePickerEdgeAdvance,
   WarDateTimePickerEndBoundary,
   WarDateTimePickerErrorDisplay,
+  WarDateTimePickerFormatContext,
   WarDateTimePickerFormatStyle,
   WarDateTimePickerHeaderFormats,
   WarDateTimePickerIncompleteOnClose,
@@ -22,6 +25,7 @@ import type {
   WarDateTimePickerNamedRange,
   WarDateTimePickerOffsetLabelFormat,
   WarDateTimePickerOverlapPolicy,
+  WarDateTimePickerParseContext,
   WarDateTimePickerPeriod,
   WarDateTimePickerPlacement,
   WarDateTimePickerPreset,
@@ -34,9 +38,13 @@ import type {
   WarDateTimePickerReversePolicy,
   WarDateTimePickerSelection,
   WarDateTimePickerShorthands,
+  WarDateTimePickerSlotContent,
+  WarDateTimePickerSlotContext,
   WarDateTimePickerStepRounding,
   WarDateTimePickerTimePrecision,
   WarDateTimePickerTimeUnit,
+  WarDateTimePickerTimeValidator,
+  WarDateTimePickerTimeView,
   WarDateTimePickerValidateOn,
   WarDateTimePickerValidator,
   WarDateTimePickerValueMode,
@@ -207,7 +215,74 @@ type NativeElement = HTMLElement & {
   showNowButton?: boolean | undefined;
   nowLabel?: string | undefined;
   nowRounding?: 'none' | 'step';
-  timeView?: 'columns' | 'list';
+  timeView?: WarDateTimePickerTimeView;
+  disabledHours?: number[] | undefined;
+  disabledMinutes?: number[] | undefined;
+  disabledSeconds?: number[] | undefined;
+  constraintPreset?: string | undefined;
+  presetOverrides?: WarDateTimePickerConstraintPreset | undefined;
+  allowOvernight?: boolean | undefined;
+  overnightListOrder?: 'clock' | 'from-min' | undefined;
+  timeValidators?: WarDateTimePickerTimeValidator[] | undefined;
+  stopOnFirstError?: boolean | undefined;
+  asyncTimeValidator?: WarDateTimePickerAsyncTimeValidator | undefined;
+  asyncDebounce?: number;
+  asyncFailure?: 'allow' | 'block';
+  submitWhilePending?: 'allow' | 'block';
+  linkedTo?: string | HTMLElement | undefined;
+  minDuration?: string | number | undefined;
+  maxDuration?: string | number | undefined;
+  autoAdjustEnd?: boolean | undefined;
+  relativeRefreshInterval?: number | undefined;
+  disabledOptionMode?: 'disable' | 'hide' | 'disable-with-reason' | undefined;
+  emptyListMessage?: string | undefined;
+  timeSelections?: string[] | undefined;
+  timeMultiple?: boolean | undefined;
+  slotRange?:
+    ((time: string) => 'start' | 'end' | 'in' | undefined) | undefined;
+  formatter?:
+    | ((
+        value: Date,
+        context: WarDateTimePickerFormatContext,
+      ) => string | undefined)
+    | undefined;
+  parser?:
+    | ((
+        text: string,
+        context: WarDateTimePickerParseContext,
+      ) => Date | number | null | undefined)
+    | undefined;
+  timeViews?: WarDateTimePickerTimeView[] | undefined;
+  showViewToggle?: boolean;
+  timeViewControlled?: boolean;
+  renderSlot?:
+    | ((context: WarDateTimePickerSlotContext) => WarDateTimePickerSlotContent)
+    | undefined;
+  slotClassName?:
+    ((context: WarDateTimePickerSlotContext) => string) | undefined;
+  getOptionLabel?:
+    ((context: WarDateTimePickerSlotContext) => string) | undefined;
+  slotMeta?: Record<string, unknown> | undefined;
+  typeaheadTimeout?: number;
+  pageSize?: number;
+  wrapNavigation?: boolean;
+  clockAutoAdvance?: boolean;
+  clockInnerRing?: boolean;
+  clockDrag?: boolean;
+  dragSnap?: 'step' | 'label';
+  stepperRepeatDelay?: number;
+  stepperRepeatRate?: number;
+  stepperWrap?: boolean;
+  stepperCarry?: boolean;
+  nowTimeZone?: string | undefined;
+  separator?: string | undefined;
+  parseSeparators?: string[] | undefined;
+  meridiemLabels?: { am: string; pm: string } | undefined;
+  meridiemParseAliases?: Partial<Record<'am' | 'pm', string[]>> | undefined;
+  meridiemPosition?: 'auto' | 'before' | 'after' | undefined;
+  editFormat?: string | undefined;
+  parseAnyDigits?: boolean | undefined;
+  nowFallback?: 'none' | 'nearest';
   listInterval?: number;
   listStart?: string | undefined;
   listEnd?: string | undefined;
@@ -382,11 +457,8 @@ type NativeElement = HTMLElement & {
   rangeTimeLayout?: 'inputs' | 'columns' | 'dial' | undefined;
   allDay?: boolean | undefined;
   showAllDayToggle?: boolean | undefined;
-  allowOvernight?: boolean | undefined;
   rangeMinTime?: string | undefined;
   rangeMaxTime?: string | undefined;
-  minDuration?: number | undefined;
-  maxDuration?: number | undefined;
   showDuration?: boolean | undefined;
   rangeTimeOnly?: boolean | undefined;
   showTimeZoneLabel?: boolean | undefined;
@@ -763,6 +835,58 @@ export interface WarDateTimePickerProps extends Omit<
   | 'nowLabel'
   | 'nowRounding'
   | 'timeView'
+  | 'disabledHours'
+  | 'disabledMinutes'
+  | 'disabledSeconds'
+  | 'constraintPreset'
+  | 'presetOverrides'
+  | 'allowOvernight'
+  | 'overnightListOrder'
+  | 'timeValidators'
+  | 'stopOnFirstError'
+  | 'asyncTimeValidator'
+  | 'asyncDebounce'
+  | 'asyncFailure'
+  | 'submitWhilePending'
+  | 'linkedTo'
+  | 'minDuration'
+  | 'maxDuration'
+  | 'autoAdjustEnd'
+  | 'relativeRefreshInterval'
+  | 'disabledOptionMode'
+  | 'emptyListMessage'
+  | 'timeSelections'
+  | 'timeMultiple'
+  | 'slotRange'
+  | 'formatter'
+  | 'parser'
+  | 'timeViews'
+  | 'showViewToggle'
+  | 'timeViewControlled'
+  | 'renderSlot'
+  | 'slotClassName'
+  | 'getOptionLabel'
+  | 'slotMeta'
+  | 'typeaheadTimeout'
+  | 'pageSize'
+  | 'wrapNavigation'
+  | 'clockAutoAdvance'
+  | 'clockInnerRing'
+  | 'clockDrag'
+  | 'dragSnap'
+  | 'stepperRepeatDelay'
+  | 'stepperRepeatRate'
+  | 'stepperWrap'
+  | 'stepperCarry'
+  | 'nowTimeZone'
+  | 'separator'
+  | 'parseSeparators'
+  | 'meridiemLabels'
+  | 'meridiemParseAliases'
+  | 'meridiemPosition'
+  | 'editFormat'
+  | 'parseAnyDigits'
+  | 'nowFallback'
   | 'listInterval'
   | 'listStart'
   | 'listEnd'
@@ -907,11 +1031,8 @@ export interface WarDateTimePickerProps extends Omit<
   | 'rangeTimeLayout'
   | 'allDay'
   | 'showAllDayToggle'
-  | 'allowOvernight'
   | 'rangeMinTime'
   | 'rangeMaxTime'
-  | 'minDuration'
-  | 'maxDuration'
   | 'showDuration'
   | 'rangeTimeOnly'
   | 'showTimeZoneLabel'
@@ -1296,7 +1417,74 @@ export interface WarDateTimePickerProps extends Omit<
   showNowButton?: boolean | undefined;
   nowLabel?: string | undefined;
   nowRounding?: 'none' | 'step';
-  timeView?: 'columns' | 'list';
+  timeView?: WarDateTimePickerTimeView;
+  disabledHours?: number[] | undefined;
+  disabledMinutes?: number[] | undefined;
+  disabledSeconds?: number[] | undefined;
+  constraintPreset?: string | undefined;
+  presetOverrides?: WarDateTimePickerConstraintPreset | undefined;
+  allowOvernight?: boolean | undefined;
+  overnightListOrder?: 'clock' | 'from-min' | undefined;
+  timeValidators?: WarDateTimePickerTimeValidator[] | undefined;
+  stopOnFirstError?: boolean | undefined;
+  asyncTimeValidator?: WarDateTimePickerAsyncTimeValidator | undefined;
+  asyncDebounce?: number;
+  asyncFailure?: 'allow' | 'block';
+  submitWhilePending?: 'allow' | 'block';
+  linkedTo?: string | HTMLElement | undefined;
+  minDuration?: string | number | undefined;
+  maxDuration?: string | number | undefined;
+  autoAdjustEnd?: boolean | undefined;
+  relativeRefreshInterval?: number | undefined;
+  disabledOptionMode?: 'disable' | 'hide' | 'disable-with-reason' | undefined;
+  emptyListMessage?: string | undefined;
+  timeSelections?: string[] | undefined;
+  timeMultiple?: boolean | undefined;
+  slotRange?:
+    ((time: string) => 'start' | 'end' | 'in' | undefined) | undefined;
+  formatter?:
+    | ((
+        value: Date,
+        context: WarDateTimePickerFormatContext,
+      ) => string | undefined)
+    | undefined;
+  parser?:
+    | ((
+        text: string,
+        context: WarDateTimePickerParseContext,
+      ) => Date | number | null | undefined)
+    | undefined;
+  timeViews?: WarDateTimePickerTimeView[] | undefined;
+  showViewToggle?: boolean;
+  timeViewControlled?: boolean;
+  renderSlot?:
+    | ((context: WarDateTimePickerSlotContext) => WarDateTimePickerSlotContent)
+    | undefined;
+  slotClassName?:
+    ((context: WarDateTimePickerSlotContext) => string) | undefined;
+  getOptionLabel?:
+    ((context: WarDateTimePickerSlotContext) => string) | undefined;
+  slotMeta?: Record<string, unknown> | undefined;
+  typeaheadTimeout?: number;
+  pageSize?: number;
+  wrapNavigation?: boolean;
+  clockAutoAdvance?: boolean;
+  clockInnerRing?: boolean;
+  clockDrag?: boolean;
+  dragSnap?: 'step' | 'label';
+  stepperRepeatDelay?: number;
+  stepperRepeatRate?: number;
+  stepperWrap?: boolean;
+  stepperCarry?: boolean;
+  nowTimeZone?: string | undefined;
+  separator?: string | undefined;
+  parseSeparators?: string[] | undefined;
+  meridiemLabels?: { am: string; pm: string } | undefined;
+  meridiemParseAliases?: Partial<Record<'am' | 'pm', string[]>> | undefined;
+  meridiemPosition?: 'auto' | 'before' | 'after' | undefined;
+  editFormat?: string | undefined;
+  parseAnyDigits?: boolean | undefined;
+  nowFallback?: 'none' | 'nearest';
   listInterval?: number;
   listStart?: string | undefined;
   listEnd?: string | undefined;
@@ -1471,11 +1659,8 @@ export interface WarDateTimePickerProps extends Omit<
   rangeTimeLayout?: 'inputs' | 'columns' | 'dial' | undefined;
   allDay?: boolean | undefined;
   showAllDayToggle?: boolean | undefined;
-  allowOvernight?: boolean | undefined;
   rangeMinTime?: string | undefined;
   rangeMaxTime?: string | undefined;
-  minDuration?: number | undefined;
-  maxDuration?: number | undefined;
   showDuration?: boolean | undefined;
   rangeTimeOnly?: boolean | undefined;
   showTimeZoneLabel?: boolean | undefined;
@@ -1927,6 +2112,58 @@ export const WarDateTimePicker = forwardRef<
     nowLabel,
     nowRounding,
     timeView,
+    disabledHours,
+    disabledMinutes,
+    disabledSeconds,
+    constraintPreset,
+    presetOverrides,
+    allowOvernight,
+    overnightListOrder,
+    timeValidators,
+    stopOnFirstError,
+    asyncTimeValidator,
+    asyncDebounce,
+    asyncFailure,
+    submitWhilePending,
+    linkedTo,
+    minDuration,
+    maxDuration,
+    autoAdjustEnd,
+    relativeRefreshInterval,
+    disabledOptionMode,
+    emptyListMessage,
+    timeSelections,
+    timeMultiple,
+    slotRange,
+    formatter,
+    parser,
+    timeViews,
+    showViewToggle,
+    timeViewControlled,
+    renderSlot,
+    slotClassName,
+    getOptionLabel,
+    slotMeta,
+    typeaheadTimeout,
+    pageSize,
+    wrapNavigation,
+    clockAutoAdvance,
+    clockInnerRing,
+    clockDrag,
+    dragSnap,
+    stepperRepeatDelay,
+    stepperRepeatRate,
+    stepperWrap,
+    stepperCarry,
+    nowTimeZone,
+    separator,
+    parseSeparators,
+    meridiemLabels,
+    meridiemParseAliases,
+    meridiemPosition,
+    editFormat,
+    parseAnyDigits,
+    nowFallback,
     listInterval,
     listStart,
     listEnd,
@@ -2071,11 +2308,8 @@ export const WarDateTimePicker = forwardRef<
     rangeTimeLayout,
     allDay,
     showAllDayToggle,
-    allowOvernight,
     rangeMinTime,
     rangeMaxTime,
-    minDuration,
-    maxDuration,
     showDuration,
     rangeTimeOnly,
     showTimeZoneLabel,
@@ -2463,6 +2697,73 @@ export const WarDateTimePicker = forwardRef<
     if (nowLabel !== undefined) node.nowLabel = nowLabel;
     if (nowRounding !== undefined) node.nowRounding = nowRounding;
     if (timeView !== undefined) node.timeView = timeView;
+    if (disabledHours !== undefined) node.disabledHours = disabledHours;
+    if (disabledMinutes !== undefined) node.disabledMinutes = disabledMinutes;
+    if (disabledSeconds !== undefined) node.disabledSeconds = disabledSeconds;
+    if (constraintPreset !== undefined)
+      node.constraintPreset = constraintPreset;
+    if (presetOverrides !== undefined) node.presetOverrides = presetOverrides;
+    if (allowOvernight !== undefined) node.allowOvernight = allowOvernight;
+    if (overnightListOrder !== undefined)
+      node.overnightListOrder = overnightListOrder;
+    if (timeValidators !== undefined) node.timeValidators = timeValidators;
+    if (stopOnFirstError !== undefined)
+      node.stopOnFirstError = stopOnFirstError;
+    if (asyncTimeValidator !== undefined)
+      node.asyncTimeValidator = asyncTimeValidator;
+    if (asyncDebounce !== undefined) node.asyncDebounce = asyncDebounce;
+    if (asyncFailure !== undefined) node.asyncFailure = asyncFailure;
+    if (submitWhilePending !== undefined)
+      node.submitWhilePending = submitWhilePending;
+    if (linkedTo !== undefined) node.linkedTo = linkedTo;
+    if (minDuration !== undefined) node.minDuration = minDuration;
+    if (maxDuration !== undefined) node.maxDuration = maxDuration;
+    if (autoAdjustEnd !== undefined) node.autoAdjustEnd = autoAdjustEnd;
+    if (relativeRefreshInterval !== undefined)
+      node.relativeRefreshInterval = relativeRefreshInterval;
+    if (disabledOptionMode !== undefined)
+      node.disabledOptionMode = disabledOptionMode;
+    if (emptyListMessage !== undefined)
+      node.emptyListMessage = emptyListMessage;
+    if (timeSelections !== undefined) node.timeSelections = timeSelections;
+    if (timeMultiple !== undefined) node.timeMultiple = timeMultiple;
+    if (slotRange !== undefined) node.slotRange = slotRange;
+    if (formatter !== undefined) node.formatter = formatter;
+    if (parser !== undefined) node.parser = parser;
+    if (timeViews !== undefined) node.timeViews = timeViews;
+    if (showViewToggle !== undefined) node.showViewToggle = showViewToggle;
+    if (timeViewControlled !== undefined)
+      node.timeViewControlled = timeViewControlled;
+    if (renderSlot !== undefined) node.renderSlot = renderSlot;
+    if (slotClassName !== undefined) node.slotClassName = slotClassName;
+    if (getOptionLabel !== undefined) node.getOptionLabel = getOptionLabel;
+    if (slotMeta !== undefined) node.slotMeta = slotMeta;
+    if (typeaheadTimeout !== undefined)
+      node.typeaheadTimeout = typeaheadTimeout;
+    if (pageSize !== undefined) node.pageSize = pageSize;
+    if (wrapNavigation !== undefined) node.wrapNavigation = wrapNavigation;
+    if (clockAutoAdvance !== undefined)
+      node.clockAutoAdvance = clockAutoAdvance;
+    if (clockInnerRing !== undefined) node.clockInnerRing = clockInnerRing;
+    if (clockDrag !== undefined) node.clockDrag = clockDrag;
+    if (dragSnap !== undefined) node.dragSnap = dragSnap;
+    if (stepperRepeatDelay !== undefined)
+      node.stepperRepeatDelay = stepperRepeatDelay;
+    if (stepperRepeatRate !== undefined)
+      node.stepperRepeatRate = stepperRepeatRate;
+    if (stepperWrap !== undefined) node.stepperWrap = stepperWrap;
+    if (stepperCarry !== undefined) node.stepperCarry = stepperCarry;
+    if (nowTimeZone !== undefined) node.nowTimeZone = nowTimeZone;
+    if (separator !== undefined) node.separator = separator;
+    if (parseSeparators !== undefined) node.parseSeparators = parseSeparators;
+    if (meridiemLabels !== undefined) node.meridiemLabels = meridiemLabels;
+    if (meridiemParseAliases !== undefined)
+      node.meridiemParseAliases = meridiemParseAliases;
+    if (meridiemPosition !== undefined)
+      node.meridiemPosition = meridiemPosition;
+    if (editFormat !== undefined) node.editFormat = editFormat;
+    if (parseAnyDigits !== undefined) node.parseAnyDigits = parseAnyDigits;
+    if (nowFallback !== undefined) node.nowFallback = nowFallback;
     if (listInterval !== undefined) node.listInterval = listInterval;
     if (listStart !== undefined) node.listStart = listStart;
     if (listEnd !== undefined) node.listEnd = listEnd;
@@ -2646,11 +2947,8 @@ export const WarDateTimePicker = forwardRef<
     if (allDay !== undefined) node.allDay = allDay;
     if (showAllDayToggle !== undefined)
       node.showAllDayToggle = showAllDayToggle;
-    if (allowOvernight !== undefined) node.allowOvernight = allowOvernight;
     if (rangeMinTime !== undefined) node.rangeMinTime = rangeMinTime;
     if (rangeMaxTime !== undefined) node.rangeMaxTime = rangeMaxTime;
-    if (minDuration !== undefined) node.minDuration = minDuration;
-    if (maxDuration !== undefined) node.maxDuration = maxDuration;
     if (showDuration !== undefined) node.showDuration = showDuration;
     if (rangeTimeOnly !== undefined) node.rangeTimeOnly = rangeTimeOnly;
     if (showTimeZoneLabel !== undefined)

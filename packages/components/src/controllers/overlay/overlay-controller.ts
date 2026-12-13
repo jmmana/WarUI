@@ -17,7 +17,13 @@ import { lockScroll } from './scroll-lock.js';
 
 export type OverlayMode = 'popover' | 'modal' | 'hint';
 export type OverlayCloseReason =
-  'api' | 'escape' | 'outside-pointer' | 'focus-leave' | 'native';
+  | 'api'
+  | 'escape'
+  | 'outside-pointer'
+  | 'focus-leave'
+  | 'native'
+  | 'accept'
+  | 'cancel';
 export interface OverlayOptions {
   mode: OverlayMode;
   panel: () => HTMLElement | undefined;
