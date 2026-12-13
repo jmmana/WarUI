@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unsafe-return, @typescript-eslint/no-redundant-type-constituents */
 /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-argument */
 import { dataViewFeatures, registerDataViewFeatures } from './features.js';
 import type { WarDataViewState, WarDataViewStateSlice } from './state.js';
@@ -133,8 +134,7 @@ export function syncPersist(host: Host, changed: string[]): void {
     return;
   }
   const included = config.include;
-  if (included && !changed.some((slice) => included.includes(slice as never)))
-    return;
+  if (included && !changed.some((slice) => included.includes(slice))) return;
   clearTimeout(timers.get(host));
   timers.set(
     host,

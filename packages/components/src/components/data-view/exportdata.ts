@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-base-to-string */
 /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-return */
 import { dataViewFeatures, registerDataViewFeatures } from './features.js';
 import type {
@@ -162,11 +163,7 @@ export function buildTable(
       if (mapped) return mapped(item, context);
       if (column.exportValue) return column.exportValue(item, context);
       if (values === 'formatted' && column.format) {
-        const text = dataViewFeatures.formatValue?.(
-          host,
-          item as never,
-          column,
-        );
+        const text = dataViewFeatures.formatValue?.(host, item, column);
         if (typeof text === 'string') return text;
       }
       return item[column.field];

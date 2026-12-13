@@ -237,7 +237,7 @@ export function createDataViewState<TItem extends Record<string, unknown>>(
             ? data.selection
             : state.selection,
         });
-        store.onRestored?.(state as CoreState<unknown>);
+        store.onRestored?.(state);
         return true;
       } catch {
         return false;

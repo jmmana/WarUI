@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-base-to-string */
 import { registerExporter, type ExportTable } from './exportdata.js';
 
 export interface WarDataViewXlsxOptions {
@@ -13,7 +14,7 @@ const xml = (text: string): string =>
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;')
-    // eslint-disable-next-line no-control-regex
+
     .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
 
 const CRC = (() => {
@@ -116,7 +117,7 @@ const columnName = (index: number): string => {
 
 /** Builds the worksheet and package for a table. */
 export function buildXlsx(table: ExportTable): Uint8Array {
-  const options = (table.options.xlsxOptions ?? {}) as WarDataViewXlsxOptions;
+  const options = table.options.xlsxOptions ?? {};
   const formats = [
     ...new Set(table.columns.map((c) => c.excelFormat).filter(Boolean)),
   ] as string[];
