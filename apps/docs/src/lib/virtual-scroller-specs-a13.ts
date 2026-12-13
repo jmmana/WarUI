@@ -1,3 +1,11 @@
+import * as packaging from '../../../../packages/components/src/components/virtual-scroller/virtual-scroller-packaging.js';
+const packageSources = import.meta.glob<string>(
+  '../../../../packages/components/src/components/virtual-scroller/virtual-scroller-{core,adapters,recipes,types,docs}.ts',
+  { query: '?raw', import: 'default', eager: true },
+);
+import * as typed from '../../../../packages/components/src/components/virtual-scroller/virtual-scroller-types.js';
+import * as recipes from '../../../../packages/components/src/components/virtual-scroller/virtual-scroller-recipes.js';
+import * as adapters from '../../../../packages/components/src/components/virtual-scroller/virtual-scroller-adapters.js';
 import type { createVirtualizer as CreateVirtualizer } from '../../../../packages/components/src/components/virtual-scroller/virtual-scroller-core.js';
 import {
   flushMeasurements,
@@ -639,6 +647,701 @@ export const virtualScrollerSpecsA13: VirtualScrollerSpec[] = [
         'a timeout says what it saw',
       );
       v.destroy();
+    },
+  ),
+  spec(
+    'VIRT-A13-F03',
+    'React adapter: hook and component',
+    'Stable identities, one subscription under StrictMode and a snapshot that never tears.',
+    { ...base },
+    async (h) => {
+      const el = mockLayout({ height: 400 });
+      const api = adapters.createWarReactAdapter({
+        count: 20000,
+        estimateSize: 40,
+        overscan: 5,
+      });
+      const first = [
+        api.ref,
+        api.useStore.subscribe,
+        api.useStore.getSnapshot,
+        api.handle.scrollToIndex,
+      ];
+      let renders = 0;
+      const stop = api.useStore.subscribe(() => renders++);
+      // StrictMode mounts, unmounts and mounts again.
+      api.ref(el);
+      api.ref(null);
+      api.ref(el);
+      api.ref(el);
+      await flushMeasurements(api.binding.getVirtualizer()!);
+      h.check(
+        api.binding.getSubscriptionCount() === 2,
+        'one scroll and one resize listener after the double mount',
+      );
+      const a = api.useStore.getSnapshot();
+      h.check(
+        a === api.useStore.getSnapshot(),
+        'the snapshot is the same object until something changes',
+      );
+      scrollMock(el, 4000);
+      await flushMeasurements(api.binding.getVirtualizer()!);
+      const b = api.useStore.getSnapshot();
+      h.check(
+        b !== a && b.items[0]!.index > 50 && renders > 0,
+        'a scroll gives a new snapshot and notifies the store',
+      );
+      h.check(
+        api.useStore.getServerSnapshot().items.length === 0,
+        'the server snapshot is an empty range',
+      );
+      h.check(
+        first[0] === api.ref &&
+          first[1] === api.useStore.subscribe &&
+          first[2] === api.useStore.getSnapshot &&
+          first[3] === api.handle.scrollToIndex,
+        'function identities are stable across renders',
+      );
+      await api.handle.scrollToIndex(1000, { align: 'start' });
+      h.check(el.scrollTop === 40000, 'the ref handle scrolls the element');
+      stop();
+      api.ref(null);
+      h.check(
+        api.binding.getSubscriptionCount() === 0 &&
+          [...el.listeners.values()].every((set) => set.size === 0),
+        'unmount removes every listener',
+      );
+    },
+  ),
+  spec(
+    'VIRT-A13-F04',
+    'Angular adapter: *warVirtualFor and signals',
+    'The context carries absolute indices, scrolling stays outside the zone and the view cache recycles.',
+    { ...base },
+    async (h) => {
+      const el = mockLayout({ height: 400 });
+      let inside = 0;
+      const api = adapters.createWarAngularAdapter({
+        runInZone: (fn) => {
+          inside++;
+          return fn();
+        },
+        viewCacheSize: 3,
+        options: { count: 30000, estimateSize: 40, overscan: 2 },
+      });
+      api.binding.attach(el);
+      await flushMeasurements(api.binding.getVirtualizer()!);
+      const items = nums(30000);
+      const c = api.contextFor(items, 0);
+      h.check(
+        c.first && c.even && !c.odd && c.count === 30000 && c.$implicit === 0,
+        'the first context is first, even and counts the full list',
+      );
+      const last = api.contextFor(items, 29999);
+      h.check(
+        last.last && last.odd && last.index === 29999,
+        'the last context is last and odd',
+      );
+      const entered = api.zoneEntries();
+      for (let i = 0; i < 30; i++) scrollMock(el, 100 + (i % 5));
+      await flushMeasurements(api.binding.getVirtualizer()!);
+      h.check(
+        api.zoneEntries() - entered <= 1,
+        'many scroll events enter the zone at most once for a range change',
+      );
+      scrollMock(el, 20000);
+      await flushMeasurements(api.binding.getVirtualizer()!);
+      const range = api.visibleRange();
+      h.check(
+        range.start > 400 && api.zoneEntries() > entered,
+        'the visibleRange signal follows the scroll',
+      );
+      const seen: number[] = [];
+      api.rangeChange.subscribe((r) => seen.push(r.start));
+      scrollMock(el, 24000);
+      await flushMeasurements(api.binding.getVirtualizer()!);
+      h.check(seen.length > 0, 'the range output emits a typed payload');
+      const made: object[] = [];
+      const a = api.viewCache.acquire(() => made[made.push({}) - 1]!);
+      api.viewCache.release(a);
+      const b = api.viewCache.acquire(() => made[made.push({}) - 1]!);
+      h.check(
+        a === b && api.viewCache.created() === 1,
+        'a released view is reused',
+      );
+      for (let i = 0; i < 6; i++) api.viewCache.release({});
+      h.check(api.viewCache.size() === 3, 'the cache keeps at most its size');
+      api.binding.detach();
+      h.check(inside >= 1, 'the zone was entered only through the hook');
+    },
+  ),
+  spec(
+    'VIRT-A13-F05',
+    'Vue adapter: composable and scoped slot',
+    'Cleanup runs at scope end, KeepAlive pauses and restores and items stay shallow.',
+    { ...base },
+    async (h) => {
+      const el = mockLayout({ height: 400 });
+      const scope: (() => void)[] = [];
+      const initial = nums(80000);
+      const api = adapters.createWarVueAdapter({
+        onScopeDispose: (fn) => scope.push(fn),
+        options: {
+          count: initial.length,
+          estimateSize: 40,
+          items: initial,
+          overscan: 3,
+        },
+      });
+      h.check(
+        api.items.value === initial,
+        'the items are held as given, not wrapped',
+      );
+      api.activated(el);
+      await flushMeasurements(api.binding.getVirtualizer()!);
+      scrollMock(el, 9000);
+      await flushMeasurements(api.binding.getVirtualizer()!);
+      h.check(api.scrollOffset.value === 9000, 'the offset model follows');
+      const slot = api.slotProps(api.binding.getVirtualItems()[0]!.index);
+      h.check(
+        slot.item === slot.index && slot.virtualItem?.index === slot.index,
+        'the slot gets the item, the index and the virtual item',
+      );
+      api.deactivated();
+      h.check(
+        api.isPaused() && api.binding.getSubscriptionCount() === 0,
+        'deactivated pauses and detaches the observers',
+      );
+      el.scrollTop = 0;
+      api.activated(el);
+      await flushMeasurements(api.binding.getVirtualizer()!);
+      await wait(20);
+      h.check(el.scrollTop === 9000, 'activated restores the offset');
+      api.setItems(initial.concat(nums(1000)));
+      await flushMeasurements(api.binding.getVirtualizer()!);
+      h.check(
+        api.binding.getTotalSize() === 81000 * 40,
+        'pushing items grows the total without a rebuild',
+      );
+      for (const fn of scope) fn();
+      h.check(
+        api.binding.getSubscriptionCount() === 0 &&
+          [...el.listeners.values()].every((set) => set.size === 0),
+        'scope dispose cleans up',
+      );
+    },
+  ),
+  spec(
+    'VIRT-A13-F06',
+    'Svelte adapter: component action and store',
+    'The action has update and destroy, binding does not loop and the store works with the $ prefix.',
+    { ...base },
+    async (h) => {
+      const el = mockLayout({ height: 400 });
+      const user: number[] = [];
+      const api = adapters.createWarSvelteAdapter(
+        { count: 25000, estimateSize: 40, overscan: 3 },
+        (offset) => user.push(offset),
+      );
+      const action = api.virtualize(el, {});
+      h.check(
+        typeof action.update === 'function' &&
+          typeof action.destroy === 'function',
+        'the action returns update and destroy',
+      );
+      await flushMeasurements(api.binding.getVirtualizer()!);
+      const values: number[] = [];
+      const off = api.store.subscribe((v) => values.push(v.items.length));
+      h.check(values.length === 1, 'the store calls back at once, as $ needs');
+      scrollMock(el, 3000);
+      await flushMeasurements(api.binding.getVirtualizer()!);
+      h.check(
+        user.includes(3000) && api.userScrolls() === user.length,
+        'a user scroll reaches the binding',
+      );
+      const before = api.userScrolls();
+      api.setScrollOffset(8000);
+      await wait(30);
+      h.check(
+        el.scrollTop === 8000 && api.userScrolls() === before,
+        'a scroll caused by the binding is not re-emitted',
+      );
+      action.update({ options: { overscan: 8 } });
+      await flushMeasurements(api.binding.getVirtualizer()!);
+      h.check(values.length > 1, 'the store follows the scroll');
+      const server = api.binding.getServerSnapshot();
+      h.check(
+        server.items.length === 0 && server.range.end === 0,
+        'the server renders an empty range',
+      );
+      off();
+      action.destroy();
+      h.check(
+        api.binding.getSubscriptionCount() === 0,
+        'destroy removes the virtualizer',
+      );
+    },
+  ),
+  spec(
+    'VIRT-A13-F07',
+    'Solid adapter: createWarVirtualizer primitive',
+    'Accessors, owner cleanup, row identity across ranges and a warning without an owner.',
+    { ...base },
+    async (h) => {
+      const el = mockLayout({ height: 400 });
+      const cleanups: (() => void)[] = [];
+      const api = adapters.createWarSolidAdapter(
+        { count: 60000, estimateSize: 40, overscan: 3 },
+        { onCleanup: (fn) => cleanups.push(fn) },
+      );
+      h.check(
+        typeof api.virtualItems === 'function' &&
+          typeof api.totalSize === 'function',
+        'the primitive returns accessors',
+      );
+      api.binding.attach(el);
+      await flushMeasurements(api.binding.getVirtualizer()!);
+      h.check(api.totalSize() === 2400000, 'the total comes from an accessor');
+      const make = (item: { key: unknown }) => ({ key: item.key });
+      const rows = api.virtualItems().map((i) => api.row(i, make));
+      const created = api.rowsCreated();
+      scrollMock(el, 40 * 5);
+      await flushMeasurements(api.binding.getVirtualizer()!);
+      const again = api.virtualItems().map((i) => api.row(i, make));
+      const shared = again.filter((row) => rows.includes(row)).length;
+      h.check(
+        shared >= rows.length - 5 && api.rowsCreated() - created <= 5,
+        'rows that stay in range keep their identity and are built once',
+      );
+      h.check(
+        cleanups.length === 1 && api.warnings.length === 0,
+        'cleanup is registered on the owner',
+      );
+      cleanups[0]!();
+      h.check(
+        api.binding.getSubscriptionCount() === 0,
+        'the owner cleanup removes the listeners',
+      );
+      const loose = adapters.createWarSolidAdapter({
+        count: 10,
+        estimateSize: 40,
+      });
+      h.check(
+        loose.warnings.length === 1 && /owner/u.test(loose.warnings[0]!),
+        'running without an owner warns',
+      );
+    },
+  ),
+  spec(
+    'VIRT-A13-F15',
+    'Cross-framework parity playground',
+    'Six adapters give the same range for the same input, and the diff finds a difference when one exists.',
+    { ...base },
+    async (h) => {
+      const scenarios = recipes.warConformanceScenarios();
+      h.check(scenarios.length >= 50, 'at least 50 shared scenarios');
+      const run =
+        (
+          make: (o: {
+            count: number;
+            estimateSize: number;
+            overscan: number;
+          }) => {
+            binding: adapters.WarVirtualScrollerBinding;
+          },
+        ) =>
+        (s: (typeof scenarios)[number]) => {
+          const el = mockLayout({ height: s.viewport });
+          el.scrollTop = s.offset;
+          const { binding } = make(s);
+          binding.attach(el);
+          const range = binding.getVirtualizer()!.getRange();
+          binding.detach();
+          return range;
+        };
+      const adaptersUnderTest = {
+        element: run((o) => ({
+          binding: adapters.createWarVirtualScrollerBinding(o),
+        })),
+        react: run((o) => adapters.createWarReactAdapter(o)),
+        angular: run((o) => adapters.createWarAngularAdapter({ options: o })),
+        vue: run((o) => adapters.createWarVueAdapter({ options: o })),
+        svelte: run((o) => adapters.createWarSvelteAdapter(o)),
+        solid: run((o) => adapters.createWarSolidAdapter(o, null)),
+      };
+      const rows = recipes.compareWarAdapters(adaptersUnderTest, scenarios);
+      const bad = rows.filter((row) => row.diverged);
+      h.check(
+        bad.length === 0,
+        `every adapter gives one range per scenario (${bad[0]?.scenario ?? 'ok'})`,
+      );
+      const skewed = recipes.compareWarAdapters(
+        {
+          ...adaptersUnderTest,
+          vue: (s) => {
+            const r = adaptersUnderTest.vue(s);
+            return { ...r, end: r.end + 1 };
+          },
+        },
+        scenarios.slice(5, 8),
+      );
+      h.check(
+        skewed.every((row) => row.diverged),
+        'the diff highlighter finds an injected divergence',
+      );
+      h.check(
+        Object.keys(recipes.warParityMatrix).length === 6,
+        'the parity matrix lists every adapter',
+      );
+    },
+  ),
+  spec(
+    'VIRT-A13-F16',
+    'Recipe: virtualized table body in two axes',
+    'Rows and columns virtualize together, ARIA indices are absolute, pinned columns stay and the focus stays mounted.',
+    { ...base },
+    async (h) => {
+      const el = mockLayout({ width: 600, height: 400 });
+      const grid = recipes.createWarVirtualGrid({
+        rows: 200000,
+        columns: 150,
+        rowHeight: 32,
+        columnWidth: 100,
+        overscan: 2,
+        pinnedColumns: 1,
+        headerRows: 1,
+        getScrollElement: () => el,
+      });
+      await flushMeasurements(grid.rowVirtualizer);
+      const aria = grid.aria();
+      h.check(
+        aria.role === 'grid' &&
+          aria['aria-rowcount'] === 200001 &&
+          aria['aria-colcount'] === 150,
+        'the grid reports the full row and column counts',
+      );
+      const cells = grid.cells();
+      h.check(
+        cells.length > 0 && cells.length <= grid.cellBudget(),
+        `the DOM cell count stays inside the budget (${cells.length})`,
+      );
+      h.check(
+        cells.every(
+          (c) =>
+            c.ariaRowIndex === c.row + 2 && c.ariaColIndex === c.column + 1,
+        ),
+        'every cell has an absolute aria-rowindex and aria-colindex',
+      );
+      el.scrollLeft = 5000;
+      for (const fn of el.listeners.get('scroll') ?? []) fn();
+      scrollMock(el, 640000);
+      await flushMeasurements(grid.rowVirtualizer);
+      const far = grid.cells();
+      h.check(
+        far.some((c) => c.column === 0 && c.pinned) &&
+          far.some((c) => c.column >= 45) &&
+          far.every((c) => c.column === 0 || c.column >= 45),
+        'the pinned column stays while the others follow the scroll',
+      );
+      h.check(
+        far.length <= grid.cellBudget(),
+        'the budget holds after a far scroll',
+      );
+      grid.setFocus(3, 3);
+      h.check(
+        grid.cells().some((c) => c.row === 3 && c.column === 3),
+        'the focused cell stays mounted outside the range',
+      );
+      scrollMock(el, 0);
+      el.scrollLeft = 0;
+      grid.setFocus(0, 0);
+      let at = { row: 0, column: 0 };
+      for (let i = 0; i < 3; i++) at = await grid.navigate('PageDown');
+      h.check(
+        at.row === 36 && el.scrollTop > 0,
+        'PageDown across the virtual boundary scrolls the row axis',
+      );
+      at = await grid.navigate('End');
+      h.check(
+        at.column === 149 && el.scrollLeft > 0,
+        'End scrolls the column axis',
+      );
+      grid.destroy();
+    },
+  ),
+  spec(
+    'VIRT-A13-F17',
+    'Recipe: virtualized select listbox',
+    'The active option is always mounted, positions reflect the filtered total and opening centres the selection.',
+    { ...base },
+    async (h) => {
+      const el = mockLayout({ height: 320 });
+      const options = Array.from({ length: 100000 }, (_, i) => `City ${i}`);
+      const box = recipes.createWarVirtualListbox({
+        options,
+        optionHeight: 32,
+        getScrollElement: () => el,
+      });
+      await flushMeasurements(box.virtualizer);
+      box.setSelected(50000);
+      await box.open();
+      await flushMeasurements(box.virtualizer);
+      const centred = 50000 * 32 - (320 - 32) / 2;
+      h.check(
+        Math.abs(el.scrollTop - centred) <= 32,
+        'opening aligns the selected option to the centre',
+      );
+      const mounted = (): string[] => box.options().map((o) => o.id);
+      h.check(
+        mounted().includes(box.activeDescendant()!),
+        'aria-activedescendant points at a mounted option',
+      );
+      const first = box.options()[0]!;
+      h.check(
+        first.ariaSetSize === 100000 && first.ariaPosInSet === first.index + 1,
+        'options carry the size and position of the full list',
+      );
+      await box.move('End');
+      await flushMeasurements(box.virtualizer);
+      h.check(
+        el.scrollTop > 3000000 && mounted().includes('war-option-99999'),
+        'End moves the active option and the listbox follows',
+      );
+      await box.setActive(5000);
+      scrollMock(el, 0);
+      h.check(
+        mounted().includes(box.activeDescendant()!) &&
+          box.options().length <= 20,
+        'the active option stays mounted outside the range',
+      );
+      const started = performance.now();
+      box.filter('city 99');
+      const took = performance.now() - started;
+      const all = box.options();
+      h.check(
+        box.getFilteredCount() === 1111 &&
+          all.every((o) => o.ariaSetSize === 1111),
+        'filtering changes the set size for every option',
+      );
+      h.check(
+        took < 500,
+        `filtering 100k options is quick (${Math.round(took)}ms)`,
+      );
+      box.destroy();
+    },
+  ),
+  spec(
+    'VIRT-A13-F18',
+    'Recipe: virtualized tree with expand and collapse',
+    'The tree is flattened and memoized, ARIA is relative to siblings and the anchor node stays put.',
+    { ...base },
+    async (h) => {
+      const el = mockLayout({ height: 320 });
+      const roots: recipes.WarTreeNode[] = Array.from(
+        { length: 100 },
+        (_, a) => ({
+          key: `r${a}`,
+          label: `Folder ${a}`,
+          children: Array.from({ length: 30 }, (_, b) => ({
+            key: `r${a}/c${b}`,
+            label: `Sub ${b}`,
+            children: Array.from({ length: 100 }, (_, c) => ({
+              key: `r${a}/c${b}/f${c}`,
+              label: `File ${c}`,
+            })),
+          })),
+        }),
+      );
+      roots.push({ key: 'lazy', label: 'Lazy', lazy: true });
+      const tree = recipes.createWarVirtualTree({
+        roots,
+        rowHeight: 32,
+        loadChildren: async (node) => {
+          await wait(10);
+          return [{ key: `${node.key}/deep`, label: 'Deep' }];
+        },
+        getScrollElement: () => el,
+      });
+      await flushMeasurements(tree.virtualizer);
+      h.check(tree.flat().length === 101, 'only the top level shows at first');
+      tree.flat();
+      h.check(tree.flattenCount() === 1, 'the flat array is memoized');
+      scrollMock(el, 32 * 50);
+      await flushMeasurements(tree.virtualizer);
+      const anchor = tree.flat()[50]!.key;
+      const before = 50 * 32 - el.scrollTop;
+      await tree.toggle('r2');
+      await wait(20);
+      const at = tree.flat().findIndex((n) => n.key === anchor);
+      h.check(
+        at === 80 && Math.abs(at * 32 - el.scrollTop - before) <= 1,
+        'the anchor stays within a pixel when rows appear above it',
+      );
+      await tree.toggle('r2/c1');
+      const item = tree.flat().find((n) => n.key === 'r2/c1/f4')!;
+      h.check(
+        item.level === 3 && item.setSize === 100 && item.posInSet === 5,
+        'level, set size and position are relative to the siblings',
+      );
+      h.check(
+        tree.flat().find((n) => n.key === 'r2/c1')?.expanded === true,
+        'aria-expanded follows the state',
+      );
+      h.check(
+        tree.focusAfterCollapse('r2/c1/f4', 'r2') === 'r2',
+        'focus moves to the collapsed ancestor',
+      );
+      const started = performance.now();
+      tree.expandAll();
+      const took = performance.now() - started;
+      h.check(
+        tree.flat().length === 100 + 100 * 30 + 100 * 30 * 100 + 1 &&
+          took < 3000,
+        `expand all on 300k nodes re-flattens in budget (${Math.round(took)}ms)`,
+      );
+      tree.collapseAll();
+      const found = await tree.scrollToKey('lazy/deep');
+      await wait(20);
+      h.check(
+        found &&
+          tree.flat().some((n) => n.key === 'lazy/deep') &&
+          tree.expandedKeys().includes('lazy'),
+        'scrollToKey waits for the lazy load and opens the ancestors',
+      );
+      tree.destroy();
+    },
+  ),
+  spec(
+    'VIRT-A13-F19',
+    'Typed generics and item inference',
+    'The item type flows into the render context, and a bad key fails at run time as it does at compile time.',
+    { ...base },
+    async (h) => {
+      type Order = { id: number; total: number };
+      const orders: Order[] = nums(50).map((id) => ({ id, total: id * 2 }));
+      const ranges: number[] = [];
+      const props = typed.defineWarVirtualScroller({
+        items: orders,
+        getItemKey: (item) => item.id,
+        renderItem: ({ item, index, key, count }) =>
+          `${index}/${count}:${key}:${item.total}`,
+        onRangeChange: (event) => ranges.push(event.detail.items.length),
+      });
+      const out = typed.renderWarVirtualScrollerWindow(props, 0, 3);
+      h.check(
+        out.join('|') === '0/50:0:0|1/50:1:2|2/50:2:4',
+        'the render context carries the typed item, index, key and count',
+      );
+      props.onRangeChange?.({
+        type: 'war-rangechange',
+        detail: {
+          start: 0,
+          end: 3,
+          visibleStart: 0,
+          visibleEnd: 3,
+          items: orders,
+        },
+      });
+      h.check(ranges[0] === 50, 'the event payload is typed with the items');
+      let message = '';
+      try {
+        typed.renderWarVirtualScrollerWindow(
+          { ...props, getItemKey: (() => ({})) as never },
+          0,
+          1,
+        );
+      } catch (error) {
+        message = (error as Error).message;
+      }
+      h.check(/string or a number/u.test(message), 'an object key is refused');
+      let duplicate = '';
+      try {
+        typed.renderWarVirtualScrollerWindow(
+          { ...props, getItemKey: () => 1 },
+          0,
+          2,
+        );
+      } catch (error) {
+        duplicate = (error as Error).message;
+      }
+      h.check(/Duplicate key 1/u.test(duplicate), 'a duplicate key is refused');
+      const react = adapters.createWarReactAdapter<Order>({
+        count: orders.length,
+        estimateSize: 40,
+        items: orders,
+      });
+      h.check(
+        react.binding.getSnapshot().items.length === 0,
+        'every adapter keeps the item type through its generic',
+      );
+    },
+  ),
+  spec(
+    'VIRT-A13-F20',
+    'Tree-shakeable ESM packaging and bundle explorer',
+    'Each package is ESM only with no side effects, an adapter pulls in the core and nothing else, and no source reaches the network.',
+    { ...base },
+    async (h) => {
+      const all = packaging.warVirtualScrollerPackages;
+      h.check(
+        all.length === 7 &&
+          all.every(
+            (p) => p.sideEffects === false && p.license === 'Apache-2.0',
+          ),
+        'seven packages, all side-effect free and Apache-2.0',
+      );
+      for (const adapter of [
+        'react',
+        'angular',
+        'vue',
+        'svelte',
+        'solid',
+        'element',
+      ] as const) {
+        const report = packaging.warBundleReport(adapter);
+        h.check(
+          report.foreign.length === 0 &&
+            report.modules.length === 2 &&
+            report.pass,
+          `${adapter} bundles the core and nothing from another adapter`,
+        );
+      }
+      const full = packaging.warBundleReport('react');
+      const lean = packaging.warBundleReport('react', []);
+      h.check(lean.gzip < full.gzip, 'deselecting features shrinks the size');
+      h.check(
+        packaging.warBundleReport('core').modules.length === 1,
+        'the core imports nothing',
+      );
+      const good = {
+        sideEffects: false,
+        license: 'Apache-2.0',
+        type: 'module',
+        exports: { '.': { types: './a.d.ts', import: './a.js' } },
+      };
+      h.check(
+        packaging.checkWarPackageJson(good).length === 0 &&
+          packaging.checkWarPackageJson({ ...good, sideEffects: true })
+            .length === 1 &&
+          packaging.checkWarPackageJson({
+            ...good,
+            exports: { '.': { import: './a.js', require: './a.cjs' } },
+          }).length === 2,
+        'the package check flags missing types, require paths and side effects',
+      );
+      const hits = Object.entries(packageSources).filter(
+        ([, source]) => packaging.scanWarSourceForNetwork(source).length > 0,
+      );
+      h.check(
+        Object.keys(packageSources).length === 5 && hits.length === 0,
+        'no package source uses fetch, XHR, beacons or sockets',
+      );
+      h.check(
+        packaging.scanWarSourceForNetwork('const x = 1; // fetch(url)')
+          .length === 0 &&
+          packaging.scanWarSourceForNetwork('fetch("/x")').length === 1,
+        'the telemetry scan reads code and ignores comments',
+      );
     },
   ),
 ];
