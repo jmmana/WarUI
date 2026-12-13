@@ -6,7 +6,7 @@ describe('json formatter', () => {
     expect(formatGridJson({ a: 1 })).toBe('{"a":1}');
     expect(formatGridJson({ a: 1 }, { indent: 2 })).toBe('{\n  "a": 1\n}');
     expect(formatGridJson({ a: 'long text' }, { maxLength: 8 })).toBe(
-      '{"a":"lo…',
+      '{"a":"l…',
     );
   });
   it('survives cycles and bigint', () => {
