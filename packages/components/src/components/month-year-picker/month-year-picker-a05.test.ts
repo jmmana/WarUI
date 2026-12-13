@@ -471,4 +471,32 @@ describe('WarMonthYearPicker A05 — Navigation Controls', () => {
     await wide.updateComplete;
     expect(loaded[0]?.direction).toBe('next');
   });
+
+  it('MONT-A05-F15 Paged scrolling with snap', async () => {
+    const el = await makeNav({
+      viewYear: 2025,
+      yearListMode: 'paged',
+      pageOrientation: 'horizontal',
+      infiniteBuffer: 1,
+    });
+    const list = el.shadowRoot?.querySelector<HTMLElement>('.myp-year-list');
+    expect(list?.dataset.mode).toBe('paged');
+    expect(list?.dataset.orientation).toBe('horizontal');
+
+    const navEvents: Array<{ kind: string; viewYear: number }> = [];
+    el.addEventListener('war-navigate', (e) => {
+      const d = (e as unknown as CustomEvent<{ kind: string; viewYear: number }>).detail;
+      navEvents.push({ kind: d.kind, viewYear: d.viewYear });
+    });
+
+    // Simulate scrolling to page index 2 (2026 when buffer=1 -> [2024, 2025, 2026])
+    if (list) {
+      Object.defineProperty(list, 'clientWidth', { value: 300, configurable: true });
+      Object.defineProperty(list, 'scrollLeft', { value: 600, configurable: true });
+      list.dispatchEvent(new Event('scroll'));
+    }
+    await el.updateComplete;
+    expect(el.viewYear).toBe(2026);
+    expect(navEvents).toEqual([{ kind: 'scroll', viewYear: 2026 }]);
+  });
 });
