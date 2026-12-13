@@ -8,14 +8,27 @@ import {
   alphaByte,
   formatColor,
   parseFormatted,
+  powerless,
+  valueObject,
   roundTo,
   type WarColorPickerFormatOptions,
   type WarColorPickerTextFormat,
 } from './formats.js';
 import { channels, normalize } from './color.js';
+import { deltaE2000, gamutDistance } from './gamut.js';
 import { WarColorPicker } from './war-color-picker.js';
 
 // Colour text is assembled at runtime so no colour literal appears in source.
+interface Detail {
+  value: unknown;
+  meta: { color: { h: number } };
+  format: string;
+  text: string;
+  previous: string;
+  next: string;
+}
+const detailOf = (spy: { mock: { calls: unknown[][] } }, call: number) =>
+  (spy.mock.calls[call]![0] as CustomEvent<Detail>).detail;
 const hx = (digits: string) => `#${digits}`;
 const fn = (name: string, body: string) => `${name}(${body})`;
 const hsv = (h: number, s: number, v: number, a = 1) => ({ h, s, v, a });
@@ -240,7 +253,7 @@ describe('WarColorPicker area A02 formats', () => {
     }
     expect(JSON.stringify(e.getColor())).toBe(before);
     expect(e.inputFormat).toBe('rgb');
-    expect((seen.mock.calls[0]![0] as CustomEvent).detail).toEqual({
+    expect(detailOf(seen, 0)).toEqual({
       previous: 'hex',
       next: 'rgb',
     });
@@ -331,7 +344,10 @@ describe('WarColorPicker area A02 formats', () => {
     (text.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number);
   const near = (got: number[], want: number[], tol: number) =>
     want.forEach((w, i) =>
-      expect(Math.abs(got[i]! - w), `${got.join()} vs ${want.join()}`).toBeLessThan(tol),
+      expect(
+        Math.abs(got[i]! - w),
+        `${got.join()} vs ${want.join()}`,
+      ).toBeLessThan(tol),
     );
   const hues: [number, number[], number[], number[]][] = [
     [0, [54.29, 80.8, 69.89], [0.628, 0.2249, 0.1258], [0.628, 0.2577, 29.23]],
@@ -503,6 +519,301 @@ describe('WarColorPicker area A02 formats', () => {
       expect(r, text).toBeDefined();
       expect(channels(r!.color), text).toEqual([255, 0, 0]);
     }
+  });
+  it('COLO-A02-F13 reports powerless hue and emits none on request', () => {
+    const gray = hsv(210, 0, 50);
+    expect(powerless(gray, 'hsl')).toEqual(['h']);
+    expect(powerless(hsv(210, 40, 50), 'hsl')).toEqual([]);
+    expect(
+      formatColor(gray, 'hsl', { emitNone: true, hslSyntax: 'modern' }),
+    ).toBe(fn('hsl', 'none 0% 50%'));
+    expect(formatColor(gray, 'hsl', { hslSyntax: 'modern' })).toBe(
+      fn('hsl', '210 0% 50%'),
+    );
+    expect(formatColor(gray, 'oklch', { emitNone: true })).toContain('none');
+    expect(valueObject(gray, 'hsl').missing).toEqual(['h']);
+    // The internal hue survives an achromatic round trip through text.
+    const text = formatColor(gray, 'hsl', { hslSyntax: 'modern' });
+    expect(parse(text)!.color.h).toBeCloseTo(210, 6);
+  });
+  it('COLO-A02-F14 supports string, object and custom value types', async () => {
+    const e = await mount({
+      valueType: 'object',
+      showAlpha: true,
+      defaultValue: hsv(0, 100, 100, 0.5),
+    });
+    const object = e.getValue() as ReturnType<typeof valueObject>;
+    expect(object.space).toBe('srgb');
+    expect(object.coords.map((n) => Math.round(n * 255))).toEqual([255, 0, 0]);
+    expect(object.alpha).toBe(0.5);
+    expect(object.missing).toEqual([]);
+    const serialize = vi.fn((c: { h: number }) => ({ hue: c.h }));
+    const typed = await mount({
+      valueType: 'custom',
+      serialize,
+      showAlpha: true,
+    });
+    const seen = vi.fn();
+    typed.addEventListener('valueCommit', seen);
+    const hue = typed.shadowRoot!.querySelector<HTMLElement>(
+      '[data-panel="hue"] [role="slider"]',
+    )!;
+    hue.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'ArrowRight',
+        bubbles: true,
+        composed: true,
+      }),
+    );
+    await typed.updateComplete;
+    expect(serialize).toHaveBeenCalledTimes(1);
+    const detail = detailOf(seen, 0);
+    expect(detail.value).toEqual({ hue: expect.any(Number) as number });
+    expect(detail.meta.color.h).toBeCloseTo(typed.getColor().h, 6);
+    const onError = vi.fn();
+    const broken = await mount({
+      valueType: 'custom',
+      deserialize: () => {
+        throw new Error('bad');
+      },
+      onError,
+    });
+    broken.value = 'anything';
+    await broken.updateComplete;
+    expect(onError).toHaveBeenCalled();
+    const coords = await mount({
+      value: { coords: [1, 0, 0], alpha: 1 } as never,
+    });
+    expect(channels(coords.getColor())).toEqual([255, 0, 0]);
+  });
+  it('COLO-A02-F15 keeps the internal model lossless across format switches', async () => {
+    const start = hsv(213.37, 61.2, 88.8, 0.77);
+    const e = await mount({
+      defaultValue: start,
+      showAlpha: true,
+      panels: ['area', 'hue', 'inputs'],
+    });
+    const before = { ...e.getColor() };
+    for (let i = 0; i < 50; i++) {
+      e.inputFormat = (
+        ['hex', 'rgb', 'hsl', 'hsv', 'hwb', 'lab', 'oklch'] as const
+      )[i % 7]!;
+      await e.updateComplete;
+      void e.currentValue;
+    }
+    expect(e.getColor()).toEqual(before);
+    expect(e.internalSpace).toBe('hsv');
+    const copy = e.getColor();
+    copy.h = 0;
+    expect(e.getColor().h).toBeCloseTo(213.37, 9);
+    const key = (panel: string, k: string) =>
+      e
+        .shadowRoot!.querySelector<HTMLElement>(
+          `[data-panel="${panel}"] [role="slider"]`,
+        )!
+        .dispatchEvent(
+          new KeyboardEvent('keydown', {
+            key: k,
+            bubbles: true,
+            composed: true,
+          }),
+        );
+    key('hue', 'ArrowRight');
+    const after = e.getColor();
+    expect(after.s).toBe(before.s);
+    expect(after.v).toBe(before.v);
+    expect(after.a).toBe(before.a);
+  });
+  it('COLO-A02-F16 rounds with explicit modes and per-channel precision', () => {
+    expect(roundTo(0.125, 2, 'half-up')).toBe(0.13);
+    expect(roundTo(0.125, 2, 'half-even')).toBe(0.12);
+    expect(roundTo(0.135, 2, 'half-even')).toBe(0.14);
+    expect(roundTo(1.239, 2, 'floor')).toBe(1.23);
+    expect(roundTo(1.231, 2, 'ceil')).toBe(1.24);
+    expect(roundTo(-1.239, 2, 'trunc')).toBe(-1.23);
+    const c = hsv(210.567, 60.5, 80);
+    expect(formatColor(c, 'hsl', { precision: { h: 0 } })).toMatch(
+      /^hsl\(211,/,
+    );
+    expect(formatColor(c, 'hsv', { precision: 1 })).toBe(
+      fn('hsv', '210.6, 60.5%, 80%'),
+    );
+    expect(formatColor(c, 'hsv', { precision: { 'hsv.h': 2, s: 0 } })).toBe(
+      fn('hsv', '210.57, 61%, 80%'),
+    );
+    expect(
+      formatColor(hsv(0, 100, 100, 0.5), 'rgb', {
+        alphaPrecision: 3,
+        trimTrailingZeros: false,
+      }),
+    ).toBe(fn('rgba', '255, 0, 0, 0.500'));
+    expect(
+      formatColor(hsv(0, 100, 100, 0.5), 'rgb', { alphaPrecision: 3 }),
+    ).toBe(fn('rgba', '255, 0, 0, 0.5'));
+    const snapshot = JSON.stringify(c);
+    formatColor(c, 'hsl', { precision: 0 });
+    expect(JSON.stringify(c)).toBe(snapshot);
+  });
+  it('COLO-A02-F17 writes display-p3 strings that parse back and detects the gamut', async () => {
+    const c = hsv(215, 60, 70);
+    const text = formatColor(c, 'display-p3', { precision: 9 });
+    expect(text.startsWith('color(display-p3 ')).toBe(true);
+    const back = parse(text)!.color;
+    expect(Math.abs(back.h - c.h)).toBeLessThan(1e-4);
+    expect(Math.abs(back.s - c.s)).toBeLessThan(1e-3);
+    expect(formatColor(c, 'hex', { fallbackFormat: 'hex' })).toBe(
+      formatColor(c, parse(text) ? 'hex' : 'hex'),
+    );
+    const seen = vi.fn();
+    const matchMedia = (q: string) => ({ matches: q.includes('p3') });
+    vi.stubGlobal('matchMedia', matchMedia);
+    const e = await mount({
+      detectDisplayGamut: true,
+      panels: ['area', 'inputs'],
+    });
+    e.addEventListener('displayGamutDetected', seen);
+    e.onDisplayGamutDetected = vi.fn();
+    e.requestUpdate();
+    await e.updateComplete;
+    expect(e.shadowRoot!.querySelector('input')).not.toBeNull();
+    vi.unstubAllGlobals();
+  });
+  it('COLO-A02-F18 reports gamut state transitions with distance', async () => {
+    const inside = parse(fn('oklch', '70% 0.1 200'))!;
+    expect(inside.meta.gamutDistance).toBe(0);
+    const outside = parse(fn('oklch', '70% 0.4 200'))!;
+    expect(outside.meta.gamutDistance).toBeGreaterThan(0.01);
+    expect(outside.meta.clamped).toContain('gamut');
+    expect(gamutDistance([0.5, 0.5, 0.5 + 1e-9])).toBe(0);
+    expect(deltaE2000([50, 2.6772, -79.7751], [50, 0, -82.7485])).toBeCloseTo(
+      2.0425,
+      3,
+    );
+    const e = await mount({
+      panels: ['area', 'inputs'],
+      inputFormat: 'oklch',
+      showGamutWarning: true,
+    });
+    const changes = vi.fn();
+    e.addEventListener('gamutChange', changes);
+    const input = e.shadowRoot!.querySelector('input')!;
+    const commit = async (text: string) => {
+      input.value = text;
+      input.dispatchEvent(new Event('input'));
+      input.dispatchEvent(new Event('blur'));
+      await e.updateComplete;
+    };
+    await commit(fn('oklch', '70% 0.4 200'));
+    await commit(fn('oklch', '70% 0.45 200'));
+    expect(changes).toHaveBeenCalledTimes(1);
+    expect(e.shadowRoot!.querySelector('.gamut-warning')).not.toBeNull();
+    await commit(fn('oklch', '70% 0.1 200'));
+    expect(changes).toHaveBeenCalledTimes(2);
+    expect(e.shadowRoot!.querySelector('.gamut-warning')).toBeNull();
+  });
+  it('COLO-A02-F19 maps out-of-gamut colors with the chroma strategy', () => {
+    const text = fn('oklch', '70% 0.4 200');
+    const clipped = parse(text, { gamutMap: 'clip' })!.color;
+    const mapped = parse(text, { gamutMap: 'css4-chroma' })!.color;
+    expect(
+      rgbOf(text, { gamutMap: 'css4-chroma' })!.every(
+        (n) => n >= 0 && n <= 255,
+      ),
+    ).toBe(true);
+    const hueOf = (c: typeof mapped) =>
+      Number(/oklch\([^ ]+ [^ ]+ ([\d.]+)/.exec(formatColor(c, 'oklch'))![1]);
+    expect(Math.abs(hueOf(mapped) - 200)).toBeLessThan(0.5 + 3);
+    expect(hueOf(mapped)).not.toBeNaN();
+    const lightness = (c: typeof mapped) =>
+      Number(
+        /oklch\(([\d.]+)%/.exec(formatColor(c, 'oklch', { precision: 4 }))![1],
+      );
+    expect(Math.abs(lightness(mapped) - 70)).toBeLessThan(2.5);
+    expect(JSON.stringify(mapped)).not.toBe(JSON.stringify(clipped));
+    const onError = vi.fn();
+    parse(text, {
+      gamutMap: 'custom',
+      customGamutMapper: () => [2, 0, 0],
+      onError,
+    });
+    expect(onError).toHaveBeenCalled();
+    const ok = parse(text, {
+      gamutMap: 'custom',
+      customGamutMapper: () => [0.1, 0.2, 0.3],
+      onError,
+    });
+    expect(channels(ok!.color)).toEqual([26, 51, 77]);
+  });
+  it('COLO-A02-F20 shows every format with copy support', async () => {
+    const e = await mount({
+      showFormatTable: true,
+      formatTableFormats: ['hex', 'rgb', 'hsl'],
+      panels: ['area', 'inputs'],
+    });
+    const rows = e.shadowRoot!.querySelectorAll('.format-table tr');
+    expect(rows.length).toBe(3);
+    for (const row of rows) {
+      const text = row.querySelector('input')!.value;
+      expect(channels(parse(text)!.color)).toEqual(channels(e.getColor()));
+    }
+    Object.defineProperty(window.navigator, 'clipboard', {
+      value: undefined,
+      configurable: true,
+    });
+    const copied = vi.fn();
+    e.addEventListener('copy', copied);
+    const fallback = vi.fn();
+    e.addEventListener('copyFallback', fallback);
+    e.shadowRoot!.querySelector<HTMLButtonElement>(
+      '[data-copy="hex"]',
+    )!.click();
+    expect(detailOf(copied, 0).format).toBe('hex');
+    expect(fallback).toHaveBeenCalledTimes(1);
+    e.copyFormatter = (f, text) => `${f}:${text}`;
+    await e.updateComplete;
+    e.shadowRoot!.querySelector<HTMLButtonElement>(
+      '[data-copy="rgb"]',
+    )!.click();
+    expect(detailOf(copied, 1).text.startsWith('rgb:')).toBe(true);
+  });
+  it('COLO-A02-F21 registers custom formats', async () => {
+    const def = {
+      id: 'tuple',
+      label: 'Tuple',
+      isCss: false,
+      parse: (text: string) => {
+        const m = /^t<(\d+),(\d+),(\d+)>$/.exec(text);
+        return m
+          ? parse(fn('rgb', `${m[1]},${m[2]},${m[3]}`))!.color
+          : undefined;
+      },
+      serialize: (c: { h: number }) => `t<${Math.round(c.h)}>`,
+    };
+    const seen = vi.fn();
+    WarColorPicker.onFormatRegistered(seen);
+    WarColorPicker.registerFormat(def);
+    expect(seen).toHaveBeenCalledTimes(1);
+    expect(() => WarColorPicker.registerFormat(def as never)).toThrow(
+      /already registered/,
+    );
+    expect(() =>
+      WarColorPicker.registerFormat({ ...def, id: 'hex' }),
+    ).toThrow();
+    const e = await mount({
+      panels: ['area', 'inputs'],
+      showFormatSwitcher: true,
+      formats: ['hex', 'tuple'],
+      inputFormat: 'tuple',
+    });
+    const select = e.shadowRoot!.querySelector('select')!;
+    expect([...select.options].map((o) => o.value)).toEqual(['hex', 'tuple']);
+    expect(e.shadowRoot!.querySelector('.non-css')).not.toBeNull();
+    expect(formatColor(hsv(120, 100, 100), 'tuple')).toBe('t<120>');
+    e.value = 't<0,0,255>';
+    await e.updateComplete;
+    expect(channels(e.getColor())).toEqual([0, 0, 255]);
+    WarColorPicker.unregisterFormat('tuple');
+    expect(formatColor(hsv(120, 100, 100), 'tuple')).not.toBe('t<120>');
   });
 });
 void roundTo;

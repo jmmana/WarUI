@@ -15,6 +15,7 @@ import type {
   WarColorPickerAlphaOutput,
   WarColorPickerCmykConverter,
   WarColorPickerParseError,
+  WarColorPickerCustomFormat,
   WarColorPickerParseResult,
   WarColorPickerChannelUnit,
   WarColorPickerFormatOptions,
@@ -174,6 +175,16 @@ export class WarColorPicker extends WarElement {
     text: string,
     options?: WarColorPickerFormatOptions,
   ) => WarColorPickerParseResult | undefined;
+  declare static registerFormat: (def: WarColorPickerCustomFormat) => void;
+  declare static unregisterFormat: (id: string) => boolean;
+  declare static onFormatRegistered: (
+    cb: (def: WarColorPickerCustomFormat) => void,
+  ) => void;
+  /** Value in the shape chosen by `valueType` (string, object or custom). */
+  declare getValue: () => unknown;
+  declare readonly internalSpace: 'hsv';
+  declare onGamutChange:
+    ((state: { outOfGamut: boolean; distance: number }) => void) | undefined;
   declare cmykConverter: WarColorPickerCmykConverter | undefined;
   declare cmykStringTemplate: string | undefined;
   declare showApproximationNotice: boolean | undefined;
@@ -366,8 +377,8 @@ export class WarColorPicker extends WarElement {
   private parseAny(
     value: WarColorPickerValue,
   ): WarColorPickerColor | undefined {
-    return typeof value === 'string' && features.format
-      ? features.format.parse(value, this.formatOptions)?.color
+    return features.format
+      ? features.format.parseValue(this as unknown as FormatHost, value)
       : parseColor(value);
   }
   private formatAs(format: WarColorPickerFormat): string {

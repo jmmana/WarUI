@@ -41,6 +41,7 @@ export interface DiscFeature {
 }
 /** Registry filled by the optional feature modules; empty features are simply absent. */
 export interface FormatHost extends HTMLElement {
+  formatOptions: WarColorPickerFormatOptions;
   inputFormat: WarColorPickerTextFormat;
   format: WarColorPickerTextFormat;
   formats: WarColorPickerTextFormat[] | undefined;
@@ -49,11 +50,12 @@ export interface FormatHost extends HTMLElement {
   hsvLabel: string;
   alphaOutput: string | undefined;
   showApproximationNotice: boolean | undefined;
-  getColor(): { a: number };
+  getColor(): Required<WarColorPickerColor>;
   event(name: string, detail: unknown): void;
   requestUpdate(): void;
 }
 export interface FormatFeature {
+  parseValue(host: FormatHost, value: unknown): WarColorPickerColor | undefined;
   /** Non-CSS notice and the optional format switcher rendered beside the text input. */
   extras(host: FormatHost): TemplateResult | undefined;
   /** Called after a committed change. */
