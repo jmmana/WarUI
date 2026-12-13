@@ -19,6 +19,13 @@ export interface WarDataViewA11y {
   warnings?: boolean;
   /** 'roving' (default) or 'activedescendant'. */
   focusMode?: 'roving' | 'activedescendant';
+  /** 'built-in' (default), 'off' or a callback replacing the live region. */
+  announcer?:
+    | 'built-in'
+    | 'off'
+    | ((message: string, politeness: 'polite' | 'assertive') => void);
+  /** Ms a load must last before 'Loading results' is announced. Default 500. */
+  announceLoadingDelay?: number;
   /** Wrap from the last item to the first. Default false. */
   keyboardWrap?: boolean | 'row';
   /** 'viewport' jumps a screenful; 'page' switches pages. Default viewport. */

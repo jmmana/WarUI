@@ -614,3 +614,67 @@ describe('WarDataView DATA-A09 selection a11y', () => {
     ).toHaveLength(1);
   });
 });
+
+describe('WarDataView DATA-A09 announcer', () => {
+  const stateChange = (
+    element: WarDataView,
+    previous: string,
+    current: string,
+  ): void => {
+    element.dispatchEvent(
+      new CustomEvent('war-load-state-change', {
+        detail: { previous, current, reason: 'test' },
+      }),
+    );
+  };
+  it('DATA-A09-F10 announces loading only after the delay, then the outcome and errors', async () => {
+    vi.useFakeTimers();
+    const element = await make({
+      layout: 'list',
+      a11y: { label: 'A', warnings: false, announceLoadingDelay: 500 },
+    });
+    const polite = q(element, '[part="announcer-polite"]')!;
+    const alert = q(element, '[part="announcer-assertive"]')!;
+    expect(polite.getAttribute('aria-live')).toBe('polite');
+    expect(alert.getAttribute('role')).toBe('alert');
+    stateChange(element, 'idle', 'loading');
+    vi.advanceTimersByTime(200);
+    expect(polite.textContent).toBe('');
+    stateChange(element, 'loading', 'loaded');
+    vi.advanceTimersByTime(800);
+    expect(polite.textContent).toBe('6 results loaded');
+    stateChange(element, 'loaded', 'refreshing');
+    vi.advanceTimersByTime(600);
+    expect(polite.textContent).toBe('Loading results…');
+    stateChange(element, 'refreshing', 'error');
+    expect(alert.textContent).toBe('Results could not be loaded');
+    expect(q(element, '[part="announcer-polite"]')).toBe(polite);
+    vi.useRealTimers();
+  });
+  it('DATA-A09-F10 supports a custom announcer, re-announces repeats and can be disabled', async () => {
+    const calls: [string, string][] = [];
+    const element = await make({
+      a11y: {
+        label: 'A',
+        warnings: false,
+        announcer: (m: string, p: string) => calls.push([m, p]),
+      },
+    });
+    element.announce('hello');
+    element.announce('alert!', 'assertive');
+    expect(calls).toEqual([
+      ['hello', 'polite'],
+      ['alert!', 'assertive'],
+    ]);
+    const built = await make({ a11y: { label: 'B', warnings: false } });
+    built.announce('same');
+    const first = q(built, '[part="announcer-polite"]')!.textContent;
+    built.announce('same');
+    expect(q(built, '[part="announcer-polite"]')!.textContent).not.toBe(first);
+    const off = await make({
+      a11y: { label: 'C', warnings: false, announcer: 'off' },
+    });
+    off.announce('x');
+    expect(q(off, '[part="announcer-polite"]')!.textContent).toBe('');
+  });
+});

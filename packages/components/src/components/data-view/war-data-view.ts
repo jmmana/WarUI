@@ -4999,6 +4999,7 @@ export class WarDataView extends WarElement {
       F.syncNames?.(this as never);
       F.syncFocus?.(this as never);
       F.syncNav?.(this as never);
+      F.syncAnnouncer?.(this as never);
     }
     if (this.selectionOptions) F.syncSelection?.(this as never);
     if (this.keyboardNavigation?.enabled) F.syncKeyboard?.(this as never);
@@ -5370,6 +5371,12 @@ export class WarDataView extends WarElement {
   }
   getActiveItem(): WarDataViewItem | undefined {
     return F.getActiveItem?.(this as never) as WarDataViewItem | undefined;
+  }
+  announce(
+    message: string,
+    politeness: 'polite' | 'assertive' = 'polite',
+  ): void {
+    F.announce?.(this as never, message, politeness);
   }
   getColumnCount(): number {
     return F.getColumnCount?.(this as never) ?? 1;
