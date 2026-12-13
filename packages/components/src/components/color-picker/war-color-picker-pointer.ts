@@ -324,7 +324,8 @@ function wheel(h: Host, e: WheelEvent): void {
   if (!slider) return;
   if (r.wheelRequiresFocus === true && h.shadowRoot?.activeElement !== slider)
     return;
-  const axis = AXES[String(r.wheelAxis ?? 'vertical')] ?? 0;
+  const axis =
+    AXES[typeof r.wheelAxis === 'string' ? r.wheelAxis : 'vertical'] ?? 0;
   const delta =
     axis === 0
       ? e.deltaY || (e.shiftKey ? e.deltaX : 0)
@@ -465,7 +466,7 @@ function wire(h: Host): void {
     true,
   );
 }
-features.after.push((h) => wire(h as Host));
+features.after.push((h) => wire(h));
 
 for (const name of [
   'pointerTypes',

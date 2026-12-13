@@ -265,7 +265,7 @@ describe('WarColorPicker area A11 pointer interaction', () => {
     el.wheelRequiresFocus = true;
     expect(w(-100).defaultPrevented).toBe(false);
     el.wheelRequiresFocus = false;
-    el.color = { ...sat(el), h: 360 } as never;
+    el.color = { ...sat(el), h: 360 };
     expect(w(-100).defaultPrevented).toBe(false);
   });
   it('F08 supports line mode and horizontal axis', async () => {

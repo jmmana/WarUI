@@ -71,7 +71,7 @@ describe('WarColorPicker area A11 popover positioning', () => {
     const el = await mount({ returnFocus: true });
     const reasons: string[] = [];
     el.addEventListener('openChange', (e) =>
-      reasons.push((e as CustomEvent).detail.reason),
+      reasons.push((e as CustomEvent<{ reason: string }>).detail.reason),
     );
     el.shadowRoot!.querySelector<HTMLElement>('.swatch')!.click();
     await el.updateComplete;
@@ -116,7 +116,7 @@ describe('WarColorPicker area A11 popover positioning', () => {
     document.body.append(tools);
     const reasons: string[] = [];
     el.addEventListener('openChange', (e) =>
-      reasons.push((e as CustomEvent).detail.reason),
+      reasons.push((e as CustomEvent<{ reason: string }>).detail.reason),
     );
     await open(el);
     down(tools);
@@ -274,7 +274,7 @@ describe('WarColorPicker area A11 popover positioning', () => {
     await open(el);
     const decisions: string[] = [];
     el.addEventListener('interactOutside', (e) =>
-      decisions.push((e as CustomEvent).detail.decision),
+      decisions.push((e as CustomEvent<{ decision: string }>).detail.decision),
     );
     down(panel(el));
     document.body.dispatchEvent(

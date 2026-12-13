@@ -290,7 +290,7 @@ function compute(h: H, anchor: HTMLElement, panel: HTMLElement) {
 }
 const PORTAL = 'viewport inline body';
 function portalTarget(h: H): void {
-  const t = h.portalTarget as string;
+  const t: string = h.portalTarget;
   if (!t || PORTAL.split(' ').includes(t) || warned.has(h)) return;
   if (!h.ownerDocument.querySelector(t)) {
     warned.add(h);
@@ -337,7 +337,7 @@ function post(h: H, panel: HTMLElement): void {
   const r = rec(h);
   const anchor = anchorOf(h);
   if (r.zIndex !== undefined)
-    h.style.setProperty('--war-overlay-z-index', String(r.zIndex));
+    h.style.setProperty('--war-overlay-z-index', String(Number(r.zIndex)));
   portalTarget(h);
   if (!anchor) return;
   if (enhanced(h)) {
@@ -415,11 +415,11 @@ function updated(h: H, changed: Map<PropertyKey, unknown>): void {
 }
 function position(h: H): void {
   if (rec(h).autoUpdate === false) return;
-  const raf = h.ownerDocument.defaultView?.requestAnimationFrame;
-  if (!raf) return run(h);
+  const win = h.ownerDocument.defaultView;
+  if (!win?.requestAnimationFrame) return run(h);
   if (pending.has(h)) return;
   pending.add(h);
-  raf.call(h.ownerDocument.defaultView, () => {
+  win.requestAnimationFrame(() => {
     pending.delete(h);
     run(h);
   });
@@ -506,6 +506,7 @@ declare module './war-color-picker.js' {
     autoUpdate: boolean | undefined;
     hideWhenDetached: boolean | undefined;
     closeOnAnchorHidden: boolean | undefined;
+    trapFocus: boolean | undefined;
     updatePosition(): void;
     readonly layerStack: WarColorPicker[];
   }
