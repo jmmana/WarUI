@@ -3473,7 +3473,11 @@ export class WarDateTimePicker extends WarElement {
     try {
       const data = JSON.parse(json) as { tokens?: Record<string, string> };
       for (const [name, value] of Object.entries(data.tokens ?? {})) {
-        if (!THEME_TOKENS.includes(name) || typeof value !== 'string') continue;
+        if (
+          !(THEME_TOKENS as readonly string[]).includes(name) ||
+          typeof value !== 'string'
+        )
+          continue;
         this.style.setProperty(name, value);
         applied.push(name);
       }
@@ -6616,7 +6620,7 @@ export class WarDateTimePicker extends WarElement {
     ];
     const first = items[0];
     const last = items.at(-1);
-    const active = this.renderRoot.activeElement;
+    const active = (this.renderRoot as ShadowRoot).activeElement;
     if (event.shiftKey && (active === first || !popup.contains(active))) {
       event.preventDefault();
       last?.focus();
