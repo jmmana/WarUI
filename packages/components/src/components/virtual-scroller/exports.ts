@@ -194,6 +194,8 @@ export {
   checkWarMigrationSnippets,
   createWarVirtualAdapter,
   warVirtualAdapterPolicy,
+  warDocsPrivacyStatement,
+  findWarExternalAssets,
   type WarApiEntry as WarVirtualScrollerApiEntry,
   type WarBehaviorCheck as WarVirtualScrollerBehaviorCheck,
   type WarBehaviorResult as WarVirtualScrollerBehaviorResult,

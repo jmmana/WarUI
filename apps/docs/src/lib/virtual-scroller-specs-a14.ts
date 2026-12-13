@@ -1,3 +1,4 @@
+import * as docs from '../../../../packages/components/src/components/virtual-scroller/virtual-scroller-docs.js';
 import * as typed from '../../../../packages/components/src/components/virtual-scroller/virtual-scroller-types.js';
 import {
   createScrollerPageObject,
@@ -713,6 +714,73 @@ export const virtualScrollerSpecsA14: VirtualScrollerSpec[] = [
       h.check(
         el.getVisibleRange().end > 0,
         'the same typed list renders in the element',
+      );
+    },
+  ),
+  spec(
+    'VIRT-A14-F14',
+    'Live examples with controls synced to source',
+    'Only non-default props appear, the query string round-trips and the copied code renders the same.',
+    {},
+    async (h) => {
+      const controls = {
+        overscan: 7,
+        itemSize: 48,
+        orientation: 'vertical',
+        estimatedItemSize: null,
+      };
+      const started = performance.now();
+      const minimal = docs.warControlsToSource(controls);
+      h.check(
+        performance.now() - started < 16,
+        'the source regenerates within one frame',
+      );
+      h.check(
+        minimal ===
+          '<war-virtual-scroller overscan="7" item-size="48"></war-virtual-scroller>',
+        `minimal mode emits only the changed props (${minimal})`,
+      );
+      h.check(
+        /orientation="vertical"/u.test(
+          docs.warControlsToSource(controls, 'all'),
+        ),
+        'show all props adds the defaults',
+      );
+      const query = docs.warControlsToQuery(controls);
+      const back = docs.warControlsFromQuery(query);
+      h.check(
+        back.overscan === 7 && back.itemSize === 48 && !('orientation' in back),
+        'the query string carries the state back',
+      );
+      const copied = await docs.copyWarSource(minimal, {
+        writeText: async () => undefined,
+      });
+      const blocked = await docs.copyWarSource(minimal, {
+        writeText: () => Promise.reject(new Error('no')),
+      });
+      h.check(
+        copied.ok &&
+          !blocked.ok &&
+          !(await docs.copyWarSource(minimal, undefined)).ok,
+        'copy reports success and failure',
+      );
+      const host = document.createElement('div');
+      host.innerHTML = minimal;
+      h.s.parentElement?.append(host);
+      const pasted = host.firstElementChild as typeof h.s;
+      pasted.items = nums(1000);
+      pasted.label = 'Pasted';
+      const direct = await make(h, {
+        overscan: 7,
+        itemSize: 48,
+        items: nums(1000),
+      });
+      await pasted.updateComplete;
+      const a = pasted.getVisibleRange();
+      const b = direct.getVisibleRange();
+      h.check(
+        a.start === b.start && a.end === b.end && pasted.overscan === 7,
+        'the pasted code renders the same as the controls',
       );
     },
   ),
