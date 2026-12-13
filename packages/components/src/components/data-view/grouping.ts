@@ -1,6 +1,10 @@
 import { dataViewFeatures, registerDataViewFeatures } from './features.js';
 import type { WarDataViewGroupAggregate } from './groupaggs.js';
 import type {
+  WarDataViewGroupableField,
+  WarDataViewGroupPanelConfig,
+} from './grouppanel.js';
+import type {
   WarDataViewGroupContext,
   WarDataViewTemplateResult,
   WarDataViewGroupSpec,
@@ -78,6 +82,9 @@ export interface WarDataViewGroupOptions {
   ) => WarDataViewTemplateResult;
   /** Extra class for a header, per group. */
   groupHeaderClass?: string | ((group: WarDataViewGroupContext) => string);
+  /** Shows the interactive group-by panel. */
+  groupPanel?: boolean | WarDataViewGroupPanelConfig;
+  groupableFields?: WarDataViewGroupableField[];
   groupSummaryPosition?: 'header' | 'footer' | 'both';
   grandTotal?: boolean;
   groupCountFormat?: (count: number, group: WarDataViewGroupInfo) => string;

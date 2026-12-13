@@ -30,6 +30,7 @@ import type {
 } from './groupstore.js';
 import type { stickyFor, watchPinnedGroup } from './groupsticky.js';
 import type { attachAggregates, grandTotalText } from './groupaggs.js';
+import type { renderGroupPanel } from './grouppanel.js';
 import type { sanitizeDataViewHtml } from './sanitize.js';
 
 /**
@@ -64,6 +65,7 @@ export interface WarDataViewFeatureSet {
   watchPinnedGroup?: typeof watchPinnedGroup;
   attachAggregates?: typeof attachAggregates;
   grandTotalText?: typeof grandTotalText;
+  renderGroupPanel?: typeof renderGroupPanel;
   groupsSignature?: typeof groupsSignature;
 }
 

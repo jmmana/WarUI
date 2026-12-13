@@ -5401,7 +5401,7 @@ export class WarDataView extends WarElement {
       this.state === 'refreshing' ||
       (this.state === 'error' &&
         (this.keepDataOnError || this.errorMode === 'inline'));
-    return html`${this.toolbarTemplate('top')}${this.layoutSwitcherTemplate()}${this.searchTemplate()}${this.presetsTemplate()}${this.facetPanel()}${this.chipsTemplate()}${this.sortTemplate()}${this.slotWrapper('Header', this.slots?.header ?? this.headerTemplate)}
+    return html`${this.toolbarTemplate('top')}${this.layoutSwitcherTemplate()}${this.searchTemplate()}${this.presetsTemplate()}${this.facetPanel()}${F.renderGroupPanel?.(this as never)}${this.chipsTemplate()}${this.sortTemplate()}${this.slotWrapper('Header', this.slots?.header ?? this.headerTemplate)}
       <div
         role="grid"
         aria-label="Data view"

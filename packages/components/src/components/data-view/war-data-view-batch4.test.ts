@@ -691,3 +691,77 @@ describe('WarDataView DATA-A05-F11 null and empty values', () => {
     expect(element.getGroups().map((g) => g.key)).toEqual(['ok', '__null__']);
   });
 });
+
+describe('WarDataView DATA-A05-F12 group-by panel', () => {
+  const fields = [
+    { field: 'a', label: 'Area' },
+    { field: 'b', label: 'Bucket' },
+    { field: 'c' },
+  ];
+  const data = [{ id: 1, a: 'x', b: 'p', c: 'm' }];
+  const panelOf = (element: WarDataView) =>
+    element.shadowRoot!.querySelector('[part="group-panel"]')!;
+  it('DATA-A05-F12 adds, reorders and removes chips and emits groupByChange', async () => {
+    const element = view();
+    const changes = vi.fn();
+    element.addEventListener('war-group-by-change', (e) =>
+      changes((e as CustomEvent).detail),
+    );
+    element.data = data;
+    element.groupOptions = { groupPanel: true, groupableFields: fields };
+    await mount(element);
+    const select = panelOf(element).querySelector('select')!;
+    select.value = 'a';
+    select.dispatchEvent(new Event('change'));
+    await element.updateComplete;
+    select.value = 'b';
+    select.dispatchEvent(new Event('change'));
+    await element.updateComplete;
+    expect(element.groupBy).toEqual(['a', 'b']);
+    expect(changes).toHaveBeenLastCalledWith({
+      groupBy: ['a', 'b'],
+      source: 'panel',
+    });
+    const disabled = [...select.options]
+      .filter((o) => o.disabled)
+      .map((o) => o.value);
+    expect(disabled).toEqual(['a', 'b']);
+    const chip = panelOf(element).querySelector<HTMLElement>(
+      '[part="group-chip"]',
+    )!;
+    chip.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowRight', altKey: true }),
+    );
+    await element.updateComplete;
+    expect(element.groupBy).toEqual(['b', 'a']);
+    const remove = (label: string) =>
+      panelOf(element).querySelector<HTMLButtonElement>(
+        `[aria-label="${label}"]`,
+      )!;
+    remove('Remove Bucket').click();
+    await element.updateComplete;
+    expect(element.groupBy).toEqual(['a']);
+    remove('Remove Area').click();
+    await element.updateComplete;
+    expect(element.groupBy).toBeUndefined();
+    expect(element.getGroups()).toEqual([]);
+  });
+  it('DATA-A05-F12 reflects programmatic changes and honours the field allow-list', async () => {
+    const element = view();
+    element.data = data;
+    element.groupOptions = {
+      groupPanel: { fields: ['a', 'c'] },
+      groupableFields: fields,
+    };
+    await mount(element);
+    const values = [...panelOf(element).querySelectorAll('option')].map(
+      (o) => o.value,
+    );
+    expect(values).toEqual(['', 'a', 'c']);
+    element.groupBy = ['c'];
+    await element.updateComplete;
+    expect(
+      panelOf(element).querySelectorAll('[part="group-chip"]'),
+    ).toHaveLength(1);
+  });
+});

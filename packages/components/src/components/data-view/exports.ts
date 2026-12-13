@@ -172,3 +172,9 @@ export type {
   WarDataViewAggregatesChange,
   WarDataViewGroupAggregate,
 } from './groupaggs.js';
+import './grouppanel.js';
+export type {
+  WarDataViewGroupByChange,
+  WarDataViewGroupableField,
+  WarDataViewGroupPanelConfig,
+} from './grouppanel.js';
