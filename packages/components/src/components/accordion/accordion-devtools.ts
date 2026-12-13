@@ -534,16 +534,17 @@ export interface WarAccordionAxeEngine {
   }>;
 }
 
-const accessibleName = (trigger: HTMLElement): string =>
-  (
-    trigger.getAttribute('aria-label') ||
-    [...trigger.querySelectorAll('*')]
-      .filter((node) => node.getAttribute('aria-hidden') !== 'true')
-      .map((node) => node.textContent)
-      .join(' ') ||
-    trigger.textContent ||
-    ''
-  ).trim();
+const accessibleName = (trigger: HTMLElement): string => {
+  const label = trigger.getAttribute('aria-label');
+  if (label) return label.trim();
+  const walk = (node: Node): string =>
+    node.nodeType === 3
+      ? (node.textContent ?? '')
+      : node instanceof Element && node.getAttribute('aria-hidden') === 'true'
+        ? ''
+        : [...node.childNodes].map(walk).join(' ');
+  return walk(trigger).replace(/\s+/g, ' ').trim();
+};
 
 /** Built-in structural audit of trigger roles, aria-expanded, aria-controls, region labels and headings. */
 export function auditAccordionAccessibility(
@@ -582,7 +583,7 @@ export function auditAccordionAccessibility(
     }
     if (panel && panel.getAttribute('role') === 'region' && !panel.hasAttribute('aria-labelledby') && !panel.hasAttribute('aria-label'))
       add('aria-region-name', 'serious', `${label}: region needs a name`);
-    for (const decorative of root.querySelectorAll('[part=indicator]'))
+    for (const decorative of root.querySelectorAll('.indicator'))
       if (decorative.getAttribute('aria-hidden') !== 'true' && trigger.contains(decorative))
         add('aria-hidden-icon', 'moderate', `${label}: decorative icon is exposed`);
   }
@@ -612,3 +613,81 @@ export async function runAxe(
 /** True when any serious or critical violation is present, which fails CI. */
 export const hasBlockingAxeViolation = (report: WarAccordionAxeReport): boolean =>
   report.violations.some((v) => v.impact === 'serious' || v.impact === 'critical');
+
+export interface WarAccordionAxNode {
+  role: string;
+  name: string;
+  level?: number;
+  expanded?: boolean;
+  disabled?: boolean;
+  controls?: string;
+  children: WarAccordionAxNode[];
+}
+
+/** Role, name and state tree; hidden panels and decorative icons are excluded. */
+export function getAccessibilityTree(accordion: WarAccordion): WarAccordionAxNode {
+  const children: WarAccordionAxNode[] = [];
+  for (const item of accordion.getItems()) {
+    const root = item.shadowRoot;
+    const trigger = root?.querySelector<HTMLElement>('[part=trigger]');
+    if (!root || !trigger) continue;
+    const heading = root.querySelector<HTMLElement>('[role=heading]');
+    const name = accessibleName(trigger);
+    const controls = trigger.getAttribute('aria-controls') ?? undefined;
+    const button: WarAccordionAxNode = {
+      role: 'button',
+      name,
+      expanded: trigger.getAttribute('aria-expanded') === 'true',
+      disabled: trigger.getAttribute('aria-disabled') === 'true' || undefined,
+      controls: controls ? 'region' : undefined,
+      children: [],
+    };
+    const node: WarAccordionAxNode = {
+      role: 'heading',
+      name,
+      level: Number(heading?.getAttribute('aria-level') ?? 0) || undefined,
+      children: [button],
+    };
+    children.push(node);
+    const panel = root.querySelector<HTMLElement>('.panel');
+    if (panel && item.expanded && !panel.hidden)
+      children.push({ role: 'region', name, children: [] });
+  }
+  return { role: 'group', name: accordion.getAttribute('aria-label') ?? '', children };
+}
+
+/** Deterministic text form: one indented line per node, flags in fixed order. */
+export function serializeAccessibilityTree(node: WarAccordionAxNode, depth = 0): string {
+  const flags = [
+    node.level !== undefined ? `level=${node.level}` : '',
+    node.expanded !== undefined ? `expanded=${node.expanded}` : '',
+    node.disabled ? 'disabled' : '',
+    node.controls ? `controls=${node.controls}` : '',
+  ].filter(Boolean);
+  const line = `${'  '.repeat(depth)}${node.role} "${node.name}"${flags.length ? ` [${flags.join(' ')}]` : ''}`;
+  return [line, ...node.children.map((child) => serializeAccessibilityTree(child, depth + 1))].join('\n');
+}
+
+export interface WarAccordionSnapshotMatch {
+  pass: boolean;
+  actual: string;
+  /** Lines prefixed with - (expected) and + (actual); empty when equal. */
+  diff: string[];
+}
+
+export function toMatchAccessibilitySnapshot(
+  accordion: WarAccordion,
+  snapshot: string,
+): WarAccordionSnapshotMatch {
+  const actual = serializeAccessibilityTree(getAccessibilityTree(accordion));
+  if (actual === snapshot.trim()) return { pass: true, actual, diff: [] };
+  const a = actual.split('\n');
+  const e = snapshot.trim().split('\n');
+  const diff: string[] = [];
+  for (let i = 0; i < Math.max(a.length, e.length); i += 1)
+    if (a[i] !== e[i]) {
+      if (e[i] !== undefined) diff.push(`- ${e[i]}`);
+      if (a[i] !== undefined) diff.push(`+ ${a[i]}`);
+    }
+  return { pass: false, actual, diff };
+}

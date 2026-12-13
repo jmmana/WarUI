@@ -140,3 +140,20 @@ it('ACCO-A12-F13 axe audit passes for valid states and flags broken configuratio
   const merged = await d.runAxe(await mount(), engine);
   expect(merged.violations.at(-1)).toMatchObject({ source: 'content', target: 'war-accordion-list' });
 });
+
+it('ACCO-A12-F14 accessibility tree is deterministic, excludes hidden panels and icons, and diffs semantic regressions', async () => {
+  const d = await import('./accordion-devtools.js');
+  const el = await mount({ defaultValue: 'billing' });
+  const text = d.serializeAccessibilityTree(d.getAccessibilityTree(el));
+  expect(text).toBe(d.serializeAccessibilityTree(d.getAccessibilityTree(el)));
+  expect(text).toContain('button "billing" [expanded=true controls=region]');
+  expect(text).toContain('button "intro" [expanded=false controls=region]');
+  expect(text.match(/region/g)!.length).toBe(4);
+  expect(d.toMatchAccessibilitySnapshot(el, text).pass).toBe(true);
+  const icon = el.getItems()[0]!.shadowRoot!.querySelector('.indicator')!;
+  icon.removeAttribute('aria-hidden');
+  icon.textContent = 'chevron-down';
+  const broken = d.toMatchAccessibilitySnapshot(el, text);
+  expect(broken.pass).toBe(false);
+  expect(broken.diff.some((line) => line.startsWith('+') && line.includes('chevron-down'))).toBe(true);
+});
