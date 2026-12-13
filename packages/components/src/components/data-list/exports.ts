@@ -24,6 +24,9 @@ export type {
   WarDataListClientSort,
   WarDataListClientFilter,
   WarDataListMutation,
+  WarDataListPreserveState,
+  WarDataListScrollAnchor,
+  WarDataListStateRestore,
   WarDataListMutationResult,
 } from './types.js';
 export {

@@ -16,6 +16,9 @@ import type {
   WarDataListKey,
   WarDataListLoadMode,
   WarDataListMutation,
+  WarDataListPreserveState,
+  WarDataListScrollAnchor,
+  WarDataListStateRestore,
   WarDataListMutationResult,
   WarDataListMode,
   WarDataListPatch,
@@ -37,6 +40,16 @@ interface Row {
   content?: WarDataListTemplateResult | string;
   checksum?: string;
 }
+interface ViewSnapshot {
+  scrollTop: number;
+  anchorKey?: WarDataListKey;
+  anchorOffset: number;
+  focusKey?: WarDataListKey;
+  focusIndex: number;
+  selected: WarDataListKey[];
+  preserve: WarDataListPreserveState;
+}
+
 interface RequestRun {
   source: WarDataListSource | WarDataListProvider;
   provider: boolean;
@@ -94,6 +107,8 @@ export class WarDataList extends WarElement {
     clientFilter: { attribute: false },
     virtualize: { type: Boolean },
     cache: { attribute: false },
+    preserveState: { attribute: false },
+    scrollAnchor: { attribute: 'scroll-anchor' },
     pendingTemplate: { attribute: false },
     viewportStart: { type: Number },
     viewportCount: { type: Number },
@@ -221,6 +236,11 @@ export class WarDataList extends WarElement {
   private modeSettled = false;
   declare virtualize: boolean;
   declare cache?: WarDataListCacheOptions;
+  declare preserveState: WarDataListPreserveState;
+  declare scrollAnchor: WarDataListScrollAnchor;
+  private snapshot?: ViewSnapshot;
+  private lastUserScroll = -Infinity;
+  private restoring = false;
   declare pendingTemplate?: WarDataListTemplateResult | string;
   /** Keys with an optimistic mutation still in flight. */
   readonly pendingKeys = new Set<WarDataListKey>();
@@ -259,6 +279,8 @@ export class WarDataList extends WarElement {
     this.mode = 'server';
     this.autoThreshold = 1000;
     this.virtualize = false;
+    this.preserveState = { scroll: true, focus: true, selection: true };
+    this.scrollAnchor = 'key';
     this.viewportStart = 0;
     this.viewportCount = 30;
   }
@@ -389,10 +411,122 @@ export class WarDataList extends WarElement {
       (item, index) => this.getKey(item, index) === key,
     );
   }
-  refresh(): void {
-    this.forceAll = true;
-    this.dirty = true;
-    this.requestUpdate();
+  /**
+   * Re-runs the data source and restores scroll, focus and selection by key.
+   * Without a source it only re-renders every row. A refresh during active
+   * user scrolling waits until scrolling is idle.
+   */
+  refresh(options?: { preserve?: WarDataListPreserveState }): void {
+    const hasSource = !!(
+      this.dataProvider ??
+      this.dataSource ??
+      this.sourceFromItems
+    );
+    if (!hasSource) {
+      this.forceAll = true;
+      this.dirty = true;
+      this.requestUpdate();
+      return;
+    }
+    const idle = 150 - (Date.now() - this.lastUserScroll);
+    if (idle > 0) {
+      setTimeout(() => this.refresh(options), idle);
+      return;
+    }
+    this.captureState(options?.preserve);
+    this.load();
+  }
+  /** Clears the cache, then refreshes. */
+  reload(): void {
+    this.cacheStore?.invalidate();
+    this.refresh();
+  }
+  private listElement(): HTMLElement | null {
+    return this.shadowRoot?.querySelector<HTMLElement>('[role="list"]') ?? null;
+  }
+  private captureState(override?: WarDataListPreserveState): void {
+    const preserve = { ...this.preserveState, ...override };
+    const list = this.listElement();
+    const snapshot: ViewSnapshot = {
+      scrollTop: list?.scrollTop ?? 0,
+      anchorOffset: 0,
+      focusKey:
+        this.shadowRoot?.activeElement?.getAttribute('role') === 'listitem'
+          ? this.focusedKey
+          : undefined,
+      focusIndex: this.rows.findIndex((row) => row.key === this.focusedKey),
+      selected: [...this.selectedKeys],
+      preserve,
+    };
+    if (list && this.scrollAnchor === 'key') {
+      for (const element of list.querySelectorAll<HTMLElement>(
+        '[role="listitem"]',
+      )) {
+        if (element.offsetTop + element.offsetHeight > list.scrollTop) {
+          const row = this.rows[Number(element.dataset.index)];
+          snapshot.anchorKey = row?.key;
+          snapshot.anchorOffset = element.offsetTop - list.scrollTop;
+          break;
+        }
+      }
+    }
+    this.snapshot = snapshot;
+  }
+  private applySnapshot(): void {
+    const snapshot = this.snapshot;
+    if (!snapshot) return;
+    this.snapshot = undefined;
+    const present = new Set(this.rows.map((row) => row.key));
+    const detail: WarDataListStateRestore = {
+      restoredKeys: [],
+      droppedKeys: [],
+      focusMoved: false,
+    };
+    if (snapshot.preserve.selection !== false) {
+      detail.restoredKeys = snapshot.selected.filter((key) => present.has(key));
+      detail.droppedKeys = snapshot.selected.filter((key) => !present.has(key));
+      this.selectedKeys = detail.restoredKeys;
+    }
+    const list = this.listElement();
+    if (list && snapshot.preserve.scroll !== false) {
+      this.restoring = true;
+      const anchor =
+        snapshot.anchorKey === undefined
+          ? undefined
+          : this.rows.findIndex((row) => row.key === snapshot.anchorKey);
+      const element =
+        anchor !== undefined && anchor >= 0
+          ? list.querySelector<HTMLElement>(`[data-index="${anchor}"]`)
+          : null;
+      list.scrollTop = element
+        ? element.offsetTop - snapshot.anchorOffset
+        : snapshot.scrollTop;
+      detail.scrollTop = list.scrollTop;
+      setTimeout(() => {
+        this.restoring = false;
+      }, 0);
+    }
+    if (snapshot.preserve.focus !== false && snapshot.focusKey !== undefined) {
+      let index = this.rows.findIndex((row) => row.key === snapshot.focusKey);
+      if (index < 0 && this.rows.length) {
+        index = Math.max(
+          0,
+          Math.min(this.rows.length - 1, snapshot.focusIndex),
+        );
+        detail.focusMoved = true;
+        this.announcement =
+          'The focused item was removed, focus moved to a neighbour';
+        this.announcementAt = Date.now();
+      }
+      if (index >= 0) {
+        detail.focusKey = this.rows[index].key;
+        this.focusedKey = detail.focusKey;
+        this.shadowRoot
+          ?.querySelector<HTMLElement>(`[data-index="${index}"]`)
+          ?.focus({ preventScroll: true });
+      }
+    }
+    this.event('stateRestore', detail);
   }
   refreshItem(key: WarDataListKey): void {
     this.forced.add(key);
@@ -455,6 +589,13 @@ export class WarDataList extends WarElement {
       (this.dataProvider && query && !localQuery)
     ) {
       if (changes.has('dataProvider')) this.modeSettled = false;
+      if (
+        this.hasSnapshot &&
+        this.hasUpdated &&
+        !this.snapshot &&
+        (changes.has('dataSource') || changes.has('dataProvider'))
+      )
+        this.captureState();
       this.load();
     }
     if (
@@ -618,6 +759,8 @@ export class WarDataList extends WarElement {
     );
   }
   protected override updated(): void {
+    if (this.snapshot && this.dataState === 'ready' && this.runs.size === 0)
+      this.applySnapshot();
     if (
       this.loadMode === 'scroll' &&
       this.dataState === 'ready' &&
@@ -751,9 +894,7 @@ export class WarDataList extends WarElement {
           : nothing
       }
       ${this.revalidating ? html`<span class="revalidating" role="status" aria-label="Refreshing in background"></span>` : nothing}
-      <span class="sr-only" aria-live="polite"
-        >${this.announcement}</span
-      >`;
+      <span class="sr-only" aria-live="polite">${this.announcement}</span>`;
   }
 
   private state(state: WarDataListState): void {
@@ -1110,6 +1251,7 @@ export class WarDataList extends WarElement {
     this.load(true);
   }
   private onListScroll(event: Event): void {
+    if (!this.restoring) this.lastUserScroll = Date.now();
     if (this.loadMode !== 'scroll') return;
     const list = event.currentTarget as HTMLElement;
     const row = list.querySelector<HTMLElement>('[role="listitem"]');

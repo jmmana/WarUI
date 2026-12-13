@@ -105,3 +105,16 @@ export interface WarDataListMutationResult {
   key: WarDataListKey;
   error?: unknown;
 }
+export interface WarDataListPreserveState {
+  scroll?: boolean;
+  focus?: boolean;
+  selection?: boolean;
+}
+export type WarDataListScrollAnchor = 'key' | 'offset';
+export interface WarDataListStateRestore {
+  restoredKeys: WarDataListKey[];
+  droppedKeys: WarDataListKey[];
+  focusKey?: WarDataListKey;
+  focusMoved: boolean;
+  scrollTop?: number;
+}

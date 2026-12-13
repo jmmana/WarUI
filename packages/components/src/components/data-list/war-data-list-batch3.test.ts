@@ -215,3 +215,77 @@ describe('WarDataList DATA-A01-F19 optimistic updates', () => {
     expect(names(list)).toEqual(['two-step', 'two']);
   });
 });
+
+describe('WarDataList DATA-A01-F20 state-preserving refresh', () => {
+  const tickets = (ids: number[]) => ids.map((id) => ({ id, name: `T${id}` }));
+
+  it('restores selection by key on source swap and reports dropped keys', async () => {
+    const list = create();
+    list.dataProvider = () => ({ items: tickets([1, 2, 3]) });
+    await settle(list);
+    list.selectedKeys = [2, 3];
+    const details: { restoredKeys: number[]; droppedKeys: number[] }[] = [];
+    list.addEventListener('stateRestore', (e) =>
+      details.push((e as CustomEvent).detail),
+    );
+    list.dataProvider = () => ({ items: tickets([3, 4]) });
+    await settle(list);
+    expect(list.selectedKeys).toEqual([3]);
+    expect(details).toHaveLength(1);
+    expect(details[0].restoredKeys).toEqual([3]);
+    expect(details[0].droppedKeys).toEqual([2]);
+  });
+
+  it('keeps the anchored row at the same offset and honours preserve.scroll', async () => {
+    vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(
+      function (this: HTMLElement) {
+        return Number(this.dataset.index ?? 0) * 10;
+      },
+    );
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(10);
+    let ids = [1, 2, 3, 4, 5, 6];
+    const list = create();
+    list.dataProvider = () => ({ items: tickets(ids) });
+    await settle(list);
+    const view = list.shadowRoot!.querySelector<HTMLElement>('[role="list"]')!;
+    view.scrollTop = 32; // row 4 (index 3) partly visible, offset -2
+    ids = [90, 91, ...ids]; // two inserted above
+    list.refresh();
+    await settle(list);
+    expect(view.scrollTop).toBe(52);
+    view.scrollTop = 32;
+    list.refresh({ preserve: { scroll: false } });
+    await settle(list);
+    expect(view.scrollTop).toBe(32);
+  });
+
+  it('moves focus to the nearest neighbour when the focused item is gone', async () => {
+    let ids = [1, 2, 3];
+    const list = create();
+    list.dataProvider = () => ({ items: tickets(ids) });
+    await settle(list);
+    const row =
+      list.shadowRoot!.querySelectorAll<HTMLElement>('[role="listitem"]')[1];
+    row.focus();
+    ids = [1, 3];
+    list.refresh();
+    await settle(list);
+    expect(list.shadowRoot!.activeElement?.getAttribute('data-index')).toBe(
+      '1',
+    );
+  });
+
+  it('reload clears the cache while refresh may serve it', async () => {
+    const provider = vi.fn(() => Promise.resolve({ items: tickets([1]) }));
+    const list = create();
+    list.cache = { ttl: 100000 };
+    list.dataProvider = provider;
+    await settle(list);
+    list.refresh();
+    await settle(list);
+    expect(provider).toHaveBeenCalledTimes(1);
+    list.reload();
+    await settle(list);
+    expect(provider).toHaveBeenCalledTimes(2);
+  });
+});
