@@ -422,4 +422,20 @@ describe('WarMonthYearPicker A04 — Panel Views and Drill Navigation', () => {
     await el.updateComplete;
     expect(pickerCells(el)[4]?.getAttribute('tabindex')).toBe('0');
   });
+
+  it('MONT-A04-F18 Keyboard Drill Navigation', async () => {
+    const el = await makeView({ viewYear: 2025 });
+    // Ctrl+ArrowUp drills up to year view
+    await pressGridKey(el, 'ArrowUp', { ctrlKey: true });
+    expect(el.getView()).toBe('year');
+
+    // Ctrl+ArrowDown drills down into focused year cell
+    await pressGridKey(el, 'ArrowDown', { ctrlKey: true });
+    expect(el.getView()).toBe('month');
+
+    // Escape closes without changing value
+    await pressGridKey(el, 'Escape');
+    expect(el.open).toBe(false);
+    expect(el.getValue()).toBeNull();
+  });
 });
