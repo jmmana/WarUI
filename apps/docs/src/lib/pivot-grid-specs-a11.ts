@@ -366,4 +366,14 @@ export const pivotSpecsA11: Record<string, PivotSpec> = {
       state: (el: any) => String((window as any).__r ?? '') + ' ' + JSON.stringify(Object.keys(el.getShortcuts())),
     },
   ],
+  'PIVO-A11-F18': [
+    'Accessible Drill-Through Detail View',
+    'Drill-through opens a modal dialog named with the cell context, measure and record count; Escape closes it and returns focus to the originating cell. The panel variant is a complementary region that does not trap focus.',
+    {
+      props: { rows: ['region'], columns: ['category'], values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }], drillThroughOptions: { enabled: true, display: 'dialog' }, a11y: { ariaLabel: 'Sales pivot' } },
+      actions: { 'Open dialog': (el: any) => el.drillThrough({ area: 'data', rowPath: ['North'], colPath: [], measure: 'revenue', kind: 'value' }), 'Panel mode': (el: any) => { el.drillThroughOptions = { enabled: true, display: 'panel' }; }, 'Dialog mode': (el: any) => { el.drillThroughOptions = { enabled: true, display: 'dialog' }; } },
+      events: ['war-drill-through-closed'],
+      state: (el: any) => el.shadowRoot.querySelector('.drill')?.getAttribute('role') ?? 'closed',
+    },
+  ],
 };
