@@ -358,4 +358,54 @@ describe('WarColorPicker area A01 layout modes', () => {
     e.axisLockModifier = 'none';
     expect(getComputedStyle(box).touchAction).toBeDefined();
   });
+  it('COLO-A01-F20 sizes fluidly and emits one resize event per frame', async () => {
+    const callbacks: (() => void)[] = [];
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(cb: () => void) {
+          callbacks.push(cb);
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
+      frames.push(cb);
+      return frames.length;
+    });
+    const e = await mount({
+      responsive: true,
+      aspectRatio: '4:3',
+      minSize: 150,
+      maxSize: 400,
+    });
+    const css = e.shadowRoot!.querySelector('style')!.textContent!;
+    expect(css).toContain('min-width: 150px');
+    expect(css).toContain('max-width: 400px');
+    expect(css).toContain('aspect-ratio: 1.3333');
+    const seen = vi.fn();
+    e.addEventListener('pickerResize', seen);
+    let width = 300;
+    vi.spyOn(e, 'getBoundingClientRect').mockImplementation(
+      () => ({ width, height: 200 }) as DOMRect,
+    );
+    callbacks.forEach((cb) => cb());
+    callbacks.forEach((cb) => cb());
+    expect(frames).toHaveLength(1);
+    window.requestAnimationFrame = window.requestAnimationFrame;
+    frames.shift()!(0);
+    expect(seen).toHaveBeenCalledTimes(1);
+    width = 150;
+    callbacks.forEach((cb) => cb());
+    frames.shift()!(0);
+    await e.updateComplete;
+    expect(seen).toHaveBeenCalledTimes(2);
+    expect(
+      e.shadowRoot!.querySelector('.panel')!.getAttribute('data-density'),
+    ).toBe('compact');
+    expect(surface(e).getAttribute('aria-valuenow')).toBe('60');
+    vi.unstubAllGlobals();
+  });
 });

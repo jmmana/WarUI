@@ -69,6 +69,7 @@ let nextId = 0;
  * @fires valueChange - Committed color ({value, format}).
  * @fires openChange - Open request ({open, reason}).
  * @fires draftChange - Uncommitted color in confirm mode ({value, format}).
+ * @fires pickerResize - Responsive size change, at most once per frame ({width, height, density}).
  * @fires invalidInput - Rejected text ({value}).
  */
 export class WarColorPicker extends WarElement {
@@ -109,6 +110,10 @@ export class WarColorPicker extends WarElement {
     keyboardStep: { type: Number, attribute: 'keyboard-step' },
     largeStep: { type: Number, attribute: 'large-step' },
     axisLockModifier: { attribute: 'axis-lock-modifier' },
+    responsive: { type: Boolean, reflect: true },
+    minSize: { type: Number, attribute: 'min-size' },
+    maxSize: { type: Number, attribute: 'max-size' },
+    aspectRatio: { attribute: 'aspect-ratio' },
     placement: {},
     offset: { type: Number },
     flip: { type: Boolean },
@@ -154,6 +159,14 @@ export class WarColorPicker extends WarElement {
   declare keyboardStep: number;
   declare largeStep: number;
   declare axisLockModifier: WarColorPickerAxisLockModifier;
+  declare responsive: boolean;
+  declare minSize: number;
+  declare maxSize: number;
+  declare aspectRatio: string;
+  private density: 'default' | 'compact' = 'default';
+  private resizeObserver: ResizeObserver | undefined;
+  private resizeFrame = 0;
+  private lastSize = '';
   declare placement: WarColorPickerPlacement;
   declare offset: number;
   declare flip: boolean;
@@ -219,6 +232,10 @@ export class WarColorPicker extends WarElement {
     this.keyboardStep = 1;
     this.largeStep = 10;
     this.axisLockModifier = 'Shift';
+    this.responsive = false;
+    this.minSize = 120;
+    this.maxSize = 0;
+    this.aspectRatio = '3:2';
     this.placement = 'bottom-start';
     this.offset = 0;
     this.flip = true;
@@ -228,6 +245,41 @@ export class WarColorPicker extends WarElement {
     this.dismissOnSwipe = true;
     this.applyLabel = 'Apply';
     this.cancelLabel = 'Cancel';
+  }
+  private get ratio(): number {
+    const [w, h] = this.aspectRatio.split(':').map(Number);
+    return w && h && w > 0 && h > 0 ? w / h : 1.5;
+  }
+  private watchSize(): void {
+    if (!this.responsive || typeof ResizeObserver === 'undefined') {
+      this.resizeObserver?.disconnect();
+      this.resizeObserver = undefined;
+      return;
+    }
+    if (this.resizeObserver) return;
+    this.resizeObserver = new ResizeObserver(() => {
+      if (this.resizeFrame) return;
+      this.resizeFrame = (this.ownerDocument.defaultView ?? window).requestAnimationFrame(
+        () => {
+          this.resizeFrame = 0;
+          const rect = this.getBoundingClientRect();
+          const density = rect.width > 0 && rect.width < 200 ? 'compact' : 'default';
+          const key = `${Math.round(rect.width)}x${Math.round(rect.height)}`;
+          if (density !== this.density) {
+            this.density = density;
+            this.requestUpdate();
+          }
+          if (key === this.lastSize) return;
+          this.lastSize = key;
+          this.event('pickerResize', {
+            width: rect.width,
+            height: rect.height,
+            density,
+          });
+        },
+      );
+    });
+    this.resizeObserver.observe(this);
   }
   private get modalLike(): boolean {
     return this.displayMode === 'modal' || this.displayMode === 'bottom-sheet';
@@ -374,6 +426,7 @@ export class WarColorPicker extends WarElement {
   }
   protected override updated(changed: PropertyValues<this>): void {
     this.paint();
+    this.watchSize();
     this.syncInert();
     this.syncInput();
     this.wireCustomTrigger();
@@ -433,6 +486,8 @@ export class WarColorPicker extends WarElement {
     this.ownerDocument.removeEventListener('pointercancel', this.cancel);
     this.observer?.disconnect();
     this.cancelGesture();
+    this.resizeObserver?.disconnect();
+    this.resizeObserver = undefined;
     this.syncInertOff();
     super.disconnectedCallback();
   }
@@ -1251,6 +1306,12 @@ export class WarColorPicker extends WarElement {
           left: ${this.discThumbs.tri.x}%;
           top: ${this.discThumbs.tri.y}%;
         }
+${
+          this.responsive
+            ? `.panel { width: 100%; min-width: ${Math.max(0, this.minSize)}px; ${this.maxSize > 0 ? `max-width: ${this.maxSize}px;` : ''} box-sizing: border-box; }`
+            : ''
+        }
+        .area { aspect-ratio: ${this.ratio}; }
         .slider.value .thumb {
           left: ${this.color.v}%;
         }
@@ -1284,6 +1345,7 @@ export class WarColorPicker extends WarElement {
         this.displayMode === 'inline' || this.isOpen
           ? html`${this.modalLike ? html`<div class="backdrop" data-backdrop></div>` : nothing}<div
               id=${this.panelId}
+              data-density=${this.density}
               class=${this.displayMode === 'inline'
                 ? 'panel'
                 : `panel overlay ${this.displayMode}`}

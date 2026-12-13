@@ -4,6 +4,13 @@ export const pickerStyles = css`
     display: inline-block;
     max-width: 100%;
   }
+  :host([responsive]) {
+    display: block;
+  }
+  .panel[data-density='compact'] {
+    --war-color-picker-gap: 8px;
+    --war-color-picker-slider: 16px;
+  }
   .panel {
     background: var(--war-color-surface);
     border: 1px solid var(--war-color-border);
