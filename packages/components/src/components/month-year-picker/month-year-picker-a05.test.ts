@@ -709,4 +709,38 @@ describe('WarMonthYearPicker A05 — Navigation Controls', () => {
     await el.updateComplete;
     expect(el.viewYear).toBe(2028);
   });
+
+  it('MONT-A05-F24 Linked or independent panels in range mode', async () => {
+    const el = await makeNav({
+      selectionMode: 'range',
+      panels: 2,
+      linkedPanels: false,
+      viewYear: 2025,
+    });
+    const navEvents: Array<{ panelIndex?: number; viewYear?: number }> = [];
+    el.addEventListener('war-navigate', (e) => {
+      navEvents.push(
+        (e as unknown as CustomEvent<{ panelIndex?: number; viewYear?: number }>).detail,
+      );
+    });
+
+    // Advance right panel independently from 2026 to 2027
+    el.shadowRoot
+      ?.querySelector<HTMLButtonElement>('[data-panel-nav="1"][data-nav="next"]')
+      ?.click();
+    await el.updateComplete;
+    expect(navEvents[0]?.panelIndex).toBe(1);
+    const titles = Array.from(
+      el.shadowRoot?.querySelectorAll('.myp-header-title') ?? [],
+    ).map((n) => n.textContent?.trim());
+    expect(titles).toEqual(['2025', '2027']);
+
+    // Turning linkedPanels back on realigns right panel to left + 1 (2026)
+    el.linkedPanels = true;
+    await el.updateComplete;
+    const relinkedTitles = Array.from(
+      el.shadowRoot?.querySelectorAll('.myp-header-title') ?? [],
+    ).map((n) => n.textContent?.trim());
+    expect(relinkedTitles).toEqual(['2025', '2026']);
+  });
 });

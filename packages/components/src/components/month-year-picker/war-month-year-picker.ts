@@ -1042,7 +1042,7 @@ export class WarMonthYearPicker extends WarKitElement {
       if (this.animationDuration !== undefined) {
         this.transitionDuration = this.animationDuration;
       }
-      if (changed.has('linkedPanels') && !changed.has('panelNavigation') && !this.linkedPanels) {
+      if (!this.linkedPanels && this.panelNavigation === 'linked') {
         this.panelNavigation = 'independent';
       }
       if (viewRank(this.topmostView) < viewRank(this.deepestView)) {
@@ -4199,24 +4199,49 @@ export class WarMonthYearPicker extends WarKitElement {
     }
 
     // Month granularity
+    const navDir: WarMonthYearPickerNavDirection = delta >= 0 ? 'next' : 'prev';
     if (this.panelNavigation === 'linked' || this.panels === 1) {
       const nextLeft = this.viewYear + delta;
       if (!this._canNavigateToYear(nextLeft)) return;
       this.viewYear = nextLeft;
       this._rightPanelYear = nextLeft + 1;
       this._emit('war-panel-view-change', { panelIndex, period: nextLeft });
+      this._emit('war-navigate', {
+        panelIndex,
+        direction: navDir,
+        kind: 'step',
+        view: this._internalView,
+        viewYear: nextLeft,
+        viewDate: mypFormatYearMonth(nextLeft, 1),
+      });
     } else if (panelIndex === 0) {
       const nextLeft = this.viewYear + delta;
       if (nextLeft >= this._rightPanelYear) return;
       if (!this._canNavigateToYear(nextLeft)) return;
       this.viewYear = nextLeft;
       this._emit('war-panel-view-change', { panelIndex: 0, period: nextLeft });
+      this._emit('war-navigate', {
+        panelIndex: 0,
+        direction: navDir,
+        kind: 'step',
+        view: this._internalView,
+        viewYear: nextLeft,
+        viewDate: mypFormatYearMonth(nextLeft, 1),
+      });
     } else {
       const nextRight = this._rightPanelYear + delta;
       if (nextRight <= this.viewYear) return;
       if (!this._canNavigateToYear(nextRight)) return;
       this._rightPanelYear = nextRight;
       this._emit('war-panel-view-change', { panelIndex: 1, period: nextRight });
+      this._emit('war-navigate', {
+        panelIndex: 1,
+        direction: navDir,
+        kind: 'step',
+        view: this._internalView,
+        viewYear: nextRight,
+        viewDate: mypFormatYearMonth(nextRight, 1),
+      });
     }
   }
 
