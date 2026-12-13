@@ -1,5 +1,8 @@
 export { WarMultiSelect } from './war-multi-select.js';
-export type { MultiSelectOptionContext } from './war-multi-select.js';
+export type {
+  MultiSelectGroupHeaderContext,
+  MultiSelectOptionContext,
+} from './war-multi-select.js';
 export * from './ms-i18n.js';
 export * from './ms-fit.js';
 export * from './ms-bulk.js';

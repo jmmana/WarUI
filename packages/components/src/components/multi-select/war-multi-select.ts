@@ -144,6 +144,16 @@ import { WarElement } from '../../base/war-element.js';
 
 let nextId = 0;
 
+/** State handed to a group header template. */
+export interface MultiSelectGroupHeaderContext {
+  key: string;
+  label: string;
+  count: number;
+  total: number;
+  selected: number;
+  collapsed: boolean;
+}
+
 /** State handed to an option template. */
 export interface MultiSelectOptionContext {
   option: unknown;
@@ -317,6 +327,8 @@ export class WarMultiSelect extends WarElement {
     selectedSort: { attribute: false },
     optionTemplate: { attribute: false },
     optionClass: { attribute: false },
+    groupHeaderTemplate: { attribute: false },
+    groupHeaderClass: { attribute: false },
     failedAvatars: { state: true },
     openOn: { attribute: false },
     applyMode: { reflect: true, attribute: 'apply-mode' },
@@ -1180,6 +1192,11 @@ export class WarMultiSelect extends WarElement {
   /** Replaces the row content; the element keeps role, state and indicator. */
   declare optionTemplate:
     ((ctx: MultiSelectOptionContext) => unknown) | undefined;
+  /** Replaces the label of a group header; the header keeps its role, toggle and badge. */
+  declare groupHeaderTemplate:
+    ((ctx: MultiSelectGroupHeaderContext) => unknown) | undefined;
+  /** Extra class on a group header, by group key. */
+  declare groupHeaderClass: ((key: string) => string | undefined) | undefined;
   declare optionClass: ((item: unknown) => string | undefined) | undefined;
   declare failedAvatars: ReadonlySet<string>;
   private openSnapshot: ReadonlySet<unknown> | undefined;
@@ -1380,6 +1397,8 @@ export class WarMultiSelect extends WarElement {
     this.selectedSort = 'insertion';
     this.optionTemplate = undefined;
     this.optionClass = undefined;
+    this.groupHeaderTemplate = undefined;
+    this.groupHeaderClass = undefined;
     this.failedAvatars = new Set();
     this.openOn = ['click', 'type'];
     this.applyMode = 'immediate';
@@ -4000,6 +4019,7 @@ export class WarMultiSelect extends WarElement {
         >
           <div
             part="group-label"
+            class=${ifDefined(this.groupHeaderClass?.(header.key))}
             role=${this.groupKeyboard ? 'option' : 'presentation'}
             id="${this.uid}-group-${index}"
             aria-checked=${ifDefined(
@@ -4020,7 +4040,20 @@ export class WarMultiSelect extends WarElement {
                   </button>`
                 : nothing
             }
-            ${header.label}
+            ${
+              this.groupHeaderTemplate
+                ? this.groupHeaderTemplate({
+                    key: header.key,
+                    label: header.label,
+                    count: header.count,
+                    total: header.total,
+                    selected: options.filter((o) =>
+                      this.model.has(this.optionModel.committedOf(o)),
+                    ).length,
+                    collapsed: Boolean(header.collapsed),
+                  })
+                : header.label
+            }
             ${
               this.groupCount
                 ? html`<span part="group-badge"
