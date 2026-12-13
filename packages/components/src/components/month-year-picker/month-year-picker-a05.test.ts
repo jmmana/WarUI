@@ -197,4 +197,32 @@ describe('WarMonthYearPicker A05 — Navigation Controls', () => {
     expect(pickerNavButton(el, 'prev')?.disabled).toBe(true);
     expect(pickerNavButton(el, 'prev')?.getAttribute('aria-disabled')).toBe('true');
   });
+
+  it('MONT-A05-F07 This Month shortcut button', async () => {
+    const el = await makeNav({
+      viewYear: 2009,
+      showTodayButton: true,
+      todayLabel: 'Current month',
+      today: new Date(2025, 4, 15),
+    });
+    const kinds: string[] = [];
+    el.addEventListener('war-navigate', (e) => {
+      kinds.push((e as unknown as CustomEvent<{ kind: string }>).detail.kind);
+    });
+
+    const todayBtn = el.shadowRoot?.querySelector<HTMLButtonElement>('[data-action="today"]');
+    expect(todayBtn?.textContent?.trim()).toBe('Current month');
+    expect(todayBtn?.getAttribute('aria-label')).toContain('2025');
+    todayBtn?.click();
+    await el.updateComplete;
+    expect(el.viewYear).toBe(2025);
+    expect(kinds[0]).toBe('today');
+
+    // Out-of-bounds today disables the shortcut button
+    el.maxDate = '2020-12';
+    await el.updateComplete;
+    expect(
+      el.shadowRoot?.querySelector<HTMLButtonElement>('[data-action="today"]')?.disabled,
+    ).toBe(true);
+  });
 });
