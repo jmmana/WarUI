@@ -75,4 +75,14 @@ export const pivotSpecsA12: Record<string, PivotSpec> = {
       state: (el: any) => String((window as any).__t ?? ''),
     },
   ],
+  'PIVO-A12-F08': [
+    'Fiscal Year Start Month',
+    'fiscalCalendar.startMonth moves the fiscal year; yearLabeling start or end decides the year label.',
+    {
+      props: { rows: ['region'], columns: ['category'], values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }], i18n: { fiscalCalendar: { startMonth: 7, yearLabeling: 'end' } } },
+      actions: { 'FY of Aug 2024': (el: any) => { (window as any).__t = el.getDateGroupLabel(new Date(Date.UTC(2024, 7, 15)), 'fiscalYear') + ' ' + el.getDateGroupLabel(new Date(Date.UTC(2024, 7, 15)), 'fiscalQuarter'); }, 'Label by start': (el: any) => { el.i18n = { fiscalCalendar: { startMonth: 7, yearLabeling: 'start' } }; } },
+      
+      state: (el: any) => String((window as any).__t ?? ''),
+    },
+  ],
 };
