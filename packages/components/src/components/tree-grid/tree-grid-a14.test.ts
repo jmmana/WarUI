@@ -282,3 +282,63 @@ test('TREE-A14-F06 the svelte action mounts, applies options without remount and
   action.destroy();
   expect(node.children.length).toBe(0);
 });
+
+test('TREE-A14-F07 field paths are checked, renderer values are inferred, and the declarations have no any', async () => {
+  const { expectTypeOf } = await import('vitest');
+  const { defineTreeGridOptions } = await import('./tree-types.js');
+  const { default: source } = (await import('./tree-types.ts?raw')) as { default: string };
+  type Employee = {
+    id: string;
+    name: string;
+    salary: number;
+    address: { city: string; zip?: string };
+    tags: string[];
+  };
+  const emps: Employee[] = [
+    { id: 'e1', name: 'Amy', salary: 10, address: { city: 'Rome' }, tags: [] },
+  ];
+  const options = defineTreeGridOptions({
+    data: emps,
+    idField: 'id',
+    columns: [
+      { field: 'name' },
+      {
+        field: 'salary',
+        cellRenderer: ({ value }) => {
+          expectTypeOf(value).toEqualTypeOf<number>();
+          return value.toFixed(0);
+        },
+      },
+      {
+        field: 'address.city',
+        cellRenderer: ({ value, row }) => {
+          expectTypeOf(value).toEqualTypeOf<string>();
+          expectTypeOf(row).toEqualTypeOf<Employee>();
+          return value;
+        },
+      },
+    ],
+    onNodeToggle: (e) => {
+      expectTypeOf(e.row).toEqualTypeOf<Employee>();
+    },
+  });
+  expect(options.columns).toHaveLength(3);
+  defineTreeGridOptions<Employee>({
+    data: emps,
+    // @ts-expect-error a typo in the field is a compile error
+    columns: [{ field: 'salry' }],
+  });
+  defineTreeGridOptions<Employee>({
+    data: emps,
+    // @ts-expect-error the wrong value type in a renderer is a compile error
+    columns: [
+      {
+        field: 'salary',
+        cellRenderer: ({ value }: { value: string }) => value,
+      },
+    ],
+  });
+  // declaration lint: no any in the public declarations
+  const code = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+  expect(code).not.toMatch(/\bany\b/);
+});

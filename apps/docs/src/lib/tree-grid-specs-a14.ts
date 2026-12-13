@@ -15,6 +15,7 @@ import {
   treeZoneBridge,
   warTreeGrid,
 } from '../../../../packages/components/src/components/tree-grid/tree-adapters.js';
+import { defineTreeGridOptions } from '../../../../packages/components/src/components/tree-grid/tree-types.js';
 import type { TreeSpec } from './tree-grid-specs.js';
 
 void [
@@ -200,6 +201,28 @@ export const treeSpecsA14: Record<string, TreeSpec> = {
         },
       },
       state: (el) => JSON.stringify({ out: el.dataset.out }),
+    },
+  ],
+  'TREE-A14-F07': [
+    'TypeScript Generics for Row and Node Types',
+    'WarTreeGridOptions<TRow> checks every column field against the row type, infers renderer value types from the field and types event details with the row. A typo in a field name is a compile-time error. The probe below reports the typed paths the Employee type exposes.',
+    {
+      data: treeOrg,
+      props: { columns: treeOrgColumns, defaultExpandDepth: 1 },
+      actions: {
+        'Check field paths': (el) => {
+          const options = defineTreeGridOptions<{
+            id: string;
+            name: string;
+            salary: number;
+          }>({
+            data: [{ id: 'e1', name: 'Amy', salary: 10 }],
+            columns: [{ field: 'name' }, { field: 'salary' }],
+          });
+          el.dataset.out = JSON.stringify(options.columns.map((c) => c.field));
+        },
+      },
+      state: (el) => JSON.stringify({ fields: el.dataset.out }),
     },
   ],
 };

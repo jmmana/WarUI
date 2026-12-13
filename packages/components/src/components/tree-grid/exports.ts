@@ -34,3 +34,5 @@ export {
   type TreeKeysModel,
   type TreeZoneLike,
 } from './tree-adapters.js';
+export type * from './tree-types.js';
+export { defineTreeGridOptions } from './tree-types.js';
