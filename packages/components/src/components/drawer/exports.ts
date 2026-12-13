@@ -37,3 +37,4 @@ export {
   type WarDrawerMachineSnapshot,
   type WarDrawerMachineState,
 } from './drawer-machine.js';
+export * from './drawer-support.js';
