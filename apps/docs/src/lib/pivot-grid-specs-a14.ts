@@ -326,4 +326,25 @@ export const pivotSpecsA14: Record<string, PivotSpec> = {
       state: (el: any) => String((window as any).__b ?? ''),
     },
   ],
+  'PIVO-A14-F19': [
+    'Dev-mode diagnostics and actionable warnings',
+    'diagnose finds unknown fields, sums of text and missing values, with a suggested fix.',
+    {
+      props: {
+        rows: ['region'],
+        columns: ['category'],
+        values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }],
+        rows: ['regon'],
+      },
+      actions: {
+        Diagnose: (el: any) => {
+          (window as any).__b = el
+            .diagnose()
+            .map((d: any) => d.code)
+            .join(',');
+        },
+      },
+      state: (el: any) => String((window as any).__b ?? ''),
+    },
+  ],
 };
