@@ -765,3 +765,62 @@ describe('WarDataView DATA-A05-F12 group-by panel', () => {
     ).toHaveLength(1);
   });
 });
+
+describe('WarDataView DATA-A05-F13 index bar', () => {
+  const data = [
+    { id: 1, n: 'Zed' },
+    { id: 2, n: 'alpha' },
+    { id: 3, n: 'Beta' },
+  ];
+  const bar = (element: WarDataView) => [
+    ...element.shadowRoot!.querySelectorAll<HTMLElement>(
+      '[part="index-letter"]',
+    ),
+  ];
+  it('DATA-A05-F13 derives letters, disables missing ones and jumps with expansion', async () => {
+    const element = view();
+    const jumps = vi.fn();
+    element.addEventListener('war-index-jump', (e) =>
+      jumps((e as CustomEvent).detail),
+    );
+    element.data = data;
+    element.groupBy = 'n';
+    element.groupOptions = { indexBar: true, groupSort: 'asc' };
+    await mount(element);
+    expect(bar(element).map((b) => b.textContent!.trim())).toEqual([
+      'A',
+      'B',
+      'Z',
+    ]);
+    element.collapseGroup(['Beta']);
+    const scrolled = vi.fn();
+    const header = element.shadowRoot!.querySelector<HTMLElement>(
+      '[part="group-header"][data-key="Beta"]',
+    )!;
+    header.scrollIntoView = scrolled;
+    await element.updateComplete;
+    bar(element)[1]!.click();
+    await element.updateComplete;
+    expect(jumps).toHaveBeenCalledWith({ letter: 'B', key: 'Beta' });
+    expect(element.collapsedGroups).not.toContain('Beta');
+  });
+  it('DATA-A05-F13 shows explicit alphabets with aria-disabled letters', async () => {
+    const element = view();
+    element.data = data;
+    element.groupBy = 'n';
+    element.groupOptions = {
+      indexBar: { alphabet: ['A', 'C', 'Z'] },
+      indexJumpExpands: false,
+    };
+    await mount(element);
+    const letters = bar(element);
+    expect(letters.map((b) => b.getAttribute('aria-disabled'))).toEqual([
+      'false',
+      'true',
+      'false',
+    ]);
+    expect(letters[1]!.tabIndex).toBe(-1);
+    expect(element.scrollToIndex('C')).toBe(false);
+    expect(element.scrollToIndex('Z')).toBe(true);
+  });
+});

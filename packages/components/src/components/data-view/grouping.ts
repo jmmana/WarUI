@@ -1,5 +1,6 @@
 import { dataViewFeatures, registerDataViewFeatures } from './features.js';
 import type { WarDataViewGroupAggregate } from './groupaggs.js';
+import type { WarDataViewIndexBarConfig } from './groupindex.js';
 import type {
   WarDataViewGroupableField,
   WarDataViewGroupPanelConfig,
@@ -85,6 +86,11 @@ export interface WarDataViewGroupOptions {
   /** Shows the interactive group-by panel. */
   groupPanel?: boolean | WarDataViewGroupPanelConfig;
   groupableFields?: WarDataViewGroupableField[];
+  /** Alphabetical jump bar over the top-level groups. */
+  indexBar?: boolean | WarDataViewIndexBarConfig;
+  indexKey?: (group: WarDataViewGroupInfo) => string;
+  /** Expand the target group when jumping. Default true. */
+  indexJumpExpands?: boolean;
   groupSummaryPosition?: 'header' | 'footer' | 'both';
   grandTotal?: boolean;
   groupCountFormat?: (count: number, group: WarDataViewGroupInfo) => string;

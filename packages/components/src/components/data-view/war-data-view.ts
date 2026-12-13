@@ -2723,13 +2723,19 @@ export class WarDataView extends WarElement {
       behavior: this.stripBehavior(),
     });
   }
-  scrollToIndex(index: number): void {
+  /** Strip: scrolls to an item index. Grouped list: jumps to an index letter. */
+  scrollToIndex(index: number): void;
+  scrollToIndex(letter: string): boolean;
+  scrollToIndex(target: number | string): boolean | void {
+    if (typeof target === 'string')
+      return F.scrollToIndex?.(this as never, target) ?? false;
+    const index = target;
     const strip = this.stripEl();
     const rows = strip?.querySelectorAll<HTMLElement>('[role="row"]');
     if (!strip || !rows?.length) return;
-    const target =
+    const row =
       rows[Math.max(0, Math.min(rows.length - 1, Math.trunc(index)))]!;
-    target.scrollIntoView({
+    row.scrollIntoView({
       behavior: this.stripBehavior(),
       block: 'nearest',
       inline: this.snap === 'center' ? 'center' : 'start',
@@ -5401,7 +5407,7 @@ export class WarDataView extends WarElement {
       this.state === 'refreshing' ||
       (this.state === 'error' &&
         (this.keepDataOnError || this.errorMode === 'inline'));
-    return html`${this.toolbarTemplate('top')}${this.layoutSwitcherTemplate()}${this.searchTemplate()}${this.presetsTemplate()}${this.facetPanel()}${F.renderGroupPanel?.(this as never)}${this.chipsTemplate()}${this.sortTemplate()}${this.slotWrapper('Header', this.slots?.header ?? this.headerTemplate)}
+    return html`${this.toolbarTemplate('top')}${this.layoutSwitcherTemplate()}${this.searchTemplate()}${this.presetsTemplate()}${this.facetPanel()}${F.renderGroupPanel?.(this as never)}${F.renderIndexBar?.(this as never)}${this.chipsTemplate()}${this.sortTemplate()}${this.slotWrapper('Header', this.slots?.header ?? this.headerTemplate)}
       <div
         role="grid"
         aria-label="Data view"

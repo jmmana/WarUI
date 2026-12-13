@@ -178,3 +178,8 @@ export type {
   WarDataViewGroupableField,
   WarDataViewGroupPanelConfig,
 } from './grouppanel.js';
+import './groupindex.js';
+export type {
+  WarDataViewIndexBarConfig,
+  WarDataViewIndexJump,
+} from './groupindex.js';
