@@ -1063,4 +1063,65 @@ export const virtualScrollerSpecsA13: VirtualScrollerSpec[] = [
       grid.destroy();
     },
   ),
+  spec(
+    'VIRT-A13-F17',
+    'Recipe: virtualized select listbox',
+    'The active option is always mounted, positions reflect the filtered total and opening centres the selection.',
+    { ...base },
+    async (h) => {
+      const el = mockLayout({ height: 320 });
+      const options = Array.from({ length: 100000 }, (_, i) => `City ${i}`);
+      const box = recipes.createWarVirtualListbox({
+        options,
+        optionHeight: 32,
+        getScrollElement: () => el,
+      });
+      await flushMeasurements(box.virtualizer);
+      box.setSelected(50000);
+      await box.open();
+      await flushMeasurements(box.virtualizer);
+      const centred = 50000 * 32 - (320 - 32) / 2;
+      h.check(
+        Math.abs(el.scrollTop - centred) <= 32,
+        'opening aligns the selected option to the centre',
+      );
+      const mounted = (): string[] => box.options().map((o) => o.id);
+      h.check(
+        mounted().includes(box.activeDescendant()!),
+        'aria-activedescendant points at a mounted option',
+      );
+      const first = box.options()[0]!;
+      h.check(
+        first.ariaSetSize === 100000 && first.ariaPosInSet === first.index + 1,
+        'options carry the size and position of the full list',
+      );
+      await box.move('End');
+      await flushMeasurements(box.virtualizer);
+      h.check(
+        el.scrollTop > 3000000 && mounted().includes('war-option-99999'),
+        'End moves the active option and the listbox follows',
+      );
+      await box.setActive(5000);
+      scrollMock(el, 0);
+      h.check(
+        mounted().includes(box.activeDescendant()!) &&
+          box.options().length <= 20,
+        'the active option stays mounted outside the range',
+      );
+      const started = performance.now();
+      box.filter('city 99');
+      const took = performance.now() - started;
+      const all = box.options();
+      h.check(
+        box.getFilteredCount() === 1111 &&
+          all.every((o) => o.ariaSetSize === 1111),
+        'filtering changes the set size for every option',
+      );
+      h.check(
+        took < 500,
+        `filtering 100k options is quick (${Math.round(took)}ms)`,
+      );
+      box.destroy();
+    },
+  ),
 ];
