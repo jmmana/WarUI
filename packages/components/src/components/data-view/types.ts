@@ -25,9 +25,17 @@ export type WarDataViewItemTemplate = (
   index: number,
   context: WarDataViewTemplateContext,
 ) => WarDataViewTemplateResult;
+export type WarDataViewErrorMode = 'replace' | 'inline';
+export interface WarDataViewErrorContext {
+  error: WarDataViewError;
+  retry: () => void;
+  partial: boolean;
+  mode: WarDataViewErrorMode;
+}
 export type WarDataViewErrorTemplate = (
   error: WarDataViewError,
   retry: () => void,
+  context: WarDataViewErrorContext,
 ) => WarDataViewTemplateResult;
 export type WarDataViewKeyFn = (
   item: WarDataViewItem,

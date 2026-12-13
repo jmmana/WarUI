@@ -63,6 +63,8 @@ import type {
   WarDataViewSlotContext,
   WarDataViewSlots,
   WarDataViewEmptyContext,
+  WarDataViewErrorContext,
+  WarDataViewErrorMode,
   WarDataViewToolbarContext,
   WarDataViewStreamMode,
   WarDataViewSubscribable,
@@ -156,6 +158,8 @@ export class WarDataView extends WarElement {
     errorTemplate: { attribute: false },
     refreshIndicator: { attribute: false },
     keepDataOnError: { type: Boolean },
+    errorMode: { attribute: 'error-mode' },
+    loadError: { attribute: false },
     preserveScroll: { type: Boolean },
     updateMode: { type: String },
     streamMode: { type: String },
@@ -293,6 +297,11 @@ export class WarDataView extends WarElement {
   declare errorTemplate?: WarDataViewErrorTemplate;
   declare refreshIndicator: WarDataViewTemplate;
   declare keepDataOnError: boolean;
+  declare errorMode: WarDataViewErrorMode;
+  declare loadError?: (detail: {
+    error: WarDataViewError;
+    request: WarDataViewQuery;
+  }) => void;
   declare preserveScroll: boolean;
   declare updateMode: WarDataViewUpdateMode;
   declare streamMode: WarDataViewStreamMode;
@@ -490,6 +499,7 @@ export class WarDataView extends WarElement {
     this.loadingTemplate = () => html`Loading`;
     this.refreshIndicator = () => html`Refreshing`;
     this.keepDataOnError = false;
+    this.errorMode = 'replace';
     this.preserveScroll = true;
     this.updateMode = 'immutable';
     this.streamMode = 'snapshot';
@@ -894,6 +904,17 @@ export class WarDataView extends WarElement {
       query: this.searchText,
       layout: this.layout,
       clearFilters: () => this.clearFilters(),
+    };
+  }
+  /** Context handed to errorTemplate as its third argument. */
+  private errorContext(): WarDataViewErrorContext {
+    return {
+      error: this.failure!,
+      retry: () => {
+        void this.retry();
+      },
+      partial: this.rows.length > 0,
+      mode: this.errorMode,
     };
   }
   /** Clears search text and filters, then moves focus to the first item. */
@@ -1933,7 +1954,10 @@ export class WarDataView extends WarElement {
     const initial = !this.rows.length;
     this.failure = error;
     this.attempt = 0;
-    if (!this.keepDataOnError) {
+    const detail = { error, request: { ...this.lastQuery } };
+    this.loadError?.(detail);
+    this.emit('load-error', detail);
+    if (!this.keepDataOnError && this.errorMode !== 'inline') {
       this.rows = [];
       this.keyed.clear();
     }
@@ -2887,7 +2911,8 @@ export class WarDataView extends WarElement {
     const showRows =
       this.state === 'loaded' ||
       this.state === 'refreshing' ||
-      (this.state === 'error' && this.keepDataOnError);
+      (this.state === 'error' &&
+        (this.keepDataOnError || this.errorMode === 'inline'));
     return html`${this.toolbarTemplate('top')}${this.layoutSwitcherTemplate()}${this.slotWrapper('Header', this.slots?.header ?? this.headerTemplate)}
       <div
         role="grid"
@@ -2904,13 +2929,21 @@ export class WarDataView extends WarElement {
         ${this.showEmpty ? this.emptyTemplateResult() : nothing}
         ${
           this.state === 'error' && this.failure
-            ? html`<div role="alert">
+            ? html`<div
+                role=${this.rows.length ? 'status' : 'alert'}
+                part="error"
+                data-partial=${String(this.rows.length > 0)}
+              >
                 ${
                   this.errorTemplate
                     ? this.safeTemplate(() =>
-                        this.errorTemplate!(this.failure!, () => {
-                          void this.retry();
-                        }),
+                        this.errorTemplate!(
+                          this.failure!,
+                          () => {
+                            void this.retry();
+                          },
+                          this.errorContext(),
+                        ),
                       )
                     : html`${this.failure.message}<button
                           @click=${() => {

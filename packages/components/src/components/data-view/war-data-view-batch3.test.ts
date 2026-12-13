@@ -986,3 +986,72 @@ describe('WarDataView DATA-A03-F07 loading skeletons', () => {
     }
   });
 });
+
+describe('WarDataView DATA-A03-F08 error state', () => {
+  it('DATA-A03-F08 passes errorContext, scopes retry and keeps items inline', async () => {
+    const element = view();
+    let fail = false;
+    const calls: unknown[] = [];
+    const seen: boolean[] = [];
+    const logged: string[] = [];
+    element.errorMode = 'inline';
+    element.loadError = (detail) =>
+      logged.push(`${detail.error.message}:${typeof detail.request}`);
+    element.errorTemplate = (error, retry, ctx) => {
+      seen.push(ctx.partial);
+      return html`<button type="button" @click=${retry}>
+        ${error.message}
+      </button>`;
+    };
+    element.data = (async (arg: unknown) => {
+      calls.push(arg);
+      if (fail) throw new Error('boom');
+      return [{ id: 1 }, { id: 2 }];
+    }) as never;
+    await mount(element);
+    await vi.waitFor(() =>
+      expect(
+        element.shadowRoot!.querySelectorAll('[role="row"][data-key]'),
+      ).toHaveLength(2),
+    );
+    fail = true;
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    void element.refresh();
+    await vi.waitFor(() =>
+      expect(
+        element.shadowRoot!.querySelector('[part="error"]'),
+      ).not.toBeNull(),
+    );
+    const box = element.shadowRoot!.querySelector('[part="error"]')!;
+    expect(box.getAttribute('role')).toBe('status');
+    expect(seen.at(-1)).toBe(true);
+    expect(logged).toEqual(['boom:object']);
+    expect(
+      element.shadowRoot!.querySelectorAll('[role="row"][data-key]'),
+    ).toHaveLength(2);
+    expect(element.shadowRoot!.querySelector('[part="empty"]')).toBeNull();
+    const before = calls.length;
+    fail = false;
+    element.shadowRoot!.querySelector('button')!.click();
+    await vi.waitFor(() =>
+      expect(element.shadowRoot!.querySelector('[part="error"]')).toBeNull(),
+    );
+    expect(calls.length).toBe(before + 1);
+  });
+
+  it('DATA-A03-F08 replace mode alerts on initial failure', async () => {
+    const element = view();
+    element.data = (async () => {
+      throw new Error('down');
+    }) as never;
+    await mount(element);
+    await vi.waitFor(() =>
+      expect(
+        element
+          .shadowRoot!.querySelector('[part="error"]')
+          ?.getAttribute('role'),
+      ).toBe('alert'),
+    );
+    expect(element.shadowRoot!.querySelector('[part="empty"]')).toBeNull();
+  });
+});

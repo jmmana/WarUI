@@ -6,6 +6,8 @@ export type {
   WarDataViewSlotContext,
   WarDataViewSlots,
   WarDataViewEmptyContext,
+  WarDataViewErrorContext,
+  WarDataViewErrorMode,
   WarDataViewToolbarContext,
   WarDataViewKey,
   WarDataViewItem,
