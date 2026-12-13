@@ -110,8 +110,86 @@ function install(host: AnnounceHost): void {
   });
 }
 
+const pendingResults = new WeakMap<object, ReturnType<typeof setTimeout>>();
+const queries = new WeakMap<object, string>();
+
+const template = (
+  host: AnnounceHost,
+  key: string,
+  category: string,
+  fallback: Record<string, string>,
+): string =>
+  host.a11y?.messages?.[`${key}.${category}`] ??
+  fallback[category] ??
+  fallback.other!;
+
+/** Builds the concise summary for the current counts. */
+export function resultMessage(host: AnnounceHost): string {
+  const locale =
+    host.a11y?.locale || host.lang || document.documentElement.lang || 'en';
+  const rules = new Intl.PluralRules(locale);
+  const n = host.itemCount;
+  const total = (host as unknown as { total: number | null }).total;
+  if (!n) {
+    const query = queries.get(host);
+    const base = host.a11y?.messages?.noResults ?? 'No results';
+    return query
+      ? (
+          host.a11y?.messages?.noResultsFor ?? 'No results for "{query}"'
+        ).replace('{query}', query)
+      : base;
+  }
+  const category = rules.select(n);
+  const known = typeof total === 'number' && total >= n;
+  const text = known
+    ? template(host, 'resultCountOf', category, {
+        one: '{n} of {total} result',
+        other: '{n} of {total} results',
+      })
+    : template(host, 'resultCount', category, {
+        one: '{n} result',
+        other: '{n} results',
+      });
+  return text.replace('{n}', String(n)).replace('{total}', String(total));
+}
+
+function scheduleResults(host: AnnounceHost): void {
+  if (host.a11y?.announceResults === false) return;
+  clearTimeout(pendingResults.get(host));
+  pendingResults.set(
+    host,
+    setTimeout(() => {
+      if (!host.isConnected) return;
+      const text = resultMessage(host);
+      announce(host, text);
+      host.dispatchEvent(
+        new CustomEvent('war-results-announced', {
+          detail: { message: text },
+          bubbles: true,
+          composed: true,
+        }),
+      );
+    }, host.a11y?.announceDebounce ?? 300),
+  );
+}
+
+const resultsInstalled = new WeakSet<object>();
+function installResults(host: AnnounceHost): void {
+  if (resultsInstalled.has(host)) return;
+  resultsInstalled.add(host);
+  host.addEventListener('war-search-change', (event) => {
+    const d = (event as CustomEvent).detail as
+      { value?: string; query?: string; text?: string } | undefined;
+    queries.set(host, d?.value ?? d?.query ?? d?.text ?? '');
+    scheduleResults(host);
+  });
+  host.addEventListener('war-filter-change', () => scheduleResults(host));
+  host.addEventListener('war-page-change', () => scheduleResults(host));
+}
+
 export function syncAnnouncer(host: AnnounceHost): void {
   install(host);
+  installResults(host);
 }
 
 registerDataViewFeatures({ announce: announce, syncAnnouncer: syncAnnouncer });

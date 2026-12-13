@@ -678,3 +678,72 @@ describe('WarDataView DATA-A09 announcer', () => {
     expect(q(off, '[part="announcer-polite"]')!.textContent).toBe('');
   });
 });
+
+describe('WarDataView DATA-A09 result counts', () => {
+  it('DATA-A09-F11 debounces to one announcement and includes totals and plurals', async () => {
+    vi.useFakeTimers();
+    const said: string[] = [];
+    const fired: string[] = [];
+    const element = await make({
+      layout: 'list',
+      total: 240,
+      a11y: {
+        label: 'R',
+        warnings: false,
+        announceDebounce: 200,
+        announcer: (m: string) => said.push(m),
+      },
+    });
+    element.addEventListener('war-results-announced', (e) =>
+      fired.push((e as CustomEvent).detail.message),
+    );
+    for (const value of ['r', 're', 'red'])
+      element.dispatchEvent(
+        new CustomEvent('war-search-change', { detail: { value } }),
+      );
+    vi.advanceTimersByTime(100);
+    expect(said).toEqual([]);
+    vi.advanceTimersByTime(200);
+    expect(said).toEqual(['6 of 240 results']);
+    expect(fired).toEqual(['6 of 240 results']);
+    element.data = [{ id: 1, name: 'one' }];
+    await element.updateComplete;
+    element.dispatchEvent(new CustomEvent('war-filter-change'));
+    vi.advanceTimersByTime(300);
+    expect(said.at(-1)).toBe('1 of 240 result');
+    vi.useRealTimers();
+  });
+  it('DATA-A09-F11 uses noResults with the query, unknown totals and locale plural categories', async () => {
+    vi.useFakeTimers();
+    const said: string[] = [];
+    const element = await make({
+      layout: 'list',
+      a11y: {
+        label: 'R',
+        warnings: false,
+        announceDebounce: 0,
+        locale: 'pl',
+        messages: {
+          'resultCount.one': '{n} wynik',
+          'resultCount.few': '{n} wyniki',
+          'resultCount.many': '{n} wyników',
+          'resultCount.other': '{n} wyniku',
+        },
+        announcer: (m: string) => said.push(m),
+      },
+    });
+    element.data = Array.from({ length: 3 }, (_, id) => ({ id, name: 'x' }));
+    await element.updateComplete;
+    element.dispatchEvent(new CustomEvent('war-page-change'));
+    vi.advanceTimersByTime(10);
+    expect(said.at(-1)).toBe('3 wyniki');
+    element.data = [];
+    await element.updateComplete;
+    element.dispatchEvent(
+      new CustomEvent('war-search-change', { detail: { value: 'lamp' } }),
+    );
+    vi.advanceTimersByTime(10);
+    expect(said.at(-1)).toBe('No results for "lamp"');
+    vi.useRealTimers();
+  });
+});

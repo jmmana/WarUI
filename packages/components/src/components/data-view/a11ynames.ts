@@ -24,6 +24,12 @@ export interface WarDataViewA11y {
     | 'built-in'
     | 'off'
     | ((message: string, politeness: 'polite' | 'assertive') => void);
+  /** Announce result counts after filter, search and paging. Default true. */
+  announceResults?: boolean;
+  /** Quiet period before a result count is announced. Default 300. */
+  announceDebounce?: number;
+  /** BCP 47 locale for plural rules. Default the page language. */
+  locale?: string;
   /** Ms a load must last before 'Loading results' is announced. Default 500. */
   announceLoadingDelay?: number;
   /** Wrap from the last item to the first. Default false. */
