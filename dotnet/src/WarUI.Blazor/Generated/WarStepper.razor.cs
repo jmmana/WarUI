@@ -17,6 +17,18 @@ public partial class WarStepper : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
+    [Parameter] public double? InitialIndex { get; set; }
+    [Parameter] public JsonElement? InitialActiveStep { get; set; }
+    [Parameter] public string? IdPrefix { get; set; }
+    [Parameter] public bool? AnimateOnMount { get; set; }
+    [Parameter] public bool? Lazy { get; set; }
+    [Parameter] public string? Hydration { get; set; }
+    [Parameter] public string? HydrateOn { get; set; }
+    [Parameter] public JsonElement? OnHydrated { get; set; }
+    [Parameter] public JsonElement? Persistence { get; set; }
+    [Parameter] public bool? NoJsFallback { get; set; }
+    [Parameter] public bool? DevWarnings { get; set; }
+    [Parameter] public bool? TemplateErrorBoundary { get; set; }
     [Parameter] public JsonElement? Steps { get; set; }
     [Parameter] public double? ActiveStep { get; set; }
     [Parameter] public string? DefaultStep { get; set; }
@@ -134,6 +146,15 @@ public partial class WarStepper : IAsyncDisposable
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
+        ["initial-index"] = InitialIndex,
+        ["id-prefix"] = IdPrefix,
+        ["animate-on-mount"] = AnimateOnMount,
+        ["lazy"] = Lazy,
+        ["hydration"] = Hydration,
+        ["hydrate-on"] = HydrateOn,
+        ["no-js-fallback"] = NoJsFallback,
+        ["dev-warnings"] = DevWarnings,
+        ["template-error-boundary"] = TemplateErrorBoundary,
         ["active-step"] = ActiveStep,
         ["default-step"] = DefaultStep,
         ["controlled"] = Controlled,
@@ -227,6 +248,18 @@ public partial class WarStepper : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
+            ["initialIndex"] = InitialIndex,
+            ["initialActiveStep"] = InitialActiveStep,
+            ["idPrefix"] = IdPrefix,
+            ["animateOnMount"] = AnimateOnMount,
+            ["lazy"] = Lazy,
+            ["hydration"] = Hydration,
+            ["hydrateOn"] = HydrateOn,
+            ["onHydrated"] = OnHydrated,
+            ["persistence"] = Persistence,
+            ["noJsFallback"] = NoJsFallback,
+            ["devWarnings"] = DevWarnings,
+            ["templateErrorBoundary"] = TemplateErrorBoundary,
             ["steps"] = Steps,
             ["activeStep"] = ActiveStep,
             ["defaultStep"] = DefaultStep,

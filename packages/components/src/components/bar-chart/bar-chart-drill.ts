@@ -42,11 +42,28 @@ export interface DrillLevel {
   name: string;
   datum: unknown;
   rows: unknown[];
+  /** Set when a stack segment was drilled: its series key and index. */
+  series?: { key: string; label: string; index: number };
+  /** Rank of the first row of an Others page, for paging and crumb ranges. */
+  offset?: number;
+}
+
+/** Marks the synthetic Others row; holds the ranks it stands for. */
+const OTHERS = '__others';
+type Others = { [OTHERS]: { from: number; to: number; offset: number } };
+const isOthers = (datum: unknown): datum is Others =>
+  Boolean(datum && typeof datum === 'object' && OTHERS in datum);
+
+export interface DrillSegment {
+  key: string;
+  label: string;
+  index: number;
 }
 
 export interface DrillHost {
   drilldown: WarBarChartDrilldown | undefined;
   categoryKey: unknown;
+  valueKey?: unknown;
   readonly rootData: unknown;
   emit(
     name: string,
@@ -55,6 +72,9 @@ export interface DrillHost {
   ): boolean;
   announce(key: string, values?: Record<string, unknown>): void;
   changed(): void;
+  /** View state kept per level, see `drilldown.preserveState`. */
+  captureState?(): Record<string, unknown>;
+  restoreState?(state: Record<string, unknown>, depth: number): void;
 }
 
 export class DrillController {
@@ -62,6 +82,12 @@ export class DrillController {
   loading?: string;
   failed?: unknown;
   warnings: string[] = [];
+  /** Which way the level on screen was just swapped; cleared after the render. */
+  move?: 'down' | 'up';
+  /** True while a transition plays; drill requests are ignored meanwhile. */
+  transitioning = false;
+  private settle?: ReturnType<typeof setTimeout>;
+  private saved = new Map<number, Record<string, unknown>>();
   private cache = new Map<unknown, unknown[]>();
   private abort?: AbortController;
 
@@ -88,19 +114,76 @@ export class DrillController {
     return roots;
   }
 
-  /** Rows of the level on screen. */
+  /** Rows of the level on screen; with `topN` the largest rows plus one Others row. */
   get data(): unknown {
-    return this.path.at(-1)?.rows ?? this.roots;
+    const rows = this.path.at(-1)?.rows ?? this.roots;
+    const top = this.options.topN;
+    return this.enabled && top && top > 0 && Array.isArray(rows)
+      ? this.limit(rows, top, this.path.at(-1)?.offset ?? 0)
+      : rows;
   }
 
-  private childrenOf(datum: unknown): unknown[] | undefined {
+  private limited?: {
+    rows: unknown[];
+    top: number;
+    offset: number;
+    out: unknown[];
+  };
+  private limit(rows: unknown[], top: number, offset: number): unknown[] {
+    const last = this.limited;
+    if (
+      last &&
+      last.rows === rows &&
+      last.top === top &&
+      last.offset === offset
+    )
+      return last.out;
+    let out = rows;
+    if (rows.length > top) {
+      const key = this.host.valueKey;
+      const value = typeof key === 'string' ? key : 'value';
+      const amount = (row: unknown) => Number(readPath(row, value)) || 0;
+      const sorted = [...rows].sort((a, b) => amount(b) - amount(a));
+      const rest = sorted.slice(top);
+      const from = offset + top + 1;
+      const label = this.options.othersLabel ?? 'Others';
+      out = [
+        ...sorted.slice(0, top),
+        {
+          [String(this.host.categoryKey)]: label,
+          [value]: rest.reduce<number>((sum, row) => sum + amount(row), 0),
+          [this.options.childrenKey ?? 'children']: rest,
+          [OTHERS]: {
+            from,
+            to: Math.min(from + top - 1, offset + rows.length),
+            offset: offset + top,
+          },
+        },
+      ];
+    }
+    this.limited = { rows, top, offset, out };
+    return out;
+  }
+
+  private childrenOf(
+    datum: unknown,
+    segment?: DrillSegment,
+  ): unknown[] | undefined {
     const own = readPath(datum, this.options.childrenKey ?? 'children');
+    if (segment && own && typeof own === 'object' && !Array.isArray(own)) {
+      const scoped = (own as Record<string, unknown>)[segment.key];
+      return Array.isArray(scoped) && scoped.length ? scoped : undefined;
+    }
     return Array.isArray(own) && own.length ? own : undefined;
   }
 
-  canDrill(datum: unknown): boolean {
+  canDrill(datum: unknown, segment?: DrillSegment): boolean {
     if (!this.enabled) return false;
-    if (this.childrenOf(datum)) return true;
+    if (isOthers(datum) && this.options.othersDrillable === false) return false;
+    if (this.childrenOf(datum, segment)) return true;
+    const raw = readPath(datum, this.options.childrenKey ?? 'children');
+    if (raw && typeof raw === 'object' && !Array.isArray(raw))
+      if (segment === undefined) return Object.keys(raw).length > 0;
     return Boolean(
       this.options.loadChildren &&
       (this.options.hasChildren?.(datum) ?? this.depth < 8),
@@ -114,14 +197,41 @@ export class DrillController {
       : '';
   }
 
-  async down(datum: unknown): Promise<boolean> {
-    if (!this.enabled) return false;
-    if (!this.canDrill(datum)) {
+  /** Marks the swap and blocks input for the length of its motion. */
+  private swap(move: 'down' | 'up', ms: number): void {
+    this.move = move;
+    if (ms <= 0) return;
+    this.transitioning = true;
+    clearTimeout(this.settle);
+    this.settle = setTimeout(() => (this.transitioning = false), ms);
+  }
+
+  /** Milliseconds a swap lasts, from `transition`; 0 when instant. */
+  get transitionMs(): number {
+    const t = this.options.transition;
+    if (!t || t.enabled === false || t.type === 'none') return 0;
+    return (t?.duration ?? 400) + (t?.stagger ?? 0) * 8;
+  }
+
+  async down(datum: unknown, series?: DrillSegment): Promise<boolean> {
+    const segment = this.options.target === 'segment' ? series : undefined;
+    if (!this.enabled || this.transitioning) return false;
+    if (!this.canDrill(datum, segment)) {
       this.host.emit('drill-through', { datum, depth: this.depth });
       return false;
     }
-    const name = this.name(datum);
-    const detail = { datum, category: name, depth: this.depth + 1 };
+    const category = this.name(datum);
+    const name = segment
+      ? `${category} · ${segment.label}`
+      : isOthers(datum)
+        ? `${category} (${datum[OTHERS].from}-${datum[OTHERS].to})`
+        : category;
+    const detail = {
+      datum,
+      category,
+      depth: this.depth + 1,
+      ...(segment ? { series: segment.key } : {}),
+    };
     if (
       !this.host.emit('before-drill-down', detail, { cancelable: true }) ||
       this.loading === name
@@ -129,8 +239,9 @@ export class DrillController {
       return false;
     this.abort?.abort();
     this.failed = undefined;
-    const key = readPath(datum, this.options.idKey ?? 'id') ?? datum;
-    let rows = this.childrenOf(datum) ?? this.cache.get(key);
+    const own = readPath(datum, this.options.idKey ?? 'id') ?? datum;
+    const key = segment ? `${String(own)}|${segment.key}` : own;
+    let rows = this.childrenOf(datum, segment) ?? this.cache.get(key);
     if (!rows) {
       const abort = (this.abort = new AbortController());
       this.loading = name;
@@ -139,6 +250,7 @@ export class DrillController {
       try {
         rows = await this.options.loadChildren!(datum, {
           signal: abort.signal,
+          ...(segment ? { series: segment.key } : {}),
         });
       } catch (error) {
         if (abort.signal.aborted) return false;
@@ -152,14 +264,39 @@ export class DrillController {
       if (this.options.cache !== false) this.cache.set(key, rows);
     }
     this.loading = undefined;
-    this.path = [...this.path, { name, datum, rows }];
+    if (this.options.preserveState)
+      this.saved.set(this.depth, this.host.captureState?.() ?? {});
+    this.swap('down', this.transitionMs);
+    this.path = [
+      ...this.path,
+      {
+        name,
+        datum,
+        rows,
+        series: segment,
+        offset: isOthers(datum) ? datum[OTHERS].offset : undefined,
+      },
+    ];
+    if (this.options.preserveState) this.inherit();
     this.host.announce('drilled', { name, count: rows.length });
     this.host.changed();
     this.host.emit('drill-down', detail);
     return true;
   }
 
+  /** Applies a level's saved state, or what the parent passes down; keys without a value reset. */
+  private inherit(): void {
+    const keys = this.options.inheritToChildren ?? [];
+    const parent = this.saved.get(this.depth - 1) ?? {};
+    const own = this.saved.get(this.depth);
+    const carried = Object.fromEntries(
+      keys.filter((k) => k in parent).map((k) => [k, parent[k]]),
+    );
+    this.host.restoreState?.(own ?? carried, this.depth);
+  }
+
   to(depth: number): boolean {
+    if (this.transitioning && depth < this.depth) return false;
     const next = Math.max(0, Math.min(depth, this.depth));
     this.abort?.abort();
     this.loading = this.failed = undefined;
@@ -168,7 +305,13 @@ export class DrillController {
       return false;
     }
     const previousDepth = this.depth;
+    if (this.options.preserveState)
+      this.saved.set(previousDepth, this.host.captureState?.() ?? {});
+    this.swap('up', this.transitionMs);
     this.path = this.path.slice(0, next);
+    if (this.options.preserveState) {
+      this.host.restoreState?.(this.saved.get(next) ?? {}, next);
+    }
     this.host.announce('drilledUp', { name: this.path.at(-1)?.name ?? '' });
     this.host.changed();
     this.host.emit('drill-up', { previousDepth, depth: next });

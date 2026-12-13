@@ -3,9 +3,13 @@ import { repeat } from 'lit/directives/repeat.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarKitElement } from '../../base/war-kit-element.js';
 import {
+  createPackerWorker,
   pack,
   resolveTracks,
   type WarMasonryPackItem,
+  type WarMasonryPackReply,
+  type WarMasonryPackOptions,
+  type WarMasonryWorkerLike,
 } from './masonry-model.js';
 import { masonryStyles } from './masonry-styles.js';
 import {
@@ -186,6 +190,8 @@ export class WarMasonry extends WarKitElement {
     culturalPacking: { type: Boolean, attribute: 'cultural-packing' },
     packPreference: { attribute: 'pack-preference' },
     scheduler: {},
+    useWorker: { type: Boolean, attribute: 'use-worker' },
+    packerWorker: { attribute: false },
     announceChanges: { type: Boolean, attribute: 'announce-changes' },
   };
 
@@ -274,6 +280,10 @@ export class WarMasonry extends WarKitElement {
   declare culturalPacking: boolean;
   declare packPreference: 'auto' | 'ltr' | 'rtl';
   declare scheduler: 'frame' | 'idle' | 'microtask';
+  /** Packs in a Web Worker; the main thread only applies the positions. */
+  declare useWorker: boolean;
+  /** Worker to pack in; the built-in one is started when this is empty. */
+  declare packerWorker: WarMasonryWorkerLike | null;
 
   private lastWidth = 0;
   private lastSequence: HTMLElement[] = [];
@@ -291,6 +301,13 @@ export class WarMasonry extends WarKitElement {
   layoutCount = 0;
 
   private lengths: number[] = [];
+  private job = 0;
+  private ownWorker: WarMasonryWorkerLike | null = null;
+  private workerKey = '';
+  private workerResult: {
+    key: string;
+    result: ReturnType<typeof pack>;
+  } | null = null;
   private tracks = 1;
   private geometry = new Map<HTMLElement, WarMasonryGeometry>();
   private positions = new Map<HTMLElement, { x: number; y: number }>();
@@ -394,6 +411,8 @@ export class WarMasonry extends WarKitElement {
     this.culturalPacking = false;
     this.packPreference = 'auto';
     this.scheduler = 'frame';
+    this.useWorker = false;
+    this.packerWorker = null;
   }
 
   // ----------------------------------------------------------- lifecycle
@@ -493,6 +512,10 @@ export class WarMasonry extends WarKitElement {
       capture: true,
     });
     this.leave();
+    this.ownWorker?.terminate();
+    this.ownWorker = null;
+    this.workerKey = '';
+    this.workerResult = null;
     this.sizes?.disconnect();
     this.mutations?.disconnect();
     this.visibility?.disconnect();
@@ -897,6 +920,69 @@ export class WarMasonry extends WarKitElement {
     this.go();
   }
 
+  /**
+   * Packs on the main thread, or in the worker. With a worker the result of an
+   * earlier identical request is used; otherwise the request is sent and
+   * `null` is returned until the worker has answered. Without workers, or
+   * after one fails, packing falls back to the main thread.
+   */
+  private packNow(
+    items: WarMasonryPackItem[],
+    options: WarMasonryPackOptions,
+  ): ReturnType<typeof pack> | null {
+    const worker = this.useWorker ? this.acquireWorker() : null;
+    if (!worker) return pack(items, options);
+    const key = JSON.stringify([items, options]);
+    if (this.workerResult?.key === key) return this.workerResult.result;
+    if (this.workerKey === key) return null;
+    this.workerKey = key;
+    const id = ++this.job;
+    const onMessage = (event: { data: WarMasonryPackReply }) => {
+      if (event.data.id !== id) return;
+      cleanup();
+      if (event.data.result && this.workerKey === key) {
+        this.workerResult = { key, result: event.data.result };
+        this.layout();
+      } else if (event.data.error) this.workerFailed(event.data.error);
+    };
+    const onError = (event: { message?: string }) => {
+      cleanup();
+      this.workerFailed(event.message ?? 'worker error');
+    };
+    const cleanup = () => {
+      worker.removeEventListener('message', onMessage);
+      worker.removeEventListener('error', onError);
+    };
+    worker.addEventListener('message', onMessage);
+    worker.addEventListener('error', onError);
+    try {
+      worker.postMessage({ id, items, options });
+    } catch (error) {
+      cleanup();
+      this.workerFailed(String(error), false);
+    }
+    return this.useWorker && this.workerKey === key
+      ? null
+      : pack(items, options);
+  }
+
+  private acquireWorker(): WarMasonryWorkerLike | null {
+    if (this.packerWorker) return this.packerWorker;
+    this.ownWorker ??= createPackerWorker();
+    return this.ownWorker;
+  }
+
+  /** A crashed worker is dropped for good; packing goes back to the main thread. */
+  private workerFailed(message: string, relayout = true): void {
+    this.ownWorker?.terminate();
+    this.ownWorker = null;
+    this.packerWorker = null;
+    this.useWorker = false;
+    this.workerKey = '';
+    this.send('error', { message: `packing worker failed: ${message}` });
+    if (relayout) this.layout();
+  }
+
   /** Runs the layout, inside a view transition when asked for. */
   private go(): void {
     const doc = this.ownerDocument as Document & {
@@ -1206,13 +1292,19 @@ export class WarMasonry extends WarKitElement {
           column === undefined || column === '' ? undefined : Number(column),
       };
     });
-    const packed = pack(items, {
+    const packOptions: WarMasonryPackOptions = {
       tracks,
       gap: horizontal ? gaps.column : gaps.row,
       preserveOrder: this.preserveOrder,
       tolerance: this.tolerance,
       seed: this.packSeed,
-    });
+    };
+    const packed = this.packNow(items, packOptions);
+    if (!packed) {
+      // The worker answers later and asks for this layout again.
+      this.layoutCount--;
+      return;
+    }
     this.lengths = packed.lengths.map((length) =>
       Math.max(0, length - (horizontal ? gaps.column : gaps.row)),
     );

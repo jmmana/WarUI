@@ -16,7 +16,7 @@ import { cssomStyle } from '../../base/cssom-style.js';
 import { closestAttribute, watchLocale } from '../../base/locale-watch.js';
 import { WarElement } from '../../base/war-element.js';
 import { WarUIConfig } from '../../base/war-ui-config.js';
-import { toCsv, toSvgText } from '../bar-chart/bar-chart-export.js';
+import { toCsv, toSvgText } from '../bar-chart/bar-chart-serialize.js';
 import {
   renderLegend,
   type LegendEntry,
@@ -712,13 +712,17 @@ export abstract class WarChartElement extends WarElement {
    * Loads a rarely used feature the first time it is needed; `featureState`
    * shows a placeholder meanwhile and a plain message when loading fails.
    */
+  protected importFeature(name: WarChartFeature): Promise<ChartExportFeature> {
+    return chartFeatureLoaders[name]();
+  }
+
   async loadFeature(
     name: WarChartFeature = 'export',
   ): Promise<ChartExportFeature> {
     let pending = this.features.get(name);
     if (!pending) {
       this.featureState = 'loading';
-      pending = chartFeatureLoaders[name]();
+      pending = Promise.resolve().then(() => this.importFeature(name));
       this.features.set(name, pending);
     }
     try {

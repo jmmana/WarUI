@@ -10,7 +10,7 @@ import {
 } from './select-model.js';
 import { triState } from './select-multi.js';
 import { highlight, segments } from './select-search.js';
-import { windowOf } from './select-virtual.js';
+import { variableWindow, windowOf } from './select-virtual.js';
 
 import { CREATE } from './select-types.js';
 import { SelectInput } from './select-input.js';
@@ -64,7 +64,8 @@ export abstract class SelectRender extends SelectInput {
       isRecord(item.option) ? read(item.option, accessor, 0) : undefined;
     const icon = extra(this.optionIcon);
     const description = extra(this.optionDescription);
-    const badge = extra(this.optionBadge);
+    const made = this.createdBadge && this.created.includes(item.option);
+    const badge = made ? this.createdBadge : extra(this.optionBadge);
     return html`${
         icon
           ? html`<span part="icon" aria-hidden="true">${icon}</span>`
@@ -83,12 +84,41 @@ export abstract class SelectRender extends SelectInput {
         }</span
       >${
         badge !== undefined && badge !== ''
-          ? html`<span part="badge">${badge}</span>`
+          ? html`<span part="badge" ?data-created=${made}>${badge}</span>`
           : nothing
       }`;
   }
 
+  private memo = new Map<
+    unknown,
+    { sig: string; option: unknown; tpl: unknown }
+  >();
+  private renders = new Map<unknown, number>();
+
   protected renderItem(item: Item, index: number) {
+    if (!this.memoizeOptions) return this.renderRow(item, index);
+    const sig = [
+      index,
+      this.chosen(item.value),
+      this.active === index,
+      this.appliedQuery,
+      this.view.length,
+      this.working.length >= this.cap,
+      item.label,
+      item.disabled,
+    ].join('|');
+    const hit = this.memo.get(item.key);
+    if (hit?.sig === sig && hit.option === item.option) return hit.tpl;
+    if (this.memo.size > this.view.length * 2 + 100) this.memo.clear();
+    const tpl = this.renderRow(item, index);
+    this.memo.set(item.key, { sig, option: item.option, tpl });
+    const count = (this.renders.get(item.key) ?? 0) + 1;
+    this.renders.set(item.key, count);
+    this.emit('option-render', { key: item.key, count });
+    return tpl;
+  }
+
+  protected renderRow(item: Item, index: number) {
     const selected = this.chosen(item.value);
     const full =
       this.multiple &&
@@ -108,7 +138,7 @@ export abstract class SelectRender extends SelectInput {
       aria-disabled=${item.disabled || full ? 'true' : nothing}
       aria-setsize=${virtual ? this.view.length : nothing}
       aria-posinset=${virtual ? index + 1 : nothing}
-      style=${virtual ? `block-size: ${this.rowHeight}px` : nothing}
+      style=${virtual && !this.measureItems ? `block-size: ${this.rowHeight}px` : nothing}
       title=${
         item.reason &&
         (this.disabledReasonDisplay === 'tooltip' ||
@@ -128,7 +158,17 @@ export abstract class SelectRender extends SelectInput {
       data-action=${item.action ?? nothing}
       @pointermove=${() => !item.disabled && (this.active = index)}
       @mousedown=${(event: Event) => event.preventDefault()}
-      @click=${(event: MouseEvent) => this.choose(index, 'pointer', event)}
+      @pointerdown=${() => (this.pressed = index)}
+      @pointerup=${(event: MouseEvent) => {
+        const down = this.pressed;
+        this.pressed = -1;
+        if (this.selectOn === 'pointerup' && down === index)
+          this.choose(index, 'pointer', event);
+      }}
+      @click=${(event: MouseEvent) => {
+        if (this.selectOn === 'pointerup' && event.detail > 0) return;
+        this.choose(index, 'pointer', event);
+      }}
     >
       ${
         check && item.value !== CREATE && !item.action
@@ -276,7 +316,6 @@ ${item ? `${item.label}: ${JSON.stringify(state)}` : ''}</pre>`;
     return html`<span part="placeholder">${this.placeholder}</span>`;
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   protected renderMessage(status: string, busy: boolean): unknown {
     return !busy && !this.loadFailed && this.renderEmpty
       ? this.renderEmpty(this.typedQuery)
@@ -305,6 +344,28 @@ ${item ? `${item.label}: ${JSON.stringify(state)}` : ''}</pre>`;
   }
 
   protected renderList() {
+    if (this.lazyTemplates && !this.everOpened && !this.shown) return [];
+    if (this.virtualised && this.measureItems) {
+      const guess = this.estimatedItemHeight || this.rowHeight;
+      const heights = this.view.map(
+        (item) => this.measured.get(item.key) ?? guess,
+      );
+      const { start, end, before, after } = variableWindow(
+        heights,
+        this.scrolled,
+        this.listHeight,
+        this.overscan,
+      );
+      const gap = (size: number) =>
+        html`<div role="presentation" style="block-size: ${size}px"></div>`;
+      return [
+        gap(before),
+        ...this.view
+          .slice(start, end)
+          .map((item, i) => this.renderItem(item, start + i)),
+        gap(after),
+      ];
+    }
     if (this.virtualised) {
       const { start, end } = windowOf(
         this.view.length,

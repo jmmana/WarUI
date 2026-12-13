@@ -1,0 +1,18 @@
+import { button, lineChartExample } from '../../lib/line-chart-example.js';
+
+export default lineChartExample({
+  featureId: 'LINE-A04-F02',
+  title: 'Fill opacity',
+  description: 'Separate from the stroke opacity.',
+  expectedBehavior: 'Buttons change the fill opacity.',
+  code: '  area: { opacity: 0.4 },',
+  props: {
+    series: [{ id: 'net', yField: 'net', name: 'Net', area: { opacity: 0.2 } }],
+    setup: (chart, target) => {
+      for (const o of [0.1, 0.3, 0.6])
+        button(target, 'Opacity ' + o, () =>
+          chart.updateSeries('net', { area: { opacity: o } }),
+        );
+    },
+  },
+});

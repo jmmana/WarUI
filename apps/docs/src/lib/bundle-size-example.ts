@@ -48,6 +48,7 @@ const loaders: Record<string, () => Promise<unknown>> = {
   gauge: () => import('@warlockcode/warui/components/gauge/war-gauge'),
   'currency-input': () =>
     import('@warlockcode/warui/components/currency-input/war-currency-input'),
+  masonry: () => import('@warlockcode/warui/components/masonry/war-masonry'),
 };
 
 const kb = (n: number) => `${(n / 1024).toFixed(1)} kB`;
