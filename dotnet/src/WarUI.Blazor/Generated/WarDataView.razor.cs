@@ -62,6 +62,13 @@ public partial class WarDataView : IAsyncDisposable
     [Parameter] public double? PageSize { get; set; }
     [Parameter] public double? PageIndex { get; set; }
     [Parameter] public JsonElement? SortDescriptors { get; set; }
+    [Parameter] public JsonElement? SortOptions { get; set; }
+    [Parameter] public JsonElement? DefaultSort { get; set; }
+    [Parameter] public string? SortDropdownLabel { get; set; }
+    [Parameter] public bool? ShowUnsorted { get; set; }
+    [Parameter] public bool? ShowSortDirection { get; set; }
+    [Parameter] public bool? SortMenuOpen { get; set; }
+    [Parameter] public JsonElement? OnSortChange { get; set; }
     [Parameter] public JsonElement? FilterExpression { get; set; }
     [Parameter] public JsonElement? SerializeFilter { get; set; }
     [Parameter] public double? FilterDebounce { get; set; }
@@ -200,6 +207,10 @@ public partial class WarDataView : IAsyncDisposable
         ["pause-when-hidden"] = PauseWhenHidden,
         ["page-size"] = PageSize,
         ["page-index"] = PageIndex,
+        ["sort-dropdown-label"] = SortDropdownLabel,
+        ["show-unsorted"] = ShowUnsorted,
+        ["show-sort-direction"] = ShowSortDirection,
+        ["sortMenuOpen"] = SortMenuOpen,
         ["filter-debounce"] = FilterDebounce,
         ["optimistic"] = Optimistic,
         ["grid-columns"] = GridColumns,
@@ -317,6 +328,13 @@ public partial class WarDataView : IAsyncDisposable
             ["pageSize"] = PageSize,
             ["pageIndex"] = PageIndex,
             ["sortDescriptors"] = SortDescriptors,
+            ["sortOptions"] = SortOptions,
+            ["defaultSort"] = DefaultSort,
+            ["sortDropdownLabel"] = SortDropdownLabel,
+            ["showUnsorted"] = ShowUnsorted,
+            ["showSortDirection"] = ShowSortDirection,
+            ["sortMenuOpen"] = SortMenuOpen,
+            ["onSortChange"] = OnSortChange,
             ["filterExpression"] = FilterExpression,
             ["serializeFilter"] = SerializeFilter,
             ["filterDebounce"] = FilterDebounce,

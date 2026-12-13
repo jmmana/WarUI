@@ -145,9 +145,10 @@ describe('WarDataView DATA-A02-F05 horizontal strip layout', () => {
     expect(buttons).toHaveLength(2);
     expect(buttons[0]!.hasAttribute('disabled')).toBe(true);
     const strip = root.querySelector<HTMLElement>('.items')!;
-    strip.scrollBy = vi.fn();
+    const scrollSpy = vi.fn();
+    strip.scrollBy = scrollSpy;
     (buttons[1] as HTMLElement).click();
-    expect(strip.scrollBy).toHaveBeenCalled();
+    expect(scrollSpy).toHaveBeenCalled();
     const rows = strip.querySelectorAll<HTMLElement>('[role="row"]');
     const into = vi.fn();
     rows[5]!.scrollIntoView = into;
@@ -1531,7 +1532,7 @@ describe('WarDataView DATA-A04-F01 single-field sort dropdown', () => {
     const options = [
       ...root.querySelectorAll<HTMLElement>('[part="sort-option"]'),
     ];
-    expect(options.map((o) => o.textContent!.trim())).toEqual([
+    expect(options.map((o) => o.textContent.trim())).toEqual([
       'Unsorted',
       'Number',
       'Price',
@@ -1541,9 +1542,9 @@ describe('WarDataView DATA-A04-F01 single-field sort dropdown', () => {
     expect(order()).toEqual(['3', '1', '4', '2']);
     expect(changes).toHaveLength(1);
     expect(changes[0]!.source).toBe('user');
-    expect(
-      root.querySelector('[part="sort-button"]')!.textContent!.trim(),
-    ).toBe('Sort: Number ↑');
+    expect(root.querySelector('[part="sort-button"]')!.textContent.trim()).toBe(
+      'Sort: Number ↑',
+    );
     root.querySelector<HTMLElement>('[part="sort-direction"]')!.click();
     await element.updateComplete;
     expect(order()).toEqual(['1', '4', '3', '2']);
@@ -1561,8 +1562,8 @@ describe('WarDataView DATA-A04-F01 single-field sort dropdown', () => {
     await element.updateComplete;
     expect(order()).toEqual(['1', '2', '3', '4']);
     expect(changes).toHaveLength(3);
-    expect(
-      root.querySelector('[part="sort-button"]')!.textContent!.trim(),
-    ).toBe('Sort: Unsorted');
+    expect(root.querySelector('[part="sort-button"]')!.textContent.trim()).toBe(
+      'Sort: Unsorted',
+    );
   });
 });

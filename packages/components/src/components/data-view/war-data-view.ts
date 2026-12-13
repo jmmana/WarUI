@@ -2923,10 +2923,8 @@ export class WarDataView extends WarElement {
     const active = entries.filter(
       ([key, threshold]) => width >= threshold - (key === previousName ? 8 : 0),
     );
-    const resolved: WarDataViewBreakpointOverrides = Object.assign(
-      {},
-      ...active.map(([, , value]) => value),
-    );
+    const resolved: WarDataViewBreakpointOverrides = {};
+    for (const [, , value] of active) Object.assign(resolved, value);
     const next = active.at(-1)?.[0];
     const previous = this.activeBreakpoint;
     this.applyingBreakpoint = true;
@@ -3263,17 +3261,14 @@ export class WarDataView extends WarElement {
   }
   /** Built-in template: title, subtitle and description when present, else all values joined. */
   /** Resolves a mapped field: dotted paths with array indexes ('media.0.url') or an accessor; null-safe. */
-  getFieldValue(
-    item: WarDataViewItem,
-    field: keyof WarDataViewFieldMap | string,
-  ): unknown {
-    const source =
+  getFieldValue(item: WarDataViewItem, field: string): unknown {
+    const source: unknown =
       (this.fieldMap as Record<string, unknown> | undefined)?.[field] ?? field;
     try {
       if (typeof source === 'function')
         return (source as (item: WarDataViewItem) => unknown)(item);
       let value: unknown = item;
-      for (const part of String(source).split('.')) {
+      for (const part of toText(source).split('.')) {
         if (value === null || value === undefined) return undefined;
         value = (value as Record<string, unknown>)[part];
       }
@@ -3395,7 +3390,7 @@ export class WarDataView extends WarElement {
   private rowLabel(item: WarDataViewItem): string | undefined {
     if (!this.fieldMap?.title) return undefined;
     const title = this.getFieldValue(item, 'title');
-    return title === undefined || title === null ? undefined : String(title);
+    return title === undefined || title === null ? undefined : toText(title);
   }
   private recordFlip(): void {
     if (!this.flipEnabled()) return;
@@ -3636,7 +3631,7 @@ export class WarDataView extends WarElement {
     const map = new Map<string, [WarDataViewKey, WarDataViewItem][]>();
     for (const entry of this.visible()) {
       const raw = typeof by === 'function' ? by(entry[1]) : entry[1][by];
-      const key = raw == null || raw === '' ? 'Ungrouped' : String(raw);
+      const key = raw == null || raw === '' ? 'Ungrouped' : toText(raw);
       const list = map.get(key) ?? [];
       list.push(entry);
       map.set(key, list);
@@ -4045,3 +4040,13 @@ export class WarDataView extends WarElement {
 }
 
 defineWarElement('data-view', WarDataView);
+
+/** Stringifies a primitive; objects become an empty string instead of '[object Object]'. */
+function toText(value: unknown): string {
+  return typeof value === 'string' ||
+    typeof value === 'number' ||
+    typeof value === 'boolean' ||
+    typeof value === 'bigint'
+    ? String(value)
+    : '';
+}

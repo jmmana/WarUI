@@ -53,7 +53,9 @@ import type {
   WarDataViewSeparatorTemplate,
   WarDataViewSlotContext,
   WarDataViewSlots,
+  WarDataViewSortChange,
   WarDataViewSortDescriptor,
+  WarDataViewSortOption,
   WarDataViewStateChangeHandler,
   WarDataViewStorageAdapter,
   WarDataViewStreamMode,
@@ -129,6 +131,13 @@ type NativeElement = HTMLElement & {
   pageSize?: number;
   pageIndex?: number;
   sortDescriptors?: WarDataViewSortDescriptor[];
+  sortOptions?: WarDataViewSortOption[];
+  defaultSort?: WarDataViewSortDescriptor | undefined;
+  sortDropdownLabel?: string;
+  showUnsorted?: boolean;
+  showSortDirection?: boolean;
+  sortMenuOpen?: boolean;
+  onSortChange?: (detail: WarDataViewSortChange) => void | undefined;
   filterExpression?: WarDataViewFilterExpression | undefined;
   serializeFilter?: WarDataViewFilterSerializer | undefined;
   filterDebounce?: number;
@@ -332,6 +341,13 @@ export interface WarDataViewProps extends Omit<
   | 'pageSize'
   | 'pageIndex'
   | 'sortDescriptors'
+  | 'sortOptions'
+  | 'defaultSort'
+  | 'sortDropdownLabel'
+  | 'showUnsorted'
+  | 'showSortDirection'
+  | 'sortMenuOpen'
+  | 'onSortChange'
   | 'filterExpression'
   | 'serializeFilter'
   | 'filterDebounce'
@@ -511,6 +527,13 @@ export interface WarDataViewProps extends Omit<
   pageSize?: number;
   pageIndex?: number;
   sortDescriptors?: WarDataViewSortDescriptor[];
+  sortOptions?: WarDataViewSortOption[];
+  defaultSort?: WarDataViewSortDescriptor | undefined;
+  sortDropdownLabel?: string;
+  showUnsorted?: boolean;
+  showSortDirection?: boolean;
+  sortMenuOpen?: boolean;
+  onSortChange?: (detail: WarDataViewSortChange) => void | undefined;
   filterExpression?: WarDataViewFilterExpression | undefined;
   serializeFilter?: WarDataViewFilterSerializer | undefined;
   filterDebounce?: number;
@@ -715,6 +738,13 @@ export const WarDataView = forwardRef<HTMLElement, WarDataViewProps>(
       pageSize,
       pageIndex,
       sortDescriptors,
+      sortOptions,
+      defaultSort,
+      sortDropdownLabel,
+      showUnsorted,
+      showSortDirection,
+      sortMenuOpen,
+      onSortChange,
       filterExpression,
       serializeFilter,
       filterDebounce,
@@ -901,6 +931,15 @@ export const WarDataView = forwardRef<HTMLElement, WarDataViewProps>(
       if (pageSize !== undefined) node.pageSize = pageSize;
       if (pageIndex !== undefined) node.pageIndex = pageIndex;
       if (sortDescriptors !== undefined) node.sortDescriptors = sortDescriptors;
+      if (sortOptions !== undefined) node.sortOptions = sortOptions;
+      if (defaultSort !== undefined) node.defaultSort = defaultSort;
+      if (sortDropdownLabel !== undefined)
+        node.sortDropdownLabel = sortDropdownLabel;
+      if (showUnsorted !== undefined) node.showUnsorted = showUnsorted;
+      if (showSortDirection !== undefined)
+        node.showSortDirection = showSortDirection;
+      if (sortMenuOpen !== undefined) node.sortMenuOpen = sortMenuOpen;
+      if (onSortChange !== undefined) node.onSortChange = onSortChange;
       if (filterExpression !== undefined)
         node.filterExpression = filterExpression;
       if (serializeFilter !== undefined) node.serializeFilter = serializeFilter;

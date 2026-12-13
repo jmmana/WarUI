@@ -51,7 +51,9 @@ import type {
   WarDataViewSeparatorTemplate,
   WarDataViewSlotContext,
   WarDataViewSlots,
+  WarDataViewSortChange,
   WarDataViewSortDescriptor,
+  WarDataViewSortOption,
   WarDataViewStateChangeHandler,
   WarDataViewStorageAdapter,
   WarDataViewStreamMode,
@@ -126,6 +128,13 @@ type NativeElement = HTMLElement & {
   pageSize?: number;
   pageIndex?: number;
   sortDescriptors?: WarDataViewSortDescriptor[];
+  sortOptions?: WarDataViewSortOption[];
+  defaultSort?: WarDataViewSortDescriptor | undefined;
+  sortDropdownLabel?: string;
+  showUnsorted?: boolean;
+  showSortDirection?: boolean;
+  sortMenuOpen?: boolean;
+  onSortChange?: (detail: WarDataViewSortChange) => void | undefined;
   filterExpression?: WarDataViewFilterExpression | undefined;
   serializeFilter?: WarDataViewFilterSerializer | undefined;
   filterDebounce?: number;
@@ -395,6 +404,19 @@ export const WarDataView = defineComponent({
     pageIndex: Number,
     sortDescriptors: {
       type: null as unknown as PropType<WarDataViewSortDescriptor[]>,
+    },
+    sortOptions: { type: null as unknown as PropType<WarDataViewSortOption[]> },
+    defaultSort: {
+      type: null as unknown as PropType<WarDataViewSortDescriptor | undefined>,
+    },
+    sortDropdownLabel: String,
+    showUnsorted: { type: Boolean, default: undefined },
+    showSortDirection: { type: Boolean, default: undefined },
+    sortMenuOpen: { type: Boolean, default: undefined },
+    onSortChange: {
+      type: null as unknown as PropType<
+        (detail: WarDataViewSortChange) => void | undefined
+      >,
     },
     filterExpression: {
       type: null as unknown as PropType<
@@ -811,6 +833,20 @@ export const WarDataView = defineComponent({
         if (props.pageIndex !== undefined) node.pageIndex = props.pageIndex;
         if (props.sortDescriptors !== undefined)
           node.sortDescriptors = props.sortDescriptors;
+        if (props.sortOptions !== undefined)
+          node.sortOptions = props.sortOptions;
+        if (props.defaultSort !== undefined)
+          node.defaultSort = props.defaultSort;
+        if (props.sortDropdownLabel !== undefined)
+          node.sortDropdownLabel = props.sortDropdownLabel;
+        if (props.showUnsorted !== undefined)
+          node.showUnsorted = props.showUnsorted;
+        if (props.showSortDirection !== undefined)
+          node.showSortDirection = props.showSortDirection;
+        if (props.sortMenuOpen !== undefined)
+          node.sortMenuOpen = props.sortMenuOpen;
+        if (props.onSortChange !== undefined)
+          node.onSortChange = props.onSortChange;
         if (props.filterExpression !== undefined)
           node.filterExpression = props.filterExpression;
         if (props.serializeFilter !== undefined)

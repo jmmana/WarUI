@@ -59,7 +59,9 @@ import type {
   WarDataViewSeparatorTemplate,
   WarDataViewSlotContext,
   WarDataViewSlots,
+  WarDataViewSortChange,
   WarDataViewSortDescriptor,
+  WarDataViewSortOption,
   WarDataViewStateChangeHandler,
   WarDataViewStorageAdapter,
   WarDataViewStreamMode,
@@ -127,6 +129,13 @@ type NativeElement = HTMLElement & {
   pageSize?: number;
   pageIndex?: number;
   sortDescriptors?: WarDataViewSortDescriptor[];
+  sortOptions?: WarDataViewSortOption[];
+  defaultSort?: WarDataViewSortDescriptor | undefined;
+  sortDropdownLabel?: string;
+  showUnsorted?: boolean;
+  showSortDirection?: boolean;
+  sortMenuOpen?: boolean;
+  onSortChange?: (detail: WarDataViewSortChange) => void | undefined;
   filterExpression?: WarDataViewFilterExpression | undefined;
   serializeFilter?: WarDataViewFilterSerializer | undefined;
   filterDebounce?: number;
@@ -358,6 +367,14 @@ export class WarDataView {
   readonly pageSize = input<number>();
   readonly pageIndex = input<number>();
   readonly sortDescriptors = input<WarDataViewSortDescriptor[]>();
+  readonly sortOptions = input<WarDataViewSortOption[]>();
+  readonly defaultSort = input<WarDataViewSortDescriptor | undefined>();
+  readonly sortDropdownLabel = input<string>();
+  readonly showUnsorted = input<boolean>();
+  readonly showSortDirection = input<boolean>();
+  readonly sortMenuOpen = input<boolean>();
+  readonly onSortChange =
+    input<(detail: WarDataViewSortChange) => void | undefined>();
   readonly filterExpression = input<WarDataViewFilterExpression | undefined>();
   readonly serializeFilter = input<WarDataViewFilterSerializer | undefined>();
   readonly filterDebounce = input<number>();
@@ -648,6 +665,22 @@ export class WarDataView {
       const sortDescriptors = this.sortDescriptors();
       if (sortDescriptors !== undefined)
         control.sortDescriptors = sortDescriptors;
+      const sortOptions = this.sortOptions();
+      if (sortOptions !== undefined) control.sortOptions = sortOptions;
+      const defaultSort = this.defaultSort();
+      if (defaultSort !== undefined) control.defaultSort = defaultSort;
+      const sortDropdownLabel = this.sortDropdownLabel();
+      if (sortDropdownLabel !== undefined)
+        control.sortDropdownLabel = sortDropdownLabel;
+      const showUnsorted = this.showUnsorted();
+      if (showUnsorted !== undefined) control.showUnsorted = showUnsorted;
+      const showSortDirection = this.showSortDirection();
+      if (showSortDirection !== undefined)
+        control.showSortDirection = showSortDirection;
+      const sortMenuOpen = this.sortMenuOpen();
+      if (sortMenuOpen !== undefined) control.sortMenuOpen = sortMenuOpen;
+      const onSortChange = this.onSortChange();
+      if (onSortChange !== undefined) control.onSortChange = onSortChange;
       const filterExpression = this.filterExpression();
       if (filterExpression !== undefined)
         control.filterExpression = filterExpression;
