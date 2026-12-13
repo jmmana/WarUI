@@ -216,3 +216,23 @@ describe('WarDataView DATA-A02-F07 configurable gaps', () => {
     expect(warn).toHaveBeenCalled();
   });
 });
+
+describe('WarDataView DATA-A02-F08 density presets', () => {
+  it('DATA-A02-F08 maps presets to tokens, merges overrides and falls back to standard', async () => {
+    const element = view();
+    element.data = [{ id: 1 }];
+    element.density = 'compact';
+    await mount(element);
+    const token = (name: string) =>
+      element.style.getPropertyValue(`--war-data-view-${name}`);
+    expect(token('item-padding')).toBe('0.25rem 0.5rem');
+    element.densityTokens = { 'font-size': '1.25rem' };
+    await element.updateComplete;
+    expect(token('font-size')).toBe('1.25rem');
+    expect(token('item-padding')).toBe('0.25rem 0.5rem');
+    element.density = 'bogus' as never;
+    element.densityTokens = {};
+    await element.updateComplete;
+    expect(token('item-padding')).toBe('0.5rem 0.75rem');
+  });
+});

@@ -168,6 +168,8 @@ export class WarDataView extends WarElement {
     snap: { type: String, reflect: true },
     showStripControls: { type: Boolean, attribute: 'show-strip-controls' },
     onStripScroll: { attribute: false },
+    density: { type: String, reflect: true },
+    densityTokens: { attribute: false },
     gap: { type: String },
     rowGap: { type: String, attribute: 'row-gap' },
     columnGap: { type: String, attribute: 'column-gap' },
@@ -235,6 +237,8 @@ export class WarDataView extends WarElement {
     atStart: boolean;
     atEnd: boolean;
   }) => void;
+  declare density: 'comfortable' | 'standard' | 'compact';
+  declare densityTokens: Record<string, string>;
   declare gap: string;
   declare rowGap?: string;
   declare columnGap?: string;
@@ -344,6 +348,8 @@ export class WarDataView extends WarElement {
     this.stripItemWidth = 180;
     this.snap = 'none';
     this.showStripControls = true;
+    this.density = 'standard';
+    this.densityTokens = {};
     this.gap = 'md';
     this.masonryOrder = 'balanced';
     this.stripAtStart = true;
@@ -448,6 +454,7 @@ export class WarDataView extends WarElement {
       }
       [role='gridcell'] {
         padding: var(--war-data-view-item-padding, 0.5rem 0.75rem);
+        font-size: max(0.75rem, var(--war-data-view-font-size, 0.9375rem));
       }
       :host([layout='compact']) [role='gridcell'] {
         padding: var(--war-data-view-compact-padding, 0.25rem 0.5rem);
@@ -699,6 +706,31 @@ export class WarDataView extends WarElement {
         this.rowColumns.map((column) => column.width ?? '1fr').join(' ') ||
           '1fr',
       );
+    if (changes.has('density') || changes.has('densityTokens')) {
+      const presets: Record<string, Record<string, string>> = {
+        comfortable: {
+          'item-padding': '0.75rem 1rem',
+          'font-size': '1rem',
+          'media-size': '3rem',
+        },
+        standard: {
+          'item-padding': '0.5rem 0.75rem',
+          'font-size': '0.9375rem',
+          'media-size': '2.5rem',
+        },
+        compact: {
+          'item-padding': '0.25rem 0.5rem',
+          'font-size': '0.875rem',
+          'media-size': '2rem',
+        },
+      };
+      const tokens = {
+        ...(presets[this.density] ?? presets.standard!),
+        ...this.densityTokens,
+      };
+      for (const [name, value] of Object.entries(tokens))
+        this.style.setProperty(`--war-data-view-${name}`, String(value));
+    }
     if (
       changes.has('gap') ||
       changes.has('rowGap') ||
