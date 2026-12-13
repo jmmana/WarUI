@@ -1,7 +1,8 @@
 import type { TemplateResult as WarColorPickerTemplateResult } from 'lit';
 import type { WarColorPickerValue, WarColorPickerFormat } from './color.js';
 export type { TemplateResult as WarColorPickerTemplateResult } from 'lit';
-export type WarColorPickerDisplayMode = 'inline' | 'popover' | 'dropdown' | 'modal' | 'bottom-sheet';
+export type WarColorPickerDisplayMode =
+  'inline' | 'popover' | 'dropdown' | 'modal' | 'bottom-sheet';
 export type WarColorPickerCommitMode = 'live' | 'confirm';
 export type WarColorPickerTrigger = 'swatch' | 'input' | 'custom';
 export type WarColorPickerSize = 'compact' | 'default' | 'expanded';
@@ -55,4 +56,6 @@ export type WarColorPickerPlacement =
   | `${WarColorPickerSide}-end`;
 export type WarColorPickerPortalTarget = 'viewport' | 'inline';
 export type WarColorPickerAxisLockModifier = 'Shift' | 'Alt' | 'none';
-export type WarColorPickerAdaptiveRules = Readonly<Record<string, WarColorPickerDisplayMode>>;
+export type WarColorPickerAdaptiveRules = Readonly<
+  Record<string, WarColorPickerDisplayMode>
+>;

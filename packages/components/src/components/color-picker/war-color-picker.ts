@@ -27,6 +27,7 @@ import type {
 } from './formats.js';
 import { features } from './features.js';
 import type {
+  FieldsHost,
   FormatHost,
   LayoutHost,
   OverlayHost,
@@ -206,6 +207,10 @@ export class WarColorPicker extends WarElement {
   declare gamutMapTarget: string | undefined;
   declare customGamutMapper: ((color: number[]) => number[]) | undefined;
   declare mapOn: 'output' | 'commit' | 'never' | undefined;
+  declare showHexField: boolean | undefined;
+  declare hexFieldLabel: string | undefined;
+  declare commitOn: 'enter' | 'blur' | 'enter+blur' | undefined;
+  declare submitOnEnter: boolean | undefined;
   declare showFormatTable: boolean | undefined;
   declare formatTableFormats: WarColorPickerFormat[] | undefined;
   declare copyFormatter: ((format: string, text: string) => string) | undefined;
@@ -799,7 +804,7 @@ export class WarColorPicker extends WarElement {
   }
   private syncInput(): void {
     for (const input of this.shadowRoot?.querySelectorAll<HTMLInputElement>(
-      'input',
+      'input:not([data-f])',
     ) ?? []) {
       if (this.draft !== undefined) continue;
       const start = input.selectionStart,
@@ -830,7 +835,7 @@ export class WarColorPicker extends WarElement {
         class="inputs"
         aria-label="Color input"
       >
-        ${this.textInput()}
+        ${this.showHexField ? nothing : this.textInput()}${features.fields?.render(this as unknown as FieldsHost)}
       </section>`;
     if (panel === 'preview' || panel === 'eyedropper')
       return features.layout?.extra(this as unknown as LayoutHost, panel);

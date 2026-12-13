@@ -181,7 +181,26 @@ export interface LayoutFeature {
   position(host: LayoutHost): WarColorPickerPosition;
   extra(host: LayoutHost, panel: string): TemplateResult | undefined;
 }
+export interface FieldsHost extends HTMLElement {
+  color: Required<WarColorPickerColor>;
+  disabled: boolean;
+  readonly: boolean;
+  showAlpha: boolean;
+  panelId: string;
+  alphaEnabled: boolean;
+  parseAny(
+    value: string | WarColorPickerColor,
+  ): WarColorPickerColor | undefined;
+  formatAs(format: string): string;
+  setColor(value: string | WarColorPickerColor): void;
+  event(name: string, detail: unknown): void;
+  requestUpdate(): void;
+}
+export interface FieldsFeature {
+  render(host: FieldsHost): TemplateResult | undefined;
+}
 export const features: {
+  fields?: FieldsFeature;
   layout?: LayoutFeature;
   overlay?: OverlayFeature;
   disc?: DiscFeature;

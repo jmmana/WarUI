@@ -96,3 +96,22 @@ export function bindReadout(
   element.addEventListener('valueChange', show);
   show();
 }
+
+/** Text control. */
+export function textControl(
+  name: string,
+  label: string,
+  defaultValue: string,
+): Control {
+  return { name, label, type: 'text', default: defaultValue };
+}
+/** Number control. */
+export function numberControl(
+  name: string,
+  label: string,
+  defaultValue: number,
+  min?: number,
+  max?: number,
+): Control {
+  return { name, label, type: 'number', default: defaultValue, min, max };
+}
