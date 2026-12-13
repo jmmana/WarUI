@@ -166,6 +166,14 @@ import type {
   renderRestoreNotice,
   serializeModel,
 } from './selectionpersist.js';
+import type {
+  beginEdit,
+  cancelEdit,
+  commitEdit,
+  editClick,
+  editKeydown,
+  renderEditor,
+} from './edit.js';
 import type { applyTransaction } from './perfharness.js';
 import type {
   focusIndex,
@@ -323,6 +331,12 @@ export interface WarDataViewFeatureSet {
   syncCursor?: typeof syncCursor;
   applySelection?: typeof applySelection;
   syncSelection?: typeof syncSelection;
+  beginEdit?: typeof beginEdit;
+  cancelEdit?: typeof cancelEdit;
+  commitEdit?: typeof commitEdit;
+  editClick?: typeof editClick;
+  editKeydown?: typeof editKeydown;
+  renderEditor?: typeof renderEditor;
   deserializeSelection?: typeof deserializeModel;
   renderRestoreNotice?: typeof renderRestoreNotice;
   serializeSelection?: typeof serializeModel;

@@ -59,6 +59,7 @@ import type {
   WarDataViewLazyGroupState,
 } from './grouplazysource.js';
 import type { WarDataViewGroupSelection } from './groupselect.js';
+import type { WarDataViewEditing } from './edit.js';
 import type { WarDataViewDetailOptions } from './groupdetail.js';
 import type { WarDataViewTreeData } from './grouptree.js';
 import type { WarDataViewGroupToggleDetail } from './groupexpand.js';
@@ -259,6 +260,7 @@ export class WarDataView extends WarElement {
     groupDataSource: { attribute: false },
     paging: { attribute: false },
     selectionOptions: { attribute: false },
+    editing: { attribute: false },
     onSelectionChange: { attribute: false },
     scrollRestoration: { attribute: false },
     keyboardNavigation: { attribute: false },
@@ -513,6 +515,7 @@ export class WarDataView extends WarElement {
   declare keyboardNavigation?: WarDataViewKeyboardNavigation;
   declare scrollRestoration?: WarDataViewScrollRestoration;
   declare selectionOptions?: WarDataViewSelectionOptions;
+  declare editing?: WarDataViewEditing;
   declare onSelectionChange?: (change: WarDataViewSelectionChange) => void;
   declare paging?: WarDataViewPagingOptions;
   declare virtualize?: boolean | WarDataViewVirtualizeOptions;
@@ -5286,6 +5289,15 @@ export class WarDataView extends WarElement {
   ): boolean {
     return F.applySelection?.(this as never, key, event, source) ?? false;
   }
+  beginEdit(key: WarDataViewKey, field?: string): boolean {
+    return F.beginEdit?.(this as never, key, field) ?? false;
+  }
+  commitEdit(): boolean {
+    return F.commitEdit?.(this as never) ?? false;
+  }
+  cancelEdit(): boolean {
+    return F.cancelEdit?.(this as never) ?? false;
+  }
   selectKeys(keys: WarDataViewKey[]): number {
     return F.selectKeys?.(this as never, keys) ?? 0;
   }
@@ -5681,6 +5693,7 @@ export class WarDataView extends WarElement {
       aria-label=${ifDefined(this.rowLabel(item))}
       aria-selected=${String(F.isSelected ? F.isSelected(this as never, key) : this.selectedKeys.includes(key))}
       @click=${(event: MouseEvent) => {
+        if (this.editing) F.editClick?.(this as never, key, event);
         if (this.selectionOptions)
           F.onRowClick?.(this as never, key, item, event);
         this.onItemClick?.(item, key);
@@ -5699,6 +5712,7 @@ export class WarDataView extends WarElement {
         if (this.selectionOptions) F.onRowFocus?.(this as never, key);
       }}
       @keydown=${(event: KeyboardEvent) => {
+        if (this.editing && F.editKeydown?.(this as never, event, key)) return;
         if (
           this.selectionOptions &&
           F.selectionKeydown?.(this as never, event, key)
@@ -5767,7 +5781,7 @@ export class WarDataView extends WarElement {
         }
       }}
     >
-      ${this.selectionOptions ? html`${F.renderSelectionCheckbox?.(this as never, key)}${F.renderItemLink?.(this as never, key, item)}` : nothing}${
+      ${this.editing ? F.renderEditor?.(this as never, key) : nothing}${this.selectionOptions ? html`${F.renderSelectionCheckbox?.(this as never, key)}${F.renderItemLink?.(this as never, key, item)}` : nothing}${
         this.layout === 'table' && this.rowColumns.length && !this.isStacked()
           ? this.rowContent(key, item, index)
           : html`<div
