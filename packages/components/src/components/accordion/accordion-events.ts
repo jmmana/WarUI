@@ -44,6 +44,12 @@ export interface WarAccordionEventMap<TItem = WarAccordionData> {
     removed: string[];
   };
   'section-toggle': { id: string; collapsed: boolean };
+  'value-change': {
+    value: string | string[] | null;
+    previousValue: string | string[] | null;
+    source: 'user' | 'api';
+  };
+  'item-toggle': { itemId: string; expanded: boolean };
   upgrade: { items: number };
   'invalid-reveal': { ids: string[] };
   'bulk-action': { actionId: string; ids: string[] };

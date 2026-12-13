@@ -2,9 +2,11 @@ import { afterEach, expect, expectTypeOf, it, vi } from 'vitest';
 import type { WarAccordionEventMap } from './accordion-events.js';
 import './war-accordion.js';
 import { WarTheme } from './accordion-theme.js';
+import { setDevMode } from '../../base/dev-warn.js';
 import type { WarAccordion } from './war-accordion.js';
 
 afterEach(() => {
+  setDevMode(false);
   for (const name of WarTheme.names()) WarTheme.unregister(name);
 });
 
@@ -902,4 +904,41 @@ it('ACCO-A11-F19 supports waitUntil, rejection, prevention and silent API calls'
   expect(el.open('c', { silent: true }).status).toBe('opened');
   expect(order.filter((entry) => entry === 'before:c')).toHaveLength(1);
   off();
+});
+
+it('ACCO-A11-F02 exposes value, value-change and item-toggle with controlled semantics', async () => {
+  setDevMode(true);
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  const el = await mountGrouped({ expandMode: 'multiple' });
+  const changes: Array<Record<string, unknown>> = [];
+  const toggles: Array<Record<string, unknown>> = [];
+  el.on('value-change', (e) => changes.push(e.detail));
+  el.on('item-toggle', (e) => toggles.push(e.detail));
+  el.setAttribute('value', 'a,b');
+  await settle(el);
+  expect(el.value).toEqual(['a', 'b']);
+  expect(el.isExpanded('a') && el.isExpanded('b')).toBe(true);
+  el.getItems()[2]!
+    .shadowRoot!.querySelector<HTMLButtonElement>('button[part=trigger]')!
+    .click();
+  await settle(el);
+  expect(changes[0]).toMatchObject({
+    value: ['a', 'b', 'c'],
+    previousValue: ['a', 'b'],
+    source: 'user',
+  });
+  expect(toggles[0]).toMatchObject({ itemId: 'c', expanded: true });
+  expect(el.isExpanded('c')).toBe(false);
+  el.value = ['c'];
+  await settle(el);
+  expect(el.isExpanded('c')).toBe(true);
+  el.expand('a');
+  expect(changes.at(-1)).toMatchObject({ source: 'api' });
+  el.value = undefined;
+  await settle(el);
+  expect(warn).toHaveBeenCalled();
+  el.collapse('c');
+  await settle(el);
+  expect(el.isExpanded('c')).toBe(false);
+  warn.mockRestore();
 });

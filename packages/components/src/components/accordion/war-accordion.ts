@@ -344,6 +344,16 @@ export class WarAccordion extends WarElement {
       converter: (value: string | null) => value !== 'false',
     },
     expanded: { type: Array },
+    value: {
+      attribute: 'value',
+      converter: (v: string | null) =>
+        v === null ? undefined : v.split(',').filter(Boolean),
+    },
+    defaultValue: {
+      attribute: 'default-value',
+      converter: (v: string | null) =>
+        v === null ? undefined : v.split(',').filter(Boolean),
+    },
     defaultExpanded: { type: Array, attribute: 'default-expanded' },
     maxExpanded: { type: Number, attribute: 'max-expanded' },
     overflowPolicy: { type: String, attribute: 'overflow-policy' },
@@ -1755,6 +1765,9 @@ export class WarAccordion extends WarElement {
   declare collapsible: boolean;
   /** Controlled state: when set, only this array changes what is open. */
   declare expanded?: string[];
+  /** Open values; a string in single mode, an array in multiple mode. Setting it makes the accordion controlled. */
+  declare value?: string | string[] | null;
+  declare defaultValue?: string | string[];
   /** Values opened on first render. */
   declare defaultExpanded: string[];
   /** Maximum open items in multiple mode; 0 means no limit. */
@@ -2467,6 +2480,22 @@ export class WarAccordion extends WarElement {
     return this.#method(value, false, options);
   }
 
+  /** Opens an item by value. */
+  expand(
+    value: string,
+    options: WarAccordionMethodOptions = {},
+  ): WarAccordionResult {
+    return this.open(value, options);
+  }
+
+  /** Closes an item by value. */
+  collapse(
+    value: string,
+    options: WarAccordionMethodOptions = {},
+  ): WarAccordionResult {
+    return this.close(value, options);
+  }
+
   toggle(
     value: string,
     options: WarAccordionMethodOptions = {},
@@ -2900,6 +2929,13 @@ export class WarAccordion extends WarElement {
           reason: source,
           values,
         });
+        this.emit('value-change', {
+          value: this.expandMode === 'multiple' ? values : (values[0] ?? null),
+          previousValue:
+            this.expandMode === 'multiple' ? current : (current[0] ?? null),
+          source: source === 'user' ? 'user' : 'api',
+        });
+        this.emit('item-toggle', { itemId: item.value, expanded: open });
       });
     };
     const guarded = silent ? undefined : this.guard?.(detail);
@@ -3876,6 +3912,28 @@ export class WarAccordion extends WarElement {
     return 3;
   }
   protected override willUpdate(changed: PropertyValues): void {
+    if (changed.has('defaultValue') && this.defaultValue !== undefined)
+      this.defaultExpanded = Array.isArray(this.defaultValue)
+        ? this.defaultValue
+        : [this.defaultValue];
+    if (changed.has('value')) {
+      const before = changed.get('value') as unknown;
+      if (
+        this.hasUpdated &&
+        (before === undefined || before === null) !==
+          (this.value === undefined || this.value === null)
+      )
+        devWarn(
+          'war-accordion-list',
+          'value switched between controlled and uncontrolled.',
+        );
+      this.expanded =
+        this.value === undefined || this.value === null
+          ? undefined
+          : Array.isArray(this.value)
+            ? this.value
+            : [this.value];
+    }
     const sortChanged = [
       'items',
       'sortBy',
