@@ -195,4 +195,14 @@ export const pivotSpecsA12: Record<string, PivotSpec> = {
       state: (el: any) => el.locale + ' ' + el.getLocalizedText('grandTotal'),
     },
   ],
+  'PIVO-A12-F20': [
+    'Pseudo-Localization and Missing-Key Diagnostics',
+    'locale qps-ploc accents, expands and brackets every string so truncation and hard-coded text show up; qps-plocm also mirrors. missingKeyHandler and getMissingKeys report absent keys.',
+    {
+      props: { rows: ['region'], columns: ['category'], values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }], locale: 'qps-ploc' },
+      actions: { 'Pseudo text': (el: any) => { (window as any).__t = el.getLocalizedText('grandTotal'); }, 'Missing key': (el: any) => { el.getLocalizedText('zzz'); (window as any).__t = JSON.stringify(el.getMissingKeys()); } },
+      
+      state: (el: any) => String((window as any).__t ?? ''),
+    },
+  ],
 };
