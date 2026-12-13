@@ -556,3 +556,61 @@ describe('WarDataView DATA-A09 type-ahead', () => {
     expect(got).toEqual([5]);
   });
 });
+
+describe('WarDataView DATA-A09 selection a11y', () => {
+  it('DATA-A09-F09 marks selection without colour, blocks disabled items and warns for follows-focus', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const element = await make(
+      {
+        layout: 'list',
+        selectionMode: 'multiple',
+        selectionOptions: { selectionFollowsFocus: true },
+        a11y: { label: 'S', warnings: false },
+      },
+      5,
+    );
+    (element.data as any[])[3].disabled = true;
+    element.data = [...(element.data as any[])];
+    await element.updateComplete;
+    const changes: any[] = [];
+    element.addEventListener('war-selection-change', (e) =>
+      changes.push((e as CustomEvent).detail),
+    );
+    const press = (id: number, k: string, init = {}): void => {
+      q(element, `[data-key="${id}"]`)!.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: k,
+          bubbles: true,
+          cancelable: true,
+          composed: true,
+          ...init,
+        }),
+      );
+    };
+    press(1, ' ');
+    await element.updateComplete;
+    expect(q(element, '[data-key="1"]')!.getAttribute('aria-selected')).toBe(
+      'true',
+    );
+    expect(
+      q(element, '[data-key="1"] [part="selected-indicator"]'),
+    ).not.toBeNull();
+    expect(q(element, '[data-key="3"]')!.getAttribute('aria-disabled')).toBe(
+      'true',
+    );
+    const count = changes.length;
+    press(3, ' ');
+    q(element, '[data-key="3"]')!.click();
+    expect(changes.length).toBe(count);
+    press(1, 'a', { ctrlKey: true });
+    await element.updateComplete;
+    press(1, 'Escape');
+    await element.updateComplete;
+    expect(q(element, '[data-key="1"] [part="selected-indicator"]')).toBeNull();
+    expect(
+      warn.mock.calls.filter((c) =>
+        String(c[0]).includes('selectionFollowsFocus'),
+      ),
+    ).toHaveLength(1);
+  });
+});

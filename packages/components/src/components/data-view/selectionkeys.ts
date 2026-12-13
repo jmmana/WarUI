@@ -73,7 +73,8 @@ export function onRowFocus(host: KeysHost, key: Key): void {
   host.emit('focus-change', { key, previous });
   if (
     keyboardMoves.delete(host) &&
-    host.selectionOptions?.selectionFollowsFocus
+    host.selectionOptions?.selectionFollowsFocus &&
+    normalizeMode(host.selectionMode) !== 'multiple'
   )
     applySelection(host, key, {}, 'keyboard');
 }

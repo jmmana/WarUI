@@ -271,6 +271,17 @@ resolvers.unshift(jumpKeys);
 function install(host: NavHost): void {
   if (installed.has(host)) return;
   installed.add(host);
+  const blockDisabled = (event: Event): void => {
+    const row = (event.composedPath() as HTMLElement[]).find(
+      (el) => el instanceof HTMLElement && el.matches('[data-war-row]'),
+    );
+    if (row?.getAttribute('aria-disabled') !== 'true') return;
+    if (event instanceof KeyboardEvent && event.key !== ' ') return;
+    event.preventDefault();
+    event.stopPropagation();
+  };
+  host.addEventListener('click', blockDisabled, { capture: true });
+  host.addEventListener('keydown', blockDisabled, { capture: true });
   host.addEventListener('compositionend', (event) => {
     if (host.a11y?.typeAhead === false || !event.data) return;
     const target = event.composedPath()[0] as HTMLElement | undefined;
@@ -308,8 +319,52 @@ function install(host: NavHost): void {
   );
 }
 
+const warnedFollow = new WeakSet<object>();
+
+/** Disabled rows, non-color selection marker and the follows-focus warning. */
+function syncSelectionA11y(host: NavHost): void {
+  const root = host.shadowRoot;
+  if (!root) return;
+  const h = host as unknown as {
+    selectionMode?: string;
+    selectionOptions?: { selectionFollowsFocus?: boolean };
+  };
+  if (
+    h.selectionOptions?.selectionFollowsFocus &&
+    h.selectionMode === 'multiple' &&
+    !warnedFollow.has(host)
+  ) {
+    warnedFollow.add(host);
+    console.warn(
+      'WarDataView: selectionFollowsFocus is ignored in multiple selection mode.',
+    );
+  }
+  for (const row of root.querySelectorAll<HTMLElement>('[data-war-row]')) {
+    const item = host.getItemByKey?.(
+      host
+        .visibleKeys()
+        .find((k) => String(k) === row.getAttribute('data-key'))!,
+    ) as Item | undefined;
+    const disabled =
+      !!item && (host.a11y?.isItemDisabled?.(item) ?? item.disabled === true);
+    if (disabled) row.setAttribute('aria-disabled', 'true');
+    else row.removeAttribute('aria-disabled');
+    const selected = row.getAttribute('aria-selected') === 'true';
+    row.toggleAttribute('data-selected', selected);
+    const marker = row.querySelector('[part="selected-indicator"]');
+    if (selected && !marker) {
+      const el = document.createElement('span');
+      el.setAttribute('part', 'selected-indicator');
+      el.setAttribute('aria-hidden', 'true');
+      el.textContent = '✓';
+      row.append(el);
+    } else if (!selected && marker) marker.remove();
+  }
+}
+
 export function syncNav(host: NavHost): void {
   install(host);
+  syncSelectionA11y(host);
   if (host.layout === 'grid' || host.layout === 'masonry') {
     const cols = getColumnCount(host);
     const rows =
