@@ -10,7 +10,7 @@ interface Row {
 }
 
 const snippet =
-  "import { defineWarGrid, renderGridMarkdown } from '@warlockcode/warui-core';\n\ndefineWarGrid();\n\n    const ok = renderGridMarkdown('**Bold** and [docs](https://example.com)');\n    const bad = renderGridMarkdown('<img src=x onerror=1> [x](javascript:alert(1))');\n    const pairs: [string, string][] = [\n      ['Formatted', ok],\n      ['Hostile input', bad],\n    ];\n\nconst grid = document.createElement('war-grid');\ngrid.label = \"Markdown cell viewer\";\ngrid.columns = [\n  { id: 'input', field: 'input', header: 'Case', width: 260 },\n  { id: 'result', field: 'result', header: 'Outcome', width: 340 },\n];\ngrid.rowData = pairs.map(([input, result], i) => ({ id: String(i + 1), input, result }));\ngrid.height = 320;\ntarget.append(grid);\n";
+  "import { defineWarGrid, renderGridMarkdown } from '@warlockcode/warui-core';\n\ndefineWarGrid();\n\n    const ok = renderGridMarkdown('**Bold** and [docs](https://example.com)');\n    const bad = renderGridMarkdown('<img src=x onerror=1> [x](javascript:alert)');\n    const pairs: [string, string][] = [\n      ['Formatted', ok],\n      ['Hostile input', bad],\n    ];\n\nconst grid = document.createElement('war-grid');\ngrid.label = \"Markdown cell viewer\";\ngrid.columns = [\n  { id: 'input', field: 'input', header: 'Case', width: 260 },\n  { id: 'result', field: 'result', header: 'Outcome', width: 340 },\n];\ngrid.rowData = pairs.map(([input, result], i) => ({ id: String(i + 1), input, result }));\ngrid.height = 320;\ntarget.append(grid);\n";
 
 export default {
   featureId: 'GRID-A07-F39',
@@ -32,7 +32,7 @@ export default {
   render(target) {
     const ok = renderGridMarkdown('**Bold** and [docs](https://example.com)');
     const bad = renderGridMarkdown(
-      '<img src=x onerror=1> [x](javascript:alert(1))',
+      '<img src=x onerror=1> [x](javascript:alert)',
     );
     const pairs: [string, string][] = [
       ['Formatted', ok],
