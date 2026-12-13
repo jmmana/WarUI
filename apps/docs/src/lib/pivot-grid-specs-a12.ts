@@ -25,4 +25,14 @@ export const pivotSpecsA12: Record<string, PivotSpec> = {
       state: (el: any) => String((window as any).__t ?? ''),
     },
   ],
+  'PIVO-A12-F03': [
+    'Intl Number Formatting for Aggregates',
+    'Values format through Intl.NumberFormat with the grid locale. formatLocaleValue(value, measureId) applies the measure formatOptions; invalid options warn and fall back.',
+    {
+      props: { rows: ['region'], columns: ['category'], values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }], locale: 'de-DE' },
+      actions: { 'de-DE': (el: any) => { el.locale = 'de-DE'; (window as any).__t = el.formatLocaleValue(1234567.891); }, 'en-US': (el: any) => { el.locale = 'en-US'; (window as any).__t = el.formatLocaleValue(1234567.891); } },
+      
+      state: (el: any) => String((window as any).__t ?? ''),
+    },
+  ],
 };
