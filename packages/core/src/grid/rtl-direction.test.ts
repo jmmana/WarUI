@@ -2,19 +2,19 @@ import { describe, expect, it } from 'vitest';
 import {
   getScrollStart,
   mirrorColumnOrder,
-  resolveDirection,
+  resolveGridDirection,
   setScrollStart,
 } from './rtl-direction.js';
 
 describe('rtl direction', () => {
   it('resolves auto from ancestor then locale', () => {
-    expect(resolveDirection('rtl')).toBe('rtl');
-    expect(resolveDirection('auto', { ancestorDir: 'rtl' })).toBe('rtl');
-    expect(resolveDirection('auto', { locale: 'ar-EG' })).toBe('rtl');
-    expect(resolveDirection('auto', { ancestorDir: 'ltr', locale: 'ar' })).toBe(
+    expect(resolveGridDirection('rtl')).toBe('rtl');
+    expect(resolveGridDirection('auto', { ancestorDir: 'rtl' })).toBe('rtl');
+    expect(resolveGridDirection('auto', { locale: 'ar-EG' })).toBe('rtl');
+    expect(resolveGridDirection('auto', { ancestorDir: 'ltr', locale: 'ar' })).toBe(
       'ltr',
     );
-    expect(resolveDirection('auto', { locale: 'es-MX' })).toBe('ltr');
+    expect(resolveGridDirection('auto', { locale: 'es-MX' })).toBe('ltr');
   });
   it('reports the same logical scroll start for both rtl models', () => {
     expect(getScrollStart(-40, 'rtl', 500, 300)).toBe(40);

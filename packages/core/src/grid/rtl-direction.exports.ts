@@ -1,5 +1,5 @@
 export {
-  resolveDirection,
+  resolveGridDirection,
   getScrollStart,
   setScrollStart,
   mirrorColumnOrder,

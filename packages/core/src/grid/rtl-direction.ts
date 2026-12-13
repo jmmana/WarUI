@@ -13,7 +13,7 @@ const RTL_LANGS = new Set([
 ]);
 
 /** Resolves the effective direction from the option, an ancestor dir attribute and the locale. */
-export function resolveDirection(
+export function resolveGridDirection(
   direction: WarGridDirection,
   hints: {
     readonly ancestorDir?: string | null;
