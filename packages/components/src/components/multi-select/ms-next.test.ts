@@ -400,7 +400,7 @@ describe('MULT-A11 large data', () => {
     );
     expect(hits).toEqual([0, 2]);
     const r = multiSelectPerfReport([{ step: 'open', ms: 40 }], { open: 30 });
-    expect(r[0].ok).toBe(false);
+    expect(r[0]?.ok).toBe(false);
   });
 });
 
