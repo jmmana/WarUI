@@ -354,6 +354,10 @@ export class WarAccordion extends WarElement {
     testIdsEnvironment: { attribute: false },
     idSeed: { type: String, attribute: 'id-seed' },
     testMode: { type: Boolean, attribute: 'test-mode' },
+    loopFocus: {
+      converter: (v: string | null) => v !== 'false',
+      attribute: 'loop-focus',
+    },
     reorderable: { type: Boolean },
     crossSectionReorder: { type: Boolean, attribute: 'cross-section-reorder' },
     canDrop: { attribute: false },
@@ -1694,6 +1698,8 @@ export class WarAccordion extends WarElement {
   declare idSeed: string;
   /** Collapses every transition to 0ms; end events still fire. */
   declare testMode: boolean;
+  /** Arrow keys wrap from the last trigger to the first; `false` stops at the ends. */
+  declare loopFocus: boolean;
   declare reorderable: boolean;
   declare crossSectionReorder: boolean;
   declare canDrop?: (
@@ -2148,6 +2154,7 @@ export class WarAccordion extends WarElement {
     this.groups = [];
     this.reorderable = false;
     this.testMode = false;
+    this.loopFocus = true;
     this.testIds = 'auto';
     this.testIdPrefix = 'war-accordion';
     this.idSeed = '';
@@ -2484,9 +2491,13 @@ export class WarAccordion extends WarElement {
           : 'ArrowUp';
     const next =
       event.key === forward
-        ? (index + 1) % values.length
+        ? this.loopFocus
+          ? (index + 1) % values.length
+          : Math.min(index + 1, values.length - 1)
         : event.key === backward
-          ? (index - 1 + values.length) % values.length
+          ? this.loopFocus
+            ? (index - 1 + values.length) % values.length
+            : Math.max(index - 1, 0)
           : event.key === 'Home'
             ? 0
             : event.key === 'End'

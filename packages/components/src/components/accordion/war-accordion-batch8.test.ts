@@ -92,3 +92,16 @@ it('ACCO-A12-F11 state suite passes, and an injected regression turns tests red 
   const only = await d.runAccordionSuite(d.accordionStateSuite, { group: 'modes' });
   expect(only.every((r) => r.group === 'modes')).toBe(true);
 });
+
+it('ACCO-A12-F12 keyboard scenarios move focus as specified in every orientation', async () => {
+  const d = await import('./accordion-devtools.js');
+  for (const scenario of d.accordionKeyboardScenarios) {
+    const results = await d.replayAccordionKeyScenario(scenario);
+    expect(
+      JSON.stringify(results.filter((r) => !r.pass)),
+      scenario.id,
+    ).toBe('[]');
+  }
+  const el = await mount();
+  expect(el.loopFocus).toBe(true);
+});

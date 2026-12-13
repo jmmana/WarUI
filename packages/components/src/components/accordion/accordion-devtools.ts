@@ -431,3 +431,77 @@ export const accordionStateSuite: readonly WarAccordionSuiteCase[] = [
     t.equal(seen.length, 1, 'prop sync');
   }),
 ];
+
+export interface WarAccordionKeyStep {
+  key: string;
+  /** Item value expected to hold focus after the key. */
+  focus: string;
+}
+export interface WarAccordionKeyScenario {
+  id: string;
+  name: string;
+  props?: Record<string, unknown>;
+  start: string;
+  steps: readonly WarAccordionKeyStep[];
+}
+export interface WarAccordionKeyStepResult extends WarAccordionKeyStep {
+  actual: string | undefined;
+  pass: boolean;
+}
+
+/** Scenarios over a, b, c, d where c is disabled. */
+export const accordionKeyboardScenarios: readonly WarAccordionKeyScenario[] = [
+  { id: 'vertical', name: 'ArrowDown and ArrowUp move between triggers, skipping disabled', start: 'a',
+    steps: [{ key: 'ArrowDown', focus: 'b' }, { key: 'ArrowDown', focus: 'd' }, { key: 'ArrowUp', focus: 'b' }] },
+  { id: 'wrap', name: 'ArrowDown wraps from the last trigger to the first', start: 'd',
+    steps: [{ key: 'ArrowDown', focus: 'a' }, { key: 'ArrowUp', focus: 'd' }] },
+  { id: 'no-wrap', name: 'loopFocus=false stops at the ends', props: { loopFocus: false }, start: 'd',
+    steps: [{ key: 'ArrowDown', focus: 'd' }, { key: 'Home', focus: 'a' }, { key: 'ArrowUp', focus: 'a' }] },
+  { id: 'home-end', name: 'Home and End go to the first and last enabled trigger', start: 'b',
+    steps: [{ key: 'End', focus: 'd' }, { key: 'Home', focus: 'a' }] },
+  { id: 'horizontal', name: 'Horizontal orientation uses ArrowRight and ArrowLeft', props: { orientation: 'horizontal' }, start: 'a',
+    steps: [{ key: 'ArrowRight', focus: 'b' }, { key: 'ArrowLeft', focus: 'a' }, { key: 'ArrowDown', focus: 'a' }] },
+  { id: 'rtl', name: 'RTL mirrors the horizontal arrows', props: { orientation: 'horizontal', dir: 'rtl' }, start: 'a',
+    steps: [{ key: 'ArrowLeft', focus: 'b' }, { key: 'ArrowRight', focus: 'a' }] },
+];
+
+const triggerOf = (el: WarAccordion, value: string): HTMLElement | null =>
+  el.getItems().find((item) => item.value === value)?.shadowRoot?.querySelector<HTMLElement>('[part=trigger]') ?? null;
+
+const focusedValue = (el: WarAccordion): string | undefined =>
+  el.getItems().find((item) => {
+    try {
+      return Boolean(item.shadowRoot?.activeElement);
+    } catch {
+      return false;
+    }
+  })?.value;
+
+/** Replays one scenario with real keydown events on the live accordion. */
+export async function replayAccordionKeyScenario(
+  scenario: WarAccordionKeyScenario,
+  host: ParentNode = document.body,
+  onStep?: (result: WarAccordionKeyStepResult) => void,
+): Promise<WarAccordionKeyStepResult[]> {
+  const el = document.createElement('war-accordion-list') as unknown as WarAccordion;
+  el.items = ['a', 'b', 'c', 'd'].map((value) => ({ value, header: value, content: value, disabled: value === 'c' }));
+  Object.assign(el, { testMode: true }, scenario.props);
+  (host as Element).append(el);
+  await settleAll(el);
+  const results: WarAccordionKeyStepResult[] = [];
+  try {
+    triggerOf(el, scenario.start)?.focus();
+    for (const step of scenario.steps) {
+      const target = triggerOf(el, focusedValue(el) ?? scenario.start)!;
+      target.dispatchEvent(new KeyboardEvent('keydown', { key: step.key, bubbles: true, composed: true, cancelable: true }));
+      await settleAll(el);
+      const focused = focusedValue(el);
+      const result = { ...step, actual: focused, pass: focused === step.focus };
+      results.push(result);
+      onStep?.(result);
+    }
+  } finally {
+    el.remove();
+  }
+  return results;
+}
