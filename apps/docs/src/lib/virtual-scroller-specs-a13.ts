@@ -1124,4 +1124,85 @@ export const virtualScrollerSpecsA13: VirtualScrollerSpec[] = [
       box.destroy();
     },
   ),
+  spec(
+    'VIRT-A13-F18',
+    'Recipe: virtualized tree with expand and collapse',
+    'The tree is flattened and memoized, ARIA is relative to siblings and the anchor node stays put.',
+    { ...base },
+    async (h) => {
+      const el = mockLayout({ height: 320 });
+      const roots: recipes.WarTreeNode[] = Array.from(
+        { length: 100 },
+        (_, a) => ({
+          key: `r${a}`,
+          label: `Folder ${a}`,
+          children: Array.from({ length: 30 }, (_, b) => ({
+            key: `r${a}/c${b}`,
+            label: `Sub ${b}`,
+            children: Array.from({ length: 100 }, (_, c) => ({
+              key: `r${a}/c${b}/f${c}`,
+              label: `File ${c}`,
+            })),
+          })),
+        }),
+      );
+      roots.push({ key: 'lazy', label: 'Lazy', lazy: true });
+      const tree = recipes.createWarVirtualTree({
+        roots,
+        rowHeight: 32,
+        loadChildren: async (node) => {
+          await wait(10);
+          return [{ key: `${node.key}/deep`, label: 'Deep' }];
+        },
+        getScrollElement: () => el,
+      });
+      await flushMeasurements(tree.virtualizer);
+      h.check(tree.flat().length === 101, 'only the top level shows at first');
+      tree.flat();
+      h.check(tree.flattenCount() === 1, 'the flat array is memoized');
+      scrollMock(el, 32 * 50);
+      await flushMeasurements(tree.virtualizer);
+      const anchor = tree.flat()[50]!.key;
+      const before = 50 * 32 - el.scrollTop;
+      await tree.toggle('r2');
+      await wait(20);
+      const at = tree.flat().findIndex((n) => n.key === anchor);
+      h.check(
+        at === 80 && Math.abs(at * 32 - el.scrollTop - before) <= 1,
+        'the anchor stays within a pixel when rows appear above it',
+      );
+      await tree.toggle('r2/c1');
+      const item = tree.flat().find((n) => n.key === 'r2/c1/f4')!;
+      h.check(
+        item.level === 3 && item.setSize === 100 && item.posInSet === 5,
+        'level, set size and position are relative to the siblings',
+      );
+      h.check(
+        tree.flat().find((n) => n.key === 'r2/c1')?.expanded === true,
+        'aria-expanded follows the state',
+      );
+      h.check(
+        tree.focusAfterCollapse('r2/c1/f4', 'r2') === 'r2',
+        'focus moves to the collapsed ancestor',
+      );
+      const started = performance.now();
+      tree.expandAll();
+      const took = performance.now() - started;
+      h.check(
+        tree.flat().length === 100 + 100 * 30 + 100 * 30 * 100 + 1 &&
+          took < 3000,
+        `expand all on 300k nodes re-flattens in budget (${Math.round(took)}ms)`,
+      );
+      tree.collapseAll();
+      const found = await tree.scrollToKey('lazy/deep');
+      await wait(20);
+      h.check(
+        found &&
+          tree.flat().some((n) => n.key === 'lazy/deep') &&
+          tree.expandedKeys().includes('lazy'),
+        'scrollToKey waits for the lazy load and opens the ancestors',
+      );
+      tree.destroy();
+    },
+  ),
 ];
