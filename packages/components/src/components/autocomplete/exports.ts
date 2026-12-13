@@ -210,3 +210,4 @@ export {
   autoCompleteValidateContrast,
 } from './autocomplete-theme.js';
 export type { AutoCompleteThemeDefinition } from './autocomplete-theme.js';
+export { autoCompleteFlattenGroups } from './autocomplete-tree.js';

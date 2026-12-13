@@ -55,3 +55,42 @@ describe('A17 theme builder', () => {
     expect(el.importTokens('nope')).toBe(false);
   });
 });
+
+describe('A06 remote groups', () => {
+  it('F26 groupsResponseMapper flattens grouped pages', async () => {
+    const { autoCompleteFlattenGroups } =
+      await import('./autocomplete-tree.js');
+    expect(
+      autoCompleteFlattenGroups([
+        { key: 'Fruit', items: [{ name: 'Apple' }, 'Pear'] },
+      ]),
+    ).toEqual([
+      { name: 'Apple', group: 'Fruit' },
+      { value: 'Pear', group: 'Fruit' },
+    ]);
+    const el = new WarAutocomplete();
+    el.debounce = 0;
+    el.textField = 'name';
+    el.valueField = 'name';
+    el.groupBy = 'group';
+    el.groupsResponseMapper = (g) => autoCompleteFlattenGroups(g);
+    el.dataSource = () =>
+      Promise.resolve({
+        items: [{ key: 'Fruit', items: [{ name: 'Apple' }] }],
+        total: 1,
+        nextCursor: null,
+      });
+    document.body.append(el);
+    await el.updateComplete;
+    el.show();
+    el.setInput('a');
+    await new Promise((r) => setTimeout(r, 30));
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelectorAll('[part=group-label]')).toHaveLength(
+      1,
+    );
+    expect(
+      el.shadowRoot!.querySelector('[role=option]')?.textContent.trim(),
+    ).toBe('Apple');
+  });
+});

@@ -89,3 +89,27 @@ export function autoCompleteNodeSelectable(
 ): boolean {
   return rule === 'all' || (rule === 'leaves') !== row.hasChildren;
 }
+
+/** Flattens a server response of `{ key, items }` groups into items that carry their group key. */
+export function autoCompleteFlattenGroups(
+  groups: readonly unknown[],
+  options: { groupField?: string; itemsField?: string; keyField?: string } = {},
+): unknown[] {
+  const groupField = options.groupField ?? 'group';
+  const itemsField = options.itemsField ?? 'items';
+  const keyField = options.keyField ?? 'key';
+  const out: unknown[] = [];
+  for (const g of groups) {
+    if (g === null || typeof g !== 'object') continue;
+    const rec = g as Record<string, unknown>;
+    const items = rec[itemsField];
+    if (!Array.isArray(items)) continue;
+    for (const item of items as unknown[])
+      out.push(
+        item !== null && typeof item === 'object'
+          ? { ...(item as object), [groupField]: rec[keyField] }
+          : { value: item, [groupField]: rec[keyField] },
+      );
+  }
+  return out;
+}

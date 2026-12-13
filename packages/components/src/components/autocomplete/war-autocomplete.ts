@@ -559,6 +559,7 @@ export class WarAutocomplete extends WarElement {
     dataSource: { attribute: false },
     debounce: { type: Number },
     highlight: { type: Boolean },
+    groupsResponseMapper: { attribute: false },
     isOptionDisabled: { attribute: false },
     arrowKeysNavigateGridWhenClosed: {
       type: Boolean,
@@ -1684,6 +1685,9 @@ export class WarAutocomplete extends WarElement {
   declare debounce: number;
   /** Wrap the matched part of each label in a `mark` element. */
   declare highlight: boolean;
+  /** Turns each page of a grouped server response (`{ key, items }[]`) into flat items; set `groupBy` to the group field. */
+  declare groupsResponseMapper:
+    ((groups: readonly unknown[]) => readonly unknown[]) | undefined;
   /** Disables an option for the current context (for example by row); pair with `disabled-reason-field`. */
   declare isOptionDisabled: ((item: unknown) => boolean) | undefined;
   /** When the list is closed, ArrowUp/ArrowDown are left to the host (a grid) instead of opening it. */
@@ -2068,6 +2072,7 @@ export class WarAutocomplete extends WarElement {
     this.dataSource = undefined;
     this.debounce = 250;
     this.highlight = false;
+    this.groupsResponseMapper = undefined;
     this.isOptionDisabled = undefined;
     this.arrowKeysNavigateGridWhenClosed = false;
     this.theme = undefined;
@@ -2622,7 +2627,7 @@ export class WarAutocomplete extends WarElement {
   /** `dataSource`, or the one built from `adapter` + `hooks` + `extraParams`. */
   private effectiveDataSource():
     NonNullable<WarAutocomplete['dataSource']> | undefined {
-    if (this.dataSource) return this.dataSource;
+    if (this.dataSource) return this.mapGroups(this.dataSource);
     if (!this.adapter) return undefined;
     const adapter = this.hooks
       ? withHooks(this.adapter, this.hooks)
@@ -2630,6 +2635,17 @@ export class WarAutocomplete extends WarElement {
     return adapterDataSource<unknown>(adapter, () => ({
       ...(this.extraParams ? { extraParams: this.extraParams } : {}),
     }));
+  }
+
+  private mapGroups(
+    ds: NonNullable<WarAutocomplete['dataSource']>,
+  ): NonNullable<WarAutocomplete['dataSource']> {
+    const map = this.groupsResponseMapper;
+    if (!map) return ds;
+    return (async (...args: Parameters<typeof ds>) => {
+      const res = await ds(...args);
+      return { ...res, items: map(res.items as readonly unknown[]) };
+    }) as typeof ds;
   }
 
   /** The failure of the last request, if any. */
@@ -2829,6 +2845,7 @@ export class WarAutocomplete extends WarElement {
       changed.has('adaptiveDebounce') ||
       changed.has('dedupeKey') ||
       changed.has('adapter') ||
+      changed.has('groupsResponseMapper') ||
       changed.has('hooks') ||
       changed.has('cache') ||
       changed.has('cacheAdapter') ||
