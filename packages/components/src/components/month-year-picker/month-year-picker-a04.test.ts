@@ -272,4 +272,23 @@ describe('WarMonthYearPicker A04 — Panel Views and Drill Navigation', () => {
       periodEnd: 2039,
     });
   });
+
+  it('MONT-A04-F11 Adjacent-Period Filler Cells', async () => {
+    const el = await makeView({
+      startView: 'year',
+      yearsPerPage: 10,
+      showAdjacentPeriods: true,
+    });
+    const cells = pickerCells(el);
+    expect(cells).toHaveLength(12);
+    expect(cells[0]?.getAttribute('data-adjacent')).toBe('true');
+    expect(cells[11]?.getAttribute('data-adjacent')).toBe('true');
+
+    const order: string[] = [];
+    el.addEventListener('war-view-navigate', () => order.push('navigate'));
+    el.addEventListener('war-view-change', () => order.push('view-change'));
+    cells[11]?.click();
+    await el.updateComplete;
+    expect(order).toEqual(['navigate', 'view-change']);
+  });
 });
