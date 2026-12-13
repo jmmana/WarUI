@@ -89,6 +89,7 @@ import './war-color-picker-i18n.js';
 import './war-color-picker-i18n-names.js';
 import './war-color-picker-i18n-ui.js';
 import './war-color-picker-theme.js';
+import './war-color-picker-pointer.js';
 export {
   registerColorPickerTheme,
   createColorPickerTheme,
