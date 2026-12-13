@@ -1,4 +1,5 @@
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, expect, expectTypeOf, it, vi } from 'vitest';
+import type { WarAccordionEventMap } from './accordion-events.js';
 import './war-accordion.js';
 import { WarTheme } from './accordion-theme.js';
 import type { WarAccordion } from './war-accordion.js';
@@ -531,4 +532,33 @@ it('ACCO-A09-F21 prints only the scope, adds page breaks and a table of contents
   await settle(el);
   expect(el.printScope).toBe('selected');
   expect(el.printToc).toBe(true);
+});
+
+it('ACCO-A10-F18 infers payload types from event names', async () => {
+  const el = await mountGrouped({ reorderable: true });
+  const seen: number[] = [];
+  const off = el.on('item-reorder', (event) => {
+    expectTypeOf(event.detail.toIndex).toEqualTypeOf<number>();
+    expectTypeOf(event.detail.order).toEqualTypeOf<string[]>();
+    seen.push(event.detail.toIndex);
+  });
+  el.on('custom:analytics', (event) => {
+    expectTypeOf(event.detail).toEqualTypeOf<unknown>();
+  });
+  // @ts-expect-error misspelled event names fail at compile time
+  el.on('item-reordr', () => undefined);
+  el.on('item-expand', (event) => {
+    // @ts-expect-error unknown detail field
+    void event.detail.toIndex;
+  });
+  expectTypeOf<
+    WarAccordionEventMap<{ id: number }>['items-change']
+  >().toEqualTypeOf<{
+    items: ReadonlyArray<{ id: number } | null> | undefined;
+  }>();
+  el.reorderItem('a', 2);
+  expect(seen).toEqual([2]);
+  off();
+  el.reorderItem('a', 0);
+  expect(seen).toEqual([2]);
 });

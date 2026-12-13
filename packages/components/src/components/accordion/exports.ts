@@ -1,3 +1,4 @@
+import type { WarAccordion as WarAccordionClass } from './war-accordion.js';
 export {
   WarAccordion,
   type WarAccordionChangeDetail,
@@ -104,3 +105,10 @@ export type {
   WarAccordionReorderSource,
 } from './accordion-reorder.js';
 export type { WarAccordionPrintOptions } from './accordion-reorder.js';
+export type {
+  WarAccordionEvent,
+  WarAccordionEventDetail,
+  WarAccordionEventMap,
+  WarAccordionEventName,
+} from './accordion-events.js';
+export type WarAccordionState = ReturnType<WarAccordionClass['getState']>;

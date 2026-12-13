@@ -13,6 +13,11 @@ import {
 } from './accordion-messages.js';
 import { html, nothing, type PropertyValues } from 'lit';
 import type {
+  WarAccordionEvent,
+  WarAccordionEventDetail,
+  WarAccordionEventName,
+} from './accordion-events.js';
+import type {
   WarAccordionPrintOptions,
   DragState,
   WarAccordionDragHandle,
@@ -2434,9 +2439,9 @@ export class WarAccordion extends WarElement {
   }
 
   /** Subscribes to a `war-` event by its short name; returns the unsubscribe. */
-  on(
-    name: string,
-    handler: (event: CustomEvent) => void,
+  on<K extends WarAccordionEventName>(
+    name: K,
+    handler: (event: WarAccordionEvent<WarAccordionEventDetail<K>>) => void,
     options: { once?: boolean } = {},
   ): () => void {
     const listener = handler as EventListener;
@@ -2444,11 +2449,17 @@ export class WarAccordion extends WarElement {
     return () => this.removeEventListener(`war-${name}`, listener);
   }
 
-  off(name: string, handler: (event: CustomEvent) => void): void {
+  off<K extends WarAccordionEventName>(
+    name: K,
+    handler: (event: WarAccordionEvent<WarAccordionEventDetail<K>>) => void,
+  ): void {
     this.removeEventListener(`war-${name}`, handler as EventListener);
   }
 
-  once(name: string, handler: (event: CustomEvent) => void): () => void {
+  once<K extends WarAccordionEventName>(
+    name: K,
+    handler: (event: WarAccordionEvent<WarAccordionEventDetail<K>>) => void,
+  ): () => void {
     return this.on(name, handler, { once: true });
   }
 
