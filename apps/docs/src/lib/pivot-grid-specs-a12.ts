@@ -85,4 +85,14 @@ export const pivotSpecsA12: Record<string, PivotSpec> = {
       state: (el: any) => String((window as any).__t ?? ''),
     },
   ],
+  'PIVO-A12-F09': [
+    'Retail 4-4-5 and Custom Fiscal Period Calendars',
+    'A retail calendar places each date in a 4-4-5 style quarter and period; the year ends on a chosen weekday of a month, and a 53rd leap week is appended when the year has 53 weeks.',
+    {
+      props: { rows: ['region'], columns: ['category'], values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }], i18n: { fiscalCalendar: { type: 'retail', pattern: [4, 4, 5], yearEnd: { month: 1, weekday: 6, rule: 'last' } } } },
+      actions: { 'Label Jun 15 2024': (el: any) => { (window as any).__t = el.getDateGroupLabel(new Date(Date.UTC(2024, 5, 15)), 'fiscalYear') + ' ' + el.getDateGroupLabel(new Date(Date.UTC(2024, 5, 15)), 'fiscalQuarter'); } },
+      
+      state: (el: any) => String((window as any).__t ?? ''),
+    },
+  ],
 };
