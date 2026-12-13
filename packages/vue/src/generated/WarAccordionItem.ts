@@ -7,6 +7,7 @@ import type {
   WarAccordionLoader,
   WarAccordionMessageLocales,
   WarAccordionMessages,
+  WarAccordionSlotRenderer,
   WarAccordionTrigger,
   WarAccordionTriggerZone,
 } from '@warlockcode/warui';
@@ -65,6 +66,8 @@ type NativeElement = HTMLElement & {
   contentHtml?: string;
   loader?: WarAccordionLoader | undefined;
   renderContent?: WarAccordionContentRenderer | undefined;
+  renderHeader?: WarAccordionSlotRenderer | undefined;
+  renderIndicator?: WarAccordionSlotRenderer | undefined;
   template?: HTMLTemplateElement | undefined;
   loadingDelay?: number;
   pending?: boolean;
@@ -74,6 +77,7 @@ type NativeElement = HTMLElement & {
   dragHandle?: boolean;
   grabbed?: boolean;
   sticky?: boolean;
+  errorCount?: number;
   selectionMode?: 'none' | 'single' | 'multiple';
   selected?: boolean;
   selectable?: boolean;
@@ -157,6 +161,12 @@ export const WarAccordionItem = defineComponent({
         WarAccordionContentRenderer | undefined
       >,
     },
+    renderHeader: {
+      type: null as unknown as PropType<WarAccordionSlotRenderer | undefined>,
+    },
+    renderIndicator: {
+      type: null as unknown as PropType<WarAccordionSlotRenderer | undefined>,
+    },
     template: {
       type: null as unknown as PropType<HTMLTemplateElement | undefined>,
     },
@@ -168,6 +178,7 @@ export const WarAccordionItem = defineComponent({
     dragHandle: { type: Boolean, default: undefined },
     grabbed: { type: Boolean, default: undefined },
     sticky: { type: Boolean, default: undefined },
+    errorCount: Number,
     selectionMode: {
       type: null as unknown as PropType<'none' | 'single' | 'multiple'>,
     },
@@ -256,6 +267,10 @@ export const WarAccordionItem = defineComponent({
         if (props.loader !== undefined) node.loader = props.loader;
         if (props.renderContent !== undefined)
           node.renderContent = props.renderContent;
+        if (props.renderHeader !== undefined)
+          node.renderHeader = props.renderHeader;
+        if (props.renderIndicator !== undefined)
+          node.renderIndicator = props.renderIndicator;
         if (props.template !== undefined) node.template = props.template;
         if (props.loadingDelay !== undefined)
           node.loadingDelay = props.loadingDelay;
@@ -268,6 +283,7 @@ export const WarAccordionItem = defineComponent({
         if (props.dragHandle !== undefined) node.dragHandle = props.dragHandle;
         if (props.grabbed !== undefined) node.grabbed = props.grabbed;
         if (props.sticky !== undefined) node.sticky = props.sticky;
+        if (props.errorCount !== undefined) node.errorCount = props.errorCount;
         if (props.selectionMode !== undefined)
           node.selectionMode = props.selectionMode;
         if (props.selected !== undefined) node.selected = props.selected;

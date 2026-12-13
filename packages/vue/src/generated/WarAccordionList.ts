@@ -28,6 +28,7 @@ import type {
   WarAccordionReorderAnnouncements,
   WarAccordionSSRMountStrategy,
   WarAccordionSearchScope,
+  WarAccordionSlotRenderer,
   WarAccordionSortCompare,
   WarAccordionSortDirection,
   WarAccordionThemeName,
@@ -135,6 +136,14 @@ type NativeElement = HTMLElement & {
   bulkSummary?: string | undefined;
   sectionSelection?: boolean;
   selectionPosition?: 'start' | 'end';
+  revealInvalid?: 'off' | 'first' | 'all';
+  focusFirstInvalid?: boolean;
+  historyMode?: 'auto' | 'push' | 'replace';
+  hashFormat?: 'list' | 'first';
+  scrollOnHashOpen?: boolean;
+  scrollMarginTop?: number;
+  renderMode?: 'enhanced' | 'progressive';
+  disableInitialAnimation?: boolean;
   reorderable?: boolean;
   crossSectionReorder?: boolean;
   canDrop?: (
@@ -152,6 +161,11 @@ type NativeElement = HTMLElement & {
   expandMode?: 'single' | 'multiple';
   collapsible?: boolean;
   expanded?: string[] | undefined;
+  value?: string | string[] | null | undefined;
+  defaultValue?: string | string[] | undefined;
+  disabledItems?: string[];
+  renderHeader?: WarAccordionSlotRenderer | undefined;
+  renderIndicator?: WarAccordionSlotRenderer | undefined;
   defaultExpanded?: string[];
   maxExpanded?: number;
   overflowPolicy?: 'close-oldest' | 'close-newest' | 'block';
@@ -396,6 +410,20 @@ export const WarAccordionList = defineComponent({
     bulkSummary: { type: null as unknown as PropType<string | undefined> },
     sectionSelection: { type: Boolean, default: undefined },
     selectionPosition: { type: null as unknown as PropType<'start' | 'end'> },
+    revealInvalid: {
+      type: null as unknown as PropType<'off' | 'first' | 'all'>,
+    },
+    focusFirstInvalid: { type: Boolean, default: undefined },
+    historyMode: {
+      type: null as unknown as PropType<'auto' | 'push' | 'replace'>,
+    },
+    hashFormat: { type: null as unknown as PropType<'list' | 'first'> },
+    scrollOnHashOpen: { type: Boolean, default: undefined },
+    scrollMarginTop: Number,
+    renderMode: {
+      type: null as unknown as PropType<'enhanced' | 'progressive'>,
+    },
+    disableInitialAnimation: { type: Boolean, default: undefined },
     reorderable: { type: Boolean, default: undefined },
     crossSectionReorder: { type: Boolean, default: undefined },
     canDrop: {
@@ -421,6 +449,19 @@ export const WarAccordionList = defineComponent({
     expandMode: { type: null as unknown as PropType<'single' | 'multiple'> },
     collapsible: { type: Boolean, default: undefined },
     expanded: { type: null as unknown as PropType<string[] | undefined> },
+    value: {
+      type: null as unknown as PropType<string | string[] | null | undefined>,
+    },
+    defaultValue: {
+      type: null as unknown as PropType<string | string[] | undefined>,
+    },
+    disabledItems: { type: null as unknown as PropType<string[]> },
+    renderHeader: {
+      type: null as unknown as PropType<WarAccordionSlotRenderer | undefined>,
+    },
+    renderIndicator: {
+      type: null as unknown as PropType<WarAccordionSlotRenderer | undefined>,
+    },
     defaultExpanded: { type: null as unknown as PropType<string[]> },
     maxExpanded: Number,
     overflowPolicy: {
@@ -723,6 +764,20 @@ export const WarAccordionList = defineComponent({
           node.sectionSelection = props.sectionSelection;
         if (props.selectionPosition !== undefined)
           node.selectionPosition = props.selectionPosition;
+        if (props.revealInvalid !== undefined)
+          node.revealInvalid = props.revealInvalid;
+        if (props.focusFirstInvalid !== undefined)
+          node.focusFirstInvalid = props.focusFirstInvalid;
+        if (props.historyMode !== undefined)
+          node.historyMode = props.historyMode;
+        if (props.hashFormat !== undefined) node.hashFormat = props.hashFormat;
+        if (props.scrollOnHashOpen !== undefined)
+          node.scrollOnHashOpen = props.scrollOnHashOpen;
+        if (props.scrollMarginTop !== undefined)
+          node.scrollMarginTop = props.scrollMarginTop;
+        if (props.renderMode !== undefined) node.renderMode = props.renderMode;
+        if (props.disableInitialAnimation !== undefined)
+          node.disableInitialAnimation = props.disableInitialAnimation;
         if (props.reorderable !== undefined)
           node.reorderable = props.reorderable;
         if (props.crossSectionReorder !== undefined)
@@ -746,6 +801,15 @@ export const WarAccordionList = defineComponent({
         if (props.collapsible !== undefined)
           node.collapsible = props.collapsible;
         if (props.expanded !== undefined) node.expanded = props.expanded;
+        if (props.value !== undefined) node.value = props.value;
+        if (props.defaultValue !== undefined)
+          node.defaultValue = props.defaultValue;
+        if (props.disabledItems !== undefined)
+          node.disabledItems = props.disabledItems;
+        if (props.renderHeader !== undefined)
+          node.renderHeader = props.renderHeader;
+        if (props.renderIndicator !== undefined)
+          node.renderIndicator = props.renderIndicator;
         if (props.defaultExpanded !== undefined)
           node.defaultExpanded = props.defaultExpanded;
         if (props.maxExpanded !== undefined)

@@ -63,6 +63,8 @@ public partial class WarAccordionItem : IAsyncDisposable
     [Parameter] public string? ContentHtml { get; set; }
     [Parameter] public JsonElement? Loader { get; set; }
     [Parameter] public JsonElement? RenderContent { get; set; }
+    [Parameter] public JsonElement? RenderHeader { get; set; }
+    [Parameter] public JsonElement? RenderIndicator { get; set; }
     [Parameter] public JsonElement? Template { get; set; }
     [Parameter] public double? LoadingDelay { get; set; }
     [Parameter] public bool? Pending { get; set; }
@@ -72,6 +74,7 @@ public partial class WarAccordionItem : IAsyncDisposable
     [Parameter] public bool? DragHandle { get; set; }
     [Parameter] public bool? Grabbed { get; set; }
     [Parameter] public bool? Sticky { get; set; }
+    [Parameter] public double? ErrorCount { get; set; }
     [Parameter] public string? SelectionMode { get; set; }
     [Parameter] public bool? Selected { get; set; }
     [Parameter] public bool? Selectable { get; set; }
@@ -131,6 +134,7 @@ public partial class WarAccordionItem : IAsyncDisposable
         ["drag-handle"] = DragHandle,
         ["grabbed"] = Grabbed,
         ["sticky"] = Sticky,
+        ["error-count"] = ErrorCount,
         ["selected"] = Selected,
         ["selectable"] = Selectable,
         ["keep-mounted"] = KeepMounted,
@@ -198,6 +202,8 @@ public partial class WarAccordionItem : IAsyncDisposable
             ["contentHtml"] = ContentHtml,
             ["loader"] = Loader,
             ["renderContent"] = RenderContent,
+            ["renderHeader"] = RenderHeader,
+            ["renderIndicator"] = RenderIndicator,
             ["template"] = Template,
             ["loadingDelay"] = LoadingDelay,
             ["pending"] = Pending,
@@ -207,6 +213,7 @@ public partial class WarAccordionItem : IAsyncDisposable
             ["dragHandle"] = DragHandle,
             ["grabbed"] = Grabbed,
             ["sticky"] = Sticky,
+            ["errorCount"] = ErrorCount,
             ["selectionMode"] = SelectionMode,
             ["selected"] = Selected,
             ["selectable"] = Selectable,

@@ -37,6 +37,7 @@ import type {
   WarAccordionReorderAnnouncements,
   WarAccordionSSRMountStrategy,
   WarAccordionSearchScope,
+  WarAccordionSlotRenderer,
   WarAccordionSortCompare,
   WarAccordionSortDirection,
   WarAccordionThemeName,
@@ -137,6 +138,14 @@ type NativeElement = HTMLElement & {
   bulkSummary?: string | undefined;
   sectionSelection?: boolean;
   selectionPosition?: 'start' | 'end';
+  revealInvalid?: 'off' | 'first' | 'all';
+  focusFirstInvalid?: boolean;
+  historyMode?: 'auto' | 'push' | 'replace';
+  hashFormat?: 'list' | 'first';
+  scrollOnHashOpen?: boolean;
+  scrollMarginTop?: number;
+  renderMode?: 'enhanced' | 'progressive';
+  disableInitialAnimation?: boolean;
   reorderable?: boolean;
   crossSectionReorder?: boolean;
   canDrop?: (
@@ -154,6 +163,11 @@ type NativeElement = HTMLElement & {
   expandMode?: 'single' | 'multiple';
   collapsible?: boolean;
   expanded?: string[] | undefined;
+  value?: string | string[] | null | undefined;
+  defaultValue?: string | string[] | undefined;
+  disabledItems?: string[];
+  renderHeader?: WarAccordionSlotRenderer | undefined;
+  renderIndicator?: WarAccordionSlotRenderer | undefined;
   defaultExpanded?: string[];
   maxExpanded?: number;
   overflowPolicy?: 'close-oldest' | 'close-newest' | 'block';
@@ -355,6 +369,14 @@ export class WarAccordionList {
   readonly bulkSummary = input<string | undefined>();
   readonly sectionSelection = input<boolean>();
   readonly selectionPosition = input<'start' | 'end'>();
+  readonly revealInvalid = input<'off' | 'first' | 'all'>();
+  readonly focusFirstInvalid = input<boolean>();
+  readonly historyMode = input<'auto' | 'push' | 'replace'>();
+  readonly hashFormat = input<'list' | 'first'>();
+  readonly scrollOnHashOpen = input<boolean>();
+  readonly scrollMarginTop = input<number>();
+  readonly renderMode = input<'enhanced' | 'progressive'>();
+  readonly disableInitialAnimation = input<boolean>();
   readonly reorderable = input<boolean>();
   readonly crossSectionReorder = input<boolean>();
   readonly canDrop =
@@ -376,6 +398,11 @@ export class WarAccordionList {
   readonly expandMode = input<'single' | 'multiple'>();
   readonly collapsible = input<boolean>();
   readonly expanded = input<string[] | undefined>();
+  readonly value = input<string | string[] | null | undefined>();
+  readonly defaultValue = input<string | string[] | undefined>();
+  readonly disabledItems = input<string[]>();
+  readonly renderHeader = input<WarAccordionSlotRenderer | undefined>();
+  readonly renderIndicator = input<WarAccordionSlotRenderer | undefined>();
   readonly defaultExpanded = input<string[]>();
   readonly maxExpanded = input<number>();
   readonly overflowPolicy = input<'close-oldest' | 'close-newest' | 'block'>();
@@ -695,6 +722,26 @@ export class WarAccordionList {
       const selectionPosition = this.selectionPosition();
       if (selectionPosition !== undefined)
         control.selectionPosition = selectionPosition;
+      const revealInvalid = this.revealInvalid();
+      if (revealInvalid !== undefined) control.revealInvalid = revealInvalid;
+      const focusFirstInvalid = this.focusFirstInvalid();
+      if (focusFirstInvalid !== undefined)
+        control.focusFirstInvalid = focusFirstInvalid;
+      const historyMode = this.historyMode();
+      if (historyMode !== undefined) control.historyMode = historyMode;
+      const hashFormat = this.hashFormat();
+      if (hashFormat !== undefined) control.hashFormat = hashFormat;
+      const scrollOnHashOpen = this.scrollOnHashOpen();
+      if (scrollOnHashOpen !== undefined)
+        control.scrollOnHashOpen = scrollOnHashOpen;
+      const scrollMarginTop = this.scrollMarginTop();
+      if (scrollMarginTop !== undefined)
+        control.scrollMarginTop = scrollMarginTop;
+      const renderMode = this.renderMode();
+      if (renderMode !== undefined) control.renderMode = renderMode;
+      const disableInitialAnimation = this.disableInitialAnimation();
+      if (disableInitialAnimation !== undefined)
+        control.disableInitialAnimation = disableInitialAnimation;
       const reorderable = this.reorderable();
       if (reorderable !== undefined) control.reorderable = reorderable;
       const crossSectionReorder = this.crossSectionReorder();
@@ -727,6 +774,17 @@ export class WarAccordionList {
       if (collapsible !== undefined) control.collapsible = collapsible;
       const expanded = this.expanded();
       if (expanded !== undefined) control.expanded = expanded;
+      const value = this.value();
+      if (value !== undefined) control.value = value;
+      const defaultValue = this.defaultValue();
+      if (defaultValue !== undefined) control.defaultValue = defaultValue;
+      const disabledItems = this.disabledItems();
+      if (disabledItems !== undefined) control.disabledItems = disabledItems;
+      const renderHeader = this.renderHeader();
+      if (renderHeader !== undefined) control.renderHeader = renderHeader;
+      const renderIndicator = this.renderIndicator();
+      if (renderIndicator !== undefined)
+        control.renderIndicator = renderIndicator;
       const defaultExpanded = this.defaultExpanded();
       if (defaultExpanded !== undefined)
         control.defaultExpanded = defaultExpanded;

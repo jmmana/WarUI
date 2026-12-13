@@ -9,6 +9,7 @@ import type {
   WarAccordionLoader,
   WarAccordionMessageLocales,
   WarAccordionMessages,
+  WarAccordionSlotRenderer,
   WarAccordionTrigger,
   WarAccordionTriggerZone,
 } from '@warlockcode/warui';
@@ -69,6 +70,8 @@ type NativeElement = HTMLElement & {
   contentHtml?: string;
   loader?: WarAccordionLoader | undefined;
   renderContent?: WarAccordionContentRenderer | undefined;
+  renderHeader?: WarAccordionSlotRenderer | undefined;
+  renderIndicator?: WarAccordionSlotRenderer | undefined;
   template?: HTMLTemplateElement | undefined;
   loadingDelay?: number;
   pending?: boolean;
@@ -78,6 +81,7 @@ type NativeElement = HTMLElement & {
   dragHandle?: boolean;
   grabbed?: boolean;
   sticky?: boolean;
+  errorCount?: number;
   selectionMode?: 'none' | 'single' | 'multiple';
   selected?: boolean;
   selectable?: boolean;
@@ -135,6 +139,8 @@ export interface WarAccordionItemProps extends Omit<
   | 'contentHtml'
   | 'loader'
   | 'renderContent'
+  | 'renderHeader'
+  | 'renderIndicator'
   | 'template'
   | 'loadingDelay'
   | 'pending'
@@ -144,6 +150,7 @@ export interface WarAccordionItemProps extends Omit<
   | 'dragHandle'
   | 'grabbed'
   | 'sticky'
+  | 'errorCount'
   | 'selectionMode'
   | 'selected'
   | 'selectable'
@@ -207,6 +214,8 @@ export interface WarAccordionItemProps extends Omit<
   contentHtml?: string;
   loader?: WarAccordionLoader | undefined;
   renderContent?: WarAccordionContentRenderer | undefined;
+  renderHeader?: WarAccordionSlotRenderer | undefined;
+  renderIndicator?: WarAccordionSlotRenderer | undefined;
   template?: HTMLTemplateElement | undefined;
   loadingDelay?: number;
   pending?: boolean;
@@ -216,6 +225,7 @@ export interface WarAccordionItemProps extends Omit<
   dragHandle?: boolean;
   grabbed?: boolean;
   sticky?: boolean;
+  errorCount?: number;
   selectionMode?: 'none' | 'single' | 'multiple';
   selected?: boolean;
   selectable?: boolean;
@@ -283,6 +293,8 @@ export const WarAccordionItem = forwardRef<HTMLElement, WarAccordionItemProps>(
       contentHtml,
       loader,
       renderContent,
+      renderHeader,
+      renderIndicator,
       template,
       loadingDelay,
       pending,
@@ -292,6 +304,7 @@ export const WarAccordionItem = forwardRef<HTMLElement, WarAccordionItemProps>(
       dragHandle,
       grabbed,
       sticky,
+      errorCount,
       selectionMode,
       selected,
       selectable,
@@ -373,6 +386,8 @@ export const WarAccordionItem = forwardRef<HTMLElement, WarAccordionItemProps>(
       if (contentHtml !== undefined) node.contentHtml = contentHtml;
       if (loader !== undefined) node.loader = loader;
       if (renderContent !== undefined) node.renderContent = renderContent;
+      if (renderHeader !== undefined) node.renderHeader = renderHeader;
+      if (renderIndicator !== undefined) node.renderIndicator = renderIndicator;
       if (template !== undefined) node.template = template;
       if (loadingDelay !== undefined) node.loadingDelay = loadingDelay;
       if (pending !== undefined) node.pending = pending;
@@ -383,6 +398,7 @@ export const WarAccordionItem = forwardRef<HTMLElement, WarAccordionItemProps>(
       if (dragHandle !== undefined) node.dragHandle = dragHandle;
       if (grabbed !== undefined) node.grabbed = grabbed;
       if (sticky !== undefined) node.sticky = sticky;
+      if (errorCount !== undefined) node.errorCount = errorCount;
       if (selectionMode !== undefined) node.selectionMode = selectionMode;
       if (selected !== undefined) node.selected = selected;
       if (selectable !== undefined) node.selectable = selectable;

@@ -30,6 +30,7 @@ import type {
   WarAccordionReorderAnnouncements,
   WarAccordionSSRMountStrategy,
   WarAccordionSearchScope,
+  WarAccordionSlotRenderer,
   WarAccordionSortCompare,
   WarAccordionSortDirection,
   WarAccordionThemeName,
@@ -139,6 +140,14 @@ type NativeElement = HTMLElement & {
   bulkSummary?: string | undefined;
   sectionSelection?: boolean;
   selectionPosition?: 'start' | 'end';
+  revealInvalid?: 'off' | 'first' | 'all';
+  focusFirstInvalid?: boolean;
+  historyMode?: 'auto' | 'push' | 'replace';
+  hashFormat?: 'list' | 'first';
+  scrollOnHashOpen?: boolean;
+  scrollMarginTop?: number;
+  renderMode?: 'enhanced' | 'progressive';
+  disableInitialAnimation?: boolean;
   reorderable?: boolean;
   crossSectionReorder?: boolean;
   canDrop?: (
@@ -156,6 +165,11 @@ type NativeElement = HTMLElement & {
   expandMode?: 'single' | 'multiple';
   collapsible?: boolean;
   expanded?: string[] | undefined;
+  value?: string | string[] | null | undefined;
+  defaultValue?: string | string[] | undefined;
+  disabledItems?: string[];
+  renderHeader?: WarAccordionSlotRenderer | undefined;
+  renderIndicator?: WarAccordionSlotRenderer | undefined;
   defaultExpanded?: string[];
   maxExpanded?: number;
   overflowPolicy?: 'close-oldest' | 'close-newest' | 'block';
@@ -331,6 +345,14 @@ export interface WarAccordionListProps extends Omit<
   | 'bulkSummary'
   | 'sectionSelection'
   | 'selectionPosition'
+  | 'revealInvalid'
+  | 'focusFirstInvalid'
+  | 'historyMode'
+  | 'hashFormat'
+  | 'scrollOnHashOpen'
+  | 'scrollMarginTop'
+  | 'renderMode'
+  | 'disableInitialAnimation'
   | 'reorderable'
   | 'crossSectionReorder'
   | 'canDrop'
@@ -344,6 +366,11 @@ export interface WarAccordionListProps extends Omit<
   | 'expandMode'
   | 'collapsible'
   | 'expanded'
+  | 'value'
+  | 'defaultValue'
+  | 'disabledItems'
+  | 'renderHeader'
+  | 'renderIndicator'
   | 'defaultExpanded'
   | 'maxExpanded'
   | 'overflowPolicy'
@@ -520,6 +547,14 @@ export interface WarAccordionListProps extends Omit<
   bulkSummary?: string | undefined;
   sectionSelection?: boolean;
   selectionPosition?: 'start' | 'end';
+  revealInvalid?: 'off' | 'first' | 'all';
+  focusFirstInvalid?: boolean;
+  historyMode?: 'auto' | 'push' | 'replace';
+  hashFormat?: 'list' | 'first';
+  scrollOnHashOpen?: boolean;
+  scrollMarginTop?: number;
+  renderMode?: 'enhanced' | 'progressive';
+  disableInitialAnimation?: boolean;
   reorderable?: boolean;
   crossSectionReorder?: boolean;
   canDrop?: (
@@ -537,6 +572,11 @@ export interface WarAccordionListProps extends Omit<
   expandMode?: 'single' | 'multiple';
   collapsible?: boolean;
   expanded?: string[] | undefined;
+  value?: string | string[] | null | undefined;
+  defaultValue?: string | string[] | undefined;
+  disabledItems?: string[];
+  renderHeader?: WarAccordionSlotRenderer | undefined;
+  renderIndicator?: WarAccordionSlotRenderer | undefined;
   defaultExpanded?: string[];
   maxExpanded?: number;
   overflowPolicy?: 'close-oldest' | 'close-newest' | 'block';
@@ -720,6 +760,14 @@ export const WarAccordionList = forwardRef<HTMLElement, WarAccordionListProps>(
       bulkSummary,
       sectionSelection,
       selectionPosition,
+      revealInvalid,
+      focusFirstInvalid,
+      historyMode,
+      hashFormat,
+      scrollOnHashOpen,
+      scrollMarginTop,
+      renderMode,
+      disableInitialAnimation,
       reorderable,
       crossSectionReorder,
       canDrop,
@@ -733,6 +781,11 @@ export const WarAccordionList = forwardRef<HTMLElement, WarAccordionListProps>(
       expandMode,
       collapsible,
       expanded,
+      value,
+      defaultValue,
+      disabledItems,
+      renderHeader,
+      renderIndicator,
       defaultExpanded,
       maxExpanded,
       overflowPolicy,
@@ -943,6 +996,17 @@ export const WarAccordionList = forwardRef<HTMLElement, WarAccordionListProps>(
         node.sectionSelection = sectionSelection;
       if (selectionPosition !== undefined)
         node.selectionPosition = selectionPosition;
+      if (revealInvalid !== undefined) node.revealInvalid = revealInvalid;
+      if (focusFirstInvalid !== undefined)
+        node.focusFirstInvalid = focusFirstInvalid;
+      if (historyMode !== undefined) node.historyMode = historyMode;
+      if (hashFormat !== undefined) node.hashFormat = hashFormat;
+      if (scrollOnHashOpen !== undefined)
+        node.scrollOnHashOpen = scrollOnHashOpen;
+      if (scrollMarginTop !== undefined) node.scrollMarginTop = scrollMarginTop;
+      if (renderMode !== undefined) node.renderMode = renderMode;
+      if (disableInitialAnimation !== undefined)
+        node.disableInitialAnimation = disableInitialAnimation;
       if (reorderable !== undefined) node.reorderable = reorderable;
       if (crossSectionReorder !== undefined)
         node.crossSectionReorder = crossSectionReorder;
@@ -960,6 +1024,11 @@ export const WarAccordionList = forwardRef<HTMLElement, WarAccordionListProps>(
       if (expandMode !== undefined) node.expandMode = expandMode;
       if (collapsible !== undefined) node.collapsible = collapsible;
       if (expanded !== undefined) node.expanded = expanded;
+      if (value !== undefined) node.value = value;
+      if (defaultValue !== undefined) node.defaultValue = defaultValue;
+      if (disabledItems !== undefined) node.disabledItems = disabledItems;
+      if (renderHeader !== undefined) node.renderHeader = renderHeader;
+      if (renderIndicator !== undefined) node.renderIndicator = renderIndicator;
       if (defaultExpanded !== undefined) node.defaultExpanded = defaultExpanded;
       if (maxExpanded !== undefined) node.maxExpanded = maxExpanded;
       if (overflowPolicy !== undefined) node.overflowPolicy = overflowPolicy;

@@ -106,6 +106,14 @@ public partial class WarAccordionList : IAsyncDisposable
     [Parameter] public string? BulkSummary { get; set; }
     [Parameter] public bool? SectionSelection { get; set; }
     [Parameter] public string? SelectionPosition { get; set; }
+    [Parameter] public string? RevealInvalid { get; set; }
+    [Parameter] public bool? FocusFirstInvalid { get; set; }
+    [Parameter] public string? HistoryMode { get; set; }
+    [Parameter] public string? HashFormat { get; set; }
+    [Parameter] public bool? ScrollOnHashOpen { get; set; }
+    [Parameter] public double? ScrollMarginTop { get; set; }
+    [Parameter] public string? RenderMode { get; set; }
+    [Parameter] public bool? DisableInitialAnimation { get; set; }
     [Parameter] public bool? Reorderable { get; set; }
     [Parameter] public bool? CrossSectionReorder { get; set; }
     [Parameter] public JsonElement? CanDrop { get; set; }
@@ -119,6 +127,11 @@ public partial class WarAccordionList : IAsyncDisposable
     [Parameter] public string? ExpandMode { get; set; }
     [Parameter] public bool? Collapsible { get; set; }
     [Parameter] public JsonElement? Expanded { get; set; }
+    [Parameter] public JsonElement? Value { get; set; }
+    [Parameter] public JsonElement? DefaultValue { get; set; }
+    [Parameter] public JsonElement? DisabledItems { get; set; }
+    [Parameter] public JsonElement? RenderHeader { get; set; }
+    [Parameter] public JsonElement? RenderIndicator { get; set; }
     [Parameter] public JsonElement? DefaultExpanded { get; set; }
     [Parameter] public double? MaxExpanded { get; set; }
     [Parameter] public string? OverflowPolicy { get; set; }
@@ -261,6 +274,14 @@ public partial class WarAccordionList : IAsyncDisposable
         ["keep-hidden-selection"] = KeepHiddenSelection,
         ["section-selection"] = SectionSelection,
         ["selection-position"] = SelectionPosition,
+        ["reveal-invalid"] = RevealInvalid,
+        ["focus-first-invalid"] = FocusFirstInvalid,
+        ["history-mode"] = HistoryMode,
+        ["hash-format"] = HashFormat,
+        ["scroll-on-hash-open"] = ScrollOnHashOpen,
+        ["scroll-margin-top"] = ScrollMarginTop,
+        ["render-mode"] = RenderMode,
+        ["disable-initial-animation"] = DisableInitialAnimation,
         ["reorderable"] = Reorderable,
         ["cross-section-reorder"] = CrossSectionReorder,
         ["expand-on-drag-hover"] = ExpandOnDragHover,
@@ -438,6 +459,14 @@ public partial class WarAccordionList : IAsyncDisposable
             ["bulkSummary"] = BulkSummary,
             ["sectionSelection"] = SectionSelection,
             ["selectionPosition"] = SelectionPosition,
+            ["revealInvalid"] = RevealInvalid,
+            ["focusFirstInvalid"] = FocusFirstInvalid,
+            ["historyMode"] = HistoryMode,
+            ["hashFormat"] = HashFormat,
+            ["scrollOnHashOpen"] = ScrollOnHashOpen,
+            ["scrollMarginTop"] = ScrollMarginTop,
+            ["renderMode"] = RenderMode,
+            ["disableInitialAnimation"] = DisableInitialAnimation,
             ["reorderable"] = Reorderable,
             ["crossSectionReorder"] = CrossSectionReorder,
             ["canDrop"] = CanDrop,
@@ -451,6 +480,11 @@ public partial class WarAccordionList : IAsyncDisposable
             ["expandMode"] = ExpandMode,
             ["collapsible"] = Collapsible,
             ["expanded"] = Expanded,
+            ["value"] = Value,
+            ["defaultValue"] = DefaultValue,
+            ["disabledItems"] = DisabledItems,
+            ["renderHeader"] = RenderHeader,
+            ["renderIndicator"] = RenderIndicator,
             ["defaultExpanded"] = DefaultExpanded,
             ["maxExpanded"] = MaxExpanded,
             ["overflowPolicy"] = OverflowPolicy,

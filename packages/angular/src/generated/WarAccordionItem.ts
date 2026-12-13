@@ -16,6 +16,7 @@ import type {
   WarAccordionLoader,
   WarAccordionMessageLocales,
   WarAccordionMessages,
+  WarAccordionSlotRenderer,
   WarAccordionTrigger,
   WarAccordionTriggerZone,
 } from '@warlockcode/warui';
@@ -67,6 +68,8 @@ type NativeElement = HTMLElement & {
   contentHtml?: string;
   loader?: WarAccordionLoader | undefined;
   renderContent?: WarAccordionContentRenderer | undefined;
+  renderHeader?: WarAccordionSlotRenderer | undefined;
+  renderIndicator?: WarAccordionSlotRenderer | undefined;
   template?: HTMLTemplateElement | undefined;
   loadingDelay?: number;
   pending?: boolean;
@@ -76,6 +79,7 @@ type NativeElement = HTMLElement & {
   dragHandle?: boolean;
   grabbed?: boolean;
   sticky?: boolean;
+  errorCount?: number;
   selectionMode?: 'none' | 'single' | 'multiple';
   selected?: boolean;
   selectable?: boolean;
@@ -155,6 +159,8 @@ export class WarAccordionItem {
   readonly contentHtml = input<string>();
   readonly loader = input<WarAccordionLoader | undefined>();
   readonly renderContent = input<WarAccordionContentRenderer | undefined>();
+  readonly renderHeader = input<WarAccordionSlotRenderer | undefined>();
+  readonly renderIndicator = input<WarAccordionSlotRenderer | undefined>();
   readonly template = input<HTMLTemplateElement | undefined>();
   readonly loadingDelay = input<number>();
   readonly pending = input<boolean>();
@@ -164,6 +170,7 @@ export class WarAccordionItem {
   readonly dragHandle = input<boolean>();
   readonly grabbed = input<boolean>();
   readonly sticky = input<boolean>();
+  readonly errorCount = input<number>();
   readonly selectionMode = input<'none' | 'single' | 'multiple'>();
   readonly selected = input<boolean>();
   readonly selectable = input<boolean>();
@@ -280,6 +287,11 @@ export class WarAccordionItem {
       if (loader !== undefined) control.loader = loader;
       const renderContent = this.renderContent();
       if (renderContent !== undefined) control.renderContent = renderContent;
+      const renderHeader = this.renderHeader();
+      if (renderHeader !== undefined) control.renderHeader = renderHeader;
+      const renderIndicator = this.renderIndicator();
+      if (renderIndicator !== undefined)
+        control.renderIndicator = renderIndicator;
       const template = this.template();
       if (template !== undefined) control.template = template;
       const loadingDelay = this.loadingDelay();
@@ -299,6 +311,8 @@ export class WarAccordionItem {
       if (grabbed !== undefined) control.grabbed = grabbed;
       const sticky = this.sticky();
       if (sticky !== undefined) control.sticky = sticky;
+      const errorCount = this.errorCount();
+      if (errorCount !== undefined) control.errorCount = errorCount;
       const selectionMode = this.selectionMode();
       if (selectionMode !== undefined) control.selectionMode = selectionMode;
       const selected = this.selected();
