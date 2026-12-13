@@ -10,7 +10,7 @@ import {
 type NativeElement = HTMLElement & {
   data?: readonly unknown[] | null | undefined;
   dataSource?: unknown;
-  columns?: readonly TreeColumn[] | undefined;
+  columns?: readonly Readonly<Record<string, unknown>>[] | undefined;
   treeColumn?: string | undefined;
   rowHeight?: number | undefined;
   viewportRows?: number;
@@ -33,7 +33,9 @@ export const WarTreeGrid = defineComponent({
     },
     dataSource: { type: null as unknown as PropType<unknown> },
     columns: {
-      type: null as unknown as PropType<readonly TreeColumn[] | undefined>,
+      type: null as unknown as PropType<
+        readonly Readonly<Record<string, unknown>>[] | undefined
+      >,
     },
     treeColumn: { type: null as unknown as PropType<string | undefined> },
     rowHeight: { type: null as unknown as PropType<number | undefined> },

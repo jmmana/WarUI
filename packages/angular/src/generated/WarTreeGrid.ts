@@ -12,7 +12,7 @@ import {
 type NativeElement = HTMLElement & {
   data?: readonly unknown[] | null | undefined;
   dataSource?: unknown;
-  columns?: readonly TreeColumn[] | undefined;
+  columns?: readonly Readonly<Record<string, unknown>>[] | undefined;
   treeColumn?: string | undefined;
   rowHeight?: number | undefined;
   viewportRows?: number;
@@ -56,7 +56,9 @@ type NativeElement = HTMLElement & {
 export class WarTreeGrid {
   readonly data = input<readonly unknown[] | null | undefined>();
   readonly dataSource = input<unknown>();
-  readonly columns = input<readonly TreeColumn[] | undefined>();
+  readonly columns = input<
+    readonly Readonly<Record<string, unknown>>[] | undefined
+  >();
   readonly treeColumn = input<string | undefined>();
   readonly rowHeight = input<number | undefined>();
   readonly viewportRows = input<number>();
