@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createDataViewState } from './corestate.js';
 import './war-data-view.js';
+import { OffMainThread, matches, sortOrder } from './coreworker.js';
 import {
   hydrate,
   isServer,
@@ -286,5 +287,78 @@ describe('WarDataView DATA-A13 ssr and hydration', () => {
     await new Promise((resolve) => setTimeout(resolve, 5));
     expect(other.element).toBeUndefined();
     host.remove();
+  });
+});
+
+describe('WarDataView DATA-A13 off-main-thread work', () => {
+  const rows = Array.from({ length: 50 }, (_, id) => ({
+    id,
+    name: `n${id % 7}`,
+    qty: (id * 13) % 17,
+  }));
+  it('DATA-A13-F17 sorts below and above the threshold, sets aria-busy and cancels stale sorts', async () => {
+    const events: string[] = [];
+    const small = new OffMainThread({
+      threshold: 100,
+      onEvent: (event) => events.push(event),
+    });
+    const sorted = (await small.sort(rows, [
+      { field: 'qty', direction: 'desc' },
+    ]))!;
+    expect(sorted[0]!.qty).toBe(16);
+    expect(events).toEqual(['sort-start', 'sort-end']);
+    const big = new OffMainThread({ threshold: 10 });
+    const element = document.createElement('div');
+    const pending = big.sort(
+      rows,
+      [{ field: 'qty', direction: 'asc' }],
+      element,
+    );
+    expect(element.getAttribute('aria-busy')).toBe('true');
+    const stale = big.sort(rows, [{ field: 'qty', direction: 'desc' }]);
+    expect(await pending).toBeUndefined();
+    expect((await stale)![0]!.qty).toBe(16);
+    expect(element.hasAttribute('aria-busy')).toBe(false);
+    expect(
+      sortOrder(rows, [{ field: 'name', direction: 'asc' }]).slice(0, 2),
+    ).toEqual([0, 7]);
+  });
+  it('DATA-A13-F18 filters with debounce, cancellation and a filtered count', async () => {
+    vi.useFakeTimers();
+    try {
+      const events: string[] = [];
+      const off = new OffMainThread({
+        threshold: 10,
+        sliceSize: 10,
+        onEvent: (event) => events.push(event),
+      });
+      const first = off.filter(
+        rows,
+        { field: 'name', op: 'eq', value: 'n1' },
+        30,
+      );
+      const second = off.filter(
+        rows,
+        { field: 'qty', op: 'gt', value: 14 },
+        30,
+      );
+      await vi.advanceTimersByTimeAsync(100);
+      expect(await first).toBeUndefined();
+      const result = (await second)!;
+      expect(result.every((row) => row.qty > 14)).toBe(true);
+      expect(off.getFilteredCount()).toBe(result.length);
+      expect(events.filter((event) => event === 'filter-end')).toHaveLength(1);
+      expect(
+        matches(
+          { name: 'Abc' },
+          { field: 'name', op: 'contains', value: 'bc' },
+        ),
+      ).toBe(true);
+      expect(matches({ n: 2 }, { field: 'n', op: 'in', value: [1, 2] })).toBe(
+        true,
+      );
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

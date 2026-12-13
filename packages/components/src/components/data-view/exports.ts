@@ -503,3 +503,5 @@ export {
   renderToString,
 } from './coressr.js';
 export type { HydrateOptions, SsrOptions } from './coressr.js';
+export { OffMainThread } from './coreworker.js';
+export type { FilterSpec, WorkerOptions } from './coreworker.js';
