@@ -226,6 +226,8 @@ export const features: {
   gradient?: GradientFeature;
   gamut?: GamutFeature;
   after: ((host: SwatchesHost) => void)[];
+  /** Runs the per-instance teardown registry when the element disconnects. */
+  teardown?: (host: object) => void;
   swatches?: SwatchesFeature;
   fields?: FieldsFeature;
   layout?: LayoutFeature;

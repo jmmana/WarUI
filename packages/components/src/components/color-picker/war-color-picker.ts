@@ -1081,6 +1081,7 @@ export class WarColorPicker extends WarElement {
       list.removeEventListener('change', this.reevaluate);
     this.adaptiveLists = [];
     this.syncInertOff();
+    features.teardown?.(this);
     super.disconnectedCallback();
   }
   private readonly outside = (event: PointerEvent) =>

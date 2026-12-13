@@ -1,4 +1,4 @@
-import { WarColorPicker } from './war-color-picker.js';
+import { features } from './features.js';
 
 /**
  * Per-instance teardown registry shared by the opt-in modules. Everything an
@@ -30,10 +30,4 @@ export function release(host: object): void {
 export function trackedCount(host: object): number {
   return reg.get(host)?.size ?? 0;
 }
-const proto = WarColorPicker.prototype;
-// eslint-disable-next-line @typescript-eslint/unbound-method
-const original = proto.disconnectedCallback;
-proto.disconnectedCallback = function (this: WarColorPicker) {
-  release(this);
-  original.call(this);
-};
+features.teardown = release;
