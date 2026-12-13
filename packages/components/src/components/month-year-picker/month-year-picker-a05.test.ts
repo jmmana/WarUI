@@ -780,4 +780,28 @@ describe('WarMonthYearPicker A05 — Navigation Controls', () => {
     expect(el.viewYear).toBe(2027);
     expect(kinds[1]).toBe('gesture');
   });
+
+  it('MONT-A05-F26 Screen-reader announcements for navigation', async () => {
+    const el = await makeNav({
+      viewYear: 2025,
+      announceNavigation: true,
+      messages: { navAnnouncement: 'Showing year {year}' },
+    });
+    const live = el.shadowRoot?.querySelector('[aria-live="polite"]');
+    expect(live?.getAttribute('aria-atomic')).toBe('true');
+
+    // Rapid navigation debounces and announces only the final state (2027)
+    pickerNavButton(el, 'next')?.click();
+    pickerNavButton(el, 'next')?.click();
+    await new Promise((r) => setTimeout(r, 10));
+    await el.updateComplete;
+    expect(live?.textContent?.trim()).toBe('Showing year 2027');
+
+    // Canceled navigation produces no new announcement
+    el.addEventListener('war-navigate', (e) => e.preventDefault(), { once: true });
+    pickerNavButton(el, 'next')?.click();
+    await new Promise((r) => setTimeout(r, 10));
+    await el.updateComplete;
+    expect(live?.textContent?.trim()).toBe('Showing year 2027');
+  });
 });
