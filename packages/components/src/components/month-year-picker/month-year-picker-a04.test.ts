@@ -312,4 +312,24 @@ describe('WarMonthYearPicker A04 — Panel Views and Drill Navigation', () => {
     expect(ends).toBe(1);
     expect(pickerGrid(anim)?.getAttribute('data-transition')).toBe('zoom');
   });
+
+  it('MONT-A04-F13 Transition Timing and Reduced Motion', async () => {
+    // Duration 0 behaves identically to transition 'none'
+    const zero = await makeView({ transition: 'fade', transitionDuration: 0 });
+    let starts = 0;
+    zero.addEventListener('war-transition-start', () => starts++);
+    await zero.drillUp();
+    expect(starts).toBe(0);
+
+    // Reduced motion with respectReducedMotion=true suppresses animation
+    const rm = await makeView({
+      transition: 'zoom',
+      transitionDuration: 20,
+      motion: 'reduce',
+      respectReducedMotion: true,
+    });
+    rm.addEventListener('war-transition-start', () => starts++);
+    await rm.drillUp();
+    expect(starts).toBe(0);
+  });
 });
