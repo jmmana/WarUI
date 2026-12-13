@@ -585,4 +585,22 @@ describe('WarMonthYearPicker A05 — Navigation Controls', () => {
     // No further enabled year -> Next disabled
     expect(pickerNavButton(el, 'next')?.disabled).toBe(true);
   });
+
+  it('MONT-A05-F19 Navigation transitions and reduced motion', async () => {
+    const el = await makeNav({
+      viewYear: 2025,
+      animation: 'slide',
+      animationDuration: 200,
+    });
+    pickerNavButton(el, 'next')?.click();
+    await el.updateComplete;
+    expect(pickerGrid(el)?.dataset.slideDir).toBe('left');
+
+    // Reduced motion forces instant change with no slide direction
+    el.motion = 'reduce';
+    await el.updateComplete;
+    pickerNavButton(el, 'next')?.click();
+    await el.updateComplete;
+    expect(pickerGrid(el)?.dataset.slideDir).toBeUndefined();
+  });
 });
