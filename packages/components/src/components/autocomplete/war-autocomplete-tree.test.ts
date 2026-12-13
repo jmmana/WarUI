@@ -367,6 +367,6 @@ describe('A10 type to jump', () => {
     await el.updateComplete;
     expect(
       el.shadowRoot!.querySelector('[data-active]')?.textContent.trim(),
-    ).toBe('Bonn');
+    ).toBe('Berlin');
   });
 });
