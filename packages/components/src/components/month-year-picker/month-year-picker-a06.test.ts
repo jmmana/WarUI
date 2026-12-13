@@ -359,4 +359,27 @@ describe('WarMonthYearPicker A06 — Constraints and Disabled Values', () => {
     expect(el.getValue()).toBeNull();
     expect(roEvents[0]).toMatchObject({ key: '2025-02', reason: 'Already filed' });
   });
+
+  it('MONT-A06-F14 Disabled reason feedback (tooltip and aria-describedby)', async () => {
+    const el = await makeConstrained({
+      inline: true,
+      viewYear: 2025,
+      showDisabledReason: true,
+      blackoutPeriods: [{ from: '2025-03', to: '2025-03', label: 'Migration freeze' }],
+    });
+    const mar = pickerCells(el)[2];
+    const descId = mar?.getAttribute('aria-describedby');
+    expect(descId).toBe('myp-reason-2025-03');
+
+    // Focusing/hovering shows reason tooltip with matching id
+    mar?.dispatchEvent(new Event('focus'));
+    await el.updateComplete;
+    const tip = el.shadowRoot?.querySelector<HTMLElement>('[role="tooltip"]');
+    expect(tip?.id).toBe(descId);
+    expect(tip?.textContent?.trim()).toBe('Migration freeze');
+
+    // Pressing Escape dismisses the tooltip without closing inline picker
+    await pressGridKey(el, 'Escape');
+    expect(el.shadowRoot?.querySelector('[role="tooltip"]')).toBeNull();
+  });
 });
