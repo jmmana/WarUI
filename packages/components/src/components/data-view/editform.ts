@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-base-to-string */
 import { html, nothing, type TemplateResult } from 'lit';
 import { dataViewFeatures, registerDataViewFeatures } from './features.js';
 import type { WarDataViewEditing } from './edit.js';
@@ -135,7 +136,7 @@ export function saveEditorForm(host: FormHost): boolean {
   if (!form) return false;
   form.errors =
     dataViewFeatures.validateValues?.(
-      host as never,
+      host,
       form.draft,
       fieldsOf(host).map((entry) => entry.field),
     ) ?? [];
@@ -152,7 +153,7 @@ export function saveEditorForm(host: FormHost): boolean {
       };
   for (const [field, change] of Object.entries(changes))
     dataViewFeatures.trackChange?.(
-      host as never,
+      host,
       form.key,
       field,
       change.oldValue,
@@ -214,7 +215,7 @@ export function renderEditorForm(
             />`;
         })}<button type="button" data-save @click=${() => saveEditorForm(host)}>
           Save</button
-        ><button type="button" data-cancel @click=${context.cancel}>
+        ><button type="button" data-cancel @click=${() => context.cancel()}>
           Cancel
         </button>`;
   return html`<div
@@ -241,7 +242,7 @@ export function renderEditorForm(
     <h2 id="war-edit-title">${title}</h2>
     ${
       options.editMode === 'replace'
-        ? html`<button type="button" data-back @click=${context.cancel}>
+        ? html`<button type="button" data-back @click=${() => context.cancel()}>
             Back
           </button>`
         : nothing
@@ -252,10 +253,10 @@ export function renderEditorForm(
 
 const base = dataViewFeatures.beginEdit;
 registerDataViewFeatures({
-  openEditorForm: openEditorForm as never,
-  closeEditorForm: closeEditorForm as never,
-  saveEditorForm: saveEditorForm as never,
-  renderEditorForm: renderEditorForm as never,
+  openEditorForm: openEditorForm,
+  closeEditorForm: closeEditorForm,
+  saveEditorForm: saveEditorForm,
+  renderEditorForm: renderEditorForm,
   beginEdit: ((host: FormHost, key: Key, field?: string, initial?: string) => {
     const mode = host.editing?.editMode;
     return mode && mode !== 'inline'

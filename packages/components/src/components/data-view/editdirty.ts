@@ -30,7 +30,7 @@ const guards = new WeakMap<object, (event: BeforeUnloadEvent) => void>();
 
 const baselineOf = (host: object): Map<Key, Map<string, unknown>> => {
   let map = baselines.get(host);
-  if (!map) baselines.set(host, (map = new Map()));
+  if (!map) baselines.set(host, (map = new Map<Key, Map<string, unknown>>()));
   return map;
 };
 
@@ -125,10 +125,10 @@ export function renderDirty(
 }
 
 registerDataViewFeatures({
-  trackChange: trackChange as never,
-  getChanges: getChanges as never,
-  isDirty: isDirty as never,
-  acceptChanges: acceptChanges as never,
-  forgetChange: forgetChange as never,
-  renderDirty: renderDirty as never,
+  trackChange: trackChange,
+  getChanges: getChanges,
+  isDirty: isDirty,
+  acceptChanges: acceptChanges,
+  forgetChange: forgetChange,
+  renderDirty: renderDirty,
 });

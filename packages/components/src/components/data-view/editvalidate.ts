@@ -123,6 +123,6 @@ export async function validateAll(
 }
 
 registerDataViewFeatures({
-  validateValues: validateValues as never,
-  validateAll: validateAll as never,
+  validateValues: validateValues,
+  validateAll: validateAll,
 });

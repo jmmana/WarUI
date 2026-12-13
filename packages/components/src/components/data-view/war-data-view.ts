@@ -5290,29 +5290,29 @@ export class WarDataView extends WarElement {
     return F.applySelection?.(this as never, key, event, source) ?? false;
   }
   beginEdit(key: WarDataViewKey, field?: string): boolean {
-    return F.beginEdit?.(this as never, key, field) ?? false;
+    return F.beginEdit?.(this, key, field) ?? false;
   }
   commitEdit(): { ok: boolean; errors: { field: string; message: string }[] } {
-    const ok = F.commitEdit?.(this as never) ?? false;
-    return { ok, errors: ok ? [] : (F.editErrors?.(this as never) ?? []) };
+    const ok = F.commitEdit?.(this) ?? false;
+    return { ok, errors: ok ? [] : (F.editErrors?.(this) ?? []) };
   }
   getChanges(): {
     key: WarDataViewKey;
     fields: Record<string, { original: unknown; current: unknown }>;
   }[] {
-    return F.getChanges?.(this as never) ?? [];
+    return F.getChanges?.(this) ?? [];
   }
   isDirty(key?: WarDataViewKey): boolean {
-    return F.isDirty?.(this as never, key) ?? false;
+    return F.isDirty?.(this, key) ?? false;
   }
   validate(): Promise<{ field: string; message: string }[] | null> {
-    return F.validateEdit?.(this as never) ?? Promise.resolve([]);
+    return F.validateEdit?.(this) ?? Promise.resolve([]);
   }
   addItem(values?: WarDataViewItem): WarDataViewKey | null {
-    return F.addItem?.(this as never, values as never) ?? null;
+    return F.addItem?.(this as never, values) ?? null;
   }
   cancelEdit(): boolean {
-    return F.cancelEdit?.(this as never) ?? false;
+    return F.cancelEdit?.(this) ?? false;
   }
   selectKeys(keys: WarDataViewKey[]): number {
     return F.selectKeys?.(this as never, keys) ?? 0;
@@ -5710,7 +5710,7 @@ export class WarDataView extends WarElement {
       aria-label=${ifDefined(this.rowLabel(item))}
       aria-selected=${String(F.isSelected ? F.isSelected(this as never, key) : this.selectedKeys.includes(key))}
       @click=${(event: MouseEvent) => {
-        if (this.editing) F.editClick?.(this as never, key, event);
+        if (this.editing) F.editClick?.(this, key, event);
         if (this.selectionOptions)
           F.onRowClick?.(this as never, key, item, event);
         this.onItemClick?.(item, key);
@@ -5721,7 +5721,7 @@ export class WarDataView extends WarElement {
           F.onRowContextMenu?.(this as never, key, event);
       }}
       @dblclick=${(event: MouseEvent) => {
-        if (this.editing) F.editDblClick?.(this as never, key, event);
+        if (this.editing) F.editDblClick?.(this, key, event);
         if (this.selectionOptions)
           F.onRowDoubleClick?.(this as never, key, item);
       }}
@@ -5730,7 +5730,7 @@ export class WarDataView extends WarElement {
         if (this.selectionOptions) F.onRowFocus?.(this as never, key);
       }}
       @keydown=${(event: KeyboardEvent) => {
-        if (this.editing && F.editKeydown?.(this as never, event, key)) return;
+        if (this.editing && F.editKeydown?.(this, event, key)) return;
         if (
           this.selectionOptions &&
           F.selectionKeydown?.(this as never, event, key)
@@ -5799,7 +5799,7 @@ export class WarDataView extends WarElement {
         }
       }}
     >
-      ${this.editing ? html`${F.renderEditor?.(this as never, key)}${F.renderDirty?.(this as never, key)}` : nothing}${this.selectionOptions ? html`${F.renderSelectionCheckbox?.(this as never, key)}${F.renderItemLink?.(this as never, key, item)}` : nothing}${
+      ${this.editing ? html`${F.renderEditor?.(this, key)}${F.renderDirty?.(this, key)}` : nothing}${this.selectionOptions ? html`${F.renderSelectionCheckbox?.(this as never, key)}${F.renderItemLink?.(this as never, key, item)}` : nothing}${
         this.layout === 'table' && this.rowColumns.length && !this.isStacked()
           ? this.rowContent(key, item, index)
           : html`<div
@@ -5821,7 +5821,7 @@ export class WarDataView extends WarElement {
       this.state === 'refreshing' ||
       (this.state === 'error' &&
         (this.keepDataOnError || this.errorMode === 'inline'));
-    return html`${this.toolbarTemplate('top')}${F.renderPager?.(this as never, 'top')}${F.renderSelectionBar?.(this as never)}${this.editing ? F.renderEditorForm?.(this as never) : nothing}${this.layoutSwitcherTemplate()}${this.searchTemplate()}${this.presetsTemplate()}${this.facetPanel()}${F.renderGroupPanel?.(this as never)}${F.renderIndexBar?.(this as never)}${this.chipsTemplate()}${this.sortTemplate()}${this.slotWrapper('Header', this.slots?.header ?? this.headerTemplate)}
+    return html`${this.toolbarTemplate('top')}${F.renderPager?.(this as never, 'top')}${F.renderSelectionBar?.(this as never)}${this.editing ? F.renderEditorForm?.(this) : nothing}${this.layoutSwitcherTemplate()}${this.searchTemplate()}${this.presetsTemplate()}${this.facetPanel()}${F.renderGroupPanel?.(this as never)}${F.renderIndexBar?.(this as never)}${this.chipsTemplate()}${this.sortTemplate()}${this.slotWrapper('Header', this.slots?.header ?? this.headerTemplate)}
       <div
         role="grid"
         aria-label="Data view"

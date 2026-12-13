@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/require-await */
+/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unused-vars, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/require-await */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { WarDataView } from './war-data-view.js';
 import './war-data-view.js';
@@ -241,7 +241,7 @@ describe('WarDataView DATA-A08 editing', () => {
     const slow = await make({
       validators: {
         name: {
-          validate: (_v: unknown) =>
+          validate: (_value: unknown) =>
             new Promise<string | undefined>((resolve) =>
               setTimeout(
                 () => resolve(++calls === 1 ? 'old' : undefined),

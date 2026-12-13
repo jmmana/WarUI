@@ -97,7 +97,7 @@ export function addItem(host: CreateHost, values: Item = {}): Key | null {
 export function discardDraft(host: CreateHost, key: Key): boolean {
   if (!draftsOf(host).delete(key)) return false;
   void host.removeItems(key);
-  dataViewFeatures.forgetChange?.(host as never, key);
+  dataViewFeatures.forgetChange?.(host, key);
   return true;
 }
 
@@ -127,7 +127,7 @@ export function settleDraft(
 }
 
 registerDataViewFeatures({
-  addItem: addItem as never,
-  isDraft: isDraft as never,
-  settleDraft: settleDraft as never,
+  addItem: addItem,
+  isDraft: isDraft,
+  settleDraft: settleDraft,
 });

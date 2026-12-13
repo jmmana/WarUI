@@ -136,7 +136,7 @@ export async function validateEdit(
     ...item,
     [session.field]: coerce(host, session.field, session.value),
   };
-  const errors = await dataViewFeatures.validateAll?.(host as never, probe, [
+  const errors = await dataViewFeatures.validateAll?.(host, probe, [
     session.field,
   ]);
   if (errors) {
@@ -157,9 +157,7 @@ export function commitEdit(host: EditHost): boolean {
       [session.field]: coerce(host, session.field, session.value),
     };
     session.errors =
-      dataViewFeatures.validateValues?.(host as never, probe, [
-        session.field,
-      ]) ?? [];
+      dataViewFeatures.validateValues?.(host, probe, [session.field]) ?? [];
     if (session.errors.length) {
       host.requestUpdate();
       return false;
@@ -174,7 +172,7 @@ export function commitEdit(host: EditHost): boolean {
     void host.updateItems({ ...item, [session.field]: newValue }, true);
   if (changed)
     dataViewFeatures.trackChange?.(
-      host as never,
+      host,
       session.key,
       session.field,
       session.original,
@@ -253,14 +251,14 @@ export function renderEditor(
       aria-label=${label}
       aria-invalid=${session.errors.length ? 'true' : 'false'}
       aria-describedby=${session.errors.length ? errorId : help ? helpId : ''}
-      .value=${String(session.value ?? '')}
+      .value=${String((session.value as string) ?? '')}
       @input=${(event: Event) => {
         session.value = (event.target as HTMLInputElement).value;
         if (options.validateOn === 'input') {
           const item = host.getItemByKey?.(key) as Item;
           session.errors =
             dataViewFeatures.validateValues?.(
-              host as never,
+              host,
               {
                 ...item,
                 [session.field]: coerce(host, session.field, session.value),
@@ -369,14 +367,14 @@ export function editKeydown(
 }
 
 registerDataViewFeatures({
-  beginEdit: beginEdit as never,
-  validateEdit: validateEdit as never,
+  beginEdit: beginEdit,
+  validateEdit: validateEdit,
   editErrors: ((host: EditHost) => sessions.get(host)?.errors ?? []) as never,
-  commitEdit: commitEdit as never,
-  cancelEdit: cancelEdit as never,
-  renderEditor: renderEditor as never,
-  editClick: editClick as never,
-  editDblClick: editDblClick as never,
-  editShortcut: editShortcut as never,
-  editKeydown: editKeydown as never,
+  commitEdit: commitEdit,
+  cancelEdit: cancelEdit,
+  renderEditor: renderEditor,
+  editClick: editClick,
+  editDblClick: editDblClick,
+  editShortcut: editShortcut,
+  editKeydown: editKeydown,
 });
