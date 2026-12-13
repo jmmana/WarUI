@@ -7243,7 +7243,7 @@ export class WarPivotGrid extends WarElement {
       return counts;
     }
     const list = ((raw as WarPivotGridViewBundle | undefined)?.views ??
-      []) as WarPivotGridView[];
+      []);
     for (const v of list) {
       try {
         if (!v?.name || !isStateEnvelope(v.state)) throw new Error('bad view');

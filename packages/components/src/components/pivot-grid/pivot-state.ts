@@ -290,7 +290,7 @@ export function validateState(state: unknown): WarPivotGridStateDiagnostic[] {
         severity: 'error',
         message: `Schema version ${state.schemaVersion} is newer than ${STATE_SCHEMA_VERSION}.`,
       });
-    payload = state.payload as Record<string, unknown>;
+    payload = state.payload;
   }
   const base = isStateEnvelope(state) ? '$.payload' : '$';
   for (const [k, v] of Object.entries(payload)) {
@@ -441,7 +441,7 @@ export function minify(v: unknown): unknown {
         (Array.isArray(m) && m.length === 0) ||
         (typeof m === 'object' &&
           !Array.isArray(m) &&
-          Object.keys(m as object).length === 0);
+          Object.keys(m).length === 0);
       if (!empty) o[k] = m;
     }
     return o;
@@ -500,7 +500,7 @@ async function pipe(
   const out = new Blob([bytes as BlobPart])
     .stream()
     .pipeThrough(
-      stream as unknown as ReadableWritablePair<Uint8Array, Uint8Array>,
+      stream,
     );
   return new Uint8Array(await new Response(out).arrayBuffer());
 }
