@@ -84,7 +84,14 @@ export type WarAccordionFilterPredicate = (
   query: string,
 ) => boolean;
 export type WarAccordionSource =
-  'user' | 'api' | 'find' | 'mode-change' | 'search' | 'hash' | 'storage';
+  | 'user'
+  | 'api'
+  | 'find'
+  | 'mode-change'
+  | 'search'
+  | 'hash'
+  | 'storage'
+  | 'parentCollapse';
 export type WarAccordionErrorCode =
   | 'item-not-found'
   | 'blocked-by-limit'
@@ -141,6 +148,7 @@ export type WarAccordionAlignment = 'start' | 'center' | 'end';
 export type WarAccordionSSRMountStrategy =
   'same' | 'eager-all' | 'expanded-only';
 export type WarAccordionMountStrategy = 'eager' | 'lazy' | 'unmount';
+let instanceCounter = 0;
 let generated = 0;
 const text = (value: unknown): string =>
   typeof value === 'string' ||
@@ -358,6 +366,7 @@ export class WarAccordion extends WarElement {
     measureStrategy: { type: String, attribute: 'measure-strategy' },
     heightTransition: { type: String, attribute: 'height-transition' },
     hashLinking: { type: Boolean, attribute: 'hash-linking' },
+    collapseDescendants: { type: Boolean, attribute: 'collapse-descendants' },
     closeChildrenOnCollapse: {
       type: Boolean,
       attribute: 'close-children-on-collapse',
@@ -1465,6 +1474,34 @@ export class WarAccordion extends WarElement {
   declare restoreSectionsOnClear: boolean;
   declare protected sectionCounts?: Record<string, number>;
   #sectionOf = new Map<string, string>();
+  readonly instanceId = `war-accordion-instance-${++instanceCounter}`;
+  declare collapseDescendants: boolean;
+  /** Nearest ancestor accordion, across shadow boundaries. */
+  get parentInstance(): WarAccordion | undefined {
+    let node: Node | null = this.parentNode;
+    while (node) {
+      if (node instanceof ShadowRoot) node = node.host;
+      else if (node instanceof WarAccordion) return node;
+      else node = node.parentNode;
+    }
+    return undefined;
+  }
+  get depth(): number {
+    let depth = 0;
+    for (let up = this.parentInstance; up; up = up.parentInstance) depth++;
+    return depth;
+  }
+  protected override emit<T>(
+    name: string,
+    detail: T,
+    options: { cancelable?: boolean } = {},
+  ): boolean {
+    const own =
+      typeof detail === 'object' && detail !== null && !Array.isArray(detail)
+        ? { ...detail, instanceId: this.instanceId, depth: this.depth }
+        : detail;
+    return super.emit(name, own, options);
+  }
   #busy = 0;
   #flushing = false;
   readonly #queued: Array<() => void> = [];
@@ -2130,6 +2167,7 @@ export class WarAccordion extends WarElement {
     this.addEventListener('war-collapse-end', () => this.#observePanels());
     this.hashLinking = false;
     this.closeChildrenOnCollapse = false;
+    this.collapseDescendants = false;
     this.staggerDelay = 0;
     this.maxStaggerTotal = 1000;
     this.hashSync = false;
@@ -2332,13 +2370,21 @@ export class WarAccordion extends WarElement {
   }
   /** Closes enabled items. Deep operations visit each nested owner separately. */
   collapseAll(
-    options: { includeDisabled?: boolean; deep?: boolean } = {},
+    options: {
+      includeDisabled?: boolean;
+      deep?: boolean;
+      source?: WarAccordionSource;
+    } = {},
   ): WarAccordionBulkResult & PromiseLike<WarAccordionBulkResult> {
     return this.#bulk(false, options);
   }
   #bulk(
     open: boolean,
-    options: { includeDisabled?: boolean; deep?: boolean },
+    options: {
+      includeDisabled?: boolean;
+      deep?: boolean;
+      source?: WarAccordionSource;
+    },
   ): WarAccordionBulkResult & PromiseLike<WarAccordionBulkResult> {
     const result: WarAccordionBulkResult = { changed: [], blocked: [] };
     const generation = ++this.#bulkGeneration;
@@ -2379,7 +2425,7 @@ export class WarAccordion extends WarElement {
             };
           });
         if (generation !== this.#bulkGeneration || !this.isConnected) break;
-        const response = this.#request(item, open, 'api');
+        const response = this.#request(item, open, options.source ?? 'api');
         if (response.status === 'pending')
           await new Promise<void>((resolve) => {
             this.#cancelStagger = resolve;
@@ -2462,16 +2508,28 @@ export class WarAccordion extends WarElement {
     handler: (event: WarAccordionEvent<WarAccordionEventDetail<K>>) => void,
     options: { once?: boolean } = {},
   ): () => void {
-    const listener = handler as EventListener;
+    const listener = ((event: CustomEvent<{ instanceId?: string }>) => {
+      if (
+        event.detail?.instanceId !== undefined &&
+        event.detail.instanceId !== this.instanceId
+      )
+        return;
+      (handler as (event: CustomEvent) => void)(event);
+    }) as EventListener;
+    this.#listeners.set(handler, listener);
     this.addEventListener(`war-${name}`, listener, options);
     return () => this.removeEventListener(`war-${name}`, listener);
   }
+  readonly #listeners = new WeakMap<object, EventListener>();
 
   off<K extends WarAccordionEventName>(
     name: K,
     handler: (event: WarAccordionEvent<WarAccordionEventDetail<K>>) => void,
   ): void {
-    this.removeEventListener(`war-${name}`, handler as EventListener);
+    this.removeEventListener(
+      `war-${name}`,
+      this.#listeners.get(handler) ?? (handler as EventListener),
+    );
   }
 
   once<K extends WarAccordionEventName>(
@@ -2777,11 +2835,14 @@ export class WarAccordion extends WarElement {
       }
       this.#announceChange(item, open, source);
       this.requestUpdate();
-      if (!open && this.closeChildrenOnCollapse)
+      if (!open && (this.closeChildrenOnCollapse || this.collapseDescendants)) {
+        if (item.contains(this.ownerDocument.activeElement)) item.focus();
         for (const nested of item.querySelectorAll<WarAccordion>(
           'war-accordion-list',
         ))
-          void nested.collapseAll({ deep: true });
+          void nested.collapseAll({ deep: true, source: 'parentCollapse' });
+      }
+
       this.emit<WarAccordionChangeDetail>(
         open ? 'item-expand' : 'item-collapse',
         { value: item.value, index, expanded: open, source },

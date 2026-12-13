@@ -78,7 +78,7 @@ it('ACCO-A09-F09 groups items into sections with Other, collapse and event', asy
   );
   el.toggleSection('notifications');
   await settle(el);
-  expect(seen).toEqual([{ id: 'notifications', collapsed: true }]);
+  expect(seen).toMatchObject([{ id: 'notifications', collapsed: true }]);
   const email = el.getItems().find((i) => i.value === 'b')!;
   expect(email.hasAttribute('data-section-collapsed')).toBe(true);
   el.groupOrder = 'alphabetical';
@@ -223,7 +223,7 @@ it('ACCO-A09-F13 moves items across sections with canDrop, locked items and item
   expect(el.moveToSection('c', 'notifications')).toBe(false);
   expect(el.moveToSection('d', 'notifications')).toBe(false);
   expect(el.moveToSection('a', 'notifications', 0)).toBe(true);
-  expect(moves[0]).toEqual({
+  expect(moves[0]).toMatchObject({
     itemId: 'a',
     fromSection: 'account',
     toSection: 'notifications',
@@ -267,7 +267,7 @@ it('ACCO-A09-F14 pins expanded headers, marks stuck state and emits stickyChange
   window.dispatchEvent(new Event('scroll'));
   await new Promise((r) => setTimeout(r, 50));
   expect(a!.hasAttribute('data-stuck')).toBe(true);
-  expect(seen).toEqual([{ itemId: 'a', stuck: true }]);
+  expect(seen).toMatchObject([{ itemId: 'a', stuck: true }]);
   top = 100;
   window.dispatchEvent(new Event('scroll'));
   await new Promise((r) => setTimeout(r, 50));
@@ -362,7 +362,11 @@ it('ACCO-A09-F17 selects independently of expansion, single/multiple and selecta
   first.checked = true;
   first.dispatchEvent(new Event('change', { bubbles: true }));
   await settle(el);
-  expect(events[0]).toEqual({ selectedIds: ['a'], added: ['a'], removed: [] });
+  expect(events[0]).toMatchObject({
+    selectedIds: ['a'],
+    added: ['a'],
+    removed: [],
+  });
   expect(el.getItems()[0]!.expanded).toBe(false);
   el.selectItem('d');
   expect(el.selectedIds).toEqual(['a']);
@@ -605,4 +609,43 @@ it('ACCO-A10-F19 queues calls made inside handlers, keeps lifecycles whole and l
   el.open('a');
   expect(errors).toEqual(['REENTRANCY_LIMIT']);
   chain();
+});
+
+it('ACCO-A10-F20 isolates nested instance events and cascades parentCollapse', async () => {
+  const outer = document.createElement(
+    'war-accordion-list',
+  ) as unknown as WarAccordion;
+  outer.collapseDescendants = true;
+  outer.innerHTML =
+    '<war-accordion-item value="o" header="Outer"><div slot="panel"><war-accordion-list><war-accordion-item value="i" header="Inner"><p slot="panel">x</p></war-accordion-item></war-accordion-list></div></war-accordion-item>';
+  document.body.append(outer);
+  await settle(outer);
+  const inner = outer.querySelector(
+    'war-accordion-list',
+  ) as unknown as WarAccordion;
+  await settle(inner);
+  expect(inner.depth).toBe(1);
+  expect(inner.parentInstance).toBe(outer);
+  expect(outer.depth).toBe(0);
+  const own: string[] = [];
+  const innerOwn: string[] = [];
+  const dom: Array<{ depth: number; instanceId: string }> = [];
+  outer.on('item-expand', (event) => own.push(event.detail.value));
+  inner.on('item-expand', (event) => innerOwn.push(event.detail.value));
+  outer.addEventListener('war-item-expand', (event) =>
+    dom.push(
+      (event as CustomEvent<{ depth: number; instanceId: string }>).detail,
+    ),
+  );
+  inner.open('i');
+  expect(innerOwn).toEqual(['i']);
+  expect(own).toEqual([]);
+  expect(dom[0]).toMatchObject({ depth: 1, instanceId: inner.instanceId });
+  outer.open('o');
+  expect(own).toEqual(['o']);
+  const sources: string[] = [];
+  inner.on('item-collapse', (event) => sources.push(event.detail.source));
+  outer.close('o');
+  await new Promise((r) => setTimeout(r, 20));
+  expect(sources).toEqual(['parentCollapse']);
 });
