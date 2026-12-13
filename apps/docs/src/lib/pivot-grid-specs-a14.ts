@@ -73,4 +73,21 @@ export const pivotSpecsA14: Record<string, PivotSpec> = {
       state: (el: any) => String((window as any).__b ?? ''),
     },
   ],
+  'PIVO-A14-F05': [
+    'Svelte adapter',
+    'The pivotGridAction binds options to the element and updates them reactively.',
+    {
+      props: {
+        rows: ['region'],
+        columns: ['category'],
+        values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }],
+      },
+      actions: {
+        'Update locale': (el: any) => {
+          el.locale = 'fr';
+        },
+      },
+      state: (el: any) => String(el.locale ?? 'default'),
+    },
+  ],
 };
