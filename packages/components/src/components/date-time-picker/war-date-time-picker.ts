@@ -280,15 +280,12 @@ import {
   type WarDateTimePickerMessages,
 } from './strings.js';
 import { BackButton, swipeDirection, wheelOrder } from './gestures.js';
-import { decorate, onAccent, THEME_TOKENS } from './theme.js';
-import { themeStyles } from './theme-styles.js';
 import {
   AsyncCheck,
   type WarDateTimePickerAsyncValidator,
   type WarDateTimePickerShowValidation,
   type WarDateTimePickerValidator,
 } from './validation.js';
-import { extraStyles } from './extra-styles.js';
 import {
   closeQuotes,
   localeSeparator,
@@ -308,8 +305,8 @@ import {
   type WarDateTimePickerTimeError,
   type WarDateTimePickerTimeValidator,
 } from './time-rules.js';
-import { timePanelStyles } from './time-panel-styles.js';
-import { TimePanelController } from './time-panel-controller.js';
+import { adoptPartStyles, pickerParts } from './plugins.js';
+import type { WarDateTimePickerTimePanel } from './plugins.js';
 import type { TimeParts } from './time-panel.js';
 import type {
   WarDateTimePickerSlotContext,
@@ -330,6 +327,8 @@ export type {
   WarDateTimePickerShowValidation,
   WarDateTimePickerValidator,
 };
+
+const themeTokens = (): readonly string[] => pickerParts.theme?.tokens ?? [];
 
 const list = (value: string | null): string[] | undefined =>
   value === null
@@ -1418,11 +1417,8 @@ export class WarDateTimePicker extends WarElement {
         outline-offset: var(--war-focus-ring-offset);
       }
     `,
-    extraStyles,
-    timePanelStyles,
     extraPickerStyles,
     cellContentStyles,
-    themeStyles,
   ];
 
   declare value: unknown;
@@ -1705,7 +1701,7 @@ export class WarDateTimePicker extends WarElement {
   declare parseAnyDigits: boolean | undefined;
   /** `nearest` moves a blocked Now to the closest allowed time; `none` disables the button. */
   declare nowFallback: 'none' | 'nearest';
-  declare private timePanel: TimePanelController;
+  private timePanelPart: WarDateTimePickerTimePanel | undefined;
   /** Minutes between slots of the `list` time view. */
   declare listInterval: number;
   declare listStart: string | undefined;
@@ -2406,7 +2402,6 @@ export class WarDateTimePicker extends WarElement {
     this.pendingTick = 0;
     this.showViewToggle = true;
     this.timeViewControlled = false;
-    this.timePanel = new TimePanelController(this.panelHost());
     this.timePanelPosition = 'end';
     this.autoAdvanceToTime = true;
     this.showInput = false;
@@ -3448,21 +3443,27 @@ export class WarDateTimePicker extends WarElement {
     }
     if (this.accent) {
       this.style.setProperty('--war-dtp-accent', this.accent);
-      this.style.setProperty('--war-dtp-on-accent', onAccent(this.accent));
+      if (pickerParts.theme)
+        this.style.setProperty(
+          '--war-dtp-on-accent',
+          pickerParts.theme.onAccent(this.accent),
+        );
     }
     this.toggleAttribute('data-open', this.open);
     this.toggleAttribute('data-empty', !this.selectedDay());
-    decorate(root, this.classNames, this.slotStyles);
+    pickerParts.theme?.decorate(root, this.classNames, this.slotStyles);
   }
 
   /** Serializes the theme tokens as JSON a theme builder can store. */
   exportTheme(): string {
     const computed = this.getThemeTokens();
     const tokens = Object.fromEntries(
-      THEME_TOKENS.map((name) => [
-        name,
-        this.style.getPropertyValue(name).trim() || (computed[name] ?? ''),
-      ]).filter(([, v]) => v !== ''),
+      themeTokens()
+        .map((name) => [
+          name,
+          this.style.getPropertyValue(name).trim() || (computed[name] ?? ''),
+        ])
+        .filter(([, v]) => v !== ''),
     );
     return JSON.stringify({ version: 1, tokens }, null, 2);
   }
@@ -3473,10 +3474,7 @@ export class WarDateTimePicker extends WarElement {
     try {
       const data = JSON.parse(json) as { tokens?: Record<string, string> };
       for (const [name, value] of Object.entries(data.tokens ?? {})) {
-        if (
-          !(THEME_TOKENS as readonly string[]).includes(name) ||
-          typeof value !== 'string'
-        )
+        if (!themeTokens().includes(name) || typeof value !== 'string')
           continue;
         this.style.setProperty(name, value);
         applied.push(name);
@@ -3523,7 +3521,7 @@ export class WarDateTimePicker extends WarElement {
   getThemeTokens(): Record<string, string> {
     const style = getComputedStyle(this);
     return Object.fromEntries(
-      THEME_TOKENS.map((name) => [name, style.getPropertyValue(name).trim()]),
+      themeTokens().map((name) => [name, style.getPropertyValue(name).trim()]),
     );
   }
 
@@ -6016,6 +6014,9 @@ export class WarDateTimePicker extends WarElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
+    if (this.renderRoot instanceof ShadowRoot)
+      for (const sheet of pickerParts.styles ?? [])
+        adoptPartStyles(this.renderRoot, sheet);
     globalThis.addEventListener?.('war-range-shared', this.onShared);
     this.addEventListener('focusout', this.onFocusOut);
     this.addEventListener('focusin', this.onFocusIn);
@@ -6054,6 +6055,16 @@ export class WarDateTimePicker extends WarElement {
   }
 
   /** What the time panel controller reads from and writes to this picker. */
+  /** The time panel when its entry was imported, created on first use. */
+  private timePanel(): WarDateTimePickerTimePanel | undefined {
+    if (!this.timePanelPart && pickerParts.timePanel)
+      this.timePanelPart = pickerParts.timePanel(this.panelHost() as never);
+    if (this.clockView) this.timePanelPart.setUnit(this.clockView);
+    if (this.timePanelPart && this.renderRoot instanceof ShadowRoot)
+      adoptPartStyles(this.renderRoot, pickerParts.timePanelStyles);
+    return this.timePanelPart;
+  }
+
   private panelHost() {
     const wallTime = (): TimeParts | undefined => {
       const sel = this.draft ?? this.selectedWall();
@@ -6133,7 +6144,7 @@ export class WarDateTimePicker extends WarElement {
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this.anchorWatch?.disconnect();
-    this.timePanel.dispose();
+    this.timePanelPart?.dispose();
     if (this.relativeTimer !== undefined) clearInterval(this.relativeTimer);
     this.relativeTimer = undefined;
     this.linkedSource?.removeEventListener(
@@ -6648,7 +6659,7 @@ export class WarDateTimePicker extends WarElement {
     )
       this.syncLayout();
     if (changed.has('clockView') && this.clockView)
-      this.timePanel.setUnit(this.clockView);
+      this.timePanelPart?.setUnit(this.clockView);
     if (
       changed.has('displayTimeZone') &&
       changed.get('displayTimeZone') !== undefined
@@ -10668,14 +10679,15 @@ export class WarDateTimePicker extends WarElement {
         : undefined,
     );
     if (view === 'list') return this.renderSlots(t);
-    if (view === 'clock') return this.timePanel.clock();
-    if (view === 'stepper') return this.timePanel.stepper();
+    const panel = this.timePanel();
+    if (view === 'clock' && panel) return panel.clock();
+    if (view === 'stepper' && panel) return panel.stepper();
     return html`<div
       class="time"
       part="time"
       role="group"
       aria-label=${this.ui('time', 'Time')}
-      @keydown=${this.timePanel.onColumnKey}
+      @keydown=${panel?.onColumnKey}
     >
       ${this.column(
         this.ui('hours', 'Hours'),
