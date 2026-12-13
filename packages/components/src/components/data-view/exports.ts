@@ -36,6 +36,7 @@ export type {
   WarDataViewRowsRenderedHandler,
   WarDataViewItemsChangedHandler,
   WarDataViewRetryHandler,
+  WarDataViewPollHandler,
   WarDataViewCallback,
   WarDataViewQuery,
   WarDataViewSignal,

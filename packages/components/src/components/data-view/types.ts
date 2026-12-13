@@ -110,3 +110,4 @@ export type WarDataViewRetryHandler = (retry: WarDataViewRetry) => void;
 export type WarDataViewCallback = () => void;
 export type WarDataViewQuery = Readonly<Record<string, unknown>>;
 export type WarDataViewSignal = AbortSignal | undefined;
+export type WarDataViewPollHandler = (count: number) => void;

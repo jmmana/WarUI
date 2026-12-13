@@ -25,6 +25,7 @@ import type {
   WarDataViewKeyHandler,
   WarDataViewLoadState,
   WarDataViewObserver,
+  WarDataViewPollHandler,
   WarDataViewProvider,
   WarDataViewQuery,
   WarDataViewRetryHandler,
@@ -113,6 +114,8 @@ export class WarDataView extends WarElement {
     retryPolicy: { attribute: false },
     query: { attribute: false },
     insertPosition: { type: String },
+    pollingInterval: { type: Number, attribute: 'polling-interval' },
+    pauseWhenHidden: { type: Boolean, attribute: 'pause-when-hidden' },
   };
 
   declare keyField: string;
@@ -136,6 +139,8 @@ export class WarDataView extends WarElement {
   declare insertPosition: WarDataViewInsertPosition;
   declare retryPolicy: WarDataViewRetryPolicy;
   declare query: WarDataViewQuery;
+  declare pollingInterval: number;
+  declare pauseWhenHidden: boolean;
   onDataChange?: WarDataViewDataChangeHandler;
   onLoadStateChange?: WarDataViewStateChangeHandler;
   onDuplicateKey?: WarDataViewKeyHandler;
@@ -146,6 +151,7 @@ export class WarDataView extends WarElement {
   onStreamError?: WarDataViewErrorHandler;
   onRequestCancelled?: WarDataViewCallback;
   onRetry?: WarDataViewRetryHandler;
+  onPoll?: WarDataViewPollHandler;
   readonly rowRenderCount = new Map<WarDataViewKey, number>();
   private source: WarDataViewData;
   private rows: WarDataViewItem[] = [];
@@ -170,6 +176,9 @@ export class WarDataView extends WarElement {
   private focusedKey?: WarDataViewKey;
   private announcement = '';
   private batchFrame = false;
+  private pollTimer?: ReturnType<typeof setTimeout>;
+  private pollPaused = false;
+  private pollCount = 0;
 
   constructor() {
     super();
@@ -189,7 +198,13 @@ export class WarDataView extends WarElement {
     this.insertPosition = 'end';
     this.retryPolicy = { maxAttempts: 1 };
     this.query = {};
+    this.pollingInterval = 0;
+    this.pauseWhenHidden = true;
+    this.onVisibility = () => {
+      if (!document.hidden) this.schedulePoll();
+    };
   }
+  private readonly onVisibility: () => void;
 
   get data(): WarDataViewData {
     return this.source;
@@ -234,10 +249,13 @@ export class WarDataView extends WarElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
+    document.addEventListener('visibilitychange', this.onVisibility);
     if (this.autoLoad && this.source && !Array.isArray(this.source))
       void this.load();
   }
   override disconnectedCallback(): void {
+    document.removeEventListener('visibilitychange', this.onVisibility);
+    this.clearPoll();
     this.detachSource();
     super.disconnectedCallback();
   }
@@ -304,6 +322,8 @@ export class WarDataView extends WarElement {
   }
   protected override willUpdate(changes: PropertyValues<this>): void {
     if (changes.has('keyField') || changes.has('keyFn')) this.reindex();
+    if (changes.has('pollingInterval') || changes.has('pauseWhenHidden'))
+      this.schedulePoll();
     if (
       changes.has('itemTemplate') ||
       changes.has('columns') ||
@@ -325,6 +345,44 @@ export class WarDataView extends WarElement {
       !Array.isArray(this.source)
     )
       void this.load();
+  }
+
+  pausePolling(): void {
+    this.pollPaused = true;
+    this.clearPoll();
+  }
+  resumePolling(): void {
+    this.pollPaused = false;
+    this.schedulePoll();
+  }
+  get polling(): boolean {
+    return this.pollTimer !== undefined;
+  }
+  private clearPoll(): void {
+    if (this.pollTimer !== undefined) clearTimeout(this.pollTimer);
+    this.pollTimer = undefined;
+  }
+  private schedulePoll(): void {
+    this.clearPoll();
+    const source = this.source;
+    const interval = Number(this.pollingInterval);
+    if (
+      !(interval > 0) ||
+      this.pollPaused ||
+      !this.isConnected ||
+      this.runs.size ||
+      typeof source !== 'function' ||
+      (this.pauseWhenHidden && document.hidden)
+    )
+      return;
+    this.pollTimer = setTimeout(() => {
+      this.pollTimer = undefined;
+      if (this.runs.size) return;
+      this.pollCount++;
+      this.onPoll?.(this.pollCount);
+      this.emit('poll', { count: this.pollCount });
+      void this.start(true, this.query);
+    }, interval);
   }
 
   load(): Promise<void> {
@@ -447,6 +505,7 @@ export class WarDataView extends WarElement {
       }
     } finally {
       this.runs.delete(run);
+      this.schedulePoll();
     }
   }
   private retryDelay(attempt: number, cause: unknown): number {
