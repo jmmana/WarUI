@@ -185,3 +185,9 @@ export type {
 } from './groupindex.js';
 import './groupgrid.js';
 export type { WarDataViewSectionOptions } from './groupgrid.js';
+import './grouptree.js';
+export type {
+  WarDataViewItemToggle,
+  WarDataViewTreeData,
+  WarDataViewTreeError,
+} from './grouptree.js';

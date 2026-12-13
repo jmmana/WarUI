@@ -33,6 +33,14 @@ import type { attachAggregates, grandTotalText } from './groupaggs.js';
 import type { renderGroupPanel } from './grouppanel.js';
 import type { renderIndexBar, scrollToIndex } from './groupindex.js';
 import type { sectionGapFor, sectionStyle } from './groupgrid.js';
+import type {
+  expandToItem,
+  flattenTree,
+  renderTreeToggle,
+  setItemExpanded,
+  treeRowAttributes,
+  treeVisible,
+} from './grouptree.js';
 import type { sanitizeDataViewHtml } from './sanitize.js';
 
 /**
@@ -72,6 +80,12 @@ export interface WarDataViewFeatureSet {
   scrollToIndex?: typeof scrollToIndex;
   sectionStyle?: typeof sectionStyle;
   sectionGapFor?: typeof sectionGapFor;
+  flattenTree?: typeof flattenTree;
+  treeVisible?: typeof treeVisible;
+  setItemExpanded?: typeof setItemExpanded;
+  expandToItem?: typeof expandToItem;
+  treeRowAttributes?: typeof treeRowAttributes;
+  renderTreeToggle?: typeof renderTreeToggle;
   groupsSignature?: typeof groupsSignature;
 }
 

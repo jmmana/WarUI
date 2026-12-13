@@ -866,3 +866,107 @@ describe('WarDataView DATA-A05-F14 sectioned grid', () => {
     expect(regions[1]!.querySelectorAll('[role="row"]')).toHaveLength(2);
   });
 });
+
+describe('WarDataView DATA-A05-F15 tree expansion', () => {
+  const rows = () => [
+    { id: 1, parent: null, n: 'root' },
+    { id: 2, parent: 1, n: 'child' },
+    { id: 3, parent: 2, n: 'leaf' },
+    { id: 4, parent: null, n: 'other' },
+  ];
+  const keys = (element: WarDataView): string[] =>
+    [
+      ...element.shadowRoot!.querySelectorAll<HTMLElement>(
+        '[role="row"][data-key]',
+      ),
+    ].map((r) => r.dataset.key!);
+  it('DATA-A05-F15 shows flat parentId data as a collapsible tree', async () => {
+    const element = view();
+    const toggles = vi.fn();
+    element.addEventListener('war-item-toggle', (e) =>
+      toggles((e as CustomEvent).detail),
+    );
+    element.data = rows();
+    element.treeData = { idField: 'id', parentIdField: 'parent' };
+    await mount(element);
+    expect(keys(element)).toEqual(['1', '4']);
+    const row = element.shadowRoot!.querySelector('[data-key="1"]')!;
+    expect(row.getAttribute('aria-expanded')).toBe('false');
+    expect(
+      element
+        .shadowRoot!.querySelector('[data-key="4"]')!
+        .hasAttribute('aria-expanded'),
+    ).toBe(false);
+    element
+      .shadowRoot!.querySelector<HTMLButtonElement>(
+        '[data-key="1"] [part="tree-toggle"]',
+      )!
+      .click();
+    await element.updateComplete;
+    expect(keys(element)).toEqual(['1', '2', '4']);
+    expect(toggles).toHaveBeenCalledWith({
+      key: 1,
+      expanded: true,
+      source: 'user',
+    });
+    expect(
+      element
+        .shadowRoot!.querySelector('[data-key="2"]')!
+        .getAttribute('aria-level'),
+    ).toBe('2');
+    element.collapseItem(1);
+    await element.updateComplete;
+    expect(keys(element)).toEqual(['1', '4']);
+  });
+  it('DATA-A05-F15 renders nested children identically and expands to an item', async () => {
+    const element = view();
+    element.data = [
+      { id: 1, children: [{ id: 2, children: [{ id: 3 }] }] },
+      { id: 4 },
+    ];
+    element.treeData = { childrenField: 'children' };
+    await mount(element);
+    expect(keys(element)).toEqual(['1', '4']);
+    element.expandToItem(3);
+    await element.updateComplete;
+    expect(keys(element)).toEqual(['1', '2', '3', '4']);
+    expect(
+      element
+        .shadowRoot!.querySelector('[data-key="3"]')!
+        .getAttribute('aria-level'),
+    ).toBe('3');
+  });
+  it('DATA-A05-F15 supports controlled expansion, lazy affordance, orphans and cycles', async () => {
+    const element = view();
+    const errors = vi.fn();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    element.addEventListener('war-tree-error', (e) =>
+      errors((e as CustomEvent).detail),
+    );
+    element.data = [
+      { id: 1, parent: 9 },
+      { id: 2, parent: 3, lazy: true },
+      { id: 3, parent: 2 },
+    ];
+    element.treeData = {
+      idField: 'id',
+      parentIdField: 'parent',
+      hasChildrenField: 'lazy',
+    };
+    element.expandedItems = [];
+    await mount(element);
+    expect(keys(element)).toContain('1');
+    expect(warn).toHaveBeenCalled();
+    expect(errors).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: 'cycle' }),
+    );
+    expect(
+      element
+        .shadowRoot!.querySelector('[data-key="2"]')!
+        .getAttribute('aria-expanded'),
+    ).toBe('false');
+    element.expandItem(2);
+    await element.updateComplete;
+    expect(element.expandedItems).toEqual([]);
+  });
+});

@@ -24,6 +24,7 @@ import type {
 } from './facets.js';
 import { dataViewFeatures as F, facetId } from './features.js';
 import type { WarDataViewStickyGroupHeadersOption } from './groupsticky.js';
+import type { WarDataViewTreeData } from './grouptree.js';
 import type { WarDataViewGroupToggleDetail } from './groupexpand.js';
 import type {
   WarDataViewGroupInfo,
@@ -219,6 +220,8 @@ export class WarDataView extends WarElement {
     maxGroupDepth: { type: Number, attribute: 'max-group-depth' },
     groupIndent: { type: Number, attribute: 'group-indent' },
     groupOptions: { attribute: false },
+    treeData: { attribute: false },
+    expandedItems: { attribute: false },
     layoutGroupHeaderTemplates: { attribute: false },
     stickyGroupHeaders: { type: Boolean, attribute: 'sticky-group-headers' },
     collapsedGroups: { attribute: false },
@@ -459,6 +462,8 @@ export class WarDataView extends WarElement {
   declare maxGroupDepth?: number;
   declare groupIndent: number;
   declare groupOptions?: WarDataViewGroupOptions;
+  declare treeData?: WarDataViewTreeData;
+  declare expandedItems?: (string | number)[];
   private groupsSeen = '';
   declare layoutGroupHeaderTemplates?: Record<
     string,
@@ -2793,7 +2798,10 @@ export class WarDataView extends WarElement {
   }
   private reindex(): void {
     this.keyed.clear();
-    this.rows.forEach((item, index) => {
+    (this.treeData
+      ? (F.flattenTree?.(this as never, this.rows) ?? this.rows)
+      : this.rows
+    ).forEach((item, index) => {
       const key = this.key(item, index);
       if (this.keyed.has(key)) {
         this.onDuplicateKey?.(key);
@@ -2908,7 +2916,9 @@ export class WarDataView extends WarElement {
       });
     if (this.compare && this.insertPosition === 'sorted')
       entries.sort((a, b) => this.compare!(a[1], b[1]));
-    return entries;
+    return this.treeData
+      ? (F.treeVisible?.(this as never, entries) ?? entries)
+      : entries;
   }
   private accept(rows: WarDataViewItem[], reason: string): void {
     if (!Array.isArray(rows))
@@ -5072,6 +5082,15 @@ export class WarDataView extends WarElement {
   collapseGroup(keyPath: string[]): void {
     this.setGroups([keyPath], false, 'api');
   }
+  expandItem(key: WarDataViewKey): void {
+    F.setItemExpanded?.(this as never, [key], true, 'api');
+  }
+  collapseItem(key: WarDataViewKey): void {
+    F.setItemExpanded?.(this as never, [key], false, 'api');
+  }
+  expandToItem(key: WarDataViewKey): void {
+    F.expandToItem?.(this as never, key);
+  }
   clearPersistedExpansion(): void {
     F.clearPersistedExpansion?.(this as never);
   }
@@ -5333,11 +5352,17 @@ export class WarDataView extends WarElement {
     item: WarDataViewItem,
     index: number,
   ): WarDataViewTemplateResult {
+    const tree = this.treeData
+      ? F.treeRowAttributes?.(this as never, key)
+      : undefined;
     return html`<div
       role="row"
       tabindex="0"
-      aria-setsize=${ifDefined(this.virtual ? this.virtualTotal : undefined)}
-      aria-posinset=${ifDefined(this.virtual ? index + 1 : undefined)}
+      aria-level=${ifDefined(tree?.level)}
+      aria-expanded=${ifDefined(tree?.expanded)}
+      data-tree-indent=${ifDefined(tree?.indent)}
+      aria-setsize=${ifDefined(tree?.size ?? (this.virtual ? this.virtualTotal : undefined))}
+      aria-posinset=${ifDefined(tree?.position ?? (this.virtual ? index + 1 : undefined))}
       class=${ifDefined(this.itemClasses(item, key, index))}
       style=${styleMap(this.itemStyles(item, key, index))}
       data-key=${String(key)}
@@ -5410,8 +5435,12 @@ export class WarDataView extends WarElement {
       ${
         this.layout === 'table' && this.rowColumns.length && !this.isStacked()
           ? this.rowContent(key, item, index)
-          : html`<div role="gridcell" aria-colspan=${this.columns.length || 1}>
-              ${this.rowContent(key, item, index)}
+          : html`<div
+              role="gridcell"
+              aria-colspan=${this.columns.length || 1}
+              style=${styleMap(tree?.indent ? { 'padding-inline-start': tree.indent } : {})}
+            >
+              ${this.treeData ? F.renderTreeToggle?.(this as never, key) : nothing}${this.rowContent(key, item, index)}
             </div>`
       }
     </div>`;
