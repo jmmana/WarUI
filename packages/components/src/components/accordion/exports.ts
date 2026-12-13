@@ -90,3 +90,10 @@ export {
   type WarAccordionThemeChangeDetail,
   type WarAccordionThemeExportFormat,
 } from './accordion-theme.js';
+export type {
+  WarAccordionGroupBy,
+  WarAccordionGroupConfig,
+  WarAccordionGroupOrder,
+  WarAccordionSection,
+  WarAccordionSectionToggleDetail,
+} from './accordion-sections.js';

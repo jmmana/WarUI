@@ -12,6 +12,13 @@ import {
   type WarAccordionAriaMessages,
 } from './accordion-messages.js';
 import { html, nothing, type PropertyValues } from 'lit';
+import {
+  groupEntries,
+  type WarAccordionGroupBy,
+  type WarAccordionGroupConfig,
+  type WarAccordionGroupOrder,
+  type WarAccordionSection,
+} from './accordion-sections.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import {
   WarTheme,
@@ -192,6 +199,15 @@ export class WarAccordion extends WarElement {
     announceDebounce: { type: Number, attribute: 'announce-debounce' },
     showBulkControls: { type: Boolean, attribute: 'show-bulk-controls' },
     bulkLabels: { attribute: false },
+    groups: { attribute: false },
+    groupBy: { attribute: false },
+    groupField: { type: String, attribute: 'group-field' },
+    groupOrder: { type: String, attribute: 'group-order' },
+    sectionCollapsible: { type: Boolean, attribute: 'section-collapsible' },
+    collapsedSections: { attribute: false },
+    sectionHeadingLevel: { type: Number, attribute: 'section-heading-level' },
+    otherSectionLabel: { type: String, attribute: 'other-section-label' },
+    showSectionCounts: { type: Boolean, attribute: 'show-section-counts' },
     hiddenUntilFound: { type: Boolean, attribute: 'hidden-until-found' },
     keepMounted: {
       converter: (v: string | null) => v !== 'false',
@@ -419,6 +435,75 @@ export class WarAccordion extends WarElement {
       return '';
     }
   }
+  #grouped(): boolean {
+    return this.groups.length > 0 || !!this.groupBy;
+  }
+  #units(
+    data: ReadonlyArray<{ entry: WarAccordionData; index: number }>,
+  ): Array<
+    | {
+        kind: 'item';
+        entry: WarAccordionData;
+        index: number;
+        collapsed: boolean;
+      }
+    | { kind: 'section'; section: WarAccordionSection; collapsed: boolean }
+  > {
+    if (!this.#grouped())
+      return data.map((unit) => ({ kind: 'item', ...unit, collapsed: false }));
+    return groupEntries(data, {
+      groups: this.groups,
+      groupBy: this.groupBy,
+      groupField: this.groupField,
+      groupOrder: this.groupOrder,
+      otherLabel: this.otherSectionLabel,
+      locale: this.locale,
+    }).flatMap((section) => {
+      const collapsed =
+        this.sectionCollapsible && this.collapsedSections.includes(section.id);
+      return [
+        { kind: 'section' as const, section, collapsed },
+        ...section.items.map((unit) => ({
+          kind: 'item' as const,
+          ...unit,
+          collapsed,
+        })),
+      ];
+    });
+  }
+  toggleSection(id: string, collapsed?: boolean): void {
+    const next = collapsed ?? !this.collapsedSections.includes(id);
+    if (next === this.collapsedSections.includes(id)) return;
+    this.collapsedSections = next
+      ? [...this.collapsedSections, id]
+      : this.collapsedSections.filter((entry) => entry !== id);
+    this.emit('section-toggle', { id, collapsed: next });
+  }
+  #sectionHeading(section: WarAccordionSection, collapsed: boolean) {
+    const level = Math.min(6, Math.max(2, this.sectionHeadingLevel));
+    const label = this.showSectionCounts
+      ? `${section.label} (${section.items.length})`
+      : section.label;
+    return html`<div
+      class="section"
+      part="section"
+      role="heading"
+      aria-level=${level}
+      data-section=${section.id}
+    >
+      ${
+        this.sectionCollapsible
+          ? html`<button
+              type="button"
+              aria-expanded=${collapsed ? 'false' : 'true'}
+              @click=${() => this.toggleSection(section.id)}
+            >
+              ${label}
+            </button>`
+          : label
+      }
+    </div>`;
+  }
   #metadata(entry: WarAccordionData, index: number) {
     const meta = this.headerMeta[this.#key(entry, index)];
     if (!meta) return nothing;
@@ -596,6 +681,15 @@ export class WarAccordion extends WarElement {
   declare showBulkControls: boolean;
   declare bulkLabels: { expand?: string; collapse?: string };
   declare hiddenUntilFound: boolean;
+  declare groups: readonly WarAccordionGroupConfig[];
+  declare groupBy?: WarAccordionGroupBy;
+  declare groupField: string;
+  declare groupOrder: WarAccordionGroupOrder;
+  declare sectionCollapsible: boolean;
+  declare collapsedSections: string[];
+  declare sectionHeadingLevel: number;
+  declare otherSectionLabel: string;
+  declare showSectionCounts: boolean;
   declare keepMounted: boolean;
   declare protected stateAnnouncement: string;
   #announceTimer?: ReturnType<typeof setTimeout>;
@@ -1016,6 +1110,14 @@ export class WarAccordion extends WarElement {
   constructor() {
     super();
     this.virtualize = false;
+    this.groups = [];
+    this.groupField = 'group';
+    this.groupOrder = 'config';
+    this.sectionCollapsible = false;
+    this.collapsedSections = [];
+    this.sectionHeadingLevel = 3;
+    this.otherSectionLabel = 'Other';
+    this.showSectionCounts = false;
     this.itemHeight = 40;
     this.estimatedItemHeight = 0;
     this.overscan = 5;
@@ -2582,6 +2684,7 @@ export class WarAccordion extends WarElement {
     const data = indices.flatMap((index) =>
       all[index] ? [{ entry: all[index], index }] : [],
     );
+    const units = this.#units(data);
     const rules = this.virtualize
       ? `.virtual-viewport{height:${Math.max(1, this.viewportHeight)}px;overflow:auto;position:relative}.virtual-space{height:${this.#offset(all.length)}px;position:relative}.virtual-space>war-accordion-item{position:absolute;inset-inline:0}` +
         data
@@ -2613,10 +2716,17 @@ export class WarAccordion extends WarElement {
       >
         <div class=${this.virtualize ? 'virtual-space' : 'item-list'}>
           ${repeat(
-            data,
-            ({ entry, index }) => this.#key(entry, index),
-            ({ entry, index }) =>
-              html`<war-accordion-item
+            units,
+            (unit) =>
+              unit.kind === 'section'
+                ? `section:${unit.section.id}`
+                : this.#key(unit.entry, unit.index),
+            (unit) => {
+              if (unit.kind === 'section')
+                return this.#sectionHeading(unit.section, unit.collapsed);
+              const { entry, index } = unit;
+              return html`<war-accordion-item
+                ?data-section-collapsed=${unit.collapsed}
                 data-index=${index}
                 lang=${text(entry.lang) || this.locale || 'en'}
                 dir=${ifDefined(this.itemContentDirMode === 'whole-item' ? text(entry.dir) || undefined : undefined)}
@@ -2647,11 +2757,12 @@ export class WarAccordion extends WarElement {
                         header-field=${this.headerField}
                         content-field=${this.contentField}
                         children-field=${this.childrenField}
-                        .items=${entry[this.childrenField] as WarAccordionData[]}
+                        .items=${entry[this.childrenField]}
                       ></war-accordion-list>`
                     : nothing
                 }
-              </war-accordion-item>`,
+              </war-accordion-item>`;
+            },
           )}
         </div>
       </div>

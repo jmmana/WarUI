@@ -83,6 +83,20 @@ export const accordionStyles = css`
       animation: none;
     }
   }
+  .section {
+    font-weight: 600;
+    padding-block: var(--war-space-sm);
+  }
+  .section button {
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: 0;
+    cursor: pointer;
+  }
+  war-accordion-item[data-section-collapsed] {
+    display: none;
+  }
   .sr-only {
     position: absolute;
     inline-size: 1px;
