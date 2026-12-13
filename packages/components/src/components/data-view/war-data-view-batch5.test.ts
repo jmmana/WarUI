@@ -1335,3 +1335,101 @@ describe('WarDataView DATA-A06 prefetching', () => {
     expect(load).toHaveBeenCalledTimes(3);
   });
 });
+
+describe('WarDataView DATA-A06 loading states', () => {
+  it('DATA-A06-F17 computes backoff delays from arrays and exponential config', async () => {
+    const { backoffDelay } = await import('./pagingstates.js');
+    expect(backoffDelay([100, 300], 1)).toBe(100);
+    expect(backoffDelay([100, 300], 5)).toBe(300);
+    expect(backoffDelay({ base: 50, factor: 3 }, 3)).toBe(450);
+    expect(backoffDelay({ base: 50 }, 2)).toBe(100);
+    expect(backoffDelay(undefined, 1)).toBe(1000);
+  });
+
+  it('DATA-A06-F17 keeps loaded items on failure, passes context to templates and retries manually', async () => {
+    let fail = false;
+    const onLoadError = vi.fn();
+    const error = vi.fn(
+      ({ retry, error: e }: { retry: () => void; error: unknown }) =>
+        `failed ${String((e as Error).message)}`,
+    );
+    const element = view();
+    element.paging = {
+      mode: 'loadMore',
+      batchSize: 2,
+      onLoadError,
+      templates: { error },
+      load: async ({ offset = 0, pageSize }) => {
+        if (fail) throw new Error('down');
+        return {
+          total: 6,
+          items: Array.from({ length: pageSize }, (_, i) => ({
+            id: offset + i,
+          })),
+        };
+      },
+    };
+    await mount(element);
+    await flush();
+    await element.updateComplete;
+    fail = true;
+    element.loadMore();
+    await flush();
+    await element.updateComplete;
+    expect(element.visibleKeys()).toEqual([0, 1]);
+    expect(onLoadError).toHaveBeenCalledWith({
+      error: expect.any(Error),
+      attempt: 1,
+    });
+    expect(error.mock.calls[0]![0]).toMatchObject({ state: 'error', count: 2 });
+    expect(
+      element.shadowRoot!.querySelector('[part="state-error"]')!.textContent,
+    ).toContain('failed down');
+    fail = false;
+    element.retry();
+    await flush();
+    await element.updateComplete;
+    expect(element.visibleKeys()).toEqual([0, 1, 2, 3]);
+  });
+
+  it('DATA-A06-F17 auto-retries with the configured backoff and shows end and empty states', async () => {
+    let calls = 0;
+    const stamps: number[] = [];
+    const element = view();
+    element.paging = {
+      mode: 'loadMore',
+      batchSize: 2,
+      autoRetry: { attempts: 2, backoff: [60, 120] },
+      load: async () => {
+        calls++;
+        stamps.push(Date.now());
+        if (calls < 3) throw new Error('flaky');
+        return { total: 2, items: [{ id: 1 }, { id: 2 }] };
+      },
+    };
+    await mount(element);
+    await new Promise((r) => setTimeout(r, 400));
+    await element.updateComplete;
+    expect(calls).toBe(3);
+    expect(stamps[1]! - stamps[0]!).toBeGreaterThanOrEqual(55);
+    expect(stamps[2]! - stamps[1]!).toBeGreaterThanOrEqual(115);
+    expect(
+      element.shadowRoot!.querySelector('[part="state-end"]')!.textContent,
+    ).toContain('No more items');
+  });
+
+  it('DATA-A06-F17 shows the empty state when nothing loads', async () => {
+    const empty = view();
+    empty.paging = {
+      mode: 'loadMore',
+      autoRetry: { attempts: 0 },
+      load: async () => ({ items: [], total: 0 }),
+    };
+    await mount(empty);
+    await flush();
+    await empty.updateComplete;
+    expect(
+      empty.shadowRoot!.querySelector('[part="state-empty"]'),
+    ).not.toBeNull();
+  });
+});

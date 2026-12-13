@@ -234,11 +234,14 @@ import './pagingmore.js';
 import './pagingcursor.js';
 import './pagingbidi.js';
 import './pagingprefetch.js';
+import './pagingstates.js';
 export type {
   WarDataViewPagerChange,
   WarDataViewCursorParams,
   WarDataViewCursorResult,
   WarDataViewPageInfo,
+  WarDataViewStateContext,
+  WarDataViewStateTemplate,
   WarDataViewPageLoadParams,
   WarDataViewPageLoadResult,
   WarDataViewPageLabelInfo,

@@ -5245,6 +5245,9 @@ export class WarDataView extends WarElement {
   prefetch(direction: 1 | -1 = 1, velocity = 0): void {
     F.prefetchPages?.(this as never, direction, velocity);
   }
+  retry(): void {
+    F.runRetry?.(this as never);
+  }
   loadNextCursor(): void {
     F.loadNextCursor?.(this as never);
   }
@@ -5778,7 +5781,7 @@ export class WarDataView extends WarElement {
           : nothing
       }
       ${this.slotWrapper('Footer', this.slots?.footer ?? this.footerTemplate)}
-      ${F.renderPager?.(this as never, 'bottom')}${this.toolbarTemplate('bottom')}
+      ${F.renderPager?.(this as never, 'bottom')}${F.renderStates?.(this as never)}${this.toolbarTemplate('bottom')}
       <div role="status" aria-live="polite">${this.announcement}</div>`;
   }
 }

@@ -17,6 +17,18 @@ export interface WarDataViewPagingOptions {
     signal: AbortSignal,
   ) => Promise<WarDataViewPageLoadResult>;
   totalCount?: number;
+  templates?: {
+    placeholder?: WarDataViewStateTemplate;
+    error?: WarDataViewStateTemplate;
+    end?: WarDataViewStateTemplate;
+    empty?: WarDataViewStateTemplate;
+  };
+  autoRetry?: {
+    attempts: number;
+    /** Delays in ms per attempt, or a base for exponential backoff. */
+    backoff?: number[] | { base: number; factor?: number };
+  };
+  onLoadError?: (detail: { error: unknown; attempt: number }) => void;
   prefetch?: {
     pages?: number;
     velocityAware?: boolean;
@@ -84,6 +96,17 @@ export interface WarDataViewCursorResult {
   nextCursor: string | null;
   prevCursor?: string | null;
 }
+
+export interface WarDataViewStateContext {
+  state: 'idle' | 'loading' | 'error' | 'end' | 'empty';
+  error?: unknown;
+  retry: () => void;
+  count: number;
+}
+
+export type WarDataViewStateTemplate = (
+  context: WarDataViewStateContext,
+) => TemplateResult | string;
 
 export interface WarDataViewPageLoadParams {
   /** Items already loaded, for append modes. */

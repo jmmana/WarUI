@@ -1,4 +1,4 @@
-import { registerDataViewFeatures } from './features.js';
+import { dataViewFeatures, registerDataViewFeatures } from './features.js';
 import type { PagingHost, WarDataViewCursorResult } from './paging.js';
 
 type Item = Record<string, unknown>;
@@ -151,6 +151,9 @@ export function loadNextCursor(host: PagingHost): void {
       state.error = error;
       host.removeAttribute('aria-busy');
       host.emit('load-error', { error });
+      dataViewFeatures.onBatchFailure?.(host as never, error, () =>
+        loadNextCursor(host),
+      );
       host.requestUpdate();
     },
   );

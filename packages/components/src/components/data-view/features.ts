@@ -102,6 +102,12 @@ import type {
   notifyLayout,
   stableColumns,
 } from './virtualengine.js';
+import type {
+  onBatchFailure,
+  renderStates,
+  runRetry,
+  stateContext,
+} from './pagingstates.js';
 import type { planPrefetch, prefetchPages } from './pagingprefetch.js';
 import type {
   acknowledgeNew,
@@ -241,6 +247,10 @@ export interface WarDataViewFeatureSet {
   getVisibleRange?: typeof getVisibleRange;
   ariaRowAttributes?: typeof ariaRowAttributes;
   syncCursor?: typeof syncCursor;
+  onBatchFailure?: typeof onBatchFailure;
+  renderStates?: typeof renderStates;
+  runRetry?: typeof runRetry;
+  stateContext?: typeof stateContext;
   prefetchPages?: typeof prefetchPages;
   planPrefetch?: typeof planPrefetch;
   syncBidi?: typeof syncBidi;

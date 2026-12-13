@@ -1,5 +1,5 @@
 import { html, nothing, type TemplateResult } from 'lit';
-import { registerDataViewFeatures } from './features.js';
+import { dataViewFeatures, registerDataViewFeatures } from './features.js';
 import type { PagingHost } from './paging.js';
 
 type Item = Record<string, unknown>;
@@ -109,6 +109,9 @@ export function loadMore(host: PagingHost): void {
       state.loading = false;
       state.error = error;
       host.emit('load-error', { error });
+      dataViewFeatures.onBatchFailure?.(host as never, error, () =>
+        loadMore(host),
+      );
       host.requestUpdate();
     },
   );
