@@ -26,6 +26,14 @@ export type WarAccordionTriggerZone = 'header' | 'indicator' | 'custom';
 export type WarAccordionItemFooterAlign =
   'start' | 'center' | 'end' | 'space-between';
 
+export interface WarAccordionSlotContext {
+  expanded: boolean;
+  disabled: boolean;
+  itemValue: string;
+}
+export type WarAccordionSlotRenderer = (
+  context: WarAccordionSlotContext,
+) => unknown;
 export type WarAccordionItemMount = 'eager' | 'lazy' | 'unmount';
 export type WarAccordionLoadState = 'idle' | 'loading' | 'error' | 'ready';
 /** Loads panel text; abort the signal to stop work when the item closes. */
@@ -249,6 +257,10 @@ export class WarAccordionItem extends WarElement {
   loader?: WarAccordionLoader;
   /** Builds the panel content on demand. */
   renderContent?: WarAccordionContentRenderer;
+  /** Custom header content; receives the item state so labels can react to it. */
+  renderHeader?: WarAccordionSlotRenderer;
+  /** Custom indicator content; receives the item state. */
+  renderIndicator?: WarAccordionSlotRenderer;
   /** Template cloned into the panel. */
   template?: HTMLTemplateElement;
   /** Milliseconds to wait before the loading spinner appears. */
@@ -766,6 +778,13 @@ export class WarAccordionItem extends WarElement {
     ></span>`;
   }
 
+  #context(): WarAccordionSlotContext {
+    return {
+      expanded: this.expanded,
+      disabled: this.disabled,
+      itemValue: this.value,
+    };
+  }
   #handleKey = (event: KeyboardEvent): void => {
     if (
       ![' ', 'Enter', 'Escape', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(
@@ -816,8 +835,10 @@ export class WarAccordionItem extends WarElement {
 
   override render() {
     const indicator = html`<span class="indicator" aria-hidden="true"
-      ><slot name="indicator" @slotchange=${this.#indicatorChange}></slot
-    ></span>`;
+      ><slot name="indicator" @slotchange=${this.#indicatorChange}
+        >${this.renderIndicator?.(this.#context())}</slot
+      ></span
+    >`;
     const custom = this.#customTrigger();
     const zone = this.triggerZone === 'indicator' || !!custom;
     const text = html`<span
@@ -825,7 +846,13 @@ export class WarAccordionItem extends WarElement {
       class="text ${this.subtitlePosition === 'inline' ? 'inline' : ''}"
     >
       <slot name="header" @slotchange=${this.#wireTrigger}>
-        <slot name="title"><span class="title">${this.header}</span></slot>
+        <slot name="title"
+          >${
+            this.renderHeader
+              ? this.renderHeader(this.#context())
+              : html`<span class="title">${this.header}</span>`
+          }</slot
+        >
         <slot name="subtitle"
           >${
             this.subtitle

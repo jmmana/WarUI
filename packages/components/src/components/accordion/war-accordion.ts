@@ -68,7 +68,10 @@ import {
   type WarAccordionMatchMode,
   type WarAccordionMatchOptions,
 } from './accordion-search.js';
-import { WarAccordionItem } from './war-accordion-item.js';
+import {
+  WarAccordionItem,
+  type WarAccordionSlotRenderer,
+} from './war-accordion-item.js';
 
 export type WarAccordionExpandMode = 'single' | 'multiple';
 export type WarAccordionOverflowPolicy =
@@ -368,6 +371,8 @@ export class WarAccordion extends WarElement {
         v === null ? undefined : v.split(',').filter(Boolean),
     },
     disabledItems: { attribute: false },
+    renderHeader: { attribute: false },
+    renderIndicator: { attribute: false },
     defaultValue: {
       attribute: 'default-value',
       converter: (v: string | null) =>
@@ -1789,6 +1794,8 @@ export class WarAccordion extends WarElement {
   declare defaultValue?: string | string[];
   /** Values of items that cannot be toggled; mirrors a v-model:disabledItems style named model. */
   declare disabledItems: string[];
+  declare renderHeader?: WarAccordionSlotRenderer;
+  declare renderIndicator?: WarAccordionSlotRenderer;
   /** Values opened on first render. */
   declare defaultExpanded: string[];
   /** Maximum open items in multiple mode; 0 means no limit. */
@@ -3408,6 +3415,8 @@ export class WarAccordion extends WarElement {
         item.disabled =
           item.hasAttribute('disabled') ||
           this.disabledItems.includes(item.value);
+      if (this.renderHeader) item.renderHeader = this.renderHeader;
+      if (this.renderIndicator) item.renderIndicator = this.renderIndicator;
       item.sticky = this.stickyHeaders;
       item.selectionMode = this.selectionMode;
       item.selectionPosition = this.selectionPosition;

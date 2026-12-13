@@ -26,6 +26,8 @@ export {
   type WarAccordionItemSubtitlePosition,
   type WarAccordionLoader,
   type WarAccordionLoadState,
+  type WarAccordionSlotContext,
+  type WarAccordionSlotRenderer,
 } from './war-accordion-item.js';
 export type {
   WarAccordionTrigger,

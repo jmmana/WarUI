@@ -243,3 +243,32 @@ it('ACCO-A11-F09 prop getters compose user props, support keyboard and audit mis
   expect(warn).toHaveBeenCalled();
   setDevMode(false);
 });
+
+it('ACCO-A11-F10 passes expanded, disabled and itemValue to header and indicator renderers', async () => {
+  const el = await mount({
+    renderHeader: ({ expanded, itemValue }) =>
+      `${itemValue}: ${expanded ? 'Show less' : 'Show more'}`,
+    renderIndicator: ({ disabled }) => (disabled ? 'x' : 'v'),
+    disabledItems: ['review'],
+  });
+  const label = (i: number) =>
+    el
+      .getItems()
+      [i]!.shadowRoot!.querySelector('slot[name=title]')!
+      .textContent.trim();
+  expect(label(0)).toBe('intro: Show more');
+  el.open('intro');
+  await settle(el);
+  expect(label(0)).toBe('intro: Show less');
+  const indicator = (i: number) =>
+    el
+      .getItems()
+      [i]!.shadowRoot!.querySelector('slot[name=indicator]')!
+      .textContent.trim();
+  expect(indicator(0)).toBe('v');
+  expect(indicator(2)).toBe('x');
+  const fallback = await mount();
+  expect(
+    fallback.getItems()[0]!.shadowRoot!.querySelector('.title')!.textContent,
+  ).toBe('intro');
+});
