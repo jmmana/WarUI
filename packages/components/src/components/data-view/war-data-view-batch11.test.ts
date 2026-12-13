@@ -344,3 +344,54 @@ describe('WarDataView DATA-A12 export', () => {
     ).toEqual(['id', 'extra']);
   });
 });
+
+describe('WarDataView DATA-A12 clipboard', () => {
+  it('DATA-A12-F08 copies the selection as TSV and HTML and honours the shortcut', async () => {
+    const written: string[] = [];
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: async (text: string) => void written.push(text) },
+    });
+    const element = await make(
+      {
+        rowColumns: [
+          { field: 'id', header: 'ID' },
+          { field: 'name', header: 'Name' },
+        ],
+        selectedKeys: [1, 2],
+        stateOptions: { clipboard: { formats: ['text'] } },
+      },
+      4,
+    );
+    const copied: any[] = [];
+    element.addEventListener('war-copied', (event) =>
+      copied.push((event as CustomEvent).detail),
+    );
+    const result = (await element.copySelection())!;
+    expect(result.text).toBe('ID\tName\n1\tItem 1\n2\tItem 2');
+    expect(result.html).toContain('<td>Item 1</td>');
+    expect(written[0]).toBe(result.text);
+    expect((await element.copySelection({ includeHeaders: false }))!.text).toBe(
+      '1\tItem 1\n2\tItem 2',
+    );
+    element.requestUpdate();
+    await element.updateComplete;
+    element.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'c',
+        ctrlKey: true,
+        bubbles: true,
+        composed: true,
+        cancelable: true,
+      }),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(copied.length).toBe(3);
+    element.addEventListener('war-before-copy', (event) =>
+      event.preventDefault(),
+    );
+    expect(await element.copySelection()).toBeUndefined();
+    element.selectedKeys = [];
+    expect(await element.copySelection()).toBeUndefined();
+  });
+});

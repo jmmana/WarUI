@@ -344,6 +344,7 @@ import './i18ndir.js';
 import './themetokens.js';
 import './theme.js';
 import './state.js';
+import './clipboard.js';
 import './exportdata.js';
 import './statepersist.js';
 import './themeprint.js';
@@ -437,3 +438,4 @@ export type {
   WarDataViewExporter,
   WarDataViewJsonOptions,
 } from './exportdata.js';
+export type { WarDataViewClipboardOptions } from './clipboard.js';

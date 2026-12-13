@@ -1,6 +1,7 @@
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 import type { WarDataViewTheme } from './themetokens.js';
+import type { WarDataViewClipboardOptions } from './clipboard.js';
 import type {
   WarDataViewExportOptions,
   WarDataViewExportResult,
@@ -5062,7 +5063,10 @@ export class WarDataView extends WarElement {
     F.syncConditional?.(this);
     F.syncUnstyled?.(this);
     F.syncScope?.(this);
-    if (this.stateOptions) F.syncState?.(this);
+    if (this.stateOptions) {
+      F.syncState?.(this);
+      F.syncClipboard?.(this);
+    }
     if (this.indexBar) F.syncIndex?.(this);
     if (this.hasAttribute('dir') || this.locale) F.syncDir?.(this);
     if (this.formatting?.relativeRefreshInterval !== undefined)
@@ -5454,6 +5458,9 @@ export class WarDataView extends WarElement {
   }
   getExportRowCount(options?: WarDataViewExportOptions): number {
     return F.getExportRowCount?.(this, options) ?? 0;
+  }
+  copySelection(options?: WarDataViewClipboardOptions) {
+    return F.copySelection?.(this, options) ?? Promise.resolve(undefined);
   }
   print(): void {
     F.printView?.(this);
