@@ -1,4 +1,9 @@
-import { monthNames, dayPeriods } from './format.js';
+import {
+  monthNames,
+  dayPeriods,
+  matchMeridiem,
+  type MeridiemLabels,
+} from './format.js';
 import { DAY_MS, addUnits } from './period.js';
 import { partsToWall, wallParts } from './zone.js';
 
@@ -31,7 +36,7 @@ export interface SegmentDef {
 }
 
 const TOKEN =
-  /'([^']*)'|yyyy|yy|YYYY|MMMM|MMM|MM|M|dd|d|EEEE|EEE|HH|H|hh|h|mm|ss|SSS|a|ww|\{q\}/g;
+  /'((?:[^']|'')*)'|yyyy|yy|YYYY|MMMM|MMM|MM|M|dd|d|EEEE|EEE|HH|H|hh|h|mm|ss|SSS|a|A|ww|\{q\}/g;
 
 const FIELDS: Record<string, [SegmentKind, number, number, number]> = {
   yyyy: ['year', 1, 9999, 4],
@@ -51,6 +56,7 @@ const FIELDS: Record<string, [SegmentKind, number, number, number]> = {
   ss: ['second', 0, 59, 2],
   SSS: ['millisecond', 0, 999, 3],
   a: ['period', 0, 1, 0],
+  A: ['period', 0, 1, 0],
   ww: ['week', 1, 53, 2],
   '{q}': ['quarter', 1, 4, 1],
 };
@@ -69,7 +75,7 @@ export function segmentPattern(pattern: string): SegmentDef[] {
     literal(pattern.slice(last, m.index));
     last = m.index + m[0].length;
     if (m[1] !== undefined) {
-      literal(m[1] === '' ? "'" : m[1]);
+      literal(m[1] === '' ? "'" : m[1].replace(/''/g, "'"));
       continue;
     }
     const field = FIELDS[m[0]];
@@ -90,6 +96,8 @@ export function segmentPattern(pattern: string): SegmentDef[] {
 
 export interface SegmentEditorOptions {
   locale?: string;
+  meridiemLabels?: MeridiemLabels;
+  meridiemAliases?: Partial<Record<'am' | 'pm', readonly string[]>>;
   autoAdvance?: boolean;
   segmentWrap?: SegmentWrap;
   minuteStep?: number;
@@ -263,8 +271,15 @@ export class SegmentEditor {
       );
     }
     if (s.kind === 'period') {
-      const names = dayPeriods(this.options.locale);
-      return value === undefined ? 'am/pm' : value === 1 ? names.pm : names.am;
+      const names = dayPeriods(
+        this.options.locale,
+        this.options.meridiemLabels,
+      );
+      const text =
+        value === undefined ? 'am/pm' : value === 1 ? names.pm : names.am;
+      return s.token === 'A'
+        ? text.toLocaleUpperCase(this.options.locale)
+        : text;
     }
     if (value === undefined)
       return s.token.length > 1
@@ -331,9 +346,19 @@ export class SegmentEditor {
     advanced: boolean;
     rejected: boolean;
   } {
-    const names = dayPeriods(this.options.locale);
+    const names = dayPeriods(this.options.locale, this.options.meridiemLabels);
     const c = char.toLowerCase();
-    if (c === names.am.charAt(0).toLowerCase() || c === 'a')
+    const named = matchMeridiem(char, this.options.locale, {
+      ...(this.options.meridiemLabels
+        ? { meridiemLabels: this.options.meridiemLabels }
+        : {}),
+      ...(this.options.meridiemAliases
+        ? { meridiemAliases: this.options.meridiemAliases }
+        : {}),
+    });
+    if (named === 'am') this.values.period = 0;
+    else if (named === 'pm') this.values.period = 1;
+    else if (c === names.am.charAt(0).toLowerCase() || c === 'a')
       this.values.period = 0;
     else if (c === names.pm.charAt(0).toLowerCase() || c === 'p')
       this.values.period = 1;

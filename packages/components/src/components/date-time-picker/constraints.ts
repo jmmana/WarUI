@@ -24,6 +24,8 @@ export interface ConstraintSet {
   disablePast?: boolean | undefined;
   disableFuture?: boolean | undefined;
   enabledDates?: readonly string[] | undefined;
+  /** A minTime after maxTime means the window crosses midnight. */
+  allowOvernight?: boolean | undefined;
 }
 
 export interface ConstraintProblem {
@@ -89,17 +91,31 @@ export function timeProblem(
     };
   if (max !== undefined && wall > max)
     return { code: 'max-datetime', message: `Not after ${rules.maxDateTime}.` };
-  if (rules.minTime && at < minutes(rules.minTime))
-    return { code: 'min-time', message: `Not before ${rules.minTime}.` };
-  if (rules.maxTime && at > minutes(rules.maxTime))
-    return { code: 'max-time', message: `Not after ${rules.maxTime}.` };
+  const overnight =
+    rules.allowOvernight &&
+    rules.minTime &&
+    rules.maxTime &&
+    minutes(rules.minTime) > minutes(rules.maxTime);
+  if (overnight) {
+    if (at < minutes(rules.minTime!) && at > minutes(rules.maxTime!))
+      return {
+        code: 'min-time',
+        message: `Only ${rules.minTime} to ${rules.maxTime}.`,
+      };
+  } else {
+    if (rules.minTime && at < minutes(rules.minTime))
+      return { code: 'min-time', message: `Not before ${rules.minTime}.` };
+    if (rules.maxTime && at > minutes(rules.maxTime))
+      return { code: 'max-time', message: `Not after ${rules.maxTime}.` };
+  }
   const iso = isoDay(wall);
   const block = rules.disabledTimes?.find(
     (r) =>
       (!r.date || r.date === iso) &&
       (!r.weekdays || r.weekdays.includes(date.getUTCDay())) &&
-      at >= minutes(r.start) &&
-      at < minutes(r.end),
+      (minutes(r.start) <= minutes(r.end)
+        ? at >= minutes(r.start) && at < minutes(r.end)
+        : at >= minutes(r.start) || at < minutes(r.end)),
   );
   if (block)
     return {
@@ -158,7 +174,12 @@ export function constraintConflicts(
     rules.min > rules.max
   )
     found.push('min is after max.');
-  if (rules.minTime && rules.maxTime && rules.minTime > rules.maxTime)
+  if (
+    rules.minTime &&
+    rules.maxTime &&
+    rules.minTime > rules.maxTime &&
+    !rules.allowOvernight
+  )
     found.push('minTime is after maxTime.');
   if (
     rules.minDateTime &&
