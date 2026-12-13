@@ -272,3 +272,48 @@ it('ACCO-A11-F10 passes expanded, disabled and itemValue to header and indicator
     fallback.getItems()[0]!.shadowRoot!.querySelector('.title')!.textContent,
   ).toBe('intro');
 });
+
+it('ACCO-A11-F13 derives dirty, touched and invalid section status without a form library', async () => {
+  const { bindFormSection } = await import('./accordion-form-status.js');
+  const el = document.createElement(
+    'war-accordion-list',
+  ) as unknown as WarAccordion;
+  el.innerHTML = ['profile', 'billing']
+    .map(
+      (n) =>
+        `<war-accordion-item value="${n}" header="${n}"><div slot="panel"><input name="${n}" value="start" required></div></war-accordion-item>`,
+    )
+    .join('');
+  document.body.append(el);
+  await settle(el);
+  const seen: string[] = [];
+  const binding = bindFormSection(el, (id, status) =>
+    seen.push(`${id}:${String(status.dirty)}`),
+  );
+  const [profile, billing] = el.getItems();
+  const input = profile!.querySelector('input')!;
+  input.value = 'changed';
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+  expect(profile!.hasAttribute('data-dirty')).toBe(true);
+  expect(billing!.hasAttribute('data-dirty')).toBe(false);
+  expect(seen.at(-1)).toBe('profile:true');
+  input.value = '';
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+  expect(binding.status('profile')).toMatchObject({
+    dirty: true,
+    invalid: true,
+    errorCount: 1,
+  });
+  expect(profile!.errorCount).toBe(0);
+  binding.markAllTouched();
+  expect(profile!.errorCount).toBe(1);
+  expect(billing!.hasAttribute('data-touched')).toBe(true);
+  binding.reset();
+  expect(input.value).toBe('start');
+  expect(profile!.hasAttribute('data-dirty')).toBe(false);
+  expect(profile!.errorCount).toBe(0);
+  binding.destroy();
+  input.value = 'x';
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+  expect(profile!.hasAttribute('data-dirty')).toBe(false);
+});

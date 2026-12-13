@@ -138,3 +138,8 @@ export {
   type WarAccordionPanelProps,
   type WarAccordionTriggerProps,
 } from './accordion-headless.js';
+export {
+  bindFormSection,
+  type WarAccordionFormBinding,
+  type WarAccordionSectionStatus,
+} from './accordion-form-status.js';
