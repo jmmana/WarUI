@@ -184,7 +184,8 @@ export function hitTest(
   const grid = host.layout === 'grid';
   const start = grid ? box.left : box.top;
   const size = grid ? box.width : box.height;
-  const t = size > 0 ? ((grid ? x : y) - start) / size : 0;
+  const raw = size > 0 ? ((grid ? x : y) - start) / size : 0;
+  const t = grid && getComputedStyle(host).direction === 'rtl' ? 1 - raw : raw;
   const item = rowsOf(host)[indexOf(host, key)]!;
   const configured = host.reorderOptions?.dropPositions;
   const allowedList =

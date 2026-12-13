@@ -559,3 +559,19 @@ describe('WarDataView DATA-A10 pager', () => {
     unregisterLocalePack('ar');
   });
 });
+
+describe('WarDataView DATA-A10 RTL gestures', () => {
+  it('DATA-A10-F14 maps pointer deltas, drops and swipe sides logically', async () => {
+    const g = await import('./i18ngesture.js');
+    expect(g.resizedWidth(100, 30, 'ltr')).toBe(130);
+    expect(g.resizedWidth(100, 30, 'rtl')).toBe(70);
+    expect(g.resizedWidth(100, -500, 'ltr', 40)).toBe(40);
+    expect(g.dropPosition(0.2, 'ltr')).toBe('before');
+    expect(g.dropPosition(0.2, 'rtl')).toBe('after');
+    expect(g.swipeSide('start', 'rtl')).toBe('right');
+    expect(g.swipeSide('end', 'rtl')).toBe('left');
+    expect(g.swipeReveals(-40, 'ltr')).toBe('end');
+    expect(g.swipeReveals(-40, 'rtl')).toBe('start');
+    expect(g.keyResizeDelta('ArrowLeft', 10, 'rtl')).toBe(10);
+  });
+});

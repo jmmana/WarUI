@@ -365,3 +365,4 @@ export { registerLocalePack, unregisterLocalePack } from './i18n.js';
 export type { WarDataViewLocalePack } from './i18n.js';
 export type { WarDataViewFormatting } from './types.js';
 export type { WarDataViewIndexBar } from './i18nindex.js';
+export * from './i18ngesture.js';
