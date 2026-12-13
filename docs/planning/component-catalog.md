@@ -27,7 +27,7 @@
 | EPIC-CMP-005 | WarPropertyGrid | M01 | Pending |
 | EPIC-CMP-006 | WarDataList | M01 | #58 |
 | EPIC-CMP-007 | WarDataView | M01 | Pending |
-| EPIC-CMP-008 | WarVirtualScroller | M01 | Pending |
+| EPIC-CMP-008 | WarVirtualScroller | M01 | #1574 |
 | EPIC-CMP-009 | WarQueryBuilder | M01 | #15 |
 | EPIC-CMP-010 | WarDataPager | M01 | Pending |
 | EPIC-CMP-011 | WarButton | M02 | #63 |
