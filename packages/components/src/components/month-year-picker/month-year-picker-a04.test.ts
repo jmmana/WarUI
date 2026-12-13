@@ -588,4 +588,45 @@ describe('WarMonthYearPicker A04 — Panel Views and Drill Navigation', () => {
     expect(warnSpy).toHaveBeenCalled();
     warnSpy.mockRestore();
   });
+
+  it('MONT-A04-F24 View Reset on Reopen', async () => {
+    // Reset mode (default): returns to startView centered on value
+    const resetEl = await makeView({
+      value: '2025-04',
+      viewYear: 2025,
+      reopenBehavior: 'reset',
+    });
+    await resetEl.drillUp();
+    expect(resetEl.getView()).toBe('year');
+    resetEl.hide();
+    await resetEl.updateComplete;
+    resetEl.show();
+    await resetEl.updateComplete;
+    expect(resetEl.getView()).toBe('month');
+    expect(resetEl.viewYear).toBe(2025);
+
+    // Resume mode: restores last view and period
+    const resumeEl = await makeView({
+      value: '2025-04',
+      viewYear: 2025,
+      reopenBehavior: 'resume',
+    });
+    await resumeEl.drillUp();
+    expect(resumeEl.getView()).toBe('year');
+    resumeEl.hide();
+    await resumeEl.updateComplete;
+    resumeEl.show();
+    await resumeEl.updateComplete;
+    expect(resumeEl.getView()).toBe('year');
+
+    // External value change while closed overrides resume
+    resumeEl.hide();
+    await resumeEl.updateComplete;
+    resumeEl.value = '2029-09';
+    await resumeEl.updateComplete;
+    resumeEl.show();
+    await resumeEl.updateComplete;
+    expect(resumeEl.getView()).toBe('month');
+    expect(resumeEl.viewYear).toBe(2029);
+  });
 });
