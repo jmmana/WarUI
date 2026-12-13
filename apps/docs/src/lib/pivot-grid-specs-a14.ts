@@ -107,4 +107,21 @@ export const pivotSpecsA14: Record<string, PivotSpec> = {
       state: (el: any) => String((window as any).__b ?? ''),
     },
   ],
+  'PIVO-A14-F07': [
+    'SSR-safe rendering and hydration',
+    'toStaticHtml returns markup with no handlers; isServerEnvironment guards DOM access.',
+    {
+      props: {
+        rows: ['region'],
+        columns: ['category'],
+        values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }],
+      },
+      actions: {
+        'Static html': (el: any) => {
+          (window as any).__b = el.toStaticHtml().length;
+        },
+      },
+      state: (el: any) => String((window as any).__b ?? '') + ' chars',
+    },
+  ],
 };
