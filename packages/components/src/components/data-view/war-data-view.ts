@@ -43,6 +43,7 @@ import type {
   WarDataViewLayout,
   WarDataViewBreakpointOverrides,
   WarDataViewObserver,
+  WarDataViewStorageAdapter,
   WarDataViewTemplateContext,
   WarDataViewRowColumn,
   WarDataViewSortDescriptor,
@@ -216,6 +217,10 @@ export class WarDataView extends WarElement {
     headerTemplate: { attribute: false },
     footerTemplate: { attribute: false },
     templates: { attribute: false },
+    persistLayout: { type: Boolean, attribute: 'persist-layout' },
+    persistKey: { type: String, attribute: 'persist-key' },
+    persistFields: { attribute: false },
+    storageAdapter: { attribute: false },
     gap: { type: String },
     rowGap: { type: String, attribute: 'row-gap' },
     columnGap: { type: String, attribute: 'column-gap' },
@@ -339,6 +344,11 @@ export class WarDataView extends WarElement {
   declare templates: Partial<
     Record<WarDataViewLayout, WarDataViewItemTemplate>
   >;
+  declare persistLayout: boolean;
+  declare persistKey: string;
+  declare persistFields: ('layout' | 'density' | 'columns')[];
+  declare storageAdapter?: WarDataViewStorageAdapter;
+  private persistRestored = false;
   declare gap: string;
   declare rowGap?: string;
   declare columnGap?: string;
@@ -473,6 +483,9 @@ export class WarDataView extends WarElement {
     this.stickyOffset = 0;
     this.scrollContainer = 'internal';
     this.templates = {};
+    this.persistLayout = false;
+    this.persistKey = 'default';
+    this.persistFields = ['layout', 'density', 'columns'];
     this.gap = 'md';
     this.masonryOrder = 'balanced';
     this.stripAtStart = true;
@@ -955,6 +968,13 @@ export class WarDataView extends WarElement {
     this.requestUpdate();
   }
   protected override willUpdate(changes: PropertyValues<this>): void {
+    if (changes.has('persistLayout')) this.restorePersisted();
+    if (
+      (changes.has('layout') && changes.get('layout') !== undefined) ||
+      (changes.has('density') && changes.get('density') !== undefined) ||
+      (changes.has('gridColumns') && changes.get('gridColumns') !== undefined)
+    )
+      this.savePersisted();
     if (changes.has('layout') && changes.get('layout') !== undefined) {
       this.recordFlip();
       const active = this.shadowRoot?.activeElement as HTMLElement | null;
@@ -2257,6 +2277,76 @@ export class WarDataView extends WarElement {
       selected: this.selectedKeys.includes(key),
       focused: this.focusedKey === key,
     };
+  }
+  private storage(): WarDataViewStorageAdapter | undefined {
+    try {
+      return this.storageAdapter ?? globalThis.localStorage;
+    } catch {
+      return undefined;
+    }
+  }
+  private storageName(): string {
+    return `war-data-view:${this.persistKey}`;
+  }
+  /** Restores persisted fields once; corrupt, unavailable or disallowed values are ignored. Local only. */
+  private restorePersisted(): void {
+    if (!this.persistLayout || this.persistRestored) return;
+    this.persistRestored = true;
+    try {
+      const raw = this.storage()?.getItem(this.storageName());
+      if (!raw) return;
+      const saved = JSON.parse(raw) as Record<string, unknown>;
+      const before = this.layout;
+      if (
+        this.persistFields.includes('layout') &&
+        typeof saved.layout === 'string' &&
+        (!this.layoutModes.length ||
+          this.layoutModes.includes(saved.layout as WarDataViewLayout))
+      )
+        this.layout = saved.layout as WarDataViewLayout;
+      if (
+        this.persistFields.includes('density') &&
+        typeof saved.density === 'string'
+      )
+        this.density = saved.density as typeof this.density;
+      if (
+        this.persistFields.includes('columns') &&
+        typeof saved.columns === 'number'
+      )
+        this.gridColumns = saved.columns;
+      if (this.layout !== before) this.announcement = `Layout: ${this.layout}`;
+    } catch {
+      if (dev()) console.warn('WarDataView: persisted layout is unreadable');
+      try {
+        this.storage()?.removeItem(this.storageName());
+      } catch {
+        /* storage unavailable */
+      }
+    }
+  }
+  private savePersisted(): void {
+    if (!this.persistLayout || !this.persistRestored) return;
+    const all = {
+      layout: this.layout,
+      density: this.density,
+      columns: this.gridColumns,
+    };
+    const value = Object.fromEntries(
+      this.persistFields.map((field) => [field, all[field]]),
+    );
+    try {
+      this.storage()?.setItem(this.storageName(), JSON.stringify(value));
+    } catch {
+      if (dev())
+        console.warn('WarDataView: storage unavailable, not persisting');
+    }
+  }
+  clearPersistedLayout(): void {
+    try {
+      this.storage()?.removeItem(this.storageName());
+    } catch {
+      /* storage unavailable */
+    }
   }
   private recordFlip(): void {
     if (!this.flipEnabled()) return;

@@ -562,3 +562,65 @@ describe('WarDataView DATA-A02-F17 per-layout item templates', () => {
     void warn;
   });
 });
+
+describe('WarDataView DATA-A02-F18 persisted layout preference', () => {
+  function memory(initial: Record<string, string> = {}) {
+    const store = { ...initial };
+    return {
+      store,
+      getItem: (key: string) => store[key] ?? null,
+      setItem: (key: string, value: string) => void (store[key] = value),
+      removeItem: (key: string) => void delete store[key],
+    };
+  }
+  it('DATA-A02-F18 is off by default, stores only chosen fields and restores them', async () => {
+    const adapter = memory();
+    const off = view();
+    off.storageAdapter = adapter;
+    off.data = [{ id: 1 }];
+    await mount(off);
+    off.layout = 'grid';
+    await off.updateComplete;
+    expect(adapter.store).toEqual({});
+    const on = view();
+    on.storageAdapter = adapter;
+    on.persistLayout = true;
+    on.persistKey = 'k';
+    on.persistFields = ['layout'];
+    on.data = [{ id: 1 }];
+    await mount(on);
+    on.layout = 'strip';
+    on.density = 'compact';
+    await on.updateComplete;
+    expect(JSON.parse(adapter.store['war-data-view:k']!)).toEqual({
+      layout: 'strip',
+    });
+    const again = view();
+    again.storageAdapter = adapter;
+    again.persistLayout = true;
+    again.persistKey = 'k';
+    again.persistFields = ['layout'];
+    await mount(again);
+    expect(again.layout).toBe('strip');
+    again.clearPersistedLayout();
+    expect(adapter.store['war-data-view:k']).toBeUndefined();
+  });
+  it('DATA-A02-F18 ignores corrupt values and disallowed modes', async () => {
+    const corrupt = memory({ 'war-data-view:k': '{nope' });
+    const a = view();
+    a.storageAdapter = corrupt;
+    a.persistLayout = true;
+    a.persistKey = 'k';
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    await mount(a);
+    expect(a.layout).toBe('list');
+    expect(corrupt.store['war-data-view:k']).toBeUndefined();
+    const b = view();
+    b.storageAdapter = memory({ 'war-data-view:k': '{"layout":"masonry"}' });
+    b.persistLayout = true;
+    b.persistKey = 'k';
+    b.layoutModes = ['list', 'grid'];
+    await mount(b);
+    expect(b.layout).toBe('list');
+  });
+});
