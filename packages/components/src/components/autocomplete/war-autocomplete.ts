@@ -235,6 +235,8 @@ export type WarAutocompleteFilterFn = (
  * @fires {CustomEvent<{from: string, to: string}>} war-token-edit - A token was edited in place.
  * @fires {CustomEvent<{rows: {text: string, status: string, selected: boolean}[]}>} war-paste-preview - A large paste awaits confirmation.
  * @fires {CustomEvent<{buffer: string, index: number}>} war-type-to-jump - A key press moved the active option in a select-only field.
+ * @fires {CustomEvent<{presentation: string}>} war-presentation-change - The list switched between dropdown, sheet and fullscreen.
+ * @fires {CustomEvent<{inset: number}>} war-viewport-change - The on-screen keyboard height changed (`keyboard-aware`).
  * @fires {CustomEvent<{loading: boolean}>} war-loading-change - A request started or settled.
  * @fires {CustomEvent<{phase: string, query: string, ok?: boolean}>} war-request - A request started, ended or failed.
  * @fires {CustomEvent<{value: unknown, reason: string}>} war-change - The committed value changed.
@@ -514,6 +516,11 @@ export class WarAutocomplete extends WarElement {
     dataSource: { attribute: false },
     debounce: { type: Number },
     highlight: { type: Boolean },
+    positionStrategy: { attribute: 'position-strategy' },
+    anchorElement: { attribute: false },
+    keyboardAware: { type: Boolean, attribute: 'keyboard-aware' },
+    mobileMode: { attribute: 'mobile-mode' },
+    mobileBreakpoint: { type: Number, attribute: 'mobile-breakpoint' },
     editable: { type: Boolean },
     typeaheadTimeout: { type: Number, attribute: 'typeahead-timeout' },
     typeaheadMatcher: { attribute: 'typeahead-matcher' },
@@ -684,6 +691,29 @@ export class WarAutocomplete extends WarElement {
       }
       :host([data-anchor-hidden]) [part='listbox'] {
         visibility: hidden;
+      }
+      :host([data-presentation='sheet']) [part='listbox'] {
+        position: fixed;
+        inset-inline: 0;
+        inset-block-start: auto;
+        inset-block-end: var(--war-keyboard-inset, 0px);
+        margin: 0;
+        translate: none;
+        max-block-size: min(
+          60vh,
+          calc(100dvh - var(--war-keyboard-inset, 0px))
+        );
+        border-end-start-radius: 0;
+        border-end-end-radius: 0;
+      }
+      :host([data-presentation='fullscreen']) [part='listbox'] {
+        position: fixed;
+        inset: 0;
+        inset-block-end: var(--war-keyboard-inset, 0px);
+        margin: 0;
+        translate: none;
+        max-block-size: none;
+        border-radius: 0;
       }
       :host([animation='fade']) [part='listbox'] {
         animation: war-ac-fade 120ms ease-out;
@@ -1416,6 +1446,17 @@ export class WarAutocomplete extends WarElement {
   declare debounce: number;
   /** Wrap the matched part of each label in a `mark` element. */
   declare highlight: boolean;
+  /** `fixed` positions the list against the viewport (for transformed or clipped parents); `auto` picks it. Default `absolute`. */
+  declare positionStrategy: 'absolute' | 'fixed' | 'auto';
+  /** What the list aligns to: the field row (`wrapper`, default), the `input`, or any element. */
+  declare anchorElement: 'wrapper' | 'input' | HTMLElement;
+  /** Track the on-screen keyboard and expose its height as `--war-keyboard-inset`. */
+  declare keyboardAware: boolean;
+  /** How the list is presented: `dropdown`, a bottom `sheet`, `fullscreen`, or `auto` (sheet on narrow viewports). */
+  declare mobileMode: 'dropdown' | 'sheet' | 'fullscreen' | 'auto';
+  declare mobileBreakpoint: number;
+  private presentation = 'dropdown';
+  private viewportBound = false;
   /** `false` makes a select-only field: typing jumps to the next matching option instead of filtering. Default true. */
   declare editable: boolean;
   /** How long a type-to-jump buffer lives, in ms. Default 700. */
@@ -1659,6 +1700,11 @@ export class WarAutocomplete extends WarElement {
     this.dataSource = undefined;
     this.debounce = 250;
     this.highlight = false;
+    this.positionStrategy = 'absolute';
+    this.anchorElement = 'wrapper';
+    this.keyboardAware = false;
+    this.mobileMode = 'dropdown';
+    this.mobileBreakpoint = 640;
     this.editable = true;
     this.typeaheadTimeout = 700;
     this.typeaheadMatcher = 'prefix';
@@ -2065,6 +2111,7 @@ export class WarAutocomplete extends WarElement {
     window.removeEventListener('offline', this.onConnectivity);
     this.teardownSource();
     this.resizeObs?.disconnect();
+    this.viewportOff?.();
     this.resizeObs = undefined;
   }
 
@@ -2787,6 +2834,11 @@ export class WarAutocomplete extends WarElement {
   }
 
   protected override updated(changed: PropertyValues<this>): void {
+    if (this.keyboardAware) this.bindViewport();
+    else if (this.viewportOff) {
+      this.viewportOff();
+      this.viewportOff = undefined;
+    }
     if (this.multiple && this.resolveValues)
       this.resolvePending(this.resolveValues);
     if (this.multiple && this.tagOverflow === 'auto') {
@@ -4573,12 +4625,66 @@ export class WarAutocomplete extends WarElement {
     return ok;
   }
 
+  private hasTransformedAncestor(): boolean {
+    for (
+      let el: Element | null = this.parentElement;
+      el;
+      el = el.parentElement
+    ) {
+      const cs = getComputedStyle(el);
+      if (cs.transform !== 'none' || cs.contain.includes('paint')) return true;
+    }
+    return false;
+  }
+
+  /** Picks `dropdown`, `sheet` or `fullscreen` and fires `presentation-change` on a change. */
+  private syncPresentation(): void {
+    const narrow = window.innerWidth <= this.mobileBreakpoint;
+    const next =
+      this.mobileMode === 'auto'
+        ? narrow
+          ? 'sheet'
+          : 'dropdown'
+        : this.mobileMode;
+    if (next === this.presentation) return;
+    this.presentation = next;
+    this.setAttribute('data-presentation', next);
+    this.emit('presentation-change', { presentation: next });
+  }
+
+  private bindViewport(): void {
+    const vv = typeof visualViewport === 'undefined' ? null : visualViewport;
+    if (!vv || this.viewportBound) return;
+    this.viewportBound = true;
+    const update = (): void => {
+      const inset = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+      this.style.setProperty('--war-keyboard-inset', `${inset}px`);
+      this.emit('viewport-change', { inset });
+      if (this.open) this.reposition();
+    };
+    vv.addEventListener('resize', update);
+    this.viewportOff = () => {
+      vv.removeEventListener('resize', update);
+      this.viewportBound = false;
+    };
+    update();
+  }
+
+  private viewportOff: (() => void) | undefined;
+
   /** Recomputes the list position (flip, shift, fit) from the current boxes. */
   reposition(): void {
     const list = this.shadowRoot?.querySelector<HTMLElement>('[part=listbox]');
     const base = this.shadowRoot?.querySelector<HTMLElement>('[part=base]');
     if (!list || !base || !this.open) return;
-    const a = base.getBoundingClientRect();
+    this.syncPresentation();
+    const anchorEl =
+      this.anchorElement === 'input'
+        ? (this.input ?? base)
+        : this.anchorElement === 'wrapper'
+          ? base
+          : this.anchorElement;
+    const a = anchorEl.getBoundingClientRect();
     const boundary = this.collisionBoundary?.getBoundingClientRect() ?? {
       top: 0,
       left: 0,
@@ -4609,6 +4715,34 @@ export class WarAutocomplete extends WarElement {
       minHeight: this.minPopupHeight,
       rtl: getComputedStyle(this).direction === 'rtl',
     });
+    const fixed =
+      this.presentation === 'dropdown' &&
+      (this.positionStrategy === 'fixed' ||
+        (this.positionStrategy === 'auto' && this.hasTransformedAncestor()));
+    if (fixed) {
+      const above = result.placement.startsWith('top');
+      const gap = this.popupGap ?? 4;
+      list.style.position = 'fixed';
+      list.style.insetInlineStart = `${a.left + result.shiftX}px`;
+      list.style.insetInlineEnd = 'auto';
+      list.style.inlineSize = `${a.width}px`;
+      list.style.insetBlockStart = above
+        ? `${Math.max(0, a.top - gap - Math.min(list.scrollHeight, result.maxHeight))}px`
+        : `${a.bottom + gap}px`;
+      list.style.insetBlockEnd = 'auto';
+      list.style.translate = 'none';
+    } else if (list.style.position === 'fixed') {
+      for (const p of [
+        'position',
+        'inset-inline-start',
+        'inset-inline-end',
+        'inline-size',
+        'inset-block-start',
+        'inset-block-end',
+        'translate',
+      ])
+        list.style.removeProperty(p);
+    }
     this.setAttribute(
       'data-placement',
       result.placement.split('-')[0] ?? 'bottom',

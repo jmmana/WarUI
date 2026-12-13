@@ -386,3 +386,66 @@ describe('A11 a11y state', () => {
     expect(el.getA11yState().issues.map((i) => i.rule)).toContain('name');
   });
 });
+
+describe('A12 presentation and anchoring', () => {
+  it('F20 auto mode shows a sheet on narrow viewports and fires presentation-change', async () => {
+    let seen = '';
+    const el = await create((e) => {
+      e.options = [{ name: 'A', id: 'a' }];
+      e.mobileMode = 'auto';
+      e.mobileBreakpoint = 100000;
+      e.addEventListener('war-presentation-change', (ev) => {
+        seen = (ev as CustomEvent<{ presentation: string }>).detail
+          .presentation;
+      });
+    });
+    el.reposition();
+    expect(el.getAttribute('data-presentation')).toBe('sheet');
+    expect(seen).toBe('sheet');
+  });
+  it('F22 fixed strategy positions the list against the viewport', async () => {
+    const el = await create((e) => {
+      e.options = [{ name: 'A', id: 'a' }];
+      e.positionStrategy = 'fixed';
+    });
+    el.reposition();
+    const list = el.shadowRoot!.querySelector<HTMLElement>('[part=listbox]')!;
+    expect(list.style.position).toBe('fixed');
+  });
+  it('F23 anchorElement accepts a custom element', async () => {
+    const target = document.createElement('div');
+    document.body.append(target);
+    let rect = 0;
+    target.getBoundingClientRect = () => {
+      rect++;
+      return new DOMRect(0, 0, 10, 10);
+    };
+    const el = await create((e) => {
+      e.options = [{ name: 'A', id: 'a' }];
+      e.anchorElement = target;
+    });
+    el.reposition();
+    expect(rect).toBeGreaterThan(0);
+  });
+  it('F19 keyboardAware sets the keyboard inset property', async () => {
+    const listeners: (() => void)[] = [];
+    Object.defineProperty(window, 'visualViewport', {
+      configurable: true,
+      value: {
+        height: 300,
+        offsetTop: 0,
+        addEventListener: (_: string, l: () => void) => listeners.push(l),
+        removeEventListener: () => undefined,
+      },
+    });
+    const el = await create((e) => {
+      e.options = [{ name: 'A', id: 'a' }];
+      e.keyboardAware = true;
+    });
+    await el.updateComplete;
+    expect(el.style.getPropertyValue('--war-keyboard-inset')).toBe(
+      `${window.innerHeight - 300}px`,
+    );
+    Reflect.deleteProperty(window, 'visualViewport');
+  });
+});
