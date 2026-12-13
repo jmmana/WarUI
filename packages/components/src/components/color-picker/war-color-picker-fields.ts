@@ -486,7 +486,10 @@ function channelFields(host: FieldsHost): TemplateResult {
             wrap,
           });
           if (r.reason) return { reason: r.reason };
-          const next = { ...values, [c.key]: r.value! };
+          const next = {
+            ...channelValues(host.color, model),
+            [c.key]: r.value!,
+          };
           const color = colorFromChannels(
             next,
             model,

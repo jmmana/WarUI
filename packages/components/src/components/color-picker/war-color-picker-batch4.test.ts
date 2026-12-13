@@ -282,4 +282,141 @@ describe('WarColorPicker area A03 text input', () => {
     key(field(el, 's'), 'Enter');
     expect(invalid).toHaveBeenCalledTimes(2);
   });
+  it('COLO-A03-F08 clamps, wraps the hue and can reject', async () => {
+    const el = await mount({
+      defaultValue: hx('808080'),
+      showChannelFields: true,
+      channelModel: 'hsv',
+    });
+    const clamp = vi.fn();
+    el.addEventListener('clamp', clamp);
+    type(field(el, 's'), '1e9');
+    key(field(el, 's'), 'Enter');
+    await el.updateComplete;
+    expect(field(el, 's').value).toBe('100');
+    expect((clamp.mock.calls[0]![0] as CustomEvent).detail).toMatchObject({
+      field: 's',
+      original: 1e9,
+      clamped: 100,
+    });
+    type(field(el, 'h'), '360');
+    key(field(el, 'h'), 'Enter');
+    await el.updateComplete;
+    expect(field(el, 'h').value).toBe('0');
+    type(field(el, 'h'), '-30');
+    key(field(el, 'h'), 'Enter');
+    await el.updateComplete;
+    expect(field(el, 'h').value).toBe('330');
+    key(field(el, 'h'), 'ArrowUp', { shiftKey: true });
+    await el.updateComplete;
+    key(field(el, 'h'), 'ArrowUp', { shiftKey: true });
+    await el.updateComplete;
+    expect(field(el, 'h').value).toBe('350');
+    for (let i = 0; i < 2; i++) {
+      key(field(el, 'h'), 'ArrowUp', { shiftKey: true });
+      await el.updateComplete;
+    }
+    expect(field(el, 'h').value).toBe('10');
+    el.outOfRange = 'reject';
+    await el.updateComplete;
+    const invalid = vi.fn();
+    el.addEventListener('invalidInput', invalid);
+    type(field(el, 'v'), '140');
+    key(field(el, 'v'), 'Enter');
+    expect((invalid.mock.calls[0]![0] as CustomEvent).detail.reason).toBe(
+      'out-of-range',
+    );
+    expect(clamp).toHaveBeenCalledTimes(1);
+  });
+  it('COLO-A03-F09 reports invalid input, reverts on Escape and via revert()', async () => {
+    const el = await mount({
+      defaultValue: hx('3366cc'),
+      showChannelFields: true,
+      showHexField: true,
+    });
+    const invalid = vi.fn(),
+      change = vi.fn();
+    el.addEventListener('invalidInput', invalid);
+    el.addEventListener('valueChange', change);
+    type(field(el, 'r'), 'abc');
+    key(field(el, 'r'), 'Enter');
+    await el.updateComplete;
+    expect((invalid.mock.calls[0]![0] as CustomEvent).detail).toEqual({
+      value: 'abc',
+      field: 'r',
+      reason: 'not-a-number',
+      message: 'Enter a number.',
+    });
+    expect(field(el, 'r').value).toBe('51');
+    expect(field(el, 'r').getAttribute('aria-invalid')).toBe('true');
+    type(field(el, 'r'), '');
+    key(field(el, 'r'), 'Enter');
+    expect((invalid.mock.calls[1]![0] as CustomEvent).detail.reason).toBe(
+      'empty',
+    );
+    type(field(el, 'g'), '77');
+    field(el, 'g').focus();
+    const escape = new KeyboardEvent('keydown', {
+      key: 'Escape',
+      cancelable: true,
+      bubbles: true,
+    });
+    field(el, 'g').dispatchEvent(escape);
+    await el.updateComplete;
+    expect(escape.defaultPrevented).toBe(true);
+    expect(field(el, 'g').value).toBe('102');
+    expect(change).not.toHaveBeenCalled();
+    type(field(el, 'b'), '12');
+    type(field(el, 'hex'), 'zz');
+    el.revert();
+    await el.updateComplete;
+    expect(field(el, 'b').value).toBe('204');
+    expect(field(el, 'hex').value.toLowerCase()).toBe(hx('3366cc'));
+    el.invalidBehavior = 'keep';
+    type(field(el, 'r'), 'x1');
+    key(field(el, 'r'), 'Enter');
+    await el.updateComplete;
+    expect(field(el, 'r').value).toBe('x1');
+  });
+  it('COLO-A03-F10 shows linked messages, supports overrides and a custom validator', async () => {
+    const el = await mount({
+      defaultValue: hx('3366cc'),
+      showChannelFields: true,
+      showValidation: true,
+      validationMessages: { 'not-a-number': 'Numbers only.' },
+    });
+    type(field(el, 'r'), 'q');
+    key(field(el, 'r'), 'Enter');
+    await el.updateComplete;
+    const id = field(el, 'r').getAttribute('aria-describedby')!;
+    expect(el.shadowRoot!.getElementById(id)!.textContent).toBe(
+      'Numbers only.',
+    );
+    type(field(el, 'g'), 'w');
+    key(field(el, 'g'), 'Enter');
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelectorAll('.err')).toHaveLength(2);
+    type(field(el, 'r'), '10');
+    key(field(el, 'r'), 'Enter');
+    await el.updateComplete;
+    expect(field(el, 'r').getAttribute('aria-describedby')).toBeNull();
+    el.validate = (color) => (color.v < 20 ? 'Too dark.' : undefined);
+    type(field(el, 'g'), '0');
+    type(field(el, 'b'), '0');
+    key(field(el, 'g'), 'Enter');
+    await el.updateComplete;
+    key(field(el, 'b'), 'Enter');
+    await el.updateComplete;
+    const gid = field(el, 'b').getAttribute('aria-describedby')!;
+    expect(el.shadowRoot!.getElementById(gid)!.textContent).toBe('Too dark.');
+    el.validate = () => {
+      throw new Error('boom');
+    };
+    type(field(el, 'r'), '99');
+    key(field(el, 'r'), 'Enter');
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector('.err')!.textContent).toBe(
+      'This value could not be validated.',
+    );
+  });
 });
