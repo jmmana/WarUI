@@ -145,4 +145,14 @@ export const pivotSpecsA12: Record<string, PivotSpec> = {
       state: (el: any) => JSON.stringify(el.getFocusedCell() ?? null),
     },
   ],
+  'PIVO-A12-F15': [
+    'Bidirectional Text Isolation in Members',
+    'Members render with dir=auto and unicode-bidi isolate; isolateMember wraps text in directional isolates so mixed text cannot reorder neighbours.',
+    {
+      props: { rows: ['region'], columns: ['category'], values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }], a11y: { ariaLabel: 'Sales pivot', bidiIsolation: true } },
+      actions: { 'Isolate': (el: any) => { (window as any).__t = JSON.stringify(el.isolateMember('Acme')); } },
+      
+      state: (el: any) => String((window as any).__t ?? ''),
+    },
+  ],
 };
