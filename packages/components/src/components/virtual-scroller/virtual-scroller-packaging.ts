@@ -158,9 +158,8 @@ export function startWarNetworkAudit(
   const original = target.fetch;
   target.fetch = (...args: unknown[]) => {
     log.push(`fetch ${String(args[0])}`);
-    return typeof original === 'function'
-      ? (original as (...a: unknown[]) => unknown)(...args)
-      : Promise.reject(new Error('offline'));
+    // The audit blocks the request, as a CI run with the network off does.
+    return Promise.reject(new Error('blocked by the network audit'));
   };
   restores.push(() => {
     target.fetch = original;

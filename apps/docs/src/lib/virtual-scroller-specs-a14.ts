@@ -1,3 +1,11 @@
+const sources = import.meta.glob<string>(
+  [
+    '../../../../packages/components/src/components/virtual-scroller/virtual-scroller-{core,adapters,recipes,types,docs,dev,model,scroll,source,groups,perf,env,a11y,skin,theme,styles,index}.ts',
+    '../../../../packages/components/src/components/virtual-scroller/war-virtual-scroller.ts',
+  ],
+  { query: '?raw', import: 'default', eager: true },
+);
+import * as packaging2 from '../../../../packages/components/src/components/virtual-scroller/virtual-scroller-packaging.js';
 import {
   flushMeasurements,
   mockLayout,
@@ -1073,6 +1081,70 @@ export const virtualScrollerSpecsA14: VirtualScrollerSpec[] = [
         'the F16 checks pass on the final step',
       );
       adapter.destroy();
+    },
+  ),
+  spec(
+    'VIRT-A14-F19',
+    'No-telemetry verification and offline docs',
+    'Every feature leaves the request log empty, the log does catch a real request, and no source or built page reaches out.',
+    {},
+    async (h) => {
+      const audit = packaging2.startWarNetworkAudit();
+      try {
+        const list = await make(h, {
+          items: nums(2000),
+          itemSize: 40,
+          height: 200,
+          label: 'Audit',
+          onDevWarning: () => undefined,
+        });
+        await list.scrollToIndex(900, { align: 'center' });
+        await list.updateComplete;
+        list.height = 300;
+        await list.updateComplete;
+        await simulateScroll(list, 1000);
+        const created = await make(h, { items: nums(20), label: 'No key' });
+        created.items = [{ a: 1 }];
+        await created.updateComplete;
+        await wait(30);
+        h.check(
+          audit.requests().length === 0,
+          'exercising scroll, resize and warnings makes no request',
+        );
+        const widget = fetch('/third-party-widget.js').catch(() => null);
+        await widget;
+        h.check(
+          audit.requests().length === 1 &&
+            /third-party-widget/u.test(audit.requests()[0]!),
+          'a deliberate third-party call shows up in the log',
+        );
+        audit.clear();
+        h.check(audit.requests().length === 0, 'clear empties the log');
+      } finally {
+        audit.restore();
+      }
+      const hits = Object.entries(sources).filter(
+        ([, source]) => packaging2.scanWarSourceForNetwork(source).length > 0,
+      );
+      h.check(
+        Object.keys(sources).length >= 18 && hits.length === 0,
+        `no package source uses fetch, XHR, beacons or sockets (${hits.map(([p]) => p.split('/').pop()).join()})`,
+      );
+      const page =
+        '<link rel="stylesheet" href="/assets/a.css"><script src="/assets/a.js"></script><a href="https://example.org/x">x</a>';
+      h.check(
+        docs.findWarExternalAssets(page, 'ui.warlockcode.com').join() ===
+          'example.org' &&
+          docs.findWarExternalAssets(
+            '<script src="https://cdn.example.net/a.js"></script>',
+          ).length === 1,
+        'a page that loads from another origin is flagged',
+      );
+      h.check(
+        docs.warDocsPrivacyStatement.thirdParty.length === 0 &&
+          docs.warDocsPrivacyStatement.analytics === false,
+        'the privacy statement lists no third party and no analytics',
+      );
     },
   ),
 ];
