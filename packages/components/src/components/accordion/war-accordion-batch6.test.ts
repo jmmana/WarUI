@@ -873,3 +873,33 @@ it('ACCO-A11-F18 loads panel content once with aria-busy, retry on error and one
   );
   expect(el.getItems().length).toBe(4);
 });
+
+it('ACCO-A11-F19 supports waitUntil, rejection, prevention and silent API calls', async () => {
+  const el = await mountGrouped({ expandMode: 'multiple' });
+  const order: string[] = [];
+  el.on('before-expand', (event) => order.push(`before:${event.detail.value}`));
+  el.on('expanded-change', (event) =>
+    order.push(`change:${event.detail.value}`),
+  );
+  const off = el.on('before-expand', (event) => {
+    if (event.detail.value === 'a')
+      event.detail.waitUntil(new Promise((r) => setTimeout(r, 10)));
+    if (event.detail.value === 'b')
+      event.detail.waitUntil(Promise.reject(new Error('no')));
+    if (event.detail.value === 'c') event.preventDefault();
+  });
+  expect(el.open('a').status).toBe('pending');
+  expect(el.isExpanded('a')).toBe(false);
+  await new Promise((r) => setTimeout(r, 30));
+  expect(el.isExpanded('a')).toBe(true);
+  el.open('b');
+  await new Promise((r) => setTimeout(r, 20));
+  expect(el.isExpanded('b')).toBe(false);
+  expect(el.open('c').status).toBe('blocked');
+  expect(order.filter((entry) => entry.startsWith('change'))).toEqual([
+    'change:a',
+  ]);
+  expect(el.open('c', { silent: true }).status).toBe('opened');
+  expect(order.filter((entry) => entry === 'before:c')).toHaveLength(1);
+  off();
+});

@@ -8,13 +8,18 @@ import type {
   WarAccordionReorderSource,
 } from './accordion-reorder.js';
 
+/** Detail of the cancelable before events; `waitUntil` defers the change until the promise settles. */
+export interface WarAccordionBeforeDetail extends WarAccordionChangeDetail {
+  waitUntil(task: Promise<unknown>): void;
+}
+
 /** Event whose detail type is inferred from its name. */
 export type WarAccordionEvent<T> = CustomEvent<T>;
 
 /** Payload types of every `war-` event, keyed by the short name used with `on()`. */
 export interface WarAccordionEventMap<TItem = WarAccordionData> {
-  'before-expand': WarAccordionChangeDetail;
-  'before-collapse': WarAccordionChangeDetail;
+  'before-expand': WarAccordionBeforeDetail;
+  'before-collapse': WarAccordionBeforeDetail;
   'item-expand': WarAccordionChangeDetail;
   'item-collapse': WarAccordionChangeDetail;
   'expanded-change': WarAccordionExpandedDetail;

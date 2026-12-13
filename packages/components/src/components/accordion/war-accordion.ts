@@ -137,6 +137,8 @@ export interface WarAccordionResult {
   done?: Promise<WarAccordionResult>;
 }
 export interface WarAccordionMethodOptions {
+  /** Skips the cancelable before event and the guard. */
+  silent?: boolean;
   focus?: boolean;
   scrollIntoView?: boolean;
 }
@@ -2768,7 +2770,7 @@ export class WarAccordion extends WarElement {
   ): WarAccordionResult {
     const item = this.#find(value);
     if (!item) return this.#missing(value);
-    const result = this.#request(item, open, 'api');
+    const result = this.#request(item, open, 'api', options.silent);
     void item.updateComplete.then(() => {
       if (options.scrollIntoView) item.scrollIntoView({ block: 'nearest' });
       if (options.focus) item.focus();
@@ -2824,17 +2826,19 @@ export class WarAccordion extends WarElement {
     item: WarAccordionItem,
     open: boolean,
     source: WarAccordionSource,
+    silent = false,
   ): WarAccordionResult {
     if (this.#busy > 0 && source !== 'search') {
-      const done = this.queue(() => this.#request(item, open, source));
+      const done = this.queue(() => this.#request(item, open, source, silent));
       return { status: 'queued', done };
     }
-    return this.#lifecycle(() => this.#requestNow(item, open, source));
+    return this.#lifecycle(() => this.#requestNow(item, open, source, silent));
   }
   #requestNow(
     item: WarAccordionItem,
     open: boolean,
     source: WarAccordionSource,
+    silent = false,
   ): WarAccordionResult {
     if (item.expanded === open) return { status: 'unchanged' };
     if (source === 'user' && this.#snapshot) this.#touched.add(item.value);
@@ -2870,10 +2874,19 @@ export class WarAccordion extends WarElement {
       expanded: open,
       source,
     };
+    const waits: Array<Promise<unknown>> = [];
     if (
-      !this.emit(open ? 'before-expand' : 'before-collapse', detail, {
-        cancelable: true,
-      })
+      !silent &&
+      !this.emit(
+        open ? 'before-expand' : 'before-collapse',
+        {
+          ...detail,
+          waitUntil: (task: Promise<unknown>) => {
+            waits.push(Promise.resolve(task));
+          },
+        },
+        { cancelable: true },
+      )
     )
       return { status: 'blocked' };
     const commit = (): void => {
@@ -2889,7 +2902,14 @@ export class WarAccordion extends WarElement {
         });
       });
     };
-    const verdict = this.guard?.(detail);
+    const guarded = silent ? undefined : this.guard?.(detail);
+    const verdict =
+      waits.length > 0
+        ? Promise.all(waits).then(
+            () => guarded ?? true,
+            () => false,
+          )
+        : guarded;
     if (verdict instanceof Promise) {
       item.pending = true;
       const version = (this.#guardVersions.get(item) ?? 0) + 1;
