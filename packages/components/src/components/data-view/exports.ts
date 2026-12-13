@@ -478,3 +478,21 @@ export type {
   CoreStateStore,
   CoreTransaction,
 } from './corestate.js';
+export {
+  PLUGIN_API_VERSION,
+  createDataView,
+  definePlugin,
+  filterPlugin,
+  groupingPlugin,
+  resolvePlugins,
+  selectionPlugin,
+  sortPlugin,
+  virtualPlugin,
+  workerPlugin,
+} from './core.js';
+export type {
+  CoreInstance,
+  DataViewOptions,
+  RenderStats,
+  WarDataViewPlugin,
+} from './core.js';

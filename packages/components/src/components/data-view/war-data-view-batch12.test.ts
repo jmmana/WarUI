@@ -1,5 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createDataViewState } from './corestate.js';
+import './war-data-view.js';
+import {
+  createDataView,
+  definePlugin,
+  filterPlugin,
+  resolvePlugins,
+  selectionPlugin,
+  sortPlugin,
+} from './core.js';
 
 const items = [
   { id: 1, name: 'b', qty: 2 },
@@ -88,5 +97,128 @@ describe('WarDataView DATA-A13 headless state', () => {
     expect(store.getSnapshot().items.map((i) => i.id)).toEqual([2, 3, 4]);
     expect(store.getSnapshot().selection).toEqual([]);
     expect(store.getSnapshot().items.find((i) => i.id === 2)?.name).toBe('A2');
+  });
+});
+
+describe('WarDataView DATA-A13 core and plugins', () => {
+  const data = [
+    { id: 1, name: 'b', qty: 2 },
+    { id: 2, name: 'a', qty: 9 },
+  ];
+  const columns = [{ field: 'name' as const }, { field: 'qty' as const }];
+  it('DATA-A13-F01 mounts, updates in place and destroys cleanly', () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const view = createDataView({
+      items: data,
+      columns,
+      getItemId: (i) => i.id,
+    });
+    const events: string[] = [];
+    view.on('ready', () => events.push('ready'));
+    view.on('destroy', () => events.push('destroy'));
+    view.destroy();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    view.mount(host);
+    view.mount(host);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(host.children).toHaveLength(1);
+    const element = view.element;
+    view.update([...data, { id: 3, name: 'c', qty: 1 }]);
+    expect(view.element).toBe(element);
+    expect((element as unknown as { data: unknown[] }).data).toHaveLength(3);
+    view.destroy();
+    expect(host.children).toHaveLength(0);
+    expect(events).toEqual(['ready', 'destroy']);
+    warn.mockRestore();
+    host.remove();
+  });
+  it('DATA-A13-F10 gates actions by plugin and resolves dependencies', () => {
+    const view = createDataView({
+      items: data,
+      columns,
+      getItemId: (i) => i.id,
+      plugins: [sortPlugin, filterPlugin],
+    });
+    expect(view.hasPlugin('sort')).toBe(true);
+    expect(view.hasPlugin('selection')).toBe(false);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    view.toggleSelect(1);
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining('"selection" plugin'),
+    );
+    expect(view.store.getSnapshot().selection).toEqual([]);
+    view.setSort([{ field: 'name', direction: 'asc' }]);
+    expect(view.store.getSnapshot().sort).toHaveLength(1);
+    warn.mockRestore();
+    const a = definePlugin({ name: 'a', dependsOn: ['b'] });
+    const b = definePlugin({ name: 'b' });
+    expect(resolvePlugins([a, b]).map((p) => p.name)).toEqual(['b', 'a']);
+    expect(() => resolvePlugins([a])).toThrow(/needs plugin "b"/);
+    expect(() =>
+      resolvePlugins([
+        definePlugin({ name: 'x', dependsOn: ['y'] }),
+        definePlugin({ name: 'y', dependsOn: ['x'] }),
+      ]),
+    ).toThrow(/circular/);
+    expect(selectionPlugin.name).toBe('selection');
+  });
+  it('DATA-A13-F21 runs plugin hooks, actions and rejects wrong API versions', () => {
+    const calls: string[] = [];
+    const plugin = definePlugin<(typeof data)[number]>({
+      name: 'custom',
+      onInit: () => calls.push('init'),
+      onDestroy: () => calls.push('destroy'),
+      decorateColumns: (cols) => [
+        ...cols,
+        { field: 'qty' as const, header: 'Quantity' },
+      ],
+      transformRows: (rows) => rows.filter((row) => row.qty > 2),
+      actions: { hello: () => 'hi' },
+    });
+    const host = document.createElement('div');
+    const view = createDataView({
+      items: data,
+      columns: [{ field: 'name' }],
+      getItemId: (i) => i.id,
+      plugins: [plugin],
+    });
+    view.mount(host);
+    expect((view.element as unknown as { data: unknown[] }).data).toHaveLength(
+      1,
+    );
+    expect((view as unknown as { hello(): string }).hello()).toBe('hi');
+    view.destroy();
+    expect(calls).toEqual(['init', 'destroy']);
+    expect(() => definePlugin({ name: 'old', pluginApiVersion: 99 })).toThrow(
+      /plugin API/,
+    );
+    expect(() => definePlugin({ name: '' })).toThrow();
+  });
+  it('DATA-A13-F13 skips unchanged rows and reports render stats', () => {
+    const view = createDataView({
+      items: data,
+      columns,
+      getItemId: (i) => i.id,
+      memo: true,
+    });
+    const host = document.createElement('div');
+    view.mount(host);
+    expect(view.getRenderStats()).toEqual({
+      renders: 1,
+      rowsRendered: 2,
+      rowsSkipped: 0,
+    });
+    view.update([data[0]!, { id: 2, name: 'a', qty: 10 }]);
+    expect(view.getRenderStats()).toEqual({
+      renders: 2,
+      rowsRendered: 3,
+      rowsSkipped: 1,
+    });
+    const events: unknown[] = [];
+    view.on('transaction-applied', (detail) => events.push(detail));
+    view.applyTransaction({ remove: [1] });
+    expect(events).toEqual([{ added: 0, updated: 0, removed: 1 }]);
+    view.destroy();
   });
 });

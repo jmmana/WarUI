@@ -188,7 +188,7 @@ export function createDataViewState<TItem extends Record<string, unknown>>(
         sortDirection: state.sort.find((s) => s.field === column.field)
           ?.direction,
       })),
-    getA11yProps(kind, ref) {
+    getA11yProps(kind, ref): Record<string, string> {
       if (kind === 'grid')
         return {
           role: 'grid',
