@@ -131,3 +131,4 @@ export type {
 } from './range-bounds.js';
 export * from './time-grid.js';
 export * from './time-perf.js';
+export * from './time-platform.js';
