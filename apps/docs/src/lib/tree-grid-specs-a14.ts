@@ -56,4 +56,34 @@ export const treeSpecsA14: Record<string, TreeSpec> = {
         }),
     },
   ],
+  'TREE-A14-F02': [
+    'Web Components Adapter (<war-tree-grid>)',
+    'The grid is a standards-based custom element configured through attributes, properties, events and shadow parts. Changing the density or selection-mode attribute updates the grid at once and the inspector shows the reflected values. Events bubble and are composed, so a listener on the document receives them, and ::part(row) styling from the page changes the rows.',
+    {
+      data: treeCatalog,
+      attributes: [
+        ['density', 'comfortable'],
+        ['selection-mode', 'single'],
+      ],
+      props: {
+        columns: [{ field: 'name' }, { field: 'id' }],
+        defaultExpandDepth: 1,
+      },
+      actions: {
+        'Call expandAll()': (el) => {
+          el.expandAll?.();
+        },
+        'Toggle part styling': (el) => {
+          el.classList.toggle('part-demo');
+        },
+      },
+      events: ['war-ready', 'war-row-expand', 'war-selection-changed'],
+      state: (el) =>
+        JSON.stringify({
+          density: el.getAttribute('density'),
+          selectionMode: el.getAttribute('selection-mode'),
+          partDemo: el.classList.contains('part-demo'),
+        }),
+    },
+  ],
 };

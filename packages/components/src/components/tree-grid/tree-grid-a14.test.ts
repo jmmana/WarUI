@@ -86,3 +86,61 @@ test('TREE-A14-F01 createTreeGrid mounts without a framework, emits ready, prese
   expect(h4.mounted).toBe(true);
   h4.destroy();
 });
+
+test('TREE-A14-F02 the custom element upgrades late, keeps pre-upgrade properties, reflects attributes and emits composed events', async () => {
+  const { WarTreeGrid: Base } = await import('./war-tree-grid.js');
+  class Late extends Base {}
+  const el = document.createElement('war-late-tree-grid') as G;
+  (el as any).data = org();
+  (el as any).columns = cols;
+  document.body.append(el);
+  customElements.define('war-late-tree-grid', Late);
+  customElements.upgrade(el);
+  await el.updateComplete;
+  expect(el.getRootNodes().length).toBe(3);
+  // guarded registration: the same constructor twice is fine
+  const { defineWarElement } = await import('../../base/registration.js');
+  expect(() => defineWarElement('tree-grid', Base)).not.toThrow();
+  // attributes reflect within one update
+  const g = await grid({ defaultExpandDepth: 0 });
+  g.setAttribute('selection-mode', 'multiple');
+  g.setAttribute('density', 'comfortable');
+  g.setAttribute('theme', 'dark');
+  await g.updateComplete;
+  expect(g.selectionMode).toBe('multiple');
+  expect((g as any).density).toBe('comfortable');
+  expect(g.getAttribute('theme')).toBe('dark');
+  // events bubble and compose across a shadow root
+  const outer = document.createElement('div');
+  const shadow = outer.attachShadow({ mode: 'open' });
+  document.body.append(outer);
+  const inner = document.createElement('war-tree-grid') as G;
+  Object.assign(inner, { data: org(), columns: cols, defaultExpandDepth: 0 });
+  shadow.append(inner);
+  const seen: CustomEvent[] = [];
+  document.addEventListener('war-row-expand', (e) =>
+    seen.push(e as CustomEvent),
+  );
+  await inner.updateComplete;
+  inner.expandRow('a');
+  expect(seen).toHaveLength(1);
+  expect(seen[0]!.bubbles && seen[0]!.composed).toBe(true);
+  // null data, then move within the DOM
+  (g as any).data = null;
+  await g.updateComplete;
+  expect(g.getRootNodes().length).toBe(0);
+  document.body.append(g);
+  await g.updateComplete;
+  // documented stable parts
+  const parts = new Set(
+    [...g.shadowRoot!.querySelectorAll('[part]')].flatMap((n) =>
+      n.getAttribute('part')!.split(/\s+/),
+    ),
+  );
+  for (const p of ['grid', 'header', 'body'])
+    expect(parts.has(p), p).toBe(true);
+  const { TREE_PARTS } = await import('./tree-intl.js');
+  expect(Object.keys(TREE_PARTS)).toEqual(
+    expect.arrayContaining(['row', 'cell']),
+  );
+});
