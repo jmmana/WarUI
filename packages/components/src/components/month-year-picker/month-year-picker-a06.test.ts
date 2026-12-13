@@ -331,4 +331,32 @@ describe('WarMonthYearPicker A06 — Constraints and Disabled Values', () => {
     expect(el.getPeriodState('2025-03').disabled).toBe(true);
     expect(pickerCells(el)[11]?.dataset.state).toBe('blackout');
   });
+
+  it('MONT-A06-F13 Read-only periods', async () => {
+    const el = await makeConstrained({
+      inline: true,
+      viewYear: 2025,
+      readOnlyPeriods: ['2025-01'],
+      isMonthReadOnly: ({ month }) =>
+        month === 2 ? { readOnly: true, reason: 'Already filed' } : false,
+    });
+    const roEvents: Array<{ key: string; reason: string }> = [];
+    el.addEventListener('war-readonly-activate', (e) => {
+      roEvents.push((e as unknown as CustomEvent<{ key: string; reason: string }>).detail);
+    });
+
+    const jan = pickerCells(el)[0];
+    const feb = pickerCells(el)[1];
+    // Read-only cells are NOT aria-disabled, have aria-readonly="true" and data-state="read-only"
+    expect(jan?.getAttribute('aria-disabled')).toBe('false');
+    expect(jan?.getAttribute('aria-readonly')).toBe('true');
+    expect(jan?.dataset.state).toBe('read-only');
+    expect(jan?.querySelector('.myp-cell-state-cue')?.textContent).toBe('🔒');
+
+    // Activating never changes value and emits war-readonly-activate
+    feb?.click();
+    await el.updateComplete;
+    expect(el.getValue()).toBeNull();
+    expect(roEvents[0]).toMatchObject({ key: '2025-02', reason: 'Already filed' });
+  });
 });
