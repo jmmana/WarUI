@@ -148,3 +148,8 @@ export {
   type WarAccordionRouteOptions,
   type WarAccordionRouterAdapter,
 } from './accordion-router.js';
+export {
+  diffAccordionAria,
+  snapshotAccordionAria,
+  type WarAccordionAriaEntry,
+} from './accordion-snapshot.js';

@@ -416,3 +416,43 @@ it('ACCO-A11-F16 server HTML carries aria state and hidden, and initial paint ha
   const animated = await mount({ disableInitialAnimation: false });
   expect(animated.getItems()[0]!.hasAttribute('data-no-animation')).toBe(false);
 });
+
+it('ACCO-A11-F07 data-driven and markup accordions share identical ARIA snapshots', async () => {
+  const { snapshotAccordionAria, diffAccordionAria } =
+    await import('./accordion-snapshot.js');
+  const data = await mount({
+    expandMode: 'multiple',
+    defaultExpanded: ['billing'],
+    disabledItems: ['review'],
+  });
+  const markup = document.createElement(
+    'war-accordion-list',
+  ) as unknown as WarAccordion;
+  markup.expandMode = 'multiple';
+  markup.defaultExpanded = ['billing'];
+  markup.innerHTML = ['intro', 'billing', 'review']
+    .map(
+      (n) =>
+        `<war-accordion-item value="${n}" header="${n}" ${n === 'review' ? 'disabled' : ''}><p slot="panel">${n}</p></war-accordion-item>`,
+    )
+    .join('');
+  document.body.append(markup);
+  await settle(markup);
+  expect(
+    diffAccordionAria(
+      snapshotAccordionAria(data),
+      snapshotAccordionAria(markup),
+    ),
+  ).toEqual([]);
+  markup.open('intro');
+  await settle(markup);
+  expect(
+    diffAccordionAria(
+      snapshotAccordionAria(data),
+      snapshotAccordionAria(markup),
+    ),
+  ).toEqual([
+    'intro.expanded: false vs true',
+    'intro.panelHidden: true vs false',
+  ]);
+});
