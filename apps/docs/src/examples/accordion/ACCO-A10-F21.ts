@@ -30,7 +30,7 @@ export default accordionExample({
       return wrapper;
     };
     const method = doc.createElement('select');
-    for (const name of playgroundMethods) method.add(new Option(name, name));
+    for (const name of playgroundMethods) method.add(option(name));
     const args = doc.createElement('input');
     const timeline = doc.createElement('ol');
     timeline.setAttribute('aria-label', 'Event timeline');
@@ -93,3 +93,10 @@ export default accordionExample({
     accordion.addEventListener('war-expanded-change', paint);
   },
 });
+
+function option(name: string): HTMLOptionElement {
+  const element = document.createElement('option');
+  element.value = name;
+  element.textContent = name;
+  return element;
+}

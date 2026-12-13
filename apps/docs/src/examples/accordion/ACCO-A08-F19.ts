@@ -45,7 +45,7 @@ export default accordionExample({
         });
         accordion.theme = String(values.name);
         select.replaceChildren(
-          ...WarTheme.names().map((name) => new Option(name, name)),
+          ...WarTheme.names().map((name) => option(name)),
         );
         select.value = accordion.theme;
         log(
@@ -57,7 +57,7 @@ export default accordionExample({
     });
     const select = document.createElement('select');
     select.setAttribute('aria-label', 'Registered themes');
-    select.append(...WarTheme.names().map((name) => new Option(name, name)));
+    select.append(...WarTheme.names().map((name) => option(name)));
     select.addEventListener('change', () => {
       accordion.theme = select.value;
     });
@@ -71,3 +71,10 @@ export default accordionExample({
     );
   },
 });
+
+function option(name: string): HTMLOptionElement {
+  const element = document.createElement('option');
+  element.value = name;
+  element.textContent = name;
+  return element;
+}

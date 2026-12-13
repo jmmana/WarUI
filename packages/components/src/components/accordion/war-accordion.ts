@@ -3419,7 +3419,9 @@ export class WarAccordion extends WarElement {
   };
   #sync = (): void => {
     const items = this.getItems();
-    this.count = this.virtualize ? (this.items?.length ?? 0) : items.length;
+    const count = this.virtualize ? (this.items?.length ?? 0) : items.length;
+    // Deferred: setting reactive state inside updated() makes Lit warn about a change after the update.
+    if (count !== this.count) queueMicrotask(() => (this.count = count));
     const messages = this.localizedMessages;
     const locales = Object.fromEntries(
       ['loading', 'error', 'retry', 'itemCount'].map((key) => [
@@ -3442,7 +3444,7 @@ export class WarAccordion extends WarElement {
       item.setAttribute('data-orientation', this.orientation);
       item.toggleAttribute('data-writing-mode-aware', this.writingModeAware);
 
-      item.regionRole = this.regionRole && this.count <= 6;
+      item.regionRole = this.regionRole && count <= 6;
       item.regionLabel =
         this.regionLabelTemplate || this.ariaMessages.region
           ? accordionTemplate(
@@ -3517,7 +3519,7 @@ export class WarAccordion extends WarElement {
           ),
         );
       }
-      if (item.defaultOpen || this.defaultExpanded.includes(item.value))
+      if (item.defaultOpen || (this.defaultExpanded ?? []).includes(item.value))
         item.expanded = true;
     }
     if (this.#printState) {
