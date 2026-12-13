@@ -119,6 +119,7 @@ public partial class WarAccordionList : IAsyncDisposable
     [Parameter] public JsonElement? TestIdsEnvironment { get; set; }
     [Parameter] public string? IdSeed { get; set; }
     [Parameter] public bool? TestMode { get; set; }
+    [Parameter] public bool? LoopFocus { get; set; }
     [Parameter] public bool? Reorderable { get; set; }
     [Parameter] public bool? CrossSectionReorder { get; set; }
     [Parameter] public JsonElement? CanDrop { get; set; }
@@ -290,6 +291,7 @@ public partial class WarAccordionList : IAsyncDisposable
         ["test-id-prefix"] = TestIdPrefix,
         ["id-seed"] = IdSeed,
         ["test-mode"] = TestMode,
+        ["loop-focus"] = LoopFocus,
         ["reorderable"] = Reorderable,
         ["cross-section-reorder"] = CrossSectionReorder,
         ["expand-on-drag-hover"] = ExpandOnDragHover,
@@ -480,6 +482,7 @@ public partial class WarAccordionList : IAsyncDisposable
             ["testIdsEnvironment"] = TestIdsEnvironment,
             ["idSeed"] = IdSeed,
             ["testMode"] = TestMode,
+            ["loopFocus"] = LoopFocus,
             ["reorderable"] = Reorderable,
             ["crossSectionReorder"] = CrossSectionReorder,
             ["canDrop"] = CanDrop,

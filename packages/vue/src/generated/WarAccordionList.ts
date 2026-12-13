@@ -151,6 +151,7 @@ type NativeElement = HTMLElement & {
   testIdsEnvironment?: WarAccordionEnvironment | undefined;
   idSeed?: string;
   testMode?: boolean;
+  loopFocus?: boolean;
   reorderable?: boolean;
   crossSectionReorder?: boolean;
   canDrop?: (
@@ -438,6 +439,7 @@ export const WarAccordionList = defineComponent({
     },
     idSeed: String,
     testMode: { type: Boolean, default: undefined },
+    loopFocus: { type: Boolean, default: undefined },
     reorderable: { type: Boolean, default: undefined },
     crossSectionReorder: { type: Boolean, default: undefined },
     canDrop: {
@@ -799,6 +801,7 @@ export const WarAccordionList = defineComponent({
           node.testIdsEnvironment = props.testIdsEnvironment;
         if (props.idSeed !== undefined) node.idSeed = props.idSeed;
         if (props.testMode !== undefined) node.testMode = props.testMode;
+        if (props.loopFocus !== undefined) node.loopFocus = props.loopFocus;
         if (props.reorderable !== undefined)
           node.reorderable = props.reorderable;
         if (props.crossSectionReorder !== undefined)

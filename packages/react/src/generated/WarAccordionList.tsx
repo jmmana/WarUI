@@ -155,6 +155,7 @@ type NativeElement = HTMLElement & {
   testIdsEnvironment?: WarAccordionEnvironment | undefined;
   idSeed?: string;
   testMode?: boolean;
+  loopFocus?: boolean;
   reorderable?: boolean;
   crossSectionReorder?: boolean;
   canDrop?: (
@@ -365,6 +366,7 @@ export interface WarAccordionListProps extends Omit<
   | 'testIdsEnvironment'
   | 'idSeed'
   | 'testMode'
+  | 'loopFocus'
   | 'reorderable'
   | 'crossSectionReorder'
   | 'canDrop'
@@ -572,6 +574,7 @@ export interface WarAccordionListProps extends Omit<
   testIdsEnvironment?: WarAccordionEnvironment | undefined;
   idSeed?: string;
   testMode?: boolean;
+  loopFocus?: boolean;
   reorderable?: boolean;
   crossSectionReorder?: boolean;
   canDrop?: (
@@ -790,6 +793,7 @@ export const WarAccordionList = forwardRef<HTMLElement, WarAccordionListProps>(
       testIdsEnvironment,
       idSeed,
       testMode,
+      loopFocus,
       reorderable,
       crossSectionReorder,
       canDrop,
@@ -1035,6 +1039,7 @@ export const WarAccordionList = forwardRef<HTMLElement, WarAccordionListProps>(
         node.testIdsEnvironment = testIdsEnvironment;
       if (idSeed !== undefined) node.idSeed = idSeed;
       if (testMode !== undefined) node.testMode = testMode;
+      if (loopFocus !== undefined) node.loopFocus = loopFocus;
       if (reorderable !== undefined) node.reorderable = reorderable;
       if (crossSectionReorder !== undefined)
         node.crossSectionReorder = crossSectionReorder;

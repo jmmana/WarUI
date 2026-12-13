@@ -153,6 +153,7 @@ type NativeElement = HTMLElement & {
   testIdsEnvironment?: WarAccordionEnvironment | undefined;
   idSeed?: string;
   testMode?: boolean;
+  loopFocus?: boolean;
   reorderable?: boolean;
   crossSectionReorder?: boolean;
   canDrop?: (
@@ -389,6 +390,7 @@ export class WarAccordionList {
   readonly testIdsEnvironment = input<WarAccordionEnvironment | undefined>();
   readonly idSeed = input<string>();
   readonly testMode = input<boolean>();
+  readonly loopFocus = input<boolean>();
   readonly reorderable = input<boolean>();
   readonly crossSectionReorder = input<boolean>();
   readonly canDrop =
@@ -765,6 +767,8 @@ export class WarAccordionList {
       if (idSeed !== undefined) control.idSeed = idSeed;
       const testMode = this.testMode();
       if (testMode !== undefined) control.testMode = testMode;
+      const loopFocus = this.loopFocus();
+      if (loopFocus !== undefined) control.loopFocus = loopFocus;
       const reorderable = this.reorderable();
       if (reorderable !== undefined) control.reorderable = reorderable;
       const crossSectionReorder = this.crossSectionReorder();
