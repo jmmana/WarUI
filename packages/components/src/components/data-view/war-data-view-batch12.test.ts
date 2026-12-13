@@ -1,6 +1,14 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { createDataViewState } from './corestate.js';
 import './war-data-view.js';
+import {
+  accessor,
+  columnValue,
+  defineColumns,
+  type FieldPath,
+  type ItemId,
+  type PathValue,
+} from './coretypes.js';
 import { checkSizeBudget, compareReports, runBenchmarks } from './coreperf.js';
 import { OffMainThread, matches, sortOrder } from './coreworker.js';
 import {
@@ -417,5 +425,46 @@ describe('WarDataView DATA-A13 budgets and benchmarks', () => {
     const real = await runBenchmarks(undefined, { runs: 1 });
     expect(real.results.length).toBeGreaterThanOrEqual(3);
     expect(JSON.parse(JSON.stringify(real)).schema).toBe(1);
+  });
+});
+
+describe('WarDataView DATA-A13 typed generics', () => {
+  interface Order {
+    id: number;
+    code: string;
+    customer: { name: string; address: { city: string } };
+    tags: string[];
+  }
+  it('DATA-A13-F08 checks field paths, accessors and ids against the item type', () => {
+    expectTypeOf<FieldPath<Order>>().toEqualTypeOf<
+      | 'id'
+      | 'code'
+      | 'customer'
+      | 'customer.name'
+      | 'customer.address'
+      | 'customer.address.city'
+      | 'tags'
+    >();
+    expectTypeOf<
+      PathValue<Order, 'customer.address.city'>
+    >().toEqualTypeOf<string>();
+    expectTypeOf<ItemId<Order, 'id'>>().toEqualTypeOf<number>();
+    expectTypeOf<ItemId<Order, 'tags'>>().toEqualTypeOf<never>();
+    const columns = defineColumns<Order>()([
+      { id: 'city', field: 'customer.address.city' },
+      { id: 'code', accessor: (o) => o.code.toUpperCase() },
+    ]);
+    // @ts-expect-error unknown field path
+    defineColumns<Order>()([{ id: 'bad', field: 'customer.zip' }]);
+    const order: Order = {
+      id: 1,
+      code: 'ab',
+      customer: { name: 'n', address: { city: 'Lima' } },
+      tags: [],
+    };
+    expect(columnValue(columns[0] as never, order)).toBe('Lima');
+    expect(columnValue(columns[1] as never, order)).toBe('AB');
+    expect(accessor<Order, 'customer.name'>('customer.name')(order)).toBe('n');
+    expectTypeOf(accessor<Order, 'id'>('id')).returns.toEqualTypeOf<number>();
   });
 });

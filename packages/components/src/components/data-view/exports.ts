@@ -517,3 +517,11 @@ export type {
   BenchmarkScenario,
   SizeBudgetManifest,
 } from './coreperf.js';
+export { accessor, columnValue, defineColumns } from './coretypes.js';
+export type {
+  ColumnDef,
+  FieldPath,
+  ItemId,
+  PathValue,
+  SortChangeEvent,
+} from './coretypes.js';
