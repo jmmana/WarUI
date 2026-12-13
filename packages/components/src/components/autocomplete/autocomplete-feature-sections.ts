@@ -3,8 +3,6 @@ import type { WarAutocomplete } from './war-autocomplete.js';
 import { registerAutoCompleteFeature } from './autocomplete-features.js';
 
 import type {
-  HistoryStore,
-  SectionComposer,
   HistoryConfig,
   SectionItem,
   SectionProvider,

@@ -3,11 +3,7 @@ import type { WarAutocomplete } from './war-autocomplete.js';
 import { registerAutoCompleteFeature } from './autocomplete-features.js';
 
 import { styleMap } from 'lit/directives/style-map.js';
-import type {
-  VirtualAxis,
-  GroupHeaderRow,
-  OptionItem,
-} from '@warlockcode/warui-core';
+import type { GroupHeaderRow, OptionItem } from '@warlockcode/warui-core';
 import { autoCompleteFeature } from './autocomplete-features.js';
 export function renderVirtualGroups(
   h: WarAutocomplete,

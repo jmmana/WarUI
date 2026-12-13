@@ -47,8 +47,6 @@ import {
 import { AutoCompleteMetrics } from './autocomplete-perf.js';
 import {
   AutoCompleteAsyncValidation,
-  autoCompleteSchemaValidator,
-  autoCompleteValidate,
   type AutoCompleteStandardSchema,
   type AutoCompleteAsyncValidator,
   type AutoCompleteMessages,
@@ -95,7 +93,6 @@ import {
 import {
   autoCompleteCompletionText,
   autoCompleteFindCompletion,
-  autoCompletePresets,
   type AutoCompleteCaseMode,
   type AutoCompleteCompletion,
   type AutoCompleteCompletionMatcher,
