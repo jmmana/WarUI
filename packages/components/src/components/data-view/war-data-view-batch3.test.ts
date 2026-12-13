@@ -523,3 +523,42 @@ describe('WarDataView DATA-A02-F16 sticky header and footer', () => {
     expect(element.hasAttribute('data-stuck')).toBe(false);
   });
 });
+
+describe('WarDataView DATA-A02-F17 per-layout item templates', () => {
+  it('DATA-A02-F17 resolves templates[layout] then itemTemplate and passes the context', async () => {
+    const element = view();
+    const seen: unknown[] = [];
+    element.itemTemplate = () => html`<i>fallback</i>`;
+    element.templates = {
+      grid: (_item, _index, context) => {
+        seen.push(context);
+        return html`<b>grid</b>`;
+      },
+    };
+    element.data = [{ id: 1 }];
+    element.selectedKeys = [1];
+    await mount(element);
+    const text = () =>
+      element.shadowRoot!.querySelector('.items')!.textContent!.trim();
+    expect(text()).toBe('fallback');
+    element.layout = 'grid';
+    await element.updateComplete;
+    expect(text()).toBe('grid');
+    expect(seen[0]).toMatchObject({
+      layout: 'grid',
+      index: 0,
+      selected: true,
+      columns: 3,
+      density: 'standard',
+    });
+    element.templates = { grid: (() => null) as never };
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    await element.updateComplete;
+    element.templates = { grid: (() => null) as never, list: undefined };
+    await element.updateComplete;
+    expect(
+      element.shadowRoot!.querySelector('[part="empty-item"]'),
+    ).not.toBeNull();
+    void warn;
+  });
+});

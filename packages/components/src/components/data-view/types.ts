@@ -11,9 +11,19 @@ export type WarDataViewStreamMode = 'snapshot' | 'changeset';
 export type WarDataViewConcurrency = 'latest-wins' | 'queue' | 'parallel';
 export type WarDataViewInsertPosition = 'sorted' | 'start' | 'end';
 export type WarDataViewTemplate = () => WarDataViewTemplateResult;
+export interface WarDataViewTemplateContext {
+  item: WarDataViewItem;
+  index: number;
+  layout: WarDataViewLayout;
+  density: 'comfortable' | 'standard' | 'compact';
+  columns: number;
+  selected: boolean;
+  focused: boolean;
+}
 export type WarDataViewItemTemplate = (
   item: WarDataViewItem,
   index: number,
+  context: WarDataViewTemplateContext,
 ) => WarDataViewTemplateResult;
 export type WarDataViewErrorTemplate = (
   error: WarDataViewError,

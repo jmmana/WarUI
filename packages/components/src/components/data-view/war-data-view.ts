@@ -43,6 +43,7 @@ import type {
   WarDataViewLayout,
   WarDataViewBreakpointOverrides,
   WarDataViewObserver,
+  WarDataViewTemplateContext,
   WarDataViewRowColumn,
   WarDataViewSortDescriptor,
   WarDataViewPageChangeHandler,
@@ -214,6 +215,7 @@ export class WarDataView extends WarElement {
     },
     headerTemplate: { attribute: false },
     footerTemplate: { attribute: false },
+    templates: { attribute: false },
     gap: { type: String },
     rowGap: { type: String, attribute: 'row-gap' },
     columnGap: { type: String, attribute: 'column-gap' },
@@ -334,6 +336,9 @@ export class WarDataView extends WarElement {
   declare scrollContainer: 'internal' | 'page';
   declare headerTemplate?: () => WarDataViewTemplateResult;
   declare footerTemplate?: () => WarDataViewTemplateResult;
+  declare templates: Partial<
+    Record<WarDataViewLayout, WarDataViewItemTemplate>
+  >;
   declare gap: string;
   declare rowGap?: string;
   declare columnGap?: string;
@@ -467,6 +472,7 @@ export class WarDataView extends WarElement {
     this.stickyFooter = false;
     this.stickyOffset = 0;
     this.scrollContainer = 'internal';
+    this.templates = {};
     this.gap = 'md';
     this.masonryOrder = 'balanced';
     this.stripAtStart = true;
@@ -1133,6 +1139,7 @@ export class WarDataView extends WarElement {
       changes.has('cardTemplate') ||
       changes.has('rowColumns') ||
       changes.has('tableWidth') ||
+      changes.has('templates') ||
       changes.has('tableReflow') ||
       changes.has('mediaField') ||
       changes.has('forceMediaRatio') ||
@@ -2018,11 +2025,19 @@ export class WarDataView extends WarElement {
       )}`;
     if (slots.length)
       return html`${slots.map((field) => display(item[field])).join(' · ')}`;
-    const body = (
-      this.layout === 'grid' && this.cardTemplate
+    const template =
+      this.templates[this.layout] ??
+      (this.layout === 'grid' && this.cardTemplate
         ? this.cardTemplate
-        : this.itemTemplate
-    )(item, index);
+        : this.itemTemplate);
+    const body = template(item, index, this.templateContext(item, index));
+    if (body === null || body === undefined) {
+      if (dev())
+        console.warn(
+          `WarDataView: template for "${this.layout}" returned nothing`,
+        );
+      return html`<span part="empty-item"></span>`;
+    }
     return this.mediaField ? html`${this.mediaBox(item)}${body}` : body;
   }
   private rowContent(
@@ -2226,6 +2241,22 @@ export class WarDataView extends WarElement {
       console.warn(
         'WarDataView: container is shorter than sticky header plus footer',
       );
+  }
+  /** Context handed to every item template as its third argument. */
+  templateContext(
+    item: WarDataViewItem,
+    index: number,
+  ): WarDataViewTemplateContext {
+    const key = this.key(item, index);
+    return {
+      item,
+      index,
+      layout: this.layout,
+      density: this.density,
+      columns: this.gridColumns,
+      selected: this.selectedKeys.includes(key),
+      focused: this.focusedKey === key,
+    };
   }
   private recordFlip(): void {
     if (!this.flipEnabled()) return;

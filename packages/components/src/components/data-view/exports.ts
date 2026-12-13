@@ -40,6 +40,7 @@ export type {
   WarDataViewRetryHandler,
   WarDataViewPollHandler,
   WarDataViewRowColumn,
+  WarDataViewTemplateContext,
   WarDataViewBreakpointOverrides,
   WarDataViewLayout,
   WarDataViewItemClickHandler,
