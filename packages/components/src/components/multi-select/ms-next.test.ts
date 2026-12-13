@@ -918,6 +918,10 @@ describe('MULT-A26 developer experience', () => {
   });
 });
 
+function openIt(e: WarMultiSelect): void {
+  (e as unknown as { open: boolean }).open = true;
+}
+
 describe('MULT closing renderers', () => {
   it('renders sanitized html labels when a sanitizer is set', async () => {
     const el = await make((e) => {
@@ -925,7 +929,7 @@ describe('MULT closing renderers', () => {
       e.textField = 'label';
       e.renderMode = 'html';
       e.sanitizer = (h) => h;
-      e.open = true;
+      openIt(e);
     });
     const label = el.shadowRoot?.querySelector('[part=option-label]');
     expect(label?.querySelector('b')?.textContent).toBe('Bold');
@@ -938,7 +942,7 @@ describe('MULT closing renderers', () => {
       e.treeData = [
         { id: 'p', label: 'P', children: [{ id: 'c', label: 'C' }] },
       ];
-      e.open = true;
+      openIt(e);
     });
     const opts = el.shadowRoot?.querySelectorAll<HTMLElement>('[part~=option]');
     expect(opts?.[1]?.getAttribute('style')).toContain('padding-inline-start');
@@ -957,9 +961,9 @@ describe('MULT closing renderers', () => {
         label: `o${i}`,
         group: `g${i % 4}`,
       }));
-      e.groupBy = (o: { group: string }) => o.group;
+      e.groupBy = (o) => (o as { group: string }).group;
       e.virtualScroll = true;
-      e.open = true;
+      openIt(e);
     });
     await el.updateComplete;
     const count = el.shadowRoot?.querySelectorAll('[part~=option]').length ?? 0;
