@@ -336,4 +336,14 @@ export const pivotSpecsA11: Record<string, PivotSpec> = {
       state: (el: any) => String(el.hasAttribute('data-preserve-colors')),
     },
   ],
+  'PIVO-A11-F15': [
+    'Color-Independent Meaning and Contrast',
+    'Negative numbers carry a sign, conditional-format presets carry an icon and aria text, and auditContrast() lists every built-in or custom token pair under its threshold with the ratio. contrast-warning fires when a custom pair fails.',
+    {
+      props: { rows: ['region'], columns: ['category'], values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }], a11y: { ariaLabel: 'Sales pivot' } },
+      actions: { 'Audit built-ins': (el: any) => { (window as any).__a = el.auditContrast(); }, 'Audit with a bad pair': (el: any) => { (window as any).__a = el.auditContrast([{ id: 'rule:red', foreground: '#ff6666', background: '#ffffff' }]); } },
+      events: ['war-contrast-warning'],
+      state: (el: any) => JSON.stringify((window as any).__a ?? []),
+    },
+  ],
 };
