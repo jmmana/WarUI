@@ -304,4 +304,5 @@ export type {
   WarDataViewSelectionSource,
 } from './selection.js';
 import './edit.js';
+import './editform.js';
 export type { WarDataViewEditCommit, WarDataViewEditing } from './edit.js';

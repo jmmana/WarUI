@@ -7,7 +7,6 @@ type Item = Record<string, unknown>;
 export interface WarDataViewEditing {
   /** false disables every editor, including beginEdit(). Default true. */
   editable?: boolean;
-  editMode?: 'inline';
   /** Fields that can become editors; others never do. */
   editableFields?: string[];
   /** Editor type per field: text (default) or number. */

@@ -138,4 +138,71 @@ describe('WarDataView DATA-A08 editing', () => {
     await last.updateComplete;
     expect(input(last)).toBeNull();
   });
+
+  it('DATA-A08-F03 dialog is modal, traps focus, saves one commit and cancels', async () => {
+    const element = await make({
+      editMode: 'dialog',
+      formFields: ['name', 'price'],
+    });
+    const commits: any[] = [];
+    const closes: string[] = [];
+    element.addEventListener('war-edit-commit', (e) =>
+      commits.push((e as CustomEvent).detail),
+    );
+    element.addEventListener('war-editor-close', (e) =>
+      closes.push((e as CustomEvent).detail.reason),
+    );
+    expect(element.beginEdit(1)).toBe(true);
+    await element.updateComplete;
+    const dialog = element.shadowRoot!.querySelector('[role="dialog"]')!;
+    expect(dialog.getAttribute('aria-modal')).toBe('true');
+    expect(dialog.getAttribute('aria-labelledby')).toBe('war-edit-title');
+    const fields = dialog.querySelectorAll('input');
+    for (const [i, v] of ['New', '42'].entries()) {
+      fields[i]!.value = v;
+      fields[i]!.dispatchEvent(new Event('input'));
+    }
+    (dialog.querySelector('[data-save]') as HTMLElement).click();
+    expect(commits).toHaveLength(1);
+    expect(Object.keys(commits[0].changes)).toEqual(['name', 'price']);
+    expect((element.getItemByKey(1) as any).name).toBe('New');
+    expect(closes).toEqual(['save']);
+    element.beginEdit(2);
+    await element.updateComplete;
+    element
+      .shadowRoot!.querySelector('[role="dialog"]')!
+      .dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+      );
+    expect(closes).toEqual(['save', 'cancel']);
+    await element.updateComplete;
+    expect(element.shadowRoot!.querySelector('[role="dialog"]')).toBeNull();
+    expect((element.getItemByKey(2) as any).name).toBe('Item 2');
+  });
+
+  it('DATA-A08-F04 panel is a labelled region with a navigation guard and replace Back', async () => {
+    const element = await make({
+      editMode: 'panel',
+      formFields: [{ field: 'name' }, { field: 'id', readOnly: true }],
+    });
+    element.beginEdit(1);
+    await element.updateComplete;
+    const region = element.shadowRoot!.querySelector('[role="region"]')!;
+    expect(region.querySelector('h2')!.textContent).toBe('Item 1');
+    expect(region.querySelectorAll('input')[1]!.readOnly).toBe(true);
+    const guard = vi.fn((e: Event) => e.preventDefault());
+    element.addEventListener('war-editor-guard', guard);
+    const first = region.querySelector('input')!;
+    first.value = 'Draft';
+    first.dispatchEvent(new Event('input'));
+    expect(element.beginEdit(2)).toBe(false);
+    expect(guard).toHaveBeenCalledTimes(1);
+    const replace = await make({ editMode: 'replace' });
+    replace.beginEdit(1);
+    await replace.updateComplete;
+    expect(replace.hasAttribute('data-editor-replace')).toBe(true);
+    (replace.shadowRoot!.querySelector('[data-back]') as HTMLElement).click();
+    await replace.updateComplete;
+    expect(replace.hasAttribute('data-editor-replace')).toBe(false);
+  });
 });

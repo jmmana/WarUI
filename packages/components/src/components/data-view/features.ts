@@ -176,6 +176,12 @@ import type {
   editShortcut,
   renderEditor,
 } from './edit.js';
+import type {
+  closeEditorForm,
+  openEditorForm,
+  renderEditorForm,
+  saveEditorForm,
+} from './editform.js';
 import type { applyTransaction } from './perfharness.js';
 import type {
   focusIndex,
@@ -333,6 +339,10 @@ export interface WarDataViewFeatureSet {
   syncCursor?: typeof syncCursor;
   applySelection?: typeof applySelection;
   syncSelection?: typeof syncSelection;
+  closeEditorForm?: typeof closeEditorForm;
+  openEditorForm?: typeof openEditorForm;
+  renderEditorForm?: typeof renderEditorForm;
+  saveEditorForm?: typeof saveEditorForm;
   beginEdit?: typeof beginEdit;
   cancelEdit?: typeof cancelEdit;
   commitEdit?: typeof commitEdit;
