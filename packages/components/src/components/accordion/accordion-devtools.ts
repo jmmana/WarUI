@@ -1031,3 +1031,80 @@ export function checkBenchmark(
   if (result.environment.hidden) failures.push('warning: background tab, timings are unreliable');
   return failures;
 }
+
+export interface WarAccordionSelectorEntry {
+  selector: string;
+  kind: 'testid' | 'part' | 'attribute' | 'element';
+  since: string;
+  deprecated?: { since: string; replacement: string; removeIn: string };
+}
+/** Machine-readable public selector manifest (semver public API). */
+export const WAR_ACCORDION_SELECTOR_MANIFEST: readonly WarAccordionSelectorEntry[] = [
+  { selector: 'war-accordion-list', kind: 'element', since: '0.1.0' },
+  { selector: 'war-accordion-item', kind: 'element', since: '0.1.0' },
+  { selector: '[part="trigger"]', kind: 'part', since: '0.1.0' },
+  { selector: '[part="header"]', kind: 'part', since: '0.1.0' },
+  { selector: '[data-testid^="war-accordion"]', kind: 'testid', since: '0.2.0' },
+  { selector: '[data-animating]', kind: 'attribute', since: '0.2.0' },
+  { selector: '[data-instant]', kind: 'attribute', since: '0.2.0' },
+  { selector: '[data-orientation]', kind: 'attribute', since: '0.2.0' },
+  { selector: '.war-acc__btn', kind: 'part', since: '0.1.0', deprecated: { since: '0.2.0', replacement: '[part="trigger"]', removeIn: '1.0.0' } },
+  { selector: '.war-acc__head', kind: 'part', since: '0.1.0', deprecated: { since: '0.2.0', replacement: '[part="header"]', removeIn: '1.0.0' } },
+];
+
+const versionParts = (v: string): number[] => v.split('.').map(Number);
+const atLeast = (version: string, since: string): boolean => {
+  const a = versionParts(version);
+  const b = versionParts(since);
+  for (let i = 0; i < 3; i += 1) if ((a[i] ?? 0) !== (b[i] ?? 0)) return (a[i] ?? 0) > (b[i] ?? 0);
+  return true;
+};
+
+export function manifestAt(version: string): WarAccordionSelectorEntry[] {
+  return WAR_ACCORDION_SELECTOR_MANIFEST.filter((entry) => atLeast(version, entry.since));
+}
+export function diffManifests(from: string, to: string): { added: string[]; deprecated: string[] } {
+  const before = new Set(manifestAt(from).map((e) => e.selector));
+  return {
+    added: manifestAt(to).filter((e) => !before.has(e.selector)).map((e) => e.selector),
+    deprecated: manifestAt(to).filter((e) => e.deprecated && atLeast(to, e.deprecated.since) && !atLeast(from, e.deprecated.since)).map((e) => e.selector),
+  };
+}
+
+export interface WarAccordionLintFinding {
+  line: number;
+  selector: string;
+  kind: 'internal' | 'deprecated';
+  suggestion?: string;
+}
+const internalClass = /['"`]([^'"`]*\.war-acc[a-z0-9_-]*[^'"`]*)['"`]/g;
+
+/** Flags undocumented internal selectors and deprecated ones in test source (string selectors only). */
+export function lintSelectors(source: string): WarAccordionLintFinding[] {
+  const findings: WarAccordionLintFinding[] = [];
+  source.split('\n').forEach((text, index) => {
+    for (const match of text.matchAll(internalClass)) {
+      for (const cls of match[1]!.match(/\.war-acc[a-z0-9_-]*/g) ?? []) {
+        const entry = WAR_ACCORDION_SELECTOR_MANIFEST.find((e) => e.selector === cls);
+        findings.push({
+          line: index + 1,
+          selector: cls,
+          kind: entry?.deprecated ? 'deprecated' : 'internal',
+          suggestion: entry?.deprecated?.replacement ?? '[data-testid^="war-accordion"]',
+        });
+      }
+    }
+  });
+  return findings;
+}
+
+/** Rewrites deprecated selectors inside string literals only; consumer classes sharing the prefix are untouched. */
+export function codemodSelectors(source: string): string {
+  return source.replace(internalClass, (whole, inner: string) => {
+    let out = inner;
+    for (const entry of WAR_ACCORDION_SELECTOR_MANIFEST)
+      if (entry.deprecated)
+        out = out.replace(new RegExp(`${entry.selector.replace(/\./g, '\\.')}(?![a-z0-9_-])`, 'g'), entry.deprecated.replacement);
+    return whole.replace(inner, out);
+  });
+}

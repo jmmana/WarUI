@@ -232,3 +232,28 @@ it('ACCO-A12-F18 benchmark reports median and p95, checks budgets and regression
   expect(d.checkBenchmark({ ...r, render: { median: 111, p95: 111 } }, { render: { median: 100, p95: 100 }, toggle: { median: 99999, p95: 1 }, expandAll: { median: 99999, p95: 1 } }).join()).toContain('regressed');
   expect(d.checkBenchmark({ ...r, environment: { ...r.environment, hidden: true } }).join()).toContain('background tab');
 });
+
+it('ACCO-A12-F19 selector manifest versions, lint finds internal classes and the codemod rewrites only deprecated ones', async () => {
+  const d = await import('./accordion-devtools.js');
+  expect(d.manifestAt('0.1.0').length).toBeLessThan(d.manifestAt('0.2.0').length);
+  const diff = d.diffManifests('0.1.0', '0.2.0');
+  expect(diff.added).toContain('[data-animating]');
+  expect(diff.deprecated).toContain('.war-acc__btn');
+  expect(d.WAR_ACCORDION_SELECTOR_MANIFEST.every((e) => !e.deprecated || e.deprecated.removeIn.endsWith('.0.0'))).toBe(true);
+  const sample = [
+    "await page.click('.war-acc__btn');",
+    "page.locator('.war-acc__head').first();",
+    "page.locator('.war-acc-secret');",
+    "page.locator('.war-card');",
+    "page.locator(`[data-testid=\"war-accordion-item\"]`);",
+  ].join('\n');
+  const findings = d.lintSelectors(sample);
+  expect(findings.map((f) => [f.line, f.kind])).toEqual([[1, 'deprecated'], [2, 'deprecated'], [3, 'internal']]);
+  expect(findings[0]!.suggestion).toBe('[part="trigger"]');
+  const out = d.codemodSelectors(sample);
+  expect(out).toContain("click('[part=\"trigger\"]')");
+  expect(out).toContain("'[part=\"header\"]'");
+  expect(out).toContain("'.war-acc-secret'");
+  expect(out).toContain("'.war-card'");
+  expect(d.codemodSelectors(out)).toBe(out);
+});
