@@ -149,6 +149,15 @@ import {
 } from './grouping.js';
 import { WarDataListCache, type WarDataListCacheOptions } from './cache.js';
 import type {
+  WarDataListBatchSyncHandlerType,
+  WarDataListConflictResolverType,
+  WarDataListErrorType,
+  WarDataListExternalDropParserType,
+  WarDataListItemHrefType,
+  WarDataListItemStateType,
+  WarDataListSyncHandlerType,
+  WarDataListTemplateSelectorType,
+  WarDataListTransformOnTransferType,
   WarDataListAccessor,
   WarDataListCancelPolicy,
   WarDataListDiff,
@@ -219,16 +228,16 @@ import {
   serializeQuery,
   sortItems,
   validateFilterModel,
-  type FacetDefinition,
-  type QueryCollation,
-  type QueryCondition,
-  type QueryDirection,
-  type QueryFilterField,
-  type QueryFilterModel,
-  type QueryFuzzy,
-  type QueryNormalize,
-  type QuerySortEntry,
-  type QuerySortField,
+  type WarDataListFacetDefinition,
+  type WarDataListQueryCollation,
+  type WarDataListQueryCondition,
+  type WarDataListQueryDirection,
+  type WarDataListQueryFilterField,
+  type WarDataListQueryFilterModel,
+  type WarDataListQueryFuzzy,
+  type WarDataListQueryNormalize,
+  type WarDataListQuerySortEntry,
+  type WarDataListQuerySortField,
 } from './query.js';
 import {
   applyClick,
@@ -1117,7 +1126,7 @@ export class WarDataList extends WarElement {
     moved: [],
   };
   private showLoading = false;
-  declare error?: unknown;
+  declare error?: WarDataListErrorType;
   private loadError: unknown;
   private announcement = '';
   private announcementAt = -Infinity;
@@ -1153,10 +1162,7 @@ export class WarDataList extends WarElement {
     item: WarDataListItem,
     index: number,
   ) => Record<string, string>;
-  declare itemState?: (
-    item: WarDataListItem,
-    index: number,
-  ) => string | undefined;
+  declare itemState?: WarDataListItemStateType;
   declare layout: WarDataListLayoutName;
   declare defaultLayout?: WarDataListLayoutName;
   declare gridOptions: WarDataListGridOptions;
@@ -1166,10 +1172,7 @@ export class WarDataList extends WarElement {
   declare mediaLoading: WarDataListMediaLoading;
   declare mediaFallback?: WarDataListTemplateResult | string;
   declare templates?: Record<string, WarDataListTemplateDefinition>;
-  declare templateSelector?: (
-    item: WarDataListItem,
-    index: number,
-  ) => string | undefined;
+  declare templateSelector?: WarDataListTemplateSelectorType;
   declare responsiveLayout?: WarDataListResponsiveLayout;
   declare layoutToggle?: WarDataListLayoutToggle;
   declare layoutTemplates?: Record<string, WarDataListItemTemplate>;
@@ -1303,7 +1306,7 @@ export class WarDataList extends WarElement {
   declare multiDrag: boolean;
   declare dragGroup?: string;
   declare dropEffect: 'move' | 'copy';
-  declare transformOnTransfer?: (item: WarDataListItem) => WarDataListItem;
+  declare transformOnTransfer?: WarDataListTransformOnTransferType;
   declare canDrop?: (context: {
     items: unknown[];
     target: number;
@@ -1313,25 +1316,18 @@ export class WarDataList extends WarElement {
   declare rejectionMessage?: string;
   declare transferPair?: WarDataList;
   declare commitMode: 'immediate' | 'batch';
-  declare syncHandler?: (change: WarDataListSyncChange) => unknown;
-  declare batchSyncHandler?: (
-    changes: WarDataListChangeSet<WarDataListItem>,
-  ) => unknown;
+  declare syncHandler?: WarDataListSyncHandlerType;
+  declare batchSyncHandler?: WarDataListBatchSyncHandlerType;
   declare optimistic: boolean;
   declare dirtyIndicator: boolean;
   declare versionField?: string;
-  declare conflictResolver?: (
-    conflict: WarDataListConflict<WarDataListItem>,
-  ) => WarDataListItem;
+  declare conflictResolver?: WarDataListConflictResolverType;
   declare conflictTemplate?: (
     conflict: WarDataListConflict<WarDataListItem>,
     resolve: (resolution: 'keep-local' | 'keep-server' | 'merge') => void,
   ) => WarDataListTemplateResult | string;
   declare acceptExternal: boolean;
-  declare externalDropParser?: (data: {
-    types: readonly string[];
-    getData(type: string): string;
-  }) => WarDataListItem[] | null | undefined;
+  declare externalDropParser?: WarDataListExternalDropParserType;
   declare dragExportFormats?: ('json' | 'text' | 'csv')[];
   declare groupBy?: WarDataListGroupSpec | WarDataListGroupSpec[] | null;
   declare groupHeaderLabel?: (
@@ -1411,10 +1407,7 @@ export class WarDataList extends WarElement {
   declare doubleClickSelects: boolean;
   declare clickTargetFilter?: (target: EventTarget | null) => boolean;
   declare activationMode: WarDataListActivationMode;
-  declare itemHref?: (
-    item: WarDataListItem,
-    index: number,
-  ) => string | undefined;
+  declare itemHref?: WarDataListItemHrefType;
   declare activateOnEnter: boolean;
   declare longPressDelay: number;
   declare longPressEntersSelection: boolean;
@@ -1448,9 +1441,9 @@ export class WarDataList extends WarElement {
   declare multipleSwipeOpen: boolean;
   declare swipeMouse: boolean;
   declare swipeEnabled: boolean;
-  declare sortFields?: QuerySortField[];
-  declare sortModel?: QuerySortEntry[];
-  declare defaultSort?: QuerySortEntry[];
+  declare sortFields?: WarDataListQuerySortField[];
+  declare sortModel?: WarDataListQuerySortEntry[];
+  declare defaultSort?: WarDataListQuerySortEntry[];
   declare showSortSelector: boolean;
   declare sortSelectorLabel: string;
   declare allowUnsorted: boolean;
@@ -1458,7 +1451,7 @@ export class WarDataList extends WarElement {
   declare sortCycle?: ('asc' | 'desc' | 'none')[];
   declare multiSort: boolean;
   declare maxSortFields: number;
-  declare collation?: QueryCollation;
+  declare collation?: WarDataListQueryCollation;
   declare searchable: boolean;
   declare searchFields?: string[];
   declare searchTerm: string;
@@ -1466,7 +1459,7 @@ export class WarDataList extends WarElement {
   declare searchDebounceMs: number;
   declare searchMinLength: number;
   declare searchOnEnter: boolean;
-  declare searchNormalize?: QueryNormalize;
+  declare searchNormalize?: WarDataListQueryNormalize;
   declare highlightMatches: boolean;
   declare highlightFields?: string[];
   declare highlightClass: string;
@@ -1474,15 +1467,17 @@ export class WarDataList extends WarElement {
   declare renderHighlight?: (
     text: string,
   ) => WarDataListTemplateResult | string;
-  declare filterFields?: QueryFilterField[];
-  declare filterModel?: QueryFilterModel;
-  declare facets?: FacetDefinition[];
+  declare filterFields?: WarDataListQueryFilterField[];
+  declare filterModel?: WarDataListQueryFilterModel;
+  declare facets?: WarDataListFacetDefinition[];
   declare hideZeroCountFacets: boolean;
   declare showActiveFilters: boolean;
-  declare activeFilterFormatter?: (condition: QueryCondition) => string;
+  declare activeFilterFormatter?: (
+    condition: WarDataListQueryCondition,
+  ) => string;
   declare maxVisibleChips: number;
   declare filterBuilder?: { maxDepth?: number; allowNot?: boolean };
-  declare fuzzy?: QueryFuzzy;
+  declare fuzzy?: WarDataListQueryFuzzy;
   declare noResultsTemplate?:
     | WarDataListTemplateResult
     | string
@@ -3643,9 +3638,10 @@ export class WarDataList extends WarElement {
     this.applyingState = true;
     try {
       if ('sort' in state)
-        this.sortModel = state.sort as QuerySortEntry[] | undefined;
+        this.sortModel = state.sort as WarDataListQuerySortEntry[] | undefined;
       if ('filter' in state)
-        this.filterModel = state.filter as QueryFilterModel | undefined;
+        this.filterModel = state.filter as
+          WarDataListQueryFilterModel | undefined;
       if (typeof state.search === 'string') this.searchTerm = state.search;
       if (Array.isArray(state.selection))
         this.selectedKeys = [...state.selection];
@@ -3799,10 +3795,7 @@ export class WarDataList extends WarElement {
     const names =
       fields ??
       this.exportFields ??
-      Object.keys(
-        (items.find((item) => item && typeof item === 'object') ??
-          {}),
-      );
+      Object.keys(items.find((item) => item && typeof item === 'object') ?? {});
     return names.map((field) => ({ field }));
   }
   private exportSource(scope: 'all' | 'visible' | 'selected'): unknown[] {
@@ -6994,7 +6987,7 @@ export class WarDataList extends WarElement {
       Object.values(this.facetSelection).some((v) => v.length > 0)
     );
   }
-  private facetModel(): QueryCondition[] {
+  private facetModel(): WarDataListQueryCondition[] {
     return Object.entries(this.facetSelection)
       .filter(([, values]) => values.length)
       .map(([field, values]) => ({ field, operator: 'in', value: values }));
@@ -7038,8 +7031,8 @@ export class WarDataList extends WarElement {
     return result;
   }
   getQuery(): {
-    sort: QuerySortEntry[];
-    filter?: QueryFilterModel;
+    sort: WarDataListQuerySortEntry[];
+    filter?: WarDataListQueryFilterModel;
     search: string;
     facets: Record<string, unknown[]>;
   } {
@@ -7079,7 +7072,7 @@ export class WarDataList extends WarElement {
     else this.forceAll = true;
   }
   // sorting
-  setSort(model: QuerySortEntry[], source = 'api'): void {
+  setSort(model: WarDataListQuerySortEntry[], source = 'api'): void {
     const limited = this.multiSort
       ? model.slice(0, this.maxSortFields || undefined)
       : model.slice(0, 1);
@@ -7107,7 +7100,10 @@ export class WarDataList extends WarElement {
       'user',
     );
   }
-  addSortField(field: string, direction: QueryDirection = 'asc'): void {
+  addSortField(
+    field: string,
+    direction: WarDataListQueryDirection = 'asc',
+  ): void {
     if (!this.multiSort) return this.setSort([{ field, direction }]);
     const rest = (this.sortModel ?? []).filter(
       (entry) => entry.field !== field,
@@ -7188,7 +7184,10 @@ export class WarDataList extends WarElement {
     return html`${parts}`;
   }
   // filters
-  setFilter(model: QueryFilterModel | undefined, source = 'api'): void {
+  setFilter(
+    model: WarDataListQueryFilterModel | undefined,
+    source = 'api',
+  ): void {
     this.filterModel = model;
     this.event('filterChange', { filter: model, source });
     this.queryChanged(source, ['filter']);
@@ -7205,7 +7204,7 @@ export class WarDataList extends WarElement {
     this.queryChanged('api', ['filter', 'facets']);
   }
   validateFilterModel(
-    model: QueryFilterModel = this.filterModel ?? [],
+    model: WarDataListQueryFilterModel = this.filterModel ?? [],
   ): string[] {
     return validateFilterModel(model, {
       maxDepth: this.filterBuilder?.maxDepth,
@@ -7399,7 +7398,7 @@ export class WarDataList extends WarElement {
   setServerError(error: unknown, requestId?: number): void {
     if (requestId !== undefined && requestId < this.queryRequestId) return;
     this.loading = false;
-    this.error = error;
+    this.error = error as WarDataListErrorType;
     this.serverError = error;
   }
   retryQuery(): void {

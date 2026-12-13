@@ -1,3 +1,5 @@
+import type { WarDataListChangeSet, WarDataListConflict } from './editing.js';
+import type { WarDataListSyncChange } from './war-data-list.js';
 import type { WarDataListFormatters } from './i18n.js';
 import type { TemplateResult } from 'lit';
 
@@ -312,3 +314,34 @@ export type {
   WarDataListPerfMode,
   WarDataListDeltaOp,
 } from './perf.js';
+
+export type WarDataListBatchSyncHandlerType = (
+  changes: WarDataListChangeSet<WarDataListItem>,
+) => unknown;
+export type WarDataListConflictResolverType = (
+  conflict: WarDataListConflict<WarDataListItem>,
+) => WarDataListItem;
+export type WarDataListErrorType =
+  Error | string | Record<string, unknown> | null;
+export type WarDataListExternalDropParserType = (data: {
+  types: readonly string[];
+  getData(type: string): string;
+}) => WarDataListItem[] | null | undefined;
+export type WarDataListItemHrefType = (
+  item: WarDataListItem,
+  index: number,
+) => string | undefined;
+export type WarDataListItemStateType = (
+  item: WarDataListItem,
+  index: number,
+) => string | undefined;
+export type WarDataListSyncHandlerType = (
+  change: WarDataListSyncChange,
+) => unknown;
+export type WarDataListTemplateSelectorType = (
+  item: WarDataListItem,
+  index: number,
+) => string | undefined;
+export type WarDataListTransformOnTransferType = (
+  item: WarDataListItem,
+) => WarDataListItem;

@@ -13,14 +13,15 @@ import type {
   WarDataListAccessor,
   WarDataListActivationMode,
   WarDataListAriaRole,
+  WarDataListBatchSyncHandlerType,
   WarDataListBeforeSelectionChange,
   WarDataListCacheOptions,
   WarDataListCancelPolicy,
   WarDataListCatalog,
-  WarDataListChangeSet,
   WarDataListClientFilter,
   WarDataListClientSort,
   WarDataListConflict,
+  WarDataListConflictResolverType,
   WarDataListContextMenuSelects,
   WarDataListDensity,
   WarDataListDiffStrategy,
@@ -30,13 +31,18 @@ import type {
   WarDataListEmptyTemplate,
   WarDataListErrorPlacement,
   WarDataListErrorTemplate,
+  WarDataListErrorType,
+  WarDataListExternalDropParserType,
+  WarDataListFacetDefinition,
   WarDataListGridOptions,
   WarDataListGroup,
   WarDataListGroupHeaderContext,
   WarDataListGroupSpec,
   WarDataListHeaderTemplate,
   WarDataListItem,
+  WarDataListItemHrefType,
   WarDataListItemSlots,
+  WarDataListItemStateType,
   WarDataListItemTemplate,
   WarDataListKey,
   WarDataListLayoutName,
@@ -53,6 +59,14 @@ import type {
   WarDataListPreserveState,
   WarDataListProvider,
   WarDataListPruneMissing,
+  WarDataListQueryCollation,
+  WarDataListQueryCondition,
+  WarDataListQueryFilterField,
+  WarDataListQueryFilterModel,
+  WarDataListQueryFuzzy,
+  WarDataListQueryNormalize,
+  WarDataListQuerySortEntry,
+  WarDataListQuerySortField,
   WarDataListResponsiveLayout,
   WarDataListRetryPolicy,
   WarDataListScrollAnchor,
@@ -67,17 +81,19 @@ import type {
   WarDataListState,
   WarDataListStateSlice,
   WarDataListStateStorage,
-  WarDataListSyncChange,
+  WarDataListSyncHandlerType,
   WarDataListTemplateDefinition,
   WarDataListTemplateResult,
+  WarDataListTemplateSelectorType,
   WarDataListThemeName,
   WarDataListTrackingMode,
+  WarDataListTransformOnTransferType,
   WarDataListTransitions,
   WarDataListValidators,
 } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
-  error?: unknown | undefined;
+  error?: WarDataListErrorType | undefined;
   headerTemplate?: WarDataListHeaderTemplate | undefined;
   footerTemplate?: WarDataListHeaderTemplate | undefined;
   stickyHeader?: boolean;
@@ -106,10 +122,7 @@ type NativeElement = HTMLElement & {
     item: WarDataListItem,
     index: number,
   ) => Record<string, string> | undefined;
-  itemState?: (
-    item: WarDataListItem,
-    index: number,
-  ) => string | undefined | undefined;
+  itemState?: WarDataListItemStateType | undefined;
   layout?: WarDataListLayoutName;
   defaultLayout?: WarDataListLayoutName | undefined;
   gridOptions?: WarDataListGridOptions;
@@ -119,10 +132,7 @@ type NativeElement = HTMLElement & {
   mediaLoading?: WarDataListMediaLoading;
   mediaFallback?: WarDataListTemplateResult | string | undefined;
   templates?: Record<string, WarDataListTemplateDefinition> | undefined;
-  templateSelector?: (
-    item: WarDataListItem,
-    index: number,
-  ) => string | undefined | undefined;
+  templateSelector?: WarDataListTemplateSelectorType | undefined;
   responsiveLayout?: WarDataListResponsiveLayout | undefined;
   layoutToggle?: WarDataListLayoutToggle | undefined;
   layoutTemplates?: Record<string, WarDataListItemTemplate> | undefined;
@@ -267,7 +277,7 @@ type NativeElement = HTMLElement & {
   multiDrag?: boolean;
   dragGroup?: string | undefined;
   dropEffect?: 'move' | 'copy';
-  transformOnTransfer?: (item: WarDataListItem) => WarDataListItem | undefined;
+  transformOnTransfer?: WarDataListTransformOnTransferType | undefined;
   canDrop?: (context: {
     items: unknown[];
     target: number;
@@ -277,25 +287,18 @@ type NativeElement = HTMLElement & {
   rejectionMessage?: string | undefined;
   transferPair?: WarDataList | undefined;
   commitMode?: 'immediate' | 'batch';
-  syncHandler?: (change: WarDataListSyncChange) => unknown | undefined;
-  batchSyncHandler?: (
-    changes: WarDataListChangeSet<WarDataListItem>,
-  ) => unknown | undefined;
+  syncHandler?: WarDataListSyncHandlerType | undefined;
+  batchSyncHandler?: WarDataListBatchSyncHandlerType | undefined;
   optimistic?: boolean;
   dirtyIndicator?: boolean;
   versionField?: string | undefined;
-  conflictResolver?: (
-    conflict: WarDataListConflict<WarDataListItem>,
-  ) => WarDataListItem | undefined;
+  conflictResolver?: WarDataListConflictResolverType | undefined;
   conflictTemplate?: (
     conflict: WarDataListConflict<WarDataListItem>,
     resolve: (resolution: 'keep-local' | 'keep-server' | 'merge') => void,
   ) => WarDataListTemplateResult | string | undefined;
   acceptExternal?: boolean;
-  externalDropParser?: (data: {
-    types: readonly string[];
-    getData(type: string): string;
-  }) => WarDataListItem[] | null | undefined | undefined;
+  externalDropParser?: WarDataListExternalDropParserType | undefined;
   dragExportFormats?: ('json' | 'text' | 'csv')[] | undefined;
   groupBy?: WarDataListGroupSpec | WarDataListGroupSpec[] | null | undefined;
   groupHeaderLabel?: (
@@ -379,10 +382,7 @@ type NativeElement = HTMLElement & {
   doubleClickSelects?: boolean;
   clickTargetFilter?: (target: EventTarget | null) => boolean | undefined;
   activationMode?: WarDataListActivationMode;
-  itemHref?: (
-    item: WarDataListItem,
-    index: number,
-  ) => string | undefined | undefined;
+  itemHref?: WarDataListItemHrefType | undefined;
   activateOnEnter?: boolean;
   longPressDelay?: number;
   longPressEntersSelection?: boolean;
@@ -416,9 +416,9 @@ type NativeElement = HTMLElement & {
   multipleSwipeOpen?: boolean;
   swipeMouse?: boolean;
   swipeEnabled?: boolean;
-  sortFields?: QuerySortField[] | undefined;
-  sortModel?: QuerySortEntry[] | undefined;
-  defaultSort?: QuerySortEntry[] | undefined;
+  sortFields?: WarDataListQuerySortField[] | undefined;
+  sortModel?: WarDataListQuerySortEntry[] | undefined;
+  defaultSort?: WarDataListQuerySortEntry[] | undefined;
   showSortSelector?: boolean;
   sortSelectorLabel?: string;
   allowUnsorted?: boolean;
@@ -426,7 +426,7 @@ type NativeElement = HTMLElement & {
   sortCycle?: ('asc' | 'desc' | 'none')[] | undefined;
   multiSort?: boolean;
   maxSortFields?: number;
-  collation?: QueryCollation | undefined;
+  collation?: WarDataListQueryCollation | undefined;
   searchable?: boolean;
   searchFields?: string[] | undefined;
   searchTerm?: string;
@@ -434,7 +434,7 @@ type NativeElement = HTMLElement & {
   searchDebounceMs?: number;
   searchMinLength?: number;
   searchOnEnter?: boolean;
-  searchNormalize?: QueryNormalize | undefined;
+  searchNormalize?: WarDataListQueryNormalize | undefined;
   highlightMatches?: boolean;
   highlightFields?: string[] | undefined;
   highlightClass?: string;
@@ -442,15 +442,17 @@ type NativeElement = HTMLElement & {
   renderHighlight?: (
     text: string,
   ) => WarDataListTemplateResult | string | undefined;
-  filterFields?: QueryFilterField[] | undefined;
-  filterModel?: QueryFilterModel | undefined;
-  facets?: FacetDefinition[] | undefined;
+  filterFields?: WarDataListQueryFilterField[] | undefined;
+  filterModel?: WarDataListQueryFilterModel | undefined;
+  facets?: WarDataListFacetDefinition[] | undefined;
   hideZeroCountFacets?: boolean;
   showActiveFilters?: boolean;
-  activeFilterFormatter?: (condition: QueryCondition) => string | undefined;
+  activeFilterFormatter?: (
+    condition: WarDataListQueryCondition,
+  ) => string | undefined;
   maxVisibleChips?: number;
   filterBuilder?: { maxDepth?: number; allowNot?: boolean } | undefined;
-  fuzzy?: QueryFuzzy | undefined;
+  fuzzy?: WarDataListQueryFuzzy | undefined;
   noResultsTemplate?:
     | WarDataListTemplateResult
     | string
@@ -560,7 +562,7 @@ type NativeElement = HTMLElement & {
   template: ` <war-data-list #control> </war-data-list> `,
 })
 export class WarDataList {
-  readonly error = input<unknown | undefined>();
+  readonly error = input<WarDataListErrorType | undefined>();
   readonly headerTemplate = input<WarDataListHeaderTemplate | undefined>();
   readonly footerTemplate = input<WarDataListHeaderTemplate | undefined>();
   readonly stickyHeader = input<boolean>();
@@ -597,10 +599,7 @@ export class WarDataList {
         index: number,
       ) => Record<string, string> | undefined
     >();
-  readonly itemState =
-    input<
-      (item: WarDataListItem, index: number) => string | undefined | undefined
-    >();
+  readonly itemState = input<WarDataListItemStateType | undefined>();
   readonly layout = input<WarDataListLayoutName>();
   readonly defaultLayout = input<WarDataListLayoutName | undefined>();
   readonly gridOptions = input<WarDataListGridOptions>();
@@ -614,10 +613,9 @@ export class WarDataList {
   readonly templates = input<
     Record<string, WarDataListTemplateDefinition> | undefined
   >();
-  readonly templateSelector =
-    input<
-      (item: WarDataListItem, index: number) => string | undefined | undefined
-    >();
+  readonly templateSelector = input<
+    WarDataListTemplateSelectorType | undefined
+  >();
   readonly responsiveLayout = input<WarDataListResponsiveLayout | undefined>();
   readonly layoutToggle = input<WarDataListLayoutToggle | undefined>();
   readonly layoutTemplates = input<
@@ -788,8 +786,9 @@ export class WarDataList {
   readonly multiDrag = input<boolean>();
   readonly dragGroup = input<string | undefined>();
   readonly dropEffect = input<'move' | 'copy'>();
-  readonly transformOnTransfer =
-    input<(item: WarDataListItem) => WarDataListItem | undefined>();
+  readonly transformOnTransfer = input<
+    WarDataListTransformOnTransferType | undefined
+  >();
   readonly canDrop =
     input<
       (context: {
@@ -802,21 +801,16 @@ export class WarDataList {
   readonly rejectionMessage = input<string | undefined>();
   readonly transferPair = input<WarDataList | undefined>();
   readonly commitMode = input<'immediate' | 'batch'>();
-  readonly syncHandler =
-    input<(change: WarDataListSyncChange) => unknown | undefined>();
-  readonly batchSyncHandler =
-    input<
-      (changes: WarDataListChangeSet<WarDataListItem>) => unknown | undefined
-    >();
+  readonly syncHandler = input<WarDataListSyncHandlerType | undefined>();
+  readonly batchSyncHandler = input<
+    WarDataListBatchSyncHandlerType | undefined
+  >();
   readonly optimistic = input<boolean>();
   readonly dirtyIndicator = input<boolean>();
   readonly versionField = input<string | undefined>();
-  readonly conflictResolver =
-    input<
-      (
-        conflict: WarDataListConflict<WarDataListItem>,
-      ) => WarDataListItem | undefined
-    >();
+  readonly conflictResolver = input<
+    WarDataListConflictResolverType | undefined
+  >();
   readonly conflictTemplate =
     input<
       (
@@ -825,13 +819,9 @@ export class WarDataList {
       ) => WarDataListTemplateResult | string | undefined
     >();
   readonly acceptExternal = input<boolean>();
-  readonly externalDropParser =
-    input<
-      (data: {
-        types: readonly string[];
-        getData(type: string): string;
-      }) => WarDataListItem[] | null | undefined | undefined
-    >();
+  readonly externalDropParser = input<
+    WarDataListExternalDropParserType | undefined
+  >();
   readonly dragExportFormats = input<('json' | 'text' | 'csv')[] | undefined>();
   readonly groupBy = input<
     WarDataListGroupSpec | WarDataListGroupSpec[] | null | undefined
@@ -942,10 +932,7 @@ export class WarDataList {
   readonly clickTargetFilter =
     input<(target: EventTarget | null) => boolean | undefined>();
   readonly activationMode = input<WarDataListActivationMode>();
-  readonly itemHref =
-    input<
-      (item: WarDataListItem, index: number) => string | undefined | undefined
-    >();
+  readonly itemHref = input<WarDataListItemHrefType | undefined>();
   readonly activateOnEnter = input<boolean>();
   readonly longPressDelay = input<number>();
   readonly longPressEntersSelection = input<boolean>();
@@ -992,9 +979,9 @@ export class WarDataList {
   readonly multipleSwipeOpen = input<boolean>();
   readonly swipeMouse = input<boolean>();
   readonly swipeEnabled = input<boolean>();
-  readonly sortFields = input<QuerySortField[] | undefined>();
-  readonly sortModel = input<QuerySortEntry[] | undefined>();
-  readonly defaultSort = input<QuerySortEntry[] | undefined>();
+  readonly sortFields = input<WarDataListQuerySortField[] | undefined>();
+  readonly sortModel = input<WarDataListQuerySortEntry[] | undefined>();
+  readonly defaultSort = input<WarDataListQuerySortEntry[] | undefined>();
   readonly showSortSelector = input<boolean>();
   readonly sortSelectorLabel = input<string>();
   readonly allowUnsorted = input<boolean>();
@@ -1002,7 +989,7 @@ export class WarDataList {
   readonly sortCycle = input<('asc' | 'desc' | 'none')[] | undefined>();
   readonly multiSort = input<boolean>();
   readonly maxSortFields = input<number>();
-  readonly collation = input<QueryCollation | undefined>();
+  readonly collation = input<WarDataListQueryCollation | undefined>();
   readonly searchable = input<boolean>();
   readonly searchFields = input<string[] | undefined>();
   readonly searchTerm = input<string>();
@@ -1010,25 +997,25 @@ export class WarDataList {
   readonly searchDebounceMs = input<number>();
   readonly searchMinLength = input<number>();
   readonly searchOnEnter = input<boolean>();
-  readonly searchNormalize = input<QueryNormalize | undefined>();
+  readonly searchNormalize = input<WarDataListQueryNormalize | undefined>();
   readonly highlightMatches = input<boolean>();
   readonly highlightFields = input<string[] | undefined>();
   readonly highlightClass = input<string>();
   readonly highlightTag = input<string>();
   readonly renderHighlight =
     input<(text: string) => WarDataListTemplateResult | string | undefined>();
-  readonly filterFields = input<QueryFilterField[] | undefined>();
-  readonly filterModel = input<QueryFilterModel | undefined>();
-  readonly facets = input<FacetDefinition[] | undefined>();
+  readonly filterFields = input<WarDataListQueryFilterField[] | undefined>();
+  readonly filterModel = input<WarDataListQueryFilterModel | undefined>();
+  readonly facets = input<WarDataListFacetDefinition[] | undefined>();
   readonly hideZeroCountFacets = input<boolean>();
   readonly showActiveFilters = input<boolean>();
   readonly activeFilterFormatter =
-    input<(condition: QueryCondition) => string | undefined>();
+    input<(condition: WarDataListQueryCondition) => string | undefined>();
   readonly maxVisibleChips = input<number>();
   readonly filterBuilder = input<
     { maxDepth?: number; allowNot?: boolean } | undefined
   >();
-  readonly fuzzy = input<QueryFuzzy | undefined>();
+  readonly fuzzy = input<WarDataListQueryFuzzy | undefined>();
   readonly noResultsTemplate = input<
     | WarDataListTemplateResult
     | string

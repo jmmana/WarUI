@@ -1,54 +1,55 @@
 import { toText } from './text.js';
-export type QueryDirection = 'asc' | 'desc';
-export interface QueryCollation {
+export type WarDataListQueryDirection = 'asc' | 'desc';
+export interface WarDataListQueryCollation {
   locale?: string;
   numeric?: boolean;
   sensitivity?: 'base' | 'accent' | 'case' | 'variant';
   caseFirst?: 'upper' | 'lower' | 'false';
 }
-export interface QuerySortField {
+export interface WarDataListQuerySortField {
   field: string;
   label?: string;
   comparator?: (a: unknown, b: unknown) => number;
   valueGetter?: (item: unknown) => unknown;
   nullsPosition?: 'first' | 'last';
-  collation?: QueryCollation;
+  collation?: WarDataListQueryCollation;
 }
-export interface QuerySortEntry {
+export interface WarDataListQuerySortEntry {
   field: string;
-  direction: QueryDirection;
+  direction: WarDataListQueryDirection;
 }
-export interface QueryFilterField {
+export interface WarDataListQueryFilterField {
   field: string;
   label?: string;
   type?: string;
   operators?: string[];
   valueGetter?: (item: unknown) => unknown;
 }
-export interface QueryCondition {
+export interface WarDataListQueryCondition {
   field: string;
   operator: string;
   value?: unknown;
 }
-export interface QueryGroup {
+export interface WarDataListQueryGroup {
   logic: 'and' | 'or';
   not?: boolean;
-  children: (QueryCondition | QueryGroup)[];
+  children: (WarDataListQueryCondition | WarDataListQueryGroup)[];
 }
-export type QueryFilterModel = QueryCondition[] | QueryGroup;
-export interface QueryNormalize {
+export type WarDataListQueryFilterModel =
+  WarDataListQueryCondition[] | WarDataListQueryGroup;
+export interface WarDataListQueryNormalize {
   caseInsensitive?: boolean;
   ignoreDiacritics?: boolean;
   locale?: string;
   custom?: (text: string) => string;
 }
-export interface QueryFuzzy {
+export interface WarDataListQueryFuzzy {
   threshold?: number;
   maxDistance?: number;
   fieldWeights?: Record<string, number>;
   rankResults?: boolean;
 }
-export interface QueryOperator {
+export interface WarDataListQueryOperator {
   label?: string;
   serverKey?: string;
   editor?: string;
@@ -67,7 +68,7 @@ export const getField = (item: unknown, field: string): unknown => {
 const isNil = (value: unknown) =>
   value === null || value === undefined || value === '';
 
-export function makeCollator(c: QueryCollation = {}): Intl.Collator {
+export function makeCollator(c: WarDataListQueryCollation = {}): Intl.Collator {
   return new Intl.Collator(c.locale, {
     numeric: c.numeric,
     sensitivity: c.sensitivity,
@@ -77,13 +78,13 @@ export function makeCollator(c: QueryCollation = {}): Intl.Collator {
 /** Sorts a copy of the items by an ordered, multi-field sort model. */
 export function sortItems<T>(
   items: T[],
-  model: QuerySortEntry[],
-  fields: QuerySortField[] = [],
-  collation?: QueryCollation,
+  model: WarDataListQuerySortEntry[],
+  fields: WarDataListQuerySortField[] = [],
+  collation?: WarDataListQueryCollation,
 ): T[] {
   if (!model.length) return items;
   const collators = new Map<string, Intl.Collator>();
-  const collatorFor = (field?: QuerySortField) => {
+  const collatorFor = (field?: WarDataListQuerySortField) => {
     const config = field?.collation ?? collation ?? {};
     const id = JSON.stringify(config);
     let found = collators.get(id);
@@ -124,7 +125,7 @@ export function sortItems<T>(
 
 export function normalizeText(
   text: string,
-  options: QueryNormalize = {},
+  options: WarDataListQueryNormalize = {},
 ): string {
   let result = text;
   if (options.custom) result = options.custom(result);
@@ -142,7 +143,7 @@ export function normalizeText(
 export function highlightRanges(
   text: string,
   term: string,
-  options: QueryNormalize = {},
+  options: WarDataListQueryNormalize = {},
 ): [number, number][] {
   if (!term) return [];
   const haystack = normalizeText(text, options);
@@ -199,8 +200,8 @@ export function searchItems<T>(
   items: T[],
   term: string,
   fields: string[],
-  normalize: QueryNormalize = {},
-  fuzzy?: QueryFuzzy,
+  normalize: WarDataListQueryNormalize = {},
+  fuzzy?: WarDataListQueryFuzzy,
 ): T[] {
   if (!term.trim()) return items;
   const needle = normalizeText(term, normalize);
@@ -234,9 +235,9 @@ export function matchScore(distance: number, limit: number): number {
     : Math.max(0, 1 - distance / (limit + 1));
 }
 
-const operators = new Map<string, QueryOperator>();
+const operators = new Map<string, WarDataListQueryOperator>();
 const asNumber = (v: unknown) => (v instanceof Date ? v.getTime() : Number(v));
-const builtin: Record<string, QueryOperator> = {
+const builtin: Record<string, WarDataListQueryOperator> = {
   contains: {
     label: 'contains',
     predicate: (v, o) =>
@@ -282,31 +283,34 @@ const builtin: Record<string, QueryOperator> = {
 };
 export function registerFilterOperator(
   name: string,
-  operator: QueryOperator,
+  operator: WarDataListQueryOperator,
 ): void {
   operators.set(name, operator);
 }
 export function unregisterFilterOperator(name: string): void {
   operators.delete(name);
 }
-export function getFilterOperator(name: string): QueryOperator | undefined {
+export function getFilterOperator(
+  name: string,
+): WarDataListQueryOperator | undefined {
   return operators.get(name) ?? builtin[name];
 }
 export function listFilterOperators(): string[] {
   return [...Object.keys(builtin), ...operators.keys()];
 }
-const isGroup = (node: QueryCondition | QueryGroup): node is QueryGroup =>
-  'children' in node;
+const isGroup = (
+  node: WarDataListQueryCondition | WarDataListQueryGroup,
+): node is WarDataListQueryGroup => 'children' in node;
 export function evaluateFilter(
   item: unknown,
-  model: QueryFilterModel | undefined,
-  fields: QueryFilterField[] = [],
+  model: WarDataListQueryFilterModel | undefined,
+  fields: WarDataListQueryFilterField[] = [],
 ): boolean {
   if (!model) return true;
-  const node: QueryGroup = Array.isArray(model)
+  const node: WarDataListQueryGroup = Array.isArray(model)
     ? { logic: 'and', children: model }
     : model;
-  const run = (group: QueryGroup): boolean => {
+  const run = (group: WarDataListQueryGroup): boolean => {
     if (!group.children.length) return true;
     const results = group.children.map((child) => {
       if (isGroup(child)) return run(child);
@@ -326,8 +330,8 @@ export function evaluateFilter(
 }
 export function filterItems<T>(
   items: T[],
-  model: QueryFilterModel | undefined,
-  fields: QueryFilterField[] = [],
+  model: WarDataListQueryFilterModel | undefined,
+  fields: WarDataListQueryFilterField[] = [],
 ): T[] {
   return model && (Array.isArray(model) ? model.length : model.children.length)
     ? items.filter((item) => evaluateFilter(item, model, fields))
@@ -335,15 +339,18 @@ export function filterItems<T>(
 }
 /** Returns problems with a filter model; an empty list means valid. */
 export function validateFilterModel(
-  model: QueryFilterModel,
+  model: WarDataListQueryFilterModel,
   options: {
     maxDepth?: number;
     allowNot?: boolean;
-    fields?: QueryFilterField[];
+    fields?: WarDataListQueryFilterField[];
   } = {},
 ): string[] {
   const problems: string[] = [];
-  const walk = (node: QueryCondition | QueryGroup, depth: number) => {
+  const walk = (
+    node: WarDataListQueryCondition | WarDataListQueryGroup,
+    depth: number,
+  ) => {
     if (isGroup(node)) {
       if (options.maxDepth !== undefined && depth > options.maxDepth)
         problems.push(`Group nesting exceeds ${options.maxDepth}`);
@@ -362,7 +369,7 @@ export function validateFilterModel(
   walk(Array.isArray(model) ? { logic: 'and', children: model } : model, 1);
   return problems;
 }
-export interface FacetDefinition {
+export interface WarDataListFacetDefinition {
   field: string;
   maxVisible?: number;
   sortBy?: 'count' | 'label';
@@ -371,7 +378,7 @@ export interface FacetDefinition {
 /** Counts per facet value, ignoring the facet's own selection. */
 export function facetCounts<T>(
   items: T[],
-  facets: FacetDefinition[],
+  facets: WarDataListFacetDefinition[],
   selected: Record<string, unknown[]>,
 ): Record<string, { value: unknown; count: number }[]> {
   const result: Record<string, { value: unknown; count: number }[]> = {};
@@ -404,14 +411,14 @@ export function facetCounts<T>(
   }
   return result;
 }
-export interface QueryState {
-  sort: QuerySortEntry[];
-  filter?: QueryFilterModel;
+export interface WarDataListQueryState {
+  sort: WarDataListQuerySortEntry[];
+  filter?: WarDataListQueryFilterModel;
   search: string;
   facets: Record<string, unknown[]>;
 }
 export function serializeQuery(
-  state: Partial<QueryState>,
+  state: Partial<WarDataListQueryState>,
   prefix = '',
 ): string {
   const params = new URLSearchParams();
@@ -437,9 +444,9 @@ export function serializeQuery(
 export function deserializeQuery(
   text: string,
   prefix = '',
-): Partial<QueryState> {
+): Partial<WarDataListQueryState> {
   const params = new URLSearchParams(text.replace(/^[?#]/, ''));
-  const out: Partial<QueryState> = {};
+  const out: Partial<WarDataListQueryState> = {};
   const sort = params.get(`${prefix}sort`);
   if (sort)
     out.sort = sort

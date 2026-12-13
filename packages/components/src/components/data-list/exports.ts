@@ -102,20 +102,23 @@ export {
   deserializeQuery,
 } from './query.js';
 export type {
-  QueryCollation,
-  QueryCondition,
-  QueryFilterField,
-  QueryFilterModel,
-  QueryGroup,
-  QueryNormalize,
-  QueryFuzzy,
-  QueryOperator,
-  QuerySortEntry,
-  QuerySortField,
-  FacetDefinition,
+  WarDataListQueryCollation,
+  WarDataListQueryCondition,
+  WarDataListQueryFilterField,
+  WarDataListQueryFilterModel,
+  WarDataListQueryGroup,
+  WarDataListQueryNormalize,
+  WarDataListQueryFuzzy,
+  WarDataListQueryOperator,
+  WarDataListQuerySortEntry,
+  WarDataListQuerySortField,
+  WarDataListFacetDefinition,
 } from './query.js';
 export { applyClick, rangeBetween, triState } from './selection.js';
-export type { QueryDirection, QueryState } from './query.js';
+export type {
+  WarDataListQueryDirection,
+  WarDataListQueryState,
+} from './query.js';
 export type {
   WarDataListGroup,
   WarDataListGroupFn,
@@ -206,6 +209,15 @@ export type {
   WarDataListSelectionMode,
   WarDataListSelectionProposal,
   WarDataListSelectionSource,
+  WarDataListBatchSyncHandlerType,
+  WarDataListConflictResolverType,
+  WarDataListErrorType,
+  WarDataListExternalDropParserType,
+  WarDataListItemHrefType,
+  WarDataListItemStateType,
+  WarDataListSyncHandlerType,
+  WarDataListTemplateSelectorType,
+  WarDataListTransformOnTransferType,
 } from './types.js';
 export type {
   WarDataListEditContext,

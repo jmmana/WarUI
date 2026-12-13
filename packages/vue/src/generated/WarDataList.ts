@@ -5,14 +5,15 @@ import type {
   WarDataListAccessor,
   WarDataListActivationMode,
   WarDataListAriaRole,
+  WarDataListBatchSyncHandlerType,
   WarDataListBeforeSelectionChange,
   WarDataListCacheOptions,
   WarDataListCancelPolicy,
   WarDataListCatalog,
-  WarDataListChangeSet,
   WarDataListClientFilter,
   WarDataListClientSort,
   WarDataListConflict,
+  WarDataListConflictResolverType,
   WarDataListContextMenuSelects,
   WarDataListDensity,
   WarDataListDiffStrategy,
@@ -22,13 +23,18 @@ import type {
   WarDataListEmptyTemplate,
   WarDataListErrorPlacement,
   WarDataListErrorTemplate,
+  WarDataListErrorType,
+  WarDataListExternalDropParserType,
+  WarDataListFacetDefinition,
   WarDataListGridOptions,
   WarDataListGroup,
   WarDataListGroupHeaderContext,
   WarDataListGroupSpec,
   WarDataListHeaderTemplate,
   WarDataListItem,
+  WarDataListItemHrefType,
   WarDataListItemSlots,
+  WarDataListItemStateType,
   WarDataListItemTemplate,
   WarDataListKey,
   WarDataListLayoutName,
@@ -45,6 +51,14 @@ import type {
   WarDataListPreserveState,
   WarDataListProvider,
   WarDataListPruneMissing,
+  WarDataListQueryCollation,
+  WarDataListQueryCondition,
+  WarDataListQueryFilterField,
+  WarDataListQueryFilterModel,
+  WarDataListQueryFuzzy,
+  WarDataListQueryNormalize,
+  WarDataListQuerySortEntry,
+  WarDataListQuerySortField,
   WarDataListResponsiveLayout,
   WarDataListRetryPolicy,
   WarDataListScrollAnchor,
@@ -59,11 +73,13 @@ import type {
   WarDataListState,
   WarDataListStateSlice,
   WarDataListStateStorage,
-  WarDataListSyncChange,
+  WarDataListSyncHandlerType,
   WarDataListTemplateDefinition,
   WarDataListTemplateResult,
+  WarDataListTemplateSelectorType,
   WarDataListThemeName,
   WarDataListTrackingMode,
+  WarDataListTransformOnTransferType,
   WarDataListTransitions,
   WarDataListValidators,
 } from '@warlockcode/warui';
@@ -76,7 +92,7 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
-  error?: unknown | undefined;
+  error?: WarDataListErrorType | undefined;
   headerTemplate?: WarDataListHeaderTemplate | undefined;
   footerTemplate?: WarDataListHeaderTemplate | undefined;
   stickyHeader?: boolean;
@@ -105,10 +121,7 @@ type NativeElement = HTMLElement & {
     item: WarDataListItem,
     index: number,
   ) => Record<string, string> | undefined;
-  itemState?: (
-    item: WarDataListItem,
-    index: number,
-  ) => string | undefined | undefined;
+  itemState?: WarDataListItemStateType | undefined;
   layout?: WarDataListLayoutName;
   defaultLayout?: WarDataListLayoutName | undefined;
   gridOptions?: WarDataListGridOptions;
@@ -118,10 +131,7 @@ type NativeElement = HTMLElement & {
   mediaLoading?: WarDataListMediaLoading;
   mediaFallback?: WarDataListTemplateResult | string | undefined;
   templates?: Record<string, WarDataListTemplateDefinition> | undefined;
-  templateSelector?: (
-    item: WarDataListItem,
-    index: number,
-  ) => string | undefined | undefined;
+  templateSelector?: WarDataListTemplateSelectorType | undefined;
   responsiveLayout?: WarDataListResponsiveLayout | undefined;
   layoutToggle?: WarDataListLayoutToggle | undefined;
   layoutTemplates?: Record<string, WarDataListItemTemplate> | undefined;
@@ -266,7 +276,7 @@ type NativeElement = HTMLElement & {
   multiDrag?: boolean;
   dragGroup?: string | undefined;
   dropEffect?: 'move' | 'copy';
-  transformOnTransfer?: (item: WarDataListItem) => WarDataListItem | undefined;
+  transformOnTransfer?: WarDataListTransformOnTransferType | undefined;
   canDrop?: (context: {
     items: unknown[];
     target: number;
@@ -276,25 +286,18 @@ type NativeElement = HTMLElement & {
   rejectionMessage?: string | undefined;
   transferPair?: WarDataList | undefined;
   commitMode?: 'immediate' | 'batch';
-  syncHandler?: (change: WarDataListSyncChange) => unknown | undefined;
-  batchSyncHandler?: (
-    changes: WarDataListChangeSet<WarDataListItem>,
-  ) => unknown | undefined;
+  syncHandler?: WarDataListSyncHandlerType | undefined;
+  batchSyncHandler?: WarDataListBatchSyncHandlerType | undefined;
   optimistic?: boolean;
   dirtyIndicator?: boolean;
   versionField?: string | undefined;
-  conflictResolver?: (
-    conflict: WarDataListConflict<WarDataListItem>,
-  ) => WarDataListItem | undefined;
+  conflictResolver?: WarDataListConflictResolverType | undefined;
   conflictTemplate?: (
     conflict: WarDataListConflict<WarDataListItem>,
     resolve: (resolution: 'keep-local' | 'keep-server' | 'merge') => void,
   ) => WarDataListTemplateResult | string | undefined;
   acceptExternal?: boolean;
-  externalDropParser?: (data: {
-    types: readonly string[];
-    getData(type: string): string;
-  }) => WarDataListItem[] | null | undefined | undefined;
+  externalDropParser?: WarDataListExternalDropParserType | undefined;
   dragExportFormats?: ('json' | 'text' | 'csv')[] | undefined;
   groupBy?: WarDataListGroupSpec | WarDataListGroupSpec[] | null | undefined;
   groupHeaderLabel?: (
@@ -378,10 +381,7 @@ type NativeElement = HTMLElement & {
   doubleClickSelects?: boolean;
   clickTargetFilter?: (target: EventTarget | null) => boolean | undefined;
   activationMode?: WarDataListActivationMode;
-  itemHref?: (
-    item: WarDataListItem,
-    index: number,
-  ) => string | undefined | undefined;
+  itemHref?: WarDataListItemHrefType | undefined;
   activateOnEnter?: boolean;
   longPressDelay?: number;
   longPressEntersSelection?: boolean;
@@ -415,9 +415,9 @@ type NativeElement = HTMLElement & {
   multipleSwipeOpen?: boolean;
   swipeMouse?: boolean;
   swipeEnabled?: boolean;
-  sortFields?: QuerySortField[] | undefined;
-  sortModel?: QuerySortEntry[] | undefined;
-  defaultSort?: QuerySortEntry[] | undefined;
+  sortFields?: WarDataListQuerySortField[] | undefined;
+  sortModel?: WarDataListQuerySortEntry[] | undefined;
+  defaultSort?: WarDataListQuerySortEntry[] | undefined;
   showSortSelector?: boolean;
   sortSelectorLabel?: string;
   allowUnsorted?: boolean;
@@ -425,7 +425,7 @@ type NativeElement = HTMLElement & {
   sortCycle?: ('asc' | 'desc' | 'none')[] | undefined;
   multiSort?: boolean;
   maxSortFields?: number;
-  collation?: QueryCollation | undefined;
+  collation?: WarDataListQueryCollation | undefined;
   searchable?: boolean;
   searchFields?: string[] | undefined;
   searchTerm?: string;
@@ -433,7 +433,7 @@ type NativeElement = HTMLElement & {
   searchDebounceMs?: number;
   searchMinLength?: number;
   searchOnEnter?: boolean;
-  searchNormalize?: QueryNormalize | undefined;
+  searchNormalize?: WarDataListQueryNormalize | undefined;
   highlightMatches?: boolean;
   highlightFields?: string[] | undefined;
   highlightClass?: string;
@@ -441,15 +441,17 @@ type NativeElement = HTMLElement & {
   renderHighlight?: (
     text: string,
   ) => WarDataListTemplateResult | string | undefined;
-  filterFields?: QueryFilterField[] | undefined;
-  filterModel?: QueryFilterModel | undefined;
-  facets?: FacetDefinition[] | undefined;
+  filterFields?: WarDataListQueryFilterField[] | undefined;
+  filterModel?: WarDataListQueryFilterModel | undefined;
+  facets?: WarDataListFacetDefinition[] | undefined;
   hideZeroCountFacets?: boolean;
   showActiveFilters?: boolean;
-  activeFilterFormatter?: (condition: QueryCondition) => string | undefined;
+  activeFilterFormatter?: (
+    condition: WarDataListQueryCondition,
+  ) => string | undefined;
   maxVisibleChips?: number;
   filterBuilder?: { maxDepth?: number; allowNot?: boolean } | undefined;
-  fuzzy?: QueryFuzzy | undefined;
+  fuzzy?: WarDataListQueryFuzzy | undefined;
   noResultsTemplate?:
     | WarDataListTemplateResult
     | string
@@ -555,7 +557,9 @@ export const WarDataList = defineComponent({
   name: 'WarDataList',
   inheritAttrs: false,
   props: {
-    error: { type: null as unknown as PropType<unknown | undefined> },
+    error: {
+      type: null as unknown as PropType<WarDataListErrorType | undefined>,
+    },
     headerTemplate: {
       type: null as unknown as PropType<WarDataListHeaderTemplate | undefined>,
     },
@@ -614,9 +618,7 @@ export const WarDataList = defineComponent({
       >,
     },
     itemState: {
-      type: null as unknown as PropType<
-        (item: WarDataListItem, index: number) => string | undefined | undefined
-      >,
+      type: null as unknown as PropType<WarDataListItemStateType | undefined>,
     },
     layout: { type: null as unknown as PropType<WarDataListLayoutName> },
     defaultLayout: {
@@ -645,7 +647,7 @@ export const WarDataList = defineComponent({
     },
     templateSelector: {
       type: null as unknown as PropType<
-        (item: WarDataListItem, index: number) => string | undefined | undefined
+        WarDataListTemplateSelectorType | undefined
       >,
     },
     responsiveLayout: {
@@ -919,7 +921,7 @@ export const WarDataList = defineComponent({
     dropEffect: { type: null as unknown as PropType<'move' | 'copy'> },
     transformOnTransfer: {
       type: null as unknown as PropType<
-        (item: WarDataListItem) => WarDataListItem | undefined
+        WarDataListTransformOnTransferType | undefined
       >,
     },
     canDrop: {
@@ -938,13 +940,11 @@ export const WarDataList = defineComponent({
     },
     commitMode: { type: null as unknown as PropType<'immediate' | 'batch'> },
     syncHandler: {
-      type: null as unknown as PropType<
-        (change: WarDataListSyncChange) => unknown | undefined
-      >,
+      type: null as unknown as PropType<WarDataListSyncHandlerType | undefined>,
     },
     batchSyncHandler: {
       type: null as unknown as PropType<
-        (changes: WarDataListChangeSet<WarDataListItem>) => unknown | undefined
+        WarDataListBatchSyncHandlerType | undefined
       >,
     },
     optimistic: { type: Boolean, default: undefined },
@@ -952,9 +952,7 @@ export const WarDataList = defineComponent({
     versionField: { type: null as unknown as PropType<string | undefined> },
     conflictResolver: {
       type: null as unknown as PropType<
-        (
-          conflict: WarDataListConflict<WarDataListItem>,
-        ) => WarDataListItem | undefined
+        WarDataListConflictResolverType | undefined
       >,
     },
     conflictTemplate: {
@@ -968,10 +966,7 @@ export const WarDataList = defineComponent({
     acceptExternal: { type: Boolean, default: undefined },
     externalDropParser: {
       type: null as unknown as PropType<
-        (data: {
-          types: readonly string[];
-          getData(type: string): string;
-        }) => WarDataListItem[] | null | undefined | undefined
+        WarDataListExternalDropParserType | undefined
       >,
     },
     dragExportFormats: {
@@ -1143,9 +1138,7 @@ export const WarDataList = defineComponent({
       type: null as unknown as PropType<WarDataListActivationMode>,
     },
     itemHref: {
-      type: null as unknown as PropType<
-        (item: WarDataListItem, index: number) => string | undefined | undefined
-      >,
+      type: null as unknown as PropType<WarDataListItemHrefType | undefined>,
     },
     activateOnEnter: { type: Boolean, default: undefined },
     longPressDelay: Number,
@@ -1205,13 +1198,19 @@ export const WarDataList = defineComponent({
     swipeMouse: { type: Boolean, default: undefined },
     swipeEnabled: { type: Boolean, default: undefined },
     sortFields: {
-      type: null as unknown as PropType<QuerySortField[] | undefined>,
+      type: null as unknown as PropType<
+        WarDataListQuerySortField[] | undefined
+      >,
     },
     sortModel: {
-      type: null as unknown as PropType<QuerySortEntry[] | undefined>,
+      type: null as unknown as PropType<
+        WarDataListQuerySortEntry[] | undefined
+      >,
     },
     defaultSort: {
-      type: null as unknown as PropType<QuerySortEntry[] | undefined>,
+      type: null as unknown as PropType<
+        WarDataListQuerySortEntry[] | undefined
+      >,
     },
     showSortSelector: { type: Boolean, default: undefined },
     sortSelectorLabel: String,
@@ -1225,7 +1224,7 @@ export const WarDataList = defineComponent({
     multiSort: { type: Boolean, default: undefined },
     maxSortFields: Number,
     collation: {
-      type: null as unknown as PropType<QueryCollation | undefined>,
+      type: null as unknown as PropType<WarDataListQueryCollation | undefined>,
     },
     searchable: { type: Boolean, default: undefined },
     searchFields: { type: null as unknown as PropType<string[] | undefined> },
@@ -1235,7 +1234,7 @@ export const WarDataList = defineComponent({
     searchMinLength: Number,
     searchOnEnter: { type: Boolean, default: undefined },
     searchNormalize: {
-      type: null as unknown as PropType<QueryNormalize | undefined>,
+      type: null as unknown as PropType<WarDataListQueryNormalize | undefined>,
     },
     highlightMatches: { type: Boolean, default: undefined },
     highlightFields: {
@@ -1249,19 +1248,25 @@ export const WarDataList = defineComponent({
       >,
     },
     filterFields: {
-      type: null as unknown as PropType<QueryFilterField[] | undefined>,
+      type: null as unknown as PropType<
+        WarDataListQueryFilterField[] | undefined
+      >,
     },
     filterModel: {
-      type: null as unknown as PropType<QueryFilterModel | undefined>,
+      type: null as unknown as PropType<
+        WarDataListQueryFilterModel | undefined
+      >,
     },
     facets: {
-      type: null as unknown as PropType<FacetDefinition[] | undefined>,
+      type: null as unknown as PropType<
+        WarDataListFacetDefinition[] | undefined
+      >,
     },
     hideZeroCountFacets: { type: Boolean, default: undefined },
     showActiveFilters: { type: Boolean, default: undefined },
     activeFilterFormatter: {
       type: null as unknown as PropType<
-        (condition: QueryCondition) => string | undefined
+        (condition: WarDataListQueryCondition) => string | undefined
       >,
     },
     maxVisibleChips: Number,
@@ -1270,7 +1275,9 @@ export const WarDataList = defineComponent({
         { maxDepth?: number; allowNot?: boolean } | undefined
       >,
     },
-    fuzzy: { type: null as unknown as PropType<QueryFuzzy | undefined> },
+    fuzzy: {
+      type: null as unknown as PropType<WarDataListQueryFuzzy | undefined>,
+    },
     noResultsTemplate: {
       type: null as unknown as PropType<
         | WarDataListTemplateResult
