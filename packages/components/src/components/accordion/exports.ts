@@ -179,7 +179,15 @@ export {
 } from './accordion-testing.js';
 export {
   createWarTestInspector,
+  AccordionPage,
+  cypressAccordionDriver,
   inspectAccordion,
+  playwrightAccordionDriver,
+  webdriverAccordionDriver,
+  WarAccordionItemPage,
+  type WarAccordionEvaluate,
+  type WarAccordionPageDriver,
+  type WarAccordionPageLocate,
   type WarAccordionInspectEntry,
   type WarAccordionInspectPart,
   type WarAccordionInspectorOptions,

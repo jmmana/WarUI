@@ -49,3 +49,31 @@ it('ACCO-A12-F05 inspector lists parts per format, copies selectors and leaves n
   inspector.disable();
   expect(document.querySelector('[data-war-inspector]')).toBeNull();
 });
+
+it('ACCO-A12-F09 page object expands, lists and waits through every adapter', async () => {
+  const d = await import('./accordion-devtools.js');
+  const el = await mount({ testMode: true });
+  el.id = 'faq';
+  const evaluate = async <A, R>(fn: (a: A) => R | Promise<R>, a: A) => fn(a);
+  const drivers = [
+    d.playwrightAccordionDriver({ evaluate }),
+    d.webdriverAccordionDriver({
+      executeScript: async (script, arg) =>
+        new Function(script).apply(null, [arg]) as unknown,
+    }),
+    d.cypressAccordionDriver({ window: () => ({ then: (cb) => cb(window) }) }),
+  ];
+  for (const driver of drivers) {
+    const page = new d.AccordionPage(driver, 'faq');
+    expect(await page.itemNames()).toEqual(['intro', 'billing', 'review']);
+    await page.item('billing').expand();
+    expect(await page.expandedItems()).toEqual(['billing']);
+    expect(await page.item('billing').isExpanded()).toBe(true);
+    await page.item('billing').collapse();
+    expect(await page.expandedItems()).toEqual([]);
+    await page.waitIdle();
+  }
+  await expect(
+    new d.AccordionPage(drivers[0]!, 'faq').item('nope').expand(),
+  ).rejects.toThrow('not found');
+});
