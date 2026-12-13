@@ -89,6 +89,7 @@ let nextId = 0;
  * @fires invalidInput - Rejected text ({value}).
  */
 export class WarColorPicker extends WarElement {
+  static readonly formAssociated = true;
   static override styles = [WarElement.styles, pickerStyles];
   static override properties = {
     value: { attribute: false },
@@ -425,6 +426,54 @@ export class WarColorPicker extends WarElement {
   declare gamutReport: (text?: string) => WarColorPickerGamutReport | undefined;
   declare getMappedValue: () => string;
   declare getFallbackPair: () => { value: string; fallback: string };
+  declare required: boolean | undefined;
+  declare clearable: boolean | undefined;
+  declare resettable: boolean | undefined;
+  declare devWarnings: boolean | undefined;
+  declare emptyValue: null | '' | undefined;
+  declare emptyStart: boolean | undefined;
+  declare placeholder: string | undefined;
+  declare clearLabel: string | undefined;
+  declare resetLabel: string | undefined;
+  declare resetValue: WarColorPickerValue | undefined;
+  declare errorMessage: string | undefined;
+  declare validators:
+    { message: string; validate(value: string | null): boolean }[] | undefined;
+  declare submitFormat: 'hex' | 'rgb' | 'hsl' | undefined;
+  declare includeAlphaInSubmit: boolean | undefined;
+  declare changeTiming: 'live' | 'commit' | 'close' | undefined;
+  declare name: string;
+  declare readOnly: boolean;
+  declare readonly empty: boolean;
+  declare readonly dirty: boolean;
+  declare readonly touched: boolean;
+  declare readonly pristine: boolean;
+  declare readonly isInvalid: boolean;
+  declare readonly validity: {
+    valueMissing: boolean;
+    customError: boolean;
+    valid: boolean;
+  };
+  declare readonly validationMessage: string;
+  declare readonly willValidate: boolean;
+  declare readonly form: HTMLFormElement | null;
+  declare readonly formValue: string | null;
+  declare formResetCallback: () => void;
+  declare formDisabledCallback: (disabled: boolean) => void;
+  declare formStateRestoreCallback: (state: unknown) => void;
+  declare clear: () => boolean;
+  declare reset: () => boolean;
+  declare setValue: (
+    value: WarColorPickerValue | null,
+    options?: { emit?: boolean },
+  ) => void;
+  declare applyStaged: () => boolean;
+  declare discardStaged: () => boolean;
+  declare checkValidity: () => boolean;
+  declare reportValidity: () => boolean;
+  declare setCustomValidity: (message: string) => void;
+  declare markPristine: () => void;
+  declare markUntouched: () => void;
   declare apcaTargets: Record<string, number> | undefined;
   declare apcaPolarityDisplay: 'signed' | 'absolute' | undefined;
   declare harmonies:

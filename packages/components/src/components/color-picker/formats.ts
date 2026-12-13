@@ -830,6 +830,7 @@ function parseValue(
   h: FormatHost,
   value: unknown,
 ): WarColorPickerColor | undefined {
+  if (value === null || value === undefined) return undefined;
   const o = h.formatOptions;
   let input = value;
   if (o.valueType === 'custom' && o.deserialize) {
@@ -852,6 +853,8 @@ function parseValue(
   return parseColor(input as WarColorPickerValue);
 }
 function getValue(h: FormatHost): unknown {
+  const state = h as unknown as { empty?: boolean; emptyValue?: unknown };
+  if (state.empty) return state.emptyValue === '' ? '' : null;
   const o = h.formatOptions;
   const color = h.getColor();
   if (o.valueType === 'object') return valueObject(color, h.format);
