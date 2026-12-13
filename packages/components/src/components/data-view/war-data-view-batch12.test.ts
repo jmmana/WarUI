@@ -2,6 +2,12 @@ import { describe, expect, it, vi } from 'vitest';
 import { createDataViewState } from './corestate.js';
 import './war-data-view.js';
 import {
+  hydrate,
+  isServer,
+  renderToStream,
+  renderToString,
+} from './coressr.js';
+import {
   createDataView,
   definePlugin,
   filterPlugin,
@@ -220,5 +226,65 @@ describe('WarDataView DATA-A13 core and plugins', () => {
     view.applyTransaction({ remove: [1] });
     expect(events).toEqual([{ added: 0, updated: 0, removed: 1 }]);
     view.destroy();
+  });
+});
+
+describe('WarDataView DATA-A13 ssr and hydration', () => {
+  const data = [
+    { id: 1, name: '<b>x</b>', qty: 2 },
+    { id: 2, name: 'a', qty: 9 },
+    { id: 3, name: 'c', qty: 1 },
+  ];
+  const columns = [{ field: 'name' as const }, { field: 'qty' as const }];
+  const options = {
+    items: data,
+    columns,
+    getItemId: (i: { id: number }) => i.id,
+  };
+  it('DATA-A13-F15 renders escaped first-window markup, streams and serializes state', async () => {
+    const html = renderToString({
+      ...options,
+      ssr: { initialWindow: 2, serializeState: true },
+      state: { a: '</script>' },
+    });
+    expect(html).toContain('role="grid"');
+    expect(html).toContain('&lt;b&gt;x&lt;/b&gt;');
+    expect(html.match(/data-key=/g)).toHaveLength(2);
+    expect(html).toContain('data-war-count="3"');
+    expect(html).toContain('data-war-state');
+    expect(html).not.toContain('</script></script>');
+    let streamed = '';
+    for await (const chunk of renderToStream(options)) streamed += chunk;
+    expect(streamed).toBe(renderToString(options));
+    expect(isServer()).toBe(false);
+  });
+  it('DATA-A13-F16 hydrates by strategy, reports mismatches and swaps once', async () => {
+    const host = document.createElement('div');
+    host.innerHTML = renderToString({ ...options, items: data.slice(0, 2) });
+    document.body.append(host);
+    const view = createDataView({ ...options });
+    const mismatches: unknown[] = [];
+    const events: string[] = [];
+    host.addEventListener('hydrated', () => events.push('hydrated'));
+    const handle = hydrate(host, view, {
+      strategy: 'interaction',
+      onMismatch: (d) => mismatches.push(d),
+    });
+    expect(host.hasAttribute('data-war-hydrating')).toBe(true);
+    expect(view.element).toBeUndefined();
+    host.dispatchEvent(new Event('pointerdown'));
+    await handle.done;
+    expect(mismatches).toEqual([{ expected: 3, found: 2 }]);
+    expect(host.querySelector('[data-war-hydration]')).toBeNull();
+    expect(host.querySelector('war-data-view')).not.toBeNull();
+    expect(events).toEqual(['hydrated']);
+    view.destroy();
+    const idleHost = document.createElement('div');
+    const other = createDataView({ ...options });
+    const idle = hydrate(idleHost, other, { strategy: 'idle' });
+    idle.cancel();
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    expect(other.element).toBeUndefined();
+    host.remove();
   });
 });

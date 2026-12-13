@@ -496,3 +496,10 @@ export type {
   RenderStats,
   WarDataViewPlugin,
 } from './core.js';
+export {
+  hydrate,
+  isServer,
+  renderToStream,
+  renderToString,
+} from './coressr.js';
+export type { HydrateOptions, SsrOptions } from './coressr.js';
