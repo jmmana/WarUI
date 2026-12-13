@@ -357,3 +357,41 @@ describe('WarDataView DATA-A02-F11 animated layout transitions', () => {
     expect(calls).toHaveLength(0);
   });
 });
+
+describe('WarDataView DATA-A02-F12 focus, selection and scroll preservation', () => {
+  it('DATA-A02-F12 keeps focus on the same item and selection across a switch', async () => {
+    const element = view();
+    element.data = Array.from({ length: 5 }, (_, id) => ({ id }));
+    element.selectedKeys = [1, 2];
+    await mount(element);
+    const rows = () =>
+      element.shadowRoot!.querySelectorAll<HTMLElement>(
+        '[role="row"][tabindex]',
+      );
+    const scroll = vi.fn();
+    HTMLElement.prototype.scrollIntoView = scroll;
+    rows()[3]!.focus();
+    element.layout = 'grid';
+    await element.updateComplete;
+    expect(element.shadowRoot!.activeElement).toBe(rows()[3]);
+    expect(element.selectedKeys).toEqual([1, 2]);
+    expect(scroll).toHaveBeenCalled();
+    expect(
+      element.shadowRoot!.querySelector('[role="status"][aria-live]')!
+        .textContent,
+    ).toContain('Layout: grid');
+  });
+  it('DATA-A02-F12 does not move focus when preserveFocus is false', async () => {
+    const element = view();
+    element.preserveFocus = false;
+    element.data = [{ id: 1 }, { id: 2 }];
+    await mount(element);
+    const rows = element.shadowRoot!.querySelectorAll<HTMLElement>(
+      '[role="row"][tabindex]',
+    );
+    rows[1]!.focus();
+    element.layout = 'grid';
+    await element.updateComplete;
+    expect(element.shadowRoot!.activeElement).toBeNull();
+  });
+});

@@ -190,6 +190,8 @@ export class WarDataView extends WarElement {
     transitionMaxItems: { type: Number, attribute: 'transition-max-items' },
     onTransitionStart: { attribute: false },
     onTransitionEnd: { attribute: false },
+    preserveFocus: { type: Boolean, attribute: 'preserve-focus' },
+    scrollAnchor: { type: String, attribute: 'scroll-anchor' },
     gap: { type: String },
     rowGap: { type: String, attribute: 'row-gap' },
     columnGap: { type: String, attribute: 'column-gap' },
@@ -282,6 +284,9 @@ export class WarDataView extends WarElement {
   declare onTransitionEnd?: () => void;
   private flipFirst?: Map<Element, DOMRect>;
   private flipRuns: Animation[] = [];
+  declare preserveFocus: boolean;
+  declare scrollAnchor: 'focused' | 'first-visible' | 'top';
+  private restoreFocusKey?: WarDataViewKey;
   declare gap: string;
   declare rowGap?: string;
   declare columnGap?: string;
@@ -402,6 +407,8 @@ export class WarDataView extends WarElement {
     this.transitionDuration = 300;
     this.transitionEasing = 'ease';
     this.transitionMaxItems = 50;
+    this.preserveFocus = true;
+    this.scrollAnchor = 'focused';
     this.gap = 'md';
     this.masonryOrder = 'balanced';
     this.stripAtStart = true;
@@ -831,8 +838,14 @@ export class WarDataView extends WarElement {
     this.requestUpdate();
   }
   protected override willUpdate(changes: PropertyValues<this>): void {
-    if (changes.has('layout') && changes.get('layout') !== undefined)
+    if (changes.has('layout') && changes.get('layout') !== undefined) {
       this.recordFlip();
+      const active = this.shadowRoot?.activeElement as HTMLElement | null;
+      this.restoreFocusKey = active ? this.focusedKey : undefined;
+      if (!this.preserveFocus) active?.blur();
+      if (!this.announcement.startsWith('Layout:'))
+        this.announcement = `Layout: ${this.layout}`;
+    }
     if (changes.has('keyField') || changes.has('keyFn')) this.reindex();
     if (changes.has('dataProvider')) {
       const provider = this.dataProvider;
@@ -1897,6 +1910,21 @@ export class WarDataView extends WarElement {
         [index]?.focus();
     }
   }
+  /** After a layout change: focus the same item, then place scroll per scrollAnchor. */
+  private restoreLayoutFocus(): void {
+    const key = this.restoreFocusKey;
+    this.restoreFocusKey = undefined;
+    if (key === undefined || !this.preserveFocus) return;
+    const index = this.visible().findIndex(([entry]) => entry === key);
+    const row = this.renderRoot.querySelectorAll<HTMLElement>(
+      '[role="row"][tabindex]',
+    )[index];
+    if (!row) return;
+    row.focus({ preventScroll: true });
+    if (this.scrollAnchor === 'focused')
+      row.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+    else if (this.scrollAnchor === 'top') this.scrollTop = 0;
+  }
   private recordFlip(): void {
     if (!this.flipEnabled()) return;
     const bounds = this.getBoundingClientRect();
@@ -1957,6 +1985,7 @@ export class WarDataView extends WarElement {
     });
   }
   protected override updated(): void {
+    this.restoreLayoutFocus();
     if (this.flipFirst) this.playFlip();
     const rendered = this.renderedKeys.splice(0);
     if (rendered.length) this.onRowsRendered?.(rendered);
