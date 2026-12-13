@@ -80,4 +80,33 @@ describe('WarMonthYearPicker A05 — Navigation Controls', () => {
     expect(warnSpy).toHaveBeenCalled();
     warnSpy.mockRestore();
   });
+
+  it('MONT-A05-F03 Fast-jump buttons', async () => {
+    const el = await makeNav({ viewYear: 2025 });
+    // showFastNav defaults to false
+    expect(el.shadowRoot?.querySelector('[data-nav="fast-prev"]')).toBeNull();
+
+    el.showFastNav = true;
+    await el.updateComplete;
+    const fastPrev = el.shadowRoot?.querySelector<HTMLButtonElement>('[data-nav="fast-prev"]');
+    const fastNext = el.shadowRoot?.querySelector<HTMLButtonElement>('[data-nav="fast-next"]');
+    expect(fastPrev).not.toBeNull();
+    expect(fastNext).not.toBeNull();
+
+    const kinds: string[] = [];
+    el.addEventListener('war-navigate', (e) => {
+      kinds.push((e as unknown as CustomEvent<{ kind: string }>).detail.kind);
+    });
+    fastPrev?.click();
+    await el.updateComplete;
+    expect(el.viewYear).toBe(2015);
+    expect(kinds[0]).toBe('fast');
+
+    // Clamps to maxDate when fast jump would overshoot
+    el.maxDate = '2020-12';
+    await el.updateComplete;
+    fastNext?.click();
+    await el.updateComplete;
+    expect(el.viewYear).toBe(2020);
+  });
 });
