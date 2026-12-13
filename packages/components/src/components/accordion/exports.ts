@@ -177,3 +177,13 @@ export {
   type WarAccordionMatchResult,
   type WarAccordionVia,
 } from './accordion-testing.js';
+export {
+  createWarTestInspector,
+  inspectAccordion,
+  type WarAccordionInspectEntry,
+  type WarAccordionInspectPart,
+  type WarAccordionInspectorOptions,
+  type WarAccordionSelectorCopy,
+  type WarAccordionSelectorFormat,
+  type WarTestInspector,
+} from './accordion-devtools.js';
