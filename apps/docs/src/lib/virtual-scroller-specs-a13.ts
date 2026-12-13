@@ -989,4 +989,78 @@ export const virtualScrollerSpecsA13: VirtualScrollerSpec[] = [
       );
     },
   ),
+  spec(
+    'VIRT-A13-F16',
+    'Recipe: virtualized table body in two axes',
+    'Rows and columns virtualize together, ARIA indices are absolute, pinned columns stay and the focus stays mounted.',
+    { ...base },
+    async (h) => {
+      const el = mockLayout({ width: 600, height: 400 });
+      const grid = recipes.createWarVirtualGrid({
+        rows: 200000,
+        columns: 150,
+        rowHeight: 32,
+        columnWidth: 100,
+        overscan: 2,
+        pinnedColumns: 1,
+        headerRows: 1,
+        getScrollElement: () => el,
+      });
+      await flushMeasurements(grid.rowVirtualizer);
+      const aria = grid.aria();
+      h.check(
+        aria.role === 'grid' &&
+          aria['aria-rowcount'] === 200001 &&
+          aria['aria-colcount'] === 150,
+        'the grid reports the full row and column counts',
+      );
+      const cells = grid.cells();
+      h.check(
+        cells.length > 0 && cells.length <= grid.cellBudget(),
+        `the DOM cell count stays inside the budget (${cells.length})`,
+      );
+      h.check(
+        cells.every(
+          (c) =>
+            c.ariaRowIndex === c.row + 2 && c.ariaColIndex === c.column + 1,
+        ),
+        'every cell has an absolute aria-rowindex and aria-colindex',
+      );
+      el.scrollLeft = 5000;
+      for (const fn of el.listeners.get('scroll') ?? []) fn();
+      scrollMock(el, 640000);
+      await flushMeasurements(grid.rowVirtualizer);
+      const far = grid.cells();
+      h.check(
+        far.some((c) => c.column === 0 && c.pinned) &&
+          far.some((c) => c.column >= 45) &&
+          far.every((c) => c.column === 0 || c.column >= 45),
+        'the pinned column stays while the others follow the scroll',
+      );
+      h.check(
+        far.length <= grid.cellBudget(),
+        'the budget holds after a far scroll',
+      );
+      grid.setFocus(3, 3);
+      h.check(
+        grid.cells().some((c) => c.row === 3 && c.column === 3),
+        'the focused cell stays mounted outside the range',
+      );
+      scrollMock(el, 0);
+      el.scrollLeft = 0;
+      grid.setFocus(0, 0);
+      let at = { row: 0, column: 0 };
+      for (let i = 0; i < 3; i++) at = await grid.navigate('PageDown');
+      h.check(
+        at.row === 36 && el.scrollTop > 0,
+        'PageDown across the virtual boundary scrolls the row axis',
+      );
+      at = await grid.navigate('End');
+      h.check(
+        at.column === 149 && el.scrollLeft > 0,
+        'End scrolls the column axis',
+      );
+      grid.destroy();
+    },
+  ),
 ];
