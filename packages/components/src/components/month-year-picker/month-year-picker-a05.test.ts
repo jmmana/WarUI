@@ -27,9 +27,6 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-// Keep helpers referenced as A05 tests grow
-void [pickerCells, pickerDrillButton, pickerGrid, pressGridKey];
-
 describe('WarMonthYearPicker A05 — Navigation Controls', () => {
   it('MONT-A05-F01 Previous and next buttons step through years', async () => {
     const el = await makeNav({ viewYear: 2025, value: '2025-03' });
@@ -628,5 +625,25 @@ describe('WarMonthYearPicker A05 — Navigation Controls', () => {
     await el.updateComplete;
     await pressGridKey(el, 'ArrowLeft');
     expect(pickerCells(el)[1]?.getAttribute('tabindex')).toBe('0');
+  });
+
+  it('MONT-A05-F21 Localized labels and custom navigation icons', async () => {
+    const el = await makeNav({
+      viewYear: 2025,
+      showFastNav: true,
+      messages: {
+        prevLabel: 'Vorheriges Jahr ({year})',
+        nextLabel: 'Nächstes Jahr ({year})',
+      },
+      prevIcon: () => '←',
+      nextIcon: () => '→',
+    });
+    const prevBtn = pickerNavButton(el, 'prev');
+    const nextBtn = pickerNavButton(el, 'next');
+    expect(prevBtn?.getAttribute('aria-label')).toBe('Vorheriges Jahr (2024)');
+    expect(nextBtn?.getAttribute('aria-label')).toBe('Nächstes Jahr (2026)');
+    expect(prevBtn?.querySelector('.myp-nav-icon')?.getAttribute('aria-hidden')).toBe('true');
+    expect(prevBtn?.textContent?.trim()).toBe('←');
+    expect(nextBtn?.textContent?.trim()).toBe('→');
   });
 });
