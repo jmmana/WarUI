@@ -37,6 +37,11 @@ import type {
 } from './features.js';
 import { pickerStyles } from './styles.js';
 import type {
+  WarColorPickerGradient,
+  WarColorPickerGradientParse,
+  WarColorPickerGradientContrast,
+} from './gradient.js';
+import type {
   WarColorPickerAnchorElement,
   WarColorPickerDisplayMode,
   WarColorPickerCommitMode,
@@ -62,6 +67,8 @@ import type {
   WarColorPickerTriggerProps,
   WarColorPickerTemplateResult,
   WarColorPickerSlotContext,
+  WarColorPickerStopInput,
+  WarColorPickerSlot,
 } from './types.js';
 
 type Surface =
@@ -327,6 +334,90 @@ export class WarColorPicker extends WarElement {
   declare contrastOverlayAlgorithm: 'wcag' | 'apca' | undefined;
   declare contrastOverlayTarget: number | string | undefined;
   declare contrastOverlayCompare: boolean | undefined;
+  declare mode: 'solid' | 'gradient';
+  declare allowedModes: ('solid' | 'gradient')[] | undefined;
+  declare gradientType: 'linear' | 'radial' | 'conic';
+  declare allowedGradientTypes: ('linear' | 'radial' | 'conic')[] | undefined;
+  declare stops: WarColorPickerStopInput[];
+  declare angle: number;
+  declare fromAngle: number;
+  declare angleKeywords: boolean | undefined;
+  declare angleSnap: number | undefined;
+  declare radialShape: 'circle' | 'ellipse';
+  declare radialSize: string;
+  declare center: { x: number; y: number };
+  declare conicTrackStyle: 'linear' | 'ring' | undefined;
+  declare stopPositionUnit: '%' | 'deg' | undefined;
+  declare repeating: boolean;
+  declare repeatUnit: '%' | 'px' | undefined;
+  declare maxStops: number | undefined;
+  declare minStops: number | undefined;
+  declare removeOnDragOut: boolean | undefined;
+  declare snapStep: number | undefined;
+  declare positionUnit: '%' | 'px' | undefined;
+  declare positionPrecision: number | undefined;
+  declare gradientLength: number | undefined;
+  declare outputColorFormat: 'hex' | 'rgb' | 'hsl' | 'oklch' | undefined;
+  declare outputPrecision: number | undefined;
+  declare outputMinimal: boolean | undefined;
+  declare includeProperty: boolean | undefined;
+  declare allowTwoPositionStops: boolean | undefined;
+  declare showHints: boolean | undefined;
+  declare hints: (number | undefined)[];
+  declare interpolationSpace: string | undefined;
+  declare hueInterpolation: string | undefined;
+  declare interpolationFallback: boolean | undefined;
+  declare showInterpolation: boolean | undefined;
+  declare lockEndpoints: boolean | undefined;
+  declare showLocks: boolean | undefined;
+  declare showHardEdge: boolean | undefined;
+  declare showPaste: boolean | undefined;
+  declare showHistory: boolean | undefined;
+  declare showOrderList: boolean | undefined;
+  declare showPreview: boolean | undefined;
+  declare previewSize: 'small' | 'medium' | 'large' | undefined;
+  declare historyLimit: number | undefined;
+  declare controlled: boolean | undefined;
+  declare slots: WarColorPickerSlot[] | undefined;
+  declare activeSlot: string | undefined;
+  declare readonly slotValues: Record<string, string>;
+  declare contrastCheck: boolean | undefined;
+  declare contrastAlgorithm: 'wcag2' | 'apca' | undefined;
+  declare contrastTarget: 'AA' | 'AAA' | 'large' | undefined;
+  declare selectedStopIndex: number;
+  declare gradient: WarColorPickerGradient | string;
+  declare setMode: (mode: 'solid' | 'gradient') => boolean;
+  declare addStop: (
+    position?: number,
+    color?: WarColorPickerValue,
+  ) => number | undefined;
+  declare removeStop: (index?: number) => boolean;
+  declare selectStop: (index: number) => void;
+  declare moveStop: (index: number, position: number) => boolean;
+  declare splitStop: (index?: number) => boolean;
+  declare makeHardEdge: (index?: number) => boolean;
+  declare setStopColor: (
+    index: number,
+    color: WarColorPickerValue,
+    options?: { force?: boolean },
+  ) => boolean;
+  declare setHint: (index: number, position?: number) => void;
+  declare toCSS: (options?: { property?: boolean }) => string;
+  declare parseGradient: (text: string) => WarColorPickerGradientParse;
+  declare setGradient: (input: string | WarColorPickerGradient) => boolean;
+  declare copyGradient: () => Promise<string>;
+  declare swapSlots: () => boolean;
+  declare setActiveSlot: (id: string) => boolean;
+  declare undo: () => boolean;
+  declare redo: () => boolean;
+  declare getContrast: () =>
+    | (WarColorPickerGradientContrast & {
+        passes: boolean;
+        algorithm: string;
+        target: number;
+      })
+    | undefined;
+  declare colorAtPosition: (position: number) => string;
   declare apcaTargets: Record<string, number> | undefined;
   declare apcaPolarityDisplay: 'signed' | 'absolute' | undefined;
   declare harmonies:
@@ -782,7 +873,7 @@ export class WarColorPicker extends WarElement {
   }
   protected override updated(changed: PropertyValues<this>): void {
     this.paint();
-    features.safe?.paint(this as unknown as SwatchesHost);
+    for (const f of features.after) f(this as unknown as SwatchesHost);
     features.responsive?.watchSize(this as unknown as ResponsiveHost);
     this.syncInert();
     this.syncInput();
@@ -1131,6 +1222,8 @@ export class WarColorPicker extends WarElement {
       >
         ${this.showHexField ? nothing : this.textInput()}${features.fields?.render(this as unknown as FieldsHost)}
       </section>`;
+    if (panel === 'gradient')
+      return features.gradient?.render(this as unknown as SwatchesHost);
     if (panel === 'insights')
       return features.intel?.render(this as unknown as FieldsHost);
     if (panel === 'swatches')

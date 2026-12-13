@@ -11,6 +11,7 @@ const panelDefaults: WarColorPickerPanel[] = [
   'eyedropper',
   'swatches',
   'insights',
+  'gradient',
 ];
 function position(h: LayoutHost): WarColorPickerPosition {
   const vertical = h.sliderOrientation === 'vertical';

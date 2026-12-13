@@ -1,3 +1,4 @@
+import type { WarColorPickerColor } from './color.js';
 import type { TemplateResult as WarColorPickerTemplateResult } from 'lit';
 import type { WarColorPickerValue, WarColorPickerFormat } from './color.js';
 export type { TemplateResult as WarColorPickerTemplateResult } from 'lit';
@@ -18,7 +19,8 @@ export type WarColorPickerPanel =
   | 'inputs'
   | 'eyedropper'
   | 'swatches'
-  | 'insights';
+  | 'insights'
+  | 'gradient';
 export type WarColorPickerOpenReason =
   'trigger' | 'escape' | 'outside' | 'programmatic' | 'select';
 export interface WarColorPickerOpenChange {
@@ -66,3 +68,17 @@ export type WarColorPickerAxisLockModifier = 'Shift' | 'Alt' | 'none';
 export type WarColorPickerAdaptiveRules = Readonly<
   Record<string, WarColorPickerDisplayMode>
 >;
+
+export interface WarColorPickerStopInput {
+  color: string | WarColorPickerColor;
+  position: number;
+  end?: number;
+  locked?: boolean;
+  lockPosition?: boolean;
+}
+export interface WarColorPickerSlot {
+  id: string;
+  label?: string;
+  value?: string;
+  allowedModes?: ('solid' | 'gradient')[];
+}

@@ -212,12 +212,16 @@ export interface SwatchesFeature {
   render(host: SwatchesHost): TemplateResult | undefined;
 }
 export interface SafeFeature {
-  paint(host: SwatchesHost): void;
   hint(host: SwatchesHost): TemplateResult | undefined;
+}
+export interface GradientFeature {
+  render(host: SwatchesHost): TemplateResult | undefined;
 }
 export const features: {
   intel?: IntelFeature;
   safe?: SafeFeature;
+  gradient?: GradientFeature;
+  after: ((host: SwatchesHost) => void)[];
   swatches?: SwatchesFeature;
   fields?: FieldsFeature;
   layout?: LayoutFeature;
@@ -225,4 +229,4 @@ export const features: {
   disc?: DiscFeature;
   format?: FormatFeature;
   responsive?: ResponsiveFeature;
-} = {};
+} = { after: [] };

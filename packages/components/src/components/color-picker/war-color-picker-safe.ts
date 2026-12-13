@@ -242,4 +242,5 @@ for (const [name, type] of [
 for (const name of ['apcaTargets', 'contrastOverlayTarget'])
   WarColorPicker.createProperty(name, { attribute: false });
 
-features.safe = { paint: update, hint };
+features.safe = { hint };
+features.after.push(update);
