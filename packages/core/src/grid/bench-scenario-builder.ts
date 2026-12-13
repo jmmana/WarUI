@@ -29,7 +29,7 @@ export function validateScenarioConfig(
 /** Share link carrying the full config, no server storage. */
 export function scenarioShareUrl(
   c: WarGridScenarioConfig,
-  base = 'https://bench.example/#',
+  base = '#',
 ): string {
   return base + encodeURIComponent(JSON.stringify(c));
 }
