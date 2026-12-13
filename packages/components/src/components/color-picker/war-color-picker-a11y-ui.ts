@@ -156,4 +156,153 @@ Object.defineProperties(WarColorPicker.prototype, {
     },
   },
 });
+
+/* ---- popover focus management and trap (COLO-A08-F09, F10) ---- */
+type Pop = SwatchesHost & {
+  isOpen: boolean;
+  requestOpen(o: boolean, r: string): void;
+  returnTarget?: HTMLElement;
+};
+const pop = (host: SwatchesHost) => host as Pop;
+const first = (host: SwatchesHost): HTMLElement | null => {
+  const root = host.shadowRoot;
+  const where = String(rec(host).initialFocus ?? 'first');
+  if (!root) return null;
+  const pick = (sel: string) => root.querySelector<HTMLElement>(sel);
+  if (where === 'input') return pick('.panel input, .overlay input');
+  if (where === 'area' || where === 'hue')
+    return pick(`[data-panel="${where}"] [role="slider"]`);
+  return pick('.panel [tabindex="0"], .panel input');
+};
+const inerted = new WeakMap<object, Element[]>();
+function releaseInert(host: SwatchesHost): void {
+  for (const el of inerted.get(host) ?? []) el.removeAttribute('inert');
+  inerted.delete(host);
+}
+function wireOverlay(host: SwatchesHost): void {
+  if (opened.has(host)) return;
+  opened.add(host);
+  host.addEventListener('openChange', (event) => {
+    const { open } = (event as CustomEvent<{ open: boolean }>).detail;
+    const r = rec(host);
+    if (open) {
+      if (r.initialFocus)
+        void (
+          host as unknown as HTMLElement & { updateComplete: Promise<unknown> }
+        ).updateComplete.then(() => setTimeout(() => first(host)?.focus(), 0));
+      if (r.inertBackground === true)
+        void (
+          host as unknown as { updateComplete: Promise<unknown> }
+        ).updateComplete.then(() => {
+          releaseInert(host);
+          const list: Element[] = [];
+          for (
+            let node: Element = host;
+            node.parentElement;
+            node = node.parentElement
+          )
+            for (const sib of node.parentElement.children)
+              if (
+                sib !== node &&
+                !sib.hasAttribute('inert') &&
+                sib.tagName !== 'SCRIPT'
+              ) {
+                sib.setAttribute('inert', '');
+                list.push(sib);
+              }
+          inerted.set(host, list);
+        });
+    } else {
+      releaseInert(host);
+      setTimeout(() => {
+        const doc = host.ownerDocument;
+        if (r.returnFocus === false) {
+          if (doc.activeElement === host)
+            (host.shadowRoot?.activeElement as HTMLElement | null)?.blur();
+          return;
+        }
+        if (!doc.activeElement || doc.activeElement === doc.body)
+          (pop(host).returnTarget?.isConnected
+            ? pop(host).returnTarget
+            : (host as unknown as HTMLElement)
+          )?.focus?.();
+      }, 0);
+    }
+  });
+  const root = host.shadowRoot!;
+  root.addEventListener(
+    'keydown',
+    (event) => {
+      const e = event as KeyboardEvent;
+      if (e.key !== 'Tab' || !pop(host).isOpen) return;
+      const r = rec(host);
+      const items = [
+        ...root.querySelectorAll<HTMLElement>(
+          '.overlay [tabindex="0"], .overlay input, .overlay button',
+        ),
+      ].filter((n) => !n.hasAttribute('disabled'));
+      const order = r.tabOrder as string[] | undefined;
+      const list = order?.length
+        ? order.flatMap((p) =>
+            items.filter((n) => n.closest(`[data-panel="${p}"]`)),
+          )
+        : items;
+      const active = root.activeElement as HTMLElement | null;
+      const edge = e.shiftKey
+        ? active === list[0]
+        : active === list[list.length - 1];
+      if (r.trapFocus === false) {
+        if (edge && r.closeOnBlur === true)
+          pop(host).requestOpen(false, 'blur');
+        e.stopPropagation();
+        return;
+      }
+      if (edge) {
+        host.event('focusEscapeAttempt', { shift: e.shiftKey });
+        (r.onFocusEscapeAttempt as ((d: unknown) => void) | undefined)?.({
+          shift: e.shiftKey,
+        });
+      }
+      if (order?.length && list.length) {
+        e.preventDefault();
+        e.stopPropagation();
+        const at = active ? list.indexOf(active) : -1;
+        const next = (at + (e.shiftKey ? -1 : 1) + list.length) % list.length;
+        list[next]!.focus();
+      }
+    },
+    true,
+  );
+}
+const opened = new WeakSet<object>();
+function label(host: SwatchesHost): void {
+  const trigger =
+    host.shadowRoot?.querySelector<HTMLElement>('.trigger .swatch');
+  const r = rec(host);
+  if (!trigger || (!r.triggerLabel && !r.colorNameMode)) return;
+  const name = (host as unknown as { getColorName(): string }).getColorName();
+  const text = `${String(r.triggerLabel ?? 'Choose color')}${name ? `: ${name}` : ''}`;
+  if (trigger.getAttribute('aria-label') !== text)
+    trigger.setAttribute('aria-label', text);
+}
+for (const name of [
+  'initialFocus',
+  'returnFocus',
+  'triggerLabel',
+  'trapFocus',
+  'inertBackground',
+  'tabOrder',
+  'onFocusEscapeAttempt',
+  'closeOnBlur',
+])
+  WarColorPicker.createProperty(name, { attribute: false });
+Object.defineProperty(WarColorPicker.prototype, 'close', {
+  value(this: SwatchesHost, reason = 'programmatic') {
+    pop(this).requestOpen(false, reason);
+  },
+});
+features.after.push((host) => {
+  wireOverlay(host);
+  label(host);
+});
 features.after.push(sync);

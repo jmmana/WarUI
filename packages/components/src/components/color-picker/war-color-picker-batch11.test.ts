@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import './war-color-picker.js';
+import './war-color-picker-layout.js';
+import './war-color-picker-overlay.js';
 import './war-color-picker-a11y.js';
 import './war-color-picker-a11y-ui.js';
 import type { WarColorPicker } from './war-color-picker.js';
@@ -419,5 +421,87 @@ describe('WarColorPicker area A08 accessibility', () => {
     expect(el.suggestedDensity).toBe('comfortable');
     restore();
     expect(el.suggestedDensity).toBe('default');
+  });
+
+  const tick = () => new Promise((resolve) => setTimeout(resolve, 10));
+  const popover = async (props: Record<string, unknown> = {}) =>
+    mount({ displayMode: 'popover', panels: ['area', 'hue'], ...props });
+
+  it('COLO-A08-F09 moves focus to the chosen control and back to the trigger', async () => {
+    const el = await popover({ initialFocus: 'hue' });
+    const trigger = q(el, '.trigger .swatch')!;
+    expect(trigger.getAttribute('aria-haspopup')).toBe('dialog');
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    el.show();
+    await el.updateComplete;
+    await tick();
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+    expect(el.shadowRoot!.activeElement).toBe(slider(el, 'hue'));
+    el.close('escape');
+    await el.updateComplete;
+    await tick();
+    expect(el.shadowRoot!.activeElement).toBe(trigger);
+  });
+  it('COLO-A08-F09 can skip returning focus and names the trigger with the color', async () => {
+    const el = await popover({
+      returnFocus: false,
+      triggerLabel: 'Text color',
+      colorNameMode: 'descriptive',
+      value: hsv(210, 70, 80),
+    });
+    const trigger = q(el, '.trigger .swatch')!;
+    expect(trigger.getAttribute('aria-label')).toBe(
+      `Text color: ${el.getColorName()}`,
+    );
+    el.show();
+    await el.updateComplete;
+    await tick();
+    el.close('escape');
+    await el.updateComplete;
+    await tick();
+    expect(el.shadowRoot!.activeElement).not.toBe(trigger);
+  });
+  it('COLO-A08-F10 reports focus escape attempts and follows a custom tab order', async () => {
+    const attempts = vi.fn();
+    const el = await popover({
+      onFocusEscapeAttempt: attempts,
+      tabOrder: ['hue', 'area'],
+    });
+    el.show();
+    await el.updateComplete;
+    await tick();
+    const hue = slider(el, 'hue')!;
+    const areaEl = slider(el, 'area')!;
+    hue.focus();
+    press(el, hue, 'Tab');
+    expect(el.shadowRoot!.activeElement).toBe(areaEl);
+    press(el, areaEl, 'Tab');
+    expect(attempts).toHaveBeenCalledWith({ shift: false });
+    expect(el.shadowRoot!.activeElement).toBe(hue);
+  });
+  it('COLO-A08-F10 lets Tab leave and closes on blur when the trap is off, and inerts siblings when asked', async () => {
+    const outsider = document.createElement('button');
+    document.body.append(outsider);
+    const el = await popover({
+      trapFocus: false,
+      closeOnBlur: true,
+      inertBackground: true,
+    });
+    el.show();
+    await el.updateComplete;
+    await tick();
+    expect(outsider.hasAttribute('inert')).toBe(true);
+    const items = [
+      ...el.shadowRoot!.querySelectorAll<HTMLElement>(
+        '.overlay [tabindex="0"], .overlay input, .overlay button',
+      ),
+    ];
+    const last = items[items.length - 1]!;
+    const event = press(el, last, 'Tab');
+    expect(event.defaultPrevented).toBe(false);
+    await el.updateComplete;
+    el.close('programmatic');
+    await tick();
+    expect(outsider.hasAttribute('inert')).toBe(false);
   });
 });

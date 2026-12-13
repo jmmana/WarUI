@@ -524,6 +524,15 @@ export class WarColorPicker extends WarElement {
     height: number;
   }[];
   declare readonly suggestedDensity: 'comfortable' | 'default';
+  declare initialFocus: 'area' | 'hue' | 'input' | 'first' | undefined;
+  declare returnFocus: boolean | undefined;
+  declare triggerLabel: string | undefined;
+  declare inertBackground: boolean | undefined;
+  declare tabOrder: string[] | undefined;
+  declare onFocusEscapeAttempt:
+    ((detail: { shift: boolean }) => void) | undefined;
+  declare closeOnBlur: boolean | undefined;
+  declare close: (reason?: string) => void;
   declare apcaTargets: Record<string, number> | undefined;
   declare apcaPolarityDisplay: 'signed' | 'absolute' | undefined;
   declare harmonies:
