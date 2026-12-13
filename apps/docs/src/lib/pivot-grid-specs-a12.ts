@@ -135,4 +135,14 @@ export const pivotSpecsA12: Record<string, PivotSpec> = {
       state: (el: any) => el.getAttribute('dir') ?? '-',
     },
   ],
+  'PIVO-A12-F14': [
+    'Mirrored Expand/Collapse Icons and Arrow-Key Navigation',
+    'Directional icons carry data-mirrorable and flip in RTL; Left and Right swap for navigation and expand/collapse.',
+    {
+      props: { rows: ['region'], columns: ['category'], values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }], rows: ['region', 'category'], a11y: { ariaLabel: 'Sales pivot', direction: 'rtl' } },
+      actions: { 'Collapse all': (el: any) => el.collapseAll(), 'Focus (2, 0)': (el: any) => el.focusCellA11y(2, 0) },
+      
+      state: (el: any) => JSON.stringify(el.getFocusedCell() ?? null),
+    },
+  ],
 };
