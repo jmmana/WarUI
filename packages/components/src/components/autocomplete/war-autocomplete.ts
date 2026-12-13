@@ -237,6 +237,13 @@ export type WarAutocompleteFilterFn = (
  * @fires {CustomEvent<{buffer: string, index: number}>} war-type-to-jump - A key press moved the active option in a select-only field.
  * @fires {CustomEvent<{presentation: string}>} war-presentation-change - The list switched between dropdown, sheet and fullscreen.
  * @fires {CustomEvent<{inset: number}>} war-viewport-change - The on-screen keyboard height changed (`keyboard-aware`).
+ * @fires {CustomEvent<{presentation: string}>} war-sheet-opened - The sheet opened.
+ * @fires {CustomEvent<{reason: string}>} war-sheet-closed - The sheet closed, with the reason.
+ * @fires {CustomEvent<{zone: string}>} war-swipe-start - A swipe on the sheet began.
+ * @fires {CustomEvent<{distance: number, velocity: number, dismissed: boolean}>} war-swipe-end - A swipe ended.
+ * @fires {CustomEvent<{index: number, height: number}>} war-detent-change - The sheet moved to another detent.
+ * @fires {CustomEvent<Record<string, never>>} war-keyboard-hidden - Scrolling the results hid the keyboard.
+ * @fires {CustomEvent<{value: string}>} war-autofill - The browser filled the field.
  * @fires {CustomEvent<{loading: boolean}>} war-loading-change - A request started or settled.
  * @fires {CustomEvent<{phase: string, query: string, ok?: boolean}>} war-request - A request started, ended or failed.
  * @fires {CustomEvent<{value: unknown, reason: string}>} war-change - The committed value changed.
@@ -262,6 +269,11 @@ export type WarAutocompleteFilterFn = (
  * @csspart overflow-item - One hidden tag in that list.
  * @csspart tag-edit - The input of a token being edited.
  * @csspart paste-preview - The paste review list.
+ * @csspart sheet-header - The header row of the sheet (title, done, close).
+ * @csspart sheet-title - The sheet title.
+ * @csspart sheet-close - The sheet close button.
+ * @csspart sheet-done - The sheet done button (multiple mode).
+ * @csspart sheet-handle - The drag handle at the top of the sheet.
  * @csspart match - The highlighted part of an option label.
  * @csspart group - Wrapper of one group of options.
  * @csspart group-label - Heading of a group.
@@ -516,6 +528,56 @@ export class WarAutocomplete extends WarElement {
     dataSource: { attribute: false },
     debounce: { type: Number },
     highlight: { type: Boolean },
+    autofillBehavior: { attribute: 'autofill-behavior' },
+    optionMatcher: { attribute: false },
+    sheetTitle: { attribute: 'sheet-title' },
+    sheetCloseLabel: { attribute: 'sheet-close-label' },
+    showSheetCloseButton: {
+      type: Boolean,
+      attribute: 'show-sheet-close-button',
+    },
+    sheetDoneLabel: { attribute: 'sheet-done-label' },
+    sheetAutoFocus: { type: Boolean, attribute: 'sheet-auto-focus' },
+    sheetRestoreFocus: { type: Boolean, attribute: 'sheet-restore-focus' },
+    sheetAnimation: { attribute: 'sheet-animation' },
+    sheetAnimationDuration: {
+      type: Number,
+      attribute: 'sheet-animation-duration',
+    },
+    respectReducedMotion: {
+      type: Boolean,
+      attribute: 'respect-reduced-motion',
+    },
+    swipeToDismiss: { type: Boolean, attribute: 'swipe-to-dismiss' },
+    swipeDismissThreshold: {
+      type: Number,
+      attribute: 'swipe-dismiss-threshold',
+    },
+    swipeVelocityThreshold: {
+      type: Number,
+      attribute: 'swipe-velocity-threshold',
+    },
+    swipeHandle: { attribute: 'swipe-handle' },
+    swipeFromContent: { attribute: 'swipe-from-content' },
+    lockBodyScroll: { type: Boolean, attribute: 'lock-body-scroll' },
+    closeOnHistoryBack: { type: Boolean, attribute: 'close-on-history-back' },
+    hideKeyboardOnScroll: {
+      type: Boolean,
+      attribute: 'hide-keyboard-on-scroll',
+    },
+    respectSafeArea: { type: Boolean, attribute: 'respect-safe-area' },
+    presentationLockWhileOpen: {
+      type: Boolean,
+      attribute: 'presentation-lock-while-open',
+    },
+    initialDetent: { type: Number, attribute: 'initial-detent' },
+    expandOnInputFocus: { type: Boolean, attribute: 'expand-on-input-focus' },
+    haptics: { attribute: 'haptics' },
+    scrollIntoViewOnFocus: {
+      type: Boolean,
+      attribute: 'scroll-into-view-on-focus',
+    },
+    sheetDetents: { attribute: false },
     positionStrategy: { attribute: 'position-strategy' },
     anchorElement: { attribute: false },
     keyboardAware: { type: Boolean, attribute: 'keyboard-aware' },
@@ -705,6 +767,84 @@ export class WarAutocomplete extends WarElement {
         );
         border-end-start-radius: 0;
         border-end-end-radius: 0;
+      }
+      :host([data-presentation='sheet']) [part='listbox'],
+      :host([data-presentation='fullscreen']) [part='listbox'] {
+        overscroll-behavior: contain;
+        touch-action: pan-y;
+      }
+      :host([data-presentation='sheet']) [part='listbox'] {
+        block-size: var(--war-sheet-height, auto);
+        max-block-size: min(
+          var(--war-sheet-height, 60vh),
+          calc(100dvh - var(--war-keyboard-inset, 0px))
+        );
+      }
+      :host([data-presentation='sheet']:not([data-no-safe-area]))
+        [part='listbox'],
+      :host([data-presentation='fullscreen']:not([data-no-safe-area]))
+        [part='listbox'] {
+        padding-block-end: var(
+          --war-ac-safe-bottom,
+          env(safe-area-inset-bottom, 0px)
+        );
+      }
+      :host([data-presentation='fullscreen']:not([data-no-safe-area]))
+        [part='listbox'] {
+        padding-block-start: var(
+          --war-ac-safe-top,
+          env(safe-area-inset-top, 0px)
+        );
+      }
+      [part='sheet-header'] {
+        display: flex;
+        align-items: center;
+        gap: var(--war-space-sm);
+        padding: var(--war-space-sm);
+        position: sticky;
+        inset-block-start: 0;
+        background: var(--war-color-surface);
+      }
+      [part='sheet-title'] {
+        flex: 1;
+        font-weight: var(--war-font-weight-semibold, 600);
+      }
+      [part='sheet-close'],
+      [part='sheet-done'] {
+        min-inline-size: var(--war-ac-touch-target, 44px);
+        min-block-size: var(--war-ac-touch-target, 44px);
+        background: transparent;
+        border: 0;
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+      }
+      [part='sheet-handle'] {
+        inline-size: 2.5rem;
+        block-size: 0.25rem;
+        margin: var(--war-space-xs) auto 0;
+        border-radius: var(--war-radius-full, 999px);
+        background: var(--war-color-border);
+      }
+      :host([data-presentation='sheet'][data-sheet-animation='slide'])
+        [part='listbox']:not([hidden]) {
+        animation: war-ac-sheet-slide var(--war-sheet-duration, 250ms) ease-out;
+      }
+      :host([data-presentation='sheet'][data-sheet-animation='fade'])
+        [part='listbox']:not([hidden]),
+      :host([data-presentation='fullscreen'][data-sheet-animation='fade'])
+        [part='listbox']:not([hidden]) {
+        animation: war-ac-fade var(--war-sheet-duration, 250ms) ease-out;
+      }
+      @keyframes war-ac-sheet-slide {
+        from {
+          transform: translateY(100%);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        :host([data-respect-motion]) [part='listbox'] {
+          animation: none !important;
+        }
       }
       :host([data-presentation='fullscreen']) [part='listbox'] {
         position: fixed;
@@ -1446,6 +1586,43 @@ export class WarAutocomplete extends WarElement {
   declare debounce: number;
   /** Wrap the matched part of each label in a `mark` element. */
   declare highlight: boolean;
+  /** What to do when the browser autofills the field: keep the text (`acceptAsText`), pick the matching option (`resolveToOption`) or `ignore` it. */
+  declare autofillBehavior: 'acceptAsText' | 'resolveToOption' | 'ignore';
+  /** Finds the option for autofilled text; default is a case-insensitive label match. */
+  declare optionMatcher:
+    ((text: string, options: readonly unknown[]) => unknown) | undefined;
+  /** Sheet mode (see `mobile-mode`): header title, close button, done button, focus, animation, swipe, scroll lock, history back, detents and haptics. */
+  declare sheetTitle: string;
+  declare sheetCloseLabel: string;
+  declare showSheetCloseButton: boolean;
+  declare sheetDoneLabel: string;
+  declare sheetAutoFocus: boolean;
+  declare sheetRestoreFocus: boolean;
+  declare sheetAnimation: 'slide' | 'fade' | 'none';
+  declare sheetAnimationDuration: number;
+  declare respectReducedMotion: boolean;
+  declare swipeToDismiss: boolean;
+  declare swipeDismissThreshold: number;
+  declare swipeVelocityThreshold: number;
+  declare swipeHandle: 'header' | 'handle' | 'sheet';
+  declare swipeFromContent: 'never' | 'whenScrolledToTop';
+  declare lockBodyScroll: boolean;
+  declare closeOnHistoryBack: boolean;
+  declare hideKeyboardOnScroll: boolean;
+  declare respectSafeArea: boolean;
+  declare presentationLockWhileOpen: boolean;
+  declare sheetDetents: readonly number[] | undefined;
+  declare initialDetent: number;
+  declare expandOnInputFocus: boolean;
+  declare haptics: 'off' | 'selection' | 'threshold' | 'all';
+  declare scrollIntoViewOnFocus: boolean;
+  private sheetOpen = false;
+  private sheetReturnFocus: Element | null = null;
+  private closeReason = 'programmatic';
+  private bodyOverflow = '';
+  private popHandler: (() => void) | undefined;
+  private detentIndex = 0;
+  private swipe: { y: number; t: number; dy: number } | undefined;
   /** `fixed` positions the list against the viewport (for transformed or clipped parents); `auto` picks it. Default `absolute`. */
   declare positionStrategy: 'absolute' | 'fixed' | 'auto';
   /** What the list aligns to: the field row (`wrapper`, default), the `input`, or any element. */
@@ -1700,6 +1877,32 @@ export class WarAutocomplete extends WarElement {
     this.dataSource = undefined;
     this.debounce = 250;
     this.highlight = false;
+    this.autofillBehavior = 'acceptAsText';
+    this.optionMatcher = undefined;
+    this.sheetTitle = '';
+    this.sheetCloseLabel = 'Close';
+    this.showSheetCloseButton = true;
+    this.sheetDoneLabel = '';
+    this.sheetAutoFocus = true;
+    this.sheetRestoreFocus = true;
+    this.sheetAnimation = 'slide';
+    this.sheetAnimationDuration = 250;
+    this.respectReducedMotion = true;
+    this.swipeToDismiss = false;
+    this.swipeDismissThreshold = 80;
+    this.swipeVelocityThreshold = 0.5;
+    this.swipeHandle = 'header';
+    this.swipeFromContent = 'never';
+    this.lockBodyScroll = false;
+    this.closeOnHistoryBack = false;
+    this.hideKeyboardOnScroll = false;
+    this.respectSafeArea = true;
+    this.presentationLockWhileOpen = false;
+    this.sheetDetents = undefined;
+    this.initialDetent = 0;
+    this.expandOnInputFocus = false;
+    this.haptics = 'off';
+    this.scrollIntoViewOnFocus = false;
     this.positionStrategy = 'absolute';
     this.anchorElement = 'wrapper';
     this.keyboardAware = false;
@@ -2298,7 +2501,7 @@ export class WarAutocomplete extends WarElement {
 
   /** Content at the top and bottom of the list. */
   protected renderListStart(): unknown {
-    return html`${this.renderPastePreview()}${this.renderScopes()}`;
+    return html`${this.renderSheetHeader()}${this.renderPastePreview()}${this.renderScopes()}`;
   }
 
   private scopeCountMap: Record<string, number> = {};
@@ -2834,6 +3037,13 @@ export class WarAutocomplete extends WarElement {
   }
 
   protected override updated(changed: PropertyValues<this>): void {
+    this.toggleAttribute('data-no-safe-area', !this.respectSafeArea);
+    this.toggleAttribute('data-respect-motion', this.respectReducedMotion);
+    this.setAttribute('data-sheet-animation', this.sheetAnimation);
+    this.style.setProperty(
+      '--war-sheet-duration',
+      `${this.sheetAnimationDuration}ms`,
+    );
     if (this.keyboardAware) this.bindViewport();
     else if (this.viewportOff) {
       this.viewportOff();
@@ -3943,6 +4153,15 @@ export class WarAutocomplete extends WarElement {
     };
   }
 
+  /** Browser autofill fires `input` without a typing `inputType`. */
+  private isBrowserAutofill(event: InputEvent): boolean {
+    const type = event.inputType;
+    return (
+      type === 'insertReplacementText' ||
+      (type === undefined && event.isTrusted)
+    );
+  }
+
   /** Whether the primary pointer is coarse (touch). */
   protected get coarsePointer(): boolean {
     return (
@@ -4321,13 +4540,184 @@ export class WarAutocomplete extends WarElement {
       const at = selected ? this.results.indexOf(selected) : -1;
       this.tracker.setActiveIndex(this.autoHighlight && at < 0 ? 0 : at);
       this.emit('open', undefined);
+      queueMicrotask(() => this.sheetOpened());
     } else {
       if (this.scrollRestoration)
         this.savedScroll = this.getScrollState().scrollTop;
       this.tracker.setActiveIndex(-1);
       if (this.cancelOnClose && this.source?.loading) this.source.cancel();
       this.emit('close', undefined);
+      this.sheetClosed();
     }
+  }
+
+  /** Whether the list is shown as a bottom sheet or full screen. */
+  get sheetMode(): boolean {
+    return this.presentation === 'sheet' || this.presentation === 'fullscreen';
+  }
+
+  /** `dropdown`, `sheet` or `fullscreen`, as last decided. */
+  getPresentation(): string {
+    return this.presentation;
+  }
+
+  private buzz(kind: 'selection' | 'threshold'): void {
+    if (
+      this.haptics === 'off' ||
+      (this.haptics !== 'all' && this.haptics !== kind) ||
+      typeof navigator === 'undefined' ||
+      typeof navigator.vibrate !== 'function'
+    )
+      return;
+    navigator.vibrate(kind === 'selection' ? 10 : 20);
+  }
+
+  private sheetOpened(): void {
+    if (!this.open) return;
+    if (!this.presentationLockWhileOpen || this.presentation === 'dropdown')
+      this.syncPresentation();
+    if (!this.sheetMode || this.sheetOpen) return;
+    this.sheetOpen = true;
+    this.sheetReturnFocus = this.input ?? null;
+    if (this.sheetDetents?.length)
+      this.setDetent(
+        Math.min(this.initialDetent, this.sheetDetents.length - 1),
+      );
+    if (this.lockBodyScroll) {
+      this.bodyOverflow = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+    }
+    if (this.closeOnHistoryBack && typeof history !== 'undefined') {
+      history.pushState({ warAutocompleteSheet: true }, '');
+      this.popHandler = () => {
+        this.popHandler = undefined;
+        this.closeSheet('back');
+      };
+      window.addEventListener('popstate', this.popHandler, { once: true });
+    }
+    if (this.sheetAutoFocus) this.input?.focus();
+    this.emit('sheet-opened', { presentation: this.presentation });
+  }
+
+  private sheetClosed(): void {
+    if (!this.sheetOpen) return;
+    this.sheetOpen = false;
+    if (this.lockBodyScroll) document.body.style.overflow = this.bodyOverflow;
+    if (this.popHandler) {
+      window.removeEventListener('popstate', this.popHandler);
+      this.popHandler = undefined;
+      if (this.closeReason !== 'back' && typeof history !== 'undefined')
+        history.back();
+    }
+    const list = this.shadowRoot?.querySelector<HTMLElement>('[part=listbox]');
+    list?.style.removeProperty('transform');
+    this.emit('sheet-closed', { reason: this.closeReason });
+    this.buzz('threshold');
+    if (this.sheetRestoreFocus && this.closeReason !== 'outside')
+      (this.sheetReturnFocus as HTMLElement | null)?.focus?.();
+    this.closeReason = 'programmatic';
+  }
+
+  /** Closes the sheet and reports why (`close-button`, `done`, `swipe`, `back`, ...). */
+  closeSheet(reason = 'api'): void {
+    this.closeReason = reason;
+    this.setOpen(false);
+  }
+
+  /** Moves the sheet to one of `sheet-detents` (fractions of the viewport height). */
+  setDetent(index: number): void {
+    const d = this.sheetDetents;
+    if (!d?.length) return;
+    const at = Math.max(0, Math.min(index, d.length - 1));
+    this.detentIndex = at;
+    this.style.setProperty('--war-sheet-height', `${d[at]! * 100}dvh`);
+    this.emit('detent-change', { index: at, height: d[at] });
+  }
+
+  private readonly onSheetPointerDown = (event: PointerEvent): void => {
+    if (!this.swipeToDismiss || !this.sheetMode) return;
+    const target = event.target as Element;
+    const zone = target.closest('[part=sheet-header]')
+      ? 'header'
+      : target.closest('[part=sheet-handle]')
+        ? 'handle'
+        : 'content';
+    const list = event.currentTarget as HTMLElement;
+    const ok =
+      zone !== 'content' ||
+      (this.swipeHandle === 'sheet' &&
+        this.swipeFromContent === 'whenScrolledToTop' &&
+        list.scrollTop === 0);
+    if (!ok) return;
+    if (zone === 'header' && this.swipeHandle === 'handle') return;
+    this.swipe = { y: event.clientY, t: event.timeStamp, dy: 0 };
+    this.emit('swipe-start', { zone });
+    const move = (e: PointerEvent): void => {
+      if (!this.swipe) return;
+      this.swipe.dy = Math.max(0, e.clientY - this.swipe.y);
+      list.style.transform = `translateY(${this.swipe.dy}px)`;
+    };
+    const up = (e: PointerEvent): void => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      const sw = this.swipe;
+      this.swipe = undefined;
+      if (!sw) return;
+      const velocity = sw.dy / Math.max(1, e.timeStamp - sw.t);
+      const dismiss =
+        sw.dy >= this.swipeDismissThreshold ||
+        velocity >= this.swipeVelocityThreshold;
+      this.emit('swipe-end', { distance: sw.dy, velocity, dismissed: dismiss });
+      list.style.removeProperty('transform');
+      if (dismiss) this.closeSheet('swipe');
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+  };
+
+  private renderSheetHeader(): unknown {
+    if (!this.sheetMode || !this.open) return nothing;
+    const detents = this.sheetDetents;
+    return html`${
+        this.swipeToDismiss || detents?.length
+          ? html`<div
+              part="sheet-handle"
+              aria-hidden="true"
+              @click=${() => {
+                if (detents?.length)
+                  this.setDetent((this.detentIndex + 1) % detents.length);
+              }}
+            ></div>`
+          : nothing
+      }
+      <div part="sheet-header" role="presentation">
+        ${this.sheetTitle ? html`<span part="sheet-title">${this.sheetTitle}</span>` : nothing}
+        ${
+          this.multiple && this.sheetDoneLabel
+            ? html`<button
+                part="sheet-done"
+                type="button"
+                @mousedown=${(e: Event) => e.preventDefault()}
+                @click=${() => this.closeSheet('done')}
+              >
+                ${this.sheetDoneLabel}
+              </button>`
+            : nothing
+        }
+        ${
+          this.showSheetCloseButton
+            ? html`<button
+                part="sheet-close"
+                type="button"
+                aria-label=${this.sheetCloseLabel}
+                @mousedown=${(e: Event) => e.preventDefault()}
+                @click=${() => this.closeSheet('close-button')}
+              >
+                ×
+              </button>`
+            : nothing
+        }
+      </div>`;
   }
 
   /** Computes the inline/ghost completion for the text just typed. */
@@ -4639,6 +5029,7 @@ export class WarAutocomplete extends WarElement {
 
   /** Picks `dropdown`, `sheet` or `fullscreen` and fires `presentation-change` on a change. */
   private syncPresentation(): void {
+    if (this.presentationLockWhileOpen && this.sheetOpen) return;
     const narrow = window.innerWidth <= this.mobileBreakpoint;
     const next =
       this.mobileMode === 'auto'
@@ -4650,6 +5041,7 @@ export class WarAutocomplete extends WarElement {
     this.presentation = next;
     this.setAttribute('data-presentation', next);
     this.emit('presentation-change', { presentation: next });
+    this.requestUpdate();
   }
 
   private bindViewport(): void {
@@ -4899,6 +5291,28 @@ export class WarAutocomplete extends WarElement {
 
   private readonly onInput = (event: Event): void => {
     let text = (event.target as HTMLInputElement).value;
+    if (this.isBrowserAutofill(event as InputEvent)) {
+      this.emit('autofill', { value: text });
+      if (this.autofillBehavior === 'ignore') {
+        (event.target as HTMLInputElement).value = this.model.inputValue;
+        return;
+      }
+      if (this.autofillBehavior === 'resolveToOption') {
+        const hit = this.optionMatcher
+          ? this.optionMatcher(
+              text,
+              this.optionModel.options.map((o) => o.item),
+            )
+          : this.optionModel.options.find(
+              (o) => o.label.toLowerCase() === text.trim().toLowerCase(),
+            )?.item;
+        const option = this.optionModel.options.find((o) => o.item === hit);
+        if (option) {
+          this.choose(option);
+          return;
+        }
+      }
+    }
     if (
       this.multiple &&
       this.freeText &&
@@ -4960,6 +5374,7 @@ export class WarAutocomplete extends WarElement {
 
   protected choose(option: OptionItem<unknown>): void {
     if (option.disabled) return;
+    this.buzz('selection');
     const node = this.treeByItem.get(option.item);
     if (node && !this.treeSelectable(node)) {
       if (node.hasChildren) this.toggleNode(node.key);
@@ -5630,6 +6045,10 @@ export class WarAutocomplete extends WarElement {
             this.source?.input(text);
           }}
           @focus=${() => {
+            if (this.scrollIntoViewOnFocus && !this.sheetMode)
+              this.scrollIntoView({ block: 'center', behavior: 'smooth' });
+            if (this.expandOnInputFocus && this.sheetDetents?.length)
+              this.setDetent(this.sheetDetents.length - 1);
             if (this.prefetchOnFocus) this.prefetch();
             if (this.openOnFocus && !this.open) this.setOpen(true);
           }}
@@ -5700,6 +6119,17 @@ export class WarAutocomplete extends WarElement {
               : {},
           )}
           @scroll=${this.onScroll}
+          @pointerdown=${this.onSheetPointerDown}
+          @touchmove=${() => {
+            if (
+              this.hideKeyboardOnScroll &&
+              this.sheetMode &&
+              this.input === this.shadowRoot?.activeElement
+            ) {
+              this.input?.blur();
+              this.emit('keyboard-hidden', {});
+            }
+          }}
           aria-label=${ifDefined(this.label || undefined)}
         >
           ${this.headerText ? html`<div part="header" role="presentation">${this.headerText}</div>` : nothing}

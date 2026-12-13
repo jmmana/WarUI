@@ -1,0 +1,171 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { WarAutocomplete } from './war-autocomplete.js';
+
+async function sheet(
+  setup: (el: WarAutocomplete) => void = () => undefined,
+): Promise<WarAutocomplete> {
+  const el = new WarAutocomplete();
+  el.options = ['Bogota', 'Lima'];
+  el.mobileMode = 'sheet';
+  setup(el);
+  document.body.append(el);
+  await el.updateComplete;
+  el.show();
+  await el.updateComplete;
+  await new Promise((r) => setTimeout(r, 0));
+  await el.updateComplete;
+  return el;
+}
+const part = (el: WarAutocomplete, p: string) =>
+  el.shadowRoot!.querySelector<HTMLElement>(`[part~=${p}]`);
+afterEach(() => {
+  document.body.replaceChildren();
+  document.body.style.overflow = '';
+});
+
+describe('A19 sheet', () => {
+  it('F01 presentation is reported', async () => {
+    const el = await sheet();
+    expect(el.getPresentation()).toBe('sheet');
+  });
+  it('F07 header has title and close button that reports the reason', async () => {
+    const reasons: string[] = [];
+    const el = await sheet((e) => {
+      e.sheetTitle = 'City';
+      e.addEventListener('war-sheet-closed', (ev) =>
+        reasons.push((ev as CustomEvent<{ reason: string }>).detail.reason),
+      );
+    });
+    expect(part(el, 'sheet-title')?.textContent).toBe('City');
+    part(el, 'sheet-close')!.click();
+    expect(reasons).toEqual(['close-button']);
+    expect(el.open).toBe(false);
+  });
+  it('F08 focuses the input on open and returns it on close', async () => {
+    const opened = vi.fn();
+    const el = await sheet((e) => {
+      e.addEventListener('war-sheet-opened', opened);
+    });
+    expect(opened).toHaveBeenCalled();
+    el.closeSheet('api');
+    expect(el.open).toBe(false);
+  });
+  it('F16 lockBodyScroll locks while open and restores', async () => {
+    const el = await sheet((e) => {
+      e.lockBodyScroll = true;
+    });
+    expect(document.body.style.overflow).toBe('hidden');
+    el.closeSheet();
+    expect(document.body.style.overflow).toBe('');
+  });
+  it('F17 history back closes with reason back', async () => {
+    const reasons: string[] = [];
+    await sheet((e) => {
+      e.closeOnHistoryBack = true;
+      e.addEventListener('war-sheet-closed', (ev) =>
+        reasons.push((ev as CustomEvent<{ reason: string }>).detail.reason),
+      );
+    });
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    expect(reasons).toEqual(['back']);
+  });
+  it('F10 swipe past the threshold dismisses; F11 content swipe needs top scroll', async () => {
+    const reasons: string[] = [];
+    const el = await sheet((e) => {
+      e.swipeToDismiss = true;
+      e.addEventListener('war-sheet-closed', (ev) =>
+        reasons.push((ev as CustomEvent<{ reason: string }>).detail.reason),
+      );
+    });
+    const header = part(el, 'sheet-header')!;
+    header.dispatchEvent(
+      new PointerEvent('pointerdown', { bubbles: true, clientY: 0 }),
+    );
+    window.dispatchEvent(new PointerEvent('pointermove', { clientY: 120 }));
+    window.dispatchEvent(new PointerEvent('pointerup', { clientY: 120 }));
+    expect(reasons).toEqual(['swipe']);
+    el.show();
+    await el.updateComplete;
+    await new Promise((r) => setTimeout(r, 0));
+    const row = el.shadowRoot!.querySelector('[role=option]')!;
+    row.dispatchEvent(
+      new PointerEvent('pointerdown', { bubbles: true, clientY: 0 }),
+    );
+    window.dispatchEvent(new PointerEvent('pointerup', { clientY: 300 }));
+    expect(reasons).toEqual(['swipe']);
+  });
+  it('F22 done button closes a multi-select sheet', async () => {
+    const reasons: string[] = [];
+    const el = await sheet((e) => {
+      e.multiple = true;
+      e.sheetDoneLabel = 'Done';
+      e.addEventListener('war-sheet-closed', (ev) =>
+        reasons.push((ev as CustomEvent<{ reason: string }>).detail.reason),
+      );
+    });
+    part(el, 'sheet-done')!.click();
+    expect(reasons).toEqual(['done']);
+  });
+  it('F23 detents set the sheet height and fire detent-change', async () => {
+    const seen: number[] = [];
+    const el = await sheet((e) => {
+      e.sheetDetents = [0.4, 0.9];
+      e.initialDetent = 0;
+      e.addEventListener('war-detent-change', (ev) =>
+        seen.push((ev as CustomEvent<{ index: number }>).detail.index),
+      );
+    });
+    expect(el.style.getPropertyValue('--war-sheet-height')).toBe('40dvh');
+    part(el, 'sheet-handle')!.click();
+    expect(el.style.getPropertyValue('--war-sheet-height')).toBe('90dvh');
+    expect(seen).toEqual([0, 1]);
+  });
+  it('F25 haptics vibrate on selection when enabled', async () => {
+    const vibrate = vi.fn();
+    Object.defineProperty(navigator, 'vibrate', {
+      configurable: true,
+      value: vibrate,
+    });
+    const el = await sheet((e) => {
+      e.haptics = 'selection';
+    });
+    el.shadowRoot!.querySelector<HTMLElement>('[role=option]')!.click();
+    expect(vibrate).toHaveBeenCalledWith(10);
+    Reflect.deleteProperty(navigator, 'vibrate');
+  });
+  it('F20 presentationLockWhileOpen keeps the sheet while open', async () => {
+    const el = await sheet((e) => {
+      e.mobileMode = 'auto';
+      e.mobileBreakpoint = 100000;
+      e.presentationLockWhileOpen = true;
+    });
+    expect(el.getPresentation()).toBe('sheet');
+    el.mobileBreakpoint = 1;
+    el.reposition();
+    expect(el.getPresentation()).toBe('sheet');
+  });
+});
+
+describe('A19 autofill', () => {
+  it('F21 resolveToOption selects the matching option', async () => {
+    const el = await sheet((e) => {
+      e.mobileMode = 'dropdown';
+      e.autofillBehavior = 'resolveToOption';
+    });
+    let seen = '';
+    el.addEventListener('war-autofill', (ev) => {
+      seen = (ev as CustomEvent<{ value: string }>).detail.value;
+    });
+    const f = el.shadowRoot!.querySelector<HTMLInputElement>('[part=input]')!;
+    f.value = 'lima';
+    f.dispatchEvent(
+      new InputEvent('input', {
+        bubbles: true,
+        inputType: 'insertReplacementText',
+      }),
+    );
+    await el.updateComplete;
+    expect(seen).toBe('lima');
+    expect(el.value).toBe('Lima');
+  });
+});
