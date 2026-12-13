@@ -131,3 +131,8 @@ export {
   type WarAccordionTypedItem,
   type WarAccordionTypedProps,
 } from './accordion-types.js';
+export {
+  createAccordionHeadless,
+  type WarAccordionPanelProps,
+  type WarAccordionTriggerProps,
+} from './accordion-headless.js';

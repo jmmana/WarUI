@@ -202,3 +202,44 @@ it('ACCO-A11-F21 narrows value types by mode and restricts item values', () => {
   multiple.onValueChange?.(['a']);
   expect(single.mode).toBe('single');
 });
+
+it('ACCO-A11-F09 prop getters compose user props, support keyboard and audit missing triggers', async () => {
+  const { createAccordionCore } = await import('./accordion-core.js');
+  const { createAccordionHeadless } = await import('./accordion-headless.js');
+  const { setDevMode } = await import('../../base/dev-warn.js');
+  const core = createAccordionCore({ mode: 'multiple' });
+  const headless = createAccordionHeadless(core, { idPrefix: 't' });
+  const root = document.createElement('div');
+  root.setAttribute('data-war-root', '');
+  const clicks: string[] = [];
+  const buttons = ['a', 'b'].map((id) => {
+    headless.getItemProps(id);
+    const props = headless.getTriggerProps(id, {
+      className: 'mine',
+      onClick: () => clicks.push(id),
+    });
+    expect(props.className).toBe('war-accordion-trigger mine');
+    const button = document.createElement('button');
+    button.setAttribute('data-war-trigger', id);
+    button.addEventListener('click', props.onClick);
+    button.addEventListener('keydown', props.onKeyDown);
+    root.append(button);
+    return button;
+  });
+  document.body.append(root);
+  buttons[0]!.click();
+  expect(clicks).toEqual(['a']);
+  expect(headless.state.isExpanded('a')).toBe(true);
+  expect(headless.getPanelProps('a').hidden).toBe(false);
+  expect(headless.getTriggerProps('a')['aria-expanded']).toBe(true);
+  buttons[0]!.dispatchEvent(
+    new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }),
+  );
+  expect(document.activeElement).toBe(buttons[1]);
+  headless.getItemProps('c');
+  setDevMode(true);
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  expect(headless.audit(root)).toEqual(['c']);
+  expect(warn).toHaveBeenCalled();
+  setDevMode(false);
+});
