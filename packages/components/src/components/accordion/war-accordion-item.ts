@@ -864,7 +864,7 @@ export class WarAccordionItem extends WarElement {
                 aria-pressed=${this.grabbed ? 'true' : 'false'}
                 @keydown=${this.#handleKey}
               >
-                <span aria-hidden="true">&#8942;&#8942;</span>
+                <span aria-hidden="true">${'\u22EE\u22EE'}</span>
               </button>`
             : nothing
         }

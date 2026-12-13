@@ -69,8 +69,18 @@ public partial class WarAccordionItem : IAsyncDisposable
     [Parameter] public JsonElement? LoadState { get; set; }
     [Parameter] public double? HeaderTabIndex { get; set; }
     [Parameter] public bool? HiddenUntilFound { get; set; }
+    [Parameter] public bool? DragHandle { get; set; }
+    [Parameter] public bool? Grabbed { get; set; }
+    [Parameter] public bool? Sticky { get; set; }
+    [Parameter] public string? SelectionMode { get; set; }
+    [Parameter] public bool? Selected { get; set; }
+    [Parameter] public bool? Selectable { get; set; }
+    [Parameter] public string? SelectionPosition { get; set; }
+    [Parameter] public string? SelectLabel { get; set; }
+    [Parameter] public string? HandleLabel { get; set; }
     [Parameter] public bool? KeepMounted { get; set; }
     [Parameter] public EventCallback<JsonElement> OnAccordionItemToggle { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnAccordionSelect { get; set; }
     [Parameter] public RenderFragment? HeaderContent { get; set; }
     [Parameter] public RenderFragment? TitleContent { get; set; }
     [Parameter] public RenderFragment? SubtitleContent { get; set; }
@@ -118,6 +128,11 @@ public partial class WarAccordionItem : IAsyncDisposable
         ["loading-delay"] = LoadingDelay,
         ["pending"] = Pending,
         ["hidden-until-found"] = HiddenUntilFound,
+        ["drag-handle"] = DragHandle,
+        ["grabbed"] = Grabbed,
+        ["sticky"] = Sticky,
+        ["selected"] = Selected,
+        ["selectable"] = Selectable,
         ["keep-mounted"] = KeepMounted,
     };
 
@@ -130,6 +145,7 @@ public partial class WarAccordionItem : IAsyncDisposable
             await module.InvokeVoidAsync("attach", element, receiver, new Dictionary<string, string>
             {
                 ["war-accordion-item-toggle"] = nameof(ReceiveOnAccordionItemToggle),
+                ["war-accordion-select"] = nameof(ReceiveOnAccordionSelect),
             });
         }
 
@@ -188,6 +204,15 @@ public partial class WarAccordionItem : IAsyncDisposable
             ["loadState"] = LoadState,
             ["headerTabIndex"] = HeaderTabIndex,
             ["hiddenUntilFound"] = HiddenUntilFound,
+            ["dragHandle"] = DragHandle,
+            ["grabbed"] = Grabbed,
+            ["sticky"] = Sticky,
+            ["selectionMode"] = SelectionMode,
+            ["selected"] = Selected,
+            ["selectable"] = Selectable,
+            ["selectionPosition"] = SelectionPosition,
+            ["selectLabel"] = SelectLabel,
+            ["handleLabel"] = HandleLabel,
             ["keepMounted"] = KeepMounted,
         });
     }
@@ -196,6 +221,12 @@ public partial class WarAccordionItem : IAsyncDisposable
     public async Task ReceiveOnAccordionItemToggle(JsonElement detail)
     {
         await OnAccordionItemToggle.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnAccordionSelect(JsonElement detail)
+    {
+        await OnAccordionSelect.InvokeAsync(detail);
     }
 
     public async ValueTask DisposeAsync()

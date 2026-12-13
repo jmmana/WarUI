@@ -7,10 +7,14 @@ import type {
   WarAccordionCollatorOptions,
   WarAccordionContentDirMode,
   WarAccordionDirection,
+  WarAccordionDragHandle,
   WarAccordionFallbackLocales,
   WarAccordionFilterCombine,
   WarAccordionFilterPredicate,
   WarAccordionFocusOnRemove,
+  WarAccordionGroupBy,
+  WarAccordionGroupConfig,
+  WarAccordionGroupOrder,
   WarAccordionGuard,
   WarAccordionHeaderMetadata,
   WarAccordionHeaderTextOverflow,
@@ -23,6 +27,7 @@ import type {
   WarAccordionMountStrategy,
   WarAccordionOrientation,
   WarAccordionPersistence,
+  WarAccordionReorderAnnouncements,
   WarAccordionSSRMountStrategy,
   WarAccordionSearchScope,
   WarAccordionSortCompare,
@@ -96,6 +101,55 @@ type NativeElement = HTMLElement & {
   showBulkControls?: boolean;
   bulkLabels?: { expand?: string; collapse?: string };
   hiddenUntilFound?: boolean;
+  groups?: readonly WarAccordionGroupConfig[];
+  groupBy?: WarAccordionGroupBy | undefined;
+  groupField?: string;
+  groupOrder?: WarAccordionGroupOrder;
+  sectionCollapsible?: boolean;
+  collapsedSections?: string[];
+  sectionHeadingLevel?: number;
+  otherSectionLabel?: string;
+  showSectionCounts?: boolean;
+  hideEmptySections?: boolean;
+  autoExpandSections?: boolean;
+  sectionMatchCount?: boolean;
+  restoreSectionsOnClear?: boolean;
+  stickyHeaders?: boolean;
+  scrollIntoViewOnOpen?: 'never' | 'ifNeeded' | 'always';
+  scrollBehavior?: 'auto' | 'smooth';
+  scrollBlock?: 'start' | 'nearest' | 'panel';
+  scrollOffset?: number;
+  stickySections?: boolean;
+  stickyStacking?: 'stack' | 'replace';
+  stickyOffset?: number;
+  stickyContainer?: string;
+  selectionMode?: 'none' | 'single' | 'multiple';
+  selectedIds?: string[];
+  printMode?: 'expandAll' | 'asIs' | 'none';
+  printScope?: 'all' | 'selected' | 'matches' | 'expanded';
+  printPageBreak?: 'none' | 'item' | 'section';
+  printToc?: boolean;
+  printNested?: boolean;
+  printIncludeFiltered?: boolean;
+  selectAllScope?: 'visible' | 'all';
+  keepHiddenSelection?: boolean;
+  bulkActions?: ReadonlyArray<{ id: string; label: string }>;
+  bulkSummary?: string | undefined;
+  sectionSelection?: boolean;
+  selectionPosition?: 'start' | 'end';
+  reorderable?: boolean;
+  crossSectionReorder?: boolean;
+  canDrop?: (
+    entry: Readonly<Record<string, unknown>>,
+    targetSection: string,
+    index: number,
+  ) => boolean | undefined;
+  lockedItems?: string[];
+  expandOnDragHover?: boolean;
+  dragHandle?: WarAccordionDragHandle;
+  reorderDisabledWhileFiltering?: boolean;
+  keyboardReorder?: boolean;
+  reorderAnnouncements?: Partial<WarAccordionReorderAnnouncements>;
   keepMounted?: boolean;
   expandMode?: 'single' | 'multiple';
   collapsible?: boolean;
@@ -237,6 +291,51 @@ export interface WarAccordionListProps extends Omit<
   | 'showBulkControls'
   | 'bulkLabels'
   | 'hiddenUntilFound'
+  | 'groups'
+  | 'groupBy'
+  | 'groupField'
+  | 'groupOrder'
+  | 'sectionCollapsible'
+  | 'collapsedSections'
+  | 'sectionHeadingLevel'
+  | 'otherSectionLabel'
+  | 'showSectionCounts'
+  | 'hideEmptySections'
+  | 'autoExpandSections'
+  | 'sectionMatchCount'
+  | 'restoreSectionsOnClear'
+  | 'stickyHeaders'
+  | 'scrollIntoViewOnOpen'
+  | 'scrollBehavior'
+  | 'scrollBlock'
+  | 'scrollOffset'
+  | 'stickySections'
+  | 'stickyStacking'
+  | 'stickyOffset'
+  | 'stickyContainer'
+  | 'selectionMode'
+  | 'selectedIds'
+  | 'printMode'
+  | 'printScope'
+  | 'printPageBreak'
+  | 'printToc'
+  | 'printNested'
+  | 'printIncludeFiltered'
+  | 'selectAllScope'
+  | 'keepHiddenSelection'
+  | 'bulkActions'
+  | 'bulkSummary'
+  | 'sectionSelection'
+  | 'selectionPosition'
+  | 'reorderable'
+  | 'crossSectionReorder'
+  | 'canDrop'
+  | 'lockedItems'
+  | 'expandOnDragHover'
+  | 'dragHandle'
+  | 'reorderDisabledWhileFiltering'
+  | 'keyboardReorder'
+  | 'reorderAnnouncements'
   | 'keepMounted'
   | 'expandMode'
   | 'collapsible'
@@ -379,6 +478,55 @@ export interface WarAccordionListProps extends Omit<
   showBulkControls?: boolean;
   bulkLabels?: { expand?: string; collapse?: string };
   hiddenUntilFound?: boolean;
+  groups?: readonly WarAccordionGroupConfig[];
+  groupBy?: WarAccordionGroupBy | undefined;
+  groupField?: string;
+  groupOrder?: WarAccordionGroupOrder;
+  sectionCollapsible?: boolean;
+  collapsedSections?: string[];
+  sectionHeadingLevel?: number;
+  otherSectionLabel?: string;
+  showSectionCounts?: boolean;
+  hideEmptySections?: boolean;
+  autoExpandSections?: boolean;
+  sectionMatchCount?: boolean;
+  restoreSectionsOnClear?: boolean;
+  stickyHeaders?: boolean;
+  scrollIntoViewOnOpen?: 'never' | 'ifNeeded' | 'always';
+  scrollBehavior?: 'auto' | 'smooth';
+  scrollBlock?: 'start' | 'nearest' | 'panel';
+  scrollOffset?: number;
+  stickySections?: boolean;
+  stickyStacking?: 'stack' | 'replace';
+  stickyOffset?: number;
+  stickyContainer?: string;
+  selectionMode?: 'none' | 'single' | 'multiple';
+  selectedIds?: string[];
+  printMode?: 'expandAll' | 'asIs' | 'none';
+  printScope?: 'all' | 'selected' | 'matches' | 'expanded';
+  printPageBreak?: 'none' | 'item' | 'section';
+  printToc?: boolean;
+  printNested?: boolean;
+  printIncludeFiltered?: boolean;
+  selectAllScope?: 'visible' | 'all';
+  keepHiddenSelection?: boolean;
+  bulkActions?: ReadonlyArray<{ id: string; label: string }>;
+  bulkSummary?: string | undefined;
+  sectionSelection?: boolean;
+  selectionPosition?: 'start' | 'end';
+  reorderable?: boolean;
+  crossSectionReorder?: boolean;
+  canDrop?: (
+    entry: Readonly<Record<string, unknown>>,
+    targetSection: string,
+    index: number,
+  ) => boolean | undefined;
+  lockedItems?: string[];
+  expandOnDragHover?: boolean;
+  dragHandle?: WarAccordionDragHandle;
+  reorderDisabledWhileFiltering?: boolean;
+  keyboardReorder?: boolean;
+  reorderAnnouncements?: Partial<WarAccordionReorderAnnouncements>;
   keepMounted?: boolean;
   expandMode?: 'single' | 'multiple';
   collapsible?: boolean;
@@ -528,6 +676,51 @@ export const WarAccordionList = forwardRef<HTMLElement, WarAccordionListProps>(
       showBulkControls,
       bulkLabels,
       hiddenUntilFound,
+      groups,
+      groupBy,
+      groupField,
+      groupOrder,
+      sectionCollapsible,
+      collapsedSections,
+      sectionHeadingLevel,
+      otherSectionLabel,
+      showSectionCounts,
+      hideEmptySections,
+      autoExpandSections,
+      sectionMatchCount,
+      restoreSectionsOnClear,
+      stickyHeaders,
+      scrollIntoViewOnOpen,
+      scrollBehavior,
+      scrollBlock,
+      scrollOffset,
+      stickySections,
+      stickyStacking,
+      stickyOffset,
+      stickyContainer,
+      selectionMode,
+      selectedIds,
+      printMode,
+      printScope,
+      printPageBreak,
+      printToc,
+      printNested,
+      printIncludeFiltered,
+      selectAllScope,
+      keepHiddenSelection,
+      bulkActions,
+      bulkSummary,
+      sectionSelection,
+      selectionPosition,
+      reorderable,
+      crossSectionReorder,
+      canDrop,
+      lockedItems,
+      expandOnDragHover,
+      dragHandle,
+      reorderDisabledWhileFiltering,
+      keyboardReorder,
+      reorderAnnouncements,
       keepMounted,
       expandMode,
       collapsible,
@@ -689,6 +882,69 @@ export const WarAccordionList = forwardRef<HTMLElement, WarAccordionListProps>(
       if (bulkLabels !== undefined) node.bulkLabels = bulkLabels;
       if (hiddenUntilFound !== undefined)
         node.hiddenUntilFound = hiddenUntilFound;
+      if (groups !== undefined) node.groups = groups;
+      if (groupBy !== undefined) node.groupBy = groupBy;
+      if (groupField !== undefined) node.groupField = groupField;
+      if (groupOrder !== undefined) node.groupOrder = groupOrder;
+      if (sectionCollapsible !== undefined)
+        node.sectionCollapsible = sectionCollapsible;
+      if (collapsedSections !== undefined)
+        node.collapsedSections = collapsedSections;
+      if (sectionHeadingLevel !== undefined)
+        node.sectionHeadingLevel = sectionHeadingLevel;
+      if (otherSectionLabel !== undefined)
+        node.otherSectionLabel = otherSectionLabel;
+      if (showSectionCounts !== undefined)
+        node.showSectionCounts = showSectionCounts;
+      if (hideEmptySections !== undefined)
+        node.hideEmptySections = hideEmptySections;
+      if (autoExpandSections !== undefined)
+        node.autoExpandSections = autoExpandSections;
+      if (sectionMatchCount !== undefined)
+        node.sectionMatchCount = sectionMatchCount;
+      if (restoreSectionsOnClear !== undefined)
+        node.restoreSectionsOnClear = restoreSectionsOnClear;
+      if (stickyHeaders !== undefined) node.stickyHeaders = stickyHeaders;
+      if (scrollIntoViewOnOpen !== undefined)
+        node.scrollIntoViewOnOpen = scrollIntoViewOnOpen;
+      if (scrollBehavior !== undefined) node.scrollBehavior = scrollBehavior;
+      if (scrollBlock !== undefined) node.scrollBlock = scrollBlock;
+      if (scrollOffset !== undefined) node.scrollOffset = scrollOffset;
+      if (stickySections !== undefined) node.stickySections = stickySections;
+      if (stickyStacking !== undefined) node.stickyStacking = stickyStacking;
+      if (stickyOffset !== undefined) node.stickyOffset = stickyOffset;
+      if (stickyContainer !== undefined) node.stickyContainer = stickyContainer;
+      if (selectionMode !== undefined) node.selectionMode = selectionMode;
+      if (selectedIds !== undefined) node.selectedIds = selectedIds;
+      if (printMode !== undefined) node.printMode = printMode;
+      if (printScope !== undefined) node.printScope = printScope;
+      if (printPageBreak !== undefined) node.printPageBreak = printPageBreak;
+      if (printToc !== undefined) node.printToc = printToc;
+      if (printNested !== undefined) node.printNested = printNested;
+      if (printIncludeFiltered !== undefined)
+        node.printIncludeFiltered = printIncludeFiltered;
+      if (selectAllScope !== undefined) node.selectAllScope = selectAllScope;
+      if (keepHiddenSelection !== undefined)
+        node.keepHiddenSelection = keepHiddenSelection;
+      if (bulkActions !== undefined) node.bulkActions = bulkActions;
+      if (bulkSummary !== undefined) node.bulkSummary = bulkSummary;
+      if (sectionSelection !== undefined)
+        node.sectionSelection = sectionSelection;
+      if (selectionPosition !== undefined)
+        node.selectionPosition = selectionPosition;
+      if (reorderable !== undefined) node.reorderable = reorderable;
+      if (crossSectionReorder !== undefined)
+        node.crossSectionReorder = crossSectionReorder;
+      if (canDrop !== undefined) node.canDrop = canDrop;
+      if (lockedItems !== undefined) node.lockedItems = lockedItems;
+      if (expandOnDragHover !== undefined)
+        node.expandOnDragHover = expandOnDragHover;
+      if (dragHandle !== undefined) node.dragHandle = dragHandle;
+      if (reorderDisabledWhileFiltering !== undefined)
+        node.reorderDisabledWhileFiltering = reorderDisabledWhileFiltering;
+      if (keyboardReorder !== undefined) node.keyboardReorder = keyboardReorder;
+      if (reorderAnnouncements !== undefined)
+        node.reorderAnnouncements = reorderAnnouncements;
       if (keepMounted !== undefined) node.keepMounted = keepMounted;
       if (expandMode !== undefined) node.expandMode = expandMode;
       if (collapsible !== undefined) node.collapsible = collapsible;

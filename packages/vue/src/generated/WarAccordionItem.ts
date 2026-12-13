@@ -71,6 +71,15 @@ type NativeElement = HTMLElement & {
   loadState?: WarAccordionLoadState;
   headerTabIndex?: number;
   hiddenUntilFound?: boolean;
+  dragHandle?: boolean;
+  grabbed?: boolean;
+  sticky?: boolean;
+  selectionMode?: 'none' | 'single' | 'multiple';
+  selected?: boolean;
+  selectable?: boolean;
+  selectionPosition?: 'start' | 'end';
+  selectLabel?: string;
+  handleLabel?: string;
   keepMounted?: boolean;
 };
 
@@ -156,11 +165,23 @@ export const WarAccordionItem = defineComponent({
     loadState: { type: null as unknown as PropType<WarAccordionLoadState> },
     headerTabIndex: Number,
     hiddenUntilFound: { type: Boolean, default: undefined },
+    dragHandle: { type: Boolean, default: undefined },
+    grabbed: { type: Boolean, default: undefined },
+    sticky: { type: Boolean, default: undefined },
+    selectionMode: {
+      type: null as unknown as PropType<'none' | 'single' | 'multiple'>,
+    },
+    selected: { type: Boolean, default: undefined },
+    selectable: { type: Boolean, default: undefined },
+    selectionPosition: { type: null as unknown as PropType<'start' | 'end'> },
+    selectLabel: String,
+    handleLabel: String,
     keepMounted: { type: Boolean, default: undefined },
   },
   emits: {
     'accordion-item-toggle': (event: CustomEvent) =>
       event instanceof CustomEvent,
+    'accordion-select': (event: CustomEvent) => event instanceof CustomEvent,
   },
   setup(props, { attrs, slots, emit }) {
     const control = shallowRef<NativeElement | null>(null);
@@ -244,6 +265,19 @@ export const WarAccordionItem = defineComponent({
           node.headerTabIndex = props.headerTabIndex;
         if (props.hiddenUntilFound !== undefined)
           node.hiddenUntilFound = props.hiddenUntilFound;
+        if (props.dragHandle !== undefined) node.dragHandle = props.dragHandle;
+        if (props.grabbed !== undefined) node.grabbed = props.grabbed;
+        if (props.sticky !== undefined) node.sticky = props.sticky;
+        if (props.selectionMode !== undefined)
+          node.selectionMode = props.selectionMode;
+        if (props.selected !== undefined) node.selected = props.selected;
+        if (props.selectable !== undefined) node.selectable = props.selectable;
+        if (props.selectionPosition !== undefined)
+          node.selectionPosition = props.selectionPosition;
+        if (props.selectLabel !== undefined)
+          node.selectLabel = props.selectLabel;
+        if (props.handleLabel !== undefined)
+          node.handleLabel = props.handleLabel;
         if (props.keepMounted !== undefined)
           node.keepMounted = props.keepMounted;
       },
@@ -258,6 +292,9 @@ export const WarAccordionItem = defineComponent({
           ref: control,
           'on:war-accordion-item-toggle': (event: CustomEvent) => {
             emit('accordion-item-toggle', event);
+          },
+          'on:war-accordion-select': (event: CustomEvent) => {
+            emit('accordion-select', event);
           },
         },
         [

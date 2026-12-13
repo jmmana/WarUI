@@ -75,6 +75,15 @@ type NativeElement = HTMLElement & {
   loadState?: WarAccordionLoadState;
   headerTabIndex?: number;
   hiddenUntilFound?: boolean;
+  dragHandle?: boolean;
+  grabbed?: boolean;
+  sticky?: boolean;
+  selectionMode?: 'none' | 'single' | 'multiple';
+  selected?: boolean;
+  selectable?: boolean;
+  selectionPosition?: 'start' | 'end';
+  selectLabel?: string;
+  handleLabel?: string;
   keepMounted?: boolean;
 };
 
@@ -132,8 +141,18 @@ export interface WarAccordionItemProps extends Omit<
   | 'loadState'
   | 'headerTabIndex'
   | 'hiddenUntilFound'
+  | 'dragHandle'
+  | 'grabbed'
+  | 'sticky'
+  | 'selectionMode'
+  | 'selected'
+  | 'selectable'
+  | 'selectionPosition'
+  | 'selectLabel'
+  | 'handleLabel'
   | 'keepMounted'
   | 'onAccordionItemToggle'
+  | 'onAccordionSelect'
   | 'headerContent'
   | 'titleContent'
   | 'subtitleContent'
@@ -194,8 +213,18 @@ export interface WarAccordionItemProps extends Omit<
   loadState?: WarAccordionLoadState;
   headerTabIndex?: number;
   hiddenUntilFound?: boolean;
+  dragHandle?: boolean;
+  grabbed?: boolean;
+  sticky?: boolean;
+  selectionMode?: 'none' | 'single' | 'multiple';
+  selected?: boolean;
+  selectable?: boolean;
+  selectionPosition?: 'start' | 'end';
+  selectLabel?: string;
+  handleLabel?: string;
   keepMounted?: boolean;
   onAccordionItemToggle?: (event: CustomEvent) => void;
+  onAccordionSelect?: (event: CustomEvent) => void;
   headerContent?: ReactNode;
   titleContent?: ReactNode;
   subtitleContent?: ReactNode;
@@ -260,8 +289,18 @@ export const WarAccordionItem = forwardRef<HTMLElement, WarAccordionItemProps>(
       loadState,
       headerTabIndex,
       hiddenUntilFound,
+      dragHandle,
+      grabbed,
+      sticky,
+      selectionMode,
+      selected,
+      selectable,
+      selectionPosition,
+      selectLabel,
+      handleLabel,
       keepMounted,
       onAccordionItemToggle,
+      onAccordionSelect,
       headerContent,
       titleContent,
       subtitleContent,
@@ -341,6 +380,16 @@ export const WarAccordionItem = forwardRef<HTMLElement, WarAccordionItemProps>(
       if (headerTabIndex !== undefined) node.headerTabIndex = headerTabIndex;
       if (hiddenUntilFound !== undefined)
         node.hiddenUntilFound = hiddenUntilFound;
+      if (dragHandle !== undefined) node.dragHandle = dragHandle;
+      if (grabbed !== undefined) node.grabbed = grabbed;
+      if (sticky !== undefined) node.sticky = sticky;
+      if (selectionMode !== undefined) node.selectionMode = selectionMode;
+      if (selected !== undefined) node.selected = selected;
+      if (selectable !== undefined) node.selectable = selectable;
+      if (selectionPosition !== undefined)
+        node.selectionPosition = selectionPosition;
+      if (selectLabel !== undefined) node.selectLabel = selectLabel;
+      if (handleLabel !== undefined) node.handleLabel = handleLabel;
       if (keepMounted !== undefined) node.keepMounted = keepMounted;
       const handleonAccordionItemToggle = (event: Event) => {
         onAccordionItemToggle?.(event as CustomEvent);
@@ -349,10 +398,18 @@ export const WarAccordionItem = forwardRef<HTMLElement, WarAccordionItemProps>(
         'war-accordion-item-toggle',
         handleonAccordionItemToggle,
       );
+      const handleonAccordionSelect = (event: Event) => {
+        onAccordionSelect?.(event as CustomEvent);
+      };
+      node.addEventListener('war-accordion-select', handleonAccordionSelect);
       return () => {
         node.removeEventListener(
           'war-accordion-item-toggle',
           handleonAccordionItemToggle,
+        );
+        node.removeEventListener(
+          'war-accordion-select',
+          handleonAccordionSelect,
         );
       };
     });

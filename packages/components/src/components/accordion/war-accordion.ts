@@ -132,6 +132,10 @@ const text = (value: unknown): string =>
     ? String(value)
     : '';
 
+type UnitOf =
+  | { kind: 'item'; entry: WarAccordionData; index: number; collapsed: boolean }
+  | { kind: 'section'; section: WarAccordionSection; collapsed: boolean };
+
 /**
  * A group of expandable sections.
  *
@@ -149,10 +153,6 @@ const text = (value: unknown): string =>
  * @fires war-item-collapse - An item closed.
  * @fires war-items-change - A new `items` array was set.
  */
-type UnitOf =
-  | { kind: 'item'; entry: WarAccordionData; index: number; collapsed: boolean }
-  | { kind: 'section'; section: WarAccordionSection; collapsed: boolean };
-
 export class WarAccordion extends WarElement {
   static override properties = {
     showItemCount: { type: Boolean, attribute: 'show-item-count' },

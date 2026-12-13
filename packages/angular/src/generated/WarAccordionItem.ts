@@ -73,6 +73,15 @@ type NativeElement = HTMLElement & {
   loadState?: WarAccordionLoadState;
   headerTabIndex?: number;
   hiddenUntilFound?: boolean;
+  dragHandle?: boolean;
+  grabbed?: boolean;
+  sticky?: boolean;
+  selectionMode?: 'none' | 'single' | 'multiple';
+  selected?: boolean;
+  selectable?: boolean;
+  selectionPosition?: 'start' | 'end';
+  selectLabel?: string;
+  handleLabel?: string;
   keepMounted?: boolean;
 };
 
@@ -85,6 +94,7 @@ type NativeElement = HTMLElement & {
     <war-accordion-item
       #control
       (war-accordion-item-toggle)="handleonAccordionItemToggle($event)"
+      (war-accordion-select)="handleonAccordionSelect($event)"
     >
       <ng-content select="[slot='header']"></ng-content>
       <ng-content select="[slot='title']"></ng-content>
@@ -151,8 +161,18 @@ export class WarAccordionItem {
   readonly loadState = input<WarAccordionLoadState>();
   readonly headerTabIndex = input<number>();
   readonly hiddenUntilFound = input<boolean>();
+  readonly dragHandle = input<boolean>();
+  readonly grabbed = input<boolean>();
+  readonly sticky = input<boolean>();
+  readonly selectionMode = input<'none' | 'single' | 'multiple'>();
+  readonly selected = input<boolean>();
+  readonly selectable = input<boolean>();
+  readonly selectionPosition = input<'start' | 'end'>();
+  readonly selectLabel = input<string>();
+  readonly handleLabel = input<string>();
   readonly keepMounted = input<boolean>();
   readonly accordionItemToggle = output<CustomEvent>();
+  readonly accordionSelect = output<CustomEvent>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -273,6 +293,25 @@ export class WarAccordionItem {
       const hiddenUntilFound = this.hiddenUntilFound();
       if (hiddenUntilFound !== undefined)
         control.hiddenUntilFound = hiddenUntilFound;
+      const dragHandle = this.dragHandle();
+      if (dragHandle !== undefined) control.dragHandle = dragHandle;
+      const grabbed = this.grabbed();
+      if (grabbed !== undefined) control.grabbed = grabbed;
+      const sticky = this.sticky();
+      if (sticky !== undefined) control.sticky = sticky;
+      const selectionMode = this.selectionMode();
+      if (selectionMode !== undefined) control.selectionMode = selectionMode;
+      const selected = this.selected();
+      if (selected !== undefined) control.selected = selected;
+      const selectable = this.selectable();
+      if (selectable !== undefined) control.selectable = selectable;
+      const selectionPosition = this.selectionPosition();
+      if (selectionPosition !== undefined)
+        control.selectionPosition = selectionPosition;
+      const selectLabel = this.selectLabel();
+      if (selectLabel !== undefined) control.selectLabel = selectLabel;
+      const handleLabel = this.handleLabel();
+      if (handleLabel !== undefined) control.handleLabel = handleLabel;
       const keepMounted = this.keepMounted();
       if (keepMounted !== undefined) control.keepMounted = keepMounted;
     });
@@ -282,5 +321,11 @@ export class WarAccordionItem {
     const customEvent = event as CustomEvent;
 
     this.accordionItemToggle.emit(customEvent);
+  }
+
+  protected handleonAccordionSelect(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.accordionSelect.emit(customEvent);
   }
 }

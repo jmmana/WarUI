@@ -14,10 +14,14 @@ import type {
   WarAccordionCollatorOptions,
   WarAccordionContentDirMode,
   WarAccordionDirection,
+  WarAccordionDragHandle,
   WarAccordionFallbackLocales,
   WarAccordionFilterCombine,
   WarAccordionFilterPredicate,
   WarAccordionFocusOnRemove,
+  WarAccordionGroupBy,
+  WarAccordionGroupConfig,
+  WarAccordionGroupOrder,
   WarAccordionGuard,
   WarAccordionHeaderMetadata,
   WarAccordionHeaderTextOverflow,
@@ -30,6 +34,7 @@ import type {
   WarAccordionMountStrategy,
   WarAccordionOrientation,
   WarAccordionPersistence,
+  WarAccordionReorderAnnouncements,
   WarAccordionSSRMountStrategy,
   WarAccordionSearchScope,
   WarAccordionSortCompare,
@@ -94,6 +99,55 @@ type NativeElement = HTMLElement & {
   showBulkControls?: boolean;
   bulkLabels?: { expand?: string; collapse?: string };
   hiddenUntilFound?: boolean;
+  groups?: readonly WarAccordionGroupConfig[];
+  groupBy?: WarAccordionGroupBy | undefined;
+  groupField?: string;
+  groupOrder?: WarAccordionGroupOrder;
+  sectionCollapsible?: boolean;
+  collapsedSections?: string[];
+  sectionHeadingLevel?: number;
+  otherSectionLabel?: string;
+  showSectionCounts?: boolean;
+  hideEmptySections?: boolean;
+  autoExpandSections?: boolean;
+  sectionMatchCount?: boolean;
+  restoreSectionsOnClear?: boolean;
+  stickyHeaders?: boolean;
+  scrollIntoViewOnOpen?: 'never' | 'ifNeeded' | 'always';
+  scrollBehavior?: 'auto' | 'smooth';
+  scrollBlock?: 'start' | 'nearest' | 'panel';
+  scrollOffset?: number;
+  stickySections?: boolean;
+  stickyStacking?: 'stack' | 'replace';
+  stickyOffset?: number;
+  stickyContainer?: string;
+  selectionMode?: 'none' | 'single' | 'multiple';
+  selectedIds?: string[];
+  printMode?: 'expandAll' | 'asIs' | 'none';
+  printScope?: 'all' | 'selected' | 'matches' | 'expanded';
+  printPageBreak?: 'none' | 'item' | 'section';
+  printToc?: boolean;
+  printNested?: boolean;
+  printIncludeFiltered?: boolean;
+  selectAllScope?: 'visible' | 'all';
+  keepHiddenSelection?: boolean;
+  bulkActions?: ReadonlyArray<{ id: string; label: string }>;
+  bulkSummary?: string | undefined;
+  sectionSelection?: boolean;
+  selectionPosition?: 'start' | 'end';
+  reorderable?: boolean;
+  crossSectionReorder?: boolean;
+  canDrop?: (
+    entry: Readonly<Record<string, unknown>>,
+    targetSection: string,
+    index: number,
+  ) => boolean | undefined;
+  lockedItems?: string[];
+  expandOnDragHover?: boolean;
+  dragHandle?: WarAccordionDragHandle;
+  reorderDisabledWhileFiltering?: boolean;
+  keyboardReorder?: boolean;
+  reorderAnnouncements?: Partial<WarAccordionReorderAnnouncements>;
   keepMounted?: boolean;
   expandMode?: 'single' | 'multiple';
   collapsible?: boolean;
@@ -261,6 +315,59 @@ export class WarAccordionList {
   readonly showBulkControls = input<boolean>();
   readonly bulkLabels = input<{ expand?: string; collapse?: string }>();
   readonly hiddenUntilFound = input<boolean>();
+  readonly groups = input<readonly WarAccordionGroupConfig[]>();
+  readonly groupBy = input<WarAccordionGroupBy | undefined>();
+  readonly groupField = input<string>();
+  readonly groupOrder = input<WarAccordionGroupOrder>();
+  readonly sectionCollapsible = input<boolean>();
+  readonly collapsedSections = input<string[]>();
+  readonly sectionHeadingLevel = input<number>();
+  readonly otherSectionLabel = input<string>();
+  readonly showSectionCounts = input<boolean>();
+  readonly hideEmptySections = input<boolean>();
+  readonly autoExpandSections = input<boolean>();
+  readonly sectionMatchCount = input<boolean>();
+  readonly restoreSectionsOnClear = input<boolean>();
+  readonly stickyHeaders = input<boolean>();
+  readonly scrollIntoViewOnOpen = input<'never' | 'ifNeeded' | 'always'>();
+  readonly scrollBehavior = input<'auto' | 'smooth'>();
+  readonly scrollBlock = input<'start' | 'nearest' | 'panel'>();
+  readonly scrollOffset = input<number>();
+  readonly stickySections = input<boolean>();
+  readonly stickyStacking = input<'stack' | 'replace'>();
+  readonly stickyOffset = input<number>();
+  readonly stickyContainer = input<string>();
+  readonly selectionMode = input<'none' | 'single' | 'multiple'>();
+  readonly selectedIds = input<string[]>();
+  readonly printMode = input<'expandAll' | 'asIs' | 'none'>();
+  readonly printScope = input<'all' | 'selected' | 'matches' | 'expanded'>();
+  readonly printPageBreak = input<'none' | 'item' | 'section'>();
+  readonly printToc = input<boolean>();
+  readonly printNested = input<boolean>();
+  readonly printIncludeFiltered = input<boolean>();
+  readonly selectAllScope = input<'visible' | 'all'>();
+  readonly keepHiddenSelection = input<boolean>();
+  readonly bulkActions = input<ReadonlyArray<{ id: string; label: string }>>();
+  readonly bulkSummary = input<string | undefined>();
+  readonly sectionSelection = input<boolean>();
+  readonly selectionPosition = input<'start' | 'end'>();
+  readonly reorderable = input<boolean>();
+  readonly crossSectionReorder = input<boolean>();
+  readonly canDrop =
+    input<
+      (
+        entry: Readonly<Record<string, unknown>>,
+        targetSection: string,
+        index: number,
+      ) => boolean | undefined
+    >();
+  readonly lockedItems = input<string[]>();
+  readonly expandOnDragHover = input<boolean>();
+  readonly dragHandle = input<WarAccordionDragHandle>();
+  readonly reorderDisabledWhileFiltering = input<boolean>();
+  readonly keyboardReorder = input<boolean>();
+  readonly reorderAnnouncements =
+    input<Partial<WarAccordionReorderAnnouncements>>();
   readonly keepMounted = input<boolean>();
   readonly expandMode = input<'single' | 'multiple'>();
   readonly collapsible = input<boolean>();
@@ -491,6 +598,117 @@ export class WarAccordionList {
       const hiddenUntilFound = this.hiddenUntilFound();
       if (hiddenUntilFound !== undefined)
         control.hiddenUntilFound = hiddenUntilFound;
+      const groups = this.groups();
+      if (groups !== undefined) control.groups = groups;
+      const groupBy = this.groupBy();
+      if (groupBy !== undefined) control.groupBy = groupBy;
+      const groupField = this.groupField();
+      if (groupField !== undefined) control.groupField = groupField;
+      const groupOrder = this.groupOrder();
+      if (groupOrder !== undefined) control.groupOrder = groupOrder;
+      const sectionCollapsible = this.sectionCollapsible();
+      if (sectionCollapsible !== undefined)
+        control.sectionCollapsible = sectionCollapsible;
+      const collapsedSections = this.collapsedSections();
+      if (collapsedSections !== undefined)
+        control.collapsedSections = collapsedSections;
+      const sectionHeadingLevel = this.sectionHeadingLevel();
+      if (sectionHeadingLevel !== undefined)
+        control.sectionHeadingLevel = sectionHeadingLevel;
+      const otherSectionLabel = this.otherSectionLabel();
+      if (otherSectionLabel !== undefined)
+        control.otherSectionLabel = otherSectionLabel;
+      const showSectionCounts = this.showSectionCounts();
+      if (showSectionCounts !== undefined)
+        control.showSectionCounts = showSectionCounts;
+      const hideEmptySections = this.hideEmptySections();
+      if (hideEmptySections !== undefined)
+        control.hideEmptySections = hideEmptySections;
+      const autoExpandSections = this.autoExpandSections();
+      if (autoExpandSections !== undefined)
+        control.autoExpandSections = autoExpandSections;
+      const sectionMatchCount = this.sectionMatchCount();
+      if (sectionMatchCount !== undefined)
+        control.sectionMatchCount = sectionMatchCount;
+      const restoreSectionsOnClear = this.restoreSectionsOnClear();
+      if (restoreSectionsOnClear !== undefined)
+        control.restoreSectionsOnClear = restoreSectionsOnClear;
+      const stickyHeaders = this.stickyHeaders();
+      if (stickyHeaders !== undefined) control.stickyHeaders = stickyHeaders;
+      const scrollIntoViewOnOpen = this.scrollIntoViewOnOpen();
+      if (scrollIntoViewOnOpen !== undefined)
+        control.scrollIntoViewOnOpen = scrollIntoViewOnOpen;
+      const scrollBehavior = this.scrollBehavior();
+      if (scrollBehavior !== undefined) control.scrollBehavior = scrollBehavior;
+      const scrollBlock = this.scrollBlock();
+      if (scrollBlock !== undefined) control.scrollBlock = scrollBlock;
+      const scrollOffset = this.scrollOffset();
+      if (scrollOffset !== undefined) control.scrollOffset = scrollOffset;
+      const stickySections = this.stickySections();
+      if (stickySections !== undefined) control.stickySections = stickySections;
+      const stickyStacking = this.stickyStacking();
+      if (stickyStacking !== undefined) control.stickyStacking = stickyStacking;
+      const stickyOffset = this.stickyOffset();
+      if (stickyOffset !== undefined) control.stickyOffset = stickyOffset;
+      const stickyContainer = this.stickyContainer();
+      if (stickyContainer !== undefined)
+        control.stickyContainer = stickyContainer;
+      const selectionMode = this.selectionMode();
+      if (selectionMode !== undefined) control.selectionMode = selectionMode;
+      const selectedIds = this.selectedIds();
+      if (selectedIds !== undefined) control.selectedIds = selectedIds;
+      const printMode = this.printMode();
+      if (printMode !== undefined) control.printMode = printMode;
+      const printScope = this.printScope();
+      if (printScope !== undefined) control.printScope = printScope;
+      const printPageBreak = this.printPageBreak();
+      if (printPageBreak !== undefined) control.printPageBreak = printPageBreak;
+      const printToc = this.printToc();
+      if (printToc !== undefined) control.printToc = printToc;
+      const printNested = this.printNested();
+      if (printNested !== undefined) control.printNested = printNested;
+      const printIncludeFiltered = this.printIncludeFiltered();
+      if (printIncludeFiltered !== undefined)
+        control.printIncludeFiltered = printIncludeFiltered;
+      const selectAllScope = this.selectAllScope();
+      if (selectAllScope !== undefined) control.selectAllScope = selectAllScope;
+      const keepHiddenSelection = this.keepHiddenSelection();
+      if (keepHiddenSelection !== undefined)
+        control.keepHiddenSelection = keepHiddenSelection;
+      const bulkActions = this.bulkActions();
+      if (bulkActions !== undefined) control.bulkActions = bulkActions;
+      const bulkSummary = this.bulkSummary();
+      if (bulkSummary !== undefined) control.bulkSummary = bulkSummary;
+      const sectionSelection = this.sectionSelection();
+      if (sectionSelection !== undefined)
+        control.sectionSelection = sectionSelection;
+      const selectionPosition = this.selectionPosition();
+      if (selectionPosition !== undefined)
+        control.selectionPosition = selectionPosition;
+      const reorderable = this.reorderable();
+      if (reorderable !== undefined) control.reorderable = reorderable;
+      const crossSectionReorder = this.crossSectionReorder();
+      if (crossSectionReorder !== undefined)
+        control.crossSectionReorder = crossSectionReorder;
+      const canDrop = this.canDrop();
+      if (canDrop !== undefined) control.canDrop = canDrop;
+      const lockedItems = this.lockedItems();
+      if (lockedItems !== undefined) control.lockedItems = lockedItems;
+      const expandOnDragHover = this.expandOnDragHover();
+      if (expandOnDragHover !== undefined)
+        control.expandOnDragHover = expandOnDragHover;
+      const dragHandle = this.dragHandle();
+      if (dragHandle !== undefined) control.dragHandle = dragHandle;
+      const reorderDisabledWhileFiltering =
+        this.reorderDisabledWhileFiltering();
+      if (reorderDisabledWhileFiltering !== undefined)
+        control.reorderDisabledWhileFiltering = reorderDisabledWhileFiltering;
+      const keyboardReorder = this.keyboardReorder();
+      if (keyboardReorder !== undefined)
+        control.keyboardReorder = keyboardReorder;
+      const reorderAnnouncements = this.reorderAnnouncements();
+      if (reorderAnnouncements !== undefined)
+        control.reorderAnnouncements = reorderAnnouncements;
       const keepMounted = this.keepMounted();
       if (keepMounted !== undefined) control.keepMounted = keepMounted;
       const expandMode = this.expandMode();

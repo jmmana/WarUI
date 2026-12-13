@@ -68,6 +68,51 @@ public partial class WarAccordionList : IAsyncDisposable
     [Parameter] public bool? ShowBulkControls { get; set; }
     [Parameter] public JsonElement? BulkLabels { get; set; }
     [Parameter] public bool? HiddenUntilFound { get; set; }
+    [Parameter] public JsonElement? Groups { get; set; }
+    [Parameter] public JsonElement? GroupBy { get; set; }
+    [Parameter] public string? GroupField { get; set; }
+    [Parameter] public JsonElement? GroupOrder { get; set; }
+    [Parameter] public bool? SectionCollapsible { get; set; }
+    [Parameter] public JsonElement? CollapsedSections { get; set; }
+    [Parameter] public double? SectionHeadingLevel { get; set; }
+    [Parameter] public string? OtherSectionLabel { get; set; }
+    [Parameter] public bool? ShowSectionCounts { get; set; }
+    [Parameter] public bool? HideEmptySections { get; set; }
+    [Parameter] public bool? AutoExpandSections { get; set; }
+    [Parameter] public bool? SectionMatchCount { get; set; }
+    [Parameter] public bool? RestoreSectionsOnClear { get; set; }
+    [Parameter] public bool? StickyHeaders { get; set; }
+    [Parameter] public string? ScrollIntoViewOnOpen { get; set; }
+    [Parameter] public string? ScrollBehavior { get; set; }
+    [Parameter] public string? ScrollBlock { get; set; }
+    [Parameter] public double? ScrollOffset { get; set; }
+    [Parameter] public bool? StickySections { get; set; }
+    [Parameter] public string? StickyStacking { get; set; }
+    [Parameter] public double? StickyOffset { get; set; }
+    [Parameter] public string? StickyContainer { get; set; }
+    [Parameter] public string? SelectionMode { get; set; }
+    [Parameter] public JsonElement? SelectedIds { get; set; }
+    [Parameter] public string? PrintMode { get; set; }
+    [Parameter] public string? PrintScope { get; set; }
+    [Parameter] public string? PrintPageBreak { get; set; }
+    [Parameter] public bool? PrintToc { get; set; }
+    [Parameter] public bool? PrintNested { get; set; }
+    [Parameter] public bool? PrintIncludeFiltered { get; set; }
+    [Parameter] public string? SelectAllScope { get; set; }
+    [Parameter] public bool? KeepHiddenSelection { get; set; }
+    [Parameter] public JsonElement? BulkActions { get; set; }
+    [Parameter] public string? BulkSummary { get; set; }
+    [Parameter] public bool? SectionSelection { get; set; }
+    [Parameter] public string? SelectionPosition { get; set; }
+    [Parameter] public bool? Reorderable { get; set; }
+    [Parameter] public bool? CrossSectionReorder { get; set; }
+    [Parameter] public JsonElement? CanDrop { get; set; }
+    [Parameter] public JsonElement? LockedItems { get; set; }
+    [Parameter] public bool? ExpandOnDragHover { get; set; }
+    [Parameter] public JsonElement? DragHandle { get; set; }
+    [Parameter] public bool? ReorderDisabledWhileFiltering { get; set; }
+    [Parameter] public bool? KeyboardReorder { get; set; }
+    [Parameter] public JsonElement? ReorderAnnouncements { get; set; }
     [Parameter] public bool? KeepMounted { get; set; }
     [Parameter] public string? ExpandMode { get; set; }
     [Parameter] public bool? Collapsible { get; set; }
@@ -183,6 +228,40 @@ public partial class WarAccordionList : IAsyncDisposable
         ["announce-debounce"] = AnnounceDebounce,
         ["show-bulk-controls"] = ShowBulkControls,
         ["hidden-until-found"] = HiddenUntilFound,
+        ["group-field"] = GroupField,
+        ["section-collapsible"] = SectionCollapsible,
+        ["section-heading-level"] = SectionHeadingLevel,
+        ["other-section-label"] = OtherSectionLabel,
+        ["show-section-counts"] = ShowSectionCounts,
+        ["hide-empty-sections"] = HideEmptySections,
+        ["auto-expand-sections"] = AutoExpandSections,
+        ["section-match-count"] = SectionMatchCount,
+        ["restore-sections-on-clear"] = RestoreSectionsOnClear,
+        ["sticky-headers"] = StickyHeaders,
+        ["scroll-into-view-on-open"] = ScrollIntoViewOnOpen,
+        ["scroll-behavior"] = ScrollBehavior,
+        ["scroll-block"] = ScrollBlock,
+        ["scroll-offset"] = ScrollOffset,
+        ["sticky-sections"] = StickySections,
+        ["sticky-stacking"] = StickyStacking,
+        ["sticky-offset"] = StickyOffset,
+        ["sticky-container"] = StickyContainer,
+        ["selection-mode"] = SelectionMode,
+        ["print-mode"] = PrintMode,
+        ["print-scope"] = PrintScope,
+        ["print-page-break"] = PrintPageBreak,
+        ["print-toc"] = PrintToc,
+        ["print-nested"] = PrintNested,
+        ["print-include-filtered"] = PrintIncludeFiltered,
+        ["select-all-scope"] = SelectAllScope,
+        ["keep-hidden-selection"] = KeepHiddenSelection,
+        ["section-selection"] = SectionSelection,
+        ["selection-position"] = SelectionPosition,
+        ["reorderable"] = Reorderable,
+        ["cross-section-reorder"] = CrossSectionReorder,
+        ["expand-on-drag-hover"] = ExpandOnDragHover,
+        ["reorder-disabled-while-filtering"] = ReorderDisabledWhileFiltering,
+        ["keyboard-reorder"] = KeyboardReorder,
         ["keep-mounted"] = KeepMounted,
         ["expand-mode"] = ExpandMode,
         ["collapsible"] = Collapsible,
@@ -317,6 +396,51 @@ public partial class WarAccordionList : IAsyncDisposable
             ["showBulkControls"] = ShowBulkControls,
             ["bulkLabels"] = BulkLabels,
             ["hiddenUntilFound"] = HiddenUntilFound,
+            ["groups"] = Groups,
+            ["groupBy"] = GroupBy,
+            ["groupField"] = GroupField,
+            ["groupOrder"] = GroupOrder,
+            ["sectionCollapsible"] = SectionCollapsible,
+            ["collapsedSections"] = CollapsedSections,
+            ["sectionHeadingLevel"] = SectionHeadingLevel,
+            ["otherSectionLabel"] = OtherSectionLabel,
+            ["showSectionCounts"] = ShowSectionCounts,
+            ["hideEmptySections"] = HideEmptySections,
+            ["autoExpandSections"] = AutoExpandSections,
+            ["sectionMatchCount"] = SectionMatchCount,
+            ["restoreSectionsOnClear"] = RestoreSectionsOnClear,
+            ["stickyHeaders"] = StickyHeaders,
+            ["scrollIntoViewOnOpen"] = ScrollIntoViewOnOpen,
+            ["scrollBehavior"] = ScrollBehavior,
+            ["scrollBlock"] = ScrollBlock,
+            ["scrollOffset"] = ScrollOffset,
+            ["stickySections"] = StickySections,
+            ["stickyStacking"] = StickyStacking,
+            ["stickyOffset"] = StickyOffset,
+            ["stickyContainer"] = StickyContainer,
+            ["selectionMode"] = SelectionMode,
+            ["selectedIds"] = SelectedIds,
+            ["printMode"] = PrintMode,
+            ["printScope"] = PrintScope,
+            ["printPageBreak"] = PrintPageBreak,
+            ["printToc"] = PrintToc,
+            ["printNested"] = PrintNested,
+            ["printIncludeFiltered"] = PrintIncludeFiltered,
+            ["selectAllScope"] = SelectAllScope,
+            ["keepHiddenSelection"] = KeepHiddenSelection,
+            ["bulkActions"] = BulkActions,
+            ["bulkSummary"] = BulkSummary,
+            ["sectionSelection"] = SectionSelection,
+            ["selectionPosition"] = SelectionPosition,
+            ["reorderable"] = Reorderable,
+            ["crossSectionReorder"] = CrossSectionReorder,
+            ["canDrop"] = CanDrop,
+            ["lockedItems"] = LockedItems,
+            ["expandOnDragHover"] = ExpandOnDragHover,
+            ["dragHandle"] = DragHandle,
+            ["reorderDisabledWhileFiltering"] = ReorderDisabledWhileFiltering,
+            ["keyboardReorder"] = KeyboardReorder,
+            ["reorderAnnouncements"] = ReorderAnnouncements,
             ["keepMounted"] = KeepMounted,
             ["expandMode"] = ExpandMode,
             ["collapsible"] = Collapsible,

@@ -5,10 +5,14 @@ import type {
   WarAccordionCollatorOptions,
   WarAccordionContentDirMode,
   WarAccordionDirection,
+  WarAccordionDragHandle,
   WarAccordionFallbackLocales,
   WarAccordionFilterCombine,
   WarAccordionFilterPredicate,
   WarAccordionFocusOnRemove,
+  WarAccordionGroupBy,
+  WarAccordionGroupConfig,
+  WarAccordionGroupOrder,
   WarAccordionGuard,
   WarAccordionHeaderMetadata,
   WarAccordionHeaderTextOverflow,
@@ -21,6 +25,7 @@ import type {
   WarAccordionMountStrategy,
   WarAccordionOrientation,
   WarAccordionPersistence,
+  WarAccordionReorderAnnouncements,
   WarAccordionSSRMountStrategy,
   WarAccordionSearchScope,
   WarAccordionSortCompare,
@@ -92,6 +97,55 @@ type NativeElement = HTMLElement & {
   showBulkControls?: boolean;
   bulkLabels?: { expand?: string; collapse?: string };
   hiddenUntilFound?: boolean;
+  groups?: readonly WarAccordionGroupConfig[];
+  groupBy?: WarAccordionGroupBy | undefined;
+  groupField?: string;
+  groupOrder?: WarAccordionGroupOrder;
+  sectionCollapsible?: boolean;
+  collapsedSections?: string[];
+  sectionHeadingLevel?: number;
+  otherSectionLabel?: string;
+  showSectionCounts?: boolean;
+  hideEmptySections?: boolean;
+  autoExpandSections?: boolean;
+  sectionMatchCount?: boolean;
+  restoreSectionsOnClear?: boolean;
+  stickyHeaders?: boolean;
+  scrollIntoViewOnOpen?: 'never' | 'ifNeeded' | 'always';
+  scrollBehavior?: 'auto' | 'smooth';
+  scrollBlock?: 'start' | 'nearest' | 'panel';
+  scrollOffset?: number;
+  stickySections?: boolean;
+  stickyStacking?: 'stack' | 'replace';
+  stickyOffset?: number;
+  stickyContainer?: string;
+  selectionMode?: 'none' | 'single' | 'multiple';
+  selectedIds?: string[];
+  printMode?: 'expandAll' | 'asIs' | 'none';
+  printScope?: 'all' | 'selected' | 'matches' | 'expanded';
+  printPageBreak?: 'none' | 'item' | 'section';
+  printToc?: boolean;
+  printNested?: boolean;
+  printIncludeFiltered?: boolean;
+  selectAllScope?: 'visible' | 'all';
+  keepHiddenSelection?: boolean;
+  bulkActions?: ReadonlyArray<{ id: string; label: string }>;
+  bulkSummary?: string | undefined;
+  sectionSelection?: boolean;
+  selectionPosition?: 'start' | 'end';
+  reorderable?: boolean;
+  crossSectionReorder?: boolean;
+  canDrop?: (
+    entry: Readonly<Record<string, unknown>>,
+    targetSection: string,
+    index: number,
+  ) => boolean | undefined;
+  lockedItems?: string[];
+  expandOnDragHover?: boolean;
+  dragHandle?: WarAccordionDragHandle;
+  reorderDisabledWhileFiltering?: boolean;
+  keyboardReorder?: boolean;
+  reorderAnnouncements?: Partial<WarAccordionReorderAnnouncements>;
   keepMounted?: boolean;
   expandMode?: 'single' | 'multiple';
   collapsible?: boolean;
@@ -280,6 +334,85 @@ export const WarAccordionList = defineComponent({
       type: null as unknown as PropType<{ expand?: string; collapse?: string }>,
     },
     hiddenUntilFound: { type: Boolean, default: undefined },
+    groups: {
+      type: null as unknown as PropType<readonly WarAccordionGroupConfig[]>,
+    },
+    groupBy: {
+      type: null as unknown as PropType<WarAccordionGroupBy | undefined>,
+    },
+    groupField: String,
+    groupOrder: { type: null as unknown as PropType<WarAccordionGroupOrder> },
+    sectionCollapsible: { type: Boolean, default: undefined },
+    collapsedSections: { type: null as unknown as PropType<string[]> },
+    sectionHeadingLevel: Number,
+    otherSectionLabel: String,
+    showSectionCounts: { type: Boolean, default: undefined },
+    hideEmptySections: { type: Boolean, default: undefined },
+    autoExpandSections: { type: Boolean, default: undefined },
+    sectionMatchCount: { type: Boolean, default: undefined },
+    restoreSectionsOnClear: { type: Boolean, default: undefined },
+    stickyHeaders: { type: Boolean, default: undefined },
+    scrollIntoViewOnOpen: {
+      type: null as unknown as PropType<'never' | 'ifNeeded' | 'always'>,
+    },
+    scrollBehavior: { type: null as unknown as PropType<'auto' | 'smooth'> },
+    scrollBlock: {
+      type: null as unknown as PropType<'start' | 'nearest' | 'panel'>,
+    },
+    scrollOffset: Number,
+    stickySections: { type: Boolean, default: undefined },
+    stickyStacking: { type: null as unknown as PropType<'stack' | 'replace'> },
+    stickyOffset: Number,
+    stickyContainer: String,
+    selectionMode: {
+      type: null as unknown as PropType<'none' | 'single' | 'multiple'>,
+    },
+    selectedIds: { type: null as unknown as PropType<string[]> },
+    printMode: {
+      type: null as unknown as PropType<'expandAll' | 'asIs' | 'none'>,
+    },
+    printScope: {
+      type: null as unknown as PropType<
+        'all' | 'selected' | 'matches' | 'expanded'
+      >,
+    },
+    printPageBreak: {
+      type: null as unknown as PropType<'none' | 'item' | 'section'>,
+    },
+    printToc: { type: Boolean, default: undefined },
+    printNested: { type: Boolean, default: undefined },
+    printIncludeFiltered: { type: Boolean, default: undefined },
+    selectAllScope: { type: null as unknown as PropType<'visible' | 'all'> },
+    keepHiddenSelection: { type: Boolean, default: undefined },
+    bulkActions: {
+      type: null as unknown as PropType<
+        ReadonlyArray<{ id: string; label: string }>
+      >,
+    },
+    bulkSummary: { type: null as unknown as PropType<string | undefined> },
+    sectionSelection: { type: Boolean, default: undefined },
+    selectionPosition: { type: null as unknown as PropType<'start' | 'end'> },
+    reorderable: { type: Boolean, default: undefined },
+    crossSectionReorder: { type: Boolean, default: undefined },
+    canDrop: {
+      type: null as unknown as PropType<
+        (
+          entry: Readonly<Record<string, unknown>>,
+          targetSection: string,
+          index: number,
+        ) => boolean | undefined
+      >,
+    },
+    lockedItems: { type: null as unknown as PropType<string[]> },
+    expandOnDragHover: { type: Boolean, default: undefined },
+    dragHandle: { type: null as unknown as PropType<WarAccordionDragHandle> },
+    reorderDisabledWhileFiltering: { type: Boolean, default: undefined },
+    keyboardReorder: { type: Boolean, default: undefined },
+    reorderAnnouncements: {
+      type: null as unknown as PropType<
+        Partial<WarAccordionReorderAnnouncements>
+      >,
+    },
     keepMounted: { type: Boolean, default: undefined },
     expandMode: { type: null as unknown as PropType<'single' | 'multiple'> },
     collapsible: { type: Boolean, default: undefined },
@@ -517,6 +650,88 @@ export const WarAccordionList = defineComponent({
         if (props.bulkLabels !== undefined) node.bulkLabels = props.bulkLabels;
         if (props.hiddenUntilFound !== undefined)
           node.hiddenUntilFound = props.hiddenUntilFound;
+        if (props.groups !== undefined) node.groups = props.groups;
+        if (props.groupBy !== undefined) node.groupBy = props.groupBy;
+        if (props.groupField !== undefined) node.groupField = props.groupField;
+        if (props.groupOrder !== undefined) node.groupOrder = props.groupOrder;
+        if (props.sectionCollapsible !== undefined)
+          node.sectionCollapsible = props.sectionCollapsible;
+        if (props.collapsedSections !== undefined)
+          node.collapsedSections = props.collapsedSections;
+        if (props.sectionHeadingLevel !== undefined)
+          node.sectionHeadingLevel = props.sectionHeadingLevel;
+        if (props.otherSectionLabel !== undefined)
+          node.otherSectionLabel = props.otherSectionLabel;
+        if (props.showSectionCounts !== undefined)
+          node.showSectionCounts = props.showSectionCounts;
+        if (props.hideEmptySections !== undefined)
+          node.hideEmptySections = props.hideEmptySections;
+        if (props.autoExpandSections !== undefined)
+          node.autoExpandSections = props.autoExpandSections;
+        if (props.sectionMatchCount !== undefined)
+          node.sectionMatchCount = props.sectionMatchCount;
+        if (props.restoreSectionsOnClear !== undefined)
+          node.restoreSectionsOnClear = props.restoreSectionsOnClear;
+        if (props.stickyHeaders !== undefined)
+          node.stickyHeaders = props.stickyHeaders;
+        if (props.scrollIntoViewOnOpen !== undefined)
+          node.scrollIntoViewOnOpen = props.scrollIntoViewOnOpen;
+        if (props.scrollBehavior !== undefined)
+          node.scrollBehavior = props.scrollBehavior;
+        if (props.scrollBlock !== undefined)
+          node.scrollBlock = props.scrollBlock;
+        if (props.scrollOffset !== undefined)
+          node.scrollOffset = props.scrollOffset;
+        if (props.stickySections !== undefined)
+          node.stickySections = props.stickySections;
+        if (props.stickyStacking !== undefined)
+          node.stickyStacking = props.stickyStacking;
+        if (props.stickyOffset !== undefined)
+          node.stickyOffset = props.stickyOffset;
+        if (props.stickyContainer !== undefined)
+          node.stickyContainer = props.stickyContainer;
+        if (props.selectionMode !== undefined)
+          node.selectionMode = props.selectionMode;
+        if (props.selectedIds !== undefined)
+          node.selectedIds = props.selectedIds;
+        if (props.printMode !== undefined) node.printMode = props.printMode;
+        if (props.printScope !== undefined) node.printScope = props.printScope;
+        if (props.printPageBreak !== undefined)
+          node.printPageBreak = props.printPageBreak;
+        if (props.printToc !== undefined) node.printToc = props.printToc;
+        if (props.printNested !== undefined)
+          node.printNested = props.printNested;
+        if (props.printIncludeFiltered !== undefined)
+          node.printIncludeFiltered = props.printIncludeFiltered;
+        if (props.selectAllScope !== undefined)
+          node.selectAllScope = props.selectAllScope;
+        if (props.keepHiddenSelection !== undefined)
+          node.keepHiddenSelection = props.keepHiddenSelection;
+        if (props.bulkActions !== undefined)
+          node.bulkActions = props.bulkActions;
+        if (props.bulkSummary !== undefined)
+          node.bulkSummary = props.bulkSummary;
+        if (props.sectionSelection !== undefined)
+          node.sectionSelection = props.sectionSelection;
+        if (props.selectionPosition !== undefined)
+          node.selectionPosition = props.selectionPosition;
+        if (props.reorderable !== undefined)
+          node.reorderable = props.reorderable;
+        if (props.crossSectionReorder !== undefined)
+          node.crossSectionReorder = props.crossSectionReorder;
+        if (props.canDrop !== undefined) node.canDrop = props.canDrop;
+        if (props.lockedItems !== undefined)
+          node.lockedItems = props.lockedItems;
+        if (props.expandOnDragHover !== undefined)
+          node.expandOnDragHover = props.expandOnDragHover;
+        if (props.dragHandle !== undefined) node.dragHandle = props.dragHandle;
+        if (props.reorderDisabledWhileFiltering !== undefined)
+          node.reorderDisabledWhileFiltering =
+            props.reorderDisabledWhileFiltering;
+        if (props.keyboardReorder !== undefined)
+          node.keyboardReorder = props.keyboardReorder;
+        if (props.reorderAnnouncements !== undefined)
+          node.reorderAnnouncements = props.reorderAnnouncements;
         if (props.keepMounted !== undefined)
           node.keepMounted = props.keepMounted;
         if (props.expandMode !== undefined) node.expandMode = props.expandMode;
