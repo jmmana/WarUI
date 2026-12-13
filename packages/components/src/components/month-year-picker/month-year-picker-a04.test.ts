@@ -564,4 +564,28 @@ describe('WarMonthYearPicker A04 — Panel Views and Drill Navigation', () => {
     expect(marCtx?.view).toBe('month');
     expect(marCtx?.year).toBe(2025);
   });
+
+  it('MONT-A04-F23 Grid Layout Configuration', async () => {
+    const el = await makeView({
+      viewYear: 2025,
+      columnsByView: { month: 2, year: 3 },
+    });
+    expect(pickerGrid(el)?.dataset.cols).toBe('2');
+
+    // ArrowDown moves by configured column count (0 -> 2)
+    await pressGridKey(el, 'ArrowDown');
+    expect(pickerCells(el)[2]?.getAttribute('tabindex')).toBe('0');
+
+    // Drill up to year view -> uses 3 columns
+    await el.drillUp();
+    expect(pickerGrid(el)?.dataset.cols).toBe('3');
+
+    // Invalid column value logs warning and falls back to default (4 for 12-year page)
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    el.columnsByView = { year: 0 };
+    await el.updateComplete;
+    expect(pickerGrid(el)?.dataset.cols).toBe('4');
+    expect(warnSpy).toHaveBeenCalled();
+    warnSpy.mockRestore();
+  });
 });
