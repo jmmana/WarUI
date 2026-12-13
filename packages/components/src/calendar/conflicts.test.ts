@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calendarCheckChange, calendarFindConflicts, type CalendarSlotEvent } from './conflicts.js';
+import { calendarConflictIndicators, calendarCheckChange, calendarFindConflicts, type CalendarSlotEvent } from './conflicts.js';
 
 const H = 3_600_000;
 const ev = (id: string, s: number, e: number, resourceId?: string, extra: Partial<CalendarSlotEvent> = {}): CalendarSlotEvent => ({ id, start: s * H, end: e * H, ...(resourceId === undefined ? {} : { resourceId }), ...extra });
@@ -25,5 +25,13 @@ describe('double-booking prevention (CALE-A15-F02)', () => {
   it('lets a resource override the global mode', () => {
     expect(calendarCheckChange(e, ev('n', 10, 12, 'r1'), 'deny', { r1: 'allow' }).ok).toBe(true);
     expect(calendarCheckChange(e, ev('n', 10, 12, 'r2'), 'allow', { r2: 'deny' }).ok).toBe(false);
+  });
+});
+
+describe('visual conflict indicators (CALE-A15-F03)', () => {
+  it('flags conflicting events with classes and a tooltip', () => {
+    const m = calendarConflictIndicators([ev('a', 9, 11, 'r'), ev('b', 10, 12, 'r'), ev('c', 13, 14, 'r')], 'badge');
+    expect(m.get('a')).toEqual({ count: 1, classNames: ['war-calendar__event--conflict', 'war-calendar__event--conflict-badge'], tooltip: 'Conflicts with b' });
+    expect(m.has('c')).toBe(false);
   });
 });

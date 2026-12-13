@@ -300,4 +300,5 @@ export {
   type CalendarSlotEvent as WarCalendarSlotEvent,
   calendarCheckChange,
   type CalendarChangeCheck as WarCalendarChangeCheck,
-  type CalendarOverlapMode as WarCalendarOverlapMode,} from '../../calendar/conflicts.js';
+  type CalendarOverlapMode as WarCalendarOverlapMode,  calendarConflictIndicators,
+  type CalendarConflictIndicator as WarCalendarConflictIndicator,} from '../../calendar/conflicts.js';

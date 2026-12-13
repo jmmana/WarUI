@@ -55,3 +55,21 @@ export function calendarCheckChange(events: readonly CalendarSlotEvent[], propos
   const conflicts = events.filter((e) => e.id !== proposed.id && e.resourceId === proposed.resourceId && overlaps(e, proposed)).map((e) => e.id);
   return { ok: conflicts.length === 0, conflicts, revert: conflicts.length > 0 };
 }
+
+export interface CalendarConflictIndicator {
+  count: number;
+  classNames: string[];
+  tooltip: string;
+}
+
+/** Per-event indicator data: class names and a tooltip naming the conflicting events. */
+export function calendarConflictIndicators(events: readonly CalendarSlotEvent[], style: 'stripe' | 'badge' | 'outline' = 'stripe', scope: CalendarConflictScope = 'resource'): Map<string, CalendarConflictIndicator> {
+  const partners = new Map<string, string[]>();
+  for (const p of calendarFindConflicts(events, scope)) {
+    partners.set(p.a, [...(partners.get(p.a) ?? []), p.b]);
+    partners.set(p.b, [...(partners.get(p.b) ?? []), p.a]);
+  }
+  const out = new Map<string, CalendarConflictIndicator>();
+  for (const [id, list] of partners) out.set(id, { count: list.length, classNames: ['war-calendar__event--conflict', `war-calendar__event--conflict-${style}`], tooltip: `Conflicts with ${list.join(', ')}` });
+  return out;
+}
