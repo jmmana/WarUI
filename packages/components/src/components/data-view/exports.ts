@@ -247,6 +247,8 @@ export type {
 import './virtualengine.js';
 export type {
   WarDataViewEngineWindow,
+  WarDataViewGridLayout,
+  WarDataViewGridOptions,
   WarDataViewRange,
   WarDataViewVirtualization,
 } from './virtualengine.js';

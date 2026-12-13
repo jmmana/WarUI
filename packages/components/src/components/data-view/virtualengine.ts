@@ -61,6 +61,122 @@ export const ariaRowAttributes = (
   'aria-rowcount': String(count),
 });
 
+export interface WarDataViewGridOptions {
+  minItemWidth?: number;
+  gap?: number;
+  columns?: 'auto' | number;
+}
+
+export interface WarDataViewGridLayout {
+  columns: number;
+  rowHeight: number;
+  rows: number;
+}
+
+/** Column count: floor((width+gap)/(minItemWidth+gap)), at least 1. */
+export function gridColumns(
+  width: number,
+  grid: WarDataViewGridOptions,
+): number {
+  if (typeof grid.columns === 'number')
+    return Math.max(1, Math.floor(grid.columns));
+  const gap = grid.gap ?? 12;
+  const min = Math.max(1, grid.minItemWidth ?? 180);
+  return Math.max(1, Math.floor((width + gap) / (min + gap)));
+}
+
+/**
+ * Column count with oscillation protection: when a scrollbar appeared after
+ * the previous measure, the narrower width is kept so the count cannot flip.
+ */
+export function stableColumns(
+  width: number,
+  grid: WarDataViewGridOptions,
+  previous?: { columns: number; width: number },
+): number {
+  const next = gridColumns(width, grid);
+  if (!previous || next === previous.columns) return next;
+  const narrowed = gridColumns(Math.min(width, previous.width), grid);
+  // A grow that only fits without the scrollbar would flip back: stay put.
+  if (next > previous.columns && width - previous.width < 24)
+    return previous.columns;
+  return narrowed === next ? next : Math.min(next, previous.columns);
+}
+
+/** Window of visual rows (each holding `columns` items) for the viewport. */
+export function gridWindow(
+  count: number,
+  columns: number,
+  rowHeight: number,
+  scrollTop: number,
+  viewport: number,
+  overscan: number,
+): WarDataViewEngineWindow {
+  const rows = Math.ceil(count / columns);
+  const w = fixedRange(rows, rowHeight, scrollTop, viewport, overscan);
+  return {
+    start: w.start * columns,
+    end: Math.min(count, w.end * columns),
+    before: w.before,
+    after: w.after,
+    total: count,
+  };
+}
+
+/** Index of the first visible item, kept in view after the column count changes. */
+export function anchorScrollTop(
+  firstIndex: number,
+  columns: number,
+  rowHeight: number,
+): number {
+  return Math.floor(firstIndex / columns) * rowHeight;
+}
+
+/** 2D arrow, Home/End and page navigation inside a card grid. */
+export function navigateGrid(
+  index: number,
+  key: string,
+  columns: number,
+  count: number,
+  pageRows = 5,
+): number {
+  const last = count - 1;
+  const clamp = (n: number): number => Math.max(0, Math.min(last, n));
+  switch (key) {
+    case 'ArrowRight':
+      return clamp(index + 1);
+    case 'ArrowLeft':
+      return clamp(index - 1);
+    case 'ArrowDown':
+      return index + columns > last ? index : index + columns;
+    case 'ArrowUp':
+      return index - columns < 0 ? index : index - columns;
+    case 'Home':
+      return index - (index % columns);
+    case 'End':
+      return clamp(index - (index % columns) + columns - 1);
+    case 'PageDown':
+      return clamp(index + columns * pageRows);
+    case 'PageUp':
+      return clamp(index - columns * pageRows);
+    default:
+      return index;
+  }
+}
+
+/** Reports {columns,rowHeight} only when it changed. */
+export function notifyLayout(
+  host: EngineHost,
+  layout: WarDataViewGridLayout,
+): boolean {
+  const signature = `${layout.columns}:${layout.rowHeight}`;
+  if (lastLayout.get(host) === signature) return false;
+  lastLayout.set(host, signature);
+  host.emit('layout-change', layout);
+  return true;
+}
+const lastLayout = new WeakMap<object, string>();
+
 interface EngineHost extends HTMLElement {
   virtualization?: WarDataViewVirtualization;
   emit(name: string, detail: unknown): void;
@@ -120,6 +236,11 @@ export function engineWindow(
 }
 
 registerDataViewFeatures({
+  gridColumns,
+  stableColumns,
+  gridWindow,
+  navigateGrid,
+  notifyLayout,
   engineWindow,
   getVisibleRange,
   ariaRowAttributes,

@@ -76,6 +76,11 @@ import type {
   ariaRowAttributes,
   engineWindow,
   getVisibleRange,
+  gridColumns,
+  gridWindow,
+  navigateGrid,
+  notifyLayout,
+  stableColumns,
 } from './virtualengine.js';
 import type {
   feedArticleAttributes,
@@ -183,6 +188,11 @@ export interface WarDataViewFeatureSet {
   pageSlice?: typeof pageSlice;
   syncPaging?: typeof syncPaging;
   engineWindow?: typeof engineWindow;
+  gridColumns?: typeof gridColumns;
+  stableColumns?: typeof stableColumns;
+  gridWindow?: typeof gridWindow;
+  navigateGrid?: typeof navigateGrid;
+  notifyLayout?: typeof notifyLayout;
   getVisibleRange?: typeof getVisibleRange;
   ariaRowAttributes?: typeof ariaRowAttributes;
   syncCursor?: typeof syncCursor;

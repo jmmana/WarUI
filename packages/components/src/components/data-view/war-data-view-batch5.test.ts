@@ -744,3 +744,53 @@ describe('WarDataView DATA-A06 virtualization engine', () => {
     expect(ranges).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('WarDataView DATA-A06 virtual card grid', () => {
+  it('DATA-A06-F08 derives columns, windows rows of cards and keeps the anchor', async () => {
+    const e = await import('./virtualengine.js');
+    expect(e.gridColumns(1000, { minItemWidth: 180, gap: 12 })).toBe(5);
+    expect(e.gridColumns(100, { minItemWidth: 180, gap: 12 })).toBe(1);
+    expect(e.gridColumns(100, { columns: 3 })).toBe(3);
+    const w = e.gridWindow(120000, 6, 200, 2000, 600, 2);
+    expect(w.start % 6).toBe(0);
+    expect(w.end - w.start).toBeLessThanOrEqual(
+      (Math.ceil(600 / 200) + 1 + 4) * 6,
+    );
+    expect(w.before + ((w.end - w.start) / 6) * 200 + w.after).toBe(
+      20000 * 200,
+    );
+    const top = e.anchorScrollTop(1234, 6, 200);
+    expect(Math.floor(top / 200) * 6).toBe(1230);
+    expect(e.anchorScrollTop(1234, 2, 200)).toBe(617 * 200);
+  });
+
+  it('DATA-A06-F08 navigates in 2D, handles partial rows and avoids column oscillation', async () => {
+    const e = await import('./virtualengine.js');
+    expect(e.navigateGrid(0, 'ArrowDown', 4, 10)).toBe(4);
+    expect(e.navigateGrid(9, 'ArrowDown', 4, 10)).toBe(9);
+    expect(e.navigateGrid(7, 'ArrowDown', 4, 10)).toBe(7);
+    expect(e.navigateGrid(5, 'ArrowUp', 4, 10)).toBe(1);
+    expect(e.navigateGrid(5, 'Home', 4, 10)).toBe(4);
+    expect(e.navigateGrid(9, 'End', 4, 10)).toBe(9);
+    expect(e.navigateGrid(0, 'PageDown', 4, 10, 1)).toBe(4);
+    expect(
+      e.stableColumns(
+        800,
+        { minItemWidth: 180, gap: 12 },
+        { columns: 4, width: 790 },
+      ),
+    ).toBe(4);
+    const element = view();
+    const changes = vi.fn();
+    element.addEventListener('war-layout-change', (ev) =>
+      changes((ev as CustomEvent).detail),
+    );
+    expect(
+      e.notifyLayout(element as never, { columns: 4, rowHeight: 100, rows: 3 }),
+    ).toBe(true);
+    expect(
+      e.notifyLayout(element as never, { columns: 4, rowHeight: 100, rows: 3 }),
+    ).toBe(false);
+    expect(changes).toHaveBeenCalledTimes(1);
+  });
+});
