@@ -252,6 +252,12 @@ import type {
   registerExporter,
 } from './exportdata.js';
 import type { copySelection, syncClipboard } from './clipboard.js';
+import type {
+  applyUntrusted,
+  syncUrl,
+  validateState,
+  writeUrl,
+} from './stateurl.js';
 import type { getTokenValue, syncTokens } from './themetokens.js';
 import type { syncRestore } from './a11yrestore.js';
 import type { syncAction } from './a11yaction.js';
@@ -567,6 +573,10 @@ export interface WarDataViewFeatureSet {
   buildExportTable?: typeof buildTable;
   copySelection?: typeof copySelection;
   syncClipboard?: typeof syncClipboard;
+  applyUntrusted?: typeof applyUntrusted;
+  syncUrl?: typeof syncUrl;
+  validateState?: typeof validateState;
+  writeUrl?: typeof writeUrl;
   syncTokens?: typeof syncTokens;
   getTokenValue?: typeof getTokenValue;
   resolveDir?: typeof resolveDir;

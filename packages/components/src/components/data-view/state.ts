@@ -1,5 +1,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-return */
 import { dataViewFeatures, registerDataViewFeatures } from './features.js';
+import type {
+  WarDataViewStateValidation,
+  WarDataViewUrlSyncOptions,
+} from './stateurl.js';
 import type { WarDataViewClipboardOptions } from './clipboard.js';
 import type { WarDataViewPersistence } from './statepersist.js';
 import type { WarDataViewScrollState } from './scrollrestore.js';
@@ -46,6 +50,8 @@ export interface WarDataViewStateOptions {
   emitChange?: boolean;
   persistence?: WarDataViewPersistence;
   clipboard?: WarDataViewClipboardOptions;
+  urlSync?: WarDataViewUrlSyncOptions;
+  validation?: WarDataViewStateValidation;
   [extra: string]: unknown;
 }
 

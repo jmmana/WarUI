@@ -123,6 +123,10 @@ export async function persistNow(host: Host): Promise<boolean> {
 export function syncPersist(host: Host, changed: string[]): void {
   const config = host.stateOptions?.persistence;
   if (!config) return;
+  if (config.storage === 'url') {
+    dataViewFeatures.syncUrl?.(host, changed);
+    return;
+  }
   if (!restored.has(host)) {
     restored.add(host);
     void restorePersisted(host);

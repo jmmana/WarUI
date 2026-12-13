@@ -395,3 +395,80 @@ describe('WarDataView DATA-A12 clipboard', () => {
     expect(await element.copySelection()).toBeUndefined();
   });
 });
+
+describe('WarDataView DATA-A12 url sync', () => {
+  it('DATA-A12-F09 writes the state to the query string and restores it from the URL', async () => {
+    history.replaceState(null, '', '/');
+    const element = await make({
+      stateOptions: {
+        persistence: { storage: 'url' },
+        urlSync: { paramPrefix: 'x.', include: ['sort'] },
+      },
+    });
+    const urls: string[] = [];
+    element.addEventListener('war-url-state-change', (event) =>
+      urls.push((event as CustomEvent).detail.url),
+    );
+    element.setSort({ field: 'name', direction: 'desc' });
+    await element.updateComplete;
+    expect(urls).toHaveLength(1);
+    const param = new URLSearchParams(location.search).get('x.state')!;
+    expect(JSON.parse(param).sort[0].direction).toBe('desc');
+    const fresh = await make({
+      stateOptions: {
+        persistence: { storage: 'url' },
+        urlSync: { paramPrefix: 'x.', include: ['sort'] },
+      },
+    });
+    expect(fresh.getSort()[0]?.direction).toBe('desc');
+    const pushed = await make({
+      stateOptions: {
+        persistence: { storage: 'url' },
+        urlSync: {
+          historyMode: 'push',
+          include: ['layout'],
+          encode: (state: any) => `E${JSON.stringify(state)}`,
+          decode: (text: string) => JSON.parse(text.slice(1)),
+        },
+      },
+    });
+    const length = history.length;
+    pushed.layout = 'grid';
+    await pushed.updateComplete;
+    expect(history.length).toBe(length + 1);
+    history.replaceState(null, '', '/');
+  });
+});
+
+describe('WarDataView DATA-A12 print', () => {
+  it('DATA-A12-F10 prints a scope with title, orientation and group breaks then restores', async () => {
+    const element = await make({ selectedKeys: [1] }, 4);
+    const before = document.title;
+    let during = '';
+    (window as any).print = () => {
+      during = document.title;
+      expect(
+        element.shadowRoot!.querySelectorAll('[data-war-print-hidden]').length,
+      ).toBeGreaterThanOrEqual(3);
+      expect(
+        document.head.querySelector('style[data-war-print-page]')!.textContent,
+      ).toBe('@page{size:landscape}');
+      expect(element.hasAttribute('data-war-print-group-breaks')).toBe(true);
+    };
+    element.print({
+      scope: 'selection',
+      title: 'Report',
+      orientation: 'landscape',
+      pageBreakOnGroup: true,
+    });
+    expect(during).toBe('Report');
+    window.dispatchEvent(new Event('afterprint'));
+    expect(document.title).toBe(before);
+    expect(
+      document.head.querySelector('style[data-war-print-page]'),
+    ).toBeNull();
+    expect(
+      element.shadowRoot!.querySelectorAll('[data-war-print-hidden]'),
+    ).toHaveLength(0);
+  });
+});

@@ -1,6 +1,7 @@
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 import type { WarDataViewTheme } from './themetokens.js';
+import type { WarDataViewPrintOptions } from './themeprint.js';
 import type { WarDataViewClipboardOptions } from './clipboard.js';
 import type {
   WarDataViewExportOptions,
@@ -5462,8 +5463,8 @@ export class WarDataView extends WarElement {
   copySelection(options?: WarDataViewClipboardOptions) {
     return F.copySelection?.(this, options) ?? Promise.resolve(undefined);
   }
-  print(): void {
-    F.printView?.(this);
+  print(options?: WarDataViewPrintOptions): void {
+    F.printView?.(this, options);
   }
   adoptStyles(target: ShadowRoot): number {
     return F.adoptStyles?.(this, target) ?? 0;

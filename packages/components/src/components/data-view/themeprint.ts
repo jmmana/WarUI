@@ -2,7 +2,17 @@ import { installStyle } from './themelayers.js';
 import { registerDataViewFeatures } from './features.js';
 import type { WarDataViewTheme } from './themetokens.js';
 
+export interface WarDataViewPrintOptions {
+  scope?: 'view' | 'selection';
+  title?: string;
+  pageBreakOnGroup?: boolean;
+  orientation?: 'portrait' | 'landscape';
+  /** Field names to print; others are hidden. */
+  columns?: string[];
+}
+
 interface PrintHost extends HTMLElement {
+  selectedKeys?: (string | number)[];
   theme?: WarDataViewTheme;
   readonly shadowRoot: ShadowRoot | null;
 }
@@ -16,12 +26,16 @@ export const PRINT_CSS = `
   [part~='toolbar'],[part~='pager'],[part~='bulk-bar'],button{display:none}
   [data-war-print-hidden]{display:none}
   [part='print-notice']{display:block;font-style:italic}
+  :host([data-war-print-group-breaks]) [part~='group']{break-before:page}
 }
 [part='print-notice']{display:none}
 `;
 
 /** Prepares the print view: row limit, truncation notice. Returns a restore function. */
-export function preparePrint(host: PrintHost): () => void {
+export function preparePrint(
+  host: PrintHost,
+  options: WarDataViewPrintOptions = {},
+): () => void {
   installStyle(host, 'data-war-print', 'states', PRINT_CSS);
   const root = host.shadowRoot;
   const limit = host.theme?.printRowLimit;
@@ -40,8 +54,41 @@ export function preparePrint(host: PrintHost): () => void {
       rows[rows.length - 1]?.after(notice);
     }
   }
+  const extra: Element[] = [];
+  if (root && options.scope === 'selection') {
+    const keep = new Set((host.selectedKeys ?? []).map(String));
+    for (const row of root.querySelectorAll('[data-war-row][data-key]'))
+      if (!keep.has(row.getAttribute('data-key') ?? '')) {
+        row.setAttribute('data-war-print-hidden', '');
+        extra.push(row);
+      }
+  }
+  if (root && options.columns) {
+    const wanted = options.columns;
+    for (const cell of root.querySelectorAll('[role="gridcell"][data-field]'))
+      if (!wanted.includes(cell.getAttribute('data-field') ?? '')) {
+        cell.setAttribute('data-war-print-hidden', '');
+        extra.push(cell);
+      }
+  }
+  const document_ = host.ownerDocument;
+  const page = document_.createElement('style');
+  page.setAttribute('data-war-print-page', '');
+  page.textContent = `@page{size:${options.orientation ?? 'portrait'}}`;
+  document_.head.append(page);
+  const previousTitle = document_.title;
+  if (options.title) document_.title = options.title;
+  host.toggleAttribute(
+    'data-war-print-group-breaks',
+    !!options.pageBreakOnGroup,
+  );
   host.setAttribute('data-war-printing', '');
   return () => {
+    for (const element of extra)
+      element.removeAttribute('data-war-print-hidden');
+    page.remove();
+    document_.title = previousTitle;
+    host.removeAttribute('data-war-print-group-breaks');
     for (const row of hidden) row.removeAttribute('data-war-print-hidden');
     notice?.remove();
     host.removeAttribute('data-war-printing');
@@ -49,8 +96,11 @@ export function preparePrint(host: PrintHost): () => void {
 }
 
 /** Prints the view, firing war-before-print and war-after-print around the dialog. */
-export function printView(host: PrintHost): void {
-  const restore = preparePrint(host);
+export function printView(
+  host: PrintHost,
+  options: WarDataViewPrintOptions = {},
+): void {
+  const restore = preparePrint(host, options);
   host.dispatchEvent(
     new CustomEvent('war-before-print', { bubbles: true, composed: true }),
   );
