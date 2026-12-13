@@ -28,6 +28,34 @@ export type {
   WarDataListScrollAnchor,
   WarDataListStateRestore,
   WarDataListMutationResult,
+  WarDataListLayoutName,
+  WarDataListDensity,
+  WarDataListDividers,
+  WarDataListSizeMode,
+  WarDataListSkeletonShape,
+  WarDataListErrorPlacement,
+  WarDataListMediaLoading,
+  WarDataListTemplateContext,
+  WarDataListHeaderContext,
+  WarDataListHeaderTemplate,
+  WarDataListDividerContext,
+  WarDataListDividerTemplate,
+  WarDataListEmptyContext,
+  WarDataListEmptyTemplate,
+  WarDataListSkeletonContext,
+  WarDataListSkeletonTemplate,
+  WarDataListItemSlots,
+  WarDataListSizeValue,
+  WarDataListGridOptions,
+  WarDataListMasonryOptions,
+  WarDataListTemplateDefinition,
+  WarDataListResponsiveLayout,
+  WarDataListLayoutToggle,
+  WarDataListLayoutReason,
+  WarDataListLayoutChange,
+  WarDataListStateStorage,
+  WarDataListTransitions,
+  WarDataListLayoutStrategy,
 } from './types.js';
 export {
   buildRestUrl,
@@ -47,3 +75,13 @@ export type {
 } from './cache.js';
 export { WarDataListRangeLoader } from './range.js';
 export type { WarDataListRangeOptions } from './range.js';
+export {
+  registerLayout,
+  unregisterLayout,
+  getLayoutStrategy,
+  gridColumns,
+  masonryColumns,
+  masonryPlace,
+  responsiveLayoutFor,
+  navigateIndex,
+} from './layout.js';

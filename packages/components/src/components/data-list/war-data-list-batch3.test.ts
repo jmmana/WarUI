@@ -250,7 +250,7 @@ describe('WarDataList DATA-A01-F20 state-preserving refresh', () => {
     const list = create();
     list.dataProvider = () => ({ items: tickets(ids) });
     await settle(list);
-    const view = list.shadowRoot!.querySelector<HTMLElement>('[role="list"]')!;
+    const view = list.shadowRoot!.querySelector<HTMLElement>('.scroller')!;
     view.scrollTop = 32; // row 4 (index 3) partly visible, offset -2
     ids = [90, 91, ...ids]; // two inserted above
     list.refresh();

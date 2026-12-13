@@ -1,5 +1,14 @@
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
+import { styleMap } from 'lit/directives/style-map.js';
+import {
+  gridColumns,
+  getLayoutStrategy,
+  masonryColumns,
+  masonryPlace,
+  navigateIndex,
+  responsiveLayoutFor,
+} from './layout.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { WarDataListRangeLoader } from './range.js';
@@ -31,6 +40,28 @@ import type {
   WarDataListState,
   WarDataListTemplateResult,
   WarDataListTrackingMode,
+  WarDataListDensity,
+  WarDataListDividerTemplate,
+  WarDataListDividers,
+  WarDataListEmptyTemplate,
+  WarDataListErrorPlacement,
+  WarDataListGridOptions,
+  WarDataListHeaderTemplate,
+  WarDataListItemSlots,
+  WarDataListLayoutChange,
+  WarDataListLayoutName,
+  WarDataListLayoutReason,
+  WarDataListLayoutToggle,
+  WarDataListMasonryOptions,
+  WarDataListMediaLoading,
+  WarDataListResponsiveLayout,
+  WarDataListSizeMode,
+  WarDataListSkeletonShape,
+  WarDataListSkeletonTemplate,
+  WarDataListStateStorage,
+  WarDataListTemplateContext,
+  WarDataListTemplateDefinition,
+  WarDataListTransitions,
 } from './types.js';
 
 interface Row {
@@ -40,6 +71,7 @@ interface Row {
   index: number;
   content?: WarDataListTemplateResult | string;
   checksum?: string;
+  ctxKey?: string;
 }
 interface Placeholder {
   __placeholder: number;
@@ -125,6 +157,47 @@ export class WarDataList extends WarElement {
     pendingTemplate: { attribute: false },
     viewportStart: { type: Number },
     viewportCount: { type: Number },
+    headerTemplate: { attribute: false },
+    footerTemplate: { attribute: false },
+    stickyHeader: { type: Boolean, attribute: 'sticky-header' },
+    stickyFooter: { type: Boolean, attribute: 'sticky-footer' },
+    dividers: {},
+    dividerInset: { type: Number, attribute: 'divider-inset' },
+    dividerTemplate: { attribute: false },
+    emptyReason: { attribute: 'empty-reason' },
+    loading: { type: Boolean },
+    skeletonCount: { type: Number, attribute: 'skeleton-count' },
+    skeletonShape: { attribute: 'skeleton-shape' },
+    error: { attribute: false },
+    errorPlacement: { attribute: 'error-placement' },
+    itemSlots: { attribute: false },
+    density: {},
+    defaultDensity: { attribute: 'default-density' },
+    itemSize: { attribute: false },
+    estimatedItemSize: { type: Number, attribute: 'estimated-item-size' },
+    sizeMode: { attribute: 'size-mode' },
+    itemClass: { attribute: false },
+    itemStyle: { attribute: false },
+    itemAttributes: { attribute: false },
+    itemState: { attribute: false },
+    layout: {},
+    defaultLayout: { attribute: 'default-layout' },
+    gridOptions: { attribute: false },
+    masonryOptions: { attribute: false },
+    cardTemplate: { attribute: false },
+    mediaAspectRatio: { type: Number, attribute: 'media-aspect-ratio' },
+    mediaLoading: { attribute: 'media-loading' },
+    mediaFallback: { attribute: false },
+    templates: { attribute: false },
+    templateSelector: { attribute: false },
+    responsiveLayout: { attribute: false },
+    layoutToggle: { attribute: false },
+    layoutTemplates: { attribute: false },
+    layoutPrecedence: { attribute: 'layout-precedence' },
+    stateStorage: { attribute: false },
+    transitions: { attribute: false },
+    keyboardNavigation: { type: Boolean, attribute: 'keyboard-navigation' },
+    wrapNavigation: { type: Boolean, attribute: 'wrap-navigation' },
   };
   static override styles = [
     WarElement.styles,
@@ -132,13 +205,157 @@ export class WarDataList extends WarElement {
       :host {
         display: block;
       }
-      [role='list'] {
+      .scroller {
+        --_pad: 0.5rem;
+        --_gap: 0.5rem;
+        --_min: 2.5rem;
         max-block-size: 24rem;
         overflow: auto;
+        position: relative;
       }
-      [role='listitem'] {
-        min-block-size: 2rem;
-        padding: 0.25rem;
+      .scroller[data-density='compact'] {
+        --_pad: 0.125rem 0.5rem;
+        --_gap: 0.25rem;
+        --_min: 1.75rem;
+      }
+      .scroller[data-density='spacious'] {
+        --_pad: 1rem;
+        --_gap: 1rem;
+        --_min: 3.5rem;
+      }
+      .list {
+        display: block;
+      }
+      .list.grid,
+      .list.masonry,
+      .list[style*='grid-template'] {
+        display: grid;
+        gap: var(--war-datalist-gap, var(--_gap));
+      }
+      .mcol {
+        display: flex;
+        flex-direction: column;
+        gap: var(--war-datalist-gap, var(--_gap));
+      }
+      .item {
+        display: flex;
+        align-items: center;
+        gap: var(--war-datalist-gap, var(--_gap));
+        min-block-size: var(--war-datalist-item-min-height, var(--_min));
+        padding: var(--war-datalist-item-padding, var(--_pad));
+      }
+      .list.grid .item,
+      .list.masonry .item {
+        flex-direction: column;
+        align-items: stretch;
+        border: 1px solid
+          var(--war-color-outline-variant, var(--war-color-outline));
+        border-radius: var(--war-radius-md, 0.5rem);
+      }
+      .list.grid .item {
+        aspect-ratio: var(--_tile-ratio, auto);
+      }
+      .header,
+      .footer-template {
+        padding: var(--war-datalist-item-padding, var(--_pad));
+      }
+      .header.sticky {
+        position: sticky;
+        inset-block-start: 0;
+        z-index: 2;
+        background: var(--war-color-surface);
+      }
+      .footer-template.sticky {
+        position: sticky;
+        inset-block-end: 0;
+        z-index: 2;
+        background: var(--war-color-surface);
+      }
+      .divider {
+        block-size: 1px;
+        background: var(--war-color-outline-variant, var(--war-color-outline));
+      }
+      .divider.custom {
+        block-size: auto;
+        background: none;
+      }
+      .skeleton {
+        display: flex;
+        align-items: center;
+        gap: var(--war-datalist-gap, var(--_gap));
+        padding: var(--war-datalist-item-padding, var(--_pad));
+      }
+      .bone {
+        display: block;
+        border-radius: var(--war-radius-sm, 0.25rem);
+        background: var(
+          --war-color-surface-variant,
+          var(--war-color-outline-variant)
+        );
+        animation: pulse 1.2s ease-in-out infinite;
+      }
+      .avatar-bone {
+        inline-size: 2rem;
+        block-size: 2rem;
+        border-radius: 50%;
+      }
+      .skeleton.line .avatar-bone {
+        display: none;
+      }
+      .skeleton.card {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .skeleton.card .avatar-bone {
+        inline-size: 100%;
+        border-radius: var(--war-radius-sm, 0.25rem);
+        block-size: 6rem;
+      }
+      .line-bone {
+        flex: 1;
+        block-size: 1rem;
+      }
+      @keyframes pulse {
+        50% {
+          opacity: 0.5;
+        }
+      }
+      .slot.body {
+        flex: 1;
+        min-inline-size: 0;
+      }
+      .slot.title {
+        font-weight: 600;
+      }
+      .slot.subtitle,
+      .slot.meta {
+        color: var(--war-color-on-surface-variant, var(--war-color-on-surface));
+        font-size: 0.875em;
+      }
+      .slot.actions {
+        display: flex;
+        gap: 0.25rem;
+      }
+      .media {
+        overflow: hidden;
+      }
+      .media-img {
+        inline-size: 100%;
+        block-size: 100%;
+        object-fit: cover;
+      }
+      .avatar-img {
+        inline-size: 2.5rem;
+        block-size: 2.5rem;
+        border-radius: 50%;
+        object-fit: cover;
+      }
+      .item.animated {
+        animation: arrive var(--_dur, 200ms) var(--_ease, ease);
+      }
+      .toggle {
+        display: flex;
+        gap: 0.25rem;
       }
       .description {
         display: block;
@@ -164,7 +381,9 @@ export class WarDataList extends WarElement {
         }
       }
       @media (prefers-reduced-motion: reduce) {
-        .changed {
+        .changed,
+        .item.animated,
+        .bone {
           animation: none;
         }
       }
@@ -189,17 +408,79 @@ export class WarDataList extends WarElement {
     moved: [],
   };
   private showLoading = false;
-  private error: unknown;
+  declare error?: unknown;
+  private loadError: unknown;
   private announcement = '';
   private announcementAt = -Infinity;
   private pendingPatches: WarDataListPatch[] = [];
   private hasSnapshot = false;
-  private focusedKey?: WarDataListKey;
   private restoreFocus = false;
 
+  declare headerTemplate?: WarDataListHeaderTemplate;
+  declare footerTemplate?: WarDataListHeaderTemplate;
+  declare stickyHeader: boolean;
+  declare stickyFooter: boolean;
+  declare dividers: WarDataListDividers;
+  declare dividerInset: number;
+  declare dividerTemplate?: WarDataListDividerTemplate;
+  declare emptyReason: string;
+  declare loading: boolean;
+  declare skeletonCount: number;
+  declare skeletonShape: WarDataListSkeletonShape;
+  declare errorPlacement: WarDataListErrorPlacement;
+  declare itemSlots?: WarDataListItemSlots;
+  declare density: WarDataListDensity;
+  declare defaultDensity?: WarDataListDensity;
+  declare itemSize?:
+    number | ((item: WarDataListItem, index: number) => number);
+  declare estimatedItemSize: number;
+  declare sizeMode: WarDataListSizeMode;
+  declare itemClass?: (item: WarDataListItem, index: number) => string;
+  declare itemStyle?: (
+    item: WarDataListItem,
+    index: number,
+  ) => Record<string, string>;
+  declare itemAttributes?: (
+    item: WarDataListItem,
+    index: number,
+  ) => Record<string, string>;
+  declare itemState?: (
+    item: WarDataListItem,
+    index: number,
+  ) => string | undefined;
+  declare layout: WarDataListLayoutName;
+  declare defaultLayout?: WarDataListLayoutName;
+  declare gridOptions: WarDataListGridOptions;
+  declare masonryOptions: WarDataListMasonryOptions;
+  declare cardTemplate?: WarDataListItemTemplate;
+  declare mediaAspectRatio: number;
+  declare mediaLoading: WarDataListMediaLoading;
+  declare mediaFallback?: WarDataListTemplateResult | string;
+  declare templates?: Record<string, WarDataListTemplateDefinition>;
+  declare templateSelector?: (
+    item: WarDataListItem,
+    index: number,
+  ) => string | undefined;
+  declare responsiveLayout?: WarDataListResponsiveLayout;
+  declare layoutToggle?: WarDataListLayoutToggle;
+  declare layoutTemplates?: Record<string, WarDataListItemTemplate>;
+  declare layoutPrecedence: 'user' | 'responsive' | 'property';
+  declare stateStorage?: WarDataListStateStorage;
+  declare transitions?: WarDataListTransitions;
+  declare keyboardNavigation: boolean;
+  declare wrapNavigation: boolean;
+  focusedKey?: WarDataListKey;
+  private hostWidth = 0;
+  private userLayout?: WarDataListLayoutName;
+  private appliedLayout?: WarDataListLayoutName;
+  private appliedDirection?: 'ltr' | 'rtl';
+  private lastColumns = 0;
+  private sizes = new Map<WarDataListKey, number>();
+  private resizer?: ResizeObserver;
   declare itemKey?: WarDataListAccessor;
   declare itemTemplate?: WarDataListItemTemplate;
-  declare emptyTemplate: WarDataListTemplateResult | string;
+  declare emptyTemplate:
+    WarDataListTemplateResult | string | WarDataListEmptyTemplate;
   declare textField: WarDataListAccessor;
   declare valueField: WarDataListAccessor;
   declare descriptionField?: WarDataListAccessor;
@@ -214,7 +495,8 @@ export class WarDataList extends WarElement {
   readonly renderCount = new Map<WarDataListKey, number>();
   declare dataSource?: WarDataListSource;
   declare dataProvider?: WarDataListProvider;
-  declare loadingTemplate: WarDataListTemplateResult | string;
+  declare loadingTemplate:
+    WarDataListTemplateResult | string | WarDataListSkeletonTemplate;
   declare errorTemplate?: WarDataListErrorTemplate;
   declare loadingDelay: number;
   declare timeout: number;
@@ -275,6 +557,24 @@ export class WarDataList extends WarElement {
   constructor() {
     super();
     this.emptyTemplate = 'No items';
+    this.stickyHeader = false;
+    this.stickyFooter = false;
+    this.dividers = 'none';
+    this.dividerInset = 0;
+    this.emptyReason = '';
+    this.loading = false;
+    this.skeletonCount = 0;
+    this.skeletonShape = 'line';
+    this.errorPlacement = 'replace';
+    this.estimatedItemSize = 48;
+    this.sizeMode = 'variable';
+    this.gridOptions = {};
+    this.masonryOptions = {};
+    this.mediaAspectRatio = 16 / 9;
+    this.mediaLoading = 'lazy';
+    this.layoutPrecedence = 'user';
+    this.keyboardNavigation = true;
+    this.wrapNavigation = false;
     this.textField = 'text';
     this.valueField = 'value';
     this.trackingMode = 'immutable';
@@ -503,7 +803,7 @@ export class WarDataList extends WarElement {
         this.state('ready');
       },
       onError: (error) => {
-        this.error = error;
+        this.loadError = error;
         this.state('error');
       },
     });
@@ -545,7 +845,7 @@ export class WarDataList extends WarElement {
     this.setItems(window);
   }
   private listElement(): HTMLElement | null {
-    return this.shadowRoot?.querySelector<HTMLElement>('[role="list"]') ?? null;
+    return this.shadowRoot?.querySelector<HTMLElement>('.scroller') ?? null;
   }
   private captureState(override?: WarDataListPreserveState): void {
     const preserve = { ...this.preserveState, ...override };
@@ -660,6 +960,7 @@ export class WarDataList extends WarElement {
     }
   }
   protected override willUpdate(changes: PropertyValues): void {
+    this.layoutWillUpdate(changes);
     if (changes.has('mode') && this.hasUpdated) this.switchMode();
     else if (changes.has('mode'))
       this.activeMode = this.mode === 'client' ? 'client' : 'server';
@@ -724,6 +1025,17 @@ export class WarDataList extends WarElement {
       'descriptionField',
       'itemTemplate',
       'itemKey',
+      'itemSlots',
+      'cardTemplate',
+      'templates',
+      'templateSelector',
+      'layoutTemplates',
+      'layout',
+      'defaultLayout',
+      'responsiveLayout',
+      'mediaFallback',
+      'mediaAspectRatio',
+      'mediaLoading',
     ];
     if (presentation.some((name) => changes.has(name))) {
       this.forceAll = true;
@@ -760,6 +1072,7 @@ export class WarDataList extends WarElement {
         item,
         index,
         content: old?.content,
+        ctxKey: old?.ctxKey,
         checksum: old?.checksum,
       };
       const changed =
@@ -857,19 +1170,136 @@ export class WarDataList extends WarElement {
       this.load();
     } else this.dirty = true;
   }
+  private context(row: Row): WarDataListTemplateContext {
+    return {
+      item: row.item,
+      index: row.index,
+      first: row.index === 0,
+      last: row.index === this.rows.length - 1,
+      even: row.index % 2 === 0,
+      odd: row.index % 2 === 1,
+      layout: this.currentLayout(),
+    };
+  }
   private content(row: Row): WarDataListTemplateResult | string {
     if (isPlaceholder(row.item))
       return (
         this.placeholderTemplate ??
         html`<span class="placeholder">Loading</span>`
       );
-    if (row.content === undefined) {
+    const ctxKey = `${row.index === 0}${row.index === this.rows.length - 1}${row.index % 2}`;
+    if (row.content === undefined || row.ctxKey !== ctxKey) {
+      row.ctxKey = ctxKey;
       this.renderCount.set(row.key, (this.renderCount.get(row.key) ?? 0) + 1);
-      row.content =
-        this.itemTemplate?.(row.item, row.index) ??
-        html`${this.label(row)}${this.descriptionField ? html`<span class="description">${this.fieldAccessor(row.item, this.descriptionField, row.index)}</span>` : nothing}`;
+      try {
+        row.content = this.templateFor(row, this.context(row));
+      } catch (error) {
+        this.event('templateError', { key: row.key, index: row.index, error });
+        row.content = html`<span class="template-error"
+          >${this.label(row)}</span
+        >`;
+      }
     }
     return row.content;
+  }
+  private templateFor(
+    row: Row,
+    ctx: WarDataListTemplateContext,
+  ): WarDataListTemplateResult | string {
+    const layout = this.currentLayout();
+    const chosen = this.templateSelector?.(row.item, row.index);
+    const definition =
+      chosen === undefined ? undefined : this.templates?.[chosen];
+    if (
+      definition &&
+      (!definition.layouts || definition.layouts.includes(layout))
+    )
+      return definition.render(row.item, row.index, ctx);
+    const byLayout = this.layoutTemplates?.[layout];
+    if (byLayout) return byLayout(row.item, row.index, ctx);
+    if (layout !== 'list' && this.cardTemplate)
+      return this.cardTemplate(row.item, row.index, ctx);
+    if (this.itemTemplate) return this.itemTemplate(row.item, row.index, ctx);
+    if (this.itemSlots) return this.slotContent(row, layout !== 'list');
+    return html`${this.label(row)}${this.descriptionField ? html`<span class="description">${this.fieldAccessor(row.item, this.descriptionField, row.index)}</span>` : nothing}`;
+  }
+  private failedMedia = new Set<WarDataListKey>();
+  private slotValue(row: Row, name: keyof WarDataListItemSlots): unknown {
+    const accessor = this.itemSlots?.[name];
+    return accessor === undefined
+      ? undefined
+      : this.fieldAccessor(row.item, accessor, row.index);
+  }
+  private picture(value: unknown, row: Row, cls: string) {
+    const text = String(value);
+    if (/^(https?:|\/|data:image)/.test(text))
+      return this.failedMedia.has(row.key)
+        ? (this.mediaFallback ??
+            html`<span
+              class="fallback"
+              role="img"
+              aria-label="Image unavailable"
+            ></span>`)
+        : html`<img
+            class=${cls}
+            src=${text}
+            alt=""
+            loading=${this.mediaLoading}
+            @error=${() => {
+              this.failedMedia.add(row.key);
+              row.content = undefined;
+              this.requestUpdate();
+            }}
+          />`;
+    return html`<span class=${cls}>${text}</span>`;
+  }
+  private slotContent(row: Row, card: boolean): WarDataListTemplateResult {
+    const avatar = this.slotValue(row, 'avatar');
+    const media = this.slotValue(row, 'media');
+    const title = this.slotValue(row, 'title') ?? this.label(row);
+    const subtitle = this.slotValue(row, 'subtitle');
+    const meta = this.slotValue(row, 'meta');
+    const actions = this.slotValue(row, 'actions');
+    const list = Array.isArray(actions)
+      ? actions
+      : actions === undefined
+        ? []
+        : [actions];
+    return html`${media === undefined ? nothing : html`<div class="slot media" part="media" style=${styleMap({ 'aspect-ratio': String(this.mediaAspectRatio) })}>${this.picture(media, row, 'media-img')}</div>`}${avatar === undefined || card ? nothing : html`<div class="slot avatar" part="avatar">${this.picture(avatar, row, 'avatar-img')}</div>`}
+      <div class="slot body">
+        <div class="slot title" part="title">${String(title)}</div>
+        ${subtitle === undefined ? nothing : html`<div class="slot subtitle" part="subtitle">${String(subtitle)}</div>`}
+      </div>
+      ${meta === undefined ? nothing : html`<div class="slot meta" part="meta">${String(meta)}</div>`}${
+        list.length
+          ? html`<div class="slot actions" part="actions">
+              ${list.map((action) => {
+                const id =
+                  typeof action === 'object' && action
+                    ? String((action as { id?: unknown }).id ?? '')
+                    : String(action);
+                const label =
+                  typeof action === 'object' && action
+                    ? String((action as { label?: unknown }).label ?? id)
+                    : String(action);
+                return html`<button
+                  type="button"
+                  @click=${(event: Event) => {
+                    event.stopPropagation();
+                    this.event('itemAction', {
+                      key: row.key,
+                      item: row.item,
+                      index: row.index,
+                      action: id,
+                    });
+                  }}
+                >
+                  ${label}
+                </button>`;
+              })}
+            </div>`
+          : nothing
+      }`;
   }
   private label(row: Row): string {
     return String(
@@ -879,6 +1309,7 @@ export class WarDataList extends WarElement {
     );
   }
   protected override updated(): void {
+    this.layoutUpdated();
     if (this.snapshot && this.dataState === 'ready' && this.runs.size === 0)
       this.applySnapshot();
     if (
@@ -888,7 +1319,7 @@ export class WarDataList extends WarElement {
       !this.loadingMore &&
       this.fillCount < 10
     ) {
-      const list = this.shadowRoot?.querySelector<HTMLElement>('[role="list"]');
+      const list = this.listElement();
       if (
         list &&
         list.clientHeight > 0 &&
@@ -907,6 +1338,30 @@ export class WarDataList extends WarElement {
     this.restoreFocus = false;
   }
   private keyboard(event: KeyboardEvent, row: Row): void {
+    if (!this.keyboardNavigation) return;
+    if (event.target !== event.currentTarget) return;
+    const layout = this.currentLayout();
+    if (layout !== 'list' || this.wrapNavigation) {
+      const columns = layout === 'list' ? 1 : this.columns();
+      const strategy = getLayoutStrategy(layout);
+      const target =
+        strategy?.navigate?.(row.index, event.key, columns, this.rows.length) ??
+        navigateIndex(
+          row.index,
+          event.key,
+          columns,
+          this.rows.length,
+          this.wrapNavigation,
+          this.direction === 'rtl',
+        );
+      const simpleList =
+        layout === 'list' && !this.virtualize && !this.rangeMode;
+      if (target !== undefined && (layout !== 'list' || simpleList)) {
+        event.preventDefault();
+        this.focusIndex(target);
+        return;
+      }
+    }
     const delta =
       event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0;
     if (delta || event.key === 'Home' || event.key === 'End') {
@@ -943,6 +1398,11 @@ export class WarDataList extends WarElement {
     }
     if (event.key === ' ' || event.key === 'Enter') {
       event.preventDefault();
+      this.event('itemActivate', {
+        key: row.key,
+        item: row.item,
+        index: row.index,
+      });
       this.selectedKeys = [row.key];
       this.event('valueChange', {
         value: this.fieldAccessor(row.item, this.valueField, row.index),
@@ -950,7 +1410,412 @@ export class WarDataList extends WarElement {
       });
     }
   }
+  /** The layout in effect after controlled, user and responsive sources. */
+  currentLayout(): WarDataListLayoutName {
+    const responsive = this.responsiveLayout
+      ? responsiveLayoutFor(
+          this.hostWidth,
+          this.responsiveLayout,
+          this.layout ?? this.defaultLayout ?? 'list',
+        )
+      : undefined;
+    const base = this.layout ?? this.defaultLayout ?? 'list';
+    if (this.layoutPrecedence === 'property' && this.layout !== undefined)
+      return this.layout;
+    if (this.layoutPrecedence === 'responsive')
+      return responsive ?? this.userLayout ?? base;
+    return this.userLayout ?? responsive ?? base;
+  }
+  getLayout(): WarDataListLayoutName {
+    return this.currentLayout();
+  }
+  setLayout(
+    layout: WarDataListLayoutName,
+    reason: WarDataListLayoutReason = 'api',
+  ): void {
+    if (this.layout !== undefined) {
+      this.event('layoutChange', {
+        previous: this.currentLayout(),
+        layout,
+        reason,
+        controlled: true,
+      });
+      return;
+    }
+    this.layoutReason = reason;
+    this.userLayout = layout;
+    this.persist();
+    this.requestUpdate();
+  }
+  currentDensity(): WarDataListDensity {
+    return (
+      this.density ?? this.userDensity ?? this.defaultDensity ?? 'comfortable'
+    );
+  }
+  setDensity(density: WarDataListDensity): void {
+    if (this.density !== undefined) {
+      this.event('densityChange', {
+        previous: this.currentDensity(),
+        density,
+        controlled: true,
+      });
+      return;
+    }
+    this.userDensity = density;
+    this.persist();
+    this.requestUpdate();
+  }
+  private userDensity?: WarDataListDensity;
+  private appliedDensity?: WarDataListDensity;
+  private layoutReason: WarDataListLayoutReason = 'property';
+  private transitionTimer?: ReturnType<typeof setTimeout>;
+  private transitioning = false;
+  private mutationWatch?: MutationObserver;
+  private restored = false;
+  private columns(): number {
+    const layout = this.currentLayout();
+    const strategy = getLayoutStrategy(layout);
+    if (strategy?.measure)
+      return strategy.measure(this.hostWidth, this.rows.length).columns;
+    if (layout === 'masonry')
+      return masonryColumns(this.hostWidth, this.masonryOptions);
+    if (layout === 'grid') return gridColumns(this.hostWidth, this.gridOptions);
+    return 1;
+  }
+  private storage():
+    | {
+        getItem(key: string): string | null;
+        setItem(key: string, value: string): void;
+      }
+    | undefined {
+    if (!this.stateStorage) return undefined;
+    try {
+      return this.stateStorage.adapter ?? globalThis.localStorage;
+    } catch {
+      return undefined;
+    }
+  }
+  private persist(): void {
+    const store = this.storage();
+    if (!store || !this.stateStorage) return;
+    try {
+      store.setItem(
+        this.stateStorage.key,
+        JSON.stringify({ layout: this.userLayout, density: this.userDensity }),
+      );
+    } catch {
+      /* storage may be full or blocked */
+    }
+  }
+  private restoreLayoutState(): void {
+    const store = this.storage();
+    if (!store || !this.stateStorage || this.restored) return;
+    this.restored = true;
+    let saved: { layout?: string; density?: WarDataListDensity } = {};
+    try {
+      saved = JSON.parse(
+        store.getItem(this.stateStorage.key) ?? '{}',
+      ) as typeof saved;
+    } catch {
+      saved = {};
+    }
+    const densities = ['compact', 'comfortable', 'spacious'];
+    if (typeof saved.layout === 'string' && this.layout === undefined) {
+      this.layoutReason = 'restore';
+      this.userLayout = saved.layout;
+    }
+    if (
+      saved.density &&
+      densities.includes(saved.density) &&
+      this.density === undefined
+    )
+      this.userDensity = saved.density;
+    this.event('stateRestored', {
+      layout: this.userLayout,
+      density: this.userDensity,
+    });
+  }
+  private layoutWillUpdate(changes: PropertyValues): void {
+    if (changes.has('stateStorage')) {
+      this.restored = false;
+      this.restoreLayoutState();
+    }
+    if (changes.has('layout') && this.hasUpdated)
+      this.layoutReason = 'property';
+    if (
+      changes.has('layout') ||
+      changes.has('density') ||
+      changes.has('responsiveLayout') ||
+      changes.has('masonryOptions') ||
+      changes.has('gridOptions')
+    ) {
+      this.forceAll = true;
+      this.dirty = true;
+    }
+  }
+  private layoutUpdated(): void {
+    const layout = this.currentLayout();
+    if (this.appliedLayout === undefined) this.appliedLayout = layout;
+    else if (this.appliedLayout !== layout) {
+      const previous = this.appliedLayout;
+      this.appliedLayout = layout;
+      const reason: WarDataListLayoutReason =
+        this.layoutReason === 'api' ||
+        this.layoutReason === 'user' ||
+        this.layoutReason === 'restore'
+          ? this.layoutReason
+          : this.responsiveLayout &&
+              this.layout === undefined &&
+              this.userLayout === undefined
+            ? 'responsive'
+            : this.layoutReason;
+      this.layoutReason = 'property';
+      this.forceAll = true;
+      this.dirty = true;
+      this.requestUpdate();
+      this.event('layoutChange', {
+        previous,
+        layout,
+        reason,
+      } satisfies WarDataListLayoutChange);
+      this.runTransition(layout);
+    }
+    const density = this.currentDensity();
+    if (this.appliedDensity === undefined) this.appliedDensity = density;
+    else if (this.appliedDensity !== density) {
+      const previous = this.appliedDensity;
+      this.appliedDensity = density;
+      this.event('densityChange', { previous, density });
+    }
+    const columns = this.columns();
+    if (layout !== 'list' && this.lastColumns !== columns) {
+      const previous = this.lastColumns;
+      this.lastColumns = columns;
+      if (previous !== 0)
+        this.event('columnCountChange', { previous, columns });
+    } else if (layout === 'list') this.lastColumns = 0;
+    if (layout === 'masonry')
+      this.event('layoutComplete', {
+        layout,
+        columns,
+        count: this.rows.length,
+      });
+    const direction = this.direction;
+    if (this.appliedDirection === undefined) this.appliedDirection = direction;
+    else if (this.appliedDirection !== direction) {
+      const previous = this.appliedDirection;
+      this.appliedDirection = direction;
+      this.event('directionChange', { previous, direction });
+      this.requestUpdate();
+    }
+    this.applyItemAttributes();
+    this.observeItems();
+  }
+  private runTransition(layout: WarDataListLayoutName): void {
+    if (!this.transitions) return;
+    const duration = this.transitions.duration ?? 200;
+    const reduced = globalThis.matchMedia?.(
+      '(prefers-reduced-motion: reduce)',
+    ).matches;
+    clearTimeout(this.transitionTimer);
+    this.transitioning = !reduced && duration > 0;
+    this.requestUpdate();
+    this.transitionTimer = setTimeout(
+      () => {
+        this.transitioning = false;
+        this.requestUpdate();
+        this.event('transitionEnd', { layout });
+      },
+      reduced ? 0 : duration,
+    );
+  }
+  private applyItemAttributes(): void {
+    if (!this.itemAttributes && !this.itemState) return;
+    for (const element of this.shadowRoot?.querySelectorAll<HTMLElement>(
+      '[role="listitem"]',
+    ) ?? []) {
+      const row = this.rows[Number(element.dataset.index)];
+      if (!row || isPlaceholder(row.item)) continue;
+      const attributes = this.itemAttributes?.(row.item, row.index) ?? {};
+      for (const [name, value] of Object.entries(attributes))
+        if (!/^(on|role$|aria-setsize|aria-posinset|data-index)/i.test(name))
+          element.setAttribute(name, value);
+      const state = this.itemState?.(row.item, row.index);
+      if (state === undefined) element.removeAttribute('data-state');
+      else element.setAttribute('data-state', state);
+    }
+  }
+  private observeItems(): void {
+    if (typeof ResizeObserver === 'undefined') return;
+    this.resizer ??= new ResizeObserver((entries) => {
+      let changed = false;
+      for (const entry of entries) {
+        const element = entry.target as HTMLElement;
+        const row = this.rows[Number(element.dataset.index)];
+        if (!row) continue;
+        const size = Math.round(entry.contentRect.height);
+        const previous = this.sizes.get(row.key);
+        if (previous === size) continue;
+        this.sizes.set(row.key, size);
+        changed = true;
+        if (previous !== undefined)
+          this.event('itemResized', {
+            key: row.key,
+            index: row.index,
+            size,
+            previous,
+          });
+      }
+      if (changed && this.currentLayout() === 'masonry') this.requestUpdate();
+    });
+    this.resizer.disconnect();
+    for (const element of this.shadowRoot?.querySelectorAll(
+      '[role="listitem"]',
+    ) ?? [])
+      this.resizer.observe(element);
+  }
+  /** Re-reads every rendered item size and reports the ones that changed. */
+  remeasure(): void {
+    for (const element of this.shadowRoot?.querySelectorAll<HTMLElement>(
+      '[role="listitem"]',
+    ) ?? []) {
+      const row = this.rows[Number(element.dataset.index)];
+      if (!row) continue;
+      const size = Math.round(element.getBoundingClientRect().height);
+      const previous = this.sizes.get(row.key);
+      this.sizes.set(row.key, size);
+      if (previous !== size)
+        this.event('itemResized', {
+          key: row.key,
+          index: row.index,
+          size,
+          previous,
+        });
+    }
+    if (this.currentLayout() === 'masonry') this.requestUpdate();
+  }
+  private focusIndex(index: number): void {
+    if (this.virtualize && !this.rangeMode)
+      this.viewportStart = Math.max(
+        0,
+        index - Math.floor(this.viewportCount / 2),
+      );
+    void this.updateComplete.then(() =>
+      this.shadowRoot
+        ?.querySelector<HTMLElement>(`[data-index="${index}"]`)
+        ?.focus(),
+    );
+  }
+  /** Moves keyboard focus to the item with the given key. */
+  focusItem(key: WarDataListKey): boolean {
+    const index = this.rows.findIndex((row) => row.key === key);
+    if (index < 0) return false;
+    this.focusIndex(index);
+    return true;
+  }
+  private renderBody(
+    row: Row,
+    previous: Row | undefined,
+    layout: WarDataListLayoutName,
+  ) {
+    const item = row.item;
+    const placeholder = isPlaceholder(item);
+    const sizeValue =
+      typeof this.itemSize === 'function'
+        ? this.itemSize(item, row.index)
+        : this.itemSize;
+    const styles: Record<string, string> = {
+      ...(placeholder ? {} : this.itemStyle?.(item, row.index)),
+    };
+    if (typeof sizeValue === 'number' && this.sizeMode === 'fixed') {
+      styles['block-size'] = `${sizeValue}px`;
+      styles['overflow'] = 'hidden';
+    } else if (this.sizeMode === 'variable' && layout === 'list')
+      styles['contain-intrinsic-block-size'] =
+        `auto ${this.estimatedItemSize}px`;
+    const strategy = getLayoutStrategy(layout);
+    if (strategy?.place) {
+      const spot = strategy.place(row.index, this.columns());
+      styles['grid-column'] = String(spot.column + 1);
+      styles['grid-row'] = String(spot.row + 1);
+    }
+    const custom = placeholder ? '' : (this.itemClass?.(item, row.index) ?? '');
+    const changed =
+      this.animateChanges &&
+      (this.lastDiff.inserted.includes(row.key) ||
+        this.lastDiff.updated.includes(row.key) ||
+        this.lastDiff.moved.some((move) => move.key === row.key));
+    const animated =
+      this.transitioning &&
+      row.index < (this.transitions?.maxAnimatedItems ?? 50);
+    const divider =
+      previous && layout === 'list' && this.dividers !== 'none' && !placeholder
+        ? this.dividers === 'custom' && this.dividerTemplate
+          ? html`<div class="divider custom" aria-hidden="true">
+              ${this.dividerTemplate({ previous: previous.item, next: item })}
+            </div>`
+          : html`<div
+              class=${`divider ${this.dividers}`}
+              aria-hidden="true"
+              style=${styleMap(this.dividers === 'inset' ? { 'margin-inline-start': `${this.dividerInset}px` } : {})}
+            ></div>`
+        : nothing;
+    return html`${divider}
+      <div
+        role="listitem"
+        class=${['item', changed ? 'changed' : '', animated ? 'animated' : '', custom].filter(Boolean).join(' ')}
+        style=${styleMap(styles)}
+        tabindex=${placeholder ? '-1' : '0'}
+        data-index=${row.index}
+        aria-label=${this.ariaLabelField ? String(this.fieldAccessor(item, this.ariaLabelField, row.index)) : this.label(row)}
+        aria-busy=${String(this.pendingKeys.has(row.key) || placeholder)}
+        aria-current=${this.selectedKeys.includes(row.key) ? 'true' : 'false'}
+        aria-setsize=${this.total ?? (this.dataProvider ? -1 : this.rows.length)}
+        aria-posinset=${(this.rangeMode ? this.viewportStart : this.start) + row.index + 1}
+        @focus=${() => {
+          this.focusedKey = row.key;
+        }}
+        @click=${(event: Event) => {
+          if (
+            event.target === event.currentTarget ||
+            !(event.target as HTMLElement).closest?.(
+              'button,a,input,select,textarea',
+            )
+          )
+            this.event('itemActivate', {
+              key: row.key,
+              item,
+              index: row.index,
+            });
+        }}
+        @keydown=${(event: KeyboardEvent) => this.keyboard(event, row)}
+      >
+        ${this.content(row)}${this.pendingKeys.has(row.key) && this.pendingTemplate ? html`<span class="pending">${this.pendingTemplate}</span>` : nothing}
+      </div>`;
+  }
+  private skeletons(layout: WarDataListLayoutName) {
+    const count = this.skeletonCount || (this.loading ? 3 : 0);
+    if (typeof this.loadingTemplate === 'function')
+      return Array.from(
+        { length: Math.max(1, count) },
+        (_, index) =>
+          html`<div class="skeleton" aria-hidden="true">
+            ${(this.loadingTemplate as WarDataListSkeletonTemplate)({ index, layout })}
+          </div>`,
+      );
+    if (!count) return [html`${this.loadingTemplate}`];
+    return Array.from(
+      { length: count },
+      () =>
+        html`<div class=${`skeleton ${this.skeletonShape}`} aria-hidden="true">
+          <span class="bone avatar-bone"></span
+          ><span class="bone line-bone"></span>
+        </div>`,
+    );
+  }
   protected override render() {
+    const layout = this.currentLayout();
+    const strategy = getLayoutStrategy(layout);
     const visible =
       this.virtualize && !this.rangeMode
         ? this.rows.slice(
@@ -958,42 +1823,106 @@ export class WarDataList extends WarElement {
             this.viewportStart + this.viewportCount,
           )
         : this.rows;
+    const errored = this.dataState === 'error' || this.error != null;
+    const errorValue = this.error ?? this.loadError;
+    const hideRows =
+      errored && this.errorPlacement === 'replace' && !this.keepStaleOnError;
+    const showSkeleton =
+      (this.dataState === 'loading' && this.showLoading && !this.loadingMore) ||
+      (this.loading && !this.rows.length);
+    const retry = () => {
+      this.event('retry', { error: errorValue });
+      this.error = undefined;
+      this.retry();
+    };
+    const errorView = errored
+      ? html`<div role="alert" class=${`error ${this.errorPlacement}`}>
+          ${this.errorTemplate?.(errorValue, retry) ?? html`${errorValue instanceof Error ? errorValue.message : 'Unable to load items'} <button @click=${retry}>Retry</button>`}
+        </div>`
+      : nothing;
+    const context = {
+      total: this.total ?? this.rows.length,
+      visibleCount: visible.length,
+      layout,
+    };
+    const columns = this.columns();
+    const gap =
+      layout === 'masonry' ? this.masonryOptions.gap : this.gridOptions.gap;
+    const trackStyle: Record<string, string> =
+      layout === 'list' && !strategy?.measure
+        ? {}
+        : {
+            'grid-template-columns': `repeat(${columns}, minmax(0, 1fr))`,
+            ...(gap === undefined ? {} : { gap: `${gap}px` }),
+          };
+    if (layout === 'grid' && this.gridOptions.tileAspectRatio)
+      trackStyle['--_tile-ratio'] = String(this.gridOptions.tileAspectRatio);
+    const empty =
+      typeof this.emptyTemplate === 'function'
+        ? this.emptyTemplate({
+            reason:
+              this.emptyReason || (this.filter ? 'no-results' : 'no-data'),
+            query: this.filter,
+          })
+        : this.emptyTemplate;
+    const bodyAt = (index: number) =>
+      this.renderBody(visible[index]!, visible[index - 1], layout);
+    let body: unknown;
+    if (hideRows) body = nothing;
+    else if (layout === 'masonry') {
+      const heights = visible.map(
+        (row) => this.sizes.get(row.key) ?? this.estimatedItemSize,
+      );
+      const placed = masonryPlace(
+        heights,
+        columns,
+        this.masonryOptions.placement ?? 'shortest',
+      );
+      body = placed.map(
+        (indices) =>
+          html`<div class="mcol">
+            ${repeat(indices, (index) => visible[index]!.token, bodyAt)}
+          </div>`,
+      );
+    } else
+      body = repeat(
+        visible,
+        (row) => row.token,
+        (_row, index) => bodyAt(index),
+      );
+    const listRole =
+      strategy?.role === 'grid'
+        ? 'grid'
+        : strategy?.role === 'none'
+          ? 'presentation'
+          : 'list';
     return html` ${(import.meta as ImportMeta & { env?: { DEV?: boolean } }).env?.DEV && this.itemKey === undefined ? html`<small>Index keys: set itemKey to preserve identity when reordering.</small>` : nothing}
       <div
-        role="list"
-        aria-label="Items"
-        aria-busy=${String(this.dataState === 'loading')}
+        class="scroller"
+        data-density=${this.currentDensity()}
+        data-layout=${layout}
+        data-sized=${this.sizeMode}
+        style=${styleMap(this.transitions ? { '--_dur': `${this.transitions.duration ?? 200}ms`, '--_ease': this.transitions.easing ?? 'ease' } : {})}
         @scroll=${(event: Event) => this.onListScroll(event)}
       >
-        ${this.dataState === 'loading' && this.showLoading && !this.loadingMore ? html`<div role="status"><span class="sr-only">Loading</span>${this.loadingTemplate}</div>` : nothing}
-        ${this.dataState === 'error' ? html`<div role="alert">${this.errorTemplate?.(this.error, () => this.retry()) ?? html`${this.error instanceof Error ? this.error.message : 'Unable to load items'} <button @click=${() => this.retry()}>Retry</button>`}</div>` : nothing}
-        ${
-          this.dataState !== 'error' || this.keepStaleOnError
-            ? repeat(
-                visible,
-                (row) => row.token,
-                (row) =>
-                  html` <div
-                    role="listitem"
-                    tabindex=${isPlaceholder(row.item) ? '-1' : '0'}
-                    data-index=${row.index}
-                    aria-label=${this.ariaLabelField ? String(this.fieldAccessor(row.item, this.ariaLabelField, row.index)) : this.label(row)}
-                    aria-busy=${String(this.pendingKeys.has(row.key) || isPlaceholder(row.item))}
-                    aria-current=${this.selectedKeys.includes(row.key) ? 'true' : 'false'}
-                    aria-setsize=${this.total ?? (this.dataProvider ? -1 : this.rows.length)}
-                    aria-posinset=${(this.rangeMode ? this.viewportStart : this.start) + row.index + 1}
-                    class=${this.animateChanges && (this.lastDiff.inserted.includes(row.key) || this.lastDiff.updated.includes(row.key) || this.lastDiff.moved.some((move) => move.key === row.key)) ? 'changed' : ''}
-                    @focus=${() => {
-                      this.focusedKey = row.key;
-                    }}
-                    @keydown=${(event: KeyboardEvent) => this.keyboard(event, row)}
-                  >
-                    ${this.content(row)}${this.pendingKeys.has(row.key) && this.pendingTemplate ? html`<span class="pending">${this.pendingTemplate}</span>` : nothing}
-                  </div>`,
-              )
-            : nothing
-        }
-        ${!this.rows.length && this.dataState !== 'loading' && this.dataState !== 'error' ? this.emptyTemplate : nothing}
+        ${this.headerTemplate ? html`<div class=${`header${this.stickyHeader ? ' sticky' : ''}`} id="header" part="header">${this.headerTemplate(context)}</div>` : nothing}
+        ${errored && this.errorPlacement === 'banner' ? errorView : nothing}
+        <div
+          role=${listRole}
+          class=${`list ${layout}`}
+          style=${styleMap(trackStyle)}
+          aria-label=${this.headerTemplate ? nothing : 'Items'}
+          aria-labelledby=${this.headerTemplate ? 'header' : nothing}
+          aria-busy=${String(this.dataState === 'loading' || (this.loading && !this.rows.length))}
+          @scroll=${(event: Event) => this.onListScroll(event)}
+        >
+          ${showSkeleton ? html`<div role="status" class="skeletons"><span class="sr-only">Loading</span>${this.skeletons(layout)}</div>` : nothing}
+          ${errored && this.errorPlacement === 'replace' ? errorView : nothing}
+          ${errored && this.errorPlacement === 'inline' ? errorView : nothing}
+          ${body}
+          ${!this.rows.length && !showSkeleton && !errored ? html`<div class="empty">${empty}</div>` : nothing}
+        </div>
+        ${this.footerTemplate ? html`<div class=${`footer-template${this.stickyFooter ? ' sticky' : ''}`} part="footer">${this.footerTemplate(context)}</div>` : nothing}
       </div>
       ${
         this.loadMode === 'none'
@@ -1027,6 +1956,7 @@ export class WarDataList extends WarElement {
               </button>`
           : nothing
       }
+      ${this.layoutToggle ? html`<div class="toggle" role="group" aria-label="Layout">${this.layoutToggle.options.map((option) => html`<button type="button" aria-pressed=${String(option === layout)} @click=${() => this.setLayout(option, 'user')}>${option}</button>`)}</div>` : nothing}
       ${this.revalidating ? html`<span class="revalidating" role="status" aria-label="Refreshing in background"></span>` : nothing}
       <span class="sr-only" aria-live="polite">${this.announcement}</span>`;
   }
@@ -1052,11 +1982,42 @@ export class WarDataList extends WarElement {
     this.state(this.hasSnapshot ? 'ready' : 'idle');
   }
   override disconnectedCallback(): void {
+    this.resizer?.disconnect();
+    this.resizer = undefined;
+    this.mutationWatch?.disconnect();
+    this.mutationWatch = undefined;
+    this.hostWatch?.disconnect();
+    this.hostWatch = undefined;
+    clearTimeout(this.transitionTimer);
     this.cancel('unmount');
     super.disconnectedCallback();
   }
+  private hostWatch?: ResizeObserver;
   override connectedCallback(): void {
     super.connectedCallback();
+    this.restoreLayoutState();
+    this.hostWidth = this.getBoundingClientRect?.().width ?? 0;
+    if (typeof ResizeObserver !== 'undefined') {
+      this.hostWatch = new ResizeObserver((entries) => {
+        const width = Math.round(entries[0]?.contentRect.width ?? 0);
+        if (width !== this.hostWidth) {
+          this.hostWidth = width;
+          this.requestUpdate();
+        }
+      });
+      this.hostWatch.observe(this);
+    }
+    if (typeof MutationObserver !== 'undefined') {
+      this.mutationWatch = new MutationObserver(() => this.requestUpdate());
+      this.mutationWatch.observe(this, {
+        attributes: true,
+        attributeFilter: ['dir'],
+      });
+      this.mutationWatch.observe(this.ownerDocument.documentElement, {
+        attributes: true,
+        attributeFilter: ['dir'],
+      });
+    }
     if (
       this.hasUpdated &&
       (this.dataSource || this.dataProvider || this.sourceFromItems)
@@ -1442,7 +2403,7 @@ export class WarDataList extends WarElement {
     if (run.append) {
       this.loadingMore = false;
       this.moreFailed = true;
-      this.error = error;
+      this.loadError = error;
       this.runs.delete(run);
       for (const cleanup of run.cleanups) cleanup();
       run.cleanups.clear();
@@ -1450,7 +2411,7 @@ export class WarDataList extends WarElement {
       this.event('dataError', { error, attempt, willRetry: false });
       return;
     }
-    this.error = error;
+    this.loadError = error;
     const hadFocus = !!this.shadowRoot?.activeElement;
     this.state('error');
     this.event('dataError', { error, attempt, willRetry });
