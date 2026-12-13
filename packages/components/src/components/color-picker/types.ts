@@ -55,3 +55,4 @@ export type WarColorPickerPlacement =
   | `${WarColorPickerSide}-end`;
 export type WarColorPickerPortalTarget = 'viewport' | 'inline';
 export type WarColorPickerAxisLockModifier = 'Shift' | 'Alt' | 'none';
+export type WarColorPickerAdaptiveRules = Readonly<Record<string, WarColorPickerDisplayMode>>;

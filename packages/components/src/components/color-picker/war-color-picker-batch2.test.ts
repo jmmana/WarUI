@@ -408,4 +408,50 @@ describe('WarColorPicker area A01 layout modes', () => {
     expect(surface(e).getAttribute('aria-valuenow')).toBe('60');
     vi.unstubAllGlobals();
   });
+  it('COLO-A01-F21 switches display mode by media rules and keeps state', async () => {
+    const listeners: (() => void)[] = [];
+    const state = { narrow: false };
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      get matches() {
+        return query.includes('max-width') && state.narrow;
+      },
+      addEventListener: (_: string, cb: () => void) => listeners.push(cb),
+      removeEventListener: () => {},
+    }));
+    const e = await mount({
+      displayMode: 'popover',
+      adaptiveRules: {
+        default: 'popover',
+        'max-width:600px': 'bottom-sheet',
+      },
+    });
+    const seen = vi.fn();
+    e.addEventListener('displayModeChange', seen);
+    e.show();
+    await e.updateComplete;
+    key(surface(e, 'hue'));
+    const value = e.currentValue;
+    state.narrow = true;
+    listeners.forEach((cb) => cb());
+    await e.updateComplete;
+    expect(e.displayMode).toBe('bottom-sheet');
+    expect(e.currentValue).toBe(value);
+    expect(e.isOpen).toBe(true);
+    expect(
+      (seen.mock.calls[0]![0] as CustomEvent).detail,
+    ).toEqual({
+      previous: 'popover',
+      next: 'bottom-sheet',
+      rule: 'max-width:600px',
+    });
+    state.narrow = false;
+    listeners.forEach((cb) => cb());
+    expect(e.displayMode).toBe('popover');
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    e.adaptiveRules = { x: 'nope' } as never;
+    await e.updateComplete;
+    expect(warn).toHaveBeenCalled();
+    expect(e.displayMode).toBe('popover');
+    vi.unstubAllGlobals();
+  });
 });

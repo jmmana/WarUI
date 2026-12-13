@@ -22,6 +22,7 @@ import type {
   WarColorPickerAnchorElement,
   WarColorPickerDisplayMode,
   WarColorPickerCommitMode,
+  WarColorPickerAdaptiveRules,
   WarColorPickerAxisLockModifier,
   WarColorPickerPlacement,
   WarColorPickerPortalTarget,
@@ -70,6 +71,7 @@ let nextId = 0;
  * @fires openChange - Open request ({open, reason}).
  * @fires draftChange - Uncommitted color in confirm mode ({value, format}).
  * @fires pickerResize - Responsive size change, at most once per frame ({width, height, density}).
+ * @fires displayModeChange - Adaptive rule switch ({previous, next, rule}).
  * @fires invalidInput - Rejected text ({value}).
  */
 export class WarColorPicker extends WarElement {
@@ -114,6 +116,7 @@ export class WarColorPicker extends WarElement {
     minSize: { type: Number, attribute: 'min-size' },
     maxSize: { type: Number, attribute: 'max-size' },
     aspectRatio: { attribute: 'aspect-ratio' },
+    adaptiveRules: { attribute: false },
     placement: {},
     offset: { type: Number },
     flip: { type: Boolean },
@@ -167,6 +170,9 @@ export class WarColorPicker extends WarElement {
   private resizeObserver: ResizeObserver | undefined;
   private resizeFrame = 0;
   private lastSize = '';
+  declare adaptiveRules: WarColorPickerAdaptiveRules | undefined;
+  private adaptiveBase: WarColorPickerDisplayMode | undefined;
+  private adaptiveLists: MediaQueryList[] = [];
   declare placement: WarColorPickerPlacement;
   declare offset: number;
   declare flip: boolean;
@@ -280,6 +286,59 @@ export class WarColorPicker extends WarElement {
       );
     });
     this.resizeObserver.observe(this);
+  }
+  private readonly modes: readonly string[] = [
+    'inline',
+    'popover',
+    'dropdown',
+    'modal',
+    'bottom-sheet',
+  ];
+  private applyAdaptive(): void {
+    for (const list of this.adaptiveLists)
+      list.removeEventListener('change', this.reevaluate);
+    this.adaptiveLists = [];
+    const rules = this.adaptiveRules;
+    if (!rules) {
+      if (this.adaptiveBase) this.displayMode = this.adaptiveBase;
+      this.adaptiveBase = undefined;
+      return;
+    }
+    this.adaptiveBase ??= this.displayMode;
+    const entries = Object.entries(rules);
+    const valid =
+      entries.length > 0 &&
+      entries.every(([, mode]) => this.modes.includes(mode));
+    if (!valid) {
+      this.warn('Invalid adaptiveRules; using the default display mode.');
+      this.setMode(this.adaptiveBase, 'default');
+      return;
+    }
+    const win = this.ownerDocument.defaultView;
+    let next = rules['default'] ?? this.adaptiveBase;
+    let rule = 'default';
+    for (const [query, mode] of entries) {
+      if (query === 'default') continue;
+      const list = win?.matchMedia?.(
+        query.startsWith('(') ? query : `(${query})`,
+      );
+      if (!list) continue;
+      list.addEventListener('change', this.reevaluate);
+      this.adaptiveLists.push(list);
+      if (rule === 'default' && list.matches) {
+        next = mode;
+        rule = query;
+      }
+    }
+    this.setMode(next, rule);
+  }
+  private readonly reevaluate = () => this.applyAdaptive();
+  private setMode(next: WarColorPickerDisplayMode, rule: string): void {
+    if (next === this.displayMode) return;
+    const previous = this.displayMode;
+    this.displayMode = next;
+    this.event('displayModeChange', { previous, next, rule });
+    this.requestUpdate();
   }
   private get modalLike(): boolean {
     return this.displayMode === 'modal' || this.displayMode === 'bottom-sheet';
@@ -395,6 +454,8 @@ export class WarColorPicker extends WarElement {
         '[data-panel]',
       ) as HTMLElement | null
     )?.dataset.panel as WarColorPickerPanel | undefined;
+    if (changed.has('adaptiveRules') && (this.adaptiveRules || this.adaptiveBase))
+      this.applyAdaptive();
     if (!this.initialized || changed.has('value')) {
       const parsed = parseColor(this.value ?? this.defaultValue);
       if (parsed) {
@@ -488,6 +549,9 @@ export class WarColorPicker extends WarElement {
     this.cancelGesture();
     this.resizeObserver?.disconnect();
     this.resizeObserver = undefined;
+    for (const list of this.adaptiveLists)
+      list.removeEventListener('change', this.reevaluate);
+    this.adaptiveLists = [];
     this.syncInertOff();
     super.disconnectedCallback();
   }
