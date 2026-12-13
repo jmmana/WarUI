@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call, @typescript-eslint/require-await */
+/* eslint-disable @typescript-eslint/no-unsafe-member-access, @typescript-eslint/require-await */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import './war-data-list.js';
 import { WarDataList } from './war-data-list.js';

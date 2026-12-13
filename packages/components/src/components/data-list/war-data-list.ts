@@ -3629,7 +3629,7 @@ export class WarDataList extends WarElement {
     snapshot: WarDataListStateSnapshot | Record<string, unknown>,
   ): boolean {
     const result = migrateState(
-      snapshot as Record<string, unknown>,
+      snapshot,
       this.stateVersion,
       this.stateMigrations,
     );
@@ -3650,7 +3650,7 @@ export class WarDataList extends WarElement {
       if (Array.isArray(state.selection))
         this.selectedKeys = [...state.selection];
       if (typeof state.layout === 'string')
-        this.setLayout(state.layout as WarDataListLayoutName, 'user');
+        this.setLayout(state.layout, 'user');
       if (typeof state.density === 'string')
         this.setDensity(state.density as WarDataListDensity);
       if (typeof state.page === 'number') this.page = state.page;
@@ -3801,7 +3801,7 @@ export class WarDataList extends WarElement {
       this.exportFields ??
       Object.keys(
         (items.find((item) => item && typeof item === 'object') ??
-          {}) as object,
+          {}),
       );
     return names.map((field) => ({ field }));
   }
@@ -5135,12 +5135,9 @@ export class WarDataList extends WarElement {
         });
     } else if (event.dataTransfer && this.acceptExternal) {
       const items = parseExternalDrop<WarDataListItem>(
-        event.dataTransfer as unknown as {
-          types: readonly string[];
-          getData(type: string): string;
-        },
-        this.externalDropParser as never,
-      ) as WarDataListItem[];
+        event.dataTransfer,
+        this.externalDropParser,
+      );
       if (items.length) {
         this.applyList(
           insertAt(this.current(), drop.index, items[0]).concat(items.slice(1)),

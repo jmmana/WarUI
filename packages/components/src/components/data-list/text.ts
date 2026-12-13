@@ -10,5 +10,6 @@ export function toText(value: unknown): string {
     }
   }
   if (typeof value === 'function' || typeof value === 'symbol') return '';
+  // eslint-disable-next-line @typescript-eslint/no-base-to-string
   return String(value);
 }

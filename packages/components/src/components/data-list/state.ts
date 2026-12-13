@@ -64,7 +64,7 @@ export function migrateState(
     state['version'] = version;
     migrated = true;
   }
-  return { state: { ...state, version } as WarDataListStateSnapshot, migrated };
+  return { state: { ...state, version }, migrated };
 }
 
 export function encodeState(state: WarDataListStateSnapshot): string {
