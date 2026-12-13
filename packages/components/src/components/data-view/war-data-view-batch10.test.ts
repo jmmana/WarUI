@@ -1,0 +1,56 @@
+/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unsafe-call */
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { WarDataView } from './war-data-view.js';
+import './war-data-view.js';
+import './exports.js';
+
+async function make(
+  props: Record<string, unknown> = {},
+  rows = 6,
+): Promise<WarDataView> {
+  vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(() => {});
+  const element = document.createElement(
+    'war-data-view',
+  ) as unknown as WarDataView;
+  element.keyField = 'id';
+  element.data = Array.from({ length: rows }, (_, id) => ({
+    id,
+    name: `Item ${id}`,
+  }));
+  Object.assign(element, props);
+  document.body.append(element);
+  await element.updateComplete;
+  return element;
+}
+afterEach(() => {
+  document.body.replaceChildren();
+  vi.restoreAllMocks();
+});
+
+describe('WarDataView DATA-A11 theming', () => {
+  it('DATA-A11-F01 applies themeTokens, maps legacy aliases and falls back', async () => {
+    const { TOKEN_CATALOG, tokenReference, tokenSnippet } =
+      await import('./themetokens.js');
+    const element = await make({
+      theme: { tokens: { 'sticky-z': '5', 'header-bg': 'bad;x{' } },
+    });
+    expect(element.style.getPropertyValue('--war-dv-sticky-z')).toBe('5');
+    expect(element.style.getPropertyValue('--war-data-view-sticky-z')).toBe(
+      '5',
+    );
+    expect(element.style.getPropertyValue('--war-dv-header-bg')).toBe('');
+    expect(element.getTokenValue('sticky-z')).toBe('5');
+    expect(element.getTokenValue('--war-dv-radius')).toBe(
+      'var(--war-radius-sm)',
+    );
+    element.theme = { tokens: {} };
+    element.style.removeProperty('--war-dv-sticky-z');
+    element.requestUpdate();
+    await element.updateComplete;
+    expect(element.style.getPropertyValue('--war-data-view-sticky-z')).toBe('');
+    expect(tokenReference()).toHaveLength(TOKEN_CATALOG.length);
+    expect(tokenSnippet({ 'header-bg': 'x' })).toContain(
+      '--war-dv-header-bg: x;',
+    );
+  });
+});

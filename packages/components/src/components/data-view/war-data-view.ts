@@ -1,5 +1,6 @@
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
+import type { WarDataViewTheme } from './themetokens.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { unsafeHTML } from 'lit/directives/unsafe-html.js';
 import type {
@@ -269,6 +270,7 @@ export class WarDataView extends WarElement {
     a11yRole: { attribute: 'a11y-role' },
     messages: { attribute: false },
     formatting: { attribute: false },
+    theme: { attribute: false },
     indexBar: { attribute: false },
     a11y: { attribute: false },
     itemInteractive: { type: Boolean, attribute: 'item-interactive' },
@@ -534,6 +536,7 @@ export class WarDataView extends WarElement {
   declare a11yRole?: 'auto' | 'list' | 'listbox' | 'grid';
   declare messages?: Record<string, string>;
   declare formatting?: WarDataViewFormatting;
+  declare theme?: WarDataViewTheme;
   declare indexBar?: WarDataViewIndexBar;
   declare itemInteractive?: boolean;
   declare reorderOptions?: WarDataViewReorderOptions;
@@ -5036,6 +5039,7 @@ export class WarDataView extends WarElement {
       F.syncTarget?.(this);
       F.syncHelp?.(this);
     }
+    F.syncTokens?.(this);
     if (this.indexBar) F.syncIndex?.(this);
     if (this.hasAttribute('dir') || this.locale) F.syncDir?.(this);
     if (this.formatting?.relativeRefreshInterval !== undefined)
@@ -5407,6 +5411,9 @@ export class WarDataView extends WarElement {
   }
   focusItem(key: WarDataViewKey): boolean {
     return F.focusItem?.(this, key) ?? false;
+  }
+  getTokenValue(name: string): string {
+    return F.getTokenValue?.(this, name) ?? '';
   }
   getMessage(key: string, params?: Record<string, unknown>): string {
     return F.getMessage?.(this as never, key, params) ?? key;
