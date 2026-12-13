@@ -3,6 +3,7 @@
  * element you created yourself, so importing this does not register components.
  * Works in Vitest, Jest, Playwright (`page.evaluate`) and Cypress.
  */
+export { WarComboBoxHarness } from './components/combo-box/combo-harness.js';
 export { createAlertDialogDriver } from './components/alert-dialog/alert-dialog-service.js';
 export { createBottomSheetDriver } from './components/bottom-sheet/sheet-driver.js';
 export { createCarouselDriver } from './components/carousel/carousel-driver.js';

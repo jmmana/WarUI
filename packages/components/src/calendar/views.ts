@@ -11,6 +11,7 @@ import { decorateMonth, decorateTimeGrid, type EventViewOptions } from './event-
 import { businessActive, businessRanges, insideBusiness } from './business-hours.js';
 import type { ResolvedWarCalendarOptions } from './options.js';
 import type { ExtraOptions, SlotContext } from './extra-options.js';
+import { calendarSecondaryAxisLabels } from './timezone-axis.js';
 import { dateFromIso, isDateDisabled } from './selection.js';
 
 /** Extra grid options and callbacks handed to the view builders. */
@@ -261,6 +262,7 @@ export function buildMonth(doc: Document, ctx: ViewContext): HTMLElement {
       const th = doc.createElement('th');
       th.scope = 'row';
       th.className = 'war-calendar__weeknumber';
+      if (ctx.extra?.options.weekNumberAction !== 'none' && ctx.extra) th.tabIndex = 0;
       if (first) {
         const text = rowWeekNumber(
           new Date(first.year, first.month - 1, first.day),
@@ -504,6 +506,19 @@ export function buildTimeGrid(doc: Document, ctx: ViewContext): HTMLElement {
       const custom = o?.slotLabelContent?.(labelContext);
       if (custom !== null && custom !== undefined) applyContent(label, custom);
       else label.textContent = labelText(minutes, extra);
+      const zones = o?.secondaryTimeZones;
+      if (zones && zones.length > 0) {
+        const first = days[0] ?? ctx.date;
+        const instant = new Date(first.getFullYear(), first.getMonth(), first.getDate(), Math.floor(minutes / 60), minutes % 60);
+        const primary = o.timeZone === 'UTC' ? 'UTC' : Intl.DateTimeFormat().resolvedOptions().timeZone;
+        for (const z of calendarSecondaryAxisLabels(instant, primary, zones)) {
+          const tag = doc.createElement('span');
+          tag.className = 'war-calendar__slot-zone';
+          tag.dataset.zone = z.zone;
+          tag.textContent = `${z.label} ${z.time}${z.dateTag ? ` (${z.dateTag})` : ''}`;
+          label.append(tag);
+        }
+      }
     }
     applyClasses(label, o?.slotLabelClassNames?.(labelContext));
     row.append(label);

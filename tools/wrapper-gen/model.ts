@@ -117,7 +117,10 @@ export function publicTypeImport(element: ElementModel): string {
   );
   const componentTypes = [...new Set(source.match(componentTypePattern) ?? [])]
     // `nativeTypeImport` already brings the event map of native-typed elements.
-    .filter((name) => name !== `${prefix}Props` && name !== element.eventMap)
+    .filter(
+      (name) =>
+        name !== prefix && name !== `${prefix}Props` && name !== element.eventMap,
+    )
     .sort();
   // War code view option types are plain aliases of the core namespace; the components package re-exports them.
   if (prefix === 'WarCodeView') {
@@ -147,7 +150,30 @@ export function publicTypeImport(element: ElementModel): string {
         ].sort()
       : [];
   componentTypes.push(...dockComponentTypes);
+  // WarAutocomplete and WarComboBox public types are named AutoComplete* and ship from the components package.
+  if (prefix === 'WarAutocomplete' || prefix === 'WarComboBox') {
+    for (const name of source.match(/\bAutoComplete[A-Z][A-Za-z0-9_]*\b/g) ?? [])
+      if (!componentTypes.includes(name)) componentTypes.push(name);
+  }
+  // WarCascadingSelect public types are named Cascading* and ship from the components package.
+  if (prefix === 'WarCascadingSelect') {
+    for (const name of source.match(/\bCascading[A-Z][A-Za-z0-9_]*\b/g) ?? [])
+      if (!componentTypes.includes(name)) componentTypes.push(name);
+  }
   componentTypes.sort();
+  // Autocomplete-family elements take their data-source types from the core package.
+  const listboxTypes =
+    prefix === 'WarAutocomplete' || prefix === 'WarComboBox'
+      ? [
+          'AdapterHooks',
+          'AsyncMessages',
+          'DataAdapter',
+          'LruCacheOptions',
+          'OptionItem',
+          'Page',
+          'SectionProvider',
+        ].filter((name) => new RegExp(`\\b${name}\\b`).test(source))
+      : [];
   const dockTypes =
     prefix === 'WarDockManager'
       ? [...new Set(source.match(/\bDock[A-Z][A-Za-z0-9_]*\b/g) ?? [])].sort()
@@ -161,6 +187,9 @@ export function publicTypeImport(element: ElementModel): string {
       : '',
     dockTypes.length
       ? `import type { ${dockTypes.join(', ')} } from '@warlockcode/warui-core';`
+      : '',
+    listboxTypes.length
+      ? `import type { ${listboxTypes.join(', ')} } from '@warlockcode/warui-core';`
       : '',
   ]
     .filter(Boolean)
