@@ -222,3 +222,237 @@ export function autoCompleteSecurityReport(
   if (c.maxQueryLength === undefined) out.push('no maximum query length');
   return out;
 }
+
+/** A sanitized HTML result: a string or a Trusted Types object that stringifies. */
+export type AutoCompleteSanitizerOutput = string | { toString(): string };
+
+export interface AutoCompleteHtmlRenderResult {
+  /** `html` only when a sanitizer produced a string or TrustedHTML; otherwise `text`. */
+  mode: 'text' | 'html';
+  value: string;
+  /** Set when html was requested but fell back to text. */
+  warning?: 'HTML_WITHOUT_SANITIZER' | 'SANITIZER_BAD_OUTPUT';
+}
+
+/**
+ * Opt-in trusted-HTML rendering. Without a sanitizer, or with a sanitizer that returns
+ * something other than a string or TrustedHTML, the raw value is shown as text.
+ * The sanitizer runs once per unique HTML string per cache.
+ */
+export function autoCompleteRenderHtml(
+  raw: string,
+  options: {
+    renderMode?: 'text' | 'html';
+    htmlSanitizer?: ((html: string) => unknown) | undefined;
+    cache?: Map<string, AutoCompleteHtmlRenderResult>;
+  } = {},
+): AutoCompleteHtmlRenderResult {
+  if (options.renderMode !== 'html') return { mode: 'text', value: raw };
+  const hit = options.cache?.get(raw);
+  if (hit) return hit;
+  let result: AutoCompleteHtmlRenderResult;
+  if (!options.htmlSanitizer) {
+    result = { mode: 'text', value: raw, warning: 'HTML_WITHOUT_SANITIZER' };
+  } else {
+    const out = options.htmlSanitizer(raw);
+    const ok =
+      typeof out === 'string' ||
+      (typeof out === 'object' &&
+        out !== null &&
+        typeof (out as { toString?: unknown }).toString === 'function' &&
+        Object.prototype.toString.call(out) === '[object TrustedHTML]');
+    result = ok
+      ? { mode: 'html', value: `${out as string}` }
+      : { mode: 'text', value: raw, warning: 'SANITIZER_BAD_OUTPUT' };
+  }
+  options.cache?.set(raw, result);
+  return result;
+}
+
+export interface AutoCompleteTrustedPolicy {
+  /** Name of the lazily created Trusted Types policy. */
+  readonly name: string;
+  /** True once a policy has been created. */
+  readonly created: boolean;
+  /** Sanitize through the policy (created on first call); `null` when unavailable. */
+  createHtml(html: string): unknown;
+}
+
+/**
+ * Lazy Trusted Types policy whose createHTML delegates only to `htmlSanitizer`.
+ * Nothing is created in text mode because `createHtml` is never called there.
+ */
+export function autoCompleteTrustedPolicy(
+  name: string,
+  htmlSanitizer: (html: string) => string,
+  factory?: {
+    createPolicy(
+      name: string,
+      rules: { createHTML(html: string): string },
+    ): { createHTML(html: string): unknown };
+  } | null,
+): AutoCompleteTrustedPolicy {
+  let policy: { createHTML(html: string): unknown } | null | undefined;
+  return {
+    name,
+    get created() {
+      return policy != null;
+    },
+    createHtml(html) {
+      if (policy === undefined) {
+        const tt =
+          factory === undefined
+            ? (globalThis as { trustedTypes?: typeof factory }).trustedTypes
+            : factory;
+        try {
+          policy = tt
+            ? tt.createPolicy(name, { createHTML: (s) => htmlSanitizer(s) })
+            : null;
+        } catch {
+          policy = null;
+        }
+      }
+      return policy ? policy.createHTML(html) : null;
+    },
+  };
+}
+
+/** Creates `<style>` elements that carry the configured nonce (instance overrides global). */
+export function autoCompleteCreateStyle(
+  css: string,
+  options: {
+    cspNonce?: string | undefined;
+    globalNonce?: string | undefined;
+    styleInjection?: 'auto' | 'none-external-css';
+    document?: Document;
+  } = {},
+): HTMLStyleElement | null {
+  if (options.styleInjection === 'none-external-css') return null;
+  const doc = options.document ?? document;
+  const el = doc.createElement('style');
+  const nonce = options.cspNonce ?? options.globalNonce;
+  if (nonce) el.setAttribute('nonce', nonce);
+  el.textContent = css;
+  return el;
+}
+
+/** `sha256-...` CSP hashes of style sources, for hash-based policies. */
+export async function autoCompleteStyleHashes(
+  styles: readonly string[],
+): Promise<string[]> {
+  const out: string[] = [];
+  for (const css of styles) {
+    const digest = await crypto.subtle.digest(
+      'SHA-256',
+      new TextEncoder().encode(css),
+    );
+    let bin = '';
+    for (const b of new Uint8Array(digest)) bin += String.fromCharCode(b);
+    out.push(`'sha256-${btoa(bin)}'`);
+  }
+  return out;
+}
+
+export type AutoCompleteRedactMode = 'length-only' | 'hash' | 'none';
+
+/** Redacts a query for events and logs: length only by default, salted hash or plain. */
+export function autoCompleteRedactQuery(
+  query: string,
+  mode: AutoCompleteRedactMode = 'length-only',
+  salt = '',
+): string {
+  if (mode === 'none') return query;
+  if (mode === 'length-only') return `[${query.length} chars]`;
+  let h = 2166136261;
+  for (const ch of salt + '\u0000' + query) {
+    h ^= ch.codePointAt(0)!;
+    h = Math.imul(h, 16777619);
+  }
+  return `#${(h >>> 0).toString(16).padStart(8, '0')}`;
+}
+
+/** A logger that is silent unless `debug` is true and redacts the query field. */
+export function autoCompleteCreateLogger(options: {
+  debug?: boolean;
+  redactQuery?: AutoCompleteRedactMode;
+  salt?: string;
+  logger?: (message: string, data: Record<string, unknown>) => void;
+}) {
+  const sessionSalt =
+    options.salt ??
+    Math.random().toString(36).slice(2) + Date.now().toString(36);
+  return (message: string, data: Record<string, unknown> = {}) => {
+    if (!options.debug) return;
+    const safe =
+      typeof data.query === 'string'
+        ? {
+            ...data,
+            query: autoCompleteRedactQuery(
+              data.query,
+              options.redactQuery ?? 'length-only',
+              sessionSalt,
+            ),
+          }
+        : data;
+    (options.logger ?? ((m, d) => console.debug(m, d)))(message, safe);
+  };
+}
+
+export interface AutoCompleteScopedCache<V> {
+  get(query: string): V | undefined;
+  set(query: string, value: V): void;
+  /** Hashed keys only, never raw queries. */
+  readonly keys: readonly string[];
+  readonly scopeKey: string;
+  setScope(scopeKey: string): void;
+  purge(): void;
+}
+
+/** In-memory suggestion cache scoped by `scopeKey`; a scope change purges the old scope. */
+export function autoCompleteScopedCache<V>(
+  options: {
+    scopeKey?: string;
+    ttlMs?: number;
+    maxEntries?: number;
+    now?: () => number;
+  } = {},
+): AutoCompleteScopedCache<V> {
+  const now = options.now ?? Date.now;
+  const max = options.maxEntries ?? 100;
+  let scope = options.scopeKey ?? '';
+  const entries = new Map<string, { value: V; at: number }>();
+  const key = (q: string) => `${autoCompleteRedactQuery(q, 'hash', scope)}`;
+  return {
+    get scopeKey() {
+      return scope;
+    },
+    get keys() {
+      return [...entries.keys()];
+    },
+    get(q) {
+      const k = key(q);
+      const e = entries.get(k);
+      if (!e) return undefined;
+      if (options.ttlMs !== undefined && now() - e.at > options.ttlMs) {
+        entries.delete(k);
+        return undefined;
+      }
+      entries.delete(k);
+      entries.set(k, e);
+      return e.value;
+    },
+    set(q, value) {
+      const k = key(q);
+      entries.delete(k);
+      entries.set(k, { value, at: now() });
+      while (entries.size > max) entries.delete(entries.keys().next().value!);
+    },
+    setScope(next) {
+      if (next !== scope) entries.clear();
+      scope = next;
+    },
+    purge() {
+      entries.clear();
+    },
+  };
+}

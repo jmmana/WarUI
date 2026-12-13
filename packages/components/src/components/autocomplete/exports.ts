@@ -132,6 +132,18 @@ export {
   type AutoCompletePiiKind,
   type AutoCompleteSecurityConfig,
   type AutoCompleteSpoofReport,
+  autoCompleteCreateLogger,
+  autoCompleteCreateStyle,
+  autoCompleteRedactQuery,
+  autoCompleteRenderHtml,
+  autoCompleteScopedCache,
+  autoCompleteStyleHashes,
+  autoCompleteTrustedPolicy,
+  type AutoCompleteHtmlRenderResult,
+  type AutoCompleteRedactMode,
+  type AutoCompleteSanitizerOutput,
+  type AutoCompleteScopedCache,
+  type AutoCompleteTrustedPolicy,
 } from './autocomplete-security.js';
 export {
   autoCompleteAssertContract,

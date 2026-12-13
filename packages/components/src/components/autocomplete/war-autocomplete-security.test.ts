@@ -1,6 +1,12 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   autoCompleteBudgetedFilter,
+  autoCompleteCreateLogger,
+  autoCompleteCreateStyle,
+  autoCompleteRedactQuery,
+  autoCompleteRenderHtml,
+  autoCompleteScopedCache,
+  autoCompleteTrustedPolicy,
   autoCompleteDetectPii,
   autoCompleteSanitizePaste,
   autoCompleteSecurityReport,
@@ -145,5 +151,104 @@ describe('element privacy', () => {
     );
     expect(el.securityReport()).toContain('no maximum query length');
     expect(seen.length).toBeGreaterThan(0);
+  });
+});
+
+describe('A24 html, csp, trusted types, redaction, scoped cache', () => {
+  it('F04 html without sanitizer falls back to text with a warning', () => {
+    expect(autoCompleteRenderHtml('<b>x</b>', { renderMode: 'html' })).toEqual({
+      mode: 'text',
+      value: '<b>x</b>',
+      warning: 'HTML_WITHOUT_SANITIZER',
+    });
+    let calls = 0;
+    const cache = new Map();
+    const opts = {
+      renderMode: 'html' as const,
+      htmlSanitizer: (h: string) => (calls++, h.replace(/<script.*?>/g, '')),
+      cache,
+    };
+    expect(autoCompleteRenderHtml('<i>a</i>', opts).mode).toBe('html');
+    autoCompleteRenderHtml('<i>a</i>', opts);
+    expect(calls).toBe(1);
+    expect(
+      autoCompleteRenderHtml('x', {
+        renderMode: 'html',
+        htmlSanitizer: () => 42,
+      }).warning,
+    ).toBe('SANITIZER_BAD_OUTPUT');
+  });
+  it('F08 style elements carry the nonce; instance wins; none creates nothing', () => {
+    expect(
+      autoCompleteCreateStyle('a{}', { globalNonce: 'g' })?.getAttribute(
+        'nonce',
+      ),
+    ).toBe('g');
+    expect(
+      autoCompleteCreateStyle('a{}', {
+        cspNonce: 'i',
+        globalNonce: 'g',
+      })?.getAttribute('nonce'),
+    ).toBe('i');
+    expect(
+      autoCompleteCreateStyle('a{}', { styleInjection: 'none-external-css' }),
+    ).toBeNull();
+  });
+  it('F09 trusted policy is lazy and delegates to the sanitizer', () => {
+    const made: string[] = [];
+    const factory = {
+      createPolicy: (
+        name: string,
+        rules: { createHTML(h: string): string },
+      ) => (
+        made.push(name),
+        { createHTML: (h: string) => rules.createHTML(h) }
+      ),
+    };
+    const p = autoCompleteTrustedPolicy('war', (h) => h.toUpperCase(), factory);
+    expect(p.created).toBe(false);
+    expect(made).toEqual([]);
+    expect(p.createHtml('a')).toBe('A');
+    p.createHtml('b');
+    expect(made).toEqual(['war']);
+    expect(
+      autoCompleteTrustedPolicy('x', (h) => h, null).createHtml('a'),
+    ).toBeNull();
+  });
+  it('F16 redaction defaults to length, hash is salted, logger is silent by default', () => {
+    expect(autoCompleteRedactQuery('secret')).toBe('[6 chars]');
+    expect(autoCompleteRedactQuery('secret', 'none')).toBe('secret');
+    expect(autoCompleteRedactQuery('q', 'hash', 'a')).not.toBe(
+      autoCompleteRedactQuery('q', 'hash', 'b'),
+    );
+    const lines: unknown[] = [];
+    const quiet = autoCompleteCreateLogger({ logger: (m, d) => lines.push(d) });
+    quiet('search', { query: 'secret' });
+    expect(lines).toEqual([]);
+    const loud = autoCompleteCreateLogger({
+      debug: true,
+      logger: (m, d) => lines.push(d),
+    });
+    loud('search', { query: 'secret' });
+    expect(lines).toEqual([{ query: '[6 chars]' }]);
+  });
+  it('F25 scoped cache hashes keys, expires and purges on scope change', () => {
+    let t = 0;
+    const c = autoCompleteScopedCache<string[]>({
+      scopeKey: 'u1',
+      ttlMs: 10,
+      now: () => t,
+    });
+    c.set('berlin', ['a']);
+    expect(c.get('berlin')).toEqual(['a']);
+    expect(c.keys.join()).not.toContain('berlin');
+    t = 11;
+    expect(c.get('berlin')).toBeUndefined();
+    c.set('x', ['b']);
+    c.setScope('u2');
+    expect(c.keys).toEqual([]);
+    c.set('x', ['c']);
+    c.purge();
+    expect(c.get('x')).toBeUndefined();
   });
 });
