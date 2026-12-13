@@ -38,7 +38,7 @@ describe('WarDataView DATA-A01-F17 GraphQL adapter', () => {
     });
     expect(sent(fetcher, 1).variables).toMatchObject({ after: 'c1' });
     expect(sent(fetcher, 2).variables).toMatchObject({ after: null });
-    expect(back.total).toBe(30);
+    expect((back as { total?: number }).total).toBe(30);
   });
   it('DATA-A01-F17 maps offset variables, warns on partial errors and fails on full errors', async () => {
     const warn = vi.fn();
@@ -55,7 +55,7 @@ describe('WarDataView DATA-A01-F17 GraphQL adapter', () => {
     const result = await ok.load(ask({ pageIndex: 2, pageSize: 5 }), {
       reason: 'page',
     });
-    expect(result.items).toHaveLength(1);
+    expect((result as { items: unknown[] }).items).toHaveLength(1);
     expect(warn).toHaveBeenCalledWith([{ message: 'partial' }]);
     const bad = createGraphQLProvider({
       endpoint: '/graphql',

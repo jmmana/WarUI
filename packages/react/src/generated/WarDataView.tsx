@@ -2,6 +2,7 @@
 'use client';
 import '@warlockcode/warui/components/data-view/war-data-view';
 import type {
+  WarDataViewBreakpointOverrides,
   WarDataViewCacheHitHandler,
   WarDataViewCacheOptions,
   WarDataViewCallback,
@@ -13,6 +14,7 @@ import type {
   WarDataViewDataProvider,
   WarDataViewErrorHandler,
   WarDataViewErrorTemplate,
+  WarDataViewFieldMap,
   WarDataViewFilter,
   WarDataViewFilterExpression,
   WarDataViewFilterSerializer,
@@ -38,8 +40,10 @@ import type {
   WarDataViewRowsRenderedHandler,
   WarDataViewSortDescriptor,
   WarDataViewStateChangeHandler,
+  WarDataViewStorageAdapter,
   WarDataViewStreamMode,
   WarDataViewTemplate,
+  WarDataViewTemplateResult,
   WarDataViewUpdateMode,
 } from '@warlockcode/warui';
 import {
@@ -91,6 +95,81 @@ type NativeElement = HTMLElement & {
   cardTemplate?: WarDataViewItemTemplate | undefined;
   rowColumns?: WarDataViewRowColumn[];
   showRowHeader?: boolean;
+  stripItemWidth?: number;
+  snap?: 'none' | 'start' | 'center';
+  showStripControls?: boolean;
+  onStripScroll?: (detail: {
+    scrollLeft: number;
+    atStart: boolean;
+    atEnd: boolean;
+  }) => void | undefined;
+  density?: 'comfortable' | 'standard' | 'compact';
+  densityTokens?: Record<string, string>;
+  mediaField?: string | undefined;
+  mediaAltField?: string | undefined;
+  mediaAspectRatio?: string | number | undefined;
+  mediaFit?: 'cover' | 'contain';
+  mediaFocalPoint?: { x: number; y: number } | undefined;
+  mediaPlaceholder?: string | undefined;
+  forceMediaRatio?: boolean;
+  layoutSwitcher?: boolean;
+  layoutModes?: WarDataViewLayout[];
+  layoutSwitcherPosition?: 'toolbar-start' | 'toolbar-end' | 'none';
+  onLayoutChange?: (detail: {
+    previous: WarDataViewLayout;
+    next: WarDataViewLayout;
+    source: 'user' | 'api';
+  }) => void | undefined;
+  transition?: 'none' | 'fade' | 'move';
+  transitionDuration?: number;
+  transitionEasing?: string;
+  transitionMaxItems?: number;
+  onTransitionStart?: () => void | undefined;
+  onTransitionEnd?: () => void | undefined;
+  preserveFocus?: boolean;
+  scrollAnchor?: 'focused' | 'first-visible' | 'top';
+  responsiveMode?: 'none' | 'container' | 'viewport';
+  minItemWidth?: number;
+  maxColumns?: number;
+  onColumnsChange?: (columns: number) => void | undefined;
+  breakpoints?: Record<string, WarDataViewBreakpointOverrides> | undefined;
+  breakpointBasis?: 'container' | 'viewport';
+  onBreakpointChange?: (detail: {
+    previous: string | undefined;
+    next: string | undefined;
+    resolvedOptions: WarDataViewBreakpointOverrides;
+  }) => void | undefined;
+  activeBreakpoint?: string | undefined;
+  tableReflow?: 'none' | 'stack' | 'scroll';
+  reflowBelow?: number;
+  tableWidth?: number;
+  stickyHeader?: boolean;
+  stickyFooter?: boolean;
+  stickyOffset?: number;
+  scrollContainer?: 'internal' | 'page';
+  headerTemplate?: () => WarDataViewTemplateResult | undefined;
+  footerTemplate?: () => WarDataViewTemplateResult | undefined;
+  layoutTemplates?: Partial<Record<WarDataViewLayout, WarDataViewItemTemplate>>;
+  fieldMap?: WarDataViewFieldMap | undefined;
+  templates?: Partial<Record<WarDataViewLayout, WarDataViewItemTemplate>>;
+  persistLayout?: boolean;
+  persistKey?: string;
+  persistFields?: ('layout' | 'density' | 'columns')[];
+  storageAdapter?: WarDataViewStorageAdapter | undefined;
+  deviceProfiles?: 'none' | 'recommended';
+  pointerAdaptive?: boolean;
+  coarsePointerSafeguard?: boolean;
+  hoverActions?: 'always' | 'hover' | 'never';
+  gap?: string;
+  rowGap?: string | undefined;
+  columnGap?: string | undefined;
+  masonryOrder?: 'balanced' | 'sequential';
+  onLayoutComplete?: (detail: {
+    columns: number;
+    heights: number[];
+  }) => void | undefined;
+  stripAtStart?: boolean;
+  stripAtEnd?: boolean;
   compactSlots?: string[];
   denseSlots?: string[];
   equalHeightRows?: boolean;
@@ -159,6 +238,66 @@ export interface WarDataViewProps extends Omit<
   | 'cardTemplate'
   | 'rowColumns'
   | 'showRowHeader'
+  | 'stripItemWidth'
+  | 'snap'
+  | 'showStripControls'
+  | 'onStripScroll'
+  | 'density'
+  | 'densityTokens'
+  | 'mediaField'
+  | 'mediaAltField'
+  | 'mediaAspectRatio'
+  | 'mediaFit'
+  | 'mediaFocalPoint'
+  | 'mediaPlaceholder'
+  | 'forceMediaRatio'
+  | 'layoutSwitcher'
+  | 'layoutModes'
+  | 'layoutSwitcherPosition'
+  | 'onLayoutChange'
+  | 'transition'
+  | 'transitionDuration'
+  | 'transitionEasing'
+  | 'transitionMaxItems'
+  | 'onTransitionStart'
+  | 'onTransitionEnd'
+  | 'preserveFocus'
+  | 'scrollAnchor'
+  | 'responsiveMode'
+  | 'minItemWidth'
+  | 'maxColumns'
+  | 'onColumnsChange'
+  | 'breakpoints'
+  | 'breakpointBasis'
+  | 'onBreakpointChange'
+  | 'activeBreakpoint'
+  | 'tableReflow'
+  | 'reflowBelow'
+  | 'tableWidth'
+  | 'stickyHeader'
+  | 'stickyFooter'
+  | 'stickyOffset'
+  | 'scrollContainer'
+  | 'headerTemplate'
+  | 'footerTemplate'
+  | 'layoutTemplates'
+  | 'fieldMap'
+  | 'templates'
+  | 'persistLayout'
+  | 'persistKey'
+  | 'persistFields'
+  | 'storageAdapter'
+  | 'deviceProfiles'
+  | 'pointerAdaptive'
+  | 'coarsePointerSafeguard'
+  | 'hoverActions'
+  | 'gap'
+  | 'rowGap'
+  | 'columnGap'
+  | 'masonryOrder'
+  | 'onLayoutComplete'
+  | 'stripAtStart'
+  | 'stripAtEnd'
   | 'compactSlots'
   | 'denseSlots'
   | 'equalHeightRows'
@@ -224,6 +363,81 @@ export interface WarDataViewProps extends Omit<
   cardTemplate?: WarDataViewItemTemplate | undefined;
   rowColumns?: WarDataViewRowColumn[];
   showRowHeader?: boolean;
+  stripItemWidth?: number;
+  snap?: 'none' | 'start' | 'center';
+  showStripControls?: boolean;
+  onStripScroll?: (detail: {
+    scrollLeft: number;
+    atStart: boolean;
+    atEnd: boolean;
+  }) => void | undefined;
+  density?: 'comfortable' | 'standard' | 'compact';
+  densityTokens?: Record<string, string>;
+  mediaField?: string | undefined;
+  mediaAltField?: string | undefined;
+  mediaAspectRatio?: string | number | undefined;
+  mediaFit?: 'cover' | 'contain';
+  mediaFocalPoint?: { x: number; y: number } | undefined;
+  mediaPlaceholder?: string | undefined;
+  forceMediaRatio?: boolean;
+  layoutSwitcher?: boolean;
+  layoutModes?: WarDataViewLayout[];
+  layoutSwitcherPosition?: 'toolbar-start' | 'toolbar-end' | 'none';
+  onLayoutChange?: (detail: {
+    previous: WarDataViewLayout;
+    next: WarDataViewLayout;
+    source: 'user' | 'api';
+  }) => void | undefined;
+  transition?: 'none' | 'fade' | 'move';
+  transitionDuration?: number;
+  transitionEasing?: string;
+  transitionMaxItems?: number;
+  onTransitionStart?: () => void | undefined;
+  onTransitionEnd?: () => void | undefined;
+  preserveFocus?: boolean;
+  scrollAnchor?: 'focused' | 'first-visible' | 'top';
+  responsiveMode?: 'none' | 'container' | 'viewport';
+  minItemWidth?: number;
+  maxColumns?: number;
+  onColumnsChange?: (columns: number) => void | undefined;
+  breakpoints?: Record<string, WarDataViewBreakpointOverrides> | undefined;
+  breakpointBasis?: 'container' | 'viewport';
+  onBreakpointChange?: (detail: {
+    previous: string | undefined;
+    next: string | undefined;
+    resolvedOptions: WarDataViewBreakpointOverrides;
+  }) => void | undefined;
+  activeBreakpoint?: string | undefined;
+  tableReflow?: 'none' | 'stack' | 'scroll';
+  reflowBelow?: number;
+  tableWidth?: number;
+  stickyHeader?: boolean;
+  stickyFooter?: boolean;
+  stickyOffset?: number;
+  scrollContainer?: 'internal' | 'page';
+  headerTemplate?: () => WarDataViewTemplateResult | undefined;
+  footerTemplate?: () => WarDataViewTemplateResult | undefined;
+  layoutTemplates?: Partial<Record<WarDataViewLayout, WarDataViewItemTemplate>>;
+  fieldMap?: WarDataViewFieldMap | undefined;
+  templates?: Partial<Record<WarDataViewLayout, WarDataViewItemTemplate>>;
+  persistLayout?: boolean;
+  persistKey?: string;
+  persistFields?: ('layout' | 'density' | 'columns')[];
+  storageAdapter?: WarDataViewStorageAdapter | undefined;
+  deviceProfiles?: 'none' | 'recommended';
+  pointerAdaptive?: boolean;
+  coarsePointerSafeguard?: boolean;
+  hoverActions?: 'always' | 'hover' | 'never';
+  gap?: string;
+  rowGap?: string | undefined;
+  columnGap?: string | undefined;
+  masonryOrder?: 'balanced' | 'sequential';
+  onLayoutComplete?: (detail: {
+    columns: number;
+    heights: number[];
+  }) => void | undefined;
+  stripAtStart?: boolean;
+  stripAtEnd?: boolean;
   compactSlots?: string[];
   denseSlots?: string[];
   equalHeightRows?: boolean;
@@ -293,6 +507,66 @@ export const WarDataView = forwardRef<HTMLElement, WarDataViewProps>(
       cardTemplate,
       rowColumns,
       showRowHeader,
+      stripItemWidth,
+      snap,
+      showStripControls,
+      onStripScroll,
+      density,
+      densityTokens,
+      mediaField,
+      mediaAltField,
+      mediaAspectRatio,
+      mediaFit,
+      mediaFocalPoint,
+      mediaPlaceholder,
+      forceMediaRatio,
+      layoutSwitcher,
+      layoutModes,
+      layoutSwitcherPosition,
+      onLayoutChange,
+      transition,
+      transitionDuration,
+      transitionEasing,
+      transitionMaxItems,
+      onTransitionStart,
+      onTransitionEnd,
+      preserveFocus,
+      scrollAnchor,
+      responsiveMode,
+      minItemWidth,
+      maxColumns,
+      onColumnsChange,
+      breakpoints,
+      breakpointBasis,
+      onBreakpointChange,
+      activeBreakpoint,
+      tableReflow,
+      reflowBelow,
+      tableWidth,
+      stickyHeader,
+      stickyFooter,
+      stickyOffset,
+      scrollContainer,
+      headerTemplate,
+      footerTemplate,
+      layoutTemplates,
+      fieldMap,
+      templates,
+      persistLayout,
+      persistKey,
+      persistFields,
+      storageAdapter,
+      deviceProfiles,
+      pointerAdaptive,
+      coarsePointerSafeguard,
+      hoverActions,
+      gap,
+      rowGap,
+      columnGap,
+      masonryOrder,
+      onLayoutComplete,
+      stripAtStart,
+      stripAtEnd,
       compactSlots,
       denseSlots,
       equalHeightRows,
@@ -371,6 +645,78 @@ export const WarDataView = forwardRef<HTMLElement, WarDataViewProps>(
       if (cardTemplate !== undefined) node.cardTemplate = cardTemplate;
       if (rowColumns !== undefined) node.rowColumns = rowColumns;
       if (showRowHeader !== undefined) node.showRowHeader = showRowHeader;
+      if (stripItemWidth !== undefined) node.stripItemWidth = stripItemWidth;
+      if (snap !== undefined) node.snap = snap;
+      if (showStripControls !== undefined)
+        node.showStripControls = showStripControls;
+      if (onStripScroll !== undefined) node.onStripScroll = onStripScroll;
+      if (density !== undefined) node.density = density;
+      if (densityTokens !== undefined) node.densityTokens = densityTokens;
+      if (mediaField !== undefined) node.mediaField = mediaField;
+      if (mediaAltField !== undefined) node.mediaAltField = mediaAltField;
+      if (mediaAspectRatio !== undefined)
+        node.mediaAspectRatio = mediaAspectRatio;
+      if (mediaFit !== undefined) node.mediaFit = mediaFit;
+      if (mediaFocalPoint !== undefined) node.mediaFocalPoint = mediaFocalPoint;
+      if (mediaPlaceholder !== undefined)
+        node.mediaPlaceholder = mediaPlaceholder;
+      if (forceMediaRatio !== undefined) node.forceMediaRatio = forceMediaRatio;
+      if (layoutSwitcher !== undefined) node.layoutSwitcher = layoutSwitcher;
+      if (layoutModes !== undefined) node.layoutModes = layoutModes;
+      if (layoutSwitcherPosition !== undefined)
+        node.layoutSwitcherPosition = layoutSwitcherPosition;
+      if (onLayoutChange !== undefined) node.onLayoutChange = onLayoutChange;
+      if (transition !== undefined) node.transition = transition;
+      if (transitionDuration !== undefined)
+        node.transitionDuration = transitionDuration;
+      if (transitionEasing !== undefined)
+        node.transitionEasing = transitionEasing;
+      if (transitionMaxItems !== undefined)
+        node.transitionMaxItems = transitionMaxItems;
+      if (onTransitionStart !== undefined)
+        node.onTransitionStart = onTransitionStart;
+      if (onTransitionEnd !== undefined) node.onTransitionEnd = onTransitionEnd;
+      if (preserveFocus !== undefined) node.preserveFocus = preserveFocus;
+      if (scrollAnchor !== undefined) node.scrollAnchor = scrollAnchor;
+      if (responsiveMode !== undefined) node.responsiveMode = responsiveMode;
+      if (minItemWidth !== undefined) node.minItemWidth = minItemWidth;
+      if (maxColumns !== undefined) node.maxColumns = maxColumns;
+      if (onColumnsChange !== undefined) node.onColumnsChange = onColumnsChange;
+      if (breakpoints !== undefined) node.breakpoints = breakpoints;
+      if (breakpointBasis !== undefined) node.breakpointBasis = breakpointBasis;
+      if (onBreakpointChange !== undefined)
+        node.onBreakpointChange = onBreakpointChange;
+      if (activeBreakpoint !== undefined)
+        node.activeBreakpoint = activeBreakpoint;
+      if (tableReflow !== undefined) node.tableReflow = tableReflow;
+      if (reflowBelow !== undefined) node.reflowBelow = reflowBelow;
+      if (tableWidth !== undefined) node.tableWidth = tableWidth;
+      if (stickyHeader !== undefined) node.stickyHeader = stickyHeader;
+      if (stickyFooter !== undefined) node.stickyFooter = stickyFooter;
+      if (stickyOffset !== undefined) node.stickyOffset = stickyOffset;
+      if (scrollContainer !== undefined) node.scrollContainer = scrollContainer;
+      if (headerTemplate !== undefined) node.headerTemplate = headerTemplate;
+      if (footerTemplate !== undefined) node.footerTemplate = footerTemplate;
+      if (layoutTemplates !== undefined) node.layoutTemplates = layoutTemplates;
+      if (fieldMap !== undefined) node.fieldMap = fieldMap;
+      if (templates !== undefined) node.templates = templates;
+      if (persistLayout !== undefined) node.persistLayout = persistLayout;
+      if (persistKey !== undefined) node.persistKey = persistKey;
+      if (persistFields !== undefined) node.persistFields = persistFields;
+      if (storageAdapter !== undefined) node.storageAdapter = storageAdapter;
+      if (deviceProfiles !== undefined) node.deviceProfiles = deviceProfiles;
+      if (pointerAdaptive !== undefined) node.pointerAdaptive = pointerAdaptive;
+      if (coarsePointerSafeguard !== undefined)
+        node.coarsePointerSafeguard = coarsePointerSafeguard;
+      if (hoverActions !== undefined) node.hoverActions = hoverActions;
+      if (gap !== undefined) node.gap = gap;
+      if (rowGap !== undefined) node.rowGap = rowGap;
+      if (columnGap !== undefined) node.columnGap = columnGap;
+      if (masonryOrder !== undefined) node.masonryOrder = masonryOrder;
+      if (onLayoutComplete !== undefined)
+        node.onLayoutComplete = onLayoutComplete;
+      if (stripAtStart !== undefined) node.stripAtStart = stripAtStart;
+      if (stripAtEnd !== undefined) node.stripAtEnd = stripAtEnd;
       if (compactSlots !== undefined) node.compactSlots = compactSlots;
       if (denseSlots !== undefined) node.denseSlots = denseSlots;
       if (equalHeightRows !== undefined) node.equalHeightRows = equalHeightRows;

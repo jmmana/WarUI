@@ -56,6 +56,66 @@ public partial class WarDataView : IAsyncDisposable
     [Parameter] public JsonElement? CardTemplate { get; set; }
     [Parameter] public JsonElement? RowColumns { get; set; }
     [Parameter] public bool? ShowRowHeader { get; set; }
+    [Parameter] public double? StripItemWidth { get; set; }
+    [Parameter] public string? Snap { get; set; }
+    [Parameter] public bool? ShowStripControls { get; set; }
+    [Parameter] public JsonElement? OnStripScroll { get; set; }
+    [Parameter] public string? Density { get; set; }
+    [Parameter] public JsonElement? DensityTokens { get; set; }
+    [Parameter] public string? MediaField { get; set; }
+    [Parameter] public string? MediaAltField { get; set; }
+    [Parameter] public JsonElement? MediaAspectRatio { get; set; }
+    [Parameter] public string? MediaFit { get; set; }
+    [Parameter] public JsonElement? MediaFocalPoint { get; set; }
+    [Parameter] public string? MediaPlaceholder { get; set; }
+    [Parameter] public bool? ForceMediaRatio { get; set; }
+    [Parameter] public bool? LayoutSwitcher { get; set; }
+    [Parameter] public JsonElement? LayoutModes { get; set; }
+    [Parameter] public string? LayoutSwitcherPosition { get; set; }
+    [Parameter] public JsonElement? OnLayoutChange { get; set; }
+    [Parameter] public string? Transition { get; set; }
+    [Parameter] public double? TransitionDuration { get; set; }
+    [Parameter] public string? TransitionEasing { get; set; }
+    [Parameter] public double? TransitionMaxItems { get; set; }
+    [Parameter] public JsonElement? OnTransitionStart { get; set; }
+    [Parameter] public JsonElement? OnTransitionEnd { get; set; }
+    [Parameter] public bool? PreserveFocus { get; set; }
+    [Parameter] public string? ScrollAnchor { get; set; }
+    [Parameter] public string? ResponsiveMode { get; set; }
+    [Parameter] public double? MinItemWidth { get; set; }
+    [Parameter] public double? MaxColumns { get; set; }
+    [Parameter] public JsonElement? OnColumnsChange { get; set; }
+    [Parameter] public JsonElement? Breakpoints { get; set; }
+    [Parameter] public string? BreakpointBasis { get; set; }
+    [Parameter] public JsonElement? OnBreakpointChange { get; set; }
+    [Parameter] public string? ActiveBreakpoint { get; set; }
+    [Parameter] public string? TableReflow { get; set; }
+    [Parameter] public double? ReflowBelow { get; set; }
+    [Parameter] public double? TableWidth { get; set; }
+    [Parameter] public bool? StickyHeader { get; set; }
+    [Parameter] public bool? StickyFooter { get; set; }
+    [Parameter] public double? StickyOffset { get; set; }
+    [Parameter] public string? ScrollContainer { get; set; }
+    [Parameter] public JsonElement? HeaderTemplate { get; set; }
+    [Parameter] public JsonElement? FooterTemplate { get; set; }
+    [Parameter] public JsonElement? LayoutTemplates { get; set; }
+    [Parameter] public JsonElement? FieldMap { get; set; }
+    [Parameter] public JsonElement? Templates { get; set; }
+    [Parameter] public bool? PersistLayout { get; set; }
+    [Parameter] public string? PersistKey { get; set; }
+    [Parameter] public JsonElement? PersistFields { get; set; }
+    [Parameter] public JsonElement? StorageAdapter { get; set; }
+    [Parameter] public string? DeviceProfiles { get; set; }
+    [Parameter] public bool? PointerAdaptive { get; set; }
+    [Parameter] public bool? CoarsePointerSafeguard { get; set; }
+    [Parameter] public string? HoverActions { get; set; }
+    [Parameter] public string? Gap { get; set; }
+    [Parameter] public string? RowGap { get; set; }
+    [Parameter] public string? ColumnGap { get; set; }
+    [Parameter] public string? MasonryOrder { get; set; }
+    [Parameter] public JsonElement? OnLayoutComplete { get; set; }
+    [Parameter] public bool? StripAtStart { get; set; }
+    [Parameter] public bool? StripAtEnd { get; set; }
     [Parameter] public JsonElement? CompactSlots { get; set; }
     [Parameter] public JsonElement? DenseSlots { get; set; }
     [Parameter] public bool? EqualHeightRows { get; set; }
@@ -98,6 +158,47 @@ public partial class WarDataView : IAsyncDisposable
         ["optimistic"] = Optimistic,
         ["grid-columns"] = GridColumns,
         ["show-row-header"] = ShowRowHeader,
+        ["strip-item-width"] = StripItemWidth,
+        ["snap"] = Snap,
+        ["show-strip-controls"] = ShowStripControls,
+        ["density"] = Density,
+        ["media-field"] = MediaField,
+        ["media-alt-field"] = MediaAltField,
+        ["media-fit"] = MediaFit,
+        ["media-placeholder"] = MediaPlaceholder,
+        ["force-media-ratio"] = ForceMediaRatio,
+        ["layout-switcher"] = LayoutSwitcher,
+        ["layout-switcher-position"] = LayoutSwitcherPosition,
+        ["transition"] = Transition,
+        ["transition-duration"] = TransitionDuration,
+        ["transition-easing"] = TransitionEasing,
+        ["transition-max-items"] = TransitionMaxItems,
+        ["preserve-focus"] = PreserveFocus,
+        ["scroll-anchor"] = ScrollAnchor,
+        ["responsive-mode"] = ResponsiveMode,
+        ["min-item-width"] = MinItemWidth,
+        ["max-columns"] = MaxColumns,
+        ["breakpoint-basis"] = BreakpointBasis,
+        ["activeBreakpoint"] = ActiveBreakpoint,
+        ["table-reflow"] = TableReflow,
+        ["reflow-below"] = ReflowBelow,
+        ["tableWidth"] = TableWidth,
+        ["sticky-header"] = StickyHeader,
+        ["sticky-footer"] = StickyFooter,
+        ["sticky-offset"] = StickyOffset,
+        ["scroll-container"] = ScrollContainer,
+        ["persist-layout"] = PersistLayout,
+        ["persist-key"] = PersistKey,
+        ["device-profiles"] = DeviceProfiles,
+        ["pointer-adaptive"] = PointerAdaptive,
+        ["coarse-pointer-safeguard"] = CoarsePointerSafeguard,
+        ["hover-actions"] = HoverActions,
+        ["gap"] = Gap,
+        ["row-gap"] = RowGap,
+        ["column-gap"] = ColumnGap,
+        ["masonry-order"] = MasonryOrder,
+        ["stripAtStart"] = StripAtStart,
+        ["stripAtEnd"] = StripAtEnd,
         ["equal-height-rows"] = EqualHeightRows,
     };
 
@@ -155,6 +256,66 @@ public partial class WarDataView : IAsyncDisposable
             ["cardTemplate"] = CardTemplate,
             ["rowColumns"] = RowColumns,
             ["showRowHeader"] = ShowRowHeader,
+            ["stripItemWidth"] = StripItemWidth,
+            ["snap"] = Snap,
+            ["showStripControls"] = ShowStripControls,
+            ["onStripScroll"] = OnStripScroll,
+            ["density"] = Density,
+            ["densityTokens"] = DensityTokens,
+            ["mediaField"] = MediaField,
+            ["mediaAltField"] = MediaAltField,
+            ["mediaAspectRatio"] = MediaAspectRatio,
+            ["mediaFit"] = MediaFit,
+            ["mediaFocalPoint"] = MediaFocalPoint,
+            ["mediaPlaceholder"] = MediaPlaceholder,
+            ["forceMediaRatio"] = ForceMediaRatio,
+            ["layoutSwitcher"] = LayoutSwitcher,
+            ["layoutModes"] = LayoutModes,
+            ["layoutSwitcherPosition"] = LayoutSwitcherPosition,
+            ["onLayoutChange"] = OnLayoutChange,
+            ["transition"] = Transition,
+            ["transitionDuration"] = TransitionDuration,
+            ["transitionEasing"] = TransitionEasing,
+            ["transitionMaxItems"] = TransitionMaxItems,
+            ["onTransitionStart"] = OnTransitionStart,
+            ["onTransitionEnd"] = OnTransitionEnd,
+            ["preserveFocus"] = PreserveFocus,
+            ["scrollAnchor"] = ScrollAnchor,
+            ["responsiveMode"] = ResponsiveMode,
+            ["minItemWidth"] = MinItemWidth,
+            ["maxColumns"] = MaxColumns,
+            ["onColumnsChange"] = OnColumnsChange,
+            ["breakpoints"] = Breakpoints,
+            ["breakpointBasis"] = BreakpointBasis,
+            ["onBreakpointChange"] = OnBreakpointChange,
+            ["activeBreakpoint"] = ActiveBreakpoint,
+            ["tableReflow"] = TableReflow,
+            ["reflowBelow"] = ReflowBelow,
+            ["tableWidth"] = TableWidth,
+            ["stickyHeader"] = StickyHeader,
+            ["stickyFooter"] = StickyFooter,
+            ["stickyOffset"] = StickyOffset,
+            ["scrollContainer"] = ScrollContainer,
+            ["headerTemplate"] = HeaderTemplate,
+            ["footerTemplate"] = FooterTemplate,
+            ["layoutTemplates"] = LayoutTemplates,
+            ["fieldMap"] = FieldMap,
+            ["templates"] = Templates,
+            ["persistLayout"] = PersistLayout,
+            ["persistKey"] = PersistKey,
+            ["persistFields"] = PersistFields,
+            ["storageAdapter"] = StorageAdapter,
+            ["deviceProfiles"] = DeviceProfiles,
+            ["pointerAdaptive"] = PointerAdaptive,
+            ["coarsePointerSafeguard"] = CoarsePointerSafeguard,
+            ["hoverActions"] = HoverActions,
+            ["gap"] = Gap,
+            ["rowGap"] = RowGap,
+            ["columnGap"] = ColumnGap,
+            ["masonryOrder"] = MasonryOrder,
+            ["onLayoutComplete"] = OnLayoutComplete,
+            ["stripAtStart"] = StripAtStart,
+            ["stripAtEnd"] = StripAtEnd,
             ["compactSlots"] = CompactSlots,
             ["denseSlots"] = DenseSlots,
             ["equalHeightRows"] = EqualHeightRows,

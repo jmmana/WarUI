@@ -63,7 +63,11 @@ describe('WarDataView DATA-A01-F16 REST adapter', () => {
         Promise.resolve(json([{ id: 1 }], { headers: { 'X-Total': '77' } })),
     });
     expect(
-      (await provider.load(request({}), { reason: 'initial' })).total,
+      (
+        (await provider.load(request({}), { reason: 'initial' })) as {
+          total?: number;
+        }
+      ).total,
     ).toBe(77);
     const failing = createRestProvider({
       url: '/api',

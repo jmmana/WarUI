@@ -8,6 +8,7 @@ import {
   viewChild,
 } from '@angular/core';
 import type {
+  WarDataViewBreakpointOverrides,
   WarDataViewCacheHitHandler,
   WarDataViewCacheOptions,
   WarDataViewCallback,
@@ -19,6 +20,7 @@ import type {
   WarDataViewDataProvider,
   WarDataViewErrorHandler,
   WarDataViewErrorTemplate,
+  WarDataViewFieldMap,
   WarDataViewFilter,
   WarDataViewFilterExpression,
   WarDataViewFilterSerializer,
@@ -44,8 +46,10 @@ import type {
   WarDataViewRowsRenderedHandler,
   WarDataViewSortDescriptor,
   WarDataViewStateChangeHandler,
+  WarDataViewStorageAdapter,
   WarDataViewStreamMode,
   WarDataViewTemplate,
+  WarDataViewTemplateResult,
   WarDataViewUpdateMode,
 } from '@warlockcode/warui';
 
@@ -89,6 +93,81 @@ type NativeElement = HTMLElement & {
   cardTemplate?: WarDataViewItemTemplate | undefined;
   rowColumns?: WarDataViewRowColumn[];
   showRowHeader?: boolean;
+  stripItemWidth?: number;
+  snap?: 'none' | 'start' | 'center';
+  showStripControls?: boolean;
+  onStripScroll?: (detail: {
+    scrollLeft: number;
+    atStart: boolean;
+    atEnd: boolean;
+  }) => void | undefined;
+  density?: 'comfortable' | 'standard' | 'compact';
+  densityTokens?: Record<string, string>;
+  mediaField?: string | undefined;
+  mediaAltField?: string | undefined;
+  mediaAspectRatio?: string | number | undefined;
+  mediaFit?: 'cover' | 'contain';
+  mediaFocalPoint?: { x: number; y: number } | undefined;
+  mediaPlaceholder?: string | undefined;
+  forceMediaRatio?: boolean;
+  layoutSwitcher?: boolean;
+  layoutModes?: WarDataViewLayout[];
+  layoutSwitcherPosition?: 'toolbar-start' | 'toolbar-end' | 'none';
+  onLayoutChange?: (detail: {
+    previous: WarDataViewLayout;
+    next: WarDataViewLayout;
+    source: 'user' | 'api';
+  }) => void | undefined;
+  transition?: 'none' | 'fade' | 'move';
+  transitionDuration?: number;
+  transitionEasing?: string;
+  transitionMaxItems?: number;
+  onTransitionStart?: () => void | undefined;
+  onTransitionEnd?: () => void | undefined;
+  preserveFocus?: boolean;
+  scrollAnchor?: 'focused' | 'first-visible' | 'top';
+  responsiveMode?: 'none' | 'container' | 'viewport';
+  minItemWidth?: number;
+  maxColumns?: number;
+  onColumnsChange?: (columns: number) => void | undefined;
+  breakpoints?: Record<string, WarDataViewBreakpointOverrides> | undefined;
+  breakpointBasis?: 'container' | 'viewport';
+  onBreakpointChange?: (detail: {
+    previous: string | undefined;
+    next: string | undefined;
+    resolvedOptions: WarDataViewBreakpointOverrides;
+  }) => void | undefined;
+  activeBreakpoint?: string | undefined;
+  tableReflow?: 'none' | 'stack' | 'scroll';
+  reflowBelow?: number;
+  tableWidth?: number;
+  stickyHeader?: boolean;
+  stickyFooter?: boolean;
+  stickyOffset?: number;
+  scrollContainer?: 'internal' | 'page';
+  headerTemplate?: () => WarDataViewTemplateResult | undefined;
+  footerTemplate?: () => WarDataViewTemplateResult | undefined;
+  layoutTemplates?: Partial<Record<WarDataViewLayout, WarDataViewItemTemplate>>;
+  fieldMap?: WarDataViewFieldMap | undefined;
+  templates?: Partial<Record<WarDataViewLayout, WarDataViewItemTemplate>>;
+  persistLayout?: boolean;
+  persistKey?: string;
+  persistFields?: ('layout' | 'density' | 'columns')[];
+  storageAdapter?: WarDataViewStorageAdapter | undefined;
+  deviceProfiles?: 'none' | 'recommended';
+  pointerAdaptive?: boolean;
+  coarsePointerSafeguard?: boolean;
+  hoverActions?: 'always' | 'hover' | 'never';
+  gap?: string;
+  rowGap?: string | undefined;
+  columnGap?: string | undefined;
+  masonryOrder?: 'balanced' | 'sequential';
+  onLayoutComplete?: (detail: {
+    columns: number;
+    heights: number[];
+  }) => void | undefined;
+  stripAtStart?: boolean;
+  stripAtEnd?: boolean;
   compactSlots?: string[];
   denseSlots?: string[];
   equalHeightRows?: boolean;
@@ -163,6 +242,98 @@ export class WarDataView {
   readonly cardTemplate = input<WarDataViewItemTemplate | undefined>();
   readonly rowColumns = input<WarDataViewRowColumn[]>();
   readonly showRowHeader = input<boolean>();
+  readonly stripItemWidth = input<number>();
+  readonly snap = input<'none' | 'start' | 'center'>();
+  readonly showStripControls = input<boolean>();
+  readonly onStripScroll =
+    input<
+      (detail: {
+        scrollLeft: number;
+        atStart: boolean;
+        atEnd: boolean;
+      }) => void | undefined
+    >();
+  readonly density = input<'comfortable' | 'standard' | 'compact'>();
+  readonly densityTokens = input<Record<string, string>>();
+  readonly mediaField = input<string | undefined>();
+  readonly mediaAltField = input<string | undefined>();
+  readonly mediaAspectRatio = input<string | number | undefined>();
+  readonly mediaFit = input<'cover' | 'contain'>();
+  readonly mediaFocalPoint = input<{ x: number; y: number } | undefined>();
+  readonly mediaPlaceholder = input<string | undefined>();
+  readonly forceMediaRatio = input<boolean>();
+  readonly layoutSwitcher = input<boolean>();
+  readonly layoutModes = input<WarDataViewLayout[]>();
+  readonly layoutSwitcherPosition = input<
+    'toolbar-start' | 'toolbar-end' | 'none'
+  >();
+  readonly onLayoutChange =
+    input<
+      (detail: {
+        previous: WarDataViewLayout;
+        next: WarDataViewLayout;
+        source: 'user' | 'api';
+      }) => void | undefined
+    >();
+  readonly transition = input<'none' | 'fade' | 'move'>();
+  readonly transitionDuration = input<number>();
+  readonly transitionEasing = input<string>();
+  readonly transitionMaxItems = input<number>();
+  readonly onTransitionStart = input<() => void | undefined>();
+  readonly onTransitionEnd = input<() => void | undefined>();
+  readonly preserveFocus = input<boolean>();
+  readonly scrollAnchor = input<'focused' | 'first-visible' | 'top'>();
+  readonly responsiveMode = input<'none' | 'container' | 'viewport'>();
+  readonly minItemWidth = input<number>();
+  readonly maxColumns = input<number>();
+  readonly onColumnsChange = input<(columns: number) => void | undefined>();
+  readonly breakpoints = input<
+    Record<string, WarDataViewBreakpointOverrides> | undefined
+  >();
+  readonly breakpointBasis = input<'container' | 'viewport'>();
+  readonly onBreakpointChange =
+    input<
+      (detail: {
+        previous: string | undefined;
+        next: string | undefined;
+        resolvedOptions: WarDataViewBreakpointOverrides;
+      }) => void | undefined
+    >();
+  readonly activeBreakpoint = input<string | undefined>();
+  readonly tableReflow = input<'none' | 'stack' | 'scroll'>();
+  readonly reflowBelow = input<number>();
+  readonly tableWidth = input<number>();
+  readonly stickyHeader = input<boolean>();
+  readonly stickyFooter = input<boolean>();
+  readonly stickyOffset = input<number>();
+  readonly scrollContainer = input<'internal' | 'page'>();
+  readonly headerTemplate =
+    input<() => WarDataViewTemplateResult | undefined>();
+  readonly footerTemplate =
+    input<() => WarDataViewTemplateResult | undefined>();
+  readonly layoutTemplates =
+    input<Partial<Record<WarDataViewLayout, WarDataViewItemTemplate>>>();
+  readonly fieldMap = input<WarDataViewFieldMap | undefined>();
+  readonly templates =
+    input<Partial<Record<WarDataViewLayout, WarDataViewItemTemplate>>>();
+  readonly persistLayout = input<boolean>();
+  readonly persistKey = input<string>();
+  readonly persistFields = input<('layout' | 'density' | 'columns')[]>();
+  readonly storageAdapter = input<WarDataViewStorageAdapter | undefined>();
+  readonly deviceProfiles = input<'none' | 'recommended'>();
+  readonly pointerAdaptive = input<boolean>();
+  readonly coarsePointerSafeguard = input<boolean>();
+  readonly hoverActions = input<'always' | 'hover' | 'never'>();
+  readonly gap = input<string>();
+  readonly rowGap = input<string | undefined>();
+  readonly columnGap = input<string | undefined>();
+  readonly masonryOrder = input<'balanced' | 'sequential'>();
+  readonly onLayoutComplete =
+    input<
+      (detail: { columns: number; heights: number[] }) => void | undefined
+    >();
+  readonly stripAtStart = input<boolean>();
+  readonly stripAtEnd = input<boolean>();
   readonly compactSlots = input<string[]>();
   readonly denseSlots = input<string[]>();
   readonly equalHeightRows = input<boolean>();
@@ -285,6 +456,146 @@ export class WarDataView {
       if (rowColumns !== undefined) control.rowColumns = rowColumns;
       const showRowHeader = this.showRowHeader();
       if (showRowHeader !== undefined) control.showRowHeader = showRowHeader;
+      const stripItemWidth = this.stripItemWidth();
+      if (stripItemWidth !== undefined) control.stripItemWidth = stripItemWidth;
+      const snap = this.snap();
+      if (snap !== undefined) control.snap = snap;
+      const showStripControls = this.showStripControls();
+      if (showStripControls !== undefined)
+        control.showStripControls = showStripControls;
+      const onStripScroll = this.onStripScroll();
+      if (onStripScroll !== undefined) control.onStripScroll = onStripScroll;
+      const density = this.density();
+      if (density !== undefined) control.density = density;
+      const densityTokens = this.densityTokens();
+      if (densityTokens !== undefined) control.densityTokens = densityTokens;
+      const mediaField = this.mediaField();
+      if (mediaField !== undefined) control.mediaField = mediaField;
+      const mediaAltField = this.mediaAltField();
+      if (mediaAltField !== undefined) control.mediaAltField = mediaAltField;
+      const mediaAspectRatio = this.mediaAspectRatio();
+      if (mediaAspectRatio !== undefined)
+        control.mediaAspectRatio = mediaAspectRatio;
+      const mediaFit = this.mediaFit();
+      if (mediaFit !== undefined) control.mediaFit = mediaFit;
+      const mediaFocalPoint = this.mediaFocalPoint();
+      if (mediaFocalPoint !== undefined)
+        control.mediaFocalPoint = mediaFocalPoint;
+      const mediaPlaceholder = this.mediaPlaceholder();
+      if (mediaPlaceholder !== undefined)
+        control.mediaPlaceholder = mediaPlaceholder;
+      const forceMediaRatio = this.forceMediaRatio();
+      if (forceMediaRatio !== undefined)
+        control.forceMediaRatio = forceMediaRatio;
+      const layoutSwitcher = this.layoutSwitcher();
+      if (layoutSwitcher !== undefined) control.layoutSwitcher = layoutSwitcher;
+      const layoutModes = this.layoutModes();
+      if (layoutModes !== undefined) control.layoutModes = layoutModes;
+      const layoutSwitcherPosition = this.layoutSwitcherPosition();
+      if (layoutSwitcherPosition !== undefined)
+        control.layoutSwitcherPosition = layoutSwitcherPosition;
+      const onLayoutChange = this.onLayoutChange();
+      if (onLayoutChange !== undefined) control.onLayoutChange = onLayoutChange;
+      const transition = this.transition();
+      if (transition !== undefined) control.transition = transition;
+      const transitionDuration = this.transitionDuration();
+      if (transitionDuration !== undefined)
+        control.transitionDuration = transitionDuration;
+      const transitionEasing = this.transitionEasing();
+      if (transitionEasing !== undefined)
+        control.transitionEasing = transitionEasing;
+      const transitionMaxItems = this.transitionMaxItems();
+      if (transitionMaxItems !== undefined)
+        control.transitionMaxItems = transitionMaxItems;
+      const onTransitionStart = this.onTransitionStart();
+      if (onTransitionStart !== undefined)
+        control.onTransitionStart = onTransitionStart;
+      const onTransitionEnd = this.onTransitionEnd();
+      if (onTransitionEnd !== undefined)
+        control.onTransitionEnd = onTransitionEnd;
+      const preserveFocus = this.preserveFocus();
+      if (preserveFocus !== undefined) control.preserveFocus = preserveFocus;
+      const scrollAnchor = this.scrollAnchor();
+      if (scrollAnchor !== undefined) control.scrollAnchor = scrollAnchor;
+      const responsiveMode = this.responsiveMode();
+      if (responsiveMode !== undefined) control.responsiveMode = responsiveMode;
+      const minItemWidth = this.minItemWidth();
+      if (minItemWidth !== undefined) control.minItemWidth = minItemWidth;
+      const maxColumns = this.maxColumns();
+      if (maxColumns !== undefined) control.maxColumns = maxColumns;
+      const onColumnsChange = this.onColumnsChange();
+      if (onColumnsChange !== undefined)
+        control.onColumnsChange = onColumnsChange;
+      const breakpoints = this.breakpoints();
+      if (breakpoints !== undefined) control.breakpoints = breakpoints;
+      const breakpointBasis = this.breakpointBasis();
+      if (breakpointBasis !== undefined)
+        control.breakpointBasis = breakpointBasis;
+      const onBreakpointChange = this.onBreakpointChange();
+      if (onBreakpointChange !== undefined)
+        control.onBreakpointChange = onBreakpointChange;
+      const activeBreakpoint = this.activeBreakpoint();
+      if (activeBreakpoint !== undefined)
+        control.activeBreakpoint = activeBreakpoint;
+      const tableReflow = this.tableReflow();
+      if (tableReflow !== undefined) control.tableReflow = tableReflow;
+      const reflowBelow = this.reflowBelow();
+      if (reflowBelow !== undefined) control.reflowBelow = reflowBelow;
+      const tableWidth = this.tableWidth();
+      if (tableWidth !== undefined) control.tableWidth = tableWidth;
+      const stickyHeader = this.stickyHeader();
+      if (stickyHeader !== undefined) control.stickyHeader = stickyHeader;
+      const stickyFooter = this.stickyFooter();
+      if (stickyFooter !== undefined) control.stickyFooter = stickyFooter;
+      const stickyOffset = this.stickyOffset();
+      if (stickyOffset !== undefined) control.stickyOffset = stickyOffset;
+      const scrollContainer = this.scrollContainer();
+      if (scrollContainer !== undefined)
+        control.scrollContainer = scrollContainer;
+      const headerTemplate = this.headerTemplate();
+      if (headerTemplate !== undefined) control.headerTemplate = headerTemplate;
+      const footerTemplate = this.footerTemplate();
+      if (footerTemplate !== undefined) control.footerTemplate = footerTemplate;
+      const layoutTemplates = this.layoutTemplates();
+      if (layoutTemplates !== undefined)
+        control.layoutTemplates = layoutTemplates;
+      const fieldMap = this.fieldMap();
+      if (fieldMap !== undefined) control.fieldMap = fieldMap;
+      const templates = this.templates();
+      if (templates !== undefined) control.templates = templates;
+      const persistLayout = this.persistLayout();
+      if (persistLayout !== undefined) control.persistLayout = persistLayout;
+      const persistKey = this.persistKey();
+      if (persistKey !== undefined) control.persistKey = persistKey;
+      const persistFields = this.persistFields();
+      if (persistFields !== undefined) control.persistFields = persistFields;
+      const storageAdapter = this.storageAdapter();
+      if (storageAdapter !== undefined) control.storageAdapter = storageAdapter;
+      const deviceProfiles = this.deviceProfiles();
+      if (deviceProfiles !== undefined) control.deviceProfiles = deviceProfiles;
+      const pointerAdaptive = this.pointerAdaptive();
+      if (pointerAdaptive !== undefined)
+        control.pointerAdaptive = pointerAdaptive;
+      const coarsePointerSafeguard = this.coarsePointerSafeguard();
+      if (coarsePointerSafeguard !== undefined)
+        control.coarsePointerSafeguard = coarsePointerSafeguard;
+      const hoverActions = this.hoverActions();
+      if (hoverActions !== undefined) control.hoverActions = hoverActions;
+      const gap = this.gap();
+      if (gap !== undefined) control.gap = gap;
+      const rowGap = this.rowGap();
+      if (rowGap !== undefined) control.rowGap = rowGap;
+      const columnGap = this.columnGap();
+      if (columnGap !== undefined) control.columnGap = columnGap;
+      const masonryOrder = this.masonryOrder();
+      if (masonryOrder !== undefined) control.masonryOrder = masonryOrder;
+      const onLayoutComplete = this.onLayoutComplete();
+      if (onLayoutComplete !== undefined)
+        control.onLayoutComplete = onLayoutComplete;
+      const stripAtStart = this.stripAtStart();
+      if (stripAtStart !== undefined) control.stripAtStart = stripAtStart;
+      const stripAtEnd = this.stripAtEnd();
+      if (stripAtEnd !== undefined) control.stripAtEnd = stripAtEnd;
       const compactSlots = this.compactSlots();
       if (compactSlots !== undefined) control.compactSlots = compactSlots;
       const denseSlots = this.denseSlots();
