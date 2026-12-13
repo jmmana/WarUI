@@ -2,7 +2,8 @@ import { warMultiSelectExample } from '../../lib/multi-select-example.js';
 
 const rows = Array.from({ length: 10000 }, (_, i) => ({
   value: i,
-  label: i % 3 === 0 ? `Contact ${i} with a longer description` : `Contact ${i}`,
+  label:
+    i % 3 === 0 ? `Contact ${i} with a longer description` : `Contact ${i}`,
 }));
 
 export default warMultiSelectExample(

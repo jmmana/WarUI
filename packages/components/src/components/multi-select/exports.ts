@@ -24,3 +24,4 @@ export * from './ms-validation.js';
 export * from './ms-nested.js';
 export * from './ms-resolve.js';
 export * from './ms-large.js';
+export * from './ms-theme.js';

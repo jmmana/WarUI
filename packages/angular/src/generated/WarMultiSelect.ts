@@ -31,6 +31,8 @@ import type {
   MultiSelectPointerContext,
   MultiSelectResolveValues,
   MultiSelectSelectedSort,
+  MultiSelectSlotState,
+  MultiSelectSlotValue,
   MultiSelectTimingEntry,
   MultiSelectTreeStrategy,
   MultiSelectUnresolvedReason,
@@ -158,6 +160,13 @@ type NativeElement = HTMLElement & {
   prefixText?: string;
   suffixText?: string;
   defaultValue?: readonly unknown[] | undefined;
+  classNames?:
+    | Readonly<Record<string, MultiSelectSlotValue<MultiSelectSlotState>>>
+    | undefined;
+  slotStyles?:
+    Readonly<Record<string, Readonly<Record<string, string>>>> | undefined;
+  unstyled?: boolean;
+  size?: 'sm' | 'md' | 'lg';
   beforePointerSelect?:
     ((ctx: MultiSelectPointerContext) => boolean | void) | undefined;
   pinnedValues?: readonly unknown[];
@@ -444,6 +453,15 @@ export class WarMultiSelect implements ControlValueAccessor {
   readonly prefixText = input<string>();
   readonly suffixText = input<string>();
   readonly defaultValue = input<readonly unknown[] | undefined>();
+  readonly classNames = input<
+    | Readonly<Record<string, MultiSelectSlotValue<MultiSelectSlotState>>>
+    | undefined
+  >();
+  readonly slotStyles = input<
+    Readonly<Record<string, Readonly<Record<string, string>>>> | undefined
+  >();
+  readonly unstyled = input<boolean>();
+  readonly size = input<'sm' | 'md' | 'lg'>();
   readonly beforePointerSelect = input<
     ((ctx: MultiSelectPointerContext) => boolean | void) | undefined
   >();
@@ -876,6 +894,14 @@ export class WarMultiSelect implements ControlValueAccessor {
       if (suffixText !== undefined) control.suffixText = suffixText;
       const defaultValue = this.defaultValue();
       if (defaultValue !== undefined) control.defaultValue = defaultValue;
+      const classNames = this.classNames();
+      if (classNames !== undefined) control.classNames = classNames;
+      const slotStyles = this.slotStyles();
+      if (slotStyles !== undefined) control.slotStyles = slotStyles;
+      const unstyled = this.unstyled();
+      if (unstyled !== undefined) control.unstyled = unstyled;
+      const size = this.size();
+      if (size !== undefined) control.size = size;
       const beforePointerSelect = this.beforePointerSelect();
       if (beforePointerSelect !== undefined)
         control.beforePointerSelect = beforePointerSelect;

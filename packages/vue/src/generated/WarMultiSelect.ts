@@ -20,6 +20,8 @@ import type {
   MultiSelectPointerContext,
   MultiSelectResolveValues,
   MultiSelectSelectedSort,
+  MultiSelectSlotState,
+  MultiSelectSlotValue,
   MultiSelectTimingEntry,
   MultiSelectTreeStrategy,
   MultiSelectUnresolvedReason,
@@ -153,6 +155,13 @@ type NativeElement = HTMLElement & {
   prefixText?: string;
   suffixText?: string;
   defaultValue?: readonly unknown[] | undefined;
+  classNames?:
+    | Readonly<Record<string, MultiSelectSlotValue<MultiSelectSlotState>>>
+    | undefined;
+  slotStyles?:
+    Readonly<Record<string, Readonly<Record<string, string>>>> | undefined;
+  unstyled?: boolean;
+  size?: 'sm' | 'md' | 'lg';
   beforePointerSelect?:
     ((ctx: MultiSelectPointerContext) => boolean | void) | undefined;
   pinnedValues?: readonly unknown[];
@@ -495,6 +504,19 @@ export const WarMultiSelect = defineComponent({
     defaultValue: {
       type: null as unknown as PropType<readonly unknown[] | undefined>,
     },
+    classNames: {
+      type: null as unknown as PropType<
+        | Readonly<Record<string, MultiSelectSlotValue<MultiSelectSlotState>>>
+        | undefined
+      >,
+    },
+    slotStyles: {
+      type: null as unknown as PropType<
+        Readonly<Record<string, Readonly<Record<string, string>>>> | undefined
+      >,
+    },
+    unstyled: { type: Boolean, default: undefined },
+    size: { type: null as unknown as PropType<'sm' | 'md' | 'lg'> },
     beforePointerSelect: {
       type: null as unknown as PropType<
         ((ctx: MultiSelectPointerContext) => boolean | void) | undefined
@@ -984,6 +1006,10 @@ export const WarMultiSelect = defineComponent({
         if (props.suffixText !== undefined) node.suffixText = props.suffixText;
         if (props.defaultValue !== undefined)
           node.defaultValue = props.defaultValue;
+        if (props.classNames !== undefined) node.classNames = props.classNames;
+        if (props.slotStyles !== undefined) node.slotStyles = props.slotStyles;
+        if (props.unstyled !== undefined) node.unstyled = props.unstyled;
+        if (props.size !== undefined) node.size = props.size;
         if (props.beforePointerSelect !== undefined)
           node.beforePointerSelect = props.beforePointerSelect;
         if (props.pinnedValues !== undefined)

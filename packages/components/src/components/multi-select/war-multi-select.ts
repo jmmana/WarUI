@@ -38,6 +38,15 @@ import {
   multiSelectLoadMoreNeeded,
   multiSelectQueryAllowed,
 } from './ms-large.js';
+import {
+  MULTI_SELECT_SLOT_PARTS,
+  MULTI_SELECT_TOKENS,
+  multiSelectContrast,
+  multiSelectSlotValue,
+  type MultiSelectSlotValue,
+  type MultiSelectSlotState,
+  type MultiSelectToken,
+} from './ms-theme.js';
 import { MsI18n, msInterpolate } from './ms-i18n.js';
 import {
   MultiSelectTypeBuffer,
@@ -452,6 +461,10 @@ export class WarMultiSelect extends WarElement {
     prefixText: { type: String, attribute: 'prefix-text' },
     suffixText: { type: String, attribute: 'suffix-text' },
     defaultValue: { attribute: false },
+    classNames: { attribute: false },
+    slotStyles: { attribute: false },
+    unstyled: { type: Boolean, attribute: 'unstyled', reflect: true },
+    size: { type: String, attribute: 'size', reflect: true },
     touchReorderDelay: { type: Number, attribute: 'touch-reorder-delay' },
     beforePointerSelect: { attribute: false },
     pinnedValues: { attribute: false },
@@ -535,6 +548,41 @@ export class WarMultiSelect extends WarElement {
       :host([hidden]) {
         display: none;
       }
+      :host [part='base'] {
+        background: var(--war-multiselect-control-bg, var(--war-color-surface));
+        border-color: var(
+          --war-multiselect-control-border,
+          var(--war-color-border)
+        );
+      }
+      :host [part='listbox'] {
+        background: var(--war-multiselect-panel-bg, var(--war-color-surface));
+        border-color: var(
+          --war-multiselect-panel-border,
+          var(--war-color-border)
+        );
+        border-radius: var(
+          --war-multiselect-panel-radius,
+          var(--war-radius-md)
+        );
+      }
+      :host [part~='option'][data-selected] {
+        background: var(
+          --war-multiselect-option-selected-bg,
+          var(--war-color-surface-variant)
+        );
+      }
+      :host([size='sm']) [part='base'] {
+        min-block-size: 1.5rem;
+        font-size: var(--war-font-size-sm);
+      }
+      :host([size='lg']) [part='base'] {
+        min-block-size: 2.75rem;
+        font-size: var(--war-font-size-lg, 1.125rem);
+      }
+      :host([unstyled]) [part]:not([part='spacer']):not([part='window']) {
+        all: revert;
+      }
       :host([full-width]) {
         display: block;
         inline-size: 100%;
@@ -548,11 +596,19 @@ export class WarMultiSelect extends WarElement {
         border-color: transparent;
       }
       :host([data-focused]) [part='base'] {
-        outline: 2px solid var(--war-ms-focus-ring, var(--war-color-focus-ring));
-        outline-offset: 1px;
+        outline: var(--war-focus-ring-width, 2px)
+          var(--war-focus-ring-style, solid)
+          var(
+            --war-ms-focus-ring,
+            var(--war-focus-ring-color, var(--war-color-focus-ring))
+          );
+        outline-offset: var(--war-focus-ring-offset, 1px);
       }
       :host([data-state='invalid']) [part='base'] {
-        border-color: var(--war-ms-invalid-color, var(--war-color-danger));
+        border-color: var(
+          --war-ms-invalid-color,
+          var(--war-multiselect-control-border-invalid, var(--war-color-danger))
+        );
       }
       :host([disabled]) {
         opacity: var(--war-ms-disabled-opacity, 0.6);
@@ -1242,6 +1298,17 @@ export class WarMultiSelect extends WarElement {
   declare suffixText: string;
   /** Value restored by resetToDefault() and form reset (A16-F24). */
   declare defaultValue: readonly unknown[] | undefined;
+  /** Extra classes per slot, static or state-aware (A17-F14, F16). */
+  declare classNames:
+    | Readonly<Record<string, MultiSelectSlotValue<MultiSelectSlotState>>>
+    | undefined;
+  /** Style declarations per slot (A17-F15). */
+  declare slotStyles:
+    Readonly<Record<string, Readonly<Record<string, string>>>> | undefined;
+  /** Drops the built-in look so only structure remains (A17-F19). */
+  declare unstyled: boolean;
+  /** Height and type scale (A17-F09). */
+  declare size: 'sm' | 'md' | 'lg';
   private touchLift = -1;
   private readonly touchTimer = new MultiSelectLongPress();
   /** Pointer hook that can veto a pending selection by returning false (A13-F24). */
@@ -1658,6 +1725,10 @@ export class WarMultiSelect extends WarElement {
     this.longPressSelect = false;
     this.longPressMs = 500;
     this.touchReorderDelay = 400;
+    this.size = 'md';
+    this.unstyled = false;
+    this.slotStyles = undefined;
+    this.classNames = undefined;
     this.defaultValue = undefined;
     this.suffixText = '';
     this.prefixText = '';
@@ -2397,6 +2468,78 @@ export class WarMultiSelect extends WarElement {
     this.markAsPristine();
   }
 
+  /** Token manifest for the theme editor and contrast checker (A17-F27). */
+  tokenManifest(): readonly MultiSelectToken[] {
+    return MULTI_SELECT_TOKENS;
+  }
+
+  /** WCAG contrast ratio of two colours given as 0-255 channels (A17-F27). */
+  contrastOf(
+    fg: readonly [number, number, number],
+    bg: readonly [number, number, number],
+  ): number {
+    return multiSelectContrast(fg, bg);
+  }
+
+  /** State and per-part prop bags for a custom UI built on the field (A17-F20). */
+  headlessState(): {
+    isOpen: boolean;
+    activeIndex: number;
+    selected: readonly unknown[];
+    options: {
+      id: string;
+      label: string;
+      selected: boolean;
+      active: boolean;
+    }[];
+  } {
+    return {
+      isOpen: this.open,
+      activeIndex: this.tracker.index,
+      selected: this.model.values,
+      options: this.results.map((o, i) => ({
+        id: `${this.uid}-opt-${o.id}`,
+        label: o.label,
+        selected: this.isSelected(this.optionModel.committedOf(o)),
+        active: i === this.tracker.index,
+      })),
+    };
+  }
+
+  /** Applies classNames and slotStyles to the rendered parts (A17-F14, F15, F16). */
+  private applySlots(): void {
+    const classes = this.classNames;
+    const styles = this.slotStyles;
+    if (!classes && !styles) return;
+    const slots = new Set([
+      ...Object.keys(classes ?? {}),
+      ...Object.keys(styles ?? {}),
+    ]);
+    for (const slot of slots) {
+      const part = MULTI_SELECT_SLOT_PARTS[slot];
+      if (!part) continue;
+      const nodes = this.renderRoot.querySelectorAll<HTMLElement>(
+        `[part~="${part}"]`,
+      );
+      nodes.forEach((node, index) => {
+        const state: MultiSelectSlotState = {
+          index,
+          selected: node.hasAttribute('data-selected'),
+          active: node.getAttribute('part')?.includes('active') === true,
+          disabled: node.hasAttribute('data-disabled'),
+        };
+        const cls = multiSelectSlotValue(classes?.[slot], state)
+          .split(/\s+/)
+          .filter(Boolean);
+        if (cls.length) node.classList.add(...cls);
+        const decl = styles?.[slot];
+        if (decl)
+          for (const [k, v] of Object.entries(decl))
+            node.style.setProperty(k, v);
+      });
+    }
+  }
+
   /** Folds or unfolds a group by its key. */
   toggleGroup(key: string): void {
     this.groupModel?.toggle(key);
@@ -3024,6 +3167,12 @@ export class WarMultiSelect extends WarElement {
 
   protected override updated(changed: PropertyValues<this>): void {
     this.toggleAttribute('data-focused', this.focused);
+    this.toggleAttribute('data-open', this.open);
+    this.toggleAttribute('data-disabled', this.disabled);
+    this.toggleAttribute('data-readonly', this.readonly);
+    this.toggleAttribute('data-loading', this.source?.state === 'loading');
+    this.toggleAttribute('data-invalid', this.errorsVisible);
+    this.applySlots();
     this.toggleAttribute('data-filled', this.model.values.length > 0);
     this.setAttribute('data-state', this.uiState);
     this.measureRendered();

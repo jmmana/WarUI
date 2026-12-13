@@ -8,6 +8,11 @@ import {
   multiSelectPerfReport,
   multiSelectQueryAllowed,
 } from './ms-large.js';
+import {
+  multiSelectContrast,
+  multiSelectMissingTokens,
+  multiSelectThemeCss,
+} from './ms-theme.js';
 import { multiSelectTouchTarget } from './ms-pointer.js';
 import { WarMultiSelect } from './war-multi-select.js';
 
@@ -380,5 +385,41 @@ describe('MULT-A16 states', () => {
     expect(el.getAttribute('data-state')).toBe('disabled');
     el.resetToDefault();
     expect(el.value).toEqual(['a']);
+  });
+});
+
+describe('MULT-A17 theming', () => {
+  it('applies slot classes, styles and data attributes', async () => {
+    const el = await make((e) => {
+      e.options = ['a', 'b'];
+      e.value = ['a'];
+      e.classNames = {
+        tag: (s) => `tag-${s.index}`,
+        control: 'ctl',
+      };
+      e.slotStyles = { control: { '--war-multiselect-control-bg': 'inherit' } };
+    });
+    await el.updateComplete;
+    const base = el.shadowRoot?.querySelector<HTMLElement>('[part~=base]');
+    expect(base?.classList.contains('ctl')).toBe(true);
+    expect(base?.style.getPropertyValue('--war-multiselect-control-bg')).toBe(
+      'inherit',
+    );
+    expect(
+      el.shadowRoot?.querySelector('[part~=chip]')?.classList.contains('tag-0'),
+    ).toBe(true);
+    el.show();
+    await el.updateComplete;
+    expect(el.hasAttribute('data-open')).toBe(true);
+    expect(el.headlessState().options.length).toBe(2);
+  });
+
+  it('computes WCAG contrast and theme css', () => {
+    expect(multiSelectContrast([0, 0, 0], [255, 255, 255])).toBe(21);
+    expect(multiSelectContrast([255, 255, 255], [255, 255, 255])).toBe(1);
+    expect(multiSelectThemeCss('[data-war-theme=x]', { '--a': '1' })).toContain(
+      '--a: 1;',
+    );
+    expect(multiSelectMissingTokens({}).length).toBeGreaterThan(5);
   });
 });

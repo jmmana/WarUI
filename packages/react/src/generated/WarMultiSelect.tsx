@@ -22,6 +22,8 @@ import type {
   MultiSelectPointerContext,
   MultiSelectResolveValues,
   MultiSelectSelectedSort,
+  MultiSelectSlotState,
+  MultiSelectSlotValue,
   MultiSelectTimingEntry,
   MultiSelectTreeStrategy,
   MultiSelectUnresolvedReason,
@@ -156,6 +158,13 @@ type NativeElement = HTMLElement & {
   prefixText?: string;
   suffixText?: string;
   defaultValue?: readonly unknown[] | undefined;
+  classNames?:
+    | Readonly<Record<string, MultiSelectSlotValue<MultiSelectSlotState>>>
+    | undefined;
+  slotStyles?:
+    Readonly<Record<string, Readonly<Record<string, string>>>> | undefined;
+  unstyled?: boolean;
+  size?: 'sm' | 'md' | 'lg';
   beforePointerSelect?:
     ((ctx: MultiSelectPointerContext) => boolean | void) | undefined;
   pinnedValues?: readonly unknown[];
@@ -394,6 +403,10 @@ export interface WarMultiSelectProps extends Omit<
   | 'prefixText'
   | 'suffixText'
   | 'defaultValue'
+  | 'classNames'
+  | 'slotStyles'
+  | 'unstyled'
+  | 'size'
   | 'beforePointerSelect'
   | 'pinnedValues'
   | 'canReorder'
@@ -632,6 +645,13 @@ export interface WarMultiSelectProps extends Omit<
   prefixText?: string;
   suffixText?: string;
   defaultValue?: readonly unknown[] | undefined;
+  classNames?:
+    | Readonly<Record<string, MultiSelectSlotValue<MultiSelectSlotState>>>
+    | undefined;
+  slotStyles?:
+    Readonly<Record<string, Readonly<Record<string, string>>>> | undefined;
+  unstyled?: boolean;
+  size?: 'sm' | 'md' | 'lg';
   beforePointerSelect?:
     ((ctx: MultiSelectPointerContext) => boolean | void) | undefined;
   pinnedValues?: readonly unknown[];
@@ -898,6 +918,10 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       prefixText,
       suffixText,
       defaultValue,
+      classNames,
+      slotStyles,
+      unstyled,
+      size,
       beforePointerSelect,
       pinnedValues,
       canReorder,
@@ -1152,6 +1176,10 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       if (prefixText !== undefined) node.prefixText = prefixText;
       if (suffixText !== undefined) node.suffixText = suffixText;
       if (defaultValue !== undefined) node.defaultValue = defaultValue;
+      if (classNames !== undefined) node.classNames = classNames;
+      if (slotStyles !== undefined) node.slotStyles = slotStyles;
+      if (unstyled !== undefined) node.unstyled = unstyled;
+      if (size !== undefined) node.size = size;
       if (beforePointerSelect !== undefined)
         node.beforePointerSelect = beforePointerSelect;
       if (pinnedValues !== undefined) node.pinnedValues = pinnedValues;

@@ -137,6 +137,10 @@ public partial class WarMultiSelect : IAsyncDisposable
     [Parameter] public string? PrefixText { get; set; }
     [Parameter] public string? SuffixText { get; set; }
     [Parameter] public JsonElement? DefaultValue { get; set; }
+    [Parameter] public JsonElement? ClassNames { get; set; }
+    [Parameter] public JsonElement? SlotStyles { get; set; }
+    [Parameter] public bool? Unstyled { get; set; }
+    [Parameter] public string? Size { get; set; }
     [Parameter] public JsonElement? BeforePointerSelect { get; set; }
     [Parameter] public JsonElement? PinnedValues { get; set; }
     [Parameter] public JsonElement? CanReorder { get; set; }
@@ -337,6 +341,8 @@ public partial class WarMultiSelect : IAsyncDisposable
         ["full-width"] = FullWidth,
         ["prefix-text"] = PrefixText,
         ["suffix-text"] = SuffixText,
+        ["unstyled"] = Unstyled,
+        ["size"] = Size,
         ["tag-menu"] = TagMenu,
         ["touch-targets"] = TouchTargets,
         ["chevron"] = Chevron,
@@ -535,6 +541,10 @@ public partial class WarMultiSelect : IAsyncDisposable
             ["prefixText"] = PrefixText,
             ["suffixText"] = SuffixText,
             ["defaultValue"] = DefaultValue,
+            ["classNames"] = ClassNames,
+            ["slotStyles"] = SlotStyles,
+            ["unstyled"] = Unstyled,
+            ["size"] = Size,
             ["beforePointerSelect"] = BeforePointerSelect,
             ["pinnedValues"] = PinnedValues,
             ["canReorder"] = CanReorder,
