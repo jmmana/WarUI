@@ -497,6 +497,14 @@ export class WarColorPicker extends WarElement {
     | ((color: WarColorPickerColor, context: Record<string, unknown>) => string)
     | undefined;
   declare getColorName: () => string;
+  declare announceChanges: boolean | undefined;
+  declare announceDebounceMs: number | undefined;
+  declare announceProgrammatic: boolean | undefined;
+  declare onAnnounce: ((message: string) => void) | undefined;
+  declare announce: (message: string) => void;
+  declare verbosity: 'off' | 'name' | 'value' | 'full' | undefined;
+  declare persistVerbosity: boolean | undefined;
+  declare setVerbosity: (level: string) => void;
   declare keyboardStepPerAxis:
     Partial<Record<'h' | 's' | 'v' | 'a', number>> | undefined;
   declare fineStep: number | undefined;

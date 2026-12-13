@@ -504,4 +504,90 @@ describe('WarColorPicker area A08 accessibility', () => {
     await tick();
     expect(outsider.hasAttribute('inert')).toBe(false);
   });
+
+  const region = (el: WarColorPicker) => q(el, '.sr-live')!;
+  const choose = (el: WarColorPicker, h: number) =>
+    (el as unknown as { setColor(v: unknown): void }).setColor(hsv(h));
+
+  it('COLO-A08-F11 keeps one polite atomic live region that exists before the first message', async () => {
+    const el = await mount({ defaultValue: hsv(10), announceDebounceMs: 0 });
+    const live = region(el);
+    expect(el.shadowRoot!.querySelectorAll('[aria-live]').length).toBe(1);
+    expect(live.getAttribute('aria-live')).toBe('polite');
+    expect(live.getAttribute('aria-atomic')).toBe('true');
+    expect(live.textContent).toBe('');
+    const heard = vi.fn();
+    el.onAnnounce = heard;
+    choose(el, 50);
+    expect(heard).toHaveBeenCalledTimes(1);
+    expect(live.textContent).toContain(el.currentValue);
+    choose(el, 50);
+    el.announce('Saved');
+    el.announce('Saved');
+    expect(heard).toHaveBeenCalledTimes(3);
+    expect(heard).toHaveBeenLastCalledWith('Saved');
+  });
+  it('COLO-A08-F11 skips keyboard changes on a focused slider and coalesces a burst', async () => {
+    vi.useFakeTimers();
+    const el = await mount({ defaultValue: hsv(10), announceDebounceMs: 100 });
+    const heard = vi.fn();
+    el.onAnnounce = heard;
+    press(el, slider(el, 'hue')!, 'ArrowRight');
+    expect(heard).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    choose(el, 20);
+    choose(el, 30);
+    choose(el, 40);
+    expect(heard).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(150);
+    expect(heard).toHaveBeenCalledTimes(2);
+    el.announceChanges = false;
+    choose(el, 90);
+    vi.advanceTimersByTime(300);
+    expect(heard).toHaveBeenCalledTimes(2);
+    vi.useRealTimers();
+  });
+  it('COLO-A08-F12 changes slider text and messages with the verbosity level', async () => {
+    const el = await mount({
+      defaultValue: hsv(30),
+      announceDebounceMs: 0,
+      verbosity: 'full',
+    });
+    const hue = slider(el, 'hue')!;
+    const heard = vi.fn();
+    el.onAnnounce = heard;
+    await el.updateComplete;
+    expect(hue.getAttribute('aria-valuetext')).toBe(
+      `30 degrees hue, ${el.getColorName() || 'orange'}`.replace(/, $/, ''),
+    );
+    el.setVerbosity('off');
+    await el.updateComplete;
+    expect(hue.getAttribute('aria-valuetext')).toBe('30');
+    choose(el, 60);
+    expect(heard).not.toHaveBeenCalled();
+    el.setVerbosity('value');
+    await el.updateComplete;
+    choose(el, 70);
+    expect(heard).toHaveBeenLastCalledWith(el.currentValue);
+    el.setVerbosity('name');
+    choose(el, 90);
+    expect(String(heard.mock.lastCall![0])).not.toContain('#');
+  });
+  it('COLO-A08-F12 falls back to full for invalid levels and persists only when enabled', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const el = await mount({ verbosity: 'loud' });
+    await el.updateComplete;
+    expect(warn).toHaveBeenCalled();
+    window.localStorage.removeItem('war-color-picker:verbosity');
+    el.setVerbosity('name');
+    expect(
+      window.localStorage.getItem('war-color-picker:verbosity'),
+    ).toBeNull();
+    el.persistVerbosity = true;
+    el.setVerbosity('name');
+    expect(window.localStorage.getItem('war-color-picker:verbosity')).toBe(
+      'name',
+    );
+    window.localStorage.removeItem('war-color-picker:verbosity');
+  });
 });

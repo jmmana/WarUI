@@ -267,7 +267,7 @@ export function colorName(host: SwatchesHost, color?: Full): string {
     mode === 'nearest-named' ? nearestNamed(c) : descriptiveName(host, c);
   return c.a < 0.5 ? message(host, 'mostlyTransparent', { name: base }) : base;
 }
-const valueTextFor = (host: SwatchesHost, axis: Axis | 'sv'): string => {
+const rawValueText = (host: SwatchesHost, axis: Axis | 'sv'): string => {
   const c = priv(host).color;
   const name = colorName(host);
   let value: string;
@@ -301,6 +301,147 @@ const valueTextFor = (host: SwatchesHost, axis: Axis | 'sv'): string => {
     ? `${name}, ${value}`
     : `${value}, ${name}`;
 };
+
+/* ---- verbosity (COLO-A08-F12) ---- */
+const LEVELS = ['off', 'name', 'value', 'full'];
+const STORE = 'war-color-picker:verbosity';
+const memory = new WeakMap<object, string>();
+/** Current verbosity; invalid values fall back to full with a development warning. */
+export function verbosity(host: SwatchesHost): string {
+  const r = rec(host);
+  let level = r.verbosity as string | undefined;
+  if (level === undefined && r.persistVerbosity === true) {
+    try {
+      level =
+        host.ownerDocument.defaultView?.localStorage.getItem(STORE) ??
+        undefined;
+    } catch {
+      level = memory.get(host);
+    }
+  }
+  if (level === undefined) return 'value';
+  if (!LEVELS.includes(level)) {
+    if (r.devWarnings !== false && !warned.get(host)?.has('verbosity')) {
+      const seen = warned.get(host) ?? new Set<string>();
+      warned.set(host, seen.add('verbosity'));
+      console.warn(`WarColorPicker: unknown verbosity "${level}"; using full.`);
+    }
+    return 'full';
+  }
+  return level;
+}
+const nameOrDescribe = (host: SwatchesHost) =>
+  colorName(host) || descriptiveName(host, priv(host).color);
+const valueTextFor = (host: SwatchesHost, axis: Axis | 'sv'): string => {
+  const raw = rawValueText(host, axis);
+  const r = rec(host);
+  if (r.verbosity === undefined && r.persistVerbosity !== true) return raw;
+  const level = verbosity(host);
+  const c = priv(host).color;
+  const bare =
+    axis === 'sv' ? `${R(c.s)}` : `${R(axis === 'a' ? c.a * 100 : c[axis])}`;
+  return level === 'off'
+    ? bare
+    : level === 'name'
+      ? nameOrDescribe(host)
+      : level === 'value'
+        ? raw
+        : `${raw}, ${nameOrDescribe(host)}`;
+};
+
+/* ---- live announcements (COLO-A08-F11) ---- */
+interface Live {
+  region?: HTMLElement;
+  timer?: ReturnType<typeof setTimeout>;
+  pending?: string;
+  flip: boolean;
+  keyboard: boolean;
+}
+const lives = new WeakMap<object, Live>();
+const L = (host: SwatchesHost): Live => {
+  let l = lives.get(host);
+  if (!l) lives.set(host, (l = { flip: false, keyboard: false }));
+  return l;
+};
+function speak(host: SwatchesHost, text: string): void {
+  const l = L(host);
+  if (!l.region) return;
+  l.flip = !l.flip;
+  // A hidden suffix makes a repeated message count as a change.
+  l.region.textContent = l.flip ? text : `${text} `;
+  host.event('announce', { message: text });
+  (rec(host).onAnnounce as ((m: string) => void) | undefined)?.(text);
+}
+function changeMessage(host: SwatchesHost): string {
+  const level = verbosity(host);
+  const value = (host as unknown as { currentValue: string }).currentValue;
+  const name = nameOrDescribe(host);
+  return level === 'name'
+    ? name
+    : level === 'value'
+      ? value
+      : `${name}, ${value}`;
+}
+function schedule(host: SwatchesHost): void {
+  if (rec(host).announceChanges === false || verbosity(host) === 'off') return;
+  const l = L(host);
+  const ms = Number(rec(host).announceDebounceMs ?? 150);
+  if (!ms || ms < 0) return speak(host, changeMessage(host));
+  if (l.timer) {
+    l.pending = changeMessage(host);
+    return;
+  }
+  speak(host, changeMessage(host));
+  l.timer = setTimeout(() => {
+    l.timer = undefined;
+    if (l.pending) speak(host, l.pending);
+    l.pending = undefined;
+  }, ms);
+}
+function wireLive(host: SwatchesHost): void {
+  const l = L(host);
+  if (l.region || !host.shadowRoot) return;
+  ensureStyle(host);
+  const region = host.ownerDocument.createElement('div');
+  region.className = 'sr-live';
+  region.setAttribute('aria-live', 'polite');
+  region.setAttribute('aria-atomic', 'true');
+  host.shadowRoot.append(region);
+  l.region = region;
+  host.shadowRoot.addEventListener(
+    'keydown',
+    (event) => {
+      if ((event.target as HTMLElement).matches?.('[role="slider"]')) {
+        l.keyboard = true;
+        setTimeout(() => (l.keyboard = false), 0);
+      }
+    },
+    true,
+  );
+  host.addEventListener('valueChange', (event) => {
+    const d = (event as CustomEvent<{ reason?: string }>).detail;
+    if (l.keyboard) return;
+    if (d?.reason === 'api' && rec(host).announceProgrammatic === false) return;
+    schedule(host);
+  });
+}
+Object.defineProperty(WarColorPicker.prototype, 'announce', {
+  value(this: SwatchesHost, text: string) {
+    speak(this, String(text));
+  },
+});
+Object.defineProperty(WarColorPicker.prototype, 'setVerbosity', {
+  value(this: SwatchesHost, level: string) {
+    rec(this).verbosity = level;
+    if (rec(this).persistVerbosity === true)
+      try {
+        this.ownerDocument.defaultView?.localStorage.setItem(STORE, level);
+      } catch {
+        memory.set(this, level);
+      }
+    this.requestUpdate();
+  },
+});
 
 /* ---- area as a two-axis control (COLO-A08-F03) ---- */
 function areaSliders(host: SwatchesHost, c: Full): void {
@@ -481,6 +622,7 @@ function wire(host: SwatchesHost): void {
 
 function after(host: SwatchesHost): void {
   const h = priv(host);
+  wireLive(host);
   wire(host);
   const hue = slider(host, 'hue');
   if (hue) {
@@ -504,7 +646,11 @@ function after(host: SwatchesHost): void {
   }
   if (hue) {
     const text = valueTextFor(host, 'h');
-    if (rec(host).colorNameMode || rec(host).valueTextFormat)
+    if (
+      rec(host).colorNameMode ||
+      rec(host).valueTextFormat ||
+      rec(host).verbosity !== undefined
+    )
       setAttr(hue, 'aria-valuetext', text);
   }
   areaSliders(host, h.color);
@@ -538,6 +684,12 @@ const AXIS_PROPS = [
   'homeEndAxisInArea',
   'areaCornerKeys',
   'onLocaleChange',
+  'announceChanges',
+  'announceDebounceMs',
+  'onAnnounce',
+  'announceProgrammatic',
+  'verbosity',
+  'persistVerbosity',
   'messages',
   'locale',
 ] as const;
