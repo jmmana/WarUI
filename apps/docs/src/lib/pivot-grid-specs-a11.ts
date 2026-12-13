@@ -396,4 +396,14 @@ export const pivotSpecsA11: Record<string, PivotSpec> = {
       state: (el: any) => (el.getAttribute('lang') ?? '-') + ' ' + (el.getAttribute('dir') ?? '-') + ' ' + (el.shadowRoot.querySelector('[data-a11y-live]')?.textContent ?? ''),
     },
   ],
+  'PIVO-A11-F21': [
+    'Axe Conformance Suite and Conformance Report',
+    'runA11yAudit() runs the custom pivot rules (header association, treegrid attributes, single live region) in the browser with no network or telemetry. Inject a violation to see it detected; the conformance report lists each WCAG 2.2 A and AA criterion with evidence and test.',
+    {
+      props: { rows: ['region'], columns: ['category'], values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }], a11y: { ariaLabel: 'Sales pivot' } },
+      actions: { 'Run audit': (el: any) => { (window as any).__v = el.runA11yAudit(); }, 'Inject violation': (el: any) => { el.shadowRoot.querySelectorAll('[role=rowheader]').forEach((n: Element) => n.removeAttribute('role')); } },
+      
+      state: (el: any) => JSON.stringify(((window as any).__v ?? []).map((v: any) => v.rule)),
+    },
+  ],
 };
