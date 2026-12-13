@@ -642,4 +642,38 @@ describe('WarMonthYearPicker A03 — Multiple and Discrete Selection', () => {
     expect(commits).toBe(1);
     expect(el.getSelection()).toEqual(['2025-01', '2025-06']);
   });
+
+  it('MONT-A03-F23 Form integration and validation', async () => {
+    const el = await makeMulti({
+      name: 'billingMonths',
+      required: true,
+      minSelections: 2,
+      maxSelections: 3,
+      defaultMultiValue: [],
+    });
+    expect(el.validity).toEqual({
+      valid: false,
+      valueMissing: true,
+      rangeUnderflow: true,
+      rangeOverflow: false,
+    });
+
+    // Reset when unchanged emits nothing
+    let changes = 0;
+    el.addEventListener('war-selection-change', () => changes++);
+    el.resetForm();
+    expect(changes).toBe(0);
+
+    // Select 2 items -> valid and serializes as ISO strings
+    el.selectValues(['2025-01', '2025-06']);
+    await el.updateComplete;
+    expect(el.validity.valid).toBe(true);
+    expect(el.serializeSelection()).toEqual(['2025-01', '2025-06']);
+
+    // Form reset restores initial empty snapshot and fires once
+    changes = 0;
+    el.resetForm();
+    expect(changes).toBe(1);
+    expect(el.getSelection()).toEqual([]);
+  });
 });
