@@ -344,6 +344,7 @@ import './i18ndir.js';
 import './themetokens.js';
 import './theme.js';
 import './state.js';
+import './statelink.js';
 import './statebus.js';
 import './statesaved.js';
 import './stateitems.js';
@@ -437,7 +438,9 @@ export type {
 } from './statepersist.js';
 export { registerExporter, csvField } from './exportdata.js';
 export type {
+  WarDataViewAsyncExportOptions,
   WarDataViewCsvOptions,
+  WarDataViewExportSource,
   WarDataViewExportOptions,
   WarDataViewExportResult,
   WarDataViewExporter,
@@ -464,3 +467,4 @@ export type {
   WarDataViewAggregatesRequest,
   WarDataViewBusOptions,
 } from './statebus.js';
+export type { WarDataViewShareLinkOptions } from './statelink.js';

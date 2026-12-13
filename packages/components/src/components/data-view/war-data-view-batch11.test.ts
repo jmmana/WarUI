@@ -735,3 +735,92 @@ describe('WarDataView DATA-A12 integration bus', () => {
     }
   });
 });
+
+describe('WarDataView DATA-A12 large export', () => {
+  it('DATA-A12-F21 exports in chunks with progress, remote sources and cancellation', async () => {
+    const element = await make(
+      { rowColumns: [{ field: 'id' }, { field: 'name' }] },
+      10,
+    );
+    const progress: number[] = [];
+    element.addEventListener('war-export-progress', (event) =>
+      progress.push((event as CustomEvent).detail.done),
+    );
+    const result = (await element.exportDataAsync({ chunkSize: 4 }))!;
+    expect(progress).toEqual([4, 8, 10]);
+    expect(result.rowCount).toBe(10);
+    expect(result.content.split('\r\n')).toHaveLength(11);
+    const pages: number[] = [];
+    const remote = (await element.exportDataAsync({
+      chunkSize: 3,
+      source: {
+        total: 7,
+        fetchForExport: async ({ start, end }) => {
+          pages.push(start);
+          return Array.from({ length: end - start }, (_, i) => ({
+            id: start + i,
+            name: `R${start + i}`,
+          }));
+        },
+      },
+    }))!;
+    expect(pages).toEqual([0, 3, 6]);
+    expect(remote.rowCount).toBe(7);
+    const controller = new AbortController();
+    const cancelled: any[] = [];
+    element.addEventListener('war-export-cancelled', (event) =>
+      cancelled.push((event as CustomEvent).detail),
+    );
+    element.addEventListener('war-export-progress', () => controller.abort(), {
+      once: true,
+    });
+    await expect(
+      element.exportDataAsync({ chunkSize: 2, signal: controller.signal }),
+    ).rejects.toThrow('Export cancelled');
+    expect(cancelled).toHaveLength(1);
+  });
+});
+
+describe('WarDataView DATA-A12 share links', () => {
+  it('DATA-A12-F22 shares compressed links and rejects untrusted state', async () => {
+    const source = await make({}, 5);
+    source.setSort({ field: 'name', direction: 'desc' });
+    const plain = await source.getShareLink();
+    expect(new URL(plain).searchParams.get('view')!.startsWith('j.')).toBe(
+      true,
+    );
+    const zipped = await source.getShareLink({ compress: true });
+    const target = await make({}, 5);
+    expect(await target.applyShareLink(zipped)).toBe(true);
+    expect(target.getSort()[0]?.direction).toBe('desc');
+    const rejected: any[] = [];
+    const guarded = await make(
+      {
+        stateOptions: {
+          validation: { allowedColumns: ['id'], maxPageSize: 50 },
+        },
+      },
+      5,
+    );
+    guarded.addEventListener('war-state-rejected', (event) =>
+      rejected.push((event as CustomEvent).detail.reasons),
+    );
+    await guarded.applyShareLink(plain);
+    expect(guarded.getSort()).toHaveLength(0);
+    expect(rejected[0]).toContain('sort on a column that is not allowed');
+    expect(await guarded.applyShareLink('http://x/?view=garbage')).toBe(false);
+    expect(
+      await guarded.applyShareLink('http://x/?view=j.' + 'A'.repeat(9000)),
+    ).toBe(false);
+    expect(rejected.length).toBe(3);
+    const custom = await make(
+      { stateOptions: { validation: { validate: () => 'blocked' } } },
+      3,
+    );
+    custom.addEventListener('war-state-rejected', (event) =>
+      rejected.push((event as CustomEvent).detail.reasons),
+    );
+    expect(await custom.applyShareLink(plain)).toBe(false);
+    expect(rejected.at(-1)).toContain('blocked');
+  });
+});

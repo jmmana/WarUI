@@ -4,6 +4,7 @@ import type {
   WarDataViewStateValidation,
   WarDataViewUrlSyncOptions,
 } from './stateurl.js';
+import type { WarDataViewShareLinkOptions } from './statelink.js';
 import type { WarDataViewBusOptions } from './statebus.js';
 import type { WarDataViewSavedViews } from './statesaved.js';
 import type { WarDataViewDeepLink } from './stateitems.js';
@@ -62,6 +63,7 @@ export interface WarDataViewStateOptions {
   deepLink?: WarDataViewDeepLink;
   savedViews?: WarDataViewSavedViews;
   bus?: WarDataViewBusOptions;
+  shareLink?: WarDataViewShareLinkOptions;
   validation?: WarDataViewStateValidation;
   [extra: string]: unknown;
 }

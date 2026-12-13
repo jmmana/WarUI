@@ -39,6 +39,8 @@ export interface WarDataViewExportOptions {
     autoWidth?: boolean;
   };
   fileName?: string;
+  /** Rows to export instead of a scope (used by chunked exports). */
+  items?: unknown[];
   /** Trigger a browser download of the result. */
   download?: boolean;
   [extra: string]: unknown;
@@ -140,7 +142,9 @@ export function buildTable(
   host: Host,
   options: WarDataViewExportOptions,
 ): ExportTable {
-  const items = scopeItems(host, options.scope ?? 'view');
+  const items =
+    (options.items as Record<string, unknown>[] | undefined) ??
+    scopeItems(host, options.scope ?? 'view');
   const columns = pickColumns(host, options);
   const values = options.values ?? 'formatted';
   const format = options.format ?? 'csv';
@@ -284,6 +288,94 @@ export function exportData(
   return result;
 }
 
+export interface WarDataViewExportSource {
+  total: number;
+  fetchForExport(range: {
+    start: number;
+    end: number;
+    signal: AbortSignal;
+  }): Promise<Record<string, unknown>[]>;
+}
+export interface WarDataViewAsyncExportOptions extends WarDataViewExportOptions {
+  chunkSize?: number;
+  signal?: AbortSignal;
+  /** Remote rows; without it the local scope is chunked. */
+  source?: WarDataViewExportSource;
+}
+
+const tick = (): Promise<void> =>
+  new Promise((resolve) => setTimeout(resolve, 0));
+
+/** Exports in chunks with progress events and cancellation through an AbortSignal. */
+export async function exportDataAsync(
+  host: Host,
+  options: WarDataViewAsyncExportOptions = {},
+): Promise<WarDataViewExportResult | undefined> {
+  const chunk = Math.max(1, options.chunkSize ?? 1000);
+  const controller = new AbortController();
+  const outer = options.signal;
+  const forward = (): void => controller.abort();
+  outer?.addEventListener('abort', forward, { once: true });
+  const cancelled = (done: number, total: number): never => {
+    host.emit('export-cancelled', { done, total });
+    throw new DOMException('Export cancelled', 'AbortError');
+  };
+  try {
+    const source = options.source ?? host.stateOptions?.exportSource;
+    const local = source ? [] : scopeItems(host, options.scope ?? 'view');
+    const total = source ? source.total : local.length;
+    const rows: unknown[][] = [];
+    const items: Record<string, unknown>[] = [];
+    let table: ExportTable | undefined;
+    for (let start = 0; start < Math.max(total, 1); start += chunk) {
+      if (controller.signal.aborted || outer?.aborted) cancelled(start, total);
+      const end = Math.min(total, start + chunk);
+      const slice = source
+        ? await source.fetchForExport({ start, end, signal: controller.signal })
+        : local.slice(start, end);
+      if (controller.signal.aborted || outer?.aborted) cancelled(start, total);
+      const part = buildTable(host, { ...options, items: slice });
+      table ??= part;
+      rows.push(...part.rows);
+      items.push(...part.items);
+      host.emit('export-progress', { done: end, total });
+      await tick();
+    }
+    const full: ExportTable = {
+      ...(table ?? buildTable(host, { ...options, items: [] })),
+      rows,
+      items,
+      options,
+    };
+    const format = options.format ?? 'csv';
+    const run: WarDataViewExporter | undefined =
+      exporters.get(format) ??
+      (format === 'json' ? toJson : format === 'csv' ? toCsv : undefined);
+    if (!run)
+      throw new Error(`WarDataView: no exporter registered for "${format}"`);
+    const out = run(full);
+    const result: WarDataViewExportResult = {
+      content: out.content,
+      ...((out as { bytes?: Uint8Array }).bytes
+        ? { bytes: (out as { bytes: Uint8Array }).bytes }
+        : {}),
+      mimeType: out.mimeType,
+      fileName: `${options.fileName ?? 'export'}.${out.extension}`,
+      rowCount: rows.length,
+      format,
+    };
+    if (options.download) downloadResult(result);
+    host.emit('after-export', {
+      format,
+      fileName: result.fileName,
+      rowCount: result.rowCount,
+    });
+    return result;
+  } finally {
+    outer?.removeEventListener('abort', forward);
+  }
+}
+
 function downloadResult(result: WarDataViewExportResult): void {
   const url = URL.createObjectURL(
     new Blob([(result.bytes as BlobPart | undefined) ?? result.content], {
@@ -299,6 +391,7 @@ function downloadResult(result: WarDataViewExportResult): void {
 
 registerDataViewFeatures({
   exportData,
+  exportDataAsync,
   getExportRowCount,
   registerExporter,
   buildExportTable: buildTable,

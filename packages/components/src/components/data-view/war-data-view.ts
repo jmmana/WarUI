@@ -3,8 +3,10 @@ import { repeat } from 'lit/directives/repeat.js';
 import type { WarDataViewTheme } from './themetokens.js';
 import type { WarDataViewPrintOptions } from './themeprint.js';
 import type { WarDataViewRevealOptions } from './stateitems.js';
+import type { WarDataViewShareLinkOptions } from './statelink.js';
 import type { WarDataViewClipboardOptions } from './clipboard.js';
 import type {
+  WarDataViewAsyncExportOptions,
   WarDataViewExportOptions,
   WarDataViewExportResult,
 } from './exportdata.js';
@@ -5070,6 +5072,7 @@ export class WarDataView extends WarElement {
       F.syncClipboard?.(this);
       F.syncDeepLink?.(this);
       F.syncBus?.(this);
+      F.syncShareLink?.(this);
     }
     if (this.indexBar) F.syncIndex?.(this);
     if (this.hasAttribute('dir') || this.locale) F.syncDir?.(this);
@@ -5460,6 +5463,11 @@ export class WarDataView extends WarElement {
   ): WarDataViewExportResult | undefined {
     return F.exportData?.(this, options);
   }
+  exportDataAsync(
+    options?: WarDataViewAsyncExportOptions,
+  ): Promise<WarDataViewExportResult | undefined> {
+    return F.exportDataAsync?.(this, options) ?? Promise.resolve(undefined);
+  }
   getExportRowCount(options?: WarDataViewExportOptions): number {
     return F.getExportRowCount?.(this, options) ?? 0;
   }
@@ -5486,6 +5494,15 @@ export class WarDataView extends WarElement {
   }
   listViews(): { id: string; name: string }[] {
     return F.listViews?.(this) ?? [];
+  }
+  getShareLink(options?: WarDataViewShareLinkOptions): Promise<string> {
+    return F.getShareLink?.(this, options) ?? Promise.resolve('');
+  }
+  applyShareLink(
+    link?: string,
+    options?: WarDataViewShareLinkOptions,
+  ): Promise<boolean> {
+    return F.applyShareLink?.(this, link, options) ?? Promise.resolve(false);
   }
   print(options?: WarDataViewPrintOptions): void {
     F.printView?.(this, options);

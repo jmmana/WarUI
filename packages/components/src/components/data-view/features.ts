@@ -248,6 +248,7 @@ import type {
 import type {
   buildTable,
   exportData,
+  exportDataAsync,
   getExportRowCount,
   registerExporter,
 } from './exportdata.js';
@@ -266,6 +267,11 @@ import type {
   saveView,
 } from './statesaved.js';
 import type { createDataBus, syncBus } from './statebus.js';
+import type {
+  applyShareLink,
+  getShareLink,
+  syncShareLink,
+} from './statelink.js';
 import type { getTokenValue, syncTokens } from './themetokens.js';
 import type { syncRestore } from './a11yrestore.js';
 import type { syncAction } from './a11yaction.js';
@@ -576,6 +582,7 @@ export interface WarDataViewFeatureSet {
   restorePersisted?: typeof restorePersisted;
   syncPersist?: typeof syncPersist;
   exportData?: typeof exportData;
+  exportDataAsync?: typeof exportDataAsync;
   getExportRowCount?: typeof getExportRowCount;
   registerExporter?: typeof registerExporter;
   buildExportTable?: typeof buildTable;
@@ -594,6 +601,9 @@ export interface WarDataViewFeatureSet {
   saveView?: typeof saveView;
   createDataBus?: typeof createDataBus;
   syncBus?: typeof syncBus;
+  applyShareLink?: typeof applyShareLink;
+  getShareLink?: typeof getShareLink;
+  syncShareLink?: typeof syncShareLink;
   syncTokens?: typeof syncTokens;
   getTokenValue?: typeof getTokenValue;
   resolveDir?: typeof resolveDir;
