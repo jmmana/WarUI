@@ -1,6 +1,265 @@
 import { css } from 'lit';
 
 export const extraStyles = css`
+  .cell {
+    position: relative;
+  }
+
+  [part='day-dots'] {
+    display: flex;
+    gap: 2px;
+    justify-content: center;
+  }
+
+  [part='day-dot'] {
+    width: var(--war-drp-dot-size, 4px);
+    height: var(--war-drp-dot-size, 4px);
+    border-radius: 50%;
+    background: var(--war-drp-dot-color, currentcolor);
+  }
+
+  [part='day-badge'] {
+    font-size: 0.6em;
+    padding: 0 2px;
+    border-radius: 999px;
+    background: var(
+      --war-drp-badge-bg,
+      color-mix(in srgb, currentcolor 20%, transparent)
+    );
+    color: var(--war-drp-badge-color, inherit);
+  }
+
+  [part='day-price'] {
+    display: block;
+    font-size: 0.6em;
+    color: var(--war-drp-price-color, inherit);
+  }
+
+  .cell[data-annotation='corner'] [part='day-badge'] {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: 0;
+  }
+
+  .cell[data-holiday][data-holiday-display='background'] {
+    background: var(
+      --war-drp-holiday-bg,
+      color-mix(in srgb, currentcolor 12%, transparent)
+    );
+  }
+
+  .cell[data-holiday][data-holiday-display='dot']::after {
+    content: '';
+    position: absolute;
+    inset-block-end: 2px;
+    inset-inline-start: 50%;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--war-drp-holiday-color, currentcolor);
+  }
+
+  .cell[data-heat='0'] {
+    background: var(
+      --war-drp-heat-0,
+      color-mix(in srgb, currentcolor 4%, transparent)
+    );
+  }
+  .cell[data-heat='1'] {
+    background: var(
+      --war-drp-heat-1,
+      color-mix(in srgb, currentcolor 10%, transparent)
+    );
+  }
+  .cell[data-heat='2'] {
+    background: var(
+      --war-drp-heat-2,
+      color-mix(in srgb, currentcolor 18%, transparent)
+    );
+  }
+  .cell[data-heat='3'] {
+    background: var(
+      --war-drp-heat-3,
+      color-mix(in srgb, currentcolor 28%, transparent)
+    );
+  }
+  .cell[data-heat='4'] {
+    background: var(
+      --war-drp-heat-4,
+      color-mix(in srgb, currentcolor 40%, transparent)
+    );
+  }
+  .cell[data-heat='5'] {
+    background: var(
+      --war-drp-heat-5,
+      color-mix(in srgb, currentcolor 52%, transparent)
+    );
+  }
+  .cell[data-heat='6'] {
+    background: var(
+      --war-drp-heat-6,
+      color-mix(in srgb, currentcolor 64%, transparent)
+    );
+  }
+  .cell[data-heat='7'] {
+    background: var(
+      --war-drp-heat-7,
+      color-mix(in srgb, currentcolor 76%, transparent)
+    );
+  }
+
+  [part='legend'] {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0.25rem 0.5rem;
+    list-style: none;
+  }
+
+  [part='legend-swatch'] {
+    display: inline-block;
+    width: 0.75em;
+    height: 0.75em;
+    border: 1px solid currentcolor;
+  }
+
+  [part='day-tooltip'] {
+    position: absolute;
+    inset-block-end: 100%;
+    inset-inline-start: 50%;
+    z-index: 2;
+    padding: 0.25rem 0.5rem;
+    border: 1px solid currentcolor;
+    background: Canvas;
+    color: CanvasText;
+    white-space: nowrap;
+  }
+
+  @media (forced-colors: active) {
+    .cell[data-holiday]::after,
+    [part='day-dot'] {
+      background: CanvasText;
+    }
+
+    .cell[data-heat] {
+      border: 1px solid CanvasText;
+    }
+  }
+
+  .cell[data-compare] {
+    background: var(
+      --war-drp-range-comparison-color,
+      color-mix(in srgb, currentcolor 22%, transparent)
+    );
+    border-radius: 0;
+  }
+
+  .cell[data-extra] {
+    background: var(
+      --war-drp-range-extra-color,
+      color-mix(in srgb, currentcolor 18%, transparent)
+    );
+  }
+
+  .cell[data-overlap] {
+    background: var(
+      --war-drp-range-overlap-color,
+      color-mix(in srgb, currentcolor 36%, transparent)
+    );
+    outline: 1px dashed currentcolor;
+  }
+
+  .cell[data-pattern][data-compare] {
+    background-image: repeating-linear-gradient(
+      45deg,
+      currentcolor 0 1px,
+      transparent 1px 5px
+    );
+  }
+
+  [part='compare'],
+  [part='combined-actions'] {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+    padding: 0.25rem 0.5rem;
+  }
+
+  [part='range-list'] {
+    margin: 0;
+    padding: 0 0.5rem;
+    list-style: none;
+  }
+
+  [part='range-time'] {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    align-items: center;
+    padding: 0.5rem;
+  }
+
+  [part='time-dial'] {
+    display: grid;
+    grid-template-columns: repeat(6, 2rem);
+    gap: 0.125rem;
+  }
+
+  :host([range-time-only]) [role='grid'],
+  :host([range-time-only]) .header {
+    display: none;
+  }
+
+  @media (max-width: 480px) {
+    [part='range-time'] {
+      flex-direction: column;
+      align-items: stretch;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .calendar[data-nav='slide'][data-slide^='next'] [role='grid'] {
+      animation: war-slide-next-a 180ms ease-out;
+    }
+    .calendar[data-nav='slide'][data-slide^='previous'] [role='grid'] {
+      animation: war-slide-prev-a 180ms ease-out;
+    }
+    .calendar[data-nav='fade'][data-slide] [role='grid'] {
+      animation: war-slide-fade-a 180ms ease-out;
+    }
+    .calendar[data-nav][data-slide$='-1'] [role='grid'] {
+      animation-name: war-slide-b;
+    }
+  }
+
+  @keyframes war-slide-next-a {
+    from {
+      opacity: 0.4;
+      transform: translateX(12%);
+    }
+  }
+
+  @keyframes war-slide-prev-a {
+    from {
+      opacity: 0.4;
+      transform: translateX(-12%);
+    }
+  }
+
+  @keyframes war-slide-fade-a {
+    from {
+      opacity: 0.2;
+    }
+  }
+
+  @keyframes war-slide-b {
+    from {
+      opacity: 0.4;
+    }
+  }
+
   .cell[aria-disabled='true'] {
     opacity: 0.45;
     text-decoration: line-through;

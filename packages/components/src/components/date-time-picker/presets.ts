@@ -11,6 +11,10 @@ export interface WarDateTimePickerPreset {
   expression?: string;
   /** Computes the range from the reference day, each time it is asked. */
   resolve?: (today: string) => { start: string; end: string };
+  /** Hides the preset; `when` is evaluated each time against today. */
+  hidden?: boolean;
+  disabled?: boolean;
+  when?: (today: string) => boolean;
   /** Single key that applies the preset while the preset list has focus. */
   key?: string;
 }
