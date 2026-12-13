@@ -137,7 +137,59 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public JsonElement? ShowNowButton { get; set; }
     [Parameter] public string? NowLabel { get; set; }
     [Parameter] public string? NowRounding { get; set; }
-    [Parameter] public string? TimeView { get; set; }
+    [Parameter] public JsonElement? TimeView { get; set; }
+    [Parameter] public JsonElement? DisabledHours { get; set; }
+    [Parameter] public JsonElement? DisabledMinutes { get; set; }
+    [Parameter] public JsonElement? DisabledSeconds { get; set; }
+    [Parameter] public string? ConstraintPreset { get; set; }
+    [Parameter] public JsonElement? PresetOverrides { get; set; }
+    [Parameter] public JsonElement? AllowOvernight { get; set; }
+    [Parameter] public string? OvernightListOrder { get; set; }
+    [Parameter] public JsonElement? TimeValidators { get; set; }
+    [Parameter] public JsonElement? StopOnFirstError { get; set; }
+    [Parameter] public JsonElement? AsyncTimeValidator { get; set; }
+    [Parameter] public double? AsyncDebounce { get; set; }
+    [Parameter] public string? AsyncFailure { get; set; }
+    [Parameter] public string? SubmitWhilePending { get; set; }
+    [Parameter] public JsonElement? LinkedTo { get; set; }
+    [Parameter] public JsonElement? MinDuration { get; set; }
+    [Parameter] public JsonElement? MaxDuration { get; set; }
+    [Parameter] public JsonElement? AutoAdjustEnd { get; set; }
+    [Parameter] public JsonElement? RelativeRefreshInterval { get; set; }
+    [Parameter] public string? DisabledOptionMode { get; set; }
+    [Parameter] public string? EmptyListMessage { get; set; }
+    [Parameter] public JsonElement? TimeSelections { get; set; }
+    [Parameter] public JsonElement? TimeMultiple { get; set; }
+    [Parameter] public JsonElement? SlotRange { get; set; }
+    [Parameter] public JsonElement? Formatter { get; set; }
+    [Parameter] public JsonElement? Parser { get; set; }
+    [Parameter] public JsonElement? TimeViews { get; set; }
+    [Parameter] public bool? ShowViewToggle { get; set; }
+    [Parameter] public bool? TimeViewControlled { get; set; }
+    [Parameter] public JsonElement? RenderSlot { get; set; }
+    [Parameter] public JsonElement? SlotClassName { get; set; }
+    [Parameter] public JsonElement? GetOptionLabel { get; set; }
+    [Parameter] public JsonElement? SlotMeta { get; set; }
+    [Parameter] public double? TypeaheadTimeout { get; set; }
+    [Parameter] public double? PageSize { get; set; }
+    [Parameter] public bool? WrapNavigation { get; set; }
+    [Parameter] public bool? ClockAutoAdvance { get; set; }
+    [Parameter] public bool? ClockInnerRing { get; set; }
+    [Parameter] public bool? ClockDrag { get; set; }
+    [Parameter] public string? DragSnap { get; set; }
+    [Parameter] public double? StepperRepeatDelay { get; set; }
+    [Parameter] public double? StepperRepeatRate { get; set; }
+    [Parameter] public bool? StepperWrap { get; set; }
+    [Parameter] public bool? StepperCarry { get; set; }
+    [Parameter] public string? NowTimeZone { get; set; }
+    [Parameter] public string? Separator { get; set; }
+    [Parameter] public JsonElement? ParseSeparators { get; set; }
+    [Parameter] public JsonElement? MeridiemLabels { get; set; }
+    [Parameter] public JsonElement? MeridiemParseAliases { get; set; }
+    [Parameter] public string? MeridiemPosition { get; set; }
+    [Parameter] public string? EditFormat { get; set; }
+    [Parameter] public JsonElement? ParseAnyDigits { get; set; }
+    [Parameter] public string? NowFallback { get; set; }
     [Parameter] public double? ListInterval { get; set; }
     [Parameter] public string? ListStart { get; set; }
     [Parameter] public string? ListEnd { get; set; }
@@ -282,11 +334,8 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public string? RangeTimeLayout { get; set; }
     [Parameter] public JsonElement? AllDay { get; set; }
     [Parameter] public JsonElement? ShowAllDayToggle { get; set; }
-    [Parameter] public JsonElement? AllowOvernight { get; set; }
     [Parameter] public string? RangeMinTime { get; set; }
     [Parameter] public string? RangeMaxTime { get; set; }
-    [Parameter] public JsonElement? MinDuration { get; set; }
-    [Parameter] public JsonElement? MaxDuration { get; set; }
     [Parameter] public JsonElement? ShowDuration { get; set; }
     [Parameter] public JsonElement? RangeTimeOnly { get; set; }
     [Parameter] public JsonElement? ShowTimeZoneLabel { get; set; }
@@ -604,7 +653,31 @@ public partial class WarDateTimePicker : IAsyncDisposable
         ["millisecond-step"] = MillisecondStep,
         ["now-label"] = NowLabel,
         ["now-rounding"] = NowRounding,
-        ["time-view"] = TimeView,
+        ["constraint-preset"] = ConstraintPreset,
+        ["overnight-list-order"] = OvernightListOrder,
+        ["async-debounce"] = AsyncDebounce,
+        ["async-failure"] = AsyncFailure,
+        ["submit-while-pending"] = SubmitWhilePending,
+        ["disabled-option-mode"] = DisabledOptionMode,
+        ["empty-list-message"] = EmptyListMessage,
+        ["show-view-toggle"] = ShowViewToggle,
+        ["time-view-controlled"] = TimeViewControlled,
+        ["typeahead-timeout"] = TypeaheadTimeout,
+        ["page-size"] = PageSize,
+        ["wrap-navigation"] = WrapNavigation,
+        ["clock-auto-advance"] = ClockAutoAdvance,
+        ["clock-inner-ring"] = ClockInnerRing,
+        ["clock-drag"] = ClockDrag,
+        ["drag-snap"] = DragSnap,
+        ["stepper-repeat-delay"] = StepperRepeatDelay,
+        ["stepper-repeat-rate"] = StepperRepeatRate,
+        ["stepper-wrap"] = StepperWrap,
+        ["stepper-carry"] = StepperCarry,
+        ["now-time-zone"] = NowTimeZone,
+        ["separator"] = Separator,
+        ["meridiem-position"] = MeridiemPosition,
+        ["edit-format"] = EditFormat,
+        ["now-fallback"] = NowFallback,
         ["list-interval"] = ListInterval,
         ["list-start"] = ListStart,
         ["list-end"] = ListEnd,
@@ -877,6 +950,58 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["nowLabel"] = NowLabel,
             ["nowRounding"] = NowRounding,
             ["timeView"] = TimeView,
+            ["disabledHours"] = DisabledHours,
+            ["disabledMinutes"] = DisabledMinutes,
+            ["disabledSeconds"] = DisabledSeconds,
+            ["constraintPreset"] = ConstraintPreset,
+            ["presetOverrides"] = PresetOverrides,
+            ["allowOvernight"] = AllowOvernight,
+            ["overnightListOrder"] = OvernightListOrder,
+            ["timeValidators"] = TimeValidators,
+            ["stopOnFirstError"] = StopOnFirstError,
+            ["asyncTimeValidator"] = AsyncTimeValidator,
+            ["asyncDebounce"] = AsyncDebounce,
+            ["asyncFailure"] = AsyncFailure,
+            ["submitWhilePending"] = SubmitWhilePending,
+            ["linkedTo"] = LinkedTo,
+            ["minDuration"] = MinDuration,
+            ["maxDuration"] = MaxDuration,
+            ["autoAdjustEnd"] = AutoAdjustEnd,
+            ["relativeRefreshInterval"] = RelativeRefreshInterval,
+            ["disabledOptionMode"] = DisabledOptionMode,
+            ["emptyListMessage"] = EmptyListMessage,
+            ["timeSelections"] = TimeSelections,
+            ["timeMultiple"] = TimeMultiple,
+            ["slotRange"] = SlotRange,
+            ["formatter"] = Formatter,
+            ["parser"] = Parser,
+            ["timeViews"] = TimeViews,
+            ["showViewToggle"] = ShowViewToggle,
+            ["timeViewControlled"] = TimeViewControlled,
+            ["renderSlot"] = RenderSlot,
+            ["slotClassName"] = SlotClassName,
+            ["getOptionLabel"] = GetOptionLabel,
+            ["slotMeta"] = SlotMeta,
+            ["typeaheadTimeout"] = TypeaheadTimeout,
+            ["pageSize"] = PageSize,
+            ["wrapNavigation"] = WrapNavigation,
+            ["clockAutoAdvance"] = ClockAutoAdvance,
+            ["clockInnerRing"] = ClockInnerRing,
+            ["clockDrag"] = ClockDrag,
+            ["dragSnap"] = DragSnap,
+            ["stepperRepeatDelay"] = StepperRepeatDelay,
+            ["stepperRepeatRate"] = StepperRepeatRate,
+            ["stepperWrap"] = StepperWrap,
+            ["stepperCarry"] = StepperCarry,
+            ["nowTimeZone"] = NowTimeZone,
+            ["separator"] = Separator,
+            ["parseSeparators"] = ParseSeparators,
+            ["meridiemLabels"] = MeridiemLabels,
+            ["meridiemParseAliases"] = MeridiemParseAliases,
+            ["meridiemPosition"] = MeridiemPosition,
+            ["editFormat"] = EditFormat,
+            ["parseAnyDigits"] = ParseAnyDigits,
+            ["nowFallback"] = NowFallback,
             ["listInterval"] = ListInterval,
             ["listStart"] = ListStart,
             ["listEnd"] = ListEnd,
@@ -1021,11 +1146,8 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["rangeTimeLayout"] = RangeTimeLayout,
             ["allDay"] = AllDay,
             ["showAllDayToggle"] = ShowAllDayToggle,
-            ["allowOvernight"] = AllowOvernight,
             ["rangeMinTime"] = RangeMinTime,
             ["rangeMaxTime"] = RangeMaxTime,
-            ["minDuration"] = MinDuration,
-            ["maxDuration"] = MaxDuration,
             ["showDuration"] = ShowDuration,
             ["rangeTimeOnly"] = RangeTimeOnly,
             ["showTimeZoneLabel"] = ShowTimeZoneLabel,

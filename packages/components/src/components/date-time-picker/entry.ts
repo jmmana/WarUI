@@ -120,3 +120,25 @@ export function valueFormatHooks(
     },
   };
 }
+
+/** Value hooks for time mode: the value is text in `valueFormat`, always ASCII and locale-free. */
+export function timeValueFormatHooks(
+  pattern: string,
+): Pick<DateTimeConfig, 'parseValue' | 'serializeValue'> {
+  const pad = (n: number, w = 2): string => String(n).padStart(w, '0');
+  return {
+    parseValue(raw) {
+      if (typeof raw !== 'string') return raw;
+      const p = parseTokens(raw, pattern, { locale: 'en' });
+      if (p?.hour === undefined) return raw;
+      return `${pad(p.hour)}:${pad(p.minute ?? 0)}:${pad(p.second ?? 0)}.${pad(p.millisecond ?? 0, 3)}`;
+    },
+    serializeValue(value) {
+      if (typeof value !== 'string') return value;
+      const ms = Date.parse(`1970-01-01T${value}Z`);
+      return Number.isNaN(ms)
+        ? value
+        : formatTokens(ms, pattern, { locale: 'en' });
+    },
+  };
+}
