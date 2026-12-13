@@ -343,6 +343,7 @@ import './i18nindex.js';
 import './i18ndir.js';
 import './themetokens.js';
 import './theme.js';
+import './themehc.js';
 export type { WarDataViewEditCommit, WarDataViewEditing } from './edit.js';
 export type {
   WarDataViewFieldRules,
@@ -378,3 +379,4 @@ export type { LocaleCoverage } from './i18npseudo.js';
 export { TOKEN_CATALOG, tokenReference, tokenSnippet } from './themetokens.js';
 export type { WarDataViewTheme, WarDataViewTokenDef } from './themetokens.js';
 export type { WarDataViewResolvedTheme } from './theme.js';
+export { contrastRatio } from './themehc.js';

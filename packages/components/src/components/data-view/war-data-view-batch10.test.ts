@@ -78,3 +78,24 @@ describe('WarDataView DATA-A11 themes', () => {
     expect(element.hasAttribute('data-war-theme')).toBe(false);
   });
 });
+
+describe('WarDataView DATA-A11 high contrast', () => {
+  it('DATA-A11-F03 injects non-colour cues and computes AAA contrast', async () => {
+    const { contrastRatio } = await import('./themehc.js');
+    expect(contrastRatio('#ffffff', '#000000')).toBeGreaterThanOrEqual(7);
+    const element = await make({ theme: { mode: 'high-contrast' } });
+    const css =
+      element.shadowRoot?.querySelector('style[data-war-hc]')?.textContent ??
+      '';
+    expect(css).toContain("aria-selected='true']::before");
+    expect(css).toContain('border-style:dashed');
+    element.theme = { mode: 'light', forcedColors: true };
+    element.requestUpdate();
+    await element.updateComplete;
+    expect(element.getAttribute('data-war-forced')).toBe('emulated');
+    element.theme = { mode: 'light' };
+    element.requestUpdate();
+    await element.updateComplete;
+    expect(element.hasAttribute('data-war-forced')).toBe(false);
+  });
+});

@@ -1,4 +1,4 @@
-import { registerDataViewFeatures } from './features.js';
+import { dataViewFeatures, registerDataViewFeatures } from './features.js';
 import type { WarDataViewTheme } from './themetokens.js';
 
 export type WarDataViewResolvedTheme = 'light' | 'dark' | 'high-contrast';
@@ -43,14 +43,20 @@ export function resolveTheme(host: ThemeHost): WarDataViewResolvedTheme {
 }
 
 export function syncTheme(host: ThemeHost): void {
-  const mode = host.theme?.mode;
+  const mode =
+    host.theme?.mode ?? (host.theme?.forcedColors ? 'light' : undefined);
   const root = host.shadowRoot;
-  if (!mode) {
+  if (!mode && !host.theme?.forcedColors) {
     host.removeAttribute('data-war-theme');
     host.style.removeProperty('color-scheme');
     return;
   }
   const resolved = resolveTheme(host);
+  if (host.theme?.forcedColors)
+    host.setAttribute('data-war-forced', 'emulated');
+  else if (host.getAttribute('data-war-forced') === 'emulated')
+    host.removeAttribute('data-war-forced');
+  dataViewFeatures.syncHighContrast?.(host);
   if (host.getAttribute('data-war-theme') !== resolved)
     host.setAttribute('data-war-theme', resolved);
   if (root && !root.querySelector('style[data-war-theme-sheet]')) {

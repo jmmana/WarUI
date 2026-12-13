@@ -21,6 +21,8 @@ export interface WarDataViewTheme {
   /** Theme selection: see the theme module. */
   mode?: 'light' | 'dark' | 'auto' | 'high-contrast';
   /** Simulated OS preference for demos and tests; wins in auto mode. */
+  /** Emulates forced-colors: active for demos and tests. */
+  forcedColors?: boolean;
   osScheme?: 'light' | 'dark';
 }
 
