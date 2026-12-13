@@ -9,7 +9,7 @@ export function applyGridFilterWithExceptions<T>(
     isPinned?: (row: T) => boolean;
   } = {},
 ): { row: T; exception: boolean }[] {
-  return rows.flatMap((row) => {
+  return rows.flatMap((row): { row: T; exception: boolean }[] => {
     if (passes(row)) return [{ row, exception: false }];
     const keep = isGridFilterException(row, options);
     return keep ? [{ row, exception: true }] : [];
