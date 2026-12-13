@@ -524,3 +524,20 @@ export function migrateCollapse(scenario: WarAccordionMigrationScenario): WarAcc
   ];
   return { legacy: legacy.join('\n'), warui: warui.join('\n'), mapping, diff: [...legacy.map((l) => `- ${l}`), ...warui.map((l) => `+ ${l}`)] };
 }
+
+export type WarAccordionLibraryPattern = 'headless' | 'material';
+/** Prop mapping from compound-component libraries; controlled mode swaps the value rows. */
+export function accordionLibraryMapping(source: WarAccordionLibraryPattern, controlled: boolean): WarAccordionMappingRow[] {
+  const shared: WarAccordionMappingRow[] = [
+    { from: source === 'headless' ? '<Accordion.Item value>' : '<Accordion>', to: '<WarAccordionItem value>' },
+    { from: source === 'headless' ? '<Accordion.Header>/<Accordion.Trigger>' : '<AccordionSummary>', to: 'WarAccordionItem header (trigger and heading are built in)' },
+    { from: source === 'headless' ? '<Accordion.Content>' : '<AccordionDetails>', to: 'panel slot / content' },
+    { from: source === 'headless' ? 'type="multiple"' : 'multiple expanded panels', to: 'multiple' },
+    { from: source === 'headless' ? 'collapsible' : '(always collapsible)', to: 'collapsible' },
+    { from: 'disabled', to: 'disabled' },
+  ];
+  const value: WarAccordionMappingRow[] = controlled
+    ? [{ from: source === 'headless' ? 'value / onValueChange' : 'expanded / onChange', to: 'value + war-value-change', note: 'update value from the handler' }]
+    : [{ from: source === 'headless' ? 'defaultValue' : 'defaultExpanded', to: 'defaultValue' }];
+  return [...shared, ...value];
+}

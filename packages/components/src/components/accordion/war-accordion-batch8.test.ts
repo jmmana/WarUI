@@ -603,3 +603,17 @@ it('ACCO-A13-F16 the migrated markup behaves like the legacy scenario for single
     host.remove();
   }
 });
+
+it('ACCO-A13-F17 library mapping covers every compound part and swaps value rows by controlled mode', async () => {
+  const d = await import('./accordion-docs-tools.js');
+  for (const source of ['headless', 'material'] as const) {
+    const rows = d.accordionLibraryMapping(source, false);
+    expect(rows.map((r) => r.to)).toEqual(expect.arrayContaining(['multiple', 'collapsible', 'disabled', 'defaultValue']));
+    expect(rows.every((r) => r.from && r.to)).toBe(true);
+    const controlled = d.accordionLibraryMapping(source, true);
+    expect(controlled.some((r) => r.to.includes('war-value-change'))).toBe(true);
+    expect(controlled.some((r) => r.to === 'defaultValue')).toBe(false);
+  }
+  expect(d.accordionLibraryMapping('headless', true)[0]!.from).toContain('Accordion.Item');
+  expect(d.accordionLibraryMapping('material', true)[0]!.from).toBe('<Accordion>');
+});
