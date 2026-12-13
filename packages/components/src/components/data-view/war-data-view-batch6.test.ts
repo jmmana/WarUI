@@ -205,4 +205,56 @@ describe('WarDataView DATA-A08 editing', () => {
     await replace.updateComplete;
     expect(replace.hasAttribute('data-editor-replace')).toBe(false);
   });
+
+  it('DATA-A08-F05 blocks invalid commits, links messages and supersedes async runs', async () => {
+    let calls = 0;
+    const element = await make({
+      validators: {
+        name: { required: 'Name needed', minLength: 3 },
+        price: { min: 1, max: 50 },
+      },
+      validateItem: (item: any) =>
+        item.name === 'bad' ? { name: 'Reserved' } : undefined,
+    });
+    element.beginEdit(1, 'name');
+    await element.updateComplete;
+    await type(element, '');
+    expect(element.commitEdit()).toEqual({
+      ok: false,
+      errors: [{ field: 'name', message: 'Name needed' }],
+    });
+    await element.updateComplete;
+    const field = input(element)!;
+    expect(field.getAttribute('aria-invalid')).toBe('true');
+    const message = element.shadowRoot!.querySelector(
+      `#${field.getAttribute('aria-describedby')}`,
+    )!;
+    expect(message.textContent).toBe('Name needed');
+    await type(element, 'bad');
+    expect(element.commitEdit().errors[0]!.message).toBe('Reserved');
+    await type(element, 'Okay');
+    expect(element.commitEdit().ok).toBe(true);
+    element.beginEdit(2, 'price');
+    await element.updateComplete;
+    await type(element, '99');
+    expect((await element.validate())![0]!.message).toBe('Must be at most 50');
+    const slow = await make({
+      validators: {
+        name: {
+          validate: (_v: unknown) =>
+            new Promise<string | undefined>((resolve) =>
+              setTimeout(
+                () => resolve(++calls === 1 ? 'old' : undefined),
+                calls === 0 ? 20 : 0,
+              ),
+            ),
+        },
+      },
+    });
+    slow.beginEdit(1, 'name');
+    const first = slow.validate();
+    const second = slow.validate();
+    expect(await first).toBeNull();
+    expect(await second).toEqual([]);
+  });
 });

@@ -305,4 +305,9 @@ export type {
 } from './selection.js';
 import './edit.js';
 import './editform.js';
+import './editvalidate.js';
 export type { WarDataViewEditCommit, WarDataViewEditing } from './edit.js';
+export type {
+  WarDataViewFieldRules,
+  WarDataViewValidationError,
+} from './editvalidate.js';

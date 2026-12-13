@@ -1,5 +1,5 @@
 import { html, nothing, type TemplateResult } from 'lit';
-import { registerDataViewFeatures } from './features.js';
+import { dataViewFeatures, registerDataViewFeatures } from './features.js';
 
 type Key = string | number;
 type Item = Record<string, unknown>;
@@ -47,6 +47,7 @@ interface Session {
   original: unknown;
   value: unknown;
   initial?: string;
+  errors: { field: string; message: string }[];
 }
 const sessions = new WeakMap<object, Session>();
 export const editSessionOf = (host: object): Readonly<Session> | undefined =>
@@ -105,6 +106,7 @@ export function beginEdit(
     original: item[target],
     value: initial ?? item[target],
     initial,
+    errors: [],
   });
   host.requestUpdate();
   void host.updateComplete.then(() => {
@@ -123,11 +125,46 @@ const coerce = (host: EditHost, field: string, value: unknown): unknown =>
     ? Number(value)
     : value;
 
+/** Runs every rule, async included, on the open editor; null when superseded. */
+export async function validateEdit(
+  host: EditHost,
+): Promise<{ field: string; message: string }[] | null> {
+  const session = sessions.get(host);
+  const item = host.getItemByKey?.(session?.key as Key) as Item | undefined;
+  if (!session || !item) return [];
+  const probe = {
+    ...item,
+    [session.field]: coerce(host, session.field, session.value),
+  };
+  const errors = await dataViewFeatures.validateAll?.(host as never, probe, [
+    session.field,
+  ]);
+  if (errors) {
+    session.errors = errors;
+    host.requestUpdate();
+  }
+  return errors ?? null;
+}
+
 /** Writes the editor value to the item and closes the editor. */
 export function commitEdit(host: EditHost): boolean {
   const session = sessions.get(host);
   if (!session) return false;
   const item = host.getItemByKey?.(session.key) as Item | undefined;
+  if (item) {
+    const probe = {
+      ...item,
+      [session.field]: coerce(host, session.field, session.value),
+    };
+    session.errors =
+      dataViewFeatures.validateValues?.(host as never, probe, [
+        session.field,
+      ]) ?? [];
+    if (session.errors.length) {
+      host.requestUpdate();
+      return false;
+    }
+  }
   sessions.delete(host);
   host.requestUpdate();
   if (!item) return true;
@@ -198,15 +235,30 @@ export function renderEditor(
   const label = options.fieldLabels?.[session.field] ?? session.field;
   const help = options.fieldHelp?.[session.field];
   const helpId = `war-edit-help-${String(key)}`;
+  const errorId = `war-edit-error-${String(key)}`;
   return html`<div role="gridcell" part="editor">
     <input
       part="editor-input"
       type=${options.editorType?.[session.field] === 'number' ? 'number' : 'text'}
       aria-label=${label}
-      aria-describedby=${help ? helpId : ''}
+      aria-invalid=${session.errors.length ? 'true' : 'false'}
+      aria-describedby=${session.errors.length ? errorId : help ? helpId : ''}
       .value=${String(session.value ?? '')}
       @input=${(event: Event) => {
         session.value = (event.target as HTMLInputElement).value;
+        if (options.validateOn === 'input') {
+          const item = host.getItemByKey?.(key) as Item;
+          session.errors =
+            dataViewFeatures.validateValues?.(
+              host as never,
+              {
+                ...item,
+                [session.field]: coerce(host, session.field, session.value),
+              },
+              [session.field],
+            ) ?? [];
+          host.requestUpdate();
+        }
       }}
       @click=${(event: Event) => event.stopPropagation()}
       @dblclick=${(event: Event) => event.stopPropagation()}
@@ -235,7 +287,13 @@ export function renderEditor(
       @blur=${() => {
         if (sessions.get(host) === session) commitEdit(host);
       }}
-    />${help ? html`<span id=${helpId} part="editor-help">${help}</span>` : nothing}
+    />${
+      session.errors.length
+        ? html`<span id=${errorId} role="alert" part="editor-error"
+            >${session.errors[0]!.message}</span
+          >`
+        : nothing
+    }${help ? html`<span id=${helpId} part="editor-help">${help}</span>` : nothing}
   </div>`;
 }
 
@@ -302,6 +360,8 @@ export function editKeydown(
 
 registerDataViewFeatures({
   beginEdit: beginEdit as never,
+  validateEdit: validateEdit as never,
+  editErrors: ((host: EditHost) => sessions.get(host)?.errors ?? []) as never,
   commitEdit: commitEdit as never,
   cancelEdit: cancelEdit as never,
   renderEditor: renderEditor as never,

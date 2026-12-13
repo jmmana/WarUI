@@ -170,6 +170,7 @@ import type {
   beginEdit,
   cancelEdit,
   commitEdit,
+  validateEdit,
   editClick,
   editDblClick,
   editKeydown,
@@ -182,6 +183,7 @@ import type {
   renderEditorForm,
   saveEditorForm,
 } from './editform.js';
+import type { validateAll, validateValues } from './editvalidate.js';
 import type { applyTransaction } from './perfharness.js';
 import type {
   focusIndex,
@@ -339,12 +341,16 @@ export interface WarDataViewFeatureSet {
   syncCursor?: typeof syncCursor;
   applySelection?: typeof applySelection;
   syncSelection?: typeof syncSelection;
+  validateAll?: typeof validateAll;
+  validateValues?: typeof validateValues;
   closeEditorForm?: typeof closeEditorForm;
   openEditorForm?: typeof openEditorForm;
   renderEditorForm?: typeof renderEditorForm;
   saveEditorForm?: typeof saveEditorForm;
   beginEdit?: typeof beginEdit;
   cancelEdit?: typeof cancelEdit;
+  validateEdit?: typeof validateEdit;
+  editErrors?: (host: object) => { field: string; message: string }[];
   commitEdit?: typeof commitEdit;
   editClick?: typeof editClick;
   editDblClick?: typeof editDblClick;

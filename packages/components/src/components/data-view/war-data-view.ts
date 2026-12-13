@@ -5292,8 +5292,12 @@ export class WarDataView extends WarElement {
   beginEdit(key: WarDataViewKey, field?: string): boolean {
     return F.beginEdit?.(this as never, key, field) ?? false;
   }
-  commitEdit(): boolean {
-    return F.commitEdit?.(this as never) ?? false;
+  commitEdit(): { ok: boolean; errors: { field: string; message: string }[] } {
+    const ok = F.commitEdit?.(this as never) ?? false;
+    return { ok, errors: ok ? [] : (F.editErrors?.(this as never) ?? []) };
+  }
+  validate(): Promise<{ field: string; message: string }[] | null> {
+    return F.validateEdit?.(this as never) ?? Promise.resolve([]);
   }
   cancelEdit(): boolean {
     return F.cancelEdit?.(this as never) ?? false;

@@ -42,6 +42,7 @@ interface Form {
   draft: Item;
   original: Item;
   scroll: number;
+  errors: { field: string; message: string }[];
 }
 const forms = new WeakMap<object, Form>();
 export const formOf = (host: object): Readonly<Form> | undefined =>
@@ -102,6 +103,7 @@ export function openEditorForm(host: FormHost, key: Key): boolean {
     draft: { ...item },
     original: { ...item },
     scroll: host.scrollTop,
+    errors: [],
   });
   host.toggleAttribute('data-editor-replace', options.editMode === 'replace');
   host.requestUpdate();
@@ -131,6 +133,16 @@ export function closeEditorForm(
 export function saveEditorForm(host: FormHost): boolean {
   const form = forms.get(host);
   if (!form) return false;
+  form.errors =
+    dataViewFeatures.validateValues?.(
+      host as never,
+      form.draft,
+      fieldsOf(host).map((entry) => entry.field),
+    ) ?? [];
+  if (form.errors.length) {
+    host.requestUpdate();
+    return false;
+  }
   const changes: Record<string, { oldValue: unknown; newValue: unknown }> = {};
   for (const { field, readOnly } of fieldsOf(host))
     if (!readOnly && !Object.is(form.draft[field], form.original[field]))
@@ -175,6 +187,7 @@ export function renderEditorForm(
     ? options.editorTemplate(context)
     : html`${fieldsOf(host).map((entry, index) => {
           const id = `war-form-${String(index)}`;
+          const error = form.errors.find((e) => e.field === entry.field);
           return html`<label for=${id} part="edit-label"
               >${entry.label ?? entry.field}</label
             ><input
@@ -182,6 +195,8 @@ export function renderEditorForm(
               data-group=${entry.group ?? ''}
               type=${entry.type ?? 'text'}
               ?readonly=${entry.readOnly}
+              aria-invalid=${error ? 'true' : 'false'}
+              aria-describedby=${error ? `${id}-error` : ''}
               .value=${String(form.draft[entry.field] ?? '')}
               @input=${(event: Event) => {
                 const raw = (event.target as HTMLInputElement).value;
