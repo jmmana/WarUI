@@ -301,4 +301,32 @@ describe('WarMonthYearPicker A05 — Navigation Controls', () => {
     expect(el.shadowRoot?.querySelector<HTMLSelectElement>('.myp-year-select')?.value).toBe('1999');
     warnSpy.mockRestore();
   });
+
+  it('MONT-A05-F10 Year dropdown range and ordering', async () => {
+    const el = await makeNav({
+      viewYear: 2025,
+      headerMode: 'selects',
+      headerZoom: false,
+      today: new Date(2025, 0, 1),
+      yearSelectRange: { start: -10, end: 0, relative: true },
+      yearSelectOrder: 'desc',
+      minDate: '2020-01',
+      maxDate: '2024-12',
+    });
+    const opts = Array.from(
+      el.shadowRoot?.querySelectorAll<HTMLOptionElement>('.myp-year-select option') ?? [],
+    ).map((o) => o.value);
+    // Relative -10..0 around 2025 is 2015..2025; clipped to 2020..2024 in desc order
+    expect(opts).toEqual(['2024', '2023', '2022', '2021', '2020']);
+
+    // Empty intersection shows a single disabled option and logs a warning
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    el.yearSelectRange = { start: 1990, end: 1995 };
+    await el.updateComplete;
+    const emptySelect = el.shadowRoot?.querySelector<HTMLSelectElement>('.myp-year-select');
+    expect(emptySelect?.disabled).toBe(true);
+    expect(emptySelect?.options.length).toBe(1);
+    expect(warnSpy).toHaveBeenCalled();
+    warnSpy.mockRestore();
+  });
 });
