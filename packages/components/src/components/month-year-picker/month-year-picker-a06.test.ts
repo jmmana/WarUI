@@ -276,4 +276,22 @@ describe('WarMonthYearPicker A06 — Constraints and Disabled Values', () => {
       pickerCells(el).find((c) => c.dataset.key === '2023')?.getAttribute('aria-disabled'),
     ).toBe('false');
   });
+
+  it('MONT-A06-F10 Blackout list of specific periods', async () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const el = await makeConstrained({
+      inline: true,
+      viewYear: 2025,
+      blackoutPeriods: ['2025-08', { year: 2025, month: 12 }, 'invalid-entry'],
+    });
+    expect(warnSpy).toHaveBeenCalled();
+    const aug = pickerCells(el)[7];
+    const dec = pickerCells(el)[11];
+    expect(aug?.getAttribute('aria-disabled')).toBe('true');
+    expect(aug?.dataset.state).toBe('blackout');
+    expect(dec?.dataset.state).toBe('blackout');
+    // Non-color cue (⊘) rendered inside blackout cell
+    expect(aug?.querySelector('.myp-cell-state-cue')?.textContent).toBe('⊘');
+    warnSpy.mockRestore();
+  });
 });
