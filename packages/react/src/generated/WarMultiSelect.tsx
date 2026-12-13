@@ -165,6 +165,19 @@ type NativeElement = HTMLElement & {
     Readonly<Record<string, Readonly<Record<string, string>>>> | undefined;
   unstyled?: boolean;
   size?: 'sm' | 'md' | 'lg';
+  filterDuringComposition?: boolean;
+  announcePoliteness?: 'polite' | 'assertive';
+  messages?: Readonly<Record<string, string>> | undefined;
+  bidiIsolation?: boolean;
+  tagMaxWidth?: number;
+  truncate?: 'end' | 'middle' | 'none';
+  inputDir?: 'auto' | 'inherit';
+  searchDebounce?: number;
+  searchMinLength?: number;
+  scrollEndThreshold?: number;
+  unifiedEvents?: boolean;
+  maxReentrantDepth?: number;
+  beforeChangeTimeout?: number;
   beforePointerSelect?:
     ((ctx: MultiSelectPointerContext) => boolean | void) | undefined;
   pinnedValues?: readonly unknown[];
@@ -407,6 +420,19 @@ export interface WarMultiSelectProps extends Omit<
   | 'slotStyles'
   | 'unstyled'
   | 'size'
+  | 'filterDuringComposition'
+  | 'announcePoliteness'
+  | 'messages'
+  | 'bidiIsolation'
+  | 'tagMaxWidth'
+  | 'truncate'
+  | 'inputDir'
+  | 'searchDebounce'
+  | 'searchMinLength'
+  | 'scrollEndThreshold'
+  | 'unifiedEvents'
+  | 'maxReentrantDepth'
+  | 'beforeChangeTimeout'
   | 'beforePointerSelect'
   | 'pinnedValues'
   | 'canReorder'
@@ -652,6 +678,19 @@ export interface WarMultiSelectProps extends Omit<
     Readonly<Record<string, Readonly<Record<string, string>>>> | undefined;
   unstyled?: boolean;
   size?: 'sm' | 'md' | 'lg';
+  filterDuringComposition?: boolean;
+  announcePoliteness?: 'polite' | 'assertive';
+  messages?: Readonly<Record<string, string>> | undefined;
+  bidiIsolation?: boolean;
+  tagMaxWidth?: number;
+  truncate?: 'end' | 'middle' | 'none';
+  inputDir?: 'auto' | 'inherit';
+  searchDebounce?: number;
+  searchMinLength?: number;
+  scrollEndThreshold?: number;
+  unifiedEvents?: boolean;
+  maxReentrantDepth?: number;
+  beforeChangeTimeout?: number;
   beforePointerSelect?:
     ((ctx: MultiSelectPointerContext) => boolean | void) | undefined;
   pinnedValues?: readonly unknown[];
@@ -922,6 +961,19 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       slotStyles,
       unstyled,
       size,
+      filterDuringComposition,
+      announcePoliteness,
+      messages,
+      bidiIsolation,
+      tagMaxWidth,
+      truncate,
+      inputDir,
+      searchDebounce,
+      searchMinLength,
+      scrollEndThreshold,
+      unifiedEvents,
+      maxReentrantDepth,
+      beforeChangeTimeout,
       beforePointerSelect,
       pinnedValues,
       canReorder,
@@ -1180,6 +1232,24 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       if (slotStyles !== undefined) node.slotStyles = slotStyles;
       if (unstyled !== undefined) node.unstyled = unstyled;
       if (size !== undefined) node.size = size;
+      if (filterDuringComposition !== undefined)
+        node.filterDuringComposition = filterDuringComposition;
+      if (announcePoliteness !== undefined)
+        node.announcePoliteness = announcePoliteness;
+      if (messages !== undefined) node.messages = messages;
+      if (bidiIsolation !== undefined) node.bidiIsolation = bidiIsolation;
+      if (tagMaxWidth !== undefined) node.tagMaxWidth = tagMaxWidth;
+      if (truncate !== undefined) node.truncate = truncate;
+      if (inputDir !== undefined) node.inputDir = inputDir;
+      if (searchDebounce !== undefined) node.searchDebounce = searchDebounce;
+      if (searchMinLength !== undefined) node.searchMinLength = searchMinLength;
+      if (scrollEndThreshold !== undefined)
+        node.scrollEndThreshold = scrollEndThreshold;
+      if (unifiedEvents !== undefined) node.unifiedEvents = unifiedEvents;
+      if (maxReentrantDepth !== undefined)
+        node.maxReentrantDepth = maxReentrantDepth;
+      if (beforeChangeTimeout !== undefined)
+        node.beforeChangeTimeout = beforeChangeTimeout;
       if (beforePointerSelect !== undefined)
         node.beforePointerSelect = beforePointerSelect;
       if (pinnedValues !== undefined) node.pinnedValues = pinnedValues;

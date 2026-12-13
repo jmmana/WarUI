@@ -167,6 +167,19 @@ type NativeElement = HTMLElement & {
     Readonly<Record<string, Readonly<Record<string, string>>>> | undefined;
   unstyled?: boolean;
   size?: 'sm' | 'md' | 'lg';
+  filterDuringComposition?: boolean;
+  announcePoliteness?: 'polite' | 'assertive';
+  messages?: Readonly<Record<string, string>> | undefined;
+  bidiIsolation?: boolean;
+  tagMaxWidth?: number;
+  truncate?: 'end' | 'middle' | 'none';
+  inputDir?: 'auto' | 'inherit';
+  searchDebounce?: number;
+  searchMinLength?: number;
+  scrollEndThreshold?: number;
+  unifiedEvents?: boolean;
+  maxReentrantDepth?: number;
+  beforeChangeTimeout?: number;
   beforePointerSelect?:
     ((ctx: MultiSelectPointerContext) => boolean | void) | undefined;
   pinnedValues?: readonly unknown[];
@@ -462,6 +475,19 @@ export class WarMultiSelect implements ControlValueAccessor {
   >();
   readonly unstyled = input<boolean>();
   readonly size = input<'sm' | 'md' | 'lg'>();
+  readonly filterDuringComposition = input<boolean>();
+  readonly announcePoliteness = input<'polite' | 'assertive'>();
+  readonly messages = input<Readonly<Record<string, string>> | undefined>();
+  readonly bidiIsolation = input<boolean>();
+  readonly tagMaxWidth = input<number>();
+  readonly truncate = input<'end' | 'middle' | 'none'>();
+  readonly inputDir = input<'auto' | 'inherit'>();
+  readonly searchDebounce = input<number>();
+  readonly searchMinLength = input<number>();
+  readonly scrollEndThreshold = input<number>();
+  readonly unifiedEvents = input<boolean>();
+  readonly maxReentrantDepth = input<number>();
+  readonly beforeChangeTimeout = input<number>();
   readonly beforePointerSelect = input<
     ((ctx: MultiSelectPointerContext) => boolean | void) | undefined
   >();
@@ -902,6 +928,38 @@ export class WarMultiSelect implements ControlValueAccessor {
       if (unstyled !== undefined) control.unstyled = unstyled;
       const size = this.size();
       if (size !== undefined) control.size = size;
+      const filterDuringComposition = this.filterDuringComposition();
+      if (filterDuringComposition !== undefined)
+        control.filterDuringComposition = filterDuringComposition;
+      const announcePoliteness = this.announcePoliteness();
+      if (announcePoliteness !== undefined)
+        control.announcePoliteness = announcePoliteness;
+      const messages = this.messages();
+      if (messages !== undefined) control.messages = messages;
+      const bidiIsolation = this.bidiIsolation();
+      if (bidiIsolation !== undefined) control.bidiIsolation = bidiIsolation;
+      const tagMaxWidth = this.tagMaxWidth();
+      if (tagMaxWidth !== undefined) control.tagMaxWidth = tagMaxWidth;
+      const truncate = this.truncate();
+      if (truncate !== undefined) control.truncate = truncate;
+      const inputDir = this.inputDir();
+      if (inputDir !== undefined) control.inputDir = inputDir;
+      const searchDebounce = this.searchDebounce();
+      if (searchDebounce !== undefined) control.searchDebounce = searchDebounce;
+      const searchMinLength = this.searchMinLength();
+      if (searchMinLength !== undefined)
+        control.searchMinLength = searchMinLength;
+      const scrollEndThreshold = this.scrollEndThreshold();
+      if (scrollEndThreshold !== undefined)
+        control.scrollEndThreshold = scrollEndThreshold;
+      const unifiedEvents = this.unifiedEvents();
+      if (unifiedEvents !== undefined) control.unifiedEvents = unifiedEvents;
+      const maxReentrantDepth = this.maxReentrantDepth();
+      if (maxReentrantDepth !== undefined)
+        control.maxReentrantDepth = maxReentrantDepth;
+      const beforeChangeTimeout = this.beforeChangeTimeout();
+      if (beforeChangeTimeout !== undefined)
+        control.beforeChangeTimeout = beforeChangeTimeout;
       const beforePointerSelect = this.beforePointerSelect();
       if (beforePointerSelect !== undefined)
         control.beforePointerSelect = beforePointerSelect;

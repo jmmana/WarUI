@@ -162,6 +162,19 @@ type NativeElement = HTMLElement & {
     Readonly<Record<string, Readonly<Record<string, string>>>> | undefined;
   unstyled?: boolean;
   size?: 'sm' | 'md' | 'lg';
+  filterDuringComposition?: boolean;
+  announcePoliteness?: 'polite' | 'assertive';
+  messages?: Readonly<Record<string, string>> | undefined;
+  bidiIsolation?: boolean;
+  tagMaxWidth?: number;
+  truncate?: 'end' | 'middle' | 'none';
+  inputDir?: 'auto' | 'inherit';
+  searchDebounce?: number;
+  searchMinLength?: number;
+  scrollEndThreshold?: number;
+  unifiedEvents?: boolean;
+  maxReentrantDepth?: number;
+  beforeChangeTimeout?: number;
   beforePointerSelect?:
     ((ctx: MultiSelectPointerContext) => boolean | void) | undefined;
   pinnedValues?: readonly unknown[];
@@ -517,6 +530,25 @@ export const WarMultiSelect = defineComponent({
     },
     unstyled: { type: Boolean, default: undefined },
     size: { type: null as unknown as PropType<'sm' | 'md' | 'lg'> },
+    filterDuringComposition: { type: Boolean, default: undefined },
+    announcePoliteness: {
+      type: null as unknown as PropType<'polite' | 'assertive'>,
+    },
+    messages: {
+      type: null as unknown as PropType<
+        Readonly<Record<string, string>> | undefined
+      >,
+    },
+    bidiIsolation: { type: Boolean, default: undefined },
+    tagMaxWidth: Number,
+    truncate: { type: null as unknown as PropType<'end' | 'middle' | 'none'> },
+    inputDir: { type: null as unknown as PropType<'auto' | 'inherit'> },
+    searchDebounce: Number,
+    searchMinLength: Number,
+    scrollEndThreshold: Number,
+    unifiedEvents: { type: Boolean, default: undefined },
+    maxReentrantDepth: Number,
+    beforeChangeTimeout: Number,
     beforePointerSelect: {
       type: null as unknown as PropType<
         ((ctx: MultiSelectPointerContext) => boolean | void) | undefined
@@ -1010,6 +1042,29 @@ export const WarMultiSelect = defineComponent({
         if (props.slotStyles !== undefined) node.slotStyles = props.slotStyles;
         if (props.unstyled !== undefined) node.unstyled = props.unstyled;
         if (props.size !== undefined) node.size = props.size;
+        if (props.filterDuringComposition !== undefined)
+          node.filterDuringComposition = props.filterDuringComposition;
+        if (props.announcePoliteness !== undefined)
+          node.announcePoliteness = props.announcePoliteness;
+        if (props.messages !== undefined) node.messages = props.messages;
+        if (props.bidiIsolation !== undefined)
+          node.bidiIsolation = props.bidiIsolation;
+        if (props.tagMaxWidth !== undefined)
+          node.tagMaxWidth = props.tagMaxWidth;
+        if (props.truncate !== undefined) node.truncate = props.truncate;
+        if (props.inputDir !== undefined) node.inputDir = props.inputDir;
+        if (props.searchDebounce !== undefined)
+          node.searchDebounce = props.searchDebounce;
+        if (props.searchMinLength !== undefined)
+          node.searchMinLength = props.searchMinLength;
+        if (props.scrollEndThreshold !== undefined)
+          node.scrollEndThreshold = props.scrollEndThreshold;
+        if (props.unifiedEvents !== undefined)
+          node.unifiedEvents = props.unifiedEvents;
+        if (props.maxReentrantDepth !== undefined)
+          node.maxReentrantDepth = props.maxReentrantDepth;
+        if (props.beforeChangeTimeout !== undefined)
+          node.beforeChangeTimeout = props.beforeChangeTimeout;
         if (props.beforePointerSelect !== undefined)
           node.beforePointerSelect = props.beforePointerSelect;
         if (props.pinnedValues !== undefined)

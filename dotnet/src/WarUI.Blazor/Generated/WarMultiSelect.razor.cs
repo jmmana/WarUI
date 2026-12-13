@@ -141,6 +141,19 @@ public partial class WarMultiSelect : IAsyncDisposable
     [Parameter] public JsonElement? SlotStyles { get; set; }
     [Parameter] public bool? Unstyled { get; set; }
     [Parameter] public string? Size { get; set; }
+    [Parameter] public bool? FilterDuringComposition { get; set; }
+    [Parameter] public string? AnnouncePoliteness { get; set; }
+    [Parameter] public JsonElement? Messages { get; set; }
+    [Parameter] public bool? BidiIsolation { get; set; }
+    [Parameter] public double? TagMaxWidth { get; set; }
+    [Parameter] public string? Truncate { get; set; }
+    [Parameter] public string? InputDir { get; set; }
+    [Parameter] public double? SearchDebounce { get; set; }
+    [Parameter] public double? SearchMinLength { get; set; }
+    [Parameter] public double? ScrollEndThreshold { get; set; }
+    [Parameter] public bool? UnifiedEvents { get; set; }
+    [Parameter] public double? MaxReentrantDepth { get; set; }
+    [Parameter] public double? BeforeChangeTimeout { get; set; }
     [Parameter] public JsonElement? BeforePointerSelect { get; set; }
     [Parameter] public JsonElement? PinnedValues { get; set; }
     [Parameter] public JsonElement? CanReorder { get; set; }
@@ -343,6 +356,18 @@ public partial class WarMultiSelect : IAsyncDisposable
         ["suffix-text"] = SuffixText,
         ["unstyled"] = Unstyled,
         ["size"] = Size,
+        ["filter-during-composition"] = FilterDuringComposition,
+        ["announce-politeness"] = AnnouncePoliteness,
+        ["bidi-isolation"] = BidiIsolation,
+        ["tag-max-width"] = TagMaxWidth,
+        ["truncate"] = Truncate,
+        ["input-dir"] = InputDir,
+        ["search-debounce"] = SearchDebounce,
+        ["search-min-length"] = SearchMinLength,
+        ["scroll-end-threshold"] = ScrollEndThreshold,
+        ["unified-events"] = UnifiedEvents,
+        ["max-reentrant-depth"] = MaxReentrantDepth,
+        ["before-change-timeout"] = BeforeChangeTimeout,
         ["tag-menu"] = TagMenu,
         ["touch-targets"] = TouchTargets,
         ["chevron"] = Chevron,
@@ -545,6 +570,19 @@ public partial class WarMultiSelect : IAsyncDisposable
             ["slotStyles"] = SlotStyles,
             ["unstyled"] = Unstyled,
             ["size"] = Size,
+            ["filterDuringComposition"] = FilterDuringComposition,
+            ["announcePoliteness"] = AnnouncePoliteness,
+            ["messages"] = Messages,
+            ["bidiIsolation"] = BidiIsolation,
+            ["tagMaxWidth"] = TagMaxWidth,
+            ["truncate"] = Truncate,
+            ["inputDir"] = InputDir,
+            ["searchDebounce"] = SearchDebounce,
+            ["searchMinLength"] = SearchMinLength,
+            ["scrollEndThreshold"] = ScrollEndThreshold,
+            ["unifiedEvents"] = UnifiedEvents,
+            ["maxReentrantDepth"] = MaxReentrantDepth,
+            ["beforeChangeTimeout"] = BeforeChangeTimeout,
             ["beforePointerSelect"] = BeforePointerSelect,
             ["pinnedValues"] = PinnedValues,
             ["canReorder"] = CanReorder,

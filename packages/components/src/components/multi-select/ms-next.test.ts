@@ -423,3 +423,60 @@ describe('MULT-A17 theming', () => {
     expect(multiSelectMissingTokens({}).length).toBeGreaterThan(5);
   });
 });
+
+describe('MULT-A18/A19 events and text', () => {
+  it('batches edits into one change and can update silently', async () => {
+    const el = await make((e) => {
+      e.options = ['a', 'b', 'c'];
+    });
+    const seen: unknown[] = [];
+    el.addEventListener('war-change', (ev) =>
+      seen.push((ev as CustomEvent).detail),
+    );
+    el.batch(() => {
+      el.selectRange(0, 1);
+    });
+    expect(seen.length).toBe(1);
+    expect((seen[0] as { batched: boolean }).batched).toBe(true);
+    el.setValueSilently(['c']);
+    expect(seen.length).toBe(1);
+    expect(el.value).toEqual(['c']);
+  });
+
+  it('cancels open and confirms changes asynchronously', async () => {
+    const el = await make((e) => {
+      e.options = ['a', 'b'];
+    });
+    el.addEventListener('war-before-open', (ev) => ev.preventDefault());
+    el.show();
+    await el.updateComplete;
+    expect(el.hasAttribute('data-open')).toBe(false);
+    expect(await el.requestChange(['a'], () => Promise.resolve(false))).toBe(
+      false,
+    );
+    expect(el.value).toEqual([]);
+    expect(await el.requestChange(['a'], () => Promise.resolve(true))).toBe(
+      true,
+    );
+    expect(el.value).toEqual(['a']);
+  });
+
+  it('wraps labels in bdi, fills message params and wraps events', async () => {
+    const el = await make((e) => {
+      e.options = ['a'];
+      e.value = ['a'];
+      e.unifiedEvents = true;
+      e.messages = { x: 'Hi {name}' };
+    });
+    expect(
+      el.shadowRoot?.querySelector('[part=chip-label] bdi'),
+    ).not.toBeNull();
+    expect(el.message('x', 'no', { name: 'Ana' })).toBe('Hi Ana');
+    const types: string[] = [];
+    el.addEventListener('war-event', (ev) =>
+      types.push((ev as CustomEvent<{ type: string }>).detail.type),
+    );
+    el.announceText('hello');
+    expect(types).toContain('war-announce');
+  });
+});
