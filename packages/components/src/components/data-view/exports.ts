@@ -344,6 +344,7 @@ import './i18ndir.js';
 import './themetokens.js';
 import './theme.js';
 import './state.js';
+import './exportdata.js';
 import './statepersist.js';
 import './themeprint.js';
 import './themescope.js';
@@ -428,3 +429,11 @@ export type {
   WarDataViewPersistence,
   WarDataViewStateStoreAdapter,
 } from './statepersist.js';
+export { registerExporter, csvField } from './exportdata.js';
+export type {
+  WarDataViewCsvOptions,
+  WarDataViewExportOptions,
+  WarDataViewExportResult,
+  WarDataViewExporter,
+  WarDataViewJsonOptions,
+} from './exportdata.js';

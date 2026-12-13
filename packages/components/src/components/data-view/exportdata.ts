@@ -1,0 +1,292 @@
+/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-return */
+import { dataViewFeatures, registerDataViewFeatures } from './features.js';
+import type {
+  WarDataViewExportContext,
+  WarDataViewRowColumn,
+} from './types.js';
+
+export interface WarDataViewCsvOptions {
+  delimiter?: string;
+  lineEnding?: '\r\n' | '\n';
+  bom?: boolean;
+  quoteAll?: boolean;
+  escapeFormulas?: boolean;
+  fileName?: string;
+}
+export interface WarDataViewJsonOptions {
+  shape?: 'array' | 'grouped';
+  includeMeta?: boolean;
+  space?: number;
+  dateFormat?: 'iso' | 'epoch';
+}
+export interface WarDataViewExportOptions {
+  format?: string;
+  scope?: 'page' | 'view' | 'selection' | 'all';
+  columns?: 'visible' | 'all' | string[];
+  values?: 'formatted' | 'raw';
+  columnMap?: Record<
+    string,
+    {
+      header?: string;
+      value?: (row: any, ctx: WarDataViewExportContext) => unknown;
+    }
+  >;
+  csvOptions?: WarDataViewCsvOptions;
+  jsonOptions?: WarDataViewJsonOptions;
+  fileName?: string;
+  /** Trigger a browser download of the result. */
+  download?: boolean;
+  [extra: string]: unknown;
+}
+export interface WarDataViewExportResult {
+  content: string;
+  mimeType: string;
+  fileName: string;
+  rowCount: number;
+  format: string;
+}
+export interface ExportTable {
+  headers: string[];
+  columns: WarDataViewRowColumn[];
+  rows: unknown[][];
+  items: Record<string, unknown>[];
+  options: WarDataViewExportOptions;
+}
+export type WarDataViewExporter = (table: ExportTable) => {
+  content: string;
+  mimeType: string;
+  extension: string;
+};
+
+type Host = any;
+const exporters = new Map<string, WarDataViewExporter>();
+
+export function registerExporter(
+  name: string,
+  exporter: WarDataViewExporter,
+): void {
+  exporters.set(name, exporter);
+}
+
+/** Spreadsheet-safe CSV cell: formulas are neutralised unless escapeFormulas is false. */
+export function csvField(
+  value: unknown,
+  options: WarDataViewCsvOptions = {},
+): string {
+  const delimiter = options.delimiter ?? ',';
+  let text =
+    value == null
+      ? ''
+      : value instanceof Date
+        ? value.toISOString()
+        : typeof value === 'object'
+          ? JSON.stringify(value)
+          : String(value);
+  if (options.escapeFormulas !== false && /^[=+\-@\t\r]/.test(text))
+    text = `'${text}`;
+  const quote =
+    options.quoteAll ||
+    text.includes('"') ||
+    text.includes(delimiter) ||
+    /[\r\n]/.test(text);
+  return quote ? `"${text.replaceAll('"', '""')}"` : text;
+}
+
+function scopeItems(host: Host, scope: string): Record<string, unknown>[] {
+  if (scope === 'selection')
+    return host.selectedKeys
+      .map((key: string | number) => host.getItemByKey(key))
+      .filter(Boolean);
+  if (scope === 'all' && Array.isArray(host.data)) return [...host.data];
+  return host.visible().map(([, item]: [unknown, any]) => item);
+}
+
+function pickColumns(
+  host: Host,
+  options: WarDataViewExportOptions,
+): WarDataViewRowColumn[] {
+  const format = options.format ?? 'csv';
+  const all: WarDataViewRowColumn[] = host.rowColumns?.length
+    ? host.rowColumns
+    : [];
+  const wanted = options.columns ?? 'visible';
+  const base = Array.isArray(wanted)
+    ? wanted.map((field) => all.find((c) => c.field === field) ?? { field })
+    : wanted === 'all'
+      ? all
+      : ((host.shownColumns?.() as WarDataViewRowColumn[]) ?? all);
+  const fallback: WarDataViewRowColumn[] = base.length
+    ? base
+    : Object.keys(scopeItems(host, 'view')[0] ?? {}).map((field) => ({
+        field,
+      }));
+  return fallback.filter(
+    (column) =>
+      column.exportable !== false &&
+      (!column.exportFormats || column.exportFormats.includes(format)),
+  );
+}
+
+/** Builds the export table: headers, mapped values and the source items. */
+export function buildTable(
+  host: Host,
+  options: WarDataViewExportOptions,
+): ExportTable {
+  const items = scopeItems(host, options.scope ?? 'view');
+  const columns = pickColumns(host, options);
+  const values = options.values ?? 'formatted';
+  const format = options.format ?? 'csv';
+  const headers = columns.map(
+    (column) =>
+      options.columnMap?.[column.field]?.header ??
+      column.exportHeader ??
+      column.header ??
+      column.field,
+  );
+  const rows = items.map((item) =>
+    columns.map((column) => {
+      const context: WarDataViewExportContext = { column, format, values };
+      const mapped = options.columnMap?.[column.field]?.value;
+      if (mapped) return mapped(item, context);
+      if (column.exportValue) return column.exportValue(item, context);
+      if (values === 'formatted' && column.format) {
+        const text = dataViewFeatures.formatValue?.(
+          host,
+          item as never,
+          column,
+        );
+        if (typeof text === 'string') return text;
+      }
+      return item[column.field];
+    }),
+  );
+  return { headers, columns, rows, items, options };
+}
+
+export function getExportRowCount(
+  host: Host,
+  options: WarDataViewExportOptions = {},
+): number {
+  return scopeItems(host, options.scope ?? 'view').length;
+}
+
+function toCsv(table: ExportTable): {
+  content: string;
+  mimeType: string;
+  extension: string;
+} {
+  const csv = table.options.csvOptions ?? {};
+  const eol = csv.lineEnding ?? '\r\n';
+  const delimiter = csv.delimiter ?? ',';
+  const lines = [table.headers, ...table.rows].map((row) =>
+    row.map((cell) => csvField(cell, csv)).join(delimiter),
+  );
+  return {
+    content: `${csv.bom ? '﻿' : ''}${lines.join(eol)}`,
+    mimeType: 'text/csv;charset=utf-8',
+    extension: 'csv',
+  };
+}
+
+function grouped(
+  records: Record<string, unknown>[],
+  by: string,
+): Record<string, Record<string, unknown>[]> {
+  const out: Record<string, Record<string, unknown>[]> = {};
+  for (const record of records) (out[String(record[by])] ??= []).push(record);
+  return out;
+}
+
+function jsonValue(value: unknown, json: WarDataViewJsonOptions): unknown {
+  if (value instanceof Date)
+    return json.dateFormat === 'epoch' ? value.getTime() : value.toISOString();
+  return value;
+}
+
+function toJson(table: ExportTable): {
+  content: string;
+  mimeType: string;
+  extension: string;
+} {
+  const json = table.options.jsonOptions ?? {};
+  const records = table.rows.map((row) =>
+    Object.fromEntries(
+      row.map((cell, index) => [
+        table.columns[index]!.field,
+        jsonValue(cell, json),
+      ]),
+    ),
+  );
+  let body: unknown = records;
+  if (json.shape === 'grouped') {
+    const by = table.options.groupBy as string | undefined;
+    body = by ? grouped(records, by) : { all: records };
+  }
+  if (json.includeMeta)
+    body = {
+      meta: {
+        count: records.length,
+        exportedAt: new Date().toISOString(),
+        columns: table.columns.map((c) => c.field),
+      },
+      data: body,
+    };
+  return {
+    content: JSON.stringify(body, null, json.space),
+    mimeType: 'application/json',
+    extension: 'json',
+  };
+}
+
+export function exportData(
+  host: Host,
+  options: WarDataViewExportOptions = {},
+): WarDataViewExportResult | undefined {
+  const format = options.format ?? 'csv';
+  const table = buildTable(host, options);
+  const before = host.emit(
+    'before-export',
+    { format, scope: options.scope ?? 'view', rowCount: table.rows.length },
+    { cancelable: true },
+  );
+  if (before === false) return undefined;
+  const run =
+    exporters.get(format) ??
+    (format === 'json' ? toJson : format === 'csv' ? toCsv : undefined);
+  if (!run)
+    throw new Error(`WarDataView: no exporter registered for "${format}"`);
+  const out = run(table);
+  const name = options.fileName ?? options.csvOptions?.fileName ?? 'export';
+  const result: WarDataViewExportResult = {
+    content: out.content,
+    mimeType: out.mimeType,
+    fileName: `${name}.${out.extension}`,
+    rowCount: table.rows.length,
+    format,
+  };
+  if (options.download) downloadResult(result);
+  host.emit('after-export', {
+    format,
+    fileName: result.fileName,
+    rowCount: result.rowCount,
+  });
+  return result;
+}
+
+function downloadResult(result: WarDataViewExportResult): void {
+  const url = URL.createObjectURL(
+    new Blob([result.content], { type: result.mimeType }),
+  );
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = result.fileName;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+registerDataViewFeatures({
+  exportData,
+  getExportRowCount,
+  registerExporter,
+  buildExportTable: buildTable,
+});

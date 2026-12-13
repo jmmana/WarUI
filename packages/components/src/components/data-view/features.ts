@@ -245,6 +245,12 @@ import type {
   restorePersisted,
   syncPersist,
 } from './statepersist.js';
+import type {
+  buildTable,
+  exportData,
+  getExportRowCount,
+  registerExporter,
+} from './exportdata.js';
 import type { getTokenValue, syncTokens } from './themetokens.js';
 import type { syncRestore } from './a11yrestore.js';
 import type { syncAction } from './a11yaction.js';
@@ -554,6 +560,10 @@ export interface WarDataViewFeatureSet {
   persistNow?: typeof persistNow;
   restorePersisted?: typeof restorePersisted;
   syncPersist?: typeof syncPersist;
+  exportData?: typeof exportData;
+  getExportRowCount?: typeof getExportRowCount;
+  registerExporter?: typeof registerExporter;
+  buildExportTable?: typeof buildTable;
   syncTokens?: typeof syncTokens;
   getTokenValue?: typeof getTokenValue;
   resolveDir?: typeof resolveDir;

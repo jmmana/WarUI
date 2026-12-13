@@ -2,6 +2,10 @@ import { css, html, nothing, type PropertyValues } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 import type { WarDataViewTheme } from './themetokens.js';
 import type {
+  WarDataViewExportOptions,
+  WarDataViewExportResult,
+} from './exportdata.js';
+import type {
   WarDataViewState,
   WarDataViewStateOptions,
   WarDataViewStateSelect,
@@ -5442,6 +5446,14 @@ export class WarDataView extends WarElement {
   }
   clearPersistedState(): Promise<void> {
     return F.clearPersistedState?.(this) ?? Promise.resolve();
+  }
+  exportData(
+    options?: WarDataViewExportOptions,
+  ): WarDataViewExportResult | undefined {
+    return F.exportData?.(this, options);
+  }
+  getExportRowCount(options?: WarDataViewExportOptions): number {
+    return F.getExportRowCount?.(this, options) ?? 0;
   }
   print(): void {
     F.printView?.(this);

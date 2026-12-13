@@ -225,3 +225,117 @@ describe('WarDataView DATA-A12 persistence', () => {
     expect(localStorage.getItem('war-data-view-state:r')).toBeNull();
   });
 });
+
+describe('WarDataView DATA-A12 export', () => {
+  const columns = [
+    { field: 'id', header: 'ID' },
+    { field: 'name', header: 'Name' },
+  ];
+  it('DATA-A12-F04 exports CSV with delimiter, BOM, quoting and formula escaping', async () => {
+    const element = await make({ rowColumns: columns }, 3);
+    element.data = [
+      { id: 1, name: '=SUM(A1)' },
+      { id: 2, name: 'a,"b"' },
+    ];
+    await element.updateComplete;
+    const events: string[] = [];
+    element.addEventListener('war-before-export', () => events.push('before'));
+    element.addEventListener('war-after-export', () => events.push('after'));
+    const out = element.exportData({
+      format: 'csv',
+      csvOptions: { bom: true, lineEnding: '\n', fileName: 'x' },
+    })!;
+    expect(out.content).toBe('\uFEFFID,Name\n1,\'=SUM(A1)\n2,"a,""b"""');
+    expect(out.fileName).toBe('x.csv');
+    expect(events).toEqual(['before', 'after']);
+    const tab = element.exportData({
+      csvOptions: { delimiter: '\t', quoteAll: true, escapeFormulas: false },
+    })!;
+    expect(tab.content.split('\r\n')[1]).toBe('"1"\t"=SUM(A1)"');
+    element.addEventListener('war-before-export', (event) =>
+      event.preventDefault(),
+    );
+    expect(element.exportData()).toBeUndefined();
+  });
+  it('DATA-A12-F05 exports JSON arrays, grouped shape, meta and epoch dates', async () => {
+    const element = await make({ rowColumns: columns }, 2);
+    element.data = [
+      { id: 1, name: 'a', at: new Date(0) },
+      { id: 2, name: 'a', at: new Date(0) },
+    ];
+    element.rowColumns = [...columns, { field: 'at' }];
+    await element.updateComplete;
+    const array = JSON.parse(element.exportData({ format: 'json' })!.content);
+    expect(array[0]).toEqual({
+      id: 1,
+      name: 'a',
+      at: '1970-01-01T00:00:00.000Z',
+    });
+    const epoch = JSON.parse(
+      element.exportData({
+        format: 'json',
+        jsonOptions: { dateFormat: 'epoch' },
+      })!.content,
+    );
+    expect(epoch[0].at).toBe(0);
+    const meta = JSON.parse(
+      element.exportData({
+        format: 'json',
+        jsonOptions: { includeMeta: true, shape: 'grouped' },
+        groupBy: 'name',
+      } as never)!.content,
+    );
+    expect(meta.meta.count).toBe(2);
+    expect(meta.data.a).toHaveLength(2);
+    expect(
+      element.exportData({ format: 'json', jsonOptions: { space: 2 } })!
+        .content,
+    ).toContain('\n  ');
+  });
+  it('DATA-A12-F06 respects scope, columns and value mode', async () => {
+    const element = await make(
+      { rowColumns: columns, selectedKeys: [1, 3] },
+      5,
+    );
+    expect(element.getExportRowCount({ scope: 'selection' })).toBe(2);
+    expect(element.getExportRowCount({ scope: 'all' })).toBe(5);
+    const csv = element.exportData({
+      scope: 'selection',
+      columns: ['name'],
+    })!.content;
+    expect(csv).toBe('Name\r\nItem 1\r\nItem 3');
+    const all = element.exportData({
+      scope: 'all',
+      columns: 'all',
+      values: 'raw',
+    })!;
+    expect(all.rowCount).toBe(5);
+  });
+  it('DATA-A12-F07 maps headers and values and skips unexportable columns', async () => {
+    const element = await make(
+      {
+        rowColumns: [
+          {
+            field: 'id',
+            exportHeader: 'Identifier',
+            exportValue: (row: any) => `#${row.id}`,
+          },
+          { field: 'name', exportable: false },
+          { field: 'extra', exportFormats: ['json'] },
+        ],
+      },
+      2,
+    );
+    expect(element.exportData({ format: 'csv' })!.content).toBe(
+      'Identifier\r\n#0\r\n#1',
+    );
+    const mapped = element.exportData({
+      format: 'csv',
+      columnMap: { id: { header: 'Key', value: (row: any) => row.id * 10 } },
+    })!.content;
+    expect(mapped).toBe('Key\r\n0\r\n10');
+    expect(
+      JSON.parse(element.exportData({ format: 'json' })!.content)[0],
+    ).toHaveProperty('extra');
+  });
+});

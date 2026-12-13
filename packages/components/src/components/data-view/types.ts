@@ -343,8 +343,26 @@ export type WarDataViewItemClickHandler = (
   item: WarDataViewItem,
   key: WarDataViewKey,
 ) => void;
+export interface WarDataViewExportContext {
+  column: WarDataViewRowColumn;
+  format: string;
+  values: 'formatted' | 'raw';
+}
 export interface WarDataViewRowColumn {
   field: string;
+  /** Header text used in exports. */
+  exportHeader?: string;
+  /** Value used in exports; wins over the field. */
+  exportValue?: (
+    row: Record<string, unknown>,
+    context: WarDataViewExportContext,
+  ) => unknown;
+  /** false leaves the column out of exports. */
+  exportable?: boolean;
+  /** Export formats this column appears in. */
+  exportFormats?: string[];
+  /** Excel number format code for xlsx exports. */
+  excelFormat?: string;
   header?: string;
   width?: string;
   align?: 'start' | 'center' | 'end';
