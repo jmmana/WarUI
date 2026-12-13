@@ -15,4 +15,14 @@ export const pivotSpecsA12: Record<string, PivotSpec> = {
       state: (el: any) => String((window as any).__t ?? '') + ' | ' + JSON.stringify(el.getMissingKeys()),
     },
   ],
+  'PIVO-A12-F02': [
+    'Custom Locale Packs and Partial Overrides',
+    'registerLocalePack adds a pack; missing keys fall back through the region, the language, fallbackLocales and English. localeOverrides replaces single strings.',
+    {
+      props: { rows: ['region'], columns: ['category'], values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }], locale: 'fr-CA' },
+      actions: { 'Register fr': (el: any) => { el.constructor.registerLocalePack('fr', { grandTotal: 'Total general' }); (window as any).__t = el.getLocalizedText('grandTotal'); }, 'Override': (el: any) => { el.i18n = { localeOverrides: { grandTotal: 'Tout' } }; (window as any).__t = el.getLocalizedText('grandTotal'); } },
+      
+      state: (el: any) => String((window as any).__t ?? ''),
+    },
+  ],
 };
