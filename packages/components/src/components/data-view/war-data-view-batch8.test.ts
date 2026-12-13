@@ -1125,3 +1125,54 @@ describe('WarDataView DATA-A09 touch targets', () => {
     expect(targetSizeFor('standard', 30)).toBe(30);
   });
 });
+
+describe('WarDataView DATA-A09 shortcut help', () => {
+  it('DATA-A09-F21 opens a modal dialog from active bindings and closes with Escape', async () => {
+    const element = await make({
+      layout: 'list',
+      a11y: {
+        label: 'S',
+        warnings: false,
+        keyBindings: { selectAll: 'Ctrl+Shift+A', typeahead: false },
+      },
+    });
+    const row = q(element, '[data-war-row]')!;
+    row.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: '?',
+        bubbles: true,
+        composed: true,
+        cancelable: true,
+      }),
+    );
+    const dialog = q(element, '[data-war-help]')!;
+    expect(dialog.getAttribute('role')).toBe('dialog');
+    expect(dialog.getAttribute('aria-modal')).toBe('true');
+    expect(dialog.textContent).toContain('Ctrl+Shift+A');
+    expect(dialog.textContent).not.toContain('Jump to an item by name');
+    expect(dialog.textContent).toContain('Leave the view');
+    dialog.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+    );
+    expect(q(element, '[data-war-help]')).toBeNull();
+  });
+  it('DATA-A09-F21 can be turned off and cannot drop required bindings', async () => {
+    const element = await make({
+      layout: 'list',
+      a11y: {
+        label: 'S',
+        warnings: false,
+        shortcutHelp: false,
+        keyBindings: { tab: false, arrows: false },
+      },
+    });
+    q(element, '[data-war-row]')!.dispatchEvent(
+      new KeyboardEvent('keydown', { key: '?', bubbles: true, composed: true }),
+    );
+    expect(q(element, '[data-war-help]')).toBeNull();
+    const { activeBindings } = await import('./a11yhelp.js');
+    const ids = activeBindings(element as any).map(([id]) => id);
+    expect(ids).toContain('arrows');
+    expect(ids).toContain('tab');
+  });
+});

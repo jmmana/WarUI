@@ -68,6 +68,10 @@ export interface WarDataViewA11y {
   reducedMotion?: 'system' | 'always' | 'never';
   /** Minimum interactive target size in px (at least 24). */
   minTargetSize?: number;
+  /** '?' opens the shortcut help. Default true; false satisfies WCAG 2.1.4. */
+  shortcutHelp?: boolean;
+  /** Remap (string) or disable (false) a binding; arrows and tab cannot be disabled. */
+  keyBindings?: Record<string, string | false>;
   /** px hidden by a sticky bar above the items; focus scrolls clear of it. */
   stickyOffsetTop?: number;
   /** Extra px of scroll margin around a focused item. */

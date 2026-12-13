@@ -251,6 +251,13 @@ const typeAhead: Resolver = (host, event, keys, at) => {
   if (event.key.length !== 1) return undefined;
   const state = buffers.get(host);
   if (event.key === ' ' && !state?.text) return undefined;
+  if (
+    event.key === '?' &&
+    !state?.text &&
+    host.a11y?.shortcutHelp !== false &&
+    host.a11y?.keyBindings?.help !== false
+  )
+    return undefined;
   const current = at >= 0 ? keys[at] : undefined;
   const next = (state?.text ?? '') + event.key;
   const growing = next.length > 1 && ![...next].every((c) => c === next[0]);

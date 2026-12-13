@@ -5007,6 +5007,7 @@ export class WarDataView extends WarElement {
       F.syncMotion?.(this as never);
       F.syncForced?.(this as never);
       F.syncTarget?.(this as never);
+      F.syncHelp?.(this as never);
     }
     if (this.selectionOptions) F.syncSelection?.(this as never);
     if (this.keyboardNavigation?.enabled) F.syncKeyboard?.(this as never);
@@ -5375,6 +5376,9 @@ export class WarDataView extends WarElement {
   }
   focusItem(key: WarDataViewKey): boolean {
     return F.focusItem?.(this, key) ?? false;
+  }
+  openShortcutHelp(): void {
+    F.openShortcutHelp?.(this as never);
   }
   getActiveItem(): WarDataViewItem | undefined {
     return F.getActiveItem?.(this);
