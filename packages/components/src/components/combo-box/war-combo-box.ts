@@ -2506,8 +2506,11 @@ export class WarComboBox extends WarAutocomplete {
     return this.optionModel.options.filter(
       (o) =>
         text(
-          (typeof by === 'function' ? by(o.item) : field(o.item, by)) ??
-            'Other',
+          (typeof by === 'function'
+            ? by(o.item)
+            : Array.isArray(by)
+              ? by.map((f: string) => text(field(o.item, f))).join(' › ')
+              : field(o.item, by as string | undefined)) ?? 'Other',
         ) === group,
     );
   }

@@ -88,6 +88,9 @@ export {
   autoCompleteSafeLocale,
   autoCompleteSnapRange,
   autoCompleteStrings,
+  autoCompleteRegisterStrings,
+  autoCompleteHasStrings,
+  autoCompleteLoadLocale,
   autoCompleteWordStarts,
   type AutoCompleteNormalizeForm,
   type AutoCompleteStrings,
@@ -214,3 +217,10 @@ export { autoCompleteFlattenGroups } from './autocomplete-tree.js';
 export { defineWarAutocomplete } from './war-autocomplete.js';
 export type { AutoCompleteStandardSchema } from './autocomplete-validation.js';
 export type { AutoCompleteScope } from './autocomplete-scope.js';
+export {
+  AutoCompleteBidirectionalPager,
+  AutoCompleteVirtualPages,
+  autoCompleteWorkerFilter,
+  type AutoCompletePage,
+  type AutoCompleteWorkerFilter,
+} from './autocomplete-paging.js';

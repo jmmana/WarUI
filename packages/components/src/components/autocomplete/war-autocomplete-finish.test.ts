@@ -1,4 +1,10 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import {
+  AutoCompleteBidirectionalPager,
+  AutoCompleteVirtualPages,
+  autoCompleteWorkerFilter,
+} from './autocomplete-paging.js';
+import { autoCompleteStrings } from './autocomplete-i18n.js';
 import { WarAutocomplete } from './war-autocomplete.js';
 
 afterEach(() => document.body.replaceChildren());
@@ -125,11 +131,72 @@ describe('finish: portal and popup types', () => {
   it('A11-F24 exposes grid and dialog popup types', async () => {
     const el = await create((e) => {
       e.options = ['a', 'b'];
-      e.popupType = 'grid';
+      e.ariaPopup = 'grid';
     });
     const list = await open(el);
     expect(list.getAttribute('role')).toBe('grid');
     expect(input(el).getAttribute('aria-haspopup')).toBe('grid');
     expect(el.shadowRoot!.querySelector('[role=row] [role=gridcell]')).not.toBeNull();
+  });
+});
+
+describe('finish: paging, layers and locales', () => {
+  const server = (total: number) => async (offset: number, size: number) => ({
+    items: Array.from(
+      { length: Math.max(0, Math.min(size, total - offset)) },
+      (_, i) => `Item ${offset + i}`,
+    ),
+    total,
+  });
+
+  it('A13-F15 filters through a worker or falls back', async () => {
+    const f = autoCompleteWorkerFilter(['Alpha', 'Beta', 'Gamma']);
+    expect(await f.filter('a')).toEqual(['Alpha', 'Beta', 'Gamma']);
+    expect(await f.filter('mm')).toEqual(['Gamma']);
+    expect(f.usesWorker).toBe(false);
+    f.terminate();
+  });
+
+  it('A13-F19 fetches only the pages a range needs', async () => {
+    const pages = new AutoCompleteVirtualPages(server(2_000_000), 50, 2_000_000);
+    expect(await pages.ensureRange(1_000_000, 1_000_040)).toBe(1);
+    expect(pages.get(1_000_001)).toBe('Item 1000001');
+    expect(pages.get(5)).toBeUndefined();
+    expect(pages.isLoaded(5)).toBe(false);
+    expect(pages.loadedPages).toBe(1);
+    await pages.ensureRange(1_000_000, 1_000_040);
+    expect(pages.loadedPages).toBe(1);
+  });
+
+  it('A14-F26 opens at a cursor and loads earlier pages', async () => {
+    const pager = new AutoCompleteBidirectionalPager(server(200), 20);
+    await pager.open(100);
+    expect(pager.items[0]).toBe('Item 100');
+    expect(pager.hasPrevious).toBe(true);
+    expect(await pager.loadPrevious()).toBe(20);
+    expect(pager.items[0]).toBe('Item 80');
+    expect(pager.items).toHaveLength(40);
+  });
+
+  it('A17-F14 keeps the styles in cascade layers', () => {
+    const css = [WarAutocomplete.styles]
+      .flat(3)
+      .map((s) => (s as { cssText?: string }).cssText ?? '')
+      .join('');
+    expect(css).toContain('@layer war.base, war.theme, war.components');
+  });
+
+  it('A18-F25 loads a locale bundle on demand', async () => {
+    const el = await create((e) => {
+      e.options = ['a'];
+      e.loadLocale = async () => ({
+        ...autoCompleteStrings('en'),
+        noResults: 'Sonuc yok',
+      });
+      e.locale = 'tr';
+    });
+    await el.updateComplete;
+    await new Promise((r) => setTimeout(r, 0));
+    expect(autoCompleteStrings('tr').noResults).toBe('Sonuc yok');
   });
 });

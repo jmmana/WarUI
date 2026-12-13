@@ -79,6 +79,7 @@ import {
   autoCompleteDisplayName,
   autoCompleteMatchesWordStart,
   autoCompleteSafeLocale,
+  autoCompleteLoadLocale,
   autoCompleteStrings,
 } from './autocomplete-i18n.js';
 import {
@@ -666,7 +667,8 @@ export class WarAutocomplete extends WarElement {
     sheetDetents: { attribute: false },
     positionStrategy: { attribute: 'position-strategy' },
     portal: { reflect: true },
-    popupType: { attribute: 'popup-type' },
+    loadLocale: { attribute: false },
+    ariaPopup: { attribute: 'aria-popup' },
     anchorElement: { attribute: false },
     keyboardAware: { type: Boolean, attribute: 'keyboard-aware' },
     presentationMode: { attribute: 'presentation-mode' },
@@ -734,7 +736,10 @@ export class WarAutocomplete extends WarElement {
     idPrefix: { attribute: 'id-prefix' },
     itemHeight: { type: Number, attribute: 'item-height' },
     getOptionHeight: { attribute: false },
-    estimatedOptionHeight: { type: Number, attribute: 'estimated-option-height' },
+    estimatedOptionHeight: {
+      type: Number,
+      attribute: 'estimated-option-height',
+    },
     listHeight: { type: Number, attribute: 'list-height' },
     overscan: { type: Number },
     listScroll: { state: true },
@@ -779,496 +784,503 @@ export class WarAutocomplete extends WarElement {
   static override styles: CSSResultGroup = [
     WarElement.styles,
     css`
-      :host {
-        display: inline-block;
-        position: relative;
-        min-inline-size: 12rem;
-      }
-      :host([hidden]) {
-        display: none;
-      }
-      [part='base'] {
-        position: relative;
-        display: flex;
-        align-items: center;
-        gap: var(--war-space-xs);
-      }
-      [part='input'] {
-        flex: 1;
-        min-inline-size: 0;
-        min-block-size: var(--war-control-block-size);
-        padding-inline: var(--war-control-padding-inline);
-        border: var(--war-border-width) solid var(--war-color-border);
-        border-radius: var(--war-radius-md);
-        background: var(--war-color-surface);
-        color: inherit;
-        font: inherit;
-      }
-      [part='input']:disabled {
-        background: var(--war-color-disabled);
-        color: var(--war-color-on-disabled);
-      }
-      [part='clear'] {
-        border: 0;
-        background: transparent;
-        color: inherit;
-        font: inherit;
-        cursor: pointer;
-      }
-      [part='listbox'] {
-        position: absolute;
-        inset-inline: 0;
-        z-index: var(--war-autocomplete-z, var(--war-z-dropdown, 10));
-        margin-block-start: var(--war-space-xs);
-        translate: var(--war-autocomplete-shift, 0) 0;
-        transform-origin: top center;
-        max-block-size: var(--war-autocomplete-max-height, 16rem);
-        overflow-y: auto;
-        border: var(--war-ac-border-width, var(--war-border-width)) solid
-          var(--war-color-border);
-        border-radius: var(--war-ac-radius, var(--war-radius-md));
-        background: var(--war-color-surface);
-        box-shadow: var(--war-ac-popup-shadow, var(--war-elevation-md));
-      }
-      [part='listbox'][hidden] {
-        display: none;
-      }
-      [part='listbox'] {
-        margin-block-start: var(--war-autocomplete-gap, var(--war-space-xs));
-      }
-      :host([data-placement='top']) [part='listbox'] {
-        inset-block-end: 100%;
-        margin-block-start: 0;
-        margin-block-end: var(--war-autocomplete-gap, var(--war-space-xs));
-        transform-origin: bottom center;
-      }
-      :host([data-anchor-hidden]) [part='listbox'] {
-        visibility: hidden;
-      }
-      [part='input'] {
-        min-inline-size: var(--war-ac-min-input, 0);
-      }
-      :host([theme='high-contrast']) [part='listbox'],
-      :host([theme='high-contrast-dark']) [part='listbox'],
-      :host([theme='high-contrast']) [part='base'],
-      :host([theme='high-contrast-dark']) [part='base'] {
-        border-width: 2px;
-        box-shadow: none;
-      }
-      :host([theme='high-contrast']) [part~='option-active'],
-      :host([theme='high-contrast-dark']) [part~='option-active'] {
-        outline: 3px solid var(--war-color-focus, var(--war-color-text));
-        outline-offset: -3px;
-      }
-      :host([unstyled]) [part] {
-        all: revert;
-      }
-      :host([unstyled]) [hidden] {
-        display: none;
-      }
-      :host([reduce-motion='always']) * {
-        animation: none !important;
-        transition: none !important;
-      }
-      :host([full-width]) {
-        display: block;
-        inline-size: 100%;
-      }
-      :host(:dir(rtl)) [part='toggle'],
-      :host([dir='rtl']) [part='toggle'] {
-        scale: var(--war-ac-mirror, 1) 1;
-      }
-      :host([data-presentation='sheet']) [part='listbox'] {
-        position: fixed;
-        inset-inline: 0;
-        inset-block-start: auto;
-        inset-block-end: var(--war-keyboard-inset, 0px);
-        margin: 0;
-        translate: none;
-        max-block-size: min(
-          60vh,
-          calc(100dvh - var(--war-keyboard-inset, 0px))
-        );
-        border-end-start-radius: 0;
-        border-end-end-radius: 0;
-      }
-      :host([data-presentation='sheet']) [part='listbox'],
-      :host([data-presentation='fullscreen']) [part='listbox'] {
-        overscroll-behavior: contain;
-        touch-action: pan-y;
-      }
-      :host([data-presentation='sheet']) [part='listbox'] {
-        block-size: var(--war-sheet-height, auto);
-        max-block-size: min(
-          var(--war-sheet-height, 60vh),
-          calc(100dvh - var(--war-keyboard-inset, 0px))
-        );
-      }
-      :host([data-presentation='sheet']:not([data-no-safe-area]))
-        [part='listbox'],
-      :host([data-presentation='fullscreen']:not([data-no-safe-area]))
-        [part='listbox'] {
-        padding-block-end: var(
-          --war-ac-safe-bottom,
-          env(safe-area-inset-bottom, 0px)
-        );
-      }
-      :host([data-presentation='fullscreen']:not([data-no-safe-area]))
-        [part='listbox'] {
-        padding-block-start: var(
-          --war-ac-safe-top,
-          env(safe-area-inset-top, 0px)
-        );
-      }
-      [part='sheet-header'] {
-        display: flex;
-        align-items: center;
-        gap: var(--war-space-sm);
-        padding: var(--war-space-sm);
-        position: sticky;
-        inset-block-start: 0;
-        background: var(--war-color-surface);
-      }
-      [part='sheet-title'] {
-        flex: 1;
-        font-weight: var(--war-font-weight-semibold, 600);
-      }
-      [part='sheet-close'],
-      [part='sheet-done'] {
-        min-inline-size: var(--war-ac-touch-target, 44px);
-        min-block-size: var(--war-ac-touch-target, 44px);
-        background: transparent;
-        border: 0;
-        color: inherit;
-        font: inherit;
-        cursor: pointer;
-      }
-      [part='sheet-handle'] {
-        inline-size: 2.5rem;
-        block-size: 0.25rem;
-        margin: var(--war-space-xs) auto 0;
-        border-radius: var(--war-radius-full, 999px);
-        background: var(--war-color-border);
-      }
-      :host([data-presentation='sheet'][data-sheet-animation='slide'])
-        [part='listbox']:not([hidden]) {
-        animation: war-ac-sheet-slide var(--war-sheet-duration, 250ms) ease-out;
-      }
-      :host([data-presentation='sheet'][data-sheet-animation='fade'])
-        [part='listbox']:not([hidden]),
-      :host([data-presentation='fullscreen'][data-sheet-animation='fade'])
-        [part='listbox']:not([hidden]) {
-        animation: war-ac-fade var(--war-sheet-duration, 250ms) ease-out;
-      }
-      @keyframes war-ac-sheet-slide {
-        from {
-          transform: translateY(100%);
+      @layer war.base, war.theme, war.components;
+      @layer war.components {
+        :host {
+          display: inline-block;
+          position: relative;
+          min-inline-size: 12rem;
         }
-      }
-      @media (prefers-reduced-motion: reduce) {
-        :host([data-respect-motion]) [part='listbox'] {
+        :host([hidden]) {
+          display: none;
+        }
+        [part='base'] {
+          position: relative;
+          display: flex;
+          align-items: center;
+          gap: var(--war-space-xs);
+        }
+        [part='input'] {
+          flex: 1;
+          min-inline-size: 0;
+          min-block-size: var(--war-control-block-size);
+          padding-inline: var(--war-control-padding-inline);
+          border: var(--war-border-width) solid var(--war-color-border);
+          border-radius: var(--war-radius-md);
+          background: var(--war-color-surface);
+          color: inherit;
+          font: inherit;
+        }
+        [part='input']:disabled {
+          background: var(--war-color-disabled);
+          color: var(--war-color-on-disabled);
+        }
+        [part='clear'] {
+          border: 0;
+          background: transparent;
+          color: inherit;
+          font: inherit;
+          cursor: pointer;
+        }
+        [part='listbox'] {
+          position: absolute;
+          inset-inline: 0;
+          z-index: var(--war-autocomplete-z, var(--war-z-dropdown, 10));
+          margin-block-start: var(--war-space-xs);
+          translate: var(--war-autocomplete-shift, 0) 0;
+          transform-origin: top center;
+          max-block-size: var(--war-autocomplete-max-height, 16rem);
+          overflow-y: auto;
+          border: var(--war-ac-border-width, var(--war-border-width)) solid
+            var(--war-color-border);
+          border-radius: var(--war-ac-radius, var(--war-radius-md));
+          background: var(--war-color-surface);
+          box-shadow: var(--war-ac-popup-shadow, var(--war-elevation-md));
+        }
+        [part='listbox'][hidden] {
+          display: none;
+        }
+        [part='listbox'] {
+          margin-block-start: var(--war-autocomplete-gap, var(--war-space-xs));
+        }
+        :host([data-placement='top']) [part='listbox'] {
+          inset-block-end: 100%;
+          margin-block-start: 0;
+          margin-block-end: var(--war-autocomplete-gap, var(--war-space-xs));
+          transform-origin: bottom center;
+        }
+        :host([data-anchor-hidden]) [part='listbox'] {
+          visibility: hidden;
+        }
+        [part='input'] {
+          min-inline-size: var(--war-ac-min-input, 0);
+        }
+        :host([theme='high-contrast']) [part='listbox'],
+        :host([theme='high-contrast-dark']) [part='listbox'],
+        :host([theme='high-contrast']) [part='base'],
+        :host([theme='high-contrast-dark']) [part='base'] {
+          border-width: 2px;
+          box-shadow: none;
+        }
+        :host([theme='high-contrast']) [part~='option-active'],
+        :host([theme='high-contrast-dark']) [part~='option-active'] {
+          outline: 3px solid var(--war-color-focus, var(--war-color-text));
+          outline-offset: -3px;
+        }
+        :host([unstyled]) [part] {
+          all: revert;
+        }
+        :host([unstyled]) [hidden] {
+          display: none;
+        }
+        :host([reduce-motion='always']) * {
           animation: none !important;
+          transition: none !important;
         }
-      }
-      :host([data-presentation='fullscreen']) [part='listbox'] {
-        position: fixed;
-        inset: 0;
-        inset-block-end: var(--war-keyboard-inset, 0px);
-        margin: 0;
-        translate: none;
-        max-block-size: none;
-        border-radius: 0;
-      }
-      :host([animation='fade']) [part='listbox'] {
-        animation: war-ac-fade 120ms ease-out;
-      }
-      :host([animation='scale']) [part='listbox'] {
-        animation: war-ac-scale 120ms ease-out;
-      }
-      @keyframes war-ac-fade {
-        from {
-          opacity: 0;
+        :host([full-width]) {
+          display: block;
+          inline-size: 100%;
         }
-      }
-      @keyframes war-ac-scale {
-        from {
-          opacity: 0;
-          transform: scale(0.96);
+        :host(:dir(rtl)) [part='toggle'],
+        :host([dir='rtl']) [part='toggle'] {
+          scale: var(--war-ac-mirror, 1) 1;
         }
-      }
-      :host([popup-placement='top']) [part='listbox'] {
-        inset-block-end: 100%;
-        margin-block-start: 0;
-        margin-block-end: var(--war-autocomplete-gap, var(--war-space-xs));
-      }
-      :host([list-width='auto']) [part='listbox'] {
-        inset-inline-end: auto;
-        min-inline-size: max-content;
-      }
-      :host([list-width='min']) [part='listbox'] {
-        inset-inline-end: auto;
-        min-inline-size: 100%;
-        inline-size: max-content;
-      }
-      :host([dividers]) [part~='option'] + [part~='option'] {
-        border-block-start: var(--war-border-width) solid
-          var(--war-color-border);
-      }
-      [part='header'],
-      [part='footer-text'] {
-        padding: var(--war-space-xs) var(--war-control-padding-inline);
-        font-size: var(--war-font-size-sm);
-        opacity: 0.8;
-      }
-      [part='icon'] {
-        margin-inline-end: var(--war-space-xs);
-      }
-      [part='meta'] {
-        float: inline-end;
-        margin-inline-start: var(--war-space-sm);
-        font-size: var(--war-font-size-sm);
-        opacity: 0.8;
-      }
-      [part='reason'] {
-        display: block;
-        font-size: var(--war-font-size-sm);
-        font-style: italic;
-      }
-      :host([truncate]) [part~='option'] {
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-      [part='spacer'] {
-        inline-size: 100%;
-      }
-      [part~='option'] {
-        padding: var(--war-space-xs) var(--war-control-padding-inline);
-        cursor: pointer;
-      }
-      [part='hint'],
-      [part='error-message'] {
-        position: absolute;
-        inset-block-start: 100%;
-        font-size: 0.85em;
-      }
-      :host([touch-target-mode]) [part='input'],
-      :host([touch-target-mode]) [part~='option'],
-      :host([touch-target-mode]) [part='clear'],
-      :host([touch-target-mode]) [part='tag-remove'] {
-        min-block-size: 44px;
-        min-inline-size: 44px;
-      }
-      [part='clear'],
-      [part='tag-remove'],
-      [part~='option'] {
-        min-block-size: var(--war-autocomplete-touch, 24px);
-      }
-      [part='clear'],
-      [part='tag-remove'] {
-        min-inline-size: 24px;
-      }
-      [part='input']:focus-visible {
-        outline: var(--war-focus-ring-width, 2px) solid
-          var(--war-color-focus, var(--war-color-primary));
-        outline-offset: 1px;
-      }
-      @media (forced-colors: active) {
-        [part='base'],
-        [part='listbox'] {
-          border: 1px solid CanvasText;
+        :host([data-presentation='sheet']) [part='listbox'] {
+          position: fixed;
+          inset-inline: 0;
+          inset-block-start: auto;
+          inset-block-end: var(--war-keyboard-inset, 0px);
+          margin: 0;
+          translate: none;
+          max-block-size: min(
+            60vh,
+            calc(100dvh - var(--war-keyboard-inset, 0px))
+          );
+          border-end-start-radius: 0;
+          border-end-end-radius: 0;
         }
+        :host([data-presentation='sheet']) [part='listbox'],
+        :host([data-presentation='fullscreen']) [part='listbox'] {
+          overscroll-behavior: contain;
+          touch-action: pan-y;
+        }
+        :host([data-presentation='sheet']) [part='listbox'] {
+          block-size: var(--war-sheet-height, auto);
+          max-block-size: min(
+            var(--war-sheet-height, 60vh),
+            calc(100dvh - var(--war-keyboard-inset, 0px))
+          );
+        }
+        :host([data-presentation='sheet']:not([data-no-safe-area]))
+          [part='listbox'],
+        :host([data-presentation='fullscreen']:not([data-no-safe-area]))
+          [part='listbox'] {
+          padding-block-end: var(
+            --war-ac-safe-bottom,
+            env(safe-area-inset-bottom, 0px)
+          );
+        }
+        :host([data-presentation='fullscreen']:not([data-no-safe-area]))
+          [part='listbox'] {
+          padding-block-start: var(
+            --war-ac-safe-top,
+            env(safe-area-inset-top, 0px)
+          );
+        }
+        [part='sheet-header'] {
+          display: flex;
+          align-items: center;
+          gap: var(--war-space-sm);
+          padding: var(--war-space-sm);
+          position: sticky;
+          inset-block-start: 0;
+          background: var(--war-color-surface);
+        }
+        [part='sheet-title'] {
+          flex: 1;
+          font-weight: var(--war-font-weight-semibold, 600);
+        }
+        [part='sheet-close'],
+        [part='sheet-done'] {
+          min-inline-size: var(--war-ac-touch-target, 44px);
+          min-block-size: var(--war-ac-touch-target, 44px);
+          background: transparent;
+          border: 0;
+          color: inherit;
+          font: inherit;
+          cursor: pointer;
+        }
+        [part='sheet-handle'] {
+          inline-size: 2.5rem;
+          block-size: 0.25rem;
+          margin: var(--war-space-xs) auto 0;
+          border-radius: var(--war-radius-full, 999px);
+          background: var(--war-color-border);
+        }
+        :host([data-presentation='sheet'][data-sheet-animation='slide'])
+          [part='listbox']:not([hidden]) {
+          animation: war-ac-sheet-slide var(--war-sheet-duration, 250ms)
+            ease-out;
+        }
+        :host([data-presentation='sheet'][data-sheet-animation='fade'])
+          [part='listbox']:not([hidden]),
+        :host([data-presentation='fullscreen'][data-sheet-animation='fade'])
+          [part='listbox']:not([hidden]) {
+          animation: war-ac-fade var(--war-sheet-duration, 250ms) ease-out;
+        }
+        @keyframes war-ac-sheet-slide {
+          from {
+            transform: translateY(100%);
+          }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          :host([data-respect-motion]) [part='listbox'] {
+            animation: none !important;
+          }
+        }
+        :host([data-presentation='fullscreen']) [part='listbox'] {
+          position: fixed;
+          inset: 0;
+          inset-block-end: var(--war-keyboard-inset, 0px);
+          margin: 0;
+          translate: none;
+          max-block-size: none;
+          border-radius: 0;
+        }
+        :host([animation='fade']) [part='listbox'] {
+          animation: war-ac-fade 120ms ease-out;
+        }
+        :host([animation='scale']) [part='listbox'] {
+          animation: war-ac-scale 120ms ease-out;
+        }
+        @keyframes war-ac-fade {
+          from {
+            opacity: 0;
+          }
+        }
+        @keyframes war-ac-scale {
+          from {
+            opacity: 0;
+            transform: scale(0.96);
+          }
+        }
+        :host([popup-placement='top']) [part='listbox'] {
+          inset-block-end: 100%;
+          margin-block-start: 0;
+          margin-block-end: var(--war-autocomplete-gap, var(--war-space-xs));
+        }
+        :host([list-width='auto']) [part='listbox'] {
+          inset-inline-end: auto;
+          min-inline-size: max-content;
+        }
+        :host([list-width='min']) [part='listbox'] {
+          inset-inline-end: auto;
+          min-inline-size: 100%;
+          inline-size: max-content;
+        }
+        :host([dividers]) [part~='option'] + [part~='option'] {
+          border-block-start: var(--war-border-width) solid
+            var(--war-color-border);
+        }
+        [part='header'],
+        [part='footer-text'] {
+          padding: var(--war-space-xs) var(--war-control-padding-inline);
+          font-size: var(--war-font-size-sm);
+          opacity: 0.8;
+        }
+        [part='icon'] {
+          margin-inline-end: var(--war-space-xs);
+        }
+        [part='meta'] {
+          float: inline-end;
+          margin-inline-start: var(--war-space-sm);
+          font-size: var(--war-font-size-sm);
+          opacity: 0.8;
+        }
+        [part='reason'] {
+          display: block;
+          font-size: var(--war-font-size-sm);
+          font-style: italic;
+        }
+        :host([truncate]) [part~='option'] {
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+        [part='spacer'] {
+          inline-size: 100%;
+        }
+        [part~='option'] {
+          padding: var(--war-space-xs) var(--war-control-padding-inline);
+          cursor: pointer;
+        }
+        [part='hint'],
+        [part='error-message'] {
+          position: absolute;
+          inset-block-start: 100%;
+          font-size: 0.85em;
+        }
+        :host([touch-target-mode]) [part='input'],
+        :host([touch-target-mode]) [part~='option'],
+        :host([touch-target-mode]) [part='clear'],
+        :host([touch-target-mode]) [part='tag-remove'] {
+          min-block-size: 44px;
+          min-inline-size: 44px;
+        }
+        [part='clear'],
+        [part='tag-remove'],
+        [part~='option'] {
+          min-block-size: var(--war-autocomplete-touch, 24px);
+        }
+        [part='clear'],
+        [part='tag-remove'] {
+          min-inline-size: 24px;
+        }
+        [part='input']:focus-visible {
+          outline: var(--war-focus-ring-width, 2px) solid
+            var(--war-color-focus, var(--war-color-primary));
+          outline-offset: 1px;
+        }
+        @media (forced-colors: active) {
+          [part='base'],
+          [part='listbox'] {
+            border: 1px solid CanvasText;
+          }
+          [part~='option-active'] {
+            outline: 2px solid Highlight;
+            forced-color-adjust: none;
+            background: Highlight;
+            color: HighlightText;
+          }
+          [part='selected-indicator'] {
+            forced-color-adjust: none;
+            color: CanvasText;
+          }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          :host([respect-reduced-motion]) * {
+            transition: none !important;
+            animation: none !important;
+            scroll-behavior: auto !important;
+          }
+        }
+        :host([field-variant='filled']) [part='base'] {
+          background: var(
+            --war-color-surface-variant,
+            var(--war-color-surface)
+          );
+          border: 0;
+          border-block-end: 2px solid var(--war-color-border);
+        }
+        :host([field-variant='underlined']) [part='base'] {
+          background: transparent;
+          border: 0;
+          border-block-end: 1px solid var(--war-color-border);
+          border-radius: 0;
+        }
+        :host([field-variant='search']) [part='base']::before {
+          content: '\\1F50D';
+          padding-inline-start: var(--war-space-sm);
+        }
+        :host([field-size='sm']) [part='input'] {
+          min-block-size: calc(var(--war-control-block-size) * 0.8);
+          font-size: var(--war-font-size-sm);
+        }
+        :host([field-size='lg']) [part='input'] {
+          min-block-size: calc(var(--war-control-block-size) * 1.25);
+          font-size: var(--war-font-size-lg, 1.125em);
+        }
+        :host([label-position='floating']) [part='label'] {
+          position: absolute;
+          inset-inline-start: var(--war-control-padding-inline);
+          inset-block-start: 50%;
+          translate: 0 -50%;
+          pointer-events: none;
+          transition: all 120ms ease;
+        }
+        :host([label-position='floating']:focus-within) [part='label'],
+        :host([label-position='floating'][data-filled]) [part='label'] {
+          inset-block-start: 0;
+          font-size: 0.75em;
+        }
+        :host([field-status='error']) [part='base'] {
+          border-color: var(--war-color-danger, var(--war-color-border));
+        }
+        :host([field-status='warning']) [part='base'] {
+          border-color: var(--war-color-warning, var(--war-color-border));
+        }
+        :host([field-status='success']) [part='base'] {
+          border-color: var(--war-color-success, var(--war-color-border));
+        }
+        :host([clear-visibility='hover']:not(:hover):not(:focus-within))
+          [part='clear'],
+        :host([clear-visibility='focus']:not(:focus-within)) [part='clear'] {
+          visibility: hidden;
+        }
+        [part='spinner'] {
+          inline-size: 1em;
+          block-size: 1em;
+          border: 2px solid var(--war-color-border);
+          border-block-start-color: var(--war-color-primary);
+          border-radius: 50%;
+          animation: war-ac-spin 0.8s linear infinite;
+        }
+        @keyframes war-ac-spin {
+          to {
+            transform: rotate(360deg);
+          }
+        }
+        :host([field-density='compact']) {
+          --war-density-scale: 0.8;
+        }
+        :host([field-density='spacious']) {
+          --war-density-scale: 1.25;
+        }
+        :host([field-density='compact']) [part~='option'],
+        :host([field-density='spacious']) [part~='option'] {
+          padding-block: calc(var(--war-space-xs) * var(--war-density-scale));
+        }
+        :host([field-density='compact']) [part='input'],
+        :host([field-density='spacious']) [part='input'] {
+          min-block-size: calc(
+            var(--war-control-block-size) * var(--war-density-scale)
+          );
+        }
+        mark[part='match'] {
+          background: var(--war-ac-match-bg, transparent);
+          color: var(--war-ac-match-color, inherit);
+          font-weight: var(--war-ac-match-weight, 600);
+        }
+        [part='input']:focus-visible,
         [part~='option-active'] {
-          outline: 2px solid Highlight;
-          forced-color-adjust: none;
-          background: Highlight;
-          color: HighlightText;
+          outline-color: var(--war-ac-focus-color, var(--war-color-primary));
+          outline-width: var(--war-ac-focus-width, 2px);
+          outline-offset: var(--war-ac-focus-offset, 1px);
+        }
+        [part='ghost'] {
+          position: absolute;
+          inset-inline-start: var(--war-control-padding-inline);
+          inset-block: 0;
+          display: flex;
+          align-items: center;
+          pointer-events: none;
+          color: var(--war-color-on-disabled);
+          white-space: pre;
+        }
+        [part='ghost-typed'] {
+          visibility: hidden;
+        }
+        [part~='avatar'] {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          inline-size: 1.75em;
+          block-size: 1.75em;
+          margin-inline-end: var(--war-space-xs);
+          overflow: hidden;
+          border-radius: 50%;
+          background: var(--war-color-border);
+          font-size: 0.75em;
+        }
+        [part~='avatar-square'] {
+          border-radius: var(--war-radius-sm, 4px);
+        }
+        [part='avatar-image'] {
+          inline-size: 100%;
+          block-size: 100%;
+          object-fit: cover;
         }
         [part='selected-indicator'] {
-          forced-color-adjust: none;
-          color: CanvasText;
+          margin-inline-end: var(--war-space-xs);
         }
-      }
-      @media (prefers-reduced-motion: reduce) {
-        :host([respect-reduced-motion]) * {
-          transition: none !important;
-          animation: none !important;
-          scroll-behavior: auto !important;
+        [part='group-label'] {
+          position: static;
         }
-      }
-      :host([field-variant='filled']) [part='base'] {
-        background: var(--war-color-surface-variant, var(--war-color-surface));
-        border: 0;
-        border-block-end: 2px solid var(--war-color-border);
-      }
-      :host([field-variant='underlined']) [part='base'] {
-        background: transparent;
-        border: 0;
-        border-block-end: 1px solid var(--war-color-border);
-        border-radius: 0;
-      }
-      :host([field-variant='search']) [part='base']::before {
-        content: '\\1F50D';
-        padding-inline-start: var(--war-space-sm);
-      }
-      :host([field-size='sm']) [part='input'] {
-        min-block-size: calc(var(--war-control-block-size) * 0.8);
-        font-size: var(--war-font-size-sm);
-      }
-      :host([field-size='lg']) [part='input'] {
-        min-block-size: calc(var(--war-control-block-size) * 1.25);
-        font-size: var(--war-font-size-lg, 1.125em);
-      }
-      :host([label-position='floating']) [part='label'] {
-        position: absolute;
-        inset-inline-start: var(--war-control-padding-inline);
-        inset-block-start: 50%;
-        translate: 0 -50%;
-        pointer-events: none;
-        transition: all 120ms ease;
-      }
-      :host([label-position='floating']:focus-within) [part='label'],
-      :host([label-position='floating'][data-filled]) [part='label'] {
-        inset-block-start: 0;
-        font-size: 0.75em;
-      }
-      :host([field-status='error']) [part='base'] {
-        border-color: var(--war-color-danger, var(--war-color-border));
-      }
-      :host([field-status='warning']) [part='base'] {
-        border-color: var(--war-color-warning, var(--war-color-border));
-      }
-      :host([field-status='success']) [part='base'] {
-        border-color: var(--war-color-success, var(--war-color-border));
-      }
-      :host([clear-visibility='hover']:not(:hover):not(:focus-within))
-        [part='clear'],
-      :host([clear-visibility='focus']:not(:focus-within)) [part='clear'] {
-        visibility: hidden;
-      }
-      [part='spinner'] {
-        inline-size: 1em;
-        block-size: 1em;
-        border: 2px solid var(--war-color-border);
-        border-block-start-color: var(--war-color-primary);
-        border-radius: 50%;
-        animation: war-ac-spin 0.8s linear infinite;
-      }
-      @keyframes war-ac-spin {
-        to {
-          transform: rotate(360deg);
+        :host([sticky-group-headers]) [part='group-label'] {
+          position: sticky;
+          inset-block-start: 0;
+          background: var(--war-color-surface);
         }
-      }
-      :host([field-density='compact']) {
-        --war-density-scale: 0.8;
-      }
-      :host([field-density='spacious']) {
-        --war-density-scale: 1.25;
-      }
-      :host([field-density='compact']) [part~='option'],
-      :host([field-density='spacious']) [part~='option'] {
-        padding-block: calc(var(--war-space-xs) * var(--war-density-scale));
-      }
-      :host([field-density='compact']) [part='input'],
-      :host([field-density='spacious']) [part='input'] {
-        min-block-size: calc(
-          var(--war-control-block-size) * var(--war-density-scale)
-        );
-      }
-      mark[part='match'] {
-        background: var(--war-ac-match-bg, transparent);
-        color: var(--war-ac-match-color, inherit);
-        font-weight: var(--war-ac-match-weight, 600);
-      }
-      [part='input']:focus-visible,
-      [part~='option-active'] {
-        outline-color: var(--war-ac-focus-color, var(--war-color-primary));
-        outline-width: var(--war-ac-focus-width, 2px);
-        outline-offset: var(--war-ac-focus-offset, 1px);
-      }
-      [part='ghost'] {
-        position: absolute;
-        inset-inline-start: var(--war-control-padding-inline);
-        inset-block: 0;
-        display: flex;
-        align-items: center;
-        pointer-events: none;
-        color: var(--war-color-on-disabled);
-        white-space: pre;
-      }
-      [part='ghost-typed'] {
-        visibility: hidden;
-      }
-      [part~='avatar'] {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        inline-size: 1.75em;
-        block-size: 1.75em;
-        margin-inline-end: var(--war-space-xs);
-        overflow: hidden;
-        border-radius: 50%;
-        background: var(--war-color-border);
-        font-size: 0.75em;
-      }
-      [part~='avatar-square'] {
-        border-radius: var(--war-radius-sm, 4px);
-      }
-      [part='avatar-image'] {
-        inline-size: 100%;
-        block-size: 100%;
-        object-fit: cover;
-      }
-      [part='selected-indicator'] {
-        margin-inline-end: var(--war-space-xs);
-      }
-      [part='group-label'] {
-        position: static;
-      }
-      :host([sticky-group-headers]) [part='group-label'] {
-        position: sticky;
-        inset-block-start: 0;
-        background: var(--war-color-surface);
-      }
-      [part~='option-active'] {
-        background: var(--war-color-primary);
-        color: var(--war-color-on-primary);
-      }
-      [part~='option'][aria-selected='true'] {
-        font-weight: var(--war-font-weight-semibold);
-      }
-      [part~='option'][aria-disabled='true'] {
-        color: var(--war-color-on-disabled);
-        cursor: default;
-      }
-      [part='description'] {
-        display: block;
-        font-size: var(--war-font-size-sm);
-        opacity: 0.8;
-      }
-      [part='match'] {
-        background: transparent;
-        color: inherit;
-        font-weight: var(--war-font-weight-semibold);
-        text-decoration: underline;
-      }
-      [part='group-label'] {
-        padding: var(--war-space-xs) var(--war-control-padding-inline);
-        font-size: var(--war-font-size-sm);
-        font-weight: var(--war-font-weight-semibold);
-        opacity: 0.8;
-      }
-      [part='empty'] {
-        padding: var(--war-space-xs) var(--war-control-padding-inline);
-        font-style: italic;
-      }
-      [part='status'] {
-        position: absolute;
-        inline-size: 1px;
-        block-size: 1px;
-        overflow: hidden;
-        clip-path: inset(50%);
-        white-space: nowrap;
+        [part~='option-active'] {
+          background: var(--war-color-primary);
+          color: var(--war-color-on-primary);
+        }
+        [part~='option'][aria-selected='true'] {
+          font-weight: var(--war-font-weight-semibold);
+        }
+        [part~='option'][aria-disabled='true'] {
+          color: var(--war-color-on-disabled);
+          cursor: default;
+        }
+        [part='description'] {
+          display: block;
+          font-size: var(--war-font-size-sm);
+          opacity: 0.8;
+        }
+        [part='match'] {
+          background: transparent;
+          color: inherit;
+          font-weight: var(--war-font-weight-semibold);
+          text-decoration: underline;
+        }
+        [part='group-label'] {
+          padding: var(--war-space-xs) var(--war-control-padding-inline);
+          font-size: var(--war-font-size-sm);
+          font-weight: var(--war-font-weight-semibold);
+          opacity: 0.8;
+        }
+        [part='empty'] {
+          padding: var(--war-space-xs) var(--war-control-padding-inline);
+          font-style: italic;
+        }
+        [part='status'] {
+          position: absolute;
+          inline-size: 1px;
+          block-size: 1px;
+          overflow: hidden;
+          clip-path: inset(50%);
+          white-space: nowrap;
+        }
       }
     `,
   ];
@@ -1858,8 +1870,14 @@ export class WarAutocomplete extends WarElement {
   declare positionStrategy: 'absolute' | 'fixed' | 'auto';
   /** Where the list is drawn: `inline`, `body` (top layer, above any clipping ancestor) or `auto` (top layer inside dialogs and transformed or clipped ancestors). */
   declare portal: 'inline' | 'body' | 'auto';
+  /** Loads the strings of `locale` on demand (a dynamic `import()`); English shows until it resolves. */
+  declare loadLocale:
+    | ((
+        locale: string,
+      ) => Promise<import('./autocomplete-i18n.js').AutoCompleteStrings>)
+    | undefined;
   /** ARIA popup type (`aria-haspopup`): `listbox` (default), `grid` for multi-column results or `dialog` for an advanced picker. */
-  declare popupType: 'listbox' | 'grid' | 'dialog';
+  declare ariaPopup: 'listbox' | 'grid' | 'dialog';
   /** What the list aligns to: the field row (`wrapper`, default), the `input`, or any element. */
   declare anchorElement: 'wrapper' | 'input' | HTMLElement;
   /** Track the on-screen keyboard and expose its height as `--war-keyboard-inset`. */
@@ -1998,13 +2016,11 @@ export class WarAutocomplete extends WarElement {
   declare itemHeight: number;
   /** Height in pixels of one option when rows differ (rich templates); `virtual-scroll` then uses variable heights. */
   declare getOptionHeight:
-    | ((item: unknown, index: number) => number)
-    | undefined;
+    ((item: unknown, index: number) => number) | undefined;
   /** Height used for rows that `getOptionHeight` does not size. Defaults to `itemHeight`. */
   declare estimatedOptionHeight: number | undefined;
   private axisCache:
-    | { results: readonly unknown[]; key: string; axis: VirtualAxis }
-    | undefined;
+    { results: readonly unknown[]; key: string; axis: VirtualAxis } | undefined;
   declare listHeight: number;
   declare overscan: number;
   declare protected listScroll: number;
@@ -2184,7 +2200,8 @@ export class WarAutocomplete extends WarElement {
     this.scrollIntoViewOnFocus = false;
     this.positionStrategy = 'absolute';
     this.portal = 'inline';
-    this.popupType = 'listbox';
+    this.loadLocale = undefined;
+    this.ariaPopup = 'listbox';
     this.anchorElement = 'wrapper';
     this.keyboardAware = false;
     this.presentationMode = 'popup';
@@ -3108,7 +3125,7 @@ export class WarAutocomplete extends WarElement {
 
   /** Role of the popup element and value of `aria-haspopup`. */
   protected get popupRole(): string {
-    return this.popupType;
+    return this.ariaPopup;
   }
 
   /** Id the input points to with `aria-activedescendant`. */
@@ -3392,8 +3409,14 @@ export class WarAutocomplete extends WarElement {
   }
 
   protected override updated(changed: PropertyValues<this>): void {
+    if (changed.has('locale') && this.loadLocale) {
+      void autoCompleteLoadLocale(this.locale, this.loadLocale).then((ok) => {
+        if (ok) this.requestUpdate();
+      });
+    }
     if (!this.open && this.portal !== 'inline') {
-      const list = this.shadowRoot?.querySelector<HTMLElement>('[part=listbox]');
+      const list =
+        this.shadowRoot?.querySelector<HTMLElement>('[part=listbox]');
       if (list) this.syncTopLayer(list, false);
     }
     if (changed.has('styles') || this.styles) this.applyPartStyles();
@@ -3636,7 +3659,10 @@ export class WarAutocomplete extends WarElement {
       flat = flat.filter(
         (o) => !this.multiModel.has(this.optionModel.committedOf(o)),
       );
-    if (!this.groupBy || (Array.isArray(this.groupBy) && this.groupBy.length === 0)) {
+    if (
+      !this.groupBy ||
+      (Array.isArray(this.groupBy) && this.groupBy.length === 0)
+    ) {
       this.groupModel = undefined;
       this.groupRows = undefined;
       return flat;
@@ -4836,7 +4862,8 @@ export class WarAutocomplete extends WarElement {
     return {
       groupBy: Array.isArray(this.groupBy)
         ? nestedGroupKey(this.groupBy as readonly string[])
-        : (this.groupBy as string | ((item: unknown) => string | null | undefined)),
+        : (this.groupBy as
+            string | ((item: unknown) => string | null | undefined)),
       fallbackGroup: this.hideFallbackGroup ? false : this.fallbackGroupLabel,
       collapsible: this.collapsibleGroups,
       autoExpandOnMatch: this.expandOnMatch,
@@ -5750,15 +5777,16 @@ export class WarAutocomplete extends WarElement {
   }
 
   private isOverlay(el: Element): boolean {
-    return (
-      el.matches(
-        'dialog, [role=dialog], [role=alertdialog], [aria-modal=true], war-dialog, war-drawer, war-modal, war-sheet',
-      )
+    return el.matches(
+      'dialog, [role=dialog], [role=alertdialog], [aria-modal=true], war-dialog, war-drawer, war-modal, war-sheet',
     );
   }
 
   /** Where the popup lives: the document, a shadow root or a same-origin iframe. */
-  getPortalContext(): { kind: 'document' | 'shadow-root' | 'iframe'; root: Node } {
+  getPortalContext(): {
+    kind: 'document' | 'shadow-root' | 'iframe';
+    root: Node;
+  } {
     const root = this.getRootNode();
     if (root instanceof ShadowRoot) return { kind: 'shadow-root', root };
     const win = this.ownerDocument.defaultView;
@@ -6497,58 +6525,59 @@ export class WarAutocomplete extends WarElement {
     const optionIndex = (option: OptionItem<unknown>): number =>
       results.indexOf(option);
     return html`${
-      this.stickyGroupHeaders && sticky
-        ? html`<div
-            part="group-sticky"
-            role="presentation"
-            style=${styleMap({
-              position: 'sticky',
-              insetBlockStart: '0',
-              blockSize: '0',
-              overflow: 'visible',
-              zIndex: '1',
-            })}
-          >
-            <div
-              part="group-label group-label-sticky"
+        this.stickyGroupHeaders && sticky
+          ? html`<div
+              part="group-sticky"
               role="presentation"
-              style=${styleMap({ blockSize: `${height}px`, boxSizing: 'border-box' })}
+              style=${styleMap({
+                position: 'sticky',
+                insetBlockStart: '0',
+                blockSize: '0',
+                overflow: 'visible',
+                zIndex: '1',
+              })}
             >
-              ${this.renderGroupHeader(sticky)}
-            </div>
-          </div>`
-        : nothing
-    }<div
-      part="spacer"
-      role="presentation"
-      style=${styleMap({ position: 'relative', blockSize: `${axis.totalSize}px` })}
-    >
-      <div
-        part="window"
-        role="presentation"
-        style=${styleMap({
-          position: 'absolute',
-          insetInline: '0',
-          insetBlockStart: `${axis.offset(visible.start)}px`,
-        })}
-      >
-        ${rows.slice(visible.start, visible.end).map((row) =>
-          'type' in row && row.type === 'header'
-            ? html`<div
-                part="group-label"
+              <div
+                part="group-label group-label-sticky"
                 role="presentation"
                 style=${styleMap({ blockSize: `${height}px`, boxSizing: 'border-box' })}
               >
-                ${this.renderGroupHeader(row)}
-              </div>`
-            : this.renderOption(row as OptionItem<unknown>, results, active, {
-                index: optionIndex(row as OptionItem<unknown>),
-                total: results.length,
-                height,
-              }),
-        )}
-      </div>
-    </div>`;
+                ${this.renderGroupHeader(sticky)}
+              </div>
+            </div>`
+          : nothing
+      }
+      <div
+        part="spacer"
+        role="presentation"
+        style=${styleMap({ position: 'relative', blockSize: `${axis.totalSize}px` })}
+      >
+        <div
+          part="window"
+          role="presentation"
+          style=${styleMap({
+            position: 'absolute',
+            insetInline: '0',
+            insetBlockStart: `${axis.offset(visible.start)}px`,
+          })}
+        >
+          ${rows.slice(visible.start, visible.end).map((row) =>
+            'type' in row && row.type === 'header'
+              ? html`<div
+                  part="group-label"
+                  role="presentation"
+                  style=${styleMap({ blockSize: `${height}px`, boxSizing: 'border-box' })}
+                >
+                  ${this.renderGroupHeader(row)}
+                </div>`
+              : this.renderOption(row as OptionItem<unknown>, results, active, {
+                  index: optionIndex(row as OptionItem<unknown>),
+                  total: results.length,
+                  height,
+                }),
+          )}
+        </div>
+      </div>`;
   }
 
   private axis(): VirtualAxis {
@@ -6578,7 +6607,10 @@ export class WarAutocomplete extends WarElement {
   }
 
   /** Height of one row: from `getOptionHeight`, else the estimate or `itemHeight`. */
-  protected rowHeight(option: OptionItem<unknown>, index: number): number {
+  protected optionHeightFor(
+    option: OptionItem<unknown>,
+    index: number,
+  ): number {
     const fallback = Math.max(
       1,
       Math.floor(this.estimatedOptionHeight ?? this.itemHeight) || 32,
@@ -6719,7 +6751,7 @@ export class WarAutocomplete extends WarElement {
     if (this.getOptionHeight && target)
       axis.measure(
         this.tracker.index,
-        this.rowHeight(target, this.tracker.index),
+        this.optionHeightFor(target, this.tracker.index),
         list.scrollTop,
         this.listHeight,
       );
@@ -6746,7 +6778,7 @@ export class WarAutocomplete extends WarElement {
         if (option)
           axis.measure(
             i,
-            this.rowHeight(option, i),
+            this.optionHeightFor(option, i),
             this.listScroll,
             this.listHeight,
           );
@@ -6775,7 +6807,7 @@ export class WarAutocomplete extends WarElement {
             index: visible.start + i,
             total: results.length,
             height: this.getOptionHeight
-              ? this.rowHeight(option, visible.start + i)
+              ? this.optionHeightFor(option, visible.start + i)
               : height,
           }),
         )}
@@ -6830,7 +6862,7 @@ export class WarAutocomplete extends WarElement {
       data-active=${ifDefined(isActive ? '' : undefined)}
       data-selected=${ifDefined(this.isSelected(option) ? '' : undefined)}
       data-disabled=${ifDefined(option.disabled ? '' : undefined)}
-      role=${this.popupType === 'grid' ? 'row' : this.popupType === 'dialog' ? 'button' : 'option'}
+      role=${this.ariaPopup === 'grid' ? 'row' : this.ariaPopup === 'dialog' ? 'button' : 'option'}
       id=${this.optionDomId(option)}
       title=${ifDefined(this.truncate ? option.label : undefined)}
       aria-selected=${String(this.isSelected(option))}
@@ -6858,7 +6890,7 @@ export class WarAutocomplete extends WarElement {
       }}
     >
       ${
-        this.popupType === 'grid'
+        this.ariaPopup === 'grid'
           ? html`<div role="gridcell" part="option-cell">
               ${this.renderOptionContent(option)}
             </div>`

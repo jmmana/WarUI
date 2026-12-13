@@ -58,6 +58,33 @@ const STRINGS: Record<string, AutoCompleteStrings> = {
   },
 };
 
+/** Registers (or replaces) the strings of a locale, for example from a lazily imported bundle. */
+export function autoCompleteRegisterStrings(
+  locale: string,
+  strings: AutoCompleteStrings,
+): void {
+  STRINGS[locale.toLowerCase().split('-')[0] ?? locale] = strings;
+}
+
+/** Whether a string table is known for the locale. */
+export function autoCompleteHasStrings(locale: string | undefined): boolean {
+  return (locale ?? 'en').toLowerCase().split('-')[0]! in STRINGS;
+}
+
+/** Loads a locale through `loader` once and registers it; resolves `true` when the strings are available. */
+export async function autoCompleteLoadLocale(
+  locale: string | undefined,
+  loader: (locale: string) => Promise<AutoCompleteStrings>,
+): Promise<boolean> {
+  if (!locale || autoCompleteHasStrings(locale)) return true;
+  try {
+    autoCompleteRegisterStrings(locale, await loader(locale));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** The string table of a locale (language subtag), English when unknown. */
 export function autoCompleteStrings(
   locale: string | undefined,
