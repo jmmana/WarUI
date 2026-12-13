@@ -54,3 +54,27 @@ describe('WarDataView DATA-A11 theming', () => {
     );
   });
 });
+
+describe('WarDataView DATA-A11 themes', () => {
+  it('DATA-A11-F02 resolves light, dark and auto and reflects data-war-theme', async () => {
+    const element = await make({ theme: { mode: 'dark' } });
+    expect(element.getAttribute('data-war-theme')).toBe('dark');
+    expect(
+      element.shadowRoot?.querySelector('style[data-war-theme-sheet]')
+        ?.textContent,
+    ).toContain('color-scheme:dark');
+    element.theme = { mode: 'auto', osScheme: 'dark' };
+    element.requestUpdate();
+    await element.updateComplete;
+    expect(element.getAttribute('data-war-theme')).toBe('dark');
+    expect(element.getResolvedTheme()).toBe('dark');
+    element.theme = { mode: 'light' };
+    element.requestUpdate();
+    await element.updateComplete;
+    expect(element.getAttribute('data-war-theme')).toBe('light');
+    element.theme = undefined;
+    element.requestUpdate();
+    await element.updateComplete;
+    expect(element.hasAttribute('data-war-theme')).toBe(false);
+  });
+});

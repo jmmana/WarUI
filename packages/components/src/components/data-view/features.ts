@@ -215,6 +215,7 @@ import type { parseValue } from './i18nparse.js';
 import type { applyPseudo, getLocaleCoverage } from './i18npseudo.js';
 import type { syncIndex } from './i18nindex.js';
 import type { resolveDir, syncDir } from './i18ndir.js';
+import type { resolveTheme, syncTheme, themeAttributes } from './theme.js';
 import type { getTokenValue, syncTokens } from './themetokens.js';
 import type { syncRestore } from './a11yrestore.js';
 import type { syncAction } from './a11yaction.js';
@@ -487,6 +488,9 @@ export interface WarDataViewFeatureSet {
   getLocaleCoverage?: typeof getLocaleCoverage;
   syncIndex?: typeof syncIndex;
   syncDir?: typeof syncDir;
+  syncTheme?: typeof syncTheme;
+  resolveTheme?: typeof resolveTheme;
+  themeAttributes?: typeof themeAttributes;
   syncTokens?: typeof syncTokens;
   getTokenValue?: typeof getTokenValue;
   resolveDir?: typeof resolveDir;

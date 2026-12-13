@@ -5039,6 +5039,7 @@ export class WarDataView extends WarElement {
       F.syncTarget?.(this);
       F.syncHelp?.(this);
     }
+    F.syncTheme?.(this);
     F.syncTokens?.(this);
     if (this.indexBar) F.syncIndex?.(this);
     if (this.hasAttribute('dir') || this.locale) F.syncDir?.(this);
@@ -5411,6 +5412,9 @@ export class WarDataView extends WarElement {
   }
   focusItem(key: WarDataViewKey): boolean {
     return F.focusItem?.(this, key) ?? false;
+  }
+  getResolvedTheme(): string {
+    return F.resolveTheme?.(this) ?? 'light';
   }
   getTokenValue(name: string): string {
     return F.getTokenValue?.(this, name) ?? '';

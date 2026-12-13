@@ -20,6 +20,8 @@ export interface WarDataViewTheme {
   tokens?: Record<string, string>;
   /** Theme selection: see the theme module. */
   mode?: 'light' | 'dark' | 'auto' | 'high-contrast';
+  /** Simulated OS preference for demos and tests; wins in auto mode. */
+  osScheme?: 'light' | 'dark';
 }
 
 interface TokenHost extends HTMLElement {
@@ -56,7 +58,10 @@ export const TOKEN_CATALOG: readonly WarDataViewTokenDef[] = [
     'font-size',
   ),
   def(
-    'radius', 'global', 'length', 'var(--war-radius-sm)',
+    'radius',
+    'global',
+    'length',
+    'var(--war-radius-sm)',
     'Corner radius of cards and popups',
   ),
   def(

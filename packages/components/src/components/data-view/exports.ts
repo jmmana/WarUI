@@ -342,6 +342,7 @@ import './i18npseudo.js';
 import './i18nindex.js';
 import './i18ndir.js';
 import './themetokens.js';
+import './theme.js';
 export type { WarDataViewEditCommit, WarDataViewEditing } from './edit.js';
 export type {
   WarDataViewFieldRules,
@@ -376,3 +377,4 @@ export { getLocaleCoverage } from './i18npseudo.js';
 export type { LocaleCoverage } from './i18npseudo.js';
 export { TOKEN_CATALOG, tokenReference, tokenSnippet } from './themetokens.js';
 export type { WarDataViewTheme, WarDataViewTokenDef } from './themetokens.js';
+export type { WarDataViewResolvedTheme } from './theme.js';
