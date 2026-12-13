@@ -1,0 +1,25 @@
+---
+import { Content as TestingGuide } from '../../../../../docs/product/testing-consumers.md';
+import Site from '../../layouts/Site.astro';
+---
+
+<Site
+  title="Testing WarUI elements"
+  description="Test WarUI controls with Playwright and use Testing Library for component behavior under jsdom."
+>
+  <main id="main" class="wrap guide">
+    <TestingGuide />
+  </main>
+</Site>
+
+<style>
+  .guide {
+    max-width: 76ch;
+    padding-block: 2rem 4rem;
+  }
+
+  .guide :global(pre) {
+    overflow-x: auto;
+    padding: 1rem;
+  }
+</style>

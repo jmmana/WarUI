@@ -2,14 +2,40 @@
 'use client';
 import '@warlockcode/warui/components/accordion/war-accordion';
 import type {
+  WarAccordionAriaMessages,
   WarAccordionAutoExpand,
+  WarAccordionCollatorOptions,
+  WarAccordionContentDirMode,
+  WarAccordionDirection,
+  WarAccordionDragHandle,
+  WarAccordionEnvironment,
+  WarAccordionFallbackLocales,
   WarAccordionFilterCombine,
   WarAccordionFilterPredicate,
+  WarAccordionFocusOnRemove,
+  WarAccordionGroupBy,
+  WarAccordionGroupConfig,
+  WarAccordionGroupOrder,
   WarAccordionGuard,
+  WarAccordionHeaderMetadata,
+  WarAccordionHeaderTextOverflow,
+  WarAccordionHeaderWrap,
   WarAccordionItem,
   WarAccordionMatchMode,
+  WarAccordionMessages,
+  WarAccordionMetaFormat,
+  WarAccordionMissingMessageHandler,
+  WarAccordionMountStrategy,
+  WarAccordionOrientation,
   WarAccordionPersistence,
+  WarAccordionReorderAnnouncements,
+  WarAccordionSSRMountStrategy,
   WarAccordionSearchScope,
+  WarAccordionSlotRenderer,
+  WarAccordionSortCompare,
+  WarAccordionSortDirection,
+  WarAccordionTestIds,
+  WarAccordionThemeName,
 } from '@warlockcode/warui';
 import {
   createElement,
@@ -22,9 +48,136 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
+  showItemCount?: boolean;
+  sortBy?: string;
+  sortDirection?: WarAccordionSortDirection;
+  sortLocale?: string;
+  sortCollatorOptions?: WarAccordionCollatorOptions;
+  sortCompare?: WarAccordionSortCompare | undefined;
+  itemContentDirMode?: WarAccordionContentDirMode;
+  headerMeta?: WarAccordionHeaderMetadata;
+  metaFormat?: WarAccordionMetaFormat;
+  numberingSystem?: string;
+  calendar?: string;
+  writingModeAware?: boolean;
+  fallbackLocales?: WarAccordionFallbackLocales;
+  onMissingMessage?: WarAccordionMissingMessageHandler | undefined;
+  headerTextOverflow?: WarAccordionHeaderTextOverflow;
+  headerMaxLines?: number;
+  ssrDirHint?: WarAccordionDirection | undefined;
+  dir?: string;
+  theme?: WarAccordionThemeName;
+  contrastMapping?: boolean;
+  resolvedTheme?: WarAccordionThemeName;
+  virtualize?: boolean;
+  itemHeight?: number;
+  estimatedItemHeight?: number;
+  overscan?: number;
+  viewportHeight?: number;
+  focusedIndex?: number;
+  focusOnRemove?: WarAccordionFocusOnRemove;
+  orientation?: WarAccordionOrientation;
+  keyboardNavigation?: boolean;
+  headingLevel?: number | 'auto';
+  headerWrap?: WarAccordionHeaderWrap;
+  messages?: Partial<WarAccordionMessages>;
+  ariaMessages?: WarAccordionAriaMessages;
+  regionLabelTemplate?: string | undefined;
+  toggleLabelTemplate?: string | undefined;
+  toolbar?: boolean;
+  idPrefix?: string;
+  ssrMountStrategy?: WarAccordionSSRMountStrategy;
+  mountStrategy?: WarAccordionMountStrategy | undefined;
+  expandedIds?: string[] | undefined;
+  regionRole?: boolean;
+  focusMode?: 'all' | 'roving';
+  activeItemId?: string;
+  arrowNavigation?: boolean;
+  announce?: 'off' | 'programmatic' | 'all';
+  announceMessages?: {
+    expanded?: string;
+    collapsed?: string;
+    expandedMany?: string;
+    collapsedMany?: string;
+  };
+  announceDebounce?: number;
+  showBulkControls?: boolean;
+  bulkLabels?: { expand?: string; collapse?: string };
+  hiddenUntilFound?: boolean;
+  groups?: readonly WarAccordionGroupConfig[];
+  groupBy?: WarAccordionGroupBy | undefined;
+  groupField?: string;
+  groupOrder?: WarAccordionGroupOrder;
+  sectionCollapsible?: boolean;
+  collapsedSections?: string[];
+  sectionHeadingLevel?: number;
+  otherSectionLabel?: string;
+  showSectionCounts?: boolean;
+  hideEmptySections?: boolean;
+  autoExpandSections?: boolean;
+  sectionMatchCount?: boolean;
+  restoreSectionsOnClear?: boolean;
+  collapseDescendants?: boolean;
+  reentrancyLimit?: number;
+  stickyHeaders?: boolean;
+  scrollIntoViewOnOpen?: 'never' | 'ifNeeded' | 'always';
+  scrollBehavior?: 'auto' | 'smooth';
+  scrollBlock?: 'start' | 'nearest' | 'panel';
+  scrollOffset?: number;
+  stickySections?: boolean;
+  stickyStacking?: 'stack' | 'replace';
+  stickyOffset?: number;
+  stickyContainer?: string;
+  selectionMode?: 'none' | 'single' | 'multiple';
+  selectedIds?: string[];
+  printMode?: 'expandAll' | 'asIs' | 'none';
+  printScope?: 'all' | 'selected' | 'matches' | 'expanded';
+  printPageBreak?: 'none' | 'item' | 'section';
+  printToc?: boolean;
+  printNested?: boolean;
+  printIncludeFiltered?: boolean;
+  selectAllScope?: 'visible' | 'all';
+  keepHiddenSelection?: boolean;
+  bulkActions?: ReadonlyArray<{ id: string; label: string }>;
+  bulkSummary?: string | undefined;
+  sectionSelection?: boolean;
+  selectionPosition?: 'start' | 'end';
+  revealInvalid?: 'off' | 'first' | 'all';
+  focusFirstInvalid?: boolean;
+  historyMode?: 'auto' | 'push' | 'replace';
+  hashFormat?: 'list' | 'first';
+  scrollOnHashOpen?: boolean;
+  scrollMarginTop?: number;
+  renderMode?: 'enhanced' | 'progressive';
+  disableInitialAnimation?: boolean;
+  testIds?: WarAccordionTestIds;
+  testIdPrefix?: string;
+  testIdsEnvironment?: WarAccordionEnvironment | undefined;
+  idSeed?: string;
+  testMode?: boolean;
+  loopFocus?: boolean;
+  reorderable?: boolean;
+  crossSectionReorder?: boolean;
+  canDrop?: (
+    entry: Readonly<Record<string, unknown>>,
+    targetSection: string,
+    index: number,
+  ) => boolean | undefined;
+  lockedItems?: string[];
+  expandOnDragHover?: boolean;
+  dragHandle?: WarAccordionDragHandle;
+  reorderDisabledWhileFiltering?: boolean;
+  keyboardReorder?: boolean;
+  reorderAnnouncements?: Partial<WarAccordionReorderAnnouncements>;
+  keepMounted?: boolean;
   expandMode?: 'single' | 'multiple';
   collapsible?: boolean;
   expanded?: string[] | undefined;
+  value?: string | string[] | null | undefined;
+  defaultValue?: string | string[] | undefined;
+  disabledItems?: string[];
+  renderHeader?: WarAccordionSlotRenderer | undefined;
+  renderIndicator?: WarAccordionSlotRenderer | undefined;
   defaultExpanded?: string[];
   maxExpanded?: number;
   overflowPolicy?: 'close-oldest' | 'close-newest' | 'block';
@@ -46,7 +199,24 @@ type NativeElement = HTMLElement & {
   easing?: string;
   fade?: boolean;
   childrenField?: string;
+  contentRendering?: 'eager' | 'lazy' | 'lazy-unmount' | undefined;
+  keepAlive?: boolean;
+  keepAliveInclude?: string[];
+  keepAliveExclude?: string[];
+  deferMount?: 'none' | 'idle' | 'visible' | 'delay';
+  deferMountTimeout?: number;
+  prefetchOn?: ('hover' | 'focus' | 'touchstart')[];
+  prefetchDelay?: number;
   hashSync?: boolean;
+  animationStrategy?: 'height' | 'compositor';
+  scrollAnchoring?: boolean;
+  scrollIntoViewOnExpand?: boolean;
+  measureStrategy?: 'resize-observer' | 'once';
+  heightTransition?: 'auto-animate' | 'instant';
+  hashLinking?: boolean;
+  closeChildrenOnCollapse?: boolean;
+  staggerDelay?: number;
+  maxStaggerTotal?: number;
   persistKey?: string;
   persistStorage?: 'local' | 'session';
   persistence?: WarAccordionPersistence | undefined;
@@ -94,9 +264,127 @@ type NativeElement = HTMLElement & {
 
 export interface WarAccordionListProps extends Omit<
   HTMLAttributes<HTMLElement>,
+  | 'showItemCount'
+  | 'sortBy'
+  | 'sortDirection'
+  | 'sortLocale'
+  | 'sortCollatorOptions'
+  | 'sortCompare'
+  | 'itemContentDirMode'
+  | 'headerMeta'
+  | 'metaFormat'
+  | 'numberingSystem'
+  | 'calendar'
+  | 'writingModeAware'
+  | 'fallbackLocales'
+  | 'onMissingMessage'
+  | 'headerTextOverflow'
+  | 'headerMaxLines'
+  | 'ssrDirHint'
+  | 'dir'
+  | 'theme'
+  | 'contrastMapping'
+  | 'resolvedTheme'
+  | 'virtualize'
+  | 'itemHeight'
+  | 'estimatedItemHeight'
+  | 'overscan'
+  | 'viewportHeight'
+  | 'focusedIndex'
+  | 'focusOnRemove'
+  | 'orientation'
+  | 'keyboardNavigation'
+  | 'headingLevel'
+  | 'headerWrap'
+  | 'messages'
+  | 'ariaMessages'
+  | 'regionLabelTemplate'
+  | 'toggleLabelTemplate'
+  | 'toolbar'
+  | 'idPrefix'
+  | 'ssrMountStrategy'
+  | 'mountStrategy'
+  | 'expandedIds'
+  | 'regionRole'
+  | 'focusMode'
+  | 'activeItemId'
+  | 'arrowNavigation'
+  | 'announce'
+  | 'announceMessages'
+  | 'announceDebounce'
+  | 'showBulkControls'
+  | 'bulkLabels'
+  | 'hiddenUntilFound'
+  | 'groups'
+  | 'groupBy'
+  | 'groupField'
+  | 'groupOrder'
+  | 'sectionCollapsible'
+  | 'collapsedSections'
+  | 'sectionHeadingLevel'
+  | 'otherSectionLabel'
+  | 'showSectionCounts'
+  | 'hideEmptySections'
+  | 'autoExpandSections'
+  | 'sectionMatchCount'
+  | 'restoreSectionsOnClear'
+  | 'collapseDescendants'
+  | 'reentrancyLimit'
+  | 'stickyHeaders'
+  | 'scrollIntoViewOnOpen'
+  | 'scrollBehavior'
+  | 'scrollBlock'
+  | 'scrollOffset'
+  | 'stickySections'
+  | 'stickyStacking'
+  | 'stickyOffset'
+  | 'stickyContainer'
+  | 'selectionMode'
+  | 'selectedIds'
+  | 'printMode'
+  | 'printScope'
+  | 'printPageBreak'
+  | 'printToc'
+  | 'printNested'
+  | 'printIncludeFiltered'
+  | 'selectAllScope'
+  | 'keepHiddenSelection'
+  | 'bulkActions'
+  | 'bulkSummary'
+  | 'sectionSelection'
+  | 'selectionPosition'
+  | 'revealInvalid'
+  | 'focusFirstInvalid'
+  | 'historyMode'
+  | 'hashFormat'
+  | 'scrollOnHashOpen'
+  | 'scrollMarginTop'
+  | 'renderMode'
+  | 'disableInitialAnimation'
+  | 'testIds'
+  | 'testIdPrefix'
+  | 'testIdsEnvironment'
+  | 'idSeed'
+  | 'testMode'
+  | 'loopFocus'
+  | 'reorderable'
+  | 'crossSectionReorder'
+  | 'canDrop'
+  | 'lockedItems'
+  | 'expandOnDragHover'
+  | 'dragHandle'
+  | 'reorderDisabledWhileFiltering'
+  | 'keyboardReorder'
+  | 'reorderAnnouncements'
+  | 'keepMounted'
   | 'expandMode'
   | 'collapsible'
   | 'expanded'
+  | 'value'
+  | 'defaultValue'
+  | 'disabledItems'
+  | 'renderHeader'
+  | 'renderIndicator'
   | 'defaultExpanded'
   | 'maxExpanded'
   | 'overflowPolicy'
@@ -117,7 +405,24 @@ export interface WarAccordionListProps extends Omit<
   | 'easing'
   | 'fade'
   | 'childrenField'
+  | 'contentRendering'
+  | 'keepAlive'
+  | 'keepAliveInclude'
+  | 'keepAliveExclude'
+  | 'deferMount'
+  | 'deferMountTimeout'
+  | 'prefetchOn'
+  | 'prefetchDelay'
   | 'hashSync'
+  | 'animationStrategy'
+  | 'scrollAnchoring'
+  | 'scrollIntoViewOnExpand'
+  | 'measureStrategy'
+  | 'heightTransition'
+  | 'hashLinking'
+  | 'closeChildrenOnCollapse'
+  | 'staggerDelay'
+  | 'maxStaggerTotal'
   | 'persistKey'
   | 'persistStorage'
   | 'persistence'
@@ -162,9 +467,136 @@ export interface WarAccordionListProps extends Omit<
   | 'onItemsChange'
   | 'emptyContent'
 > {
+  showItemCount?: boolean;
+  sortBy?: string;
+  sortDirection?: WarAccordionSortDirection;
+  sortLocale?: string;
+  sortCollatorOptions?: WarAccordionCollatorOptions;
+  sortCompare?: WarAccordionSortCompare | undefined;
+  itemContentDirMode?: WarAccordionContentDirMode;
+  headerMeta?: WarAccordionHeaderMetadata;
+  metaFormat?: WarAccordionMetaFormat;
+  numberingSystem?: string;
+  calendar?: string;
+  writingModeAware?: boolean;
+  fallbackLocales?: WarAccordionFallbackLocales;
+  onMissingMessage?: WarAccordionMissingMessageHandler | undefined;
+  headerTextOverflow?: WarAccordionHeaderTextOverflow;
+  headerMaxLines?: number;
+  ssrDirHint?: WarAccordionDirection | undefined;
+  dir?: string;
+  theme?: WarAccordionThemeName;
+  contrastMapping?: boolean;
+  resolvedTheme?: WarAccordionThemeName;
+  virtualize?: boolean;
+  itemHeight?: number;
+  estimatedItemHeight?: number;
+  overscan?: number;
+  viewportHeight?: number;
+  focusedIndex?: number;
+  focusOnRemove?: WarAccordionFocusOnRemove;
+  orientation?: WarAccordionOrientation;
+  keyboardNavigation?: boolean;
+  headingLevel?: number | 'auto';
+  headerWrap?: WarAccordionHeaderWrap;
+  messages?: Partial<WarAccordionMessages>;
+  ariaMessages?: WarAccordionAriaMessages;
+  regionLabelTemplate?: string | undefined;
+  toggleLabelTemplate?: string | undefined;
+  toolbar?: boolean;
+  idPrefix?: string;
+  ssrMountStrategy?: WarAccordionSSRMountStrategy;
+  mountStrategy?: WarAccordionMountStrategy | undefined;
+  expandedIds?: string[] | undefined;
+  regionRole?: boolean;
+  focusMode?: 'all' | 'roving';
+  activeItemId?: string;
+  arrowNavigation?: boolean;
+  announce?: 'off' | 'programmatic' | 'all';
+  announceMessages?: {
+    expanded?: string;
+    collapsed?: string;
+    expandedMany?: string;
+    collapsedMany?: string;
+  };
+  announceDebounce?: number;
+  showBulkControls?: boolean;
+  bulkLabels?: { expand?: string; collapse?: string };
+  hiddenUntilFound?: boolean;
+  groups?: readonly WarAccordionGroupConfig[];
+  groupBy?: WarAccordionGroupBy | undefined;
+  groupField?: string;
+  groupOrder?: WarAccordionGroupOrder;
+  sectionCollapsible?: boolean;
+  collapsedSections?: string[];
+  sectionHeadingLevel?: number;
+  otherSectionLabel?: string;
+  showSectionCounts?: boolean;
+  hideEmptySections?: boolean;
+  autoExpandSections?: boolean;
+  sectionMatchCount?: boolean;
+  restoreSectionsOnClear?: boolean;
+  collapseDescendants?: boolean;
+  reentrancyLimit?: number;
+  stickyHeaders?: boolean;
+  scrollIntoViewOnOpen?: 'never' | 'ifNeeded' | 'always';
+  scrollBehavior?: 'auto' | 'smooth';
+  scrollBlock?: 'start' | 'nearest' | 'panel';
+  scrollOffset?: number;
+  stickySections?: boolean;
+  stickyStacking?: 'stack' | 'replace';
+  stickyOffset?: number;
+  stickyContainer?: string;
+  selectionMode?: 'none' | 'single' | 'multiple';
+  selectedIds?: string[];
+  printMode?: 'expandAll' | 'asIs' | 'none';
+  printScope?: 'all' | 'selected' | 'matches' | 'expanded';
+  printPageBreak?: 'none' | 'item' | 'section';
+  printToc?: boolean;
+  printNested?: boolean;
+  printIncludeFiltered?: boolean;
+  selectAllScope?: 'visible' | 'all';
+  keepHiddenSelection?: boolean;
+  bulkActions?: ReadonlyArray<{ id: string; label: string }>;
+  bulkSummary?: string | undefined;
+  sectionSelection?: boolean;
+  selectionPosition?: 'start' | 'end';
+  revealInvalid?: 'off' | 'first' | 'all';
+  focusFirstInvalid?: boolean;
+  historyMode?: 'auto' | 'push' | 'replace';
+  hashFormat?: 'list' | 'first';
+  scrollOnHashOpen?: boolean;
+  scrollMarginTop?: number;
+  renderMode?: 'enhanced' | 'progressive';
+  disableInitialAnimation?: boolean;
+  testIds?: WarAccordionTestIds;
+  testIdPrefix?: string;
+  testIdsEnvironment?: WarAccordionEnvironment | undefined;
+  idSeed?: string;
+  testMode?: boolean;
+  loopFocus?: boolean;
+  reorderable?: boolean;
+  crossSectionReorder?: boolean;
+  canDrop?: (
+    entry: Readonly<Record<string, unknown>>,
+    targetSection: string,
+    index: number,
+  ) => boolean | undefined;
+  lockedItems?: string[];
+  expandOnDragHover?: boolean;
+  dragHandle?: WarAccordionDragHandle;
+  reorderDisabledWhileFiltering?: boolean;
+  keyboardReorder?: boolean;
+  reorderAnnouncements?: Partial<WarAccordionReorderAnnouncements>;
+  keepMounted?: boolean;
   expandMode?: 'single' | 'multiple';
   collapsible?: boolean;
   expanded?: string[] | undefined;
+  value?: string | string[] | null | undefined;
+  defaultValue?: string | string[] | undefined;
+  disabledItems?: string[];
+  renderHeader?: WarAccordionSlotRenderer | undefined;
+  renderIndicator?: WarAccordionSlotRenderer | undefined;
   defaultExpanded?: string[];
   maxExpanded?: number;
   overflowPolicy?: 'close-oldest' | 'close-newest' | 'block';
@@ -186,7 +618,24 @@ export interface WarAccordionListProps extends Omit<
   easing?: string;
   fade?: boolean;
   childrenField?: string;
+  contentRendering?: 'eager' | 'lazy' | 'lazy-unmount' | undefined;
+  keepAlive?: boolean;
+  keepAliveInclude?: string[];
+  keepAliveExclude?: string[];
+  deferMount?: 'none' | 'idle' | 'visible' | 'delay';
+  deferMountTimeout?: number;
+  prefetchOn?: ('hover' | 'focus' | 'touchstart')[];
+  prefetchDelay?: number;
   hashSync?: boolean;
+  animationStrategy?: 'height' | 'compositor';
+  scrollAnchoring?: boolean;
+  scrollIntoViewOnExpand?: boolean;
+  measureStrategy?: 'resize-observer' | 'once';
+  heightTransition?: 'auto-animate' | 'instant';
+  hashLinking?: boolean;
+  closeChildrenOnCollapse?: boolean;
+  staggerDelay?: number;
+  maxStaggerTotal?: number;
   persistKey?: string;
   persistStorage?: 'local' | 'session';
   persistence?: WarAccordionPersistence | undefined;
@@ -242,9 +691,127 @@ export interface WarAccordionListProps extends Omit<
 export const WarAccordionList = forwardRef<HTMLElement, WarAccordionListProps>(
   function WarAccordionList(
     {
+      showItemCount,
+      sortBy,
+      sortDirection,
+      sortLocale,
+      sortCollatorOptions,
+      sortCompare,
+      itemContentDirMode,
+      headerMeta,
+      metaFormat,
+      numberingSystem,
+      calendar,
+      writingModeAware,
+      fallbackLocales,
+      onMissingMessage,
+      headerTextOverflow,
+      headerMaxLines,
+      ssrDirHint,
+      dir,
+      theme,
+      contrastMapping,
+      resolvedTheme,
+      virtualize,
+      itemHeight,
+      estimatedItemHeight,
+      overscan,
+      viewportHeight,
+      focusedIndex,
+      focusOnRemove,
+      orientation,
+      keyboardNavigation,
+      headingLevel,
+      headerWrap,
+      messages,
+      ariaMessages,
+      regionLabelTemplate,
+      toggleLabelTemplate,
+      toolbar,
+      idPrefix,
+      ssrMountStrategy,
+      mountStrategy,
+      expandedIds,
+      regionRole,
+      focusMode,
+      activeItemId,
+      arrowNavigation,
+      announce,
+      announceMessages,
+      announceDebounce,
+      showBulkControls,
+      bulkLabels,
+      hiddenUntilFound,
+      groups,
+      groupBy,
+      groupField,
+      groupOrder,
+      sectionCollapsible,
+      collapsedSections,
+      sectionHeadingLevel,
+      otherSectionLabel,
+      showSectionCounts,
+      hideEmptySections,
+      autoExpandSections,
+      sectionMatchCount,
+      restoreSectionsOnClear,
+      collapseDescendants,
+      reentrancyLimit,
+      stickyHeaders,
+      scrollIntoViewOnOpen,
+      scrollBehavior,
+      scrollBlock,
+      scrollOffset,
+      stickySections,
+      stickyStacking,
+      stickyOffset,
+      stickyContainer,
+      selectionMode,
+      selectedIds,
+      printMode,
+      printScope,
+      printPageBreak,
+      printToc,
+      printNested,
+      printIncludeFiltered,
+      selectAllScope,
+      keepHiddenSelection,
+      bulkActions,
+      bulkSummary,
+      sectionSelection,
+      selectionPosition,
+      revealInvalid,
+      focusFirstInvalid,
+      historyMode,
+      hashFormat,
+      scrollOnHashOpen,
+      scrollMarginTop,
+      renderMode,
+      disableInitialAnimation,
+      testIds,
+      testIdPrefix,
+      testIdsEnvironment,
+      idSeed,
+      testMode,
+      loopFocus,
+      reorderable,
+      crossSectionReorder,
+      canDrop,
+      lockedItems,
+      expandOnDragHover,
+      dragHandle,
+      reorderDisabledWhileFiltering,
+      keyboardReorder,
+      reorderAnnouncements,
+      keepMounted,
       expandMode,
       collapsible,
       expanded,
+      value,
+      defaultValue,
+      disabledItems,
+      renderHeader,
+      renderIndicator,
       defaultExpanded,
       maxExpanded,
       overflowPolicy,
@@ -265,7 +832,24 @@ export const WarAccordionList = forwardRef<HTMLElement, WarAccordionListProps>(
       easing,
       fade,
       childrenField,
+      contentRendering,
+      keepAlive,
+      keepAliveInclude,
+      keepAliveExclude,
+      deferMount,
+      deferMountTimeout,
+      prefetchOn,
+      prefetchDelay,
       hashSync,
+      animationStrategy,
+      scrollAnchoring,
+      scrollIntoViewOnExpand,
+      measureStrategy,
+      heightTransition,
+      hashLinking,
+      closeChildrenOnCollapse,
+      staggerDelay,
+      maxStaggerTotal,
       persistKey,
       persistStorage,
       persistence,
@@ -320,9 +904,164 @@ export const WarAccordionList = forwardRef<HTMLElement, WarAccordionListProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
+      if (showItemCount !== undefined) node.showItemCount = showItemCount;
+      if (sortBy !== undefined) node.sortBy = sortBy;
+      if (sortDirection !== undefined) node.sortDirection = sortDirection;
+      if (sortLocale !== undefined) node.sortLocale = sortLocale;
+      if (sortCollatorOptions !== undefined)
+        node.sortCollatorOptions = sortCollatorOptions;
+      if (sortCompare !== undefined) node.sortCompare = sortCompare;
+      if (itemContentDirMode !== undefined)
+        node.itemContentDirMode = itemContentDirMode;
+      if (headerMeta !== undefined) node.headerMeta = headerMeta;
+      if (metaFormat !== undefined) node.metaFormat = metaFormat;
+      if (numberingSystem !== undefined) node.numberingSystem = numberingSystem;
+      if (calendar !== undefined) node.calendar = calendar;
+      if (writingModeAware !== undefined)
+        node.writingModeAware = writingModeAware;
+      if (fallbackLocales !== undefined) node.fallbackLocales = fallbackLocales;
+      if (onMissingMessage !== undefined)
+        node.onMissingMessage = onMissingMessage;
+      if (headerTextOverflow !== undefined)
+        node.headerTextOverflow = headerTextOverflow;
+      if (headerMaxLines !== undefined) node.headerMaxLines = headerMaxLines;
+      if (ssrDirHint !== undefined) node.ssrDirHint = ssrDirHint;
+      if (dir !== undefined) node.dir = dir;
+      if (theme !== undefined) node.theme = theme;
+      if (contrastMapping !== undefined) node.contrastMapping = contrastMapping;
+      if (resolvedTheme !== undefined) node.resolvedTheme = resolvedTheme;
+      if (virtualize !== undefined) node.virtualize = virtualize;
+      if (itemHeight !== undefined) node.itemHeight = itemHeight;
+      if (estimatedItemHeight !== undefined)
+        node.estimatedItemHeight = estimatedItemHeight;
+      if (overscan !== undefined) node.overscan = overscan;
+      if (viewportHeight !== undefined) node.viewportHeight = viewportHeight;
+      if (focusedIndex !== undefined) node.focusedIndex = focusedIndex;
+      if (focusOnRemove !== undefined) node.focusOnRemove = focusOnRemove;
+      if (orientation !== undefined) node.orientation = orientation;
+      if (keyboardNavigation !== undefined)
+        node.keyboardNavigation = keyboardNavigation;
+      if (headingLevel !== undefined) node.headingLevel = headingLevel;
+      if (headerWrap !== undefined) node.headerWrap = headerWrap;
+      if (messages !== undefined) node.messages = messages;
+      if (ariaMessages !== undefined) node.ariaMessages = ariaMessages;
+      if (regionLabelTemplate !== undefined)
+        node.regionLabelTemplate = regionLabelTemplate;
+      if (toggleLabelTemplate !== undefined)
+        node.toggleLabelTemplate = toggleLabelTemplate;
+      if (toolbar !== undefined) node.toolbar = toolbar;
+      if (idPrefix !== undefined) node.idPrefix = idPrefix;
+      if (ssrMountStrategy !== undefined)
+        node.ssrMountStrategy = ssrMountStrategy;
+      if (mountStrategy !== undefined) node.mountStrategy = mountStrategy;
+      if (expandedIds !== undefined) node.expandedIds = expandedIds;
+      if (regionRole !== undefined) node.regionRole = regionRole;
+      if (focusMode !== undefined) node.focusMode = focusMode;
+      if (activeItemId !== undefined) node.activeItemId = activeItemId;
+      if (arrowNavigation !== undefined) node.arrowNavigation = arrowNavigation;
+      if (announce !== undefined) node.announce = announce;
+      if (announceMessages !== undefined)
+        node.announceMessages = announceMessages;
+      if (announceDebounce !== undefined)
+        node.announceDebounce = announceDebounce;
+      if (showBulkControls !== undefined)
+        node.showBulkControls = showBulkControls;
+      if (bulkLabels !== undefined) node.bulkLabels = bulkLabels;
+      if (hiddenUntilFound !== undefined)
+        node.hiddenUntilFound = hiddenUntilFound;
+      if (groups !== undefined) node.groups = groups;
+      if (groupBy !== undefined) node.groupBy = groupBy;
+      if (groupField !== undefined) node.groupField = groupField;
+      if (groupOrder !== undefined) node.groupOrder = groupOrder;
+      if (sectionCollapsible !== undefined)
+        node.sectionCollapsible = sectionCollapsible;
+      if (collapsedSections !== undefined)
+        node.collapsedSections = collapsedSections;
+      if (sectionHeadingLevel !== undefined)
+        node.sectionHeadingLevel = sectionHeadingLevel;
+      if (otherSectionLabel !== undefined)
+        node.otherSectionLabel = otherSectionLabel;
+      if (showSectionCounts !== undefined)
+        node.showSectionCounts = showSectionCounts;
+      if (hideEmptySections !== undefined)
+        node.hideEmptySections = hideEmptySections;
+      if (autoExpandSections !== undefined)
+        node.autoExpandSections = autoExpandSections;
+      if (sectionMatchCount !== undefined)
+        node.sectionMatchCount = sectionMatchCount;
+      if (restoreSectionsOnClear !== undefined)
+        node.restoreSectionsOnClear = restoreSectionsOnClear;
+      if (collapseDescendants !== undefined)
+        node.collapseDescendants = collapseDescendants;
+      if (reentrancyLimit !== undefined) node.reentrancyLimit = reentrancyLimit;
+      if (stickyHeaders !== undefined) node.stickyHeaders = stickyHeaders;
+      if (scrollIntoViewOnOpen !== undefined)
+        node.scrollIntoViewOnOpen = scrollIntoViewOnOpen;
+      if (scrollBehavior !== undefined) node.scrollBehavior = scrollBehavior;
+      if (scrollBlock !== undefined) node.scrollBlock = scrollBlock;
+      if (scrollOffset !== undefined) node.scrollOffset = scrollOffset;
+      if (stickySections !== undefined) node.stickySections = stickySections;
+      if (stickyStacking !== undefined) node.stickyStacking = stickyStacking;
+      if (stickyOffset !== undefined) node.stickyOffset = stickyOffset;
+      if (stickyContainer !== undefined) node.stickyContainer = stickyContainer;
+      if (selectionMode !== undefined) node.selectionMode = selectionMode;
+      if (selectedIds !== undefined) node.selectedIds = selectedIds;
+      if (printMode !== undefined) node.printMode = printMode;
+      if (printScope !== undefined) node.printScope = printScope;
+      if (printPageBreak !== undefined) node.printPageBreak = printPageBreak;
+      if (printToc !== undefined) node.printToc = printToc;
+      if (printNested !== undefined) node.printNested = printNested;
+      if (printIncludeFiltered !== undefined)
+        node.printIncludeFiltered = printIncludeFiltered;
+      if (selectAllScope !== undefined) node.selectAllScope = selectAllScope;
+      if (keepHiddenSelection !== undefined)
+        node.keepHiddenSelection = keepHiddenSelection;
+      if (bulkActions !== undefined) node.bulkActions = bulkActions;
+      if (bulkSummary !== undefined) node.bulkSummary = bulkSummary;
+      if (sectionSelection !== undefined)
+        node.sectionSelection = sectionSelection;
+      if (selectionPosition !== undefined)
+        node.selectionPosition = selectionPosition;
+      if (revealInvalid !== undefined) node.revealInvalid = revealInvalid;
+      if (focusFirstInvalid !== undefined)
+        node.focusFirstInvalid = focusFirstInvalid;
+      if (historyMode !== undefined) node.historyMode = historyMode;
+      if (hashFormat !== undefined) node.hashFormat = hashFormat;
+      if (scrollOnHashOpen !== undefined)
+        node.scrollOnHashOpen = scrollOnHashOpen;
+      if (scrollMarginTop !== undefined) node.scrollMarginTop = scrollMarginTop;
+      if (renderMode !== undefined) node.renderMode = renderMode;
+      if (disableInitialAnimation !== undefined)
+        node.disableInitialAnimation = disableInitialAnimation;
+      if (testIds !== undefined) node.testIds = testIds;
+      if (testIdPrefix !== undefined) node.testIdPrefix = testIdPrefix;
+      if (testIdsEnvironment !== undefined)
+        node.testIdsEnvironment = testIdsEnvironment;
+      if (idSeed !== undefined) node.idSeed = idSeed;
+      if (testMode !== undefined) node.testMode = testMode;
+      if (loopFocus !== undefined) node.loopFocus = loopFocus;
+      if (reorderable !== undefined) node.reorderable = reorderable;
+      if (crossSectionReorder !== undefined)
+        node.crossSectionReorder = crossSectionReorder;
+      if (canDrop !== undefined) node.canDrop = canDrop;
+      if (lockedItems !== undefined) node.lockedItems = lockedItems;
+      if (expandOnDragHover !== undefined)
+        node.expandOnDragHover = expandOnDragHover;
+      if (dragHandle !== undefined) node.dragHandle = dragHandle;
+      if (reorderDisabledWhileFiltering !== undefined)
+        node.reorderDisabledWhileFiltering = reorderDisabledWhileFiltering;
+      if (keyboardReorder !== undefined) node.keyboardReorder = keyboardReorder;
+      if (reorderAnnouncements !== undefined)
+        node.reorderAnnouncements = reorderAnnouncements;
+      if (keepMounted !== undefined) node.keepMounted = keepMounted;
       if (expandMode !== undefined) node.expandMode = expandMode;
       if (collapsible !== undefined) node.collapsible = collapsible;
       if (expanded !== undefined) node.expanded = expanded;
+      if (value !== undefined) node.value = value;
+      if (defaultValue !== undefined) node.defaultValue = defaultValue;
+      if (disabledItems !== undefined) node.disabledItems = disabledItems;
+      if (renderHeader !== undefined) node.renderHeader = renderHeader;
+      if (renderIndicator !== undefined) node.renderIndicator = renderIndicator;
       if (defaultExpanded !== undefined) node.defaultExpanded = defaultExpanded;
       if (maxExpanded !== undefined) node.maxExpanded = maxExpanded;
       if (overflowPolicy !== undefined) node.overflowPolicy = overflowPolicy;
@@ -345,7 +1084,32 @@ export const WarAccordionList = forwardRef<HTMLElement, WarAccordionListProps>(
       if (easing !== undefined) node.easing = easing;
       if (fade !== undefined) node.fade = fade;
       if (childrenField !== undefined) node.childrenField = childrenField;
+      if (contentRendering !== undefined)
+        node.contentRendering = contentRendering;
+      if (keepAlive !== undefined) node.keepAlive = keepAlive;
+      if (keepAliveInclude !== undefined)
+        node.keepAliveInclude = keepAliveInclude;
+      if (keepAliveExclude !== undefined)
+        node.keepAliveExclude = keepAliveExclude;
+      if (deferMount !== undefined) node.deferMount = deferMount;
+      if (deferMountTimeout !== undefined)
+        node.deferMountTimeout = deferMountTimeout;
+      if (prefetchOn !== undefined) node.prefetchOn = prefetchOn;
+      if (prefetchDelay !== undefined) node.prefetchDelay = prefetchDelay;
       if (hashSync !== undefined) node.hashSync = hashSync;
+      if (animationStrategy !== undefined)
+        node.animationStrategy = animationStrategy;
+      if (scrollAnchoring !== undefined) node.scrollAnchoring = scrollAnchoring;
+      if (scrollIntoViewOnExpand !== undefined)
+        node.scrollIntoViewOnExpand = scrollIntoViewOnExpand;
+      if (measureStrategy !== undefined) node.measureStrategy = measureStrategy;
+      if (heightTransition !== undefined)
+        node.heightTransition = heightTransition;
+      if (hashLinking !== undefined) node.hashLinking = hashLinking;
+      if (closeChildrenOnCollapse !== undefined)
+        node.closeChildrenOnCollapse = closeChildrenOnCollapse;
+      if (staggerDelay !== undefined) node.staggerDelay = staggerDelay;
+      if (maxStaggerTotal !== undefined) node.maxStaggerTotal = maxStaggerTotal;
       if (persistKey !== undefined) node.persistKey = persistKey;
       if (persistStorage !== undefined) node.persistStorage = persistStorage;
       if (persistence !== undefined) node.persistence = persistence;

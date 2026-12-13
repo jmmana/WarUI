@@ -11,16 +11,19 @@ import {
   viewChild,
 } from '@angular/core';
 import type {
+  WarDateTimePickerAsyncTimeValidator,
   WarDateTimePickerAsyncValidator,
   WarDateTimePickerBadge,
   WarDateTimePickerCellContext,
   WarDateTimePickerCollisionPadding,
   WarDateTimePickerCompareMode,
+  WarDateTimePickerConstraintPreset,
   WarDateTimePickerDisabledRange,
   WarDateTimePickerDisabledTime,
   WarDateTimePickerEdgeAdvance,
   WarDateTimePickerEndBoundary,
   WarDateTimePickerErrorDisplay,
+  WarDateTimePickerFormatContext,
   WarDateTimePickerFormatStyle,
   WarDateTimePickerHeaderFormats,
   WarDateTimePickerIncompleteOnClose,
@@ -31,6 +34,7 @@ import type {
   WarDateTimePickerNamedRange,
   WarDateTimePickerOffsetLabelFormat,
   WarDateTimePickerOverlapPolicy,
+  WarDateTimePickerParseContext,
   WarDateTimePickerPeriod,
   WarDateTimePickerPlacement,
   WarDateTimePickerPreset,
@@ -43,9 +47,13 @@ import type {
   WarDateTimePickerReversePolicy,
   WarDateTimePickerSelection,
   WarDateTimePickerShorthands,
+  WarDateTimePickerSlotContent,
+  WarDateTimePickerSlotContext,
   WarDateTimePickerStepRounding,
   WarDateTimePickerTimePrecision,
   WarDateTimePickerTimeUnit,
+  WarDateTimePickerTimeValidator,
+  WarDateTimePickerTimeView,
   WarDateTimePickerValidateOn,
   WarDateTimePickerValidator,
   WarDateTimePickerValueMode,
@@ -208,7 +216,74 @@ type NativeElement = HTMLElement & {
   showNowButton?: boolean | undefined;
   nowLabel?: string | undefined;
   nowRounding?: 'none' | 'step';
-  timeView?: 'columns' | 'list';
+  timeView?: WarDateTimePickerTimeView;
+  disabledHours?: number[] | undefined;
+  disabledMinutes?: number[] | undefined;
+  disabledSeconds?: number[] | undefined;
+  constraintPreset?: string | undefined;
+  presetOverrides?: WarDateTimePickerConstraintPreset | undefined;
+  allowOvernight?: boolean | undefined;
+  overnightListOrder?: 'clock' | 'from-min' | undefined;
+  timeValidators?: WarDateTimePickerTimeValidator[] | undefined;
+  stopOnFirstError?: boolean | undefined;
+  asyncTimeValidator?: WarDateTimePickerAsyncTimeValidator | undefined;
+  asyncDebounce?: number;
+  asyncFailure?: 'allow' | 'block';
+  submitWhilePending?: 'allow' | 'block';
+  linkedTo?: string | HTMLElement | undefined;
+  minDuration?: string | number | undefined;
+  maxDuration?: string | number | undefined;
+  autoAdjustEnd?: boolean | undefined;
+  relativeRefreshInterval?: number | undefined;
+  disabledOptionMode?: 'disable' | 'hide' | 'disable-with-reason' | undefined;
+  emptyListMessage?: string | undefined;
+  timeSelections?: string[] | undefined;
+  timeMultiple?: boolean | undefined;
+  slotRange?:
+    ((time: string) => 'start' | 'end' | 'in' | undefined) | undefined;
+  formatter?:
+    | ((
+        value: Date,
+        context: WarDateTimePickerFormatContext,
+      ) => string | undefined)
+    | undefined;
+  parser?:
+    | ((
+        text: string,
+        context: WarDateTimePickerParseContext,
+      ) => Date | number | null | undefined)
+    | undefined;
+  timeViews?: WarDateTimePickerTimeView[] | undefined;
+  showViewToggle?: boolean;
+  timeViewControlled?: boolean;
+  renderSlot?:
+    | ((context: WarDateTimePickerSlotContext) => WarDateTimePickerSlotContent)
+    | undefined;
+  slotClassName?:
+    ((context: WarDateTimePickerSlotContext) => string) | undefined;
+  getOptionLabel?:
+    ((context: WarDateTimePickerSlotContext) => string) | undefined;
+  slotMeta?: Record<string, unknown> | undefined;
+  typeaheadTimeout?: number;
+  pageSize?: number;
+  wrapNavigation?: boolean;
+  clockAutoAdvance?: boolean;
+  clockInnerRing?: boolean;
+  clockDrag?: boolean;
+  dragSnap?: 'step' | 'label';
+  stepperRepeatDelay?: number;
+  stepperRepeatRate?: number;
+  stepperWrap?: boolean;
+  stepperCarry?: boolean;
+  nowTimeZone?: string | undefined;
+  separator?: string | undefined;
+  parseSeparators?: string[] | undefined;
+  meridiemLabels?: { am: string; pm: string } | undefined;
+  meridiemParseAliases?: Partial<Record<'am' | 'pm', string[]>> | undefined;
+  meridiemPosition?: 'auto' | 'before' | 'after' | undefined;
+  editFormat?: string | undefined;
+  parseAnyDigits?: boolean | undefined;
+  nowFallback?: 'none' | 'nearest';
   listInterval?: number;
   listStart?: string | undefined;
   listEnd?: string | undefined;
@@ -383,11 +458,8 @@ type NativeElement = HTMLElement & {
   rangeTimeLayout?: 'inputs' | 'columns' | 'dial' | undefined;
   allDay?: boolean | undefined;
   showAllDayToggle?: boolean | undefined;
-  allowOvernight?: boolean | undefined;
   rangeMinTime?: string | undefined;
   rangeMaxTime?: string | undefined;
-  minDuration?: number | undefined;
-  maxDuration?: number | undefined;
   showDuration?: boolean | undefined;
   rangeTimeOnly?: boolean | undefined;
   showTimeZoneLabel?: boolean | undefined;
@@ -864,7 +936,90 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly showNowButton = input<boolean | undefined>();
   readonly nowLabel = input<string | undefined>();
   readonly nowRounding = input<'none' | 'step'>();
-  readonly timeView = input<'columns' | 'list'>();
+  readonly timeView = input<WarDateTimePickerTimeView>();
+  readonly disabledHours = input<number[] | undefined>();
+  readonly disabledMinutes = input<number[] | undefined>();
+  readonly disabledSeconds = input<number[] | undefined>();
+  readonly constraintPreset = input<string | undefined>();
+  readonly presetOverrides = input<
+    WarDateTimePickerConstraintPreset | undefined
+  >();
+  readonly allowOvernight = input<boolean | undefined>();
+  readonly overnightListOrder = input<'clock' | 'from-min' | undefined>();
+  readonly timeValidators = input<
+    WarDateTimePickerTimeValidator[] | undefined
+  >();
+  readonly stopOnFirstError = input<boolean | undefined>();
+  readonly asyncTimeValidator = input<
+    WarDateTimePickerAsyncTimeValidator | undefined
+  >();
+  readonly asyncDebounce = input<number>();
+  readonly asyncFailure = input<'allow' | 'block'>();
+  readonly submitWhilePending = input<'allow' | 'block'>();
+  readonly linkedTo = input<string | HTMLElement | undefined>();
+  readonly minDuration = input<string | number | undefined>();
+  readonly maxDuration = input<string | number | undefined>();
+  readonly autoAdjustEnd = input<boolean | undefined>();
+  readonly relativeRefreshInterval = input<number | undefined>();
+  readonly disabledOptionMode = input<
+    'disable' | 'hide' | 'disable-with-reason' | undefined
+  >();
+  readonly emptyListMessage = input<string | undefined>();
+  readonly timeSelections = input<string[] | undefined>();
+  readonly timeMultiple = input<boolean | undefined>();
+  readonly slotRange = input<
+    ((time: string) => 'start' | 'end' | 'in' | undefined) | undefined
+  >();
+  readonly formatter = input<
+    | ((
+        value: Date,
+        context: WarDateTimePickerFormatContext,
+      ) => string | undefined)
+    | undefined
+  >();
+  readonly parser = input<
+    | ((
+        text: string,
+        context: WarDateTimePickerParseContext,
+      ) => Date | number | null | undefined)
+    | undefined
+  >();
+  readonly timeViews = input<WarDateTimePickerTimeView[] | undefined>();
+  readonly showViewToggle = input<boolean>();
+  readonly timeViewControlled = input<boolean>();
+  readonly renderSlot = input<
+    | ((context: WarDateTimePickerSlotContext) => WarDateTimePickerSlotContent)
+    | undefined
+  >();
+  readonly slotClassName = input<
+    ((context: WarDateTimePickerSlotContext) => string) | undefined
+  >();
+  readonly getOptionLabel = input<
+    ((context: WarDateTimePickerSlotContext) => string) | undefined
+  >();
+  readonly slotMeta = input<Record<string, unknown> | undefined>();
+  readonly typeaheadTimeout = input<number>();
+  readonly pageSize = input<number>();
+  readonly wrapNavigation = input<boolean>();
+  readonly clockAutoAdvance = input<boolean>();
+  readonly clockInnerRing = input<boolean>();
+  readonly clockDrag = input<boolean>();
+  readonly dragSnap = input<'step' | 'label'>();
+  readonly stepperRepeatDelay = input<number>();
+  readonly stepperRepeatRate = input<number>();
+  readonly stepperWrap = input<boolean>();
+  readonly stepperCarry = input<boolean>();
+  readonly nowTimeZone = input<string | undefined>();
+  readonly separator = input<string | undefined>();
+  readonly parseSeparators = input<string[] | undefined>();
+  readonly meridiemLabels = input<{ am: string; pm: string } | undefined>();
+  readonly meridiemParseAliases = input<
+    Partial<Record<'am' | 'pm', string[]>> | undefined
+  >();
+  readonly meridiemPosition = input<'auto' | 'before' | 'after' | undefined>();
+  readonly editFormat = input<string | undefined>();
+  readonly parseAnyDigits = input<boolean | undefined>();
+  readonly nowFallback = input<'none' | 'nearest'>();
   readonly listInterval = input<number>();
   readonly listStart = input<string | undefined>();
   readonly listEnd = input<string | undefined>();
@@ -1082,11 +1237,8 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly rangeTimeLayout = input<'inputs' | 'columns' | 'dial' | undefined>();
   readonly allDay = input<boolean | undefined>();
   readonly showAllDayToggle = input<boolean | undefined>();
-  readonly allowOvernight = input<boolean | undefined>();
   readonly rangeMinTime = input<string | undefined>();
   readonly rangeMaxTime = input<string | undefined>();
-  readonly minDuration = input<number | undefined>();
-  readonly maxDuration = input<number | undefined>();
   readonly showDuration = input<boolean | undefined>();
   readonly rangeTimeOnly = input<boolean | undefined>();
   readonly showTimeZoneLabel = input<boolean | undefined>();
@@ -1729,6 +1881,129 @@ export class WarDateTimePicker implements ControlValueAccessor {
       if (nowRounding !== undefined) control.nowRounding = nowRounding;
       const timeView = this.timeView();
       if (timeView !== undefined) control.timeView = timeView;
+      const disabledHours = this.disabledHours();
+      if (disabledHours !== undefined) control.disabledHours = disabledHours;
+      const disabledMinutes = this.disabledMinutes();
+      if (disabledMinutes !== undefined)
+        control.disabledMinutes = disabledMinutes;
+      const disabledSeconds = this.disabledSeconds();
+      if (disabledSeconds !== undefined)
+        control.disabledSeconds = disabledSeconds;
+      const constraintPreset = this.constraintPreset();
+      if (constraintPreset !== undefined)
+        control.constraintPreset = constraintPreset;
+      const presetOverrides = this.presetOverrides();
+      if (presetOverrides !== undefined)
+        control.presetOverrides = presetOverrides;
+      const allowOvernight = this.allowOvernight();
+      if (allowOvernight !== undefined) control.allowOvernight = allowOvernight;
+      const overnightListOrder = this.overnightListOrder();
+      if (overnightListOrder !== undefined)
+        control.overnightListOrder = overnightListOrder;
+      const timeValidators = this.timeValidators();
+      if (timeValidators !== undefined) control.timeValidators = timeValidators;
+      const stopOnFirstError = this.stopOnFirstError();
+      if (stopOnFirstError !== undefined)
+        control.stopOnFirstError = stopOnFirstError;
+      const asyncTimeValidator = this.asyncTimeValidator();
+      if (asyncTimeValidator !== undefined)
+        control.asyncTimeValidator = asyncTimeValidator;
+      const asyncDebounce = this.asyncDebounce();
+      if (asyncDebounce !== undefined) control.asyncDebounce = asyncDebounce;
+      const asyncFailure = this.asyncFailure();
+      if (asyncFailure !== undefined) control.asyncFailure = asyncFailure;
+      const submitWhilePending = this.submitWhilePending();
+      if (submitWhilePending !== undefined)
+        control.submitWhilePending = submitWhilePending;
+      const linkedTo = this.linkedTo();
+      if (linkedTo !== undefined) control.linkedTo = linkedTo;
+      const minDuration = this.minDuration();
+      if (minDuration !== undefined) control.minDuration = minDuration;
+      const maxDuration = this.maxDuration();
+      if (maxDuration !== undefined) control.maxDuration = maxDuration;
+      const autoAdjustEnd = this.autoAdjustEnd();
+      if (autoAdjustEnd !== undefined) control.autoAdjustEnd = autoAdjustEnd;
+      const relativeRefreshInterval = this.relativeRefreshInterval();
+      if (relativeRefreshInterval !== undefined)
+        control.relativeRefreshInterval = relativeRefreshInterval;
+      const disabledOptionMode = this.disabledOptionMode();
+      if (disabledOptionMode !== undefined)
+        control.disabledOptionMode = disabledOptionMode;
+      const emptyListMessage = this.emptyListMessage();
+      if (emptyListMessage !== undefined)
+        control.emptyListMessage = emptyListMessage;
+      const timeSelections = this.timeSelections();
+      if (timeSelections !== undefined) control.timeSelections = timeSelections;
+      const timeMultiple = this.timeMultiple();
+      if (timeMultiple !== undefined) control.timeMultiple = timeMultiple;
+      const slotRange = this.slotRange();
+      if (slotRange !== undefined) control.slotRange = slotRange;
+      const formatter = this.formatter();
+      if (formatter !== undefined) control.formatter = formatter;
+      const parser = this.parser();
+      if (parser !== undefined) control.parser = parser;
+      const timeViews = this.timeViews();
+      if (timeViews !== undefined) control.timeViews = timeViews;
+      const showViewToggle = this.showViewToggle();
+      if (showViewToggle !== undefined) control.showViewToggle = showViewToggle;
+      const timeViewControlled = this.timeViewControlled();
+      if (timeViewControlled !== undefined)
+        control.timeViewControlled = timeViewControlled;
+      const renderSlot = this.renderSlot();
+      if (renderSlot !== undefined) control.renderSlot = renderSlot;
+      const slotClassName = this.slotClassName();
+      if (slotClassName !== undefined) control.slotClassName = slotClassName;
+      const getOptionLabel = this.getOptionLabel();
+      if (getOptionLabel !== undefined) control.getOptionLabel = getOptionLabel;
+      const slotMeta = this.slotMeta();
+      if (slotMeta !== undefined) control.slotMeta = slotMeta;
+      const typeaheadTimeout = this.typeaheadTimeout();
+      if (typeaheadTimeout !== undefined)
+        control.typeaheadTimeout = typeaheadTimeout;
+      const pageSize = this.pageSize();
+      if (pageSize !== undefined) control.pageSize = pageSize;
+      const wrapNavigation = this.wrapNavigation();
+      if (wrapNavigation !== undefined) control.wrapNavigation = wrapNavigation;
+      const clockAutoAdvance = this.clockAutoAdvance();
+      if (clockAutoAdvance !== undefined)
+        control.clockAutoAdvance = clockAutoAdvance;
+      const clockInnerRing = this.clockInnerRing();
+      if (clockInnerRing !== undefined) control.clockInnerRing = clockInnerRing;
+      const clockDrag = this.clockDrag();
+      if (clockDrag !== undefined) control.clockDrag = clockDrag;
+      const dragSnap = this.dragSnap();
+      if (dragSnap !== undefined) control.dragSnap = dragSnap;
+      const stepperRepeatDelay = this.stepperRepeatDelay();
+      if (stepperRepeatDelay !== undefined)
+        control.stepperRepeatDelay = stepperRepeatDelay;
+      const stepperRepeatRate = this.stepperRepeatRate();
+      if (stepperRepeatRate !== undefined)
+        control.stepperRepeatRate = stepperRepeatRate;
+      const stepperWrap = this.stepperWrap();
+      if (stepperWrap !== undefined) control.stepperWrap = stepperWrap;
+      const stepperCarry = this.stepperCarry();
+      if (stepperCarry !== undefined) control.stepperCarry = stepperCarry;
+      const nowTimeZone = this.nowTimeZone();
+      if (nowTimeZone !== undefined) control.nowTimeZone = nowTimeZone;
+      const separator = this.separator();
+      if (separator !== undefined) control.separator = separator;
+      const parseSeparators = this.parseSeparators();
+      if (parseSeparators !== undefined)
+        control.parseSeparators = parseSeparators;
+      const meridiemLabels = this.meridiemLabels();
+      if (meridiemLabels !== undefined) control.meridiemLabels = meridiemLabels;
+      const meridiemParseAliases = this.meridiemParseAliases();
+      if (meridiemParseAliases !== undefined)
+        control.meridiemParseAliases = meridiemParseAliases;
+      const meridiemPosition = this.meridiemPosition();
+      if (meridiemPosition !== undefined)
+        control.meridiemPosition = meridiemPosition;
+      const editFormat = this.editFormat();
+      if (editFormat !== undefined) control.editFormat = editFormat;
+      const parseAnyDigits = this.parseAnyDigits();
+      if (parseAnyDigits !== undefined) control.parseAnyDigits = parseAnyDigits;
+      const nowFallback = this.nowFallback();
+      if (nowFallback !== undefined) control.nowFallback = nowFallback;
       const listInterval = this.listInterval();
       if (listInterval !== undefined) control.listInterval = listInterval;
       const listStart = this.listStart();
@@ -2068,16 +2343,10 @@ export class WarDateTimePicker implements ControlValueAccessor {
       const showAllDayToggle = this.showAllDayToggle();
       if (showAllDayToggle !== undefined)
         control.showAllDayToggle = showAllDayToggle;
-      const allowOvernight = this.allowOvernight();
-      if (allowOvernight !== undefined) control.allowOvernight = allowOvernight;
       const rangeMinTime = this.rangeMinTime();
       if (rangeMinTime !== undefined) control.rangeMinTime = rangeMinTime;
       const rangeMaxTime = this.rangeMaxTime();
       if (rangeMaxTime !== undefined) control.rangeMaxTime = rangeMaxTime;
-      const minDuration = this.minDuration();
-      if (minDuration !== undefined) control.minDuration = minDuration;
-      const maxDuration = this.maxDuration();
-      if (maxDuration !== undefined) control.maxDuration = maxDuration;
       const showDuration = this.showDuration();
       if (showDuration !== undefined) control.showDuration = showDuration;
       const rangeTimeOnly = this.rangeTimeOnly();

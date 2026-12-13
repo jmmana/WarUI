@@ -411,9 +411,19 @@ export class MultiValueModel<T> {
   private normalize(values: readonly T[]): readonly T[] {
     let list = [...values];
     if (this.config.duplicates !== 'allow') {
-      list = list.filter(
-        (v, i) => list.findIndex((o) => this.same(o, v)) === i,
-      );
+      if (this.config.compareWith) {
+        list = list.filter(
+          (v, i) => list.findIndex((o) => this.same(o, v)) === i,
+        );
+      } else {
+        const seen = new Set<unknown>();
+        list = list.filter((v) => {
+          const k = this.keyOf(v);
+          if (seen.has(k)) return false;
+          seen.add(k);
+          return true;
+        });
+      }
     }
     if (this.config.selectionOrder === 'options' && this.config.optionOrder) {
       const order = this.config.optionOrder;
@@ -541,10 +551,18 @@ export class MultiValueModel<T> {
     return {
       value: Object.freeze([...next]),
       previousValue: previous,
-      added: next.filter((v) => !previous.some((p) => this.same(p, v))),
-      removed: previous.filter((v) => !next.some((n) => this.same(n, v))),
+      added: this.minus(next, previous),
+      removed: this.minus(previous, next),
       reason,
     };
+  }
+
+  /** Items of `list` with no equal item in `other` (hash based unless compareWith is set). */
+  private minus(list: readonly T[], other: readonly T[]): T[] {
+    if (this.config.compareWith)
+      return list.filter((v) => !other.some((o) => this.same(o, v)));
+    const keys = new Set(other.map((o) => this.keyOf(o)));
+    return list.filter((v) => !keys.has(this.keyOf(v)));
   }
 
   private sameList(a: readonly T[], b: readonly T[]): boolean {

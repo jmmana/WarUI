@@ -39,6 +39,7 @@ const EVENTS = [
   'war-tag-remove',
   'war-tag-click',
   'war-clear',
+  'war-before-key-action',
   'war-reorder',
 ];
 
