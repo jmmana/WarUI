@@ -49,6 +49,7 @@ import {
   treePlaygroundSchema,
   treePlaygroundShare,
 } from '../../../../packages/components/src/components/tree-grid/tree-playground.js';
+import { migrateOptions } from '../../../../packages/components/src/components/tree-grid/tree-migrate.js';
 import type { TreeSpec } from './tree-grid-specs.js';
 
 void [
@@ -669,6 +670,41 @@ export const treeSpecsA14: Record<string, TreeSpec> = {
           inspected: el.dataset.out,
           overlay: !!document.querySelector('[data-war-devtools]'),
         }),
+    },
+  ],
+  'TREE-A14-F20': [
+    'Migration Guide and Compatibility Shim',
+    'migrateOptions converts a pasted configuration and returns the new options with a report of mapped, renamed, unsupported and unknown items. Unsupported items come with guidance, unknown keys are never dropped silently, strict mode throws, and the converted options drive the grid shown here.',
+    {
+      data: treeCatalog,
+      props: { columns: [{ field: 'name' }], defaultExpandDepth: 0 },
+      actions: {
+        'Convert sample config': (el) => {
+          const result = migrateOptions({
+            rowData: treeCatalog,
+            columnDefs: [
+              { field: 'name', headerName: 'Product' },
+              { field: 'id' },
+            ],
+            groupDefaultExpanded: 1,
+            treeData: true,
+            licenseKey: 'x',
+            mystery: true,
+          });
+          Object.assign(el, result.options);
+          el.dataset.out = JSON.stringify(
+            result.report.map((r) => `${r.key}:${r.status}`),
+          );
+        },
+        'Strict mode': (el) => {
+          try {
+            migrateOptions({ mystery: true }, { strict: true });
+          } catch (e) {
+            el.dataset.out = (e as Error).message;
+          }
+        },
+      },
+      state: (el) => JSON.stringify({ report: el.dataset.out }),
     },
   ],
 };

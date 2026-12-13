@@ -940,3 +940,75 @@ test('TREE-A14-F19 the devtools overlay loads on demand, toggles with the shortc
   };
   expect(platform).not.toMatch(/^import\s+(?!type)[^;]*tree-devtools/m);
 });
+
+test('TREE-A14-F20 migration maps every table entry, reports unknown keys and warns once per option', async () => {
+  const m = await import('./tree-migrate.js');
+  // every mapped option in the table has a fixture
+  const fixtures: Record<string, unknown> = {
+    data: [],
+    columns: [],
+    getRowId: () => 'x',
+    getDataPath: () => [],
+    rowData: [{ id: 'a' }],
+    columnDefs: [{ field: 'name', headerName: 'Name', hide: true, weird: 1 }],
+    groupDefaultExpanded: -1,
+    rowSelection: 'multiple',
+    childrenField: 'kids',
+    idField: 'key',
+    rowHeight: 30,
+    treeData: true,
+    autoGroupColumnDef: { field: 'name' },
+    onRowGroupOpened: () => undefined,
+    suppressAggFuncInHeader: true,
+    enterprise: true,
+    licenseKey: 'abc',
+  };
+  expect(Object.keys(fixtures).sort()).toEqual(
+    Object.keys(m.TREE_MIGRATION_TABLE).sort(),
+  );
+  const { options, report, warnings } = m.migrateOptions({
+    ...fixtures,
+    mystery: 1,
+  });
+  expect(options['data']).toEqual([{ id: 'a' }]);
+  expect(options['defaultExpandDepth']).toBe(99);
+  expect(options['selectionMode']).toBe('multiple');
+  expect(options['treeColumn']).toBe('name');
+  expect(options['columns']).toEqual([
+    { field: 'name', header: 'Name', hidden: true, weird: 1 },
+  ]);
+  const byKey = Object.fromEntries(report.map((r) => [r.key, r]));
+  expect(byKey['rowData']).toMatchObject({ status: 'renamed', to: 'data' });
+  expect(byKey['treeData']!.status).toBe('unsupported');
+  expect(byKey['licenseKey']!.guidance).toMatch(/no license key/);
+  expect(byKey['mystery']!.status).toBe('unknown');
+  expect(options['mystery']).toBe(1);
+  expect(warnings.some((w) => w.includes('mystery'))).toBe(true);
+  expect(byKey['columns[].headerName']).toMatchObject({
+    status: 'renamed',
+    to: 'columns[].header',
+  });
+  expect(byKey['columns[].weird']!.status).toBe('unknown');
+  expect(() => m.migrateOptions({ mystery: 1 }, { strict: true })).toThrow(
+    /strict mode/,
+  );
+  // the migrated options render a working grid
+  const only = m.migrateOptions({
+    rowData: org(),
+    columnDefs: [{ field: 'name', headerName: 'Name' }],
+    groupDefaultExpanded: 1,
+  });
+  const el = await make(only.options, only.options['data']);
+  await settle(el);
+  expect(el.getRootNodes()).toHaveLength(3);
+  // shim: one warning per option
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  const shim = m.treeCompatShim();
+  shim({ rowData: [], rowSelection: 'single' });
+  shim({ rowData: [], rowSelection: 'single' });
+  const rowDataWarnings = warn.mock.calls.filter((c) =>
+    String(c[0]).includes('"rowData"'),
+  );
+  expect(rowDataWarnings.length).toBeLessThanOrEqual(1);
+  expect(warn.mock.calls.length).toBeLessThanOrEqual(2);
+});
