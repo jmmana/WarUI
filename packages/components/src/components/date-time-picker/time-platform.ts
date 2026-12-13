@@ -492,7 +492,7 @@ export interface EnvironmentSupport {
   fallbacks: string[];
 }
 export function getEnvironmentSupport(
-  g: Record<string, unknown> = globalThis as Record<string, unknown>,
+  g: Record<string, unknown> = globalThis,
 ): EnvironmentSupport {
   const doc = g.document as
     { createElement?: (t: string) => Record<string, unknown> } | undefined;

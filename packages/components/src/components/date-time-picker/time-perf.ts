@@ -103,7 +103,10 @@ export function createTimeModularPicker(
   const target: TimeModuleTarget = { installed: [] };
   for (const m of modules) {
     const resolved = typeof m === 'string' ? globalModules.get(m) : m;
-    if (!resolved) throw new Error(`Unknown time picker module "${String(m)}"`);
+    if (!resolved)
+      throw new Error(
+        `Unknown time picker module "${typeof m === 'string' ? m : 'object'}"`,
+      );
     resolved.install(target);
     target.installed.push(resolved.name);
   }
