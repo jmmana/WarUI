@@ -162,7 +162,7 @@ export {
   type AutoCompleteAsyncPage,
   type AutoCompleteBenchmark,
   type AutoCompleteRecordedCall,
-} from './autocomplete-testing-extra.js'
+} from './autocomplete-testing-extra.js';
 export {
   autoCompleteDatasetAdvisories,
   autoCompleteDebugSnapshot,

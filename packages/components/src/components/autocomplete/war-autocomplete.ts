@@ -41,6 +41,7 @@ import {
 } from '@warlockcode/warui-core';
 import {
   autoCompleteAvatar,
+  autoCompleteHighlightText,
   autoCompleteSelectedMark,
   type AutoCompleteGroupContext,
   type AutoCompleteOptionContext,
@@ -474,6 +475,8 @@ export class WarAutocomplete extends WarElement {
     dataSource: { attribute: false },
     debounce: { type: Number },
     highlight: { type: Boolean },
+    highlighter: { attribute: false },
+    isolateBidi: { type: Boolean, attribute: 'isolate-bidi' },
     matchMode: { attribute: 'match-mode' },
     caseSensitive: { type: Boolean, attribute: 'case-sensitive' },
     ignoreWidth: { type: Boolean, attribute: 'ignore-width' },
@@ -1333,6 +1336,12 @@ export class WarAutocomplete extends WarElement {
   declare debounce: number;
   /** Wrap the matched part of each label in a `mark` element. */
   declare highlight: boolean;
+  /** Custom match ranges for the highlight: `[start, end)` pairs into the label. Overrides the built-in matching. */
+  declare highlighter:
+    | ((label: string, query: string) => readonly (readonly [number, number])[])
+    | undefined;
+  /** Wrap each label in a `bdi` so mixed-direction text cannot reorder its surroundings. */
+  declare isolateBidi: boolean;
   declare matchMode: 'contains' | 'startsWith';
   declare caseSensitive: boolean;
   declare ignoreWidth: boolean;
@@ -1484,6 +1493,8 @@ export class WarAutocomplete extends WarElement {
     this.dataSource = undefined;
     this.debounce = 250;
     this.highlight = false;
+    this.highlighter = undefined;
+    this.isolateBidi = false;
     this.virtualScroll = false;
     this.idPrefix = '';
     this.itemHeight = 32;
@@ -4315,20 +4326,20 @@ export class WarAutocomplete extends WarElement {
   }
 
   protected renderLabel(option: OptionItem<unknown>): unknown {
-    const ranges = this.highlight ? this.matchRanges.get(option.id) : undefined;
-    if (!ranges || ranges.length === 0) return option.label;
-    const parts: unknown[] = [];
-    let at = 0;
-    for (const [start, end] of [...ranges].sort((a, b) => a[0] - b[0])) {
-      if (start < at || end <= start) continue;
-      parts.push(option.label.slice(at, start));
-      parts.push(
-        html`<mark part="match">${option.label.slice(start, end)}</mark>`,
-      );
-      at = end;
-    }
-    parts.push(option.label.slice(at));
-    return parts;
+    const custom =
+      this.highlight && this.highlighter
+        ? this.highlighter(option.label, this.model.inputValue)
+        : undefined;
+    const ranges = custom
+      ? custom.map((r): [number, number] => [r[0], r[1]])
+      : this.highlight
+        ? this.matchRanges.get(option.id)
+        : undefined;
+    const body =
+      !ranges || ranges.length === 0
+        ? option.label
+        : autoCompleteHighlightText(option.label, ranges);
+    return this.isolateBidi ? html`<bdi>${body}</bdi>` : body;
   }
 
   protected renderOption(

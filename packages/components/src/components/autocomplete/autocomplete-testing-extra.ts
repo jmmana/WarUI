@@ -9,8 +9,7 @@ export function autoCompleteMockSourceFor<T extends Record<string, unknown>>(
     fields?: readonly (keyof T & string)[];
   } = {},
 ): (ctx: MockSourceContext) => Promise<T[]> {
-  const fields =
-    options.fields ?? (data[0] ? (Object.keys(data[0])) : []);
+  const fields = options.fields ?? (data[0] ? Object.keys(data[0]) : []);
   const norm = (s: string): string =>
     options.caseSensitive ? s : s.toLowerCase();
   return (ctx) => {
