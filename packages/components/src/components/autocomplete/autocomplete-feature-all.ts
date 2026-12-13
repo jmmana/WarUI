@@ -14,3 +14,4 @@ import './autocomplete-feature-sheet.js';
 import './autocomplete-feature-sections.js';
 import './autocomplete-feature-treeview.js';
 import './autocomplete-feature-lists.js';
+import './autocomplete-feature-extras.js';

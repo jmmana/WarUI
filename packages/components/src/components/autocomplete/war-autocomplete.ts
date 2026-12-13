@@ -4057,51 +4057,7 @@ export class WarAutocomplete extends WarElement {
   private resolvePending(
     resolver: (values: readonly unknown[]) => Promise<readonly unknown[]>,
   ): void {
-    const todo = this.selection.filter(
-      (v) =>
-        !this.optionModel.find(v) &&
-        !this.tagLabels.has(v) &&
-        !this.resolving.has(v),
-    );
-    if (todo.length === 0) return;
-    for (const v of todo) {
-      this.resolving.add(v);
-      this.pendingTags.add(v);
-    }
-    const key = this.valueField || 'value';
-    const label = this.textField || 'label';
-    void resolver(todo).then(
-      (items) => {
-        const found = new Set<unknown>();
-        for (const item of items) {
-          if (item === null || typeof item !== 'object') continue;
-          const rec = item as Record<string, unknown>;
-          found.add(rec[key]);
-          this.tagLabels.set(rec[key], String(rec[label] ?? rec[key]));
-        }
-        for (const v of todo) {
-          this.pendingTags.delete(v);
-          this.resolving.delete(v);
-          if (!found.has(v)) {
-            if (this.unknownValue === 'error')
-              this.invalidTags.set(v, 'unknown');
-            if (this.unknownValue === 'hide') this.multiModel.deselect(v);
-            this.tagLabels.set(v, String(v));
-          }
-        }
-        this.emit('values-resolved', { values: todo, resolved: [...found] });
-        this.requestUpdate();
-      },
-      () => {
-        for (const v of todo) {
-          this.pendingTags.delete(v);
-          this.resolving.delete(v);
-          this.tagLabels.set(v, String(v));
-        }
-        this.requestUpdate();
-      },
-    );
-    this.requestUpdate();
+    autoCompleteFeature('extras').resolvePending(this, resolver);
   }
 
   private jumpTo(char: string): void {
@@ -4199,36 +4155,7 @@ export class WarAutocomplete extends WarElement {
     value: string,
     resolver: (value: string) => Promise<unknown>,
   ): void {
-    this.hydratedFor = value;
-    this.hydrating = true;
-    this.requestUpdate();
-    void resolver(value).then(
-      (item) => {
-        this.hydrating = false;
-        if (item === undefined || item === null) {
-          if (this.unresolvedPolicy === 'clear') this.clear();
-        } else {
-          const rec = item as Record<string, unknown>;
-          const raw =
-            typeof item === 'string' ? item : rec[this.textField || 'label'];
-          const label =
-            typeof raw === 'string' || typeof raw === 'number'
-              ? String(raw)
-              : value;
-          this.model.setInputValue(label, { emitEvent: false });
-        }
-        this.emit('hydrated', {
-          value,
-          resolved: item !== undefined && item !== null,
-        });
-        this.requestUpdate();
-      },
-      () => {
-        this.hydrating = false;
-        this.emit('hydrated', { value, resolved: false });
-        this.requestUpdate();
-      },
-    );
+    autoCompleteFeature('extras').hydrate(this, value, resolver);
   }
 
   private styledParts = new Set<HTMLElement>();
@@ -5405,16 +5332,7 @@ export class WarAutocomplete extends WarElement {
 
   /** Items the security audit would flag in the current configuration. */
   securityReport(): string[] {
-    const report = autoCompleteFeature('security').autoCompleteSecurityReport({
-      historyEnabled: this.recentSearches !== undefined,
-      historyPersistent: this.recentSearches?.storage !== undefined,
-      sensitive: this.sensitive,
-      ...(this.maxQueryLength !== undefined
-        ? { maxQueryLength: this.maxQueryLength }
-        : {}),
-    });
-    for (const r of report) this.emit('security-warning', { message: r });
-    return report;
+    return autoCompleteFeature('extras').securityReport(this);
   }
 
   private readonly onPaste = (event: ClipboardEvent): void => {
@@ -5464,10 +5382,7 @@ export class WarAutocomplete extends WarElement {
   }
 
   private applyPreset(): void {
-    if (!this.preset) return;
-    const p = autoCompletePresets[this.preset];
-    this.autofill = p.autofill;
-    this.autofillCase = p.autofillCase;
+    autoCompleteFeature('extras').applyPreset(this);
   }
 
   private readonly onInput = (event: Event): void => {
