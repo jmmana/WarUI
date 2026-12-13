@@ -62,6 +62,8 @@ export interface WarDataViewA11y {
   actionModeKeys?: 'enter+f2' | 'f2';
   /** What Enter does on an interactive card. Default enter-action-mode. */
   defaultItemAction?: 'enter-action-mode' | 'open-link' | 'none';
+  /** Size reported to assistive tech: a number, or 'unknown' for -1. */
+  totalCount?: number | 'unknown';
   /** px hidden by a sticky bar above the items; focus scrolls clear of it. */
   stickyOffsetTop?: number;
   /** Extra px of scroll margin around a focused item. */

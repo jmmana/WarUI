@@ -203,6 +203,7 @@ import type { announce, syncAnnouncer } from './a11yannounce.js';
 import type { syncRing } from './a11yring.js';
 import type { syncRestore } from './a11yrestore.js';
 import type { syncAction } from './a11yaction.js';
+import type { syncPosition } from './a11yposition.js';
 import type { renderFileDrop, renderUploadMark } from './filedrop.js';
 import type {
   renderZoneMenu,
@@ -447,6 +448,7 @@ export interface WarDataViewFeatureSet {
   syncRing?: typeof syncRing;
   syncRestore?: typeof syncRestore;
   syncAction?: typeof syncAction;
+  syncPosition?: typeof syncPosition;
   getColumnCount?: typeof getColumnCount;
   syncNames?: typeof syncNames;
   syncRoles?: typeof syncRoles;

@@ -1019,3 +1019,36 @@ describe('WarDataView DATA-A09 action mode', () => {
     expect(buttons[0]!.tabIndex).toBe(0);
   });
 });
+
+describe('WarDataView DATA-A09 position semantics', () => {
+  it('DATA-A09-F17 sets posinset and setsize from logical position', async () => {
+    const element = await make({
+      layout: 'list',
+      a11yRole: 'list',
+      a11y: { label: 'S', warnings: false, totalCount: 5000 },
+    });
+    const rows = [...element.shadowRoot!.querySelectorAll('[data-war-row]')];
+    expect(rows[2]!.getAttribute('aria-posinset')).toBe('3');
+    expect(rows[2]!.getAttribute('aria-setsize')).toBe('5000');
+  });
+  it('DATA-A09-F17 reports -1 for unknown totals and rowindex in grid', async () => {
+    const element = await make({
+      layout: 'list',
+      a11yRole: 'list',
+      a11y: { label: 'S', warnings: false, totalCount: 'unknown' },
+    });
+    expect(q(element, '[data-war-row]')!.getAttribute('aria-setsize')).toBe(
+      '-1',
+    );
+    const grid = await make({
+      layout: 'list',
+      a11yRole: 'grid',
+      a11y: { label: 'S', warnings: false },
+    });
+    const row = grid.shadowRoot!.querySelectorAll('[data-war-row]')[1]!;
+    expect(row.getAttribute('aria-rowindex')).toBe('2');
+    expect(q(grid, '[data-war-container]')!.getAttribute('aria-rowcount')).toBe(
+      '6',
+    );
+  });
+});
