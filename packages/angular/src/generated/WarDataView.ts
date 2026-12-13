@@ -8,6 +8,7 @@ import {
   viewChild,
 } from '@angular/core';
 import type {
+  WarDataViewA11y,
   WarDataViewActiveFilter,
   WarDataViewBreakpointOverrides,
   WarDataViewCacheHitHandler,
@@ -149,6 +150,9 @@ type NativeElement = HTMLElement & {
   selectionOptions?: WarDataViewSelectionOptions | undefined;
   editing?: WarDataViewEditing | undefined;
   reorderable?: boolean | undefined;
+  a11y?: WarDataViewA11y | undefined;
+  a11yRole?: 'auto' | 'list' | 'listbox' | 'grid' | undefined;
+  itemInteractive?: boolean | undefined;
   reorderOptions?: WarDataViewReorderOptions | undefined;
   onSelectionChange?: (change: WarDataViewSelectionChange) => void | undefined;
   paging?: WarDataViewPagingOptions | undefined;
@@ -463,6 +467,9 @@ export class WarDataView {
   readonly selectionOptions = input<WarDataViewSelectionOptions | undefined>();
   readonly editing = input<WarDataViewEditing | undefined>();
   readonly reorderable = input<boolean | undefined>();
+  readonly a11y = input<WarDataViewA11y | undefined>();
+  readonly a11yRole = input<'auto' | 'list' | 'listbox' | 'grid' | undefined>();
+  readonly itemInteractive = input<boolean | undefined>();
   readonly reorderOptions = input<WarDataViewReorderOptions | undefined>();
   readonly onSelectionChange =
     input<(change: WarDataViewSelectionChange) => void | undefined>();
@@ -846,6 +853,13 @@ export class WarDataView {
       if (editing !== undefined) control.editing = editing;
       const reorderable = this.reorderable();
       if (reorderable !== undefined) control.reorderable = reorderable;
+      const a11y = this.a11y();
+      if (a11y !== undefined) control.a11y = a11y;
+      const a11yRole = this.a11yRole();
+      if (a11yRole !== undefined) control.a11yRole = a11yRole;
+      const itemInteractive = this.itemInteractive();
+      if (itemInteractive !== undefined)
+        control.itemInteractive = itemInteractive;
       const reorderOptions = this.reorderOptions();
       if (reorderOptions !== undefined) control.reorderOptions = reorderOptions;
       const onSelectionChange = this.onSelectionChange();

@@ -187,9 +187,69 @@ function installResults(host: AnnounceHost): void {
   host.addEventListener('war-page-change', () => scheduleResults(host));
 }
 
+const selTimers = new WeakMap<object, ReturnType<typeof setTimeout>>();
+const selInstalled = new WeakSet<object>();
+
+function installSelection(host: AnnounceHost): void {
+  if (selInstalled.has(host)) return;
+  selInstalled.add(host);
+  host.addEventListener('war-selection-change', (event) => {
+    const mode = host.a11y?.selectionAnnounceVerbosity ?? 'bulk-only';
+    if (mode === 'off') return;
+    const d = (event as CustomEvent).detail as {
+      keys: unknown[];
+      added?: unknown[];
+      removed?: unknown[];
+      scope?: string;
+    };
+    const changed = (d.added?.length ?? 0) + (d.removed?.length ?? 0);
+    const cleared = d.scope !== 'dataset' && d.keys.length === 0;
+    if (!changed && d.scope !== 'dataset') return;
+    if (
+      mode === 'bulk-only' &&
+      changed < 2 &&
+      !cleared &&
+      d.scope !== 'dataset'
+    )
+      return;
+    clearTimeout(selTimers.get(host));
+    selTimers.set(
+      host,
+      setTimeout(() => {
+        if (!host.isConnected) return;
+        const selected = (host as unknown as { selectedKeys: unknown[] })
+          .selectedKeys.length;
+        const total = (host as unknown as { total: number | null }).total;
+        const n = d.scope === 'dataset' ? (total ?? host.itemCount) : selected;
+        if (!n) {
+          announce(
+            host,
+            message(host, 'selectionCleared', 'Selection cleared'),
+          );
+          return;
+        }
+        const locale =
+          host.a11y?.locale ||
+          host.lang ||
+          document.documentElement.lang ||
+          'en';
+        const category = new Intl.PluralRules(locale).select(n);
+        announce(
+          host,
+          template(host, 'selectionCount', category, {
+            one: '{n} item selected',
+            other: '{n} items selected',
+          }).replace('{n}', String(n)),
+        );
+      }, 150),
+    );
+  });
+}
+
 export function syncAnnouncer(host: AnnounceHost): void {
   install(host);
   installResults(host);
+  installSelection(host);
 }
 
 registerDataViewFeatures({ announce: announce, syncAnnouncer: syncAnnouncer });

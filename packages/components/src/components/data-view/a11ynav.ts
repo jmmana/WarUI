@@ -38,8 +38,7 @@ export function currentKey(
   const raw = row?.getAttribute('data-key');
   if (raw !== null && raw !== undefined)
     return host.visibleKeys().find((key) => String(key) === raw);
-  const active = dataViewFeatures.getActiveItem?.(host as never) as
-    Item | undefined;
+  const active = dataViewFeatures.getActiveItem?.(host as never);
   const field = (host as unknown as { keyField: string }).keyField;
   return active?.[field] as Key | undefined;
 }

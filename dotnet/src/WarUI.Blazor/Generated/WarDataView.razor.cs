@@ -51,6 +51,9 @@ public partial class WarDataView : IAsyncDisposable
     [Parameter] public JsonElement? SelectionOptions { get; set; }
     [Parameter] public JsonElement? Editing { get; set; }
     [Parameter] public JsonElement? Reorderable { get; set; }
+    [Parameter] public JsonElement? A11y { get; set; }
+    [Parameter] public string? A11yRole { get; set; }
+    [Parameter] public JsonElement? ItemInteractive { get; set; }
     [Parameter] public JsonElement? ReorderOptions { get; set; }
     [Parameter] public JsonElement? OnSelectionChange { get; set; }
     [Parameter] public JsonElement? Paging { get; set; }
@@ -272,6 +275,7 @@ public partial class WarDataView : IAsyncDisposable
         ["keepDataOnError"] = KeepDataOnError,
         ["show-separators"] = ShowSeparators,
         ["group-indent"] = GroupIndent,
+        ["a11y-role"] = A11yRole,
         ["preserveScroll"] = PreserveScroll,
         ["polling-interval"] = PollingInterval,
         ["pause-when-hidden"] = PauseWhenHidden,
@@ -407,6 +411,9 @@ public partial class WarDataView : IAsyncDisposable
             ["selectionOptions"] = SelectionOptions,
             ["editing"] = Editing,
             ["reorderable"] = Reorderable,
+            ["a11y"] = A11y,
+            ["a11yRole"] = A11yRole,
+            ["itemInteractive"] = ItemInteractive,
             ["reorderOptions"] = ReorderOptions,
             ["onSelectionChange"] = OnSelectionChange,
             ["paging"] = Paging,

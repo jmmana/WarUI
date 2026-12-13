@@ -4996,9 +4996,9 @@ export class WarDataView extends WarElement {
     this.runHooks(false);
     if (this.a11yRole) F.syncRoles?.(this);
     if (this.a11y) {
-      F.syncNames?.(this as never);
-      F.syncFocus?.(this as never);
-      F.syncNav?.(this as never);
+      F.syncNames?.(this);
+      F.syncFocus?.(this);
+      F.syncNav?.(this);
       F.syncAnnouncer?.(this as never);
     }
     if (this.selectionOptions) F.syncSelection?.(this as never);
@@ -5367,10 +5367,10 @@ export class WarDataView extends WarElement {
     return F.validateEdit?.(this) ?? Promise.resolve([]);
   }
   focusItem(key: WarDataViewKey): boolean {
-    return F.focusItem?.(this as never, key) ?? false;
+    return F.focusItem?.(this, key) ?? false;
   }
   getActiveItem(): WarDataViewItem | undefined {
-    return F.getActiveItem?.(this as never) as WarDataViewItem | undefined;
+    return F.getActiveItem?.(this);
   }
   announce(
     message: string,
@@ -5379,10 +5379,10 @@ export class WarDataView extends WarElement {
     F.announce?.(this as never, message, politeness);
   }
   getColumnCount(): number {
-    return F.getColumnCount?.(this as never) ?? 1;
+    return F.getColumnCount?.(this) ?? 1;
   }
   getA11yIssues(): string[] {
-    return F.auditNames?.(this as never) ?? [];
+    return F.auditNames?.(this) ?? [];
   }
   getResolvedRole(): 'list' | 'listbox' | 'grid' {
     return F.resolveRole?.(this) ?? 'grid';

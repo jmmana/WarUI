@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
+/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/await-thenable, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unsafe-call */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { WarDataView } from './war-data-view.js';
 import './war-data-view.js';
@@ -744,6 +744,74 @@ describe('WarDataView DATA-A09 result counts', () => {
     );
     vi.advanceTimersByTime(10);
     expect(said.at(-1)).toBe('No results for "lamp"');
+    vi.useRealTimers();
+  });
+});
+
+describe('WarDataView DATA-A09 selection announcements', () => {
+  it('DATA-A09-F12 announces bulk changes and clears, stays silent for single toggles and debounces', async () => {
+    vi.useFakeTimers();
+    const said: string[] = [];
+    const element = await make(
+      {
+        layout: 'list',
+        selectionMode: 'multiple',
+        selectionOptions: {},
+        a11y: {
+          label: 'S',
+          warnings: false,
+          announcer: (m: string) => said.push(m),
+        },
+      },
+      10,
+    );
+    element.selectKeys([1]);
+    vi.advanceTimersByTime(300);
+    expect(said).toEqual([]);
+    element.selectKeys([2, 3, 4, 5]);
+    element.selectKeys([6]);
+    vi.advanceTimersByTime(300);
+    expect(said).toEqual(['6 items selected']);
+    element.deselectKeys([1, 2, 3, 4, 5, 6]);
+    vi.advanceTimersByTime(300);
+    expect(said.at(-1)).toBe('Selection cleared');
+    const before = said.length;
+    element.deselectKeys([1]);
+    vi.advanceTimersByTime(300);
+    expect(said.length).toBe(before);
+    vi.useRealTimers();
+  });
+  it('DATA-A09-F12 all mode announces single toggles and off mode nothing', async () => {
+    vi.useFakeTimers();
+    const said: string[] = [];
+    const all = await make({
+      layout: 'list',
+      selectionMode: 'multiple',
+      selectionOptions: {},
+      a11y: {
+        label: 'S',
+        warnings: false,
+        selectionAnnounceVerbosity: 'all',
+        announcer: (m: string) => said.push(m),
+      },
+    });
+    all.selectKeys([1]);
+    vi.advanceTimersByTime(300);
+    expect(said).toEqual(['1 item selected']);
+    const off = await make({
+      layout: 'list',
+      selectionMode: 'multiple',
+      selectionOptions: {},
+      a11y: {
+        label: 'S',
+        warnings: false,
+        selectionAnnounceVerbosity: 'off',
+        announcer: (m: string) => said.push(m),
+      },
+    });
+    off.selectKeys([1, 2, 3]);
+    vi.advanceTimersByTime(300);
+    expect(said).toHaveLength(1);
     vi.useRealTimers();
   });
 });

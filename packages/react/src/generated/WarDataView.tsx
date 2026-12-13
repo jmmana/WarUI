@@ -2,6 +2,7 @@
 'use client';
 import '@warlockcode/warui/components/data-view/war-data-view';
 import type {
+  WarDataViewA11y,
   WarDataViewActiveFilter,
   WarDataViewBreakpointOverrides,
   WarDataViewCacheHitHandler,
@@ -151,6 +152,9 @@ type NativeElement = HTMLElement & {
   selectionOptions?: WarDataViewSelectionOptions | undefined;
   editing?: WarDataViewEditing | undefined;
   reorderable?: boolean | undefined;
+  a11y?: WarDataViewA11y | undefined;
+  a11yRole?: 'auto' | 'list' | 'listbox' | 'grid' | undefined;
+  itemInteractive?: boolean | undefined;
   reorderOptions?: WarDataViewReorderOptions | undefined;
   onSelectionChange?: (change: WarDataViewSelectionChange) => void | undefined;
   paging?: WarDataViewPagingOptions | undefined;
@@ -440,6 +444,9 @@ export interface WarDataViewProps extends Omit<
   | 'selectionOptions'
   | 'editing'
   | 'reorderable'
+  | 'a11y'
+  | 'a11yRole'
+  | 'itemInteractive'
   | 'reorderOptions'
   | 'onSelectionChange'
   | 'paging'
@@ -692,6 +699,9 @@ export interface WarDataViewProps extends Omit<
   selectionOptions?: WarDataViewSelectionOptions | undefined;
   editing?: WarDataViewEditing | undefined;
   reorderable?: boolean | undefined;
+  a11y?: WarDataViewA11y | undefined;
+  a11yRole?: 'auto' | 'list' | 'listbox' | 'grid' | undefined;
+  itemInteractive?: boolean | undefined;
   reorderOptions?: WarDataViewReorderOptions | undefined;
   onSelectionChange?: (change: WarDataViewSelectionChange) => void | undefined;
   paging?: WarDataViewPagingOptions | undefined;
@@ -982,6 +992,9 @@ export const WarDataView = forwardRef<HTMLElement, WarDataViewProps>(
       selectionOptions,
       editing,
       reorderable,
+      a11y,
+      a11yRole,
+      itemInteractive,
       reorderOptions,
       onSelectionChange,
       paging,
@@ -1246,6 +1259,9 @@ export const WarDataView = forwardRef<HTMLElement, WarDataViewProps>(
         node.selectionOptions = selectionOptions;
       if (editing !== undefined) node.editing = editing;
       if (reorderable !== undefined) node.reorderable = reorderable;
+      if (a11y !== undefined) node.a11y = a11y;
+      if (a11yRole !== undefined) node.a11yRole = a11yRole;
+      if (itemInteractive !== undefined) node.itemInteractive = itemInteractive;
       if (reorderOptions !== undefined) node.reorderOptions = reorderOptions;
       if (onSelectionChange !== undefined)
         node.onSelectionChange = onSelectionChange;
