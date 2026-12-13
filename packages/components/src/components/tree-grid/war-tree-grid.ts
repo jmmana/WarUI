@@ -36,6 +36,7 @@ import { TreeToolbar, type TreeToolbarProps } from './tree-toolbar.js';
 import { TreeStatus, type TreeStatusProps } from './tree-status.js';
 import { TreePlugins, type TreePluginProps } from './tree-plugins.js';
 import { TreePlatform, type TreePlatformProps } from './tree-platform.js';
+import { TreeRenderers, type TreeRendererProps } from './tree-renderers.js';
 import { TreeMiddleware } from './tree-middleware.js';
 import { TREE_PARTS, TreeIntl, type TreeIntlProps } from './tree-intl.js';
 import { TreeQueryUi } from './tree-query-ui.js';
@@ -266,6 +267,7 @@ export class WarTreeGrid extends WarElement {
     ...TreeStatus.properties,
     ...TreePlugins.properties,
     ...TreePlatform.properties,
+    ...TreeRenderers.properties,
     ...TreeIo.properties,
     ...TreeImport.properties,
     ...TreePrint.properties,
@@ -309,6 +311,7 @@ export class WarTreeGrid extends WarElement {
   readonly statusUi: TreeStatus;
   readonly pluginHost: TreePlugins;
   readonly platform: TreePlatform;
+  readonly renderers: TreeRenderers;
   readonly middlewareHost: TreeMiddleware;
   readonly io: TreeIo;
   readonly importer: TreeImport;
@@ -371,6 +374,7 @@ export class WarTreeGrid extends WarElement {
     this.statusUi = new TreeStatus(this);
     this.pluginHost = new TreePlugins(this);
     this.platform = new TreePlatform(this);
+    this.renderers = new TreeRenderers(this);
     this.middlewareHost = new TreeMiddleware(this);
     this.io = new TreeIo(this);
     this.importer = new TreeImport(this);
@@ -483,6 +487,7 @@ export class WarTreeGrid extends WarElement {
     this.statusUi.dispose();
     this.pluginHost.dispose();
     this.platform.dispose();
+    this.renderers.dispose();
     this.viewState.dispose();
     this.sourceCancelled = true;
     this.unsubscribe?.();
@@ -2382,7 +2387,7 @@ export class WarTreeGrid extends WarElement {
                 ? this.editUi.renderCheckbox(node.id, leaf.id)
                 : loc
                   ? this.edit.format(leaf.def, value)
-                  : def.cellTemplate
+                  : def.cellTemplate || def.cellRenderer
                     ? ph
                       ? (this.cellRendererPlaceholder?.({
                           column: leaf.def,
@@ -2392,7 +2397,13 @@ export class WarTreeGrid extends WarElement {
                           `${node.id}|${leaf.id}`,
                           viewRow,
                           [value, ctx.level, open, expandable],
-                          () => def.cellTemplate!(ctx),
+                          () =>
+                            def.cellTemplate
+                              ? def.cellTemplate(ctx)
+                              : html`${this.renderers.slot(
+                                  def.cellRenderer!,
+                                  ctx,
+                                )}`,
                           this.query.highlight(ui.cols.text(leaf.def, viewRow)),
                         )
                     : def.type === 'boolean'
@@ -2682,6 +2693,7 @@ export interface WarTreeGrid
     TreeStatusProps,
     TreePluginProps,
     TreePlatformProps,
+    TreeRendererProps,
     TreeStateProps {
   importOptions?: TreeImportOptions;
   printOptions?: TreePrintOptions;

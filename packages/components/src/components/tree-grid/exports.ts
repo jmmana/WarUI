@@ -36,3 +36,4 @@ export {
 } from './tree-adapters.js';
 export type * from './tree-types.js';
 export { defineTreeGridOptions } from './tree-types.js';
+export type { TreeCellRenderer, TreeRendererProps } from './tree-renderers.js';

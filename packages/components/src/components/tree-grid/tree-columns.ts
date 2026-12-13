@@ -11,6 +11,7 @@ import {
   type TreeNumberFormat,
 } from './tree-intl.js';
 import type { TemplateResult } from 'lit';
+import type { TreeCellRenderer } from './tree-renderers.js';
 import { treeRead, treeStr, type TreeNode } from './tree-model.js';
 import type { TreeFilterDefinition } from './tree-query.js';
 import type {
@@ -137,6 +138,8 @@ export interface TreeColumnDef {
   readonly tooltip?: (row: unknown) => string | undefined;
   readonly tooltipField?: string;
   readonly cellTemplate?: (context: TreeCellContext) => TemplateResult | string;
+  /** A framework component mounted into each cell (A14-F08). */
+  readonly cellRenderer?: TreeCellRenderer;
   readonly cellClass?: string | ((context: TreeCellContext) => string);
   readonly comparator?: (
     a: unknown,

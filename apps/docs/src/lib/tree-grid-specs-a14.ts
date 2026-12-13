@@ -225,4 +225,47 @@ export const treeSpecsA14: Record<string, TreeSpec> = {
       state: (el) => JSON.stringify({ fields: el.dataset.out }),
     },
   ],
+  'TREE-A14-F08': [
+    'Framework-Native Cell Renderers',
+    'Columns accept a renderer with mount, update and unmount, so a framework component lives in each visible cell. The mounted count stays close to the number of drawn rows while scrolling. With recycling on, components are updated and reused instead of remounted, and nothing stays mounted after the grid is destroyed.',
+    {
+      data: treeGenerate(300, 1),
+      props: {
+        viewportRows: 14,
+        rendererRecycling: true,
+        columns: [
+          { field: 'name' },
+          {
+            field: 'id',
+            cellRenderer: {
+              mount: (host: HTMLElement, ctx: { value: unknown }) => {
+                host.textContent = String(ctx.value);
+                return host;
+              },
+              update: (host: HTMLElement, ctx: { value: unknown }) => {
+                host.textContent = String(ctx.value);
+              },
+              unmount: () => undefined,
+            },
+          },
+        ],
+      },
+      actions: {
+        'Fast scroll': (el) => {
+          const nodes = el.getRootNodes();
+          el.scrollToNode?.(nodes[nodes.length - 1]!.id);
+        },
+        'Toggle recycling': (el) => {
+          el.rendererRecycling = !el.rendererRecycling;
+        },
+      },
+      state: (el) =>
+        JSON.stringify({
+          mounted: (el as never as { renderers: { mountedCount: number } })
+            .renderers.mountedCount,
+          recycled: (el as never as { renderers: { recycled: number } })
+            .renderers.recycled,
+        }),
+    },
+  ],
 };

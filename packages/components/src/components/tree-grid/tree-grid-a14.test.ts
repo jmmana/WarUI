@@ -286,7 +286,9 @@ test('TREE-A14-F06 the svelte action mounts, applies options without remount and
 test('TREE-A14-F07 field paths are checked, renderer values are inferred, and the declarations have no any', async () => {
   const { expectTypeOf } = await import('vitest');
   const { defineTreeGridOptions } = await import('./tree-types.js');
-  const { default: source } = (await import('./tree-types.ts?raw')) as { default: string };
+  const { default: source } = (await import('./tree-types.ts?raw')) as {
+    default: string;
+  };
   type Employee = {
     id: string;
     name: string;
@@ -341,4 +343,64 @@ test('TREE-A14-F07 field paths are checked, renderer values are inferred, and th
   // declaration lint: no any in the public declarations
   const code = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
   expect(code).not.toMatch(/\bany\b/);
+});
+
+test('TREE-A14-F08 renderers mount per visible cell, update on change, recycle when asked and unmount on destroy', async () => {
+  const big = Array.from({ length: 400 }, (_, i) => ({
+    id: `n${i}`,
+    name: `Node ${i}`,
+    code: `C${i}`,
+  }));
+  const log = { mount: 0, update: 0, unmount: 0 };
+  const renderer = {
+    mount(el: HTMLElement, ctx: any) {
+      log.mount++;
+      el.textContent = String(ctx.value);
+      return { el };
+    },
+    update(inst: { el: HTMLElement }, ctx: any) {
+      log.update++;
+      inst.el.textContent = String(ctx.value);
+    },
+    unmount() {
+      log.unmount++;
+    },
+  };
+  const make2 = async (recycling: boolean) =>
+    grid(
+      {
+        viewportRows: 12,
+        rendererRecycling: recycling,
+        columns: [{ field: 'name' }, { field: 'code', cellRenderer: renderer }],
+      },
+      big,
+    );
+  const el = await make2(false);
+  await settle(el);
+  const rendered = el.shadowRoot!.querySelectorAll('.row[data-key]').length;
+  expect(rendered).toBeLessThan(100);
+  expect(el.renderers.mountedCount).toBeGreaterThan(0);
+  expect(el.renderers.mountedCount).toBeLessThanOrEqual(rendered);
+  expect(el.shadowRoot!.querySelector('.fw-slot')!.textContent).toBe('C0');
+  // scrolling replaces rows: mounted stays bounded, unmounts balance mounts
+  el.scrollToNode?.('n300');
+  await settle(el);
+  expect(el.renderers.mountedCount).toBeLessThanOrEqual(rendered + 5);
+  expect(log.mount - log.unmount).toBe(el.renderers.mountedCount);
+  el.remove();
+  expect(el.renderers.mountedCount).toBe(0);
+  expect(log.mount).toBe(log.unmount);
+  // recycling: components are updated and reused instead of remounted
+  Object.assign(log, { mount: 0, update: 0, unmount: 0 });
+  const rec = await make2(true);
+  await settle(rec);
+  rec.scrollToNode?.('n300');
+  await settle(rec);
+  rec.scrollToNode?.('n0');
+  await settle(rec);
+  expect(rec.renderers.recycled).toBeGreaterThan(0);
+  expect(log.unmount).toBe(0);
+  rec.remove();
+  expect(log.mount).toBe(log.unmount);
+  expect(rec.renderers.pooledCount).toBe(0);
 });
