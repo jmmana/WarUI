@@ -168,6 +168,9 @@ export class WarDataView extends WarElement {
     snap: { type: String, reflect: true },
     showStripControls: { type: Boolean, attribute: 'show-strip-controls' },
     onStripScroll: { attribute: false },
+    gap: { type: String },
+    rowGap: { type: String, attribute: 'row-gap' },
+    columnGap: { type: String, attribute: 'column-gap' },
     masonryOrder: { type: String, attribute: 'masonry-order' },
     onLayoutComplete: { attribute: false },
     stripAtStart: { state: true },
@@ -232,6 +235,9 @@ export class WarDataView extends WarElement {
     atStart: boolean;
     atEnd: boolean;
   }) => void;
+  declare gap: string;
+  declare rowGap?: string;
+  declare columnGap?: string;
   declare masonryOrder: 'balanced' | 'sequential';
   declare onLayoutComplete?: (detail: {
     columns: number;
@@ -338,6 +344,7 @@ export class WarDataView extends WarElement {
     this.stripItemWidth = 180;
     this.snap = 'none';
     this.showStripControls = true;
+    this.gap = 'md';
     this.masonryOrder = 'balanced';
     this.stripAtStart = true;
     this.stripAtEnd = false;
@@ -394,6 +401,8 @@ export class WarDataView extends WarElement {
       }
       :host([layout='grid']) .items {
         display: grid;
+        gap: var(--war-data-view-row-gap, 1rem)
+          var(--war-data-view-column-gap, 1rem);
         grid-template-columns: repeat(var(--war-data-view-columns, 3), 1fr);
       }
       :host([layout='strip']) .items {
@@ -401,7 +410,7 @@ export class WarDataView extends WarElement {
         flex-wrap: nowrap;
         overflow-x: auto;
         overflow-y: hidden;
-        gap: var(--war-data-view-gap, 0.75rem);
+        column-gap: var(--war-data-view-column-gap, 0.75rem);
         scroll-behavior: var(--war-data-view-scroll-behavior, smooth);
         scroll-snap-type: var(--war-data-view-snap, none);
       }
@@ -471,6 +480,23 @@ export class WarDataView extends WarElement {
     this.detachSource();
     super.disconnectedCallback();
   }
+  /** Token or CSS length -> CSS length; invalid or negative falls back to md and warns. */
+  resolveGap(value: string | number | undefined): string {
+    const tokens: Record<string, string> = {
+      none: '0px',
+      xs: '4px',
+      sm: '8px',
+      md: '16px',
+      lg: '24px',
+      xl: '32px',
+    };
+    const text = String(value ?? 'md').trim();
+    if (text in tokens) return tokens[text]!;
+    if (/^\d+(\.\d+)?$/.test(text)) return `${text}px`;
+    if (/^\d+(\.\d+)?(px|rem|em|%|vw|vh|ch)$/.test(text)) return text;
+    console.warn(`WarDataView: invalid gap "${text}", using md`);
+    return tokens.md!;
+  }
   private scheduleMasonry(): void {
     if (this.layout !== 'masonry') {
       this.masonryObserver?.disconnect();
@@ -489,9 +515,15 @@ export class WarDataView extends WarElement {
       ...host.querySelectorAll<HTMLElement>(':scope > [role="row"]'),
     ];
     const count = Math.max(1, Math.trunc(Number(this.gridColumns)) || 1);
-    const gap = 12;
+    const toPx = (length: string): number => {
+      const match = /^([\d.]+)(px|rem|em)?/.exec(length);
+      const amount = Number(match?.[1] ?? 0);
+      return match?.[2] === 'rem' || match?.[2] === 'em' ? amount * 16 : amount;
+    };
+    const gap = toPx(this.resolveGap(this.rowGap ?? this.gap));
+    const columnGap = toPx(this.resolveGap(this.columnGap ?? this.gap));
     const width = host.clientWidth;
-    const columnWidth = (width - gap * (count - 1)) / count;
+    const columnWidth = (width - columnGap * (count - 1)) / count;
     const heights = new Array<number>(count).fill(0);
     this.masonryObserver ??=
       typeof ResizeObserver === 'undefined'
@@ -506,7 +538,7 @@ export class WarDataView extends WarElement {
           : heights.indexOf(Math.min(...heights));
       row.style.setProperty(
         'transform',
-        `translate(${column * (columnWidth + gap)}px, ${heights[column]}px)`,
+        `translate(${column * (columnWidth + columnGap)}px, ${heights[column]}px)`,
       );
       heights[column] = heights[column]! + row.offsetHeight + gap;
       this.masonryObserver?.observe(row);
@@ -667,6 +699,21 @@ export class WarDataView extends WarElement {
         this.rowColumns.map((column) => column.width ?? '1fr').join(' ') ||
           '1fr',
       );
+    if (
+      changes.has('gap') ||
+      changes.has('rowGap') ||
+      changes.has('columnGap')
+    ) {
+      this.style.setProperty(
+        '--war-data-view-row-gap',
+        this.resolveGap(this.rowGap ?? this.gap),
+      );
+      this.style.setProperty(
+        '--war-data-view-column-gap',
+        this.resolveGap(this.columnGap ?? this.gap),
+      );
+      this.scheduleMasonry();
+    }
     if (changes.has('stripItemWidth'))
       this.style.setProperty(
         '--war-data-view-strip-width',

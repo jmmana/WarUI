@@ -186,11 +186,33 @@ describe('WarDataView DATA-A02-F06 masonry layout', () => {
     element.packMasonry();
     expect(rows[0]!.style.transform).toContain('translate(0px, 0px)');
     expect(rows[2]!.style.transform).toContain(
-      ', 0px)'.replace(', 0', ', 112'),
+      ', 0px)'.replace(', 0', ', 116'),
     );
     expect(done).toHaveBeenCalledWith(expect.objectContaining({ columns: 2 }));
     element.masonryOrder = 'sequential';
     element.packMasonry();
-    expect(rows[2]!.style.transform).toContain('translate(0px, 112px)');
+    expect(rows[2]!.style.transform).toContain('translate(0px, 116px)');
+  });
+});
+
+describe('WarDataView DATA-A02-F07 configurable gaps', () => {
+  it('DATA-A02-F07 resolves tokens, lets axis gaps override gap, and rejects invalid values', async () => {
+    const element = view();
+    element.layout = 'grid';
+    element.data = [{ id: 1 }];
+    element.gap = 'lg';
+    await mount(element);
+    const row = () => element.style.getPropertyValue('--war-data-view-row-gap');
+    const column = () =>
+      element.style.getPropertyValue('--war-data-view-column-gap');
+    expect([row(), column()]).toEqual(['24px', '24px']);
+    element.columnGap = '2rem';
+    await element.updateComplete;
+    expect([row(), column()]).toEqual(['24px', '2rem']);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    element.rowGap = '-4px';
+    await element.updateComplete;
+    expect(row()).toBe('16px');
+    expect(warn).toHaveBeenCalled();
   });
 });
