@@ -71,3 +71,53 @@ describe('WarDataView DATA-A01 polling and caching', () => {
     expect(load).toHaveBeenCalledTimes(2);
   });
 });
+
+describe('WarDataView DATA-A01-F14 caching', () => {
+  it('DATA-A01-F14 serves fresh hits instantly, revalidates stale hits and invalidates', async () => {
+    vi.useFakeTimers();
+    const element = view();
+    let revision = 0;
+    const load = vi.fn(
+      ({ query }: { query: Readonly<Record<string, unknown>> }) =>
+        Promise.resolve([{ id: query.page as number, revision: ++revision }]),
+    );
+    const hits = vi.fn();
+    element.cache = { ttl: 1000, staleWhileRevalidate: true };
+    element.onCacheHit = hits;
+    element.data = load;
+    element.query = { page: 1 };
+    await mount(element);
+    await settle(element);
+    expect(load).toHaveBeenCalledTimes(1);
+    element.query = { page: 2 };
+    await element.load();
+    expect(load).toHaveBeenCalledTimes(2);
+    element.query = { page: 1 };
+    await element.load();
+    expect(load).toHaveBeenCalledTimes(2);
+    expect(hits).toHaveBeenCalledWith({ key: '{"page":1}', stale: false });
+    expect(element.items[0]).toMatchObject({ revision: 1 });
+    vi.advanceTimersByTime(2000);
+    await element.load();
+    await settle(element);
+    expect(hits).toHaveBeenLastCalledWith({ key: '{"page":1}', stale: true });
+    expect(load).toHaveBeenCalledTimes(3);
+    expect(element.items[0]).toMatchObject({ revision: 3 });
+    element.invalidateCache();
+    expect(element.cacheKeys).toEqual([]);
+    await element.load();
+    expect(load).toHaveBeenCalledTimes(4);
+  });
+  it('DATA-A01-F14 expires entries without stale-while-revalidate', async () => {
+    vi.useFakeTimers();
+    const element = view();
+    const load = vi.fn(() => Promise.resolve([{ id: 1 }]));
+    element.cache = { ttl: 100 };
+    element.data = load;
+    await mount(element);
+    await settle(element);
+    vi.advanceTimersByTime(500);
+    await element.load();
+    expect(load).toHaveBeenCalledTimes(2);
+  });
+});

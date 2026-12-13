@@ -24,6 +24,9 @@ import type {
   WarDataViewKeyFn,
   WarDataViewKeyHandler,
   WarDataViewLoadState,
+  WarDataViewCacheEntry,
+  WarDataViewCacheHitHandler,
+  WarDataViewCacheOptions,
   WarDataViewObserver,
   WarDataViewPollHandler,
   WarDataViewProvider,
@@ -59,6 +62,13 @@ const transitions: Record<
   empty: ['idle', 'loading', 'refreshing', 'loaded', 'error'],
   error: ['idle', 'loading', 'loaded', 'empty'],
   refreshing: ['idle', 'loading', 'loaded', 'empty', 'error'],
+};
+const stableKey = (query: WarDataViewQuery): string => {
+  try {
+    return JSON.stringify(query, Object.keys(query).sort());
+  } catch {
+    return String(Object.keys(query));
+  }
 };
 const dev = () =>
   (import.meta as ImportMeta & { env?: { DEV?: boolean } }).env?.DEV !== false;
@@ -116,6 +126,7 @@ export class WarDataView extends WarElement {
     insertPosition: { type: String },
     pollingInterval: { type: Number, attribute: 'polling-interval' },
     pauseWhenHidden: { type: Boolean, attribute: 'pause-when-hidden' },
+    cache: { attribute: false },
   };
 
   declare keyField: string;
@@ -141,6 +152,7 @@ export class WarDataView extends WarElement {
   declare query: WarDataViewQuery;
   declare pollingInterval: number;
   declare pauseWhenHidden: boolean;
+  declare cache?: WarDataViewCacheOptions;
   onDataChange?: WarDataViewDataChangeHandler;
   onLoadStateChange?: WarDataViewStateChangeHandler;
   onDuplicateKey?: WarDataViewKeyHandler;
@@ -152,11 +164,12 @@ export class WarDataView extends WarElement {
   onRequestCancelled?: WarDataViewCallback;
   onRetry?: WarDataViewRetryHandler;
   onPoll?: WarDataViewPollHandler;
+  onCacheHit?: WarDataViewCacheHitHandler;
   readonly rowRenderCount = new Map<WarDataViewKey, number>();
   private source: WarDataViewData;
   private rows: WarDataViewItem[] = [];
   private keyed = new Map<WarDataViewKey, WarDataViewItem>();
-  private cache = new Map<WarDataViewKey, RowCache>();
+  private rowCache = new Map<WarDataViewKey, RowCache>();
   private dirty = new Set<WarDataViewKey>();
   private state: WarDataViewLoadState = 'idle';
   private failure?: WarDataViewError;
@@ -179,6 +192,8 @@ export class WarDataView extends WarElement {
   private pollTimer?: ReturnType<typeof setTimeout>;
   private pollPaused = false;
   private pollCount = 0;
+  private localCache = new Map<string, WarDataViewCacheEntry>();
+  readonly cacheKeys: string[] = [];
 
   constructor() {
     super();
@@ -217,7 +232,7 @@ export class WarDataView extends WarElement {
     if (value === undefined) {
       this.rows = [];
       this.keyed.clear();
-      this.cache.clear();
+      this.rowCache.clear();
       this.setState('idle', 'unbound');
       this.onDataChange?.(0);
     } else if (value === null || Array.isArray(value))
@@ -290,8 +305,8 @@ export class WarDataView extends WarElement {
       } else this.keyed.set(key, item);
     });
     this.selectedKeys = this.selectedKeys.filter((key) => this.keyed.has(key));
-    for (const key of this.cache.keys())
-      if (!this.keyed.has(key)) this.cache.delete(key);
+    for (const key of this.rowCache.keys())
+      if (!this.keyed.has(key)) this.rowCache.delete(key);
   }
   getItemByKey(key: WarDataViewKey): WarDataViewItem | undefined {
     return this.keyed.get(key);
@@ -329,7 +344,7 @@ export class WarDataView extends WarElement {
       changes.has('columns') ||
       changes.has('updateMode')
     )
-      this.cache.clear();
+      this.rowCache.clear();
     if (
       (changes.has('filter') ||
         changes.has('keyField') ||
@@ -347,6 +362,11 @@ export class WarDataView extends WarElement {
       void this.load();
   }
 
+  invalidateCache(): void {
+    (this.cache?.store ?? this.localCache).clear();
+    this.localCache.clear();
+    this.cacheKeys.length = 0;
+  }
   pausePolling(): void {
     this.pollPaused = true;
     this.clearPoll();
@@ -439,7 +459,27 @@ export class WarDataView extends WarElement {
     source: Promise<WarDataViewItem[]> | WarDataViewProvider,
     refresh: boolean,
     query: WarDataViewQuery,
+    revalidate = false,
   ): Promise<void> {
+    const cacheKey = this.cache ? stableKey(query) : undefined;
+    const store = this.cache?.store ?? this.localCache;
+    if (cacheKey !== undefined && !refresh && !revalidate && typeof source === 'function') {
+      const hit = store.get(cacheKey);
+      if (hit) {
+        const ttl = this.cache?.ttl ?? Infinity;
+        const fresh = Date.now() - hit.at < ttl;
+        if (fresh || this.cache?.staleWhileRevalidate) {
+          this.cancel();
+          this.accept(hit.items, 'cache');
+          this.onCacheHit?.({ key: cacheKey, stale: !fresh });
+          this.emit('cache-hit', { key: cacheKey, stale: !fresh });
+          if (fresh) return;
+          await this.updateComplete;
+          return this.request(source, true, query, true);
+        }
+        store.delete(cacheKey);
+      }
+    }
     const run: RequestRun = {
       controller: new AbortController(),
       previous:
@@ -467,6 +507,11 @@ export class WarDataView extends WarElement {
             : source);
           if (signal.aborted || !this.isConnected) return;
           this.accept(rows, 'resolved');
+          if (cacheKey !== undefined) {
+            store.set(cacheKey, { items: rows, at: Date.now() });
+            if (!this.cacheKeys.includes(cacheKey))
+              this.cacheKeys.push(cacheKey);
+          }
           await this.updateComplete;
           if (refresh && this.preserveScroll) {
             this.scrollTop = scrollTop;
@@ -823,7 +868,7 @@ export class WarDataView extends WarElement {
     item: WarDataViewItem,
     index: number,
   ): WarDataViewTemplateResult {
-    const cached = this.cache.get(key);
+    const cached = this.rowCache.get(key);
     const fingerprint = dev() ? snapshot(item) : '';
     if (cached && cached.item === item && !this.dirty.has(key)) {
       if (
@@ -841,7 +886,7 @@ export class WarDataView extends WarElement {
     }
     this.dirty.delete(key);
     const template = this.safeTemplate(() => this.itemTemplate(item, index));
-    this.cache.set(key, { item, snapshot: fingerprint, template });
+    this.rowCache.set(key, { item, snapshot: fingerprint, template });
     this.rowRenderCount.set(key, (this.rowRenderCount.get(key) ?? 0) + 1);
     this.renderedKeys.push(key);
     return template;

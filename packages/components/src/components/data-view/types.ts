@@ -111,3 +111,24 @@ export type WarDataViewCallback = () => void;
 export type WarDataViewQuery = Readonly<Record<string, unknown>>;
 export type WarDataViewSignal = AbortSignal | undefined;
 export type WarDataViewPollHandler = (count: number) => void;
+export interface WarDataViewCacheEntry {
+  items: WarDataViewItem[];
+  at: number;
+}
+export interface WarDataViewCacheStore {
+  get: (key: string) => WarDataViewCacheEntry | undefined;
+  set: (key: string, entry: WarDataViewCacheEntry) => unknown;
+  delete: (key: string) => unknown;
+  clear: () => void;
+}
+export interface WarDataViewCacheOptions {
+  /** Milliseconds an entry stays fresh; omitted means it never expires. */
+  ttl?: number;
+  staleWhileRevalidate?: boolean;
+  store?: WarDataViewCacheStore;
+}
+export interface WarDataViewCacheHit {
+  key: string;
+  stale: boolean;
+}
+export type WarDataViewCacheHitHandler = (hit: WarDataViewCacheHit) => void;
