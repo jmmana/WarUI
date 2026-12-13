@@ -141,6 +141,7 @@ import {
 } from './ms-validation.js';
 import {
   multiSelectColumns,
+  multiSelectGroupOffsets,
   multiSelectFlattenTree,
   type MultiSelectExpandTrigger,
   multiSelectSetChildren,
@@ -362,6 +363,7 @@ export class WarMultiSelect extends WarElement {
     cascade: { type: Boolean },
     treeStrategy: { attribute: 'tree-strategy' },
     indentSize: { type: Number, attribute: 'indent-size' },
+    groupHeaderHeight: { type: Number, attribute: 'group-header-height' },
     groupJumpKeys: { attribute: false },
     panelLayout: { attribute: 'panel-layout', reflect: true },
     columnWidth: { type: Number, attribute: 'column-width' },
@@ -1173,6 +1175,8 @@ export class WarMultiSelect extends WarElement {
   declare treeStrategy: MultiSelectTreeStrategy;
   /** Left padding per tree level in px. */
   declare indentSize: number;
+  /** Height of a group header row in px, used to place groups in a long list. */
+  declare groupHeaderHeight: number;
   /** Keys that jump to the previous and next group; off when undefined. */
   declare groupJumpKeys: readonly [string, string] | undefined;
   /** Panel layout of a tree: one indented list or cascading columns. */
@@ -1457,6 +1461,7 @@ export class WarMultiSelect extends WarElement {
     this.cascade = true;
     this.treeStrategy = 'leaves';
     this.indentSize = 16;
+    this.groupHeaderHeight = 28;
     this.groupJumpKeys = undefined;
     this.panelLayout = 'list';
     this.columnWidth = 200;
@@ -1816,6 +1821,31 @@ export class WarMultiSelect extends WarElement {
       }
     }
     return false;
+  }
+
+  /** Top offset in px of every group in the list, from itemHeight and groupHeaderHeight (F24). */
+  groupOffsets(): ReadonlyMap<string, number> {
+    return multiSelectGroupOffsets(
+      (this.groupRows ?? []).flatMap((r) =>
+        r.type === 'header'
+          ? [{ type: 'header' as const, key: r.key }]
+          : r.type === 'option'
+            ? [{ type: 'option' as const, key: '' }]
+            : [],
+      ),
+      this.itemHeight,
+      this.groupHeaderHeight,
+    );
+  }
+
+  /** Scrolls the list so the group header is at the top; false for an unknown key. */
+  scrollToGroup(key: string): boolean {
+    const top = this.groupOffsets().get(key);
+    if (top === undefined) return false;
+    const list = this.shadowRoot?.querySelector('[part=listbox]');
+    if (list) list.scrollTop = top;
+    this.listScroll = top;
+    return true;
   }
 
   /** Tries the child load of a failed node again. */

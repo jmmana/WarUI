@@ -144,3 +144,28 @@ describe('MULT-A06-F22 group jump keys', () => {
     expect(el.jumpGroup(-1)).toBe(false);
   });
 });
+
+describe('MULT-A06-F24 grouped long lists', () => {
+  it('computes group offsets and scrolls to a group', async () => {
+    const el = await make((e) => {
+      e.valueField = 'value';
+      e.textField = 'label';
+      e.groupBy = 'g';
+      e.itemHeight = 10;
+      e.groupHeaderHeight = 4;
+      e.options = [
+        { value: 1, label: 'A1', g: 'a' },
+        { value: 2, label: 'A2', g: 'a' },
+        { value: 3, label: 'B1', g: 'b' },
+      ];
+    });
+    el.show();
+    await el.updateComplete;
+    expect([...el.groupOffsets()]).toEqual([
+      ['a', 0],
+      ['b', 24],
+    ]);
+    expect(el.scrollToGroup('b')).toBe(true);
+    expect(el.scrollToGroup('zzz')).toBe(false);
+  });
+});
