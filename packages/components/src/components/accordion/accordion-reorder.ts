@@ -24,3 +24,12 @@ export interface DragState {
   touchReady: boolean;
   timer?: ReturnType<typeof setTimeout>;
 }
+
+export interface WarAccordionPrintOptions {
+  printMode: 'expandAll' | 'asIs' | 'none';
+  printIncludeFiltered: boolean;
+  printScope: 'all' | 'selected' | 'matches' | 'expanded';
+  printPageBreak: 'none' | 'item' | 'section';
+  printToc: boolean;
+  printNested: boolean;
+}

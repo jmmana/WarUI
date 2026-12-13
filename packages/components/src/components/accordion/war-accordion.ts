@@ -13,6 +13,7 @@ import {
 } from './accordion-messages.js';
 import { html, nothing, type PropertyValues } from 'lit';
 import type {
+  WarAccordionPrintOptions,
   DragState,
   WarAccordionDragHandle,
   WarAccordionReorderAnnouncements,
@@ -255,6 +256,14 @@ export class WarAccordion extends WarElement {
     selectionMode: { type: String, attribute: 'selection-mode' },
     selectedIds: { attribute: false },
     printMode: { type: String, attribute: 'print-mode' },
+    printScope: { type: String, attribute: 'print-scope' },
+    printPageBreak: { type: String, attribute: 'print-page-break' },
+    printToc: { type: Boolean, attribute: 'print-toc' },
+    printNested: {
+      converter: (v: string | null) => v !== 'false',
+      attribute: 'print-nested',
+    },
+    printTocEntries: { state: true },
     printIncludeFiltered: {
       type: Boolean,
       attribute: 'print-include-filtered',
@@ -537,11 +546,13 @@ export class WarAccordion extends WarElement {
     this.#sectionIds = sections.map((section) => section.id);
     return sections.flatMap((section) => {
       const found = this.sectionCounts?.[section.id];
-      const searching = this.#searching() && found !== undefined;
+      const searching =
+        (this.#searching() || !!this.#printState) && found !== undefined;
       const collapsed =
         this.sectionCollapsible &&
         this.collapsedSections.includes(section.id) &&
         !(searching && this.autoExpandSections && found > 0);
+      this.#sectionLabels.set(section.id, section.label);
       for (const unit of section.items)
         this.#sectionOf.set(this.#key(unit.entry, unit.index), section.id);
       return [
@@ -564,9 +575,10 @@ export class WarAccordion extends WarElement {
   }
   #sectionHeading(section: WarAccordionSection, collapsed: boolean) {
     const level = Math.min(6, Math.max(2, this.sectionHeadingLevel));
-    const found = this.#searching()
-      ? this.sectionCounts?.[section.id]
-      : undefined;
+    const found =
+      this.#searching() || this.#printState
+        ? this.sectionCounts?.[section.id]
+        : undefined;
     const filtered = found !== undefined && this.sectionMatchCount;
     const label =
       this.showSectionCounts || filtered
@@ -656,6 +668,19 @@ export class WarAccordion extends WarElement {
     return this.getItems().filter(
       (item) => item.hidden && this.selectedIds.includes(item.value),
     ).length;
+  }
+  #toc() {
+    if (this.printTocEntries.length === 0) return nothing;
+    return html`<nav class="print-toc" part="print-toc" aria-label="Contents">
+      <ol>
+        ${this.printTocEntries.map(
+          (entry) =>
+            html`<li>
+              ${entry.section ? html`<span>${entry.section}: </span>` : nothing}${entry.title}
+            </li>`,
+        )}
+      </ol>
+    </nav>`;
   }
   #bulkBar() {
     if (this.selectedIds.length === 0 || this.bulkActions.length === 0)
@@ -1438,11 +1463,20 @@ export class WarAccordion extends WarElement {
   declare selectionMode: 'none' | 'single' | 'multiple';
   declare selectedIds: string[];
   declare printMode: 'expandAll' | 'asIs' | 'none';
+  declare printScope: 'all' | 'selected' | 'matches' | 'expanded';
+  declare printPageBreak: 'none' | 'item' | 'section';
+  declare printToc: boolean;
+  declare printNested: boolean;
+  declare protected printTocEntries: Array<{ section?: string; title: string }>;
   declare printIncludeFiltered: boolean;
+  #printOverride?: Partial<WarAccordionPrintOptions>;
+  #sectionLabels = new Map<string, string>();
   #printState?: {
     expanded: string[];
     hidden: string[];
     scroll: [number, number];
+    restore?: Partial<WarAccordionPrintOptions>;
+    nested: Array<[WarAccordion, WarAccordion['printMode']]>;
   };
   declare selectAllScope: 'visible' | 'all';
   declare keepHiddenSelection: boolean;
@@ -1899,6 +1933,11 @@ export class WarAccordion extends WarElement {
     this.selectionMode = 'none';
     this.selectedIds = [];
     this.printMode = 'expandAll';
+    this.printScope = 'all';
+    this.printPageBreak = 'none';
+    this.printToc = false;
+    this.printNested = true;
+    this.printTocEntries = [];
     this.printIncludeFiltered = false;
     this.selectAllScope = 'visible';
     this.keepHiddenSelection = true;
@@ -2768,15 +2807,69 @@ export class WarAccordion extends WarElement {
       expanded: items.filter((item) => item.expanded).map((item) => item.value),
       hidden: items.filter((item) => item.hidden).map((item) => item.value),
       scroll: [view?.scrollX ?? 0, view?.scrollY ?? 0],
+      nested: [],
+      restore: this.#printOverride,
     };
+    this.#printOverride = undefined;
     this.emit('before-print', { mode: this.printMode });
-    if (this.printIncludeFiltered && this.#printState.hidden.length > 0) {
+    const state = this.#printState;
+    const inScope = (item: WarAccordionItem): boolean =>
+      this.printScope === 'selected'
+        ? this.selectedIds.includes(item.value)
+        : this.printScope === 'matches'
+          ? !state.hidden.includes(item.value)
+          : this.printScope === 'expanded'
+            ? state.expanded.includes(item.value)
+            : this.printIncludeFiltered || !state.hidden.includes(item.value);
+    const revealed = items.some(
+      (item) => state.hidden.includes(item.value) && inScope(item),
+    );
+    if (revealed) {
       unwrap(this.#marks);
       this.#marks = [];
-      for (const item of items) item.hidden = false;
     }
+    for (const item of items) item.hidden = !inScope(item);
     if (this.printMode === 'expandAll')
       for (const item of items) if (!item.hidden) item.expanded = true;
+    if (!this.printNested)
+      for (const item of items)
+        for (const nested of item.querySelectorAll<WarAccordion>(
+          'war-accordion-list',
+        )) {
+          state.nested.push([nested, nested.printMode]);
+          nested.printMode = 'none';
+        }
+    const printed = items.filter((item) => !item.hidden);
+    if (this.#grouped()) {
+      const counts: Record<string, number> = {};
+      for (const id of new Set(this.#sectionOf.values())) counts[id] = 0;
+      for (const item of printed) {
+        const id = this.#sectionOf.get(item.value);
+        if (id !== undefined) counts[id] = (counts[id] ?? 0) + 1;
+      }
+      this.sectionCounts = counts;
+    }
+    this.printTocEntries = this.printToc
+      ? printed.map((item) => ({
+          section: this.#sectionLabels.get(
+            this.#sectionOf.get(item.value) ?? '',
+          ),
+          title: item.header,
+        }))
+      : [];
+    for (const item of items)
+      item.toggleAttribute(
+        'data-print-break',
+        this.printPageBreak === 'item' && printed.indexOf(item) > 0,
+      );
+    this.renderRoot
+      ?.querySelectorAll('.section-block')
+      .forEach((block, index) =>
+        block.toggleAttribute(
+          'data-print-break',
+          this.printPageBreak === 'section' && index > 0,
+        ),
+      );
     this.setAttribute('data-printing', '');
     await Promise.all(items.map((item) => item.updateComplete));
   }
@@ -2787,15 +2880,36 @@ export class WarAccordion extends WarElement {
     this.removeAttribute('data-printing');
     for (const item of this.getItems())
       item.expanded = state.expanded.includes(item.value);
-    if (this.printIncludeFiltered && state.hidden.length > 0)
-      this.refreshFilter();
-    for (const item of this.getItems())
-      if (state.hidden.includes(item.value)) item.hidden = true;
+    for (const [nested, mode] of state.nested) nested.printMode = mode;
+    for (const item of this.getItems()) {
+      item.hidden = state.hidden.includes(item.value);
+      item.removeAttribute('data-print-break');
+    }
+    this.renderRoot
+      ?.querySelectorAll('.section-block')
+      .forEach((block) => block.removeAttribute('data-print-break'));
+    this.printTocEntries = [];
+    if (state.restore) Object.assign(this, state.restore);
+    if (state.hidden.length > 0 || this.#grouped()) {
+      this.#signature = '';
+      this.#runFilter();
+      for (const item of this.getItems())
+        if (state.hidden.includes(item.value)) item.hidden = true;
+    }
     this.ownerDocument.defaultView?.scrollTo?.(...state.scroll);
     this.emit('after-print', { mode: this.printMode });
   }
   /** Prepares the print layout, then opens the print dialog. */
-  async print(): Promise<void> {
+  async print(options: Partial<WarAccordionPrintOptions> = {}): Promise<void> {
+    if (!this.#printState) {
+      const previous: Partial<WarAccordionPrintOptions> = {};
+      for (const key of Object.keys(options) as Array<
+        keyof WarAccordionPrintOptions
+      >)
+        (previous as Record<string, unknown>)[key] = this[key];
+      Object.assign(this, options);
+      this.#printOverride = previous;
+    }
     await this.#beforePrint();
     const view = this.ownerDocument.defaultView;
     view?.addEventListener('afterprint', () => this.#afterPrint(), {
@@ -3823,7 +3937,7 @@ export class WarAccordion extends WarElement {
       >
         ${this.stateAnnouncement}
       </div>
-      ${this.#renderSearch()}${this.#bulkBar()}<slot
+      ${this.#renderSearch()}${this.#bulkBar()}${this.#toc()}<slot
         @slotchange=${this.#slotChange}
       ></slot>
       ${unsafeHTML(`<style>${rules}</style>`)}

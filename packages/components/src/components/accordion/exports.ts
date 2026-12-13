@@ -103,3 +103,4 @@ export type {
   WarAccordionReorderDetail,
   WarAccordionReorderSource,
 } from './accordion-reorder.js';
+export type { WarAccordionPrintOptions } from './accordion-reorder.js';

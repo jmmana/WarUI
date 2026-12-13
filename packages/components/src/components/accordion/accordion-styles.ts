@@ -108,7 +108,17 @@ export const accordionStyles = css`
   war-accordion-item[data-section-collapsed] {
     display: none;
   }
+  .print-toc {
+    display: none;
+  }
   @media print {
+    .print-toc {
+      display: block;
+      break-after: page;
+    }
+    [data-print-break] {
+      break-before: page;
+    }
     .drag-handle,
     .select-box,
     .section-select,
@@ -223,6 +233,9 @@ export const accordionItemStyles = css`
     .select-box,
     .indicator {
       display: none;
+    }
+    :host([data-print-break]) {
+      break-before: page;
     }
     .panel {
       transition: none;

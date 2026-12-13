@@ -481,3 +481,54 @@ it('ACCO-A09-F20 expands everything for print and restores state afterwards', as
   window.dispatchEvent(new Event('beforeprint'));
   expect(seen).toHaveLength(4);
 });
+
+it('ACCO-A09-F21 prints only the scope, adds page breaks and a table of contents, print(options) overrides', async () => {
+  const el = await mountGrouped({
+    groups: [{ id: 'account' }, { id: 'notifications' }],
+    selectionMode: 'multiple',
+    selectedIds: ['a', 'b'],
+    printScope: 'selected',
+    printPageBreak: 'item',
+    printToc: true,
+  });
+  window.print = vi.fn();
+  window.dispatchEvent(new Event('beforeprint'));
+  await settle(el);
+  const by = (id: string) => el.getItems().find((i) => i.value === id)!;
+  const [a, b, c, d] = ['a', 'b', 'c', 'd'].map(by);
+  expect([a, b, c, d].map((i) => i!.hidden)).toEqual([
+    false,
+    false,
+    true,
+    true,
+  ]);
+  expect(a!.hasAttribute('data-print-break')).toBe(false);
+  expect(b!.hasAttribute('data-print-break')).toBe(true);
+  expect(a!.expanded && b!.expanded).toBe(true);
+  const toc = [...el.shadowRoot!.querySelectorAll('.print-toc li')].map((n) =>
+    n.textContent.replace(/\s+/g, ' ').trim(),
+  );
+  expect(toc).toEqual(['account: Profile', 'notifications: Email']);
+  expect(sectionOf(el)).toEqual(['account', 'notifications']);
+  window.dispatchEvent(new Event('afterprint'));
+  await settle(el);
+  expect([a, b, c, d].map((i) => i!.hidden)).toEqual([
+    false,
+    false,
+    false,
+    false,
+  ]);
+  expect(el.shadowRoot!.querySelector('.print-toc')).toBeNull();
+  await el.print({
+    printScope: 'all',
+    printPageBreak: 'section',
+    printToc: false,
+  });
+  await settle(el);
+  expect(d!.hidden).toBe(false);
+  expect(el.shadowRoot!.querySelectorAll('[data-print-break]')).toHaveLength(2);
+  window.dispatchEvent(new Event('afterprint'));
+  await settle(el);
+  expect(el.printScope).toBe('selected');
+  expect(el.printToc).toBe(true);
+});
