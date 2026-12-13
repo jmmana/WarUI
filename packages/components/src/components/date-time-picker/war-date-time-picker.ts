@@ -893,6 +893,38 @@ export class WarDateTimePicker extends WarElement {
     scrollPolicy: { attribute: 'scroll-policy' },
     popupAnimation: { attribute: 'popup-animation' },
     modalPopup: { type: Boolean, attribute: 'modal-popup' },
+    popupType: { attribute: 'popup-type' },
+    dialogLabel: { attribute: 'dialog-label' },
+    clockStep: { type: Number, attribute: 'clock-step' },
+    clockView: { attribute: 'clock-view' },
+    autoSwitchView: { type: Boolean, attribute: 'auto-switch-view' },
+    clockAccessibleMode: { attribute: 'clock-accessible-mode' },
+    showInputModeToggle: { type: Boolean, attribute: 'show-input-mode-toggle' },
+    clockInputMode: { attribute: 'clock-input-mode', reflect: true },
+    clockAriaLabel: { attribute: 'clock-aria-label' },
+    showSteppers: { type: Boolean, attribute: 'show-steppers' },
+    pointerCommit: { attribute: 'pointer-commit' },
+    pointerCancel: { type: Boolean, attribute: 'pointer-cancel' },
+    dialHitRadius: { type: Number, attribute: 'dial-hit-radius' },
+    targetSize: { type: Number, attribute: 'target-size' },
+    scrollPadding: { type: Number, attribute: 'scroll-padding' },
+    popupCollision: { attribute: 'popup-collision' },
+    forcedColorsAdjust: { attribute: 'forced-colors-adjust', reflect: true },
+    highContrastTheme: {
+      type: Boolean,
+      attribute: 'high-contrast-theme',
+      reflect: true,
+    },
+    stateIndicators: {
+      type: Boolean,
+      attribute: 'state-indicators',
+      reflect: true,
+    },
+    showCurrentTimeMarker: {
+      type: Boolean,
+      attribute: 'show-current-time-marker',
+    },
+    popupLayout: { attribute: 'popup-layout' },
     weekStrip: { type: Boolean, attribute: 'week-strip' },
     focusRingWidth: { type: Number, attribute: 'focus-ring-width' },
     focusRingOffset: { type: Number, attribute: 'focus-ring-offset' },
@@ -1828,6 +1860,41 @@ export class WarDateTimePicker extends WarElement {
   declare scrollPolicy: 'reposition' | 'close' | 'block' | undefined;
   declare popupAnimation: 'fade' | 'scale' | 'slide' | undefined;
   declare modalPopup: boolean | undefined;
+  /** `dialog` (default) or `listbox`: a listbox popup keeps focus in the field and uses aria-activedescendant. */
+  declare popupType: 'dialog' | 'listbox' | undefined;
+  /** Accessible name of the dialog popup, shown as a visually hidden heading. */
+  declare dialogLabel: string | undefined;
+  /** Minutes (or seconds) one arrow press moves on the clock face. */
+  declare clockStep: number | undefined;
+  /** The clock unit being shown; settable. */
+  declare clockView: 'hour' | 'minute' | 'second' | undefined;
+  /** Overrides `clockAutoAdvance` when set. */
+  declare autoSwitchView: boolean | undefined;
+  /** Role of the single keyboard proxy for the clock face. */
+  declare clockAccessibleMode: 'slider' | 'spinbutton' | undefined;
+  declare showInputModeToggle: boolean | undefined;
+  /** `clock` or `text`; text replaces the dial with labelled spinbuttons. */
+  declare clockInputMode: 'clock' | 'text' | undefined;
+  declare clockAriaLabel: string | undefined;
+  /** Shows increase/decrease buttons beside the clock face. */
+  declare showSteppers: boolean | undefined;
+  /** When a pointer tap commits on the clock: on release (default) or on click. */
+  declare pointerCommit: 'pointerup' | 'click' | undefined;
+  /** Releasing outside the dial cancels the drag and restores the value. */
+  declare pointerCancel: boolean | undefined;
+  /** Radius of the hit area around each dial number, in dial units. */
+  declare dialHitRadius: number | undefined;
+  /** Minimum size of interactive targets in px; overrides `density`. */
+  declare targetSize: number | undefined;
+  /** Space kept clear at the list edges when scrolling an option into view, in px. */
+  declare scrollPadding: number | undefined;
+  declare popupCollision: 'flip' | 'shift' | 'none' | undefined;
+  declare forcedColorsAdjust: 'auto' | 'none' | undefined;
+  declare highContrastTheme: boolean | undefined;
+  /** Marks selection with a check mark and the current time with a diamond. */
+  declare stateIndicators: boolean | undefined;
+  declare showCurrentTimeMarker: boolean | undefined;
+  declare popupLayout: 'auto' | 'anchored' | 'sheet' | undefined;
   /** Shows only the week holding the cursor; previous and next step seven days. */
   declare weekStrip: boolean | undefined;
   /** Focus ring thickness and offset in pixels (maps to --war-dtp-focus-width and -offset). */
@@ -2249,6 +2316,11 @@ export class WarDateTimePicker extends WarElement {
     this.pageSize = 10;
     this.wrapNavigation = false;
     this.clockAutoAdvance = true;
+    this.clockAccessibleMode = 'spinbutton';
+    this.clockInputMode = 'clock';
+    this.pointerCommit = 'pointerup';
+    this.pointerCancel = true;
+    this.popupLayout = 'auto';
     this.clockInnerRing = false;
     this.clockDrag = true;
     this.dragSnap = 'step';
@@ -2568,7 +2640,7 @@ export class WarDateTimePicker extends WarElement {
   declare localizedUi: boolean | undefined;
   declare appearance: 'outlined' | 'filled' | 'borderless' | undefined;
   declare size: 'sm' | 'md' | 'lg' | undefined;
-  declare density: 'compact' | 'comfortable' | undefined;
+  declare density: 'compact' | 'comfortable' | 'touch' | 'auto' | undefined;
   declare colorScheme: 'light' | 'dark' | 'auto' | undefined;
   /** Hex colour of the selection; the text colour is chosen for contrast. */
   declare accent: string | undefined;
@@ -5788,6 +5860,9 @@ export class WarDateTimePicker extends WarElement {
       t: (key: string, fallback: string, values?: Record<string, string>) =>
         this.ui(key, fallback, values),
       emit: (name: string, detail: unknown) => {
+        if (name === 'input-mode-change')
+          this.clockInputMode = (detail as { inputMode: 'clock' | 'text' })
+            .inputMode;
         this.emit(name, detail);
       },
       update: () => {
@@ -5797,7 +5872,16 @@ export class WarDateTimePicker extends WarElement {
         typeaheadTimeout: this.typeaheadTimeout,
         pageSize: this.pageSize,
         wrapNavigation: this.wrapNavigation,
-        clockAutoAdvance: this.clockAutoAdvance,
+        clockAutoAdvance: this.autoSwitchView ?? this.clockAutoAdvance,
+        clockStep: this.clockStep,
+        clockAccessibleMode: this.clockAccessibleMode ?? 'spinbutton',
+        commitOn: this.pointerCommit ?? 'pointerup',
+        pointerCancel: this.pointerCancel !== false,
+        dialHitRadius: this.dialHitRadius ?? 7,
+        showSteppers: !!this.showSteppers,
+        showInputModeToggle: !!this.showInputModeToggle,
+        inputMode: this.clockInputMode ?? 'clock',
+        clockAriaLabel: this.clockAriaLabel,
         clockInnerRing: this.clockInnerRing,
         clockDrag: this.clockDrag,
         dragSnap: this.dragSnap,
@@ -5942,10 +6026,10 @@ export class WarDateTimePicker extends WarElement {
       strategy: this.positionStrategy ?? 'fixed',
       autoReposition: this.repositionOnResize !== false,
       ...(this.layerZIndex === undefined ? {} : { zIndex: this.layerZIndex }),
-      flip: this.flip,
+      flip: this.popupCollision ? this.popupCollision === 'flip' : this.flip,
       fallbackPlacements: this.fallbackPlacements,
       flipStrategy: this.flipStrategy,
-      shift: this.shift,
+      shift: this.popupCollision ? this.popupCollision !== 'none' : this.shift,
       limitShift: this.limitShift,
       boundary: this.collisionBoundary,
       collisionPadding: this.collisionPadding,
@@ -6242,8 +6326,37 @@ export class WarDateTimePicker extends WarElement {
     this.cursor = this.clampWall(this.cursor);
   }
 
+  private layoutQuery: MediaQueryList | undefined;
+  private readonly onLayoutChange = (): void => {
+    this.syncLayout();
+  };
+
+  /** Chooses the popup layout: a sheet under the breakpoint or when forced. */
+  private syncLayout(): void {
+    const forced = this.popupLayout === 'sheet';
+    let narrow = false;
+    if (this.popupLayout === 'auto' || this.popupLayout === undefined) {
+      this.layoutQuery?.removeEventListener('change', this.onLayoutChange);
+      this.layoutQuery = globalThis.matchMedia?.(
+        `(max-width: ${this.responsiveBreakpoint ?? 480}px)`,
+      );
+      this.layoutQuery?.addEventListener('change', this.onLayoutChange);
+      narrow = !!this.layoutQuery?.matches;
+    }
+    const layout = forced || narrow ? 'sheet' : 'anchored';
+    if (this.dataset['layout'] !== layout) this.dataset['layout'] = layout;
+  }
+
   protected override updated(changed: PropertyValues<this>): void {
     this.loadMeta();
+    if (
+      changed.has('popupLayout') ||
+      changed.has('responsiveBreakpoint') ||
+      this.dataset['layout'] === undefined
+    )
+      this.syncLayout();
+    if (changed.has('clockView') && this.clockView)
+      this.timePanel.setUnit(this.clockView);
     if (
       changed.has('displayTimeZone') &&
       changed.get('displayTimeZone') !== undefined
@@ -7628,6 +7741,32 @@ export class WarDateTimePicker extends WarElement {
   }
 
   private pendingSegmentFocus = false;
+
+  /** Spoken form of a segment: `9 AM`, `30 minutes`, or `Empty`. */
+  private spokenSegment(
+    kind: SegmentKind | undefined,
+    value: number | undefined,
+    text: string,
+    segments: readonly { kind?: SegmentKind | undefined }[],
+    textAt: (index: number) => string,
+  ): string {
+    if (value === undefined && kind !== undefined)
+      return this.ui('emptySegment', 'Empty');
+    const fill = (key: string, fallback: string, n: string): string => {
+      const template = this.ui(key, fallback, { n });
+      return template.replace('{n}', n);
+    };
+    const amount = String(Number.parseInt(text, 10));
+    if (kind === 'hour') {
+      const at = segments.findIndex((x) => x.kind === 'period');
+      return at >= 0
+        ? `${amount} ${textAt(at)}`
+        : fill('hoursSpoken', '{n} hours', amount);
+    }
+    if (kind === 'minute') return fill('minutesSpoken', '{n} minutes', amount);
+    if (kind === 'second') return fill('secondsSpoken', '{n} seconds', amount);
+    return text;
+  }
 
   private segmentName(kind: SegmentKind | undefined): string {
     const names: Record<string, string> = {
@@ -10258,6 +10397,14 @@ export class WarDateTimePicker extends WarElement {
     </div>`;
   }
 
+  private isCurrentSlot(text: string): boolean {
+    const now = wallParts(this.nowWall());
+    const step = Math.max(1, this.listInterval);
+    const minutes = Number(text.slice(0, 2)) * 60 + Number(text.slice(3, 5));
+    const current = now.hour * 60 + now.minute;
+    return Math.floor(current / step) * step === minutes;
+  }
+
   private slotBlocked(hour: number, minute: number): boolean {
     const base = this.draft ?? this.selectedWall() ?? this.todayWall();
     const at = startOfDay(base) + (hour * 60 + minute) * 60_000;
@@ -10313,6 +10460,7 @@ export class WarDateTimePicker extends WarElement {
             role="option"
             data-slot=${text}
             data-range=${ifDefined(this.slotRange?.(text))}
+            ?data-current=${!!this.showCurrentTimeMarker && this.isCurrentSlot(text)}
             class=${this.slotClassName?.(context) ?? ''}
             aria-label=${ifDefined(this.getOptionLabel?.(context))}
             aria-selected=${selected ? 'true' : 'false'}
@@ -10645,8 +10793,9 @@ export class WarDateTimePicker extends WarElement {
         const active = i === activeIndex;
         const tabbable = this.tabNavigatesSegments || active;
         const month = s.kind === 'month' || s.kind === 'monthName';
-        const aria =
-          s.kind === 'period' ? (value === undefined ? 'Empty' : text) : text;
+        const aria = this.spokenSegment(s.kind, value, text, e.segments, (k) =>
+          e.segmentText(k),
+        );
         return html`<span
           part="segment"
           role="spinbutton"
@@ -10886,10 +11035,12 @@ export class WarDateTimePicker extends WarElement {
         data-backdrop=${ifDefined(this.backdrop ? 'true' : undefined)}
         aria-modal=${ifDefined(this.modalPopup ? 'true' : undefined)}
         id=${panelId}
-        role="dialog"
-        aria-label=${this.label || this.ui('choose', 'Choose date')}
+        role=${this.popupType === 'listbox' ? 'listbox' : 'dialog'}
+        aria-label=${ifDefined(this.dialogLabel ? undefined : this.label || this.ui('choose', 'Choose date'))}
+        aria-labelledby=${ifDefined(this.dialogLabel ? `${panelId}-title` : undefined)}
         hidden
       >
+        ${this.dialogLabel ? html`<h2 id="${panelId}-title" part="dialog-title" class="sr-only">${this.dialogLabel}</h2>` : nothing}
         ${
           this.popupMounted() && desktop && !this.native
             ? this.renderPanel()
