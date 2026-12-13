@@ -147,4 +147,26 @@ describe('WarMonthYearPicker A06 — Constraints and Disabled Values', () => {
     await el.updateComplete;
     expect(pickerCells(el)[0]?.getAttribute('aria-disabled')).toBe('false');
   });
+
+  it('MONT-A06-F05 Disable future periods (disableFuture)', async () => {
+    const el = await makeConstrained({
+      inline: true,
+      viewYear: 2025,
+      disableFuture: true,
+      referenceDate: '2025-05',
+    });
+    // May enabled; June onward disabled
+    expect(pickerCells(el)[4]?.getAttribute('aria-disabled')).toBe('false');
+    expect(pickerCells(el)[5]?.getAttribute('aria-disabled')).toBe('true');
+    expect(el.getPeriodState('2025-06').winningCode).toBe('future');
+
+    // Both disablePast and disableFuture -> only May 2025 selectable
+    el.disablePast = true;
+    await el.updateComplete;
+    const enabled = pickerCells(el).filter(
+      (c) => c.getAttribute('aria-disabled') === 'false',
+    );
+    expect(enabled.length).toBe(1);
+    expect(enabled[0]?.dataset.key).toBe('2025-05');
+  });
 });
