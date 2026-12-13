@@ -161,4 +161,14 @@ export const pivotSpecsA11: Record<string, PivotSpec> = {
       state: (el: any) => JSON.stringify(el.getLayout().rows),
     },
   ],
+  'PIVO-A11-F10': [
+    'Keyboard Reordering of Fields and Members',
+    'Alt+Arrow moves a focused chip one place in its area; Alt+Left/Right on a column header moves that member. reorderField and reorderMember are the API, and each move is announced as position of size.',
+    {
+      props: { rows: ['region'], columns: ['category'], values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }], rows: ['region', 'category'], fieldList: { enabled: true }, a11y: { ariaLabel: 'Sales pivot', allowMemberReorder: true } },
+      actions: { 'reorderField(category, 0)': (el: any) => el.reorderField('category', 0), 'reorderMember South first': (el: any) => el.reorderMember('rows', ['South'], 0) },
+      events: ['war-field-reorder', 'war-member-reordered'],
+      state: (el: any) => JSON.stringify(el.getLayout().rows),
+    },
+  ],
 };
