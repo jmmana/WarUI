@@ -35,3 +35,8 @@ export type {
   WarDataListGraphQLConfig,
   WarDataListRestConfig,
 } from './adapters.js';
+export { WarDataListCache, cacheKey } from './cache.js';
+export type {
+  WarDataListCacheOptions,
+  WarDataListCacheResult,
+} from './cache.js';

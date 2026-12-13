@@ -2,6 +2,7 @@ import { css, html, nothing, type PropertyValues } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
+import { WarDataListCache, type WarDataListCacheOptions } from './cache.js';
 import type {
   WarDataListAccessor,
   WarDataListCancelPolicy,
@@ -90,6 +91,7 @@ export class WarDataList extends WarElement {
     clientSort: { attribute: false },
     clientFilter: { attribute: false },
     virtualize: { type: Boolean },
+    cache: { attribute: false },
     viewportStart: { type: Number },
     viewportCount: { type: Number },
   };
@@ -215,6 +217,11 @@ export class WarDataList extends WarElement {
   activeMode: 'client' | 'server' = 'server';
   private modeSettled = false;
   declare virtualize: boolean;
+  declare cache?: WarDataListCacheOptions;
+  private cacheStore?: WarDataListCache;
+  private latestRun?: RequestRun;
+  /** True while a stale cache entry is refreshed in the background. */
+  revalidating = false;
   declare viewportStart: number;
   declare viewportCount: number;
 
@@ -412,6 +419,10 @@ export class WarDataList extends WarElement {
     if (changes.has('mode') && this.hasUpdated) this.switchMode();
     else if (changes.has('mode'))
       this.activeMode = this.mode === 'client' ? 'client' : 'server';
+    if (changes.has('cache') || changes.has('dataProvider'))
+      this.cacheStore = this.cache
+        ? new WarDataListCache(this.cache)
+        : undefined;
     const query = ['start', 'count', 'sort', 'filter', 'cursor'].some((name) =>
       changes.has(name),
     );
@@ -731,6 +742,7 @@ export class WarDataList extends WarElement {
               </button>`
           : nothing
       }
+      ${this.revalidating ? html`<span class="revalidating" role="status" aria-label="Refreshing in background"></span>` : nothing}
       <span class="sr-only" aria-live="polite">${this.announcement}</span>`;
   }
 
@@ -798,6 +810,7 @@ export class WarDataList extends WarElement {
       cleanups: new Set(),
     };
     run.request = this.request(run);
+    this.latestRun = run;
     this.runs.add(run);
     this.showLoading = false;
     this.state('loading');
@@ -875,8 +888,9 @@ export class WarDataList extends WarElement {
       let result: unknown;
       if (run.provider) {
         const provider = source as WarDataListProvider;
-        result =
-          typeof provider === 'function'
+        result = this.cacheStore
+          ? this.cached(run, provider, request)
+          : typeof provider === 'function'
             ? provider(request)
             : provider.getData(request);
       } else result = typeof source === 'function' ? source(request) : source;
@@ -914,6 +928,53 @@ export class WarDataList extends WarElement {
     } catch (error) {
       this.failure(run, error, attempt);
     }
+  }
+  private async cached(
+    run: RequestRun,
+    provider: WarDataListProvider,
+    request: WarDataListRequest,
+  ): Promise<WarDataListResponse> {
+    const store = this.cacheStore!;
+    const result = await store.get(provider, request);
+    if (result.status !== 'miss')
+      this.event('cacheHit', {
+        request,
+        stale: result.status === 'stale',
+        hits: store.hits,
+        misses: store.misses,
+      });
+    if (result.revalidation) {
+      this.revalidating = true;
+      void result.revalidation.then((fresh) => {
+        this.revalidating = false;
+        if (
+          fresh &&
+          this.latestRun === run &&
+          !this.runs.has(run) &&
+          !run.append &&
+          this.cacheStore === store
+        ) {
+          this.total = fresh.total;
+          this.nextCursor = fresh.nextCursor;
+          this.hasMore = fresh.hasMore;
+          this.accept(fresh.items);
+          this.event('dataLoad', {
+            request,
+            response: fresh,
+            attempt: 1,
+            revalidated: true,
+          });
+        }
+        this.requestUpdate();
+      });
+    }
+    return result.response;
+  }
+  /** Removes cached pages; with a predicate only entries whose params match. */
+  invalidateCache(
+    predicate?: (params: unknown, key: string) => boolean,
+  ): number {
+    return this.cacheStore?.invalidate(predicate) ?? 0;
   }
   private acceptMore(
     response: WarDataListResponse,
