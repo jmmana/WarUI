@@ -69,7 +69,7 @@ public partial class WarMonthYearPicker : IAsyncDisposable
     [Parameter] public JsonElement? MaxSpan { get; set; }
     [Parameter] public bool? AllowOpenEnd { get; set; }
     [Parameter] public bool? AllowOpenStart { get; set; }
-    [Parameter] public JsonElement? Panels { get; set; }
+    [Parameter] public double? Panels { get; set; }
     [Parameter] public string? PanelGap { get; set; }
     [Parameter] public bool? ResponsivePanels { get; set; }
     [Parameter] public JsonElement? PanelNavigation { get; set; }
@@ -148,6 +148,47 @@ public partial class WarMonthYearPicker : IAsyncDisposable
     [Parameter] public string? PrevLabel { get; set; }
     [Parameter] public string? NextLabel { get; set; }
     [Parameter] public JsonElement? DisabledPeriods { get; set; }
+    [Parameter] public bool? ShowNavButtons { get; set; }
+    [Parameter] public JsonElement? ViewDate { get; set; }
+    [Parameter] public JsonElement? NavigationStep { get; set; }
+    [Parameter] public bool? ShowFastNav { get; set; }
+    [Parameter] public JsonElement? FastNavStep { get; set; }
+    [Parameter] public string? FastPrevLabel { get; set; }
+    [Parameter] public string? FastNextLabel { get; set; }
+    [Parameter] public bool? HeaderZoom { get; set; }
+    [Parameter] public JsonElement? MinView { get; set; }
+    [Parameter] public JsonElement? MaxView { get; set; }
+    [Parameter] public JsonElement? SelectionView { get; set; }
+    [Parameter] public JsonElement? MinDate { get; set; }
+    [Parameter] public JsonElement? MaxDate { get; set; }
+    [Parameter] public bool? ShowTodayButton { get; set; }
+    [Parameter] public string? TodayLabel { get; set; }
+    [Parameter] public JsonElement? TodayButtonMode { get; set; }
+    [Parameter] public JsonElement? HeaderMode { get; set; }
+    [Parameter] public JsonElement? YearSelectRange { get; set; }
+    [Parameter] public JsonElement? YearSelectOrder { get; set; }
+    [Parameter] public bool? KeyboardNavigation { get; set; }
+    [Parameter] public JsonElement? KeyBindings { get; set; }
+    [Parameter] public JsonElement? YearListMode { get; set; }
+    [Parameter] public double? InfiniteBuffer { get; set; }
+    [Parameter] public JsonElement? PageOrientation { get; set; }
+    [Parameter] public JsonElement? InitialViewDate { get; set; }
+    [Parameter] public JsonElement? OpenTo { get; set; }
+    [Parameter] public bool? Virtualize { get; set; }
+    [Parameter] public bool? SkipDisabledPages { get; set; }
+    [Parameter] public JsonElement? IsDateDisabled { get; set; }
+    [Parameter] public JsonElement? Animation { get; set; }
+    [Parameter] public JsonElement? AnimationDuration { get; set; }
+    [Parameter] public JsonElement? PrevIcon { get; set; }
+    [Parameter] public JsonElement? NextIcon { get; set; }
+    [Parameter] public JsonElement? FastPrevIcon { get; set; }
+    [Parameter] public JsonElement? FastNextIcon { get; set; }
+    [Parameter] public JsonElement? HeaderTemplate { get; set; }
+    [Parameter] public JsonElement? PanelStep { get; set; }
+    [Parameter] public bool? LinkedPanels { get; set; }
+    [Parameter] public bool? WheelNavigation { get; set; }
+    [Parameter] public bool? SwipeNavigation { get; set; }
+    [Parameter] public bool? AnnounceNavigation { get; set; }
     [Parameter] public string? Label { get; set; }
     [Parameter] public string? Locale { get; set; }
     [Parameter] public JsonElement? Messages { get; set; }
@@ -256,6 +297,7 @@ public partial class WarMonthYearPicker : IAsyncDisposable
         ["allow-single-unit-range"] = AllowSingleUnitRange,
         ["allow-open-end"] = AllowOpenEnd,
         ["allow-open-start"] = AllowOpenStart,
+        ["panels"] = Panels,
         ["panel-gap"] = PanelGap,
         ["responsive-panels"] = ResponsivePanels,
         ["show-span-length"] = ShowSpanLength,
@@ -286,6 +328,21 @@ public partial class WarMonthYearPicker : IAsyncDisposable
         ["show-today"] = ShowToday,
         ["prev-label"] = PrevLabel,
         ["next-label"] = NextLabel,
+        ["show-nav-buttons"] = ShowNavButtons,
+        ["show-fast-nav"] = ShowFastNav,
+        ["fast-prev-label"] = FastPrevLabel,
+        ["fast-next-label"] = FastNextLabel,
+        ["header-zoom"] = HeaderZoom,
+        ["show-today-button"] = ShowTodayButton,
+        ["today-label"] = TodayLabel,
+        ["keyboard-navigation"] = KeyboardNavigation,
+        ["infinite-buffer"] = InfiniteBuffer,
+        ["virtualize"] = Virtualize,
+        ["skip-disabled-pages"] = SkipDisabledPages,
+        ["linked-panels"] = LinkedPanels,
+        ["wheel-navigation"] = WheelNavigation,
+        ["swipe-navigation"] = SwipeNavigation,
+        ["announce-navigation"] = AnnounceNavigation,
         ["label"] = Label,
         ["locale"] = Locale,
         ["calendar"] = Calendar,
@@ -503,6 +560,47 @@ public partial class WarMonthYearPicker : IAsyncDisposable
             ["prevLabel"] = PrevLabel,
             ["nextLabel"] = NextLabel,
             ["disabledPeriods"] = DisabledPeriods,
+            ["showNavButtons"] = ShowNavButtons,
+            ["viewDate"] = ViewDate,
+            ["navigationStep"] = NavigationStep,
+            ["showFastNav"] = ShowFastNav,
+            ["fastNavStep"] = FastNavStep,
+            ["fastPrevLabel"] = FastPrevLabel,
+            ["fastNextLabel"] = FastNextLabel,
+            ["headerZoom"] = HeaderZoom,
+            ["minView"] = MinView,
+            ["maxView"] = MaxView,
+            ["selectionView"] = SelectionView,
+            ["minDate"] = MinDate,
+            ["maxDate"] = MaxDate,
+            ["showTodayButton"] = ShowTodayButton,
+            ["todayLabel"] = TodayLabel,
+            ["todayButtonMode"] = TodayButtonMode,
+            ["headerMode"] = HeaderMode,
+            ["yearSelectRange"] = YearSelectRange,
+            ["yearSelectOrder"] = YearSelectOrder,
+            ["keyboardNavigation"] = KeyboardNavigation,
+            ["keyBindings"] = KeyBindings,
+            ["yearListMode"] = YearListMode,
+            ["infiniteBuffer"] = InfiniteBuffer,
+            ["pageOrientation"] = PageOrientation,
+            ["initialViewDate"] = InitialViewDate,
+            ["openTo"] = OpenTo,
+            ["virtualize"] = Virtualize,
+            ["skipDisabledPages"] = SkipDisabledPages,
+            ["isDateDisabled"] = IsDateDisabled,
+            ["animation"] = Animation,
+            ["animationDuration"] = AnimationDuration,
+            ["prevIcon"] = PrevIcon,
+            ["nextIcon"] = NextIcon,
+            ["fastPrevIcon"] = FastPrevIcon,
+            ["fastNextIcon"] = FastNextIcon,
+            ["headerTemplate"] = HeaderTemplate,
+            ["panelStep"] = PanelStep,
+            ["linkedPanels"] = LinkedPanels,
+            ["wheelNavigation"] = WheelNavigation,
+            ["swipeNavigation"] = SwipeNavigation,
+            ["announceNavigation"] = AnnounceNavigation,
             ["label"] = Label,
             ["locale"] = Locale,
             ["messages"] = Messages,

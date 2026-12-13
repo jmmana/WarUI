@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import type {
   WarMonthYearPickerActivePeriod,
+  WarMonthYearPickerAnimation,
   WarMonthYearPickerAnnouncementFormatter,
   WarMonthYearPickerCellClassFn,
   WarMonthYearPickerCellTemplateFn,
@@ -17,6 +18,7 @@ import type {
   WarMonthYearPickerClearPlacement,
   WarMonthYearPickerColumnsByView,
   WarMonthYearPickerCommitMode,
+  WarMonthYearPickerDateDisabledFn,
   WarMonthYearPickerDisabledInRange,
   WarMonthYearPickerDisplayMode,
   WarMonthYearPickerFiscalGranularity,
@@ -24,7 +26,11 @@ import type {
   WarMonthYearPickerFiscalYearNaming,
   WarMonthYearPickerGranularity,
   WarMonthYearPickerHeaderFormatFn,
+  WarMonthYearPickerHeaderMode,
+  WarMonthYearPickerHeaderTemplateFn,
+  WarMonthYearPickerIconRenderFn,
   WarMonthYearPickerInterruptPolicy,
+  WarMonthYearPickerKeyBindings,
   WarMonthYearPickerMaxBehavior,
   WarMonthYearPickerMinEnforcement,
   WarMonthYearPickerMode,
@@ -37,8 +43,12 @@ import type {
   WarMonthYearPickerMultiPeriodShortcut,
   WarMonthYearPickerMultiPreset,
   WarMonthYearPickerMultiValueInput,
+  WarMonthYearPickerNavStepMap,
+  WarMonthYearPickerOpenTo,
+  WarMonthYearPickerPageOrientation,
   WarMonthYearPickerPagingTransition,
   WarMonthYearPickerPanelNavigation,
+  WarMonthYearPickerPanelStep,
   WarMonthYearPickerParseInputFn,
   WarMonthYearPickerPartialPeriodPolicy,
   WarMonthYearPickerPeriodDisabledFn,
@@ -56,12 +66,16 @@ import type {
   WarMonthYearPickerSelectionModel,
   WarMonthYearPickerSpanLengthFormatter,
   WarMonthYearPickerStorageAdapter,
+  WarMonthYearPickerTodayButtonMode,
   WarMonthYearPickerValueFormat,
   WarMonthYearPickerValueInput,
   WarMonthYearPickerValueOrder,
   WarMonthYearPickerView,
   WarMonthYearPickerViewAnnouncementFormatFn,
   WarMonthYearPickerViewTransition,
+  WarMonthYearPickerYearListMode,
+  WarMonthYearPickerYearSelectOrder,
+  WarMonthYearPickerYearSelectRange,
 } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
@@ -117,7 +131,7 @@ type NativeElement = HTMLElement & {
   maxSpan?: number | null;
   allowOpenEnd?: boolean;
   allowOpenStart?: boolean;
-  panels?: 1 | 2;
+  panels?: number;
   panelGap?: string;
   responsivePanels?: boolean;
   panelNavigation?: WarMonthYearPickerPanelNavigation;
@@ -204,6 +218,47 @@ type NativeElement = HTMLElement & {
   prevLabel?: string;
   nextLabel?: string;
   disabledPeriods?: string[] | null;
+  showNavButtons?: boolean;
+  viewDate?: Date | string | null | undefined;
+  navigationStep?: WarMonthYearPickerNavStepMap | null;
+  showFastNav?: boolean;
+  fastNavStep?: WarMonthYearPickerNavStepMap | null;
+  fastPrevLabel?: string;
+  fastNextLabel?: string;
+  headerZoom?: boolean;
+  minView?: WarMonthYearPickerView | undefined;
+  maxView?: WarMonthYearPickerView | undefined;
+  selectionView?: WarMonthYearPickerView | undefined;
+  minDate?: WarMonthYearPickerValueInput | null;
+  maxDate?: WarMonthYearPickerValueInput | null;
+  showTodayButton?: boolean;
+  todayLabel?: string;
+  todayButtonMode?: WarMonthYearPickerTodayButtonMode;
+  headerMode?: WarMonthYearPickerHeaderMode;
+  yearSelectRange?: WarMonthYearPickerYearSelectRange | null;
+  yearSelectOrder?: WarMonthYearPickerYearSelectOrder;
+  keyboardNavigation?: boolean;
+  keyBindings?: WarMonthYearPickerKeyBindings | null;
+  yearListMode?: WarMonthYearPickerYearListMode;
+  infiniteBuffer?: number;
+  pageOrientation?: WarMonthYearPickerPageOrientation;
+  initialViewDate?: WarMonthYearPickerValueInput | null;
+  openTo?: WarMonthYearPickerOpenTo;
+  virtualize?: boolean;
+  skipDisabledPages?: boolean;
+  isDateDisabled?: WarMonthYearPickerDateDisabledFn | null;
+  animation?: WarMonthYearPickerAnimation | undefined;
+  animationDuration?: number | undefined;
+  prevIcon?: WarMonthYearPickerIconRenderFn | string | null;
+  nextIcon?: WarMonthYearPickerIconRenderFn | string | null;
+  fastPrevIcon?: WarMonthYearPickerIconRenderFn | string | null;
+  fastNextIcon?: WarMonthYearPickerIconRenderFn | string | null;
+  headerTemplate?: WarMonthYearPickerHeaderTemplateFn | null;
+  panelStep?: WarMonthYearPickerPanelStep;
+  linkedPanels?: boolean;
+  wheelNavigation?: boolean;
+  swipeNavigation?: boolean;
+  announceNavigation?: boolean;
   label?: string;
   locale?: string;
   messages?: Record<string, string> | null;
@@ -359,7 +414,7 @@ export class WarMonthYearPicker {
   readonly maxSpan = input<number | null>();
   readonly allowOpenEnd = input<boolean>();
   readonly allowOpenStart = input<boolean>();
-  readonly panels = input<1 | 2>();
+  readonly panels = input<number>();
   readonly panelGap = input<string>();
   readonly responsivePanels = input<boolean>();
   readonly panelNavigation = input<WarMonthYearPickerPanelNavigation>();
@@ -454,6 +509,51 @@ export class WarMonthYearPicker {
   readonly prevLabel = input<string>();
   readonly nextLabel = input<string>();
   readonly disabledPeriods = input<string[] | null>();
+  readonly showNavButtons = input<boolean>();
+  readonly viewDate = input<Date | string | null | undefined>();
+  readonly navigationStep = input<WarMonthYearPickerNavStepMap | null>();
+  readonly showFastNav = input<boolean>();
+  readonly fastNavStep = input<WarMonthYearPickerNavStepMap | null>();
+  readonly fastPrevLabel = input<string>();
+  readonly fastNextLabel = input<string>();
+  readonly headerZoom = input<boolean>();
+  readonly minView = input<WarMonthYearPickerView | undefined>();
+  readonly maxView = input<WarMonthYearPickerView | undefined>();
+  readonly selectionView = input<WarMonthYearPickerView | undefined>();
+  readonly minDate = input<WarMonthYearPickerValueInput | null>();
+  readonly maxDate = input<WarMonthYearPickerValueInput | null>();
+  readonly showTodayButton = input<boolean>();
+  readonly todayLabel = input<string>();
+  readonly todayButtonMode = input<WarMonthYearPickerTodayButtonMode>();
+  readonly headerMode = input<WarMonthYearPickerHeaderMode>();
+  readonly yearSelectRange = input<WarMonthYearPickerYearSelectRange | null>();
+  readonly yearSelectOrder = input<WarMonthYearPickerYearSelectOrder>();
+  readonly keyboardNavigation = input<boolean>();
+  readonly keyBindings = input<WarMonthYearPickerKeyBindings | null>();
+  readonly yearListMode = input<WarMonthYearPickerYearListMode>();
+  readonly infiniteBuffer = input<number>();
+  readonly pageOrientation = input<WarMonthYearPickerPageOrientation>();
+  readonly initialViewDate = input<WarMonthYearPickerValueInput | null>();
+  readonly openTo = input<WarMonthYearPickerOpenTo>();
+  readonly virtualize = input<boolean>();
+  readonly skipDisabledPages = input<boolean>();
+  readonly isDateDisabled = input<WarMonthYearPickerDateDisabledFn | null>();
+  readonly animation = input<WarMonthYearPickerAnimation | undefined>();
+  readonly animationDuration = input<number | undefined>();
+  readonly prevIcon = input<WarMonthYearPickerIconRenderFn | string | null>();
+  readonly nextIcon = input<WarMonthYearPickerIconRenderFn | string | null>();
+  readonly fastPrevIcon = input<
+    WarMonthYearPickerIconRenderFn | string | null
+  >();
+  readonly fastNextIcon = input<
+    WarMonthYearPickerIconRenderFn | string | null
+  >();
+  readonly headerTemplate = input<WarMonthYearPickerHeaderTemplateFn | null>();
+  readonly panelStep = input<WarMonthYearPickerPanelStep>();
+  readonly linkedPanels = input<boolean>();
+  readonly wheelNavigation = input<boolean>();
+  readonly swipeNavigation = input<boolean>();
+  readonly announceNavigation = input<boolean>();
   readonly label = input<string>();
   readonly locale = input<string>();
   readonly messages = input<Record<string, string> | null>();
@@ -850,6 +950,100 @@ export class WarMonthYearPicker {
       const disabledPeriods = this.disabledPeriods();
       if (disabledPeriods !== undefined)
         control.disabledPeriods = disabledPeriods;
+      const showNavButtons = this.showNavButtons();
+      if (showNavButtons !== undefined) control.showNavButtons = showNavButtons;
+      const viewDate = this.viewDate();
+      if (viewDate !== undefined) control.viewDate = viewDate;
+      const navigationStep = this.navigationStep();
+      if (navigationStep !== undefined) control.navigationStep = navigationStep;
+      const showFastNav = this.showFastNav();
+      if (showFastNav !== undefined) control.showFastNav = showFastNav;
+      const fastNavStep = this.fastNavStep();
+      if (fastNavStep !== undefined) control.fastNavStep = fastNavStep;
+      const fastPrevLabel = this.fastPrevLabel();
+      if (fastPrevLabel !== undefined) control.fastPrevLabel = fastPrevLabel;
+      const fastNextLabel = this.fastNextLabel();
+      if (fastNextLabel !== undefined) control.fastNextLabel = fastNextLabel;
+      const headerZoom = this.headerZoom();
+      if (headerZoom !== undefined) control.headerZoom = headerZoom;
+      const minView = this.minView();
+      if (minView !== undefined) control.minView = minView;
+      const maxView = this.maxView();
+      if (maxView !== undefined) control.maxView = maxView;
+      const selectionView = this.selectionView();
+      if (selectionView !== undefined) control.selectionView = selectionView;
+      const minDate = this.minDate();
+      if (minDate !== undefined) control.minDate = minDate;
+      const maxDate = this.maxDate();
+      if (maxDate !== undefined) control.maxDate = maxDate;
+      const showTodayButton = this.showTodayButton();
+      if (showTodayButton !== undefined)
+        control.showTodayButton = showTodayButton;
+      const todayLabel = this.todayLabel();
+      if (todayLabel !== undefined) control.todayLabel = todayLabel;
+      const todayButtonMode = this.todayButtonMode();
+      if (todayButtonMode !== undefined)
+        control.todayButtonMode = todayButtonMode;
+      const headerMode = this.headerMode();
+      if (headerMode !== undefined) control.headerMode = headerMode;
+      const yearSelectRange = this.yearSelectRange();
+      if (yearSelectRange !== undefined)
+        control.yearSelectRange = yearSelectRange;
+      const yearSelectOrder = this.yearSelectOrder();
+      if (yearSelectOrder !== undefined)
+        control.yearSelectOrder = yearSelectOrder;
+      const keyboardNavigation = this.keyboardNavigation();
+      if (keyboardNavigation !== undefined)
+        control.keyboardNavigation = keyboardNavigation;
+      const keyBindings = this.keyBindings();
+      if (keyBindings !== undefined) control.keyBindings = keyBindings;
+      const yearListMode = this.yearListMode();
+      if (yearListMode !== undefined) control.yearListMode = yearListMode;
+      const infiniteBuffer = this.infiniteBuffer();
+      if (infiniteBuffer !== undefined) control.infiniteBuffer = infiniteBuffer;
+      const pageOrientation = this.pageOrientation();
+      if (pageOrientation !== undefined)
+        control.pageOrientation = pageOrientation;
+      const initialViewDate = this.initialViewDate();
+      if (initialViewDate !== undefined)
+        control.initialViewDate = initialViewDate;
+      const openTo = this.openTo();
+      if (openTo !== undefined) control.openTo = openTo;
+      const virtualize = this.virtualize();
+      if (virtualize !== undefined) control.virtualize = virtualize;
+      const skipDisabledPages = this.skipDisabledPages();
+      if (skipDisabledPages !== undefined)
+        control.skipDisabledPages = skipDisabledPages;
+      const isDateDisabled = this.isDateDisabled();
+      if (isDateDisabled !== undefined) control.isDateDisabled = isDateDisabled;
+      const animation = this.animation();
+      if (animation !== undefined) control.animation = animation;
+      const animationDuration = this.animationDuration();
+      if (animationDuration !== undefined)
+        control.animationDuration = animationDuration;
+      const prevIcon = this.prevIcon();
+      if (prevIcon !== undefined) control.prevIcon = prevIcon;
+      const nextIcon = this.nextIcon();
+      if (nextIcon !== undefined) control.nextIcon = nextIcon;
+      const fastPrevIcon = this.fastPrevIcon();
+      if (fastPrevIcon !== undefined) control.fastPrevIcon = fastPrevIcon;
+      const fastNextIcon = this.fastNextIcon();
+      if (fastNextIcon !== undefined) control.fastNextIcon = fastNextIcon;
+      const headerTemplate = this.headerTemplate();
+      if (headerTemplate !== undefined) control.headerTemplate = headerTemplate;
+      const panelStep = this.panelStep();
+      if (panelStep !== undefined) control.panelStep = panelStep;
+      const linkedPanels = this.linkedPanels();
+      if (linkedPanels !== undefined) control.linkedPanels = linkedPanels;
+      const wheelNavigation = this.wheelNavigation();
+      if (wheelNavigation !== undefined)
+        control.wheelNavigation = wheelNavigation;
+      const swipeNavigation = this.swipeNavigation();
+      if (swipeNavigation !== undefined)
+        control.swipeNavigation = swipeNavigation;
+      const announceNavigation = this.announceNavigation();
+      if (announceNavigation !== undefined)
+        control.announceNavigation = announceNavigation;
       const label = this.label();
       if (label !== undefined) control.label = label;
       const locale = this.locale();

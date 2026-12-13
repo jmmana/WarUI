@@ -3,6 +3,7 @@
 import '@warlockcode/warui/components/month-year-picker/war-month-year-picker';
 import type {
   WarMonthYearPickerActivePeriod,
+  WarMonthYearPickerAnimation,
   WarMonthYearPickerAnnouncementFormatter,
   WarMonthYearPickerCellClassFn,
   WarMonthYearPickerCellTemplateFn,
@@ -10,6 +11,7 @@ import type {
   WarMonthYearPickerClearPlacement,
   WarMonthYearPickerColumnsByView,
   WarMonthYearPickerCommitMode,
+  WarMonthYearPickerDateDisabledFn,
   WarMonthYearPickerDisabledInRange,
   WarMonthYearPickerDisplayMode,
   WarMonthYearPickerFiscalGranularity,
@@ -17,7 +19,11 @@ import type {
   WarMonthYearPickerFiscalYearNaming,
   WarMonthYearPickerGranularity,
   WarMonthYearPickerHeaderFormatFn,
+  WarMonthYearPickerHeaderMode,
+  WarMonthYearPickerHeaderTemplateFn,
+  WarMonthYearPickerIconRenderFn,
   WarMonthYearPickerInterruptPolicy,
+  WarMonthYearPickerKeyBindings,
   WarMonthYearPickerMaxBehavior,
   WarMonthYearPickerMinEnforcement,
   WarMonthYearPickerMode,
@@ -30,8 +36,12 @@ import type {
   WarMonthYearPickerMultiPeriodShortcut,
   WarMonthYearPickerMultiPreset,
   WarMonthYearPickerMultiValueInput,
+  WarMonthYearPickerNavStepMap,
+  WarMonthYearPickerOpenTo,
+  WarMonthYearPickerPageOrientation,
   WarMonthYearPickerPagingTransition,
   WarMonthYearPickerPanelNavigation,
+  WarMonthYearPickerPanelStep,
   WarMonthYearPickerParseInputFn,
   WarMonthYearPickerPartialPeriodPolicy,
   WarMonthYearPickerPeriodDisabledFn,
@@ -49,12 +59,16 @@ import type {
   WarMonthYearPickerSelectionModel,
   WarMonthYearPickerSpanLengthFormatter,
   WarMonthYearPickerStorageAdapter,
+  WarMonthYearPickerTodayButtonMode,
   WarMonthYearPickerValueFormat,
   WarMonthYearPickerValueInput,
   WarMonthYearPickerValueOrder,
   WarMonthYearPickerView,
   WarMonthYearPickerViewAnnouncementFormatFn,
   WarMonthYearPickerViewTransition,
+  WarMonthYearPickerYearListMode,
+  WarMonthYearPickerYearSelectOrder,
+  WarMonthYearPickerYearSelectRange,
 } from '@warlockcode/warui';
 import {
   createElement,
@@ -118,7 +132,7 @@ type NativeElement = HTMLElement & {
   maxSpan?: number | null;
   allowOpenEnd?: boolean;
   allowOpenStart?: boolean;
-  panels?: 1 | 2;
+  panels?: number;
   panelGap?: string;
   responsivePanels?: boolean;
   panelNavigation?: WarMonthYearPickerPanelNavigation;
@@ -205,6 +219,47 @@ type NativeElement = HTMLElement & {
   prevLabel?: string;
   nextLabel?: string;
   disabledPeriods?: string[] | null;
+  showNavButtons?: boolean;
+  viewDate?: Date | string | null | undefined;
+  navigationStep?: WarMonthYearPickerNavStepMap | null;
+  showFastNav?: boolean;
+  fastNavStep?: WarMonthYearPickerNavStepMap | null;
+  fastPrevLabel?: string;
+  fastNextLabel?: string;
+  headerZoom?: boolean;
+  minView?: WarMonthYearPickerView | undefined;
+  maxView?: WarMonthYearPickerView | undefined;
+  selectionView?: WarMonthYearPickerView | undefined;
+  minDate?: WarMonthYearPickerValueInput | null;
+  maxDate?: WarMonthYearPickerValueInput | null;
+  showTodayButton?: boolean;
+  todayLabel?: string;
+  todayButtonMode?: WarMonthYearPickerTodayButtonMode;
+  headerMode?: WarMonthYearPickerHeaderMode;
+  yearSelectRange?: WarMonthYearPickerYearSelectRange | null;
+  yearSelectOrder?: WarMonthYearPickerYearSelectOrder;
+  keyboardNavigation?: boolean;
+  keyBindings?: WarMonthYearPickerKeyBindings | null;
+  yearListMode?: WarMonthYearPickerYearListMode;
+  infiniteBuffer?: number;
+  pageOrientation?: WarMonthYearPickerPageOrientation;
+  initialViewDate?: WarMonthYearPickerValueInput | null;
+  openTo?: WarMonthYearPickerOpenTo;
+  virtualize?: boolean;
+  skipDisabledPages?: boolean;
+  isDateDisabled?: WarMonthYearPickerDateDisabledFn | null;
+  animation?: WarMonthYearPickerAnimation | undefined;
+  animationDuration?: number | undefined;
+  prevIcon?: WarMonthYearPickerIconRenderFn | string | null;
+  nextIcon?: WarMonthYearPickerIconRenderFn | string | null;
+  fastPrevIcon?: WarMonthYearPickerIconRenderFn | string | null;
+  fastNextIcon?: WarMonthYearPickerIconRenderFn | string | null;
+  headerTemplate?: WarMonthYearPickerHeaderTemplateFn | null;
+  panelStep?: WarMonthYearPickerPanelStep;
+  linkedPanels?: boolean;
+  wheelNavigation?: boolean;
+  swipeNavigation?: boolean;
+  announceNavigation?: boolean;
   label?: string;
   locale?: string;
   messages?: Record<string, string> | null;
@@ -380,6 +435,47 @@ export interface WarMonthYearPickerProps extends Omit<
   | 'prevLabel'
   | 'nextLabel'
   | 'disabledPeriods'
+  | 'showNavButtons'
+  | 'viewDate'
+  | 'navigationStep'
+  | 'showFastNav'
+  | 'fastNavStep'
+  | 'fastPrevLabel'
+  | 'fastNextLabel'
+  | 'headerZoom'
+  | 'minView'
+  | 'maxView'
+  | 'selectionView'
+  | 'minDate'
+  | 'maxDate'
+  | 'showTodayButton'
+  | 'todayLabel'
+  | 'todayButtonMode'
+  | 'headerMode'
+  | 'yearSelectRange'
+  | 'yearSelectOrder'
+  | 'keyboardNavigation'
+  | 'keyBindings'
+  | 'yearListMode'
+  | 'infiniteBuffer'
+  | 'pageOrientation'
+  | 'initialViewDate'
+  | 'openTo'
+  | 'virtualize'
+  | 'skipDisabledPages'
+  | 'isDateDisabled'
+  | 'animation'
+  | 'animationDuration'
+  | 'prevIcon'
+  | 'nextIcon'
+  | 'fastPrevIcon'
+  | 'fastNextIcon'
+  | 'headerTemplate'
+  | 'panelStep'
+  | 'linkedPanels'
+  | 'wheelNavigation'
+  | 'swipeNavigation'
+  | 'announceNavigation'
   | 'label'
   | 'locale'
   | 'messages'
@@ -513,7 +609,7 @@ export interface WarMonthYearPickerProps extends Omit<
   maxSpan?: number | null;
   allowOpenEnd?: boolean;
   allowOpenStart?: boolean;
-  panels?: 1 | 2;
+  panels?: number;
   panelGap?: string;
   responsivePanels?: boolean;
   panelNavigation?: WarMonthYearPickerPanelNavigation;
@@ -600,6 +696,47 @@ export interface WarMonthYearPickerProps extends Omit<
   prevLabel?: string;
   nextLabel?: string;
   disabledPeriods?: string[] | null;
+  showNavButtons?: boolean;
+  viewDate?: Date | string | null | undefined;
+  navigationStep?: WarMonthYearPickerNavStepMap | null;
+  showFastNav?: boolean;
+  fastNavStep?: WarMonthYearPickerNavStepMap | null;
+  fastPrevLabel?: string;
+  fastNextLabel?: string;
+  headerZoom?: boolean;
+  minView?: WarMonthYearPickerView | undefined;
+  maxView?: WarMonthYearPickerView | undefined;
+  selectionView?: WarMonthYearPickerView | undefined;
+  minDate?: WarMonthYearPickerValueInput | null;
+  maxDate?: WarMonthYearPickerValueInput | null;
+  showTodayButton?: boolean;
+  todayLabel?: string;
+  todayButtonMode?: WarMonthYearPickerTodayButtonMode;
+  headerMode?: WarMonthYearPickerHeaderMode;
+  yearSelectRange?: WarMonthYearPickerYearSelectRange | null;
+  yearSelectOrder?: WarMonthYearPickerYearSelectOrder;
+  keyboardNavigation?: boolean;
+  keyBindings?: WarMonthYearPickerKeyBindings | null;
+  yearListMode?: WarMonthYearPickerYearListMode;
+  infiniteBuffer?: number;
+  pageOrientation?: WarMonthYearPickerPageOrientation;
+  initialViewDate?: WarMonthYearPickerValueInput | null;
+  openTo?: WarMonthYearPickerOpenTo;
+  virtualize?: boolean;
+  skipDisabledPages?: boolean;
+  isDateDisabled?: WarMonthYearPickerDateDisabledFn | null;
+  animation?: WarMonthYearPickerAnimation | undefined;
+  animationDuration?: number | undefined;
+  prevIcon?: WarMonthYearPickerIconRenderFn | string | null;
+  nextIcon?: WarMonthYearPickerIconRenderFn | string | null;
+  fastPrevIcon?: WarMonthYearPickerIconRenderFn | string | null;
+  fastNextIcon?: WarMonthYearPickerIconRenderFn | string | null;
+  headerTemplate?: WarMonthYearPickerHeaderTemplateFn | null;
+  panelStep?: WarMonthYearPickerPanelStep;
+  linkedPanels?: boolean;
+  wheelNavigation?: boolean;
+  swipeNavigation?: boolean;
+  announceNavigation?: boolean;
   label?: string;
   locale?: string;
   messages?: Record<string, string> | null;
@@ -818,6 +955,47 @@ export const WarMonthYearPicker = forwardRef<
     prevLabel,
     nextLabel,
     disabledPeriods,
+    showNavButtons,
+    viewDate,
+    navigationStep,
+    showFastNav,
+    fastNavStep,
+    fastPrevLabel,
+    fastNextLabel,
+    headerZoom,
+    minView,
+    maxView,
+    selectionView,
+    minDate,
+    maxDate,
+    showTodayButton,
+    todayLabel,
+    todayButtonMode,
+    headerMode,
+    yearSelectRange,
+    yearSelectOrder,
+    keyboardNavigation,
+    keyBindings,
+    yearListMode,
+    infiniteBuffer,
+    pageOrientation,
+    initialViewDate,
+    openTo,
+    virtualize,
+    skipDisabledPages,
+    isDateDisabled,
+    animation,
+    animationDuration,
+    prevIcon,
+    nextIcon,
+    fastPrevIcon,
+    fastNextIcon,
+    headerTemplate,
+    panelStep,
+    linkedPanels,
+    wheelNavigation,
+    swipeNavigation,
+    announceNavigation,
     label,
     locale,
     messages,
@@ -1074,6 +1252,51 @@ export const WarMonthYearPicker = forwardRef<
     if (prevLabel !== undefined) node.prevLabel = prevLabel;
     if (nextLabel !== undefined) node.nextLabel = nextLabel;
     if (disabledPeriods !== undefined) node.disabledPeriods = disabledPeriods;
+    if (showNavButtons !== undefined) node.showNavButtons = showNavButtons;
+    if (viewDate !== undefined) node.viewDate = viewDate;
+    if (navigationStep !== undefined) node.navigationStep = navigationStep;
+    if (showFastNav !== undefined) node.showFastNav = showFastNav;
+    if (fastNavStep !== undefined) node.fastNavStep = fastNavStep;
+    if (fastPrevLabel !== undefined) node.fastPrevLabel = fastPrevLabel;
+    if (fastNextLabel !== undefined) node.fastNextLabel = fastNextLabel;
+    if (headerZoom !== undefined) node.headerZoom = headerZoom;
+    if (minView !== undefined) node.minView = minView;
+    if (maxView !== undefined) node.maxView = maxView;
+    if (selectionView !== undefined) node.selectionView = selectionView;
+    if (minDate !== undefined) node.minDate = minDate;
+    if (maxDate !== undefined) node.maxDate = maxDate;
+    if (showTodayButton !== undefined) node.showTodayButton = showTodayButton;
+    if (todayLabel !== undefined) node.todayLabel = todayLabel;
+    if (todayButtonMode !== undefined) node.todayButtonMode = todayButtonMode;
+    if (headerMode !== undefined) node.headerMode = headerMode;
+    if (yearSelectRange !== undefined) node.yearSelectRange = yearSelectRange;
+    if (yearSelectOrder !== undefined) node.yearSelectOrder = yearSelectOrder;
+    if (keyboardNavigation !== undefined)
+      node.keyboardNavigation = keyboardNavigation;
+    if (keyBindings !== undefined) node.keyBindings = keyBindings;
+    if (yearListMode !== undefined) node.yearListMode = yearListMode;
+    if (infiniteBuffer !== undefined) node.infiniteBuffer = infiniteBuffer;
+    if (pageOrientation !== undefined) node.pageOrientation = pageOrientation;
+    if (initialViewDate !== undefined) node.initialViewDate = initialViewDate;
+    if (openTo !== undefined) node.openTo = openTo;
+    if (virtualize !== undefined) node.virtualize = virtualize;
+    if (skipDisabledPages !== undefined)
+      node.skipDisabledPages = skipDisabledPages;
+    if (isDateDisabled !== undefined) node.isDateDisabled = isDateDisabled;
+    if (animation !== undefined) node.animation = animation;
+    if (animationDuration !== undefined)
+      node.animationDuration = animationDuration;
+    if (prevIcon !== undefined) node.prevIcon = prevIcon;
+    if (nextIcon !== undefined) node.nextIcon = nextIcon;
+    if (fastPrevIcon !== undefined) node.fastPrevIcon = fastPrevIcon;
+    if (fastNextIcon !== undefined) node.fastNextIcon = fastNextIcon;
+    if (headerTemplate !== undefined) node.headerTemplate = headerTemplate;
+    if (panelStep !== undefined) node.panelStep = panelStep;
+    if (linkedPanels !== undefined) node.linkedPanels = linkedPanels;
+    if (wheelNavigation !== undefined) node.wheelNavigation = wheelNavigation;
+    if (swipeNavigation !== undefined) node.swipeNavigation = swipeNavigation;
+    if (announceNavigation !== undefined)
+      node.announceNavigation = announceNavigation;
     if (label !== undefined) node.label = label;
     if (locale !== undefined) node.locale = locale;
     if (messages !== undefined) node.messages = messages;
