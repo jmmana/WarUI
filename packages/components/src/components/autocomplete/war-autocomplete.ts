@@ -4731,45 +4731,12 @@ export class WarAutocomplete extends WarElement {
     if (!this.presentationLockWhileOpen || this.presentation === 'dropdown')
       this.syncPresentation();
     if (!this.inSheetMode || this.sheetOpen) return;
-    this.sheetOpen = true;
-    this.sheetReturnFocus = this.input ?? null;
-    if (this.sheetDetents?.length)
-      this.setDetent(
-        Math.min(this.initialDetent, this.sheetDetents.length - 1),
-      );
-    if (this.lockBodyScroll) {
-      this.bodyOverflow = document.body.style.overflow;
-      document.body.style.overflow = 'hidden';
-    }
-    if (this.closeOnHistoryBack && typeof history !== 'undefined') {
-      history.pushState({ warAutocompleteSheet: true }, '');
-      this.popHandler = () => {
-        this.popHandler = undefined;
-        this.closeSheet('back');
-      };
-      window.addEventListener('popstate', this.popHandler, { once: true });
-    }
-    if (this.sheetAutoFocus) this.input?.focus();
-    this.emit('sheet-opened', { presentation: this.presentation });
+    autoCompleteFeature('sheet').sheetOpened(this);
   }
 
   private sheetClosed(): void {
     if (!this.sheetOpen) return;
-    this.sheetOpen = false;
-    if (this.lockBodyScroll) document.body.style.overflow = this.bodyOverflow;
-    if (this.popHandler) {
-      window.removeEventListener('popstate', this.popHandler);
-      this.popHandler = undefined;
-      if (this.closeReason !== 'back' && typeof history !== 'undefined')
-        history.back();
-    }
-    const list = this.shadowRoot?.querySelector<HTMLElement>('[part=listbox]');
-    list?.style.removeProperty('transform');
-    this.emit('sheet-closed', { reason: this.closeReason });
-    this.buzz('threshold');
-    if (this.sheetRestoreFocus && this.closeReason !== 'outside')
-      (this.sheetReturnFocus as HTMLElement | null)?.focus?.();
-    this.closeReason = 'programmatic';
+    autoCompleteFeature('sheet').sheetClosed(this);
   }
 
   /** Closes the sheet and reports why (`close-button`, `done`, `swipe`, `back`, ...). */
@@ -4780,12 +4747,7 @@ export class WarAutocomplete extends WarElement {
 
   /** Moves the sheet to one of `sheet-detents` (fractions of the viewport height). */
   setDetent(index: number): void {
-    const d = this.sheetDetents;
-    if (!d?.length) return;
-    const at = Math.max(0, Math.min(index, d.length - 1));
-    this.detentIndex = at;
-    this.style.setProperty('--war-sheet-height', `${d[at]! * 100}dvh`);
-    this.emit('detent-change', { index: at, height: d[at] });
+    autoCompleteFeature('sheet').setDetent(this, index);
   }
 
   private readonly onSheetPointerDown = (event: PointerEvent): void => {
@@ -4831,47 +4793,7 @@ export class WarAutocomplete extends WarElement {
 
   private renderSheetHeader(): unknown {
     if (!this.inSheetMode || !this.open) return nothing;
-    const detents = this.sheetDetents;
-    return html`${
-        this.swipeToDismiss || detents?.length
-          ? html`<div
-              part="sheet-handle"
-              aria-hidden="true"
-              @click=${() => {
-                if (detents?.length)
-                  this.setDetent((this.detentIndex + 1) % detents.length);
-              }}
-            ></div>`
-          : nothing
-      }
-      <div part="sheet-header" role="presentation">
-        ${this.sheetTitle ? html`<span part="sheet-title">${this.sheetTitle}</span>` : nothing}
-        ${
-          this.multiple && this.sheetDoneLabel
-            ? html`<button
-                part="sheet-done"
-                type="button"
-                @mousedown=${(e: Event) => e.preventDefault()}
-                @click=${() => this.closeSheet('done')}
-              >
-                ${this.sheetDoneLabel}
-              </button>`
-            : nothing
-        }
-        ${
-          this.showSheetCloseButton
-            ? html`<button
-                part="sheet-close"
-                type="button"
-                aria-label=${this.sheetCloseLabel}
-                @mousedown=${(e: Event) => e.preventDefault()}
-                @click=${() => this.closeSheet('close-button')}
-              >
-                ×
-              </button>`
-            : nothing
-        }
-      </div>`;
+    return autoCompleteFeature('sheet').renderSheetHeader(this);
   }
 
   /** Computes the inline/ghost completion for the text just typed. */
