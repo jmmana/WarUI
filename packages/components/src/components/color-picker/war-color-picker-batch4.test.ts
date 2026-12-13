@@ -213,4 +213,33 @@ describe('WarColorPicker area A03 text input', () => {
     for (let i = 0; i < 20; i++) await press('PageUp');
     expect(r()).toBe(255);
   });
+  it('COLO-A03-F06 scrubs a channel by dragging its label and cancels on Escape', async () => {
+    const el = await mount({
+      defaultValue: hx('808080'),
+      showChannelFields: true,
+      scrubbable: true,
+      scrubSensitivity: 2,
+    });
+    const events: string[] = [];
+    for (const n of ['scrubStart', 'scrub', 'scrubEnd'])
+      el.addEventListener(n, () => events.push(n));
+    const label = el.shadowRoot!.querySelector<HTMLElement>('.scrub')!;
+    const pointer = (type: string, x: number) =>
+      label.dispatchEvent(
+        new PointerEvent(type, { clientX: x, button: 0, cancelable: true }),
+      );
+    pointer('pointerdown', 100);
+    pointer('pointermove', 110);
+    await el.updateComplete;
+    expect(Number(field(el, 'r').value)).toBe(148);
+    pointer('pointerup', 110);
+    expect(events).toEqual(['scrubStart', 'scrub', 'scrubEnd']);
+    pointer('pointerdown', 0);
+    pointer('pointermove', 500);
+    await el.updateComplete;
+    expect(Number(field(el, 'r').value)).toBe(255);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await el.updateComplete;
+    expect(Number(field(el, 'r').value)).toBe(148);
+  });
 });

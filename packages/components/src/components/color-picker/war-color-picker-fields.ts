@@ -33,6 +33,7 @@ const MODELS: Record<WarColorPickerChannelModel, Channel[]> = {
 };
 const CSS = `.fields{display:flex;flex-wrap:wrap;gap:6px;align-items:end}
 .fields label{display:grid;gap:2px;font-size:12px}
+.fields .scrub{cursor:ew-resize;touch-action:none;user-select:none}
 .fields input{width:5em;box-sizing:border-box}
 .fields input[aria-invalid=true]{outline:2px solid var(--war-color-danger,currentColor)}`;
 
@@ -231,6 +232,59 @@ function numberField(host: FieldsHost, spec: Spec): TemplateResult {
     ]);
   };
   const h = host as unknown as Record<string, unknown>;
+  const scrub = (e: PointerEvent) => {
+    const label = e.currentTarget as HTMLElement;
+    if (e.button !== 0 || host.disabled || host.readonly) return;
+    e.preventDefault();
+    const start = Number(map.get(key)?.text ?? model);
+    if (!Number.isFinite(start)) return;
+    const lock = Boolean(h.pointerLock) && 'requestPointerLock' in label;
+    if (lock) label.requestPointerLock();
+    else label.setPointerCapture?.(e.pointerId);
+    let moved = 0,
+      last = start;
+    const detail = (value: number) => ({ channel: key, value, start });
+    host.event('scrubStart', detail(start));
+    const finish = (cancel: boolean) => {
+      label.removeEventListener('pointermove', move);
+      label.removeEventListener('pointerup', up);
+      label.removeEventListener('pointercancel', cancel_);
+      label.ownerDocument.removeEventListener('keydown', esc, true);
+      if (lock && label.ownerDocument.pointerLockElement === label)
+        label.ownerDocument.exitPointerLock();
+      if (cancel) spec.commit(String(start));
+      host.event('scrubEnd', {
+        ...detail(cancel ? start : last),
+        cancelled: cancel,
+      });
+      host.requestUpdate();
+    };
+    const move = (m: PointerEvent) => {
+      moved += lock ? m.movementX : m.clientX - e.clientX - moved;
+      const value =
+        Math.round(
+          (start + moved * num(host, 'scrubSensitivity', 1) * spec.unit) * 1e4,
+        ) / 1e4;
+      const clamped = Math.min(spec.max, Math.max(spec.min, value));
+      if (clamped === last) return;
+      last = clamped;
+      spec.commit(String(clamped));
+      host.event('scrub', detail(clamped));
+      host.requestUpdate();
+    };
+    const up = () => finish(false);
+    const cancel_ = () => finish(true);
+    const esc = (k: KeyboardEvent) => {
+      if (k.key === 'Escape') {
+        k.stopPropagation();
+        finish(true);
+      }
+    };
+    label.addEventListener('pointermove', move);
+    label.addEventListener('pointerup', up);
+    label.addEventListener('pointercancel', cancel_);
+    label.ownerDocument.addEventListener('keydown', esc, true);
+  };
   const button = (direction: number, word: string) =>
     html`<button
       type="button"
@@ -249,7 +303,11 @@ function numberField(host: FieldsHost, spec: Spec): TemplateResult {
       ${direction > 0 ? '+' : '-'}
     </button>`;
   return html`<label
-      >${spec.label}<input
+      ><span
+        class=${h.scrubbable ? 'scrub' : ''}
+        @pointerdown=${h.scrubbable ? scrub : nothing}
+        >${spec.label}</span
+      ><input
         data-f=${key}
         inputmode="decimal"
         autocomplete="off"
@@ -390,6 +448,9 @@ for (const [name, type] of [
   ['channelModel', String],
   ['channelLabels', String],
   ['showSteppers', Boolean],
+  ['scrubbable', Boolean],
+  ['pointerLock', Boolean],
+  ['scrubSensitivity', Number],
   ['step', Number],
   ['stepRepeatDelay', Number],
   ['stepRepeatInterval', Number],

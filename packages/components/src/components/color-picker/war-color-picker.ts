@@ -220,6 +220,9 @@ export class WarColorPicker extends WarElement {
   declare shiftStepMultiplier: number | undefined;
   declare altStepMultiplier: number | undefined;
   declare pageStep: number | undefined;
+  declare scrubbable: boolean | undefined;
+  declare pointerLock: boolean | undefined;
+  declare scrubSensitivity: number | undefined;
   declare channelLabels: 'short' | 'long' | undefined;
   declare alphaFormat: 'percent' | 'decimal' | undefined;
   declare showFormatTable: boolean | undefined;
