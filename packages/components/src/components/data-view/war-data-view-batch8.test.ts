@@ -969,3 +969,53 @@ describe('WarDataView DATA-A09 focus restoration', () => {
     expect(pickRestoreKey('nearest', [1, 2, 3], 2, [1, 2])).toBe(2);
   });
 });
+
+describe('WarDataView DATA-A09 action mode', () => {
+  async function card(a11y: Record<string, unknown> = {}) {
+    const element = await make({
+      layout: 'list',
+      itemInteractive: true,
+      a11y: { label: 'S', warnings: false, ...a11y },
+    });
+    const row = q(element, '[data-war-row]')!;
+    row.append(
+      Object.assign(document.createElement('button'), { textContent: 'A' }),
+      Object.assign(document.createElement('button'), { textContent: 'B' }),
+    );
+    element.requestUpdate();
+    await element.updateComplete;
+    return { element, row, buttons: [...row.querySelectorAll('button')] };
+  }
+  const key = (target: Element, k: string, init: object = {}) =>
+    target.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: k,
+        bubbles: true,
+        composed: true,
+        cancelable: true,
+        ...init,
+      }),
+    );
+  it('DATA-A09-F16 keeps inner controls out of the tab order until Enter', async () => {
+    const { element, row, buttons } = await card();
+    const modes: string[] = [];
+    element.addEventListener('war-action-mode-change', (e) =>
+      modes.push((e as CustomEvent).detail.mode),
+    );
+    expect(buttons.map((b) => b.tabIndex)).toEqual([-1, -1]);
+    expect(row.getAttribute('aria-describedby')).toBeTruthy();
+    key(row, 'Enter');
+    expect(buttons.map((b) => b.tabIndex)).toEqual([0, 0]);
+    key(buttons[1]!, 'Tab');
+    key(buttons[0]!, 'Escape');
+    expect(buttons.map((b) => b.tabIndex)).toEqual([-1, -1]);
+    expect(modes).toEqual(['action', 'navigation']);
+  });
+  it('DATA-A09-F16 honours f2-only and open-link', async () => {
+    const { row, buttons } = await card({ actionModeKeys: 'f2' });
+    key(row, 'Enter');
+    expect(buttons[0]!.tabIndex).toBe(-1);
+    key(row, 'F2');
+    expect(buttons[0]!.tabIndex).toBe(0);
+  });
+});

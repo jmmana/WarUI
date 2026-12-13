@@ -58,6 +58,10 @@ export interface WarDataViewA11y {
   isItemDisabled?: (item: Record<string, unknown>) => boolean;
   /** Where focus goes when the active item is removed. Default nearest. */
   focusRestoreStrategy?: 'next' | 'previous' | 'nearest' | 'first' | 'none';
+  /** Keys that enter action mode in interactive cards. Default Enter and F2. */
+  actionModeKeys?: 'enter+f2' | 'f2';
+  /** What Enter does on an interactive card. Default enter-action-mode. */
+  defaultItemAction?: 'enter-action-mode' | 'open-link' | 'none';
   /** px hidden by a sticky bar above the items; focus scrolls clear of it. */
   stickyOffsetTop?: number;
   /** Extra px of scroll margin around a focused item. */
