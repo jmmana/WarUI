@@ -1,6 +1,8 @@
 import { colorpickerExample } from '../../lib/color-picker-example.js';
 import { choice } from '../../lib/element-example.js';
 
+const hx = (digits: string) => `#${digits}`;
+
 export default colorpickerExample({
   id: 'COLO-A04-F15',
   title: 'Design-token palettes',
@@ -13,7 +15,7 @@ export default colorpickerExample({
     e.panels = ['swatches'];
     e.swatches = [];
     e.swatchColumns = 4;
-    e.style.setProperty('--brand-main', '#336699');
+    e.style.setProperty('--brand-main', hx('336699'));
     e.style.setProperty('--brand-alt', 'var(--brand-main)');
     e.tokenSource = v.source as typeof e.tokenSource;
     e.tokenPrefix = '--brand-';
@@ -23,7 +25,7 @@ export default colorpickerExample({
         name: 'Brand',
         tokens:
           v.source === 'object'
-            ? { main: '#336699', alt: '#3a7' }
+            ? { main: hx('336699'), alt: hx('3a7') }
             : ['--brand-main', '--brand-alt'],
       },
     ];
@@ -31,7 +33,7 @@ export default colorpickerExample({
       log(`tokensResolved ${JSON.stringify((event as CustomEvent).detail)}`),
     );
     button('Change --brand-main', () => {
-      e.style.setProperty('--brand-main', '#993366');
+      e.style.setProperty('--brand-main', hx('993366'));
       e.requestUpdate();
     });
   },

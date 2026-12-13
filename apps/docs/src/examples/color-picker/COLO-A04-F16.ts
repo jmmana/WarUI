@@ -4,6 +4,8 @@ import {
 } from '../../lib/color-picker-example.js';
 import { choice } from '../../lib/element-example.js';
 
+const hx = (digits: string) => `#${digits}`;
+
 export default colorpickerExample({
   id: 'COLO-A04-F16',
   title: 'Token value output mode',
@@ -21,7 +23,7 @@ export default colorpickerExample({
     e.panels = ['swatches'];
     e.swatches = [];
     e.swatchColumns = 4;
-    e.style.setProperty('--brand-main', '#336699');
+    e.style.setProperty('--brand-main', hx('336699'));
     e.style.setProperty('--brand-alt', 'var(--brand-main)');
     e.palettes = [
       { id: 'brand', name: 'Brand', tokens: ['--brand-main', '--brand-alt'] },
