@@ -603,4 +603,30 @@ describe('WarMonthYearPicker A05 — Navigation Controls', () => {
     await el.updateComplete;
     expect(pickerGrid(el)?.dataset.slideDir).toBeUndefined();
   });
+
+  it('MONT-A05-F20 RTL mirroring of navigation controls', async () => {
+    const el = await makeNav({
+      viewYear: 2025,
+      dir: 'rtl',
+      locale: 'ar-EG',
+      animation: 'slide',
+    });
+    const header = el.shadowRoot?.querySelector<HTMLElement>('.myp-header');
+    expect(header?.dataset.rtl).toBe('true');
+    // Chevrons are mirrored while accessible names stay Previous / Next
+    expect(pickerNavButton(el, 'prev')?.textContent?.trim()).toBe('›');
+    expect(pickerNavButton(el, 'prev')?.getAttribute('aria-label')).toBe('Previous');
+    expect(pickerNavButton(el, 'next')?.textContent?.trim()).toBe('‹');
+
+    // Slide direction is mirrored in RTL (next slides right)
+    pickerNavButton(el, 'next')?.click();
+    await el.updateComplete;
+    expect(pickerGrid(el)?.dataset.slideDir).toBe('right');
+
+    // ArrowLeft moves forward to index 1 in RTL
+    el.focusCell(0);
+    await el.updateComplete;
+    await pressGridKey(el, 'ArrowLeft');
+    expect(pickerCells(el)[1]?.getAttribute('tabindex')).toBe('0');
+  });
 });
