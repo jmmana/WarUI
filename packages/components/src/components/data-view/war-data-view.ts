@@ -63,6 +63,7 @@ import type {
   WarDataViewSlotContext,
   WarDataViewSlots,
   WarDataViewEmptyContext,
+  WarDataViewTemplateSelector,
   WarDataViewSeparatorContext,
   WarDataViewSeparatorTemplate,
   WarDataViewGroupBy,
@@ -249,6 +250,8 @@ export class WarDataView extends WarElement {
     searchText: { attribute: false },
     toolbarPosition: { attribute: 'toolbar-position', reflect: true },
     templates: { attribute: false },
+    templateSelector: { attribute: false },
+    fallbackTemplateKey: { attribute: 'fallback-template-key' },
     fieldMap: { attribute: false },
     layoutTemplates: { attribute: false },
     persistLayout: { type: Boolean, attribute: 'persist-layout' },
@@ -424,9 +427,9 @@ export class WarDataView extends WarElement {
     Record<WarDataViewLayout, WarDataViewItemTemplate>
   >;
   declare fieldMap?: WarDataViewFieldMap;
-  declare templates: Partial<
-    Record<WarDataViewLayout, WarDataViewItemTemplate>
-  >;
+  declare templates: Record<string, WarDataViewItemTemplate | undefined>;
+  declare templateSelector?: WarDataViewTemplateSelector;
+  declare fallbackTemplateKey?: string;
   declare persistLayout: boolean;
   declare persistKey: string;
   declare persistFields: ('layout' | 'density' | 'columns')[];
@@ -1540,6 +1543,8 @@ export class WarDataView extends WarElement {
       changes.has('rowColumns') ||
       changes.has('tableWidth') ||
       changes.has('templates') ||
+      changes.has('templateSelector') ||
+      changes.has('fallbackTemplateKey') ||
       changes.has('fieldMap') ||
       changes.has('layoutTemplates') ||
       changes.has('tableReflow') ||
@@ -2430,13 +2435,18 @@ export class WarDataView extends WarElement {
       )}`;
     if (slots.length)
       return html`${slots.map((field) => display(item[field])).join(' · ')}`;
+    const selected = this.selectTemplate(item, index);
     const template =
+      selected?.template ??
       this.layoutTemplates[this.layout] ??
       this.templates[this.layout] ??
       (this.layout === 'grid' && this.cardTemplate
         ? this.cardTemplate
         : this.itemTemplate);
-    const body = template(item, index, this.templateContext(item, index));
+    const body = template(item, index, {
+      ...this.templateContext(item, index),
+      templateKey: selected?.key,
+    });
     if (body === null || body === undefined) {
       if (dev())
         console.warn(
@@ -2647,6 +2657,26 @@ export class WarDataView extends WarElement {
       console.warn(
         'WarDataView: container is shorter than sticky header plus footer',
       );
+  }
+  /** Resolves templateSelector against the named templates registry. */
+  private selectTemplate(
+    item: WarDataViewItem,
+    index: number,
+  ): { key: string; template: WarDataViewItemTemplate } | undefined {
+    if (!this.templateSelector) return undefined;
+    let key: string | undefined | null;
+    try {
+      key = this.templateSelector(item, index, this.layout);
+    } catch (error) {
+      if (dev()) console.warn('WarDataView templateSelector threw', error);
+    }
+    const direct = key == null ? undefined : this.templates[key];
+    if (direct) return { key: key!, template: direct };
+    if (dev())
+      console.warn(`WarDataView: no template for key "${String(key)}"`);
+    const fallback = this.fallbackTemplateKey;
+    const template = fallback ? this.templates[fallback] : undefined;
+    return fallback && template ? { key: fallback, template } : undefined;
   }
   /** Context handed to every item template as its third argument. */
   templateContext(

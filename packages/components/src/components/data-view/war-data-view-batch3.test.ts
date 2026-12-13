@@ -1130,3 +1130,38 @@ describe('WarDataView DATA-A03-F10 separators', () => {
     expect(root.querySelectorAll('[role="separator"]')).toHaveLength(0);
   });
 });
+
+describe('WarDataView DATA-A03-F11 template selector', () => {
+  it('DATA-A03-F11 selects by key, falls back, memoizes and re-renders one item', async () => {
+    const element = view();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const calls: string[] = [];
+    element.templates = {
+      a: (item, _i, ctx) => html`A${String(item.id)}${ctx.templateKey}`,
+      fb: (item) => html`F${String(item.id)}`,
+    };
+    element.fallbackTemplateKey = 'fb';
+    element.templateSelector = (item, index, layout) => {
+      calls.push(`${String(item.id)}:${index}:${layout}`);
+      return item.type as string;
+    };
+    const rows = [
+      { id: 1, type: 'a' },
+      { id: 2, type: 'zzz' },
+      { id: 3, type: undefined },
+    ];
+    element.data = rows;
+    await mount(element);
+    const text = () =>
+      [...element.shadowRoot!.querySelectorAll('[role="row"][data-key]')].map(
+        (row) => row.textContent!.trim(),
+      );
+    expect(text()).toEqual(['A1a', 'F2', 'F3']);
+    expect(calls).toEqual(['1:0:list', '2:1:list', '3:2:list']);
+    expect(warn).toHaveBeenCalled();
+    element.data = [{ id: 1, type: 'fb' }, rows[1]!, rows[2]!];
+    await element.updateComplete;
+    expect(text()).toEqual(['F1', 'F2', 'F3']);
+    expect(calls.filter((c) => c.startsWith('2:'))).toHaveLength(1);
+  });
+});

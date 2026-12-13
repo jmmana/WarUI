@@ -19,7 +19,13 @@ export interface WarDataViewTemplateContext {
   columns: number;
   selected: boolean;
   focused: boolean;
+  templateKey?: string;
 }
+export type WarDataViewTemplateSelector = (
+  item: WarDataViewItem,
+  index: number,
+  layout: WarDataViewLayout,
+) => string | undefined | null;
 export type WarDataViewItemTemplate = (
   item: WarDataViewItem,
   index: number,

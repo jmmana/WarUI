@@ -6,6 +6,7 @@ export type {
   WarDataViewSlotContext,
   WarDataViewSlots,
   WarDataViewEmptyContext,
+  WarDataViewTemplateSelector,
   WarDataViewSeparatorContext,
   WarDataViewSeparatorTemplate,
   WarDataViewGroupBy,
