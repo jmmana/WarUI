@@ -171,7 +171,9 @@ import type {
   cancelEdit,
   commitEdit,
   editClick,
+  editDblClick,
   editKeydown,
+  editShortcut,
   renderEditor,
 } from './edit.js';
 import type { applyTransaction } from './perfharness.js';
@@ -335,6 +337,8 @@ export interface WarDataViewFeatureSet {
   cancelEdit?: typeof cancelEdit;
   commitEdit?: typeof commitEdit;
   editClick?: typeof editClick;
+  editDblClick?: typeof editDblClick;
+  editShortcut?: typeof editShortcut;
   editKeydown?: typeof editKeydown;
   renderEditor?: typeof renderEditor;
   deserializeSelection?: typeof deserializeModel;

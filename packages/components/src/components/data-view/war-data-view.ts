@@ -5690,6 +5690,7 @@ export class WarDataView extends WarElement {
       class=${ifDefined(this.itemClasses(item, key, index))}
       style=${styleMap(this.itemStyles(item, key, index))}
       data-key=${String(key)}
+      aria-keyshortcuts=${ifDefined(this.editing ? F.editShortcut?.(this as never) : undefined)}
       aria-label=${ifDefined(this.rowLabel(item))}
       aria-selected=${String(F.isSelected ? F.isSelected(this as never, key) : this.selectedKeys.includes(key))}
       @click=${(event: MouseEvent) => {
@@ -5703,7 +5704,8 @@ export class WarDataView extends WarElement {
         if (this.selectionOptions)
           F.onRowContextMenu?.(this as never, key, event);
       }}
-      @dblclick=${() => {
+      @dblclick=${(event: MouseEvent) => {
+        if (this.editing) F.editDblClick?.(this as never, key, event);
         if (this.selectionOptions)
           F.onRowDoubleClick?.(this as never, key, item);
       }}

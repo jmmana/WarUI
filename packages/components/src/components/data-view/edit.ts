@@ -18,6 +18,9 @@ export interface WarDataViewEditing {
   fieldHelp?: Record<string, string>;
   /** Gesture that opens an editor. */
   editTrigger?: 'click' | 'dblclick' | 'key' | 'api';
+  /** Where Tab moves while editing; Shift+Tab goes backwards. */
+  tabNavigation?: 'nextField' | 'nextItem' | 'none';
+  enterKeyBehavior?: 'commit' | 'commitAndMoveDown';
 }
 
 export interface WarDataViewEditCommit {
@@ -33,6 +36,7 @@ interface EditHost extends HTMLElement {
   editing?: WarDataViewEditing;
   keyField: string;
   getItemByKey?(key: Key): unknown;
+  visibleKeys(): Key[];
   updateItems(item: Item, replace?: boolean): unknown;
   requestUpdate(): void;
   readonly updateComplete: Promise<boolean>;
@@ -159,6 +163,31 @@ export function cancelEdit(host: EditHost): boolean {
   return true;
 }
 
+/** Commits, then opens the next editor; leaves edit mode past the end. */
+function tabFrom(
+  host: EditHost,
+  session: Session,
+  step: 1 | -1,
+  mode: 'nextField' | 'nextItem',
+): void {
+  const fields = host.editing?.editableFields ?? [];
+  const order = host.visibleKeys();
+  if (!commitEdit(host)) return;
+  let itemAt = order.indexOf(session.key);
+  let fieldAt = fields.indexOf(session.field);
+  if (mode === 'nextItem') itemAt += step;
+  else {
+    fieldAt += step;
+    if (fieldAt < 0 || fieldAt >= fields.length) {
+      itemAt += step;
+      fieldAt = step > 0 ? 0 : fields.length - 1;
+    }
+  }
+  const next = order[itemAt];
+  const field = fields[fieldAt];
+  if (next !== undefined && field !== undefined) beginEdit(host, next, field);
+}
+
 /** The editor shown inside the row being edited. */
 export function renderEditor(
   host: EditHost,
@@ -187,7 +216,18 @@ export function renderEditor(
         if (event.isComposing) return;
         if (event.key === 'Enter') {
           event.preventDefault();
-          commitEdit(host);
+          const { key: at, field } = session;
+          if (!commitEdit(host)) return;
+          if (options.enterKeyBehavior === 'commitAndMoveDown') {
+            const order = host.visibleKeys();
+            const next = order[order.indexOf(at) + 1];
+            if (next !== undefined) beginEdit(host, next, field);
+          }
+        } else if (event.key === 'Tab') {
+          const mode = options.tabNavigation ?? 'none';
+          if (mode === 'none') return;
+          event.preventDefault();
+          tabFrom(host, session, event.shiftKey ? -1 : 1, mode);
         } else if (event.key === 'Escape') {
           event.preventDefault();
           cancelEdit(host);
@@ -211,6 +251,30 @@ export function editClick(host: EditHost, key: Key, event: MouseEvent): void {
   beginEdit(host, key, field);
 }
 
+/** Row double-click opens the editor when that is the trigger. */
+export function editDblClick(
+  host: EditHost,
+  key: Key,
+  event: MouseEvent,
+): void {
+  if (host.editing?.editTrigger !== 'dblclick') return;
+  const interactive = event
+    .composedPath()
+    .some((node) =>
+      ['A', 'INPUT', 'BUTTON'].includes((node as HTMLElement).tagName),
+    );
+  if (interactive) return;
+  const field = event
+    .composedPath()
+    .map((node) => (node as HTMLElement).dataset?.field)
+    .find((value) => value);
+  beginEdit(host, key, field);
+}
+
+/** F2 is the documented edit shortcut when keys can open editors. */
+export const editShortcut = (host: EditHost): string | undefined =>
+  host.editing?.editTrigger === 'api' ? undefined : 'F2';
+
 /** Row keydown: F2 or Enter opens the editor. True when consumed. */
 export function editKeydown(
   host: EditHost,
@@ -223,6 +287,17 @@ export function editKeydown(
     event.preventDefault();
     return beginEdit(host, key);
   }
+  if (
+    trigger === 'key' &&
+    event.key.length === 1 &&
+    event.key !== ' ' &&
+    !event.ctrlKey &&
+    !event.metaKey &&
+    !event.altKey
+  ) {
+    event.preventDefault();
+    return beginEdit(host, key, undefined, event.key);
+  }
   return false;
 }
 
@@ -232,5 +307,7 @@ registerDataViewFeatures({
   cancelEdit: cancelEdit as never,
   renderEditor: renderEditor as never,
   editClick: editClick as never,
+  editDblClick: editDblClick as never,
+  editShortcut: editShortcut as never,
   editKeydown: editKeydown as never,
 });

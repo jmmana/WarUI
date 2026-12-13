@@ -34,6 +34,8 @@ const type = async (element: WarDataView, value: string): Promise<void> => {
   field.value = value;
   field.dispatchEvent(new Event('input', { bubbles: true }));
 };
+const editFieldOf = (element: WarDataView): string =>
+  input(element)!.getAttribute('aria-label')!;
 const key = (target: HTMLElement, init: KeyboardEventInit): void => {
   target.dispatchEvent(
     new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init }),
@@ -84,5 +86,56 @@ describe('WarDataView DATA-A08 editing', () => {
     expect(element.beginEdit(5, 'name')).toBe(false);
     const locked = await make({ editable: false });
     expect(locked.beginEdit(1, 'name')).toBe(false);
+  });
+
+  it('DATA-A08-F02 triggers, Tab navigation, Enter behaviour and type-to-edit', async () => {
+    const element = await make({
+      editTrigger: 'dblclick',
+      tabNavigation: 'nextField',
+      enterKeyBehavior: 'commitAndMoveDown',
+    });
+    row(element, 1).click();
+    await element.updateComplete;
+    expect(input(element)).toBeNull();
+    row(element, 1).dispatchEvent(
+      new MouseEvent('dblclick', { bubbles: true }),
+    );
+    await element.updateComplete;
+    expect(input(element)).not.toBeNull();
+    await type(element, 'A');
+    key(input(element)!, { key: 'Tab' });
+    await element.updateComplete;
+    expect(editFieldOf(element)).toBe('price');
+    key(input(element)!, { key: 'Tab', shiftKey: true });
+    await element.updateComplete;
+    expect(editFieldOf(element)).toBe('name');
+    key(input(element)!, { key: 'Enter' });
+    await element.updateComplete;
+    expect(
+      row(element, 2).querySelector('[part="editor-input"]'),
+    ).not.toBeNull();
+    expect((element.getItemByKey(1) as any).name).toBe('A');
+    expect(row(element, 1).getAttribute('aria-keyshortcuts')).toBe('F2');
+    const api = await make({ editTrigger: 'api' });
+    row(api, 1).click();
+    key(row(api, 1), { key: 'F2' });
+    expect(input(api)).toBeNull();
+    expect(api.beginEdit(1, 'name')).toBe(true);
+    const typed = await make({ editTrigger: 'key', tabNavigation: 'nextItem' });
+    key(row(typed, 0), { key: 'z' });
+    await typed.updateComplete;
+    expect(input(typed)!.value).toBe('z');
+    key(input(typed)!, { key: 'Tab' });
+    await typed.updateComplete;
+    expect(row(typed, 1).querySelector('[part="editor-input"]')).not.toBeNull();
+    const last = await make(
+      { editTrigger: 'key', tabNavigation: 'nextItem' },
+      2,
+    );
+    last.beginEdit(1, 'name');
+    await last.updateComplete;
+    key(input(last)!, { key: 'Tab' });
+    await last.updateComplete;
+    expect(input(last)).toBeNull();
   });
 });
