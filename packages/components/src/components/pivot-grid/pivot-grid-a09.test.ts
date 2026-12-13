@@ -3,15 +3,17 @@ import { make, q, qa, record, delay } from './pivot-grid-test-kit.js';
 import type { WarPivotGrid } from './war-pivot-grid.js';
 import {
   buildCsv,
-  buildPdf,
-  dateSerial,
   fileNameFor,
-  pdfText,
-  placeSummaries,
-  zip,
   type WarPivotGridExportRow,
   type WarPivotGridExportTable,
 } from './pivot-export.js';
+import {
+  buildPdf,
+  dateSerial,
+  pdfText,
+  placeSummaries,
+  zip,
+} from './pivot-export-binary.js';
 import {
   chartDataOf,
   runAdapterConformance,
@@ -205,7 +207,7 @@ test('F05 XLSX holds numbers, date serials and percent formats in a valid packag
     rtl: false,
     locale: 'en',
   };
-  const { buildXlsx } = await import('./pivot-export.js');
+  const { buildXlsx } = await import('./pivot-export-binary.js');
   const x = unzip(buildXlsx(t, {}).bytes);
   expect(x['xl/worksheets/sheet1.xml']).toContain(
     String(dateSerial(new Date(Date.UTC(2024, 2, 1)))),

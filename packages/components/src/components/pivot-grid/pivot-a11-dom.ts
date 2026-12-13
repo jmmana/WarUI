@@ -282,13 +282,12 @@ export class WarPivotGridA11yController {
         host.setAttribute('dir', o.direction);
       if (o.density) host.setAttribute('data-density', o.density);
       else host.removeAttribute('data-density');
-      const reduce =
-        reducedMotion(
-          o.animations,
-          host.ownerDocument.defaultView?.matchMedia?.(
-            '(prefers-reduced-motion: reduce)',
-          ).matches ?? false,
-        );
+      const reduce = reducedMotion(
+        o.animations,
+        host.ownerDocument.defaultView?.matchMedia?.(
+          '(prefers-reduced-motion: reduce)',
+        ).matches ?? false,
+      );
       host.toggleAttribute('data-reduced-motion', reduce);
       host.toggleAttribute('data-focus-always', o.focusRingMode === 'always');
       host.toggleAttribute(
@@ -297,8 +296,13 @@ export class WarPivotGridA11yController {
       );
     }
     if (o.headerWrap === 'truncate') {
-      for (const th of table.querySelectorAll<HTMLElement>('thead th, tbody th')) {
-        const full = (th.textContent ?? '').replace(/\s+/g, ' ').replace(/^[+\u2212]\s*/, '').trim();
+      for (const th of table.querySelectorAll<HTMLElement>(
+        'thead th, tbody th',
+      )) {
+        const full = (th.textContent ?? '')
+          .replace(/\s+/g, ' ')
+          .replace(/^[+\u2212]\s*/, '')
+          .trim();
         if (full && !th.hasAttribute('aria-label')) {
           th.setAttribute('aria-label', full);
           th.setAttribute('title', full);
@@ -324,7 +328,9 @@ export class WarPivotGridA11yController {
       o.errorCellText === undefined
     )
       return;
-    for (const td of table.querySelectorAll<HTMLElement>('td[role="gridcell"]')) {
+    for (const td of table.querySelectorAll<HTMLElement>(
+      'td[role="gridcell"]',
+    )) {
       const formatted = (td.textContent ?? '').replace(/\s+/g, ' ').trim();
       const full = td.getAttribute('title');
       const empty = td.hasAttribute('data-empty') || formatted === '';
@@ -332,19 +338,23 @@ export class WarPivotGridA11yController {
       const named = cellAccessibleName(
         {
           value: formatted,
-          formatted: full && o.cellAriaVerbosity !== 'minimal' ? full : formatted,
+          formatted:
+            full && o.cellAriaVerbosity !== 'minimal' ? full : formatted,
           measure: td.dataset.measure ?? '',
           aggregate: td.dataset.aggregate ?? '',
           rowPath: [],
           columnPath: [],
           empty,
-          error: errored ? (td.getAttribute('aria-description') ?? 'Error') : undefined,
+          error: errored
+            ? (td.getAttribute('aria-description') ?? 'Error')
+            : undefined,
         },
         o,
         this.bundle,
       );
       td.setAttribute('aria-label', named.name);
-      if (named.description) td.setAttribute('aria-description', named.description);
+      if (named.description)
+        td.setAttribute('aria-description', named.description);
     }
   }
 
@@ -591,12 +601,20 @@ export class WarPivotGridA11yController {
       this.h.emit('shortcut-triggered', { action: act, key: name });
       return true;
     }
-    if (cell.getAttribute('role') === 'columnheader' && cell.hasAttribute('aria-expanded')) {
+    if (
+      cell.getAttribute('role') === 'columnheader' &&
+      cell.hasAttribute('aria-expanded')
+    ) {
       const open = cell.getAttribute('aria-expanded') === 'true';
       const fwd = this.rtl ? 'ArrowLeft' : 'ArrowRight';
       const back = this.rtl ? 'ArrowRight' : 'ArrowLeft';
       const toggle = cell.querySelector<HTMLElement>('button.toggle');
-      if (toggle && (e.key === 'Enter' || (e.key === fwd && !open) || (e.key === back && open))) {
+      if (
+        toggle &&
+        (e.key === 'Enter' ||
+          (e.key === fwd && !open) ||
+          (e.key === back && open))
+      ) {
         e.preventDefault();
         toggle.click();
         const p = this.posOf(cell);
@@ -617,9 +635,19 @@ export class WarPivotGridA11yController {
       cell.click();
       return true;
     }
-    const rk = reorderKey(e.key, this.opts.reorderModifier ?? 'Alt', e, this.rtl);
+    const rk = reorderKey(
+      e.key,
+      this.opts.reorderModifier ?? 'Alt',
+      e,
+      this.rtl,
+    );
     const colKey = cell.dataset.columnKey;
-    if (rk && colKey && cell.getAttribute('role') === 'columnheader' && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
+    if (
+      rk &&
+      colKey &&
+      cell.getAttribute('role') === 'columnheader' &&
+      (e.key === 'ArrowLeft' || e.key === 'ArrowRight')
+    ) {
       e.preventDefault();
       const ok = this.h.shiftColumnMember(colKey, rk === 'left' ? -1 : 1);
       if (ok) {
@@ -791,7 +819,11 @@ export class WarPivotGridA11yController {
         label: this.t(node.expanded ? 'collapsed' : 'expanded'),
         run: () => this.h.toggleRow(node.node.path, !node.expanded),
       });
-    items.push({ id: 'close', label: this.t('contextMenu'), run: () => undefined });
+    items.push({
+      id: 'close',
+      label: this.t('contextMenu'),
+      run: () => undefined,
+    });
     this.h.emit('shortcut-triggered', { action: 'contextMenu', row, col });
     return !!this.openContextMenu(cell, items);
   }

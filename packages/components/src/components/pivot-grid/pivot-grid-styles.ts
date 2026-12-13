@@ -356,12 +356,17 @@ export const pivotGridStyles = [
     }
     th:focus-visible,
     td:focus-visible {
-      outline: var(--war-focus-ring-width, 2px) solid var(--war-focus-ring-color, Highlight);
-      outline-offset: calc(-1 * var(--war-focus-ring-width, 2px) - var(--war-focus-ring-offset, 0px));
+      outline: var(--war-focus-ring-width, 2px) solid
+        var(--war-focus-ring-color, Highlight);
+      outline-offset: calc(
+        -1 *
+          var(--war-focus-ring-width, 2px) - var(--war-focus-ring-offset, 0px)
+      );
     }
     :host([data-focus-always]) th:focus,
     :host([data-focus-always]) td:focus {
-      outline: var(--war-focus-ring-width, 2px) solid var(--war-focus-ring-color, Highlight);
+      outline: var(--war-focus-ring-width, 2px) solid
+        var(--war-focus-ring-color, Highlight);
       outline-offset: calc(-1 * var(--war-focus-ring-width, 2px));
     }
     .scroller {

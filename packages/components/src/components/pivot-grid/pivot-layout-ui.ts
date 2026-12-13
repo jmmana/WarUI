@@ -886,9 +886,7 @@ export class PivotLayoutController {
     const to = reorderIndex(info.areaIndex, size, dir);
     if (to.disabled) return true;
     this.moveWithEvents(id, info.area, to.index, 'keyboard');
-    this.announce(
-      `${this.chipLabel(id)} moved, ${to.index + 1} of ${size}`,
-    );
+    this.announce(`${this.chipLabel(id)} moved, ${to.index + 1} of ${size}`);
     void this.host.updateComplete.then(() => this.focusChip(id));
     return true;
   }
@@ -1021,7 +1019,9 @@ export class PivotLayoutController {
     void this.host.updateComplete.then(() => {
       void this.host.updateComplete.then(() =>
         this.host.shadowRoot
-          ?.querySelector<HTMLElement>('.popup .popup-search, .popup input, .popup select')
+          ?.querySelector<HTMLElement>(
+            '.popup .popup-search, .popup input, .popup select',
+          )
           ?.focus(),
       );
     });

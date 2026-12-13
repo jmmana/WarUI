@@ -330,9 +330,21 @@ export const pivotSpecsA11: Record<string, PivotSpec> = {
     'Forced-Colors (Windows High Contrast) Support',
     'Under forced-colors the grid uses system colors: the focus ring is an outline, selected cells use Highlight/HighlightText, totals keep a heavier weight and a border, icons use currentColor. With forcedColorsAdjust preserve-data-colors, heat-map swatches keep their colors.',
     {
-      props: { rows: ['region'], columns: ['category'], values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }], a11y: { ariaLabel: 'Sales pivot' } },
-      actions: { 'Preserve data colors': (el: any) => { el.a11y = { ...el.a11y, forcedColorsAdjust: 'preserve-data-colors' }; }, 'Auto': (el: any) => { el.a11y = { ...el.a11y, forcedColorsAdjust: 'auto' }; } },
-      
+      props: {
+        rows: ['region'],
+        columns: ['category'],
+        values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }],
+        a11y: { ariaLabel: 'Sales pivot' },
+      },
+      actions: {
+        'Preserve data colors': (el: any) => {
+          el.a11y = { ...el.a11y, forcedColorsAdjust: 'preserve-data-colors' };
+        },
+        Auto: (el: any) => {
+          el.a11y = { ...el.a11y, forcedColorsAdjust: 'auto' };
+        },
+      },
+
       state: (el: any) => String(el.hasAttribute('data-preserve-colors')),
     },
   ],
@@ -340,8 +352,22 @@ export const pivotSpecsA11: Record<string, PivotSpec> = {
     'Color-Independent Meaning and Contrast',
     'Negative numbers carry a sign, conditional-format presets carry an icon and aria text, and auditContrast() lists every built-in or custom token pair under its threshold with the ratio. contrast-warning fires when a custom pair fails.',
     {
-      props: { rows: ['region'], columns: ['category'], values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }], a11y: { ariaLabel: 'Sales pivot' } },
-      actions: { 'Audit built-ins': (el: any) => { (window as any).__a = el.auditContrast(); }, 'Audit with a bad pair': (el: any) => { (window as any).__a = el.auditContrast([{ id: 'rule:red', foreground: '#ff6666', background: '#ffffff' }]); } },
+      props: {
+        rows: ['region'],
+        columns: ['category'],
+        values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }],
+        a11y: { ariaLabel: 'Sales pivot' },
+      },
+      actions: {
+        'Audit built-ins': (el: any) => {
+          (window as any).__a = el.auditContrast();
+        },
+        'Audit with a bad pair': (el: any) => {
+          (window as any).__a = el.auditContrast([
+            { id: 'rule:low-contrast', foreground: '#ff6666', background: '#ffffff' },
+          ]);
+        },
+      },
       events: ['war-contrast-warning'],
       state: (el: any) => JSON.stringify((window as any).__a ?? []),
     },
@@ -350,9 +376,31 @@ export const pivotSpecsA11: Record<string, PivotSpec> = {
     'Resize, Text Spacing and Reflow Resilience',
     'headerWrap truncate keeps the full header text as the accessible name and title; density sets the target sizes; wrapHeaderText and autoRowHeight let rows grow with text size, and only the data grid scrolls at narrow widths.',
     {
-      props: { rows: ['region'], columns: ['category'], values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }], a11y: { ariaLabel: 'Sales pivot', headerWrap: 'truncate', density: 'standard' } },
-      actions: { 'Wrap': (el: any) => { el.a11y = { ...el.a11y, headerWrap: 'wrap' }; }, 'Truncate': (el: any) => { el.a11y = { ...el.a11y, headerWrap: 'truncate' }; }, 'Compact': (el: any) => { el.a11y = { ...el.a11y, density: 'compact' }; }, '200% text': (el: any) => { el.style.fontSize = '200%'; } },
-      
+      props: {
+        rows: ['region'],
+        columns: ['category'],
+        values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }],
+        a11y: {
+          ariaLabel: 'Sales pivot',
+          headerWrap: 'truncate',
+          density: 'standard',
+        },
+      },
+      actions: {
+        Wrap: (el: any) => {
+          el.a11y = { ...el.a11y, headerWrap: 'wrap' };
+        },
+        Truncate: (el: any) => {
+          el.a11y = { ...el.a11y, headerWrap: 'truncate' };
+        },
+        Compact: (el: any) => {
+          el.a11y = { ...el.a11y, density: 'compact' };
+        },
+        '200% text': (el: any) => {
+          el.style.fontSize = '200%';
+        },
+      },
+
       state: (el: any) => el.getAttribute('data-density') ?? '',
     },
   ],
@@ -360,50 +408,158 @@ export const pivotSpecsA11: Record<string, PivotSpec> = {
     'Context Menu and Remappable Shortcuts',
     'Shift+F10 or the ContextMenu key opens a role=menu at the focused cell (arrows, Home/End, type-ahead, Escape returns focus). getShortcuts() lists live bindings by area; single-character shortcuts are off by default and remapShortcut rejects conflicts with an announced error.',
     {
-      props: { rows: ['region'], columns: ['category'], values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }], a11y: { ariaLabel: 'Sales pivot' } },
-      actions: { 'Remap help to Alt+H': (el: any) => { (window as any).__r = el.remapShortcut('help', 'Alt+H') ?? 'ok'; }, 'Remap help to Ctrl+Home': (el: any) => { (window as any).__r = el.remapShortcut('help', 'Ctrl+Home') ?? 'ok'; }, 'Open menu at (2, 0)': (el: any) => el.openCellMenu(2, 0), 'Character shortcuts': (el: any) => { el.a11y = { ...el.a11y, enableCharacterShortcuts: true }; } },
+      props: {
+        rows: ['region'],
+        columns: ['category'],
+        values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }],
+        a11y: { ariaLabel: 'Sales pivot' },
+      },
+      actions: {
+        'Remap help to Alt+H': (el: any) => {
+          (window as any).__r = el.remapShortcut('help', 'Alt+H') ?? 'ok';
+        },
+        'Remap help to Ctrl+Home': (el: any) => {
+          (window as any).__r = el.remapShortcut('help', 'Ctrl+Home') ?? 'ok';
+        },
+        'Open menu at (2, 0)': (el: any) => el.openCellMenu(2, 0),
+        'Character shortcuts': (el: any) => {
+          el.a11y = { ...el.a11y, enableCharacterShortcuts: true };
+        },
+      },
       events: ['war-shortcut-triggered', 'war-shortcut-remapped'],
-      state: (el: any) => String((window as any).__r ?? '') + ' ' + JSON.stringify(Object.keys(el.getShortcuts())),
+      state: (el: any) =>
+        String((window as any).__r ?? '') +
+        ' ' +
+        JSON.stringify(Object.keys(el.getShortcuts())),
     },
   ],
   'PIVO-A11-F18': [
     'Accessible Drill-Through Detail View',
     'Drill-through opens a modal dialog named with the cell context, measure and record count; Escape closes it and returns focus to the originating cell. The panel variant is a complementary region that does not trap focus.',
     {
-      props: { rows: ['region'], columns: ['category'], values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }], drillThroughOptions: { enabled: true, display: 'dialog' }, a11y: { ariaLabel: 'Sales pivot' } },
-      actions: { 'Open dialog': (el: any) => el.drillThrough({ area: 'data', rowPath: ['North'], colPath: [], measure: 'revenue', kind: 'value' }), 'Panel mode': (el: any) => { el.drillThroughOptions = { enabled: true, display: 'panel' }; }, 'Dialog mode': (el: any) => { el.drillThroughOptions = { enabled: true, display: 'dialog' }; } },
+      props: {
+        rows: ['region'],
+        columns: ['category'],
+        values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }],
+        drillThroughOptions: { enabled: true, display: 'dialog' },
+        a11y: { ariaLabel: 'Sales pivot' },
+      },
+      actions: {
+        'Open dialog': (el: any) =>
+          el.drillThrough({
+            area: 'data',
+            rowPath: ['North'],
+            colPath: [],
+            measure: 'revenue',
+            kind: 'value',
+          }),
+        'Panel mode': (el: any) => {
+          el.drillThroughOptions = { enabled: true, display: 'panel' };
+        },
+        'Dialog mode': (el: any) => {
+          el.drillThroughOptions = { enabled: true, display: 'dialog' };
+        },
+      },
       events: ['war-drill-through-closed'],
-      state: (el: any) => el.shadowRoot.querySelector('.drill')?.getAttribute('role') ?? 'closed',
+      state: (el: any) =>
+        el.shadowRoot.querySelector('.drill')?.getAttribute('role') ?? 'closed',
     },
   ],
   'PIVO-A11-F19': [
     'Target Size, Pointer Cancellation and Reduced Motion',
     'Every density keeps pointer targets at 24 px or more; actions fire on pointer up inside the target so moving off cancels; animations auto follows prefers-reduced-motion, off always disables motion. Column resize has keyboard separators.',
     {
-      props: { rows: ['region'], columns: ['category'], values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }], a11y: { ariaLabel: 'Sales pivot', density: 'compact', animations: 'auto' } },
-      actions: { 'Compact': (el: any) => { el.a11y = { ...el.a11y, density: 'compact' }; }, 'Comfortable': (el: any) => { el.a11y = { ...el.a11y, density: 'comfortable' }; }, 'Animations off': (el: any) => { el.a11y = { ...el.a11y, animations: 'off' }; }, 'Animations on': (el: any) => { el.a11y = { ...el.a11y, animations: 'on' }; } },
-      
-      state: (el: any) => (el.getAttribute('data-density') ?? '') + ' reduced=' + el.hasAttribute('data-reduced-motion'),
+      props: {
+        rows: ['region'],
+        columns: ['category'],
+        values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }],
+        a11y: {
+          ariaLabel: 'Sales pivot',
+          density: 'compact',
+          animations: 'auto',
+        },
+      },
+      actions: {
+        Compact: (el: any) => {
+          el.a11y = { ...el.a11y, density: 'compact' };
+        },
+        Comfortable: (el: any) => {
+          el.a11y = { ...el.a11y, density: 'comfortable' };
+        },
+        'Animations off': (el: any) => {
+          el.a11y = { ...el.a11y, animations: 'off' };
+        },
+        'Animations on': (el: any) => {
+          el.a11y = { ...el.a11y, animations: 'on' };
+        },
+      },
+
+      state: (el: any) =>
+        (el.getAttribute('data-density') ?? '') +
+        ' reduced=' +
+        el.hasAttribute('data-reduced-motion'),
     },
   ],
   'PIVO-A11-F20': [
     'Localized Accessibility Strings and RTL Mirroring',
     'Announcements and labels come from a locale bundle with ICU-style plurals; registerLocale adds bundles, a11yStrings overrides one string, lang is set when the locale differs, and direction rtl mirrors Left/Right navigation, expand/collapse and Alt+Arrow reorder.',
     {
-      props: { rows: ['region'], columns: ['category'], values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }], a11y: { ariaLabel: 'Sales pivot', direction: 'auto' } },
-      actions: { 'RTL': (el: any) => { el.a11y = { ...el.a11y, direction: 'rtl' }; }, 'LTR': (el: any) => { el.a11y = { ...el.a11y, direction: 'ltr' }; }, 'German locale': (el: any) => { el.locale = 'de'; }, 'Override a string': (el: any) => { el.a11y = { ...el.a11y, a11yStrings: { grandTotal: 'Everything' } }; }, 'Announce update': (el: any) => { el.rows = ['category']; el.rows = ['region']; } },
-      
-      state: (el: any) => (el.getAttribute('lang') ?? '-') + ' ' + (el.getAttribute('dir') ?? '-') + ' ' + (el.shadowRoot.querySelector('[data-a11y-live]')?.textContent ?? ''),
+      props: {
+        rows: ['region'],
+        columns: ['category'],
+        values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }],
+        a11y: { ariaLabel: 'Sales pivot', direction: 'auto' },
+      },
+      actions: {
+        RTL: (el: any) => {
+          el.a11y = { ...el.a11y, direction: 'rtl' };
+        },
+        LTR: (el: any) => {
+          el.a11y = { ...el.a11y, direction: 'ltr' };
+        },
+        'German locale': (el: any) => {
+          el.locale = 'de';
+        },
+        'Override a string': (el: any) => {
+          el.a11y = { ...el.a11y, a11yStrings: { grandTotal: 'Everything' } };
+        },
+        'Announce update': (el: any) => {
+          el.rows = ['category'];
+          el.rows = ['region'];
+        },
+      },
+
+      state: (el: any) =>
+        (el.getAttribute('lang') ?? '-') +
+        ' ' +
+        (el.getAttribute('dir') ?? '-') +
+        ' ' +
+        (el.shadowRoot.querySelector('[data-a11y-live]')?.textContent ?? ''),
     },
   ],
   'PIVO-A11-F21': [
     'Axe Conformance Suite and Conformance Report',
     'runA11yAudit() runs the custom pivot rules (header association, treegrid attributes, single live region) in the browser with no network or telemetry. Inject a violation to see it detected; the conformance report lists each WCAG 2.2 A and AA criterion with evidence and test.',
     {
-      props: { rows: ['region'], columns: ['category'], values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }], a11y: { ariaLabel: 'Sales pivot' } },
-      actions: { 'Run audit': (el: any) => { (window as any).__v = el.runA11yAudit(); }, 'Inject violation': (el: any) => { el.shadowRoot.querySelectorAll('[role=rowheader]').forEach((n: Element) => n.removeAttribute('role')); } },
-      
-      state: (el: any) => JSON.stringify(((window as any).__v ?? []).map((v: any) => v.rule)),
+      props: {
+        rows: ['region'],
+        columns: ['category'],
+        values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }],
+        a11y: { ariaLabel: 'Sales pivot' },
+      },
+      actions: {
+        'Run audit': (el: any) => {
+          (window as any).__v = el.runA11yAudit();
+        },
+        'Inject violation': (el: any) => {
+          el.shadowRoot
+            .querySelectorAll('[role=rowheader]')
+            .forEach((n: Element) => n.removeAttribute('role'));
+        },
+      },
+
+      state: (el: any) =>
+        JSON.stringify(((window as any).__v ?? []).map((v: any) => v.rule)),
     },
   ],
 };

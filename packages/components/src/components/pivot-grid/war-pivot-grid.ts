@@ -16,8 +16,6 @@ import {
   argb,
   buildCsv,
   buildJson,
-  buildPdf,
-  buildXlsx,
   chunked,
   fileNameFor,
   type WarPivotGridCsvOptions,
@@ -79,7 +77,7 @@ import {
 } from './pivot-a11-dom.js';
 import {
   auditContrast,
-  BUILTIN_CONTRAST_PAIRS,
+  themeContrastPairs,
   nextSortState,
   registerA11yLocale,
   runPivotA11yRules,
@@ -1383,17 +1381,19 @@ export class WarPivotGrid extends WarElement {
     return this.a11yCtl.t(key, params);
   }
 
-
   /** Registers a bundle of accessibility strings for a locale. */
   static registerLocale(
     code: string,
     bundle: Partial<Record<string, string>>,
   ): void {
-    registerA11yLocale(code, bundle as Record<string, string>);
+    registerA11yLocale(code, bundle);
   }
 
   /** The active keyboard bindings, grouped by area (live configuration). */
-  getShortcuts(): Record<string, { action: string; key: string; area: string }[]> {
+  getShortcuts(): Record<
+    string,
+    { action: string; key: string; area: string }[]
+  > {
     return this.a11yCtl.shortcuts.grouped();
   }
 
@@ -1414,7 +1414,7 @@ export class WarPivotGrid extends WarElement {
   auditContrast(
     extra: readonly WarPivotGridContrastPair[] = [],
   ): WarPivotGridContrastIssue[] {
-    const issues = auditContrast([...BUILTIN_CONTRAST_PAIRS, ...extra]);
+    const issues = auditContrast([...themeContrastPairs(this), ...extra]);
     if (issues.length) this.emit('contrast-warning', { issues });
     return issues;
   }
@@ -1454,7 +1454,6 @@ export class WarPivotGrid extends WarElement {
     this.a11yCtl.scrollCellIntoView(row, col);
   }
 
-
   private lazyLoading = new Set<string>();
 
   /** @internal */
@@ -1469,10 +1468,13 @@ export class WarPivotGrid extends WarElement {
   private a11yCalcStart(): void {
     this.calcStartedAt = Date.now();
     this.emit('calculation-start', {});
-    if (this.a11y) this.a11yCtl.announcer.startWork(this.a11yCtl.t('stillWorking'));
+    if (this.a11y)
+      this.a11yCtl.announcer.startWork(this.a11yCtl.t('stillWorking'));
   }
   private a11yCalcEnd(): void {
-    this.emit('calculation-end', { durationMs: Date.now() - this.calcStartedAt });
+    this.emit('calculation-end', {
+      durationMs: Date.now() - this.calcStartedAt,
+    });
     if (!this.a11y) return;
     this.a11yCtl.announcer.endWork();
     const rows = this.a11yRows().length;
@@ -1483,7 +1485,12 @@ export class WarPivotGrid extends WarElement {
     this.emit('calculation-end', { error: String(error) });
     this.a11yCtl.announcer.endWork();
     if (this.a11y)
-      this.a11yCtl.announce(this.a11yCtl.t('calcError', { error: String((error as Error)?.message ?? error) }), 'assertive');
+      this.a11yCtl.announce(
+        this.a11yCtl.t('calcError', {
+          error: String((error as Error)?.message ?? error),
+        }),
+        'assertive',
+      );
   }
 
   /** Moves a field to a position inside its current area. */
@@ -1547,7 +1554,13 @@ export class WarPivotGrid extends WarElement {
       });
     this.emit('sort-changed', { axis, measure, direction });
     this.a11yCtl.announce(
-      this.a11yCtl.t(direction === 'asc' ? 'sortedAsc' : direction === 'desc' ? 'sortedDesc' : 'sortedNone') + `: ${measure}`,
+      this.a11yCtl.t(
+        direction === 'asc'
+          ? 'sortedAsc'
+          : direction === 'desc'
+            ? 'sortedDesc'
+            : 'sortedNone',
+      ) + `: ${measure}`,
     );
   }
 
@@ -2629,7 +2642,7 @@ export class WarPivotGrid extends WarElement {
     this.dialog = {
       id,
       draft: {},
-      opener: opener ?? this.shadowRoot?.activeElement ?? null,
+      opener: opener ?? this.activeInside(),
     };
     this.dialogFocus = true;
   }
@@ -8008,6 +8021,7 @@ export class WarPivotGrid extends WarElement {
           keep,
         );
       } else if (format === 'xlsx') {
+        const { buildXlsx } = await import('./pivot-export-binary.js');
         const built = buildXlsx(
           { ...table, formats: table.formats },
           {
@@ -8051,6 +8065,7 @@ export class WarPivotGrid extends WarElement {
         data = obj;
       } else {
         const p = this.pdfOptions ?? {};
+        const { buildPdf } = await import('./pivot-export-binary.js');
         const built = buildPdf(
           table,
           { ...p, title: table.title },
@@ -9006,7 +9021,10 @@ export class WarPivotGrid extends WarElement {
     if (!field || !measure) return;
     const path = c.kind === 'grand' ? [] : [...c.node.path];
     const current = this.sortAria(c, result) ?? 'none';
-    const next = nextSortState(this.a11y?.sortCycle ?? 'asc-desc-none', current);
+    const next = nextSortState(
+      this.a11y?.sortCycle ?? 'asc-desc-none',
+      current,
+    );
     if (next === 'none') this.setFieldSort(field, undefined);
     else
       this.setFieldSort(field, {
@@ -9018,7 +9036,11 @@ export class WarPivotGrid extends WarElement {
     this.emit('sort-changed', { axis: 'columns', measure, direction: next });
     this.a11yCtl.announce(
       this.a11yCtl.t(
-        next === 'ascending' ? 'sortedAsc' : next === 'descending' ? 'sortedDesc' : 'sortedNone',
+        next === 'ascending'
+          ? 'sortedAsc'
+          : next === 'descending'
+            ? 'sortedDesc'
+            : 'sortedNone',
       ) + `: ${result.values[c.vi]?.caption ?? measure}`,
     );
     this.a11yCtl.restoreFocusAfterRender(e.currentTarget as Element | null);
