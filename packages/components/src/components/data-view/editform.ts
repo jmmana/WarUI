@@ -81,7 +81,7 @@ export const isFormDirty = (host: FormHost): boolean => {
 
 const restoreFocus = (host: FormHost, key: Key): void =>
   host.shadowRoot
-    ?.querySelector<HTMLElement>(`[role="row"][data-key="${String(key)}"]`)
+    ?.querySelector<HTMLElement>(`[data-war-row][data-key="${String(key)}"]`)
     ?.focus();
 
 /** Opens the dialog or panel editor; a dirty draft triggers the guard. */

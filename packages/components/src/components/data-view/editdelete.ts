@@ -164,7 +164,7 @@ function perform(host: DeleteHost, state: Pending): void {
         next === undefined
           ? host.renderRoot.querySelector<HTMLElement>('[part="empty"]')
           : host.renderRoot.querySelector<HTMLElement>(
-              `[role="row"][data-key="${String(next)}"]`,
+              `[data-war-row][data-key="${String(next)}"]`,
             );
       target?.focus();
     });

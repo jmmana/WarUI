@@ -49,7 +49,7 @@ export const contextMenuOf = (host: object): Readonly<Menu> | undefined =>
 
 const rowOf = (host: MenuHost, key: Key): HTMLElement | null =>
   host.shadowRoot?.querySelector<HTMLElement>(
-    `[role="row"][data-key="${String(key)}"]`,
+    `[data-war-row][data-key="${String(key)}"]`,
   ) ?? null;
 
 /** Opens the menu for a key, applying the target policy. */

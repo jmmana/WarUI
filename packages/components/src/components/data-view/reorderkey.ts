@@ -81,7 +81,7 @@ const indexOf = (host: ReorderHost, key: Key): number =>
   rowsOf(host).findIndex((row) => row[host.keyField] === key);
 const rowEl = (host: ReorderHost, key: Key): HTMLElement | null =>
   host.shadowRoot?.querySelector<HTMLElement>(
-    `[role="row"][data-key="${String(key)}"]`,
+    `[data-war-row][data-key="${String(key)}"]`,
   ) ?? null;
 
 export const isGrabbed = (host: object, key: Key): boolean =>
@@ -150,7 +150,7 @@ function columns(host: ReorderHost): number {
   if (host.layout !== 'grid') return 1;
   const rows = [
     ...(host.shadowRoot?.querySelectorAll<HTMLElement>(
-      '[role="row"][data-key]',
+      '[data-war-row][data-key]',
     ) ?? []),
   ];
   const first = rows[0]?.getBoundingClientRect().top;
@@ -251,7 +251,7 @@ export function reorderKeydown(
   const origin = event.composedPath()[0] as HTMLElement | undefined;
   if (origin && /^(INPUT|TEXTAREA|SELECT)$/.test(origin.tagName)) return false;
   const row = (event.composedPath() as HTMLElement[]).find(
-    (el) => el instanceof HTMLElement && el.matches('[role="row"][data-key]'),
+    (el) => el instanceof HTMLElement && el.matches('[data-war-row][data-key]'),
   );
   const grab = grabs.get(host);
   const rawKey = row?.getAttribute('data-key');

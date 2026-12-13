@@ -263,6 +263,8 @@ export class WarDataView extends WarElement {
     selectionOptions: { attribute: false },
     editing: { attribute: false },
     reorderable: { type: Boolean },
+    a11yRole: { attribute: 'a11y-role' },
+    itemInteractive: { type: Boolean, attribute: 'item-interactive' },
     reorderOptions: { attribute: false },
     onSelectionChange: { attribute: false },
     scrollRestoration: { attribute: false },
@@ -520,6 +522,8 @@ export class WarDataView extends WarElement {
   declare selectionOptions?: WarDataViewSelectionOptions;
   declare editing?: WarDataViewEditing;
   declare reorderable?: boolean;
+  declare a11yRole?: 'auto' | 'list' | 'listbox' | 'grid';
+  declare itemInteractive?: boolean;
   declare reorderOptions?: WarDataViewReorderOptions;
   declare onSelectionChange?: (change: WarDataViewSelectionChange) => void;
   declare paging?: WarDataViewPagingOptions;
@@ -2490,7 +2494,7 @@ export class WarDataView extends WarElement {
     this.filterExpression = undefined;
     void this.updateComplete.then(() => {
       this.shadowRoot
-        ?.querySelector<HTMLElement>('[role="row"][data-key]')
+        ?.querySelector<HTMLElement>('[data-war-row][data-key]')
         ?.focus();
     });
   }
@@ -4352,7 +4356,7 @@ export class WarDataView extends WarElement {
         ([key]) => key === this.focusedKey,
       );
       this.renderRoot
-        .querySelectorAll<HTMLElement>('[role="row"][tabindex]')
+        .querySelectorAll<HTMLElement>('[data-war-row][tabindex]')
         [index]?.focus();
     }
   }
@@ -4363,7 +4367,7 @@ export class WarDataView extends WarElement {
     if (key === undefined || !this.preserveFocus) return;
     const index = this.visible().findIndex(([entry]) => entry === key);
     const row = this.renderRoot.querySelectorAll<HTMLElement>(
-      '[role="row"][tabindex]',
+      '[data-war-row][tabindex]',
     )[index];
     if (!row) return;
     row.focus({ preventScroll: true });
@@ -4921,7 +4925,7 @@ export class WarDataView extends WarElement {
     const bounds = this.getBoundingClientRect();
     const first = new Map<Element, DOMRect>();
     for (const row of this.renderRoot.querySelectorAll(
-      '.items > [role="row"]',
+      '.items > [data-war-row]',
     )) {
       if (first.size >= this.transitionMaxItems) break;
       const rect = row.getBoundingClientRect();
@@ -4987,6 +4991,7 @@ export class WarDataView extends WarElement {
     const rendered = this.renderedKeys.splice(0);
     if (rendered.length) this.onRowsRendered?.(rendered);
     this.runHooks(false);
+    if (this.a11yRole) F.syncRoles?.(this as never);
     if (this.selectionOptions) F.syncSelection?.(this as never);
     if (this.keyboardNavigation?.enabled) F.syncKeyboard?.(this as never);
     if (this.scrollRestoration?.enabled) F.syncScrollRestore?.(this as never);
@@ -5062,7 +5067,7 @@ export class WarDataView extends WarElement {
     const next = new Map<string, WarDataViewHookContext>();
     if (!all)
       for (const element of this.renderRoot.querySelectorAll<HTMLElement>(
-        '[role="row"][data-key]',
+        '[data-war-row][data-key]',
       )) {
         const name = element.dataset.key!;
         const entry = items.get(name);
@@ -5142,7 +5147,7 @@ export class WarDataView extends WarElement {
   /** Re-measures one rendered item and reports a size change. */
   measureItem(key: WarDataViewKey): number | undefined {
     const row = this.renderRoot.querySelector<HTMLElement>(
-      `[role="row"][data-key="${String(key)}"]`,
+      `[data-war-row][data-key="${String(key)}"]`,
     );
     if (!row) return undefined;
     const size = Math.round(
@@ -5351,6 +5356,9 @@ export class WarDataView extends WarElement {
   }
   validate(): Promise<{ field: string; message: string }[] | null> {
     return F.validateEdit?.(this) ?? Promise.resolve([]);
+  }
+  getResolvedRole(): 'list' | 'listbox' | 'grid' {
+    return F.resolveRole?.(this as never) ?? 'grid';
   }
   moveItem(key: WarDataViewKey, toIndex: number): boolean {
     return F.moveItem?.(this as never, key, toIndex) ?? false;
@@ -5762,7 +5770,7 @@ export class WarDataView extends WarElement {
         next === undefined
           ? this.renderRoot.querySelector<HTMLElement>('[part="empty"]')
           : this.renderRoot.querySelector<HTMLElement>(
-              `[role="row"][data-key="${String(next)}"]`,
+              `[data-war-row][data-key="${String(next)}"]`,
             );
       target?.focus();
     });
@@ -5786,6 +5794,7 @@ export class WarDataView extends WarElement {
       aria-posinset=${ifDefined(tree?.position ?? (this.virtual ? index + 1 : undefined))}
       class=${ifDefined(this.itemClasses(item, key, index))}
       style=${styleMap(this.itemStyles(item, key, index))}
+      data-war-row
       data-key=${String(key)}
       aria-keyshortcuts=${ifDefined(this.editing ? F.editShortcut?.(this as never) : undefined)}
       aria-label=${ifDefined(this.rowLabel(item))}
@@ -5842,7 +5851,7 @@ export class WarDataView extends WarElement {
             const focusGoal = (): void =>
               this.renderRoot
                 .querySelector<HTMLElement>(
-                  `[role="row"][data-key="${String(goal)}"]`,
+                  `[data-war-row][data-key="${String(goal)}"]`,
                 )
                 ?.focus();
             if (!this.virtualKeys.includes(goal)) {
@@ -5852,7 +5861,7 @@ export class WarDataView extends WarElement {
             return;
           }
           const rows = this.renderRoot.querySelectorAll<HTMLElement>(
-            '[role="row"][tabindex]',
+            '[data-war-row][tabindex]',
           );
           const target =
             event.key === 'Home'
@@ -5905,6 +5914,7 @@ export class WarDataView extends WarElement {
     return html`${this.toolbarTemplate('top')}${F.renderPager?.(this as never, 'top')}${F.renderSelectionBar?.(this as never)}${this.editing ? html`${F.renderEditorForm?.(this)}${F.renderDeleteDialog?.(this as never)}` : nothing}${this.layoutSwitcherTemplate()}${this.searchTemplate()}${this.presetsTemplate()}${this.facetPanel()}${F.renderGroupPanel?.(this as never)}${F.renderIndexBar?.(this as never)}${this.chipsTemplate()}${this.sortTemplate()}${this.slotWrapper('Header', this.slots?.header ?? this.headerTemplate)}
       <div
         role="grid"
+        data-war-container
         aria-label="Data view"
         aria-rowcount=${this.itemCount + (this.columns.length ? 1 : 0)}
         aria-colcount=${this.layout === 'table' && this.rowColumns.length ? this.shownColumns().length : this.columns.length || 1}

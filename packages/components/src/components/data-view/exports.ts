@@ -320,6 +320,7 @@ import './reorderrules.js';
 import './reorderxfer.js';
 import './reorderzones.js';
 import './filedrop.js';
+import './a11yroles.js';
 export type { WarDataViewEditCommit, WarDataViewEditing } from './edit.js';
 export type {
   WarDataViewFieldRules,

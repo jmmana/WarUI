@@ -132,7 +132,7 @@ export function syncLoadMore(host: PagingHost): void {
       const row =
         key !== undefined
           ? host.shadowRoot?.querySelector<HTMLElement>(
-              `[role="row"][data-key="${key}"]`,
+              `[data-war-row][data-key="${key}"]`,
             )
           : null;
       row?.focus?.();

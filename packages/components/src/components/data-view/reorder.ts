@@ -112,7 +112,7 @@ const indexOf = (host: ReorderHost, key: Key): number =>
 
 const rowEl = (host: ReorderHost, key: Key): HTMLElement | null =>
   host.shadowRoot?.querySelector<HTMLElement>(
-    `[role="row"][data-key="${String(key)}"]`,
+    `[data-war-row][data-key="${String(key)}"]`,
   ) ?? null;
 
 const keyOfRow = (host: ReorderHost, row: Element): Key | undefined => {
@@ -176,7 +176,7 @@ export function hitTest(
   source: ReorderHost = host,
 ): Target | undefined {
   const rows = host.shadowRoot?.elementsFromPoint?.(x, y) ?? [];
-  const row = rows.find((el) => el.matches('[role="row"][data-key]'));
+  const row = rows.find((el) => el.matches('[data-war-row][data-key]'));
   if (!row) return undefined;
   const key = keyOfRow(host, row);
   if (key === undefined) return undefined;
@@ -500,7 +500,8 @@ function install(host: ReorderHost): void {
     if (!host.reorderable || isSorted(host) || event.button > 0) return;
     const path = event.composedPath() as HTMLElement[];
     const row = path.find(
-      (el) => el instanceof HTMLElement && el.matches('[role="row"][data-key]'),
+      (el) =>
+        el instanceof HTMLElement && el.matches('[data-war-row][data-key]'),
     );
     if (!row) return;
     const mode = host.reorderOptions?.dragHandle ?? 'handle';

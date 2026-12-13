@@ -55,7 +55,7 @@ export const editSessionOf = (host: object): Readonly<Session> | undefined =>
 
 const rowOf = (host: EditHost, key: Key): HTMLElement | null =>
   host.shadowRoot?.querySelector<HTMLElement>(
-    `[role="row"][data-key="${String(key)}"]`,
+    `[data-war-row][data-key="${String(key)}"]`,
   ) ?? null;
 
 const fire = (

@@ -222,7 +222,7 @@ export function expandToItem(host: TreeHost, key: Key): void {
     () => {
       host.shadowRoot
         ?.querySelector<HTMLElement>(
-          `[role="row"][data-key="${CSS.escape(String(key))}"]`,
+          `[data-war-row][data-key="${CSS.escape(String(key))}"]`,
         )
         ?.scrollIntoView?.({ block: 'nearest' });
     },

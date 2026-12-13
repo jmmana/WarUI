@@ -328,7 +328,7 @@ export async function scrollToIndexAligned(
   if (options.focus)
     host.shadowRoot
       ?.querySelector<HTMLElement>(
-        `[role="row"][data-key="${String(host.visibleKeys()[target])}"]`,
+        `[data-war-row][data-key="${String(host.visibleKeys()[target])}"]`,
       )
       ?.focus();
   host.emit('scroll-to-complete', { index: target });

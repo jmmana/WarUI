@@ -154,7 +154,8 @@ export function renderZoneMenu(host: ReorderHost): void {
     ))
       return;
     const row = (event.composedPath() as HTMLElement[]).find(
-      (el) => el instanceof HTMLElement && el.matches('[role="row"][data-key]'),
+      (el) =>
+        el instanceof HTMLElement && el.matches('[data-war-row][data-key]'),
     );
     const raw = row?.getAttribute('data-key');
     const key = rowsOf(host).find((i) => String(i[host.keyField]) === raw)?.[
@@ -168,7 +169,8 @@ export function renderZoneMenu(host: ReorderHost): void {
     const zones = host.reorderOptions?.externalDropTargets;
     if (!zones?.length) return;
     const row = (event.composedPath() as HTMLElement[]).find(
-      (el) => el instanceof HTMLElement && el.matches('[role="row"][data-key]'),
+      (el) =>
+        el instanceof HTMLElement && el.matches('[data-war-row][data-key]'),
     );
     const raw = row?.getAttribute('data-key');
     const key = rowsOf(host).find((i) => String(i[host.keyField]) === raw)?.[
@@ -181,7 +183,8 @@ export function renderZoneMenu(host: ReorderHost): void {
   host.addEventListener('dragstart', (event) => {
     if (!host.reorderOptions?.nativeDrag || !event.dataTransfer) return;
     const row = (event.composedPath() as HTMLElement[]).find(
-      (el) => el instanceof HTMLElement && el.matches('[role="row"][data-key]'),
+      (el) =>
+        el instanceof HTMLElement && el.matches('[data-war-row][data-key]'),
     );
     const raw = row?.getAttribute('data-key');
     const key = rowsOf(host).find((i) => String(i[host.keyField]) === raw)?.[

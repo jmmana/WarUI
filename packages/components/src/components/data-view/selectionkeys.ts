@@ -58,7 +58,7 @@ const focusRow = (host: KeysHost, key: Key): void => {
   const root = host.shadowRoot;
   const find = (): HTMLElement | null =>
     root?.querySelector<HTMLElement>(
-      `[role="row"][data-key="${String(key)}"]`,
+      `[data-war-row][data-key="${String(key)}"]`,
     ) ?? null;
   const row = find();
   if (row) row.focus();

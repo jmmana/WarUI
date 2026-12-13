@@ -77,7 +77,7 @@ export const itemState = (
 
 const rowOf = (host: RemoteHost, key: Key): HTMLElement | null =>
   host.shadowRoot?.querySelector<HTMLElement>(
-    `[role="row"][data-key="${String(key)}"]`,
+    `[data-war-row][data-key="${String(key)}"]`,
   ) ?? null;
 
 interface MutationDetail {

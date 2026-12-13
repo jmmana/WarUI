@@ -222,7 +222,7 @@ export function transferKeydown(
   const origin = event.composedPath()[0] as HTMLElement | undefined;
   if (origin && /^(INPUT|TEXTAREA|SELECT)$/.test(origin.tagName)) return false;
   const row = (event.composedPath() as HTMLElement[]).find(
-    (el) => el instanceof HTMLElement && el.matches('[role="row"][data-key]'),
+    (el) => el instanceof HTMLElement && el.matches('[data-war-row][data-key]'),
   );
   const raw = row?.getAttribute('data-key');
   const key = rowsOf(host).find((i) => String(i[host.keyField]) === raw)?.[
