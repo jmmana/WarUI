@@ -27,6 +27,8 @@ export interface WarDataViewGroupInfo {
   leafCount?: number;
   childCount?: number;
   aggregates?: Record<string, unknown>;
+  /** Keys of every item under the group. */
+  keys?: (string | number)[];
 }
 
 export interface WarDataViewGroupsChange {
@@ -100,6 +102,10 @@ export interface WarDataViewGroupOptions {
   sectionOptions?: (
     group: WarDataViewGroupContext,
   ) => WarDataViewSectionOptions;
+  /** Tri-state selection checkbox on group headers. */
+  groupSelectable?: boolean;
+  /** Selection ignores items the filter hides. Default false. */
+  selectionRespectsFilter?: boolean;
   groupSummaryPosition?: 'header' | 'footer' | 'both';
   grandTotal?: boolean;
   groupCountFormat?: (count: number, group: WarDataViewGroupInfo) => string;
@@ -454,6 +460,7 @@ export function flattenGroups(
         leafCount: node.count,
         childCount: node.children.length,
         aggregates: node.aggregates,
+        keys: node.entries.map(([k]) => k),
         summaryText: (node as { aggregateText?: string }).aggregateText,
         countText: countText(node, options),
       } as WarDataViewGroupContext);
@@ -479,6 +486,7 @@ export function listGroups(tree: Node[]): WarDataViewGroupInfo[] {
         leafCount: n.count,
         childCount: n.children.length,
         aggregates: n.aggregates,
+        keys: n.entries.map(([k]) => k),
       });
       visit(n.children);
     }

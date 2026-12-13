@@ -425,6 +425,7 @@ export interface WarDataViewGroupContext {
   /** Pre-formatted header count, empty when hidden. */
   countText?: string;
   aggregates?: Record<string, unknown>;
+  keys?: (string | number)[];
   /** Formatted aggregate summary, empty without groupAggregates. */
   summaryText?: string;
   siblings?: number;

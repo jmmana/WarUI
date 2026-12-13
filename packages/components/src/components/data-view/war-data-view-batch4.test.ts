@@ -1149,3 +1149,67 @@ describe('WarDataView DATA-A05-F17 master-detail panels', () => {
     expect(panels(element).every((p) => p.hidden)).toBe(true);
   });
 });
+
+describe('WarDataView DATA-A05-F20 group selection', () => {
+  const data = [
+    { id: 1, a: 'x', b: 'p' },
+    { id: 2, a: 'x', b: 'q' },
+    { id: 3, a: 'y', b: 'p' },
+  ];
+  const box = (element: WarDataView, at = 0) =>
+    element.shadowRoot!.querySelectorAll<HTMLInputElement>(
+      '[part="group-checkbox"]',
+    )[at]!;
+  it('DATA-A05-F20 shows tri-state headers that select and clear descendants', async () => {
+    const element = view();
+    const changes = vi.fn();
+    element.addEventListener('war-selection-change', (e) =>
+      changes((e as CustomEvent).detail),
+    );
+    element.data = data;
+    element.groupBy = ['a', 'b'];
+    element.groupOptions = { groupSelectable: true };
+    await mount(element);
+    box(element, 0).click();
+    await element.updateComplete;
+    expect(element.selectedKeys).toEqual([1, 2]);
+    expect(changes).toHaveBeenLastCalledWith(
+      expect.objectContaining({ groupScopes: [['x']] }),
+    );
+    expect(box(element, 0).checked).toBe(true);
+    element.deselectGroup(['x', 'q']);
+    await element.updateComplete;
+    expect(box(element, 0).indeterminate).toBe(true);
+    expect(box(element, 0).getAttribute('aria-checked')).toBe('mixed');
+    expect(box(element, 1).checked).toBe(true);
+    element.collapseGroup(['x']);
+    await element.updateComplete;
+    expect(element.selectedKeys).toEqual([1]);
+    box(element, 0).click();
+    await element.updateComplete;
+    expect(element.selectedKeys).toEqual([1, 2]);
+    box(element, 0).click();
+    await element.updateComplete;
+    expect(element.selectedKeys).toEqual([]);
+  });
+  it('DATA-A05-F20 reports selections hidden by the filter', async () => {
+    const element = view();
+    element.data = data;
+    element.groupBy = 'a';
+    element.groupOptions = { groupSelectable: true };
+    await mount(element);
+    element.selectGroup(['x']);
+    element.filter = (item) => item.a === 'y';
+    await element.updateComplete;
+    expect(element.getSelection()).toMatchObject({
+      ids: [1, 2],
+      hiddenIds: [1, 2],
+    });
+    element.groupOptions = {
+      groupSelectable: true,
+      selectionRespectsFilter: true,
+    };
+    expect(element.getSelection()!.ids).toEqual([]);
+    expect(element.getSelection()!.hiddenIds).toEqual([1, 2]);
+  });
+});

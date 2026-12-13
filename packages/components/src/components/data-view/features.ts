@@ -52,6 +52,13 @@ import type {
   renderRowPrefix,
   setDetailOpen,
 } from './groupdetail.js';
+import type {
+  deselectGroup,
+  getSelection,
+  groupSelectionState,
+  renderGroupCheckbox,
+  selectGroup,
+} from './groupselect.js';
 import type { sanitizeDataViewHtml } from './sanitize.js';
 
 /**
@@ -104,6 +111,11 @@ export interface WarDataViewFeatureSet {
   renderRowPrefix?: typeof renderRowPrefix;
   setDetailOpen?: typeof setDetailOpen;
   isDetailOpen?: typeof isDetailOpen;
+  renderGroupCheckbox?: typeof renderGroupCheckbox;
+  selectGroup?: typeof selectGroup;
+  deselectGroup?: typeof deselectGroup;
+  getSelection?: typeof getSelection;
+  groupSelectionState?: typeof groupSelectionState;
   groupsSignature?: typeof groupsSignature;
 }
 

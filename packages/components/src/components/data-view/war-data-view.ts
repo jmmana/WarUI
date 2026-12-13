@@ -24,6 +24,7 @@ import type {
 } from './facets.js';
 import { dataViewFeatures as F, facetId } from './features.js';
 import type { WarDataViewStickyGroupHeadersOption } from './groupsticky.js';
+import type { WarDataViewGroupSelection } from './groupselect.js';
 import type { WarDataViewDetailOptions } from './groupdetail.js';
 import type { WarDataViewTreeData } from './grouptree.js';
 import type { WarDataViewGroupToggleDetail } from './groupexpand.js';
@@ -5103,6 +5104,18 @@ export class WarDataView extends WarElement {
   expandToItem(key: WarDataViewKey): void {
     F.expandToItem?.(this as never, key);
   }
+  visibleKeys(): WarDataViewKey[] {
+    return this.visible().map(([key]) => key);
+  }
+  selectGroup(keyPath: string[]): void {
+    F.selectGroup?.(this as never, keyPath);
+  }
+  deselectGroup(keyPath: string[]): void {
+    F.deselectGroup?.(this as never, keyPath);
+  }
+  getSelection(): WarDataViewGroupSelection | undefined {
+    return F.getSelection?.(this as never);
+  }
   clearPersistedExpansion(): void {
     F.clearPersistedExpansion?.(this as never);
   }
@@ -5153,7 +5166,7 @@ export class WarDataView extends WarElement {
           data-sticky=${String(sticky.on)}
           style=${styleMap(sticky.on ? { 'inset-block-start': sticky.top } : {})}
         >
-          ${
+          ${F.renderGroupCheckbox?.(this as never, group as never)}${
             template
               ? html`<div
                   role="button"

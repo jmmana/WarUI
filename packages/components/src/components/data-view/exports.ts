@@ -203,3 +203,8 @@ export type {
   WarDataViewDetailOptions,
   WarDataViewDetailToggle,
 } from './groupdetail.js';
+import './groupselect.js';
+export type {
+  WarDataViewGroupSelection,
+  WarDataViewTriState,
+} from './groupselect.js';
