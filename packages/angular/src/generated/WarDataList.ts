@@ -8,18 +8,25 @@ import {
   viewChild,
 } from '@angular/core';
 import type {
+  WarDataList,
+  WarDataListA11yReport,
   WarDataListAccessor,
   WarDataListActivationMode,
+  WarDataListAriaRole,
   WarDataListBeforeSelectionChange,
   WarDataListCacheOptions,
   WarDataListCancelPolicy,
+  WarDataListCatalog,
+  WarDataListChangeSet,
   WarDataListClientFilter,
   WarDataListClientSort,
+  WarDataListConflict,
   WarDataListContextMenuSelects,
   WarDataListDensity,
   WarDataListDiffStrategy,
   WarDataListDividerTemplate,
   WarDataListDividers,
+  WarDataListEditContext,
   WarDataListEmptyTemplate,
   WarDataListErrorPlacement,
   WarDataListErrorTemplate,
@@ -37,8 +44,12 @@ import type {
   WarDataListLoadMode,
   WarDataListMasonryOptions,
   WarDataListMediaLoading,
+  WarDataListMigration,
   WarDataListMode,
   WarDataListPagingMode,
+  WarDataListPartName,
+  WarDataListPerfBudget,
+  WarDataListPerfMode,
   WarDataListPreserveState,
   WarDataListProvider,
   WarDataListPruneMissing,
@@ -49,15 +60,20 @@ import type {
   WarDataListSelectionBehavior,
   WarDataListSelectionMode,
   WarDataListSizeMode,
+  WarDataListSizeName,
   WarDataListSkeletonShape,
   WarDataListSkeletonTemplate,
   WarDataListSource,
   WarDataListState,
+  WarDataListStateSlice,
   WarDataListStateStorage,
+  WarDataListSyncChange,
   WarDataListTemplateDefinition,
   WarDataListTemplateResult,
+  WarDataListThemeName,
   WarDataListTrackingMode,
   WarDataListTransitions,
+  WarDataListValidators,
 } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
@@ -143,6 +159,144 @@ type NativeElement = HTMLElement & {
         historyMode?: 'push' | 'replace';
       }
     | undefined;
+  theme?: WarDataListThemeName;
+  size?: WarDataListSizeName;
+  tokens?: Record<string, string> | undefined;
+  partClasses?: Partial<Record<WarDataListPartName, string>> | undefined;
+  unstyled?: boolean;
+  icons?:
+    | Partial<
+        Record<'expand' | 'collapse' | 'drag' | 'sortAsc' | 'sortDesc', string>
+      >
+    | undefined;
+  stateKey?: string | undefined;
+  stateSlices?: WarDataListStateSlice[] | undefined;
+  stateVersion?: number;
+  stateMigrations?: Record<number, WarDataListMigration> | undefined;
+  stateAdapter?:
+    | {
+        getItem(key: string): string | null;
+        setItem(key: string, value: string): void;
+      }
+    | undefined;
+  stateDebounceMs?: number;
+  stateHistory?: boolean;
+  crossTabSync?: boolean;
+  exportFields?: string[] | undefined;
+  printMode?: boolean;
+  performanceMode?: 'auto' | WarDataListPerfMode;
+  perfBudget?: WarDataListPerfBudget | undefined;
+  perfOverlay?: boolean;
+  profile?: boolean;
+  ariaRole?: WarDataListAriaRole;
+  unknownTotal?: boolean;
+  activeKey?: WarDataListKey | undefined;
+  focusModel?: 'roving' | 'activedescendant';
+  orientation?: 'vertical' | 'horizontal';
+  pageStep?: 'viewport' | number;
+  typeAhead?: boolean;
+  typeAheadTimeout?: number;
+  typeAheadTextField?: string | undefined;
+  typeAheadMatcher?: (text: string, query: string) => boolean | undefined;
+  selectionFollowsFocus?: boolean;
+  announceFilterResults?: boolean;
+  announcementDebounce?: number;
+  disableAnnouncements?: boolean;
+  focusFallback?: 'previous' | 'next' | 'first' | 'container';
+  motion?: 'system' | 'reduce' | 'full';
+  keymap?: Record<string, string> | undefined;
+  disableCharacterKeyShortcuts?: boolean;
+  a11yCheck?: 'off' | 'warn' | 'report';
+  scrollPaddingTop?: number;
+  scrollPaddingBottom?: number;
+  stickyOffsetsAuto?: boolean;
+  locale?: string | undefined;
+  fallbackLocale?: string | undefined;
+  messages?: WarDataListCatalog | undefined;
+  deriveDirFromLocale?: boolean;
+  resortOnLocaleChange?: boolean;
+  numberingSystem?: string | undefined;
+  timeZone?: string | undefined;
+  calendar?: string | undefined;
+  hourCycle?: 'h11' | 'h12' | 'h23' | 'h24' | undefined;
+  messageLoader?: (locale: string) => Promise<WarDataListCatalog> | undefined;
+  missingMessageHandler?: (key: string, locale: string) => void | undefined;
+  pseudoLocale?:
+    boolean | { expansion?: number; forceRtl?: boolean } | undefined;
+  bidiIsolation?: boolean;
+  editable?: boolean;
+  editTrigger?: 'dblclick' | 'click' | 'f2' | 'enter' | 'manual';
+  editField?: string | undefined;
+  editTemplate?: (
+    draft: WarDataListItem,
+    context: WarDataListEditContext,
+  ) => WarDataListTemplateResult | string | undefined;
+  editMode?: 'inline' | 'form';
+  validators?: WarDataListValidators | undefined;
+  validateOn?: 'input' | 'blur' | 'commit';
+  asyncDebounceMs?: number;
+  newItemFactory?: () => Record<string, unknown> | undefined;
+  addPosition?: 'start' | 'end';
+  removeOnCancelIfNew?: boolean;
+  deleteConfirmation?:
+    | boolean
+    | ((keys: WarDataListKey[]) => boolean | Promise<boolean>)
+    | undefined;
+  undoToastMs?: number;
+  deleteKey?: string;
+  historyLimit?: number;
+  reorderable?: boolean;
+  dragHandle?: boolean;
+  canDragItem?: (item: unknown, index: number) => boolean | undefined;
+  keyboardMove?: boolean;
+  insertShortcuts?: boolean;
+  announcements?: (move: {
+    key: WarDataListKey;
+    from: number;
+    to: number;
+    total: number;
+  }) => string | undefined;
+  dropIndicator?: boolean;
+  dropIndicatorTemplate?: (context: {
+    index: number;
+    allowed: boolean;
+  }) => WarDataListTemplateResult | string | undefined;
+  autoScroll?: boolean;
+  autoScrollEdgePx?: number;
+  autoScrollMaxSpeed?: number;
+  multiDrag?: boolean;
+  dragGroup?: string | undefined;
+  dropEffect?: 'move' | 'copy';
+  transformOnTransfer?: (item: WarDataListItem) => WarDataListItem | undefined;
+  canDrop?: (context: {
+    items: unknown[];
+    target: number;
+    sourceGroup?: string;
+  }) => boolean | string | undefined;
+  maxItems?: number | undefined;
+  rejectionMessage?: string | undefined;
+  transferPair?: WarDataList | undefined;
+  commitMode?: 'immediate' | 'batch';
+  syncHandler?: (change: WarDataListSyncChange) => unknown | undefined;
+  batchSyncHandler?: (
+    changes: WarDataListChangeSet<WarDataListItem>,
+  ) => unknown | undefined;
+  optimistic?: boolean;
+  dirtyIndicator?: boolean;
+  versionField?: string | undefined;
+  conflictResolver?: (
+    conflict: WarDataListConflict<WarDataListItem>,
+  ) => WarDataListItem | undefined;
+  conflictTemplate?: (
+    conflict: WarDataListConflict<WarDataListItem>,
+    resolve: (resolution: 'keep-local' | 'keep-server' | 'merge') => void,
+  ) => WarDataListTemplateResult | string | undefined;
+  acceptExternal?: boolean;
+  externalDropParser?: (data: {
+    types: readonly string[];
+    getData(type: string): string;
+  }) => WarDataListItem[] | null | undefined | undefined;
+  dragExportFormats?: ('json' | 'text' | 'csv')[] | undefined;
   groupBy?: WarDataListGroupSpec | WarDataListGroupSpec[] | null | undefined;
   groupHeaderLabel?: (
     key: unknown,
@@ -195,7 +349,6 @@ type NativeElement = HTMLElement & {
   defaultSelectedKeys?: WarDataListKey[] | undefined;
   selectionControlled?: boolean;
   allowDeselect?: boolean;
-  selectionFollowsFocus?: boolean;
   additiveModifier?: 'auto' | 'ctrl' | 'meta';
   selectionBehavior?: WarDataListSelectionBehavior;
   autoToggleOnTouch?: boolean;
@@ -393,6 +546,7 @@ type NativeElement = HTMLElement & {
   viewportStart?: number;
   viewportCount?: number;
   items?: WarDataListItem[];
+  lastReport?: WarDataListA11yReport | undefined;
   touchSelection?: boolean;
   searchPending?: boolean;
   facetCountsState?: Record<string, { value: unknown; count: number }[]>;
@@ -503,6 +657,182 @@ export class WarDataList {
       }
     | undefined
   >();
+  readonly theme = input<WarDataListThemeName>();
+  readonly size = input<WarDataListSizeName>();
+  readonly tokens = input<Record<string, string> | undefined>();
+  readonly partClasses = input<
+    Partial<Record<WarDataListPartName, string>> | undefined
+  >();
+  readonly unstyled = input<boolean>();
+  readonly icons = input<
+    | Partial<
+        Record<'expand' | 'collapse' | 'drag' | 'sortAsc' | 'sortDesc', string>
+      >
+    | undefined
+  >();
+  readonly stateKey = input<string | undefined>();
+  readonly stateSlices = input<WarDataListStateSlice[] | undefined>();
+  readonly stateVersion = input<number>();
+  readonly stateMigrations = input<
+    Record<number, WarDataListMigration> | undefined
+  >();
+  readonly stateAdapter = input<
+    | {
+        getItem(key: string): string | null;
+        setItem(key: string, value: string): void;
+      }
+    | undefined
+  >();
+  readonly stateDebounceMs = input<number>();
+  readonly stateHistory = input<boolean>();
+  readonly crossTabSync = input<boolean>();
+  readonly exportFields = input<string[] | undefined>();
+  readonly printMode = input<boolean>();
+  readonly performanceMode = input<'auto' | WarDataListPerfMode>();
+  readonly perfBudget = input<WarDataListPerfBudget | undefined>();
+  readonly perfOverlay = input<boolean>();
+  readonly profile = input<boolean>();
+  readonly ariaRole = input<WarDataListAriaRole>();
+  readonly unknownTotal = input<boolean>();
+  readonly activeKey = input<WarDataListKey | undefined>();
+  readonly focusModel = input<'roving' | 'activedescendant'>();
+  readonly orientation = input<'vertical' | 'horizontal'>();
+  readonly pageStep = input<'viewport' | number>();
+  readonly typeAhead = input<boolean>();
+  readonly typeAheadTimeout = input<number>();
+  readonly typeAheadTextField = input<string | undefined>();
+  readonly typeAheadMatcher =
+    input<(text: string, query: string) => boolean | undefined>();
+  readonly selectionFollowsFocus = input<boolean>();
+  readonly announceFilterResults = input<boolean>();
+  readonly announcementDebounce = input<number>();
+  readonly disableAnnouncements = input<boolean>();
+  readonly focusFallback = input<'previous' | 'next' | 'first' | 'container'>();
+  readonly motion = input<'system' | 'reduce' | 'full'>();
+  readonly keymap = input<Record<string, string> | undefined>();
+  readonly disableCharacterKeyShortcuts = input<boolean>();
+  readonly a11yCheck = input<'off' | 'warn' | 'report'>();
+  readonly scrollPaddingTop = input<number>();
+  readonly scrollPaddingBottom = input<number>();
+  readonly stickyOffsetsAuto = input<boolean>();
+  readonly locale = input<string | undefined>();
+  readonly fallbackLocale = input<string | undefined>();
+  readonly messages = input<WarDataListCatalog | undefined>();
+  readonly deriveDirFromLocale = input<boolean>();
+  readonly resortOnLocaleChange = input<boolean>();
+  readonly numberingSystem = input<string | undefined>();
+  readonly timeZone = input<string | undefined>();
+  readonly calendar = input<string | undefined>();
+  readonly hourCycle = input<'h11' | 'h12' | 'h23' | 'h24' | undefined>();
+  readonly messageLoader =
+    input<(locale: string) => Promise<WarDataListCatalog> | undefined>();
+  readonly missingMessageHandler =
+    input<(key: string, locale: string) => void | undefined>();
+  readonly pseudoLocale = input<
+    boolean | { expansion?: number; forceRtl?: boolean } | undefined
+  >();
+  readonly bidiIsolation = input<boolean>();
+  readonly editable = input<boolean>();
+  readonly editTrigger = input<
+    'dblclick' | 'click' | 'f2' | 'enter' | 'manual'
+  >();
+  readonly editField = input<string | undefined>();
+  readonly editTemplate =
+    input<
+      (
+        draft: WarDataListItem,
+        context: WarDataListEditContext,
+      ) => WarDataListTemplateResult | string | undefined
+    >();
+  readonly editMode = input<'inline' | 'form'>();
+  readonly validators = input<WarDataListValidators | undefined>();
+  readonly validateOn = input<'input' | 'blur' | 'commit'>();
+  readonly asyncDebounceMs = input<number>();
+  readonly newItemFactory = input<() => Record<string, unknown> | undefined>();
+  readonly addPosition = input<'start' | 'end'>();
+  readonly removeOnCancelIfNew = input<boolean>();
+  readonly deleteConfirmation = input<
+    | boolean
+    | ((keys: WarDataListKey[]) => boolean | Promise<boolean>)
+    | undefined
+  >();
+  readonly undoToastMs = input<number>();
+  readonly deleteKey = input<string>();
+  readonly historyLimit = input<number>();
+  readonly reorderable = input<boolean>();
+  readonly dragHandle = input<boolean>();
+  readonly canDragItem =
+    input<(item: unknown, index: number) => boolean | undefined>();
+  readonly keyboardMove = input<boolean>();
+  readonly insertShortcuts = input<boolean>();
+  readonly announcements =
+    input<
+      (move: {
+        key: WarDataListKey;
+        from: number;
+        to: number;
+        total: number;
+      }) => string | undefined
+    >();
+  readonly dropIndicator = input<boolean>();
+  readonly dropIndicatorTemplate =
+    input<
+      (context: {
+        index: number;
+        allowed: boolean;
+      }) => WarDataListTemplateResult | string | undefined
+    >();
+  readonly autoScroll = input<boolean>();
+  readonly autoScrollEdgePx = input<number>();
+  readonly autoScrollMaxSpeed = input<number>();
+  readonly multiDrag = input<boolean>();
+  readonly dragGroup = input<string | undefined>();
+  readonly dropEffect = input<'move' | 'copy'>();
+  readonly transformOnTransfer =
+    input<(item: WarDataListItem) => WarDataListItem | undefined>();
+  readonly canDrop =
+    input<
+      (context: {
+        items: unknown[];
+        target: number;
+        sourceGroup?: string;
+      }) => boolean | string | undefined
+    >();
+  readonly maxItems = input<number | undefined>();
+  readonly rejectionMessage = input<string | undefined>();
+  readonly transferPair = input<WarDataList | undefined>();
+  readonly commitMode = input<'immediate' | 'batch'>();
+  readonly syncHandler =
+    input<(change: WarDataListSyncChange) => unknown | undefined>();
+  readonly batchSyncHandler =
+    input<
+      (changes: WarDataListChangeSet<WarDataListItem>) => unknown | undefined
+    >();
+  readonly optimistic = input<boolean>();
+  readonly dirtyIndicator = input<boolean>();
+  readonly versionField = input<string | undefined>();
+  readonly conflictResolver =
+    input<
+      (
+        conflict: WarDataListConflict<WarDataListItem>,
+      ) => WarDataListItem | undefined
+    >();
+  readonly conflictTemplate =
+    input<
+      (
+        conflict: WarDataListConflict<WarDataListItem>,
+        resolve: (resolution: 'keep-local' | 'keep-server' | 'merge') => void,
+      ) => WarDataListTemplateResult | string | undefined
+    >();
+  readonly acceptExternal = input<boolean>();
+  readonly externalDropParser =
+    input<
+      (data: {
+        types: readonly string[];
+        getData(type: string): string;
+      }) => WarDataListItem[] | null | undefined | undefined
+    >();
+  readonly dragExportFormats = input<('json' | 'text' | 'csv')[] | undefined>();
   readonly groupBy = input<
     WarDataListGroupSpec | WarDataListGroupSpec[] | null | undefined
   >();
@@ -574,7 +904,6 @@ export class WarDataList {
   readonly defaultSelectedKeys = input<WarDataListKey[] | undefined>();
   readonly selectionControlled = input<boolean>();
   readonly allowDeselect = input<boolean>();
-  readonly selectionFollowsFocus = input<boolean>();
   readonly additiveModifier = input<'auto' | 'ctrl' | 'meta'>();
   readonly selectionBehavior = input<WarDataListSelectionBehavior>();
   readonly autoToggleOnTouch = input<boolean>();
@@ -811,6 +1140,7 @@ export class WarDataList {
   readonly viewportStart = input<number>();
   readonly viewportCount = input<number>();
   readonly items = input<WarDataListItem[]>();
+  readonly lastReport = input<WarDataListA11yReport | undefined>();
   readonly touchSelection = input<boolean>();
   readonly searchPending = input<boolean>();
   readonly facetCountsState =
@@ -946,6 +1276,238 @@ export class WarDataList {
       if (persistScroll !== undefined) control.persistScroll = persistScroll;
       const pagingUrlSync = this.pagingUrlSync();
       if (pagingUrlSync !== undefined) control.pagingUrlSync = pagingUrlSync;
+      const theme = this.theme();
+      if (theme !== undefined) control.theme = theme;
+      const size = this.size();
+      if (size !== undefined) control.size = size;
+      const tokens = this.tokens();
+      if (tokens !== undefined) control.tokens = tokens;
+      const partClasses = this.partClasses();
+      if (partClasses !== undefined) control.partClasses = partClasses;
+      const unstyled = this.unstyled();
+      if (unstyled !== undefined) control.unstyled = unstyled;
+      const icons = this.icons();
+      if (icons !== undefined) control.icons = icons;
+      const stateKey = this.stateKey();
+      if (stateKey !== undefined) control.stateKey = stateKey;
+      const stateSlices = this.stateSlices();
+      if (stateSlices !== undefined) control.stateSlices = stateSlices;
+      const stateVersion = this.stateVersion();
+      if (stateVersion !== undefined) control.stateVersion = stateVersion;
+      const stateMigrations = this.stateMigrations();
+      if (stateMigrations !== undefined)
+        control.stateMigrations = stateMigrations;
+      const stateAdapter = this.stateAdapter();
+      if (stateAdapter !== undefined) control.stateAdapter = stateAdapter;
+      const stateDebounceMs = this.stateDebounceMs();
+      if (stateDebounceMs !== undefined)
+        control.stateDebounceMs = stateDebounceMs;
+      const stateHistory = this.stateHistory();
+      if (stateHistory !== undefined) control.stateHistory = stateHistory;
+      const crossTabSync = this.crossTabSync();
+      if (crossTabSync !== undefined) control.crossTabSync = crossTabSync;
+      const exportFields = this.exportFields();
+      if (exportFields !== undefined) control.exportFields = exportFields;
+      const printMode = this.printMode();
+      if (printMode !== undefined) control.printMode = printMode;
+      const performanceMode = this.performanceMode();
+      if (performanceMode !== undefined)
+        control.performanceMode = performanceMode;
+      const perfBudget = this.perfBudget();
+      if (perfBudget !== undefined) control.perfBudget = perfBudget;
+      const perfOverlay = this.perfOverlay();
+      if (perfOverlay !== undefined) control.perfOverlay = perfOverlay;
+      const profile = this.profile();
+      if (profile !== undefined) control.profile = profile;
+      const ariaRole = this.ariaRole();
+      if (ariaRole !== undefined) control.ariaRole = ariaRole;
+      const unknownTotal = this.unknownTotal();
+      if (unknownTotal !== undefined) control.unknownTotal = unknownTotal;
+      const activeKey = this.activeKey();
+      if (activeKey !== undefined) control.activeKey = activeKey;
+      const focusModel = this.focusModel();
+      if (focusModel !== undefined) control.focusModel = focusModel;
+      const orientation = this.orientation();
+      if (orientation !== undefined) control.orientation = orientation;
+      const pageStep = this.pageStep();
+      if (pageStep !== undefined) control.pageStep = pageStep;
+      const typeAhead = this.typeAhead();
+      if (typeAhead !== undefined) control.typeAhead = typeAhead;
+      const typeAheadTimeout = this.typeAheadTimeout();
+      if (typeAheadTimeout !== undefined)
+        control.typeAheadTimeout = typeAheadTimeout;
+      const typeAheadTextField = this.typeAheadTextField();
+      if (typeAheadTextField !== undefined)
+        control.typeAheadTextField = typeAheadTextField;
+      const typeAheadMatcher = this.typeAheadMatcher();
+      if (typeAheadMatcher !== undefined)
+        control.typeAheadMatcher = typeAheadMatcher;
+      const selectionFollowsFocus = this.selectionFollowsFocus();
+      if (selectionFollowsFocus !== undefined)
+        control.selectionFollowsFocus = selectionFollowsFocus;
+      const announceFilterResults = this.announceFilterResults();
+      if (announceFilterResults !== undefined)
+        control.announceFilterResults = announceFilterResults;
+      const announcementDebounce = this.announcementDebounce();
+      if (announcementDebounce !== undefined)
+        control.announcementDebounce = announcementDebounce;
+      const disableAnnouncements = this.disableAnnouncements();
+      if (disableAnnouncements !== undefined)
+        control.disableAnnouncements = disableAnnouncements;
+      const focusFallback = this.focusFallback();
+      if (focusFallback !== undefined) control.focusFallback = focusFallback;
+      const motion = this.motion();
+      if (motion !== undefined) control.motion = motion;
+      const keymap = this.keymap();
+      if (keymap !== undefined) control.keymap = keymap;
+      const disableCharacterKeyShortcuts = this.disableCharacterKeyShortcuts();
+      if (disableCharacterKeyShortcuts !== undefined)
+        control.disableCharacterKeyShortcuts = disableCharacterKeyShortcuts;
+      const a11yCheck = this.a11yCheck();
+      if (a11yCheck !== undefined) control.a11yCheck = a11yCheck;
+      const scrollPaddingTop = this.scrollPaddingTop();
+      if (scrollPaddingTop !== undefined)
+        control.scrollPaddingTop = scrollPaddingTop;
+      const scrollPaddingBottom = this.scrollPaddingBottom();
+      if (scrollPaddingBottom !== undefined)
+        control.scrollPaddingBottom = scrollPaddingBottom;
+      const stickyOffsetsAuto = this.stickyOffsetsAuto();
+      if (stickyOffsetsAuto !== undefined)
+        control.stickyOffsetsAuto = stickyOffsetsAuto;
+      const locale = this.locale();
+      if (locale !== undefined) control.locale = locale;
+      const fallbackLocale = this.fallbackLocale();
+      if (fallbackLocale !== undefined) control.fallbackLocale = fallbackLocale;
+      const messages = this.messages();
+      if (messages !== undefined) control.messages = messages;
+      const deriveDirFromLocale = this.deriveDirFromLocale();
+      if (deriveDirFromLocale !== undefined)
+        control.deriveDirFromLocale = deriveDirFromLocale;
+      const resortOnLocaleChange = this.resortOnLocaleChange();
+      if (resortOnLocaleChange !== undefined)
+        control.resortOnLocaleChange = resortOnLocaleChange;
+      const numberingSystem = this.numberingSystem();
+      if (numberingSystem !== undefined)
+        control.numberingSystem = numberingSystem;
+      const timeZone = this.timeZone();
+      if (timeZone !== undefined) control.timeZone = timeZone;
+      const calendar = this.calendar();
+      if (calendar !== undefined) control.calendar = calendar;
+      const hourCycle = this.hourCycle();
+      if (hourCycle !== undefined) control.hourCycle = hourCycle;
+      const messageLoader = this.messageLoader();
+      if (messageLoader !== undefined) control.messageLoader = messageLoader;
+      const missingMessageHandler = this.missingMessageHandler();
+      if (missingMessageHandler !== undefined)
+        control.missingMessageHandler = missingMessageHandler;
+      const pseudoLocale = this.pseudoLocale();
+      if (pseudoLocale !== undefined) control.pseudoLocale = pseudoLocale;
+      const bidiIsolation = this.bidiIsolation();
+      if (bidiIsolation !== undefined) control.bidiIsolation = bidiIsolation;
+      const editable = this.editable();
+      if (editable !== undefined) control.editable = editable;
+      const editTrigger = this.editTrigger();
+      if (editTrigger !== undefined) control.editTrigger = editTrigger;
+      const editField = this.editField();
+      if (editField !== undefined) control.editField = editField;
+      const editTemplate = this.editTemplate();
+      if (editTemplate !== undefined) control.editTemplate = editTemplate;
+      const editMode = this.editMode();
+      if (editMode !== undefined) control.editMode = editMode;
+      const validators = this.validators();
+      if (validators !== undefined) control.validators = validators;
+      const validateOn = this.validateOn();
+      if (validateOn !== undefined) control.validateOn = validateOn;
+      const asyncDebounceMs = this.asyncDebounceMs();
+      if (asyncDebounceMs !== undefined)
+        control.asyncDebounceMs = asyncDebounceMs;
+      const newItemFactory = this.newItemFactory();
+      if (newItemFactory !== undefined) control.newItemFactory = newItemFactory;
+      const addPosition = this.addPosition();
+      if (addPosition !== undefined) control.addPosition = addPosition;
+      const removeOnCancelIfNew = this.removeOnCancelIfNew();
+      if (removeOnCancelIfNew !== undefined)
+        control.removeOnCancelIfNew = removeOnCancelIfNew;
+      const deleteConfirmation = this.deleteConfirmation();
+      if (deleteConfirmation !== undefined)
+        control.deleteConfirmation = deleteConfirmation;
+      const undoToastMs = this.undoToastMs();
+      if (undoToastMs !== undefined) control.undoToastMs = undoToastMs;
+      const deleteKey = this.deleteKey();
+      if (deleteKey !== undefined) control.deleteKey = deleteKey;
+      const historyLimit = this.historyLimit();
+      if (historyLimit !== undefined) control.historyLimit = historyLimit;
+      const reorderable = this.reorderable();
+      if (reorderable !== undefined) control.reorderable = reorderable;
+      const dragHandle = this.dragHandle();
+      if (dragHandle !== undefined) control.dragHandle = dragHandle;
+      const canDragItem = this.canDragItem();
+      if (canDragItem !== undefined) control.canDragItem = canDragItem;
+      const keyboardMove = this.keyboardMove();
+      if (keyboardMove !== undefined) control.keyboardMove = keyboardMove;
+      const insertShortcuts = this.insertShortcuts();
+      if (insertShortcuts !== undefined)
+        control.insertShortcuts = insertShortcuts;
+      const announcements = this.announcements();
+      if (announcements !== undefined) control.announcements = announcements;
+      const dropIndicator = this.dropIndicator();
+      if (dropIndicator !== undefined) control.dropIndicator = dropIndicator;
+      const dropIndicatorTemplate = this.dropIndicatorTemplate();
+      if (dropIndicatorTemplate !== undefined)
+        control.dropIndicatorTemplate = dropIndicatorTemplate;
+      const autoScroll = this.autoScroll();
+      if (autoScroll !== undefined) control.autoScroll = autoScroll;
+      const autoScrollEdgePx = this.autoScrollEdgePx();
+      if (autoScrollEdgePx !== undefined)
+        control.autoScrollEdgePx = autoScrollEdgePx;
+      const autoScrollMaxSpeed = this.autoScrollMaxSpeed();
+      if (autoScrollMaxSpeed !== undefined)
+        control.autoScrollMaxSpeed = autoScrollMaxSpeed;
+      const multiDrag = this.multiDrag();
+      if (multiDrag !== undefined) control.multiDrag = multiDrag;
+      const dragGroup = this.dragGroup();
+      if (dragGroup !== undefined) control.dragGroup = dragGroup;
+      const dropEffect = this.dropEffect();
+      if (dropEffect !== undefined) control.dropEffect = dropEffect;
+      const transformOnTransfer = this.transformOnTransfer();
+      if (transformOnTransfer !== undefined)
+        control.transformOnTransfer = transformOnTransfer;
+      const canDrop = this.canDrop();
+      if (canDrop !== undefined) control.canDrop = canDrop;
+      const maxItems = this.maxItems();
+      if (maxItems !== undefined) control.maxItems = maxItems;
+      const rejectionMessage = this.rejectionMessage();
+      if (rejectionMessage !== undefined)
+        control.rejectionMessage = rejectionMessage;
+      const transferPair = this.transferPair();
+      if (transferPair !== undefined) control.transferPair = transferPair;
+      const commitMode = this.commitMode();
+      if (commitMode !== undefined) control.commitMode = commitMode;
+      const syncHandler = this.syncHandler();
+      if (syncHandler !== undefined) control.syncHandler = syncHandler;
+      const batchSyncHandler = this.batchSyncHandler();
+      if (batchSyncHandler !== undefined)
+        control.batchSyncHandler = batchSyncHandler;
+      const optimistic = this.optimistic();
+      if (optimistic !== undefined) control.optimistic = optimistic;
+      const dirtyIndicator = this.dirtyIndicator();
+      if (dirtyIndicator !== undefined) control.dirtyIndicator = dirtyIndicator;
+      const versionField = this.versionField();
+      if (versionField !== undefined) control.versionField = versionField;
+      const conflictResolver = this.conflictResolver();
+      if (conflictResolver !== undefined)
+        control.conflictResolver = conflictResolver;
+      const conflictTemplate = this.conflictTemplate();
+      if (conflictTemplate !== undefined)
+        control.conflictTemplate = conflictTemplate;
+      const acceptExternal = this.acceptExternal();
+      if (acceptExternal !== undefined) control.acceptExternal = acceptExternal;
+      const externalDropParser = this.externalDropParser();
+      if (externalDropParser !== undefined)
+        control.externalDropParser = externalDropParser;
+      const dragExportFormats = this.dragExportFormats();
+      if (dragExportFormats !== undefined)
+        control.dragExportFormats = dragExportFormats;
       const groupBy = this.groupBy();
       if (groupBy !== undefined) control.groupBy = groupBy;
       const groupHeaderLabel = this.groupHeaderLabel();
@@ -1022,9 +1584,6 @@ export class WarDataList {
         control.selectionControlled = selectionControlled;
       const allowDeselect = this.allowDeselect();
       if (allowDeselect !== undefined) control.allowDeselect = allowDeselect;
-      const selectionFollowsFocus = this.selectionFollowsFocus();
-      if (selectionFollowsFocus !== undefined)
-        control.selectionFollowsFocus = selectionFollowsFocus;
       const additiveModifier = this.additiveModifier();
       if (additiveModifier !== undefined)
         control.additiveModifier = additiveModifier;
@@ -1378,6 +1937,8 @@ export class WarDataList {
       if (viewportCount !== undefined) control.viewportCount = viewportCount;
       const items = this.items();
       if (items !== undefined) control.items = items;
+      const lastReport = this.lastReport();
+      if (lastReport !== undefined) control.lastReport = lastReport;
       const touchSelection = this.touchSelection();
       if (touchSelection !== undefined) control.touchSelection = touchSelection;
       const searchPending = this.searchPending();

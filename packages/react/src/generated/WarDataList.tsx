@@ -2,18 +2,25 @@
 'use client';
 import '@warlockcode/warui/components/data-list/war-data-list';
 import type {
+  WarDataList,
+  WarDataListA11yReport,
   WarDataListAccessor,
   WarDataListActivationMode,
+  WarDataListAriaRole,
   WarDataListBeforeSelectionChange,
   WarDataListCacheOptions,
   WarDataListCancelPolicy,
+  WarDataListCatalog,
+  WarDataListChangeSet,
   WarDataListClientFilter,
   WarDataListClientSort,
+  WarDataListConflict,
   WarDataListContextMenuSelects,
   WarDataListDensity,
   WarDataListDiffStrategy,
   WarDataListDividerTemplate,
   WarDataListDividers,
+  WarDataListEditContext,
   WarDataListEmptyTemplate,
   WarDataListErrorPlacement,
   WarDataListErrorTemplate,
@@ -31,8 +38,12 @@ import type {
   WarDataListLoadMode,
   WarDataListMasonryOptions,
   WarDataListMediaLoading,
+  WarDataListMigration,
   WarDataListMode,
   WarDataListPagingMode,
+  WarDataListPartName,
+  WarDataListPerfBudget,
+  WarDataListPerfMode,
   WarDataListPreserveState,
   WarDataListProvider,
   WarDataListPruneMissing,
@@ -43,15 +54,20 @@ import type {
   WarDataListSelectionBehavior,
   WarDataListSelectionMode,
   WarDataListSizeMode,
+  WarDataListSizeName,
   WarDataListSkeletonShape,
   WarDataListSkeletonTemplate,
   WarDataListSource,
   WarDataListState,
+  WarDataListStateSlice,
   WarDataListStateStorage,
+  WarDataListSyncChange,
   WarDataListTemplateDefinition,
   WarDataListTemplateResult,
+  WarDataListThemeName,
   WarDataListTrackingMode,
   WarDataListTransitions,
+  WarDataListValidators,
 } from '@warlockcode/warui';
 import {
   createElement,
@@ -145,6 +161,144 @@ type NativeElement = HTMLElement & {
         historyMode?: 'push' | 'replace';
       }
     | undefined;
+  theme?: WarDataListThemeName;
+  size?: WarDataListSizeName;
+  tokens?: Record<string, string> | undefined;
+  partClasses?: Partial<Record<WarDataListPartName, string>> | undefined;
+  unstyled?: boolean;
+  icons?:
+    | Partial<
+        Record<'expand' | 'collapse' | 'drag' | 'sortAsc' | 'sortDesc', string>
+      >
+    | undefined;
+  stateKey?: string | undefined;
+  stateSlices?: WarDataListStateSlice[] | undefined;
+  stateVersion?: number;
+  stateMigrations?: Record<number, WarDataListMigration> | undefined;
+  stateAdapter?:
+    | {
+        getItem(key: string): string | null;
+        setItem(key: string, value: string): void;
+      }
+    | undefined;
+  stateDebounceMs?: number;
+  stateHistory?: boolean;
+  crossTabSync?: boolean;
+  exportFields?: string[] | undefined;
+  printMode?: boolean;
+  performanceMode?: 'auto' | WarDataListPerfMode;
+  perfBudget?: WarDataListPerfBudget | undefined;
+  perfOverlay?: boolean;
+  profile?: boolean;
+  ariaRole?: WarDataListAriaRole;
+  unknownTotal?: boolean;
+  activeKey?: WarDataListKey | undefined;
+  focusModel?: 'roving' | 'activedescendant';
+  orientation?: 'vertical' | 'horizontal';
+  pageStep?: 'viewport' | number;
+  typeAhead?: boolean;
+  typeAheadTimeout?: number;
+  typeAheadTextField?: string | undefined;
+  typeAheadMatcher?: (text: string, query: string) => boolean | undefined;
+  selectionFollowsFocus?: boolean;
+  announceFilterResults?: boolean;
+  announcementDebounce?: number;
+  disableAnnouncements?: boolean;
+  focusFallback?: 'previous' | 'next' | 'first' | 'container';
+  motion?: 'system' | 'reduce' | 'full';
+  keymap?: Record<string, string> | undefined;
+  disableCharacterKeyShortcuts?: boolean;
+  a11yCheck?: 'off' | 'warn' | 'report';
+  scrollPaddingTop?: number;
+  scrollPaddingBottom?: number;
+  stickyOffsetsAuto?: boolean;
+  locale?: string | undefined;
+  fallbackLocale?: string | undefined;
+  messages?: WarDataListCatalog | undefined;
+  deriveDirFromLocale?: boolean;
+  resortOnLocaleChange?: boolean;
+  numberingSystem?: string | undefined;
+  timeZone?: string | undefined;
+  calendar?: string | undefined;
+  hourCycle?: 'h11' | 'h12' | 'h23' | 'h24' | undefined;
+  messageLoader?: (locale: string) => Promise<WarDataListCatalog> | undefined;
+  missingMessageHandler?: (key: string, locale: string) => void | undefined;
+  pseudoLocale?:
+    boolean | { expansion?: number; forceRtl?: boolean } | undefined;
+  bidiIsolation?: boolean;
+  editable?: boolean;
+  editTrigger?: 'dblclick' | 'click' | 'f2' | 'enter' | 'manual';
+  editField?: string | undefined;
+  editTemplate?: (
+    draft: WarDataListItem,
+    context: WarDataListEditContext,
+  ) => WarDataListTemplateResult | string | undefined;
+  editMode?: 'inline' | 'form';
+  validators?: WarDataListValidators | undefined;
+  validateOn?: 'input' | 'blur' | 'commit';
+  asyncDebounceMs?: number;
+  newItemFactory?: () => Record<string, unknown> | undefined;
+  addPosition?: 'start' | 'end';
+  removeOnCancelIfNew?: boolean;
+  deleteConfirmation?:
+    | boolean
+    | ((keys: WarDataListKey[]) => boolean | Promise<boolean>)
+    | undefined;
+  undoToastMs?: number;
+  deleteKey?: string;
+  historyLimit?: number;
+  reorderable?: boolean;
+  dragHandle?: boolean;
+  canDragItem?: (item: unknown, index: number) => boolean | undefined;
+  keyboardMove?: boolean;
+  insertShortcuts?: boolean;
+  announcements?: (move: {
+    key: WarDataListKey;
+    from: number;
+    to: number;
+    total: number;
+  }) => string | undefined;
+  dropIndicator?: boolean;
+  dropIndicatorTemplate?: (context: {
+    index: number;
+    allowed: boolean;
+  }) => WarDataListTemplateResult | string | undefined;
+  autoScroll?: boolean;
+  autoScrollEdgePx?: number;
+  autoScrollMaxSpeed?: number;
+  multiDrag?: boolean;
+  dragGroup?: string | undefined;
+  dropEffect?: 'move' | 'copy';
+  transformOnTransfer?: (item: WarDataListItem) => WarDataListItem | undefined;
+  canDrop?: (context: {
+    items: unknown[];
+    target: number;
+    sourceGroup?: string;
+  }) => boolean | string | undefined;
+  maxItems?: number | undefined;
+  rejectionMessage?: string | undefined;
+  transferPair?: WarDataList | undefined;
+  commitMode?: 'immediate' | 'batch';
+  syncHandler?: (change: WarDataListSyncChange) => unknown | undefined;
+  batchSyncHandler?: (
+    changes: WarDataListChangeSet<WarDataListItem>,
+  ) => unknown | undefined;
+  optimistic?: boolean;
+  dirtyIndicator?: boolean;
+  versionField?: string | undefined;
+  conflictResolver?: (
+    conflict: WarDataListConflict<WarDataListItem>,
+  ) => WarDataListItem | undefined;
+  conflictTemplate?: (
+    conflict: WarDataListConflict<WarDataListItem>,
+    resolve: (resolution: 'keep-local' | 'keep-server' | 'merge') => void,
+  ) => WarDataListTemplateResult | string | undefined;
+  acceptExternal?: boolean;
+  externalDropParser?: (data: {
+    types: readonly string[];
+    getData(type: string): string;
+  }) => WarDataListItem[] | null | undefined | undefined;
+  dragExportFormats?: ('json' | 'text' | 'csv')[] | undefined;
   groupBy?: WarDataListGroupSpec | WarDataListGroupSpec[] | null | undefined;
   groupHeaderLabel?: (
     key: unknown,
@@ -197,7 +351,6 @@ type NativeElement = HTMLElement & {
   defaultSelectedKeys?: WarDataListKey[] | undefined;
   selectionControlled?: boolean;
   allowDeselect?: boolean;
-  selectionFollowsFocus?: boolean;
   additiveModifier?: 'auto' | 'ctrl' | 'meta';
   selectionBehavior?: WarDataListSelectionBehavior;
   autoToggleOnTouch?: boolean;
@@ -395,6 +548,7 @@ type NativeElement = HTMLElement & {
   viewportStart?: number;
   viewportCount?: number;
   items?: WarDataListItem[];
+  lastReport?: WarDataListA11yReport | undefined;
   touchSelection?: boolean;
   searchPending?: boolean;
   facetCountsState?: Record<string, { value: unknown; count: number }[]>;
@@ -457,6 +611,106 @@ export interface WarDataListProps extends Omit<
   | 'scrollStateKey'
   | 'persistScroll'
   | 'pagingUrlSync'
+  | 'theme'
+  | 'size'
+  | 'tokens'
+  | 'partClasses'
+  | 'unstyled'
+  | 'icons'
+  | 'stateKey'
+  | 'stateSlices'
+  | 'stateVersion'
+  | 'stateMigrations'
+  | 'stateAdapter'
+  | 'stateDebounceMs'
+  | 'stateHistory'
+  | 'crossTabSync'
+  | 'exportFields'
+  | 'printMode'
+  | 'performanceMode'
+  | 'perfBudget'
+  | 'perfOverlay'
+  | 'profile'
+  | 'ariaRole'
+  | 'unknownTotal'
+  | 'activeKey'
+  | 'focusModel'
+  | 'orientation'
+  | 'pageStep'
+  | 'typeAhead'
+  | 'typeAheadTimeout'
+  | 'typeAheadTextField'
+  | 'typeAheadMatcher'
+  | 'selectionFollowsFocus'
+  | 'announceFilterResults'
+  | 'announcementDebounce'
+  | 'disableAnnouncements'
+  | 'focusFallback'
+  | 'motion'
+  | 'keymap'
+  | 'disableCharacterKeyShortcuts'
+  | 'a11yCheck'
+  | 'scrollPaddingTop'
+  | 'scrollPaddingBottom'
+  | 'stickyOffsetsAuto'
+  | 'locale'
+  | 'fallbackLocale'
+  | 'messages'
+  | 'deriveDirFromLocale'
+  | 'resortOnLocaleChange'
+  | 'numberingSystem'
+  | 'timeZone'
+  | 'calendar'
+  | 'hourCycle'
+  | 'messageLoader'
+  | 'missingMessageHandler'
+  | 'pseudoLocale'
+  | 'bidiIsolation'
+  | 'editable'
+  | 'editTrigger'
+  | 'editField'
+  | 'editTemplate'
+  | 'editMode'
+  | 'validators'
+  | 'validateOn'
+  | 'asyncDebounceMs'
+  | 'newItemFactory'
+  | 'addPosition'
+  | 'removeOnCancelIfNew'
+  | 'deleteConfirmation'
+  | 'undoToastMs'
+  | 'deleteKey'
+  | 'historyLimit'
+  | 'reorderable'
+  | 'dragHandle'
+  | 'canDragItem'
+  | 'keyboardMove'
+  | 'insertShortcuts'
+  | 'announcements'
+  | 'dropIndicator'
+  | 'dropIndicatorTemplate'
+  | 'autoScroll'
+  | 'autoScrollEdgePx'
+  | 'autoScrollMaxSpeed'
+  | 'multiDrag'
+  | 'dragGroup'
+  | 'dropEffect'
+  | 'transformOnTransfer'
+  | 'canDrop'
+  | 'maxItems'
+  | 'rejectionMessage'
+  | 'transferPair'
+  | 'commitMode'
+  | 'syncHandler'
+  | 'batchSyncHandler'
+  | 'optimistic'
+  | 'dirtyIndicator'
+  | 'versionField'
+  | 'conflictResolver'
+  | 'conflictTemplate'
+  | 'acceptExternal'
+  | 'externalDropParser'
+  | 'dragExportFormats'
   | 'groupBy'
   | 'groupHeaderLabel'
   | 'emptyGroupLabel'
@@ -487,7 +741,6 @@ export interface WarDataListProps extends Omit<
   | 'defaultSelectedKeys'
   | 'selectionControlled'
   | 'allowDeselect'
-  | 'selectionFollowsFocus'
   | 'additiveModifier'
   | 'selectionBehavior'
   | 'autoToggleOnTouch'
@@ -635,6 +888,7 @@ export interface WarDataListProps extends Omit<
   | 'viewportStart'
   | 'viewportCount'
   | 'items'
+  | 'lastReport'
   | 'touchSelection'
   | 'searchPending'
   | 'facetCountsState'
@@ -721,6 +975,144 @@ export interface WarDataListProps extends Omit<
         historyMode?: 'push' | 'replace';
       }
     | undefined;
+  theme?: WarDataListThemeName;
+  size?: WarDataListSizeName;
+  tokens?: Record<string, string> | undefined;
+  partClasses?: Partial<Record<WarDataListPartName, string>> | undefined;
+  unstyled?: boolean;
+  icons?:
+    | Partial<
+        Record<'expand' | 'collapse' | 'drag' | 'sortAsc' | 'sortDesc', string>
+      >
+    | undefined;
+  stateKey?: string | undefined;
+  stateSlices?: WarDataListStateSlice[] | undefined;
+  stateVersion?: number;
+  stateMigrations?: Record<number, WarDataListMigration> | undefined;
+  stateAdapter?:
+    | {
+        getItem(key: string): string | null;
+        setItem(key: string, value: string): void;
+      }
+    | undefined;
+  stateDebounceMs?: number;
+  stateHistory?: boolean;
+  crossTabSync?: boolean;
+  exportFields?: string[] | undefined;
+  printMode?: boolean;
+  performanceMode?: 'auto' | WarDataListPerfMode;
+  perfBudget?: WarDataListPerfBudget | undefined;
+  perfOverlay?: boolean;
+  profile?: boolean;
+  ariaRole?: WarDataListAriaRole;
+  unknownTotal?: boolean;
+  activeKey?: WarDataListKey | undefined;
+  focusModel?: 'roving' | 'activedescendant';
+  orientation?: 'vertical' | 'horizontal';
+  pageStep?: 'viewport' | number;
+  typeAhead?: boolean;
+  typeAheadTimeout?: number;
+  typeAheadTextField?: string | undefined;
+  typeAheadMatcher?: (text: string, query: string) => boolean | undefined;
+  selectionFollowsFocus?: boolean;
+  announceFilterResults?: boolean;
+  announcementDebounce?: number;
+  disableAnnouncements?: boolean;
+  focusFallback?: 'previous' | 'next' | 'first' | 'container';
+  motion?: 'system' | 'reduce' | 'full';
+  keymap?: Record<string, string> | undefined;
+  disableCharacterKeyShortcuts?: boolean;
+  a11yCheck?: 'off' | 'warn' | 'report';
+  scrollPaddingTop?: number;
+  scrollPaddingBottom?: number;
+  stickyOffsetsAuto?: boolean;
+  locale?: string | undefined;
+  fallbackLocale?: string | undefined;
+  messages?: WarDataListCatalog | undefined;
+  deriveDirFromLocale?: boolean;
+  resortOnLocaleChange?: boolean;
+  numberingSystem?: string | undefined;
+  timeZone?: string | undefined;
+  calendar?: string | undefined;
+  hourCycle?: 'h11' | 'h12' | 'h23' | 'h24' | undefined;
+  messageLoader?: (locale: string) => Promise<WarDataListCatalog> | undefined;
+  missingMessageHandler?: (key: string, locale: string) => void | undefined;
+  pseudoLocale?:
+    boolean | { expansion?: number; forceRtl?: boolean } | undefined;
+  bidiIsolation?: boolean;
+  editable?: boolean;
+  editTrigger?: 'dblclick' | 'click' | 'f2' | 'enter' | 'manual';
+  editField?: string | undefined;
+  editTemplate?: (
+    draft: WarDataListItem,
+    context: WarDataListEditContext,
+  ) => WarDataListTemplateResult | string | undefined;
+  editMode?: 'inline' | 'form';
+  validators?: WarDataListValidators | undefined;
+  validateOn?: 'input' | 'blur' | 'commit';
+  asyncDebounceMs?: number;
+  newItemFactory?: () => Record<string, unknown> | undefined;
+  addPosition?: 'start' | 'end';
+  removeOnCancelIfNew?: boolean;
+  deleteConfirmation?:
+    | boolean
+    | ((keys: WarDataListKey[]) => boolean | Promise<boolean>)
+    | undefined;
+  undoToastMs?: number;
+  deleteKey?: string;
+  historyLimit?: number;
+  reorderable?: boolean;
+  dragHandle?: boolean;
+  canDragItem?: (item: unknown, index: number) => boolean | undefined;
+  keyboardMove?: boolean;
+  insertShortcuts?: boolean;
+  announcements?: (move: {
+    key: WarDataListKey;
+    from: number;
+    to: number;
+    total: number;
+  }) => string | undefined;
+  dropIndicator?: boolean;
+  dropIndicatorTemplate?: (context: {
+    index: number;
+    allowed: boolean;
+  }) => WarDataListTemplateResult | string | undefined;
+  autoScroll?: boolean;
+  autoScrollEdgePx?: number;
+  autoScrollMaxSpeed?: number;
+  multiDrag?: boolean;
+  dragGroup?: string | undefined;
+  dropEffect?: 'move' | 'copy';
+  transformOnTransfer?: (item: WarDataListItem) => WarDataListItem | undefined;
+  canDrop?: (context: {
+    items: unknown[];
+    target: number;
+    sourceGroup?: string;
+  }) => boolean | string | undefined;
+  maxItems?: number | undefined;
+  rejectionMessage?: string | undefined;
+  transferPair?: WarDataList | undefined;
+  commitMode?: 'immediate' | 'batch';
+  syncHandler?: (change: WarDataListSyncChange) => unknown | undefined;
+  batchSyncHandler?: (
+    changes: WarDataListChangeSet<WarDataListItem>,
+  ) => unknown | undefined;
+  optimistic?: boolean;
+  dirtyIndicator?: boolean;
+  versionField?: string | undefined;
+  conflictResolver?: (
+    conflict: WarDataListConflict<WarDataListItem>,
+  ) => WarDataListItem | undefined;
+  conflictTemplate?: (
+    conflict: WarDataListConflict<WarDataListItem>,
+    resolve: (resolution: 'keep-local' | 'keep-server' | 'merge') => void,
+  ) => WarDataListTemplateResult | string | undefined;
+  acceptExternal?: boolean;
+  externalDropParser?: (data: {
+    types: readonly string[];
+    getData(type: string): string;
+  }) => WarDataListItem[] | null | undefined | undefined;
+  dragExportFormats?: ('json' | 'text' | 'csv')[] | undefined;
   groupBy?: WarDataListGroupSpec | WarDataListGroupSpec[] | null | undefined;
   groupHeaderLabel?: (
     key: unknown,
@@ -773,7 +1165,6 @@ export interface WarDataListProps extends Omit<
   defaultSelectedKeys?: WarDataListKey[] | undefined;
   selectionControlled?: boolean;
   allowDeselect?: boolean;
-  selectionFollowsFocus?: boolean;
   additiveModifier?: 'auto' | 'ctrl' | 'meta';
   selectionBehavior?: WarDataListSelectionBehavior;
   autoToggleOnTouch?: boolean;
@@ -971,6 +1362,7 @@ export interface WarDataListProps extends Omit<
   viewportStart?: number;
   viewportCount?: number;
   items?: WarDataListItem[];
+  lastReport?: WarDataListA11yReport | undefined;
   touchSelection?: boolean;
   searchPending?: boolean;
   facetCountsState?: Record<string, { value: unknown; count: number }[]>;
@@ -1034,6 +1426,106 @@ export const WarDataList = forwardRef<HTMLElement, WarDataListProps>(
       scrollStateKey,
       persistScroll,
       pagingUrlSync,
+      theme,
+      size,
+      tokens,
+      partClasses,
+      unstyled,
+      icons,
+      stateKey,
+      stateSlices,
+      stateVersion,
+      stateMigrations,
+      stateAdapter,
+      stateDebounceMs,
+      stateHistory,
+      crossTabSync,
+      exportFields,
+      printMode,
+      performanceMode,
+      perfBudget,
+      perfOverlay,
+      profile,
+      ariaRole,
+      unknownTotal,
+      activeKey,
+      focusModel,
+      orientation,
+      pageStep,
+      typeAhead,
+      typeAheadTimeout,
+      typeAheadTextField,
+      typeAheadMatcher,
+      selectionFollowsFocus,
+      announceFilterResults,
+      announcementDebounce,
+      disableAnnouncements,
+      focusFallback,
+      motion,
+      keymap,
+      disableCharacterKeyShortcuts,
+      a11yCheck,
+      scrollPaddingTop,
+      scrollPaddingBottom,
+      stickyOffsetsAuto,
+      locale,
+      fallbackLocale,
+      messages,
+      deriveDirFromLocale,
+      resortOnLocaleChange,
+      numberingSystem,
+      timeZone,
+      calendar,
+      hourCycle,
+      messageLoader,
+      missingMessageHandler,
+      pseudoLocale,
+      bidiIsolation,
+      editable,
+      editTrigger,
+      editField,
+      editTemplate,
+      editMode,
+      validators,
+      validateOn,
+      asyncDebounceMs,
+      newItemFactory,
+      addPosition,
+      removeOnCancelIfNew,
+      deleteConfirmation,
+      undoToastMs,
+      deleteKey,
+      historyLimit,
+      reorderable,
+      dragHandle,
+      canDragItem,
+      keyboardMove,
+      insertShortcuts,
+      announcements,
+      dropIndicator,
+      dropIndicatorTemplate,
+      autoScroll,
+      autoScrollEdgePx,
+      autoScrollMaxSpeed,
+      multiDrag,
+      dragGroup,
+      dropEffect,
+      transformOnTransfer,
+      canDrop,
+      maxItems,
+      rejectionMessage,
+      transferPair,
+      commitMode,
+      syncHandler,
+      batchSyncHandler,
+      optimistic,
+      dirtyIndicator,
+      versionField,
+      conflictResolver,
+      conflictTemplate,
+      acceptExternal,
+      externalDropParser,
+      dragExportFormats,
       groupBy,
       groupHeaderLabel,
       emptyGroupLabel,
@@ -1064,7 +1556,6 @@ export const WarDataList = forwardRef<HTMLElement, WarDataListProps>(
       defaultSelectedKeys,
       selectionControlled,
       allowDeselect,
-      selectionFollowsFocus,
       additiveModifier,
       selectionBehavior,
       autoToggleOnTouch,
@@ -1212,6 +1703,7 @@ export const WarDataList = forwardRef<HTMLElement, WarDataListProps>(
       viewportStart,
       viewportCount,
       items,
+      lastReport,
       touchSelection,
       searchPending,
       facetCountsState,
@@ -1290,6 +1782,132 @@ export const WarDataList = forwardRef<HTMLElement, WarDataListProps>(
       if (scrollStateKey !== undefined) node.scrollStateKey = scrollStateKey;
       if (persistScroll !== undefined) node.persistScroll = persistScroll;
       if (pagingUrlSync !== undefined) node.pagingUrlSync = pagingUrlSync;
+      if (theme !== undefined) node.theme = theme;
+      if (size !== undefined) node.size = size;
+      if (tokens !== undefined) node.tokens = tokens;
+      if (partClasses !== undefined) node.partClasses = partClasses;
+      if (unstyled !== undefined) node.unstyled = unstyled;
+      if (icons !== undefined) node.icons = icons;
+      if (stateKey !== undefined) node.stateKey = stateKey;
+      if (stateSlices !== undefined) node.stateSlices = stateSlices;
+      if (stateVersion !== undefined) node.stateVersion = stateVersion;
+      if (stateMigrations !== undefined) node.stateMigrations = stateMigrations;
+      if (stateAdapter !== undefined) node.stateAdapter = stateAdapter;
+      if (stateDebounceMs !== undefined) node.stateDebounceMs = stateDebounceMs;
+      if (stateHistory !== undefined) node.stateHistory = stateHistory;
+      if (crossTabSync !== undefined) node.crossTabSync = crossTabSync;
+      if (exportFields !== undefined) node.exportFields = exportFields;
+      if (printMode !== undefined) node.printMode = printMode;
+      if (performanceMode !== undefined) node.performanceMode = performanceMode;
+      if (perfBudget !== undefined) node.perfBudget = perfBudget;
+      if (perfOverlay !== undefined) node.perfOverlay = perfOverlay;
+      if (profile !== undefined) node.profile = profile;
+      if (ariaRole !== undefined) node.ariaRole = ariaRole;
+      if (unknownTotal !== undefined) node.unknownTotal = unknownTotal;
+      if (activeKey !== undefined) node.activeKey = activeKey;
+      if (focusModel !== undefined) node.focusModel = focusModel;
+      if (orientation !== undefined) node.orientation = orientation;
+      if (pageStep !== undefined) node.pageStep = pageStep;
+      if (typeAhead !== undefined) node.typeAhead = typeAhead;
+      if (typeAheadTimeout !== undefined)
+        node.typeAheadTimeout = typeAheadTimeout;
+      if (typeAheadTextField !== undefined)
+        node.typeAheadTextField = typeAheadTextField;
+      if (typeAheadMatcher !== undefined)
+        node.typeAheadMatcher = typeAheadMatcher;
+      if (selectionFollowsFocus !== undefined)
+        node.selectionFollowsFocus = selectionFollowsFocus;
+      if (announceFilterResults !== undefined)
+        node.announceFilterResults = announceFilterResults;
+      if (announcementDebounce !== undefined)
+        node.announcementDebounce = announcementDebounce;
+      if (disableAnnouncements !== undefined)
+        node.disableAnnouncements = disableAnnouncements;
+      if (focusFallback !== undefined) node.focusFallback = focusFallback;
+      if (motion !== undefined) node.motion = motion;
+      if (keymap !== undefined) node.keymap = keymap;
+      if (disableCharacterKeyShortcuts !== undefined)
+        node.disableCharacterKeyShortcuts = disableCharacterKeyShortcuts;
+      if (a11yCheck !== undefined) node.a11yCheck = a11yCheck;
+      if (scrollPaddingTop !== undefined)
+        node.scrollPaddingTop = scrollPaddingTop;
+      if (scrollPaddingBottom !== undefined)
+        node.scrollPaddingBottom = scrollPaddingBottom;
+      if (stickyOffsetsAuto !== undefined)
+        node.stickyOffsetsAuto = stickyOffsetsAuto;
+      if (locale !== undefined) node.locale = locale;
+      if (fallbackLocale !== undefined) node.fallbackLocale = fallbackLocale;
+      if (messages !== undefined) node.messages = messages;
+      if (deriveDirFromLocale !== undefined)
+        node.deriveDirFromLocale = deriveDirFromLocale;
+      if (resortOnLocaleChange !== undefined)
+        node.resortOnLocaleChange = resortOnLocaleChange;
+      if (numberingSystem !== undefined) node.numberingSystem = numberingSystem;
+      if (timeZone !== undefined) node.timeZone = timeZone;
+      if (calendar !== undefined) node.calendar = calendar;
+      if (hourCycle !== undefined) node.hourCycle = hourCycle;
+      if (messageLoader !== undefined) node.messageLoader = messageLoader;
+      if (missingMessageHandler !== undefined)
+        node.missingMessageHandler = missingMessageHandler;
+      if (pseudoLocale !== undefined) node.pseudoLocale = pseudoLocale;
+      if (bidiIsolation !== undefined) node.bidiIsolation = bidiIsolation;
+      if (editable !== undefined) node.editable = editable;
+      if (editTrigger !== undefined) node.editTrigger = editTrigger;
+      if (editField !== undefined) node.editField = editField;
+      if (editTemplate !== undefined) node.editTemplate = editTemplate;
+      if (editMode !== undefined) node.editMode = editMode;
+      if (validators !== undefined) node.validators = validators;
+      if (validateOn !== undefined) node.validateOn = validateOn;
+      if (asyncDebounceMs !== undefined) node.asyncDebounceMs = asyncDebounceMs;
+      if (newItemFactory !== undefined) node.newItemFactory = newItemFactory;
+      if (addPosition !== undefined) node.addPosition = addPosition;
+      if (removeOnCancelIfNew !== undefined)
+        node.removeOnCancelIfNew = removeOnCancelIfNew;
+      if (deleteConfirmation !== undefined)
+        node.deleteConfirmation = deleteConfirmation;
+      if (undoToastMs !== undefined) node.undoToastMs = undoToastMs;
+      if (deleteKey !== undefined) node.deleteKey = deleteKey;
+      if (historyLimit !== undefined) node.historyLimit = historyLimit;
+      if (reorderable !== undefined) node.reorderable = reorderable;
+      if (dragHandle !== undefined) node.dragHandle = dragHandle;
+      if (canDragItem !== undefined) node.canDragItem = canDragItem;
+      if (keyboardMove !== undefined) node.keyboardMove = keyboardMove;
+      if (insertShortcuts !== undefined) node.insertShortcuts = insertShortcuts;
+      if (announcements !== undefined) node.announcements = announcements;
+      if (dropIndicator !== undefined) node.dropIndicator = dropIndicator;
+      if (dropIndicatorTemplate !== undefined)
+        node.dropIndicatorTemplate = dropIndicatorTemplate;
+      if (autoScroll !== undefined) node.autoScroll = autoScroll;
+      if (autoScrollEdgePx !== undefined)
+        node.autoScrollEdgePx = autoScrollEdgePx;
+      if (autoScrollMaxSpeed !== undefined)
+        node.autoScrollMaxSpeed = autoScrollMaxSpeed;
+      if (multiDrag !== undefined) node.multiDrag = multiDrag;
+      if (dragGroup !== undefined) node.dragGroup = dragGroup;
+      if (dropEffect !== undefined) node.dropEffect = dropEffect;
+      if (transformOnTransfer !== undefined)
+        node.transformOnTransfer = transformOnTransfer;
+      if (canDrop !== undefined) node.canDrop = canDrop;
+      if (maxItems !== undefined) node.maxItems = maxItems;
+      if (rejectionMessage !== undefined)
+        node.rejectionMessage = rejectionMessage;
+      if (transferPair !== undefined) node.transferPair = transferPair;
+      if (commitMode !== undefined) node.commitMode = commitMode;
+      if (syncHandler !== undefined) node.syncHandler = syncHandler;
+      if (batchSyncHandler !== undefined)
+        node.batchSyncHandler = batchSyncHandler;
+      if (optimistic !== undefined) node.optimistic = optimistic;
+      if (dirtyIndicator !== undefined) node.dirtyIndicator = dirtyIndicator;
+      if (versionField !== undefined) node.versionField = versionField;
+      if (conflictResolver !== undefined)
+        node.conflictResolver = conflictResolver;
+      if (conflictTemplate !== undefined)
+        node.conflictTemplate = conflictTemplate;
+      if (acceptExternal !== undefined) node.acceptExternal = acceptExternal;
+      if (externalDropParser !== undefined)
+        node.externalDropParser = externalDropParser;
+      if (dragExportFormats !== undefined)
+        node.dragExportFormats = dragExportFormats;
       if (groupBy !== undefined) node.groupBy = groupBy;
       if (groupHeaderLabel !== undefined)
         node.groupHeaderLabel = groupHeaderLabel;
@@ -1332,8 +1950,6 @@ export const WarDataList = forwardRef<HTMLElement, WarDataListProps>(
       if (selectionControlled !== undefined)
         node.selectionControlled = selectionControlled;
       if (allowDeselect !== undefined) node.allowDeselect = allowDeselect;
-      if (selectionFollowsFocus !== undefined)
-        node.selectionFollowsFocus = selectionFollowsFocus;
       if (additiveModifier !== undefined)
         node.additiveModifier = additiveModifier;
       if (selectionBehavior !== undefined)
@@ -1528,6 +2144,7 @@ export const WarDataList = forwardRef<HTMLElement, WarDataListProps>(
       if (viewportStart !== undefined) node.viewportStart = viewportStart;
       if (viewportCount !== undefined) node.viewportCount = viewportCount;
       if (items !== undefined) node.items = items;
+      if (lastReport !== undefined) node.lastReport = lastReport;
       if (touchSelection !== undefined) node.touchSelection = touchSelection;
       if (searchPending !== undefined) node.searchPending = searchPending;
       if (facetCountsState !== undefined)

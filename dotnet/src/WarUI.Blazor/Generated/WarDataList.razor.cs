@@ -72,6 +72,106 @@ public partial class WarDataList : IAsyncDisposable
     [Parameter] public string? ScrollStateKey { get; set; }
     [Parameter] public string? PersistScroll { get; set; }
     [Parameter] public JsonElement? PagingUrlSync { get; set; }
+    [Parameter] public JsonElement? Theme { get; set; }
+    [Parameter] public JsonElement? Size { get; set; }
+    [Parameter] public JsonElement? Tokens { get; set; }
+    [Parameter] public JsonElement? PartClasses { get; set; }
+    [Parameter] public bool? Unstyled { get; set; }
+    [Parameter] public JsonElement? Icons { get; set; }
+    [Parameter] public string? StateKey { get; set; }
+    [Parameter] public JsonElement? StateSlices { get; set; }
+    [Parameter] public double? StateVersion { get; set; }
+    [Parameter] public JsonElement? StateMigrations { get; set; }
+    [Parameter] public JsonElement? StateAdapter { get; set; }
+    [Parameter] public double? StateDebounceMs { get; set; }
+    [Parameter] public bool? StateHistory { get; set; }
+    [Parameter] public bool? CrossTabSync { get; set; }
+    [Parameter] public JsonElement? ExportFields { get; set; }
+    [Parameter] public bool? PrintMode { get; set; }
+    [Parameter] public JsonElement? PerformanceMode { get; set; }
+    [Parameter] public JsonElement? PerfBudget { get; set; }
+    [Parameter] public bool? PerfOverlay { get; set; }
+    [Parameter] public bool? Profile { get; set; }
+    [Parameter] public JsonElement? AriaRole { get; set; }
+    [Parameter] public bool? UnknownTotal { get; set; }
+    [Parameter] public JsonElement? ActiveKey { get; set; }
+    [Parameter] public string? FocusModel { get; set; }
+    [Parameter] public string? Orientation { get; set; }
+    [Parameter] public JsonElement? PageStep { get; set; }
+    [Parameter] public bool? TypeAhead { get; set; }
+    [Parameter] public double? TypeAheadTimeout { get; set; }
+    [Parameter] public string? TypeAheadTextField { get; set; }
+    [Parameter] public JsonElement? TypeAheadMatcher { get; set; }
+    [Parameter] public bool? SelectionFollowsFocus { get; set; }
+    [Parameter] public bool? AnnounceFilterResults { get; set; }
+    [Parameter] public double? AnnouncementDebounce { get; set; }
+    [Parameter] public bool? DisableAnnouncements { get; set; }
+    [Parameter] public string? FocusFallback { get; set; }
+    [Parameter] public string? Motion { get; set; }
+    [Parameter] public JsonElement? Keymap { get; set; }
+    [Parameter] public bool? DisableCharacterKeyShortcuts { get; set; }
+    [Parameter] public string? A11yCheck { get; set; }
+    [Parameter] public double? ScrollPaddingTop { get; set; }
+    [Parameter] public double? ScrollPaddingBottom { get; set; }
+    [Parameter] public bool? StickyOffsetsAuto { get; set; }
+    [Parameter] public string? Locale { get; set; }
+    [Parameter] public string? FallbackLocale { get; set; }
+    [Parameter] public JsonElement? Messages { get; set; }
+    [Parameter] public bool? DeriveDirFromLocale { get; set; }
+    [Parameter] public bool? ResortOnLocaleChange { get; set; }
+    [Parameter] public string? NumberingSystem { get; set; }
+    [Parameter] public string? TimeZone { get; set; }
+    [Parameter] public string? Calendar { get; set; }
+    [Parameter] public string? HourCycle { get; set; }
+    [Parameter] public JsonElement? MessageLoader { get; set; }
+    [Parameter] public JsonElement? MissingMessageHandler { get; set; }
+    [Parameter] public JsonElement? PseudoLocale { get; set; }
+    [Parameter] public bool? BidiIsolation { get; set; }
+    [Parameter] public bool? Editable { get; set; }
+    [Parameter] public string? EditTrigger { get; set; }
+    [Parameter] public string? EditField { get; set; }
+    [Parameter] public JsonElement? EditTemplate { get; set; }
+    [Parameter] public string? EditMode { get; set; }
+    [Parameter] public JsonElement? Validators { get; set; }
+    [Parameter] public string? ValidateOn { get; set; }
+    [Parameter] public double? AsyncDebounceMs { get; set; }
+    [Parameter] public JsonElement? NewItemFactory { get; set; }
+    [Parameter] public string? AddPosition { get; set; }
+    [Parameter] public bool? RemoveOnCancelIfNew { get; set; }
+    [Parameter] public JsonElement? DeleteConfirmation { get; set; }
+    [Parameter] public double? UndoToastMs { get; set; }
+    [Parameter] public string? DeleteKey { get; set; }
+    [Parameter] public double? HistoryLimit { get; set; }
+    [Parameter] public bool? Reorderable { get; set; }
+    [Parameter] public bool? DragHandle { get; set; }
+    [Parameter] public JsonElement? CanDragItem { get; set; }
+    [Parameter] public bool? KeyboardMove { get; set; }
+    [Parameter] public bool? InsertShortcuts { get; set; }
+    [Parameter] public JsonElement? Announcements { get; set; }
+    [Parameter] public bool? DropIndicator { get; set; }
+    [Parameter] public JsonElement? DropIndicatorTemplate { get; set; }
+    [Parameter] public bool? AutoScroll { get; set; }
+    [Parameter] public double? AutoScrollEdgePx { get; set; }
+    [Parameter] public double? AutoScrollMaxSpeed { get; set; }
+    [Parameter] public bool? MultiDrag { get; set; }
+    [Parameter] public string? DragGroup { get; set; }
+    [Parameter] public string? DropEffect { get; set; }
+    [Parameter] public JsonElement? TransformOnTransfer { get; set; }
+    [Parameter] public JsonElement? CanDrop { get; set; }
+    [Parameter] public JsonElement? MaxItems { get; set; }
+    [Parameter] public string? RejectionMessage { get; set; }
+    [Parameter] public JsonElement? TransferPair { get; set; }
+    [Parameter] public string? CommitMode { get; set; }
+    [Parameter] public JsonElement? SyncHandler { get; set; }
+    [Parameter] public JsonElement? BatchSyncHandler { get; set; }
+    [Parameter] public bool? Optimistic { get; set; }
+    [Parameter] public bool? DirtyIndicator { get; set; }
+    [Parameter] public string? VersionField { get; set; }
+    [Parameter] public JsonElement? ConflictResolver { get; set; }
+    [Parameter] public JsonElement? ConflictTemplate { get; set; }
+    [Parameter] public bool? AcceptExternal { get; set; }
+    [Parameter] public JsonElement? ExternalDropParser { get; set; }
+    [Parameter] public JsonElement? DragExportFormats { get; set; }
     [Parameter] public JsonElement? GroupBy { get; set; }
     [Parameter] public JsonElement? GroupHeaderLabel { get; set; }
     [Parameter] public string? EmptyGroupLabel { get; set; }
@@ -102,7 +202,6 @@ public partial class WarDataList : IAsyncDisposable
     [Parameter] public JsonElement? DefaultSelectedKeys { get; set; }
     [Parameter] public bool? SelectionControlled { get; set; }
     [Parameter] public bool? AllowDeselect { get; set; }
-    [Parameter] public bool? SelectionFollowsFocus { get; set; }
     [Parameter] public string? AdditiveModifier { get; set; }
     [Parameter] public JsonElement? SelectionBehavior { get; set; }
     [Parameter] public bool? AutoToggleOnTouch { get; set; }
@@ -250,6 +349,7 @@ public partial class WarDataList : IAsyncDisposable
     [Parameter] public double? ViewportStart { get; set; }
     [Parameter] public double? ViewportCount { get; set; }
     [Parameter] public JsonElement? Items { get; set; }
+    [Parameter] public JsonElement? LastReport { get; set; }
     [Parameter] public bool? TouchSelection { get; set; }
     [Parameter] public bool? SearchPending { get; set; }
     [Parameter] public JsonElement? FacetCountsState { get; set; }
@@ -276,6 +376,69 @@ public partial class WarDataList : IAsyncDisposable
         ["at-bottom-threshold"] = AtBottomThreshold,
         ["scroll-state-key"] = ScrollStateKey,
         ["persist-scroll"] = PersistScroll,
+        ["unstyled"] = Unstyled,
+        ["state-key"] = StateKey,
+        ["state-version"] = StateVersion,
+        ["state-debounce-ms"] = StateDebounceMs,
+        ["state-history"] = StateHistory,
+        ["cross-tab-sync"] = CrossTabSync,
+        ["print-mode"] = PrintMode,
+        ["perf-overlay"] = PerfOverlay,
+        ["profile"] = Profile,
+        ["unknown-total"] = UnknownTotal,
+        ["focus-model"] = FocusModel,
+        ["orientation"] = Orientation,
+        ["type-ahead"] = TypeAhead,
+        ["type-ahead-timeout"] = TypeAheadTimeout,
+        ["type-ahead-text-field"] = TypeAheadTextField,
+        ["selection-follows-focus"] = SelectionFollowsFocus,
+        ["announce-filter-results"] = AnnounceFilterResults,
+        ["announcement-debounce"] = AnnouncementDebounce,
+        ["disable-announcements"] = DisableAnnouncements,
+        ["focus-fallback"] = FocusFallback,
+        ["motion"] = Motion,
+        ["disable-character-key-shortcuts"] = DisableCharacterKeyShortcuts,
+        ["a11y-check"] = A11yCheck,
+        ["scroll-padding-top"] = ScrollPaddingTop,
+        ["scroll-padding-bottom"] = ScrollPaddingBottom,
+        ["sticky-offsets-auto"] = StickyOffsetsAuto,
+        ["locale"] = Locale,
+        ["fallback-locale"] = FallbackLocale,
+        ["derive-dir-from-locale"] = DeriveDirFromLocale,
+        ["resort-on-locale-change"] = ResortOnLocaleChange,
+        ["numbering-system"] = NumberingSystem,
+        ["time-zone"] = TimeZone,
+        ["calendar"] = Calendar,
+        ["hour-cycle"] = HourCycle,
+        ["bidi-isolation"] = BidiIsolation,
+        ["editable"] = Editable,
+        ["edit-trigger"] = EditTrigger,
+        ["edit-field"] = EditField,
+        ["edit-mode"] = EditMode,
+        ["validate-on"] = ValidateOn,
+        ["async-debounce-ms"] = AsyncDebounceMs,
+        ["add-position"] = AddPosition,
+        ["remove-on-cancel-if-new"] = RemoveOnCancelIfNew,
+        ["undo-toast-ms"] = UndoToastMs,
+        ["delete-key"] = DeleteKey,
+        ["history-limit"] = HistoryLimit,
+        ["reorderable"] = Reorderable,
+        ["drag-handle"] = DragHandle,
+        ["keyboard-move"] = KeyboardMove,
+        ["insert-shortcuts"] = InsertShortcuts,
+        ["drop-indicator"] = DropIndicator,
+        ["auto-scroll"] = AutoScroll,
+        ["auto-scroll-edge-px"] = AutoScrollEdgePx,
+        ["auto-scroll-max-speed"] = AutoScrollMaxSpeed,
+        ["multi-drag"] = MultiDrag,
+        ["drag-group"] = DragGroup,
+        ["drop-effect"] = DropEffect,
+        ["rejection-message"] = RejectionMessage,
+        ["commit-mode"] = CommitMode,
+        ["optimistic"] = Optimistic,
+        ["dirty-indicator"] = DirtyIndicator,
+        ["version-field"] = VersionField,
+        ["accept-external"] = AcceptExternal,
         ["empty-group-label"] = EmptyGroupLabel,
         ["empty-group-position"] = EmptyGroupPosition,
         ["group-order"] = GroupOrder,
@@ -292,7 +455,6 @@ public partial class WarDataList : IAsyncDisposable
         ["grouping-persist-key"] = GroupingPersistKey,
         ["selection-controlled"] = SelectionControlled,
         ["allow-deselect"] = AllowDeselect,
-        ["selection-follows-focus"] = SelectionFollowsFocus,
         ["additive-modifier"] = AdditiveModifier,
         ["auto-toggle-on-touch"] = AutoToggleOnTouch,
         ["range-selection"] = RangeSelection,
@@ -435,6 +597,106 @@ public partial class WarDataList : IAsyncDisposable
             ["scrollStateKey"] = ScrollStateKey,
             ["persistScroll"] = PersistScroll,
             ["pagingUrlSync"] = PagingUrlSync,
+            ["theme"] = Theme,
+            ["size"] = Size,
+            ["tokens"] = Tokens,
+            ["partClasses"] = PartClasses,
+            ["unstyled"] = Unstyled,
+            ["icons"] = Icons,
+            ["stateKey"] = StateKey,
+            ["stateSlices"] = StateSlices,
+            ["stateVersion"] = StateVersion,
+            ["stateMigrations"] = StateMigrations,
+            ["stateAdapter"] = StateAdapter,
+            ["stateDebounceMs"] = StateDebounceMs,
+            ["stateHistory"] = StateHistory,
+            ["crossTabSync"] = CrossTabSync,
+            ["exportFields"] = ExportFields,
+            ["printMode"] = PrintMode,
+            ["performanceMode"] = PerformanceMode,
+            ["perfBudget"] = PerfBudget,
+            ["perfOverlay"] = PerfOverlay,
+            ["profile"] = Profile,
+            ["ariaRole"] = AriaRole,
+            ["unknownTotal"] = UnknownTotal,
+            ["activeKey"] = ActiveKey,
+            ["focusModel"] = FocusModel,
+            ["orientation"] = Orientation,
+            ["pageStep"] = PageStep,
+            ["typeAhead"] = TypeAhead,
+            ["typeAheadTimeout"] = TypeAheadTimeout,
+            ["typeAheadTextField"] = TypeAheadTextField,
+            ["typeAheadMatcher"] = TypeAheadMatcher,
+            ["selectionFollowsFocus"] = SelectionFollowsFocus,
+            ["announceFilterResults"] = AnnounceFilterResults,
+            ["announcementDebounce"] = AnnouncementDebounce,
+            ["disableAnnouncements"] = DisableAnnouncements,
+            ["focusFallback"] = FocusFallback,
+            ["motion"] = Motion,
+            ["keymap"] = Keymap,
+            ["disableCharacterKeyShortcuts"] = DisableCharacterKeyShortcuts,
+            ["a11yCheck"] = A11yCheck,
+            ["scrollPaddingTop"] = ScrollPaddingTop,
+            ["scrollPaddingBottom"] = ScrollPaddingBottom,
+            ["stickyOffsetsAuto"] = StickyOffsetsAuto,
+            ["locale"] = Locale,
+            ["fallbackLocale"] = FallbackLocale,
+            ["messages"] = Messages,
+            ["deriveDirFromLocale"] = DeriveDirFromLocale,
+            ["resortOnLocaleChange"] = ResortOnLocaleChange,
+            ["numberingSystem"] = NumberingSystem,
+            ["timeZone"] = TimeZone,
+            ["calendar"] = Calendar,
+            ["hourCycle"] = HourCycle,
+            ["messageLoader"] = MessageLoader,
+            ["missingMessageHandler"] = MissingMessageHandler,
+            ["pseudoLocale"] = PseudoLocale,
+            ["bidiIsolation"] = BidiIsolation,
+            ["editable"] = Editable,
+            ["editTrigger"] = EditTrigger,
+            ["editField"] = EditField,
+            ["editTemplate"] = EditTemplate,
+            ["editMode"] = EditMode,
+            ["validators"] = Validators,
+            ["validateOn"] = ValidateOn,
+            ["asyncDebounceMs"] = AsyncDebounceMs,
+            ["newItemFactory"] = NewItemFactory,
+            ["addPosition"] = AddPosition,
+            ["removeOnCancelIfNew"] = RemoveOnCancelIfNew,
+            ["deleteConfirmation"] = DeleteConfirmation,
+            ["undoToastMs"] = UndoToastMs,
+            ["deleteKey"] = DeleteKey,
+            ["historyLimit"] = HistoryLimit,
+            ["reorderable"] = Reorderable,
+            ["dragHandle"] = DragHandle,
+            ["canDragItem"] = CanDragItem,
+            ["keyboardMove"] = KeyboardMove,
+            ["insertShortcuts"] = InsertShortcuts,
+            ["announcements"] = Announcements,
+            ["dropIndicator"] = DropIndicator,
+            ["dropIndicatorTemplate"] = DropIndicatorTemplate,
+            ["autoScroll"] = AutoScroll,
+            ["autoScrollEdgePx"] = AutoScrollEdgePx,
+            ["autoScrollMaxSpeed"] = AutoScrollMaxSpeed,
+            ["multiDrag"] = MultiDrag,
+            ["dragGroup"] = DragGroup,
+            ["dropEffect"] = DropEffect,
+            ["transformOnTransfer"] = TransformOnTransfer,
+            ["canDrop"] = CanDrop,
+            ["maxItems"] = MaxItems,
+            ["rejectionMessage"] = RejectionMessage,
+            ["transferPair"] = TransferPair,
+            ["commitMode"] = CommitMode,
+            ["syncHandler"] = SyncHandler,
+            ["batchSyncHandler"] = BatchSyncHandler,
+            ["optimistic"] = Optimistic,
+            ["dirtyIndicator"] = DirtyIndicator,
+            ["versionField"] = VersionField,
+            ["conflictResolver"] = ConflictResolver,
+            ["conflictTemplate"] = ConflictTemplate,
+            ["acceptExternal"] = AcceptExternal,
+            ["externalDropParser"] = ExternalDropParser,
+            ["dragExportFormats"] = DragExportFormats,
             ["groupBy"] = GroupBy,
             ["groupHeaderLabel"] = GroupHeaderLabel,
             ["emptyGroupLabel"] = EmptyGroupLabel,
@@ -465,7 +727,6 @@ public partial class WarDataList : IAsyncDisposable
             ["defaultSelectedKeys"] = DefaultSelectedKeys,
             ["selectionControlled"] = SelectionControlled,
             ["allowDeselect"] = AllowDeselect,
-            ["selectionFollowsFocus"] = SelectionFollowsFocus,
             ["additiveModifier"] = AdditiveModifier,
             ["selectionBehavior"] = SelectionBehavior,
             ["autoToggleOnTouch"] = AutoToggleOnTouch,
@@ -613,6 +874,7 @@ public partial class WarDataList : IAsyncDisposable
             ["viewportStart"] = ViewportStart,
             ["viewportCount"] = ViewportCount,
             ["items"] = Items,
+            ["lastReport"] = LastReport,
             ["touchSelection"] = TouchSelection,
             ["searchPending"] = SearchPending,
             ["facetCountsState"] = FacetCountsState,

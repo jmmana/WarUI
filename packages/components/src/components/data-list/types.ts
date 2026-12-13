@@ -306,3 +306,9 @@ export type {
   WarDataListStateSlice,
   WarDataListMigration,
 } from './state.js';
+export type {
+  WarDataListPerfBudget,
+  WarDataListPerfMetrics,
+  WarDataListPerfMode,
+  WarDataListDeltaOp,
+} from './perf.js';

@@ -14,6 +14,22 @@ import { WarElement } from '../../base/war-element.js';
 import { WarDataListRangeLoader } from './range.js';
 import { toText } from './text.js';
 import {
+  applyDelta as applyDeltaOps,
+  choosePerfMode,
+  coalesceOps,
+  evaluateBudget,
+  hydrationMismatch,
+  hydrationSignature,
+  PERF_MODE_SETTINGS,
+  runInWorker,
+  WarDataListFrameMeter,
+  WarDataListScrollVelocity,
+  type WarDataListDeltaOp,
+  type WarDataListPerfBudget,
+  type WarDataListPerfMetrics,
+  type WarDataListPerfMode,
+} from './perf.js';
+import {
   exportTokens as exportThemeTokens,
   PART_NAMES,
   resolveScheme,
@@ -462,6 +478,10 @@ export class WarDataList extends WarElement {
     crossTabSync: { type: Boolean, attribute: 'cross-tab-sync' },
     exportFields: { attribute: false },
     printMode: { type: Boolean, reflect: true, attribute: 'print-mode' },
+    performanceMode: { attribute: 'performance-mode' },
+    perfBudget: { attribute: false },
+    perfOverlay: { type: Boolean, attribute: 'perf-overlay' },
+    profile: { type: Boolean },
     ariaRole: { attribute: 'aria-role' },
     unknownTotal: { type: Boolean, attribute: 'unknown-total' },
     activeKey: { attribute: false },
@@ -818,6 +838,13 @@ export class WarDataList extends WarElement {
         .detail-toggle {
           display: none;
         }
+      }
+      .perf-overlay {
+        position: sticky;
+        inset-block-end: 0;
+        font-size: 0.75rem;
+        padding: 0.125rem 0.5rem;
+        background: var(--war-color-surface);
       }
       .group {
         display: block;
@@ -1196,6 +1223,10 @@ export class WarDataList extends WarElement {
   declare crossTabSync: boolean;
   declare exportFields?: string[];
   declare printMode: boolean;
+  declare performanceMode: 'auto' | WarDataListPerfMode;
+  declare perfBudget?: WarDataListPerfBudget;
+  declare perfOverlay: boolean;
+  declare profile: boolean;
   declare ariaRole: WarDataListAriaRole;
   declare unknownTotal: boolean;
   declare activeKey?: WarDataListKey;
@@ -1619,6 +1650,9 @@ export class WarDataList extends WarElement {
     this.stateHistory = false;
     this.crossTabSync = false;
     this.printMode = false;
+    this.performanceMode = 'auto';
+    this.perfOverlay = false;
+    this.profile = false;
     this.ariaRole = 'list';
     this.unknownTotal = false;
     this.focusModel = 'roving';
@@ -2251,8 +2285,23 @@ export class WarDataList extends WarElement {
     }
     if (changes.has('groupingPersistKey')) this.restoreGrouping();
     if (changes.has('stateKey')) this.restoreState();
-    if (this.dirty) this.reconcile();
-    else this.checkMutations();
+    if (this.dirty) {
+      const started =
+        typeof performance === 'undefined' ? 0 : performance.now();
+      if (this.profile && typeof performance !== 'undefined')
+        performance.mark('war-data-list:reconcile:start');
+      this.reconcile();
+      this.lastReconcileMs =
+        (typeof performance === 'undefined' ? 0 : performance.now()) - started;
+      if (this.profile && typeof performance !== 'undefined') {
+        performance.mark('war-data-list:reconcile:end');
+        performance.measure(
+          'war-data-list:reconcile',
+          'war-data-list:reconcile:start',
+          'war-data-list:reconcile:end',
+        );
+      }
+    } else this.checkMutations();
   }
   private reconcile(): void {
     const previous = this.byKey;
@@ -3366,13 +3415,148 @@ export class WarDataList extends WarElement {
         >${this.liveText}</span
       >
       <span class="sr-only" aria-live="assertive">${this.liveAssertive}</span>
-      ${this.helpView()}
+      ${this.helpView()} ${this.perfOverlayView()}
       ${this.undoToastView()}${this.conflictView()}${this.dirtyIndicator && this.isDirty ? html`<span class="dirty" role="status">Unsaved changes</span>` : nothing}
       <span class="sr-only" aria-live="polite"
         >${this.selectionAnnouncement}</span
       >`;
   }
 
+  // ---- A12 performance ----
+  private frameMeter = new WarDataListFrameMeter();
+  private frameHandle = 0;
+  private lastReconcileMs = 0;
+  private scrollSpeed = new WarDataListScrollVelocity();
+  private deferred = false;
+  private measuredMode?: WarDataListPerfMode;
+  getPerformanceMode(): WarDataListPerfMode {
+    if (this.performanceMode !== 'auto') return this.performanceMode;
+    if (this.measuredMode) return this.measuredMode;
+    const nav = (globalThis.navigator ?? {}) as Navigator & {
+      deviceMemory?: number;
+      connection?: { saveData?: boolean };
+    };
+    return choosePerfMode({
+      deviceMemory: nav.deviceMemory,
+      hardwareConcurrency: nav.hardwareConcurrency,
+      saveData: nav.connection?.saveData,
+    });
+  }
+  getPerfSettings(): {
+    overscan: number;
+    animations: boolean;
+    images: 'eager' | 'lazy';
+  } {
+    return PERF_MODE_SETTINGS[this.getPerformanceMode()];
+  }
+  /** Starts sampling animation frames for fps and jank reporting. */
+  startFrameMeter(): void {
+    if (this.frameHandle || typeof requestAnimationFrame === 'undefined')
+      return;
+    this.frameMeter.reset();
+    const tick = (time: number) => {
+      this.frameMeter.tick(time);
+      this.frameHandle = requestAnimationFrame(tick);
+    };
+    this.frameHandle = requestAnimationFrame(tick);
+  }
+  stopFrameMeter(): void {
+    if (this.frameHandle && typeof cancelAnimationFrame !== 'undefined')
+      cancelAnimationFrame(this.frameHandle);
+    this.frameHandle = 0;
+    if (this.performanceMode === 'auto') {
+      const fps = this.frameMeter.report().fps;
+      if (fps > 0) this.measuredMode = choosePerfMode({ fps });
+    }
+  }
+  getPerfMetrics(): WarDataListPerfMetrics {
+    return {
+      renderMs: this.lastReconcileMs,
+      domNodes: this.shadowRoot?.querySelectorAll('*').length ?? 0,
+      ...this.frameMeter.report(),
+    };
+  }
+  checkPerfBudget(): ReturnType<typeof evaluateBudget> {
+    const result = evaluateBudget(this.getPerfMetrics(), this.perfBudget ?? {});
+    if (!result.passed) this.event('perfBudgetExceeded', result);
+    return result;
+  }
+  /** Applies a burst of upserts, removals and moves with a single render. */
+  applyOps(ops: WarDataListDeltaOp<WarDataListItem>[]): {
+    added: number;
+    updated: number;
+    removed: number;
+  } {
+    const existing = new Set(
+      this.rawItems.map((item, i) => this.getKey(item, i)),
+    );
+    const merged = coalesceOps(ops, (item) => this.getKey(item, 0), existing);
+    const result = applyDeltaOps(this.rawItems, merged, (item) =>
+      this.getKey(item, 0),
+    );
+    if (
+      result.added ||
+      result.updated ||
+      result.removed ||
+      merged.some((op) => op.op === 'move')
+    )
+      this.items = result.items;
+    return {
+      added: result.added,
+      updated: result.updated,
+      removed: result.removed,
+    };
+  }
+  /** Runs several changes as one history step and one render. */
+  transaction(change: () => void): void {
+    this.beginTransaction('Transaction');
+    try {
+      change();
+    } finally {
+      this.endTransaction();
+    }
+  }
+  getHydrationSignature(count = 20): string {
+    return hydrationSignature(
+      this.rawItems,
+      (item) => this.getKey(item, 0),
+      count,
+    );
+  }
+  checkHydration(
+    serverSignature: string,
+    count = 20,
+  ): ReturnType<typeof hydrationMismatch> {
+    const result = hydrationMismatch(
+      serverSignature,
+      this.getHydrationSignature(count),
+    );
+    if (result.mismatch) this.event('hydrationMismatch', result);
+    return result;
+  }
+  /** Sorts or filters off the main thread when a worker is available. */
+  runOffThread<A, R>(
+    task: (arg: A) => R,
+    arg: A,
+    signal?: AbortSignal,
+  ): Promise<R> {
+    return runInWorker(task, arg, {
+      signal,
+      useWorker: this.performanceMode !== 'lite',
+    });
+  }
+  private perfOverlayView() {
+    if (!this.perfOverlay) return nothing;
+    const m = this.getPerfMetrics();
+    return html`<div
+      class="perf-overlay"
+      role="status"
+      aria-label="Performance metrics"
+    >
+      render ${m.renderMs.toFixed(1)}ms · nodes ${m.domNodes} · ${m.fps} fps ·
+      mode ${this.getPerformanceMode()}
+    </div>`;
+  }
   // ---- A10 theming ----
   private tokenStyleKeys: string[] = [];
   getTheme(): WarDataListThemeName {
