@@ -1069,3 +1069,83 @@ describe('WarDataView DATA-A05-F16 lazy tree children', () => {
     ).toHaveLength(2);
   });
 });
+
+describe('WarDataView DATA-A05-F17 master-detail panels', () => {
+  const data = [
+    { id: 1, n: 'a' },
+    { id: 2, n: 'b', locked: true },
+    { id: 3, n: 'c' },
+  ];
+  const panels = (element: WarDataView) => [
+    ...element.shadowRoot!.querySelectorAll<HTMLElement>('[part="detail"]'),
+  ];
+  it('DATA-A05-F17 renders panels lazily, with single mode and toggle events', async () => {
+    const element = view();
+    const template = vi.fn(({ item }) => html`<p>detail ${item.n}</p>`);
+    const toggles = vi.fn();
+    element.addEventListener('war-detail-toggle', (e) =>
+      toggles((e as CustomEvent).detail),
+    );
+    element.data = data;
+    element.detail = {
+      template,
+      mode: 'single',
+      isAvailable: (item) => item.locked !== true,
+    };
+    await mount(element);
+    expect(template).not.toHaveBeenCalled();
+    const buttons = element.shadowRoot!.querySelectorAll<HTMLButtonElement>(
+      '[part="detail-toggle"]',
+    );
+    expect(buttons).toHaveLength(2);
+    buttons[0]!.click();
+    await element.updateComplete;
+    expect(template).toHaveBeenCalledTimes(1);
+    expect(panels(element)[0]!.hidden).toBe(false);
+    element.openDetail(3);
+    await element.updateComplete;
+    expect(toggles).toHaveBeenCalledWith({
+      key: 1,
+      open: false,
+      source: 'api',
+    });
+    expect(panels(element).filter((p) => !p.hidden)).toHaveLength(1);
+    element.openDetail(2);
+    await element.updateComplete;
+    expect(panels(element).filter((p) => !p.hidden)).toHaveLength(1);
+  });
+  it('DATA-A05-F17 follows items across sorting, supports close() and controlled state', async () => {
+    const element = view();
+    element.data = data;
+    element.detail = {
+      template: ({ item, close }) =>
+        html`<button class="close" @click=${close}>close ${item.n}</button>`,
+    };
+    await mount(element);
+    element.openDetail(1);
+    element.openDetail(3);
+    await element.updateComplete;
+    element.sortOptions = [{ field: 'n', label: 'N' }];
+    element.sortDescriptors = [{ field: 'n', direction: 'desc' }];
+    await element.updateComplete;
+    const order = panels(element).map((p) => p.dataset.detailFor);
+    expect(order).toEqual(['3', '1']);
+    element.shadowRoot!.querySelector<HTMLButtonElement>('.close')!.click();
+    await element.updateComplete;
+    expect(panels(element).filter((p) => !p.hidden)).toHaveLength(1);
+    element.detail = { ...element.detail!, expanded: [2] };
+    await element.updateComplete;
+    element.closeDetail(2);
+    expect(
+      panels(element).some((p) => p.dataset.detailFor === '2' && !p.hidden),
+    ).toBe(true);
+  });
+  it('DATA-A05-F17 preloads hidden panels when asked', async () => {
+    const element = view();
+    element.data = data;
+    element.detail = { template: () => html`<i>x</i>`, preload: true };
+    await mount(element);
+    expect(panels(element)).toHaveLength(3);
+    expect(panels(element).every((p) => p.hidden)).toBe(true);
+  });
+});

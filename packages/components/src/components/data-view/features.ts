@@ -46,6 +46,12 @@ import type {
   loadChildren,
   reloadChildren,
 } from './grouplazy.js';
+import type {
+  isDetailOpen,
+  renderDetail,
+  renderRowPrefix,
+  setDetailOpen,
+} from './groupdetail.js';
 import type { sanitizeDataViewHtml } from './sanitize.js';
 
 /**
@@ -94,6 +100,10 @@ export interface WarDataViewFeatureSet {
   loadChildren?: typeof loadChildren;
   cancelChildren?: typeof cancelChildren;
   reloadChildren?: typeof reloadChildren;
+  renderDetail?: typeof renderDetail;
+  renderRowPrefix?: typeof renderRowPrefix;
+  setDetailOpen?: typeof setDetailOpen;
+  isDetailOpen?: typeof isDetailOpen;
   groupsSignature?: typeof groupsSignature;
 }
 

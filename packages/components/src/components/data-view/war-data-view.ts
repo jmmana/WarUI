@@ -24,6 +24,7 @@ import type {
 } from './facets.js';
 import { dataViewFeatures as F, facetId } from './features.js';
 import type { WarDataViewStickyGroupHeadersOption } from './groupsticky.js';
+import type { WarDataViewDetailOptions } from './groupdetail.js';
 import type { WarDataViewTreeData } from './grouptree.js';
 import type { WarDataViewGroupToggleDetail } from './groupexpand.js';
 import type {
@@ -221,6 +222,7 @@ export class WarDataView extends WarElement {
     groupIndent: { type: Number, attribute: 'group-indent' },
     groupOptions: { attribute: false },
     treeData: { attribute: false },
+    detail: { attribute: false },
     expandedItems: { attribute: false },
     layoutGroupHeaderTemplates: { attribute: false },
     stickyGroupHeaders: { type: Boolean, attribute: 'sticky-group-headers' },
@@ -463,6 +465,7 @@ export class WarDataView extends WarElement {
   declare groupIndent: number;
   declare groupOptions?: WarDataViewGroupOptions;
   declare treeData?: WarDataViewTreeData;
+  declare detail?: WarDataViewDetailOptions;
   declare expandedItems?: (string | number)[];
   private groupsSeen = '';
   declare layoutGroupHeaderTemplates?: Record<
@@ -5082,6 +5085,12 @@ export class WarDataView extends WarElement {
   collapseGroup(keyPath: string[]): void {
     this.setGroups([keyPath], false, 'api');
   }
+  openDetail(key: WarDataViewKey): void {
+    F.setDetailOpen?.(this as never, key, true, 'api');
+  }
+  closeDetail(key: WarDataViewKey): void {
+    F.setDetailOpen?.(this as never, key, false, 'api');
+  }
   expandItem(key: WarDataViewKey): void {
     F.setItemExpanded?.(this as never, [key], true, 'api');
   }
@@ -5254,7 +5263,7 @@ export class WarDataView extends WarElement {
     index: number,
     prev?: WarDataViewItem,
   ): WarDataViewTemplateResult {
-    return html`${this.separatorResult(prev, item, index)}${this.rowBody(key, item, index)}`;
+    return html`${this.separatorResult(prev, item, index)}${this.rowBody(key, item, index)}${this.detail ? F.renderDetail?.(this as never, key, item) : nothing}`;
   }
   private static readonly reservedStyles =
     /^(position|inset|inset-.*|top|left|right|bottom|transform|translate|width|height|z-index)$/;
@@ -5443,7 +5452,7 @@ export class WarDataView extends WarElement {
               aria-colspan=${this.columns.length || 1}
               style=${styleMap(tree?.indent ? { 'padding-inline-start': tree.indent } : {})}
             >
-              ${this.treeData ? F.renderTreeToggle?.(this as never, key) : nothing}${this.rowContent(key, item, index)}
+              ${this.treeData || this.detail ? (F.renderRowPrefix ?? F.renderTreeToggle)?.(this as never, key, item) : nothing}${this.rowContent(key, item, index)}
             </div>`
       }
     </div>`;

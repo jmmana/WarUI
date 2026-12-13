@@ -197,3 +197,9 @@ export type {
   WarDataViewChildrenLoadError,
   WarDataViewChildrenState,
 } from './grouplazy.js';
+import './groupdetail.js';
+export type {
+  WarDataViewDetailContext,
+  WarDataViewDetailOptions,
+  WarDataViewDetailToggle,
+} from './groupdetail.js';
