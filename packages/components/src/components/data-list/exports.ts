@@ -20,6 +20,7 @@ export type {
   WarDataListSource,
   WarDataListRetryPolicy,
   WarDataListMode,
+  WarDataListLoadMode,
   WarDataListClientSort,
   WarDataListClientFilter,
 } from './types.js';

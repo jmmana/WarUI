@@ -122,4 +122,100 @@ describe('WarDataList DATA-A01 batch 2', () => {
     await settle(list);
     expect(signal!.aborted).toBe(true);
   });
+
+  const feed = (list: WarDataList, total: number, requests: WarDataListRequest[]) => {
+    list.loadMode = 'button';
+    list.count = 5;
+    list.dataProvider = (request) => {
+      requests.push(request);
+      const all = data(total);
+      const items = all.slice(request.start, request.start + request.count);
+      return { items, total, hasMore: request.start + items.length < total };
+    };
+  };
+  it('DATA-A01-F14 appends pages, deduplicates concurrent loads and ends the list', async () => {
+    const list = create();
+    const requests: WarDataListRequest[] = [];
+    feed(list, 12, requests);
+    await settle(list);
+    expect(rows(list)).toHaveLength(5);
+    list.loadMore();
+    list.loadMore();
+    await settle(list);
+    expect(requests).toHaveLength(2);
+    expect(requests[1]!.start).toBe(5);
+    expect(rows(list)).toHaveLength(10);
+    list.loadMore();
+    await settle(list);
+    expect(rows(list)).toHaveLength(12);
+    expect(list.hasMore).toBe(false);
+    expect(list.shadowRoot!.textContent).toContain('End of list');
+    list.loadMore();
+    await settle(list);
+    expect(requests).toHaveLength(3);
+  });
+  it('DATA-A01-F14 a failed page keeps loaded items and retries from the footer', async () => {
+    const list = create();
+    const requests: WarDataListRequest[] = [];
+    feed(list, 10, requests);
+    const provider = list.dataProvider as (r: WarDataListRequest) => unknown;
+    let fail = true;
+    list.dataProvider = (request) => {
+      if (request.start > 0 && fail) throw new Error('page failed');
+      return provider(request) as never;
+    };
+    await settle(list);
+    list.loadMore();
+    await settle(list);
+    expect(rows(list)).toHaveLength(5);
+    const retry = list.shadowRoot!.querySelector<HTMLButtonElement>('[role="alert"] button')!;
+    fail = false;
+    retry.click();
+    await settle(list);
+    expect(rows(list)).toHaveLength(10);
+  });
+  it('DATA-A01-F14 stops on an empty page, skips duplicate keys and announces loaded items', async () => {
+    const list = create();
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    let page = 0;
+    list.loadMode = 'button';
+    list.dataProvider = () => {
+      page += 1;
+      return page === 1
+        ? { items: data(3) }
+        : page === 2
+          ? { items: [{ id: 2, name: 'dup' }, { id: 3, name: 'Row 3' }] }
+          : { items: [] };
+    };
+    await settle(list);
+    list.loadMore();
+    await settle(list);
+    expect(rows(list)).toHaveLength(4);
+    expect(list.shadowRoot!.querySelector('[aria-live]')!.textContent).toBe('1 more items loaded');
+    list.loadMore();
+    await settle(list);
+    expect(list.hasMore).toBe(false);
+  });
+  it('DATA-A01-F14 sort changes reset loaded pages and scroll mode loads near the end', async () => {
+    const list = create();
+    const requests: WarDataListRequest[] = [];
+    feed(list, 20, requests);
+    list.loadMode = 'scroll';
+    await settle(list);
+    list.loadMore();
+    await settle(list);
+    expect(rows(list)).toHaveLength(10);
+    list.sort = { field: 'name', direction: 'asc' };
+    await settle(list);
+    expect(rows(list)).toHaveLength(5);
+    const box = list.shadowRoot!.querySelector<HTMLElement>('[role="list"]')!;
+    Object.defineProperties(box, {
+      scrollHeight: { value: 500 },
+      clientHeight: { value: 100 },
+      scrollTop: { value: 395 },
+    });
+    box.dispatchEvent(new Event('scroll'));
+    await settle(list);
+    expect(rows(list)).toHaveLength(10);
+  });
 });

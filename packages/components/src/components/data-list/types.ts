@@ -88,3 +88,4 @@ export type WarDataListClientFilter = (
   items: WarDataListItem[],
   filter: unknown,
 ) => WarDataListItem[];
+export type WarDataListLoadMode = 'none' | 'scroll' | 'button';

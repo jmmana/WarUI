@@ -13,6 +13,7 @@ import type {
   WarDataListClientSort,
   WarDataListItemTemplate,
   WarDataListKey,
+  WarDataListLoadMode,
   WarDataListMode,
   WarDataListPatch,
   WarDataListProvider,
@@ -39,6 +40,7 @@ interface RequestRun {
   request?: WarDataListRequest;
   controller: AbortController;
   cleanups: Set<() => void>;
+  append?: boolean;
 }
 
 /**
@@ -79,6 +81,10 @@ export class WarDataList extends WarElement {
     sort: { attribute: false },
     filter: { attribute: false },
     cursor: { attribute: false },
+    loadMode: { attribute: 'load-mode' },
+    loadThreshold: { type: Number, attribute: 'load-threshold' },
+    pageSize: { type: Number, attribute: 'page-size' },
+    loadMoreTemplate: { attribute: false },
     mode: {},
     autoThreshold: { type: Number, attribute: 'auto-threshold' },
     clientSort: { attribute: false },
@@ -193,6 +199,14 @@ export class WarDataList extends WarElement {
   nextCursor: unknown;
   hasMore?: boolean;
   dataState: WarDataListState = 'idle';
+  declare loadMode: WarDataListLoadMode;
+  declare loadThreshold: number;
+  declare pageSize: number;
+  declare loadMoreTemplate?: WarDataListTemplateResult | string;
+  private loadingMore = false;
+  private moreFailed = false;
+  private fillCount = 0;
+  private moreAnnouncement = '';
   declare mode: WarDataListMode;
   declare autoThreshold: number;
   declare clientSort?: WarDataListClientSort;
@@ -225,6 +239,9 @@ export class WarDataList extends WarElement {
     this.patchUpsert = false;
     this.start = 0;
     this.count = 50;
+    this.loadMode = 'none';
+    this.loadThreshold = 5;
+    this.pageSize = 0;
     this.mode = 'server';
     this.autoThreshold = 1000;
     this.virtualize = false;
@@ -400,6 +417,12 @@ export class WarDataList extends WarElement {
     const localQuery =
       this.activeMode === 'client' && this.hasSnapshot && !!this.dataProvider;
     if (query && localQuery) this.dirty = true;
+    if (query && this.loadMode !== 'none' && this.dataProvider && !changes.has('start') && !changes.has('cursor')) {
+      this.rawItems = [];
+      this.proxyItems = undefined;
+      this.hasSnapshot = false;
+      this.fillCount = 0;
+    }
     if (
       changes.has('dataSource') ||
       changes.has('dataProvider') ||
@@ -561,6 +584,19 @@ export class WarDataList extends WarElement {
     );
   }
   protected override updated(): void {
+    if (
+      this.loadMode === 'scroll' &&
+      this.dataState === 'ready' &&
+      this.hasMore !== false &&
+      !this.loadingMore &&
+      this.fillCount < 10
+    ) {
+      const list = this.shadowRoot?.querySelector<HTMLElement>('[role="list"]');
+      if (list && list.clientHeight > 0 && list.scrollHeight <= list.clientHeight) {
+        this.fillCount += 1;
+        this.loadMore();
+      }
+    }
     if (this.restoreFocus && this.focusedKey !== undefined) {
       const index = this.rows.findIndex((row) => row.key === this.focusedKey);
       this.shadowRoot
@@ -612,8 +648,9 @@ export class WarDataList extends WarElement {
         role="list"
         aria-label="Items"
         aria-busy=${String(this.dataState === 'loading')}
+        @scroll=${(event: Event) => this.onListScroll(event)}
       >
-        ${this.dataState === 'loading' && this.showLoading ? html`<div role="status"><span class="sr-only">Loading</span>${this.loadingTemplate}</div>` : nothing}
+        ${this.dataState === 'loading' && this.showLoading && !this.loadingMore ? html`<div role="status"><span class="sr-only">Loading</span>${this.loadingTemplate}</div>` : nothing}
         ${this.dataState === 'error' ? html`<div role="alert">${this.errorTemplate?.(this.error, () => this.retry()) ?? html`${this.error instanceof Error ? this.error.message : 'Unable to load items'} <button @click=${() => this.retry()}>Retry</button>`}</div>` : nothing}
         ${
           this.dataState !== 'error' || this.keepStaleOnError
@@ -642,6 +679,12 @@ export class WarDataList extends WarElement {
         }
         ${!this.rows.length && this.dataState !== 'loading' && this.dataState !== 'error' ? this.emptyTemplate : nothing}
       </div>
+      ${this.loadMode === 'none' ? nothing : html`<div class="footer">
+            ${this.loadingMore ? html`<div role="status">Loading more</div>` : nothing}
+            ${this.moreFailed ? html`<div role="alert">Could not load more items. <button @click=${() => this.loadMore()}>Retry</button></div>` : nothing}
+            ${this.hasMore === false && this.rows.length && !this.loadingMore ? html`<div role="status">End of list</div>` : nothing}
+            ${this.hasMore !== false && !this.loadingMore && !this.moreFailed && this.rows.length ? html`<button class="load-more" @click=${() => this.loadMore()}>${this.loadMoreTemplate ?? 'Load more'}</button>` : nothing}
+          </div>`}
       ${
         this.virtualize
           ? html`<button
@@ -703,7 +746,7 @@ export class WarDataList extends WarElement {
     this.cancel('superseded');
     this.load();
   }
-  private load(): void {
+  private load(append = false): void {
     const source = this.dataProvider ?? this.dataSource ?? this.sourceFromItems;
     if (!source) {
       this.cancel('superseded');
@@ -712,7 +755,9 @@ export class WarDataList extends WarElement {
     }
     if (!this.isConnected) return;
     // Streams always have exactly one subscription, even with cancelPolicy=none.
-    if (
+    if (append) {
+      // keep loaded items; no cancellation of unrelated runs
+    } else if (
       this.cancelPolicy === 'latest' ||
       (this.activeSource &&
         typeof this.activeSource === 'object' &&
@@ -724,6 +769,7 @@ export class WarDataList extends WarElement {
     const run: RequestRun = {
       source,
       provider: !!this.dataProvider,
+      append,
       controller: new AbortController(),
       cleanups: new Set(),
     };
@@ -743,11 +789,11 @@ export class WarDataList extends WarElement {
   private request(run: RequestRun): WarDataListRequest {
     const client = run.provider && this.activeMode === 'client' && this.mode !== 'server';
     return {
-      start: client ? 0 : this.start,
-      count: client ? this.clientCount() : this.count,
+      start: client ? 0 : run.append ? this.rawItems.length : this.start,
+      count: client ? this.clientCount() : this.pageSize || this.count,
       sort: client ? undefined : this.sort,
       filter: client ? undefined : this.filter,
-      cursor: this.cursor,
+      cursor: run.append ? this.nextCursor : this.cursor,
       signal: run.controller.signal,
     };
   }
@@ -828,7 +874,8 @@ export class WarDataList extends WarElement {
         if (this.decideMode(response, run)) return;
         this.nextCursor = response.nextCursor;
         this.hasMore = response.hasMore;
-        this.accept(response.items);
+        if (run.append) this.acceptMore(response, request);
+        else this.accept(response.items);
         this.event('dataLoad', { request, response, attempt });
       } else {
         this.accept(result);
@@ -842,6 +889,50 @@ export class WarDataList extends WarElement {
     } catch (error) {
       this.failure(run, error, attempt);
     }
+  }
+  private acceptMore(response: WarDataListResponse, request: WarDataListRequest): void {
+    const known = new Set(this.rawItems.map((item, index) => this.getKey(item, index)));
+    const fresh = response.items.filter((item, index) => {
+      const key = this.getKey(item, this.rawItems.length + index);
+      if (this.itemKey !== undefined && known.has(key)) {
+        console.warn(`WarDataList skipped an already loaded key: ${String(key)}`);
+        return false;
+      }
+      return true;
+    });
+    this.loadingMore = false;
+    this.moreFailed = false;
+    this.hasMore =
+      response.hasMore ??
+      (response.total !== undefined
+        ? this.rawItems.length + fresh.length < response.total
+        : response.items.length >= request.count);
+    if (response.items.length === 0) this.hasMore = false;
+    this.setItems([...this.rawItems, ...fresh]);
+    this.state('ready');
+    this.moreAnnouncement = `${fresh.length} more items loaded`;
+    this.announcement = this.moreAnnouncement;
+  }
+  /** Loads the next chunk; concurrent calls and calls after the end are ignored. */
+  loadMore(): void {
+    if (
+      !this.dataProvider ||
+      this.loadingMore ||
+      this.dataState === 'loading' ||
+      this.hasMore === false
+    )
+      return;
+    this.loadingMore = true;
+    this.moreFailed = false;
+    this.load(true);
+  }
+  private onListScroll(event: Event): void {
+    if (this.loadMode !== 'scroll') return;
+    const list = event.currentTarget as HTMLElement;
+    const row = list.querySelector<HTMLElement>('[role="listitem"]');
+    const height = row?.offsetHeight || 32;
+    const remaining = (list.scrollHeight - list.scrollTop - list.clientHeight) / height;
+    if (remaining <= this.loadThreshold) this.loadMore();
   }
   private validateResponse(value: unknown, count: number): WarDataListResponse {
     if (
@@ -888,6 +979,17 @@ export class WarDataList extends WarElement {
       allowed = false;
     }
     const willRetry = !!policy && attempt < policy.maxAttempts && allowed;
+    if (run.append) {
+      this.loadingMore = false;
+      this.moreFailed = true;
+      this.error = error;
+      this.runs.delete(run);
+      for (const cleanup of run.cleanups) cleanup();
+      run.cleanups.clear();
+      this.state('ready');
+      this.event('dataError', { error, attempt, willRetry: false });
+      return;
+    }
     this.error = error;
     const hadFocus = !!this.shadowRoot?.activeElement;
     this.state('error');
