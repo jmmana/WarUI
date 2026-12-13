@@ -257,4 +257,23 @@ describe('WarMonthYearPicker A06 — Constraints and Disabled Values', () => {
     const cell2019 = pickerCells(el).find((c) => c.dataset.key === '2019');
     expect(cell2019?.getAttribute('aria-disabled')).toBe('true');
   });
+
+  it('MONT-A06-F09 Derived year disabling when all months are unavailable', async () => {
+    const el = await makeConstrained({
+      inline: true,
+      startView: 'year',
+      viewYear: 2023,
+      deriveYearDisabled: true,
+      isMonthDisabled: ({ year }) => year === 2023,
+    });
+    const cell2023 = pickerCells(el).find((c) => c.dataset.key === '2023');
+    expect(cell2023?.getAttribute('aria-disabled')).toBe('true');
+
+    // Toggling deriveYearDisabled off re-enables 2023 in the year grid
+    el.deriveYearDisabled = false;
+    await el.updateComplete;
+    expect(
+      pickerCells(el).find((c) => c.dataset.key === '2023')?.getAttribute('aria-disabled'),
+    ).toBe('false');
+  });
 });
