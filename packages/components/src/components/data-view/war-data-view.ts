@@ -3975,9 +3975,9 @@ export class WarDataView extends WarElement {
     const keys = incoming.map((item, index) => this.key(item, index));
     this.settle('update', keys, 'pending', undefined, { items: incoming });
     if (this.optimistic) this.localUpdate(incoming, replace);
-    const run = Promise.all(keys.map((key) => this.chains.get(key))).then(() =>
-      Promise.all(incoming.map((item) => update(item))),
-    );
+    const run = Promise.all(
+      keys.map((key) => this.chains.get(key) ?? Promise.resolve(undefined)),
+    ).then(() => Promise.all(incoming.map((item) => update(item))));
     const tail = run.then(
       () => undefined,
       () => undefined,
@@ -5359,7 +5359,7 @@ export class WarDataView extends WarElement {
     return F.retrySave?.(this as never, key) ?? false;
   }
   itemState(key: WarDataViewKey): 'idle' | 'pending' | 'error' {
-    return F.itemState?.(this as never, key) ?? 'idle';
+    return F.itemState?.(this, key) ?? 'idle';
   }
   undo(): boolean {
     return F.undo?.(this as never) ?? false;

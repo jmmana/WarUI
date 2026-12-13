@@ -147,7 +147,7 @@ function perform(host: DeleteHost, state: Pending): void {
   if (hard.length) {
     for (const key of hard) {
       if (dataViewFeatures.isDraft?.(host, key))
-        dataViewFeatures.settleDraft?.(host, key, 'cancel');
+        dataViewFeatures.settleDraft?.(host as never, key, 'cancel');
       else dataViewFeatures.forgetChange?.(host, key);
     }
     forgetCreated(host, hard);
@@ -250,10 +250,18 @@ function dialog(host: DeleteHost): TemplateResult | typeof nothing {
   >
     <h2 part="confirm-title" id="${id}-title">Confirm deletion</h2>
     <p part="confirm-message" id="${id}-desc">${message}</p>
-    <button type="button" part="confirm-cancel" @click=${context.cancel}>
+    <button
+      type="button"
+      part="confirm-cancel"
+      @click=${() => context.cancel()}
+    >
       Cancel
     </button>
-    <button type="button" part="confirm-accept" @click=${context.confirm}>
+    <button
+      type="button"
+      part="confirm-accept"
+      @click=${() => context.confirm()}
+    >
       Delete
     </button>
   </div>`;

@@ -323,5 +323,5 @@ export type { WarDataViewChange } from './editdirty.js';
 export type { WarDataViewHistoryEntry } from './editundo.js';
 export type { WarDataViewDrop, WarDataViewReorderOptions } from './reorder.js';
 export type { WarDataViewConflict } from './editremote.js';
-export type { WarDataViewChangeSet } from './editbatch.js';
+export type { WarDataViewBatchChanges } from './editbatch.js';
 export type { WarDataViewDeleteContext } from './editdelete.js';

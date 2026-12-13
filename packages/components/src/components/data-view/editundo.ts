@@ -161,7 +161,7 @@ function install(host: UndoHost): void {
       const item = host.getItemByKey?.(d.key) as Item | undefined;
       if (!item || !Object.is(item[d.field], from)) return false;
       void host.updateItems({ ...item, [d.field]: to }, true);
-      dataViewFeatures.trackChange?.(host as never, d.key, d.field, from, to);
+      dataViewFeatures.trackChange?.(host, d.key, d.field, from, to);
       return true;
     };
     recordHistory(host, {
@@ -199,7 +199,7 @@ function install(host: UndoHost): void {
       label: 'create item',
       undo: () => {
         forgetCreated(host, [d.key]);
-        dataViewFeatures.forgetChange?.(host as never, d.key);
+        dataViewFeatures.forgetChange?.(host, d.key);
         void host.removeItems([d.key]);
       },
       redo: () => reinsert(host, [d.item], [index]),

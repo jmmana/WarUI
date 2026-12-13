@@ -18,7 +18,7 @@ export interface WarDataViewDropContext {
 
 export interface WarDataViewReorderOptions {
   /** 'item' drags by the whole row; 'handle' (default) or a CSS selector. */
-  dragHandle?: 'item' | 'handle' | string;
+  dragHandle?: string;
   /** Pointer travel in px before a drag starts. Default 4. */
   dragStartThreshold?: number;
   /** Touch long-press delay in ms. Default 300. */
@@ -85,6 +85,13 @@ const fire = (
       composed: true,
     }),
   );
+
+export const itemLabel = (item: Item | undefined, key: Key): string => {
+  const v = item?.name ?? item?.title ?? item?.label;
+  return typeof v === 'string' || typeof v === 'number'
+    ? String(v)
+    : String(key);
+};
 
 export const isSorted = (host: ReorderHost): boolean =>
   host.getSort().length > 0;
@@ -281,7 +288,7 @@ function mark(host: ReorderHost, target?: Target, previous?: Target): void {
       allowed: target.allowed,
     });
     host.announcement = target.allowed
-      ? `drop ${target.position} ${String(item?.name ?? item?.title ?? target.key)}`
+      ? `drop ${target.position} ${itemLabel(item, target.key)}`
       : 'drop not allowed here';
   }
 }
@@ -421,7 +428,7 @@ export function renderReorderHandle(
   if ((host.reorderOptions?.dragHandle ?? 'handle') !== 'handle')
     return nothing;
   const sorted = isSorted(host);
-  const label = String(item.name ?? item.title ?? item.label ?? key);
+  const label = itemLabel(item, key);
   return html`<button
     type="button"
     part="drag-handle"

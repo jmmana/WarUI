@@ -1,6 +1,7 @@
 import { registerDataViewFeatures } from './features.js';
 import {
   isSorted,
+  itemLabel,
   moveItem,
   type ReorderHost,
   type WarDataViewDrop,
@@ -110,7 +111,7 @@ function say(
   const item = items[at] ?? {};
   const context: WarDataViewReorderAnnouncement = {
     item,
-    label: String(item.name ?? item.title ?? item.label ?? key),
+    label: itemLabel(item, key),
     position: at + 1,
     total: items.length,
   };

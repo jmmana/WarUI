@@ -6,7 +6,7 @@ import { createdKeys, forgetCreated } from './editcreate.js';
 type Key = string | number;
 type Item = Record<string, unknown>;
 
-export interface WarDataViewChangeSet {
+export interface WarDataViewBatchChanges {
   created: Item[];
   updated: { key: Key; item: Item; fields: Record<string, unknown> }[];
   deleted: Key[];
@@ -21,7 +21,7 @@ declare module './edit.js' {
   interface WarDataViewEditing {
     /** Persists a change set. Reject to keep every change. */
     batchSave?: (
-      changes: WarDataViewChangeSet,
+      changes: WarDataViewBatchChanges,
     ) => Promise<WarDataViewBatchResult | void> | WarDataViewBatchResult | void;
     /** Ask before Cancel all discards changes. */
     confirmCancelAll?: boolean;
@@ -70,13 +70,17 @@ const fire = (
   );
 
 /** Net change set: created-then-deleted items never appear. */
-export function getChangeSet(host: BatchHost): WarDataViewChangeSet {
+export function getChangeSet(host: BatchHost): WarDataViewBatchChanges {
   const made = createdKeys(host);
-  const gone = new Set(dataViewFeatures.softDeletedKeys?.(host as never) ?? []);
-  const set: WarDataViewChangeSet = { created: [], updated: [], deleted: [] };
+  const gone = new Set(dataViewFeatures.softDeletedKeys?.(host) ?? []);
+  const set: WarDataViewBatchChanges = {
+    created: [],
+    updated: [],
+    deleted: [],
+  };
   for (const key of made)
     if (!gone.has(key)) set.created.push(host.getItemByKey?.(key) as Item);
-  for (const change of dataViewFeatures.getChanges?.(host as never) ?? []) {
+  for (const change of dataViewFeatures.getChanges?.(host) ?? []) {
     if (made.includes(change.key) || gone.has(change.key)) continue;
     set.updated.push({
       key: change.key,
@@ -90,7 +94,7 @@ export function getChangeSet(host: BatchHost): WarDataViewChangeSet {
   return set;
 }
 
-const total = (set: WarDataViewChangeSet): number =>
+const total = (set: WarDataViewBatchChanges): number =>
   set.created.length + set.updated.length + set.deleted.length;
 
 /** Validates, then sends the change set once. Resolves true on success. */
@@ -103,8 +107,7 @@ export async function saveChanges(host: BatchHost): Promise<boolean> {
   const fields = host.editing?.editableFields ?? [];
   state.errors = [];
   for (const item of [...set.created, ...set.updated.map((u) => u.item)]) {
-    const errors =
-      dataViewFeatures.validateValues?.(host as never, item, fields) ?? [];
+    const errors = dataViewFeatures.validateValues?.(host, item, fields) ?? [];
     for (const error of errors)
       state.errors.push({ key: item[host.keyField] as Key, ...error });
   }
@@ -129,10 +132,9 @@ export async function saveChanges(host: BatchHost): Promise<boolean> {
     const removable = (
       dataViewFeatures.softDeletedKeys?.(host as never) ?? []
     ).filter(ok);
-    for (const key of createdOk)
-      dataViewFeatures.forgetChange?.(host as never, key);
+    for (const key of createdOk) dataViewFeatures.forgetChange?.(host, key);
     for (const u of set.updated)
-      if (ok(u.key)) dataViewFeatures.forgetChange?.(host as never, u.key);
+      if (ok(u.key)) dataViewFeatures.forgetChange?.(host, u.key);
     forgetCreated(host, createdOk);
     dataViewFeatures.restoreDeleted?.(host as never, removable);
     if (removable.length) void host.removeItems(removable);
@@ -170,7 +172,7 @@ export function cancelChanges(host: BatchHost): void {
   if (isBatchSaving(host)) return;
   host.cancelEdit();
   const made = createdKeys(host);
-  for (const change of dataViewFeatures.getChanges?.(host as never) ?? []) {
+  for (const change of dataViewFeatures.getChanges?.(host) ?? []) {
     if (made.includes(change.key)) continue;
     void host.updateItems({
       [host.keyField]: change.key,
@@ -182,7 +184,7 @@ export function cancelChanges(host: BatchHost): void {
   if (made.length) void host.removeItems(made);
   forgetCreated(host, made);
   dataViewFeatures.restoreDeleted?.(host as never);
-  dataViewFeatures.acceptChanges?.(host as never);
+  dataViewFeatures.acceptChanges?.(host);
   stateOf(host).errors = [];
   host.announcement = 'Changes cancelled';
   host.requestUpdate();
