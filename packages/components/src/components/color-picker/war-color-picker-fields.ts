@@ -173,22 +173,143 @@ function hexField(host: FieldsHost): TemplateResult {
   /></label>`;
 }
 
+/** Generic numeric field: draft handling, commit policy and accessible name. */
+function numberField(
+  host: FieldsHost,
+  key: string,
+  label: string,
+  title: string,
+  model: string,
+  commit: (text: string) => void,
+): TemplateResult {
+  const { commitOn } = opts(host);
+  const map = draftsOf(host),
+    draft = map.get(key);
+  if (draft && draft.base !== model) map.delete(key);
+  const run = () => {
+    const d = map.get(key);
+    if (!d || host.disabled || host.readonly) return;
+    map.delete(key);
+    commit(d.text.trim());
+    host.requestUpdate();
+  };
+  return html`<label
+    >${label}<input
+      data-f=${key}
+      inputmode="decimal"
+      autocomplete="off"
+      aria-label=${title}
+      ?disabled=${host.disabled}
+      ?readonly=${host.readonly}
+      .value=${live(map.get(key)?.text ?? model)}
+      @input=${(e: Event) =>
+        map.set(key, {
+          text: (e.target as HTMLInputElement).value,
+          base: model,
+        })}
+      @blur=${() => commitOn !== 'enter' && run()}
+      @keydown=${(e: KeyboardEvent) => {
+        if (e.key !== 'Enter') return;
+        e.preventDefault();
+        if (commitOn !== 'blur') run();
+      }}
+  /></label>`;
+}
+
+function channelFields(host: FieldsHost): TemplateResult {
+  const h = host as unknown as Record<string, unknown>;
+  const { model } = opts(host);
+  const values = channelValues(host.color, model);
+  const labels = (h.channelLabels as string) ?? 'short';
+  return html`<div
+    role="group"
+    aria-label=${`${model.toUpperCase()} channels`}
+    class="channels"
+  >
+    ${MODELS[model].map((c) =>
+      numberField(
+        host,
+        c.key,
+        labels === 'long' ? c.long : c.short,
+        c.long,
+        String(round(values[c.key]!)),
+        (text) => {
+          const n = Number(text);
+          if (text === '' || !Number.isFinite(n)) {
+            host.event('invalidInput', { value: text, field: c.key });
+            return;
+          }
+          const next = { ...values, [c.key]: Math.min(c.max, Math.max(0, n)) };
+          host.setColor(
+            colorFromChannels(next, model, host.color.h, host.color.a),
+          );
+          host.event('channelChange', {
+            channel: c.key,
+            value: next[c.key],
+            model,
+          });
+        },
+      ),
+    )}
+  </div>`;
+}
+
+const alphaText = (host: FieldsHost) => {
+  const { alphaFormat } = opts(host);
+  return String(
+    alphaFormat === 'decimal' ? round(host.color.a) : round(host.color.a * 100),
+  );
+};
+function alphaField(host: FieldsHost): TemplateResult {
+  const { alphaFormat } = opts(host);
+  return numberField(
+    host,
+    'alpha',
+    alphaFormat === 'decimal' ? 'A' : 'A %',
+    'Opacity',
+    alphaText(host),
+    (text) => {
+      const n = Number(text.replace('%', ''));
+      if (text === '' || !Number.isFinite(n)) {
+        host.event('invalidInput', { value: text, field: 'alpha' });
+        return;
+      }
+      const a = Math.min(
+        1,
+        Math.max(0, alphaFormat === 'decimal' ? n : n / 100),
+      );
+      host.setColor({ ...host.color, a });
+      host.event('channelChange', {
+        channel: 'alpha',
+        value: a,
+        model: 'alpha',
+      });
+    },
+  );
+}
+
 function render(host: FieldsHost): TemplateResult | undefined {
   const h = host as unknown as Record<string, unknown>;
-  const parts = [h.showHexField ? hexField(host) : nothing];
+  const parts = [
+    h.showHexField ? hexField(host) : nothing,
+    h.showChannelFields ? channelFields(host) : nothing,
+    h.showAlpha && h.showChannelFields ? alphaField(host) : nothing,
+  ];
   if (parts.every((p) => p === nothing)) return undefined;
   return html`<style>
       ${CSS}
     </style>
     <div class="fields" role="group" aria-label="Color fields">${parts}</div>`;
 }
-void MODELS;
-void round;
 
 for (const [name, type] of [
   ['showHexField', Boolean],
   ['submitOnEnter', Boolean],
   ['hexFieldLabel', String],
+  ['showChannelFields', Boolean],
+  ['channelModel', String],
+  ['channelLabels', String],
+  ['alphaFormat', String],
   ['commitOn', String],
 ] as const)
   WarColorPicker.createProperty(name, {

@@ -211,6 +211,10 @@ export class WarColorPicker extends WarElement {
   declare hexFieldLabel: string | undefined;
   declare commitOn: 'enter' | 'blur' | 'enter+blur' | undefined;
   declare submitOnEnter: boolean | undefined;
+  declare showChannelFields: boolean | undefined;
+  declare channelModel: 'rgb' | 'hsl' | 'hsv' | undefined;
+  declare channelLabels: 'short' | 'long' | undefined;
+  declare alphaFormat: 'percent' | 'decimal' | undefined;
   declare showFormatTable: boolean | undefined;
   declare formatTableFormats: WarColorPickerFormat[] | undefined;
   declare copyFormatter: ((format: string, text: string) => string) | undefined;

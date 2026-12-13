@@ -86,4 +86,79 @@ describe('WarColorPicker area A03 text input', () => {
     await el.updateComplete;
     expect(field(el, 'hex').value.toLowerCase()).toBe(hx('00ff00'));
   });
+  it('COLO-A03-F02 renders the channels of each model and commits edits', async () => {
+    const el = await mount({
+      defaultValue: hx('3366cc'),
+      showChannelFields: true,
+    });
+    const change = vi.fn(),
+      channel = vi.fn();
+    el.addEventListener('valueChange', change);
+    el.addEventListener('channelChange', channel);
+    expect(['r', 'g', 'b'].map((c) => field(el, c).value)).toEqual([
+      '51',
+      '102',
+      '204',
+    ]);
+    expect(field(el, 'r').getAttribute('aria-label')).toBe('Red');
+    expect(
+      el.shadowRoot!.querySelector('[aria-label="RGB channels"]'),
+    ).not.toBeNull();
+    type(field(el, 'g'), '200');
+    key(field(el, 'g'), 'Enter');
+    await el.updateComplete;
+    expect(change).toHaveBeenCalledTimes(1);
+    expect((channel.mock.calls[0]![0] as CustomEvent).detail).toMatchObject({
+      channel: 'g',
+      value: 200,
+      model: 'rgb',
+    });
+    el.channelModel = 'hsl';
+    await el.updateComplete;
+    expect(['h', 's', 'l'].every((c) => field(el, c))).toBe(true);
+    el.channelModel = 'hsv';
+    await el.updateComplete;
+    expect(field(el, 'v')).not.toBeNull();
+  });
+  it('COLO-A03-F02 keeps the hue when saturation is set to zero and back', async () => {
+    const el = await mount({
+      defaultValue: hx('3366cc'),
+      showChannelFields: true,
+      channelModel: 'hsl',
+    });
+    const hue = Number(field(el, 'h').value);
+    type(field(el, 's'), '0');
+    key(field(el, 's'), 'Enter');
+    await el.updateComplete;
+    expect(field(el, 'h').value).toBe(String(hue));
+    type(field(el, 's'), '60');
+    key(field(el, 's'), 'Enter');
+    await el.updateComplete;
+    expect(Number(field(el, 'h').value)).toBeCloseTo(hue, 0);
+    type(field(el, 'l'), '40');
+    key(field(el, 'l'), 'Enter');
+    await el.updateComplete;
+    expect(Number(field(el, 'l').value)).toBeCloseTo(40, 0);
+  });
+  it('COLO-A03-F03 edits alpha in percent or decimal and switches the hex length', async () => {
+    const el = await mount({
+      defaultValue: hx('3366cc'),
+      showChannelFields: true,
+      showAlpha: true,
+      showHexField: true,
+    });
+    expect(field(el, 'alpha').getAttribute('aria-label')).toBe('Opacity');
+    type(field(el, 'alpha'), '60');
+    key(field(el, 'alpha'), 'Enter');
+    await el.updateComplete;
+    expect(field(el, 'hex').value.toLowerCase()).toBe(hx('3366cc99'));
+    el.alphaFormat = 'decimal';
+    await el.updateComplete;
+    expect(field(el, 'alpha').value).toBe('0.6');
+    type(field(el, 'alpha'), '1.4');
+    key(field(el, 'alpha'), 'Enter');
+    await el.updateComplete;
+    expect(field(el, 'alpha').value).toBe('1');
+    expect(field(el, 'hex').value.toLowerCase()).toBe(hx('3366cc'));
+  });
 });
