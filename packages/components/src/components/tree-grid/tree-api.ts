@@ -33,7 +33,7 @@ export interface ApiNode {
 }
 
 /** The imperative handle: one object with every grid operation. */
-// eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type, @typescript-eslint/no-unsafe-declaration-merging
 export interface TreeApi extends TreeApiExtensions {}
 // eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging
 export class TreeApi {
@@ -81,14 +81,17 @@ export class TreeApi {
   private pick(keys: readonly string[], op: 'select' | 'deselect'): boolean {
     const known = keys.filter((k) => this.grid.getNodeById(k));
     if (!known.length) return false;
-    if (op === 'select') void this.grid.selectRows(known, { source: 'api' } as never);
+    if (op === 'select')
+      void this.grid.selectRows(known, { source: 'api' } as never);
     else void this.grid.deselectRows(known, { source: 'api' } as never);
     return true;
   }
   selectAll(options?: { scope?: 'all' | 'filtered' | 'currentPage' }): boolean {
     return this.live('selectAll') && this.grid.selectAll(options);
   }
-  deselectAll(options?: { scope?: 'all' | 'filtered' | 'currentPage' }): boolean {
+  deselectAll(options?: {
+    scope?: 'all' | 'filtered' | 'currentPage';
+  }): boolean {
     return this.live('deselectAll') && this.grid.deselectAll(options);
   }
   /** Selects the visible rows between two keys, inclusive. */
@@ -118,7 +121,12 @@ export class TreeApi {
     return s === 'checked' ? true : s === 'indeterminate' ? null : false;
   }
   /** A frozen view of a node. */
-  view(node: { id: string; row: unknown; level: number; parent?: { id: string } }): ApiNode {
+  view(node: {
+    id: string;
+    row: unknown;
+    level: number;
+    parent?: { id: string };
+  }): ApiNode {
     const visible = this.grid.getRows().findIndex((r) => r.key === node.id);
     return Object.freeze({
       key: node.id,
@@ -141,7 +149,8 @@ export class TreeApi {
         console.error(error);
       }
     };
-    const byFn = this.wrappers.get(name) ?? new Map();
+    const byFn: Map<unknown, EventListener> =
+      this.wrappers.get(name) ?? new Map<unknown, EventListener>();
     byFn.set(listener, wrapped);
     this.wrappers.set(name, byFn);
     this.grid.addEventListener(`war-${name}`, wrapped);
@@ -160,10 +169,16 @@ export class TreeApi {
     });
     return off;
   }
-  addEventListener(name: string, listener: (event: TreeGridEvent) => void): void {
+  addEventListener(
+    name: string,
+    listener: (event: TreeGridEvent) => void,
+  ): void {
     this.on(name, listener);
   }
-  removeEventListener(name: string, listener: (event: TreeGridEvent) => void): void {
+  removeEventListener(
+    name: string,
+    listener: (event: TreeGridEvent) => void,
+  ): void {
     this.off(name, listener);
   }
   /** The last 100 events, newest last. */
@@ -176,7 +191,9 @@ export class TreeApi {
 
   // --------------------------------------------------------------- refresh
   /** Re-renders the templates of the given cells only. */
-  refreshCells(options: { keys?: readonly string[]; columns?: readonly string[] } = {}): void {
+  refreshCells(
+    options: { keys?: readonly string[]; columns?: readonly string[] } = {},
+  ): void {
     if (!this.live('refreshCells')) return;
     this.grid.intl.invalidateTemplates(options.keys, options.columns);
     this.grid.requestUpdate();
@@ -202,10 +219,18 @@ export class TreeApi {
     await this.grid.reloadChildren(key);
     const node = this.grid.getNodeById(key);
     if (node && nodeState(node).loadState === 'error')
-      throw nodeState(node).error ?? new Error(`could not load children of ${key}`);
+      throw new Error(
+        String(
+          (nodeState(node).error as Error | undefined)?.message ??
+            `could not load children of ${key}`,
+        ),
+      );
   }
   /** Replaces the data; with preserveState the expansion and selection of surviving keys stay. */
-  async setRowData(data: readonly unknown[], options: { preserveState?: boolean } = {}): Promise<void> {
+  async setRowData(
+    data: readonly unknown[],
+    options: { preserveState?: boolean } = {},
+  ): Promise<void> {
     if (!this.live('setRowData')) return;
     const expanded = this.grid.getExpansionState().expanded;
     const selected = this.grid.getSelectedKeys();
@@ -216,7 +241,9 @@ export class TreeApi {
         this.grid.setExpansionState({
           expanded: expanded.filter((k) => this.grid.getNodeById(k)),
         });
-        void this.grid.setSelection(selected.filter((k) => this.grid.getNodeById(k)));
+        void this.grid.setSelection(
+          selected.filter((k) => this.grid.getNodeById(k)),
+        );
       });
       await this.grid.updateComplete;
     }
@@ -231,10 +258,27 @@ export class TreeApi {
   /** Adds, updates and removes rows; one onRowDataUpdated reports the summary. */
   applyTransaction(tx: TreeTransaction): RowDataUpdate {
     if (!this.live('applyTransaction'))
-      return { added: 0, updated: 0, removed: 0, moved: 0, source: 'transaction' };
+      return {
+        added: 0,
+        updated: 0,
+        removed: 0,
+        moved: 0,
+        source: 'transaction',
+      };
     let txn = tx;
-    const ok = this.grid.middlewareHost.runSync('transaction', tx, (t) => (txn = t as TreeTransaction));
-    if (!ok) return { added: 0, updated: 0, removed: 0, moved: 0, source: 'transaction' };
+    const ok = this.grid.middlewareHost.runSync(
+      'transaction',
+      tx,
+      (t) => (txn = t as TreeTransaction),
+    );
+    if (!ok)
+      return {
+        added: 0,
+        updated: 0,
+        removed: 0,
+        moved: 0,
+        source: 'transaction',
+      };
     const r = this.grid.applyTransaction(txn);
     const summary: RowDataUpdate = {
       added: r.added.length,
@@ -249,7 +293,11 @@ export class TreeApi {
 
   // ---------------------------------------------------------------- editing
   /** Starts editing a cell; false when it is not editable. */
-  showContextMenu(key: string, columnId?: string, point?: { x: number; y: number }): Promise<boolean> {
+  showContextMenu(
+    key: string,
+    columnId?: string,
+    point?: { x: number; y: number },
+  ): Promise<boolean> {
     return this.live('showContextMenu')
       ? this.grid.menu.show(key, columnId, point)
       : Promise.resolve(false);
@@ -260,13 +308,22 @@ export class TreeApi {
   unregisterCommand(id: string): boolean {
     return this.grid.commandRegistry.unregister(id);
   }
-  executeCommand(id: string, context?: Partial<import('./tree-commands.js').CommandContext>): Promise<unknown> {
+  executeCommand(
+    id: string,
+    context?: Partial<import('./tree-commands.js').CommandContext>,
+  ): Promise<unknown> {
     return this.grid.commandRegistry.execute(id, context);
   }
-  canExecute(id: string, context?: Partial<import('./tree-commands.js').CommandContext>): boolean {
+  canExecute(
+    id: string,
+    context?: Partial<import('./tree-commands.js').CommandContext>,
+  ): boolean {
     return this.grid.commandRegistry.canExecute(id, context);
   }
-  showColumnMenu(columnId: string, point?: { x: number; y: number }): Promise<boolean> {
+  showColumnMenu(
+    columnId: string,
+    point?: { x: number; y: number },
+  ): Promise<boolean> {
     return this.live('showColumnMenu')
       ? this.grid.menu.showColumn(columnId, point)
       : Promise.resolve(false);
@@ -274,7 +331,9 @@ export class TreeApi {
   hideColumnMenu(): void {
     if (this.grid.menu.open?.column) this.grid.menu.close();
   }
-  getStatusPanel(id: string): { id: string; label: string; value: string } | undefined {
+  getStatusPanel(
+    id: string,
+  ): { id: string; label: string; value: string } | undefined {
     return this.grid.statusUi.getPanel(id);
   }
   getState(slices?: readonly import('./tree-state.js').GridStateSlice[]) {
@@ -292,7 +351,10 @@ export class TreeApi {
   /** Groups API calls into one render and one coalesced event per name. */
   batch<T>(fn: () => T, options?: BatchOptions): T;
   batch<T>(fn: () => Promise<T>, options?: BatchOptions): Promise<T>;
-  batch<T>(fn: () => T | Promise<T>, options: BatchOptions = {}): T | Promise<T> {
+  batch<T>(
+    fn: () => T | Promise<T>,
+    options: BatchOptions = {},
+  ): T | Promise<T> {
     const st = this.state;
     st.beginBatch(options);
     let result: T | Promise<T>;
@@ -325,7 +387,7 @@ export class TreeApi {
       );
     }
     st.endBatch();
-    return result as T;
+    return result;
   }
   beginBatch(options?: BatchOptions): string {
     return this.state.beginBatch(options ?? {});
@@ -371,7 +433,9 @@ export class TreeApi {
     if (!this.live('startEdit')) return false;
     if (this.g.editSwitchBehavior === 'cancel' && this.grid.edit.cell)
       this.apiCall(() => this.grid.cancelCellEdit());
-    return this.apiCall(() => this.grid.editUi.startCell(key, columnId, initial));
+    return this.apiCall(() =>
+      this.grid.editUi.startCell(key, columnId, initial),
+    );
   }
   /** Commits the open editor; resolves false when validation keeps it open. */
   async stopEdit(): Promise<boolean> {
@@ -379,7 +443,9 @@ export class TreeApi {
     return this.apiCall(() => this.grid.stopCellEdit());
   }
   cancelEdit(): boolean {
-    return this.live('cancelEdit') && this.apiCall(() => this.grid.cancelCellEdit());
+    return (
+      this.live('cancelEdit') && this.apiCall(() => this.grid.cancelCellEdit())
+    );
   }
   getEditingCell(): { key: string; columnId: string } | null {
     const c = this.grid.edit.cell;
@@ -387,7 +453,11 @@ export class TreeApi {
   }
   isEditing(key?: string, columnId?: string): boolean {
     const c = this.getEditingCell();
-    return !!c && (key === undefined || c.key === key) && (columnId === undefined || c.columnId === columnId);
+    return (
+      !!c &&
+      (key === undefined || c.key === key) &&
+      (columnId === undefined || c.columnId === columnId)
+    );
   }
   private fromApi = 0;
   apiCall<T>(fn: () => T): T {
@@ -436,9 +506,17 @@ export class TreeApi {
     });
     await this.grid.updateComplete;
     if (token !== this.scrollToken) return false;
-    return ok && !!this.grid.shadowRoot?.querySelector(`.row[data-key="${CSS.escape(key)}"]`);
+    return (
+      ok &&
+      !!this.grid.shadowRoot?.querySelector(
+        `.row[data-key="${CSS.escape(key)}"]`,
+      )
+    );
   }
-  scrollToIndex(index: number, options?: Parameters<TreeApi['scrollToNode']>[1]): Promise<boolean> {
+  scrollToIndex(
+    index: number,
+    options?: Parameters<TreeApi['scrollToNode']>[1],
+  ): Promise<boolean> {
     const row = this.grid.getRows()[index];
     return row ? this.scrollToNode(row.key, options) : Promise.resolve(false);
   }
@@ -518,7 +596,9 @@ export class TreeApi {
     return this.live('expandNode') && this.setOpen(key, true, options?.silent);
   }
   collapseNode(key: string, options?: { silent?: boolean }): boolean {
-    return this.live('collapseNode') && this.setOpen(key, false, options?.silent);
+    return (
+      this.live('collapseNode') && this.setOpen(key, false, options?.silent)
+    );
   }
   toggleNode(key: string, options?: { silent?: boolean }): boolean {
     return (
@@ -561,7 +641,7 @@ export class TreeApi {
         if (!this.grid.isLeafNode(n.id)) all.push(n.id);
       });
       this.commitKeys(all);
-    } else this.grid.expandAll();
+    } else void this.grid.expandAll();
   }
   collapseAll(): void {
     if (!this.live('collapseAll')) return;
@@ -626,22 +706,77 @@ export const TREE_EVENT_CATALOGUE: readonly TreeEventDoc[] = [
   doc('column-menu-open', '{ columnId, items }', 'user|keyboard|api', 'after'),
   doc('column-menu-close', '{ columnId }', 'user|keyboard|api', 'after'),
   doc('command-executed', '{ id }', 'user|keyboard|api', 'after'),
-  doc('context-menu-open', '{ key, columnId, items }', 'user|keyboard|api', 'after'),
+  doc(
+    'context-menu-open',
+    '{ key, columnId, items }',
+    'user|keyboard|api',
+    'after',
+  ),
   doc('context-menu-close', '{ key }', 'user|keyboard|api', 'after'),
-  doc('before-row-expand', '{ rowId, row, level, source }', 'user|keyboard|api', 'before', true),
-  doc('row-expand', '{ rowId, row, level, source }', 'user|keyboard|api', 'after'),
-  doc('before-row-collapse', '{ rowId, row, level, source }', 'user|keyboard|api', 'before', true),
-  doc('row-collapse', '{ rowId, row, level, source }', 'user|keyboard|api', 'after'),
-  doc('expansion-state-change', '{ reason, expanded, collapsed }', 'any', 'after'),
-  doc('selection-changing', '{ source, added, removed, cancel() }', 'user|keyboard|api', 'before', true),
-  doc('selection-changed', '{ source, added, removed }', 'user|keyboard|api', 'after'),
+  doc(
+    'before-row-expand',
+    '{ rowId, row, level, source }',
+    'user|keyboard|api',
+    'before',
+    true,
+  ),
+  doc(
+    'row-expand',
+    '{ rowId, row, level, source }',
+    'user|keyboard|api',
+    'after',
+  ),
+  doc(
+    'before-row-collapse',
+    '{ rowId, row, level, source }',
+    'user|keyboard|api',
+    'before',
+    true,
+  ),
+  doc(
+    'row-collapse',
+    '{ rowId, row, level, source }',
+    'user|keyboard|api',
+    'after',
+  ),
+  doc(
+    'expansion-state-change',
+    '{ reason, expanded, collapsed }',
+    'any',
+    'after',
+  ),
+  doc(
+    'selection-changing',
+    '{ source, added, removed, cancel() }',
+    'user|keyboard|api',
+    'before',
+    true,
+  ),
+  doc(
+    'selection-changed',
+    '{ source, added, removed }',
+    'user|keyboard|api',
+    'after',
+  ),
   doc('sort-changing', '{ model, source }', 'user|api', 'before', true),
   doc('sort-changed', '{ model, source }', 'user|api', 'after'),
   doc('filter-changing', '{ model, source }', 'user|api', 'before', true),
   doc('filter-changed', '{ model, matches, source }', 'user|api', 'after'),
-  doc('before-edit-start', '{ id, field, oldValue }', 'user|api', 'before', true),
+  doc(
+    'before-edit-start',
+    '{ id, field, oldValue }',
+    'user|api',
+    'before',
+    true,
+  ),
   doc('edit-start', '{ id, field, oldValue }', 'user|api', 'after'),
-  doc('before-edit-commit', '{ id, field, oldValue, newValue }', 'user|api', 'before', true),
+  doc(
+    'before-edit-commit',
+    '{ id, field, oldValue, newValue }',
+    'user|api',
+    'before',
+    true,
+  ),
   doc('edit-commit', '{ id, field, oldValue, newValue }', 'user|api', 'after'),
   doc('edit-cancel', '{ id, field }', 'user|api', 'after'),
   doc('cell-focus', '{ rowId, colId, source }', 'user|keyboard|api', 'after'),
@@ -875,7 +1010,11 @@ export class TreeApiState {
     grid.addEventListener('war-selection-changed', (e) => {
       if (this.applying) return;
       const d = (
-        e as CustomEvent<{ source?: string; added?: string[]; removed?: string[] }>
+        e as CustomEvent<{
+          source?: string;
+          added?: string[];
+          removed?: string[];
+        }>
       ).detail;
       this.g.onSelectionChange?.({
         nextKeys: this.grid.getSelectedKeys(),
@@ -910,8 +1049,20 @@ export class TreeApiState {
     if (changed.has('actionUndo')) {
       const reg = this.grid.commandRegistry;
       if (this.g.actionUndo) {
-        reg.register({ id: 'tree.undo', label: 'Undo', shortcut: 'Mod+Z', run: () => this.api.undo(), isEnabled: () => this.api.canUndo() });
-        reg.register({ id: 'tree.redo', label: 'Redo', shortcut: 'Mod+Shift+Z', run: () => this.api.redo(), isEnabled: () => this.api.canRedo() });
+        reg.register({
+          id: 'tree.undo',
+          label: 'Undo',
+          shortcut: 'Mod+Z',
+          run: () => this.api.undo(),
+          isEnabled: () => this.api.canUndo(),
+        });
+        reg.register({
+          id: 'tree.redo',
+          label: 'Redo',
+          shortcut: 'Mod+Shift+Z',
+          run: () => this.api.redo(),
+          isEnabled: () => this.api.canRedo(),
+        });
       } else {
         reg.unregister('tree.undo');
         reg.unregister('tree.redo');
@@ -923,8 +1074,13 @@ export class TreeApiState {
     ] as const) {
       if (!changed.has(prop)) continue;
       const now = this.g[prop] !== undefined;
-      const before = kind === 'expansion' ? this.controlledExp : this.controlledSel;
-      if (before !== undefined && before !== now && !this.warnedSwitch.has(kind))
+      const before =
+        kind === 'expansion' ? this.controlledExp : this.controlledSel;
+      if (
+        before !== undefined &&
+        before !== now &&
+        !this.warnedSwitch.has(kind)
+      )
         devWarn(
           'war-tree-grid',
           `${kind} switched between controlled and uncontrolled after mount; pick one mode`,
@@ -934,7 +1090,10 @@ export class TreeApiState {
       if (kind === 'expansion') this.controlledExp = now;
       else this.controlledSel = now;
     }
-    if (changed.has('selectionCascade') && this.g.selectionCascade !== undefined)
+    if (
+      changed.has('selectionCascade') &&
+      this.g.selectionCascade !== undefined
+    )
       (this.grid as unknown as { cascadeMode: string }).cascadeMode = this.g
         .selectionCascade
         ? 'cascade'
@@ -967,7 +1126,13 @@ export class TreeApiState {
       this.batchQueue = new Map();
       this.pendingAnnounce = false;
       this.batchSnapshot = options.rollbackOnError
-        ? this.grid.getState(['expansion', 'selection', 'sort', 'filters', 'columns'])
+        ? this.grid.getState([
+            'expansion',
+            'selection',
+            'sort',
+            'filters',
+            'columns',
+          ])
         : undefined;
     } else if (options.rollbackOnError) this.batchRollback = true;
     return this.batchId!;
@@ -977,14 +1142,18 @@ export class TreeApiState {
       throw new Error('endBatch() called without a matching beginBatch()');
     if (--this.batchDepth > 0) return;
     const id = this.batchId!;
-    const summary: BatchSummary = { batchId: id, events: [], rolledBack: false };
+    const summary: BatchSummary = {
+      batchId: id,
+      events: [],
+      rolledBack: false,
+    };
     if (error !== undefined && this.batchRollback && this.batchSnapshot) {
       this.rollingBack = true;
       this.batchQueue = new Map();
       this.pendingAnnounce = false;
       this.grid.collapseAll();
       this.grid.api.deselectAll();
-      this.grid.viewState.setState(this.batchSnapshot, { silent: true } as never);
+      this.grid.viewState.setState(this.batchSnapshot, { silent: true });
       summary.rolledBack = true;
       summary.error = error;
       void this.grid.updateComplete.then(() => {
@@ -998,16 +1167,13 @@ export class TreeApiState {
         const d = entry.detail;
         const detail =
           d && typeof d === 'object'
-            ? { ...(d as object), batchId: id, batched: entry.count }
+            ? { ...d, batchId: id, batched: entry.count }
             : d;
         this.grid.flushEmit(name, detail);
       }
       this.flushing = false;
       if (this.pendingAnnounce)
-        this.grid.a11y.say(
-          this.grid.a11y.messageFor('batchApplied'),
-          'batch',
-        );
+        this.grid.a11y.say(this.grid.a11y.messageFor('batchApplied'), 'batch');
     }
     if (error !== undefined) summary.error = error;
     this.batchQueue = new Map();
@@ -1030,7 +1196,13 @@ export class TreeApiState {
    * prevented, a promise when a handler deferred it with waitUntil.
    */
   guard(
-    kind: 'expand' | 'collapse' | 'select' | 'editStart' | 'sortChange' | 'editCommit',
+    kind:
+      | 'expand'
+      | 'collapse'
+      | 'select'
+      | 'editStart'
+      | 'sortChange'
+      | 'editCommit',
     detail: unknown,
     key = '*',
   ): boolean | Promise<boolean> {
@@ -1042,7 +1214,13 @@ export class TreeApiState {
     return first ? mw.run(kind, detail) : false;
   }
   private guardBefore(
-    kind: 'expand' | 'collapse' | 'select' | 'editStart' | 'sortChange' | 'editCommit',
+    kind:
+      | 'expand'
+      | 'collapse'
+      | 'select'
+      | 'editStart'
+      | 'sortChange'
+      | 'editCommit',
     detail: unknown,
     key: string,
   ): boolean | Promise<boolean> {
@@ -1088,7 +1266,11 @@ export class TreeApiState {
         all,
         new Promise<boolean>((resolve) =>
           setTimeout(() => {
-            devWarn('war-tree-grid', `${prop} timed out after ${limit} ms; cancelled`, true);
+            devWarn(
+              'war-tree-grid',
+              `${prop} timed out after ${limit} ms; cancelled`,
+              true,
+            );
             resolve(false);
           }, limit),
         ),
@@ -1100,7 +1282,8 @@ export class TreeApiState {
       const first = run();
       if (first instanceof Promise) {
         const done = first.finally(() => {
-          if (this.pendingGuards.get(id) === done) this.pendingGuards.delete(id);
+          if (this.pendingGuards.get(id) === done)
+            this.pendingGuards.delete(id);
         });
         this.pendingGuards.set(id, done);
       }
@@ -1118,7 +1301,9 @@ export class TreeApiState {
   toEvent(name: string, e: CustomEvent): TreeGridEvent {
     const d = e.detail as { source?: string; batchId?: string } | undefined;
     return {
-      ...(d?.batchId || this.batchId ? { batchId: d?.batchId ?? this.batchId } : {}),
+      ...(d?.batchId || this.batchId
+        ? { batchId: d?.batchId ?? this.batchId }
+        : {}),
       type: name,
       detail: e.detail,
       source: d?.source ?? (this.api.inApiCall ? 'api' : 'user'),
@@ -1135,7 +1320,9 @@ export class TreeApiState {
       ...(this.batchId ? { batchId: this.batchId } : {}),
       type: name,
       detail,
-      source: (detail as { source?: string } | undefined)?.source ?? (this.api.inApiCall ? 'api' : 'user'),
+      source:
+        (detail as { source?: string } | undefined)?.source ??
+        (this.api.inApiCall ? 'api' : 'user'),
       timestamp: Date.now(),
       defaultPrevented: false,
       preventDefault: () => undefined,
@@ -1210,7 +1397,9 @@ export class TreeApiState {
           known(k) ? true : (unknown.push(k), false),
         );
         const now = this.grid.getExpansionState().expanded;
-        this.grid.setExpansionState({ expanded: [...new Set([...now, ...ok])] });
+        this.grid.setExpansionState({
+          expanded: [...new Set([...now, ...ok])],
+        });
       }
       if (g.defaultSelectedKeys?.length) {
         const ok = g.defaultSelectedKeys.filter((k) =>
@@ -1218,7 +1407,8 @@ export class TreeApiState {
         );
         void this.grid.selectRows(ok);
       }
-      if (g.defaultSortModel?.length) this.grid.setSortModel(g.defaultSortModel);
+      if (g.defaultSortModel?.length)
+        this.grid.setSortModel(g.defaultSortModel);
       if (g.defaultFocusedKey) {
         if (known(g.defaultFocusedKey))
           void this.grid.setFocusedNode(g.defaultFocusedKey);

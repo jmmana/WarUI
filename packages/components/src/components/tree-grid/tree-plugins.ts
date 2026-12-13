@@ -66,7 +66,10 @@ interface Installed {
 }
 
 const parse = (v: string): number[] =>
-  v.replace(/^[^\d]*/, '').split('.').map((n) => parseInt(n, 10) || 0);
+  v
+    .replace(/^[^\d]*/, '')
+    .split('.')
+    .map((n) => parseInt(n, 10) || 0);
 const cmp = (a: number[], b: number[]): number => {
   for (let i = 0; i < 3; i++) {
     const d = (a[i] ?? 0) - (b[i] ?? 0);
@@ -78,12 +81,10 @@ export function treeSatisfies(version: string, range: string): boolean {
   if (!range) return true;
   const v = parse(version);
   const r = parse(range);
-  if (range.startsWith('^'))
-    return v[0] === r[0] && cmp(v, r) >= 0;
+  if (range.startsWith('^')) return v[0] === r[0] && cmp(v, r) >= 0;
   if (range.startsWith('~'))
     return v[0] === r[0] && v[1] === r[1] && cmp(v, r) >= 0;
-  if (range.startsWith('>='))
-    return cmp(v, r) >= 0;
+  if (range.startsWith('>=')) return cmp(v, r) >= 0;
   return cmp(v, r) === 0;
 }
 
@@ -105,7 +106,7 @@ export class TreePlugins {
   constructor(private readonly grid: WarTreeGrid) {}
 
   private get g(): TreePluginProps {
-    return this.grid as unknown as TreePluginProps;
+    return this.grid;
   }
 
   sync(changed: PropertyValues): void {
@@ -118,10 +119,15 @@ export class TreePlugins {
     this.installAll(add);
   }
   dispose(): void {
-    for (const name of [...this.installed.keys()].reverse()) this.uninstall(name);
+    for (const name of [...this.installed.keys()].reverse())
+      this.uninstall(name);
   }
 
-  private report(plugin: string, phase: PluginError['phase'], error: unknown): void {
+  private report(
+    plugin: string,
+    phase: PluginError['phase'],
+    error: unknown,
+  ): void {
     const e: PluginError = { plugin, phase, error };
     this.errors.push(e);
     devWarn(
@@ -142,7 +148,11 @@ export class TreePlugins {
     const pending = new Map<string, Plugin>();
     for (const p of list) {
       if (this.installed.has(p.name) || pending.has(p.name)) {
-        this.report(p.name, 'duplicate', new Error('a plugin with this name is already installed'));
+        this.report(
+          p.name,
+          'duplicate',
+          new Error('a plugin with this name is already installed'),
+        );
         continue;
       }
       pending.set(p.name, p);
@@ -153,7 +163,11 @@ export class TreePlugins {
       const s = state.get(p.name);
       if (s === 'done') return true;
       if (s === 'visiting') {
-        this.report(p.name, 'cycle', new Error(`dependency cycle: ${[...path, p.name].join(' -> ')}`));
+        this.report(
+          p.name,
+          'cycle',
+          new Error(`dependency cycle: ${[...path, p.name].join(' -> ')}`),
+        );
         return false;
       }
       state.set(p.name, 'visiting');
@@ -161,14 +175,28 @@ export class TreePlugins {
         const [name, range = ''] = dep.split('@');
         const have = pending.get(name!) ?? this.installed.get(name!)?.plugin;
         if (!have) {
-          this.report(p.name, 'dependency', new Error(`missing dependency "${name}"`));
+          this.report(
+            p.name,
+            'dependency',
+            new Error(`missing dependency "${name}"`),
+          );
           return false;
         }
         if (!treeSatisfies(have.version, range)) {
-          this.report(p.name, 'dependency', new Error(`dependency "${name}" ${have.version} does not satisfy ${range}`));
+          this.report(
+            p.name,
+            'dependency',
+            new Error(
+              `dependency "${name}" ${have.version} does not satisfy ${range}`,
+            ),
+          );
           return false;
         }
-        if (pending.has(name!) && !visit(pending.get(name!)!, [...path, p.name])) return false;
+        if (
+          pending.has(name!) &&
+          !visit(pending.get(name!)!, [...path, p.name])
+        )
+          return false;
       }
       state.set(p.name, 'done');
       order.push(p);
@@ -178,16 +206,25 @@ export class TreePlugins {
     const failed = new Set(pending.keys());
     for (const p of order) failed.delete(p.name);
     for (const p of order) {
-      const broken = (p.dependsOn ?? []).some((d) => failed.has(d.split('@')[0]!));
+      const broken = (p.dependsOn ?? []).some((d) =>
+        failed.has(d.split('@')[0]!),
+      );
       if (broken) {
-        this.report(p.name, 'dependency', new Error('a dependency failed to install'));
+        this.report(
+          p.name,
+          'dependency',
+          new Error('a dependency failed to install'),
+        );
         continue;
       }
       this.install(p);
     }
   }
 
-  private context(rec: { disposers: (() => void)[]; contributions: string[] }): PluginContext {
+  private context(rec: {
+    disposers: (() => void)[];
+    contributions: string[];
+  }): PluginContext {
     const g = this.grid;
     const add = <T>(list: T[], item: T, kind: string, label: string) => {
       list.push(item);
@@ -200,7 +237,11 @@ export class TreePlugins {
     };
     const labelled = (kind: string, id: string, label: unknown) => {
       if (!label)
-        devWarn('war-tree-grid', `plugin ${kind} "${id}" has no accessible label`, true);
+        devWarn(
+          'war-tree-grid',
+          `plugin ${kind} "${id}" has no accessible label`,
+          true,
+        );
     };
     return {
       api: g.api,
@@ -225,7 +266,7 @@ export class TreePlugins {
         add(this.statusPanels, panel, 'status', panel.id);
       },
       registerStateSlice: (name, slice) => {
-        this.slices.set(name, slice as PluginStateSlice);
+        this.slices.set(name, slice);
         rec.contributions.push(`slice:${name}`);
         rec.disposers.push(() => this.slices.delete(name));
       },
@@ -249,17 +290,24 @@ export class TreePlugins {
 
   install(plugin: Plugin): boolean {
     if (this.installed.has(plugin.name)) {
-      this.report(plugin.name, 'duplicate', new Error('a plugin with this name is already installed'));
+      this.report(
+        plugin.name,
+        'duplicate',
+        new Error('a plugin with this name is already installed'),
+      );
       return false;
     }
-    const rec = { disposers: [] as (() => void)[], contributions: [] as string[] };
+    const rec = {
+      disposers: [] as (() => void)[],
+      contributions: [] as string[],
+    };
     const ctx = this.context(rec);
     const entry: Installed = { plugin, ...rec, status: 'installed', ctx };
     this.installed.set(plugin.name, entry);
     try {
       const r = plugin.install(ctx);
-      if (r && typeof (r as Promise<void>).catch === 'function')
-        (r as Promise<void>).catch((e) => this.disable(plugin.name, 'install', e));
+      if (r && typeof r.catch === 'function')
+        r.catch((e) => this.disable(plugin.name, 'install', e));
       try {
         plugin.ready?.(ctx);
       } catch (e) {
@@ -269,14 +317,22 @@ export class TreePlugins {
         this.grid as unknown as {
           emit(n: string, d: unknown, o: { cancelable: boolean }): boolean;
         }
-      ).emit('plugin-installed', { name: plugin.name, version: plugin.version }, { cancelable: false });
+      ).emit(
+        'plugin-installed',
+        { name: plugin.name, version: plugin.version },
+        { cancelable: false },
+      );
       return true;
     } catch (e) {
       this.disable(plugin.name, 'install', e);
       return false;
     }
   }
-  private disable(name: string, phase: PluginError['phase'], error: unknown): void {
+  private disable(
+    name: string,
+    phase: PluginError['phase'],
+    error: unknown,
+  ): void {
     const rec = this.installed.get(name);
     if (!rec) return;
     this.cleanup(rec);
@@ -321,10 +377,19 @@ export class TreePlugins {
   has(name: string): boolean {
     return this.installed.get(name)?.status === 'installed';
   }
-  get(name: string): { name: string; version: string; status: string; contributions: string[] } | undefined {
+  get(
+    name: string,
+  ):
+    | { name: string; version: string; status: string; contributions: string[] }
+    | undefined {
     const r = this.installed.get(name);
     return r
-      ? { name, version: r.plugin.version, status: r.status, contributions: [...r.contributions] }
+      ? {
+          name,
+          version: r.plugin.version,
+          status: r.status,
+          contributions: [...r.contributions],
+        }
       : undefined;
   }
   list(): string[] {

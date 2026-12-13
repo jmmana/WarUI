@@ -379,7 +379,8 @@ export class WarTreeGrid extends WarElement {
     detail: T,
     options: { cancelable?: boolean } = {},
   ): boolean {
-    if (this.apiState?.intercept(name, detail, !!options.cancelable)) return true;
+    if (this.apiState?.intercept(name, detail, !!options.cancelable))
+      return true;
     const ok = super.emit(name, detail, options);
     this.apiState?.record(name, detail, !!options.cancelable);
     return ok;
@@ -410,7 +411,7 @@ export class WarTreeGrid extends WarElement {
     this.commandRegistry.sync(changed as Map<string, unknown>);
     this.toolbarUi.sync(changed);
     this.pluginHost.sync(changed);
-    this.menu.sync(changed);
+    this.menu.sync();
     if (changed.has('dataSource')) this.subscribeSource();
     const serverMode = this.rowModel === 'server';
     if (serverMode) {
@@ -1980,7 +1981,8 @@ export class WarTreeGrid extends WarElement {
       data-sortable=${qa.sortable ? '' : nothing}
       @click=${(e: MouseEvent) => this.queryUi.onHeaderClick(e, leaf.id)}
       @keydown=${(e: KeyboardEvent) => {
-        if (!this.menu.onHeaderKey(e, leaf.id)) this.queryUi.onHeaderKey(e, leaf.id);
+        if (!this.menu.onHeaderKey(e, leaf.id))
+          this.queryUi.onHeaderKey(e, leaf.id);
       }}
       aria-colindex=${index + 1}
       style=${cssomStyle({
@@ -1993,10 +1995,17 @@ export class WarTreeGrid extends WarElement {
         class="label"
         >${content}</span
       >
-      ${this.queryUi.renderSortMark(leaf.id)}${this.menu.columnMenuEnabled ? this.menu.renderButton(leaf.id, typeof def.header === 'string' ? def.header : leaf.id) : this.queryUi.renderMenuButton(
-        leaf.id,
-        typeof def.header === 'string' ? def.header : leaf.id,
-      )}
+      ${this.queryUi.renderSortMark(leaf.id)}${
+        this.menu.columnMenuEnabled
+          ? this.menu.renderButton(
+              leaf.id,
+              typeof def.header === 'string' ? def.header : leaf.id,
+            )
+          : this.queryUi.renderMenuButton(
+              leaf.id,
+              typeof def.header === 'string' ? def.header : leaf.id,
+            )
+      }
       ${
         def.resizable !== false && this.resizable !== false
           ? html`<span

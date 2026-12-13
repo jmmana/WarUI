@@ -7,7 +7,13 @@ import { devWarn } from '../../base/dev-warn.js';
 import type { WarTreeGrid } from './war-tree-grid.js';
 
 export type TreeStatePart =
-  'columns' | 'sort' | 'filters' | 'expansion' | 'selection' | 'scroll' | 'focus';
+  | 'columns'
+  | 'sort'
+  | 'filters'
+  | 'expansion'
+  | 'selection'
+  | 'scroll'
+  | 'focus';
 /** Slice names accepted by api.getState and setState (filter is an alias of filters). */
 export type GridStateSlice = TreeStatePart | 'filter';
 export const TREE_STATE_PARTS: readonly TreeStatePart[] = [
@@ -19,7 +25,8 @@ export const TREE_STATE_PARTS: readonly TreeStatePart[] = [
   'scroll',
 ];
 const DEFAULT_SLICES: readonly TreeStatePart[] = TREE_STATE_PARTS;
-const slicePart = (n: GridStateSlice): TreeStatePart => (n === 'filter' ? 'filters' : n);
+const slicePart = (n: GridStateSlice): TreeStatePart =>
+  n === 'filter' ? 'filters' : n;
 
 export interface TreeGridState {
   version: number;
@@ -45,7 +52,9 @@ export interface TreeStateStorage {
 }
 /** Storage adapter of the persistence option: sync or async get/set/remove. */
 export interface StorageAdapter {
-  get(key: string): string | null | undefined | Promise<string | null | undefined>;
+  get(
+    key: string,
+  ): string | null | undefined | Promise<string | null | undefined>;
   set(key: string, value: string): void | Promise<void>;
   remove(key: string): void | Promise<void>;
 }
@@ -85,7 +94,10 @@ export interface TreeStateProps {
   initialState?: Partial<TreeGridState>;
   stateSlices?: readonly GridStateSlice[];
   onStateChange?: (state: TreeGridState) => void;
-  onStateRestored?: (detail: { state: TreeGridState; source: 'storage' | 'initial' }) => void;
+  onStateRestored?: (detail: {
+    state: TreeGridState;
+    source: 'storage' | 'initial';
+  }) => void;
   onPersistenceError?: (error: unknown) => void;
   expansionStateMode?: 'expanded' | 'collapsed-exceptions' | 'auto';
   migrateState?: (state: unknown, from: number) => unknown;
@@ -246,7 +258,10 @@ export class TreeState {
       state.focus = f ? { key: f.rowId, columnId: f.colId } : null;
     }
     const plug = this.grid.pluginHost.sliceState();
-    if (plug && (!parts?.length || (parts as readonly string[]).includes('plugins')))
+    if (
+      plug &&
+      (!parts?.length || (parts as readonly string[]).includes('plugins'))
+    )
       state.plugins = plug;
     return state;
   }
@@ -255,7 +270,10 @@ export class TreeState {
 
   setState(
     input: TreeGridState | string,
-    options: TreeSetStateOptions & { slices?: readonly GridStateSlice[]; silent?: boolean } = {},
+    options: TreeSetStateOptions & {
+      slices?: readonly GridStateSlice[];
+      silent?: boolean;
+    } = {},
   ): TreeSetStateResult {
     if (options.slices && !options.parts)
       options = { ...options, parts: options.slices.map(slicePart) };
@@ -273,7 +291,9 @@ export class TreeState {
       0;
     const want = this.persist()?.version ?? this.g.stateVersion ?? 1;
     if (have > want) {
-      warnings.push(`state version ${have} is newer than ${want} and was ignored`);
+      warnings.push(
+        `state version ${have} is newer than ${want} and was ignored`,
+      );
       for (const w of warnings) devWarn('war-tree-grid', w, true);
       return result;
     }
@@ -354,7 +374,10 @@ export class TreeState {
       this.fire('state-change', { state: this.getState(), source: 'setState' });
       this.grid.a11y.announce('viewApplied', {}, 'state');
     }
-    if (!options.parts?.length || (options.parts as readonly string[]).includes('plugins'))
+    if (
+      !options.parts?.length ||
+      (options.parts as readonly string[]).includes('plugins')
+    )
       this.grid.pluginHost.applySlices(state.plugins);
     for (const w of warnings) devWarn('war-tree-grid', w, true);
     return result;
@@ -507,7 +530,8 @@ export class TreeState {
       let parsed: TreeGridState;
       try {
         parsed = JSON.parse(raw) as TreeGridState;
-        if (!parsed || typeof parsed !== 'object') throw new Error('not an object');
+        if (!parsed || typeof parsed !== 'object')
+          throw new Error('not an object');
       } catch (e) {
         devWarn(
           'war-tree-grid',
@@ -550,10 +574,14 @@ export class TreeState {
     if (init && !this.initialApplied && this.hasData) {
       this.initialApplied = true;
       this.setState(init as TreeGridState);
-      this.g.onStateRestored?.({ state: init as TreeGridState, source: 'initial' });
+      this.g.onStateRestored?.({
+        state: init as TreeGridState,
+        source: 'initial',
+      });
     }
     const p = this.persist();
-    const early = !!(p as { restoreBeforeRender?: boolean } | undefined)?.restoreBeforeRender;
+    const early = !!(p as { restoreBeforeRender?: boolean } | undefined)
+      ?.restoreBeforeRender;
     if (
       p &&
       !this.restored &&

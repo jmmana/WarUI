@@ -453,7 +453,10 @@ export class TreeIntl {
     }
     for (const k of [...this.memo.keys()]) {
       const [row, col] = k.split('|');
-      if ((!keys || keys.includes(row!)) && (!columns || columns.includes(col!)))
+      if (
+        (!keys || keys.includes(row!)) &&
+        (!columns || columns.includes(col!))
+      )
         this.memo.delete(k);
     }
   }

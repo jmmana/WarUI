@@ -44,7 +44,11 @@ const KIND: Record<string, GridActionType> = {
 interface Step {
   before: ReturnType<WarTreeGrid['getState']>;
   after?: ReturnType<WarTreeGrid['getState']>;
-  edits: { id: string; col: string; detail: { oldValue?: unknown; newValue?: unknown } }[];
+  edits: {
+    id: string;
+    col: string;
+    detail: { oldValue?: unknown; newValue?: unknown };
+  }[];
 }
 
 export class TreeMiddleware {
@@ -59,7 +63,9 @@ export class TreeMiddleware {
   constructor(private readonly grid: WarTreeGrid) {}
 
   private get limit(): number {
-    const u = (this.grid as unknown as { actionUndo?: boolean | { limit?: number } }).actionUndo;
+    const u = (
+      this.grid as unknown as { actionUndo?: boolean | { limit?: number } }
+    ).actionUndo;
     return typeof u === 'object' && u?.limit ? u.limit : 100;
   }
   get undoEnabled(): boolean {
@@ -85,7 +91,11 @@ export class TreeMiddleware {
     const track = this.undoEnabled && type !== 'edit-start';
     if (!this.list.length && !track) return true;
     if (this.depth >= 4) {
-      devWarn('war-tree-grid', 'middleware re-entrancy limit reached; action blocked', true);
+      devWarn(
+        'war-tree-grid',
+        'middleware re-entrancy limit reached; action blocked',
+        true,
+      );
       return false;
     }
     const before = track ? this.snapshot() : undefined;
@@ -124,7 +134,11 @@ export class TreeMiddleware {
         const timer = new Promise<boolean>((resolve) =>
           setTimeout(() => {
             if (!called) {
-              devWarn('war-tree-grid', `middleware did not call next for "${a.type}" within 2000 ms`, true);
+              devWarn(
+                'war-tree-grid',
+                `middleware did not call next for "${a.type}" within 2000 ms`,
+                true,
+              );
               resolve(false);
             }
           }, 2000),
@@ -136,15 +150,26 @@ export class TreeMiddleware {
       }
       if (!called) {
         if (out !== false && reason.text === undefined)
-          devWarn('war-tree-grid', `middleware did not call next for "${a.type}"; action blocked`, true);
+          devWarn(
+            'war-tree-grid',
+            `middleware did not call next for "${a.type}"; action blocked`,
+            true,
+          );
         return false;
       }
       return result;
     };
     const done = (ok: boolean): boolean => {
       if (!ok) {
-        this.lastBlocked = { type, ...(reason.text ? { reason: reason.text } : {}) };
-        this.grid.a11y.say(reason.text ?? `${type} blocked`, 'blocked', 'assertive');
+        this.lastBlocked = {
+          type,
+          ...(reason.text ? { reason: reason.text } : {}),
+        };
+        this.grid.a11y.say(
+          reason.text ?? `${type} blocked`,
+          'blocked',
+          'assertive',
+        );
         return false;
       }
       if (track && before) this.record(before, action);
@@ -155,10 +180,17 @@ export class TreeMiddleware {
   }
 
   /** Synchronous pipeline run for actions without a guard (transactions). */
-  runSync(type: GridActionType, payload: unknown, take: (p: unknown) => void): boolean {
+  runSync(
+    type: GridActionType,
+    payload: unknown,
+    take: (p: unknown) => void,
+  ): boolean {
     if (!this.list.length) return true;
     let action: GridAction = { type, payload, source: 'api' };
-    const ctx: MiddlewareContext = { getState: (s) => this.grid.getState(s), block: () => false };
+    const ctx: MiddlewareContext = {
+      getState: (s) => this.grid.getState(s),
+      block: () => false,
+    };
     const chain = (i: number, a: GridAction): boolean => {
       action = a;
       const mw = this.list[i];
@@ -170,7 +202,7 @@ export class TreeMiddleware {
         res = chain(i + 1, na ?? a);
         return res;
       };
-      mw(a, next as never, ctx);
+      void mw(a, next, ctx);
       return called && res;
     };
     const ok = chain(0, action);
@@ -182,7 +214,15 @@ export class TreeMiddleware {
   private record(before: Step['before'], action: GridAction): void {
     const edits: Step['edits'] = [];
     if (action.type === 'edit') {
-      const d = action.payload as { rowId?: string; id?: string; field?: string; columnId?: string; colId?: string; oldValue?: unknown; newValue?: unknown };
+      const d = action.payload as {
+        rowId?: string;
+        id?: string;
+        field?: string;
+        columnId?: string;
+        colId?: string;
+        oldValue?: unknown;
+        newValue?: unknown;
+      };
       const id = d.rowId ?? d.id;
       const col = d.colId ?? d.columnId ?? d.field;
       if (id && col) edits.push({ id, col, detail: d });
@@ -220,7 +260,10 @@ export class TreeMiddleware {
     try {
       this.grid.collapseAll();
       this.grid.api.deselectAll();
-      this.grid.viewState.setState(snap, { silent: true, slices: ['expansion', 'selection', 'sort'] });
+      this.grid.viewState.setState(snap, {
+        silent: true,
+        slices: ['expansion', 'selection', 'sort'],
+      });
     } finally {
       void this.grid.updateComplete.then(() => {
         this.replaying = false;
@@ -233,7 +276,7 @@ export class TreeMiddleware {
     if (!step) return false;
     step.after = this.snapshot();
     for (const e of [...step.edits].reverse())
-      this.grid.edit.writeCell(e.id, e.col, e.detail.oldValue as never);
+      this.grid.edit.writeCell(e.id, e.col, e.detail.oldValue);
     this.apply(step.before);
     this.redoStack.push(step);
     this.grid.a11y.say('Undone', 'undo');
@@ -243,7 +286,7 @@ export class TreeMiddleware {
     const step = this.redoStack.pop();
     if (!step) return false;
     for (const e of step.edits)
-      this.grid.edit.writeCell(e.id, e.col, e.detail.newValue as never);
+      this.grid.edit.writeCell(e.id, e.col, e.detail.newValue);
     if (step.after) this.apply(step.after);
     this.undoStack.push(step);
     this.grid.a11y.say('Redone', 'redo');

@@ -51,14 +51,30 @@ const RESERVED = new Set([
 ]);
 
 const isMac = (): boolean =>
-  typeof navigator !== 'undefined' && /mac|iphone|ipad/i.test(navigator.platform || navigator.userAgent || '');
+  typeof navigator !== 'undefined' &&
+  /mac|iphone|ipad/i.test(navigator.platform || navigator.userAgent || '');
 
 /** Normalised shortcut: modifiers in a fixed order, then the key. */
-export function treeParseShortcut(
-  input: string,
-): { mod: boolean; ctrl: boolean; alt: boolean; shift: boolean; meta: boolean; key: string } {
-  const parts = input.split('+').map((p) => p.trim()).filter(Boolean);
-  const out = { mod: false, ctrl: false, alt: false, shift: false, meta: false, key: '' };
+export function treeParseShortcut(input: string): {
+  mod: boolean;
+  ctrl: boolean;
+  alt: boolean;
+  shift: boolean;
+  meta: boolean;
+  key: string;
+} {
+  const parts = input
+    .split('+')
+    .map((p) => p.trim())
+    .filter(Boolean);
+  const out = {
+    mod: false,
+    ctrl: false,
+    alt: false,
+    shift: false,
+    meta: false,
+    key: '',
+  };
   for (const p of parts) {
     const l = p.toLowerCase();
     if (l === 'mod') out.mod = true;
@@ -149,7 +165,7 @@ export class TreeCommands {
   }
 
   private get g(): TreeCommandProps {
-    return this.grid as unknown as TreeCommandProps;
+    return this.grid;
   }
   private hasCollapsed(): boolean {
     let found = false;
@@ -205,8 +221,7 @@ export class TreeCommands {
           (c) =>
             c.id !== command.id &&
             c.shortcut &&
-            JSON.stringify(treeParseShortcut(c.shortcut)) ===
-              JSON.stringify(p),
+            JSON.stringify(treeParseShortcut(c.shortcut)) === JSON.stringify(p),
         );
         if (clash)
           devWarn(
@@ -231,7 +246,11 @@ export class TreeCommands {
   shortcutList(): { id: string; label: string; shortcut: string }[] {
     return this.list()
       .filter((c) => c.shortcut)
-      .map((c) => ({ id: c.id, label: c.label ?? c.id, shortcut: treeShortcutHint(c.shortcut!) }));
+      .map((c) => ({
+        id: c.id,
+        label: c.label ?? c.id,
+        shortcut: treeShortcutHint(c.shortcut!),
+      }));
   }
   /** Runs the command whose shortcut matches; false when none applies. */
   onKeydown(event: KeyboardEvent): boolean {
@@ -277,7 +296,10 @@ export class TreeCommands {
   context(partial: Partial<CommandContext> = {}): CommandContext {
     return { api: this.grid.api, ...partial };
   }
-  async execute(id: string, context: Partial<CommandContext> = {}): Promise<unknown> {
+  async execute(
+    id: string,
+    context: Partial<CommandContext> = {},
+  ): Promise<unknown> {
     const c = this.map.get(id);
     if (!c) throw new Error(`Unknown command "${id}"`);
     const ctx = this.context(context);

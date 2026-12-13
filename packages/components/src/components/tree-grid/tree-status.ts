@@ -98,12 +98,19 @@ export class TreeStatus {
   panels(): StatusPanel[] {
     const cfg = this.config;
     if (!cfg) return [];
-    const list = [...(cfg.panels ?? ['total', 'visible', 'selected']), ...this.grid.pluginHost.statusPanels];
+    const list = [
+      ...(cfg.panels ?? ['total', 'visible', 'selected']),
+      ...this.grid.pluginHost.statusPanels,
+    ];
     const out: StatusPanel[] = [];
     for (const p of list) {
       const panel = typeof p === 'string' ? this.builtIn(p) : p;
       if (!panel) {
-        devWarn('war-tree-grid', `unknown status panel "${String(p)}"`, true);
+        devWarn(
+          'war-tree-grid',
+          `unknown status panel "${typeof p === 'string' ? p : p.id}"`,
+          true,
+        );
         continue;
       }
       out.push(panel);
@@ -145,7 +152,12 @@ export class TreeStatus {
           if (!node || node.children.length) continue;
           const v = g.colsUi.cols.valueOf(leaf.def, node.row);
           const num = typeof v === 'number' ? v : Number(v);
-          if (v === null || v === undefined || v === '' || !Number.isFinite(num))
+          if (
+            v === null ||
+            v === undefined ||
+            v === '' ||
+            !Number.isFinite(num)
+          )
             continue;
           sum = (sum ?? 0) + num;
           n++;
@@ -241,7 +253,9 @@ export class TreeStatus {
       loading: s.loading ? 'Loading…' : 'Ready',
     };
   }
-  getPanel(id: string): { id: string; label: string; value: string } | undefined {
+  getPanel(
+    id: string,
+  ): { id: string; label: string; value: string } | undefined {
     const p = this.panels().find((x) => x.id === id);
     if (!p) return undefined;
     const values = this.values();
@@ -273,8 +287,7 @@ export class TreeStatus {
         .map((p) => {
           const out = p.render?.({ api: this.grid.api, values });
           const showAgg =
-            (p.id === 'sum' || p.id === 'avg') &&
-            this.snap?.sum === undefined;
+            (p.id === 'sum' || p.id === 'avg') && this.snap?.sum === undefined;
           return html`<span class="sb-panel" data-panel=${p.id}>
             <span class="sb-label">${p.label ?? p.id}</span>
             <span class="sb-value"

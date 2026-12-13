@@ -59,7 +59,7 @@ export class TreeToolbar {
   constructor(private readonly grid: WarTreeGrid) {}
 
   private get g(): TreeToolbarProps {
-    return this.grid as unknown as TreeToolbarProps;
+    return this.grid;
   }
   private get config(): ToolbarConfig | undefined {
     const t = this.g.toolbar;
@@ -73,12 +73,19 @@ export class TreeToolbar {
   items(): ToolbarItem[] {
     const cfg = this.config;
     if (!cfg) return [];
-    const list = [...(cfg.items ?? [...TREE_TOOLBAR_BUILTINS]), ...this.grid.pluginHost.toolbarItems];
+    const list = [
+      ...(cfg.items ?? [...TREE_TOOLBAR_BUILTINS]),
+      ...this.grid.pluginHost.toolbarItems,
+    ];
     const out: ToolbarItem[] = [];
     for (const it of list) {
       const item = typeof it === 'string' ? this.builtIn(it) : it;
       if (!item) {
-        devWarn('war-tree-grid', `unknown toolbar item "${String(it)}"`, true);
+        devWarn(
+          'war-tree-grid',
+          `unknown toolbar item "${typeof it === 'string' ? it : it.id}"`,
+          true,
+        );
         continue;
       }
       if (item.command && !this.grid.commandRegistry.get(item.command)) {
@@ -96,7 +103,12 @@ export class TreeToolbar {
   private builtIn(id: string): ToolbarItem | undefined {
     switch (id) {
       case 'quickFilter':
-        return { id, type: 'search', label: 'Quick filter', command: 'tree.quickFilter' };
+        return {
+          id,
+          type: 'search',
+          label: 'Quick filter',
+          command: 'tree.quickFilter',
+        };
       case 'expandAll':
         return { id, label: 'Expand all', command: 'tree.expandAll' };
       case 'collapseAll':
@@ -107,7 +119,9 @@ export class TreeToolbar {
           type: 'toggle',
           label: 'Density',
           command: 'tree.density',
-          pressed: () => !!this.grid.intl.density() && this.grid.intl.density() !== 'compact',
+          pressed: () =>
+            !!this.grid.intl.density() &&
+            this.grid.intl.density() !== 'compact',
         };
       case 'export':
         return { id, label: 'Export', command: 'tree.export' };
@@ -164,9 +178,7 @@ export class TreeToolbar {
   }
   private buttons(): HTMLElement[] {
     const bar = this.bar();
-    return bar
-      ? [...bar.querySelectorAll<HTMLElement>('[data-tb-focus]')]
-      : [];
+    return bar ? [...bar.querySelectorAll<HTMLElement>('[data-tb-focus]')] : [];
   }
 
   private run(item: ToolbarItem): void {
@@ -178,7 +190,9 @@ export class TreeToolbar {
     this.grid.requestUpdate();
   }
   private shortcutAria(item: ToolbarItem): string | undefined {
-    const sc = item.command ? this.grid.commandRegistry.get(item.command)?.shortcut : undefined;
+    const sc = item.command
+      ? this.grid.commandRegistry.get(item.command)?.shortcut
+      : undefined;
     return sc ? treeShortcutAria(sc) : undefined;
   }
   private enabled(item: ToolbarItem): boolean {
@@ -191,7 +205,8 @@ export class TreeToolbar {
     const at = list.indexOf(event.target as HTMLElement);
     let to = -1;
     const rtl = this.grid.layoutDirection === 'rtl';
-    if (event.key === (rtl ? 'ArrowLeft' : 'ArrowRight')) to = (at + 1) % list.length;
+    if (event.key === (rtl ? 'ArrowLeft' : 'ArrowRight'))
+      to = (at + 1) % list.length;
     else if (event.key === (rtl ? 'ArrowRight' : 'ArrowLeft'))
       to = (at - 1 + list.length) % list.length;
     else if (event.key === 'Home') to = 0;
@@ -211,13 +226,19 @@ export class TreeToolbar {
     this.grid.requestUpdate();
   };
 
-  private renderItem(item: ToolbarItem, inMenu: boolean, index: number): TemplateResult {
+  private renderItem(
+    item: ToolbarItem,
+    inMenu: boolean,
+    index: number,
+  ): TemplateResult {
     const api = this.grid.api;
     const off = !this.enabled(item);
     const tab = inMenu ? '-1' : index === this.focusIndex ? '0' : '-1';
     if (item.render) {
       const out = item.render(api);
-      return html`<span class="tb-custom" data-tb-item=${item.id}>${out}</span>`;
+      return html`<span class="tb-custom" data-tb-item=${item.id}
+        >${out}</span
+      >`;
     }
     if (item.type === 'search') {
       return html`<input
@@ -255,7 +276,9 @@ export class TreeToolbar {
   render(position: 'top' | 'bottom'): TemplateResult | typeof nothing {
     if (!this.config || this.position !== position) return nothing;
     if (this.g.toolbarRender) {
-      return html`<div class="toolbar toolbar-custom">${this.g.toolbarRender(this.grid.api)}</div>`;
+      return html`<div class="toolbar toolbar-custom">
+        ${this.g.toolbarRender(this.grid.api)}
+      </div>`;
     }
     const items = this.items();
     if (!items.length) return nothing;
