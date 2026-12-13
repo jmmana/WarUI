@@ -989,7 +989,7 @@ export class TreeIo {
     worker: boolean;
   }> {
     const id = ++this.workerSeq;
-    const full = { ...req, id } as TreeWorkerRequest;
+    const full = { ...req, id };
     const local = (note?: string) => {
       if (note) warnings.push(note);
       const res = treeHandleExport(full);
@@ -1034,7 +1034,7 @@ export class TreeIo {
         try {
           resolve(local('worker crashed; exported on the main thread'));
         } catch (err) {
-          reject(err as Error);
+          reject(err instanceof Error ? err : new Error(String(err)));
         }
       };
       if (o.signal?.aborted) onAbort();
