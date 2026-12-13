@@ -1,0 +1,25 @@
+import { pivotSales } from './pivot-grid-kit.js';
+import type { PivotSpec } from './pivot-grid-specs.js';
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+void pivotSales;
+
+export const pivotSpecsA14: Record<string, PivotSpec> = {
+  'PIVO-A14-F01': [
+    'Framework-agnostic core quick start',
+    'createPivotGrid mounts a configured grid in any container with one call.',
+    {
+      props: {
+        rows: ['region'],
+        columns: ['category'],
+        values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }],
+      },
+      actions: {
+        'Read table': (el: any) => {
+          (window as any).__t = el.toSnapshot().split('\n').length;
+        },
+      },
+      state: (el: any) => String((window as any).__t ?? ''),
+    },
+  ],
+};

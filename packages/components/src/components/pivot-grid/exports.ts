@@ -314,3 +314,11 @@ export type {
   WarPivotGridStyleAudit,
   WarPivotGridDtcgToken,
 } from './pivot-theme.js';
+export type {
+  WarPivotGridFramework,
+  WarPivotGridConfigIssue,
+  WarPivotGridModuleInfo,
+  WarPivotGridLocatorLike,
+  WarPivotGridDiagnostic,
+  WarPivotGridLicenseInfo,
+} from './pivot-dev.js';

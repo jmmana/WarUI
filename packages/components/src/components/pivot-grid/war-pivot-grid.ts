@@ -79,6 +79,17 @@ import {
   type WarPivotGridA11yHost,
 } from './pivot-a11-dom.js';
 import {
+  buildBugReport,
+  diagnoseConfig,
+  exportConfigCode,
+  pivotEventNames,
+  pivotLicenseInfo,
+  readPivotTable,
+  type WarPivotGridDiagnostic,
+  type WarPivotGridFramework,
+  type WarPivotGridLicenseInfo,
+} from './pivot-dev.js';
+import {
   auditStyles,
   defineTheme,
   densitySpecs,
@@ -852,6 +863,7 @@ export class WarPivotGrid extends WarElement {
     stateOptions: { attribute: false },
     a11y: { attribute: false },
     i18n: { attribute: false },
+    deterministic: { type: Boolean },
     theme: { reflect: true },
     density: { reflect: true },
     styling: { attribute: false },
@@ -989,6 +1001,10 @@ export class WarPivotGrid extends WarElement {
   declare a11y: WarPivotGridA11yOptions | undefined;
   /** Internationalisation options: packs, formats, calendars, collation, bidi, export. */
   declare i18n: WarPivotGridI18nOptions | undefined;
+  /** Deterministic mode: snapshots omit timings and use a stable order. */
+  declare deterministic: boolean | undefined;
+  private eventLog: { name: string; detail: unknown; at: number }[] = [];
+  private eventLogStop: (() => void) | undefined;
   /** Theme name: light, dark, high-contrast, auto or a defined custom theme. */
   declare theme: string | undefined;
   declare density: WarPivotGridDensity | undefined;
@@ -3975,6 +3991,190 @@ export class WarPivotGrid extends WarElement {
       if (el.tagName === 'TD')
         add(st.measureClasses?.[el.dataset['measure'] ?? '']);
     }
+  }
+
+  /** Every event name the grid emits (with the war- prefix). */
+  static getEventCatalogue(): string[] {
+    return pivotEventNames.map((n) => `war-${n}`);
+  }
+
+  /** Starts recording every grid event; returns the number of listened events. */
+  startEventLog(): number {
+    this.eventLogStop?.();
+    this.eventLog = [];
+    const handlers = pivotEventNames.map((n) => {
+      const fn = (e: Event) =>
+        this.eventLog.push({
+          name: e.type,
+          detail: (e as CustomEvent).detail as unknown,
+          at: this.deterministic ? this.eventLog.length : Date.now(),
+        });
+      this.addEventListener(`war-${n}`, fn);
+      return [`war-${n}`, fn] as const;
+    });
+    this.eventLogStop = () => {
+      for (const [n, fn] of handlers) this.removeEventListener(n, fn);
+    };
+    return handlers.length;
+  }
+
+  getEventLog(): readonly { name: string; detail: unknown; at: number }[] {
+    return this.eventLog;
+  }
+
+  stopEventLog(): void {
+    this.eventLogStop?.();
+    this.eventLogStop = undefined;
+  }
+
+  /** A plain object with the main imperative methods bound to this grid. */
+  getHandle() {
+    return {
+      element: this as WarPivotGrid,
+      getResult: () => this.getResult(),
+      getState: () => this.getStatePayload(),
+      getLayout: () => this.getLayout(),
+      setTheme: (n: string) => this.setTheme(n),
+      setLocale: (l: string | undefined) => this.setLocale(l),
+      refresh: () => this.requestUpdate(),
+      snapshot: () => this.toSnapshot(),
+    };
+  }
+
+  /** The drawn table as stable text, for snapshot tests. */
+  toSnapshot(): string {
+    return readPivotTable(this)
+      .map((r) => r.join(' | '))
+      .join('\n');
+  }
+
+  /** Server-safe markup of the drawn table with no handlers or state. */
+  toStaticHtml(): string {
+    const t = this.shadowRoot?.querySelector('table');
+    if (!t) return '';
+    const c = t.cloneNode(true) as HTMLElement;
+    for (const el of [c, ...c.querySelectorAll<HTMLElement>('*')])
+      for (const a of [...el.attributes])
+        if (
+          a.name.startsWith('on') ||
+          a.name.startsWith('data-') ||
+          a.name === 'class'
+        )
+          el.removeAttribute(a.name);
+    return c.outerHTML;
+  }
+
+  /** Public properties and methods, for the generated API reference. */
+  getApiReference(): {
+    properties: string[];
+    methods: string[];
+    events: string[];
+  } {
+    const ctor = this.constructor as typeof WarPivotGrid & {
+      properties?: Record<string, unknown>;
+    };
+    const methods = new Set<string>();
+    for (
+      let proto = Object.getPrototypeOf(this) as object | null;
+      proto && proto !== HTMLElement.prototype;
+      proto = Object.getPrototypeOf(proto) as object | null
+    )
+      for (const n of Object.getOwnPropertyNames(proto)) {
+        const d = Object.getOwnPropertyDescriptor(proto, n);
+        if (
+          typeof d?.value === 'function' &&
+          n !== 'constructor' &&
+          !n.startsWith('_') &&
+          !/^(render|update|connected|disconnected|first|will|should|perform|request|attribute|adopted|createRender|scheduleUpdate|getUpdateComplete)/.test(
+            n,
+          )
+        )
+          methods.add(n);
+      }
+    return {
+      properties: Object.keys(ctor.properties ?? {}).sort(),
+      methods: [...methods].sort(),
+      events: WarPivotGrid.getEventCatalogue(),
+    };
+  }
+
+  /** Calls a public method by name: the try-it box of the API reference. */
+  callApi(name: string, ...args: unknown[]): unknown {
+    if (!this.getApiReference().methods.includes(name))
+      throw new Error(`"${name}" is not a public method`);
+    return (this as unknown as Record<string, (...a: unknown[]) => unknown>)[
+      name
+    ]!(...args);
+  }
+
+  /** Configuration warnings with actionable text. */
+  diagnose(): WarPivotGridDiagnostic[] {
+    return diagnoseConfig({
+      rows: this.rows,
+      columns: this.columns,
+      values: this.values,
+      data: this.getDataSource(),
+    });
+  }
+
+  /** Config, environment and a redacted data sample, as JSON-safe data. */
+  exportBugReport(options: { redact?: boolean; sample?: number } = {}) {
+    return buildBugReport({
+      props: {
+        rows: this.rows,
+        columns: this.columns,
+        values: this.values,
+        locale: this.locale,
+        theme: this.theme,
+      },
+      data: this.getDataSource(),
+      ...options,
+      environment: {
+        userAgent: typeof navigator === 'undefined' ? '' : navigator.userAgent,
+        theme: this.getEffectiveTheme(),
+      },
+    });
+  }
+
+  /** The code that recreates this configuration in a framework. */
+  exportCode(framework: WarPivotGridFramework = 'web-component'): string {
+    return exportConfigCode(
+      {
+        rows: this.rows,
+        columns: this.columns,
+        values: this.values,
+        ...(this.locale ? { locale: this.locale } : {}),
+      },
+      framework,
+    );
+  }
+
+  getLicenseInfo(): WarPivotGridLicenseInfo {
+    return pivotLicenseInfo;
+  }
+
+  /** Re-renders while watching the network: returns the requests seen (always 0). */
+  async verifyNoTelemetry(): Promise<{ requests: number }> {
+    let n = 0;
+    const g = globalThis as unknown as Record<string, unknown>;
+    const orig = g['fetch'];
+    g['fetch'] = (...a: unknown[]) => {
+      n += 1;
+      return (orig as (...x: unknown[]) => unknown)(...a);
+    };
+    const beacon = navigator.sendBeacon.bind(navigator);
+    navigator.sendBeacon = () => {
+      n += 1;
+      return false;
+    };
+    try {
+      this.requestUpdate();
+      await this.updateComplete;
+    } finally {
+      g['fetch'] = orig;
+      navigator.sendBeacon = beacon;
+    }
+    return { requests: n };
   }
 
   /** Registers a custom theme over a base theme for every grid. */
