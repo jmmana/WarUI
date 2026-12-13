@@ -224,6 +224,10 @@ export type WarAutocompleteFilterFn = (
  * @fires {CustomEvent<{key: string}>} war-node-collapse - A tree branch collapsed.
  * @fires {CustomEvent<{key: string, error: unknown}>} war-child-load-error - `loadChildren` failed.
  * @fires {CustomEvent<{key: string, selected: boolean, count: number}>} war-group-selection-change - A group was selected or cleared as a whole.
+ * @fires {CustomEvent<{oldIndex: number, newIndex: number}>} war-tag-reorder - A tag was dragged to a new place.
+ * @fires {CustomEvent<{hidden: number}>} war-overflow-change - Auto overflow hid or showed tags.
+ * @fires {CustomEvent<Record<string, never>>} war-overflow-popup-open - The hidden-tag list opened.
+ * @fires {CustomEvent<Record<string, never>>} war-overflow-popup-close - The hidden-tag list closed.
  * @fires {CustomEvent<{loading: boolean}>} war-loading-change - A request started or settled.
  * @fires {CustomEvent<{phase: string, query: string, ok?: boolean}>} war-request - A request started, ended or failed.
  * @fires {CustomEvent<{value: unknown, reason: string}>} war-change - The committed value changed.
@@ -245,6 +249,8 @@ export type WarAutocompleteFilterFn = (
  * @csspart node-indent - The depth indentation of a tree node.
  * @csspart node-path - The ancestor path under a flat tree match.
  * @csspart group-select - The tri-state checkbox in a group header (`group-select-all`).
+ * @csspart overflow-popup - The list of hidden tags (`overflow-popup`).
+ * @csspart overflow-item - One hidden tag in that list.
  * @csspart match - The highlighted part of an option label.
  * @csspart group - Wrapper of one group of options.
  * @csspart group-label - Heading of a group.
@@ -499,6 +505,14 @@ export class WarAutocomplete extends WarElement {
     dataSource: { attribute: false },
     debounce: { type: Number },
     highlight: { type: Boolean },
+    tagOverflow: { attribute: 'tag-overflow' },
+    reserveInputWidth: { type: Number, attribute: 'reserve-input-width' },
+    overflowPopup: { type: Boolean, attribute: 'overflow-popup' },
+    overflowPopupOpen: {
+      type: Boolean,
+      attribute: 'overflow-popup-open',
+      reflect: true,
+    },
     groupSelectAll: { type: Boolean, attribute: 'group-select-all' },
     treeData: { attribute: false },
     childrenField: { attribute: 'children-field' },
@@ -1380,6 +1394,19 @@ export class WarAutocomplete extends WarElement {
   declare debounce: number;
   /** Wrap the matched part of each label in a `mark` element. */
   declare highlight: boolean;
+  /** `auto` fits as many tags as the width allows and shows `+N` for the rest; otherwise `maxVisibleTags` applies. */
+  declare tagOverflow: 'wrap' | 'count' | 'auto';
+  /** Width in px kept free for the input when `tag-overflow` is `auto`. Default 80. */
+  declare reserveInputWidth: number;
+  /** Clicking `+N` lists the hidden tags, each with a remove button. */
+  declare overflowPopup: boolean;
+  declare overflowPopupOpen: boolean;
+  private autoVisible: number | undefined;
+  private autoCount = -1;
+  private autoWidth = 0;
+  private tagWidths: number[] = [];
+  private resizeObs: ResizeObserver | undefined;
+  private dragFrom = -1;
   /** In multiple mode, give each group header a tri-state checkbox that selects or clears the whole group. */
   declare groupSelectAll: boolean;
   /** Hierarchical data; rendered as an expandable tree (each node needs the `valueField` key). */
@@ -1574,6 +1601,10 @@ export class WarAutocomplete extends WarElement {
     this.dataSource = undefined;
     this.debounce = 250;
     this.highlight = false;
+    this.tagOverflow = 'wrap';
+    this.reserveInputWidth = 80;
+    this.overflowPopup = false;
+    this.overflowPopupOpen = false;
     this.groupSelectAll = false;
     this.treeData = undefined;
     this.childrenField = 'children';
@@ -1965,6 +1996,8 @@ export class WarAutocomplete extends WarElement {
     window.removeEventListener('online', this.onConnectivity);
     window.removeEventListener('offline', this.onConnectivity);
     this.teardownSource();
+    this.resizeObs?.disconnect();
+    this.resizeObs = undefined;
   }
 
   private setupSource(): void {
@@ -2686,6 +2719,20 @@ export class WarAutocomplete extends WarElement {
   }
 
   protected override updated(changed: PropertyValues<this>): void {
+    if (this.multiple && this.tagOverflow === 'auto') {
+      this.measureTags();
+      const base = this.shadowRoot?.querySelector<HTMLElement>('[part=base]');
+      if (base && !this.resizeObs && typeof ResizeObserver !== 'undefined') {
+        this.resizeObs = new ResizeObserver(() => {
+          const w = base.clientWidth;
+          if (w === this.autoWidth) return;
+          this.autoWidth = w;
+          this.autoCount = -1;
+          this.requestUpdate();
+        });
+        this.resizeObs.observe(base);
+      }
+    }
     const done = this.pendingCompletion;
     if (done && this.autofill === 'inline' && this.input) {
       const full = autoCompleteCompletionText(done, this.autofillCase);
@@ -3392,7 +3439,14 @@ export class WarAutocomplete extends WarElement {
   private renderTags(): unknown {
     if (!this.multiple) return nothing;
     const values = this.selection;
-    const limit = this.maxVisibleTags ?? values.length;
+    if (this.tagOverflow === 'auto' && values.length !== this.autoCount) {
+      this.autoCount = values.length;
+      this.autoVisible = undefined;
+    }
+    const limit =
+      this.tagOverflow === 'auto'
+        ? (this.autoVisible ?? values.length)
+        : (this.maxVisibleTags ?? values.length);
     const shown = values.slice(0, limit);
     const hidden = values.length - shown.length;
     return html`${shown.map((value, index) => {
@@ -3407,6 +3461,21 @@ export class WarAutocomplete extends WarElement {
       return html`<span
         part=${`tag${index === this.activeTag ? ' tag-active' : ''}${locked ? ' tag-locked' : ''}${this.createdValues.has(value) ? ' tag-created' : ''}${this.invalidTags.has(value) ? ' tag-invalid' : ''}${this.pendingTags.has(value) ? ' tag-pending' : ''} ${this.tagClass?.(value) ?? ''}`.trim()}
         data-index=${index}
+        draggable=${ifDefined(this.reorderable && !locked ? 'true' : undefined)}
+        @dragstart=${(e: DragEvent) => {
+          this.dragFrom = index;
+          e.dataTransfer?.setData('text/plain', label);
+        }}
+        @dragover=${(e: DragEvent) => {
+          if (this.dragFrom >= 0) e.preventDefault();
+        }}
+        @drop=${(e: DragEvent) => {
+          e.preventDefault();
+          this.dropTag(index);
+        }}
+        @dragend=${() => {
+          this.dragFrom = -1;
+        }}
         >${custom ?? label}${
           !locked && !this.disabled && !this.readonly
             ? html`<button
@@ -3422,7 +3491,102 @@ export class WarAutocomplete extends WarElement {
             : nothing
         }</span
       >`;
-    })}${hidden > 0 ? html`<span part="tag tag-overflow">${this.overflowLabel?.(hidden) ?? `+${hidden}`}</span>` : nothing}`;
+    })}${hidden > 0 ? this.renderOverflowChip(hidden, values.slice(limit)) : nothing}`;
+  }
+
+  private dropTag(to: number): void {
+    const from = this.dragFrom;
+    this.dragFrom = -1;
+    if (from < 0 || from === to) return;
+    if (this.multiModel.reorder(from, to)) {
+      this.emit('tag-reorder', { oldIndex: from, newIndex: to });
+      this.requestUpdate();
+    }
+  }
+
+  private renderOverflowChip(
+    hidden: number,
+    rest: readonly unknown[],
+  ): unknown {
+    const text = this.overflowLabel?.(hidden) ?? `+${hidden}`;
+    if (!this.overflowPopup)
+      return html`<span part="tag tag-overflow">${text}</span>`;
+    return html`<button
+        part="tag tag-overflow"
+        type="button"
+        tabindex="-1"
+        aria-haspopup="true"
+        aria-expanded=${String(this.overflowPopupOpen)}
+        @mousedown=${(e: Event) => e.preventDefault()}
+        @click=${() => this.setOverflowPopup(!this.overflowPopupOpen)}
+        @keydown=${(e: KeyboardEvent) => {
+          if (e.key === 'Escape' && this.overflowPopupOpen) {
+            e.stopPropagation();
+            this.setOverflowPopup(false);
+          }
+        }}
+      >
+        ${text}</button
+      >${
+        this.overflowPopupOpen
+          ? html`<div
+              part="overflow-popup"
+              role="group"
+              aria-label="Hidden tags"
+            >
+              ${rest.map(
+                (value) =>
+                  html`<span part="overflow-item"
+                    >${this.tagText(value)}<button
+                      part="tag-remove"
+                      type="button"
+                      tabindex="-1"
+                      aria-label=${`${this.removeLabel} ${this.tagText(value)}`}
+                      @mousedown=${(e: Event) => e.preventDefault()}
+                      @click=${() => this.multiModel.deselect(value)}
+                    >
+                      ×
+                    </button></span
+                  >`,
+              )}
+            </div>`
+          : nothing
+      }`;
+  }
+
+  /** Opens or closes the list of hidden tags; fires `overflow-popup-open` / `overflow-popup-close`. */
+  setOverflowPopup(open: boolean): void {
+    if (open === this.overflowPopupOpen) return;
+    this.overflowPopupOpen = open;
+    this.emit(open ? 'overflow-popup-open' : 'overflow-popup-close', {});
+  }
+
+  private measureTags(): void {
+    const base = this.shadowRoot?.querySelector<HTMLElement>('[part=base]');
+    if (!base || this.autoVisible !== undefined) return;
+    const tags = [
+      ...base.querySelectorAll<HTMLElement>(
+        '[part~=tag]:not([part~=tag-overflow])',
+      ),
+    ];
+    const total = base.clientWidth;
+    if (total === 0 || tags.length === 0) return;
+    this.tagWidths = tags.map((t) => t.offsetWidth + 4);
+    const chip = 40;
+    let used = 0;
+    let fit = 0;
+    for (const w of this.tagWidths) {
+      const after = used + w;
+      const room =
+        total - this.reserveInputWidth - (fit + 1 < tags.length ? chip : 0);
+      if (after > room) break;
+      used = after;
+      fit++;
+    }
+    if (fit >= tags.length) return;
+    this.autoVisible = Math.max(0, fit);
+    this.emit('overflow-change', { hidden: tags.length - this.autoVisible });
+    this.requestUpdate();
   }
 
   private renderCreateRow(): unknown {

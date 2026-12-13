@@ -132,3 +132,53 @@ describe('A06 group select all', () => {
     expect(n).toBe(2);
   });
 });
+
+describe('A07 tag overflow, popup and drag', () => {
+  const mk = (extra: (e: WarAutocomplete) => void) =>
+    create((e) => {
+      e.options = ['a', 'b', 'c', 'd'].map((n) => ({ name: n, id: n }));
+      e.multiple = true;
+      e.maxVisibleTags = 1;
+      e.value = '';
+      extra(e);
+    });
+  it('F11 popup lists hidden tags and removes one', async () => {
+    const el = await mk((e) => {
+      e.overflowPopup = true;
+    });
+    el.setValues(['a', 'b', 'c']);
+    await el.updateComplete;
+    const chip = el.shadowRoot!.querySelector<HTMLElement>(
+      '[part~=tag-overflow]',
+    )!;
+    expect(chip.textContent.trim()).toBe('+2');
+    chip.click();
+    await el.updateComplete;
+    const items = () => el.shadowRoot!.querySelectorAll('[part=overflow-item]');
+    expect(items()).toHaveLength(2);
+    items()[0]!.querySelector<HTMLElement>('[part=tag-remove]')!.click();
+    await el.updateComplete;
+    expect(el.overflowPopupOpen).toBe(true);
+    expect(items()).toHaveLength(1);
+  });
+  it('F17 dropping a tag reorders and fires tag-reorder', async () => {
+    const el = await mk((e) => {
+      e.maxVisibleTags = undefined;
+      e.reorderable = true;
+    });
+    el.setValues(['a', 'b', 'c']);
+    await el.updateComplete;
+    let detail: unknown;
+    el.addEventListener('war-tag-reorder', (e) => {
+      detail = (e as CustomEvent).detail;
+    });
+    const tags = el.shadowRoot!.querySelectorAll<HTMLElement>(
+      '[part~=tag][data-index]',
+    );
+    tags[0]!.dispatchEvent(new Event('dragstart'));
+    tags[2]!.dispatchEvent(new Event('drop', { cancelable: true }));
+    await el.updateComplete;
+    expect(detail).toEqual({ oldIndex: 0, newIndex: 2 });
+    expect(el.selection).toEqual(['b', 'c', 'a']);
+  });
+});
