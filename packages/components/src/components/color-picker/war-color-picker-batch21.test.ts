@@ -198,4 +198,78 @@ describe('WarColorPicker closing round', () => {
     const lax = await mount({ clipboardImpl });
     expect(await lax.paste()).toBe(true);
   });
+  it('A08-F16 compensates spacing for swatches under the minimum target and wraps 40+ swatches', async () => {
+    const colours = Array.from({ length: 45 }, (_, i) => ({
+      h: i * 8,
+      s: 70,
+      v: 80,
+      a: 1,
+    }));
+    const el = await mount({
+      panels: ['swatches'],
+      swatches: colours,
+      swatchSize: 16,
+      swatchGap: 2,
+      swatchColumns: 9,
+    });
+    const css = el.shadowRoot!.innerHTML;
+    expect(css).toContain('--_size:16px');
+    expect(css).toContain('gap:8px');
+    expect(el.shadowRoot!.querySelectorAll('.sw').length).toBe(45);
+    expect(css).toContain('--cols:9');
+    el.minTargetSize = 44;
+    await el.updateComplete;
+    expect(el.shadowRoot!.innerHTML).toContain('gap:28px');
+  });
+  it('A08-F10 keeps inert owned by other modals and releases it when unmounted', async () => {
+    const appModal = document.createElement('div');
+    appModal.setAttribute('inert', '');
+    const outsider = document.createElement('button');
+    document.body.append(appModal, outsider);
+    const el = await mount({
+      displayMode: 'popover',
+      panels: ['area', 'hue'],
+      inertBackground: true,
+    });
+    el.show();
+    await el.updateComplete;
+    await new Promise((r) => setTimeout(r, 10));
+    expect(outsider.hasAttribute('inert')).toBe(true);
+    el.remove();
+    await new Promise((r) => setTimeout(r, 10));
+    expect(outsider.hasAttribute('inert')).toBe(false);
+    expect(appModal.hasAttribute('inert')).toBe(true);
+  });
+  it('A08-F15 resolves an early close during the open animation', async () => {
+    const el = await mount({
+      displayMode: 'popover',
+      panels: ['area', 'hue'],
+      animationDuration: 300,
+    });
+    const events: boolean[] = [];
+    el.addEventListener('openChange', (e) =>
+      events.push((e as CustomEvent<{ open: boolean }>).detail.open),
+    );
+    el.show();
+    el.close('programmatic');
+    await el.updateComplete;
+    expect(el.isOpen).toBe(false);
+    expect(events).toEqual([true, false]);
+    el.reducedMotion = 'always';
+    el.show();
+    el.close('programmatic');
+    await el.updateComplete;
+    expect(el.isOpen).toBe(false);
+    expect(events).toEqual([true, false, true, false]);
+  });
+  it('A08-F08 keeps focus rings unclipped by overflow-hidden ancestors', async () => {
+    const el = await mount({ panels: ['area', 'hue'] });
+    const css = el.shadowRoot!.querySelector(
+      'style[data-a11y-ui]',
+    )!.textContent!;
+    expect(css).toContain('outline-offset');
+    expect(css).toContain(
+      '.overlay{padding:calc(var(--war-focus-ring-width, 2px) * 2)}',
+    );
+  });
 });

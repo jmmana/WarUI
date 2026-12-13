@@ -1,5 +1,6 @@
 import { WarColorPicker } from './war-color-picker.js';
 import { features, type SwatchesHost } from './features.js';
+import { track } from './teardown.js';
 
 type Rec = Record<string, unknown>;
 const rec = (host: SwatchesHost) => host as unknown as Rec;
@@ -33,6 +34,7 @@ function css(host: SwatchesHost): string {
     `:host([data-force-focus]) [role="slider"]{${ring}}` +
     `.sw[aria-checked="true"]::after,.sw[aria-selected="true"]::after{content:"\\2713";display:grid;place-items:center;font-weight:700;color:var(--war-color-on-surface);text-shadow:0 0 2px var(--war-color-surface),0 0 2px var(--war-color-surface)}` +
     `:host{--war-target-min:${min}}` +
+    `.overlay{padding:calc(${w} * 2)}` +
     `.steps{display:flex;gap:4px;margin-block-start:4px}.steps button{min-inline-size:var(--war-target-min,24px)}` +
     `${TARGETS}{min-block-size:var(--war-target-min,24px)}` +
     `:host([data-contrast="high"]) *{border-width:var(--war-hc-border-width,2px);border-color:var(--war-color-on-surface)}` +
@@ -370,6 +372,7 @@ const first = (host: SwatchesHost): HTMLElement | null => {
   return pick('.panel [tabindex="0"], .panel input');
 };
 const inerted = new WeakMap<object, Element[]>();
+const inertTracked = new WeakSet<object>();
 function releaseInert(host: SwatchesHost): void {
   for (const el of inerted.get(host) ?? []) el.removeAttribute('inert');
   inerted.delete(host);
@@ -406,6 +409,13 @@ function wireOverlay(host: SwatchesHost): void {
                 list.push(sib);
               }
           inerted.set(host, list);
+          if (!inertTracked.has(host)) {
+            inertTracked.add(host);
+            track(host, () => {
+              inertTracked.delete(host);
+              releaseInert(host);
+            });
+          }
         });
     } else {
       releaseInert(host);

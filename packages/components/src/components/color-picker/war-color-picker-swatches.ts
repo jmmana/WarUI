@@ -1003,7 +1003,7 @@ function render(host: SwatchesHost): TemplateResult | undefined {
   const delay = num(host, 'swatchTooltipDelay', 300);
   const css =
     CSS +
-    `.swatches{--cols:${cols};--_size:${size}px;--_radius:${radius};gap:${num(host, 'swatchGap', 4)}px}` +
+    `.swatches{--cols:${cols};--_size:${size}px;--_radius:${radius};gap:${Math.max(num(host, 'swatchGap', 4), num(host, 'minTargetSize', 24) - size)}px}` +
     secs
       .filter((x) => x.matrix)
       .map(
