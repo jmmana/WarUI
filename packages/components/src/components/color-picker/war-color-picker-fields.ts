@@ -930,7 +930,7 @@ export function copyColor(host: FieldsHost, format?: string): Promise<string> {
   };
   const next = (copyQueue.get(host) ?? Promise.resolve()).then(run, run);
   copyQueue.set(host, next);
-  return next as Promise<string>;
+  return next;
 }
 /** Applies clipboard text; the first colour found in longer text wins. */
 export function pasteText(host: FieldsHost, text: string): boolean {
@@ -978,7 +978,7 @@ function wirePaste(host: FieldsHost): void {
     if (!rec(host).showPasteButton && !rec(host).pasteShortcut) return;
     const origin = e.composedPath()[0] as HTMLElement | undefined;
     if (origin && /^(INPUT|TEXTAREA)$/.test(origin.tagName)) return;
-    const text = (e as ClipboardEvent).clipboardData?.getData('text') ?? '';
+    const text = e.clipboardData?.getData('text') ?? '';
     e.preventDefault();
     pasteText(host, text);
   });

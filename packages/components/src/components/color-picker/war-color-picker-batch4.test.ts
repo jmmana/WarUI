@@ -842,7 +842,7 @@ describe('WarColorPicker area A03 text input', () => {
     const option = [
       ...el.shadowRoot!.querySelectorAll<HTMLOptionElement>('option'),
     ].find((o) => o.value === 'upper')!;
-    expect(option.textContent!.trim()).toBe('Upper hex');
+    expect(option.textContent.trim()).toBe('Upper hex');
     expect(await el.copy('upper')).toMatch(/^<\d+>$/);
   });
 });

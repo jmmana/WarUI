@@ -75,7 +75,7 @@ export function swatchList(
   raw.forEach((entry, i) => {
     const input: WarColorPickerSwatchInput =
       typeof entry === 'string' || !('color' in entry)
-        ? { color: entry as string | WarColorPickerColor }
+        ? { color: entry }
         : entry;
     const parsed = input && host.parseAny(input.color);
     if (!parsed) {
@@ -491,7 +491,7 @@ const collectionsOf = (host: SwatchesHost) => {
 const keyOf = (host: SwatchesHost, entry: Entry): string | undefined => {
   const input =
     typeof entry === 'string' || !('color' in entry) ? entry : entry.color;
-  const c = host.parseAny(input as string | WarColorPickerColor);
+  const c = host.parseAny(input);
   return c ? colorKey({ h: c.h, s: c.s, v: c.v, a: c.a ?? 1 }) : undefined;
 };
 /** Recent colours: the controlled prop when given, else the session list trimmed to recentMax. */
@@ -632,7 +632,7 @@ async function loadCustom(host: SwatchesHost): Promise<void> {
       payload = migrate(payload);
     }
     const stored = (
-      Array.isArray(payload?.swatches) ? payload!.swatches : []
+      Array.isArray(payload?.swatches) ? payload.swatches : []
     ).filter((e): e is string => {
       const ok = typeof e === 'string' && Boolean(host.parseAny(e));
       if (!ok)

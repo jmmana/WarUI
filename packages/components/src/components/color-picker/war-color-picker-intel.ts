@@ -82,7 +82,7 @@ function references(host: FieldsHost): Reference[] {
     return list.map((entry, i) => {
       const input =
         typeof entry === 'string' || !('color' in entry)
-          ? { color: entry as string }
+          ? { color: entry }
           : entry;
       return {
         color: full(host, input.color, WHITE),
@@ -543,7 +543,7 @@ function eyedropper(host: FieldsHost): TemplateResult | undefined {
     </button>`;
   if (fallback === 'message')
     return html`<span class="eye-note" role="note"
-      >${(h.eyedropperUnsupportedText as string | undefined) ?? say(host, 'unsupported')}</span
+      >${h.eyedropperUnsupportedText ?? say(host, 'unsupported')}</span
     >`;
   if (fallback === 'source') {
     const source = h.eyedropperFallbackSource as

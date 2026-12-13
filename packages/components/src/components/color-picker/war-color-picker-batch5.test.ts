@@ -179,7 +179,7 @@ describe('WarColorPicker area A04 swatches and palettes', () => {
     });
     const css = () =>
       el.shadowRoot!.querySelector('[data-panel="swatches"] style')!
-        .textContent!;
+        .textContent;
     expect(css()).toContain('--_size:32px');
     expect(css()).toContain('--_radius:50%');
     expect(css()).toContain('gap:10px');
@@ -201,7 +201,7 @@ describe('WarColorPicker area A04 swatches and palettes', () => {
     });
     const css = el.shadowRoot!.querySelector(
       '[data-panel="swatches"] style',
-    )!.textContent!;
+    )!.textContent;
     expect(css).toContain(`.sw[data-i="0"]{--sw:`);
     const ind = (i: number) =>
       new RegExp(`data-i="${i}"\\]\\{--sw:[^;]+;--ind:(#[\\da-f]+)`).exec(
@@ -280,7 +280,7 @@ describe('WarColorPicker area A04 swatches and palettes', () => {
       collapsibleGroups: true,
     });
     const headings = [...el.shadowRoot!.querySelectorAll('.gh')].map((h) =>
-      h.textContent!.trim(),
+      h.textContent.trim(),
     );
     expect(headings).toEqual(['Warm', 'Cool', 'Again']);
     expect(warn).toHaveBeenCalled();
@@ -448,10 +448,10 @@ describe('WarColorPicker area A04 swatches and palettes', () => {
       el.shadowRoot!.querySelector<HTMLButtonElement>('button.add')!;
     add().click();
     expect(el.addCustomSwatch()).toEqual({ ok: false, reason: 'duplicate' });
-    expect(el.addCustomSwatch(SET[1]!).ok).toBe(true);
+    expect(el.addCustomSwatch(SET[1]).ok).toBe(true);
     await el.updateComplete;
     expect(add().disabled).toBe(true);
-    expect(el.addCustomSwatch(SET[2]!)).toEqual({ ok: false, reason: 'max' });
+    expect(el.addCustomSwatch(SET[2])).toEqual({ ok: false, reason: 'max' });
     expect(changed).toHaveBeenCalledTimes(2);
     expect(sw(el)).toHaveLength(2);
     press(sw(el)[0]!, 'Delete');
@@ -546,7 +546,7 @@ describe('WarColorPicker area A04 swatches and palettes', () => {
     await el.updateComplete;
     expect(sw(el)).toHaveLength(3);
     expect(sw(el)[0]!.getAttribute('aria-label')!.toLowerCase()).toBe(SET[0]);
-    el.addCustomSwatch(SET[5]!);
+    el.addCustomSwatch(SET[5]);
     await new Promise((r) => setTimeout(r));
     expect((stored.get('c1') as { swatches: unknown[] }).swatches).toHaveLength(
       4,
@@ -786,7 +786,7 @@ describe('WarColorPicker area A04 swatches and palettes', () => {
     };
     await el.updateComplete;
     expect(sw(el)).toHaveLength(2);
-    expect(sw(el)[0]!.textContent!.trim()).toBe('');
+    expect(sw(el)[0]!.textContent.trim()).toBe('');
     expect(warn).not.toHaveBeenCalled();
   });
 });

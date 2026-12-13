@@ -174,15 +174,15 @@ const mix = (
   const from = rgbUnit(f);
   if (space === 'srgb')
     return full(
-      fromRgbUnit(from.map((n, i) => n + (b[i]! - n) * t) as Vec3, f.a),
+      fromRgbUnit(
+        from.map((n, i) => n + (b[i]! - n) * t),
+        f.a,
+      ),
     );
   const x = srgbToOklab(from),
     y = srgbToOklab(b);
   return full(
-    fromRgbUnit(
-      clip(oklabToSrgb(x.map((n, i) => n + (y[i]! - n) * t) as Vec3)),
-      f.a,
-    ),
+    fromRgbUnit(clip(oklabToSrgb(x.map((n, i) => n + (y[i]! - n) * t))), f.a),
   );
 };
 /** Tints (towards white), shades (towards black) or tones (towards grey) in `steps` even steps. */
@@ -249,7 +249,7 @@ export function simulateColorBlindness(
   const out = lin.map((n, i) =>
     toGamma(Math.min(1, Math.max(0, n + (sim[i]! - n) * s))),
   );
-  return full(fromRgbUnit(out as Vec3, f.a));
+  return full(fromRgbUnit(out, f.a));
 }
 
 /** Nearest colour (same hue and chroma, lightness moved) that reaches the target ratio, or undefined when none does. */
