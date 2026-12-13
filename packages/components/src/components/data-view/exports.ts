@@ -244,3 +244,9 @@ export type {
   WarDataViewPageSizeChange,
   WarDataViewPagingOptions,
 } from './paging.js';
+import './virtualengine.js';
+export type {
+  WarDataViewEngineWindow,
+  WarDataViewRange,
+  WarDataViewVirtualization,
+} from './virtualengine.js';

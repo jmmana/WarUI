@@ -33,6 +33,10 @@ import type {
   WarDataViewPagingOptions,
 } from './paging.js';
 import type {
+  WarDataViewRange,
+  WarDataViewVirtualization,
+} from './virtualengine.js';
+import type {
   WarDataViewVirtualWindow,
   WarDataViewVirtualizeOptions,
 } from './groupvirtual.js';
@@ -241,6 +245,7 @@ export class WarDataView extends WarElement {
     groupOptions: { attribute: false },
     groupDataSource: { attribute: false },
     paging: { attribute: false },
+    virtualization: { attribute: false },
     virtualize: { attribute: false },
     groupPageSize: { type: Number, attribute: false },
     groupLoadMode: { attribute: false },
@@ -487,6 +492,7 @@ export class WarDataView extends WarElement {
   declare maxGroupDepth?: number;
   declare groupIndent: number;
   declare groupOptions?: WarDataViewGroupOptions;
+  declare virtualization?: WarDataViewVirtualization;
   declare paging?: WarDataViewPagingOptions;
   declare virtualize?: boolean | WarDataViewVirtualizeOptions;
   declare groupDataSource?: WarDataViewGroupDataSource;
@@ -2972,6 +2978,8 @@ export class WarDataView extends WarElement {
     this.requestUpdate();
   }
   protected override willUpdate(changes: PropertyValues<this>): void {
+    if (changes.has('virtualization') && this.virtualization?.enabled)
+      this.virtual = true;
     if (this.groupOptions?.expansionPersistence)
       F.restoreExpansion?.(this as never);
     if (changes.has('mode') && this.mode === 'server')
@@ -5004,6 +5012,15 @@ export class WarDataView extends WarElement {
   ): [WarDataViewKey, WarDataViewItem][] {
     const top = this.scrollTop;
     const height = this.clientHeight || 600;
+    const engine = this.virtualization?.enabled
+      ? F.engineWindow?.(this as never, flat.length, top, height)
+      : undefined;
+    if (engine) {
+      this.virtualWindow = engine;
+      this.virtualTotal = flat.length;
+      this.virtualKeys = flat.slice(engine.start, engine.end).map(([k]) => k);
+      return flat.slice(engine.start, engine.end);
+    }
     let offset = 0;
     let start = -1;
     let end = flat.length;
@@ -5164,6 +5181,9 @@ export class WarDataView extends WarElement {
   }
   getPageInfo(): WarDataViewPageInfo | undefined {
     return F.getPageInfo?.(this as never);
+  }
+  getVisibleRange(): WarDataViewRange | undefined {
+    return F.getVisibleRange?.(this as never);
   }
   loadNextCursor(): void {
     F.loadNextCursor?.(this as never);

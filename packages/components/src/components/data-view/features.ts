@@ -73,6 +73,11 @@ import type {
   renderPager,
 } from './paging.js';
 import type {
+  ariaRowAttributes,
+  engineWindow,
+  getVisibleRange,
+} from './virtualengine.js';
+import type {
   feedArticleAttributes,
   loadNextCursor,
   syncCursor,
@@ -177,6 +182,9 @@ export interface WarDataViewFeatureSet {
   csvCell?: typeof csvCell;
   pageSlice?: typeof pageSlice;
   syncPaging?: typeof syncPaging;
+  engineWindow?: typeof engineWindow;
+  getVisibleRange?: typeof getVisibleRange;
+  ariaRowAttributes?: typeof ariaRowAttributes;
   syncCursor?: typeof syncCursor;
   loadNextCursor?: typeof loadNextCursor;
   feedArticleAttributes?: typeof feedArticleAttributes;

@@ -697,3 +697,50 @@ describe('WarDataView DATA-A06 cursor infinite scroll', () => {
     });
   });
 });
+
+describe('WarDataView DATA-A06 virtualization engine', () => {
+  it('DATA-A06-F07 renders at most viewport/itemHeight + 2*overscan + 1 rows with exact offsets', async () => {
+    const {
+      fixedRange,
+      scrollHeightFor,
+      scrollScale,
+      ariaRowAttributes,
+      MAX_SCROLL_HEIGHT,
+    } = await import('./virtualengine.js');
+    const w = fixedRange(250000, 32, 3200, 640, 5);
+    expect(w.start).toBe(95);
+    expect(w.end - w.start).toBeLessThanOrEqual(
+      Math.ceil(640 / 32) + 2 * 5 + 1,
+    );
+    expect(w.before).toBe(95 * 32);
+    expect(w.before + (w.end - w.start) * 32 + w.after).toBe(250000 * 32);
+    expect(scrollHeightFor(1000, 32)).toBe(32000);
+    expect(scrollHeightFor(1_000_000, 32)).toBe(MAX_SCROLL_HEIGHT);
+    expect(scrollScale(1_000_000, 32)).toBeCloseTo(2);
+    expect(fixedRange(1_000_000, 32, MAX_SCROLL_HEIGHT, 600, 5).end).toBe(
+      1_000_000,
+    );
+    expect(fixedRange(10, 32, 0, 0, 5)).toMatchObject({ start: 0, end: 6 });
+    expect(ariaRowAttributes(7, 250000)).toEqual({
+      'aria-rowindex': '8',
+      'aria-rowcount': '250000',
+    });
+  });
+
+  it('DATA-A06-F07 host uses the engine, reports the range once per frame and exposes getVisibleRange', async () => {
+    const element = view();
+    element.data = Array.from({ length: 5000 }, (_, id) => ({ id }));
+    element.virtualization = { enabled: true, itemHeight: 32, overscan: 2 };
+    const ranges = vi.fn();
+    element.addEventListener('war-visible-range-change', (e) =>
+      ranges((e as CustomEvent).detail),
+    );
+    await mount(element);
+    await new Promise((r) => setTimeout(r, 40));
+    const range = element.getVisibleRange()!;
+    expect(range.start).toBe(0);
+    expect(range.end).toBeLessThan(40);
+    expect(element.visibleKeys()).toHaveLength(5000);
+    expect(ranges).toHaveBeenCalledTimes(1);
+  });
+});
