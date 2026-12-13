@@ -242,4 +242,44 @@ describe('WarColorPicker area A03 text input', () => {
     await el.updateComplete;
     expect(Number(field(el, 'r').value)).toBe(148);
   });
+  it('COLO-A03-F07 reads units, suffixes and keeps the stored color', async () => {
+    const el = await mount({
+      defaultValue: hx('808080'),
+      showChannelFields: true,
+      channelUnits: 'percent',
+      allowUnitSuffix: true,
+    });
+    const unit = vi.fn();
+    el.addEventListener('unitChange', unit);
+    expect(field(el, 'r').value).toBe('50.2');
+    type(field(el, 'r'), '50%');
+    key(field(el, 'r'), 'Enter');
+    await el.updateComplete;
+    expect(el.currentValue.toLowerCase()).toBe(hx('808080'));
+    el.channelUnits = 'number';
+    await el.updateComplete;
+    type(field(el, 'r'), '50%');
+    key(field(el, 'r'), 'Enter');
+    await el.updateComplete;
+    expect(field(el, 'r').value).toBe('128');
+    expect(unit).toHaveBeenCalledTimes(1);
+    const invalid = vi.fn();
+    el.addEventListener('invalidInput', invalid);
+    type(field(el, 'r'), '0.5turn');
+    key(field(el, 'r'), 'Enter');
+    expect((invalid.mock.calls[0]![0] as CustomEvent).detail.reason).toBe(
+      'unit-mismatch',
+    );
+    el.channelModel = 'hsv';
+    el.hueUnit = 'turn';
+    await el.updateComplete;
+    type(field(el, 'h'), '0.5TURN');
+    key(field(el, 'h'), 'Enter');
+    await el.updateComplete;
+    expect(field(el, 'h').value).toBe('0.5');
+    el.allowUnitSuffix = false;
+    type(field(el, 's'), '10%');
+    key(field(el, 's'), 'Enter');
+    expect(invalid).toHaveBeenCalledTimes(2);
+  });
 });

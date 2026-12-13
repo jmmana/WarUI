@@ -223,6 +223,21 @@ export class WarColorPicker extends WarElement {
   declare scrubbable: boolean | undefined;
   declare pointerLock: boolean | undefined;
   declare scrubSensitivity: number | undefined;
+  declare channelUnits: 'number' | 'percent' | undefined;
+  declare allowUnitSuffix: boolean | undefined;
+  declare outOfRange: 'clamp' | 'reject' | undefined;
+  declare hueWrap: boolean | undefined;
+  declare invalidBehavior: 'revert' | 'keep' | undefined;
+  declare showValidation: boolean | undefined;
+  declare validate:
+    | ((color: WarColorPickerColor, info: { field: string }) => unknown)
+    | undefined;
+  declare validationMessages: Record<string, string> | undefined;
+  declare hexHashPrefix: boolean | undefined;
+  declare hexShorthandOutput: boolean | undefined;
+  declare forceAlphaHex: boolean | undefined;
+  /** Discards every unsaved field edit and validation message. */
+  declare revert: () => void;
   declare channelLabels: 'short' | 'long' | undefined;
   declare alphaFormat: 'percent' | 'decimal' | undefined;
   declare showFormatTable: boolean | undefined;
