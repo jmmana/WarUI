@@ -16,6 +16,7 @@ import type {
   WarDataViewDataChangeHandler,
   WarDataViewDataProvider,
   WarDataViewDetailOptions,
+  WarDataViewEditing,
   WarDataViewEmptyContext,
   WarDataViewError,
   WarDataViewErrorHandler,
@@ -147,6 +148,7 @@ type NativeElement = HTMLElement & {
   keyboardNavigation?: WarDataViewKeyboardNavigation | undefined;
   scrollRestoration?: WarDataViewScrollRestoration | undefined;
   selectionOptions?: WarDataViewSelectionOptions | undefined;
+  editing?: WarDataViewEditing | undefined;
   onSelectionChange?: (change: WarDataViewSelectionChange) => void | undefined;
   paging?: WarDataViewPagingOptions | undefined;
   virtualize?: boolean | WarDataViewVirtualizeOptions | undefined;
@@ -433,6 +435,7 @@ export interface WarDataViewProps extends Omit<
   | 'keyboardNavigation'
   | 'scrollRestoration'
   | 'selectionOptions'
+  | 'editing'
   | 'onSelectionChange'
   | 'paging'
   | 'virtualize'
@@ -682,6 +685,7 @@ export interface WarDataViewProps extends Omit<
   keyboardNavigation?: WarDataViewKeyboardNavigation | undefined;
   scrollRestoration?: WarDataViewScrollRestoration | undefined;
   selectionOptions?: WarDataViewSelectionOptions | undefined;
+  editing?: WarDataViewEditing | undefined;
   onSelectionChange?: (change: WarDataViewSelectionChange) => void | undefined;
   paging?: WarDataViewPagingOptions | undefined;
   virtualize?: boolean | WarDataViewVirtualizeOptions | undefined;
@@ -969,6 +973,7 @@ export const WarDataView = forwardRef<HTMLElement, WarDataViewProps>(
       keyboardNavigation,
       scrollRestoration,
       selectionOptions,
+      editing,
       onSelectionChange,
       paging,
       virtualize,
@@ -1230,6 +1235,7 @@ export const WarDataView = forwardRef<HTMLElement, WarDataViewProps>(
         node.scrollRestoration = scrollRestoration;
       if (selectionOptions !== undefined)
         node.selectionOptions = selectionOptions;
+      if (editing !== undefined) node.editing = editing;
       if (onSelectionChange !== undefined)
         node.onSelectionChange = onSelectionChange;
       if (paging !== undefined) node.paging = paging;

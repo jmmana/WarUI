@@ -5308,6 +5308,9 @@ export class WarDataView extends WarElement {
   validate(): Promise<{ field: string; message: string }[] | null> {
     return F.validateEdit?.(this as never) ?? Promise.resolve([]);
   }
+  addItem(values?: WarDataViewItem): WarDataViewKey | null {
+    return F.addItem?.(this as never, values as never) ?? null;
+  }
   cancelEdit(): boolean {
     return F.cancelEdit?.(this as never) ?? false;
   }

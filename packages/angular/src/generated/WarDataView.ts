@@ -22,6 +22,7 @@ import type {
   WarDataViewDataChangeHandler,
   WarDataViewDataProvider,
   WarDataViewDetailOptions,
+  WarDataViewEditing,
   WarDataViewEmptyContext,
   WarDataViewError,
   WarDataViewErrorHandler,
@@ -145,6 +146,7 @@ type NativeElement = HTMLElement & {
   keyboardNavigation?: WarDataViewKeyboardNavigation | undefined;
   scrollRestoration?: WarDataViewScrollRestoration | undefined;
   selectionOptions?: WarDataViewSelectionOptions | undefined;
+  editing?: WarDataViewEditing | undefined;
   onSelectionChange?: (change: WarDataViewSelectionChange) => void | undefined;
   paging?: WarDataViewPagingOptions | undefined;
   virtualize?: boolean | WarDataViewVirtualizeOptions | undefined;
@@ -456,6 +458,7 @@ export class WarDataView {
     WarDataViewScrollRestoration | undefined
   >();
   readonly selectionOptions = input<WarDataViewSelectionOptions | undefined>();
+  readonly editing = input<WarDataViewEditing | undefined>();
   readonly onSelectionChange =
     input<(change: WarDataViewSelectionChange) => void | undefined>();
   readonly paging = input<WarDataViewPagingOptions | undefined>();
@@ -834,6 +837,8 @@ export class WarDataView {
       const selectionOptions = this.selectionOptions();
       if (selectionOptions !== undefined)
         control.selectionOptions = selectionOptions;
+      const editing = this.editing();
+      if (editing !== undefined) control.editing = editing;
       const onSelectionChange = this.onSelectionChange();
       if (onSelectionChange !== undefined)
         control.onSelectionChange = onSelectionChange;

@@ -49,6 +49,7 @@ public partial class WarDataView : IAsyncDisposable
     [Parameter] public JsonElement? KeyboardNavigation { get; set; }
     [Parameter] public JsonElement? ScrollRestoration { get; set; }
     [Parameter] public JsonElement? SelectionOptions { get; set; }
+    [Parameter] public JsonElement? Editing { get; set; }
     [Parameter] public JsonElement? OnSelectionChange { get; set; }
     [Parameter] public JsonElement? Paging { get; set; }
     [Parameter] public JsonElement? Virtualize { get; set; }
@@ -402,6 +403,7 @@ public partial class WarDataView : IAsyncDisposable
             ["keyboardNavigation"] = KeyboardNavigation,
             ["scrollRestoration"] = ScrollRestoration,
             ["selectionOptions"] = SelectionOptions,
+            ["editing"] = Editing,
             ["onSelectionChange"] = OnSelectionChange,
             ["paging"] = Paging,
             ["virtualize"] = Virtualize,

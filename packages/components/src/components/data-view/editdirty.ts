@@ -81,6 +81,12 @@ export function acceptChanges(host: DirtyHost): void {
   refresh(host);
 }
 
+/** Drops the snapshot of one item, e.g. a discarded draft. */
+export function forgetChange(host: DirtyHost, key: Key): void {
+  baselineOf(host).delete(key);
+  refresh(host);
+}
+
 function refresh(host: DirtyHost): void {
   const count = getChanges(host).length;
   const previous = counts.get(host) ?? 0;
@@ -123,5 +129,6 @@ registerDataViewFeatures({
   getChanges: getChanges as never,
   isDirty: isDirty as never,
   acceptChanges: acceptChanges as never,
+  forgetChange: forgetChange as never,
   renderDirty: renderDirty as never,
 });

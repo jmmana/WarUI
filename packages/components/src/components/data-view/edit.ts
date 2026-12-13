@@ -188,6 +188,7 @@ export function commitEdit(host: EditHost): boolean {
     newValue,
     changed,
   } satisfies WarDataViewEditCommit);
+  dataViewFeatures.settleDraft?.(host as never, session.key, 'commit', changed);
   rowOf(host, session.key)?.focus();
   return true;
 }
@@ -203,6 +204,7 @@ export function cancelEdit(host: EditHost): boolean {
     field: session.field,
     value: session.original,
   });
+  dataViewFeatures.settleDraft?.(host as never, session.key, 'cancel');
   rowOf(host, session.key)?.focus();
   return true;
 }

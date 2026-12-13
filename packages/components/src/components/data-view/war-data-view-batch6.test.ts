@@ -291,3 +291,46 @@ describe('WarDataView DATA-A08 editing', () => {
     expect(events.at(-1)).toEqual({ dirty: false, count: 0 });
   });
 });
+
+describe('DATA-A08-F07 create new items', () => {
+  it('inserts a draft at the top, discards it on cancel and leaves no change', async () => {
+    const element = await make({ newItemDefaults: { name: '' } });
+    const created: any[] = [];
+    element.addEventListener('war-item-create', (e) =>
+      created.push((e as CustomEvent).detail),
+    );
+    const id = element.addItem()!;
+    expect(String(id)).toMatch(/^new-/);
+    await element.updateComplete;
+    expect(element.visibleKeys()[0]).toBe(id);
+    expect(input(element)).not.toBeNull();
+    element.cancelEdit();
+    await element.updateComplete;
+    expect(element.visibleKeys()).not.toContain(id);
+    expect(element.getChanges()).toEqual([]);
+    expect(created).toHaveLength(0);
+  });
+
+  it('commits a changed draft at the bottom and can be vetoed', async () => {
+    const element = await make({
+      newItemDefaults: { name: '' },
+      newItemPosition: 'bottom',
+    });
+    const created: any[] = [];
+    element.addEventListener('war-item-create', (e) =>
+      created.push((e as CustomEvent).detail),
+    );
+    const id = element.addItem()!;
+    await element.updateComplete;
+    expect(element.visibleKeys().at(-1)).toBe(id);
+    await type(element, 'Fresh');
+    element.commitEdit();
+    await element.updateComplete;
+    expect(created).toHaveLength(1);
+    expect(element.visibleKeys()).toContain(id);
+    element.addEventListener('war-before-item-create', (e) =>
+      e.preventDefault(),
+    );
+    expect(element.addItem()).toBeNull();
+  });
+});

@@ -186,11 +186,13 @@ import type {
 import type { validateAll, validateValues } from './editvalidate.js';
 import type {
   acceptChanges,
+  forgetChange,
   getChanges,
   isDirty,
   renderDirty,
   trackChange,
 } from './editdirty.js';
+import type { addItem, isDraft, settleDraft } from './editcreate.js';
 import type { applyTransaction } from './perfharness.js';
 import type {
   focusIndex,
@@ -349,6 +351,10 @@ export interface WarDataViewFeatureSet {
   applySelection?: typeof applySelection;
   syncSelection?: typeof syncSelection;
   acceptChanges?: typeof acceptChanges;
+  forgetChange?: typeof forgetChange;
+  addItem?: typeof addItem;
+  isDraft?: typeof isDraft;
+  settleDraft?: typeof settleDraft;
   getChanges?: typeof getChanges;
   isDirty?: typeof isDirty;
   renderDirty?: typeof renderDirty;
