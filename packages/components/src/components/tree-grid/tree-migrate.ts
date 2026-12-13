@@ -124,7 +124,7 @@ function migrateColumn(
   return out;
 }
 
-export function migrateOptions(
+export function migrateTreeGridOptions(
   legacy: Record<string, unknown>,
   settings: {
     strict?: boolean;
@@ -180,7 +180,7 @@ export function treeCompatShim(): (
 ) => Record<string, unknown> {
   const warned = new Set<string>();
   return (legacy) => {
-    const { options, report } = migrateOptions(legacy);
+    const { options, report } = migrateTreeGridOptions(legacy);
     for (const r of report) {
       if (r.status === 'mapped' || warned.has(r.key)) continue;
       warned.add(r.key);

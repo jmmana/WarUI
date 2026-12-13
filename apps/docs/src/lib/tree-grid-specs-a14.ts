@@ -49,7 +49,7 @@ import {
   treePlaygroundSchema,
   treePlaygroundShare,
 } from '../../../../packages/components/src/components/tree-grid/tree-playground.js';
-import { migrateOptions } from '../../../../packages/components/src/components/tree-grid/tree-migrate.js';
+import { migrateTreeGridOptions } from '../../../../packages/components/src/components/tree-grid/tree-migrate.js';
 import licenseFile from '../../../../packages/components/src/components/tree-grid/third-party-licenses.json';
 import {
   treeLicenseViolations,
@@ -680,13 +680,13 @@ export const treeSpecsA14: Record<string, TreeSpec> = {
   ],
   'TREE-A14-F20': [
     'Migration Guide and Compatibility Shim',
-    'migrateOptions converts a pasted configuration and returns the new options with a report of mapped, renamed, unsupported and unknown items. Unsupported items come with guidance, unknown keys are never dropped silently, strict mode throws, and the converted options drive the grid shown here.',
+    'migrateTreeGridOptions converts a pasted configuration and returns the new options with a report of mapped, renamed, unsupported and unknown items. Unsupported items come with guidance, unknown keys are never dropped silently, strict mode throws, and the converted options drive the grid shown here.',
     {
       data: treeCatalog,
       props: { columns: [{ field: 'name' }], defaultExpandDepth: 0 },
       actions: {
         'Convert sample config': (el) => {
-          const result = migrateOptions({
+          const result = migrateTreeGridOptions({
             rowData: treeCatalog,
             columnDefs: [
               { field: 'name', headerName: 'Product' },
@@ -704,7 +704,7 @@ export const treeSpecsA14: Record<string, TreeSpec> = {
         },
         'Strict mode': (el) => {
           try {
-            migrateOptions({ mystery: true }, { strict: true });
+            migrateTreeGridOptions({ mystery: true }, { strict: true });
           } catch (e) {
             el.dataset.out = (e as Error).message;
           }

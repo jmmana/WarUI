@@ -966,7 +966,7 @@ test('TREE-A14-F20 migration maps every table entry, reports unknown keys and wa
   expect(Object.keys(fixtures).sort()).toEqual(
     Object.keys(m.TREE_MIGRATION_TABLE).sort(),
   );
-  const { options, report, warnings } = m.migrateOptions({
+  const { options, report, warnings } = m.migrateTreeGridOptions({
     ...fixtures,
     mystery: 1,
   });
@@ -989,11 +989,11 @@ test('TREE-A14-F20 migration maps every table entry, reports unknown keys and wa
     to: 'columns[].header',
   });
   expect(byKey['columns[].weird']!.status).toBe('unknown');
-  expect(() => m.migrateOptions({ mystery: 1 }, { strict: true })).toThrow(
-    /strict mode/,
-  );
+  expect(() =>
+    m.migrateTreeGridOptions({ mystery: 1 }, { strict: true }),
+  ).toThrow(/strict mode/);
   // the migrated options render a working grid
-  const only = m.migrateOptions({
+  const only = m.migrateTreeGridOptions({
     rowData: org(),
     columnDefs: [{ field: 'name', headerName: 'Name' }],
     groupDefaultExpanded: 1,
