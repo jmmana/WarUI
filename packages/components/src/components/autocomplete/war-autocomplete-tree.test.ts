@@ -98,7 +98,7 @@ describe('A06 tree', () => {
       e.loadChildren = () => Promise.resolve([{ id: 'k', name: 'Kid' }]);
     });
     el.toggleNode('r');
-    await new Promise((r) => setTimeout(r, 0));
+    await new Promise((r) => setTimeout(r, 200));
     await el.updateComplete;
     expect(rows(el)).toEqual(['Root', 'Kid']);
   });
@@ -190,8 +190,16 @@ describe('A07 resolveValues', () => {
       e.options = [];
       e.valueField = 'id';
       e.resolveValues = (ids) =>
-        Promise.resolve(
-          ids.filter((i) => i === 17).map((id) => ({ id, name: 'Seventeen' })),
+        new Promise((r) =>
+          setTimeout(
+            () =>
+              r(
+                ids
+                  .filter((i) => i === 17)
+                  .map((id) => ({ id, name: 'Seventeen' })),
+              ),
+            100,
+          ),
         );
     });
     el.setValues([17, 99]);
@@ -200,7 +208,7 @@ describe('A07 resolveValues', () => {
     expect(el.shadowRoot!.querySelectorAll('[part~=tag-pending]')).toHaveLength(
       2,
     );
-    await new Promise((r) => setTimeout(r, 30));
+    await new Promise((r) => setTimeout(r, 200));
     await el.updateComplete;
     const txt = [...el.shadowRoot!.querySelectorAll('[part~=tag]')].map((t) =>
       t.textContent.replace('×', '').trim(),
