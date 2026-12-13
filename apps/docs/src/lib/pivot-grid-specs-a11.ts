@@ -191,4 +191,14 @@ export const pivotSpecsA11: Record<string, PivotSpec> = {
       state: (el: any) => String(!!el.shadowRoot.querySelector('.popup')),
     },
   ],
+  'PIVO-A11-F13': [
+    'Accessible Sorting of Pivot Axes',
+    'Activating a value header with Enter (or click) cycles ascending, descending and none (or asc/desc only with sortCycle). Exactly one header carries aria-sort, the change is announced and focus stays on the header. sortBy is the API.',
+    {
+      props: { rows: ['region'], columns: ['category'], values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }], headerSortEnabled: true, a11y: { ariaLabel: 'Sales pivot', sortCycle: 'asc-desc-none' } },
+      actions: { 'sortBy asc': (el: any) => el.sortBy('columns', 'revenue', 'asc'), 'sortBy desc': (el: any) => el.sortBy('columns', 'revenue', 'desc'), 'sortBy none': (el: any) => el.sortBy('columns', 'revenue', 'none'), 'Cycle asc-desc': (el: any) => { el.a11y = { ...el.a11y, sortCycle: 'asc-desc' }; } },
+      events: ['war-sort-changed'],
+      state: (el: any) => [...el.shadowRoot.querySelectorAll('thead th[aria-sort]')].map((h: Element) => h.getAttribute('aria-sort')).join(','),
+    },
+  ],
 };
