@@ -675,3 +675,45 @@ it('ACCO-A11-F01 core keeps single/multiple state, ignores disabled toggles and 
   multi.destroy();
   expect(multi.getState().items).toEqual([]);
 });
+
+async function formAccordion(
+  mountStrategy: 'eager' | 'lazy' | 'unmount',
+): Promise<{ el: WarAccordion; form: HTMLFormElement }> {
+  const form = document.createElement('form');
+  form.innerHTML = `<war-accordion-list expand-mode="multiple">${['shipping', 'billing'].map((name) => `<war-accordion-item value="${name}" header="${name}"><div slot="panel"><input name="${name}" value=""></div></war-accordion-item>`).join('')}</war-accordion-list>`;
+  document.body.append(form);
+  const el = form.querySelector(
+    'war-accordion-list',
+  ) as unknown as WarAccordion;
+  el.mountStrategy = mountStrategy;
+  await settle(el);
+  return { el, form };
+}
+const submitted = (form: HTMLFormElement) =>
+  [...new FormData(form).entries()].map(
+    ([k, v]) => `${k}=${typeof v === 'string' ? v : v.name}`,
+  );
+
+it('ACCO-A11-F11 keeps typed values of collapsed panels unless unmounted', async () => {
+  const { el, form } = await formAccordion('eager');
+  el.open('shipping');
+  await settle(el);
+  form.querySelector<HTMLInputElement>('[name=shipping]')!.value = '12 Main St';
+  el.close('shipping');
+  await settle(el);
+  expect(submitted(form)).toContain('shipping=12 Main St');
+  const item = el.getItems()[0]!;
+  expect(item.shadowRoot!.querySelector('.panel')!.hasAttribute('hidden')).toBe(
+    true,
+  );
+  form.remove();
+  const unmount = await formAccordion('unmount');
+  unmount.el.open('shipping');
+  await settle(unmount.el);
+  unmount.form.querySelector<HTMLInputElement>('[name=shipping]')!.value =
+    'lost';
+  unmount.el.close('shipping');
+  await settle(unmount.el);
+  await new Promise((r) => setTimeout(r, 400));
+  expect(submitted(unmount.form).join()).not.toContain('shipping=lost');
+});
