@@ -8,16 +8,23 @@ import {
   viewChild,
 } from '@angular/core';
 import type {
+  WarColorPickerAdaptiveRules,
   WarColorPickerAnchorElement,
+  WarColorPickerAxisLockModifier,
+  WarColorPickerCommitMode,
   WarColorPickerDisplayMode,
   WarColorPickerFormat,
   WarColorPickerOrientation,
   WarColorPickerPanel,
   WarColorPickerPanelSlots,
   WarColorPickerParser,
+  WarColorPickerPlacement,
+  WarColorPickerPortalTarget,
   WarColorPickerPosition,
   WarColorPickerRenderer,
+  WarColorPickerSheetHeight,
   WarColorPickerSize,
+  WarColorPickerTriangleRotation,
   WarColorPickerTrigger,
   WarColorPickerValue,
   WarColorPickerValueCallback,
@@ -53,6 +60,27 @@ type NativeElement = HTMLElement & {
   matchTriggerWidth?: boolean;
   minPanelWidth?: number;
   onValueChange?: WarColorPickerValueCallback | undefined;
+  commitMode?: WarColorPickerCommitMode;
+  wheelValueSlider?: boolean;
+  triangleRotation?: WarColorPickerTriangleRotation;
+  ringThickness?: number;
+  keyboardStep?: number;
+  largeStep?: number;
+  axisLockModifier?: WarColorPickerAxisLockModifier;
+  responsive?: boolean;
+  minSize?: number;
+  maxSize?: number;
+  aspectRatio?: string;
+  adaptiveRules?: WarColorPickerAdaptiveRules | undefined;
+  placement?: WarColorPickerPlacement;
+  offset?: number;
+  flip?: boolean;
+  shift?: boolean;
+  portalTarget?: WarColorPickerPortalTarget;
+  sheetHeight?: WarColorPickerSheetHeight;
+  dismissOnSwipe?: boolean;
+  applyLabel?: string;
+  cancelLabel?: string;
 };
 
 @Component({
@@ -96,6 +124,27 @@ export class WarColorPicker {
   readonly matchTriggerWidth = input<boolean>();
   readonly minPanelWidth = input<number>();
   readonly onValueChange = input<WarColorPickerValueCallback | undefined>();
+  readonly commitMode = input<WarColorPickerCommitMode>();
+  readonly wheelValueSlider = input<boolean>();
+  readonly triangleRotation = input<WarColorPickerTriangleRotation>();
+  readonly ringThickness = input<number>();
+  readonly keyboardStep = input<number>();
+  readonly largeStep = input<number>();
+  readonly axisLockModifier = input<WarColorPickerAxisLockModifier>();
+  readonly responsive = input<boolean>();
+  readonly minSize = input<number>();
+  readonly maxSize = input<number>();
+  readonly aspectRatio = input<string>();
+  readonly adaptiveRules = input<WarColorPickerAdaptiveRules | undefined>();
+  readonly placement = input<WarColorPickerPlacement>();
+  readonly offset = input<number>();
+  readonly flip = input<boolean>();
+  readonly shift = input<boolean>();
+  readonly portalTarget = input<WarColorPickerPortalTarget>();
+  readonly sheetHeight = input<WarColorPickerSheetHeight>();
+  readonly dismissOnSwipe = input<boolean>();
+  readonly applyLabel = input<string>();
+  readonly cancelLabel = input<string>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -161,6 +210,51 @@ export class WarColorPicker {
       if (minPanelWidth !== undefined) control.minPanelWidth = minPanelWidth;
       const onValueChange = this.onValueChange();
       if (onValueChange !== undefined) control.onValueChange = onValueChange;
+      const commitMode = this.commitMode();
+      if (commitMode !== undefined) control.commitMode = commitMode;
+      const wheelValueSlider = this.wheelValueSlider();
+      if (wheelValueSlider !== undefined)
+        control.wheelValueSlider = wheelValueSlider;
+      const triangleRotation = this.triangleRotation();
+      if (triangleRotation !== undefined)
+        control.triangleRotation = triangleRotation;
+      const ringThickness = this.ringThickness();
+      if (ringThickness !== undefined) control.ringThickness = ringThickness;
+      const keyboardStep = this.keyboardStep();
+      if (keyboardStep !== undefined) control.keyboardStep = keyboardStep;
+      const largeStep = this.largeStep();
+      if (largeStep !== undefined) control.largeStep = largeStep;
+      const axisLockModifier = this.axisLockModifier();
+      if (axisLockModifier !== undefined)
+        control.axisLockModifier = axisLockModifier;
+      const responsive = this.responsive();
+      if (responsive !== undefined) control.responsive = responsive;
+      const minSize = this.minSize();
+      if (minSize !== undefined) control.minSize = minSize;
+      const maxSize = this.maxSize();
+      if (maxSize !== undefined) control.maxSize = maxSize;
+      const aspectRatio = this.aspectRatio();
+      if (aspectRatio !== undefined) control.aspectRatio = aspectRatio;
+      const adaptiveRules = this.adaptiveRules();
+      if (adaptiveRules !== undefined) control.adaptiveRules = adaptiveRules;
+      const placement = this.placement();
+      if (placement !== undefined) control.placement = placement;
+      const offset = this.offset();
+      if (offset !== undefined) control.offset = offset;
+      const flip = this.flip();
+      if (flip !== undefined) control.flip = flip;
+      const shift = this.shift();
+      if (shift !== undefined) control.shift = shift;
+      const portalTarget = this.portalTarget();
+      if (portalTarget !== undefined) control.portalTarget = portalTarget;
+      const sheetHeight = this.sheetHeight();
+      if (sheetHeight !== undefined) control.sheetHeight = sheetHeight;
+      const dismissOnSwipe = this.dismissOnSwipe();
+      if (dismissOnSwipe !== undefined) control.dismissOnSwipe = dismissOnSwipe;
+      const applyLabel = this.applyLabel();
+      if (applyLabel !== undefined) control.applyLabel = applyLabel;
+      const cancelLabel = this.cancelLabel();
+      if (cancelLabel !== undefined) control.cancelLabel = cancelLabel;
     });
   }
 }

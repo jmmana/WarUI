@@ -45,6 +45,27 @@ public partial class WarColorPicker : IAsyncDisposable
     [Parameter] public bool? MatchTriggerWidth { get; set; }
     [Parameter] public double? MinPanelWidth { get; set; }
     [Parameter] public JsonElement? OnValueChange { get; set; }
+    [Parameter] public JsonElement? CommitMode { get; set; }
+    [Parameter] public bool? WheelValueSlider { get; set; }
+    [Parameter] public JsonElement? TriangleRotation { get; set; }
+    [Parameter] public double? RingThickness { get; set; }
+    [Parameter] public double? KeyboardStep { get; set; }
+    [Parameter] public double? LargeStep { get; set; }
+    [Parameter] public JsonElement? AxisLockModifier { get; set; }
+    [Parameter] public bool? Responsive { get; set; }
+    [Parameter] public double? MinSize { get; set; }
+    [Parameter] public double? MaxSize { get; set; }
+    [Parameter] public string? AspectRatio { get; set; }
+    [Parameter] public JsonElement? AdaptiveRules { get; set; }
+    [Parameter] public JsonElement? Placement { get; set; }
+    [Parameter] public double? Offset { get; set; }
+    [Parameter] public bool? Flip { get; set; }
+    [Parameter] public bool? Shift { get; set; }
+    [Parameter] public JsonElement? PortalTarget { get; set; }
+    [Parameter] public JsonElement? SheetHeight { get; set; }
+    [Parameter] public bool? DismissOnSwipe { get; set; }
+    [Parameter] public string? ApplyLabel { get; set; }
+    [Parameter] public string? CancelLabel { get; set; }
 
     [Parameter] public RenderFragment? TriggerContent { get; set; }
     [Parameter] public RenderFragment? EyedropperContent { get; set; }
@@ -60,6 +81,20 @@ public partial class WarColorPicker : IAsyncDisposable
         ["open-on-focus"] = OpenOnFocus,
         ["match-trigger-width"] = MatchTriggerWidth,
         ["min-panel-width"] = MinPanelWidth,
+        ["wheel-value-slider"] = WheelValueSlider,
+        ["ring-thickness"] = RingThickness,
+        ["keyboard-step"] = KeyboardStep,
+        ["large-step"] = LargeStep,
+        ["responsive"] = Responsive,
+        ["min-size"] = MinSize,
+        ["max-size"] = MaxSize,
+        ["aspect-ratio"] = AspectRatio,
+        ["offset"] = Offset,
+        ["flip"] = Flip,
+        ["shift"] = Shift,
+        ["dismiss-on-swipe"] = DismissOnSwipe,
+        ["apply-label"] = ApplyLabel,
+        ["cancel-label"] = CancelLabel,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -105,6 +140,27 @@ public partial class WarColorPicker : IAsyncDisposable
             ["matchTriggerWidth"] = MatchTriggerWidth,
             ["minPanelWidth"] = MinPanelWidth,
             ["onValueChange"] = OnValueChange,
+            ["commitMode"] = CommitMode,
+            ["wheelValueSlider"] = WheelValueSlider,
+            ["triangleRotation"] = TriangleRotation,
+            ["ringThickness"] = RingThickness,
+            ["keyboardStep"] = KeyboardStep,
+            ["largeStep"] = LargeStep,
+            ["axisLockModifier"] = AxisLockModifier,
+            ["responsive"] = Responsive,
+            ["minSize"] = MinSize,
+            ["maxSize"] = MaxSize,
+            ["aspectRatio"] = AspectRatio,
+            ["adaptiveRules"] = AdaptiveRules,
+            ["placement"] = Placement,
+            ["offset"] = Offset,
+            ["flip"] = Flip,
+            ["shift"] = Shift,
+            ["portalTarget"] = PortalTarget,
+            ["sheetHeight"] = SheetHeight,
+            ["dismissOnSwipe"] = DismissOnSwipe,
+            ["applyLabel"] = ApplyLabel,
+            ["cancelLabel"] = CancelLabel,
         });
     }
 
