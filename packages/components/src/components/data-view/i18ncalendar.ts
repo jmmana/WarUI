@@ -172,3 +172,97 @@ export function calendarMonthGrid(
   );
   return rows;
 }
+
+const warnedCalendars = new Set<string>();
+
+/** Supported calendar or gregory, with a dev warning once per unsupported id. */
+export function resolveCalendar(calendar: string | undefined): string {
+  if (!calendar || calendar === 'gregory') return 'gregory';
+  const supported = (
+    Intl as unknown as { supportedValuesOf?: (k: string) => string[] }
+  ).supportedValuesOf?.('calendar');
+  if (supported && !supported.includes(calendar)) {
+    if (!warnedCalendars.has(calendar)) {
+      warnedCalendars.add(calendar);
+      console.warn(
+        `WarDataView: calendar "${calendar}" is unsupported, using gregory.`,
+      );
+    }
+    return 'gregory';
+  }
+  return calendar;
+}
+
+/** Calendar year, month (1-based within that year's month order) and day of an ISO day key. */
+export function calendarParts(
+  key: string,
+  locale: string,
+  calendar: string,
+): { year: number; month: number; day: number; monthName: string } {
+  const cal = resolveCalendar(calendar);
+  const parts = new Intl.DateTimeFormat(`${locale}-u-ca-${cal}-nu-latn`, {
+    calendar: cal,
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+    timeZone: 'UTC',
+  }).formatToParts(parse(key));
+  const pick = (type: string): number =>
+    Number(parts.find((p) => p.type === type)?.value ?? NaN);
+  const monthName = new Intl.DateTimeFormat(locale, {
+    calendar: cal,
+    month: 'long',
+    timeZone: 'UTC',
+  }).format(parse(key));
+  return {
+    year: pick('year') || pick('relatedYear'),
+    month: pick('month'),
+    day: pick('day'),
+    monthName,
+  };
+}
+
+/** ISO day keys of the calendar month containing `key`; lengths vary per calendar. */
+export function calendarMonthDays(
+  key: string,
+  locale: string,
+  calendar: string,
+): string[] {
+  const target = calendarParts(key, locale, calendar);
+  const days: string[] = [];
+  const probe = parse(key);
+  probe.setUTCDate(probe.getUTCDate() - (target.day - 1));
+  for (let i = 0; i < 40; i++) {
+    const current = iso(probe);
+    const parts = calendarParts(current, locale, calendar);
+    if (parts.month !== target.month || parts.year !== target.year) break;
+    days.push(current);
+    probe.setUTCDate(probe.getUTCDate() + 1);
+  }
+  return days;
+}
+
+/** ISO key of the first day of the next (or previous) calendar month. */
+export function shiftCalendarMonth(
+  key: string,
+  delta: 1 | -1,
+  locale: string,
+  calendar: string,
+): string {
+  const days = calendarMonthDays(key, locale, calendar);
+  const edge = parse(delta > 0 ? days.at(-1)! : days[0]!);
+  edge.setUTCDate(edge.getUTCDate() + delta);
+  return calendarMonthDays(iso(edge), locale, calendar)[0]!;
+}
+
+/** Facet filter values are always ISO 8601 day keys; this formats one for display. */
+export const displayDate = (
+  key: string,
+  locale: string,
+  calendar: string,
+): string =>
+  new Intl.DateTimeFormat(locale, {
+    calendar: resolveCalendar(calendar),
+    dateStyle: 'long',
+    timeZone: 'UTC',
+  }).format(parse(key));

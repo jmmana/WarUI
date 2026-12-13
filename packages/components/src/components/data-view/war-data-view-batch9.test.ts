@@ -701,3 +701,35 @@ describe('WarDataView DATA-A10 week conventions', () => {
     ).toEqual({ from: '2026-12-07', to: '2026-12-13' });
   });
 });
+
+describe('WarDataView DATA-A10 calendar systems', () => {
+  it('DATA-A10-F18 displays in other calendars while keeping ISO keys', async () => {
+    const c = await import('./i18ncalendar.js');
+    expect(c.displayDate('2026-12-09', 'en', 'gregory')).toBe(
+      'December 9, 2026',
+    );
+    expect(c.displayDate('2026-12-09', 'en', 'hebrew')).toContain('Kislev');
+    expect(c.calendarParts('2026-12-09', 'en', 'buddhist').year).toBe(2569);
+  });
+  it('DATA-A10-F18 navigates variable month lengths and falls back with a warning', async () => {
+    const c = await import('./i18ncalendar.js');
+    const feb = c.calendarMonthDays('2028-02-10', 'en', 'gregory');
+    expect(feb).toHaveLength(29);
+    expect(c.shiftCalendarMonth('2026-12-09', 1, 'en', 'gregory')).toBe(
+      '2027-01-01',
+    );
+    expect(c.shiftCalendarMonth('2026-12-09', -1, 'en', 'gregory')).toBe(
+      '2026-11-01',
+    );
+    const lengths = new Set<number>();
+    let cursor = '2026-01-01';
+    for (let i = 0; i < 14; i++) {
+      lengths.add(c.calendarMonthDays(cursor, 'en', 'islamic-umalqura').length);
+      cursor = c.shiftCalendarMonth(cursor, 1, 'en', 'islamic-umalqura');
+    }
+    expect([...lengths].every((n) => n === 29 || n === 30)).toBe(true);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    expect(c.resolveCalendar('klingon')).toBe('gregory');
+    expect(warn).toHaveBeenCalledTimes(1);
+  });
+});
