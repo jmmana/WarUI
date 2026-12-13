@@ -2432,7 +2432,7 @@ export class WarMultiSelect extends WarElement {
     return to >= 0 && to !== from ? this.moveValue(from, to) : false;
   }
 
-  private touchMove(e: PointerEvent, _index: number): void {
+  private touchMove(e: PointerEvent): void {
     this.lastTouchX = e.clientX;
     // Moving before pickup cancels it so the strip scrolls normally.
     if (this.touchLift < 0 && this.touchTimer.pending) {
@@ -5194,7 +5194,7 @@ export class WarMultiSelect extends WarElement {
         data-pinned=${ifDefined(pinned ? '' : undefined)}
         @contextmenu=${(e: Event) => this.onTagContextMenu(e, index)}
         data-lifted=${ifDefined(this.touchLift === index ? '' : undefined)}
-        @pointermove=${(e: PointerEvent) => this.touchMove(e, index)}
+        @pointermove=${(e: PointerEvent) => this.touchMove(e)}
         @pointerup=${() => this.touchEnd(true)}
         @pointercancel=${() => this.touchEnd(false)}
         @touchmove=${(e: TouchEvent) => {
