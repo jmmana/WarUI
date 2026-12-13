@@ -17,6 +17,10 @@ export interface WarDataViewA11y {
   messages?: Record<string, string>;
   /** Warn in development about missing names. Default true. */
   warnings?: boolean;
+  /** 'roving' (default) or 'activedescendant'. */
+  focusMode?: 'roving' | 'activedescendant';
+  /** Key of the item that starts as the tab stop. */
+  activeItemId?: Key;
 }
 
 interface NameHost extends HTMLElement {

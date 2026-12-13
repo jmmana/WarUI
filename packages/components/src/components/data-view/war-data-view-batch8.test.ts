@@ -143,3 +143,56 @@ describe('WarDataView DATA-A09 names', () => {
     expect(element.getA11yIssues()).toContain('button has no accessible name');
   });
 });
+
+describe('WarDataView DATA-A09 roving focus', () => {
+  const tabstops = (element: WarDataView): string[] =>
+    [...element.shadowRoot!.querySelectorAll('[data-war-row]')]
+      .filter((r) => r.getAttribute('tabindex') === '0')
+      .map((r) => r.getAttribute('data-key')!);
+  it('DATA-A09-F03 keeps exactly one tab stop and restores the last active item', async () => {
+    const element = await make({
+      a11y: { label: 'R', warnings: false },
+      selectedKeys: [2],
+    });
+    expect(tabstops(element)).toEqual(['2']);
+    const changes: any[] = [];
+    element.addEventListener('war-active-item-change', (e) =>
+      changes.push((e as CustomEvent).detail),
+    );
+    expect(element.focusItem(4)).toBe(true);
+    expect(tabstops(element)).toEqual(['4']);
+    q(element, '[data-key="5"]')!.dispatchEvent(
+      new FocusEvent('focusin', { bubbles: true, composed: true }),
+    );
+    expect(tabstops(element)).toEqual(['5']);
+    expect(changes.map((c) => c.key)).toEqual([4, 5]);
+    element.data = [...(element.data as any[])];
+    await element.updateComplete;
+    expect(tabstops(element)).toEqual(['5']);
+    expect((element.getActiveItem() as any).id).toBe(5);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    expect(element.focusItem(99)).toBe(false);
+    expect(warn).toHaveBeenCalled();
+  });
+  it('DATA-A09-F03 supports activedescendant and an empty collection tab stop', async () => {
+    const element = await make({
+      a11y: { label: 'R', warnings: false, focusMode: 'activedescendant' },
+    });
+    const box = q(element, '[data-war-container]')!;
+    expect(box.getAttribute('tabindex')).toBe('0');
+    const first = box.getAttribute('aria-activedescendant')!;
+    expect(element.shadowRoot!.getElementById(first)).not.toBeNull();
+    box.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'ArrowDown',
+        bubbles: true,
+        composed: true,
+      }),
+    );
+    expect(box.getAttribute('aria-activedescendant')).not.toBe(first);
+    const empty = await make({ a11y: { label: 'E', warnings: false } }, 0);
+    expect(q(empty, '[data-war-container]')!.getAttribute('tabindex')).toBe(
+      '0',
+    );
+  });
+});

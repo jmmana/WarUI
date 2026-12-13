@@ -4995,7 +4995,10 @@ export class WarDataView extends WarElement {
     if (rendered.length) this.onRowsRendered?.(rendered);
     this.runHooks(false);
     if (this.a11yRole) F.syncRoles?.(this);
-    if (this.a11y) F.syncNames?.(this as never);
+    if (this.a11y) {
+      F.syncNames?.(this as never);
+      F.syncFocus?.(this as never);
+    }
     if (this.selectionOptions) F.syncSelection?.(this as never);
     if (this.keyboardNavigation?.enabled) F.syncKeyboard?.(this as never);
     if (this.scrollRestoration?.enabled) F.syncScrollRestore?.(this as never);
@@ -5360,6 +5363,12 @@ export class WarDataView extends WarElement {
   }
   validate(): Promise<{ field: string; message: string }[] | null> {
     return F.validateEdit?.(this) ?? Promise.resolve([]);
+  }
+  focusItem(key: WarDataViewKey): boolean {
+    return F.focusItem?.(this as never, key) ?? false;
+  }
+  getActiveItem(): WarDataViewItem | undefined {
+    return F.getActiveItem?.(this as never) as WarDataViewItem | undefined;
   }
   getA11yIssues(): string[] {
     return F.auditNames?.(this as never) ?? [];
