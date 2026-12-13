@@ -228,6 +228,7 @@ export type WarAutocompleteFilterFn = (
  * @fires {CustomEvent<{hidden: number}>} war-overflow-change - Auto overflow hid or showed tags.
  * @fires {CustomEvent<Record<string, never>>} war-overflow-popup-open - The hidden-tag list opened.
  * @fires {CustomEvent<Record<string, never>>} war-overflow-popup-close - The hidden-tag list closed.
+ * @fires {CustomEvent<{values: unknown[], resolved: unknown[]}>} war-values-resolved - `resolveValues` settled.
  * @fires {CustomEvent<{loading: boolean}>} war-loading-change - A request started or settled.
  * @fires {CustomEvent<{phase: string, query: string, ok?: boolean}>} war-request - A request started, ended or failed.
  * @fires {CustomEvent<{value: unknown, reason: string}>} war-change - The committed value changed.
@@ -505,6 +506,8 @@ export class WarAutocomplete extends WarElement {
     dataSource: { attribute: false },
     debounce: { type: Number },
     highlight: { type: Boolean },
+    resolveValues: { attribute: false },
+    unknownValue: { attribute: 'unknown-value' },
     tagOverflow: { attribute: 'tag-overflow' },
     reserveInputWidth: { type: Number, attribute: 'reserve-input-width' },
     overflowPopup: { type: Boolean, attribute: 'overflow-popup' },
@@ -1394,6 +1397,12 @@ export class WarAutocomplete extends WarElement {
   declare debounce: number;
   /** Wrap the matched part of each label in a `mark` element. */
   declare highlight: boolean;
+  /** Fetches display items for selected values that are not in the loaded options; their tags show as pending meanwhile. */
+  declare resolveValues:
+    ((values: readonly unknown[]) => Promise<readonly unknown[]>) | undefined;
+  /** What a value the resolver did not return shows as: `id` (default), `hide` or `error`. */
+  declare unknownValue: 'id' | 'hide' | 'error';
+  private readonly resolving = new Set<unknown>();
   /** `auto` fits as many tags as the width allows and shows `+N` for the rest; otherwise `maxVisibleTags` applies. */
   declare tagOverflow: 'wrap' | 'count' | 'auto';
   /** Width in px kept free for the input when `tag-overflow` is `auto`. Default 80. */
@@ -1601,6 +1610,8 @@ export class WarAutocomplete extends WarElement {
     this.dataSource = undefined;
     this.debounce = 250;
     this.highlight = false;
+    this.resolveValues = undefined;
+    this.unknownValue = 'id';
     this.tagOverflow = 'wrap';
     this.reserveInputWidth = 80;
     this.overflowPopup = false;
@@ -2719,6 +2730,8 @@ export class WarAutocomplete extends WarElement {
   }
 
   protected override updated(changed: PropertyValues<this>): void {
+    if (this.multiple && this.resolveValues)
+      this.resolvePending(this.resolveValues);
     if (this.multiple && this.tagOverflow === 'auto') {
       this.measureTags();
       const base = this.shadowRoot?.querySelector<HTMLElement>('[part=base]');
@@ -3492,6 +3505,56 @@ export class WarAutocomplete extends WarElement {
         }</span
       >`;
     })}${hidden > 0 ? this.renderOverflowChip(hidden, values.slice(limit)) : nothing}`;
+  }
+
+  private resolvePending(
+    resolver: (values: readonly unknown[]) => Promise<readonly unknown[]>,
+  ): void {
+    const todo = this.selection.filter(
+      (v) =>
+        !this.optionModel.find(v) &&
+        !this.tagLabels.has(v) &&
+        !this.resolving.has(v),
+    );
+    if (todo.length === 0) return;
+    for (const v of todo) {
+      this.resolving.add(v);
+      this.pendingTags.add(v);
+    }
+    const key = this.valueField || 'value';
+    const label = this.textField || 'label';
+    void resolver(todo).then(
+      (items) => {
+        const found = new Set<unknown>();
+        for (const item of items) {
+          if (item === null || typeof item !== 'object') continue;
+          const rec = item as Record<string, unknown>;
+          found.add(rec[key]);
+          this.tagLabels.set(rec[key], String(rec[label] ?? rec[key]));
+        }
+        for (const v of todo) {
+          this.pendingTags.delete(v);
+          this.resolving.delete(v);
+          if (!found.has(v)) {
+            if (this.unknownValue === 'error')
+              this.invalidTags.set(v, 'unknown');
+            if (this.unknownValue === 'hide') this.multiModel.deselect(v);
+            this.tagLabels.set(v, String(v));
+          }
+        }
+        this.emit('values-resolved', { values: todo, resolved: [...found] });
+        this.requestUpdate();
+      },
+      () => {
+        for (const v of todo) {
+          this.pendingTags.delete(v);
+          this.resolving.delete(v);
+          this.tagLabels.set(v, String(v));
+        }
+        this.requestUpdate();
+      },
+    );
+    this.requestUpdate();
   }
 
   private dropTag(to: number): void {

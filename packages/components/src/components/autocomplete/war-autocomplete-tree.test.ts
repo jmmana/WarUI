@@ -182,3 +182,28 @@ describe('A07 tag overflow, popup and drag', () => {
     expect(el.selection).toEqual(['b', 'c', 'a']);
   });
 });
+
+describe('A07 resolveValues', () => {
+  it('F25 resolves labels for values missing from the options', async () => {
+    const el = await create((e) => {
+      e.multiple = true;
+      e.options = [];
+      e.valueField = 'id';
+      e.resolveValues = (ids) =>
+        Promise.resolve(
+          ids.filter((i) => i === 17).map((id) => ({ id, name: 'Seventeen' })),
+        );
+    });
+    el.setValues([17, 99]);
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelectorAll('[part~=tag-pending]')).toHaveLength(
+      2,
+    );
+    await new Promise((r) => setTimeout(r, 30));
+    await el.updateComplete;
+    const txt = [...el.shadowRoot!.querySelectorAll('[part~=tag]')].map((t) =>
+      t.textContent.replace('×', '').trim(),
+    );
+    expect(txt).toEqual(['Seventeen', '99']);
+  });
+});
