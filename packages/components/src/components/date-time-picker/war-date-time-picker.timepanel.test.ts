@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { WarDateTimePicker } from './war-date-time-picker.js';
+import './time-panel-plugin.js';
 import {
   angleHour,
   angleMinute,
