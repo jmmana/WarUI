@@ -406,6 +406,7 @@ export class WarTreeGrid extends WarElement {
   // ------------------------------------------------------------ lifecycle
 
   protected override willUpdate(changed: PropertyValues): void {
+    this.platform.gate();
     const optionChanged = OPTION_KEYS.some((key) => changed.has(key));
     this.colsUi.sync(changed);
     this.expansion.sync(changed);

@@ -92,7 +92,7 @@ export class TreeGridHarness {
     await this.whenStable();
   }
   async select(id: string): Promise<void> {
-    await this.element.selectRows([id]);
+    this.element.selectRows([id]);
     await this.whenStable();
   }
 

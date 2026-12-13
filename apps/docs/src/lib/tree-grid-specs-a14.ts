@@ -18,6 +18,17 @@ import {
 import { defineTreeGridOptions } from '../../../../packages/components/src/components/tree-grid/tree-types.js';
 import { treeEventInspector } from '../../../../packages/components/src/components/tree-grid/tree-events.js';
 import { TreeGridHarness } from '../../../../packages/components/src/components/tree-grid/tree-testing.js';
+import {
+  registerFeatures,
+  resetFeatures,
+  SelectionFeature,
+  SortFeature,
+  treeRegisteredFeatures,
+} from '../../../../packages/components/src/components/tree-grid/tree-features.js';
+import selectionSource from '../../../../packages/components/src/components/tree-grid/tree-selection.ts?raw';
+import querySource from '../../../../packages/components/src/components/tree-grid/tree-query.ts?raw';
+import editingSource from '../../../../packages/components/src/components/tree-grid/tree-editing.ts?raw';
+import ioSource from '../../../../packages/components/src/components/tree-grid/tree-io.ts?raw';
 import type { TreeSpec } from './tree-grid-specs.js';
 
 void [
@@ -398,6 +409,45 @@ export const treeSpecsA14: Record<string, TreeSpec> = {
         },
       },
       state: (el) => JSON.stringify({ out: el.dataset.out }),
+    },
+  ],
+  'TREE-A14-F13': [
+    'Tree-Shaking and Modular Features',
+    'Features are separate modules. Registering only some of them removes the others from the composition below and their options are ignored with one development warning each. The sizes shown are the source sizes of each feature module, so the bar reflects what a bundler can drop.',
+    {
+      data: treeOrg,
+      props: { columns: treeOrgColumns, defaultExpandDepth: 1 },
+      actions: {
+        'Register Sort only': () => {
+          resetFeatures();
+          registerFeatures(SortFeature);
+        },
+        'Register Sort and Selection': () => {
+          resetFeatures();
+          registerFeatures(SortFeature, SelectionFeature);
+        },
+        'Use selection without registering': (el) => {
+          el.selectionMode = 'multiple';
+        },
+        'Reset to all features': () => {
+          resetFeatures();
+        },
+      },
+      state: (el) => {
+        const sizes: Record<string, number> = {
+          selection: selectionSource.length,
+          sort: querySource.length,
+          filter: 0,
+          edit: editingSource.length,
+          export: ioSource.length,
+        };
+        const on = treeRegisteredFeatures();
+        return JSON.stringify({
+          registered: on,
+          selectionMode: el.selectionMode ?? null,
+          sourceBytes: on.reduce((n, f) => n + (sizes[f] ?? 0), 0),
+        });
+      },
     },
   ],
 };

@@ -39,3 +39,4 @@ export { defineTreeGridOptions } from './tree-types.js';
 export type { TreeCellRenderer, TreeRendererProps } from './tree-renderers.js';
 export * from './tree-events.js';
 export { TreeGridHarness, type TreeHarnessRow } from './tree-testing.js';
+export * from './tree-features.js';

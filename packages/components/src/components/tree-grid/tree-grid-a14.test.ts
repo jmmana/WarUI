@@ -599,3 +599,48 @@ test('TREE-A14-F12 the harness drives the grid through ARIA, test ids and the AP
   expect(bg.testIds).toBeFalsy();
   h.detach();
 });
+
+test('TREE-A14-F13 explicit feature registration ignores the options of other features with one warning and no crash', async () => {
+  const f = await import('./tree-features.js');
+  try {
+    expect(f.treeRegisteredFeatures()).toHaveLength(5);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    f.registerFeatures(f.SortFeature);
+    const el = await grid({
+      selectionMode: 'multiple',
+      sortModel: [{ colId: 'name', direction: 'asc' }],
+    });
+    await settle(el);
+    expect(el.selectionMode).toBeUndefined();
+    expect(el.sortModel).toHaveLength(1);
+    expect(f.treeFeatureEnabled('sort')).toBe(true);
+    expect(f.treeFeatureEnabled('selection')).toBe(false);
+    const messages = warn.mock.calls.filter((c) =>
+      String(c[0]).includes('selectionMode'),
+    );
+    expect(messages).toHaveLength(1);
+    // setting it again warns no second time and does not crash
+    el.selectionMode = 'single';
+    await settle(el);
+    expect(el.selectionMode).toBeUndefined();
+    expect(
+      warn.mock.calls.filter((c) => String(c[0]).includes('selectionMode')),
+    ).toHaveLength(1);
+    // registering the feature makes the option work
+    f.registerFeatures(f.SelectionFeature);
+    el.selectionMode = 'single';
+    await settle(el);
+    expect(el.selectionMode).toBe('single');
+  } finally {
+    f.resetFeatures();
+  }
+  expect(f.treeRegisteredFeatures()).toHaveLength(5);
+});
+
+test('TREE-A14-F13 each feature module is a separate file a bundler can drop', async () => {
+  const { default: features } = (await import('./tree-features.ts?raw')) as {
+    default: string;
+  };
+  // the registry imports no controller module; controllers import nothing from it except the gate
+  expect(features).not.toMatch(/from '\.\/tree-(selection|editing|io|query)/);
+});

@@ -4,6 +4,7 @@
  * and the debug overlay. It only reads public options and the rendered DOM.
  */
 import type { PropertyDeclarations } from 'lit';
+import { treeApplyFeatureGate } from './tree-features.js';
 import type { WarTreeGrid } from './war-tree-grid.js';
 
 export interface TreePlatformProps {
@@ -85,6 +86,11 @@ export class TreePlatform {
       const toggle = row.querySelector('[data-toggle]');
       if (toggle) set(toggle, ids.toggle(id));
     }
+  }
+
+  /** Called before every update: ignores options of unregistered features. */
+  gate(): void {
+    treeApplyFeatureGate(this.grid);
   }
 
   /** Called after every render. */
