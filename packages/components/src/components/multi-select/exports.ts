@@ -26,3 +26,6 @@ export * from './ms-resolve.js';
 export * from './ms-large.js';
 export * from './ms-theme.js';
 export * from './ms-api.js';
+export * from './ms-factory.js';
+export * from './ms-perf.js';
+export * from './ms-mobile.js';

@@ -13,6 +13,7 @@ import type {
   MultiSelectGroupOrder,
   MultiSelectKeyBindings,
   MultiSelectKeyMessageKey,
+  MultiSelectMachine,
   MultiSelectNode,
   MultiSelectOptionContext,
   MultiSelectOptionsInput,
@@ -22,6 +23,8 @@ import type {
   MultiSelectSelectedSort,
   MultiSelectSlotState,
   MultiSelectSlotValue,
+  MultiSelectSnapshot,
+  MultiSelectStorage,
   MultiSelectTimingEntry,
   MultiSelectTreeStrategy,
   MultiSelectUnresolvedReason,
@@ -175,6 +178,20 @@ type NativeElement = HTMLElement & {
   unifiedEvents?: boolean;
   maxReentrantDepth?: number;
   beforeChangeTimeout?: number;
+  persistence?:
+    | {
+        adapter: MultiSelectStorage;
+        key: string;
+        fields?: readonly string[];
+        ttl?: number;
+      }
+    | undefined;
+  staleSelection?: 'keep' | 'flag' | 'remove';
+  migrate?:
+    | ((from: number, snapshot: MultiSelectSnapshot) => MultiSelectSnapshot)
+    | undefined;
+  machine?: MultiSelectMachine | undefined;
+  loop?: boolean;
   beforePointerSelect?:
     ((ctx: MultiSelectPointerContext) => boolean | void) | undefined;
   pinnedValues?: readonly unknown[];
@@ -549,6 +566,30 @@ export const WarMultiSelect = defineComponent({
     unifiedEvents: { type: Boolean, default: undefined },
     maxReentrantDepth: Number,
     beforeChangeTimeout: Number,
+    persistence: {
+      type: null as unknown as PropType<
+        | {
+            adapter: MultiSelectStorage;
+            key: string;
+            fields?: readonly string[];
+            ttl?: number;
+          }
+        | undefined
+      >,
+    },
+    staleSelection: {
+      type: null as unknown as PropType<'keep' | 'flag' | 'remove'>,
+    },
+    migrate: {
+      type: null as unknown as PropType<
+        | ((from: number, snapshot: MultiSelectSnapshot) => MultiSelectSnapshot)
+        | undefined
+      >,
+    },
+    machine: {
+      type: null as unknown as PropType<MultiSelectMachine | undefined>,
+    },
+    loop: { type: Boolean, default: undefined },
     beforePointerSelect: {
       type: null as unknown as PropType<
         ((ctx: MultiSelectPointerContext) => boolean | void) | undefined
@@ -1065,6 +1106,13 @@ export const WarMultiSelect = defineComponent({
           node.maxReentrantDepth = props.maxReentrantDepth;
         if (props.beforeChangeTimeout !== undefined)
           node.beforeChangeTimeout = props.beforeChangeTimeout;
+        if (props.persistence !== undefined)
+          node.persistence = props.persistence;
+        if (props.staleSelection !== undefined)
+          node.staleSelection = props.staleSelection;
+        if (props.migrate !== undefined) node.migrate = props.migrate;
+        if (props.machine !== undefined) node.machine = props.machine;
+        if (props.loop !== undefined) node.loop = props.loop;
         if (props.beforePointerSelect !== undefined)
           node.beforePointerSelect = props.beforePointerSelect;
         if (props.pinnedValues !== undefined)

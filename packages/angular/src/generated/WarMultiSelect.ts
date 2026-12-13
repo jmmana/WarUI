@@ -24,6 +24,7 @@ import type {
   MultiSelectGroupOrder,
   MultiSelectKeyBindings,
   MultiSelectKeyMessageKey,
+  MultiSelectMachine,
   MultiSelectNode,
   MultiSelectOptionContext,
   MultiSelectOptionsInput,
@@ -33,6 +34,8 @@ import type {
   MultiSelectSelectedSort,
   MultiSelectSlotState,
   MultiSelectSlotValue,
+  MultiSelectSnapshot,
+  MultiSelectStorage,
   MultiSelectTimingEntry,
   MultiSelectTreeStrategy,
   MultiSelectUnresolvedReason,
@@ -180,6 +183,20 @@ type NativeElement = HTMLElement & {
   unifiedEvents?: boolean;
   maxReentrantDepth?: number;
   beforeChangeTimeout?: number;
+  persistence?:
+    | {
+        adapter: MultiSelectStorage;
+        key: string;
+        fields?: readonly string[];
+        ttl?: number;
+      }
+    | undefined;
+  staleSelection?: 'keep' | 'flag' | 'remove';
+  migrate?:
+    | ((from: number, snapshot: MultiSelectSnapshot) => MultiSelectSnapshot)
+    | undefined;
+  machine?: MultiSelectMachine | undefined;
+  loop?: boolean;
   beforePointerSelect?:
     ((ctx: MultiSelectPointerContext) => boolean | void) | undefined;
   pinnedValues?: readonly unknown[];
@@ -488,6 +505,22 @@ export class WarMultiSelect implements ControlValueAccessor {
   readonly unifiedEvents = input<boolean>();
   readonly maxReentrantDepth = input<number>();
   readonly beforeChangeTimeout = input<number>();
+  readonly persistence = input<
+    | {
+        adapter: MultiSelectStorage;
+        key: string;
+        fields?: readonly string[];
+        ttl?: number;
+      }
+    | undefined
+  >();
+  readonly staleSelection = input<'keep' | 'flag' | 'remove'>();
+  readonly migrate = input<
+    | ((from: number, snapshot: MultiSelectSnapshot) => MultiSelectSnapshot)
+    | undefined
+  >();
+  readonly machine = input<MultiSelectMachine | undefined>();
+  readonly loop = input<boolean>();
   readonly beforePointerSelect = input<
     ((ctx: MultiSelectPointerContext) => boolean | void) | undefined
   >();
@@ -960,6 +993,16 @@ export class WarMultiSelect implements ControlValueAccessor {
       const beforeChangeTimeout = this.beforeChangeTimeout();
       if (beforeChangeTimeout !== undefined)
         control.beforeChangeTimeout = beforeChangeTimeout;
+      const persistence = this.persistence();
+      if (persistence !== undefined) control.persistence = persistence;
+      const staleSelection = this.staleSelection();
+      if (staleSelection !== undefined) control.staleSelection = staleSelection;
+      const migrate = this.migrate();
+      if (migrate !== undefined) control.migrate = migrate;
+      const machine = this.machine();
+      if (machine !== undefined) control.machine = machine;
+      const loop = this.loop();
+      if (loop !== undefined) control.loop = loop;
       const beforePointerSelect = this.beforePointerSelect();
       if (beforePointerSelect !== undefined)
         control.beforePointerSelect = beforePointerSelect;

@@ -15,6 +15,7 @@ import type {
   MultiSelectGroupOrder,
   MultiSelectKeyBindings,
   MultiSelectKeyMessageKey,
+  MultiSelectMachine,
   MultiSelectNode,
   MultiSelectOptionContext,
   MultiSelectOptionsInput,
@@ -24,6 +25,8 @@ import type {
   MultiSelectSelectedSort,
   MultiSelectSlotState,
   MultiSelectSlotValue,
+  MultiSelectSnapshot,
+  MultiSelectStorage,
   MultiSelectTimingEntry,
   MultiSelectTreeStrategy,
   MultiSelectUnresolvedReason,
@@ -178,6 +181,20 @@ type NativeElement = HTMLElement & {
   unifiedEvents?: boolean;
   maxReentrantDepth?: number;
   beforeChangeTimeout?: number;
+  persistence?:
+    | {
+        adapter: MultiSelectStorage;
+        key: string;
+        fields?: readonly string[];
+        ttl?: number;
+      }
+    | undefined;
+  staleSelection?: 'keep' | 'flag' | 'remove';
+  migrate?:
+    | ((from: number, snapshot: MultiSelectSnapshot) => MultiSelectSnapshot)
+    | undefined;
+  machine?: MultiSelectMachine | undefined;
+  loop?: boolean;
   beforePointerSelect?:
     ((ctx: MultiSelectPointerContext) => boolean | void) | undefined;
   pinnedValues?: readonly unknown[];
@@ -433,6 +450,11 @@ export interface WarMultiSelectProps extends Omit<
   | 'unifiedEvents'
   | 'maxReentrantDepth'
   | 'beforeChangeTimeout'
+  | 'persistence'
+  | 'staleSelection'
+  | 'migrate'
+  | 'machine'
+  | 'loop'
   | 'beforePointerSelect'
   | 'pinnedValues'
   | 'canReorder'
@@ -691,6 +713,20 @@ export interface WarMultiSelectProps extends Omit<
   unifiedEvents?: boolean;
   maxReentrantDepth?: number;
   beforeChangeTimeout?: number;
+  persistence?:
+    | {
+        adapter: MultiSelectStorage;
+        key: string;
+        fields?: readonly string[];
+        ttl?: number;
+      }
+    | undefined;
+  staleSelection?: 'keep' | 'flag' | 'remove';
+  migrate?:
+    | ((from: number, snapshot: MultiSelectSnapshot) => MultiSelectSnapshot)
+    | undefined;
+  machine?: MultiSelectMachine | undefined;
+  loop?: boolean;
   beforePointerSelect?:
     ((ctx: MultiSelectPointerContext) => boolean | void) | undefined;
   pinnedValues?: readonly unknown[];
@@ -974,6 +1010,11 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       unifiedEvents,
       maxReentrantDepth,
       beforeChangeTimeout,
+      persistence,
+      staleSelection,
+      migrate,
+      machine,
+      loop,
       beforePointerSelect,
       pinnedValues,
       canReorder,
@@ -1250,6 +1291,11 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
         node.maxReentrantDepth = maxReentrantDepth;
       if (beforeChangeTimeout !== undefined)
         node.beforeChangeTimeout = beforeChangeTimeout;
+      if (persistence !== undefined) node.persistence = persistence;
+      if (staleSelection !== undefined) node.staleSelection = staleSelection;
+      if (migrate !== undefined) node.migrate = migrate;
+      if (machine !== undefined) node.machine = machine;
+      if (loop !== undefined) node.loop = loop;
       if (beforePointerSelect !== undefined)
         node.beforePointerSelect = beforePointerSelect;
       if (pinnedValues !== undefined) node.pinnedValues = pinnedValues;

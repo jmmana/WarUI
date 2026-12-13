@@ -154,6 +154,11 @@ public partial class WarMultiSelect : IAsyncDisposable
     [Parameter] public bool? UnifiedEvents { get; set; }
     [Parameter] public double? MaxReentrantDepth { get; set; }
     [Parameter] public double? BeforeChangeTimeout { get; set; }
+    [Parameter] public JsonElement? Persistence { get; set; }
+    [Parameter] public string? StaleSelection { get; set; }
+    [Parameter] public JsonElement? Migrate { get; set; }
+    [Parameter] public JsonElement? Machine { get; set; }
+    [Parameter] public bool? Loop { get; set; }
     [Parameter] public JsonElement? BeforePointerSelect { get; set; }
     [Parameter] public JsonElement? PinnedValues { get; set; }
     [Parameter] public JsonElement? CanReorder { get; set; }
@@ -368,6 +373,8 @@ public partial class WarMultiSelect : IAsyncDisposable
         ["unified-events"] = UnifiedEvents,
         ["max-reentrant-depth"] = MaxReentrantDepth,
         ["before-change-timeout"] = BeforeChangeTimeout,
+        ["stale-selection"] = StaleSelection,
+        ["loop"] = Loop,
         ["tag-menu"] = TagMenu,
         ["touch-targets"] = TouchTargets,
         ["chevron"] = Chevron,
@@ -583,6 +590,11 @@ public partial class WarMultiSelect : IAsyncDisposable
             ["unifiedEvents"] = UnifiedEvents,
             ["maxReentrantDepth"] = MaxReentrantDepth,
             ["beforeChangeTimeout"] = BeforeChangeTimeout,
+            ["persistence"] = Persistence,
+            ["staleSelection"] = StaleSelection,
+            ["migrate"] = Migrate,
+            ["machine"] = Machine,
+            ["loop"] = Loop,
             ["beforePointerSelect"] = BeforePointerSelect,
             ["pinnedValues"] = PinnedValues,
             ["canReorder"] = CanReorder,

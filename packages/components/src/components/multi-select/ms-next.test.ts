@@ -1,5 +1,23 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import {
+  multiSelectBenchCompare,
+  multiSelectBenchRun,
+  multiSelectBudgetCheck,
+  multiSelectLeakProbe,
+} from './ms-perf.js';
+import {
+  createMultiSelect,
+  multiSelectAdapterNames,
+  multiSelectParityMatrix,
+} from './ms-factory.js';
+import {
+  createMultiSelectMachine,
+  multiSelectMemoryStorage,
+  multiSelectMigrate,
+  multiSelectUrlDecode,
+  multiSelectUrlEncode,
+} from './ms-api.js';
+import {
   MultiSelectPageCache,
   multiSelectAnchorIndex,
   multiSelectBatches,
@@ -478,5 +496,196 @@ describe('MULT-A18/A19 events and text', () => {
     );
     el.announceText('hello');
     expect(types).toContain('war-announce');
+  });
+});
+
+describe('MULT-A20 programmatic API', () => {
+  it('round-trips state, persistence and url codecs', async () => {
+    const el = await make((e) => {
+      e.options = ['a', 'b', 'c'];
+      e.value = ['a', 'b'];
+      e.persistence = {
+        adapter: multiSelectMemoryStorage(),
+        key: 'k',
+        fields: ['value'],
+      };
+    });
+    const snap = el.getState({ include: ['value'] });
+    expect(snap.value).toEqual(['a', 'b']);
+    expect(snap.query).toBeUndefined();
+    expect(el.persistNow()).toBe(true);
+    const twin = await make((e) => {
+      e.options = ['a', 'b', 'c'];
+      e.persistence = el.persistence;
+    });
+    expect(twin.restorePersisted()).toBe(true);
+    expect(twin.value).toEqual(['a', 'b']);
+    el.clearPersisted();
+    expect(twin.restorePersisted()).toBe(false);
+    for (const codec of ['csv', 'json', 'base64'] as const)
+      expect(
+        multiSelectUrlDecode(multiSelectUrlEncode(['x y', 'z'], codec), codec),
+      ).toEqual(['x y', 'z']);
+    el.fromUrlParam('b,zzz');
+    expect(el.value).toEqual(['b']);
+  });
+
+  it('moves the active option over disabled ones and subscribes to slices', async () => {
+    const el = await make((e) => {
+      e.options = [
+        { value: 'a', label: 'a' },
+        { value: 'b', label: 'b', disabled: true },
+        { value: 'c', label: 'c' },
+      ];
+      e.valueField = 'value';
+      e.textField = 'label';
+      e.disabledField = 'disabled';
+      e.loop = true;
+    });
+    el.show();
+    await el.updateComplete;
+    el.setActiveOption('a');
+    expect(el.moveActive(1)).toBe(2);
+    expect(el.moveActive(1)).toBe(0);
+    const seen: number[] = [];
+    el.subscribe(
+      (n: number) => seen.push(n),
+      (s) => s.count,
+    );
+    el.value = ['a'];
+    await el.updateComplete;
+    expect(seen).toEqual([1]);
+  });
+
+  it('runs the headless machine with guards and shared views', () => {
+    const m = createMultiSelectMachine({ maxSelected: 1 });
+    let renders = 0;
+    m.connect(() => renders++);
+    m.send('FOCUS');
+    m.send('OPEN');
+    m.send('SELECT');
+    m.send('SELECT');
+    expect(m.getSnapshot().context.selected).toBe(1);
+    m.extend({ actions: { close: () => m.send('CLOSE') }, on: { SELECT: [] } });
+    expect(m.getSnapshot().state).toBe('open');
+    expect(renders).toBe(3);
+    expect(
+      multiSelectMigrate({ schemaVersion: 1, value: ['a'] }, 2, (_f, s) => ({
+        ...s,
+        schemaVersion: 2,
+      })).schemaVersion,
+    ).toBe(2);
+  });
+});
+
+describe('MULT-A21 adapters', () => {
+  it('mounts through the factory and names options per adapter', async () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const seen: unknown[] = [];
+    const h = createMultiSelect(host, {
+      items: ['a', 'b'],
+      value: ['a'],
+      onChange: (v) => seen.push(v),
+    });
+    await (h.element as WarMultiSelect).updateComplete;
+    expect(h.getValue()).toEqual(['a']);
+    h.destroy();
+    expect(host.children.length).toBe(0);
+    expect(multiSelectAdapterNames('maxSelected')).toEqual({
+      core: 'maxSelected',
+      webComponent: 'max-selected',
+      react: 'maxSelected',
+      angular: '[maxSelected]',
+      blazor: 'MaxSelected',
+    });
+    expect(multiSelectAdapterNames('change', 'event').react).toBe('onChange');
+    expect(multiSelectParityMatrix(['a'], ['b']).length).toBe(2);
+  });
+
+  it('reflects hydrated and emits opened/closed', async () => {
+    const el = await make((e) => {
+      e.options = ['a'];
+    });
+    const seen: string[] = [];
+    el.addEventListener('war-opened', () => seen.push('o'));
+    el.addEventListener('war-closed', () => seen.push('c'));
+    el.show();
+    el.hide();
+    await el.updateComplete;
+    expect(seen).toEqual(['o', 'c']);
+    expect(el.hasAttribute('hydrated')).toBe(true);
+  });
+});
+
+describe('MULT-A22 performance', () => {
+  it('coalesces changes, emits per item and records marks', async () => {
+    const el = await make((e) => {
+      e.options = ['a', 'b', 'c'];
+      e.coalesceChanges = true;
+      e.changeThrottleMs = 5;
+      e.emitPerItemEvents = true;
+      e.perfMarks = true;
+    });
+    const seen: { added: unknown[]; coalesced?: boolean }[] = [];
+    el.addEventListener('war-change', (ev) =>
+      seen.push((ev as CustomEvent).detail),
+    );
+    let adds = 0;
+    el.addEventListener('war-tag-add', () => adds++);
+    el.value = ['a'];
+    el.value = ['a', 'b'];
+    await new Promise((r) => setTimeout(r, 30));
+    expect(adds).toBe(2);
+    expect(seen.length).toBe(1);
+    expect(seen[0]?.added).toEqual(['a', 'b']);
+    expect(el.perfEntries().length).toBeGreaterThan(0);
+    el.clearPerfMarks();
+    expect(el.perfEntries().length).toBe(0);
+  });
+
+  it('loads modules once and reports advisories and budgets', async () => {
+    let loads = 0;
+    const el = await make((e) => {
+      e.options = Array.from({ length: 1500 }, (_, i) => `o${i}`);
+      e.devWarnings = true;
+      e.modules = {
+        virtual: () => {
+          loads++;
+          return Promise.resolve(1);
+        },
+      };
+    });
+    await el.loadModule('virtual');
+    await el.loadModule('virtual');
+    expect(loads).toBe(1);
+    expect(el.advisories().map((a) => a.code)).toContain('PERF_NO_VIRTUAL');
+    expect(multiSelectBudgetCheck({ core: 10 }, undefined)[0]?.status).toBe(
+      'pending',
+    );
+    expect(multiSelectBudgetCheck({ core: 10 }, { core: 12 })[0]?.status).toBe(
+      'fail',
+    );
+  });
+
+  it('runs and compares benchmarks', async () => {
+    let t = 0;
+    const clock = () => (t += 10);
+    const env = { userAgent: 'x', cores: 1 };
+    const base = await multiSelectBenchRun(
+      [{ name: 'open', run: () => undefined }],
+      3,
+      clock,
+      env,
+    );
+    const slow = {
+      ...base,
+      results: base.results.map((r) => ({ ...r, medianMs: r.medianMs * 2 })),
+    };
+    const cmp = multiSelectBenchCompare(base, slow, 20);
+    expect(cmp.pass).toBe(false);
+    expect(cmp.deltas[0]?.status).toBe('regression');
+    expect(multiSelectBenchCompare(base, base, 20).pass).toBe(true);
+    expect(multiSelectLeakProbe(() => ({}), 5).iterations).toBe(5);
   });
 });
