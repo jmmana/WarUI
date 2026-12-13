@@ -64,6 +64,9 @@ export const DEFAULT_PACK: Readonly<WarDataViewMessages> = {
 /** Legacy a11y.messages keys keep working: announce.* map to their short name. */
 const LEGACY = (key: string): string => key.replace(/^(announce|sort)\./, '');
 
+/** Registered packs as [tag, pack] pairs. */
+export const listPacks = (): [string, WarDataViewLocalePack][] => [...packs];
+
 export const getMessageKeys = (): string[] => Object.keys(DEFAULT_PACK);
 
 const packs = new Map<string, WarDataViewLocalePack>([
@@ -330,6 +333,30 @@ export function getMessage(
     }
   }
   const template = rawMessage(host, key);
+  const pseudo = host.a11y?.pseudoLocale;
+  if (
+    pseudo &&
+    pseudo !== 'off' &&
+    dataViewFeatures.applyPseudo &&
+    template !== undefined
+  ) {
+    const wrapped = Object.fromEntries(
+      Object.entries(params ?? {}).map(([name, value]) => [
+        name,
+        typeof value === 'string' ? `\uE000${value}\uE001` : value,
+      ]),
+    );
+    return dataViewFeatures.applyPseudo(
+      host as never,
+      formatMessage(
+        template,
+        wrapped,
+        getResolvedLocale(host),
+        host.a11y?.pluralRulesType,
+        false,
+      ),
+    );
+  }
   return template === undefined
     ? key
     : formatMessage(

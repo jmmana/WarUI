@@ -84,6 +84,10 @@ export interface WarDataViewA11y {
   bidiIsolation?: boolean;
   /** Strip bidi control characters from item text. Default false. */
   stripBidiControls?: boolean;
+  /** Pseudo-localization for finding hard-coded text. Default off. */
+  pseudoLocale?: 'off' | 'accented' | 'expanded' | 'rtl';
+  /** Extra length in percent for expanded and rtl pseudo modes. Default 30. */
+  pseudoExpansion?: number;
   /** Render message keys instead of text, for translation debugging. */
   showMessageKeys?: boolean;
   /** px hidden by a sticky bar above the items; focus scrolls clear of it. */

@@ -51,6 +51,11 @@ export function directionOf(locale: string): 'ltr' | 'rtl' {
 
 /** dir 'ltr' or 'rtl' wins; 'auto' derives from the resolved locale. */
 export function resolveDir(host: DirHost): 'ltr' | 'rtl' {
+  if (
+    (host as unknown as { a11y?: { pseudoLocale?: string } }).a11y
+      ?.pseudoLocale === 'rtl'
+  )
+    return 'rtl';
   const dir = host.getAttribute('dir') ?? host.dir;
   if (dir === 'rtl' || dir === 'ltr') return dir;
   if (dir === 'auto')

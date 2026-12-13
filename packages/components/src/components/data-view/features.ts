@@ -212,6 +212,7 @@ import type { formatCell, syncRelative } from './i18nformat.js';
 import type { foldSearch } from './i18nsearch.js';
 import type { bidiCell } from './i18nbidi.js';
 import type { parseValue } from './i18nparse.js';
+import type { applyPseudo, getLocaleCoverage } from './i18npseudo.js';
 import type { syncIndex } from './i18nindex.js';
 import type { resolveDir, syncDir } from './i18ndir.js';
 import type { syncRestore } from './a11yrestore.js';
@@ -481,6 +482,8 @@ export interface WarDataViewFeatureSet {
   foldSearch?: typeof foldSearch;
   bidiCell?: typeof bidiCell;
   parseValue?: typeof parseValue;
+  applyPseudo?: typeof applyPseudo;
+  getLocaleCoverage?: typeof getLocaleCoverage;
   syncIndex?: typeof syncIndex;
   syncDir?: typeof syncDir;
   resolveDir?: typeof resolveDir;

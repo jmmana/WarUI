@@ -864,3 +864,55 @@ describe('WarDataView DATA-A10 runtime locale switch', () => {
     unregisterLocalePack('it');
   });
 });
+
+describe('WarDataView DATA-A10 pseudo-localization', () => {
+  it('DATA-A10-F21 transforms catalog text only and keeps placeholders and plurals working', async () => {
+    const el = await make({
+      layout: 'list',
+      a11y: {
+        label: 'S',
+        warnings: false,
+        bidiIsolation: false,
+        pseudoLocale: 'accented',
+      },
+    });
+    expect(
+      el.getMessage('announce.noResultsFor', { query: 'Real Query' }),
+    ).toBe('[Ñö ŕéšûļţš ƒöŕ "Real Query"]');
+    expect(el.getMessage('results.count', { count: 3 })).toBe('[3 ŕéšûļţš]');
+    el.a11y = {
+      label: 'S',
+      warnings: false,
+      pseudoLocale: 'expanded',
+      pseudoExpansion: 100,
+    };
+    expect(el.getMessage('pager.next')).toBe('[Ñéẋţ þàĝé~~~~~~~~]');
+    el.a11y = {
+      label: 'S',
+      warnings: false,
+      pseudoLocale: 'off',
+      bidiIsolation: false,
+    };
+    expect(el.getMessage('pager.next')).toBe('Next page');
+  });
+  it('DATA-A10-F21 mirrors in pseudo-rtl and reports coverage per pack', async () => {
+    const { registerLocalePack, unregisterLocalePack } =
+      await import('./i18n.js');
+    const { getLocaleCoverage } = await import('./i18npseudo.js');
+    const el = await make({
+      layout: 'list',
+      a11y: { label: 'S', warnings: false, pseudoLocale: 'rtl' },
+    });
+    expect(el.resolvedDir).toBe('rtl');
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    registerLocalePack('pl', {
+      messages: { 'pager.next': 'Dalej', 'bogus.key': 'x' },
+    });
+    const report = getLocaleCoverage('pl')[0]!;
+    expect(report.translated).toBe(1);
+    expect(report.missing).not.toContain('pager.next');
+    expect(report.extra).toEqual(['bogus.key']);
+    expect(report.total).toBe(el.getMessageKeys().length);
+    unregisterLocalePack('pl');
+  });
+});
