@@ -194,6 +194,12 @@ import type {
 } from './editdirty.js';
 import type { addItem, isDraft, settleDraft } from './editcreate.js';
 import type {
+  itemState,
+  persistCreate,
+  renderRemoteMark,
+  retrySave,
+} from './editremote.js';
+import type {
   canRedo,
   canUndo,
   clearHistory,
@@ -380,6 +386,10 @@ export interface WarDataViewFeatureSet {
   addItem?: typeof addItem;
   isDraft?: typeof isDraft;
   settleDraft?: typeof settleDraft;
+  itemState?: typeof itemState;
+  persistCreate?: typeof persistCreate;
+  renderRemoteMark?: typeof renderRemoteMark;
+  retrySave?: typeof retrySave;
   canRedo?: typeof canRedo;
   canUndo?: typeof canUndo;
   clearHistory?: typeof clearHistory;

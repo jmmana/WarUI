@@ -237,3 +237,91 @@ describe('WarDataView DATA-A08 undo', () => {
     expect(conflict).toHaveBeenCalled();
   });
 });
+
+describe('WarDataView DATA-A08 remote CRUD', () => {
+  const remote = async (
+    update: (item: any) => Promise<any>,
+    insert?: (item: any) => Promise<any>,
+  ): Promise<WarDataView> => {
+    vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(() => {});
+    const element = document.createElement(
+      'war-data-view',
+    ) as unknown as WarDataView;
+    element.keyField = 'id';
+    element.optimistic = true;
+    element.dataProvider = {
+      load: async () => ({
+        items: [0, 1, 2].map((id) => ({ id, name: `Item ${id}` })),
+      }),
+      update,
+      insert,
+    } as any;
+    element.editing = { editableFields: ['name'] };
+    document.body.append(element);
+    await new Promise((r) => setTimeout(r, 20));
+    await element.updateComplete;
+    return element;
+  };
+  it('DATA-A08-F11 rolls back exactly, marks the error and retries', async () => {
+    let fail = true;
+    const update = vi.fn(async (item: any) => {
+      if (fail) throw Object.assign(new Error('nope'), { status: 500 });
+      return item;
+    });
+    const element = await remote(update);
+    const errors = vi.fn();
+    element.addEventListener('war-save-error', errors);
+    const pending = element.updateItems(
+      { id: 1, name: 'New' },
+      true,
+    ) as Promise<void>;
+    await element.updateComplete;
+    expect(element.itemState(1)).toBe('pending');
+    expect(q(element, '[data-key="1"]')!.getAttribute('aria-busy')).toBe(
+      'true',
+    );
+    await pending;
+    await element.updateComplete;
+    expect(errors).toHaveBeenCalled();
+    expect(element.itemState(1)).toBe('error');
+    expect((element.getItemByKey(1) as any).name).toBe('Item 1');
+    expect(q(element, '[part="retry"]')).not.toBeNull();
+    fail = false;
+    expect(element.retrySave(1)).toBe(true);
+    await new Promise((r) => setTimeout(r, 10));
+    expect(element.itemState(1)).toBe('idle');
+    expect((element.getItemByKey(1) as any).name).toBe('New');
+  });
+  it('DATA-A08-F11 serializes saves to one item and swaps temporary ids', async () => {
+    const order: string[] = [];
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    const update = vi.fn(async (item: any) => {
+      order.push(`start ${item.name}`);
+      if (item.name === 'A') await gate;
+      order.push(`end ${item.name}`);
+      return item;
+    });
+    const insert = vi.fn(async (item: any) => ({ ...item, id: 77 }));
+    const element = await remote(update, insert);
+    const a = element.updateItems({ id: 0, name: 'A' }, true);
+    const b = element.updateItems({ id: 0, name: 'B' }, true);
+    await new Promise((r) => setTimeout(r, 5));
+    expect(order).toEqual(['start A']);
+    release();
+    await Promise.all([a, b]);
+    expect(order).toEqual(['start A', 'end A', 'start B', 'end B']);
+    const key = element.addItem()!;
+    await element.updateComplete;
+    const field = q(element, '[part="editor-input"]') as HTMLInputElement;
+    field.value = 'Made';
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    field.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
+    );
+    await new Promise((r) => setTimeout(r, 10));
+    expect(insert).toHaveBeenCalledTimes(1);
+    expect(element.getItemByKey(key)).toBeUndefined();
+    expect((element.getItemByKey(77) as any).name).toBe('Made');
+  });
+});

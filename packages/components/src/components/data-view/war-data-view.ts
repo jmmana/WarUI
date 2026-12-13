@@ -856,6 +856,7 @@ export class WarDataView extends WarElement {
   private reason: WarDataViewLoadReason = 'initial';
   private requeryQueued = false;
   private readonly pending = new Map<WarDataViewKey, number>();
+  private readonly chains = new Map<WarDataViewKey, Promise<undefined>>();
   private readonly baseline = new Map<
     WarDataViewKey,
     WarDataViewItem | undefined
@@ -3888,6 +3889,7 @@ export class WarDataView extends WarElement {
     keys: WarDataViewKey[],
     outcome: 'pending' | 'commit' | 'rollback',
     error?: WarDataViewError,
+    extra?: Partial<WarDataViewMutation>,
   ): void {
     for (const key of keys) {
       if (outcome === 'pending' && !this.pending.has(key))
@@ -3901,6 +3903,7 @@ export class WarDataView extends WarElement {
       kind,
       keys,
       ...(error ? { error } : {}),
+      ...extra,
     };
     const handler =
       outcome === 'pending'
@@ -3928,13 +3931,23 @@ export class WarDataView extends WarElement {
     const keys = incoming.map((item, index) =>
       this.key(item, this.rows.length + index),
     );
-    this.settle('add', keys, 'pending');
+    this.settle('add', keys, 'pending', undefined, { items: incoming });
     if (this.optimistic) this.localAdd(incoming);
     try {
       const saved = await Promise.all(incoming.map((item) => insert(item)));
-      if (this.optimistic) this.localUpdate(saved);
-      else this.localAdd(saved);
-      this.settle('add', keys, 'commit');
+      const replaced: [WarDataViewKey, WarDataViewKey][] = [];
+      saved.forEach((item, index) => {
+        const next = this.key(item, index);
+        if (next !== keys[index]) replaced.push([keys[index]!, next]);
+      });
+      if (this.optimistic) {
+        for (const [from, to] of replaced)
+          this.swapKey(from, saved[keys.indexOf(from)]!, to);
+        this.localUpdate(
+          saved.filter((item, i) => keys[i] === this.key(item, i)),
+        );
+      } else this.localAdd(saved);
+      this.settle('add', keys, 'commit', undefined, { replaced });
     } catch (cause) {
       if (this.optimistic) this.localRemove(keys);
       this.settle('add', keys, 'rollback', normalize(cause));
@@ -3955,10 +3968,18 @@ export class WarDataView extends WarElement {
   ): Promise<void> {
     const incoming = Array.isArray(items) ? items : [items];
     const keys = incoming.map((item, index) => this.key(item, index));
-    this.settle('update', keys, 'pending');
+    this.settle('update', keys, 'pending', undefined, { items: incoming });
     if (this.optimistic) this.localUpdate(incoming, replace);
+    const run = Promise.all(keys.map((key) => this.chains.get(key))).then(() =>
+      Promise.all(incoming.map((item) => update(item))),
+    );
+    const tail = run.then(
+      () => undefined,
+      () => undefined,
+    );
+    for (const key of keys) this.chains.set(key, tail);
     try {
-      const saved = await Promise.all(incoming.map((item) => update(item)));
+      const saved = await run;
       saved.forEach((item, index) => this.baseline.set(keys[index]!, item));
       this.localUpdate(
         saved.filter((_, index) => (this.pending.get(keys[index]!) ?? 0) <= 1),
@@ -3997,7 +4018,7 @@ export class WarDataView extends WarElement {
     const prior = keys
       .map((key) => this.keyed.get(key))
       .filter(Boolean) as WarDataViewItem[];
-    this.settle('remove', keys, 'pending');
+    this.settle('remove', keys, 'pending', undefined, { items: prior });
     if (this.optimistic) this.localRemove(keys);
     try {
       await Promise.all(keys.map((key) => remove(key)));
@@ -4007,6 +4028,24 @@ export class WarDataView extends WarElement {
       if (this.optimistic) this.localAdd(prior);
       this.settle('remove', keys, 'rollback', normalize(cause));
     }
+  }
+  /** Adds items locally without calling the provider. */
+  insertLocal(items: WarDataViewItem | WarDataViewItem[]): void {
+    this.localAdd(items);
+  }
+  /** Replaces a temporary key by a server-assigned one. */
+  swapKey(
+    from: WarDataViewKey,
+    item: WarDataViewItem,
+    to: WarDataViewKey,
+  ): void {
+    const rows = this.rows.map((row, index) =>
+      this.key(row, index) === from ? item : row,
+    );
+    this.selectedKeys = this.selectedKeys.map((key) =>
+      key === from ? to : key,
+    );
+    this.commitItems(rows, { added: [to], updated: [], removed: [from] });
   }
   private localAdd(items: WarDataViewItem | WarDataViewItem[]): void {
     const incoming = Array.isArray(items) ? items : [items];
@@ -5308,6 +5347,12 @@ export class WarDataView extends WarElement {
   validate(): Promise<{ field: string; message: string }[] | null> {
     return F.validateEdit?.(this) ?? Promise.resolve([]);
   }
+  retrySave(key?: WarDataViewKey): boolean {
+    return F.retrySave?.(this as never, key) ?? false;
+  }
+  itemState(key: WarDataViewKey): 'idle' | 'pending' | 'error' {
+    return F.itemState?.(this as never, key) ?? 'idle';
+  }
   undo(): boolean {
     return F.undo?.(this as never) ?? false;
   }
@@ -5725,6 +5770,7 @@ export class WarDataView extends WarElement {
     return html`<div
       role="row"
       tabindex=${this.selectionOptions ? (F.rowTabindex?.(this as never, key) ?? '0') : '0'}
+      aria-busy=${ifDefined(this.pending.has(key) || F.itemState?.(this as never, key) === 'pending' ? 'true' : undefined)}
       aria-level=${ifDefined(tree?.level)}
       aria-expanded=${ifDefined(tree?.expanded)}
       data-tree-indent=${ifDefined(tree?.indent)}

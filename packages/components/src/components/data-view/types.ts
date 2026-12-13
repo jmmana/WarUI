@@ -319,6 +319,10 @@ export interface WarDataViewMutation {
   kind: 'add' | 'update' | 'remove';
   keys: WarDataViewKey[];
   error?: WarDataViewError;
+  /** Payload of a pending mutation (for retry). */
+  items?: WarDataViewItem[];
+  /** Temporary keys replaced by server-assigned keys. */
+  replaced?: [WarDataViewKey, WarDataViewKey][];
 }
 export type WarDataViewMutationHandler = (
   mutation: WarDataViewMutation,

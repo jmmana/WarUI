@@ -311,6 +311,7 @@ import './editcreate.js';
 import './editdelete.js';
 import './editbatch.js';
 import './editundo.js';
+import './editremote.js';
 export type { WarDataViewEditCommit, WarDataViewEditing } from './edit.js';
 export type {
   WarDataViewFieldRules,
@@ -318,5 +319,6 @@ export type {
 } from './editvalidate.js';
 export type { WarDataViewChange } from './editdirty.js';
 export type { WarDataViewHistoryEntry } from './editundo.js';
+export type { WarDataViewConflict } from './editremote.js';
 export type { WarDataViewChangeSet } from './editbatch.js';
 export type { WarDataViewDeleteContext } from './editdelete.js';

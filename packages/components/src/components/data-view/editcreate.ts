@@ -25,6 +25,7 @@ interface CreateHost extends HTMLElement {
   announcement: string;
   getItemByKey?(key: Key): unknown;
   addItems(items: Item | Item[]): unknown;
+  insertLocal?(items: Item | Item[]): void;
   removeItems(key: Key): unknown;
   visibleKeys(): Key[];
   beginEdit(key: Key, field?: string): boolean;
@@ -90,7 +91,8 @@ export function addItem(host: CreateHost, values: Item = {}): Key | null {
   } else {
     const previous = host.insertPosition;
     host.insertPosition = position === 'bottom' ? 'end' : 'start';
-    void host.addItems(item);
+    if (host.insertLocal) host.insertLocal(item);
+    else void host.addItems(item);
     host.insertPosition = previous;
   }
   draftsOf(host).add(key);
@@ -128,6 +130,7 @@ export function settleDraft(
     return;
   }
   draftsOf(host).delete(key);
+  dataViewFeatures.persistCreate?.(host as never, key);
   let set = created.get(host);
   if (!set) created.set(host, (set = new Set()));
   set.add(key);

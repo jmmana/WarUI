@@ -123,7 +123,7 @@ export function renderDirty(
     baselines.get(host)?.has(key)
       ? html`<span part="dirty-marker" data-dirty>modified</span>`
       : nothing
-  }${dataViewFeatures.renderDeleteMark?.(host as never, key)}`;
+  }${dataViewFeatures.renderDeleteMark?.(host as never, key)}${dataViewFeatures.renderRemoteMark?.(host as never, key)}`;
 }
 
 registerDataViewFeatures({
