@@ -88,3 +88,26 @@ import './war-color-picker-a11y-ui.js';
 import './war-color-picker-i18n.js';
 import './war-color-picker-i18n-names.js';
 import './war-color-picker-i18n-ui.js';
+import './war-color-picker-theme.js';
+export {
+  registerColorPickerTheme,
+  createColorPickerTheme,
+  exportTheme,
+  importTheme,
+  auditTheme,
+  warColorPickerTailwindPreset,
+} from './war-color-picker-theme.js';
+export type { ThemeAudit, ThemeFormat } from './war-color-picker-theme.js';
+export {
+  createColorPickerState,
+  useColorPicker,
+  useColorArea,
+  useColorSlider,
+  useColorInput,
+  useSwatchList,
+} from './headless.js';
+export type {
+  ColorPickerState,
+  HeadlessAxis,
+  HeadlessFormat,
+} from './headless.js';
