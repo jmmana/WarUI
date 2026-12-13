@@ -7,7 +7,12 @@ export default colorpickerExample({
   expected:
     'Dragging around the wheel changes hue (0 degrees at the top, clockwise); dragging toward the centre lowers saturation. The brightness slider dims the whole wheel. Switching variants keeps the same color.',
   controls: [
-    choice('variant', 'Variant', 'wheel', ['square', 'wheel', 'ring', 'triangle']),
+    choice('variant', 'Variant', 'wheel', [
+      'square',
+      'wheel',
+      'ring',
+      'triangle',
+    ]),
     check('slider', 'Show value slider', true),
     check('alpha', 'Show alpha'),
   ],

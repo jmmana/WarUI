@@ -8,7 +8,8 @@ export interface WarColorPickerSwatchInput {
   label?: string;
   id?: string;
 }
-export type WarColorPickerSwatchEntry = string | WarColorPickerSwatchInput;
+export type WarColorPickerSwatchEntry =
+  string | WarColorPickerColor | WarColorPickerSwatchInput;
 export interface WarColorPickerSwatch {
   color: Required<WarColorPickerColor>;
   label?: string;
@@ -46,7 +47,10 @@ export function swatchList(host: SwatchesHost): WarColorPickerSwatch[] {
     (rec(host).swatches as WarColorPickerSwatchEntry[] | undefined) ?? [];
   const out: WarColorPickerSwatch[] = [];
   raw.forEach((entry, i) => {
-    const input = typeof entry === 'string' ? { color: entry } : entry;
+    const input: WarColorPickerSwatchInput =
+      typeof entry === 'string' || !('color' in entry)
+        ? { color: entry as string | WarColorPickerColor }
+        : entry;
     const parsed = input && host.parseAny(input.color);
     if (!parsed) {
       host.warn(`Invalid swatch color at index ${i} was skipped.`);

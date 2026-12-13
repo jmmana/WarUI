@@ -14,7 +14,11 @@ export default colorpickerExample({
       default:
         '{"default":"popover","max-width:600px":"bottom-sheet","pointer:coarse":"bottom-sheet"}',
     },
-    choice('fallback', 'Base mode', 'popover', ['popover', 'dropdown', 'modal']),
+    choice('fallback', 'Base mode', 'popover', [
+      'popover',
+      'dropdown',
+      'modal',
+    ]),
   ],
   setup(e, v, log) {
     e.displayMode = v.fallback as typeof e.displayMode;
