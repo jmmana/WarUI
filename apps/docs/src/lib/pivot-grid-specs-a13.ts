@@ -312,4 +312,21 @@ export const pivotSpecsA13: Record<string, PivotSpec> = {
       state: (el: any) => el.getAttribute('data-motion'),
     },
   ],
+  'PIVO-A13-F16': [
+    'Print stylesheet and print theme',
+    'Print rules remove the scroll box, repeat headers and keep rows together.',
+    {
+      props: {
+        rows: ['region'],
+        columns: ['category'],
+        values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }],
+      },
+      actions: {
+        'Light for print': (el: any) => {
+          el.setTheme('light');
+        },
+      },
+      state: (el: any) => 'print rules active in @media print',
+    },
+  ],
 };
