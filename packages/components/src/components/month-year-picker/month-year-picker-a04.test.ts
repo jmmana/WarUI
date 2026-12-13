@@ -10,7 +10,7 @@ import {
 } from './month-year-picker-testkit.js';
 
 async function makeView(
-  props: Record<string, unknown> = {},
+  props: Partial<WarMonthYearPicker> = {},
 ): Promise<WarMonthYearPicker> {
   const el = document.createElement('war-month-year-picker');
   el.viewYear = 2025;
@@ -26,9 +26,6 @@ afterEach(() => {
   localStorage.clear();
   vi.restoreAllMocks();
 });
-
-// Keep helpers referenced as A04 tests grow
-void [pickerDrillButton, pickerNavButton, pressGridKey];
 
 describe('WarMonthYearPicker A04 — Panel Views and Drill Navigation', () => {
   it('MONT-A04-F01 Default Month Grid View', async () => {
@@ -494,5 +491,42 @@ describe('WarMonthYearPicker A04 — Panel Views and Drill Navigation', () => {
     const cell2015 = pickerCells(el).find((c) => c.dataset.key === '2015');
     expect(cell2015?.getAttribute('aria-current')).toBe('date');
     expect(cell2012?.getAttribute('aria-current')).toBeNull();
+  });
+
+  it('MONT-A04-F21 Custom Header Label Per View', async () => {
+    const receivedArgs: Array<{ view: string; periodStart: number; periodEnd: number }> = [];
+    const el = await makeView({
+      viewYear: 2024,
+      headerFormat: (ctx) => {
+        receivedArgs.push({
+          view: ctx.view,
+          periodStart: ctx.periodStart,
+          periodEnd: ctx.periodEnd,
+        });
+        return ctx.view === 'month'
+          ? `<script>x</script>FY${ctx.periodStart}`
+          : `${ctx.periodStart}-${ctx.periodEnd}`;
+      },
+    });
+    const drillBtn = pickerDrillButton(el);
+    // HTML tags are stripped/sanitized and custom label is rendered
+    expect(drillBtn?.textContent?.trim()).toBe('FY2024');
+    expect(drillBtn?.getAttribute('aria-label')).toContain('FY2024');
+    expect(receivedArgs.some((a) => a.view === 'month' && a.periodStart === 2024)).toBe(true);
+
+    // Drill-up still works with custom header label
+    drillBtn?.click();
+    await el.updateComplete;
+    expect(el.getView()).toBe('year');
+    expect(pickerDrillButton(el)?.textContent?.trim()).toBe('2016-2027');
+
+    // Throwing formatter falls back to default label safely
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    el.headerFormat = () => {
+      throw new Error('formatter error');
+    };
+    await el.updateComplete;
+    expect(pickerDrillButton(el)?.textContent?.trim()).toContain('2016');
+    warnSpy.mockRestore();
   });
 });

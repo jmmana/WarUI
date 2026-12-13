@@ -164,5 +164,8 @@ export function mypIsRtlLocale(locale: string, explicitDir: string): boolean {
 }
 
 export function sanitizeHeaderHtml(raw: string): string {
-  return raw.replace(/<[^>]*>/g, '');
+  return raw
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '')
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '')
+    .replace(/<[^>]*>/g, '');
 }

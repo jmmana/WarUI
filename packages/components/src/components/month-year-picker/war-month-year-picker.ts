@@ -4874,14 +4874,19 @@ export class WarMonthYearPicker extends WarKitElement {
     }
 
     if (this.headerFormat) {
-      return sanitizeHeaderHtml(
-        this.headerFormat({
-          view: this._internalView,
-          periodStart,
-          periodEnd,
-          locale: loc,
-        }),
-      );
+      try {
+        const formatted = sanitizeHeaderHtml(
+          this.headerFormat({
+            view: this._internalView,
+            periodStart,
+            periodEnd,
+            locale: loc,
+          }),
+        );
+        if (formatted.length > 0) return formatted;
+      } catch (err) {
+        console.warn('[war-month-year-picker] headerFormat threw an error; using default header label.', err);
+      }
     }
 
     if (this._internalView === 'century' || this._internalView === 'decade' || this._internalView === 'year') {
