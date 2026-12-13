@@ -139,3 +139,56 @@ export type {
 } from './static-preview.js';
 export { WarColorPickerHost, WarColorPickerCellEditor } from './host.js';
 export { COLOR_PICKER_SIZE_MANIFEST, sizeReport } from './size-manifest.js';
+export {
+  createColorPicker,
+  defineWarColorPicker,
+  forwardPublicEvents,
+  Controllable,
+  createModelBinding,
+  colorPickerAction,
+  OPTION_SCHEMA,
+  EVENT_MAP,
+  runConformance as runColorPickerConformance,
+} from './integration.js';
+export type { ColorPickerInstance, ModelBinding } from './integration.js';
+export {
+  tryParseColor,
+  parseColorOrThrow,
+  isValidColor as isValidColorString,
+  formatColor as formatColorValue,
+  convert as convertColor,
+  toCss,
+  contrastRatio as colorContrastRatio,
+  meetsContrast,
+  relativeLuminance,
+  suggestAccessible,
+  registerContrastAlgorithm,
+} from './color-utils.js';
+export type {
+  ColorFormat,
+  ColorValue,
+  HexString,
+  RgbColor,
+  HslColor,
+  OklchColor,
+  WarColorPickerOptions,
+  WarColorChangeEvent,
+  ColorParseResult,
+} from './color-utils.js';
+export {
+  validators,
+  composeValidators,
+  validationMessages,
+  createCellRendererBridge,
+  createCellEditorBridge,
+  warColorCellRenderer,
+  warColorCellEditor,
+  loadTokens,
+  exportTokens as exportColorTokens,
+  toCssVariables,
+  sanitizeIdentifier,
+  renderDeclarativeShadowDom,
+  loadColorPicker,
+  ENTRY_POINTS,
+} from './integration-data.js';
+export { createValueAccessor } from './war-color-picker-adapters.js';

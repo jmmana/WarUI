@@ -17,6 +17,7 @@ export default colorpickerExample({
     const child = e.ownerDocument.createElement('war-color-picker') as typeof e;
     child.displayMode = v.modal ? 'modal' : 'popover';
     child.panels = ['area', 'hue'];
+    child.layerParent = e;
     e.after(child);
     e.show();
     child.show();

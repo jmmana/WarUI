@@ -302,6 +302,7 @@ describe('WarColorPicker area A11 popover positioning', () => {
     );
     const parent = await mount();
     const child = await mount();
+    child.layerParent = parent;
     await open(parent);
     await open(child);
     expect(parent.layerStack).toEqual([parent, child]);

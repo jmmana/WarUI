@@ -111,7 +111,22 @@ function escape(h: H, event: KeyboardEvent): void {
   event.preventDefault();
   ov.requestOpen(top, false, 'escape');
 }
+function chain(h: H): Set<object> {
+  const set = new Set<object>();
+  let n = rec(h).layerParent as object | undefined;
+  while (n && !set.has(n)) {
+    set.add(n);
+    n = rec(n).layerParent as object | undefined;
+  }
+  return set;
+}
 function requestOpen(h: H, open: boolean, reason: WarColorPickerOpenReason) {
+  if (open && !h.isOpen && rec(h).exclusiveOpen !== false) {
+    const keep = chain(h);
+    for (const other of [...layers])
+      if (other !== h && !keep.has(other))
+        base.requestOpen(other, false, 'programmatic');
+  }
   if (!open && h.isOpen) {
     const i = layers.indexOf(h);
     if (i >= 0)
@@ -472,6 +487,8 @@ for (const name of [
   'autoUpdate',
   'hideWhenDetached',
   'closeOnAnchorHidden',
+  'exclusiveOpen',
+  'layerParent',
 ])
   WarColorPicker.createProperty(name, { attribute: false });
 Object.defineProperty(WarColorPicker.prototype, 'updatePosition', {
@@ -513,6 +530,8 @@ declare module './war-color-picker.js' {
     hideWhenDetached: boolean | undefined;
     closeOnAnchorHidden: boolean | undefined;
     trapFocus: boolean | undefined;
+    exclusiveOpen: boolean | undefined;
+    layerParent: WarColorPicker | undefined;
     updatePosition(): void;
     readonly layerStack: WarColorPicker[];
   }
