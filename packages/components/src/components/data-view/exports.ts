@@ -39,6 +39,8 @@ export type {
   WarDataViewItemsChangedHandler,
   WarDataViewRetryHandler,
   WarDataViewPollHandler,
+  WarDataViewPageChange,
+  WarDataViewPageChangeHandler,
   WarDataViewGraphQLError,
   WarDataViewGraphQLOptions,
   WarDataViewRestRequest,

@@ -218,3 +218,10 @@ export interface WarDataViewGraphQLOptions {
     },
   ) => Promise<Response>;
 }
+export interface WarDataViewPageChange {
+  pageIndex: number;
+  pageSize: number;
+}
+export type WarDataViewPageChangeHandler = (
+  change: WarDataViewPageChange,
+) => void;

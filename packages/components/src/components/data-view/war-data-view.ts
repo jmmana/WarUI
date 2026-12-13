@@ -32,6 +32,7 @@ import type {
   WarDataViewCacheHitHandler,
   WarDataViewCacheOptions,
   WarDataViewObserver,
+  WarDataViewPageChangeHandler,
   WarDataViewPollHandler,
   WarDataViewProvider,
   WarDataViewQuery,
@@ -134,6 +135,8 @@ export class WarDataView extends WarElement {
     dataProvider: { attribute: false },
     remoteOperations: { attribute: false },
     total: { attribute: false },
+    pageSize: { type: Number, attribute: 'page-size' },
+    pageIndex: { type: Number, attribute: 'page-index' },
   };
 
   declare keyField: string;
@@ -163,6 +166,8 @@ export class WarDataView extends WarElement {
   declare dataProvider?: WarDataViewDataProvider;
   declare remoteOperations: WarDataViewRemoteOperations;
   declare total: number | null;
+  declare pageSize: number;
+  declare pageIndex: number;
   onDataChange?: WarDataViewDataChangeHandler;
   onLoadStateChange?: WarDataViewStateChangeHandler;
   onDuplicateKey?: WarDataViewKeyHandler;
@@ -175,6 +180,7 @@ export class WarDataView extends WarElement {
   onRetry?: WarDataViewRetryHandler;
   onPoll?: WarDataViewPollHandler;
   onCacheHit?: WarDataViewCacheHitHandler;
+  onPageChange?: WarDataViewPageChangeHandler;
   onQueryChange?: WarDataViewQueryChangeHandler;
   readonly rowRenderCount = new Map<WarDataViewKey, number>();
   private source: WarDataViewData;
@@ -229,6 +235,8 @@ export class WarDataView extends WarElement {
     this.pollingInterval = 0;
     this.remoteOperations = {};
     this.total = null;
+    this.pageSize = 50;
+    this.pageIndex = 0;
     this.pauseWhenHidden = true;
     this.onVisibility = () => {
       if (!document.hidden) this.schedulePoll();
@@ -361,6 +369,16 @@ export class WarDataView extends WarElement {
         this.data = (request) => this.callProvider(provider, request);
       }
     } else if (changes.has('query') && this.dataProvider) this.requery('query');
+    if (
+      (changes.has('pageIndex') || changes.has('pageSize')) &&
+      this.remoteOperations.paging &&
+      changes.get('pageIndex') !== undefined
+    ) {
+      const detail = { pageIndex: this.pageIndex, pageSize: this.pageSize };
+      this.onPageChange?.(detail);
+      this.emit('page-change', detail);
+      this.requery('page');
+    }
     if (changes.has('pollingInterval') || changes.has('pauseWhenHidden'))
       this.schedulePoll();
     if (
@@ -393,7 +411,12 @@ export class WarDataView extends WarElement {
   }
   /** Query actually forwarded to a provider: versioned and limited to remote operations. */
   protected remoteQuery(): WarDataViewQuery {
-    return {};
+    const query: Record<string, unknown> = {};
+    if (this.remoteOperations.paging) {
+      query.pageIndex = this.pageIndex;
+      query.pageSize = this.pageSize;
+    }
+    return query;
   }
   private callProvider(
     provider: WarDataViewDataProvider,
@@ -430,6 +453,29 @@ export class WarDataView extends WarElement {
         this.query,
       );
     });
+  }
+  get pageCount(): number | null {
+    return this.total === null
+      ? null
+      : Math.max(1, Math.ceil(this.total / this.pageSize));
+  }
+  /** With an unknown total, a full page implies that another page may exist. */
+  get hasNextPage(): boolean {
+    if (this.total !== null) return this.pageIndex + 1 < this.pageCount!;
+    return this.rows.length >= this.pageSize;
+  }
+  goToPage(index: number): void {
+    const last = this.pageCount === null ? Infinity : this.pageCount - 1;
+    this.pageIndex = Math.max(0, Math.min(last, Math.floor(index) || 0));
+  }
+  nextPage(): void {
+    if (this.hasNextPage) this.goToPage(this.pageIndex + 1);
+  }
+  previousPage(): void {
+    this.goToPage(this.pageIndex - 1);
+  }
+  lastPage(): void {
+    if (this.pageCount !== null) this.goToPage(this.pageCount - 1);
   }
   pausePolling(): void {
     this.pollPaused = true;

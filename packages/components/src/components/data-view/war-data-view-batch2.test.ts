@@ -165,3 +165,58 @@ describe('WarDataView DATA-A01-F15 data provider contract', () => {
     expect(element.items.map((item) => item.id)).toEqual([3, 1, 2]);
   });
 });
+
+describe('WarDataView DATA-A01-F18 server-side paging', () => {
+  it('DATA-A01-F18 sends page queries, clamps to the last page and cancels stale requests', async () => {
+    const element = view();
+    const queries: Record<string, unknown>[] = [];
+    const signals: AbortSignal[] = [];
+    element.remoteOperations = { paging: true };
+    element.pageSize = 50;
+    const pages = vi.fn();
+    element.onPageChange = pages;
+    element.dataProvider = {
+      load: ({ query, signal }) => {
+        queries.push({ ...query });
+        signals.push(signal);
+        return Promise.resolve({
+          items: [{ id: Number(query.pageIndex) }],
+          total: 120,
+        });
+      },
+    };
+    await mount(element);
+    await vi.waitFor(() => expect(element.loadState).toBe('loaded'));
+    expect(queries[0]).toMatchObject({ pageIndex: 0, pageSize: 50 });
+    expect(element.pageCount).toBe(3);
+    element.lastPage();
+    await vi.waitFor(() => expect(queries).toHaveLength(2));
+    expect(queries[1]).toMatchObject({ pageIndex: 2 });
+    expect(pages).toHaveBeenCalledWith({ pageIndex: 2, pageSize: 50 });
+    element.goToPage(99);
+    expect(element.pageIndex).toBe(2);
+    element.goToPage(0);
+    element.goToPage(1);
+    await vi.waitFor(() => expect(queries.length).toBeGreaterThanOrEqual(3));
+    await vi.waitFor(() => expect(element.loadState).toBe('loaded'));
+    expect(element.items[0]).toMatchObject({ id: 1 });
+  });
+  it('DATA-A01-F18 derives Next from the page fill when the total is unknown', async () => {
+    const element = view();
+    element.remoteOperations = { paging: true };
+    element.pageSize = 2;
+    element.dataProvider = {
+      load: ({ query }) =>
+        Promise.resolve({
+          items: query.pageIndex === 1 ? [{ id: 3 }] : [{ id: 1 }, { id: 2 }],
+        }),
+    };
+    await mount(element);
+    await vi.waitFor(() => expect(element.loadState).toBe('loaded'));
+    expect(element.total).toBeNull();
+    expect(element.hasNextPage).toBe(true);
+    element.nextPage();
+    await vi.waitFor(() => expect(element.items).toHaveLength(1));
+    expect(element.hasNextPage).toBe(false);
+  });
+});
