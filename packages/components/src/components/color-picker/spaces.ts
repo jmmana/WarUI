@@ -160,3 +160,75 @@ export function colorFromHwb(
 /** Gamut test with epsilon tolerance for float error. */
 export const inSrgbGamut = (rgb: readonly number[], eps = 1e-6) =>
   rgb.every((n) => n >= -eps && n <= 1 + eps);
+
+const inv3 = (m: readonly number[]): number[] => {
+  const [a, b, c, d, e, f, g, h, i] = m as [
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+  ];
+  const det = a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g);
+  return [
+    (e * i - f * h) / det,
+    (c * h - b * i) / det,
+    (b * f - c * e) / det,
+    (f * g - d * i) / det,
+    (a * i - c * g) / det,
+    (c * d - a * f) / det,
+    (d * h - e * g) / det,
+    (b * g - a * h) / det,
+    (a * e - b * d) / det,
+  ];
+};
+const P3 = [
+  0.4865709486482162, 0.26566769316909306, 0.1982172852343625,
+  0.2289745640697488, 0.6917385218365064, 0.079286914093745, 0,
+  0.04511338185890264, 1.043944368900976,
+];
+const A98 = [
+  0.5766690429101305, 0.1855582379065463, 0.1882286462349947,
+  0.29734497525053605, 0.6273635662554661, 0.0752914584939978,
+  0.02703136138641234, 0.07068885253582723, 0.9913375368376388,
+];
+const R2020 = [
+  0.6369580483012914, 0.14461690358620832, 0.1688809751641721,
+  0.2627002120112671, 0.6779980715188708, 0.05930171646986196, 0,
+  0.028072693049087428, 1.060985057710791,
+];
+const PRO = [
+  0.7977604896723027, 0.13518583717574031, 0.0313493495815248,
+  0.2880711282292934, 0.7118432178101014, 0.00008565396060525902, 0, 0,
+  0.8251046025104601,
+];
+const pow = (e: number) => (n: number) => Math.sign(n) * Math.abs(n) ** e;
+const rec2020 = (n: number) => {
+  const a = 1.09929682680944,
+    b = 0.018053968510807;
+  return Math.abs(n) < b * 4.5
+    ? n / 4.5
+    : Math.sign(n) * ((Math.abs(n) + a - 1) / a) ** (1 / 0.45);
+};
+const prophoto = (n: number) =>
+  Math.abs(n) <= 16 / 512 ? n / 16 : pow(1.8)(n);
+const fromXyz65 = (xyz: Vec3) => xyz65ToSrgb(xyz);
+/** Predefined colour spaces of CSS `color()`: channels in, gamma-encoded sRGB (unclamped) out. */
+export const PREDEFINED_SPACES: Record<string, (c: Vec3) => Vec3> = {
+  srgb: (c) => c,
+  'srgb-linear': (c) => c.map(toGamma) as Vec3,
+  'display-p3': (c) => fromXyz65(mul(P3, c.map(toLinear))),
+  'a98-rgb': (c) => fromXyz65(mul(A98, c.map(pow(563 / 256)))),
+  rec2020: (c) => fromXyz65(mul(R2020, c.map(rec2020))),
+  'prophoto-rgb': (c) => fromXyz65(mul(D50_TO_D65, mul(PRO, c.map(prophoto)))),
+  'xyz-d65': (c) => fromXyz65(c),
+  xyz: (c) => fromXyz65(c),
+  'xyz-d50': (c) => fromXyz65(mul(D50_TO_D65, c)),
+};
+/** Inverse of the display-p3 conversion, used to write colour(display-p3 ...) output. */
+export const srgbToP3 = (rgb: readonly number[]): Vec3 =>
+  mul(inv3(P3), srgbToXyz65(rgb)).map(toGamma) as Vec3;

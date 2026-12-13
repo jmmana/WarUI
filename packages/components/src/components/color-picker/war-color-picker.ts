@@ -15,6 +15,7 @@ import type {
   WarColorPickerAlphaOutput,
   WarColorPickerCmykConverter,
   WarColorPickerParseError,
+  WarColorPickerParseResult,
   WarColorPickerChannelUnit,
   WarColorPickerFormatOptions,
   WarColorPickerHexLength,
@@ -168,6 +169,11 @@ export class WarColorPicker extends WarElement {
   declare showFormatSwitcher: boolean;
   declare formatSwitcherVariant: 'select' | 'cycle' | 'tabs';
   /* Runtime-registered by the formats module (no attribute); declared for typing. */
+  /** Parses any supported colour text; available once the formats module is loaded. */
+  declare static parse: (
+    text: string,
+    options?: WarColorPickerFormatOptions,
+  ) => WarColorPickerParseResult | undefined;
   declare cmykConverter: WarColorPickerCmykConverter | undefined;
   declare cmykStringTemplate: string | undefined;
   declare showApproximationNotice: boolean | undefined;

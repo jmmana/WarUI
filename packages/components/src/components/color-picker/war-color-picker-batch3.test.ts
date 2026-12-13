@@ -13,7 +13,7 @@ import {
   type WarColorPickerTextFormat,
 } from './formats.js';
 import { channels, normalize } from './color.js';
-import type { WarColorPicker } from './war-color-picker.js';
+import { WarColorPicker } from './war-color-picker.js';
 
 // Colour text is assembled at runtime so no colour literal appears in source.
 const hx = (digits: string) => `#${digits}`;
@@ -326,6 +326,183 @@ describe('WarColorPicker area A02 formats', () => {
     e.showApproximationNotice = false;
     await e.updateComplete;
     expect(e.shadowRoot!.querySelector('.approximation')).toBeNull();
+  });
+  const numbers = (text: string) =>
+    (text.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number);
+  const near = (got: number[], want: number[], tol: number) =>
+    want.forEach((w, i) =>
+      expect(Math.abs(got[i]! - w), `${got.join()} vs ${want.join()}`).toBeLessThan(tol),
+    );
+  const hues: [number, number[], number[], number[]][] = [
+    [0, [54.29, 80.8, 69.89], [0.628, 0.2249, 0.1258], [0.628, 0.2577, 29.23]],
+    [
+      120,
+      [87.82, -79.27, 80.99],
+      [0.8664, -0.2339, 0.1795],
+      [0.8664, 0.2948, 142.5],
+    ],
+    [
+      240,
+      [29.57, 68.3, -112.03],
+      [0.452, -0.0325, -0.3115],
+      [0.452, 0.3132, 264.05],
+    ],
+    [
+      60,
+      [97.61, -15.75, 93.39],
+      [0.968, -0.0714, 0.1986],
+      [0.968, 0.211, 109.77],
+    ],
+    [
+      180,
+      [91.11, -48.09, -14.13],
+      [0.9054, -0.1494, -0.0394],
+      [0.9054, 0.1544, 194.77],
+    ],
+    [
+      300,
+      [60.32, 98.23, -60.82],
+      [0.7017, 0.2746, -0.1691],
+      [0.7017, 0.3225, 328.36],
+    ],
+  ];
+  it('COLO-A02-F10 converts lab and lch against reference vectors', () => {
+    // Only D50 references are used; cyan and magenta references exist for D65 only.
+    for (const [h, lab] of hues.slice(0, 4)) {
+      near(numbers(formatColor(hsv(h, 100, 100), 'lab')), lab, 0.06);
+      const lch = numbers(formatColor(hsv(h, 100, 100), 'lch'));
+      const c = Math.hypot(lab[1]!, lab[2]!);
+      near([lch[0]!, lch[1]!], [lab[0]!, c], 0.08);
+    }
+    expect(rgbOf(fn('lab', '100% 0 0'))).toEqual([255, 255, 255]);
+    expect(rgbOf(fn('lab', '100 0 0'))).toEqual(rgbOf(fn('lab', '100% 0 0')));
+    expect(rgbOf(fn('lab', '0 0 0'))).toEqual([0, 0, 0]);
+    expect(rgbOf(fn('lch', '54.29 106.84 40.85'))).toEqual([255, 0, 0]);
+    // Round trip through the polar form stays below 1e-6 in lightness and chroma.
+    const first = formatColor(hsv(215, 76, 96), 'lch', { precision: 9 });
+    const back = formatColor(parse(first)!.color, 'lch', { precision: 9 });
+    near(numbers(back), numbers(first), 1e-6);
+    expect(parse(fn('lab', '50 20 30 / 50%'))!.color.a).toBe(0.5);
+  });
+  it('COLO-A02-F11 converts oklab and oklch and flags out-of-gamut chroma', () => {
+    for (const [h, , oklab, oklch] of hues) {
+      near(
+        numbers(
+          formatColor(hsv(h, 100, 100), 'oklab', {
+            oklchLightnessUnit: 'number',
+          }),
+        ),
+        oklab,
+        0.003,
+      );
+      near(
+        numbers(
+          formatColor(hsv(h, 100, 100), 'oklch', {
+            oklchLightnessUnit: 'number',
+          }),
+        ),
+        oklch,
+        0.05,
+      );
+    }
+    expect(rgbOf(fn('oklch', '100% 0 0'))).toEqual([255, 255, 255]);
+    expect(rgbOf(fn('oklch', '0.62 0.1 200'))).toEqual(
+      rgbOf(fn('oklch', '62% 0.1 200')),
+    );
+    expect(formatColor(hsv(0, 100, 100), 'oklch')).toMatch(/^oklch\(62\.8/);
+    expect(parse(fn('oklch', '70% 0.1 200'))!.meta.clamped).not.toContain(
+      'gamut',
+    );
+    expect(parse(fn('oklch', '70% 0.5 200'))!.meta.clamped).toContain('gamut');
+    expect(parse(fn('oklch', '70% 0.1 none'))!.meta.missing).toContain('h');
+  });
+  it('COLO-A02-F12 parses CSS Color 4 syntax with diagnostics', () => {
+    const spaces = [
+      'srgb',
+      'srgb-linear',
+      'display-p3',
+      'a98-rgb',
+      'prophoto-rgb',
+      'rec2020',
+      'xyz-d50',
+      'xyz-d65',
+    ];
+    for (const space of spaces) {
+      const r = parse(fn('color', `${space} 0.2 0.4 0.6`));
+      expect(r, space).toBeDefined();
+      expect(r!.meta.format).toBe('color');
+    }
+    expect(rgbOf(fn('color', 'srgb 1 0 0'))).toEqual([255, 0, 0]);
+    expect(rgbOf(fn('color', 'display-p3 1 1 1'))).toEqual([255, 255, 255]);
+    expect(parse(fn('color', 'display-p3 0 1 0'))!.meta.clamped).toContain(
+      'gamut',
+    );
+    expect(parse(fn('color', 'bogus 1 0 0'))).toBeUndefined();
+    const none = parse(fn('hsl', 'none 50% 50%'))!;
+    expect(none.meta.missing).toEqual(['h']);
+    expect(none.color.h).toBe(0);
+    const errors: { message: string; index: number; input: string }[] = [];
+    const onParseError = (e: (typeof errors)[number]) => errors.push(e);
+    const broken = fn('rgb', '255 0 zz');
+    expect(parse(broken, { onParseError })).toBeUndefined();
+    expect(errors[0]).toEqual({
+      message: 'Invalid token "zz"',
+      index: 10,
+      input: broken,
+    });
+    parse(fn('rgb', '1 2 3').slice(0, -1), { onParseError });
+    expect(errors[1]!.message).toBe('Missing closing parenthesis');
+    expect(rgbOf(`RGB(255 0 0)`)).toEqual([255, 0, 0]);
+    expect(channels(WarColorPicker.parse(hx('00f'))!.color)).toEqual([
+      0, 0, 255,
+    ]);
+    expect(rgbOf(fn('rgb', '255 /* red */ 0 0'))).toEqual([255, 0, 0]);
+    expect(
+      parse(fn('rgb', '255 0 0 / 0.5'), { acceptedSyntax: 'css3' }),
+    ).toBeUndefined();
+    expect(
+      parse(fn('rgb', '255,0,0'), { acceptedSyntax: 'css3' }),
+    ).toBeDefined();
+    expect(
+      parse(fn('hwb', '0 0% 0%'), { acceptedSyntax: 'css3' }),
+    ).toBeUndefined();
+    expect(parse('ff0000', { acceptedSyntax: 'loose' })).toBeDefined();
+    // Corpus: every function, separator, case and unit variant must parse to the same colour.
+    const corpus: string[] = [];
+    for (const name of ['rgb', 'rgba', 'RGB', 'Rgba'])
+      for (const body of [
+        '255,0,0',
+        '255, 0, 0',
+        '255 0 0',
+        '100% 0% 0%',
+        '255 0 0 / 1',
+        '255 0 0 / 100%',
+        '255,0,0,1',
+        '255, 0, 0, 100%',
+      ])
+        corpus.push(fn(name, body));
+    for (const name of ['hsl', 'hsla', 'HSL'])
+      for (const hue of ['0', '0deg', '360', '0turn', '0rad', '0grad'])
+        for (const sep of [' ', ', '])
+          corpus.push(fn(name, [hue, '100%', '50%'].join(sep)));
+    for (const w of ['0%', '0'])
+      for (const b of ['0%', '0'])
+        corpus.push(fn('hwb', `0 ${w} ${b}`), fn('HWB', `0deg ${w} ${b} / 1`));
+    for (const name of ['hsl', 'HSL', 'hsla', 'Hsl'])
+      for (const hue of ['0', '360deg', '1turn'])
+        corpus.push(fn(name, `${hue} 100% 50% / 1`));
+    for (const sep of ['  ', '\t', '\n', ' /* c */ '])
+      for (const a of ['', ' / 1', ' / 100%'])
+        corpus.push(fn('rgb', ['255', '0', '0'].join(sep) + a));
+    for (const space of ['srgb'])
+      for (const a of ['', ' / 1', ' / 100%'])
+        corpus.push(fn('color', `${space} 1 0 0${a}`));
+    expect(corpus.length).toBeGreaterThan(100);
+    for (const text of corpus) {
+      const r = parse(text);
+      expect(r, text).toBeDefined();
+      expect(channels(r!.color), text).toEqual([255, 0, 0]);
+    }
   });
 });
 void roundTo;
