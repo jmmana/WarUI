@@ -110,3 +110,4 @@ export type {
   WarDataViewSignal,
 } from './types.js';
 export { sanitizeDataViewHtml } from './sanitize.js';
+export type { WarDataViewFuzzy } from './fuzzy.js';

@@ -1872,3 +1872,56 @@ describe('WarDataView DATA-A04-F05..F07 search', () => {
     warn.mockRestore();
   });
 });
+
+describe('WarDataView DATA-A04-F08 fuzzy matching', () => {
+  const make = async () => {
+    const el = view();
+    el.searchable = true;
+    el.data = [
+      { id: 1, name: 'Desk lamp', description: 'headphones stand' },
+      { id: 2, name: 'Headphones', description: 'audio' },
+      { id: 3, name: '<b>Script</b>', description: 'x' },
+    ];
+    el.fieldMap = { title: 'name' };
+    el.searchFields = [
+      { field: 'name', weight: 3 },
+      { field: 'description', weight: 1 },
+    ];
+    el.highlightMatches = true;
+    await mount(el);
+    return el;
+  };
+  const keys = (el: WarDataView) =>
+    [...el.shadowRoot!.querySelectorAll('[role="row"][data-key]')].map((r) =>
+      r.getAttribute('data-key'),
+    );
+  it('DATA-A04-F08 matches typos, ranks by weight, marks ranges and escapes data', async () => {
+    const el = await make();
+    el.setSearch('heaphones');
+    await el.updateComplete;
+    expect(keys(el)).toEqual([]);
+    el.fuzzy = { enabled: true, maxDistance: 1 };
+    await el.updateComplete;
+    expect(keys(el)).toEqual(['2', '1']);
+    expect(
+      el.shadowRoot!.querySelector('[part="title"] mark')!.textContent,
+    ).toBe('Headphones');
+    expect(el.getMatchRanges(el.items[1]!, 'name')).toEqual([[0, 10]]);
+    expect(el.shadowRoot!.querySelector('[part="sort-button"]')).toBeNull();
+    el.fuzzy = { enabled: true, maxDistance: 0 };
+    await el.updateComplete;
+    expect(keys(el)).toEqual([]);
+    el.setSearch('scrpt');
+    el.fuzzy = { enabled: true };
+    await el.updateComplete;
+    expect(keys(el)).toEqual(['3']);
+    expect(el.shadowRoot!.querySelector('[part="title"] b')).toBeNull();
+  });
+  it('DATA-A04-F08 uses exact prefix for very short queries', async () => {
+    const el = await make();
+    el.fuzzy = { enabled: true };
+    el.setSearch('he');
+    await el.updateComplete;
+    expect(keys(el).sort()).toEqual(['1', '2']);
+  });
+});

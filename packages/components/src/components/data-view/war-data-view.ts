@@ -3,6 +3,7 @@ import { repeat } from 'lit/directives/repeat.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { unsafeHTML } from 'lit/directives/unsafe-html.js';
 import { sanitizeDataViewHtml } from './sanitize.js';
+import { fuzzyMatch, type WarDataViewFuzzy } from './fuzzy.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
@@ -295,6 +296,8 @@ export class WarDataView extends WarElement {
     onSearchInput: { attribute: false },
     onSearchChange: { attribute: false },
     onSearchScopeChange: { attribute: false },
+    fuzzy: { attribute: false },
+    highlightMatches: { type: Boolean, attribute: 'highlight-matches' },
     searchDraft: { state: true },
     toolbarPosition: { attribute: 'toolbar-position', reflect: true },
     templates: { attribute: false },
@@ -539,7 +542,12 @@ export class WarDataView extends WarElement {
     scope: string;
     previousScope: string;
   }) => void;
+  /** Typo-tolerant search with ranking; see WarDataViewFuzzy. */
+  declare fuzzy: WarDataViewFuzzy | undefined;
+  /** Marks the fuzzy matched words in the default item template. */
+  declare highlightMatches: boolean;
   declare private searchDraft: string;
+  private scores = new Map<WarDataViewKey, number>();
   private defaultEmpty = () => html`No data`;
   private searchTimer: ReturnType<typeof setTimeout> | undefined;
   declare toolbarPosition: 'top' | 'bottom';
@@ -706,6 +714,8 @@ export class WarDataView extends WarElement {
     this.searchScopeSelector = false;
     this.searchScope = '';
     this.searchDraft = '';
+    this.fuzzy = undefined;
+    this.highlightMatches = false;
     this.toolbarPosition = 'top';
     this.skeletonCount = 'auto';
     this.skeletonAnimation = 'pulse';
@@ -1261,8 +1271,45 @@ export class WarDataView extends WarElement {
       </li>
     </ol>`;
   }
+  private rankingActive(): boolean {
+    return Boolean(
+      this.fuzzy?.enabled &&
+      this.fuzzy.rankResults !== false &&
+      this.searchText.trim() &&
+      !this.sortDescriptors.length,
+    );
+  }
+  /** Character ranges of the fuzzy or exact match in one field of an item. */
+  getMatchRanges(item: WarDataViewItem, field: string): [number, number][] {
+    const query = this.searchText.trim();
+    const text = display(this.getFieldValue(item, field));
+    if (!query || !text) return [];
+    if (this.fuzzy?.enabled && query.length > 2) {
+      const merged: [number, number][] = [];
+      for (const range of (
+        fuzzyMatch(text, query, this.fuzzy)?.ranges ?? []
+      ).sort((a, b) => a[0] - b[0])) {
+        const last = merged.at(-1);
+        if (last && range[0] <= last[1]) last[1] = Math.max(last[1], range[1]);
+        else merged.push([...range]);
+      }
+      return merged;
+    }
+    const lower = text.toLowerCase();
+    const needle = query.toLowerCase();
+    const ranges: [number, number][] = [];
+    for (
+      let at = lower.indexOf(needle);
+      at !== -1;
+      at = lower.indexOf(needle, at + needle.length)
+    )
+      ranges.push([at, at + needle.length]);
+    return ranges;
+  }
   private sortLabel(): string {
     const first = this.sortDescriptors[0];
+    if (!first && this.rankingActive())
+      return `${this.sortDropdownLabel}: Relevance`;
     if (!first) return `${this.sortDropdownLabel}: Unsorted`;
     const label =
       this.sortOptions.find((o) => o.field === first.field)?.label ??
@@ -2045,21 +2092,40 @@ export class WarDataView extends WarElement {
       !(fieldList && !fieldList.length)
         ? fold(trimmed)
         : '';
-    if (needle)
-      entries = entries.filter(([, item]) => {
+    this.scores.clear();
+    if (needle) {
+      const fuzzy = this.fuzzy?.enabled ? this.fuzzy : undefined;
+      entries = entries.filter(([key, item]) => {
         const scoped = this.searchScope
           ? fieldList?.filter((f) => f.field === this.searchScope)
           : fieldList;
-        const values = scoped
-          ? scoped.map((f) => (f.accessor ? f.accessor(item) : item[f.field]))
-          : Object.values(item);
-        return values.some((value) => {
+        const fields: WarDataViewSearchField[] =
+          scoped ?? Object.keys(item).map((field) => ({ field }));
+        let best = 0;
+        for (const f of fields) {
+          const value = f.accessor ? f.accessor(item) : item[f.field];
           const text = Array.isArray(value)
             ? value.map(toText).join(' ')
             : toText(value);
-          return text !== '' && fold(text).includes(needle);
-        });
+          if (!text) continue;
+          const weight = f.weight ?? 1;
+          if (fuzzy && needle.length > 2) {
+            const hit = fuzzyMatch(text, trimmed, fuzzy);
+            if (hit) best = Math.max(best, hit.score * weight);
+          } else if (fold(text).includes(needle)) best = Math.max(best, weight);
+        }
+        if (best > 0) this.scores.set(key, best);
+        return best > 0;
       });
+      if (
+        this.fuzzy?.enabled &&
+        this.fuzzy.rankResults !== false &&
+        !this.sortDescriptors.length
+      )
+        entries.sort(
+          (a, b) => (this.scores.get(b[0]) ?? 0) - (this.scores.get(a[0]) ?? 0),
+        );
+    }
     if (this.sortDescriptors.length && !this.remoteOperations.sort)
       entries.sort((a, b) => {
         for (const { field, direction } of this.sortDescriptors) {
@@ -2325,7 +2391,8 @@ export class WarDataView extends WarElement {
       changes.has('highlight') ||
       changes.has('sanitizer') ||
       changes.has('allowUnsafeHtml') ||
-      (changes.has('searchText') && Boolean(this.highlight)) ||
+      (changes.has('searchText') &&
+        (Boolean(this.highlight) || this.highlightMatches)) ||
       changes.has('templateSelector') ||
       changes.has('fallbackTemplateKey') ||
       changes.has('fieldMap') ||
@@ -3789,6 +3856,20 @@ export class WarDataView extends WarElement {
   ): WarDataViewTemplateResult {
     const options = this.highlightOptions();
     const text = display(value);
+    if (this.highlightMatches && this.searchText.trim()) {
+      const ranges = this.getMatchRanges(item, field);
+      if (ranges.length) {
+        const parts: WarDataViewTemplateResult[] = [];
+        let cursor = 0;
+        for (const [start, end] of ranges) {
+          if (start > cursor) parts.push(html`${text.slice(cursor, start)}`);
+          parts.push(html`<mark>${text.slice(start, end)}</mark>`);
+          cursor = end;
+        }
+        parts.push(html`${text.slice(cursor)}`);
+        return html`${parts}`;
+      }
+    }
     return options.on &&
       this.searchText.trim() &&
       options.fields.includes(field)
