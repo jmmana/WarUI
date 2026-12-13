@@ -443,4 +443,101 @@ export const monthYearPickerStyles = css`
   .myp-grid[data-cols='5'] {
     --war-myp-cols: 5;
   }
+
+  .myp-header-selects {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+
+  .myp-year-select {
+    font: inherit;
+    color: var(--war-myp-text);
+    background: var(--war-myp-surface);
+    border: 1px solid var(--war-myp-border);
+    border-radius: var(--war-myp-radius);
+    padding: 0.2rem 0.4rem;
+    min-block-size: var(--war-myp-target);
+  }
+
+  .myp-nav-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+  }
+
+  .myp-nav-btn[aria-disabled='true'] {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .myp-today-btn {
+    font: inherit;
+    color: var(--war-myp-text);
+    background: var(--war-myp-surface);
+    border: 1px solid var(--war-myp-border);
+    border-radius: var(--war-myp-radius);
+    padding: 0.25rem 0.6rem;
+    min-block-size: var(--war-myp-target);
+    cursor: pointer;
+  }
+
+  .myp-today-btn[disabled],
+  .myp-today-btn[aria-disabled='true'] {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .myp-year-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    max-block-size: 16rem;
+    overflow-y: auto;
+    scroll-snap-type: y proximity;
+  }
+
+  .myp-year-list[data-mode='paged'] {
+    scroll-snap-type: x mandatory;
+    flex-direction: row;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+
+  .myp-year-list[data-mode='paged'][data-orientation='vertical'] {
+    scroll-snap-type: y mandatory;
+    flex-direction: column;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  .myp-year-block {
+    scroll-snap-align: start;
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .myp-year-sticky {
+    position: sticky;
+    top: 0;
+    background: var(--war-myp-surface);
+    font-weight: 600;
+    padding-block: 0.2rem;
+    z-index: 1;
+  }
+
+  .myp-end-marker {
+    font-size: 0.8em;
+    opacity: 0.7;
+    text-align: center;
+    padding-block: 0.25rem;
+  }
+
+  .myp-multi-panels {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+    gap: var(--war-myp-gap);
+  }
 `;

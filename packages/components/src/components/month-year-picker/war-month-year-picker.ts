@@ -128,6 +128,35 @@ import {
   type WarMonthYearPickerViewCellContext,
   type WarMonthYearPickerViewTransition,
 } from './month-year-picker-views.js';
+import {
+  MYP_SKIP_DISABLED_MAX_STEPS,
+  MYP_SWIPE_THRESHOLD_PX,
+  mypFormatNavMessage,
+  mypFormatYearMonth,
+  mypMatchesKeyBinding,
+  mypParseViewDate,
+  mypResolveFastNavStep,
+  mypResolveNavStep,
+  mypResolveYearSelectOptions,
+  type WarMonthYearPickerAnimation,
+  type WarMonthYearPickerDateDisabledFn,
+  type WarMonthYearPickerHeaderMode,
+  type WarMonthYearPickerHeaderTemplateContext,
+  type WarMonthYearPickerHeaderTemplateFn,
+  type WarMonthYearPickerIconRenderFn,
+  type WarMonthYearPickerKeyBindings,
+  type WarMonthYearPickerNavDirection,
+  type WarMonthYearPickerNavKind,
+  type WarMonthYearPickerNavStepMap,
+  type WarMonthYearPickerOpenTo,
+  type WarMonthYearPickerPageOrientation,
+  type WarMonthYearPickerPanelStep,
+  type WarMonthYearPickerTodayButtonMode,
+  type WarMonthYearPickerVisibleRange,
+  type WarMonthYearPickerYearListMode,
+  type WarMonthYearPickerYearSelectOrder,
+  type WarMonthYearPickerYearSelectRange,
+} from './month-year-picker-nav.js';
 
 interface GridCellItem {
   label: string;
@@ -335,6 +364,47 @@ export class WarMonthYearPicker extends WarKitElement {
     prevLabel: { attribute: 'prev-label' },
     nextLabel: { attribute: 'next-label' },
     disabledPeriods: { attribute: false },
+    showNavButtons: { type: Boolean, attribute: 'show-nav-buttons' },
+    viewDate: { attribute: 'view-date' },
+    navigationStep: { attribute: false },
+    showFastNav: { type: Boolean, attribute: 'show-fast-nav' },
+    fastNavStep: { attribute: false },
+    fastPrevLabel: { attribute: 'fast-prev-label' },
+    fastNextLabel: { attribute: 'fast-next-label' },
+    headerZoom: { type: Boolean, attribute: 'header-zoom' },
+    minView: { attribute: 'min-view' },
+    maxView: { attribute: 'max-view' },
+    selectionView: { attribute: 'selection-view' },
+    minDate: { attribute: 'min-date' },
+    maxDate: { attribute: 'max-date' },
+    showTodayButton: { type: Boolean, attribute: 'show-today-button' },
+    todayLabel: { attribute: 'today-label' },
+    todayButtonMode: { attribute: 'today-button-mode' },
+    headerMode: { attribute: 'header-mode' },
+    yearSelectRange: { attribute: false },
+    yearSelectOrder: { attribute: 'year-select-order' },
+    keyboardNavigation: { type: Boolean, attribute: 'keyboard-navigation' },
+    keyBindings: { attribute: false },
+    yearListMode: { attribute: 'year-list-mode' },
+    infiniteBuffer: { type: Number, attribute: 'infinite-buffer' },
+    pageOrientation: { attribute: 'page-orientation' },
+    initialViewDate: { attribute: 'initial-view-date' },
+    openTo: { attribute: 'open-to' },
+    virtualize: { type: Boolean },
+    skipDisabledPages: { type: Boolean, attribute: 'skip-disabled-pages' },
+    isDateDisabled: { attribute: false },
+    animation: { attribute: 'animation' },
+    animationDuration: { type: Number, attribute: 'animation-duration' },
+    prevIcon: { attribute: false },
+    nextIcon: { attribute: false },
+    fastPrevIcon: { attribute: false },
+    fastNextIcon: { attribute: false },
+    headerTemplate: { attribute: false },
+    panelStep: { attribute: 'panel-step' },
+    linkedPanels: { type: Boolean, attribute: 'linked-panels' },
+    wheelNavigation: { type: Boolean, attribute: 'wheel-navigation' },
+    swipeNavigation: { type: Boolean, attribute: 'swipe-navigation' },
+    announceNavigation: { type: Boolean, attribute: 'announce-navigation' },
     _internalMode: { state: true },
     _internalValue: { state: true },
     _internalView: { state: true },
@@ -417,7 +487,7 @@ export class WarMonthYearPicker extends WarKitElement {
   declare maxSpan: number | null;
   declare allowOpenEnd: boolean;
   declare allowOpenStart: boolean;
-  declare panels: 1 | 2;
+  declare panels: number;
   declare panelGap: string;
   declare responsivePanels: boolean;
   declare panelNavigation: WarMonthYearPickerPanelNavigation;
@@ -504,6 +574,47 @@ export class WarMonthYearPicker extends WarKitElement {
   declare prevLabel: string;
   declare nextLabel: string;
   declare disabledPeriods: string[] | null;
+  declare showNavButtons: boolean;
+  declare viewDate: Date | string | null | undefined;
+  declare navigationStep: WarMonthYearPickerNavStepMap | null;
+  declare showFastNav: boolean;
+  declare fastNavStep: WarMonthYearPickerNavStepMap | null;
+  declare fastPrevLabel: string;
+  declare fastNextLabel: string;
+  declare headerZoom: boolean;
+  declare minView: WarMonthYearPickerView | undefined;
+  declare maxView: WarMonthYearPickerView | undefined;
+  declare selectionView: WarMonthYearPickerView | undefined;
+  declare minDate: WarMonthYearPickerValueInput | null;
+  declare maxDate: WarMonthYearPickerValueInput | null;
+  declare showTodayButton: boolean;
+  declare todayLabel: string;
+  declare todayButtonMode: WarMonthYearPickerTodayButtonMode;
+  declare headerMode: WarMonthYearPickerHeaderMode;
+  declare yearSelectRange: WarMonthYearPickerYearSelectRange | null;
+  declare yearSelectOrder: WarMonthYearPickerYearSelectOrder;
+  declare keyboardNavigation: boolean;
+  declare keyBindings: WarMonthYearPickerKeyBindings | null;
+  declare yearListMode: WarMonthYearPickerYearListMode;
+  declare infiniteBuffer: number;
+  declare pageOrientation: WarMonthYearPickerPageOrientation;
+  declare initialViewDate: WarMonthYearPickerValueInput | null;
+  declare openTo: WarMonthYearPickerOpenTo;
+  declare virtualize: boolean;
+  declare skipDisabledPages: boolean;
+  declare isDateDisabled: WarMonthYearPickerDateDisabledFn | null;
+  declare animation: WarMonthYearPickerAnimation | undefined;
+  declare animationDuration: number | undefined;
+  declare prevIcon: WarMonthYearPickerIconRenderFn | string | null;
+  declare nextIcon: WarMonthYearPickerIconRenderFn | string | null;
+  declare fastPrevIcon: WarMonthYearPickerIconRenderFn | string | null;
+  declare fastNextIcon: WarMonthYearPickerIconRenderFn | string | null;
+  declare headerTemplate: WarMonthYearPickerHeaderTemplateFn | null;
+  declare panelStep: WarMonthYearPickerPanelStep;
+  declare linkedPanels: boolean;
+  declare wheelNavigation: boolean;
+  declare swipeNavigation: boolean;
+  declare announceNavigation: boolean;
 
   declare _internalMode: WarMonthYearPickerMode;
   declare _internalValue: WarMonthYearPickerValue | null;
@@ -563,6 +674,13 @@ export class WarMonthYearPicker extends WarKitElement {
     resolve: (v: boolean) => void;
   }> = [];
   private _destroyed = false;
+  private _navAnnounceTimer: ReturnType<typeof setTimeout> | null = null;
+  private _wheelCooldown = 0;
+  private _touchStartX: number | null = null;
+  private _touchStartY: number | null = null;
+  private _infiniteStartYear = 0;
+  private _infiniteEndYear = 0;
+  private _warnedHeaderModeZoom = false;
 
   constructor() {
     super();
@@ -698,6 +816,50 @@ export class WarMonthYearPicker extends WarKitElement {
     this.prevLabel = 'Previous';
     this.nextLabel = 'Next';
     this.disabledPeriods = null;
+    this.showNavButtons = true;
+    this.viewDate = undefined;
+    this.navigationStep = null;
+    this.showFastNav = false;
+    this.fastNavStep = null;
+    this.fastPrevLabel = 'Previous fast';
+    this.fastNextLabel = 'Next fast';
+    this.headerZoom = true;
+    this.minView = undefined;
+    this.maxView = undefined;
+    this.selectionView = undefined;
+    this.minDate = null;
+    this.maxDate = null;
+    this.showTodayButton = false;
+    this.todayLabel = 'This month';
+    this.todayButtonMode = 'navigate';
+    this.headerMode = 'label';
+    this.yearSelectRange = null;
+    this.yearSelectOrder = 'asc';
+    this.keyboardNavigation = true;
+    this.keyBindings = null;
+    this.yearListMode = 'grid';
+    this.infiniteBuffer = 2;
+    this.pageOrientation = 'horizontal';
+    this.initialViewDate = null;
+    this.openTo = 'auto';
+    this.virtualize = false;
+    this.skipDisabledPages = false;
+    this.isDateDisabled = null;
+    this.animation = undefined;
+    this.animationDuration = undefined;
+    this.prevIcon = null;
+    this.nextIcon = null;
+    this.fastPrevIcon = null;
+    this.fastNextIcon = null;
+    this.headerTemplate = null;
+    this.panelStep = 'one';
+    this.linkedPanels = true;
+    this.wheelNavigation = false;
+    this.swipeNavigation = false;
+    this.announceNavigation = true;
+
+    this._infiniteStartYear = nowYear - 2;
+    this._infiniteEndYear = nowYear + 2;
 
     this._internalMode = 'month-year';
     this._internalValue = null;
@@ -741,6 +903,10 @@ export class WarMonthYearPicker extends WarKitElement {
     }
     for (const item of this._transitionQueue) {
       item.resolve(false);
+    }
+    if (this._navAnnounceTimer) {
+      clearTimeout(this._navAnnounceTimer);
+      this._navAnnounceTimer = null;
     }
     this._transitionQueue = [];
     super.disconnectedCallback();
@@ -865,6 +1031,20 @@ export class WarMonthYearPicker extends WarKitElement {
       }
 
       this._internalMode = initialMode;
+      if (this.minView !== undefined) this.deepestView = this.minView;
+      if (this.selectionView !== undefined) this.deepestView = this.selectionView;
+      if (this.maxView !== undefined) this.topmostView = this.maxView;
+      if (!this.headerZoom) this.allowDrillUp = false;
+      if (this.animation !== undefined) {
+        this.transition = this.animation === 'fade' ? 'fade' : 'none';
+        this.pagingTransition = this.animation === 'slide' ? 'slide' : 'none';
+      }
+      if (this.animationDuration !== undefined) {
+        this.transitionDuration = this.animationDuration;
+      }
+      if (changed.has('linkedPanels') && !changed.has('panelNavigation') && !this.linkedPanels) {
+        this.panelNavigation = 'independent';
+      }
       if (viewRank(this.topmostView) < viewRank(this.deepestView)) {
         console.warn(
           '[war-month-year-picker] topmostView cannot be deeper than deepestView; clamping.',
@@ -882,6 +1062,16 @@ export class WarMonthYearPicker extends WarKitElement {
       );
       if (this.activePeriod) {
         this.viewYear = this.activePeriod.year;
+      } else if (this.viewDate !== undefined && this.viewDate !== null) {
+        const parsedVd = mypParseViewDate(this.viewDate);
+        if (parsedVd) this.viewYear = parsedVd.year;
+      } else if (this.openTo === 'initialViewDate' && this.initialViewDate) {
+        const parsedInit = mypParseViewDate(
+          this.initialViewDate as Date | string | { year: number; month?: number },
+        );
+        if (parsedInit) this.viewYear = parsedInit.year;
+      } else if (this.openTo === 'today') {
+        this.viewYear = this._todayDate().getFullYear();
       }
 
       const initialRaw =
@@ -1009,7 +1199,23 @@ export class WarMonthYearPicker extends WarKitElement {
       );
     }
 
-    if (changed.has('topmostView') || changed.has('deepestView')) {
+    if (changed.has('topmostView') || changed.has('deepestView') || changed.has('minView') || changed.has('maxView') || changed.has('selectionView')) {
+      if (changed.has('minView') && this.minView !== undefined) {
+        this.deepestView = this.minView;
+      }
+      if (changed.has('selectionView') && this.selectionView !== undefined) {
+        if (viewRank(this.selectionView) > viewRank(this.maxView ?? this.topmostView)) {
+          console.warn(
+            '[war-month-year-picker] selectionView cannot be broader than maxView; clamping.',
+          );
+          this.deepestView = this.maxView ?? this.topmostView;
+        } else {
+          this.deepestView = this.selectionView;
+        }
+      }
+      if (changed.has('maxView') && this.maxView !== undefined) {
+        this.topmostView = this.maxView;
+      }
       if (viewRank(this.topmostView) < viewRank(this.deepestView)) {
         console.warn(
           '[war-month-year-picker] topmostView cannot be deeper than deepestView; rejecting.',
@@ -1021,6 +1227,37 @@ export class WarMonthYearPicker extends WarKitElement {
         this.deepestView,
         this.topmostView,
       );
+    }
+
+    if (changed.has('headerZoom')) {
+      this.allowDrillUp = this.headerZoom;
+    }
+
+    if (changed.has('animation') && this.animation !== undefined) {
+      this.transition = this.animation === 'fade' ? 'fade' : 'none';
+      this.pagingTransition = this.animation === 'slide' ? 'slide' : 'none';
+    }
+
+    if (changed.has('animationDuration') && this.animationDuration !== undefined) {
+      this.transitionDuration = this.animationDuration;
+    }
+
+    if (changed.has('linkedPanels')) {
+      this.panelNavigation = this.linkedPanels ? 'linked' : 'independent';
+      if (this.linkedPanels) {
+        this._rightPanelYear = this.viewYear + 1;
+        this._rightPageStartYear = this._pageStartYear + Math.max(1, this.yearsPerPage);
+      }
+    }
+
+    if (changed.has('viewDate') && this.viewDate !== undefined && this.viewDate !== null) {
+      const parsedVd = mypParseViewDate(this.viewDate);
+      if (parsedVd) {
+        this.viewYear = parsedVd.year;
+        this._pageStartYear = this._computePageStart(parsedVd.year, this.yearsPerPage);
+        this._decadeStartYear = Math.floor(parsedVd.year / 100) * 100;
+        this._centuryStartYear = Math.floor(parsedVd.year / 1000) * 1000;
+      }
     }
 
     if (changed.has('activePeriod') && this.activePeriod) {
@@ -1237,11 +1474,13 @@ export class WarMonthYearPicker extends WarKitElement {
     maxBounds: { start: string; end: string } | null;
   } {
     const cfg = this._fiscalConfig();
-    const minVal = this.minPeriod
-      ? normalizeValueInput(this.minPeriod, 'month-year', cfg, true).value
+    const rawMin = this.minPeriod ?? this.minDate;
+    const rawMax = this.maxPeriod ?? this.maxDate;
+    const minVal = rawMin
+      ? normalizeValueInput(rawMin, 'month-year', cfg, true).value
       : null;
-    const maxVal = this.maxPeriod
-      ? normalizeValueInput(this.maxPeriod, 'month-year', cfg, true).value
+    const maxVal = rawMax
+      ? normalizeValueInput(rawMax, 'month-year', cfg, true).value
       : null;
     const minBounds = getInclusiveBounds(minVal);
     const maxBounds = getInclusiveBounds(maxVal);
@@ -1275,6 +1514,21 @@ export class WarMonthYearPicker extends WarKitElement {
   private _isDisabledPeriod(candidate: WarMonthYearPickerValue): boolean {
     if (this.disabledPeriods?.includes(candidate.key)) {
       return true;
+    }
+    if (this.isDateDisabled && candidate.year !== undefined) {
+      if (candidate.month !== undefined) {
+        if (this.isDateDisabled(candidate.year, candidate.month)) return true;
+      } else {
+        // Year-level check: disabled if all 12 months are disabled
+        let allDisabled = true;
+        for (let m = 1; m <= 12; m++) {
+          if (!this.isDateDisabled(candidate.year, m)) {
+            allDisabled = false;
+            break;
+          }
+        }
+        if (allDisabled) return true;
+      }
     }
     const { minBounds, maxBounds } = this._resolveConstraintBounds();
     if (
@@ -1403,7 +1657,20 @@ export class WarMonthYearPicker extends WarKitElement {
     if (this.disabled || this.open) return;
     if (this.selectionMode === 'single') {
       const val = this._activeValue();
-      const targetYear = val?.year ?? val?.fiscalYear ?? this._todayDate().getFullYear();
+      const parsedInit = this.initialViewDate
+        ? mypParseViewDate(
+            this.initialViewDate as Date | string | { year: number; month?: number },
+          )
+        : null;
+      const todayYr = this._todayDate().getFullYear();
+      let targetYear = val?.year ?? val?.fiscalYear ?? parsedInit?.year ?? todayYr;
+      if (this.openTo === 'today') {
+        targetYear = todayYr;
+      } else if (this.openTo === 'initialViewDate' && parsedInit) {
+        targetYear = parsedInit.year;
+      } else if (this.openTo === 'value' && (val?.year ?? val?.fiscalYear) !== undefined) {
+        targetYear = val?.year ?? val?.fiscalYear ?? todayYr;
+      }
       if (
         this.reopenBehavior === 'resume' &&
         this._lastClosedView !== null &&
@@ -1431,8 +1698,16 @@ export class WarMonthYearPicker extends WarKitElement {
             this.topmostView,
           );
         }
-        if (val?.year !== undefined || this._valueChangedWhileClosed) {
+        if (
+          val?.year !== undefined ||
+          this._valueChangedWhileClosed ||
+          this.openTo !== 'auto' ||
+          parsedInit !== null
+        ) {
           this.viewYear = targetYear;
+          if (val?.month !== undefined) {
+            this._focusedIndex = Math.max(0, Math.min(11, val.month - 1));
+          }
         }
       }
       this._pageStartYear = this._computePageStart(
@@ -1657,46 +1932,271 @@ export class WarMonthYearPicker extends WarKitElement {
     return this.setView(next, 'drill-down');
   }
 
-  /** Pages the current view forward (+1) or backward (-1) by its natural span. */
-  navigate(step: number): {
+  private _resolvedDir(): 'ltr' | 'rtl' {
+    if (this.dir === 'rtl' || this.dir === 'ltr') return this.dir;
+    if (this.dir === 'auto' && typeof this.closest === 'function') {
+      const ancestor = this.closest('[dir]');
+      const ancDir = ancestor?.getAttribute('dir');
+      if (ancDir === 'rtl' || ancDir === 'ltr') return ancDir;
+    }
+    return mypIsRtlLocale(this.locale, this.dir) ? 'rtl' : 'ltr';
+  }
+
+  private _isYearFullyDisabled(year: number): boolean {
+    if (!this._canNavigateToYear(year)) return true;
+    for (let m = 1; m <= 12; m++) {
+      const val = createMonthYearValue(year, m, this.rangeEndInclusive);
+      if (val && !this._isDisabledPeriod(val)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  private _findNextEnabledYear(
+    fromYear: number,
+    sign: 1 | -1,
+    stepYears: number,
+  ): number | null {
+    const { minPoint, maxPoint } = this._rangeBoundsPoints();
+    let candidate = fromYear + sign * stepYears;
+    if (candidate < 1) candidate = 1;
+    if (candidate > 9999) candidate = 9999;
+
+    // Clamp to bounds if we overshot (e.g. fast jump)
+    if (minPoint && candidate < minPoint.year) candidate = minPoint.year;
+    if (maxPoint && candidate > maxPoint.year) candidate = maxPoint.year;
+
+    if (!this.skipDisabledPages) {
+      if (!this._canNavigateToYear(candidate)) return null;
+      return candidate;
+    }
+
+    for (let i = 0; i < MYP_SKIP_DISABLED_MAX_STEPS; i++) {
+      if (candidate < 1 || candidate > 9999) return null;
+      if (minPoint && candidate < minPoint.year) return null;
+      if (maxPoint && candidate > maxPoint.year) return null;
+      if (!this._isYearFullyDisabled(candidate)) {
+        return candidate;
+      }
+      candidate += sign;
+    }
+    return null;
+  }
+
+  private _scheduleNavAnnouncement(text: string): void {
+    if (!this.announce || !this.announceNavigation || !text) return;
+    if (this._navAnnounceTimer) {
+      clearTimeout(this._navAnnounceTimer);
+    }
+    this._navAnnounceTimer = setTimeout(() => {
+      this._navAnnounceTimer = null;
+      if (this._destroyed) return;
+      if (text !== this._lastAnnouncement) {
+        this._lastAnnouncement = text;
+        this._liveAnnouncement = text;
+      }
+    }, 0);
+  }
+
+  /** Returns the inclusive start and end year/month of the currently visible page. */
+  getVisibleRange(): WarMonthYearPickerVisibleRange {
+    if (this._internalView === 'century') {
+      return {
+        startYear: this._centuryStartYear,
+        startMonth: 1,
+        endYear: this._centuryStartYear + 999,
+        endMonth: 12,
+      };
+    }
+    if (this._internalView === 'decade') {
+      return {
+        startYear: this._decadeStartYear,
+        startMonth: 1,
+        endYear: this._decadeStartYear + 99,
+        endMonth: 12,
+      };
+    }
+    if (this._internalView === 'year') {
+      const perPage = Math.max(1, this.yearsPerPage);
+      return {
+        startYear: this._pageStartYear,
+        startMonth: 1,
+        endYear: this._pageStartYear + perPage - 1,
+        endMonth: 12,
+      };
+    }
+    const panelCount = Math.max(1, Math.min(4, Math.floor(this.panels || 1)));
+    return {
+      startYear: this.viewYear,
+      startMonth: 1,
+      endYear: this.viewYear + panelCount - 1,
+      endMonth: 12,
+    };
+  }
+
+  /** Pages the current view forward or backward by its view-aware step or fast-jump step. */
+  navigate(
+    stepOrDirection: number | 'prev' | 'next',
+    kind: WarMonthYearPickerNavKind = 'step',
+    panelIndex?: number,
+  ): {
     view: WarMonthYearPickerView;
-    direction: 'prev' | 'next';
+    direction: WarMonthYearPickerNavDirection;
     periodStart: number;
     periodEnd: number;
+    canceled?: boolean;
   } {
-    const dir: 'prev' | 'next' = step >= 0 ? 'next' : 'prev';
-    const isRtl = mypIsRtlLocale(this.locale, this.dir);
-    if (this.pagingTransition === 'slide' && !this._isReducedMotion()) {
+    const rawStep =
+      stepOrDirection === 'prev'
+        ? -1
+        : stepOrDirection === 'next'
+          ? 1
+          : stepOrDirection;
+    const sign: 1 | -1 = rawStep >= 0 ? 1 : -1;
+    const count = Math.max(1, Math.abs(rawStep));
+    const dir: WarMonthYearPickerNavDirection = sign >= 0 ? 'next' : 'prev';
+    const isRtl = this._resolvedDir() === 'rtl';
+
+    const fromYear =
+      this._internalView === 'century'
+        ? this._centuryStartYear
+        : this._internalView === 'decade'
+          ? this._decadeStartYear
+          : this._internalView === 'year'
+            ? this._pageStartYear
+            : this.viewYear;
+
+    const panelCount = Math.max(1, Math.min(4, Math.floor(this.panels || 1)));
+    const panelMult =
+      this._internalView === 'month' && panelCount > 1 && this.panelStep === 'all'
+        ? panelCount
+        : 1;
+
+    const unitYears =
+      kind === 'fast'
+        ? mypResolveFastNavStep(this._internalView, this.fastNavStep)
+        : mypResolveNavStep(this._internalView, this.navigationStep, this.yearsPerPage);
+    const totalYears = unitYears * count * panelMult;
+
+    let targetStart = fromYear + sign * totalYears;
+    const { minPoint, maxPoint } = this._rangeBoundsPoints();
+
+    if (this._internalView === 'month') {
+      const resolved = this._findNextEnabledYear(fromYear, sign, totalYears);
+      if (resolved === null || resolved === fromYear) {
+        return {
+          view: this._internalView,
+          direction: dir,
+          periodStart: fromYear,
+          periodEnd: fromYear + panelCount - 1,
+        };
+      }
+      targetStart = resolved;
+    } else {
+      if (minPoint && targetStart + unitYears - 1 < minPoint.year) {
+        if (kind === 'fast' && fromYear > minPoint.year) {
+          targetStart = minPoint.year;
+        } else {
+          return {
+            view: this._internalView,
+            direction: dir,
+            periodStart: fromYear,
+            periodEnd: fromYear + unitYears - 1,
+          };
+        }
+      }
+      if (maxPoint && targetStart > maxPoint.year) {
+        if (kind === 'fast' && fromYear < maxPoint.year) {
+          targetStart = maxPoint.year;
+        } else {
+          return {
+            view: this._internalView,
+            direction: dir,
+            periodStart: fromYear,
+            periodEnd: fromYear + unitYears - 1,
+          };
+        }
+      }
+    }
+
+    const navDetail = {
+      from: { year: fromYear, month: 1 },
+      to: { year: targetStart, month: 1 },
+      direction: dir,
+      kind,
+      view: this._internalView,
+      viewYear: targetStart,
+      viewDate: mypFormatYearMonth(targetStart, 1),
+      ...(panelIndex !== undefined ? { panelIndex } : {}),
+    };
+
+    const allowed = this._emit('war-navigate', navDetail, true);
+    if (!allowed) {
+      return {
+        view: this._internalView,
+        direction: dir,
+        periodStart: fromYear,
+        periodEnd: fromYear,
+        canceled: true,
+      };
+    }
+
+    // Controlled viewDate: do not mutate internal viewYear without host updating viewDate
+    if (this.viewDate !== undefined && this.viewDate !== null) {
+      return {
+        view: this._internalView,
+        direction: dir,
+        periodStart: fromYear,
+        periodEnd: fromYear,
+      };
+    }
+
+    if (
+      (this.pagingTransition === 'slide' || this.animation === 'slide') &&
+      !this._isReducedMotion()
+    ) {
       this._lastSlideDir =
         dir === 'next' ? (isRtl ? 'right' : 'left') : isRtl ? 'left' : 'right';
     } else {
       this._lastSlideDir = '';
     }
 
-    let periodStart = this.viewYear;
-    let periodEnd = this.viewYear;
+    const periodStart = targetStart;
+    let periodEnd = targetStart;
     if (this._internalView === 'century') {
-      this._centuryStartYear += step * 1000;
-      periodStart = this._centuryStartYear;
-      periodEnd = this._centuryStartYear + 999;
+      this._centuryStartYear = targetStart;
+      periodEnd = targetStart + 999;
       this._emit('war-page-change', {
         startYear: periodStart,
         endYear: periodEnd,
         yearsPerPage: 1000,
       });
     } else if (this._internalView === 'decade') {
-      this._stepDecadePage(step);
-      periodStart = this._decadeStartYear;
-      periodEnd = this._decadeStartYear + 99;
+      this._decadeStartYear = targetStart;
+      periodEnd = targetStart + 99;
+      this._emit('war-page-change', {
+        startYear: periodStart,
+        endYear: periodEnd,
+        yearsPerPage: 100,
+      });
     } else if (this._internalView === 'year') {
-      this._stepYearPage(step);
       const perPage = Math.max(1, this.yearsPerPage);
-      periodStart = this._pageStartYear;
-      periodEnd = this._pageStartYear + perPage - 1;
+      this._pageStartYear = targetStart;
+      periodEnd = targetStart + perPage - 1;
+      this._emit('war-page-change', {
+        startYear: periodStart,
+        endYear: periodEnd,
+        yearsPerPage: perPage,
+      });
     } else {
-      this._stepViewYear(step);
-      periodStart = this.viewYear;
-      periodEnd = this.viewYear;
+      const previousViewYear = this.viewYear;
+      this.viewYear = targetStart;
+      periodEnd = targetStart + panelCount - 1;
+      this._emit('war-view-year-change', {
+        viewYear: targetStart,
+        previousViewYear,
+      });
     }
 
     const detail = {
@@ -1709,7 +2209,206 @@ export class WarMonthYearPicker extends WarKitElement {
     this._emit('war-active-period-change', {
       activePeriod: { year: periodStart },
     });
+
+    const annText = mypFormatNavMessage(
+      this.messages?.navAnnouncement,
+      periodStart === periodEnd
+        ? 'Showing {year}'
+        : 'Showing {range}',
+      {
+        year: String(periodStart),
+        range: `${periodStart} to ${periodEnd}`,
+      },
+    );
+    this._scheduleNavAnnouncement(annText);
+
+    void this.updateComplete.then(() => {
+      if (!this._destroyed) {
+        this._emit('war-navigated', navDetail);
+      }
+    });
+
     return detail;
+  }
+
+  /** Navigates directly to a target date, clamping to bounds and throwing a typed error on invalid input. */
+  goTo(
+    target: Date | string | { year: number; month?: number },
+  ): { year: number; month: number; clamped: boolean } {
+    const parsed = mypParseViewDate(target);
+    if (!parsed) {
+      throw Object.assign(
+        new Error(`Invalid date target for goTo(): "${typeof target === 'string' ? target : JSON.stringify(target)}"`),
+        { code: 'INVALID_DATE' },
+      );
+    }
+    const { minPoint, maxPoint } = this._rangeBoundsPoints();
+    let { year, month } = parsed;
+    let clamped = false;
+    if (
+      minPoint &&
+      (year < minPoint.year || (year === minPoint.year && month < minPoint.month))
+    ) {
+      year = minPoint.year;
+      month = minPoint.month;
+      clamped = true;
+    }
+    if (
+      maxPoint &&
+      (year > maxPoint.year || (year === maxPoint.year && month > maxPoint.month))
+    ) {
+      year = maxPoint.year;
+      month = maxPoint.month;
+      clamped = true;
+    }
+
+    const fromYear = this.viewYear;
+    const navDetail = {
+      from: { year: fromYear, month: 1 },
+      to: { year, month },
+      direction: 'jump' as const,
+      kind: 'api' as const,
+      view: this._internalView,
+      viewYear: year,
+      viewDate: mypFormatYearMonth(year, month),
+    };
+    const allowed = this._emit('war-navigate', navDetail, true);
+    if (!allowed) {
+      return { year: fromYear, month: 1, clamped: false };
+    }
+
+    if (this.viewDate === undefined || this.viewDate === null) {
+      this.viewYear = year;
+      this._pageStartYear = this._computePageStart(year, this.yearsPerPage);
+      this._decadeStartYear = Math.floor(year / 100) * 100;
+      this._centuryStartYear = Math.floor(year / 1000) * 1000;
+      this._infiniteStartYear = year - Math.max(1, this.infiniteBuffer);
+      this._infiniteEndYear = year + Math.max(1, this.infiniteBuffer);
+    }
+
+    this._scheduleNavAnnouncement(`Showing ${year}`);
+    void this.updateComplete.then(() => {
+      if (!this._destroyed) {
+        this._emit('war-navigated', navDetail);
+      }
+    });
+    return { year, month, clamped };
+  }
+
+  /** Navigates to the page containing today (and optionally selects today when todayButtonMode='select'). */
+  goToToday(): boolean {
+    const today = this._todayDate();
+    const yr = today.getFullYear();
+    const mo = today.getMonth() + 1;
+    const candidate =
+      this.deepestView === 'year' || this._internalMode === 'year'
+        ? createYearValue(yr, this.rangeEndInclusive)
+        : createMonthYearValue(yr, mo, this.rangeEndInclusive);
+    if (!candidate || this._isDisabledPeriod(candidate)) {
+      return false;
+    }
+
+    const fromYear = this.viewYear;
+    const navDetail = {
+      from: { year: fromYear, month: 1 },
+      to: { year: yr, month: mo },
+      direction: 'jump' as const,
+      kind: 'today' as const,
+      view: this._internalView,
+      viewYear: yr,
+      viewDate: mypFormatYearMonth(yr, mo),
+    };
+    const allowed = this._emit('war-navigate', navDetail, true);
+    if (!allowed) return false;
+
+    if (this.viewDate === undefined || this.viewDate === null) {
+      this.viewYear = yr;
+      this._pageStartYear = this._computePageStart(yr, this.yearsPerPage);
+      this._decadeStartYear = Math.floor(yr / 100) * 100;
+      this._centuryStartYear = Math.floor(yr / 1000) * 1000;
+    }
+
+    if (this.todayButtonMode === 'select') {
+      const current = this._activeValue();
+      if (!current || current.key !== candidate.key) {
+        this._commitSelection(candidate, true);
+      }
+    }
+
+    this._scheduleNavAnnouncement(`Showing ${yr}`);
+    void this.updateComplete.then(() => {
+      if (!this._destroyed) {
+        this._emit('war-navigated', navDetail);
+      }
+    });
+    return true;
+  }
+
+  /** Re-centers the active view or scroll list on the currently selected value (or initialViewDate/today). */
+  scrollToValue(): void {
+    const val = this._activeValue();
+    const parsedInit = this.initialViewDate
+      ? mypParseViewDate(
+          this.initialViewDate as Date | string | { year: number; month?: number },
+        )
+      : null;
+    const yr = val?.year ?? val?.fiscalYear ?? parsedInit?.year ?? this._todayDate().getFullYear();
+    const mo = val?.month ?? parsedInit?.month ?? this._todayDate().getMonth() + 1;
+    this.viewYear = yr;
+    this._pageStartYear = this._computePageStart(yr, this.yearsPerPage);
+    this._infiniteStartYear = yr - Math.max(1, this.infiniteBuffer);
+    this._infiniteEndYear = yr + Math.max(1, this.infiniteBuffer);
+    this._focusedIndex = Math.max(0, Math.min(11, mo - 1));
+    void this.updateComplete.then(() => {
+      const targetBlock = this.shadowRoot?.querySelector<HTMLElement>(
+        `[data-year-block="${String(yr)}"]`,
+      );
+      if (targetBlock && typeof targetBlock.scrollIntoView === 'function') {
+        targetBlock.scrollIntoView({ block: 'center' });
+      }
+      this._focusCell(this._focusedIndex);
+    });
+  }
+
+  private _handleGridWheel(event: WheelEvent): void {
+    if (!this.wheelNavigation) return;
+    const now = Date.now();
+    if (now - this._wheelCooldown < 80) return;
+    const delta = Math.abs(event.deltaY) >= Math.abs(event.deltaX) ? event.deltaY : event.deltaX;
+    if (delta === 0) return;
+    event.preventDefault();
+    this._wheelCooldown = now;
+    this.navigate(delta > 0 ? 'next' : 'prev', 'gesture');
+  }
+
+  private _handleGridTouchStart(event: TouchEvent): void {
+    if (!this.swipeNavigation) return;
+    const touch = event.touches[0];
+    if (!touch) return;
+    this._touchStartX = touch.clientX;
+    this._touchStartY = touch.clientY;
+  }
+
+  private _handleGridTouchEnd(event: TouchEvent): void {
+    if (!this.swipeNavigation || this._touchStartX === null || this._touchStartY === null) {
+      return;
+    }
+    const touch = event.changedTouches[0];
+    if (!touch) return;
+    const dx = touch.clientX - this._touchStartX;
+    const dy = touch.clientY - this._touchStartY;
+    this._touchStartX = null;
+    this._touchStartY = null;
+    const dist = Math.abs(dx) >= Math.abs(dy) ? dx : dy;
+    if (Math.abs(dist) < MYP_SWIPE_THRESHOLD_PX) return;
+    const isRtl = this._resolvedDir() === 'rtl';
+    const nextDir =
+      Math.abs(dx) >= Math.abs(dy)
+        ? (dx < 0 ? (isRtl ? 'prev' : 'next') : (isRtl ? 'next' : 'prev'))
+        : dy < 0
+          ? 'next'
+          : 'prev';
+    this.navigate(nextDir, 'gesture');
   }
 
   /** Navigates the active period to target year/month, clamping to minPeriod/maxPeriod if set. */
@@ -4710,12 +5409,77 @@ export class WarMonthYearPicker extends WarKitElement {
       this._focusCell(candidate);
     };
 
+    const isRtl = this._resolvedDir() === 'rtl';
+
+    if (this.keyboardNavigation) {
+      const kb = this.keyBindings;
+      const clampFocusAfterPage = (): void => {
+        const updated = this._buildCells();
+        let idx = Math.min(this._focusedIndex, Math.max(0, updated.length - 1));
+        if (updated[idx]?.disabled) {
+          const enabledIdx = updated.findIndex((c) => !c.disabled);
+          if (enabledIdx >= 0) idx = enabledIdx;
+        }
+        this._focusCell(idx);
+      };
+
+      if (
+        (kb?.fastPrev && mypMatchesKeyBinding(event, kb.fastPrev)) ||
+        (!kb?.fastPrev && event.key === 'PageUp' && event.shiftKey)
+      ) {
+        event.preventDefault();
+        this.navigate('prev', 'fast');
+        clampFocusAfterPage();
+        return;
+      }
+      if (
+        (kb?.fastNext && mypMatchesKeyBinding(event, kb.fastNext)) ||
+        (!kb?.fastNext && event.key === 'PageDown' && event.shiftKey)
+      ) {
+        event.preventDefault();
+        this.navigate('next', 'fast');
+        clampFocusAfterPage();
+        return;
+      }
+      if (
+        (kb?.prevPage && mypMatchesKeyBinding(event, kb.prevPage)) ||
+        (!kb?.prevPage && event.key === 'PageUp' && !event.shiftKey)
+      ) {
+        event.preventDefault();
+        this.navigate('prev', 'step');
+        clampFocusAfterPage();
+        return;
+      }
+      if (
+        (kb?.nextPage && mypMatchesKeyBinding(event, kb.nextPage)) ||
+        (!kb?.nextPage && event.key === 'PageDown' && !event.shiftKey)
+      ) {
+        event.preventDefault();
+        this.navigate('next', 'step');
+        clampFocusAfterPage();
+        return;
+      }
+      if (kb?.zoomOut && mypMatchesKeyBinding(event, kb.zoomOut)) {
+        event.preventDefault();
+        void this.drillUp();
+        return;
+      }
+      if (kb?.zoomIn && mypMatchesKeyBinding(event, kb.zoomIn)) {
+        event.preventDefault();
+        const focused = cells[this._focusedIndex];
+        if (focused && !focused.disabled) {
+          void this.drillDown(focused.value.year);
+        }
+        return;
+      }
+    }
+
     switch (event.key) {
       case 'ArrowRight':
-        move(1);
+        move(isRtl ? -1 : 1);
         break;
       case 'ArrowLeft':
-        move(-1);
+        move(isRtl ? 1 : -1);
         break;
       case 'ArrowDown':
         if (event.ctrlKey) {
@@ -4964,98 +5728,586 @@ export class WarMonthYearPicker extends WarKitElement {
     `;
   }
 
+  private _renderNavIcon(
+    custom: WarMonthYearPickerIconRenderFn | string | null,
+    fallback: string,
+  ): WarMonthYearPickerTemplateResult {
+    const content = typeof custom === 'function' ? custom() : (custom ?? fallback);
+    return html`<span class="myp-nav-icon" aria-hidden="true">${content}</span>`;
+  }
+
   private _renderHeader(): WarMonthYearPickerTemplateResult | typeof nothing {
     if (this._internalMode === 'month' && this._internalView === 'month') {
       return nothing;
     }
 
+    const panelCount = Math.max(1, Math.min(4, Math.floor(this.panels || 1)));
+    const isRtl = this._resolvedDir() === 'rtl';
     const onPrev = (): void => {
-      this.navigate(-1);
+      this.navigate('prev', 'step');
     };
     const onNext = (): void => {
-      this.navigate(1);
+      this.navigate('next', 'step');
     };
+    const onFastPrev = (): void => {
+      this.navigate('prev', 'fast');
+    };
+    const onFastNext = (): void => {
+      this.navigate('next', 'fast');
+    };
+
+    const stepYears = mypResolveNavStep(
+      this._internalView,
+      this.navigationStep,
+      this.yearsPerPage,
+    );
+    const fastYears = mypResolveFastNavStep(
+      this._internalView,
+      this.fastNavStep,
+    );
+
+    const prevTargetYear =
+      this._internalView === 'month'
+        ? this._findNextEnabledYear(this.viewYear, -1, stepYears)
+        : null;
+    const nextTargetYear =
+      this._internalView === 'month'
+        ? this._findNextEnabledYear(this.viewYear, 1, stepYears)
+        : null;
 
     const prevDisabled =
       this._internalView === 'month'
-        ? !this._canNavigateToYear(this.viewYear - 1)
+        ? prevTargetYear === null || prevTargetYear === this.viewYear
         : this._internalView === 'year'
           ? !this._canNavigateToYearRange(
-              this._pageStartYear - Math.max(1, this.yearsPerPage),
+              this._pageStartYear - stepYears,
               this._pageStartYear - 1,
             )
           : this._internalView === 'decade'
             ? !this._canNavigateToYearRange(
-                this._decadeStartYear - 100,
+                this._decadeStartYear - stepYears,
                 this._decadeStartYear - 1,
               )
             : false;
+
+    const outermostEndYear = this.viewYear + panelCount - 1;
     const nextDisabled =
       this._internalView === 'month'
-        ? !this._canNavigateToYear(this.viewYear + 1)
+        ? nextTargetYear === null ||
+          nextTargetYear === this.viewYear ||
+          !this._canNavigateToYear(outermostEndYear + 1)
         : this._internalView === 'year'
           ? !this._canNavigateToYearRange(
-              this._pageStartYear + Math.max(1, this.yearsPerPage),
-              this._pageStartYear + Math.max(1, this.yearsPerPage) * 2 - 1,
+              this._pageStartYear + stepYears,
+              this._pageStartYear + stepYears * 2 - 1,
             )
           : this._internalView === 'decade'
             ? !this._canNavigateToYearRange(
-                this._decadeStartYear + 100,
-                this._decadeStartYear + 199,
+                this._decadeStartYear + stepYears,
+                this._decadeStartYear + stepYears * 2 - 1,
               )
             : false;
 
+    const fastPrevDisabled = prevDisabled;
+    const fastNextDisabled = nextDisabled;
+
     const atTopmost = broaderView(this._internalView, this.topmostView) === null;
-    const canDrill = this.allowDrillUp && !atTopmost;
-    const title = this._headerTitle();
+    const canDrill = this.allowDrillUp && this.headerZoom && !atTopmost;
+    const title =
+      panelCount > 1 && this._internalView === 'month'
+        ? formatLocaleYearRange(
+            this.viewYear,
+            this.viewYear + panelCount - 1,
+            this.locale,
+            this.numberingSystem,
+          )
+        : this._headerTitle();
+
+    if (this.headerTemplate) {
+      try {
+        const ctx: WarMonthYearPickerHeaderTemplateContext = {
+          view: this._internalView,
+          visibleRange: this.getVisibleRange(),
+          title,
+          canPrev: !prevDisabled,
+          canNext: !nextDisabled,
+          canFastPrev: !fastPrevDisabled,
+          canFastNext: !fastNextDisabled,
+          prev: onPrev,
+          next: onNext,
+          fastPrev: onFastPrev,
+          fastNext: onFastNext,
+          zoomOut: () => this._handleDrillUp(),
+          today: () => {
+            this.goToToday();
+          },
+        };
+        return html`<div class="myp-header" part="header">${this.headerTemplate(ctx)}</div>`;
+      } catch (err) {
+        console.warn(
+          '[war-month-year-picker] headerTemplate threw an error; falling back to default header.',
+          err,
+        );
+      }
+    }
+
+    const prevAria = mypFormatNavMessage(
+      this.messages?.prevLabel,
+      prevTargetYear !== null && this.skipDisabledPages
+        ? `Previous available year, ${prevTargetYear}`
+        : this.prevLabel,
+      {
+        year: prevTargetYear ?? this.viewYear - stepYears,
+        range: `${this._pageStartYear - stepYears}–${this._pageStartYear - 1}`,
+      },
+    );
+    const nextAria = mypFormatNavMessage(
+      this.messages?.nextLabel,
+      nextTargetYear !== null && this.skipDisabledPages
+        ? `Next available year, ${nextTargetYear}`
+        : this.nextLabel,
+      {
+        year: nextTargetYear ?? this.viewYear + stepYears,
+        range: `${this._pageStartYear + stepYears}–${this._pageStartYear + stepYears * 2 - 1}`,
+      },
+    );
+    const fastPrevAria = mypFormatNavMessage(
+      this.messages?.fastPrevLabel,
+      this.fastPrevLabel === 'Previous fast'
+        ? `Back ${fastYears} years`
+        : this.fastPrevLabel,
+      { year: this.viewYear - fastYears, range: String(fastYears) },
+    );
+    const fastNextAria = mypFormatNavMessage(
+      this.messages?.fastNextLabel,
+      this.fastNextLabel === 'Next fast'
+        ? `Forward ${fastYears} years`
+        : this.fastNextLabel,
+      { year: this.viewYear + fastYears, range: String(fastYears) },
+    );
+
+    const renderCenter = (): WarMonthYearPickerTemplateResult => {
+      if (this.headerMode === 'selects' && this._internalView === 'month') {
+        if (this.headerZoom && !this._warnedHeaderModeZoom) {
+          this._warnedHeaderModeZoom = true;
+          console.warn(
+            '[war-month-year-picker] headerZoom is ignored when headerMode is "selects".',
+          );
+        }
+        const { minPoint, maxPoint } = this._rangeBoundsPoints();
+        const { years, empty } = mypResolveYearSelectOptions(
+          this.yearSelectRange,
+          this.yearSelectOrder,
+          this._todayDate().getFullYear(),
+          minPoint ? minPoint.year : null,
+          maxPoint ? maxPoint.year : null,
+        );
+        return html`
+          <div class="myp-header-selects">
+            <select
+              class="myp-year-select"
+              aria-label=${this.messages?.yearSelectLabel ?? 'Year'}
+              ?disabled=${empty}
+              @change=${(e: Event) => {
+                const yr = Number((e.target as HTMLSelectElement).value);
+                if (!Number.isInteger(yr)) return;
+                const fromYear = this.viewYear;
+                const navDetail = {
+                  from: { year: fromYear, month: 1 },
+                  to: { year: yr, month: 1 },
+                  direction: (yr >= fromYear ? 'next' : 'prev') as WarMonthYearPickerNavDirection,
+                  kind: 'select' as const,
+                  view: this._internalView,
+                  viewYear: yr,
+                  viewDate: mypFormatYearMonth(yr, 1),
+                };
+                if (!this._emit('war-navigate', navDetail, true)) return;
+                if (this.viewDate === undefined || this.viewDate === null) {
+                  this.viewYear = yr;
+                  this._pageStartYear = this._computePageStart(yr, this.yearsPerPage);
+                }
+                this._scheduleNavAnnouncement(`Showing ${yr}`);
+                void this.updateComplete.then(() => {
+                  if (!this._destroyed) this._emit('war-navigated', navDetail);
+                });
+              }}
+            >
+              ${empty
+                ? html`<option disabled selected>No years available</option>`
+                : years.map(
+                    (y) =>
+                      html`<option value=${String(y)} ?selected=${y === this.viewYear}>
+                        ${mypFormatLocaleNumber(y, this.locale, this.numberingSystem)}
+                      </option>`,
+                  )}
+            </select>
+          </div>
+        `;
+      }
+
+      if (canDrill) {
+        return html`
+          <button
+            type="button"
+            class="myp-header-btn"
+            data-action="drill-up"
+            aria-label=${`Switch to broader view from ${title}`}
+            @click=${() => this._handleDrillUp()}
+          >
+            ${title}
+          </button>
+        `;
+      }
+      return html`
+        <span
+          class="myp-header-title"
+          aria-disabled=${atTopmost ? 'true' : nothing}
+        >
+          ${title}
+        </span>
+      `;
+    };
 
     return html`
-      <div class="myp-header" part="header">
+      <div class="myp-header" part="header" data-rtl=${isRtl ? 'true' : 'false'}>
+        <div class="myp-nav-group">
+          ${this.showFastNav && this.showNavButtons
+            ? html`
+                <button
+                  type="button"
+                  class="myp-nav-btn"
+                  data-nav="fast-prev"
+                  aria-label=${fastPrevAria}
+                  aria-disabled=${fastPrevDisabled ? 'true' : nothing}
+                  ?disabled=${fastPrevDisabled}
+                  @click=${onFastPrev}
+                >
+                  ${this._renderNavIcon(this.fastPrevIcon, isRtl ? '»' : '«')}
+                </button>
+              `
+            : nothing}
+          ${this.showNavButtons
+            ? html`
+                <button
+                  type="button"
+                  class="myp-nav-btn"
+                  data-nav="prev"
+                  aria-label=${prevAria}
+                  aria-disabled=${prevDisabled ? 'true' : nothing}
+                  ?disabled=${prevDisabled}
+                  @click=${onPrev}
+                >
+                  ${this._renderNavIcon(this.prevIcon, isRtl ? '›' : '‹')}
+                </button>
+              `
+            : nothing}
+        </div>
+        ${renderCenter()}
+        <div class="myp-nav-group">
+          ${this.showNavButtons
+            ? html`
+                <button
+                  type="button"
+                  class="myp-nav-btn"
+                  data-nav="next"
+                  aria-label=${nextAria}
+                  aria-disabled=${nextDisabled ? 'true' : nothing}
+                  ?disabled=${nextDisabled}
+                  @click=${onNext}
+                >
+                  ${this._renderNavIcon(this.nextIcon, isRtl ? '‹' : '›')}
+                </button>
+              `
+            : nothing}
+          ${this.showFastNav && this.showNavButtons
+            ? html`
+                <button
+                  type="button"
+                  class="myp-nav-btn"
+                  data-nav="fast-next"
+                  aria-label=${fastNextAria}
+                  aria-disabled=${fastNextDisabled ? 'true' : nothing}
+                  ?disabled=${fastNextDisabled}
+                  @click=${onFastNext}
+                >
+                  ${this._renderNavIcon(this.fastNextIcon, isRtl ? '«' : '»')}
+                </button>
+              `
+            : nothing}
+        </div>
+      </div>
+    `;
+  }
+
+  private _renderTodayFooter(): WarMonthYearPickerTemplateResult | typeof nothing {
+    if (!this.showTodayButton) return nothing;
+    const today = this._todayDate();
+    const yr = today.getFullYear();
+    const mo = today.getMonth() + 1;
+    const candidate =
+      this.deepestView === 'year' || this._internalMode === 'year'
+        ? createYearValue(yr, this.rangeEndInclusive)
+        : createMonthYearValue(yr, mo, this.rangeEndInclusive);
+    const todayDisabled = !candidate || this._isDisabledPeriod(candidate);
+    const monthLabel = formatLocaleMonth(yr, mo, this.locale, 'long');
+    const btnText =
+      this.todayButtonMode === 'select' && this.todayLabel === 'This month'
+        ? 'Select this month'
+        : this.todayLabel;
+    const ariaText =
+      this.todayButtonMode === 'select'
+        ? `Select this month, ${monthLabel} ${yr}`
+        : `Go to this month, ${monthLabel} ${yr}`;
+
+    return html`
+      <div class="myp-footer" part="footer">
         <button
           type="button"
-          class="myp-nav-btn"
-          data-nav="prev"
-          aria-label=${this.prevLabel}
-          ?disabled=${prevDisabled}
-          @click=${onPrev}
+          class="myp-today-btn"
+          data-action="today"
+          aria-label=${ariaText}
+          aria-disabled=${todayDisabled ? 'true' : nothing}
+          ?disabled=${todayDisabled}
+          title=${todayDisabled ? 'Current date is outside allowed range' : nothing}
+          @click=${() => {
+            this.goToToday();
+          }}
         >
-          &lsaquo;
-        </button>
-        ${canDrill
-          ? html`
-              <button
-                type="button"
-                class="myp-header-btn"
-                data-action="drill-up"
-                aria-label=${`Switch to broader view from ${title}`}
-                @click=${() => this._handleDrillUp()}
-              >
-                ${title}
-              </button>
-            `
-          : html`
-              <span
-                class="myp-header-title"
-                aria-disabled=${atTopmost ? 'true' : nothing}
-              >
-                ${title}
-              </span>
-            `}
-        <button
-          type="button"
-          class="myp-nav-btn"
-          data-nav="next"
-          aria-label=${this.nextLabel}
-          ?disabled=${nextDisabled}
-          @click=${onNext}
-        >
-          &rsaquo;
+          ${btnText}
         </button>
       </div>
     `;
   }
 
+  private _renderYearList(): WarMonthYearPickerTemplateResult {
+    const { minPoint, maxPoint } = this._rangeBoundsPoints();
+    const minY = minPoint ? minPoint.year : Math.max(1, this.viewYear - 50);
+    const maxY = maxPoint ? maxPoint.year : Math.min(9999, this.viewYear + 50);
+    const totalYears = Math.max(1, maxY - minY + 1);
+    const buf = Math.max(1, this.infiniteBuffer);
+
+    let startY: number;
+    let endY: number;
+    if (this.virtualize) {
+      startY = Math.max(minY, this.viewYear - buf);
+      endY = Math.min(maxY, this.viewYear + buf);
+    } else {
+      startY = Math.max(minY, Math.min(this._infiniteStartYear, this.viewYear - buf));
+      endY = Math.min(maxY, Math.max(this._infiniteEndYear, this.viewYear + buf));
+    }
+
+    const years: number[] = [];
+    for (let y = startY; y <= endY; y++) years.push(y);
+
+    const cols = this._gridColumns();
+    const selectedVal = this._activeValue();
+    const todayDate = this._todayDate();
+    const todayY = todayDate.getFullYear();
+    const todayM = todayDate.getMonth() + 1;
+
+    return html`
+      <div
+        class="myp-year-list"
+        role="grid"
+        aria-rowcount=${String(totalYears)}
+        data-mode=${this.yearListMode}
+        data-orientation=${this.pageOrientation}
+        data-virtualized=${this.virtualize ? 'true' : 'false'}
+        @scroll=${(e: Event) => {
+          const el = e.currentTarget as HTMLElement;
+          if (this.yearListMode === 'infinite') {
+            if (el.scrollTop < 40 && startY > minY) {
+              const nextStart = Math.max(minY, startY - buf);
+              this._infiniteStartYear = nextStart;
+              this._emit('war-load-range', {
+                startYear: nextStart,
+                endYear: endY,
+                direction: 'prev',
+              });
+              this.requestUpdate();
+            } else if (
+              el.scrollHeight - el.scrollTop - el.clientHeight < 40 &&
+              endY < maxY
+            ) {
+              const nextEnd = Math.min(maxY, endY + buf);
+              this._infiniteEndYear = nextEnd;
+              this._emit('war-load-range', {
+                startYear: startY,
+                endYear: nextEnd,
+                direction: 'next',
+              });
+              this.requestUpdate();
+            }
+          } else if (this.yearListMode === 'paged') {
+            const pageSize =
+              this.pageOrientation === 'vertical'
+                ? Math.max(1, el.clientHeight)
+                : Math.max(1, el.clientWidth);
+            const offset =
+              this.pageOrientation === 'vertical' ? el.scrollTop : el.scrollLeft;
+            const pageIdx = Math.round(offset / pageSize);
+            const settledYear = years[Math.max(0, Math.min(years.length - 1, pageIdx))];
+            if (settledYear !== undefined && settledYear !== this.viewYear) {
+              const fromYear = this.viewYear;
+              const navDetail = {
+                from: { year: fromYear, month: 1 },
+                to: { year: settledYear, month: 1 },
+                direction: (settledYear > fromYear ? 'next' : 'prev') as WarMonthYearPickerNavDirection,
+                kind: 'scroll' as const,
+                view: this._internalView,
+                viewYear: settledYear,
+                viewDate: mypFormatYearMonth(settledYear, 1),
+              };
+              if (this._emit('war-navigate', navDetail, true)) {
+                this.viewYear = settledYear;
+                this._scheduleNavAnnouncement(`Showing ${settledYear}`);
+                void this.updateComplete.then(() => {
+                  if (!this._destroyed) this._emit('war-navigated', navDetail);
+                });
+              }
+            }
+          }
+        }}
+      >
+        ${minPoint && startY <= minPoint.year
+          ? html`<div class="myp-end-marker" data-end-marker="start">Start of range (${minPoint.year})</div>`
+          : nothing}
+        ${years.map((yr) => {
+          const rowIndex = yr - minY + 1;
+          return html`
+            <div
+              class="myp-year-block"
+              role="row"
+              aria-rowindex=${String(rowIndex)}
+              data-year-block=${String(yr)}
+            >
+              <div class="myp-year-sticky">
+                ${mypFormatLocaleNumber(yr, this.locale, this.numberingSystem)}
+              </div>
+              <div class="myp-grid" data-cols=${String(cols)}>
+                ${SHORT_MONTH_NAMES.map((_n, idx) => {
+                  const m = idx + 1;
+                  const val = createMonthYearValue(yr, m, this.rangeEndInclusive)!;
+                  const disabled = this._isDisabledPeriod(val);
+                  const selected =
+                    selectedVal?.year === yr && selectedVal?.month === m;
+                  const isToday = this.showToday && todayY === yr && todayM === m;
+                  return html`
+                    <button
+                      type="button"
+                      class="myp-cell"
+                      part="cell"
+                      role="gridcell"
+                      data-key=${val.key}
+                      data-today=${isToday ? 'true' : nothing}
+                      aria-current=${isToday ? 'date' : nothing}
+                      aria-selected=${selected ? 'true' : 'false'}
+                      aria-disabled=${disabled ? 'true' : 'false'}
+                      @click=${() => {
+                        if (!disabled) this._commitSelection(val, true);
+                      }}
+                    >
+                      <span class="myp-cell-label">
+                        ${formatLocaleMonth(yr, m, this.locale, 'short')}
+                      </span>
+                    </button>
+                  `;
+                })}
+              </div>
+            </div>
+          `;
+        })}
+        ${maxPoint && endY >= maxPoint.year
+          ? html`<div class="myp-end-marker" data-end-marker="end">End of range (${maxPoint.year})</div>`
+          : nothing}
+      </div>
+      ${this._renderTodayFooter()}
+      <div class="sr-only" role="status" aria-live="polite" aria-atomic="true">
+        ${this._liveAnnouncement}
+      </div>
+    `;
+  }
+
+  private _renderMultiPanels(panelCount: number): WarMonthYearPickerTemplateResult {
+    const cols = this._gridColumns();
+    const selectedVal = this._activeValue();
+    const todayDate = this._todayDate();
+    const todayY = todayDate.getFullYear();
+    const todayM = todayDate.getMonth() + 1;
+    const panelYears = Array.from({ length: panelCount }, (_v, i) => this.viewYear + i);
+
+    return html`
+      <div class="myp-multi-panels" data-panels=${String(panelCount)}>
+        ${panelYears.map(
+          (yr, pIdx) => html`
+            <div class="myp-panel" data-panel=${String(pIdx)} data-year=${String(yr)}>
+              <div class="myp-header-title">
+                ${mypFormatLocaleNumber(yr, this.locale, this.numberingSystem)}
+              </div>
+              <div
+                class="myp-grid"
+                part="grid"
+                role="grid"
+                aria-label=${String(yr)}
+                data-cols=${String(cols)}
+                data-view="month"
+                @keydown=${(e: KeyboardEvent) => this._handleGridKeyDown(e)}
+                @wheel=${(e: WheelEvent) => this._handleGridWheel(e)}
+                @touchstart=${(e: TouchEvent) => this._handleGridTouchStart(e)}
+                @touchend=${(e: TouchEvent) => this._handleGridTouchEnd(e)}
+              >
+                ${SHORT_MONTH_NAMES.map((_n, idx) => {
+                  const m = idx + 1;
+                  const val = createMonthYearValue(yr, m, this.rangeEndInclusive)!;
+                  const disabled = this._isDisabledPeriod(val);
+                  const selected =
+                    selectedVal?.year === yr && selectedVal?.month === m;
+                  const isToday = this.showToday && todayY === yr && todayM === m;
+                  return html`
+                    <button
+                      type="button"
+                      class="myp-cell"
+                      part="cell"
+                      role="gridcell"
+                      data-key=${val.key}
+                      data-today=${isToday ? 'true' : nothing}
+                      aria-current=${isToday ? 'date' : nothing}
+                      aria-selected=${selected ? 'true' : 'false'}
+                      aria-disabled=${disabled ? 'true' : 'false'}
+                      @click=${() => {
+                        if (!disabled) this._commitSelection(val, true);
+                      }}
+                    >
+                      <span class="myp-cell-label">
+                        ${formatLocaleMonth(yr, m, this.locale, 'short')}
+                      </span>
+                    </button>
+                  `;
+                })}
+              </div>
+            </div>
+          `,
+        )}
+      </div>
+      ${this._renderTodayFooter()}
+      <div class="sr-only" role="status" aria-live="polite" aria-atomic="true">
+        ${this._liveAnnouncement}
+      </div>
+    `;
+  }
+
   private _renderGrid(): WarMonthYearPickerTemplateResult {
+    if (
+      (this.yearListMode === 'infinite' || this.yearListMode === 'paged') &&
+      this._internalView === 'month'
+    ) {
+      return this._renderYearList();
+    }
+    const panelCount = Math.max(1, Math.min(4, Math.floor(this.panels || 1)));
+    if (panelCount > 1 && this._internalView === 'month') {
+      return this._renderMultiPanels(panelCount);
+    }
+
     const cells = this._buildCells();
     const cols = this._gridColumns();
     return html`
@@ -5069,6 +6321,9 @@ export class WarMonthYearPicker extends WarKitElement {
         data-transition=${this.transition}
         data-slide-dir=${this._lastSlideDir || nothing}
         @keydown=${(e: KeyboardEvent) => this._handleGridKeyDown(e)}
+        @wheel=${(e: WheelEvent) => this._handleGridWheel(e)}
+        @touchstart=${(e: TouchEvent) => this._handleGridTouchStart(e)}
+        @touchend=${(e: TouchEvent) => this._handleGridTouchEnd(e)}
       >
         ${cells.map((cell, index) => {
           const ctx: WarMonthYearPickerViewCellContext = {
@@ -5118,7 +6373,8 @@ export class WarMonthYearPicker extends WarKitElement {
           `;
         })}
       </div>
-      <div class="sr-only" role="status" aria-live="polite">
+      ${this._renderTodayFooter()}
+      <div class="sr-only" role="status" aria-live="polite" aria-atomic="true">
         ${this._liveAnnouncement}
       </div>
     `;
@@ -5136,12 +6392,12 @@ export class WarMonthYearPicker extends WarKitElement {
         )
       : '';
 
-    const isRtl = mypIsRtlLocale(this.locale, this.dir);
+    const resolvedDir = this._resolvedDir();
     return html`
       <div
         class="kit myp-root"
         lang=${this.locale || nothing}
-        dir=${isRtl ? 'rtl' : this.dir || 'ltr'}
+        dir=${resolvedDir}
       >
         ${this.inline
           ? nothing
