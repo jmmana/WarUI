@@ -17,6 +17,9 @@ async function mount(extra: Partial<WarAccordion> = {}): Promise<WarAccordion> {
   await Promise.all(el.getItems().map((item) => item.updateComplete));
   return el;
 }
+const click = (el: WarAccordion, index: number) =>
+  el.getItems()[index]!.shadowRoot!.querySelector<HTMLButtonElement>('button[part=trigger]')!.click();
+
 afterEach(() => {
   document.body.replaceChildren();
 });
@@ -388,4 +391,29 @@ it('ACCO-A13-F06 hover cards are built from the JSDoc of the shipped declaration
   expect(docs.expandMode).toMatchObject({ type: 'WarAccordionExpandMode', deprecated: false, optional: false });
   expect(docs.level).toMatchObject({ deprecated: true, optional: true, doc: 'Heading level.' });
   expect(d.hoverText(docs.level!)).toBe('(property) level?: number\nHeading level.\n@deprecated');
+});
+
+it('ACCO-A13-F07 event log records typed events in firing order, filters, pauses and clears', async () => {
+  const d = await import('./accordion-docs-tools.js');
+  const el = await mount({ testMode: true });
+  const log = d.createAccordionEventLog(el);
+  click(el, 0);
+  await el.updateComplete;
+  await new Promise((r) => setTimeout(r, 30));
+  const names = log.entries().map((e) => e.name);
+  expect(names).toEqual(expect.arrayContaining(['value-change', 'item-expand']));
+  expect(log.entries().map((e) => e.order)).toEqual(log.entries().map((_, i) => i + 1));
+  expect(log.entries('value-change')[0]!.detail).toMatchObject({ previousValue: null, source: 'user' });
+  const before = log.entries().length;
+  log.paused = true;
+  click(el, 1);
+  await new Promise((r) => setTimeout(r, 30));
+  expect(log.entries()).toHaveLength(before);
+  log.paused = false;
+  log.clear();
+  expect(log.entries()).toEqual([]);
+  log.dispose();
+  click(el, 2);
+  await new Promise((r) => setTimeout(r, 30));
+  expect(log.entries()).toEqual([]);
 });

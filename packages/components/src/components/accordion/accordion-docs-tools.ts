@@ -231,3 +231,30 @@ export function parseDeclarationDocs(dts: string): Record<string, WarAccordionHo
 
 export const hoverText = (h: WarAccordionHover): string =>
   `(property) ${h.name}${h.optional ? '?' : ''}: ${h.type}\n${h.doc}${h.deprecated ? '\n@deprecated' : ''}`;
+
+export interface WarAccordionLogEntry { order: number; name: string; detail: unknown }
+export interface WarAccordionEventLog {
+  entries(filter?: string): WarAccordionLogEntry[];
+  clear(): void;
+  paused: boolean;
+  dispose(): void;
+}
+export const WAR_ACCORDION_LOGGED_EVENTS = ['value-change', 'item-expand', 'item-collapse', 'item-toggle', 'expand-end', 'collapse-end'] as const;
+
+/** Records typed events in firing order; pausing drops events, clearing resets the order. */
+export function createAccordionEventLog(accordion: WarAccordion): WarAccordionEventLog {
+  const list: WarAccordionLogEntry[] = [];
+  let order = 0;
+  const log: WarAccordionEventLog = {
+    paused: false,
+    entries: (filter) => (filter ? list.filter((e) => e.name === filter) : [...list]),
+    clear: () => { list.length = 0; order = 0; },
+    dispose: () => offs.forEach((off) => off()),
+  };
+  const offs = WAR_ACCORDION_LOGGED_EVENTS.map((name) =>
+    accordion.on(name, (event: CustomEvent) => {
+      if (!log.paused) list.push({ order: (order += 1), name, detail: event.detail });
+    }),
+  );
+  return log;
+}
