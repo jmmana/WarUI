@@ -141,4 +141,14 @@ export const pivotSpecsA11: Record<string, PivotSpec> = {
       state: (el: any) => String(el.hasAttribute('data-focus-always')) + ' ' + JSON.stringify(el.getFocusedCell() ?? null),
     },
   ],
+  'PIVO-A11-F08': [
+    'Configurable Cell Accessible Names',
+    'cellAriaVerbosity changes the computed name of every value cell: minimal is the formatted value, standard spells the full value, detailed adds measure and aggregation. emptyCellText and errorCellText name empty and error cells, and cellAriaLabel overrides the name verbatim.',
+    {
+      props: { rows: ['region'], columns: ['category'], values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }], a11y: { ariaLabel: 'Sales pivot', cellAriaVerbosity: 'standard' } },
+      actions: { 'Minimal': (el: any) => { el.a11y = { ...el.a11y, cellAriaVerbosity: 'minimal' }; }, 'Standard': (el: any) => { el.a11y = { ...el.a11y, cellAriaVerbosity: 'standard' }; }, 'Detailed': (el: any) => { el.a11y = { ...el.a11y, cellAriaVerbosity: 'detailed' }; }, 'Custom label': (el: any) => { el.a11y = { ...el.a11y, cellAriaLabel: (c: any) => 'Custom ' + c.formatted }; } },
+      
+      state: (el: any) => el.shadowRoot.querySelector('tbody td[role=gridcell]')?.getAttribute('aria-label') ?? '',
+    },
+  ],
 };
