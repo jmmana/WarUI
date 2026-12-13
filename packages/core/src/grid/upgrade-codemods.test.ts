@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { planGridUpgrade } from './upgrade-codemods.js';
+import {
+  planGridUpgrade,
+  type WarGridUpgradeStep,
+} from './upgrade-codemods.js';
 
 describe('upgrade codemods', () => {
   it('chains renames and flags removals', () => {
-    const steps = [
+    const steps: WarGridUpgradeStep[] = [
       { from: 1, to: 2, renames: { a: 'b' }, removed: ['x'] },
       { from: 2, to: 3, renames: { b: 'c' }, removed: [] },
     ];
