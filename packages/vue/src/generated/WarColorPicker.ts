@@ -122,6 +122,7 @@ type NativeElement = HTMLElement & {
   revert?: () => void;
   tolerantParsing?: boolean | undefined;
   acceptFormats?: string[] | undefined;
+  strictParsing?: boolean | undefined;
   parseColor?: (
     text: string,
   ) => { color: WarColorPickerColor; format: string } | undefined;
@@ -575,6 +576,9 @@ type NativeElement = HTMLElement & {
   showNoColor?: boolean | undefined;
   noColorValue?: string | undefined;
   noColorLabel?: string | undefined;
+  labelPosition?: 'start' | 'end' | 'left' | 'right' | 'top' | undefined;
+  swatchAlign?: 'start' | 'end' | 'left' | 'right' | 'center' | undefined;
+  toolbarSide?: 'start' | 'end' | 'left' | 'right' | undefined;
   noColorPosition?: 'start' | 'end' | undefined;
   allowCustomValue?: boolean | undefined;
   focusSwatch?: (index: number) => void;
@@ -816,6 +820,7 @@ export const WarColorPicker = defineComponent({
     revert: { type: null as unknown as PropType<() => void> },
     tolerantParsing: { type: null as unknown as PropType<boolean | undefined> },
     acceptFormats: { type: null as unknown as PropType<string[] | undefined> },
+    strictParsing: { type: null as unknown as PropType<boolean | undefined> },
     parseColor: {
       type: null as unknown as PropType<
         (
@@ -1791,6 +1796,21 @@ export const WarColorPicker = defineComponent({
     showNoColor: { type: null as unknown as PropType<boolean | undefined> },
     noColorValue: { type: null as unknown as PropType<string | undefined> },
     noColorLabel: { type: null as unknown as PropType<string | undefined> },
+    labelPosition: {
+      type: null as unknown as PropType<
+        'start' | 'end' | 'left' | 'right' | 'top' | undefined
+      >,
+    },
+    swatchAlign: {
+      type: null as unknown as PropType<
+        'start' | 'end' | 'left' | 'right' | 'center' | undefined
+      >,
+    },
+    toolbarSide: {
+      type: null as unknown as PropType<
+        'start' | 'end' | 'left' | 'right' | undefined
+      >,
+    },
     noColorPosition: {
       type: null as unknown as PropType<'start' | 'end' | undefined>,
     },
@@ -2046,6 +2066,8 @@ export const WarColorPicker = defineComponent({
           node.tolerantParsing = props.tolerantParsing;
         if (props.acceptFormats !== undefined)
           node.acceptFormats = props.acceptFormats;
+        if (props.strictParsing !== undefined)
+          node.strictParsing = props.strictParsing;
         if (props.parseColor !== undefined) node.parseColor = props.parseColor;
         if (props.smartChannelPaste !== undefined)
           node.smartChannelPaste = props.smartChannelPaste;
@@ -2570,6 +2592,12 @@ export const WarColorPicker = defineComponent({
           node.noColorValue = props.noColorValue;
         if (props.noColorLabel !== undefined)
           node.noColorLabel = props.noColorLabel;
+        if (props.labelPosition !== undefined)
+          node.labelPosition = props.labelPosition;
+        if (props.swatchAlign !== undefined)
+          node.swatchAlign = props.swatchAlign;
+        if (props.toolbarSide !== undefined)
+          node.toolbarSide = props.toolbarSide;
         if (props.noColorPosition !== undefined)
           node.noColorPosition = props.noColorPosition;
         if (props.allowCustomValue !== undefined)

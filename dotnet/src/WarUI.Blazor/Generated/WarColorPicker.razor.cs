@@ -86,6 +86,7 @@ public partial class WarColorPicker : IAsyncDisposable
     [Parameter] public JsonElement? Revert { get; set; }
     [Parameter] public JsonElement? TolerantParsing { get; set; }
     [Parameter] public JsonElement? AcceptFormats { get; set; }
+    [Parameter] public JsonElement? StrictParsing { get; set; }
     [Parameter] public JsonElement? ParseColor { get; set; }
     [Parameter] public JsonElement? SmartChannelPaste { get; set; }
     [Parameter] public string? UpdateMode { get; set; }
@@ -393,6 +394,9 @@ public partial class WarColorPicker : IAsyncDisposable
     [Parameter] public JsonElement? ShowNoColor { get; set; }
     [Parameter] public string? NoColorValue { get; set; }
     [Parameter] public string? NoColorLabel { get; set; }
+    [Parameter] public string? LabelPosition { get; set; }
+    [Parameter] public string? SwatchAlign { get; set; }
+    [Parameter] public string? ToolbarSide { get; set; }
     [Parameter] public string? NoColorPosition { get; set; }
     [Parameter] public JsonElement? AllowCustomValue { get; set; }
     [Parameter] public JsonElement? FocusSwatch { get; set; }
@@ -589,6 +593,7 @@ public partial class WarColorPicker : IAsyncDisposable
             ["revert"] = Revert,
             ["tolerantParsing"] = TolerantParsing,
             ["acceptFormats"] = AcceptFormats,
+            ["strictParsing"] = StrictParsing,
             ["parseColor"] = ParseColor,
             ["smartChannelPaste"] = SmartChannelPaste,
             ["updateMode"] = UpdateMode,
@@ -896,6 +901,9 @@ public partial class WarColorPicker : IAsyncDisposable
             ["showNoColor"] = ShowNoColor,
             ["noColorValue"] = NoColorValue,
             ["noColorLabel"] = NoColorLabel,
+            ["labelPosition"] = LabelPosition,
+            ["swatchAlign"] = SwatchAlign,
+            ["toolbarSide"] = ToolbarSide,
             ["noColorPosition"] = NoColorPosition,
             ["allowCustomValue"] = AllowCustomValue,
             ["focusSwatch"] = FocusSwatch,

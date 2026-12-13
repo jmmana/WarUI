@@ -126,6 +126,7 @@ type NativeElement = HTMLElement & {
   revert?: () => void;
   tolerantParsing?: boolean | undefined;
   acceptFormats?: string[] | undefined;
+  strictParsing?: boolean | undefined;
   parseColor?: (
     text: string,
   ) => { color: WarColorPickerColor; format: string } | undefined;
@@ -579,6 +580,9 @@ type NativeElement = HTMLElement & {
   showNoColor?: boolean | undefined;
   noColorValue?: string | undefined;
   noColorLabel?: string | undefined;
+  labelPosition?: 'start' | 'end' | 'left' | 'right' | 'top' | undefined;
+  swatchAlign?: 'start' | 'end' | 'left' | 'right' | 'center' | undefined;
+  toolbarSide?: 'start' | 'end' | 'left' | 'right' | undefined;
   noColorPosition?: 'start' | 'end' | undefined;
   allowCustomValue?: boolean | undefined;
   focusSwatch?: (index: number) => void;
@@ -755,6 +759,7 @@ export class WarColorPicker implements ControlValueAccessor {
   readonly revert = input<() => void>();
   readonly tolerantParsing = input<boolean | undefined>();
   readonly acceptFormats = input<string[] | undefined>();
+  readonly strictParsing = input<boolean | undefined>();
   readonly parseColor =
     input<
       (
@@ -1322,6 +1327,15 @@ export class WarColorPicker implements ControlValueAccessor {
   readonly showNoColor = input<boolean | undefined>();
   readonly noColorValue = input<string | undefined>();
   readonly noColorLabel = input<string | undefined>();
+  readonly labelPosition = input<
+    'start' | 'end' | 'left' | 'right' | 'top' | undefined
+  >();
+  readonly swatchAlign = input<
+    'start' | 'end' | 'left' | 'right' | 'center' | undefined
+  >();
+  readonly toolbarSide = input<
+    'start' | 'end' | 'left' | 'right' | undefined
+  >();
   readonly noColorPosition = input<'start' | 'end' | undefined>();
   readonly allowCustomValue = input<boolean | undefined>();
   readonly focusSwatch = input<(index: number) => void>();
@@ -1559,6 +1573,8 @@ export class WarColorPicker implements ControlValueAccessor {
         control.tolerantParsing = tolerantParsing;
       const acceptFormats = this.acceptFormats();
       if (acceptFormats !== undefined) control.acceptFormats = acceptFormats;
+      const strictParsing = this.strictParsing();
+      if (strictParsing !== undefined) control.strictParsing = strictParsing;
       const parseColor = this.parseColor();
       if (parseColor !== undefined) control.parseColor = parseColor;
       const smartChannelPaste = this.smartChannelPaste();
@@ -2278,6 +2294,12 @@ export class WarColorPicker implements ControlValueAccessor {
       if (noColorValue !== undefined) control.noColorValue = noColorValue;
       const noColorLabel = this.noColorLabel();
       if (noColorLabel !== undefined) control.noColorLabel = noColorLabel;
+      const labelPosition = this.labelPosition();
+      if (labelPosition !== undefined) control.labelPosition = labelPosition;
+      const swatchAlign = this.swatchAlign();
+      if (swatchAlign !== undefined) control.swatchAlign = swatchAlign;
+      const toolbarSide = this.toolbarSide();
+      if (toolbarSide !== undefined) control.toolbarSide = toolbarSide;
       const noColorPosition = this.noColorPosition();
       if (noColorPosition !== undefined)
         control.noColorPosition = noColorPosition;

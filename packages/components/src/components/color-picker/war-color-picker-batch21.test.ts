@@ -266,7 +266,7 @@ describe('WarColorPicker closing round', () => {
     const el = await mount({ panels: ['area', 'hue'] });
     const css = el.shadowRoot!.querySelector(
       'style[data-a11y-ui]',
-    )!.textContent!;
+    )!.textContent;
     expect(css).toContain('outline-offset');
     expect(css).toContain(
       '.overlay{padding:calc(var(--war-focus-ring-width, 2px) * 2)}',

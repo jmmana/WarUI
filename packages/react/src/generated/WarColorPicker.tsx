@@ -126,6 +126,7 @@ type NativeElement = HTMLElement & {
   revert?: () => void;
   tolerantParsing?: boolean | undefined;
   acceptFormats?: string[] | undefined;
+  strictParsing?: boolean | undefined;
   parseColor?: (
     text: string,
   ) => { color: WarColorPickerColor; format: string } | undefined;
@@ -579,6 +580,9 @@ type NativeElement = HTMLElement & {
   showNoColor?: boolean | undefined;
   noColorValue?: string | undefined;
   noColorLabel?: string | undefined;
+  labelPosition?: 'start' | 'end' | 'left' | 'right' | 'top' | undefined;
+  swatchAlign?: 'start' | 'end' | 'left' | 'right' | 'center' | undefined;
+  toolbarSide?: 'start' | 'end' | 'left' | 'right' | undefined;
   noColorPosition?: 'start' | 'end' | undefined;
   allowCustomValue?: boolean | undefined;
   focusSwatch?: (index: number) => void;
@@ -719,6 +723,7 @@ export interface WarColorPickerProps extends Omit<
   | 'revert'
   | 'tolerantParsing'
   | 'acceptFormats'
+  | 'strictParsing'
   | 'parseColor'
   | 'smartChannelPaste'
   | 'updateMode'
@@ -1026,6 +1031,9 @@ export interface WarColorPickerProps extends Omit<
   | 'showNoColor'
   | 'noColorValue'
   | 'noColorLabel'
+  | 'labelPosition'
+  | 'swatchAlign'
+  | 'toolbarSide'
   | 'noColorPosition'
   | 'allowCustomValue'
   | 'focusSwatch'
@@ -1168,6 +1176,7 @@ export interface WarColorPickerProps extends Omit<
   revert?: () => void;
   tolerantParsing?: boolean | undefined;
   acceptFormats?: string[] | undefined;
+  strictParsing?: boolean | undefined;
   parseColor?: (
     text: string,
   ) => { color: WarColorPickerColor; format: string } | undefined;
@@ -1621,6 +1630,9 @@ export interface WarColorPickerProps extends Omit<
   showNoColor?: boolean | undefined;
   noColorValue?: string | undefined;
   noColorLabel?: string | undefined;
+  labelPosition?: 'start' | 'end' | 'left' | 'right' | 'top' | undefined;
+  swatchAlign?: 'start' | 'end' | 'left' | 'right' | 'center' | undefined;
+  toolbarSide?: 'start' | 'end' | 'left' | 'right' | undefined;
   noColorPosition?: 'start' | 'end' | undefined;
   allowCustomValue?: boolean | undefined;
   focusSwatch?: (index: number) => void;
@@ -1764,6 +1776,7 @@ export const WarColorPicker = forwardRef<HTMLElement, WarColorPickerProps>(
       revert,
       tolerantParsing,
       acceptFormats,
+      strictParsing,
       parseColor,
       smartChannelPaste,
       updateMode,
@@ -2071,6 +2084,9 @@ export const WarColorPicker = forwardRef<HTMLElement, WarColorPickerProps>(
       showNoColor,
       noColorValue,
       noColorLabel,
+      labelPosition,
+      swatchAlign,
+      toolbarSide,
       noColorPosition,
       allowCustomValue,
       focusSwatch,
@@ -2238,6 +2254,7 @@ export const WarColorPicker = forwardRef<HTMLElement, WarColorPickerProps>(
       if (revert !== undefined) node.revert = revert;
       if (tolerantParsing !== undefined) node.tolerantParsing = tolerantParsing;
       if (acceptFormats !== undefined) node.acceptFormats = acceptFormats;
+      if (strictParsing !== undefined) node.strictParsing = strictParsing;
       if (parseColor !== undefined) node.parseColor = parseColor;
       if (smartChannelPaste !== undefined)
         node.smartChannelPaste = smartChannelPaste;
@@ -2627,6 +2644,9 @@ export const WarColorPicker = forwardRef<HTMLElement, WarColorPickerProps>(
       if (showNoColor !== undefined) node.showNoColor = showNoColor;
       if (noColorValue !== undefined) node.noColorValue = noColorValue;
       if (noColorLabel !== undefined) node.noColorLabel = noColorLabel;
+      if (labelPosition !== undefined) node.labelPosition = labelPosition;
+      if (swatchAlign !== undefined) node.swatchAlign = swatchAlign;
+      if (toolbarSide !== undefined) node.toolbarSide = toolbarSide;
       if (noColorPosition !== undefined) node.noColorPosition = noColorPosition;
       if (allowCustomValue !== undefined)
         node.allowCustomValue = allowCustomValue;
