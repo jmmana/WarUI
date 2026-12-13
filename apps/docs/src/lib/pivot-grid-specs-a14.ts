@@ -199,4 +199,22 @@ export const pivotSpecsA14: Record<string, PivotSpec> = {
       state: (el: any) => String((window as any).__b ?? '') + ' public methods',
     },
   ],
+  'PIVO-A14-F12': [
+    'Deterministic data mode for snapshots',
+    'deterministic mode gives stable snapshots and ordered event times.',
+    {
+      props: {
+        rows: ['region'],
+        columns: ['category'],
+        values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }],
+        deterministic: true,
+      },
+      actions: {
+        Snapshot: (el: any) => {
+          (window as any).__b = el.toSnapshot();
+        },
+      },
+      state: (el: any) => String((window as any).__b ?? ''),
+    },
+  ],
 };
