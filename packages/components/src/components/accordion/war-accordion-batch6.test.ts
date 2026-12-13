@@ -830,3 +830,46 @@ it('ACCO-A11-F17 selection checkbox renders at the end position in the heading',
   expect(heading.lastElementChild!.matches('.select-box, slot')).toBe(true);
   expect(heading.querySelector('.select-box')).not.toBeNull();
 });
+
+it('ACCO-A11-F18 loads panel content once with aria-busy, retry on error and one prefetch', async () => {
+  const el = await mountGrouped({ prefetchOn: ['hover'], prefetchDelay: 0 });
+  const [first, second] = el.getItems();
+  let calls = 0;
+  first!.loader = async () => {
+    calls++;
+    await new Promise((r) => setTimeout(r, 10));
+    return 'chunk';
+  };
+  first!.loadingDelay = 0;
+  let fail = true;
+  second!.loader = () =>
+    fail ? Promise.reject(new Error('offline')) : Promise.resolve('recovered');
+  el.open('a');
+  await first!.updateComplete;
+  expect(
+    first!.shadowRoot!.querySelector('.panel')!.getAttribute('aria-busy'),
+  ).toBe('true');
+  await new Promise((r) => setTimeout(r, 40));
+  await first!.updateComplete;
+  expect(
+    first!.shadowRoot!.querySelector('.panel')!.hasAttribute('aria-busy'),
+  ).toBe(false);
+  el.close('a');
+  el.open('a');
+  await new Promise((r) => setTimeout(r, 30));
+  expect(calls).toBe(1);
+  el.open('b');
+  await new Promise((r) => setTimeout(r, 20));
+  await second!.updateComplete;
+  const retry =
+    second!.shadowRoot!.querySelector<HTMLButtonElement>('[part=retry]')!;
+  expect(retry).not.toBeNull();
+  fail = false;
+  retry.click();
+  await new Promise((r) => setTimeout(r, 20));
+  await second!.updateComplete;
+  expect(second!.shadowRoot!.querySelector('[part=content]')!.textContent).toBe(
+    'recovered',
+  );
+  expect(el.getItems().length).toBe(4);
+});

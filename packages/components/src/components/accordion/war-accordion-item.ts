@@ -910,6 +910,7 @@ export class WarAccordionItem extends WarElement {
         role=${this.regionRole ? 'region' : nothing}
         aria-label=${this.regionLabel || nothing}
         id="${this.#id}-panel"
+        aria-busy=${this.loader && this.loadState === 'loading' ? 'true' : nothing}
         aria-labelledby=${this.regionLabel ? nothing : custom?.id || `${this.#id}-trigger`}
         hidden=${this.expanded || this.#closing ? nothing : this.hiddenUntilFound && this.keepMounted && typeof document !== 'undefined' && 'onbeforematch' in document.documentElement ? 'until-found' : ''}
         ?inert=${!this.expanded}
