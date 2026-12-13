@@ -5422,6 +5422,8 @@ export class WarDataView extends WarElement {
   }
   /** Display text of one cell, locale-formatted when the column asks for it. */
   cellValue(item: WarDataViewItem, column: WarDataViewRowColumn): unknown {
+    if (this.a11y && this.a11y.bidiIsolation !== false && F.bidiCell)
+      return F.bidiCell(this as never, item, column);
     return column.format
       ? (F.formatValue?.(this as never, item, column) ??
           display(item[column.field]))

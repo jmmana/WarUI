@@ -80,6 +80,10 @@ export interface WarDataViewA11y {
   missingMessageStrategy?: 'fallback' | 'key' | 'empty-with-warning';
   /** Plural category set used by plural blocks. Default cardinal. */
   pluralRulesType?: 'cardinal' | 'ordinal';
+  /** Wrap message placeholder values in bidi isolates. Default true. */
+  bidiIsolation?: boolean;
+  /** Strip bidi control characters from item text. Default false. */
+  stripBidiControls?: boolean;
   /** Render message keys instead of text, for translation debugging. */
   showMessageKeys?: boolean;
   /** px hidden by a sticky bar above the items; focus scrolls clear of it. */

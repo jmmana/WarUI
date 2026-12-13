@@ -35,7 +35,7 @@ describe('WarDataView DATA-A10 i18n catalog', () => {
     expect(keys).toContain('announce.noResults');
     expect(element.getMessage('pager.next')).toBe('Next page');
     expect(element.getMessage('announce.noResultsFor', { query: 'x' })).toBe(
-      'No results for "x"',
+      'No results for "\u2068x\u2069"',
     );
   });
   it('DATA-A10-F01 renders keys in debug mode, including announcements', async () => {
@@ -609,5 +609,45 @@ describe('WarDataView DATA-A10 direction-aware keys', () => {
     );
     expect(seen.at(-1)).toBe(3);
     expect(el.resolvedDir).toBe('rtl');
+  });
+});
+
+describe('WarDataView DATA-A10 bidi safety', () => {
+  const text = (v: any): string =>
+    (v.values ?? []).join('') + (v.strings ?? []).join('|');
+  it('DATA-A10-F16 isolates placeholders and strips controls', async () => {
+    const { stripBidiControls, isolateText } = await import('./i18n.js');
+    expect(stripBidiControls('a‮b⁦c')).toBe('abc');
+    expect(isolateText('x')).toBe('⁨x⁩');
+    const el = await make({
+      layout: 'table',
+      a11y: { label: 'S', warnings: false },
+    });
+    expect(el.getMessage('announce.noResultsFor', { query: 'עברית' })).toBe(
+      'No results for "⁨עברית⁩"',
+    );
+    const off = await make({
+      layout: 'table',
+      a11y: { label: 'S', warnings: false, bidiIsolation: false },
+    });
+    expect(off.getMessage('announce.noResultsFor', { query: 'x' })).toBe(
+      'No results for "x"',
+    );
+  });
+  it('DATA-A10-F16 wraps cells in bdi with auto or explicit direction', async () => {
+    const el = await make({
+      layout: 'table',
+      a11y: { label: 'S', warnings: false, stripBidiControls: true },
+    });
+    const cell = el.cellValue({ id: 1, name: 'Evil ‮override' } as any, {
+      field: 'name',
+    }) as any;
+    expect(text(cell)).toContain('<bdi dir=');
+    expect(cell.values).toEqual(['auto', 'Evil override']);
+    const forced = el.cellValue({ id: 1, name: 'x' } as any, {
+      field: 'name',
+      dir: 'rtl',
+    }) as any;
+    expect(forced.values[0]).toBe('rtl');
   });
 });

@@ -179,6 +179,14 @@ export async function setLocale(host: I18nHost, tag: string): Promise<string> {
   return next;
 }
 
+/** First strong isolate / pop directional isolate wrap placeholder values in plain text. */
+export const isolateText = (text: string, on = true): string =>
+  on && /\p{L}/u.test(text) ? `\u2068${text}\u2069` : text;
+
+/** Removes bidi embedding, override and isolate controls so data cannot leak direction. */
+export const stripBidiControls = (text: string): string =>
+  text.replace(/[\u202A-\u202E\u2066-\u2069\u200E\u200F\u061C]/g, '');
+
 /** Index of the brace closing the one opened at `open`. */
 function closing(text: string, open: number): number {
   let depth = 0;
@@ -199,6 +207,7 @@ export function formatMessage(
   params: Record<string, unknown> = {},
   locale?: string,
   type: 'cardinal' | 'ordinal' = 'cardinal',
+  isolate = false,
 ): string {
   let out = '';
   let i = 0;
@@ -220,7 +229,7 @@ export function formatMessage(
     } else if (!head[2]) {
       out +=
         head[1]! in params
-          ? String(params[head[1]!])
+          ? isolateText(String(params[head[1]!]), isolate)
           : template.slice(i, end + 1);
     } else {
       const count = Number(params[head[1]!]);
@@ -248,7 +257,13 @@ export function formatMessage(
         forms.get('other') ??
         '';
       const number = new Intl.NumberFormat(locale).format(count);
-      out += formatMessage(chosen.replace(/#/g, number), params, locale, type);
+      out += formatMessage(
+        chosen.replace(/#/g, number),
+        params,
+        locale,
+        type,
+        isolate,
+      );
     }
     i = end + 1;
   }
@@ -300,6 +315,7 @@ export function getMessage(
         params,
         getResolvedLocale(host),
         host.a11y?.pluralRulesType,
+        host.a11y?.bidiIsolation !== false,
       );
 }
 

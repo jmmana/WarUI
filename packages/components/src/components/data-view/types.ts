@@ -350,6 +350,8 @@ export interface WarDataViewRowColumn {
   align?: 'start' | 'center' | 'end';
   priority?: number;
   hideBelow?: number;
+  /** Text direction of this field: ltr, rtl or auto (default). */
+  dir?: 'ltr' | 'rtl' | 'auto';
   /** Locale-aware display: number, currency, date, relative or duration. */
   format?: 'number' | 'currency' | 'date' | 'relative' | 'duration';
   numberFormatOptions?: Intl.NumberFormatOptions;
