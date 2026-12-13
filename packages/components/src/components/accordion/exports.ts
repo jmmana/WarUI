@@ -267,7 +267,11 @@ export {
   type WarTestInspector,
 } from './accordion-devtools.js';
 export {
+  accordionConfigDiff,
   accordionQuickStart,
+  applyAccordionConfig,
+  WAR_ACCORDION_CONFIG_DEFAULTS,
+  type WarAccordionConfig,
   applyQuickStart,
   type WarAccordionFramework,
   type WarAccordionQuickStart,

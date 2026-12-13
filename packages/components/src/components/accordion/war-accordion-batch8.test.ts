@@ -307,3 +307,22 @@ it('ACCO-A13-F01 quick start builds typed items, clamps the count and toggles on
   await el.updateComplete;
   expect(el.getExpanded()).toContain('returns');
 });
+
+it('ACCO-A13-F02 config panel applies each prop to the live accordion and diffs against defaults', async () => {
+  const d = await import('./accordion-docs-tools.js');
+  expect(d.accordionConfigDiff({})).toEqual({});
+  expect(d.accordionConfigDiff({ multiple: true, headingLevel: 3 })).toEqual({ multiple: true });
+  const el = await mount();
+  d.applyAccordionConfig(el, { multiple: true, headingLevel: 9, iconPosition: 'end', animated: false });
+  await el.updateComplete;
+  await Promise.all(el.getItems().map((i) => i.updateComplete));
+  expect(el.expandMode).toBe('multiple');
+  expect(el.headingLevel).toBe(6);
+  expect(el.duration).toBe(0);
+  expect(el.getItems().every((i) => i.iconPosition === 'end')).toBe(true);
+  d.applyAccordionConfig(el, { disabled: true });
+  expect(el.disabledItems).toHaveLength(3);
+  d.applyAccordionConfig(el, d.WAR_ACCORDION_CONFIG_DEFAULTS);
+  expect(el.disabledItems).toEqual([]);
+  expect(el.expandMode).toBe('single');
+});
