@@ -55,4 +55,14 @@ export const pivotSpecsA12: Record<string, PivotSpec> = {
       state: (el: any) => String((window as any).__t ?? ''),
     },
   ],
+  'PIVO-A12-F06': [
+    'Collation-Aware Member Sorting',
+    'Members sort with Intl.Collator for the locale: accents, numeric strings and case order follow collator options.',
+    {
+      props: { rows: ['region'], columns: ['category'], values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }], locale: 'de', i18n: { collator: { numeric: true } } },
+      actions: { 'Sort labels': (el: any) => { (window as any).__t = JSON.stringify(el.sortMemberLabels(['x10', 'Zebra', 'Äpfel', 'x9', 'Apfel'])); } },
+      
+      state: (el: any) => String((window as any).__t ?? ''),
+    },
+  ],
 };
