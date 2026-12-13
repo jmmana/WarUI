@@ -63,6 +63,8 @@ import type {
   WarDataViewSlotContext,
   WarDataViewSlots,
   WarDataViewEmptyContext,
+  WarDataViewSeparatorContext,
+  WarDataViewSeparatorTemplate,
   WarDataViewGroupBy,
   WarDataViewGroupContext,
   WarDataViewGroupHeaderTemplate,
@@ -161,6 +163,8 @@ export class WarDataView extends WarElement {
     errorTemplate: { attribute: false },
     refreshIndicator: { attribute: false },
     keepDataOnError: { type: Boolean },
+    separatorTemplate: { attribute: false },
+    showSeparators: { type: Boolean, attribute: 'show-separators' },
     groupBy: { attribute: 'group-by' },
     groupHeaderTemplate: { attribute: false },
     layoutGroupHeaderTemplates: { attribute: false },
@@ -306,6 +310,8 @@ export class WarDataView extends WarElement {
   declare errorTemplate?: WarDataViewErrorTemplate;
   declare refreshIndicator: WarDataViewTemplate;
   declare keepDataOnError: boolean;
+  declare separatorTemplate?: WarDataViewSeparatorTemplate;
+  declare showSeparators: boolean;
   declare groupBy?: WarDataViewGroupBy;
   declare groupHeaderTemplate?: WarDataViewGroupHeaderTemplate;
   declare layoutGroupHeaderTemplates?: Record<
@@ -517,6 +523,7 @@ export class WarDataView extends WarElement {
     this.loadingTemplate = () => html`Loading`;
     this.refreshIndicator = () => html`Refreshing`;
     this.keepDataOnError = false;
+    this.showSeparators = true;
     this.stickyGroupHeaders = false;
     this.collapsedGroups = [];
     this.errorMode = 'replace';
@@ -3006,13 +3013,43 @@ export class WarDataView extends WarElement {
                 id="${id}-region"
                 aria-labelledby="${id}-header"
               >
-                ${entries.map(([key, item]) => this.rowTemplate(key, item, index++))}
+                ${entries.map(([key, item], at) =>
+                  this.rowTemplate(key, item, index++, entries[at - 1]?.[1]),
+                )}
               </div>`
         }
       </div>`;
     })}`;
   }
+  /** Renders the separator between two consecutive items, or nothing. */
+  private separatorResult(
+    prev: WarDataViewItem | undefined,
+    next: WarDataViewItem,
+    index: number,
+  ): unknown {
+    const template = this.separatorTemplate;
+    if (!template || !this.showSeparators || !prev) return nothing;
+    const context: WarDataViewSeparatorContext = { prev, next, index };
+    let content: ReturnType<WarDataViewSeparatorTemplate>;
+    try {
+      content = template(context);
+    } catch (error) {
+      if (dev()) console.warn('WarDataView separatorTemplate threw', error);
+      return nothing;
+    }
+    return content == null || (content as unknown) === nothing
+      ? nothing
+      : html`<div role="separator" part="separator">${content}</div>`;
+  }
   private rowTemplate(
+    key: WarDataViewKey,
+    item: WarDataViewItem,
+    index: number,
+    prev?: WarDataViewItem,
+  ): WarDataViewTemplateResult {
+    return html`${this.separatorResult(prev, item, index)}${this.rowBody(key, item, index)}`;
+  }
+  private rowBody(
     key: WarDataViewKey,
     item: WarDataViewItem,
     index: number,
@@ -3074,6 +3111,7 @@ export class WarDataView extends WarElement {
     </div>`;
   }
   protected override render(): WarDataViewTemplateResult {
+    const flat = this.visible();
     const busy = this.state === 'loading' || this.state === 'refreshing';
     const showRows =
       this.state === 'loaded' ||
@@ -3137,10 +3175,15 @@ export class WarDataView extends WarElement {
                     this.groupBy && !this.grouped
                       ? this.localGroupsTemplate()
                       : repeat(
-                          this.visible(),
+                          flat,
                           ([key]) => key,
                           ([key, item], index) =>
-                            this.rowTemplate(key, item, index),
+                            this.rowTemplate(
+                              key,
+                              item,
+                              index,
+                              flat[index - 1]?.[1],
+                            ),
                         )
                   }
                 </div>`

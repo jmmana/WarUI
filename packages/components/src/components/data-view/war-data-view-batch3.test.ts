@@ -1101,3 +1101,32 @@ describe('WarDataView DATA-A03-F09 group headers', () => {
     expect(root.querySelectorAll('[part="group-header"]')).toHaveLength(0);
   });
 });
+
+describe('WarDataView DATA-A03-F10 separators', () => {
+  it('DATA-A03-F10 renders N-1 separators, skips null and never focuses them', async () => {
+    const element = view();
+    element.separatorTemplate = ({ prev, next, index }) =>
+      prev.day === next.day ? null : html`day ${index}`;
+    element.data = [
+      { id: 1, day: 'a' },
+      { id: 2, day: 'a' },
+      { id: 3, day: 'b' },
+    ];
+    await mount(element);
+    const root = element.shadowRoot!;
+    const seps = root.querySelectorAll('[role="separator"]');
+    expect(seps).toHaveLength(1);
+    expect(seps[0]!.textContent!.trim()).toBe('day 2');
+    expect(seps[0]!.getAttribute('tabindex')).toBeNull();
+    element.separatorTemplate = () => html`<hr />`;
+    await element.updateComplete;
+    expect(root.querySelectorAll('[role="separator"]')).toHaveLength(2);
+    element.showSeparators = false;
+    await element.updateComplete;
+    expect(root.querySelectorAll('[role="separator"]')).toHaveLength(0);
+    element.showSeparators = true;
+    element.data = [{ id: 1, day: 'a' }];
+    await element.updateComplete;
+    expect(root.querySelectorAll('[role="separator"]')).toHaveLength(0);
+  });
+});

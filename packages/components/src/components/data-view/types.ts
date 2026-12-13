@@ -378,3 +378,12 @@ export type WarDataViewGroupBy = string | ((item: WarDataViewItem) => unknown);
 export type WarDataViewGroupHeaderTemplate = (
   context: WarDataViewGroupContext,
 ) => WarDataViewTemplateResult;
+
+export interface WarDataViewSeparatorContext {
+  prev: WarDataViewItem;
+  next: WarDataViewItem;
+  index: number;
+}
+export type WarDataViewSeparatorTemplate = (
+  context: WarDataViewSeparatorContext,
+) => WarDataViewTemplateResult | null | undefined;
