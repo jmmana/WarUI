@@ -109,4 +109,29 @@ describe('WarMonthYearPicker A05 — Navigation Controls', () => {
     await el.updateComplete;
     expect(el.viewYear).toBe(2020);
   });
+
+  it('MONT-A05-F04 Clickable header zooms out', async () => {
+    const el = await makeNav({ viewYear: 2025, maxView: 'decade' });
+    const viewEvents: Array<{ previousView: string; view: string }> = [];
+    el.addEventListener('war-view-change', (e) => {
+      const d = (e as unknown as CustomEvent<{ previousView: string; view: string }>).detail;
+      viewEvents.push({ previousView: d.previousView, view: d.view });
+    });
+
+    pickerDrillButton(el)?.click();
+    await el.updateComplete;
+    expect(el.getView()).toBe('year');
+    expect(viewEvents[0]).toEqual({ previousView: 'month', view: 'year' });
+
+    pickerDrillButton(el)?.click();
+    await el.updateComplete;
+    expect(el.getView()).toBe('decade');
+    // At maxView header is plain non-interactive text
+    expect(pickerDrillButton(el)).toBeNull();
+    expect(el.shadowRoot?.querySelector('.myp-header-title')).not.toBeNull();
+
+    // headerZoom=false also renders plain text in month view
+    const noZoom = await makeNav({ viewYear: 2025, headerZoom: false });
+    expect(pickerDrillButton(noZoom)).toBeNull();
+  });
 });
