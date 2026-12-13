@@ -155,4 +155,14 @@ export const pivotSpecsA12: Record<string, PivotSpec> = {
       state: (el: any) => String((window as any).__t ?? ''),
     },
   ],
+  'PIVO-A12-F16': [
+    'Native Numbering Systems',
+    'numberingSystem (or the -u-nu- locale extension) renders Arabic-Indic, Devanagari and other digits; search and parsing normalise them to ASCII.',
+    {
+      props: { rows: ['region'], columns: ['category'], values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }], i18n: { numberingSystem: 'arab' } },
+      actions: { 'Format 12345': (el: any) => { (window as any).__t = el.formatLocaleValue(12345); }, 'Latin digits': (el: any) => { el.i18n = {}; (window as any).__t = el.formatLocaleValue(12345); } },
+      
+      state: (el: any) => String((window as any).__t ?? ''),
+    },
+  ],
 };
