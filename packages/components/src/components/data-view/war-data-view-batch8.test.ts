@@ -471,3 +471,88 @@ describe('WarDataView DATA-A09 page keys', () => {
     expect(seen).toEqual([2]);
   });
 });
+
+describe('WarDataView DATA-A09 type-ahead', () => {
+  const names = ['Alpha', 'Sweden', 'Spain', 'Åland', 'Switzerland', 'Norway'];
+  const build = async (a11y = {}): Promise<WarDataView> => {
+    const element = await make(
+      { layout: 'list', a11y: { label: 'C', warnings: false, ...a11y } },
+      names.length,
+    );
+    element.data = names.map((name, id) => ({ id, name }));
+    await element.updateComplete;
+    return element;
+  };
+  const type = (
+    element: WarDataView,
+    id: number,
+    k: string,
+    init = {},
+  ): KeyboardEvent => {
+    const event = new KeyboardEvent('keydown', {
+      key: k,
+      bubbles: true,
+      cancelable: true,
+      composed: true,
+      ...init,
+    });
+    q(element, `[data-key="${id}"]`)!.dispatchEvent(event);
+    return event;
+  };
+  it('DATA-A09-F08 matches, cycles, folds diacritics and resets after the timeout', async () => {
+    vi.useFakeTimers();
+    const element = await build({ typeAheadTimeout: 300 });
+    const seen: number[] = [];
+    const matched: string[] = [];
+    element.addEventListener('war-active-item-change', (e) =>
+      seen.push((e as CustomEvent).detail.key),
+    );
+    element.addEventListener('war-type-ahead-match', (e) =>
+      matched.push((e as CustomEvent).detail.buffer),
+    );
+    type(element, 0, 's');
+    type(element, 1, 'w');
+    expect(seen).toEqual([1]);
+    vi.advanceTimersByTime(400);
+    type(element, 1, 's');
+    expect(seen.at(-1)).toBe(2);
+    type(element, 2, 's');
+    expect(seen.at(-1)).toBe(4);
+    vi.advanceTimersByTime(400);
+    type(element, 4, 'a');
+    expect(seen.at(-1)).toBe(0);
+    vi.advanceTimersByTime(400);
+    type(element, 0, 'a');
+    type(element, 0, 'l');
+    type(element, 0, 'a');
+    expect(seen.at(-1)).toBe(3);
+    const before = seen.length;
+    vi.advanceTimersByTime(400);
+    type(element, 3, 'z');
+    expect(seen.length).toBe(before);
+    expect(matched.at(-1)).toBe('ala');
+    vi.useRealTimers();
+  });
+  it('DATA-A09-F08 ignores modifiers, leaves Space to selection and supports custom matchers', async () => {
+    const element = await build();
+    const seen: number[] = [];
+    element.addEventListener('war-active-item-change', (e) =>
+      seen.push((e as CustomEvent).detail.key),
+    );
+    expect(type(element, 0, 's', { ctrlKey: true }).defaultPrevented).toBe(
+      false,
+    );
+    type(element, 0, ' ');
+    expect(seen).toEqual([]);
+    const custom = await build({
+      typeAheadMatcher: (buffer: string, item: any) =>
+        item.name.toLowerCase().endsWith(buffer),
+    });
+    const got: number[] = [];
+    custom.addEventListener('war-active-item-change', (e) =>
+      got.push((e as CustomEvent).detail.key),
+    );
+    type(custom, 0, 'y');
+    expect(got).toEqual([5]);
+  });
+});

@@ -23,6 +23,18 @@ export interface WarDataViewA11y {
   keyboardWrap?: boolean | 'row';
   /** 'viewport' jumps a screenful; 'page' switches pages. Default viewport. */
   pageKeyBehavior?: 'viewport' | 'page';
+  /** Type-ahead search. Default true. */
+  typeAhead?: boolean;
+  /** Buffer reset in ms. Default 500. */
+  typeAheadTimeout?: number;
+  /** Field matched against the buffer. Default the item name or title. */
+  typeAheadField?: string;
+  /** 'startsWith' (default) or 'contains'. */
+  typeAheadMode?: 'startsWith' | 'contains';
+  /** Ignore case and diacritics. Default true. */
+  typeAheadFold?: boolean;
+  /** Custom matcher; wins over the field. */
+  typeAheadMatcher?: (buffer: string, item: Record<string, unknown>) => boolean;
   /** Arrow/Home/End/Page/type-ahead navigation. Default true. */
   navigation?: boolean;
   /** Marks items that navigation skips. */

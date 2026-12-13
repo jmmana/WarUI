@@ -173,12 +173,111 @@ const pageKeys: Resolver = (host, event, keys, at) => {
 };
 resolvers.push(pageKeys);
 
+interface Buffer {
+  text: string;
+  timer?: ReturnType<typeof setTimeout>;
+}
+const buffers = new WeakMap<object, Buffer>();
+const collator = new Intl.Collator(undefined, { sensitivity: 'base' });
+
+const labelFor = (host: NavHost, item: Item): string => {
+  const field = host.a11y?.typeAheadField;
+  const value = field ? item[field] : (item.name ?? item.title ?? item.label);
+  return typeof value === 'string' || typeof value === 'number'
+    ? String(value)
+    : '';
+};
+
+const matches = (host: NavHost, buffer: string, item: Item): boolean => {
+  const custom = host.a11y?.typeAheadMatcher;
+  if (custom) return custom(buffer, item);
+  const label = labelFor(host, item);
+  const fold = host.a11y?.typeAheadFold !== false;
+  if (host.a11y?.typeAheadMode === 'contains') {
+    const norm = (s: string): string =>
+      fold
+        ? s
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .toLowerCase()
+        : s;
+    return norm(label).includes(norm(buffer));
+  }
+  const head = label.slice(0, buffer.length);
+  return fold
+    ? collator.compare(head, buffer) === 0 && head.length === buffer.length
+    : head === buffer;
+};
+
+/** Appends text to the buffer and returns the matching key, if any. */
+export function typeAheadFeed(
+  host: NavHost,
+  text: string,
+  from?: Key,
+): Key | undefined {
+  const state = buffers.get(host) ?? { text: '' };
+  buffers.set(host, state);
+  clearTimeout(state.timer);
+  state.timer = setTimeout(
+    () => buffers.delete(host),
+    host.a11y?.typeAheadTimeout ?? 500,
+  );
+  state.text += text;
+  const keys = enabledKeys(host);
+  const cycle = [...state.text].every((c) => c === state.text[0]);
+  const needle = cycle ? state.text[0]! : state.text;
+  const start = from === undefined ? -1 : keys.indexOf(from);
+  for (let step = 1; step <= keys.length; step++) {
+    const key = keys[(start + step + keys.length) % keys.length]!;
+    // A growing buffer first re-checks the current item.
+    const item = host.getItemByKey?.(key) as Item;
+    if (matches(host, needle, item)) {
+      host.dispatchEvent(
+        new CustomEvent('war-type-ahead-match', {
+          detail: { buffer: state.text, key },
+          bubbles: true,
+          composed: true,
+        }),
+      );
+      return key;
+    }
+  }
+  return undefined;
+}
+
+const typeAhead: Resolver = (host, event, keys, at) => {
+  if (host.a11y?.typeAhead === false) return undefined;
+  if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing)
+    return undefined;
+  if (event.key.length !== 1) return undefined;
+  const state = buffers.get(host);
+  if (event.key === ' ' && !state?.text) return undefined;
+  const current = at >= 0 ? keys[at] : undefined;
+  const next = (state?.text ?? '') + event.key;
+  const growing = next.length > 1 && ![...next].every((c) => c === next[0]);
+  // A growing buffer re-checks the current item; a new or repeated one moves on.
+  const found = typeAheadFeed(
+    host,
+    event.key,
+    growing ? keys[at - 1] : current,
+  );
+  return found ?? null;
+};
+resolvers.push(typeAhead);
+
 // Jump keys run before the arrow resolvers so Cmd+Arrow aliases win.
 resolvers.unshift(jumpKeys);
 
 function install(host: NavHost): void {
   if (installed.has(host)) return;
   installed.add(host);
+  host.addEventListener('compositionend', (event) => {
+    if (host.a11y?.typeAhead === false || !event.data) return;
+    const target = event.composedPath()[0] as HTMLElement | undefined;
+    if (target && isEditable(target)) return;
+    const found = typeAheadFeed(host, event.data);
+    if (found !== undefined) dataViewFeatures.focusItem?.(host as never, found);
+  });
   host.addEventListener(
     'keydown',
     (event) => {
