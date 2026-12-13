@@ -201,9 +201,19 @@ export class WarDataView extends WarElement {
     breakpointBasis: { type: String, attribute: 'breakpoint-basis' },
     onBreakpointChange: { attribute: false },
     activeBreakpoint: { state: true },
-    tableReflow: { type: String, attribute: 'table-reflow' },
+    tableReflow: { type: String, attribute: 'table-reflow', reflect: true },
     reflowBelow: { type: Number, attribute: 'reflow-below' },
     tableWidth: { state: true },
+    stickyHeader: { type: Boolean, attribute: 'sticky-header', reflect: true },
+    stickyFooter: { type: Boolean, attribute: 'sticky-footer', reflect: true },
+    stickyOffset: { type: Number, attribute: 'sticky-offset' },
+    scrollContainer: {
+      type: String,
+      attribute: 'scroll-container',
+      reflect: true,
+    },
+    headerTemplate: { attribute: false },
+    footerTemplate: { attribute: false },
     gap: { type: String },
     rowGap: { type: String, attribute: 'row-gap' },
     columnGap: { type: String, attribute: 'column-gap' },
@@ -318,6 +328,12 @@ export class WarDataView extends WarElement {
   declare tableReflow: 'none' | 'stack' | 'scroll';
   declare reflowBelow: number;
   declare tableWidth: number;
+  declare stickyHeader: boolean;
+  declare stickyFooter: boolean;
+  declare stickyOffset: number;
+  declare scrollContainer: 'internal' | 'page';
+  declare headerTemplate?: () => WarDataViewTemplateResult;
+  declare footerTemplate?: () => WarDataViewTemplateResult;
   declare gap: string;
   declare rowGap?: string;
   declare columnGap?: string;
@@ -447,6 +463,10 @@ export class WarDataView extends WarElement {
     this.tableReflow = 'none';
     this.reflowBelow = 640;
     this.tableWidth = 0;
+    this.stickyHeader = false;
+    this.stickyFooter = false;
+    this.stickyOffset = 0;
+    this.scrollContainer = 'internal';
     this.gap = 'md';
     this.masonryOrder = 'balanced';
     this.stripAtStart = true;
@@ -550,7 +570,10 @@ export class WarDataView extends WarElement {
         position: relative;
         overflow: hidden;
         width: 100%;
-        background: var(--war-data-view-media-placeholder, transparent);
+        background: var(
+          --war-data-view-media-placeholder,
+          var(--war-color-surface-muted)
+        );
         aspect-ratio: var(--war-data-view-media-ratio, auto);
       }
       .media img {
@@ -562,6 +585,33 @@ export class WarDataView extends WarElement {
       }
       .media[data-state='error'] img {
         visibility: hidden;
+      }
+      :host([sticky-header]) [part='header'],
+      :host([sticky-header]) [role='row']:has(> [role='columnheader']) {
+        position: sticky;
+        top: var(--war-data-view-sticky-offset, 0px);
+        z-index: 2;
+        background: var(
+          --war-data-view-sticky-background,
+          var(--war-color-surface)
+        );
+      }
+      :host([sticky-footer]) [part='footer'] {
+        position: sticky;
+        bottom: 0;
+        z-index: 2;
+        background: var(
+          --war-data-view-sticky-background,
+          var(--war-color-surface)
+        );
+      }
+      :host([data-stuck]) [part='header'] {
+        box-shadow: var(--war-data-view-stuck-shadow, var(--war-shadow-sm));
+      }
+      :host([scroll-container='internal']) {
+        overflow: auto;
+        max-block-size: var(--war-data-view-max-height, none);
+        scroll-padding-block: var(--war-data-view-sticky-padding, 0px);
       }
       .stack > div {
         display: flex;
@@ -610,12 +660,14 @@ export class WarDataView extends WarElement {
   override connectedCallback(): void {
     super.connectedCallback();
     document.addEventListener('visibilitychange', this.onVisibility);
+    this.addEventListener('scroll', this.onHostScroll);
     if (this.autoLoad && this.source && !Array.isArray(this.source))
       void this.load();
   }
   override disconnectedCallback(): void {
     document.removeEventListener('visibilitychange', this.onVisibility);
     this.responsiveObserver?.disconnect();
+    this.removeEventListener('scroll', this.onHostScroll);
     this.clearPoll();
     this.detachSource();
     super.disconnectedCallback();
@@ -1005,9 +1057,25 @@ export class WarDataView extends WarElement {
         '--war-data-view-media-position',
         point ? `${point.x * 100}% ${point.y * 100}%` : '50% 50%',
       );
+      if (this.mediaPlaceholder)
+        this.style.setProperty(
+          '--war-data-view-media-placeholder',
+          this.mediaPlaceholder,
+        );
+      else this.style.removeProperty('--war-data-view-media-placeholder');
+    }
+    if (
+      changes.has('stickyOffset') ||
+      changes.has('stickyHeader') ||
+      changes.has('stickyFooter')
+    ) {
       this.style.setProperty(
-        '--war-data-view-media-placeholder',
-        this.mediaPlaceholder ?? 'transparent',
+        '--war-data-view-sticky-offset',
+        `${Math.max(0, Number(this.stickyOffset) || 0)}px`,
+      );
+      this.style.setProperty(
+        '--war-data-view-sticky-padding',
+        `${Math.max(0, Number(this.stickyOffset) || 0) + (this.stickyHeader ? 48 : 0)}px`,
       );
     }
     if (changes.has('tableReflow')) {
@@ -2143,6 +2211,22 @@ export class WarDataView extends WarElement {
       [...all].sort((a, b) => (a.priority ?? 99) - (b.priority ?? 99))[0]!,
     ];
   }
+  /** Stuck-state detection: shadow only once content scrolled under the header. */
+  private onHostScroll = (): void => {
+    const stuck = this.scrollTop > 0;
+    this.toggleAttribute('data-stuck', stuck);
+  };
+  private warnShortContainer(): void {
+    const header =
+      this.renderRoot.querySelector<HTMLElement>('[part="header"]');
+    const footer =
+      this.renderRoot.querySelector<HTMLElement>('[part="footer"]');
+    const needed = (header?.offsetHeight ?? 0) + (footer?.offsetHeight ?? 0);
+    if (needed && this.clientHeight && this.clientHeight < needed)
+      console.warn(
+        'WarDataView: container is shorter than sticky header plus footer',
+      );
+  }
   private recordFlip(): void {
     if (!this.flipEnabled()) return;
     const bounds = this.getBoundingClientRect();
@@ -2205,6 +2289,7 @@ export class WarDataView extends WarElement {
   protected override updated(): void {
     this.restoreLayoutFocus();
     if (this.flipFirst) this.playFlip();
+    if (this.stickyHeader || this.stickyFooter) this.warnShortContainer();
     const rendered = this.renderedKeys.splice(0);
     if (rendered.length) this.onRowsRendered?.(rendered);
   }
@@ -2214,7 +2299,13 @@ export class WarDataView extends WarElement {
       this.state === 'loaded' ||
       this.state === 'refreshing' ||
       (this.state === 'error' && this.keepDataOnError);
-    return html`${this.layoutSwitcherTemplate()}
+    return html`${this.layoutSwitcherTemplate()}${
+        this.headerTemplate
+          ? html`<div role="group" aria-label="Header" part="header">
+              ${this.safeTemplate(this.headerTemplate)}
+            </div>`
+          : nothing
+      }
       <div
         role="grid"
         aria-label="Data view"
@@ -2362,6 +2453,13 @@ export class WarDataView extends WarElement {
               >
                 Next
               </button>
+            </div>`
+          : nothing
+      }
+      ${
+        this.footerTemplate
+          ? html`<div role="group" aria-label="Footer" part="footer">
+              ${this.safeTemplate(this.footerTemplate)}
             </div>`
           : nothing
       }

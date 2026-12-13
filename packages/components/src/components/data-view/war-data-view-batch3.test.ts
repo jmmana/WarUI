@@ -1,3 +1,4 @@
+import { html } from 'lit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { WarDataView } from './war-data-view.js';
 import './war-data-view.js';
@@ -489,5 +490,36 @@ describe('WarDataView DATA-A02-F15 table row reflow', () => {
     element.rowColumns = [{ field: 'b', header: 'Beta', hideBelow: 500 }];
     await element.updateComplete;
     expect(root.querySelectorAll('dt')).toHaveLength(1);
+  });
+});
+
+describe('WarDataView DATA-A02-F16 sticky header and footer', () => {
+  it('DATA-A02-F16 renders header and footer regions, applies the offset and tracks the stuck state', async () => {
+    const element = view();
+    element.stickyHeader = true;
+    element.stickyFooter = true;
+    element.stickyOffset = 56;
+    element.scrollContainer = 'internal';
+    element.headerTemplate = () => html`<b>Head</b>`;
+    element.footerTemplate = () => html`<i>Showing 3 items</i>`;
+    element.data = [{ id: 1 }];
+    await mount(element);
+    const root = element.shadowRoot!;
+    expect(root.querySelector('[part="header"]')!.textContent).toContain(
+      'Head',
+    );
+    expect(root.querySelector('[part="footer"]')!.textContent).toContain(
+      'Showing 3',
+    );
+    expect(
+      element.style.getPropertyValue('--war-data-view-sticky-offset'),
+    ).toBe('56px');
+    expect(element.hasAttribute('sticky-header')).toBe(true);
+    element.scrollTop = 20;
+    element.dispatchEvent(new Event('scroll'));
+    expect(element.hasAttribute('data-stuck')).toBe(true);
+    element.scrollTop = 0;
+    element.dispatchEvent(new Event('scroll'));
+    expect(element.hasAttribute('data-stuck')).toBe(false);
   });
 });
