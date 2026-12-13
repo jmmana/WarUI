@@ -142,6 +142,7 @@ import {
 import {
   multiSelectColumns,
   multiSelectGroupOffsets,
+  type MultiSelectGroupLayoutRow,
   multiSelectFlattenTree,
   type MultiSelectExpandTrigger,
   multiSelectSetChildren,
@@ -1825,14 +1826,13 @@ export class WarMultiSelect extends WarElement {
 
   /** Top offset in px of every group in the list, from itemHeight and groupHeaderHeight (F24). */
   groupOffsets(): ReadonlyMap<string, number> {
+    const rows: MultiSelectGroupLayoutRow[] = [];
+    for (const r of this.groupRows ?? []) {
+      if (r.type === 'header') rows.push({ type: 'header', key: r.key });
+      else if (r.type === 'option') rows.push({ type: 'option', key: '' });
+    }
     return multiSelectGroupOffsets(
-      (this.groupRows ?? []).flatMap((r) =>
-        r.type === 'header'
-          ? [{ type: 'header' as const, key: r.key }]
-          : r.type === 'option'
-            ? [{ type: 'option' as const, key: '' }]
-            : [],
-      ),
+      rows,
       this.itemHeight,
       this.groupHeaderHeight,
     );
