@@ -177,4 +177,24 @@ describe('WarMonthYearPicker A05 — Navigation Controls', () => {
     await yearOnly.updateComplete;
     expect(yearOnly.getValue()?.year).toBe(2025);
   });
+
+  it('MONT-A05-F06 Min and max bounds disable navigation', async () => {
+    const el = await makeNav({
+      viewYear: 2025,
+      minDate: '2018-01',
+      maxDate: '2025-12',
+      showFastNav: true,
+    });
+    // At maxDate year (2025), Next is disabled with aria-disabled="true"
+    expect(pickerNavButton(el, 'next')?.disabled).toBe(true);
+    expect(pickerNavButton(el, 'next')?.getAttribute('aria-disabled')).toBe('true');
+    expect(pickerNavButton(el, 'prev')?.disabled).toBe(false);
+
+    // Fast-prev clamps to 2018 instead of disabling while in-range years remain
+    el.shadowRoot?.querySelector<HTMLButtonElement>('[data-nav="fast-prev"]')?.click();
+    await el.updateComplete;
+    expect(el.viewYear).toBe(2018);
+    expect(pickerNavButton(el, 'prev')?.disabled).toBe(true);
+    expect(pickerNavButton(el, 'prev')?.getAttribute('aria-disabled')).toBe('true');
+  });
 });
