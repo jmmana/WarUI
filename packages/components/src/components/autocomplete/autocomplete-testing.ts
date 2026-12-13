@@ -375,13 +375,13 @@ export async function autoCompleteRunSourceContract(
   source: (ctx: MockSourceContext) => unknown,
 ): Promise<string[]> {
   const problems: string[] = [];
-  const first = (await source({ query: 'a' }));
+  const first = await source({ query: 'a' });
   const items = Array.isArray(first)
     ? first
     : (first as { items?: unknown[] } | null)?.items;
   if (!Array.isArray(items))
     problems.push('result must be an array or { items }');
-  const second = (await source({ query: 'a' }));
+  const second = await source({ query: 'a' });
   const items2 = Array.isArray(second)
     ? second
     : (second as { items?: unknown[] })?.items;
@@ -399,4 +399,32 @@ export async function autoCompleteRunSourceContract(
       problems.push('abort must reject with an AbortError');
   }
   return problems;
+}
+
+/** Hover and tap-outside helpers for pointer tests. */
+export function autoCompleteDriverPointer(el: AutoCompleteDriverTarget) {
+  const options = (): HTMLElement[] => [
+    ...el.shadowRoot!.querySelectorAll<HTMLElement>('[role=option]'),
+  ];
+  return {
+    hoverOption(label: string): void {
+      const hit = options().find((o) => o.textContent.trim() === label);
+      if (!hit) throw new Error(`no option ${label}`);
+      hit.dispatchEvent(
+        new PointerEvent('pointermove', {
+          bubbles: true,
+          pointerType: 'mouse',
+        }),
+      );
+      hit.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    },
+    tapOutside(): void {
+      el.ownerDocument.body.dispatchEvent(
+        new PointerEvent('pointerdown', {
+          bubbles: true,
+          pointerType: 'touch',
+        }),
+      );
+    },
+  };
 }
