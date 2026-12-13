@@ -36,6 +36,10 @@ export interface WarDataViewTheme {
     item: Record<string, unknown>,
     key: string | number,
   ) => boolean;
+  /** Loading presentation: skeleton rows, the loading template overlay, or nothing. */
+  loadingAppearance?: 'skeleton' | 'overlay' | 'none';
+  /** Animates skeleton bars with a shimmer. */
+  skeletonShimmer?: boolean;
   osScheme?: 'light' | 'dark';
 }
 

@@ -2521,7 +2521,9 @@ export class WarDataView extends WarElement {
   }
   private loadingResult(): WarDataViewTemplateResult {
     const skeleton =
-      this.layoutSkeletonTemplates?.[this.layout] ?? this.skeletonTemplate;
+      this.layoutSkeletonTemplates?.[this.layout] ??
+      this.skeletonTemplate ??
+      F.defaultSkeleton?.(this);
     if (!skeleton)
       return html`<div role="status">
         ${this.safeTemplate(this.loadingTemplate)}

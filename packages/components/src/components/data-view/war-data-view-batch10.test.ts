@@ -189,3 +189,29 @@ describe('WarDataView DATA-A11 states', () => {
     expect(other.hasAttribute('data-disabled')).toBe(false);
   });
 });
+
+describe('WarDataView DATA-A11 skeleton', () => {
+  it('DATA-A11-F09 renders default skeleton rows mirroring columns', async () => {
+    const element = await make({
+      data: () => new Promise(() => {}),
+      columns: [
+        { field: 'a', width: '2fr' },
+        { field: 'b', width: '1fr' },
+      ],
+      theme: { loadingAppearance: 'skeleton', skeletonShimmer: true },
+    });
+    await element.updateComplete;
+    const bars = element.shadowRoot!.querySelectorAll('[part="skeleton-bar"]');
+    expect(bars.length).toBeGreaterThan(0);
+    expect(
+      element
+        .shadowRoot!.querySelector('[part="skeleton"]')
+        ?.getAttribute('aria-hidden'),
+    ).toBe('true');
+    expect(element.hasAttribute('data-war-shimmer')).toBe(true);
+    expect(
+      element.shadowRoot!.querySelector('style[data-war-skeleton]')
+        ?.textContent,
+    ).toContain('prefers-reduced-motion');
+  });
+});
