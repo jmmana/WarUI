@@ -182,4 +182,21 @@ export const pivotSpecsA14: Record<string, PivotSpec> = {
       state: (el: any) => String((window as any).__b ?? ''),
     },
   ],
+  'PIVO-A14-F11': [
+    'Tree-shakable modules and bundle inspector',
+    'Optional features live in their own modules; inspectBundle reports what an import list keeps.',
+    {
+      props: {
+        rows: ['region'],
+        columns: ['category'],
+        values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }],
+      },
+      actions: {
+        Catalogue: (el: any) => {
+          (window as any).__b = el.getApiReference().methods.length;
+        },
+      },
+      state: (el: any) => String((window as any).__b ?? '') + ' public methods',
+    },
+  ],
 };
