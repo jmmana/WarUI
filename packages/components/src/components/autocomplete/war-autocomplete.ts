@@ -150,6 +150,21 @@ export interface AutoCompleteAdornmentContext {
 }
 
 let nextId = 0;
+/** Joins several group fields (`['region', 'country']`) into one `Europe › Germany` section key. */
+function nestedGroupKey(
+  fields: readonly string[],
+): (item: unknown) => string | null {
+  return (item) => {
+    const parts: string[] = [];
+    for (const field of fields) {
+      const value = (item as Record<string, unknown> | null)?.[field];
+      if (value === undefined || value === null || value === '') break;
+      parts.push(String(value));
+    }
+    return parts.length > 0 ? parts.join(' › ') : null;
+  };
+}
+
 const prefixed = new Map<string, number>();
 
 /** Restarts the id counters, for example before rendering a page on the server. */
@@ -716,6 +731,8 @@ export class WarAutocomplete extends WarElement {
     virtualScroll: { type: Boolean, attribute: 'virtual-scroll' },
     idPrefix: { attribute: 'id-prefix' },
     itemHeight: { type: Number, attribute: 'item-height' },
+    getOptionHeight: { attribute: false },
+    estimatedOptionHeight: { type: Number, attribute: 'estimated-option-height' },
     listHeight: { type: Number, attribute: 'list-height' },
     overscan: { type: Number },
     listScroll: { state: true },
@@ -1973,12 +1990,24 @@ export class WarAutocomplete extends WarElement {
   /** Prefix for generated ids (listbox, options, groups). */
   declare idPrefix: string;
   declare itemHeight: number;
+  /** Height in pixels of one option when rows differ (rich templates); `virtual-scroll` then uses variable heights. */
+  declare getOptionHeight:
+    | ((item: unknown, index: number) => number)
+    | undefined;
+  /** Height used for rows that `getOptionHeight` does not size. Defaults to `itemHeight`. */
+  declare estimatedOptionHeight: number | undefined;
+  private axisCache:
+    | { results: readonly unknown[]; key: string; axis: VirtualAxis }
+    | undefined;
   declare listHeight: number;
   declare overscan: number;
   declare protected listScroll: number;
   /** Option field (or function) that names each option's group. Headers are not focusable. */
   declare groupBy:
-    string | ((item: unknown) => string | null | undefined) | undefined;
+    | string
+    | readonly string[]
+    | ((item: unknown) => string | null | undefined)
+    | undefined;
   declare loadingText: string;
   declare errorText: string;
   declare protected open: boolean;
@@ -2188,6 +2217,8 @@ export class WarAutocomplete extends WarElement {
     this.virtualScroll = false;
     this.idPrefix = '';
     this.itemHeight = 32;
+    this.getOptionHeight = undefined;
+    this.estimatedOptionHeight = undefined;
     this.listHeight = 320;
     this.overscan = 5;
     this.listScroll = 0;
@@ -3593,7 +3624,7 @@ export class WarAutocomplete extends WarElement {
       flat = flat.filter(
         (o) => !this.multiModel.has(this.optionModel.committedOf(o)),
       );
-    if (!this.groupBy) {
+    if (!this.groupBy || (Array.isArray(this.groupBy) && this.groupBy.length === 0)) {
       this.groupModel = undefined;
       this.groupRows = undefined;
       return flat;
@@ -4791,7 +4822,9 @@ export class WarAutocomplete extends WarElement {
 
   private groupConfig(): GroupModelConfig<unknown> {
     return {
-      groupBy: this.groupBy as NonNullable<WarAutocomplete['groupBy']>,
+      groupBy: Array.isArray(this.groupBy)
+        ? nestedGroupKey(this.groupBy as readonly string[])
+        : (this.groupBy as string | ((item: unknown) => string | null | undefined)),
       fallbackGroup: this.hideFallbackGroup ? false : this.fallbackGroupLabel,
       collapsible: this.collapsibleGroups,
       autoExpandOnMatch: this.expandOnMatch,
@@ -6344,14 +6377,135 @@ export class WarAutocomplete extends WarElement {
     return this.virtualScroll && !this.groupRows;
   }
 
-  private axis(): VirtualAxis {
+  /** Virtual scrolling over a grouped list: headers and options are rows of one window. */
+  protected get groupVirtual(): boolean {
+    return this.virtualScroll && this.groupRows !== undefined;
+  }
+
+  /** Header and option rows of the grouped list, in order (the "more" rows are left out). */
+  private flatGroupRows(): (GroupHeaderRow | OptionItem<unknown>)[] {
+    const rows: (GroupHeaderRow | OptionItem<unknown>)[] = [];
+    for (const row of this.groupRows ?? []) {
+      if (row.type === 'header') rows.push(row);
+      else if (row.type === 'option') rows.push(row.option);
+    }
+    return rows;
+  }
+
+  protected renderVirtualGroups(
+    results: readonly OptionItem<unknown>[],
+    active: OptionItem<unknown> | undefined,
+  ) {
+    const rows = this.flatGroupRows();
     const height = Math.max(1, Math.floor(this.itemHeight) || 32);
     const overscan = Math.max(0, Math.floor(this.overscan) || 0);
-    return new VirtualAxis({
+    const axis = new VirtualAxis({
+      count: rows.length,
+      estimate: height,
+      overscan: overscan * height,
+    });
+    const { visible } = axis.visibleRange(this.listScroll, this.listHeight);
+    let sticky: GroupHeaderRow | undefined;
+    for (let i = Math.min(visible.start, rows.length - 1); i >= 0; i--) {
+      const row = rows[i];
+      if (row && 'type' in row && row.type === 'header') {
+        sticky = row;
+        break;
+      }
+    }
+    const optionIndex = (option: OptionItem<unknown>): number =>
+      results.indexOf(option);
+    return html`${
+      this.stickyGroupHeaders && sticky
+        ? html`<div
+            part="group-sticky"
+            role="presentation"
+            style=${styleMap({
+              position: 'sticky',
+              insetBlockStart: '0',
+              blockSize: '0',
+              overflow: 'visible',
+              zIndex: '1',
+            })}
+          >
+            <div
+              part="group-label group-label-sticky"
+              role="presentation"
+              style=${styleMap({ blockSize: `${height}px`, boxSizing: 'border-box' })}
+            >
+              ${this.renderGroupHeader(sticky)}
+            </div>
+          </div>`
+        : nothing
+    }<div
+      part="spacer"
+      role="presentation"
+      style=${styleMap({ position: 'relative', blockSize: `${axis.totalSize}px` })}
+    >
+      <div
+        part="window"
+        role="presentation"
+        style=${styleMap({
+          position: 'absolute',
+          insetInline: '0',
+          insetBlockStart: `${axis.offset(visible.start)}px`,
+        })}
+      >
+        ${rows.slice(visible.start, visible.end).map((row) =>
+          'type' in row && row.type === 'header'
+            ? html`<div
+                part="group-label"
+                role="presentation"
+                style=${styleMap({ blockSize: `${height}px`, boxSizing: 'border-box' })}
+              >
+                ${this.renderGroupHeader(row)}
+              </div>`
+            : this.renderOption(row as OptionItem<unknown>, results, active, {
+                index: optionIndex(row as OptionItem<unknown>),
+                total: results.length,
+                height,
+              }),
+        )}
+      </div>
+    </div>`;
+  }
+
+  private axis(): VirtualAxis {
+    const height = Math.max(
+      1,
+      Math.floor(this.estimatedOptionHeight ?? this.itemHeight) || 32,
+    );
+    const overscan = Math.max(0, Math.floor(this.overscan) || 0);
+    if (!this.getOptionHeight) {
+      return new VirtualAxis({
+        count: this.results.length,
+        estimate: height,
+        overscan: overscan * height,
+      });
+    }
+    const key = `${this.results.length}:${height}:${overscan}`;
+    const cached = this.axisCache;
+    if (cached && cached.results === this.results && cached.key === key)
+      return cached.axis;
+    const axis = new VirtualAxis({
       count: this.results.length,
       estimate: height,
       overscan: overscan * height,
     });
+    this.axisCache = { results: this.results, key, axis };
+    return axis;
+  }
+
+  /** Height of one row: from `getOptionHeight`, else the estimate or `itemHeight`. */
+  protected rowHeight(option: OptionItem<unknown>, index: number): number {
+    const fallback = Math.max(
+      1,
+      Math.floor(this.estimatedOptionHeight ?? this.itemHeight) || 32,
+    );
+    const custom = this.getOptionHeight?.(option.item, index);
+    return custom !== undefined && Number.isFinite(custom) && custom > 0
+      ? custom
+      : fallback;
   }
 
   private readonly onScroll = (event: Event): void => {
@@ -6370,7 +6524,7 @@ export class WarAutocomplete extends WarElement {
         this.requestUpdate();
       }, this.scrollIdleMs);
     }
-    if (!this.virtualActive) return;
+    if (!this.virtualActive && !this.groupVirtual) return;
     this.listScroll = list.scrollTop;
   };
 
@@ -6458,10 +6612,37 @@ export class WarAutocomplete extends WarElement {
   }
 
   protected revealActive(): void {
+    if (this.groupVirtual && this.tracker.index >= 0) {
+      const list = this.renderRoot.querySelector<HTMLElement>('[part=listbox]');
+      const target = this.tracker.active;
+      if (!list || !target) return;
+      const rows = this.flatGroupRows();
+      const row = rows.indexOf(target);
+      const height = Math.max(1, Math.floor(this.itemHeight) || 32);
+      const axis = new VirtualAxis({ count: rows.length, estimate: height });
+      const top = axis.scrollToIndex(
+        Math.max(0, row),
+        'nearest',
+        list.scrollTop,
+        this.listHeight,
+      );
+      if (top !== list.scrollTop) list.scrollTop = top;
+      this.listScroll = top;
+      return;
+    }
     if (!this.virtualActive || this.tracker.index < 0) return;
     const list = this.renderRoot.querySelector<HTMLElement>('[part=listbox]');
     if (!list) return;
-    const top = this.axis().scrollToIndex(
+    const axis = this.axis();
+    const target = this.results[this.tracker.index];
+    if (this.getOptionHeight && target)
+      axis.measure(
+        this.tracker.index,
+        this.rowHeight(target, this.tracker.index),
+        list.scrollTop,
+        this.listHeight,
+      );
+    const top = axis.scrollToIndex(
       this.tracker.index,
       'nearest',
       list.scrollTop,
@@ -6478,6 +6659,18 @@ export class WarAutocomplete extends WarElement {
     const axis = this.axis();
     const { visible } = axis.visibleRange(this.listScroll, this.listHeight);
     const height = Math.max(1, Math.floor(this.itemHeight) || 32);
+    if (this.getOptionHeight) {
+      for (let i = visible.start; i < visible.end; i++) {
+        const option = results[i];
+        if (option)
+          axis.measure(
+            i,
+            this.rowHeight(option, i),
+            this.listScroll,
+            this.listHeight,
+          );
+      }
+    }
     const slice = results.slice(visible.start, visible.end);
     return html`<div
       part="spacer"
@@ -6500,7 +6693,9 @@ export class WarAutocomplete extends WarElement {
           this.renderOption(option, results, active, {
             index: visible.start + i,
             total: results.length,
-            height,
+            height: this.getOptionHeight
+              ? this.rowHeight(option, visible.start + i)
+              : height,
           }),
         )}
       </div>
@@ -6822,7 +7017,7 @@ export class WarAutocomplete extends WarElement {
           aria-multiselectable=${ifDefined(this.listMultiselectable ? 'true' : undefined)}
           ?hidden=${!this.open}
           style=${styleMap(
-            this.virtualActive
+            this.virtualActive || this.groupVirtual
               ? { blockSize: `${this.listHeight}px`, maxBlockSize: 'none' }
               : {},
           )}
@@ -6888,7 +7083,9 @@ export class WarAutocomplete extends WarElement {
                 : this.virtualActive
                   ? this.renderVirtual(results, active)
                   : this.groupRows
-                    ? this.renderGroups(results, active)
+                    ? this.groupVirtual
+                      ? this.renderVirtualGroups(results, active)
+                      : this.renderGroups(results, active)
                     : results.map((option) =>
                         this.renderOption(option, results, active),
                       )

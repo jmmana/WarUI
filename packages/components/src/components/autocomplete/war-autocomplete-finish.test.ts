@@ -1,0 +1,76 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { WarAutocomplete } from './war-autocomplete.js';
+
+afterEach(() => document.body.replaceChildren());
+
+async function create(
+  setup: (el: WarAutocomplete) => void,
+): Promise<WarAutocomplete> {
+  const el = new WarAutocomplete();
+  setup(el);
+  document.body.append(el);
+  await el.updateComplete;
+  return el;
+}
+const input = (el: WarAutocomplete): HTMLInputElement =>
+  el.shadowRoot!.querySelector('input')!;
+const rows = (el: WarAutocomplete): HTMLElement[] => [
+  ...el.shadowRoot!.querySelectorAll<HTMLElement>('[role=option]'),
+];
+const big = Array.from({ length: 5000 }, (_, i) => `Row ${i}`);
+
+describe('finish: variable heights and groups', () => {
+  it('A05-F27 / A13-F05 sizes rows with getOptionHeight', async () => {
+    const el = await create((e) => {
+      e.options = big;
+      e.virtualScroll = true;
+      e.listHeight = 200;
+      e.getOptionHeight = (_item, index) => (index % 2 === 0 ? 20 : 60);
+    });
+    input(el).click();
+    await el.updateComplete;
+    const first = rows(el);
+    expect(first[0]?.style.blockSize).toBe('20px');
+    expect(first[1]?.style.blockSize).toBe('60px');
+    const spacer = el.shadowRoot!.querySelector<HTMLElement>('[part=spacer]')!;
+    expect(parseInt(spacer.style.blockSize, 10)).toBeGreaterThan(5000 * 32);
+  });
+
+  it('A06-F19 groupBy accepts several fields', async () => {
+    const el = await create((e) => {
+      e.options = [
+        { n: 'Berlin', r: 'Europe', c: 'Germany' },
+        { n: 'Munich', r: 'Europe', c: 'Germany' },
+        { n: 'Lyon', r: 'Europe', c: 'France' },
+      ];
+      e.textField = 'n';
+      e.groupBy = ['r', 'c'];
+    });
+    input(el).click();
+    await el.updateComplete;
+    const labels = [
+      ...el.shadowRoot!.querySelectorAll('[part~=group-label]'),
+    ].map((n) => n.textContent?.trim());
+    expect(labels.some((l) => l?.includes('Europe › Germany'))).toBe(true);
+    expect(labels.some((l) => l?.includes('Europe › France'))).toBe(true);
+  });
+
+  it('A06-F27 / A13-F17 virtualizes grouped lists with a sticky header', async () => {
+    const data = Array.from({ length: 3000 }, (_, i) => ({
+      n: `Item ${i}`,
+      g: `Group ${Math.floor(i / 30)}`,
+    }));
+    const el = await create((e) => {
+      e.options = data;
+      e.textField = 'n';
+      e.groupBy = 'g';
+      e.virtualScroll = true;
+      e.stickyGroupHeaders = true;
+    });
+    input(el).click();
+    await el.updateComplete;
+    expect(rows(el).length).toBeGreaterThan(0);
+    expect(rows(el).length).toBeLessThan(60);
+    expect(el.shadowRoot!.querySelector('[part~=group-label-sticky]')).not.toBeNull();
+  });
+});
