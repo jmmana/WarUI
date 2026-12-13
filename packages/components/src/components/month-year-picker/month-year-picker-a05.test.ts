@@ -743,4 +743,41 @@ describe('WarMonthYearPicker A05 — Navigation Controls', () => {
     ).map((n) => n.textContent?.trim());
     expect(relinkedTitles).toEqual(['2025', '2026']);
   });
+
+  it('MONT-A05-F25 Wheel and swipe navigation in grid mode', async () => {
+    // Both options are off by default so page scroll is not hijacked
+    const offEl = await makeNav({ viewYear: 2025 });
+    expect(offEl.wheelNavigation).toBe(false);
+    expect(offEl.swipeNavigation).toBe(false);
+    pickerGrid(offEl)?.dispatchEvent(new WheelEvent('wheel', { deltaY: 100, bubbles: true }));
+    await offEl.updateComplete;
+    expect(offEl.viewYear).toBe(2025);
+
+    // Enabling wheelNavigation + swipeNavigation emits war-navigate kind:'gesture'
+    const el = await makeNav({
+      viewYear: 2025,
+      wheelNavigation: true,
+      swipeNavigation: true,
+    });
+    const kinds: string[] = [];
+    el.addEventListener('war-navigate', (e) => {
+      kinds.push((e as unknown as CustomEvent<{ kind: string }>).detail.kind);
+    });
+    pickerGrid(el)?.dispatchEvent(new WheelEvent('wheel', { deltaY: 120, bubbles: true }));
+    await el.updateComplete;
+    expect(el.viewYear).toBe(2026);
+    expect(kinds[0]).toBe('gesture');
+
+    // Touch swipe exceeding MYP_SWIPE_THRESHOLD_PX (40px) navigates with kind:'gesture'
+    const grid = pickerGrid(el);
+    const startEvt = new Event('touchstart', { bubbles: true });
+    Object.defineProperty(startEvt, 'touches', { value: [{ clientX: 200, clientY: 50 }] });
+    const endEvt = new Event('touchend', { bubbles: true });
+    Object.defineProperty(endEvt, 'changedTouches', { value: [{ clientX: 120, clientY: 50 }] });
+    grid?.dispatchEvent(startEvt);
+    grid?.dispatchEvent(endEvt);
+    await el.updateComplete;
+    expect(el.viewYear).toBe(2027);
+    expect(kinds[1]).toBe('gesture');
+  });
 });
