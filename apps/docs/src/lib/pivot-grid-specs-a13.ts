@@ -329,4 +329,21 @@ export const pivotSpecsA13: Record<string, PivotSpec> = {
       state: (el: any) => 'print rules active in @media print',
     },
   ],
+  'PIVO-A13-F17': [
+    'Stable styling API contract and part names',
+    'getStylingContract lists the documented parts and the ones present in the grid.',
+    {
+      props: {
+        rows: ['region'],
+        columns: ['category'],
+        values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }],
+      },
+      actions: {
+        List: (el: any) => {
+          (window as any).__c = el.getStylingContract().present.join(',');
+        },
+      },
+      state: (el: any) => String((window as any).__c ?? ''),
+    },
+  ],
 };
