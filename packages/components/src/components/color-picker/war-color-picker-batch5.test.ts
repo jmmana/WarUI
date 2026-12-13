@@ -686,4 +686,107 @@ describe('WarColorPicker area A04 swatches and palettes', () => {
       0,
     );
   });
+  it('COLO-A04-F18 imports palettes from user data purely and reports skipped entries by path', async () => {
+    const el = await mount({ swatches: [] });
+    const nested = {
+      red: { 50: SET[0]!, 100: SET[0]!, junk: 'not a color' },
+      blue: { 50: SET[2]! },
+      accent: SET[1]!,
+      note: 42,
+    };
+    const first = el.importPalette(nested, 'tailwind');
+    const second = el.importPalette(JSON.stringify(nested), 'tailwind');
+    expect(second).toEqual(first);
+    expect(first.palettes.map((p) => p.id)).toEqual([
+      'tailwind',
+      'tailwind-flat',
+    ]);
+    expect(first.palettes[0]!.scale).toEqual({
+      red: { 50: SET[0], 100: SET[0] },
+      blue: { 50: SET[2] },
+    });
+    expect(first.warnings.map((w) => w.path)).toEqual(['$.red.junk', '$.note']);
+    const open = el.importPalette({ red: [SET[0]!, SET[1]!] }, 'openColor');
+    expect(open.palettes[0]!.scale!.red).toEqual({ 0: SET[0], 1: SET[1] });
+    expect(el.importPalette('{bad', 'generic').warnings[0]!.reason).toBe(
+      'invalid-json',
+    );
+    const big = Object.fromEntries(
+      Array.from({ length: 200 }, (_, i) => [
+        `h${i}`,
+        Object.fromEntries(Array.from({ length: 10 }, (_v, j) => [j, SET[0]!])),
+      ]),
+    );
+    const t = performance.now();
+    expect(el.importPalette(big, 'generic').palettes[0]!.scale).toBeDefined();
+    expect(performance.now() - t).toBeLessThan(1000);
+    el.paletteDisplay = 'matrix';
+    el.palettes = first.palettes;
+    await el.updateComplete;
+    expect(sw(el).length).toBeGreaterThan(0);
+  });
+  it('COLO-A04-F19 filters swatches, announces the count and keeps the selection', async () => {
+    const el = await mount({
+      swatches: SET.map((c, i) => ({ color: c, label: `Shade ${i}` })),
+      swatchSearch: true,
+      defaultValue: SET[0]!,
+    });
+    const search = () =>
+      el.shadowRoot!.querySelector<HTMLInputElement>('input[type="search"]')!;
+    const changed = vi.fn();
+    el.addEventListener('searchChange', changed);
+    const type = (q: string) => {
+      search().value = q;
+      search().dispatchEvent(new Event('input'));
+    };
+    type('SHADE 1');
+    await el.updateComplete;
+    expect(sw(el)).toHaveLength(1);
+    expect(
+      el.shadowRoot!.querySelector('[aria-live="polite"]')!.textContent,
+    ).toBe('1 results');
+    type(SET[2]!.slice(1).toUpperCase());
+    await el.updateComplete;
+    expect(sw(el)).toHaveLength(1);
+    expect(sw(el)[0]!.getAttribute('aria-label')).toBe('Shade 2');
+    type('zzz');
+    await el.updateComplete;
+    expect(sw(el)).toHaveLength(0);
+    expect(el.shadowRoot!.querySelector('.count')!.textContent).toContain(
+      'No matching',
+    );
+    expect(el.currentValue.toLowerCase()).toBe(SET[0]);
+    type('');
+    await el.updateComplete;
+    expect(sw(el)).toHaveLength(6);
+    expect(sw(el)[0]!.getAttribute('aria-checked')).toBe('true');
+    el.swatchFilter = (s) => s.index % 2 === 0;
+    type('x');
+    await el.updateComplete;
+    expect(sw(el)).toHaveLength(3);
+    expect(changed).toHaveBeenCalled();
+  });
+  it('COLO-A04-F20 renders a swatch template with context and falls back when it throws', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const seen: unknown[] = [];
+    const el = await mount({
+      swatches: SET.slice(0, 2),
+      defaultValue: SET[1]!,
+      swatchTemplate: (ctx) => {
+        seen.push(ctx);
+        return `[${ctx.selected ? 'on' : 'off'}${ctx.index}]`;
+      },
+    });
+    expect(sw(el)[0]!.textContent).toContain('[off0]');
+    expect(sw(el)[1]!.textContent).toContain('[on1]');
+    expect(seen[0]).toMatchObject({ index: 0, selected: false });
+    expect(sw(el)[0]!.getAttribute('aria-label')).toBe(SET[0]);
+    el.swatchTemplate = () => {
+      throw new Error('boom');
+    };
+    await el.updateComplete;
+    expect(sw(el)).toHaveLength(2);
+    expect(sw(el)[0]!.textContent!.trim()).toBe('');
+    expect(warn).not.toHaveBeenCalled();
+  });
 });

@@ -2,6 +2,10 @@ import { html, nothing, type TemplateResult } from 'lit';
 import { WarColorPicker } from './war-color-picker.js';
 import { channels, type WarColorPickerColor } from './color.js';
 import { features, type SwatchesHost } from './features.js';
+import {
+  importPalette,
+  type WarColorPickerImportFormat,
+} from './swatch-import.js';
 
 export interface WarColorPickerSwatchInput {
   color: string | WarColorPickerColor;
@@ -19,7 +23,10 @@ export interface WarColorPickerSwatch {
   token?: string;
 }
 
-const CSS = `.gh{margin:8px 0 4px;font-size:12px;font-weight:600;background:none;border:0;padding:0;color:inherit}
+const CSS = `.search{display:flex;gap:8px;align-items:center;margin-block-end:6px}
+.count{font-size:12px}
+.sw .tpl{pointer-events:none}
+.gh{margin:8px 0 4px;font-size:12px;font-weight:600;background:none;border:0;padding:0;color:inherit}
 .tabs{display:flex;gap:4px;overflow-x:auto}
 .matrix{grid-template-columns:auto repeat(var(--mcols,8),var(--war-swatch-size,var(--_size)))!important}
 .ch,.rh{font-size:11px;align-self:center;justify-self:center}
@@ -825,14 +832,93 @@ function customControls(host: SwatchesHost): TemplateResult | typeof nothing {
   }`;
 }
 
+const searchState = new WeakMap<SwatchesHost, string>();
+/** Case-insensitive substring match on label, id, palette and hex (with or without the hash). */
+function matchSwatch(
+  host: SwatchesHost,
+  sw: WarColorPickerSwatch,
+  query: string,
+): boolean {
+  const custom = rec(host).swatchFilter as
+    ((s: WarColorPickerSwatch, q: string) => boolean) | undefined;
+  if (custom) {
+    try {
+      return Boolean(custom(sw, query));
+    } catch {
+      /* fall through to the default match */
+    }
+  }
+  const q = query.trim().toLowerCase().replace(/^#/, '');
+  if (!q) return true;
+  return [sw.label, sw.id, sw.paletteId, cssHex(sw.color).slice(1)].some((f) =>
+    f?.toLowerCase().includes(q),
+  );
+}
+function filterSections(
+  host: SwatchesHost,
+  secs: Section[],
+  query: string,
+): Section[] {
+  return secs
+    .map((sec) => ({
+      ...sec,
+      items: sec.items.filter(
+        (x) => typeof x !== 'object' || matchSwatch(host, x, query),
+      ),
+    }))
+    .filter((sec) => sec.items.some((x) => typeof x === 'object'));
+}
+const searchBox = (host: SwatchesHost, count: number, query: string) =>
+  html`<div class="search">
+    <input
+      type="search"
+      data-f="swatch-search"
+      aria-label="Search swatches"
+      placeholder=${shown(rec(host).swatchSearchPlaceholder, 'Search colors')}
+      .value=${query}
+      @input=${(e: Event) => {
+        const q = (e.target as HTMLInputElement).value;
+        searchState.set(host, q);
+        host.event('searchChange', { query: q });
+        host.requestUpdate();
+      }}
+    />
+    <span class="count" role="status" aria-live="polite"
+      >${query ? (count ? `${count} results` : 'No matching swatches') : ''}</span
+    >
+  </div>`;
+
 const collapsed = new WeakMap<SwatchesHost, Set<string>>();
 const activeTab = new WeakMap<SwatchesHost, string>();
 
 function render(host: SwatchesHost): TemplateResult | undefined {
   const only = Boolean(rec(host).swatchOnly);
-  const secs = sectionsOf(host);
-  if (secs.length === 0)
+  const searching = Boolean(rec(host).swatchSearch);
+  const all0 = sectionsOf(host);
+  const query = searching ? (searchState.get(host) ?? '') : '';
+  const secs = query ? filterSections(host, all0, query) : all0;
+  if (all0.length === 0 && !searching)
     return only ? html`<p role="status">No swatches available.</p>` : undefined;
+  if (secs.length === 0)
+    return html`<section data-panel="swatches" aria-label="Swatches">
+      ${searchBox(host, 0, query)}
+    </section>`;
+  const template = rec(host).swatchTemplate as
+    ((ctx: Record<string, unknown>) => TemplateResult | string) | undefined;
+  if (template)
+    queueMicrotask(
+      () =>
+        void host.updateComplete.then(() => {
+          if (
+            host.shadowRoot?.querySelector(
+              '.sw button, .sw a[href], .sw input, .sw select, .sw textarea',
+            )
+          )
+            host.warn(
+              'swatchTemplate content must not contain interactive controls.',
+            );
+        }),
+    );
   const flat = secs.flatMap((s) => s.items);
   const all = flat.filter(
     (x): x is WarColorPickerSwatch => typeof x === 'object',
@@ -1083,6 +1169,24 @@ function render(host: SwatchesHost): TemplateResult | undefined {
             }}
           >
             ${
+              template && sw
+                ? (() => {
+                    try {
+                      return template({
+                        color: cssHex(sw.color),
+                        label: sw.label,
+                        index: sw.index,
+                        selected: checked,
+                        focused: view.focus === i,
+                        paletteId: sw.paletteId,
+                      });
+                    } catch {
+                      return nothing;
+                    }
+                  })()
+                : nothing
+            }
+            ${
               checked && indicator !== 'none'
                 ? html`<span class="mark" aria-hidden="true"
                     >${indicator === 'check' ? '✓' : ''}</span
@@ -1174,10 +1278,12 @@ function render(host: SwatchesHost): TemplateResult | undefined {
               </button>`,
           )}
         </div>`;
+  const count = all.length;
   return html`<section data-panel="swatches" aria-label="Swatches">
     <style>
       ${css}
     </style>
+    ${searching ? searchBox(host, count, query) : nothing}
     ${tabbed ? tabs() : nothing}
     ${
       tabbed
@@ -1218,6 +1324,8 @@ for (const [name, type] of [
   ['swatchColumns', Number],
   ['keyboardWrap', String],
   ['swatchOnly', Boolean],
+  ['swatchSearch', Boolean],
+  ['swatchSearchPlaceholder', String],
   ['paletteDisplay', String],
   ['showScaleHeaders', Boolean],
   ['matrixOrientation', String],
@@ -1262,6 +1370,8 @@ for (const [name, type] of [
   });
 for (const name of [
   'swatches',
+  'swatchFilter',
+  'swatchTemplate',
   'recentColors',
   'recentStorage',
   'customSwatches',
@@ -1275,6 +1385,17 @@ for (const name of [
 ])
   WarColorPicker.createProperty(name, { attribute: false });
 Object.defineProperties(WarColorPicker.prototype, {
+  importPalette: {
+    value(
+      this: SwatchesHost,
+      data: unknown,
+      format: WarColorPickerImportFormat,
+    ) {
+      return importPalette(data, format, (text) =>
+        Boolean(this.parseAny(text)),
+      );
+    },
+  },
   clearRecent: {
     value(this: SwatchesHost) {
       clearRecent(this);

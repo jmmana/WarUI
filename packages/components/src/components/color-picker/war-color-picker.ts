@@ -60,6 +60,7 @@ import type {
   WarColorPickerParser,
   WarColorPickerValueCallback,
   WarColorPickerTriggerProps,
+  WarColorPickerTemplateResult,
   WarColorPickerSlotContext,
 } from './types.js';
 
@@ -298,6 +299,28 @@ export class WarColorPicker extends WarElement {
   declare swatchColumns: number | undefined;
   declare keyboardWrap: 'none' | 'row' | 'all' | undefined;
   declare swatchOnly: boolean | undefined;
+  declare swatchSearch: boolean | undefined;
+  declare swatchSearchPlaceholder: string | undefined;
+  declare swatchFilter:
+    ((swatch: unknown, query: string) => boolean) | undefined;
+  declare swatchTemplate:
+    | ((context: {
+        color: string;
+        label: string | undefined;
+        index: number;
+        selected: boolean;
+        focused: boolean;
+        paletteId: string | undefined;
+      }) => WarColorPickerTemplateResult | string)
+    | undefined;
+  /** Converts palette data (JSON text or an object) into palettes without applying them. */
+  declare importPalette: (
+    data: unknown,
+    format: 'material' | 'tailwind' | 'openColor' | 'generic',
+  ) => {
+    palettes: NonNullable<WarColorPicker['palettes']>;
+    warnings: { path: string; reason: string }[];
+  };
   declare paletteDisplay: 'grid' | 'matrix' | undefined;
   declare showScaleHeaders: boolean | undefined;
   declare matrixOrientation: 'hues-rows' | 'hues-columns' | undefined;
