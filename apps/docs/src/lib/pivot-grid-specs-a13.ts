@@ -402,4 +402,21 @@ export const pivotSpecsA13: Record<string, PivotSpec> = {
       state: (el: any) => String((window as any).__a ?? ''),
     },
   ],
+  'PIVO-A13-F21': [
+    'Figma-aligned token documentation and DTCG export',
+    'exportDesignTokens returns the tokens as Design Tokens Community Group JSON.',
+    {
+      props: {
+        rows: ['region'],
+        columns: ['category'],
+        values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }],
+      },
+      actions: {
+        Export: (el: any) => {
+          (window as any).__d = Object.keys(el.exportDesignTokens()).join(',');
+        },
+      },
+      state: (el: any) => String((window as any).__d ?? ''),
+    },
+  ],
 };
