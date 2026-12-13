@@ -144,4 +144,25 @@ export const pivotSpecsA13: Record<string, PivotSpec> = {
         JSON.stringify(el.getResolvedTokens()['--war-pivot-accent']),
     },
   ],
+  'PIVO-A13-F08': [
+    'Totals and grand totals styling hooks',
+    'Total cells expose the total-cell and grand-total-cell parts and take classes from styling.classes.',
+    {
+      props: {
+        rows: ['region'],
+        columns: ['category'],
+        values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }],
+        styling: { classes: { 'grand-total-cell': 'gt' } },
+      },
+      actions: {
+        'Add class': (el: any) => {
+          el.styling = {
+            classes: { 'total-cell': 'st', 'grand-total-cell': 'gt' },
+          };
+        },
+      },
+      state: (el: any) =>
+        el.shadowRoot.querySelectorAll('td.gt').length + ' grand cells',
+    },
+  ],
 };
