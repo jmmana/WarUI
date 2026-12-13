@@ -24,3 +24,14 @@ export type {
   WarDataListClientSort,
   WarDataListClientFilter,
 } from './types.js';
+export {
+  buildRestUrl,
+  createGraphQLAdapter,
+  createRestAdapter,
+  WarDataListHttpError,
+  WarDataListMappingError,
+} from './adapters.js';
+export type {
+  WarDataListGraphQLConfig,
+  WarDataListRestConfig,
+} from './adapters.js';
