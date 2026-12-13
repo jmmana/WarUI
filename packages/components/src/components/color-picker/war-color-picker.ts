@@ -752,6 +752,13 @@ export class WarColorPicker extends WarElement {
   declare showNoColor: boolean | undefined;
   declare noColorValue: string | undefined;
   declare noColorLabel: string | undefined;
+  /** Field label side: start/end follow the direction, left/right are physical, top stacks. */
+  declare labelPosition: 'start' | 'end' | 'left' | 'right' | 'top' | undefined;
+  /** Swatch grid alignment: start/end follow the direction, left/right are physical. */
+  declare swatchAlign:
+    'start' | 'end' | 'left' | 'right' | 'center' | undefined;
+  /** Side of the eyedropper toolbar: start/end follow the direction, left/right are physical. */
+  declare toolbarSide: 'start' | 'end' | 'left' | 'right' | undefined;
   declare noColorPosition: 'start' | 'end' | undefined;
   declare allowCustomValue: boolean | undefined;
   /** Moves focus to a preset swatch by index. */

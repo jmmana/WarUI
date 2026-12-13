@@ -19,13 +19,15 @@ export default colorpickerExample({
       'start',
       'end',
     ]),
+    choice('label', 'labelPosition', 'start', ['start', 'end', 'top']),
     choice('dir', 'dir', 'ltr', ['ltr', 'rtl']),
   ],
   setup(e, v, log) {
     e.displayMode = 'popover';
-    e.panels = ['area', 'hue'];
     e.setAttribute('dir', String(v.dir));
     e.placement = v.placement as typeof e.placement;
+    e.panels = ['area', 'hue', 'inputs'];
+    e.labelPosition = v.label as typeof e.labelPosition;
     e.open = true;
     void e.updateComplete.then(() =>
       log(

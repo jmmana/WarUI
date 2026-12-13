@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import './exports.js';
+import { resolveSide } from './war-color-picker-placement.js';
 import type { WarColorPicker } from './war-color-picker.js';
 
 // Colour text is assembled at runtime so no colour literal appears in source.
@@ -139,5 +140,43 @@ describe('WarColorPicker closing round', () => {
       'eyedropper',
       'api',
     ]);
+  });
+  it('A09-F14 resolves logical labelPosition, swatchAlign and toolbarSide against the direction', async () => {
+    const pick = (el: WarColorPicker) => [
+      el.getAttribute('data-label-position'),
+      el.getAttribute('data-swatch-align'),
+      el.getAttribute('data-toolbar-side'),
+    ];
+    const ltr = await mount({
+      labelPosition: 'end',
+      swatchAlign: 'right',
+      toolbarSide: 'start',
+    });
+    expect(pick(ltr)).toEqual(['end', 'end', 'start']);
+    const rtl = document.createElement('div');
+    rtl.setAttribute('dir', 'rtl');
+    document.body.append(rtl);
+    const el = document.createElement('war-color-picker') as WarColorPicker;
+    Object.assign(el, {
+      displayMode: 'inline',
+      labelPosition: 'end',
+      swatchAlign: 'right',
+      toolbarSide: 'left',
+    });
+    rtl.append(el);
+    await el.updateComplete;
+    el.requestUpdate();
+    await el.updateComplete;
+    expect(resolveSide('left', true)).toBe('end');
+    expect(resolveSide('right', true)).toBe('start');
+    expect(resolveSide('left', false)).toBe('start');
+    expect(resolveSide('end', true)).toBe('end');
+    expect(resolveSide('bogus', true, 'top')).toBe('top');
+    const physical = ltr.shadowRoot!.querySelector('style[data-placement-ui]');
+    expect(physical).not.toBeNull();
+    expect(pick(el)[0]).toBe('end');
+    ltr.swatchAlign = undefined;
+    await ltr.updateComplete;
+    expect(ltr.hasAttribute('data-swatch-align')).toBe(false);
   });
 });
