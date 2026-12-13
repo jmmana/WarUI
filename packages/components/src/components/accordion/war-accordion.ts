@@ -308,6 +308,13 @@ export class WarAccordion extends WarElement {
       converter: (v: string | null) => v !== 'false',
       attribute: 'focus-first-invalid',
     },
+    historyMode: { type: String, attribute: 'history-mode' },
+    hashFormat: { type: String, attribute: 'hash-format' },
+    scrollOnHashOpen: {
+      converter: (v: string | null) => v !== 'false',
+      attribute: 'scroll-on-hash-open',
+    },
+    scrollMarginTop: { type: Number, attribute: 'scroll-margin-top' },
     reorderable: { type: Boolean },
     crossSectionReorder: { type: Boolean, attribute: 'cross-section-reorder' },
     canDrop: { attribute: false },
@@ -1589,6 +1596,10 @@ export class WarAccordion extends WarElement {
   declare revealInvalid: 'off' | 'first' | 'all';
   declare focusFirstInvalid: boolean;
   #invalidQueue = new Set<WarAccordionItem>();
+  declare historyMode: 'auto' | 'push' | 'replace';
+  declare hashFormat: 'list' | 'first';
+  declare scrollOnHashOpen: boolean;
+  declare scrollMarginTop: number;
   declare reorderable: boolean;
   declare crossSectionReorder: boolean;
   declare canDrop?: (
@@ -2035,6 +2046,10 @@ export class WarAccordion extends WarElement {
     this.virtualize = false;
     this.groups = [];
     this.reorderable = false;
+    this.historyMode = 'auto';
+    this.hashFormat = 'list';
+    this.scrollOnHashOpen = true;
+    this.scrollMarginTop = 0;
     this.revealInvalid = 'first';
     this.focusFirstInvalid = true;
     this.addEventListener('invalid', (event) => this.#onInvalid(event), true);
@@ -2918,14 +2933,18 @@ export class WarAccordion extends WarElement {
       (this.hashSync || this.hashLinking) &&
       typeof location !== 'undefined'
     ) {
-      const hash = open
+      const hash = (this.hashFormat === 'first' ? open.slice(0, 1) : open)
         .map((value) =>
           [...this.#path(), value].map(encodeURIComponent).join('/'),
         )
         .join(',');
       try {
         const url = hash ? `#${hash}` : location.pathname + location.search;
-        if (source === 'user') history.pushState(null, '', url);
+        const push =
+          this.historyMode === 'auto'
+            ? source === 'user'
+            : this.historyMode === 'push' && source === 'user';
+        if (push) history.pushState(null, '', url);
         else history.replaceState(null, '', url);
       } catch {
         // Sandboxed frames may forbid history changes.
@@ -2965,8 +2984,16 @@ export class WarAccordion extends WarElement {
       if (result.status === 'pending') await list.#pendingGuards.get(item);
       if (!item.expanded) return;
       await item.updateComplete;
-      if (path.length === 1) item.scrollIntoView?.({ block: 'nearest' });
-      else
+      if (path.length === 1 && list.scrollOnHashOpen) {
+        item.style.scrollMarginTop = `${list.scrollMarginTop}px`;
+        const reduced = window.matchMedia?.(
+          '(prefers-reduced-motion: reduce)',
+        ).matches;
+        item.scrollIntoView?.({
+          block: 'nearest',
+          behavior: reduced ? 'auto' : 'smooth',
+        });
+      } else if (path.length > 1)
         for (const nested of item.querySelectorAll<WarAccordion>(
           'war-accordion-list',
         )) {

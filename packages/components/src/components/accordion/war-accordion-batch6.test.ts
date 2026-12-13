@@ -755,3 +755,44 @@ it('ACCO-A11-F12 reveals invalid sections, counts errors and focuses the first f
   expect(el.getItems()[2]!.expanded).toBe(false);
   expect(el.getItems()[2]!.errorCount).toBe(1);
 });
+
+it('ACCO-A11-F14 syncs the hash with replace/push, list format, unknown hashes and scroll options', async () => {
+  const el = await mountGrouped({
+    hashSync: true,
+    expandMode: 'multiple',
+    historyMode: 'replace',
+    scrollMarginTop: 40,
+  });
+  const push = vi.spyOn(history, 'pushState');
+  const replace = vi.spyOn(history, 'replaceState');
+  el.getItems()[0]!
+    .shadowRoot!.querySelector<HTMLButtonElement>('button[part=trigger]')!
+    .click();
+  await settle(el);
+  expect(push).not.toHaveBeenCalled();
+  expect(replace).toHaveBeenCalled();
+  el.hashFormat = 'list';
+  el.open('b');
+  expect(replace.mock.lastCall![2]).toBe('#a,b');
+  el.hashFormat = 'first';
+  el.open('c');
+  expect(replace.mock.lastCall![2]).toBe('#a');
+  el.historyMode = 'push';
+  el.getItems()[1]!
+    .shadowRoot!.querySelector<HTMLButtonElement>('button[part=trigger]')!
+    .click();
+  expect(push).toHaveBeenCalled();
+  const scroll = vi.fn();
+  const target = el.getItems()[2]!;
+  target.scrollIntoView = scroll;
+  history.replaceState(null, '', '#nothing-here');
+  window.dispatchEvent(new Event('hashchange'));
+  expect(el.isExpanded('nothing-here')).toBe(false);
+  history.replaceState(null, '', '#c');
+  window.dispatchEvent(new Event('hashchange'));
+  await new Promise((r) => setTimeout(r, 20));
+  expect(target.expanded).toBe(true);
+  expect(scroll).toHaveBeenCalled();
+  expect(target.style.scrollMarginTop).toBe('40px');
+  history.replaceState(null, '', '#');
+});
