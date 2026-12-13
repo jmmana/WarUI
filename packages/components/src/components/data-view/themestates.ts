@@ -1,4 +1,4 @@
-import { installStyle, layerCss } from './themelayers.js';
+import { installStyle } from './themelayers.js';
 import { registerDataViewFeatures } from './features.js';
 import type { WarDataViewTheme } from './themetokens.js';
 
@@ -7,7 +7,7 @@ type Key = string | number;
 interface StateHost extends HTMLElement {
   theme?: WarDataViewTheme;
   keyField: string;
-  data?: Record<string, unknown>[];
+  data?: unknown;
   readonly shadowRoot: ShadowRoot | null;
 }
 
@@ -38,9 +38,10 @@ export function isDisabledRow(host: StateHost, key: Key): boolean {
   if (host.theme?.disabled) return true;
   const check = host.theme?.isRowDisabled;
   if (!check) return false;
-  const item = host.data?.find(
-    (row) => String(row[host.keyField]) === String(key),
-  );
+  const rows = Array.isArray(host.data)
+    ? (host.data as Record<string, unknown>[])
+    : [];
+  const item = rows.find((row) => String(row[host.keyField]) === String(key));
   return item ? check(item, key) : false;
 }
 
@@ -84,7 +85,7 @@ function bind(host: StateHost, root: ShadowRoot): void {
     host.removeAttribute('data-war-inactive'),
   );
   host.addEventListener('focusout', (event) => {
-    const next = (event as FocusEvent).relatedTarget as Node | null;
+    const next = event.relatedTarget as Node | null;
     if (!next || (!host.contains(next) && !host.shadowRoot?.contains(next)))
       host.setAttribute('data-war-inactive', '');
   });

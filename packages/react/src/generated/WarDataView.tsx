@@ -90,12 +90,14 @@ import type {
   WarDataViewSortDescriptor,
   WarDataViewSortOption,
   WarDataViewStateChangeHandler,
+  WarDataViewStateOptions,
   WarDataViewStickyGroupHeadersOption,
   WarDataViewStorageAdapter,
   WarDataViewStreamMode,
   WarDataViewTemplate,
   WarDataViewTemplateResult,
   WarDataViewTemplateSelector,
+  WarDataViewTheme,
   WarDataViewTreeData,
   WarDataViewUpdateMode,
   WarDataViewUrlSync,
@@ -158,6 +160,8 @@ type NativeElement = HTMLElement & {
   a11yRole?: 'auto' | 'list' | 'listbox' | 'grid' | undefined;
   messages?: Record<string, string> | undefined;
   formatting?: WarDataViewFormatting | undefined;
+  theme?: WarDataViewTheme | undefined;
+  stateOptions?: WarDataViewStateOptions | undefined;
   indexBar?: WarDataViewIndexBar | undefined;
   itemInteractive?: boolean | undefined;
   reorderOptions?: WarDataViewReorderOptions | undefined;
@@ -454,6 +458,8 @@ export interface WarDataViewProps extends Omit<
   | 'a11yRole'
   | 'messages'
   | 'formatting'
+  | 'theme'
+  | 'stateOptions'
   | 'indexBar'
   | 'itemInteractive'
   | 'reorderOptions'
@@ -713,6 +719,8 @@ export interface WarDataViewProps extends Omit<
   a11yRole?: 'auto' | 'list' | 'listbox' | 'grid' | undefined;
   messages?: Record<string, string> | undefined;
   formatting?: WarDataViewFormatting | undefined;
+  theme?: WarDataViewTheme | undefined;
+  stateOptions?: WarDataViewStateOptions | undefined;
   indexBar?: WarDataViewIndexBar | undefined;
   itemInteractive?: boolean | undefined;
   reorderOptions?: WarDataViewReorderOptions | undefined;
@@ -1010,6 +1018,8 @@ export const WarDataView = forwardRef<HTMLElement, WarDataViewProps>(
       a11yRole,
       messages,
       formatting,
+      theme,
+      stateOptions,
       indexBar,
       itemInteractive,
       reorderOptions,
@@ -1281,6 +1291,8 @@ export const WarDataView = forwardRef<HTMLElement, WarDataViewProps>(
       if (a11yRole !== undefined) node.a11yRole = a11yRole;
       if (messages !== undefined) node.messages = messages;
       if (formatting !== undefined) node.formatting = formatting;
+      if (theme !== undefined) node.theme = theme;
+      if (stateOptions !== undefined) node.stateOptions = stateOptions;
       if (indexBar !== undefined) node.indexBar = indexBar;
       if (itemInteractive !== undefined) node.itemInteractive = itemInteractive;
       if (reorderOptions !== undefined) node.reorderOptions = reorderOptions;

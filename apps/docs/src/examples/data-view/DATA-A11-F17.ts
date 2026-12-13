@@ -1,6 +1,6 @@
 import { dataviewExample } from '../../lib/data-view-example.js';
 import {
-  registerTheme,
+  registerDataViewTheme,
   resolveThemeDefinition,
   themeToCss,
 } from '@warlockcode/warui';
@@ -9,12 +9,12 @@ export default dataviewExample({
   id: 'DATA-A11-F17',
   title: 'Custom theme authoring and extension',
   expected:
-    'defineTheme and registerTheme build a theme from semantic seeds. Exported CSS is scoped to [data-war-theme]. Pairs below AA contrast are flagged and circular extends throws.',
+    'defineTheme and registerDataViewTheme build a theme from semantic seeds. Exported CSS is scoped to [data-war-theme]. Pairs below AA contrast are flagged and circular extends throws.',
   controls: [],
   attributes: () => [['layout', 'list']],
   setup(element, _values, log) {
     element.keyField = 'id';
-    registerTheme({
+    registerDataViewTheme({
       name: 'brand',
       semantic: {
         surface: '#fff8f0',

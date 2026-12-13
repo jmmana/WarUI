@@ -1,6 +1,6 @@
 import { dataviewExample } from '../../lib/data-view-example.js';
 import { choice } from '../../lib/element-example.js';
-import { contrastRatio } from '@warlockcode/warui';
+import { dataViewContrastRatio } from '@warlockcode/warui';
 
 export default dataviewExample({
   id: 'DATA-A11-F03',
@@ -27,6 +27,6 @@ export default dataviewExample({
       { id: 1, name: 'Selected row' },
       { id: 2, name: 'Plain row' },
     ];
-    log(`text contrast ${contrastRatio('#ffffff', '#000000').toFixed(1)}:1`);
+    log(`text contrast ${dataViewContrastRatio('#ffffff', '#000000').toFixed(1)}:1`);
   },
 });

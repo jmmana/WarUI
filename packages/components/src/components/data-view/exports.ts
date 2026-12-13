@@ -343,6 +343,7 @@ import './i18nindex.js';
 import './i18ndir.js';
 import './themetokens.js';
 import './theme.js';
+import './state.js';
 import './themeprint.js';
 import './themescope.js';
 import './themedefine.js';
@@ -396,7 +397,7 @@ export {
 } from './themetokens.js';
 export type { WarDataViewTheme, WarDataViewTokenDef } from './themetokens.js';
 export type { WarDataViewResolvedTheme } from './theme.js';
-export { contrastRatio } from './themehc.js';
+export { contrastRatio as dataViewContrastRatio } from './themehc.js';
 export { DENSITY_TOKENS } from './themedensity.js';
 export { PART_NAMES, partReference } from './themeparts.js';
 export type {
@@ -407,10 +408,17 @@ export { LAYER_ORDER } from './themelayers.js';
 export { STRUCTURAL_PROPERTIES, mergeProps } from './themeheadless.js';
 export { loadTheme, prePaintScript } from './themeswitch.js';
 export {
-  defineTheme,
-  registerTheme,
+  defineTheme as defineDataViewTheme,
+  registerTheme as registerDataViewTheme,
   resolveThemeDefinition,
   themeToCss,
   themeToJson,
 } from './themedefine.js';
 export type { WarDataViewThemeDefinition } from './themedefine.js';
+export { STATE_SLICES } from './state.js';
+export type {
+  WarDataViewState,
+  WarDataViewStateOptions,
+  WarDataViewStateSelect,
+  WarDataViewStateSlice,
+} from './state.js';

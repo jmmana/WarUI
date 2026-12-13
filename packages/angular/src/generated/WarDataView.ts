@@ -96,12 +96,14 @@ import type {
   WarDataViewSortDescriptor,
   WarDataViewSortOption,
   WarDataViewStateChangeHandler,
+  WarDataViewStateOptions,
   WarDataViewStickyGroupHeadersOption,
   WarDataViewStorageAdapter,
   WarDataViewStreamMode,
   WarDataViewTemplate,
   WarDataViewTemplateResult,
   WarDataViewTemplateSelector,
+  WarDataViewTheme,
   WarDataViewTreeData,
   WarDataViewUpdateMode,
   WarDataViewUrlSync,
@@ -156,6 +158,8 @@ type NativeElement = HTMLElement & {
   a11yRole?: 'auto' | 'list' | 'listbox' | 'grid' | undefined;
   messages?: Record<string, string> | undefined;
   formatting?: WarDataViewFormatting | undefined;
+  theme?: WarDataViewTheme | undefined;
+  stateOptions?: WarDataViewStateOptions | undefined;
   indexBar?: WarDataViewIndexBar | undefined;
   itemInteractive?: boolean | undefined;
   reorderOptions?: WarDataViewReorderOptions | undefined;
@@ -477,6 +481,8 @@ export class WarDataView {
   readonly a11yRole = input<'auto' | 'list' | 'listbox' | 'grid' | undefined>();
   readonly messages = input<Record<string, string> | undefined>();
   readonly formatting = input<WarDataViewFormatting | undefined>();
+  readonly theme = input<WarDataViewTheme | undefined>();
+  readonly stateOptions = input<WarDataViewStateOptions | undefined>();
   readonly indexBar = input<WarDataViewIndexBar | undefined>();
   readonly itemInteractive = input<boolean | undefined>();
   readonly reorderOptions = input<WarDataViewReorderOptions | undefined>();
@@ -873,6 +879,10 @@ export class WarDataView {
       if (messages !== undefined) control.messages = messages;
       const formatting = this.formatting();
       if (formatting !== undefined) control.formatting = formatting;
+      const theme = this.theme();
+      if (theme !== undefined) control.theme = theme;
+      const stateOptions = this.stateOptions();
+      if (stateOptions !== undefined) control.stateOptions = stateOptions;
       const indexBar = this.indexBar();
       if (indexBar !== undefined) control.indexBar = indexBar;
       const itemInteractive = this.itemInteractive();

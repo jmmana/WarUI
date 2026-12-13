@@ -88,12 +88,14 @@ import type {
   WarDataViewSortDescriptor,
   WarDataViewSortOption,
   WarDataViewStateChangeHandler,
+  WarDataViewStateOptions,
   WarDataViewStickyGroupHeadersOption,
   WarDataViewStorageAdapter,
   WarDataViewStreamMode,
   WarDataViewTemplate,
   WarDataViewTemplateResult,
   WarDataViewTemplateSelector,
+  WarDataViewTheme,
   WarDataViewTreeData,
   WarDataViewUpdateMode,
   WarDataViewUrlSync,
@@ -155,6 +157,8 @@ type NativeElement = HTMLElement & {
   a11yRole?: 'auto' | 'list' | 'listbox' | 'grid' | undefined;
   messages?: Record<string, string> | undefined;
   formatting?: WarDataViewFormatting | undefined;
+  theme?: WarDataViewTheme | undefined;
+  stateOptions?: WarDataViewStateOptions | undefined;
   indexBar?: WarDataViewIndexBar | undefined;
   itemInteractive?: boolean | undefined;
   reorderOptions?: WarDataViewReorderOptions | undefined;
@@ -526,6 +530,10 @@ export const WarDataView = defineComponent({
     },
     formatting: {
       type: null as unknown as PropType<WarDataViewFormatting | undefined>,
+    },
+    theme: { type: null as unknown as PropType<WarDataViewTheme | undefined> },
+    stateOptions: {
+      type: null as unknown as PropType<WarDataViewStateOptions | undefined>,
     },
     indexBar: {
       type: null as unknown as PropType<WarDataViewIndexBar | undefined>,
@@ -1158,6 +1166,9 @@ export const WarDataView = defineComponent({
         if (props.a11yRole !== undefined) node.a11yRole = props.a11yRole;
         if (props.messages !== undefined) node.messages = props.messages;
         if (props.formatting !== undefined) node.formatting = props.formatting;
+        if (props.theme !== undefined) node.theme = props.theme;
+        if (props.stateOptions !== undefined)
+          node.stateOptions = props.stateOptions;
         if (props.indexBar !== undefined) node.indexBar = props.indexBar;
         if (props.itemInteractive !== undefined)
           node.itemInteractive = props.itemInteractive;

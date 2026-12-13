@@ -1,4 +1,4 @@
-import { installStyle, layerCss } from './themelayers.js';
+import { installStyle } from './themelayers.js';
 import { registerDataViewFeatures } from './features.js';
 
 interface HcHost extends HTMLElement {

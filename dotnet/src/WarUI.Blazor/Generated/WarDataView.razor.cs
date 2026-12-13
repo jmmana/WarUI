@@ -55,6 +55,8 @@ public partial class WarDataView : IAsyncDisposable
     [Parameter] public string? A11yRole { get; set; }
     [Parameter] public JsonElement? Messages { get; set; }
     [Parameter] public JsonElement? Formatting { get; set; }
+    [Parameter] public JsonElement? Theme { get; set; }
+    [Parameter] public JsonElement? StateOptions { get; set; }
     [Parameter] public JsonElement? IndexBar { get; set; }
     [Parameter] public JsonElement? ItemInteractive { get; set; }
     [Parameter] public JsonElement? ReorderOptions { get; set; }
@@ -420,6 +422,8 @@ public partial class WarDataView : IAsyncDisposable
             ["a11yRole"] = A11yRole,
             ["messages"] = Messages,
             ["formatting"] = Formatting,
+            ["theme"] = Theme,
+            ["stateOptions"] = StateOptions,
             ["indexBar"] = IndexBar,
             ["itemInteractive"] = ItemInteractive,
             ["reorderOptions"] = ReorderOptions,

@@ -41,7 +41,8 @@ const last = new WeakMap<HTMLElement, { density: Density; row: number }>();
 
 /** Row height: explicit theme.rowHeight wins over the density preset. */
 export function rowHeightFor(host: DensityHost): number {
-  const level = DENSITY_TOKENS[host.density ?? 'standard'];
+  const level =
+    DENSITY_TOKENS[host.density ?? 'standard'] ?? DENSITY_TOKENS.standard;
   return host.theme?.rowHeight ?? level.row;
 }
 

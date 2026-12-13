@@ -19,8 +19,8 @@ export function setTheme(
 ): void {
   const from = host.theme?.mode;
   host.theme = { ...host.theme, mode };
-  dataViewFeatures.syncTheme?.(host as never);
-  dataViewFeatures.syncTokens?.(host as never);
+  dataViewFeatures.syncTheme?.(host);
+  dataViewFeatures.syncTokens?.(host);
   if (options.persist)
     try {
       localStorage.setItem(THEME_STORAGE_KEY, mode);
@@ -39,7 +39,7 @@ export function setTheme(
 
 export function setDensity(host: SwitchHost, density: Density): void {
   host.density = density;
-  dataViewFeatures.syncDensity?.(host as never);
+  dataViewFeatures.syncDensity?.(host);
 }
 
 /** Reads the persisted mode, if any. */

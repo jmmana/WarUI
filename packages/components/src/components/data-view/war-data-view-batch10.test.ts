@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unsafe-call */
+/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-call */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { WarDataView } from './war-data-view.js';
 import './war-data-view.js';
@@ -312,7 +312,7 @@ describe('WarDataView DATA-A11 layers', () => {
     expect(audit.unlayered).toBe(0);
     const css = element.shadowRoot!.querySelector(
       'style[data-war-states]',
-    )!.textContent!;
+    )!.textContent;
     expect(css).toContain('@layer war.base,war.theme,war.states');
     expect(css).toContain('@layer war.states{');
     const plain = await make({ theme: { layers: false, hoverMode: 'row' } });

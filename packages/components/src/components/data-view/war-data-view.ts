@@ -1,6 +1,12 @@
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 import type { WarDataViewTheme } from './themetokens.js';
+import type {
+  WarDataViewState,
+  WarDataViewStateOptions,
+  WarDataViewStateSelect,
+  WarDataViewStateSlice,
+} from './state.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { unsafeHTML } from 'lit/directives/unsafe-html.js';
 import type {
@@ -271,6 +277,7 @@ export class WarDataView extends WarElement {
     messages: { attribute: false },
     formatting: { attribute: false },
     theme: { attribute: false },
+    stateOptions: { attribute: false },
     indexBar: { attribute: false },
     a11y: { attribute: false },
     itemInteractive: { type: Boolean, attribute: 'item-interactive' },
@@ -537,6 +544,7 @@ export class WarDataView extends WarElement {
   declare messages?: Record<string, string>;
   declare formatting?: WarDataViewFormatting;
   declare theme?: WarDataViewTheme;
+  declare stateOptions?: WarDataViewStateOptions;
   declare indexBar?: WarDataViewIndexBar;
   declare itemInteractive?: boolean;
   declare reorderOptions?: WarDataViewReorderOptions;
@@ -1046,12 +1054,12 @@ export class WarDataView extends WarElement {
       this.rows = [];
       this.keyed.clear();
       this.rowCache.clear();
-      this.setState('idle', 'unbound');
+      this.setLoadState('idle', 'unbound');
       this.onDataChange?.(0);
     } else if (value === null || Array.isArray(value))
       this.accept(value ?? [], 'assignment');
     else {
-      this.setState('idle', 'source');
+      this.setLoadState('idle', 'source');
       if (this.isConnected && this.autoLoad) void this.load();
     }
     this.requestUpdate('data', old);
@@ -2523,7 +2531,7 @@ export class WarDataView extends WarElement {
     const skeleton =
       this.layoutSkeletonTemplates?.[this.layout] ??
       this.skeletonTemplate ??
-      F.defaultSkeleton?.(this);
+      (F.defaultSkeleton?.(this) as typeof this.skeletonTemplate);
     if (!skeleton)
       return html`<div role="status">
         ${this.safeTemplate(this.loadingTemplate)}
@@ -2867,7 +2875,7 @@ export class WarDataView extends WarElement {
       inline: this.snap === 'center' ? 'center' : 'start',
     });
   }
-  private setState(current: WarDataViewLoadState, reason: string): void {
+  private setLoadState(current: WarDataViewLoadState, reason: string): void {
     const previous = this.state;
     if (previous === current) return;
     if (!transitions[previous].includes(current) && dev())
@@ -3041,7 +3049,7 @@ export class WarDataView extends WarElement {
     this.failure = undefined;
     this.attempt = 0;
     this.reindex();
-    this.setState(this.itemCount ? 'loaded' : 'empty', reason);
+    this.setLoadState(this.itemCount ? 'loaded' : 'empty', reason);
     if (oldCount !== this.itemCount) {
       if (this.footerTemplate || this.slots?.footer)
         this.announcement = `Showing ${this.itemCount} of ${this.total ?? this.itemCount}`;
@@ -3376,7 +3384,7 @@ export class WarDataView extends WarElement {
         changes.has('keyFn')) &&
       (this.state === 'loaded' || this.state === 'empty')
     )
-      this.setState(this.itemCount ? 'loaded' : 'empty', 'filter');
+      this.setLoadState(this.itemCount ? 'loaded' : 'empty', 'filter');
     if (
       changes.has('autoLoad') &&
       this.autoLoad &&
@@ -3755,7 +3763,7 @@ export class WarDataView extends WarElement {
     this.announcement = '';
     const scrollTop = this.scrollTop;
     const scrollLeft = this.scrollLeft;
-    this.setState(refresh ? 'refreshing' : 'loading', 'request');
+    this.setLoadState(refresh ? 'refreshing' : 'loading', 'request');
     const max = Math.max(1, Math.floor(this.retryPolicy.maxAttempts) || 1);
     try {
       for (let attempt = 1; attempt <= max; attempt++) {
@@ -3850,7 +3858,7 @@ export class WarDataView extends WarElement {
       this.rows = [];
       this.keyed.clear();
     }
-    this.setState('error', 'rejected');
+    this.setLoadState('error', 'rejected');
     if (initial)
       void this.updateComplete.then(() => {
         if (this.state === 'error' && this.isConnected)
@@ -3870,7 +3878,7 @@ export class WarDataView extends WarElement {
     }
     if (runs.length) {
       this.attempt = 0;
-      this.setState(runs[0]!.previous, 'cancelled');
+      this.setLoadState(runs[0]!.previous, 'cancelled');
     }
   }
   private detachSource(): void {
@@ -4210,7 +4218,7 @@ export class WarDataView extends WarElement {
     const generation = this.generation;
     let ended = false;
     this.streamDone = false;
-    this.setState('loading', 'stream');
+    this.setLoadState('loading', 'stream');
     const active = () =>
       generation === this.generation && this.isConnected && !ended;
     const observer: WarDataViewObserver = {
@@ -5043,13 +5051,14 @@ export class WarDataView extends WarElement {
     }
     F.syncTheme?.(this);
     F.syncDensity?.(this);
-    F.syncTokens?.(this);
+    if (this.theme) F.syncTokens?.(this);
     F.syncStates?.(this);
     F.syncMotion2?.(this);
     F.syncParts?.(this);
     F.syncConditional?.(this);
     F.syncUnstyled?.(this);
     F.syncScope?.(this);
+    if (this.stateOptions) F.syncState?.(this);
     if (this.indexBar) F.syncIndex?.(this);
     if (this.hasAttribute('dir') || this.locale) F.syncDir?.(this);
     if (this.formatting?.relativeRefreshInterval !== undefined)
@@ -5422,6 +5431,15 @@ export class WarDataView extends WarElement {
   focusItem(key: WarDataViewKey): boolean {
     return F.focusItem?.(this, key) ?? false;
   }
+  getState(select?: WarDataViewStateSelect): WarDataViewState {
+    return F.getState?.(this, select) ?? { v: 1 };
+  }
+  setState(
+    state: WarDataViewState,
+    select?: WarDataViewStateSelect,
+  ): WarDataViewStateSlice[] {
+    return F.setState?.(this, state, select) ?? [];
+  }
   print(): void {
     F.printView?.(this);
   }
@@ -5441,13 +5459,13 @@ export class WarDataView extends WarElement {
     F.setDensity?.(this, density);
   }
   getRowProps(key: WarDataViewKey, user?: Record<string, unknown>) {
-    return F.getRowProps?.(this as never, key, user) ?? {};
+    return F.getRowProps?.(this, key, user) ?? {};
   }
   getCellProps(column: string, user?: Record<string, unknown>) {
-    return F.getCellProps?.(this as never, column, user) ?? {};
+    return F.getCellProps?.(this, column, user) ?? {};
   }
   getHeaderProps(column: string, user?: Record<string, unknown>) {
-    return F.getHeaderProps?.(this as never, column, user) ?? {};
+    return F.getHeaderProps?.(this, column, user) ?? {};
   }
   auditLayers(): { styles: number; unlayered: number; important: number } {
     return F.auditLayers?.(this) ?? { styles: 0, unlayered: 0, important: 0 };
