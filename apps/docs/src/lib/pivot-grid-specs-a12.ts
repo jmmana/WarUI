@@ -175,4 +175,14 @@ export const pivotSpecsA12: Record<string, PivotSpec> = {
       state: (el: any) => String((window as any).__t ?? ''),
     },
   ],
+  'PIVO-A12-F18': [
+    'Localized Accessibility Strings and Announcements',
+    'Accessibility strings and announcements come from the same pack, the lang attribute follows the locale, and announcements update when the locale changes.',
+    {
+      props: { rows: ['region'], columns: ['category'], values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }], locale: 'es', a11y: { ariaLabel: 'Sales pivot' } },
+      actions: { 'Announce': (el: any) => el.announceMessage(el.getLocalizedText('filterMatches', { count: 2 })) },
+      
+      state: (el: any) => (el.getAttribute('lang') ?? '-') + ' ' + (el.shadowRoot.querySelector('[data-a11y-live]')?.textContent ?? ''),
+    },
+  ],
 };
