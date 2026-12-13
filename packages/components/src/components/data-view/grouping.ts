@@ -57,6 +57,17 @@ export interface WarDataViewGroupOptions {
   /** Initial expansion, for every level or per level. Default true. */
   groupsExpandedByDefault?: boolean | boolean[];
   expansionPersistence?: WarDataViewExpansionPersistence;
+  /** Label of the group for null and undefined keys. Default 'Ungrouped'. */
+  nullGroupLabel?: string;
+  /** Puts empty strings in the null group. Default false. */
+  treatEmptyStringAsNull?: boolean;
+  nullGroupPosition?: 'first' | 'last' | 'sorted';
+  /** Predefined keys per level (one list, or one per level). */
+  groupKeys?: string[] | string[][];
+  /** Renders predefined keys that have no items. */
+  showEmptyGroups?: boolean;
+  /** Message inside an empty, expanded group. */
+  emptyGroupMessage?: string;
   /** Header count: false hides it, 'leaves' (default) counts items, 'children' counts subgroups. */
   groupCount?: boolean | 'leaves' | 'children';
   /** Formats the count; the output is rendered as text. */
@@ -89,6 +100,8 @@ interface Node extends WarDataViewGroupInfo {
 }
 
 const UNGROUPED = 'Ungrouped';
+/** Stable key of the null group, independent of its label. */
+export const NULL_GROUP_KEY = '__null__';
 
 /** Resolves a dot-notation path such as `owner.team`. */
 export function resolveGroupPath(item: unknown, path: string): unknown {
@@ -120,7 +133,7 @@ function describeKey(value: unknown): { raw: unknown; label?: string } {
 }
 
 function textOf(raw: unknown): string {
-  if (raw == null || raw === '') return UNGROUPED;
+  if (raw == null) return NULL_GROUP_KEY;
   if (raw instanceof Date) return raw.toISOString();
   return typeof raw === 'object' ? JSON.stringify(raw) : String(raw);
 }
@@ -165,9 +178,10 @@ function sortNodes(
   const by = Array.isArray(options.groupSortBy)
     ? options.groupSortBy[level]
     : options.groupSortBy;
-  const order = Array.isArray(options.groupOrder?.[0])
-    ? (options.groupOrder as string[][])[level]
-    : (options.groupOrder as string[] | undefined);
+  const explicit = options.groupOrder ?? options.groupKeys;
+  const order = Array.isArray(explicit?.[0])
+    ? (explicit as string[][])[level]
+    : (explicit as string[] | undefined);
   const rank = (node: Node): number => {
     const at = order?.indexOf(node.key) ?? -1;
     return at < 0 ? Infinity : at;
@@ -201,6 +215,46 @@ function sortNodes(
   });
 }
 
+function addEmptyGroups(
+  nodes: Node[],
+  level: number,
+  parent: Node | undefined,
+  options: WarDataViewGroupingOptions,
+): void {
+  if (!options.showEmptyGroups || !options.groupKeys) return;
+  const keys = Array.isArray(options.groupKeys[0])
+    ? ((options.groupKeys as string[][])[level] ?? [])
+    : (options.groupKeys as string[]);
+  if (!Array.isArray(options.groupKeys[0]) && level > 0) return;
+  for (const text of keys) {
+    if (nodes.some((n) => n.keyPath.at(-1) === text)) continue;
+    const keyPath = [...(parent?.keyPath ?? []), text];
+    nodes.push({
+      key: level === 0 ? text : JSON.stringify(keyPath),
+      label: text,
+      level,
+      parentKey: parent?.key,
+      keyPath,
+      count: 0,
+      raw: text,
+      entries: [],
+      children: [],
+    });
+  }
+}
+
+function placeNullGroup(
+  nodes: Node[],
+  position: WarDataViewGroupOptions['nullGroupPosition'],
+): void {
+  if (!position || position === 'sorted') return;
+  const at = nodes.findIndex((n) => n.keyPath.at(-1) === NULL_GROUP_KEY);
+  if (at < 0) return;
+  const [node] = nodes.splice(at, 1);
+  if (position === 'first') nodes.unshift(node!);
+  else nodes.push(node!);
+}
+
 /** Builds the group hierarchy; each key function runs once per item. */
 export function buildGroupTree(
   entries: Entry[],
@@ -219,13 +273,23 @@ export function buildGroupTree(
     const nodes: Node[] = [];
     const byText = new Map<string, Node>();
     for (const entry of list) {
-      const value =
-        typeof spec === 'function'
-          ? spec(entry[1])
-          : resolveGroupPath(entry[1], spec);
-      const { raw, label } = describeKey(value);
+      let value: unknown;
+      try {
+        value =
+          typeof spec === 'function'
+            ? spec(entry[1])
+            : resolveGroupPath(entry[1], spec);
+      } catch {
+        value = null;
+      }
+      const described = describeKey(value);
+      const raw =
+        options.treatEmptyStringAsNull && described.raw === ''
+          ? null
+          : described.raw;
+      const label = raw == null ? undefined : described.label;
       let node: Node | undefined;
-      const id = `${typeof raw}:${textOf(raw)}`;
+      const id = raw == null ? 'null' : `${typeof raw}:${textOf(raw)}`;
       if (equals && raw != null)
         node = nodes.find((n) => n.raw != null && equals(n.raw, raw));
       else {
@@ -242,7 +306,13 @@ export function buildGroupTree(
         const keyPath = [...(parent?.keyPath ?? []), text];
         const created: Node = {
           key: level === 0 ? text : JSON.stringify(keyPath),
-          label: label ?? text,
+          label:
+            label ??
+            (raw == null
+              ? (options.nullGroupLabel ?? UNGROUPED)
+              : text === ''
+                ? '(empty)'
+                : text),
           level,
           parentKey: parent?.key,
           keyPath,
@@ -258,8 +328,10 @@ export function buildGroupTree(
       node.entries.push(entry);
       node.count++;
     }
+    addEmptyGroups(nodes, level, parent, options);
     dataViewFeatures.attachAggregates?.(nodes as never, options);
     sortNodes(nodes, level, options);
+    placeNullGroup(nodes, options.nullGroupPosition);
     for (const node of nodes) {
       if (options.groupHeaderLabel)
         node.label = options.groupHeaderLabel(node.key, node);
@@ -290,6 +362,13 @@ export function groupTreeFor(
     options.groupSort,
     options.groupSortBy,
     options.groupOrder,
+    options.nullGroupLabel,
+    options.treatEmptyStringAsNull,
+    options.nullGroupPosition,
+    options.groupKeys,
+    options.showEmptyGroups,
+    options.groupAggregates,
+    options.groupCount,
   ];
   const hit = cache.get(host);
   if (

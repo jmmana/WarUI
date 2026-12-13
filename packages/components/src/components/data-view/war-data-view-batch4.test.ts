@@ -56,7 +56,7 @@ describe('WarDataView DATA-A05 grouping', () => {
     expect(element.getGroups().map((g) => g.key)).toEqual(['a', 'b']);
     element.groupBy = 'nope';
     await element.updateComplete;
-    expect(element.getGroups().map((g) => g.key)).toEqual(['Ungrouped']);
+    expect(element.getGroups().map((g) => g.key)).toEqual(['__null__']);
   });
   it('DATA-A05-F01 keeps mixed-type values distinct and formats labels', async () => {
     const element = view();
@@ -620,5 +620,74 @@ describe('WarDataView DATA-A05-F10 custom group templates', () => {
     expect(
       element.shadowRoot!.querySelectorAll('[part="group-footer"] em'),
     ).toHaveLength(1);
+  });
+});
+
+describe('WarDataView DATA-A05-F11 null and empty values', () => {
+  const data = [
+    { id: 1, k: 'a' },
+    { id: 2, k: null },
+    { id: 3, k: '' },
+    { id: 4 },
+    { id: 5, k: 'b' },
+  ];
+  it('DATA-A05-F11 keeps every item and shares one null bucket', async () => {
+    const element = view();
+    element.data = data;
+    element.groupBy = 'k';
+    await mount(element);
+    const groups = element.getGroups();
+    expect(groups.reduce((n, g) => n + g.count, 0)).toBe(5);
+    const nul = groups.find((g) => g.key === '__null__')!;
+    expect(nul.count).toBe(2);
+    expect(nul.label).toBe('Ungrouped');
+    expect(groups.find((g) => g.key === '')!.count).toBe(1);
+    element.groupOptions = {
+      treatEmptyStringAsNull: true,
+      nullGroupLabel: 'No value',
+      nullGroupPosition: 'last',
+    };
+    await element.updateComplete;
+    const next = element.getGroups();
+    expect(next.at(-1)).toMatchObject({
+      key: '__null__',
+      count: 3,
+      label: 'No value',
+    });
+    element.groupOptions = { nullGroupPosition: 'first' };
+    await element.updateComplete;
+    expect(element.getGroups()[0]!.key).toBe('__null__');
+  });
+  it('DATA-A05-F11 renders predefined empty groups with a message', async () => {
+    const element = view();
+    element.data = [{ id: 1, k: 'a' }];
+    element.groupBy = 'k';
+    element.groupOptions = {
+      groupKeys: ['b', 'a', 'c'],
+      showEmptyGroups: true,
+      emptyGroupMessage: 'Nothing here',
+    };
+    await mount(element);
+    expect(element.getGroups().map((g) => [g.key, g.count])).toEqual([
+      ['b', 0],
+      ['a', 1],
+      ['c', 0],
+    ]);
+    expect(
+      element.shadowRoot!.querySelectorAll('[part="group-empty"]'),
+    ).toHaveLength(2);
+    element.groupOptions = { groupKeys: ['b'] };
+    await element.updateComplete;
+    expect(element.getGroups().map((g) => g.key)).toEqual(['a']);
+  });
+  it('DATA-A05-F11 sends throwing key functions to the null group', async () => {
+    const element = view();
+    element.data = [{ id: 1 }, { id: 2 }];
+    element.groupBy = (item) => {
+      if (item.id === 2) throw new Error('boom');
+      return 'ok';
+    };
+    await mount(element);
+    expect(element.getGroups().map((g) => g.key)).toEqual(['ok', '__null__']);
   });
 });

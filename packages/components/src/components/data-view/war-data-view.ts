@@ -5144,6 +5144,13 @@ export class WarDataView extends WarElement {
                 id="${id}-region"
                 aria-labelledby="${id}-header"
               >
+                ${
+                  group.count === 0 && this.groupOptions?.emptyGroupMessage
+                    ? html`<div part="group-empty">
+                        ${this.groupOptions.emptyGroupMessage}
+                      </div>`
+                    : nothing
+                }
                 ${entries.map(([key, item], at) =>
                   this.rowTemplate(key, item, index++, entries[at - 1]?.[1]),
                 )}
