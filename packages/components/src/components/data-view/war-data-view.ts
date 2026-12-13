@@ -5952,8 +5952,8 @@ export class WarDataView extends WarElement {
         aria-colcount=${this.layout === 'table' && this.rowColumns.length ? this.shownColumns().length : this.columns.length || 1}
         aria-busy=${String(busy)}
       >
-        ${this.layout === 'table' && this.rowColumns.length && this.showRowHeader && !this.isStacked() ? html`<div role="row">${this.shownColumns().map((column) => html`<div role="columnheader" data-align=${column.align ?? 'start'}>${column.header ?? column.field}</div>`)}</div>` : nothing}
-        ${this.columns.length ? html`<div role="row">${this.columns.map((column) => html`<div role="columnheader">${column.label ?? column.field}</div>`)}</div>` : nothing}
+        ${this.layout === 'table' && this.rowColumns.length && this.showRowHeader && !this.isStacked() ? html`<div role="row">${this.shownColumns().map((column) => html`<div role="columnheader" data-field=${column.field} data-align=${column.align ?? 'start'}>${column.header ?? column.field}</div>`)}</div>` : nothing}
+        ${this.columns.length ? html`<div role="row">${this.columns.map((column) => html`<div role="columnheader" data-field=${column.field}>${column.label ?? column.field}</div>`)}</div>` : nothing}
         ${this.state === 'loading' && this.loadingShown ? this.loadingResult() : nothing}
         ${this.state === 'refreshing' ? html`<div aria-hidden="true">${this.safeTemplate(this.refreshIndicator)}</div>` : nothing}
         ${this.attempt > 1 ? html`<div role="status">Retrying, attempt ${this.attempt} of ${Math.max(1, this.retryPolicy.maxAttempts)}</div>` : nothing}

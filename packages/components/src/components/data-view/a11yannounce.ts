@@ -246,7 +246,64 @@ function installSelection(host: AnnounceHost): void {
   });
 }
 
+const sortInstalled = new WeakSet<object>();
+
+/** aria-sort on the primary sorted header only. */
+function syncSortHeaders(host: AnnounceHost): void {
+  const sort = (
+    host as unknown as { getSort(): { field: string; direction: string }[] }
+  ).getSort();
+  const primary = sort[0];
+  for (const header of host.shadowRoot?.querySelectorAll<HTMLElement>(
+    '[role="columnheader"][data-field]',
+  ) ?? []) {
+    if (primary && header.getAttribute('data-field') === primary.field)
+      header.setAttribute(
+        'aria-sort',
+        primary.direction === 'desc' ? 'descending' : 'ascending',
+      );
+    else header.removeAttribute('aria-sort');
+  }
+}
+
+function installSort(host: AnnounceHost): void {
+  if (sortInstalled.has(host)) return;
+  sortInstalled.add(host);
+  host.addEventListener('war-sort-change', (event) => {
+    const d = (event as CustomEvent).detail as {
+      sort: { field: string; direction: string }[];
+      source?: string;
+    };
+    syncSortHeaders(host);
+    if (d.source !== 'user' || host.a11y?.announceSort === false) return;
+    if (!d.sort.length) {
+      announce(host, message(host, 'sortCleared', 'Sorting cleared'));
+      return;
+    }
+    const options =
+      (host as unknown as { sortOptions: { field: string; label?: string }[] })
+        .sortOptions ?? [];
+    const label = (field: string): string =>
+      options.find((o) => o.field === field)?.label ?? field;
+    const word = (direction: string): string =>
+      direction === 'desc'
+        ? message(host, 'descending', 'descending')
+        : message(host, 'ascending', 'ascending');
+    const shown = d.sort
+      .slice(0, 3)
+      .map((s) => `${label(s.field)}, ${word(s.direction)}`);
+    const rest = d.sort.length - 3;
+    const text = `Sorted by ${shown.join(', then ')}${rest > 0 ? ` and ${rest} more` : ''}, ${host.itemCount} items`;
+    announce(
+      host,
+      message(host, 'sortChanged', text).replace('{summary}', text),
+    );
+  });
+}
+
 export function syncAnnouncer(host: AnnounceHost): void {
+  installSort(host);
+  syncSortHeaders(host);
   install(host);
   installResults(host);
   installSelection(host);

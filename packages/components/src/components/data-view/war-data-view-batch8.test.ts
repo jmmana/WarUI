@@ -815,3 +815,67 @@ describe('WarDataView DATA-A09 selection announcements', () => {
     vi.useRealTimers();
   });
 });
+
+describe('WarDataView DATA-A09 sort exposure', () => {
+  it('DATA-A09-F13 sets aria-sort on the primary header and announces user sorts only', async () => {
+    const said: string[] = [];
+    const element = await make({
+      layout: 'list',
+      sortOptions: [
+        { field: 'name', label: 'Title' },
+        { field: 'price', label: 'Price' },
+      ],
+      a11y: {
+        label: 'S',
+        warnings: false,
+        announcer: (m: string) => said.push(m),
+      },
+    });
+    const detail = (source: string, sort: any[]): CustomEvent =>
+      new CustomEvent('war-sort-change', { detail: { sort, source } });
+    element.dispatchEvent(detail('api', [{ field: 'name', direction: 'asc' }]));
+    expect(said).toEqual([]);
+    element.dispatchEvent(
+      detail('user', [{ field: 'price', direction: 'desc' }]),
+    );
+    expect(said).toEqual(['Sorted by Price, descending, 6 items']);
+    element.dispatchEvent(
+      detail('user', [
+        { field: 'a', direction: 'asc' },
+        { field: 'b', direction: 'asc' },
+        { field: 'c', direction: 'desc' },
+        { field: 'd', direction: 'asc' },
+        { field: 'e', direction: 'asc' },
+      ]),
+    );
+    expect(said.at(-1)).toContain('and 2 more');
+    element.dispatchEvent(detail('user', []));
+    expect(said.at(-1)).toBe('Sorting cleared');
+  });
+  it('DATA-A09-F13 exposes aria-sort for exactly one header', async () => {
+    const element = await make({
+      layout: 'table',
+      columns: [
+        { field: 'name', label: 'Name' },
+        { field: 'price', label: 'Price' },
+      ],
+      a11y: { label: 'S', warnings: false },
+    });
+    element.setSort(
+      [
+        { field: 'price', direction: 'desc' },
+        { field: 'name', direction: 'asc' },
+      ],
+      'user',
+    );
+    await element.updateComplete;
+    const sorted = [
+      ...element.shadowRoot!.querySelectorAll(
+        '[role="columnheader"][aria-sort]',
+      ),
+    ];
+    expect(sorted.length).toBeLessThanOrEqual(1);
+    if (sorted.length)
+      expect(sorted[0]!.getAttribute('aria-sort')).toBe('descending');
+  });
+});

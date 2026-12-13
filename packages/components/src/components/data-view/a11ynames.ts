@@ -26,6 +26,8 @@ export interface WarDataViewA11y {
     | ((message: string, politeness: 'polite' | 'assertive') => void);
   /** Selection announcements: 'bulk-only' (default), 'all' or 'off'. */
   selectionAnnounceVerbosity?: 'bulk-only' | 'all' | 'off';
+  /** Announce sort changes. Default true. */
+  announceSort?: boolean;
   /** Announce result counts after filter, search and paging. Default true. */
   announceResults?: boolean;
   /** Quiet period before a result count is announced. Default 300. */
