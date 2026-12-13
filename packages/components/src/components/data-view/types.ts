@@ -189,3 +189,32 @@ export interface WarDataViewRestOptions {
     init: { headers: Record<string, string>; signal: AbortSignal },
   ) => Promise<Response>;
 }
+export interface WarDataViewGraphQLError {
+  message: string;
+  path?: (string | number)[];
+}
+export interface WarDataViewGraphQLOptions {
+  endpoint: string;
+  document: string;
+  paginationStyle?: 'offset' | 'cursor';
+  headers?: Record<string, string>;
+  mapVariables?: (
+    variables: Record<string, unknown>,
+    query: WarDataViewQuery,
+  ) => Record<string, unknown>;
+  selectItems?: (data: unknown) => unknown;
+  selectTotal?: (data: unknown) => number | undefined;
+  selectCursor?: (data: unknown) => string | null | undefined;
+  /** Called with the errors of a response that still carries data. */
+  onWarning?: (errors: WarDataViewGraphQLError[]) => void;
+  onVariables?: (variables: Record<string, unknown>) => void;
+  fetch?: (
+    url: string,
+    init: {
+      method: string;
+      headers: Record<string, string>;
+      body: string;
+      signal: AbortSignal;
+    },
+  ) => Promise<Response>;
+}

@@ -1,5 +1,6 @@
 export { WarDataView } from './war-data-view.js';
 export { createRestProvider } from './rest.js';
+export { createGraphQLProvider } from './graphql.js';
 export type {
   WarDataViewTemplateResult,
   WarDataViewKey,
@@ -38,6 +39,8 @@ export type {
   WarDataViewItemsChangedHandler,
   WarDataViewRetryHandler,
   WarDataViewPollHandler,
+  WarDataViewGraphQLError,
+  WarDataViewGraphQLOptions,
   WarDataViewRestRequest,
   WarDataViewRestOptions,
   WarDataViewLoadReason,
