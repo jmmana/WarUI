@@ -9,7 +9,8 @@ interface Row {
   result: string;
 }
 
-const snippet = "import { defineWarGrid, runNlQuery, schemaOnlyPayload } from '@warlockcode/warui-core';\n\ndefineWarGrid();\n\n    const rows = [\n      { id: 'a', price: 5, name: 'Pen' },\n      { id: 'b', price: 50, name: 'Lamp' },\n    ];\n    const pairs: [string, string][] = [\n      ['Matched (price > 10)', runNlQuery(rows, { field: 'price', op: 'gt', value: 10 }).join(', ')],\n      ['Schema sent', JSON.stringify(schemaOnlyPayload(rows))],\n    ];\n\nconst grid = document.createElement('war-grid');\ngrid.label = \"AI natural-language highlight and selection\";\ngrid.columns = [\n  { id: 'input', field: 'input', header: 'Case', width: 260 },\n  { id: 'result', field: 'result', header: 'Outcome', width: 340 },\n];\ngrid.rowData = pairs.map(([input, result], i) => ({ id: String(i + 1), input, result }));\ngrid.height = 320;\ntarget.append(grid);\n";
+const snippet =
+  "import { defineWarGrid, runNlQuery, schemaOnlyPayload } from '@warlockcode/warui-core';\n\ndefineWarGrid();\n\n    const rows = [\n      { id: 'a', price: 5, name: 'Pen' },\n      { id: 'b', price: 50, name: 'Lamp' },\n    ];\n    const pairs: [string, string][] = [\n      ['Matched (price > 10)', runNlQuery(rows, { field: 'price', op: 'gt', value: 10 }).join(', ')],\n      ['Schema sent', JSON.stringify(schemaOnlyPayload(rows))],\n    ];\n\nconst grid = document.createElement('war-grid');\ngrid.label = \"AI natural-language highlight and selection\";\ngrid.columns = [\n  { id: 'input', field: 'input', header: 'Case', width: 260 },\n  { id: 'result', field: 'result', header: 'Outcome', width: 340 },\n];\ngrid.rowData = pairs.map(([input, result], i) => ({ id: String(i + 1), input, result }));\ngrid.height = 320;\ntarget.append(grid);\n";
 
 export default {
   featureId: 'GRID-A27-F31',
@@ -31,7 +32,7 @@ export default {
       kind: 'Function',
       name: 'schemaOnlyPayload',
       description:
-        'Runs an editable generated query locally and returns the matching row ids. / export function runNlQuery(rows: readonly Record<string, unknown>[], query: WarGridNlQuery, idField = 'id'): string[] {   const hit = (v: unknown) => {     if (query.op === 'contains') return `${v as string}`.toLowerCase().includes(`${query.value}`.toLowerCase());     if (query.op === 'eq') return `${v as string}` === `${query.value}`;     const n = Number(v);     return query.op === 'gt' ? n > Number(query.value) : n < Number(query.value);   };   return rows.filter((r) => hit(r[query.field])).map((r) => `${r[idField] as string}`); }  / Schema-only payload for local mode: names and types, no values.',
+        'Schema-only payload for local mode: names and types, no values.',
     },
   ],
   sources: gridSources(snippet),
@@ -41,7 +42,10 @@ export default {
       { id: 'b', price: 50, name: 'Lamp' },
     ];
     const pairs: [string, string][] = [
-      ['Matched (price > 10)', runNlQuery(rows, { field: 'price', op: 'gt', value: 10 }).join(', ')],
+      [
+        'Matched (price > 10)',
+        runNlQuery(rows, { field: 'price', op: 'gt', value: 10 }).join(', '),
+      ],
       ['Schema sent', JSON.stringify(schemaOnlyPayload(rows))],
     ];
     const tableRows: Row[] = pairs.map(([input, result], i) => ({

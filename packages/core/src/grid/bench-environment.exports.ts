@@ -1,5 +1,5 @@
 export {
-  collectEnvironment,
+  collectGridBenchEnvironment,
   type WarGridProvenance,
   type WarGridEnvField,
   type WarGridEnvironmentInfo,

@@ -31,7 +31,7 @@ export default {
       kind: 'Function',
       name: 'submitAiFeedback',
       description:
-        'Normalises adapter usage, computing the total when absent. / export function normalizeAiUsage(u: { input?: number; output?: number; total?: number }): WarGridAiUsage {   const input = u.input ?? 0;   const output = u.output ?? 0;   return { input, output, total: u.total ?? input + output }; }  / Sends feedback only if a handler is configured; never includes grid data.',
+        'Sends feedback only if a handler is configured; never includes grid data.',
     },
   ],
   sources: gridSources(snippet),

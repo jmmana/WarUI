@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { collectEnvironment } from './bench-environment.js';
+import { collectGridBenchEnvironment } from './bench-environment.js';
 
 describe('collectEnvironment', () => {
   it('marks provenance and never throws', () => {
-    const env = collectEnvironment({
+    const env = collectGridBenchEnvironment({
       cores: () => 8,
       memory: () => undefined,
       bad: () => {
@@ -15,7 +15,9 @@ describe('collectEnvironment', () => {
     expect(env.bad?.provenance).toBe('unavailable');
   });
   it('marks overrides as user-entered', () => {
-    expect(collectEnvironment({ cores: () => 8 }, { cores: 4 }).cores).toEqual({
+    expect(
+      collectGridBenchEnvironment({ cores: () => 8 }, { cores: 4 }).cores,
+    ).toEqual({
       value: 4,
       provenance: 'user-entered',
     });

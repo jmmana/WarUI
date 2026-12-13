@@ -7,7 +7,7 @@ export interface WarGridEnvField {
 export type WarGridEnvironmentInfo = Record<string, WarGridEnvField>;
 
 /** Collects environment fields from an injectable source; missing APIs become unavailable and never throw. */
-export function collectEnvironment(
+export function collectGridBenchEnvironment(
   source: Record<string, () => string | number | undefined>,
   overrides: Record<string, string | number> = {},
 ): WarGridEnvironmentInfo {

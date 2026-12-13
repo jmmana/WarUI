@@ -32,7 +32,7 @@ export default {
       kind: 'Function',
       name: 'evidenceLink',
       description:
-        'Builds an answer with the read commands used, or at most five choices when ambiguous. / export function buildAiAnswer(answer: string, evidence: readonly WarGridAiEvidence[], ambiguous: readonly string[] = []): WarGridAiAnswer {   if (ambiguous.length > 1) return { choices: ambiguous.slice(0, 5) };   return { answer, evidence }; }  / Turns an evidence command into a query string reproducing the data view.',
+        'Turns an evidence command into a query string reproducing the data view.',
     },
   ],
   sources: gridSources(snippet),

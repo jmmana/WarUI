@@ -7,7 +7,7 @@ export interface WarGridSampleSummary {
 }
 
 /** Percentile of samples using nearest-rank or linear interpolation. */
-export function percentile(
+export function gridBenchPercentile(
   samples: readonly number[],
   p: number,
   method: WarGridPercentileMethod = 'nearest-rank',
@@ -23,7 +23,7 @@ export function percentile(
 }
 
 /** Summarises measured samples only; warm-up samples are dropped. */
-export function summarize(
+export function summarizeGridBenchSamples(
   samples: readonly number[],
   warmupIterations = 0,
   method: WarGridPercentileMethod = 'nearest-rank',
@@ -31,8 +31,8 @@ export function summarize(
   const measured = samples.slice(warmupIterations);
   return {
     count: measured.length,
-    p50: percentile(measured, 50, method),
-    p95: percentile(measured, 95, method),
+    p50: gridBenchPercentile(measured, 50, method),
+    p95: gridBenchPercentile(measured, 95, method),
     lowConfidenceP95: measured.length < 20,
   };
 }

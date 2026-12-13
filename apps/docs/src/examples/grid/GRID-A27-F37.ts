@@ -31,7 +31,7 @@ export default {
       kind: 'Function',
       name: 'runAiScript',
       description:
-        'Whether a script may fetch a URL under the policy. / export function isScriptUrlAllowed(url: string, policy: WarGridAiScriptPolicy): boolean {   try {     return policy.allowedOrigins.includes(new URL(url).origin);   } catch {     return false;   } }  / Runs a script function only if approved, with a timeout and a frozen, DOM-free context.',
+        'Runs a script function only if approved, with a timeout and a frozen, DOM-free context.',
     },
   ],
   sources: gridSources(snippet),

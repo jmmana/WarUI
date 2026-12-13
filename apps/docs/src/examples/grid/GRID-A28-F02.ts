@@ -1,5 +1,5 @@
 import { mountGridDemo } from './_demo/index.js';
-import { collectEnvironment } from '@warlockcode/warui-core';
+import { collectGridBenchEnvironment } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
 import { gridSources } from '../../lib/grid-snippet.js';
 
@@ -10,7 +10,7 @@ interface Row {
 }
 
 const snippet =
-  "import { defineWarGrid, collectEnvironment } from '@warlockcode/warui-core';\n\ndefineWarGrid();\n\n    const env = collectEnvironment({ cores: () => 8, deviceMemory: () => undefined }, { browser: 'Custom build' });\n    const pairs: [string, string][] = Object.entries(env).map(([k, f]) => [k, `${f.value} (${f.provenance})`]);\n\nconst grid = document.createElement('war-grid');\ngrid.label = \"Environment metadata capture\";\ngrid.columns = [\n  { id: 'input', field: 'input', header: 'Case', width: 260 },\n  { id: 'result', field: 'result', header: 'Outcome', width: 340 },\n];\ngrid.rowData = pairs.map(([input, result], i) => ({ id: String(i + 1), input, result }));\ngrid.height = 320;\ntarget.append(grid);\n";
+  "import { defineWarGrid, collectGridBenchEnvironment } from '@warlockcode/warui-core';\n\ndefineWarGrid();\n\n    const env = collectGridBenchEnvironment({ cores: () => 8, deviceMemory: () => undefined }, { browser: 'Custom build' });\n    const pairs: [string, string][] = Object.entries(env).map(([k, f]) => [k, `${f.value} (${f.provenance})`]);\n\nconst grid = document.createElement('war-grid');\ngrid.label = \"Environment metadata capture\";\ngrid.columns = [\n  { id: 'input', field: 'input', header: 'Case', width: 260 },\n  { id: 'result', field: 'result', header: 'Outcome', width: 340 },\n];\ngrid.rowData = pairs.map(([input, result], i) => ({ id: String(i + 1), input, result }));\ngrid.height = 320;\ntarget.append(grid);\n";
 
 export default {
   featureId: 'GRID-A28-F02',
@@ -24,14 +24,14 @@ export default {
   api: [
     {
       kind: 'Function',
-      name: 'collectEnvironment',
+      name: 'collectGridBenchEnvironment',
       description:
         'Collects environment fields from an injectable source; missing APIs become unavailable and never throw.',
     },
   ],
   sources: gridSources(snippet),
   render(target) {
-    const env = collectEnvironment(
+    const env = collectGridBenchEnvironment(
       { cores: () => 8, deviceMemory: () => undefined },
       { browser: 'Custom build' },
     );

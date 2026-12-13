@@ -30,8 +30,7 @@ export default {
     {
       kind: 'Function',
       name: 'danglingAiNotes',
-      description:
-        'Notes relevant to a query by target name or text. / export function searchAiNotes(notes: readonly WarGridAiNote[], query: string): WarGridAiNote[] {   const words = query.toLowerCase().split(/\\W+/).filter(Boolean);   return notes.filter((n) => words.some((w) => n.target.toLowerCase() === w || n.text.toLowerCase().includes(w))); }  / Notes whose target is not a known column.',
+      description: 'Notes whose target is not a known column.',
     },
   ],
   sources: gridSources(snippet),

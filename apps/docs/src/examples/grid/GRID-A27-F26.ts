@@ -32,7 +32,7 @@ export default {
       kind: 'Function',
       name: 'buildAiContext',
       description:
-        'Validates examples against the known command ops; returns the invalid indexes. / export function validateAiExamples(examples: readonly WarGridAiExample[], knownOps: readonly string[]): number[] {   return examples.flatMap((e, i) => (e.commands.every((c) => knownOps.includes(c.op)) ? [] : [i])); }  / Builds the context messages sent to the adapter, including examples.',
+        'Builds the context messages sent to the adapter, including examples.',
     },
   ],
   sources: gridSources(snippet),
