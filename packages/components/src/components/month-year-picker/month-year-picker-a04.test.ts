@@ -92,4 +92,27 @@ describe('WarMonthYearPicker A04 — Panel Views and Drill Navigation', () => {
       el.shadowRoot?.querySelector('.myp-header-title')?.textContent?.trim(),
     ).toBe('2000–2099');
   });
+
+  it('MONT-A04-F04 Century View (Millennium Page)', async () => {
+    // Century view unreachable when topmostView is default ('decade')
+    const restricted = await makeView({ startView: 'century' });
+    expect(restricted.getView()).toBe('decade');
+
+    const el = await makeView({
+      topmostView: 'century',
+      startView: 'century',
+      viewYear: 2025,
+    });
+    expect(el.getView()).toBe('century');
+    const cells = pickerCells(el);
+    expect(cells).toHaveLength(10);
+    expect(cells[0]?.textContent?.trim()).toBe('2000–2099');
+    expect(cells[1]?.textContent?.trim()).toBe('2100–2199');
+
+    // Drilling down from a century opens its decade view
+    cells[1]?.click();
+    await el.updateComplete;
+    expect(el.getView()).toBe('decade');
+    expect(pickerCells(el)[0]?.textContent?.trim()).toBe('2100–2109');
+  });
 });
