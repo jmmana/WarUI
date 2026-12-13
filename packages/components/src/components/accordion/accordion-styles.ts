@@ -242,6 +242,11 @@ export const accordionItemStyles = css`
       animation: none;
     }
   }
+  .error-badge {
+    color: var(--war-color-danger, currentColor);
+    font-size: 0.85em;
+    margin-inline: var(--war-space-xs);
+  }
   .drag-handle {
     cursor: grab;
     touch-action: none;

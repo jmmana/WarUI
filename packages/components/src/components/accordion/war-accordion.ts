@@ -303,6 +303,11 @@ export class WarAccordion extends WarElement {
     sectionSelection: { type: Boolean, attribute: 'section-selection' },
     selectionPosition: { type: String, attribute: 'selection-position' },
     reentrancyLimit: { type: Number, attribute: 'reentrancy-limit' },
+    revealInvalid: { type: String, attribute: 'reveal-invalid' },
+    focusFirstInvalid: {
+      converter: (v: string | null) => v !== 'false',
+      attribute: 'focus-first-invalid',
+    },
     reorderable: { type: Boolean },
     crossSectionReorder: { type: Boolean, attribute: 'cross-section-reorder' },
     canDrop: { attribute: false },
@@ -781,6 +786,44 @@ export class WarAccordion extends WarElement {
   }
   clearSelection(): void {
     this.#setSelection([]);
+  }
+  #invalidFields(item: WarAccordionItem): HTMLElement[] {
+    return [
+      ...item.querySelectorAll<HTMLInputElement>('input,select,textarea'),
+    ].filter((field) => !field.validity.valid);
+  }
+  #onInvalid(event: Event): void {
+    const item = (event.target as Element | null)?.closest?.(
+      'war-accordion-item',
+    ) as WarAccordionItem | null;
+    if (!item || !this.getItems().includes(item)) return;
+    item.errorCount = this.#invalidFields(item).length;
+    const first = this.#invalidQueue.size === 0;
+    this.#invalidQueue.add(item);
+    if (first)
+      queueMicrotask(() => {
+        const batch = this.getItems().filter((entry) =>
+          this.#invalidQueue.has(entry),
+        );
+        this.#invalidQueue.clear();
+        this.#reveal(batch);
+      });
+  }
+  #reveal(batch: WarAccordionItem[]): void {
+    if (this.revealInvalid === 'off' || batch.length === 0) return;
+    const targets = this.revealInvalid === 'first' ? batch.slice(0, 1) : batch;
+    for (const item of targets) this.#request(item, true, 'api');
+    this.emit('invalid-reveal', { ids: targets.map((item) => item.value) });
+    const field = this.#invalidFields(targets[0]!)[0];
+    if (this.focusFirstInvalid && field)
+      void targets[0]!.updateComplete.then(() => field.focus());
+  }
+  /** Manual validation reporting for custom validators and novalidate forms. */
+  reportInvalid(itemId: string, count: number): void {
+    const item = this.#find(itemId);
+    if (!item) return;
+    item.errorCount = Math.max(0, count);
+    if (count > 0) this.#reveal([item]);
   }
   /** Current order of item values. */
   get order(): string[] {
@@ -1543,6 +1586,9 @@ export class WarAccordion extends WarElement {
   declare bulkSummary?: string;
   declare sectionSelection: boolean;
   declare selectionPosition: 'start' | 'end';
+  declare revealInvalid: 'off' | 'first' | 'all';
+  declare focusFirstInvalid: boolean;
+  #invalidQueue = new Set<WarAccordionItem>();
   declare reorderable: boolean;
   declare crossSectionReorder: boolean;
   declare canDrop?: (
@@ -1989,6 +2035,18 @@ export class WarAccordion extends WarElement {
     this.virtualize = false;
     this.groups = [];
     this.reorderable = false;
+    this.revealInvalid = 'first';
+    this.focusFirstInvalid = true;
+    this.addEventListener('invalid', (event) => this.#onInvalid(event), true);
+    const recount = (event: Event) => {
+      const item = (event.target as Element | null)?.closest?.(
+        'war-accordion-item',
+      ) as WarAccordionItem | null;
+      if (item && item.errorCount > 0 && this.getItems().includes(item))
+        item.errorCount = this.#invalidFields(item).length;
+    };
+    this.addEventListener('input', recount);
+    this.addEventListener('change', recount);
     this.reentrancyLimit = 100;
     this.selectionMode = 'none';
     this.selectedIds = [];

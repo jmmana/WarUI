@@ -82,6 +82,7 @@ export class WarAccordionItem extends WarElement {
     dragHandle: { type: Boolean, attribute: 'drag-handle' },
     grabbed: { type: Boolean, reflect: true },
     sticky: { type: Boolean, reflect: true },
+    errorCount: { type: Number, attribute: 'error-count', reflect: true },
     selectionMode: { attribute: false },
     selected: { type: Boolean, reflect: true },
     selectable: {
@@ -263,6 +264,7 @@ export class WarAccordionItem extends WarElement {
   declare dragHandle: boolean;
   declare grabbed: boolean;
   declare sticky: boolean;
+  declare errorCount: number;
   declare selectionMode: 'none' | 'single' | 'multiple';
   declare selected: boolean;
   declare selectable: boolean;
@@ -312,6 +314,7 @@ export class WarAccordionItem extends WarElement {
     this.dragHandle = false;
     this.grabbed = false;
     this.sticky = false;
+    this.errorCount = 0;
     this.selectionMode = 'none';
     this.selected = false;
     this.selectable = true;
@@ -835,8 +838,16 @@ export class WarAccordionItem extends WarElement {
     </span>`;
     const start = html`${this.indicatorPosition === 'start' ? indicator : nothing}
     ${this.iconPosition === 'start' ? this.#icon() : nothing}`;
-    const end = html`<span aria-hidden="true">${this.countText}</span
-      ><slot name="metadata"></slot
+    const end = html`<span aria-hidden="true">${this.countText}</span>${
+        this.errorCount > 0
+          ? html`<span
+              class="error-badge"
+              part="error-badge"
+              id="${this.#id}-errors"
+              >${this.errorCount === 1 ? '1 error' : `${this.errorCount} errors`}</span
+            >`
+          : nothing
+      }<slot name="metadata"></slot
       ><slot name="badge"></slot>
       ${this.iconPosition === 'end' ? this.#icon() : nothing}
       ${this.indicatorPosition === 'end' ? indicator : nothing}`;
@@ -875,7 +886,7 @@ export class WarAccordionItem extends WarElement {
           part="trigger"
           tabindex=${this.headerTabIndex}
           id="${this.#id}-trigger"
-          aria-describedby=${this.countText ? `${this.#id}-count` : nothing}
+          aria-describedby=${[this.countText ? `${this.#id}-count` : '', this.errorCount > 0 ? `${this.#id}-errors` : ''].filter(Boolean).join(' ') || nothing}
           aria-controls="${this.#id}-panel"
           aria-expanded=${this.expanded ? 'true' : 'false'}
           aria-label=${this.getAttribute('aria-label') ?? (this.toggleLabel || (zone ? this.header : '') || nothing)}

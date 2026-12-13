@@ -717,3 +717,41 @@ it('ACCO-A11-F11 keeps typed values of collapsed panels unless unmounted', async
   await new Promise((r) => setTimeout(r, 400));
   expect(submitted(unmount.form).join()).not.toContain('shipping=lost');
 });
+
+it('ACCO-A11-F12 reveals invalid sections, counts errors and focuses the first field', async () => {
+  const form = document.createElement('form');
+  form.noValidate = true;
+  form.innerHTML = `<war-accordion-list expand-mode="multiple">${['a', 'b', 'c'].map((n) => `<war-accordion-item value="${n}" header="${n}"><div slot="panel"><input name="${n}" ${n === 'c' ? '' : 'required'}></div></war-accordion-item>`).join('')}</war-accordion-list>`;
+  document.body.append(form);
+  const el = form.querySelector(
+    'war-accordion-list',
+  ) as unknown as WarAccordion;
+  await settle(el);
+  const revealed: string[][] = [];
+  el.on('invalid-reveal', (e) => revealed.push(e.detail.ids));
+  form.reportValidity();
+  await new Promise((r) => setTimeout(r, 10));
+  await settle(el);
+  expect(revealed).toEqual([['a']]);
+  const [a, b] = el.getItems();
+  expect(a!.expanded).toBe(true);
+  expect(b!.expanded).toBe(false);
+  expect(a!.errorCount).toBe(1);
+  expect(b!.errorCount).toBe(1);
+  await settle(el);
+  expect(a!.shadowRoot!.querySelector('.error-badge')!.textContent).toBe(
+    '1 error',
+  );
+  const input = a!.querySelector('input')!;
+  input.value = 'ok';
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+  expect(a!.errorCount).toBe(0);
+  el.revealInvalid = 'all';
+  el.reportInvalid('b', 2);
+  expect(b!.errorCount).toBe(2);
+  expect(b!.expanded).toBe(true);
+  el.revealInvalid = 'off';
+  el.reportInvalid('c', 1);
+  expect(el.getItems()[2]!.expanded).toBe(false);
+  expect(el.getItems()[2]!.errorCount).toBe(1);
+});
