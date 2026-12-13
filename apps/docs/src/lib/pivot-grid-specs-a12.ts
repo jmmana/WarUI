@@ -185,4 +185,14 @@ export const pivotSpecsA12: Record<string, PivotSpec> = {
       state: (el: any) => (el.getAttribute('lang') ?? '-') + ' ' + (el.shadowRoot.querySelector('[data-a11y-live]')?.textContent ?? ''),
     },
   ],
+  'PIVO-A12-F19': [
+    'Offline, Telemetry-Free Locale Loading',
+    'localeLoader supplies a pack from a bundled module or a local asset; failures fire war-locale-load-error and keep the previous locale. No network request is made by the grid.',
+    {
+      props: { rows: ['region'], columns: ['category'], values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }], i18n: { localeLoader: (c: string) => Promise.resolve({ grandTotal: 'Totale generale (' + c + ')' }) } },
+      actions: { 'Load it': (el: any) => { void el.switchLocale('it'); } },
+      events: ['war-locale-load-error'],
+      state: (el: any) => el.locale + ' ' + el.getLocalizedText('grandTotal'),
+    },
+  ],
 };
