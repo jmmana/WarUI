@@ -382,4 +382,25 @@ describe('WarMonthYearPicker A06 — Constraints and Disabled Values', () => {
     await pressGridKey(el, 'Escape');
     expect(el.shadowRoot?.querySelector('[role="tooltip"]')).toBeNull();
   });
+
+  it('MONT-A06-F15 Keyboard focus policy for disabled cells', async () => {
+    // 'focusable' (default): arrows land on disabled Feb, Enter is no-op
+    const el = await makeConstrained({
+      inline: true,
+      viewYear: 2025,
+      blackoutPeriods: ['2025-02'],
+      disabledFocusMode: 'focusable',
+    });
+    await pressGridKey(el, 'ArrowRight');
+    expect(pickerCells(el)[1]?.getAttribute('tabindex')).toBe('0');
+    await pressGridKey(el, 'Enter');
+    expect(el.getValue()).toBeNull();
+
+    // 'skip': ArrowRight from Jan skips disabled Feb and lands on Mar (index 2)
+    el.disabledFocusMode = 'skip';
+    el.focusCell(0);
+    await el.updateComplete;
+    await pressGridKey(el, 'ArrowRight');
+    expect(pickerCells(el)[2]?.getAttribute('tabindex')).toBe('0');
+  });
 });
