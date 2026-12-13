@@ -9,6 +9,7 @@ import {
   type WarTreeGridCoreOptions,
 } from './tree-core-factory.js';
 import type { TreeApi } from './tree-api.js';
+import type { WarTreeGrid } from './war-tree-grid.js';
 
 // ----------------------------------------------------------------- A14-F03
 
@@ -176,12 +177,10 @@ export interface TreeKeysModel {
  * a grid change is offered to the parent, and the parent value is what shows.
  */
 export function treeBindKeys(
-  grid: {
-    expandedKeys?: readonly string[];
-    selectedKeys?: readonly string[];
-    onExpandedChange?: (detail: { nextKeys: string[] }) => void;
-    onSelectionChange?: (detail: { nextKeys: string[] }) => void;
-  },
+  grid: Pick<
+    WarTreeGrid,
+    'expandedKeys' | 'selectedKeys' | 'onExpandedChange' | 'onSelectionChange'
+  >,
   models: { expandedKeys?: TreeKeysModel; selectedKeys?: TreeKeysModel },
 ): { sync(): void; dispose(): void } {
   const sync = () => {

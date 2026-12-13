@@ -332,8 +332,8 @@ test('TREE-A14-F07 field paths are checked, renderer values are inferred, and th
   });
   defineTreeGridOptions<Employee>({
     data: emps,
-    // @ts-expect-error the wrong value type in a renderer is a compile error
     columns: [
+      // @ts-expect-error the wrong value type in a renderer is a compile error
       {
         field: 'salary',
         cellRenderer: ({ value }: { value: string }) => value,
@@ -646,7 +646,11 @@ test('TREE-A14-F13 each feature module is a separate file a bundler can drop', a
 });
 
 test('TREE-A14-F14 budgets are measured on a reproducible fixture, validated and enforced', async () => {
-  const { gzipSync } = await import('node:zlib');
+  const { gzipSync } = (await import(
+    /* @vite-ignore */ ['node', 'zlib'].join(':')
+  )) as {
+    gzipSync: (data: string, options: { level: number }) => { length: number };
+  };
   const { default: budgetJson } = (await import('./size-budget.json')) as {
     default: any;
   };
