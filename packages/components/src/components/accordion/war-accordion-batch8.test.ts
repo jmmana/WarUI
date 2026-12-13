@@ -369,3 +369,23 @@ it('ACCO-A13-F05 every behaviour note is backed by a passing test and a broken b
   expect(one.map((n) => n.id)).toEqual(['multiple']);
   expect(bad[0]!.status).toBe('failing');
 });
+
+it('ACCO-A13-F06 hover cards are built from the JSDoc of the shipped declarations', async () => {
+  const d = await import('./accordion-docs-tools.js');
+  const dts = `
+    /** \`single\` closes the open item when another one opens. */
+    expandMode: WarAccordionExpandMode;
+    /**
+     * Heading level.
+     * @deprecated use headingLevel on items
+     */
+    declare level?: number;
+    /** No colon here */
+    method(): void;
+  `;
+  const docs = d.parseDeclarationDocs(dts);
+  expect(Object.keys(docs)).toEqual(['expandMode', 'level']);
+  expect(docs.expandMode).toMatchObject({ type: 'WarAccordionExpandMode', deprecated: false, optional: false });
+  expect(docs.level).toMatchObject({ deprecated: true, optional: true, doc: 'Heading level.' });
+  expect(d.hoverText(docs.level!)).toBe('(property) level?: number\nHeading level.\n@deprecated');
+});

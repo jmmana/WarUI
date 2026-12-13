@@ -202,3 +202,32 @@ export async function verifyBehaviourNotes(
     return { id: note.id, text: note.text, status: hit?.pass ? 'verified' : 'failing', error: hit?.error ?? (hit ? undefined : 'no test') };
   });
 }
+
+export interface WarAccordionHover {
+  name: string;
+  type: string;
+  doc: string;
+  deprecated: boolean;
+  optional: boolean;
+}
+
+/** Parses JSDoc-annotated member declarations from a `.d.ts` text, the way an editor builds hover cards. */
+export function parseDeclarationDocs(dts: string): Record<string, WarAccordionHover> {
+  const out: Record<string, WarAccordionHover> = {};
+  const member = /\/\*\*([\s\S]*?)\*\/\s*(?:declare\s+|readonly\s+)*([A-Za-z_$][\w$]*)(\?)?\s*:\s*([^;]+);/g;
+  for (const m of dts.matchAll(member)) {
+    const lines = m[1]!.split('\n').map((l) => l.replace(/^\s*\*\s?/, '').trim()).filter(Boolean);
+    const deprecated = lines.some((l) => l.startsWith('@deprecated'));
+    out[m[2]!] = {
+      name: m[2]!,
+      type: m[4]!.trim(),
+      doc: lines.filter((l) => !l.startsWith('@')).join(' '),
+      deprecated,
+      optional: m[3] === '?',
+    };
+  }
+  return out;
+}
+
+export const hoverText = (h: WarAccordionHover): string =>
+  `(property) ${h.name}${h.optional ? '?' : ''}: ${h.type}\n${h.doc}${h.deprecated ? '\n@deprecated' : ''}`;
