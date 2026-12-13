@@ -168,6 +168,8 @@ export class WarDataView extends WarElement {
     snap: { type: String, reflect: true },
     showStripControls: { type: Boolean, attribute: 'show-strip-controls' },
     onStripScroll: { attribute: false },
+    masonryOrder: { type: String, attribute: 'masonry-order' },
+    onLayoutComplete: { attribute: false },
     stripAtStart: { state: true },
     stripAtEnd: { state: true },
     showRowHeader: { type: Boolean, attribute: 'show-row-header' },
@@ -230,6 +232,13 @@ export class WarDataView extends WarElement {
     atStart: boolean;
     atEnd: boolean;
   }) => void;
+  declare masonryOrder: 'balanced' | 'sequential';
+  declare onLayoutComplete?: (detail: {
+    columns: number;
+    heights: number[];
+  }) => void;
+  private masonryObserver?: ResizeObserver;
+  private masonryFrame = 0;
   declare stripAtStart: boolean;
   declare stripAtEnd: boolean;
   declare compactSlots: string[];
@@ -329,6 +338,7 @@ export class WarDataView extends WarElement {
     this.stripItemWidth = 180;
     this.snap = 'none';
     this.showStripControls = true;
+    this.masonryOrder = 'balanced';
     this.stripAtStart = true;
     this.stripAtEnd = false;
     this.compactSlots = [];
@@ -404,6 +414,13 @@ export class WarDataView extends WarElement {
           scroll-behavior: auto;
         }
       }
+      :host([layout='masonry']) .items {
+        position: relative;
+      }
+      :host([layout='masonry']) .items > [role='row'] {
+        position: absolute;
+        box-sizing: border-box;
+      }
       :host([equal-height-rows]) .items {
         grid-auto-rows: 1fr;
       }
@@ -453,6 +470,49 @@ export class WarDataView extends WarElement {
     this.clearPoll();
     this.detachSource();
     super.disconnectedCallback();
+  }
+  private scheduleMasonry(): void {
+    if (this.layout !== 'masonry') {
+      this.masonryObserver?.disconnect();
+      return;
+    }
+    cancelAnimationFrame(this.masonryFrame);
+    void this.updateComplete.then(() => {
+      this.masonryFrame = requestAnimationFrame(() => this.packMasonry());
+    });
+  }
+  /** Packs rows into columns: balanced = shortest column, sequential = round-robin. */
+  packMasonry(): void {
+    const host = this.stripEl();
+    if (!host || this.layout !== 'masonry') return;
+    const rows = [
+      ...host.querySelectorAll<HTMLElement>(':scope > [role="row"]'),
+    ];
+    const count = Math.max(1, Math.trunc(Number(this.gridColumns)) || 1);
+    const gap = 12;
+    const width = host.clientWidth;
+    const columnWidth = (width - gap * (count - 1)) / count;
+    const heights = new Array<number>(count).fill(0);
+    this.masonryObserver ??=
+      typeof ResizeObserver === 'undefined'
+        ? undefined
+        : new ResizeObserver(() => this.scheduleMasonry());
+    this.masonryObserver?.disconnect();
+    rows.forEach((row, index) => {
+      row.style.setProperty('width', `${columnWidth}px`);
+      const column =
+        this.masonryOrder === 'sequential'
+          ? index % count
+          : heights.indexOf(Math.min(...heights));
+      row.style.setProperty(
+        'transform',
+        `translate(${column * (columnWidth + gap)}px, ${heights[column]}px)`,
+      );
+      heights[column] = heights[column]! + row.offsetHeight + gap;
+      this.masonryObserver?.observe(row);
+    });
+    host.style.setProperty('height', `${Math.max(0, ...heights) - gap}px`);
+    this.onLayoutComplete?.({ columns: count, heights });
   }
   private stripEl(): HTMLElement | null {
     return this.renderRoot.querySelector<HTMLElement>('.items');
@@ -621,6 +681,13 @@ export class WarDataView extends WarElement {
       );
       this.style.setProperty('--war-data-view-snap-align', mode);
     }
+    if (
+      changes.has('layout') ||
+      changes.has('data') ||
+      changes.has('gridColumns') ||
+      changes.has('masonryOrder')
+    )
+      this.scheduleMasonry();
     if (changes.has('layout') || changes.has('data'))
       void this.updateComplete.then(() => this.syncStrip());
     if (changes.has('gridColumns'))

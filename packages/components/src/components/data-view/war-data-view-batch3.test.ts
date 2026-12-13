@@ -168,3 +168,29 @@ describe('WarDataView DATA-A02-F05 horizontal strip layout', () => {
     ).toBeNull();
   });
 });
+
+describe('WarDataView DATA-A02-F06 masonry layout', () => {
+  it('DATA-A02-F06 packs rows into the shortest column and reports completion', async () => {
+    const element = view();
+    element.layout = 'masonry';
+    element.gridColumns = 2;
+    element.data = [1, 2, 3].map((id) => ({ id }));
+    const done = vi.fn();
+    element.onLayoutComplete = done;
+    await mount(element);
+    const rows = element.shadowRoot!.querySelectorAll<HTMLElement>(
+      '.items > [role="row"]',
+    );
+    expect(rows).toHaveLength(3);
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(100);
+    element.packMasonry();
+    expect(rows[0]!.style.transform).toContain('translate(0px, 0px)');
+    expect(rows[2]!.style.transform).toContain(
+      ', 0px)'.replace(', 0', ', 112'),
+    );
+    expect(done).toHaveBeenCalledWith(expect.objectContaining({ columns: 2 }));
+    element.masonryOrder = 'sequential';
+    element.packMasonry();
+    expect(rows[2]!.style.transform).toContain('translate(0px, 112px)');
+  });
+});
