@@ -1,15 +1,20 @@
 import { defineConfig } from 'astro/config';
 
-// One chunk per component area instead of one per example: Cloudflare Pages accepts at most
-// 20,000 files per deployment.
+// One chunk per component instead of one per example or area: Cloudflare Pages accepts at most
+// 20,000 files per deployment, and every feature page already takes one. Components whose examples
+// are too large to load at once (the grid) keep one chunk per area.
 // A module in `_element/` joins the area of its example: left in the example's own chunk it forms a
 // cycle with the group, which then reads the raw source before it is assigned.
+const perAreaComponents = new Set(['grid']);
 const exampleGroup = (id) => {
   const match =
     /\/src\/examples\/([a-z0-9-]+)\/(?:[A-Z0-9]+-|_element\/)([Aa]\d+)-/.exec(
       id,
     );
-  return match ? `examples-${match[1]}-${match[2].toUpperCase()}` : null;
+  if (!match) return null;
+  return perAreaComponents.has(match[1])
+    ? `examples-${match[1]}-${match[2].toUpperCase()}`
+    : `examples-${match[1]}`;
 };
 
 // Keeps shared libraries out of those chunks. Astro asks for exact entry exports, which rolldown

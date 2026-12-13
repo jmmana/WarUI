@@ -137,7 +137,7 @@ describe('WarGridComponent — OnPush and zone policy (A02-F11)', () => {
     const fixture = TestBed.createComponent(HostBasic);
     expect(() => fixture.detectChanges()).not.toThrow();
     await fixture.whenStable();
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
     const root: HTMLElement = fixture.nativeElement;
     expect(root.querySelector('war-grid')).not.toBeNull();
   });

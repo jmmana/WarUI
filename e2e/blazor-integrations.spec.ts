@@ -38,6 +38,18 @@ for (const [host, url] of Object.entries(hosts)) {
       await expect(model(page, 'Input group')).toContainText('warui.dev');
     });
 
+    test('raises the candlestick chart candle click in C#', async ({
+      page,
+    }) => {
+      await expect(model(page, 'Candlestick chart')).toHaveText('none');
+      await section(page, 'Candlestick chart')
+        .locator('.mark[data-key="2026-01-06T00:00:00.000Z"]')
+        .click();
+      await expect(model(page, 'Candlestick chart')).toHaveText(
+        '2026-01-06T00:00:00.000Z',
+      );
+    });
+
     test('raises the image comparer change in C#', async ({ page }) => {
       await expect(model(page, 'Image comparer')).toHaveText('0');
       const divider = section(page, 'Image comparer').getByRole('slider');
@@ -71,7 +83,9 @@ for (const [host, url] of Object.entries(hosts)) {
         await expect(model(page, name)).toHaveText('open');
         if (name === 'Tour') {
           await expect(page.getByText('Rendered by Blazor')).toBeVisible();
-          await page.getByRole('button', { name: /close/i }).click();
+          await page
+            .getByRole('button', { name: 'Close', exact: true })
+            .click();
         } else await page.keyboard.press('Escape');
         await expect(model(page, name)).toHaveText('closed');
       }
