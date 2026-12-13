@@ -5,7 +5,7 @@ export default warAutocompleteExample(
   'Sheet focus management and focus return',
   'The input is focused when the sheet opens and focus returns to it when the sheet closes.',
   [
-    ['mobileMode', 'sheet'],
+    ['presentationMode', 'sheet'],
     ['sheetAutoFocus', true],
     ['sheetRestoreFocus', true],
   ],

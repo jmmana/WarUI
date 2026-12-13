@@ -5,7 +5,7 @@ export default warAutocompleteExample(
   'Opt-in haptic feedback on selection and dismissal',
   'haptics selection vibrates briefly when an option is chosen.',
   [
-    ['mobileMode', 'sheet'],
+    ['presentationMode', 'sheet'],
     ['haptics', 'all'],
   ],
   {

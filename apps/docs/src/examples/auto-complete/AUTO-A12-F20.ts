@@ -3,9 +3,9 @@ import { warAutocompleteExample } from '../../lib/auto-complete-example.js';
 export default warAutocompleteExample(
   'AUTO-A12-F20',
   'Responsive mobile presentation mode',
-  'mobileMode auto turns the list into a bottom sheet below mobileBreakpoint.',
+  'presentationMode auto turns the list into a bottom sheet below mobileBreakpoint.',
   [
-    ['mobileMode', 'auto'],
+    ['presentationMode', 'auto'],
     ['mobileBreakpoint', 640],
   ],
   {

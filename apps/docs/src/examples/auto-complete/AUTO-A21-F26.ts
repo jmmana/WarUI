@@ -5,7 +5,7 @@ export default warAutocompleteExample(
   'AUTO-A21-F26',
   'Test harness and local debug hooks',
   'autoCompleteDriver types and presses keys on the field; debug adds an event log.',
-  [['debug', true]],
+  [['debugEvents', true]],
   {
     actions: [
       [

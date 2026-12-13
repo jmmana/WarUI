@@ -5,7 +5,7 @@ export default warAutocompleteExample(
   'Swipe-to-dismiss gesture',
   'swipeToDismiss closes the sheet when the header is dragged past the threshold or fast enough.',
   [
-    ['mobileMode', 'sheet'],
+    ['presentationMode', 'sheet'],
     ['swipeToDismiss', true],
     ['swipeDismissThreshold', 80],
   ],

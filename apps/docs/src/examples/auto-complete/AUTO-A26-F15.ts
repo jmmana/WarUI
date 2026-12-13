@@ -5,7 +5,7 @@ export default warAutocompleteExample(
   'Devtools debug overlay: internal state',
   'getDebugSnapshot returns configuration, state and warnings; the query is redacted by default.',
   [
-    ['debug', true],
+    ['debugEvents', true],
     ['debugOverlay', true],
   ],
   {

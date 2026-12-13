@@ -6,7 +6,7 @@ export default warAutocompleteExample(
   'keyboardAware exposes --war-keyboard-inset and fires viewport-change as the keyboard opens.',
   [
     ['keyboardAware', true],
-    ['mobileMode', 'sheet'],
+    ['presentationMode', 'sheet'],
   ],
   {
     setup: (f) => {

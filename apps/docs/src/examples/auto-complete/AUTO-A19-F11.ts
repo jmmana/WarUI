@@ -5,7 +5,7 @@ export default warAutocompleteExample(
   'Swipe dismissal vs results scroll conflict resolution',
   'swipeFromContent whenScrolledToTop lets the results start a dismiss only at the top of the list.',
   [
-    ['mobileMode', 'sheet'],
+    ['presentationMode', 'sheet'],
     ['swipeToDismiss', true],
     ['swipeHandle', 'sheet'],
     ['swipeFromContent', 'whenScrolledToTop'],

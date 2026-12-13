@@ -5,7 +5,7 @@ export default warAutocompleteExample(
   'Background scroll lock while sheet is open',
   'lockBodyScroll stops the page behind the sheet from scrolling.',
   [
-    ['mobileMode', 'sheet'],
+    ['presentationMode', 'sheet'],
     ['lockBodyScroll', true],
   ],
   {

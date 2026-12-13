@@ -5,7 +5,7 @@ export default warAutocompleteExample(
   'Partial-height sheet with snap points (detents)',
   'sheetDetents sets the sheet heights; tapping the handle cycles them.',
   [
-    ['mobileMode', 'sheet'],
+    ['presentationMode', 'sheet'],
     ['sheetDetents', [0.4, 0.7, 1]],
     ['initialDetent', 0],
     ['expandOnInputFocus', true],

@@ -5,7 +5,7 @@ export default warAutocompleteExample(
   'Hardware/system Back closes the sheet',
   'closeOnHistoryBack lets the system Back gesture close the sheet; sheet-closed reports reason back.',
   [
-    ['mobileMode', 'sheet'],
+    ['presentationMode', 'sheet'],
     ['closeOnHistoryBack', true],
   ],
   {

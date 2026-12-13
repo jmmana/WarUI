@@ -6,7 +6,7 @@ export default warAutocompleteExample(
   'keyboardAware keeps the list above the on-screen keyboard through --war-keyboard-inset.',
   [
     ['keyboardAware', true],
-    ['mobileMode', 'sheet'],
+    ['presentationMode', 'sheet'],
   ],
   {
     setup: (f) => {

@@ -6,7 +6,7 @@ async function sheet(
 ): Promise<WarAutocomplete> {
   const el = new WarAutocomplete();
   el.options = ['Bogota', 'Lima'];
-  el.mobileMode = 'sheet';
+  el.presentationMode = 'sheet';
   setup(el);
   document.body.append(el);
   await el.updateComplete;
@@ -135,7 +135,7 @@ describe('A19 sheet', () => {
   });
   it('F20 presentationLockWhileOpen keeps the sheet while open', async () => {
     const el = await sheet((e) => {
-      e.mobileMode = 'auto';
+      e.presentationMode = 'auto';
       e.mobileBreakpoint = 100000;
       e.presentationLockWhileOpen = true;
     });
@@ -149,7 +149,7 @@ describe('A19 sheet', () => {
 describe('A19 autofill', () => {
   it('F21 resolveToOption selects the matching option', async () => {
     const el = await sheet((e) => {
-      e.mobileMode = 'dropdown';
+      e.presentationMode = 'popup';
       e.autofillBehavior = 'resolveToOption';
     });
     let seen = '';
@@ -173,7 +173,7 @@ describe('A19 autofill', () => {
 describe('A13 scale helpers', () => {
   it('F18 selectAllMatching selects every match, F22 overlay shows counts', async () => {
     const el = await sheet((e) => {
-      e.mobileMode = 'dropdown';
+      e.presentationMode = 'popup';
       e.multiple = true;
       e.debugOverlay = true;
       e.options = Array.from({ length: 50 }, (_, i) => `Item ${i}`);
@@ -185,7 +185,7 @@ describe('A13 scale helpers', () => {
   });
   it('F09 rows become placeholders while scrolling and return when idle', async () => {
     const el = await sheet((e) => {
-      e.mobileMode = 'dropdown';
+      e.presentationMode = 'popup';
       e.placeholderWhileScrolling = true;
       e.scrollIdleMs = 10;
     });
@@ -208,7 +208,7 @@ describe('A16 adornments', () => {
   it('F19/F21 templates receive context; interactive prefix fires prefix-action', async () => {
     let fired = 0;
     const el = await sheet((e) => {
-      e.mobileMode = 'dropdown';
+      e.presentationMode = 'popup';
       e.prefixTemplate = (c) => `scope:${String(c.open)}`;
       e.prefixInteractive = true;
       e.suffixTemplate = () => 'sfx';
@@ -222,7 +222,7 @@ describe('A16 adornments', () => {
   });
   it('F22 clearButtonLabel names the clear button', async () => {
     const el = await sheet((e) => {
-      e.mobileMode = 'dropdown';
+      e.presentationMode = 'popup';
       e.clearable = true;
       e.value = 'Lima';
       e.clearButtonLabel = 'Borrar';
@@ -231,7 +231,7 @@ describe('A16 adornments', () => {
   });
   it('F26 fullWidth reflects and minInputWidth sets the property', async () => {
     const el = await sheet((e) => {
-      e.mobileMode = 'dropdown';
+      e.presentationMode = 'popup';
       e.fullWidth = true;
       e.minInputWidth = 120;
     });
@@ -243,7 +243,7 @@ describe('A16 adornments', () => {
 describe('A15 schema and hydration', () => {
   it('F23 a Standard Schema produces the error message', async () => {
     const el = await sheet((e) => {
-      e.mobileMode = 'dropdown';
+      e.presentationMode = 'popup';
       e.schema = {
         '~standard': {
           validate: (v) =>
@@ -261,7 +261,7 @@ describe('A15 schema and hydration', () => {
   it('F22 resolveValue hydrates the label of a preset value', async () => {
     let hydrated = false;
     const el = await sheet((e) => {
-      e.mobileMode = 'dropdown';
+      e.presentationMode = 'popup';
       e.options = [];
       e.valueField = 'id';
       e.textField = 'name';
@@ -280,7 +280,7 @@ describe('A15 schema and hydration', () => {
 describe('A14 paging', () => {
   it('F25 selected labels survive a data swap', async () => {
     const el = await sheet((e) => {
-      e.mobileMode = 'dropdown';
+      e.presentationMode = 'popup';
       e.multiple = true;
       e.valueField = 'id';
       e.textField = 'name';
@@ -298,7 +298,7 @@ describe('A14 paging', () => {
   });
   it('F24 groupTotals shows loaded of total in the header', async () => {
     const el = await sheet((e) => {
-      e.mobileMode = 'dropdown';
+      e.presentationMode = 'popup';
       e.groupBy = 'g';
       e.showGroupCount = true;
       e.groupTotals = { A: 40 };
@@ -312,7 +312,7 @@ describe('A14 paging', () => {
 describe('A17/A18 styling and locale', () => {
   it('F10 styles applies inline styles to a part; F22 unstyled reflects', async () => {
     const el = await sheet((e) => {
-      e.mobileMode = 'dropdown';
+      e.presentationMode = 'popup';
       e.styles = { listbox: { maxHeight: '5rem' } };
       e.unstyled = true;
     });
@@ -323,7 +323,7 @@ describe('A17/A18 styling and locale', () => {
   });
   it('F05 theme reflects and F20 reduceMotion reflects', async () => {
     const el = await sheet((e) => {
-      e.mobileMode = 'dropdown';
+      e.presentationMode = 'popup';
       e.theme = 'high-contrast';
       e.reduceMotion = 'always';
     });
@@ -332,7 +332,7 @@ describe('A17/A18 styling and locale', () => {
   });
   it('F20 aliases match, F21 digits normalise, F27 pseudo-locale', async () => {
     const el = await sheet((e) => {
-      e.mobileMode = 'dropdown';
+      e.presentationMode = 'popup';
       e.options = [
         { name: 'Moscow', alias: ['Москва'], id: 'a1' },
         { name: 'Cairo', alias: [], id: 'c2' },
@@ -373,7 +373,7 @@ describe('A20 history API', () => {
   it('F23/F24 add, export, import and events', async () => {
     const adds: string[] = [];
     const el = await sheet((e) => {
-      e.mobileMode = 'dropdown';
+      e.presentationMode = 'popup';
       e.recentSearches = { maxItems: 5 };
       e.addEventListener('war-recent-add', (ev) =>
         adds.push((ev as CustomEvent<{ text: string }>).detail.text),
@@ -394,7 +394,7 @@ describe('A20 history API', () => {
   it('F16 consent gates persistent storage', async () => {
     const store = mem();
     const el = await sheet((e) => {
-      e.mobileMode = 'dropdown';
+      e.presentationMode = 'popup';
       e.recentSearches = { storage: store, namespace: 'ac' };
     });
     el.setConsent(false);
@@ -409,8 +409,8 @@ describe('A20 history API', () => {
 describe('A21 event log', () => {
   it('F08 debug records ordered events with timestamps', async () => {
     const el = await sheet((e) => {
-      e.mobileMode = 'dropdown';
-      e.debug = true;
+      e.presentationMode = 'popup';
+      e.debugEvents = true;
     });
     el.setInput('li');
     await el.updateComplete;
@@ -426,7 +426,7 @@ describe('A21 event log', () => {
 describe('A23 grid editor helpers', () => {
   it('F02 startEdit seeds the input and opens the list', async () => {
     const el = await sheet((e) => {
-      e.mobileMode = 'dropdown';
+      e.presentationMode = 'popup';
     });
     el.hide();
     el.startEdit('Li');
@@ -436,7 +436,7 @@ describe('A23 grid editor helpers', () => {
   });
   it('F17 isOptionDisabled disables per context', async () => {
     const el = await sheet((e) => {
-      e.mobileMode = 'dropdown';
+      e.presentationMode = 'popup';
       e.options = [
         { name: 'A', id: 'a' },
         { name: 'B', id: 'b' },
@@ -453,7 +453,7 @@ describe('A23 grid editor helpers', () => {
   });
   it('F21 undo and redo step through chosen values', async () => {
     const el = await sheet((e) => {
-      e.mobileMode = 'dropdown';
+      e.presentationMode = 'popup';
       e.options = [
         { name: 'A', id: 'a' },
         { name: 'B', id: 'b' },
@@ -477,7 +477,7 @@ describe('A23 grid editor helpers', () => {
   });
   it('F06 closed arrow keys are left to the grid', async () => {
     const el = await sheet((e) => {
-      e.mobileMode = 'dropdown';
+      e.presentationMode = 'popup';
       e.arrowKeysNavigateGridWhenClosed = true;
     });
     el.hide();
@@ -496,8 +496,8 @@ describe('A23 grid editor helpers', () => {
 describe('A26 debug hooks', () => {
   it('F15/F16/F14 snapshot, timeline and key map', async () => {
     const el = await sheet((e) => {
-      e.mobileMode = 'dropdown';
-      e.debug = true;
+      e.presentationMode = 'popup';
+      e.debugEvents = true;
     });
     el.setInput('secret');
     const snap = el.getDebugSnapshot();

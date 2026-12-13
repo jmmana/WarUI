@@ -5,7 +5,7 @@ export default warAutocompleteExample(
   'Orientation change and viewport resize while open',
   'presentationLockWhileOpen keeps the sheet stable while it is open.',
   [
-    ['mobileMode', 'auto'],
+    ['presentationMode', 'auto'],
     ['presentationLockWhileOpen', true],
   ],
   {

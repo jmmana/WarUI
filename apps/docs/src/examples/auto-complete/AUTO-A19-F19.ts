@@ -5,7 +5,7 @@ export default warAutocompleteExample(
   'Safe-area insets in sheet mode',
   'respectSafeArea pads the sheet by the device safe areas (--war-ac-safe-top/bottom).',
   [
-    ['mobileMode', 'fullscreen'],
+    ['presentationMode', 'fullscreen'],
     ['respectSafeArea', true],
   ],
   {

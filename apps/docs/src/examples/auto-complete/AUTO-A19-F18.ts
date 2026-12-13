@@ -5,7 +5,7 @@ export default warAutocompleteExample(
   'Dismiss keyboard on results scroll',
   'hideKeyboardOnScroll blurs the input when the results are scrolled by touch.',
   [
-    ['mobileMode', 'sheet'],
+    ['presentationMode', 'sheet'],
     ['hideKeyboardOnScroll', true],
   ],
   {

@@ -5,7 +5,7 @@ export default warAutocompleteExample(
   'Debug overlay: request timeline',
   'With debug on, getDebugTimeline lists request start, end and error events with their times.',
   [
-    ['debug', true],
+    ['debugEvents', true],
     ['debounce', 0],
   ],
   {

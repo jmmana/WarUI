@@ -237,7 +237,7 @@ export type WarAutocompleteFilterFn = (
  * @fires {CustomEvent<{scope: string}>} war-scope-change - A scope chip was chosen.
  * @fires {CustomEvent<{key: string}>} war-node-expand - A tree branch expanded.
  * @fires {CustomEvent<{key: string}>} war-node-collapse - A tree branch collapsed.
- * @fires {CustomEvent<{key: string, error: unknown}>} war-child-load-error - `loadChildren` failed.
+ * @fires {CustomEvent<{key: string, error: unknown}>} war-child-load-error - `loadNodeChildren` failed.
  * @fires {CustomEvent<{key: string, selected: boolean, count: number}>} war-group-selection-change - A group was selected or cleared as a whole.
  * @fires {CustomEvent<{oldIndex: number, newIndex: number}>} war-tag-reorder - A tag was dragged to a new place.
  * @fires {CustomEvent<{hidden: number}>} war-overflow-change - Auto overflow hid or showed tags.
@@ -582,7 +582,7 @@ export class WarAutocomplete extends WarElement {
     fullWidth: { type: Boolean, attribute: 'full-width', reflect: true },
     minInputWidth: { type: Number, attribute: 'min-input-width' },
     debugOverlay: { type: Boolean, attribute: 'debug-overlay' },
-    debug: { type: Boolean },
+    debugEvents: { type: Boolean, attribute: 'debug-events' },
     placeholderWhileScrolling: {
       type: Boolean,
       attribute: 'placeholder-while-scrolling',
@@ -604,10 +604,6 @@ export class WarAutocomplete extends WarElement {
     sheetAnimationDuration: {
       type: Number,
       attribute: 'sheet-animation-duration',
-    },
-    respectReducedMotion: {
-      type: Boolean,
-      attribute: 'respect-reduced-motion',
     },
     swipeToDismiss: { type: Boolean, attribute: 'swipe-to-dismiss' },
     swipeDismissThreshold: {
@@ -642,7 +638,7 @@ export class WarAutocomplete extends WarElement {
     positionStrategy: { attribute: 'position-strategy' },
     anchorElement: { attribute: false },
     keyboardAware: { type: Boolean, attribute: 'keyboard-aware' },
-    mobileMode: { attribute: 'mobile-mode' },
+    presentationMode: { attribute: 'presentation-mode' },
     mobileBreakpoint: { type: Number, attribute: 'mobile-breakpoint' },
     editable: { type: Boolean },
     typeaheadTimeout: { type: Number, attribute: 'typeahead-timeout' },
@@ -669,13 +665,13 @@ export class WarAutocomplete extends WarElement {
     treeData: { attribute: false },
     childrenField: { attribute: 'children-field' },
     hasChildrenField: { attribute: 'has-children-field' },
-    expandedKeys: { attribute: false },
+    expandedNodeKeys: { attribute: false },
     treeFilterMode: { attribute: 'tree-filter-mode' },
     showNodePath: { type: Boolean, attribute: 'show-node-path' },
     pathSeparator: { attribute: 'path-separator' },
-    selectableNodes: { attribute: 'selectable-nodes' },
+    selectableNodeKind: { attribute: 'selectable-node-kind' },
     isNodeSelectable: { attribute: false },
-    loadChildren: { attribute: false },
+    loadNodeChildren: { attribute: false },
     scopes: { attribute: false },
     activeScope: { attribute: 'active-scope', reflect: true },
     scopeField: { attribute: 'scope-field' },
@@ -1717,6 +1713,7 @@ export class WarAutocomplete extends WarElement {
     name: string;
     sequence: number;
     timestamp: number;
+    detail?: unknown;
   }[] = [];
   private consentGranted = true;
   private storageSync: ((e: StorageEvent) => void) | undefined;
@@ -1766,7 +1763,7 @@ export class WarAutocomplete extends WarElement {
   /** Show a small panel with counts and timings (rendered rows, total, last filter time). */
   declare debugOverlay: boolean;
   /** Record every event with a sequence number and time for `getEventLog()`. */
-  declare debug: boolean;
+  declare debugEvents: boolean;
   /** While the list scrolls, rows render `placeholderTemplate` instead of the (heavy) option template. */
   declare placeholderWhileScrolling: boolean;
   declare placeholderTemplate:
@@ -1790,7 +1787,6 @@ export class WarAutocomplete extends WarElement {
   declare sheetRestoreFocus: boolean;
   declare sheetAnimation: 'slide' | 'fade' | 'none';
   declare sheetAnimationDuration: number;
-  declare respectReducedMotion: boolean;
   declare swipeToDismiss: boolean;
   declare swipeDismissThreshold: number;
   declare swipeVelocityThreshold: number;
@@ -1820,7 +1816,7 @@ export class WarAutocomplete extends WarElement {
   /** Track the on-screen keyboard and expose its height as `--war-keyboard-inset`. */
   declare keyboardAware: boolean;
   /** How the list is presented: `dropdown`, a bottom `sheet`, `fullscreen`, or `auto` (sheet on narrow viewports). */
-  declare mobileMode: 'dropdown' | 'sheet' | 'fullscreen' | 'auto';
+  declare presentationMode: 'popup' | 'sheet' | 'fullscreen' | 'auto';
   declare mobileBreakpoint: number;
   private presentation = 'dropdown';
   private viewportBound = false;
@@ -1882,22 +1878,22 @@ export class WarAutocomplete extends WarElement {
   /** Node field that marks a branch whose children are not loaded yet. */
   declare hasChildrenField: string | undefined;
   /** Keys of the expanded branches. */
-  declare expandedKeys: readonly string[];
+  declare expandedNodeKeys: readonly string[];
   /** While typing: `ancestors` keeps matches under their ancestor chain, `flat` lists matches only. */
   declare treeFilterMode: 'ancestors' | 'flat';
   /** In `flat` mode, show each match's ancestor path. */
   declare showNodePath: boolean;
   declare pathSeparator: string;
   /** Which nodes can be chosen. Default `all`. */
-  declare selectableNodes: 'all' | 'leaves' | 'branches';
-  /** Overrides `selectableNodes` for a node. */
+  declare selectableNodeKind: 'all' | 'leaves' | 'branches';
+  /** Overrides `selectableNodeKind` for a node. */
   declare isNodeSelectable: ((item: unknown) => boolean) | undefined;
   /** Fetches the children of a branch the first time it expands. */
-  declare loadChildren:
+  declare loadNodeChildren:
     ((item: unknown) => Promise<readonly unknown[]>) | undefined;
-  private treeRows: AutoCompleteTreeRow[] | undefined;
-  private treeByItem = new Map<unknown, AutoCompleteTreeRow>();
-  private treeLoaded = new Set<string>();
+  private acTreeFlat: AutoCompleteTreeRow[] | undefined;
+  private acTreeByItem = new Map<unknown, AutoCompleteTreeRow>();
+  private acTreeLoaded = new Set<string>();
   /** Scope chips above the list; each narrows the options to `scopeField === id`. */
   declare scopes: readonly AutoCompleteScope[] | undefined;
   /** The chosen scope id; empty means all. */
@@ -2092,7 +2088,7 @@ export class WarAutocomplete extends WarElement {
     this.fullWidth = false;
     this.minInputWidth = undefined;
     this.debugOverlay = false;
-    this.debug = false;
+    this.debugEvents = false;
     this.placeholderWhileScrolling = false;
     this.placeholderTemplate = undefined;
     this.scrollIdleMs = 120;
@@ -2125,7 +2121,7 @@ export class WarAutocomplete extends WarElement {
     this.positionStrategy = 'absolute';
     this.anchorElement = 'wrapper';
     this.keyboardAware = false;
-    this.mobileMode = 'dropdown';
+    this.presentationMode = 'popup';
     this.mobileBreakpoint = 640;
     this.editable = true;
     this.typeaheadTimeout = 700;
@@ -2145,13 +2141,13 @@ export class WarAutocomplete extends WarElement {
     this.treeData = undefined;
     this.childrenField = 'children';
     this.hasChildrenField = undefined;
-    this.expandedKeys = [];
+    this.expandedNodeKeys = [];
     this.treeFilterMode = 'ancestors';
     this.showNodePath = false;
     this.pathSeparator = ' / ';
-    this.selectableNodes = 'all';
+    this.selectableNodeKind = 'all';
     this.isNodeSelectable = undefined;
-    this.loadChildren = undefined;
+    this.loadNodeChildren = undefined;
     this.scopes = undefined;
     this.activeScope = '';
     this.scopeField = 'scope';
@@ -2213,7 +2209,6 @@ export class WarAutocomplete extends WarElement {
     this.errorMessage = '';
     this.invalidState = false;
     this.ariaLabelText = '';
-    this.respectReducedMotion = true;
     this.touchTargetMode = false;
     this.homeEndTarget = 'list';
     this.loopNavigation = true;
@@ -2796,7 +2791,7 @@ export class WarAutocomplete extends WarElement {
 
   protected override willUpdate(changed: PropertyValues<this>): void {
     if (changed.has('treeData') || changed.has('childrenField'))
-      this.syncTree();
+      this.acSyncTree();
     if (changed.has('preset')) this.applyPreset();
     if (changed.has('testMode') && this.testMode) {
       this.debounce = 0;
@@ -3040,78 +3035,78 @@ export class WarAutocomplete extends WarElement {
     return this.options;
   }
 
-  private syncTree(): void {
+  private acSyncTree(): void {
     if (!this.treeData) {
-      this.treeRows = undefined;
-      this.treeByItem = new Map();
+      this.acTreeFlat = undefined;
+      this.acTreeByItem = new Map();
       return;
     }
-    this.treeRows = autoCompleteFlattenTree(this.treeData, {
+    this.acTreeFlat = autoCompleteFlattenTree(this.treeData, {
       childrenField: this.childrenField,
       keyField: this.valueField || 'id',
       labelField: this.textField || 'label',
       hasChildrenField: this.hasChildrenField,
     });
-    this.treeByItem = new Map(this.treeRows.map((r) => [r.item, r]));
-    this.options = this.treeRows.map((r) => r.item);
+    this.acTreeByItem = new Map(this.acTreeFlat.map((r) => [r.item, r]));
+    this.options = this.acTreeFlat.map((r) => r.item);
   }
 
-  private treeVisible(
+  private acTreeVisible(
     flat: readonly OptionItem<unknown>[],
     query: string,
   ): readonly OptionItem<unknown>[] {
-    const rows = this.treeRows ?? [];
+    const rows = this.acTreeFlat ?? [];
     const matched =
       query.trim() === ''
         ? undefined
         : new Set(
             flat.flatMap((o) => {
-              const r = this.treeByItem.get(o.item);
+              const r = this.acTreeByItem.get(o.item);
               return r ? [r.key] : [];
             }),
           );
     const keep = new Set(
       autoCompleteVisibleTreeRows(
         rows,
-        new Set(this.expandedKeys),
+        new Set(this.expandedNodeKeys),
         matched,
         this.treeFilterMode,
       ).map((r) => r.key),
     );
     return this.optionModel.options.filter((o) => {
-      const r = this.treeByItem.get(o.item);
+      const r = this.acTreeByItem.get(o.item);
       return r !== undefined && keep.has(r.key);
     });
   }
 
-  private treeSelectable(row: AutoCompleteTreeRow): boolean {
+  private acTreeSelectable(row: AutoCompleteTreeRow): boolean {
     return this.isNodeSelectable
       ? this.isNodeSelectable(row.item)
-      : autoCompleteNodeSelectable(row, this.selectableNodes);
+      : autoCompleteNodeSelectable(row, this.selectableNodeKind);
   }
 
   /** Expands or collapses a branch by key; fires `node-expand` / `node-collapse`. */
-  toggleNode(key: string, expand?: boolean): void {
-    const open = new Set(this.expandedKeys);
+  toggleTreeNode(key: string, expand?: boolean): void {
+    const open = new Set(this.expandedNodeKeys);
     const next = expand ?? !open.has(key);
     if (next === open.has(key)) return;
     if (next) open.add(key);
     else open.delete(key);
-    this.expandedKeys = [...open];
+    this.expandedNodeKeys = [...open];
     this.emit(next ? 'node-expand' : 'node-collapse', { key });
-    const row = this.treeRows?.find((r) => r.key === key);
-    if (next && row && this.loadChildren && !this.treeLoaded.has(key)) {
-      this.treeLoaded.add(key);
+    const row = this.acTreeFlat?.find((r) => r.key === key);
+    if (next && row && this.loadNodeChildren && !this.acTreeLoaded.has(key)) {
+      this.acTreeLoaded.add(key);
       const kids = (row.item as Record<string, unknown>)[this.childrenField];
       if (!Array.isArray(kids) || kids.length === 0)
-        void this.loadChildren(row.item).then(
+        void this.loadNodeChildren(row.item).then(
           (loaded) => {
             (row.item as Record<string, unknown>)[this.childrenField] = loaded;
-            this.syncTree();
+            this.acSyncTree();
             this.requestUpdate();
           },
           (error: unknown) => {
-            this.treeLoaded.delete(key);
+            this.acTreeLoaded.delete(key);
             this.emit('child-load-error', { key, error });
           },
         );
@@ -3120,24 +3115,24 @@ export class WarAutocomplete extends WarElement {
   }
 
   /** Loads a branch's children again on its next expand. */
-  reloadNode(key: string): void {
-    this.treeLoaded.delete(key);
-    const row = this.treeRows?.find((r) => r.key === key);
+  reloadTreeNode(key: string): void {
+    this.acTreeLoaded.delete(key);
+    const row = this.acTreeFlat?.find((r) => r.key === key);
     if (row) (row.item as Record<string, unknown>)[this.childrenField] = [];
-    this.syncTree();
-    this.toggleNode(key, false);
-    this.toggleNode(key, true);
+    this.acSyncTree();
+    this.toggleTreeNode(key, false);
+    this.toggleTreeNode(key, true);
   }
 
-  private renderTreePrefix(option: OptionItem<unknown>): unknown {
-    const row = this.treeByItem.get(option.item);
+  private renderAcTreePrefix(option: OptionItem<unknown>): unknown {
+    const row = this.acTreeByItem.get(option.item);
     if (!row) return nothing;
     const flatMode =
       this.treeFilterMode === 'flat' &&
       this.typed &&
       this.model.inputValue.trim();
     const open =
-      this.expandedKeys.includes(row.key) ||
+      this.expandedNodeKeys.includes(row.key) ||
       Boolean(this.typed && this.model.inputValue.trim() && !flatMode);
     return html`<span
         part="node-indent"
@@ -3152,7 +3147,7 @@ export class WarAutocomplete extends WarElement {
               @mousedown=${(e: Event) => e.preventDefault()}
               @click=${(e: Event) => {
                 e.stopPropagation();
-                this.toggleNode(row.key);
+                this.toggleTreeNode(row.key);
               }}
               >${open ? '\u25be' : '\u25b8'}</span
             >`
@@ -3214,7 +3209,7 @@ export class WarAutocomplete extends WarElement {
       this.selectedIndicator && this.isSelected(option)
         ? autoCompleteSelectedMark()
         : nothing;
-    const row = this.treeByItem.get(option.item);
+    const row = this.acTreeByItem.get(option.item);
     const nodePath =
       row &&
       this.showNodePath &&
@@ -3226,7 +3221,7 @@ export class WarAutocomplete extends WarElement {
             >${row.path.join(this.pathSeparator)}</span
           >`
         : nothing;
-    return html`${this.renderTreePrefix(option)}${avatar}${mark}${icon ? html`<span part="icon" aria-hidden="true">${icon}</span>` : nothing}${meta ? html`<span part="meta">${meta}</span>` : nothing}${this.renderLabel(option)}${nodePath}
+    return html`${this.renderAcTreePrefix(option)}${avatar}${mark}${icon ? html`<span part="icon" aria-hidden="true">${icon}</span>` : nothing}${meta ? html`<span part="meta">${meta}</span>` : nothing}${this.renderLabel(option)}${nodePath}
     ${option.description ? html`<span part="description">${option.description}</span>` : nothing}${reason ? html`<span part="reason">${reason}</span>` : nothing}`;
   }
 
@@ -3536,7 +3531,7 @@ export class WarAutocomplete extends WarElement {
         flat = all.filter((o) => keep.has(o));
       }
     }
-    if (this.treeRows) flat = this.treeVisible(flat, query);
+    if (this.acTreeFlat) flat = this.acTreeVisible(flat, query);
     if (this.multiple && this.hideSelected)
       flat = flat.filter(
         (o) => !this.multiModel.has(this.optionModel.committedOf(o)),
@@ -4945,7 +4940,7 @@ export class WarAutocomplete extends WarElement {
   }
 
   /** Whether the list is shown as a bottom sheet or full screen. */
-  get sheetMode(): boolean {
+  get inSheetMode(): boolean {
     return this.presentation === 'sheet' || this.presentation === 'fullscreen';
   }
 
@@ -4969,7 +4964,7 @@ export class WarAutocomplete extends WarElement {
     if (!this.open) return;
     if (!this.presentationLockWhileOpen || this.presentation === 'dropdown')
       this.syncPresentation();
-    if (!this.sheetMode || this.sheetOpen) return;
+    if (!this.inSheetMode || this.sheetOpen) return;
     this.sheetOpen = true;
     this.sheetReturnFocus = this.input ?? null;
     if (this.sheetDetents?.length)
@@ -5028,7 +5023,7 @@ export class WarAutocomplete extends WarElement {
   }
 
   private readonly onSheetPointerDown = (event: PointerEvent): void => {
-    if (!this.swipeToDismiss || !this.sheetMode) return;
+    if (!this.swipeToDismiss || !this.inSheetMode) return;
     const target = event.target as Element;
     const zone = target.closest('[part=sheet-header]')
       ? 'header'
@@ -5069,7 +5064,7 @@ export class WarAutocomplete extends WarElement {
   };
 
   private renderSheetHeader(): unknown {
-    if (!this.sheetMode || !this.open) return nothing;
+    if (!this.inSheetMode || !this.open) return nothing;
     const detents = this.sheetDetents;
     return html`${
         this.swipeToDismiss || detents?.length
@@ -5434,7 +5429,7 @@ export class WarAutocomplete extends WarElement {
     detail: T,
     options: { cancelable?: boolean } = {},
   ): boolean {
-    if (this.debug) {
+    if (this.debugEvents) {
       this.eventLog.push({
         name,
         sequence: ++this.eventSeq,
@@ -5596,11 +5591,13 @@ export class WarAutocomplete extends WarElement {
     if (this.presentationLockWhileOpen && this.sheetOpen) return;
     const narrow = window.innerWidth <= this.mobileBreakpoint;
     const next =
-      this.mobileMode === 'auto'
+      this.presentationMode === 'auto'
         ? narrow
           ? 'sheet'
           : 'dropdown'
-        : this.mobileMode;
+        : this.presentationMode === 'popup'
+          ? 'dropdown'
+          : this.presentationMode;
     if (next === this.presentation) return;
     this.presentation = next;
     this.setAttribute('data-presentation', next);
@@ -5939,9 +5936,9 @@ export class WarAutocomplete extends WarElement {
   protected choose(option: OptionItem<unknown>): void {
     if (option.disabled) return;
     this.buzz('selection');
-    const node = this.treeByItem.get(option.item);
-    if (node && !this.treeSelectable(node)) {
-      if (node.hasChildren) this.toggleNode(node.key);
+    const node = this.acTreeByItem.get(option.item);
+    if (node && !this.acTreeSelectable(node)) {
+      if (node.hasChildren) this.toggleTreeNode(node.key);
       return;
     }
     if (
@@ -6643,7 +6640,7 @@ export class WarAutocomplete extends WarElement {
             this.source?.input(text);
           }}
           @focus=${() => {
-            if (this.scrollIntoViewOnFocus && !this.sheetMode)
+            if (this.scrollIntoViewOnFocus && !this.inSheetMode)
               this.scrollIntoView({ block: 'center', behavior: 'smooth' });
             if (this.expandOnInputFocus && this.sheetDetents?.length)
               this.setDetent(this.sheetDetents.length - 1);
@@ -6725,7 +6722,7 @@ export class WarAutocomplete extends WarElement {
           @touchmove=${() => {
             if (
               this.hideKeyboardOnScroll &&
-              this.sheetMode &&
+              this.inSheetMode &&
               this.input === this.shadowRoot?.activeElement
             ) {
               this.input?.blur();

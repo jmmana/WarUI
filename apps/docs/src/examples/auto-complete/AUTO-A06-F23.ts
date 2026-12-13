@@ -3,8 +3,8 @@ import { warAutocompleteExample } from '../../lib/auto-complete-example.js';
 export default warAutocompleteExample(
   'AUTO-A06-F23',
   'Selectable levels in hierarchy',
-  'selectableNodes leaves lets only cities be chosen; choosing a country expands it.',
-  [['selectableNodes', 'leaves']],
+  'selectableNodeKind leaves lets only cities be chosen; choosing a country expands it.',
+  [['selectableNodeKind', 'leaves']],
   {
     setup: (f) => {
       f.textField = 'name';

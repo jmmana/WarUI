@@ -6,7 +6,7 @@ export default warAutocompleteExample(
   'In a multi-select sheet the done button closes it and chips keep touch-sized remove buttons.',
   [
     ['multiple', true],
-    ['mobileMode', 'sheet'],
+    ['presentationMode', 'sheet'],
     ['sheetDoneLabel', 'Done'],
   ],
   {

@@ -5,7 +5,7 @@ export default warAutocompleteExample(
   'Mobile screen reader support in sheet mode',
   'The sheet keeps the combobox wiring and a live status; getA11yState verifies it.',
   [
-    ['mobileMode', 'sheet'],
+    ['presentationMode', 'sheet'],
     ['label', 'City'],
     ['sheetTitle', 'City'],
   ],

@@ -6,7 +6,7 @@ export default warAutocompleteExample(
   'In sheet mode the list bottom follows the keyboard inset and viewport-change reports it.',
   [
     ['keyboardAware', true],
-    ['mobileMode', 'fullscreen'],
+    ['presentationMode', 'fullscreen'],
   ],
   {
     setup: (f) => {

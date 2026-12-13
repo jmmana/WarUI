@@ -5,7 +5,7 @@ export default warAutocompleteExample(
   'Full-screen sheet anatomy: header, embedded input and close',
   'The sheet has a title, a close button and a done button; sheet-closed reports the reason.',
   [
-    ['mobileMode', 'fullscreen'],
+    ['presentationMode', 'fullscreen'],
     ['sheetTitle', 'Choose a city'],
     ['sheetCloseLabel', 'Close'],
   ],

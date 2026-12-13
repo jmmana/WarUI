@@ -65,7 +65,7 @@ describe('A06 tree', () => {
     el.addEventListener('war-node-expand', (e) => {
       fired = (e as CustomEvent<{ key: string }>).detail.key;
     });
-    el.toggleNode('co');
+    el.toggleTreeNode('co');
     await el.updateComplete;
     expect(fired).toBe('co');
     expect(rows(el)).toEqual(['Colombia', 'Bogota', 'Medellin', 'Mexico']);
@@ -85,19 +85,19 @@ describe('A06 tree', () => {
   it('F23 leaves only: choosing a branch expands it', async () => {
     const el = await create((e) => {
       e.treeData = data();
-      e.selectableNodes = 'leaves';
+      e.selectableNodeKind = 'leaves';
     });
     el.shadowRoot!.querySelector<HTMLElement>('[role=option]')!.click();
     await el.updateComplete;
-    expect(el.expandedKeys).toEqual(['co']);
+    expect(el.expandedNodeKeys).toEqual(['co']);
   });
   it('F24 lazy children load on first expand', async () => {
     const el = await create((e) => {
       e.hasChildrenField = 'lazy';
       e.treeData = [{ id: 'r', name: 'Root', lazy: true }];
-      e.loadChildren = () => Promise.resolve([{ id: 'k', name: 'Kid' }]);
+      e.loadNodeChildren = () => Promise.resolve([{ id: 'k', name: 'Kid' }]);
     });
-    el.toggleNode('r');
+    el.toggleTreeNode('r');
     await new Promise((r) => setTimeout(r, 200));
     await el.updateComplete;
     expect(rows(el)).toEqual(['Root', 'Kid']);
@@ -392,7 +392,7 @@ describe('A12 presentation and anchoring', () => {
     let seen = '';
     const el = await create((e) => {
       e.options = [{ name: 'A', id: 'a' }];
-      e.mobileMode = 'auto';
+      e.presentationMode = 'auto';
       e.mobileBreakpoint = 100000;
       e.addEventListener('war-presentation-change', (ev) => {
         seen = (ev as CustomEvent<{ presentation: string }>).detail
