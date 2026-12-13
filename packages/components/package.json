@@ -38,8 +38,7 @@
   "sideEffects": [
     "./dist/index.js",
     "./dist/components/**/war-*.js",
-    "./dist/ssr.js",
-    "./dist/components/app-bar/app-bar-hydrate.js"
+    "./dist/ssr.js"
   ],
   "files": [
     "dist"

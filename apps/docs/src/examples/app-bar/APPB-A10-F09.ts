@@ -30,7 +30,7 @@ export default warAppBarExample(
       });
     },
     code: `// First client import, before any other Lit/WarUI import:
-import '@warlockcode/warui/components/app-bar/app-bar-hydrate';
+import '@warlockcode/warui/components/app-bar/war-app-bar-hydrate';
 await document.querySelector('war-app-bar').hydrate(serverProperties);`,
   },
 );

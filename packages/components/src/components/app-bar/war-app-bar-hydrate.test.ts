@@ -1,4 +1,4 @@
-import './app-bar-hydrate.js';
+import './war-app-bar-hydrate.js';
 import { expect, it } from 'vitest';
 import { renderToString } from './app-bar-ssr.js';
 import type { WarAppBar } from './war-app-bar.js';
