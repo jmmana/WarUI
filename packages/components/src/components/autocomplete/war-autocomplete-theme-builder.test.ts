@@ -115,3 +115,30 @@ describe('A20 section templates', () => {
     ).toBe('★ Alpha');
   });
 });
+
+describe('A18/A22 locale source and registry', () => {
+  it('A18 F26 the data source receives locale and normalizedQuery', async () => {
+    let seen: Record<string, unknown> = {};
+    const el = new WarAutocomplete();
+    el.debounce = 0;
+    el.locale = 'tr';
+    el.dataSource = (ctx) => {
+      seen = ctx as unknown as Record<string, unknown>;
+      return { items: ['Istanbul'], total: 1, nextCursor: null };
+    };
+    document.body.append(el);
+    await el.updateComplete;
+    el.show();
+    el.setInput('IŞ');
+    await new Promise((r) => setTimeout(r, 30));
+    expect(seen.locale).toBe('tr');
+    expect(seen.normalizedQuery).toBe('ış');
+  });
+  it('A22 F23 defineWarAutocomplete registers a prefixed copy', async () => {
+    const { defineWarAutocomplete } = await import('./war-autocomplete.js');
+    const tag = defineWarAutocomplete({ prefix: 'x1' });
+    expect(tag).toBe('x1-autocomplete');
+    expect(customElements.get('x1-autocomplete')).toBeDefined();
+    expect(customElements.get('x1-autocomplete')).not.toBe(WarAutocomplete);
+  });
+});

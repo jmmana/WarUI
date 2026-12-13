@@ -2654,10 +2654,25 @@ export class WarAutocomplete extends WarElement {
     ds: NonNullable<WarAutocomplete['dataSource']>,
   ): NonNullable<WarAutocomplete['dataSource']> {
     const map = this.groupsResponseMapper;
-    if (!map) return ds;
-    return (async (...args: Parameters<typeof ds>) => {
-      const res = await ds(...args);
-      return { ...res, items: map(res.items as readonly unknown[]) };
+    const locale = this.locale;
+    if (!map && !locale) return ds;
+    return (async (ctx: Parameters<typeof ds>[0]) => {
+      // With `locale` set the source also receives `locale` and `normalizedQuery`.
+      const res = await ds(
+        locale
+          ? ({
+              ...ctx,
+              locale,
+              normalizedQuery: ctx.query
+                .normalize('NFKC')
+                .toLocaleLowerCase(locale),
+            } as typeof ctx)
+          : ctx,
+      );
+      if (!map) return res;
+      return Array.isArray(res)
+        ? map(res as readonly unknown[])
+        : { ...res, items: map((res as { items: readonly unknown[] }).items) };
     }) as typeof ds;
   }
 
@@ -2859,6 +2874,7 @@ export class WarAutocomplete extends WarElement {
       changed.has('dedupeKey') ||
       changed.has('adapter') ||
       changed.has('groupsResponseMapper') ||
+      changed.has('locale') ||
       changed.has('hooks') ||
       changed.has('cache') ||
       changed.has('cacheAdapter') ||
@@ -6871,3 +6887,19 @@ export class WarAutocomplete extends WarElement {
 }
 
 defineWarElement('autocomplete', WarAutocomplete);
+
+/**
+ * Registers an isolated copy of the field under another prefix or in another registry
+ * (for several versions on one page, or a scoped registry). Returns the tag name.
+ */
+export function defineWarAutocomplete(
+  options: { prefix?: string; registry?: CustomElementRegistry } = {},
+): string {
+  if (options.prefix === undefined && options.registry === undefined)
+    return 'war-autocomplete';
+  return defineWarElement(
+    'autocomplete',
+    class extends WarAutocomplete {},
+    options,
+  );
+}
