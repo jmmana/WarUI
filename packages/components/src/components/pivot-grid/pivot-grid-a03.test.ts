@@ -424,6 +424,7 @@ test('PIVO-A03-F14 percent of grand, row and column total', async () => {
   expect(sum).toBeCloseTo(1, 9);
   expect(el.getCellValue(['North'], [])).toBe(1);
   const runs = record(el, 'war-aggregation-complete');
+  const changes = record(el, 'war-show-values-as-change');
   el.setValueField('revenue', {
     showValuesAs: { mode: 'percentOfColumnTotal' },
   });
