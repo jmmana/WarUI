@@ -4044,86 +4044,11 @@ export class WarAutocomplete extends WarElement {
 
   /** Runs one entry through the pipeline (normalise, match, limits, duplicates, validation). */
   private addTag(raw: string): boolean {
-    const text = this.entryText(raw);
-    if (!text) return false;
-    const key = (t: string) => autoCompleteEntryKey(t, this.duplicateCompare);
-    const known = this.optionModel.options.find(
-      (o) => key(o.label) === key(text),
-    );
-    if (known && this.matchExistingOnCreate) {
-      const value = this.optionModel.committedOf(known);
-      if (this.multiModel.has(value) && this.duplicatePolicy !== 'allow') {
-        this.emit('duplicate', { text, policy: this.duplicatePolicy });
-        return this.reject(text, 'duplicate');
-      }
-      return this.multiModel.select(value);
-    }
-    if (!this.freeText) return false;
-    if (this.maxEntryLength && text.length > this.maxEntryLength)
-      return this.reject(text, 'max-length');
-    if (
-      this.maxCreated !== undefined &&
-      this.createdValues.size >= this.maxCreated
-    ) {
-      this.emit('limit', { kind: 'created', limit: this.maxCreated });
-      return this.reject(text, 'max-created');
-    }
-    if (
-      this.duplicatePolicy !== 'allow' &&
-      this.selection.some((v) => key(this.tagText(v)) === key(text))
-    ) {
-      this.emit('duplicate', { text, policy: this.duplicatePolicy });
-      this.activeTag = this.selection.findIndex(
-        (v) => key(this.tagText(v)) === key(text),
-      );
-      return this.reject(text, 'duplicate');
-    }
-    const verdict = this.validateEntry?.(text);
-    if (verdict instanceof Promise) {
-      void verdict.then((v) => this.finishEntry(text, v));
-      return true;
-    }
-    return this.finishEntry(text, verdict ?? true);
+    return autoCompleteFeature('tags').addTag(this, raw);
   }
 
   private finishEntry(text: string, verdict: boolean | string): boolean {
-    if (verdict !== true) {
-      const message = typeof verdict === 'string' ? verdict : undefined;
-      if (this.invalidBehavior === 'keep') {
-        this.invalidTags.set(text, message ?? 'invalid');
-        this.tagLabels.set(text, text);
-        this.multiModel.select(text, 'create');
-        return true;
-      }
-      return this.reject(text, 'invalid', message);
-    }
-    this.tagLabels.set(text, text);
-    this.createdValues.add(text);
-    const added = this.multiModel.select(text, 'create');
-    if (added && this.onCreate) {
-      const result = this.onCreate(text);
-      if (result instanceof Promise) {
-        this.pendingTags.add(text);
-        this.requestUpdate();
-        result.then(
-          () => {
-            this.pendingTags.delete(text);
-            this.requestUpdate();
-          },
-          () => {
-            this.pendingTags.delete(text);
-            this.createdValues.delete(text);
-            this.multiModel.deselect(text, 'api');
-            this.emit('create-error', { text });
-          },
-        );
-      }
-    }
-    if (added) {
-      this.emit('create', { text });
-      this.announce(`${text} created`);
-    }
-    return added;
+    return autoCompleteFeature('tags').finishEntry(this, text, verdict);
   }
 
   /** Adds one entry through the same pipeline as typing. */
@@ -4133,142 +4058,38 @@ export class WarAutocomplete extends WarElement {
 
   /** Splits text on the separators and adds every part; returns how many were added. */
   tokenize(text: string): number {
-    const parts = autoCompleteTokenize(
-      text,
-      this.tokenSeparatorPattern ?? this.tokenSeparators,
-      {
-        quote: this.quoteChar,
-        ...(this.maxPasteEntries ? { maxEntries: this.maxPasteEntries } : {}),
-      },
-    );
-    if (
-      this.pastePreviewThreshold !== undefined &&
-      parts.length > this.pastePreviewThreshold
-    ) {
-      const have = new Set(
-        this.selection.map((v) => this.tagText(v).toLowerCase()),
-      );
-      const seen = new Set<string>();
-      const rows = parts.map((text) => {
-        const k = text.trim().toLowerCase();
-        const status: 'new' | 'existing' | 'duplicate' | 'invalid' = !k
-          ? 'invalid'
-          : have.has(k)
-            ? 'existing'
-            : seen.has(k)
-              ? 'duplicate'
-              : 'new';
-        seen.add(k);
-        return { text, status, selected: status === 'new' };
-      });
-      this.pastePreview = { rows };
-      this.emit('paste-preview', { rows: rows.map((r) => ({ ...r })) });
-      this.requestUpdate();
-      return 0;
-    }
-    return this.commitTokens(text, parts);
+    return autoCompleteFeature('tags').tokenize(this, text);
   }
 
   private commitTokens(text: string, parts: readonly string[]): number {
-    const before = this.selection;
-    let n = 0;
-    for (const part of parts) if (this.addTag(part)) n++;
-    if (n > 0) this.tokenizeSnapshot = { values: before, text };
-    this.announce(`${n} of ${parts.length} entries added`);
-    return n;
+    return autoCompleteFeature('tags').commitTokens(this, text, parts);
   }
 
   /** Adds the checked rows of the paste preview. */
   confirmPastePreview(): number {
-    const rows = this.pastePreview?.rows.filter((r) => r.selected) ?? [];
-    this.pastePreview = undefined;
-    const n = this.commitTokens(
-      rows.map((r) => r.text).join('\n'),
-      rows.map((r) => r.text),
-    );
-    this.requestUpdate();
-    return n;
+    return autoCompleteFeature('tags').confirmPastePreview(this);
   }
 
   /** Drops the paste preview without adding anything. */
   cancelPastePreview(): void {
-    this.pastePreview = undefined;
-    this.requestUpdate();
+    autoCompleteFeature('tags').cancelPastePreview(this);
   }
 
   private tagEditable(value: unknown): boolean {
-    return (
-      (this.editableTokens === 'all' ||
-        (this.editableTokens === 'created' && this.createdValues.has(value))) &&
-      !this.isTagLocked(value)
-    );
+    return autoCompleteFeature('tags').tagEditable(this, value);
   }
 
   private startTagEdit(index: number): void {
-    this.tagEditing = index;
-    this.tagEditError = '';
-    this.requestUpdate();
-    void this.updateComplete.then(() =>
-      this.shadowRoot
-        ?.querySelector<HTMLInputElement>('[part=tag-edit]')
-        ?.focus(),
-    );
+    autoCompleteFeature('tags').startTagEdit(this, index);
   }
 
   private finishTagEdit(save: boolean, text: string): void {
-    const index = this.tagEditing;
-    const old = this.selection[index];
-    if (!save || text.trim() === this.tagText(old)) {
-      this.tagEditing = -1;
-      this.requestUpdate();
-      return;
-    }
-    this.multiModel.deselect(old, 'api');
-    if (this.addTag(text)) {
-      this.emit('token-edit', { from: this.tagText(old), to: text });
-      this.tagEditing = -1;
-    } else {
-      this.multiModel.select(old, 'api');
-      this.tagEditError = this.invalidTags.get(text) ?? 'Invalid entry';
-    }
-    this.requestUpdate();
+    autoCompleteFeature('tags').finishTagEdit(this, save, text);
   }
 
   private renderPastePreview(): unknown {
-    const preview = this.pastePreview;
-    if (!preview) return nothing;
-    return html`<div
-      part="paste-preview"
-      role="group"
-      aria-label="Paste preview"
-    >
-      ${preview.rows.map(
-        (row) =>
-          html`<label part="paste-row" data-status=${row.status}
-            ><input
-              type="checkbox"
-              .checked=${row.selected}
-              @change=${(e: Event) => {
-                row.selected = (e.target as HTMLInputElement).checked;
-              }}
-            />${row.text}<span part="paste-status">${row.status}</span></label
-          >`,
-      )}
-      <button
-        part="paste-confirm"
-        type="button"
-        @click=${() => this.confirmPastePreview()}
-      >
-        Add selected
-      </button>
-      <button
-        part="paste-cancel"
-        type="button"
-        @click=${() => this.cancelPastePreview()}
-      >
-        Cancel
-      </button>
-    </div>`;
+    if (!this.pastePreview) return nothing;
+    return autoCompleteFeature('tags').renderPastePreview(this);
   }
 
   /** Current tokens with their created / invalid / pending flags. */
@@ -4302,104 +4123,7 @@ export class WarAutocomplete extends WarElement {
   }
 
   private multiKeydown(event: KeyboardEvent): boolean {
-    const input = this.input;
-    const empty = this.model.inputValue === '';
-    const m = this.multiModel;
-    const values = this.selection;
-    if (
-      event.key === 'Backspace' &&
-      empty &&
-      this.backspaceMode !== 'off' &&
-      values.length > 0
-    ) {
-      const last = values.length - 1;
-      if (this.backspaceMode === 'two-step' && this.pendingRemoval !== last) {
-        this.pendingRemoval = last;
-        this.activeTag = last;
-        this.requestUpdate();
-        return true;
-      }
-      const target = this.activeTag >= 0 ? this.activeTag : last;
-      if (this.backspaceMode === 'recall') {
-        const text = this.tagText(values[target]);
-        m.deselect(values[target], 'backspace');
-        this.typed = true;
-        this.model.setInputValue(text, { emitEvent: true });
-        this.emit('token-recall', { text });
-        event.preventDefault();
-        return true;
-      }
-      m.deselect(values[target], 'backspace');
-      this.pendingRemoval = -1;
-      this.activeTag = -1;
-      return true;
-    }
-    if (
-      this.undoTokenize &&
-      this.tokenizeSnapshot &&
-      empty &&
-      (event.ctrlKey || event.metaKey) &&
-      event.key.toLowerCase() === 'z'
-    ) {
-      const snap = this.tokenizeSnapshot;
-      this.tokenizeSnapshot = undefined;
-      this.setValues(snap.values);
-      this.typed = true;
-      this.model.setInputValue(snap.text, { emitEvent: false });
-      this.emit('tokenize-undo', { text: snap.text });
-      event.preventDefault();
-      return true;
-    }
-    if (
-      this.editableTokens !== 'off' &&
-      event.key === 'F2' &&
-      this.activeTag >= 0 &&
-      this.tagEditable(values[this.activeTag])
-    ) {
-      this.startTagEdit(this.activeTag);
-      event.preventDefault();
-      return true;
-    }
-    if (
-      (event.key === 'ArrowLeft' || event.key === 'ArrowRight') &&
-      values.length > 0 &&
-      (this.activeTag >= 0 || (input?.selectionStart === 0 && empty))
-    ) {
-      if (event.altKey && this.reorderable && this.activeTag >= 0) {
-        const to = this.activeTag + (event.key === 'ArrowLeft' ? -1 : 1);
-        if (m.reorder(this.activeTag, to)) this.activeTag = to;
-        event.preventDefault();
-        this.requestUpdate();
-        return true;
-      }
-      const step = (event.key === 'ArrowLeft') !== this.isRtl ? -1 : 1;
-      const from = this.activeTag < 0 ? values.length : this.activeTag;
-      const next = from + step;
-      this.activeTag = next >= values.length || next < 0 ? -1 : next;
-      this.emit('tag-focus', { index: this.activeTag });
-      event.preventDefault();
-      this.requestUpdate();
-      return true;
-    }
-    if (
-      (event.key === 'Delete' || event.key === 'Backspace') &&
-      this.activeTag >= 0
-    ) {
-      m.deselect(values[this.activeTag], 'api');
-      this.activeTag = -1;
-      event.preventDefault();
-      return true;
-    }
-    if (
-      event.key === 'Enter' &&
-      !(this.open && this.tracker.active) &&
-      this.model.inputValue.trim()
-    ) {
-      event.preventDefault();
-      if (this.addTag(this.model.inputValue)) this.resetQuery();
-      return true;
-    }
-    return false;
+    return autoCompleteFeature('tags').multiKeydown(this, event);
   }
 
   private resetQuery(): void {
@@ -4420,87 +4144,7 @@ export class WarAutocomplete extends WarElement {
 
   private renderTags(): unknown {
     if (!this.multiple) return nothing;
-    const values = this.selection;
-    if (this.tagOverflow === 'auto' && values.length !== this.autoCount) {
-      this.autoCount = values.length;
-      this.autoVisible = undefined;
-    }
-    const limit =
-      this.tagOverflow === 'auto'
-        ? (this.autoVisible ?? values.length)
-        : (this.maxVisibleTags ?? values.length);
-    const shown = values.slice(0, limit);
-    const hidden = values.length - shown.length;
-    return html`${shown.map((value, index) => {
-      const locked = this.isTagLocked(value);
-      const label = this.tagText(value);
-      const custom = this.tagTemplate?.({
-        value,
-        label,
-        item: this.optionModel.find(value)?.item ?? value,
-        locked,
-      });
-      return html`<span
-        part=${`tag${index === this.activeTag ? ' tag-active' : ''}${locked ? ' tag-locked' : ''}${this.createdValues.has(value) ? ' tag-created' : ''}${this.invalidTags.has(value) ? ' tag-invalid' : ''}${this.pendingTags.has(value) ? ' tag-pending' : ''} ${this.tagClass?.(value) ?? ''}`.trim()}
-        data-index=${index}
-        draggable=${ifDefined(this.reorderable && !locked ? 'true' : undefined)}
-        @dragstart=${(e: DragEvent) => {
-          this.dragFrom = index;
-          e.dataTransfer?.setData('text/plain', label);
-        }}
-        @dragover=${(e: DragEvent) => {
-          if (this.dragFrom >= 0) e.preventDefault();
-        }}
-        @drop=${(e: DragEvent) => {
-          e.preventDefault();
-          this.dropTag(index);
-        }}
-        @dragend=${() => {
-          this.dragFrom = -1;
-        }}
-        @dblclick=${() => {
-          if (this.editableTokens !== 'off' && this.tagEditable(value))
-            this.startTagEdit(index);
-        }}
-        >${
-          this.tagEditing === index
-            ? html`<input
-                  part="tag-edit"
-                  .value=${label}
-                  aria-invalid=${ifDefined(this.tagEditError ? 'true' : undefined)}
-                  @keydown=${(e: KeyboardEvent) => {
-                    e.stopPropagation();
-                    if (e.key === 'Enter')
-                      this.finishTagEdit(
-                        true,
-                        (e.target as HTMLInputElement).value,
-                      );
-                    else if (e.key === 'Escape') this.finishTagEdit(false, '');
-                  }}
-                />${
-                  this.tagEditError
-                    ? html`<span part="tag-edit-error" role="alert"
-                        >${this.tagEditError}</span
-                      >`
-                    : nothing
-                }`
-            : (custom ?? label)
-        }${
-          !locked && !this.disabled && !this.readonly
-            ? html`<button
-                part="tag-remove"
-                type="button"
-                tabindex="-1"
-                aria-label=${`${this.removeLabel} ${label}`}
-                @mousedown=${(e: Event) => e.preventDefault()}
-                @click=${() => this.multiModel.deselect(value)}
-              >
-                ×
-              </button>`
-            : nothing
-        }</span
-      >`;
-    })}${hidden > 0 ? this.renderOverflowChip(hidden, values.slice(limit)) : nothing}`;
+    return autoCompleteFeature('tags').renderTags(this);
   }
 
   private resolvePending(
@@ -4763,50 +4407,7 @@ export class WarAutocomplete extends WarElement {
     hidden: number,
     rest: readonly unknown[],
   ): unknown {
-    const text = this.overflowLabel?.(hidden) ?? `+${hidden}`;
-    if (!this.overflowPopup)
-      return html`<span part="tag tag-overflow">${text}</span>`;
-    return html`<button
-        part="tag tag-overflow"
-        type="button"
-        tabindex="-1"
-        aria-haspopup="true"
-        aria-expanded=${String(this.overflowPopupOpen)}
-        @mousedown=${(e: Event) => e.preventDefault()}
-        @click=${() => this.setOverflowPopup(!this.overflowPopupOpen)}
-        @keydown=${(e: KeyboardEvent) => {
-          if (e.key === 'Escape' && this.overflowPopupOpen) {
-            e.stopPropagation();
-            this.setOverflowPopup(false);
-          }
-        }}
-      >
-        ${text}</button
-      >${
-        this.overflowPopupOpen
-          ? html`<div
-              part="overflow-popup"
-              role="group"
-              aria-label="Hidden tags"
-            >
-              ${rest.map(
-                (value) =>
-                  html`<span part="overflow-item"
-                    >${this.tagText(value)}<button
-                      part="tag-remove"
-                      type="button"
-                      tabindex="-1"
-                      aria-label=${`${this.removeLabel} ${this.tagText(value)}`}
-                      @mousedown=${(e: Event) => e.preventDefault()}
-                      @click=${() => this.multiModel.deselect(value)}
-                    >
-                      ×
-                    </button></span
-                  >`,
-              )}
-            </div>`
-          : nothing
-      }`;
+    return autoCompleteFeature('tags').renderOverflowChip(this, hidden, rest);
   }
 
   /** Opens or closes the list of hidden tags; fires `overflow-popup-open` / `overflow-popup-close`. */

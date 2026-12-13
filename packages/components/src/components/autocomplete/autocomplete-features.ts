@@ -11,6 +11,7 @@ import type * as scope from './autocomplete-scope.js';
 import type * as security from './autocomplete-security.js';
 import type * as theme from './autocomplete-theme.js';
 import type * as tree from './autocomplete-tree.js';
+import type * as tags from './autocomplete-feature-tags.js';
 
 export interface AutoCompleteFeatureMap {
   /** Server data sources: paging, retries, caching and adapters. */
@@ -37,6 +38,8 @@ export interface AutoCompleteFeatureMap {
   >;
   theme: typeof theme;
   tree: typeof tree;
+  /** Tag chips, paste preview, token entry and inline editing of multi mode. */
+  tags: typeof tags;
 }
 
 const registry: Partial<AutoCompleteFeatureMap> = {};

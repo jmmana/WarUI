@@ -9,3 +9,4 @@ import './autocomplete-feature-history.js';
 import './autocomplete-feature-multi.js';
 import './autocomplete-feature-virtual.js';
 import './autocomplete-feature-async.js';
+import './autocomplete-feature-tags.js';
