@@ -157,3 +157,25 @@ it('ACCO-A12-F14 accessibility tree is deterministic, excludes hidden panels and
   expect(broken.pass).toBe(false);
   expect(broken.diff.some((line) => line.startsWith('+') && line.includes('chevron-down'))).toBe(true);
 });
+
+it('ACCO-A12-F15 visual matrix covers every combination, variants apply, and pixel diffs enforce the threshold', async () => {
+  const d = await import('./accordion-devtools.js');
+  const all = d.accordionVisualMatrix();
+  expect(new Set(all.map((v) => v.id)).size).toBe(all.length);
+  expect(all.length).toBe(3 * 3 * 4 * 2 + 3 * 4 * 2);
+  expect(d.accordionVisualMatrix({ theme: 'light', dir: 'rtl' }).every((v) => v.theme === 'light' && v.dir === 'rtl')).toBe(true);
+  expect(d.accordionVisualMatrix({ forcedColors: true }).every((v) => v.theme === 'high-contrast')).toBe(true);
+  const el = await mount();
+  d.applyVisualVariant(el, all.find((v) => v.state === 'expanded' && v.dir === 'rtl')!);
+  expect(el.dir).toBe('rtl');
+  expect(el.getExpanded()).toEqual(['intro']);
+  const a = new Uint8ClampedArray(400).fill(10);
+  const b = a.slice();
+  expect(d.diffBaseline(a, b)).toMatchObject({ ratio: 0, pass: true });
+  b[0] = 200;
+  b[4] = 200;
+  const diff = d.diffBaseline(a, b);
+  expect(diff).toMatchObject({ differing: 2, pass: false });
+  expect(d.diffBaseline(a, b, { threshold: 0.05 }).pass).toBe(true);
+  expect(d.diffBaseline(a, new Uint8ClampedArray(8)).pass).toBe(false);
+});
