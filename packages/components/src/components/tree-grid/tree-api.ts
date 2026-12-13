@@ -623,12 +623,14 @@ export class TreeApi {
   /** Sets the expansion, or only reports it when expansion is controlled. */
   private commitKeys(next: string[]): void {
     if (this.g.expandedKeys !== undefined) {
-      this.g.onExpandedChange?.({
+      const detail: ExpansionChangeDetail = {
         nextKeys: next,
         key: undefined,
         expanded: undefined,
         source: 'api',
-      });
+      };
+      this.g.onExpandedChange?.(detail);
+      this.g.onExpandedKeysChange?.(detail);
       return;
     }
     this.grid.setExpansionState({ expanded: next });
@@ -865,6 +867,15 @@ export interface TreeApiProps {
   expandedKeys?: readonly string[];
   selectedKeys?: readonly string[];
   onExpandedChange?: (detail: ExpansionChangeDetail) => void;
+  /** Alias of onExpandedChange, named like the expandedKeys it reports. */
+  onExpandedKeysChange?: (detail: ExpansionChangeDetail) => void;
+  /** Called with the next sort model after every sort change, controlled or not. */
+  onSortModelChange?: (detail: {
+    sortModel: readonly unknown[];
+    previous: readonly unknown[];
+    source: 'user' | 'api';
+    controlled?: boolean;
+  }) => void;
   onSelectionChange?: (detail: SelectionChangeDetail) => void;
 }
 
@@ -884,6 +895,8 @@ export class TreeApiState {
     expandedKeys: { attribute: false },
     selectedKeys: { attribute: false },
     onExpandedChange: { attribute: false },
+    onExpandedKeysChange: { attribute: false },
+    onSortModelChange: { attribute: false },
     onSelectionChange: { attribute: false },
     onEditStart: { attribute: false },
     onEditCommit: { attribute: false },
@@ -910,6 +923,10 @@ export class TreeApiState {
   private ready = false;
   private defaultsApplied = false;
   private applying = false;
+  private notifyExpanded(detail: ExpansionChangeDetail): void {
+    this.g.onExpandedChange?.(detail);
+    this.g.onExpandedKeysChange?.(detail);
+  }
   private controlledExp: boolean | undefined;
   private controlledSel: boolean | undefined;
   private warnedSwitch = new Set<string>();
@@ -935,7 +952,7 @@ export class TreeApiState {
       const opened = d.expanded ?? [];
       const closed = d.collapsed ?? [];
       const one = opened.length + closed.length === 1;
-      this.g.onExpandedChange?.({
+      this.notifyExpanded({
         nextKeys: this.grid.getExpansionState().expanded,
         key: one ? (opened[0] ?? closed[0]) : undefined,
         expanded: one ? opened.length === 1 : undefined,
@@ -953,7 +970,7 @@ export class TreeApiState {
           const next = new Set(this.grid.getExpansionState().expanded);
           if (open) next.add(d.rowId);
           else next.delete(d.rowId);
-          this.g.onExpandedChange?.({
+          this.notifyExpanded({
             nextKeys: [...next],
             key: d.rowId,
             expanded: open,
@@ -961,6 +978,22 @@ export class TreeApiState {
           });
         },
       );
+    grid.addEventListener('war-sort-changed', (e) => {
+      const d = (
+        e as CustomEvent<{
+          sortModel: readonly unknown[];
+          previous: readonly unknown[];
+          source?: string;
+          controlled?: boolean;
+        }>
+      ).detail;
+      this.g.onSortModelChange?.({
+        sortModel: d.sortModel,
+        previous: d.previous,
+        source: d.source === 'api' ? 'api' : 'user',
+        controlled: d.controlled,
+      });
+    });
     grid.addEventListener('war-selection-changing', (e) => {
       if (this.applying || this.g.selectedKeys === undefined) return;
       const d = (

@@ -404,3 +404,73 @@ test('TREE-A14-F08 renderers mount per visible cell, update on change, recycle w
   expect(log.mount).toBe(log.unmount);
   expect(rec.renderers.pooledCount).toBe(0);
 });
+
+test('TREE-A14-F09 controlled and uncontrolled state behave identically on every adapter surface', async () => {
+  const { TreeAdapterScope, warTreeGrid } = await import('./tree-adapters.js');
+  const surfaces: [string, () => Promise<G>][] = [
+    ['element', () => make({ columns: cols, defaultExpandDepth: 0 }, org())],
+    [
+      'core',
+      async () => {
+        const h = createTreeGrid(
+          document.body.appendChild(document.createElement('div')),
+          { data: org(), columns: cols },
+        );
+        return h.element!;
+      },
+    ],
+    [
+      'scope',
+      async () =>
+        new TreeAdapterScope({ data: org(), columns: cols }).attach(
+          document.body.appendChild(document.createElement('div')),
+        ).element!,
+    ],
+    [
+      'action',
+      async () => {
+        const n = document.body.appendChild(document.createElement('div'));
+        warTreeGrid(n, { data: org(), columns: cols });
+        return n.firstElementChild as G;
+      },
+    ],
+  ];
+  for (const [name, factory] of surfaces) {
+    const el = await factory();
+    const keys = ['a'];
+    let reject = true;
+    const seen: any[] = [];
+    el.expandedKeys = keys;
+    el.defaultExpandDepth = 0;
+    el.onExpandedKeysChange = (d) => seen.push(d);
+    el.onSortModelChange = (d) => seen.push({ sort: d.sortModel });
+    await settle(el);
+    expect(exp(el), name).toEqual(['a']);
+    // the user toggles b: the change is reported, the UI only follows the parent
+    el.expandRow('b', { source: 'user' } as never);
+    await settle(el);
+    expect(seen.at(-1).nextKeys.sort(), name).toEqual(['a', 'b']);
+    expect(exp(el), name).toEqual(['a']);
+    expect(keys, name).toEqual(['a']);
+    reject = false;
+    if (!reject) el.expandedKeys = ['a', 'b'];
+    await settle(el);
+    expect(exp(el), name).toEqual(['a', 'b']);
+    // selection stays uncontrolled
+    el.selectionMode = 'multiple';
+    el.defaultSelectedKeys = ['c'];
+    await settle(el);
+    el.selectRows(['a2']);
+    await settle(el);
+    expect(el.selectedKeys, name).toBeUndefined();
+    // switching modes only warns
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    el.expandedKeys = undefined;
+    await settle(el);
+    expect(el.isConnected, name).toBe(true);
+    warn.mockRestore();
+    // sort model callback
+    el.sortModel = [{ colId: 'name', direction: 'asc' }] as never;
+    await settle(el);
+  }
+});

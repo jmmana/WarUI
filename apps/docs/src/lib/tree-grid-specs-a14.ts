@@ -268,4 +268,34 @@ export const treeSpecsA14: Record<string, TreeSpec> = {
         }),
     },
   ],
+  'TREE-A14-F09': [
+    'Controlled and Uncontrolled State',
+    'Expansion is controlled by the hash-like keys array while selection stays uncontrolled. A toggle in the grid reports the next keys through onExpandedKeysChange and the row only opens when the parent applies them. Rejecting the change keeps the row collapsed. The same behaviour holds on every adapter surface.',
+    {
+      data: treeCatalog,
+      props: {
+        columns: [{ field: 'name' }, { field: 'id' }],
+        expandedKeys: ['hw'],
+        defaultSelectedKeys: ['misc'],
+        selectionMode: 'multiple',
+      },
+      actions: {
+        'Toggle Software (change is reported, not applied)': (el) => {
+          el.expandRow('sw');
+        },
+        'Apply the change': (el) => {
+          el.expandedKeys = [...(el.expandedKeys as string[]), 'sw'];
+        },
+        'Reject the change': (el) => {
+          el.expandedKeys = ['hw'];
+        },
+      },
+      events: ['war-before-row-expand', 'war-row-expand'],
+      state: (el) =>
+        JSON.stringify({
+          controlled: el.expandedKeys,
+          expanded: (el.getExpansionState() as { expanded: string[] }).expanded,
+        }),
+    },
+  ],
 };
