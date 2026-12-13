@@ -11,6 +11,7 @@ import {
   keyName,
   navigate,
   pageRowCount,
+  reducedMotion,
   reorderKey,
   resolveGridRole,
   scrollDelta,
@@ -279,11 +280,30 @@ export class WarPivotGridA11yController {
       else if (host.getAttribute('lang') && !loc) host.removeAttribute('lang');
       if (o.direction && o.direction !== 'auto')
         host.setAttribute('dir', o.direction);
+      if (o.density) host.setAttribute('data-density', o.density);
+      else host.removeAttribute('data-density');
+      const reduce =
+        reducedMotion(
+          o.animations,
+          host.ownerDocument.defaultView?.matchMedia?.(
+            '(prefers-reduced-motion: reduce)',
+          ).matches ?? false,
+        );
+      host.toggleAttribute('data-reduced-motion', reduce);
       host.toggleAttribute('data-focus-always', o.focusRingMode === 'always');
       host.toggleAttribute(
         'data-preserve-colors',
         o.forcedColorsAdjust === 'preserve-data-colors',
       );
+    }
+    if (o.headerWrap === 'truncate') {
+      for (const th of table.querySelectorAll<HTMLElement>('thead th, tbody th')) {
+        const full = (th.textContent ?? '').replace(/\s+/g, ' ').replace(/^[+\u2212]\s*/, '').trim();
+        if (full && !th.hasAttribute('aria-label')) {
+          th.setAttribute('aria-label', full);
+          th.setAttribute('title', full);
+        }
+      }
     }
     this.nameCells(table);
     this.refreshOneCellTabbable(table);
@@ -755,6 +775,25 @@ export class WarPivotGridA11yController {
     this.contextMenuEl = menu;
     menu.querySelector<HTMLButtonElement>('button')?.focus();
     return menu;
+  }
+
+  /** Opens the built-in context menu for a logical cell; the API methods mirror every item. */
+  openMenuAt(row: number, col: number): boolean {
+    const cell = this.cellAt({ row, col });
+    if (!cell) return false;
+    const tr = cell.closest('tr');
+    const li = tr?.dataset.li === undefined ? -1 : Number(tr.dataset.li);
+    const node = li >= 0 ? this.h.rows()[li] : undefined;
+    const items: { id: string; label: string; run: () => void }[] = [];
+    if (node && node.node.children.length > 0 && node.kind === 'leaf')
+      items.push({
+        id: 'toggle',
+        label: this.t(node.expanded ? 'collapsed' : 'expanded'),
+        run: () => this.h.toggleRow(node.node.path, !node.expanded),
+      });
+    items.push({ id: 'close', label: this.t('contextMenu'), run: () => undefined });
+    this.h.emit('shortcut-triggered', { action: 'contextMenu', row, col });
+    return !!this.openContextMenu(cell, items);
   }
 
   closeContextMenu(returnTo?: HTMLElement): void {

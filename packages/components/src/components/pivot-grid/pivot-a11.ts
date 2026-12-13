@@ -52,6 +52,8 @@ export interface WarPivotGridA11yExtended {
   minTargetSize?: number;
   animations?: 'auto' | 'on' | 'off';
   shortcutHelp?: boolean;
+  density?: 'compact' | 'standard' | 'comfortable';
+  headerWrap?: 'wrap' | 'truncate';
   drillThroughMode?: 'dialog' | 'panel';
 }
 
@@ -84,6 +86,16 @@ export function ariaCounts(i: WarPivotGridCountInput): {
     colcount: i.headerColumns + i.dataColumns,
   };
 }
+
+/** Context menu entries and the API method that does the same. */
+export const CONTEXT_ACTIONS: readonly { id: string; label: string; method: string }[] = [
+  { id: 'expand', label: 'Expand', method: 'expandMember' },
+  { id: 'collapse', label: 'Collapse', method: 'collapseMember' },
+  { id: 'expandAll', label: 'Expand all', method: 'expandAll' },
+  { id: 'collapseAll', label: 'Collapse all', method: 'collapseAll' },
+  { id: 'filter', label: 'Filter', method: 'openFilter' },
+  { id: 'drill', label: 'Drill through', method: 'drillThrough' },
+];
 
 /** Whether a name is present; the element warns once when it is not. */
 export function hasAccessibleName(o: {
@@ -759,6 +771,19 @@ export function auditContrast(
   }
   return out;
 }
+
+/** Foreground and background token pairs of the built-in themes. */
+export const BUILTIN_CONTRAST_PAIRS: readonly WarPivotGridContrastPair[] = [
+  { id: 'light:text', foreground: '#1b1f24', background: '#ffffff' },
+  { id: 'light:header', foreground: '#1b1f24', background: '#eef1f5' },
+  { id: 'light:total', foreground: '#1b1f24', background: '#e3e8ef' },
+  { id: 'light:focus-ring', foreground: '#005fcc', background: '#ffffff', threshold: 3 },
+  { id: 'light:border', foreground: '#6b7380', background: '#ffffff', threshold: 3 },
+  { id: 'dark:text', foreground: '#e8ecf1', background: '#14181d' },
+  { id: 'dark:header', foreground: '#e8ecf1', background: '#222831' },
+  { id: 'dark:focus-ring', foreground: '#7db3ff', background: '#14181d', threshold: 3 },
+  { id: 'dark:border', foreground: '#8b93a1', background: '#14181d', threshold: 3 },
+];
 
 /** Non-colour cue for each built-in conditional format preset. */
 export const CONDITIONAL_PRESET_CUES: Record<

@@ -189,7 +189,7 @@ test('PIVO-A07-F04 drill-through dialog: role, title tokens, focus, runtime swit
     kind: 'value',
   });
   await tick(el);
-  expect(q(el, '.drill')?.getAttribute('role')).toBe('region');
+  expect(q(el, '.drill')?.getAttribute('role')).toBe('complementary');
   el.closeDrillThrough();
   expect(closed).toHaveLength(1);
 });

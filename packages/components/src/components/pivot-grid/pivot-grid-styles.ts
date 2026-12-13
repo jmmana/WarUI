@@ -335,6 +335,25 @@ export const pivotGridStyles = [
       text-align: start;
       min-block-size: 24px;
     }
+    :host([data-density='compact']) .toggle,
+    :host([data-density='compact']) .resize-handle {
+      min-inline-size: 24px;
+      min-block-size: 24px;
+    }
+    :host([data-density='standard']) .toggle {
+      min-inline-size: 32px;
+      min-block-size: 32px;
+    }
+    :host([data-density='comfortable']) .toggle {
+      min-inline-size: 40px;
+      min-block-size: 40px;
+    }
+    :host([data-reduced-motion]) *,
+    :host([data-reduced-motion]) *::before {
+      animation: none !important;
+      transition: none !important;
+      scroll-behavior: auto !important;
+    }
     th:focus-visible,
     td:focus-visible {
       outline: var(--war-focus-ring-width, 2px) solid var(--war-focus-ring-color, Highlight);
@@ -450,6 +469,34 @@ export const pivotGridStyles = [
       );
     }
     @media (forced-colors: active) {
+      td:focus-visible,
+      th:focus-visible,
+      :host([data-focus-always]) td:focus,
+      :host([data-focus-always]) th:focus {
+        outline: 2px solid Highlight;
+      }
+      td[data-selected],
+      td[data-active] {
+        background: Highlight;
+        color: HighlightText;
+        forced-color-adjust: none;
+      }
+      tr[data-kind='subtotal'] > *,
+      tr[data-kind='grand'] > * {
+        font-weight: 700;
+        border-block-start: 2px solid CanvasText;
+      }
+      .toggle svg,
+      .toggle {
+        color: ButtonText;
+        forced-color-adjust: auto;
+      }
+      :host([data-preserve-colors]) td[data-rules],
+      :host([data-preserve-colors]) td.has-bar {
+        forced-color-adjust: none;
+        color: CanvasText;
+        background-color: Canvas;
+      }
       td[data-rules] {
         border-inline-start: 3px double CanvasText;
       }

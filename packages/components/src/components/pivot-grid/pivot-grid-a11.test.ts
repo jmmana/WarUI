@@ -463,3 +463,171 @@ test('F12 filter popup is a modal dialog, Escape returns focus, apply and clear 
   expect(liveText(el)).toMatch(/cleared/);
   expect(qa(el, '.chip[aria-description="Filtered"]')).toHaveLength(0);
 });
+
+const styleText = async () => {
+  const { pivotGridStyles } = await import('./pivot-grid-styles.js');
+  return pivotGridStyles.map((s) => (s as { cssText?: string }).cssText ?? String(s)).join('\n');
+};
+
+/* A11-F14 */
+test('F14 forced-colors rules use system colors, outlines and borders; preserve attribute', async () => {
+  const css = await styleText();
+  const block = css.slice(css.indexOf('@media (forced-colors: active)'));
+  expect(block).toMatch(/outline: 2px solid Highlight/);
+  expect(block).toMatch(/background: Highlight/);
+  expect(block).toMatch(/color: HighlightText/);
+  expect(block).toMatch(/font-weight: 700/);
+  expect(block).toMatch(/border-block-start: 2px solid CanvasText/);
+  expect(block).toMatch(/forced-color-adjust: none/);
+  const el = await make({ a11y: { forcedColorsAdjust: 'preserve-data-colors' } });
+  expect(el.hasAttribute('data-preserve-colors')).toBe(true);
+});
+
+/* A11-F15 */
+test('F15 negative cues, contrast audit, presets with non-colour cues, contrastWarning', async () => {
+  const { negativeCue, CONDITIONAL_PRESET_CUES, BUILTIN_CONTRAST_PAIRS, auditContrast } = await import('./pivot-a11.js');
+  expect(negativeCue(-5, '5')).toBe('−5');
+  expect(negativeCue(-5, '-5')).toBe('-5');
+  expect(negativeCue(-5, '5', 'parentheses')).toBe('(5)');
+  expect(negativeCue(5, '5')).toBe('5');
+  for (const c of Object.values(CONDITIONAL_PRESET_CUES)) {
+    expect(c.icon).toBeTruthy();
+    expect(c.ariaText).toBeTruthy();
+  }
+  expect(auditContrast(BUILTIN_CONTRAST_PAIRS)).toEqual([]);
+  const el = await make();
+  const warns = record(el, 'war-contrast-warning');
+  expect(el.auditContrast()).toEqual([]);
+  expect(warns).toHaveLength(0);
+  const bad = el.auditContrast([{ id: 'rule:red', foreground: '#ff6666', background: '#ffffff' }]);
+  expect(bad).toHaveLength(1);
+  expect(bad[0]!.ratio).toBeLessThan(4.5);
+  expect(warns).toHaveLength(1);
+});
+
+/* A11-F16 */
+test('F16 truncated headers keep the full text as name; density and wrap options apply', async () => {
+  const el = await make({ ...two, columns: ['category'], a11y: { headerWrap: 'truncate', density: 'compact' } });
+  const heads = qa(el, 'thead th').filter((h) => (h.textContent ?? '').trim());
+  expect(heads.every((h) => h.getAttribute('aria-label') && h.getAttribute('title'))).toBe(true);
+  expect(el.getAttribute('data-density')).toBe('compact');
+  el.a11y = { headerWrap: 'wrap', density: 'comfortable' };
+  await el.updateComplete;
+  expect(el.getAttribute('data-density')).toBe('comfortable');
+});
+
+/* A11-F17 */
+test('F17 shortcut registry: character keys off, remap conflicts rejected, grouped help, Shift+F10 menu', async () => {
+  const { WarPivotGridShortcuts, keyName } = await import('./pivot-a11.js');
+  const s = new WarPivotGridShortcuts();
+  expect(s.actionFor('*')).toBeUndefined();
+  expect(s.actionFor('Shift+F10')).toBe('contextMenu');
+  expect(s.remap('help', 'Ctrl+Home')).toMatch(/already used/);
+  expect(s.remap('help', 'x')).toMatch(/modifier/);
+  expect(s.remap('help', 'Alt+H')).toBeUndefined();
+  expect(s.actionFor('Alt+H')).toBe('help');
+  expect(Object.keys(s.grouped())).toContain('Navigation');
+  expect(new WarPivotGridShortcuts({}, true).actionFor('*')).toBe('expandSiblings');
+  expect(keyName({ key: 'F10', shiftKey: true })).toBe('Shift+F10');
+  const el = await make({ ...two, a11y: { ariaLabel: 'x' } });
+  expect(el.remapShortcut('help', 'Ctrl+Home')).toMatch(/already used/);
+  expect(el.getShortcuts().Navigation?.length).toBeGreaterThan(3);
+  const cell = qa(el, 'tbody th[role="rowheader"]')[0]!;
+  el.focusCellA11y(2, 0);
+  press(cell, 'F10', { shiftKey: true });
+  await el.updateComplete;
+  const menu = q(el, '[role="menu"]');
+  expect(menu).not.toBeNull();
+  expect(menu!.querySelector('[role="menuitem"]')).not.toBeNull();
+  press(menu!.querySelector('button')!, 'Escape');
+  expect(q(el, '[role="menu"]')).toBeNull();
+  expect(el.openCellMenu(2, 0)).toBe(true);
+});
+
+/* A11-F18 */
+test('F18 drill-through dialog is modal and named, the panel is a complementary region', async () => {
+  const el = await make({ ...two, drillThroughOptions: { enabled: true, display: 'dialog' } });
+  await el.drillThrough({ area: 'data', rowPath: ['North', 'Books'], colPath: [], measure: 'revenue', kind: 'value' });
+  await delay(5);
+  const dlg = q(el, '.drill')!;
+  expect(dlg.getAttribute('role')).toBe('dialog');
+  expect(dlg.getAttribute('aria-modal')).toBe('true');
+  expect(q(el, '#drill-title')!.textContent).toMatch(/North \/ Books.*records/);
+  el.drillThroughOptions = { enabled: true, display: 'panel' };
+  await el.drillThrough({ area: 'data', rowPath: ['North'], colPath: [], measure: 'revenue', kind: 'value' });
+  await delay(5);
+  expect(q(el, '.drill')!.getAttribute('role')).toBe('complementary');
+  expect(q(el, '.drill')!.hasAttribute('aria-modal')).toBe(false);
+});
+
+/* A11-F19 */
+test('F19 target sizes, pointer cancellation and reduced motion', async () => {
+  const { targetSizeOk, DENSITY_TARGET_PX, WarPivotGridPointerGuard, reducedMotion } = await import('./pivot-a11.js');
+  for (const px of Object.values(DENSITY_TARGET_PX)) expect(px).toBeGreaterThanOrEqual(24);
+  expect(targetSizeOk(24, 24, 0)).toBe(true);
+  expect(targetSizeOk(16, 16, 8)).toBe(true);
+  expect(targetSizeOk(16, 16, 2)).toBe(false);
+  const g = new WarPivotGridPointerGuard();
+  const a = document.createElement('button');
+  const b = document.createElement('button');
+  g.press(a);
+  expect(g.release(b)).toBe(false);
+  g.press(a);
+  expect(g.release(a)).toBe(true);
+  expect(reducedMotion('auto', true)).toBe(true);
+  expect(reducedMotion('on', true)).toBe(false);
+  expect(reducedMotion('off', false)).toBe(true);
+  const el = await make({ a11y: { animations: 'off' } });
+  expect(el.hasAttribute('data-reduced-motion')).toBe(true);
+  el.a11y = { animations: 'on' };
+  await el.updateComplete;
+  expect(el.hasAttribute('data-reduced-motion')).toBe(false);
+  const css = await styleText();
+  expect(css).toMatch(/data-reduced-motion/);
+});
+
+/* A11-F20 */
+test('F20 locale bundles, plural rules, lang attribute, single-string override, RTL mirroring', async () => {
+  const { formatA11y, A11Y_EN, missingA11yKeys, registerA11yLocale, a11yBundleFor, isRtlLocale } = await import('./pivot-a11.js');
+  expect(formatA11y(A11Y_EN.filterMatches!, { count: 1 })).toBe('1 match');
+  expect(formatA11y(A11Y_EN.filterMatches!, { count: 2 })).toBe('2 matches');
+  const ar = 'zero {zero {لا شيء}} one {one {#}} two {two {#}} few {few {#}} many {many {#}} other {other {#}}';
+  void ar;
+  expect(formatA11y('{n, plural, one {# elemento} other {# elementos}}', { n: 1 }, 'es')).toBe('1 elemento');
+  expect(formatA11y('{n, plural, few {few} many {many} other {other}}', { n: 3 }, 'ru')).toBe('few');
+  expect(missingA11yKeys(A11Y_EN)).toEqual([]);
+  registerA11yLocale('de', { grandTotal: 'Gesamtsumme' });
+  expect(a11yBundleFor('de').grandTotal).toBe('Gesamtsumme');
+  expect(missingA11yKeys({ grandTotal: 'x' }).length).toBeGreaterThan(5);
+  expect(isRtlLocale('ar-EG')).toBe(true);
+  expect(isRtlLocale('de')).toBe(false);
+  const el = await make({ locale: 'de', a11y: {} });
+  expect(el.getAttribute('lang')).toBe('de');
+  el.a11y = { a11yStrings: { moveFirst: 'Zuerst' } };
+  await el.updateComplete;
+  expect(el.getAriaSnapshot().role).toBe('grid');
+  // RTL: ArrowLeft expands, ArrowRight collapses
+  const { expandKeyAction } = await import('./pivot-a11.js');
+  expect(expandKeyAction('ArrowLeft', { expandable: true, expanded: false, hasParent: false }, 'apg', true)).toEqual({ type: 'expand' });
+  const rtl = await make({ ...two, a11y: { direction: 'rtl' } });
+  expect(rtl.getAttribute('dir')).toBe('rtl');
+  const { navigate } = await import('./pivot-a11.js');
+  expect(navigate('ArrowRight', { row: 3, col: 3 }, { rows: 9, cols: 9, firstBodyRow: 1, firstDataCol: 1, navigableHeaders: true, pageRows: 3, rtl: true })).toEqual({ row: 3, col: 2 });
+});
+
+/* A11-F21 */
+test('F21 pivot audit rules pass on a healthy grid and catch injected violations; report data', async () => {
+  const { CONFORMANCE_REPORT, SCREEN_READER_MATRIX } = await import('./pivot-a11.js');
+  const el = await make({ ...two, a11y: { ariaLabel: 'x' } });
+  expect(el.runA11yAudit()).toEqual([]);
+  const th = q(el, 'tbody th[role="rowheader"]')!;
+  th.removeAttribute('role');
+  th.parentElement!.querySelectorAll('[role="rowheader"]').forEach((n) => n.removeAttribute('role'));
+  expect(el.runA11yAudit().map((v) => v.rule)).toContain('pivot-header-association');
+  const live = q(el, '[data-a11y-live]')!;
+  live.remove();
+  expect(el.runA11yAudit().map((v) => v.rule)).toContain('pivot-live-region');
+  expect(CONFORMANCE_REPORT.every((e) => e.criterion && e.evidence && e.test)).toBe(true);
+  expect(CONFORMANCE_REPORT.map((e) => e.level)).toContain('AA');
+  expect(SCREEN_READER_MATRIX.map((m) => m.reader)).toEqual(['NVDA', 'JAWS', 'VoiceOver', 'TalkBack']);
+});

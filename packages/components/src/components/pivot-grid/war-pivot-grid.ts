@@ -77,7 +77,16 @@ import {
   WarPivotGridA11yController,
   type WarPivotGridA11yHost,
 } from './pivot-a11-dom.js';
-import { nextSortState } from './pivot-a11.js';
+import {
+  auditContrast,
+  BUILTIN_CONTRAST_PAIRS,
+  nextSortState,
+  registerA11yLocale,
+  runPivotA11yRules,
+  type WarPivotGridA11yViolation,
+  type WarPivotGridContrastIssue,
+  type WarPivotGridContrastPair,
+} from './pivot-a11.js';
 import type {
   WarPivotGridAriaSnapshot,
   WarPivotGridCellHeaders,
@@ -1372,6 +1381,47 @@ export class WarPivotGrid extends WarElement {
   /** @internal */
   a11yText(key: string, params?: Record<string, string | number>): string {
     return this.a11yCtl.t(key, params);
+  }
+
+
+  /** Registers a bundle of accessibility strings for a locale. */
+  static registerLocale(
+    code: string,
+    bundle: Partial<Record<string, string>>,
+  ): void {
+    registerA11yLocale(code, bundle as Record<string, string>);
+  }
+
+  /** The active keyboard bindings, grouped by area (live configuration). */
+  getShortcuts(): Record<string, { action: string; key: string; area: string }[]> {
+    return this.a11yCtl.shortcuts.grouped();
+  }
+
+  /** Remaps an action; returns an error text when it conflicts or is a bare character key. */
+  remapShortcut(action: string, key: string): string | undefined {
+    const err = this.a11yCtl.shortcuts.remap(action, key);
+    if (err) this.a11yCtl.announce(err, 'assertive');
+    else this.emit('shortcut-remapped', { action, key });
+    return err;
+  }
+
+  /** Opens the context menu at a logical cell (0-based) with the built-in actions. */
+  openCellMenu(row: number, col: number): boolean {
+    return this.a11yCtl.openMenuAt(row, col);
+  }
+
+  /** Lists contrast failures of the built-in token pairs and of the given extra pairs. */
+  auditContrast(
+    extra: readonly WarPivotGridContrastPair[] = [],
+  ): WarPivotGridContrastIssue[] {
+    const issues = auditContrast([...BUILTIN_CONTRAST_PAIRS, ...extra]);
+    if (issues.length) this.emit('contrast-warning', { issues });
+    return issues;
+  }
+
+  /** Runs the custom pivot accessibility rules; no network, no telemetry. */
+  runA11yAudit(): WarPivotGridA11yViolation[] {
+    return runPivotA11yRules(this.shadowRoot as ShadowRoot);
   }
 
   /** Opens the member filter of a field (dialog with focus on the search box). */
@@ -5644,7 +5694,7 @@ export class WarPivotGrid extends WarElement {
     return html`<section
       class=${dialog ? 'drill drill-dialog' : 'drill drill-panel'}
       part="drill-through"
-      role=${dialog ? 'dialog' : 'region'}
+      role=${dialog ? 'dialog' : 'complementary'}
       aria-modal=${dialog ? 'true' : nothing}
       aria-labelledby="drill-title"
       data-size=${o.dialog?.size ?? 'md'}

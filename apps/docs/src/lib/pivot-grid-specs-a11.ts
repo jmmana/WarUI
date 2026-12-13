@@ -46,9 +46,15 @@ export const pivotSpecsA11: Record<string, PivotSpec> = {
         a11y: { ariaLabel: 'Sales pivot' },
       },
       actions: {
-        'Headers of cell (3,3)': (el: any) => { (window as any).__h = el.getCellHeaders(3, 3); },
-        'Compact layout': (el: any) => { el.layoutForm = 'compact'; },
-        'Tabular layout': (el: any) => { el.layoutForm = 'tabular'; },
+        'Headers of cell (3,3)': (el: any) => {
+          (window as any).__h = el.getCellHeaders(3, 3);
+        },
+        'Compact layout': (el: any) => {
+          el.layoutForm = 'compact';
+        },
+        'Tabular layout': (el: any) => {
+          el.layoutForm = 'tabular';
+        },
       },
       state: (el: any) => JSON.stringify(el.getCellHeaders(3, 3)),
     },
@@ -70,7 +76,11 @@ export const pivotSpecsA11: Record<string, PivotSpec> = {
       state: (el: any) =>
         [...el.shadowRoot.querySelectorAll('tbody tr[data-li]')]
           .slice(0, 6)
-          .map((r: Element) => ['aria-level', 'aria-posinset', 'aria-setsize', 'aria-expanded'].map((a) => r.getAttribute(a) ?? '-').join('/'))
+          .map((r: Element) =>
+            ['aria-level', 'aria-posinset', 'aria-setsize', 'aria-expanded']
+              .map((a) => r.getAttribute(a) ?? '-')
+              .join('/'),
+          )
           .join(' '),
     },
   ],
@@ -86,8 +96,12 @@ export const pivotSpecsA11: Record<string, PivotSpec> = {
       },
       actions: {
         'focusCell(3, 2)': (el: any) => el.focusCellA11y(3, 2),
-        'Headers off': (el: any) => { el.a11y = { ...el.a11y, navigableHeaders: false }; },
-        'Headers on': (el: any) => { el.a11y = { ...el.a11y, navigableHeaders: true }; },
+        'Headers off': (el: any) => {
+          el.a11y = { ...el.a11y, navigableHeaders: false };
+        },
+        'Headers on': (el: any) => {
+          el.a11y = { ...el.a11y, navigableHeaders: true };
+        },
       },
       events: ['war-cell-focus'],
       state: (el: any) => JSON.stringify(el.getFocusedCell() ?? null),
@@ -104,8 +118,12 @@ export const pivotSpecsA11: Record<string, PivotSpec> = {
         a11y: { ariaLabel: 'Sales pivot', pageSizeMode: 'fixed', pageSize: 4 },
       },
       actions: {
-        'Viewport pages': (el: any) => { el.a11y = { ...el.a11y, pageSizeMode: 'viewport' }; },
-        'Fixed pages of 4': (el: any) => { el.a11y = { ...el.a11y, pageSizeMode: 'fixed', pageSize: 4 }; },
+        'Viewport pages': (el: any) => {
+          el.a11y = { ...el.a11y, pageSizeMode: 'viewport' };
+        },
+        'Fixed pages of 4': (el: any) => {
+          el.a11y = { ...el.a11y, pageSizeMode: 'fixed', pageSize: 4 };
+        },
         'scrollCellIntoView(10, 1)': (el: any) => el.scrollCellIntoView(10, 1),
       },
       state: (el: any) => JSON.stringify(el.getFocusedCell() ?? null),
@@ -124,8 +142,12 @@ export const pivotSpecsA11: Record<string, PivotSpec> = {
       actions: {
         'Collapse all': (el: any) => el.collapseAll(),
         'Expand all': (el: any) => el.expandAll(),
-        'Enter-only keys': (el: any) => { el.a11y = { ...el.a11y, expandOnKeys: 'enter-only' }; },
-        'APG keys': (el: any) => { el.a11y = { ...el.a11y, expandOnKeys: 'apg' }; },
+        'Enter-only keys': (el: any) => {
+          el.a11y = { ...el.a11y, expandOnKeys: 'enter-only' };
+        },
+        'APG keys': (el: any) => {
+          el.a11y = { ...el.a11y, expandOnKeys: 'apg' };
+        },
       },
       events: ['war-member-expand', 'war-member-collapse'],
       state: (el: any) => JSON.stringify(el.getFocusedCell() ?? null),
@@ -135,28 +157,81 @@ export const pivotSpecsA11: Record<string, PivotSpec> = {
     'Visible, Unobscured Focus Indicator',
     'Every focused header and cell draws an outline ring inside its bounds, using --war-focus-ring-color, --war-focus-ring-width and --war-focus-ring-offset. focusRingMode always also shows it for pointer focus. Scrolling reveals a focused cell below the sticky headers (scroll padding).',
     {
-      props: { rows: ['region'], columns: ['category'], values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }], a11y: { ariaLabel: 'Sales pivot', focusRingMode: 'keyboard' } },
-      actions: { 'Ring: always': (el: any) => { el.a11y = { ...el.a11y, focusRingMode: 'always' }; }, 'Ring: keyboard': (el: any) => { el.a11y = { ...el.a11y, focusRingMode: 'keyboard' }; }, 'Wide ring': (el: any) => { el.style.setProperty('--war-focus-ring-width', '4px'); }, 'Focus (6, 1)': (el: any) => el.focusCellA11y(6, 1) },
-      
-      state: (el: any) => String(el.hasAttribute('data-focus-always')) + ' ' + JSON.stringify(el.getFocusedCell() ?? null),
+      props: {
+        rows: ['region'],
+        columns: ['category'],
+        values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }],
+        a11y: { ariaLabel: 'Sales pivot', focusRingMode: 'keyboard' },
+      },
+      actions: {
+        'Ring: always': (el: any) => {
+          el.a11y = { ...el.a11y, focusRingMode: 'always' };
+        },
+        'Ring: keyboard': (el: any) => {
+          el.a11y = { ...el.a11y, focusRingMode: 'keyboard' };
+        },
+        'Wide ring': (el: any) => {
+          el.style.setProperty('--war-focus-ring-width', '4px');
+        },
+        'Focus (6, 1)': (el: any) => el.focusCellA11y(6, 1),
+      },
+
+      state: (el: any) =>
+        String(el.hasAttribute('data-focus-always')) +
+        ' ' +
+        JSON.stringify(el.getFocusedCell() ?? null),
     },
   ],
   'PIVO-A11-F08': [
     'Configurable Cell Accessible Names',
     'cellAriaVerbosity changes the computed name of every value cell: minimal is the formatted value, standard spells the full value, detailed adds measure and aggregation. emptyCellText and errorCellText name empty and error cells, and cellAriaLabel overrides the name verbatim.',
     {
-      props: { rows: ['region'], columns: ['category'], values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }], a11y: { ariaLabel: 'Sales pivot', cellAriaVerbosity: 'standard' } },
-      actions: { 'Minimal': (el: any) => { el.a11y = { ...el.a11y, cellAriaVerbosity: 'minimal' }; }, 'Standard': (el: any) => { el.a11y = { ...el.a11y, cellAriaVerbosity: 'standard' }; }, 'Detailed': (el: any) => { el.a11y = { ...el.a11y, cellAriaVerbosity: 'detailed' }; }, 'Custom label': (el: any) => { el.a11y = { ...el.a11y, cellAriaLabel: (c: any) => 'Custom ' + c.formatted }; } },
-      
-      state: (el: any) => el.shadowRoot.querySelector('tbody td[role=gridcell]')?.getAttribute('aria-label') ?? '',
+      props: {
+        rows: ['region'],
+        columns: ['category'],
+        values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }],
+        a11y: { ariaLabel: 'Sales pivot', cellAriaVerbosity: 'standard' },
+      },
+      actions: {
+        Minimal: (el: any) => {
+          el.a11y = { ...el.a11y, cellAriaVerbosity: 'minimal' };
+        },
+        Standard: (el: any) => {
+          el.a11y = { ...el.a11y, cellAriaVerbosity: 'standard' };
+        },
+        Detailed: (el: any) => {
+          el.a11y = { ...el.a11y, cellAriaVerbosity: 'detailed' };
+        },
+        'Custom label': (el: any) => {
+          el.a11y = {
+            ...el.a11y,
+            cellAriaLabel: (c: any) => 'Custom ' + c.formatted,
+          };
+        },
+      },
+
+      state: (el: any) =>
+        el.shadowRoot
+          .querySelector('tbody td[role=gridcell]')
+          ?.getAttribute('aria-label') ?? '',
     },
   ],
   'PIVO-A11-F09': [
     'Keyboard Alternative for Moving Fields',
     'Open the field list and move a chip with its menu (Enter) or keyboard pick-up (Space, arrows, Space to drop, Escape to cancel). Each step is announced and focus returns to the moved chip. moveField(id, area, index) is the API equivalent of every drag.',
     {
-      props: { rows: ['region'], columns: ['category'], values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }], fieldList: { enabled: true }, a11y: { ariaLabel: 'Sales pivot' } },
-      actions: { 'Open field list': (el: any) => el.showFieldList(), 'moveField(category, rows)': (el: any) => el.moveField('category', 'rows') },
+      props: {
+        rows: ['region'],
+        columns: ['category'],
+        values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }],
+        fieldList: { enabled: true },
+        a11y: { ariaLabel: 'Sales pivot' },
+      },
+      actions: {
+        'Open field list': (el: any) => el.showFieldList(),
+        'moveField(category, rows)': (el: any) =>
+          el.moveField('category', 'rows'),
+      },
       events: ['war-field-drop'],
       state: (el: any) => JSON.stringify(el.getLayout().rows),
     },
@@ -165,8 +240,20 @@ export const pivotSpecsA11: Record<string, PivotSpec> = {
     'Keyboard Reordering of Fields and Members',
     'Alt+Arrow moves a focused chip one place in its area; Alt+Left/Right on a column header moves that member. reorderField and reorderMember are the API, and each move is announced as position of size.',
     {
-      props: { rows: ['region'], columns: ['category'], values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }], rows: ['region', 'category'], fieldList: { enabled: true }, a11y: { ariaLabel: 'Sales pivot', allowMemberReorder: true } },
-      actions: { 'reorderField(category, 0)': (el: any) => el.reorderField('category', 0), 'reorderMember South first': (el: any) => el.reorderMember('rows', ['South'], 0) },
+      props: {
+        rows: ['region'],
+        columns: ['category'],
+        values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }],
+        rows: ['region', 'category'],
+        fieldList: { enabled: true },
+        a11y: { ariaLabel: 'Sales pivot', allowMemberReorder: true },
+      },
+      actions: {
+        'reorderField(category, 0)': (el: any) =>
+          el.reorderField('category', 0),
+        'reorderMember South first': (el: any) =>
+          el.reorderMember('rows', ['South'], 0),
+      },
       events: ['war-field-reorder', 'war-member-reordered'],
       state: (el: any) => JSON.stringify(el.getLayout().rows),
     },
@@ -175,18 +262,40 @@ export const pivotSpecsA11: Record<string, PivotSpec> = {
     'Screen-Reader Announcements for Recalculation',
     'One polite live region exists per grid. A recalculation sets aria-busy, then announces a single summary after announceDebounceMs; errors are assertive; beforeAnnounce can edit or cancel a message. The state line mirrors the live-region text.',
     {
-      props: { rows: ['region'], columns: ['category'], values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }], a11y: { ariaLabel: 'Sales pivot', announceDebounceMs: 100 } },
-      actions: { 'Change layout': (el: any) => { el.rows = ['category']; el.rows = ['region', 'category']; }, 'Announce hello': (el: any) => el.announceMessage('Hello'), 'Reload data': (el: any) => el.setData((window as any).__d ?? []),  },
+      props: {
+        rows: ['region'],
+        columns: ['category'],
+        values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }],
+        a11y: { ariaLabel: 'Sales pivot', announceDebounceMs: 100 },
+      },
+      actions: {
+        'Change layout': (el: any) => {
+          el.rows = ['category'];
+          el.rows = ['region', 'category'];
+        },
+        'Announce hello': (el: any) => el.announceMessage('Hello'),
+        'Reload data': (el: any) => el.setData((window as any).__d ?? []),
+      },
       events: ['war-calculation-start', 'war-calculation-end'],
-      state: (el: any) => el.shadowRoot.querySelector('[data-a11y-live]')?.textContent ?? '',
+      state: (el: any) =>
+        el.shadowRoot.querySelector('[data-a11y-live]')?.textContent ?? '',
     },
   ],
   'PIVO-A11-F12': [
     'Accessible Filtering with Announced Results',
     'openFilter opens a modal dialog named Filter plus the field, focus lands on the search box, Tab stays inside, Ctrl+A selects all, Escape closes without applying and returns focus to the chip. Applying or clearing announces the field, member count and rows; filtered chips expose Filtered.',
     {
-      props: { rows: ['region'], columns: ['category'], values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }], fieldList: { enabled: true }, a11y: { ariaLabel: 'Sales pivot' } },
-      actions: { 'Open filter': (el: any) => el.openFilter('region'), 'Show field list': (el: any) => el.showFieldList() },
+      props: {
+        rows: ['region'],
+        columns: ['category'],
+        values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }],
+        fieldList: { enabled: true },
+        a11y: { ariaLabel: 'Sales pivot' },
+      },
+      actions: {
+        'Open filter': (el: any) => el.openFilter('region'),
+        'Show field list': (el: any) => el.showFieldList(),
+      },
       events: ['war-field-filter-changed'],
       state: (el: any) => String(!!el.shadowRoot.querySelector('.popup')),
     },
@@ -195,10 +304,36 @@ export const pivotSpecsA11: Record<string, PivotSpec> = {
     'Accessible Sorting of Pivot Axes',
     'Activating a value header with Enter (or click) cycles ascending, descending and none (or asc/desc only with sortCycle). Exactly one header carries aria-sort, the change is announced and focus stays on the header. sortBy is the API.',
     {
-      props: { rows: ['region'], columns: ['category'], values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }], headerSortEnabled: true, a11y: { ariaLabel: 'Sales pivot', sortCycle: 'asc-desc-none' } },
-      actions: { 'sortBy asc': (el: any) => el.sortBy('columns', 'revenue', 'asc'), 'sortBy desc': (el: any) => el.sortBy('columns', 'revenue', 'desc'), 'sortBy none': (el: any) => el.sortBy('columns', 'revenue', 'none'), 'Cycle asc-desc': (el: any) => { el.a11y = { ...el.a11y, sortCycle: 'asc-desc' }; } },
+      props: {
+        rows: ['region'],
+        columns: ['category'],
+        values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }],
+        headerSortEnabled: true,
+        a11y: { ariaLabel: 'Sales pivot', sortCycle: 'asc-desc-none' },
+      },
+      actions: {
+        'sortBy asc': (el: any) => el.sortBy('columns', 'revenue', 'asc'),
+        'sortBy desc': (el: any) => el.sortBy('columns', 'revenue', 'desc'),
+        'sortBy none': (el: any) => el.sortBy('columns', 'revenue', 'none'),
+        'Cycle asc-desc': (el: any) => {
+          el.a11y = { ...el.a11y, sortCycle: 'asc-desc' };
+        },
+      },
       events: ['war-sort-changed'],
-      state: (el: any) => [...el.shadowRoot.querySelectorAll('thead th[aria-sort]')].map((h: Element) => h.getAttribute('aria-sort')).join(','),
+      state: (el: any) =>
+        [...el.shadowRoot.querySelectorAll('thead th[aria-sort]')]
+          .map((h: Element) => h.getAttribute('aria-sort'))
+          .join(','),
+    },
+  ],
+  'PIVO-A11-F14': [
+    'Forced-Colors (Windows High Contrast) Support',
+    'Under forced-colors the grid uses system colors: the focus ring is an outline, selected cells use Highlight/HighlightText, totals keep a heavier weight and a border, icons use currentColor. With forcedColorsAdjust preserve-data-colors, heat-map swatches keep their colors.',
+    {
+      props: { rows: ['region'], columns: ['category'], values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }], a11y: { ariaLabel: 'Sales pivot' } },
+      actions: { 'Preserve data colors': (el: any) => { el.a11y = { ...el.a11y, forcedColorsAdjust: 'preserve-data-colors' }; }, 'Auto': (el: any) => { el.a11y = { ...el.a11y, forcedColorsAdjust: 'auto' }; } },
+      
+      state: (el: any) => String(el.hasAttribute('data-preserve-colors')),
     },
   ],
 };
