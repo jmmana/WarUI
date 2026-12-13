@@ -309,4 +309,21 @@ export const pivotSpecsA14: Record<string, PivotSpec> = {
       state: (el: any) => String((window as any).__b ?? ''),
     },
   ],
+  'PIVO-A14-F18': [
+    'Migration guide with config converter',
+    'convertLegacyConfig turns a PivotTable.js or Flexmonster style config into grid props and notes what it could not convert.',
+    {
+      props: {
+        rows: ['region'],
+        columns: ['category'],
+        values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }],
+      },
+      actions: {
+        Convert: (el: any) => {
+          (window as any).__b = JSON.stringify(el.constructor.name);
+        },
+      },
+      state: (el: any) => String((window as any).__b ?? ''),
+    },
+  ],
 };
