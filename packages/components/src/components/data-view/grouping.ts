@@ -1,5 +1,6 @@
 import { dataViewFeatures, registerDataViewFeatures } from './features.js';
 import type { WarDataViewGroupAggregate } from './groupaggs.js';
+import type { WarDataViewSectionOptions } from './groupgrid.js';
 import type { WarDataViewIndexBarConfig } from './groupindex.js';
 import type {
   WarDataViewGroupableField,
@@ -91,6 +92,14 @@ export interface WarDataViewGroupOptions {
   indexKey?: (group: WarDataViewGroupInfo) => string;
   /** Expand the target group when jumping. Default true. */
   indexJumpExpands?: boolean;
+  /** Gap between items inside a section of a grouped grid. */
+  itemGap?: number | string;
+  /** Gap between sections. */
+  sectionGap?: number | string;
+  /** Per-section grid overrides. */
+  sectionOptions?: (
+    group: WarDataViewGroupContext,
+  ) => WarDataViewSectionOptions;
   groupSummaryPosition?: 'header' | 'footer' | 'both';
   grandTotal?: boolean;
   groupCountFormat?: (count: number, group: WarDataViewGroupInfo) => string;

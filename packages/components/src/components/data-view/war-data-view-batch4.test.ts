@@ -824,3 +824,45 @@ describe('WarDataView DATA-A05-F13 index bar', () => {
     expect(element.scrollToIndex('Z')).toBe(true);
   });
 });
+
+describe('WarDataView DATA-A05-F14 sectioned grid', () => {
+  const data = Array.from({ length: 6 }, (_, id) => ({
+    id,
+    k: id < 4 ? 'a' : 'b',
+  }));
+  it('DATA-A05-F14 keeps sections separate and applies per-section columns and gaps', async () => {
+    const element = view();
+    element.layout = 'grid';
+    element.data = data;
+    element.groupBy = 'k';
+    element.groupOptions = {
+      itemGap: 8,
+      sectionGap: 24,
+      sectionOptions: (g) =>
+        g.key === 'b' ? { columns: 2 } : { itemSize: 120 },
+    };
+    await mount(element);
+    const regions = [
+      ...element.shadowRoot!.querySelectorAll<HTMLElement>(
+        '[part="group"] > [role="group"]',
+      ),
+    ];
+    expect(regions).toHaveLength(2);
+    expect(
+      regions[0]!.style.getPropertyValue('--war-data-view-section-columns'),
+    ).toContain('minmax(120px');
+    expect(regions[1]!.style.getPropertyValue('--war-data-view-columns')).toBe(
+      '2',
+    );
+    expect(
+      regions[0]!.style.getPropertyValue('--war-data-view-section-gap'),
+    ).toBe('8px');
+    const section =
+      element.shadowRoot!.querySelector<HTMLElement>('[part="group"]')!;
+    expect(
+      section.style.getPropertyValue('--war-data-view-section-spacing'),
+    ).toBe('24px');
+    expect(regions[0]!.querySelectorAll('[role="row"]')).toHaveLength(4);
+    expect(regions[1]!.querySelectorAll('[role="row"]')).toHaveLength(2);
+  });
+});

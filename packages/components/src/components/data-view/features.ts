@@ -32,6 +32,7 @@ import type { stickyFor, watchPinnedGroup } from './groupsticky.js';
 import type { attachAggregates, grandTotalText } from './groupaggs.js';
 import type { renderGroupPanel } from './grouppanel.js';
 import type { renderIndexBar, scrollToIndex } from './groupindex.js';
+import type { sectionGapFor, sectionStyle } from './groupgrid.js';
 import type { sanitizeDataViewHtml } from './sanitize.js';
 
 /**
@@ -69,6 +70,8 @@ export interface WarDataViewFeatureSet {
   renderGroupPanel?: typeof renderGroupPanel;
   renderIndexBar?: typeof renderIndexBar;
   scrollToIndex?: typeof scrollToIndex;
+  sectionStyle?: typeof sectionStyle;
+  sectionGapFor?: typeof sectionGapFor;
   groupsSignature?: typeof groupsSignature;
 }
 

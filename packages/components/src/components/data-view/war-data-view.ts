@@ -1064,6 +1064,21 @@ export class WarDataView extends WarElement {
           var(--war-data-view-column-gap, 1rem);
         grid-template-columns: repeat(var(--war-data-view-columns, 3), 1fr);
       }
+      :host([layout='grid']) .items > [part='group'] {
+        grid-column: 1 / -1;
+        margin-block-end: var(--war-data-view-section-spacing, 0);
+      }
+      :host([layout='grid']) [part='group'] > [role='group'] {
+        display: grid;
+        gap: var(
+          --war-data-view-section-gap,
+          var(--war-data-view-row-gap, 1rem)
+        );
+        grid-template-columns: var(
+          --war-data-view-section-columns,
+          repeat(var(--war-data-view-columns, 3), 1fr)
+        );
+      }
       :host([layout='strip']) .items {
         display: flex;
         flex-wrap: nowrap;
@@ -5094,6 +5109,8 @@ export class WarDataView extends WarElement {
         data-level=${level}
         style=${styleMap({
           'padding-inline-start': `${level * this.groupIndent}px`,
+          '--war-data-view-section-spacing':
+            F.sectionGapFor?.(this.groupOptions) ?? '0px',
         })}
       >
         <div
@@ -5149,6 +5166,7 @@ export class WarDataView extends WarElement {
                 role="group"
                 id="${id}-region"
                 aria-labelledby="${id}-header"
+                style=${styleMap(F.sectionStyle?.(group, this.groupOptions) ?? {})}
               >
                 ${
                   group.count === 0 && this.groupOptions?.emptyGroupMessage

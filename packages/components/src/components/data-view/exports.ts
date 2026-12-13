@@ -183,3 +183,5 @@ export type {
   WarDataViewIndexBarConfig,
   WarDataViewIndexJump,
 } from './groupindex.js';
+import './groupgrid.js';
+export type { WarDataViewSectionOptions } from './groupgrid.js';
