@@ -16,12 +16,11 @@ import { cssomStyle } from '../../base/cssom-style.js';
 import { closestAttribute, watchLocale } from '../../base/locale-watch.js';
 import { WarElement } from '../../base/war-element.js';
 import { WarUIConfig } from '../../base/war-ui-config.js';
-import { toCsv, toSvgText } from '../bar-chart/bar-chart-export.js';
+import { toCsv, toSvgText } from '../bar-chart/bar-chart-serialize.js';
 import {
   renderLegend,
   type LegendEntry,
 } from '../bar-chart/bar-chart-legend.js';
-import { readPoints } from '../sparkline/sparkline-core.js';
 import {
   chartFeatureLoaders,
   exportTokens,
@@ -59,17 +58,8 @@ export function seriesColor(index: number): string {
   return `var(--war-chart-color-${(index % 12) + 1}, ${own})`;
 }
 
-/** A finite number from a number or numeric string in any digits, else `null`. */
-export const toNumber = (value: unknown): number | null =>
-  readPoints([value])[0]!.y;
-
-export const field = (record: unknown, path: string): unknown =>
-  path
-    .split('.')
-    .reduce<unknown>(
-      (node, key) => (node as Record<string, unknown> | undefined)?.[key],
-      record,
-    );
+export { field, toNumber } from './chart-fields.js';
+import { field, toNumber } from './chart-fields.js';
 
 export interface ChartBox {
   width: number;
@@ -712,13 +702,17 @@ export abstract class WarChartElement extends WarElement {
    * Loads a rarely used feature the first time it is needed; `featureState`
    * shows a placeholder meanwhile and a plain message when loading fails.
    */
+  protected importFeature(name: WarChartFeature): Promise<ChartExportFeature> {
+    return chartFeatureLoaders[name]();
+  }
+
   async loadFeature(
     name: WarChartFeature = 'export',
   ): Promise<ChartExportFeature> {
     let pending = this.features.get(name);
     if (!pending) {
       this.featureState = 'loading';
-      pending = chartFeatureLoaders[name]();
+      pending = Promise.resolve().then(() => this.importFeature(name));
       this.features.set(name, pending);
     }
     try {
@@ -1205,6 +1199,11 @@ export abstract class WarChartElement extends WarElement {
     return { width: Math.round(width), height: this.height };
   }
 
+  /** True when there is nothing to draw; the empty state is shown instead. */
+  protected hasNoData(): boolean {
+    return !this.marks.some((m) => Number.isFinite(m.value));
+  }
+
   override render() {
     const text = this.text;
     const state =
@@ -1212,7 +1211,7 @@ export abstract class WarChartElement extends WarElement {
         ? 'loading'
         : this.error || this.failure || this.sourceState === 'error'
           ? 'error'
-          : !this.marks.some((m) => Number.isFinite(m.value))
+          : this.hasNoData()
             ? 'empty'
             : '';
     const box = this.plotBox();

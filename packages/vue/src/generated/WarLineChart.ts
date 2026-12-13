@@ -3,6 +3,8 @@ import type {
   WarLineChartAccessibility,
   WarLineChartColorAssignment,
   WarLineChartCurve,
+  WarLineChartDataOptions,
+  WarLineChartMarkers,
   WarLineChartMissing,
   WarLineChartPalette,
   WarLineChartSeries,
@@ -28,10 +30,14 @@ type NativeElement = HTMLElement & {
   yField?: string | undefined;
   missing?: WarLineChartMissing;
   curve?: WarLineChartCurve;
-  markers?: { visible?: boolean; size?: number } | undefined;
+  markers?: WarLineChartMarkers | undefined;
   palette?: WarLineChartPalette;
   colorAssignment?: WarLineChartColorAssignment;
   animation?: boolean | { enabled?: boolean; duration?: number } | undefined;
+  dataOptions?: WarLineChartDataOptions | undefined;
+  y2Axis?: WarLineChartYAxis | undefined;
+  source?: unknown;
+  dataVersion?: unknown;
   xAxis?: WarLineChartXAxis | undefined;
   yAxis?: WarLineChartYAxis | undefined;
   tooltip?: WarLineChartTooltip | undefined;
@@ -58,9 +64,7 @@ export const WarLineChart = defineComponent({
     missing: { type: null as unknown as PropType<WarLineChartMissing> },
     curve: { type: null as unknown as PropType<WarLineChartCurve> },
     markers: {
-      type: null as unknown as PropType<
-        { visible?: boolean; size?: number } | undefined
-      >,
+      type: null as unknown as PropType<WarLineChartMarkers | undefined>,
     },
     palette: { type: null as unknown as PropType<WarLineChartPalette> },
     colorAssignment: {
@@ -71,6 +75,14 @@ export const WarLineChart = defineComponent({
         boolean | { enabled?: boolean; duration?: number } | undefined
       >,
     },
+    dataOptions: {
+      type: null as unknown as PropType<WarLineChartDataOptions | undefined>,
+    },
+    y2Axis: {
+      type: null as unknown as PropType<WarLineChartYAxis | undefined>,
+    },
+    source: { type: null as unknown as PropType<unknown> },
+    dataVersion: { type: null as unknown as PropType<unknown> },
     xAxis: { type: null as unknown as PropType<WarLineChartXAxis | undefined> },
     yAxis: { type: null as unknown as PropType<WarLineChartYAxis | undefined> },
     tooltip: {
@@ -121,6 +133,12 @@ export const WarLineChart = defineComponent({
         if (props.colorAssignment !== undefined)
           node.colorAssignment = props.colorAssignment;
         if (props.animation !== undefined) node.animation = props.animation;
+        if (props.dataOptions !== undefined)
+          node.dataOptions = props.dataOptions;
+        if (props.y2Axis !== undefined) node.y2Axis = props.y2Axis;
+        if (props.source !== undefined) node.source = props.source;
+        if (props.dataVersion !== undefined)
+          node.dataVersion = props.dataVersion;
         if (props.xAxis !== undefined) node.xAxis = props.xAxis;
         if (props.yAxis !== undefined) node.yAxis = props.yAxis;
         if (props.tooltip !== undefined) node.tooltip = props.tooltip;

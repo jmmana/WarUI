@@ -32,6 +32,19 @@ export const english: WarBarChartMessages = {
   share: 'Share',
   exported: 'Exported',
   exportFailed: 'Export failed',
+  category: 'Category',
+  pdf: 'PDF',
+  trendUp: 'The values rise over the period.',
+  trendDown: 'The values fall over the period.',
+  trendFlat: 'The values stay level over the period.',
+  total: 'Total',
+  stacked: 'Stacked',
+  grouped: 'Grouped',
+  vertical: 'vertical',
+  horizontal: 'horizontal',
+  chartSummary:
+    '{kind} {direction} bar chart. {categories} categories. Series: {series}. Highest {highest}. Lowest {lowest}.',
+  barDescription: '{category}, {series}: {value}',
 };
 
 const spanish: WarBarChartMessages = {
@@ -61,6 +74,19 @@ const spanish: WarBarChartMessages = {
   share: 'Compartir',
   exported: 'Exportado',
   exportFailed: 'Falló la exportación',
+  category: 'Categoría',
+  pdf: 'PDF',
+  trendUp: 'Los valores suben durante el periodo.',
+  trendDown: 'Los valores bajan durante el periodo.',
+  trendFlat: 'Los valores se mantienen estables durante el periodo.',
+  total: 'Total',
+  stacked: 'apilado',
+  grouped: 'agrupado',
+  vertical: 'vertical',
+  horizontal: 'horizontal',
+  chartSummary:
+    'Gráfico de barras {direction} {kind}. {categories} categorías. Series: {series}. Máximo {highest}. Mínimo {lowest}.',
+  barDescription: '{category}, {series}: {value}',
 };
 
 /** Looks `key` up in the exact locale, its language, then English. */
@@ -108,6 +134,16 @@ export function pseudo(text: string): string {
   };
   const marked = text.replace(/[aeioucn]/g, (c) => accents[c]!);
   return `[${marked}${'~'.repeat(Math.ceil(text.length / 3))}]`;
+}
+
+/** Maps `start` and `end` to `left` and `right` for the reading direction; other values pass through. */
+export function physicalSide<T extends string>(
+  side: T | 'start' | 'end' | undefined,
+  rtl: boolean,
+): T | 'left' | 'right' | undefined {
+  if (side === 'start') return rtl ? 'right' : 'left';
+  if (side === 'end') return rtl ? 'left' : 'right';
+  return side;
 }
 
 export function isRtl(locale: string): boolean {

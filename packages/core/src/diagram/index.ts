@@ -210,6 +210,9 @@ export {
 } from './binding.js';
 export {
   layoutDiagram,
+  registerDiagramLayout,
+  getDiagramLayoutNames,
+  type DiagramLayoutPlugin,
   type DiagramLayoutAlignment,
   type DiagramLayoutOptions,
   type DiagramLayoutOrientation,
@@ -229,6 +232,29 @@ export {
   type DiagramLabelStyle,
   type DiagramNodeLabel,
 } from './labels.js';
+
+export * from './transform.js';
+
+export * from './ports.js';
+export {
+  DEFAULT_DIAGRAM_LAYER,
+  addDiagramLayer,
+  arrangeDiagramOrder,
+  createDiagramLayer,
+  diagramLayersToJson,
+  diagramNodeLayer,
+  diagramNodeOpacity,
+  isDiagramNodeLocked,
+  isDiagramNodeVisible,
+  normalizeDiagramLayers,
+  removeDiagramLayer,
+  renameDiagramLayer,
+  reorderDiagramLayer,
+  sortDiagramNodesByLayer,
+  updateDiagramLayer,
+  type DiagramArrange,
+  type DiagramLayer,
+} from './layers.js';
 export {
   DIAGRAM_GROUP_HEADER,
   DIAGRAM_GROUP_PADDING,
@@ -258,3 +284,134 @@ export * from './i18n.js';
 export * from './label-text.js';
 export * from './theming.js';
 export * from './anchors.js';
+export {
+  DiagramIconRegistry,
+  diagramAutoSize,
+  diagramChangeShape,
+  diagramContentRegion,
+  diagramHitTestNode,
+  diagramIconLayout,
+  diagramIcons,
+  diagramImageFitRect,
+  diagramImageView,
+  diagramLabelRotation,
+  diagramLockAspectRatio,
+  diagramModelPointToNode,
+  diagramNodePointToModel,
+  diagramParseNodeContent,
+  diagramRenderTemplate,
+  diagramSanitizeHtml,
+  diagramSerializeNodeContent,
+  diagramShapeCatalog,
+  type DiagramContentPadding,
+  type DiagramIconLayout,
+  type DiagramImageFit,
+  type DiagramImageStatus,
+  type DiagramNodeContentJson,
+  type DiagramNodeTransformOptions,
+  type DiagramShapeCatalogEntry,
+} from './node-content.js';
+export {
+  DIAGRAM_ROUTES_VERSION,
+  diagramAddWaypoint,
+  diagramBezierHandles,
+  diagramBezierPath,
+  diagramBundleConnectors,
+  diagramBundleOffsets,
+  diagramFlowDashOffset,
+  diagramLineJumps,
+  diagramMarkersAlong,
+  diagramMoveOrthogonalSegment,
+  diagramReconnect,
+  diagramRemoveWaypoint,
+  diagramRerouteOnMove,
+  diagramRestoreRoutes,
+  diagramRouteAroundObstacles,
+  diagramSerializeRoutes,
+  diagramSnapToPort,
+  diagramValidateConnection,
+  type DiagramConnectionRules,
+  type DiagramConnectionVerdict,
+  type DiagramJumpStyle,
+  type DiagramPortTarget,
+  type DiagramReroutePolicy,
+  type DiagramRoutesDocument,
+} from './edge-tools.js';
+export {
+  DIAGRAM_ANNOTATIONS_VERSION,
+  DIAGRAM_FORMAT_SHORTCUTS,
+  DIAGRAM_NOTE_COLOR_TOKENS,
+  DiagramLabelEditSession,
+  DiagramTextHistory,
+  diagramAnnotationAria,
+  diagramAnnotationPosition,
+  diagramBreakMode,
+  diagramCalloutTail,
+  diagramCreateNote,
+  diagramEditorKeyAction,
+  diagramEditorLines,
+  diagramLabelBox,
+  diagramLabelDragOffset,
+  diagramParseRichText,
+  diagramResizeNote,
+  diagramRestoreAnnotations,
+  diagramRichTextToPlain,
+  diagramSerializeAnnotations,
+  diagramTextDirection,
+  diagramToggleMark,
+  diagramWritingMode,
+  type DiagramAnnotation,
+  type DiagramAttachMode,
+  type DiagramCallout,
+  type DiagramLabelBoxStyle,
+  type DiagramNewlineKey,
+  type DiagramRichMark,
+  type DiagramRichRun,
+} from './annotations.js';
+export {
+  DiagramPortIndex,
+  diagramAttachmentPoint,
+  diagramDynamicPort,
+  diagramPlanReconnect,
+  diagramPortLOD,
+  diagramPruneDynamicPorts,
+  type DiagramAttachmentMode,
+  type DiagramIndexedPort,
+  type DiagramPortDetail,
+  type DiagramReconnectPlan,
+} from './attachment.js';
+export {
+  diagramLayoutAsync,
+  diagramLayoutReadingOrder,
+  diagramLayoutSummary,
+  diagramLayoutWorkerHandler,
+  diagramNestedLayout,
+  diagramSubtreeLayout,
+  type DiagramAsyncLayoutResult,
+  type DiagramLayoutRequest,
+  type DiagramLayoutRunner,
+  type DiagramNestedLayoutResult,
+} from './layout-advanced.js';
+export * from './palette.js';
+export * from './group-tools.js';
+export * from './snapping.js';
+export * from './regions.js';
+export * from './history.js';
+export * from './keymap.js';
+export * from './clipboard.js';
+export * from './data-binding.js';
+export * from './io.js';
+export * from './diagram-types.js';
+export * from './minimap.js';
+export * from './validation.js';
+export * from './contextual-ui.js';
+export * from './api.js';
+export * from './performance.js';
+export * from './motion-effects.js';
+export * from './keyboard-a11y.js';
+export * from './locale-theme.js';
+export * from './collab.js';
+export * from './security.js';
+export * from './testing.js';
+export * from './integration.js';
+export * from './extensibility.js';

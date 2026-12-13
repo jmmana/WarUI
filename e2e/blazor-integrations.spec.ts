@@ -38,6 +38,26 @@ for (const [host, url] of Object.entries(hosts)) {
       await expect(model(page, 'Input group')).toContainText('warui.dev');
     });
 
+    test('raises the candlestick chart candle click in C#', async ({
+      page,
+    }) => {
+      await expect(model(page, 'Candlestick chart')).toHaveText('none');
+      await section(page, 'Candlestick chart')
+        .locator('.mark[data-key="2026-01-06T00:00:00.000Z"]')
+        .click();
+      await expect(model(page, 'Candlestick chart')).toHaveText(
+        '2026-01-06T00:00:00.000Z',
+      );
+    });
+
+    test('raises the image comparer change in C#', async ({ page }) => {
+      await expect(model(page, 'Image comparer')).toHaveText('0');
+      const divider = section(page, 'Image comparer').getByRole('slider');
+      await divider.focus();
+      await page.keyboard.press('ArrowRight');
+      await expect(model(page, 'Image comparer')).toHaveText('1');
+    });
+
     test('raises the image viewer change in C#', async ({ page }) => {
       await expect(model(page, 'Image viewer')).toHaveText('0');
       await section(page, 'Image viewer')
@@ -63,7 +83,9 @@ for (const [host, url] of Object.entries(hosts)) {
         await expect(model(page, name)).toHaveText('open');
         if (name === 'Tour') {
           await expect(page.getByText('Rendered by Blazor')).toBeVisible();
-          await page.getByRole('button', { name: /close/i }).click();
+          await page
+            .getByRole('button', { name: 'Close', exact: true })
+            .click();
         } else await page.keyboard.press('Escape');
         await expect(model(page, name)).toHaveText('closed');
       }
@@ -104,6 +126,24 @@ for (const [host, url] of Object.entries(hosts)) {
         .getByRole('button', { name: 'Create' })
         .press('Escape');
       await expect(model(page, 'Speed dial')).toHaveText('closed');
+    });
+
+    test('binds the sizes of the splitter', async ({ page }) => {
+      const splitter = section(page, 'Splitter');
+      await splitter.getByRole('separator').first().focus();
+      await page.keyboard.press('ArrowRight');
+      await expect(model(page, 'Splitter')).toContainText('%');
+    });
+
+    test('binds the currency amount as an exact decimal', async ({ page }) => {
+      const field = section(page, 'Currency input').getByRole('spinbutton');
+      await field.fill('1234.56');
+      await field.blur();
+      await expect(model(page, 'Currency input')).toHaveText('1234.56 0');
+      await field.click();
+      await field.fill('0.10');
+      await field.blur();
+      await expect(model(page, 'Currency input')).toHaveText('0.1 0');
     });
 
     test('binds the active slide of the carousel and moves it from C#', async ({

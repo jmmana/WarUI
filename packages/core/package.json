@@ -16,6 +16,10 @@
     "./spinner/variants": {
       "types": "./dist/spinner/variants.d.ts",
       "import": "./dist/spinner/variants.js"
+    },
+    "./code-view": {
+      "types": "./dist/code-view/index.d.ts",
+      "import": "./dist/code-view/index.js"
     }
   },
   "sideEffects": false,

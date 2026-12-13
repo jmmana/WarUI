@@ -1140,6 +1140,20 @@ export const THUMBNAILS: Readonly<Record<string, string>> = {
     bar(44, 48, 36),
     ink(36, 56, 10),
   ),
+  WarCodeView: j(
+    head,
+    pin(25, 12, 2),
+    times(5, (i) => bar(23, 24 + i * 8, 5)),
+    ink(32, 24, 24),
+    bar(60, 24, 20),
+    bar(40, 32, 30),
+    ink(76, 32, 16),
+    ink(40, 40, 14),
+    bar(58, 40, 28),
+    bar(40, 48, 22),
+    ink(66, 48, 20),
+    bar(32, 56, 36),
+  ),
 
   // Media & Documents
   WarFileUploader: j(

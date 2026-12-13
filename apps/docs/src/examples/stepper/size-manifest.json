@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "measuredAt": "2026-12-11T12:36:34.723Z",
+  "target": "es2022",
+  "cssMethod": "unminified CSS text; compression excludes Lit runtime",
+  "entries": {
+    "headless-core": {
+      "raw": 1676,
+      "gzip": 852,
+      "brotli": 748
+    },
+    "lit-component-inclusive": {
+      "raw": 298313,
+      "gzip": 76529,
+      "brotli": 63863
+    },
+    "base-css": {
+      "raw": 9736,
+      "gzip": 2240,
+      "brotli": 1947
+    }
+  },
+  "budgets": {
+    "headless-core": 6144,
+    "base-css": 2048
+  },
+  "failures": ["base-css: 2240 gzip bytes; budget 2048"],
+  "history": []
+}

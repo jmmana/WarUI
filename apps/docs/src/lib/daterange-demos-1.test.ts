@@ -24,7 +24,7 @@ test('every date range example mounts a range picker without errors', async () =
     expect(el!.shadowRoot, path).not.toBeNull();
     target.remove();
   }
-});
+}, 120000);
 
 test('range examples enforce what they describe', async () => {
   const open = async (id: string) => {

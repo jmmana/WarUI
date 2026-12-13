@@ -28,6 +28,10 @@ export { WarMegaMenu } from './generated/WarMegaMenu.js';
 export { WarGridSystem } from './generated/WarGridSystem.js';
 export { WarResizableBox } from './generated/WarResizableBox.js';
 export { WarMasonry } from './generated/WarMasonry.js';
+export {
+  WarMasonryItemDirective,
+  type WarMasonryItemContext,
+} from './war-masonry-item.directive.js';
 export { WarSplitter } from './generated/WarSplitter.js';
 export { WarTabs } from './generated/WarTabs.js';
 export { WarSpinner } from './generated/WarSpinner.js';
@@ -88,3 +92,10 @@ export { WarAnchorLink } from './generated/WarAnchorLink.js';
 export { WarAlertDialog } from './generated/WarAlertDialog.js';
 export { WarStepper } from './generated/WarStepper.js';
 export { WarDockManager } from './generated/WarDockManager.js';
+export {
+  WAR_TOAST_CONFIG,
+  WarToastService,
+  provideWarToast,
+  type WarToastConfig,
+} from './war-toast-service.js';
+export { WarAppBarService, provideWarAppBar, type AppBarPageMeta, type AppBarRoute } from './war-app-bar-service.js';

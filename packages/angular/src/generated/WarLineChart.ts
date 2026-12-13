@@ -12,6 +12,8 @@ import type {
   WarLineChartAccessibility,
   WarLineChartColorAssignment,
   WarLineChartCurve,
+  WarLineChartDataOptions,
+  WarLineChartMarkers,
   WarLineChartMissing,
   WarLineChartPalette,
   WarLineChartSeries,
@@ -30,10 +32,14 @@ type NativeElement = HTMLElement & {
   yField?: string | undefined;
   missing?: WarLineChartMissing;
   curve?: WarLineChartCurve;
-  markers?: { visible?: boolean; size?: number } | undefined;
+  markers?: WarLineChartMarkers | undefined;
   palette?: WarLineChartPalette;
   colorAssignment?: WarLineChartColorAssignment;
   animation?: boolean | { enabled?: boolean; duration?: number } | undefined;
+  dataOptions?: WarLineChartDataOptions | undefined;
+  y2Axis?: WarLineChartYAxis | undefined;
+  source?: unknown;
+  dataVersion?: unknown;
   xAxis?: WarLineChartXAxis | undefined;
   yAxis?: WarLineChartYAxis | undefined;
   tooltip?: WarLineChartTooltip | undefined;
@@ -73,12 +79,16 @@ export class WarLineChart {
   readonly yField = input<string | undefined>();
   readonly missing = input<WarLineChartMissing>();
   readonly curve = input<WarLineChartCurve>();
-  readonly markers = input<{ visible?: boolean; size?: number } | undefined>();
+  readonly markers = input<WarLineChartMarkers | undefined>();
   readonly palette = input<WarLineChartPalette>();
   readonly colorAssignment = input<WarLineChartColorAssignment>();
   readonly animation = input<
     boolean | { enabled?: boolean; duration?: number } | undefined
   >();
+  readonly dataOptions = input<WarLineChartDataOptions | undefined>();
+  readonly y2Axis = input<WarLineChartYAxis | undefined>();
+  readonly source = input<unknown>();
+  readonly dataVersion = input<unknown>();
   readonly xAxis = input<WarLineChartXAxis | undefined>();
   readonly yAxis = input<WarLineChartYAxis | undefined>();
   readonly tooltip = input<WarLineChartTooltip | undefined>();
@@ -127,6 +137,14 @@ export class WarLineChart {
         control.colorAssignment = colorAssignment;
       const animation = this.animation();
       if (animation !== undefined) control.animation = animation;
+      const dataOptions = this.dataOptions();
+      if (dataOptions !== undefined) control.dataOptions = dataOptions;
+      const y2Axis = this.y2Axis();
+      if (y2Axis !== undefined) control.y2Axis = y2Axis;
+      const source = this.source();
+      if (source !== undefined) control.source = source;
+      const dataVersion = this.dataVersion();
+      if (dataVersion !== undefined) control.dataVersion = dataVersion;
       const xAxis = this.xAxis();
       if (xAxis !== undefined) control.xAxis = xAxis;
       const yAxis = this.yAxis();

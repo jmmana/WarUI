@@ -5,6 +5,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { brotliCompressSync, gzipSync } from 'node:zlib';
 import { build } from 'esbuild';
 import { fileURLToPath } from 'node:url';
+import { resolve } from 'node:path';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const comp = '@warlockcode/warui/components';
@@ -34,8 +35,11 @@ async function measure(source) {
   });
   const outputs = result.metafile.outputs;
   const entry = Object.keys(outputs).find(
-    (n) => outputs[n].entryPoint === 'entry.js',
+    (n) =>
+      outputs[n].entryPoint &&
+      resolve(outputs[n].entryPoint) === resolve(root, 'entry.js'),
   );
+  if (!entry) throw new Error('Bundle measurement entry was not emitted');
   const initial = new Set();
   const walk = (name) => {
     if (initial.has(name)) return;
@@ -75,6 +79,7 @@ const lazy = (tag) =>
   `document.querySelector('button').onclick = () => import('${comp}/${tag}/war-${tag}');`;
 
 const components = [
+  'grid-system',
   'list-box',
   'range-slider',
   'input-group',
@@ -86,6 +91,9 @@ const components = [
   'tour',
   'gauge',
   'alert-dialog',
+  'combo-box',
+  'currency-input',
+  'masonry',
 ];
 const sizes = {
   measuredWith: `esbuild, minified, ES modules, tree-shaken`,
@@ -99,6 +107,15 @@ for (const tag of components) {
   };
 }
 // Optional parts that must stay out of the base bundle.
+sizes.variants['grid-system'] = {
+  base: await measure(eager('grid-system')),
+  withMount: await measure(
+    `import { mountGridSystem } from '${comp}/grid-system/grid-system-mount'; console.log(mountGridSystem);`,
+  ),
+  withTestDriver: await measure(
+    `import { warGridSystemTestUtils } from '${comp}/grid-system/grid-system-testing'; console.log(warGridSystemTestUtils);`,
+  ),
+};
 sizes.variants['alert-dialog'] = {
   base: await measure(
     `import { WarAlertDialog } from '${comp}/alert-dialog/war-alert-dialog'; console.log(WarAlertDialog);`,
@@ -124,9 +141,53 @@ sizes.variants['masked-input'] = {
     `import { loadMaskedInput } from '${comp}/masked-input/extras'; loadMaskedInput();`,
   ),
 };
+// Helpers a basic field never pays for: they are separate modules.
+sizes.variants['currency-input'] = {
+  formBinding: await measure(
+    `import { bindCurrencyForm } from '${comp}/currency-input/form-binding'; console.log(bindCurrencyForm);`,
+  ),
+  testUtils: await measure(
+    `import { warCurrencyTestUtils } from '${comp}/currency-input/currency-test-utils'; console.log(warCurrencyTestUtils);`,
+  ),
+  money: await measure(
+    `import { addMoney } from '${comp}/currency-input/money'; console.log(addMoney);`,
+  ),
+};
+// Packing alone, the helpers and the element: a page pays only for what it imports.
+sizes.variants['masonry'] = {
+  packingOnly: await measure(
+    `import { pack } from '${comp}/masonry/masonry-model'; console.log(pack);`,
+  ),
+  helpers: await measure(
+    `import { findOverlaps } from '${comp}/masonry/masonry-extras'; console.log(findOverlaps);`,
+  ),
+  element: await measure(eager('masonry')),
+};
 sizes.variants['sidebar'] = {
   loader: await measure(
     `import { loadSidebar } from '${comp}/sidebar/sidebar-tooling'; loadSidebar();`,
+  ),
+};
+// Standalone WarComboBox modules: what each one costs when imported on its own.
+sizes.variants['combo-box'] = {
+  core: await measure(eager('combo-box')),
+  headless: await measure(
+    `import { createWarComboBox } from '${comp}/combo-box/combo-headless'; console.log(createWarComboBox);`,
+  ),
+  'worker-filter': await measure(
+    `import { FilterWorkerClient } from '${comp}/combo-box/combo-filter'; console.log(FilterWorkerClient);`,
+  ),
+  fuzzy: await measure(
+    `import { filterLabels } from '${comp}/combo-box/combo-filter'; console.log(filterLabels);`,
+  ),
+  bindings: await measure(
+    `import { bindComboBox } from '${comp}/combo-box/combo-bindings'; console.log(bindComboBox);`,
+  ),
+  harness: await measure(
+    `import { WarComboBoxHarness } from '${comp}/combo-box/combo-harness'; console.log(WarComboBoxHarness);`,
+  ),
+  transfer: await measure(
+    `import { readTransfer } from '${comp}/combo-box/combo-transfer'; console.log(readTransfer);`,
   ),
 };
 mkdirSync(`${root}src/data`, { recursive: true });

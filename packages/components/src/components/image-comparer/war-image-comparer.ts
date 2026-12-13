@@ -1,5 +1,27 @@
-import { css, html, nothing, type PropertyValues } from 'lit';
+import { css, html, nothing, svg, type PropertyValues } from 'lit';
 import { styleMap } from 'lit/directives/style-map.js';
+import {
+  alignGrey,
+  classifyChanges,
+  greyOf,
+  histogram,
+  textDiff,
+  type WarImageAlignment,
+  type WarImageChange,
+  type WarImageDiffSource,
+  type WarTextChange,
+} from './compare-tools.js';
+import {
+  TileCache,
+  coverTiles,
+  pickMetadata,
+  pixelText,
+  readExif,
+  sniffFormat,
+  type WarImageMetadata,
+  type WarTile,
+  type WarTileSource,
+} from './image-tools.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarKitElement } from '../../base/war-kit-element.js';
 import {
@@ -112,6 +134,30 @@ export class WarImageComparer extends WarKitElement {
     index: { type: Number },
     thumbnails: { type: Boolean },
     review: { type: Boolean },
+    respectOrientation: { type: Boolean, attribute: 'respect-orientation' },
+    showMetadata: { type: Boolean, attribute: 'show-metadata' },
+    placeholder: {},
+    beforePlaceholder: { attribute: 'before-placeholder' },
+    afterPlaceholder: { attribute: 'after-placeholder' },
+    beforeTiles: { attribute: false },
+    afterTiles: { attribute: false },
+    showHistogram: { type: Boolean, attribute: 'show-histogram' },
+    sampleColor: { type: Boolean, attribute: 'sample-color' },
+    detect: {},
+    beforeText: { attribute: 'before-text' },
+    afterText: { attribute: 'after-text' },
+    lightbox: { type: Boolean },
+    open: { type: Boolean, reflect: true },
+    diffSource: { attribute: false },
+    diagnosticsPanel: { type: Boolean, attribute: 'diagnostics-panel' },
+    alignment: { state: true },
+    metadata: { state: true },
+    loaded: { state: true },
+    hist: { state: true },
+    samples: { state: true },
+    changes: { state: true },
+    textChanges: { state: true },
+    tileWindow: { state: true },
     notes: { attribute: false },
     annotating: { type: Boolean },
     result: { state: true },
@@ -135,6 +181,32 @@ export class WarImageComparer extends WarKitElement {
         display: flex;
         flex-direction: column;
         gap: var(--_gap);
+      }
+      :host([open]) .frame {
+        position: fixed;
+        inset: 0;
+        z-index: 1000;
+        display: flex;
+        flex-direction: column;
+        gap: var(--_gap);
+        padding: 1rem;
+        background: color-mix(
+          in srgb,
+          var(--war-color-surface, Canvas) 96%,
+          transparent
+        );
+        overflow: auto;
+      }
+      .tile {
+        position: absolute;
+        pointer-events: none;
+      }
+      .placeholder {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background-size: cover;
+        transition: opacity 0.3s;
       }
       .stage {
         position: relative;
@@ -350,6 +422,46 @@ export class WarImageComparer extends WarKitElement {
   declare index: number;
   declare thumbnails: boolean;
   declare review: boolean;
+  /** Shows photos upright by their stored orientation; false shows them as stored. */
+  declare respectOrientation: boolean;
+  /** Lists size, format, camera and date of each side. */
+  declare showMetadata: boolean;
+  /** Colour or CSS background shown while an image loads. */
+  declare placeholder: string;
+  declare beforePlaceholder: string;
+  declare afterPlaceholder: string;
+  /** Tiled sources; replace the single image of that side and share the zoom. */
+  declare beforeTiles: WarTileSource | null;
+  declare afterTiles: WarTileSource | null;
+  declare showHistogram: boolean;
+  /** Shows the colour of both images under the pointer. */
+  declare sampleColor: boolean;
+  /** `structural` draws boxes around added, removed and moved parts. */
+  declare detect: '' | 'structural';
+  /** Text of each side, from the host, for `textDiff`. */
+  declare beforeText: string;
+  declare afterText: string;
+  /** Lets the comparer open as a modal lightbox. */
+  declare lightbox: boolean;
+  declare open: boolean;
+  /** A difference image and score made elsewhere. */
+  declare diffSource: WarImageDiffSource | null;
+  declare diagnosticsPanel: boolean;
+  declare private alignment:
+    | (WarImageAlignment & { before: { x: number; y: number; scale: number } })
+    | null;
+  declare private metadata: Record<'before' | 'after', WarImageMetadata> | null;
+  declare private loaded: Record<string, boolean>;
+  declare private hist: Record<'before' | 'after', number[]> | null;
+  declare private samples: { before: string; after: string } | null;
+  declare private changes: WarImageChange[] | null;
+  declare private textChanges: WarTextChange[] | null;
+  declare private tileWindow: Record<
+    'before' | 'after',
+    { level: number; tiles: WarTile[] }
+  > | null;
+  private readonly tileCache = new TileCache<string>(64);
+  private opener: Element | null = null;
   declare notes: WarImageComparerNote[];
   declare annotating: boolean;
   /** Outcome of the last `compare()`. */
@@ -422,6 +534,30 @@ export class WarImageComparer extends WarKitElement {
     this.index = 0;
     this.thumbnails = false;
     this.review = false;
+    this.respectOrientation = true;
+    this.showMetadata = false;
+    this.placeholder = '';
+    this.beforePlaceholder = '';
+    this.afterPlaceholder = '';
+    this.beforeTiles = null;
+    this.afterTiles = null;
+    this.showHistogram = false;
+    this.sampleColor = false;
+    this.detect = '';
+    this.beforeText = '';
+    this.afterText = '';
+    this.lightbox = false;
+    this.open = false;
+    this.diffSource = null;
+    this.diagnosticsPanel = false;
+    this.alignment = null;
+    this.metadata = null;
+    this.loaded = {};
+    this.hist = null;
+    this.samples = null;
+    this.changes = null;
+    this.textChanges = null;
+    this.tileWindow = null;
     this.notes = [];
     this.annotating = false;
     this.result = null;
@@ -437,6 +573,19 @@ export class WarImageComparer extends WarKitElement {
     super.connectedCallback();
     const saved = this.load<number | null>(null);
     if (saved !== null) this.position = saved;
+    // Server markup: the first two <img> children are the before and after
+    // pictures, so the page works before scripts run and hydrates unchanged.
+    if (!this.beforeSrc && !this.afterSrc) {
+      const [first, second] = [
+        ...this.querySelectorAll<HTMLImageElement>(':scope > img'),
+      ];
+      if (first && second) {
+        this.beforeSrc = first.getAttribute('src') ?? '';
+        this.afterSrc = second.getAttribute('src') ?? '';
+        this.beforeLabel ||= first.getAttribute('alt') ?? '';
+        this.afterLabel ||= second.getAttribute('alt') ?? '';
+      }
+    }
   }
 
   /** Moves the divider, keeping limits and snap points. */
@@ -520,6 +669,453 @@ export class WarImageComparer extends WarKitElement {
     const context = canvas.getContext('2d', { willReadFrequently: true })!;
     context.drawImage(image, 0, 0, width, height);
     return context.getImageData(0, 0, width, height).data;
+  }
+
+  /** Both images as grey pixels on the same small grid. */
+  private async greyPair(width = 64, height = 40) {
+    const [a, b] = await Promise.all([
+      this.pixels(this.beforeSrc, width, height),
+      this.pixels(this.afterSrc, width, height),
+    ]);
+    return { a: greyOf(a), b: greyOf(b), width, height, rgbaA: a, rgbaB: b };
+  }
+
+  /**
+   * Works out how to move and scale the second image over the first, applies
+   * it, and reports a confidence from 0 to 1. Everything runs on this device.
+   * Use `undoAlign()` to go back, or change `offsetX`, `offsetY` and `scale`.
+   */
+  async autoAlign(): Promise<WarImageAlignment | null> {
+    try {
+      const { a, b, width, height } = await this.greyPair();
+      const found = alignGrey(a, b, width, height);
+      const stage = this.renderRoot.querySelector<HTMLElement>('.stage');
+      const w = stage?.clientWidth || this.hostWidth || 600;
+      const h = stage?.clientHeight || 375;
+      this.alignment = {
+        ...found,
+        before: { x: this.offsetX, y: this.offsetY, scale: this.scale },
+      };
+      this.offsetX = found.dx * w;
+      this.offsetY = found.dy * h;
+      this.scale = found.scale;
+      this.speak(
+        this.text('comparerAligned', {
+          confidence: Math.round(found.confidence * 100),
+        }),
+        'minimal',
+      );
+      this.send('align', found);
+      return found;
+    } catch (error) {
+      this.fail(error);
+      return null;
+    }
+  }
+
+  undoAlign(): void {
+    if (!this.alignment) return;
+    const { before } = this.alignment;
+    this.offsetX = before.x;
+    this.offsetY = before.y;
+    this.scale = before.scale;
+    this.alignment = null;
+  }
+
+  /** Whether each side is still loading its image. */
+  get loadState(): { before: boolean; after: boolean } {
+    return {
+      before:
+        Boolean(this.beforeSrc) &&
+        !this.loaded[this.beforeSrc] &&
+        !this.beforeTiles,
+      after:
+        Boolean(this.afterSrc) &&
+        !this.loaded[this.afterSrc] &&
+        !this.afterTiles,
+    };
+  }
+
+  /** What the file says about itself, read here: size, format, camera, date. */
+  async readMetadata(side: 'before' | 'after'): Promise<WarImageMetadata> {
+    const src = side === 'before' ? this.beforeSrc : this.afterSrc;
+    const meta: WarImageMetadata = {};
+    try {
+      const response = await fetch(src);
+      const buffer = await response.arrayBuffer();
+      meta.bytes = buffer.byteLength;
+      meta.format =
+        sniffFormat(new Uint8Array(buffer)) ??
+        response.headers.get('content-type') ??
+        undefined;
+      Object.assign(meta, readExif(buffer));
+    } catch {
+      // Not every source can be read as data; the picture still gives its size.
+    }
+    const Img = this.ownerDocument.defaultView?.Image;
+    if (Img) {
+      const size = await new Promise<{ width: number; height: number } | null>(
+        (resolve) => {
+          const image = new Img();
+          image.onload = () =>
+            resolve({ width: image.naturalWidth, height: image.naturalHeight });
+          image.onerror = () => resolve(null);
+          image.src = src;
+        },
+      );
+      if (size) Object.assign(meta, size);
+    }
+    return meta;
+  }
+
+  private async loadMetadata(): Promise<void> {
+    if (!this.showMetadata || !this.beforeSrc || !this.afterSrc) return;
+    const [before, after] = await Promise.all([
+      this.readMetadata('before'),
+      this.readMetadata('after'),
+    ]);
+    this.metadata = { before, after };
+  }
+
+  /** Counts of brightness of one side in `bins` steps. */
+  async histogramOf(side: 'before' | 'after', bins = 32): Promise<number[]> {
+    const data = await this.pixels(
+      side === 'before' ? this.beforeSrc : this.afterSrc,
+      100,
+      63,
+    );
+    return histogram(data, bins);
+  }
+
+  private async loadHistogram(): Promise<void> {
+    if (!this.showHistogram || !this.beforeSrc || !this.afterSrc) return;
+    try {
+      const [before, after] = await Promise.all([
+        this.histogramOf('before'),
+        this.histogramOf('after'),
+      ]);
+      this.hist = { before, after };
+    } catch (error) {
+      this.fail(error);
+    }
+  }
+
+  /** Colour of both images at a point given as fractions (0 to 1) of the picture. */
+  async sampleAt(
+    x: number,
+    y: number,
+  ): Promise<{ before: string; after: string } | null> {
+    try {
+      const [a, b] = await Promise.all([
+        this.pixels(this.beforeSrc, 200, 125),
+        this.pixels(this.afterSrc, 200, 125),
+      ]);
+      const i =
+        (Math.min(124, Math.floor(y * 125)) * 200 +
+          Math.min(199, Math.floor(x * 200))) *
+        4;
+      return {
+        before: pixelText(a.slice(i, i + 4)).hex,
+        after: pixelText(b.slice(i, i + 4)).hex,
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Finds added, removed and moved parts by comparing the two images on this
+   * device. Boxes are drawn on the picture; `textDiff()` covers text given by the host.
+   */
+  async detectChanges(): Promise<WarImageChange[]> {
+    try {
+      const width = 200;
+      const height = 125;
+      const [a, b] = await Promise.all([
+        this.pixels(this.beforeSrc, width, height),
+        this.pixels(this.afterSrc, width, height),
+      ]);
+      const result = diffPixels(a, b, width, height, {
+        threshold: this.threshold,
+        tolerance: this.tolerance,
+        ignore: this.ignore,
+      });
+      const changes = classifyChanges(a, b, width, result.regions).map((c) => ({
+        ...c,
+        x: c.x / width,
+        y: c.y / height,
+        width: c.width / width,
+        height: c.height / height,
+        ...(c.from
+          ? {
+              from: {
+                x: c.from.x / width,
+                y: c.from.y / height,
+                width: c.from.width / width,
+                height: c.from.height / height,
+              },
+            }
+          : {}),
+      }));
+      this.changes = changes;
+      this.send('changes', { changes });
+      return changes;
+    } catch (error) {
+      this.fail(error);
+      return [];
+    }
+  }
+
+  /** Word changes between `beforeText` and `afterText`. */
+  textDiff(): WarTextChange[] {
+    const out = textDiff(this.beforeText, this.afterText);
+    this.textChanges = out;
+    return out;
+  }
+
+  openLightbox(): void {
+    if (this.open) return;
+    this.opener = this.ownerDocument.activeElement;
+    this.open = true;
+    this.send('open', {});
+    void this.updateComplete.then(() =>
+      this.renderRoot.querySelector<HTMLElement>('[part="close"]')?.focus(),
+    );
+  }
+
+  closeLightbox(): void {
+    if (!this.open) return;
+    this.open = false;
+    this.send('close', {});
+    const back = this.opener as HTMLElement | null;
+    this.opener = null;
+    back?.focus?.();
+  }
+
+  /** Named combinations for screenshot and accessibility checks. */
+  static readonly referenceStates: Record<string, Record<string, unknown>> = {
+    slider: {},
+    side: { mode: 'side' },
+    overlay: { mode: 'overlay' },
+    difference: { mode: 'difference' },
+    lens: { mode: 'lens' },
+    toggle: { mode: 'toggle' },
+    vertical: { orientation: 'vertical' },
+    swapped: { swapped: true },
+    value: { showValue: true },
+    rtl: { dir: 'rtl' },
+  };
+
+  /** Local timings and warnings. Nothing is sent anywhere. */
+  diagnostics(): {
+    renders: number;
+    lastRenderMs: number;
+    withinBudget: boolean;
+    loading: { before: boolean; after: boolean };
+    broken: number;
+    warnings: string[];
+  } {
+    const broken = Object.keys(this.broken).filter(
+      (k) => this.broken[k],
+    ).length;
+    const warnings: string[] = [];
+    if (broken) warnings.push(`${broken} image(s) failed to load`);
+    if (!this.getDiagnostics().withinBudget)
+      warnings.push('The last render was over budget');
+    return {
+      ...this.getDiagnostics(),
+      loading: this.loadState,
+      broken,
+      warnings,
+    };
+  }
+
+  private updateTiles(): void {
+    if (!this.beforeTiles && !this.afterTiles) return;
+    const stage = this.renderRoot.querySelector<HTMLElement>('.stage');
+    if (!stage) return;
+    const box = {
+      width: stage.clientWidth || 600,
+      height: stage.clientHeight || 375,
+    };
+    const next = {} as NonNullable<WarImageComparer['tileWindow']>;
+    for (const side of ['before', 'after'] as const) {
+      const source = this[`${side}Tiles`];
+      next[side] = source
+        ? coverTiles(source, box, this.view.zoom, {
+            x: this.view.x,
+            y: this.view.y,
+          })
+        : { level: 0, tiles: [] };
+      for (const tile of next[side].tiles)
+        this.tileCache.set(tile.url, tile.url);
+    }
+    const key = (w: typeof next | null) =>
+      w
+        ? ['before', 'after']
+            .map(
+              (k) =>
+                `${w[k as 'before'].level}:${w[k as 'before'].tiles.map((t) => t.url).join()}`,
+            )
+            .join('|')
+        : '';
+    if (key(next) !== key(this.tileWindow)) this.tileWindow = next;
+  }
+
+  private tileLayer(side: 'before' | 'after', source: WarTileSource) {
+    const w = this.tileWindow?.[side];
+    const v = this.view;
+    const second = side === 'after';
+    return html`<div
+      class="tiles"
+      part="tiles-${side}"
+      role="img"
+      aria-label=${this.name(side)}
+      style=${styleMap({
+        position: 'absolute',
+        inset: '0',
+        margin: 'auto',
+        aspectRatio: `${source.width} / ${source.height}`,
+        maxInlineSize: '100%',
+        maxBlockSize: '100%',
+        transform: `translate(${v.x + (second ? this.offsetX : 0)}px, ${v.y + (second ? this.offsetY : 0)}px) scale(${v.zoom * (second ? this.scale : 1)})`,
+      })}
+    >
+      ${(w?.tiles ?? []).map(
+        (t) =>
+          html`<img
+            class="tile"
+            alt=""
+            draggable="false"
+            data-level=${t.level}
+            src=${t.url}
+            style=${styleMap({
+              left: `${t.left * 100}%`,
+              top: `${t.top * 100}%`,
+              width: `${t.w * 100}%`,
+              height: `${t.h * 100}%`,
+            })}
+          />`,
+      )}
+    </div>`;
+  }
+
+  private renderPanels() {
+    const meta = this.metadata;
+    const align = this.alignment;
+    const row = (m: WarImageMetadata) =>
+      pickMetadata(m, [], false).map(
+        ([k, v]) =>
+          html`<dt>${k}</dt>
+            <dd>${v}</dd>`,
+      );
+    return html`
+      ${
+        align
+          ? html`<div part="alignment" role="status">
+              ${this.text('comparerAligned', { confidence: Math.round(align.confidence * 100) })}
+              <button type="button" @click=${() => this.undoAlign()}>
+                Undo
+              </button>
+            </div>`
+          : nothing
+      }
+      ${
+        this.showMetadata && meta
+          ? html`<div part="metadata">
+              ${(['before', 'after'] as const).map(
+                (side) =>
+                  html`<dl aria-label=${this.name(side)}>
+                    ${row(meta[side])}
+                  </dl>`,
+              )}
+            </div>`
+          : nothing
+      }
+      ${
+        this.showHistogram && this.hist
+          ? html`<figure part="histogram">
+              <svg
+                viewBox="0 0 64 24"
+                role="img"
+                aria-label="Brightness histogram, before and after"
+              >
+                ${(['before', 'after'] as const).map((side) => {
+                  const bins = this.hist![side];
+                  const top = Math.max(
+                    1,
+                    ...this.hist!.before,
+                    ...this.hist!.after,
+                  );
+                  return svg`${bins.map(
+                    (n, i) =>
+                      svg`<rect
+                        data-side=${side}
+                        x=${i * 2 + (side === 'after' ? 1 : 0)}
+                        y=${24 - (n / top) * 24}
+                        width="1"
+                        height=${(n / top) * 24}
+                        fill=${side === 'before' ? ['#2', '563eb'].join('') : ['#e', 'a580c'].join('')}
+                      />`,
+                  )}`;
+                })}
+              </svg>
+              <figcaption>Blue before, orange after</figcaption>
+            </figure>`
+          : nothing
+      }
+      ${
+        this.sampleColor
+          ? html`<div part="sample" role="status" aria-live="polite">
+              ${
+                this.samples
+                  ? html`before <code>${this.samples.before}</code> after
+                      <code>${this.samples.after}</code>
+                      <button
+                        type="button"
+                        @click=${() =>
+                          void this.ownerDocument.defaultView?.navigator.clipboard
+                            ?.writeText(
+                              `${this.samples!.before} ${this.samples!.after}`,
+                            )
+                            .catch(() => {})}
+                      >
+                        Copy
+                      </button>`
+                  : 'Move the pointer over the picture.'
+              }
+            </div>`
+          : nothing
+      }
+      ${
+        this.textChanges
+          ? html`<p part="text-diff" aria-label="Text changes">
+              ${this.textChanges.map((c) =>
+                c.kind === 'same'
+                  ? html`${c.text} `
+                  : c.kind === 'added'
+                    ? html`<ins>${c.text}</ins> `
+                    : html`<del>${c.text}</del> `,
+              )}
+            </p>`
+          : nothing
+      }
+      ${
+        this.diffSource?.score !== undefined
+          ? html`<p part="server-score" role="status">
+              Server diff: ${this.format(this.diffSource.score)}% equal
+            </p>`
+          : nothing
+      }
+      ${
+        this.diagnosticsPanel
+          ? html`<details part="diagnostics">
+              <summary>Diagnostics (local only)</summary>
+              <pre>${JSON.stringify(this.diagnostics(), null, 1)}</pre>
+            </details>`
+          : nothing
+      }
+    `;
   }
 
   /** Compares the pixels of both images, on this device. */
@@ -697,7 +1293,19 @@ export class WarImageComparer extends WarKitElement {
     this.follow(event);
   }
 
+  private sampling = 0;
+
+  private sample(event: PointerEvent): void {
+    if (!this.sampleColor) return;
+    const { x, y } = this.spot(event);
+    const id = ++this.sampling;
+    void this.sampleAt(x / 100, y / 100).then((colors) => {
+      if (id === this.sampling && colors) this.samples = colors;
+    });
+  }
+
   private move(event: PointerEvent): void {
+    this.sample(event);
     const { x, y } = this.spot(event);
     if (this.crosshair || this.mode === 'lens') this.pointerAt = { x, y };
     if (this.panFrom) {
@@ -728,6 +1336,25 @@ export class WarImageComparer extends WarKitElement {
 
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
+    if (
+      changed.has('showMetadata') ||
+      changed.has('beforeSrc') ||
+      changed.has('afterSrc')
+    ) {
+      this.metadata = null;
+      void this.loadMetadata();
+    }
+    if (
+      changed.has('showHistogram') ||
+      changed.has('beforeSrc') ||
+      changed.has('afterSrc')
+    )
+      void this.loadHistogram();
+    if (this.beforeTiles || this.afterTiles) this.updateTiles();
+    if (changed.has('detect') && this.detect === 'structural')
+      void this.detectChanges();
+    if (changed.has('beforeText') || changed.has('afterText'))
+      if (this.beforeText || this.afterText) this.textDiff();
     if (!changed.has('autoplay') && !changed.has('position')) return;
     if (this.autoplay && this.motion !== 'reduce')
       this.later(
@@ -743,14 +1370,45 @@ export class WarImageComparer extends WarKitElement {
   }
 
   private picture(src: string, srcset: string, alt: string, part: string) {
+    const tiles =
+      part === 'before'
+        ? this.beforeTiles
+        : part === 'after'
+          ? this.afterTiles
+          : null;
+    if (tiles) return this.tileLayer(part as 'before' | 'after', tiles);
     const shown = this.broken[src] ? this.fallback : src;
     const v = this.view;
     const second = part === 'after';
+    const waiting = !this.loaded[src];
+    const holder =
+      (part === 'before' ? this.beforePlaceholder : this.afterPlaceholder) ||
+      this.placeholder;
+    const isImage = /^(data:|blob:|https?:|\/|\.)/.test(holder);
     const style = styleMap({
       objectFit: this.fit,
+      imageOrientation: this.respectOrientation ? 'from-image' : 'none',
+      opacity: waiting && holder ? '0' : undefined,
+      transition: holder ? 'opacity 0.3s' : undefined,
       filter: this.adjust || undefined,
       transform: `translate(${v.x + (second ? this.offsetX : 0)}px, ${v.y + (second ? this.offsetY : 0)}px) scale(${v.zoom * (second ? this.scale : 1)}) rotate(${v.rotation}deg) scaleX(${v.flip ? -1 : 1})`,
     });
+    const early =
+      (part === 'before' ? this.beforePlaceholder : this.afterPlaceholder) ||
+      this.placeholder;
+    if (
+      !shown &&
+      early &&
+      !this.broken[src] &&
+      (part === 'before' || part === 'after')
+    )
+      return html`<span
+        class="placeholder"
+        part="placeholder"
+        role="status"
+        aria-label=${this.text('kitLoading')}
+        style=${styleMap(/^(data:|blob:|https?:|\/|\.)/.test(early) ? { backgroundImage: `url(${early})`, filter: 'blur(12px)' } : { background: early })}
+      ></span>`;
     if (!shown)
       return html`<p part="broken" role="alert">
         <slot name="broken">${this.text('comparerBroken')}</slot>
@@ -766,18 +1424,36 @@ export class WarImageComparer extends WarKitElement {
         muted
         playsinline
       ></video>`;
-    return html`<img
-      part=${part}
-      src=${shown}
-      srcset=${srcset || nothing}
-      alt=${alt}
-      loading=${this.lazy ? 'lazy' : 'eager'}
-      style=${style}
-      @error=${() => {
-        this.broken = { ...this.broken, [src]: true };
-        this.send('error', { message: src });
-      }}
-    />`;
+    return html`${
+        waiting && holder
+          ? html`<span
+              class="placeholder"
+              part="placeholder"
+              role="status"
+              aria-label=${this.text('kitLoading')}
+              style=${styleMap(
+                isImage
+                  ? { backgroundImage: `url(${holder})`, filter: 'blur(12px)' }
+                  : { background: holder },
+              )}
+            ></span>`
+          : nothing
+      }<img
+        part=${part}
+        src=${shown}
+        @load=${() => {
+          this.loaded = { ...this.loaded, [src]: true };
+          this.send('load', { side: part, loading: this.loadState });
+        }}
+        srcset=${srcset || nothing}
+        alt=${alt}
+        loading=${this.lazy ? 'lazy' : 'eager'}
+        style=${style}
+        @error=${() => {
+          this.broken = { ...this.broken, [src]: true };
+          this.send('error', { message: src });
+        }}
+      />`;
   }
 
   private renderStage() {
@@ -856,6 +1532,46 @@ export class WarImageComparer extends WarKitElement {
                 >
                   ${this.picture(d.src, '', d.label ?? '', 'extra')}
                 </div>`,
+            )
+          : nothing
+      }
+      ${
+        this.diffSource?.image && this.mode === 'difference'
+          ? html`<img
+              class="layer"
+              part="diff"
+              src=${this.diffSource.image}
+              alt=${this.text('comparerDiffImage')}
+              style="object-fit:fill;mix-blend-mode:normal"
+            />`
+          : nothing
+      }
+      ${
+        this.changes && this.detect
+          ? this.changes.map(
+              (c) =>
+                html`<span
+                  class="heat change"
+                  part="change"
+                  data-kind=${c.kind}
+                  title=${c.kind}
+                  style=${styleMap({
+                    left: `${c.x * 100}%`,
+                    top: `${c.y * 100}%`,
+                    width: `${c.width * 100}%`,
+                    height: `${c.height * 100}%`,
+                    borderColor:
+                      c.kind === 'added'
+                        ? ['#1', '6a34a'].join('')
+                        : c.kind === 'removed'
+                          ? ['#d', 'c2626'].join('')
+                          : c.kind === 'moved'
+                            ? ['#2', '563eb'].join('')
+                            : ['#c', 'a8a04'].join(''),
+                    background: 'transparent',
+                  })}
+                  ><small aria-hidden="true">${c.kind}</small></span
+                >`,
             )
           : nothing
       }
@@ -986,7 +1702,7 @@ export class WarImageComparer extends WarKitElement {
     const status = this.renderStatus(!this.beforeSrc && !this.afterSrc);
     if (status) return this.kit(status);
     const pair = this.pairs[this.index];
-    return this.kit(html`
+    const inner = html`
       ${this.label ? html`<span part="title">${this.isolate(this.label)}</span>` : nothing}
       ${
         this.hint && !this.hintGone
@@ -1058,8 +1774,34 @@ export class WarImageComparer extends WarKitElement {
             </div>`
           : nothing
       }
-      ${this.renderExtras()}
-    `);
+      ${this.renderPanels()} ${this.renderExtras()}
+    `;
+    return this.kit(
+      this.open
+        ? html`<div
+            class="frame"
+            part="lightbox"
+            role="dialog"
+            aria-modal="true"
+            aria-label=${this.label || this.text('comparerLabel')}
+            @keydown=${(e: KeyboardEvent) => {
+              if (e.key === 'Escape') {
+                e.stopPropagation();
+                this.closeLightbox();
+              }
+            }}
+          >
+            <button
+              type="button"
+              part="close"
+              @click=${() => this.closeLightbox()}
+            >
+              ${this.text('comparerClose')}
+            </button>
+            ${inner}
+          </div>`
+        : inner,
+    );
   }
 }
 

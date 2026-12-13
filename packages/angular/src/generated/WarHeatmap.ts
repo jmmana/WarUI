@@ -30,10 +30,27 @@ import type {
   WarHeatmapRule,
   WarHeatmapScale,
   WarHeatmapShape,
+  WarHeatmapTileLoader,
   WarHeatmapVariant,
 } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
+  calendarSystem?: string;
+  tileLoader?: WarHeatmapTileLoader | undefined;
+  tileSize?: number;
+  renderer?: 'auto' | 'svg' | 'canvas';
+  autoThreshold?: number;
+  tooltipTemplate?:
+    | ((context: {
+        row: string;
+        column: string;
+        value: number | null;
+        text: string;
+      }) => unknown)
+    | undefined;
+  refinementSteps?: number;
+  refineDelay?: number;
+  worker?: boolean;
   variant?: WarHeatmapVariant;
   rows?: string[] | undefined;
   columns?: string[] | undefined;
@@ -197,6 +214,23 @@ type NativeElement = HTMLElement & {
   `,
 })
 export class WarHeatmap {
+  readonly calendarSystem = input<string>();
+  readonly tileLoader = input<WarHeatmapTileLoader | undefined>();
+  readonly tileSize = input<number>();
+  readonly renderer = input<'auto' | 'svg' | 'canvas'>();
+  readonly autoThreshold = input<number>();
+  readonly tooltipTemplate = input<
+    | ((context: {
+        row: string;
+        column: string;
+        value: number | null;
+        text: string;
+      }) => unknown)
+    | undefined
+  >();
+  readonly refinementSteps = input<number>();
+  readonly refineDelay = input<number>();
+  readonly worker = input<boolean>();
   readonly variant = input<WarHeatmapVariant>();
   readonly rows = input<string[] | undefined>();
   readonly columns = input<string[] | undefined>();
@@ -365,6 +399,26 @@ export class WarHeatmap {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
+      const calendarSystem = this.calendarSystem();
+      if (calendarSystem !== undefined) control.calendarSystem = calendarSystem;
+      const tileLoader = this.tileLoader();
+      if (tileLoader !== undefined) control.tileLoader = tileLoader;
+      const tileSize = this.tileSize();
+      if (tileSize !== undefined) control.tileSize = tileSize;
+      const renderer = this.renderer();
+      if (renderer !== undefined) control.renderer = renderer;
+      const autoThreshold = this.autoThreshold();
+      if (autoThreshold !== undefined) control.autoThreshold = autoThreshold;
+      const tooltipTemplate = this.tooltipTemplate();
+      if (tooltipTemplate !== undefined)
+        control.tooltipTemplate = tooltipTemplate;
+      const refinementSteps = this.refinementSteps();
+      if (refinementSteps !== undefined)
+        control.refinementSteps = refinementSteps;
+      const refineDelay = this.refineDelay();
+      if (refineDelay !== undefined) control.refineDelay = refineDelay;
+      const worker = this.worker();
+      if (worker !== undefined) control.worker = worker;
       const variant = this.variant();
       if (variant !== undefined) control.variant = variant;
       const rows = this.rows();

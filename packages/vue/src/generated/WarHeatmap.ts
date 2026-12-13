@@ -21,6 +21,7 @@ import type {
   WarHeatmapRule,
   WarHeatmapScale,
   WarHeatmapShape,
+  WarHeatmapTileLoader,
   WarHeatmapVariant,
 } from '@warlockcode/warui';
 import {
@@ -32,6 +33,22 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
+  calendarSystem?: string;
+  tileLoader?: WarHeatmapTileLoader | undefined;
+  tileSize?: number;
+  renderer?: 'auto' | 'svg' | 'canvas';
+  autoThreshold?: number;
+  tooltipTemplate?:
+    | ((context: {
+        row: string;
+        column: string;
+        value: number | null;
+        text: string;
+      }) => unknown)
+    | undefined;
+  refinementSteps?: number;
+  refineDelay?: number;
+  worker?: boolean;
   variant?: WarHeatmapVariant;
   rows?: string[] | undefined;
   columns?: string[] | undefined;
@@ -172,6 +189,27 @@ export const WarHeatmap = defineComponent({
   name: 'WarHeatmap',
   inheritAttrs: false,
   props: {
+    calendarSystem: String,
+    tileLoader: {
+      type: null as unknown as PropType<WarHeatmapTileLoader | undefined>,
+    },
+    tileSize: Number,
+    renderer: { type: null as unknown as PropType<'auto' | 'svg' | 'canvas'> },
+    autoThreshold: Number,
+    tooltipTemplate: {
+      type: null as unknown as PropType<
+        | ((context: {
+            row: string;
+            column: string;
+            value: number | null;
+            text: string;
+          }) => unknown)
+        | undefined
+      >,
+    },
+    refinementSteps: Number,
+    refineDelay: Number,
+    worker: { type: Boolean, default: undefined },
     variant: { type: null as unknown as PropType<WarHeatmapVariant> },
     rows: { type: null as unknown as PropType<string[] | undefined> },
     columns: { type: null as unknown as PropType<string[] | undefined> },
@@ -399,6 +437,20 @@ export const WarHeatmap = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
+        if (props.calendarSystem !== undefined)
+          node.calendarSystem = props.calendarSystem;
+        if (props.tileLoader !== undefined) node.tileLoader = props.tileLoader;
+        if (props.tileSize !== undefined) node.tileSize = props.tileSize;
+        if (props.renderer !== undefined) node.renderer = props.renderer;
+        if (props.autoThreshold !== undefined)
+          node.autoThreshold = props.autoThreshold;
+        if (props.tooltipTemplate !== undefined)
+          node.tooltipTemplate = props.tooltipTemplate;
+        if (props.refinementSteps !== undefined)
+          node.refinementSteps = props.refinementSteps;
+        if (props.refineDelay !== undefined)
+          node.refineDelay = props.refineDelay;
+        if (props.worker !== undefined) node.worker = props.worker;
         if (props.variant !== undefined) node.variant = props.variant;
         if (props.rows !== undefined) node.rows = props.rows;
         if (props.columns !== undefined) node.columns = props.columns;

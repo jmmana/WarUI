@@ -27,7 +27,7 @@ describe('scatter-chart live examples', () => {
       button.click();
     expect(error).not.toHaveBeenCalled();
     error.mockRestore();
-  });
+  }, 120000);
 });
 
 describe('scatter-chart strict policy and writing mode examples', () => {

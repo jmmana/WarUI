@@ -3,6 +3,7 @@
  * element you created yourself, so importing this does not register components.
  * Works in Vitest, Jest, Playwright (`page.evaluate`) and Cypress.
  */
+export { WarComboBoxHarness } from './components/combo-box/combo-harness.js';
 export { createAlertDialogDriver } from './components/alert-dialog/alert-dialog-service.js';
 export { createBottomSheetDriver } from './components/bottom-sheet/sheet-driver.js';
 export { createCarouselDriver } from './components/carousel/carousel-driver.js';
@@ -14,6 +15,7 @@ export { warTabsTestUtils } from './components/tabs/testing.js';
 export { warMaskedInputTestUtils } from './components/masked-input/test-utils.js';
 export { warSearchBoxTestUtils } from './components/search-box/tooling.js';
 export { warInputGroupTestUtils } from './components/input-group/input-group-model.js';
+export { warCurrencyTestUtils } from './components/currency-input/currency-test-utils.js';
 export { warTestUtils as warNumericTestUtils } from './components/numeric-text-box/numeric-test-utils.js';
 export {
   advanceToastTimers,

@@ -236,6 +236,29 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public string? ScrollPolicy { get; set; }
     [Parameter] public string? PopupAnimation { get; set; }
     [Parameter] public JsonElement? ModalPopup { get; set; }
+    [Parameter] public JsonElement? WeekStrip { get; set; }
+    [Parameter] public JsonElement? FocusRingWidth { get; set; }
+    [Parameter] public JsonElement? FocusRingOffset { get; set; }
+    [Parameter] public JsonElement? HighContrast { get; set; }
+    [Parameter] public string? DirectionSource { get; set; }
+    [Parameter] public JsonElement? ObserveDirection { get; set; }
+    [Parameter] public JsonElement? BidiIsolation { get; set; }
+    [Parameter] public string? InputDir { get; set; }
+    [Parameter] public JsonElement? Comparison { get; set; }
+    [Parameter] public string? ComparisonMode { get; set; }
+    [Parameter] public string? ComparisonAlign { get; set; }
+    [Parameter] public JsonElement? ComparisonValue { get; set; }
+    [Parameter] public string? ComparisonLabel { get; set; }
+    [Parameter] public string? ComparisonInputLayout { get; set; }
+    [Parameter] public string? ComparisonSeparator { get; set; }
+    [Parameter] public JsonElement? Backdrop { get; set; }
+    [Parameter] public JsonElement? CloseOnBackdropClick { get; set; }
+    [Parameter] public JsonElement? ZIndex { get; set; }
+    [Parameter] public JsonElement? ShowArrow { get; set; }
+    [Parameter] public JsonElement? ArrowSize { get; set; }
+    [Parameter] public JsonElement? MaxPopupHeight { get; set; }
+    [Parameter] public string? PositionTarget { get; set; }
+    [Parameter] public string? ResizeBehavior { get; set; }
     [Parameter] public JsonElement? ReversePolicy { get; set; }
     [Parameter] public JsonElement? ValueShape { get; set; }
     [Parameter] public JsonElement? EndBoundary { get; set; }
@@ -330,7 +353,6 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public JsonElement? ShowKeyboardPreview { get; set; }
     [Parameter] public string? EscapeBehavior { get; set; }
     [Parameter] public JsonElement? CrossOffset { get; set; }
-    [Parameter] public JsonElement? ShowArrow { get; set; }
     [Parameter] public JsonElement? DisablePortal { get; set; }
     [Parameter] public string? PositionStrategy { get; set; }
     [Parameter] public JsonElement? RepositionOnResize { get; set; }
@@ -345,7 +367,6 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public JsonElement? ShiftExtend { get; set; }
     [Parameter] public JsonElement? SanitizeInput { get; set; }
     [Parameter] public string? AmbiguityMode { get; set; }
-    [Parameter] public string? InputDir { get; set; }
     [Parameter] public JsonElement? IconMirror { get; set; }
     [Parameter] public string? TodayTimeZone { get; set; }
     [Parameter] public JsonElement? Haptics { get; set; }
@@ -638,6 +659,15 @@ public partial class WarDateTimePicker : IAsyncDisposable
         ["outside-ignore"] = OutsideIgnore,
         ["scroll-policy"] = ScrollPolicy,
         ["popup-animation"] = PopupAnimation,
+        ["direction-source"] = DirectionSource,
+        ["input-dir"] = InputDir,
+        ["comparison-mode"] = ComparisonMode,
+        ["comparison-align"] = ComparisonAlign,
+        ["comparison-label"] = ComparisonLabel,
+        ["comparison-input-layout"] = ComparisonInputLayout,
+        ["comparison-separator"] = ComparisonSeparator,
+        ["position-target"] = PositionTarget,
+        ["resize-behavior"] = ResizeBehavior,
         ["navigation-animation"] = NavigationAnimation,
         ["range-time-layout"] = RangeTimeLayout,
         ["range-min-time"] = RangeMinTime,
@@ -661,7 +691,6 @@ public partial class WarDateTimePicker : IAsyncDisposable
         ["start-name"] = StartName,
         ["end-name"] = EndName,
         ["ambiguity-mode"] = AmbiguityMode,
-        ["input-dir"] = InputDir,
         ["today-time-zone"] = TodayTimeZone,
         ["restore-focus"] = RestoreFocus,
         ["in-range-label"] = InRangeLabel,
@@ -946,6 +975,29 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["scrollPolicy"] = ScrollPolicy,
             ["popupAnimation"] = PopupAnimation,
             ["modalPopup"] = ModalPopup,
+            ["weekStrip"] = WeekStrip,
+            ["focusRingWidth"] = FocusRingWidth,
+            ["focusRingOffset"] = FocusRingOffset,
+            ["highContrast"] = HighContrast,
+            ["directionSource"] = DirectionSource,
+            ["observeDirection"] = ObserveDirection,
+            ["bidiIsolation"] = BidiIsolation,
+            ["inputDir"] = InputDir,
+            ["comparison"] = Comparison,
+            ["comparisonMode"] = ComparisonMode,
+            ["comparisonAlign"] = ComparisonAlign,
+            ["comparisonValue"] = ComparisonValue,
+            ["comparisonLabel"] = ComparisonLabel,
+            ["comparisonInputLayout"] = ComparisonInputLayout,
+            ["comparisonSeparator"] = ComparisonSeparator,
+            ["backdrop"] = Backdrop,
+            ["closeOnBackdropClick"] = CloseOnBackdropClick,
+            ["zIndex"] = ZIndex,
+            ["showArrow"] = ShowArrow,
+            ["arrowSize"] = ArrowSize,
+            ["maxPopupHeight"] = MaxPopupHeight,
+            ["positionTarget"] = PositionTarget,
+            ["resizeBehavior"] = ResizeBehavior,
             ["reversePolicy"] = ReversePolicy,
             ["valueShape"] = ValueShape,
             ["endBoundary"] = EndBoundary,
@@ -1040,7 +1092,6 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["showKeyboardPreview"] = ShowKeyboardPreview,
             ["escapeBehavior"] = EscapeBehavior,
             ["crossOffset"] = CrossOffset,
-            ["showArrow"] = ShowArrow,
             ["disablePortal"] = DisablePortal,
             ["positionStrategy"] = PositionStrategy,
             ["repositionOnResize"] = RepositionOnResize,
@@ -1055,7 +1106,6 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["shiftExtend"] = ShiftExtend,
             ["sanitizeInput"] = SanitizeInput,
             ["ambiguityMode"] = AmbiguityMode,
-            ["inputDir"] = InputDir,
             ["iconMirror"] = IconMirror,
             ["todayTimeZone"] = TodayTimeZone,
             ["haptics"] = Haptics,
