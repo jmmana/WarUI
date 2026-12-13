@@ -86,7 +86,11 @@ export type WarAccordionFilterPredicate = (
 export type WarAccordionSource =
   'user' | 'api' | 'find' | 'mode-change' | 'search' | 'hash' | 'storage';
 export type WarAccordionErrorCode =
-  'item-not-found' | 'blocked-by-limit' | 'not-collapsible' | 'guard-failed';
+  | 'item-not-found'
+  | 'blocked-by-limit'
+  | 'not-collapsible'
+  | 'guard-failed'
+  | 'REENTRANCY_LIMIT';
 export type WarAccordionGuard = (
   detail: WarAccordionChangeDetail,
 ) => boolean | Promise<boolean>;
@@ -114,8 +118,16 @@ export interface WarAccordionExpandedDetail extends WarAccordionChangeDetail {
 }
 export interface WarAccordionResult {
   status:
-    'opened' | 'closed' | 'unchanged' | 'blocked' | 'not-found' | 'pending';
+    | 'opened'
+    | 'closed'
+    | 'unchanged'
+    | 'blocked'
+    | 'not-found'
+    | 'pending'
+    | 'queued';
   code?: WarAccordionErrorCode;
+  /** Present when the call was queued; resolves with the final result. */
+  done?: Promise<WarAccordionResult>;
 }
 export interface WarAccordionMethodOptions {
   focus?: boolean;
@@ -282,6 +294,7 @@ export class WarAccordion extends WarElement {
     bulkSummary: { attribute: false },
     sectionSelection: { type: Boolean, attribute: 'section-selection' },
     selectionPosition: { type: String, attribute: 'selection-position' },
+    reentrancyLimit: { type: Number, attribute: 'reentrancy-limit' },
     reorderable: { type: Boolean },
     crossSectionReorder: { type: Boolean, attribute: 'cross-section-reorder' },
     canDrop: { attribute: false },
@@ -1452,6 +1465,10 @@ export class WarAccordion extends WarElement {
   declare restoreSectionsOnClear: boolean;
   declare protected sectionCounts?: Record<string, number>;
   #sectionOf = new Map<string, string>();
+  #busy = 0;
+  #flushing = false;
+  readonly #queued: Array<() => void> = [];
+  declare reentrancyLimit: number;
   declare stickyHeaders: boolean;
   declare scrollIntoViewOnOpen: 'never' | 'ifNeeded' | 'always';
   declare scrollBehavior: 'auto' | 'smooth';
@@ -1935,6 +1952,7 @@ export class WarAccordion extends WarElement {
     this.virtualize = false;
     this.groups = [];
     this.reorderable = false;
+    this.reentrancyLimit = 100;
     this.selectionMode = 'none';
     this.selectedIds = [];
     this.printMode = 'expandAll';
@@ -2590,7 +2608,62 @@ export class WarAccordion extends WarElement {
     return result;
   }
 
+  /** Runs a task now, or queues it while an event lifecycle is dispatching. */
+  #lifecycle<T>(run: () => T): T {
+    this.#busy++;
+    try {
+      return run();
+    } finally {
+      this.#busy--;
+      if (this.#busy === 0) this.flush();
+    }
+  }
+  /** Runs `task` after the current lifecycle completes, in FIFO order. */
+  queue<T>(task: () => T): Promise<T> {
+    return new Promise<T>((resolve, reject) => {
+      this.#queued.push(() => {
+        try {
+          resolve(task());
+        } catch (error) {
+          reject(error instanceof Error ? error : new Error(String(error)));
+        }
+      });
+      if (this.#busy === 0) this.flush();
+    });
+  }
+  /** Drains the queue; reports REENTRANCY_LIMIT when chains do not settle. */
+  flush(): void {
+    if (this.#flushing) return;
+    this.#flushing = true;
+    let ran = 0;
+    try {
+      while (this.#queued.length > 0) {
+        if (++ran > this.reentrancyLimit) {
+          this.#queued.length = 0;
+          this.emit('error', {
+            code: 'REENTRANCY_LIMIT' satisfies WarAccordionErrorCode,
+            message: `More than ${this.reentrancyLimit} chained calls.`,
+          });
+          break;
+        }
+        this.#queued.shift()!();
+      }
+    } finally {
+      this.#flushing = false;
+    }
+  }
   #request(
+    item: WarAccordionItem,
+    open: boolean,
+    source: WarAccordionSource,
+  ): WarAccordionResult {
+    if (this.#busy > 0 && source !== 'search') {
+      const done = this.queue(() => this.#request(item, open, source));
+      return { status: 'queued', done };
+    }
+    return this.#lifecycle(() => this.#requestNow(item, open, source));
+  }
+  #requestNow(
     item: WarAccordionItem,
     open: boolean,
     source: WarAccordionSource,
@@ -2639,11 +2712,13 @@ export class WarAccordion extends WarElement {
       const values = this.getItems()
         .filter((other) => next.includes(other.value))
         .map((other) => other.value);
-      if (!this.expanded) this.#apply(next, source);
-      this.emit<WarAccordionExpandedDetail>('expanded-change', {
-        ...detail,
-        reason: source,
-        values,
+      this.#lifecycle(() => {
+        if (!this.expanded) this.#apply(next, source);
+        this.emit<WarAccordionExpandedDetail>('expanded-change', {
+          ...detail,
+          reason: source,
+          values,
+        });
       });
     };
     const verdict = this.guard?.(detail);

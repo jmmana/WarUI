@@ -562,3 +562,47 @@ it('ACCO-A10-F18 infers payload types from event names', async () => {
   el.reorderItem('a', 0);
   expect(seen).toEqual([2]);
 });
+
+it('ACCO-A10-F19 queues calls made inside handlers, keeps lifecycles whole and limits chains', async () => {
+  const el = await mountGrouped({ reentrancyLimit: 6 });
+  const log: string[] = [];
+  for (const name of [
+    'before-expand',
+    'item-expand',
+    'expanded-change',
+  ] as const)
+    el.on(name, (event) =>
+      log.push(`${name}:${(event.detail as { value: string }).value}`),
+    );
+  const off = el.on('item-expand', (event) => {
+    if (event.detail.value === 'a') {
+      const result = el.open('b');
+      expect(result.status).toBe('queued');
+      log.push('handler-returned');
+    }
+  });
+  el.open('a');
+  expect(log).toEqual([
+    'before-expand:a',
+    'item-expand:a',
+    'handler-returned',
+    'expanded-change:a',
+    'before-expand:b',
+    'item-expand:b',
+    'expanded-change:b',
+  ]);
+  off();
+  const order: number[] = [];
+  const first = el.queue(() => order.push(1));
+  const second = el.queue(() => order.push(2));
+  await Promise.all([first, second]);
+  expect(order).toEqual([1, 2]);
+  const errors: string[] = [];
+  el.on('error', (event) => errors.push(event.detail.code));
+  const chain = el.on('item-expand', (event) => {
+    el.open(event.detail.value === 'a' ? 'b' : 'a');
+  });
+  el.open('a');
+  expect(errors).toEqual(['REENTRANCY_LIMIT']);
+  chain();
+});
