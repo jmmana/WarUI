@@ -49,6 +49,7 @@ import type {
   WarDataViewKey,
   WarDataViewKeyFn,
   WarDataViewKeyHandler,
+  WarDataViewKeyboardNavigation,
   WarDataViewLayout,
   WarDataViewMutationHandler,
   WarDataViewOperator,
@@ -67,9 +68,12 @@ import type {
   WarDataViewRetryPolicy,
   WarDataViewRowColumn,
   WarDataViewRowsRenderedHandler,
+  WarDataViewScrollRestoration,
   WarDataViewSearchChange,
   WarDataViewSearchField,
+  WarDataViewSelectionChange,
   WarDataViewSelectionMode,
+  WarDataViewSelectionOptions,
   WarDataViewSeparatorTemplate,
   WarDataViewServerFacet,
   WarDataViewServerSource,
@@ -88,6 +92,7 @@ import type {
   WarDataViewTreeData,
   WarDataViewUpdateMode,
   WarDataViewUrlSync,
+  WarDataViewVirtualization,
   WarDataViewVirtualizeOptions,
 } from '@warlockcode/warui';
 import {
@@ -135,6 +140,11 @@ type NativeElement = HTMLElement & {
   maxGroupDepth?: number | undefined;
   groupIndent?: number;
   groupOptions?: WarDataViewGroupOptions | undefined;
+  virtualization?: WarDataViewVirtualization | undefined;
+  keyboardNavigation?: WarDataViewKeyboardNavigation | undefined;
+  scrollRestoration?: WarDataViewScrollRestoration | undefined;
+  selectionOptions?: WarDataViewSelectionOptions | undefined;
+  onSelectionChange?: (change: WarDataViewSelectionChange) => void | undefined;
   paging?: WarDataViewPagingOptions | undefined;
   virtualize?: boolean | WarDataViewVirtualizeOptions | undefined;
   groupDataSource?: WarDataViewGroupDataSource | undefined;
@@ -383,6 +393,7 @@ type NativeElement = HTMLElement & {
   onPageChange?: WarDataViewPageChangeHandler | undefined;
   onQueryChange?: WarDataViewQueryChangeHandler | undefined;
   data?: WarDataViewData;
+  anchorKey?: WarDataViewKey | undefined;
 };
 
 export const WarDataView = defineComponent({
@@ -466,6 +477,29 @@ export const WarDataView = defineComponent({
     groupIndent: Number,
     groupOptions: {
       type: null as unknown as PropType<WarDataViewGroupOptions | undefined>,
+    },
+    virtualization: {
+      type: null as unknown as PropType<WarDataViewVirtualization | undefined>,
+    },
+    keyboardNavigation: {
+      type: null as unknown as PropType<
+        WarDataViewKeyboardNavigation | undefined
+      >,
+    },
+    scrollRestoration: {
+      type: null as unknown as PropType<
+        WarDataViewScrollRestoration | undefined
+      >,
+    },
+    selectionOptions: {
+      type: null as unknown as PropType<
+        WarDataViewSelectionOptions | undefined
+      >,
+    },
+    onSelectionChange: {
+      type: null as unknown as PropType<
+        (change: WarDataViewSelectionChange) => void | undefined
+      >,
     },
     paging: {
       type: null as unknown as PropType<WarDataViewPagingOptions | undefined>,
@@ -1006,6 +1040,9 @@ export const WarDataView = defineComponent({
       >,
     },
     data: { type: null as unknown as PropType<WarDataViewData> },
+    anchorKey: {
+      type: null as unknown as PropType<WarDataViewKey | undefined>,
+    },
   },
   emits: {},
   setup(props, { attrs, slots }) {
@@ -1063,6 +1100,16 @@ export const WarDataView = defineComponent({
           node.groupIndent = props.groupIndent;
         if (props.groupOptions !== undefined)
           node.groupOptions = props.groupOptions;
+        if (props.virtualization !== undefined)
+          node.virtualization = props.virtualization;
+        if (props.keyboardNavigation !== undefined)
+          node.keyboardNavigation = props.keyboardNavigation;
+        if (props.scrollRestoration !== undefined)
+          node.scrollRestoration = props.scrollRestoration;
+        if (props.selectionOptions !== undefined)
+          node.selectionOptions = props.selectionOptions;
+        if (props.onSelectionChange !== undefined)
+          node.onSelectionChange = props.onSelectionChange;
         if (props.paging !== undefined) node.paging = props.paging;
         if (props.virtualize !== undefined) node.virtualize = props.virtualize;
         if (props.groupDataSource !== undefined)
@@ -1415,6 +1462,7 @@ export const WarDataView = defineComponent({
         if (props.onQueryChange !== undefined)
           node.onQueryChange = props.onQueryChange;
         if (props.data !== undefined) node.data = props.data;
+        if (props.anchorKey !== undefined) node.anchorKey = props.anchorKey;
       },
       { flush: 'post' },
     );

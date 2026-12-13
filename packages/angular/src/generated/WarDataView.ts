@@ -57,6 +57,7 @@ import type {
   WarDataViewKey,
   WarDataViewKeyFn,
   WarDataViewKeyHandler,
+  WarDataViewKeyboardNavigation,
   WarDataViewLayout,
   WarDataViewMutationHandler,
   WarDataViewOperator,
@@ -75,9 +76,12 @@ import type {
   WarDataViewRetryPolicy,
   WarDataViewRowColumn,
   WarDataViewRowsRenderedHandler,
+  WarDataViewScrollRestoration,
   WarDataViewSearchChange,
   WarDataViewSearchField,
+  WarDataViewSelectionChange,
   WarDataViewSelectionMode,
+  WarDataViewSelectionOptions,
   WarDataViewSeparatorTemplate,
   WarDataViewServerFacet,
   WarDataViewServerSource,
@@ -96,6 +100,7 @@ import type {
   WarDataViewTreeData,
   WarDataViewUpdateMode,
   WarDataViewUrlSync,
+  WarDataViewVirtualization,
   WarDataViewVirtualizeOptions,
 } from '@warlockcode/warui';
 
@@ -136,6 +141,11 @@ type NativeElement = HTMLElement & {
   maxGroupDepth?: number | undefined;
   groupIndent?: number;
   groupOptions?: WarDataViewGroupOptions | undefined;
+  virtualization?: WarDataViewVirtualization | undefined;
+  keyboardNavigation?: WarDataViewKeyboardNavigation | undefined;
+  scrollRestoration?: WarDataViewScrollRestoration | undefined;
+  selectionOptions?: WarDataViewSelectionOptions | undefined;
+  onSelectionChange?: (change: WarDataViewSelectionChange) => void | undefined;
   paging?: WarDataViewPagingOptions | undefined;
   virtualize?: boolean | WarDataViewVirtualizeOptions | undefined;
   groupDataSource?: WarDataViewGroupDataSource | undefined;
@@ -384,6 +394,7 @@ type NativeElement = HTMLElement & {
   onPageChange?: WarDataViewPageChangeHandler | undefined;
   onQueryChange?: WarDataViewQueryChangeHandler | undefined;
   data?: WarDataViewData;
+  anchorKey?: WarDataViewKey | undefined;
 };
 
 @Component({
@@ -437,6 +448,16 @@ export class WarDataView {
   readonly maxGroupDepth = input<number | undefined>();
   readonly groupIndent = input<number>();
   readonly groupOptions = input<WarDataViewGroupOptions | undefined>();
+  readonly virtualization = input<WarDataViewVirtualization | undefined>();
+  readonly keyboardNavigation = input<
+    WarDataViewKeyboardNavigation | undefined
+  >();
+  readonly scrollRestoration = input<
+    WarDataViewScrollRestoration | undefined
+  >();
+  readonly selectionOptions = input<WarDataViewSelectionOptions | undefined>();
+  readonly onSelectionChange =
+    input<(change: WarDataViewSelectionChange) => void | undefined>();
   readonly paging = input<WarDataViewPagingOptions | undefined>();
   readonly virtualize = input<
     boolean | WarDataViewVirtualizeOptions | undefined
@@ -728,6 +749,7 @@ export class WarDataView {
   readonly onPageChange = input<WarDataViewPageChangeHandler | undefined>();
   readonly onQueryChange = input<WarDataViewQueryChangeHandler | undefined>();
   readonly data = input<WarDataViewData>();
+  readonly anchorKey = input<WarDataViewKey | undefined>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -801,6 +823,20 @@ export class WarDataView {
       if (groupIndent !== undefined) control.groupIndent = groupIndent;
       const groupOptions = this.groupOptions();
       if (groupOptions !== undefined) control.groupOptions = groupOptions;
+      const virtualization = this.virtualization();
+      if (virtualization !== undefined) control.virtualization = virtualization;
+      const keyboardNavigation = this.keyboardNavigation();
+      if (keyboardNavigation !== undefined)
+        control.keyboardNavigation = keyboardNavigation;
+      const scrollRestoration = this.scrollRestoration();
+      if (scrollRestoration !== undefined)
+        control.scrollRestoration = scrollRestoration;
+      const selectionOptions = this.selectionOptions();
+      if (selectionOptions !== undefined)
+        control.selectionOptions = selectionOptions;
+      const onSelectionChange = this.onSelectionChange();
+      if (onSelectionChange !== undefined)
+        control.onSelectionChange = onSelectionChange;
       const paging = this.paging();
       if (paging !== undefined) control.paging = paging;
       const virtualize = this.virtualize();
@@ -1280,6 +1316,8 @@ export class WarDataView {
       if (onQueryChange !== undefined) control.onQueryChange = onQueryChange;
       const data = this.data();
       if (data !== undefined) control.data = data;
+      const anchorKey = this.anchorKey();
+      if (anchorKey !== undefined) control.anchorKey = anchorKey;
     });
   }
 }

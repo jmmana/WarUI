@@ -51,6 +51,7 @@ import type {
   WarDataViewKey,
   WarDataViewKeyFn,
   WarDataViewKeyHandler,
+  WarDataViewKeyboardNavigation,
   WarDataViewLayout,
   WarDataViewMutationHandler,
   WarDataViewOperator,
@@ -69,9 +70,12 @@ import type {
   WarDataViewRetryPolicy,
   WarDataViewRowColumn,
   WarDataViewRowsRenderedHandler,
+  WarDataViewScrollRestoration,
   WarDataViewSearchChange,
   WarDataViewSearchField,
+  WarDataViewSelectionChange,
   WarDataViewSelectionMode,
+  WarDataViewSelectionOptions,
   WarDataViewSeparatorTemplate,
   WarDataViewServerFacet,
   WarDataViewServerSource,
@@ -90,6 +94,7 @@ import type {
   WarDataViewTreeData,
   WarDataViewUpdateMode,
   WarDataViewUrlSync,
+  WarDataViewVirtualization,
   WarDataViewVirtualizeOptions,
 } from '@warlockcode/warui';
 import {
@@ -138,6 +143,11 @@ type NativeElement = HTMLElement & {
   maxGroupDepth?: number | undefined;
   groupIndent?: number;
   groupOptions?: WarDataViewGroupOptions | undefined;
+  virtualization?: WarDataViewVirtualization | undefined;
+  keyboardNavigation?: WarDataViewKeyboardNavigation | undefined;
+  scrollRestoration?: WarDataViewScrollRestoration | undefined;
+  selectionOptions?: WarDataViewSelectionOptions | undefined;
+  onSelectionChange?: (change: WarDataViewSelectionChange) => void | undefined;
   paging?: WarDataViewPagingOptions | undefined;
   virtualize?: boolean | WarDataViewVirtualizeOptions | undefined;
   groupDataSource?: WarDataViewGroupDataSource | undefined;
@@ -386,6 +396,7 @@ type NativeElement = HTMLElement & {
   onPageChange?: WarDataViewPageChangeHandler | undefined;
   onQueryChange?: WarDataViewQueryChangeHandler | undefined;
   data?: WarDataViewData;
+  anchorKey?: WarDataViewKey | undefined;
 };
 
 export interface WarDataViewProps extends Omit<
@@ -418,6 +429,11 @@ export interface WarDataViewProps extends Omit<
   | 'maxGroupDepth'
   | 'groupIndent'
   | 'groupOptions'
+  | 'virtualization'
+  | 'keyboardNavigation'
+  | 'scrollRestoration'
+  | 'selectionOptions'
+  | 'onSelectionChange'
   | 'paging'
   | 'virtualize'
   | 'groupDataSource'
@@ -624,6 +640,7 @@ export interface WarDataViewProps extends Omit<
   | 'onPageChange'
   | 'onQueryChange'
   | 'data'
+  | 'anchorKey'
 > {
   keyField?: string;
   keyFn?: WarDataViewKeyFn | undefined;
@@ -661,6 +678,11 @@ export interface WarDataViewProps extends Omit<
   maxGroupDepth?: number | undefined;
   groupIndent?: number;
   groupOptions?: WarDataViewGroupOptions | undefined;
+  virtualization?: WarDataViewVirtualization | undefined;
+  keyboardNavigation?: WarDataViewKeyboardNavigation | undefined;
+  scrollRestoration?: WarDataViewScrollRestoration | undefined;
+  selectionOptions?: WarDataViewSelectionOptions | undefined;
+  onSelectionChange?: (change: WarDataViewSelectionChange) => void | undefined;
   paging?: WarDataViewPagingOptions | undefined;
   virtualize?: boolean | WarDataViewVirtualizeOptions | undefined;
   groupDataSource?: WarDataViewGroupDataSource | undefined;
@@ -909,6 +931,7 @@ export interface WarDataViewProps extends Omit<
   onPageChange?: WarDataViewPageChangeHandler | undefined;
   onQueryChange?: WarDataViewQueryChangeHandler | undefined;
   data?: WarDataViewData;
+  anchorKey?: WarDataViewKey | undefined;
 }
 
 export const WarDataView = forwardRef<HTMLElement, WarDataViewProps>(
@@ -942,6 +965,11 @@ export const WarDataView = forwardRef<HTMLElement, WarDataViewProps>(
       maxGroupDepth,
       groupIndent,
       groupOptions,
+      virtualization,
+      keyboardNavigation,
+      scrollRestoration,
+      selectionOptions,
+      onSelectionChange,
       paging,
       virtualize,
       groupDataSource,
@@ -1148,6 +1176,7 @@ export const WarDataView = forwardRef<HTMLElement, WarDataViewProps>(
       onPageChange,
       onQueryChange,
       data,
+      anchorKey,
       ...attributes
     },
     ref,
@@ -1194,6 +1223,15 @@ export const WarDataView = forwardRef<HTMLElement, WarDataViewProps>(
       if (maxGroupDepth !== undefined) node.maxGroupDepth = maxGroupDepth;
       if (groupIndent !== undefined) node.groupIndent = groupIndent;
       if (groupOptions !== undefined) node.groupOptions = groupOptions;
+      if (virtualization !== undefined) node.virtualization = virtualization;
+      if (keyboardNavigation !== undefined)
+        node.keyboardNavigation = keyboardNavigation;
+      if (scrollRestoration !== undefined)
+        node.scrollRestoration = scrollRestoration;
+      if (selectionOptions !== undefined)
+        node.selectionOptions = selectionOptions;
+      if (onSelectionChange !== undefined)
+        node.onSelectionChange = onSelectionChange;
       if (paging !== undefined) node.paging = paging;
       if (virtualize !== undefined) node.virtualize = virtualize;
       if (groupDataSource !== undefined) node.groupDataSource = groupDataSource;
@@ -1445,6 +1483,7 @@ export const WarDataView = forwardRef<HTMLElement, WarDataViewProps>(
       if (onPageChange !== undefined) node.onPageChange = onPageChange;
       if (onQueryChange !== undefined) node.onQueryChange = onQueryChange;
       if (data !== undefined) node.data = data;
+      if (anchorKey !== undefined) node.anchorKey = anchorKey;
     });
 
     return createElement('war-data-view', { ...attributes, ref: element });

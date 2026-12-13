@@ -45,6 +45,11 @@ public partial class WarDataView : IAsyncDisposable
     [Parameter] public JsonElement? MaxGroupDepth { get; set; }
     [Parameter] public double? GroupIndent { get; set; }
     [Parameter] public JsonElement? GroupOptions { get; set; }
+    [Parameter] public JsonElement? Virtualization { get; set; }
+    [Parameter] public JsonElement? KeyboardNavigation { get; set; }
+    [Parameter] public JsonElement? ScrollRestoration { get; set; }
+    [Parameter] public JsonElement? SelectionOptions { get; set; }
+    [Parameter] public JsonElement? OnSelectionChange { get; set; }
     [Parameter] public JsonElement? Paging { get; set; }
     [Parameter] public JsonElement? Virtualize { get; set; }
     [Parameter] public JsonElement? GroupDataSource { get; set; }
@@ -251,6 +256,7 @@ public partial class WarDataView : IAsyncDisposable
     [Parameter] public JsonElement? OnPageChange { get; set; }
     [Parameter] public JsonElement? OnQueryChange { get; set; }
     [Parameter] public JsonElement? Data { get; set; }
+    [Parameter] public JsonElement? AnchorKey { get; set; }
 
 
 
@@ -392,6 +398,11 @@ public partial class WarDataView : IAsyncDisposable
             ["maxGroupDepth"] = MaxGroupDepth,
             ["groupIndent"] = GroupIndent,
             ["groupOptions"] = GroupOptions,
+            ["virtualization"] = Virtualization,
+            ["keyboardNavigation"] = KeyboardNavigation,
+            ["scrollRestoration"] = ScrollRestoration,
+            ["selectionOptions"] = SelectionOptions,
+            ["onSelectionChange"] = OnSelectionChange,
             ["paging"] = Paging,
             ["virtualize"] = Virtualize,
             ["groupDataSource"] = GroupDataSource,
@@ -598,6 +609,7 @@ public partial class WarDataView : IAsyncDisposable
             ["onPageChange"] = OnPageChange,
             ["onQueryChange"] = OnQueryChange,
             ["data"] = Data,
+            ["anchorKey"] = AnchorKey,
         });
     }
 
