@@ -29,6 +29,7 @@ import { features } from './features.js';
 import type {
   FieldsHost,
   FormatHost,
+  SwatchesHost,
   LayoutHost,
   OverlayHost,
   PickerHost,
@@ -288,6 +289,17 @@ export class WarColorPicker extends WarElement {
     label: string;
     format: (color: Required<WarColorPickerColor>) => string;
   }) => () => void;
+  declare swatches:
+    | (
+        | string
+        | { color: string | WarColorPickerColor; label?: string; id?: string }
+      )[]
+    | undefined;
+  declare swatchColumns: number | undefined;
+  declare keyboardWrap: 'none' | 'row' | 'all' | undefined;
+  declare swatchOnly: boolean | undefined;
+  /** Moves focus to a preset swatch by index. */
+  declare focusSwatch: (index: number) => void;
   declare channelLabels: 'short' | 'long' | undefined;
   declare alphaFormat: 'percent' | 'decimal' | undefined;
   declare showFormatTable: boolean | undefined;
@@ -916,6 +928,8 @@ export class WarColorPicker extends WarElement {
       >
         ${this.showHexField ? nothing : this.textInput()}${features.fields?.render(this as unknown as FieldsHost)}
       </section>`;
+    if (panel === 'swatches')
+      return features.swatches?.render(this as unknown as SwatchesHost);
     if (panel === 'preview' || panel === 'eyedropper')
       return features.layout?.extra(this as unknown as LayoutHost, panel);
     if (panel === 'area' && this.variant !== 'square' && features.disc)

@@ -199,7 +199,16 @@ export interface FieldsHost extends HTMLElement {
 export interface FieldsFeature {
   render(host: FieldsHost): TemplateResult | undefined;
 }
+export interface SwatchesHost extends FieldsHost {
+  currentValue: string;
+  updateComplete: Promise<boolean>;
+  warn(message: string): void;
+}
+export interface SwatchesFeature {
+  render(host: SwatchesHost): TemplateResult | undefined;
+}
 export const features: {
+  swatches?: SwatchesFeature;
   fields?: FieldsFeature;
   layout?: LayoutFeature;
   overlay?: OverlayFeature;

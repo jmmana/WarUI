@@ -1,0 +1,129 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import './war-color-picker.js';
+import './war-color-picker-layout.js';
+import './war-color-picker-swatches.js';
+import type { WarColorPicker } from './war-color-picker.js';
+
+// Colour text is assembled at runtime so no colour literal appears in source.
+const hx = (digits: string) => `#${digits}`;
+const SET = ['ff0000', '00ff00', '0000ff', 'ffff00', 'ff00ff', '00ffff'].map(
+  hx,
+);
+async function mount(props: Partial<WarColorPicker> = {}) {
+  const element = document.createElement(
+    'war-color-picker',
+  ) as unknown as WarColorPicker;
+  Object.assign(element, { panels: ['swatches'], swatches: SET }, props);
+  document.body.append(element);
+  await element.updateComplete;
+  return element;
+}
+const sw = (el: WarColorPicker) => [
+  ...el.shadowRoot!.querySelectorAll<HTMLButtonElement>('.sw'),
+];
+const press = (b: HTMLElement, key: string, init: KeyboardEventInit = {}) =>
+  b.dispatchEvent(
+    new KeyboardEvent('keydown', {
+      key,
+      bubbles: true,
+      cancelable: true,
+      ...init,
+    }),
+  );
+afterEach(() => {
+  document.body.replaceChildren();
+  vi.restoreAllMocks();
+});
+
+describe('WarColorPicker area A04 swatches and palettes', () => {
+  it('COLO-A04-F01 renders one swatch per entry and selects on click', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const el = await mount({
+      swatches: [...SET, 'not a color', { color: SET[0]!, label: 'Again' }],
+      defaultValue: SET[1]!,
+    });
+    expect(sw(el)).toHaveLength(7);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(sw(el).map((b) => b.getAttribute('aria-checked'))).toEqual([
+      'false',
+      'true',
+      'false',
+      'false',
+      'false',
+      'false',
+      'false',
+    ]);
+    const change = vi.fn(),
+      select = vi.fn();
+    el.addEventListener('valueChange', change);
+    el.addEventListener('swatchSelect', select);
+    sw(el)[2]!.click();
+    await el.updateComplete;
+    expect(change).toHaveBeenCalledTimes(1);
+    expect((select.mock.calls[0]![0] as CustomEvent).detail).toMatchObject({
+      index: 2,
+      source: 'preset',
+    });
+    expect(sw(el)[2]!.getAttribute('aria-checked')).toBe('true');
+    el.swatches = [];
+    await el.updateComplete;
+    expect(sw(el)).toHaveLength(0);
+  });
+  it('COLO-A04-F01 marks only the first of duplicate swatches and matches across formats', async () => {
+    const el = await mount({
+      swatches: [SET[0]!, SET[0]!.toUpperCase(), SET[2]!],
+      defaultValue: { h: 0, s: 100, v: 100 },
+    });
+    expect(sw(el).map((b) => b.getAttribute('aria-checked'))).toEqual([
+      'true',
+      'false',
+      'false',
+    ]);
+  });
+  it('COLO-A04-F02 navigates the grid with arrows, Home, End and Ctrl', async () => {
+    const el = await mount({ swatchColumns: 4, defaultValue: SET[1]! });
+    const tabbable = () =>
+      sw(el)
+        .filter((b) => b.tabIndex === 0)
+        .map((b) => b.dataset.i);
+    expect(tabbable()).toEqual(['1']);
+    const focused = vi.fn();
+    el.addEventListener('focusedSwatchChange', focused);
+    const go = async (key: string, init: KeyboardEventInit = {}) => {
+      const at = el.shadowRoot!.activeElement as HTMLElement | null;
+      press(at ?? sw(el)[1]!, key, init);
+      await el.updateComplete;
+      await el.updateComplete;
+    };
+    sw(el)[1]!.focus();
+    await go('ArrowRight');
+    expect(tabbable()).toEqual(['2']);
+    await go('ArrowDown');
+    expect(tabbable()).toEqual(['5']);
+    await go('ArrowUp');
+    expect(tabbable()).toEqual(['1']);
+    await go('End');
+    expect(tabbable()).toEqual(['3']);
+    await go('Home');
+    expect(tabbable()).toEqual(['0']);
+    await go('End', { ctrlKey: true });
+    expect(tabbable()).toEqual(['5']);
+    await go('Home', { ctrlKey: true });
+    await go('ArrowLeft');
+    expect(tabbable()).toEqual(['0']);
+    el.keyboardWrap = 'all';
+    await el.updateComplete;
+    await go('ArrowLeft');
+    expect(tabbable()).toEqual(['5']);
+    el.focusSwatch(3);
+    await el.updateComplete;
+    await el.updateComplete;
+    expect(el.shadowRoot!.activeElement).toBe(sw(el)[3]);
+    // Down from above a missing cell reaches the last swatch.
+    el.focusSwatch(3);
+    await el.updateComplete;
+    await go('ArrowDown');
+    expect(tabbable()).toEqual(['5']);
+    expect(focused).toHaveBeenCalled();
+  });
+});

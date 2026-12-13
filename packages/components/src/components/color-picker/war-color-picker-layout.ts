@@ -9,6 +9,7 @@ const panelDefaults: WarColorPickerPanel[] = [
   'preview',
   'inputs',
   'eyedropper',
+  'swatches',
 ];
 function position(h: LayoutHost): WarColorPickerPosition {
   const vertical = h.sliderOrientation === 'vertical';
@@ -23,6 +24,8 @@ function position(h: LayoutHost): WarColorPickerPosition {
   return h.sliderPosition;
 }
 function panelList(h: LayoutHost): WarColorPickerPanel[] {
+  if ((h as unknown as { swatchOnly?: boolean }).swatchOnly)
+    return ['swatches'];
   let list = h.panels
     ? [...h.panels]
     : h.size === 'expanded'

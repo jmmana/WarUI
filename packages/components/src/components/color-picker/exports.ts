@@ -54,3 +54,4 @@ import './war-color-picker-overlay.js';
 import './war-color-picker-responsive.js';
 import './formats.js';
 import './war-color-picker-fields.js';
+import './war-color-picker-swatches.js';
