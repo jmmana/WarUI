@@ -141,7 +141,8 @@ describe('WarDataView DATA-A08 batch', () => {
     expect(set.updated).toHaveLength(1);
     expect(set.deleted).toEqual([4]);
     element.deleteItems([id]);
-    expect((element.getChangeSet() as any).created).toHaveLength(3);    expect(await element.saveChanges()).toBe(true);
+    expect((element.getChangeSet() as any).created).toHaveLength(0);
+    expect(await element.saveChanges()).toBe(true);
     expect(batchSave).toHaveBeenCalledTimes(1);
     expect(batchSave.mock.calls[0]![0]).toMatchObject({ deleted: [4] });
     await element.updateComplete;
@@ -1098,7 +1099,8 @@ describe('WarDataView DATA-A08 file drop', () => {
     expect(rows(element)).toBe(9);
     expect((element as any).announcement).toBe('3 files added, 4 rejected');
     expect(q(element, '[part="file-rejections"]')!.children).toHaveLength(4);
-    expect(((element as any).getChangeSet() as any).created).toHaveLength(3);    expect(element.canUndo).toBe(true);
+    expect(((element as any).getChangeSet() as any).created).toHaveLength(3);
+    expect(element.canUndo).toBe(true);
     element.undo();
     await element.updateComplete;
     expect(rows(element)).toBe(6);
