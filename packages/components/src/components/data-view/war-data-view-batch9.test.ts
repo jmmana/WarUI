@@ -575,3 +575,39 @@ describe('WarDataView DATA-A10 RTL gestures', () => {
     expect(g.keyResizeDelta('ArrowLeft', 10, 'rtl')).toBe(10);
   });
 });
+
+describe('WarDataView DATA-A10 direction-aware keys', () => {
+  it('DATA-A10-F15 generates a key table per direction', async () => {
+    const { keyTable } = await import('./i18ndir.js');
+    expect(keyTable('ltr').ArrowRight).toBe('Next item in the row');
+    expect(keyTable('rtl').ArrowLeft).toBe('Next item in the row');
+    expect(keyTable('rtl').ArrowDown).toBe(keyTable('ltr').ArrowDown);
+  });
+  it('DATA-A10-F15 mirrors horizontal arrows for dir=auto with an RTL locale', async () => {
+    const el = await make({
+      layout: 'grid',
+      locale: 'he',
+      a11y: { label: 'S', warnings: false },
+    });
+    el.setAttribute('dir', 'auto');
+    el.requestUpdate();
+    await el.updateComplete;
+    const seen: number[] = [];
+    el.addEventListener('war-active-item-change', (e) =>
+      seen.push((e as CustomEvent).detail.key),
+    );
+    vi.spyOn(window, 'getComputedStyle').mockReturnValue({
+      direction: el.style.direction,
+    } as CSSStyleDeclaration);
+    el.shadowRoot!.querySelector('[data-key="2"]')!.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'ArrowLeft',
+        bubbles: true,
+        composed: true,
+        cancelable: true,
+      }),
+    );
+    expect(seen.at(-1)).toBe(3);
+    expect(el.resolvedDir).toBe('rtl');
+  });
+});

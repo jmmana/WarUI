@@ -86,3 +86,19 @@ export function syncDir(host: DirHost): void {
 }
 
 registerDataViewFeatures({ syncDir: syncDir, resolveDir: resolveDir });
+
+/** Direction-aware key table: the key that moves to the next/previous item horizontally. */
+export function keyTable(dir: 'ltr' | 'rtl'): Record<string, string> {
+  const forward = dir === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
+  const backward = dir === 'rtl' ? 'ArrowRight' : 'ArrowLeft';
+  return {
+    [forward]: 'Next item in the row',
+    [backward]: 'Previous item in the row',
+    ArrowDown: 'Item below',
+    ArrowUp: 'Item above',
+    Home: 'First item in the row',
+    End: 'Last item in the row',
+    'Ctrl+Home': 'First item',
+    'Ctrl+End': 'Last item',
+  };
+}
