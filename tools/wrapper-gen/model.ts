@@ -152,6 +152,11 @@ export function publicTypeImport(element: ElementModel): string {
         ].sort()
       : [];
   componentTypes.push(...dockComponentTypes);
+  // WarMultiSelect public types are named MultiSelect* / Ms* and ship from the components package.
+  if (prefix === 'WarMultiSelect') {
+    for (const name of source.match(/\b(?:MultiSelect|Ms)[A-Z][A-Za-z0-9_]*\b/g) ?? [])
+      if (!componentTypes.includes(name)) componentTypes.push(name);
+  }
   // WarDateTimePicker day-annotation types are named WarDay* / WarHeatmap* and ship from the components package.
   if (prefix === 'WarDateTimePicker') {
     for (const name of source.match(/\bWar(?:Day|Heatmap)[A-Z][A-Za-z0-9_]*\b/g) ?? [])
