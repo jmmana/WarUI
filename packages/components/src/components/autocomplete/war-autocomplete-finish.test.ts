@@ -4,6 +4,11 @@ import {
   AutoCompleteVirtualPages,
   autoCompleteWorkerFilter,
 } from './autocomplete-paging.js';
+import {
+  autoCompleteHydrateOn,
+  autoCompleteSignals,
+  autoCompleteSvelteAction,
+} from './autocomplete-bindings.js';
 import { autoCompleteStrings } from './autocomplete-i18n.js';
 import { WarAutocomplete } from './war-autocomplete.js';
 
@@ -224,5 +229,59 @@ describe('finish: empty-query announcements', () => {
     el.emptyPanelSummary = (s) => `${s.length} lists`;
     expect(el.announceEmptyPanel()).toBe('2 lists');
     expect(el.getKeyboardMap().emptyPanel.Delete).toBeTruthy();
+  });
+});
+
+describe('finish: framework bindings and hydration', () => {
+  it('A22-F08 Svelte action applies props and forwards events', async () => {
+    const el = await create((e) => {
+      e.options = ['a', 'b'];
+    });
+    const seen: string[] = [];
+    const action = autoCompleteSvelteAction(el, {
+      props: { placeholder: 'Pick' },
+      onvalue: (v) => seen.push(v),
+    });
+    expect(el.placeholder).toBe('Pick');
+    el.dispatchEvent(new CustomEvent('war-change', { detail: { value: 'b' } }));
+    expect(seen).toEqual(['b']);
+    action.destroy();
+    el.dispatchEvent(new CustomEvent('war-change', { detail: { value: 'a' } }));
+    expect(seen).toEqual(['b']);
+  });
+
+  it('A22-F09 signals update only the changed key', async () => {
+    const el = await create((e) => {
+      e.options = ['a'];
+    });
+    let writes = 0;
+    const make = <T>(initial: T): [() => T, (n: T | ((p: T) => T)) => void] => {
+      let v = initial;
+      return [
+        () => v,
+        (n) => {
+          writes++;
+          v = typeof n === 'function' ? (n as (p: T) => T)(v) : n;
+        },
+      ];
+    };
+    const s = autoCompleteSignals(el, make);
+    el.dispatchEvent(
+      new CustomEvent('war-highlight-change', { detail: { index: 3 } }),
+    );
+    expect(s.activeIndex()).toBe(3);
+    expect(s.value()).toBe('');
+    expect(writes).toBe(1);
+    s.dispose();
+  });
+
+  it('A22-F16 hydrates once on focus', async () => {
+    const host = document.createElement('div');
+    let loads = 0;
+    const h = autoCompleteHydrateOn(host, async () => void loads++, 'focus');
+    host.dispatchEvent(new Event('focusin'));
+    host.dispatchEvent(new Event('focusin'));
+    await h.ready;
+    expect(loads).toBe(1);
   });
 });

@@ -224,3 +224,12 @@ export {
   type AutoCompletePage,
   type AutoCompleteWorkerFilter,
 } from './autocomplete-paging.js';
+export {
+  autoCompleteHydrateOn,
+  autoCompleteSignals,
+  autoCompleteSvelteAction,
+  type AutoCompleteActionParams,
+  type AutoCompleteBindable,
+  type AutoCompleteHydrateTrigger,
+  type AutoCompleteSignals,
+} from './autocomplete-bindings.js';
