@@ -56,4 +56,24 @@ describe('WarMonthYearPicker A04 — Panel Views and Drill Navigation', () => {
     await el.updateComplete;
     expect(pickerCells(el)[2]?.getAttribute('aria-selected')).toBe('true');
   });
+
+  it('MONT-A04-F02 Year Grid View (Decade Page)', async () => {
+    const el = await makeView({
+      startView: 'year',
+      yearsPerPage: 10,
+      defaultValue: '2025-03',
+      today: new Date(2024, 5, 1),
+    });
+    const cells = pickerCells(el);
+    expect(cells).toHaveLength(10);
+    expect(cells[0]?.textContent?.trim()).toBe('2020');
+    expect(cells[9]?.textContent?.trim()).toBe('2029');
+    expect(pickerDrillButton(el)?.textContent?.trim()).toBe('2020–2029');
+    expect(
+      cells.find((c) => c.textContent?.trim() === '2024')?.getAttribute('data-today'),
+    ).toBe('true');
+    expect(
+      cells.find((c) => c.textContent?.trim() === '2025')?.getAttribute('aria-selected'),
+    ).toBe('true');
+  });
 });
