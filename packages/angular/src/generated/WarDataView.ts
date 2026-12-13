@@ -36,6 +36,7 @@ import type {
   WarDataViewFilterChange,
   WarDataViewFilterExpression,
   WarDataViewFilterSerializer,
+  WarDataViewFormatting,
   WarDataViewFuzzy,
   WarDataViewGroupBy,
   WarDataViewGroupDataSource,
@@ -48,6 +49,7 @@ import type {
   WarDataViewGroupToggleDetail,
   WarDataViewHighlight,
   WarDataViewHookContext,
+  WarDataViewIndexBar,
   WarDataViewInsertPosition,
   WarDataViewItem,
   WarDataViewItemClassFn,
@@ -152,6 +154,9 @@ type NativeElement = HTMLElement & {
   reorderable?: boolean | undefined;
   a11y?: WarDataViewA11y | undefined;
   a11yRole?: 'auto' | 'list' | 'listbox' | 'grid' | undefined;
+  messages?: Record<string, string> | undefined;
+  formatting?: WarDataViewFormatting | undefined;
+  indexBar?: WarDataViewIndexBar | undefined;
   itemInteractive?: boolean | undefined;
   reorderOptions?: WarDataViewReorderOptions | undefined;
   onSelectionChange?: (change: WarDataViewSelectionChange) => void | undefined;
@@ -291,6 +296,7 @@ type NativeElement = HTMLElement & {
   searchable?: boolean;
   searchPlaceholder?: string;
   searchCaseSensitive?: boolean;
+  searchSensitivity?: 'base' | 'accent' | 'case' | 'variant' | undefined;
   searchDebounceMs?: number;
   searchMinLength?: number;
   searchOnEnter?: boolean;
@@ -469,6 +475,9 @@ export class WarDataView {
   readonly reorderable = input<boolean | undefined>();
   readonly a11y = input<WarDataViewA11y | undefined>();
   readonly a11yRole = input<'auto' | 'list' | 'listbox' | 'grid' | undefined>();
+  readonly messages = input<Record<string, string> | undefined>();
+  readonly formatting = input<WarDataViewFormatting | undefined>();
+  readonly indexBar = input<WarDataViewIndexBar | undefined>();
   readonly itemInteractive = input<boolean | undefined>();
   readonly reorderOptions = input<WarDataViewReorderOptions | undefined>();
   readonly onSelectionChange =
@@ -633,6 +642,9 @@ export class WarDataView {
   readonly searchable = input<boolean>();
   readonly searchPlaceholder = input<string>();
   readonly searchCaseSensitive = input<boolean>();
+  readonly searchSensitivity = input<
+    'base' | 'accent' | 'case' | 'variant' | undefined
+  >();
   readonly searchDebounceMs = input<number>();
   readonly searchMinLength = input<number>();
   readonly searchOnEnter = input<boolean>();
@@ -857,6 +869,12 @@ export class WarDataView {
       if (a11y !== undefined) control.a11y = a11y;
       const a11yRole = this.a11yRole();
       if (a11yRole !== undefined) control.a11yRole = a11yRole;
+      const messages = this.messages();
+      if (messages !== undefined) control.messages = messages;
+      const formatting = this.formatting();
+      if (formatting !== undefined) control.formatting = formatting;
+      const indexBar = this.indexBar();
+      if (indexBar !== undefined) control.indexBar = indexBar;
       const itemInteractive = this.itemInteractive();
       if (itemInteractive !== undefined)
         control.itemInteractive = itemInteractive;
@@ -1109,6 +1127,9 @@ export class WarDataView {
       const searchCaseSensitive = this.searchCaseSensitive();
       if (searchCaseSensitive !== undefined)
         control.searchCaseSensitive = searchCaseSensitive;
+      const searchSensitivity = this.searchSensitivity();
+      if (searchSensitivity !== undefined)
+        control.searchSensitivity = searchSensitivity;
       const searchDebounceMs = this.searchDebounceMs();
       if (searchDebounceMs !== undefined)
         control.searchDebounceMs = searchDebounceMs;

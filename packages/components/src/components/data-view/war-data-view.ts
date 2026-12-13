@@ -5036,8 +5036,8 @@ export class WarDataView extends WarElement {
       F.syncTarget?.(this);
       F.syncHelp?.(this);
     }
-    if (this.indexBar) F.syncIndex?.(this as never);
-    if (this.hasAttribute('dir') || this.locale) F.syncDir?.(this as never);
+    if (this.indexBar) F.syncIndex?.(this);
+    if (this.hasAttribute('dir') || this.locale) F.syncDir?.(this);
     if (this.formatting?.relativeRefreshInterval !== undefined)
       F.syncRelative?.(this as never);
     if (this.selectionOptions) F.syncSelection?.(this as never);
@@ -5423,7 +5423,7 @@ export class WarDataView extends WarElement {
   /** Display text of one cell, locale-formatted when the column asks for it. */
   cellValue(item: WarDataViewItem, column: WarDataViewRowColumn): unknown {
     if (this.a11y && this.a11y.bidiIsolation !== false && F.bidiCell)
-      return F.bidiCell(this as never, item, column);
+      return F.bidiCell(this, item, column);
     return column.format
       ? (F.formatValue?.(this as never, item, column) ??
           display(item[column.field]))
@@ -5431,7 +5431,7 @@ export class WarDataView extends WarElement {
   }
   /** Direction in use: dir, or for dir="auto" the resolved locale direction. */
   get resolvedDir(): 'ltr' | 'rtl' {
-    return F.resolveDir?.(this as never) ?? 'ltr';
+    return F.resolveDir?.(this) ?? 'ltr';
   }
   /** Parses locale-formatted facet input; failures fire war-validation-error. */
   parseValue(
@@ -5440,7 +5440,7 @@ export class WarDataView extends WarElement {
     options?: { strict?: boolean },
   ): { ok: boolean; value?: number | string; error?: string } {
     return (
-      F.parseValue?.(this as never, kind, text, options) ?? {
+      F.parseValue?.(this, kind, text, options) ?? {
         ok: false,
         error: 'format.parseNumber',
       }

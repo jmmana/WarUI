@@ -30,6 +30,7 @@ import type {
   WarDataViewFilterChange,
   WarDataViewFilterExpression,
   WarDataViewFilterSerializer,
+  WarDataViewFormatting,
   WarDataViewFuzzy,
   WarDataViewGroupBy,
   WarDataViewGroupDataSource,
@@ -42,6 +43,7 @@ import type {
   WarDataViewGroupToggleDetail,
   WarDataViewHighlight,
   WarDataViewHookContext,
+  WarDataViewIndexBar,
   WarDataViewInsertPosition,
   WarDataViewItem,
   WarDataViewItemClassFn,
@@ -154,6 +156,9 @@ type NativeElement = HTMLElement & {
   reorderable?: boolean | undefined;
   a11y?: WarDataViewA11y | undefined;
   a11yRole?: 'auto' | 'list' | 'listbox' | 'grid' | undefined;
+  messages?: Record<string, string> | undefined;
+  formatting?: WarDataViewFormatting | undefined;
+  indexBar?: WarDataViewIndexBar | undefined;
   itemInteractive?: boolean | undefined;
   reorderOptions?: WarDataViewReorderOptions | undefined;
   onSelectionChange?: (change: WarDataViewSelectionChange) => void | undefined;
@@ -293,6 +298,7 @@ type NativeElement = HTMLElement & {
   searchable?: boolean;
   searchPlaceholder?: string;
   searchCaseSensitive?: boolean;
+  searchSensitivity?: 'base' | 'accent' | 'case' | 'variant' | undefined;
   searchDebounceMs?: number;
   searchMinLength?: number;
   searchOnEnter?: boolean;
@@ -446,6 +452,9 @@ export interface WarDataViewProps extends Omit<
   | 'reorderable'
   | 'a11y'
   | 'a11yRole'
+  | 'messages'
+  | 'formatting'
+  | 'indexBar'
   | 'itemInteractive'
   | 'reorderOptions'
   | 'onSelectionChange'
@@ -554,6 +563,7 @@ export interface WarDataViewProps extends Omit<
   | 'searchable'
   | 'searchPlaceholder'
   | 'searchCaseSensitive'
+  | 'searchSensitivity'
   | 'searchDebounceMs'
   | 'searchMinLength'
   | 'searchOnEnter'
@@ -701,6 +711,9 @@ export interface WarDataViewProps extends Omit<
   reorderable?: boolean | undefined;
   a11y?: WarDataViewA11y | undefined;
   a11yRole?: 'auto' | 'list' | 'listbox' | 'grid' | undefined;
+  messages?: Record<string, string> | undefined;
+  formatting?: WarDataViewFormatting | undefined;
+  indexBar?: WarDataViewIndexBar | undefined;
   itemInteractive?: boolean | undefined;
   reorderOptions?: WarDataViewReorderOptions | undefined;
   onSelectionChange?: (change: WarDataViewSelectionChange) => void | undefined;
@@ -840,6 +853,7 @@ export interface WarDataViewProps extends Omit<
   searchable?: boolean;
   searchPlaceholder?: string;
   searchCaseSensitive?: boolean;
+  searchSensitivity?: 'base' | 'accent' | 'case' | 'variant' | undefined;
   searchDebounceMs?: number;
   searchMinLength?: number;
   searchOnEnter?: boolean;
@@ -994,6 +1008,9 @@ export const WarDataView = forwardRef<HTMLElement, WarDataViewProps>(
       reorderable,
       a11y,
       a11yRole,
+      messages,
+      formatting,
+      indexBar,
       itemInteractive,
       reorderOptions,
       onSelectionChange,
@@ -1102,6 +1119,7 @@ export const WarDataView = forwardRef<HTMLElement, WarDataViewProps>(
       searchable,
       searchPlaceholder,
       searchCaseSensitive,
+      searchSensitivity,
       searchDebounceMs,
       searchMinLength,
       searchOnEnter,
@@ -1261,6 +1279,9 @@ export const WarDataView = forwardRef<HTMLElement, WarDataViewProps>(
       if (reorderable !== undefined) node.reorderable = reorderable;
       if (a11y !== undefined) node.a11y = a11y;
       if (a11yRole !== undefined) node.a11yRole = a11yRole;
+      if (messages !== undefined) node.messages = messages;
+      if (formatting !== undefined) node.formatting = formatting;
+      if (indexBar !== undefined) node.indexBar = indexBar;
       if (itemInteractive !== undefined) node.itemInteractive = itemInteractive;
       if (reorderOptions !== undefined) node.reorderOptions = reorderOptions;
       if (onSelectionChange !== undefined)
@@ -1391,6 +1412,8 @@ export const WarDataView = forwardRef<HTMLElement, WarDataViewProps>(
         node.searchPlaceholder = searchPlaceholder;
       if (searchCaseSensitive !== undefined)
         node.searchCaseSensitive = searchCaseSensitive;
+      if (searchSensitivity !== undefined)
+        node.searchSensitivity = searchSensitivity;
       if (searchDebounceMs !== undefined)
         node.searchDebounceMs = searchDebounceMs;
       if (searchMinLength !== undefined) node.searchMinLength = searchMinLength;

@@ -97,7 +97,7 @@ export function parseDate(text: string, locale: string): ParseResult<string> {
   let year = fields.year!;
   if (numbers[order.indexOf('year')]!.length <= 2)
     year += year < 70 ? 2000 : 1900;
-  const date = new Date(Date.UTC(year, fields.month! - 1, fields.day!));
+  const date = new Date(Date.UTC(year, fields.month! - 1, fields.day));
   const valid =
     date.getUTCFullYear() === year &&
     date.getUTCMonth() === fields.month! - 1 &&

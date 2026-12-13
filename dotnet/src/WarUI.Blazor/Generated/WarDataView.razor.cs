@@ -53,6 +53,9 @@ public partial class WarDataView : IAsyncDisposable
     [Parameter] public JsonElement? Reorderable { get; set; }
     [Parameter] public JsonElement? A11y { get; set; }
     [Parameter] public string? A11yRole { get; set; }
+    [Parameter] public JsonElement? Messages { get; set; }
+    [Parameter] public JsonElement? Formatting { get; set; }
+    [Parameter] public JsonElement? IndexBar { get; set; }
     [Parameter] public JsonElement? ItemInteractive { get; set; }
     [Parameter] public JsonElement? ReorderOptions { get; set; }
     [Parameter] public JsonElement? OnSelectionChange { get; set; }
@@ -161,6 +164,7 @@ public partial class WarDataView : IAsyncDisposable
     [Parameter] public bool? Searchable { get; set; }
     [Parameter] public string? SearchPlaceholder { get; set; }
     [Parameter] public bool? SearchCaseSensitive { get; set; }
+    [Parameter] public string? SearchSensitivity { get; set; }
     [Parameter] public double? SearchDebounceMs { get; set; }
     [Parameter] public double? SearchMinLength { get; set; }
     [Parameter] public bool? SearchOnEnter { get; set; }
@@ -326,6 +330,7 @@ public partial class WarDataView : IAsyncDisposable
         ["searchable"] = Searchable,
         ["search-placeholder"] = SearchPlaceholder,
         ["search-case-sensitive"] = SearchCaseSensitive,
+        ["search-sensitivity"] = SearchSensitivity,
         ["search-debounce-ms"] = SearchDebounceMs,
         ["search-min-length"] = SearchMinLength,
         ["search-on-enter"] = SearchOnEnter,
@@ -413,6 +418,9 @@ public partial class WarDataView : IAsyncDisposable
             ["reorderable"] = Reorderable,
             ["a11y"] = A11y,
             ["a11yRole"] = A11yRole,
+            ["messages"] = Messages,
+            ["formatting"] = Formatting,
+            ["indexBar"] = IndexBar,
             ["itemInteractive"] = ItemInteractive,
             ["reorderOptions"] = ReorderOptions,
             ["onSelectionChange"] = OnSelectionChange,
@@ -521,6 +529,7 @@ public partial class WarDataView : IAsyncDisposable
             ["searchable"] = Searchable,
             ["searchPlaceholder"] = SearchPlaceholder,
             ["searchCaseSensitive"] = SearchCaseSensitive,
+            ["searchSensitivity"] = SearchSensitivity,
             ["searchDebounceMs"] = SearchDebounceMs,
             ["searchMinLength"] = SearchMinLength,
             ["searchOnEnter"] = SearchOnEnter,

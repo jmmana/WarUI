@@ -181,7 +181,7 @@ export async function setLocale(host: I18nHost, tag: string): Promise<string> {
   }
   const next = negotiateLocale(tag, fallback);
   const previous = host.locale;
-  const previousDir = dataViewFeatures.resolveDir?.(host as never);
+  const previousDir = dataViewFeatures.resolveDir?.(host);
   resolved.set(host, next);
   host.locale = tag;
   host.lang = next;
@@ -189,7 +189,7 @@ export async function setLocale(host: I18nHost, tag: string): Promise<string> {
   const dir =
     host.getAttribute('dir') === 'auto'
       ? directionOf(tag)
-      : dataViewFeatures.resolveDir?.(host as never);
+      : dataViewFeatures.resolveDir?.(host);
   host.dispatchEvent(
     new CustomEvent('war-locale-change', {
       detail: { previous, locale: tag, resolved: next, previousDir, dir },
@@ -347,7 +347,7 @@ export function getMessage(
       ]),
     );
     return dataViewFeatures.applyPseudo(
-      host as never,
+      host,
       formatMessage(
         template,
         wrapped,

@@ -15,7 +15,7 @@ interface SearchHost extends HTMLElement {
  * 'variant' keeps both.
  */
 export function foldSearch(host: SearchHost, text: string): string {
-  const locale = host.locale || getResolvedLocale(host as never);
+  const locale = host.locale || getResolvedLocale(host);
   const sensitivity = host.searchSensitivity;
   const ignoreCase =
     sensitivity === 'base' || sensitivity === 'accent'

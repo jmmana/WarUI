@@ -28,6 +28,7 @@ import type {
   WarDataViewFilterChange,
   WarDataViewFilterExpression,
   WarDataViewFilterSerializer,
+  WarDataViewFormatting,
   WarDataViewFuzzy,
   WarDataViewGroupBy,
   WarDataViewGroupDataSource,
@@ -40,6 +41,7 @@ import type {
   WarDataViewGroupToggleDetail,
   WarDataViewHighlight,
   WarDataViewHookContext,
+  WarDataViewIndexBar,
   WarDataViewInsertPosition,
   WarDataViewItem,
   WarDataViewItemClassFn,
@@ -151,6 +153,9 @@ type NativeElement = HTMLElement & {
   reorderable?: boolean | undefined;
   a11y?: WarDataViewA11y | undefined;
   a11yRole?: 'auto' | 'list' | 'listbox' | 'grid' | undefined;
+  messages?: Record<string, string> | undefined;
+  formatting?: WarDataViewFormatting | undefined;
+  indexBar?: WarDataViewIndexBar | undefined;
   itemInteractive?: boolean | undefined;
   reorderOptions?: WarDataViewReorderOptions | undefined;
   onSelectionChange?: (change: WarDataViewSelectionChange) => void | undefined;
@@ -290,6 +295,7 @@ type NativeElement = HTMLElement & {
   searchable?: boolean;
   searchPlaceholder?: string;
   searchCaseSensitive?: boolean;
+  searchSensitivity?: 'base' | 'accent' | 'case' | 'variant' | undefined;
   searchDebounceMs?: number;
   searchMinLength?: number;
   searchOnEnter?: boolean;
@@ -514,6 +520,15 @@ export const WarDataView = defineComponent({
       type: null as unknown as PropType<
         'auto' | 'list' | 'listbox' | 'grid' | undefined
       >,
+    },
+    messages: {
+      type: null as unknown as PropType<Record<string, string> | undefined>,
+    },
+    formatting: {
+      type: null as unknown as PropType<WarDataViewFormatting | undefined>,
+    },
+    indexBar: {
+      type: null as unknown as PropType<WarDataViewIndexBar | undefined>,
     },
     itemInteractive: { type: null as unknown as PropType<boolean | undefined> },
     reorderOptions: {
@@ -778,6 +793,11 @@ export const WarDataView = defineComponent({
     searchable: { type: Boolean, default: undefined },
     searchPlaceholder: String,
     searchCaseSensitive: { type: Boolean, default: undefined },
+    searchSensitivity: {
+      type: null as unknown as PropType<
+        'base' | 'accent' | 'case' | 'variant' | undefined
+      >,
+    },
     searchDebounceMs: Number,
     searchMinLength: Number,
     searchOnEnter: { type: Boolean, default: undefined },
@@ -1136,6 +1156,9 @@ export const WarDataView = defineComponent({
           node.reorderable = props.reorderable;
         if (props.a11y !== undefined) node.a11y = props.a11y;
         if (props.a11yRole !== undefined) node.a11yRole = props.a11yRole;
+        if (props.messages !== undefined) node.messages = props.messages;
+        if (props.formatting !== undefined) node.formatting = props.formatting;
+        if (props.indexBar !== undefined) node.indexBar = props.indexBar;
         if (props.itemInteractive !== undefined)
           node.itemInteractive = props.itemInteractive;
         if (props.reorderOptions !== undefined)
@@ -1321,6 +1344,8 @@ export const WarDataView = defineComponent({
           node.searchPlaceholder = props.searchPlaceholder;
         if (props.searchCaseSensitive !== undefined)
           node.searchCaseSensitive = props.searchCaseSensitive;
+        if (props.searchSensitivity !== undefined)
+          node.searchSensitivity = props.searchSensitivity;
         if (props.searchDebounceMs !== undefined)
           node.searchDebounceMs = props.searchDebounceMs;
         if (props.searchMinLength !== undefined)
