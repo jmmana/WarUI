@@ -395,4 +395,31 @@ describe('WarMonthYearPicker A04 — Panel Views and Drill Navigation', () => {
     expect(res).toEqual({ year: 2026, month: 12, clamped: true });
     expect(el.viewYear).toBe(2026);
   });
+
+  it('MONT-A04-F17 Focus Continuity Across Drill Levels', async () => {
+    const el = await makeView({ rememberDrillFocus: true });
+    const focusEvents: { view: string; period: { year: number; month?: number } }[] = [];
+    el.addEventListener('war-focus-change', (e) => {
+      focusEvents.push(
+        (
+          e as CustomEvent<{
+            view: string;
+            period: { year: number; month?: number };
+          }>
+        ).detail,
+      );
+    });
+
+    // Focus May (index 4), drill up, then drill back down -> restores May
+    el.focusCell(4);
+    await el.updateComplete;
+    expect(focusEvents[0]).toEqual({
+      view: 'month',
+      period: { year: 2025, month: 5 },
+    });
+    await el.drillUp();
+    await el.drillDown(2025);
+    await el.updateComplete;
+    expect(pickerCells(el)[4]?.getAttribute('tabindex')).toBe('0');
+  });
 });
