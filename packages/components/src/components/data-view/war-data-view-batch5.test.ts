@@ -1810,7 +1810,7 @@ describe('WarDataView DATA-A07 multiple selection gestures', () => {
     const host = document.createElement('div');
     const { render } = await import('lit');
     render(
-      dataViewFeatures.renderSelectionCheckbox!(element as never, 3) as never,
+      dataViewFeatures.renderSelectionCheckbox!(element as never, 3),
       host,
     );
     const box = host.querySelector('input')!;
@@ -1828,9 +1828,92 @@ describe('WarDataView DATA-A07 multiple selection gestures', () => {
     element.selectionMode = 'single';
     const none = document.createElement('div');
     render(
-      dataViewFeatures.renderSelectionCheckbox!(element as never, 1) as never,
+      dataViewFeatures.renderSelectionCheckbox!(element as never, 1),
       none,
     );
     expect(none.querySelector('input')).toBeNull();
+  });
+});
+
+describe('WarDataView DATA-A07 select all', () => {
+  async function paged(options = {}): Promise<WarDataView> {
+    const element = view();
+    element.data = Array.from({ length: 100 }, (_, id) => ({
+      id,
+      locked: id % 10 === 0,
+    }));
+    element.paging = { pageSize: 10 };
+    element.selectionMode = 'multiple';
+    element.selectionOptions = options;
+    await mount(element);
+    return element;
+  }
+
+  it('DATA-A07-F06 header is tri-state per page and only touches the current page', async () => {
+    const element = await paged();
+    expect(element.selectAllState).toBe('none');
+    element.applySelection(2);
+    expect(element.selectAllState).toBe('mixed');
+    element.toggleSelectAll();
+    expect(element.selectAllState).toBe('all');
+    expect(element.selectedKeys).toHaveLength(10);
+    element.goToPagerPage(2);
+    await element.updateComplete;
+    expect(element.selectAllState).toBe('none');
+    element.toggleSelectAll();
+    expect(element.selectedKeys).toHaveLength(20);
+    element.toggleSelectAll();
+    expect(element.selectedKeys).toHaveLength(10);
+    expect(element.selectedKeys.every((k) => Number(k) < 10)).toBe(true);
+    element.clearSelection();
+    expect(element.selectedKeys).toEqual([]);
+    const clearing = await paged({ indeterminateClickBehavior: 'clear' });
+    clearing.applySelection(1);
+    clearing.toggleSelectAll();
+    expect(clearing.selectedKeys).toEqual([]);
+  });
+
+  it('DATA-A07-F06 ignores non-selectable items when computing the header state', async () => {
+    const element = await paged({
+      isItemSelectable: (item: { locked: boolean }) => !item.locked,
+    });
+    element.toggleSelectAll();
+    expect(element.selectedKeys).toHaveLength(9);
+    expect(element.selectedKeys).not.toContain(0);
+    expect(element.selectAllState).toBe('all');
+    element.selectAll();
+    expect(element.selectedKeys).toHaveLength(9);
+  });
+
+  it('DATA-A07-F07 selects the whole dataset in exclude mode and counts deselections', async () => {
+    const element = await paged({ totalCount: 12480 });
+    element.toggleSelectAll();
+    const { dataViewFeatures } = await import('./features.js');
+    const banner = document.createElement('div');
+    const { render } = await import('lit');
+    render(dataViewFeatures.renderSelectAllBanner!(element as never), banner);
+    expect(banner.textContent).toContain('Select all 12,480');
+    banner.querySelector('button')!.click();
+    expect(element.getSelectionModel()).toMatchObject({
+      mode: 'exclude',
+      excludedKeys: [],
+      count: 12480,
+    });
+    element.applySelection(3, { ctrlKey: true });
+    element.applySelection(4, { ctrlKey: true });
+    expect(element.getSelectionModel()).toMatchObject({
+      excludedKeys: [3, 4],
+      count: 12478,
+    });
+    expect(element.isSelected(5)).toBe(true);
+    expect(element.isSelected(3)).toBe(false);
+    expect(element.isSelected(5000)).toBe(true);
+    element.clearSelection();
+    expect(element.getSelectionModel()).toMatchObject({
+      mode: 'include',
+      count: 0,
+    });
+    render(dataViewFeatures.renderSelectAllBanner!(element as never), banner);
+    expect(banner.querySelector('button')).toBeNull();
   });
 });

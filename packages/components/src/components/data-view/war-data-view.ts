@@ -34,6 +34,7 @@ import type {
 } from './paging.js';
 import type {
   WarDataViewSelectionChange,
+  WarDataViewSelectionModel,
   WarDataViewSelectionOptions,
 } from './selection.js';
 import type { WarDataViewTransaction } from './perfharness.js';
@@ -5285,11 +5286,32 @@ export class WarDataView extends WarElement {
   ): boolean {
     return F.applySelection?.(this as never, key, event, source) ?? false;
   }
+  get selectAllState(): 'none' | 'mixed' | 'all' {
+    return F.selectAllState?.(this as never) ?? 'none';
+  }
+  toggleSelectAll(): boolean {
+    return F.toggleSelectAll?.(this as never) ?? false;
+  }
+  selectAll(): boolean {
+    return F.selectAll?.(this as never) ?? false;
+  }
+  clearSelection(): boolean {
+    return F.clearSelection?.(this as never) ?? false;
+  }
+  selectEntireDataset(): void {
+    F.selectEntireDataset?.(this as never);
+  }
+  getSelectionModel(): WarDataViewSelectionModel | undefined {
+    return F.getSelectionModel?.(this as never);
+  }
+  isSelected(key: WarDataViewKey): boolean {
+    return F.isSelected?.(this as never, key) ?? false;
+  }
   get anchorKey(): WarDataViewKey | undefined {
-    return F.anchorKeyOf?.(this as never);
+    return F.anchorKeyOf?.(this);
   }
   set anchorKey(key: WarDataViewKey | undefined) {
-    F.setAnchorKey?.(this as never, key);
+    F.setAnchorKey?.(this, key);
   }
   focusIndex(index: number): Promise<void> {
     return F.focusIndex?.(this as never, index) ?? Promise.resolve();

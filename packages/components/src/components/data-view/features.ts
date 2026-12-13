@@ -104,6 +104,14 @@ import type {
 } from './virtualengine.js';
 import type {
   applySelection,
+  clearSelection,
+  getSelectionModel,
+  isSelected,
+  renderSelectAllBanner,
+  selectAll,
+  selectAllState,
+  selectEntireDataset,
+  toggleSelectAll,
   commitSelection,
   reconcileSelectionMode,
   renderSelectionCheckbox,
@@ -267,6 +275,14 @@ export interface WarDataViewFeatureSet {
   syncCursor?: typeof syncCursor;
   applySelection?: typeof applySelection;
   syncSelection?: typeof syncSelection;
+  clearSelection?: typeof clearSelection;
+  getSelectionModel?: typeof getSelectionModel;
+  isSelected?: typeof isSelected;
+  renderSelectAllBanner?: typeof renderSelectAllBanner;
+  selectAll?: typeof selectAll;
+  selectAllState?: typeof selectAllState;
+  selectEntireDataset?: typeof selectEntireDataset;
+  toggleSelectAll?: typeof toggleSelectAll;
   setAnchorKey?: typeof setAnchorKey;
   renderSelectionCheckbox?: typeof renderSelectionCheckbox;
   anchorKeyOf?: (host: object) => string | number | undefined;
