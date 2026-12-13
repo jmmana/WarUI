@@ -685,3 +685,25 @@ it('ACCO-A13-F20 interacting produces zero requests and writes, the monitor dete
   localStorage.setItem('probe', '2');
   expect(monitor.counters().storage).toBe(0);
 });
+
+it('ACCO-A13-F21 the offline project is pinned, honours options and the zip is a valid, reproducible archive', async () => {
+  const d = await import('./accordion-docs-tools.js');
+  const base = d.buildExampleProject({ framework: 'react', version: '1.2.3' });
+  expect(JSON.parse(base['package.json']!)).toMatchObject({ dependencies: { '@warlockcode/warui': '1.2.3', '@warlockcode/warui-react': '1.2.3' } });
+  expect(Object.keys(base)).not.toContain('theme.css');
+  expect(Object.keys(base)).not.toContain('accordion.test.ts');
+  const full = d.buildExampleProject({ framework: 'html', version: '1.2.3', theme: { '--war-accordion-item-radius': '8px' }, includeTest: true, config: { multiple: true } });
+  expect(full['theme.css']).toContain('--war-accordion-item-radius: 8px');
+  expect(full['accordion.test.ts']).toContain("getExpanded()");
+  expect(full['index.html']).toContain('expand-mode="multiple"');
+  expect(d.crc32(new TextEncoder().encode('123456789'))).toBe(0xcbf43926);
+  const zip = d.createZip(full);
+  expect(Array.from(zip.slice(0, 4))).toEqual([0x50, 0x4b, 3, 4]);
+  const view = new DataView(zip.buffer);
+  const endAt = zip.length - 22;
+  expect(view.getUint32(endAt, true)).toBe(0x06054b50);
+  expect(view.getUint16(endAt + 10, true)).toBe(Object.keys(full).length);
+  const centralAt = view.getUint32(endAt + 16, true);
+  expect(view.getUint32(centralAt, true)).toBe(0x02014b50);
+  expect(d.createZip(full)).toEqual(zip);
+});
