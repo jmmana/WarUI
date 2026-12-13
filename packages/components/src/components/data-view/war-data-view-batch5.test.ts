@@ -2105,4 +2105,80 @@ describe('WarDataView DATA-A07 controlled selection and disabled items', () => {
     expect(element.clearSelection()).toBe(true);
     expect(element.clearSelection()).toBe(false);
   });
+
+  it('DATA-A07-F16 bulk bar shows count, enablement reasons, overflow and confirmation', async () => {
+    const onBulkAction = vi.fn();
+    const element = await make({
+      bulkActions: [
+        { id: 'a', label: 'Assign' },
+        { id: 'c', label: 'Close', isEnabled: () => 'Already closed' },
+        { id: 'd', label: 'Delete', destructive: true },
+      ],
+      overflowAfter: 2,
+      onBulkAction,
+    });
+    const bar = (): HTMLElement | null =>
+      element.shadowRoot!.querySelector('[part="bulk-bar"]');
+    expect(bar()).toBeNull();
+    element.selectionMode = 'checkbox';
+    element.applySelection(1, {}, 'api');
+    element.applySelection(2, {}, 'api');
+    await element.updateComplete;
+    expect(bar()!.getAttribute('role')).toBe('toolbar');
+    expect(bar()!.getAttribute('aria-label')).toBe(
+      'Bulk actions for 2 selected items',
+    );
+    expect(bar()!.textContent).toContain('2 selected');
+    expect(
+      bar()!.querySelector('[data-action="c"]')!.getAttribute('title'),
+    ).toBe('Already closed');
+    expect(bar()!.querySelector('details [data-action="d"]')).not.toBeNull();
+    const { dataViewFeatures } = await import('./features.js');
+    expect(await dataViewFeatures.runBulkAction!(element as never, 'd')).toBe(
+      false,
+    );
+    expect(onBulkAction).not.toHaveBeenCalled();
+    expect(await dataViewFeatures.confirmBulkAction!(element as never)).toBe(
+      true,
+    );
+    expect(onBulkAction).toHaveBeenCalledTimes(1);
+    const idle = await make({ bulkActions: [{ id: 'a', label: 'Assign' }] });
+    idle.selectionMode = 'checkbox';
+    idle.applySelection(1, {}, 'api');
+    await idle.updateComplete;
+    idle.clearSelection();
+    await idle.updateComplete;
+    expect(idle.shadowRoot!.querySelector('[part="bulk-bar"]')).toBeNull();
+  });
+
+  it('DATA-A07-F17 async bulk keeps failed keys, blocks concurrency, reports and undoes', async () => {
+    const onUndo = vi.fn();
+    let release: (result: unknown) => void = () => {};
+    const element = await make({
+      defaultSelectedKeys: [1, 2, 3],
+      bulkActions: [{ id: 'x', label: 'Archive', doneLabel: 'archived' }],
+      undoable: true,
+      onUndo,
+      onBulkAction: () => new Promise((resolve) => (release = resolve)),
+    });
+    element.selectionMode = 'checkbox';
+    const { dataViewFeatures } = await import('./features.js');
+    const first = dataViewFeatures.runBulkAction!(element as never, 'x');
+    expect(await dataViewFeatures.runBulkAction!(element as never, 'x')).toBe(
+      false,
+    );
+    release({ failed: [3] });
+    expect(await first).toBe(true);
+    expect(element.selectedKeys).toEqual([3]);
+    await element.updateComplete;
+    expect(
+      element.shadowRoot!.querySelector('[part="bulk-summary"]')!.textContent,
+    ).toBe('2 archived, 1 failed');
+    expect(dataViewFeatures.undoBulkAction!(element as never)).toBe(true);
+    expect(onUndo).toHaveBeenCalledWith(
+      [1, 2],
+      expect.objectContaining({ id: 'x' }),
+    );
+    expect(element.selectedKeys.sort()).toEqual([1, 2, 3]);
+  });
 });

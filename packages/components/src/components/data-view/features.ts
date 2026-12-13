@@ -138,6 +138,13 @@ import type {
   onRowEnter,
   renderItemLink,
 } from './selectionactivate.js';
+import type {
+  bulkEnablement,
+  confirmBulkAction,
+  renderBulkBar,
+  runBulkAction,
+  undoBulkAction,
+} from './selectionbulk.js';
 import type { applyTransaction } from './perfharness.js';
 import type {
   focusIndex,
@@ -295,6 +302,11 @@ export interface WarDataViewFeatureSet {
   syncCursor?: typeof syncCursor;
   applySelection?: typeof applySelection;
   syncSelection?: typeof syncSelection;
+  renderBulkBar?: typeof renderBulkBar;
+  runBulkAction?: typeof runBulkAction;
+  confirmBulkAction?: typeof confirmBulkAction;
+  undoBulkAction?: typeof undoBulkAction;
+  bulkEnablement?: typeof bulkEnablement;
   activateItem?: typeof activateItem;
   onRowClick?: typeof onRowClick;
   onRowDoubleClick?: typeof onRowDoubleClick;

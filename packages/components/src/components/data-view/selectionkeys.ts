@@ -95,6 +95,15 @@ export function selectionKeydown(
     selectAll(host as never);
     return true;
   }
+  if (event.altKey && event.key.toLowerCase() === 'b') {
+    const bar = host.shadowRoot?.querySelector<HTMLElement>(
+      '[part="bulk-bar"] button:not([disabled])',
+    );
+    if (!bar) return false;
+    event.preventDefault();
+    bar.focus();
+    return true;
+  }
   if (event.key === 'Escape') {
     if (event.defaultPrevented || shortcuts.clear === false) return false;
     if (!host.selectedKeys.length) return false;

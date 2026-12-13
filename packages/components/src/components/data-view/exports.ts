@@ -291,6 +291,7 @@ import './selection.js';
 import './selectionkeep.js';
 import './selectionkeys.js';
 import './selectionactivate.js';
+import './selectionbulk.js';
 export type {
   WarDataViewSelectAllState,
   WarDataViewSelectionChange,

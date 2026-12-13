@@ -66,9 +66,10 @@ export function renderSelectionBar(
 ): TemplateResult | typeof nothing {
   const options = host.selectionOptions;
   if (!options || host.selectionMode === 'none') return nothing;
+  const bulk = dataViewFeatures.renderBulkBar?.(host as never) ?? nothing;
   const showChip =
     options.showHiddenSelectionNotice !== false && host.selectedKeys.length > 0;
-  return html`${
+  return html`${bulk}${
     showChip
       ? html`<div role="status" part="selection-summary">
           ${selectionSummary(host)}
