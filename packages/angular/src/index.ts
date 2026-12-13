@@ -98,3 +98,4 @@ export {
   provideWarToast,
   type WarToastConfig,
 } from './war-toast-service.js';
+export { WarAppBarService, provideWarAppBar, type AppBarPageMeta, type AppBarRoute } from './war-app-bar-service.js';
