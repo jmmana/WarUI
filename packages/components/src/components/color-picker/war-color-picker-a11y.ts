@@ -1,6 +1,8 @@
 import { WarColorPicker } from './war-color-picker.js';
 import { features, type SwatchesHost } from './features.js';
 import { normalize, type WarColorPickerColor } from './color.js';
+import { rgbUnit, srgbToOklab, toPolar } from './spaces.js';
+import { NAMED } from './named-colors.js';
 
 type Rec = Record<string, unknown>;
 type Full = Required<WarColorPickerColor>;
@@ -163,8 +165,323 @@ export function alphaText(host: SwatchesHost, a: number): string {
       : message(host, 'opacity', { n: p });
 }
 
+/* ---- naming (COLO-A08-F06): OKLCH lightness, chroma and hue family ---- */
+// Hue family upper bounds in OKLCH degrees; thresholds are inclusive on the lower side.
+const FAMILIES: [number, string][] = [
+  [12, 'pink'],
+  [45, 'red'],
+  [75, 'orange'],
+  [105, 'yellow'],
+  [165, 'green'],
+  [200, 'teal'],
+  [235, 'cyan'],
+  [285, 'blue'],
+  [325, 'purple'],
+  [350, 'magenta'],
+  [360, 'pink'],
+];
+const WORDS: Record<string, string> = {
+  black: 'black',
+  white: 'white',
+  gray: 'gray',
+  'dark gray': 'dark gray',
+  'light gray': 'light gray',
+  'very dark': 'very dark',
+  dark: 'dark',
+  light: 'light',
+  'very light': 'very light',
+  muted: 'muted',
+  vivid: 'vivid',
+  brown: 'brown',
+};
+for (const [, f] of FAMILIES) WORDS[f] = f;
+for (const key of Object.keys(WORDS)) A11Y_MESSAGES[`n.${key}`] = WORDS[key]!;
+const word = (host: SwatchesHost, key: string) => message(host, `n.${key}`);
+/** Deterministic descriptive name of a colour, alpha ignored. */
+export function descriptiveName(host: SwatchesHost, c: Full): string {
+  const [l, a, b] = srgbToOklab(
+    rgbUnit(c).map((n) => Math.min(1, Math.max(0, n))),
+  );
+  const [chroma, hue] = toPolar(a, b);
+  if (c.v === 0 || l < 0.15) return word(host, 'black');
+  if (chroma < 0.03) {
+    if (l > 0.96) return word(host, 'white');
+    return word(host, l < 0.4 ? 'dark gray' : l < 0.75 ? 'gray' : 'light gray');
+  }
+  const h = Number.isNaN(hue) ? 0 : hue;
+  let family = FAMILIES.find(([max]) => h < max)![1];
+  const dark = l < 0.55;
+  if (family === 'orange' && dark) family = 'brown';
+  const tone =
+    l < 0.3
+      ? 'very dark'
+      : l < 0.45
+        ? 'dark'
+        : l > 0.88
+          ? 'very light'
+          : l > 0.75
+            ? 'light'
+            : '';
+  const sat = chroma < 0.07 ? 'muted' : chroma > 0.2 ? 'vivid' : '';
+  return [tone, sat, family]
+    .filter(Boolean)
+    .map((k) => word(host, k))
+    .join(' ');
+}
+const nearestNamed = (c: Full): string => {
+  const target = srgbToOklab(rgbUnit(c));
+  let best = '';
+  let bestD = Infinity;
+  for (const [name, hex] of NAMED) {
+    const rgb = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+    const o = srgbToOklab(rgb);
+    const d =
+      (o[0] - target[0]) ** 2 +
+      (o[1] - target[1]) ** 2 +
+      (o[2] - target[2]) ** 2;
+    if (d < bestD) {
+      bestD = d;
+      best = name;
+    }
+  }
+  return best;
+};
+/** Name of the current colour per colorNameMode, custom colorNamer first (never throws). */
+export function colorName(host: SwatchesHost, color?: Full): string {
+  const c = color ?? priv(host).color;
+  const mode = (rec(host).colorNameMode as string | undefined) ?? 'off';
+  const namer = rec(host).colorNamer;
+  if (typeof namer === 'function') {
+    try {
+      const out = (namer as (c: Full, ctx: Record<string, unknown>) => unknown)(
+        c,
+        { locale: rec(host).locale, axis: 'color' },
+      );
+      if (typeof out === 'string' && out.trim()) return out;
+    } catch {
+      /* built-in name below */
+    }
+  }
+  if (mode === 'off' && !namer) return '';
+  const base =
+    mode === 'nearest-named' ? nearestNamed(c) : descriptiveName(host, c);
+  return c.a < 0.5 ? message(host, 'mostlyTransparent', { name: base }) : base;
+}
+const valueTextFor = (host: SwatchesHost, axis: Axis | 'sv'): string => {
+  const c = priv(host).color;
+  const name = colorName(host);
+  let value: string;
+  if (axis === 'h') value = message(host, 'hueText', { n: R(c.h) });
+  else if (axis === 'a') value = alphaText(host, c.a);
+  else if (axis === 'v') value = message(host, 'percent', { n: R(c.v) });
+  else
+    value =
+      c.v === 0
+        ? `${message(host, 'blackNote')}`
+        : message(host, 'areaText', { s: R(c.s), v: R(c.v) });
+  const fmt = rec(host).valueTextFormat;
+  if (typeof fmt === 'function')
+    try {
+      const out = (fmt as (ctx: Record<string, unknown>) => string)({
+        axis,
+        value,
+        name,
+        color: c,
+      });
+      if (out) return out;
+    } catch {
+      /* default format below */
+    }
+  if (typeof fmt === 'string')
+    return fmt.replace(/\{(\w+)\}/g, (_, k: string) =>
+      k === 'value' ? value : k === 'name' ? name : k === 'axis' ? axis : '',
+    );
+  if (!name || axis === 'a') return value;
+  return rec(host).valueTextOrder === 'name-first'
+    ? `${name}, ${value}`
+    : `${value}, ${name}`;
+};
+
+/* ---- area as a two-axis control (COLO-A08-F03) ---- */
+function areaSliders(host: SwatchesHost, c: Full): void {
+  const area = host.shadowRoot?.querySelector<HTMLElement>(
+    '[data-panel="area"] .area[role="slider"]',
+  );
+  if (!area) return;
+  const split = rec(host).areaMode === 'split';
+  const label = String(rec(host).areaLabel ?? message(host, 'area'));
+  setAttr(area, 'aria-valuemin', '0');
+  setAttr(area, 'aria-valuemax', '100');
+  setAttr(area, 'aria-valuenow', String(R(c.s)));
+  area.removeAttribute('aria-orientation');
+  const section = area.parentElement!;
+  let second = section.querySelector<HTMLElement>('.split-v');
+  if (!split) {
+    second?.remove();
+    setLabel(area, label);
+    setAttr(area, 'aria-valuetext', valueTextFor(host, 'sv'));
+    area.removeAttribute('data-axis');
+    return;
+  }
+  if (!second) {
+    second = host.ownerDocument.createElement('div');
+    second.className = 'split-v';
+    second.setAttribute('role', 'slider');
+    second.dataset.axis = 'v';
+    second.setAttribute('aria-valuemin', '0');
+    second.setAttribute('aria-valuemax', '100');
+    second.setAttribute('aria-orientation', 'vertical');
+    second.tabIndex = 0;
+    section.append(second);
+    ensureStyle(host);
+  }
+  area.dataset.axis = 's';
+  setAttr(area, 'aria-label', message(host, 'saturation'));
+  setAttr(area, 'aria-valuetext', message(host, 'percent', { n: R(c.s) }));
+  setAttr(second, 'aria-label', message(host, 'brightness'));
+  setAttr(second, 'aria-valuenow', String(R(c.v)));
+  setAttr(second, 'aria-valuetext', message(host, 'percent', { n: R(c.v) }));
+}
+function ensureStyle(host: SwatchesHost): void {
+  const root = host.shadowRoot!;
+  if (root.querySelector('style[data-a11y]')) return;
+  const style = host.ownerDocument.createElement('style');
+  style.dataset.a11y = '';
+  style.textContent =
+    '.split-v{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%)}' +
+    '.split-v:focus-visible{clip-path:none;inline-size:24px;block-size:24px;outline:2px solid var(--war-color-on-surface)}' +
+    '.sr-live{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}';
+  root.append(style);
+}
+
+/* ---- keyboard model (COLO-A08-F04, F05) ---- */
+const KEYS = [
+  'ArrowRight',
+  'ArrowLeft',
+  'ArrowUp',
+  'ArrowDown',
+  'Home',
+  'End',
+  'PageUp',
+  'PageDown',
+];
+const round6 = (n: number) => Math.round(n * 1e6) / 1e6;
+const RANGE: Record<Axis, number> = { h: 360, s: 100, v: 100, a: 1 };
+const perAxis = (host: SwatchesHost, prop: string, axis: Axis) =>
+  (rec(host)[prop] as Partial<Record<Axis, number>> | undefined)?.[axis];
+const pos = (n: unknown): number | undefined =>
+  typeof n === 'number' && Number.isFinite(n) && n > 0 ? n : undefined;
+const AXIS_OF: Record<string, Axis> = {
+  hue: 'h',
+  alpha: 'a',
+  value: 'v',
+};
+/** Channel moved by a key on one slider, or undefined when the key is not handled. */
+function axisFor(
+  host: SwatchesHost,
+  target: HTMLElement,
+  key: string,
+): Axis | undefined {
+  const panel = target.closest<HTMLElement>('[data-panel]')?.dataset.panel;
+  if (!panel || target.dataset.surface) return undefined;
+  if (panel !== 'area') return AXIS_OF[panel];
+  if (target.dataset.axis) return target.dataset.axis as Axis;
+  if (key === 'ArrowUp' || key === 'ArrowDown' || key.startsWith('Page'))
+    return 'v';
+  if (key === 'Home' || key === 'End')
+    return rec(host).homeEndAxisInArea === 'brightness' ? 'v' : 's';
+  return 's';
+}
+function onKey(host: SwatchesHost, event: KeyboardEvent): void {
+  const target = event.target as HTMLElement;
+  if (!KEYS.includes(event.key) || !target.matches?.('[role="slider"]')) return;
+  const h = priv(host);
+  if (h.disabled || h.readonly) return;
+  const corner =
+    (event.ctrlKey || event.metaKey) &&
+    rec(host).areaCornerKeys === true &&
+    (event.key === 'Home' || event.key === 'End') &&
+    target.closest('[data-panel="area"]') &&
+    !target.dataset.surface;
+  if ((event.ctrlKey || event.metaKey) && !corner) return;
+  const axis = corner ? 's' : axisFor(host, target, event.key);
+  if (!axis) return;
+  event.preventDefault();
+  event.stopPropagation();
+  const before = { ...h.color };
+  const next = { ...h.color };
+  const page = event.key.startsWith('Page');
+  const base =
+    perAxis(host, 'keyboardStepPerAxis', axis) ??
+    pos(axis === 'a' ? rec(host).alphaStep : rec(host).keyboardStep) ??
+    (axis === 'a' ? 0.01 : 1);
+  const max = RANGE[axis];
+  let amount = base;
+  if (page) {
+    const pct =
+      perAxis(host, 'pageStepPerAxis', axis) ?? pos(rec(host).pageStep);
+    amount =
+      pct !== undefined
+        ? pct / (axis === 'a' ? 100 : 1)
+        : axis === 'a'
+          ? base * 10
+          : (pos(rec(host).largeStep) ?? 10);
+  } else if (event.shiftKey) {
+    const mult = pos(rec(host).shiftStepMultiplier);
+    amount = mult
+      ? base * mult
+      : axis === 'a'
+        ? base * 10
+        : (pos(rec(host).largeStep) ?? 10);
+  } else if (event.altKey && pos(rec(host).fineStep)) {
+    amount = (rec(host).fineStep as number) / (axis === 'a' ? 100 : 1);
+  }
+  const dir =
+    event.key === 'ArrowRight' ||
+    event.key === 'ArrowUp' ||
+    event.key === 'PageUp'
+      ? 1
+      : -1;
+  const wrap = axis === 'h' && rec(host).wrapHue === true;
+  const fit = (n: number) =>
+    wrap ? ((n % max) + max) % max : Math.min(max, Math.max(0, n));
+  if (corner) {
+    next.s = event.key === 'Home' ? 0 : 100;
+    next.v = event.key === 'Home' ? 100 : 0;
+  } else if (event.key === 'Home') next[axis] = 0;
+  else if (event.key === 'End') next[axis] = max;
+  else next[axis] = fit(round6(h.color[axis] + dir * amount));
+  if (axis === 'h' && event.key === 'End') next.h = 360;
+  const changed = (['h', 's', 'v', 'a'] as Axis[]).some(
+    (k) => round6(normalize(next)[k]) !== round6(before[k]),
+  );
+  if (!changed) return;
+  h.input(next);
+  h.commit(before);
+  const detail = {
+    key: event.key,
+    axis,
+    step: amount,
+    before,
+    after: { ...h.color },
+  };
+  host.event('keyStep', detail);
+  (rec(host).onKeyStep as ((d: unknown) => void) | undefined)?.(detail);
+}
+const wired = new WeakSet<object>();
+function wire(host: SwatchesHost): void {
+  if (wired.has(host) || !host.shadowRoot) return;
+  wired.add(host);
+  host.shadowRoot.addEventListener(
+    'keydown',
+    (event) => onKey(host, event as KeyboardEvent),
+    true,
+  );
+}
+
 function after(host: SwatchesHost): void {
   const h = priv(host);
+  wire(host);
   const hue = slider(host, 'hue');
   if (hue) {
     setLabel(
@@ -185,6 +502,12 @@ function after(host: SwatchesHost): void {
     setAttr(alpha, 'aria-valuenow', String(alphaPercent(h.color.a)));
     setAttr(alpha, 'aria-valuetext', alphaText(host, h.color.a));
   }
+  if (hue) {
+    const text = valueTextFor(host, 'h');
+    if (rec(host).colorNameMode || rec(host).valueTextFormat)
+      setAttr(hue, 'aria-valuetext', text);
+  }
+  areaSliders(host, h.color);
 }
 
 const AXIS_PROPS = [
@@ -192,6 +515,19 @@ const AXIS_PROPS = [
   'ariaLabelledBy',
   'alphaLabel',
   'formatAlphaText',
+  'areaMode',
+  'areaLabel',
+  'colorNameMode',
+  'valueTextFormat',
+  'valueTextOrder',
+  'colorNamer',
+  'keyboardStepPerAxis',
+  'fineStep',
+  'wrapHue',
+  'onKeyStep',
+  'pageStepPerAxis',
+  'homeEndAxisInArea',
+  'areaCornerKeys',
 ] as const;
 for (const name of AXIS_PROPS)
   WarColorPicker.createProperty(name, { attribute: false });
@@ -202,6 +538,11 @@ Object.defineProperty(WarColorPicker.prototype, 'getAxisElement', {
         `[data-panel="${axis}"] [role="slider"]`,
       ) ?? null
     );
+  },
+});
+Object.defineProperty(WarColorPicker.prototype, 'getColorName', {
+  value(this: SwatchesHost) {
+    return colorName(this);
   },
 });
 features.after.push(after);

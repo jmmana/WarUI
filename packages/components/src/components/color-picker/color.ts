@@ -15,7 +15,7 @@ export function normalize(
   c: WarColorPickerColor,
 ): Required<WarColorPickerColor> {
   return {
-    h: ((c.h % 360) + 360) % 360,
+    h: c.h >= 0 && c.h < 360 ? c.h : ((c.h % 360) + 360) % 360,
     s: clamp(c.s),
     v: clamp(c.v),
     a: clamp(c.a ?? 1, 1),

@@ -480,6 +480,32 @@ export class WarColorPicker extends WarElement {
   declare formatAlphaText:
     ((percent: number, alpha: number) => string) | undefined;
   declare getAxisElement: (axis: string) => HTMLElement | null;
+  declare areaMode: 'combined' | 'split' | undefined;
+  declare areaLabel: string | undefined;
+  declare colorNameMode: 'off' | 'descriptive' | 'nearest-named' | undefined;
+  declare valueTextFormat:
+    | string
+    | ((context: {
+        axis: string;
+        value: string;
+        name: string;
+        color: WarColorPickerColor;
+      }) => string)
+    | undefined;
+  declare valueTextOrder: 'name-first' | 'value-first' | undefined;
+  declare colorNamer:
+    | ((color: WarColorPickerColor, context: Record<string, unknown>) => string)
+    | undefined;
+  declare getColorName: () => string;
+  declare keyboardStepPerAxis:
+    Partial<Record<'h' | 's' | 'v' | 'a', number>> | undefined;
+  declare fineStep: number | undefined;
+  declare wrapHue: boolean | undefined;
+  declare onKeyStep: ((detail: Record<string, unknown>) => void) | undefined;
+  declare pageStepPerAxis:
+    Partial<Record<'h' | 's' | 'v' | 'a', number>> | undefined;
+  declare homeEndAxisInArea: 'saturation' | 'brightness' | undefined;
+  declare areaCornerKeys: boolean | undefined;
   declare apcaTargets: Record<string, number> | undefined;
   declare apcaPolarityDisplay: 'signed' | 'absolute' | undefined;
   declare harmonies:
