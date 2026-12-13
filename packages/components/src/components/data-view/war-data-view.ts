@@ -201,6 +201,9 @@ export class WarDataView extends WarElement {
     breakpointBasis: { type: String, attribute: 'breakpoint-basis' },
     onBreakpointChange: { attribute: false },
     activeBreakpoint: { state: true },
+    tableReflow: { type: String, attribute: 'table-reflow' },
+    reflowBelow: { type: Number, attribute: 'reflow-below' },
+    tableWidth: { state: true },
     gap: { type: String },
     rowGap: { type: String, attribute: 'row-gap' },
     columnGap: { type: String, attribute: 'column-gap' },
@@ -312,6 +315,9 @@ export class WarDataView extends WarElement {
   declare activeBreakpoint?: string;
   private layoutOverridden = false;
   private applyingBreakpoint = false;
+  declare tableReflow: 'none' | 'stack' | 'scroll';
+  declare reflowBelow: number;
+  declare tableWidth: number;
   declare gap: string;
   declare rowGap?: string;
   declare columnGap?: string;
@@ -438,6 +444,9 @@ export class WarDataView extends WarElement {
     this.minItemWidth = 200;
     this.maxColumns = 12;
     this.breakpointBasis = 'container';
+    this.tableReflow = 'none';
+    this.reflowBelow = 640;
+    this.tableWidth = 0;
     this.gap = 'md';
     this.masonryOrder = 'balanced';
     this.stripAtStart = true;
@@ -553,6 +562,24 @@ export class WarDataView extends WarElement {
       }
       .media[data-state='error'] img {
         visibility: hidden;
+      }
+      .stack > div {
+        display: flex;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+      }
+      .stack dt {
+        font-weight: 600;
+        overflow-wrap: anywhere;
+      }
+      .stack dd {
+        margin: 0;
+      }
+      :host([table-reflow='scroll'][layout='table']) .items {
+        overflow-x: auto;
+      }
+      :host([table-reflow='scroll'][layout='table']) [role='row'] {
+        min-width: max-content;
       }
       [data-align='center'] {
         text-align: center;
@@ -912,11 +939,14 @@ export class WarDataView extends WarElement {
     }
     if (changes.has('pollingInterval') || changes.has('pauseWhenHidden'))
       this.schedulePoll();
-    if (changes.has('rowColumns'))
+    if (changes.has('rowColumns') || changes.has('tableWidth'))
       this.style.setProperty(
         '--war-data-view-row-template',
-        this.rowColumns.map((column) => column.width ?? '1fr').join(' ') ||
-          '1fr',
+        this.isStacked()
+          ? '1fr'
+          : this.shownColumns()
+              .map((column) => column.width ?? '1fr')
+              .join(' ') || '1fr',
       );
     if (changes.has('density') || changes.has('densityTokens')) {
       const presets: Record<string, Record<string, string>> = {
@@ -980,6 +1010,10 @@ export class WarDataView extends WarElement {
         this.mediaPlaceholder ?? 'transparent',
       );
     }
+    if (changes.has('tableReflow')) {
+      this.syncResponsiveObserver();
+      this.measureTable();
+    }
     if (changes.has('breakpoints') || changes.has('breakpointBasis')) {
       this.syncResponsiveObserver();
       this.updateBreakpoints();
@@ -1030,6 +1064,8 @@ export class WarDataView extends WarElement {
     if (
       changes.has('cardTemplate') ||
       changes.has('rowColumns') ||
+      changes.has('tableWidth') ||
+      changes.has('tableReflow') ||
       changes.has('mediaField') ||
       changes.has('forceMediaRatio') ||
       changes.has('compactSlots') ||
@@ -1891,8 +1927,18 @@ export class WarDataView extends WarElement {
         : this.layout === 'dense'
           ? this.denseSlots
           : [];
+    if (this.isStacked() && this.rowColumns.length)
+      return html`<dl role="presentation" class="stack">
+        ${this.shownColumns().map(
+          (column) =>
+            html`<div role="presentation">
+              <dt>${column.header ?? column.field}</dt>
+              <dd>${display(item[column.field])}</dd>
+            </div>`,
+        )}
+      </dl>`;
     if (this.layout === 'table' && this.rowColumns.length)
-      return html`${this.rowColumns.map(
+      return html`${this.shownColumns().map(
         (column, position) =>
           html`<div
             role="gridcell"
@@ -2052,11 +2098,18 @@ export class WarDataView extends WarElement {
     this.onBreakpointChange?.(detail);
     this.emit('breakpoint-change', detail);
   }
+  measureTable(): void {
+    if (this.tableReflow === 'none') return;
+    const width = Math.round(this.getBoundingClientRect().width);
+    if (width > 0 && width !== this.tableWidth) this.tableWidth = width;
+  }
   private syncResponsiveObserver(): void {
     this.responsiveObserver?.disconnect();
     this.responsiveObserver = undefined;
     if (
-      (this.responsiveMode === 'none' && !this.breakpoints) ||
+      (this.responsiveMode === 'none' &&
+        !this.breakpoints &&
+        this.tableReflow === 'none') ||
       typeof ResizeObserver === 'undefined'
     )
       return;
@@ -2064,9 +2117,31 @@ export class WarDataView extends WarElement {
       requestAnimationFrame(() => {
         this.updateResponsiveColumns();
         this.updateBreakpoints();
+        this.measureTable();
       }),
     );
     this.responsiveObserver.observe(this);
+  }
+  /** True when the stack strategy applies at the measured width. */
+  isStacked(): boolean {
+    return (
+      this.layout === 'table' &&
+      this.tableReflow === 'stack' &&
+      this.tableWidth > 0 &&
+      this.tableWidth < this.reflowBelow
+    );
+  }
+  /** Columns shown at the current width: hideBelow drops low-priority columns, keeping at least the highest priority one. */
+  shownColumns(): WarDataViewRowColumn[] {
+    const all = this.rowColumns;
+    if (this.tableReflow === 'none' || !this.tableWidth) return all;
+    const kept = all.filter(
+      (column) => !column.hideBelow || this.tableWidth >= column.hideBelow,
+    );
+    if (kept.length || !all.length) return kept;
+    return [
+      [...all].sort((a, b) => (a.priority ?? 99) - (b.priority ?? 99))[0]!,
+    ];
   }
   private recordFlip(): void {
     if (!this.flipEnabled()) return;
@@ -2144,10 +2219,10 @@ export class WarDataView extends WarElement {
         role="grid"
         aria-label="Data view"
         aria-rowcount=${this.itemCount + (this.columns.length ? 1 : 0)}
-        aria-colcount=${this.layout === 'table' && this.rowColumns.length ? this.rowColumns.length : this.columns.length || 1}
+        aria-colcount=${this.layout === 'table' && this.rowColumns.length ? this.shownColumns().length : this.columns.length || 1}
         aria-busy=${String(busy)}
       >
-        ${this.layout === 'table' && this.rowColumns.length && this.showRowHeader ? html`<div role="row">${this.rowColumns.map((column) => html`<div role="columnheader" data-align=${column.align ?? 'start'}>${column.header ?? column.field}</div>`)}</div>` : nothing}
+        ${this.layout === 'table' && this.rowColumns.length && this.showRowHeader && !this.isStacked() ? html`<div role="row">${this.shownColumns().map((column) => html`<div role="columnheader" data-align=${column.align ?? 'start'}>${column.header ?? column.field}</div>`)}</div>` : nothing}
         ${this.columns.length ? html`<div role="row">${this.columns.map((column) => html`<div role="columnheader">${column.label ?? column.field}</div>`)}</div>` : nothing}
         ${this.state === 'loading' ? html`<div role="status">${this.safeTemplate(this.loadingTemplate)}</div>` : nothing}
         ${this.state === 'refreshing' ? html`<div aria-hidden="true">${this.safeTemplate(this.refreshIndicator)}</div>` : nothing}
@@ -2244,7 +2319,9 @@ export class WarDataView extends WarElement {
                         }}
                       >
                         ${
-                          this.layout === 'table' && this.rowColumns.length
+                          this.layout === 'table' &&
+                          this.rowColumns.length &&
+                          !this.isStacked()
                             ? this.rowContent(key, item, index)
                             : html`<div
                                 role="gridcell"

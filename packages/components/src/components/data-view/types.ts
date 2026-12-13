@@ -276,6 +276,8 @@ export interface WarDataViewRowColumn {
   header?: string;
   width?: string;
   align?: 'start' | 'center' | 'end';
+  priority?: number;
+  hideBelow?: number;
 }
 export interface WarDataViewBreakpointOverrides {
   layout?: WarDataViewLayout;

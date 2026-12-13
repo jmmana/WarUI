@@ -459,3 +459,35 @@ describe('WarDataView DATA-A02-F14 breakpoint maps', () => {
     expect(element.layout).toBe('list');
   });
 });
+
+describe('WarDataView DATA-A02-F15 table row reflow', () => {
+  it('DATA-A02-F15 stacks labelled values below the threshold and hides low-priority columns', async () => {
+    const element = view();
+    element.layout = 'table';
+    element.tableReflow = 'stack';
+    element.reflowBelow = 640;
+    element.rowColumns = [
+      { field: 'a', header: 'Alpha', priority: 1 },
+      { field: 'b', header: 'Beta', hideBelow: 500 },
+    ];
+    element.data = [{ id: 1, a: 'x', b: 'y' }];
+    await mount(element);
+    const root = element.shadowRoot!;
+    element.tableWidth = 800;
+    await element.updateComplete;
+    expect(root.querySelectorAll('[role="columnheader"]')).toHaveLength(2);
+    element.tableWidth = 600;
+    await element.updateComplete;
+    expect(root.querySelectorAll('[role="columnheader"]')).toHaveLength(0);
+    expect(root.querySelectorAll('dl dt')).toHaveLength(2);
+    expect(root.querySelector('dd')!.textContent).toBe('x');
+    element.tableWidth = 400;
+    await element.updateComplete;
+    expect(
+      [...root.querySelectorAll('dt')].map((dt) => dt.textContent),
+    ).toEqual(['Alpha']);
+    element.rowColumns = [{ field: 'b', header: 'Beta', hideBelow: 500 }];
+    await element.updateComplete;
+    expect(root.querySelectorAll('dt')).toHaveLength(1);
+  });
+});
