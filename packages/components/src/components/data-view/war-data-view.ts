@@ -10,6 +10,12 @@ import {
   type WarDataViewExpressionError,
   type WarDataViewOperator,
 } from './expression.js';
+import {
+  parseQueryState,
+  serializeQueryState,
+  type WarDataViewQueryState,
+  type WarDataViewUrlSync,
+} from './querystate.js';
 import { fuzzyMatch, type WarDataViewFuzzy } from './fuzzy.js';
 import {
   facetId,
@@ -315,6 +321,8 @@ export class WarDataView extends WarElement {
     onSearchScopeChange: { attribute: false },
     fuzzy: { attribute: false },
     facets: { attribute: false },
+    urlSync: { attribute: false },
+    onQueryStateChange: { attribute: false },
     showFilterChips: { type: Boolean, attribute: 'show-filter-chips' },
     chipGrouping: { attribute: 'chip-grouping' },
     chipFormatter: { attribute: false },
@@ -587,6 +595,10 @@ export class WarDataView extends WarElement {
   declare now: () => Date;
   declare onFilterChange?: (detail: WarDataViewFilterChange) => void;
   declare private facetTick: number;
+  /** Mirrors the query state into the URL query string. */
+  declare urlSync: WarDataViewUrlSync | undefined;
+  declare onQueryStateChange?: (state: WarDataViewQueryState) => void;
+  private restoringState = false;
   declare showFilterChips: boolean;
   declare chipGrouping: 'facet' | 'value';
   declare chipFormatter?: (filter: WarDataViewActiveFilter) => string;
@@ -1852,6 +1864,67 @@ export class WarDataView extends WarElement {
       }
     </div>`;
   }
+  /** Sort, search, scope, facets and expression as one serializable object. */
+  getQueryState(): WarDataViewQueryState {
+    return {
+      v: 1,
+      sort: this.getSort(),
+      search: this.searchText,
+      scope: this.searchScope,
+      facets: this.getFilters(),
+      expression: this.getFilterExpression(),
+    };
+  }
+  /** Restores a query state in one update; unknown facet ids are dropped. */
+  setQueryState(state: WarDataViewQueryState | null): void {
+    this.restoringState = true;
+    const next = state ?? {
+      v: 1 as const,
+      sort: [],
+      search: '',
+      scope: '',
+      facets: {},
+    };
+    this.sortDescriptors = next.sort.map((entry) => ({ ...entry }));
+    this.searchText = next.search;
+    this.searchDraft = next.search;
+    this.searchScope = next.scope;
+    this.facetState = Object.fromEntries(
+      Object.entries(next.facets).filter(([id]) =>
+        this.facets.some((f) => facetId(f) === id),
+      ),
+    );
+    this.filterExpression = next.expression;
+    this.restoringState = false;
+    this.announcement = `${this.getActiveFilters().length} filters applied`;
+    this.queryStateChanged();
+  }
+  private queryStateChanged(): void {
+    const state = this.getQueryState();
+    this.onQueryStateChange?.(state);
+    this.emit('query-state-change', state);
+    const sync = this.urlSync;
+    if (sync?.enabled === false || !sync || typeof history === 'undefined')
+      return;
+    const prefix = sync.paramPrefix ?? 'dv.';
+    const params = new URLSearchParams(location.search);
+    for (const key of [...params.keys()])
+      if (key.startsWith(prefix)) params.delete(key);
+    const hasState =
+      state.sort.length ||
+      state.search ||
+      state.scope ||
+      Object.keys(state.facets).length ||
+      state.expression;
+    const query = hasState
+      ? [params.toString(), serializeQueryState(state, prefix)]
+          .filter(Boolean)
+          .join('&')
+      : params.toString();
+    const url = `${location.pathname}${query ? `?${query}` : ''}${location.hash}`;
+    if (sync.mode === 'replace') history.replaceState(null, '', url);
+    else history.pushState(null, '', url);
+  }
   /** Active facet selections by id. */
   getFilters(): Record<string, WarDataViewFacetValue> {
     return structuredClone(this.facetState);
@@ -2102,6 +2175,13 @@ export class WarDataView extends WarElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
+    if (this.urlSync && this.urlSync.enabled !== false) {
+      const restored = parseQueryState(
+        location.search,
+        this.urlSync.paramPrefix,
+      );
+      if (restored) this.setQueryState(restored);
+    }
     document.addEventListener('visibilitychange', this.onVisibility);
     WarDataView.liveViews.add(this);
     this.addEventListener('scroll', this.onHostScroll);
@@ -2541,6 +2621,27 @@ export class WarDataView extends WarElement {
     this.requestUpdate();
   }
   protected override willUpdate(changes: PropertyValues<this>): void {
+    if (
+      this.hasUpdated &&
+      changes.has('urlSync') &&
+      this.urlSync?.enabled !== false
+    ) {
+      const restored = parseQueryState(
+        location.search,
+        this.urlSync?.paramPrefix,
+      );
+      if (restored) this.setQueryState(restored);
+    }
+    if (
+      this.hasUpdated &&
+      !this.restoringState &&
+      (changes.has('sortDescriptors') ||
+        changes.has('searchText') ||
+        changes.has('searchScope') ||
+        changes.has('facetState') ||
+        changes.has('filterExpression'))
+    )
+      queueMicrotask(() => this.queryStateChanged());
     if (
       (changes.has('searchFields') || changes.has('searchScope')) &&
       this.searchScope &&

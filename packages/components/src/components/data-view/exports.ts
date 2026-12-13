@@ -126,3 +126,8 @@ export type {
   WarDataViewOperator,
   WarDataViewExpressionError,
 } from './expression.js';
+export type {
+  WarDataViewQueryState,
+  WarDataViewUrlSync,
+} from './querystate.js';
+export { parseQueryState, serializeQueryState } from './querystate.js';

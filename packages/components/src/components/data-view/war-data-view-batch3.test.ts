@@ -2154,3 +2154,38 @@ describe('WarDataView DATA-A04-F14..F16 chips, clear all and expressions', () =>
     expect(rowKeys(el)).toEqual(['2']);
   });
 });
+
+describe('WarDataView DATA-A04-F17 query state and URL sync', () => {
+  it('DATA-A04-F17 round-trips state through the URL and ignores tampered input', async () => {
+    const el = view();
+    el.data = [
+      { id: 1, brand: 'A' },
+      { id: 2, brand: 'B' },
+    ];
+    el.facets = [{ field: 'brand', type: 'checkbox' }];
+    el.sortOptions = [{ field: 'brand' }];
+    el.urlSync = { mode: 'replace', paramPrefix: 'q.' };
+    await mount(el);
+    el.setFacetValue('brand', ['B']);
+    el.setSort({ field: 'brand', direction: 'desc' });
+    await el.updateComplete;
+    await Promise.resolve();
+    expect(location.search).toContain('q.state=');
+    const saved = el.getQueryState();
+    const second = view();
+    second.data = el.data;
+    second.facets = el.facets;
+    second.urlSync = { mode: 'replace', paramPrefix: 'q.' };
+    await mount(second);
+    expect(second.getQueryState()).toEqual(saved);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    history.replaceState(null, '', '?q.state=%7Bnot-json');
+    const third = view();
+    third.urlSync = { paramPrefix: 'q.' };
+    await mount(third);
+    expect(third.getQueryState().search).toBe('');
+    expect(warn).toHaveBeenCalled();
+    warn.mockRestore();
+    history.replaceState(null, '', location.pathname);
+  });
+});
