@@ -1,5 +1,5 @@
 export {
-  gridChooseRenderer,
+  gridChooseCanvasRenderer,
   GRID_CANVAS_DPR_MATRIX,
   gridCanvasBackingSize,
   gridRendererDecision,

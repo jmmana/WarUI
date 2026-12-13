@@ -7,7 +7,7 @@ export interface GridRendererChoice {
 }
 
 /** Chooses a renderer: experimental canvas is off by default, warns when enabled, falls back to DOM. */
-export function gridChooseRenderer(
+export function gridChooseCanvasRenderer(
   requested: GridRendererKind | undefined,
   support: { canvas: boolean; a11yMirror: boolean },
   onRendererFallback: (reason: string) => void = () => undefined,

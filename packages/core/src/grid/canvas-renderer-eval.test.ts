@@ -1,21 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import {
   gridCanvasBackingSize,
-  gridChooseRenderer,
+  gridChooseCanvasRenderer,
   gridRendererDecision,
 } from './canvas-renderer-eval.js';
 
 const ok = { canvas: true, a11yMirror: true };
 describe('canvas renderer eval', () => {
   it('is off by default', () => {
-    expect(gridChooseRenderer(undefined, ok).renderer).toBe('dom');
+    expect(gridChooseCanvasRenderer(undefined, ok).renderer).toBe('dom');
   });
   it('warns when enabled and falls back without support', () => {
     const reasons: string[] = [];
-    const on = gridChooseRenderer('hybrid-canvas-experimental', ok);
+    const on = gridChooseCanvasRenderer('hybrid-canvas-experimental', ok);
     expect(on.warnings[0]).toContain('experimental');
     expect(on.renderer).toBe('hybrid-canvas-experimental');
-    const off = gridChooseRenderer(
+    const off = gridChooseCanvasRenderer(
       'hybrid-canvas-experimental',
       { canvas: true, a11yMirror: false },
       (r) => reasons.push(r),

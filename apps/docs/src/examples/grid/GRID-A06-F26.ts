@@ -1,6 +1,6 @@
 import { mountGridDemo } from './_demo/index.js';
 import {
-  gridChooseRenderer,
+  gridChooseCanvasRenderer,
   GRID_CANVAS_DPR_MATRIX,
   gridCanvasBackingSize,
   gridRendererDecision,
@@ -15,7 +15,7 @@ interface Row {
 }
 
 const snippet =
-  "import { defineWarGrid, gridChooseRenderer, GRID_CANVAS_DPR_MATRIX, gridCanvasBackingSize, gridRendererDecision } from '@warlockcode/warui-core';\n\ndefineWarGrid();\n\n    const reasons: string[] = [];\n    const def = gridChooseRenderer(undefined, { canvas: true, a11yMirror: true });\n    const exp = gridChooseRenderer('hybrid-canvas-experimental', { canvas: true, a11yMirror: false }, (r) => reasons.push(r));\n    const dec = gridRendererDecision(false, 12);\n    const pairs: [string, string][] = [\n      ['Default renderer', def.renderer],\n      ['Experimental requested', exp.renderer + ' (fallback: ' + reasons.join('') + ')'],\n      ['Warning', exp.warnings[0] ?? ''],\n      ['DPR 2 backing store', gridCanvasBackingSize(200, 30, 2).width + 'x' + gridCanvasBackingSize(200, 30, 2).height],\n      ['Decision', dec.decision + ': ' + dec.reasons.join('; ')],\n    ];\n\nconst grid = document.createElement('war-grid');\ngrid.label = \"Canvas renderer evaluation\";\ngrid.columns = [\n  { id: 'input', field: 'input', header: 'Case', width: 260 },\n  { id: 'result', field: 'result', header: 'Outcome', width: 340 },\n];\ngrid.rowData = pairs.map(([input, result], i) => ({ id: String(i + 1), input, result }));\ngrid.height = 320;\ntarget.append(grid);\n";
+  "import { defineWarGrid, gridChooseCanvasRenderer, GRID_CANVAS_DPR_MATRIX, gridCanvasBackingSize, gridRendererDecision } from '@warlockcode/warui-core';\n\ndefineWarGrid();\n\n    const reasons: string[] = [];\n    const def = gridChooseCanvasRenderer(undefined, { canvas: true, a11yMirror: true });\n    const exp = gridChooseCanvasRenderer('hybrid-canvas-experimental', { canvas: true, a11yMirror: false }, (r) => reasons.push(r));\n    const dec = gridRendererDecision(false, 12);\n    const pairs: [string, string][] = [\n      ['Default renderer', def.renderer],\n      ['Experimental requested', exp.renderer + ' (fallback: ' + reasons.join('') + ')'],\n      ['Warning', exp.warnings[0] ?? ''],\n      ['DPR 2 backing store', gridCanvasBackingSize(200, 30, 2).width + 'x' + gridCanvasBackingSize(200, 30, 2).height],\n      ['Decision', dec.decision + ': ' + dec.reasons.join('; ')],\n    ];\n\nconst grid = document.createElement('war-grid');\ngrid.label = \"Canvas renderer evaluation\";\ngrid.columns = [\n  { id: 'input', field: 'input', header: 'Case', width: 260 },\n  { id: 'result', field: 'result', header: 'Outcome', width: 340 },\n];\ngrid.rowData = pairs.map(([input, result], i) => ({ id: String(i + 1), input, result }));\ngrid.height = 320;\ntarget.append(grid);\n";
 
 export default {
   featureId: 'GRID-A06-F26',
@@ -29,7 +29,7 @@ export default {
   api: [
     {
       kind: 'Function',
-      name: 'gridChooseRenderer',
+      name: 'gridChooseCanvasRenderer',
       description:
         'Chooses a renderer: experimental canvas is off by default, warns when enabled, falls back to DOM.',
     },
@@ -53,11 +53,11 @@ export default {
   sources: gridSources(snippet),
   render(target) {
     const reasons: string[] = [];
-    const def = gridChooseRenderer(undefined, {
+    const def = gridChooseCanvasRenderer(undefined, {
       canvas: true,
       a11yMirror: true,
     });
-    const exp = gridChooseRenderer(
+    const exp = gridChooseCanvasRenderer(
       'hybrid-canvas-experimental',
       { canvas: true, a11yMirror: false },
       (r) => reasons.push(r),
