@@ -105,4 +105,14 @@ export const pivotSpecsA12: Record<string, PivotSpec> = {
       state: (el: any) => String((window as any).__t ?? ''),
     },
   ],
+  'PIVO-A12-F11': [
+    'Runtime Locale Switching Without State Loss',
+    'switchLocale(code) fires war-before-locale-change (cancelable) and war-locale-change; layout, filters, sorts and expansion are kept.',
+    {
+      props: { rows: ['region'], columns: ['category'], values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }], rows: ['region', 'category'], locale: 'en' },
+      actions: { 'Switch to de': (el: any) => { void el.switchLocale('de'); }, 'Switch to en': (el: any) => { void el.switchLocale('en'); } },
+      events: ['war-before-locale-change', 'war-locale-change'],
+      state: (el: any) => el.locale + ' ' + JSON.stringify(el.getLayout().rows),
+    },
+  ],
 };
