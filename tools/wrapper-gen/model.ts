@@ -157,6 +157,11 @@ export function publicTypeImport(element: ElementModel): string {
     for (const name of source.match(/\b(?:MultiSelect|Ms)[A-Z][A-Za-z0-9_]*\b/g) ?? [])
       if (!componentTypes.includes(name)) componentTypes.push(name);
   }
+  // WarDateTimePicker day-annotation types are named WarDay* / WarHeatmap* and ship from the components package.
+  if (prefix === 'WarDateTimePicker') {
+    for (const name of source.match(/\bWar(?:Day|Heatmap)[A-Z][A-Za-z0-9_]*\b/g) ?? [])
+      if (!componentTypes.includes(name)) componentTypes.push(name);
+  }
   // WarAutocomplete and WarComboBox public types are named AutoComplete* and ship from the components package.
   if (prefix === 'WarAutocomplete' || prefix === 'WarComboBox') {
     for (const name of source.match(/\bAutoComplete[A-Z][A-Za-z0-9_]*\b/g) ?? [])
