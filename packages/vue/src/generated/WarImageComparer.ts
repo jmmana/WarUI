@@ -5,6 +5,8 @@ import type {
   WarImageComparerNote,
   WarImageComparerPair,
   WarImageComparerResult,
+  WarImageDiffSource,
+  WarTileSource,
 } from '@warlockcode/warui';
 import {
   defineComponent,
@@ -64,6 +66,22 @@ type NativeElement = HTMLElement & {
   index?: number;
   thumbnails?: boolean;
   review?: boolean;
+  respectOrientation?: boolean;
+  showMetadata?: boolean;
+  placeholder?: string;
+  beforePlaceholder?: string;
+  afterPlaceholder?: string;
+  beforeTiles?: WarTileSource | null;
+  afterTiles?: WarTileSource | null;
+  showHistogram?: boolean;
+  sampleColor?: boolean;
+  detect?: '' | 'structural';
+  beforeText?: string;
+  afterText?: string;
+  lightbox?: boolean;
+  open?: boolean;
+  diffSource?: WarImageDiffSource | null;
+  diagnosticsPanel?: boolean;
   notes?: WarImageComparerNote[];
   annotating?: boolean;
   result?: WarImageComparerResult | null;
@@ -177,6 +195,24 @@ export const WarImageComparer = defineComponent({
     index: Number,
     thumbnails: { type: Boolean, default: undefined },
     review: { type: Boolean, default: undefined },
+    respectOrientation: { type: Boolean, default: undefined },
+    showMetadata: { type: Boolean, default: undefined },
+    placeholder: String,
+    beforePlaceholder: String,
+    afterPlaceholder: String,
+    beforeTiles: { type: null as unknown as PropType<WarTileSource | null> },
+    afterTiles: { type: null as unknown as PropType<WarTileSource | null> },
+    showHistogram: { type: Boolean, default: undefined },
+    sampleColor: { type: Boolean, default: undefined },
+    detect: { type: null as unknown as PropType<'' | 'structural'> },
+    beforeText: String,
+    afterText: String,
+    lightbox: { type: Boolean, default: undefined },
+    open: { type: Boolean, default: undefined },
+    diffSource: {
+      type: null as unknown as PropType<WarImageDiffSource | null>,
+    },
+    diagnosticsPanel: { type: Boolean, default: undefined },
     notes: { type: null as unknown as PropType<WarImageComparerNote[]> },
     annotating: { type: Boolean, default: undefined },
     result: {
@@ -329,6 +365,31 @@ export const WarImageComparer = defineComponent({
         if (props.index !== undefined) node.index = props.index;
         if (props.thumbnails !== undefined) node.thumbnails = props.thumbnails;
         if (props.review !== undefined) node.review = props.review;
+        if (props.respectOrientation !== undefined)
+          node.respectOrientation = props.respectOrientation;
+        if (props.showMetadata !== undefined)
+          node.showMetadata = props.showMetadata;
+        if (props.placeholder !== undefined)
+          node.placeholder = props.placeholder;
+        if (props.beforePlaceholder !== undefined)
+          node.beforePlaceholder = props.beforePlaceholder;
+        if (props.afterPlaceholder !== undefined)
+          node.afterPlaceholder = props.afterPlaceholder;
+        if (props.beforeTiles !== undefined)
+          node.beforeTiles = props.beforeTiles;
+        if (props.afterTiles !== undefined) node.afterTiles = props.afterTiles;
+        if (props.showHistogram !== undefined)
+          node.showHistogram = props.showHistogram;
+        if (props.sampleColor !== undefined)
+          node.sampleColor = props.sampleColor;
+        if (props.detect !== undefined) node.detect = props.detect;
+        if (props.beforeText !== undefined) node.beforeText = props.beforeText;
+        if (props.afterText !== undefined) node.afterText = props.afterText;
+        if (props.lightbox !== undefined) node.lightbox = props.lightbox;
+        if (props.open !== undefined) node.open = props.open;
+        if (props.diffSource !== undefined) node.diffSource = props.diffSource;
+        if (props.diagnosticsPanel !== undefined)
+          node.diagnosticsPanel = props.diagnosticsPanel;
         if (props.notes !== undefined) node.notes = props.notes;
         if (props.annotating !== undefined) node.annotating = props.annotating;
         if (props.result !== undefined) node.result = props.result;

@@ -14,6 +14,10 @@ export interface SsrFixture {
 
 /** Lazy so that the hydration support can load before any Lit element. */
 export const ssrModules: Record<string, () => Promise<unknown>> = {
+  'combo-box': () =>
+    import('@warlockcode/warui/components/combo-box/war-combo-box'),
+  'grid-system': () =>
+    import('@warlockcode/warui/components/grid-system/war-grid-system'),
   'bottom-sheet': () =>
     import('@warlockcode/warui/components/bottom-sheet/war-bottom-sheet'),
   'alert-dialog': () =>
@@ -24,6 +28,8 @@ export const ssrModules: Record<string, () => Promise<unknown>> = {
     import('@warlockcode/warui/components/masked-input/war-masked-input'),
   'numeric-text-box': () =>
     import('@warlockcode/warui/components/numeric-text-box/war-numeric-text-box'),
+  splitter: () =>
+    import('@warlockcode/warui/components/splitter/war-splitter'),
   'scroll-area': () =>
     import('@warlockcode/warui/components/scroll-area/war-scroll-area'),
   'search-box': () =>
@@ -85,7 +91,41 @@ const carousel = (attributes: Record<string, string>): SsrFixture => ({
   properties: { items: products, slidesPerView: 3 },
 });
 
+const sizes = ['Small', 'Medium', 'Large'];
+const combo = (extra: Record<string, string> = {}): SsrFixture => ({
+  tag: 'war-combo-box',
+  component: 'combo-box',
+  attributes: { label: 'Size', name: 'size', 'test-id': 'size', ...extra },
+  properties: { options: sizes, value: 'Medium' },
+});
+
 const base = {
+  'combo-box': combo(),
+  'combo-box-open': combo({ 'default-open': '', 'ssr-render-popup': '' }),
+  'grid-system': {
+    tag: 'war-grid-system',
+    component: 'grid-system',
+    attributes: { label: 'Dashboard', columns: '3', lang: 'en' },
+    properties: {
+      items: [
+        { id: 'sales', text: 'Sales' },
+        { id: 'orders', text: 'Orders' },
+        { id: 'stock', text: 'Stock' },
+      ],
+    },
+  },
+  'grid-system-es': {
+    tag: 'war-grid-system',
+    component: 'grid-system',
+    attributes: { label: 'Panel', columns: '3', lang: 'es' },
+    properties: {
+      items: [
+        { id: 'sales', text: 'Ventas' },
+        { id: 'orders', text: 'Pedidos' },
+        { id: 'stock', text: 'Inventario' },
+      ],
+    },
+  },
   'bottom-sheet': sheet(false),
   'bottom-sheet-open': sheet(true),
   'alert-dialog': alert(false),
@@ -108,6 +148,19 @@ const base = {
     component: 'numeric-text-box',
     attributes: { label: 'Quantity', name: 'quantity' },
     properties: { value: 1250 },
+  },
+  splitter: {
+    tag: 'war-splitter',
+    component: 'splitter',
+    attributes: { label: 'Workspace', style: 'block-size:12rem' },
+    properties: {
+      panes: [
+        { id: 'files', title: 'Files', text: 'src, docs, tests', size: '30%' },
+        { id: 'editor', title: 'Editor', text: 'index.ts' },
+        { id: 'output', title: 'Output', text: 'Build succeeded', size: '25%' },
+      ],
+      defaultSizes: ['30%', '45%', '25%'],
+    },
   },
   'scroll-area': {
     tag: 'war-scroll-area',
@@ -171,6 +224,7 @@ const localized = (key: keyof typeof base, lang: string): SsrFixture => {
 
 export const ssrFixtures = {
   ...base,
+  'splitter-es': localized('splitter', 'es-CO'),
   'masked-input-de': localized('masked-input', 'de-DE'),
   'numeric-text-box-de': localized('numeric-text-box', 'de-DE'),
   'search-box-es': localized('search-box', 'es-CO'),

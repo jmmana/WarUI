@@ -10,6 +10,35 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import type {
+  AutoCompleteAsyncValidator,
+  AutoCompleteCacheAdapter,
+  AutoCompleteCaseMode,
+  AutoCompleteCompare,
+  AutoCompleteCompletionMatcher,
+  AutoCompleteGroupContext,
+  AutoCompleteKeyAction,
+  AutoCompleteMessages,
+  AutoCompleteOptionContext,
+  AutoCompletePlacement,
+  AutoCompletePlugin,
+  AutoCompleteQueryMiddleware,
+  AutoCompleteResultsMiddleware,
+  AutoCompleteSelectionMiddleware,
+  AutoCompleteValidationError,
+  AutoCompleteValidator,
+  WarAutocompleteFilterFn,
+  WarAutocompleteHistoryConfig,
+} from '@warlockcode/warui';
+import type {
+  AdapterHooks,
+  AsyncMessages,
+  DataAdapter,
+  LruCacheOptions,
+  OptionItem,
+  Page,
+  SectionProvider,
+} from '@warlockcode/warui-core';
 import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
 
 type NativeElement = HTMLElement & {
@@ -34,11 +63,299 @@ type NativeElement = HTMLElement & {
   noResultsText?: string;
   escapeBehavior?: 'close-only' | 'revert' | 'clear';
   blurBehavior?: 'revert' | 'keep' | 'commit' | 'clear';
+  textAccessor?: ((item: unknown, index: number) => unknown) | undefined;
+  valueAccessor?: ((item: unknown, index: number) => unknown) | undefined;
+  itemToString?: ((item: unknown) => string) | undefined;
+  filterSide?: 'client' | 'server' | undefined;
+  filterPredicate?: ((item: unknown, query: string) => boolean) | undefined;
+  trackBy?: ((item: unknown) => unknown) | undefined;
+  loadingTemplate?: (() => unknown) | undefined;
+  emptyTemplate?: ((query: string) => unknown) | undefined;
+  errorTemplate?: ((error: unknown, retry: () => void) => unknown) | undefined;
+  cacheAdapter?: AutoCompleteCacheAdapter<Page<unknown>> | undefined;
+  cacheNamespace?: string | undefined;
+  localRefinement?: boolean;
+  dedupeInFlight?: boolean;
+  prefetchOnFocus?: boolean;
+  prefetchOnHover?: boolean;
+  prefetchQuery?: string;
+  announcements?:
+    { enabled?: boolean; messages?: Partial<AsyncMessages> } | undefined;
+  isOffline?: (() => boolean) | undefined;
+  offlineText?: string;
+  optionTemplate?: ((ctx: AutoCompleteOptionContext) => unknown) | undefined;
+  optionTemplates?:
+    | Readonly<Record<string, (ctx: AutoCompleteOptionContext) => unknown>>
+    | undefined;
+  templateKeyField?: string | undefined;
+  selectOptionTemplate?: ((item: unknown) => string) | undefined;
+  groupHeaderTemplate?:
+    ((ctx: AutoCompleteGroupContext) => unknown) | undefined;
+  noResultsTemplate?: ((query: string) => unknown) | undefined;
+  stickyGroupHeaders?: boolean;
+  selectedIndicator?: boolean;
+  avatarField?: string | undefined;
+  avatarShape?: 'circle' | 'square';
+  groupOrder?:
+    readonly string[] | ((a: string, b: string) => number) | undefined;
+  groupItemSort?:
+    ((a: OptionItem<unknown>, b: OptionItem<unknown>) => number) | undefined;
+  groupLabel?: ((key: string) => string) | undefined;
+  fallbackGroupLabel?: string;
+  hideFallbackGroup?: boolean;
+  knownGroups?: readonly string[] | undefined;
+  emptyGroupMode?: 'hide' | 'show';
+  collapsibleGroups?: boolean;
+  collapsedGroups?: readonly string[] | 'all' | undefined;
+  persistGroupState?: boolean;
+  stateKey?: string;
+  expandOnMatch?: boolean;
+  groupLimit?: number | undefined;
+  showGroupCount?: boolean;
+  showMoreText?: string;
+  multiple?: boolean;
+  queryMiddleware?: readonly AutoCompleteQueryMiddleware[] | undefined;
+  resultsMiddleware?:
+    readonly AutoCompleteResultsMiddleware<OptionItem<unknown>>[] | undefined;
+  selectionMiddleware?:
+    readonly AutoCompleteSelectionMiddleware<unknown>[] | undefined;
+  plugins?: readonly AutoCompletePlugin[] | undefined;
+  recentSearches?:
+    | (WarAutocompleteHistoryConfig & {
+        label?: string;
+        limit?: number;
+        showWhileTyping?: boolean;
+      })
+    | undefined;
+  emptyQuery?:
+    | {
+        pinned?: readonly string[];
+        pinnedLabel?: string;
+        popular?: readonly string[] | (() => readonly string[]);
+        popularLabel?: string;
+        popularLimit?: number;
+        order?: readonly string[];
+        maxTotal?: number;
+      }
+    | undefined;
+  suggestionContext?: string | undefined;
+  suggestionProviders?: readonly SectionProvider[] | undefined;
+  keyboardMode?: string | undefined;
+  enterAction?: string | undefined;
+  nativeAutocomplete?: string;
+  autoCapitalize?: string | undefined;
+  autoCorrect?: 'on' | 'off' | undefined;
+  spellCheck?: boolean;
+  minTouchTarget?: number | undefined;
+  tapMoveTolerance?: number;
+  collate?: boolean;
+  collatorOptions?: Intl.CollatorOptions | undefined;
+  displayNamesType?: 'region' | 'language' | 'currency' | 'script' | undefined;
+  fieldDensity?: 'compact' | 'comfortable' | 'spacious';
+  classNames?:
+    | Partial<
+        Record<
+          'root' | 'input' | 'listbox' | 'option' | 'clear' | 'toggle',
+          string
+        >
+      >
+    | undefined;
+  getOptionClass?:
+    | ((
+        option: unknown,
+        state: { active: boolean; selected: boolean; disabled: boolean },
+      ) => string)
+    | undefined;
+  fieldVariant?: 'outlined' | 'filled' | 'underlined' | 'search';
+  fieldSize?: 'sm' | 'md' | 'lg';
+  labelPosition?: 'top' | 'floating' | 'none';
+  prefixText?: string;
+  suffixText?: string;
+  showToggle?: boolean;
+  toggleButtonLabel?: string;
+  clearVisibility?: 'always' | 'hover' | 'focus' | 'never';
+  fieldStatus?: 'none' | 'error' | 'warning' | 'success';
+  helperText?: string;
+  showSpinner?: boolean;
+  spinnerMinMs?: number;
+  adornmentOrder?: readonly ('suffix' | 'spinner' | 'clear' | 'toggle')[];
+  validators?: readonly AutoCompleteValidator[] | undefined;
+  asyncValidators?: readonly AutoCompleteAsyncValidator[] | undefined;
+  asyncDebounce?: number;
+  pattern?: RegExp | undefined;
+  patternMessage?: string | undefined;
+  mustMatch?: boolean;
+  minItems?: number | undefined;
+  maxItems?: number | undefined;
+  validationMessages?: AutoCompleteMessages | undefined;
+  errorTiming?: 'input' | 'blur' | 'submit' | 'touched';
+  externalErrors?: readonly AutoCompleteValidationError[] | undefined;
+  validationContext?: Readonly<Record<string, unknown>> | undefined;
+  autoLoadPageLimit?: number | undefined;
+  totalCountKind?: 'exact' | 'estimate' | 'lower-bound';
+  preserveScrollOnLoad?: boolean;
+  memoizeFilter?: boolean;
+  filterCacheSize?: number;
+  filterDelayMs?: number;
+  maxRendered?: number | undefined;
+  lazyMount?: boolean;
+  enableMetrics?: boolean;
+  metricsSampleRate?: number;
+  scrollRestoration?: boolean;
+  itemKey?: ((item: unknown) => unknown) | undefined;
+  listPlacement?: AutoCompletePlacement;
+  flip?: boolean;
+  flipMinSpace?: number;
+  shift?: boolean;
+  collisionBoundary?: HTMLElement | undefined;
+  collisionPadding?: number;
+  fitToAvailableSpace?: boolean;
+  minPopupHeight?: number;
+  scrollBehavior?: 'reposition' | 'close' | 'block';
+  hideWhenDetached?: boolean;
+  zIndex?: number | undefined;
+  animation?: 'fade' | 'scale' | 'none';
+  hint?: string;
+  errorMessage?: string;
+  invalidState?: boolean;
+  spokenMessages?:
+    | Partial<{
+        noResults: string;
+        loading: string;
+        error: string;
+        selected: (count: number) => string;
+        results: (count: number, locale: string) => string;
+      }>
+    | undefined;
+  formatResultsMessage?:
+    ((count: number, locale: string) => string) | undefined;
+  ariaLabelText?: string;
+  respectReducedMotion?: boolean;
+  touchTargetMode?: boolean;
+  homeEndTarget?: 'caret' | 'list';
+  pageJump?: number | undefined;
+  loopNavigation?: boolean;
+  tabBehavior?: 'commit' | 'discard' | 'keep' | undefined;
+  keyBindings?:
+    Partial<Record<AutoCompleteKeyAction, readonly string[]>> | undefined;
+  beforeKeyAction?:
+    | ((detail: {
+        action: AutoCompleteKeyAction;
+        key: string;
+      }) => boolean | void)
+    | undefined;
+  autofill?: 'none' | 'inline' | 'ghost';
+  autofillCase?: AutoCompleteCaseMode;
+  autofillOnPaste?: boolean;
+  completionMatcher?: AutoCompleteCompletionMatcher | undefined;
+  ghostAcceptKeys?: readonly string[];
+  preset?: 'search' | 'form-field' | 'command' | undefined;
+  freeSolo?: boolean;
+  normalizeEntry?: ((text: string) => string) | undefined;
+  trimEntries?: boolean;
+  entryCase?: 'none' | 'lower' | 'upper';
+  validateEntry?:
+    | ((text: string) => boolean | string | Promise<boolean | string>)
+    | undefined;
+  duplicatePolicy?: 'reject' | 'allow' | 'highlight';
+  duplicateCompare?: AutoCompleteCompare;
+  matchExistingOnCreate?: boolean;
+  maxCreated?: number | undefined;
+  maxEntryLength?: number | undefined;
+  creatable?: boolean;
+  createOptionLabel?: ((text: string) => string) | undefined;
+  createPosition?: 'top' | 'bottom';
+  onCreate?: ((text: string) => unknown) | undefined;
+  invalidBehavior?: 'reject' | 'keep';
+  tokenSeparatorPattern?: RegExp | undefined;
+  tokenizeOnPaste?: boolean;
+  quoteChar?: string;
+  maxPasteEntries?: number | undefined;
+  commitOn?: readonly ('enter' | 'tab' | 'blur')[] | undefined;
+  selection?: readonly unknown[];
+  hideSelected?: boolean;
+  toggleOnReselect?: boolean;
+  maxSelected?: number | undefined;
+  minSelected?: number | undefined;
+  maxVisibleTags?: number | undefined;
+  closeOnPick?: boolean;
+  clearQueryOnSelect?: boolean;
+  tokenSeparators?: readonly string[];
+  pasteSplit?: boolean;
+  backspaceMode?: 'remove' | 'two-step' | 'off';
+  reorderable?: boolean;
+  lockedField?: string | undefined;
+  lockedTags?: readonly unknown[];
+  showSelectAll?: boolean;
+  selectAllText?: string;
+  deselectAllText?: string;
+  tagTemplate?:
+    | ((ctx: {
+        value: unknown;
+        label: string;
+        item: unknown;
+        locked: boolean;
+      }) => unknown)
+    | undefined;
+  tagClass?: ((value: unknown) => string) | undefined;
+  beforeTagAdd?: ((value: unknown) => unknown) | undefined;
+  beforeTagRemove?: ((value: unknown) => unknown) | undefined;
+  removeLabel?: string;
+  overflowLabel?: ((hidden: number) => string) | undefined;
+  serializeMode?: 'multiple' | 'delimited' | 'json';
+  adapter?: DataAdapter<unknown> | undefined;
+  hooks?: AdapterHooks<unknown> | undefined;
+  extraParams?: Readonly<Record<string, unknown>> | undefined;
+  cache?: boolean | LruCacheOptions | undefined;
+  cacheKey?:
+    | ((
+        query: string,
+        context: import('@warlockcode/warui-core').FetchContext,
+      ) => string)
+    | undefined;
+  streamMode?: 'append' | 'replace' | undefined;
+  staleWhileRevalidate?: boolean;
+  defaultInputValue?: string | undefined;
+  compareWith?: ((option: unknown, value: unknown) => boolean) | undefined;
+  beforeValueChange?:
+    | ((
+        change: import('@warlockcode/warui-core').BeforeValueChange<unknown>,
+      ) => unknown)
+    | undefined;
+  parseInput?: ((text: string) => unknown) | undefined;
+  deserializeValue?: ((serialized: string) => unknown) | undefined;
+  vetoTimeoutMs?: number | undefined;
   dataSource?:
     import('@warlockcode/warui-core').DataSourceFn<unknown> | undefined;
   debounce?: number;
   highlight?: boolean;
+  matchMode?: 'contains' | 'startsWith';
+  caseSensitive?: boolean;
+  ignoreWidth?: boolean;
+  collapseWhitespace?: boolean;
+  noTrimQuery?: boolean;
+  locale?: string | undefined;
+  fuzzyThreshold?: number | undefined;
+  fuzzyMaxDistance?: number | undefined;
+  maxResults?: number | undefined;
+  searchFields?: readonly ('label' | 'description' | 'value')[] | undefined;
+  fieldWeights?: readonly number[] | undefined;
+  sortByScore?: boolean;
+  sortComparer?:
+    | ((
+        a: import('@warlockcode/warui-core').SearchHit<unknown>,
+        b: import('@warlockcode/warui-core').SearchHit<unknown>,
+      ) => number)
+    | undefined;
+  filterFn?: WarAutocompleteFilterFn | undefined;
+  normalizer?:
+    | import('@warlockcode/warui-core').Normalizer
+    | readonly import('@warlockcode/warui-core').Normalizer[]
+    | undefined;
+  normalizerPosition?: 'before' | 'after' | undefined;
+  totalMatches?: number;
   virtualScroll?: boolean;
+  idPrefix?: string;
   itemHeight?: number;
   listHeight?: number;
   overscan?: number;
@@ -77,6 +394,7 @@ type NativeElement = HTMLElement & {
   endText?: string;
   showTotal?: boolean;
   dedupeKey?: ((item: unknown) => unknown) | undefined;
+  inputValue?: string;
 };
 
 @Component({
@@ -127,12 +445,361 @@ export class WarAutocomplete implements ControlValueAccessor {
   readonly noResultsText = input<string>();
   readonly escapeBehavior = input<'close-only' | 'revert' | 'clear'>();
   readonly blurBehavior = input<'revert' | 'keep' | 'commit' | 'clear'>();
+  readonly textAccessor = input<
+    ((item: unknown, index: number) => unknown) | undefined
+  >();
+  readonly valueAccessor = input<
+    ((item: unknown, index: number) => unknown) | undefined
+  >();
+  readonly itemToString = input<((item: unknown) => string) | undefined>();
+  readonly filterSide = input<'client' | 'server' | undefined>();
+  readonly filterPredicate = input<
+    ((item: unknown, query: string) => boolean) | undefined
+  >();
+  readonly trackBy = input<((item: unknown) => unknown) | undefined>();
+  readonly loadingTemplate = input<(() => unknown) | undefined>();
+  readonly emptyTemplate = input<((query: string) => unknown) | undefined>();
+  readonly errorTemplate = input<
+    ((error: unknown, retry: () => void) => unknown) | undefined
+  >();
+  readonly cacheAdapter = input<
+    AutoCompleteCacheAdapter<Page<unknown>> | undefined
+  >();
+  readonly cacheNamespace = input<string | undefined>();
+  readonly localRefinement = input<boolean>();
+  readonly dedupeInFlight = input<boolean>();
+  readonly prefetchOnFocus = input<boolean>();
+  readonly prefetchOnHover = input<boolean>();
+  readonly prefetchQuery = input<string>();
+  readonly announcements = input<
+    { enabled?: boolean; messages?: Partial<AsyncMessages> } | undefined
+  >();
+  readonly isOffline = input<(() => boolean) | undefined>();
+  readonly offlineText = input<string>();
+  readonly optionTemplate = input<
+    ((ctx: AutoCompleteOptionContext) => unknown) | undefined
+  >();
+  readonly optionTemplates = input<
+    | Readonly<Record<string, (ctx: AutoCompleteOptionContext) => unknown>>
+    | undefined
+  >();
+  readonly templateKeyField = input<string | undefined>();
+  readonly selectOptionTemplate = input<
+    ((item: unknown) => string) | undefined
+  >();
+  readonly groupHeaderTemplate = input<
+    ((ctx: AutoCompleteGroupContext) => unknown) | undefined
+  >();
+  readonly noResultsTemplate = input<
+    ((query: string) => unknown) | undefined
+  >();
+  readonly stickyGroupHeaders = input<boolean>();
+  readonly selectedIndicator = input<boolean>();
+  readonly avatarField = input<string | undefined>();
+  readonly avatarShape = input<'circle' | 'square'>();
+  readonly groupOrder = input<
+    readonly string[] | ((a: string, b: string) => number) | undefined
+  >();
+  readonly groupItemSort = input<
+    ((a: OptionItem<unknown>, b: OptionItem<unknown>) => number) | undefined
+  >();
+  readonly groupLabel = input<((key: string) => string) | undefined>();
+  readonly fallbackGroupLabel = input<string>();
+  readonly hideFallbackGroup = input<boolean>();
+  readonly knownGroups = input<readonly string[] | undefined>();
+  readonly emptyGroupMode = input<'hide' | 'show'>();
+  readonly collapsibleGroups = input<boolean>();
+  readonly collapsedGroups = input<readonly string[] | 'all' | undefined>();
+  readonly persistGroupState = input<boolean>();
+  readonly stateKey = input<string>();
+  readonly expandOnMatch = input<boolean>();
+  readonly groupLimit = input<number | undefined>();
+  readonly showGroupCount = input<boolean>();
+  readonly showMoreText = input<string>();
+  readonly multiple = input<boolean>();
+  readonly queryMiddleware = input<
+    readonly AutoCompleteQueryMiddleware[] | undefined
+  >();
+  readonly resultsMiddleware = input<
+    readonly AutoCompleteResultsMiddleware<OptionItem<unknown>>[] | undefined
+  >();
+  readonly selectionMiddleware = input<
+    readonly AutoCompleteSelectionMiddleware<unknown>[] | undefined
+  >();
+  readonly plugins = input<readonly AutoCompletePlugin[] | undefined>();
+  readonly recentSearches = input<
+    | (WarAutocompleteHistoryConfig & {
+        label?: string;
+        limit?: number;
+        showWhileTyping?: boolean;
+      })
+    | undefined
+  >();
+  readonly emptyQuery = input<
+    | {
+        pinned?: readonly string[];
+        pinnedLabel?: string;
+        popular?: readonly string[] | (() => readonly string[]);
+        popularLabel?: string;
+        popularLimit?: number;
+        order?: readonly string[];
+        maxTotal?: number;
+      }
+    | undefined
+  >();
+  readonly suggestionContext = input<string | undefined>();
+  readonly suggestionProviders = input<
+    readonly SectionProvider[] | undefined
+  >();
+  readonly keyboardMode = input<string | undefined>();
+  readonly enterAction = input<string | undefined>();
+  readonly nativeAutocomplete = input<string>();
+  readonly autoCapitalize = input<string | undefined>();
+  readonly autoCorrect = input<'on' | 'off' | undefined>();
+  readonly spellCheck = input<boolean>();
+  readonly minTouchTarget = input<number | undefined>();
+  readonly tapMoveTolerance = input<number>();
+  readonly collate = input<boolean>();
+  readonly collatorOptions = input<Intl.CollatorOptions | undefined>();
+  readonly displayNamesType = input<
+    'region' | 'language' | 'currency' | 'script' | undefined
+  >();
+  readonly fieldDensity = input<'compact' | 'comfortable' | 'spacious'>();
+  readonly classNames = input<
+    | Partial<
+        Record<
+          'root' | 'input' | 'listbox' | 'option' | 'clear' | 'toggle',
+          string
+        >
+      >
+    | undefined
+  >();
+  readonly getOptionClass = input<
+    | ((
+        option: unknown,
+        state: { active: boolean; selected: boolean; disabled: boolean },
+      ) => string)
+    | undefined
+  >();
+  readonly fieldVariant = input<
+    'outlined' | 'filled' | 'underlined' | 'search'
+  >();
+  readonly fieldSize = input<'sm' | 'md' | 'lg'>();
+  readonly labelPosition = input<'top' | 'floating' | 'none'>();
+  readonly prefixText = input<string>();
+  readonly suffixText = input<string>();
+  readonly showToggle = input<boolean>();
+  readonly toggleButtonLabel = input<string>();
+  readonly clearVisibility = input<'always' | 'hover' | 'focus' | 'never'>();
+  readonly fieldStatus = input<'none' | 'error' | 'warning' | 'success'>();
+  readonly helperText = input<string>();
+  readonly showSpinner = input<boolean>();
+  readonly spinnerMinMs = input<number>();
+  readonly adornmentOrder =
+    input<readonly ('suffix' | 'spinner' | 'clear' | 'toggle')[]>();
+  readonly validators = input<readonly AutoCompleteValidator[] | undefined>();
+  readonly asyncValidators = input<
+    readonly AutoCompleteAsyncValidator[] | undefined
+  >();
+  readonly asyncDebounce = input<number>();
+  readonly pattern = input<RegExp | undefined>();
+  readonly patternMessage = input<string | undefined>();
+  readonly mustMatch = input<boolean>();
+  readonly minItems = input<number | undefined>();
+  readonly maxItems = input<number | undefined>();
+  readonly validationMessages = input<AutoCompleteMessages | undefined>();
+  readonly errorTiming = input<'input' | 'blur' | 'submit' | 'touched'>();
+  readonly externalErrors = input<
+    readonly AutoCompleteValidationError[] | undefined
+  >();
+  readonly validationContext = input<
+    Readonly<Record<string, unknown>> | undefined
+  >();
+  readonly autoLoadPageLimit = input<number | undefined>();
+  readonly totalCountKind = input<'exact' | 'estimate' | 'lower-bound'>();
+  readonly preserveScrollOnLoad = input<boolean>();
+  readonly memoizeFilter = input<boolean>();
+  readonly filterCacheSize = input<number>();
+  readonly filterDelayMs = input<number>();
+  readonly maxRendered = input<number | undefined>();
+  readonly lazyMount = input<boolean>();
+  readonly enableMetrics = input<boolean>();
+  readonly metricsSampleRate = input<number>();
+  readonly scrollRestoration = input<boolean>();
+  readonly itemKey = input<((item: unknown) => unknown) | undefined>();
+  readonly listPlacement = input<AutoCompletePlacement>();
+  readonly flip = input<boolean>();
+  readonly flipMinSpace = input<number>();
+  readonly shift = input<boolean>();
+  readonly collisionBoundary = input<HTMLElement | undefined>();
+  readonly collisionPadding = input<number>();
+  readonly fitToAvailableSpace = input<boolean>();
+  readonly minPopupHeight = input<number>();
+  readonly scrollBehavior = input<'reposition' | 'close' | 'block'>();
+  readonly hideWhenDetached = input<boolean>();
+  readonly zIndex = input<number | undefined>();
+  readonly animation = input<'fade' | 'scale' | 'none'>();
+  readonly hint = input<string>();
+  readonly errorMessage = input<string>();
+  readonly invalidState = input<boolean>();
+  readonly spokenMessages = input<
+    | Partial<{
+        noResults: string;
+        loading: string;
+        error: string;
+        selected: (count: number) => string;
+        results: (count: number, locale: string) => string;
+      }>
+    | undefined
+  >();
+  readonly formatResultsMessage = input<
+    ((count: number, locale: string) => string) | undefined
+  >();
+  readonly ariaLabelText = input<string>();
+  readonly respectReducedMotion = input<boolean>();
+  readonly touchTargetMode = input<boolean>();
+  readonly homeEndTarget = input<'caret' | 'list'>();
+  readonly pageJump = input<number | undefined>();
+  readonly loopNavigation = input<boolean>();
+  readonly tabBehavior = input<'commit' | 'discard' | 'keep' | undefined>();
+  readonly keyBindings = input<
+    Partial<Record<AutoCompleteKeyAction, readonly string[]>> | undefined
+  >();
+  readonly beforeKeyAction = input<
+    | ((detail: {
+        action: AutoCompleteKeyAction;
+        key: string;
+      }) => boolean | void)
+    | undefined
+  >();
+  readonly autofill = input<'none' | 'inline' | 'ghost'>();
+  readonly autofillCase = input<AutoCompleteCaseMode>();
+  readonly autofillOnPaste = input<boolean>();
+  readonly completionMatcher = input<
+    AutoCompleteCompletionMatcher | undefined
+  >();
+  readonly ghostAcceptKeys = input<readonly string[]>();
+  readonly preset = input<'search' | 'form-field' | 'command' | undefined>();
+  readonly freeSolo = input<boolean>();
+  readonly normalizeEntry = input<((text: string) => string) | undefined>();
+  readonly trimEntries = input<boolean>();
+  readonly entryCase = input<'none' | 'lower' | 'upper'>();
+  readonly validateEntry = input<
+    ((text: string) => boolean | string | Promise<boolean | string>) | undefined
+  >();
+  readonly duplicatePolicy = input<'reject' | 'allow' | 'highlight'>();
+  readonly duplicateCompare = input<AutoCompleteCompare>();
+  readonly matchExistingOnCreate = input<boolean>();
+  readonly maxCreated = input<number | undefined>();
+  readonly maxEntryLength = input<number | undefined>();
+  readonly creatable = input<boolean>();
+  readonly createOptionLabel = input<((text: string) => string) | undefined>();
+  readonly createPosition = input<'top' | 'bottom'>();
+  readonly onCreate = input<((text: string) => unknown) | undefined>();
+  readonly invalidBehavior = input<'reject' | 'keep'>();
+  readonly tokenSeparatorPattern = input<RegExp | undefined>();
+  readonly tokenizeOnPaste = input<boolean>();
+  readonly quoteChar = input<string>();
+  readonly maxPasteEntries = input<number | undefined>();
+  readonly commitOn = input<
+    readonly ('enter' | 'tab' | 'blur')[] | undefined
+  >();
+  readonly selection = input<readonly unknown[]>();
+  readonly hideSelected = input<boolean>();
+  readonly toggleOnReselect = input<boolean>();
+  readonly maxSelected = input<number | undefined>();
+  readonly minSelected = input<number | undefined>();
+  readonly maxVisibleTags = input<number | undefined>();
+  readonly closeOnPick = input<boolean>();
+  readonly clearQueryOnSelect = input<boolean>();
+  readonly tokenSeparators = input<readonly string[]>();
+  readonly pasteSplit = input<boolean>();
+  readonly backspaceMode = input<'remove' | 'two-step' | 'off'>();
+  readonly reorderable = input<boolean>();
+  readonly lockedField = input<string | undefined>();
+  readonly lockedTags = input<readonly unknown[]>();
+  readonly showSelectAll = input<boolean>();
+  readonly selectAllText = input<string>();
+  readonly deselectAllText = input<string>();
+  readonly tagTemplate = input<
+    | ((ctx: {
+        value: unknown;
+        label: string;
+        item: unknown;
+        locked: boolean;
+      }) => unknown)
+    | undefined
+  >();
+  readonly tagClass = input<((value: unknown) => string) | undefined>();
+  readonly beforeTagAdd = input<((value: unknown) => unknown) | undefined>();
+  readonly beforeTagRemove = input<((value: unknown) => unknown) | undefined>();
+  readonly removeLabel = input<string>();
+  readonly overflowLabel = input<((hidden: number) => string) | undefined>();
+  readonly serializeMode = input<'multiple' | 'delimited' | 'json'>();
+  readonly adapter = input<DataAdapter<unknown> | undefined>();
+  readonly hooks = input<AdapterHooks<unknown> | undefined>();
+  readonly extraParams = input<Readonly<Record<string, unknown>> | undefined>();
+  readonly cache = input<boolean | LruCacheOptions | undefined>();
+  readonly cacheKey = input<
+    | ((
+        query: string,
+        context: import('@warlockcode/warui-core').FetchContext,
+      ) => string)
+    | undefined
+  >();
+  readonly streamMode = input<'append' | 'replace' | undefined>();
+  readonly staleWhileRevalidate = input<boolean>();
+  readonly defaultInputValue = input<string | undefined>();
+  readonly compareWith = input<
+    ((option: unknown, value: unknown) => boolean) | undefined
+  >();
+  readonly beforeValueChange = input<
+    | ((
+        change: import('@warlockcode/warui-core').BeforeValueChange<unknown>,
+      ) => unknown)
+    | undefined
+  >();
+  readonly parseInput = input<((text: string) => unknown) | undefined>();
+  readonly deserializeValue = input<
+    ((serialized: string) => unknown) | undefined
+  >();
+  readonly vetoTimeoutMs = input<number | undefined>();
   readonly dataSource = input<
     import('@warlockcode/warui-core').DataSourceFn<unknown> | undefined
   >();
   readonly debounce = input<number>();
   readonly highlight = input<boolean>();
+  readonly matchMode = input<'contains' | 'startsWith'>();
+  readonly caseSensitive = input<boolean>();
+  readonly ignoreWidth = input<boolean>();
+  readonly collapseWhitespace = input<boolean>();
+  readonly noTrimQuery = input<boolean>();
+  readonly locale = input<string | undefined>();
+  readonly fuzzyThreshold = input<number | undefined>();
+  readonly fuzzyMaxDistance = input<number | undefined>();
+  readonly maxResults = input<number | undefined>();
+  readonly searchFields = input<
+    readonly ('label' | 'description' | 'value')[] | undefined
+  >();
+  readonly fieldWeights = input<readonly number[] | undefined>();
+  readonly sortByScore = input<boolean>();
+  readonly sortComparer = input<
+    | ((
+        a: import('@warlockcode/warui-core').SearchHit<unknown>,
+        b: import('@warlockcode/warui-core').SearchHit<unknown>,
+      ) => number)
+    | undefined
+  >();
+  readonly filterFn = input<WarAutocompleteFilterFn | undefined>();
+  readonly normalizer = input<
+    | import('@warlockcode/warui-core').Normalizer
+    | readonly import('@warlockcode/warui-core').Normalizer[]
+    | undefined
+  >();
+  readonly normalizerPosition = input<'before' | 'after' | undefined>();
+  readonly totalMatches = input<number>();
   readonly virtualScroll = input<boolean>();
+  readonly idPrefix = input<string>();
   readonly itemHeight = input<number>();
   readonly listHeight = input<number>();
   readonly overscan = input<number>();
@@ -174,6 +841,7 @@ export class WarAutocomplete implements ControlValueAccessor {
   readonly endText = input<string>();
   readonly showTotal = input<boolean>();
   readonly dedupeKey = input<((item: unknown) => unknown) | undefined>();
+  readonly inputValue = input<string>();
   readonly virtualRange =
     output<CustomEvent<{ startIndex: number; endIndex: number }>>();
   readonly loadingChange = output<CustomEvent<{ loading: boolean }>>();
@@ -234,14 +902,503 @@ export class WarAutocomplete implements ControlValueAccessor {
       if (escapeBehavior !== undefined) control.escapeBehavior = escapeBehavior;
       const blurBehavior = this.blurBehavior();
       if (blurBehavior !== undefined) control.blurBehavior = blurBehavior;
+      const textAccessor = this.textAccessor();
+      if (textAccessor !== undefined) control.textAccessor = textAccessor;
+      const valueAccessor = this.valueAccessor();
+      if (valueAccessor !== undefined) control.valueAccessor = valueAccessor;
+      const itemToString = this.itemToString();
+      if (itemToString !== undefined) control.itemToString = itemToString;
+      const filterSide = this.filterSide();
+      if (filterSide !== undefined) control.filterSide = filterSide;
+      const filterPredicate = this.filterPredicate();
+      if (filterPredicate !== undefined)
+        control.filterPredicate = filterPredicate;
+      const trackBy = this.trackBy();
+      if (trackBy !== undefined) control.trackBy = trackBy;
+      const loadingTemplate = this.loadingTemplate();
+      if (loadingTemplate !== undefined)
+        control.loadingTemplate = loadingTemplate;
+      const emptyTemplate = this.emptyTemplate();
+      if (emptyTemplate !== undefined) control.emptyTemplate = emptyTemplate;
+      const errorTemplate = this.errorTemplate();
+      if (errorTemplate !== undefined) control.errorTemplate = errorTemplate;
+      const cacheAdapter = this.cacheAdapter();
+      if (cacheAdapter !== undefined) control.cacheAdapter = cacheAdapter;
+      const cacheNamespace = this.cacheNamespace();
+      if (cacheNamespace !== undefined) control.cacheNamespace = cacheNamespace;
+      const localRefinement = this.localRefinement();
+      if (localRefinement !== undefined)
+        control.localRefinement = localRefinement;
+      const dedupeInFlight = this.dedupeInFlight();
+      if (dedupeInFlight !== undefined) control.dedupeInFlight = dedupeInFlight;
+      const prefetchOnFocus = this.prefetchOnFocus();
+      if (prefetchOnFocus !== undefined)
+        control.prefetchOnFocus = prefetchOnFocus;
+      const prefetchOnHover = this.prefetchOnHover();
+      if (prefetchOnHover !== undefined)
+        control.prefetchOnHover = prefetchOnHover;
+      const prefetchQuery = this.prefetchQuery();
+      if (prefetchQuery !== undefined) control.prefetchQuery = prefetchQuery;
+      const announcements = this.announcements();
+      if (announcements !== undefined) control.announcements = announcements;
+      const isOffline = this.isOffline();
+      if (isOffline !== undefined) control.isOffline = isOffline;
+      const offlineText = this.offlineText();
+      if (offlineText !== undefined) control.offlineText = offlineText;
+      const optionTemplate = this.optionTemplate();
+      if (optionTemplate !== undefined) control.optionTemplate = optionTemplate;
+      const optionTemplates = this.optionTemplates();
+      if (optionTemplates !== undefined)
+        control.optionTemplates = optionTemplates;
+      const templateKeyField = this.templateKeyField();
+      if (templateKeyField !== undefined)
+        control.templateKeyField = templateKeyField;
+      const selectOptionTemplate = this.selectOptionTemplate();
+      if (selectOptionTemplate !== undefined)
+        control.selectOptionTemplate = selectOptionTemplate;
+      const groupHeaderTemplate = this.groupHeaderTemplate();
+      if (groupHeaderTemplate !== undefined)
+        control.groupHeaderTemplate = groupHeaderTemplate;
+      const noResultsTemplate = this.noResultsTemplate();
+      if (noResultsTemplate !== undefined)
+        control.noResultsTemplate = noResultsTemplate;
+      const stickyGroupHeaders = this.stickyGroupHeaders();
+      if (stickyGroupHeaders !== undefined)
+        control.stickyGroupHeaders = stickyGroupHeaders;
+      const selectedIndicator = this.selectedIndicator();
+      if (selectedIndicator !== undefined)
+        control.selectedIndicator = selectedIndicator;
+      const avatarField = this.avatarField();
+      if (avatarField !== undefined) control.avatarField = avatarField;
+      const avatarShape = this.avatarShape();
+      if (avatarShape !== undefined) control.avatarShape = avatarShape;
+      const groupOrder = this.groupOrder();
+      if (groupOrder !== undefined) control.groupOrder = groupOrder;
+      const groupItemSort = this.groupItemSort();
+      if (groupItemSort !== undefined) control.groupItemSort = groupItemSort;
+      const groupLabel = this.groupLabel();
+      if (groupLabel !== undefined) control.groupLabel = groupLabel;
+      const fallbackGroupLabel = this.fallbackGroupLabel();
+      if (fallbackGroupLabel !== undefined)
+        control.fallbackGroupLabel = fallbackGroupLabel;
+      const hideFallbackGroup = this.hideFallbackGroup();
+      if (hideFallbackGroup !== undefined)
+        control.hideFallbackGroup = hideFallbackGroup;
+      const knownGroups = this.knownGroups();
+      if (knownGroups !== undefined) control.knownGroups = knownGroups;
+      const emptyGroupMode = this.emptyGroupMode();
+      if (emptyGroupMode !== undefined) control.emptyGroupMode = emptyGroupMode;
+      const collapsibleGroups = this.collapsibleGroups();
+      if (collapsibleGroups !== undefined)
+        control.collapsibleGroups = collapsibleGroups;
+      const collapsedGroups = this.collapsedGroups();
+      if (collapsedGroups !== undefined)
+        control.collapsedGroups = collapsedGroups;
+      const persistGroupState = this.persistGroupState();
+      if (persistGroupState !== undefined)
+        control.persistGroupState = persistGroupState;
+      const stateKey = this.stateKey();
+      if (stateKey !== undefined) control.stateKey = stateKey;
+      const expandOnMatch = this.expandOnMatch();
+      if (expandOnMatch !== undefined) control.expandOnMatch = expandOnMatch;
+      const groupLimit = this.groupLimit();
+      if (groupLimit !== undefined) control.groupLimit = groupLimit;
+      const showGroupCount = this.showGroupCount();
+      if (showGroupCount !== undefined) control.showGroupCount = showGroupCount;
+      const showMoreText = this.showMoreText();
+      if (showMoreText !== undefined) control.showMoreText = showMoreText;
+      const multiple = this.multiple();
+      if (multiple !== undefined) control.multiple = multiple;
+      const queryMiddleware = this.queryMiddleware();
+      if (queryMiddleware !== undefined)
+        control.queryMiddleware = queryMiddleware;
+      const resultsMiddleware = this.resultsMiddleware();
+      if (resultsMiddleware !== undefined)
+        control.resultsMiddleware = resultsMiddleware;
+      const selectionMiddleware = this.selectionMiddleware();
+      if (selectionMiddleware !== undefined)
+        control.selectionMiddleware = selectionMiddleware;
+      const plugins = this.plugins();
+      if (plugins !== undefined) control.plugins = plugins;
+      const recentSearches = this.recentSearches();
+      if (recentSearches !== undefined) control.recentSearches = recentSearches;
+      const emptyQuery = this.emptyQuery();
+      if (emptyQuery !== undefined) control.emptyQuery = emptyQuery;
+      const suggestionContext = this.suggestionContext();
+      if (suggestionContext !== undefined)
+        control.suggestionContext = suggestionContext;
+      const suggestionProviders = this.suggestionProviders();
+      if (suggestionProviders !== undefined)
+        control.suggestionProviders = suggestionProviders;
+      const keyboardMode = this.keyboardMode();
+      if (keyboardMode !== undefined) control.keyboardMode = keyboardMode;
+      const enterAction = this.enterAction();
+      if (enterAction !== undefined) control.enterAction = enterAction;
+      const nativeAutocomplete = this.nativeAutocomplete();
+      if (nativeAutocomplete !== undefined)
+        control.nativeAutocomplete = nativeAutocomplete;
+      const autoCapitalize = this.autoCapitalize();
+      if (autoCapitalize !== undefined) control.autoCapitalize = autoCapitalize;
+      const autoCorrect = this.autoCorrect();
+      if (autoCorrect !== undefined) control.autoCorrect = autoCorrect;
+      const spellCheck = this.spellCheck();
+      if (spellCheck !== undefined) control.spellCheck = spellCheck;
+      const minTouchTarget = this.minTouchTarget();
+      if (minTouchTarget !== undefined) control.minTouchTarget = minTouchTarget;
+      const tapMoveTolerance = this.tapMoveTolerance();
+      if (tapMoveTolerance !== undefined)
+        control.tapMoveTolerance = tapMoveTolerance;
+      const collate = this.collate();
+      if (collate !== undefined) control.collate = collate;
+      const collatorOptions = this.collatorOptions();
+      if (collatorOptions !== undefined)
+        control.collatorOptions = collatorOptions;
+      const displayNamesType = this.displayNamesType();
+      if (displayNamesType !== undefined)
+        control.displayNamesType = displayNamesType;
+      const fieldDensity = this.fieldDensity();
+      if (fieldDensity !== undefined) control.fieldDensity = fieldDensity;
+      const classNames = this.classNames();
+      if (classNames !== undefined) control.classNames = classNames;
+      const getOptionClass = this.getOptionClass();
+      if (getOptionClass !== undefined) control.getOptionClass = getOptionClass;
+      const fieldVariant = this.fieldVariant();
+      if (fieldVariant !== undefined) control.fieldVariant = fieldVariant;
+      const fieldSize = this.fieldSize();
+      if (fieldSize !== undefined) control.fieldSize = fieldSize;
+      const labelPosition = this.labelPosition();
+      if (labelPosition !== undefined) control.labelPosition = labelPosition;
+      const prefixText = this.prefixText();
+      if (prefixText !== undefined) control.prefixText = prefixText;
+      const suffixText = this.suffixText();
+      if (suffixText !== undefined) control.suffixText = suffixText;
+      const showToggle = this.showToggle();
+      if (showToggle !== undefined) control.showToggle = showToggle;
+      const toggleButtonLabel = this.toggleButtonLabel();
+      if (toggleButtonLabel !== undefined)
+        control.toggleButtonLabel = toggleButtonLabel;
+      const clearVisibility = this.clearVisibility();
+      if (clearVisibility !== undefined)
+        control.clearVisibility = clearVisibility;
+      const fieldStatus = this.fieldStatus();
+      if (fieldStatus !== undefined) control.fieldStatus = fieldStatus;
+      const helperText = this.helperText();
+      if (helperText !== undefined) control.helperText = helperText;
+      const showSpinner = this.showSpinner();
+      if (showSpinner !== undefined) control.showSpinner = showSpinner;
+      const spinnerMinMs = this.spinnerMinMs();
+      if (spinnerMinMs !== undefined) control.spinnerMinMs = spinnerMinMs;
+      const adornmentOrder = this.adornmentOrder();
+      if (adornmentOrder !== undefined) control.adornmentOrder = adornmentOrder;
+      const validators = this.validators();
+      if (validators !== undefined) control.validators = validators;
+      const asyncValidators = this.asyncValidators();
+      if (asyncValidators !== undefined)
+        control.asyncValidators = asyncValidators;
+      const asyncDebounce = this.asyncDebounce();
+      if (asyncDebounce !== undefined) control.asyncDebounce = asyncDebounce;
+      const pattern = this.pattern();
+      if (pattern !== undefined) control.pattern = pattern;
+      const patternMessage = this.patternMessage();
+      if (patternMessage !== undefined) control.patternMessage = patternMessage;
+      const mustMatch = this.mustMatch();
+      if (mustMatch !== undefined) control.mustMatch = mustMatch;
+      const minItems = this.minItems();
+      if (minItems !== undefined) control.minItems = minItems;
+      const maxItems = this.maxItems();
+      if (maxItems !== undefined) control.maxItems = maxItems;
+      const validationMessages = this.validationMessages();
+      if (validationMessages !== undefined)
+        control.validationMessages = validationMessages;
+      const errorTiming = this.errorTiming();
+      if (errorTiming !== undefined) control.errorTiming = errorTiming;
+      const externalErrors = this.externalErrors();
+      if (externalErrors !== undefined) control.externalErrors = externalErrors;
+      const validationContext = this.validationContext();
+      if (validationContext !== undefined)
+        control.validationContext = validationContext;
+      const autoLoadPageLimit = this.autoLoadPageLimit();
+      if (autoLoadPageLimit !== undefined)
+        control.autoLoadPageLimit = autoLoadPageLimit;
+      const totalCountKind = this.totalCountKind();
+      if (totalCountKind !== undefined) control.totalCountKind = totalCountKind;
+      const preserveScrollOnLoad = this.preserveScrollOnLoad();
+      if (preserveScrollOnLoad !== undefined)
+        control.preserveScrollOnLoad = preserveScrollOnLoad;
+      const memoizeFilter = this.memoizeFilter();
+      if (memoizeFilter !== undefined) control.memoizeFilter = memoizeFilter;
+      const filterCacheSize = this.filterCacheSize();
+      if (filterCacheSize !== undefined)
+        control.filterCacheSize = filterCacheSize;
+      const filterDelayMs = this.filterDelayMs();
+      if (filterDelayMs !== undefined) control.filterDelayMs = filterDelayMs;
+      const maxRendered = this.maxRendered();
+      if (maxRendered !== undefined) control.maxRendered = maxRendered;
+      const lazyMount = this.lazyMount();
+      if (lazyMount !== undefined) control.lazyMount = lazyMount;
+      const enableMetrics = this.enableMetrics();
+      if (enableMetrics !== undefined) control.enableMetrics = enableMetrics;
+      const metricsSampleRate = this.metricsSampleRate();
+      if (metricsSampleRate !== undefined)
+        control.metricsSampleRate = metricsSampleRate;
+      const scrollRestoration = this.scrollRestoration();
+      if (scrollRestoration !== undefined)
+        control.scrollRestoration = scrollRestoration;
+      const itemKey = this.itemKey();
+      if (itemKey !== undefined) control.itemKey = itemKey;
+      const listPlacement = this.listPlacement();
+      if (listPlacement !== undefined) control.listPlacement = listPlacement;
+      const flip = this.flip();
+      if (flip !== undefined) control.flip = flip;
+      const flipMinSpace = this.flipMinSpace();
+      if (flipMinSpace !== undefined) control.flipMinSpace = flipMinSpace;
+      const shift = this.shift();
+      if (shift !== undefined) control.shift = shift;
+      const collisionBoundary = this.collisionBoundary();
+      if (collisionBoundary !== undefined)
+        control.collisionBoundary = collisionBoundary;
+      const collisionPadding = this.collisionPadding();
+      if (collisionPadding !== undefined)
+        control.collisionPadding = collisionPadding;
+      const fitToAvailableSpace = this.fitToAvailableSpace();
+      if (fitToAvailableSpace !== undefined)
+        control.fitToAvailableSpace = fitToAvailableSpace;
+      const minPopupHeight = this.minPopupHeight();
+      if (minPopupHeight !== undefined) control.minPopupHeight = minPopupHeight;
+      const scrollBehavior = this.scrollBehavior();
+      if (scrollBehavior !== undefined) control.scrollBehavior = scrollBehavior;
+      const hideWhenDetached = this.hideWhenDetached();
+      if (hideWhenDetached !== undefined)
+        control.hideWhenDetached = hideWhenDetached;
+      const zIndex = this.zIndex();
+      if (zIndex !== undefined) control.zIndex = zIndex;
+      const animation = this.animation();
+      if (animation !== undefined) control.animation = animation;
+      const hint = this.hint();
+      if (hint !== undefined) control.hint = hint;
+      const errorMessage = this.errorMessage();
+      if (errorMessage !== undefined) control.errorMessage = errorMessage;
+      const invalidState = this.invalidState();
+      if (invalidState !== undefined) control.invalidState = invalidState;
+      const spokenMessages = this.spokenMessages();
+      if (spokenMessages !== undefined) control.spokenMessages = spokenMessages;
+      const formatResultsMessage = this.formatResultsMessage();
+      if (formatResultsMessage !== undefined)
+        control.formatResultsMessage = formatResultsMessage;
+      const ariaLabelText = this.ariaLabelText();
+      if (ariaLabelText !== undefined) control.ariaLabelText = ariaLabelText;
+      const respectReducedMotion = this.respectReducedMotion();
+      if (respectReducedMotion !== undefined)
+        control.respectReducedMotion = respectReducedMotion;
+      const touchTargetMode = this.touchTargetMode();
+      if (touchTargetMode !== undefined)
+        control.touchTargetMode = touchTargetMode;
+      const homeEndTarget = this.homeEndTarget();
+      if (homeEndTarget !== undefined) control.homeEndTarget = homeEndTarget;
+      const pageJump = this.pageJump();
+      if (pageJump !== undefined) control.pageJump = pageJump;
+      const loopNavigation = this.loopNavigation();
+      if (loopNavigation !== undefined) control.loopNavigation = loopNavigation;
+      const tabBehavior = this.tabBehavior();
+      if (tabBehavior !== undefined) control.tabBehavior = tabBehavior;
+      const keyBindings = this.keyBindings();
+      if (keyBindings !== undefined) control.keyBindings = keyBindings;
+      const beforeKeyAction = this.beforeKeyAction();
+      if (beforeKeyAction !== undefined)
+        control.beforeKeyAction = beforeKeyAction;
+      const autofill = this.autofill();
+      if (autofill !== undefined) control.autofill = autofill;
+      const autofillCase = this.autofillCase();
+      if (autofillCase !== undefined) control.autofillCase = autofillCase;
+      const autofillOnPaste = this.autofillOnPaste();
+      if (autofillOnPaste !== undefined)
+        control.autofillOnPaste = autofillOnPaste;
+      const completionMatcher = this.completionMatcher();
+      if (completionMatcher !== undefined)
+        control.completionMatcher = completionMatcher;
+      const ghostAcceptKeys = this.ghostAcceptKeys();
+      if (ghostAcceptKeys !== undefined)
+        control.ghostAcceptKeys = ghostAcceptKeys;
+      const preset = this.preset();
+      if (preset !== undefined) control.preset = preset;
+      const freeSolo = this.freeSolo();
+      if (freeSolo !== undefined) control.freeSolo = freeSolo;
+      const normalizeEntry = this.normalizeEntry();
+      if (normalizeEntry !== undefined) control.normalizeEntry = normalizeEntry;
+      const trimEntries = this.trimEntries();
+      if (trimEntries !== undefined) control.trimEntries = trimEntries;
+      const entryCase = this.entryCase();
+      if (entryCase !== undefined) control.entryCase = entryCase;
+      const validateEntry = this.validateEntry();
+      if (validateEntry !== undefined) control.validateEntry = validateEntry;
+      const duplicatePolicy = this.duplicatePolicy();
+      if (duplicatePolicy !== undefined)
+        control.duplicatePolicy = duplicatePolicy;
+      const duplicateCompare = this.duplicateCompare();
+      if (duplicateCompare !== undefined)
+        control.duplicateCompare = duplicateCompare;
+      const matchExistingOnCreate = this.matchExistingOnCreate();
+      if (matchExistingOnCreate !== undefined)
+        control.matchExistingOnCreate = matchExistingOnCreate;
+      const maxCreated = this.maxCreated();
+      if (maxCreated !== undefined) control.maxCreated = maxCreated;
+      const maxEntryLength = this.maxEntryLength();
+      if (maxEntryLength !== undefined) control.maxEntryLength = maxEntryLength;
+      const creatable = this.creatable();
+      if (creatable !== undefined) control.creatable = creatable;
+      const createOptionLabel = this.createOptionLabel();
+      if (createOptionLabel !== undefined)
+        control.createOptionLabel = createOptionLabel;
+      const createPosition = this.createPosition();
+      if (createPosition !== undefined) control.createPosition = createPosition;
+      const onCreate = this.onCreate();
+      if (onCreate !== undefined) control.onCreate = onCreate;
+      const invalidBehavior = this.invalidBehavior();
+      if (invalidBehavior !== undefined)
+        control.invalidBehavior = invalidBehavior;
+      const tokenSeparatorPattern = this.tokenSeparatorPattern();
+      if (tokenSeparatorPattern !== undefined)
+        control.tokenSeparatorPattern = tokenSeparatorPattern;
+      const tokenizeOnPaste = this.tokenizeOnPaste();
+      if (tokenizeOnPaste !== undefined)
+        control.tokenizeOnPaste = tokenizeOnPaste;
+      const quoteChar = this.quoteChar();
+      if (quoteChar !== undefined) control.quoteChar = quoteChar;
+      const maxPasteEntries = this.maxPasteEntries();
+      if (maxPasteEntries !== undefined)
+        control.maxPasteEntries = maxPasteEntries;
+      const commitOn = this.commitOn();
+      if (commitOn !== undefined) control.commitOn = commitOn;
+      const selection = this.selection();
+      if (selection !== undefined) control.selection = selection;
+      const hideSelected = this.hideSelected();
+      if (hideSelected !== undefined) control.hideSelected = hideSelected;
+      const toggleOnReselect = this.toggleOnReselect();
+      if (toggleOnReselect !== undefined)
+        control.toggleOnReselect = toggleOnReselect;
+      const maxSelected = this.maxSelected();
+      if (maxSelected !== undefined) control.maxSelected = maxSelected;
+      const minSelected = this.minSelected();
+      if (minSelected !== undefined) control.minSelected = minSelected;
+      const maxVisibleTags = this.maxVisibleTags();
+      if (maxVisibleTags !== undefined) control.maxVisibleTags = maxVisibleTags;
+      const closeOnPick = this.closeOnPick();
+      if (closeOnPick !== undefined) control.closeOnPick = closeOnPick;
+      const clearQueryOnSelect = this.clearQueryOnSelect();
+      if (clearQueryOnSelect !== undefined)
+        control.clearQueryOnSelect = clearQueryOnSelect;
+      const tokenSeparators = this.tokenSeparators();
+      if (tokenSeparators !== undefined)
+        control.tokenSeparators = tokenSeparators;
+      const pasteSplit = this.pasteSplit();
+      if (pasteSplit !== undefined) control.pasteSplit = pasteSplit;
+      const backspaceMode = this.backspaceMode();
+      if (backspaceMode !== undefined) control.backspaceMode = backspaceMode;
+      const reorderable = this.reorderable();
+      if (reorderable !== undefined) control.reorderable = reorderable;
+      const lockedField = this.lockedField();
+      if (lockedField !== undefined) control.lockedField = lockedField;
+      const lockedTags = this.lockedTags();
+      if (lockedTags !== undefined) control.lockedTags = lockedTags;
+      const showSelectAll = this.showSelectAll();
+      if (showSelectAll !== undefined) control.showSelectAll = showSelectAll;
+      const selectAllText = this.selectAllText();
+      if (selectAllText !== undefined) control.selectAllText = selectAllText;
+      const deselectAllText = this.deselectAllText();
+      if (deselectAllText !== undefined)
+        control.deselectAllText = deselectAllText;
+      const tagTemplate = this.tagTemplate();
+      if (tagTemplate !== undefined) control.tagTemplate = tagTemplate;
+      const tagClass = this.tagClass();
+      if (tagClass !== undefined) control.tagClass = tagClass;
+      const beforeTagAdd = this.beforeTagAdd();
+      if (beforeTagAdd !== undefined) control.beforeTagAdd = beforeTagAdd;
+      const beforeTagRemove = this.beforeTagRemove();
+      if (beforeTagRemove !== undefined)
+        control.beforeTagRemove = beforeTagRemove;
+      const removeLabel = this.removeLabel();
+      if (removeLabel !== undefined) control.removeLabel = removeLabel;
+      const overflowLabel = this.overflowLabel();
+      if (overflowLabel !== undefined) control.overflowLabel = overflowLabel;
+      const serializeMode = this.serializeMode();
+      if (serializeMode !== undefined) control.serializeMode = serializeMode;
+      const adapter = this.adapter();
+      if (adapter !== undefined) control.adapter = adapter;
+      const hooks = this.hooks();
+      if (hooks !== undefined) control.hooks = hooks;
+      const extraParams = this.extraParams();
+      if (extraParams !== undefined) control.extraParams = extraParams;
+      const cache = this.cache();
+      if (cache !== undefined) control.cache = cache;
+      const cacheKey = this.cacheKey();
+      if (cacheKey !== undefined) control.cacheKey = cacheKey;
+      const streamMode = this.streamMode();
+      if (streamMode !== undefined) control.streamMode = streamMode;
+      const staleWhileRevalidate = this.staleWhileRevalidate();
+      if (staleWhileRevalidate !== undefined)
+        control.staleWhileRevalidate = staleWhileRevalidate;
+      const defaultInputValue = this.defaultInputValue();
+      if (defaultInputValue !== undefined)
+        control.defaultInputValue = defaultInputValue;
+      const compareWith = this.compareWith();
+      if (compareWith !== undefined) control.compareWith = compareWith;
+      const beforeValueChange = this.beforeValueChange();
+      if (beforeValueChange !== undefined)
+        control.beforeValueChange = beforeValueChange;
+      const parseInput = this.parseInput();
+      if (parseInput !== undefined) control.parseInput = parseInput;
+      const deserializeValue = this.deserializeValue();
+      if (deserializeValue !== undefined)
+        control.deserializeValue = deserializeValue;
+      const vetoTimeoutMs = this.vetoTimeoutMs();
+      if (vetoTimeoutMs !== undefined) control.vetoTimeoutMs = vetoTimeoutMs;
       const dataSource = this.dataSource();
       if (dataSource !== undefined) control.dataSource = dataSource;
       const debounce = this.debounce();
       if (debounce !== undefined) control.debounce = debounce;
       const highlight = this.highlight();
       if (highlight !== undefined) control.highlight = highlight;
+      const matchMode = this.matchMode();
+      if (matchMode !== undefined) control.matchMode = matchMode;
+      const caseSensitive = this.caseSensitive();
+      if (caseSensitive !== undefined) control.caseSensitive = caseSensitive;
+      const ignoreWidth = this.ignoreWidth();
+      if (ignoreWidth !== undefined) control.ignoreWidth = ignoreWidth;
+      const collapseWhitespace = this.collapseWhitespace();
+      if (collapseWhitespace !== undefined)
+        control.collapseWhitespace = collapseWhitespace;
+      const noTrimQuery = this.noTrimQuery();
+      if (noTrimQuery !== undefined) control.noTrimQuery = noTrimQuery;
+      const locale = this.locale();
+      if (locale !== undefined) control.locale = locale;
+      const fuzzyThreshold = this.fuzzyThreshold();
+      if (fuzzyThreshold !== undefined) control.fuzzyThreshold = fuzzyThreshold;
+      const fuzzyMaxDistance = this.fuzzyMaxDistance();
+      if (fuzzyMaxDistance !== undefined)
+        control.fuzzyMaxDistance = fuzzyMaxDistance;
+      const maxResults = this.maxResults();
+      if (maxResults !== undefined) control.maxResults = maxResults;
+      const searchFields = this.searchFields();
+      if (searchFields !== undefined) control.searchFields = searchFields;
+      const fieldWeights = this.fieldWeights();
+      if (fieldWeights !== undefined) control.fieldWeights = fieldWeights;
+      const sortByScore = this.sortByScore();
+      if (sortByScore !== undefined) control.sortByScore = sortByScore;
+      const sortComparer = this.sortComparer();
+      if (sortComparer !== undefined) control.sortComparer = sortComparer;
+      const filterFn = this.filterFn();
+      if (filterFn !== undefined) control.filterFn = filterFn;
+      const normalizer = this.normalizer();
+      if (normalizer !== undefined) control.normalizer = normalizer;
+      const normalizerPosition = this.normalizerPosition();
+      if (normalizerPosition !== undefined)
+        control.normalizerPosition = normalizerPosition;
+      const totalMatches = this.totalMatches();
+      if (totalMatches !== undefined) control.totalMatches = totalMatches;
       const virtualScroll = this.virtualScroll();
       if (virtualScroll !== undefined) control.virtualScroll = virtualScroll;
+      const idPrefix = this.idPrefix();
+      if (idPrefix !== undefined) control.idPrefix = idPrefix;
       const itemHeight = this.itemHeight();
       if (itemHeight !== undefined) control.itemHeight = itemHeight;
       const listHeight = this.listHeight();
@@ -319,6 +1476,8 @@ export class WarAutocomplete implements ControlValueAccessor {
       if (showTotal !== undefined) control.showTotal = showTotal;
       const dedupeKey = this.dedupeKey();
       if (dedupeKey !== undefined) control.dedupeKey = dedupeKey;
+      const inputValue = this.inputValue();
+      if (inputValue !== undefined) control.inputValue = inputValue;
     });
   }
 

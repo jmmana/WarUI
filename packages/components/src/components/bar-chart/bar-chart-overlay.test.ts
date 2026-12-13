@@ -9,6 +9,8 @@ const base = {
   horizontal: false,
   width: 300,
   height: 200,
+  ratio: 1,
+  tickCount: 5,
   labelLength: () => 0,
 };
 

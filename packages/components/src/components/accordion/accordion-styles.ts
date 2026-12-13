@@ -3,6 +3,54 @@ import { css } from 'lit';
 export const accordionStyles = css`
   :host {
     display: block;
+    --war-accordion-pad-block: var(--war-space-sm);
+    --war-accordion-pad-inline: var(--war-space-md);
+  }
+  :host([density='compact']) {
+    --war-accordion-pad-block: var(--war-space-2xs);
+    --war-accordion-pad-inline: var(--war-space-sm);
+  }
+  :host([density='spacious']) {
+    --war-accordion-pad-block: var(--war-space-md);
+    --war-accordion-pad-inline: var(--war-space-lg);
+  }
+  :host([variant='bordered']) {
+    border: var(--war-border-width) solid var(--war-color-border);
+    border-radius: var(--war-radius-md);
+    overflow: hidden;
+  }
+  :host([variant='bordered']) war-accordion-item:last-of-type,
+  :host([variant='bordered']) ::slotted(war-accordion-item:last-of-type) {
+    border-block-end: 0;
+  }
+  :host([variant='separated']) {
+    display: flex;
+    flex-direction: column;
+    gap: var(--war-space-sm);
+    --war-accordion-item-border: var(--war-border-width) solid
+      var(--war-color-border);
+    --war-accordion-item-radius: var(--war-radius-md);
+  }
+  :host([variant='flush']) {
+    --war-accordion-item-border-block: 0;
+  }
+  :host([variant='ghost']) {
+    --war-accordion-item-border-block: 0;
+    --war-accordion-item-hover: var(--war-color-surface-subtle);
+  }
+  :host([elevation='1']) {
+    box-shadow: var(--war-elevation-sm);
+  }
+  :host([elevation='2']) {
+    box-shadow: var(--war-elevation-md);
+  }
+  :host([elevation='3']) {
+    box-shadow: var(--war-elevation-lg);
+  }
+  :host([unstyled]) {
+    --war-accordion-item-border-block: 0;
+    --war-accordion-pad-block: 0;
+    --war-accordion-pad-inline: 0;
   }
   .skeleton {
     block-size: 2.75rem;
@@ -81,7 +129,28 @@ export const accordionStyles = css`
 export const accordionItemStyles = css`
   :host {
     display: block;
-    border-block-end: var(--war-border-width) solid var(--war-color-border);
+    border: var(--war-accordion-item-border, 0);
+    border-radius: var(--war-accordion-item-radius, 0);
+    border-block-end: var(
+      --war-accordion-item-border-block,
+      var(--war-border-width) solid var(--war-color-border)
+    );
+    --war-accordion-accent: var(--war-color-border);
+  }
+  :host([accent='info']) {
+    --war-accordion-accent: var(--war-color-info);
+  }
+  :host([accent='success']) {
+    --war-accordion-accent: var(--war-color-success);
+  }
+  :host([accent='warning']) {
+    --war-accordion-accent: var(--war-color-warning);
+  }
+  :host([accent='danger']) {
+    --war-accordion-accent: var(--war-color-danger);
+  }
+  :host([accent]:not([accent=''])) {
+    border-inline-start: 4px solid var(--war-accordion-accent);
   }
   :host([hidden]) {
     display: none;
@@ -95,13 +164,33 @@ export const accordionItemStyles = css`
     align-items: center;
     gap: var(--war-space-sm);
     min-block-size: 2.75rem;
-    padding: var(--war-space-sm) var(--war-space-md);
+    padding: var(--war-accordion-pad-block, var(--war-space-sm))
+      var(--war-accordion-pad-inline, var(--war-space-md));
     border: 0;
     background: transparent;
     color: inherit;
     font: inherit;
     text-align: start;
     cursor: pointer;
+  }
+  button:hover:not(:disabled) {
+    background: var(--war-accordion-item-hover, transparent);
+  }
+  button:focus-visible {
+    outline: var(--war-focus-width, 2px) solid var(--war-color-focus-ring);
+    outline-offset: -2px;
+  }
+  .heading.zone {
+    align-items: center;
+  }
+  .heading.zone .text {
+    flex: 1;
+    padding: var(--war-accordion-pad-block) var(--war-accordion-pad-inline);
+  }
+  .heading.zone button {
+    flex: none;
+    min-inline-size: 2.75rem;
+    justify-content: center;
   }
   button:disabled,
   button[aria-disabled='true'] {
@@ -140,6 +229,15 @@ export const accordionItemStyles = css`
     transform: rotate(45deg);
     transition: transform var(--war-accordion-indicator-duration, 200ms);
   }
+  .indicator.custom {
+    inline-size: auto;
+    block-size: auto;
+    border: 0;
+    transform: none;
+  }
+  button[aria-expanded='true'] .indicator.custom {
+    transform: none;
+  }
   @media (prefers-reduced-motion: reduce) {
     .indicator {
       transition: none;
@@ -149,10 +247,60 @@ export const accordionItemStyles = css`
     transform: rotate(225deg);
   }
   .panel {
-    padding: var(--war-space-sm) var(--war-space-md) var(--war-space-md);
+    display: grid;
+    grid-template-rows: 0fr;
+    visibility: hidden;
+    transition:
+      grid-template-rows var(--war-accordion-duration, 0ms)
+        var(--war-accordion-easing, ease),
+      visibility 0s linear var(--war-accordion-duration, 0ms);
   }
-  .panel[hidden] {
-    display: none;
+  :host([expanded]) .panel {
+    grid-template-rows: 1fr;
+    visibility: visible;
+    transition:
+      grid-template-rows
+        var(--war-accordion-expand-duration, var(--war-accordion-duration, 0ms))
+        var(--war-accordion-easing, ease),
+      visibility 0s;
+  }
+  :host(:not([ready])) .panel,
+  :host([data-instant]) .panel {
+    transition: none;
+  }
+  :host([expanded]:not([ready])) .panel {
+    transition: none;
+  }
+  .panel-inner {
+    overflow: hidden;
+    min-block-size: 0;
+    opacity: var(--war-accordion-closed-opacity, 1);
+    transition: opacity var(--war-accordion-duration, 0ms)
+      var(--war-accordion-easing, ease);
+  }
+  :host([expanded]) .panel-inner {
+    opacity: 1;
+  }
+  .panel-content {
+    padding: var(--war-space-sm)
+      var(--war-accordion-pad-inline, var(--war-space-md)) var(--war-space-md);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .panel,
+    .panel-inner {
+      transition: none;
+    }
+  }
+  @media (forced-colors: active) {
+    :host {
+      border-color: CanvasText;
+    }
+    button:focus-visible {
+      outline-color: Highlight;
+    }
+    .indicator {
+      border-color: ButtonText;
+    }
   }
   .spinner,
   .error {

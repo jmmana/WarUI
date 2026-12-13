@@ -146,8 +146,25 @@ export function parseColor(
   value: string | null | undefined,
 ): { rgb: Rgb; alpha: number } | undefined {
   if (!value || value === 'none' || value === 'transparent') return undefined;
-  if (value === 'black') return { rgb: [0, 0, 0], alpha: 1 };
-  if (value === 'white') return { rgb: [1, 1, 1], alpha: 1 };
+  if (/^[a-z]+$/i.test(value) && typeof document !== 'undefined') {
+    // A colour keyword: let the browser turn it into rgb() text.
+    const probe = document.createElement('span');
+    probe.style.color = value;
+    if (probe.style.color && probe.style.color !== value.toLowerCase())
+      return parseColor(probe.style.color);
+    if (probe.style.color) {
+      document.body.append(probe);
+      const resolved = getComputedStyle(probe).color;
+      probe.remove();
+      if (resolved.startsWith('rgb')) return parseColor(resolved);
+    }
+  }
+  const srgb = /^color\(srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)\)$/.exec(value);
+  if (srgb)
+    return {
+      rgb: [Number(srgb[1]), Number(srgb[2]), Number(srgb[3])],
+      alpha: 1,
+    };
   const fn =
     /^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,/\s]+([\d.]+%?))?\s*\)/.exec(
       value,
@@ -315,7 +332,7 @@ export function svgOps(svg: Element): string {
   const out: string[] = [];
   const paint = (
     node: Element,
-    fillDefault = 'black',
+    fillDefault = 'color(srgb 0 0 0)',
   ): {
     fill?: ReturnType<typeof parseColor>;
     stroke?: ReturnType<typeof parseColor>;
@@ -719,7 +736,7 @@ export async function rasterise(
   canvas.width = Math.max(1, Math.round(width * scale));
   canvas.height = Math.max(1, Math.round(height * scale));
   const context = canvas.getContext('2d')!;
-  context.fillStyle = 'white';
+  context.fillStyle = 'color(srgb 1 1 1)';
   context.fillRect(0, 0, canvas.width, canvas.height);
   context.drawImage(image, 0, 0, canvas.width, canvas.height);
   const rgba = context.getImageData(0, 0, canvas.width, canvas.height).data;

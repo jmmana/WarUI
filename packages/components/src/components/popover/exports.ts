@@ -26,3 +26,28 @@ export {
   popoverFormatters,
   type WarPopoverFormatters,
 } from './popover-format.js';
+export {
+  createPopoverTheme,
+  definePopoverPalette,
+  parsePopoverBrand,
+  popoverColorScale,
+  popoverPalettes,
+  popoverPaletteTokens,
+  resolvePopoverPalette,
+  type PopoverBrandInput,
+  type PopoverBrandTheme,
+  type PopoverColorPalette,
+  type PopoverContrastCheck,
+  type PopoverPaletteName,
+  type PopoverPaletteReport,
+} from './popover-theme.js';
+export {
+  createPopoverAdapter,
+  popoverAdapters,
+  type PopoverAdapter,
+  type PopoverAdapterName,
+  type WarPopoverAdapter,
+  type WarPopoverAdapterName,
+  type PopoverModel,
+} from './popover-adapters.js';
+export { popoverTestUtils } from './popover-testing.js';

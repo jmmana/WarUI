@@ -25,14 +25,27 @@ export interface WarSelectCloseDetail {
     | 'blur'
     | 'trigger'
     | 'api'
-    | 'locked';
+    | 'locked'
+    | 'scroll';
 }
 
 /** Returns an error message, or nothing when the value is acceptable. */
 export type WarSelectValidator = (
   value: unknown,
   option: unknown,
+  context: { values: Record<string, unknown> },
 ) => string | null | undefined;
+
+/** A schema implementing the Standard Schema interface. */
+export interface WarSelectSchema {
+  '~standard': {
+    validate(
+      value: unknown,
+    ):
+      | { issues?: readonly { message: string }[] }
+      | Promise<{ issues?: readonly { message: string }[] }>;
+  };
+}
 
 /** State handed to `renderOption`. */
 export interface WarSelectOptionState {

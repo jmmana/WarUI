@@ -1,4 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest';
+import type { CSSResult } from 'lit';
 import { delegateWarButtons, warTokens, warVar } from './button-tooling.js';
 import { WarButton } from './war-button.js';
 
@@ -73,8 +74,12 @@ test('A09-F15 label and badge are isolated without control characters', async ()
   const button = await make({ badge: 3 });
   const label = part(button, 'label')!;
   expect(label.getAttribute('dir')).toBe('auto');
-  expect(getComputedStyle(label).unicodeBidi).toBe('isolate');
-  expect(getComputedStyle(part(button, 'badge')!).unicodeBidi).toBe('isolate');
+  expect(label.hasAttribute('data-isolate')).toBe(true);
+  // happy-dom does not resolve rules inside @layer, so assert on the sheet.
+  const sheet = (WarButton.styles as unknown as CSSResult).cssText;
+  expect(sheet).toMatch(
+    /\[part='label'\]\[data-isolate\],\s*\[part='badge'\]\s*\{[^}]*unicode-bidi:\s*isolate/u,
+  );
   expect(button.shadowRoot?.textContent).not.toMatch(/[‪-‮⁦-⁩]/);
   button.isolateLabel = false;
   await button.updateComplete;

@@ -86,6 +86,7 @@ type NativeElement = HTMLElement & {
   testMode?: boolean;
   guardUnload?: boolean;
   cooldownMs?: number;
+  animationDuration?: number;
   steps?: WarAlertDialogStep[];
   step?: number;
   crossTabKey?: string;
@@ -214,6 +215,7 @@ export const WarAlertDialog = defineComponent({
     testMode: { type: Boolean, default: undefined },
     guardUnload: { type: Boolean, default: undefined },
     cooldownMs: Number,
+    animationDuration: Number,
     steps: { type: null as unknown as PropType<WarAlertDialogStep[]> },
     step: Number,
     crossTabKey: String,
@@ -353,6 +355,8 @@ export const WarAlertDialog = defineComponent({
         if (props.guardUnload !== undefined)
           node.guardUnload = props.guardUnload;
         if (props.cooldownMs !== undefined) node.cooldownMs = props.cooldownMs;
+        if (props.animationDuration !== undefined)
+          node.animationDuration = props.animationDuration;
         if (props.steps !== undefined) node.steps = props.steps;
         if (props.step !== undefined) node.step = props.step;
         if (props.crossTabKey !== undefined)

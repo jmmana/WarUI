@@ -1,0 +1,26 @@
+import { lineChartExample } from '../../lib/line-chart-example.js';
+
+export default lineChartExample({
+  featureId: 'LINE-A03-F19',
+  title: 'Threshold bands',
+  description: 'Ordered bands with their own colours.',
+  expectedBehavior: 'Three bands: normal, warning, critical.',
+  code: '  stroke: { bands: [...] },',
+  props: {
+    series: [
+      {
+        yField: 'net',
+        name: 'Net',
+        stroke: {
+          width: 4,
+          bands: [
+            { to: 70000, color: 'var(--war-color-success)' },
+            { from: 70000, to: 110000, color: 'var(--war-color-warning)' },
+            { from: 110000, color: 'var(--war-color-danger)' },
+          ],
+        },
+      },
+    ],
+    setup: (chart, target) => {},
+  },
+});

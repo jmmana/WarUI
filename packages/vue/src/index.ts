@@ -9,6 +9,9 @@ export { WarPasswordInput } from './generated/WarPasswordInput.js';
 export { WarEmptyState } from './generated/WarEmptyState.js';
 export { WarSignaturePad } from './generated/WarSignaturePad.js';
 export { WarGrid } from './war-grid.js';
+export { WarChat } from './generated/WarChat.js';
+export { WarChatComposer } from './generated/WarChatComposer.js';
+export { WarChatView } from './war-chat-view.js';
 
 export { WarCollapse } from './generated/WarCollapse.js';
 export { WarAccordionItem } from './generated/WarAccordionItem.js';
@@ -19,6 +22,11 @@ export { WarMegaMenu } from './generated/WarMegaMenu.js';
 export { WarGridSystem } from './generated/WarGridSystem.js';
 export { WarResizableBox } from './generated/WarResizableBox.js';
 export { WarMasonry } from './generated/WarMasonry.js';
+export {
+  useMasonry,
+  WarMasonryList,
+  type UseMasonryResult,
+} from './use-masonry.js';
 export { WarSplitter } from './generated/WarSplitter.js';
 export { WarTabs } from './generated/WarTabs.js';
 export { WarSpinner } from './war-spinner.js';
@@ -61,3 +69,10 @@ export { WarAnchor } from './generated/WarAnchor.js';
 export { WarAnchorLink } from './generated/WarAnchorLink.js';
 export { WarStepper } from './generated/WarStepper.js';
 export { WarDockManager } from './generated/WarDockManager.js';
+export {
+  WAR_TOASTER,
+  WarToastPlugin,
+  useToast,
+  useToasterState,
+  type WarToastApi,
+} from './war-toast.js';

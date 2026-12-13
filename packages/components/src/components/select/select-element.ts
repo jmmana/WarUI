@@ -1,9 +1,17 @@
+import type {
+  WarSelectClassNames,
+  WarSelectPartStyles,
+} from './select-parts.js';
+import type { WarSelectAsyncValidator } from './select-async-validate.js';
 import type { PropertyDeclarations } from 'lit';
 import type { WarSelectSearchField } from './select-rank.js';
 import { type CSSResultGroup } from 'lit';
 import { forcedColors, reducedMotion } from '../../base/styles.js';
 import { WarElement } from '../../base/war-element.js';
-import { type WarSelectLoader } from './select-loader.js';
+import {
+  type WarSelectLoader,
+  type WarSelectRequestCache,
+} from './select-loader.js';
 import { type Item, type WarSelectAccessor } from './select-model.js';
 import { type WarSelectMessageOverrides } from './select-messages.js';
 import type { WarSelectGroupContext } from './select-display.js';
@@ -16,6 +24,7 @@ import { selectStyles } from './select-styles.js';
 
 import {
   type WarSelectOptionState,
+  type WarSelectSchema,
   type WarSelectValidator,
 } from './select-types.js';
 
@@ -70,6 +79,38 @@ export abstract class SelectElement extends WarElement {
     loader: { attribute: false },
     loading: { type: Boolean, reflect: true },
     cacheResults: { type: Boolean, attribute: 'cache-results' },
+    requestCache: { attribute: false },
+    paged: { type: Boolean, reflect: true },
+    restoreScroll: { type: Boolean, attribute: 'restore-scroll' },
+    instrument: { type: Boolean },
+    unstyled: { type: Boolean, attribute: 'unstyled', reflect: true },
+    partStyles: { attribute: false },
+    classNames: { attribute: false },
+    restoreState: { type: Boolean, attribute: 'restore-state' },
+    asyncPolicy: { type: String, attribute: 'async-policy' },
+    asyncDebounce: { type: Number, attribute: 'async-debounce' },
+    asyncValidators: { attribute: false },
+    lazyTemplates: { type: Boolean, attribute: 'lazy-templates' },
+    preserveScrollOnUpdate: {
+      type: Boolean,
+      attribute: 'preserve-scroll-on-update',
+    },
+    memoizeOptions: { type: Boolean, attribute: 'memoize-options' },
+    measureItems: { type: Boolean, attribute: 'measure-items' },
+    estimatedItemHeight: { type: Number, attribute: 'estimated-item-height' },
+    stickyGroupHeaders: {
+      type: Boolean,
+      attribute: 'sticky-group-headers',
+      reflect: true,
+    },
+    filterIsMonotonic: { type: Boolean, attribute: 'filter-is-monotonic' },
+    incrementalFilter: { type: Boolean, attribute: 'incremental-filter' },
+    normalizeSearch: { attribute: false },
+    indexSearch: { type: Boolean, attribute: 'index-search' },
+    loadMoreThreshold: { type: Number, attribute: 'load-more-threshold' },
+    staleAfter: { type: Number, attribute: 'stale-after' },
+    preload: { reflect: true },
+    preloadDelay: { type: Number, attribute: 'preload-delay' },
     loadRetries: { type: Number, attribute: 'load-retries' },
     retryDelay: { type: Number, attribute: 'retry-delay' },
     loadTimeout: { type: Number, attribute: 'load-timeout' },
@@ -86,6 +127,9 @@ export abstract class SelectElement extends WarElement {
       attribute: 'filter-during-composition',
     },
     validators: { attribute: false },
+    schema: { attribute: false },
+    dependsOn: { attribute: false },
+    createValidator: { attribute: false },
     validateOn: { attribute: 'validate-on' },
     messages: { attribute: false },
     variant: { reflect: true },
@@ -121,6 +165,8 @@ export abstract class SelectElement extends WarElement {
     confirmSelection: { type: Boolean, attribute: 'confirm-selection' },
     creatable: { type: Boolean, reflect: true },
     freeText: { type: Boolean, attribute: 'free-text' },
+    createdBadge: { attribute: 'created-badge' },
+    createdGroup: { attribute: 'created-group' },
     createOnBlur: { type: Boolean, attribute: 'create-on-blur' },
     tokenSeparators: { attribute: 'token-separators' },
     canCreate: { attribute: false },
@@ -142,8 +188,14 @@ export abstract class SelectElement extends WarElement {
     sort: {},
     collation: { attribute: false },
     density: { reflect: true },
+    selectOn: { attribute: 'select-on' },
     mobileMode: { attribute: 'mobile-mode' },
     mobileBreakpoint: { type: Number, attribute: 'mobile-breakpoint' },
+    scrollBehavior: { attribute: 'scroll-behavior' },
+    outsideIgnore: { attribute: false },
+    returnFocus: { attribute: false },
+    loadOnOpen: { attribute: 'load-on-open' },
+    hideWhenClipped: { type: Boolean, attribute: 'hide-when-clipped' },
     hostLabel: { attribute: 'aria-label' },
     labelledBy: { attribute: 'aria-labelledby' },
     describedBy: { attribute: 'aria-describedby' },
@@ -236,6 +288,56 @@ export abstract class SelectElement extends WarElement {
   declare loader: WarSelectLoader | undefined;
   declare loading: boolean;
   declare cacheResults: boolean;
+  /** Cache and in-flight requests shared with other selects. */
+  /** The loader is asked for the next `offset` as the list nears its end. */
+  declare paged: boolean;
+  /** Reopening returns the list to where it was scrolled. */
+  declare restoreScroll: boolean;
+  /** Emits `war-perf` with local timings; nothing leaves the page. */
+  declare instrument: boolean;
+  /** Removes the default visual styles, keeping behaviour and ARIA. */
+  declare unstyled: boolean;
+  /** Style declarations per part, set through the CSSOM. */
+  declare partStyles: WarSelectPartStyles | undefined;
+  /** Classes appended to each part, keyed by part name. */
+  declare classNames: WarSelectClassNames | undefined;
+  /** Restores the value on back navigation and session restore. */
+  declare restoreState: boolean;
+  /** 'block' keeps the field invalid while checking; 'allow' does not. */
+  declare asyncPolicy: 'block' | 'allow';
+  /** Milliseconds to debounce async validators. */
+  declare asyncDebounce: number;
+  /** Async validators; may return a Promise and receive an AbortSignal. */
+  declare asyncValidators: readonly WarSelectAsyncValidator[];
+  /** Option templates are built only once the list opens. */
+  declare lazyTemplates: boolean;
+  /** Replacing options keeps the list scroll position. */
+  declare preserveScrollOnUpdate: boolean;
+  /** Option rows re-render only when their data or state changed. */
+  declare memoizeOptions: boolean;
+  /** Virtual rows are measured and may differ in height. */
+  declare measureItems: boolean;
+  /** Height assumed for rows that were not measured; 0 uses rowHeight. */
+  declare estimatedItemHeight: number;
+  /** Group headers stay pinned while their options scroll. */
+  declare stickyGroupHeaders: boolean;
+  /** Declares that a custom filter only narrows as the query grows. */
+  declare filterIsMonotonic: boolean;
+  /** A longer query filters only the previous result. */
+  declare incrementalFilter: boolean;
+  /** Replaces the built-in text normalisation of the search index. */
+  declare normalizeSearch: ((text: string) => string) | undefined;
+  /** Matches against keys built once per option. */
+  declare indexSearch: boolean;
+  /** Rows from the end at which the next page starts loading. */
+  declare loadMoreThreshold: number;
+  declare requestCache: WarSelectRequestCache | undefined;
+  /** Milliseconds a cached result stays fresh; 0 keeps it forever. */
+  declare staleAfter: number;
+  /** Starts the first load before the list opens. */
+  declare preload: 'none' | 'hover' | 'focus' | 'intent';
+  /** Milliseconds the pointer rests on the trigger before `hover` preloads. */
+  declare preloadDelay: number;
   declare loadRetries: number;
   declare retryDelay: number;
   declare loadTimeout: number;
@@ -251,6 +353,13 @@ export abstract class SelectElement extends WarElement {
   declare typeaheadTimeout: number;
   declare filterDuringComposition: boolean;
   declare validators: readonly WarSelectValidator[];
+  /** A Standard Schema object that validates the value. */
+  declare schema: WarSelectSchema | undefined;
+  /** Names of sibling fields whose change revalidates this one. */
+  declare dependsOn: readonly string[];
+  /** Returns a message to reject a created value. */
+  declare createValidator:
+    ((text: string) => string | null | undefined) | undefined;
   declare validateOn: 'submit' | 'blur' | 'change' | 'always';
   declare messages: WarSelectMessageOverrides;
   declare variant: 'outlined' | 'filled' | 'borderless';
@@ -295,6 +404,10 @@ export abstract class SelectElement extends WarElement {
   /** The typed text becomes the value without being an option. */
   declare freeText: boolean;
   declare createOnBlur: boolean;
+  /** Text shown beside options the user created. */
+  declare createdBadge: string;
+  /** Group heading that collects the options the user created. */
+  declare createdGroup: string;
   /** Characters that end a new entry, for example `,;`. */
   declare tokenSeparators: string;
   declare canCreate: ((text: string) => boolean) | undefined;
@@ -330,10 +443,27 @@ export abstract class SelectElement extends WarElement {
   declare renderEmpty: ((query: string) => unknown) | undefined;
   declare sort: 'none' | 'asc' | 'desc';
   declare collation: Intl.CollatorOptions | undefined;
+  /** `pointerup` picks on release over the pressed option; dragging away cancels. */
+  declare selectOn: 'click' | 'pointerup';
+  /** Option under the pointer press, or -1. */
+  protected pressed = -1;
   declare density: 'default' | 'compact' | 'comfortable';
   /** Presentation on viewports narrower than `mobileBreakpoint`. */
   declare mobileMode: 'dropdown' | 'sheet' | 'fullscreen';
   declare mobileBreakpoint: number;
+  /** What page scrolling does while the list is open. */
+  /** Elements or selectors whose clicks do not count as outside. */
+  declare outsideIgnore: readonly (string | Element)[];
+  /** Where focus goes after the list closes: true (trigger), false, an element or a function. */
+  declare returnFocus:
+    | boolean
+    | HTMLElement
+    | ((reason: string) => HTMLElement | null | undefined);
+  /** `once` keeps the first loaded list instead of loading on every open. */
+  declare loadOnOpen: 'always' | 'once';
+  declare scrollBehavior: 'reposition' | 'close' | 'block';
+  /** Closes the list when scrolling clips the trigger out of view. */
+  declare hideWhenClipped: boolean;
   /** Longest wait for `detail.waitUntil`; 0 waits for ever. */
   declare pendingTimeout: number;
   declare protected vetoPending: boolean;
@@ -442,6 +572,30 @@ export abstract class SelectElement extends WarElement {
       keepQuery: false,
       loading: false,
       cacheResults: false,
+      staleAfter: 0,
+      paged: false,
+      restoreScroll: false,
+      instrument: false,
+      unstyled: false,
+      partStyles: undefined,
+      classNames: undefined,
+      restoreState: true,
+      asyncPolicy: 'block',
+      asyncDebounce: 300,
+      asyncValidators: [],
+      lazyTemplates: false,
+      preserveScrollOnUpdate: false,
+      memoizeOptions: false,
+      measureItems: false,
+      estimatedItemHeight: 0,
+      stickyGroupHeaders: false,
+      filterIsMonotonic: false,
+      incrementalFilter: false,
+      normalizeSearch: undefined,
+      indexSearch: false,
+      loadMoreThreshold: 3,
+      preload: 'none',
+      preloadDelay: 150,
       loadRetries: 0,
       retryDelay: 500,
       loadTimeout: 0,
@@ -454,6 +608,9 @@ export abstract class SelectElement extends WarElement {
       typeaheadTimeout: 500,
       filterDuringComposition: false,
       validators: [],
+      schema: undefined,
+      dependsOn: [],
+      createValidator: undefined,
       validateOn: 'submit',
       messages: {},
       variant: 'outlined',
@@ -480,6 +637,8 @@ export abstract class SelectElement extends WarElement {
       creatable: false,
       freeText: false,
       createOnBlur: false,
+      createdBadge: '',
+      createdGroup: '',
       tokenSeparators: '',
       minCreateLength: 0,
       maxCreateLength: 0,
@@ -493,8 +652,14 @@ export abstract class SelectElement extends WarElement {
       checkIndicator: false,
       sort: 'none',
       density: 'default',
+      selectOn: 'click',
       mobileMode: 'dropdown',
       mobileBreakpoint: 640,
+      scrollBehavior: 'reposition',
+      outsideIgnore: [],
+      returnFocus: true,
+      loadOnOpen: 'always',
+      hideWhenClipped: false,
       notice: '',
       expandedTags: false,
       created: [],

@@ -33,6 +33,14 @@ type NativeElement = HTMLElement & {
   footerField?: string;
   expandedField?: string;
   emptyText?: string;
+  variant?: string;
+  density?: 'compact' | 'comfortable' | 'spacious' | '';
+  elevation?: string;
+  unstyled?: boolean;
+  duration?: number;
+  collapseDuration?: number | undefined;
+  easing?: string;
+  fade?: boolean;
   childrenField?: string;
   hashSync?: boolean;
   persistKey?: string;
@@ -110,6 +118,18 @@ export const WarAccordionList = defineComponent({
     footerField: String,
     expandedField: String,
     emptyText: String,
+    variant: String,
+    density: {
+      type: null as unknown as PropType<
+        'compact' | 'comfortable' | 'spacious' | ''
+      >,
+    },
+    elevation: String,
+    unstyled: { type: Boolean, default: undefined },
+    duration: Number,
+    collapseDuration: { type: null as unknown as PropType<number | undefined> },
+    easing: String,
+    fade: { type: Boolean, default: undefined },
     childrenField: String,
     hashSync: { type: Boolean, default: undefined },
     persistKey: String,
@@ -218,6 +238,15 @@ export const WarAccordionList = defineComponent({
         if (props.expandedField !== undefined)
           node.expandedField = props.expandedField;
         if (props.emptyText !== undefined) node.emptyText = props.emptyText;
+        if (props.variant !== undefined) node.variant = props.variant;
+        if (props.density !== undefined) node.density = props.density;
+        if (props.elevation !== undefined) node.elevation = props.elevation;
+        if (props.unstyled !== undefined) node.unstyled = props.unstyled;
+        if (props.duration !== undefined) node.duration = props.duration;
+        if (props.collapseDuration !== undefined)
+          node.collapseDuration = props.collapseDuration;
+        if (props.easing !== undefined) node.easing = props.easing;
+        if (props.fade !== undefined) node.fade = props.fade;
         if (props.childrenField !== undefined)
           node.childrenField = props.childrenField;
         if (props.hashSync !== undefined) node.hashSync = props.hashSync;

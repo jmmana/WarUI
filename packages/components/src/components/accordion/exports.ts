@@ -24,6 +24,10 @@ export {
   type WarAccordionLoadState,
 } from './war-accordion-item.js';
 export type {
+  WarAccordionTrigger,
+  WarAccordionTriggerZone,
+} from './war-accordion-item.js';
+export type {
   WarAccordionAutoExpand,
   WarAccordionFilterCombine,
   WarAccordionFilterPredicate,

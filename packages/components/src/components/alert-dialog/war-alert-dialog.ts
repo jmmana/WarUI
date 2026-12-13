@@ -188,6 +188,7 @@ export class WarAlertDialog extends WarElement {
     testMode: { type: Boolean, attribute: 'test-mode' },
     guardUnload: { type: Boolean, attribute: 'guard-unload' },
     cooldownMs: { type: Number, attribute: 'cooldown-ms' },
+    animationDuration: { type: Number, attribute: 'animation-duration' },
     steps: { attribute: false },
     step: { type: Number },
     crossTabKey: { type: String, attribute: 'cross-tab-key' },
@@ -294,6 +295,13 @@ export class WarAlertDialog extends WarElement {
   declare testMode: boolean;
   declare guardUnload: boolean;
   declare cooldownMs: number;
+  /**
+   * Milliseconds of the Web Animations entrance and exit of `motionPreset`.
+   * 0 keeps the CSS entrance. Reduced motion and test mode make it instant.
+   */
+  declare animationDuration: number;
+  private leaving = false;
+  private animation?: Animation;
   declare steps: WarAlertDialogStep[];
   declare step: number;
   /** Closing in one tab closes the same key in the others. */
@@ -389,6 +397,7 @@ export class WarAlertDialog extends WarElement {
       testMode: false,
       guardUnload: false,
       cooldownMs: 0,
+      animationDuration: 0,
       steps: [],
       step: 0,
       crossTabKey: '',
@@ -517,7 +526,54 @@ export class WarAlertDialog extends WarElement {
     }
   };
 
+  /** Duration of the scripted animation, or 0 when none applies. */
+  private get motion(): number {
+    const still =
+      this.testMode ||
+      this.motionPreset === 'none' ||
+      this.ownerDocument.defaultView?.matchMedia?.(
+        '(prefers-reduced-motion: reduce)',
+      ).matches;
+    return still ? 0 : Math.max(0, this.animationDuration || 0);
+  }
+
+  /** Animates only opacity and transform, from the current state. */
+  private async animateDialog(entering: boolean): Promise<void> {
+    const dialog = this.modal?.shadowRoot?.querySelector('dialog');
+    const duration = this.motion;
+    if (!dialog || !duration || typeof dialog.animate !== 'function') return;
+    const hidden = {
+      opacity: '0',
+      transform: {
+        scale: 'scale(0.9)',
+        fade: 'none',
+        'slide-up': 'translateY(2rem)',
+        none: 'none',
+      }[this.motionPreset],
+    };
+    const shown = { opacity: '1', transform: 'none' };
+    let from = entering ? hidden : shown;
+    if (this.animation?.playState === 'running') {
+      const now = getComputedStyle(dialog);
+      from = { opacity: now.opacity, transform: now.transform };
+    }
+    this.animation?.cancel();
+    const animation = dialog.animate([from, entering ? shown : hidden], {
+      duration,
+      easing: 'ease-out',
+      fill: entering ? 'none' : 'forwards',
+    });
+    this.animation = animation;
+    // A paused or throttled timeline must never keep the dialog open.
+    await Promise.race([
+      animation.finished.catch(() => undefined),
+      new Promise((resolve) => setTimeout(resolve, duration + 100)),
+    ]);
+  }
+
   protected override willUpdate(changed: PropertyValues): void {
+    if (changed.has('open'))
+      this.leaving = !this.open && this.shown && this.motion > 0;
     if (changed.has('open') && this.open && !this.shown) {
       this.typed = '';
       this.ticked = false;
@@ -530,7 +586,8 @@ export class WarAlertDialog extends WarElement {
       if (this.steps.length) this.step = 0;
     }
     if (this.open) this.mounted = true;
-    else if (this.unmountOnClose && !this.shown) this.mounted = false;
+    else if (this.unmountOnClose && !this.shown && !this.leaving)
+      this.mounted = false;
     this.setAttribute('data-war-state', this.state);
   }
 
@@ -587,6 +644,7 @@ export class WarAlertDialog extends WarElement {
     }
     await this.modal?.updateComplete;
     if (!this.open) return;
+    void this.animateDialog(true);
     this.requestUpdate();
     await this.updateComplete;
     this.initialTarget()?.focus();
@@ -615,10 +673,25 @@ export class WarAlertDialog extends WarElement {
       this.cooling = true;
       this.later('cooldown', () => (this.cooling = false), this.cooldownMs);
     }
-    void this.modal?.updateComplete.then(() => {
+    const waiting = this.waiting.splice(0);
+    const closed = () => {
       this.emit('after-close', {});
-      this.settle(result);
+      for (const resolve of waiting) resolve(result);
       if (this.unmountOnClose) this.requestUpdate();
+    };
+    if (!this.leaving) {
+      void this.modal?.updateComplete.then(closed);
+      return;
+    }
+    void this.animateDialog(false).then(async () => {
+      if (!this.open) {
+        this.leaving = false;
+        this.requestUpdate();
+        await this.updateComplete;
+        await this.modal?.updateComplete;
+        this.animation?.cancel();
+      }
+      closed();
     });
   }
 
@@ -1080,7 +1153,8 @@ export class WarAlertDialog extends WarElement {
       exportparts="dialog, header, title, body, footer, close"
       kind="alertdialog"
       controlled
-      .open=${this.open}
+      .open=${this.open || this.leaving}
+      ?data-leaving=${this.leaving}
       .busy=${this.loading}
       .heading=${richTitle ? '' : heading}
       .label=${heading}
@@ -1095,7 +1169,9 @@ export class WarAlertDialog extends WarElement {
       .noScrollLock=${this.scrollable}
       .backdropVariant=${this.backdropVariant}
       .backdropOpacity=${this.backdropOpacity}
-      .transition=${this.testMode ? 'none' : transition}
+      .transition=${
+        this.testMode || this.animationDuration > 0 ? 'none' : transition
+      }
       .motion=${this.testMode ? 'reduce' : 'auto'}
       .autoClose=${this.autoCloseMs}
       .size=${this.size === 'auto' ? 'md' : this.size}

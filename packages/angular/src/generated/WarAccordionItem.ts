@@ -13,6 +13,8 @@ import type {
   WarAccordionItemMount,
   WarAccordionLoadState,
   WarAccordionLoader,
+  WarAccordionTrigger,
+  WarAccordionTriggerZone,
 } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
@@ -33,6 +35,13 @@ type NativeElement = HTMLElement & {
   iconDecorative?: 'true' | 'false';
   footerAlign?: 'start' | 'center' | 'end' | 'space-between';
   showFooterDivider?: boolean;
+  trigger?: WarAccordionTrigger;
+  triggerZone?: WarAccordionTriggerZone;
+  hoverDelay?: number;
+  duration?: number | undefined;
+  easing?: string | undefined;
+  accent?: string;
+  ready?: boolean;
   mount?: WarAccordionItemMount;
   contentHtml?: string;
   loader?: WarAccordionLoader | undefined;
@@ -81,6 +90,13 @@ export class WarAccordionItem {
   readonly iconDecorative = input<'true' | 'false'>();
   readonly footerAlign = input<'start' | 'center' | 'end' | 'space-between'>();
   readonly showFooterDivider = input<boolean>();
+  readonly trigger = input<WarAccordionTrigger>();
+  readonly triggerZone = input<WarAccordionTriggerZone>();
+  readonly hoverDelay = input<number>();
+  readonly duration = input<number | undefined>();
+  readonly easing = input<string | undefined>();
+  readonly accent = input<string>();
+  readonly ready = input<boolean>();
   readonly mount = input<WarAccordionItemMount>();
   readonly contentHtml = input<string>();
   readonly loader = input<WarAccordionLoader | undefined>();
@@ -134,6 +150,20 @@ export class WarAccordionItem {
       const showFooterDivider = this.showFooterDivider();
       if (showFooterDivider !== undefined)
         control.showFooterDivider = showFooterDivider;
+      const trigger = this.trigger();
+      if (trigger !== undefined) control.trigger = trigger;
+      const triggerZone = this.triggerZone();
+      if (triggerZone !== undefined) control.triggerZone = triggerZone;
+      const hoverDelay = this.hoverDelay();
+      if (hoverDelay !== undefined) control.hoverDelay = hoverDelay;
+      const duration = this.duration();
+      if (duration !== undefined) control.duration = duration;
+      const easing = this.easing();
+      if (easing !== undefined) control.easing = easing;
+      const accent = this.accent();
+      if (accent !== undefined) control.accent = accent;
+      const ready = this.ready();
+      if (ready !== undefined) control.ready = ready;
       const mount = this.mount();
       if (mount !== undefined) control.mount = mount;
       const contentHtml = this.contentHtml();

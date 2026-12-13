@@ -21,7 +21,7 @@ const shape = {
   width: 30,
   height: 80,
   value: 5,
-  color: 'red',
+  color: 'var(--war-color-danger)',
 };
 const ghosts = (chart: Awaited<ReturnType<typeof mount>>) =>
   all(chart, '.morph path');

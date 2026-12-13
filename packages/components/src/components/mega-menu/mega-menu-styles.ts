@@ -379,7 +379,38 @@ export const megaMenuStyles = css`
       outline: 2px solid Highlight;
     }
   }
+  .drawer[data-mode='bottom'] {
+    position: fixed;
+    inset-inline: 0;
+    inset-block-end: 0;
+    z-index: 20;
+    padding-block-end: env(safe-area-inset-bottom, 0);
+  }
+  .drawer[data-mode='bottom'] ul {
+    display: flex;
+    justify-content: space-around;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .drawer[data-mode='bottom'] ul.more {
+    flex-direction: column;
+  }
+  .plain ul {
+    list-style: disc;
+    padding-inline-start: 1.25rem;
+  }
+  .print-only {
+    display: none;
+  }
   @media print {
+    :host([print-layout]) nav:not(.plain),
+    :host([print-layout]) .bar {
+      display: none;
+    }
+    .print-only {
+      display: block;
+    }
     .panel,
     .drawer {
       position: static;

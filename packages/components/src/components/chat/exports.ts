@@ -53,6 +53,7 @@ export {
   type WarChatItem,
   type WarChatSourceItem,
   type ChatMessage,
+  type ChatStepNode,
   type ChatPart,
   type ChatRole,
   type ChatStatus,

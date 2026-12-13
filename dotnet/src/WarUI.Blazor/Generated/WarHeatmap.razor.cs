@@ -17,6 +17,15 @@ public partial class WarHeatmap : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
+    [Parameter] public string? CalendarSystem { get; set; }
+    [Parameter] public JsonElement? TileLoader { get; set; }
+    [Parameter] public double? TileSize { get; set; }
+    [Parameter] public string? Renderer { get; set; }
+    [Parameter] public double? AutoThreshold { get; set; }
+    [Parameter] public JsonElement? TooltipTemplate { get; set; }
+    [Parameter] public double? RefinementSteps { get; set; }
+    [Parameter] public double? RefineDelay { get; set; }
+    [Parameter] public bool? Worker { get; set; }
     [Parameter] public JsonElement? Variant { get; set; }
     [Parameter] public JsonElement? Rows { get; set; }
     [Parameter] public JsonElement? Columns { get; set; }
@@ -167,6 +176,13 @@ public partial class WarHeatmap : IAsyncDisposable
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
+        ["calendar-system"] = CalendarSystem,
+        ["tile-size"] = TileSize,
+        ["renderer"] = Renderer,
+        ["auto-threshold"] = AutoThreshold,
+        ["refinement-steps"] = RefinementSteps,
+        ["refine-delay"] = RefineDelay,
+        ["worker"] = Worker,
         ["x-field"] = XField,
         ["y-field"] = YField,
         ["secondary-field"] = SecondaryField,
@@ -276,6 +292,15 @@ public partial class WarHeatmap : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
+            ["calendarSystem"] = CalendarSystem,
+            ["tileLoader"] = TileLoader,
+            ["tileSize"] = TileSize,
+            ["renderer"] = Renderer,
+            ["autoThreshold"] = AutoThreshold,
+            ["tooltipTemplate"] = TooltipTemplate,
+            ["refinementSteps"] = RefinementSteps,
+            ["refineDelay"] = RefineDelay,
+            ["worker"] = Worker,
             ["variant"] = Variant,
             ["rows"] = Rows,
             ["columns"] = Columns,

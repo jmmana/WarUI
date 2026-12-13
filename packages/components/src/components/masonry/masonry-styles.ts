@@ -81,6 +81,82 @@ export const masonryStyles = css`
     padding: 1rem;
     text-align: center;
   }
+  .skip {
+    position: absolute;
+    inset-inline-start: 0;
+    inset-block-start: 0;
+    transform: translateY(-200%);
+    padding: 0.4rem 0.8rem;
+    background: var(--war-masonry-item-bg);
+    color: var(--_text);
+    z-index: 3;
+  }
+  .skip:focus {
+    transform: none;
+  }
+  [data-unrealised] {
+    content-visibility: hidden;
+  }
+  :host([safe-area]) {
+    padding-inline-start: calc(
+      env(safe-area-inset-left, 0px) + var(--war-masonry-safe-extra, 0px)
+    );
+    padding-inline-end: calc(
+      env(safe-area-inset-right, 0px) + var(--war-masonry-safe-extra, 0px)
+    );
+    padding-block-end: calc(
+      env(safe-area-inset-bottom, 0px) + var(--war-masonry-safe-extra, 0px)
+    );
+  }
+  :host([no-js-fallback]:not([data-ready])) ::slotted(*),
+  :host([no-js-fallback]:not([data-ready])) .item {
+    position: static;
+    margin-block-end: 1rem;
+  }
+  :host([ssr-columns]:not([data-ready])) .container {
+    column-count: var(--war-masonry-ssr-columns, 1);
+    column-gap: 1rem;
+  }
+  :host([ssr-columns]:not([data-ready])) ::slotted(*),
+  :host([ssr-columns]:not([data-ready])) .item {
+    position: static;
+    break-inside: avoid;
+    margin-block-end: 1rem;
+  }
+  :host([logical-icons][data-rtl]) ::slotted([data-icon-dir]),
+  :host([logical-icons][data-rtl]) .item [data-icon-dir] {
+    transform: scaleX(-1);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      .kit:not([data-motion='reduce']) :host([scroll-animation='reveal']) {
+        display: block;
+      }
+      :host([scroll-animation='reveal']) ::slotted(*),
+      :host([scroll-animation='reveal']) .item {
+        animation: war-masonry-reveal linear both;
+        animation-timeline: view();
+        animation-range: entry 0% cover 30%;
+      }
+      :host([scroll-animation='rise']) ::slotted(*),
+      :host([scroll-animation='rise']) .item {
+        animation: war-masonry-rise linear both;
+        animation-timeline: view();
+        animation-range: entry 0% cover 30%;
+      }
+    }
+  }
+  @keyframes war-masonry-reveal {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes war-masonry-rise {
+    from {
+      opacity: 0;
+      translate: 0 1.5rem;
+    }
+  }
   @media print {
     ::slotted(*),
     .item {

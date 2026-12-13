@@ -1,6 +1,10 @@
 import { css } from 'lit';
 
 export const appBarStyles = css`
+  [part='title'] {
+    margin: 0;
+    font: inherit;
+  }
   :host {
     display: block;
     inline-size: 100%;

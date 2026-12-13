@@ -158,12 +158,29 @@ export const titles: Record<string, string> = {
   'A06-F12':
     'Shadow DOM style encapsulation & high-DPI SVG/PNG export parity (`exportSvg()`, `exportPng()`)',
   'A08-F02': 'React 18 & React 19 wrapper (`@warui/react` `WarWordCloud`)',
+  'A05-F05':
+    'WCAG AA (`4.5:1`) text contrast enforcement across all color palettes',
+  'A08-F07':
+    'Global configuration provider inheritance (`WarUIConfig` / `WarUIConfigProvider`)',
+  'A09-F03':
+    'Hierarchical bitmap / Quadtree collision acceleration & spatial hit-testing',
+  'A09-F10': 'Ergonomic test driver (`@warui/testing` `createWordCloudDriver`)',
   'A08-F04':
     'Vue 3 `v-model:selected` & Composition API composable (`@warui/vue`)',
   'A08-F03':
-    "Angular 17+ standalone component & Signals integration (`@warui/angular`)",
+    'Angular 17+ standalone component & Signals integration (`@warui/angular`)',
   'A08-F05':
-    "Blazor Server & Blazor WebAssembly wrapper (`WarUI.Blazor` `<WarWordCloud>`)",
+    'Blazor Server & Blazor WebAssembly wrapper (`WarUI.Blazor` `<WarWordCloud>`)',
   'A08-F08':
     "Strict Content Security Policy (`CSP`) compliance (`style-src 'self'`, `script-src 'self'`)",
+  'A07-F05': 'Built-in localized UI dictionaries',
+  'A07-F08': 'CJK and dense-script ink-accurate packing',
+  'A08-F06': 'Server-side rendering with deterministic SVG',
+  'A08-F09': 'TypeScript declarations and Custom Elements Manifest',
+  'A08-F10': 'Tree-shakeable subpaths and dependency audit',
+  'A08-F12': 'Multi-window and iframe support',
+  'A09-F01': 'Hybrid SVG and canvas renderer choice',
+  'A09-F02': 'Worker layout decision and frame latency',
+  'A09-F11': 'Overlap invariant verification',
+  'A09-F12': 'Playground and code generator',
 };

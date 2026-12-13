@@ -25,6 +25,21 @@ import {
 } from './popover-format.js';
 import { WarUIConfig } from '../../base/war-ui-config.js';
 import { popoverStyles } from './popover-styles.js';
+import {
+  popoverAdapters,
+  type PopoverAdapter,
+  type PopoverAdapterName,
+  type WarPopoverAdapter,
+  type WarPopoverAdapterName,
+} from './popover-adapters.js';
+import {
+  createPopoverTheme,
+  parsePopoverBrand,
+  popoverPaletteTokens,
+  resolvePopoverPalette,
+  type PopoverPaletteReport,
+} from './popover-theme.js';
+import type { ContrastCheck } from '@warlockcode/warui-themes';
 
 export type WarPopoverPlacement = Placement;
 export type WarPopoverReason =
@@ -267,6 +282,15 @@ export class WarPopover extends WarElement {
     pseudoLocale: { type: Boolean, attribute: 'pseudo-locale' },
     writingMode: { attribute: 'writing-mode' },
     testId: { attribute: 'test-id' },
+    brand: {},
+    accentPalette: { attribute: 'accent-palette' },
+    dataAdapter: { attribute: 'data-adapter' },
+    rawData: { attribute: false },
+    maxItems: { type: Number, attribute: 'max-items' },
+    lazyParts: {
+      converter: { fromAttribute: (v: string | null) => v !== 'false' },
+      attribute: 'lazy-parts',
+    },
     boundary: {},
     safeArea: { type: Boolean, attribute: 'safe-area' },
     safeAreaPadding: { type: Number, attribute: 'safe-area-padding' },
@@ -389,6 +413,18 @@ export class WarPopover extends WarElement {
   declare pseudoLocale: boolean;
   declare writingMode: 'horizontal' | 'vertical';
   declare testId: string;
+  /** Brand colour (`#hex`) or JSON `{color, radius, font, scheme}`: builds a full theme with contrast checks. */
+  declare brand: string;
+  /** Palette name (`okabe-ito`, `blues`...) or a comma separated list of `#hex` colours. */
+  declare accentPalette: string;
+  /** Adapter name or object that converts `rawData` to what the popover shows. */
+  declare dataAdapter: WarPopoverAdapterName | WarPopoverAdapter | '';
+  /** Data in the shape of the legacy model; shown through `adapter`. */
+  declare rawData: unknown;
+  /** Longest list rendered; the rest is summarised as text. 0 shows everything. */
+  declare maxItems: number;
+  /** Render the body only while the popover is open, so many instances stay light. */
+  declare lazyParts: boolean;
   /** CSS selector, or element, that limits collision detection instead of the viewport. */
   declare boundary: string | Element | null;
   /** Keep the panel clear of notches and home indicators (`env(safe-area-inset-*)`). */
@@ -529,6 +565,11 @@ export class WarPopover extends WarElement {
       pseudoLocale: false,
       writingMode: 'horizontal',
       testId: '',
+      brand: '',
+      accentPalette: '',
+      dataAdapter: '',
+      maxItems: 0,
+      lazyParts: true,
       boundary: null,
       safeArea: false,
       safeAreaPadding: 0,
@@ -1515,8 +1556,94 @@ export class WarPopover extends WarElement {
     this.fire('step', { step });
   }
 
+  #brandTokens: string[] = [];
+  #brandResult?: { ok: boolean; contrast: ContrastCheck[]; error?: string };
+  #paletteReport?: PopoverPaletteReport;
+  #brandKey = '';
+
+  /** Contrast report of the current `brand`, or the reason it is invalid. */
+  get brandReport():
+    { ok: boolean; contrast: ContrastCheck[]; error?: string } | undefined {
+    this.#applyTheme();
+    return this.#brandResult;
+  }
+
+  /** How readable the palette accent is on the page. */
+  get paletteReport(): PopoverPaletteReport | undefined {
+    this.#applyTheme();
+    return this.#paletteReport;
+  }
+
+  /** Brand tokens as a stylesheet block to paste. */
+  get brandTokensCss(): string {
+    const brand = parsePopoverBrand(this.brand);
+    return brand ? createPopoverTheme(brand).css(':root') : '';
+  }
+
+  #applyTheme(): void {
+    const key = `${this.brand}|${this.accentPalette}`;
+    if (key === this.#brandKey) return;
+    this.#brandKey = key;
+    for (const name of this.#brandTokens) this.style.removeProperty(name);
+    this.#brandTokens = [];
+    this.#brandResult = undefined;
+    this.#paletteReport = undefined;
+    const write = (tokens: Record<string, string>) => {
+      for (const [name, value] of Object.entries(tokens)) {
+        this.style.setProperty(name, value);
+        this.#brandTokens.push(name);
+      }
+    };
+    const palette = resolvePopoverPalette(this.accentPalette);
+    if (palette) {
+      const out = popoverPaletteTokens(palette);
+      write(out.tokens);
+      this.#paletteReport = out.report;
+    }
+    if (!this.brand) return;
+    try {
+      const brand = parsePopoverBrand(this.brand);
+      if (!brand) throw new TypeError('Invalid brand');
+      const theme = createPopoverTheme(brand);
+      write(theme.tokens);
+      this.#brandResult = { ok: theme.ok, contrast: theme.contrast };
+    } catch (error) {
+      this.#brandResult = {
+        ok: false,
+        contrast: [],
+        error: (error as Error).message,
+      };
+    }
+  }
+
+  /** The model the popover shows converted back to the shape of `rawData`. */
+  toSource(): unknown {
+    const adapter = this.#adapter();
+    return adapter?.fromModel({
+      heading: this.heading,
+      content: this.content,
+      items: [...(this.items ?? [])],
+    });
+  }
+
+  #adapter(): PopoverAdapter | undefined {
+    return typeof this.dataAdapter === 'string'
+      ? (popoverAdapters[this.dataAdapter as PopoverAdapterName])
+      : this.dataAdapter || undefined;
+  }
+
   protected override willUpdate(changed: PropertyValues): void {
     this.renders++;
+    this.#applyTheme();
+    if (changed.has('rawData') || changed.has('dataAdapter')) {
+      const adapter = this.#adapter();
+      if (adapter && this.rawData !== undefined) {
+        const model = adapter.toModel(this.rawData);
+        this.heading = model.heading;
+        this.content = model.content;
+        this.items = model.items;
+      }
+    }
     if (changed.has('loadContent')) this.loaded = false;
   }
 
@@ -1728,29 +1855,42 @@ export class WarPopover extends WarElement {
         <slot name="empty">${this.text('popoverEmpty')}</slot>
       </div>`;
     const listbox = this.pattern === 'listbox';
+    const all = this.items;
+    const shownItems = this.maxItems > 0 ? all.slice(0, this.maxItems) : all;
+    const hidden = all.length - shownItems.length;
     return html`<ul
-      role=${listbox ? 'listbox' : 'menu'}
-      aria-label=${this.accessibleName()}
-      @keydown=${this.onItemKey}
-    >
-      ${this.items.map(
-        (item, index) =>
-          html`<li role="none">
-            <button
-              part="item"
-              type="button"
-              role=${listbox ? 'option' : 'menuitem'}
-              aria-selected=${listbox ? String(this.value === item.id) : nothing}
-              aria-posinset=${index + 1}
-              aria-setsize=${this.items!.length}
-              ?disabled=${item.disabled}
-              @click=${() => this.choose(item)}
-            >
-              ${item.label}
-            </button>
-          </li>`,
-      )}
-    </ul>`;
+        role=${listbox ? 'listbox' : 'menu'}
+        aria-label=${this.accessibleName()}
+        @keydown=${this.onItemKey}
+      >
+        ${shownItems.map(
+          (item, index) =>
+            html`<li role="none">
+              <button
+                part="item"
+                type="button"
+                role=${listbox ? 'option' : 'menuitem'}
+                aria-selected=${listbox ? String(this.value === item.id) : nothing}
+                aria-posinset=${index + 1}
+                aria-setsize=${all.length}
+                ?disabled=${item.disabled}
+                @click=${() => this.choose(item)}
+              >
+                ${item.label}
+              </button>
+            </li>`,
+        )}
+      </ul>
+      ${
+        hidden > 0
+          ? html`<p part="summary" role="status">
+              ${this.text('popoverSummary', {
+                shown: shownItems.length,
+                total: all.length,
+              })}
+            </p>`
+          : nothing
+      }`;
   }
 
   private renderPicker(): unknown {
@@ -1976,7 +2116,9 @@ export class WarPopover extends WarElement {
               : nothing
           }
         </div>
-        <div part="body">${this.renderBody()}</div>
+        <div part="body">
+          ${this.lazyParts && !shown ? nothing : this.renderBody()}
+        </div>
         ${this.renderFooter()}
       </div>
       <span

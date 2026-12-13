@@ -54,6 +54,9 @@ public partial class WarWordCloud : IAsyncDisposable
     [Parameter] public JsonElement? LayoutMode { get; set; }
     [Parameter] public double? Seed { get; set; }
     [Parameter] public JsonElement? Palette { get; set; }
+    [Parameter] public bool? EnforceContrast { get; set; }
+    [Parameter] public double? MinContrastRatio { get; set; }
+    [Parameter] public string? ContrastBackground { get; set; }
     [Parameter] public JsonElement? ColorFn { get; set; }
     [Parameter] public JsonElement? WordDecorator { get; set; }
     [Parameter] public bool? ShowDelta { get; set; }
@@ -154,6 +157,9 @@ public partial class WarWordCloud : IAsyncDisposable
         ["font-family"] = FontFamily,
         ["animated"] = Animated,
         ["seed"] = Seed,
+        ["enforce-contrast"] = EnforceContrast,
+        ["min-contrast-ratio"] = MinContrastRatio,
+        ["contrast-background"] = ContrastBackground,
         ["show-delta"] = ShowDelta,
         ["read-only"] = ReadOnly,
         ["linked"] = Linked,
@@ -250,6 +256,9 @@ public partial class WarWordCloud : IAsyncDisposable
             ["layoutMode"] = LayoutMode,
             ["seed"] = Seed,
             ["palette"] = Palette,
+            ["enforceContrast"] = EnforceContrast,
+            ["minContrastRatio"] = MinContrastRatio,
+            ["contrastBackground"] = ContrastBackground,
             ["colorFn"] = ColorFn,
             ["wordDecorator"] = WordDecorator,
             ["showDelta"] = ShowDelta,
