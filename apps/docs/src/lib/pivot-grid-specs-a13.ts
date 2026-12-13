@@ -45,4 +45,25 @@ export const pivotSpecsA13: Record<string, PivotSpec> = {
       state: (el: any) => el.getAttribute('data-war-theme'),
     },
   ],
+  'PIVO-A13-F03': [
+    'Built-in dark theme',
+    'The dark theme sets the dark colour scheme and keeps scroll, selection and expansion when switched.',
+    {
+      props: {
+        rows: ['region'],
+        columns: ['category'],
+        values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }],
+        theme: 'dark',
+      },
+      actions: {
+        Dark: (el: any) => {
+          el.setTheme('dark');
+        },
+        Light: (el: any) => {
+          el.setTheme('light');
+        },
+      },
+      state: (el: any) => el.getEffectiveTheme(),
+    },
+  ],
 };
