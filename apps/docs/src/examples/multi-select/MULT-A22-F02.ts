@@ -7,10 +7,13 @@ export default warMultiSelectExample(
   [],
   {
     setup: (f) => {
-f.options = Array.from({ length: 10 }, (_, i) => `Option ${i + 1}`);
+      f.options = Array.from({ length: 10 }, (_, i) => `Option ${i + 1}`);
     },
     actions: [
-['Modules', () => ({ modules: ['core', 'virtual', 'async', 'group', 'creatable'] })]
+      [
+        'Modules',
+        () => ({ modules: ['core', 'virtual', 'async', 'group', 'creatable'] }),
+      ],
     ],
   },
 );

@@ -29,3 +29,4 @@ export * from './ms-api.js';
 export * from './ms-factory.js';
 export * from './ms-perf.js';
 export * from './ms-mobile.js';
+export * from './ms-safety.js';

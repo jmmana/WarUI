@@ -7,10 +7,21 @@ export default warMultiSelectExample(
   [],
   {
     setup: (f) => {
-f.options = ['Apple', 'Banana', 'Cherry', 'Kiwi', 'Mango'];
+      f.options = ['Apple', 'Banana', 'Cherry', 'Kiwi', 'Mango'];
     },
     actions: [
-['Subscribe', (f) => { const seen: number[] = []; f.subscribe((n: number) => seen.push(n), (s) => s.count); f.value = ['Apple']; return { seen }; }]
+      [
+        'Subscribe',
+        (f) => {
+          const seen: number[] = [];
+          f.subscribe(
+            (n: number) => seen.push(n),
+            (s) => s.count,
+          );
+          f.value = ['Apple'];
+          return { seen };
+        },
+      ],
     ],
   },
 );

@@ -159,6 +159,41 @@ public partial class WarMultiSelect : IAsyncDisposable
     [Parameter] public JsonElement? Migrate { get; set; }
     [Parameter] public JsonElement? Machine { get; set; }
     [Parameter] public bool? Loop { get; set; }
+    [Parameter] public bool? Hydrated { get; set; }
+    [Parameter] public string? Containment { get; set; }
+    [Parameter] public bool? PerfMarks { get; set; }
+    [Parameter] public string? MarkPrefix { get; set; }
+    [Parameter] public bool? DevWarnings { get; set; }
+    [Parameter] public bool? EmitPerItemEvents { get; set; }
+    [Parameter] public bool? CoalesceChanges { get; set; }
+    [Parameter] public double? ChangeThrottleMs { get; set; }
+    [Parameter] public string? PrepareIndex { get; set; }
+    [Parameter] public string? PopupStrategy { get; set; }
+    [Parameter] public JsonElement? Modules { get; set; }
+    [Parameter] public double? MobileBreakpoint { get; set; }
+    [Parameter] public string? BreakpointSource { get; set; }
+    [Parameter] public JsonElement? PanelMode { get; set; }
+    [Parameter] public JsonElement? MobilePanelMode { get; set; }
+    [Parameter] public double? FullscreenThreshold { get; set; }
+    [Parameter] public string? MobileSearchAutofocus { get; set; }
+    [Parameter] public double? SearchAutofocusThreshold { get; set; }
+    [Parameter] public JsonElement? SheetSnapPoints { get; set; }
+    [Parameter] public double? SheetInitialSnap { get; set; }
+    [Parameter] public string? NativeFallback { get; set; }
+    [Parameter] public bool? KeyboardAware { get; set; }
+    [Parameter] public bool? RespectSafeArea { get; set; }
+    [Parameter] public bool? CloseOnBack { get; set; }
+    [Parameter] public bool? ModalityAware { get; set; }
+    [Parameter] public string? CompactPlaceholder { get; set; }
+    [Parameter] public double? CompactThreshold { get; set; }
+    [Parameter] public string? FullscreenTitle { get; set; }
+    [Parameter] public string? DoneLabel { get; set; }
+    [Parameter] public bool? MobileFooter { get; set; }
+    [Parameter] public string? Animation { get; set; }
+    [Parameter] public double? AnimationDuration { get; set; }
+    [Parameter] public bool? PreserveStateOnResize { get; set; }
+    [Parameter] public double? TapSlop { get; set; }
+    [Parameter] public double? PressDelay { get; set; }
     [Parameter] public JsonElement? BeforePointerSelect { get; set; }
     [Parameter] public JsonElement? PinnedValues { get; set; }
     [Parameter] public JsonElement? CanReorder { get; set; }
@@ -375,6 +410,37 @@ public partial class WarMultiSelect : IAsyncDisposable
         ["before-change-timeout"] = BeforeChangeTimeout,
         ["stale-selection"] = StaleSelection,
         ["loop"] = Loop,
+        ["hydrated"] = Hydrated,
+        ["containment"] = Containment,
+        ["perf-marks"] = PerfMarks,
+        ["mark-prefix"] = MarkPrefix,
+        ["dev-warnings"] = DevWarnings,
+        ["emit-per-item-events"] = EmitPerItemEvents,
+        ["coalesce-changes"] = CoalesceChanges,
+        ["change-throttle-ms"] = ChangeThrottleMs,
+        ["prepare-index"] = PrepareIndex,
+        ["popup-strategy"] = PopupStrategy,
+        ["mobile-breakpoint"] = MobileBreakpoint,
+        ["breakpoint-source"] = BreakpointSource,
+        ["fullscreen-threshold"] = FullscreenThreshold,
+        ["mobile-search-autofocus"] = MobileSearchAutofocus,
+        ["search-autofocus-threshold"] = SearchAutofocusThreshold,
+        ["sheet-initial-snap"] = SheetInitialSnap,
+        ["native-fallback"] = NativeFallback,
+        ["keyboard-aware"] = KeyboardAware,
+        ["respect-safe-area"] = RespectSafeArea,
+        ["close-on-back"] = CloseOnBack,
+        ["modality-aware"] = ModalityAware,
+        ["compact-placeholder"] = CompactPlaceholder,
+        ["compact-threshold"] = CompactThreshold,
+        ["fullscreen-title"] = FullscreenTitle,
+        ["done-label"] = DoneLabel,
+        ["mobile-footer"] = MobileFooter,
+        ["animation"] = Animation,
+        ["animation-duration"] = AnimationDuration,
+        ["preserve-state-on-resize"] = PreserveStateOnResize,
+        ["tap-slop"] = TapSlop,
+        ["press-delay"] = PressDelay,
         ["tag-menu"] = TagMenu,
         ["touch-targets"] = TouchTargets,
         ["chevron"] = Chevron,
@@ -595,6 +661,41 @@ public partial class WarMultiSelect : IAsyncDisposable
             ["migrate"] = Migrate,
             ["machine"] = Machine,
             ["loop"] = Loop,
+            ["hydrated"] = Hydrated,
+            ["containment"] = Containment,
+            ["perfMarks"] = PerfMarks,
+            ["markPrefix"] = MarkPrefix,
+            ["devWarnings"] = DevWarnings,
+            ["emitPerItemEvents"] = EmitPerItemEvents,
+            ["coalesceChanges"] = CoalesceChanges,
+            ["changeThrottleMs"] = ChangeThrottleMs,
+            ["prepareIndex"] = PrepareIndex,
+            ["popupStrategy"] = PopupStrategy,
+            ["modules"] = Modules,
+            ["mobileBreakpoint"] = MobileBreakpoint,
+            ["breakpointSource"] = BreakpointSource,
+            ["panelMode"] = PanelMode,
+            ["mobilePanelMode"] = MobilePanelMode,
+            ["fullscreenThreshold"] = FullscreenThreshold,
+            ["mobileSearchAutofocus"] = MobileSearchAutofocus,
+            ["searchAutofocusThreshold"] = SearchAutofocusThreshold,
+            ["sheetSnapPoints"] = SheetSnapPoints,
+            ["sheetInitialSnap"] = SheetInitialSnap,
+            ["nativeFallback"] = NativeFallback,
+            ["keyboardAware"] = KeyboardAware,
+            ["respectSafeArea"] = RespectSafeArea,
+            ["closeOnBack"] = CloseOnBack,
+            ["modalityAware"] = ModalityAware,
+            ["compactPlaceholder"] = CompactPlaceholder,
+            ["compactThreshold"] = CompactThreshold,
+            ["fullscreenTitle"] = FullscreenTitle,
+            ["doneLabel"] = DoneLabel,
+            ["mobileFooter"] = MobileFooter,
+            ["animation"] = Animation,
+            ["animationDuration"] = AnimationDuration,
+            ["preserveStateOnResize"] = PreserveStateOnResize,
+            ["tapSlop"] = TapSlop,
+            ["pressDelay"] = PressDelay,
             ["beforePointerSelect"] = BeforePointerSelect,
             ["pinnedValues"] = PinnedValues,
             ["canReorder"] = CanReorder,

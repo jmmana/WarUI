@@ -7,11 +7,20 @@ export default warMultiSelectExample(
   [['dev-warnings', true]],
   {
     setup: (f) => {
-f.options = Array.from({ length: 3000 }, (_, i) => `Item ${String(i).padStart(6, '0')}`);
+      f.options = Array.from(
+        { length: 3000 },
+        (_, i) => `Item ${String(i).padStart(6, '0')}`,
+      );
     },
     actions: [
-['Advisories', (f) => ({ advisories: f.advisories() })],
-['Enable virtual', (f) => { f.virtualScroll = true; return { advisories: f.advisories() }; }]
+      ['Advisories', (f) => ({ advisories: f.advisories() })],
+      [
+        'Enable virtual',
+        (f) => {
+          f.virtualScroll = true;
+          return { advisories: f.advisories() };
+        },
+      ],
     ],
   },
 );

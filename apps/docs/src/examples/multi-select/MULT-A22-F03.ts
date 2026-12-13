@@ -7,10 +7,16 @@ export default warMultiSelectExample(
   [['unstyled', true]],
   {
     setup: (f) => {
-f.options = Array.from({ length: 10 }, (_, i) => `Option ${i + 1}`);
+      f.options = Array.from({ length: 10 }, (_, i) => `Option ${i + 1}`);
     },
     actions: [
-['Toggle unstyled', (f) => { f.unstyled = !f.unstyled; return { unstyled: f.unstyled }; }]
+      [
+        'Toggle unstyled',
+        (f) => {
+          f.unstyled = !f.unstyled;
+          return { unstyled: f.unstyled };
+        },
+      ],
     ],
   },
 );

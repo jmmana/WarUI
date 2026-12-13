@@ -7,11 +7,16 @@ export default warMultiSelectExample(
   [],
   {
     setup: (f) => {
-f.options = ['Apple', 'Banana', 'Cherry', 'Kiwi', 'Mango'];
- f.noResultsText = 'Nothing here';
+      f.options = ['Apple', 'Banana', 'Cherry', 'Kiwi', 'Mango'];
+      f.noResultsText = 'Nothing here';
     },
     actions: [
-['Filter nothing', (f) => { f.setSearchQuery('zzz', { immediate: true, openOnQuery: true }); }]
+      [
+        'Filter nothing',
+        (f) => {
+          f.setSearchQuery('zzz', { immediate: true, openOnQuery: true });
+        },
+      ],
     ],
   },
 );

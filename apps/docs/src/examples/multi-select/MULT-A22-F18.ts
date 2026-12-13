@@ -7,10 +7,21 @@ export default warMultiSelectExample(
   [],
   {
     setup: (f) => {
-f.options = Array.from({ length: 10 }, (_, i) => `Option ${i + 1}`);
+      f.options = Array.from({ length: 10 }, (_, i) => `Option ${i + 1}`);
     },
     actions: [
-['Cycle 50', (f) => { const host = f.parentElement ?? document.body; for (let i = 0; i < 50; i++) f.mountInto(host, { items: ['a'] }).destroy(); return { cycles: 50, leftInHost: host.querySelectorAll('war-multi-select').length }; }]
+      [
+        'Cycle 50',
+        (f) => {
+          const host = f.parentElement ?? document.body;
+          for (let i = 0; i < 50; i++)
+            f.mountInto(host, { items: ['a'] }).destroy();
+          return {
+            cycles: 50,
+            leftInHost: host.querySelectorAll('war-multi-select').length,
+          };
+        },
+      ],
     ],
   },
 );

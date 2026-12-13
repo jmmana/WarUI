@@ -7,11 +7,17 @@ export default warMultiSelectExample(
   [['debug-log', true]],
   {
     setup: (f) => {
-f.options = Array.from({ length: 10 }, (_, i) => `Option ${i + 1}`);
+      f.options = Array.from({ length: 10 }, (_, i) => `Option ${i + 1}`);
     },
     actions: [
-['Resources', (f) => f.resources()],
-['Destroy', (f) => { f.destroy(); return f.resources(); }]
+      ['Resources', (f) => f.resources()],
+      [
+        'Destroy',
+        (f) => {
+          f.destroy();
+          return f.resources();
+        },
+      ],
     ],
   },
 );

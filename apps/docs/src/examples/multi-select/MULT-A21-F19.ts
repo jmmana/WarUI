@@ -7,11 +7,9 @@ export default warMultiSelectExample(
   [],
   {
     setup: (f) => {
-f.options = ['Apple', 'Banana', 'Cherry', 'Kiwi', 'Mango'];
- f.value = ['Apple'];
+      f.options = ['Apple', 'Banana', 'Cherry', 'Kiwi', 'Mango'];
+      f.value = ['Apple'];
     },
-    actions: [
-['hydrated', (f) => ({ hydrated: f.hydrated })]
-    ],
+    actions: [['hydrated', (f) => ({ hydrated: f.hydrated })]],
   },
 );

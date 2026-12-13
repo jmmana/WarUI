@@ -7,13 +7,33 @@ export default warMultiSelectExample(
   [],
   {
     setup: (f) => {
-f.options = ['Apple', 'Banana', 'Cherry', 'Kiwi', 'Mango'];
+      f.options = ['Apple', 'Banana', 'Cherry', 'Kiwi', 'Mango'];
     },
     actions: [
-['focus()', (f) => { f.focus(); }],
-['show()', (f) => { f.show(); }],
-['hide()', (f) => { f.hide(); }],
-['clear()', (f) => { f.clear(); }]
+      [
+        'focus()',
+        (f) => {
+          f.focus();
+        },
+      ],
+      [
+        'show()',
+        (f) => {
+          f.show();
+        },
+      ],
+      [
+        'hide()',
+        (f) => {
+          f.hide();
+        },
+      ],
+      [
+        'clear()',
+        (f) => {
+          f.clear();
+        },
+      ],
     ],
   },
 );

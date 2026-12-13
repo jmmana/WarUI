@@ -7,11 +7,16 @@ export default warMultiSelectExample(
   [['max-tag-count', 3]],
   {
     setup: (f) => {
-f.options = Array.from({ length: 10 }, (_, i) => `Option ${i + 1}`);
- f.value = (f.options as string[]).slice(0, 8);
+      f.options = Array.from({ length: 10 }, (_, i) => `Option ${i + 1}`);
+      f.value = (f.options as string[]).slice(0, 8);
     },
     actions: [
-['Max 5', (f) => { f.maxTagCount = 5; }]
+      [
+        'Max 5',
+        (f) => {
+          f.maxTagCount = 5;
+        },
+      ],
     ],
   },
 );

@@ -7,10 +7,15 @@ export default warMultiSelectExample(
   [],
   {
     setup: (f) => {
-f.options = Array.from({ length: 10 }, (_, i) => `Option ${i + 1}`);
+      f.options = Array.from({ length: 10 }, (_, i) => `Option ${i + 1}`);
     },
     actions: [
-['Describe', () => ({ note: 'multiSelectBudgetCheck(budgets, measured) returns pass, fail or pending per module' })]
+      [
+        'Describe',
+        () => ({
+          note: 'multiSelectBudgetCheck(budgets, measured) returns pass, fail or pending per module',
+        }),
+      ],
     ],
   },
 );

@@ -7,10 +7,20 @@ export default warMultiSelectExample(
   [],
   {
     setup: (f) => {
-f.options = ['Apple', 'Banana', 'Cherry', 'Kiwi', 'Mango'];
+      f.options = ['Apple', 'Banana', 'Cherry', 'Kiwi', 'Mango'];
     },
     actions: [
-['Listen', (f) => { const seen: string[] = []; f.addEventListener('war-opened', () => seen.push('opened')); f.addEventListener('war-closed', () => seen.push('closed')); f.show(); f.hide(); return { seen }; }]
+      [
+        'Listen',
+        (f) => {
+          const seen: string[] = [];
+          f.addEventListener('war-opened', () => seen.push('opened'));
+          f.addEventListener('war-closed', () => seen.push('closed'));
+          f.show();
+          f.hide();
+          return { seen };
+        },
+      ],
     ],
   },
 );

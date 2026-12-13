@@ -7,10 +7,8 @@ export default warMultiSelectExample(
   [],
   {
     setup: (f) => {
-f.options = ['Apple', 'Banana', 'Cherry', 'Kiwi', 'Mango'];
+      f.options = ['Apple', 'Banana', 'Cherry', 'Kiwi', 'Mango'];
     },
-    actions: [
-['Surface', (f) => ({ methods: f.api.methods.length })]
-    ],
+    actions: [['Surface', (f) => ({ methods: f.api.methods.length })]],
   },
 );

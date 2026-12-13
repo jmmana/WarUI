@@ -7,11 +7,20 @@ export default warMultiSelectExample(
   [],
   {
     setup: (f) => {
-f.options = Array.from({ length: 10 }, (_, i) => `Option ${i + 1}`);
- f.modules = { virtual: () => Promise.resolve({ ready: true }) };
+      f.options = Array.from({ length: 10 }, (_, i) => `Option ${i + 1}`);
+      f.modules = { virtual: () => Promise.resolve({ ready: true }) };
     },
     actions: [
-['Load virtual', async (f) => { const seen: string[] = []; f.addEventListener('war-module-loaded', () => seen.push('loaded')); await f.loadModule('virtual'); await f.loadModule('virtual'); return { seen }; }]
+      [
+        'Load virtual',
+        async (f) => {
+          const seen: string[] = [];
+          f.addEventListener('war-module-loaded', () => seen.push('loaded'));
+          await f.loadModule('virtual');
+          await f.loadModule('virtual');
+          return { seen };
+        },
+      ],
     ],
   },
 );

@@ -7,11 +7,16 @@ export default warMultiSelectExample(
   [],
   {
     setup: (f) => {
-f.options = ['Apple', 'Banana', 'Cherry', 'Kiwi', 'Mango'];
- f.tagTemplate = (_value, label) => label;
+      f.options = ['Apple', 'Banana', 'Cherry', 'Kiwi', 'Mango'];
+      f.tagTemplate = (_value, label) => label;
     },
     actions: [
-['Open', (f) => { f.show(); }]
+      [
+        'Open',
+        (f) => {
+          f.show();
+        },
+      ],
     ],
   },
 );

@@ -7,10 +7,18 @@ export default warMultiSelectExample(
   [['virtual-scroll', true]],
   {
     setup: (f) => {
-f.options = Array.from({ length: 1000 }, (_, i) => `Item ${String(i).padStart(6, '0')}`);
+      f.options = Array.from(
+        { length: 1000 },
+        (_, i) => `Item ${String(i).padStart(6, '0')}`,
+      );
     },
     actions: [
-['Replace with equal data', (f) => { f.options = [...(f.options as string[])]; }]
+      [
+        'Replace with equal data',
+        (f) => {
+          f.options = [...(f.options as string[])];
+        },
+      ],
     ],
   },
 );

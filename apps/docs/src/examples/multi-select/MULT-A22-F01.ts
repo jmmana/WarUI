@@ -7,10 +7,23 @@ export default warMultiSelectExample(
   [],
   {
     setup: (f) => {
-f.options = Array.from({ length: 10 }, (_, i) => `Option ${i + 1}`);
+      f.options = Array.from({ length: 10 }, (_, i) => `Option ${i + 1}`);
     },
     actions: [
-['Dependencies', () => ({ runtime: ['@floating-ui/dom', '@warlockcode/warui-core', '@warlockcode/warui-themes', 'lit', '@lit-labs/ssr-client', '@lit-labs/ssr'], frameworks: 'none required' })]
+      [
+        'Dependencies',
+        () => ({
+          runtime: [
+            '@floating-ui/dom',
+            '@warlockcode/warui-core',
+            '@warlockcode/warui-themes',
+            'lit',
+            '@lit-labs/ssr-client',
+            '@lit-labs/ssr',
+          ],
+          frameworks: 'none required',
+        }),
+      ],
     ],
   },
 );

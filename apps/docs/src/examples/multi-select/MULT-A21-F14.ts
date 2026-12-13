@@ -7,10 +7,16 @@ export default warMultiSelectExample(
   [],
   {
     setup: (f) => {
-f.options = ['Apple', 'Banana', 'Cherry', 'Kiwi', 'Mango'];
+      f.options = ['Apple', 'Banana', 'Cherry', 'Kiwi', 'Mango'];
     },
     actions: [
-['Destroy', (f) => { f.destroy(); return { destroyed: f.isDestroyed }; }]
+      [
+        'Destroy',
+        (f) => {
+          f.destroy();
+          return { destroyed: f.isDestroyed };
+        },
+      ],
     ],
   },
 );

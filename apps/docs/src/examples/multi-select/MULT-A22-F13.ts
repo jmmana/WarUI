@@ -7,11 +7,24 @@ export default warMultiSelectExample(
   [['virtual-scroll', true]],
   {
     setup: (f) => {
-f.options = Array.from({ length: 100000 }, (_, i) => `Item ${String(i).padStart(6, '0')}`);
+      f.options = Array.from(
+        { length: 100000 },
+        (_, i) => `Item ${String(i).padStart(6, '0')}`,
+      );
     },
     actions: [
-['Open', (f) => { f.show(); }],
-['Rendered rows', (f) => ({ rows: f.shadowRoot?.querySelectorAll('[part~=option]').length })]
+      [
+        'Open',
+        (f) => {
+          f.show();
+        },
+      ],
+      [
+        'Rendered rows',
+        (f) => ({
+          rows: f.shadowRoot?.querySelectorAll('[part~=option]').length,
+        }),
+      ],
     ],
   },
 );

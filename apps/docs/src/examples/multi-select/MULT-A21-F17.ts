@@ -7,11 +7,17 @@ export default warMultiSelectExample(
   [['debounce', 200]],
   {
     setup: (f) => {
-f.options = ['Apple', 'Banana', 'Cherry', 'Kiwi', 'Mango'];
- f.dataSource = ({ query }) => Promise.resolve([`${query} one`, `${query} two`]);
+      f.options = ['Apple', 'Banana', 'Cherry', 'Kiwi', 'Mango'];
+      f.dataSource = ({ query }) =>
+        Promise.resolve([`${query} one`, `${query} two`]);
     },
     actions: [
-['Type', (f) => { f.setSearchQuery('ab', { immediate: true }); }]
+      [
+        'Type',
+        (f) => {
+          f.setSearchQuery('ab', { immediate: true });
+        },
+      ],
     ],
   },
 );

@@ -1,5 +1,13 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import {
+  multiSelectIsTap,
+  multiSelectKeyboardInset,
+  multiSelectNearestSnap,
+  multiSelectPlaceholderFor,
+  multiSelectResolvePanelMode,
+  multiSelectShouldAutofocus,
+} from './ms-mobile.js';
+import {
   multiSelectBenchCompare,
   multiSelectBenchRun,
   multiSelectBudgetCheck,
@@ -687,5 +695,53 @@ describe('MULT-A22 performance', () => {
     expect(cmp.deltas[0]?.status).toBe('regression');
     expect(multiSelectBenchCompare(base, base, 20).pass).toBe(true);
     expect(multiSelectLeakProbe(() => ({}), 5).iterations).toBe(5);
+  });
+});
+
+describe('MULT-A23 mobile', () => {
+  it('flips mobile mode, resolves panel mode and shows the native select', async () => {
+    const el = await make((e) => {
+      e.options = ['a', 'b', 'c'];
+      e.mobileBreakpoint = 600;
+      e.nativeFallback = 'mobile';
+      e.fullscreenThreshold = 2;
+    });
+    const modes: boolean[] = [];
+    el.addEventListener('war-mobile-mode-change', (ev) =>
+      modes.push((ev as CustomEvent<{ mobile: boolean }>).detail.mobile),
+    );
+    expect(el.updateViewport(1000)).toBe(false);
+    expect(el.panelModeResolved).toBe('dropdown');
+    expect(el.updateViewport(400)).toBe(true);
+    expect(modes).toEqual([true]);
+    expect(el.panelModeResolved).toBe('fullscreen');
+    await el.updateComplete;
+    const select = el.shadowRoot?.querySelector('select[part=native]');
+    expect(select).not.toBeNull();
+    expect(el.nativeUnsupportedFeatures()).toEqual([]);
+    el.maxSelected = 2;
+    expect(el.nativeUnsupportedFeatures()).toEqual(['maxSelected']);
+  });
+
+  it('decides autofocus, snap, keyboard inset, placeholders and taps', () => {
+    expect(multiSelectShouldAutofocus('auto', 5, 20, true)).toBe(false);
+    expect(multiSelectShouldAutofocus('auto', 50, 20, true)).toBe(true);
+    expect(multiSelectNearestSnap([0.5, 0.95], 0.8)).toBe(1);
+    expect(multiSelectKeyboardInset(800, 500)).toBe(300);
+    expect(multiSelectPlaceholderFor(100, 'Long text', 'Pick', 200)).toBe(
+      'Pick',
+    );
+    expect(multiSelectIsTap(2, 3, 10)).toBe(true);
+    expect(
+      multiSelectResolvePanelMode({
+        mode: 'auto',
+        mobileMode: 'sheet',
+        mobile: false,
+        optionCount: 5,
+        fullscreenThreshold: 100,
+        modality: 'touch',
+        modalityAware: true,
+      }),
+    ).toBe('sheet');
   });
 });

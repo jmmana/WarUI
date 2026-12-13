@@ -7,10 +7,15 @@ export default warMultiSelectExample(
   [],
   {
     setup: (f) => {
-f.options = ['Apple', 'Banana', 'Cherry', 'Kiwi', 'Mango'];
+      f.options = ['Apple', 'Banana', 'Cherry', 'Kiwi', 'Mango'];
     },
     actions: [
-['Matrix', (f) => ({ rows: f.parity(['maxSelected', 'placeholder'], ['change', 'open']) })]
+      [
+        'Matrix',
+        (f) => ({
+          rows: f.parity(['maxSelected', 'placeholder'], ['change', 'open']),
+        }),
+      ],
     ],
   },
 );

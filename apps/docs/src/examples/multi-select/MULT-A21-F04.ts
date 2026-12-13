@@ -7,11 +7,23 @@ export default warMultiSelectExample(
   [],
   {
     setup: (f) => {
-f.options = ['Apple', 'Banana', 'Cherry', 'Kiwi', 'Mango'];
+      f.options = ['Apple', 'Banana', 'Cherry', 'Kiwi', 'Mango'];
     },
     actions: [
-['Select first 3', (f) => { f.value = ['Apple', 'Banana', 'Cherry']; return { value: f.value }; }],
-['Clear all', (f) => { f.clear(); return { value: f.value }; }]
+      [
+        'Select first 3',
+        (f) => {
+          f.value = ['Apple', 'Banana', 'Cherry'];
+          return { value: f.value };
+        },
+      ],
+      [
+        'Clear all',
+        (f) => {
+          f.clear();
+          return { value: f.value };
+        },
+      ],
     ],
   },
 );

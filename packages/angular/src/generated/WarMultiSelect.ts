@@ -28,6 +28,7 @@ import type {
   MultiSelectNode,
   MultiSelectOptionContext,
   MultiSelectOptionsInput,
+  MultiSelectPanelMode,
   MultiSelectPasteSummary,
   MultiSelectPointerContext,
   MultiSelectResolveValues,
@@ -197,6 +198,41 @@ type NativeElement = HTMLElement & {
     | undefined;
   machine?: MultiSelectMachine | undefined;
   loop?: boolean;
+  hydrated?: boolean;
+  containment?: 'none' | 'layout' | 'strict';
+  perfMarks?: boolean;
+  markPrefix?: string;
+  devWarnings?: boolean;
+  emitPerItemEvents?: boolean;
+  coalesceChanges?: boolean;
+  changeThrottleMs?: number;
+  prepareIndex?: 'eager' | 'idle' | 'lazy';
+  popupStrategy?: 'lazy' | 'eager' | 'keepAlive';
+  modules?: Readonly<Record<string, () => Promise<unknown>>> | undefined;
+  mobileBreakpoint?: number;
+  breakpointSource?: 'viewport' | 'container';
+  panelMode?: 'auto' | MultiSelectPanelMode;
+  mobilePanelMode?: MultiSelectPanelMode;
+  fullscreenThreshold?: number;
+  mobileSearchAutofocus?: 'always' | 'never' | 'auto';
+  searchAutofocusThreshold?: number;
+  sheetSnapPoints?: readonly number[];
+  sheetInitialSnap?: number;
+  nativeFallback?: 'never' | 'mobile' | 'always';
+  keyboardAware?: boolean;
+  respectSafeArea?: boolean;
+  closeOnBack?: boolean;
+  modalityAware?: boolean;
+  compactPlaceholder?: string;
+  compactThreshold?: number;
+  fullscreenTitle?: string;
+  doneLabel?: string;
+  mobileFooter?: boolean;
+  animation?: 'auto' | 'full' | 'fade' | 'none';
+  animationDuration?: number;
+  preserveStateOnResize?: boolean;
+  tapSlop?: number;
+  pressDelay?: number;
   beforePointerSelect?:
     ((ctx: MultiSelectPointerContext) => boolean | void) | undefined;
   pinnedValues?: readonly unknown[];
@@ -521,6 +557,43 @@ export class WarMultiSelect implements ControlValueAccessor {
   >();
   readonly machine = input<MultiSelectMachine | undefined>();
   readonly loop = input<boolean>();
+  readonly hydrated = input<boolean>();
+  readonly containment = input<'none' | 'layout' | 'strict'>();
+  readonly perfMarks = input<boolean>();
+  readonly markPrefix = input<string>();
+  readonly devWarnings = input<boolean>();
+  readonly emitPerItemEvents = input<boolean>();
+  readonly coalesceChanges = input<boolean>();
+  readonly changeThrottleMs = input<number>();
+  readonly prepareIndex = input<'eager' | 'idle' | 'lazy'>();
+  readonly popupStrategy = input<'lazy' | 'eager' | 'keepAlive'>();
+  readonly modules = input<
+    Readonly<Record<string, () => Promise<unknown>>> | undefined
+  >();
+  readonly mobileBreakpoint = input<number>();
+  readonly breakpointSource = input<'viewport' | 'container'>();
+  readonly panelMode = input<'auto' | MultiSelectPanelMode>();
+  readonly mobilePanelMode = input<MultiSelectPanelMode>();
+  readonly fullscreenThreshold = input<number>();
+  readonly mobileSearchAutofocus = input<'always' | 'never' | 'auto'>();
+  readonly searchAutofocusThreshold = input<number>();
+  readonly sheetSnapPoints = input<readonly number[]>();
+  readonly sheetInitialSnap = input<number>();
+  readonly nativeFallback = input<'never' | 'mobile' | 'always'>();
+  readonly keyboardAware = input<boolean>();
+  readonly respectSafeArea = input<boolean>();
+  readonly closeOnBack = input<boolean>();
+  readonly modalityAware = input<boolean>();
+  readonly compactPlaceholder = input<string>();
+  readonly compactThreshold = input<number>();
+  readonly fullscreenTitle = input<string>();
+  readonly doneLabel = input<string>();
+  readonly mobileFooter = input<boolean>();
+  readonly animation = input<'auto' | 'full' | 'fade' | 'none'>();
+  readonly animationDuration = input<number>();
+  readonly preserveStateOnResize = input<boolean>();
+  readonly tapSlop = input<number>();
+  readonly pressDelay = input<number>();
   readonly beforePointerSelect = input<
     ((ctx: MultiSelectPointerContext) => boolean | void) | undefined
   >();
@@ -1003,6 +1076,93 @@ export class WarMultiSelect implements ControlValueAccessor {
       if (machine !== undefined) control.machine = machine;
       const loop = this.loop();
       if (loop !== undefined) control.loop = loop;
+      const hydrated = this.hydrated();
+      if (hydrated !== undefined) control.hydrated = hydrated;
+      const containment = this.containment();
+      if (containment !== undefined) control.containment = containment;
+      const perfMarks = this.perfMarks();
+      if (perfMarks !== undefined) control.perfMarks = perfMarks;
+      const markPrefix = this.markPrefix();
+      if (markPrefix !== undefined) control.markPrefix = markPrefix;
+      const devWarnings = this.devWarnings();
+      if (devWarnings !== undefined) control.devWarnings = devWarnings;
+      const emitPerItemEvents = this.emitPerItemEvents();
+      if (emitPerItemEvents !== undefined)
+        control.emitPerItemEvents = emitPerItemEvents;
+      const coalesceChanges = this.coalesceChanges();
+      if (coalesceChanges !== undefined)
+        control.coalesceChanges = coalesceChanges;
+      const changeThrottleMs = this.changeThrottleMs();
+      if (changeThrottleMs !== undefined)
+        control.changeThrottleMs = changeThrottleMs;
+      const prepareIndex = this.prepareIndex();
+      if (prepareIndex !== undefined) control.prepareIndex = prepareIndex;
+      const popupStrategy = this.popupStrategy();
+      if (popupStrategy !== undefined) control.popupStrategy = popupStrategy;
+      const modules = this.modules();
+      if (modules !== undefined) control.modules = modules;
+      const mobileBreakpoint = this.mobileBreakpoint();
+      if (mobileBreakpoint !== undefined)
+        control.mobileBreakpoint = mobileBreakpoint;
+      const breakpointSource = this.breakpointSource();
+      if (breakpointSource !== undefined)
+        control.breakpointSource = breakpointSource;
+      const panelMode = this.panelMode();
+      if (panelMode !== undefined) control.panelMode = panelMode;
+      const mobilePanelMode = this.mobilePanelMode();
+      if (mobilePanelMode !== undefined)
+        control.mobilePanelMode = mobilePanelMode;
+      const fullscreenThreshold = this.fullscreenThreshold();
+      if (fullscreenThreshold !== undefined)
+        control.fullscreenThreshold = fullscreenThreshold;
+      const mobileSearchAutofocus = this.mobileSearchAutofocus();
+      if (mobileSearchAutofocus !== undefined)
+        control.mobileSearchAutofocus = mobileSearchAutofocus;
+      const searchAutofocusThreshold = this.searchAutofocusThreshold();
+      if (searchAutofocusThreshold !== undefined)
+        control.searchAutofocusThreshold = searchAutofocusThreshold;
+      const sheetSnapPoints = this.sheetSnapPoints();
+      if (sheetSnapPoints !== undefined)
+        control.sheetSnapPoints = sheetSnapPoints;
+      const sheetInitialSnap = this.sheetInitialSnap();
+      if (sheetInitialSnap !== undefined)
+        control.sheetInitialSnap = sheetInitialSnap;
+      const nativeFallback = this.nativeFallback();
+      if (nativeFallback !== undefined) control.nativeFallback = nativeFallback;
+      const keyboardAware = this.keyboardAware();
+      if (keyboardAware !== undefined) control.keyboardAware = keyboardAware;
+      const respectSafeArea = this.respectSafeArea();
+      if (respectSafeArea !== undefined)
+        control.respectSafeArea = respectSafeArea;
+      const closeOnBack = this.closeOnBack();
+      if (closeOnBack !== undefined) control.closeOnBack = closeOnBack;
+      const modalityAware = this.modalityAware();
+      if (modalityAware !== undefined) control.modalityAware = modalityAware;
+      const compactPlaceholder = this.compactPlaceholder();
+      if (compactPlaceholder !== undefined)
+        control.compactPlaceholder = compactPlaceholder;
+      const compactThreshold = this.compactThreshold();
+      if (compactThreshold !== undefined)
+        control.compactThreshold = compactThreshold;
+      const fullscreenTitle = this.fullscreenTitle();
+      if (fullscreenTitle !== undefined)
+        control.fullscreenTitle = fullscreenTitle;
+      const doneLabel = this.doneLabel();
+      if (doneLabel !== undefined) control.doneLabel = doneLabel;
+      const mobileFooter = this.mobileFooter();
+      if (mobileFooter !== undefined) control.mobileFooter = mobileFooter;
+      const animation = this.animation();
+      if (animation !== undefined) control.animation = animation;
+      const animationDuration = this.animationDuration();
+      if (animationDuration !== undefined)
+        control.animationDuration = animationDuration;
+      const preserveStateOnResize = this.preserveStateOnResize();
+      if (preserveStateOnResize !== undefined)
+        control.preserveStateOnResize = preserveStateOnResize;
+      const tapSlop = this.tapSlop();
+      if (tapSlop !== undefined) control.tapSlop = tapSlop;
+      const pressDelay = this.pressDelay();
+      if (pressDelay !== undefined) control.pressDelay = pressDelay;
       const beforePointerSelect = this.beforePointerSelect();
       if (beforePointerSelect !== undefined)
         control.beforePointerSelect = beforePointerSelect;

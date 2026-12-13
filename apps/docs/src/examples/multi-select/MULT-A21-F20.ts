@@ -7,11 +7,17 @@ export default warMultiSelectExample(
   [],
   {
     setup: (f) => {
-f.options = ['Apple', 'Banana', 'Cherry', 'Kiwi', 'Mango'];
- f.value = ['Apple'];
+      f.options = ['Apple', 'Banana', 'Cherry', 'Kiwi', 'Mango'];
+      f.value = ['Apple'];
     },
     actions: [
-['State', (f) => ({ hydrated: f.hydrated, chips: f.shadowRoot?.querySelectorAll('[part~=chip]').length })]
+      [
+        'State',
+        (f) => ({
+          hydrated: f.hydrated,
+          chips: f.shadowRoot?.querySelectorAll('[part~=chip]').length,
+        }),
+      ],
     ],
   },
 );

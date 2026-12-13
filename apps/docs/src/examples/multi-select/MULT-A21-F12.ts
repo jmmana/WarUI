@@ -7,10 +7,8 @@ export default warMultiSelectExample(
   [],
   {
     setup: (f) => {
-f.options = ['Apple', 'Banana', 'Cherry', 'Kiwi', 'Mango'];
+      f.options = ['Apple', 'Banana', 'Cherry', 'Kiwi', 'Mango'];
     },
-    actions: [
-['Names', (f) => f.adapterNames('value')]
-    ],
+    actions: [['Names', (f) => f.adapterNames('value')]],
   },
 );

@@ -7,11 +7,22 @@ export default warMultiSelectExample(
   [],
   {
     setup: (f) => {
-f.options = ['Apple', 'Banana', 'Cherry', 'Kiwi', 'Mango'];
- f.value = ['Apple'];
+      f.options = ['Apple', 'Banana', 'Cherry', 'Kiwi', 'Mango'];
+      f.value = ['Apple'];
     },
     actions: [
-['Parts', (f) => ({ parts: [...new Set([...(f.shadowRoot?.querySelectorAll('[part]') ?? [])].map((n) => n.getAttribute('part')?.split(' ')[0]))] })]
+      [
+        'Parts',
+        (f) => ({
+          parts: [
+            ...new Set(
+              [...(f.shadowRoot?.querySelectorAll('[part]') ?? [])].map(
+                (n) => n.getAttribute('part')?.split(' ')[0],
+              ),
+            ),
+          ],
+        }),
+      ],
     ],
   },
 );

@@ -7,10 +7,23 @@ export default warMultiSelectExample(
   [],
   {
     setup: (f) => {
-f.options = ['Apple', 'Banana', 'Cherry', 'Kiwi', 'Mango'];
+      f.options = ['Apple', 'Banana', 'Cherry', 'Kiwi', 'Mango'];
     },
     actions: [
-['Mount a second field', (f) => { const handle = f.mountInto(f.parentElement ?? document.body, { items: ['Apple', 'Kiwi'], value: ['Apple'], placeholder: 'Pick', onChange: () => {} }); const out = { value: handle.getValue() }; handle.destroy(); return out; }]
+      [
+        'Mount a second field',
+        (f) => {
+          const handle = f.mountInto(f.parentElement ?? document.body, {
+            items: ['Apple', 'Kiwi'],
+            value: ['Apple'],
+            placeholder: 'Pick',
+            onChange: () => {},
+          });
+          const out = { value: handle.getValue() };
+          handle.destroy();
+          return out;
+        },
+      ],
     ],
   },
 );

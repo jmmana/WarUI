@@ -17,6 +17,7 @@ import type {
   MultiSelectNode,
   MultiSelectOptionContext,
   MultiSelectOptionsInput,
+  MultiSelectPanelMode,
   MultiSelectPasteSummary,
   MultiSelectPointerContext,
   MultiSelectResolveValues,
@@ -192,6 +193,41 @@ type NativeElement = HTMLElement & {
     | undefined;
   machine?: MultiSelectMachine | undefined;
   loop?: boolean;
+  hydrated?: boolean;
+  containment?: 'none' | 'layout' | 'strict';
+  perfMarks?: boolean;
+  markPrefix?: string;
+  devWarnings?: boolean;
+  emitPerItemEvents?: boolean;
+  coalesceChanges?: boolean;
+  changeThrottleMs?: number;
+  prepareIndex?: 'eager' | 'idle' | 'lazy';
+  popupStrategy?: 'lazy' | 'eager' | 'keepAlive';
+  modules?: Readonly<Record<string, () => Promise<unknown>>> | undefined;
+  mobileBreakpoint?: number;
+  breakpointSource?: 'viewport' | 'container';
+  panelMode?: 'auto' | MultiSelectPanelMode;
+  mobilePanelMode?: MultiSelectPanelMode;
+  fullscreenThreshold?: number;
+  mobileSearchAutofocus?: 'always' | 'never' | 'auto';
+  searchAutofocusThreshold?: number;
+  sheetSnapPoints?: readonly number[];
+  sheetInitialSnap?: number;
+  nativeFallback?: 'never' | 'mobile' | 'always';
+  keyboardAware?: boolean;
+  respectSafeArea?: boolean;
+  closeOnBack?: boolean;
+  modalityAware?: boolean;
+  compactPlaceholder?: string;
+  compactThreshold?: number;
+  fullscreenTitle?: string;
+  doneLabel?: string;
+  mobileFooter?: boolean;
+  animation?: 'auto' | 'full' | 'fade' | 'none';
+  animationDuration?: number;
+  preserveStateOnResize?: boolean;
+  tapSlop?: number;
+  pressDelay?: number;
   beforePointerSelect?:
     ((ctx: MultiSelectPointerContext) => boolean | void) | undefined;
   pinnedValues?: readonly unknown[];
@@ -590,6 +626,63 @@ export const WarMultiSelect = defineComponent({
       type: null as unknown as PropType<MultiSelectMachine | undefined>,
     },
     loop: { type: Boolean, default: undefined },
+    hydrated: { type: Boolean, default: undefined },
+    containment: {
+      type: null as unknown as PropType<'none' | 'layout' | 'strict'>,
+    },
+    perfMarks: { type: Boolean, default: undefined },
+    markPrefix: String,
+    devWarnings: { type: Boolean, default: undefined },
+    emitPerItemEvents: { type: Boolean, default: undefined },
+    coalesceChanges: { type: Boolean, default: undefined },
+    changeThrottleMs: Number,
+    prepareIndex: {
+      type: null as unknown as PropType<'eager' | 'idle' | 'lazy'>,
+    },
+    popupStrategy: {
+      type: null as unknown as PropType<'lazy' | 'eager' | 'keepAlive'>,
+    },
+    modules: {
+      type: null as unknown as PropType<
+        Readonly<Record<string, () => Promise<unknown>>> | undefined
+      >,
+    },
+    mobileBreakpoint: Number,
+    breakpointSource: {
+      type: null as unknown as PropType<'viewport' | 'container'>,
+    },
+    panelMode: {
+      type: null as unknown as PropType<'auto' | MultiSelectPanelMode>,
+    },
+    mobilePanelMode: {
+      type: null as unknown as PropType<MultiSelectPanelMode>,
+    },
+    fullscreenThreshold: Number,
+    mobileSearchAutofocus: {
+      type: null as unknown as PropType<'always' | 'never' | 'auto'>,
+    },
+    searchAutofocusThreshold: Number,
+    sheetSnapPoints: { type: null as unknown as PropType<readonly number[]> },
+    sheetInitialSnap: Number,
+    nativeFallback: {
+      type: null as unknown as PropType<'never' | 'mobile' | 'always'>,
+    },
+    keyboardAware: { type: Boolean, default: undefined },
+    respectSafeArea: { type: Boolean, default: undefined },
+    closeOnBack: { type: Boolean, default: undefined },
+    modalityAware: { type: Boolean, default: undefined },
+    compactPlaceholder: String,
+    compactThreshold: Number,
+    fullscreenTitle: String,
+    doneLabel: String,
+    mobileFooter: { type: Boolean, default: undefined },
+    animation: {
+      type: null as unknown as PropType<'auto' | 'full' | 'fade' | 'none'>,
+    },
+    animationDuration: Number,
+    preserveStateOnResize: { type: Boolean, default: undefined },
+    tapSlop: Number,
+    pressDelay: Number,
     beforePointerSelect: {
       type: null as unknown as PropType<
         ((ctx: MultiSelectPointerContext) => boolean | void) | undefined
@@ -1113,6 +1206,67 @@ export const WarMultiSelect = defineComponent({
         if (props.migrate !== undefined) node.migrate = props.migrate;
         if (props.machine !== undefined) node.machine = props.machine;
         if (props.loop !== undefined) node.loop = props.loop;
+        if (props.hydrated !== undefined) node.hydrated = props.hydrated;
+        if (props.containment !== undefined)
+          node.containment = props.containment;
+        if (props.perfMarks !== undefined) node.perfMarks = props.perfMarks;
+        if (props.markPrefix !== undefined) node.markPrefix = props.markPrefix;
+        if (props.devWarnings !== undefined)
+          node.devWarnings = props.devWarnings;
+        if (props.emitPerItemEvents !== undefined)
+          node.emitPerItemEvents = props.emitPerItemEvents;
+        if (props.coalesceChanges !== undefined)
+          node.coalesceChanges = props.coalesceChanges;
+        if (props.changeThrottleMs !== undefined)
+          node.changeThrottleMs = props.changeThrottleMs;
+        if (props.prepareIndex !== undefined)
+          node.prepareIndex = props.prepareIndex;
+        if (props.popupStrategy !== undefined)
+          node.popupStrategy = props.popupStrategy;
+        if (props.modules !== undefined) node.modules = props.modules;
+        if (props.mobileBreakpoint !== undefined)
+          node.mobileBreakpoint = props.mobileBreakpoint;
+        if (props.breakpointSource !== undefined)
+          node.breakpointSource = props.breakpointSource;
+        if (props.panelMode !== undefined) node.panelMode = props.panelMode;
+        if (props.mobilePanelMode !== undefined)
+          node.mobilePanelMode = props.mobilePanelMode;
+        if (props.fullscreenThreshold !== undefined)
+          node.fullscreenThreshold = props.fullscreenThreshold;
+        if (props.mobileSearchAutofocus !== undefined)
+          node.mobileSearchAutofocus = props.mobileSearchAutofocus;
+        if (props.searchAutofocusThreshold !== undefined)
+          node.searchAutofocusThreshold = props.searchAutofocusThreshold;
+        if (props.sheetSnapPoints !== undefined)
+          node.sheetSnapPoints = props.sheetSnapPoints;
+        if (props.sheetInitialSnap !== undefined)
+          node.sheetInitialSnap = props.sheetInitialSnap;
+        if (props.nativeFallback !== undefined)
+          node.nativeFallback = props.nativeFallback;
+        if (props.keyboardAware !== undefined)
+          node.keyboardAware = props.keyboardAware;
+        if (props.respectSafeArea !== undefined)
+          node.respectSafeArea = props.respectSafeArea;
+        if (props.closeOnBack !== undefined)
+          node.closeOnBack = props.closeOnBack;
+        if (props.modalityAware !== undefined)
+          node.modalityAware = props.modalityAware;
+        if (props.compactPlaceholder !== undefined)
+          node.compactPlaceholder = props.compactPlaceholder;
+        if (props.compactThreshold !== undefined)
+          node.compactThreshold = props.compactThreshold;
+        if (props.fullscreenTitle !== undefined)
+          node.fullscreenTitle = props.fullscreenTitle;
+        if (props.doneLabel !== undefined) node.doneLabel = props.doneLabel;
+        if (props.mobileFooter !== undefined)
+          node.mobileFooter = props.mobileFooter;
+        if (props.animation !== undefined) node.animation = props.animation;
+        if (props.animationDuration !== undefined)
+          node.animationDuration = props.animationDuration;
+        if (props.preserveStateOnResize !== undefined)
+          node.preserveStateOnResize = props.preserveStateOnResize;
+        if (props.tapSlop !== undefined) node.tapSlop = props.tapSlop;
+        if (props.pressDelay !== undefined) node.pressDelay = props.pressDelay;
         if (props.beforePointerSelect !== undefined)
           node.beforePointerSelect = props.beforePointerSelect;
         if (props.pinnedValues !== undefined)

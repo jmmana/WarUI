@@ -7,11 +7,21 @@ export default warMultiSelectExample(
   [],
   {
     setup: (f) => {
-f.options = ['Apple', 'Banana', 'Cherry', 'Kiwi', 'Mango'];
+      f.options = ['Apple', 'Banana', 'Cherry', 'Kiwi', 'Mango'];
     },
     actions: [
-['Apply', (f) => { f.style.setProperty('--war-multiselect-panel-radius', '0.75rem'); }],
-['Reset', (f) => { f.style.removeProperty('--war-multiselect-panel-radius'); }]
+      [
+        'Apply',
+        (f) => {
+          f.style.setProperty('--war-multiselect-panel-radius', '0.75rem');
+        },
+      ],
+      [
+        'Reset',
+        (f) => {
+          f.style.removeProperty('--war-multiselect-panel-radius');
+        },
+      ],
     ],
   },
 );

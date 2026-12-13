@@ -19,6 +19,7 @@ import type {
   MultiSelectNode,
   MultiSelectOptionContext,
   MultiSelectOptionsInput,
+  MultiSelectPanelMode,
   MultiSelectPasteSummary,
   MultiSelectPointerContext,
   MultiSelectResolveValues,
@@ -195,6 +196,41 @@ type NativeElement = HTMLElement & {
     | undefined;
   machine?: MultiSelectMachine | undefined;
   loop?: boolean;
+  hydrated?: boolean;
+  containment?: 'none' | 'layout' | 'strict';
+  perfMarks?: boolean;
+  markPrefix?: string;
+  devWarnings?: boolean;
+  emitPerItemEvents?: boolean;
+  coalesceChanges?: boolean;
+  changeThrottleMs?: number;
+  prepareIndex?: 'eager' | 'idle' | 'lazy';
+  popupStrategy?: 'lazy' | 'eager' | 'keepAlive';
+  modules?: Readonly<Record<string, () => Promise<unknown>>> | undefined;
+  mobileBreakpoint?: number;
+  breakpointSource?: 'viewport' | 'container';
+  panelMode?: 'auto' | MultiSelectPanelMode;
+  mobilePanelMode?: MultiSelectPanelMode;
+  fullscreenThreshold?: number;
+  mobileSearchAutofocus?: 'always' | 'never' | 'auto';
+  searchAutofocusThreshold?: number;
+  sheetSnapPoints?: readonly number[];
+  sheetInitialSnap?: number;
+  nativeFallback?: 'never' | 'mobile' | 'always';
+  keyboardAware?: boolean;
+  respectSafeArea?: boolean;
+  closeOnBack?: boolean;
+  modalityAware?: boolean;
+  compactPlaceholder?: string;
+  compactThreshold?: number;
+  fullscreenTitle?: string;
+  doneLabel?: string;
+  mobileFooter?: boolean;
+  animation?: 'auto' | 'full' | 'fade' | 'none';
+  animationDuration?: number;
+  preserveStateOnResize?: boolean;
+  tapSlop?: number;
+  pressDelay?: number;
   beforePointerSelect?:
     ((ctx: MultiSelectPointerContext) => boolean | void) | undefined;
   pinnedValues?: readonly unknown[];
@@ -455,6 +491,41 @@ export interface WarMultiSelectProps extends Omit<
   | 'migrate'
   | 'machine'
   | 'loop'
+  | 'hydrated'
+  | 'containment'
+  | 'perfMarks'
+  | 'markPrefix'
+  | 'devWarnings'
+  | 'emitPerItemEvents'
+  | 'coalesceChanges'
+  | 'changeThrottleMs'
+  | 'prepareIndex'
+  | 'popupStrategy'
+  | 'modules'
+  | 'mobileBreakpoint'
+  | 'breakpointSource'
+  | 'panelMode'
+  | 'mobilePanelMode'
+  | 'fullscreenThreshold'
+  | 'mobileSearchAutofocus'
+  | 'searchAutofocusThreshold'
+  | 'sheetSnapPoints'
+  | 'sheetInitialSnap'
+  | 'nativeFallback'
+  | 'keyboardAware'
+  | 'respectSafeArea'
+  | 'closeOnBack'
+  | 'modalityAware'
+  | 'compactPlaceholder'
+  | 'compactThreshold'
+  | 'fullscreenTitle'
+  | 'doneLabel'
+  | 'mobileFooter'
+  | 'animation'
+  | 'animationDuration'
+  | 'preserveStateOnResize'
+  | 'tapSlop'
+  | 'pressDelay'
   | 'beforePointerSelect'
   | 'pinnedValues'
   | 'canReorder'
@@ -727,6 +798,41 @@ export interface WarMultiSelectProps extends Omit<
     | undefined;
   machine?: MultiSelectMachine | undefined;
   loop?: boolean;
+  hydrated?: boolean;
+  containment?: 'none' | 'layout' | 'strict';
+  perfMarks?: boolean;
+  markPrefix?: string;
+  devWarnings?: boolean;
+  emitPerItemEvents?: boolean;
+  coalesceChanges?: boolean;
+  changeThrottleMs?: number;
+  prepareIndex?: 'eager' | 'idle' | 'lazy';
+  popupStrategy?: 'lazy' | 'eager' | 'keepAlive';
+  modules?: Readonly<Record<string, () => Promise<unknown>>> | undefined;
+  mobileBreakpoint?: number;
+  breakpointSource?: 'viewport' | 'container';
+  panelMode?: 'auto' | MultiSelectPanelMode;
+  mobilePanelMode?: MultiSelectPanelMode;
+  fullscreenThreshold?: number;
+  mobileSearchAutofocus?: 'always' | 'never' | 'auto';
+  searchAutofocusThreshold?: number;
+  sheetSnapPoints?: readonly number[];
+  sheetInitialSnap?: number;
+  nativeFallback?: 'never' | 'mobile' | 'always';
+  keyboardAware?: boolean;
+  respectSafeArea?: boolean;
+  closeOnBack?: boolean;
+  modalityAware?: boolean;
+  compactPlaceholder?: string;
+  compactThreshold?: number;
+  fullscreenTitle?: string;
+  doneLabel?: string;
+  mobileFooter?: boolean;
+  animation?: 'auto' | 'full' | 'fade' | 'none';
+  animationDuration?: number;
+  preserveStateOnResize?: boolean;
+  tapSlop?: number;
+  pressDelay?: number;
   beforePointerSelect?:
     ((ctx: MultiSelectPointerContext) => boolean | void) | undefined;
   pinnedValues?: readonly unknown[];
@@ -1015,6 +1121,41 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       migrate,
       machine,
       loop,
+      hydrated,
+      containment,
+      perfMarks,
+      markPrefix,
+      devWarnings,
+      emitPerItemEvents,
+      coalesceChanges,
+      changeThrottleMs,
+      prepareIndex,
+      popupStrategy,
+      modules,
+      mobileBreakpoint,
+      breakpointSource,
+      panelMode,
+      mobilePanelMode,
+      fullscreenThreshold,
+      mobileSearchAutofocus,
+      searchAutofocusThreshold,
+      sheetSnapPoints,
+      sheetInitialSnap,
+      nativeFallback,
+      keyboardAware,
+      respectSafeArea,
+      closeOnBack,
+      modalityAware,
+      compactPlaceholder,
+      compactThreshold,
+      fullscreenTitle,
+      doneLabel,
+      mobileFooter,
+      animation,
+      animationDuration,
+      preserveStateOnResize,
+      tapSlop,
+      pressDelay,
       beforePointerSelect,
       pinnedValues,
       canReorder,
@@ -1296,6 +1437,53 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       if (migrate !== undefined) node.migrate = migrate;
       if (machine !== undefined) node.machine = machine;
       if (loop !== undefined) node.loop = loop;
+      if (hydrated !== undefined) node.hydrated = hydrated;
+      if (containment !== undefined) node.containment = containment;
+      if (perfMarks !== undefined) node.perfMarks = perfMarks;
+      if (markPrefix !== undefined) node.markPrefix = markPrefix;
+      if (devWarnings !== undefined) node.devWarnings = devWarnings;
+      if (emitPerItemEvents !== undefined)
+        node.emitPerItemEvents = emitPerItemEvents;
+      if (coalesceChanges !== undefined) node.coalesceChanges = coalesceChanges;
+      if (changeThrottleMs !== undefined)
+        node.changeThrottleMs = changeThrottleMs;
+      if (prepareIndex !== undefined) node.prepareIndex = prepareIndex;
+      if (popupStrategy !== undefined) node.popupStrategy = popupStrategy;
+      if (modules !== undefined) node.modules = modules;
+      if (mobileBreakpoint !== undefined)
+        node.mobileBreakpoint = mobileBreakpoint;
+      if (breakpointSource !== undefined)
+        node.breakpointSource = breakpointSource;
+      if (panelMode !== undefined) node.panelMode = panelMode;
+      if (mobilePanelMode !== undefined) node.mobilePanelMode = mobilePanelMode;
+      if (fullscreenThreshold !== undefined)
+        node.fullscreenThreshold = fullscreenThreshold;
+      if (mobileSearchAutofocus !== undefined)
+        node.mobileSearchAutofocus = mobileSearchAutofocus;
+      if (searchAutofocusThreshold !== undefined)
+        node.searchAutofocusThreshold = searchAutofocusThreshold;
+      if (sheetSnapPoints !== undefined) node.sheetSnapPoints = sheetSnapPoints;
+      if (sheetInitialSnap !== undefined)
+        node.sheetInitialSnap = sheetInitialSnap;
+      if (nativeFallback !== undefined) node.nativeFallback = nativeFallback;
+      if (keyboardAware !== undefined) node.keyboardAware = keyboardAware;
+      if (respectSafeArea !== undefined) node.respectSafeArea = respectSafeArea;
+      if (closeOnBack !== undefined) node.closeOnBack = closeOnBack;
+      if (modalityAware !== undefined) node.modalityAware = modalityAware;
+      if (compactPlaceholder !== undefined)
+        node.compactPlaceholder = compactPlaceholder;
+      if (compactThreshold !== undefined)
+        node.compactThreshold = compactThreshold;
+      if (fullscreenTitle !== undefined) node.fullscreenTitle = fullscreenTitle;
+      if (doneLabel !== undefined) node.doneLabel = doneLabel;
+      if (mobileFooter !== undefined) node.mobileFooter = mobileFooter;
+      if (animation !== undefined) node.animation = animation;
+      if (animationDuration !== undefined)
+        node.animationDuration = animationDuration;
+      if (preserveStateOnResize !== undefined)
+        node.preserveStateOnResize = preserveStateOnResize;
+      if (tapSlop !== undefined) node.tapSlop = tapSlop;
+      if (pressDelay !== undefined) node.pressDelay = pressDelay;
       if (beforePointerSelect !== undefined)
         node.beforePointerSelect = beforePointerSelect;
       if (pinnedValues !== undefined) node.pinnedValues = pinnedValues;

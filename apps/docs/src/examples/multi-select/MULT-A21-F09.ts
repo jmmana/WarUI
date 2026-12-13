@@ -7,12 +7,24 @@ export default warMultiSelectExample(
   [['required', true]],
   {
     setup: (f) => {
-f.options = ['Apple', 'Banana', 'Cherry', 'Kiwi', 'Mango'];
+      f.options = ['Apple', 'Banana', 'Cherry', 'Kiwi', 'Mango'];
     },
     actions: [
-['checkValidity', (f) => ({ valid: f.checkValidity() })],
-['Select one', (f) => { f.value = ['Apple']; return { valid: f.checkValidity() }; }],
-['Disable', (f) => { f.disabled = true; return { state: f.uiState }; }]
+      ['checkValidity', (f) => ({ valid: f.checkValidity() })],
+      [
+        'Select one',
+        (f) => {
+          f.value = ['Apple'];
+          return { valid: f.checkValidity() };
+        },
+      ],
+      [
+        'Disable',
+        (f) => {
+          f.disabled = true;
+          return { state: f.uiState };
+        },
+      ],
     ],
   },
 );
