@@ -3168,126 +3168,33 @@ export class WarAutocomplete extends WarElement {
       this.acTreeByItem = new Map();
       return;
     }
-    this.acTreeFlat = autoCompleteFeature('tree').autoCompleteFlattenTree(
-      this.treeData,
-      {
-        childrenField: this.childrenField,
-        keyField: this.valueField || 'id',
-        labelField: this.textField || 'label',
-        hasChildrenField: this.hasChildrenField,
-      },
-    );
-    this.acTreeByItem = new Map(this.acTreeFlat.map((r) => [r.item, r]));
-    this.options = this.acTreeFlat.map((r) => r.item);
+    autoCompleteFeature('treeview').acSyncTree(this);
   }
 
   private acTreeVisible(
     flat: readonly OptionItem<unknown>[],
     query: string,
   ): readonly OptionItem<unknown>[] {
-    const rows = this.acTreeFlat ?? [];
-    const matched =
-      query.trim() === ''
-        ? undefined
-        : new Set(
-            flat.flatMap((o) => {
-              const r = this.acTreeByItem.get(o.item);
-              return r ? [r.key] : [];
-            }),
-          );
-    const keep = new Set(
-      autoCompleteFeature('tree')
-        .autoCompleteVisibleTreeRows(
-          rows,
-          new Set(this.expandedNodeKeys),
-          matched,
-          this.treeFilterMode,
-        )
-        .map((r) => r.key),
-    );
-    return this.optionModel.options.filter((o) => {
-      const r = this.acTreeByItem.get(o.item);
-      return r !== undefined && keep.has(r.key);
-    });
+    return autoCompleteFeature('treeview').acTreeVisible(this, flat, query);
   }
 
   private acTreeSelectable(row: AutoCompleteTreeRow): boolean {
-    return this.isNodeSelectable
-      ? this.isNodeSelectable(row.item)
-      : autoCompleteFeature('tree').autoCompleteNodeSelectable(
-          row,
-          this.selectableNodeKind,
-        );
+    return autoCompleteFeature('treeview').acTreeSelectable(this, row);
   }
 
   /** Expands or collapses a branch by key; fires `node-expand` / `node-collapse`. */
   toggleTreeNode(key: string, expand?: boolean): void {
-    const open = new Set(this.expandedNodeKeys);
-    const next = expand ?? !open.has(key);
-    if (next === open.has(key)) return;
-    if (next) open.add(key);
-    else open.delete(key);
-    this.expandedNodeKeys = [...open];
-    this.emit(next ? 'node-expand' : 'node-collapse', { key });
-    const row = this.acTreeFlat?.find((r) => r.key === key);
-    if (next && row && this.loadNodeChildren && !this.acTreeLoaded.has(key)) {
-      this.acTreeLoaded.add(key);
-      const kids = (row.item as Record<string, unknown>)[this.childrenField];
-      if (!Array.isArray(kids) || kids.length === 0)
-        void this.loadNodeChildren(row.item).then(
-          (loaded) => {
-            (row.item as Record<string, unknown>)[this.childrenField] = loaded;
-            this.acSyncTree();
-            this.requestUpdate();
-          },
-          (error: unknown) => {
-            this.acTreeLoaded.delete(key);
-            this.emit('child-load-error', { key, error });
-          },
-        );
-    }
-    this.requestUpdate();
+    autoCompleteFeature('treeview').toggleTreeNode(this, key, expand);
   }
 
   /** Loads a branch's children again on its next expand. */
   reloadTreeNode(key: string): void {
-    this.acTreeLoaded.delete(key);
-    const row = this.acTreeFlat?.find((r) => r.key === key);
-    if (row) (row.item as Record<string, unknown>)[this.childrenField] = [];
-    this.acSyncTree();
-    this.toggleTreeNode(key, false);
-    this.toggleTreeNode(key, true);
+    autoCompleteFeature('treeview').reloadTreeNode(this, key);
   }
 
   private renderAcTreePrefix(option: OptionItem<unknown>): unknown {
-    const row = this.acTreeByItem.get(option.item);
-    if (!row) return nothing;
-    const flatMode =
-      this.treeFilterMode === 'flat' &&
-      this.typed &&
-      this.model.inputValue.trim();
-    const open =
-      this.expandedNodeKeys.includes(row.key) ||
-      Boolean(this.typed && this.model.inputValue.trim() && !flatMode);
-    return html`<span
-        part="node-indent"
-        aria-hidden="true"
-        data-depth=${String(row.depth)}
-        >${flatMode ? '' : '\u2003'.repeat(row.depth)}</span
-      >${
-        row.hasChildren
-          ? html`<span
-              part="node-toggle"
-              aria-hidden="true"
-              @mousedown=${(e: Event) => e.preventDefault()}
-              @click=${(e: Event) => {
-                e.stopPropagation();
-                this.toggleTreeNode(row.key);
-              }}
-              >${open ? '\u25be' : '\u25b8'}</span
-            >`
-          : nothing
-      }`;
+    if (!this.acTreeByItem.size) return nothing;
+    return autoCompleteFeature('treeview').renderAcTreePrefix(this, option);
   }
 
   /** The inside of one option row. */

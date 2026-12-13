@@ -12,3 +12,4 @@ import './autocomplete-feature-async.js';
 import './autocomplete-feature-tags.js';
 import './autocomplete-feature-sheet.js';
 import './autocomplete-feature-sections.js';
+import './autocomplete-feature-treeview.js';

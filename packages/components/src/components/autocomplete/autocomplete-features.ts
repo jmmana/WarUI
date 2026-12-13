@@ -13,6 +13,7 @@ import type * as theme from './autocomplete-theme.js';
 import type * as tree from './autocomplete-tree.js';
 import type * as sheet from './autocomplete-feature-sheet.js';
 import type * as sections from './autocomplete-feature-sections.js';
+import type * as treeview from './autocomplete-feature-treeview.js';
 import type * as tags from './autocomplete-feature-tags.js';
 
 export interface AutoCompleteFeatureMap {
@@ -44,6 +45,7 @@ export interface AutoCompleteFeatureMap {
   tags: typeof tags;
   sheet: typeof sheet;
   sections: typeof sections;
+  treeview: typeof treeview;
 }
 
 const registry: Partial<AutoCompleteFeatureMap> = {};
