@@ -105,4 +105,25 @@ export const pivotSpecsA13: Record<string, PivotSpec> = {
       state: (el: any) => el.getEffectiveTheme(),
     },
   ],
+  'PIVO-A13-F06': [
+    'Density modes',
+    'compact, standard and comfortable change padding tokens and the minimum row height.',
+    {
+      props: {
+        rows: ['region'],
+        columns: ['category'],
+        values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }],
+        density: 'standard',
+      },
+      actions: {
+        Compact: (el: any) => {
+          el.density = 'compact';
+        },
+        Comfortable: (el: any) => {
+          el.density = 'comfortable';
+        },
+      },
+      state: (el: any) => JSON.stringify(el.getDensity()),
+    },
+  ],
 };
