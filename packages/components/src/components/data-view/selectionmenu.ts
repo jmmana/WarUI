@@ -194,10 +194,10 @@ export function renderContextMenu(
 }
 
 registerDataViewFeatures({
-  onRowContextMenu: onRowContextMenu as never,
-  keyboardContextMenu: keyboardContextMenu as never,
-  menuEscape: menuEscape as never,
-  renderContextMenu: renderContextMenu as never,
-  positionMenu: positionMenu as never,
-  closeContextMenu: closeContextMenu as never,
+  onRowContextMenu: onRowContextMenu,
+  keyboardContextMenu: keyboardContextMenu,
+  menuEscape: menuEscape,
+  renderContextMenu: renderContextMenu,
+  positionMenu: positionMenu,
+  closeContextMenu: closeContextMenu,
 });

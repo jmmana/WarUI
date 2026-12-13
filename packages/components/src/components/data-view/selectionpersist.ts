@@ -206,11 +206,11 @@ export function renderRestoreNotice(
 
 const base = dataViewFeatures.syncSelection;
 registerDataViewFeatures({
-  syncSelection: ((host: PersistHost) => {
+  syncSelection: (host: PersistHost) => {
     base?.(host as never);
     syncPersistence(host);
-  }) as never,
-  renderRestoreNotice: renderRestoreNotice as never,
-  serializeSelection: serializeModel as never,
-  deserializeSelection: deserializeModel as never,
+  },
+  renderRestoreNotice: renderRestoreNotice,
+  serializeSelection: serializeModel,
+  deserializeSelection: deserializeModel,
 });

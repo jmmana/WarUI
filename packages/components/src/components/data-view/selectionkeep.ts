@@ -56,7 +56,7 @@ const base = dataViewFeatures.syncSelection;
 /** After each render: prunes hidden keys when preservation is switched off. */
 function syncKeep(host: KeepHost): void {
   base?.(host as never);
-  dataViewFeatures.positionMenu?.(host as never);
+  dataViewFeatures.positionMenu?.(host);
   if (host.selectionOptions?.preserveSelectionOnFilter === false)
     pruneSelection(host);
 }
@@ -67,17 +67,16 @@ export function renderSelectionBar(
 ): TemplateResult | typeof nothing {
   const options = host.selectionOptions;
   if (!options || host.selectionMode === 'none') return nothing;
-  const menu = dataViewFeatures.renderContextMenu?.(host as never) ?? nothing;
-  const bulk = dataViewFeatures.renderBulkBar?.(host as never) ?? nothing;
+  const menu = dataViewFeatures.renderContextMenu?.(host) ?? nothing;
+  const bulk = dataViewFeatures.renderBulkBar?.(host) ?? nothing;
   const showChip =
     options.showHiddenSelectionNotice !== false && host.selectedKeys.length > 0;
-  const limit = dataViewFeatures.atLimit?.(host as never)
+  const limit = dataViewFeatures.atLimit?.(host)
     ? html`<span role="status" id="war-limit-message" part="limit-message"
         >Limit of ${options.maxSelection} reached</span
       >`
     : nothing;
-  const notice =
-    dataViewFeatures.renderRestoreNotice?.(host as never) ?? nothing;
+  const notice = dataViewFeatures.renderRestoreNotice?.(host) ?? nothing;
   return html`${notice}${limit}${menu}${bulk}${
     showChip
       ? html`<div role="status" part="selection-summary">
@@ -99,9 +98,9 @@ export function renderSelectionBar(
 }
 
 registerDataViewFeatures({
-  syncSelection: syncKeep as never,
-  renderSelectionBar: renderSelectionBar as never,
-  hiddenSelectedKeys: hiddenSelectedKeys as never,
-  selectionSummary: selectionSummary as never,
-  pruneSelection: pruneSelection as never,
+  syncSelection: syncKeep,
+  renderSelectionBar: renderSelectionBar,
+  hiddenSelectedKeys: hiddenSelectedKeys,
+  selectionSummary: selectionSummary,
+  pruneSelection: pruneSelection,
 });

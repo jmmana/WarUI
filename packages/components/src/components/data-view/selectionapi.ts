@@ -111,9 +111,9 @@ export async function scrollToSelectedKey(
 }
 
 registerDataViewFeatures({
-  selectKeys: selectKeys as never,
-  deselectKeys: deselectKeys as never,
-  selectWhere: selectWhere as never,
-  invertSelection: invertSelection as never,
-  scrollToSelectedKey: scrollToSelectedKey as never,
+  selectKeys: selectKeys,
+  deselectKeys: deselectKeys,
+  selectWhere: selectWhere,
+  invertSelection: invertSelection,
+  scrollToSelectedKey: scrollToSelectedKey,
 });

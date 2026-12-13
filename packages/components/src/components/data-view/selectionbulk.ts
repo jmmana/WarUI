@@ -117,7 +117,7 @@ export async function runBulkAction(
   state.progress = undefined;
   const keys = targets(host);
   host.requestUpdate();
-  let result: void | WarDataViewBulkResult;
+  let result: void | WarDataViewBulkResult = undefined;
   let rejected = false;
   try {
     result = await options.onBulkAction?.(action, keys, {
@@ -310,9 +310,9 @@ export function renderBulkBar(host: BulkHost): TemplateResult | typeof nothing {
 }
 
 registerDataViewFeatures({
-  renderBulkBar: renderBulkBar as never,
-  runBulkAction: runBulkAction as never,
-  confirmBulkAction: confirmBulkAction as never,
-  undoBulkAction: undoBulkAction as never,
-  bulkEnablement: bulkEnablement as never,
+  renderBulkBar: renderBulkBar,
+  runBulkAction: runBulkAction,
+  confirmBulkAction: confirmBulkAction,
+  undoBulkAction: undoBulkAction,
+  bulkEnablement: bulkEnablement,
 });

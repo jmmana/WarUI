@@ -92,6 +92,6 @@ export function atLimit(host: LimitHost & { selectedKeys: Key[] }): boolean {
 }
 
 registerDataViewFeatures({
-  limitSelection: limitSelection as never,
-  atLimit: atLimit as never,
+  limitSelection: limitSelection,
+  atLimit: atLimit,
 });

@@ -128,9 +128,9 @@ export function renderItemLink(
 }
 
 registerDataViewFeatures({
-  onRowClick: onRowClick as never,
-  onRowDoubleClick: onRowDoubleClick as never,
-  onRowEnter: onRowEnter as never,
-  renderItemLink: renderItemLink as never,
-  activateItem: activateItem as never,
+  onRowClick: onRowClick,
+  onRowDoubleClick: onRowDoubleClick,
+  onRowEnter: onRowEnter,
+  renderItemLink: renderItemLink,
+  activateItem: activateItem,
 });

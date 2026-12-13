@@ -75,7 +75,7 @@ export function onRowFocus(host: KeysHost, key: Key): void {
     keyboardMoves.delete(host) &&
     host.selectionOptions?.selectionFollowsFocus
   )
-    applySelection(host as never, key, {}, 'keyboard');
+    applySelection(host, key, {}, 'keyboard');
 }
 
 /** Handles the selection keys; true when the event was consumed. */
@@ -88,13 +88,12 @@ export function selectionKeydown(
   if (!options || normalizeMode(host.selectionMode) === 'none') return false;
   const mode = normalizeMode(host.selectionMode);
   const shortcuts = options.keyboardShortcuts ?? {};
-  if (dataViewFeatures.keyboardContextMenu?.(host as never, event, key))
-    return true;
+  if (dataViewFeatures.keyboardContextMenu?.(host, event, key)) return true;
   const modifier = event.ctrlKey || event.metaKey;
   if (modifier && event.key.toLowerCase() === 'a') {
     if (mode === 'single' || shortcuts.selectAll === false) return false;
     event.preventDefault();
-    selectAll(host as never);
+    selectAll(host);
     return true;
   }
   if (event.altKey && event.key.toLowerCase() === 'b') {
@@ -107,10 +106,10 @@ export function selectionKeydown(
     return true;
   }
   if (event.key === 'Escape') {
-    if (dataViewFeatures.menuEscape?.(host as never)) return true;
+    if (dataViewFeatures.menuEscape?.(host)) return true;
     if (event.defaultPrevented || shortcuts.clear === false) return false;
     if (!host.selectedKeys.length) return false;
-    clearSelection(host as never);
+    clearSelection(host);
     return true;
   }
   const order = host.visibleKeys();
@@ -140,7 +139,7 @@ export function selectionKeydown(
   if (event.shiftKey && mode !== 'single' && goal !== undefined) {
     event.preventDefault();
     if (anchorKeyOf(host) === undefined) setAnchorKey(host, key);
-    applySelection(host as never, goal, { shiftKey: true }, 'keyboard');
+    applySelection(host, goal, { shiftKey: true }, 'keyboard');
     focusRow(host, goal);
     return true;
   }
@@ -161,7 +160,7 @@ export function selectionKeydown(
 }
 
 registerDataViewFeatures({
-  rowTabindex: rowTabindex as never,
-  onRowFocus: onRowFocus as never,
-  selectionKeydown: selectionKeydown as never,
+  rowTabindex: rowTabindex,
+  onRowFocus: onRowFocus,
+  selectionKeydown: selectionKeydown,
 });
