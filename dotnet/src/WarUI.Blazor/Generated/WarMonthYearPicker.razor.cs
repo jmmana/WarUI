@@ -88,6 +88,41 @@ public partial class WarMonthYearPicker : IAsyncDisposable
     [Parameter] public bool? DragSelection { get; set; }
     [Parameter] public JsonElement? Announcements { get; set; }
     [Parameter] public JsonElement? FormatAnnouncement { get; set; }
+    [Parameter] public JsonElement? MultiValue { get; set; }
+    [Parameter] public JsonElement? DefaultMultiValue { get; set; }
+    [Parameter] public bool? CloseOnSelect { get; set; }
+    [Parameter] public bool? ToggleOnReselect { get; set; }
+    [Parameter] public JsonElement? ValueOrder { get; set; }
+    [Parameter] public JsonElement? ValueFormat { get; set; }
+    [Parameter] public JsonElement? MaxSelections { get; set; }
+    [Parameter] public JsonElement? MaxBehavior { get; set; }
+    [Parameter] public JsonElement? MinSelections { get; set; }
+    [Parameter] public JsonElement? MinEnforcement { get; set; }
+    [Parameter] public JsonElement? DisplayMode { get; set; }
+    [Parameter] public JsonElement? ChipVariant { get; set; }
+    [Parameter] public bool? ChipRemovable { get; set; }
+    [Parameter] public bool? BackspaceRemoves { get; set; }
+    [Parameter] public double? MaxVisibleChips { get; set; }
+    [Parameter] public string? SummaryTemplate { get; set; }
+    [Parameter] public JsonElement? FormatChip { get; set; }
+    [Parameter] public string? MonthFormat { get; set; }
+    [Parameter] public JsonElement? ClearButtonPlacement { get; set; }
+    [Parameter] public bool? ShowSelectAll { get; set; }
+    [Parameter] public JsonElement? SelectAllScope { get; set; }
+    [Parameter] public bool? ShowPeriodShortcuts { get; set; }
+    [Parameter] public JsonElement? PeriodShortcuts { get; set; }
+    [Parameter] public bool? ShiftRangeSelect { get; set; }
+    [Parameter] public JsonElement? SelectionModel { get; set; }
+    [Parameter] public JsonElement? IsItemDisabled { get; set; }
+    [Parameter] public JsonElement? LockedValues { get; set; }
+    [Parameter] public bool? ShowYearSelectionBadges { get; set; }
+    [Parameter] public bool? ShowCounter { get; set; }
+    [Parameter] public string? CounterTemplate { get; set; }
+    [Parameter] public JsonElement? CommitMode { get; set; }
+    [Parameter] public string? Name { get; set; }
+    [Parameter] public JsonElement? BeforeToggle { get; set; }
+    [Parameter] public JsonElement? MultiPresets { get; set; }
+    [Parameter] public JsonElement? PresetMode { get; set; }
     [Parameter] public string? Label { get; set; }
     [Parameter] public string? Locale { get; set; }
     [Parameter] public JsonElement? Messages { get; set; }
@@ -151,6 +186,17 @@ public partial class WarMonthYearPicker : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnInputError { get; set; }
     [Parameter] public EventCallback<JsonElement> OnRangeDragStart { get; set; }
     [Parameter] public EventCallback<JsonElement> OnRangeDragEnd { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSelectionChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnMaxReached { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnValidate { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnChipRemove { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnClear { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnBulkChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnNavigate { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnApply { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnCancel { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnDraftChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnPresetApply { get; set; }
 
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
@@ -187,6 +233,20 @@ public partial class WarMonthYearPicker : IAsyncDisposable
         ["span-step"] = SpanStep,
         ["step-anchor-month"] = StepAnchorMonth,
         ["drag-selection"] = DragSelection,
+        ["close-on-select"] = CloseOnSelect,
+        ["toggle-on-reselect"] = ToggleOnReselect,
+        ["chip-removable"] = ChipRemovable,
+        ["backspace-removes"] = BackspaceRemoves,
+        ["max-visible-chips"] = MaxVisibleChips,
+        ["summary-template"] = SummaryTemplate,
+        ["month-format"] = MonthFormat,
+        ["show-select-all"] = ShowSelectAll,
+        ["show-period-shortcuts"] = ShowPeriodShortcuts,
+        ["shift-range-select"] = ShiftRangeSelect,
+        ["show-year-selection-badges"] = ShowYearSelectionBadges,
+        ["show-counter"] = ShowCounter,
+        ["counter-template"] = CounterTemplate,
+        ["name"] = Name,
         ["label"] = Label,
         ["locale"] = Locale,
         ["calendar"] = Calendar,
@@ -250,6 +310,17 @@ public partial class WarMonthYearPicker : IAsyncDisposable
                 ["war-input-error"] = nameof(ReceiveOnInputError),
                 ["war-range-drag-start"] = nameof(ReceiveOnRangeDragStart),
                 ["war-range-drag-end"] = nameof(ReceiveOnRangeDragEnd),
+                ["war-selection-change"] = nameof(ReceiveOnSelectionChange),
+                ["war-max-reached"] = nameof(ReceiveOnMaxReached),
+                ["war-validate"] = nameof(ReceiveOnValidate),
+                ["war-chip-remove"] = nameof(ReceiveOnChipRemove),
+                ["war-clear"] = nameof(ReceiveOnClear),
+                ["war-bulk-change"] = nameof(ReceiveOnBulkChange),
+                ["war-navigate"] = nameof(ReceiveOnNavigate),
+                ["war-apply"] = nameof(ReceiveOnApply),
+                ["war-cancel"] = nameof(ReceiveOnCancel),
+                ["war-draft-change"] = nameof(ReceiveOnDraftChange),
+                ["war-preset-apply"] = nameof(ReceiveOnPresetApply),
             });
         }
 
@@ -327,6 +398,41 @@ public partial class WarMonthYearPicker : IAsyncDisposable
             ["dragSelection"] = DragSelection,
             ["announcements"] = Announcements,
             ["formatAnnouncement"] = FormatAnnouncement,
+            ["multiValue"] = MultiValue,
+            ["defaultMultiValue"] = DefaultMultiValue,
+            ["closeOnSelect"] = CloseOnSelect,
+            ["toggleOnReselect"] = ToggleOnReselect,
+            ["valueOrder"] = ValueOrder,
+            ["valueFormat"] = ValueFormat,
+            ["maxSelections"] = MaxSelections,
+            ["maxBehavior"] = MaxBehavior,
+            ["minSelections"] = MinSelections,
+            ["minEnforcement"] = MinEnforcement,
+            ["displayMode"] = DisplayMode,
+            ["chipVariant"] = ChipVariant,
+            ["chipRemovable"] = ChipRemovable,
+            ["backspaceRemoves"] = BackspaceRemoves,
+            ["maxVisibleChips"] = MaxVisibleChips,
+            ["summaryTemplate"] = SummaryTemplate,
+            ["formatChip"] = FormatChip,
+            ["monthFormat"] = MonthFormat,
+            ["clearButtonPlacement"] = ClearButtonPlacement,
+            ["showSelectAll"] = ShowSelectAll,
+            ["selectAllScope"] = SelectAllScope,
+            ["showPeriodShortcuts"] = ShowPeriodShortcuts,
+            ["periodShortcuts"] = PeriodShortcuts,
+            ["shiftRangeSelect"] = ShiftRangeSelect,
+            ["selectionModel"] = SelectionModel,
+            ["isItemDisabled"] = IsItemDisabled,
+            ["lockedValues"] = LockedValues,
+            ["showYearSelectionBadges"] = ShowYearSelectionBadges,
+            ["showCounter"] = ShowCounter,
+            ["counterTemplate"] = CounterTemplate,
+            ["commitMode"] = CommitMode,
+            ["name"] = Name,
+            ["beforeToggle"] = BeforeToggle,
+            ["multiPresets"] = MultiPresets,
+            ["presetMode"] = PresetMode,
             ["label"] = Label,
             ["locale"] = Locale,
             ["messages"] = Messages,
@@ -506,6 +612,72 @@ public partial class WarMonthYearPicker : IAsyncDisposable
     public async Task ReceiveOnRangeDragEnd(JsonElement detail)
     {
         await OnRangeDragEnd.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSelectionChange(JsonElement detail)
+    {
+        await OnSelectionChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnMaxReached(JsonElement detail)
+    {
+        await OnMaxReached.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnValidate(JsonElement detail)
+    {
+        await OnValidate.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnChipRemove(JsonElement detail)
+    {
+        await OnChipRemove.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnClear(JsonElement detail)
+    {
+        await OnClear.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnBulkChange(JsonElement detail)
+    {
+        await OnBulkChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnNavigate(JsonElement detail)
+    {
+        await OnNavigate.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnApply(JsonElement detail)
+    {
+        await OnApply.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnCancel(JsonElement detail)
+    {
+        await OnCancel.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnDraftChange(JsonElement detail)
+    {
+        await OnDraftChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPresetApply(JsonElement detail)
+    {
+        await OnPresetApply.InvokeAsync(detail);
     }
 
     public async ValueTask DisposeAsync()

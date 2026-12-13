@@ -10,19 +10,32 @@ import {
 } from '@angular/core';
 import type {
   WarMonthYearPickerAnnouncementFormatter,
+  WarMonthYearPickerChipVariant,
+  WarMonthYearPickerClearPlacement,
+  WarMonthYearPickerCommitMode,
   WarMonthYearPickerDisabledInRange,
+  WarMonthYearPickerDisplayMode,
   WarMonthYearPickerFiscalGranularity,
   WarMonthYearPickerFiscalYearLabelFormatter,
   WarMonthYearPickerFiscalYearNaming,
   WarMonthYearPickerGranularity,
+  WarMonthYearPickerMaxBehavior,
+  WarMonthYearPickerMinEnforcement,
   WarMonthYearPickerMode,
   WarMonthYearPickerModeLabels,
   WarMonthYearPickerModeSwitchStrategy,
   WarMonthYearPickerModeSwitcherPosition,
+  WarMonthYearPickerMultiBeforeToggleFn,
+  WarMonthYearPickerMultiChipFormatter,
+  WarMonthYearPickerMultiItemDisabledFn,
+  WarMonthYearPickerMultiPeriodShortcut,
+  WarMonthYearPickerMultiPreset,
+  WarMonthYearPickerMultiValueInput,
   WarMonthYearPickerPanelNavigation,
   WarMonthYearPickerParseInputFn,
   WarMonthYearPickerPartialPeriodPolicy,
   WarMonthYearPickerPeriodDisabledFn,
+  WarMonthYearPickerPresetMode,
   WarMonthYearPickerQuarterLayout,
   WarMonthYearPickerRangeEditMode,
   WarMonthYearPickerRangeEndpoint,
@@ -30,10 +43,14 @@ import type {
   WarMonthYearPickerRangePreset,
   WarMonthYearPickerRangeValue,
   WarMonthYearPickerReverseSelection,
+  WarMonthYearPickerSelectAllScope,
   WarMonthYearPickerSelectionMode,
+  WarMonthYearPickerSelectionModel,
   WarMonthYearPickerSpanLengthFormatter,
   WarMonthYearPickerStorageAdapter,
+  WarMonthYearPickerValueFormat,
   WarMonthYearPickerValueInput,
+  WarMonthYearPickerValueOrder,
   WarMonthYearPickerView,
 } from '@warlockcode/warui';
 
@@ -109,6 +126,49 @@ type NativeElement = HTMLElement & {
   dragSelection?: boolean;
   announcements?: Record<string, string> | null;
   formatAnnouncement?: WarMonthYearPickerAnnouncementFormatter | null;
+  multiValue?:
+    | WarMonthYearPickerMultiValueInput[]
+    | WarMonthYearPickerMultiValueInput
+    | null
+    | undefined;
+  defaultMultiValue?:
+    | WarMonthYearPickerMultiValueInput[]
+    | WarMonthYearPickerMultiValueInput
+    | null
+    | undefined;
+  closeOnSelect?: boolean;
+  toggleOnReselect?: boolean;
+  valueOrder?: WarMonthYearPickerValueOrder;
+  valueFormat?: WarMonthYearPickerValueFormat;
+  maxSelections?: number | null;
+  maxBehavior?: WarMonthYearPickerMaxBehavior;
+  minSelections?: number | null;
+  minEnforcement?: WarMonthYearPickerMinEnforcement;
+  displayMode?: WarMonthYearPickerDisplayMode;
+  chipVariant?: WarMonthYearPickerChipVariant;
+  chipRemovable?: boolean;
+  backspaceRemoves?: boolean;
+  maxVisibleChips?: number;
+  summaryTemplate?: string;
+  formatChip?: WarMonthYearPickerMultiChipFormatter | null;
+  monthFormat?: 'short' | 'long' | 'numeric';
+  clearButtonPlacement?: WarMonthYearPickerClearPlacement;
+  showSelectAll?: boolean;
+  selectAllScope?: WarMonthYearPickerSelectAllScope;
+  showPeriodShortcuts?: boolean;
+  periodShortcuts?: WarMonthYearPickerMultiPeriodShortcut[] | null;
+  shiftRangeSelect?: boolean;
+  selectionModel?: WarMonthYearPickerSelectionModel;
+  isItemDisabled?: WarMonthYearPickerMultiItemDisabledFn | null;
+  lockedValues?: WarMonthYearPickerMultiValueInput[] | null;
+  showYearSelectionBadges?: boolean;
+  showCounter?: boolean;
+  counterTemplate?: string;
+  commitMode?: WarMonthYearPickerCommitMode;
+  name?: string;
+  beforeToggle?: WarMonthYearPickerMultiBeforeToggleFn | null;
+  multiPresets?: WarMonthYearPickerMultiPreset[] | null;
+  presetMode?: WarMonthYearPickerPresetMode;
   label?: string;
   locale?: string;
   messages?: Record<string, string> | null;
@@ -182,6 +242,17 @@ type NativeElement = HTMLElement & {
       (war-input-error)="handleonInputError($event)"
       (war-range-drag-start)="handleonRangeDragStart($event)"
       (war-range-drag-end)="handleonRangeDragEnd($event)"
+      (war-selection-change)="handleonSelectionChange($event)"
+      (war-max-reached)="handleonMaxReached($event)"
+      (war-validate)="handleonValidate($event)"
+      (war-chip-remove)="handleonChipRemove($event)"
+      (war-clear)="handleonClear($event)"
+      (war-bulk-change)="handleonBulkChange($event)"
+      (war-navigate)="handleonNavigate($event)"
+      (war-apply)="handleonApply($event)"
+      (war-cancel)="handleonCancel($event)"
+      (war-draft-change)="handleonDraftChange($event)"
+      (war-preset-apply)="handleonPresetApply($event)"
     >
     </war-month-year-picker>
   `,
@@ -268,6 +339,54 @@ export class WarMonthYearPicker {
   readonly announcements = input<Record<string, string> | null>();
   readonly formatAnnouncement =
     input<WarMonthYearPickerAnnouncementFormatter | null>();
+  readonly multiValue = input<
+    | WarMonthYearPickerMultiValueInput[]
+    | WarMonthYearPickerMultiValueInput
+    | null
+    | undefined
+  >();
+  readonly defaultMultiValue = input<
+    | WarMonthYearPickerMultiValueInput[]
+    | WarMonthYearPickerMultiValueInput
+    | null
+    | undefined
+  >();
+  readonly closeOnSelect = input<boolean>();
+  readonly toggleOnReselect = input<boolean>();
+  readonly valueOrder = input<WarMonthYearPickerValueOrder>();
+  readonly valueFormat = input<WarMonthYearPickerValueFormat>();
+  readonly maxSelections = input<number | null>();
+  readonly maxBehavior = input<WarMonthYearPickerMaxBehavior>();
+  readonly minSelections = input<number | null>();
+  readonly minEnforcement = input<WarMonthYearPickerMinEnforcement>();
+  readonly displayMode = input<WarMonthYearPickerDisplayMode>();
+  readonly chipVariant = input<WarMonthYearPickerChipVariant>();
+  readonly chipRemovable = input<boolean>();
+  readonly backspaceRemoves = input<boolean>();
+  readonly maxVisibleChips = input<number>();
+  readonly summaryTemplate = input<string>();
+  readonly formatChip = input<WarMonthYearPickerMultiChipFormatter | null>();
+  readonly monthFormat = input<'short' | 'long' | 'numeric'>();
+  readonly clearButtonPlacement = input<WarMonthYearPickerClearPlacement>();
+  readonly showSelectAll = input<boolean>();
+  readonly selectAllScope = input<WarMonthYearPickerSelectAllScope>();
+  readonly showPeriodShortcuts = input<boolean>();
+  readonly periodShortcuts = input<
+    WarMonthYearPickerMultiPeriodShortcut[] | null
+  >();
+  readonly shiftRangeSelect = input<boolean>();
+  readonly selectionModel = input<WarMonthYearPickerSelectionModel>();
+  readonly isItemDisabled =
+    input<WarMonthYearPickerMultiItemDisabledFn | null>();
+  readonly lockedValues = input<WarMonthYearPickerMultiValueInput[] | null>();
+  readonly showYearSelectionBadges = input<boolean>();
+  readonly showCounter = input<boolean>();
+  readonly counterTemplate = input<string>();
+  readonly commitMode = input<WarMonthYearPickerCommitMode>();
+  readonly name = input<string>();
+  readonly beforeToggle = input<WarMonthYearPickerMultiBeforeToggleFn | null>();
+  readonly multiPresets = input<WarMonthYearPickerMultiPreset[] | null>();
+  readonly presetMode = input<WarMonthYearPickerPresetMode>();
   readonly label = input<string>();
   readonly locale = input<string>();
   readonly messages = input<Record<string, string> | null>();
@@ -333,6 +452,17 @@ export class WarMonthYearPicker {
   readonly inputError = output<CustomEvent<unknown>>();
   readonly rangeDragStart = output<CustomEvent<unknown>>();
   readonly rangeDragEnd = output<CustomEvent<unknown>>();
+  readonly selectionChange = output<CustomEvent<unknown>>();
+  readonly maxReached = output<CustomEvent<unknown>>();
+  readonly validate = output<CustomEvent<unknown>>();
+  readonly chipRemove = output<CustomEvent<unknown>>();
+  readonly clear = output<CustomEvent<unknown>>();
+  readonly bulkChange = output<CustomEvent<unknown>>();
+  readonly navigate = output<CustomEvent<unknown>>();
+  readonly apply = output<CustomEvent<unknown>>();
+  readonly cancel = output<CustomEvent<unknown>>();
+  readonly draftChange = output<CustomEvent<unknown>>();
+  readonly presetApply = output<CustomEvent<unknown>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -507,6 +637,87 @@ export class WarMonthYearPicker {
       const formatAnnouncement = this.formatAnnouncement();
       if (formatAnnouncement !== undefined)
         control.formatAnnouncement = formatAnnouncement;
+      const multiValue = this.multiValue();
+      if (multiValue !== undefined) control.multiValue = multiValue;
+      const defaultMultiValue = this.defaultMultiValue();
+      if (defaultMultiValue !== undefined)
+        control.defaultMultiValue = defaultMultiValue;
+      const closeOnSelect = this.closeOnSelect();
+      if (closeOnSelect !== undefined) control.closeOnSelect = closeOnSelect;
+      const toggleOnReselect = this.toggleOnReselect();
+      if (toggleOnReselect !== undefined)
+        control.toggleOnReselect = toggleOnReselect;
+      const valueOrder = this.valueOrder();
+      if (valueOrder !== undefined) control.valueOrder = valueOrder;
+      const valueFormat = this.valueFormat();
+      if (valueFormat !== undefined) control.valueFormat = valueFormat;
+      const maxSelections = this.maxSelections();
+      if (maxSelections !== undefined) control.maxSelections = maxSelections;
+      const maxBehavior = this.maxBehavior();
+      if (maxBehavior !== undefined) control.maxBehavior = maxBehavior;
+      const minSelections = this.minSelections();
+      if (minSelections !== undefined) control.minSelections = minSelections;
+      const minEnforcement = this.minEnforcement();
+      if (minEnforcement !== undefined) control.minEnforcement = minEnforcement;
+      const displayMode = this.displayMode();
+      if (displayMode !== undefined) control.displayMode = displayMode;
+      const chipVariant = this.chipVariant();
+      if (chipVariant !== undefined) control.chipVariant = chipVariant;
+      const chipRemovable = this.chipRemovable();
+      if (chipRemovable !== undefined) control.chipRemovable = chipRemovable;
+      const backspaceRemoves = this.backspaceRemoves();
+      if (backspaceRemoves !== undefined)
+        control.backspaceRemoves = backspaceRemoves;
+      const maxVisibleChips = this.maxVisibleChips();
+      if (maxVisibleChips !== undefined)
+        control.maxVisibleChips = maxVisibleChips;
+      const summaryTemplate = this.summaryTemplate();
+      if (summaryTemplate !== undefined)
+        control.summaryTemplate = summaryTemplate;
+      const formatChip = this.formatChip();
+      if (formatChip !== undefined) control.formatChip = formatChip;
+      const monthFormat = this.monthFormat();
+      if (monthFormat !== undefined) control.monthFormat = monthFormat;
+      const clearButtonPlacement = this.clearButtonPlacement();
+      if (clearButtonPlacement !== undefined)
+        control.clearButtonPlacement = clearButtonPlacement;
+      const showSelectAll = this.showSelectAll();
+      if (showSelectAll !== undefined) control.showSelectAll = showSelectAll;
+      const selectAllScope = this.selectAllScope();
+      if (selectAllScope !== undefined) control.selectAllScope = selectAllScope;
+      const showPeriodShortcuts = this.showPeriodShortcuts();
+      if (showPeriodShortcuts !== undefined)
+        control.showPeriodShortcuts = showPeriodShortcuts;
+      const periodShortcuts = this.periodShortcuts();
+      if (periodShortcuts !== undefined)
+        control.periodShortcuts = periodShortcuts;
+      const shiftRangeSelect = this.shiftRangeSelect();
+      if (shiftRangeSelect !== undefined)
+        control.shiftRangeSelect = shiftRangeSelect;
+      const selectionModel = this.selectionModel();
+      if (selectionModel !== undefined) control.selectionModel = selectionModel;
+      const isItemDisabled = this.isItemDisabled();
+      if (isItemDisabled !== undefined) control.isItemDisabled = isItemDisabled;
+      const lockedValues = this.lockedValues();
+      if (lockedValues !== undefined) control.lockedValues = lockedValues;
+      const showYearSelectionBadges = this.showYearSelectionBadges();
+      if (showYearSelectionBadges !== undefined)
+        control.showYearSelectionBadges = showYearSelectionBadges;
+      const showCounter = this.showCounter();
+      if (showCounter !== undefined) control.showCounter = showCounter;
+      const counterTemplate = this.counterTemplate();
+      if (counterTemplate !== undefined)
+        control.counterTemplate = counterTemplate;
+      const commitMode = this.commitMode();
+      if (commitMode !== undefined) control.commitMode = commitMode;
+      const name = this.name();
+      if (name !== undefined) control.name = name;
+      const beforeToggle = this.beforeToggle();
+      if (beforeToggle !== undefined) control.beforeToggle = beforeToggle;
+      const multiPresets = this.multiPresets();
+      if (multiPresets !== undefined) control.multiPresets = multiPresets;
+      const presetMode = this.presetMode();
+      if (presetMode !== undefined) control.presetMode = presetMode;
       const label = this.label();
       if (label !== undefined) control.label = label;
       const locale = this.locale();
@@ -728,5 +939,71 @@ export class WarMonthYearPicker {
     const customEvent = event as CustomEvent<unknown>;
 
     this.rangeDragEnd.emit(customEvent);
+  }
+
+  protected handleonSelectionChange(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.selectionChange.emit(customEvent);
+  }
+
+  protected handleonMaxReached(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.maxReached.emit(customEvent);
+  }
+
+  protected handleonValidate(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.validate.emit(customEvent);
+  }
+
+  protected handleonChipRemove(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.chipRemove.emit(customEvent);
+  }
+
+  protected handleonClear(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.clear.emit(customEvent);
+  }
+
+  protected handleonBulkChange(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.bulkChange.emit(customEvent);
+  }
+
+  protected handleonNavigate(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.navigate.emit(customEvent);
+  }
+
+  protected handleonApply(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.apply.emit(customEvent);
+  }
+
+  protected handleonCancel(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.cancel.emit(customEvent);
+  }
+
+  protected handleonDraftChange(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.draftChange.emit(customEvent);
+  }
+
+  protected handleonPresetApply(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.presetApply.emit(customEvent);
   }
 }

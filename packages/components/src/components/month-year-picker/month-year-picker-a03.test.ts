@@ -559,7 +559,9 @@ describe('WarMonthYearPicker A03 — Multiple and Discrete Selection', () => {
     });
     const navEvents: number[] = [];
     el.addEventListener('war-navigate', (e) => {
-      navEvents.push((e as CustomEvent<{ viewYear: number }>).detail.viewYear);
+      navEvents.push(
+        (e as unknown as CustomEvent<{ viewYear: number }>).detail.viewYear,
+      );
     });
 
     const badges = Array.from(
