@@ -113,6 +113,136 @@ public partial class WarColorPicker : IAsyncDisposable
     [Parameter] public JsonElement? SwatchColumns { get; set; }
     [Parameter] public string? KeyboardWrap { get; set; }
     [Parameter] public JsonElement? SwatchOnly { get; set; }
+    [Parameter] public JsonElement? ShowContrast { get; set; }
+    [Parameter] public JsonElement? ContrastBackground { get; set; }
+    [Parameter] public JsonElement? ContrastBackgrounds { get; set; }
+    [Parameter] public JsonElement? ContrastBackdrop { get; set; }
+    [Parameter] public JsonElement? ContrastPrecision { get; set; }
+    [Parameter] public string? ContrastRole { get; set; }
+    [Parameter] public string? ContrastAlphaMode { get; set; }
+    [Parameter] public JsonElement? ContrastLevels { get; set; }
+    [Parameter] public string? ContrastTextSize { get; set; }
+    [Parameter] public JsonElement? ShowContrastBadges { get; set; }
+    [Parameter] public JsonElement? BadgeRenderer { get; set; }
+    [Parameter] public JsonElement? Apca { get; set; }
+    [Parameter] public JsonElement? ContrastOverlay { get; set; }
+    [Parameter] public string? ContrastOverlayLevel { get; set; }
+    [Parameter] public string? ContrastOverlayStyle { get; set; }
+    [Parameter] public string? ContrastOverlayResolution { get; set; }
+    [Parameter] public string? ContrastOverlayAlgorithm { get; set; }
+    [Parameter] public JsonElement? ContrastOverlayTarget { get; set; }
+    [Parameter] public JsonElement? ContrastOverlayCompare { get; set; }
+    [Parameter] public string? Mode { get; set; }
+    [Parameter] public JsonElement? AllowedModes { get; set; }
+    [Parameter] public string? GradientType { get; set; }
+    [Parameter] public JsonElement? AllowedGradientTypes { get; set; }
+    [Parameter] public JsonElement? Stops { get; set; }
+    [Parameter] public double? Angle { get; set; }
+    [Parameter] public double? FromAngle { get; set; }
+    [Parameter] public JsonElement? AngleKeywords { get; set; }
+    [Parameter] public JsonElement? AngleSnap { get; set; }
+    [Parameter] public string? RadialShape { get; set; }
+    [Parameter] public string? RadialSize { get; set; }
+    [Parameter] public JsonElement? Center { get; set; }
+    [Parameter] public string? ConicTrackStyle { get; set; }
+    [Parameter] public JsonElement? StopPositionUnit { get; set; }
+    [Parameter] public bool? Repeating { get; set; }
+    [Parameter] public JsonElement? RepeatUnit { get; set; }
+    [Parameter] public JsonElement? MaxStops { get; set; }
+    [Parameter] public JsonElement? MinStops { get; set; }
+    [Parameter] public JsonElement? RemoveOnDragOut { get; set; }
+    [Parameter] public JsonElement? SnapStep { get; set; }
+    [Parameter] public JsonElement? PositionUnit { get; set; }
+    [Parameter] public JsonElement? PositionPrecision { get; set; }
+    [Parameter] public JsonElement? GradientLength { get; set; }
+    [Parameter] public string? OutputColorFormat { get; set; }
+    [Parameter] public JsonElement? OutputPrecision { get; set; }
+    [Parameter] public JsonElement? OutputMinimal { get; set; }
+    [Parameter] public JsonElement? IncludeProperty { get; set; }
+    [Parameter] public JsonElement? AllowTwoPositionStops { get; set; }
+    [Parameter] public JsonElement? ShowHints { get; set; }
+    [Parameter] public JsonElement? Hints { get; set; }
+    [Parameter] public string? InterpolationSpace { get; set; }
+    [Parameter] public string? HueInterpolation { get; set; }
+    [Parameter] public JsonElement? InterpolationFallback { get; set; }
+    [Parameter] public JsonElement? ShowInterpolation { get; set; }
+    [Parameter] public JsonElement? LockEndpoints { get; set; }
+    [Parameter] public JsonElement? ShowLocks { get; set; }
+    [Parameter] public JsonElement? ShowHardEdge { get; set; }
+    [Parameter] public JsonElement? ShowPaste { get; set; }
+    [Parameter] public JsonElement? ShowHistory { get; set; }
+    [Parameter] public JsonElement? ShowOrderList { get; set; }
+    [Parameter] public JsonElement? ShowPreview { get; set; }
+    [Parameter] public string? PreviewSize { get; set; }
+    [Parameter] public JsonElement? HistoryLimit { get; set; }
+    [Parameter] public JsonElement? Controlled { get; set; }
+    [Parameter] public JsonElement? Slots { get; set; }
+    [Parameter] public string? ActiveSlot { get; set; }
+    [Parameter] public JsonElement? ContrastCheck { get; set; }
+    [Parameter] public string? ContrastAlgorithm { get; set; }
+    [Parameter] public string? ContrastTarget { get; set; }
+    [Parameter] public double? SelectedStopIndex { get; set; }
+    [Parameter] public JsonElement? Gradient { get; set; }
+    [Parameter] public JsonElement? SetMode { get; set; }
+    [Parameter] public JsonElement? AddStop { get; set; }
+    [Parameter] public JsonElement? RemoveStop { get; set; }
+    [Parameter] public JsonElement? SelectStop { get; set; }
+    [Parameter] public JsonElement? MoveStop { get; set; }
+    [Parameter] public JsonElement? SplitStop { get; set; }
+    [Parameter] public JsonElement? MakeHardEdge { get; set; }
+    [Parameter] public JsonElement? SetStopColor { get; set; }
+    [Parameter] public JsonElement? SetHint { get; set; }
+    [Parameter] public JsonElement? ToCSS { get; set; }
+    [Parameter] public JsonElement? ParseGradient { get; set; }
+    [Parameter] public JsonElement? SetGradient { get; set; }
+    [Parameter] public JsonElement? CopyGradient { get; set; }
+    [Parameter] public JsonElement? SwapSlots { get; set; }
+    [Parameter] public JsonElement? SetActiveSlot { get; set; }
+    [Parameter] public JsonElement? Undo { get; set; }
+    [Parameter] public JsonElement? Redo { get; set; }
+    [Parameter] public JsonElement? GetContrast { get; set; }
+    [Parameter] public JsonElement? ColorAtPosition { get; set; }
+    [Parameter] public JsonElement? ShowGamutReport { get; set; }
+    [Parameter] public JsonElement? SimulateSrgbDisplay { get; set; }
+    [Parameter] public JsonElement? GamutReport { get; set; }
+    [Parameter] public JsonElement? GetMappedValue { get; set; }
+    [Parameter] public JsonElement? GetFallbackPair { get; set; }
+    [Parameter] public JsonElement? ApcaTargets { get; set; }
+    [Parameter] public string? ApcaPolarityDisplay { get; set; }
+    [Parameter] public JsonElement? Harmonies { get; set; }
+    [Parameter] public string? HarmonySpace { get; set; }
+    [Parameter] public JsonElement? AnalogousAngle { get; set; }
+    [Parameter] public JsonElement? AnalogousCount { get; set; }
+    [Parameter] public string? TetradicVariant { get; set; }
+    [Parameter] public JsonElement? TetradicOffset { get; set; }
+    [Parameter] public JsonElement? ColorScales { get; set; }
+    [Parameter] public JsonElement? ScaleSteps { get; set; }
+    [Parameter] public string? ScaleMixSpace { get; set; }
+    [Parameter] public JsonElement? SwatchContrast { get; set; }
+    [Parameter] public string? SwatchContrastLevel { get; set; }
+    [Parameter] public string? SwatchContrastFormat { get; set; }
+    [Parameter] public JsonElement? CvdSimulation { get; set; }
+    [Parameter] public JsonElement? CvdTypes { get; set; }
+    [Parameter] public JsonElement? CvdSeverity { get; set; }
+    [Parameter] public JsonElement? CvdPaletteMode { get; set; }
+    [Parameter] public JsonElement? CvdDistinctThreshold { get; set; }
+    [Parameter] public JsonElement? AnnounceContrast { get; set; }
+    [Parameter] public JsonElement? AnnounceDelay { get; set; }
+    [Parameter] public JsonElement? Messages { get; set; }
+    [Parameter] public JsonElement? Eyedropper { get; set; }
+    [Parameter] public string? EyedropperButtonLabel { get; set; }
+    [Parameter] public string? EyedropperFallback { get; set; }
+    [Parameter] public JsonElement? EyedropperFallbackSource { get; set; }
+    [Parameter] public string? EyedropperUnsupportedText { get; set; }
+    [Parameter] public JsonElement? OpenEyedropper { get; set; }
+    [Parameter] public JsonElement? GetContrastRatio { get; set; }
+    [Parameter] public JsonElement? GetApcaContrast { get; set; }
+    [Parameter] public JsonElement? CheckCompliance { get; set; }
+    [Parameter] public JsonElement? GetHarmony { get; set; }
+    [Parameter] public JsonElement? GetScale { get; set; }
+    [Parameter] public JsonElement? CopyScale { get; set; }
+    [Parameter] public JsonElement? SimulateCvd { get; set; }
+    [Parameter] public JsonElement? SuggestCompliantColor { get; set; }
     [Parameter] public JsonElement? SwatchSearch { get; set; }
     [Parameter] public string? SwatchSearchPlaceholder { get; set; }
     [Parameter] public JsonElement? SwatchFilter { get; set; }
@@ -387,6 +517,136 @@ public partial class WarColorPicker : IAsyncDisposable
             ["swatchColumns"] = SwatchColumns,
             ["keyboardWrap"] = KeyboardWrap,
             ["swatchOnly"] = SwatchOnly,
+            ["showContrast"] = ShowContrast,
+            ["contrastBackground"] = ContrastBackground,
+            ["contrastBackgrounds"] = ContrastBackgrounds,
+            ["contrastBackdrop"] = ContrastBackdrop,
+            ["contrastPrecision"] = ContrastPrecision,
+            ["contrastRole"] = ContrastRole,
+            ["contrastAlphaMode"] = ContrastAlphaMode,
+            ["contrastLevels"] = ContrastLevels,
+            ["contrastTextSize"] = ContrastTextSize,
+            ["showContrastBadges"] = ShowContrastBadges,
+            ["badgeRenderer"] = BadgeRenderer,
+            ["apca"] = Apca,
+            ["contrastOverlay"] = ContrastOverlay,
+            ["contrastOverlayLevel"] = ContrastOverlayLevel,
+            ["contrastOverlayStyle"] = ContrastOverlayStyle,
+            ["contrastOverlayResolution"] = ContrastOverlayResolution,
+            ["contrastOverlayAlgorithm"] = ContrastOverlayAlgorithm,
+            ["contrastOverlayTarget"] = ContrastOverlayTarget,
+            ["contrastOverlayCompare"] = ContrastOverlayCompare,
+            ["mode"] = Mode,
+            ["allowedModes"] = AllowedModes,
+            ["gradientType"] = GradientType,
+            ["allowedGradientTypes"] = AllowedGradientTypes,
+            ["stops"] = Stops,
+            ["angle"] = Angle,
+            ["fromAngle"] = FromAngle,
+            ["angleKeywords"] = AngleKeywords,
+            ["angleSnap"] = AngleSnap,
+            ["radialShape"] = RadialShape,
+            ["radialSize"] = RadialSize,
+            ["center"] = Center,
+            ["conicTrackStyle"] = ConicTrackStyle,
+            ["stopPositionUnit"] = StopPositionUnit,
+            ["repeating"] = Repeating,
+            ["repeatUnit"] = RepeatUnit,
+            ["maxStops"] = MaxStops,
+            ["minStops"] = MinStops,
+            ["removeOnDragOut"] = RemoveOnDragOut,
+            ["snapStep"] = SnapStep,
+            ["positionUnit"] = PositionUnit,
+            ["positionPrecision"] = PositionPrecision,
+            ["gradientLength"] = GradientLength,
+            ["outputColorFormat"] = OutputColorFormat,
+            ["outputPrecision"] = OutputPrecision,
+            ["outputMinimal"] = OutputMinimal,
+            ["includeProperty"] = IncludeProperty,
+            ["allowTwoPositionStops"] = AllowTwoPositionStops,
+            ["showHints"] = ShowHints,
+            ["hints"] = Hints,
+            ["interpolationSpace"] = InterpolationSpace,
+            ["hueInterpolation"] = HueInterpolation,
+            ["interpolationFallback"] = InterpolationFallback,
+            ["showInterpolation"] = ShowInterpolation,
+            ["lockEndpoints"] = LockEndpoints,
+            ["showLocks"] = ShowLocks,
+            ["showHardEdge"] = ShowHardEdge,
+            ["showPaste"] = ShowPaste,
+            ["showHistory"] = ShowHistory,
+            ["showOrderList"] = ShowOrderList,
+            ["showPreview"] = ShowPreview,
+            ["previewSize"] = PreviewSize,
+            ["historyLimit"] = HistoryLimit,
+            ["controlled"] = Controlled,
+            ["slots"] = Slots,
+            ["activeSlot"] = ActiveSlot,
+            ["contrastCheck"] = ContrastCheck,
+            ["contrastAlgorithm"] = ContrastAlgorithm,
+            ["contrastTarget"] = ContrastTarget,
+            ["selectedStopIndex"] = SelectedStopIndex,
+            ["gradient"] = Gradient,
+            ["setMode"] = SetMode,
+            ["addStop"] = AddStop,
+            ["removeStop"] = RemoveStop,
+            ["selectStop"] = SelectStop,
+            ["moveStop"] = MoveStop,
+            ["splitStop"] = SplitStop,
+            ["makeHardEdge"] = MakeHardEdge,
+            ["setStopColor"] = SetStopColor,
+            ["setHint"] = SetHint,
+            ["toCSS"] = ToCSS,
+            ["parseGradient"] = ParseGradient,
+            ["setGradient"] = SetGradient,
+            ["copyGradient"] = CopyGradient,
+            ["swapSlots"] = SwapSlots,
+            ["setActiveSlot"] = SetActiveSlot,
+            ["undo"] = Undo,
+            ["redo"] = Redo,
+            ["getContrast"] = GetContrast,
+            ["colorAtPosition"] = ColorAtPosition,
+            ["showGamutReport"] = ShowGamutReport,
+            ["simulateSrgbDisplay"] = SimulateSrgbDisplay,
+            ["gamutReport"] = GamutReport,
+            ["getMappedValue"] = GetMappedValue,
+            ["getFallbackPair"] = GetFallbackPair,
+            ["apcaTargets"] = ApcaTargets,
+            ["apcaPolarityDisplay"] = ApcaPolarityDisplay,
+            ["harmonies"] = Harmonies,
+            ["harmonySpace"] = HarmonySpace,
+            ["analogousAngle"] = AnalogousAngle,
+            ["analogousCount"] = AnalogousCount,
+            ["tetradicVariant"] = TetradicVariant,
+            ["tetradicOffset"] = TetradicOffset,
+            ["colorScales"] = ColorScales,
+            ["scaleSteps"] = ScaleSteps,
+            ["scaleMixSpace"] = ScaleMixSpace,
+            ["swatchContrast"] = SwatchContrast,
+            ["swatchContrastLevel"] = SwatchContrastLevel,
+            ["swatchContrastFormat"] = SwatchContrastFormat,
+            ["cvdSimulation"] = CvdSimulation,
+            ["cvdTypes"] = CvdTypes,
+            ["cvdSeverity"] = CvdSeverity,
+            ["cvdPaletteMode"] = CvdPaletteMode,
+            ["cvdDistinctThreshold"] = CvdDistinctThreshold,
+            ["announceContrast"] = AnnounceContrast,
+            ["announceDelay"] = AnnounceDelay,
+            ["messages"] = Messages,
+            ["eyedropper"] = Eyedropper,
+            ["eyedropperButtonLabel"] = EyedropperButtonLabel,
+            ["eyedropperFallback"] = EyedropperFallback,
+            ["eyedropperFallbackSource"] = EyedropperFallbackSource,
+            ["eyedropperUnsupportedText"] = EyedropperUnsupportedText,
+            ["openEyedropper"] = OpenEyedropper,
+            ["getContrastRatio"] = GetContrastRatio,
+            ["getApcaContrast"] = GetApcaContrast,
+            ["checkCompliance"] = CheckCompliance,
+            ["getHarmony"] = GetHarmony,
+            ["getScale"] = GetScale,
+            ["copyScale"] = CopyScale,
+            ["simulateCvd"] = SimulateCvd,
+            ["suggestCompliantColor"] = SuggestCompliantColor,
             ["swatchSearch"] = SwatchSearch,
             ["swatchSearchPlaceholder"] = SwatchSearchPlaceholder,
             ["swatchFilter"] = SwatchFilter,

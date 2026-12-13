@@ -12,6 +12,10 @@ import type {
   WarColorPickerDisplayMode,
   WarColorPickerFormat,
   WarColorPickerFormatOptions,
+  WarColorPickerGamutReport,
+  WarColorPickerGradient,
+  WarColorPickerGradientContrast,
+  WarColorPickerGradientParse,
   WarColorPickerHexLength,
   WarColorPickerHueUnit,
   WarColorPickerOrientation,
@@ -27,6 +31,8 @@ import type {
   WarColorPickerRoundingMode,
   WarColorPickerSheetHeight,
   WarColorPickerSize,
+  WarColorPickerSlot,
+  WarColorPickerStopInput,
   WarColorPickerSyntax,
   WarColorPickerTemplateResult,
   WarColorPickerTriangleRotation,
@@ -168,6 +174,180 @@ type NativeElement = HTMLElement & {
   swatchColumns?: number | undefined;
   keyboardWrap?: 'none' | 'row' | 'all' | undefined;
   swatchOnly?: boolean | undefined;
+  showContrast?: boolean | undefined;
+  contrastBackground?: string | WarColorPickerColor | undefined;
+  contrastBackgrounds?:
+    | (string | { color: string | WarColorPickerColor; label?: string })[]
+    | undefined;
+  contrastBackdrop?: string | WarColorPickerColor | undefined;
+  contrastPrecision?: number | undefined;
+  contrastRole?: 'foreground' | 'background' | undefined;
+  contrastAlphaMode?: 'ignore' | 'composite' | undefined;
+  contrastLevels?: ('AA' | 'AAA')[] | undefined;
+  contrastTextSize?: 'normal' | 'large' | undefined;
+  showContrastBadges?: boolean | undefined;
+  badgeRenderer?:
+    | ((info: {
+        level: string;
+        pass: boolean;
+        ratio: number;
+      }) => WarColorPickerTemplateResult | string)
+    | undefined;
+  apca?: boolean | undefined;
+  contrastOverlay?: boolean | undefined;
+  contrastOverlayLevel?: 'AA' | 'AAA' | 'AA-large' | 'ui-component' | undefined;
+  contrastOverlayStyle?: 'hatch' | 'dim' | 'contour-only' | undefined;
+  contrastOverlayResolution?: 'low' | 'medium' | 'high' | undefined;
+  contrastOverlayAlgorithm?: 'wcag' | 'apca' | undefined;
+  contrastOverlayTarget?: number | string | undefined;
+  contrastOverlayCompare?: boolean | undefined;
+  mode?: 'solid' | 'gradient';
+  allowedModes?: ('solid' | 'gradient')[] | undefined;
+  gradientType?: 'linear' | 'radial' | 'conic';
+  allowedGradientTypes?: ('linear' | 'radial' | 'conic')[] | undefined;
+  stops?: WarColorPickerStopInput[];
+  angle?: number;
+  fromAngle?: number;
+  angleKeywords?: boolean | undefined;
+  angleSnap?: number | undefined;
+  radialShape?: 'circle' | 'ellipse';
+  radialSize?: string;
+  center?: { x: number; y: number };
+  conicTrackStyle?: 'linear' | 'ring' | undefined;
+  stopPositionUnit?: '%' | 'deg' | undefined;
+  repeating?: boolean;
+  repeatUnit?: '%' | 'px' | undefined;
+  maxStops?: number | undefined;
+  minStops?: number | undefined;
+  removeOnDragOut?: boolean | undefined;
+  snapStep?: number | undefined;
+  positionUnit?: '%' | 'px' | undefined;
+  positionPrecision?: number | undefined;
+  gradientLength?: number | undefined;
+  outputColorFormat?: 'hex' | 'rgb' | 'hsl' | 'oklch' | undefined;
+  outputPrecision?: number | undefined;
+  outputMinimal?: boolean | undefined;
+  includeProperty?: boolean | undefined;
+  allowTwoPositionStops?: boolean | undefined;
+  showHints?: boolean | undefined;
+  hints?: (number | undefined)[];
+  interpolationSpace?: string | undefined;
+  hueInterpolation?: string | undefined;
+  interpolationFallback?: boolean | undefined;
+  showInterpolation?: boolean | undefined;
+  lockEndpoints?: boolean | undefined;
+  showLocks?: boolean | undefined;
+  showHardEdge?: boolean | undefined;
+  showPaste?: boolean | undefined;
+  showHistory?: boolean | undefined;
+  showOrderList?: boolean | undefined;
+  showPreview?: boolean | undefined;
+  previewSize?: 'small' | 'medium' | 'large' | undefined;
+  historyLimit?: number | undefined;
+  controlled?: boolean | undefined;
+  slots?: WarColorPickerSlot[] | undefined;
+  activeSlot?: string | undefined;
+  contrastCheck?: boolean | undefined;
+  contrastAlgorithm?: 'wcag2' | 'apca' | undefined;
+  contrastTarget?: 'AA' | 'AAA' | 'large' | undefined;
+  selectedStopIndex?: number;
+  gradient?: WarColorPickerGradient | string;
+  setMode?: (mode: 'solid' | 'gradient') => boolean;
+  addStop?: (
+    position?: number,
+    color?: WarColorPickerValue,
+  ) => number | undefined;
+  removeStop?: (index?: number) => boolean;
+  selectStop?: (index: number) => void;
+  moveStop?: (index: number, position: number) => boolean;
+  splitStop?: (index?: number) => boolean;
+  makeHardEdge?: (index?: number) => boolean;
+  setStopColor?: (
+    index: number,
+    color: WarColorPickerValue,
+    options?: { force?: boolean },
+  ) => boolean;
+  setHint?: (index: number, position?: number) => void;
+  toCSS?: (options?: { property?: boolean }) => string;
+  parseGradient?: (text: string) => WarColorPickerGradientParse;
+  setGradient?: (input: string | WarColorPickerGradient) => boolean;
+  copyGradient?: () => Promise<string>;
+  swapSlots?: () => boolean;
+  setActiveSlot?: (id: string) => boolean;
+  undo?: () => boolean;
+  redo?: () => boolean;
+  getContrast?: () =>
+    | (WarColorPickerGradientContrast & {
+        passes: boolean;
+        algorithm: string;
+        target: number;
+      })
+    | undefined;
+  colorAtPosition?: (position: number) => string;
+  showGamutReport?: boolean | undefined;
+  simulateSrgbDisplay?: boolean | undefined;
+  gamutReport?: (text?: string) => WarColorPickerGamutReport | undefined;
+  getMappedValue?: () => string;
+  getFallbackPair?: () => { value: string; fallback: string };
+  apcaTargets?: Record<string, number> | undefined;
+  apcaPolarityDisplay?: 'signed' | 'absolute' | undefined;
+  harmonies?:
+    ('complementary' | 'analogous' | 'triadic' | 'tetradic')[] | undefined;
+  harmonySpace?: 'hsl' | 'oklch' | undefined;
+  analogousAngle?: number | undefined;
+  analogousCount?: number | undefined;
+  tetradicVariant?: 'square' | 'rectangle' | undefined;
+  tetradicOffset?: number | undefined;
+  colorScales?: ('tints' | 'shades' | 'tones')[] | undefined;
+  scaleSteps?: number | undefined;
+  scaleMixSpace?: 'srgb' | 'oklab' | undefined;
+  swatchContrast?: boolean | undefined;
+  swatchContrastLevel?: 'AA' | 'AAA' | undefined;
+  swatchContrastFormat?: 'ratio' | 'pass' | undefined;
+  cvdSimulation?: boolean | undefined;
+  cvdTypes?:
+    | ('protanopia' | 'deuteranopia' | 'tritanopia' | 'achromatopsia')[]
+    | undefined;
+  cvdSeverity?: number | undefined;
+  cvdPaletteMode?: boolean | undefined;
+  cvdDistinctThreshold?: number | undefined;
+  announceContrast?: boolean | undefined;
+  announceDelay?: number | undefined;
+  messages?: Record<string, string> | undefined;
+  eyedropper?: boolean | undefined;
+  eyedropperButtonLabel?: string | undefined;
+  eyedropperFallback?: 'hide' | 'message' | 'source' | undefined;
+  eyedropperFallbackSource?: HTMLImageElement | HTMLCanvasElement | undefined;
+  eyedropperUnsupportedText?: string | undefined;
+  openEyedropper?: (options?: {
+    signal?: AbortSignal;
+  }) => Promise<string | undefined>;
+  getContrastRatio?: (
+    foreground?: string | WarColorPickerColor,
+    background?: string | WarColorPickerColor,
+  ) => number;
+  getApcaContrast?: (
+    text?: string | WarColorPickerColor,
+    background?: string | WarColorPickerColor,
+  ) => number;
+  checkCompliance?: (
+    ratio?: number,
+    size?: 'normal' | 'large',
+  ) => { ratio: number; AA: boolean; AAA: boolean; nonText: boolean };
+  getHarmony?: (
+    type: 'complementary' | 'analogous' | 'triadic' | 'tetradic',
+  ) => string[];
+  getScale?: (kind: 'tints' | 'shades' | 'tones', steps?: number) => string[];
+  copyScale?: (kind: 'tints' | 'shades' | 'tones') => Promise<string>;
+  simulateCvd?: (
+    type: 'protanopia' | 'deuteranopia' | 'tritanopia' | 'achromatopsia',
+    severity?: number,
+  ) => string;
+  suggestCompliantColor?: (options?: {
+    target?: number;
+    direction?: 'auto' | 'lighter' | 'darker';
+    background?: string | WarColorPickerColor;
+  }) => string | undefined;
   swatchSearch?: boolean | undefined;
   swatchSearchPlaceholder?: string | undefined;
   swatchFilter?: ((swatch: unknown, query: string) => boolean) | undefined;
@@ -608,6 +788,391 @@ export const WarColorPicker = defineComponent({
       type: null as unknown as PropType<'none' | 'row' | 'all' | undefined>,
     },
     swatchOnly: { type: null as unknown as PropType<boolean | undefined> },
+    showContrast: { type: null as unknown as PropType<boolean | undefined> },
+    contrastBackground: {
+      type: null as unknown as PropType<
+        string | WarColorPickerColor | undefined
+      >,
+    },
+    contrastBackgrounds: {
+      type: null as unknown as PropType<
+        | (string | { color: string | WarColorPickerColor; label?: string })[]
+        | undefined
+      >,
+    },
+    contrastBackdrop: {
+      type: null as unknown as PropType<
+        string | WarColorPickerColor | undefined
+      >,
+    },
+    contrastPrecision: {
+      type: null as unknown as PropType<number | undefined>,
+    },
+    contrastRole: {
+      type: null as unknown as PropType<
+        'foreground' | 'background' | undefined
+      >,
+    },
+    contrastAlphaMode: {
+      type: null as unknown as PropType<'ignore' | 'composite' | undefined>,
+    },
+    contrastLevels: {
+      type: null as unknown as PropType<('AA' | 'AAA')[] | undefined>,
+    },
+    contrastTextSize: {
+      type: null as unknown as PropType<'normal' | 'large' | undefined>,
+    },
+    showContrastBadges: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    badgeRenderer: {
+      type: null as unknown as PropType<
+        | ((info: {
+            level: string;
+            pass: boolean;
+            ratio: number;
+          }) => WarColorPickerTemplateResult | string)
+        | undefined
+      >,
+    },
+    apca: { type: null as unknown as PropType<boolean | undefined> },
+    contrastOverlay: { type: null as unknown as PropType<boolean | undefined> },
+    contrastOverlayLevel: {
+      type: null as unknown as PropType<
+        'AA' | 'AAA' | 'AA-large' | 'ui-component' | undefined
+      >,
+    },
+    contrastOverlayStyle: {
+      type: null as unknown as PropType<
+        'hatch' | 'dim' | 'contour-only' | undefined
+      >,
+    },
+    contrastOverlayResolution: {
+      type: null as unknown as PropType<'low' | 'medium' | 'high' | undefined>,
+    },
+    contrastOverlayAlgorithm: {
+      type: null as unknown as PropType<'wcag' | 'apca' | undefined>,
+    },
+    contrastOverlayTarget: {
+      type: null as unknown as PropType<number | string | undefined>,
+    },
+    contrastOverlayCompare: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    mode: { type: null as unknown as PropType<'solid' | 'gradient'> },
+    allowedModes: {
+      type: null as unknown as PropType<('solid' | 'gradient')[] | undefined>,
+    },
+    gradientType: {
+      type: null as unknown as PropType<'linear' | 'radial' | 'conic'>,
+    },
+    allowedGradientTypes: {
+      type: null as unknown as PropType<
+        ('linear' | 'radial' | 'conic')[] | undefined
+      >,
+    },
+    stops: { type: null as unknown as PropType<WarColorPickerStopInput[]> },
+    angle: Number,
+    fromAngle: Number,
+    angleKeywords: { type: null as unknown as PropType<boolean | undefined> },
+    angleSnap: { type: null as unknown as PropType<number | undefined> },
+    radialShape: { type: null as unknown as PropType<'circle' | 'ellipse'> },
+    radialSize: String,
+    center: { type: null as unknown as PropType<{ x: number; y: number }> },
+    conicTrackStyle: {
+      type: null as unknown as PropType<'linear' | 'ring' | undefined>,
+    },
+    stopPositionUnit: {
+      type: null as unknown as PropType<'%' | 'deg' | undefined>,
+    },
+    repeating: { type: Boolean, default: undefined },
+    repeatUnit: { type: null as unknown as PropType<'%' | 'px' | undefined> },
+    maxStops: { type: null as unknown as PropType<number | undefined> },
+    minStops: { type: null as unknown as PropType<number | undefined> },
+    removeOnDragOut: { type: null as unknown as PropType<boolean | undefined> },
+    snapStep: { type: null as unknown as PropType<number | undefined> },
+    positionUnit: { type: null as unknown as PropType<'%' | 'px' | undefined> },
+    positionPrecision: {
+      type: null as unknown as PropType<number | undefined>,
+    },
+    gradientLength: { type: null as unknown as PropType<number | undefined> },
+    outputColorFormat: {
+      type: null as unknown as PropType<
+        'hex' | 'rgb' | 'hsl' | 'oklch' | undefined
+      >,
+    },
+    outputPrecision: { type: null as unknown as PropType<number | undefined> },
+    outputMinimal: { type: null as unknown as PropType<boolean | undefined> },
+    includeProperty: { type: null as unknown as PropType<boolean | undefined> },
+    allowTwoPositionStops: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    showHints: { type: null as unknown as PropType<boolean | undefined> },
+    hints: { type: null as unknown as PropType<(number | undefined)[]> },
+    interpolationSpace: {
+      type: null as unknown as PropType<string | undefined>,
+    },
+    hueInterpolation: { type: null as unknown as PropType<string | undefined> },
+    interpolationFallback: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    showInterpolation: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    lockEndpoints: { type: null as unknown as PropType<boolean | undefined> },
+    showLocks: { type: null as unknown as PropType<boolean | undefined> },
+    showHardEdge: { type: null as unknown as PropType<boolean | undefined> },
+    showPaste: { type: null as unknown as PropType<boolean | undefined> },
+    showHistory: { type: null as unknown as PropType<boolean | undefined> },
+    showOrderList: { type: null as unknown as PropType<boolean | undefined> },
+    showPreview: { type: null as unknown as PropType<boolean | undefined> },
+    previewSize: {
+      type: null as unknown as PropType<
+        'small' | 'medium' | 'large' | undefined
+      >,
+    },
+    historyLimit: { type: null as unknown as PropType<number | undefined> },
+    controlled: { type: null as unknown as PropType<boolean | undefined> },
+    slots: {
+      type: null as unknown as PropType<WarColorPickerSlot[] | undefined>,
+    },
+    activeSlot: { type: null as unknown as PropType<string | undefined> },
+    contrastCheck: { type: null as unknown as PropType<boolean | undefined> },
+    contrastAlgorithm: {
+      type: null as unknown as PropType<'wcag2' | 'apca' | undefined>,
+    },
+    contrastTarget: {
+      type: null as unknown as PropType<'AA' | 'AAA' | 'large' | undefined>,
+    },
+    selectedStopIndex: Number,
+    gradient: {
+      type: null as unknown as PropType<WarColorPickerGradient | string>,
+    },
+    setMode: {
+      type: null as unknown as PropType<
+        (mode: 'solid' | 'gradient') => boolean
+      >,
+    },
+    addStop: {
+      type: null as unknown as PropType<
+        (position?: number, color?: WarColorPickerValue) => number | undefined
+      >,
+    },
+    removeStop: {
+      type: null as unknown as PropType<(index?: number) => boolean>,
+    },
+    selectStop: { type: null as unknown as PropType<(index: number) => void> },
+    moveStop: {
+      type: null as unknown as PropType<
+        (index: number, position: number) => boolean
+      >,
+    },
+    splitStop: {
+      type: null as unknown as PropType<(index?: number) => boolean>,
+    },
+    makeHardEdge: {
+      type: null as unknown as PropType<(index?: number) => boolean>,
+    },
+    setStopColor: {
+      type: null as unknown as PropType<
+        (
+          index: number,
+          color: WarColorPickerValue,
+          options?: { force?: boolean },
+        ) => boolean
+      >,
+    },
+    setHint: {
+      type: null as unknown as PropType<
+        (index: number, position?: number) => void
+      >,
+    },
+    toCSS: {
+      type: null as unknown as PropType<
+        (options?: { property?: boolean }) => string
+      >,
+    },
+    parseGradient: {
+      type: null as unknown as PropType<
+        (text: string) => WarColorPickerGradientParse
+      >,
+    },
+    setGradient: {
+      type: null as unknown as PropType<
+        (input: string | WarColorPickerGradient) => boolean
+      >,
+    },
+    copyGradient: { type: null as unknown as PropType<() => Promise<string>> },
+    swapSlots: { type: null as unknown as PropType<() => boolean> },
+    setActiveSlot: {
+      type: null as unknown as PropType<(id: string) => boolean>,
+    },
+    undo: { type: null as unknown as PropType<() => boolean> },
+    redo: { type: null as unknown as PropType<() => boolean> },
+    getContrast: {
+      type: null as unknown as PropType<
+        () =>
+          | (WarColorPickerGradientContrast & {
+              passes: boolean;
+              algorithm: string;
+              target: number;
+            })
+          | undefined
+      >,
+    },
+    colorAtPosition: {
+      type: null as unknown as PropType<(position: number) => string>,
+    },
+    showGamutReport: { type: null as unknown as PropType<boolean | undefined> },
+    simulateSrgbDisplay: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    gamutReport: {
+      type: null as unknown as PropType<
+        (text?: string) => WarColorPickerGamutReport | undefined
+      >,
+    },
+    getMappedValue: { type: null as unknown as PropType<() => string> },
+    getFallbackPair: {
+      type: null as unknown as PropType<
+        () => { value: string; fallback: string }
+      >,
+    },
+    apcaTargets: {
+      type: null as unknown as PropType<Record<string, number> | undefined>,
+    },
+    apcaPolarityDisplay: {
+      type: null as unknown as PropType<'signed' | 'absolute' | undefined>,
+    },
+    harmonies: {
+      type: null as unknown as PropType<
+        ('complementary' | 'analogous' | 'triadic' | 'tetradic')[] | undefined
+      >,
+    },
+    harmonySpace: {
+      type: null as unknown as PropType<'hsl' | 'oklch' | undefined>,
+    },
+    analogousAngle: { type: null as unknown as PropType<number | undefined> },
+    analogousCount: { type: null as unknown as PropType<number | undefined> },
+    tetradicVariant: {
+      type: null as unknown as PropType<'square' | 'rectangle' | undefined>,
+    },
+    tetradicOffset: { type: null as unknown as PropType<number | undefined> },
+    colorScales: {
+      type: null as unknown as PropType<
+        ('tints' | 'shades' | 'tones')[] | undefined
+      >,
+    },
+    scaleSteps: { type: null as unknown as PropType<number | undefined> },
+    scaleMixSpace: {
+      type: null as unknown as PropType<'srgb' | 'oklab' | undefined>,
+    },
+    swatchContrast: { type: null as unknown as PropType<boolean | undefined> },
+    swatchContrastLevel: {
+      type: null as unknown as PropType<'AA' | 'AAA' | undefined>,
+    },
+    swatchContrastFormat: {
+      type: null as unknown as PropType<'ratio' | 'pass' | undefined>,
+    },
+    cvdSimulation: { type: null as unknown as PropType<boolean | undefined> },
+    cvdTypes: {
+      type: null as unknown as PropType<
+        | ('protanopia' | 'deuteranopia' | 'tritanopia' | 'achromatopsia')[]
+        | undefined
+      >,
+    },
+    cvdSeverity: { type: null as unknown as PropType<number | undefined> },
+    cvdPaletteMode: { type: null as unknown as PropType<boolean | undefined> },
+    cvdDistinctThreshold: {
+      type: null as unknown as PropType<number | undefined>,
+    },
+    announceContrast: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    announceDelay: { type: null as unknown as PropType<number | undefined> },
+    messages: {
+      type: null as unknown as PropType<Record<string, string> | undefined>,
+    },
+    eyedropper: { type: null as unknown as PropType<boolean | undefined> },
+    eyedropperButtonLabel: {
+      type: null as unknown as PropType<string | undefined>,
+    },
+    eyedropperFallback: {
+      type: null as unknown as PropType<
+        'hide' | 'message' | 'source' | undefined
+      >,
+    },
+    eyedropperFallbackSource: {
+      type: null as unknown as PropType<
+        HTMLImageElement | HTMLCanvasElement | undefined
+      >,
+    },
+    eyedropperUnsupportedText: {
+      type: null as unknown as PropType<string | undefined>,
+    },
+    openEyedropper: {
+      type: null as unknown as PropType<
+        (options?: { signal?: AbortSignal }) => Promise<string | undefined>
+      >,
+    },
+    getContrastRatio: {
+      type: null as unknown as PropType<
+        (
+          foreground?: string | WarColorPickerColor,
+          background?: string | WarColorPickerColor,
+        ) => number
+      >,
+    },
+    getApcaContrast: {
+      type: null as unknown as PropType<
+        (
+          text?: string | WarColorPickerColor,
+          background?: string | WarColorPickerColor,
+        ) => number
+      >,
+    },
+    checkCompliance: {
+      type: null as unknown as PropType<
+        (
+          ratio?: number,
+          size?: 'normal' | 'large',
+        ) => { ratio: number; AA: boolean; AAA: boolean; nonText: boolean }
+      >,
+    },
+    getHarmony: {
+      type: null as unknown as PropType<
+        (
+          type: 'complementary' | 'analogous' | 'triadic' | 'tetradic',
+        ) => string[]
+      >,
+    },
+    getScale: {
+      type: null as unknown as PropType<
+        (kind: 'tints' | 'shades' | 'tones', steps?: number) => string[]
+      >,
+    },
+    copyScale: {
+      type: null as unknown as PropType<
+        (kind: 'tints' | 'shades' | 'tones') => Promise<string>
+      >,
+    },
+    simulateCvd: {
+      type: null as unknown as PropType<
+        (
+          type: 'protanopia' | 'deuteranopia' | 'tritanopia' | 'achromatopsia',
+          severity?: number,
+        ) => string
+      >,
+    },
+    suggestCompliantColor: {
+      type: null as unknown as PropType<
+        (options?: {
+          target?: number;
+          direction?: 'auto' | 'lighter' | 'darker';
+          background?: string | WarColorPickerColor;
+        }) => string | undefined
+      >,
+    },
     swatchSearch: { type: null as unknown as PropType<boolean | undefined> },
     swatchSearchPlaceholder: {
       type: null as unknown as PropType<string | undefined>,
@@ -1104,6 +1669,226 @@ export const WarColorPicker = defineComponent({
         if (props.keyboardWrap !== undefined)
           node.keyboardWrap = props.keyboardWrap;
         if (props.swatchOnly !== undefined) node.swatchOnly = props.swatchOnly;
+        if (props.showContrast !== undefined)
+          node.showContrast = props.showContrast;
+        if (props.contrastBackground !== undefined)
+          node.contrastBackground = props.contrastBackground;
+        if (props.contrastBackgrounds !== undefined)
+          node.contrastBackgrounds = props.contrastBackgrounds;
+        if (props.contrastBackdrop !== undefined)
+          node.contrastBackdrop = props.contrastBackdrop;
+        if (props.contrastPrecision !== undefined)
+          node.contrastPrecision = props.contrastPrecision;
+        if (props.contrastRole !== undefined)
+          node.contrastRole = props.contrastRole;
+        if (props.contrastAlphaMode !== undefined)
+          node.contrastAlphaMode = props.contrastAlphaMode;
+        if (props.contrastLevels !== undefined)
+          node.contrastLevels = props.contrastLevels;
+        if (props.contrastTextSize !== undefined)
+          node.contrastTextSize = props.contrastTextSize;
+        if (props.showContrastBadges !== undefined)
+          node.showContrastBadges = props.showContrastBadges;
+        if (props.badgeRenderer !== undefined)
+          node.badgeRenderer = props.badgeRenderer;
+        if (props.apca !== undefined) node.apca = props.apca;
+        if (props.contrastOverlay !== undefined)
+          node.contrastOverlay = props.contrastOverlay;
+        if (props.contrastOverlayLevel !== undefined)
+          node.contrastOverlayLevel = props.contrastOverlayLevel;
+        if (props.contrastOverlayStyle !== undefined)
+          node.contrastOverlayStyle = props.contrastOverlayStyle;
+        if (props.contrastOverlayResolution !== undefined)
+          node.contrastOverlayResolution = props.contrastOverlayResolution;
+        if (props.contrastOverlayAlgorithm !== undefined)
+          node.contrastOverlayAlgorithm = props.contrastOverlayAlgorithm;
+        if (props.contrastOverlayTarget !== undefined)
+          node.contrastOverlayTarget = props.contrastOverlayTarget;
+        if (props.contrastOverlayCompare !== undefined)
+          node.contrastOverlayCompare = props.contrastOverlayCompare;
+        if (props.mode !== undefined) node.mode = props.mode;
+        if (props.allowedModes !== undefined)
+          node.allowedModes = props.allowedModes;
+        if (props.gradientType !== undefined)
+          node.gradientType = props.gradientType;
+        if (props.allowedGradientTypes !== undefined)
+          node.allowedGradientTypes = props.allowedGradientTypes;
+        if (props.stops !== undefined) node.stops = props.stops;
+        if (props.angle !== undefined) node.angle = props.angle;
+        if (props.fromAngle !== undefined) node.fromAngle = props.fromAngle;
+        if (props.angleKeywords !== undefined)
+          node.angleKeywords = props.angleKeywords;
+        if (props.angleSnap !== undefined) node.angleSnap = props.angleSnap;
+        if (props.radialShape !== undefined)
+          node.radialShape = props.radialShape;
+        if (props.radialSize !== undefined) node.radialSize = props.radialSize;
+        if (props.center !== undefined) node.center = props.center;
+        if (props.conicTrackStyle !== undefined)
+          node.conicTrackStyle = props.conicTrackStyle;
+        if (props.stopPositionUnit !== undefined)
+          node.stopPositionUnit = props.stopPositionUnit;
+        if (props.repeating !== undefined) node.repeating = props.repeating;
+        if (props.repeatUnit !== undefined) node.repeatUnit = props.repeatUnit;
+        if (props.maxStops !== undefined) node.maxStops = props.maxStops;
+        if (props.minStops !== undefined) node.minStops = props.minStops;
+        if (props.removeOnDragOut !== undefined)
+          node.removeOnDragOut = props.removeOnDragOut;
+        if (props.snapStep !== undefined) node.snapStep = props.snapStep;
+        if (props.positionUnit !== undefined)
+          node.positionUnit = props.positionUnit;
+        if (props.positionPrecision !== undefined)
+          node.positionPrecision = props.positionPrecision;
+        if (props.gradientLength !== undefined)
+          node.gradientLength = props.gradientLength;
+        if (props.outputColorFormat !== undefined)
+          node.outputColorFormat = props.outputColorFormat;
+        if (props.outputPrecision !== undefined)
+          node.outputPrecision = props.outputPrecision;
+        if (props.outputMinimal !== undefined)
+          node.outputMinimal = props.outputMinimal;
+        if (props.includeProperty !== undefined)
+          node.includeProperty = props.includeProperty;
+        if (props.allowTwoPositionStops !== undefined)
+          node.allowTwoPositionStops = props.allowTwoPositionStops;
+        if (props.showHints !== undefined) node.showHints = props.showHints;
+        if (props.hints !== undefined) node.hints = props.hints;
+        if (props.interpolationSpace !== undefined)
+          node.interpolationSpace = props.interpolationSpace;
+        if (props.hueInterpolation !== undefined)
+          node.hueInterpolation = props.hueInterpolation;
+        if (props.interpolationFallback !== undefined)
+          node.interpolationFallback = props.interpolationFallback;
+        if (props.showInterpolation !== undefined)
+          node.showInterpolation = props.showInterpolation;
+        if (props.lockEndpoints !== undefined)
+          node.lockEndpoints = props.lockEndpoints;
+        if (props.showLocks !== undefined) node.showLocks = props.showLocks;
+        if (props.showHardEdge !== undefined)
+          node.showHardEdge = props.showHardEdge;
+        if (props.showPaste !== undefined) node.showPaste = props.showPaste;
+        if (props.showHistory !== undefined)
+          node.showHistory = props.showHistory;
+        if (props.showOrderList !== undefined)
+          node.showOrderList = props.showOrderList;
+        if (props.showPreview !== undefined)
+          node.showPreview = props.showPreview;
+        if (props.previewSize !== undefined)
+          node.previewSize = props.previewSize;
+        if (props.historyLimit !== undefined)
+          node.historyLimit = props.historyLimit;
+        if (props.controlled !== undefined) node.controlled = props.controlled;
+        if (props.slots !== undefined) node.slots = props.slots;
+        if (props.activeSlot !== undefined) node.activeSlot = props.activeSlot;
+        if (props.contrastCheck !== undefined)
+          node.contrastCheck = props.contrastCheck;
+        if (props.contrastAlgorithm !== undefined)
+          node.contrastAlgorithm = props.contrastAlgorithm;
+        if (props.contrastTarget !== undefined)
+          node.contrastTarget = props.contrastTarget;
+        if (props.selectedStopIndex !== undefined)
+          node.selectedStopIndex = props.selectedStopIndex;
+        if (props.gradient !== undefined) node.gradient = props.gradient;
+        if (props.setMode !== undefined) node.setMode = props.setMode;
+        if (props.addStop !== undefined) node.addStop = props.addStop;
+        if (props.removeStop !== undefined) node.removeStop = props.removeStop;
+        if (props.selectStop !== undefined) node.selectStop = props.selectStop;
+        if (props.moveStop !== undefined) node.moveStop = props.moveStop;
+        if (props.splitStop !== undefined) node.splitStop = props.splitStop;
+        if (props.makeHardEdge !== undefined)
+          node.makeHardEdge = props.makeHardEdge;
+        if (props.setStopColor !== undefined)
+          node.setStopColor = props.setStopColor;
+        if (props.setHint !== undefined) node.setHint = props.setHint;
+        if (props.toCSS !== undefined) node.toCSS = props.toCSS;
+        if (props.parseGradient !== undefined)
+          node.parseGradient = props.parseGradient;
+        if (props.setGradient !== undefined)
+          node.setGradient = props.setGradient;
+        if (props.copyGradient !== undefined)
+          node.copyGradient = props.copyGradient;
+        if (props.swapSlots !== undefined) node.swapSlots = props.swapSlots;
+        if (props.setActiveSlot !== undefined)
+          node.setActiveSlot = props.setActiveSlot;
+        if (props.undo !== undefined) node.undo = props.undo;
+        if (props.redo !== undefined) node.redo = props.redo;
+        if (props.getContrast !== undefined)
+          node.getContrast = props.getContrast;
+        if (props.colorAtPosition !== undefined)
+          node.colorAtPosition = props.colorAtPosition;
+        if (props.showGamutReport !== undefined)
+          node.showGamutReport = props.showGamutReport;
+        if (props.simulateSrgbDisplay !== undefined)
+          node.simulateSrgbDisplay = props.simulateSrgbDisplay;
+        if (props.gamutReport !== undefined)
+          node.gamutReport = props.gamutReport;
+        if (props.getMappedValue !== undefined)
+          node.getMappedValue = props.getMappedValue;
+        if (props.getFallbackPair !== undefined)
+          node.getFallbackPair = props.getFallbackPair;
+        if (props.apcaTargets !== undefined)
+          node.apcaTargets = props.apcaTargets;
+        if (props.apcaPolarityDisplay !== undefined)
+          node.apcaPolarityDisplay = props.apcaPolarityDisplay;
+        if (props.harmonies !== undefined) node.harmonies = props.harmonies;
+        if (props.harmonySpace !== undefined)
+          node.harmonySpace = props.harmonySpace;
+        if (props.analogousAngle !== undefined)
+          node.analogousAngle = props.analogousAngle;
+        if (props.analogousCount !== undefined)
+          node.analogousCount = props.analogousCount;
+        if (props.tetradicVariant !== undefined)
+          node.tetradicVariant = props.tetradicVariant;
+        if (props.tetradicOffset !== undefined)
+          node.tetradicOffset = props.tetradicOffset;
+        if (props.colorScales !== undefined)
+          node.colorScales = props.colorScales;
+        if (props.scaleSteps !== undefined) node.scaleSteps = props.scaleSteps;
+        if (props.scaleMixSpace !== undefined)
+          node.scaleMixSpace = props.scaleMixSpace;
+        if (props.swatchContrast !== undefined)
+          node.swatchContrast = props.swatchContrast;
+        if (props.swatchContrastLevel !== undefined)
+          node.swatchContrastLevel = props.swatchContrastLevel;
+        if (props.swatchContrastFormat !== undefined)
+          node.swatchContrastFormat = props.swatchContrastFormat;
+        if (props.cvdSimulation !== undefined)
+          node.cvdSimulation = props.cvdSimulation;
+        if (props.cvdTypes !== undefined) node.cvdTypes = props.cvdTypes;
+        if (props.cvdSeverity !== undefined)
+          node.cvdSeverity = props.cvdSeverity;
+        if (props.cvdPaletteMode !== undefined)
+          node.cvdPaletteMode = props.cvdPaletteMode;
+        if (props.cvdDistinctThreshold !== undefined)
+          node.cvdDistinctThreshold = props.cvdDistinctThreshold;
+        if (props.announceContrast !== undefined)
+          node.announceContrast = props.announceContrast;
+        if (props.announceDelay !== undefined)
+          node.announceDelay = props.announceDelay;
+        if (props.messages !== undefined) node.messages = props.messages;
+        if (props.eyedropper !== undefined) node.eyedropper = props.eyedropper;
+        if (props.eyedropperButtonLabel !== undefined)
+          node.eyedropperButtonLabel = props.eyedropperButtonLabel;
+        if (props.eyedropperFallback !== undefined)
+          node.eyedropperFallback = props.eyedropperFallback;
+        if (props.eyedropperFallbackSource !== undefined)
+          node.eyedropperFallbackSource = props.eyedropperFallbackSource;
+        if (props.eyedropperUnsupportedText !== undefined)
+          node.eyedropperUnsupportedText = props.eyedropperUnsupportedText;
+        if (props.openEyedropper !== undefined)
+          node.openEyedropper = props.openEyedropper;
+        if (props.getContrastRatio !== undefined)
+          node.getContrastRatio = props.getContrastRatio;
+        if (props.getApcaContrast !== undefined)
+          node.getApcaContrast = props.getApcaContrast;
+        if (props.checkCompliance !== undefined)
+          node.checkCompliance = props.checkCompliance;
+        if (props.getHarmony !== undefined) node.getHarmony = props.getHarmony;
+        if (props.getScale !== undefined) node.getScale = props.getScale;
+        if (props.copyScale !== undefined) node.copyScale = props.copyScale;
+        if (props.simulateCvd !== undefined)
+          node.simulateCvd = props.simulateCvd;
+        if (props.suggestCompliantColor !== undefined)
+          node.suggestCompliantColor = props.suggestCompliantColor;
         if (props.swatchSearch !== undefined)
           node.swatchSearch = props.swatchSearch;
         if (props.swatchSearchPlaceholder !== undefined)

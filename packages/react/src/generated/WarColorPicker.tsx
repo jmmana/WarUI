@@ -14,6 +14,10 @@ import type {
   WarColorPickerDisplayMode,
   WarColorPickerFormat,
   WarColorPickerFormatOptions,
+  WarColorPickerGamutReport,
+  WarColorPickerGradient,
+  WarColorPickerGradientContrast,
+  WarColorPickerGradientParse,
   WarColorPickerHexLength,
   WarColorPickerHueUnit,
   WarColorPickerOrientation,
@@ -29,6 +33,8 @@ import type {
   WarColorPickerRoundingMode,
   WarColorPickerSheetHeight,
   WarColorPickerSize,
+  WarColorPickerSlot,
+  WarColorPickerStopInput,
   WarColorPickerSyntax,
   WarColorPickerTemplateResult,
   WarColorPickerTriangleRotation,
@@ -172,6 +178,180 @@ type NativeElement = HTMLElement & {
   swatchColumns?: number | undefined;
   keyboardWrap?: 'none' | 'row' | 'all' | undefined;
   swatchOnly?: boolean | undefined;
+  showContrast?: boolean | undefined;
+  contrastBackground?: string | WarColorPickerColor | undefined;
+  contrastBackgrounds?:
+    | (string | { color: string | WarColorPickerColor; label?: string })[]
+    | undefined;
+  contrastBackdrop?: string | WarColorPickerColor | undefined;
+  contrastPrecision?: number | undefined;
+  contrastRole?: 'foreground' | 'background' | undefined;
+  contrastAlphaMode?: 'ignore' | 'composite' | undefined;
+  contrastLevels?: ('AA' | 'AAA')[] | undefined;
+  contrastTextSize?: 'normal' | 'large' | undefined;
+  showContrastBadges?: boolean | undefined;
+  badgeRenderer?:
+    | ((info: {
+        level: string;
+        pass: boolean;
+        ratio: number;
+      }) => WarColorPickerTemplateResult | string)
+    | undefined;
+  apca?: boolean | undefined;
+  contrastOverlay?: boolean | undefined;
+  contrastOverlayLevel?: 'AA' | 'AAA' | 'AA-large' | 'ui-component' | undefined;
+  contrastOverlayStyle?: 'hatch' | 'dim' | 'contour-only' | undefined;
+  contrastOverlayResolution?: 'low' | 'medium' | 'high' | undefined;
+  contrastOverlayAlgorithm?: 'wcag' | 'apca' | undefined;
+  contrastOverlayTarget?: number | string | undefined;
+  contrastOverlayCompare?: boolean | undefined;
+  mode?: 'solid' | 'gradient';
+  allowedModes?: ('solid' | 'gradient')[] | undefined;
+  gradientType?: 'linear' | 'radial' | 'conic';
+  allowedGradientTypes?: ('linear' | 'radial' | 'conic')[] | undefined;
+  stops?: WarColorPickerStopInput[];
+  angle?: number;
+  fromAngle?: number;
+  angleKeywords?: boolean | undefined;
+  angleSnap?: number | undefined;
+  radialShape?: 'circle' | 'ellipse';
+  radialSize?: string;
+  center?: { x: number; y: number };
+  conicTrackStyle?: 'linear' | 'ring' | undefined;
+  stopPositionUnit?: '%' | 'deg' | undefined;
+  repeating?: boolean;
+  repeatUnit?: '%' | 'px' | undefined;
+  maxStops?: number | undefined;
+  minStops?: number | undefined;
+  removeOnDragOut?: boolean | undefined;
+  snapStep?: number | undefined;
+  positionUnit?: '%' | 'px' | undefined;
+  positionPrecision?: number | undefined;
+  gradientLength?: number | undefined;
+  outputColorFormat?: 'hex' | 'rgb' | 'hsl' | 'oklch' | undefined;
+  outputPrecision?: number | undefined;
+  outputMinimal?: boolean | undefined;
+  includeProperty?: boolean | undefined;
+  allowTwoPositionStops?: boolean | undefined;
+  showHints?: boolean | undefined;
+  hints?: (number | undefined)[];
+  interpolationSpace?: string | undefined;
+  hueInterpolation?: string | undefined;
+  interpolationFallback?: boolean | undefined;
+  showInterpolation?: boolean | undefined;
+  lockEndpoints?: boolean | undefined;
+  showLocks?: boolean | undefined;
+  showHardEdge?: boolean | undefined;
+  showPaste?: boolean | undefined;
+  showHistory?: boolean | undefined;
+  showOrderList?: boolean | undefined;
+  showPreview?: boolean | undefined;
+  previewSize?: 'small' | 'medium' | 'large' | undefined;
+  historyLimit?: number | undefined;
+  controlled?: boolean | undefined;
+  slots?: WarColorPickerSlot[] | undefined;
+  activeSlot?: string | undefined;
+  contrastCheck?: boolean | undefined;
+  contrastAlgorithm?: 'wcag2' | 'apca' | undefined;
+  contrastTarget?: 'AA' | 'AAA' | 'large' | undefined;
+  selectedStopIndex?: number;
+  gradient?: WarColorPickerGradient | string;
+  setMode?: (mode: 'solid' | 'gradient') => boolean;
+  addStop?: (
+    position?: number,
+    color?: WarColorPickerValue,
+  ) => number | undefined;
+  removeStop?: (index?: number) => boolean;
+  selectStop?: (index: number) => void;
+  moveStop?: (index: number, position: number) => boolean;
+  splitStop?: (index?: number) => boolean;
+  makeHardEdge?: (index?: number) => boolean;
+  setStopColor?: (
+    index: number,
+    color: WarColorPickerValue,
+    options?: { force?: boolean },
+  ) => boolean;
+  setHint?: (index: number, position?: number) => void;
+  toCSS?: (options?: { property?: boolean }) => string;
+  parseGradient?: (text: string) => WarColorPickerGradientParse;
+  setGradient?: (input: string | WarColorPickerGradient) => boolean;
+  copyGradient?: () => Promise<string>;
+  swapSlots?: () => boolean;
+  setActiveSlot?: (id: string) => boolean;
+  undo?: () => boolean;
+  redo?: () => boolean;
+  getContrast?: () =>
+    | (WarColorPickerGradientContrast & {
+        passes: boolean;
+        algorithm: string;
+        target: number;
+      })
+    | undefined;
+  colorAtPosition?: (position: number) => string;
+  showGamutReport?: boolean | undefined;
+  simulateSrgbDisplay?: boolean | undefined;
+  gamutReport?: (text?: string) => WarColorPickerGamutReport | undefined;
+  getMappedValue?: () => string;
+  getFallbackPair?: () => { value: string; fallback: string };
+  apcaTargets?: Record<string, number> | undefined;
+  apcaPolarityDisplay?: 'signed' | 'absolute' | undefined;
+  harmonies?:
+    ('complementary' | 'analogous' | 'triadic' | 'tetradic')[] | undefined;
+  harmonySpace?: 'hsl' | 'oklch' | undefined;
+  analogousAngle?: number | undefined;
+  analogousCount?: number | undefined;
+  tetradicVariant?: 'square' | 'rectangle' | undefined;
+  tetradicOffset?: number | undefined;
+  colorScales?: ('tints' | 'shades' | 'tones')[] | undefined;
+  scaleSteps?: number | undefined;
+  scaleMixSpace?: 'srgb' | 'oklab' | undefined;
+  swatchContrast?: boolean | undefined;
+  swatchContrastLevel?: 'AA' | 'AAA' | undefined;
+  swatchContrastFormat?: 'ratio' | 'pass' | undefined;
+  cvdSimulation?: boolean | undefined;
+  cvdTypes?:
+    | ('protanopia' | 'deuteranopia' | 'tritanopia' | 'achromatopsia')[]
+    | undefined;
+  cvdSeverity?: number | undefined;
+  cvdPaletteMode?: boolean | undefined;
+  cvdDistinctThreshold?: number | undefined;
+  announceContrast?: boolean | undefined;
+  announceDelay?: number | undefined;
+  messages?: Record<string, string> | undefined;
+  eyedropper?: boolean | undefined;
+  eyedropperButtonLabel?: string | undefined;
+  eyedropperFallback?: 'hide' | 'message' | 'source' | undefined;
+  eyedropperFallbackSource?: HTMLImageElement | HTMLCanvasElement | undefined;
+  eyedropperUnsupportedText?: string | undefined;
+  openEyedropper?: (options?: {
+    signal?: AbortSignal;
+  }) => Promise<string | undefined>;
+  getContrastRatio?: (
+    foreground?: string | WarColorPickerColor,
+    background?: string | WarColorPickerColor,
+  ) => number;
+  getApcaContrast?: (
+    text?: string | WarColorPickerColor,
+    background?: string | WarColorPickerColor,
+  ) => number;
+  checkCompliance?: (
+    ratio?: number,
+    size?: 'normal' | 'large',
+  ) => { ratio: number; AA: boolean; AAA: boolean; nonText: boolean };
+  getHarmony?: (
+    type: 'complementary' | 'analogous' | 'triadic' | 'tetradic',
+  ) => string[];
+  getScale?: (kind: 'tints' | 'shades' | 'tones', steps?: number) => string[];
+  copyScale?: (kind: 'tints' | 'shades' | 'tones') => Promise<string>;
+  simulateCvd?: (
+    type: 'protanopia' | 'deuteranopia' | 'tritanopia' | 'achromatopsia',
+    severity?: number,
+  ) => string;
+  suggestCompliantColor?: (options?: {
+    target?: number;
+    direction?: 'auto' | 'lighter' | 'darker';
+    background?: string | WarColorPickerColor;
+  }) => string | undefined;
   swatchSearch?: boolean | undefined;
   swatchSearchPlaceholder?: string | undefined;
   swatchFilter?: ((swatch: unknown, query: string) => boolean) | undefined;
@@ -435,6 +615,136 @@ export interface WarColorPickerProps extends Omit<
   | 'swatchColumns'
   | 'keyboardWrap'
   | 'swatchOnly'
+  | 'showContrast'
+  | 'contrastBackground'
+  | 'contrastBackgrounds'
+  | 'contrastBackdrop'
+  | 'contrastPrecision'
+  | 'contrastRole'
+  | 'contrastAlphaMode'
+  | 'contrastLevels'
+  | 'contrastTextSize'
+  | 'showContrastBadges'
+  | 'badgeRenderer'
+  | 'apca'
+  | 'contrastOverlay'
+  | 'contrastOverlayLevel'
+  | 'contrastOverlayStyle'
+  | 'contrastOverlayResolution'
+  | 'contrastOverlayAlgorithm'
+  | 'contrastOverlayTarget'
+  | 'contrastOverlayCompare'
+  | 'mode'
+  | 'allowedModes'
+  | 'gradientType'
+  | 'allowedGradientTypes'
+  | 'stops'
+  | 'angle'
+  | 'fromAngle'
+  | 'angleKeywords'
+  | 'angleSnap'
+  | 'radialShape'
+  | 'radialSize'
+  | 'center'
+  | 'conicTrackStyle'
+  | 'stopPositionUnit'
+  | 'repeating'
+  | 'repeatUnit'
+  | 'maxStops'
+  | 'minStops'
+  | 'removeOnDragOut'
+  | 'snapStep'
+  | 'positionUnit'
+  | 'positionPrecision'
+  | 'gradientLength'
+  | 'outputColorFormat'
+  | 'outputPrecision'
+  | 'outputMinimal'
+  | 'includeProperty'
+  | 'allowTwoPositionStops'
+  | 'showHints'
+  | 'hints'
+  | 'interpolationSpace'
+  | 'hueInterpolation'
+  | 'interpolationFallback'
+  | 'showInterpolation'
+  | 'lockEndpoints'
+  | 'showLocks'
+  | 'showHardEdge'
+  | 'showPaste'
+  | 'showHistory'
+  | 'showOrderList'
+  | 'showPreview'
+  | 'previewSize'
+  | 'historyLimit'
+  | 'controlled'
+  | 'slots'
+  | 'activeSlot'
+  | 'contrastCheck'
+  | 'contrastAlgorithm'
+  | 'contrastTarget'
+  | 'selectedStopIndex'
+  | 'gradient'
+  | 'setMode'
+  | 'addStop'
+  | 'removeStop'
+  | 'selectStop'
+  | 'moveStop'
+  | 'splitStop'
+  | 'makeHardEdge'
+  | 'setStopColor'
+  | 'setHint'
+  | 'toCSS'
+  | 'parseGradient'
+  | 'setGradient'
+  | 'copyGradient'
+  | 'swapSlots'
+  | 'setActiveSlot'
+  | 'undo'
+  | 'redo'
+  | 'getContrast'
+  | 'colorAtPosition'
+  | 'showGamutReport'
+  | 'simulateSrgbDisplay'
+  | 'gamutReport'
+  | 'getMappedValue'
+  | 'getFallbackPair'
+  | 'apcaTargets'
+  | 'apcaPolarityDisplay'
+  | 'harmonies'
+  | 'harmonySpace'
+  | 'analogousAngle'
+  | 'analogousCount'
+  | 'tetradicVariant'
+  | 'tetradicOffset'
+  | 'colorScales'
+  | 'scaleSteps'
+  | 'scaleMixSpace'
+  | 'swatchContrast'
+  | 'swatchContrastLevel'
+  | 'swatchContrastFormat'
+  | 'cvdSimulation'
+  | 'cvdTypes'
+  | 'cvdSeverity'
+  | 'cvdPaletteMode'
+  | 'cvdDistinctThreshold'
+  | 'announceContrast'
+  | 'announceDelay'
+  | 'messages'
+  | 'eyedropper'
+  | 'eyedropperButtonLabel'
+  | 'eyedropperFallback'
+  | 'eyedropperFallbackSource'
+  | 'eyedropperUnsupportedText'
+  | 'openEyedropper'
+  | 'getContrastRatio'
+  | 'getApcaContrast'
+  | 'checkCompliance'
+  | 'getHarmony'
+  | 'getScale'
+  | 'copyScale'
+  | 'simulateCvd'
+  | 'suggestCompliantColor'
   | 'swatchSearch'
   | 'swatchSearchPlaceholder'
   | 'swatchFilter'
@@ -683,6 +993,180 @@ export interface WarColorPickerProps extends Omit<
   swatchColumns?: number | undefined;
   keyboardWrap?: 'none' | 'row' | 'all' | undefined;
   swatchOnly?: boolean | undefined;
+  showContrast?: boolean | undefined;
+  contrastBackground?: string | WarColorPickerColor | undefined;
+  contrastBackgrounds?:
+    | (string | { color: string | WarColorPickerColor; label?: string })[]
+    | undefined;
+  contrastBackdrop?: string | WarColorPickerColor | undefined;
+  contrastPrecision?: number | undefined;
+  contrastRole?: 'foreground' | 'background' | undefined;
+  contrastAlphaMode?: 'ignore' | 'composite' | undefined;
+  contrastLevels?: ('AA' | 'AAA')[] | undefined;
+  contrastTextSize?: 'normal' | 'large' | undefined;
+  showContrastBadges?: boolean | undefined;
+  badgeRenderer?:
+    | ((info: {
+        level: string;
+        pass: boolean;
+        ratio: number;
+      }) => WarColorPickerTemplateResult | string)
+    | undefined;
+  apca?: boolean | undefined;
+  contrastOverlay?: boolean | undefined;
+  contrastOverlayLevel?: 'AA' | 'AAA' | 'AA-large' | 'ui-component' | undefined;
+  contrastOverlayStyle?: 'hatch' | 'dim' | 'contour-only' | undefined;
+  contrastOverlayResolution?: 'low' | 'medium' | 'high' | undefined;
+  contrastOverlayAlgorithm?: 'wcag' | 'apca' | undefined;
+  contrastOverlayTarget?: number | string | undefined;
+  contrastOverlayCompare?: boolean | undefined;
+  mode?: 'solid' | 'gradient';
+  allowedModes?: ('solid' | 'gradient')[] | undefined;
+  gradientType?: 'linear' | 'radial' | 'conic';
+  allowedGradientTypes?: ('linear' | 'radial' | 'conic')[] | undefined;
+  stops?: WarColorPickerStopInput[];
+  angle?: number;
+  fromAngle?: number;
+  angleKeywords?: boolean | undefined;
+  angleSnap?: number | undefined;
+  radialShape?: 'circle' | 'ellipse';
+  radialSize?: string;
+  center?: { x: number; y: number };
+  conicTrackStyle?: 'linear' | 'ring' | undefined;
+  stopPositionUnit?: '%' | 'deg' | undefined;
+  repeating?: boolean;
+  repeatUnit?: '%' | 'px' | undefined;
+  maxStops?: number | undefined;
+  minStops?: number | undefined;
+  removeOnDragOut?: boolean | undefined;
+  snapStep?: number | undefined;
+  positionUnit?: '%' | 'px' | undefined;
+  positionPrecision?: number | undefined;
+  gradientLength?: number | undefined;
+  outputColorFormat?: 'hex' | 'rgb' | 'hsl' | 'oklch' | undefined;
+  outputPrecision?: number | undefined;
+  outputMinimal?: boolean | undefined;
+  includeProperty?: boolean | undefined;
+  allowTwoPositionStops?: boolean | undefined;
+  showHints?: boolean | undefined;
+  hints?: (number | undefined)[];
+  interpolationSpace?: string | undefined;
+  hueInterpolation?: string | undefined;
+  interpolationFallback?: boolean | undefined;
+  showInterpolation?: boolean | undefined;
+  lockEndpoints?: boolean | undefined;
+  showLocks?: boolean | undefined;
+  showHardEdge?: boolean | undefined;
+  showPaste?: boolean | undefined;
+  showHistory?: boolean | undefined;
+  showOrderList?: boolean | undefined;
+  showPreview?: boolean | undefined;
+  previewSize?: 'small' | 'medium' | 'large' | undefined;
+  historyLimit?: number | undefined;
+  controlled?: boolean | undefined;
+  slots?: WarColorPickerSlot[] | undefined;
+  activeSlot?: string | undefined;
+  contrastCheck?: boolean | undefined;
+  contrastAlgorithm?: 'wcag2' | 'apca' | undefined;
+  contrastTarget?: 'AA' | 'AAA' | 'large' | undefined;
+  selectedStopIndex?: number;
+  gradient?: WarColorPickerGradient | string;
+  setMode?: (mode: 'solid' | 'gradient') => boolean;
+  addStop?: (
+    position?: number,
+    color?: WarColorPickerValue,
+  ) => number | undefined;
+  removeStop?: (index?: number) => boolean;
+  selectStop?: (index: number) => void;
+  moveStop?: (index: number, position: number) => boolean;
+  splitStop?: (index?: number) => boolean;
+  makeHardEdge?: (index?: number) => boolean;
+  setStopColor?: (
+    index: number,
+    color: WarColorPickerValue,
+    options?: { force?: boolean },
+  ) => boolean;
+  setHint?: (index: number, position?: number) => void;
+  toCSS?: (options?: { property?: boolean }) => string;
+  parseGradient?: (text: string) => WarColorPickerGradientParse;
+  setGradient?: (input: string | WarColorPickerGradient) => boolean;
+  copyGradient?: () => Promise<string>;
+  swapSlots?: () => boolean;
+  setActiveSlot?: (id: string) => boolean;
+  undo?: () => boolean;
+  redo?: () => boolean;
+  getContrast?: () =>
+    | (WarColorPickerGradientContrast & {
+        passes: boolean;
+        algorithm: string;
+        target: number;
+      })
+    | undefined;
+  colorAtPosition?: (position: number) => string;
+  showGamutReport?: boolean | undefined;
+  simulateSrgbDisplay?: boolean | undefined;
+  gamutReport?: (text?: string) => WarColorPickerGamutReport | undefined;
+  getMappedValue?: () => string;
+  getFallbackPair?: () => { value: string; fallback: string };
+  apcaTargets?: Record<string, number> | undefined;
+  apcaPolarityDisplay?: 'signed' | 'absolute' | undefined;
+  harmonies?:
+    ('complementary' | 'analogous' | 'triadic' | 'tetradic')[] | undefined;
+  harmonySpace?: 'hsl' | 'oklch' | undefined;
+  analogousAngle?: number | undefined;
+  analogousCount?: number | undefined;
+  tetradicVariant?: 'square' | 'rectangle' | undefined;
+  tetradicOffset?: number | undefined;
+  colorScales?: ('tints' | 'shades' | 'tones')[] | undefined;
+  scaleSteps?: number | undefined;
+  scaleMixSpace?: 'srgb' | 'oklab' | undefined;
+  swatchContrast?: boolean | undefined;
+  swatchContrastLevel?: 'AA' | 'AAA' | undefined;
+  swatchContrastFormat?: 'ratio' | 'pass' | undefined;
+  cvdSimulation?: boolean | undefined;
+  cvdTypes?:
+    | ('protanopia' | 'deuteranopia' | 'tritanopia' | 'achromatopsia')[]
+    | undefined;
+  cvdSeverity?: number | undefined;
+  cvdPaletteMode?: boolean | undefined;
+  cvdDistinctThreshold?: number | undefined;
+  announceContrast?: boolean | undefined;
+  announceDelay?: number | undefined;
+  messages?: Record<string, string> | undefined;
+  eyedropper?: boolean | undefined;
+  eyedropperButtonLabel?: string | undefined;
+  eyedropperFallback?: 'hide' | 'message' | 'source' | undefined;
+  eyedropperFallbackSource?: HTMLImageElement | HTMLCanvasElement | undefined;
+  eyedropperUnsupportedText?: string | undefined;
+  openEyedropper?: (options?: {
+    signal?: AbortSignal;
+  }) => Promise<string | undefined>;
+  getContrastRatio?: (
+    foreground?: string | WarColorPickerColor,
+    background?: string | WarColorPickerColor,
+  ) => number;
+  getApcaContrast?: (
+    text?: string | WarColorPickerColor,
+    background?: string | WarColorPickerColor,
+  ) => number;
+  checkCompliance?: (
+    ratio?: number,
+    size?: 'normal' | 'large',
+  ) => { ratio: number; AA: boolean; AAA: boolean; nonText: boolean };
+  getHarmony?: (
+    type: 'complementary' | 'analogous' | 'triadic' | 'tetradic',
+  ) => string[];
+  getScale?: (kind: 'tints' | 'shades' | 'tones', steps?: number) => string[];
+  copyScale?: (kind: 'tints' | 'shades' | 'tones') => Promise<string>;
+  simulateCvd?: (
+    type: 'protanopia' | 'deuteranopia' | 'tritanopia' | 'achromatopsia',
+    severity?: number,
+  ) => string;
+  suggestCompliantColor?: (options?: {
+    target?: number;
+    direction?: 'auto' | 'lighter' | 'darker';
+    background?: string | WarColorPickerColor;
+  }) => string | undefined;
   swatchSearch?: boolean | undefined;
   swatchSearchPlaceholder?: string | undefined;
   swatchFilter?: ((swatch: unknown, query: string) => boolean) | undefined;
@@ -949,6 +1433,136 @@ export const WarColorPicker = forwardRef<HTMLElement, WarColorPickerProps>(
       swatchColumns,
       keyboardWrap,
       swatchOnly,
+      showContrast,
+      contrastBackground,
+      contrastBackgrounds,
+      contrastBackdrop,
+      contrastPrecision,
+      contrastRole,
+      contrastAlphaMode,
+      contrastLevels,
+      contrastTextSize,
+      showContrastBadges,
+      badgeRenderer,
+      apca,
+      contrastOverlay,
+      contrastOverlayLevel,
+      contrastOverlayStyle,
+      contrastOverlayResolution,
+      contrastOverlayAlgorithm,
+      contrastOverlayTarget,
+      contrastOverlayCompare,
+      mode,
+      allowedModes,
+      gradientType,
+      allowedGradientTypes,
+      stops,
+      angle,
+      fromAngle,
+      angleKeywords,
+      angleSnap,
+      radialShape,
+      radialSize,
+      center,
+      conicTrackStyle,
+      stopPositionUnit,
+      repeating,
+      repeatUnit,
+      maxStops,
+      minStops,
+      removeOnDragOut,
+      snapStep,
+      positionUnit,
+      positionPrecision,
+      gradientLength,
+      outputColorFormat,
+      outputPrecision,
+      outputMinimal,
+      includeProperty,
+      allowTwoPositionStops,
+      showHints,
+      hints,
+      interpolationSpace,
+      hueInterpolation,
+      interpolationFallback,
+      showInterpolation,
+      lockEndpoints,
+      showLocks,
+      showHardEdge,
+      showPaste,
+      showHistory,
+      showOrderList,
+      showPreview,
+      previewSize,
+      historyLimit,
+      controlled,
+      slots,
+      activeSlot,
+      contrastCheck,
+      contrastAlgorithm,
+      contrastTarget,
+      selectedStopIndex,
+      gradient,
+      setMode,
+      addStop,
+      removeStop,
+      selectStop,
+      moveStop,
+      splitStop,
+      makeHardEdge,
+      setStopColor,
+      setHint,
+      toCSS,
+      parseGradient,
+      setGradient,
+      copyGradient,
+      swapSlots,
+      setActiveSlot,
+      undo,
+      redo,
+      getContrast,
+      colorAtPosition,
+      showGamutReport,
+      simulateSrgbDisplay,
+      gamutReport,
+      getMappedValue,
+      getFallbackPair,
+      apcaTargets,
+      apcaPolarityDisplay,
+      harmonies,
+      harmonySpace,
+      analogousAngle,
+      analogousCount,
+      tetradicVariant,
+      tetradicOffset,
+      colorScales,
+      scaleSteps,
+      scaleMixSpace,
+      swatchContrast,
+      swatchContrastLevel,
+      swatchContrastFormat,
+      cvdSimulation,
+      cvdTypes,
+      cvdSeverity,
+      cvdPaletteMode,
+      cvdDistinctThreshold,
+      announceContrast,
+      announceDelay,
+      messages,
+      eyedropper,
+      eyedropperButtonLabel,
+      eyedropperFallback,
+      eyedropperFallbackSource,
+      eyedropperUnsupportedText,
+      openEyedropper,
+      getContrastRatio,
+      getApcaContrast,
+      checkCompliance,
+      getHarmony,
+      getScale,
+      copyScale,
+      simulateCvd,
+      suggestCompliantColor,
       swatchSearch,
       swatchSearchPlaceholder,
       swatchFilter,
@@ -1203,6 +1817,172 @@ export const WarColorPicker = forwardRef<HTMLElement, WarColorPickerProps>(
       if (swatchColumns !== undefined) node.swatchColumns = swatchColumns;
       if (keyboardWrap !== undefined) node.keyboardWrap = keyboardWrap;
       if (swatchOnly !== undefined) node.swatchOnly = swatchOnly;
+      if (showContrast !== undefined) node.showContrast = showContrast;
+      if (contrastBackground !== undefined)
+        node.contrastBackground = contrastBackground;
+      if (contrastBackgrounds !== undefined)
+        node.contrastBackgrounds = contrastBackgrounds;
+      if (contrastBackdrop !== undefined)
+        node.contrastBackdrop = contrastBackdrop;
+      if (contrastPrecision !== undefined)
+        node.contrastPrecision = contrastPrecision;
+      if (contrastRole !== undefined) node.contrastRole = contrastRole;
+      if (contrastAlphaMode !== undefined)
+        node.contrastAlphaMode = contrastAlphaMode;
+      if (contrastLevels !== undefined) node.contrastLevels = contrastLevels;
+      if (contrastTextSize !== undefined)
+        node.contrastTextSize = contrastTextSize;
+      if (showContrastBadges !== undefined)
+        node.showContrastBadges = showContrastBadges;
+      if (badgeRenderer !== undefined) node.badgeRenderer = badgeRenderer;
+      if (apca !== undefined) node.apca = apca;
+      if (contrastOverlay !== undefined) node.contrastOverlay = contrastOverlay;
+      if (contrastOverlayLevel !== undefined)
+        node.contrastOverlayLevel = contrastOverlayLevel;
+      if (contrastOverlayStyle !== undefined)
+        node.contrastOverlayStyle = contrastOverlayStyle;
+      if (contrastOverlayResolution !== undefined)
+        node.contrastOverlayResolution = contrastOverlayResolution;
+      if (contrastOverlayAlgorithm !== undefined)
+        node.contrastOverlayAlgorithm = contrastOverlayAlgorithm;
+      if (contrastOverlayTarget !== undefined)
+        node.contrastOverlayTarget = contrastOverlayTarget;
+      if (contrastOverlayCompare !== undefined)
+        node.contrastOverlayCompare = contrastOverlayCompare;
+      if (mode !== undefined) node.mode = mode;
+      if (allowedModes !== undefined) node.allowedModes = allowedModes;
+      if (gradientType !== undefined) node.gradientType = gradientType;
+      if (allowedGradientTypes !== undefined)
+        node.allowedGradientTypes = allowedGradientTypes;
+      if (stops !== undefined) node.stops = stops;
+      if (angle !== undefined) node.angle = angle;
+      if (fromAngle !== undefined) node.fromAngle = fromAngle;
+      if (angleKeywords !== undefined) node.angleKeywords = angleKeywords;
+      if (angleSnap !== undefined) node.angleSnap = angleSnap;
+      if (radialShape !== undefined) node.radialShape = radialShape;
+      if (radialSize !== undefined) node.radialSize = radialSize;
+      if (center !== undefined) node.center = center;
+      if (conicTrackStyle !== undefined) node.conicTrackStyle = conicTrackStyle;
+      if (stopPositionUnit !== undefined)
+        node.stopPositionUnit = stopPositionUnit;
+      if (repeating !== undefined) node.repeating = repeating;
+      if (repeatUnit !== undefined) node.repeatUnit = repeatUnit;
+      if (maxStops !== undefined) node.maxStops = maxStops;
+      if (minStops !== undefined) node.minStops = minStops;
+      if (removeOnDragOut !== undefined) node.removeOnDragOut = removeOnDragOut;
+      if (snapStep !== undefined) node.snapStep = snapStep;
+      if (positionUnit !== undefined) node.positionUnit = positionUnit;
+      if (positionPrecision !== undefined)
+        node.positionPrecision = positionPrecision;
+      if (gradientLength !== undefined) node.gradientLength = gradientLength;
+      if (outputColorFormat !== undefined)
+        node.outputColorFormat = outputColorFormat;
+      if (outputPrecision !== undefined) node.outputPrecision = outputPrecision;
+      if (outputMinimal !== undefined) node.outputMinimal = outputMinimal;
+      if (includeProperty !== undefined) node.includeProperty = includeProperty;
+      if (allowTwoPositionStops !== undefined)
+        node.allowTwoPositionStops = allowTwoPositionStops;
+      if (showHints !== undefined) node.showHints = showHints;
+      if (hints !== undefined) node.hints = hints;
+      if (interpolationSpace !== undefined)
+        node.interpolationSpace = interpolationSpace;
+      if (hueInterpolation !== undefined)
+        node.hueInterpolation = hueInterpolation;
+      if (interpolationFallback !== undefined)
+        node.interpolationFallback = interpolationFallback;
+      if (showInterpolation !== undefined)
+        node.showInterpolation = showInterpolation;
+      if (lockEndpoints !== undefined) node.lockEndpoints = lockEndpoints;
+      if (showLocks !== undefined) node.showLocks = showLocks;
+      if (showHardEdge !== undefined) node.showHardEdge = showHardEdge;
+      if (showPaste !== undefined) node.showPaste = showPaste;
+      if (showHistory !== undefined) node.showHistory = showHistory;
+      if (showOrderList !== undefined) node.showOrderList = showOrderList;
+      if (showPreview !== undefined) node.showPreview = showPreview;
+      if (previewSize !== undefined) node.previewSize = previewSize;
+      if (historyLimit !== undefined) node.historyLimit = historyLimit;
+      if (controlled !== undefined) node.controlled = controlled;
+      if (slots !== undefined) node.slots = slots;
+      if (activeSlot !== undefined) node.activeSlot = activeSlot;
+      if (contrastCheck !== undefined) node.contrastCheck = contrastCheck;
+      if (contrastAlgorithm !== undefined)
+        node.contrastAlgorithm = contrastAlgorithm;
+      if (contrastTarget !== undefined) node.contrastTarget = contrastTarget;
+      if (selectedStopIndex !== undefined)
+        node.selectedStopIndex = selectedStopIndex;
+      if (gradient !== undefined) node.gradient = gradient;
+      if (setMode !== undefined) node.setMode = setMode;
+      if (addStop !== undefined) node.addStop = addStop;
+      if (removeStop !== undefined) node.removeStop = removeStop;
+      if (selectStop !== undefined) node.selectStop = selectStop;
+      if (moveStop !== undefined) node.moveStop = moveStop;
+      if (splitStop !== undefined) node.splitStop = splitStop;
+      if (makeHardEdge !== undefined) node.makeHardEdge = makeHardEdge;
+      if (setStopColor !== undefined) node.setStopColor = setStopColor;
+      if (setHint !== undefined) node.setHint = setHint;
+      if (toCSS !== undefined) node.toCSS = toCSS;
+      if (parseGradient !== undefined) node.parseGradient = parseGradient;
+      if (setGradient !== undefined) node.setGradient = setGradient;
+      if (copyGradient !== undefined) node.copyGradient = copyGradient;
+      if (swapSlots !== undefined) node.swapSlots = swapSlots;
+      if (setActiveSlot !== undefined) node.setActiveSlot = setActiveSlot;
+      if (undo !== undefined) node.undo = undo;
+      if (redo !== undefined) node.redo = redo;
+      if (getContrast !== undefined) node.getContrast = getContrast;
+      if (colorAtPosition !== undefined) node.colorAtPosition = colorAtPosition;
+      if (showGamutReport !== undefined) node.showGamutReport = showGamutReport;
+      if (simulateSrgbDisplay !== undefined)
+        node.simulateSrgbDisplay = simulateSrgbDisplay;
+      if (gamutReport !== undefined) node.gamutReport = gamutReport;
+      if (getMappedValue !== undefined) node.getMappedValue = getMappedValue;
+      if (getFallbackPair !== undefined) node.getFallbackPair = getFallbackPair;
+      if (apcaTargets !== undefined) node.apcaTargets = apcaTargets;
+      if (apcaPolarityDisplay !== undefined)
+        node.apcaPolarityDisplay = apcaPolarityDisplay;
+      if (harmonies !== undefined) node.harmonies = harmonies;
+      if (harmonySpace !== undefined) node.harmonySpace = harmonySpace;
+      if (analogousAngle !== undefined) node.analogousAngle = analogousAngle;
+      if (analogousCount !== undefined) node.analogousCount = analogousCount;
+      if (tetradicVariant !== undefined) node.tetradicVariant = tetradicVariant;
+      if (tetradicOffset !== undefined) node.tetradicOffset = tetradicOffset;
+      if (colorScales !== undefined) node.colorScales = colorScales;
+      if (scaleSteps !== undefined) node.scaleSteps = scaleSteps;
+      if (scaleMixSpace !== undefined) node.scaleMixSpace = scaleMixSpace;
+      if (swatchContrast !== undefined) node.swatchContrast = swatchContrast;
+      if (swatchContrastLevel !== undefined)
+        node.swatchContrastLevel = swatchContrastLevel;
+      if (swatchContrastFormat !== undefined)
+        node.swatchContrastFormat = swatchContrastFormat;
+      if (cvdSimulation !== undefined) node.cvdSimulation = cvdSimulation;
+      if (cvdTypes !== undefined) node.cvdTypes = cvdTypes;
+      if (cvdSeverity !== undefined) node.cvdSeverity = cvdSeverity;
+      if (cvdPaletteMode !== undefined) node.cvdPaletteMode = cvdPaletteMode;
+      if (cvdDistinctThreshold !== undefined)
+        node.cvdDistinctThreshold = cvdDistinctThreshold;
+      if (announceContrast !== undefined)
+        node.announceContrast = announceContrast;
+      if (announceDelay !== undefined) node.announceDelay = announceDelay;
+      if (messages !== undefined) node.messages = messages;
+      if (eyedropper !== undefined) node.eyedropper = eyedropper;
+      if (eyedropperButtonLabel !== undefined)
+        node.eyedropperButtonLabel = eyedropperButtonLabel;
+      if (eyedropperFallback !== undefined)
+        node.eyedropperFallback = eyedropperFallback;
+      if (eyedropperFallbackSource !== undefined)
+        node.eyedropperFallbackSource = eyedropperFallbackSource;
+      if (eyedropperUnsupportedText !== undefined)
+        node.eyedropperUnsupportedText = eyedropperUnsupportedText;
+      if (openEyedropper !== undefined) node.openEyedropper = openEyedropper;
+      if (getContrastRatio !== undefined)
+        node.getContrastRatio = getContrastRatio;
+      if (getApcaContrast !== undefined) node.getApcaContrast = getApcaContrast;
+      if (checkCompliance !== undefined) node.checkCompliance = checkCompliance;
+      if (getHarmony !== undefined) node.getHarmony = getHarmony;
+      if (getScale !== undefined) node.getScale = getScale;
+      if (copyScale !== undefined) node.copyScale = copyScale;
+      if (simulateCvd !== undefined) node.simulateCvd = simulateCvd;
+      if (suggestCompliantColor !== undefined)
+        node.suggestCompliantColor = suggestCompliantColor;
       if (swatchSearch !== undefined) node.swatchSearch = swatchSearch;
       if (swatchSearchPlaceholder !== undefined)
         node.swatchSearchPlaceholder = swatchSearchPlaceholder;
