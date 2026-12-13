@@ -51,6 +51,14 @@ public partial class WarDataView : IAsyncDisposable
     [Parameter] public JsonElement? SerializeFilter { get; set; }
     [Parameter] public double? FilterDebounce { get; set; }
     [Parameter] public bool? Optimistic { get; set; }
+    [Parameter] public JsonElement? Layout { get; set; }
+    [Parameter] public double? GridColumns { get; set; }
+    [Parameter] public JsonElement? CardTemplate { get; set; }
+    [Parameter] public JsonElement? RowColumns { get; set; }
+    [Parameter] public bool? ShowRowHeader { get; set; }
+    [Parameter] public JsonElement? CompactSlots { get; set; }
+    [Parameter] public JsonElement? DenseSlots { get; set; }
+    [Parameter] public bool? EqualHeightRows { get; set; }
     [Parameter] public JsonElement? GroupDescriptors { get; set; }
     [Parameter] public JsonElement? ExpandedGroupKeys { get; set; }
     [Parameter] public JsonElement? OnDataChange { get; set; }
@@ -68,6 +76,7 @@ public partial class WarDataView : IAsyncDisposable
     [Parameter] public JsonElement? OnMutationPending { get; set; }
     [Parameter] public JsonElement? OnMutationCommit { get; set; }
     [Parameter] public JsonElement? OnMutationRollback { get; set; }
+    [Parameter] public JsonElement? OnItemClick { get; set; }
     [Parameter] public JsonElement? OnGroupExpand { get; set; }
     [Parameter] public JsonElement? OnPageChange { get; set; }
     [Parameter] public JsonElement? OnQueryChange { get; set; }
@@ -87,6 +96,9 @@ public partial class WarDataView : IAsyncDisposable
         ["page-index"] = PageIndex,
         ["filter-debounce"] = FilterDebounce,
         ["optimistic"] = Optimistic,
+        ["grid-columns"] = GridColumns,
+        ["show-row-header"] = ShowRowHeader,
+        ["equal-height-rows"] = EqualHeightRows,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -138,6 +150,14 @@ public partial class WarDataView : IAsyncDisposable
             ["serializeFilter"] = SerializeFilter,
             ["filterDebounce"] = FilterDebounce,
             ["optimistic"] = Optimistic,
+            ["layout"] = Layout,
+            ["gridColumns"] = GridColumns,
+            ["cardTemplate"] = CardTemplate,
+            ["rowColumns"] = RowColumns,
+            ["showRowHeader"] = ShowRowHeader,
+            ["compactSlots"] = CompactSlots,
+            ["denseSlots"] = DenseSlots,
+            ["equalHeightRows"] = EqualHeightRows,
             ["groupDescriptors"] = GroupDescriptors,
             ["expandedGroupKeys"] = ExpandedGroupKeys,
             ["onDataChange"] = OnDataChange,
@@ -155,6 +175,7 @@ public partial class WarDataView : IAsyncDisposable
             ["onMutationPending"] = OnMutationPending,
             ["onMutationCommit"] = OnMutationCommit,
             ["onMutationRollback"] = OnMutationRollback,
+            ["onItemClick"] = OnItemClick,
             ["onGroupExpand"] = OnGroupExpand,
             ["onPageChange"] = OnPageChange,
             ["onQueryChange"] = OnQueryChange,

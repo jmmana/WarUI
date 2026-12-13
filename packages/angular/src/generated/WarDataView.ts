@@ -25,11 +25,13 @@ import type {
   WarDataViewGroupDescriptor,
   WarDataViewGroupExpandHandler,
   WarDataViewInsertPosition,
+  WarDataViewItemClickHandler,
   WarDataViewItemTemplate,
   WarDataViewItemsChangedHandler,
   WarDataViewKey,
   WarDataViewKeyFn,
   WarDataViewKeyHandler,
+  WarDataViewLayout,
   WarDataViewMutationHandler,
   WarDataViewPageChangeHandler,
   WarDataViewPollHandler,
@@ -38,6 +40,7 @@ import type {
   WarDataViewRemoteOperations,
   WarDataViewRetryHandler,
   WarDataViewRetryPolicy,
+  WarDataViewRowColumn,
   WarDataViewRowsRenderedHandler,
   WarDataViewSortDescriptor,
   WarDataViewStateChangeHandler,
@@ -81,6 +84,14 @@ type NativeElement = HTMLElement & {
   serializeFilter?: WarDataViewFilterSerializer | undefined;
   filterDebounce?: number;
   optimistic?: boolean;
+  layout?: WarDataViewLayout;
+  gridColumns?: number;
+  cardTemplate?: WarDataViewItemTemplate | undefined;
+  rowColumns?: WarDataViewRowColumn[];
+  showRowHeader?: boolean;
+  compactSlots?: string[];
+  denseSlots?: string[];
+  equalHeightRows?: boolean;
   groupDescriptors?: WarDataViewGroupDescriptor[];
   expandedGroupKeys?: string[];
   onDataChange?: WarDataViewDataChangeHandler | undefined;
@@ -98,6 +109,7 @@ type NativeElement = HTMLElement & {
   onMutationPending?: WarDataViewMutationHandler | undefined;
   onMutationCommit?: WarDataViewMutationHandler | undefined;
   onMutationRollback?: WarDataViewMutationHandler | undefined;
+  onItemClick?: WarDataViewItemClickHandler | undefined;
   onGroupExpand?: WarDataViewGroupExpandHandler | undefined;
   onPageChange?: WarDataViewPageChangeHandler | undefined;
   onQueryChange?: WarDataViewQueryChangeHandler | undefined;
@@ -146,6 +158,14 @@ export class WarDataView {
   readonly serializeFilter = input<WarDataViewFilterSerializer | undefined>();
   readonly filterDebounce = input<number>();
   readonly optimistic = input<boolean>();
+  readonly layout = input<WarDataViewLayout>();
+  readonly gridColumns = input<number>();
+  readonly cardTemplate = input<WarDataViewItemTemplate | undefined>();
+  readonly rowColumns = input<WarDataViewRowColumn[]>();
+  readonly showRowHeader = input<boolean>();
+  readonly compactSlots = input<string[]>();
+  readonly denseSlots = input<string[]>();
+  readonly equalHeightRows = input<boolean>();
   readonly groupDescriptors = input<WarDataViewGroupDescriptor[]>();
   readonly expandedGroupKeys = input<string[]>();
   readonly onDataChange = input<WarDataViewDataChangeHandler | undefined>();
@@ -165,6 +185,7 @@ export class WarDataView {
   readonly onMutationPending = input<WarDataViewMutationHandler | undefined>();
   readonly onMutationCommit = input<WarDataViewMutationHandler | undefined>();
   readonly onMutationRollback = input<WarDataViewMutationHandler | undefined>();
+  readonly onItemClick = input<WarDataViewItemClickHandler | undefined>();
   readonly onGroupExpand = input<WarDataViewGroupExpandHandler | undefined>();
   readonly onPageChange = input<WarDataViewPageChangeHandler | undefined>();
   readonly onQueryChange = input<WarDataViewQueryChangeHandler | undefined>();
@@ -254,6 +275,23 @@ export class WarDataView {
       if (filterDebounce !== undefined) control.filterDebounce = filterDebounce;
       const optimistic = this.optimistic();
       if (optimistic !== undefined) control.optimistic = optimistic;
+      const layout = this.layout();
+      if (layout !== undefined) control.layout = layout;
+      const gridColumns = this.gridColumns();
+      if (gridColumns !== undefined) control.gridColumns = gridColumns;
+      const cardTemplate = this.cardTemplate();
+      if (cardTemplate !== undefined) control.cardTemplate = cardTemplate;
+      const rowColumns = this.rowColumns();
+      if (rowColumns !== undefined) control.rowColumns = rowColumns;
+      const showRowHeader = this.showRowHeader();
+      if (showRowHeader !== undefined) control.showRowHeader = showRowHeader;
+      const compactSlots = this.compactSlots();
+      if (compactSlots !== undefined) control.compactSlots = compactSlots;
+      const denseSlots = this.denseSlots();
+      if (denseSlots !== undefined) control.denseSlots = denseSlots;
+      const equalHeightRows = this.equalHeightRows();
+      if (equalHeightRows !== undefined)
+        control.equalHeightRows = equalHeightRows;
       const groupDescriptors = this.groupDescriptors();
       if (groupDescriptors !== undefined)
         control.groupDescriptors = groupDescriptors;
@@ -296,6 +334,8 @@ export class WarDataView {
       const onMutationRollback = this.onMutationRollback();
       if (onMutationRollback !== undefined)
         control.onMutationRollback = onMutationRollback;
+      const onItemClick = this.onItemClick();
+      if (onItemClick !== undefined) control.onItemClick = onItemClick;
       const onGroupExpand = this.onGroupExpand();
       if (onGroupExpand !== undefined) control.onGroupExpand = onGroupExpand;
       const onPageChange = this.onPageChange();

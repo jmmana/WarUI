@@ -88,6 +88,12 @@ const stableKey = (query: WarDataViewQuery): string => {
     return String(Object.keys(query));
   }
 };
+const display = (value: unknown): string =>
+  typeof value === 'string' ||
+  typeof value === 'number' ||
+  typeof value === 'boolean'
+    ? String(value)
+    : '';
 const dev = () =>
   (import.meta as ImportMeta & { env?: { DEV?: boolean } }).env?.DEV !== false;
 const snapshot = (item: WarDataViewItem): string => {
@@ -1386,13 +1392,11 @@ export class WarDataView extends WarElement {
             data-align=${column.align ?? 'start'}
             aria-colindex=${position + 1}
           >
-            ${String(item[column.field] ?? '')}
+            ${display(item[column.field])}
           </div>`,
       )}`;
     if (slots.length)
-      return html`${slots
-        .map((field) => String(item[field] ?? ''))
-        .join(' · ')}`;
+      return html`${slots.map((field) => display(item[field])).join(' · ')}`;
     return (
       this.layout === 'grid' && this.cardTemplate
         ? this.cardTemplate

@@ -19,11 +19,13 @@ import type {
   WarDataViewGroupDescriptor,
   WarDataViewGroupExpandHandler,
   WarDataViewInsertPosition,
+  WarDataViewItemClickHandler,
   WarDataViewItemTemplate,
   WarDataViewItemsChangedHandler,
   WarDataViewKey,
   WarDataViewKeyFn,
   WarDataViewKeyHandler,
+  WarDataViewLayout,
   WarDataViewMutationHandler,
   WarDataViewPageChangeHandler,
   WarDataViewPollHandler,
@@ -32,6 +34,7 @@ import type {
   WarDataViewRemoteOperations,
   WarDataViewRetryHandler,
   WarDataViewRetryPolicy,
+  WarDataViewRowColumn,
   WarDataViewRowsRenderedHandler,
   WarDataViewSortDescriptor,
   WarDataViewStateChangeHandler,
@@ -83,6 +86,14 @@ type NativeElement = HTMLElement & {
   serializeFilter?: WarDataViewFilterSerializer | undefined;
   filterDebounce?: number;
   optimistic?: boolean;
+  layout?: WarDataViewLayout;
+  gridColumns?: number;
+  cardTemplate?: WarDataViewItemTemplate | undefined;
+  rowColumns?: WarDataViewRowColumn[];
+  showRowHeader?: boolean;
+  compactSlots?: string[];
+  denseSlots?: string[];
+  equalHeightRows?: boolean;
   groupDescriptors?: WarDataViewGroupDescriptor[];
   expandedGroupKeys?: string[];
   onDataChange?: WarDataViewDataChangeHandler | undefined;
@@ -100,6 +111,7 @@ type NativeElement = HTMLElement & {
   onMutationPending?: WarDataViewMutationHandler | undefined;
   onMutationCommit?: WarDataViewMutationHandler | undefined;
   onMutationRollback?: WarDataViewMutationHandler | undefined;
+  onItemClick?: WarDataViewItemClickHandler | undefined;
   onGroupExpand?: WarDataViewGroupExpandHandler | undefined;
   onPageChange?: WarDataViewPageChangeHandler | undefined;
   onQueryChange?: WarDataViewQueryChangeHandler | undefined;
@@ -142,6 +154,14 @@ export interface WarDataViewProps extends Omit<
   | 'serializeFilter'
   | 'filterDebounce'
   | 'optimistic'
+  | 'layout'
+  | 'gridColumns'
+  | 'cardTemplate'
+  | 'rowColumns'
+  | 'showRowHeader'
+  | 'compactSlots'
+  | 'denseSlots'
+  | 'equalHeightRows'
   | 'groupDescriptors'
   | 'expandedGroupKeys'
   | 'onDataChange'
@@ -159,6 +179,7 @@ export interface WarDataViewProps extends Omit<
   | 'onMutationPending'
   | 'onMutationCommit'
   | 'onMutationRollback'
+  | 'onItemClick'
   | 'onGroupExpand'
   | 'onPageChange'
   | 'onQueryChange'
@@ -198,6 +219,14 @@ export interface WarDataViewProps extends Omit<
   serializeFilter?: WarDataViewFilterSerializer | undefined;
   filterDebounce?: number;
   optimistic?: boolean;
+  layout?: WarDataViewLayout;
+  gridColumns?: number;
+  cardTemplate?: WarDataViewItemTemplate | undefined;
+  rowColumns?: WarDataViewRowColumn[];
+  showRowHeader?: boolean;
+  compactSlots?: string[];
+  denseSlots?: string[];
+  equalHeightRows?: boolean;
   groupDescriptors?: WarDataViewGroupDescriptor[];
   expandedGroupKeys?: string[];
   onDataChange?: WarDataViewDataChangeHandler | undefined;
@@ -215,6 +244,7 @@ export interface WarDataViewProps extends Omit<
   onMutationPending?: WarDataViewMutationHandler | undefined;
   onMutationCommit?: WarDataViewMutationHandler | undefined;
   onMutationRollback?: WarDataViewMutationHandler | undefined;
+  onItemClick?: WarDataViewItemClickHandler | undefined;
   onGroupExpand?: WarDataViewGroupExpandHandler | undefined;
   onPageChange?: WarDataViewPageChangeHandler | undefined;
   onQueryChange?: WarDataViewQueryChangeHandler | undefined;
@@ -258,6 +288,14 @@ export const WarDataView = forwardRef<HTMLElement, WarDataViewProps>(
       serializeFilter,
       filterDebounce,
       optimistic,
+      layout,
+      gridColumns,
+      cardTemplate,
+      rowColumns,
+      showRowHeader,
+      compactSlots,
+      denseSlots,
+      equalHeightRows,
       groupDescriptors,
       expandedGroupKeys,
       onDataChange,
@@ -275,6 +313,7 @@ export const WarDataView = forwardRef<HTMLElement, WarDataViewProps>(
       onMutationPending,
       onMutationCommit,
       onMutationRollback,
+      onItemClick,
       onGroupExpand,
       onPageChange,
       onQueryChange,
@@ -327,6 +366,14 @@ export const WarDataView = forwardRef<HTMLElement, WarDataViewProps>(
       if (serializeFilter !== undefined) node.serializeFilter = serializeFilter;
       if (filterDebounce !== undefined) node.filterDebounce = filterDebounce;
       if (optimistic !== undefined) node.optimistic = optimistic;
+      if (layout !== undefined) node.layout = layout;
+      if (gridColumns !== undefined) node.gridColumns = gridColumns;
+      if (cardTemplate !== undefined) node.cardTemplate = cardTemplate;
+      if (rowColumns !== undefined) node.rowColumns = rowColumns;
+      if (showRowHeader !== undefined) node.showRowHeader = showRowHeader;
+      if (compactSlots !== undefined) node.compactSlots = compactSlots;
+      if (denseSlots !== undefined) node.denseSlots = denseSlots;
+      if (equalHeightRows !== undefined) node.equalHeightRows = equalHeightRows;
       if (groupDescriptors !== undefined)
         node.groupDescriptors = groupDescriptors;
       if (expandedGroupKeys !== undefined)
@@ -352,6 +399,7 @@ export const WarDataView = forwardRef<HTMLElement, WarDataViewProps>(
         node.onMutationCommit = onMutationCommit;
       if (onMutationRollback !== undefined)
         node.onMutationRollback = onMutationRollback;
+      if (onItemClick !== undefined) node.onItemClick = onItemClick;
       if (onGroupExpand !== undefined) node.onGroupExpand = onGroupExpand;
       if (onPageChange !== undefined) node.onPageChange = onPageChange;
       if (onQueryChange !== undefined) node.onQueryChange = onQueryChange;

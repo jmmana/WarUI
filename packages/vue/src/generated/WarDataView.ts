@@ -17,11 +17,13 @@ import type {
   WarDataViewGroupDescriptor,
   WarDataViewGroupExpandHandler,
   WarDataViewInsertPosition,
+  WarDataViewItemClickHandler,
   WarDataViewItemTemplate,
   WarDataViewItemsChangedHandler,
   WarDataViewKey,
   WarDataViewKeyFn,
   WarDataViewKeyHandler,
+  WarDataViewLayout,
   WarDataViewMutationHandler,
   WarDataViewPageChangeHandler,
   WarDataViewPollHandler,
@@ -30,6 +32,7 @@ import type {
   WarDataViewRemoteOperations,
   WarDataViewRetryHandler,
   WarDataViewRetryPolicy,
+  WarDataViewRowColumn,
   WarDataViewRowsRenderedHandler,
   WarDataViewSortDescriptor,
   WarDataViewStateChangeHandler,
@@ -80,6 +83,14 @@ type NativeElement = HTMLElement & {
   serializeFilter?: WarDataViewFilterSerializer | undefined;
   filterDebounce?: number;
   optimistic?: boolean;
+  layout?: WarDataViewLayout;
+  gridColumns?: number;
+  cardTemplate?: WarDataViewItemTemplate | undefined;
+  rowColumns?: WarDataViewRowColumn[];
+  showRowHeader?: boolean;
+  compactSlots?: string[];
+  denseSlots?: string[];
+  equalHeightRows?: boolean;
   groupDescriptors?: WarDataViewGroupDescriptor[];
   expandedGroupKeys?: string[];
   onDataChange?: WarDataViewDataChangeHandler | undefined;
@@ -97,6 +108,7 @@ type NativeElement = HTMLElement & {
   onMutationPending?: WarDataViewMutationHandler | undefined;
   onMutationCommit?: WarDataViewMutationHandler | undefined;
   onMutationRollback?: WarDataViewMutationHandler | undefined;
+  onItemClick?: WarDataViewItemClickHandler | undefined;
   onGroupExpand?: WarDataViewGroupExpandHandler | undefined;
   onPageChange?: WarDataViewPageChangeHandler | undefined;
   onQueryChange?: WarDataViewQueryChangeHandler | undefined;
@@ -171,6 +183,16 @@ export const WarDataView = defineComponent({
     },
     filterDebounce: Number,
     optimistic: { type: Boolean, default: undefined },
+    layout: { type: null as unknown as PropType<WarDataViewLayout> },
+    gridColumns: Number,
+    cardTemplate: {
+      type: null as unknown as PropType<WarDataViewItemTemplate | undefined>,
+    },
+    rowColumns: { type: null as unknown as PropType<WarDataViewRowColumn[]> },
+    showRowHeader: { type: Boolean, default: undefined },
+    compactSlots: { type: null as unknown as PropType<string[]> },
+    denseSlots: { type: null as unknown as PropType<string[]> },
+    equalHeightRows: { type: Boolean, default: undefined },
     groupDescriptors: {
       type: null as unknown as PropType<WarDataViewGroupDescriptor[]>,
     },
@@ -227,6 +249,11 @@ export const WarDataView = defineComponent({
     },
     onMutationRollback: {
       type: null as unknown as PropType<WarDataViewMutationHandler | undefined>,
+    },
+    onItemClick: {
+      type: null as unknown as PropType<
+        WarDataViewItemClickHandler | undefined
+      >,
     },
     onGroupExpand: {
       type: null as unknown as PropType<
@@ -306,6 +333,19 @@ export const WarDataView = defineComponent({
         if (props.filterDebounce !== undefined)
           node.filterDebounce = props.filterDebounce;
         if (props.optimistic !== undefined) node.optimistic = props.optimistic;
+        if (props.layout !== undefined) node.layout = props.layout;
+        if (props.gridColumns !== undefined)
+          node.gridColumns = props.gridColumns;
+        if (props.cardTemplate !== undefined)
+          node.cardTemplate = props.cardTemplate;
+        if (props.rowColumns !== undefined) node.rowColumns = props.rowColumns;
+        if (props.showRowHeader !== undefined)
+          node.showRowHeader = props.showRowHeader;
+        if (props.compactSlots !== undefined)
+          node.compactSlots = props.compactSlots;
+        if (props.denseSlots !== undefined) node.denseSlots = props.denseSlots;
+        if (props.equalHeightRows !== undefined)
+          node.equalHeightRows = props.equalHeightRows;
         if (props.groupDescriptors !== undefined)
           node.groupDescriptors = props.groupDescriptors;
         if (props.expandedGroupKeys !== undefined)
@@ -336,6 +376,8 @@ export const WarDataView = defineComponent({
           node.onMutationCommit = props.onMutationCommit;
         if (props.onMutationRollback !== undefined)
           node.onMutationRollback = props.onMutationRollback;
+        if (props.onItemClick !== undefined)
+          node.onItemClick = props.onItemClick;
         if (props.onGroupExpand !== undefined)
           node.onGroupExpand = props.onGroupExpand;
         if (props.onPageChange !== undefined)
