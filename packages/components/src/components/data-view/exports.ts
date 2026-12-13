@@ -468,3 +468,13 @@ export type {
   WarDataViewBusOptions,
 } from './statebus.js';
 export type { WarDataViewShareLinkOptions } from './statelink.js';
+export { createDataViewState } from './corestate.js';
+export type {
+  CoreAction,
+  CoreColumn,
+  CoreSort,
+  CoreState,
+  CoreStateOptions,
+  CoreStateStore,
+  CoreTransaction,
+} from './corestate.js';
