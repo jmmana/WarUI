@@ -2,6 +2,7 @@ import { WarColorPicker } from './war-color-picker.js';
 import './war-color-picker-overlay.js';
 import { features, type OverlayHost } from './features.js';
 import type { WarColorPickerOpenReason } from './types.js';
+import { listen, track } from './teardown.js';
 
 /**
  * Opt-in popover behaviour (area 11): dismissal rules, layer stack, collision
@@ -386,6 +387,7 @@ function post(h: H, panel: HTMLElement): void {
     base.requestOpen(h, false, 'programmatic');
 }
 function sync(h: H): void {
+  if (!h.isConnected) return;
   const i = layers.indexOf(h);
   if (h.isOpen && i < 0) layers.push(h);
   else if (!h.isOpen && i >= 0) layers.splice(i, 1);
@@ -398,13 +400,17 @@ function sync(h: H): void {
   }
   if (wired.has(h)) return;
   wired.add(h);
-  h.ownerDocument.addEventListener(
+  listen(
+    h,
+    h.ownerDocument,
     'click',
-    (e) => {
-      if (h.isConnected) clickOutside(h, e);
-    },
+    (e) => clickOutside(h, e as MouseEvent),
     true,
   );
+  track(h, () => {
+    wired.delete(h);
+    layers = layers.filter((l) => l !== h);
+  });
 }
 function updated(h: H, changed: Map<PropertyKey, unknown>): void {
   base.updated(h, changed);

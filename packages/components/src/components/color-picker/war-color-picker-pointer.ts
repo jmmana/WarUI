@@ -1,6 +1,7 @@
 import { WarColorPicker } from './war-color-picker.js';
 import { features, type SwatchesHost } from './features.js';
 import type { WarColorPickerColor } from './color.js';
+import { listen, track } from './teardown.js';
 
 /**
  * Opt-in pointer interaction layer (area 11): device filtering, click behaviour,
@@ -110,6 +111,7 @@ function matrixOf(el: Element): DOMMatrix | undefined {
 /** Maps a viewport point to the point whose untransformed fraction equals the local one. */
 function mapPoint(el: HTMLElement, x: number, y: number): [number, number] {
   const m = matrixOf(el);
+  if (!m) return [x, y];
   const r = el.getBoundingClientRect();
   const w = el.offsetWidth,
     ht = el.offsetHeight;
@@ -169,12 +171,12 @@ function down(h: Host, e: PointerEvent): void {
     e.stopImmediatePropagation();
     return;
   }
-  const rect = slider.getBoundingClientRect();
   if (!onThumb && mode === 'step' && !area) {
     e.stopImmediatePropagation();
-    stepToward(h, slider, e, rect);
+    stepToward(h, slider, e, slider.getBoundingClientRect());
     return;
   }
+  if (r.geometryCache === 'auto' && !geo.has(h)) cacheGeometry(h, slider);
   let [x, y] = [e.clientX, e.clientY];
   raw.set(h, [e.clientX, e.clientY]);
   if (onThumb && r.preserveGrabOffset !== false) {
@@ -223,7 +225,11 @@ function stepToward(
 }
 function afterDown(h: Host, e: PointerEvent): void {
   const g = priv(h).gesture;
-  if (!g || e.pointerId !== g.pointerId) return;
+  if (!g || e.pointerId !== g.pointerId) {
+    geo.get(h)?.drop();
+    geo.delete(h);
+    return;
+  }
   if (rec(h).capturePointer === false)
     g.target.releasePointerCapture?.(g.pointerId);
   const [rx, ry] = raw.get(h) ?? [e.clientX, e.clientY];
@@ -239,6 +245,7 @@ function afterDown(h: Host, e: PointerEvent): void {
   };
   drags.set(h, d);
   raw.delete(h);
+  h.setAttribute('data-war-dragging', '');
   emit(h, 'dragStart', d);
 }
 function move(h: Host, e: PointerEvent): void {
@@ -274,17 +281,102 @@ function move(h: Host, e: PointerEvent): void {
   if (r.transformAware !== false && matrixOf(g.target)) {
     [x, y] = mapPoint(g.target, vx, vy);
   }
+  if (r.updateScheduling === 'raf' && e.type === 'pointermove') {
+    e.stopImmediatePropagation();
+    schedule(h, e, x, y);
+    return;
+  }
   if (x !== e.clientX || y !== e.clientY) {
     e.stopImmediatePropagation();
     resend(h.ownerDocument, e, x, y);
   }
 }
+interface Queued {
+  e: PointerEvent;
+  x: number;
+  y: number;
+}
+const queued = new WeakMap<object, Queued>();
+const frames = new WeakMap<object, number>();
+const counts = new WeakMap<object, { events: number; frames: number }>();
+const tally = (h: Host) => {
+  let c = counts.get(h);
+  if (!c) counts.set(h, (c = { events: 0, frames: 0 }));
+  return c;
+};
+function schedule(h: Host, e: PointerEvent, x: number, y: number): void {
+  tally(h).events++;
+  queued.set(h, { e, x, y });
+  const win = h.ownerDocument.defaultView;
+  if (frames.has(h) || !win) return;
+  frames.set(
+    h,
+    win.requestAnimationFrame(() => flush(h, true)),
+  );
+}
+function flush(h: Host, frame: boolean): void {
+  const handle = frames.get(h);
+  if (handle !== undefined && !frame)
+    h.ownerDocument.defaultView?.cancelAnimationFrame(handle);
+  frames.delete(h);
+  const q = queued.get(h);
+  queued.delete(h);
+  if (!q || !drags.has(h)) return;
+  tally(h).frames++;
+  let { x, y } = q;
+  if (rec(h).usePointerCoalescing === true) {
+    const list = q.e.getCoalescedEvents?.() ?? [];
+    const last = list[list.length - 1];
+    if (last && x === q.e.clientX && y === q.e.clientY) {
+      x = last.clientX;
+      y = last.clientY;
+    }
+  }
+  resend(h.ownerDocument, q.e, x, y);
+}
+const geo = new WeakMap<
+  object,
+  { reads: number; drop(): void; clear(): void }
+>();
+const lastReads = new WeakMap<object, number>();
+function cacheGeometry(h: Host, el: HTMLElement): void {
+  const own = Object.getOwnPropertyDescriptor(el, 'getBoundingClientRect');
+  const real = el.getBoundingClientRect.bind(el);
+  let rect: DOMRect | undefined;
+  const st = {
+    reads: 0,
+    clear: () => (rect = undefined),
+    drop: () => {
+      if (own) Object.defineProperty(el, 'getBoundingClientRect', own);
+      else delete (el as Partial<HTMLElement>).getBoundingClientRect;
+      doc.removeEventListener('scroll', st.clear, true);
+      win?.removeEventListener('resize', st.clear);
+      lastReads.set(h, st.reads);
+    },
+  };
+  const doc = h.ownerDocument,
+    win = doc.defaultView;
+  el.getBoundingClientRect = () => {
+    if (!rect) {
+      rect = real();
+      st.reads++;
+    }
+    return rect;
+  };
+  doc.addEventListener('scroll', st.clear, true);
+  win?.addEventListener('resize', st.clear);
+  geo.set(h, st);
+}
 function up(h: Host, e: PointerEvent): void {
   if (busy) return;
   const d = drags.get(h);
   if (!d || e.pointerId !== d.id) return;
+  flush(h, false);
   move(h, e);
   drags.delete(h);
+  geo.get(h)?.drop();
+  geo.delete(h);
+  h.removeAttribute('data-war-dragging');
   const p = priv(h);
   queueMicrotask(() => {
     emit(h, 'dragEnd', d);
@@ -296,6 +388,10 @@ function cancel(h: Host, reason: string): void {
   const d = drags.get(h);
   if (!d) return;
   drags.delete(h);
+  queued.delete(h);
+  geo.get(h)?.drop();
+  geo.delete(h);
+  h.removeAttribute('data-war-dragging');
   if (reason === 'escape' && rec(h).revertOnCancel === false) {
     const g = priv(h).gesture;
     if (g) {
@@ -368,7 +464,7 @@ function rtl(h: Host): boolean {
 }
 function wire(h: Host): void {
   const root = h.shadowRoot;
-  if (!root) return;
+  if (!root || !h.isConnected) return;
   const r = rec(h);
   let style = root.querySelector('style[data-pointer]');
   if (!style) {
@@ -388,6 +484,17 @@ function wire(h: Host): void {
     h.toggleAttribute('data-rtl-mirror', mirror);
   if (wired.has(h)) return;
   wired.add(h);
+  track(h, () => {
+    wired.delete(h);
+    drags.delete(h);
+    queued.delete(h);
+    const handle = frames.get(h);
+    if (handle !== undefined)
+      h.ownerDocument.defaultView?.cancelAnimationFrame(handle);
+    frames.delete(h);
+    geo.get(h)?.drop();
+    geo.delete(h);
+  });
   const doc = h.ownerDocument;
   root.addEventListener('pointerdown', (e) => down(h, e as PointerEvent), true);
   root.addEventListener('pointerdown', (e) => afterDown(h, e as PointerEvent));
@@ -441,22 +548,30 @@ function wire(h: Host): void {
       if (!h.isConnected) return;
       fn(e as T);
     };
-  doc.addEventListener(
+  listen(
+    h,
+    doc,
     'pointermove',
     guard<PointerEvent>((e) => move(h, e)),
     true,
   );
-  doc.addEventListener(
+  listen(
+    h,
+    doc,
     'pointerup',
     guard<PointerEvent>((e) => up(h, e)),
     true,
   );
-  doc.addEventListener(
+  listen(
+    h,
+    doc,
     'pointercancel',
     guard<PointerEvent>(() => cancel(h, 'pointercancel')),
     true,
   );
-  doc.addEventListener(
+  listen(
+    h,
+    doc,
     'keydown',
     guard<KeyboardEvent>((e) => {
       if (e.key !== 'Escape' || !drags.has(h)) return;
@@ -486,6 +601,9 @@ for (const name of [
   'wheelRequiresFocus',
   'wheelAxis',
   'revertOnCancel',
+  'updateScheduling',
+  'usePointerCoalescing',
+  'geometryCache',
   'onDragStart',
   'onDragMove',
   'onDragEnd',
@@ -504,6 +622,23 @@ Object.defineProperty(WarColorPicker.prototype, 'lastPointerType', {
 Object.defineProperty(WarColorPicker.prototype, 'isDragging', {
   get(this: Host) {
     return drags.has(this);
+  },
+});
+Object.defineProperties(WarColorPicker.prototype, {
+  pointerStats: {
+    get(this: Host) {
+      return { ...tally(this) };
+    },
+  },
+  geometryReads: {
+    get(this: Host) {
+      return geo.get(this)?.reads ?? lastReads.get(this) ?? 0;
+    },
+  },
+  invalidateGeometry: {
+    value(this: Host) {
+      geo.get(this)?.clear();
+    },
   },
 });
 Object.defineProperty(WarColorPicker.prototype, 'pointerReadout', {
@@ -543,6 +678,12 @@ declare module './war-color-picker.js' {
     wheelRequiresFocus: boolean | undefined;
     wheelAxis: 'vertical' | 'horizontal' | 'both' | undefined;
     revertOnCancel: boolean | undefined;
+    updateScheduling: 'raf' | 'sync' | undefined;
+    usePointerCoalescing: boolean | undefined;
+    geometryCache: 'auto' | 'off' | undefined;
+    readonly pointerStats: { events: number; frames: number };
+    readonly geometryReads: number;
+    invalidateGeometry(): void;
     onDragStart: ((detail: DragDetail) => void) | undefined;
     onDragMove: ((detail: DragDetail) => void) | undefined;
     onDragEnd: ((detail: DragDetail) => void) | undefined;
