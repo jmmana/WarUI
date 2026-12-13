@@ -22,6 +22,10 @@ export interface WarDataViewSelectionOptions {
   showSelectAll?: boolean;
   indeterminateClickBehavior?: 'select' | 'clear';
   totalCount?: number;
+  /** Keep selected keys that a filter hides (default true). */
+  preserveSelectionOnFilter?: boolean;
+  /** Show the 'N selected (M hidden by filter)' summary (default true). */
+  showHiddenSelectionNotice?: boolean;
   checkboxPosition?: 'start' | 'end';
   modifierKeyResolver?: (event: ModifierState) => {
     toggle: boolean;
@@ -249,16 +253,17 @@ export function renderSelectionCheckbox(
   label = 'Select item',
 ): TemplateResult | typeof nothing {
   if (normalizeMode(host.selectionMode) !== 'checkbox') return nothing;
-  return html`<input
-    type="checkbox"
-    part="selection-checkbox"
-    aria-label=${label}
-    .checked=${host.selectedKeys.includes(key)}
-    @click=${(event: MouseEvent) => {
-      event.stopPropagation();
-      applySelection(host, key, event, 'checkbox');
-    }}
-  />`;
+  return html`<span role="gridcell"
+    ><input
+      type="checkbox"
+      part="selection-checkbox"
+      aria-label=${label}
+      .checked=${host.selectedKeys.includes(key)}
+      @click=${(event: MouseEvent) => {
+        event.stopPropagation();
+        applySelection(host, key, event, 'checkbox');
+      }}
+  /></span>`;
 }
 
 const selectableKeys = (host: SelectionHost): Key[] =>

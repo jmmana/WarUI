@@ -5655,8 +5655,10 @@ export class WarDataView extends WarElement {
       style=${styleMap(this.itemStyles(item, key, index))}
       data-key=${String(key)}
       aria-label=${ifDefined(this.rowLabel(item))}
-      aria-selected=${String(this.selectedKeys.includes(key))}
-      @click=${() => {
+      aria-selected=${String(F.isSelected ? F.isSelected(this as never, key) : this.selectedKeys.includes(key))}
+      @click=${(event: MouseEvent) => {
+        if (this.selectionOptions)
+          F.applySelection?.(this as never, key, event, 'pointer');
         this.onItemClick?.(item, key);
         this.emit('item-click', { item, key });
       }}
@@ -5716,11 +5718,13 @@ export class WarDataView extends WarElement {
         }
         if (event.key === ' ' || event.key === 'Enter') {
           event.preventDefault();
-          this.toggleSelection(key);
+          if (this.selectionOptions)
+            F.applySelection?.(this as never, key, event, 'keyboard');
+          else this.toggleSelection(key);
         }
       }}
     >
-      ${
+      ${this.selectionOptions ? F.renderSelectionCheckbox?.(this as never, key) : nothing}${
         this.layout === 'table' && this.rowColumns.length && !this.isStacked()
           ? this.rowContent(key, item, index)
           : html`<div
@@ -5742,7 +5746,7 @@ export class WarDataView extends WarElement {
       this.state === 'refreshing' ||
       (this.state === 'error' &&
         (this.keepDataOnError || this.errorMode === 'inline'));
-    return html`${this.toolbarTemplate('top')}${F.renderPager?.(this as never, 'top')}${this.layoutSwitcherTemplate()}${this.searchTemplate()}${this.presetsTemplate()}${this.facetPanel()}${F.renderGroupPanel?.(this as never)}${F.renderIndexBar?.(this as never)}${this.chipsTemplate()}${this.sortTemplate()}${this.slotWrapper('Header', this.slots?.header ?? this.headerTemplate)}
+    return html`${this.toolbarTemplate('top')}${F.renderPager?.(this as never, 'top')}${F.renderSelectionBar?.(this as never)}${this.layoutSwitcherTemplate()}${this.searchTemplate()}${this.presetsTemplate()}${this.facetPanel()}${F.renderGroupPanel?.(this as never)}${F.renderIndexBar?.(this as never)}${this.chipsTemplate()}${this.sortTemplate()}${this.slotWrapper('Header', this.slots?.header ?? this.headerTemplate)}
       <div
         role="grid"
         aria-label="Data view"

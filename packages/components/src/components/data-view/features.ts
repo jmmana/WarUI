@@ -119,6 +119,12 @@ import type {
   setAnchorKey,
   syncSelection,
 } from './selection.js';
+import type {
+  hiddenSelectedKeys,
+  pruneSelection,
+  renderSelectionBar,
+  selectionSummary,
+} from './selectionkeep.js';
 import type { applyTransaction } from './perfharness.js';
 import type {
   focusIndex,
@@ -276,6 +282,10 @@ export interface WarDataViewFeatureSet {
   syncCursor?: typeof syncCursor;
   applySelection?: typeof applySelection;
   syncSelection?: typeof syncSelection;
+  renderSelectionBar?: typeof renderSelectionBar;
+  hiddenSelectedKeys?: typeof hiddenSelectedKeys;
+  selectionSummary?: typeof selectionSummary;
+  pruneSelection?: typeof pruneSelection;
   clearSelection?: typeof clearSelection;
   getSelectionModel?: typeof getSelectionModel;
   isSelectable?: typeof isSelectable;

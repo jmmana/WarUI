@@ -288,6 +288,7 @@ export type {
   WarDataViewTransaction,
 } from './perfharness.js';
 import './selection.js';
+import './selectionkeep.js';
 export type {
   WarDataViewSelectAllState,
   WarDataViewSelectionChange,

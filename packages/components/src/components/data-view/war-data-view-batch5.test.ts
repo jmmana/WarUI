@@ -1965,4 +1965,28 @@ describe('WarDataView DATA-A07 controlled selection and disabled items', () => {
     expect(element.selectedKeys).not.toContain(4);
     expect(element.selectAllState).toBe('all');
   });
+
+  it('DATA-A07-F09 keeps hidden selections, summarises them and prunes with reason filter', async () => {
+    const element = await make({ defaultSelectedKeys: [1, 2, 3] });
+    element.filter = (item) => (item as { id: number }).id % 2 === 1;
+    await element.updateComplete;
+    expect(element.selectedKeys).toEqual([1, 2, 3]);
+    const { dataViewFeatures } = await import('./features.js');
+    expect(dataViewFeatures.selectionSummary!(element as never)).toBe(
+      '3 selected (1 hidden by filter)',
+    );
+    expect(element.shadowRoot!.textContent).toContain('hidden by filter');
+    const off = await make({
+      defaultSelectedKeys: [1, 2, 3],
+      preserveSelectionOnFilter: false,
+    });
+    const changes = vi.fn();
+    off.onSelectionChange = (change) => changes(change);
+    off.filter = (item) => (item as { id: number }).id % 2 === 1;
+    await off.updateComplete;
+    expect(off.selectedKeys).toEqual([1, 3]);
+    expect(changes).toHaveBeenCalledWith(
+      expect.objectContaining({ reason: 'filter', removed: [2] }),
+    );
+  });
 });
