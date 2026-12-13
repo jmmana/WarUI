@@ -304,9 +304,10 @@ function after(h: Host): void {
   reportMount(h);
   reportPaint(h);
 }
-features.after.push((h) => after(h as Host));
+features.after.push((h) => after(h));
 
 const proto = WarColorPicker.prototype;
+// eslint-disable-next-line @typescript-eslint/unbound-method
 const connected = proto.connectedCallback;
 proto.connectedCallback = function (this: WarColorPicker) {
   if (rec(this).instrumentation) rec(this).connectedAt = now();

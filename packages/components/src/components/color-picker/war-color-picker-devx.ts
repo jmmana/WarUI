@@ -157,6 +157,7 @@ function after(h: Host): void {
     const value = priv(h).currentValue;
     call(h, 'onChangeComplete', { value });
     if (rec(h).persistRecentColors === true) {
+      // eslint-disable-next-line @typescript-eslint/no-base-to-string
       const key = String(rec(h).storageKey ?? 'war-color-picker:recent');
       const list = [
         value,
@@ -167,7 +168,7 @@ function after(h: Host): void {
     }
   });
 }
-features.after.push((h) => after(h as Host));
+features.after.push((h) => after(h));
 
 /* ---- API metadata ---- */
 export type Stability = 'stable' | 'experimental' | 'deprecated';

@@ -239,6 +239,7 @@ describe('WarColorPicker area A12 lifecycle and performance', () => {
     el.invalidateGeometry();
     ptr(document, 'pointerup', 90, 50);
     expect(el.geometryReads).toBeGreaterThanOrEqual(2);
+    // eslint-disable-next-line @typescript-eslint/unbound-method
     expect(a.getBoundingClientRect).toBe(real);
   });
   it('F19 stays silent when off and reports library versus consumer time when on', async () => {

@@ -31,6 +31,7 @@ export function trackedCount(host: object): number {
   return reg.get(host)?.size ?? 0;
 }
 const proto = WarColorPicker.prototype;
+// eslint-disable-next-line @typescript-eslint/unbound-method
 const original = proto.disconnectedCallback;
 proto.disconnectedCallback = function (this: WarColorPicker) {
   release(this);

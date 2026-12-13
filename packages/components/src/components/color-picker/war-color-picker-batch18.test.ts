@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-argument -- node:fs and process types are not resolved by the lint project */
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import './war-color-picker.js';
@@ -53,7 +54,7 @@ describe('WarColorPicker area A12 server, host and table integration', () => {
       renderToStaticPreview({ value: 'hsl(1, 50%, 50%)', id: 'seed-1' }),
     ).toContain('id="seed-1"');
   });
-  it('F13 hydrates once per instance, replays the first click and reports mismatches', async () => {
+  it('F13 hydrates once per instance, replays the first click and reports mismatches', () => {
     const root = mountHtml(
       renderToStaticPreview({ value: 'hsl(210, 70%, 50%)' }),
     );

@@ -109,6 +109,7 @@ function store(h: Host): Map<string, Entry> | undefined {
   if (mode === 'off') return undefined;
   if (mode === 'instance') {
     let m = instances.get(h);
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
     if (!m) instances.set(h, (m = new Map()));
     return m;
   }
@@ -341,7 +342,7 @@ function after(h: Host): void {
     paintArea(h);
   }
 }
-features.after.push((h) => after(h as Host));
+features.after.push((h) => after(h));
 
 for (const name of [
   'renderStrategy',

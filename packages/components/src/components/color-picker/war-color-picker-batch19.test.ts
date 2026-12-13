@@ -147,7 +147,7 @@ describe('WarColorPicker area A13 integration', () => {
     expect(el.disabled).toBe(true);
     acc.dispose();
   });
-  it('F06 creates one instance per action node, updates in place and cleans up', async () => {
+  it('F06 creates one instance per action node, updates in place and cleans up', () => {
     const box = host();
     const oninput = vi.fn();
     const action = colorPickerAction(box, { value: '#336699', oninput });
@@ -298,7 +298,7 @@ describe('WarColorPicker area A13 integration', () => {
     r.destroy(cell);
     expect(cell.childNodes).toHaveLength(0);
   });
-  it('F15 and F16 follow the editor contract order and normalize on commit', async () => {
+  it('F15 and F16 follow the editor contract order and normalize on commit', () => {
     const calls: string[] = [];
     const editor = createCellEditorBridge(
       { format: 'hex', popup: true, validate: validators.noAlpha() },

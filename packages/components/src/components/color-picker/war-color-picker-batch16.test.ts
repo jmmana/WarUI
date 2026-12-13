@@ -148,8 +148,7 @@ describe('WarColorPicker area A12 rendering', () => {
     expect(el.getAttribute('data-thumb-positioning')).toBe('transform');
     expect(el.getAttribute('data-containment')).toBe('strict');
     expect(el.style.getPropertyValue('--war-cp-thumb-x')).toMatch(/px$/);
-    const css =
-      el.shadowRoot!.querySelector('style[data-render]')!.textContent!;
+    const css = el.shadowRoot!.querySelector('style[data-render]')!.textContent;
     expect(css).toContain('will-change:transform');
     expect(css).toContain('contain:layout paint style');
     el.thumbPositioning = 'inset';
@@ -209,6 +208,7 @@ describe('WarColorPicker area A12 rendering', () => {
     await el.updateComplete;
     notify([{ isIntersecting: false }]);
     const updates = vi.fn();
+    // eslint-disable-next-line @typescript-eslint/unbound-method
     const original = el.render as unknown as () => unknown;
     vi.spyOn(
       el as unknown as { render: () => unknown },

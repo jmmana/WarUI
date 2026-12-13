@@ -123,7 +123,7 @@ function modern(text: string): ColorParseResult | undefined {
     ok: true,
     color: normalize({
       ...fromRgbUnit(gamutMapRgb(rgb, 'css4-chroma').rgb, a),
-    }) as Required<WarColorPickerColor>,
+    }),
   };
 }
 /** Result-object parser; never throws. */
@@ -133,7 +133,7 @@ export function tryParseColor(
   if (typeof input !== 'string') {
     const c = parseStrict(input);
     return c
-      ? { ok: true, color: normalize(c) as Required<WarColorPickerColor> }
+      ? { ok: true, color: normalize(c) }
       : fail(
           'range',
           JSON.stringify(input),
@@ -148,7 +148,7 @@ export function tryParseColor(
   if (strict)
     return {
       ok: true,
-      color: normalize(strict) as Required<WarColorPickerColor>,
+      color: normalize(strict),
     };
   const wide = modern(text);
   if (wide) return wide;
@@ -301,8 +301,7 @@ export function suggestAccessible(
   for (const dir of [-1, 1]) {
     let lo = 0,
       hi = 100;
-    const at = (v: number) =>
-      normalize({ ...start, v }) as Required<WarColorPickerColor>;
+    const at = (v: number) => normalize({ ...start, v });
     const dark = dir < 0;
     let found:
       { color: Required<WarColorPickerColor>; ratio: number } | undefined;
