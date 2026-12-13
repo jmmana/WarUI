@@ -668,6 +668,7 @@ export class WarAutocomplete extends WarElement {
     positionStrategy: { attribute: 'position-strategy' },
     portal: { reflect: true },
     loadLocale: { attribute: false },
+    emptyPanelSummary: { attribute: false },
     ariaPopup: { attribute: 'aria-popup' },
     anchorElement: { attribute: false },
     keyboardAware: { type: Boolean, attribute: 'keyboard-aware' },
@@ -1871,6 +1872,12 @@ export class WarAutocomplete extends WarElement {
   /** Where the list is drawn: `inline`, `body` (top layer, above any clipping ancestor) or `auto` (top layer inside dialogs and transformed or clipped ancestors). */
   declare portal: 'inline' | 'body' | 'auto';
   /** Loads the strings of `locale` on demand (a dynamic `import()`); English shows until it resolves. */
+  /** Builds the spoken summary of the empty-query sections from their ids, labels and counts. */
+  declare emptyPanelSummary:
+    | ((
+        sections: readonly { id: string; label: string; count: number }[],
+      ) => string)
+    | undefined;
   declare loadLocale:
     | ((
         locale: string,
@@ -2201,6 +2208,7 @@ export class WarAutocomplete extends WarElement {
     this.positionStrategy = 'absolute';
     this.portal = 'inline';
     this.loadLocale = undefined;
+    this.emptyPanelSummary = undefined;
     this.ariaPopup = 'listbox';
     this.anchorElement = 'wrapper';
     this.keyboardAware = false;
@@ -5666,11 +5674,40 @@ export class WarAutocomplete extends WarElement {
   getKeyboardMap(): {
     keys: Record<string, readonly string[]>;
     aria: ReturnType<WarAutocomplete['getA11yState']>;
+    emptyPanel: Record<string, string>;
   } {
     return {
       keys: { ...autoCompleteDefaultKeys, ...(this.keyBindings ?? {}) },
       aria: this.getA11yState(),
+      emptyPanel: {
+        ArrowDown: 'Next suggestion',
+        ArrowUp: 'Previous suggestion',
+        Enter: 'Search for the suggestion',
+        Delete: 'Remove the highlighted recent search',
+        Escape: 'Close the panel',
+      },
     };
+  }
+
+  /** Spoken summary of the empty-query sections, such as `3 recent, 2 pinned suggestions available`. Override with `emptyPanelSummary`. */
+  getEmptyPanelSummary(): string {
+    const counts = this.sectionRows
+      .filter((section) => section.items.length > 0)
+      .map((section) => ({
+        id: section.id,
+        label: section.label,
+        count: section.items.length,
+      }));
+    if (counts.length === 0) return '';
+    if (this.emptyPanelSummary) return this.emptyPanelSummary(counts);
+    return `${counts.map((c) => `${c.count} ${c.label.toLowerCase()}`).join(', ')} suggestions available`;
+  }
+
+  /** Announces the empty-query summary to screen readers; returns the text. */
+  announceEmptyPanel(): string {
+    const text = this.getEmptyPanelSummary();
+    if (text) this.announce(text);
+    return text;
   }
 
   /** With `debug` on: the last 200 events with their order and time, oldest first. */

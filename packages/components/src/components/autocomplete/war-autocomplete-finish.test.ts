@@ -77,7 +77,9 @@ describe('finish: variable heights and groups', () => {
     await el.updateComplete;
     expect(rows(el).length).toBeGreaterThan(0);
     expect(rows(el).length).toBeLessThan(60);
-    expect(el.shadowRoot!.querySelector('[part~=group-label-sticky]')).not.toBeNull();
+    expect(
+      el.shadowRoot!.querySelector('[part~=group-label-sticky]'),
+    ).not.toBeNull();
   });
 });
 
@@ -136,7 +138,9 @@ describe('finish: portal and popup types', () => {
     const list = await open(el);
     expect(list.getAttribute('role')).toBe('grid');
     expect(input(el).getAttribute('aria-haspopup')).toBe('grid');
-    expect(el.shadowRoot!.querySelector('[role=row] [role=gridcell]')).not.toBeNull();
+    expect(
+      el.shadowRoot!.querySelector('[role=row] [role=gridcell]'),
+    ).not.toBeNull();
   });
 });
 
@@ -158,7 +162,11 @@ describe('finish: paging, layers and locales', () => {
   });
 
   it('A13-F19 fetches only the pages a range needs', async () => {
-    const pages = new AutoCompleteVirtualPages(server(2_000_000), 50, 2_000_000);
+    const pages = new AutoCompleteVirtualPages(
+      server(2_000_000),
+      50,
+      2_000_000,
+    );
     expect(await pages.ensureRange(1_000_000, 1_000_040)).toBe(1);
     expect(pages.get(1_000_001)).toBe('Item 1000001');
     expect(pages.get(5)).toBeUndefined();
@@ -198,5 +206,23 @@ describe('finish: paging, layers and locales', () => {
     await el.updateComplete;
     await new Promise((r) => setTimeout(r, 0));
     expect(autoCompleteStrings('tr').noResults).toBe('Sonuc yok');
+  });
+});
+
+describe('finish: empty-query announcements', () => {
+  it('A20-F26 summarises and announces the empty-query sections', async () => {
+    const el = await create((e) => {
+      e.options = ['a'];
+    });
+    (el as unknown as { sectionRows: unknown }).sectionRows = [
+      { id: 'recent', label: 'Recent', items: [1, 2, 3] },
+      { id: 'pinned', label: 'Pinned', items: [1, 2] },
+    ];
+    expect(el.getEmptyPanelSummary()).toBe(
+      '3 recent, 2 pinned suggestions available',
+    );
+    el.emptyPanelSummary = (s) => `${s.length} lists`;
+    expect(el.announceEmptyPanel()).toBe('2 lists');
+    expect(el.getKeyboardMap().emptyPanel.Delete).toBeTruthy();
   });
 });
