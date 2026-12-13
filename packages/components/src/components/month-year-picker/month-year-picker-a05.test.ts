@@ -134,4 +134,47 @@ describe('WarMonthYearPicker A05 — Navigation Controls', () => {
     const noZoom = await makeNav({ viewYear: 2025, headerZoom: false });
     expect(pickerDrillButton(noZoom)).toBeNull();
   });
+
+  it('MONT-A05-F05 Drill-down zoom-in on cell selection', async () => {
+    const el = await makeNav({
+      startView: 'decade',
+      viewYear: 2025,
+      selectionView: 'month',
+    });
+    let changes = 0;
+    el.addEventListener('war-value-change', () => {
+      changes++;
+    });
+
+    // Clicking a decade zooms into year view without changing value
+    const decade2010 = pickerCells(el).find((c) => c.dataset.key === '2010');
+    decade2010?.click();
+    await el.updateComplete;
+    expect(el.getView()).toBe('year');
+    expect(changes).toBe(0);
+
+    // Clicking a year zooms into month view without changing value
+    const year2014 = pickerCells(el).find((c) => c.dataset.key === '2014');
+    year2014?.click();
+    await el.updateComplete;
+    expect(el.getView()).toBe('month');
+    expect(el.viewYear).toBe(2014);
+    expect(changes).toBe(0);
+
+    // Clicking June commits the value
+    pickerCells(el)[5]?.click();
+    await el.updateComplete;
+    expect(changes).toBe(1);
+    expect(el.getValue()?.key).toBe('2014-06');
+
+    // selectionView='year' commits directly in year view
+    const yearOnly = await makeNav({
+      startView: 'year',
+      viewYear: 2025,
+      selectionView: 'year',
+    });
+    pickerCells(yearOnly).find((c) => c.dataset.key === '2025')?.click();
+    await yearOnly.updateComplete;
+    expect(yearOnly.getValue()?.year).toBe(2025);
+  });
 });
