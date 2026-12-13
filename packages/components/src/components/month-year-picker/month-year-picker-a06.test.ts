@@ -121,4 +121,30 @@ describe('WarMonthYearPicker A06 — Constraints and Disabled Values', () => {
     await pressGridKey(el, 'PageUp');
     expect(el.getVisibleRange().startYear).toBe(2020);
   });
+
+  it('MONT-A06-F04 Disable past periods (disablePast)', async () => {
+    const el = await makeConstrained({
+      inline: true,
+      viewYear: 2025,
+      disablePast: true,
+      referenceDate: '2025-05',
+    });
+    const cells = pickerCells(el);
+    // Jan-Apr disabled, May (index 4) enabled
+    expect(cells[3]?.getAttribute('aria-disabled')).toBe('true');
+    expect(cells[4]?.getAttribute('aria-disabled')).toBe('false');
+    expect(el.getPeriodState('2025-04').winningCode).toBe('past');
+
+    // Combined with later min -> effective bound is the later of the two
+    el.min = '2025-07';
+    await el.updateComplete;
+    expect(pickerCells(el)[5]?.getAttribute('aria-disabled')).toBe('true');
+    expect(pickerCells(el)[6]?.getAttribute('aria-disabled')).toBe('false');
+
+    // Toggling off re-enables past cells (within min)
+    el.min = null;
+    el.disablePast = false;
+    await el.updateComplete;
+    expect(pickerCells(el)[0]?.getAttribute('aria-disabled')).toBe('false');
+  });
 });
