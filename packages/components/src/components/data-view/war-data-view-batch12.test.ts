@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createDataViewState } from './corestate.js';
 import './war-data-view.js';
+import { checkSizeBudget, compareReports, runBenchmarks } from './coreperf.js';
 import { OffMainThread, matches, sortOrder } from './coreworker.js';
 import {
   hydrate,
@@ -360,5 +361,61 @@ describe('WarDataView DATA-A13 off-main-thread work', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe('WarDataView DATA-A13 budgets and benchmarks', () => {
+  it('DATA-A13-F19 flags entries over budget and reports plugin totals', () => {
+    const manifest = {
+      schema: 1 as const,
+      entries: {
+        core: {
+          budget: 1000,
+          plugins: { sort: { bytes: 300 }, filter: { bytes: 200 } },
+        },
+        react: { budget: 500 },
+        ghost: { budget: 10 },
+      },
+    };
+    const result = checkSizeBudget(manifest, { core: 900, react: 650 });
+    expect(result.ok).toBe(false);
+    expect(result.violations).toEqual([
+      { entry: 'react', size: 650, budget: 500, over: 150 },
+    ]);
+    expect(result.missing).toEqual(['ghost']);
+    expect(result.pluginTotals.core).toBe(500);
+    expect(
+      checkSizeBudget({ schema: 1, entries: { a: { budget: 5 } } }, { a: 5 })
+        .ok,
+    ).toBe(true);
+  });
+  it('DATA-A13-F20 runs scenarios into a schema-shaped report and compares releases', async () => {
+    let tick = 0;
+    const report = await runBenchmarks(
+      [
+        { name: 'noop', run: () => undefined },
+        { name: 'sum', setup: () => 3, run: (n) => (n as number) + 1 },
+      ],
+      { runs: 3, release: '1.0.0', now: () => (tick += 2) },
+    );
+    expect(report.schema).toBe(1);
+    expect(report.results.map((r) => r.name)).toEqual(['noop', 'sum']);
+    expect(report.results[0]).toMatchObject({
+      runs: 3,
+      medianMs: 2,
+      opsPerSec: 500,
+    });
+    const slower = {
+      ...report,
+      results: report.results.map((r) => ({ ...r, medianMs: r.medianMs * 2 })),
+    };
+    expect(compareReports(report, slower).map((r) => r.name)).toEqual([
+      'noop',
+      'sum',
+    ]);
+    expect(compareReports(report, report)).toEqual([]);
+    const real = await runBenchmarks(undefined, { runs: 1 });
+    expect(real.results.length).toBeGreaterThanOrEqual(3);
+    expect(JSON.parse(JSON.stringify(real)).schema).toBe(1);
   });
 });

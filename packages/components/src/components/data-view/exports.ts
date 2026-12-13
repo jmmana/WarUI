@@ -505,3 +505,15 @@ export {
 export type { HydrateOptions, SsrOptions } from './coressr.js';
 export { OffMainThread } from './coreworker.js';
 export type { FilterSpec, WorkerOptions } from './coreworker.js';
+export {
+  DEFAULT_SCENARIOS,
+  checkSizeBudget,
+  compareReports,
+  runBenchmarks,
+} from './coreperf.js';
+export type {
+  BenchmarkReport,
+  BenchmarkResult,
+  BenchmarkScenario,
+  SizeBudgetManifest,
+} from './coreperf.js';
