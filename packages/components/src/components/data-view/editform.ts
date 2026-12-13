@@ -150,6 +150,14 @@ export function saveEditorForm(host: FormHost): boolean {
         oldValue: form.original[field],
         newValue: form.draft[field],
       };
+  for (const [field, change] of Object.entries(changes))
+    dataViewFeatures.trackChange?.(
+      host as never,
+      form.key,
+      field,
+      change.oldValue,
+      change.newValue,
+    );
   const changed = Object.keys(changes).length > 0;
   if (changed) void host.updateItems({ ...form.draft }, true);
   fire(host, 'edit-commit', {

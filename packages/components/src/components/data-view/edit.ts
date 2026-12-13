@@ -172,6 +172,14 @@ export function commitEdit(host: EditHost): boolean {
   const changed = !Object.is(newValue, session.original);
   if (changed)
     void host.updateItems({ ...item, [session.field]: newValue }, true);
+  if (changed)
+    dataViewFeatures.trackChange?.(
+      host as never,
+      session.key,
+      session.field,
+      session.original,
+      newValue,
+    );
   fire(host, 'edit-commit', {
     item,
     key: session.key,

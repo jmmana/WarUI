@@ -306,8 +306,10 @@ export type {
 import './edit.js';
 import './editform.js';
 import './editvalidate.js';
+import './editdirty.js';
 export type { WarDataViewEditCommit, WarDataViewEditing } from './edit.js';
 export type {
   WarDataViewFieldRules,
   WarDataViewValidationError,
 } from './editvalidate.js';
+export type { WarDataViewChange } from './editdirty.js';

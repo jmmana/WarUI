@@ -184,6 +184,13 @@ import type {
   saveEditorForm,
 } from './editform.js';
 import type { validateAll, validateValues } from './editvalidate.js';
+import type {
+  acceptChanges,
+  getChanges,
+  isDirty,
+  renderDirty,
+  trackChange,
+} from './editdirty.js';
 import type { applyTransaction } from './perfharness.js';
 import type {
   focusIndex,
@@ -341,6 +348,11 @@ export interface WarDataViewFeatureSet {
   syncCursor?: typeof syncCursor;
   applySelection?: typeof applySelection;
   syncSelection?: typeof syncSelection;
+  acceptChanges?: typeof acceptChanges;
+  getChanges?: typeof getChanges;
+  isDirty?: typeof isDirty;
+  renderDirty?: typeof renderDirty;
+  trackChange?: typeof trackChange;
   validateAll?: typeof validateAll;
   validateValues?: typeof validateValues;
   closeEditorForm?: typeof closeEditorForm;

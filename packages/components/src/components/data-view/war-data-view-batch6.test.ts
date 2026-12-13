@@ -257,4 +257,37 @@ describe('WarDataView DATA-A08 editing', () => {
     expect(await first).toBeNull();
     expect(await second).toEqual([]);
   });
+
+  it('DATA-A08-F06 tracks dirty state against the snapshot and fires only on change', async () => {
+    const element = await make({ beforeUnloadGuard: true });
+    const events: any[] = [];
+    element.addEventListener('war-dirty-change', (e) =>
+      events.push((e as CustomEvent).detail),
+    );
+    const edit = async (id: number, value: string): Promise<void> => {
+      element.beginEdit(id, 'name');
+      await element.updateComplete;
+      await type(element, value);
+      element.commitEdit();
+      await element.updateComplete;
+    };
+    await edit(1, 'Changed');
+    expect(element.isDirty(1)).toBe(true);
+    expect(events).toEqual([{ dirty: true, count: 1 }]);
+    expect(
+      element.shadowRoot!.querySelector('[part="dirty-marker"]')!.textContent,
+    ).toBe('modified');
+    await edit(1, 'Again');
+    expect(events).toHaveLength(1);
+    expect(element.getChanges()[0]!.fields.name).toEqual({
+      original: 'Item 1',
+      current: 'Again',
+    });
+    const leave = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(leave);
+    expect(leave.defaultPrevented).toBe(true);
+    await edit(1, 'Item 1');
+    expect(element.isDirty()).toBe(false);
+    expect(events.at(-1)).toEqual({ dirty: false, count: 0 });
+  });
 });

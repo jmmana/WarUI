@@ -5296,6 +5296,15 @@ export class WarDataView extends WarElement {
     const ok = F.commitEdit?.(this as never) ?? false;
     return { ok, errors: ok ? [] : (F.editErrors?.(this as never) ?? []) };
   }
+  getChanges(): {
+    key: WarDataViewKey;
+    fields: Record<string, { original: unknown; current: unknown }>;
+  }[] {
+    return F.getChanges?.(this as never) ?? [];
+  }
+  isDirty(key?: WarDataViewKey): boolean {
+    return F.isDirty?.(this as never, key) ?? false;
+  }
   validate(): Promise<{ field: string; message: string }[] | null> {
     return F.validateEdit?.(this as never) ?? Promise.resolve([]);
   }
@@ -5787,7 +5796,7 @@ export class WarDataView extends WarElement {
         }
       }}
     >
-      ${this.editing ? F.renderEditor?.(this as never, key) : nothing}${this.selectionOptions ? html`${F.renderSelectionCheckbox?.(this as never, key)}${F.renderItemLink?.(this as never, key, item)}` : nothing}${
+      ${this.editing ? html`${F.renderEditor?.(this as never, key)}${F.renderDirty?.(this as never, key)}` : nothing}${this.selectionOptions ? html`${F.renderSelectionCheckbox?.(this as never, key)}${F.renderItemLink?.(this as never, key, item)}` : nothing}${
         this.layout === 'table' && this.rowColumns.length && !this.isStacked()
           ? this.rowContent(key, item, index)
           : html`<div
