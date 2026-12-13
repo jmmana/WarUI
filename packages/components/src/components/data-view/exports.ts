@@ -191,3 +191,9 @@ export type {
   WarDataViewTreeData,
   WarDataViewTreeError,
 } from './grouptree.js';
+import './grouplazy.js';
+export type {
+  WarDataViewChildrenLoad,
+  WarDataViewChildrenLoadError,
+  WarDataViewChildrenState,
+} from './grouplazy.js';

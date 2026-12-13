@@ -5088,6 +5088,9 @@ export class WarDataView extends WarElement {
   collapseItem(key: WarDataViewKey): void {
     F.setItemExpanded?.(this as never, [key], false, 'api');
   }
+  reloadChildren(key: WarDataViewKey): void {
+    F.reloadChildren?.(this as never, key);
+  }
   expandToItem(key: WarDataViewKey): void {
     F.expandToItem?.(this as never, key);
   }

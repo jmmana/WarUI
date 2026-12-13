@@ -41,6 +41,11 @@ import type {
   treeRowAttributes,
   treeVisible,
 } from './grouptree.js';
+import type {
+  cancelChildren,
+  loadChildren,
+  reloadChildren,
+} from './grouplazy.js';
 import type { sanitizeDataViewHtml } from './sanitize.js';
 
 /**
@@ -86,6 +91,9 @@ export interface WarDataViewFeatureSet {
   expandToItem?: typeof expandToItem;
   treeRowAttributes?: typeof treeRowAttributes;
   renderTreeToggle?: typeof renderTreeToggle;
+  loadChildren?: typeof loadChildren;
+  cancelChildren?: typeof cancelChildren;
+  reloadChildren?: typeof reloadChildren;
   groupsSignature?: typeof groupsSignature;
 }
 

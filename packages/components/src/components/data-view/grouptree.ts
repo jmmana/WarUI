@@ -1,5 +1,6 @@
 import { html, nothing, type TemplateResult } from 'lit';
-import { registerDataViewFeatures } from './features.js';
+import { dataViewFeatures, registerDataViewFeatures } from './features.js';
+import { childrenStateOf } from './grouplazy.js';
 import type { WarDataViewItem } from './types.js';
 
 type Key = string | number;
@@ -14,6 +15,13 @@ export interface WarDataViewTreeData {
   parentIdField?: string;
   /** Marks lazy nodes that have children not loaded yet. */
   hasChildrenField?: string;
+  /** Loads a lazy node's children on first expand. */
+  loadChildren?: (
+    item: WarDataViewItem,
+    context: { signal: AbortSignal },
+  ) => Promise<WarDataViewItem[]>;
+  /** Cache lifetime of loaded children. Default 'session'. */
+  childrenCache?: 'session' | 'none' | { ttl: number };
   /** Draws guide lines for each depth. */
   lines?: boolean;
   /** Pixels of indentation per level. Default 20. */
@@ -160,7 +168,9 @@ export function treeVisible(host: TreeHost, entries: Entry[]): Entry[] {
       const expanded = open.has(key);
       info.set(key, {
         depth,
-        hasChildren: children.length > 0 || lazy,
+        hasChildren:
+          children.length > 0 ||
+          (lazy && childrenStateOf(host, key) !== 'empty'),
         expanded,
         size: list.length,
         position: at + 1,
@@ -186,8 +196,14 @@ export function setItemExpanded(
   const changed = keys.filter((key) => open.has(key) !== expanded);
   if (!changed.length) return;
   for (const key of changed) {
-    if (expanded) open.add(key);
-    else open.delete(key);
+    if (expanded) {
+      open.add(key);
+      if (host.treeData?.loadChildren)
+        dataViewFeatures.loadChildren?.(host as never, key);
+    } else {
+      open.delete(key);
+      dataViewFeatures.cancelChildren?.(host, key);
+    }
     host.emit('item-toggle', { key, expanded, source });
   }
   if (!host.expandedItems) internal.set(host, open);
@@ -240,6 +256,24 @@ export function renderTreeToggle(
 ): TemplateResult | typeof nothing {
   const d = decor.get(host)?.get(key);
   if (!d || !host.treeData) return nothing;
+  const state = childrenStateOf(host, key);
+  if (state === 'loading' || state === 'error')
+    return html`<span part="tree-indent"
+      >${
+        state === 'loading'
+          ? html`<span part="tree-loading" role="status">Loading</span>`
+          : html`<button
+              type="button"
+              part="tree-retry"
+              @click=${(event: Event) => {
+                event.stopPropagation();
+                dataViewFeatures.reloadChildren?.(host as never, key);
+              }}
+            >
+              Retry
+            </button>`
+      }</span
+    >`;
   return html`<span
     part="tree-indent"
     data-lines=${String(!!host.treeData.lines)}

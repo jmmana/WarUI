@@ -970,3 +970,102 @@ describe('WarDataView DATA-A05-F15 tree expansion', () => {
     expect(element.expandedItems).toEqual([]);
   });
 });
+
+describe('WarDataView DATA-A05-F16 lazy tree children', () => {
+  const root = () => [{ id: 1, parent: null, lazy: true }];
+  const base = {
+    idField: 'id',
+    parentIdField: 'parent',
+    hasChildrenField: 'lazy',
+  };
+  const flush = async (element: WarDataView): Promise<void> => {
+    await new Promise((r) => setTimeout(r, 0));
+    await element.updateComplete;
+  };
+  it('DATA-A05-F16 loads once per cache lifetime and survives rapid toggling', async () => {
+    const element = view();
+    const loader = vi.fn(() => Promise.resolve([{ id: 2 }, { id: 3 }]));
+    const loaded = vi.fn();
+    element.addEventListener('war-children-load', (e) =>
+      loaded((e as CustomEvent).detail),
+    );
+    element.data = root();
+    element.treeData = { ...base, loadChildren: loader };
+    await mount(element);
+    element.expandItem(1);
+    element.collapseItem(1);
+    element.expandItem(1);
+    await flush(element);
+    element.collapseItem(1);
+    element.expandItem(1);
+    await flush(element);
+    expect(loader).toHaveBeenCalledTimes(2);
+    expect(loaded).toHaveBeenCalledWith({ key: 1, count: 2, cached: false });
+    const rows = [
+      ...element.shadowRoot!.querySelectorAll('[role="row"][data-key]'),
+    ];
+    expect(rows).toHaveLength(3);
+  });
+  it('DATA-A05-F16 aborts on collapse, drops late results and hides empty nodes', async () => {
+    const element = view();
+    let signal!: AbortSignal;
+    let resolve!: (items: Record<string, unknown>[]) => void;
+    element.data = root();
+    element.treeData = {
+      ...base,
+      loadChildren: (_item, ctx) => {
+        signal = ctx.signal;
+        return new Promise((r) => (resolve = r));
+      },
+    };
+    await mount(element);
+    element.expandItem(1);
+    element.collapseItem(1);
+    expect(signal.aborted).toBe(true);
+    resolve([{ id: 9 }]);
+    await flush(element);
+    expect(
+      element.shadowRoot!.querySelectorAll('[role="row"][data-key]'),
+    ).toHaveLength(1);
+    element.treeData = { ...base, loadChildren: () => Promise.resolve([]) };
+    await element.updateComplete;
+    element.expandItem(1);
+    await flush(element);
+    expect(
+      element
+        .shadowRoot!.querySelector('[data-key="1"]')!
+        .hasAttribute('aria-expanded'),
+    ).toBe(false);
+  });
+  it('DATA-A05-F16 reports errors, offers retry and reloads on demand', async () => {
+    const element = view();
+    const failed = vi.fn();
+    let fail = true;
+    const loader = vi.fn(() =>
+      fail ? Promise.reject(new Error('down')) : Promise.resolve([{ id: 2 }]),
+    );
+    element.addEventListener('war-children-load-error', (e) =>
+      failed((e as CustomEvent).detail),
+    );
+    element.data = root();
+    element.treeData = { ...base, loadChildren: loader };
+    await mount(element);
+    element.expandItem(1);
+    await flush(element);
+    expect(failed).toHaveBeenCalledWith(expect.objectContaining({ key: 1 }));
+    fail = false;
+    element
+      .shadowRoot!.querySelector<HTMLButtonElement>('[part="tree-retry"]')!
+      .click();
+    await flush(element);
+    expect(
+      element.shadowRoot!.querySelectorAll('[role="row"][data-key]'),
+    ).toHaveLength(2);
+    element.reloadChildren(1);
+    await flush(element);
+    expect(loader).toHaveBeenCalledTimes(3);
+    expect(
+      element.shadowRoot!.querySelectorAll('[role="row"][data-key]'),
+    ).toHaveLength(2);
+  });
+});
