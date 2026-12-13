@@ -443,3 +443,41 @@ describe('WarDataView DATA-A10 search folding', () => {
     ).toEqual(['é']);
   });
 });
+
+describe('WarDataView DATA-A10 index bar', () => {
+  const names = ['Anna', 'Åke', 'Örjan', 'Zoe', 'Ärlan', 'Bo', '42 Club'];
+  const bar = async (locale: string, indexBar: object = {}) => {
+    const el = await make({ layout: 'list', locale, indexBar });
+    el.data = names.map((name, id) => ({ id, name }));
+    await el.updateComplete;
+    return el;
+  };
+  it('DATA-A10-F11 places every item in exactly one bucket using the locale alphabet', async () => {
+    const { bucketItems } = await import('./i18nindex.js');
+    const sv = await bar('sv');
+    const { buckets, letters } = bucketItems(sv as any);
+    expect(letters.slice(-3)).toEqual(['Å', 'Ä', 'Ö']);
+    expect(buckets.get('Å')).toEqual([1]);
+    expect(buckets.get('Ä')).toEqual([4]);
+    expect(buckets.get('#')).toEqual([6]);
+    expect([...buckets.values()].flat().sort()).toEqual([0, 1, 2, 3, 4, 5, 6]);
+    const en = bucketItems((await bar('en')) as any);
+    expect(en.buckets.get('A')).toEqual([0, 1, 4]);
+  });
+  it('DATA-A10-F11 renders disabled empty letters and fires index jumps', async () => {
+    const el = await bar('sv');
+    const nav = el.shadowRoot!.querySelector('[data-war-index]')!;
+    const buttons = [...nav.querySelectorAll('button')];
+    expect(buttons.find((b) => b.textContent === 'C')!.disabled).toBe(true);
+    const jumps: any[] = [];
+    el.addEventListener('war-index-jump', (e) =>
+      jumps.push((e as CustomEvent).detail),
+    );
+    buttons.find((b) => b.textContent === 'Z')!.click();
+    expect(jumps[0]).toEqual({ letter: 'Z', key: 3, count: 1 });
+    const ja = await bar('ja', { source: 'custom', alphabet: ['あ', 'か'] });
+    expect(
+      ja.shadowRoot!.querySelectorAll('[data-war-index] button'),
+    ).toHaveLength(3);
+  });
+});

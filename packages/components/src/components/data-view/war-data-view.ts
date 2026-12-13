@@ -62,6 +62,7 @@ import type { WarDataViewGroupSelection } from './groupselect.js';
 import type { WarDataViewEditing } from './edit.js';
 import type { WarDataViewReorderOptions } from './reorder.js';
 import type { WarDataViewA11y } from './a11ynames.js';
+import type { WarDataViewIndexBar } from './i18nindex.js';
 import type { WarDataViewDetailOptions } from './groupdetail.js';
 import type { WarDataViewTreeData } from './grouptree.js';
 import type { WarDataViewGroupToggleDetail } from './groupexpand.js';
@@ -268,6 +269,7 @@ export class WarDataView extends WarElement {
     a11yRole: { attribute: 'a11y-role' },
     messages: { attribute: false },
     formatting: { attribute: false },
+    indexBar: { attribute: false },
     a11y: { attribute: false },
     itemInteractive: { type: Boolean, attribute: 'item-interactive' },
     reorderOptions: { attribute: false },
@@ -532,6 +534,7 @@ export class WarDataView extends WarElement {
   declare a11yRole?: 'auto' | 'list' | 'listbox' | 'grid';
   declare messages?: Record<string, string>;
   declare formatting?: WarDataViewFormatting;
+  declare indexBar?: WarDataViewIndexBar;
   declare itemInteractive?: boolean;
   declare reorderOptions?: WarDataViewReorderOptions;
   declare onSelectionChange?: (change: WarDataViewSelectionChange) => void;
@@ -5033,6 +5036,7 @@ export class WarDataView extends WarElement {
       F.syncTarget?.(this);
       F.syncHelp?.(this);
     }
+    if (this.indexBar) F.syncIndex?.(this as never);
     if (this.formatting?.relativeRefreshInterval !== undefined)
       F.syncRelative?.(this as never);
     if (this.selectionOptions) F.syncSelection?.(this as never);
