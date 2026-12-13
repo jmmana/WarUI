@@ -1,4 +1,4 @@
-export interface GridAggregator<S = unknown> {
+export interface GridCustomAggregator<S = unknown> {
   init: () => S;
   add: (state: S, value: number) => S;
   remove?: (state: S, value: number) => S;
@@ -6,16 +6,19 @@ export interface GridAggregator<S = unknown> {
   result: (state: S) => number;
 }
 
-const gridAggregators = new Map<string, GridAggregator<never>>();
+const gridAggregators = new Map<string, GridCustomAggregator<never>>();
 
 export function gridRegisterAggregator<S>(
   name: string,
-  agg: GridAggregator<S>,
+  agg: GridCustomAggregator<S>,
 ): void {
-  gridAggregators.set(name, agg as unknown as GridAggregator<never>);
+  gridAggregators.set(name, agg as unknown as GridCustomAggregator<never>);
 }
 
-function gridScan<S>(agg: GridAggregator<S>, values: readonly number[]): S {
+function gridScan<S>(
+  agg: GridCustomAggregator<S>,
+  values: readonly number[],
+): S {
   return values.reduce((s, v) => agg.add(s, v), agg.init());
 }
 
@@ -25,7 +28,7 @@ export function gridAggregateTree(
   children: readonly (readonly number[])[],
 ): { value: number; usedMerge: boolean } {
   const agg = gridAggregators.get(name) as unknown as
-    GridAggregator<unknown> | undefined;
+    GridCustomAggregator<unknown> | undefined;
   if (!agg) throw new Error(`Unknown aggregator ${name}`);
   if (agg.merge) {
     const merge = agg.merge;

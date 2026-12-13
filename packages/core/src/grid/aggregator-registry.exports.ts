@@ -1,5 +1,5 @@
 export {
   gridRegisterAggregator,
   gridAggregateTree,
-  type GridAggregator,
+  type GridCustomAggregator,
 } from './aggregator-registry.js';

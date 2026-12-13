@@ -1,5 +1,4 @@
-export type GridColumnType =
-  'number' | 'currency' | 'percent' | 'date' | 'boolean' | 'string' | string;
+export type GridColumnType = string;
 
 export const gridAutoAggregationMap: Readonly<Record<string, string>> = {
   number: 'sum',
