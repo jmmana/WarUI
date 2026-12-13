@@ -208,6 +208,20 @@ export class WarAccordion extends WarElement {
     sectionHeadingLevel: { type: Number, attribute: 'section-heading-level' },
     otherSectionLabel: { type: String, attribute: 'other-section-label' },
     showSectionCounts: { type: Boolean, attribute: 'show-section-counts' },
+    hideEmptySections: {
+      converter: (v: string | null) => v !== 'false',
+      attribute: 'hide-empty-sections',
+    },
+    autoExpandSections: {
+      converter: (v: string | null) => v !== 'false',
+      attribute: 'auto-expand-sections',
+    },
+    sectionMatchCount: { type: Boolean, attribute: 'section-match-count' },
+    restoreSectionsOnClear: {
+      converter: (v: string | null) => v !== 'false',
+      attribute: 'restore-sections-on-clear',
+    },
+    sectionCounts: { state: true },
     hiddenUntilFound: { type: Boolean, attribute: 'hidden-until-found' },
     keepMounted: {
       converter: (v: string | null) => v !== 'false',
@@ -459,8 +473,14 @@ export class WarAccordion extends WarElement {
       otherLabel: this.otherSectionLabel,
       locale: this.locale,
     }).flatMap((section) => {
+      const found = this.sectionCounts?.[section.id];
+      const searching = this.#searching() && found !== undefined;
       const collapsed =
-        this.sectionCollapsible && this.collapsedSections.includes(section.id);
+        this.sectionCollapsible &&
+        this.collapsedSections.includes(section.id) &&
+        !(searching && this.autoExpandSections && found > 0);
+      for (const unit of section.items)
+        this.#sectionOf.set(this.#key(unit.entry, unit.index), section.id);
       return [
         { kind: 'section' as const, section, collapsed },
         ...section.items.map((unit) => ({
@@ -481,9 +501,16 @@ export class WarAccordion extends WarElement {
   }
   #sectionHeading(section: WarAccordionSection, collapsed: boolean) {
     const level = Math.min(6, Math.max(2, this.sectionHeadingLevel));
-    const label = this.showSectionCounts
-      ? `${section.label} (${section.items.length})`
-      : section.label;
+    const found = this.#searching()
+      ? this.sectionCounts?.[section.id]
+      : undefined;
+    const filtered = found !== undefined && this.sectionMatchCount;
+    const label =
+      this.showSectionCounts || filtered
+        ? `${section.label} (${filtered ? found : section.items.length})`
+        : section.label;
+    const empty = found === 0;
+    if (empty && this.hideEmptySections) return nothing;
     return html`<div
       class="section"
       part="section"
@@ -502,6 +529,7 @@ export class WarAccordion extends WarElement {
             </button>`
           : label
       }
+      ${empty ? html`<span class="section-empty" role="note">${this.localizedMessages.empty}</span>` : nothing}
     </div>`;
   }
   #metadata(entry: WarAccordionData, index: number) {
@@ -690,6 +718,12 @@ export class WarAccordion extends WarElement {
   declare sectionHeadingLevel: number;
   declare otherSectionLabel: string;
   declare showSectionCounts: boolean;
+  declare hideEmptySections: boolean;
+  declare autoExpandSections: boolean;
+  declare sectionMatchCount: boolean;
+  declare restoreSectionsOnClear: boolean;
+  declare protected sectionCounts?: Record<string, number>;
+  #sectionOf = new Map<string, string>();
   declare keepMounted: boolean;
   declare protected stateAnnouncement: string;
   #announceTimer?: ReturnType<typeof setTimeout>;
@@ -1118,6 +1152,10 @@ export class WarAccordion extends WarElement {
     this.sectionHeadingLevel = 3;
     this.otherSectionLabel = 'Other';
     this.showSectionCounts = false;
+    this.hideEmptySections = true;
+    this.autoExpandSections = true;
+    this.sectionMatchCount = false;
+    this.restoreSectionsOnClear = true;
     this.itemHeight = 40;
     this.estimatedItemHeight = 0;
     this.overscan = 5;
@@ -2299,6 +2337,24 @@ export class WarAccordion extends WarElement {
     }
     this.visibleCount = visible.length;
     this.matchCount = matches;
+    if (this.#grouped()) {
+      const counts: Record<string, number> = {};
+      for (const id of new Set(this.#sectionOf.values())) counts[id] = 0;
+      for (const item of visible) {
+        const id = this.#sectionOf.get(item.value);
+        if (id !== undefined) counts[id] = (counts[id] ?? 0) + 1;
+      }
+      this.sectionCounts = counts;
+      if (
+        active &&
+        this.autoExpandSections &&
+        !this.restoreSectionsOnClear &&
+        this.sectionCollapsible
+      )
+        this.collapsedSections = this.collapsedSections.filter(
+          (id) => !(counts[id]! > 0),
+        );
+    }
 
     if (active && this.autoExpandMatches !== 'none') {
       const limit = this.maxAutoExpanded > 0 ? this.maxAutoExpanded : Infinity;

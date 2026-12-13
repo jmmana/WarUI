@@ -89,3 +89,26 @@ it('ACCO-A09-F09 groups items into sections with Other, collapse and event', asy
   await settle(el);
   expect(sectionOf(el)).toEqual([]);
 });
+
+it('ACCO-A09-F10 hides empty sections, opens matching collapsed ones and counts', async () => {
+  const el = await mountGrouped({
+    groups: [{ id: 'account' }, { id: 'notifications' }],
+    sectionCollapsible: true,
+    collapsedSections: ['notifications'],
+    sectionMatchCount: true,
+  });
+  el.searchQuery = 'email';
+  await settle(el);
+  await settle(el);
+  expect(sectionOf(el)).toEqual(['notifications (1)']);
+  const email = el.getItems().find((i) => i.value === 'b')!;
+  expect(email.hasAttribute('data-section-collapsed')).toBe(false);
+  el.hideEmptySections = false;
+  await settle(el);
+  expect(sectionOf(el)[0]).toContain('account (0)');
+  expect(el.shadowRoot!.querySelector('.section-empty')).not.toBeNull();
+  el.searchQuery = '';
+  await settle(el);
+  await settle(el);
+  expect(email.hasAttribute('data-section-collapsed')).toBe(true);
+});
