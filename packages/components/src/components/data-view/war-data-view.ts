@@ -32,6 +32,10 @@ import type {
   WarDataViewCacheHitHandler,
   WarDataViewCacheOptions,
   WarDataViewFilterExpression,
+  WarDataViewGroup,
+  WarDataViewGroupDescriptor,
+  WarDataViewGroupExpandHandler,
+  WarDataViewGroupState,
   WarDataViewObserver,
   WarDataViewSortDescriptor,
   WarDataViewPageChangeHandler,
@@ -143,6 +147,8 @@ export class WarDataView extends WarElement {
     filterExpression: { attribute: false },
     serializeFilter: { attribute: false },
     filterDebounce: { type: Number, attribute: 'filter-debounce' },
+    groupDescriptors: { attribute: false },
+    expandedGroupKeys: { attribute: false },
   };
 
   declare keyField: string;
@@ -180,6 +186,8 @@ export class WarDataView extends WarElement {
     expression: WarDataViewFilterExpression,
   ) => unknown;
   declare filterDebounce: number;
+  declare groupDescriptors: WarDataViewGroupDescriptor[];
+  declare expandedGroupKeys: string[];
   onDataChange?: WarDataViewDataChangeHandler;
   onLoadStateChange?: WarDataViewStateChangeHandler;
   onDuplicateKey?: WarDataViewKeyHandler;
@@ -192,6 +200,7 @@ export class WarDataView extends WarElement {
   onRetry?: WarDataViewRetryHandler;
   onPoll?: WarDataViewPollHandler;
   onCacheHit?: WarDataViewCacheHitHandler;
+  onGroupExpand?: WarDataViewGroupExpandHandler;
   onPageChange?: WarDataViewPageChangeHandler;
   onQueryChange?: WarDataViewQueryChangeHandler;
   readonly rowRenderCount = new Map<WarDataViewKey, number>();
@@ -223,6 +232,7 @@ export class WarDataView extends WarElement {
   private pollCount = 0;
   private reason: WarDataViewLoadReason = 'initial';
   private requeryQueued = false;
+  readonly groupStates = new Map<string, WarDataViewGroupState>();
   private requeryTimer?: ReturnType<typeof setTimeout>;
   private localCache = new Map<string, WarDataViewCacheEntry>();
   readonly cacheKeys: string[] = [];
@@ -252,6 +262,8 @@ export class WarDataView extends WarElement {
     this.pageIndex = 0;
     this.sortDescriptors = [];
     this.filterDebounce = 0;
+    this.groupDescriptors = [];
+    this.expandedGroupKeys = [];
     this.pauseWhenHidden = true;
     this.onVisibility = () => {
       if (!document.hidden) this.schedulePoll();
@@ -384,6 +396,11 @@ export class WarDataView extends WarElement {
         this.data = (request) => this.callProvider(provider, request);
       }
     } else if (changes.has('query') && this.dataProvider) this.requery('query');
+    if (changes.has('groupDescriptors') && this.remoteOperations.grouping) {
+      this.groupStates.clear();
+      this.expandedGroupKeys = [];
+      this.requery('group');
+    }
     if (changes.has('sortDescriptors') && this.remoteOperations.sort)
       this.requery('sort');
     if (changes.has('filterExpression') && this.remoteOperations.filter) {
@@ -438,6 +455,8 @@ export class WarDataView extends WarElement {
       query.pageIndex = this.pageIndex;
       query.pageSize = this.pageSize;
     }
+    if (this.remoteOperations.grouping && this.groupDescriptors.length)
+      query.group = this.groupDescriptors.map(({ field }) => ({ field }));
     if (this.remoteOperations.sort)
       query.sort = this.sortDescriptors.map(({ field, direction }) => ({
         field,
@@ -493,6 +512,104 @@ export class WarDataView extends WarElement {
       this.state === 'loaded' || this.state === 'empty',
       this.query,
     );
+  }
+  get grouped(): boolean {
+    return Boolean(
+      this.remoteOperations.grouping && this.groupDescriptors.length,
+    );
+  }
+  /** Loads the contents of one remote group; other groups stay interactive. */
+  async loadGroup(key: string): Promise<void> {
+    const provider = this.dataProvider;
+    const existing = this.groupStates.get(key);
+    if (
+      !provider ||
+      existing?.state === 'loading' ||
+      existing?.state === 'loaded'
+    )
+      return;
+    const entry: WarDataViewGroupState = { state: 'loading', items: [] };
+    this.groupStates.set(key, entry);
+    this.requestUpdate();
+    try {
+      const response = await provider.load(
+        {
+          signal: new AbortController().signal,
+          query: {
+            version: 1,
+            ...this.query,
+            ...this.remoteQuery(),
+            groupKey: key,
+          },
+        },
+        { reason: 'group' },
+      );
+      entry.items = Array.isArray(response) ? response : response.items;
+      entry.state = 'loaded';
+    } catch (cause) {
+      entry.state = 'error';
+      entry.error = normalize(cause);
+    }
+    this.requestUpdate();
+  }
+  toggleGroup(key: string): void {
+    const open = this.expandedGroupKeys.includes(key);
+    this.expandedGroupKeys = open
+      ? this.expandedGroupKeys.filter((entry) => entry !== key)
+      : [...this.expandedGroupKeys, key];
+    if (!open) {
+      this.onGroupExpand?.(key);
+      this.emit('group-expand', { key });
+      void this.loadGroup(key);
+    }
+  }
+  private groupRows(): WarDataViewTemplateResult {
+    return html`${this.rows.map((item) => {
+      const group = item as unknown as WarDataViewGroup;
+      const key = String(group.groupKey);
+      const open = this.expandedGroupKeys.includes(key);
+      const entry = this.groupStates.get(key);
+      return html`<div role="row" aria-expanded=${String(open)}>
+          <div role="gridcell">
+            <button type="button" @click=${() => this.toggleGroup(key)}>
+              ${key} (${group.count ?? 0})
+            </button>
+            ${
+              group.aggregates
+                ? html`<span data-part="aggregates"
+                    >${Object.entries(group.aggregates)
+                      .map(([name, value]) => `${name}: ${value}`)
+                      .join(', ')}</span
+                  >`
+                : nothing
+            }
+          </div>
+        </div>
+        ${
+          open && entry?.state === 'loading'
+            ? html`<div role="status">
+                ${this.safeTemplate(this.loadingTemplate)}
+              </div>`
+            : nothing
+        }
+        ${
+          open && entry?.state === 'error'
+            ? html`<div role="alert">${entry.error?.message}</div>`
+            : nothing
+        }
+        ${
+          open && entry?.state === 'loaded'
+            ? entry.items.map(
+                (child, index) =>
+                  html`<div role="row">
+                    <div role="gridcell">
+                      ${this.itemTemplate(child, index)}
+                    </div>
+                  </div>`,
+              )
+            : nothing
+        }`;
+    })}`;
   }
   get pageCount(): number | null {
     return this.total === null
@@ -1109,58 +1226,60 @@ export class WarDataView extends WarElement {
             : nothing
         }
         ${
-          showRows
-            ? repeat(
-                this.visible(),
-                ([key]) => key,
-                ([key, item], index) => html`
-                  <div
-                    role="row"
-                    tabindex="0"
-                    aria-selected=${String(this.selectedKeys.includes(key))}
-                    @focusin=${() => {
-                      this.focusedKey = key;
-                    }}
-                    @keydown=${(event: KeyboardEvent) => {
-                      if (
-                        event.key === 'ArrowDown' ||
-                        event.key === 'ArrowUp' ||
-                        event.key === 'Home' ||
-                        event.key === 'End'
-                      ) {
-                        event.preventDefault();
-                        const rows =
-                          this.renderRoot.querySelectorAll<HTMLElement>(
-                            '[role="row"][tabindex]',
-                          );
-                        const target =
-                          event.key === 'Home'
-                            ? 0
-                            : event.key === 'End'
-                              ? rows.length - 1
-                              : index + (event.key === 'ArrowDown' ? 1 : -1);
-                        rows[
-                          Math.max(0, Math.min(rows.length - 1, target))
-                        ]?.focus();
-                      }
-                      if (event.key === ' ' || event.key === 'Enter') {
-                        event.preventDefault();
-                        this.selectedKeys = this.selectedKeys.includes(key)
-                          ? this.selectedKeys.filter((entry) => entry !== key)
-                          : [...this.selectedKeys, key];
-                      }
-                    }}
-                  >
+          showRows && this.grouped
+            ? this.groupRows()
+            : showRows
+              ? repeat(
+                  this.visible(),
+                  ([key]) => key,
+                  ([key, item], index) => html`
                     <div
-                      role="gridcell"
-                      aria-colspan=${this.columns.length || 1}
+                      role="row"
+                      tabindex="0"
+                      aria-selected=${String(this.selectedKeys.includes(key))}
+                      @focusin=${() => {
+                        this.focusedKey = key;
+                      }}
+                      @keydown=${(event: KeyboardEvent) => {
+                        if (
+                          event.key === 'ArrowDown' ||
+                          event.key === 'ArrowUp' ||
+                          event.key === 'Home' ||
+                          event.key === 'End'
+                        ) {
+                          event.preventDefault();
+                          const rows =
+                            this.renderRoot.querySelectorAll<HTMLElement>(
+                              '[role="row"][tabindex]',
+                            );
+                          const target =
+                            event.key === 'Home'
+                              ? 0
+                              : event.key === 'End'
+                                ? rows.length - 1
+                                : index + (event.key === 'ArrowDown' ? 1 : -1);
+                          rows[
+                            Math.max(0, Math.min(rows.length - 1, target))
+                          ]?.focus();
+                        }
+                        if (event.key === ' ' || event.key === 'Enter') {
+                          event.preventDefault();
+                          this.selectedKeys = this.selectedKeys.includes(key)
+                            ? this.selectedKeys.filter((entry) => entry !== key)
+                            : [...this.selectedKeys, key];
+                        }
+                      }}
                     >
-                      ${this.rowContent(key, item, index)}
+                      <div
+                        role="gridcell"
+                        aria-colspan=${this.columns.length || 1}
+                      >
+                        ${this.rowContent(key, item, index)}
+                      </div>
                     </div>
-                  </div>
-                `,
-              )
-            : nothing
+                  `,
+                )
+              : nothing
         }
       </div>
       <div role="status" aria-live="polite">${this.announcement}</div>`;

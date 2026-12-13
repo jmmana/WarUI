@@ -277,3 +277,46 @@ describe('WarDataView DATA-A01-F19 server-side sort and filter', () => {
     expect(first.query).not.toHaveProperty('sort');
   });
 });
+
+describe('WarDataView DATA-A01-F20 server-side grouping', () => {
+  it('DATA-A01-F20 loads headers first, then each group on demand with caching', async () => {
+    const element = view();
+    const queries: Record<string, unknown>[] = [];
+    const expanded = vi.fn();
+    element.remoteOperations = { grouping: true };
+    element.groupDescriptors = [{ field: 'severity' }];
+    element.onGroupExpand = expanded;
+    element.dataProvider = {
+      load: ({ query }) => {
+        queries.push({ ...query });
+        return Promise.resolve(
+          query.groupKey
+            ? [{ id: 1, title: 'row in group' }]
+            : [
+                { groupKey: 'high', count: 2, aggregates: { sum: 10 } },
+                { groupKey: 'low', count: 1 },
+              ],
+        );
+      },
+    };
+    await mount(element);
+    await vi.waitFor(() => expect(element.loadState).toBe('loaded'));
+    expect(queries[0]).toMatchObject({ group: [{ field: 'severity' }] });
+    const root = element.shadowRoot!;
+    expect(root.querySelectorAll('button')).toHaveLength(2);
+    expect(root.textContent).toContain('sum: 10');
+    element.toggleGroup('high');
+    expect(element.groupStates.get('high')?.state).toBe('loading');
+    expect(element.groupStates.get('low')).toBeUndefined();
+    await vi.waitFor(() =>
+      expect(element.groupStates.get('high')?.state).toBe('loaded'),
+    );
+    await element.updateComplete;
+    expect(root.textContent).toContain('row in group');
+    expect(expanded).toHaveBeenCalledWith('high');
+    element.toggleGroup('high');
+    element.toggleGroup('high');
+    await element.updateComplete;
+    expect(queries.filter((query) => query.groupKey)).toHaveLength(1);
+  });
+});

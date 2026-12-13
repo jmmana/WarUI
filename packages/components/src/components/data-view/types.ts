@@ -240,3 +240,17 @@ export interface WarDataViewFilterGroup {
 }
 export type WarDataViewFilterExpression =
   WarDataViewFilterCondition | WarDataViewFilterGroup;
+export interface WarDataViewGroupDescriptor {
+  field: string;
+}
+export interface WarDataViewGroup {
+  groupKey: string | number;
+  count?: number;
+  aggregates?: Record<string, number | string>;
+}
+export interface WarDataViewGroupState {
+  state: 'loading' | 'loaded' | 'error';
+  items: WarDataViewItem[];
+  error?: WarDataViewError;
+}
+export type WarDataViewGroupExpandHandler = (key: string) => void;
