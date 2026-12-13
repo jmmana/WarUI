@@ -2,6 +2,7 @@
  * Import into war-tree-grid (A10): JSON and CSV sources, hierarchy
  * reconstruction, merge modes, type coercion and an error report.
  */
+import { IMPORT_ALIASES, treeAliasPick } from './tree-aliases.js';
 import type { PropertyDeclarations } from 'lit';
 import type { WarTreeGrid } from './war-tree-grid.js';
 import { treeRead } from './tree-model.js';
@@ -119,10 +120,11 @@ export class TreeImport {
 
   constructor(private readonly grid: WarTreeGrid) {}
   private get opt(): TreeImportOptions {
-    return (
-      (this.grid as unknown as { importOptions?: TreeImportOptions })
-        .importOptions ?? {}
-    );
+    return {
+      ...(this.grid as unknown as { importOptions?: TreeImportOptions })
+        .importOptions,
+      ...(treeAliasPick(this.grid, IMPORT_ALIASES) as TreeImportOptions),
+    };
   }
   private fire(name: string, detail: unknown, cancelable = false): boolean {
     return (

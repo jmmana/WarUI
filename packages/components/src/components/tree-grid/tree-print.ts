@@ -3,6 +3,7 @@
  * (not from the virtualized DOM), so every row of the scope is present, and it
  * is printed from a hidden frame; the grid itself is never touched.
  */
+import { PRINT_ALIASES, treeAliasPick } from './tree-aliases.js';
 import type { PropertyDeclarations } from 'lit';
 import type { WarTreeGrid } from './war-tree-grid.js';
 import { treeRead } from './tree-model.js';
@@ -106,6 +107,7 @@ export class TreePrint {
     return {
       ...(this.grid as unknown as { printOptions?: TreePrintOptions })
         .printOptions,
+      ...(treeAliasPick(this.grid, PRINT_ALIASES) as TreePrintOptions),
       ...o,
     };
   }

@@ -190,7 +190,11 @@ export class TreeState {
         restoreBeforeRender: n.restoreBeforeRender,
         syncTabs: n.syncTabs,
       };
-    return this.g.persistState;
+    const own = this.g.persistState;
+    const parts = (
+      this.grid as unknown as { stateParts?: TreePersistState['parts'] }
+    ).stateParts;
+    return own && parts ? { ...own, parts } : own;
   }
   private get g(): WarTreeGrid & TreeStateProps {
     return this.grid;

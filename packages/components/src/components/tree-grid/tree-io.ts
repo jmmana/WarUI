@@ -3,6 +3,7 @@
  * scopes, hierarchy columns, formula protection, lifecycle hooks, progress
  * and cancellation.
  */
+import { EXPORT_ALIASES, treeAliasPick } from './tree-aliases.js';
 import { html, type PropertyDeclarations, type TemplateResult } from 'lit';
 import { devWarn } from '../../base/dev-warn.js';
 import type { WarTreeGrid } from './war-tree-grid.js';
@@ -252,7 +253,11 @@ export class TreeIo {
   // ------------------------------------------------------------- rows/columns
 
   private opts(o?: TreeExportOptions): TreeExportOptions {
-    return { ...this.g.exportOptions, ...o };
+    return {
+      ...this.g.exportOptions,
+      ...(treeAliasPick(this.grid, EXPORT_ALIASES) as TreeExportOptions),
+      ...o,
+    };
   }
 
   private columns(o: TreeExportOptions, warn: (m: string) => void): Col[] {

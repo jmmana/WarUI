@@ -36,6 +36,7 @@ import { TreeToolbar, type TreeToolbarProps } from './tree-toolbar.js';
 import { TreeStatus, type TreeStatusProps } from './tree-status.js';
 import { TreePlugins, type TreePluginProps } from './tree-plugins.js';
 import { TreePlatform, type TreePlatformProps } from './tree-platform.js';
+import { TreeAliases, type TreeAliasProps } from './tree-aliases.js';
 import { TreeRenderers, type TreeRendererProps } from './tree-renderers.js';
 import { TreeMiddleware } from './tree-middleware.js';
 import { TREE_PARTS, TreeIntl, type TreeIntlProps } from './tree-intl.js';
@@ -267,6 +268,7 @@ export class WarTreeGrid extends WarElement {
     ...TreeStatus.properties,
     ...TreePlugins.properties,
     ...TreePlatform.properties,
+    ...TreeAliases.properties,
     ...TreeRenderers.properties,
     ...TreeIo.properties,
     ...TreeImport.properties,
@@ -311,6 +313,7 @@ export class WarTreeGrid extends WarElement {
   readonly statusUi: TreeStatus;
   readonly pluginHost: TreePlugins;
   readonly platform: TreePlatform;
+  readonly aliases: TreeAliases;
   readonly renderers: TreeRenderers;
   readonly middlewareHost: TreeMiddleware;
   readonly io: TreeIo;
@@ -374,6 +377,7 @@ export class WarTreeGrid extends WarElement {
     this.statusUi = new TreeStatus(this);
     this.pluginHost = new TreePlugins(this);
     this.platform = new TreePlatform(this);
+    this.aliases = new TreeAliases(this);
     this.renderers = new TreeRenderers(this);
     this.middlewareHost = new TreeMiddleware(this);
     this.io = new TreeIo(this);
@@ -2694,6 +2698,7 @@ export interface WarTreeGrid
     TreeStatusProps,
     TreePluginProps,
     TreePlatformProps,
+    TreeAliasProps,
     TreeRendererProps,
     TreeStateProps {
   importOptions?: TreeImportOptions;

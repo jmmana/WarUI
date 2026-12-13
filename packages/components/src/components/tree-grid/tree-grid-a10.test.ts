@@ -1297,3 +1297,63 @@ test('TREE-A10-F21 worker export, progress and cancel', async () => {
   expect(progress.length).toBeGreaterThan(0);
   await el.export('csv', { download: false });
 });
+
+test('TREE-A10 flat top-level props alias the options objects and callbacks fire', async () => {
+  const el = await grid({
+    exportOptions: { fileName: 'from-object', csv: { delimiter: ';' } },
+    exportFileName: 'flat',
+    exportScope: 'all',
+    importOptions: { delimiter: ',' },
+    importDelimiter: ';',
+    importHasHeader: true,
+    printOptions: { title: 'from-object' },
+    printTitle: 'Flat title',
+    printHideColumns: ['qty'],
+  });
+  // flat property beats the object; the call argument beats both
+  await el.exportCsv({ download: false });
+  expect(el.io.lastResult!.fileName).toBe('flat.csv');
+  await el.exportCsv({ download: false, fileName: 'call' });
+  expect(el.io.lastResult!.fileName).toBe('call.csv');
+  el.exportFileName = undefined;
+  await el.exportCsv({ download: false });
+  expect(el.io.lastResult!.fileName).toBe('from-object.csv');
+  // import and print
+  const pre = await el.importPreview('Name;Qty\nA;1\nB;2', {});
+  expect(JSON.stringify(pre)).toContain('"A"');
+  const printed = await el.print({ preview: true });
+  expect(printed.html).toContain('Flat title');
+  expect(printed.html).not.toContain('>Qty<');
+  // callbacks are shortcuts for the events
+  const seen: string[] = [];
+  el.onExportComplete = () => seen.push('export');
+  el.onBeforePrint = () => seen.push('before');
+  el.onAfterPrint = () => seen.push('after');
+  el.onExportProgress = () => seen.push('progress');
+  await el.exportCsv({ download: false });
+  await el.print({ printer: vi.fn() });
+  expect(seen).toEqual(expect.arrayContaining(['export', 'before', 'after']));
+  // stateParts merges into persistState
+  const store = new Map<string, string>();
+  const storage = {
+    getItem: (k: string) => store.get(k) ?? null,
+    setItem: (k: string, v: string) => void store.set(k, v),
+    removeItem: (k: string) => void store.delete(k),
+  };
+  const p = await grid({
+    defaultExpandDepth: 0,
+    persistState: {
+      storage,
+      key: 'alias',
+      parts: ['selection'],
+      debounceMs: 5,
+    },
+    stateParts: ['expansion'],
+  });
+  void p.setNodeExpanded('a', true);
+  await treeDelay(30);
+  expect(Object.keys(JSON.parse(store.get('alias')!))).toContain('expansion');
+  expect(Object.keys(JSON.parse(store.get('alias')!))).not.toContain(
+    'selection',
+  );
+});
