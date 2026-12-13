@@ -7242,8 +7242,7 @@ export class WarPivotGrid extends WarElement {
       this.emit('views-imported', counts);
       return counts;
     }
-    const list = ((raw as WarPivotGridViewBundle | undefined)?.views ??
-      []);
+    const list = (raw as WarPivotGridViewBundle | undefined)?.views ?? [];
     for (const v of list) {
       try {
         if (!v?.name || !isStateEnvelope(v.state)) throw new Error('bad view');

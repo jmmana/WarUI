@@ -53,6 +53,7 @@ import type {
   WarPivotGridResult,
   WarPivotGridRuleEditorOptions,
   WarPivotGridSelectionOptions,
+  WarPivotGridStateOptions,
   WarPivotGridStateStorage,
   WarPivotGridTemplateResult,
   WarPivotGridTooltipOptions,
@@ -177,6 +178,7 @@ type NativeElement = HTMLElement & {
   computeMode?: 'main' | 'worker' | 'auto' | undefined;
   exportOptions?: WarPivotGridExportOptions | undefined;
   exportTitle?: string | undefined;
+  stateOptions?: WarPivotGridStateOptions | undefined;
   csvOptions?: WarPivotGridCsvOptions | undefined;
   xlsxOptions?: WarPivotGridXlsxOptions | undefined;
   jsonOptions?: WarPivotGridJsonOptions | undefined;
@@ -529,6 +531,9 @@ export const WarPivotGrid = defineComponent({
       type: null as unknown as PropType<WarPivotGridExportOptions | undefined>,
     },
     exportTitle: { type: null as unknown as PropType<string | undefined> },
+    stateOptions: {
+      type: null as unknown as PropType<WarPivotGridStateOptions | undefined>,
+    },
     csvOptions: {
       type: null as unknown as PropType<WarPivotGridCsvOptions | undefined>,
     },
@@ -902,6 +907,8 @@ export const WarPivotGrid = defineComponent({
           node.exportOptions = props.exportOptions;
         if (props.exportTitle !== undefined)
           node.exportTitle = props.exportTitle;
+        if (props.stateOptions !== undefined)
+          node.stateOptions = props.stateOptions;
         if (props.csvOptions !== undefined) node.csvOptions = props.csvOptions;
         if (props.xlsxOptions !== undefined)
           node.xlsxOptions = props.xlsxOptions;

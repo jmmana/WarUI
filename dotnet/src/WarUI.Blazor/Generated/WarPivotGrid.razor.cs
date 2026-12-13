@@ -104,6 +104,7 @@ public partial class WarPivotGrid : IAsyncDisposable
     [Parameter] public string? ComputeMode { get; set; }
     [Parameter] public JsonElement? ExportOptions { get; set; }
     [Parameter] public string? ExportTitle { get; set; }
+    [Parameter] public JsonElement? StateOptions { get; set; }
     [Parameter] public JsonElement? CsvOptions { get; set; }
     [Parameter] public JsonElement? XlsxOptions { get; set; }
     [Parameter] public JsonElement? JsonOptions { get; set; }
@@ -403,6 +404,7 @@ public partial class WarPivotGrid : IAsyncDisposable
             ["computeMode"] = ComputeMode,
             ["exportOptions"] = ExportOptions,
             ["exportTitle"] = ExportTitle,
+            ["stateOptions"] = StateOptions,
             ["csvOptions"] = CsvOptions,
             ["xlsxOptions"] = XlsxOptions,
             ["jsonOptions"] = JsonOptions,

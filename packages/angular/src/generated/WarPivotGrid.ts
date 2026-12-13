@@ -62,6 +62,7 @@ import type {
   WarPivotGridResult,
   WarPivotGridRuleEditorOptions,
   WarPivotGridSelectionOptions,
+  WarPivotGridStateOptions,
   WarPivotGridStateStorage,
   WarPivotGridTemplateResult,
   WarPivotGridTooltipOptions,
@@ -179,6 +180,7 @@ type NativeElement = HTMLElement & {
   computeMode?: 'main' | 'worker' | 'auto' | undefined;
   exportOptions?: WarPivotGridExportOptions | undefined;
   exportTitle?: string | undefined;
+  stateOptions?: WarPivotGridStateOptions | undefined;
   csvOptions?: WarPivotGridCsvOptions | undefined;
   xlsxOptions?: WarPivotGridXlsxOptions | undefined;
   jsonOptions?: WarPivotGridJsonOptions | undefined;
@@ -427,6 +429,7 @@ export class WarPivotGrid {
   readonly computeMode = input<'main' | 'worker' | 'auto' | undefined>();
   readonly exportOptions = input<WarPivotGridExportOptions | undefined>();
   readonly exportTitle = input<string | undefined>();
+  readonly stateOptions = input<WarPivotGridStateOptions | undefined>();
   readonly csvOptions = input<WarPivotGridCsvOptions | undefined>();
   readonly xlsxOptions = input<WarPivotGridXlsxOptions | undefined>();
   readonly jsonOptions = input<WarPivotGridJsonOptions | undefined>();
@@ -760,6 +763,8 @@ export class WarPivotGrid {
       if (exportOptions !== undefined) control.exportOptions = exportOptions;
       const exportTitle = this.exportTitle();
       if (exportTitle !== undefined) control.exportTitle = exportTitle;
+      const stateOptions = this.stateOptions();
+      if (stateOptions !== undefined) control.stateOptions = stateOptions;
       const csvOptions = this.csvOptions();
       if (csvOptions !== undefined) control.csvOptions = csvOptions;
       const xlsxOptions = this.xlsxOptions();

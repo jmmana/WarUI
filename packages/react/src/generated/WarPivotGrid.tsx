@@ -54,6 +54,7 @@ import type {
   WarPivotGridResult,
   WarPivotGridRuleEditorOptions,
   WarPivotGridSelectionOptions,
+  WarPivotGridStateOptions,
   WarPivotGridStateStorage,
   WarPivotGridTemplateResult,
   WarPivotGridTooltipOptions,
@@ -179,6 +180,7 @@ type NativeElement = HTMLElement & {
   computeMode?: 'main' | 'worker' | 'auto' | undefined;
   exportOptions?: WarPivotGridExportOptions | undefined;
   exportTitle?: string | undefined;
+  stateOptions?: WarPivotGridStateOptions | undefined;
   csvOptions?: WarPivotGridCsvOptions | undefined;
   xlsxOptions?: WarPivotGridXlsxOptions | undefined;
   jsonOptions?: WarPivotGridJsonOptions | undefined;
@@ -358,6 +360,7 @@ export interface WarPivotGridProps extends Omit<
   | 'computeMode'
   | 'exportOptions'
   | 'exportTitle'
+  | 'stateOptions'
   | 'csvOptions'
   | 'xlsxOptions'
   | 'jsonOptions'
@@ -567,6 +570,7 @@ export interface WarPivotGridProps extends Omit<
   computeMode?: 'main' | 'worker' | 'auto' | undefined;
   exportOptions?: WarPivotGridExportOptions | undefined;
   exportTitle?: string | undefined;
+  stateOptions?: WarPivotGridStateOptions | undefined;
   csvOptions?: WarPivotGridCsvOptions | undefined;
   xlsxOptions?: WarPivotGridXlsxOptions | undefined;
   jsonOptions?: WarPivotGridJsonOptions | undefined;
@@ -762,6 +766,7 @@ export const WarPivotGrid = forwardRef<HTMLElement, WarPivotGridProps>(
       computeMode,
       exportOptions,
       exportTitle,
+      stateOptions,
       csvOptions,
       xlsxOptions,
       jsonOptions,
@@ -982,6 +987,7 @@ export const WarPivotGrid = forwardRef<HTMLElement, WarPivotGridProps>(
       if (computeMode !== undefined) node.computeMode = computeMode;
       if (exportOptions !== undefined) node.exportOptions = exportOptions;
       if (exportTitle !== undefined) node.exportTitle = exportTitle;
+      if (stateOptions !== undefined) node.stateOptions = stateOptions;
       if (csvOptions !== undefined) node.csvOptions = csvOptions;
       if (xlsxOptions !== undefined) node.xlsxOptions = xlsxOptions;
       if (jsonOptions !== undefined) node.jsonOptions = jsonOptions;
