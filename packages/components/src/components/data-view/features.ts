@@ -61,6 +61,17 @@ import type {
 } from './groupselect.js';
 import type { isAutoExpanded, syncSearchGroups } from './groupsearch.js';
 import type {
+  collapseLazyGroup,
+  expandLazyGroup,
+  lazyGroupState,
+  lazyGroupsOf,
+  loadMoreGroup,
+  loadMoreLabel,
+  refreshGroup,
+  refreshGroups,
+  syncLazyGroups,
+} from './grouplazysource.js';
+import type {
   csvCell,
   exportGroupedView,
   getViewState,
@@ -129,6 +140,15 @@ export interface WarDataViewFeatureSet {
   getViewState?: typeof getViewState;
   setViewState?: typeof setViewState;
   csvCell?: typeof csvCell;
+  syncLazyGroups?: typeof syncLazyGroups;
+  expandLazyGroup?: typeof expandLazyGroup;
+  collapseLazyGroup?: typeof collapseLazyGroup;
+  loadMoreGroup?: typeof loadMoreGroup;
+  loadMoreLabel?: typeof loadMoreLabel;
+  refreshGroup?: typeof refreshGroup;
+  refreshGroups?: typeof refreshGroups;
+  lazyGroupsOf?: typeof lazyGroupsOf;
+  lazyGroupState?: typeof lazyGroupState;
   groupsSignature?: typeof groupsSignature;
 }
 

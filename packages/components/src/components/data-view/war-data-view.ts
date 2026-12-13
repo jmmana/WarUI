@@ -28,6 +28,11 @@ import type {
   WarDataViewGroupExportOptions,
   WarDataViewViewState,
 } from './groupexport.js';
+import type {
+  WarDataViewGroupDataSource,
+  WarDataViewGroupLoadMode,
+  WarDataViewLazyGroupState,
+} from './grouplazysource.js';
 import type { WarDataViewGroupSelection } from './groupselect.js';
 import type { WarDataViewDetailOptions } from './groupdetail.js';
 import type { WarDataViewTreeData } from './grouptree.js';
@@ -226,6 +231,9 @@ export class WarDataView extends WarElement {
     maxGroupDepth: { type: Number, attribute: 'max-group-depth' },
     groupIndent: { type: Number, attribute: 'group-indent' },
     groupOptions: { attribute: false },
+    groupDataSource: { attribute: false },
+    groupPageSize: { type: Number, attribute: false },
+    groupLoadMode: { attribute: false },
     treeData: { attribute: false },
     detail: { attribute: false },
     expandedItems: { attribute: false },
@@ -469,6 +477,9 @@ export class WarDataView extends WarElement {
   declare maxGroupDepth?: number;
   declare groupIndent: number;
   declare groupOptions?: WarDataViewGroupOptions;
+  declare groupDataSource?: WarDataViewGroupDataSource;
+  declare groupPageSize?: number;
+  declare groupLoadMode?: WarDataViewGroupLoadMode;
   declare treeData?: WarDataViewTreeData;
   declare detail?: WarDataViewDetailOptions;
   declare expandedItems?: (string | number)[];
@@ -4861,6 +4872,7 @@ export class WarDataView extends WarElement {
     const rendered = this.renderedKeys.splice(0);
     if (rendered.length) this.onRowsRendered?.(rendered);
     this.runHooks(false);
+    if (this.groupDataSource) F.syncLazyGroups?.(this as never);
     if (this.groupBy || this.groupsSeen) {
       this.notifyGroups();
       F.syncSearchGroups?.(this as never);
@@ -5122,6 +5134,24 @@ export class WarDataView extends WarElement {
   }
   getSelection(): WarDataViewGroupSelection | undefined {
     return F.getSelection?.(this as never);
+  }
+  refreshGroup(keyPath: string[]): void {
+    F.refreshGroup?.(this as never, keyPath);
+  }
+  refreshGroups(): void {
+    F.refreshGroups?.(this as never);
+  }
+  getLazyGroups(): WarDataViewLazyGroupState[] {
+    return F.lazyGroupsOf?.(this as never) ?? [];
+  }
+  expandLazyGroup(keyPath: string[]): void {
+    F.expandLazyGroup?.(this as never, keyPath);
+  }
+  collapseLazyGroup(keyPath: string[]): void {
+    F.collapseLazyGroup?.(this as never, keyPath);
+  }
+  loadMoreGroup(keyPath: string[]): void {
+    F.loadMoreGroup?.(this as never, keyPath);
   }
   exportGroupedView(options: WarDataViewGroupExportOptions): string {
     return F.exportGroupedView?.(this as never, options) ?? '';

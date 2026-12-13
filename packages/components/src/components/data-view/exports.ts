@@ -215,3 +215,10 @@ export type {
   WarDataViewGroupExportOptions,
   WarDataViewViewState,
 } from './groupexport.js';
+import './grouplazysource.js';
+export type {
+  WarDataViewGroupDataSource,
+  WarDataViewGroupLoadMode,
+  WarDataViewLazyGroupState,
+  WarDataViewServerGroup,
+} from './grouplazysource.js';
