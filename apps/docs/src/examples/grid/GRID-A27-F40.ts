@@ -30,7 +30,7 @@ export default {
     },
   ],
   sources: gridSources(snippet),
-  render(target) {
+  async render(target) {
     const r = await probeAiQuery(
       (e) => Promise.resolve(e ? 'select 1' : 'selec 1'),
       (sql) =>
