@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { gridCommitRow, gridValidateRow } from './blazor-validation.js';
 
-const required = (row: Readonly<Record<string, unknown>>) =>
-  row.name ? {} : { name: 'Name is required' };
-const dates = (row: Readonly<Record<string, unknown>>) =>
+const required = (
+  row: Readonly<Record<string, unknown>>,
+): Record<string, string> => (row.name ? {} : { name: 'Name is required' });
+const dates = (
+  row: Readonly<Record<string, unknown>>,
+): Record<string, string> =>
   Number(row.end) < Number(row.start) ? { end: 'End must be after start' } : {};
 describe('blazor validation', () => {
   it('cell state and message linked to the editor', async () => {
