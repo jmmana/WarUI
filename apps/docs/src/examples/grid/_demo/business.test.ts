@@ -23,7 +23,7 @@ describe('sorting, filtering, selection and paging examples', () => {
       const values = Object.fromEntries(
         (example.controls ?? []).map((c) => [c.name, c.default]),
       );
-      example.render(target, values);
+      await example.render(target, values);
       const grid = target.querySelector('[role="grid"], [role="treegrid"]');
       expect(grid).not.toBeNull();
       for (const button of target.querySelectorAll<HTMLButtonElement>(

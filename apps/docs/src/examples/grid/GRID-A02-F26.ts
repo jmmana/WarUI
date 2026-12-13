@@ -6,6 +6,7 @@ import {
   gridTokenParity,
   gridUsesImportant,
   gridThemeModes,
+  gridPartSelector,
 } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
 import { gridSources } from '../../lib/grid-snippet.js';
@@ -17,7 +18,7 @@ interface Row {
 }
 
 const snippet =
-  "import { defineWarGrid, gridThemeTokens, gridStablePartNames, gridResolveToken, gridTokenParity, gridUsesImportant, gridThemeModes } from '@warlockcode/warui-core';\n\ndefineWarGrid();\n\nconst defaults = { '--war-color-accent': 'var(--war-color-primary)', '--war-grid-row-bg': 'var(--war-color-surface)' };\nconst same = gridTokenParity({ react: { '--war-color-accent': 'var(--brand)' }, vue: { '--war-color-accent': 'var(--brand)' }, angular: { '--war-color-accent': 'var(--brand)' } }, defaults);\nconst broken = gridTokenParity({ react: { '--war-color-accent': 'var(--brand)' }, vue: {} }, defaults);\n    const pairs: [string, string][] = [\n      ['Identical across adapters', String(same.identical)],\n      ['Divergent tokens', broken.differing.join(', ')],\n      ['Parts', gridStablePartNames.map(gridPartSelector).join(', ')],\n      ['Needs !important', String(gridUsesImportant('war-grid::part(cell) { padding: 4px }'))],\n      ['Modes', gridThemeModes.join(', ')],\n    ];\n\nconst grid = document.createElement('war-grid');\ngrid.label = \"Style Encapsulation and Theming per Adapter\";\ngrid.columns = [\n  { id: 'input', field: 'input', header: 'Case', width: 260 },\n  { id: 'result', field: 'result', header: 'Outcome', width: 340 },\n];\ngrid.rowData = pairs.map(([input, result], i) => ({ id: String(i + 1), input, result }));\ngrid.height = 320;\ntarget.append(grid);\n";
+  "import { defineWarGrid, gridThemeTokens, gridStablePartNames, gridResolveToken, gridTokenParity, gridUsesImportant, gridThemeModes, gridPartSelector } from '@warlockcode/warui-core';\n\ndefineWarGrid();\n\nconst defaults = { '--war-color-accent': 'var(--war-color-primary)', '--war-grid-row-bg': 'var(--war-color-surface)' };\nconst same = gridTokenParity({ react: { '--war-color-accent': 'var(--brand)' }, vue: { '--war-color-accent': 'var(--brand)' }, angular: { '--war-color-accent': 'var(--brand)' } }, defaults);\nconst broken = gridTokenParity({ react: { '--war-color-accent': 'var(--brand)' }, vue: {} }, defaults);\n    const pairs: [string, string][] = [\n      ['Identical across adapters', String(same.identical)],\n      ['Divergent tokens', broken.differing.join(', ')],\n      ['Parts', gridStablePartNames.map(gridPartSelector).join(', ')],\n      ['Needs !important', String(gridUsesImportant('war-grid::part(cell) { padding: 4px }'))],\n      ['Modes', gridThemeModes.join(', ')],\n    ];\n\nconst grid = document.createElement('war-grid');\ngrid.label = \"Style Encapsulation and Theming per Adapter\";\ngrid.columns = [\n  { id: 'input', field: 'input', header: 'Case', width: 260 },\n  { id: 'result', field: 'result', header: 'Outcome', width: 340 },\n];\ngrid.rowData = pairs.map(([input, result], i) => ({ id: String(i + 1), input, result }));\ngrid.height = 320;\ntarget.append(grid);\n";
 
 export default {
   featureId: 'GRID-A02-F26',

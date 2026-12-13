@@ -25,7 +25,7 @@ export default {
       kind: 'Function',
       name: 'compareGridAdapterParity',
       description:
-        'Compares each adapter's outputs against the reference adapter and reports differences.',
+        'Compares the outputs of each adapter against the reference adapter and reports differences.',
     },
   ],
   sources: gridSources(snippet),
