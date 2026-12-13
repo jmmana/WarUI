@@ -474,6 +474,12 @@ export class WarColorPicker extends WarElement {
   declare setCustomValidity: (message: string) => void;
   declare markPristine: () => void;
   declare markUntouched: () => void;
+  declare hueLabel: string | undefined;
+  declare ariaLabelledBy: string | undefined;
+  declare alphaLabel: string | undefined;
+  declare formatAlphaText:
+    ((percent: number, alpha: number) => string) | undefined;
+  declare getAxisElement: (axis: string) => HTMLElement | null;
   declare apcaTargets: Record<string, number> | undefined;
   declare apcaPolarityDisplay: 'signed' | 'absolute' | undefined;
   declare harmonies:

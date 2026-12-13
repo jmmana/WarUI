@@ -74,3 +74,4 @@ import './war-color-picker-safe.js';
 import './war-color-picker-gradient.js';
 import './war-color-picker-gamut.js';
 import './war-color-picker-state.js';
+import './war-color-picker-a11y.js';

@@ -115,3 +115,24 @@ export function numberControl(
 ): Control {
   return { name, label, type: 'number', default: defaultValue, min, max };
 }
+
+/** Shows the ARIA attributes of one slider (and any extra text) after every change. */
+export function bindAria(
+  element: WarColorPicker,
+  log: (message: string) => void,
+  panel: string,
+  extra?: (element: WarColorPicker) => string,
+): void {
+  const show = () => {
+    const node = element.getAxisElement(panel);
+    const attrs = ['role', 'aria-label', 'aria-labelledby', 'aria-valuemin']
+      .concat(['aria-valuemax', 'aria-valuenow', 'aria-valuetext'])
+      .concat(['aria-orientation'])
+      .map((name) => `${name}=${node?.getAttribute(name) ?? '-'}`)
+      .join(' ');
+    log(extra ? `${attrs} | ${extra(element)}` : attrs);
+  };
+  element.addEventListener('valueInput', show);
+  element.addEventListener('valueChange', show);
+  void element.updateComplete.then(show);
+}
