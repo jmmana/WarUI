@@ -210,3 +210,8 @@ export type {
 } from './groupselect.js';
 import './groupsearch.js';
 export type { WarDataViewSearchResultSummary } from './groupsearch.js';
+import './groupexport.js';
+export type {
+  WarDataViewGroupExportOptions,
+  WarDataViewViewState,
+} from './groupexport.js';

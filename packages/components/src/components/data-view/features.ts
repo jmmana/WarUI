@@ -60,6 +60,12 @@ import type {
   selectGroup,
 } from './groupselect.js';
 import type { isAutoExpanded, syncSearchGroups } from './groupsearch.js';
+import type {
+  csvCell,
+  exportGroupedView,
+  getViewState,
+  setViewState,
+} from './groupexport.js';
 import type { sanitizeDataViewHtml } from './sanitize.js';
 
 /**
@@ -119,6 +125,10 @@ export interface WarDataViewFeatureSet {
   groupSelectionState?: typeof groupSelectionState;
   syncSearchGroups?: typeof syncSearchGroups;
   isAutoExpanded?: typeof isAutoExpanded;
+  exportGroupedView?: typeof exportGroupedView;
+  getViewState?: typeof getViewState;
+  setViewState?: typeof setViewState;
+  csvCell?: typeof csvCell;
   groupsSignature?: typeof groupsSignature;
 }
 

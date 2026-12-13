@@ -1270,3 +1270,79 @@ describe('WarDataView DATA-A05-F21 search-aware grouping', () => {
     expect(element.collapsedGroups).toEqual([]);
   });
 });
+
+describe('WarDataView DATA-A05-F22 export and view state', () => {
+  const data = [
+    { id: 1, a: 'x', b: 'p', v: 10, note: '=SUM(A1)' },
+    { id: 2, a: 'x', b: 'q', v: 20, note: 'say "hi", ok' },
+    { id: 3, a: 'y', b: 'p', v: 5, note: 'z' },
+  ];
+  it('DATA-A05-F22 exports CSV with levels, subtotals, escaping and formula protection', async () => {
+    const element = view();
+    element.data = data;
+    element.groupBy = ['a'];
+    element.groupOptions = {
+      groupAggregates: [{ id: 'sum', field: 'v', fn: 'sum' }],
+    };
+    await mount(element);
+    const csv = element.exportGroupedView({ format: 'csv', bom: true });
+    const lines = csv.slice(1).split('\r\n');
+    expect(csv.startsWith('﻿')).toBe(true);
+    expect(lines[0]).toBe('level,type,label,count,sum,id,a,b,v,note');
+    expect(lines[1]).toBe('0,group,x,2,30,,,,,');
+    expect(lines[2]).toContain("'=SUM(A1)");
+    expect(lines[3]).toContain('"say ""hi"", ok"');
+    element.collapseGroup(['x']);
+    await element.updateComplete;
+    const folded = element.exportGroupedView({
+      format: 'csv',
+      includeCollapsed: false,
+      indentGroups: true,
+    });
+    expect(
+      folded.split('\r\n').filter((l) => l.includes(',item,')),
+    ).toHaveLength(1);
+    expect(folded).toContain('0,group,x,2,30');
+  });
+  it('DATA-A05-F22 exports nested JSON and omits aggregates when asked', async () => {
+    const element = view();
+    element.data = data;
+    element.groupBy = ['a', 'b'];
+    element.groupOptions = {
+      groupAggregates: [{ id: 'sum', field: 'v', fn: 'sum' }],
+    };
+    await mount(element);
+    const json = JSON.parse(element.exportGroupedView({ format: 'json' }));
+    expect(json.groups[0].children[0].items[0].id).toBe(1);
+    expect(json.groups[0].aggregates).toEqual({ sum: 30 });
+    const bare = JSON.parse(
+      element.exportGroupedView({ format: 'json', includeAggregates: false }),
+    );
+    expect(bare.groups[0].aggregates).toBeUndefined();
+  });
+  it('DATA-A05-F22 round-trips the view state onto a second instance', async () => {
+    const first = view();
+    first.data = data;
+    first.groupBy = ['a', 'b'];
+    first.searchable = true;
+    await mount(first);
+    first.collapseGroup(['x']);
+    first.searchText = 'p';
+    first.sortDescriptors = [{ field: 'v', direction: 'desc' }];
+    await first.updateComplete;
+    const state = first.getViewState()!;
+    const second = view();
+    const changes = vi.fn();
+    second.addEventListener('war-view-state-change', (e) =>
+      changes((e as CustomEvent).detail),
+    );
+    second.data = data;
+    second.searchable = true;
+    await mount(second);
+    second.setViewState(JSON.parse(JSON.stringify(state)));
+    await second.updateComplete;
+    expect(second.getViewState()).toEqual(state);
+    expect(second.getGroups()).toEqual(first.getGroups());
+    expect(changes).toHaveBeenCalled();
+  });
+});

@@ -24,6 +24,10 @@ import type {
 } from './facets.js';
 import { dataViewFeatures as F, facetId } from './features.js';
 import type { WarDataViewStickyGroupHeadersOption } from './groupsticky.js';
+import type {
+  WarDataViewGroupExportOptions,
+  WarDataViewViewState,
+} from './groupexport.js';
 import type { WarDataViewGroupSelection } from './groupselect.js';
 import type { WarDataViewDetailOptions } from './groupdetail.js';
 import type { WarDataViewTreeData } from './grouptree.js';
@@ -5118,6 +5122,15 @@ export class WarDataView extends WarElement {
   }
   getSelection(): WarDataViewGroupSelection | undefined {
     return F.getSelection?.(this as never);
+  }
+  exportGroupedView(options: WarDataViewGroupExportOptions): string {
+    return F.exportGroupedView?.(this as never, options) ?? '';
+  }
+  getViewState(): WarDataViewViewState | undefined {
+    return F.getViewState?.(this as never);
+  }
+  setViewState(state: WarDataViewViewState): void {
+    F.setViewState?.(this as never, state);
   }
   clearPersistedExpansion(): void {
     F.clearPersistedExpansion?.(this as never);
