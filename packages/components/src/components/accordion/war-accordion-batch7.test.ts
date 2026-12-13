@@ -1,4 +1,6 @@
 import { afterEach, expect, expectTypeOf, it, vi } from 'vitest';
+import { html } from 'lit';
+import { render } from '@lit-labs/ssr';
 import { defineWarAccordion } from './accordion-types.js';
 import './war-accordion.js';
 import type { WarAccordion } from './war-accordion.js';
@@ -386,4 +388,31 @@ it('ACCO-A11-F08 compound parts work at any wrapper depth and warn when used out
     ),
   ).toBe(true);
   setDevMode(false);
+});
+
+it('ACCO-A11-F16 server HTML carries aria state and hidden, and initial paint has no animation', async () => {
+  const output = [
+    ...render(
+      html`<war-accordion-list
+        .items=${[
+          { value: 'open', header: 'Open', content: 'x' },
+          { value: 'shut', header: 'Shut', content: 'y' },
+        ]}
+        .defaultExpanded=${['open']}
+      ></war-accordion-list>`,
+    ),
+  ]
+    .map((chunk) => (typeof chunk === 'string' ? chunk : ''))
+    .join('');
+  expect(output).toContain('aria-expanded="true"');
+  expect(output).toContain('aria-expanded="false"');
+  expect(output).toContain('aria-controls=');
+  expect(output).toMatch(/hidden/);
+  const el = await mount({ defaultValue: 'intro' });
+  const open = el.getItems()[0]!;
+  expect(open.hasAttribute('data-no-animation')).toBe(true);
+  await new Promise((r) => setTimeout(r, 60));
+  expect(open.hasAttribute('data-no-animation')).toBe(false);
+  const animated = await mount({ disableInitialAnimation: false });
+  expect(animated.getItems()[0]!.hasAttribute('data-no-animation')).toBe(false);
 });

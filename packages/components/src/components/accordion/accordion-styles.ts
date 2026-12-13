@@ -228,6 +228,11 @@ export const accordionItemStyles = css`
   :host([sticky][data-stuck]) .heading {
     box-shadow: var(--war-accordion-stuck-shadow, var(--war-shadow-sm, none));
   }
+  :host([data-no-animation]) .panel,
+  :host([data-no-animation]) .indicator {
+    transition: none !important;
+    animation: none !important;
+  }
   @media print {
     .drag-handle,
     .select-box,

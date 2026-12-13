@@ -339,6 +339,10 @@ export class WarAccordion extends WarElement {
     },
     scrollMarginTop: { type: Number, attribute: 'scroll-margin-top' },
     renderMode: { type: String, attribute: 'render-mode' },
+    disableInitialAnimation: {
+      converter: (v: string | null) => v !== 'false',
+      attribute: 'disable-initial-animation',
+    },
     reorderable: { type: Boolean },
     crossSectionReorder: { type: Boolean, attribute: 'cross-section-reorder' },
     canDrop: { attribute: false },
@@ -1672,6 +1676,7 @@ export class WarAccordion extends WarElement {
   declare scrollMarginTop: number;
   declare renderMode: 'enhanced' | 'progressive';
   #upgraded = false;
+  declare disableInitialAnimation: boolean;
   declare reorderable: boolean;
   declare crossSectionReorder: boolean;
   declare canDrop?: (
@@ -2125,6 +2130,7 @@ export class WarAccordion extends WarElement {
     this.virtualize = false;
     this.groups = [];
     this.reorderable = false;
+    this.disableInitialAnimation = true;
     this.disabledItems = [];
     this.renderMode = 'enhanced';
     this.historyMode = 'auto';
@@ -3450,6 +3456,14 @@ export class WarAccordion extends WarElement {
         item.expanded = true;
       if (this.#seen.has(item)) continue;
       this.#seen.add(item);
+      if (this.disableInitialAnimation) {
+        item.setAttribute('data-no-animation', '');
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() =>
+            item.removeAttribute('data-no-animation'),
+          ),
+        );
+      }
       if (item.defaultOpen || this.defaultExpanded.includes(item.value))
         item.expanded = true;
     }
