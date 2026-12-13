@@ -196,6 +196,7 @@ describe('A07 resolveValues', () => {
     });
     el.setValues([17, 99]);
     await el.updateComplete;
+    await el.updateComplete;
     expect(el.shadowRoot!.querySelectorAll('[part~=tag-pending]')).toHaveLength(
       2,
     );
