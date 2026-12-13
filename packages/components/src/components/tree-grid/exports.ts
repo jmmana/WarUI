@@ -40,3 +40,9 @@ export type { TreeCellRenderer, TreeRendererProps } from './tree-renderers.js';
 export * from './tree-events.js';
 export { TreeGridHarness, type TreeHarnessRow } from './tree-testing.js';
 export * from './tree-features.js';
+export {
+  treeRenderToStaticMarkup,
+  treeHydrate,
+  treeSsrId,
+  type TreeSsrOptions,
+} from './tree-ssr.js';

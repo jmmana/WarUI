@@ -699,3 +699,38 @@ test('TREE-A14-F14 budgets are measured on a reproducible fixture, validated and
     }),
   ).toHaveLength(3);
 });
+
+test('TREE-A14-F15 hydration keeps the server rows until ready, reports mismatches and emits hydrated', async () => {
+  const { treeRenderToStaticMarkup, treeHydrate } =
+    await import('./tree-ssr.js');
+  const data = org();
+  const options = {
+    data,
+    columns: [{ field: 'name' }, { field: 'code' }],
+    defaultExpandDepth: 1,
+    ssrRowCount: 4,
+  };
+  const host = document.body.appendChild(document.createElement('div'));
+  host.innerHTML = treeRenderToStaticMarkup(options);
+  expect(host.querySelectorAll('[role="row"][data-key]')).toHaveLength(4);
+  const events: unknown[] = [];
+  document.addEventListener('war-hydrated', (e) =>
+    events.push((e as CustomEvent).detail),
+  );
+  const result = treeHydrate(host, options);
+  // the server markup is still there before the grid is ready: no layout shift
+  expect(host.querySelector('[data-war-ssr]')).not.toBeNull();
+  expect(result.mismatches).toBe(0);
+  await result.hydrated;
+  expect(host.querySelector('[data-war-ssr]')).toBeNull();
+  expect(events).toEqual([{ mismatches: 0 }]);
+  // markup produced from different data is counted
+  const host2 = document.body.appendChild(document.createElement('div'));
+  host2.innerHTML = treeRenderToStaticMarkup({
+    ...options,
+    data: [{ id: 'zz', name: 'Stale', code: 'Z' }],
+  });
+  const r2 = treeHydrate(host2, options);
+  expect(r2.mismatches).toBeGreaterThan(0);
+  await r2.hydrated;
+});

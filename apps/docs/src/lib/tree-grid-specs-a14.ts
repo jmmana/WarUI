@@ -34,6 +34,10 @@ import {
   treeBudgetReport,
   treeReleaseReport,
 } from '../../../../packages/components/src/components/tree-grid/tree-size-budget.js';
+import {
+  treeHydrate,
+  treeRenderToStaticMarkup,
+} from '../../../../packages/components/src/components/tree-grid/tree-ssr.js';
 import type { TreeSpec } from './tree-grid-specs.js';
 
 void [
@@ -477,6 +481,39 @@ export const treeSpecsA14: Record<string, TreeSpec> = {
         },
       },
       state: (el) => JSON.stringify({ rows: el.dataset.out }),
+    },
+  ],
+  'TREE-A14-F15': [
+    'SSR and Hydration Safety',
+    'treeRenderToStaticMarkup writes the first ssrRowCount rows as plain HTML with deterministic ids, so rows are visible before JavaScript loads. Hydration mounts the live grid over that markup, keeps the server rows until the first render is ready and reports a mismatch counter that should stay at 0.',
+    {
+      data: treeOrg,
+      props: { columns: treeOrgColumns, defaultExpandDepth: 1 },
+      actions: {
+        'Render on the server and hydrate': (el) => {
+          const options = {
+            data: treeOrg,
+            columns: [{ field: 'name' }, { field: 'salary' }],
+            defaultExpandDepth: 1,
+            ssrRowCount: 5,
+            idSeed: 'demo',
+          };
+          const host = document.createElement('div');
+          host.innerHTML = treeRenderToStaticMarkup(options);
+          const serverRows = host.querySelectorAll('[data-key]').length;
+          const result = treeHydrate(host, options);
+          void result.hydrated.then((mismatches) => {
+            el.dataset.out = JSON.stringify({
+              serverRows,
+              mismatches,
+              serverMarkupRemoved: !host.querySelector('[data-war-ssr]'),
+            });
+            result.handle.destroy();
+          });
+        },
+      },
+      events: ['war-hydrated'],
+      state: (el) => JSON.stringify({ out: el.dataset.out }),
     },
   ],
 };
