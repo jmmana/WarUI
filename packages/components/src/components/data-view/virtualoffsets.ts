@@ -107,6 +107,12 @@ interface IndexHost extends HTMLElement {
 }
 
 const indexes = new WeakMap<object, OffsetIndex>();
+const measured = new WeakMap<object, Map<Key, number>>();
+const measuredOf = (host: object): Map<Key, number> => {
+  let map = measured.get(host);
+  if (!map) measured.set(host, (map = new Map()));
+  return map;
+};
 
 function indexOf(host: IndexHost): OffsetIndex {
   let index = indexes.get(host);
@@ -115,12 +121,15 @@ function indexOf(host: IndexHost): OffsetIndex {
     const options = host.virtualization;
     const estimate = options?.estimatedItemSize ?? 40;
     const fn = options?.itemSize;
+    const cache = measuredOf(host);
     index = new OffsetIndex(keys.length, (i) =>
-      typeof fn === 'function'
-        ? fn(i, host.getItemByKey(keys[i]!))
-        : typeof fn === 'number'
-          ? fn
-          : estimate,
+      cache.has(keys[i]!)
+        ? cache.get(keys[i]!)!
+        : typeof fn === 'function'
+          ? fn(i, host.getItemByKey(keys[i]!))
+          : typeof fn === 'number'
+            ? fn
+            : estimate,
     );
     indexes.set(host, index);
   }
@@ -154,4 +163,62 @@ export function sizedWindow(
   return { start, end, before, after: index.total() - index.offset(end) };
 }
 
-registerDataViewFeatures({ getItemOffset, resetItemSizes, sizedWindow });
+export interface WarDataViewItemMeasured {
+  key: Key;
+  height: number;
+  previous: number;
+}
+
+interface MeasureHost extends IndexHost {
+  scrollTop: number;
+  emit(name: string, detail: unknown): void;
+  requestUpdate(): void;
+}
+
+/**
+ * Stores a measured height by item key. When the item sits above the first
+ * visible row, scrollTop is corrected so visible content does not move.
+ * Returns the applied scroll correction in px.
+ */
+export function measureItemHeight(
+  host: MeasureHost,
+  key: Key,
+  height: number,
+): number {
+  const keys = host.visibleKeys();
+  const position = keys.indexOf(key);
+  if (position < 0 || !(height > 0)) return 0;
+  const cache = measuredOf(host);
+  const index = indexOf(host);
+  const previous = cache.get(key) ?? index.size(position);
+  if (Math.abs(previous - height) < 1 && cache.has(key)) return 0;
+  const firstVisible = index.indexAt(host.scrollTop);
+  cache.set(key, height);
+  const delta = index.setSize(position, height);
+  let correction = 0;
+  if (delta && position < firstVisible) {
+    correction = delta;
+    host.scrollTop += delta;
+  }
+  host.emit('item-measured', { key, height, previous });
+  host.requestUpdate();
+  return correction;
+}
+
+/** Drops cached measurements (container width change, fonts loaded). */
+export function remeasure(host: MeasureHost): void {
+  measuredOf(host).clear();
+  indexes.delete(host);
+  host.requestUpdate();
+}
+
+export const measuredCount = (host: object): number => measuredOf(host).size;
+
+registerDataViewFeatures({
+  measureItemHeight,
+  remeasure,
+  measuredCount,
+  getItemOffset,
+  resetItemSizes,
+  sizedWindow,
+});

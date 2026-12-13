@@ -74,6 +74,9 @@ import type {
 } from './paging.js';
 import type {
   getItemOffset,
+  measureItemHeight,
+  measuredCount,
+  remeasure,
   resetItemSizes,
   sizedWindow,
 } from './virtualoffsets.js';
@@ -197,6 +200,9 @@ export interface WarDataViewFeatureSet {
   syncPaging?: typeof syncPaging;
   engineWindow?: typeof engineWindow;
   getItemOffset?: typeof getItemOffset;
+  measureItemHeight?: typeof measureItemHeight;
+  measuredCount?: typeof measuredCount;
+  remeasure?: typeof remeasure;
   resetItemSizes?: typeof resetItemSizes;
   sizedWindow?: typeof sizedWindow;
   columnWindow?: typeof columnWindow;

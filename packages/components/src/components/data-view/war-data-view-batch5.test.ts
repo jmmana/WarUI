@@ -885,3 +885,51 @@ describe('WarDataView DATA-A06 variable item heights', () => {
     expect(element.getItemOffset(100)).toBe(10 * 40 + 90 * 64);
   });
 });
+
+describe('WarDataView DATA-A06 dynamic measured heights', () => {
+  async function dynamic(): Promise<WarDataView> {
+    const element = view();
+    element.data = Array.from({ length: 1000 }, (_, id) => ({ id }));
+    element.virtualization = {
+      enabled: true,
+      itemSize: 'dynamic',
+      estimatedItemSize: 40,
+      overscan: 2,
+    };
+    await mount(element);
+    return element;
+  }
+
+  it('DATA-A06-F11 corrects the scroll when an item above the viewport changes and caches by key', async () => {
+    const element = await dynamic();
+    Object.defineProperty(element, 'scrollTop', {
+      value: 4000,
+      writable: true,
+      configurable: true,
+    });
+    const measured = vi.fn();
+    element.addEventListener('war-item-measured', (e) =>
+      measured((e as CustomEvent).detail),
+    );
+    expect(element.measureVirtualItem(3, 140)).toBe(100);
+    expect(element.scrollTop).toBe(4100);
+    expect(element.getItemOffset(4)).toBe(3 * 40 + 140);
+    expect(element.measureVirtualItem(3, 140)).toBe(0);
+    expect(element.measureVirtualItem(900, 200)).toBe(0);
+    expect(element.scrollTop).toBe(4100);
+    expect(measured).toHaveBeenCalledTimes(2);
+    element.resetItemSizes(0);
+    expect(element.getItemOffset(4)).toBe(3 * 40 + 140);
+  });
+
+  it('DATA-A06-F11 converges toward the true height and remeasure clears the cache', async () => {
+    const element = await dynamic();
+    const before = element.getItemOffset(1000);
+    for (let i = 0; i < 100; i++) element.measureVirtualItem(i, 400);
+    const after = element.getItemOffset(1000);
+    expect(after - before).toBe(100 * 360);
+    expect(element.measureVirtualItem(-1, 10)).toBe(0);
+    element.remeasure();
+    expect(element.getItemOffset(1000)).toBe(before);
+  });
+});
