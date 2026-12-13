@@ -124,6 +124,14 @@ import {
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 
+/** What an adornment template receives. */
+export interface AutoCompleteAdornmentContext {
+  open: boolean;
+  loading: boolean;
+  value: string;
+  disabled: boolean;
+}
+
 let nextId = 0;
 const prefixed = new Map<string, number>();
 
@@ -531,6 +539,15 @@ export class WarAutocomplete extends WarElement {
     dataSource: { attribute: false },
     debounce: { type: Number },
     highlight: { type: Boolean },
+    prefixTemplate: { attribute: false },
+    suffixTemplate: { attribute: false },
+    clearTemplate: { attribute: false },
+    toggleTemplate: { attribute: false },
+    prefixInteractive: { type: Boolean, attribute: 'prefix-interactive' },
+    clearButtonLabel: { attribute: 'clear-button-label' },
+    mirrorIcons: { type: Boolean, attribute: 'mirror-icons' },
+    fullWidth: { type: Boolean, attribute: 'full-width', reflect: true },
+    minInputWidth: { type: Number, attribute: 'min-input-width' },
     debugOverlay: { type: Boolean, attribute: 'debug-overlay' },
     placeholderWhileScrolling: {
       type: Boolean,
@@ -763,6 +780,17 @@ export class WarAutocomplete extends WarElement {
       }
       :host([data-anchor-hidden]) [part='listbox'] {
         visibility: hidden;
+      }
+      [part='input'] {
+        min-inline-size: var(--war-ac-min-input, 0);
+      }
+      :host([full-width]) {
+        display: block;
+        inline-size: 100%;
+      }
+      :host(:dir(rtl)) [part='toggle'],
+      :host([dir='rtl']) [part='toggle'] {
+        scale: var(--war-ac-mirror, 1) 1;
       }
       :host([data-presentation='sheet']) [part='listbox'] {
         position: fixed;
@@ -1596,6 +1624,33 @@ export class WarAutocomplete extends WarElement {
   declare debounce: number;
   /** Wrap the matched part of each label in a `mark` element. */
   declare highlight: boolean;
+  /** Custom content for the adornments; each gets `{ open, loading, value, disabled }`. */
+  declare prefixTemplate:
+    ((ctx: AutoCompleteAdornmentContext) => unknown) | undefined;
+  declare suffixTemplate:
+    ((ctx: AutoCompleteAdornmentContext) => unknown) | undefined;
+  declare clearTemplate:
+    ((ctx: AutoCompleteAdornmentContext) => unknown) | undefined;
+  declare toggleTemplate:
+    ((ctx: AutoCompleteAdornmentContext) => unknown) | undefined;
+  /** Make the prefix a button that fires `prefix-action` (for a scope selector). */
+  declare prefixInteractive: boolean;
+  /** Accessible name of the clear button. Default `Clear`. */
+  declare clearButtonLabel: string;
+  /** Flip the arrow and clear icons in right-to-left layouts. */
+  declare mirrorIcons: boolean;
+  /** Stretch the field to the width of its container. */
+  declare fullWidth: boolean;
+  /** Smallest width in px the input keeps while adornments collapse. */
+  declare minInputWidth: number | undefined;
+  private adornmentCtx(): AutoCompleteAdornmentContext {
+    return {
+      open: this.open,
+      loading: this.requestPending,
+      value: this.model.inputValue,
+      disabled: this.disabled,
+    };
+  }
   /** Show a small panel with counts and timings (rendered rows, total, last filter time). */
   declare debugOverlay: boolean;
   /** While the list scrolls, rows render `placeholderTemplate` instead of the (heavy) option template. */
@@ -1898,6 +1953,15 @@ export class WarAutocomplete extends WarElement {
     this.dataSource = undefined;
     this.debounce = 250;
     this.highlight = false;
+    this.prefixTemplate = undefined;
+    this.suffixTemplate = undefined;
+    this.clearTemplate = undefined;
+    this.toggleTemplate = undefined;
+    this.prefixInteractive = false;
+    this.clearButtonLabel = 'Clear';
+    this.mirrorIcons = true;
+    this.fullWidth = false;
+    this.minInputWidth = undefined;
     this.debugOverlay = false;
     this.placeholderWhileScrolling = false;
     this.placeholderTemplate = undefined;
@@ -3024,7 +3088,7 @@ export class WarAutocomplete extends WarElement {
   }
 
   protected get clearLabel(): string {
-    return 'Clear';
+    return this.clearButtonLabel;
   }
 
   protected renderClearIcon(): unknown {
@@ -3079,6 +3143,9 @@ export class WarAutocomplete extends WarElement {
 
   protected override updated(changed: PropertyValues<this>): void {
     this.toggleAttribute('data-no-safe-area', !this.respectSafeArea);
+    this.style.setProperty('--war-ac-mirror', this.mirrorIcons ? '-1' : '1');
+    if (this.minInputWidth !== undefined)
+      this.style.setProperty('--war-ac-min-input', `${this.minInputWidth}px`);
     this.toggleAttribute('data-respect-motion', this.respectReducedMotion);
     this.setAttribute('data-sheet-animation', this.sheetAnimation);
     this.style.setProperty(
@@ -6074,10 +6141,24 @@ export class WarAutocomplete extends WarElement {
           if (this.prefetchOnHover) this.prefetch();
         }}
       >
-        ${this.prefixText ? html`<span part="prefix">${this.prefixText}</span>` : nothing}<slot
-          name="prefix"
-        ></slot
-        >${this.renderPrefix()}${this.renderTags()}
+        ${
+          this.prefixTemplate
+            ? this.prefixInteractive
+              ? html`<button
+                  part="prefix prefix-action"
+                  type="button"
+                  @mousedown=${(e: Event) => e.preventDefault()}
+                  @click=${() => this.emit('prefix-action', {})}
+                >
+                  ${this.prefixTemplate(this.adornmentCtx())}
+                </button>`
+              : html`<span part="prefix"
+                  >${this.prefixTemplate(this.adornmentCtx())}</span
+                >`
+            : this.prefixText
+              ? html`<span part="prefix">${this.prefixText}</span>`
+              : nothing
+        }<slot name="prefix"></slot>${this.renderPrefix()}${this.renderTags()}
         <input
           part="input"
           data-testid=${ifDefined(this.testId ? `${this.testId}-input` : undefined)}
@@ -6132,9 +6213,13 @@ export class WarAutocomplete extends WarElement {
           switch (item) {
             case 'suffix':
               return html`${
-                  this.suffixText
-                    ? html`<span part="suffix">${this.suffixText}</span>`
-                    : nothing
+                  this.suffixTemplate
+                    ? html`<span part="suffix"
+                        >${this.suffixTemplate(this.adornmentCtx())}</span
+                      >`
+                    : this.suffixText
+                      ? html`<span part="suffix">${this.suffixText}</span>`
+                      : nothing
                 }<slot name="suffix"></slot>${this.renderSuffix()}`;
             case 'spinner':
               return this.showSpinner && this.requestPending
@@ -6156,7 +6241,7 @@ export class WarAutocomplete extends WarElement {
                       this.input?.focus();
                     }}
                   >
-                    ${this.renderClearIcon()}
+                    ${this.clearTemplate ? this.clearTemplate(this.adornmentCtx()) : this.renderClearIcon()}
                   </button>`
                 : nothing;
             case 'toggle':
@@ -6173,7 +6258,7 @@ export class WarAutocomplete extends WarElement {
                       this.input?.focus();
                     }}
                   >
-                    ▾
+                    ${this.toggleTemplate ? this.toggleTemplate(this.adornmentCtx()) : '▾'}
                   </button>`
                 : nothing;
           }

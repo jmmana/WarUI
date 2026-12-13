@@ -1,4 +1,5 @@
 export { WarAutocomplete } from './war-autocomplete.js';
+export type { AutoCompleteAdornmentContext } from './war-autocomplete.js';
 export type {
   WarAutocompleteFilterFn,
   WarAutocompleteHistoryConfig,

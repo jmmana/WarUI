@@ -203,3 +203,39 @@ describe('A13 scale helpers', () => {
     );
   });
 });
+
+describe('A16 adornments', () => {
+  it('F19/F21 templates receive context; interactive prefix fires prefix-action', async () => {
+    let fired = 0;
+    const el = await sheet((e) => {
+      e.mobileMode = 'dropdown';
+      e.prefixTemplate = (c) => `scope:${String(c.open)}`;
+      e.prefixInteractive = true;
+      e.suffixTemplate = () => 'sfx';
+      e.addEventListener('war-prefix-action', () => fired++);
+    });
+    const prefix = part(el, 'prefix-action')!;
+    expect(prefix.textContent.trim()).toBe('scope:true');
+    prefix.click();
+    expect(fired).toBe(1);
+    expect(part(el, 'suffix')?.textContent).toBe('sfx');
+  });
+  it('F22 clearButtonLabel names the clear button', async () => {
+    const el = await sheet((e) => {
+      e.mobileMode = 'dropdown';
+      e.clearable = true;
+      e.value = 'Lima';
+      e.clearButtonLabel = 'Borrar';
+    });
+    expect(part(el, 'clear')?.getAttribute('aria-label')).toBe('Borrar');
+  });
+  it('F26 fullWidth reflects and minInputWidth sets the property', async () => {
+    const el = await sheet((e) => {
+      e.mobileMode = 'dropdown';
+      e.fullWidth = true;
+      e.minInputWidth = 120;
+    });
+    expect(el.hasAttribute('full-width')).toBe(true);
+    expect(el.style.getPropertyValue('--war-ac-min-input')).toBe('120px');
+  });
+});
