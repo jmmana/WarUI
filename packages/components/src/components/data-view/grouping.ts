@@ -35,13 +35,14 @@ export interface WarDataViewGroupOptions {
   groupSortBy?: string | string[];
   /** Keys that come first, in this order (one list, or one per level). */
   groupOrder?: string[] | string[][];
+  /** Initial expansion, for every level or per level. Default true. */
+  groupsExpandedByDefault?: boolean | boolean[];
 }
 
 export interface WarDataViewGroupingOptions extends WarDataViewGroupOptions {
   groupBy: WarDataViewGroupSpec | WarDataViewGroupSpec[] | undefined;
   groupHeaderLabel?: (key: string, group: WarDataViewGroupInfo) => string;
   groupKeyEquals?: (a: unknown, b: unknown) => boolean;
-  collapsed: readonly string[];
   maxGroupDepth?: number;
 }
 
@@ -274,18 +275,18 @@ export function groupTreeFor(
 export function flattenGroups(
   tree: Node[],
   toggle: (key: string) => void,
-  collapsed: readonly string[],
+  isCollapsed: (group: WarDataViewGroupInfo) => boolean,
 ): WarDataViewGroupContext[] {
   const out: WarDataViewGroupContext[] = [];
   const visit = (nodes: Node[]): void => {
     nodes.forEach((node, index) => {
-      const isCollapsed = collapsed.includes(node.key);
+      const collapsed = isCollapsed(node);
       out.push({
         key: node.key,
         label: node.label,
         count: node.count,
         items: node.children.length ? [] : node.entries.map(([, i]) => i),
-        collapsed: isCollapsed,
+        collapsed,
         toggle: () => toggle(node.key),
         entries: node.children.length ? [] : node.entries,
         level: node.level,
@@ -294,7 +295,7 @@ export function flattenGroups(
         siblings: nodes.length,
         position: index + 1,
       } as WarDataViewGroupContext);
-      if (!isCollapsed) visit(node.children);
+      if (!collapsed) visit(node.children);
     });
   };
   visit(tree);

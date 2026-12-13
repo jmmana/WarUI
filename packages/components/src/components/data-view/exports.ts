@@ -153,3 +153,6 @@ export type {
   WarDataViewGroupSort,
 } from './grouping.js';
 export { resolveGroupPath } from './grouping.js';
+import './groupexpand.js';
+import './grouping.js';
+export type { WarDataViewGroupToggleDetail } from './groupexpand.js';

@@ -17,6 +17,11 @@ import type {
   groupsSignature,
   listGroups,
 } from './grouping.js';
+import type {
+  groupKeyOf,
+  isGroupCollapsed,
+  setGroupsExpanded,
+} from './groupexpand.js';
 import type { sanitizeDataViewHtml } from './sanitize.js';
 
 /**
@@ -40,6 +45,9 @@ export interface WarDataViewFeatureSet {
   groupTreeFor?: typeof groupTreeFor;
   flattenGroups?: typeof flattenGroups;
   listGroups?: typeof listGroups;
+  isGroupCollapsed?: typeof isGroupCollapsed;
+  setGroupsExpanded?: typeof setGroupsExpanded;
+  groupKeyOf?: typeof groupKeyOf;
   groupsSignature?: typeof groupsSignature;
 }
 

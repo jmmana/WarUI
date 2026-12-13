@@ -23,6 +23,7 @@ import type {
   WarDataViewFilterChange,
 } from './facets.js';
 import { dataViewFeatures as F, facetId } from './features.js';
+import type { WarDataViewGroupToggleDetail } from './groupexpand.js';
 import type {
   WarDataViewGroupInfo,
   WarDataViewGroupOptions,
@@ -220,6 +221,7 @@ export class WarDataView extends WarElement {
     layoutGroupHeaderTemplates: { attribute: false },
     stickyGroupHeaders: { type: Boolean, attribute: 'sticky-group-headers' },
     collapsedGroups: { attribute: false },
+    expandedGroups: { attribute: false },
     groupToggle: { attribute: false },
     errorMode: { attribute: 'error-mode' },
     loadError: { attribute: false },
@@ -463,7 +465,9 @@ export class WarDataView extends WarElement {
   >;
   declare stickyGroupHeaders: boolean;
   declare collapsedGroups: string[];
-  declare groupToggle?: (detail: { key: string; collapsed: boolean }) => void;
+  /** Controlled expansion: the keys of expanded groups. */
+  declare expandedGroups?: string[];
+  declare groupToggle?: (detail: WarDataViewGroupToggleDetail) => void;
   declare errorMode: WarDataViewErrorMode;
   declare loadError?: (detail: {
     error: WarDataViewError;
@@ -3351,7 +3355,8 @@ export class WarDataView extends WarElement {
     }
     this.requestUpdate();
   }
-  toggleGroup(key: string): void {
+  toggleGroup(key: string | string[]): void {
+    if (Array.isArray(key)) return this.setGroups([key], 'toggle', 'api');
     const open = this.expandedGroupKeys.includes(key);
     this.expandedGroupKeys = open
       ? this.expandedGroupKeys.filter((entry) => entry !== key)
@@ -4983,7 +4988,7 @@ export class WarDataView extends WarElement {
       ? (F.flattenGroups?.(
           tree,
           (k) => this.toggleLocalGroup(k),
-          this.collapsedGroups,
+          (g) => !!F.isGroupCollapsed?.(this, g),
         ) ?? [])
       : [];
   }
@@ -4995,7 +5000,6 @@ export class WarDataView extends WarElement {
       groupHeaderLabel: this.groupHeaderLabel,
       groupKeyEquals: this.groupKeyEquals,
       maxGroupDepth: this.maxGroupDepth,
-      collapsed: this.collapsedGroups,
     });
   }
   /** Every group key and count in rendered order, expanded or not. */
@@ -5010,13 +5014,37 @@ export class WarDataView extends WarElement {
     this.groupsSeen = signature;
     this.emit('groups-change', { groups });
   }
+  private setGroups(
+    keyPaths: string[][] | undefined,
+    mode: boolean | 'toggle',
+    source: 'user' | 'api',
+    level?: number,
+  ): void {
+    const wanted = keyPaths?.map((p) => F.groupKeyOf?.(p));
+    F.setGroupsExpanded?.(
+      this as never,
+      this.getGroups().filter((g) =>
+        wanted ? wanted.includes(g.key) : level == null || g.level === level,
+      ),
+      mode,
+      source,
+    );
+  }
   toggleLocalGroup(key: string): void {
-    const collapsed = !this.collapsedGroups.includes(key);
-    this.collapsedGroups = collapsed
-      ? [...this.collapsedGroups, key]
-      : this.collapsedGroups.filter((entry) => entry !== key);
-    this.groupToggle?.({ key, collapsed });
-    this.emit('group-toggle', { key, collapsed });
+    const group = this.getGroups().find((g) => g.key === key);
+    if (group) this.setGroups([group.keyPath], 'toggle', 'user');
+  }
+  expandGroup(keyPath: string[]): void {
+    this.setGroups([keyPath], true, 'api');
+  }
+  collapseGroup(keyPath: string[]): void {
+    this.setGroups([keyPath], false, 'api');
+  }
+  expandAll(level?: number): void {
+    this.setGroups(undefined, true, 'api', level);
+  }
+  collapseAll(level?: number): void {
+    this.setGroups(undefined, false, 'api', level);
   }
   private localGroupsTemplate(): WarDataViewTemplateResult {
     let index = 0;

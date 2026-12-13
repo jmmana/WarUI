@@ -180,3 +180,77 @@ describe('WarDataView DATA-A05-F04 group ordering', () => {
     expect(total.map((g) => g.count)).toEqual([3, 3]);
   });
 });
+
+describe('WarDataView DATA-A05-F05 collapse and expand', () => {
+  const data = [
+    { id: 1, a: 'x', b: 'p' },
+    { id: 2, a: 'x', b: 'q' },
+    { id: 3, a: 'y', b: 'p' },
+  ];
+  const rendered = (element: WarDataView): number =>
+    element.shadowRoot!.querySelectorAll('[part="group"]').length;
+  it('DATA-A05-F05 toggles on header click and emits keyPath, expanded and source', async () => {
+    const element = view();
+    const seen = vi.fn();
+    element.groupToggle = seen;
+    element.data = data;
+    element.groupBy = ['a', 'b'];
+    await mount(element);
+    expect(rendered(element)).toBe(5);
+    element
+      .shadowRoot!.querySelector<HTMLButtonElement>(
+        '[part="group-header"] button',
+      )!
+      .click();
+    await element.updateComplete;
+    expect(seen).toHaveBeenCalledWith(
+      expect.objectContaining({
+        keyPath: ['x'],
+        expanded: false,
+        source: 'user',
+      }),
+    );
+    expect(rendered(element)).toBe(3);
+    element.expandGroup(['x']);
+    await element.updateComplete;
+    expect(rendered(element)).toBe(5);
+  });
+  it('DATA-A05-F05 keeps descendant state and batches expandAll/collapseAll', async () => {
+    const element = view();
+    const events = vi.fn();
+    element.addEventListener('war-group-toggle', events);
+    element.data = data;
+    element.groupBy = ['a', 'b'];
+    await mount(element);
+    element.collapseGroup(['x', 'p']);
+    element.collapseGroup(['x']);
+    element.expandGroup(['x']);
+    expect(element.collapsedGroups).toContain('["x","p"]');
+    events.mockClear();
+    element.collapseAll();
+    await element.updateComplete;
+    expect(events).toHaveBeenCalledTimes(1);
+    expect(rendered(element)).toBe(2);
+    element.expandAll(0);
+    await element.updateComplete;
+    expect(events).toHaveBeenCalledTimes(2);
+  });
+  it('DATA-A05-F05 honours per-level defaults and controlled expandedGroups', async () => {
+    const element = view();
+    element.data = data;
+    element.groupBy = ['a', 'b'];
+    element.groupOptions = { groupsExpandedByDefault: [true, false] };
+    await mount(element);
+    expect(rendered(element)).toBe(5);
+    element.groupOptions = { groupsExpandedByDefault: false };
+    await element.updateComplete;
+    expect(rendered(element)).toBe(2);
+    element.expandedGroups = ['x'];
+    await element.updateComplete;
+    expect(rendered(element)).toBe(4);
+    element.toggleGroup(['y']);
+    await element.updateComplete;
+    expect(element.expandedGroups).toEqual(['x']);
+    expect(rendered(element)).toBe(4);
+  });
+});
