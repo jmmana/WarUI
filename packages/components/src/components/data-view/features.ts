@@ -114,6 +114,7 @@ import type {
   selectEntireDataset,
   toggleSelectAll,
   commitSelection,
+  batchSelection,
   reconcileSelectionMode,
   renderSelectionCheckbox,
   setAnchorKey,
@@ -319,6 +320,7 @@ export interface WarDataViewFeatureSet {
   renderSelectionCheckbox?: typeof renderSelectionCheckbox;
   anchorKeyOf?: (host: object) => string | number | undefined;
   commitSelection?: typeof commitSelection;
+  batchSelection?: typeof batchSelection;
   reconcileSelectionMode?: typeof reconcileSelectionMode;
   applyTransaction?: typeof applyTransaction;
   focusIndex?: typeof focusIndex;

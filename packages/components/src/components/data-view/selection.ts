@@ -45,6 +45,8 @@ export interface WarDataViewSelectionChange {
   removed: Key[];
   source: WarDataViewSelectionSource;
   reason: string;
+  /** 'dataset' when an exclude-mode select-all stands for unloaded items. */
+  scope: 'items' | 'dataset';
 }
 
 interface SelectionHost extends HTMLElement {
@@ -78,6 +80,32 @@ const initialised = new WeakSet<object>();
 const anchors = new WeakMap<object, Key>();
 export const anchorKeyOf = (host: object): Key | undefined => anchors.get(host);
 
+interface Batch {
+  base: Key[];
+  latest: Key[];
+  source: WarDataViewSelectionSource;
+  reason: string;
+}
+const batches = new WeakMap<object, Batch>();
+
+/** Runs fn and emits one combined change instead of one per step. */
+export function batchSelection(host: SelectionHost, fn: () => void): boolean {
+  if (batches.has(host)) {
+    fn();
+    return false;
+  }
+  const base = host.selectedKeys;
+  const state: Batch = { base, latest: base, source: 'api', reason: 'batch' };
+  batches.set(host, state);
+  try {
+    fn();
+  } finally {
+    batches.delete(host);
+  }
+  if (!host.selectionOptions?.controlled) host.selectedKeys = base;
+  return commitSelection(host, state.latest, state.source, state.reason);
+}
+
 /** The single place where selection changes: computes the diff and emits. */
 export function commitSelection(
   host: SelectionHost,
@@ -85,6 +113,14 @@ export function commitSelection(
   source: WarDataViewSelectionSource,
   reason: string,
 ): boolean {
+  const batch = batches.get(host);
+  if (batch) {
+    batch.latest = keys;
+    batch.source = source;
+    batch.reason = reason;
+    if (!host.selectionOptions?.controlled) host.selectedKeys = keys;
+    return true;
+  }
   const before = host.selectedKeys;
   const added = keys.filter((key) => !before.includes(key));
   const removed = before.filter((key) => !keys.includes(key));
@@ -98,12 +134,14 @@ export function commitSelection(
     for (const key of removed) exclusive.excluded.add(key);
     for (const key of added) exclusive.excluded.delete(key);
   }
+  const dataset = reason === 'select-dataset';
   const change: WarDataViewSelectionChange = {
-    keys,
-    added,
+    keys: dataset ? [] : keys,
+    added: dataset ? [] : added,
     removed,
     source,
     reason,
+    scope: dataset ? 'dataset' : 'items',
   };
   host.onSelectionChange?.(change);
   host.emit('selection-change', change);
@@ -400,4 +438,5 @@ registerDataViewFeatures({
   applySelection,
   reconcileSelectionMode,
   commitSelection,
+  batchSelection,
 });

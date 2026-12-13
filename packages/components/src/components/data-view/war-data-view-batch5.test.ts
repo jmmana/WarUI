@@ -2074,4 +2074,35 @@ describe('WarDataView DATA-A07 controlled selection and disabled items', () => {
       .dispatchEvent(new MouseEvent('click', { bubbles: true, ctrlKey: true }));
     expect(element.selectedKeys).toEqual([0]);
   });
+
+  it('DATA-A07-F13 diffs never overlap, no-ops are silent and batches emit once', async () => {
+    const element = await make({ totalCount: 500 });
+    const changes: Array<{
+      added: number[];
+      removed: number[];
+      scope: string;
+    }> = [];
+    element.onSelectionChange = (change) => changes.push(change as never);
+    element.applySelection(1, { ctrlKey: true });
+    element.applySelection(2, { ctrlKey: true });
+    element.applySelection(1, { ctrlKey: true });
+    expect(changes.map((c) => [c.added, c.removed])).toEqual([
+      [[1], []],
+      [[2], []],
+      [[], [1]],
+    ]);
+    changes.length = 0;
+    element.batchSelection(() => {
+      element.applySelection(5, { ctrlKey: true });
+      element.applySelection(6, { ctrlKey: true });
+    });
+    expect(changes).toHaveLength(1);
+    expect(changes[0]!.added).toEqual([5, 6]);
+    expect(element.selectedKeys).toEqual([2, 5, 6]);
+    changes.length = 0;
+    element.selectEntireDataset();
+    expect(changes[0]).toMatchObject({ scope: 'dataset', added: [], keys: [] });
+    expect(element.clearSelection()).toBe(true);
+    expect(element.clearSelection()).toBe(false);
+  });
 });

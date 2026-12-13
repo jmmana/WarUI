@@ -5286,6 +5286,10 @@ export class WarDataView extends WarElement {
   ): boolean {
     return F.applySelection?.(this as never, key, event, source) ?? false;
   }
+  /** Runs fn and emits a single combined selection change. */
+  batchSelection(fn: () => void): boolean {
+    return F.batchSelection?.(this as never, fn) ?? false;
+  }
   get selectAllState(): 'none' | 'mixed' | 'all' {
     return F.selectAllState?.(this as never) ?? 'none';
   }
