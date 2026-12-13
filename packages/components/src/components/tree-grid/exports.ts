@@ -19,3 +19,8 @@ export {
   type HeadlessRow,
   type TreeGridState,
 } from './tree-headless.js';
+export {
+  createTreeGrid,
+  type WarTreeGridCoreHandle,
+  type WarTreeGridCoreOptions,
+} from './tree-core-factory.js';

@@ -35,6 +35,7 @@ import { TreeCommands, type TreeCommandProps } from './tree-commands.js';
 import { TreeToolbar, type TreeToolbarProps } from './tree-toolbar.js';
 import { TreeStatus, type TreeStatusProps } from './tree-status.js';
 import { TreePlugins, type TreePluginProps } from './tree-plugins.js';
+import { TreePlatform, type TreePlatformProps } from './tree-platform.js';
 import { TreeMiddleware } from './tree-middleware.js';
 import { TREE_PARTS, TreeIntl, type TreeIntlProps } from './tree-intl.js';
 import { TreeQueryUi } from './tree-query-ui.js';
@@ -264,6 +265,7 @@ export class WarTreeGrid extends WarElement {
     ...TreeToolbar.properties,
     ...TreeStatus.properties,
     ...TreePlugins.properties,
+    ...TreePlatform.properties,
     ...TreeIo.properties,
     ...TreeImport.properties,
     ...TreePrint.properties,
@@ -306,6 +308,7 @@ export class WarTreeGrid extends WarElement {
   readonly toolbarUi: TreeToolbar;
   readonly statusUi: TreeStatus;
   readonly pluginHost: TreePlugins;
+  readonly platform: TreePlatform;
   readonly middlewareHost: TreeMiddleware;
   readonly io: TreeIo;
   readonly importer: TreeImport;
@@ -367,6 +370,7 @@ export class WarTreeGrid extends WarElement {
     this.toolbarUi = new TreeToolbar(this);
     this.statusUi = new TreeStatus(this);
     this.pluginHost = new TreePlugins(this);
+    this.platform = new TreePlatform(this);
     this.middlewareHost = new TreeMiddleware(this);
     this.io = new TreeIo(this);
     this.importer = new TreeImport(this);
@@ -384,6 +388,10 @@ export class WarTreeGrid extends WarElement {
     const ok = super.emit(name, detail, options);
     this.apiState?.record(name, detail, !!options.cancelable);
     return ok;
+  }
+  /** Lifecycle events of the platform layer ('ready', 'destroy', 'hydrated'). */
+  announceLifecycle(name: string, detail: unknown): void {
+    this.emit(name, detail, { cancelable: false });
   }
   /** Emits a queued batch event once the batch ends. */
   flushEmit(name: string, detail: unknown): void {
@@ -474,6 +482,7 @@ export class WarTreeGrid extends WarElement {
     this.toolbarUi.dispose();
     this.statusUi.dispose();
     this.pluginHost.dispose();
+    this.platform.dispose();
     this.viewState.dispose();
     this.sourceCancelled = true;
     this.unsubscribe?.();
@@ -1600,6 +1609,7 @@ export class WarTreeGrid extends WarElement {
     this.menu.afterUpdate();
     this.toolbarUi.afterUpdate();
     this.statusUi.afterUpdate();
+    this.platform.afterUpdate();
   }
 
   protected override render(): TemplateResult {
@@ -2671,6 +2681,7 @@ export interface WarTreeGrid
     TreeToolbarProps,
     TreeStatusProps,
     TreePluginProps,
+    TreePlatformProps,
     TreeStateProps {
   importOptions?: TreeImportOptions;
   printOptions?: TreePrintOptions;
