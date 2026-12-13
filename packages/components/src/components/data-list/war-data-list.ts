@@ -13,6 +13,30 @@ import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { WarDataListRangeLoader } from './range.js';
 import {
+  autoScrollDelta,
+  detectConflict,
+  diffItems,
+  dropSlot,
+  evaluateDrop,
+  exportItems,
+  insertAt,
+  isDirtySet,
+  moveInArray,
+  moveMany,
+  parseExternalDrop,
+  readPath,
+  resolveConflict,
+  transferItems,
+  validateAll,
+  validateSync,
+  WarDataListHistory,
+  writePath,
+  type WarDataListChangeSet,
+  type WarDataListConflict,
+  type WarDataListValidationErrors,
+  type WarDataListValidators,
+} from './editing.js';
+import {
   clampPage,
   formatRangeSummary,
   pageCount,
@@ -158,6 +182,21 @@ export interface WarDataListGroupHeaderContext {
   count: number;
   collapsed: boolean;
   level: number;
+}
+export interface WarDataListEditContext {
+  key: WarDataListKey;
+  errors: Record<string, string>;
+  pending: boolean;
+  isNew: boolean;
+  commit: () => void;
+  cancel: () => void;
+  setField: (field: string, value: unknown) => void;
+}
+export interface WarDataListSyncChange {
+  type: string;
+  key?: WarDataListKey;
+  keys?: WarDataListKey[];
+  item?: WarDataListItem;
 }
 interface Row {
   node?: WarDataListTreeNode;
@@ -354,6 +393,54 @@ export class WarDataList extends WarElement {
     scrollStateKey: { attribute: 'scroll-state-key' },
     persistScroll: { attribute: 'persist-scroll' },
     pagingUrlSync: { attribute: false },
+    editable: { type: Boolean },
+    editTrigger: { attribute: 'edit-trigger' },
+    editField: { attribute: 'edit-field' },
+    editTemplate: { attribute: false },
+    editMode: { attribute: 'edit-mode' },
+    validators: { attribute: false },
+    validateOn: { attribute: 'validate-on' },
+    asyncDebounceMs: { type: Number, attribute: 'async-debounce-ms' },
+    newItemFactory: { attribute: false },
+    addPosition: { attribute: 'add-position' },
+    removeOnCancelIfNew: {
+      type: Boolean,
+      attribute: 'remove-on-cancel-if-new',
+    },
+    deleteConfirmation: { attribute: false },
+    undoToastMs: { type: Number, attribute: 'undo-toast-ms' },
+    deleteKey: { attribute: 'delete-key' },
+    historyLimit: { type: Number, attribute: 'history-limit' },
+    reorderable: { type: Boolean },
+    dragHandle: { type: Boolean, attribute: 'drag-handle' },
+    canDragItem: { attribute: false },
+    keyboardMove: { type: Boolean, attribute: 'keyboard-move' },
+    insertShortcuts: { type: Boolean, attribute: 'insert-shortcuts' },
+    announcements: { attribute: false },
+    dropIndicator: { type: Boolean, attribute: 'drop-indicator' },
+    dropIndicatorTemplate: { attribute: false },
+    autoScroll: { type: Boolean, attribute: 'auto-scroll' },
+    autoScrollEdgePx: { type: Number, attribute: 'auto-scroll-edge-px' },
+    autoScrollMaxSpeed: { type: Number, attribute: 'auto-scroll-max-speed' },
+    multiDrag: { type: Boolean, attribute: 'multi-drag' },
+    dragGroup: { attribute: 'drag-group' },
+    dropEffect: { attribute: 'drop-effect' },
+    transformOnTransfer: { attribute: false },
+    canDrop: { attribute: false },
+    maxItems: { type: Number, attribute: 'max-items' },
+    rejectionMessage: { attribute: 'rejection-message' },
+    transferPair: { attribute: false },
+    commitMode: { attribute: 'commit-mode' },
+    syncHandler: { attribute: false },
+    batchSyncHandler: { attribute: false },
+    optimistic: { type: Boolean },
+    dirtyIndicator: { type: Boolean, attribute: 'dirty-indicator' },
+    versionField: { attribute: 'version-field' },
+    conflictResolver: { attribute: false },
+    conflictTemplate: { attribute: false },
+    acceptExternal: { type: Boolean, attribute: 'accept-external' },
+    externalDropParser: { attribute: false },
+    dragExportFormats: { attribute: false },
     groupBy: { attribute: false },
     groupHeaderLabel: { attribute: false },
     emptyGroupLabel: { attribute: 'empty-group-label' },
@@ -544,6 +631,20 @@ export class WarDataList extends WarElement {
       }
       [data-highlight='true'] {
         outline: 2px solid var(--war-color-primary);
+      }
+      .drag-handle {
+        cursor: grab;
+        padding-inline: 0.25rem;
+      }
+      .drop-indicator {
+        block-size: 2px;
+        background: var(--war-color-primary);
+      }
+      .drop-indicator.denied {
+        background: var(--war-color-error);
+      }
+      .edit-error {
+        color: var(--war-color-error);
       }
       .group {
         display: block;
@@ -901,6 +1002,82 @@ export class WarDataList extends WarElement {
     paramNames?: { page?: string; pageSize?: string; cursor?: string };
     historyMode?: 'push' | 'replace';
   };
+  declare editable: boolean;
+  declare editTrigger: 'dblclick' | 'click' | 'f2' | 'enter' | 'manual';
+  declare editField?: string;
+  declare editTemplate?: (
+    draft: WarDataListItem,
+    context: WarDataListEditContext,
+  ) => WarDataListTemplateResult | string;
+  declare editMode: 'inline' | 'form';
+  declare validators?: WarDataListValidators;
+  declare validateOn: 'input' | 'blur' | 'commit';
+  declare asyncDebounceMs: number;
+  declare newItemFactory?: () => Record<string, unknown>;
+  declare addPosition: 'start' | 'end';
+  declare removeOnCancelIfNew: boolean;
+  declare deleteConfirmation?:
+    boolean | ((keys: WarDataListKey[]) => boolean | Promise<boolean>);
+  declare undoToastMs: number;
+  declare deleteKey: string;
+  declare historyLimit: number;
+  declare reorderable: boolean;
+  declare dragHandle: boolean;
+  declare canDragItem?: (item: unknown, index: number) => boolean;
+  declare keyboardMove: boolean;
+  declare insertShortcuts: boolean;
+  declare announcements?: (move: {
+    key: WarDataListKey;
+    from: number;
+    to: number;
+    total: number;
+  }) => string;
+  declare dropIndicator: boolean;
+  declare dropIndicatorTemplate?: (context: {
+    index: number;
+    allowed: boolean;
+  }) => WarDataListTemplateResult | string;
+  declare autoScroll: boolean;
+  declare autoScrollEdgePx: number;
+  declare autoScrollMaxSpeed: number;
+  declare multiDrag: boolean;
+  declare dragGroup?: string;
+  declare dropEffect: 'move' | 'copy';
+  declare transformOnTransfer?: (item: WarDataListItem) => WarDataListItem;
+  declare canDrop?: (context: {
+    items: unknown[];
+    target: number;
+    sourceGroup?: string;
+  }) => boolean | string;
+  declare maxItems?: number;
+  declare rejectionMessage?: string;
+  declare transferPair?: WarDataList;
+  declare commitMode: 'immediate' | 'batch';
+  declare syncHandler?: (change: WarDataListSyncChange) => unknown;
+  declare batchSyncHandler?: (
+    changes: WarDataListChangeSet<WarDataListItem>,
+  ) => unknown;
+  declare optimistic: boolean;
+  declare dirtyIndicator: boolean;
+  declare versionField?: string;
+  declare conflictResolver?: (
+    conflict: WarDataListConflict<WarDataListItem>,
+  ) =>
+    | 'keep-local'
+    | 'keep-server'
+    | 'merge'
+    | WarDataListItem
+    | Promise<'keep-local' | 'keep-server' | 'merge' | WarDataListItem>;
+  declare conflictTemplate?: (
+    conflict: WarDataListConflict<WarDataListItem>,
+    resolve: (resolution: 'keep-local' | 'keep-server' | 'merge') => void,
+  ) => WarDataListTemplateResult | string;
+  declare acceptExternal: boolean;
+  declare externalDropParser?: (data: {
+    types: readonly string[];
+    getData(type: string): string;
+  }) => WarDataListItem[] | null | undefined;
+  declare dragExportFormats?: ('json' | 'text' | 'csv')[];
   declare groupBy?: WarDataListGroupSpec | WarDataListGroupSpec[] | null;
   declare groupHeaderLabel?: (
     key: unknown,
@@ -1211,6 +1388,30 @@ export class WarDataList extends WarElement {
     this.executionMode = 'client';
     this.staleResponsePolicy = 'ignore';
     this.selectionMode = 'single';
+    this.editable = false;
+    this.editTrigger = 'dblclick';
+    this.editMode = 'inline';
+    this.validateOn = 'commit';
+    this.asyncDebounceMs = 300;
+    this.addPosition = 'end';
+    this.removeOnCancelIfNew = true;
+    this.undoToastMs = 0;
+    this.deleteKey = 'Delete';
+    this.historyLimit = 0;
+    this.reorderable = false;
+    this.dragHandle = false;
+    this.keyboardMove = false;
+    this.insertShortcuts = false;
+    this.dropIndicator = true;
+    this.autoScroll = true;
+    this.autoScrollEdgePx = 48;
+    this.autoScrollMaxSpeed = 20;
+    this.multiDrag = false;
+    this.dropEffect = 'move';
+    this.commitMode = 'immediate';
+    this.optimistic = true;
+    this.dirtyIndicator = false;
+    this.acceptExternal = false;
     this.pagingMode = 'none';
     this.showPageSizeSelector = false;
     this.showRangeSummary = false;
@@ -1979,6 +2180,7 @@ export class WarDataList extends WarElement {
     };
   }
   private content(row: Row): WarDataListTemplateResult | string {
+    if (this.editing?.key === row.key) return this.editorView(row);
     if (isPlaceholder(row.item))
       return (
         this.placeholderTemplate ??
@@ -2141,6 +2343,7 @@ export class WarDataList extends WarElement {
   private keyboard(event: KeyboardEvent, row: Row): void {
     if (!this.keyboardNavigation) return;
     if (event.target !== event.currentTarget) return;
+    if (this.editorKeys(event, row)) return;
     if (this.selectionKeys(event, row)) return;
     if (this.treeKeys(event, row)) return;
     const layout = this.currentLayout();
@@ -2579,7 +2782,7 @@ export class WarDataList extends WarElement {
               style=${styleMap(this.dividers === 'inset' ? { 'margin-inline-start': `${this.dividerInset}px` } : {})}
             ></div>`
         : nothing;
-    return html`${divider}
+    return html`${this.dropIndicatorFor(row)}${divider}
       <div
         role=${row.node ? 'treeitem' : 'listitem'}
         aria-level=${row.node ? row.node.level + 1 : nothing}
@@ -2609,9 +2812,36 @@ export class WarDataList extends WarElement {
         @pointerup=${() => this.onPointerEnd(row)}
         @pointercancel=${() => this.onPointerEnd(row)}
         @contextmenu=${(event: MouseEvent) => this.onContextMenu(event, row)}
+        draggable=${this.reorderable && !this.dragHandle ? 'true' : nothing}
+        @dragstart=${(event: DragEvent) => this.onDragStart(event, row)}
+        @dragover=${(event: DragEvent) => this.onDragOver(event)}
+        @drop=${(event: DragEvent) => this.onDrop(event)}
+        @dragend=${() => this.onDragEnd()}
         @keydown=${(event: KeyboardEvent) => this.keyboard(event, row)}
       >
-        ${this.renderTreeAffordances(row)}${this.checkboxPosition === 'start' ? this.checkboxTemplate(row) : nothing}${this.content(row)}${
+        ${
+          this.reorderable && this.dragHandle
+            ? html`<span
+                class="drag-handle"
+                part="drag-handle"
+                draggable="true"
+                role="button"
+                aria-label="Drag to reorder"
+                @pointerdown=${() => {
+                  this.handleDrag = true;
+                }}
+                @pointerup=${() => {
+                  this.handleDrag = false;
+                }}
+                @dragstart=${(event: DragEvent) => {
+                  this.onDragStart(event, row);
+                  this.handleDrag = false;
+                }}
+                @dragend=${() => this.onDragEnd()}
+                >☰</span
+              >`
+            : nothing
+        }${this.renderTreeAffordances(row)}${this.checkboxPosition === 'start' ? this.checkboxTemplate(row) : nothing}${this.content(row)}${
           this.detailTemplate
             ? html`<button
                 type="button"
@@ -2854,11 +3084,987 @@ export class WarDataList extends WarElement {
       ${this.revalidating ? html`<span class="revalidating" role="status" aria-label="Refreshing in background"></span>` : nothing}
       <span class="sr-only" aria-live="polite">${this.announcement}</span>
       <span class="sr-only" aria-live="polite">${this.groupAnnouncement}</span>
+      <span class="sr-only" aria-live="polite">${this.editAnnouncement}</span>
+      ${this.undoToastView()}${this.conflictView()}${this.dirtyIndicator && this.isDirty ? html`<span class="dirty" role="status">Unsaved changes</span>` : nothing}
       <span class="sr-only" aria-live="polite"
         >${this.selectionAnnouncement}</span
       >`;
   }
 
+  // ---- A07 editing, reordering and sync ----
+  private history?: WarDataListHistory;
+  private editing?: {
+    key: WarDataListKey;
+    draft: Record<string, unknown>;
+    original: unknown;
+    isNew: boolean;
+    field?: string;
+    errors: WarDataListValidationErrors;
+    pending: boolean;
+  };
+  private validateTimer?: ReturnType<typeof setTimeout>;
+  private validateAbort?: AbortController;
+  private baseline?: WarDataListItem[];
+  private conflict?: WarDataListConflict<WarDataListItem>;
+  private conflictRetry?: () => Promise<void>;
+  private undoToast?: {
+    keys: WarDataListKey[];
+    timer: ReturnType<typeof setTimeout>;
+  };
+  private dragState?: {
+    keys: WarDataListKey[];
+    from: number[];
+    group?: string;
+    source: WarDataList;
+  };
+  private dropState?: { index: number; allowed: boolean; message?: string };
+  private autoScrollTimer?: ReturnType<typeof setInterval>;
+  private handleDrag = false;
+  private editAnnouncement = '';
+  private static activeDrag?: WarDataList['dragState'];
+  private ensureHistory(): WarDataListHistory {
+    this.history ??= new WarDataListHistory(this.historyLimit);
+    this.history.limit = this.historyLimit;
+    return this.history;
+  }
+  get canUndo(): boolean {
+    return !!this.history?.canUndo;
+  }
+  get canRedo(): boolean {
+    return !!this.history?.canRedo;
+  }
+  get isDirty(): boolean {
+    return (
+      this.commitMode === 'batch' &&
+      this.baseline !== undefined &&
+      isDirtySet(this.getChanges())
+    );
+  }
+  private current(): WarDataListItem[] {
+    return this.rawItems;
+  }
+  private itemKeyOf(item: WarDataListItem, index: number): WarDataListKey {
+    return this.getKey(item, index);
+  }
+  /** Replaces the list, records history and syncs according to the commit mode. */
+  private applyList(
+    next: WarDataListItem[],
+    label: string,
+    sync?: {
+      type: string;
+      key?: WarDataListKey;
+      item?: WarDataListItem;
+      keys?: WarDataListKey[];
+    },
+  ): void {
+    const previous = this.current();
+    if (this.commitMode === 'batch') this.baseline ??= previous;
+    const restore = (list: WarDataListItem[]) => {
+      this.items = list;
+      this.markDirtyState();
+    };
+    this.items = next;
+    if (this.history || this.historyEnabled)
+      this.ensureHistory().push({
+        label,
+        undo: () => restore(previous),
+        redo: () => restore(next),
+      });
+    this.markDirtyState();
+    this.event('historyChange', {
+      canUndo: this.canUndo,
+      canRedo: this.canRedo,
+      label,
+    });
+    if (sync && this.commitMode === 'immediate' && this.syncHandler)
+      void this.runSync(sync, previous);
+  }
+  private lastDirty = false;
+  private markDirtyState(): void {
+    if (this.commitMode !== 'batch') return;
+    const dirty = this.isDirty;
+    if (dirty !== this.lastDirty) {
+      this.lastDirty = dirty;
+      this.event('dirtyChange', { dirty, changes: this.getChanges() });
+    }
+    this.requestUpdate();
+  }
+  private async runSync(
+    change: {
+      type: string;
+      key?: WarDataListKey;
+      item?: WarDataListItem;
+      keys?: WarDataListKey[];
+    },
+    rollback: WarDataListItem[],
+  ): Promise<void> {
+    const handler = this.syncHandler;
+    if (!handler) return;
+    const keys = change.keys ?? (change.key !== undefined ? [change.key] : []);
+    keys.forEach((key) => this.pendingKeys.add(key));
+    this.event('itemSyncing', change);
+    if (!this.optimistic) this.requestUpdate();
+    const attempt = async (
+      item: WarDataListItem | undefined,
+    ): Promise<void> => {
+      const result = await handler({ ...change, item });
+      const server = (result as { conflict?: WarDataListItem } | undefined)
+        ?.conflict;
+      if (server !== undefined && this.versionField && item !== undefined) {
+        const key = change.key as string | number;
+        const conflict = detectConflict(
+          key,
+          item,
+          server,
+          this.versionField,
+        ) ?? {
+          key,
+          local: item,
+          server,
+          localVersion: undefined,
+          serverVersion: undefined,
+        };
+        this.event('syncConflict', conflict);
+        if (this.conflictResolver) {
+          const resolved = resolveConflict(
+            conflict,
+            await this.conflictResolver(conflict),
+            this.versionField,
+          );
+          this.replaceByKey(key, resolved);
+          await attempt(resolved);
+          return;
+        }
+        this.conflict = conflict;
+        this.conflictRetry = async () => attempt(this.findByKey(key));
+        this.requestUpdate();
+        throw new Error('conflict');
+      }
+      const saved = (result as { item?: WarDataListItem } | undefined)?.item;
+      if (saved !== undefined && change.key !== undefined)
+        this.replaceByKey(change.key, saved);
+    };
+    try {
+      await attempt(change.item);
+      keys.forEach((key) => this.pendingKeys.delete(key));
+      this.event('syncSuccess', change);
+    } catch (error) {
+      keys.forEach((key) => this.pendingKeys.delete(key));
+      if ((error as Error).message !== 'conflict') {
+        this.items = rollback;
+        this.event('rollback', { change, error });
+      }
+      this.event('syncError', { change, error });
+    }
+    this.requestUpdate();
+  }
+  private findByKey(key: WarDataListKey): WarDataListItem | undefined {
+    return this.current().find((item, i) => this.itemKeyOf(item, i) === key);
+  }
+  private replaceByKey(key: WarDataListKey, next: WarDataListItem): void {
+    this.items = this.current().map((item, i) =>
+      this.itemKeyOf(item, i) === key ? next : item,
+    );
+  }
+  /** Retries the sync that ended in a conflict, optionally with a resolution. */
+  async retrySync(
+    resolution?: 'keep-local' | 'keep-server' | 'merge',
+  ): Promise<void> {
+    const conflict = this.conflict;
+    if (conflict && resolution && this.versionField) {
+      this.replaceByKey(
+        conflict.key,
+        resolveConflict(conflict, resolution, this.versionField),
+      );
+      this.conflict = undefined;
+    }
+    const retry = this.conflictRetry;
+    this.conflictRetry = undefined;
+    if (retry) {
+      try {
+        await retry();
+        this.conflict = undefined;
+        this.event('syncSuccess', { key: conflict?.key });
+      } catch (error) {
+        this.event('syncError', { error });
+      }
+    }
+    this.requestUpdate();
+  }
+  // batch commit
+  getChanges(): WarDataListChangeSet<WarDataListItem> {
+    return diffItems(
+      this.baseline ?? this.current(),
+      this.current(),
+      (item, i) => this.itemKeyOf(item, i),
+    );
+  }
+  async saveChanges(): Promise<boolean> {
+    if (!this.batchSyncHandler) return false;
+    const changes = this.getChanges();
+    if (!isDirtySet(changes)) return true;
+    try {
+      await this.batchSyncHandler(changes);
+      this.baseline = this.current();
+      this.lastDirty = false;
+      this.event('dirtyChange', { dirty: false, changes: this.getChanges() });
+      this.event('syncSuccess', { changes });
+      this.requestUpdate();
+      return true;
+    } catch (error) {
+      this.event('syncError', { error });
+      return false;
+    }
+  }
+  discardChanges(): void {
+    if (this.baseline) this.items = this.baseline;
+    this.history?.clear();
+    this.markDirtyState();
+  }
+  // history
+  undo(): boolean {
+    const entry = this.history?.undo();
+    if (entry)
+      this.event('historyChange', {
+        canUndo: this.canUndo,
+        canRedo: this.canRedo,
+        label: entry.label,
+        action: 'undo',
+      });
+    return !!entry;
+  }
+  redo(): boolean {
+    const entry = this.history?.redo();
+    if (entry)
+      this.event('historyChange', {
+        canUndo: this.canUndo,
+        canRedo: this.canRedo,
+        label: entry.label,
+        action: 'redo',
+      });
+    return !!entry;
+  }
+  beginTransaction(label?: string): void {
+    this.ensureHistory().begin(label);
+  }
+  endTransaction(): void {
+    this.history?.end();
+    this.event('historyChange', {
+      canUndo: this.canUndo,
+      canRedo: this.canRedo,
+    });
+  }
+  clearHistory(): void {
+    this.history?.clear();
+    this.event('historyChange', { canUndo: false, canRedo: false });
+  }
+  private get historyEnabled(): boolean {
+    return this.historyLimit > 0;
+  }
+  // editing
+  isEditing(key?: WarDataListKey): boolean {
+    return key === undefined ? !!this.editing : this.editing?.key === key;
+  }
+  get draftItem(): WarDataListItem | undefined {
+    return this.editing ? (this.editing.draft as WarDataListItem) : undefined;
+  }
+  beginEdit(key: WarDataListKey, field?: string): boolean {
+    if (!this.editable) return false;
+    const item = this.findByKey(key);
+    if (item === undefined || typeof item !== 'object') return false;
+    if (this.editing && this.editing.key !== key && !this.finishEdit())
+      return false;
+    const detail = {
+      key,
+      item,
+      cancelable: true,
+      defaultPrevented: false,
+      preventDefault() {
+        this.defaultPrevented = true;
+      },
+    };
+    this.event('itemEditStart', detail);
+    if (detail.defaultPrevented) return false;
+    this.editing = {
+      key,
+      draft: { ...(item as Record<string, unknown>) },
+      original: item,
+      isNew: false,
+      field,
+      errors: {},
+      pending: false,
+    };
+    this.requestUpdate();
+    void this.updateComplete.then(() =>
+      this.shadowRoot
+        ?.querySelector<HTMLElement>(
+          '.editor input, .editor textarea, .editor select',
+        )
+        ?.focus(),
+    );
+    return true;
+  }
+  /** Commits the active edit when valid; resolves false when validation fails. */
+  async commitEdit(): Promise<boolean> {
+    const edit = this.editing;
+    if (!edit) return false;
+    this.validateAbort?.abort();
+    const controller = new AbortController();
+    this.validateAbort = controller;
+    edit.pending = true;
+    this.event('validationPending', { key: edit.key, pending: true });
+    this.requestUpdate();
+    const errors = await validateAll(
+      edit.draft,
+      this.validators,
+      controller.signal,
+    );
+    if (controller.signal.aborted || this.editing !== edit) return false;
+    edit.pending = false;
+    edit.errors = errors;
+    this.event('validationPending', { key: edit.key, pending: false });
+    if (Object.keys(errors).length) {
+      this.event('itemValidationError', { key: edit.key, errors });
+      this.requestUpdate();
+      return false;
+    }
+    const next = edit.draft as WarDataListItem;
+    const index = this.current().findIndex(
+      (item, i) => this.itemKeyOf(item, i) === edit.key,
+    );
+    this.editing = undefined;
+    if (edit.isNew) {
+      this.event('itemEditCommit', { key: edit.key, item: next, isNew: true });
+      this.event('itemAdded', { key: edit.key, item: next, index });
+      this.applyList(
+        this.current().map((item, i) => (i === index ? next : item)),
+        'Add item',
+        { type: 'add', key: edit.key, item: next },
+      );
+    } else {
+      this.event('itemEditCommit', {
+        key: edit.key,
+        item: next,
+        previous: edit.original,
+        isNew: false,
+      });
+      this.applyList(
+        this.current().map((item, i) => (i === index ? next : item)),
+        'Edit item',
+        { type: 'update', key: edit.key, item: next },
+      );
+    }
+    this.editAnnouncement = 'Saved';
+    this.requestUpdate();
+    return true;
+  }
+  private finishEdit(): boolean {
+    const edit = this.editing;
+    if (!edit) return true;
+    if (Object.keys(validateSync(edit.draft, this.validators).errors).length)
+      return false;
+    void this.commitEdit();
+    return true;
+  }
+  cancelEdit(): void {
+    const edit = this.editing;
+    if (!edit) return;
+    this.validateAbort?.abort();
+    this.editing = undefined;
+    if (edit.isNew && this.removeOnCancelIfNew)
+      this.items = this.current().filter(
+        (item, i) => this.itemKeyOf(item, i) !== edit.key,
+      );
+    this.event('itemEditCancel', { key: edit.key, isNew: edit.isNew });
+    this.requestUpdate();
+  }
+  validateItem(item?: WarDataListItem): WarDataListValidationErrors {
+    const target = item ?? this.editing?.draft;
+    return validateSync(target, this.validators).errors;
+  }
+  private setDraftField(field: string, value: unknown): void {
+    const edit = this.editing;
+    if (!edit) return;
+    edit.draft = writePath(edit.draft, field, value);
+    if (this.validateOn === 'input') this.liveValidate(field);
+    this.requestUpdate();
+  }
+  private liveValidate(field: string): void {
+    const edit = this.editing;
+    if (!edit) return;
+    const { errors, asyncFields } = validateSync(edit.draft, this.validators, [
+      field,
+    ]);
+    if (errors[field]) edit.errors = { ...edit.errors, [field]: errors[field] };
+    else {
+      const rest = { ...edit.errors };
+      delete rest[field];
+      edit.errors = rest;
+    }
+    if (!asyncFields.includes(field) || errors[field]) return;
+    clearTimeout(this.validateTimer);
+    this.validateAbort?.abort();
+    const controller = new AbortController();
+    this.validateAbort = controller;
+    edit.pending = true;
+    this.event('validationPending', { key: edit.key, pending: true });
+    this.validateTimer = setTimeout(() => {
+      void validateAll(
+        edit.draft,
+        this.validators && { [field]: this.validators[field]! },
+        controller.signal,
+      ).then((result) => {
+        if (controller.signal.aborted || this.editing !== edit) return;
+        edit.pending = false;
+        if (result[field])
+          edit.errors = { ...edit.errors, [field]: result[field] };
+        this.event('validationPending', { key: edit.key, pending: false });
+        this.requestUpdate();
+      });
+    }, this.asyncDebounceMs);
+    this.requestUpdate();
+  }
+  private editorView(row: Row): WarDataListTemplateResult | string {
+    const edit = this.editing!;
+    const commit = () => void this.commitEdit();
+    const cancel = () => this.cancelEdit();
+    if (this.editTemplate)
+      return this.editTemplate(edit.draft as WarDataListItem, {
+        key: row.key,
+        errors: edit.errors,
+        pending: edit.pending,
+        isNew: edit.isNew,
+        commit,
+        cancel,
+        setField: (field, value) => this.setDraftField(field, value),
+      });
+    const field =
+      edit.field ??
+      (typeof this.editField === 'string'
+        ? this.editField
+        : typeof this.textField === 'string'
+          ? this.textField
+          : 'name');
+    const message = edit.errors[field];
+    return html`<span class="editor" part="editor">
+      <input
+        type="text"
+        aria-label=${`Edit ${field}`}
+        aria-invalid=${message ? 'true' : 'false'}
+        .value=${String(readPath(edit.draft, field) ?? '')}
+        @input=${(event: Event) => this.setDraftField(field, (event.target as HTMLInputElement).value)}
+        @blur=${() => {
+          if (this.validateOn === 'blur') this.liveValidate(field);
+        }}
+        @keydown=${(event: KeyboardEvent) => {
+          event.stopPropagation();
+          if (event.key === 'Enter') {
+            event.preventDefault();
+            commit();
+          } else if (event.key === 'Escape') {
+            event.preventDefault();
+            cancel();
+          }
+        }}
+      />
+      ${edit.pending ? html`<span class="edit-pending" role="status">Validating</span>` : nothing}
+      ${message ? (this.errorTemplate ? html`<span class="edit-error" role="alert">${message}</span>` : html`<span class="edit-error" role="alert">${message}</span>`) : nothing}
+    </span>`;
+  }
+  // add, insert, delete
+  addItem(
+    initial?: Partial<Record<string, unknown>>,
+    position?: 'start' | 'end',
+  ): WarDataListKey | undefined {
+    const at =
+      (position ?? this.addPosition) === 'start' ? 0 : this.current().length;
+    return this.insertItem(at, initial);
+  }
+  /** Inserts a new item at an index and opens it for editing. */
+  insertItem(
+    index: number,
+    initial?: Partial<Record<string, unknown>>,
+  ): WarDataListKey | undefined {
+    if (this.editing && !this.finishEdit()) return undefined;
+    const made = {
+      ...(this.newItemFactory?.() ?? {}),
+      ...(initial ?? {}),
+    } as Record<string, unknown>;
+    const detail = {
+      item: made,
+      index,
+      defaultPrevented: false,
+      preventDefault() {
+        this.defaultPrevented = true;
+      },
+    };
+    this.event('itemAdding', detail);
+    if (detail.defaultPrevented) return undefined;
+    const item = made as WarDataListItem;
+    const list = insertAt(this.current(), index, item);
+    const key = this.itemKeyOf(
+      item,
+      Math.min(Math.max(0, index), list.length - 1),
+    );
+    this.items = list;
+    this.editing = {
+      key,
+      draft: { ...made },
+      original: item,
+      isNew: true,
+      errors: {},
+      pending: false,
+    };
+    this.requestUpdate();
+    void this.updateComplete.then(() =>
+      this.shadowRoot
+        ?.querySelector<HTMLElement>(
+          '.editor input, .editor textarea, .editor select',
+        )
+        ?.focus(),
+    );
+    return key;
+  }
+  /** Deletes items; asks the confirmation callback first and offers an undo window. */
+  async deleteItems(keys: WarDataListKey[]): Promise<boolean> {
+    if (!keys.length) return false;
+    const detail = {
+      keys,
+      defaultPrevented: false,
+      preventDefault() {
+        this.defaultPrevented = true;
+      },
+    };
+    this.event('itemsDeleting', detail);
+    if (detail.defaultPrevented) return false;
+    if (
+      typeof this.deleteConfirmation === 'function' &&
+      !(await this.deleteConfirmation(keys))
+    )
+      return false;
+    const set = new Set(keys);
+    const before = this.current();
+    const removed = before.filter((item, i) =>
+      set.has(this.itemKeyOf(item, i)),
+    );
+    const next = before.filter((item, i) => !set.has(this.itemKeyOf(item, i)));
+    this.applyList(next, 'Delete items', { type: 'delete', keys });
+    this.selectedKeys = this.selectedKeys.filter((key) => !set.has(key));
+    this.event('itemsDeleted', { keys, items: removed });
+    if (this.undoToastMs > 0) {
+      clearTimeout(this.undoToast?.timer);
+      this.undoToast = {
+        keys,
+        timer: setTimeout(() => {
+          this.undoToast = undefined;
+          this.requestUpdate();
+        }, this.undoToastMs),
+      };
+    }
+    this.editAnnouncement = `${keys.length} deleted`;
+    this.requestUpdate();
+    return true;
+  }
+  private undoToastView() {
+    if (!this.undoToast) return nothing;
+    return html`<div class="undo-toast" role="status">
+      ${this.undoToast.keys.length} deleted
+      <button
+        type="button"
+        @click=${() => {
+          clearTimeout(this.undoToast?.timer);
+          this.undoToast = undefined;
+          this.undo();
+          this.requestUpdate();
+        }}
+      >
+        Undo
+      </button>
+    </div>`;
+  }
+  // moving
+  /** Moves an item to an index; the order change fires itemReorder. */
+  moveItem(key: WarDataListKey, toIndex: number): boolean {
+    const list = this.current();
+    const from = list.findIndex((item, i) => this.itemKeyOf(item, i) === key);
+    if (from < 0) return false;
+    const to = Math.min(Math.max(0, toIndex), list.length - 1);
+    if (to === from) return false;
+    const verdict = evaluateDrop(
+      [list[from]!],
+      to,
+      { canDrop: this.canDrop, maxItems: undefined, currentCount: list.length },
+      undefined,
+      true,
+    );
+    if (!verdict.allowed) {
+      this.event('dropRejected', {
+        key,
+        reason: verdict.reason,
+        message: verdict.message ?? this.rejectionMessage,
+      });
+      return false;
+    }
+    this.applyList(moveInArray(list, from, to), 'Move item', {
+      type: 'move',
+      key,
+      item: list[from],
+    });
+    this.event('itemReorder', { key, from, to, item: list[from] });
+    this.editAnnouncement =
+      this.announcements?.({ key, from, to, total: list.length }) ??
+      `Moved to position ${to + 1} of ${list.length}`;
+    void this.updateComplete.then(() => this.focusItem(key));
+    return true;
+  }
+  private editorKeys(event: KeyboardEvent, row: Row): boolean {
+    const mod = event.ctrlKey || event.metaKey;
+    if (this.historyEnabled && mod && event.key.toLowerCase() === 'z') {
+      event.preventDefault();
+      if (event.shiftKey) this.redo();
+      else this.undo();
+      return true;
+    }
+    if (this.historyEnabled && mod && event.key.toLowerCase() === 'y') {
+      event.preventDefault();
+      this.redo();
+      return true;
+    }
+    if (
+      this.keyboardMove &&
+      event.altKey &&
+      (event.key === 'ArrowUp' || event.key === 'ArrowDown')
+    ) {
+      event.preventDefault();
+      this.moveItem(row.key, row.index + (event.key === 'ArrowUp' ? -1 : 1));
+      return true;
+    }
+    if (this.editable) {
+      const trigger = this.editTrigger;
+      if (
+        event.key === 'F2' ||
+        (trigger === 'enter' && event.key === 'Enter')
+      ) {
+        event.preventDefault();
+        this.beginEdit(row.key);
+        return true;
+      }
+      if (event.key === this.deleteKey && !this.editing) {
+        event.preventDefault();
+        const keys =
+          this.isSelected(row.key) && this.selectedKeys.length
+            ? [...this.selectedKeys]
+            : [row.key];
+        void this.deleteItems(keys);
+        return true;
+      }
+      if (this.insertShortcuts && mod && event.key === 'Enter') {
+        event.preventDefault();
+        this.insertItem(row.index + (event.shiftKey ? 0 : 1));
+        return true;
+      }
+    }
+    return false;
+  }
+  // drag and drop
+  private rowRects(): { top: number; bottom: number }[] {
+    return [
+      ...(this.shadowRoot?.querySelectorAll<HTMLElement>(ITEM_SELECTOR) ?? []),
+    ].map((el) => {
+      const rect = el.getBoundingClientRect();
+      return { top: rect.top, bottom: rect.bottom };
+    });
+  }
+  private onDragStart(event: DragEvent, row: Row): void {
+    if (!this.reorderable && !this.dragGroup) return;
+    if (this.dragHandle && !this.handleDrag) {
+      event.preventDefault();
+      return;
+    }
+    if (this.canDragItem && !this.canDragItem(row.item, row.index)) {
+      event.preventDefault();
+      return;
+    }
+    const keys =
+      this.multiDrag && this.isSelected(row.key) && this.selectedKeys.length > 1
+        ? [...this.selectedKeys]
+        : [row.key];
+    const indexes = keys
+      .map((key) =>
+        this.current().findIndex((item, i) => this.itemKeyOf(item, i) === key),
+      )
+      .filter((i) => i >= 0);
+    this.dragState = {
+      keys,
+      from: indexes,
+      group: this.dragGroup,
+      source: this,
+    };
+    WarDataList.activeDrag = this.dragState;
+    const items = indexes.map((i) => this.current()[i]);
+    const transfer = event.dataTransfer;
+    if (transfer) {
+      transfer.effectAllowed = 'copyMove';
+      transfer.setData('application/x-war-data-list', JSON.stringify(keys));
+      for (const format of this.dragExportFormats ?? [])
+        transfer.setData(
+          format === 'json'
+            ? 'application/json'
+            : format === 'csv'
+              ? 'text/csv'
+              : 'text/plain',
+          exportItems(
+            items,
+            format,
+            typeof this.textField === 'string' ? this.textField : 'name',
+          ),
+        );
+    }
+    this.event('dragStart', { keys });
+    this.requestUpdate();
+  }
+  private onDragOver(event: DragEvent): void {
+    const session = WarDataList.activeDrag;
+    const external = !session && this.acceptExternal;
+    if (!session && !external) return;
+    if (
+      session &&
+      session.source !== this &&
+      !(this.dragGroup && session.group === this.dragGroup)
+    )
+      return;
+    const slot = dropSlot(event.clientY, this.rowRects());
+    const index = slot?.index ?? 0;
+    const items = session
+      ? session.from.map((i) => session.source.current()[i])
+      : [];
+    const verdict = evaluateDrop(
+      items,
+      index,
+      {
+        canDrop: this.canDrop,
+        maxItems: this.maxItems,
+        acceptGroups: this.dragGroup ? [this.dragGroup] : undefined,
+        currentCount: this.current().length,
+      },
+      session?.group,
+      session?.source === this,
+    );
+    this.dropState = {
+      index,
+      allowed: verdict.allowed,
+      message: verdict.allowed
+        ? undefined
+        : (verdict.message ?? this.rejectionMessage),
+    };
+    if (verdict.allowed) {
+      event.preventDefault();
+      if (event.dataTransfer)
+        event.dataTransfer.dropEffect =
+          session?.source === this ? 'move' : this.dropEffect;
+    }
+    this.event('dragOver', { index, allowed: verdict.allowed });
+    if (this.autoScroll) this.scrollWhileDragging(event.clientY);
+    this.requestUpdate();
+  }
+  private scrollWhileDragging(pointerY: number): void {
+    const scroller = this.scroller();
+    if (!scroller) return;
+    const rect = scroller.getBoundingClientRect();
+    const delta = autoScrollDelta(
+      pointerY,
+      rect,
+      this.autoScrollEdgePx,
+      this.autoScrollMaxSpeed,
+    );
+    clearInterval(this.autoScrollTimer);
+    if (!delta) return;
+    this.autoScrollTimer = setInterval(() => {
+      scroller.scrollTop += delta;
+    }, 16);
+    setTimeout(() => clearInterval(this.autoScrollTimer), 120);
+  }
+  private onDrop(event: DragEvent): void {
+    const session = WarDataList.activeDrag;
+    const drop = this.dropState;
+    this.dropState = undefined;
+    clearInterval(this.autoScrollTimer);
+    if (!drop?.allowed) {
+      if (drop)
+        this.event('dropRejected', {
+          index: drop.index,
+          message: drop.message,
+        });
+      this.requestUpdate();
+      return;
+    }
+    event.preventDefault();
+    if (session && session.source === this) {
+      const list = this.current();
+      const next = moveMany(list, session.from, drop.index);
+      const moved = session.from.map((i) => list[i]);
+      this.applyList(
+        next,
+        session.from.length > 1 ? 'Move items' : 'Move item',
+        { type: 'move', keys: session.keys },
+      );
+      this.event(session.from.length > 1 ? 'itemsReorder' : 'itemReorder', {
+        keys: session.keys,
+        key: session.keys[0],
+        from: session.from[0],
+        to: next.indexOf(moved[0]!),
+        items: moved,
+      });
+      this.editAnnouncement = `Moved ${session.keys.length} item${session.keys.length > 1 ? 's' : ''}`;
+    } else if (session) {
+      const source = session.source;
+      const result = transferItems(
+        source.current(),
+        this.current(),
+        session.keys as (string | number)[],
+        (item, i) => source.itemKeyOf(item, i) as string | number,
+        {
+          at: drop.index,
+          transform: this.transformOnTransfer,
+          maxItems: this.maxItems,
+          copy: this.dropEffect === 'copy',
+        },
+      );
+      this.applyList(result.target, 'Transfer in', {
+        type: 'transfer-in',
+        keys: session.keys,
+      });
+      if (this.dropEffect !== 'copy')
+        source.applyList(result.source, 'Transfer out', {
+          type: 'transfer-out',
+          keys: session.keys,
+        });
+      source.event('itemTransferOut', {
+        keys: session.keys,
+        items: result.moved,
+      });
+      this.event('itemTransferIn', {
+        keys: session.keys,
+        items: result.moved,
+        index: drop.index,
+      });
+      if (result.rejected.length)
+        this.event('dropRejected', {
+          reason: 'max',
+          count: result.rejected.length,
+        });
+    } else if (event.dataTransfer && this.acceptExternal) {
+      const items = parseExternalDrop(
+        event.dataTransfer as unknown as {
+          types: readonly string[];
+          getData(type: string): string;
+        },
+        this.externalDropParser as never,
+      ) as WarDataListItem[];
+      if (items.length) {
+        this.applyList(
+          insertAt(this.current(), drop.index, items[0]!).concat(
+            items.slice(1),
+          ),
+          'External drop',
+          { type: 'external', keys: [] },
+        );
+        this.event('externalDrop', { items, index: drop.index });
+      }
+    }
+    WarDataList.activeDrag = undefined;
+    this.dragState = undefined;
+    this.requestUpdate();
+  }
+  private onDragEnd(): void {
+    this.dragState = undefined;
+    this.dropState = undefined;
+    WarDataList.activeDrag = undefined;
+    clearInterval(this.autoScrollTimer);
+    this.event('dragEnd', {});
+    this.requestUpdate();
+  }
+  private dropIndicatorFor(row: Row) {
+    if (
+      !this.dropState ||
+      !this.dropIndicator ||
+      this.dropState.index !== row.index
+    )
+      return nothing;
+    return (
+      this.dropIndicatorTemplate?.({
+        index: row.index,
+        allowed: this.dropState.allowed,
+      }) ??
+      html`<div
+        class=${`drop-indicator ${this.dropState.allowed ? 'allowed' : 'denied'}`}
+        role="presentation"
+      ></div>`
+    );
+  }
+  /** Moves the selected keys (or all) to the paired list. */
+  moveSelected(): number {
+    return this.moveToPair(this.selectedKeys);
+  }
+  moveAll(): number {
+    return this.moveToPair(
+      this.current().map((item, i) => this.itemKeyOf(item, i)),
+    );
+  }
+  private moveToPair(keys: WarDataListKey[]): number {
+    const pair = this.transferPair;
+    if (!pair || !keys.length) return 0;
+    const result = transferItems(
+      this.current(),
+      pair.current(),
+      keys as (string | number)[],
+      (item, i) => this.itemKeyOf(item, i) as string | number,
+      { transform: this.transformOnTransfer, maxItems: pair.maxItems },
+    );
+    if (!result.moved.length) return 0;
+    this.applyList(result.source, 'Transfer out', {
+      type: 'transfer-out',
+      keys,
+    });
+    pair.applyList(result.target, 'Transfer in', { type: 'transfer-in', keys });
+    this.selectedKeys = [];
+    this.event('transferChange', {
+      keys,
+      direction: 'out',
+      count: result.moved.length,
+    });
+    pair.event('transferChange', {
+      keys,
+      direction: 'in',
+      count: result.moved.length,
+    });
+    return result.moved.length;
+  }
+  private conflictView() {
+    if (!this.conflict) return nothing;
+    const conflict = this.conflict;
+    return (
+      this.conflictTemplate?.(
+        conflict,
+        (resolution) => void this.retrySync(resolution),
+      ) ??
+      html`<div class="conflict" role="alert">
+        Conflict on item ${String(conflict.key)}
+        <button type="button" @click=${() => void this.retrySync('keep-local')}>
+          Keep mine
+        </button>
+        <button
+          type="button"
+          @click=${() => void this.retrySync('keep-server')}
+        >
+          Keep server
+        </button>
+        <button type="button" @click=${() => void this.retrySync('merge')}>
+          Merge
+        </button>
+      </div>`
+    );
+  }
   // ---- A06 paging, virtualization and scrolling ----
   private localLimit = 0;
   private localBatching(): boolean {
@@ -4185,6 +5391,8 @@ export class WarDataList extends WarElement {
   private onItemDoubleClick(event: MouseEvent, row: Row): void {
     if (this.clickTargetFilter && !this.clickTargetFilter(event.target)) return;
     this.event('itemDoubleClick', { item: row.item, key: row.key, event });
+    if (this.editable && this.editTrigger === 'dblclick')
+      this.beginEdit(row.key);
     if (this.disabled(row)) return;
     if (this.activationMode === 'double-click')
       this.event('itemActivate', {

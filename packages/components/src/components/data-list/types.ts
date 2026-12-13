@@ -279,3 +279,10 @@ export type {
   WarDataListScrollState,
   WarDataListPagerButton,
 } from './paging.js';
+export type {
+  WarDataListChangeSet,
+  WarDataListConflict,
+  WarDataListValidationErrors,
+  WarDataListValidator,
+  WarDataListValidators,
+} from './editing.js';
