@@ -179,3 +179,24 @@ it('ACCO-A12-F15 visual matrix covers every combination, variants apply, and pix
   expect(d.diffBaseline(a, b, { threshold: 0.05 }).pass).toBe(true);
   expect(d.diffBaseline(a, new Uint8ClampedArray(8)).pass).toBe(false);
 });
+
+it('ACCO-A12-F16 support matrix is built from artifacts only, flags stale data, requires issue links and smoke tests pass', async () => {
+  const d = await import('./accordion-devtools.js');
+  const art = (suite: 'unit' | 'axe', failed = 0, extra = {}) => ({
+    browser: 'Firefox', engine: 'firefox' as const, version: '128', suite, passed: 10, failed, date: '2026-12-10', ...extra,
+  });
+  const m = d.buildSupportMatrix([art('unit'), art('axe', 1)], new Date('2026-12-12'));
+  expect(m.stale).toBe(false);
+  expect(m.rows[0]!.cells.map((c) => c.label)).toEqual(['Pass', 'No data', 'No data', 'Fail']);
+  expect(d.buildSupportMatrix([art('unit')], new Date('2027-01-30')).stale).toBe(true);
+  expect(d.buildSupportMatrix([]).stale).toBe(true);
+  expect(() => d.buildSupportMatrix([art('unit', 0, { limitation: { note: 'x', issue: 'none' } })])).toThrow('tracked issue');
+  const lim = d.buildSupportMatrix([art('unit', 0, { limitation: { note: 'x', issue: 'https://github.com/jmmana/warui/issues/1' } })], new Date('2026-12-11'));
+  expect(d.filterSupportMatrix(lim, { limitationsOnly: true })).toHaveLength(1);
+  expect(d.filterSupportMatrix(lim, { engine: 'webkit' })).toHaveLength(0);
+  expect(d.filterSupportMatrix(lim, { suite: 'unit' })[0]!.cells).toHaveLength(1);
+  expect(d.detectBrowser('Mozilla/5.0 Firefox/128.0')).toMatchObject({ engine: 'firefox', version: '128' });
+  expect(d.detectBrowser('Mozilla/5.0 Chrome/120.0 Safari/537')).toMatchObject({ engine: 'chromium' });
+  expect(d.detectBrowser('curl/8').supported).toBe(false);
+  expect((await d.runAccordionSmokeTest()).every((r) => r.pass)).toBe(true);
+});
