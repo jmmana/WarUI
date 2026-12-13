@@ -44,3 +44,28 @@ describe('MULT-A06-F03 group header template', () => {
     expect(heads[0]?.classList.contains('h-Europe')).toBe(true);
   });
 });
+
+describe('MULT-A06-F16 nested groups', () => {
+  it('indents levels and cuts at maxDepth', async () => {
+    const el = await make((e) => {
+      e.treeData = [
+        {
+          id: 'a',
+          children: [
+            { id: 'b', children: [{ id: 'c', children: [{ id: 'd' }] }] },
+          ],
+        },
+      ];
+      e.indentSize = 10;
+      e.maxDepth = 2;
+    });
+    const rows = el.treeRows();
+    expect(rows.map((r) => [r.id, r.indent])).toEqual([
+      ['a', 0],
+      ['b', 10],
+      ['c', 20],
+    ]);
+    expect(rows[2]?.truncated).toBe(true);
+    expect(rows[0]?.hasChildren).toBe(true);
+  });
+});

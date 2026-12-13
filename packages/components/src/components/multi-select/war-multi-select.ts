@@ -139,6 +139,10 @@ import {
   type MultiSelectValidateOn,
   type MultiSelectValidator,
 } from './ms-validation.js';
+import {
+  multiSelectFlattenTree,
+  type MultiSelectTreeRow,
+} from './ms-nested.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 
@@ -352,6 +356,8 @@ export class WarMultiSelect extends WarElement {
     treeData: { attribute: false },
     cascade: { type: Boolean },
     treeStrategy: { attribute: 'tree-strategy' },
+    indentSize: { type: Number, attribute: 'indent-size' },
+    maxDepth: { type: Number, attribute: 'max-depth' },
     groups: { attribute: false },
     filterPlacement: { attribute: 'filter-placement' },
     createdBadge: { type: Boolean, attribute: 'created-badge' },
@@ -1153,6 +1159,10 @@ export class WarMultiSelect extends WarElement {
   /** Checking a parent checks its descendants. */
   declare cascade: boolean;
   declare treeStrategy: MultiSelectTreeStrategy;
+  /** Left padding per tree level in px. */
+  declare indentSize: number;
+  /** Deepest tree level that is shown; deeper children are cut. */
+  declare maxDepth: number;
   /** Custom bulk commands shown in the toolbar. */
   declare commands: readonly MultiSelectCommand[];
   /** Show a toolbar with the selection count and commands when anything is selected. */
@@ -1418,6 +1428,8 @@ export class WarMultiSelect extends WarElement {
     this.treeData = [];
     this.cascade = true;
     this.treeStrategy = 'leaves';
+    this.indentSize = 16;
+    this.maxDepth = Infinity;
     this.groups = [];
     this.filterPlacement = 'input';
     this.createdBadge = false;
@@ -1716,6 +1728,14 @@ export class WarMultiSelect extends WarElement {
   nodeState(id: unknown): MultiSelectTriState {
     const n = multiSelectFindNode(this.treeData, id);
     return n ? multiSelectNodeState(n, this.model.values) : 'none';
+  }
+
+  /** Tree rows with depth and indent, cut at maxDepth (F16). */
+  treeRows(): readonly MultiSelectTreeRow[] {
+    return multiSelectFlattenTree(this.treeData, {
+      indentSize: this.indentSize,
+      maxDepth: this.maxDepth,
+    });
   }
 
   /** Selection as emitted per treeStrategy (F19). */
