@@ -4,6 +4,7 @@ import { WarColorPicker } from './war-color-picker.js';
 import { features, type FieldsHost } from './features.js';
 import type { WarColorPickerColor } from './color.js';
 import type { WarColorPickerFormatOptions } from './formats.js';
+import { tolerantParse } from './fields-parse.js';
 import {
   DEFAULT_MESSAGES,
   INTERNAL_MAX,
@@ -418,6 +419,37 @@ function hexText(host: FieldsHost): string {
     alphaOutput: rec(host).forceAlphaHex ? 'always' : fo.alphaOutput,
   });
 }
+/** Parses typed text: strict hex digits, or any supported format when tolerantParsing is on. */
+export function readText(
+  host: FieldsHost,
+  text: string,
+):
+  | { color: WarColorPickerColor; format: string }
+  | { reason: WarColorPickerEntryReason } {
+  if (rec(host).tolerantParsing) {
+    const fo = rec(host).formatOptions as
+      WarColorPickerFormatOptions | undefined;
+    const r = tolerantParse(
+      text,
+      (t) => features.format?.parse(t, fo ?? {}) ?? legacyParse(host, t),
+      opt<string[] | undefined>(host, 'acceptFormats', undefined),
+    );
+    if (!r.color) return { reason: r.reason ?? 'invalid-hex' };
+    const color = host.parseAny(r.color);
+    if (!color) return { reason: 'invalid-hex' };
+    host.event('parse', { input: text, format: r.format, color });
+    return { color, format: r.format! };
+  }
+  const match = HEX.exec(text);
+  const color = match ? host.parseAny(`#${match[1]}`) : undefined;
+  return color ? { color, format: 'hex' } : { reason: 'invalid-hex' };
+}
+const legacyParse = (host: FieldsHost, text: string) => {
+  const color = host.parseAny(text);
+  return color
+    ? { color, meta: { format: 'hex' as const, clamped: [], missing: [] } }
+    : undefined;
+};
 function hexField(host: FieldsHost): TemplateResult {
   const label = opt(host, 'hexFieldLabel', 'Hex color');
   return field(host, {
@@ -426,13 +458,12 @@ function hexField(host: FieldsHost): TemplateResult {
     title: label,
     model: hexText(host),
     enter(text) {
-      const match = HEX.exec(text);
-      const parsed = match ? host.parseAny(`#${match[1]}`) : undefined;
-      if (!parsed) return { reason: 'invalid-hex' };
-      const fail = check(host, parsed, 'hex');
+      const parsed = readText(host, text);
+      if ('reason' in parsed) return { reason: parsed.reason };
+      const fail = check(host, parsed.color, 'hex');
       if (fail) return fail;
       const before = hexText(host);
-      host.setColor(parsed);
+      host.setColor(parsed.color);
       const value = hexText(host);
       host.event('hexCommit', { value, changed: before !== value });
       return undefined;
@@ -609,6 +640,8 @@ for (const [name, type] of [
   ['showValidation', Boolean],
   ['validate', Object],
   ['validationMessages', Object],
+  ['tolerantParsing', Boolean],
+  ['acceptFormats', Object],
   ['hexHashPrefix', Boolean],
   ['hexShorthandOutput', Boolean],
   ['forceAlphaHex', Boolean],
@@ -620,6 +653,12 @@ for (const [name, type] of [
         ? false
         : name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`),
   });
+Object.defineProperty(WarColorPicker.prototype, 'parseColor', {
+  value(this: FieldsHost, text: string) {
+    const r = readText(this, text);
+    return 'color' in r ? r : undefined;
+  },
+});
 Object.defineProperty(WarColorPicker.prototype, 'revert', {
   value(this: FieldsHost) {
     revertFields(this);

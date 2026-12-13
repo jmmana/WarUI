@@ -238,6 +238,12 @@ export class WarColorPicker extends WarElement {
   declare forceAlphaHex: boolean | undefined;
   /** Discards every unsaved field edit and validation message. */
   declare revert: () => void;
+  declare tolerantParsing: boolean | undefined;
+  declare acceptFormats: string[] | undefined;
+  /** Parses text in any accepted format without changing the picker; undefined when invalid. */
+  declare parseColor: (
+    text: string,
+  ) => { color: WarColorPickerColor; format: string } | undefined;
   declare channelLabels: 'short' | 'long' | undefined;
   declare alphaFormat: 'percent' | 'decimal' | undefined;
   declare showFormatTable: boolean | undefined;

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import './war-color-picker.js';
+import './formats.js';
 import './war-color-picker-fields.js';
 import type { WarColorPicker } from './war-color-picker.js';
 
@@ -418,5 +419,80 @@ describe('WarColorPicker area A03 text input', () => {
     expect(el.shadowRoot!.querySelector('.err')!.textContent).toBe(
       'This value could not be validated.',
     );
+  });
+  it('COLO-A03-F11 accepts 3, 4, 6 and 8 digit hex with or without the hash and rejects the rest', async () => {
+    const el = await mount({
+      defaultValue: hx('3366cc'),
+      showHexField: true,
+      showAlpha: true,
+      hexCase: 'upper',
+    });
+    const invalid = vi.fn();
+    el.addEventListener('invalidInput', invalid);
+    const enter = async (text: string) => {
+      type(field(el, 'hex'), text);
+      key(field(el, 'hex'), 'Enter');
+      await el.updateComplete;
+    };
+    await enter('f80');
+    expect(field(el, 'hex').value).toBe(hx('FF8800'));
+    await enter('0f08');
+    expect(el.getColor().a).toBeCloseTo(0.533, 2);
+    await enter('3366cc99');
+    expect(field(el, 'hex').value).toBe(hx('3366CC99'));
+    await enter('12345');
+    await enter('1234567');
+    await enter(`##${'3366cc'}`);
+    expect(invalid).toHaveBeenCalledTimes(3);
+    el.hexHashPrefix = false;
+    el.hexShorthandOutput = true;
+    await enter('ffaa00');
+    expect(field(el, 'hex').value).toBe('FA0');
+    await enter('ffab00');
+    expect(field(el, 'hex').value).toBe('FFAB00');
+    el.forceAlphaHex = true;
+    await el.updateComplete;
+    expect(field(el, 'hex').value).toBe('FFAB00FF');
+    el.showAlpha = false;
+    await enter('11223344');
+    expect(el.getColor().a).toBe(1);
+  });
+  it('COLO-A03-F12 parses any supported format in the main field and reports it', async () => {
+    const el = await mount({
+      defaultValue: hx('3366cc'),
+      showHexField: true,
+      tolerantParsing: true,
+    });
+    const parsed = vi.fn(),
+      invalid = vi.fn();
+    el.addEventListener('parse', parsed);
+    el.addEventListener('invalidInput', invalid);
+    const enter = async (text: string) => {
+      type(field(el, 'hex'), text);
+      key(field(el, 'hex'), 'Enter');
+      await el.updateComplete;
+    };
+    const fn = (name: string, body: string) => `${name}(${body})`;
+    await enter(fn('rgb', '255 136 0') + ';');
+    expect(field(el, 'hex').value.toLowerCase()).toBe(hx('ff8800'));
+    expect((parsed.mock.calls[0]![0] as CustomEvent).detail.format).toBe('rgb');
+    await enter('255 128 0');
+    expect(field(el, 'hex').value.toLowerCase()).toBe(hx('ff8000'));
+    await enter('0xFF8800');
+    expect(field(el, 'hex').value.toLowerCase()).toBe(hx('ff8800'));
+    await enter(fn('hsl', '120 100% 25%'));
+    expect((parsed.mock.calls[3]![0] as CustomEvent).detail.format).toBe('hsl');
+    await enter('currentColor');
+    await enter(fn('var', '--brand'));
+    expect(
+      invalid.mock.calls.map((c) => (c[0] as CustomEvent).detail.reason),
+    ).toEqual(['unsupported', 'unsupported']);
+    el.acceptFormats = ['hex'];
+    await enter(fn('rgb', '1 2 3'));
+    expect(invalid).toHaveBeenCalledTimes(3);
+    expect(el.parseColor(hx('abc'))!.format).toBe('hex');
+    expect(el.parseColor('nonsense')).toBeUndefined();
+    await enter(`${'a'.repeat(500)}`);
+    expect(invalid).toHaveBeenCalledTimes(4);
   });
 });
