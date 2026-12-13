@@ -559,6 +559,8 @@ export class WarAutocomplete extends WarElement {
     dataSource: { attribute: false },
     debounce: { type: Number },
     highlight: { type: Boolean },
+    sectionTemplates: { attribute: false },
+    sectionHeaderTemplate: { attribute: false },
     groupsResponseMapper: { attribute: false },
     isOptionDisabled: { attribute: false },
     arrowKeysNavigateGridWhenClosed: {
@@ -1685,6 +1687,15 @@ export class WarAutocomplete extends WarElement {
   declare debounce: number;
   /** Wrap the matched part of each label in a `mark` element. */
   declare highlight: boolean;
+  /** Custom content per section id (`recent`, `pinned`, `popular`, or your provider id). */
+  declare sectionTemplates:
+    | Readonly<
+        Record<string, (item: { text: string; section: string }) => unknown>
+      >
+    | undefined;
+  declare sectionHeaderTemplate:
+    | ((section: { id: string; label: string; count: number }) => unknown)
+    | undefined;
   /** Turns each page of a grouped server response (`{ key, items }[]`) into flat items; set `groupBy` to the group field. */
   declare groupsResponseMapper:
     ((groups: readonly unknown[]) => readonly unknown[]) | undefined;
@@ -2072,6 +2083,8 @@ export class WarAutocomplete extends WarElement {
     this.dataSource = undefined;
     this.debounce = 250;
     this.highlight = false;
+    this.sectionTemplates = undefined;
+    this.sectionHeaderTemplate = undefined;
     this.groupsResponseMapper = undefined;
     this.isOptionDisabled = undefined;
     this.arrowKeysNavigateGridWhenClosed = false;
@@ -5401,7 +5414,7 @@ export class WarAutocomplete extends WarElement {
       (section) =>
         html`<div part="section" role="group" aria-label=${section.label}>
           <div part="section-label" role="presentation">
-            ${section.label}
+            ${this.sectionHeaderTemplate ? this.sectionHeaderTemplate({ id: section.id, label: section.label, count: section.items.length }) : section.label}
             ${
               section.id === 'recent' && this.recentSearches
                 ? html`<button
@@ -5426,7 +5439,7 @@ export class WarAutocomplete extends WarElement {
                 @mousedown=${(e: Event) => e.preventDefault()}
                 @click=${() => this.pickSectionItem(item)}
               >
-                ${item.text}
+                ${this.sectionTemplates?.[section.id]?.(item) ?? item.text}
                 ${
                   section.id === 'recent'
                     ? html`<button

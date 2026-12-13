@@ -94,3 +94,24 @@ describe('A06 remote groups', () => {
     ).toBe('Apple');
   });
 });
+
+describe('A20 section templates', () => {
+  it('F22 sectionTemplates and sectionHeaderTemplate customise sections', async () => {
+    const el = new WarAutocomplete();
+    el.options = ['Alpha'];
+    el.emptyQuery = { pinned: ['Alpha'] };
+    el.sectionTemplates = { pinned: (i) => `★ ${i.text}` };
+    el.sectionHeaderTemplate = (s) => `${s.label} (${s.count})`;
+    document.body.append(el);
+    await el.updateComplete;
+    el.show();
+    await new Promise((r) => setTimeout(r, 20));
+    await el.updateComplete;
+    expect(
+      el.shadowRoot!.querySelector('[part=section-label]')?.textContent.trim(),
+    ).toBe('Pinned (1)');
+    expect(
+      el.shadowRoot!.querySelector('[part~=section-item]')?.textContent.trim(),
+    ).toBe('★ Alpha');
+  });
+});
