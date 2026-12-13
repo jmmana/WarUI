@@ -69,6 +69,26 @@ import {
   type EventSourceInput,
   type NormalizeSettings,
 } from './events.js';
+import { CalendarWheelNavigator, calendarTransitionPlan, calendarSwipeDirection, calendarSwipeThreshold } from './nav-gestures.js';
+import { buildCalendarJumpPicker, calendarYearOptions } from './jump-picker.js';
+import { buildToolbarContent, calendarToolbarLayoutForWidth, CALENDAR_DEFAULT_TOOLBAR } from './toolbar.js';
+import { calendarZoneWall } from './timezone-axis.js';
+import {
+  calendarClampPaneWidth,
+  calendarMoveEventResource,
+  calendarOverlapAllowed,
+  calendarParseViewState,
+  calendarSerializeViewState,
+} from './resources.js';
+import {
+  calendarHoverPreview,
+  calendarPickerIso,
+  calendarPickerRange,
+  calendarPickerWeek,
+  calendarRangeError,
+  calendarToggleDate,
+} from './picker.js';
+import { calendarIsoDay, buildPeriodView, calendarPeriodRange, calendarPeriodTitle, calendarShiftPeriod } from './period-views.js';
 import { measureLaneLimit, refitMonthOverflow, type EventViewOptions } from './event-render.js';
 import {
   buildView,
@@ -84,6 +104,11 @@ import {
   shiftDate,
   viewTitle,
 } from './views.js';
+
+function dateFromIsoPicker(iso: string): Date {
+  const [y, m, d] = iso.split('-').map(Number) as [number, number, number];
+  return new Date(y, m - 1, d);
+}
 
 export type { EventApi, EventInput, EventSourceInput };
 export { registerSourceAdapter, unregisterSourceAdapter } from './events.js';
@@ -126,6 +151,16 @@ export interface WarCalendarEventMap extends InteractionEventMap, EditorEventMap
   eventsfetched: { sourceId: string; range: EventRange; count: number; cached: boolean };
   eventclick: { event: EventApi; element: HTMLElement };
   eventschange: { count: number };
+  pickerchange: { mode: string; value: string[]; range: { start: string; end: string } | null; committed: boolean };
+  resourceselect: { resourceId: string; start: Date; end: Date };
+  agendaretry: Record<string, never>;
+  beforenavigate: { source: string; from: Date; to: Date };
+  /** The visible date was requested to change; in controlled mode the host applies it. */
+  datechange: { date: Date; from: Date };
+  /** A view change was requested; with `controlledView` the host applies it. */
+  viewrequest: { view: string; from: string };
+  /** After a date change, once its transition (if any) has finished. */
+  navigated: { from: Date; to: Date };
   viewchange: { view: 'month' | 'week' | 'day'; date: Date };
   /** Fires once per change of the visible range; `end` is exclusive. */
   datesset: { start: Date; end: Date; month: Date };
@@ -136,6 +171,7 @@ export interface WarCalendarEventMap extends InteractionEventMap, EditorEventMap
     originalEvent: MouseEvent | KeyboardEvent;
   };
   datefocus: { date: Date; iso: string };
+  weeknumberclick: { start: Date; end: Date; week: number; originalEvent: Event };
   beforemount: Record<string, never>;
   mount: Record<string, never>;
   /** Return `false` from a handler to cancel the update. */
@@ -310,6 +346,19 @@ export class WarCalendar {
   });
   private committed: ResolvedWarCalendarOptions;
   private snapshot: { base: WarCalendarOptions; pinned: WarCalendarOptions } | undefined;
+  private agendaVersion = 0;
+  private toolbarVersion = 0;
+  private bypassGuard = false;
+  private agendaDetails = new Map<string, string>();
+  private fetchedResources: readonly import('./resources.js').CalendarResource[] = [];
+  private resourceLoad = 0;
+  private pickerPending: string[] = [];
+  private pickerCommitted: string[] = [];
+  private pickerAnchor: string | null = null;
+  private pickerHover: string | null = null;
+  private resourcesCollapsed = new Set<string>();
+  private agendaExpanded = new Set<string>();
+  private agendaSelected = new Set<string>();
   private flushing = false;
   private reflush = false;
   private batching = 0;
@@ -395,6 +444,7 @@ export class WarCalendar {
       pushUndo: (revert) => this.interactions.pushUndo(revert),
     });
     this.recompute();
+    this.syncDateOption(this.baseInput.date ?? this.baseInput.defaultDate);
     this.committed = this.resolved;
     this.id = nextInstanceId(this.resolved.idPrefix);
     WarCalendar.registry.add(this);
@@ -492,6 +542,7 @@ export class WarCalendar {
       this.firstLayout();
     }
     this.emitter.emit('mount', {});
+    if (this.resolved.resourcesSource) void this.refetchResources();
   }
 
   private firstLayout(): void {
@@ -591,6 +642,7 @@ export class WarCalendar {
   }
 
   private teardown(): void {
+    this.jumpPicker = undefined;
     this.store.dispose();
     this.midnight?.cancel();
     this.midnight = undefined;
@@ -678,6 +730,7 @@ export class WarCalendar {
     if (flags.pinned) this.pinnedInput = mergeOptions(this.pinnedInput, clean);
     else this.baseInput = mergeOptions(this.baseInput, clean);
     this.recompute();
+    if (clean.date !== undefined) this.syncDateOption(clean.date);
     if (!this.root) {
       this.committed = this.resolved;
       this.snapshot = undefined;
@@ -744,10 +797,20 @@ export class WarCalendar {
     this.flush();
   }
 
+  /** Shows the year, quarter or agenda view, or returns to the grid view with `null`. */
+  setPeriodView(view: 'year' | 'quarter' | 'agenda' | 'multimonth' | 'resources' | 'multiweek' | null): void {
+    if (!this.alive()) return;
+    this.setOptions({ periodView: view }, { pinned: true });
+  }
+
   setView(view: 'month' | 'week' | 'day'): void {
     if (!this.alive()) return;
+    const changed = this.resolved.view !== view;
+    if (changed) this.emitter.emit('viewrequest', { view, from: this.resolved.view });
+    if (this.resolved.controlledView) return;
     this.setOptions({ view }, { pinned: true });
     this.flush();
+    if (changed) this.playTransition(this.viewDate, this.viewDate, true);
   }
 
   /** The date the displayed period is anchored on. */
@@ -821,8 +884,63 @@ export class WarCalendar {
 
   goTo(date: Date): void {
     if (!this.alive()) return;
-    this.viewDate = this.clampToValid(new Date(date.getFullYear(), date.getMonth(), date.getDate()));
+    if (this.guarded('goto', date)) return;
+    const from = this.viewDate;
+    if (!this.requestDate(this.clampToValid(new Date(date.getFullYear(), date.getMonth(), date.getDate())))) return;
     this.flush();
+    this.playTransition(from, this.viewDate);
+  }
+
+  /** Emits `datechange`; applies the date unless the host controls it with the `date` option. */
+  private requestDate(target: Date): boolean {
+    const from = this.viewDate;
+    if (target.getTime() !== from.getTime()) this.emitter.emit('datechange', { date: new Date(target), from: new Date(from) });
+    if (this.resolved.date !== null) return false;
+    this.viewDate = target;
+    return true;
+  }
+
+  /** Applies the `date`/`defaultDate` option to the visible date. */
+  private syncDateOption(value: unknown): void {
+    if (value === null || value === undefined) return;
+    const d = parseDateInput(value as Date | string | number);
+    if (d) this.viewDate = this.clampToValid(new Date(d.getFullYear(), d.getMonth(), d.getDate()));
+  }
+
+  private transition: Animation | undefined;
+
+  /** Slides or fades the body after a date change; `navigated` fires when it ends. */
+  private playTransition(from: Date, to: Date, viewChanged = false): void {
+    const o = this.resolved;
+    this.transition?.cancel();
+    this.transition = undefined;
+    const reduced = this.el.ownerDocument.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    const plan = calendarTransitionPlan(o.navigationTransition, o.transitionDuration, {
+      from,
+      to,
+      viewChanged,
+      rtl: this.direction() === 'rtl',
+      reducedMotion: reduced,
+      respectReducedMotion: o.respectReducedMotion,
+    });
+    const body = this.entries.get('body')?.element;
+    const done = (): void => {
+      this.transition = undefined;
+      this.emitter.emit('navigated', { from, to });
+    };
+    const moved = from.getTime() !== to.getTime() || viewChanged;
+    if (!moved) return;
+    if (plan.kind === 'none' || !body || typeof body.animate !== 'function') {
+      done();
+      return;
+    }
+    const frames: Keyframe[] =
+      plan.kind === 'fade'
+        ? [{ opacity: 0 }, { opacity: 1 }]
+        : [{ transform: `translateX(${plan.from * 24}px)`, opacity: 0.4 }, { transform: 'translateX(0)', opacity: 1 }];
+    const anim = body.animate(frames, { duration: plan.duration, easing: 'ease-out' });
+    this.transition = anim;
+    anim.addEventListener('finish', done, { once: true });
   }
 
   /** Layout of the time-grid day columns for the current options. */
@@ -831,12 +949,196 @@ export class WarCalendar {
   }
 
   private stepDays(): number | undefined {
+    const step = this.resolved.navigationStep;
+    if (step !== null && this.resolved.view !== 'month') return step;
     return stepDays(this.resolved.view, this.dayLayout(), this.resolved.dateIncrement);
+  }
+
+  /** The date a step in `direction` lands on, honouring `navigationStep`. */
+  private stepFrom(direction: 1 | -1): Date {
+    const o = this.resolved;
+    if (o.periodView) return calendarShiftPeriod(o.periodView, this.viewDate, direction, o.agendaDays, this.monthsCount());
+    const days = this.stepDays();
+    return this.clampToValid(shiftDate(this.viewDate, o.view, direction, days));
+  }
+
+  /**
+   * Runs `beforeNavigate` and the cancellable `beforenavigate` event. Returns true when the
+   * navigation must not run now (cancelled, or waiting on an async guard that re-runs it).
+   */
+  private guarded(source: string, to: Date): boolean {
+    if (this.bypassGuard) return false;
+    const nav = { source, from: new Date(this.viewDate), to };
+    const { cancelled } = this.emitter.emit('beforenavigate', nav);
+    if (cancelled) return true;
+    const guard = this.resolved.beforeNavigate;
+    if (!guard) return false;
+    const result = guard(nav);
+    if (result === true) return false;
+    if (result === false) return true;
+    void result.then((ok) => {
+      if (!ok || !this.alive()) return;
+      this.bypassGuard = true;
+      try {
+        if (source === 'next') this.next();
+        else if (source === 'prev') this.prev();
+        else this.goTo(to);
+      } finally {
+        this.bypassGuard = false;
+      }
+    });
+    return true;
+  }
+
+  private rangeOfView(): { start: Date; end: Date } {
+    const r = this.visibleEventRange();
+    return { start: r.start, end: r.end };
+  }
+
+  private toolbarContent(doc: Document, footer = false): DocumentFragment {
+    const o = this.resolved;
+    const width = this.el.clientWidth || o.initialWidth || 0;
+    const layout = footer && o.footerToolbar ? o.footerToolbar : calendarToolbarLayoutForWidth(width, o.toolbarLayouts, o.toolbarLayout ?? CALENDAR_DEFAULT_TOOLBAR);
+    const range = this.rangeOfView();
+    const now = resolveNow(o.now);
+    const next = this.stepFrom(1);
+    const prev = this.stepFrom(-1);
+    const sameDay = (a: Date, b: Date): boolean => a.getTime() === b.getTime();
+    const title = o.titleFormat ? o.titleFormat({ ...range, view: o.periodView ?? o.view }) : this.title();
+    const slotContext: import('./toolbar.js').CalendarToolbarSlotContext = {
+      title,
+      range,
+      view: o.view,
+      views: o.toolbarViews,
+      canPrev: !sameDay(prev, this.viewDate),
+      canNext: !sameDay(next, this.viewDate),
+      isTodayVisible: now >= range.start && now < range.end,
+      prev: () => this.prev(),
+      next: () => this.next(),
+      today: () => this.today(),
+      gotoDate: (d) => this.gotoDate(d),
+      changeView: (v) => this.setView(v as 'month' | 'week' | 'day'),
+    };
+    return buildToolbarContent(doc, {
+      slots: o.toolbarSlots,
+      slotContext,
+      rtl: this.direction() === 'rtl',
+      layout,
+      title,
+      views: o.toolbarViews,
+      activeView: o.view,
+      viewMode: o.viewSwitcher,
+      canPrev: !sameDay(prev, this.viewDate),
+      canNext: !sameDay(next, this.viewDate),
+      todayVisible: now >= range.start && now < range.end,
+      buttons: o.toolbarButtons,
+      labels: { prev: 'Previous', next: 'Next', today: 'Today', views: 'Views' },
+      titleAsButton: o.titleAction === 'datePicker',
+      monthSelect: this.monthSelectConfig(),
+      yearSelect: this.yearSelectConfig(),
+      onPrev: () => this.prev(),
+      onNext: () => this.next(),
+      onToday: () => this.today(),
+      onView: (v) => {
+        if (this.guarded('view', this.viewDate)) return;
+        this.setView(v as 'month' | 'week' | 'day');
+      },
+      onTitle: () => (this.jumpPicker ? this.jumpPickerClose() : this.jumpPickerOpen()),
+    });
+  }
+
+  private monthSelectConfig(): import('./toolbar.js').CalendarToolbarSelect {
+    const o = this.resolved;
+    const locale = this.localeTag();
+    const fmt = o.monthSelectFormat === 'numeric' ? { month: '2-digit' as const } : { month: o.monthSelectFormat };
+    return {
+      label: 'Month',
+      value: String(this.viewDate.getMonth()),
+      options: Array.from({ length: 12 }, (_, i) => ({ value: String(i), label: new Intl.DateTimeFormat(locale, fmt).format(new Date(2024, i, 1)) })),
+      onChange: (v) => this.gotoDate(new Date(this.viewDate.getFullYear(), Number(v), 1)),
+    };
+  }
+
+  /** Years offered by the year picker, cut to `minDate`/`maxDate`; the focused year is always kept. */
+  yearOptions(): number[] {
+    const o = this.resolved;
+    const parse = (s: string | null): Date | null => (s ? parseDateInput(s) : null);
+    const years = calendarYearOptions(o.yearRange, resolveNow(o.now), parse(o.minDate), parse(o.maxDate));
+    const current = this.viewDate.getFullYear();
+    return years.length === 0 || years.includes(current) ? years : [...years, current].sort((a, b) => a - b);
+  }
+
+  private yearSelectConfig(): import('./toolbar.js').CalendarToolbarSelect {
+    return {
+      label: 'Year',
+      value: String(this.viewDate.getFullYear()),
+      options: this.yearOptions().map((y) => ({ value: String(y), label: String(y) })),
+      onChange: (v) => this.gotoDate(new Date(Number(v), this.viewDate.getMonth(), 1)),
+    };
+  }
+
+  private jumpPicker: HTMLElement | undefined;
+
+  /** Whether the jump-to-date popover is open. */
+  isJumpPickerOpen(): boolean {
+    return this.jumpPicker !== undefined;
+  }
+
+  private jumpYearBounds(year: number): { min: number; max: number } {
+    if (!this.resolved.yearRange) return { min: year - 100, max: year + 100 };
+    const years = this.yearOptions();
+    return years.length ? { min: years[0] as number, max: years[years.length - 1] as number } : { min: year, max: year };
+  }
+
+  /** Opens the jump-to-date popover from the title. */
+  jumpPickerOpen(): void {
+    if (!this.root || this.jumpPicker) return;
+    const o = this.resolved;
+    const doc = this.el.ownerDocument;
+    const locale = this.localeTag();
+    const fmt = (opts: Intl.DateTimeFormatOptions, d: Date): string => new Intl.DateTimeFormat(locale, opts).format(d);
+    const year = this.viewDate.getFullYear();
+    const picker = buildCalendarJumpPicker(doc, {
+      date: this.viewDate,
+      granularity: o.pickerGranularity,
+      yearRange: this.jumpYearBounds(year),
+      yearMode: o.yearPickerMode,
+      firstDay: resolveFirstDay(o.firstDay, resolveLocale(o.locale)),
+      label: 'Jump to date',
+      monthNames: Array.from({ length: 12 }, (_, i) => fmt({ month: 'long' }, new Date(2024, i, 1))),
+      weekdayNames: Array.from({ length: 7 }, (_, i) => fmt({ weekday: 'short' }, new Date(2024, 0, 7 + i))),
+      onPick: (date) => {
+        const range = this.rangeOfView();
+        const visible = o.pickerGranularity === 'day' && date >= range.start && date < range.end;
+        if (o.closeOnSelect || visible) this.jumpPickerClose();
+        if (!visible) this.goTo(date);
+      },
+      onEscape: () => this.jumpPickerClose(true),
+    });
+    this.jumpPicker = picker;
+    this.root.append(picker);
+    picker.querySelector<HTMLElement>('[aria-current], .war-calendar__jump-btn')?.focus();
+  }
+
+  /** Closes the jump popover; Escape also returns focus to the title. */
+  jumpPickerClose(restoreFocus = false): void {
+    const picker = this.jumpPicker;
+    if (!picker) return;
+    this.jumpPicker = undefined;
+    picker.remove();
+    if (restoreFocus) this.root?.querySelector<HTMLElement>('.war-calendar__title-button')?.focus();
+  }
+
+  /** Re-renders the toolbar (custom button state changed). */
+  refreshToolbar(): void {
+    this.toolbarVersion += 1;
+    this.flush();
   }
 
   /** Keeps navigation inside `validRange`. */
   private clampToValid(date: Date): Date {
-    const range = this.resolved.validRange;
+    const o = this.resolved;
+    const range = o.minDate || o.maxDate ? { ...(o.minDate ? { start: o.minDate } : {}), ...(o.maxDate ? { end: calendarIsoDay(new Date(Number(o.maxDate.slice(0, 4)), Number(o.maxDate.slice(5, 7)) - 1, Number(o.maxDate.slice(8, 10)) + 1)) } : {}) } : o.validRange;
     if (!range) return date;
     const parse = (value: string | Date | undefined): Date | null => {
       if (value === undefined) return null;
@@ -852,14 +1154,20 @@ export class WarCalendar {
 
   next(): void {
     if (!this.alive()) return;
-    this.viewDate = this.clampToValid(shiftDate(this.viewDate, this.resolved.view, 1, this.stepDays()));
+    if (this.guarded('next', this.stepFrom(1))) return;
+    const from = this.viewDate;
+    if (!this.requestDate(this.stepFrom(1))) return;
     this.flush();
+    this.playTransition(from, this.viewDate);
   }
 
   prev(): void {
     if (!this.alive()) return;
-    this.viewDate = this.clampToValid(shiftDate(this.viewDate, this.resolved.view, -1, this.stepDays()));
+    if (this.guarded('prev', this.stepFrom(-1))) return;
+    const from = this.viewDate;
+    if (!this.requestDate(this.stepFrom(-1))) return;
     this.flush();
+    this.playTransition(from, this.viewDate);
   }
 
   getRegionElement(name: string): HTMLElement | null {
@@ -1067,6 +1375,59 @@ export class WarCalendar {
   private readonly onBeforePrint = (): void => this.enterPrintLayout();
   private readonly onAfterPrint = (): void => this.exitPrintLayout();
 
+  /** Swipe navigation on touch pointers; ignored while an event is dragged or on multi-touch. */
+  private bindGestures(root: HTMLElement): void {
+    const touches = new Map<number, { x: number; y: number }>();
+    let multi = false;
+    let onEvent = false;
+    const down = (e: PointerEvent): void => {
+      if (e.pointerType !== 'touch') return;
+      onEvent = e.target instanceof Element && e.target.closest('.war-calendar__event') !== null;
+      touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (touches.size > 1) multi = true;
+    };
+    const up = (e: PointerEvent): void => {
+      const start = touches.get(e.pointerId);
+      if (!start) return;
+      touches.delete(e.pointerId);
+      if (touches.size === 0) {
+        const wasMulti = multi;
+        multi = false;
+        const o = this.resolved;
+        if (wasMulti || !o.swipeNavigation || onEvent) return;
+        const threshold = calendarSwipeThreshold(o.swipeThreshold, root.clientWidth);
+        const dir = calendarSwipeDirection(e.clientX - start.x, e.clientY - start.y, threshold, this.direction() === 'rtl');
+        if (dir === 'next') this.next();
+        else if (dir === 'prev') this.prev();
+      }
+    };
+    const cancel = (e: PointerEvent): void => {
+      touches.delete(e.pointerId);
+      if (touches.size === 0) multi = false;
+    };
+    const wheelNav = new CalendarWheelNavigator(() => ({ modifier: this.resolved.wheelModifier, threshold: this.resolved.wheelThreshold, cooldown: this.resolved.wheelCooldown }));
+    const wheel = (e: WheelEvent): void => {
+      if (!this.resolved.wheelNavigation) return;
+      const dir = wheelNav.handle(e, Date.now());
+      if (dir === undefined) return;
+      e.preventDefault();
+      if (dir === 'next') this.next();
+      else if (dir === 'prev') this.prev();
+    };
+    root.addEventListener('wheel', wheel, { passive: false });
+    root.addEventListener('pointerdown', down);
+    root.addEventListener('pointerup', up);
+    root.addEventListener('pointercancel', cancel);
+    this.observeHandles.push(
+      this.disposer.add('listener', () => {
+        root.removeEventListener('wheel', wheel);
+        root.removeEventListener('pointerdown', down);
+        root.removeEventListener('pointerup', up);
+        root.removeEventListener('pointercancel', cancel);
+      }),
+    );
+  }
+
   /** (Re)creates the resize observer and window listeners the options call for. */
   private observe(): void {
     for (const handle of this.observeHandles) handle.dispose();
@@ -1082,6 +1443,7 @@ export class WarCalendar {
       if (watchHost) observer.observe(this.el);
       this.observeHandles.push(this.disposer.add('observer', () => observer.disconnect()));
     }
+    this.bindGestures(root);
     const win = this.el.ownerDocument.defaultView;
     if (!win) return;
     const listen = (type: string, handler: () => void) => {
@@ -1266,7 +1628,8 @@ export class WarCalendar {
       toolbar: toolbar?.offsetHeight ?? 0,
       columns: height,
     };
-    const tops = stickyTops(offset, heights, o.stickyRegions);
+    const pinnedRegions = o.stickyToolbar && !o.stickyRegions.includes('toolbar') ? [...o.stickyRegions, 'toolbar' as const] : o.stickyRegions;
+    const tops = stickyTops(offset, heights, pinnedRegions);
     for (const [name, element] of [
       ['header', header],
       ['toolbar', toolbar],
@@ -1424,6 +1787,8 @@ export class WarCalendar {
     const inputs: unknown[] = [o.renderRegion, this.contentFor(region)];
     const period = `${o.view}:${isoDate(this.viewDate)}`;
     if (region === 'header') inputs.push(o.headingLevel, period);
+    if (region === 'footer' && o.footerToolbar) inputs.push(period, o.footerToolbar, o.toolbarButtons, o.toolbarViews, o.viewSwitcher, o.toolbarSlots, o.titleFormat, o.minDate, o.maxDate, o.periodView, o.now, this.toolbarVersion);
+    if (region === 'toolbar' && o.toolbarLayout) inputs.push(period, o.toolbarLayout, o.toolbarLayouts, o.toolbarButtons, o.toolbarViews, o.viewSwitcher, o.toolbarSlots, this.direction(), o.titleAction, o.yearRange, o.monthSelectFormat, o.titleFormat, o.minDate, o.maxDate, o.periodView, this.activeBreakpoint, o.now, this.toolbarVersion);
     if (region === 'body') {
       inputs.push(
         period,
@@ -1460,7 +1825,65 @@ export class WarCalendar {
         o.allDayMaxRows,
         o.nowIndicator,
         o.autoContrastText,
+        o.eventTimeFormat,
+        o.eventIcon,
+        o.eventBadges,
+        o.eventAriaLabel,
+        o.eventDidMount,
+        o.privateEventLabel,
+        o.cancelledEvents,
+        o.eventOrder,
         this.focusIso,
+        o.periodView,
+        o.fiscalYearStartMonth,
+        o.agendaGroupBy,
+        o.agendaDays,
+        o.heatmap,
+        o.secondaryTimeZones,
+        o.yearColumns,
+        o.multiMonthCount,
+        o.multiWeekCount,
+        o.weekendsVisible,
+        o.firstDay,
+        o.miniWeekNumbers,
+        o.miniAdjacentDays,
+        o.miniFixedRows,
+        o.agendaEmptyContent,
+        o.agendaEventContent,
+        o.agendaGroupContent,
+        o.agendaExpandable,
+        o.agendaMarkToday,
+        o.agendaStickyHeaders,
+        o.agendaHour12,
+        o.resources,
+        o.resourceFilter,
+        o.resourceGroupBy,
+        o.resourceVirtual,
+        o.resourceLayout,
+        o.resourceSort,
+        o.resourcePaneWidth,
+        o.resourceLabelContent,
+        o.resourceColumns,
+        o.resourceZoom,
+        o.miniDayContent,
+        o.miniHeaderContent,
+        o.multiMonthLayout,
+        o.agendaDetailLoader,
+        o.agendaState,
+        o.agendaRowLimit,
+        o.agendaDirection,
+        o.resourceBackgroundEvents,
+        o.resourceColumnMode,
+        o.resourcesSource,
+        this.fetchedResources,
+        o.pickerMode,
+        o.pickerMonths,
+        o.pickerMin,
+        o.pickerMax,
+        o.pickerDisabled,
+        o.pickerMinDays,
+        o.pickerMaxDays,
+        this.agendaVersion,
         ...extraInputs(o),
         o.compact === 'auto' ? this.activeBreakpoint : null,
       );
@@ -1528,6 +1951,7 @@ export class WarCalendar {
         if (region === 'toolbar') {
           element.setAttribute('aria-label', this.resolved.toolbarLabel);
         }
+        if (region === 'footer' && this.resolved.footerToolbar) element.setAttribute('aria-label', this.resolved.footerToolbarLabel);
       }
       const visible = element !== null;
       const was = this.applied.get(region);
@@ -1614,7 +2038,7 @@ export class WarCalendar {
       defaultTimedEventDuration: parseDuration(o.defaultTimedEventDuration) ?? 3_600_000,
       defaultAllDayEventDuration: o.defaultAllDayEventDuration,
       forceEventDuration: o.forceEventDuration,
-      timeZone: o.timeZone,
+      timeZone: o.timeZone === 'UTC' ? 'UTC' : 'local',
       eventDataTransform: o.eventDataTransform,
       dateParser: o.dateParser,
     };
@@ -1623,6 +2047,9 @@ export class WarCalendar {
   /** The dates the current view shows, including adjacent-month days. */
   private visibleEventRange(): EventRange {
     const d = this.viewDate;
+    if (this.resolved.periodView) {
+      return calendarPeriodRange(this.resolved.periodView, d, this.fiscal(), this.resolved.agendaDays, this.monthsCount(), resolveFirstDay(this.resolved.firstDay, resolveLocale(this.resolved.locale)));
+    }
     const view = this.resolved.view;
     if (view === 'month') {
       return monthRange(d, this.monthSettings(), this.weeksFixed());
@@ -1645,7 +2072,7 @@ export class WarCalendar {
       o.defaultTimedEventDuration,
       o.defaultAllDayEventDuration,
       o.forceEventDuration,
-      o.timeZone,
+      o.timeZone === 'UTC' ? 'UTC' : 'local',
     ]);
     const fns = [o.eventDataTransform, o.dateParser];
     const settingsChanged = key !== this.eventSettingsKey || fns.some((f, i) => f !== this.eventFns[i]);
@@ -1697,10 +2124,35 @@ export class WarCalendar {
     return this.store.isLoading();
   }
 
+  private readonly projected = new WeakMap<EventApi, EventApi>();
+
+  /**
+   * With `timeZone: 'UTC'` the grid buckets by local fields, so events are
+   * projected to the local Date that shows the UTC wall clock. Handlers get
+   * the original event back.
+   */
+  private projectEvents(events: readonly EventApi[]): EventApi[] {
+    const zone = this.resolved.timeZone;
+    let list = [...events];
+    if (this.resolved.cancelledEvents === 'hide') list = list.filter((e) => e.extendedProps['status'] !== 'cancelled');
+    if (this.resolved.eventOrder) list.sort(this.resolved.eventOrder);
+    if (zone === 'local') return list;
+    const wall =
+      zone === 'UTC'
+        ? (d: Date): Date =>
+            new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), d.getUTCHours(), d.getUTCMinutes(), d.getUTCSeconds(), d.getUTCMilliseconds())
+        : calendarZoneWall(zone);
+    return list.map((e) => {
+      const shown: EventApi = { ...e, start: wall(e.start), end: e.end ? wall(e.end) : null, renderEnd: wall(e.renderEnd) };
+      this.projected.set(shown, e);
+      return shown;
+    });
+  }
+
   private eventView(): EventViewOptions {
     const o = this.resolved;
     return {
-      events: this.store.getEvents(this.visibleEventRange()),
+      events: this.projectEvents(this.store.getEvents(this.visibleEventRange())),
       autoContrastText: o.autoContrastText,
       maxEventsPerDay: o.maxEventsPerDay,
       overflowMode: o.overflowMode,
@@ -1708,7 +2160,8 @@ export class WarCalendar {
       dayCellClassNames: o.dayCellClassNames,
       dayCellStyle: o.dayCellStyle,
       eventContent: o.eventContent,
-      onEventClick: (event, element) => {
+      onEventClick: (shown, element) => {
+        const event = this.projected.get(shown) ?? shown;
         o.eventClick?.(event, element);
         this.emit('eventclick', { event, element });
         if (o.editor) this.editor.open({ id: event.id });
@@ -1722,6 +2175,14 @@ export class WarCalendar {
       nowIndicatorContent: o.nowIndicatorContent,
       eventClassNames: o.eventClassNames,
       eventStyle: o.eventStyle,
+      eventOrderFn: o.eventOrder,
+      eventTimeFormat: o.eventTimeFormat,
+      eventIcon: o.eventIcon,
+      eventBadges: o.eventBadges,
+      eventAriaLabel: o.eventAriaLabel,
+      eventDidMount: o.eventDidMount,
+      privateLabel: o.privateEventLabel,
+      cancelledDisplay: o.cancelledEvents,
       now: new Date(),
       locale: undefined,
     };
@@ -1778,7 +2239,10 @@ export class WarCalendar {
     if (o !== 'auto') return o;
     const attr = this.el.closest('[dir]')?.getAttribute('dir')?.toLowerCase();
     const fallback = this.el.ownerDocument.documentElement.getAttribute('dir')?.toLowerCase();
-    return (attr === 'ltr' || attr === 'rtl' ? attr : fallback) === 'rtl' ? 'rtl' : 'ltr';
+    const declared = attr === 'ltr' || attr === 'rtl' ? attr : fallback === 'ltr' || fallback === 'rtl' ? fallback : null;
+    if (declared) return declared;
+    const lang = (this.resolved.locale ?? '').toLowerCase().split('-')[0] ?? '';
+    return ['ar', 'he', 'fa', 'ur', 'ps', 'sd', 'ug', 'yi', 'dv'].includes(lang) ? 'rtl' : 'ltr';
   }
 
   private applyDirection(root: HTMLElement): void {
@@ -1902,12 +2366,14 @@ export class WarCalendar {
 
     if (replacement !== undefined) element.append(replacement);
     else if (region === 'header') element.append(this.defaultTitle(doc));
+    else if (region === 'toolbar' && this.resolved.toolbarLayout) element.append(this.toolbarContent(doc));
+    else if (region === 'footer' && this.resolved.footerToolbar) element.append(this.toolbarContent(doc, true));
     else if (region === 'body') element.append(this.view(doc));
 
     const injected = this.contentFor(region);
     if (injected !== null) element.append(injected);
 
-    if (region === 'toolbar') {
+    if (region === 'toolbar' || (region === 'footer' && this.resolved.footerToolbar)) {
       element.setAttribute('role', 'toolbar');
       element.addEventListener('keydown', this.onToolbarKeydown);
     }
@@ -1920,13 +2386,29 @@ export class WarCalendar {
       this.live = live;
       element.addEventListener('scroll', this.onScroll);
       element.addEventListener('click', this.onBodyClick);
+      element.addEventListener('mouseover', this.onBodyHover);
       element.addEventListener('keydown', this.onBodyKeydown);
       element.addEventListener('focusin', this.onBodyFocus);
     }
     return element;
   }
 
+  private fiscal(): { fiscalYearStartMonth: number } {
+    return { fiscalYearStartMonth: this.resolved.fiscalYearStartMonth };
+  }
+
   private title(): string {
+    if (this.resolved.periodView) {
+      return calendarPeriodTitle({
+        view: this.resolved.periodView,
+        date: this.viewDate,
+        locale: this.localeTag(),
+        fiscal: this.fiscal(),
+        agendaDays: this.resolved.agendaDays,
+        months: this.monthsCount(),
+        firstDay: resolveFirstDay(this.resolved.firstDay, resolveLocale(this.resolved.locale)),
+      });
+    }
     return viewTitle(this.resolved.view, this.viewDate, this.localeTag(), this.dayLayout());
   }
 
@@ -1978,6 +2460,59 @@ export class WarCalendar {
 
   private view(doc: Document): HTMLElement {
     const o = this.resolved;
+    if (o.periodView) {
+      return buildPeriodView(doc, {
+        view: o.periodView,
+        date: this.viewDate,
+        today: resolveNow(o.now),
+        events: this.store.getEvents(this.visibleEventRange()),
+        locale: this.localeTag(),
+        firstDay: resolveFirstDay(o.firstDay, resolveLocale(o.locale)),
+        fiscal: this.fiscal(),
+        heatmap: o.heatmap,
+        agendaGroupBy: o.agendaGroupBy,
+        agendaDays: o.agendaDays,
+        id: this.id,
+        columns: o.yearColumns,
+        months: this.monthsCount(),
+        weekends: o.weekendsVisible,
+        weekNumbers: o.miniWeekNumbers,
+        adjacentDays: o.miniAdjacentDays,
+        fixedRows: o.miniFixedRows,
+        emptyContent: o.agendaEmptyContent,
+        eventContent: o.agendaEventContent,
+        groupContent: o.agendaGroupContent,
+        expandable: o.agendaExpandable,
+        expanded: this.agendaExpanded,
+        selected: this.agendaSelected,
+        markToday: o.agendaMarkToday,
+        stickyHeaders: o.agendaStickyHeaders,
+        resourceFilter: o.resourceFilter,
+        resourceGroupBy: o.resourceGroupBy,
+        virtual: o.resourceVirtual,
+        resourceSort: o.resourceSort,
+        paneWidth: o.resourcePaneWidth,
+        labelContent: o.resourceLabelContent,
+        resourceColumns: o.resourceColumns,
+        zoom: o.resourceZoom,
+        miniDayContent: o.miniDayContent,
+        miniHeaderContent: o.miniHeaderContent,
+        layout2: o.multiMonthLayout,
+        detailLoader: o.agendaDetailLoader,
+        details: this.agendaDetails,
+        agendaState: o.agendaState,
+        rowLimit: o.agendaRowLimit === null ? null : o.agendaRowLimit + this.agendaExtra,
+        direction: o.agendaDirection,
+        backgroundEvents: o.resourceBackgroundEvents,
+        columnMode: o.resourceColumnMode,
+        columnDays: o.resourceZoom === 'week' ? 7 : 1,
+        resources: o.resources.length > 0 ? o.resources : this.fetchedResources,
+        layout: o.resourceLayout,
+        collapsed: this.resourcesCollapsed,
+        ...(o.periodView === 'picker' ? { picker: this.pickerView() } : {}),
+        hour12: o.agendaHour12,
+      });
+    }
     return buildView(doc, {
       view: o.view,
       date: this.viewDate,
@@ -2023,7 +2558,441 @@ export class WarCalendar {
     return true;
   }
 
+  /** Applies `adjacentDayClickAction` / `weekNumberAction` after the matching event fired. */
+  private applyDayAction(cell: HTMLElement, iso: string): void {
+    const [y, m, d] = iso.split('-').map(Number) as [number, number, number];
+    if (!cell.classList.contains('war-cal-day--other-month')) return;
+    const action = this.resolved.adjacentDayClickAction;
+    if (action === 'navigate') this.gotoDate(new Date(y, m - 1, d));
+    else if (action === 'select')
+      this.select(new Date(y, m - 1, d), new Date(y, m - 1, d + 1), true);
+  }
+
+  private weekNumberClick(th: HTMLElement, event: Event): void {
+    const row = th.closest('tr');
+    const days = [...(row?.querySelectorAll<HTMLElement>('td[data-date]') ?? [])];
+    const first = days[0]?.dataset.date;
+    const last = days[days.length - 1]?.dataset.date;
+    if (!first || !last) return;
+    const parse = (iso: string) => {
+      const [y, m, d] = iso.split('-').map(Number) as [number, number, number];
+      return new Date(y, m - 1, d);
+    };
+    const start = parse(first);
+    const end = parse(last);
+    const text = th.textContent ?? '';
+    this.emit('weeknumberclick', {
+      start,
+      end,
+      week: Number(text.replace(/\D+/g, '')) || 0,
+      originalEvent: event,
+    });
+    const action = this.resolved.weekNumberAction;
+    if (action === 'select')
+      this.select(start, new Date(end.getFullYear(), end.getMonth(), end.getDate() + 1), true);
+    else if (action === 'navigate') {
+      this.viewDate = start;
+      this.setView('week');
+    }
+  }
+
+  /** Collapses or expands a resource row of the resource view. */
+  toggleResource(id: string, collapsed?: boolean): void {
+    if (!this.alive()) return;
+    const next = collapsed ?? !this.resourcesCollapsed.has(id);
+    if (next) this.resourcesCollapsed.add(id);
+    else this.resourcesCollapsed.delete(id);
+    this.agendaVersion += 1;
+    this.flush();
+  }
+
+  private monthsCount(): number {
+    if (this.resolved.periodView === 'multiweek') return this.resolved.multiWeekCount;
+    return this.resolved.periodView === 'picker' ? this.resolved.pickerMonths : this.resolved.multiMonthCount;
+  }
+
+  private pickerBlocked = (date: Date): boolean => {
+    const o = this.resolved;
+    const iso = calendarPickerIso(date);
+    if (o.pickerMin && iso < o.pickerMin) return true;
+    if (o.pickerMax && iso > o.pickerMax) return true;
+    return Boolean(o.pickerDisabled?.(date));
+  };
+
+  private pickerView(): { selected: Set<string>; preview: Set<string>; blocked: (d: Date) => boolean } {
+    const selected = new Set(this.pickerPending);
+    const preview = new Set<string>();
+    if (this.resolved.pickerMode === 'range' && this.pickerAnchor && this.pickerHover) {
+      const r = calendarHoverPreview(dateFromIsoPicker(this.pickerAnchor), dateFromIsoPicker(this.pickerHover));
+      if (r) for (let d = r.start; d <= r.end; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) preview.add(calendarPickerIso(d));
+    }
+    return { selected, preview, blocked: this.pickerBlocked };
+  }
+
+  private emitPicker(committed: boolean): void {
+    const v = [...this.pickerPending].sort();
+    const range = this.resolved.pickerMode === 'range' || this.resolved.pickerMode === 'week' ? (v.length >= 2 ? { start: v[0] as string, end: v[v.length - 1] as string } : null) : null;
+    this.emit('pickerchange', { mode: this.resolved.pickerMode, value: v, range, committed });
+  }
+
+  private pickerAct(iso: string): void {
+    const o = this.resolved;
+    const date = dateFromIsoPicker(iso);
+    if (this.pickerBlocked(date)) return;
+    const expand = (a: Date, b: Date): string[] => {
+      const r = calendarPickerRange(a, b);
+      const out: string[] = [];
+      for (let d = r.start; d <= r.end; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) out.push(calendarPickerIso(d));
+      return out;
+    };
+    if (o.pickerMode === 'single') this.pickerPending = [iso];
+    else if (o.pickerMode === 'multiple') this.pickerPending = calendarToggleDate(this.pickerPending.map(dateFromIsoPicker), date).map(calendarPickerIso);
+    else if (o.pickerMode === 'week') {
+      const w = calendarPickerWeek(date, resolveFirstDay(o.firstDay, resolveLocale(o.locale)));
+      this.pickerPending = expand(w.start, w.end);
+    } else if (!this.pickerAnchor) {
+      this.pickerAnchor = iso;
+      this.pickerPending = [iso];
+    } else {
+      const r = calendarPickerRange(dateFromIsoPicker(this.pickerAnchor), date);
+      const policy = { ...(o.pickerMinDays ? { minDays: o.pickerMinDays } : {}), ...(o.pickerMaxDays ? { maxDays: o.pickerMaxDays } : {}), isDisabled: this.pickerBlocked, noDisabledInside: true };
+      if (calendarRangeError(r, policy)) return;
+      this.pickerPending = expand(r.start, r.end);
+      this.pickerAnchor = null;
+      this.pickerHover = null;
+    }
+    const done = o.pickerMode !== 'range' || this.pickerAnchor === null;
+    if (o.pickerCommit === 'instant' && done) this.pickerCommitted = [...this.pickerPending];
+    this.agendaVersion += 1;
+    this.flush();
+    this.emitPicker(o.pickerCommit === 'instant' && done);
+  }
+
+  private pickerClick(event: Event): boolean {
+    if (this.resolved.periodView !== 'picker') return false;
+    const cell = (event.target as HTMLElement | null)?.closest<HTMLElement>('.war-calendar__mini-day[data-date]');
+    if (!cell?.dataset.date) return false;
+    this.pickerAct(cell.dataset.date);
+    return true;
+  }
+
+  private pickerEnter(event: KeyboardEvent): boolean {
+    if (this.resolved.periodView !== 'picker') return false;
+    if (event.key === 'Escape' && this.resolved.pickerClearable) {
+      this.clearPicker();
+      return true;
+    }
+    if (event.key !== 'Enter' && event.key !== ' ') return false;
+    return this.pickerClick(event);
+  }
+
+  /** Current picker value as `YYYY-MM-DD` strings. */
+  getPickerValue(): string[] {
+    return [...this.pickerCommitted];
+  }
+
+  /** Sets the picker value programmatically (controlled use). */
+  setPickerValue(value: readonly string[]): void {
+    if (!this.alive()) return;
+    this.pickerPending = [...value].sort();
+    this.pickerCommitted = [...this.pickerPending];
+    this.pickerAnchor = null;
+    this.agendaVersion += 1;
+    this.flush();
+  }
+
+  applyPicker(): void {
+    this.pickerCommitted = [...this.pickerPending];
+    this.emitPicker(true);
+  }
+
+  cancelPicker(): void {
+    this.pickerPending = [...this.pickerCommitted];
+    this.pickerAnchor = null;
+    this.agendaVersion += 1;
+    this.flush();
+  }
+
+  clearPicker(): void {
+    if (!this.alive() || !this.resolved.pickerClearable) return;
+    this.pickerPending = [];
+    this.pickerCommitted = [];
+    this.pickerAnchor = null;
+    this.agendaVersion += 1;
+    this.flush();
+    this.emitPicker(true);
+  }
+
+  /** Serialised resource view state (collapsed rows, filter, pane width, zoom). */
+  getResourceViewState(): string {
+    const o = this.resolved;
+    return calendarSerializeViewState({
+      collapsed: [...this.resourcesCollapsed],
+      query: o.resourceFilter,
+      paneWidth: calendarClampPaneWidth(o.resourcePaneWidth),
+      zoom: o.resourceZoom,
+      scrollTop: 0,
+    });
+  }
+
+  /** Restores state from `getResourceViewState`; bad input falls back to defaults. */
+  setResourceViewState(text: string | null): void {
+    if (!this.alive()) return;
+    const s = calendarParseViewState(text);
+    this.resourcesCollapsed = new Set(s.collapsed);
+    this.setOptions({ resourceFilter: s.query, resourcePaneWidth: s.paneWidth, resourceZoom: s.zoom }, { pinned: true });
+    this.agendaVersion += 1;
+    this.flush();
+  }
+
+  /** Loads resources from `resourcesSource` (also call it to refetch). */
+  async refetchResources(): Promise<void> {
+    const source = this.resolved.resourcesSource;
+    if (!this.alive() || !source) return;
+    const ticket = ++this.resourceLoad;
+    const list = await source();
+    if (!this.alive() || ticket !== this.resourceLoad) return;
+    this.fetchedResources = [...list];
+    this.agendaVersion += 1;
+    this.flush();
+  }
+
+  /** Scrolls a resource row into view and focuses it. */
+  scrollToResource(id: string): boolean {
+    const row = this.el.querySelector<HTMLElement>(`.war-calendar__resource-row[data-resource-id="${id}"]`);
+    if (!row) return false;
+    row.scrollIntoView?.({ block: 'nearest' });
+    row.tabIndex = 0;
+    row.focus();
+    return true;
+  }
+
+  /** Clicking a resource lane reports the resource and day (to create an event there). */
+  private resourceLaneClick(event: Event): boolean {
+    const lane = (event.target as HTMLElement | null)?.closest<HTMLElement>('.war-calendar__resource-lane');
+    const row = lane?.closest<HTMLElement>('.war-calendar__resource-row');
+    if (!lane || !row?.dataset.resourceId || (event.target as HTMLElement).closest('.war-calendar__resource-event')) return false;
+    const start = new Date(this.viewDate.getFullYear(), this.viewDate.getMonth(), this.viewDate.getDate());
+    this.emit('resourceselect', { resourceId: row.dataset.resourceId, start, end: new Date(start.getFullYear(), start.getMonth(), start.getDate() + 1) });
+    return true;
+  }
+
+  /** Moves an event from one resource to another (what a drop between rows does). */
+  moveEventToResource(id: string, from: string, to: string): boolean {
+    if (!this.alive()) return false;
+    const event = this.store.getEventById(id);
+    if (!event) return false;
+    const next = calendarMoveEventResource(event.resourceIds, from, to);
+    if (!this.resolved.resourceAllowOverlap) {
+      const others = this.store
+        .getEvents({ start: event.start, end: event.renderEnd })
+        .filter((e) => e.resourceIds.includes(to))
+        .map((e) => ({ id: e.id, start: e.start, end: e.renderEnd }));
+      if (!calendarOverlapAllowed({ id: event.id, start: event.start, end: event.renderEnd }, others, { allowOverlap: false })) return false;
+    }
+    const updated = this.store.updateEvent(id, { resourceIds: next });
+    if (updated) this.agendaVersion += 1;
+    this.flush();
+    return updated !== null;
+  }
+
+  /** Up/Down/Home/End move focus between resource rows. */
+  private resourceKey(event: KeyboardEvent): boolean {
+    const row = (event.target as HTMLElement | null)?.closest<HTMLElement>('.war-calendar__resource-row');
+    if (!row) return false;
+    const rows = [...this.el.querySelectorAll<HTMLElement>('.war-calendar__resource-row')];
+    const at = rows.indexOf(row);
+    const id = row.dataset.resourceId ?? '';
+    if (event.key === 'ArrowLeft' && row.getAttribute('aria-expanded') === 'true') {
+      event.preventDefault();
+      this.toggleResource(id, true);
+      return true;
+    }
+    if (event.key === 'ArrowRight' && row.getAttribute('aria-expanded') === 'false') {
+      event.preventDefault();
+      this.toggleResource(id, false);
+      return true;
+    }
+    const target =
+      event.key === 'ArrowDown' ? rows[at + 1]
+      : event.key === 'ArrowUp' ? rows[at - 1]
+      : event.key === 'Home' ? rows[0]
+      : event.key === 'End' ? rows[rows.length - 1]
+      : undefined;
+    if (!target) return false;
+    event.preventDefault();
+    rows.forEach((r) => (r.tabIndex = -1));
+    target.tabIndex = 0;
+    target.focus();
+    return true;
+  }
+
+  /** Ids of the agenda rows that are expanded. */
+  getExpandedEvents(): string[] {
+    return [...this.agendaExpanded];
+  }
+
+  /** Expands an agenda row; in `single` mode the others collapse. */
+  expandEvent(id: string): void {
+    if (!this.alive()) return;
+    if (this.resolved.agendaExpandable === 'none') return;
+    if (this.resolved.agendaExpandable === 'single') this.agendaExpanded.clear();
+    this.agendaExpanded.add(id);
+    this.agendaVersion += 1;
+    this.flush();
+    this.loadAgendaDetail(id);
+  }
+
+  collapseEvent(id?: string): void {
+    if (!this.alive()) return;
+    if (id === undefined) this.agendaExpanded.clear();
+    else this.agendaExpanded.delete(id);
+    this.agendaVersion += 1;
+    this.flush();
+  }
+
+  /** Agenda row click: select, expand and report; returns true when it handled the event. */
+  private agendaRowActivate(event: Event): boolean {
+    const row = (event.target as HTMLElement | null)?.closest<HTMLElement>('.war-calendar__agenda-event');
+    const id = row?.dataset.eventId;
+    if (!row || id === undefined) return false;
+    const api = this.store.getEvents(this.visibleEventRange()).find((e) => e.id === id);
+    if (api) {
+      this.resolved.eventClick?.(api, row);
+      this.emit('eventclick', { event: api, element: row });
+    }
+    this.agendaSelected = new Set([id]);
+    if (this.resolved.agendaExpandable !== 'none') {
+      if (this.agendaExpanded.has(id)) this.agendaExpanded.delete(id);
+      else {
+        if (this.resolved.agendaExpandable === 'single') this.agendaExpanded.clear();
+        this.agendaExpanded.add(id);
+      }
+    }
+    this.agendaVersion += 1;
+    this.flush();
+    if (this.agendaExpanded.has(id)) this.loadAgendaDetail(id);
+    return true;
+  }
+
+  private agendaExtra = 0;
+
+  /** Reveals more agenda rows when `agendaRowLimit` is set. */
+  showMoreAgenda(count?: number): void {
+    const step = count ?? this.resolved.agendaRowLimit ?? 0;
+    this.agendaExtra += step;
+    this.agendaVersion += 1;
+    this.flush();
+  }
+
+  /** Loads the detail text of an expanded agenda row once. */
+  private loadAgendaDetail(id: string): void {
+    const loader = this.resolved.agendaDetailLoader;
+    const api = this.store.getEventById(id);
+    if (!loader || !api || this.agendaDetails.has(id)) return;
+    const done = (text: string): void => {
+      if (!this.alive()) return;
+      this.agendaDetails.set(id, text);
+      this.agendaVersion += 1;
+      this.flush();
+    };
+    void Promise.resolve(loader(api)).then(done, () => done('Could not load details'));
+  }
+
+  /** Buttons inside the agenda: retry and show more. */
+  private agendaButton(event: Event): boolean {
+    const t = event.target as HTMLElement | null;
+    if (t?.closest('.war-calendar__agenda-retry')) {
+      this.emit('agendaretry', {});
+      return true;
+    }
+    if (t?.closest('.war-calendar__agenda-more')) {
+      this.showMoreAgenda();
+      return true;
+    }
+    return false;
+  }
+
+  /** Arrow keys flow across the mini months as one continuous grid. */
+  private miniKey(event: KeyboardEvent): boolean {
+    const cell = (event.target as HTMLElement | null)?.closest<HTMLElement>('.war-calendar__mini-day[data-date]');
+    const iso = cell?.dataset.date;
+    if (!cell || !iso) return false;
+    const [y, m, d] = iso.split('-').map(Number) as [number, number, number];
+    const step: Record<string, [number, number, number]> = {
+      ArrowLeft: [0, 0, -1],
+      ArrowRight: [0, 0, 1],
+      ArrowUp: [0, 0, -7],
+      ArrowDown: [0, 0, 7],
+      PageUp: [0, -1, 0],
+      PageDown: [0, 1, 0],
+    };
+    const delta = step[event.key];
+    if (!delta) return false;
+    event.preventDefault();
+    const next = new Date(y + delta[0], m - 1 + delta[1], d + delta[2]);
+    const key = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}-${String(next.getDate()).padStart(2, '0')}`;
+    const target = this.el.querySelector<HTMLElement>(`.war-calendar__mini-day[data-date="${key}"]`);
+    if (!target) return true;
+    this.el.querySelectorAll<HTMLElement>('.war-calendar__mini-day').forEach((c) => (c.tabIndex = -1));
+    target.tabIndex = 0;
+    target.focus();
+    return true;
+  }
+
+  /** Roving focus across agenda rows. */
+  private agendaKey(event: KeyboardEvent): boolean {
+    const row = (event.target as HTMLElement | null)?.closest<HTMLElement>('.war-calendar__agenda-event');
+    if (!row) return false;
+    const rows = [...this.el.querySelectorAll<HTMLElement>('.war-calendar__agenda-event')];
+    const at = rows.indexOf(row);
+    const target =
+      event.key === 'ArrowDown' ? rows[at + 1]
+      : event.key === 'ArrowUp' ? rows[at - 1]
+      : event.key === 'Home' ? rows[0]
+      : event.key === 'End' ? rows[rows.length - 1]
+      : undefined;
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      return this.agendaRowActivate(event);
+    }
+    if (!target) return false;
+    event.preventDefault();
+    rows.forEach((r) => (r.tabIndex = -1));
+    target.tabIndex = 0;
+    target.focus();
+    return true;
+  }
+
+  /** Opens the day view for a date picked in the year or quarter view. */
+  private pickPeriodDay(event: Event): boolean {
+    const cell = (event.target as HTMLElement | null)?.closest<HTMLElement>('.war-calendar__mini-day[data-date]');
+    const iso = cell?.dataset.date;
+    if (!cell || !iso) return false;
+    const [y, m, d] = iso.split('-').map(Number) as [number, number, number];
+    this.viewDate = new Date(y, m - 1, d);
+    this.setOptions({ periodView: null, view: 'day' }, { pinned: true });
+    return true;
+  }
+
+  private readonly onBodyHover = (event: MouseEvent): void => {
+    if (this.resolved.periodView !== 'picker' || this.resolved.pickerMode !== 'range' || !this.pickerAnchor) return;
+    const iso = (event.target as HTMLElement | null)?.closest<HTMLElement>('.war-calendar__mini-day[data-date]')?.dataset.date;
+    if (!iso || iso === this.pickerHover) return;
+    this.pickerHover = iso;
+    this.agendaVersion += 1;
+    this.flush();
+  };
+
   private readonly onBodyClick = (event: MouseEvent): void => {
+    if (this.agendaButton(event)) return;
+    if (this.pickerClick(event) || this.resourceLaneClick(event)) return;
+    if (this.pickPeriodDay(event) || this.agendaRowActivate(event)) return;
+    const wn = (event.target as HTMLElement | null)?.closest<HTMLElement>('th.war-calendar__weeknumber');
+    if (wn && wn.closest('.war-calendar__grid')) {
+      this.weekNumberClick(wn, event);
+      return;
+    }
     if (this.emitSlotClick(event)) return;
     const cell = this.cellOf(event);
     const iso = cell?.dataset.date;
@@ -2035,6 +3004,7 @@ export class WarCalendar {
       adjacent: cell.classList.contains('war-cal-day--other-month'),
       originalEvent: event,
     });
+    this.applyDayAction(cell, iso);
   };
 
   private readonly onBodyFocus = (event: FocusEvent): void => {
@@ -2053,7 +3023,36 @@ export class WarCalendar {
 
   private readonly onBodyKeydown = (event: KeyboardEvent): void => {
     if (!this.resolved.keyboardNavigation) return;
+    if (this.resolved.navShortcuts && !/^(INPUT|SELECT|TEXTAREA)$/.test((event.target as HTMLElement).tagName) && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      if (event.key === 'PageUp' && !event.shiftKey) {
+        event.preventDefault();
+        this.prev();
+        return;
+      }
+      if (event.key === 'PageDown' && !event.shiftKey) {
+        event.preventDefault();
+        this.next();
+        return;
+      }
+      if (event.key === 't' || event.key === 'T') {
+        event.preventDefault();
+        this.today();
+        return;
+      }
+    }
+    if (this.pickerEnter(event)) return;
+    if (this.agendaKey(event) || this.miniKey(event) || this.resourceKey(event)) return;
+    if ((event.key === 'Enter' || event.key === ' ') && this.pickPeriodDay(event)) {
+      event.preventDefault();
+      return;
+    }
     if ((event.key === 'Enter' || event.key === ' ') && this.emitSlotClick(event)) return;
+    const wn = (event.target as HTMLElement | null)?.closest<HTMLElement>('th.war-calendar__weeknumber');
+    if (wn && (event.key === 'Enter' || event.key === ' ')) {
+      event.preventDefault();
+      this.weekNumberClick(wn, event);
+      return;
+    }
     const cell = this.cellOf(event);
     const iso = cell?.dataset.date;
     if (!cell || !iso) return;
@@ -2067,6 +3066,7 @@ export class WarCalendar {
         adjacent: cell.classList.contains('war-cal-day--other-month'),
         originalEvent: event,
       });
+      this.applyDayAction(cell, iso);
       return;
     }
     const settings = this.monthSettings();

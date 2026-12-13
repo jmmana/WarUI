@@ -36,6 +36,78 @@ export type RegionRenderer = (
 export interface WarCalendarOptions extends Partial<ExtraOptions> {
   label?: string;
   toolbarLabel?: string;
+  /** Built-in toolbar layout (tokens: prev, next, today, title, views, or a custom button id); `null` keeps the toolbar empty. */
+  toolbarLayout?: import('./toolbar.js').CalendarToolbarLayout | null;
+  /** Layouts by minimum container width; the largest match wins over `toolbarLayout`. */
+  toolbarLayouts?: readonly { minWidth: number; layout: import('./toolbar.js').CalendarToolbarLayout }[];
+  /** Custom toolbar buttons referenced by id from the layout. */
+  toolbarButtons?: readonly import('./toolbar.js').CalendarToolbarButton[];
+  /** Views offered by the view switcher. */
+  toolbarViews?: readonly ('month' | 'week' | 'day')[];
+  /** View switcher presentation. */
+  viewSwitcher?: 'buttons' | 'select';
+  /** Custom title: a function of the visible range, or Intl options for the title date. */
+  /** Intl options for the time inside events. */
+  eventTimeFormat?: Intl.DateTimeFormatOptions | null;
+  eventIcon?: ((event: import('./events.js').EventApi) => string | Node | null | undefined) | null;
+  eventBadges?: ((event: import('./events.js').EventApi) => readonly string[] | null | undefined) | null;
+  eventAriaLabel?: ((event: import('./events.js').EventApi, defaultLabel: string) => string) | null;
+  eventDidMount?: ((info: { event: import('./events.js').EventApi; element: HTMLElement }) => void) | null;
+  /** Generic label for events with `extendedProps.private`. */
+  privateEventLabel?: string | null;
+  cancelledEvents?: 'strike' | 'hide' | 'show';
+  /** Orders events inside a cell or group. */
+  eventOrder?: ((a: import('./events.js').EventApi, b: import('./events.js').EventApi) => number) | null;
+  titleFormat?: ((range: { start: Date; end: Date; view: string }) => string) | null;
+  /** Days moved by previous/next; `null` moves by the view length. */
+  navigationStep?: number | null;
+  /** Guard called before navigating; return false (or a promise of false) to block. */
+  beforeNavigate?: ((nav: { source: string; from: Date; to: Date }) => boolean | Promise<boolean>) | null;
+  /** Keyboard shortcuts on the body: PageUp/PageDown, T for today. */
+  navShortcuts?: boolean;
+  /** `datePicker` turns the toolbar title into a button that opens a jump popover. */
+  titleAction?: 'none' | 'datePicker';
+  /** What the jump popover picks. */
+  pickerGranularity?: 'day' | 'month' | 'year';
+  /** Closes the jump popover after a pick. */
+  closeOnSelect?: boolean;
+  /** Controlled date: navigation only emits `datechange`; the host sets this option to move. */
+  date?: Date | string | null;
+  /** Initial date when `date` is not controlled. */
+  defaultDate?: Date | string | null;
+  /** Controlled view: view buttons only emit `viewchange`. */
+  controlledView?: boolean;
+  /** Toolbar layout rendered in the footer region as a second toolbar. */
+  footerToolbar?: import('./toolbar.js').CalendarToolbarLayout | null;
+  footerToolbarLabel?: string;
+  /** Shortcut that pins the toolbar region while scrolling (adds `toolbar` to `stickyRegions`). */
+  stickyToolbar?: boolean;
+  /** Replaces toolbar regions or the title, previous and next buttons; each receives the live toolbar context. */
+  toolbarSlots?: import('./toolbar.js').CalendarToolbarSlots;
+  /** Swipe left/right (reversed in RTL) on touch to move to the next or previous period. */
+  swipeNavigation?: boolean;
+  /** Pixels, or a percentage such as `'25%'` of the calendar width. */
+  swipeThreshold?: number | string;
+  /** Mouse wheel / trackpad navigation. */
+  wheelNavigation?: boolean;
+  wheelModifier?: 'none' | 'ctrl' | 'shift' | 'alt';
+  /** Accumulated delta that triggers a navigation. */
+  wheelThreshold?: number;
+  /** Milliseconds during which further wheel navigation is ignored. */
+  wheelCooldown?: number;
+  navigationTransition?: 'none' | 'slide' | 'fade';
+  /** Milliseconds. */
+  transitionDuration?: number;
+  respectReducedMotion?: boolean;
+  /** Month dropdown labels. */
+  monthSelectFormat?: 'long' | 'short' | 'numeric';
+  /** Years offered: values under 1000 are offsets from today, larger ones absolute. */
+  yearRange?: { from: number; to: number } | null;
+  /** `decadeGrid` pages the jump popover year grid by 12 years. */
+  yearPickerMode?: 'select' | 'decadeGrid';
+  /** Latest and earliest navigable dates (`YYYY-MM-DD`), a shorthand over `validRange`. */
+  minDate?: string | null;
+  maxDate?: string | null;
   headingLevel?: 1 | 2 | 3 | 4 | 5 | 6;
   showHeader?: boolean;
   showToolbar?: boolean;
@@ -47,6 +119,102 @@ export interface WarCalendarOptions extends Partial<ExtraOptions> {
   footerContent?: RegionContent | null;
   renderRegion?: RegionRenderer | null;
   view?: 'month' | 'week' | 'day';
+  /** Replaces the grid with a year, quarter or agenda view (or `null` for the `view` grid). */
+  periodView?: 'year' | 'quarter' | 'agenda' | 'multimonth' | 'resources' | 'picker' | 'heatmap' | 'multiweek' | null;
+  /** Mini months: custom day content. */
+  miniDayContent?: ((ctx: { date: string; count: number }) => string | Node | null) | null;
+  /** Mini months: custom month header content. */
+  miniHeaderContent?: ((ctx: { month: number; year: number; title: string }) => string | Node | null) | null;
+  /** Multi-month layout: grid, or a horizontal strip that snaps to months. */
+  multiMonthLayout?: 'grid' | 'strip';
+  /** Agenda: loads detail text on first expansion. */
+  agendaDetailLoader?: ((event: import('./events.js').EventApi) => string | Promise<string>) | null;
+  /** Agenda: show a loading or error state. */
+  agendaState?: 'ready' | 'loading' | 'error';
+  /** Agenda: render only this many rows at first (virtualised in steps). */
+  agendaRowLimit?: number | null;
+  /** Agenda: mirrors the layout for right-to-left languages and stacks time above title when compact. */
+  agendaDirection?: 'auto' | 'ltr' | 'rtl';
+  /** Picker: selection mode. */
+  pickerMode?: 'single' | 'multiple' | 'range' | 'week';
+  /** Picker: months shown side by side. */
+  pickerMonths?: number;
+  /** Picker: earliest and latest pickable `YYYY-MM-DD`. */
+  pickerMin?: string | null;
+  pickerMax?: string | null;
+  pickerDisabled?: ((date: Date) => boolean) | null;
+  /** Picker: allow clearing with Escape or `clearPicker()`. */
+  pickerClearable?: boolean;
+  /** Picker: `instant` commits each pick, `apply` waits for `applyPicker()`. */
+  pickerCommit?: 'instant' | 'apply';
+  /** Picker: link month panels so they move together. */
+  pickerLinked?: boolean;
+  pickerMinDays?: number | null;
+  pickerMaxDays?: number | null;
+  /** Resource view: the resources (rows) of the timeline. */
+  resources?: readonly import('./resources.js').CalendarResource[];
+  /** Resource view: title filter. */
+  resourceFilter?: string;
+  /** Resource view: group rows by the `group` field. */
+  resourceGroupBy?: boolean;
+  /** Resource view: sort rows by order then title. */
+  resourceSort?: boolean;
+  /** Resource view: width in px of the label pane (clamped 120-480). */
+  resourcePaneWidth?: number;
+  /** Resource view: custom label content. */
+  resourceLabelContent?: ((resource: import('./resources.js').CalendarResource) => string | Node) | null;
+  /** Resource view: extra columns, each showing `extendedProps[key]`. */
+  resourceColumns?: readonly { key: string; title: string }[];
+  /** Resource view: zoom of the header tiers. */
+  resourceZoom?: 'day' | 'week' | 'month';
+  /** Resource view: refuse moves that overlap events on the target resource. */
+  resourceAllowOverlap?: boolean;
+  /** Resource view: events shown as blocked-time backgrounds when `display` is `background`. */
+  resourceBackgroundEvents?: boolean;
+  /** Resource view: loads resources, sync or async; used when `resources` is empty. */
+  resourcesSource?: (() => readonly import('./resources.js').CalendarResource[] | Promise<readonly import('./resources.js').CalendarResource[]>) | null;
+  /** Resource view with several days: group columns by date or by resource. */
+  resourceColumnMode?: 'date-first' | 'resource-first';
+  /** Resource view: render only the rows near the viewport (`rowHeight` px each). */
+  resourceVirtual?: { scrollTop: number; height: number; rowHeight: number; overscan?: number } | null;
+  /** Resource view: layout, rows (`timeline`) or one column per resource (`columns`). */
+  resourceLayout?: 'timeline' | 'columns';
+  /** Mini-month columns of year, quarter and multi-month views; `null` fits to the width. */
+  yearColumns?: number | null;
+  /** Months shown by the multi-month view. */
+  multiMonthCount?: number;
+  /** Week rows of the `multiweek` period view. */
+  multiWeekCount?: number;
+  /** Mini months: show ISO week numbers. */
+  miniWeekNumbers?: boolean;
+  /** Mini months: show days of neighbouring months. */
+  miniAdjacentDays?: boolean;
+  /** Mini months: always six rows. */
+  miniFixedRows?: boolean;
+  /** Agenda: text shown when the range has no events. */
+  agendaEmptyContent?: string | null;
+  /** Agenda: custom event row content. */
+  agendaEventContent?: ((event: import('./events.js').EventApi) => string | Node) | null;
+  /** Agenda: custom group header content. */
+  agendaGroupContent?: ((group: { start: Date; count: number }) => string | Node) | null;
+  /** Agenda: rows expand in place (one or many at once). */
+  agendaExpandable?: 'none' | 'single' | 'multiple';
+  /** Agenda: dim past events, mark today and the now divider. */
+  agendaMarkToday?: boolean;
+  /** Agenda: keep each group header pinned while its events scroll. */
+  agendaStickyHeaders?: boolean;
+  /** Agenda: force 12-hour (`true`) or 24-hour (`false`) times; `null` follows the locale. */
+  agendaHour12?: boolean | null;
+  /** Month (1-12) the fiscal year starts in; drives quarter titles. */
+  fiscalYearStartMonth?: number;
+  /** Agenda view: how events are grouped. */
+  agendaGroupBy?: 'day' | 'week' | 'month';
+  /** Agenda view: days covered from the view date. */
+  agendaDays?: number;
+  /** Year and quarter views: shade days by event count. */
+  heatmap?: boolean;
+  /** Time-grid views: extra IANA zones shown next to the hour labels. */
+  secondaryTimeZones?: readonly { timeZone: string; label?: string }[] | null;
   /** Month view only: always render six week rows. */
   fixedWeeks?: boolean;
   /** Month view: `'fixed'` always renders six weeks, `'dynamic'` only as many as the month needs. Overrides `fixedWeeks`. */
@@ -60,6 +228,10 @@ export interface WarCalendarOptions extends Partial<ExtraOptions> {
   /** Month view: render days of the previous and next month. */
   showAdjacentDays?: boolean;
   adjacentDaysStyle?: 'normal' | 'dimmed';
+  /** What activating a leading/trailing day does besides `dateclick`. */
+  adjacentDayClickAction?: 'navigate' | 'select' | 'none';
+  /** What activating a week number does: nothing, select the row, or open the week view. */
+  weekNumberAction?: 'none' | 'select' | 'navigate';
   /** Weekdays (0 = Sunday) that get the weekend class. */
   weekendDays?: number[];
   /** Mark days before today with the past class. */
@@ -145,7 +317,8 @@ export interface WarCalendarOptions extends Partial<ExtraOptions> {
   /** Days. */
   defaultAllDayEventDuration?: number;
   forceEventDuration?: boolean;
-  timeZone?: 'local' | 'UTC';
+  /** `'local'`, `'UTC'` or an IANA zone such as `'Asia/Tokyo'`; the grid shows that zone's wall clock. */
+  timeZone?: string;
   eventDataTransform?: ((raw: EventInput) => EventInput | null | undefined) | null;
   dateParser?: ((value: string) => Date | number | null | undefined) | null;
   autoContrastText?: boolean;
@@ -177,6 +350,47 @@ export type ResolvedWarCalendarOptions = Readonly<Required<WarCalendarOptions>> 
 const defaults: ResolvedWarCalendarOptions = {
   label: 'Calendar',
   toolbarLabel: 'Calendar toolbar',
+  toolbarLayout: null,
+  toolbarLayouts: [],
+  toolbarButtons: [],
+  toolbarViews: ['month', 'week', 'day'],
+  viewSwitcher: 'buttons',
+  titleFormat: null,
+  eventTimeFormat: null,
+  eventIcon: null,
+  eventBadges: null,
+  eventAriaLabel: null,
+  eventDidMount: null,
+  privateEventLabel: null,
+  cancelledEvents: 'strike',
+  eventOrder: null,
+  navigationStep: null,
+  beforeNavigate: null,
+  navShortcuts: false,
+  titleAction: 'none',
+  pickerGranularity: 'day',
+  closeOnSelect: true,
+  date: null,
+  defaultDate: null,
+  controlledView: false,
+  footerToolbar: null,
+  footerToolbarLabel: 'Calendar actions',
+  stickyToolbar: false,
+  toolbarSlots: {},
+  swipeNavigation: false,
+  swipeThreshold: 50,
+  wheelNavigation: false,
+  wheelModifier: 'alt',
+  wheelThreshold: 60,
+  wheelCooldown: 400,
+  navigationTransition: 'none',
+  transitionDuration: 250,
+  respectReducedMotion: true,
+  monthSelectFormat: 'long',
+  yearRange: null,
+  yearPickerMode: 'select',
+  minDate: null,
+  maxDate: null,
   headingLevel: 2,
   showHeader: true,
   showToolbar: true,
@@ -187,6 +401,56 @@ const defaults: ResolvedWarCalendarOptions = {
   footerContent: null,
   renderRegion: null,
   view: 'month',
+  periodView: null,
+  miniDayContent: null,
+  miniHeaderContent: null,
+  multiMonthLayout: 'grid',
+  agendaDetailLoader: null,
+  agendaState: 'ready',
+  agendaRowLimit: null,
+  agendaDirection: 'auto',
+  pickerMode: 'single',
+  pickerMonths: 1,
+  pickerMin: null,
+  pickerMax: null,
+  pickerDisabled: null,
+  pickerClearable: true,
+  pickerCommit: 'instant',
+  pickerLinked: true,
+  pickerMinDays: null,
+  pickerMaxDays: null,
+  resources: [],
+  resourceFilter: '',
+  resourceGroupBy: false,
+  resourceSort: false,
+  resourcePaneWidth: 240,
+  resourceLabelContent: null,
+  resourceColumns: [],
+  resourceZoom: 'day',
+  resourceAllowOverlap: true,
+  resourceBackgroundEvents: true,
+  resourcesSource: null,
+  resourceColumnMode: 'date-first',
+  resourceVirtual: null,
+  resourceLayout: 'timeline',
+  yearColumns: null,
+  multiMonthCount: 3,
+  multiWeekCount: 2,
+  miniWeekNumbers: false,
+  miniAdjacentDays: false,
+  miniFixedRows: false,
+  agendaEmptyContent: null,
+  agendaEventContent: null,
+  agendaGroupContent: null,
+  agendaExpandable: 'none',
+  agendaMarkToday: false,
+  agendaStickyHeaders: true,
+  agendaHour12: null,
+  fiscalYearStartMonth: 1,
+  agendaGroupBy: 'day',
+  agendaDays: 30,
+  heatmap: false,
+  secondaryTimeZones: null,
   fixedWeeks: false,
   weeksMode: null,
   firstDay: null,
@@ -194,6 +458,8 @@ const defaults: ResolvedWarCalendarOptions = {
   dayHeaderFormat: 'short',
   showAdjacentDays: true,
   adjacentDaysStyle: 'dimmed',
+  adjacentDayClickAction: 'none',
+  weekNumberAction: 'none',
   weekendDays: [0, 6],
   highlightPast: false,
   now: null,
@@ -305,6 +571,47 @@ const weekdays =
 const CHECKS: Readonly<Record<string, Check>> = {
   label: (v) => ok(String(v)),
   toolbarLabel: (v) => ok(String(v)),
+  toolbarLayout: (v) => (v === null || (typeof v === 'object' && !Array.isArray(v)) ? ok(v) : 'must be null or { start, center, end }'),
+  toolbarLayouts: (v) => (Array.isArray(v) ? ok(v) : 'must be a list'),
+  toolbarButtons: (v) => (Array.isArray(v) && v.every((b) => b && typeof (b as { id?: unknown }).id === 'string') ? ok(v) : 'must be a list of buttons with an id'),
+  toolbarViews: (v) => (Array.isArray(v) && v.every((x) => x === 'month' || x === 'week' || x === 'day') ? ok(v) : 'must list month, week or day'),
+  viewSwitcher: oneOf('buttons', 'select'),
+  titleFormat: fnOrNull,
+  eventTimeFormat: (v) => (v === null || (typeof v === 'object' && !Array.isArray(v)) ? ok(v) : 'must be null or Intl options'),
+  eventIcon: fnOrNull,
+  eventBadges: fnOrNull,
+  eventAriaLabel: fnOrNull,
+  eventDidMount: fnOrNull,
+  privateEventLabel: (v) => (v === null || typeof v === 'string' ? ok(v) : 'must be a string or null'),
+  cancelledEvents: oneOf('strike', 'hide', 'show'),
+  eventOrder: fnOrNull,
+  navigationStep: (v) => (v === null || (typeof v === 'number' && Number.isInteger(v) && v >= 1) ? ok(v) : 'must be null or a whole number of days'),
+  beforeNavigate: fnOrNull,
+  navShortcuts: bool,
+  titleAction: oneOf('none', 'datePicker'),
+  pickerGranularity: oneOf('day', 'month', 'year'),
+  closeOnSelect: bool,
+  date: (v) => (v === null || v instanceof Date || typeof v === 'string' ? ok(v) : 'must be null, a Date or an ISO string'),
+  defaultDate: (v) => (v === null || v instanceof Date || typeof v === 'string' ? ok(v) : 'must be null, a Date or an ISO string'),
+  controlledView: bool,
+  footerToolbar: (v) => (v === null || (typeof v === 'object' && !Array.isArray(v)) ? ok(v) : 'must be null or { start, center, end }'),
+  footerToolbarLabel: (v) => ok(String(v)),
+  stickyToolbar: bool,
+  toolbarSlots: (v) => (v && typeof v === 'object' && !Array.isArray(v) ? ok(v) : 'must be an object of functions'),
+  swipeNavigation: bool,
+  swipeThreshold: (v) => ((typeof v === 'number' && v >= 0) || (typeof v === 'string' && /^\d+(\.\d+)?%$/.test(v)) ? ok(v) : 'must be pixels or a percentage string'),
+  wheelNavigation: bool,
+  wheelModifier: oneOf('none', 'ctrl', 'shift', 'alt'),
+  wheelThreshold: (v) => (typeof v === 'number' && v > 0 ? ok(v) : 'must be a positive number'),
+  wheelCooldown: (v) => (typeof v === 'number' && v >= 0 ? ok(v) : 'must be a number of milliseconds'),
+  navigationTransition: oneOf('none', 'slide', 'fade'),
+  transitionDuration: (v) => (typeof v === 'number' && v >= 0 ? ok(v) : 'must be a number of milliseconds'),
+  respectReducedMotion: bool,
+  monthSelectFormat: oneOf('long', 'short', 'numeric'),
+  yearRange: (v) => (v === null || (typeof v === 'object' && Number.isFinite((v as { from?: number }).from) && Number.isFinite((v as { to?: number }).to)) ? ok(v) : 'must be null or { from, to }'),
+  yearPickerMode: oneOf('select', 'decadeGrid'),
+  minDate: (v) => (v === null || (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)) ? ok(v) : 'must be null or YYYY-MM-DD'),
+  maxDate: (v) => (v === null || (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)) ? ok(v) : 'must be null or YYYY-MM-DD'),
   headingLevel: (v) =>
     [1, 2, 3, 4, 5, 6].includes(v as number)
       ? ok(v)
@@ -319,6 +626,69 @@ const CHECKS: Readonly<Record<string, Check>> = {
   footerContent: content,
   renderRegion: content,
   view: oneOf('month', 'week', 'day'),
+  periodView: oneOf('year', 'quarter', 'agenda', 'multimonth', 'resources', 'picker', 'heatmap', 'multiweek', null),
+  miniDayContent: fnOrNull,
+  miniHeaderContent: fnOrNull,
+  multiMonthLayout: oneOf('grid', 'strip'),
+  agendaDetailLoader: fnOrNull,
+  agendaState: oneOf('ready', 'loading', 'error'),
+  agendaRowLimit: (v) => (v === null || (typeof v === 'number' && Number.isInteger(v) && v >= 1) ? ok(v) : 'must be null or a whole number, 1 or more'),
+  agendaDirection: oneOf('auto', 'ltr', 'rtl'),
+  pickerMode: oneOf('single', 'multiple', 'range', 'week'),
+  pickerMonths: (v) => (typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 12 ? ok(v) : 'must be a whole number from 1 to 12'),
+  pickerMin: (v) => (v === null || (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)) ? ok(v) : 'must be null or YYYY-MM-DD'),
+  pickerMax: (v) => (v === null || (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)) ? ok(v) : 'must be null or YYYY-MM-DD'),
+  pickerDisabled: fnOrNull,
+  pickerClearable: bool,
+  pickerCommit: oneOf('instant', 'apply'),
+  pickerLinked: bool,
+  pickerMinDays: (v) => (v === null || (typeof v === 'number' && v >= 1) ? ok(v) : 'must be null or 1 or more'),
+  pickerMaxDays: (v) => (v === null || (typeof v === 'number' && v >= 1) ? ok(v) : 'must be null or 1 or more'),
+  resources: (v) =>
+    Array.isArray(v) && v.every((r) => r && typeof (r as { id?: unknown }).id === 'string') ? ok(v) : 'must be a list of { id, title } objects',
+  resourceFilter: (v) => (typeof v === 'string' ? ok(v) : 'must be a string'),
+  resourceGroupBy: bool,
+  resourceSort: bool,
+  resourcePaneWidth: (v) => (typeof v === 'number' && Number.isFinite(v) ? ok(Math.min(480, Math.max(120, v))) : 'must be a number'),
+  resourceLabelContent: fnOrNull,
+  resourceColumns: (v) => (Array.isArray(v) && v.every((c) => c && typeof (c as { key?: unknown }).key === 'string') ? ok(v) : 'must be a list of { key, title }'),
+  resourceZoom: oneOf('day', 'week', 'month'),
+  resourceAllowOverlap: bool,
+  resourceBackgroundEvents: bool,
+  resourcesSource: fnOrNull,
+  resourceColumnMode: oneOf('date-first', 'resource-first'),
+  resourceVirtual: (v) =>
+    v === null ||
+    (typeof v === 'object' && v !== null && [(v as { rowHeight?: unknown }).rowHeight, (v as { height?: unknown }).height].every((n) => typeof n === 'number' && n > 0))
+      ? ok(v)
+      : 'must be null or { scrollTop, height, rowHeight }',
+  resourceLayout: oneOf('timeline', 'columns'),
+  yearColumns: (v) =>
+    v === null || (typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 12) ? ok(v) : 'must be null or a whole number from 1 to 12',
+  multiWeekCount: (v) => (typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 52 ? ok(v) : 'must be a whole number of weeks from 1 to 52'),
+  multiMonthCount: (v) =>
+    typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 36 ? ok(v) : 'must be a whole number from 1 to 36',
+  miniWeekNumbers: bool,
+  miniAdjacentDays: bool,
+  miniFixedRows: bool,
+  agendaEmptyContent: (v) => (v === null || typeof v === 'string' ? ok(v) : 'must be a string or null'),
+  agendaEventContent: fnOrNull,
+  agendaGroupContent: fnOrNull,
+  agendaExpandable: oneOf('none', 'single', 'multiple'),
+  agendaMarkToday: bool,
+  agendaStickyHeaders: bool,
+  agendaHour12: (v) => (v === null || typeof v === 'boolean' ? ok(v) : 'must be a boolean or null'),
+  fiscalYearStartMonth: (v) =>
+    typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 12 ? ok(v) : 'must be a whole month from 1 to 12',
+  agendaGroupBy: oneOf('day', 'week', 'month'),
+  agendaDays: (v) =>
+    typeof v === 'number' && Number.isInteger(v) && v >= 1 ? ok(v) : 'must be a whole number of days, 1 or more',
+  heatmap: bool,
+  secondaryTimeZones: (v) =>
+    v === null ||
+    (Array.isArray(v) && v.every((z) => z && typeof (z as { timeZone?: unknown }).timeZone === 'string'))
+      ? ok(v)
+      : 'must be null or a list of { timeZone } objects',
   fixedWeeks: bool,
   weeksMode: oneOf('fixed', 'dynamic', null),
   firstDay: (v) =>
@@ -335,6 +705,8 @@ const CHECKS: Readonly<Record<string, Check>> = {
       : 'must be "narrow", "short", "long", Intl options or a function',
   showAdjacentDays: bool,
   adjacentDaysStyle: oneOf('normal', 'dimmed'),
+  adjacentDayClickAction: oneOf('navigate', 'select', 'none'),
+  weekNumberAction: oneOf('none', 'select', 'navigate'),
   weekendDays: weekdays(false),
   highlightPast: bool,
   now: (v) =>
@@ -415,7 +787,16 @@ const CHECKS: Readonly<Record<string, Check>> = {
   defaultAllDayEventDuration: (v) =>
     typeof v === 'number' && v >= 1 ? ok(Math.floor(v)) : 'must be a whole number of days, 1 or more',
   forceEventDuration: bool,
-  timeZone: oneOf('local', 'UTC'),
+  timeZone: (v) => {
+    if (v === 'local' || v === 'UTC') return ok(v);
+    if (typeof v !== 'string') return 'must be local, UTC or an IANA zone';
+    try {
+      new Intl.DateTimeFormat('en-US', { timeZone: v });
+      return ok(v);
+    } catch {
+      return 'must be local, UTC or a valid IANA zone';
+    }
+  },
   eventDataTransform: fnOrNull,
   dateParser: fnOrNull,
   autoContrastText: bool,

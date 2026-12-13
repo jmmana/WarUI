@@ -27,7 +27,7 @@
 | EPIC-CMP-005 | WarPropertyGrid | M01 | Pending |
 | EPIC-CMP-006 | WarDataList | M01 | #58 |
 | EPIC-CMP-007 | WarDataView | M01 | Pending |
-| EPIC-CMP-008 | WarVirtualScroller | M01 | Pending |
+| EPIC-CMP-008 | WarVirtualScroller | M01 | #1574 |
 | EPIC-CMP-009 | WarQueryBuilder | M01 | #15 |
 | EPIC-CMP-010 | WarDataPager | M01 | Pending |
 | EPIC-CMP-011 | WarButton | M02 | #63 |
@@ -65,7 +65,7 @@
 | EPIC-CMP-043 | WarMultiSelect | M04 | #59 |
 | EPIC-CMP-044 | WarAutoComplete | M04 | #60 |
 | EPIC-CMP-045 | WarCascadingSelect | M04 | #1910 |
-| EPIC-CMP-046 | WarTransferList | M04 | Pending |
+| EPIC-CMP-046 | WarTransferList | M04 | #1136 |
 | EPIC-CMP-047 | WarListBox | M04 | Pending |
 | EPIC-CMP-048 | WarDatePicker | M05 | #61 |
 | EPIC-CMP-049 | WarDateRangePicker | M05 | Pending |
