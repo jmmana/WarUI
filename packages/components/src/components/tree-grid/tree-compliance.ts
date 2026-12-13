@@ -15,7 +15,7 @@ const describe = (value: unknown): string =>
     : value instanceof URL
       ? value.href
       : typeof value === 'object' && value !== null && 'url' in value
-        ? String((value as { url: unknown }).url)
+        ? String(value.url)
         : '';
 
 /**
