@@ -355,4 +355,48 @@ describe('WarMonthYearPicker A05 — Navigation Controls', () => {
     await pressGridKey(el, 'ArrowRight', { altKey: true });
     expect(el.viewYear).toBe(2027);
   });
+
+  it('MONT-A05-F12 Cancelable navigation events', async () => {
+    const el = await makeNav({ viewYear: 2026 });
+    let navigatedCount = 0;
+    let blockAfter2026 = true;
+    const payloads: Array<{ from: { year: number }; to: { year: number }; direction: string; kind: string; view: string }> = [];
+
+    el.addEventListener('war-navigate', (e) => {
+      const ce = e as unknown as CustomEvent<{
+        from: { year: number };
+        to: { year: number };
+        direction: string;
+        kind: string;
+        view: string;
+      }>;
+      payloads.push(ce.detail);
+      if (blockAfter2026 && ce.detail.to.year > 2026) {
+        e.preventDefault();
+      }
+    });
+    el.addEventListener('war-navigated', () => {
+      navigatedCount++;
+    });
+
+    pickerNavButton(el, 'next')?.click();
+    await el.updateComplete;
+    expect(el.viewYear).toBe(2026);
+    expect(navigatedCount).toBe(0);
+    expect(payloads[0]).toMatchObject({
+      from: { year: 2026 },
+      to: { year: 2027 },
+      direction: 'next',
+      kind: 'step',
+      view: 'month',
+    });
+
+    // Allowing navigation fires war-navigated after render
+    blockAfter2026 = false;
+    pickerNavButton(el, 'next')?.click();
+    await el.updateComplete;
+    await new Promise((r) => setTimeout(r, 0));
+    expect(el.viewYear).toBe(2027);
+    expect(navigatedCount).toBe(1);
+  });
 });
