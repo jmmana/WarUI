@@ -286,3 +286,24 @@ it('ACCO-A12-F20 conformance kit passes the real accordion, flags a broken wrapp
   expect(xml).toContain('<failure');
   expect((JSON.parse(d.conformanceReportJson(broken)) as { failed: number }).failed).toBe(failed.length);
 });
+
+it('ACCO-A13-F01 quick start builds typed items, clamps the count and toggles on click', async () => {
+  const d = await import('./accordion-docs-tools.js');
+  const start = d.accordionQuickStart({ count: 3, expanded: 'first' });
+  expect(start.items.map((i) => i.header)).toEqual(['Shipping', 'Returns', 'Warranty']);
+  expect(start.defaultValue).toBe('shipping');
+  expect(start.source).toContain("import type { WarAccordion }");
+  expect(d.accordionQuickStart({ language: 'js' }).source).not.toContain('import type');
+  expect(d.accordionQuickStart({ count: 99 }).items).toHaveLength(6);
+  expect(d.accordionQuickStart({ count: 0 }).items).toHaveLength(1);
+  expect(d.accordionQuickStart({ expanded: 'none' }).defaultValue).toBeUndefined();
+  expect(d.accordionQuickStart({ count: 4, expanded: 'last' }).defaultValue).toBe('payments');
+  const el = await mount({ testMode: true });
+  d.applyQuickStart(el, start);
+  await el.updateComplete;
+  await Promise.all(el.getItems().map((i) => i.updateComplete));
+  expect(el.getExpanded()).toEqual(['shipping']);
+  el.getItems()[1]!.shadowRoot!.querySelector<HTMLElement>('[part=trigger]')!.click();
+  await el.updateComplete;
+  expect(el.getExpanded()).toContain('returns');
+});

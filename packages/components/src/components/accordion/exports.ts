@@ -266,3 +266,11 @@ export {
   type WarAccordionSelectorFormat,
   type WarTestInspector,
 } from './accordion-devtools.js';
+export {
+  accordionQuickStart,
+  applyQuickStart,
+  type WarAccordionFramework,
+  type WarAccordionQuickStart,
+  type WarAccordionQuickStartExpanded,
+  type WarAccordionQuickStartOptions,
+} from './accordion-docs-tools.js';
