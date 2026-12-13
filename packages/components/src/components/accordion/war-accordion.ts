@@ -254,6 +254,13 @@ export class WarAccordion extends WarElement {
     stickyContainer: { type: String, attribute: 'sticky-container' },
     selectionMode: { type: String, attribute: 'selection-mode' },
     selectedIds: { attribute: false },
+    selectAllScope: { type: String, attribute: 'select-all-scope' },
+    keepHiddenSelection: {
+      converter: (v: string | null) => v !== 'false',
+      attribute: 'keep-hidden-selection',
+    },
+    bulkActions: { attribute: false },
+    bulkSummary: { attribute: false },
     sectionSelection: { type: Boolean, attribute: 'section-selection' },
     selectionPosition: { type: String, attribute: 'selection-position' },
     reorderable: { type: Boolean },
@@ -621,10 +628,62 @@ export class WarAccordion extends WarElement {
       if (!entry || entry.selectable === false || entry.disabled === true)
         return [];
       const id = text(entry.value) || `item-${index}`;
+      if (
+        this.selectAllScope === 'visible' &&
+        this.#searchActive() &&
+        this.getItems().find((item) => item.value === id)?.hidden
+      )
+        return [];
       return section === undefined || this.#sectionOf.get(id) === section
         ? [id]
         : [];
     });
+  }
+  #searchActive(): boolean {
+    return this.#searching() || !!this.filterPredicate;
+  }
+  getSelectedItems(): WarAccordionItem[] {
+    return this.getItems().filter((item) =>
+      this.selectedIds.includes(item.value),
+    );
+  }
+  #hiddenSelected(): number {
+    return this.getItems().filter(
+      (item) => item.hidden && this.selectedIds.includes(item.value),
+    ).length;
+  }
+  #bulkBar() {
+    if (this.selectedIds.length === 0 || this.bulkActions.length === 0)
+      return nothing;
+    const hidden = this.#hiddenSelected();
+    const summary = accordionTemplate(
+      this.bulkSummary ??
+        (hidden > 0
+          ? '{count} selected ({hidden} hidden by filter)'
+          : '{count} selected'),
+      { count: this.selectedIds.length, hidden },
+    );
+    return html`<div
+      class="bulk-bar"
+      part="bulk-bar"
+      role="toolbar"
+      aria-label="Bulk actions"
+    >
+      <span role="status">${summary}</span>
+      ${this.bulkActions.map(
+        (action) =>
+          html`<button
+            type="button"
+            @click=${() =>
+              this.emit('bulk-action', {
+                actionId: action.id,
+                ids: [...this.selectedIds],
+              })}
+          >
+            ${action.label}
+          </button>`,
+      )}
+    </div>`;
   }
   selectSection(section: string): void {
     if (this.selectionMode !== 'multiple') return;
@@ -640,7 +699,15 @@ export class WarAccordion extends WarElement {
   }
   selectAll(): void {
     if (this.selectionMode !== 'multiple') return;
-    this.#setSelection(this.#selectableIn());
+    const ids = this.#selectableIn();
+    this.#setSelection(
+      this.selectAllScope === 'visible' && this.#searchActive()
+        ? [
+            ...this.selectedIds,
+            ...ids.filter((id) => !this.selectedIds.includes(id)),
+          ]
+        : ids,
+    );
   }
   selectItem(id: string): void {
     if (this.selectionMode === 'none' || !this.#isSelectable(id)) return;
@@ -1365,6 +1432,10 @@ export class WarAccordion extends WarElement {
   readonly #stuck = new Set<string>();
   declare selectionMode: 'none' | 'single' | 'multiple';
   declare selectedIds: string[];
+  declare selectAllScope: 'visible' | 'all';
+  declare keepHiddenSelection: boolean;
+  declare bulkActions: ReadonlyArray<{ id: string; label: string }>;
+  declare bulkSummary?: string;
   declare sectionSelection: boolean;
   declare selectionPosition: 'start' | 'end';
   declare reorderable: boolean;
@@ -1815,6 +1886,9 @@ export class WarAccordion extends WarElement {
     this.reorderable = false;
     this.selectionMode = 'none';
     this.selectedIds = [];
+    this.selectAllScope = 'visible';
+    this.keepHiddenSelection = true;
+    this.bulkActions = [];
     this.sectionSelection = false;
     this.selectionPosition = 'start';
     this.addEventListener('war-accordion-select', (event) => {
@@ -3072,6 +3146,16 @@ export class WarAccordion extends WarElement {
     }
     this.visibleCount = visible.length;
     this.matchCount = matches;
+    if (
+      active &&
+      !this.keepHiddenSelection &&
+      this.selectedIds.some((id) => !visible.some((item) => item.value === id))
+    )
+      this.#setSelection(
+        this.selectedIds.filter((id) =>
+          visible.some((item) => item.value === id),
+        ),
+      );
     if (this.#grouped()) {
       const counts: Record<string, number> = {};
       for (const id of new Set(this.#sectionOf.values())) counts[id] = 0;
@@ -3666,7 +3750,9 @@ export class WarAccordion extends WarElement {
       >
         ${this.stateAnnouncement}
       </div>
-      ${this.#renderSearch()}<slot @slotchange=${this.#slotChange}></slot>
+      ${this.#renderSearch()}${this.#bulkBar()}<slot
+        @slotchange=${this.#slotChange}
+      ></slot>
       ${unsafeHTML(`<style>${rules}</style>`)}
       <div
         class=${this.virtualize ? 'virtual-viewport' : 'items'}

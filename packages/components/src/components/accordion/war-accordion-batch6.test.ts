@@ -412,3 +412,34 @@ it('ACCO-A09-F18 shows tri-state section checkboxes and selects whole sections',
   el.selectAll();
   expect(el.selectedIds.sort()).toEqual(['a', 'b', 'c']);
 });
+
+it('ACCO-A09-F19 scopes select-all to visible items, reports hidden ones and emits bulk actions', async () => {
+  const el = await mountGrouped({
+    selectionMode: 'multiple',
+    searchable: true,
+    searchScope: 'header',
+    bulkActions: [{ id: 'archive', label: 'Archive selected' }],
+  });
+  el.selectItem('d');
+  el.searchQuery = 'p';
+  await settle(el);
+  await settle(el);
+  el.selectAll();
+  expect(el.selectedIds.sort()).toEqual(['a', 'c', 'd']);
+  await settle(el);
+  expect(
+    el.shadowRoot!.querySelector('.bulk-bar [role=status]')!.textContent.trim(),
+  ).toBe('3 selected (1 hidden by filter)');
+  const actions: unknown[] = [];
+  el.addEventListener('war-bulk-action', (e) =>
+    actions.push((e as CustomEvent).detail),
+  );
+  el.shadowRoot!.querySelector<HTMLButtonElement>('.bulk-bar button')!.click();
+  expect(actions[0]).toMatchObject({ actionId: 'archive' });
+  expect(el.getSelectedItems()).toHaveLength(3);
+  el.keepHiddenSelection = false;
+  el.searchQuery = 'pro';
+  await settle(el);
+  await settle(el);
+  expect(el.selectedIds).toEqual(['a']);
+});
