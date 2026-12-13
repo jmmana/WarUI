@@ -22,4 +22,21 @@ export const pivotSpecsA14: Record<string, PivotSpec> = {
       state: (el: any) => String((window as any).__t ?? ''),
     },
   ],
+  'PIVO-A14-F02': [
+    'React adapter',
+    'React binds events as onXxx props and imports the wrapper from the react package; the table shows the mapping.',
+    {
+      props: {
+        rows: ['region'],
+        columns: ['category'],
+        values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }],
+      },
+      actions: {
+        Show: (el: any) => {
+          (window as any).__b = 'onCellClick';
+        },
+      },
+      state: (el: any) => String((window as any).__b ?? ''),
+    },
+  ],
 };
