@@ -145,6 +145,14 @@ import type {
   runBulkAction,
   undoBulkAction,
 } from './selectionbulk.js';
+import type {
+  closeContextMenu,
+  keyboardContextMenu,
+  menuEscape,
+  onRowContextMenu,
+  positionMenu,
+  renderContextMenu,
+} from './selectionmenu.js';
 import type { applyTransaction } from './perfharness.js';
 import type {
   focusIndex,
@@ -302,6 +310,12 @@ export interface WarDataViewFeatureSet {
   syncCursor?: typeof syncCursor;
   applySelection?: typeof applySelection;
   syncSelection?: typeof syncSelection;
+  closeContextMenu?: typeof closeContextMenu;
+  keyboardContextMenu?: typeof keyboardContextMenu;
+  menuEscape?: typeof menuEscape;
+  onRowContextMenu?: typeof onRowContextMenu;
+  positionMenu?: typeof positionMenu;
+  renderContextMenu?: typeof renderContextMenu;
   renderBulkBar?: typeof renderBulkBar;
   runBulkAction?: typeof runBulkAction;
   confirmBulkAction?: typeof confirmBulkAction;

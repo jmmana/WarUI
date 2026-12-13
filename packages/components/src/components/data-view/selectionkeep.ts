@@ -56,6 +56,7 @@ const base = dataViewFeatures.syncSelection;
 /** After each render: prunes hidden keys when preservation is switched off. */
 function syncKeep(host: KeepHost): void {
   base?.(host as never);
+  dataViewFeatures.positionMenu?.(host as never);
   if (host.selectionOptions?.preserveSelectionOnFilter === false)
     pruneSelection(host);
 }
@@ -66,10 +67,11 @@ export function renderSelectionBar(
 ): TemplateResult | typeof nothing {
   const options = host.selectionOptions;
   if (!options || host.selectionMode === 'none') return nothing;
+  const menu = dataViewFeatures.renderContextMenu?.(host as never) ?? nothing;
   const bulk = dataViewFeatures.renderBulkBar?.(host as never) ?? nothing;
   const showChip =
     options.showHiddenSelectionNotice !== false && host.selectedKeys.length > 0;
-  return html`${bulk}${
+  return html`${menu}${bulk}${
     showChip
       ? html`<div role="status" part="selection-summary">
           ${selectionSummary(host)}

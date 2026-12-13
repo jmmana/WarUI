@@ -1,4 +1,4 @@
-import { registerDataViewFeatures } from './features.js';
+import { dataViewFeatures, registerDataViewFeatures } from './features.js';
 import {
   applySelection,
   clearSelection,
@@ -88,6 +88,8 @@ export function selectionKeydown(
   if (!options || normalizeMode(host.selectionMode) === 'none') return false;
   const mode = normalizeMode(host.selectionMode);
   const shortcuts = options.keyboardShortcuts ?? {};
+  if (dataViewFeatures.keyboardContextMenu?.(host as never, event, key))
+    return true;
   const modifier = event.ctrlKey || event.metaKey;
   if (modifier && event.key.toLowerCase() === 'a') {
     if (mode === 'single' || shortcuts.selectAll === false) return false;
@@ -105,6 +107,7 @@ export function selectionKeydown(
     return true;
   }
   if (event.key === 'Escape') {
+    if (dataViewFeatures.menuEscape?.(host as never)) return true;
     if (event.defaultPrevented || shortcuts.clear === false) return false;
     if (!host.selectedKeys.length) return false;
     clearSelection(host as never);

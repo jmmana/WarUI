@@ -2181,4 +2181,56 @@ describe('WarDataView DATA-A07 controlled selection and disabled items', () => {
     );
     expect(element.selectedKeys.sort()).toEqual([1, 2, 3]);
   });
+
+  it('DATA-A07-F18 context menu follows the target policy and closes on Escape', async () => {
+    vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(() => {});
+    const onContextMenu = vi.fn();
+    const element = await make({
+      defaultSelectedKeys: [1, 2, 3],
+      contextMenuItems: [
+        { id: 'rename', label: 'Rename', singleOnly: true },
+        { id: 'move', label: 'Move' },
+      ],
+      onContextMenu,
+    });
+    const row = (index: number): HTMLElement =>
+      element.shadowRoot!.querySelectorAll<HTMLElement>('[role="row"]')[index]!;
+    const menu = (): HTMLElement | null =>
+      element.shadowRoot!.querySelector('[role="menu"]');
+    const event = new MouseEvent('contextmenu', {
+      bubbles: true,
+      cancelable: true,
+    });
+    row(2).dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+    await element.updateComplete;
+    expect(menu()!.getAttribute('aria-label')).toBe('Actions for 3 items');
+    expect(
+      menu()!.querySelector<HTMLButtonElement>('[data-id="rename"]')!.disabled,
+    ).toBe(true);
+    menu()!.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+    );
+    await element.updateComplete;
+    expect(menu()).toBeNull();
+    expect(element.selectedKeys).toEqual([1, 2, 3]);
+    row(6).dispatchEvent(
+      new MouseEvent('contextmenu', { bubbles: true, cancelable: true }),
+    );
+    await element.updateComplete;
+    expect(element.selectedKeys).toEqual([6]);
+    expect(menu()!.getAttribute('aria-label')).toBe('Actions for 1 item');
+    menu()!.querySelector<HTMLButtonElement>('[data-id="move"]')!.click();
+    expect(onContextMenu).toHaveBeenCalledWith('move', [6]);
+    row(8).dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'F10',
+        shiftKey: true,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+    await element.updateComplete;
+    expect(menu()).not.toBeNull();
+  });
 });

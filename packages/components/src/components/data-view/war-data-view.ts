@@ -5666,6 +5666,10 @@ export class WarDataView extends WarElement {
         this.onItemClick?.(item, key);
         this.emit('item-click', { item, key });
       }}
+      @contextmenu=${(event: MouseEvent) => {
+        if (this.selectionOptions)
+          F.onRowContextMenu?.(this as never, key, event);
+      }}
       @dblclick=${() => {
         if (this.selectionOptions)
           F.onRowDoubleClick?.(this as never, key, item);
