@@ -7,11 +7,18 @@ export default warMultiSelectExample(
   [],
   {
     setup: (f) => {
-f.options = ['Apple', 'Banana', 'Cherry', 'Date'];
- f.label = 'Fruit';
+      f.options = ['Apple', 'Banana', 'Cherry', 'Date'];
+      f.label = 'Fruit';
     },
     actions: [
-['Open and pick', async (f) => { f.show(); await f.updateComplete; return { open: f.hasAttribute('data-open') }; }]
+      [
+        'Open and pick',
+        async (f) => {
+          f.show();
+          await f.updateComplete;
+          return { open: f.hasAttribute('data-open') };
+        },
+      ],
     ],
   },
 );

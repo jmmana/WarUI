@@ -31,3 +31,4 @@ export * from './ms-perf.js';
 export * from './ms-mobile.js';
 export * from './ms-safety.js';
 export * from './ms-quality.js';
+export * from './ms-docs.js';

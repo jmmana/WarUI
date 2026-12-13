@@ -341,10 +341,7 @@ export function multiSelectAuditConfig(c: {
 }
 
 /** Own enumerable config keys of a plain object, safe to merge (arrays and primitives give nothing). */
-export function multiSelectOwnConfig(
-  config: unknown,
-  _target?: unknown,
-): Record<string, unknown> {
+export function multiSelectOwnConfig(config: unknown): Record<string, unknown> {
   if (typeof config !== 'object' || config === null || Array.isArray(config))
     return {};
   return Object.fromEntries(Object.entries(config as Record<string, unknown>));

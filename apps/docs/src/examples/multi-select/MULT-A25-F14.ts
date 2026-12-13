@@ -7,15 +7,15 @@ export default warMultiSelectExample(
   [],
   {
     setup: (f) => {
-f.options = ['Apple', 'Banana', 'Cherry', 'Date'];
- f.label = 'Fruit';
- f.value = ['Apple', 'Banana'];
+      f.options = ['Apple', 'Banana', 'Cherry', 'Date'];
+      f.label = 'Fruit';
+      f.value = ['Apple', 'Banana'];
     },
     actions: [
-['Catalog', (f) => ({ states: f.stateCatalog() })],
-['Disabled', (f) => ({ ok: f.applyCatalogState('disabled') })],
-['Readonly', (f) => ({ ok: f.applyCatalogState('readonly') })],
-['Max reached', (f) => ({ ok: f.applyCatalogState('max-reached') })]
+      ['Catalog', (f) => ({ states: f.stateCatalog() })],
+      ['Disabled', (f) => ({ ok: f.applyCatalogState('disabled') })],
+      ['Readonly', (f) => ({ ok: f.applyCatalogState('readonly') })],
+      ['Max reached', (f) => ({ ok: f.applyCatalogState('max-reached') })],
     ],
   },
 );

@@ -7,12 +7,24 @@ export default warMultiSelectExample(
   [],
   {
     setup: (f) => {
-f.options = ['Apple', 'Banana', 'Cherry', 'Date'];
- f.label = 'Fruit';
+      f.options = ['Apple', 'Banana', 'Cherry', 'Date'];
+      f.label = 'Fruit';
     },
     actions: [
-['Announce', (f) => { f.announceText('Apple selected'); return { log: f.announcementLog.entries.map((e) => e.text) }; }],
-['Clear', (f) => { f.announcementLog.clear(); return { log: [] }; }]
+      [
+        'Announce',
+        (f) => {
+          f.announceText('Apple selected');
+          return { log: f.announcementLog.entries.map((e) => e.text) };
+        },
+      ],
+      [
+        'Clear',
+        (f) => {
+          f.announcementLog.clear();
+          return { log: [] };
+        },
+      ],
     ],
   },
 );

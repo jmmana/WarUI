@@ -7,12 +7,19 @@ export default warMultiSelectExample(
   [],
   {
     setup: (f) => {
-f.options = ['Apple', 'Banana', 'Cherry', 'Date'];
- f.label = 'Fruit';
+      f.options = ['Apple', 'Banana', 'Cherry', 'Date'];
+      f.label = 'Fruit';
     },
     actions: [
-['Audit closed', (f) => ({ issues: f.runA11yAudit() })],
-['Audit open', async (f) => { f.show(); await f.updateComplete; return { issues: f.runA11yAudit() }; }]
+      ['Audit closed', (f) => ({ issues: f.runA11yAudit() })],
+      [
+        'Audit open',
+        async (f) => {
+          f.show();
+          await f.updateComplete;
+          return { issues: f.runA11yAudit() };
+        },
+      ],
     ],
   },
 );

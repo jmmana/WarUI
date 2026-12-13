@@ -210,6 +210,8 @@ public partial class WarMultiSelect : IAsyncDisposable
     [Parameter] public bool? CreateNormalize { get; set; }
     [Parameter] public bool? Diagnostics { get; set; }
     [Parameter] public string? ErrorReporting { get; set; }
+    [Parameter] public bool? PseudoLocalize { get; set; }
+    [Parameter] public bool? StatusMessages { get; set; }
     [Parameter] public JsonElement? BeforePointerSelect { get; set; }
     [Parameter] public JsonElement? PinnedValues { get; set; }
     [Parameter] public JsonElement? CanReorder { get; set; }
@@ -470,6 +472,8 @@ public partial class WarMultiSelect : IAsyncDisposable
         ["create-normalize"] = CreateNormalize,
         ["diagnostics"] = Diagnostics,
         ["error-reporting"] = ErrorReporting,
+        ["pseudo-localize"] = PseudoLocalize,
+        ["status-messages"] = StatusMessages,
         ["tag-menu"] = TagMenu,
         ["touch-targets"] = TouchTargets,
         ["chevron"] = Chevron,
@@ -741,6 +745,8 @@ public partial class WarMultiSelect : IAsyncDisposable
             ["createNormalize"] = CreateNormalize,
             ["diagnostics"] = Diagnostics,
             ["errorReporting"] = ErrorReporting,
+            ["pseudoLocalize"] = PseudoLocalize,
+            ["statusMessages"] = StatusMessages,
             ["beforePointerSelect"] = BeforePointerSelect,
             ["pinnedValues"] = PinnedValues,
             ["canReorder"] = CanReorder,

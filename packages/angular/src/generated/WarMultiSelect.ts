@@ -249,6 +249,8 @@ type NativeElement = HTMLElement & {
   createNormalize?: boolean;
   diagnostics?: boolean;
   errorReporting?: 'once' | 'every' | 'silent';
+  pseudoLocalize?: boolean;
+  statusMessages?: boolean;
   beforePointerSelect?:
     ((ctx: MultiSelectPointerContext) => boolean | void) | undefined;
   pinnedValues?: readonly unknown[];
@@ -630,6 +632,8 @@ export class WarMultiSelect implements ControlValueAccessor {
   readonly createNormalize = input<boolean>();
   readonly diagnostics = input<boolean>();
   readonly errorReporting = input<'once' | 'every' | 'silent'>();
+  readonly pseudoLocalize = input<boolean>();
+  readonly statusMessages = input<boolean>();
   readonly beforePointerSelect = input<
     ((ctx: MultiSelectPointerContext) => boolean | void) | undefined
   >();
@@ -1236,6 +1240,10 @@ export class WarMultiSelect implements ControlValueAccessor {
       if (diagnostics !== undefined) control.diagnostics = diagnostics;
       const errorReporting = this.errorReporting();
       if (errorReporting !== undefined) control.errorReporting = errorReporting;
+      const pseudoLocalize = this.pseudoLocalize();
+      if (pseudoLocalize !== undefined) control.pseudoLocalize = pseudoLocalize;
+      const statusMessages = this.statusMessages();
+      if (statusMessages !== undefined) control.statusMessages = statusMessages;
       const beforePointerSelect = this.beforePointerSelect();
       if (beforePointerSelect !== undefined)
         control.beforePointerSelect = beforePointerSelect;

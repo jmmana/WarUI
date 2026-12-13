@@ -7,12 +7,18 @@ export default warMultiSelectExample(
   [],
   {
     setup: (f) => {
-f.options = ['Apple', 'Banana', 'Cherry', 'Date'];
- f.label = 'Fruit';
+      f.options = ['Apple', 'Banana', 'Cherry', 'Date'];
+      f.label = 'Fruit';
     },
     actions: [
-['Black on white', (f) => ({ ratio: f.contrastOf([0, 0, 0], [255, 255, 255]) })],
-['Grey on white', (f) => ({ ratio: f.contrastOf([150, 150, 150], [255, 255, 255]) })]
+      [
+        'Black on white',
+        (f) => ({ ratio: f.contrastOf([0, 0, 0], [255, 255, 255]) }),
+      ],
+      [
+        'Grey on white',
+        (f) => ({ ratio: f.contrastOf([150, 150, 150], [255, 255, 255]) }),
+      ],
     ],
   },
 );

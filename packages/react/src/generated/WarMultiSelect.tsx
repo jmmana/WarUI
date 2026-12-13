@@ -247,6 +247,8 @@ type NativeElement = HTMLElement & {
   createNormalize?: boolean;
   diagnostics?: boolean;
   errorReporting?: 'once' | 'every' | 'silent';
+  pseudoLocalize?: boolean;
+  statusMessages?: boolean;
   beforePointerSelect?:
     ((ctx: MultiSelectPointerContext) => boolean | void) | undefined;
   pinnedValues?: readonly unknown[];
@@ -558,6 +560,8 @@ export interface WarMultiSelectProps extends Omit<
   | 'createNormalize'
   | 'diagnostics'
   | 'errorReporting'
+  | 'pseudoLocalize'
+  | 'statusMessages'
   | 'beforePointerSelect'
   | 'pinnedValues'
   | 'canReorder'
@@ -881,6 +885,8 @@ export interface WarMultiSelectProps extends Omit<
   createNormalize?: boolean;
   diagnostics?: boolean;
   errorReporting?: 'once' | 'every' | 'silent';
+  pseudoLocalize?: boolean;
+  statusMessages?: boolean;
   beforePointerSelect?:
     ((ctx: MultiSelectPointerContext) => boolean | void) | undefined;
   pinnedValues?: readonly unknown[];
@@ -1220,6 +1226,8 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       createNormalize,
       diagnostics,
       errorReporting,
+      pseudoLocalize,
+      statusMessages,
       beforePointerSelect,
       pinnedValues,
       canReorder,
@@ -1566,6 +1574,8 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       if (createNormalize !== undefined) node.createNormalize = createNormalize;
       if (diagnostics !== undefined) node.diagnostics = diagnostics;
       if (errorReporting !== undefined) node.errorReporting = errorReporting;
+      if (pseudoLocalize !== undefined) node.pseudoLocalize = pseudoLocalize;
+      if (statusMessages !== undefined) node.statusMessages = statusMessages;
       if (beforePointerSelect !== undefined)
         node.beforePointerSelect = beforePointerSelect;
       if (pinnedValues !== undefined) node.pinnedValues = pinnedValues;

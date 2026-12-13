@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import {
+  multiSelectExportFiles,
+  multiSelectFromNativeSelect,
+  multiSelectPermalinkDecode,
+} from './ms-docs.js';
+import {
   MULTI_SELECT_MODERATE_POLICY,
   MultiSelectDedupe,
   multiSelectCleanOptions,
@@ -781,7 +786,7 @@ describe('MULT-A24 security and robustness', () => {
       'a',
     ]);
     const merged = multiSelectSafeAssign(
-      {} as Record<string, unknown>,
+      {},
       JSON.parse('{"__proto__": {"polluted": true}, "ok": 1}'),
     );
     expect(merged.dropped).toEqual(['__proto__']);
@@ -863,5 +868,51 @@ describe('MULT-A25 quality', () => {
     expect(el.pseudo('Hi')).toBe('[Hí~]');
     expect(el.selfCheck().length).toBeGreaterThan(3);
     expect(el.getFocusedPart()).toBeUndefined();
+  });
+});
+
+describe('MULT-A26 developer experience', () => {
+  it('builds snippets, permalinks, conversions and warnings', async () => {
+    const el = await make((e) => {
+      e.options = ['a', 'b'];
+      e.value = ['a'];
+      e.label = 'L';
+    });
+    expect(el.snippet('react')).toContain('<WarMultiSelect');
+    expect(el.snippet('blazor')).toContain('@bind-Value');
+    const link = el.permalink();
+    el.value = [];
+    await el.updateComplete;
+    expect(el.applyPermalink(link)).toBe(true);
+    expect(el.value).toEqual(['a']);
+    expect(el.applyPermalink('v9.nonsense')).toBe(false);
+    expect(multiSelectPermalinkDecode('v1.@@@')).toBeUndefined();
+    expect(el.apiReference().props).toContain('options');
+    expect(el.keyboardTable().length).toBeGreaterThan(4);
+    expect(el.ariaState().input?.role).toBe('combobox');
+    expect(
+      el.convertConfig({ isClearable: true, isMulti: true, weird: 1 }),
+    ).toEqual({ props: { clearable: true }, unmapped: ['weird'] });
+    expect(el.deprecationsIn({ maxTags: 3 })[0]?.replacement).toBe(
+      'maxTagCount',
+    );
+    expect(el.diagnoseConfig(true, true).map((w) => w.code)).toEqual([
+      'WMS003',
+    ]);
+    const native = multiSelectFromNativeSelect(
+      '<select name="x" required multiple><option value="1" selected>One</option><option value="2">Two</option></select>',
+    );
+    expect(native).toEqual({
+      name: 'x',
+      required: true,
+      options: [
+        { value: '1', label: 'One' },
+        { value: '2', label: 'Two' },
+      ],
+      value: ['1'],
+    });
+    expect(Object.keys(multiSelectExportFiles('react', 'x', 'pnpm'))).toContain(
+      'src/App.tsx',
+    );
   });
 });

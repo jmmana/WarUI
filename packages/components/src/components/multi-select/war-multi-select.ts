@@ -113,6 +113,19 @@ import {
   type MultiSelectSelfCheckItem,
   type MultiSelectTransitionTable,
 } from './ms-quality.js';
+import {
+  MULTI_SELECT_KEY_TABLE,
+  multiSelectConvertConfig,
+  multiSelectDeprecationsIn,
+  multiSelectDescribeProps,
+  multiSelectDevWarnings,
+  multiSelectPermalinkDecode,
+  multiSelectPermalinkEncode,
+  multiSelectSnippet,
+  type MultiSelectFramework,
+  type MultiSelectKeyRow,
+  type MultiSelectWarning,
+} from './ms-docs.js';
 import { MsI18n, msInterpolate } from './ms-i18n.js';
 import {
   MultiSelectTypeBuffer,
@@ -613,6 +626,7 @@ export class WarMultiSelect extends WarElement {
     diagnostics: { type: Boolean, attribute: 'diagnostics' },
     errorReporting: { type: String, attribute: 'error-reporting' },
     pseudoLocalize: { type: Boolean, attribute: 'pseudo-localize' },
+    statusMessages: { type: Boolean, attribute: 'status-messages' },
     touchReorderDelay: { type: Number, attribute: 'touch-reorder-delay' },
     beforePointerSelect: { attribute: false },
     pinnedValues: { attribute: false },
@@ -1630,6 +1644,8 @@ export class WarMultiSelect extends WarElement {
   declare errorReporting: 'once' | 'every' | 'silent';
   /** Shows built-in texts pseudo-localized to expose clipping (A25-F16). */
   declare pseudoLocalize: boolean;
+  /** Whether selection changes are announced through the status region (A26-F08). */
+  declare statusMessages: boolean;
   private touchLift = -1;
   private readonly touchTimer = new MultiSelectLongPress();
   /** Pointer hook that can veto a pending selection by returning false (A13-F24). */
@@ -2046,6 +2062,7 @@ export class WarMultiSelect extends WarElement {
     this.longPressSelect = false;
     this.longPressMs = 500;
     this.touchReorderDelay = 400;
+    this.statusMessages = true;
     this.pseudoLocalize = false;
     this.errorReporting = 'every';
     this.diagnostics = false;
@@ -3739,9 +3756,99 @@ export class WarMultiSelect extends WarElement {
 
   /** Contract checks of this renderer (A25-F26). */
   conformance(): MultiSelectConformanceCheck[] {
-    return multiSelectConformance(
-      this as unknown as HTMLElement & { options: unknown; value: unknown },
+    return multiSelectConformance(this);
+  }
+
+  /** Source of the current configuration in a framework tab (A26-F02). */
+  snippet(
+    framework: MultiSelectFramework,
+    config: Readonly<Record<string, unknown>> = {},
+  ): string {
+    return multiSelectSnippet(
+      framework,
+      { placeholder: this.placeholder, ...config },
+      this.results.map((o) => o.label),
     );
+  }
+
+  /** Playground state as a shareable text (A26-F21). */
+  permalink(): string {
+    return multiSelectPermalinkEncode({
+      value: [...this.model.values],
+      placeholder: this.placeholder,
+      disabled: this.disabled,
+    });
+  }
+
+  /** Applies a permalink; unknown or old text changes nothing (A26-F21). */
+  applyPermalink(text: string): boolean {
+    const s = multiSelectPermalinkDecode(text);
+    if (!s) return false;
+    if (Array.isArray(s.value))
+      this.model.setValue(s.value as unknown[], { force: true, reason: 'api' });
+    if (typeof s.placeholder === 'string') this.placeholder = s.placeholder;
+    if (typeof s.disabled === 'boolean') this.disabled = s.disabled;
+    return true;
+  }
+
+  /** Public property names, for the generated API reference (A26-F06). */
+  apiReference(): { props: string[]; methods: readonly string[] } {
+    return {
+      props: multiSelectDescribeProps(
+        this.constructor as { properties?: Record<string, unknown> },
+      ),
+      methods: this.api.methods,
+    };
+  }
+
+  /** Keyboard bindings for the guidance table (A26-F07). */
+  keyboardTable(): readonly MultiSelectKeyRow[] {
+    return MULTI_SELECT_KEY_TABLE;
+  }
+
+  /** ARIA attributes of the input, list and active option (A26-F08). */
+  ariaState(): Record<string, Record<string, string>> {
+    const grab = (el: Element | null | undefined): Record<string, string> =>
+      Object.fromEntries(
+        [...(el?.attributes ?? [])]
+          .filter((a) => a.name.startsWith('aria-') || a.name === 'role')
+          .map((a) => [a.name, a.value]),
+      );
+    const root = this.renderRoot;
+    const activeId = root
+      .querySelector('[role=combobox]')
+      ?.getAttribute('aria-activedescendant');
+    return {
+      input: grab(root.querySelector('[role=combobox]')),
+      listbox: grab(root.querySelector('[role=listbox]')),
+      activeOption: grab(
+        activeId ? root.querySelector(`#${CSS.escape(activeId)}`) : null,
+      ),
+    };
+  }
+
+  /** Development warnings for this configuration (A26-F12). */
+  diagnoseConfig(controlled = false, hasDefault = false): MultiSelectWarning[] {
+    return multiSelectDevWarnings({
+      options: this.results.map((o) => o.item),
+      keyOf: (o) =>
+        (o as { id?: unknown; value?: unknown })?.id ??
+        (o as { value?: unknown })?.value ??
+        o,
+      hasAccessibleName: this.label !== '' || !!this.getAttribute('aria-label'),
+      controlled,
+      hasDefault,
+    });
+  }
+
+  /** Maps a third-party select config onto this component (A26-F20). */
+  convertConfig(config: Readonly<Record<string, unknown>>) {
+    return multiSelectConvertConfig(config);
+  }
+
+  /** Deprecated names a config still uses (A26-F25). */
+  deprecationsIn(config: Readonly<Record<string, unknown>>) {
+    return multiSelectDeprecationsIn(config);
   }
 
   /** Folds or unfolds a group by its key. */

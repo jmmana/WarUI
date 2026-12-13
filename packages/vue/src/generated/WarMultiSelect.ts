@@ -244,6 +244,8 @@ type NativeElement = HTMLElement & {
   createNormalize?: boolean;
   diagnostics?: boolean;
   errorReporting?: 'once' | 'every' | 'silent';
+  pseudoLocalize?: boolean;
+  statusMessages?: boolean;
   beforePointerSelect?:
     ((ctx: MultiSelectPointerContext) => boolean | void) | undefined;
   pinnedValues?: readonly unknown[];
@@ -729,6 +731,8 @@ export const WarMultiSelect = defineComponent({
     errorReporting: {
       type: null as unknown as PropType<'once' | 'every' | 'silent'>,
     },
+    pseudoLocalize: { type: Boolean, default: undefined },
+    statusMessages: { type: Boolean, default: undefined },
     beforePointerSelect: {
       type: null as unknown as PropType<
         ((ctx: MultiSelectPointerContext) => boolean | void) | undefined
@@ -1340,6 +1344,10 @@ export const WarMultiSelect = defineComponent({
           node.diagnostics = props.diagnostics;
         if (props.errorReporting !== undefined)
           node.errorReporting = props.errorReporting;
+        if (props.pseudoLocalize !== undefined)
+          node.pseudoLocalize = props.pseudoLocalize;
+        if (props.statusMessages !== undefined)
+          node.statusMessages = props.statusMessages;
         if (props.beforePointerSelect !== undefined)
           node.beforePointerSelect = props.beforePointerSelect;
         if (props.pinnedValues !== undefined)

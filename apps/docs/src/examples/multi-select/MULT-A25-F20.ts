@@ -7,10 +7,18 @@ export default warMultiSelectExample(
   [['virtual-scroll', true]],
   {
     setup: (f) => {
-f.options = Array.from({ length: 10000 }, (_, i) => `Item ${i}`);
+      f.options = Array.from({ length: 10000 }, (_, i) => `Item ${i}`);
     },
     actions: [
-['Time open', async (f) => { const t = performance.now(); f.show(); await f.updateComplete; return { ms: Math.round(performance.now() - t), budgetMs: 100 }; }]
+      [
+        'Time open',
+        async (f) => {
+          const t = performance.now();
+          f.show();
+          await f.updateComplete;
+          return { ms: Math.round(performance.now() - t), budgetMs: 100 };
+        },
+      ],
     ],
   },
 );

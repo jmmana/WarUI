@@ -7,11 +7,9 @@ export default warMultiSelectExample(
   [],
   {
     setup: (f) => {
-f.options = ['Apple', 'Banana', 'Cherry', 'Date'];
- f.label = 'Fruit';
+      f.options = ['Apple', 'Banana', 'Cherry', 'Date'];
+      f.label = 'Fruit';
     },
-    actions: [
-['Conformance', (f) => ({ checks: f.conformance() })]
-    ],
+    actions: [['Conformance', (f) => ({ checks: f.conformance() })]],
   },
 );

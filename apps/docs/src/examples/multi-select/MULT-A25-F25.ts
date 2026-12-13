@@ -7,12 +7,17 @@ export default warMultiSelectExample(
   [['touch-targets', true]],
   {
     setup: (f) => {
-f.options = Array.from({ length: 40 }, (_, i) => `Option ${i + 1}`);
+      f.options = Array.from({ length: 40 }, (_, i) => `Option ${i + 1}`);
     },
     actions: [
-['Open', (f) => { f.show(); }],
-['isTap 3px', (f) => ({ tap: f.isTap(3, 0) })],
-['isTap 30px', (f) => ({ tap: f.isTap(30, 0) })]
+      [
+        'Open',
+        (f) => {
+          f.show();
+        },
+      ],
+      ['isTap 3px', (f) => ({ tap: f.isTap(3, 0) })],
+      ['isTap 30px', (f) => ({ tap: f.isTap(30, 0) })],
     ],
   },
 );

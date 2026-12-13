@@ -7,12 +7,18 @@ export default warMultiSelectExample(
   [],
   {
     setup: (f) => {
-f.options = ['Apple', 'Banana', 'Cherry', 'Date'];
- f.label = 'Fruit';
- f.value = ['Apple', 'Banana'];
+      f.options = ['Apple', 'Banana', 'Cherry', 'Date'];
+      f.label = 'Fruit';
+      f.value = ['Apple', 'Banana'];
     },
     actions: [
-['Focus', (f) => { f.focus(); return { part: f.getFocusedPart() ?? null }; }]
+      [
+        'Focus',
+        (f) => {
+          f.focus();
+          return { part: f.getFocusedPart() ?? null };
+        },
+      ],
     ],
   },
 );

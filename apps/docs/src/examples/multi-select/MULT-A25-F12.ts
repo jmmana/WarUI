@@ -7,11 +7,17 @@ export default warMultiSelectExample(
   [],
   {
     setup: (f) => {
-f.options = ['Apple', 'Banana', 'Cherry', 'Date'];
- f.label = 'Fruit';
+      f.options = ['Apple', 'Banana', 'Cherry', 'Date'];
+      f.label = 'Fruit';
     },
     actions: [
-['Scenarios', () => ({ readers: ['NVDA', 'JAWS', 'VoiceOver', 'TalkBack'], status: 'manual results not recorded yet' })]
+      [
+        'Scenarios',
+        () => ({
+          readers: ['NVDA', 'JAWS', 'VoiceOver', 'TalkBack'],
+          status: 'manual results not recorded yet',
+        }),
+      ],
     ],
   },
 );
