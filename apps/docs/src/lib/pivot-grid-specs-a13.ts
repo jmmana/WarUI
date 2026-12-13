@@ -291,4 +291,25 @@ export const pivotSpecsA13: Record<string, PivotSpec> = {
       state: (el: any) => el.getAttribute('dir') ?? 'ltr',
     },
   ],
+  'PIVO-A13-F15': [
+    'Motion and reduced-motion tokens',
+    'motion auto follows prefers-reduced-motion; on and off force it. Duration and easing are tokens.',
+    {
+      props: {
+        rows: ['region'],
+        columns: ['category'],
+        values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }],
+        styling: { motion: 'auto' },
+      },
+      actions: {
+        'Motion off': (el: any) => {
+          el.styling = { motion: 'off' };
+        },
+        'Motion auto': (el: any) => {
+          el.styling = { motion: 'auto' };
+        },
+      },
+      state: (el: any) => el.getAttribute('data-motion'),
+    },
+  ],
 };
