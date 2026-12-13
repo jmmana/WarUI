@@ -269,7 +269,10 @@ export {
 export {
   accordionConfigDiff,
   accordionBehaviourNotes,
+  accordionHeaderRenderer,
+  accordionIndicatorRenderer,
   accordionQuickStart,
+  type WarAccordionIconStyle,
   configureWarAccordionWarnings,
   reportAccordionWarnings,
   resetWarAccordionWarnings,

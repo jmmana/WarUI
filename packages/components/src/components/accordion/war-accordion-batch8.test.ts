@@ -509,3 +509,30 @@ it('ACCO-A13-F12 handler receives warnings, silenced codes and production emit n
   expect(spy).toHaveBeenCalledOnce();
   spy.mockRestore();
 });
+
+it('ACCO-A13-F13 typed renderers update live while the ARIA attributes stay identical', async () => {
+  const d = await import('./accordion-docs-tools.js');
+  const data = [
+    { value: 'intro', header: 'Inbox', count: 3 },
+    { value: 'billing', header: 'Spam', count: 0 },
+    { value: 'review', header: 'Sent', count: 12 },
+  ];
+  const el = await mount({ testMode: true });
+  const aria = () => el.getItems().map((i) => i.shadowRoot!.querySelector('[part=trigger]')!.getAttribute('aria-expanded'));
+  const before = aria();
+  for (const item of el.getItems()) {
+    item.renderIndicator = d.accordionIndicatorRenderer('plus-minus');
+    item.renderHeader = d.accordionHeaderRenderer(data, (row) => `${row.header} (${row.count})`);
+    item.requestUpdate();
+  }
+  await Promise.all(el.getItems().map((i) => i.updateComplete));
+  const root = el.getItems()[2]!.shadowRoot!;
+  expect(root.querySelector('.indicator')!.textContent).toContain('+');
+  expect(root.querySelector('[part=trigger]')!.textContent).toContain('Sent (12)');
+  expect(root.querySelector('.indicator')!.getAttribute('aria-hidden')).toBe('true');
+  expect(aria()).toEqual(before);
+  expect(d.accordionIndicatorRenderer('none')!({ expanded: true, disabled: false, itemValue: 'a' })).toBe('');
+  expect(d.accordionIndicatorRenderer('custom')).toBeUndefined();
+  expect(d.accordionIndicatorRenderer('custom', () => 'x')!({ expanded: false, disabled: false, itemValue: 'a' })).toBe('x');
+  expect(d.accordionIndicatorRenderer('chevron')!({ expanded: true, disabled: false, itemValue: 'a' })).toBe('▴');
+});

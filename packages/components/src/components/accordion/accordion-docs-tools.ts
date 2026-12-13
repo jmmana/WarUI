@@ -399,3 +399,31 @@ export function reportAccordionWarnings(warnings: readonly WarAccordionWarning[]
   }
   return emitted;
 }
+
+export type WarAccordionIconStyle = 'chevron' | 'plus-minus' | 'none' | 'custom';
+type SlotRenderer = import('./war-accordion-item.js').WarAccordionSlotRenderer;
+type SlotContext = import('./war-accordion-item.js').WarAccordionSlotContext;
+
+/** Typed indicator renderer; the glyph sits in the aria-hidden indicator so ARIA never changes. */
+export function accordionIndicatorRenderer(
+  style: WarAccordionIconStyle,
+  custom?: (context: SlotContext) => string,
+): SlotRenderer | undefined {
+  switch (style) {
+    case 'chevron': return ({ expanded }) => (expanded ? '▴' : '▾');
+    case 'plus-minus': return ({ expanded }) => (expanded ? '−' : '+');
+    case 'custom': return custom ? (context) => custom(context) : undefined;
+    default: return () => '';
+  }
+}
+
+/** Header renderer that reads a typed field from the item data (for example a count). */
+export function accordionHeaderRenderer<TItem extends { value: string; header: string }>(
+  items: readonly TItem[],
+  label: (item: TItem, context: SlotContext) => string,
+): SlotRenderer {
+  return (context) => {
+    const item = items.find((candidate) => candidate.value === context.itemValue);
+    return item ? label(item, context) : '';
+  };
+}
