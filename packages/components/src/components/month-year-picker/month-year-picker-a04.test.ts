@@ -222,4 +222,17 @@ describe('WarMonthYearPicker A04 — Panel Views and Drill Navigation', () => {
     expect(vals[0]?.year).toBe(2026);
     expect(vals[0]?.month).toBe(1);
   });
+
+  it('MONT-A04-F09 Topmost View Limit', async () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const el = await makeView({ startView: 'month', topmostView: 'year' });
+    expect(await el.drillUp()).toBe(true);
+    expect(el.getView()).toBe('year');
+    // Already at topmostView -> returns false
+    expect(await el.drillUp()).toBe(false);
+
+    // Setting topmostView below deepestView warns and clamps
+    await makeView({ deepestView: 'decade', topmostView: 'year' });
+    expect(warnSpy).toHaveBeenCalled();
+  });
 });
