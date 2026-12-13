@@ -186,6 +186,18 @@ export const accordionItemStyles = css`
   .heading {
     display: flex;
   }
+  :host([sticky]) {
+    scroll-margin-top: var(--war-accordion-sticky-offset, 0);
+  }
+  :host([sticky][expanded]) .heading {
+    position: sticky;
+    top: var(--war-accordion-sticky-offset, 0);
+    z-index: 1;
+    background: var(--war-color-surface);
+  }
+  :host([sticky][data-stuck]) .heading {
+    box-shadow: var(--war-accordion-stuck-shadow, var(--war-shadow-sm, none));
+  }
   .drag-handle {
     cursor: grab;
     touch-action: none;

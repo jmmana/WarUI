@@ -81,6 +81,7 @@ export class WarAccordionItem extends WarElement {
     hiddenUntilFound: { type: Boolean, attribute: 'hidden-until-found' },
     dragHandle: { type: Boolean, attribute: 'drag-handle' },
     grabbed: { type: Boolean, reflect: true },
+    sticky: { type: Boolean, reflect: true },
     handleLabel: { attribute: false },
     keepMounted: {
       converter: (v: string | null) => v !== 'false',
@@ -253,6 +254,7 @@ export class WarAccordionItem extends WarElement {
   declare hiddenUntilFound: boolean;
   declare dragHandle: boolean;
   declare grabbed: boolean;
+  declare sticky: boolean;
   declare handleLabel: string;
   declare keepMounted: boolean;
   constructor() {
@@ -296,6 +298,7 @@ export class WarAccordionItem extends WarElement {
     this.hiddenUntilFound = false;
     this.dragHandle = false;
     this.grabbed = false;
+    this.sticky = false;
     this.handleLabel = '';
     this.keepMounted = true;
     this.value = '';

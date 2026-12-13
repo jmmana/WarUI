@@ -240,3 +240,39 @@ it('ACCO-A09-F13 moves items across sections with canDrop, locked items and item
     'account',
   );
 });
+
+it('ACCO-A09-F14 pins expanded headers, marks stuck state and emits stickyChange', async () => {
+  const el = await mountGrouped({
+    stickyHeaders: true,
+    stickyOffset: 60,
+    defaultExpanded: ['a'],
+    expandMode: 'multiple',
+  });
+  await settle(el);
+  const [a, b] = el.getItems();
+  expect(a!.hasAttribute('sticky')).toBe(true);
+  expect(a!.style.getPropertyValue('--war-accordion-sticky-offset')).toBe(
+    '60px',
+  );
+  let top = -200;
+  a!.getBoundingClientRect = () =>
+    ({ top, bottom: top + 400, height: 400 }) as DOMRect;
+  b!.getBoundingClientRect = () =>
+    ({ top: 500, bottom: 540, height: 40 }) as DOMRect;
+  const seen: Array<Record<string, unknown>> = [];
+  el.addEventListener('war-sticky-change', (e) =>
+    seen.push((e as CustomEvent<Record<string, unknown>>).detail),
+  );
+  window.dispatchEvent(new Event('scroll'));
+  await new Promise((r) => setTimeout(r, 50));
+  expect(a!.hasAttribute('data-stuck')).toBe(true);
+  expect(seen).toEqual([{ itemId: 'a', stuck: true }]);
+  top = 100;
+  window.dispatchEvent(new Event('scroll'));
+  await new Promise((r) => setTimeout(r, 50));
+  expect(a!.hasAttribute('data-stuck')).toBe(false);
+  expect(b!.hasAttribute('data-stuck')).toBe(false);
+  el.stickyHeaders = false;
+  await settle(el);
+  expect(a!.hasAttribute('sticky')).toBe(false);
+});

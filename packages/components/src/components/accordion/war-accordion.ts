@@ -228,6 +228,9 @@ export class WarAccordion extends WarElement {
       attribute: 'restore-sections-on-clear',
     },
     sectionCounts: { state: true },
+    stickyHeaders: { type: Boolean, attribute: 'sticky-headers' },
+    stickyOffset: { type: Number, attribute: 'sticky-offset' },
+    stickyContainer: { type: String, attribute: 'sticky-container' },
     reorderable: { type: Boolean },
     crossSectionReorder: { type: Boolean, attribute: 'cross-section-reorder' },
     canDrop: { attribute: false },
@@ -1156,6 +1159,12 @@ export class WarAccordion extends WarElement {
   declare restoreSectionsOnClear: boolean;
   declare protected sectionCounts?: Record<string, number>;
   #sectionOf = new Map<string, string>();
+  declare stickyHeaders: boolean;
+  declare stickyOffset: number;
+  declare stickyContainer: string;
+  #stickyTarget?: EventTarget;
+  #stickyFrame = 0;
+  readonly #stuck = new Set<string>();
   declare reorderable: boolean;
   declare crossSectionReorder: boolean;
   declare canDrop?: (
@@ -1602,6 +1611,9 @@ export class WarAccordion extends WarElement {
     this.virtualize = false;
     this.groups = [];
     this.reorderable = false;
+    this.stickyHeaders = false;
+    this.stickyOffset = 0;
+    this.stickyContainer = 'window';
     this.crossSectionReorder = false;
     this.lockedItems = [];
     this.expandOnDragHover = true;
@@ -1821,7 +1833,12 @@ export class WarAccordion extends WarElement {
       if (!this.getItems().includes(item)) return;
       event.preventDefault();
       event.stopPropagation();
+      const wasStuck = this.#stuck.has(item.value) && item.expanded;
       this.#request(item, !item.expanded, 'user');
+      if (wasStuck)
+        void item.updateComplete.then(() =>
+          item.scrollIntoView?.({ block: 'start' }),
+        );
     });
   }
 
@@ -2463,6 +2480,8 @@ export class WarAccordion extends WarElement {
     super.disconnectedCallback();
     this.#themeCleanup?.();
     this.#mediaCleanup?.();
+    this.#stickyTarget?.removeEventListener('scroll', this.#onStickyScroll);
+    cancelAnimationFrame(this.#stickyFrame);
     clearInterval(this.#dateTimer);
     this.#unsubscribeLocale?.();
     this.#virtualObserver?.disconnect();
@@ -2543,6 +2562,11 @@ export class WarAccordion extends WarElement {
         item.headingLevel = this.#heading();
       if (this.mountStrategy) item.mount = this.mountStrategy;
       item.hiddenUntilFound = this.hiddenUntilFound;
+      item.sticky = this.stickyHeaders;
+      item.style.setProperty(
+        '--war-accordion-sticky-offset',
+        `${this.stickyOffset}px`,
+      );
       item.dragHandle =
         this.reorderable &&
         (this.dragHandle === 'handle' || this.keyboardReorder);
@@ -3106,7 +3130,69 @@ export class WarAccordion extends WarElement {
       this.activeMatchIndex = 0;
   }
 
+  #stickyScroller(): { target: EventTarget; top: number } {
+    const custom =
+      this.stickyContainer !== 'window'
+        ? (this.ownerDocument.querySelector(this.stickyContainer) ??
+          this.closest(this.stickyContainer))
+        : null;
+    return custom
+      ? { target: custom, top: custom.getBoundingClientRect().top }
+      : { target: this.ownerDocument.defaultView ?? this, top: 0 };
+  }
+  #updateStuck = (): void => {
+    const { top } = this.#stickyScroller();
+    const line = top + this.stickyOffset;
+    for (const item of this.getItems()) {
+      const rect = item.getBoundingClientRect();
+      const stuck =
+        this.stickyHeaders &&
+        item.expanded &&
+        rect.top < line - 0.5 &&
+        rect.bottom > line;
+      if (stuck === this.#stuck.has(item.value)) continue;
+      if (stuck) {
+        this.#stuck.add(item.value);
+        item.setAttribute('data-stuck', '');
+      } else {
+        this.#stuck.delete(item.value);
+        item.removeAttribute('data-stuck');
+      }
+      this.emit('sticky-change', { itemId: item.value, stuck });
+    }
+  };
+  #syncSticky(changed: PropertyValues): void {
+    if (
+      !changed.has('stickyHeaders') &&
+      !changed.has('stickyContainer') &&
+      !changed.has('stickyOffset')
+    )
+      return;
+    this.#stickyTarget?.removeEventListener('scroll', this.#onStickyScroll);
+    this.#stickyTarget = undefined;
+    for (const item of this.getItems()) {
+      item.sticky = this.stickyHeaders;
+      item.style.setProperty(
+        '--war-accordion-sticky-offset',
+        `${this.stickyOffset}px`,
+      );
+    }
+    if (!this.stickyHeaders) {
+      this.#updateStuck();
+      return;
+    }
+    this.#stickyTarget = this.#stickyScroller().target;
+    this.#stickyTarget.addEventListener('scroll', this.#onStickyScroll, {
+      passive: true,
+    });
+    this.#updateStuck();
+  }
+  #onStickyScroll = (): void => {
+    cancelAnimationFrame(this.#stickyFrame);
+    this.#stickyFrame = requestAnimationFrame(this.#updateStuck);
+  };
   protected override updated(changed: PropertyValues): void {
+    this.#syncSticky(changed);
     if (this.focusMode === 'roving' && !this.arrowNavigation) {
       devWarn(
         'war-accordion-list',
