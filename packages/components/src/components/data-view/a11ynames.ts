@@ -56,6 +56,8 @@ export interface WarDataViewA11y {
   navigation?: boolean;
   /** Marks items that navigation skips. */
   isItemDisabled?: (item: Record<string, unknown>) => boolean;
+  /** Where focus goes when the active item is removed. Default nearest. */
+  focusRestoreStrategy?: 'next' | 'previous' | 'nearest' | 'first' | 'none';
   /** px hidden by a sticky bar above the items; focus scrolls clear of it. */
   stickyOffsetTop?: number;
   /** Extra px of scroll margin around a focused item. */

@@ -201,6 +201,7 @@ import type { focusItem, getActiveItem, syncFocus } from './a11yfocus.js';
 import type { getColumnCount, syncNav } from './a11ynav.js';
 import type { announce, syncAnnouncer } from './a11yannounce.js';
 import type { syncRing } from './a11yring.js';
+import type { syncRestore } from './a11yrestore.js';
 import type { renderFileDrop, renderUploadMark } from './filedrop.js';
 import type {
   renderZoneMenu,
@@ -443,6 +444,7 @@ export interface WarDataViewFeatureSet {
   announce?: typeof announce;
   syncAnnouncer?: typeof syncAnnouncer;
   syncRing?: typeof syncRing;
+  syncRestore?: typeof syncRestore;
   getColumnCount?: typeof getColumnCount;
   syncNames?: typeof syncNames;
   syncRoles?: typeof syncRoles;

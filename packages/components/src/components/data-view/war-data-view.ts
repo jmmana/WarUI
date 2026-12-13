@@ -5001,6 +5001,7 @@ export class WarDataView extends WarElement {
       F.syncNav?.(this);
       F.syncAnnouncer?.(this as never);
       F.syncRing?.(this as never);
+      F.syncRestore?.(this as never);
     }
     if (this.selectionOptions) F.syncSelection?.(this as never);
     if (this.keyboardNavigation?.enabled) F.syncKeyboard?.(this as never);

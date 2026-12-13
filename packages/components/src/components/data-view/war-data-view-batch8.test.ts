@@ -919,3 +919,53 @@ describe('WarDataView DATA-A09 focus ring', () => {
     expect(warn).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('WarDataView DATA-A09 focus restoration', () => {
+  const focusRow = (element: WarDataView, key: number): void => {
+    const row = element.shadowRoot!.querySelector(
+      `[data-war-row][data-key="${key}"]`,
+    )!;
+    row.dispatchEvent(
+      new FocusEvent('focusin', { bubbles: true, composed: true }),
+    );
+  };
+  it('DATA-A09-F15 moves focus by strategy when the active item is removed', async () => {
+    const element = await make({
+      layout: 'list',
+      a11y: { label: 'S', warnings: false, focusRestoreStrategy: 'previous' },
+    });
+    const events: any[] = [];
+    element.addEventListener('war-focus-restored', (e) =>
+      events.push((e as CustomEvent).detail),
+    );
+    focusRow(element, 2);
+    element.data = element.data.filter((row: any) => row.id !== 2);
+    await element.updateComplete;
+    expect(events.at(-1)).toEqual({ key: 1, reason: 'removed' });
+  });
+  it('DATA-A09-F15 focuses the empty state and ignores focus outside the view', async () => {
+    const element = await make({
+      layout: 'list',
+      a11y: { label: 'S', warnings: false },
+    });
+    const events: any[] = [];
+    element.addEventListener('war-focus-restored', (e) =>
+      events.push((e as CustomEvent).detail),
+    );
+    element.data = element.data.slice(1);
+    await element.updateComplete;
+    expect(events).toEqual([]);
+    focusRow(element, 3);
+    element.data = [];
+    await element.updateComplete;
+    expect(events.at(-1)).toEqual({ key: undefined, reason: 'empty' });
+    expect(q(element, '[part="empty"]')!.getAttribute('tabindex')).toBe('-1');
+  });
+  it('DATA-A09-F15 picks keys per strategy', async () => {
+    const { pickRestoreKey } = await import('./a11yrestore.js');
+    expect(pickRestoreKey('next', [1, 2, 3], 1, [1, 3])).toBe(3);
+    expect(pickRestoreKey('first', [1, 2, 3], 1, [1, 3])).toBe(1);
+    expect(pickRestoreKey('none', [1, 2, 3], 1, [1, 3])).toBeUndefined();
+    expect(pickRestoreKey('nearest', [1, 2, 3], 2, [1, 2])).toBe(2);
+  });
+});
