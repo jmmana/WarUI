@@ -29,6 +29,10 @@ import type {
   WarDataViewViewState,
 } from './groupexport.js';
 import type {
+  WarDataViewVirtualWindow,
+  WarDataViewVirtualizeOptions,
+} from './groupvirtual.js';
+import type {
   WarDataViewGroupDataSource,
   WarDataViewGroupLoadMode,
   WarDataViewLazyGroupState,
@@ -232,6 +236,7 @@ export class WarDataView extends WarElement {
     groupIndent: { type: Number, attribute: 'group-indent' },
     groupOptions: { attribute: false },
     groupDataSource: { attribute: false },
+    virtualize: { attribute: false },
     groupPageSize: { type: Number, attribute: false },
     groupLoadMode: { attribute: false },
     treeData: { attribute: false },
@@ -477,6 +482,7 @@ export class WarDataView extends WarElement {
   declare maxGroupDepth?: number;
   declare groupIndent: number;
   declare groupOptions?: WarDataViewGroupOptions;
+  declare virtualize?: boolean | WarDataViewVirtualizeOptions;
   declare groupDataSource?: WarDataViewGroupDataSource;
   declare groupPageSize?: number;
   declare groupLoadMode?: WarDataViewGroupLoadMode;
@@ -5134,6 +5140,18 @@ export class WarDataView extends WarElement {
   }
   getSelection(): WarDataViewGroupSelection | undefined {
     return F.getSelection?.(this as never);
+  }
+  scrollToGroup(keyPath: string[]): void {
+    F.scrollToGroupVirtual?.(this as never, keyPath);
+  }
+  scrollToGroupItem(key: WarDataViewKey): void {
+    F.scrollToItemVirtual?.(this as never, key);
+  }
+  groupWindow(
+    scrollTop: number,
+    viewport: number,
+  ): WarDataViewVirtualWindow | undefined {
+    return F.virtualGroupWindow?.(this as never, scrollTop, viewport);
   }
   refreshGroup(keyPath: string[]): void {
     F.refreshGroup?.(this as never, keyPath);

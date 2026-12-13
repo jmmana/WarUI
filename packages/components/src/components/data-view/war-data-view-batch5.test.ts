@@ -139,3 +139,64 @@ describe('WarDataView DATA-A05 lazy groups', () => {
     expect(errors).toHaveBeenCalledWith(['a']);
   });
 });
+
+describe('WarDataView DATA-A05 virtualized groups', () => {
+  const rowsData = Array.from({ length: 2000 }, (_, id) => ({
+    id,
+    hub: `hub${id % 4}`,
+  }));
+  async function grouped(): Promise<WarDataView> {
+    const element = view();
+    element.data = rowsData;
+    element.groupBy = 'hub';
+    element.virtualize = {
+      overscan: 3,
+      estimatedRowHeight: 10,
+      estimatedHeaderHeight: 20,
+    };
+    await mount(element);
+    return element;
+  }
+
+  it('DATA-A05-F19 renders only the window plus overscan and reports aria sizes', async () => {
+    const element = await grouped();
+    const ranges = vi.fn();
+    element.addEventListener('war-visible-range-change', (e) =>
+      ranges((e as CustomEvent).detail),
+    );
+    const win = element.groupWindow(0, 100)!;
+    expect(win.total).toBe(2004);
+    expect(win.rows.length).toBeLessThanOrEqual(10 + 2 * 3 + 2);
+    expect(win.rows[0]!.kind).toBe('header');
+    expect(win.rows[0]!.setsize).toBe(4);
+    expect(win.rows[1]!.setsize).toBe(500);
+    expect(ranges).toHaveBeenCalledTimes(1);
+    element.groupWindow(0, 100);
+    expect(ranges).toHaveBeenCalledTimes(1);
+    const mid = element.groupWindow(5000, 100)!;
+    expect(mid.before).toBeGreaterThan(0);
+    expect(mid.before + mid.after).toBeGreaterThan(0);
+  });
+
+  it('DATA-A05-F19 collapse shortens the model, scrollToGroup honours sticky offset, focused row is kept', async () => {
+    const element = await grouped();
+    const full = element.groupWindow(0, 100)!.total;
+    element.collapseGroup(['hub0']);
+    await element.updateComplete;
+    expect(element.groupWindow(0, 100)!.total).toBe(full - 500);
+    const scrollTo = vi.fn();
+    (element as unknown as { scrollTo: unknown }).scrollTo = scrollTo;
+    element.scrollToGroup(['hub1']);
+    expect(scrollTo).toHaveBeenLastCalledWith({ top: 20 });
+    const features = (await import('./features.js')).dataViewFeatures;
+    features.setStickyOffset!(element as never, 8);
+    element.scrollToGroup(['hub1']);
+    expect(scrollTo).toHaveBeenLastCalledWith({ top: 12 });
+    features.setFocusedRow!(element as never, 'h:hub1');
+    const win = element.groupWindow(5000, 100)!;
+    expect(win.rows.some((r) => r.id === 'h:hub1')).toBe(true);
+    expect(features.measureRow!(element as never, 'h:hub1', 30, true, 20)).toBe(
+      10,
+    );
+  });
+});

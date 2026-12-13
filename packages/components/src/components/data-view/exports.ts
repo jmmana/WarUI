@@ -222,3 +222,9 @@ export type {
   WarDataViewLazyGroupState,
   WarDataViewServerGroup,
 } from './grouplazysource.js';
+import './groupvirtual.js';
+export type {
+  WarDataViewVirtualRow,
+  WarDataViewVirtualWindow,
+  WarDataViewVirtualizeOptions,
+} from './groupvirtual.js';

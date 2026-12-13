@@ -61,6 +61,17 @@ import type {
 } from './groupselect.js';
 import type { isAutoExpanded, syncSearchGroups } from './groupsearch.js';
 import type {
+  ariaForRow,
+  buildRowModel,
+  measureRow,
+  scrollToGroup as scrollToGroupVirtual,
+  scrollToItem as scrollToItemVirtual,
+  setFocusedRow,
+  setStickyOffset,
+  virtualGroupWindow,
+  windowRows,
+} from './groupvirtual.js';
+import type {
   collapseLazyGroup,
   expandLazyGroup,
   lazyGroupState,
@@ -140,6 +151,15 @@ export interface WarDataViewFeatureSet {
   getViewState?: typeof getViewState;
   setViewState?: typeof setViewState;
   csvCell?: typeof csvCell;
+  buildRowModel?: typeof buildRowModel;
+  windowRows?: typeof windowRows;
+  virtualGroupWindow?: typeof virtualGroupWindow;
+  setFocusedRow?: typeof setFocusedRow;
+  measureRow?: typeof measureRow;
+  setStickyOffset?: typeof setStickyOffset;
+  scrollToGroupVirtual?: typeof scrollToGroupVirtual;
+  scrollToItemVirtual?: typeof scrollToItemVirtual;
+  ariaForRow?: typeof ariaForRow;
   syncLazyGroups?: typeof syncLazyGroups;
   expandLazyGroup?: typeof expandLazyGroup;
   collapseLazyGroup?: typeof collapseLazyGroup;
