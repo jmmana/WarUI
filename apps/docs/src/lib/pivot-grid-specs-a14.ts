@@ -90,4 +90,21 @@ export const pivotSpecsA14: Record<string, PivotSpec> = {
       state: (el: any) => String(el.locale ?? 'default'),
     },
   ],
+  'PIVO-A14-F06': [
+    'Web component',
+    'The grid is a standard custom element with the war-pivot-grid tag; definePivotGridAs registers it under another tag.',
+    {
+      props: {
+        rows: ['region'],
+        columns: ['category'],
+        values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }],
+      },
+      actions: {
+        Tag: (el: any) => {
+          (window as any).__b = el.localName;
+        },
+      },
+      state: (el: any) => String((window as any).__b ?? ''),
+    },
+  ],
 };
