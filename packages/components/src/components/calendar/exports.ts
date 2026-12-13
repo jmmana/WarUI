@@ -293,3 +293,9 @@ export {
   calendarParseInstant,
   calendarRoundTrips,
   type CalendarDateFormat as WarCalendarDateFormat,} from '../../calendar/availability.js';
+export {
+  calendarFindConflicts,
+  type CalendarConflictPair as WarCalendarConflictPair,
+  type CalendarConflictScope as WarCalendarConflictScope,
+  type CalendarSlotEvent as WarCalendarSlotEvent,
+} from '../../calendar/conflicts.js';
