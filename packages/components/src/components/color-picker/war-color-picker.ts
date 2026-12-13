@@ -213,6 +213,13 @@ export class WarColorPicker extends WarElement {
   declare submitOnEnter: boolean | undefined;
   declare showChannelFields: boolean | undefined;
   declare channelModel: 'rgb' | 'hsl' | 'hsv' | undefined;
+  declare showSteppers: boolean | undefined;
+  declare step: number | undefined;
+  declare stepRepeatDelay: number | undefined;
+  declare stepRepeatInterval: number | undefined;
+  declare shiftStepMultiplier: number | undefined;
+  declare altStepMultiplier: number | undefined;
+  declare pageStep: number | undefined;
   declare channelLabels: 'short' | 'long' | undefined;
   declare alphaFormat: 'percent' | 'decimal' | undefined;
   declare showFormatTable: boolean | undefined;

@@ -173,15 +173,30 @@ function hexField(host: FieldsHost): TemplateResult {
   /></label>`;
 }
 
-/** Generic numeric field: draft handling, commit policy and accessible name. */
-function numberField(
-  host: FieldsHost,
-  key: string,
-  label: string,
-  title: string,
-  model: string,
-  commit: (text: string) => void,
-): TemplateResult {
+interface Spec {
+  key: string;
+  label: string;
+  title: string;
+  model: string;
+  min: number;
+  max: number;
+  /** Base step of the field (decimal alpha uses 0.01). */
+  unit: number;
+  commit: (text: string) => void;
+}
+const num = (host: FieldsHost, name: string, fallback: number) => {
+  const v = (host as unknown as Record<string, unknown>)[name];
+  return typeof v === 'number' && Number.isFinite(v) ? v : fallback;
+};
+const timers = new WeakMap<FieldsHost, number[]>();
+const stopRepeat = (host: FieldsHost) => {
+  for (const t of timers.get(host) ?? []) clearTimeout(t);
+  timers.delete(host);
+};
+
+/** Generic numeric field: draft handling, commit policy, steppers and keys. */
+function numberField(host: FieldsHost, spec: Spec): TemplateResult {
+  const { key, model } = spec;
   const { commitOn } = opts(host);
   const map = draftsOf(host),
     draft = map.get(key);
@@ -190,30 +205,91 @@ function numberField(
     const d = map.get(key);
     if (!d || host.disabled || host.readonly) return;
     map.delete(key);
-    commit(d.text.trim());
+    spec.commit(d.text.trim());
     host.requestUpdate();
   };
-  return html`<label
-    >${label}<input
-      data-f=${key}
-      inputmode="decimal"
-      autocomplete="off"
-      aria-label=${title}
-      ?disabled=${host.disabled}
-      ?readonly=${host.readonly}
-      .value=${live(map.get(key)?.text ?? model)}
-      @input=${(e: Event) =>
-        map.set(key, {
-          text: (e.target as HTMLInputElement).value,
-          base: model,
-        })}
-      @blur=${() => commitOn !== 'enter' && run()}
-      @keydown=${(e: KeyboardEvent) => {
-        if (e.key !== 'Enter') return;
-        e.preventDefault();
-        if (commitOn !== 'blur') run();
+  const step = (direction: number, scale: number) => {
+    if (host.disabled || host.readonly) return;
+    const current = Number(map.get(key)?.text ?? model);
+    if (!Number.isFinite(current)) return;
+    const delta = direction * scale * num(host, 'step', 1) * spec.unit;
+    map.delete(key);
+    spec.commit(String(Math.round((current + delta) * 1e4) / 1e4));
+    host.requestUpdate();
+  };
+  const hold = (direction: number) => {
+    stopRepeat(host);
+    step(direction, 1);
+    const tick = () => {
+      step(direction, 1);
+      timers.set(host, [
+        window.setTimeout(tick, num(host, 'stepRepeatInterval', 60)),
+      ]);
+    };
+    timers.set(host, [
+      window.setTimeout(tick, num(host, 'stepRepeatDelay', 400)),
+    ]);
+  };
+  const h = host as unknown as Record<string, unknown>;
+  const button = (direction: number, word: string) =>
+    html`<button
+      type="button"
+      tabindex="-1"
+      data-step=${direction}
+      aria-label=${`${word} ${spec.title}`}
+      ?disabled=${host.disabled || host.readonly}
+      @pointerdown=${(e: PointerEvent) => {
+        if (e.button === 0) hold(direction);
       }}
-  /></label>`;
+      @pointerup=${() => stopRepeat(host)}
+      @pointerleave=${() => stopRepeat(host)}
+      @pointercancel=${() => stopRepeat(host)}
+      @click=${(e: MouseEvent) => e.detail === 0 && step(direction, 1)}
+    >
+      ${direction > 0 ? '+' : '-'}
+    </button>`;
+  return html`<label
+      >${spec.label}<input
+        data-f=${key}
+        inputmode="decimal"
+        autocomplete="off"
+        aria-label=${spec.title}
+        ?disabled=${host.disabled}
+        ?readonly=${host.readonly}
+        .value=${live(map.get(key)?.text ?? model)}
+        @input=${(e: Event) =>
+          map.set(key, {
+            text: (e.target as HTMLInputElement).value,
+            base: model,
+          })}
+        @blur=${() => commitOn !== 'enter' && run()}
+        @keydown=${(e: KeyboardEvent) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            if (commitOn !== 'blur') run();
+            return;
+          }
+          const dir =
+            e.key === 'ArrowUp' || e.key === 'PageUp'
+              ? 1
+              : e.key === 'ArrowDown' || e.key === 'PageDown'
+                ? -1
+                : 0;
+          if (!dir) return;
+          e.preventDefault();
+          const page = e.key.startsWith('Page');
+          step(
+            dir,
+            page
+              ? num(host, 'pageStep', 10)
+              : e.shiftKey
+                ? num(host, 'shiftStepMultiplier', 10)
+                : e.altKey
+                  ? num(host, 'altStepMultiplier', 0.1)
+                  : 1,
+          );
+        }} /></label
+    >${h.showSteppers ? html`${button(-1, 'Decrease')}${button(1, 'Increase')}` : nothing}`;
 }
 
 function channelFields(host: FieldsHost): TemplateResult {
@@ -227,13 +303,15 @@ function channelFields(host: FieldsHost): TemplateResult {
     class="channels"
   >
     ${MODELS[model].map((c) =>
-      numberField(
-        host,
-        c.key,
-        labels === 'long' ? c.long : c.short,
-        c.long,
-        String(round(values[c.key]!)),
-        (text) => {
+      numberField(host, {
+        key: c.key,
+        label: labels === 'long' ? c.long : c.short,
+        title: c.long,
+        model: String(round(values[c.key]!)),
+        min: 0,
+        max: c.max,
+        unit: 1,
+        commit: (text) => {
           const n = Number(text);
           if (text === '' || !Number.isFinite(n)) {
             host.event('invalidInput', { value: text, field: c.key });
@@ -249,7 +327,7 @@ function channelFields(host: FieldsHost): TemplateResult {
             model,
           });
         },
-      ),
+      }),
     )}
   </div>`;
 }
@@ -262,13 +340,15 @@ const alphaText = (host: FieldsHost) => {
 };
 function alphaField(host: FieldsHost): TemplateResult {
   const { alphaFormat } = opts(host);
-  return numberField(
-    host,
-    'alpha',
-    alphaFormat === 'decimal' ? 'A' : 'A %',
-    'Opacity',
-    alphaText(host),
-    (text) => {
+  return numberField(host, {
+    key: 'alpha',
+    label: alphaFormat === 'decimal' ? 'A' : 'A %',
+    title: 'Opacity',
+    model: alphaText(host),
+    min: 0,
+    max: alphaFormat === 'decimal' ? 1 : 100,
+    unit: alphaFormat === 'decimal' ? 0.01 : 1,
+    commit: (text) => {
       const n = Number(text.replace('%', ''));
       if (text === '' || !Number.isFinite(n)) {
         host.event('invalidInput', { value: text, field: 'alpha' });
@@ -285,7 +365,7 @@ function alphaField(host: FieldsHost): TemplateResult {
         model: 'alpha',
       });
     },
-  );
+  });
 }
 
 function render(host: FieldsHost): TemplateResult | undefined {
@@ -309,6 +389,13 @@ for (const [name, type] of [
   ['showChannelFields', Boolean],
   ['channelModel', String],
   ['channelLabels', String],
+  ['showSteppers', Boolean],
+  ['step', Number],
+  ['stepRepeatDelay', Number],
+  ['stepRepeatInterval', Number],
+  ['shiftStepMultiplier', Number],
+  ['altStepMultiplier', Number],
+  ['pageStep', Number],
   ['alphaFormat', String],
   ['commitOn', String],
 ] as const)

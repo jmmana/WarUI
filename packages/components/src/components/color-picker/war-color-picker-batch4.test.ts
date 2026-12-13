@@ -161,4 +161,56 @@ describe('WarColorPicker area A03 text input', () => {
     expect(field(el, 'alpha').value).toBe('1');
     expect(field(el, 'hex').value.toLowerCase()).toBe(hx('3366cc'));
   });
+  it('COLO-A03-F04 steps with the buttons and repeats while held', async () => {
+    vi.useFakeTimers();
+    const el = await mount({
+      defaultValue: hx('3366cc'),
+      showChannelFields: true,
+      showSteppers: true,
+      stepRepeatDelay: 100,
+      stepRepeatInterval: 20,
+    });
+    const channel = vi.fn();
+    el.addEventListener('channelChange', channel);
+    const up = el.shadowRoot!.querySelector<HTMLButtonElement>(
+      'button[data-step="1"]',
+    )!;
+    up.dispatchEvent(new PointerEvent('pointerdown', { button: 0 }));
+    expect(channel).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(100 + 20 * 3);
+    up.dispatchEvent(new PointerEvent('pointerup'));
+    const count = channel.mock.calls.length;
+    expect(count).toBeGreaterThanOrEqual(4);
+    vi.advanceTimersByTime(500);
+    expect(channel.mock.calls.length).toBe(count);
+    expect(up.getAttribute('aria-label')).toBe('Increase Red');
+    vi.useRealTimers();
+  });
+  it('COLO-A03-F05 increments with arrows, Shift, Alt and Page keys', async () => {
+    const el = await mount({
+      defaultValue: hx('808080'),
+      showChannelFields: true,
+    });
+    const r = () => Number(field(el, 'r').value);
+    const press = async (k: string, init: KeyboardEventInit = {}) => {
+      key(field(el, 'r'), k, init);
+      await el.updateComplete;
+    };
+    await press('ArrowUp');
+    expect(r()).toBe(129);
+    await press('ArrowUp', { shiftKey: true });
+    expect(r()).toBe(139);
+    await press('ArrowDown', { altKey: true });
+    expect(r()).toBeCloseTo(138.9, 1);
+    await press('PageDown');
+    expect(r()).toBeCloseTo(128.9, 1);
+    el.pageStep = 50;
+    el.shiftStepMultiplier = 5;
+    await press('PageUp');
+    expect(r()).toBeCloseTo(178.9, 1);
+    await press('ArrowUp', { shiftKey: true });
+    expect(r()).toBeCloseTo(183.9, 1);
+    for (let i = 0; i < 20; i++) await press('PageUp');
+    expect(r()).toBe(255);
+  });
 });
