@@ -427,3 +427,40 @@ export function accordionHeaderRenderer<TItem extends { value: string; header: s
     return item ? label(item, context) : '';
   };
 }
+
+export interface WarAccordionTokenSpec { name: string; kind: 'color' | 'length' | 'time' | 'any'; fallback: string }
+/** Tokens the playground edits; values are CSS strings, never hard-coded colours. */
+export const WAR_ACCORDION_THEME_TOKENS: readonly WarAccordionTokenSpec[] = [
+  { name: '--war-accordion-accent', kind: 'color', fallback: 'var(--war-color-accent)' },
+  { name: '--war-accordion-item-hover', kind: 'color', fallback: 'transparent' },
+  { name: '--war-accordion-item-border', kind: 'any', fallback: '1px solid var(--war-color-border)' },
+  { name: '--war-accordion-item-radius', kind: 'length', fallback: '0' },
+  { name: '--war-accordion-pad-block', kind: 'length', fallback: 'var(--war-space-sm)' },
+  { name: '--war-accordion-pad-inline', kind: 'length', fallback: 'var(--war-space-md)' },
+  { name: '--war-accordion-duration', kind: 'time', fallback: '200ms' },
+];
+export type WarAccordionThemeValues = Record<string, string>;
+
+/** Returns an error message when the token is unknown or the value has the wrong kind, otherwise undefined. */
+export function validateAccordionToken(name: string, value: string): string | undefined {
+  const spec = WAR_ACCORDION_THEME_TOKENS.find((t) => t.name === name);
+  if (!spec) return `Unknown token ${name}`;
+  const v = value.trim();
+  if (!v) return `${name} needs a value`;
+  if (v.startsWith('var(') || v === 'inherit' || v === 'initial') return undefined;
+  if (spec.kind === 'length' && !/^-?\d*\.?\d+(px|rem|em|%|ch|vw|vh)$|^0$/.test(v)) return `${name} expects a length, got "${v}"`;
+  if (spec.kind === 'time' && !/^\d*\.?\d+(ms|s)$/.test(v)) return `${name} expects a duration, got "${v}"`;
+  return undefined;
+}
+
+/** Applies tokens as custom properties on the element; invalid entries are returned, never applied. */
+export function applyAccordionTokens(accordion: HTMLElement, tokens: WarAccordionThemeValues): Record<string, string> {
+  const errors: Record<string, string> = {};
+  for (const spec of WAR_ACCORDION_THEME_TOKENS) accordion.style.removeProperty(spec.name);
+  for (const [name, value] of Object.entries(tokens)) {
+    const error = validateAccordionToken(name, value);
+    if (error) errors[name] = error;
+    else accordion.style.setProperty(name, value);
+  }
+  return errors;
+}

@@ -536,3 +536,23 @@ it('ACCO-A13-F13 typed renderers update live while the ARIA attributes stay iden
   expect(d.accordionIndicatorRenderer('custom', () => 'x')!({ expanded: false, disabled: false, itemValue: 'a' })).toBe('x');
   expect(d.accordionIndicatorRenderer('chevron')!({ expanded: true, disabled: false, itemValue: 'a' })).toBe('▴');
 });
+
+it('ACCO-A13-F14 token edits apply instantly, bad values are rejected and reset restores the defaults', async () => {
+  const d = await import('./accordion-docs-tools.js');
+  const el = await mount();
+  const errors = d.applyAccordionTokens(el, {
+    '--war-accordion-item-radius': '8px',
+    '--war-accordion-duration': '300ms',
+    '--war-accordion-accent': 'var(--war-color-accent)',
+  });
+  expect(errors).toEqual({});
+  expect(el.style.getPropertyValue('--war-accordion-item-radius')).toBe('8px');
+  const bad = d.applyAccordionTokens(el, { '--war-accordion-item-radius': 'huge', '--war-accordion-duration': '5', '--x': '1' });
+  expect(Object.keys(bad)).toEqual(['--war-accordion-item-radius', '--war-accordion-duration', '--x']);
+  expect(el.style.getPropertyValue('--war-accordion-item-radius')).toBe('');
+  d.applyAccordionTokens(el, {});
+  expect(el.style.getPropertyValue('--war-accordion-duration')).toBe('');
+  expect(d.validateAccordionToken('--war-accordion-pad-block', '0')).toBeUndefined();
+  expect(d.validateAccordionToken('--war-accordion-pad-block', '')).toContain('needs a value');
+  expect(d.WAR_ACCORDION_THEME_TOKENS.every((t) => !/#[0-9a-f]{3,6}\b|rgb\(/i.test(t.fallback))).toBe(true);
+});
