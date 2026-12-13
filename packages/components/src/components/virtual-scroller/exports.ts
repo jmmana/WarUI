@@ -4,6 +4,7 @@ export type {
   WarVirtualScrollerTemplateResult,
   WarVirtualScrollerIndexStrategy,
   WarVirtualScrollerMeasurementProvider,
+  WarVirtualScrollerDevWarning,
   WarVirtualScrollerSizes,
   WarVirtualScrollerSnapshot,
   WarVirtualScrollerState,

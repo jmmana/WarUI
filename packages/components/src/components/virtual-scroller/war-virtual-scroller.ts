@@ -72,6 +72,7 @@ import {
 /** The mounted and visible index ranges, end exclusive. */
 export type WarVirtualScrollerTemplateResult = TemplateResult;
 export type WarVirtualScrollerIndexStrategy = VirtualScrollerIndexStrategy;
+export type WarVirtualScrollerDevWarning = devKit.WarDevWarning;
 export type WarVirtualScrollerMeasurementProvider =
   devKit.WarMeasurementProvider;
 
@@ -770,7 +771,7 @@ export class WarVirtualScroller extends WarKitElement {
     | ((drop: {
         keys: unknown[];
         items: unknown[];
-        source: WarVirtualScroller;
+        source: HTMLElement;
       }) => boolean)
     | null;
   declare dragSelection: boolean;
@@ -869,7 +870,7 @@ export class WarVirtualScroller extends WarKitElement {
     'none' | 'invalidate-all' | 'scale-by-width-ratio';
   declare animatedResizeMode: 'follow-frames' | 'settle-on-transitionend';
   declare transitionTimeout: number;
-  declare onDevWarning: ((warning: devKit.WarDevWarning) => void) | null;
+  declare onDevWarning: ((warning: WarVirtualScrollerDevWarning) => void) | null;
   declare devSafetyCap: number;
   declare sizeStabilityThreshold: number;
   declare debugOverlay: boolean;

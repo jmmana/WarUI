@@ -9,8 +9,8 @@ import {
   viewChild,
 } from '@angular/core';
 import type {
-  WarVirtualScroller,
   WarVirtualScrollerCache,
+  WarVirtualScrollerDevWarning,
   WarVirtualScrollerEasing,
   WarVirtualScrollerFetchRange,
   WarVirtualScrollerGroupBy,
@@ -267,7 +267,7 @@ type NativeElement = HTMLElement & {
     | ((drop: {
         keys: unknown[];
         items: unknown[];
-        source: WarVirtualScroller;
+        source: HTMLElement;
       }) => boolean)
     | null;
   dragSelection?: boolean;
@@ -362,7 +362,7 @@ type NativeElement = HTMLElement & {
   reestimateOnResize?: 'none' | 'invalidate-all' | 'scale-by-width-ratio';
   animatedResizeMode?: 'follow-frames' | 'settle-on-transitionend';
   transitionTimeout?: number;
-  onDevWarning?: ((warning: devKit.WarDevWarning) => void) | null;
+  onDevWarning?: ((warning: WarVirtualScrollerDevWarning) => void) | null;
   devSafetyCap?: number;
   sizeStabilityThreshold?: number;
   debugOverlay?: boolean;
@@ -770,7 +770,7 @@ export class WarVirtualScroller {
     | ((drop: {
         keys: unknown[];
         items: unknown[];
-        source: WarVirtualScroller;
+        source: HTMLElement;
       }) => boolean)
     | null
   >();
@@ -885,7 +885,7 @@ export class WarVirtualScroller {
   >();
   readonly transitionTimeout = input<number>();
   readonly onDevWarning = input<
-    ((warning: devKit.WarDevWarning) => void) | null
+    ((warning: WarVirtualScrollerDevWarning) => void) | null
   >();
   readonly devSafetyCap = input<number>();
   readonly sizeStabilityThreshold = input<number>();
