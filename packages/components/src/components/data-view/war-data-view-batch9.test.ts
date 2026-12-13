@@ -733,3 +733,57 @@ describe('WarDataView DATA-A10 calendar systems', () => {
     expect(warn).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('WarDataView DATA-A10 input parsing', () => {
+  it('DATA-A10-F19 parses numbers with locale separators and native digits', async () => {
+    const p = await import('./i18nparse.js');
+    expect(p.parseNumber('1.234,5', 'de-DE')).toEqual({
+      ok: true,
+      value: 1234.5,
+    });
+    expect(p.parseNumber('1,234.5', 'en-US')).toEqual({
+      ok: true,
+      value: 1234.5,
+    });
+    expect(p.parseNumber('١٢٣٫٥', 'ar-EG')).toEqual({ ok: true, value: 123.5 });
+    expect(p.parseNumber('-12', 'en-US')).toEqual({ ok: true, value: -12 });
+    expect(p.parseNumber('12abc', 'en-US').ok).toBe(false);
+    expect(p.parseNumber('$ 12', 'en-US', false)).toEqual({
+      ok: true,
+      value: 12,
+    });
+  });
+  it('DATA-A10-F19 round-trips format(parse(format(x)))', async () => {
+    const p = await import('./i18nparse.js');
+    for (const locale of ['en-US', 'de-DE', 'fr-FR', 'es-ES', 'hi-IN', 'ar-EG'])
+      for (const x of [0, 1, 12.5, 1234567.89, -42.25]) {
+        const text = new Intl.NumberFormat(locale).format(x);
+        const parsed = p.parseNumber(text, locale);
+        expect(parsed.ok).toBe(true);
+        if (parsed.ok)
+          expect(new Intl.NumberFormat(locale).format(parsed.value)).toBe(text);
+      }
+  });
+  it('DATA-A10-F19 derives date order and reports validation errors', async () => {
+    const p = await import('./i18nparse.js');
+    expect(p.dateOrder('en-US')).toEqual(['month', 'day', 'year']);
+    expect(p.dateOrder('de-DE')).toEqual(['day', 'month', 'year']);
+    expect(p.dateOrder('ja-JP')).toEqual(['year', 'month', 'day']);
+    expect(p.parseDate('22.11.2001', 'de-DE')).toEqual({
+      ok: true,
+      value: '2001-11-22',
+    });
+    expect(p.parseDate('11/22/2001', 'en-US')).toEqual({
+      ok: true,
+      value: '2001-11-22',
+    });
+    const el = await make({ layout: 'list', locale: 'de-DE' });
+    const errors: any[] = [];
+    el.addEventListener('war-validation-error', (e) =>
+      errors.push((e as CustomEvent).detail),
+    );
+    expect(el.parseValue('date', '31.02.2001').ok).toBe(false);
+    expect(errors[0].key).toBe('format.parseDate');
+    expect(errors[0].message).toContain('31.02.2001');
+  });
+});

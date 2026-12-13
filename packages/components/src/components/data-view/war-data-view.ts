@@ -5433,6 +5433,19 @@ export class WarDataView extends WarElement {
   get resolvedDir(): 'ltr' | 'rtl' {
     return F.resolveDir?.(this as never) ?? 'ltr';
   }
+  /** Parses locale-formatted facet input; failures fire war-validation-error. */
+  parseValue(
+    kind: 'number' | 'date',
+    text: string,
+    options?: { strict?: boolean },
+  ): { ok: boolean; value?: number | string; error?: string } {
+    return (
+      F.parseValue?.(this as never, kind, text, options) ?? {
+        ok: false,
+        error: 'format.parseNumber',
+      }
+    );
+  }
   getMessageKeys(): string[] {
     return F.getMessageKeys?.() ?? [];
   }

@@ -337,6 +337,7 @@ import './i18n.js';
 import './i18nformat.js';
 import './i18nsearch.js';
 import './i18nbidi.js';
+import './i18nparse.js';
 import './i18nindex.js';
 import './i18ndir.js';
 export type { WarDataViewEditCommit, WarDataViewEditing } from './edit.js';

@@ -52,6 +52,9 @@ export const DEFAULT_PACK: Readonly<WarDataViewMessages> = {
   'format.empty': '—',
   'format.invalidNumber': 'Invalid number',
   'format.invalidDate': 'Invalid date',
+  'format.parseNumber': '"{input}" is not a valid number',
+  'format.parseDate': '"{input}" is not a valid date',
+  'format.parseRange': 'The range is not valid',
   'format.invalidCurrency': '{amount} (no currency)',
   'move.position': 'Moved to position {position} of {total}',
 };
