@@ -455,3 +455,20 @@ it('ACCO-A13-F09 props are a discriminated union and mismatches produce compiler
   expect(d.diagnoseAccordionProps({ multiple: false, defaultValue: ['a'] })[0]!.message).toContain("'string[]'");
   expect(d.diagnoseAccordionProps({ multiple: true, value: null })).toEqual([]);
 });
+
+it('ACCO-A13-F10 controlled stays read-only without a handler, uncontrolled updates itself, and misuse is reported', async () => {
+  const d = await import('./accordion-docs-tools.js');
+  const ctrl = await mount({ value: 'intro', testMode: true });
+  click(ctrl, 1);
+  await ctrl.updateComplete;
+  expect(ctrl.getExpanded()).toEqual(['intro']);
+  const free = await mount({ testMode: true });
+  click(free, 1);
+  await free.updateComplete;
+  expect(free.getExpanded()).toEqual(['billing']);
+  expect(d.analyzeAccordionControl({ hasChangeHandler: true })).toEqual({ mode: 'uncontrolled', warnings: [] });
+  expect(d.analyzeAccordionControl({ value: 'a', hasChangeHandler: false }).warnings[0]).toContain('read-only');
+  expect(d.analyzeAccordionControl({ value: 'a', defaultValue: 'b', hasChangeHandler: true }).warnings[0]).toContain('defaultValue is ignored');
+  expect(d.analyzeAccordionControl({ hasChangeHandler: true, previouslyControlled: true }).warnings[0]).toContain('controlled to uncontrolled');
+  expect(d.analyzeAccordionControl({ value: 'a', hasChangeHandler: true, previouslyControlled: false }).warnings[0]).toContain('uncontrolled to controlled');
+});

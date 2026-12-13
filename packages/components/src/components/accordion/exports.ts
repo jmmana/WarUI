@@ -270,6 +270,8 @@ export {
   accordionConfigDiff,
   accordionBehaviourNotes,
   accordionQuickStart,
+  analyzeAccordionControl,
+  type WarAccordionControlAnalysis,
   diagnoseAccordionProps,
   type WarAccordionDiagnostic,
   type WarAccordionMultipleProps,

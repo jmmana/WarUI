@@ -307,3 +307,27 @@ export function diagnoseAccordionProps(props: { multiple?: boolean; value?: unkn
   }
   return out;
 }
+
+export interface WarAccordionControlAnalysis {
+  mode: 'controlled' | 'uncontrolled';
+  warnings: string[];
+}
+/** Guidance used by the docs: value makes it controlled; mixing or switching modes is reported. */
+export function analyzeAccordionControl(input: {
+  value?: unknown;
+  defaultValue?: unknown;
+  hasChangeHandler: boolean;
+  previouslyControlled?: boolean;
+}): WarAccordionControlAnalysis {
+  const controlled = input.value !== undefined;
+  const warnings: string[] = [];
+  if (controlled && input.defaultValue !== undefined)
+    warnings.push('Both value and defaultValue are set: defaultValue is ignored while value is defined.');
+  if (controlled && !input.hasChangeHandler)
+    warnings.push('Controlled without a value-change handler: the accordion is read-only.');
+  if (input.previouslyControlled === true && !controlled)
+    warnings.push('Switched from controlled to uncontrolled: keep value defined (use null for none).');
+  if (input.previouslyControlled === false && controlled)
+    warnings.push('Switched from uncontrolled to controlled: decide on one mode for the lifetime of the component.');
+  return { mode: controlled ? 'controlled' : 'uncontrolled', warnings };
+}
