@@ -1341,12 +1341,17 @@ export class WarDataView extends WarElement {
     option: WarDataViewCollation | undefined,
   ): Intl.Collator | undefined {
     const merged = { ...this.collation, ...option };
-    if (!Object.keys(merged).length) return undefined;
+    if (!Object.keys(merged).length && !this.locale) return undefined;
+    merged.locale ??= this.locale || undefined;
+    if (merged.variant && merged.locale)
+      merged.locale = `${merged.locale}-u-co-${merged.variant}`;
     const id = JSON.stringify(merged);
     let collator = this.collators.get(id);
     if (collator === undefined) {
       try {
         const { locale, ...rest } = merged;
+        delete rest.variant;
+        delete rest.nullsPosition;
         collator = new Intl.Collator(locale, rest);
         if (locale && Intl.Collator.supportedLocalesOf(locale).length === 0)
           console.warn(`WarDataView: collation locale "${locale}" unsupported`);
@@ -2998,7 +3003,10 @@ export class WarDataView extends WarElement {
           const missingY = y === null || y === undefined;
           if (missingX || missingY) {
             if (missingX && missingY) continue;
-            return missingX ? 1 : -1;
+            const first =
+              (option?.collation?.nullsPosition ??
+                this.collation?.nullsPosition) === 'first';
+            return missingX === first ? -1 : 1;
           }
           const order = this.compareField(field, direction, a[1], b[1]);
           if (order) return direction === 'desc' ? -order : order;
@@ -3393,6 +3401,10 @@ export class WarDataView extends WarElement {
         field,
         direction: direction === 'desc' ? 'desc' : 'asc',
       }));
+    if (this.remoteOperations.sort && this.sortDescriptors.length) {
+      query.locale = this.collation?.locale ?? (this.locale || undefined);
+      if (this.collation) query.collation = { ...this.collation };
+    }
     if (this.remoteOperations.filter && this.filterExpression)
       query.filter = this.serializeFilter
         ? this.serializeFilter(this.filterExpression)

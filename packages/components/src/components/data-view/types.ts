@@ -520,6 +520,10 @@ export interface WarDataViewCollation {
   numeric?: boolean;
   caseFirst?: 'upper' | 'lower' | 'false';
   ignorePunctuation?: boolean;
+  /** Unicode collation variant, e.g. phonebk or eor. */
+  variant?: string;
+  /** Where empty values sort, whatever the direction. Default last. */
+  nullsPosition?: 'first' | 'last';
 }
 export interface WarDataViewSortOption {
   field: string;

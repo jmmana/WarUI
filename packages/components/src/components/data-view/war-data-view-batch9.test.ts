@@ -347,3 +347,44 @@ describe('WarDataView DATA-A10 relative time and durations', () => {
     vi.useRealTimers();
   });
 });
+
+describe('WarDataView DATA-A10 collation', () => {
+  const names = (el: any): string[] =>
+    el.visibleKeys().map((k: any) => el.getItemByKey(k).name);
+  const setup = async (locale: string, collation: object = {}) => {
+    const el = await make({
+      layout: 'list',
+      locale,
+      sortOptions: [{ field: 'name' }],
+      collation,
+    });
+    el.data = ['Zebra', 'Äpfel', 'Åsa', 'Apfel', null, 'Zoo'].map(
+      (name, id) => ({ id, name }),
+    );
+    await el.updateComplete;
+    return el;
+  };
+  it('DATA-A10-F09 sorts by the instance locale and keeps nulls where configured', async () => {
+    const sv = await setup('sv');
+    sv.setSort({ field: 'name', direction: 'asc' });
+    await sv.updateComplete;
+    expect(names(sv)).toEqual(['Apfel', 'Zebra', 'Zoo', 'Åsa', 'Äpfel', null]);
+    const en = await setup('en', { nullsPosition: 'first' });
+    en.setSort({ field: 'name', direction: 'desc' });
+    await en.updateComplete;
+    expect(names(en)[0]).toBeNull();
+  });
+  it('DATA-A10-F09 sends locale and collation in server sort requests', async () => {
+    const el = await make({
+      layout: 'list',
+      locale: 'de',
+      sortOptions: [{ field: 'name' }],
+      remoteOperations: { sort: true },
+      collation: { numeric: true },
+    });
+    el.setSort({ field: 'name', direction: 'asc' });
+    const query = (el as any).remoteQuery();
+    expect(query.locale).toBe('de');
+    expect(query.collation).toEqual({ numeric: true });
+  });
+});
