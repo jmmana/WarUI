@@ -86,7 +86,7 @@ export interface WarDataViewPageLabelInfo {
   total: number;
 }
 
-export interface WarDataViewPageChange {
+export interface WarDataViewPagerChange {
   previousPage: number;
   page: number;
   pageSize: number;
@@ -241,7 +241,7 @@ export function goToPagerPage(
   const state = stateOf(host);
   const next = clampPage(page, countOf(host));
   if (next === state.page) return;
-  const detail: WarDataViewPageChange = {
+  const detail: WarDataViewPagerChange = {
     previousPage: state.page,
     page: next,
     pageSize: sizeOf(host),
