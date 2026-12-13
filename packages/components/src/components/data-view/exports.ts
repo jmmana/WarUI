@@ -8,6 +8,8 @@ export type {
   WarDataViewEmptyContext,
   WarDataViewCollation,
   WarDataViewComparator,
+  WarDataViewSearchChange,
+  WarDataViewSearchField,
   WarDataViewSortChange,
   WarDataViewSortContext,
   WarDataViewSortOption,

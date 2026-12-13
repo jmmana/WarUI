@@ -474,3 +474,17 @@ export interface WarDataViewSortChange {
   previousSort: WarDataViewSortDescriptor[];
   source: 'user' | 'api';
 }
+
+export interface WarDataViewSearchField {
+  field: string;
+  label?: string;
+  /** Raises the rank of items that match in this field (fuzzy ranking). */
+  weight?: number;
+  /** Derives the searched text, for example by joining array values. */
+  accessor?: (item: WarDataViewItem) => unknown;
+}
+export interface WarDataViewSearchChange {
+  query: string;
+  previousQuery: string;
+  source: 'user' | 'api';
+}

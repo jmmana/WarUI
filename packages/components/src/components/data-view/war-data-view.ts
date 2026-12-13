@@ -69,6 +69,8 @@ import type {
   WarDataViewSortChange,
   WarDataViewCollation,
   WarDataViewComparator,
+  WarDataViewSearchChange,
+  WarDataViewSearchField,
   WarDataViewSortOption,
   WarDataViewFormatHelpers,
   WarDataViewSelectionMode,
@@ -281,6 +283,19 @@ export class WarDataView extends WarElement {
     footerTemplate: { attribute: false },
     slots: { attribute: false },
     searchText: { attribute: false },
+    searchable: { type: Boolean },
+    searchPlaceholder: { attribute: 'search-placeholder' },
+    searchCaseSensitive: { type: Boolean, attribute: 'search-case-sensitive' },
+    searchDebounceMs: { type: Number, attribute: 'search-debounce-ms' },
+    searchMinLength: { type: Number, attribute: 'search-min-length' },
+    searchOnEnter: { type: Boolean, attribute: 'search-on-enter' },
+    searchFields: { attribute: false },
+    searchScopeSelector: { type: Boolean, attribute: 'search-scope-selector' },
+    searchScope: { attribute: 'search-scope' },
+    onSearchInput: { attribute: false },
+    onSearchChange: { attribute: false },
+    onSearchScopeChange: { attribute: false },
+    searchDraft: { state: true },
     toolbarPosition: { attribute: 'toolbar-position', reflect: true },
     templates: { attribute: false },
     virtual: { type: Boolean },
@@ -503,6 +518,30 @@ export class WarDataView extends WarElement {
   /** Named slot renderers; take precedence over headerTemplate and footerTemplate. */
   declare slots?: WarDataViewSlots;
   declare searchText: string;
+  /** Shows the quick search box. */
+  declare searchable: boolean;
+  declare searchPlaceholder: string;
+  declare searchCaseSensitive: boolean;
+  /** Milliseconds typing must pause before the query applies; 0 applies synchronously. */
+  declare searchDebounceMs: number;
+  /** Shorter queries show all items and a hint. */
+  declare searchMinLength: number;
+  /** Applies the query only when Enter is pressed. */
+  declare searchOnEnter: boolean;
+  /** Searchable fields; unset searches every primitive value, an empty list disables search. */
+  declare searchFields: (string | WarDataViewSearchField)[] | undefined;
+  declare searchScopeSelector: boolean;
+  /** Field the search is narrowed to; empty means all searchable fields. */
+  declare searchScope: string;
+  declare onSearchInput?: (detail: { query: string }) => void;
+  declare onSearchChange?: (detail: WarDataViewSearchChange) => void;
+  declare onSearchScopeChange?: (detail: {
+    scope: string;
+    previousScope: string;
+  }) => void;
+  declare private searchDraft: string;
+  private defaultEmpty = () => html`No data`;
+  private searchTimer: ReturnType<typeof setTimeout> | undefined;
   declare toolbarPosition: 'top' | 'bottom';
   declare layoutTemplates: Partial<
     Record<WarDataViewLayout, WarDataViewItemTemplate>
@@ -626,7 +665,7 @@ export class WarDataView extends WarElement {
     this.itemTemplate = (item) => this.defaultItem(item);
     this.selectedKeys = [];
     this.autoLoad = true;
-    this.emptyTemplate = () => html`No data`;
+    this.emptyTemplate = this.defaultEmpty;
     this.loadingTemplate = () => html`Loading`;
     this.refreshIndicator = () => html`Refreshing`;
     this.keepDataOnError = false;
@@ -657,6 +696,16 @@ export class WarDataView extends WarElement {
     this.showSortDirection = true;
     this.sortMenuOpen = false;
     this.searchText = '';
+    this.searchable = false;
+    this.searchPlaceholder = 'Search';
+    this.searchCaseSensitive = false;
+    this.searchDebounceMs = 0;
+    this.searchMinLength = 0;
+    this.searchOnEnter = false;
+    this.searchFields = undefined;
+    this.searchScopeSelector = false;
+    this.searchScope = '';
+    this.searchDraft = '';
     this.toolbarPosition = 'top';
     this.skeletonCount = 'auto';
     this.skeletonAnimation = 'pulse';
@@ -1363,10 +1412,7 @@ export class WarDataView extends WarElement {
       setLayout: (layout) => this.setLayout(layout, 'user'),
       setSort: (field, direction = 'asc') =>
         this.setSort(field ? { field, direction } : null, 'user'),
-      setQuery: (text) => {
-        this.searchText = text;
-        this.emit('search-change', { query: text });
-      },
+      setQuery: (text) => this.setSearch(text, 'user'),
     };
   }
   private toolbarTemplate(
@@ -1471,12 +1517,135 @@ export class WarDataView extends WarElement {
       mode: this.errorMode,
     };
   }
+  /** Number of items matching the current search, filters and expression. */
+  get resultCount(): number {
+    return this.itemCount;
+  }
+  /** Applies a search query now; fires onSearchChange once per change. */
+  setSearch(text: string, source: 'user' | 'api' = 'api'): void {
+    clearTimeout(this.searchTimer);
+    let query = text;
+    if (query.length > 500) {
+      console.warn('WarDataView: search query truncated to 500 characters');
+      query = query.slice(0, 500);
+    }
+    this.searchDraft = query;
+    const previousQuery = this.searchText;
+    if (previousQuery === query) return;
+    this.searchText = query;
+    const detail: WarDataViewSearchChange = { query, previousQuery, source };
+    this.onSearchChange?.(detail);
+    this.emit('search-change', detail);
+  }
+  clearSearch(): void {
+    this.setSearch('', 'api');
+  }
+  /** Applies any pending debounced query right away. */
+  flushSearch(): void {
+    if (this.searchDraft !== this.searchText)
+      this.setSearch(this.searchDraft, 'user');
+  }
+  setSearchScope(scope: string): void {
+    const previousScope = this.searchScope;
+    if (previousScope === scope) return;
+    this.searchScope = scope;
+    const detail = { scope, previousScope };
+    this.onSearchScopeChange?.(detail);
+    this.emit('search-scope-change', detail);
+  }
+  private searchFieldList(): WarDataViewSearchField[] | undefined {
+    return this.searchFields?.map((entry) =>
+      typeof entry === 'string' ? { field: entry } : entry,
+    );
+  }
+  private searchInput(value: string): void {
+    this.searchDraft = value;
+    this.onSearchInput?.({ query: value });
+    clearTimeout(this.searchTimer);
+    if (this.searchOnEnter) return;
+    if (value === '' || this.searchDebounceMs <= 0)
+      this.setSearch(value, 'user');
+    else
+      this.searchTimer = setTimeout(
+        () => this.setSearch(value, 'user'),
+        this.searchDebounceMs,
+      );
+  }
+  private searchTemplate(): WarDataViewTemplateResult | typeof nothing {
+    if (!this.searchable) return nothing;
+    const fields = this.searchFieldList();
+    const min = this.searchMinLength;
+    const short =
+      this.searchDraft.trim().length > 0 &&
+      this.searchDraft.trim().length < min;
+    const scope = fields?.find((f) => f.field === this.searchScope);
+    return html`<div part="search" role="search">
+      <input
+        type="search"
+        part="search-input"
+        aria-label=${this.searchPlaceholder}
+        placeholder=${this.searchPlaceholder}
+        .value=${this.searchDraft}
+        aria-describedby="search-hint search-scope-note"
+        @input=${(event: Event) =>
+          this.searchInput((event.target as HTMLInputElement).value)}
+        @keydown=${(event: KeyboardEvent) => {
+          if (event.key === 'Enter') {
+            event.preventDefault();
+            clearTimeout(this.searchTimer);
+            this.setSearch(this.searchDraft, 'user');
+          } else if (event.key === 'Escape' && this.searchDraft) {
+            event.preventDefault();
+            this.setSearch('', 'user');
+          }
+        }}
+      />
+      ${
+        this.searchDraft
+          ? html`<button
+              type="button"
+              part="search-clear"
+              aria-label="Clear search"
+              @click=${() => this.setSearch('', 'user')}
+            >
+              ×
+            </button>`
+          : nothing
+      }
+      ${
+        this.searchScopeSelector && fields?.length
+          ? html`<select
+              part="search-scope"
+              aria-label="Search in"
+              @change=${(event: Event) =>
+                this.setSearchScope((event.target as HTMLSelectElement).value)}
+            >
+              <option value="" ?selected=${!scope}>All fields</option>
+              ${fields.map(
+                (f) =>
+                  html`<option value=${f.field} ?selected=${f === scope}>
+                    ${f.label ?? f.field}
+                  </option>`,
+              )}
+            </select>`
+          : nothing
+      }
+      <span id="search-scope-note" class="war-visually-hidden"
+        >${scope ? `Searching ${scope.label ?? scope.field}` : 'Searching all fields'}</span
+      >
+      <span id="search-hint" part="search-hint" ?hidden=${!short}
+        >${short ? `Type at least ${min} characters` : ''}</span
+      >
+      <span part="search-count" role="status" aria-live="polite"
+        >${this.resultCount} ${this.resultCount === 1 ? 'item' : 'items'}</span
+      >
+    </div>`;
+  }
   /** Clears search text and filters, then moves focus to the first item. */
   clearFilters(): void {
-    this.searchText = '';
+    this.setSearch('', 'api');
     this.filter = undefined;
     this.filterExpression = undefined;
-    this.emit('search-change', { query: '' });
     void this.updateComplete.then(() => {
       this.shadowRoot
         ?.querySelector<HTMLElement>('[role="row"][data-key]')
@@ -1510,7 +1679,14 @@ export class WarDataView extends WarElement {
         ? (this.noResultsTemplate ?? this.emptyTemplate)
         : this.emptyTemplate;
     return html`<div role="status" part="empty">
-      ${this.safeTemplate(() => template(context))}
+      ${
+        context.reason === 'filtered' &&
+        context.query &&
+        !this.noResultsTemplate &&
+        this.emptyTemplate === this.defaultEmpty
+          ? html`No results for “${context.query}”`
+          : this.safeTemplate(() => template(context))
+      }
     </div>`;
   }
   private get showEmpty(): boolean {
@@ -1532,6 +1708,7 @@ export class WarDataView extends WarElement {
       void this.load();
   }
   override disconnectedCallback(): void {
+    clearTimeout(this.searchTimer);
     document.removeEventListener('visibilitychange', this.onVisibility);
     this.responsiveObserver?.disconnect();
     WarDataView.liveViews.delete(this);
@@ -1851,19 +2028,38 @@ export class WarDataView extends WarElement {
     let entries = [...this.keyed];
     if (this.filter)
       entries = entries.filter(([, item]) => this.filter?.(item));
-    const fold = (text: string): string =>
-      this.highlightOptions().on && this.highlightOptions().ignoreDiacritics
-        ? text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
-        : text.toLowerCase();
-    const needle = fold(this.searchText.trim());
+    const fold = (text: string): string => {
+      const base = text.normalize('NFC');
+      const cased = this.searchCaseSensitive ? base : base.toLowerCase();
+      return this.highlightOptions().on &&
+        this.highlightOptions().ignoreDiacritics
+        ? cased.normalize('NFD').replace(/\p{M}/gu, '')
+        : cased;
+    };
+    const trimmed = this.searchText.trim();
+    const fieldList = this.searchFieldList();
+    if (fieldList && !fieldList.length && trimmed)
+      console.warn('WarDataView: searchFields is empty, search is disabled');
+    const needle =
+      trimmed.length >= this.searchMinLength &&
+      !(fieldList && !fieldList.length)
+        ? fold(trimmed)
+        : '';
     if (needle)
-      entries = entries.filter(([, item]) =>
-        Object.values(item).some(
-          (value) =>
-            (typeof value === 'string' || typeof value === 'number') &&
-            fold(String(value)).includes(needle),
-        ),
-      );
+      entries = entries.filter(([, item]) => {
+        const scoped = this.searchScope
+          ? fieldList?.filter((f) => f.field === this.searchScope)
+          : fieldList;
+        const values = scoped
+          ? scoped.map((f) => (f.accessor ? f.accessor(item) : item[f.field]))
+          : Object.values(item);
+        return values.some((value) => {
+          const text = Array.isArray(value)
+            ? value.map(toText).join(' ')
+            : toText(value);
+          return text !== '' && fold(text).includes(needle);
+        });
+      });
     if (this.sortDescriptors.length && !this.remoteOperations.sort)
       entries.sort((a, b) => {
         for (const { field, direction } of this.sortDescriptors) {
@@ -1905,6 +2101,12 @@ export class WarDataView extends WarElement {
     this.requestUpdate();
   }
   protected override willUpdate(changes: PropertyValues<this>): void {
+    if (
+      (changes.has('searchFields') || changes.has('searchScope')) &&
+      this.searchScope &&
+      !this.searchFieldList()?.some((f) => f.field === this.searchScope)
+    )
+      this.searchScope = '';
     if (
       (changes.has('multiSort') || changes.has('maxSortLevels')) &&
       this.hasUpdated
@@ -4153,7 +4355,7 @@ export class WarDataView extends WarElement {
       this.state === 'refreshing' ||
       (this.state === 'error' &&
         (this.keepDataOnError || this.errorMode === 'inline'));
-    return html`${this.toolbarTemplate('top')}${this.layoutSwitcherTemplate()}${this.sortTemplate()}${this.slotWrapper('Header', this.slots?.header ?? this.headerTemplate)}
+    return html`${this.toolbarTemplate('top')}${this.layoutSwitcherTemplate()}${this.searchTemplate()}${this.sortTemplate()}${this.slotWrapper('Header', this.slots?.header ?? this.headerTemplate)}
       <div
         role="grid"
         aria-label="Data view"

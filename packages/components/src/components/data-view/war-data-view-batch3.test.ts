@@ -1767,3 +1767,108 @@ describe('WarDataView DATA-A04-F04 locale-aware collation', () => {
     spy.mockRestore();
   });
 });
+
+describe('WarDataView DATA-A04-F05..F07 search', () => {
+  const rowKeys = (el: WarDataView) =>
+    [...el.shadowRoot!.querySelectorAll('[role="row"][data-key]')].map((r) =>
+      r.getAttribute('data-key'),
+    );
+  const type = async (el: WarDataView, value: string) => {
+    const input = el.shadowRoot!.querySelector<HTMLInputElement>(
+      '[part="search-input"]',
+    )!;
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
+    await el.updateComplete;
+  };
+  const make = async (setup?: (el: WarDataView) => void) => {
+    const el = view();
+    el.searchable = true;
+    el.data = [
+      { id: 1, name: 'Wireless Mouse', sku: '1042', tags: ['usb', 'blue'] },
+      { id: 2, name: 'Desk', sku: '2000', tags: ['wood'] },
+      { id: 3, name: 'Café Cup', sku: '1042-b', tags: [] },
+    ];
+    setup?.(el);
+    await mount(el);
+    return el;
+  };
+  it('DATA-A04-F05 filters, counts, clears with Escape and reports the empty query', async () => {
+    const changes: unknown[] = [];
+    const el = await make((e) => {
+      e.onSearchChange = (d) => changes.push(d);
+    });
+    await type(el, '  WIRELESS ');
+    expect(rowKeys(el)).toEqual(['1']);
+    expect(
+      el.shadowRoot!.querySelector('[part="search-count"]')!.textContent.trim(),
+    ).toBe('1 item');
+    expect(changes).toHaveLength(1);
+    el.shadowRoot!.querySelector('[part="search-input"]')!.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape' }),
+    );
+    await el.updateComplete;
+    expect(rowKeys(el)).toHaveLength(3);
+    await type(el, 'café');
+    expect(rowKeys(el)).toEqual(['3']);
+    await type(el, 'zzz(');
+    expect(
+      el.shadowRoot!.querySelector('[part="empty"]')!.textContent,
+    ).toContain('zzz(');
+  });
+  it('DATA-A04-F06 debounces, applies clear and Enter at once and honours min length', async () => {
+    vi.useFakeTimers();
+    const changes: unknown[] = [];
+    const el = await make((e) => {
+      e.searchDebounceMs = 300;
+      e.searchMinLength = 3;
+      e.onSearchChange = (d) => changes.push(d);
+    });
+    await type(el, 'd');
+    await type(el, 'de');
+    await type(el, 'des');
+    expect(changes).toHaveLength(0);
+    vi.advanceTimersByTime(300);
+    await el.updateComplete;
+    expect(changes).toHaveLength(1);
+    expect(rowKeys(el)).toEqual(['2']);
+    await type(el, 'wi');
+    expect(
+      el.shadowRoot!.querySelector('[part="search-hint"]')!.textContent,
+    ).toContain('at least 3');
+    el.flushSearch();
+    await el.updateComplete;
+    expect(rowKeys(el)).toHaveLength(3);
+    await type(el, '');
+    expect(changes).toHaveLength(3);
+    vi.useRealTimers();
+  });
+  it('DATA-A04-F07 scopes to searchFields and an accessor', async () => {
+    const scopes: unknown[] = [];
+    const el = await make((e) => {
+      e.searchScopeSelector = true;
+      e.onSearchScopeChange = (d) => scopes.push(d);
+      e.searchFields = [
+        { field: 'sku', label: 'SKU' },
+        { field: 'tags', accessor: (item) => item.tags },
+      ];
+    });
+    await type(el, 'desk');
+    expect(rowKeys(el)).toEqual([]);
+    await type(el, 'wood');
+    expect(rowKeys(el)).toEqual(['2']);
+    el.setSearchScope('sku');
+    await el.updateComplete;
+    expect(rowKeys(el)).toEqual([]);
+    expect(scopes).toHaveLength(1);
+    el.searchFields = [{ field: 'name' }];
+    await el.updateComplete;
+    expect(el.searchScope).toBe('');
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    el.searchFields = [];
+    await el.updateComplete;
+    expect(rowKeys(el)).toHaveLength(3);
+    expect(warn).toHaveBeenCalled();
+    warn.mockRestore();
+  });
+});
