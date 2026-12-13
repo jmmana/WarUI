@@ -2045,12 +2045,112 @@ describe('WarDataView DATA-A04-F13 disjunctive counts', () => {
         ...el.shadowRoot!.querySelectorAll(
           `[data-facet="${id}"] [part="facet-option"]`,
         ),
-      ].map((o) => o.textContent!.replace(/\s+/g, ' ').trim());
+      ].map((o) => o.textContent.replace(/\s+/g, ' ').trim());
     expect(text('brand')).toEqual(['B 2', 'A 1']);
     expect(text('color')).toEqual(['red 1']);
     el.setFacetValue('color', ['blue']);
     await el.updateComplete;
     expect(text('brand')).toEqual(['B 1', 'A 0']);
     expect(text('color')).toEqual(['red 1', 'blue 0']);
+  });
+});
+
+describe('WarDataView DATA-A04-F14..F16 chips, clear all and expressions', () => {
+  const rowKeys = (el: WarDataView) =>
+    [...el.shadowRoot!.querySelectorAll('[role="row"][data-key]')].map((r) =>
+      r.getAttribute('data-key'),
+    );
+  const make = async () => {
+    const el = view();
+    el.data = [
+      { id: 1, brand: 'A', price: 10, status: 'open', prio: 'high' },
+      { id: 2, brand: 'B', price: 60, status: 'open', prio: 'low' },
+      { id: 3, brand: 'A', price: 90, status: 'closed', prio: 'high' },
+    ];
+    el.facets = [
+      { field: 'brand', type: 'checkbox' },
+      { field: 'price', type: 'range' },
+    ];
+    el.showFilterChips = true;
+    el.showClearAll = true;
+    await mount(el);
+    return el;
+  };
+  it('DATA-A04-F14 lists chips for every active filter and removes one', async () => {
+    const el = await make();
+    el.setSearch('1');
+    el.setFacetValue('brand', ['A', 'B']);
+    el.setFacetValue('price', { min: 5, max: 100 });
+    await el.updateComplete;
+    const labels = el.getActiveFilters().map((f) => f.label);
+    expect(labels).toEqual(['Search: "1"', 'brand: A, B', 'price: 5–100']);
+    el.shadowRoot!.querySelectorAll<HTMLElement>(
+      '[part="chip-remove"]',
+    )[2]!.click();
+    await el.updateComplete;
+    expect(el.getFilters().price).toBeUndefined();
+    el.chipGrouping = 'value';
+    expect(el.getActiveFilters().map((f) => f.id)).toContain('brand:A');
+    el.removeFilter('brand:A');
+    expect(el.getFilters().brand).toEqual(['B']);
+  });
+  it('DATA-A04-F15 clears all scopes at once and restores defaultFilters', async () => {
+    const el = await make();
+    const cleared: unknown[] = [];
+    el.onClearAll = (d) => cleared.push(d);
+    el.defaultFilters = { brand: ['A'] };
+    el.setSearch('x');
+    el.setFacetValue('brand', ['B']);
+    el.clearAll();
+    await el.updateComplete;
+    expect(el.searchText).toBe('');
+    expect(el.getFilters()).toEqual({ brand: ['A'] });
+    expect(cleared).toHaveLength(1);
+    vi.stubGlobal('confirm', () => false);
+    el.confirmClearAll = true;
+    el.clearAll();
+    expect(el.getFilters()).toEqual({ brand: ['A'] });
+    vi.unstubAllGlobals();
+  });
+  it('DATA-A04-F16 evaluates AND/OR/negated expressions, validates and combines with facets', async () => {
+    const el = await make();
+    const expr = {
+      logic: 'or' as const,
+      filters: [
+        {
+          logic: 'and' as const,
+          filters: [
+            { field: 'status', operator: 'eq', value: 'open' },
+            { field: 'prio', operator: 'in', value: ['high'] },
+          ],
+        },
+        { field: 'price', operator: 'between', value: [80, 100] },
+      ],
+    };
+    expect(el.setFilterExpression(expr)).toEqual([]);
+    await el.updateComplete;
+    expect(rowKeys(el)).toEqual(['1', '3']);
+    el.setFacetValue('brand', ['B']);
+    await el.updateComplete;
+    expect(rowKeys(el)).toEqual([]);
+    el.expressionCombineMode = 'replace';
+    await el.updateComplete;
+    expect(rowKeys(el)).toEqual(['1', '3']);
+    const bad = el.setFilterExpression({
+      field: 'x',
+      operator: 'nope',
+      value: 1,
+    });
+    expect(bad[0]!.path).toBe('$.operator');
+    expect(el.getFilterExpression()).toEqual(expr);
+    el.registerOperator('odd', (v) => Number(v) % 2 === 1);
+    el.setFilterExpression({
+      field: 'id',
+      operator: 'odd',
+      value: null,
+      negate: true,
+    });
+    await el.updateComplete;
+    expect(rowKeys(el)).toEqual(['2']);
   });
 });

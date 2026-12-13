@@ -3,6 +3,13 @@ import { repeat } from 'lit/directives/repeat.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { unsafeHTML } from 'lit/directives/unsafe-html.js';
 import { sanitizeDataViewHtml } from './sanitize.js';
+import {
+  builtInOperators,
+  evaluateExpression,
+  validateFilterExpression as validateExpression,
+  type WarDataViewExpressionError,
+  type WarDataViewOperator,
+} from './expression.js';
 import { fuzzyMatch, type WarDataViewFuzzy } from './fuzzy.js';
 import {
   facetId,
@@ -79,6 +86,7 @@ import type {
   WarDataViewSortChange,
   WarDataViewCollation,
   WarDataViewComparator,
+  WarDataViewActiveFilter,
   WarDataViewSearchChange,
   WarDataViewSearchField,
   WarDataViewSortOption,
@@ -307,6 +315,17 @@ export class WarDataView extends WarElement {
     onSearchScopeChange: { attribute: false },
     fuzzy: { attribute: false },
     facets: { attribute: false },
+    showFilterChips: { type: Boolean, attribute: 'show-filter-chips' },
+    chipGrouping: { attribute: 'chip-grouping' },
+    chipFormatter: { attribute: false },
+    onChipRemove: { attribute: false },
+    showClearAll: { type: Boolean, attribute: 'show-clear-all' },
+    clearAllScope: { attribute: false },
+    confirmClearAll: { type: Boolean, attribute: 'confirm-clear-all' },
+    defaultFilters: { attribute: false },
+    onClearAll: { attribute: false },
+    expressionCombineMode: { attribute: 'expression-combine-mode' },
+    operators: { attribute: false },
     facetState: { attribute: false },
     now: { attribute: false },
     onFilterChange: { attribute: false },
@@ -568,6 +587,19 @@ export class WarDataView extends WarElement {
   declare now: () => Date;
   declare onFilterChange?: (detail: WarDataViewFilterChange) => void;
   declare private facetTick: number;
+  declare showFilterChips: boolean;
+  declare chipGrouping: 'facet' | 'value';
+  declare chipFormatter?: (filter: WarDataViewActiveFilter) => string;
+  declare onChipRemove?: (filter: WarDataViewActiveFilter) => void;
+  declare showClearAll: boolean;
+  declare clearAllScope: ('search' | 'facets' | 'expression' | 'sort')[];
+  declare confirmClearAll: boolean;
+  /** Facet selections restored by clearAll instead of empty. */
+  declare defaultFilters: Record<string, WarDataViewFacetValue>;
+  declare onClearAll?: (detail: { scope: string[] }) => void;
+  /** and: facets narrow the expression result; replace: the expression ignores facets. */
+  declare expressionCombineMode: 'and' | 'replace';
+  declare operators: Record<string, WarDataViewOperator>;
   private facetUi = {
     expanded: new Set<string>(),
     collapsed: new Set<string>(),
@@ -744,6 +776,14 @@ export class WarDataView extends WarElement {
     this.searchDraft = '';
     this.fuzzy = undefined;
     this.facets = [];
+    this.showFilterChips = false;
+    this.chipGrouping = 'facet';
+    this.showClearAll = false;
+    this.clearAllScope = ['search', 'facets', 'expression'];
+    this.confirmClearAll = false;
+    this.defaultFilters = {};
+    this.expressionCombineMode = 'and';
+    this.operators = {};
     this.facetState = {};
     this.now = () => new Date();
     this.facetTick = 0;
@@ -1641,6 +1681,177 @@ export class WarDataView extends WarElement {
       mode: this.errorMode,
     };
   }
+  setFilterExpression(
+    expression: WarDataViewFilterExpression | undefined,
+  ): WarDataViewExpressionError[] {
+    const errors = expression
+      ? validateExpression(expression, {
+          ...builtInOperators,
+          ...this.operators,
+        })
+      : [];
+    if (errors.length) return errors;
+    const previousFilters = this.getFilters();
+    this.filterExpression = expression;
+    const detail: WarDataViewFilterChange = {
+      filters: this.getFilters(),
+      previousFilters,
+      source: 'api',
+    };
+    this.onFilterChange?.(detail);
+    this.emit('filter-change', detail);
+    return [];
+  }
+  getFilterExpression(): WarDataViewFilterExpression | undefined {
+    return this.filterExpression && structuredClone(this.filterExpression);
+  }
+  validateFilterExpression(expression: unknown): WarDataViewExpressionError[] {
+    return validateExpression(expression, {
+      ...builtInOperators,
+      ...this.operators,
+    });
+  }
+  registerOperator(name: string, operator: WarDataViewOperator): void {
+    this.operators = { ...this.operators, [name]: operator };
+  }
+  /** Everything narrowing the data: search, facet selections and expression. */
+  getActiveFilters(): WarDataViewActiveFilter[] {
+    const out: WarDataViewActiveFilter[] = [];
+    const query = this.searchText.trim();
+    if (query)
+      out.push({ id: 'search', kind: 'search', label: `Search: "${query}"` });
+    for (const facet of this.facets) {
+      const id = facetId(facet);
+      const value = this.facetState[id];
+      if (!value || !isFacetActive(value)) continue;
+      const name = facet.label ?? facet.field;
+      let parts: string[];
+      if (Array.isArray(value))
+        parts = value.map((v) => (v === '\u0000empty' ? '(Empty)' : v));
+      else if ('values' in value) parts = value.values;
+      else if ('preset' in value || 'from' in value || 'to' in value) {
+        const date = value;
+        parts = [date.preset ?? `${date.from ?? ''}–${date.to ?? ''}`];
+      } else {
+        const range = value as { min?: number; max?: number };
+        const f = facet.formatValue ?? String;
+        parts = [
+          `${range.min === undefined ? '' : f(range.min)}–${range.max === undefined ? '' : f(range.max)}`,
+        ];
+      }
+      if (this.chipGrouping === 'value' && parts.length > 1)
+        for (const part of parts)
+          out.push({
+            id: `${id}:${part}`,
+            kind: 'facet',
+            facetId: id,
+            values: [part],
+            label: `${name}: ${part}`,
+          });
+      else
+        out.push({
+          id,
+          kind: 'facet',
+          facetId: id,
+          values: parts,
+          label: `${name}: ${parts.join(', ')}`,
+        });
+    }
+    if (this.filterExpression)
+      out.push({
+        id: 'expression',
+        kind: 'expression',
+        label: 'Custom filter',
+      });
+    return out.map((f) => ({
+      ...f,
+      label: this.chipFormatter?.(f) ?? f.label,
+    }));
+  }
+  /** Removes one active filter by chip id. */
+  removeFilter(id: string, source: 'user' | 'api' = 'api'): void {
+    const filter = this.getActiveFilters().find((f) => f.id === id);
+    if (!filter) return;
+    if (filter.kind === 'search') this.setSearch('', source);
+    else if (filter.kind === 'expression') this.setFilterExpression(undefined);
+    else if (filter.facetId) {
+      const current = this.facetState[filter.facetId];
+      const rest =
+        filter.values && Array.isArray(current) && id.includes(':')
+          ? current.filter((v) => !filter.values!.includes(v))
+          : filter.values &&
+              current &&
+              !Array.isArray(current) &&
+              'values' in current &&
+              id.includes(':')
+            ? {
+                ...current,
+                values: current.values.filter(
+                  (v) => !filter.values!.includes(v),
+                ),
+              }
+            : null;
+      this.setFacetValue(filter.facetId, rest, source);
+    }
+    this.onChipRemove?.(filter);
+  }
+  /** Resets the configured scopes in one pass; defaultFilters replace empty facets. */
+  clearAll(): void {
+    if (this.confirmClearAll && !globalThis.confirm('Clear all filters?'))
+      return;
+    const scope = this.clearAllScope;
+    const previousFilters = this.getFilters();
+    if (scope.includes('search')) this.setSearch('', 'user');
+    if (scope.includes('expression')) this.filterExpression = undefined;
+    if (scope.includes('facets'))
+      this.facetState = structuredClone(this.defaultFilters);
+    if (scope.includes('sort')) this.setSort(null, 'user');
+    const detail: WarDataViewFilterChange = {
+      filters: this.getFilters(),
+      previousFilters,
+      source: 'user',
+    };
+    this.onFilterChange?.(detail);
+    this.emit('filter-change', detail);
+    this.onClearAll?.({ scope: [...scope] });
+    this.emit('clear-all', { scope: [...scope] });
+  }
+  private chipsTemplate(): WarDataViewTemplateResult | typeof nothing {
+    const filters = this.getActiveFilters();
+    if (!this.showFilterChips && !this.showClearAll) return nothing;
+    return html`<div part="chips" role="group" aria-label="Active filters">
+      ${
+        this.showFilterChips
+          ? filters.map(
+              (f) =>
+                html`<span part="chip" data-kind=${f.kind}
+                  >${f.label}
+                  <button
+                    type="button"
+                    part="chip-remove"
+                    aria-label=${`Remove filter ${f.label}`}
+                    @click=${() => this.removeFilter(f.id, 'user')}
+                  >
+                    ×
+                  </button></span
+                >`,
+            )
+          : nothing
+      }
+      ${
+        this.showClearAll
+          ? html`<button
+              type="button"
+              part="clear-all"
+              ?disabled=${!filters.length && !this.sortDescriptors.length}
+              @click=${() => this.clearAll()}
+            >
+              Clear all
+            </button>`
+          : nothing
+      }
+    </div>`;
+  }
   /** Active facet selections by id. */
   getFilters(): Record<string, WarDataViewFacetValue> {
     return structuredClone(this.facetState);
@@ -2269,8 +2480,19 @@ export class WarDataView extends WarElement {
           (a, b) => (this.scores.get(b[0]) ?? 0) - (this.scores.get(a[0]) ?? 0),
         );
     }
+    const expression = this.remoteOperations.filter
+      ? undefined
+      : this.filterExpression;
+    const operators = { ...builtInOperators, ...this.operators };
+    if (expression)
+      entries = entries.filter(([, item]) =>
+        evaluateExpression(item, expression, operators),
+      );
     this.preFacet = entries;
-    if (this.facets.length) {
+    if (
+      this.facets.length &&
+      !(expression && this.expressionCombineMode === 'replace')
+    ) {
       const now = this.now();
       entries = entries.filter(([, item]) =>
         this.facets.every((facet) =>
@@ -4588,7 +4810,7 @@ export class WarDataView extends WarElement {
       this.state === 'refreshing' ||
       (this.state === 'error' &&
         (this.keepDataOnError || this.errorMode === 'inline'));
-    return html`${this.toolbarTemplate('top')}${this.layoutSwitcherTemplate()}${this.searchTemplate()}${this.facetPanel()}${this.sortTemplate()}${this.slotWrapper('Header', this.slots?.header ?? this.headerTemplate)}
+    return html`${this.toolbarTemplate('top')}${this.layoutSwitcherTemplate()}${this.searchTemplate()}${this.facetPanel()}${this.chipsTemplate()}${this.sortTemplate()}${this.slotWrapper('Header', this.slots?.header ?? this.headerTemplate)}
       <div
         role="grid"
         aria-label="Data view"

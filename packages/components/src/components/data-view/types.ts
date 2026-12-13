@@ -274,10 +274,14 @@ export interface WarDataViewFilterCondition {
   field: string;
   operator: string;
   value: unknown;
+  /** Inverts the result. */
+  negate?: boolean;
 }
 export interface WarDataViewFilterGroup {
   logic: 'and' | 'or';
   filters: WarDataViewFilterExpression[];
+  /** Inverts the result. */
+  negate?: boolean;
 }
 export type WarDataViewFilterExpression =
   WarDataViewFilterCondition | WarDataViewFilterGroup;
@@ -487,4 +491,15 @@ export interface WarDataViewSearchChange {
   query: string;
   previousQuery: string;
   source: 'user' | 'api';
+}
+
+export interface WarDataViewActiveFilter {
+  id: string;
+  kind: 'search' | 'facet' | 'expression';
+  label: string;
+  facetId?: string;
+  values?: string[];
+}
+export interface WarDataViewClearAll {
+  scope: ('search' | 'facets' | 'expression' | 'sort')[];
 }
