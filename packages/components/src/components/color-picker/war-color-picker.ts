@@ -298,6 +298,23 @@ export class WarColorPicker extends WarElement {
   declare swatchColumns: number | undefined;
   declare keyboardWrap: 'none' | 'row' | 'all' | undefined;
   declare swatchOnly: boolean | undefined;
+  declare swatchTooltip: boolean | undefined;
+  declare swatchTooltipDelay: number | undefined;
+  declare swatchTooltipFormat:
+    'label' | 'hex' | ((swatch: unknown, index: number) => string) | undefined;
+  declare swatchAriaLabel:
+    ((swatch: unknown, index: number) => string) | undefined;
+  declare swatchShape: 'square' | 'rounded' | 'circle' | undefined;
+  declare swatchSize: 'sm' | 'md' | 'lg' | number | undefined;
+  declare swatchGap: number | undefined;
+  declare selectedIndicator: 'check' | 'ring' | 'none' | undefined;
+  declare indicatorContrastColors: [string, string] | undefined;
+  declare showCheckerboard: boolean | undefined;
+  declare showNoColor: boolean | undefined;
+  declare noColorValue: string | undefined;
+  declare noColorLabel: string | undefined;
+  declare noColorPosition: 'start' | 'end' | undefined;
+  declare allowCustomValue: boolean | undefined;
   /** Moves focus to a preset swatch by index. */
   declare focusSwatch: (index: number) => void;
   declare channelLabels: 'short' | 'long' | undefined;

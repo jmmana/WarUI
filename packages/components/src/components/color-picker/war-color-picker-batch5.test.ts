@@ -126,4 +126,144 @@ describe('WarColorPicker area A04 swatches and palettes', () => {
     expect(tabbable()).toEqual(['5']);
     expect(focused).toHaveBeenCalled();
   });
+  it('COLO-A04-F03 shows tooltips on hover and focus, dismisses on Escape and names every swatch', async () => {
+    vi.useFakeTimers();
+    const el = await mount({
+      swatches: [{ color: SET[0]!, label: 'Primary' }, SET[1]!],
+      swatchTooltipDelay: 100,
+    });
+    const first = sw(el)[0]!;
+    expect(first.getAttribute('aria-label')).toBe('Primary');
+    expect(sw(el)[1]!.getAttribute('aria-label')).toBe(SET[1]);
+    first.dispatchEvent(new PointerEvent('pointerenter'));
+    vi.advanceTimersByTime(120);
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector('[role="tooltip"]')).not.toBeNull();
+    first.dispatchEvent(new PointerEvent('pointerleave'));
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector('[role="tooltip"]')).toBeNull();
+    el.swatchTooltipFormat = 'hex';
+    await el.updateComplete;
+    sw(el)[0]!.dispatchEvent(new FocusEvent('focus'));
+    await el.updateComplete;
+    const tip = el.shadowRoot!.querySelector('[role="tooltip"]')!;
+    expect(tip.textContent).toBe(SET[0]);
+    expect(sw(el)[0]!.getAttribute('aria-describedby')).toBe(tip.id);
+    const esc = new KeyboardEvent('keydown', {
+      key: 'Escape',
+      bubbles: true,
+      cancelable: true,
+    });
+    sw(el)[0]!.dispatchEvent(esc);
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector('[role="tooltip"]')).toBeNull();
+    el.swatchTooltipFormat = () => {
+      throw new Error('boom');
+    };
+    el.swatchAriaLabel = (_s, i) => `Choice ${i + 1}`;
+    await el.updateComplete;
+    expect(sw(el)[1]!.getAttribute('aria-label')).toBe('Choice 2');
+    sw(el)[1]!.dispatchEvent(new FocusEvent('focus'));
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector('[role="tooltip"]')!.textContent).toBe(
+      SET[1],
+    );
+    vi.useRealTimers();
+  });
+  it('COLO-A04-F04 supports shapes, sizes, gap and clamps tiny sizes with a warning', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const el = await mount({
+      swatchShape: 'circle',
+      swatchSize: 'lg',
+      swatchGap: 10,
+    });
+    const css = () =>
+      el.shadowRoot!.querySelector('[data-panel="swatches"] style')!
+        .textContent!;
+    expect(css()).toContain('--_size:32px');
+    expect(css()).toContain('--_radius:50%');
+    expect(css()).toContain('gap:10px');
+    el.swatchSize = 6;
+    el.swatchShape = 'square';
+    await el.updateComplete;
+    expect(css()).toContain('--_size:12px');
+    expect(css()).toContain('--_radius:0');
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(css()).toContain('var(--war-swatch-size,var(--_size))');
+  });
+  it('COLO-A04-F05 picks the indicator colour with the higher contrast and shows the checkerboard for alpha', async () => {
+    const dark = { h: 220, s: 80, v: 20 };
+    const light = { h: 50, s: 10, v: 98 };
+    const el = await mount({
+      swatches: [dark, light, { h: 0, s: 0, v: 100, a: 0.2 }],
+      defaultValue: dark,
+      showAlpha: true,
+    });
+    const css = el.shadowRoot!.querySelector(
+      '[data-panel="swatches"] style',
+    )!.textContent!;
+    expect(css).toContain(`.sw[data-i="0"]{--sw:`);
+    const ind = (i: number) =>
+      new RegExp(`data-i="${i}"\\]\\{--sw:[^;]+;--ind:(#[\\da-f]+)`).exec(
+        css,
+      )![1];
+    expect(ind(0)).toBe(`#${'f'.repeat(6)}`);
+    expect(ind(1)).toBe(`#${'0'.repeat(6)}`);
+    expect(ind(2)).toBe(`#${'0'.repeat(6)}`);
+    expect(sw(el)[2]!.hasAttribute('data-a')).toBe(true);
+    expect(sw(el)[0]!.hasAttribute('data-a')).toBe(false);
+    expect(sw(el)[0]!.querySelector('.mark')).not.toBeNull();
+    el.indicatorContrastColors = [hx('808080'), hx('808080')];
+    await el.updateComplete;
+    expect(
+      el.shadowRoot!.querySelector('[data-panel="swatches"] style')!
+        .textContent,
+    ).toContain(`--ind:${hx('808080')}`);
+  });
+  it('COLO-A04-F06 offers a no-color swatch that is selected only for the sentinel', async () => {
+    const el = await mount({
+      swatches: [{ h: 0, s: 0, v: 0, a: 0 }, SET[0]!],
+      showNoColor: true,
+      showAlpha: true,
+      noColorLabel: 'None',
+      defaultValue: SET[0]!,
+    });
+    const select = vi.fn();
+    el.addEventListener('swatchSelect', select);
+    const none = sw(el)[0]!;
+    expect(none.getAttribute('aria-label')).toBe('None');
+    expect(none.getAttribute('aria-checked')).toBe('false');
+    none.click();
+    await el.updateComplete;
+    expect(el.getColor().a).toBe(0);
+    expect(sw(el).map((b) => b.getAttribute('aria-checked'))).toEqual([
+      'true',
+      'false',
+      'false',
+    ]);
+    expect((select.mock.calls[0]![0] as CustomEvent).detail.source).toBe(
+      'none',
+    );
+    el.noColorPosition = 'end';
+    await el.updateComplete;
+    expect(sw(el).at(-1)!.getAttribute('aria-label')).toBe('None');
+  });
+  it('COLO-A04-F07 swatch-only mode renders only the swatches and shows an empty state', async () => {
+    const el = await mount({
+      panels: ['area', 'hue', 'inputs', 'swatches'],
+      swatchOnly: true,
+    });
+    expect(el.shadowRoot!.querySelector('[data-panel="area"]')).toBeNull();
+    expect(el.shadowRoot!.querySelector('input')).toBeNull();
+    expect(sw(el)).toHaveLength(6);
+    const before = el.currentValue;
+    el.swatchOnly = false;
+    await el.updateComplete;
+    el.swatchOnly = true;
+    await el.updateComplete;
+    expect(el.currentValue).toBe(before);
+    el.swatches = [];
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector('[role="status"]')).not.toBeNull();
+  });
 });
