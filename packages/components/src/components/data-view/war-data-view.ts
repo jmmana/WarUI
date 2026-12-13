@@ -1,6 +1,7 @@
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
+import { styleMap } from 'lit/directives/style-map.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import type {
@@ -63,6 +64,9 @@ import type {
   WarDataViewSlotContext,
   WarDataViewSlots,
   WarDataViewEmptyContext,
+  WarDataViewItemClassFn,
+  WarDataViewItemStateContext,
+  WarDataViewItemStyleFn,
   WarDataViewTemplateSelector,
   WarDataViewSeparatorContext,
   WarDataViewSeparatorTemplate,
@@ -250,6 +254,8 @@ export class WarDataView extends WarElement {
     searchText: { attribute: false },
     toolbarPosition: { attribute: 'toolbar-position', reflect: true },
     templates: { attribute: false },
+    itemClass: { attribute: false },
+    itemStyle: { attribute: false },
     templateSelector: { attribute: false },
     fallbackTemplateKey: { attribute: 'fallback-template-key' },
     fieldMap: { attribute: false },
@@ -428,6 +434,8 @@ export class WarDataView extends WarElement {
   >;
   declare fieldMap?: WarDataViewFieldMap;
   declare templates: Record<string, WarDataViewItemTemplate | undefined>;
+  declare itemClass?: WarDataViewItemClassFn;
+  declare itemStyle?: WarDataViewItemStyleFn;
   declare templateSelector?: WarDataViewTemplateSelector;
   declare fallbackTemplateKey?: string;
   declare persistLayout: boolean;
@@ -3079,6 +3087,63 @@ export class WarDataView extends WarElement {
   ): WarDataViewTemplateResult {
     return html`${this.separatorResult(prev, item, index)}${this.rowBody(key, item, index)}`;
   }
+  private static readonly reservedStyles =
+    /^(position|inset|inset-.*|top|left|right|bottom|transform|translate|width|height|z-index)$/;
+  private itemClasses(
+    item: WarDataViewItem,
+    key: WarDataViewKey,
+    index: number,
+  ): string | undefined {
+    const context: WarDataViewItemStateContext = {
+      selected: this.selectedKeys.includes(key),
+      focused: this.focusedKey === key,
+      index,
+    };
+    const names = new Set<string>();
+    try {
+      const result = this.itemClass?.(item, context);
+      const add = (value: unknown) => {
+        if (typeof value === 'string')
+          for (const name of value.split(/\s+/)) if (name) names.add(name);
+      };
+      if (typeof result === 'string') add(result);
+      else if (Array.isArray(result)) result.forEach(add);
+      else if (result && typeof result === 'object')
+        for (const [name, on] of Object.entries(result)) if (on) add(name);
+    } catch (error) {
+      if (dev()) console.warn('WarDataView itemClass threw', error);
+    }
+    if (context.selected) names.add('selected');
+    if (context.focused) names.add('focused');
+    return names.size ? [...names].join(' ') : undefined;
+  }
+  private itemStyles(
+    item: WarDataViewItem,
+    key: WarDataViewKey,
+    index: number,
+  ): Record<string, string> {
+    const out: Record<string, string> = {};
+    if (!this.itemStyle) return out;
+    try {
+      const result = this.itemStyle(item, {
+        selected: this.selectedKeys.includes(key),
+        focused: this.focusedKey === key,
+        index,
+      });
+      if (result && typeof result === 'object')
+        for (const [name, value] of Object.entries(result)) {
+          if (
+            (typeof value !== 'string' && typeof value !== 'number') ||
+            WarDataView.reservedStyles.test(name.toLowerCase())
+          )
+            continue;
+          out[name] = String(value);
+        }
+    } catch (error) {
+      if (dev()) console.warn('WarDataView itemStyle threw', error);
+    }
+    return out;
+  }
   private rowBody(
     key: WarDataViewKey,
     item: WarDataViewItem,
@@ -3087,6 +3152,8 @@ export class WarDataView extends WarElement {
     return html`<div
       role="row"
       tabindex="0"
+      class=${ifDefined(this.itemClasses(item, key, index))}
+      style=${styleMap(this.itemStyles(item, key, index))}
       data-key=${String(key)}
       aria-label=${ifDefined(this.rowLabel(item))}
       aria-selected=${String(this.selectedKeys.includes(key))}

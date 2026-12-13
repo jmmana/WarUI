@@ -1165,3 +1165,47 @@ describe('WarDataView DATA-A03-F11 template selector', () => {
     expect(calls.filter((c) => c.startsWith('2:'))).toHaveLength(1);
   });
 });
+
+describe('WarDataView DATA-A03-F12 item class and style', () => {
+  it('DATA-A03-F12 merges class forms with state, re-runs on change and ignores bad styles', async () => {
+    const element = view();
+    element.itemClass = (item, ctx) =>
+      item.id === 1
+        ? 'x  y'
+        : item.id === 2
+          ? ['z']
+          : item.id === 3
+            ? { on: true, off: false }
+            : ctx.index === 3
+              ? undefined
+              : '';
+    element.itemStyle = (item) =>
+      ({
+        opacity: item.id === 1 ? 0.5 : 1,
+        position: 'absolute',
+        bad: { nested: true },
+      }) as never;
+    element.data = [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }];
+    await mount(element);
+    const rows = () =>
+      element.shadowRoot!.querySelectorAll<HTMLElement>(
+        '[role="row"][data-key]',
+      );
+    expect(rows()[0]!.className).toContain('x y');
+    expect(rows()[1]!.className).toBe('z');
+    expect(rows()[2]!.className).toBe('on');
+    expect(rows()[3]!.getAttribute('class')).toBeNull();
+    expect(rows()[0]!.style.opacity).toBe('0.5');
+    expect(rows()[0]!.style.position).toBe('');
+    element.selectedKeys = [2];
+    await element.updateComplete;
+    expect(rows()[1]!.className).toBe('z selected');
+    element.itemClass = () => {
+      throw new Error('nope');
+    };
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    element.requestUpdate();
+    await element.updateComplete;
+    expect(rows()[1]!.className).toBe('selected');
+  });
+});

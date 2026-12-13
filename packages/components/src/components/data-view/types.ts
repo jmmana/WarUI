@@ -393,3 +393,19 @@ export interface WarDataViewSeparatorContext {
 export type WarDataViewSeparatorTemplate = (
   context: WarDataViewSeparatorContext,
 ) => WarDataViewTemplateResult | null | undefined;
+
+export interface WarDataViewItemStateContext {
+  selected: boolean;
+  focused: boolean;
+  index: number;
+}
+export type WarDataViewItemClass =
+  string | readonly string[] | Record<string, unknown> | null | undefined;
+export type WarDataViewItemClassFn = (
+  item: WarDataViewItem,
+  context: WarDataViewItemStateContext,
+) => WarDataViewItemClass;
+export type WarDataViewItemStyleFn = (
+  item: WarDataViewItem,
+  context: WarDataViewItemStateContext,
+) => Record<string, string | number | null | undefined> | null | undefined;
