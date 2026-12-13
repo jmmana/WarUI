@@ -356,4 +356,14 @@ export const pivotSpecsA11: Record<string, PivotSpec> = {
       state: (el: any) => el.getAttribute('data-density') ?? '',
     },
   ],
+  'PIVO-A11-F17': [
+    'Context Menu and Remappable Shortcuts',
+    'Shift+F10 or the ContextMenu key opens a role=menu at the focused cell (arrows, Home/End, type-ahead, Escape returns focus). getShortcuts() lists live bindings by area; single-character shortcuts are off by default and remapShortcut rejects conflicts with an announced error.',
+    {
+      props: { rows: ['region'], columns: ['category'], values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }], a11y: { ariaLabel: 'Sales pivot' } },
+      actions: { 'Remap help to Alt+H': (el: any) => { (window as any).__r = el.remapShortcut('help', 'Alt+H') ?? 'ok'; }, 'Remap help to Ctrl+Home': (el: any) => { (window as any).__r = el.remapShortcut('help', 'Ctrl+Home') ?? 'ok'; }, 'Open menu at (2, 0)': (el: any) => el.openCellMenu(2, 0), 'Character shortcuts': (el: any) => { el.a11y = { ...el.a11y, enableCharacterShortcuts: true }; } },
+      events: ['war-shortcut-triggered', 'war-shortcut-remapped'],
+      state: (el: any) => String((window as any).__r ?? '') + ' ' + JSON.stringify(Object.keys(el.getShortcuts())),
+    },
+  ],
 };
