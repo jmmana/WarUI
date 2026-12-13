@@ -165,4 +165,21 @@ export const pivotSpecsA14: Record<string, PivotSpec> = {
           .join(','),
     },
   ],
+  'PIVO-A14-F10': [
+    'Imperative API handle',
+    'getHandle returns the main methods already bound to the grid.',
+    {
+      props: {
+        rows: ['region'],
+        columns: ['category'],
+        values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }],
+      },
+      actions: {
+        'Call handle': (el: any) => {
+          (window as any).__b = el.getHandle().setTheme('dark');
+        },
+      },
+      state: (el: any) => String((window as any).__b ?? ''),
+    },
+  ],
 };
