@@ -298,4 +298,6 @@ export {
   type CalendarConflictPair as WarCalendarConflictPair,
   type CalendarConflictScope as WarCalendarConflictScope,
   type CalendarSlotEvent as WarCalendarSlotEvent,
-} from '../../calendar/conflicts.js';
+  calendarCheckChange,
+  type CalendarChangeCheck as WarCalendarChangeCheck,
+  type CalendarOverlapMode as WarCalendarOverlapMode,} from '../../calendar/conflicts.js';

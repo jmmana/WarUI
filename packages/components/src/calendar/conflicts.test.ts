@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calendarFindConflicts, type CalendarSlotEvent } from './conflicts.js';
+import { calendarCheckChange, calendarFindConflicts, type CalendarSlotEvent } from './conflicts.js';
 
 const H = 3_600_000;
 const ev = (id: string, s: number, e: number, resourceId?: string, extra: Partial<CalendarSlotEvent> = {}): CalendarSlotEvent => ({ id, start: s * H, end: e * H, ...(resourceId === undefined ? {} : { resourceId }), ...extra });
@@ -12,5 +12,18 @@ describe('per-resource overlap detection (CALE-A15-F01)', () => {
   });
   it('treats touching events as no conflict', () => {
     expect(calendarFindConflicts([ev('a', 9, 10, 'r'), ev('b', 10, 11, 'r')])).toEqual([]);
+  });
+});
+
+describe('double-booking prevention (CALE-A15-F02)', () => {
+  const e = [ev('a', 9, 11, 'r1'), ev('b', 9, 11, 'r2')];
+  it('rejects overlapping creates and moves but ignores the event itself', () => {
+    expect(calendarCheckChange(e, ev('n', 10, 12, 'r1'))).toEqual({ ok: false, conflicts: ['a'], revert: true });
+    expect(calendarCheckChange(e, ev('a', 10, 12, 'r1')).ok).toBe(true);
+    expect(calendarCheckChange(e, ev('n', 11, 12, 'r1')).ok).toBe(true);
+  });
+  it('lets a resource override the global mode', () => {
+    expect(calendarCheckChange(e, ev('n', 10, 12, 'r1'), 'deny', { r1: 'allow' }).ok).toBe(true);
+    expect(calendarCheckChange(e, ev('n', 10, 12, 'r2'), 'allow', { r2: 'deny' }).ok).toBe(false);
   });
 });

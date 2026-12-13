@@ -37,3 +37,21 @@ export function calendarFindConflicts(events: readonly CalendarSlotEvent[], scop
     }
   return out;
 }
+
+export type CalendarOverlapMode = 'allow' | 'deny';
+
+export interface CalendarChangeCheck {
+  ok: boolean;
+  /** Ids of events that block the change. */
+  conflicts: string[];
+  /** True when the change is rejected and the UI must revert it. */
+  revert: boolean;
+}
+
+/** Validates a create, drag or resize before it is applied. A resource-level mode overrides the global one. */
+export function calendarCheckChange(events: readonly CalendarSlotEvent[], proposed: CalendarSlotEvent, globalMode: CalendarOverlapMode = 'deny', resourceModes: Readonly<Record<string, CalendarOverlapMode>> = {}): CalendarChangeCheck {
+  const mode = (proposed.resourceId !== undefined ? resourceModes[proposed.resourceId] : undefined) ?? globalMode;
+  if (mode === 'allow') return { ok: true, conflicts: [], revert: false };
+  const conflicts = events.filter((e) => e.id !== proposed.id && e.resourceId === proposed.resourceId && overlaps(e, proposed)).map((e) => e.id);
+  return { ok: conflicts.length === 0, conflicts, revert: conflicts.length > 0 };
+}
