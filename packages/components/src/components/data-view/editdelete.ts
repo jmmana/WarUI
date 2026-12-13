@@ -2,6 +2,7 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import { dataViewFeatures, registerDataViewFeatures } from './features.js';
 import type { WarDataViewEditing } from './edit.js';
+import { createdKeys, forgetCreated } from './editcreate.js';
 
 type Key = string | number;
 type Item = Record<string, unknown>;
@@ -26,6 +27,8 @@ declare module './edit.js' {
     ) => string | TemplateResult;
     /** Locks items against deletion. */
     canDelete?: (item: Item) => boolean;
+    /** Hold deletions until saved (see batchEdit). */
+    batchEdit?: boolean;
     /** Mark items as deleted instead of removing them. */
     softDelete?: boolean;
     /** Delete key shortcut. Default true. */
@@ -131,16 +134,19 @@ function perform(host: DeleteHost, state: Pending): void {
       .reverse()
       .find((key) => !keys.includes(key));
   host.cancelEdit();
-  const isSoft = host.editing?.softDelete === true;
-  if (isSoft) for (const key of keys) softOf(host).add(key);
-  else {
-    for (const key of keys) {
+  const isSoft = host.editing?.softDelete === true || !!host.editing?.batchEdit;
+  const made = new Set(createdKeys(host));
+  const hard = isSoft ? keys.filter((key) => made.has(key)) : keys;
+  for (const key of keys) if (!hard.includes(key)) softOf(host).add(key);
+  if (hard.length) {
+    for (const key of hard) {
       if (dataViewFeatures.isDraft?.(host, key))
         dataViewFeatures.settleDraft?.(host, key, 'cancel');
       else dataViewFeatures.forgetChange?.(host, key);
     }
-    void host.removeItems(keys);
-    host.selectedKeys = host.selectedKeys.filter((key) => !keys.includes(key));
+    forgetCreated(host, hard);
+    void host.removeItems(hard);
+    host.selectedKeys = host.selectedKeys.filter((key) => !hard.includes(key));
   }
   const count = keys.length;
   host.announcement = `${count} ${count === 1 ? 'item' : 'items'} deleted`;
@@ -202,9 +208,10 @@ export function deleteKeydown(
   return true;
 }
 
-export function renderDeleteDialog(
-  host: DeleteHost,
-): TemplateResult | typeof nothing {
+export const renderDeleteDialog = (host: DeleteHost): TemplateResult =>
+  html`${dialog(host)}${dataViewFeatures.renderBatchBar?.(host as never)}`;
+
+function dialog(host: DeleteHost): TemplateResult | typeof nothing {
   const state = pending.get(host);
   if (!state) return nothing;
   const count = state.keys.length;
@@ -261,5 +268,6 @@ registerDataViewFeatures({
   renderDeleteDialog: renderDeleteDialog,
   renderDeleteMark: renderDeleteMark,
   restoreDeleted: restoreDeleted,
+  softDeletedKeys: softDeletedKeys,
   isSoftDeleted: isSoftDeleted,
 });

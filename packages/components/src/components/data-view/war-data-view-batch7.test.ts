@@ -101,3 +101,74 @@ describe('WarDataView DATA-A08 delete', () => {
     expect(rows(off)).toBe(6);
   });
 });
+
+describe('WarDataView DATA-A08 batch', () => {
+  const edit = async (
+    element: WarDataView,
+    index: number,
+    value: string,
+  ): Promise<void> => {
+    element
+      .shadowRoot!.querySelectorAll<HTMLElement>('[role="row"]')
+      [index]!.click();
+    await element.updateComplete;
+    const field = q(element, '[part="editor-input"]') as HTMLInputElement;
+    field.value = value;
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    field.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
+    );
+    await element.updateComplete;
+  };
+  it('DATA-A08-F09 collapses create-then-delete and saves one change set', async () => {
+    const batchSave = vi.fn(async () => {});
+    const element = await make({ batchEdit: true, batchSave });
+    const save = q(element, '[part="batch-save"]') as HTMLButtonElement;
+    expect(save.disabled).toBe(true);
+    await edit(element, 1, 'Renamed');
+    element.deleteItems([4]);
+    const id = element.addItem()!;
+    await element.updateComplete;
+    const field = q(element, '[part="editor-input"]') as HTMLInputElement;
+    field.value = 'Fresh';
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    field.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
+    );
+    await element.updateComplete;
+    const set: any = element.getChangeSet();
+    expect(set.created).toHaveLength(1);
+    expect(set.updated).toHaveLength(1);
+    expect(set.deleted).toEqual([4]);
+    element.deleteItems([id]);
+    expect((element.getChangeSet() as any).created).toHaveLength(0);
+    expect(await element.saveChanges()).toBe(true);
+    expect(batchSave).toHaveBeenCalledTimes(1);
+    expect(batchSave.mock.calls[0]![0]).toMatchObject({ deleted: [4] });
+    await element.updateComplete;
+    expect(rows(element)).toBe(5);
+    expect(element.isDirty()).toBe(false);
+  });
+  it('DATA-A08-F09 failure keeps changes and cancel restores the snapshot', async () => {
+    const element = await make({
+      batchEdit: true,
+      batchSave: async () => {
+        throw new Error('down');
+      },
+    });
+    const errors = vi.fn();
+    element.addEventListener('war-batch-save-error', errors);
+    await edit(element, 2, 'Changed');
+    element.deleteItems([0]);
+    expect(await element.saveChanges()).toBe(false);
+    expect(errors).toHaveBeenCalled();
+    expect(element.isDirty()).toBe(true);
+    await element.updateComplete;
+    expect(q(element, '[part="batch-errors"]')).not.toBeNull();
+    element.cancelChanges();
+    await element.updateComplete;
+    expect(element.isDirty()).toBe(false);
+    expect((element.getItemByKey(2) as any).name).toBe('Item 2');
+    expect(element.shadowRoot!.querySelector('[data-deleted]')).toBeNull();
+  });
+});

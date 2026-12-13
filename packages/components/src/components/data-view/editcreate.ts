@@ -41,6 +41,17 @@ const draftsOf = (host: object): Set<Key> => {
   return set;
 };
 
+const created = new WeakMap<object, Set<Key>>();
+/** Keys of created items committed locally but not yet persisted. */
+export const createdKeys = (host: object): Key[] => [
+  ...(created.get(host) ?? []),
+];
+export const forgetCreated = (host: object, keys?: Key[]): void => {
+  const set = created.get(host);
+  if (!set) return;
+  for (const key of keys ?? [...set]) set.delete(key);
+};
+
 export const isDraft = (host: object, key: Key): boolean =>
   drafts.get(host)?.has(key) ?? false;
 
@@ -117,6 +128,9 @@ export function settleDraft(
     return;
   }
   draftsOf(host).delete(key);
+  let set = created.get(host);
+  if (!set) created.set(host, (set = new Set()));
+  set.add(key);
   host.dispatchEvent(
     new CustomEvent('war-item-create', {
       detail: { item: host.getItemByKey?.(key), key, temporary: true },

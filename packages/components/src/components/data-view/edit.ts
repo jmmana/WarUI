@@ -92,6 +92,7 @@ export function beginEdit(
   const options = host.editing;
   const item = host.getItemByKey?.(key) as Item | undefined;
   if (!options || options.editable === false || !item) return false;
+  if (dataViewFeatures.isBatchSaving?.(host as never)) return false;
   const target = field ?? options.editableFields?.[0];
   if (!target || !canEditField(host, target)) return false;
   const current = sessions.get(host);

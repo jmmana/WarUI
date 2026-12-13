@@ -309,10 +309,12 @@ import './editvalidate.js';
 import './editdirty.js';
 import './editcreate.js';
 import './editdelete.js';
+import './editbatch.js';
 export type { WarDataViewEditCommit, WarDataViewEditing } from './edit.js';
 export type {
   WarDataViewFieldRules,
   WarDataViewValidationError,
 } from './editvalidate.js';
 export type { WarDataViewChange } from './editdirty.js';
+export type { WarDataViewChangeSet } from './editbatch.js';
 export type { WarDataViewDeleteContext } from './editdelete.js';

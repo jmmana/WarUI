@@ -194,12 +194,20 @@ import type {
 } from './editdirty.js';
 import type { addItem, isDraft, settleDraft } from './editcreate.js';
 import type {
+  cancelChanges,
+  getChangeSet,
+  isBatchSaving,
+  renderBatchBar,
+  saveChanges,
+} from './editbatch.js';
+import type {
   deleteItems,
   deleteKeydown,
   isSoftDeleted,
   renderDeleteDialog,
   renderDeleteMark,
   restoreDeleted,
+  softDeletedKeys,
 } from './editdelete.js';
 import type { applyTransaction } from './perfharness.js';
 import type {
@@ -363,12 +371,18 @@ export interface WarDataViewFeatureSet {
   addItem?: typeof addItem;
   isDraft?: typeof isDraft;
   settleDraft?: typeof settleDraft;
+  cancelChanges?: typeof cancelChanges;
+  getChangeSet?: typeof getChangeSet;
+  isBatchSaving?: typeof isBatchSaving;
+  renderBatchBar?: typeof renderBatchBar;
+  saveChanges?: typeof saveChanges;
   deleteItems?: typeof deleteItems;
   deleteKeydown?: typeof deleteKeydown;
   isSoftDeleted?: typeof isSoftDeleted;
   renderDeleteDialog?: typeof renderDeleteDialog;
   renderDeleteMark?: typeof renderDeleteMark;
   restoreDeleted?: typeof restoreDeleted;
+  softDeletedKeys?: typeof softDeletedKeys;
   getChanges?: typeof getChanges;
   isDirty?: typeof isDirty;
   renderDirty?: typeof renderDirty;
