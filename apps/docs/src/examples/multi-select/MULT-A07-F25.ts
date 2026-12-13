@@ -7,6 +7,8 @@ export default warMultiSelectExample(
   [],
   {
     setup: (f) => {
+      f.virtualScroll = true;
+      f.maxTagCount = 20;
       f.options = Array.from({ length: 100000 }, (_, i) => `Item ${i}`);
     },
     actions: [
