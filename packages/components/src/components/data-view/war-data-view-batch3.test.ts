@@ -145,7 +145,7 @@ describe('WarDataView DATA-A02-F05 horizontal strip layout', () => {
     expect(buttons).toHaveLength(2);
     expect(buttons[0]!.hasAttribute('disabled')).toBe(true);
     const strip = root.querySelector<HTMLElement>('.items')!;
-    strip.scrollBy = vi.fn() as unknown as typeof strip.scrollBy;
+    strip.scrollBy = vi.fn();
     (buttons[1] as HTMLElement).click();
     expect(strip.scrollBy).toHaveBeenCalled();
     const rows = strip.querySelectorAll<HTMLElement>('[role="row"]');
@@ -326,7 +326,7 @@ describe('WarDataView DATA-A02-F11 animated layout transitions', () => {
     HTMLElement.prototype.animate = function (keyframes: Keyframe[]) {
       calls.push(keyframes);
       return { finished: Promise.resolve(), cancel: () => undefined } as never;
-    } as never;
+    };
     return calls;
   }
   it('DATA-A02-F11 animates only transform on move and fires start and end', async () => {
@@ -539,7 +539,7 @@ describe('WarDataView DATA-A02-F17 per-layout item templates', () => {
     element.selectedKeys = [1];
     await mount(element);
     const text = () =>
-      element.shadowRoot!.querySelector('.items')!.textContent!.trim();
+      element.shadowRoot!.querySelector('.items')!.textContent.trim();
     expect(text()).toBe('fallback');
     element.layout = 'grid';
     await element.updateComplete;
@@ -780,7 +780,7 @@ describe('WarDataView DATA-A03-F02 separate templates per layout', () => {
     const events: string[] = [];
     element.addEventListener('war-layout-change', () => events.push('changed'));
     const text = () =>
-      element.shadowRoot!.querySelector('.items')!.textContent!.trim();
+      element.shadowRoot!.querySelector('.items')!.textContent.trim();
     element.setLayout('grid');
     await element.updateComplete;
     expect(text()).toBe('grid');
@@ -1003,10 +1003,10 @@ describe('WarDataView DATA-A03-F08 error state', () => {
         ${error.message}
       </button>`;
     };
-    element.data = (async (arg: unknown) => {
+    element.data = ((arg: unknown) => {
       calls.push(arg);
-      if (fail) throw new Error('boom');
-      return [{ id: 1 }, { id: 2 }];
+      if (fail) return Promise.reject(new Error('boom'));
+      return Promise.resolve([{ id: 1 }, { id: 2 }]);
     }) as never;
     await mount(element);
     await vi.waitFor(() =>
@@ -1041,9 +1041,7 @@ describe('WarDataView DATA-A03-F08 error state', () => {
 
   it('DATA-A03-F08 replace mode alerts on initial failure', async () => {
     const element = view();
-    element.data = (async () => {
-      throw new Error('down');
-    }) as never;
+    element.data = (() => Promise.reject(new Error('down'))) as never;
     await mount(element);
     await vi.waitFor(() =>
       expect(
@@ -1074,7 +1072,7 @@ describe('WarDataView DATA-A03-F09 group headers', () => {
     const root = element.shadowRoot!;
     const heads = () =>
       [...root.querySelectorAll('[part="group-header"] button')].map((b) =>
-        b.textContent!.trim(),
+        b.textContent.trim(),
       );
     expect(heads()).toEqual(['a/2', 'Ungrouped/1', 'b/1']);
     element.filter = (item) => item.kind !== 'b';
@@ -1116,7 +1114,7 @@ describe('WarDataView DATA-A03-F10 separators', () => {
     const root = element.shadowRoot!;
     const seps = root.querySelectorAll('[role="separator"]');
     expect(seps).toHaveLength(1);
-    expect(seps[0]!.textContent!.trim()).toBe('day 2');
+    expect(seps[0]!.textContent.trim()).toBe('day 2');
     expect(seps[0]!.getAttribute('tabindex')).toBeNull();
     element.separatorTemplate = () => html`<hr />`;
     await element.updateComplete;
@@ -1154,7 +1152,7 @@ describe('WarDataView DATA-A03-F11 template selector', () => {
     await mount(element);
     const text = () =>
       [...element.shadowRoot!.querySelectorAll('[role="row"][data-key]')].map(
-        (row) => row.textContent!.trim(),
+        (row) => row.textContent.trim(),
       );
     expect(text()).toEqual(['A1a', 'F2', 'F3']);
     expect(calls).toEqual(['1:0:list', '2:1:list', '3:2:list']);
@@ -1244,7 +1242,7 @@ describe('WarDataView DATA-A03-F13 render hooks', () => {
 });
 
 describe('WarDataView DATA-A03-F14 search highlighting', () => {
-  it('DATA-A03-F14 highlightText folds diacritics, escapes regex and merges overlaps', async () => {
+  it('DATA-A03-F14 highlightText folds diacritics, escapes regex and merges overlaps', () => {
     const element = view();
     const render = (text: string, query: string): string => {
       const host = document.createElement('div');
@@ -1452,7 +1450,7 @@ describe('WarDataView DATA-A03-F20 responsive templates', () => {
     const text = () =>
       element
         .shadowRoot!.querySelector('[role="row"][data-key]')!
-        .textContent!.trim();
+        .textContent.trim();
     expect(text()).toBe('wide');
     width = 475;
     element.updateBreakpoints();

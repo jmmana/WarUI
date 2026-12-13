@@ -936,8 +936,7 @@ export class WarDataView extends WarElement {
       selectedCount: this.selectedKeys.length,
       query: this.searchText,
       sort: this.sortDescriptors,
-      setLayout: (layout) =>
-        this.setLayout(layout as WarDataViewLayout, 'user'),
+      setLayout: (layout) => this.setLayout(layout, 'user'),
       setSort: (field, direction = 'asc') => {
         this.sortDescriptors = field ? [{ field, direction }] : [];
         this.emit('sort-change', { sort: this.sortDescriptors });
@@ -2853,7 +2852,7 @@ export class WarDataView extends WarElement {
       selected: this.selectedKeys.includes(key),
       focused: this.focusedKey === key,
       group: this.groupBy
-        ? String(
+        ? display(
             (typeof this.groupBy === 'function'
               ? this.groupBy(item)
               : item[this.groupBy]) ?? 'Ungrouped',
@@ -2872,7 +2871,7 @@ export class WarDataView extends WarElement {
   }
   /** Opt-in raw HTML: sanitized by default, unsanitized only with allowUnsafeHtml. */
   safeHtml(markup: unknown): WarDataViewTemplateResult {
-    const text = markup == null ? '' : String(markup);
+    const text = display(markup);
     if (this.allowUnsafeHtml && !this.sanitizer) {
       if (dev())
         console.warn('WarDataView: allowUnsafeHtml renders HTML unsanitized');
@@ -2923,10 +2922,9 @@ export class WarDataView extends WarElement {
       if (
         this.persistFields.includes('layout') &&
         typeof saved.layout === 'string' &&
-        (!this.layoutModes.length ||
-          this.layoutModes.includes(saved.layout as WarDataViewLayout))
+        (!this.layoutModes.length || this.layoutModes.includes(saved.layout))
       )
-        this.layout = saved.layout as WarDataViewLayout;
+        this.layout = saved.layout;
       if (
         this.persistFields.includes('density') &&
         typeof saved.density === 'string'
@@ -3432,8 +3430,7 @@ export class WarDataView extends WarElement {
     if (!by || this.grouped) return [];
     const map = new Map<string, [WarDataViewKey, WarDataViewItem][]>();
     for (const entry of this.visible()) {
-      const raw =
-        typeof by === 'function' ? by(entry[1]) : entry[1][by as string];
+      const raw = typeof by === 'function' ? by(entry[1]) : entry[1][by];
       const key = raw == null || raw === '' ? 'Ungrouped' : String(raw);
       const list = map.get(key) ?? [];
       list.push(entry);
