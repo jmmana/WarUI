@@ -267,4 +267,38 @@ describe('WarMonthYearPicker A05 — Navigation Controls', () => {
     await selEl.updateComplete;
     expect(selChanges).toBe(1);
   });
+
+  it('MONT-A05-F09 Header select dropdowns', async () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const el = await makeNav({
+      viewYear: 2025,
+      headerMode: 'selects',
+      headerZoom: true,
+    });
+    const select = el.shadowRoot?.querySelector<HTMLSelectElement>('.myp-year-select');
+    expect(select).not.toBeNull();
+    expect(select?.getAttribute('aria-label')).toBe('Year');
+    expect(warnSpy).toHaveBeenCalled();
+
+    const kinds: string[] = [];
+    el.addEventListener('war-navigate', (e) => {
+      kinds.push((e as unknown as CustomEvent<{ kind: string }>).detail.kind);
+    });
+
+    // Changing dropdown updates viewYear and emits navigate with kind:'select'
+    if (select) {
+      select.value = '1998';
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    await el.updateComplete;
+    expect(el.viewYear).toBe(1998);
+    expect(kinds[0]).toBe('select');
+
+    // Nav button keeps dropdown in sync
+    pickerNavButton(el, 'next')?.click();
+    await el.updateComplete;
+    expect(el.viewYear).toBe(1999);
+    expect(el.shadowRoot?.querySelector<HTMLSelectElement>('.myp-year-select')?.value).toBe('1999');
+    warnSpy.mockRestore();
+  });
 });
