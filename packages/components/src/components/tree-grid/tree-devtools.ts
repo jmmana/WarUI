@@ -81,7 +81,7 @@ export function enableDevtools(grid: WarTreeGrid): TreeDevtools {
         r.target instanceof Element ? r.target : r.target.parentElement
       )?.closest<HTMLElement>('[role="row"][data-key]');
       const id = row?.dataset['key'];
-      if (!row || !id || r.attributeName === 'data-war-flash') continue;
+      if (!row || !id) continue;
       rerenders.set(id, (rerenders.get(id) ?? 0) + 1);
       if (flash) {
         row.setAttribute('data-war-flash', '');
@@ -100,7 +100,7 @@ export function enableDevtools(grid: WarTreeGrid): TreeDevtools {
       childList: true,
       characterData: true,
       attributes: true,
-      attributeFilter: ['class', 'aria-expanded', 'aria-selected', 'style'],
+      attributeFilter: ['class', 'aria-expanded', 'aria-selected'],
     });
 
   const onKey = (e: KeyboardEvent) => {
