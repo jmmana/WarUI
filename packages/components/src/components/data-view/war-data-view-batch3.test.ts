@@ -624,3 +624,36 @@ describe('WarDataView DATA-A02-F18 persisted layout preference', () => {
     expect(b.layout).toBe('list');
   });
 });
+
+describe('WarDataView DATA-A02-F19 RTL aware layouts', () => {
+  it('DATA-A02-F19 mirrors horizontal arrows and masonry placement in rtl', async () => {
+    const element = view();
+    element.dir = 'rtl';
+    element.layout = 'grid';
+    element.data = [{ id: 1 }, { id: 2 }, { id: 3 }];
+    await mount(element);
+    expect(element.isRtl()).toBe(true);
+    const rows = () =>
+      element.shadowRoot!.querySelectorAll<HTMLElement>(
+        '[role="row"][tabindex]',
+      );
+    rows()[0]!.focus();
+    rows()[0]!.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }),
+    );
+    expect(element.shadowRoot!.activeElement).toBe(rows()[1]);
+    rows()[1]!.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }),
+    );
+    expect(element.shadowRoot!.activeElement).toBe(rows()[0]);
+    element.dir = 'ltr';
+    expect(element.isRtl()).toBe(false);
+    element.dir = 'rtl';
+    element.layout = 'masonry';
+    element.gridColumns = 2;
+    await element.updateComplete;
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(10);
+    element.packMasonry();
+    expect(rows()[1]!.style.transform).toMatch(/translate\(-/);
+  });
+});

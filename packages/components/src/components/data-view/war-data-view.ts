@@ -570,6 +570,8 @@ export class WarDataView extends WarElement {
       }
       :host([layout='masonry']) .items > [role='row'] {
         position: absolute;
+        inset-block-start: 0;
+        inset-inline-start: 0;
         box-sizing: border-box;
       }
       :host([equal-height-rows]) .items {
@@ -847,7 +849,7 @@ export class WarDataView extends WarElement {
           : heights.indexOf(Math.min(...heights));
       row.style.setProperty(
         'transform',
-        `translate(${column * (columnWidth + columnGap)}px, ${heights[column]}px)`,
+        `translate(${(this.isRtl() ? -1 : 1) * column * (columnWidth + columnGap)}px, ${heights[column]}px)`,
       );
       heights[column] = heights[column]! + row.offsetHeight + gap;
       this.masonryObserver?.observe(row);
@@ -2348,6 +2350,12 @@ export class WarDataView extends WarElement {
       /* storage unavailable */
     }
   }
+  /** Resolved direction: dir='auto' inherits from the nearest ancestor. */
+  isRtl(): boolean {
+    if (this.dir === 'rtl') return true;
+    if (this.dir === 'ltr') return false;
+    return getComputedStyle(this).direction === 'rtl';
+  }
   private recordFlip(): void {
     if (!this.flipEnabled()) return;
     const bounds = this.getBoundingClientRect();
@@ -2492,7 +2500,9 @@ export class WarDataView extends WarElement {
                             event.key === 'ArrowUp' ||
                             event.key === 'Home' ||
                             event.key === 'End' ||
-                            (this.layout === 'strip' &&
+                            (['strip', 'grid', 'masonry'].includes(
+                              this.layout,
+                            ) &&
                               (event.key === 'ArrowLeft' ||
                                 event.key === 'ArrowRight'))
                           ) {
@@ -2509,11 +2519,8 @@ export class WarDataView extends WarElement {
                                   : index +
                                     (event.key === 'ArrowDown' ||
                                     (event.key === 'ArrowRight' &&
-                                      getComputedStyle(this).direction !==
-                                        'rtl') ||
-                                    (event.key === 'ArrowLeft' &&
-                                      getComputedStyle(this).direction ===
-                                        'rtl')
+                                      !this.isRtl()) ||
+                                    (event.key === 'ArrowLeft' && this.isRtl())
                                       ? 1
                                       : -1);
                             rows[
