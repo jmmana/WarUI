@@ -572,6 +572,7 @@ export class WarAutocomplete extends WarElement {
     fullWidth: { type: Boolean, attribute: 'full-width', reflect: true },
     minInputWidth: { type: Number, attribute: 'min-input-width' },
     debugOverlay: { type: Boolean, attribute: 'debug-overlay' },
+    debug: { type: Boolean },
     placeholderWhileScrolling: {
       type: Boolean,
       attribute: 'placeholder-while-scrolling',
@@ -1693,6 +1694,12 @@ export class WarAutocomplete extends WarElement {
   /** Cap on loaded async items: the oldest are dropped from the list and `page-evicted` fires. */
   declare maxLoadedItems: number | undefined;
   private evictedTotal = 0;
+  private eventSeq = 0;
+  private readonly eventLog: {
+    name: string;
+    sequence: number;
+    timestamp: number;
+  }[] = [];
   private consentGranted = true;
   private storageSync: ((e: StorageEvent) => void) | undefined;
   private evictSrc: readonly unknown[] | undefined;
@@ -1740,6 +1747,8 @@ export class WarAutocomplete extends WarElement {
   }
   /** Show a small panel with counts and timings (rendered rows, total, last filter time). */
   declare debugOverlay: boolean;
+  /** Record every event with a sequence number and time for `getEventLog()`. */
+  declare debug: boolean;
   /** While the list scrolls, rows render `placeholderTemplate` instead of the (heavy) option template. */
   declare placeholderWhileScrolling: boolean;
   declare placeholderTemplate:
@@ -2063,6 +2072,7 @@ export class WarAutocomplete extends WarElement {
     this.fullWidth = false;
     this.minInputWidth = undefined;
     this.debugOverlay = false;
+    this.debug = false;
     this.placeholderWhileScrolling = false;
     this.placeholderTemplate = undefined;
     this.scrollIdleMs = 120;
@@ -5353,8 +5363,25 @@ export class WarAutocomplete extends WarElement {
     detail: T,
     options: { cancelable?: boolean } = {},
   ): boolean {
+    if (this.debug) {
+      this.eventLog.push({
+        name,
+        sequence: ++this.eventSeq,
+        timestamp: performance.now(),
+      });
+      if (this.eventLog.length > 200) this.eventLog.shift();
+    }
     this.bus.emit(name, detail);
     return super.emit(name, detail, options);
+  }
+
+  /** With `debug` on: the last 200 events with their order and time, oldest first. */
+  getEventLog(): readonly {
+    name: string;
+    sequence: number;
+    timestamp: number;
+  }[] {
+    return [...this.eventLog];
   }
 
   /** Subscribes to an event by its short name (`change`, `open`, ...): same payload as `war-*`. */

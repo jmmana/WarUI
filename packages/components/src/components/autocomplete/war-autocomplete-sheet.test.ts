@@ -405,3 +405,20 @@ describe('A20 history API', () => {
     expect(store.m.size).toBe(1);
   });
 });
+
+describe('A21 event log', () => {
+  it('F08 debug records ordered events with timestamps', async () => {
+    const el = await sheet((e) => {
+      e.mobileMode = 'dropdown';
+      e.debug = true;
+    });
+    el.setInput('li');
+    await el.updateComplete;
+    const log = el.getEventLog();
+    expect(log.length).toBeGreaterThan(0);
+    expect(log.map((l) => l.sequence)).toEqual(
+      log.map((_, i) => log[0]!.sequence + i),
+    );
+    expect(log[0]!.timestamp).toBeLessThanOrEqual(log.at(-1)!.timestamp);
+  });
+});
