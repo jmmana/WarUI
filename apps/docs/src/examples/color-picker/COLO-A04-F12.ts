@@ -16,9 +16,7 @@ export default colorpickerExample({
   setup(e, v, log, button) {
     e.panels = ['swatches'];
     e.swatches = [0, 40, 80, 150, 200, 250, 290, 330].map((h) => ({
-      h,
-      s: 70,
-      v: 85,
+      color: { h, s: 70, v: 85 },
     }));
     e.swatchColumns = 4;
     e.allowCustomAdd = true;

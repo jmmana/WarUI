@@ -16,7 +16,7 @@ export default colorpickerExample({
   setup(e, v, log, button) {
     e.displayMode = 'popover';
     e.panels = ['area', 'hue'];
-    e.value = null;
+    e.value = null as unknown as undefined;
     e.required = Boolean(v.required);
     e.errorMessage = String(v.message);
     e.addEventListener('invalid', () => log('invalid event'));

@@ -17,11 +17,11 @@ export default colorpickerExample({
     e.displayMode = 'popover';
     e.panels = ['area', 'hue'];
     e.showAlpha = true;
-    e.value = null;
+    e.value = null as unknown as undefined;
     e.placeholder = String(v.placeholder);
     e.emptyValue = v.empty === 'null' ? null : '';
     button('Set null', () => {
-      e.value = null;
+      e.value = null as unknown as undefined;
     });
     button('Set transparent', () => {
       e.value = 'hsla(0, 0%, 0%, 0)';

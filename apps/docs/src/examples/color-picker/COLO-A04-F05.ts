@@ -21,7 +21,10 @@ export default colorpickerExample({
       label: `Swatch ${i + 1}`,
     }));
     e.swatchColumns = 4;
-    e.swatches = [...(e.swatches as object[]), { h: 0, s: 0, v: 100, a: 0.3 }];
+    e.swatches = [
+      ...(e.swatches ?? []),
+      { color: { h: 0, s: 0, v: 100, a: 0.3 } },
+    ];
     e.showAlpha = true;
     e.selectedIndicator = v.indicator as typeof e.selectedIndicator;
     e.showCheckerboard = Boolean(v.checker);

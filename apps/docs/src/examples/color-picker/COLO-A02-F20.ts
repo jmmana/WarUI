@@ -12,7 +12,7 @@ export default colorpickerExample({
     e.showFormatTable = Boolean(v.table);
     e.formatTableFormats = ['hex', 'rgb', 'hsl', 'hwb', 'oklch'];
     e.addEventListener('copy', (event) =>
-      log(`copied ${JSON.stringify((event as CustomEvent).detail)}`),
+      log(`copied ${JSON.stringify((event as unknown as CustomEvent).detail)}`),
     );
     e.addEventListener('copyFallback', () =>
       log('clipboard unavailable: select the text'),
