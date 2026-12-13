@@ -123,6 +123,31 @@ public partial class WarMonthYearPicker : IAsyncDisposable
     [Parameter] public JsonElement? BeforeToggle { get; set; }
     [Parameter] public JsonElement? MultiPresets { get; set; }
     [Parameter] public JsonElement? PresetMode { get; set; }
+    [Parameter] public JsonElement? StartView { get; set; }
+    [Parameter] public JsonElement? DeepestView { get; set; }
+    [Parameter] public JsonElement? TopmostView { get; set; }
+    [Parameter] public JsonElement? DecadeStart { get; set; }
+    [Parameter] public bool? ShowAdjacentPeriods { get; set; }
+    [Parameter] public JsonElement? Transition { get; set; }
+    [Parameter] public double? TransitionDuration { get; set; }
+    [Parameter] public string? TransitionEasing { get; set; }
+    [Parameter] public bool? RespectReducedMotion { get; set; }
+    [Parameter] public JsonElement? PagingTransition { get; set; }
+    [Parameter] public JsonElement? ActivePeriod { get; set; }
+    [Parameter] public bool? RememberDrillFocus { get; set; }
+    [Parameter] public bool? ShowToday { get; set; }
+    [Parameter] public JsonElement? Today { get; set; }
+    [Parameter] public JsonElement? HeaderFormat { get; set; }
+    [Parameter] public JsonElement? CellTemplate { get; set; }
+    [Parameter] public JsonElement? CellClass { get; set; }
+    [Parameter] public JsonElement? Columns { get; set; }
+    [Parameter] public JsonElement? ColumnsByView { get; set; }
+    [Parameter] public JsonElement? ReopenBehavior { get; set; }
+    [Parameter] public JsonElement? AnnouncementFormat { get; set; }
+    [Parameter] public JsonElement? InterruptPolicy { get; set; }
+    [Parameter] public string? PrevLabel { get; set; }
+    [Parameter] public string? NextLabel { get; set; }
+    [Parameter] public JsonElement? DisabledPeriods { get; set; }
     [Parameter] public string? Label { get; set; }
     [Parameter] public string? Locale { get; set; }
     [Parameter] public JsonElement? Messages { get; set; }
@@ -197,6 +222,12 @@ public partial class WarMonthYearPicker : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnCancel { get; set; }
     [Parameter] public EventCallback<JsonElement> OnDraftChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnPresetApply { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnActivePeriodChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnFocusChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTransitionStart { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTransitionEnd { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTransitionCancel { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnViewNavigate { get; set; }
 
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
@@ -247,6 +278,14 @@ public partial class WarMonthYearPicker : IAsyncDisposable
         ["show-counter"] = ShowCounter,
         ["counter-template"] = CounterTemplate,
         ["name"] = Name,
+        ["show-adjacent-periods"] = ShowAdjacentPeriods,
+        ["transition-duration"] = TransitionDuration,
+        ["transition-easing"] = TransitionEasing,
+        ["respect-reduced-motion"] = RespectReducedMotion,
+        ["remember-drill-focus"] = RememberDrillFocus,
+        ["show-today"] = ShowToday,
+        ["prev-label"] = PrevLabel,
+        ["next-label"] = NextLabel,
         ["label"] = Label,
         ["locale"] = Locale,
         ["calendar"] = Calendar,
@@ -321,6 +360,12 @@ public partial class WarMonthYearPicker : IAsyncDisposable
                 ["war-cancel"] = nameof(ReceiveOnCancel),
                 ["war-draft-change"] = nameof(ReceiveOnDraftChange),
                 ["war-preset-apply"] = nameof(ReceiveOnPresetApply),
+                ["war-active-period-change"] = nameof(ReceiveOnActivePeriodChange),
+                ["war-focus-change"] = nameof(ReceiveOnFocusChange),
+                ["war-transition-start"] = nameof(ReceiveOnTransitionStart),
+                ["war-transition-end"] = nameof(ReceiveOnTransitionEnd),
+                ["war-transition-cancel"] = nameof(ReceiveOnTransitionCancel),
+                ["war-view-navigate"] = nameof(ReceiveOnViewNavigate),
             });
         }
 
@@ -433,6 +478,31 @@ public partial class WarMonthYearPicker : IAsyncDisposable
             ["beforeToggle"] = BeforeToggle,
             ["multiPresets"] = MultiPresets,
             ["presetMode"] = PresetMode,
+            ["startView"] = StartView,
+            ["deepestView"] = DeepestView,
+            ["topmostView"] = TopmostView,
+            ["decadeStart"] = DecadeStart,
+            ["showAdjacentPeriods"] = ShowAdjacentPeriods,
+            ["transition"] = Transition,
+            ["transitionDuration"] = TransitionDuration,
+            ["transitionEasing"] = TransitionEasing,
+            ["respectReducedMotion"] = RespectReducedMotion,
+            ["pagingTransition"] = PagingTransition,
+            ["activePeriod"] = ActivePeriod,
+            ["rememberDrillFocus"] = RememberDrillFocus,
+            ["showToday"] = ShowToday,
+            ["today"] = Today,
+            ["headerFormat"] = HeaderFormat,
+            ["cellTemplate"] = CellTemplate,
+            ["cellClass"] = CellClass,
+            ["columns"] = Columns,
+            ["columnsByView"] = ColumnsByView,
+            ["reopenBehavior"] = ReopenBehavior,
+            ["announcementFormat"] = AnnouncementFormat,
+            ["interruptPolicy"] = InterruptPolicy,
+            ["prevLabel"] = PrevLabel,
+            ["nextLabel"] = NextLabel,
+            ["disabledPeriods"] = DisabledPeriods,
             ["label"] = Label,
             ["locale"] = Locale,
             ["messages"] = Messages,
@@ -678,6 +748,42 @@ public partial class WarMonthYearPicker : IAsyncDisposable
     public async Task ReceiveOnPresetApply(JsonElement detail)
     {
         await OnPresetApply.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnActivePeriodChange(JsonElement detail)
+    {
+        await OnActivePeriodChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnFocusChange(JsonElement detail)
+    {
+        await OnFocusChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTransitionStart(JsonElement detail)
+    {
+        await OnTransitionStart.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTransitionEnd(JsonElement detail)
+    {
+        await OnTransitionEnd.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTransitionCancel(JsonElement detail)
+    {
+        await OnTransitionCancel.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnViewNavigate(JsonElement detail)
+    {
+        await OnViewNavigate.InvokeAsync(detail);
     }
 
     public async ValueTask DisposeAsync()

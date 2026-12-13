@@ -9,9 +9,13 @@ import {
   viewChild,
 } from '@angular/core';
 import type {
+  WarMonthYearPickerActivePeriod,
   WarMonthYearPickerAnnouncementFormatter,
+  WarMonthYearPickerCellClassFn,
+  WarMonthYearPickerCellTemplateFn,
   WarMonthYearPickerChipVariant,
   WarMonthYearPickerClearPlacement,
+  WarMonthYearPickerColumnsByView,
   WarMonthYearPickerCommitMode,
   WarMonthYearPickerDisabledInRange,
   WarMonthYearPickerDisplayMode,
@@ -19,6 +23,8 @@ import type {
   WarMonthYearPickerFiscalYearLabelFormatter,
   WarMonthYearPickerFiscalYearNaming,
   WarMonthYearPickerGranularity,
+  WarMonthYearPickerHeaderFormatFn,
+  WarMonthYearPickerInterruptPolicy,
   WarMonthYearPickerMaxBehavior,
   WarMonthYearPickerMinEnforcement,
   WarMonthYearPickerMode,
@@ -31,6 +37,7 @@ import type {
   WarMonthYearPickerMultiPeriodShortcut,
   WarMonthYearPickerMultiPreset,
   WarMonthYearPickerMultiValueInput,
+  WarMonthYearPickerPagingTransition,
   WarMonthYearPickerPanelNavigation,
   WarMonthYearPickerParseInputFn,
   WarMonthYearPickerPartialPeriodPolicy,
@@ -42,6 +49,7 @@ import type {
   WarMonthYearPickerRangePoint,
   WarMonthYearPickerRangePreset,
   WarMonthYearPickerRangeValue,
+  WarMonthYearPickerReopenBehavior,
   WarMonthYearPickerReverseSelection,
   WarMonthYearPickerSelectAllScope,
   WarMonthYearPickerSelectionMode,
@@ -52,6 +60,8 @@ import type {
   WarMonthYearPickerValueInput,
   WarMonthYearPickerValueOrder,
   WarMonthYearPickerView,
+  WarMonthYearPickerViewAnnouncementFormatFn,
+  WarMonthYearPickerViewTransition,
 } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
@@ -169,6 +179,31 @@ type NativeElement = HTMLElement & {
   beforeToggle?: WarMonthYearPickerMultiBeforeToggleFn | null;
   multiPresets?: WarMonthYearPickerMultiPreset[] | null;
   presetMode?: WarMonthYearPickerPresetMode;
+  startView?: WarMonthYearPickerView | undefined;
+  deepestView?: WarMonthYearPickerView;
+  topmostView?: WarMonthYearPickerView;
+  decadeStart?: number | null;
+  showAdjacentPeriods?: boolean;
+  transition?: WarMonthYearPickerViewTransition;
+  transitionDuration?: number;
+  transitionEasing?: string;
+  respectReducedMotion?: boolean;
+  pagingTransition?: WarMonthYearPickerPagingTransition;
+  activePeriod?: WarMonthYearPickerActivePeriod | null;
+  rememberDrillFocus?: boolean;
+  showToday?: boolean;
+  today?: Date | null;
+  headerFormat?: WarMonthYearPickerHeaderFormatFn | null;
+  cellTemplate?: WarMonthYearPickerCellTemplateFn | null;
+  cellClass?: WarMonthYearPickerCellClassFn | null;
+  columns?: number | null;
+  columnsByView?: WarMonthYearPickerColumnsByView | null;
+  reopenBehavior?: WarMonthYearPickerReopenBehavior;
+  announcementFormat?: WarMonthYearPickerViewAnnouncementFormatFn | null;
+  interruptPolicy?: WarMonthYearPickerInterruptPolicy;
+  prevLabel?: string;
+  nextLabel?: string;
+  disabledPeriods?: string[] | null;
   label?: string;
   locale?: string;
   messages?: Record<string, string> | null;
@@ -253,6 +288,12 @@ type NativeElement = HTMLElement & {
       (war-cancel)="handleonCancel($event)"
       (war-draft-change)="handleonDraftChange($event)"
       (war-preset-apply)="handleonPresetApply($event)"
+      (war-active-period-change)="handleonActivePeriodChange($event)"
+      (war-focus-change)="handleonFocusChange($event)"
+      (war-transition-start)="handleonTransitionStart($event)"
+      (war-transition-end)="handleonTransitionEnd($event)"
+      (war-transition-cancel)="handleonTransitionCancel($event)"
+      (war-view-navigate)="handleonViewNavigate($event)"
     >
     </war-month-year-picker>
   `,
@@ -387,6 +428,32 @@ export class WarMonthYearPicker {
   readonly beforeToggle = input<WarMonthYearPickerMultiBeforeToggleFn | null>();
   readonly multiPresets = input<WarMonthYearPickerMultiPreset[] | null>();
   readonly presetMode = input<WarMonthYearPickerPresetMode>();
+  readonly startView = input<WarMonthYearPickerView | undefined>();
+  readonly deepestView = input<WarMonthYearPickerView>();
+  readonly topmostView = input<WarMonthYearPickerView>();
+  readonly decadeStart = input<number | null>();
+  readonly showAdjacentPeriods = input<boolean>();
+  readonly transition = input<WarMonthYearPickerViewTransition>();
+  readonly transitionDuration = input<number>();
+  readonly transitionEasing = input<string>();
+  readonly respectReducedMotion = input<boolean>();
+  readonly pagingTransition = input<WarMonthYearPickerPagingTransition>();
+  readonly activePeriod = input<WarMonthYearPickerActivePeriod | null>();
+  readonly rememberDrillFocus = input<boolean>();
+  readonly showToday = input<boolean>();
+  readonly today = input<Date | null>();
+  readonly headerFormat = input<WarMonthYearPickerHeaderFormatFn | null>();
+  readonly cellTemplate = input<WarMonthYearPickerCellTemplateFn | null>();
+  readonly cellClass = input<WarMonthYearPickerCellClassFn | null>();
+  readonly columns = input<number | null>();
+  readonly columnsByView = input<WarMonthYearPickerColumnsByView | null>();
+  readonly reopenBehavior = input<WarMonthYearPickerReopenBehavior>();
+  readonly announcementFormat =
+    input<WarMonthYearPickerViewAnnouncementFormatFn | null>();
+  readonly interruptPolicy = input<WarMonthYearPickerInterruptPolicy>();
+  readonly prevLabel = input<string>();
+  readonly nextLabel = input<string>();
+  readonly disabledPeriods = input<string[] | null>();
   readonly label = input<string>();
   readonly locale = input<string>();
   readonly messages = input<Record<string, string> | null>();
@@ -463,6 +530,12 @@ export class WarMonthYearPicker {
   readonly cancel = output<CustomEvent<unknown>>();
   readonly draftChange = output<CustomEvent<unknown>>();
   readonly presetApply = output<CustomEvent<unknown>>();
+  readonly activePeriodChange = output<CustomEvent<unknown>>();
+  readonly focusChange = output<CustomEvent<unknown>>();
+  readonly transitionStart = output<CustomEvent<unknown>>();
+  readonly transitionEnd = output<CustomEvent<unknown>>();
+  readonly transitionCancel = output<CustomEvent<unknown>>();
+  readonly viewNavigate = output<CustomEvent<unknown>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -718,6 +791,65 @@ export class WarMonthYearPicker {
       if (multiPresets !== undefined) control.multiPresets = multiPresets;
       const presetMode = this.presetMode();
       if (presetMode !== undefined) control.presetMode = presetMode;
+      const startView = this.startView();
+      if (startView !== undefined) control.startView = startView;
+      const deepestView = this.deepestView();
+      if (deepestView !== undefined) control.deepestView = deepestView;
+      const topmostView = this.topmostView();
+      if (topmostView !== undefined) control.topmostView = topmostView;
+      const decadeStart = this.decadeStart();
+      if (decadeStart !== undefined) control.decadeStart = decadeStart;
+      const showAdjacentPeriods = this.showAdjacentPeriods();
+      if (showAdjacentPeriods !== undefined)
+        control.showAdjacentPeriods = showAdjacentPeriods;
+      const transition = this.transition();
+      if (transition !== undefined) control.transition = transition;
+      const transitionDuration = this.transitionDuration();
+      if (transitionDuration !== undefined)
+        control.transitionDuration = transitionDuration;
+      const transitionEasing = this.transitionEasing();
+      if (transitionEasing !== undefined)
+        control.transitionEasing = transitionEasing;
+      const respectReducedMotion = this.respectReducedMotion();
+      if (respectReducedMotion !== undefined)
+        control.respectReducedMotion = respectReducedMotion;
+      const pagingTransition = this.pagingTransition();
+      if (pagingTransition !== undefined)
+        control.pagingTransition = pagingTransition;
+      const activePeriod = this.activePeriod();
+      if (activePeriod !== undefined) control.activePeriod = activePeriod;
+      const rememberDrillFocus = this.rememberDrillFocus();
+      if (rememberDrillFocus !== undefined)
+        control.rememberDrillFocus = rememberDrillFocus;
+      const showToday = this.showToday();
+      if (showToday !== undefined) control.showToday = showToday;
+      const today = this.today();
+      if (today !== undefined) control.today = today;
+      const headerFormat = this.headerFormat();
+      if (headerFormat !== undefined) control.headerFormat = headerFormat;
+      const cellTemplate = this.cellTemplate();
+      if (cellTemplate !== undefined) control.cellTemplate = cellTemplate;
+      const cellClass = this.cellClass();
+      if (cellClass !== undefined) control.cellClass = cellClass;
+      const columns = this.columns();
+      if (columns !== undefined) control.columns = columns;
+      const columnsByView = this.columnsByView();
+      if (columnsByView !== undefined) control.columnsByView = columnsByView;
+      const reopenBehavior = this.reopenBehavior();
+      if (reopenBehavior !== undefined) control.reopenBehavior = reopenBehavior;
+      const announcementFormat = this.announcementFormat();
+      if (announcementFormat !== undefined)
+        control.announcementFormat = announcementFormat;
+      const interruptPolicy = this.interruptPolicy();
+      if (interruptPolicy !== undefined)
+        control.interruptPolicy = interruptPolicy;
+      const prevLabel = this.prevLabel();
+      if (prevLabel !== undefined) control.prevLabel = prevLabel;
+      const nextLabel = this.nextLabel();
+      if (nextLabel !== undefined) control.nextLabel = nextLabel;
+      const disabledPeriods = this.disabledPeriods();
+      if (disabledPeriods !== undefined)
+        control.disabledPeriods = disabledPeriods;
       const label = this.label();
       if (label !== undefined) control.label = label;
       const locale = this.locale();
@@ -1005,5 +1137,41 @@ export class WarMonthYearPicker {
     const customEvent = event as CustomEvent<unknown>;
 
     this.presetApply.emit(customEvent);
+  }
+
+  protected handleonActivePeriodChange(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.activePeriodChange.emit(customEvent);
+  }
+
+  protected handleonFocusChange(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.focusChange.emit(customEvent);
+  }
+
+  protected handleonTransitionStart(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.transitionStart.emit(customEvent);
+  }
+
+  protected handleonTransitionEnd(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.transitionEnd.emit(customEvent);
+  }
+
+  protected handleonTransitionCancel(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.transitionCancel.emit(customEvent);
+  }
+
+  protected handleonViewNavigate(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.viewNavigate.emit(customEvent);
   }
 }

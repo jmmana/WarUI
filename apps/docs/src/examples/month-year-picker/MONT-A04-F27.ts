@@ -1,14 +1,18 @@
-import { defineMonthYearPickerExample } from '../../lib/month-year-picker-example.js';
+import { warMonthYearPickerExample } from '../../lib/month-year-picker-example.js';
 
-export default defineMonthYearPickerExample({
-  id: 'MONT-A04-F27',
-  title: 'Locale, Calendar Numerals and RTL in Views',
-  description:
-    'Renders localized month names, Arabic-Indic numerals, and automatic RTL reading direction across every view.',
-  props: {
-    inline: true,
-    viewYear: 2025,
-    locale: 'ar-EG',
-    numberingSystem: 'arab',
+export default warMonthYearPickerExample(
+  'MONT-A04-F27',
+  'Locale, Calendar Numerals and RTL in Views',
+  'Renders localized month names, Arabic-Indic numerals, and automatic RTL reading direction across every view.',
+  {
+    setup: async (demo) => {
+      const { s } = demo;
+      s.viewYear = 2025;
+      s.locale = 'ar-EG';
+      s.numberingSystem = 'arab';
+      s.show();
+      await s.updateComplete;
+    },
+    code: `<war-month-year-picker locale="ar-EG" numbering-system="arab"></war-month-year-picker>`,
   },
-});
+);

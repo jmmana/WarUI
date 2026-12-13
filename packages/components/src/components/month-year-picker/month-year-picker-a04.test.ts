@@ -640,8 +640,8 @@ describe('WarMonthYearPicker A04 — Panel Views and Drill Navigation', () => {
     const liveRegion = el.shadowRoot?.querySelector('[aria-live="polite"]');
     expect(liveRegion?.textContent?.trim()).toContain('View year:');
 
-    // Suppress announcements when announce="off"
-    el.announce = 'off';
+    // Suppress announcements when announce is false
+    el.announce = false;
     await el.drillUp();
     await el.updateComplete;
     expect(liveRegion?.textContent?.trim()).not.toContain('View decade:');

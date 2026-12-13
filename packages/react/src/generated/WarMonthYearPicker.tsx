@@ -2,9 +2,13 @@
 'use client';
 import '@warlockcode/warui/components/month-year-picker/war-month-year-picker';
 import type {
+  WarMonthYearPickerActivePeriod,
   WarMonthYearPickerAnnouncementFormatter,
+  WarMonthYearPickerCellClassFn,
+  WarMonthYearPickerCellTemplateFn,
   WarMonthYearPickerChipVariant,
   WarMonthYearPickerClearPlacement,
+  WarMonthYearPickerColumnsByView,
   WarMonthYearPickerCommitMode,
   WarMonthYearPickerDisabledInRange,
   WarMonthYearPickerDisplayMode,
@@ -12,6 +16,8 @@ import type {
   WarMonthYearPickerFiscalYearLabelFormatter,
   WarMonthYearPickerFiscalYearNaming,
   WarMonthYearPickerGranularity,
+  WarMonthYearPickerHeaderFormatFn,
+  WarMonthYearPickerInterruptPolicy,
   WarMonthYearPickerMaxBehavior,
   WarMonthYearPickerMinEnforcement,
   WarMonthYearPickerMode,
@@ -24,6 +30,7 @@ import type {
   WarMonthYearPickerMultiPeriodShortcut,
   WarMonthYearPickerMultiPreset,
   WarMonthYearPickerMultiValueInput,
+  WarMonthYearPickerPagingTransition,
   WarMonthYearPickerPanelNavigation,
   WarMonthYearPickerParseInputFn,
   WarMonthYearPickerPartialPeriodPolicy,
@@ -35,6 +42,7 @@ import type {
   WarMonthYearPickerRangePoint,
   WarMonthYearPickerRangePreset,
   WarMonthYearPickerRangeValue,
+  WarMonthYearPickerReopenBehavior,
   WarMonthYearPickerReverseSelection,
   WarMonthYearPickerSelectAllScope,
   WarMonthYearPickerSelectionMode,
@@ -45,6 +53,8 @@ import type {
   WarMonthYearPickerValueInput,
   WarMonthYearPickerValueOrder,
   WarMonthYearPickerView,
+  WarMonthYearPickerViewAnnouncementFormatFn,
+  WarMonthYearPickerViewTransition,
 } from '@warlockcode/warui';
 import {
   createElement,
@@ -170,6 +180,31 @@ type NativeElement = HTMLElement & {
   beforeToggle?: WarMonthYearPickerMultiBeforeToggleFn | null;
   multiPresets?: WarMonthYearPickerMultiPreset[] | null;
   presetMode?: WarMonthYearPickerPresetMode;
+  startView?: WarMonthYearPickerView | undefined;
+  deepestView?: WarMonthYearPickerView;
+  topmostView?: WarMonthYearPickerView;
+  decadeStart?: number | null;
+  showAdjacentPeriods?: boolean;
+  transition?: WarMonthYearPickerViewTransition;
+  transitionDuration?: number;
+  transitionEasing?: string;
+  respectReducedMotion?: boolean;
+  pagingTransition?: WarMonthYearPickerPagingTransition;
+  activePeriod?: WarMonthYearPickerActivePeriod | null;
+  rememberDrillFocus?: boolean;
+  showToday?: boolean;
+  today?: Date | null;
+  headerFormat?: WarMonthYearPickerHeaderFormatFn | null;
+  cellTemplate?: WarMonthYearPickerCellTemplateFn | null;
+  cellClass?: WarMonthYearPickerCellClassFn | null;
+  columns?: number | null;
+  columnsByView?: WarMonthYearPickerColumnsByView | null;
+  reopenBehavior?: WarMonthYearPickerReopenBehavior;
+  announcementFormat?: WarMonthYearPickerViewAnnouncementFormatFn | null;
+  interruptPolicy?: WarMonthYearPickerInterruptPolicy;
+  prevLabel?: string;
+  nextLabel?: string;
+  disabledPeriods?: string[] | null;
   label?: string;
   locale?: string;
   messages?: Record<string, string> | null;
@@ -320,6 +355,31 @@ export interface WarMonthYearPickerProps extends Omit<
   | 'beforeToggle'
   | 'multiPresets'
   | 'presetMode'
+  | 'startView'
+  | 'deepestView'
+  | 'topmostView'
+  | 'decadeStart'
+  | 'showAdjacentPeriods'
+  | 'transition'
+  | 'transitionDuration'
+  | 'transitionEasing'
+  | 'respectReducedMotion'
+  | 'pagingTransition'
+  | 'activePeriod'
+  | 'rememberDrillFocus'
+  | 'showToday'
+  | 'today'
+  | 'headerFormat'
+  | 'cellTemplate'
+  | 'cellClass'
+  | 'columns'
+  | 'columnsByView'
+  | 'reopenBehavior'
+  | 'announcementFormat'
+  | 'interruptPolicy'
+  | 'prevLabel'
+  | 'nextLabel'
+  | 'disabledPeriods'
   | 'label'
   | 'locale'
   | 'messages'
@@ -394,6 +454,12 @@ export interface WarMonthYearPickerProps extends Omit<
   | 'onCancel'
   | 'onDraftChange'
   | 'onPresetApply'
+  | 'onActivePeriodChange'
+  | 'onFocusChange'
+  | 'onTransitionStart'
+  | 'onTransitionEnd'
+  | 'onTransitionCancel'
+  | 'onViewNavigate'
 > {
   mode?: WarMonthYearPickerMode | undefined;
   defaultMode?: WarMonthYearPickerMode | undefined;
@@ -509,6 +575,31 @@ export interface WarMonthYearPickerProps extends Omit<
   beforeToggle?: WarMonthYearPickerMultiBeforeToggleFn | null;
   multiPresets?: WarMonthYearPickerMultiPreset[] | null;
   presetMode?: WarMonthYearPickerPresetMode;
+  startView?: WarMonthYearPickerView | undefined;
+  deepestView?: WarMonthYearPickerView;
+  topmostView?: WarMonthYearPickerView;
+  decadeStart?: number | null;
+  showAdjacentPeriods?: boolean;
+  transition?: WarMonthYearPickerViewTransition;
+  transitionDuration?: number;
+  transitionEasing?: string;
+  respectReducedMotion?: boolean;
+  pagingTransition?: WarMonthYearPickerPagingTransition;
+  activePeriod?: WarMonthYearPickerActivePeriod | null;
+  rememberDrillFocus?: boolean;
+  showToday?: boolean;
+  today?: Date | null;
+  headerFormat?: WarMonthYearPickerHeaderFormatFn | null;
+  cellTemplate?: WarMonthYearPickerCellTemplateFn | null;
+  cellClass?: WarMonthYearPickerCellClassFn | null;
+  columns?: number | null;
+  columnsByView?: WarMonthYearPickerColumnsByView | null;
+  reopenBehavior?: WarMonthYearPickerReopenBehavior;
+  announcementFormat?: WarMonthYearPickerViewAnnouncementFormatFn | null;
+  interruptPolicy?: WarMonthYearPickerInterruptPolicy;
+  prevLabel?: string;
+  nextLabel?: string;
+  disabledPeriods?: string[] | null;
   label?: string;
   locale?: string;
   messages?: Record<string, string> | null;
@@ -583,6 +674,12 @@ export interface WarMonthYearPickerProps extends Omit<
   onCancel?: (event: CustomEvent<unknown>) => void;
   onDraftChange?: (event: CustomEvent<unknown>) => void;
   onPresetApply?: (event: CustomEvent<unknown>) => void;
+  onActivePeriodChange?: (event: CustomEvent<unknown>) => void;
+  onFocusChange?: (event: CustomEvent<unknown>) => void;
+  onTransitionStart?: (event: CustomEvent<unknown>) => void;
+  onTransitionEnd?: (event: CustomEvent<unknown>) => void;
+  onTransitionCancel?: (event: CustomEvent<unknown>) => void;
+  onViewNavigate?: (event: CustomEvent<unknown>) => void;
 }
 
 export const WarMonthYearPicker = forwardRef<
@@ -696,6 +793,31 @@ export const WarMonthYearPicker = forwardRef<
     beforeToggle,
     multiPresets,
     presetMode,
+    startView,
+    deepestView,
+    topmostView,
+    decadeStart,
+    showAdjacentPeriods,
+    transition,
+    transitionDuration,
+    transitionEasing,
+    respectReducedMotion,
+    pagingTransition,
+    activePeriod,
+    rememberDrillFocus,
+    showToday,
+    today,
+    headerFormat,
+    cellTemplate,
+    cellClass,
+    columns,
+    columnsByView,
+    reopenBehavior,
+    announcementFormat,
+    interruptPolicy,
+    prevLabel,
+    nextLabel,
+    disabledPeriods,
     label,
     locale,
     messages,
@@ -770,6 +892,12 @@ export const WarMonthYearPicker = forwardRef<
     onCancel,
     onDraftChange,
     onPresetApply,
+    onActivePeriodChange,
+    onFocusChange,
+    onTransitionStart,
+    onTransitionEnd,
+    onTransitionCancel,
+    onViewNavigate,
     ...attributes
   },
   ref,
@@ -914,6 +1042,38 @@ export const WarMonthYearPicker = forwardRef<
     if (beforeToggle !== undefined) node.beforeToggle = beforeToggle;
     if (multiPresets !== undefined) node.multiPresets = multiPresets;
     if (presetMode !== undefined) node.presetMode = presetMode;
+    if (startView !== undefined) node.startView = startView;
+    if (deepestView !== undefined) node.deepestView = deepestView;
+    if (topmostView !== undefined) node.topmostView = topmostView;
+    if (decadeStart !== undefined) node.decadeStart = decadeStart;
+    if (showAdjacentPeriods !== undefined)
+      node.showAdjacentPeriods = showAdjacentPeriods;
+    if (transition !== undefined) node.transition = transition;
+    if (transitionDuration !== undefined)
+      node.transitionDuration = transitionDuration;
+    if (transitionEasing !== undefined)
+      node.transitionEasing = transitionEasing;
+    if (respectReducedMotion !== undefined)
+      node.respectReducedMotion = respectReducedMotion;
+    if (pagingTransition !== undefined)
+      node.pagingTransition = pagingTransition;
+    if (activePeriod !== undefined) node.activePeriod = activePeriod;
+    if (rememberDrillFocus !== undefined)
+      node.rememberDrillFocus = rememberDrillFocus;
+    if (showToday !== undefined) node.showToday = showToday;
+    if (today !== undefined) node.today = today;
+    if (headerFormat !== undefined) node.headerFormat = headerFormat;
+    if (cellTemplate !== undefined) node.cellTemplate = cellTemplate;
+    if (cellClass !== undefined) node.cellClass = cellClass;
+    if (columns !== undefined) node.columns = columns;
+    if (columnsByView !== undefined) node.columnsByView = columnsByView;
+    if (reopenBehavior !== undefined) node.reopenBehavior = reopenBehavior;
+    if (announcementFormat !== undefined)
+      node.announcementFormat = announcementFormat;
+    if (interruptPolicy !== undefined) node.interruptPolicy = interruptPolicy;
+    if (prevLabel !== undefined) node.prevLabel = prevLabel;
+    if (nextLabel !== undefined) node.nextLabel = nextLabel;
+    if (disabledPeriods !== undefined) node.disabledPeriods = disabledPeriods;
     if (label !== undefined) node.label = label;
     if (locale !== undefined) node.locale = locale;
     if (messages !== undefined) node.messages = messages;
@@ -1090,6 +1250,33 @@ export const WarMonthYearPicker = forwardRef<
       onPresetApply?.(event as CustomEvent<unknown>);
     };
     node.addEventListener('war-preset-apply', handleonPresetApply);
+    const handleonActivePeriodChange = (event: Event) => {
+      onActivePeriodChange?.(event as CustomEvent<unknown>);
+    };
+    node.addEventListener(
+      'war-active-period-change',
+      handleonActivePeriodChange,
+    );
+    const handleonFocusChange = (event: Event) => {
+      onFocusChange?.(event as CustomEvent<unknown>);
+    };
+    node.addEventListener('war-focus-change', handleonFocusChange);
+    const handleonTransitionStart = (event: Event) => {
+      onTransitionStart?.(event as CustomEvent<unknown>);
+    };
+    node.addEventListener('war-transition-start', handleonTransitionStart);
+    const handleonTransitionEnd = (event: Event) => {
+      onTransitionEnd?.(event as CustomEvent<unknown>);
+    };
+    node.addEventListener('war-transition-end', handleonTransitionEnd);
+    const handleonTransitionCancel = (event: Event) => {
+      onTransitionCancel?.(event as CustomEvent<unknown>);
+    };
+    node.addEventListener('war-transition-cancel', handleonTransitionCancel);
+    const handleonViewNavigate = (event: Event) => {
+      onViewNavigate?.(event as CustomEvent<unknown>);
+    };
+    node.addEventListener('war-view-navigate', handleonViewNavigate);
     return () => {
       node.removeEventListener('war-value-change', handleonValueChange);
       node.removeEventListener('war-mode-change', handleonModeChange);
@@ -1137,6 +1324,18 @@ export const WarMonthYearPicker = forwardRef<
       node.removeEventListener('war-cancel', handleonCancel);
       node.removeEventListener('war-draft-change', handleonDraftChange);
       node.removeEventListener('war-preset-apply', handleonPresetApply);
+      node.removeEventListener(
+        'war-active-period-change',
+        handleonActivePeriodChange,
+      );
+      node.removeEventListener('war-focus-change', handleonFocusChange);
+      node.removeEventListener('war-transition-start', handleonTransitionStart);
+      node.removeEventListener('war-transition-end', handleonTransitionEnd);
+      node.removeEventListener(
+        'war-transition-cancel',
+        handleonTransitionCancel,
+      );
+      node.removeEventListener('war-view-navigate', handleonViewNavigate);
     };
   });
 

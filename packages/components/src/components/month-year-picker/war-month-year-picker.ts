@@ -1491,7 +1491,7 @@ export class WarMonthYearPicker extends WarKitElement {
   }
 
   private _announceView(view: WarMonthYearPickerView): void {
-    if (!this.announce || this.announce === 'off') return;
+    if (!this.announce) return;
     const label = this._headerTitle();
     const loc = this.locale || 'en-US';
     const text = this.announcementFormat
