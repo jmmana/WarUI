@@ -125,6 +125,11 @@ export function publicTypeImport(element: ElementModel): string {
       if (new RegExp(`\\b${name}\\b`).test(source) && !componentTypes.includes(name))
         componentTypes.push(name);
   }
+  // WarTransferList public types are named Transfer* (plus WarTransferTokenOverrides) and ship from the components package.
+  if (prefix === 'WarTransferList') {
+    for (const name of source.match(/\b(?:Transfer[A-Z][A-Za-z0-9_]*|WarTransferTokenOverrides)\b/g) ?? [])
+      if (!componentTypes.includes(name)) componentTypes.push(name);
+  }
   // Option types declared by the diagram element itself ship from the components package.
   const diagramElementTypes = new Set(['DiagramPortOptions', 'DiagramTransformOptions']);
   const allDiagramTypes =
@@ -147,7 +152,30 @@ export function publicTypeImport(element: ElementModel): string {
         ].sort()
       : [];
   componentTypes.push(...dockComponentTypes);
+  // WarAutocomplete and WarComboBox public types are named AutoComplete* and ship from the components package.
+  if (prefix === 'WarAutocomplete' || prefix === 'WarComboBox') {
+    for (const name of source.match(/\bAutoComplete[A-Z][A-Za-z0-9_]*\b/g) ?? [])
+      if (!componentTypes.includes(name)) componentTypes.push(name);
+  }
+  // WarCascadingSelect public types are named Cascading* and ship from the components package.
+  if (prefix === 'WarCascadingSelect') {
+    for (const name of source.match(/\bCascading[A-Z][A-Za-z0-9_]*\b/g) ?? [])
+      if (!componentTypes.includes(name)) componentTypes.push(name);
+  }
   componentTypes.sort();
+  // Autocomplete-family elements take their data-source types from the core package.
+  const listboxTypes =
+    prefix === 'WarAutocomplete' || prefix === 'WarComboBox'
+      ? [
+          'AdapterHooks',
+          'AsyncMessages',
+          'DataAdapter',
+          'LruCacheOptions',
+          'OptionItem',
+          'Page',
+          'SectionProvider',
+        ].filter((name) => new RegExp(`\\b${name}\\b`).test(source))
+      : [];
   const dockTypes =
     prefix === 'WarDockManager'
       ? [...new Set(source.match(/\bDock[A-Z][A-Za-z0-9_]*\b/g) ?? [])].sort()
@@ -161,6 +189,9 @@ export function publicTypeImport(element: ElementModel): string {
       : '',
     dockTypes.length
       ? `import type { ${dockTypes.join(', ')} } from '@warlockcode/warui-core';`
+      : '',
+    listboxTypes.length
+      ? `import type { ${listboxTypes.join(', ')} } from '@warlockcode/warui-core';`
       : '',
   ]
     .filter(Boolean)

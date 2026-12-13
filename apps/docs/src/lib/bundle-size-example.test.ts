@@ -7,6 +7,7 @@ const modules = import.meta.glob<{ default: Example }>(
     '../examples/grid-system/GRIDS-A08-F11.ts',
     '../examples/alert-dialog/ALERT-A07-F10.ts',
     '../examples/sparkline/SPAR-A08-F12.ts',
+    '../examples/masonry/MSNRY-A08-F12.ts',
   ],
   { eager: true },
 );

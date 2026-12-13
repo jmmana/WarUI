@@ -38,3 +38,4 @@ export {
   type BigRange,
 } from './pagination-bigint.js';
 export type { WarPaginationBigNumeric } from './war-pagination.js';
+export * from './pagination-extras.js';

@@ -19,6 +19,7 @@ export {
   type WarDiagramProps,
 } from './war-diagram.js';
 export { WarSpinner, type WarSpinnerProps } from './war-spinner.js';
+export { useMasonry, type UseMasonryResult } from './use-masonry.js';
 export {
   useSpinner,
   type SpinnerTask,
@@ -41,3 +42,4 @@ export {
   type UseToastResult,
   type WarToasterProviderProps,
 } from './use-toast.js';
+export { useAppBar, type WarAppBarRef } from './use-app-bar.js';

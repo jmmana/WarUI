@@ -18,3 +18,4 @@ export {
   createResizableBoxDriver,
   type WarResizableBoxDriver,
 } from './resizable-box-testing.js';
+export * from './resizable-box-docs.js';
