@@ -9,7 +9,9 @@ import type {
   MultiSelectCommand,
   MultiSelectDataSource,
   MultiSelectDuplicatePolicy,
+  MultiSelectExpandTrigger,
   MultiSelectGroupDef,
+  MultiSelectGroupHeaderContext,
   MultiSelectGroupOrder,
   MultiSelectKeyBindings,
   MultiSelectKeyMessageKey,
@@ -169,6 +171,18 @@ type NativeElement = HTMLElement & {
   treeData?: readonly MultiSelectNode[];
   cascade?: boolean;
   treeStrategy?: MultiSelectTreeStrategy;
+  indentSize?: number;
+  groupHeaderHeight?: number;
+  groupJumpKeys?: readonly [string, string] | undefined;
+  panelLayout?: 'list' | 'columns';
+  columnWidth?: number;
+  expandTrigger?: MultiSelectExpandTrigger;
+  loadChildren?:
+    | ((node: MultiSelectNode) => Promise<readonly MultiSelectNode[]>)
+    | undefined;
+  loadingNodes?: ReadonlySet<unknown>;
+  failedNodes?: ReadonlySet<unknown>;
+  maxDepth?: number;
   commands?: readonly MultiSelectCommand[];
   toolbar?: boolean;
   bulkTemplates?: MultiSelectBulkTemplates;
@@ -193,6 +207,9 @@ type NativeElement = HTMLElement & {
   stableOrder?: boolean;
   selectedSort?: MultiSelectSelectedSort<unknown>;
   optionTemplate?: ((ctx: MultiSelectOptionContext) => unknown) | undefined;
+  groupHeaderTemplate?:
+    ((ctx: MultiSelectGroupHeaderContext) => unknown) | undefined;
+  groupHeaderClass?: ((key: string) => string | undefined) | undefined;
   optionClass?: ((item: unknown) => string | undefined) | undefined;
   failedAvatars?: ReadonlySet<string>;
   transformResponse?: ((response: unknown) => unknown) | undefined;
@@ -361,6 +378,16 @@ export interface WarMultiSelectProps extends Omit<
   | 'treeData'
   | 'cascade'
   | 'treeStrategy'
+  | 'indentSize'
+  | 'groupHeaderHeight'
+  | 'groupJumpKeys'
+  | 'panelLayout'
+  | 'columnWidth'
+  | 'expandTrigger'
+  | 'loadChildren'
+  | 'loadingNodes'
+  | 'failedNodes'
+  | 'maxDepth'
   | 'commands'
   | 'toolbar'
   | 'bulkTemplates'
@@ -383,6 +410,8 @@ export interface WarMultiSelectProps extends Omit<
   | 'stableOrder'
   | 'selectedSort'
   | 'optionTemplate'
+  | 'groupHeaderTemplate'
+  | 'groupHeaderClass'
   | 'optionClass'
   | 'failedAvatars'
   | 'transformResponse'
@@ -420,6 +449,8 @@ export interface WarMultiSelectProps extends Omit<
   | 'onInput'
   | 'onLimit'
   | 'onBeforeKeyAction'
+  | 'onNodeLoading'
+  | 'onLoadError'
   | 'onOpen'
   | 'onClose'
   | 'onTagRemove'
@@ -562,6 +593,18 @@ export interface WarMultiSelectProps extends Omit<
   treeData?: readonly MultiSelectNode[];
   cascade?: boolean;
   treeStrategy?: MultiSelectTreeStrategy;
+  indentSize?: number;
+  groupHeaderHeight?: number;
+  groupJumpKeys?: readonly [string, string] | undefined;
+  panelLayout?: 'list' | 'columns';
+  columnWidth?: number;
+  expandTrigger?: MultiSelectExpandTrigger;
+  loadChildren?:
+    | ((node: MultiSelectNode) => Promise<readonly MultiSelectNode[]>)
+    | undefined;
+  loadingNodes?: ReadonlySet<unknown>;
+  failedNodes?: ReadonlySet<unknown>;
+  maxDepth?: number;
   commands?: readonly MultiSelectCommand[];
   toolbar?: boolean;
   bulkTemplates?: MultiSelectBulkTemplates;
@@ -586,6 +629,9 @@ export interface WarMultiSelectProps extends Omit<
   stableOrder?: boolean;
   selectedSort?: MultiSelectSelectedSort<unknown>;
   optionTemplate?: ((ctx: MultiSelectOptionContext) => unknown) | undefined;
+  groupHeaderTemplate?:
+    ((ctx: MultiSelectGroupHeaderContext) => unknown) | undefined;
+  groupHeaderClass?: ((key: string) => string | undefined) | undefined;
   optionClass?: ((item: unknown) => string | undefined) | undefined;
   failedAvatars?: ReadonlySet<string>;
   transformResponse?: ((response: unknown) => unknown) | undefined;
@@ -639,6 +685,10 @@ export interface WarMultiSelectProps extends Omit<
   onBeforeKeyAction?: (
     event: CustomEvent<{ action: string; key: string }>,
   ) => void;
+  onNodeLoading?: (
+    event: CustomEvent<{ id: unknown; loading: boolean }>,
+  ) => void;
+  onLoadError?: (event: CustomEvent<{ id: unknown; error: unknown }>) => void;
   onOpen?: (event: CustomEvent<void>) => void;
   onClose?: (event: CustomEvent<void>) => void;
   onTagRemove?: (event: CustomEvent<{ value: unknown; index: number }>) => void;
@@ -778,6 +828,16 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       treeData,
       cascade,
       treeStrategy,
+      indentSize,
+      groupHeaderHeight,
+      groupJumpKeys,
+      panelLayout,
+      columnWidth,
+      expandTrigger,
+      loadChildren,
+      loadingNodes,
+      failedNodes,
+      maxDepth,
       commands,
       toolbar,
       bulkTemplates,
@@ -800,6 +860,8 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       stableOrder,
       selectedSort,
       optionTemplate,
+      groupHeaderTemplate,
+      groupHeaderClass,
       optionClass,
       failedAvatars,
       transformResponse,
@@ -837,6 +899,8 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       onInput,
       onLimit,
       onBeforeKeyAction,
+      onNodeLoading,
+      onLoadError,
       onOpen,
       onClose,
       onTagRemove,
@@ -994,6 +1058,17 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       if (treeData !== undefined) node.treeData = treeData;
       if (cascade !== undefined) node.cascade = cascade;
       if (treeStrategy !== undefined) node.treeStrategy = treeStrategy;
+      if (indentSize !== undefined) node.indentSize = indentSize;
+      if (groupHeaderHeight !== undefined)
+        node.groupHeaderHeight = groupHeaderHeight;
+      if (groupJumpKeys !== undefined) node.groupJumpKeys = groupJumpKeys;
+      if (panelLayout !== undefined) node.panelLayout = panelLayout;
+      if (columnWidth !== undefined) node.columnWidth = columnWidth;
+      if (expandTrigger !== undefined) node.expandTrigger = expandTrigger;
+      if (loadChildren !== undefined) node.loadChildren = loadChildren;
+      if (loadingNodes !== undefined) node.loadingNodes = loadingNodes;
+      if (failedNodes !== undefined) node.failedNodes = failedNodes;
+      if (maxDepth !== undefined) node.maxDepth = maxDepth;
       if (commands !== undefined) node.commands = commands;
       if (toolbar !== undefined) node.toolbar = toolbar;
       if (bulkTemplates !== undefined) node.bulkTemplates = bulkTemplates;
@@ -1018,6 +1093,10 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       if (stableOrder !== undefined) node.stableOrder = stableOrder;
       if (selectedSort !== undefined) node.selectedSort = selectedSort;
       if (optionTemplate !== undefined) node.optionTemplate = optionTemplate;
+      if (groupHeaderTemplate !== undefined)
+        node.groupHeaderTemplate = groupHeaderTemplate;
+      if (groupHeaderClass !== undefined)
+        node.groupHeaderClass = groupHeaderClass;
       if (optionClass !== undefined) node.optionClass = optionClass;
       if (failedAvatars !== undefined) node.failedAvatars = failedAvatars;
       if (transformResponse !== undefined)
@@ -1087,6 +1166,16 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
         );
       };
       node.addEventListener('war-before-key-action', handleonBeforeKeyAction);
+      const handleonNodeLoading = (event: Event) => {
+        onNodeLoading?.(
+          event as CustomEvent<{ id: unknown; loading: boolean }>,
+        );
+      };
+      node.addEventListener('war-node-loading', handleonNodeLoading);
+      const handleonLoadError = (event: Event) => {
+        onLoadError?.(event as CustomEvent<{ id: unknown; error: unknown }>);
+      };
+      node.addEventListener('war-load-error', handleonLoadError);
       const handleonOpen = (event: Event) => {
         onOpen?.(event as CustomEvent<void>);
       };
@@ -1121,6 +1210,8 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
           'war-before-key-action',
           handleonBeforeKeyAction,
         );
+        node.removeEventListener('war-node-loading', handleonNodeLoading);
+        node.removeEventListener('war-load-error', handleonLoadError);
         node.removeEventListener('war-open', handleonOpen);
         node.removeEventListener('war-close', handleonClose);
         node.removeEventListener('war-tag-remove', handleonTagRemove);

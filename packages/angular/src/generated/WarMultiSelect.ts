@@ -18,7 +18,9 @@ import type {
   MultiSelectCommand,
   MultiSelectDataSource,
   MultiSelectDuplicatePolicy,
+  MultiSelectExpandTrigger,
   MultiSelectGroupDef,
+  MultiSelectGroupHeaderContext,
   MultiSelectGroupOrder,
   MultiSelectKeyBindings,
   MultiSelectKeyMessageKey,
@@ -171,6 +173,18 @@ type NativeElement = HTMLElement & {
   treeData?: readonly MultiSelectNode[];
   cascade?: boolean;
   treeStrategy?: MultiSelectTreeStrategy;
+  indentSize?: number;
+  groupHeaderHeight?: number;
+  groupJumpKeys?: readonly [string, string] | undefined;
+  panelLayout?: 'list' | 'columns';
+  columnWidth?: number;
+  expandTrigger?: MultiSelectExpandTrigger;
+  loadChildren?:
+    | ((node: MultiSelectNode) => Promise<readonly MultiSelectNode[]>)
+    | undefined;
+  loadingNodes?: ReadonlySet<unknown>;
+  failedNodes?: ReadonlySet<unknown>;
+  maxDepth?: number;
   commands?: readonly MultiSelectCommand[];
   toolbar?: boolean;
   bulkTemplates?: MultiSelectBulkTemplates;
@@ -195,6 +209,9 @@ type NativeElement = HTMLElement & {
   stableOrder?: boolean;
   selectedSort?: MultiSelectSelectedSort<unknown>;
   optionTemplate?: ((ctx: MultiSelectOptionContext) => unknown) | undefined;
+  groupHeaderTemplate?:
+    ((ctx: MultiSelectGroupHeaderContext) => unknown) | undefined;
+  groupHeaderClass?: ((key: string) => string | undefined) | undefined;
   optionClass?: ((item: unknown) => string | undefined) | undefined;
   failedAvatars?: ReadonlySet<string>;
   transformResponse?: ((response: unknown) => unknown) | undefined;
@@ -253,6 +270,8 @@ type NativeElement = HTMLElement & {
       (war-input)="handleonInput($event)"
       (war-limit)="handleonLimit($event)"
       (war-before-key-action)="handleonBeforeKeyAction($event)"
+      (war-node-loading)="handleonNodeLoading($event)"
+      (war-load-error)="handleonLoadError($event)"
       (war-open)="handleonOpen($event)"
       (war-close)="handleonClose($event)"
       (war-tag-remove)="handleonTagRemove($event)"
@@ -415,6 +434,18 @@ export class WarMultiSelect implements ControlValueAccessor {
   readonly treeData = input<readonly MultiSelectNode[]>();
   readonly cascade = input<boolean>();
   readonly treeStrategy = input<MultiSelectTreeStrategy>();
+  readonly indentSize = input<number>();
+  readonly groupHeaderHeight = input<number>();
+  readonly groupJumpKeys = input<readonly [string, string] | undefined>();
+  readonly panelLayout = input<'list' | 'columns'>();
+  readonly columnWidth = input<number>();
+  readonly expandTrigger = input<MultiSelectExpandTrigger>();
+  readonly loadChildren = input<
+    ((node: MultiSelectNode) => Promise<readonly MultiSelectNode[]>) | undefined
+  >();
+  readonly loadingNodes = input<ReadonlySet<unknown>>();
+  readonly failedNodes = input<ReadonlySet<unknown>>();
+  readonly maxDepth = input<number>();
   readonly commands = input<readonly MultiSelectCommand[]>();
   readonly toolbar = input<boolean>();
   readonly bulkTemplates = input<MultiSelectBulkTemplates>();
@@ -448,6 +479,12 @@ export class WarMultiSelect implements ControlValueAccessor {
   readonly selectedSort = input<MultiSelectSelectedSort<unknown>>();
   readonly optionTemplate = input<
     ((ctx: MultiSelectOptionContext) => unknown) | undefined
+  >();
+  readonly groupHeaderTemplate = input<
+    ((ctx: MultiSelectGroupHeaderContext) => unknown) | undefined
+  >();
+  readonly groupHeaderClass = input<
+    ((key: string) => string | undefined) | undefined
   >();
   readonly optionClass = input<
     ((item: unknown) => string | undefined) | undefined
@@ -519,6 +556,9 @@ export class WarMultiSelect implements ControlValueAccessor {
   readonly limit = output<CustomEvent<{ kind: string; limit: number }>>();
   readonly beforeKeyAction =
     output<CustomEvent<{ action: string; key: string }>>();
+  readonly nodeLoading =
+    output<CustomEvent<{ id: unknown; loading: boolean }>>();
+  readonly loadError = output<CustomEvent<{ id: unknown; error: unknown }>>();
   readonly open = output<CustomEvent<void>>();
   readonly close = output<CustomEvent<void>>();
   readonly tagRemove = output<CustomEvent<{ value: unknown; index: number }>>();
@@ -808,6 +848,27 @@ export class WarMultiSelect implements ControlValueAccessor {
       if (cascade !== undefined) control.cascade = cascade;
       const treeStrategy = this.treeStrategy();
       if (treeStrategy !== undefined) control.treeStrategy = treeStrategy;
+      const indentSize = this.indentSize();
+      if (indentSize !== undefined) control.indentSize = indentSize;
+      const groupHeaderHeight = this.groupHeaderHeight();
+      if (groupHeaderHeight !== undefined)
+        control.groupHeaderHeight = groupHeaderHeight;
+      const groupJumpKeys = this.groupJumpKeys();
+      if (groupJumpKeys !== undefined) control.groupJumpKeys = groupJumpKeys;
+      const panelLayout = this.panelLayout();
+      if (panelLayout !== undefined) control.panelLayout = panelLayout;
+      const columnWidth = this.columnWidth();
+      if (columnWidth !== undefined) control.columnWidth = columnWidth;
+      const expandTrigger = this.expandTrigger();
+      if (expandTrigger !== undefined) control.expandTrigger = expandTrigger;
+      const loadChildren = this.loadChildren();
+      if (loadChildren !== undefined) control.loadChildren = loadChildren;
+      const loadingNodes = this.loadingNodes();
+      if (loadingNodes !== undefined) control.loadingNodes = loadingNodes;
+      const failedNodes = this.failedNodes();
+      if (failedNodes !== undefined) control.failedNodes = failedNodes;
+      const maxDepth = this.maxDepth();
+      if (maxDepth !== undefined) control.maxDepth = maxDepth;
       const commands = this.commands();
       if (commands !== undefined) control.commands = commands;
       const toolbar = this.toolbar();
@@ -854,6 +915,12 @@ export class WarMultiSelect implements ControlValueAccessor {
       if (selectedSort !== undefined) control.selectedSort = selectedSort;
       const optionTemplate = this.optionTemplate();
       if (optionTemplate !== undefined) control.optionTemplate = optionTemplate;
+      const groupHeaderTemplate = this.groupHeaderTemplate();
+      if (groupHeaderTemplate !== undefined)
+        control.groupHeaderTemplate = groupHeaderTemplate;
+      const groupHeaderClass = this.groupHeaderClass();
+      if (groupHeaderClass !== undefined)
+        control.groupHeaderClass = groupHeaderClass;
       const optionClass = this.optionClass();
       if (optionClass !== undefined) control.optionClass = optionClass;
       const failedAvatars = this.failedAvatars();
@@ -987,6 +1054,18 @@ export class WarMultiSelect implements ControlValueAccessor {
     const customEvent = event as CustomEvent<{ action: string; key: string }>;
 
     this.beforeKeyAction.emit(customEvent);
+  }
+
+  protected handleonNodeLoading(event: Event): void {
+    const customEvent = event as CustomEvent<{ id: unknown; loading: boolean }>;
+
+    this.nodeLoading.emit(customEvent);
+  }
+
+  protected handleonLoadError(event: Event): void {
+    const customEvent = event as CustomEvent<{ id: unknown; error: unknown }>;
+
+    this.loadError.emit(customEvent);
   }
 
   protected handleonOpen(event: Event): void {

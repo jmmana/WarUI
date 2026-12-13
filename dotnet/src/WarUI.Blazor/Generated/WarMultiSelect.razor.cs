@@ -151,6 +151,16 @@ public partial class WarMultiSelect : IAsyncDisposable
     [Parameter] public JsonElement? TreeData { get; set; }
     [Parameter] public bool? Cascade { get; set; }
     [Parameter] public JsonElement? TreeStrategy { get; set; }
+    [Parameter] public double? IndentSize { get; set; }
+    [Parameter] public double? GroupHeaderHeight { get; set; }
+    [Parameter] public JsonElement? GroupJumpKeys { get; set; }
+    [Parameter] public string? PanelLayout { get; set; }
+    [Parameter] public double? ColumnWidth { get; set; }
+    [Parameter] public JsonElement? ExpandTrigger { get; set; }
+    [Parameter] public JsonElement? LoadChildren { get; set; }
+    [Parameter] public JsonElement? LoadingNodes { get; set; }
+    [Parameter] public JsonElement? FailedNodes { get; set; }
+    [Parameter] public double? MaxDepth { get; set; }
     [Parameter] public JsonElement? Commands { get; set; }
     [Parameter] public bool? Toolbar { get; set; }
     [Parameter] public JsonElement? BulkTemplates { get; set; }
@@ -173,6 +183,8 @@ public partial class WarMultiSelect : IAsyncDisposable
     [Parameter] public bool? StableOrder { get; set; }
     [Parameter] public JsonElement? SelectedSort { get; set; }
     [Parameter] public JsonElement? OptionTemplate { get; set; }
+    [Parameter] public JsonElement? GroupHeaderTemplate { get; set; }
+    [Parameter] public JsonElement? GroupHeaderClass { get; set; }
     [Parameter] public JsonElement? OptionClass { get; set; }
     [Parameter] public JsonElement? FailedAvatars { get; set; }
     [Parameter] public JsonElement? TransformResponse { get; set; }
@@ -210,6 +222,8 @@ public partial class WarMultiSelect : IAsyncDisposable
     [Parameter] public EventCallback<WarMultiSelectInputDetail> OnInput { get; set; }
     [Parameter] public EventCallback<WarMultiSelectLimitDetail> OnLimit { get; set; }
     [Parameter] public EventCallback<WarMultiSelectBeforeKeyActionDetail> OnBeforeKeyAction { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnNodeLoading { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnLoadError { get; set; }
     [Parameter] public EventCallback<JsonElement> OnOpen { get; set; }
     [Parameter] public EventCallback<JsonElement> OnClose { get; set; }
     [Parameter] public EventCallback<JsonElement> OnTagRemove { get; set; }
@@ -304,6 +318,11 @@ public partial class WarMultiSelect : IAsyncDisposable
         ["filter-placement"] = FilterPlacement,
         ["selected-first"] = SelectedFirst,
         ["cascade"] = Cascade,
+        ["indent-size"] = IndentSize,
+        ["group-header-height"] = GroupHeaderHeight,
+        ["panel-layout"] = PanelLayout,
+        ["column-width"] = ColumnWidth,
+        ["max-depth"] = MaxDepth,
         ["toolbar"] = Toolbar,
         ["apply-mode"] = ApplyMode,
         ["panel-animation"] = PanelAnimation,
@@ -343,6 +362,8 @@ public partial class WarMultiSelect : IAsyncDisposable
                 ["war-input"] = nameof(ReceiveOnInput),
                 ["war-limit"] = nameof(ReceiveOnLimit),
                 ["war-before-key-action"] = nameof(ReceiveOnBeforeKeyAction),
+                ["war-node-loading"] = nameof(ReceiveOnNodeLoading),
+                ["war-load-error"] = nameof(ReceiveOnLoadError),
                 ["war-open"] = nameof(ReceiveOnOpen),
                 ["war-close"] = nameof(ReceiveOnClose),
                 ["war-tag-remove"] = nameof(ReceiveOnTagRemove),
@@ -483,6 +504,16 @@ public partial class WarMultiSelect : IAsyncDisposable
             ["treeData"] = TreeData,
             ["cascade"] = Cascade,
             ["treeStrategy"] = TreeStrategy,
+            ["indentSize"] = IndentSize,
+            ["groupHeaderHeight"] = GroupHeaderHeight,
+            ["groupJumpKeys"] = GroupJumpKeys,
+            ["panelLayout"] = PanelLayout,
+            ["columnWidth"] = ColumnWidth,
+            ["expandTrigger"] = ExpandTrigger,
+            ["loadChildren"] = LoadChildren,
+            ["loadingNodes"] = LoadingNodes,
+            ["failedNodes"] = FailedNodes,
+            ["maxDepth"] = MaxDepth,
             ["commands"] = Commands,
             ["toolbar"] = Toolbar,
             ["bulkTemplates"] = BulkTemplates,
@@ -505,6 +536,8 @@ public partial class WarMultiSelect : IAsyncDisposable
             ["stableOrder"] = StableOrder,
             ["selectedSort"] = SelectedSort,
             ["optionTemplate"] = OptionTemplate,
+            ["groupHeaderTemplate"] = GroupHeaderTemplate,
+            ["groupHeaderClass"] = GroupHeaderClass,
             ["optionClass"] = OptionClass,
             ["failedAvatars"] = FailedAvatars,
             ["transformResponse"] = TransformResponse,
@@ -580,6 +613,18 @@ public partial class WarMultiSelect : IAsyncDisposable
     public async Task ReceiveOnBeforeKeyAction(WarMultiSelectBeforeKeyActionDetail detail)
     {
         await OnBeforeKeyAction.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnNodeLoading(JsonElement detail)
+    {
+        await OnNodeLoading.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnLoadError(JsonElement detail)
+    {
+        await OnLoadError.InvokeAsync(detail);
     }
 
     [JSInvokable]

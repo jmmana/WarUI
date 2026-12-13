@@ -7,7 +7,9 @@ import type {
   MultiSelectCommand,
   MultiSelectDataSource,
   MultiSelectDuplicatePolicy,
+  MultiSelectExpandTrigger,
   MultiSelectGroupDef,
+  MultiSelectGroupHeaderContext,
   MultiSelectGroupOrder,
   MultiSelectKeyBindings,
   MultiSelectKeyMessageKey,
@@ -166,6 +168,18 @@ type NativeElement = HTMLElement & {
   treeData?: readonly MultiSelectNode[];
   cascade?: boolean;
   treeStrategy?: MultiSelectTreeStrategy;
+  indentSize?: number;
+  groupHeaderHeight?: number;
+  groupJumpKeys?: readonly [string, string] | undefined;
+  panelLayout?: 'list' | 'columns';
+  columnWidth?: number;
+  expandTrigger?: MultiSelectExpandTrigger;
+  loadChildren?:
+    | ((node: MultiSelectNode) => Promise<readonly MultiSelectNode[]>)
+    | undefined;
+  loadingNodes?: ReadonlySet<unknown>;
+  failedNodes?: ReadonlySet<unknown>;
+  maxDepth?: number;
   commands?: readonly MultiSelectCommand[];
   toolbar?: boolean;
   bulkTemplates?: MultiSelectBulkTemplates;
@@ -190,6 +204,9 @@ type NativeElement = HTMLElement & {
   stableOrder?: boolean;
   selectedSort?: MultiSelectSelectedSort<unknown>;
   optionTemplate?: ((ctx: MultiSelectOptionContext) => unknown) | undefined;
+  groupHeaderTemplate?:
+    ((ctx: MultiSelectGroupHeaderContext) => unknown) | undefined;
+  groupHeaderClass?: ((key: string) => string | undefined) | undefined;
   optionClass?: ((item: unknown) => string | undefined) | undefined;
   failedAvatars?: ReadonlySet<string>;
   transformResponse?: ((response: unknown) => unknown) | undefined;
@@ -469,6 +486,25 @@ export const WarMultiSelect = defineComponent({
     treeStrategy: {
       type: null as unknown as PropType<MultiSelectTreeStrategy>,
     },
+    indentSize: Number,
+    groupHeaderHeight: Number,
+    groupJumpKeys: {
+      type: null as unknown as PropType<readonly [string, string] | undefined>,
+    },
+    panelLayout: { type: null as unknown as PropType<'list' | 'columns'> },
+    columnWidth: Number,
+    expandTrigger: {
+      type: null as unknown as PropType<MultiSelectExpandTrigger>,
+    },
+    loadChildren: {
+      type: null as unknown as PropType<
+        | ((node: MultiSelectNode) => Promise<readonly MultiSelectNode[]>)
+        | undefined
+      >,
+    },
+    loadingNodes: { type: null as unknown as PropType<ReadonlySet<unknown>> },
+    failedNodes: { type: null as unknown as PropType<ReadonlySet<unknown>> },
+    maxDepth: Number,
     commands: {
       type: null as unknown as PropType<readonly MultiSelectCommand[]>,
     },
@@ -530,6 +566,16 @@ export const WarMultiSelect = defineComponent({
     optionTemplate: {
       type: null as unknown as PropType<
         ((ctx: MultiSelectOptionContext) => unknown) | undefined
+      >,
+    },
+    groupHeaderTemplate: {
+      type: null as unknown as PropType<
+        ((ctx: MultiSelectGroupHeaderContext) => unknown) | undefined
+      >,
+    },
+    groupHeaderClass: {
+      type: null as unknown as PropType<
+        ((key: string) => string | undefined) | undefined
       >,
     },
     optionClass: {
@@ -649,6 +695,10 @@ export const WarMultiSelect = defineComponent({
     'before-key-action': (
       event: CustomEvent<{ action: string; key: string }>,
     ) => event instanceof CustomEvent,
+    'node-loading': (event: CustomEvent<{ id: unknown; loading: boolean }>) =>
+      event instanceof CustomEvent,
+    'load-error': (event: CustomEvent<{ id: unknown; error: unknown }>) =>
+      event instanceof CustomEvent,
     open: (event: CustomEvent<void>) => event instanceof CustomEvent,
     close: (event: CustomEvent<void>) => event instanceof CustomEvent,
     'tag-remove': (event: CustomEvent<{ value: unknown; index: number }>) =>
@@ -874,6 +924,24 @@ export const WarMultiSelect = defineComponent({
         if (props.cascade !== undefined) node.cascade = props.cascade;
         if (props.treeStrategy !== undefined)
           node.treeStrategy = props.treeStrategy;
+        if (props.indentSize !== undefined) node.indentSize = props.indentSize;
+        if (props.groupHeaderHeight !== undefined)
+          node.groupHeaderHeight = props.groupHeaderHeight;
+        if (props.groupJumpKeys !== undefined)
+          node.groupJumpKeys = props.groupJumpKeys;
+        if (props.panelLayout !== undefined)
+          node.panelLayout = props.panelLayout;
+        if (props.columnWidth !== undefined)
+          node.columnWidth = props.columnWidth;
+        if (props.expandTrigger !== undefined)
+          node.expandTrigger = props.expandTrigger;
+        if (props.loadChildren !== undefined)
+          node.loadChildren = props.loadChildren;
+        if (props.loadingNodes !== undefined)
+          node.loadingNodes = props.loadingNodes;
+        if (props.failedNodes !== undefined)
+          node.failedNodes = props.failedNodes;
+        if (props.maxDepth !== undefined) node.maxDepth = props.maxDepth;
         if (props.commands !== undefined) node.commands = props.commands;
         if (props.toolbar !== undefined) node.toolbar = props.toolbar;
         if (props.bulkTemplates !== undefined)
@@ -909,6 +977,10 @@ export const WarMultiSelect = defineComponent({
           node.selectedSort = props.selectedSort;
         if (props.optionTemplate !== undefined)
           node.optionTemplate = props.optionTemplate;
+        if (props.groupHeaderTemplate !== undefined)
+          node.groupHeaderTemplate = props.groupHeaderTemplate;
+        if (props.groupHeaderClass !== undefined)
+          node.groupHeaderClass = props.groupHeaderClass;
         if (props.optionClass !== undefined)
           node.optionClass = props.optionClass;
         if (props.failedAvatars !== undefined)
@@ -1002,6 +1074,16 @@ export const WarMultiSelect = defineComponent({
             event: CustomEvent<{ action: string; key: string }>,
           ) => {
             emit('before-key-action', event);
+          },
+          'on:war-node-loading': (
+            event: CustomEvent<{ id: unknown; loading: boolean }>,
+          ) => {
+            emit('node-loading', event);
+          },
+          'on:war-load-error': (
+            event: CustomEvent<{ id: unknown; error: unknown }>,
+          ) => {
+            emit('load-error', event);
           },
           'on:war-open': (event: CustomEvent<void>) => {
             emit('open', event);
