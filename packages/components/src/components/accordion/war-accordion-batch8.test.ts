@@ -556,3 +556,23 @@ it('ACCO-A13-F14 token edits apply instantly, bad values are rejected and reset 
   expect(d.validateAccordionToken('--war-accordion-pad-block', '')).toContain('needs a value');
   expect(d.WAR_ACCORDION_THEME_TOKENS.every((t) => !/#[0-9a-f]{3,6}\b|rgb\(/i.test(t.fallback))).toBe(true);
 });
+
+it('ACCO-A13-F15 export round-trips through import in every format and imports reject bad input atomically', async () => {
+  const d = await import('./accordion-docs-tools.js');
+  const tokens = { '--war-accordion-item-radius': '8px', '--war-accordion-duration': '300ms', '--bogus': '1' };
+  const css = d.exportAccordionTokens(tokens, { format: 'css' });
+  expect(css).toBe(':root {\n  --war-accordion-duration: 300ms;\n  --war-accordion-item-radius: 8px;\n}\n');
+  expect(d.exportAccordionTokens(tokens, { format: 'css', scope: '.brand' }).startsWith('.brand {')).toBe(true);
+  expect(d.exportAccordionTokens(tokens, { format: 'ts' })).toContain('export const accordionTheme');
+  const json = d.exportAccordionTokens(tokens, { format: 'json' });
+  expect(d.importAccordionTokens(json)).toEqual({
+    tokens: { '--war-accordion-duration': '300ms', '--war-accordion-item-radius': '8px' },
+    errors: [],
+  });
+  expect(d.importAccordionTokens('nope').errors).toEqual(['Invalid JSON']);
+  expect(d.importAccordionTokens('[]').errors[0]).toContain('object');
+  const mixed = d.importAccordionTokens('{"--war-accordion-duration":"300ms","--war-accordion-item-radius":"huge"}');
+  expect(mixed.tokens).toEqual({});
+  expect(mixed.errors).toHaveLength(1);
+  expect(d.importAccordionTokens('{"--war-accordion-duration":3}').errors[0]).toContain('string');
+});

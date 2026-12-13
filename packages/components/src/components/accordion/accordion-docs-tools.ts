@@ -464,3 +464,34 @@ export function applyAccordionTokens(accordion: HTMLElement, tokens: WarAccordio
   }
   return errors;
 }
+
+export type WarAccordionTokenFormat = 'css' | 'json' | 'ts';
+export interface WarAccordionTokenExportOptions { format: WarAccordionTokenFormat; scope?: string }
+
+/** Serializes valid tokens; the scope is a selector (":root" for global, a class otherwise). */
+export function exportAccordionTokens(tokens: WarAccordionThemeValues, { format, scope = ':root' }: WarAccordionTokenExportOptions): string {
+  const valid = Object.entries(tokens).filter(([k, v]) => validateAccordionToken(k, v) === undefined).sort(([a], [b]) => a.localeCompare(b));
+  if (format === 'json') return JSON.stringify(Object.fromEntries(valid), null, 2);
+  if (format === 'ts')
+    return `import type { WarAccordionThemeValues } from '@warlockcode/warui';\n\nexport const accordionTheme: WarAccordionThemeValues = ${JSON.stringify(Object.fromEntries(valid), null, 2)};\n`;
+  return `${scope} {\n${valid.map(([k, v]) => `  ${k}: ${v};`).join('\n')}\n}\n`;
+}
+
+/** Parses exported JSON; rejects unknown or invalid tokens with a readable error and never applies a partial result. */
+export function importAccordionTokens(json: string): { tokens: WarAccordionThemeValues; errors: string[] } {
+  let data: unknown;
+  try {
+    data = JSON.parse(json);
+  } catch {
+    return { tokens: {}, errors: ['Invalid JSON'] };
+  }
+  if (typeof data !== 'object' || data === null || Array.isArray(data)) return { tokens: {}, errors: ['Expected an object of tokens'] };
+  const tokens: WarAccordionThemeValues = {};
+  const errors: string[] = [];
+  for (const [name, value] of Object.entries(data)) {
+    const error = typeof value === 'string' ? validateAccordionToken(name, value) : `${name} must be a string`;
+    if (error) errors.push(error);
+    else tokens[name] = value as string;
+  }
+  return errors.length ? { tokens: {}, errors } : { tokens, errors };
+}
