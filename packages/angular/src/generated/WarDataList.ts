@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import type {
   WarDataListAccessor,
+  WarDataListCacheOptions,
   WarDataListCancelPolicy,
   WarDataListClientFilter,
   WarDataListClientSort,
@@ -19,8 +20,10 @@ import type {
   WarDataListKey,
   WarDataListLoadMode,
   WarDataListMode,
+  WarDataListPreserveState,
   WarDataListProvider,
   WarDataListRetryPolicy,
+  WarDataListScrollAnchor,
   WarDataListSource,
   WarDataListState,
   WarDataListTemplateResult,
@@ -72,6 +75,15 @@ type NativeElement = HTMLElement & {
   clientFilter?: WarDataListClientFilter | undefined;
   activeMode?: 'client' | 'server';
   virtualize?: boolean;
+  cache?: WarDataListCacheOptions | undefined;
+  rangeBuffer?: number | undefined;
+  pageCacheSize?: number;
+  placeholderTemplate?: WarDataListTemplateResult | string | undefined;
+  scrollDebounce?: number;
+  preserveState?: WarDataListPreserveState;
+  scrollAnchor?: WarDataListScrollAnchor;
+  pendingTemplate?: WarDataListTemplateResult | string | undefined;
+  revalidating?: boolean;
   viewportStart?: number;
   viewportCount?: number;
   items?: WarDataListItem[];
@@ -131,6 +143,19 @@ export class WarDataList {
   readonly clientFilter = input<WarDataListClientFilter | undefined>();
   readonly activeMode = input<'client' | 'server'>();
   readonly virtualize = input<boolean>();
+  readonly cache = input<WarDataListCacheOptions | undefined>();
+  readonly rangeBuffer = input<number | undefined>();
+  readonly pageCacheSize = input<number>();
+  readonly placeholderTemplate = input<
+    WarDataListTemplateResult | string | undefined
+  >();
+  readonly scrollDebounce = input<number>();
+  readonly preserveState = input<WarDataListPreserveState>();
+  readonly scrollAnchor = input<WarDataListScrollAnchor>();
+  readonly pendingTemplate = input<
+    WarDataListTemplateResult | string | undefined
+  >();
+  readonly revalidating = input<boolean>();
   readonly viewportStart = input<number>();
   readonly viewportCount = input<number>();
   readonly items = input<WarDataListItem[]>();
@@ -236,6 +261,26 @@ export class WarDataList {
       if (activeMode !== undefined) control.activeMode = activeMode;
       const virtualize = this.virtualize();
       if (virtualize !== undefined) control.virtualize = virtualize;
+      const cache = this.cache();
+      if (cache !== undefined) control.cache = cache;
+      const rangeBuffer = this.rangeBuffer();
+      if (rangeBuffer !== undefined) control.rangeBuffer = rangeBuffer;
+      const pageCacheSize = this.pageCacheSize();
+      if (pageCacheSize !== undefined) control.pageCacheSize = pageCacheSize;
+      const placeholderTemplate = this.placeholderTemplate();
+      if (placeholderTemplate !== undefined)
+        control.placeholderTemplate = placeholderTemplate;
+      const scrollDebounce = this.scrollDebounce();
+      if (scrollDebounce !== undefined) control.scrollDebounce = scrollDebounce;
+      const preserveState = this.preserveState();
+      if (preserveState !== undefined) control.preserveState = preserveState;
+      const scrollAnchor = this.scrollAnchor();
+      if (scrollAnchor !== undefined) control.scrollAnchor = scrollAnchor;
+      const pendingTemplate = this.pendingTemplate();
+      if (pendingTemplate !== undefined)
+        control.pendingTemplate = pendingTemplate;
+      const revalidating = this.revalidating();
+      if (revalidating !== undefined) control.revalidating = revalidating;
       const viewportStart = this.viewportStart();
       if (viewportStart !== undefined) control.viewportStart = viewportStart;
       const viewportCount = this.viewportCount();

@@ -61,6 +61,15 @@ public partial class WarDataList : IAsyncDisposable
     [Parameter] public JsonElement? ClientFilter { get; set; }
     [Parameter] public string? ActiveMode { get; set; }
     [Parameter] public bool? Virtualize { get; set; }
+    [Parameter] public JsonElement? Cache { get; set; }
+    [Parameter] public JsonElement? RangeBuffer { get; set; }
+    [Parameter] public double? PageCacheSize { get; set; }
+    [Parameter] public JsonElement? PlaceholderTemplate { get; set; }
+    [Parameter] public double? ScrollDebounce { get; set; }
+    [Parameter] public JsonElement? PreserveState { get; set; }
+    [Parameter] public JsonElement? ScrollAnchor { get; set; }
+    [Parameter] public JsonElement? PendingTemplate { get; set; }
+    [Parameter] public bool? Revalidating { get; set; }
     [Parameter] public double? ViewportStart { get; set; }
     [Parameter] public double? ViewportCount { get; set; }
     [Parameter] public JsonElement? Items { get; set; }
@@ -84,6 +93,8 @@ public partial class WarDataList : IAsyncDisposable
         ["page-size"] = PageSize,
         ["auto-threshold"] = AutoThreshold,
         ["virtualize"] = Virtualize,
+        ["page-cache-size"] = PageCacheSize,
+        ["scroll-debounce"] = ScrollDebounce,
         ["viewportStart"] = ViewportStart,
         ["viewportCount"] = ViewportCount,
     };
@@ -147,6 +158,15 @@ public partial class WarDataList : IAsyncDisposable
             ["clientFilter"] = ClientFilter,
             ["activeMode"] = ActiveMode,
             ["virtualize"] = Virtualize,
+            ["cache"] = Cache,
+            ["rangeBuffer"] = RangeBuffer,
+            ["pageCacheSize"] = PageCacheSize,
+            ["placeholderTemplate"] = PlaceholderTemplate,
+            ["scrollDebounce"] = ScrollDebounce,
+            ["preserveState"] = PreserveState,
+            ["scrollAnchor"] = ScrollAnchor,
+            ["pendingTemplate"] = PendingTemplate,
+            ["revalidating"] = Revalidating,
             ["viewportStart"] = ViewportStart,
             ["viewportCount"] = ViewportCount,
             ["items"] = Items,

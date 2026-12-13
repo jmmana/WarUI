@@ -3,6 +3,7 @@
 import '@warlockcode/warui/components/data-list/war-data-list';
 import type {
   WarDataListAccessor,
+  WarDataListCacheOptions,
   WarDataListCancelPolicy,
   WarDataListClientFilter,
   WarDataListClientSort,
@@ -13,8 +14,10 @@ import type {
   WarDataListKey,
   WarDataListLoadMode,
   WarDataListMode,
+  WarDataListPreserveState,
   WarDataListProvider,
   WarDataListRetryPolicy,
+  WarDataListScrollAnchor,
   WarDataListSource,
   WarDataListState,
   WarDataListTemplateResult,
@@ -74,6 +77,15 @@ type NativeElement = HTMLElement & {
   clientFilter?: WarDataListClientFilter | undefined;
   activeMode?: 'client' | 'server';
   virtualize?: boolean;
+  cache?: WarDataListCacheOptions | undefined;
+  rangeBuffer?: number | undefined;
+  pageCacheSize?: number;
+  placeholderTemplate?: WarDataListTemplateResult | string | undefined;
+  scrollDebounce?: number;
+  preserveState?: WarDataListPreserveState;
+  scrollAnchor?: WarDataListScrollAnchor;
+  pendingTemplate?: WarDataListTemplateResult | string | undefined;
+  revalidating?: boolean;
   viewportStart?: number;
   viewportCount?: number;
   items?: WarDataListItem[];
@@ -125,6 +137,15 @@ export interface WarDataListProps extends Omit<
   | 'clientFilter'
   | 'activeMode'
   | 'virtualize'
+  | 'cache'
+  | 'rangeBuffer'
+  | 'pageCacheSize'
+  | 'placeholderTemplate'
+  | 'scrollDebounce'
+  | 'preserveState'
+  | 'scrollAnchor'
+  | 'pendingTemplate'
+  | 'revalidating'
   | 'viewportStart'
   | 'viewportCount'
   | 'items'
@@ -173,6 +194,15 @@ export interface WarDataListProps extends Omit<
   clientFilter?: WarDataListClientFilter | undefined;
   activeMode?: 'client' | 'server';
   virtualize?: boolean;
+  cache?: WarDataListCacheOptions | undefined;
+  rangeBuffer?: number | undefined;
+  pageCacheSize?: number;
+  placeholderTemplate?: WarDataListTemplateResult | string | undefined;
+  scrollDebounce?: number;
+  preserveState?: WarDataListPreserveState;
+  scrollAnchor?: WarDataListScrollAnchor;
+  pendingTemplate?: WarDataListTemplateResult | string | undefined;
+  revalidating?: boolean;
   viewportStart?: number;
   viewportCount?: number;
   items?: WarDataListItem[];
@@ -225,6 +255,15 @@ export const WarDataList = forwardRef<HTMLElement, WarDataListProps>(
       clientFilter,
       activeMode,
       virtualize,
+      cache,
+      rangeBuffer,
+      pageCacheSize,
+      placeholderTemplate,
+      scrollDebounce,
+      preserveState,
+      scrollAnchor,
+      pendingTemplate,
+      revalidating,
       viewportStart,
       viewportCount,
       items,
@@ -287,6 +326,16 @@ export const WarDataList = forwardRef<HTMLElement, WarDataListProps>(
       if (clientFilter !== undefined) node.clientFilter = clientFilter;
       if (activeMode !== undefined) node.activeMode = activeMode;
       if (virtualize !== undefined) node.virtualize = virtualize;
+      if (cache !== undefined) node.cache = cache;
+      if (rangeBuffer !== undefined) node.rangeBuffer = rangeBuffer;
+      if (pageCacheSize !== undefined) node.pageCacheSize = pageCacheSize;
+      if (placeholderTemplate !== undefined)
+        node.placeholderTemplate = placeholderTemplate;
+      if (scrollDebounce !== undefined) node.scrollDebounce = scrollDebounce;
+      if (preserveState !== undefined) node.preserveState = preserveState;
+      if (scrollAnchor !== undefined) node.scrollAnchor = scrollAnchor;
+      if (pendingTemplate !== undefined) node.pendingTemplate = pendingTemplate;
+      if (revalidating !== undefined) node.revalidating = revalidating;
       if (viewportStart !== undefined) node.viewportStart = viewportStart;
       if (viewportCount !== undefined) node.viewportCount = viewportCount;
       if (items !== undefined) node.items = items;
