@@ -362,6 +362,7 @@ export class WarMultiSelect extends WarElement {
     cascade: { type: Boolean },
     treeStrategy: { attribute: 'tree-strategy' },
     indentSize: { type: Number, attribute: 'indent-size' },
+    groupJumpKeys: { attribute: false },
     panelLayout: { attribute: 'panel-layout', reflect: true },
     columnWidth: { type: Number, attribute: 'column-width' },
     expandTrigger: { attribute: 'expand-trigger' },
@@ -1172,6 +1173,8 @@ export class WarMultiSelect extends WarElement {
   declare treeStrategy: MultiSelectTreeStrategy;
   /** Left padding per tree level in px. */
   declare indentSize: number;
+  /** Keys that jump to the previous and next group; off when undefined. */
+  declare groupJumpKeys: readonly [string, string] | undefined;
   /** Panel layout of a tree: one indented list or cascading columns. */
   declare panelLayout: 'list' | 'columns';
   /** Width of one cascading column in px. */
@@ -1454,6 +1457,7 @@ export class WarMultiSelect extends WarElement {
     this.cascade = true;
     this.treeStrategy = 'leaves';
     this.indentSize = 16;
+    this.groupJumpKeys = undefined;
     this.panelLayout = 'list';
     this.columnWidth = 200;
     this.expandTrigger = 'click';
@@ -1789,6 +1793,29 @@ export class WarMultiSelect extends WarElement {
   /** Columns for the cascading layout along an open path (F21). */
   columns(path: readonly unknown[] = []): MultiSelectNode[][] {
     return multiSelectColumns(this.treeData, path);
+  }
+
+  /** Moves the active option to the first enabled option of the next or previous group (F22). */
+  jumpGroup(direction: 1 | -1): boolean {
+    const keys = this.kbGroupKeys();
+    if (!this.groupRows || keys.length === 0) return false;
+    const current = this.results[this.tracker.index];
+    const here = current
+      ? keys.findIndex((k) => this.kbGroupOptions(k).includes(current))
+      : -1;
+    for (
+      let i =
+        here < 0 ? (direction === 1 ? 0 : keys.length - 1) : here + direction;
+      i >= 0 && i < keys.length;
+      i += direction
+    ) {
+      const first = this.kbGroupOptions(keys[i] ?? '').find((o) => !o.disabled);
+      if (first) {
+        this.activate(this.results.indexOf(first));
+        return true;
+      }
+    }
+    return false;
   }
 
   /** Tries the child load of a failed node again. */
@@ -3240,6 +3267,12 @@ export class WarMultiSelect extends WarElement {
   private readonly onKeydown = (event: KeyboardEvent): void => {
     if (this.locked || event.isComposing || event.keyCode === 229) return;
     const input = event.target as HTMLInputElement;
+    const jump = this.groupJumpKeys;
+    if (jump && this.open && this.groupRows && jump.includes(event.key)) {
+      event.preventDefault();
+      this.jumpGroup(event.key === jump[1] ? 1 : -1);
+      return;
+    }
     const action = this.keyAction(event);
     if (
       action &&

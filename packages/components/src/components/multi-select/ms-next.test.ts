@@ -117,3 +117,30 @@ describe('MULT-A06-F21 cascading columns', () => {
     expect(el.expandTrigger).toBe('click');
   });
 });
+
+describe('MULT-A06-F22 group jump keys', () => {
+  it('jumps between groups with the configured keys', async () => {
+    const el = await make((e) => {
+      e.valueField = 'value';
+      e.textField = 'label';
+      e.groupBy = 'g';
+      e.options = rows;
+      e.groupJumpKeys = ['PageUp', 'PageDown'];
+    });
+    el.show();
+    await el.updateComplete;
+    const input = el.shadowRoot?.querySelector('[part=input]');
+    const press = async (key: string) => {
+      input?.dispatchEvent(
+        new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
+      );
+      await el.updateComplete;
+      const id = input?.getAttribute('aria-activedescendant');
+      return id ? el.shadowRoot?.getElementById(id)?.textContent?.trim() : null;
+    };
+    expect(await press('PageDown')).toContain('Germany');
+    expect(await press('PageDown')).toContain('Japan');
+    expect(await press('PageUp')).toContain('Germany');
+    expect(el.jumpGroup(-1)).toBe(false);
+  });
+});
