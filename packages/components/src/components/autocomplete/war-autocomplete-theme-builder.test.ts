@@ -150,3 +150,19 @@ describe('A18/A22 locale source and registry', () => {
     expect(customElements.get('x1-autocomplete')).not.toBe(WarAutocomplete);
   });
 });
+
+describe('A21 machine view', () => {
+  it('F23 state, can-send and send', async () => {
+    const el = new WarAutocomplete();
+    el.options = ['Alpha', 'Beta'];
+    document.body.append(el);
+    await el.updateComplete;
+    expect(el.getMachineState()).toBe('closed');
+    expect(el.canSend('open')).toBe(true);
+    expect(el.canSend('close')).toBe(false);
+    expect(el.send('open')).toBe(true);
+    expect(el.getMachineState()).toBe('open');
+    expect(el.send('open')).toBe(false);
+    expect(el.send('close')).toBe(true);
+  });
+});

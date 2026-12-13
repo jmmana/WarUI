@@ -5516,6 +5516,39 @@ export class WarAutocomplete extends WarElement {
     return super.emit(name, detail, options);
   }
 
+  /** The field as a state machine: `closed`, `open`, `loading`, `empty` or `error`. */
+  getMachineState(): 'closed' | 'open' | 'loading' | 'empty' | 'error' {
+    if (this.requestError) return 'error';
+    if (!this.open) return 'closed';
+    if (this.requestPending) return 'loading';
+    return this.results.length === 0 ? 'empty' : 'open';
+  }
+
+  /** Whether `send(event)` would do something in the current state. */
+  canSend(event: 'open' | 'close' | 'clear' | 'select'): boolean {
+    const state = this.getMachineState();
+    switch (event) {
+      case 'open':
+        return state === 'closed' || state === 'error';
+      case 'close':
+        return state !== 'closed';
+      case 'clear':
+        return this.model.inputValue !== '' || this.value !== '';
+      case 'select':
+        return state === 'open' && this.tracker.index >= 0;
+    }
+  }
+
+  /** Moves the machine: `open`, `close`, `clear` or `select` (the highlighted option). */
+  send(event: 'open' | 'close' | 'clear' | 'select'): boolean {
+    if (!this.canSend(event)) return false;
+    if (event === 'open') this.setOpen(true);
+    else if (event === 'close') this.setOpen(false);
+    else if (event === 'clear') this.clear();
+    else if (this.tracker.active) this.choose(this.tracker.active);
+    return true;
+  }
+
   /** A bug-report snapshot: configuration, state and warnings. The query text is redacted unless `includeQuery`. */
   async getDebugSnapshot(
     options: { includeQuery?: boolean } = {},
