@@ -279,3 +279,5 @@ export type {
   WarDataViewScrollStorage,
 } from './scrollrestore.js';
 export type { WarDataViewPrefetchPlan } from './pagingprefetch.js';
+import './virtualkeys.js';
+export type { WarDataViewKeyboardNavigation } from './virtualkeys.js';

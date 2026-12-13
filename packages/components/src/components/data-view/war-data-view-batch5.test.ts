@@ -1386,7 +1386,7 @@ describe('WarDataView DATA-A06 loading states', () => {
       element.shadowRoot!.querySelector('[part="state-error"]')!.textContent,
     ).toContain('failed down');
     fail = false;
-    element.retry();
+    element.retryBatch();
     await flush();
     await element.updateComplete;
     expect(element.visibleKeys()).toEqual([0, 1, 2, 3]);
@@ -1507,5 +1507,82 @@ describe('WarDataView DATA-A06 controlled paging and URL sync', () => {
     pushed.goToPagerPage(2);
     expect(history.length).toBe(before + 1);
     history.replaceState(null, '', '/');
+  });
+});
+
+describe('WarDataView DATA-A06 keyboard navigation in virtual lists', () => {
+  async function list(): Promise<WarDataView> {
+    const element = view();
+    element.data = Array.from({ length: 10000 }, (_, id) => ({ id }));
+    element.virtualization = { enabled: true, itemSize: 40, overscan: 2 };
+    element.keyboardNavigation = { enabled: true, pageRows: 10 };
+    Object.defineProperty(element, 'clientHeight', {
+      value: 400,
+      configurable: true,
+    });
+    await mount(element);
+    return element;
+  }
+  const press = (e: WarDataView, key: string): KeyboardEvent => {
+    const event = new KeyboardEvent('keydown', { key, cancelable: true });
+    e.dispatchEvent(event);
+    return event;
+  };
+
+  it('DATA-A06-F19 maps keys to indices with Home/End in one press and optional wrap', async () => {
+    const { targetIndex } = await import('./virtualkeys.js');
+    expect(targetIndex(5, 'ArrowDown', 100)).toBe(6);
+    expect(targetIndex(0, 'ArrowUp', 100)).toBe(0);
+    expect(targetIndex(0, 'ArrowUp', 100, 10, true)).toBe(99);
+    expect(targetIndex(5, 'End', 100)).toBe(99);
+    expect(targetIndex(5, 'Home', 100)).toBe(0);
+    expect(targetIndex(95, 'PageDown', 100, 10)).toBe(99);
+    expect(targetIndex(5, 'PageUp', 100, 10)).toBe(0);
+    expect(targetIndex(5, 'a', 100)).toBeNull();
+    expect(targetIndex(0, 'ArrowDown', 0)).toBeNull();
+  });
+
+  it('DATA-A06-F19 moves the focused index, emits changes, scrolls and keeps one tab stop', async () => {
+    const element = await list();
+    const changes = vi.fn();
+    element.addEventListener('war-focused-index-change', (e) =>
+      changes((e as CustomEvent).detail),
+    );
+    const handled = press(element, 'ArrowDown');
+    expect(handled.defaultPrevented).toBe(true);
+    await flush();
+    expect(changes).toHaveBeenCalledWith({ index: 1, previous: 0 });
+    press(element, 'End');
+    await new Promise((r) => setTimeout(r, 30));
+    expect(changes).toHaveBeenLastCalledWith({ index: 9999, previous: 1 });
+    expect(element.scrollTop).toBe(10000 * 40 - 400);
+    expect(press(element, 'x').defaultPrevented).toBe(false);
+    const { dataViewFeatures } = await import('./features.js');
+    const tabs = [0, 1, 9999, 5].map((i) =>
+      dataViewFeatures.rovingTabindex!(element, i),
+    );
+    expect(tabs).toEqual(['-1', '-1', '0', '-1']);
+    await element.focusIndex(12000);
+    expect(changes).toHaveBeenCalledTimes(2);
+  });
+
+  it('DATA-A06-F19 extends the window so the focused row stays rendered', async () => {
+    const { retainFocused } = await import('./virtualkeys.js');
+    expect(retainFocused({ start: 100, end: 120 }, 5, true)).toEqual({
+      start: 5,
+      end: 120,
+    });
+    expect(retainFocused({ start: 100, end: 120 }, 500, true)).toEqual({
+      start: 100,
+      end: 501,
+    });
+    expect(retainFocused({ start: 100, end: 120 }, 110, true)).toEqual({
+      start: 100,
+      end: 120,
+    });
+    expect(retainFocused({ start: 100, end: 120 }, 5, false)).toEqual({
+      start: 100,
+      end: 120,
+    });
   });
 });

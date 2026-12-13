@@ -32,6 +32,7 @@ import type {
   WarDataViewPageInfo,
   WarDataViewPagingOptions,
 } from './paging.js';
+import type { WarDataViewKeyboardNavigation } from './virtualkeys.js';
 import type {
   WarDataViewScrollRestoration,
   WarDataViewScrollState,
@@ -252,6 +253,7 @@ export class WarDataView extends WarElement {
     groupDataSource: { attribute: false },
     paging: { attribute: false },
     scrollRestoration: { attribute: false },
+    keyboardNavigation: { attribute: false },
     virtualization: { attribute: false },
     virtualize: { attribute: false },
     groupPageSize: { type: Number, attribute: false },
@@ -500,6 +502,7 @@ export class WarDataView extends WarElement {
   declare groupIndent: number;
   declare groupOptions?: WarDataViewGroupOptions;
   declare virtualization?: WarDataViewVirtualization;
+  declare keyboardNavigation?: WarDataViewKeyboardNavigation;
   declare scrollRestoration?: WarDataViewScrollRestoration;
   declare paging?: WarDataViewPagingOptions;
   declare virtualize?: boolean | WarDataViewVirtualizeOptions;
@@ -4922,6 +4925,7 @@ export class WarDataView extends WarElement {
     const rendered = this.renderedKeys.splice(0);
     if (rendered.length) this.onRowsRendered?.(rendered);
     this.runHooks(false);
+    if (this.keyboardNavigation?.enabled) F.syncKeyboard?.(this as never);
     if (this.scrollRestoration?.enabled) F.syncScrollRestore?.(this as never);
     if (this.paging) {
       F.syncPagingState?.(this as never);
@@ -5246,7 +5250,10 @@ export class WarDataView extends WarElement {
   prefetch(direction: 1 | -1 = 1, velocity = 0): void {
     F.prefetchPages?.(this as never, direction, velocity);
   }
-  retry(): void {
+  focusIndex(index: number): Promise<void> {
+    return F.focusIndex?.(this as never, index) ?? Promise.resolve();
+  }
+  retryBatch(): void {
     F.runRetry?.(this as never);
   }
   loadNextCursor(): void {

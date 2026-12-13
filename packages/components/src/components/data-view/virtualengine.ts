@@ -5,6 +5,7 @@ export interface WarDataViewVirtualization {
   itemHeight?: number;
   overscan?: number;
   /** Number: fixed. Function: known per item. 'dynamic': measured. */
+  keepFocusedRendered?: boolean;
   overscanStrategy?: 'fixed' | 'directional';
   itemSize?: number | 'dynamic' | ((index: number, item: unknown) => number);
   estimatedItemSize?: number;
@@ -306,6 +307,17 @@ const lastRange = new WeakMap<object, WarDataViewRange>();
 export const getVisibleRange = (host: object): WarDataViewRange | undefined =>
   lastRange.get(host);
 
+function retain<T extends WarDataViewRange>(
+  host: EngineHost,
+  window: T,
+): WarDataViewRange {
+  const keep = host.virtualization?.keepFocusedRendered !== false;
+  const index = dataViewFeatures.focusedIndexOf?.(host);
+  const active = (host.shadowRoot?.activeElement ?? null) !== null;
+  if (!keep || index === undefined || !active) return window;
+  return dataViewFeatures.retainFocused!(window, index, true);
+}
+
 /** Window for the host's rows; called while rendering a virtual list. */
 export function engineWindow(
   host: EngineHost,
@@ -326,6 +338,8 @@ export function engineWindow(
       options.overscan ?? 5,
     );
     if (sized) {
+      const kept = retain(host, sized);
+      Object.assign(sized, kept);
       lastRange.set(host, { start: sized.start, end: sized.end });
       notifyRange(host, { start: sized.start, end: sized.end });
       return { ...sized, total: count };
@@ -338,6 +352,13 @@ export function engineWindow(
     viewport,
     options.overscan ?? 5,
   );
+  const kept = retain(host, window);
+  if (kept.start !== window.start || kept.end !== window.end) {
+    window.start = kept.start;
+    window.end = kept.end;
+    window.before = kept.start * (options.itemHeight ?? 40);
+    window.after = Math.max(0, (count - kept.end) * (options.itemHeight ?? 40));
+  }
   lastRange.set(host, { start: window.start, end: window.end });
   notifyRange(host, { start: window.start, end: window.end });
   return window;

@@ -102,6 +102,14 @@ import type {
   notifyLayout,
   stableColumns,
 } from './virtualengine.js';
+import type {
+  focusIndex,
+  focusedIndexOf,
+  retainFocused,
+  rovingTabindex,
+  syncKeyboard,
+  targetIndex,
+} from './virtualkeys.js';
 import type { syncPagingState, writePagingUrl } from './pagingstate.js';
 import type {
   onBatchFailure,
@@ -248,6 +256,12 @@ export interface WarDataViewFeatureSet {
   getVisibleRange?: typeof getVisibleRange;
   ariaRowAttributes?: typeof ariaRowAttributes;
   syncCursor?: typeof syncCursor;
+  focusIndex?: typeof focusIndex;
+  focusedIndexOf?: typeof focusedIndexOf;
+  retainFocused?: typeof retainFocused;
+  rovingTabindex?: typeof rovingTabindex;
+  syncKeyboard?: typeof syncKeyboard;
+  targetIndex?: typeof targetIndex;
   syncPagingState?: typeof syncPagingState;
   writePagingUrl?: typeof writePagingUrl;
   onBatchFailure?: typeof onBatchFailure;
