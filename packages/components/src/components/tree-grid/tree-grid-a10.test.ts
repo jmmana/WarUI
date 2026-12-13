@@ -577,6 +577,63 @@ test('TREE-A10-F11 aggregates and grand total', async () => {
   expect(custom.io.lastWarnings.join()).toContain('no formula form');
 });
 
+test('TREE-A10-F11 aggregateRowPosition below puts group aggregates in summary rows', async () => {
+  const el = await grid({
+    columns: [
+      { field: 'name', header: 'Name' },
+      { field: 'qty', header: 'Qty', aggregate: 'sum' },
+    ],
+  });
+  const rows = treeCsvParse(
+    await csv(el, {
+      exportAggregates: 'values',
+      aggregateRowPosition: 'below',
+      exportGrandTotal: 'All rows',
+    }),
+  );
+  // header, 7 data rows, 3 summary rows (a1, a, b) and the grand total
+  expect(rows.length).toBe(1 + 7 + 3 + 1);
+  expect(rows[1]).toEqual(['Alpha', '1']);
+  expect(rows.map((r) => r[0].trim())).toEqual([
+    'Name',
+    'Alpha',
+    'A, "one"',
+    'Deep',
+    'Total A, "one"',
+    'Alpha two',
+    'Total Alpha',
+    'Beta',
+    "'  =cmd()".trim(),
+    'Total Beta',
+    'Gamma',
+    'All rows',
+  ]);
+  expect(rows[4]![1]).toBe('3');
+  expect(rows[6]![1]).toBe('7');
+  expect(rows[9]![1]).toBe('6');
+  const x = treeUnzip(
+    new Uint8Array(
+      await (
+        await el.exportExcel({
+          download: false,
+          exportAggregates: 'formulas',
+          aggregateRowPosition: 'below',
+          aggregateRowLabel: 'Sum',
+          exportGrandTotal: true,
+        })
+      ).arrayBuffer(),
+    ),
+  )['xl/worksheets/sheet1.xml']!;
+  expect(x).toContain('<f>SUBTOTAL(9,B4:B4)</f>');
+  expect(x).toContain('<f>SUBTOTAL(9,B3:B6)</f>');
+  expect(x).toContain('Sum Alpha');
+  expect(x).toContain('<f>SUBTOTAL(9,B2:B11)</f>');
+  // default stays above
+  const above = treeCsvParse(await csv(el, { exportAggregates: 'values' }));
+  expect(above.length).toBe(8);
+  expect(above[1]![1]).toBe('7');
+});
+
 test('TREE-A10-F12 lifecycle hooks and callbacks', async () => {
   const el = await grid();
   const result = await el.export('csv', { download: false });

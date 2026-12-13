@@ -523,6 +523,16 @@ export const treeSpecsA10: Record<string, TreeSpec> = {
             el.dataset.out = typeof r === 'string' ? r : r.size + ' bytes';
           });
         },
+        'Summary rows below (CSV)': (el) => {
+          el.exportCsv({
+            download: false,
+            exportAggregates: 'values',
+            aggregateRowPosition: 'below',
+            exportGrandTotal: 'Total',
+          }).then((r) => {
+            el.dataset.out = typeof r === 'string' ? r : r.size + ' bytes';
+          });
+        },
         'Formulas (Excel)': (el) => {
           el.exportExcel({
             download: false,

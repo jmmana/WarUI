@@ -98,6 +98,14 @@ export interface TreeExportOptions {
   excelRowStyle?: (row: unknown, level: number) => TreeXlsxStyle | undefined;
   exportAggregates?: 'none' | 'values' | 'formulas';
   exportGrandTotal?: boolean | string;
+  /**
+   * 'above' (default) writes a group's aggregates into the group row; 'below'
+   * adds a summary row after the group's last descendant instead. Flat
+   * formats only: nested JSON keeps the aggregates in the group row.
+   */
+  aggregateRowPosition?: 'above' | 'below';
+  /** Label of a summary row; the group label is appended. Default 'Total'. */
+  aggregateRowLabel?: string;
   processCellCallback?: (context: TreeExportCellContext) => unknown;
   processRowCallback?: (context: {
     row: unknown;
@@ -540,6 +548,20 @@ export class TreeIo {
         }
       });
     }
+    const summaryRows =
+      o.aggregateRowPosition === 'below' &&
+      !(format === 'json' && (o.jsonShape ?? 'nested') !== 'flat')
+        ? rows.filter((_, i) => lastDesc(i) > i).length
+        : 0;
+    if (
+      o.aggregateRowPosition === 'below' &&
+      !summaryRows &&
+      format === 'json' &&
+      (o.jsonShape ?? 'nested') !== 'flat'
+    )
+      warn(
+        'aggregateRowPosition "below" needs a flat format; aggregates stay in the group rows',
+      );
     const total =
       o.exportGrandTotal && aggCols.length
         ? {
@@ -559,23 +581,89 @@ export class TreeIo {
               return formulas && name && SUBTOTAL[name]
                 ? {
                     value: aggValue(c, ids),
-                    formula: `SUBTOTAL(${SUBTOTAL[name]},${col}${rowOff}:${col}${rows.length + rowOff - 1})`,
+                    formula: `SUBTOTAL(${SUBTOTAL[name]},${col}${rowOff}:${col}${rows.length + summaryRows + rowOff - 1})`,
                   }
                 : { value: aggValue(c, ids) };
             }),
           }
         : undefined;
+    let outRows = rows;
+    let outValues = values;
+    let outAgg = parentAgg;
+    let outLast = lastDesc;
+    if (summaryRows) {
+      // 'below': each group's aggregates move to a summary row placed after
+      // its last descendant; formulas are rebuilt for the new row positions
+      const after = new Map<number, number[]>();
+      rows.forEach((_, i) => {
+        const last = lastDesc(i);
+        if (last > i) after.set(last, [i, ...(after.get(last) ?? [])]);
+      });
+      const newIndex: number[] = [];
+      const origOf = new Map<number, number>();
+      const rowsOut: TreeExportRow[] = [];
+      const valuesOut: unknown[][] = [];
+      const summaryOf = new Map<number, number>();
+      rows.forEach((r, i) => {
+        newIndex[i] = rowsOut.length;
+        origOf.set(rowsOut.length, i);
+        rowsOut.push(r);
+        valuesOut.push(values[i]!);
+        for (const parent of after.get(i) ?? []) {
+          const p = rows[parent]!;
+          const id = `${p.id}::summary`;
+          labels.set(
+            id,
+            `${o.aggregateRowLabel ?? 'Total'} ${labels.get(p.id) ?? p.id}`,
+          );
+          summaryOf.set(rowsOut.length, parent);
+          rowsOut.push({ ...p, id, parentId: p.parentId });
+          valuesOut.push(
+            cols.map((_, ci) => (ci === treeIdx ? labels.get(id)! : '')),
+          );
+        }
+      });
+      const aggOut = new Map<string, { value: unknown; formula?: string }>();
+      for (const [s2, parent] of summaryOf) {
+        const first = newIndex[parent]!;
+        const last = newIndex[lastDesc(parent)]!;
+        for (const { c, i: ci } of aggCols) {
+          const entry = parentAgg.get(`${parent}:${ci}`);
+          if (!entry) continue;
+          const name = aggName(c);
+          const col = String.fromCharCode(65 + lead.length + ci);
+          aggOut.set(
+            `${s2}:${ci}`,
+            formulas && name && SUBTOTAL[name]
+              ? {
+                  value: entry.value,
+                  formula: `SUBTOTAL(${SUBTOTAL[name]},${col}${first + rowOff + 1}:${col}${last + rowOff})`,
+                }
+              : { value: entry.value },
+          );
+        }
+      }
+      const summaryRowIdx = new Set(summaryOf.keys());
+      outRows = rowsOut;
+      outValues = valuesOut;
+      outAgg = aggOut;
+      outLast = (i: number) => {
+        if (summaryRowIdx.has(i)) return i;
+        const orig = origOf.get(i);
+        return orig === undefined ? i : newIndex[lastDesc(orig)]!;
+      };
+    }
     return {
-      rows,
+      rows: outRows,
       cols,
-      values,
+      values: outValues,
       headers,
       lead,
       leadVals,
       indent,
       indentStr,
       treeIdx,
-      parentAgg,
+      parentAgg: outAgg,
       total,
       formulas,
       sanitize,
@@ -585,7 +673,7 @@ export class TreeIo {
       labelOf,
       pathOf,
       raw,
-      lastDesc,
+      lastDesc: outLast,
     };
   }
 
