@@ -85,3 +85,33 @@ export {
   responsiveLayoutFor,
   navigateIndex,
 } from './layout.js';
+export {
+  evaluateFilter,
+  facetCounts,
+  filterItems,
+  getFilterOperator,
+  highlightRanges,
+  listFilterOperators,
+  normalizeText,
+  registerFilterOperator,
+  searchItems,
+  sortItems,
+  unregisterFilterOperator,
+  validateFilterModel,
+  serializeQuery,
+  deserializeQuery,
+} from './query.js';
+export type {
+  QueryCollation,
+  QueryCondition,
+  QueryFilterField,
+  QueryFilterModel,
+  QueryGroup,
+  QueryNormalize,
+  QueryFuzzy,
+  QueryOperator,
+  QuerySortEntry,
+  QuerySortField,
+  FacetDefinition,
+} from './query.js';
+export { applyClick, rangeBetween, triState } from './selection.js';

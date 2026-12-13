@@ -73,6 +73,28 @@ import type {
   WarDataListSelectionMode,
   WarDataListSelectionSource,
 } from './types.js';
+import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';
+import {
+  deserializeQuery,
+  facetCounts,
+  filterItems,
+  getFilterOperator,
+  highlightRanges,
+  searchItems,
+  serializeQuery,
+  sortItems,
+  validateFilterModel,
+  type FacetDefinition,
+  type QueryCollation,
+  type QueryCondition,
+  type QueryDirection,
+  type QueryFilterField,
+  type QueryFilterModel,
+  type QueryFuzzy,
+  type QueryNormalize,
+  type QuerySortEntry,
+  type QuerySortField,
+} from './query.js';
 import {
   applyClick,
   applyLimits,
@@ -216,6 +238,48 @@ export class WarDataList extends WarElement {
     stateStorage: { attribute: false },
     transitions: { attribute: false },
     keyboardNavigation: { type: Boolean, attribute: 'keyboard-navigation' },
+    sortFields: { attribute: false },
+    sortModel: { attribute: false },
+    defaultSort: { attribute: false },
+    showSortSelector: { type: Boolean, attribute: 'show-sort-selector' },
+    sortSelectorLabel: { attribute: 'sort-selector-label' },
+    allowUnsorted: { type: Boolean, attribute: 'allow-unsorted' },
+    sortDirectionToggle: { type: Boolean, attribute: 'sort-direction-toggle' },
+    sortCycle: { attribute: false },
+    multiSort: { type: Boolean, attribute: 'multi-sort' },
+    maxSortFields: { type: Number, attribute: 'max-sort-fields' },
+    collation: { attribute: false },
+    searchable: { type: Boolean },
+    searchFields: { attribute: false },
+    searchTerm: { attribute: 'search-term' },
+    searchPlaceholder: { attribute: 'search-placeholder' },
+    searchDebounceMs: { type: Number, attribute: 'search-debounce-ms' },
+    searchMinLength: { type: Number, attribute: 'search-min-length' },
+    searchOnEnter: { type: Boolean, attribute: 'search-on-enter' },
+    searchNormalize: { attribute: false },
+    highlightMatches: { type: Boolean, attribute: 'highlight-matches' },
+    highlightFields: { attribute: false },
+    highlightClass: { attribute: 'highlight-class' },
+    highlightTag: { attribute: 'highlight-tag' },
+    renderHighlight: { attribute: false },
+    filterFields: { attribute: false },
+    filterModel: { attribute: false },
+    facets: { attribute: false },
+    hideZeroCountFacets: { type: Boolean, attribute: 'hide-zero-count-facets' },
+    showActiveFilters: { type: Boolean, attribute: 'show-active-filters' },
+    activeFilterFormatter: { attribute: false },
+    maxVisibleChips: { type: Number, attribute: 'max-visible-chips' },
+    filterBuilder: { attribute: false },
+    fuzzy: { attribute: false },
+    noResultsTemplate: { attribute: false },
+    noDataTemplate: { attribute: false },
+    emptyStateActions: { attribute: false },
+    suggestRelaxation: { type: Boolean, attribute: 'suggest-relaxation' },
+    persistState: { attribute: false },
+    urlSync: { attribute: false },
+    executionMode: { attribute: 'execution-mode' },
+    staleResponsePolicy: { attribute: 'stale-response-policy' },
+
     selectionMode: { attribute: 'selection-mode' },
     defaultSelectedKeys: { attribute: false },
     selectionControlled: { type: Boolean, attribute: 'selection-controlled' },
@@ -656,6 +720,71 @@ export class WarDataList extends WarElement {
   declare multipleSwipeOpen: boolean;
   declare swipeMouse: boolean;
   declare swipeEnabled: boolean;
+  declare sortFields?: QuerySortField[];
+  declare sortModel?: QuerySortEntry[];
+  declare defaultSort?: QuerySortEntry[];
+  declare showSortSelector: boolean;
+  declare sortSelectorLabel: string;
+  declare allowUnsorted: boolean;
+  declare sortDirectionToggle: boolean;
+  declare sortCycle?: ('asc' | 'desc' | 'none')[];
+  declare multiSort: boolean;
+  declare maxSortFields: number;
+  declare collation?: QueryCollation;
+  declare searchable: boolean;
+  declare searchFields?: string[];
+  declare searchTerm: string;
+  declare searchPlaceholder: string;
+  declare searchDebounceMs: number;
+  declare searchMinLength: number;
+  declare searchOnEnter: boolean;
+  declare searchNormalize?: QueryNormalize;
+  declare highlightMatches: boolean;
+  declare highlightFields?: string[];
+  declare highlightClass: string;
+  declare highlightTag: string;
+  declare renderHighlight?: (
+    text: string,
+  ) => WarDataListTemplateResult | string;
+  declare filterFields?: QueryFilterField[];
+  declare filterModel?: QueryFilterModel;
+  declare facets?: FacetDefinition[];
+  declare hideZeroCountFacets: boolean;
+  declare showActiveFilters: boolean;
+  declare activeFilterFormatter?: (condition: QueryCondition) => string;
+  declare maxVisibleChips: number;
+  declare filterBuilder?: { maxDepth?: number; allowNot?: boolean };
+  declare fuzzy?: QueryFuzzy;
+  declare noResultsTemplate?:
+    | WarDataListTemplateResult
+    | string
+    | ((context: {
+        query: unknown;
+        reset: () => void;
+      }) => WarDataListTemplateResult | string);
+  declare noDataTemplate?: WarDataListTemplateResult | string;
+  declare emptyStateActions?: { id: string; label: string }[];
+  declare suggestRelaxation: boolean;
+  declare persistState?: {
+    key: string;
+    storage?: 'local' | 'session';
+    include?: string[];
+    version?: number;
+    adapter?: {
+      getItem(key: string): string | null;
+      setItem(key: string, value: string): void;
+      removeItem?(key: string): void;
+    };
+  };
+  declare urlSync?: {
+    paramPrefix?: string;
+    historyMode?: 'replace' | 'push';
+    serialize?: (query: unknown) => string;
+    deserialize?: (search: string) => Record<string, unknown>;
+    include?: string[];
+  };
+  declare executionMode: 'client' | 'server';
+  declare staleResponsePolicy: 'ignore' | 'accept';
   declare keyboardNavigation: boolean;
   declare wrapNavigation: boolean;
   focusedKey?: WarDataListKey;
@@ -763,6 +892,27 @@ export class WarDataList extends WarElement {
     this.mediaLoading = 'lazy';
     this.layoutPrecedence = 'user';
     this.keyboardNavigation = true;
+    this.showSortSelector = false;
+    this.sortSelectorLabel = 'Sort by';
+    this.allowUnsorted = false;
+    this.sortDirectionToggle = true;
+    this.multiSort = false;
+    this.maxSortFields = 0;
+    this.searchable = false;
+    this.searchTerm = '';
+    this.searchPlaceholder = 'Search';
+    this.searchDebounceMs = 0;
+    this.searchMinLength = 0;
+    this.searchOnEnter = false;
+    this.highlightMatches = false;
+    this.highlightClass = 'match';
+    this.highlightTag = 'mark';
+    this.hideZeroCountFacets = false;
+    this.showActiveFilters = false;
+    this.maxVisibleChips = 0;
+    this.suggestRelaxation = false;
+    this.executionMode = 'client';
+    this.staleResponsePolicy = 'ignore';
     this.selectionMode = 'single';
     this.selectionControlled = false;
     this.allowDeselect = false;
@@ -1188,6 +1338,16 @@ export class WarDataList extends WarElement {
   }
   protected override willUpdate(changes: PropertyValues): void {
     this.layoutWillUpdate(changes);
+    if (!this.sortModel && this.defaultSort)
+      this.sortModel = [...this.defaultSort];
+    if (
+      changes.has('sortModel') ||
+      changes.has('filterModel') ||
+      changes.has('searchTerm')
+    ) {
+      this.forceAll = true;
+      this.dirty = true;
+    }
     if (
       changes.has('defaultSelectedKeys') &&
       this.defaultSelectedKeys &&
@@ -1356,6 +1516,15 @@ export class WarDataList extends WarElement {
   /** Client mode filters then sorts the loaded items locally; server mode never does. */
   private viewItems(): WarDataListItem[] {
     if (
+      this.executionMode === 'client' &&
+      !this.dataProvider &&
+      (this.queryActive() || this.facets?.length)
+    ) {
+      const hit = this.runQuery(this.rawItems);
+      this.lastResultCount = hit.length;
+      return hit;
+    }
+    if (
       this.activeMode !== 'client' ||
       (!this.dataProvider && this.mode !== 'client')
     )
@@ -1456,6 +1625,8 @@ export class WarDataList extends WarElement {
       return this.cardTemplate(row.item, row.index, ctx);
     if (this.itemTemplate) return this.itemTemplate(row.item, row.index, ctx);
     if (this.itemSlots) return this.slotContent(row, layout !== 'list');
+    if (this.highlightMatches && this.searchTerm && !this.itemSlots)
+      return html`${this.highlighted(this.label(row))}${this.descriptionField ? html`<span class="description">${this.highlighted(String(this.fieldAccessor(row.item, this.descriptionField, row.index)))}</span>` : nothing}`;
     return html`${this.label(row)}${this.descriptionField ? html`<span class="description">${this.fieldAccessor(row.item, this.descriptionField, row.index)}</span>` : nothing}`;
   }
   private failedMedia = new Set<WarDataListKey>();
@@ -2110,14 +2281,17 @@ export class WarDataList extends WarElement {
           };
     if (layout === 'grid' && this.gridOptions.tileAspectRatio)
       trackStyle['--_tile-ratio'] = String(this.gridOptions.tileAspectRatio);
+    const stateView = this.emptyStateView();
     const empty =
-      typeof this.emptyTemplate === 'function'
-        ? this.emptyTemplate({
-            reason:
-              this.emptyReason || (this.filter ? 'no-results' : 'no-data'),
-            query: this.filter,
-          })
-        : this.emptyTemplate;
+      stateView !== undefined
+        ? stateView
+        : typeof this.emptyTemplate === 'function'
+          ? this.emptyTemplate({
+              reason:
+                this.emptyReason || (this.filter ? 'no-results' : 'no-data'),
+              query: this.filter,
+            })
+          : this.emptyTemplate;
     const bodyAt = (index: number) =>
       this.renderBody(visible[index]!, visible[index - 1], layout);
     let body: unknown;
@@ -2158,6 +2332,7 @@ export class WarDataList extends WarElement {
         style=${styleMap(this.transitions ? { '--_dur': `${this.transitions.duration ?? 200}ms`, '--_ease': this.transitions.easing ?? 'ease' } : {})}
         @scroll=${(event: Event) => this.onListScroll(event)}
       >
+        ${this.searchable || this.showSortSelector || this.showActiveFilters || this.facets?.length ? this.queryToolbar() : nothing}
         ${this.showSelectAllCheckbox ? this.renderSelectAll() : nothing}
         ${this.selectionBarPosition !== 'bottom' ? this.selectionBarTemplate() : nothing}
         ${this.headerTemplate ? html`<div class=${`header${this.stickyHeader ? ' sticky' : ''}`} id="header" part="header">${this.headerTemplate(context)}</div>` : nothing}
@@ -2951,6 +3126,564 @@ export class WarDataList extends WarElement {
     >`;
   }
 
+  // ---- A04 sorting, search and filtering ----
+  private lastResultCount = 0;
+  private searchTimer?: ReturnType<typeof setTimeout>;
+  private draftSearch = '';
+  searchPending = false;
+  private queryRequestId = 0;
+  private queryAbort?: AbortController;
+  private queryInit = false;
+  private serverError: unknown;
+  facetCountsState: Record<string, { value: unknown; count: number }[]> = {};
+  private facetSelection: Record<string, unknown[]> = {};
+
+  private queryActive(): boolean {
+    return (
+      !!this.sortModel?.length ||
+      !!this.searchTerm ||
+      (Array.isArray(this.filterModel)
+        ? this.filterModel.length > 0
+        : !!this.filterModel?.children.length) ||
+      Object.values(this.facetSelection).some((v) => v.length > 0)
+    );
+  }
+  private facetModel(): QueryCondition[] {
+    return Object.entries(this.facetSelection)
+      .filter(([, values]) => values.length)
+      .map(([field, values]) => ({ field, operator: 'in', value: values }));
+  }
+  private runQuery(items: WarDataListItem[]): WarDataListItem[] {
+    let result = items;
+    const fields = this.filterFields ?? [];
+    if (this.filterModel)
+      result = filterItems(result, this.filterModel, fields);
+    const facet = this.facetModel();
+    if (facet.length) result = filterItems(result, facet);
+    if (this.searchTerm && this.searchTerm.length >= this.searchMinLength) {
+      const names =
+        this.searchFields ?? (this.sortFields ?? []).map((f) => f.field);
+      result = searchItems(
+        result,
+        this.searchTerm,
+        names.length
+          ? names
+          : typeof this.textField === 'string'
+            ? [this.textField]
+            : [],
+        this.searchNormalize,
+        this.fuzzy,
+      );
+    }
+    if (this.sortModel?.length)
+      result = sortItems(
+        result,
+        this.sortModel,
+        this.sortFields,
+        this.collation,
+      );
+    if (this.facets?.length) {
+      this.facetCountsState = facetCounts(
+        this.filterModel ? filterItems(items, this.filterModel, fields) : items,
+        this.facets,
+        this.facetSelection,
+      );
+    }
+    return result;
+  }
+  getQuery(): {
+    sort: QuerySortEntry[];
+    filter?: QueryFilterModel;
+    search: string;
+    facets: Record<string, unknown[]>;
+  } {
+    return {
+      sort: [...(this.sortModel ?? [])],
+      filter: this.filterModel,
+      search: this.searchTerm,
+      facets: { ...this.facetSelection },
+    };
+  }
+  setQuery(
+    query: Partial<ReturnType<WarDataList['getQuery']>>,
+    source: 'api' | 'user' | 'restore' | 'url' = 'api',
+  ): void {
+    if (query.sort !== undefined) this.sortModel = query.sort;
+    if (query.filter !== undefined) this.filterModel = query.filter;
+    if (query.search !== undefined) this.searchTerm = query.search;
+    if (query.facets !== undefined) this.facetSelection = { ...query.facets };
+    this.queryChanged(source, Object.keys(query));
+  }
+  resetQuery(): void {
+    this.sortModel = this.defaultSort ? [...this.defaultSort] : [];
+    this.filterModel = undefined;
+    this.searchTerm = '';
+    this.draftSearch = '';
+    this.facetSelection = {};
+    this.queryChanged('api', ['sort', 'filter', 'search', 'facets']);
+  }
+  private queryChanged(source: string, changed: string[]): void {
+    this.forceAll = true;
+    this.dirty = true;
+    this.requestUpdate();
+    this.event('queryChange', { query: this.getQuery(), source, changed });
+    this.persistQuery();
+    this.syncUrl();
+    if (this.executionMode === 'server') this.requestServer();
+    else this.forceAll = true;
+  }
+  // sorting
+  setSort(model: QuerySortEntry[], source = 'api'): void {
+    const limited = this.multiSort
+      ? model.slice(0, this.maxSortFields || undefined)
+      : model.slice(0, 1);
+    this.sortModel = limited;
+    this.event('sortChange', { sort: limited, source });
+    this.queryChanged(source, ['sort']);
+  }
+  clearSort(): void {
+    this.setSort([], 'api');
+  }
+  toggleSort(field: string, additive = false): void {
+    const current = this.sortModel ?? [];
+    const found = current.find((entry) => entry.field === field);
+    const cycle =
+      this.sortCycle ??
+      (this.allowUnsorted ? ['asc', 'desc', 'none'] : ['asc', 'desc']);
+    const state = found ? found.direction : 'none';
+    const next = cycle[(cycle.indexOf(state) + 1) % cycle.length]!;
+    const others =
+      additive && this.multiSort
+        ? current.filter((entry) => entry.field !== field)
+        : [];
+    this.setSort(
+      next === 'none'
+        ? others
+        : [...others, { field, direction: next as QueryDirection }],
+      'user',
+    );
+  }
+  addSortField(field: string, direction: QueryDirection = 'asc'): void {
+    if (!this.multiSort) return this.setSort([{ field, direction }]);
+    const rest = (this.sortModel ?? []).filter(
+      (entry) => entry.field !== field,
+    );
+    this.setSort([...rest, { field, direction }]);
+  }
+  removeSortField(field: string): void {
+    this.setSort(
+      (this.sortModel ?? []).filter((entry) => entry.field !== field),
+    );
+  }
+  moveSortField(field: string, toIndex: number): void {
+    const list = [...(this.sortModel ?? [])];
+    const from = list.findIndex((entry) => entry.field === field);
+    if (from < 0) return;
+    const [entry] = list.splice(from, 1);
+    list.splice(Math.max(0, Math.min(list.length, toIndex)), 0, entry!);
+    this.setSort(list);
+  }
+  // search
+  setSearchTerm(
+    term: string,
+    options: { immediate?: boolean; source?: string } = {},
+  ): void {
+    this.draftSearch = term;
+    clearTimeout(this.searchTimer);
+    const commit = () => {
+      this.searchPending = false;
+      const applied =
+        term.length >= this.searchMinLength || term === ''
+          ? term
+          : this.searchTerm;
+      if (applied === this.searchTerm) return this.requestUpdate();
+      this.searchTerm = applied;
+      this.event('searchChange', {
+        term: applied,
+        source: options.source ?? 'api',
+      });
+      this.queryChanged(options.source ?? 'api', ['search']);
+    };
+    if (options.immediate || this.searchDebounceMs <= 0) commit();
+    else {
+      this.searchPending = true;
+      this.requestUpdate();
+      this.searchTimer = setTimeout(commit, this.searchDebounceMs);
+      this.pendingCommit = commit;
+    }
+  }
+  private pendingCommit?: () => void;
+  flushSearch(): void {
+    clearTimeout(this.searchTimer);
+    const commit = this.pendingCommit;
+    this.pendingCommit = undefined;
+    if (this.searchPending) commit?.();
+  }
+  clearSearch(): void {
+    this.setSearchTerm('', { immediate: true });
+  }
+  getHighlightRanges(text: string): [number, number][] {
+    return highlightRanges(text, this.searchTerm, this.searchNormalize);
+  }
+  private highlighted(text: string) {
+    const ranges = this.getHighlightRanges(text);
+    if (!ranges.length) return text;
+    const parts: unknown[] = [];
+    let at = 0;
+    for (const [start, end] of ranges) {
+      parts.push(text.slice(at, start));
+      const piece = text.slice(start, end);
+      parts.push(
+        this.renderHighlight
+          ? this.renderHighlight(piece)
+          : staticHtml`<${unsafeStatic(this.highlightTag)} class=${this.highlightClass}>${piece}</${unsafeStatic(this.highlightTag)}>`,
+      );
+      at = end;
+    }
+    parts.push(text.slice(at));
+    return html`${parts as unknown[]}`;
+  }
+  // filters
+  setFilter(model: QueryFilterModel | undefined, source = 'api'): void {
+    this.filterModel = model;
+    this.event('filterChange', { filter: model, source });
+    this.queryChanged(source, ['filter']);
+  }
+  clearFilter(): void {
+    this.setFilter(undefined);
+  }
+  clearAllFilters(): void {
+    this.filterModel = undefined;
+    this.facetSelection = {};
+    this.searchTerm = '';
+    this.draftSearch = '';
+    this.event('filterChange', { filter: undefined, source: 'api' });
+    this.queryChanged('api', ['filter', 'facets']);
+  }
+  validateFilterModel(
+    model: QueryFilterModel = this.filterModel ?? [],
+  ): string[] {
+    return validateFilterModel(model, {
+      maxDepth: this.filterBuilder?.maxDepth,
+      allowNot: this.filterBuilder?.allowNot,
+      fields: this.filterFields,
+    });
+  }
+  toggleFacet(field: string, value: unknown): void {
+    const facet = this.facets?.find((f) => f.field === field);
+    const current = this.facetSelection[field] ?? [];
+    const has = current.includes(value);
+    this.facetSelection = {
+      ...this.facetSelection,
+      [field]: has
+        ? current.filter((v) => v !== value)
+        : facet?.multiSelect === false
+          ? [value]
+          : [...current, value],
+    };
+    this.event('facetChange', { field, values: this.facetSelection[field] });
+    this.queryChanged('user', ['facets']);
+  }
+  private chips(): { id: string; label: string; remove: () => void }[] {
+    const out: { id: string; label: string; remove: () => void }[] = [];
+    const flat = Array.isArray(this.filterModel) ? this.filterModel : [];
+    flat.forEach((condition, index) => {
+      const text = this.activeFilterFormatter
+        ? this.activeFilterFormatter(condition)
+        : `${this.filterFields?.find((f) => f.field === condition.field)?.label ?? condition.field} ${getFilterOperator(condition.operator)?.label ?? condition.operator} ${String(condition.value ?? '')}`.trim();
+      out.push({
+        id: `f${index}`,
+        label: text,
+        remove: () =>
+          this.setFilter(
+            flat.filter((_, i) => i !== index),
+            'user',
+          ),
+      });
+    });
+    for (const [field, values] of Object.entries(this.facetSelection))
+      for (const value of values)
+        out.push({
+          id: `${field}:${String(value)}`,
+          label: `${field}: ${String(value)}`,
+          remove: () => this.toggleFacet(field, value),
+        });
+    if (this.searchTerm)
+      out.push({
+        id: 'search',
+        label: `Search: ${this.searchTerm}`,
+        remove: () => this.clearSearch(),
+      });
+    return out;
+  }
+  // persistence and URL
+  private persistQuery(): void {
+    if (!this.persistState) return;
+    const config = this.persistState;
+    const store =
+      config.adapter ??
+      (config.storage === 'session'
+        ? globalThis.sessionStorage
+        : globalThis.localStorage);
+    try {
+      const query = this.getQuery() as unknown as Record<string, unknown>;
+      const picked = config.include
+        ? Object.fromEntries(
+            Object.entries(query).filter(([k]) => config.include!.includes(k)),
+          )
+        : query;
+      store?.setItem(
+        config.key,
+        JSON.stringify({ version: config.version ?? 1, query: picked }),
+      );
+    } catch {
+      /* storage unavailable */
+    }
+  }
+  clearPersistedState(): void {
+    const config = this.persistState;
+    if (!config) return;
+    try {
+      (
+        config.adapter ??
+        (config.storage === 'session'
+          ? globalThis.sessionStorage
+          : globalThis.localStorage)
+      )?.removeItem?.(config.key);
+    } catch {
+      /* ignore */
+    }
+  }
+  private restoreQuery(): void {
+    const config = this.persistState;
+    if (config) {
+      const store =
+        config.adapter ??
+        (config.storage === 'session'
+          ? globalThis.sessionStorage
+          : globalThis.localStorage);
+      try {
+        const saved = JSON.parse(store?.getItem(config.key) ?? 'null') as {
+          version: number;
+          query: Partial<ReturnType<WarDataList['getQuery']>>;
+        } | null;
+        if (saved && saved.version === (config.version ?? 1)) {
+          this.applyRestored(saved.query);
+          this.event('stateRestored', {
+            query: saved.query,
+            source: 'storage',
+          });
+        }
+      } catch {
+        /* corrupt state is ignored */
+      }
+    }
+    if (this.urlSync && globalThis.location) {
+      const raw = this.urlSync.deserialize
+        ? this.urlSync.deserialize(globalThis.location.search)
+        : deserializeQuery(
+            globalThis.location.search,
+            this.urlSync.paramPrefix ?? '',
+          );
+      if (Object.keys(raw).length) {
+        this.applyRestored(raw);
+        this.event('stateRestored', { query: raw, source: 'url' });
+      }
+    }
+  }
+  private applyRestored(
+    query: Partial<ReturnType<WarDataList['getQuery']>>,
+  ): void {
+    if (query.sort) this.sortModel = query.sort;
+    if (query.filter) this.filterModel = query.filter;
+    if (query.search !== undefined) this.searchTerm = query.search;
+    if (query.facets) this.facetSelection = query.facets;
+    this.forceAll = true;
+    this.dirty = true;
+  }
+  private syncUrl(): void {
+    if (!this.urlSync || !globalThis.history || !globalThis.location) return;
+    const include = this.urlSync.include;
+    let state: Partial<ReturnType<WarDataList['getQuery']>> = this.getQuery();
+    if (include)
+      state = Object.fromEntries(
+        Object.entries(state).filter(([k]) => include.includes(k)),
+      );
+    const text = this.urlSync.serialize
+      ? this.urlSync.serialize(state)
+      : serializeQuery(state, this.urlSync.paramPrefix ?? '');
+    const url = `${globalThis.location.pathname}${text ? `?${text}` : ''}${globalThis.location.hash}`;
+    if (this.urlSync.historyMode === 'push')
+      globalThis.history.pushState(null, '', url);
+    else globalThis.history.replaceState(null, '', url);
+  }
+  // server execution
+  private requestServer(): void {
+    this.queryAbort?.abort('superseded');
+    this.queryAbort = new AbortController();
+    const requestId = ++this.queryRequestId;
+    this.loading = true;
+    this.serverError = undefined;
+    this.error = undefined;
+    this.event('queryRequest', {
+      requestId,
+      signal: this.queryAbort.signal,
+      sort: this.sortModel,
+      filter: this.filterModel,
+      search: this.searchTerm,
+      facets: this.facetSelection,
+    });
+  }
+  setServerResult(result: {
+    items: WarDataListItem[];
+    total?: number;
+    facetCounts?: Record<string, { value: unknown; count: number }[]>;
+    requestId?: number;
+  }): boolean {
+    if (
+      result.requestId !== undefined &&
+      result.requestId < this.queryRequestId &&
+      this.staleResponsePolicy === 'ignore'
+    )
+      return false;
+    this.loading = false;
+    this.items = result.items;
+    if (result.total !== undefined) this.total = result.total;
+    if (result.facetCounts) this.facetCountsState = result.facetCounts;
+    return true;
+  }
+  setServerError(error: unknown, requestId?: number): void {
+    if (requestId !== undefined && requestId < this.queryRequestId) return;
+    this.loading = false;
+    this.error = error;
+    this.serverError = error;
+  }
+  retryQuery(): void {
+    this.error = undefined;
+    this.requestServer();
+  }
+  private queryToolbar() {
+    const sortable = this.sortFields ?? [];
+    const first = this.sortModel?.[0];
+    const chips = this.showActiveFilters ? this.chips() : [];
+    const shown = chips.slice(0, this.maxVisibleChips || chips.length);
+    return html`<div class="toolbar" part="toolbar">
+      ${
+        this.showSortSelector && sortable.length
+          ? html`<label class="sort-select"
+              >${this.sortSelectorLabel}<select
+                @change=${(event: Event) => {
+                  const field = (event.target as HTMLSelectElement).value;
+                  this.setSort(
+                    field
+                      ? [{ field, direction: first?.direction ?? 'asc' }]
+                      : [],
+                    'user',
+                  );
+                }}
+              >
+                <option value="">None</option>
+                ${sortable.map((f) => html`<option value=${f.field} ?selected=${first?.field === f.field}>${f.label ?? f.field}</option>`)}
+              </select></label
+            >`
+          : nothing
+      }
+      ${this.sortDirectionToggle && first ? html`<button type="button" class="sort-direction" aria-label=${`Sort direction: ${first.direction}`} @click=${() => this.toggleSort(first.field)}>${first.direction === 'asc' ? 'Ascending' : 'Descending'}</button>` : nothing}
+      ${
+        this.searchable
+          ? html`<input
+                type="search"
+                class="search"
+                .value=${this.draftSearch || this.searchTerm}
+                placeholder=${this.searchPlaceholder}
+                aria-label=${this.searchPlaceholder}
+                @input=${(event: Event) => {
+                  if (!this.searchOnEnter)
+                    this.setSearchTerm(
+                      (event.target as HTMLInputElement).value,
+                      { source: 'user' },
+                    );
+                  else
+                    this.draftSearch = (event.target as HTMLInputElement).value;
+                }}
+                @keydown=${(event: KeyboardEvent) => {
+                  if (event.key === 'Enter')
+                    this.setSearchTerm(
+                      (event.target as HTMLInputElement).value,
+                      { immediate: true, source: 'user' },
+                    );
+                }}
+              />${this.searchPending ? html`<span class="search-pending" role="status" aria-label="Searching"></span>` : nothing}`
+          : nothing
+      }
+      ${
+        this.facets?.length
+          ? html`<div class="facets">
+              ${this.facets.map(
+                (facet) =>
+                  html`<fieldset class="facet">
+                    <legend>${facet.field}</legend>
+                    ${(this.facetCountsState[facet.field] ?? [])
+                      .filter(
+                        (e) => !(this.hideZeroCountFacets && e.count === 0),
+                      )
+                      .slice(0, facet.maxVisible ?? 8)
+                      .map(
+                        (entry) =>
+                          html`<label
+                            ><input
+                              type="checkbox"
+                              .checked=${(this.facetSelection[facet.field] ?? []).includes(entry.value)}
+                              @change=${() => this.toggleFacet(facet.field, entry.value)}
+                            />${String(entry.value)} (${entry.count})</label
+                          >`,
+                      )}
+                  </fieldset>`,
+              )}
+            </div>`
+          : nothing
+      }
+      ${chips.length ? html`<div class="chips" role="group" aria-label="Active filters">${shown.map((chip) => html`<span class="chip">${chip.label}<button type="button" aria-label=${`Remove ${chip.label}`} @click=${chip.remove}>x</button></span>`)}${chips.length > shown.length ? html`<span class="chip more">+${chips.length - shown.length}</span>` : nothing}<button type="button" class="clear-all" @click=${() => this.clearAllFilters()}>Clear all</button></div>` : nothing}
+    </div>`;
+  }
+  private emptyStateView() {
+    const hasQuery = this.queryActive();
+    if (hasQuery && this.noResultsTemplate)
+      return typeof this.noResultsTemplate === 'function'
+        ? this.noResultsTemplate({
+            query: this.getQuery(),
+            reset: () => this.resetQuery(),
+          })
+        : this.noResultsTemplate;
+    if (!hasQuery && this.noDataTemplate) return this.noDataTemplate;
+    if (!hasQuery) return undefined;
+    const hints = this.suggestRelaxation
+      ? this.chips()
+          .slice(0, 3)
+          .map(
+            (chip) =>
+              html`<button type="button" class="relax" @click=${chip.remove}>
+                Remove ${chip.label}
+              </button>`,
+          )
+      : [];
+    return html`<div class="no-results">
+      No results match your
+      query.${(this.emptyStateActions ?? []).map(
+        (action) =>
+          html`<button
+            type="button"
+            @click=${() => {
+              if (action.id === 'reset') this.resetQuery();
+              this.event('emptyAction', { action: action.id });
+            }}
+          >
+            ${action.label}
+          </button>`,
+      )}${hints}
+    </div>`;
+  }
+
   private state(state: WarDataListState): void {
     if (this.dataState === state) return;
     const previous = this.dataState;
@@ -2986,6 +3719,10 @@ export class WarDataList extends WarElement {
   override connectedCallback(): void {
     super.connectedCallback();
     this.restoreLayoutState();
+    if (!this.queryInit) {
+      this.queryInit = true;
+      this.restoreQuery();
+    }
     this.hostWidth = this.getBoundingClientRect?.().width ?? 0;
     if (typeof ResizeObserver !== 'undefined') {
       this.hostWatch = new ResizeObserver((entries) => {

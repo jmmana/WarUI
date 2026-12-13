@@ -9,31 +9,184 @@ import {
 } from '@angular/core';
 import type {
   WarDataListAccessor,
+  WarDataListActivationMode,
+  WarDataListBeforeSelectionChange,
   WarDataListCacheOptions,
   WarDataListCancelPolicy,
   WarDataListClientFilter,
   WarDataListClientSort,
+  WarDataListContextMenuSelects,
+  WarDataListDensity,
   WarDataListDiffStrategy,
+  WarDataListDividerTemplate,
+  WarDataListDividers,
+  WarDataListEmptyTemplate,
+  WarDataListErrorPlacement,
   WarDataListErrorTemplate,
+  WarDataListGridOptions,
+  WarDataListHeaderTemplate,
   WarDataListItem,
+  WarDataListItemSlots,
   WarDataListItemTemplate,
   WarDataListKey,
+  WarDataListLayoutName,
+  WarDataListLayoutToggle,
   WarDataListLoadMode,
+  WarDataListMasonryOptions,
+  WarDataListMediaLoading,
   WarDataListMode,
   WarDataListPreserveState,
   WarDataListProvider,
+  WarDataListPruneMissing,
+  WarDataListResponsiveLayout,
   WarDataListRetryPolicy,
   WarDataListScrollAnchor,
+  WarDataListSelectAllScope,
+  WarDataListSelectionBehavior,
+  WarDataListSelectionMode,
+  WarDataListSizeMode,
+  WarDataListSkeletonShape,
+  WarDataListSkeletonTemplate,
   WarDataListSource,
   WarDataListState,
+  WarDataListStateStorage,
+  WarDataListTemplateDefinition,
   WarDataListTemplateResult,
   WarDataListTrackingMode,
+  WarDataListTransitions,
 } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
+  error?: unknown | undefined;
+  headerTemplate?: WarDataListHeaderTemplate | undefined;
+  footerTemplate?: WarDataListHeaderTemplate | undefined;
+  stickyHeader?: boolean;
+  stickyFooter?: boolean;
+  dividers?: WarDataListDividers;
+  dividerInset?: number;
+  dividerTemplate?: WarDataListDividerTemplate | undefined;
+  emptyReason?: string;
+  loading?: boolean;
+  skeletonCount?: number;
+  skeletonShape?: WarDataListSkeletonShape;
+  errorPlacement?: WarDataListErrorPlacement;
+  itemSlots?: WarDataListItemSlots | undefined;
+  density?: WarDataListDensity;
+  defaultDensity?: WarDataListDensity | undefined;
+  itemSize?:
+    number | ((item: WarDataListItem, index: number) => number) | undefined;
+  estimatedItemSize?: number;
+  sizeMode?: WarDataListSizeMode;
+  itemClass?: (item: WarDataListItem, index: number) => string | undefined;
+  itemStyle?: (
+    item: WarDataListItem,
+    index: number,
+  ) => Record<string, string> | undefined;
+  itemAttributes?: (
+    item: WarDataListItem,
+    index: number,
+  ) => Record<string, string> | undefined;
+  itemState?: (
+    item: WarDataListItem,
+    index: number,
+  ) => string | undefined | undefined;
+  layout?: WarDataListLayoutName;
+  defaultLayout?: WarDataListLayoutName | undefined;
+  gridOptions?: WarDataListGridOptions;
+  masonryOptions?: WarDataListMasonryOptions;
+  cardTemplate?: WarDataListItemTemplate | undefined;
+  mediaAspectRatio?: number;
+  mediaLoading?: WarDataListMediaLoading;
+  mediaFallback?: WarDataListTemplateResult | string | undefined;
+  templates?: Record<string, WarDataListTemplateDefinition> | undefined;
+  templateSelector?: (
+    item: WarDataListItem,
+    index: number,
+  ) => string | undefined | undefined;
+  responsiveLayout?: WarDataListResponsiveLayout | undefined;
+  layoutToggle?: WarDataListLayoutToggle | undefined;
+  layoutTemplates?: Record<string, WarDataListItemTemplate> | undefined;
+  layoutPrecedence?: 'user' | 'responsive' | 'property';
+  stateStorage?: WarDataListStateStorage | undefined;
+  transitions?: WarDataListTransitions | undefined;
+  selectionMode?: WarDataListSelectionMode;
+  defaultSelectedKeys?: WarDataListKey[] | undefined;
+  selectionControlled?: boolean;
+  allowDeselect?: boolean;
+  selectionFollowsFocus?: boolean;
+  additiveModifier?: 'auto' | 'ctrl' | 'meta';
+  selectionBehavior?: WarDataListSelectionBehavior;
+  autoToggleOnTouch?: boolean;
+  rangeSelection?: boolean;
+  checkboxSelection?: boolean;
+  checkboxPosition?: 'start' | 'end';
+  checkboxPlaceholder?: boolean;
+  bodyClickSelects?: boolean;
+  renderCheckbox?: (
+    item: WarDataListItem,
+    selected: boolean,
+  ) => WarDataListTemplateResult | string | undefined;
+  disabledKeys?: WarDataListKey[] | undefined;
+  isItemDisabled?: (item: WarDataListItem) => boolean | undefined;
+  disabledFocusable?: boolean;
+  isItemSelectable?: (item: WarDataListItem) => boolean | undefined;
+  preserveSelectionOnDataChange?: boolean;
+  pruneMissingKeys?: WarDataListPruneMissing;
+  selectAllScope?: WarDataListSelectAllScope;
+  showSelectAllCheckbox?: boolean;
+  selectAllLabel?: string;
+  selectionModel?: 'include' | 'exclude';
+  totalCount?: number | undefined;
+  page?: number | undefined;
+  maxSelection?: number;
+  minSelection?: number;
+  beforeSelectionChange?: WarDataListBeforeSelectionChange | undefined;
+  doubleClickSelects?: boolean;
+  clickTargetFilter?: (target: EventTarget | null) => boolean | undefined;
+  activationMode?: WarDataListActivationMode;
+  itemHref?: (
+    item: WarDataListItem,
+    index: number,
+  ) => string | undefined | undefined;
+  activateOnEnter?: boolean;
+  longPressDelay?: number;
+  longPressEntersSelection?: boolean;
+  contextMenuSelects?: WarDataListContextMenuSelects;
+  renderContextMenu?: (context: {
+    item: WarDataListItem;
+    key: WarDataListKey;
+    targetKeys: WarDataListKey[];
+    close: () => void;
+  }) => WarDataListTemplateResult | string | undefined;
+  disableNativeContextMenu?: boolean;
+  typeahead?: boolean;
+  keyboardSelectAll?: boolean;
+  selectionBarPosition?: 'top' | 'bottom' | 'sticky';
+  renderSelectionBar?: (context: {
+    count: number;
+    total: number;
+    keys: WarDataListKey[];
+    clear: () => void;
+  }) => WarDataListTemplateResult | string | undefined;
+  announceSelectionChanges?: boolean;
+  selectionAnnouncementFormatter?: (context: {
+    count: number;
+    total: number;
+    locale: string;
+  }) => string | undefined;
+  leadingSwipeActions?: { id: string; label: string }[] | undefined;
+  trailingSwipeActions?: { id: string; label: string }[] | undefined;
+  swipeThreshold?: number;
+  fullSwipeAction?: boolean;
+  multipleSwipeOpen?: boolean;
+  swipeMouse?: boolean;
+  swipeEnabled?: boolean;
+  keyboardNavigation?: boolean;
+  wrapNavigation?: boolean;
+  focusedKey?: WarDataListKey | undefined;
   itemKey?: WarDataListAccessor | undefined;
   itemTemplate?: WarDataListItemTemplate | undefined;
-  emptyTemplate?: WarDataListTemplateResult | string;
+  emptyTemplate?: WarDataListTemplateResult | string | WarDataListEmptyTemplate;
   textField?: WarDataListAccessor;
   valueField?: WarDataListAccessor;
   descriptionField?: WarDataListAccessor | undefined;
@@ -47,7 +200,8 @@ type NativeElement = HTMLElement & {
   selectedKeys?: WarDataListKey[];
   dataSource?: WarDataListSource | undefined;
   dataProvider?: WarDataListProvider | undefined;
-  loadingTemplate?: WarDataListTemplateResult | string;
+  loadingTemplate?:
+    WarDataListTemplateResult | string | WarDataListSkeletonTemplate;
   errorTemplate?: WarDataListErrorTemplate | undefined;
   loadingDelay?: number;
   timeout?: number;
@@ -87,6 +241,7 @@ type NativeElement = HTMLElement & {
   viewportStart?: number;
   viewportCount?: number;
   items?: WarDataListItem[];
+  touchSelection?: boolean;
 };
 
 @Component({
@@ -97,9 +252,173 @@ type NativeElement = HTMLElement & {
   template: ` <war-data-list #control> </war-data-list> `,
 })
 export class WarDataList {
+  readonly error = input<unknown | undefined>();
+  readonly headerTemplate = input<WarDataListHeaderTemplate | undefined>();
+  readonly footerTemplate = input<WarDataListHeaderTemplate | undefined>();
+  readonly stickyHeader = input<boolean>();
+  readonly stickyFooter = input<boolean>();
+  readonly dividers = input<WarDataListDividers>();
+  readonly dividerInset = input<number>();
+  readonly dividerTemplate = input<WarDataListDividerTemplate | undefined>();
+  readonly emptyReason = input<string>();
+  readonly loading = input<boolean>();
+  readonly skeletonCount = input<number>();
+  readonly skeletonShape = input<WarDataListSkeletonShape>();
+  readonly errorPlacement = input<WarDataListErrorPlacement>();
+  readonly itemSlots = input<WarDataListItemSlots | undefined>();
+  readonly density = input<WarDataListDensity>();
+  readonly defaultDensity = input<WarDataListDensity | undefined>();
+  readonly itemSize = input<
+    number | ((item: WarDataListItem, index: number) => number) | undefined
+  >();
+  readonly estimatedItemSize = input<number>();
+  readonly sizeMode = input<WarDataListSizeMode>();
+  readonly itemClass =
+    input<(item: WarDataListItem, index: number) => string | undefined>();
+  readonly itemStyle =
+    input<
+      (
+        item: WarDataListItem,
+        index: number,
+      ) => Record<string, string> | undefined
+    >();
+  readonly itemAttributes =
+    input<
+      (
+        item: WarDataListItem,
+        index: number,
+      ) => Record<string, string> | undefined
+    >();
+  readonly itemState =
+    input<
+      (item: WarDataListItem, index: number) => string | undefined | undefined
+    >();
+  readonly layout = input<WarDataListLayoutName>();
+  readonly defaultLayout = input<WarDataListLayoutName | undefined>();
+  readonly gridOptions = input<WarDataListGridOptions>();
+  readonly masonryOptions = input<WarDataListMasonryOptions>();
+  readonly cardTemplate = input<WarDataListItemTemplate | undefined>();
+  readonly mediaAspectRatio = input<number>();
+  readonly mediaLoading = input<WarDataListMediaLoading>();
+  readonly mediaFallback = input<
+    WarDataListTemplateResult | string | undefined
+  >();
+  readonly templates = input<
+    Record<string, WarDataListTemplateDefinition> | undefined
+  >();
+  readonly templateSelector =
+    input<
+      (item: WarDataListItem, index: number) => string | undefined | undefined
+    >();
+  readonly responsiveLayout = input<WarDataListResponsiveLayout | undefined>();
+  readonly layoutToggle = input<WarDataListLayoutToggle | undefined>();
+  readonly layoutTemplates = input<
+    Record<string, WarDataListItemTemplate> | undefined
+  >();
+  readonly layoutPrecedence = input<'user' | 'responsive' | 'property'>();
+  readonly stateStorage = input<WarDataListStateStorage | undefined>();
+  readonly transitions = input<WarDataListTransitions | undefined>();
+  readonly selectionMode = input<WarDataListSelectionMode>();
+  readonly defaultSelectedKeys = input<WarDataListKey[] | undefined>();
+  readonly selectionControlled = input<boolean>();
+  readonly allowDeselect = input<boolean>();
+  readonly selectionFollowsFocus = input<boolean>();
+  readonly additiveModifier = input<'auto' | 'ctrl' | 'meta'>();
+  readonly selectionBehavior = input<WarDataListSelectionBehavior>();
+  readonly autoToggleOnTouch = input<boolean>();
+  readonly rangeSelection = input<boolean>();
+  readonly checkboxSelection = input<boolean>();
+  readonly checkboxPosition = input<'start' | 'end'>();
+  readonly checkboxPlaceholder = input<boolean>();
+  readonly bodyClickSelects = input<boolean>();
+  readonly renderCheckbox =
+    input<
+      (
+        item: WarDataListItem,
+        selected: boolean,
+      ) => WarDataListTemplateResult | string | undefined
+    >();
+  readonly disabledKeys = input<WarDataListKey[] | undefined>();
+  readonly isItemDisabled =
+    input<(item: WarDataListItem) => boolean | undefined>();
+  readonly disabledFocusable = input<boolean>();
+  readonly isItemSelectable =
+    input<(item: WarDataListItem) => boolean | undefined>();
+  readonly preserveSelectionOnDataChange = input<boolean>();
+  readonly pruneMissingKeys = input<WarDataListPruneMissing>();
+  readonly selectAllScope = input<WarDataListSelectAllScope>();
+  readonly showSelectAllCheckbox = input<boolean>();
+  readonly selectAllLabel = input<string>();
+  readonly selectionModel = input<'include' | 'exclude'>();
+  readonly totalCount = input<number | undefined>();
+  readonly page = input<number | undefined>();
+  readonly maxSelection = input<number>();
+  readonly minSelection = input<number>();
+  readonly beforeSelectionChange = input<
+    WarDataListBeforeSelectionChange | undefined
+  >();
+  readonly doubleClickSelects = input<boolean>();
+  readonly clickTargetFilter =
+    input<(target: EventTarget | null) => boolean | undefined>();
+  readonly activationMode = input<WarDataListActivationMode>();
+  readonly itemHref =
+    input<
+      (item: WarDataListItem, index: number) => string | undefined | undefined
+    >();
+  readonly activateOnEnter = input<boolean>();
+  readonly longPressDelay = input<number>();
+  readonly longPressEntersSelection = input<boolean>();
+  readonly contextMenuSelects = input<WarDataListContextMenuSelects>();
+  readonly renderContextMenu =
+    input<
+      (context: {
+        item: WarDataListItem;
+        key: WarDataListKey;
+        targetKeys: WarDataListKey[];
+        close: () => void;
+      }) => WarDataListTemplateResult | string | undefined
+    >();
+  readonly disableNativeContextMenu = input<boolean>();
+  readonly typeahead = input<boolean>();
+  readonly keyboardSelectAll = input<boolean>();
+  readonly selectionBarPosition = input<'top' | 'bottom' | 'sticky'>();
+  readonly renderSelectionBar =
+    input<
+      (context: {
+        count: number;
+        total: number;
+        keys: WarDataListKey[];
+        clear: () => void;
+      }) => WarDataListTemplateResult | string | undefined
+    >();
+  readonly announceSelectionChanges = input<boolean>();
+  readonly selectionAnnouncementFormatter =
+    input<
+      (context: {
+        count: number;
+        total: number;
+        locale: string;
+      }) => string | undefined
+    >();
+  readonly leadingSwipeActions = input<
+    { id: string; label: string }[] | undefined
+  >();
+  readonly trailingSwipeActions = input<
+    { id: string; label: string }[] | undefined
+  >();
+  readonly swipeThreshold = input<number>();
+  readonly fullSwipeAction = input<boolean>();
+  readonly multipleSwipeOpen = input<boolean>();
+  readonly swipeMouse = input<boolean>();
+  readonly swipeEnabled = input<boolean>();
+  readonly keyboardNavigation = input<boolean>();
+  readonly wrapNavigation = input<boolean>();
+  readonly focusedKey = input<WarDataListKey | undefined>();
   readonly itemKey = input<WarDataListAccessor | undefined>();
   readonly itemTemplate = input<WarDataListItemTemplate | undefined>();
-  readonly emptyTemplate = input<WarDataListTemplateResult | string>();
+  readonly emptyTemplate = input<
+    WarDataListTemplateResult | string | WarDataListEmptyTemplate
+  >();
   readonly textField = input<WarDataListAccessor>();
   readonly valueField = input<WarDataListAccessor>();
   readonly descriptionField = input<WarDataListAccessor | undefined>();
@@ -113,7 +432,9 @@ export class WarDataList {
   readonly selectedKeys = input<WarDataListKey[]>();
   readonly dataSource = input<WarDataListSource | undefined>();
   readonly dataProvider = input<WarDataListProvider | undefined>();
-  readonly loadingTemplate = input<WarDataListTemplateResult | string>();
+  readonly loadingTemplate = input<
+    WarDataListTemplateResult | string | WarDataListSkeletonTemplate
+  >();
   readonly errorTemplate = input<WarDataListErrorTemplate | undefined>();
   readonly loadingDelay = input<number>();
   readonly timeout = input<number>();
@@ -159,6 +480,7 @@ export class WarDataList {
   readonly viewportStart = input<number>();
   readonly viewportCount = input<number>();
   readonly items = input<WarDataListItem[]>();
+  readonly touchSelection = input<boolean>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -166,6 +488,236 @@ export class WarDataList {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
+      const error = this.error();
+      if (error !== undefined) control.error = error;
+      const headerTemplate = this.headerTemplate();
+      if (headerTemplate !== undefined) control.headerTemplate = headerTemplate;
+      const footerTemplate = this.footerTemplate();
+      if (footerTemplate !== undefined) control.footerTemplate = footerTemplate;
+      const stickyHeader = this.stickyHeader();
+      if (stickyHeader !== undefined) control.stickyHeader = stickyHeader;
+      const stickyFooter = this.stickyFooter();
+      if (stickyFooter !== undefined) control.stickyFooter = stickyFooter;
+      const dividers = this.dividers();
+      if (dividers !== undefined) control.dividers = dividers;
+      const dividerInset = this.dividerInset();
+      if (dividerInset !== undefined) control.dividerInset = dividerInset;
+      const dividerTemplate = this.dividerTemplate();
+      if (dividerTemplate !== undefined)
+        control.dividerTemplate = dividerTemplate;
+      const emptyReason = this.emptyReason();
+      if (emptyReason !== undefined) control.emptyReason = emptyReason;
+      const loading = this.loading();
+      if (loading !== undefined) control.loading = loading;
+      const skeletonCount = this.skeletonCount();
+      if (skeletonCount !== undefined) control.skeletonCount = skeletonCount;
+      const skeletonShape = this.skeletonShape();
+      if (skeletonShape !== undefined) control.skeletonShape = skeletonShape;
+      const errorPlacement = this.errorPlacement();
+      if (errorPlacement !== undefined) control.errorPlacement = errorPlacement;
+      const itemSlots = this.itemSlots();
+      if (itemSlots !== undefined) control.itemSlots = itemSlots;
+      const density = this.density();
+      if (density !== undefined) control.density = density;
+      const defaultDensity = this.defaultDensity();
+      if (defaultDensity !== undefined) control.defaultDensity = defaultDensity;
+      const itemSize = this.itemSize();
+      if (itemSize !== undefined) control.itemSize = itemSize;
+      const estimatedItemSize = this.estimatedItemSize();
+      if (estimatedItemSize !== undefined)
+        control.estimatedItemSize = estimatedItemSize;
+      const sizeMode = this.sizeMode();
+      if (sizeMode !== undefined) control.sizeMode = sizeMode;
+      const itemClass = this.itemClass();
+      if (itemClass !== undefined) control.itemClass = itemClass;
+      const itemStyle = this.itemStyle();
+      if (itemStyle !== undefined) control.itemStyle = itemStyle;
+      const itemAttributes = this.itemAttributes();
+      if (itemAttributes !== undefined) control.itemAttributes = itemAttributes;
+      const itemState = this.itemState();
+      if (itemState !== undefined) control.itemState = itemState;
+      const layout = this.layout();
+      if (layout !== undefined) control.layout = layout;
+      const defaultLayout = this.defaultLayout();
+      if (defaultLayout !== undefined) control.defaultLayout = defaultLayout;
+      const gridOptions = this.gridOptions();
+      if (gridOptions !== undefined) control.gridOptions = gridOptions;
+      const masonryOptions = this.masonryOptions();
+      if (masonryOptions !== undefined) control.masonryOptions = masonryOptions;
+      const cardTemplate = this.cardTemplate();
+      if (cardTemplate !== undefined) control.cardTemplate = cardTemplate;
+      const mediaAspectRatio = this.mediaAspectRatio();
+      if (mediaAspectRatio !== undefined)
+        control.mediaAspectRatio = mediaAspectRatio;
+      const mediaLoading = this.mediaLoading();
+      if (mediaLoading !== undefined) control.mediaLoading = mediaLoading;
+      const mediaFallback = this.mediaFallback();
+      if (mediaFallback !== undefined) control.mediaFallback = mediaFallback;
+      const templates = this.templates();
+      if (templates !== undefined) control.templates = templates;
+      const templateSelector = this.templateSelector();
+      if (templateSelector !== undefined)
+        control.templateSelector = templateSelector;
+      const responsiveLayout = this.responsiveLayout();
+      if (responsiveLayout !== undefined)
+        control.responsiveLayout = responsiveLayout;
+      const layoutToggle = this.layoutToggle();
+      if (layoutToggle !== undefined) control.layoutToggle = layoutToggle;
+      const layoutTemplates = this.layoutTemplates();
+      if (layoutTemplates !== undefined)
+        control.layoutTemplates = layoutTemplates;
+      const layoutPrecedence = this.layoutPrecedence();
+      if (layoutPrecedence !== undefined)
+        control.layoutPrecedence = layoutPrecedence;
+      const stateStorage = this.stateStorage();
+      if (stateStorage !== undefined) control.stateStorage = stateStorage;
+      const transitions = this.transitions();
+      if (transitions !== undefined) control.transitions = transitions;
+      const selectionMode = this.selectionMode();
+      if (selectionMode !== undefined) control.selectionMode = selectionMode;
+      const defaultSelectedKeys = this.defaultSelectedKeys();
+      if (defaultSelectedKeys !== undefined)
+        control.defaultSelectedKeys = defaultSelectedKeys;
+      const selectionControlled = this.selectionControlled();
+      if (selectionControlled !== undefined)
+        control.selectionControlled = selectionControlled;
+      const allowDeselect = this.allowDeselect();
+      if (allowDeselect !== undefined) control.allowDeselect = allowDeselect;
+      const selectionFollowsFocus = this.selectionFollowsFocus();
+      if (selectionFollowsFocus !== undefined)
+        control.selectionFollowsFocus = selectionFollowsFocus;
+      const additiveModifier = this.additiveModifier();
+      if (additiveModifier !== undefined)
+        control.additiveModifier = additiveModifier;
+      const selectionBehavior = this.selectionBehavior();
+      if (selectionBehavior !== undefined)
+        control.selectionBehavior = selectionBehavior;
+      const autoToggleOnTouch = this.autoToggleOnTouch();
+      if (autoToggleOnTouch !== undefined)
+        control.autoToggleOnTouch = autoToggleOnTouch;
+      const rangeSelection = this.rangeSelection();
+      if (rangeSelection !== undefined) control.rangeSelection = rangeSelection;
+      const checkboxSelection = this.checkboxSelection();
+      if (checkboxSelection !== undefined)
+        control.checkboxSelection = checkboxSelection;
+      const checkboxPosition = this.checkboxPosition();
+      if (checkboxPosition !== undefined)
+        control.checkboxPosition = checkboxPosition;
+      const checkboxPlaceholder = this.checkboxPlaceholder();
+      if (checkboxPlaceholder !== undefined)
+        control.checkboxPlaceholder = checkboxPlaceholder;
+      const bodyClickSelects = this.bodyClickSelects();
+      if (bodyClickSelects !== undefined)
+        control.bodyClickSelects = bodyClickSelects;
+      const renderCheckbox = this.renderCheckbox();
+      if (renderCheckbox !== undefined) control.renderCheckbox = renderCheckbox;
+      const disabledKeys = this.disabledKeys();
+      if (disabledKeys !== undefined) control.disabledKeys = disabledKeys;
+      const isItemDisabled = this.isItemDisabled();
+      if (isItemDisabled !== undefined) control.isItemDisabled = isItemDisabled;
+      const disabledFocusable = this.disabledFocusable();
+      if (disabledFocusable !== undefined)
+        control.disabledFocusable = disabledFocusable;
+      const isItemSelectable = this.isItemSelectable();
+      if (isItemSelectable !== undefined)
+        control.isItemSelectable = isItemSelectable;
+      const preserveSelectionOnDataChange =
+        this.preserveSelectionOnDataChange();
+      if (preserveSelectionOnDataChange !== undefined)
+        control.preserveSelectionOnDataChange = preserveSelectionOnDataChange;
+      const pruneMissingKeys = this.pruneMissingKeys();
+      if (pruneMissingKeys !== undefined)
+        control.pruneMissingKeys = pruneMissingKeys;
+      const selectAllScope = this.selectAllScope();
+      if (selectAllScope !== undefined) control.selectAllScope = selectAllScope;
+      const showSelectAllCheckbox = this.showSelectAllCheckbox();
+      if (showSelectAllCheckbox !== undefined)
+        control.showSelectAllCheckbox = showSelectAllCheckbox;
+      const selectAllLabel = this.selectAllLabel();
+      if (selectAllLabel !== undefined) control.selectAllLabel = selectAllLabel;
+      const selectionModel = this.selectionModel();
+      if (selectionModel !== undefined) control.selectionModel = selectionModel;
+      const totalCount = this.totalCount();
+      if (totalCount !== undefined) control.totalCount = totalCount;
+      const page = this.page();
+      if (page !== undefined) control.page = page;
+      const maxSelection = this.maxSelection();
+      if (maxSelection !== undefined) control.maxSelection = maxSelection;
+      const minSelection = this.minSelection();
+      if (minSelection !== undefined) control.minSelection = minSelection;
+      const beforeSelectionChange = this.beforeSelectionChange();
+      if (beforeSelectionChange !== undefined)
+        control.beforeSelectionChange = beforeSelectionChange;
+      const doubleClickSelects = this.doubleClickSelects();
+      if (doubleClickSelects !== undefined)
+        control.doubleClickSelects = doubleClickSelects;
+      const clickTargetFilter = this.clickTargetFilter();
+      if (clickTargetFilter !== undefined)
+        control.clickTargetFilter = clickTargetFilter;
+      const activationMode = this.activationMode();
+      if (activationMode !== undefined) control.activationMode = activationMode;
+      const itemHref = this.itemHref();
+      if (itemHref !== undefined) control.itemHref = itemHref;
+      const activateOnEnter = this.activateOnEnter();
+      if (activateOnEnter !== undefined)
+        control.activateOnEnter = activateOnEnter;
+      const longPressDelay = this.longPressDelay();
+      if (longPressDelay !== undefined) control.longPressDelay = longPressDelay;
+      const longPressEntersSelection = this.longPressEntersSelection();
+      if (longPressEntersSelection !== undefined)
+        control.longPressEntersSelection = longPressEntersSelection;
+      const contextMenuSelects = this.contextMenuSelects();
+      if (contextMenuSelects !== undefined)
+        control.contextMenuSelects = contextMenuSelects;
+      const renderContextMenu = this.renderContextMenu();
+      if (renderContextMenu !== undefined)
+        control.renderContextMenu = renderContextMenu;
+      const disableNativeContextMenu = this.disableNativeContextMenu();
+      if (disableNativeContextMenu !== undefined)
+        control.disableNativeContextMenu = disableNativeContextMenu;
+      const typeahead = this.typeahead();
+      if (typeahead !== undefined) control.typeahead = typeahead;
+      const keyboardSelectAll = this.keyboardSelectAll();
+      if (keyboardSelectAll !== undefined)
+        control.keyboardSelectAll = keyboardSelectAll;
+      const selectionBarPosition = this.selectionBarPosition();
+      if (selectionBarPosition !== undefined)
+        control.selectionBarPosition = selectionBarPosition;
+      const renderSelectionBar = this.renderSelectionBar();
+      if (renderSelectionBar !== undefined)
+        control.renderSelectionBar = renderSelectionBar;
+      const announceSelectionChanges = this.announceSelectionChanges();
+      if (announceSelectionChanges !== undefined)
+        control.announceSelectionChanges = announceSelectionChanges;
+      const selectionAnnouncementFormatter =
+        this.selectionAnnouncementFormatter();
+      if (selectionAnnouncementFormatter !== undefined)
+        control.selectionAnnouncementFormatter = selectionAnnouncementFormatter;
+      const leadingSwipeActions = this.leadingSwipeActions();
+      if (leadingSwipeActions !== undefined)
+        control.leadingSwipeActions = leadingSwipeActions;
+      const trailingSwipeActions = this.trailingSwipeActions();
+      if (trailingSwipeActions !== undefined)
+        control.trailingSwipeActions = trailingSwipeActions;
+      const swipeThreshold = this.swipeThreshold();
+      if (swipeThreshold !== undefined) control.swipeThreshold = swipeThreshold;
+      const fullSwipeAction = this.fullSwipeAction();
+      if (fullSwipeAction !== undefined)
+        control.fullSwipeAction = fullSwipeAction;
+      const multipleSwipeOpen = this.multipleSwipeOpen();
+      if (multipleSwipeOpen !== undefined)
+        control.multipleSwipeOpen = multipleSwipeOpen;
+      const swipeMouse = this.swipeMouse();
+      if (swipeMouse !== undefined) control.swipeMouse = swipeMouse;
+      const swipeEnabled = this.swipeEnabled();
+      if (swipeEnabled !== undefined) control.swipeEnabled = swipeEnabled;
+      const keyboardNavigation = this.keyboardNavigation();
+      if (keyboardNavigation !== undefined)
+        control.keyboardNavigation = keyboardNavigation;
+      const wrapNavigation = this.wrapNavigation();
+      if (wrapNavigation !== undefined) control.wrapNavigation = wrapNavigation;
+      const focusedKey = this.focusedKey();
+      if (focusedKey !== undefined) control.focusedKey = focusedKey;
       const itemKey = this.itemKey();
       if (itemKey !== undefined) control.itemKey = itemKey;
       const itemTemplate = this.itemTemplate();
@@ -287,6 +839,8 @@ export class WarDataList {
       if (viewportCount !== undefined) control.viewportCount = viewportCount;
       const items = this.items();
       if (items !== undefined) control.items = items;
+      const touchSelection = this.touchSelection();
+      if (touchSelection !== undefined) control.touchSelection = touchSelection;
     });
   }
 }

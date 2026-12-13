@@ -3,25 +3,51 @@
 import '@warlockcode/warui/components/data-list/war-data-list';
 import type {
   WarDataListAccessor,
+  WarDataListActivationMode,
+  WarDataListBeforeSelectionChange,
   WarDataListCacheOptions,
   WarDataListCancelPolicy,
   WarDataListClientFilter,
   WarDataListClientSort,
+  WarDataListContextMenuSelects,
+  WarDataListDensity,
   WarDataListDiffStrategy,
+  WarDataListDividerTemplate,
+  WarDataListDividers,
+  WarDataListEmptyTemplate,
+  WarDataListErrorPlacement,
   WarDataListErrorTemplate,
+  WarDataListGridOptions,
+  WarDataListHeaderTemplate,
   WarDataListItem,
+  WarDataListItemSlots,
   WarDataListItemTemplate,
   WarDataListKey,
+  WarDataListLayoutName,
+  WarDataListLayoutToggle,
   WarDataListLoadMode,
+  WarDataListMasonryOptions,
+  WarDataListMediaLoading,
   WarDataListMode,
   WarDataListPreserveState,
   WarDataListProvider,
+  WarDataListPruneMissing,
+  WarDataListResponsiveLayout,
   WarDataListRetryPolicy,
   WarDataListScrollAnchor,
+  WarDataListSelectAllScope,
+  WarDataListSelectionBehavior,
+  WarDataListSelectionMode,
+  WarDataListSizeMode,
+  WarDataListSkeletonShape,
+  WarDataListSkeletonTemplate,
   WarDataListSource,
   WarDataListState,
+  WarDataListStateStorage,
+  WarDataListTemplateDefinition,
   WarDataListTemplateResult,
   WarDataListTrackingMode,
+  WarDataListTransitions,
 } from '@warlockcode/warui';
 import {
   createElement,
@@ -33,9 +59,136 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
+  error?: unknown | undefined;
+  headerTemplate?: WarDataListHeaderTemplate | undefined;
+  footerTemplate?: WarDataListHeaderTemplate | undefined;
+  stickyHeader?: boolean;
+  stickyFooter?: boolean;
+  dividers?: WarDataListDividers;
+  dividerInset?: number;
+  dividerTemplate?: WarDataListDividerTemplate | undefined;
+  emptyReason?: string;
+  loading?: boolean;
+  skeletonCount?: number;
+  skeletonShape?: WarDataListSkeletonShape;
+  errorPlacement?: WarDataListErrorPlacement;
+  itemSlots?: WarDataListItemSlots | undefined;
+  density?: WarDataListDensity;
+  defaultDensity?: WarDataListDensity | undefined;
+  itemSize?:
+    number | ((item: WarDataListItem, index: number) => number) | undefined;
+  estimatedItemSize?: number;
+  sizeMode?: WarDataListSizeMode;
+  itemClass?: (item: WarDataListItem, index: number) => string | undefined;
+  itemStyle?: (
+    item: WarDataListItem,
+    index: number,
+  ) => Record<string, string> | undefined;
+  itemAttributes?: (
+    item: WarDataListItem,
+    index: number,
+  ) => Record<string, string> | undefined;
+  itemState?: (
+    item: WarDataListItem,
+    index: number,
+  ) => string | undefined | undefined;
+  layout?: WarDataListLayoutName;
+  defaultLayout?: WarDataListLayoutName | undefined;
+  gridOptions?: WarDataListGridOptions;
+  masonryOptions?: WarDataListMasonryOptions;
+  cardTemplate?: WarDataListItemTemplate | undefined;
+  mediaAspectRatio?: number;
+  mediaLoading?: WarDataListMediaLoading;
+  mediaFallback?: WarDataListTemplateResult | string | undefined;
+  templates?: Record<string, WarDataListTemplateDefinition> | undefined;
+  templateSelector?: (
+    item: WarDataListItem,
+    index: number,
+  ) => string | undefined | undefined;
+  responsiveLayout?: WarDataListResponsiveLayout | undefined;
+  layoutToggle?: WarDataListLayoutToggle | undefined;
+  layoutTemplates?: Record<string, WarDataListItemTemplate> | undefined;
+  layoutPrecedence?: 'user' | 'responsive' | 'property';
+  stateStorage?: WarDataListStateStorage | undefined;
+  transitions?: WarDataListTransitions | undefined;
+  selectionMode?: WarDataListSelectionMode;
+  defaultSelectedKeys?: WarDataListKey[] | undefined;
+  selectionControlled?: boolean;
+  allowDeselect?: boolean;
+  selectionFollowsFocus?: boolean;
+  additiveModifier?: 'auto' | 'ctrl' | 'meta';
+  selectionBehavior?: WarDataListSelectionBehavior;
+  autoToggleOnTouch?: boolean;
+  rangeSelection?: boolean;
+  checkboxSelection?: boolean;
+  checkboxPosition?: 'start' | 'end';
+  checkboxPlaceholder?: boolean;
+  bodyClickSelects?: boolean;
+  renderCheckbox?: (
+    item: WarDataListItem,
+    selected: boolean,
+  ) => WarDataListTemplateResult | string | undefined;
+  disabledKeys?: WarDataListKey[] | undefined;
+  isItemDisabled?: (item: WarDataListItem) => boolean | undefined;
+  disabledFocusable?: boolean;
+  isItemSelectable?: (item: WarDataListItem) => boolean | undefined;
+  preserveSelectionOnDataChange?: boolean;
+  pruneMissingKeys?: WarDataListPruneMissing;
+  selectAllScope?: WarDataListSelectAllScope;
+  showSelectAllCheckbox?: boolean;
+  selectAllLabel?: string;
+  selectionModel?: 'include' | 'exclude';
+  totalCount?: number | undefined;
+  page?: number | undefined;
+  maxSelection?: number;
+  minSelection?: number;
+  beforeSelectionChange?: WarDataListBeforeSelectionChange | undefined;
+  doubleClickSelects?: boolean;
+  clickTargetFilter?: (target: EventTarget | null) => boolean | undefined;
+  activationMode?: WarDataListActivationMode;
+  itemHref?: (
+    item: WarDataListItem,
+    index: number,
+  ) => string | undefined | undefined;
+  activateOnEnter?: boolean;
+  longPressDelay?: number;
+  longPressEntersSelection?: boolean;
+  contextMenuSelects?: WarDataListContextMenuSelects;
+  renderContextMenu?: (context: {
+    item: WarDataListItem;
+    key: WarDataListKey;
+    targetKeys: WarDataListKey[];
+    close: () => void;
+  }) => WarDataListTemplateResult | string | undefined;
+  disableNativeContextMenu?: boolean;
+  typeahead?: boolean;
+  keyboardSelectAll?: boolean;
+  selectionBarPosition?: 'top' | 'bottom' | 'sticky';
+  renderSelectionBar?: (context: {
+    count: number;
+    total: number;
+    keys: WarDataListKey[];
+    clear: () => void;
+  }) => WarDataListTemplateResult | string | undefined;
+  announceSelectionChanges?: boolean;
+  selectionAnnouncementFormatter?: (context: {
+    count: number;
+    total: number;
+    locale: string;
+  }) => string | undefined;
+  leadingSwipeActions?: { id: string; label: string }[] | undefined;
+  trailingSwipeActions?: { id: string; label: string }[] | undefined;
+  swipeThreshold?: number;
+  fullSwipeAction?: boolean;
+  multipleSwipeOpen?: boolean;
+  swipeMouse?: boolean;
+  swipeEnabled?: boolean;
+  keyboardNavigation?: boolean;
+  wrapNavigation?: boolean;
+  focusedKey?: WarDataListKey | undefined;
   itemKey?: WarDataListAccessor | undefined;
   itemTemplate?: WarDataListItemTemplate | undefined;
-  emptyTemplate?: WarDataListTemplateResult | string;
+  emptyTemplate?: WarDataListTemplateResult | string | WarDataListEmptyTemplate;
   textField?: WarDataListAccessor;
   valueField?: WarDataListAccessor;
   descriptionField?: WarDataListAccessor | undefined;
@@ -49,7 +202,8 @@ type NativeElement = HTMLElement & {
   selectedKeys?: WarDataListKey[];
   dataSource?: WarDataListSource | undefined;
   dataProvider?: WarDataListProvider | undefined;
-  loadingTemplate?: WarDataListTemplateResult | string;
+  loadingTemplate?:
+    WarDataListTemplateResult | string | WarDataListSkeletonTemplate;
   errorTemplate?: WarDataListErrorTemplate | undefined;
   loadingDelay?: number;
   timeout?: number;
@@ -89,10 +243,105 @@ type NativeElement = HTMLElement & {
   viewportStart?: number;
   viewportCount?: number;
   items?: WarDataListItem[];
+  touchSelection?: boolean;
 };
 
 export interface WarDataListProps extends Omit<
   HTMLAttributes<HTMLElement>,
+  | 'error'
+  | 'headerTemplate'
+  | 'footerTemplate'
+  | 'stickyHeader'
+  | 'stickyFooter'
+  | 'dividers'
+  | 'dividerInset'
+  | 'dividerTemplate'
+  | 'emptyReason'
+  | 'loading'
+  | 'skeletonCount'
+  | 'skeletonShape'
+  | 'errorPlacement'
+  | 'itemSlots'
+  | 'density'
+  | 'defaultDensity'
+  | 'itemSize'
+  | 'estimatedItemSize'
+  | 'sizeMode'
+  | 'itemClass'
+  | 'itemStyle'
+  | 'itemAttributes'
+  | 'itemState'
+  | 'layout'
+  | 'defaultLayout'
+  | 'gridOptions'
+  | 'masonryOptions'
+  | 'cardTemplate'
+  | 'mediaAspectRatio'
+  | 'mediaLoading'
+  | 'mediaFallback'
+  | 'templates'
+  | 'templateSelector'
+  | 'responsiveLayout'
+  | 'layoutToggle'
+  | 'layoutTemplates'
+  | 'layoutPrecedence'
+  | 'stateStorage'
+  | 'transitions'
+  | 'selectionMode'
+  | 'defaultSelectedKeys'
+  | 'selectionControlled'
+  | 'allowDeselect'
+  | 'selectionFollowsFocus'
+  | 'additiveModifier'
+  | 'selectionBehavior'
+  | 'autoToggleOnTouch'
+  | 'rangeSelection'
+  | 'checkboxSelection'
+  | 'checkboxPosition'
+  | 'checkboxPlaceholder'
+  | 'bodyClickSelects'
+  | 'renderCheckbox'
+  | 'disabledKeys'
+  | 'isItemDisabled'
+  | 'disabledFocusable'
+  | 'isItemSelectable'
+  | 'preserveSelectionOnDataChange'
+  | 'pruneMissingKeys'
+  | 'selectAllScope'
+  | 'showSelectAllCheckbox'
+  | 'selectAllLabel'
+  | 'selectionModel'
+  | 'totalCount'
+  | 'page'
+  | 'maxSelection'
+  | 'minSelection'
+  | 'beforeSelectionChange'
+  | 'doubleClickSelects'
+  | 'clickTargetFilter'
+  | 'activationMode'
+  | 'itemHref'
+  | 'activateOnEnter'
+  | 'longPressDelay'
+  | 'longPressEntersSelection'
+  | 'contextMenuSelects'
+  | 'renderContextMenu'
+  | 'disableNativeContextMenu'
+  | 'typeahead'
+  | 'keyboardSelectAll'
+  | 'selectionBarPosition'
+  | 'renderSelectionBar'
+  | 'announceSelectionChanges'
+  | 'selectionAnnouncementFormatter'
+  | 'leadingSwipeActions'
+  | 'trailingSwipeActions'
+  | 'swipeThreshold'
+  | 'fullSwipeAction'
+  | 'multipleSwipeOpen'
+  | 'swipeMouse'
+  | 'swipeEnabled'
+  | 'keyboardNavigation'
+  | 'wrapNavigation'
+  | 'focusedKey'
   | 'itemKey'
   | 'itemTemplate'
   | 'emptyTemplate'
@@ -149,10 +398,138 @@ export interface WarDataListProps extends Omit<
   | 'viewportStart'
   | 'viewportCount'
   | 'items'
+  | 'touchSelection'
 > {
+  error?: unknown | undefined;
+  headerTemplate?: WarDataListHeaderTemplate | undefined;
+  footerTemplate?: WarDataListHeaderTemplate | undefined;
+  stickyHeader?: boolean;
+  stickyFooter?: boolean;
+  dividers?: WarDataListDividers;
+  dividerInset?: number;
+  dividerTemplate?: WarDataListDividerTemplate | undefined;
+  emptyReason?: string;
+  loading?: boolean;
+  skeletonCount?: number;
+  skeletonShape?: WarDataListSkeletonShape;
+  errorPlacement?: WarDataListErrorPlacement;
+  itemSlots?: WarDataListItemSlots | undefined;
+  density?: WarDataListDensity;
+  defaultDensity?: WarDataListDensity | undefined;
+  itemSize?:
+    number | ((item: WarDataListItem, index: number) => number) | undefined;
+  estimatedItemSize?: number;
+  sizeMode?: WarDataListSizeMode;
+  itemClass?: (item: WarDataListItem, index: number) => string | undefined;
+  itemStyle?: (
+    item: WarDataListItem,
+    index: number,
+  ) => Record<string, string> | undefined;
+  itemAttributes?: (
+    item: WarDataListItem,
+    index: number,
+  ) => Record<string, string> | undefined;
+  itemState?: (
+    item: WarDataListItem,
+    index: number,
+  ) => string | undefined | undefined;
+  layout?: WarDataListLayoutName;
+  defaultLayout?: WarDataListLayoutName | undefined;
+  gridOptions?: WarDataListGridOptions;
+  masonryOptions?: WarDataListMasonryOptions;
+  cardTemplate?: WarDataListItemTemplate | undefined;
+  mediaAspectRatio?: number;
+  mediaLoading?: WarDataListMediaLoading;
+  mediaFallback?: WarDataListTemplateResult | string | undefined;
+  templates?: Record<string, WarDataListTemplateDefinition> | undefined;
+  templateSelector?: (
+    item: WarDataListItem,
+    index: number,
+  ) => string | undefined | undefined;
+  responsiveLayout?: WarDataListResponsiveLayout | undefined;
+  layoutToggle?: WarDataListLayoutToggle | undefined;
+  layoutTemplates?: Record<string, WarDataListItemTemplate> | undefined;
+  layoutPrecedence?: 'user' | 'responsive' | 'property';
+  stateStorage?: WarDataListStateStorage | undefined;
+  transitions?: WarDataListTransitions | undefined;
+  selectionMode?: WarDataListSelectionMode;
+  defaultSelectedKeys?: WarDataListKey[] | undefined;
+  selectionControlled?: boolean;
+  allowDeselect?: boolean;
+  selectionFollowsFocus?: boolean;
+  additiveModifier?: 'auto' | 'ctrl' | 'meta';
+  selectionBehavior?: WarDataListSelectionBehavior;
+  autoToggleOnTouch?: boolean;
+  rangeSelection?: boolean;
+  checkboxSelection?: boolean;
+  checkboxPosition?: 'start' | 'end';
+  checkboxPlaceholder?: boolean;
+  bodyClickSelects?: boolean;
+  renderCheckbox?: (
+    item: WarDataListItem,
+    selected: boolean,
+  ) => WarDataListTemplateResult | string | undefined;
+  disabledKeys?: WarDataListKey[] | undefined;
+  isItemDisabled?: (item: WarDataListItem) => boolean | undefined;
+  disabledFocusable?: boolean;
+  isItemSelectable?: (item: WarDataListItem) => boolean | undefined;
+  preserveSelectionOnDataChange?: boolean;
+  pruneMissingKeys?: WarDataListPruneMissing;
+  selectAllScope?: WarDataListSelectAllScope;
+  showSelectAllCheckbox?: boolean;
+  selectAllLabel?: string;
+  selectionModel?: 'include' | 'exclude';
+  totalCount?: number | undefined;
+  page?: number | undefined;
+  maxSelection?: number;
+  minSelection?: number;
+  beforeSelectionChange?: WarDataListBeforeSelectionChange | undefined;
+  doubleClickSelects?: boolean;
+  clickTargetFilter?: (target: EventTarget | null) => boolean | undefined;
+  activationMode?: WarDataListActivationMode;
+  itemHref?: (
+    item: WarDataListItem,
+    index: number,
+  ) => string | undefined | undefined;
+  activateOnEnter?: boolean;
+  longPressDelay?: number;
+  longPressEntersSelection?: boolean;
+  contextMenuSelects?: WarDataListContextMenuSelects;
+  renderContextMenu?: (context: {
+    item: WarDataListItem;
+    key: WarDataListKey;
+    targetKeys: WarDataListKey[];
+    close: () => void;
+  }) => WarDataListTemplateResult | string | undefined;
+  disableNativeContextMenu?: boolean;
+  typeahead?: boolean;
+  keyboardSelectAll?: boolean;
+  selectionBarPosition?: 'top' | 'bottom' | 'sticky';
+  renderSelectionBar?: (context: {
+    count: number;
+    total: number;
+    keys: WarDataListKey[];
+    clear: () => void;
+  }) => WarDataListTemplateResult | string | undefined;
+  announceSelectionChanges?: boolean;
+  selectionAnnouncementFormatter?: (context: {
+    count: number;
+    total: number;
+    locale: string;
+  }) => string | undefined;
+  leadingSwipeActions?: { id: string; label: string }[] | undefined;
+  trailingSwipeActions?: { id: string; label: string }[] | undefined;
+  swipeThreshold?: number;
+  fullSwipeAction?: boolean;
+  multipleSwipeOpen?: boolean;
+  swipeMouse?: boolean;
+  swipeEnabled?: boolean;
+  keyboardNavigation?: boolean;
+  wrapNavigation?: boolean;
+  focusedKey?: WarDataListKey | undefined;
   itemKey?: WarDataListAccessor | undefined;
   itemTemplate?: WarDataListItemTemplate | undefined;
-  emptyTemplate?: WarDataListTemplateResult | string;
+  emptyTemplate?: WarDataListTemplateResult | string | WarDataListEmptyTemplate;
   textField?: WarDataListAccessor;
   valueField?: WarDataListAccessor;
   descriptionField?: WarDataListAccessor | undefined;
@@ -166,7 +543,8 @@ export interface WarDataListProps extends Omit<
   selectedKeys?: WarDataListKey[];
   dataSource?: WarDataListSource | undefined;
   dataProvider?: WarDataListProvider | undefined;
-  loadingTemplate?: WarDataListTemplateResult | string;
+  loadingTemplate?:
+    WarDataListTemplateResult | string | WarDataListSkeletonTemplate;
   errorTemplate?: WarDataListErrorTemplate | undefined;
   loadingDelay?: number;
   timeout?: number;
@@ -206,11 +584,106 @@ export interface WarDataListProps extends Omit<
   viewportStart?: number;
   viewportCount?: number;
   items?: WarDataListItem[];
+  touchSelection?: boolean;
 }
 
 export const WarDataList = forwardRef<HTMLElement, WarDataListProps>(
   function WarDataList(
     {
+      error,
+      headerTemplate,
+      footerTemplate,
+      stickyHeader,
+      stickyFooter,
+      dividers,
+      dividerInset,
+      dividerTemplate,
+      emptyReason,
+      loading,
+      skeletonCount,
+      skeletonShape,
+      errorPlacement,
+      itemSlots,
+      density,
+      defaultDensity,
+      itemSize,
+      estimatedItemSize,
+      sizeMode,
+      itemClass,
+      itemStyle,
+      itemAttributes,
+      itemState,
+      layout,
+      defaultLayout,
+      gridOptions,
+      masonryOptions,
+      cardTemplate,
+      mediaAspectRatio,
+      mediaLoading,
+      mediaFallback,
+      templates,
+      templateSelector,
+      responsiveLayout,
+      layoutToggle,
+      layoutTemplates,
+      layoutPrecedence,
+      stateStorage,
+      transitions,
+      selectionMode,
+      defaultSelectedKeys,
+      selectionControlled,
+      allowDeselect,
+      selectionFollowsFocus,
+      additiveModifier,
+      selectionBehavior,
+      autoToggleOnTouch,
+      rangeSelection,
+      checkboxSelection,
+      checkboxPosition,
+      checkboxPlaceholder,
+      bodyClickSelects,
+      renderCheckbox,
+      disabledKeys,
+      isItemDisabled,
+      disabledFocusable,
+      isItemSelectable,
+      preserveSelectionOnDataChange,
+      pruneMissingKeys,
+      selectAllScope,
+      showSelectAllCheckbox,
+      selectAllLabel,
+      selectionModel,
+      totalCount,
+      page,
+      maxSelection,
+      minSelection,
+      beforeSelectionChange,
+      doubleClickSelects,
+      clickTargetFilter,
+      activationMode,
+      itemHref,
+      activateOnEnter,
+      longPressDelay,
+      longPressEntersSelection,
+      contextMenuSelects,
+      renderContextMenu,
+      disableNativeContextMenu,
+      typeahead,
+      keyboardSelectAll,
+      selectionBarPosition,
+      renderSelectionBar,
+      announceSelectionChanges,
+      selectionAnnouncementFormatter,
+      leadingSwipeActions,
+      trailingSwipeActions,
+      swipeThreshold,
+      fullSwipeAction,
+      multipleSwipeOpen,
+      swipeMouse,
+      swipeEnabled,
+      keyboardNavigation,
+      wrapNavigation,
+      focusedKey,
       itemKey,
       itemTemplate,
       emptyTemplate,
@@ -267,6 +740,7 @@ export const WarDataList = forwardRef<HTMLElement, WarDataListProps>(
       viewportStart,
       viewportCount,
       items,
+      touchSelection,
       ...attributes
     },
     ref,
@@ -277,6 +751,136 @@ export const WarDataList = forwardRef<HTMLElement, WarDataListProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
+      if (error !== undefined) node.error = error;
+      if (headerTemplate !== undefined) node.headerTemplate = headerTemplate;
+      if (footerTemplate !== undefined) node.footerTemplate = footerTemplate;
+      if (stickyHeader !== undefined) node.stickyHeader = stickyHeader;
+      if (stickyFooter !== undefined) node.stickyFooter = stickyFooter;
+      if (dividers !== undefined) node.dividers = dividers;
+      if (dividerInset !== undefined) node.dividerInset = dividerInset;
+      if (dividerTemplate !== undefined) node.dividerTemplate = dividerTemplate;
+      if (emptyReason !== undefined) node.emptyReason = emptyReason;
+      if (loading !== undefined) node.loading = loading;
+      if (skeletonCount !== undefined) node.skeletonCount = skeletonCount;
+      if (skeletonShape !== undefined) node.skeletonShape = skeletonShape;
+      if (errorPlacement !== undefined) node.errorPlacement = errorPlacement;
+      if (itemSlots !== undefined) node.itemSlots = itemSlots;
+      if (density !== undefined) node.density = density;
+      if (defaultDensity !== undefined) node.defaultDensity = defaultDensity;
+      if (itemSize !== undefined) node.itemSize = itemSize;
+      if (estimatedItemSize !== undefined)
+        node.estimatedItemSize = estimatedItemSize;
+      if (sizeMode !== undefined) node.sizeMode = sizeMode;
+      if (itemClass !== undefined) node.itemClass = itemClass;
+      if (itemStyle !== undefined) node.itemStyle = itemStyle;
+      if (itemAttributes !== undefined) node.itemAttributes = itemAttributes;
+      if (itemState !== undefined) node.itemState = itemState;
+      if (layout !== undefined) node.layout = layout;
+      if (defaultLayout !== undefined) node.defaultLayout = defaultLayout;
+      if (gridOptions !== undefined) node.gridOptions = gridOptions;
+      if (masonryOptions !== undefined) node.masonryOptions = masonryOptions;
+      if (cardTemplate !== undefined) node.cardTemplate = cardTemplate;
+      if (mediaAspectRatio !== undefined)
+        node.mediaAspectRatio = mediaAspectRatio;
+      if (mediaLoading !== undefined) node.mediaLoading = mediaLoading;
+      if (mediaFallback !== undefined) node.mediaFallback = mediaFallback;
+      if (templates !== undefined) node.templates = templates;
+      if (templateSelector !== undefined)
+        node.templateSelector = templateSelector;
+      if (responsiveLayout !== undefined)
+        node.responsiveLayout = responsiveLayout;
+      if (layoutToggle !== undefined) node.layoutToggle = layoutToggle;
+      if (layoutTemplates !== undefined) node.layoutTemplates = layoutTemplates;
+      if (layoutPrecedence !== undefined)
+        node.layoutPrecedence = layoutPrecedence;
+      if (stateStorage !== undefined) node.stateStorage = stateStorage;
+      if (transitions !== undefined) node.transitions = transitions;
+      if (selectionMode !== undefined) node.selectionMode = selectionMode;
+      if (defaultSelectedKeys !== undefined)
+        node.defaultSelectedKeys = defaultSelectedKeys;
+      if (selectionControlled !== undefined)
+        node.selectionControlled = selectionControlled;
+      if (allowDeselect !== undefined) node.allowDeselect = allowDeselect;
+      if (selectionFollowsFocus !== undefined)
+        node.selectionFollowsFocus = selectionFollowsFocus;
+      if (additiveModifier !== undefined)
+        node.additiveModifier = additiveModifier;
+      if (selectionBehavior !== undefined)
+        node.selectionBehavior = selectionBehavior;
+      if (autoToggleOnTouch !== undefined)
+        node.autoToggleOnTouch = autoToggleOnTouch;
+      if (rangeSelection !== undefined) node.rangeSelection = rangeSelection;
+      if (checkboxSelection !== undefined)
+        node.checkboxSelection = checkboxSelection;
+      if (checkboxPosition !== undefined)
+        node.checkboxPosition = checkboxPosition;
+      if (checkboxPlaceholder !== undefined)
+        node.checkboxPlaceholder = checkboxPlaceholder;
+      if (bodyClickSelects !== undefined)
+        node.bodyClickSelects = bodyClickSelects;
+      if (renderCheckbox !== undefined) node.renderCheckbox = renderCheckbox;
+      if (disabledKeys !== undefined) node.disabledKeys = disabledKeys;
+      if (isItemDisabled !== undefined) node.isItemDisabled = isItemDisabled;
+      if (disabledFocusable !== undefined)
+        node.disabledFocusable = disabledFocusable;
+      if (isItemSelectable !== undefined)
+        node.isItemSelectable = isItemSelectable;
+      if (preserveSelectionOnDataChange !== undefined)
+        node.preserveSelectionOnDataChange = preserveSelectionOnDataChange;
+      if (pruneMissingKeys !== undefined)
+        node.pruneMissingKeys = pruneMissingKeys;
+      if (selectAllScope !== undefined) node.selectAllScope = selectAllScope;
+      if (showSelectAllCheckbox !== undefined)
+        node.showSelectAllCheckbox = showSelectAllCheckbox;
+      if (selectAllLabel !== undefined) node.selectAllLabel = selectAllLabel;
+      if (selectionModel !== undefined) node.selectionModel = selectionModel;
+      if (totalCount !== undefined) node.totalCount = totalCount;
+      if (page !== undefined) node.page = page;
+      if (maxSelection !== undefined) node.maxSelection = maxSelection;
+      if (minSelection !== undefined) node.minSelection = minSelection;
+      if (beforeSelectionChange !== undefined)
+        node.beforeSelectionChange = beforeSelectionChange;
+      if (doubleClickSelects !== undefined)
+        node.doubleClickSelects = doubleClickSelects;
+      if (clickTargetFilter !== undefined)
+        node.clickTargetFilter = clickTargetFilter;
+      if (activationMode !== undefined) node.activationMode = activationMode;
+      if (itemHref !== undefined) node.itemHref = itemHref;
+      if (activateOnEnter !== undefined) node.activateOnEnter = activateOnEnter;
+      if (longPressDelay !== undefined) node.longPressDelay = longPressDelay;
+      if (longPressEntersSelection !== undefined)
+        node.longPressEntersSelection = longPressEntersSelection;
+      if (contextMenuSelects !== undefined)
+        node.contextMenuSelects = contextMenuSelects;
+      if (renderContextMenu !== undefined)
+        node.renderContextMenu = renderContextMenu;
+      if (disableNativeContextMenu !== undefined)
+        node.disableNativeContextMenu = disableNativeContextMenu;
+      if (typeahead !== undefined) node.typeahead = typeahead;
+      if (keyboardSelectAll !== undefined)
+        node.keyboardSelectAll = keyboardSelectAll;
+      if (selectionBarPosition !== undefined)
+        node.selectionBarPosition = selectionBarPosition;
+      if (renderSelectionBar !== undefined)
+        node.renderSelectionBar = renderSelectionBar;
+      if (announceSelectionChanges !== undefined)
+        node.announceSelectionChanges = announceSelectionChanges;
+      if (selectionAnnouncementFormatter !== undefined)
+        node.selectionAnnouncementFormatter = selectionAnnouncementFormatter;
+      if (leadingSwipeActions !== undefined)
+        node.leadingSwipeActions = leadingSwipeActions;
+      if (trailingSwipeActions !== undefined)
+        node.trailingSwipeActions = trailingSwipeActions;
+      if (swipeThreshold !== undefined) node.swipeThreshold = swipeThreshold;
+      if (fullSwipeAction !== undefined) node.fullSwipeAction = fullSwipeAction;
+      if (multipleSwipeOpen !== undefined)
+        node.multipleSwipeOpen = multipleSwipeOpen;
+      if (swipeMouse !== undefined) node.swipeMouse = swipeMouse;
+      if (swipeEnabled !== undefined) node.swipeEnabled = swipeEnabled;
+      if (keyboardNavigation !== undefined)
+        node.keyboardNavigation = keyboardNavigation;
+      if (wrapNavigation !== undefined) node.wrapNavigation = wrapNavigation;
+      if (focusedKey !== undefined) node.focusedKey = focusedKey;
       if (itemKey !== undefined) node.itemKey = itemKey;
       if (itemTemplate !== undefined) node.itemTemplate = itemTemplate;
       if (emptyTemplate !== undefined) node.emptyTemplate = emptyTemplate;
@@ -339,6 +943,7 @@ export const WarDataList = forwardRef<HTMLElement, WarDataListProps>(
       if (viewportStart !== undefined) node.viewportStart = viewportStart;
       if (viewportCount !== undefined) node.viewportCount = viewportCount;
       if (items !== undefined) node.items = items;
+      if (touchSelection !== undefined) node.touchSelection = touchSelection;
     });
 
     return createElement('war-data-list', { ...attributes, ref: element });
