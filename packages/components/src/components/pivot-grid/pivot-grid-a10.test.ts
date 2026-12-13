@@ -177,6 +177,28 @@ test('F05 localStorage auto-save, auto-restore and clear', async () => {
   expect(localStorage.getItem('other')).toBe('x');
 });
 
+test('F05 a localStorage quota error is reported once and does not loop', async () => {
+  const setItem = vi.fn(() => {
+    throw new DOMException('full', 'QuotaExceededError');
+  });
+  vi.stubGlobal('localStorage', {
+    getItem: () => null,
+    setItem,
+    removeItem: () => undefined,
+    clear: () => undefined,
+  });
+  const el = await grid({
+    persistence: { adapter: 'localStorage', key: 'q', autoSave: true },
+  });
+  const errs = record(el, 'war-persistence-error');
+  await change(el, ['category']);
+  await el.whenSaved();
+  expect(errs).toHaveLength(1);
+  expect(det(errs[0]).op).toBe('save');
+  expect(setItem).toHaveBeenCalledTimes(1);
+  expect(el.getPersistenceStatus()).toBe('idle');
+});
+
 test('F06 async adapters, serialized saves, status events and load failures', async () => {
   const writes: string[] = [];
   const adapter = {

@@ -7652,6 +7652,10 @@ export class WarPivotGrid extends WarElement {
     this.pendingJobs.set(suffix, job);
     if (this.savingNow) return;
     this.savingNow = (async () => {
+      // Yield first: a synchronous adapter (localStorage) that throws would
+      // otherwise finish this loop before `savingNow` is assigned, leaving a
+      // stale promise that whenSaved() awaits forever.
+      await Promise.resolve();
       while (this.pendingJobs.size) {
         const [s, j] = this.pendingJobs.entries().next().value as [
           string,
