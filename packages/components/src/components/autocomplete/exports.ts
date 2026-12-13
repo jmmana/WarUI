@@ -1,3 +1,4 @@
+import './autocomplete-feature-all.js';
 export { WarAutocomplete } from './war-autocomplete.js';
 export type { AutoCompleteAdornmentContext } from './war-autocomplete.js';
 export type {
@@ -233,3 +234,9 @@ export {
   type AutoCompleteHydrateTrigger,
   type AutoCompleteSignals,
 } from './autocomplete-bindings.js';
+export {
+  autoCompleteFeature,
+  hasAutoCompleteFeature,
+  registerAutoCompleteFeature,
+  type AutoCompleteFeatureMap,
+} from './autocomplete-features.js';

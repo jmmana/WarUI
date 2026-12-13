@@ -1,0 +1,54 @@
+/**
+ * Static registry of the optional parts of WarAutocomplete. Each feature lives in its own
+ * `autocomplete-feature-*.ts` module that registers itself when imported. The component
+ * looks a feature up only when you use it, so a build that never imports the module does
+ * not carry its code. The `@warlockcode/warui/autocomplete` entry and the package barrel
+ * import every feature.
+ */
+import type * as devtools from './autocomplete-devtools.js';
+import type * as scope from './autocomplete-scope.js';
+import type * as security from './autocomplete-security.js';
+import type * as theme from './autocomplete-theme.js';
+import type * as tree from './autocomplete-tree.js';
+
+export interface AutoCompleteFeatureMap {
+  devtools: typeof devtools;
+  scope: typeof scope;
+  /** Paste sanitising, PII detection and the security report. */
+  security: Pick<
+    typeof security,
+    | 'autoCompleteDetectPii'
+    | 'autoCompleteSanitizePaste'
+    | 'autoCompleteSecurityReport'
+  >;
+  theme: typeof theme;
+  tree: typeof tree;
+}
+
+const registry: Partial<AutoCompleteFeatureMap> = {};
+
+/** Called by a feature module when it is imported. */
+export function registerAutoCompleteFeature<
+  K extends keyof AutoCompleteFeatureMap,
+>(name: K, implementation: AutoCompleteFeatureMap[K]): void {
+  registry[name] = implementation;
+}
+
+/** Whether the feature module has been imported. */
+export function hasAutoCompleteFeature(
+  name: keyof AutoCompleteFeatureMap,
+): boolean {
+  return registry[name] !== undefined;
+}
+
+/** The feature implementation; throws a clear error when its module was not imported. */
+export function autoCompleteFeature<K extends keyof AutoCompleteFeatureMap>(
+  name: K,
+): AutoCompleteFeatureMap[K] {
+  const found = registry[name];
+  if (!found)
+    throw new Error(
+      `WarAutocomplete: the "${name}" feature is not loaded. Import '@warlockcode/warui/autocomplete' or './autocomplete-feature-${name}.js'.`,
+    );
+  return found as AutoCompleteFeatureMap[K];
+}

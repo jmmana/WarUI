@@ -59,13 +59,10 @@ import {
   type AutoCompleteValidator,
 } from './autocomplete-validation.js';
 import {
-  autoCompleteDetectPii,
   autoCompleteRedactQuery,
   autoCompleteRenderHtml,
-  autoCompleteSanitizePaste,
   type AutoCompleteHtmlRenderResult,
   type AutoCompleteRedactMode,
-  autoCompleteSecurityReport,
   type AutoCompletePasteOptions,
 } from './autocomplete-security.js';
 import {
@@ -117,24 +114,10 @@ import {
   type AutoCompleteCacheAdapter,
   type AutoCompleteCacheStore,
 } from './autocomplete-cache.js';
-import {
-  autoCompleteInScope,
-  autoCompleteParseScope,
-  autoCompleteScopeCounts,
-  type AutoCompleteScope,
-} from './autocomplete-scope.js';
-import {
-  autoCompleteExportTokens,
-  autoCompleteImportTokens,
-  autoCompleteResolveTheme,
-} from './autocomplete-theme.js';
+import type { AutoCompleteScope } from './autocomplete-scope.js';
+import { autoCompleteFeature } from './autocomplete-features.js';
 import type { autoCompleteDebugSnapshot } from './autocomplete-devtools.js';
-import {
-  autoCompleteFlattenTree,
-  autoCompleteNodeSelectable,
-  autoCompleteVisibleTreeRows,
-  type AutoCompleteTreeRow,
-} from './autocomplete-tree.js';
+import type { AutoCompleteTreeRow } from './autocomplete-tree.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 
@@ -3185,12 +3168,15 @@ export class WarAutocomplete extends WarElement {
       this.acTreeByItem = new Map();
       return;
     }
-    this.acTreeFlat = autoCompleteFlattenTree(this.treeData, {
-      childrenField: this.childrenField,
-      keyField: this.valueField || 'id',
-      labelField: this.textField || 'label',
-      hasChildrenField: this.hasChildrenField,
-    });
+    this.acTreeFlat = autoCompleteFeature('tree').autoCompleteFlattenTree(
+      this.treeData,
+      {
+        childrenField: this.childrenField,
+        keyField: this.valueField || 'id',
+        labelField: this.textField || 'label',
+        hasChildrenField: this.hasChildrenField,
+      },
+    );
     this.acTreeByItem = new Map(this.acTreeFlat.map((r) => [r.item, r]));
     this.options = this.acTreeFlat.map((r) => r.item);
   }
@@ -3210,12 +3196,14 @@ export class WarAutocomplete extends WarElement {
             }),
           );
     const keep = new Set(
-      autoCompleteVisibleTreeRows(
-        rows,
-        new Set(this.expandedNodeKeys),
-        matched,
-        this.treeFilterMode,
-      ).map((r) => r.key),
+      autoCompleteFeature('tree')
+        .autoCompleteVisibleTreeRows(
+          rows,
+          new Set(this.expandedNodeKeys),
+          matched,
+          this.treeFilterMode,
+        )
+        .map((r) => r.key),
     );
     return this.optionModel.options.filter((o) => {
       const r = this.acTreeByItem.get(o.item);
@@ -3226,7 +3214,10 @@ export class WarAutocomplete extends WarElement {
   private acTreeSelectable(row: AutoCompleteTreeRow): boolean {
     return this.isNodeSelectable
       ? this.isNodeSelectable(row.item)
-      : autoCompleteNodeSelectable(row, this.selectableNodeKind);
+      : autoCompleteFeature('tree').autoCompleteNodeSelectable(
+          row,
+          this.selectableNodeKind,
+        );
   }
 
   /** Expands or collapses a branch by key; fires `node-expand` / `node-collapse`. */
@@ -3643,7 +3634,7 @@ export class WarAutocomplete extends WarElement {
     const rawQuery = this.typed ? this.model.inputValue : '';
     this.matchRanges.clear();
     const parsed = this.scopePrefixes
-      ? autoCompleteParseScope(
+      ? autoCompleteFeature('scope').autoCompleteParseScope(
           rawQuery,
           this.scopePrefixes,
           this.stripPrefixFromQuery,
@@ -3659,7 +3650,7 @@ export class WarAutocomplete extends WarElement {
     let flat = this.filterOptions(query);
     this.scopeCountMap =
       this.showScopeCounts && this.scopes
-        ? autoCompleteScopeCounts(
+        ? autoCompleteFeature('scope').autoCompleteScopeCounts(
             flat.map((o) => o.item),
             this.scopes,
             this.scopeField,
@@ -3667,7 +3658,11 @@ export class WarAutocomplete extends WarElement {
         : {};
     if (scope)
       flat = flat.filter((o) =>
-        autoCompleteInScope(o.item, scope, this.scopeField),
+        autoCompleteFeature('scope').autoCompleteInScope(
+          o.item,
+          scope,
+          this.scopeField,
+        ),
       );
     if (this.searchAliasesField && query.trim()) {
       const field = this.searchAliasesField;
@@ -5316,19 +5311,22 @@ export class WarAutocomplete extends WarElement {
   /** Applies a named theme to this field (`data-war-theme`) and tells listeners. */
   setTheme(name: string): void {
     this.setAttribute('data-war-theme', name);
-    const tokens = autoCompleteResolveTheme(name);
+    const tokens = autoCompleteFeature('theme').autoCompleteResolveTheme(name);
     if (tokens) this.setTokens(tokens);
     this.emit('theme-change', { theme: name });
   }
 
   /** The tokens set on this field as `json`, `css` or a `defineTheme` snippet. */
   exportTokens(format: 'css' | 'json' | 'snippet' = 'json'): string {
-    return autoCompleteExportTokens(this.themeTokens, format);
+    return autoCompleteFeature('theme').autoCompleteExportTokens(
+      this.themeTokens,
+      format,
+    );
   }
 
   /** Applies tokens from `exportTokens('json')`; returns whether the data was valid. */
   importTokens(json: string): boolean {
-    const tokens = autoCompleteImportTokens(json);
+    const tokens = autoCompleteFeature('theme').autoCompleteImportTokens(json);
     if (!tokens) return false;
     this.setTokens(tokens);
     return true;
@@ -5346,7 +5344,8 @@ export class WarAutocomplete extends WarElement {
       if (this.piiFilter) {
         const prev = cfg.isSensitive;
         cfg.isSensitive = (t) =>
-          autoCompleteDetectPii(t).length > 0 || (prev?.(t) ?? false);
+          autoCompleteFeature('security').autoCompleteDetectPii(t).length > 0 ||
+          (prev?.(t) ?? false);
       }
       if (this.sensitive) cfg.private = true;
       delete (cfg as Record<string, unknown>).label;
@@ -5674,8 +5673,7 @@ export class WarAutocomplete extends WarElement {
   async getDebugSnapshot(
     options: { includeQuery?: boolean } = {},
   ): Promise<ReturnType<typeof autoCompleteDebugSnapshot>> {
-    const { autoCompleteDebugSnapshot: snapshot } =
-      await import('./autocomplete-devtools.js');
+    const snapshot = autoCompleteFeature('devtools').autoCompleteDebugSnapshot;
     return snapshot(
       {
         options: this.options,
@@ -6106,7 +6104,10 @@ export class WarAutocomplete extends WarElement {
       ...this.sanitizePaste,
       singleLine: !this.multiple || this.sanitizePaste?.singleLine !== false,
     };
-    const res = autoCompleteSanitizePaste(raw, opts);
+    const res = autoCompleteFeature('security').autoCompleteSanitizePaste(
+      raw,
+      opts,
+    );
     if (res.notes.length > 0)
       this.emit('paste-sanitized', { notes: res.notes });
     return res.text;
@@ -6114,7 +6115,7 @@ export class WarAutocomplete extends WarElement {
 
   /** Items the security audit would flag in the current configuration. */
   securityReport(): string[] {
-    const report = autoCompleteSecurityReport({
+    const report = autoCompleteFeature('security').autoCompleteSecurityReport({
       historyEnabled: this.recentSearches !== undefined,
       historyPersistent: this.recentSearches?.storage !== undefined,
       sensitive: this.sensitive,
