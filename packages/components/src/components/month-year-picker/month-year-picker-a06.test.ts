@@ -66,4 +66,37 @@ describe('WarMonthYearPicker A06 — Constraints and Disabled Values', () => {
     await el.updateComplete;
     expect(pickerCells(el)[2]?.getAttribute('aria-disabled')).toBe('true');
   });
+
+  it('MONT-A06-F02 Maximum bound (max)', async () => {
+    const el = await makeConstrained({
+      inline: true,
+      viewYear: 2025,
+      max: '2025-03',
+      defaultValue: '2025-01',
+    });
+    const cells = pickerCells(el);
+    // Mar inclusive; Apr onward disabled
+    expect(cells[2]?.getAttribute('aria-disabled')).toBe('false');
+    expect(cells[3]?.getAttribute('aria-disabled')).toBe('true');
+
+    // min == max leaves exactly 1 selectable month
+    el.min = '2025-03';
+    await el.updateComplete;
+    const enabled = pickerCells(el).filter(
+      (c) => c.getAttribute('aria-disabled') === 'false',
+    );
+    expect(enabled.length).toBe(1);
+    expect(enabled[0]?.dataset.key).toBe('2025-03');
+
+    // min > max disables all cells and logs error
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    el.min = '2025-08';
+    await el.updateComplete;
+    const enabledInverted = pickerCells(el).filter(
+      (c) => c.getAttribute('aria-disabled') === 'false',
+    );
+    expect(enabledInverted.length).toBe(0);
+    expect(errSpy).toHaveBeenCalled();
+    errSpy.mockRestore();
+  });
 });
