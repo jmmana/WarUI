@@ -45,4 +45,14 @@ export const pivotSpecsA12: Record<string, PivotSpec> = {
       state: (el: any) => String((window as any).__t ?? ''),
     },
   ],
+  'PIVO-A12-F05': [
+    'Localized Date Members and Date Group Labels',
+    'Month, weekday, year and day labels use Intl.DateTimeFormat with the locale and time zone.',
+    {
+      props: { rows: ['region'], columns: ['category'], values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }], locale: 'es' },
+      actions: { 'Month (es)': (el: any) => { el.locale = 'es'; (window as any).__t = el.getDateGroupLabel(new Date(Date.UTC(2024, 6, 15)), 'month'); }, 'Weekday (de)': (el: any) => { el.locale = 'de'; (window as any).__t = el.getDateGroupLabel(new Date(Date.UTC(2024, 6, 15)), 'weekday'); } },
+      
+      state: (el: any) => String((window as any).__t ?? ''),
+    },
+  ],
 };
