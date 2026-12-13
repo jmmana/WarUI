@@ -6,7 +6,7 @@ export default warMultiSelectExample(
   'coalesce-changes merges rapid changes into one event after change-throttle-ms.',
   [
     ['coalesce-changes', true],
-    ['change-throttle-ms', 100],
+    ['change-throttle-ms', '100'],
   ],
   {
     setup: (f) => {

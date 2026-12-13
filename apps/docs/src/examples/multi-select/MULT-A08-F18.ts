@@ -1,4 +1,7 @@
-import { warMultiSelectExample } from '../../lib/multi-select-example.js';
+import {
+  keyState,
+  warMultiSelectExample,
+} from '../../lib/multi-select-example.js';
 
 export default warMultiSelectExample(
   'MULT-A08-F18',
@@ -16,7 +19,7 @@ export default warMultiSelectExample(
         'Open',
         (f) => {
           f.show();
-          return { open: f.open };
+          return { open: keyState(f).open };
         },
       ],
     ],

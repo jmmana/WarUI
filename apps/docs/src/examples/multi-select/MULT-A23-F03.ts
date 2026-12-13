@@ -6,7 +6,7 @@ export default warMultiSelectExample(
   'tag-overflow collapse shows fewer chips and a +N summary.',
   [
     ['tag-overflow', 'collapse'],
-    ['max-tag-count', 3],
+    ['max-tag-count', '3'],
   ],
   {
     setup: (f) => {

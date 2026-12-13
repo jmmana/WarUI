@@ -6,7 +6,7 @@ export default warMultiSelectExample(
   'required and minSelected feed the validation state a form reads.',
   [
     ['required', true],
-    ['min-selected', 2],
+    ['min-selected', '2'],
   ],
   {
     setup: (f) => {

@@ -4,7 +4,7 @@ export default warMultiSelectExample(
   'MULT-A20-F15',
   'Cancelable before-change guards',
   'requestChange applies a change only after an async guard approves it.',
-  [['before-change-timeout', 1000]],
+  [['before-change-timeout', '1000']],
   {
     setup: (f) => {
       f.options = Array.from({ length: 20 }, (_, i) => `Fruit ${i + 1}`);

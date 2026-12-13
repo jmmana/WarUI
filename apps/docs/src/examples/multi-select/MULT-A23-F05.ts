@@ -6,7 +6,7 @@ export default warMultiSelectExample(
   'Collapsed chips expand into the full list on demand.',
   [
     ['tag-overflow', 'collapse'],
-    ['max-tag-count', 2],
+    ['max-tag-count', '2'],
   ],
   {
     setup: (f) => {

@@ -5,7 +5,7 @@ export default warMultiSelectExample(
   'Full-width layout',
   'full-width fills the container.',
   [
-    ['full-width', True],
+    ['full-width', true],
     ['width-mode', 'match'],
   ],
   {

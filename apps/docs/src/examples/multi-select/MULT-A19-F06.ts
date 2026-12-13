@@ -4,7 +4,7 @@ export default warMultiSelectExample(
   'MULT-A19-F06',
   'Async before-change confirmation',
   'requestChange waits for a confirmation, with data-pending-change shown meanwhile.',
-  [['before-change-timeout', 2000]],
+  [['before-change-timeout', '2000']],
   {
     setup: (f) => {
       f.options = ['Apple', 'Banana', 'Cherry', 'Date', 'Elderberry'];

@@ -4,7 +4,7 @@ export default warMultiSelectExample(
   'MULT-A24-F22',
   'Safe paste-to-select parsing',
   'parsePaste strips markup and control characters and caps the tokens.',
-  [['max-paste-tokens', 5]],
+  [['max-paste-tokens', '5']],
   {
     setup: (f) => {
       f.options = ['Apple', 'Banana', 'Cherry', 'Date'];

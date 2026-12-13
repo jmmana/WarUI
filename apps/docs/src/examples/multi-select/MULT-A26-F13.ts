@@ -7,7 +7,7 @@ export default warMultiSelectExample(
   [
     ['name', 'fruits'],
     ['required', true],
-    ['min-selected', 2],
+    ['min-selected', '2'],
   ],
   {
     setup: (f) => {

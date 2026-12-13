@@ -4,7 +4,7 @@ export default warMultiSelectExample(
   'MULT-A19-F26',
   'Re-entrant handler safety',
   'A handler that sets the value inside change stops at max-reentrant-depth with war-reentrancy-error.',
-  [['max-reentrant-depth', 3]],
+  [['max-reentrant-depth', '3']],
   {
     setup: (f) => {
       f.options = ['Apple', 'Banana', 'Cherry', 'Date', 'Elderberry'];

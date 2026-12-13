@@ -4,7 +4,7 @@ export default warMultiSelectExample(
   'MULT-A23-F18',
   'Tap vs. scroll gesture discrimination',
   'isTap treats movement under tap-slop as a tap.',
-  [['tap-slop', 10]],
+  [['tap-slop', '10']],
   {
     setup: (f) => {
       f.options = Array.from({ length: 8 }, (_, i) => `Option ${i + 1}`);

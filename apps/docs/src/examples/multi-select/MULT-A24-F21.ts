@@ -8,7 +8,7 @@ export default warMultiSelectExample(
   {
     setup: (f) => {
       f.validateResponse = (r) => Array.isArray(r);
-      f.dataSource = () => Promise.resolve('<html>not json</html>');
+      f.dataSource = () => Promise.resolve('<html>not json</html>' as never);
     },
     actions: [
       [

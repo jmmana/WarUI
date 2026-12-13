@@ -6,7 +6,7 @@ export default warMultiSelectExample(
   'shouldAutofocusSearch applies the always, never or auto policy with a threshold.',
   [
     ['mobile-search-autofocus', 'auto'],
-    ['search-autofocus-threshold', 20],
+    ['search-autofocus-threshold', '20'],
   ],
   {
     setup: (f) => {

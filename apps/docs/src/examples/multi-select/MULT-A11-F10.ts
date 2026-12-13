@@ -7,8 +7,8 @@ export default warMultiSelectExample(
   [
     ['virtual-scroll', true],
     ['has-more', true],
-    ['load-threshold', 5],
-    ['total-count', 2000000],
+    ['load-threshold', '5'],
+    ['total-count', '2000000'],
   ],
   {
     setup: (f) => {

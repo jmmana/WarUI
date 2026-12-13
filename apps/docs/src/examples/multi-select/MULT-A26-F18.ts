@@ -5,8 +5,8 @@ export default warMultiSelectExample(
   'Documented limitations with live boundaries',
   'Known limits are shown by crossing them: the maximum, the search length and the option cap.',
   [
-    ['max-selected', 2],
-    ['max-search-length', 10],
+    ['max-selected', '2'],
+    ['max-search-length', '10'],
   ],
   {
     setup: (f) => {

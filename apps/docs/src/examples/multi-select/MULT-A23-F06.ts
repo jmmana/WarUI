@@ -6,7 +6,7 @@ export default warMultiSelectExample(
   'panelModeResolved follows panel-mode, mobile state and the option count.',
   [
     ['panel-mode', 'auto'],
-    ['fullscreen-threshold', 5],
+    ['fullscreen-threshold', '5'],
   ],
   {
     setup: (f) => {

@@ -7,7 +7,7 @@ export default warMultiSelectExample(
   [
     ['placeholder', 'Choose several options from the list'],
     ['compact-placeholder', 'Choose'],
-    ['compact-threshold', 300],
+    ['compact-threshold', '300'],
   ],
   {
     setup: (f) => {

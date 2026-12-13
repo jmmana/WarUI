@@ -4,7 +4,7 @@ export default warMultiSelectExample(
   'MULT-A26-F11',
   'Error scenarios gallery',
   'Over the maximum, unresolved values and validation each show their own state.',
-  [['max-selected', 2]],
+  [['max-selected', '2']],
   {
     setup: (f) => {
       f.options = [

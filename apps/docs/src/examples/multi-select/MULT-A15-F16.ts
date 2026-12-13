@@ -1,4 +1,7 @@
-import { warMultiSelectExample } from '../../lib/multi-select-example.js';
+import {
+  keyState,
+  warMultiSelectExample,
+} from '../../lib/multi-select-example.js';
 
 export default warMultiSelectExample(
   'MULT-A15-F16',
@@ -13,7 +16,10 @@ export default warMultiSelectExample(
         async (f) => {
           f.reportValidity();
           await f.updateComplete;
-          return { open: f.open, invalid: f.hasAttribute('data-invalid') };
+          return {
+            open: keyState(f).open,
+            invalid: f.hasAttribute('data-invalid'),
+          };
         },
       ],
     ],

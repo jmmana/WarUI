@@ -5,8 +5,8 @@ export default warMultiSelectExample(
   'Search event with debounce',
   'war-search fires after search-debounce ms and respects search-min-length.',
   [
-    ['search-debounce', 300],
-    ['search-min-length', 2],
+    ['search-debounce', '300'],
+    ['search-min-length', '2'],
   ],
   {
     setup: (f) => {

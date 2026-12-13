@@ -5,8 +5,8 @@ export default warMultiSelectExample(
   'Debounced server-side filtering with cancellation',
   'Typing waits for a pause, short queries are skipped and stale requests are aborted.',
   [
-    ['debounce', 300],
-    ['min-query-length', 2],
+    ['debounce', '300'],
+    ['min-query-length', '2'],
     ['debug-log', true],
   ],
   {

@@ -5,7 +5,7 @@ export default warMultiSelectExample(
   'Transition table snapshot export',
   'exportTransitionTable lists states, events and transitions for the enabled features.',
   [
-    ['max-selected', 3],
+    ['max-selected', '3'],
     ['allow-create', true],
   ],
   {

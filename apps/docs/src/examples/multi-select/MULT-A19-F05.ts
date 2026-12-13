@@ -9,7 +9,7 @@ export default warMultiSelectExample(
     setup: (f) => {
       f.options = ['Apple', 'Banana', 'Cherry', 'Date', 'Elderberry'];
       f.value = ['Apple'];
-      f.beforeChange = (c) => c.value.length >= 1;
+      f.beforeChange = (next) => next.length >= 1;
     },
     actions: [
       [

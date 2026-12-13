@@ -6,7 +6,7 @@ export default warMultiSelectExample(
   'Helper text sits below the field and is replaced by the error.',
   [
     ['helper-text', 'Choose at least one fruit'],
-    ['required', True],
+    ['required', true],
     ['validate-on', 'change'],
   ],
   {

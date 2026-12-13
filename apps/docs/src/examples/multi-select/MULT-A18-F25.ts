@@ -4,7 +4,7 @@ export default warMultiSelectExample(
   'MULT-A18-F25',
   'Text expansion and script-aware layout resilience',
   'Long scripts wrap or truncate without clipping.',
-  [['tag-max-width', 140]],
+  [['tag-max-width', '140']],
   {
     setup: (f) => {
       f.options = [

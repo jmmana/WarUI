@@ -6,7 +6,7 @@ export default warMultiSelectExample(
   'Only the pages in view stay cached; the least recent page is evicted.',
   [
     ['paging-mode', 'random'],
-    ['page-cache-size', 3],
+    ['page-cache-size', '3'],
   ],
   {
     setup: (f) => {

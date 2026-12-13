@@ -5,7 +5,7 @@ export default warMultiSelectExample(
   'Invalid state with error message',
   'A required empty field shows its error after validation.',
   [
-    ['required', True],
+    ['required', true],
     ['validate-on', 'change'],
   ],
   {

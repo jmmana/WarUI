@@ -5,8 +5,8 @@ export default warMultiSelectExample(
   'Debounced async search with cancellation',
   'Each search aborts the previous request through its AbortSignal.',
   [
-    ['debounce', 250],
-    ['min-query-length', 2],
+    ['debounce', '250'],
+    ['min-query-length', '2'],
     ['debug-log', true],
   ],
   {

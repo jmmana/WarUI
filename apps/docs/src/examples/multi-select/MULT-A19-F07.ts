@@ -8,9 +8,9 @@ export default warMultiSelectExample(
   {
     setup: (f) => {
       f.options = ['Apple', 'Banana', 'Cherry', 'Date', 'Elderberry'];
-      f.beforeChange = (c) =>
-        c.value.includes('Banana') && !c.value.includes('Apple')
-          ? [...c.value, 'Apple']
+      f.beforeChange = (next) =>
+        next.includes('Banana') && !next.includes('Apple')
+          ? [...next, 'Apple']
           : true;
     },
     actions: [

@@ -4,7 +4,7 @@ export default warMultiSelectExample(
   'MULT-A22-F11',
   'Debounced local filtering',
   'Typing over 20,000 options filters after the debounce, not on every key.',
-  [['debounce', 150]],
+  [['debounce', '150']],
   {
     setup: (f) => {
       f.options = Array.from(

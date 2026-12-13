@@ -4,7 +4,7 @@ export default warMultiSelectExample(
   'MULT-A22-F10',
   'Batched overflow measurement (+N more)',
   'max-tag-count collapses the tags that do not fit into +N.',
-  [['max-tag-count', 3]],
+  [['max-tag-count', '3']],
   {
     setup: (f) => {
       f.options = Array.from({ length: 10 }, (_, i) => `Option ${i + 1}`);

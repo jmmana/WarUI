@@ -5,8 +5,8 @@ export default warMultiSelectExample(
   'Oversized input limits',
   'max-search-length, max-label-length and max-options cap hostile input.',
   [
-    ['max-search-length', 20],
-    ['max-options', 100],
+    ['max-search-length', '20'],
+    ['max-options', '100'],
   ],
   {
     setup: (f) => {

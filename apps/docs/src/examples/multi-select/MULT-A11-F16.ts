@@ -4,7 +4,7 @@ export default warMultiSelectExample(
   'MULT-A11-F16',
   'Resolving selected values that are not loaded',
   'Selected keys outside the loaded page resolve in batches of resolve-batch-size.',
-  [['resolve-batch-size', 10]],
+  [['resolve-batch-size', '10']],
   {
     setup: (f) => {
       f.options = ['Loaded 1'];

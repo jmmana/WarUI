@@ -4,7 +4,7 @@ export default warMultiSelectExample(
   'MULT-A26-F10',
   'Async options with simulated latency and failures',
   'A dataSource with debounce and a delay shows loading, results and errors.',
-  [['debounce', 300]],
+  [['debounce', '300']],
   {
     setup: (f) => {
       f.dataSource = ({ query }) =>
