@@ -91,6 +91,8 @@ import './war-color-picker-i18n-ui.js';
 import './war-color-picker-theme.js';
 import './war-color-picker-pointer.js';
 import './war-color-picker-popover.js';
+import './war-color-picker-render.js';
+import './war-color-picker-perf.js';
 export {
   registerColorPickerTheme,
   createColorPickerTheme,
@@ -113,3 +115,27 @@ export type {
   HeadlessAxis,
   HeadlessFormat,
 } from './headless.js';
+export {
+  registerColorSpace,
+  defineColorSpace,
+  registeredColorSpaces,
+  registerPreloader,
+} from './war-color-picker-perf.js';
+export type { ColorSpaceModule } from './war-color-picker-perf.js';
+import { panels, resources } from './war-color-picker-perf.js';
+/** Live counters of timers and mounted panels, for leak harnesses. */
+export const colorPickerLifecycleCounters = { resources, panels };
+export {
+  renderToStaticPreview,
+  renderStaticSwatches,
+  upgradeStaticSwatches,
+  hydratePreview,
+  stableHash,
+} from './static-preview.js';
+export type {
+  SsrFallback,
+  StaticPreviewOptions,
+  HydrateStrategy,
+} from './static-preview.js';
+export { WarColorPickerHost, WarColorPickerCellEditor } from './host.js';
+export { COLOR_PICKER_SIZE_MANIFEST, sizeReport } from './size-manifest.js';
