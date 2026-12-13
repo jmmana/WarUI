@@ -1,4 +1,4 @@
-import { html, nothing, type PropertyValues } from 'lit';
+import { css, html, nothing, type PropertyValues } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
@@ -39,6 +39,8 @@ import type {
   WarDataViewGroupState,
   WarDataViewMutation,
   WarDataViewMutationHandler,
+  WarDataViewItemClickHandler,
+  WarDataViewLayout,
   WarDataViewObserver,
   WarDataViewSortDescriptor,
   WarDataViewPageChangeHandler,
@@ -152,6 +154,9 @@ export class WarDataView extends WarElement {
     serializeFilter: { attribute: false },
     filterDebounce: { type: Number, attribute: 'filter-debounce' },
     optimistic: { type: Boolean },
+    layout: { type: String, reflect: true },
+    gridColumns: { type: Number, attribute: 'grid-columns' },
+    equalHeightRows: { type: Boolean, attribute: 'equal-height-rows' },
     groupDescriptors: { attribute: false },
     expandedGroupKeys: { attribute: false },
   };
@@ -190,6 +195,9 @@ export class WarDataView extends WarElement {
   declare serializeFilter?: WarDataViewFilterSerializer;
   declare filterDebounce: number;
   declare optimistic: boolean;
+  declare layout: WarDataViewLayout;
+  declare gridColumns: number;
+  declare equalHeightRows: boolean;
   declare groupDescriptors: WarDataViewGroupDescriptor[];
   declare expandedGroupKeys: string[];
   onDataChange?: WarDataViewDataChangeHandler;
@@ -207,6 +215,7 @@ export class WarDataView extends WarElement {
   onMutationPending?: WarDataViewMutationHandler;
   onMutationCommit?: WarDataViewMutationHandler;
   onMutationRollback?: WarDataViewMutationHandler;
+  onItemClick?: WarDataViewItemClickHandler;
   onGroupExpand?: WarDataViewGroupExpandHandler;
   onPageChange?: WarDataViewPageChangeHandler;
   onQueryChange?: WarDataViewQueryChangeHandler;
@@ -276,6 +285,9 @@ export class WarDataView extends WarElement {
     this.filterDebounce = 0;
     this.groupDescriptors = [];
     this.optimistic = false;
+    this.layout = 'list';
+    this.gridColumns = 3;
+    this.equalHeightRows = false;
     this.expandedGroupKeys = [];
     this.pauseWhenHidden = true;
     this.onVisibility = () => {
@@ -315,6 +327,27 @@ export class WarDataView extends WarElement {
   get signal(): WarDataViewSignal {
     return this.currentSignal;
   }
+  static override styles = [
+    WarElement.styles,
+    css`
+      :host {
+        display: block;
+      }
+      .items {
+        display: block;
+      }
+      :host([layout='grid']) .items {
+        display: grid;
+        grid-template-columns: repeat(var(--war-data-view-columns, 3), 1fr);
+      }
+      :host([equal-height-rows]) .items {
+        grid-auto-rows: 1fr;
+      }
+      [role='row'][tabindex] {
+        cursor: pointer;
+      }
+    `,
+  ];
   get items(): readonly WarDataViewItem[] {
     return this.rows;
   }
@@ -1370,56 +1403,65 @@ export class WarDataView extends WarElement {
           showRows && this.grouped
             ? this.groupRows()
             : showRows
-              ? repeat(
-                  this.visible(),
-                  ([key]) => key,
-                  ([key, item], index) => html`
-                    <div
-                      role="row"
-                      tabindex="0"
-                      aria-selected=${String(this.selectedKeys.includes(key))}
-                      @focusin=${() => {
-                        this.focusedKey = key;
-                      }}
-                      @keydown=${(event: KeyboardEvent) => {
-                        if (
-                          event.key === 'ArrowDown' ||
-                          event.key === 'ArrowUp' ||
-                          event.key === 'Home' ||
-                          event.key === 'End'
-                        ) {
-                          event.preventDefault();
-                          const rows =
-                            this.renderRoot.querySelectorAll<HTMLElement>(
-                              '[role="row"][tabindex]',
-                            );
-                          const target =
-                            event.key === 'Home'
-                              ? 0
-                              : event.key === 'End'
-                                ? rows.length - 1
-                                : index + (event.key === 'ArrowDown' ? 1 : -1);
-                          rows[
-                            Math.max(0, Math.min(rows.length - 1, target))
-                          ]?.focus();
-                        }
-                        if (event.key === ' ' || event.key === 'Enter') {
-                          event.preventDefault();
-                          this.selectedKeys = this.selectedKeys.includes(key)
-                            ? this.selectedKeys.filter((entry) => entry !== key)
-                            : [...this.selectedKeys, key];
-                        }
-                      }}
-                    >
+              ? html`<div class="items" part="items" role="presentation">
+                  ${repeat(
+                    this.visible(),
+                    ([key]) => key,
+                    ([key, item], index) => html`
                       <div
-                        role="gridcell"
-                        aria-colspan=${this.columns.length || 1}
+                        role="row"
+                        tabindex="0"
+                        aria-selected=${String(this.selectedKeys.includes(key))}
+                        @click=${() => {
+                          this.onItemClick?.(item, key);
+                          this.emit('item-click', { item, key });
+                        }}
+                        @focusin=${() => {
+                          this.focusedKey = key;
+                        }}
+                        @keydown=${(event: KeyboardEvent) => {
+                          if (
+                            event.key === 'ArrowDown' ||
+                            event.key === 'ArrowUp' ||
+                            event.key === 'Home' ||
+                            event.key === 'End'
+                          ) {
+                            event.preventDefault();
+                            const rows =
+                              this.renderRoot.querySelectorAll<HTMLElement>(
+                                '[role="row"][tabindex]',
+                              );
+                            const target =
+                              event.key === 'Home'
+                                ? 0
+                                : event.key === 'End'
+                                  ? rows.length - 1
+                                  : index +
+                                    (event.key === 'ArrowDown' ? 1 : -1);
+                            rows[
+                              Math.max(0, Math.min(rows.length - 1, target))
+                            ]?.focus();
+                          }
+                          if (event.key === ' ' || event.key === 'Enter') {
+                            event.preventDefault();
+                            this.selectedKeys = this.selectedKeys.includes(key)
+                              ? this.selectedKeys.filter(
+                                  (entry) => entry !== key,
+                                )
+                              : [...this.selectedKeys, key];
+                          }
+                        }}
                       >
-                        ${this.rowContent(key, item, index)}
+                        <div
+                          role="gridcell"
+                          aria-colspan=${this.columns.length || 1}
+                        >
+                          ${this.rowContent(key, item, index)}
+                        </div>
                       </div>
-                    </div>
-                  `,
-                )
+                    `,
+                  )}
+                </div>`
               : nothing
         }
       </div>

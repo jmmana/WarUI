@@ -265,3 +265,9 @@ export type WarDataViewMutationHandler = (
 export type WarDataViewFilterSerializer = (
   expression: WarDataViewFilterExpression,
 ) => string | object;
+export type WarDataViewLayout =
+  'list' | 'grid' | 'compact' | 'dense' | 'table' | 'strip' | 'masonry';
+export type WarDataViewItemClickHandler = (
+  item: WarDataViewItem,
+  key: WarDataViewKey,
+) => void;
