@@ -276,6 +276,8 @@ export class WarMultiSelect extends WarElement {
     errorPlacement: { attribute: 'error-placement' },
     errorMessages: { attribute: false },
     validators: { attribute: false },
+    validateDeps: { attribute: false },
+    siblings: { attribute: false },
     asyncValidators: { attribute: false },
     maxSelected: { type: Number, attribute: 'max-selected' },
     minSelected: { type: Number, attribute: 'min-selected' },
@@ -972,6 +974,10 @@ export class WarMultiSelect extends WarElement {
   /** Per-rule message overrides (required, min, max, orphan, or custom keys). */
   declare errorMessages: Record<string, string> | undefined;
   declare validators: MultiSelectValidator[];
+  /** Outside values the validators read; a change re-runs them (A15-F15). */
+  declare validateDeps: readonly unknown[] | undefined;
+  /** Sibling form values handed to validators, merged over the form's own. */
+  declare siblings: Readonly<Record<string, unknown>> | undefined;
   declare asyncValidators: MultiSelectAsyncValidator[];
   touched = false;
   private submitted = false;
@@ -1382,6 +1388,8 @@ export class WarMultiSelect extends WarElement {
     this.errorPlacement = 'below';
     this.errorMessages = undefined;
     this.validators = [];
+    this.validateDeps = undefined;
+    this.siblings = undefined;
     this.asyncValidators = [];
     this.maxSelected = undefined;
     this.minSelected = undefined;
@@ -2203,7 +2211,13 @@ export class WarMultiSelect extends WarElement {
     const out: Record<string, unknown> = {};
     const form = this.form;
     if (form) for (const [k, v] of new FormData(form)) out[k] = v;
-    return out;
+    return { ...out, ...this.siblings };
+  }
+
+  /** Re-runs validation now, for dependencies the component cannot observe (A15-F15). */
+  revalidate(): void {
+    this.syncForm();
+    this.afterStateChange();
   }
 
   /** Applies server-side errors; they clear on the next value change. */
@@ -2676,6 +2690,8 @@ export class WarMultiSelect extends WarElement {
       changed.has('minSelected') ||
       changed.has('maxSelected') ||
       changed.has('validators') ||
+      changed.has('validateDeps') ||
+      changed.has('siblings') ||
       changed.has('errorMessages')
     ) {
       if (changed.has('value') && this.serverIssues.length > 0)

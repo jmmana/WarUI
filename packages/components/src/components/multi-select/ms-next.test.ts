@@ -75,15 +75,15 @@ describe('MULT-A06-F20 lazy children', () => {
     let calls = 0;
     const el = await make((e) => {
       e.treeData = [{ id: 'eu' }];
-      e.loadChildren = async () => {
+      e.loadChildren = () => {
         calls += 1;
-        if (calls === 1) throw new Error('x');
-        return [{ id: 'de' }];
+        if (calls === 1) return Promise.reject(new Error('x'));
+        return Promise.resolve([{ id: 'de' }]);
       };
     });
     const events: string[] = [];
     el.addEventListener('war-node-loading', (ev) =>
-      events.push(String((ev as CustomEvent).detail.loading)),
+      events.push(String((ev as CustomEvent<{ loading: boolean }>).detail.loading)),
     );
     el.addEventListener('war-load-error', () => events.push('error'));
     expect(await el.expandNode('eu')).toBe(false);
@@ -167,5 +167,30 @@ describe('MULT-A06-F24 grouped long lists', () => {
     ]);
     expect(el.scrollToGroup('b')).toBe(true);
     expect(el.scrollToGroup('zzz')).toBe(false);
+  });
+});
+
+describe('MULT-A15-F15 cross-field validation', () => {
+  it('re-runs validators when siblings or validateDeps change', async () => {
+    const el = await make((e) => {
+      e.options = ['a', 'b'];
+      e.value = ['a', 'b'];
+      e.siblings = { max: 2 };
+      e.validators = [
+        (values, ctx) =>
+          values.length > Number(ctx.siblings['max'])
+            ? { key: 'cap', message: 'too many' }
+            : null,
+      ];
+    });
+    expect(el.errors).toHaveLength(0);
+    el.siblings = { max: 1 };
+    el.validateDeps = [1];
+    await el.updateComplete;
+    expect(el.errors.map((x) => x.key)).toEqual(['cap']);
+    expect(el.hasAttribute('data-invalid')).toBe(true);
+    el.siblings = { max: 5 };
+    el.revalidate();
+    expect(el.hasAttribute('data-invalid')).toBe(false);
   });
 });
