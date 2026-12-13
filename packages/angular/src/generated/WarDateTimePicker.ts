@@ -50,6 +50,7 @@ import type {
   WarDateTimePickerSlotContent,
   WarDateTimePickerSlotContext,
   WarDateTimePickerStepRounding,
+  WarDateTimePickerTimeError,
   WarDateTimePickerTimePrecision,
   WarDateTimePickerTimeUnit,
   WarDateTimePickerTimeValidator,
@@ -429,6 +430,33 @@ type NativeElement = HTMLElement & {
   stateIndicators?: boolean | undefined;
   showCurrentTimeMarker?: boolean | undefined;
   popupLayout?: 'auto' | 'anchored' | 'sheet' | undefined;
+  segmentDirection?: 'locale' | 'ltr' | 'rtl' | undefined;
+  dayPeriodLabels?: { am: string; pm: string } | undefined;
+  segmentNavigation?: 'visual' | 'logical' | undefined;
+  selectOnFocus?: boolean | undefined;
+  columnOrder?: 'match-segments' | 'mirror' | undefined;
+  icons?: { trigger?: string; clear?: string } | undefined;
+  renderActionBar?:
+    | ((actions: {
+        accept: () => void;
+        cancel: () => void;
+        clear: () => void;
+        now: () => void;
+      }) => unknown)
+    | undefined;
+  showColumnHeaders?: boolean | undefined;
+  columnLabels?:
+    Partial<Record<'hour' | 'minute' | 'second', string>> | undefined;
+  showTriggerIcon?: boolean | undefined;
+  triggerAriaLabel?: string | undefined;
+  focusTrap?: boolean | undefined;
+  whenAnchorHidden?: 'close' | 'keep' | undefined;
+  editorMode?: boolean | undefined;
+  commitOnTab?: boolean | undefined;
+  escapeAction?: 'cancel' | 'commit' | undefined;
+  openOnEditStart?: boolean | undefined;
+  mapErrors?: ((errors: WarDateTimePickerTimeError[]) => string[]) | undefined;
+  textDir?: 'auto' | 'inherit' | undefined;
   weekStrip?: boolean | undefined;
   focusRingWidth?: number | undefined;
   focusRingOffset?: number | undefined;
@@ -1211,6 +1239,37 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly stateIndicators = input<boolean | undefined>();
   readonly showCurrentTimeMarker = input<boolean | undefined>();
   readonly popupLayout = input<'auto' | 'anchored' | 'sheet' | undefined>();
+  readonly segmentDirection = input<'locale' | 'ltr' | 'rtl' | undefined>();
+  readonly dayPeriodLabels = input<{ am: string; pm: string } | undefined>();
+  readonly segmentNavigation = input<'visual' | 'logical' | undefined>();
+  readonly selectOnFocus = input<boolean | undefined>();
+  readonly columnOrder = input<'match-segments' | 'mirror' | undefined>();
+  readonly icons = input<{ trigger?: string; clear?: string } | undefined>();
+  readonly renderActionBar = input<
+    | ((actions: {
+        accept: () => void;
+        cancel: () => void;
+        clear: () => void;
+        now: () => void;
+      }) => unknown)
+    | undefined
+  >();
+  readonly showColumnHeaders = input<boolean | undefined>();
+  readonly columnLabels = input<
+    Partial<Record<'hour' | 'minute' | 'second', string>> | undefined
+  >();
+  readonly showTriggerIcon = input<boolean | undefined>();
+  readonly triggerAriaLabel = input<string | undefined>();
+  readonly focusTrap = input<boolean | undefined>();
+  readonly whenAnchorHidden = input<'close' | 'keep' | undefined>();
+  readonly editorMode = input<boolean | undefined>();
+  readonly commitOnTab = input<boolean | undefined>();
+  readonly escapeAction = input<'cancel' | 'commit' | undefined>();
+  readonly openOnEditStart = input<boolean | undefined>();
+  readonly mapErrors = input<
+    ((errors: WarDateTimePickerTimeError[]) => string[]) | undefined
+  >();
+  readonly textDir = input<'auto' | 'inherit' | undefined>();
   readonly weekStrip = input<boolean | undefined>();
   readonly focusRingWidth = input<number | undefined>();
   readonly focusRingOffset = input<number | undefined>();
@@ -2325,6 +2384,53 @@ export class WarDateTimePicker implements ControlValueAccessor {
         control.showCurrentTimeMarker = showCurrentTimeMarker;
       const popupLayout = this.popupLayout();
       if (popupLayout !== undefined) control.popupLayout = popupLayout;
+      const segmentDirection = this.segmentDirection();
+      if (segmentDirection !== undefined)
+        control.segmentDirection = segmentDirection;
+      const dayPeriodLabels = this.dayPeriodLabels();
+      if (dayPeriodLabels !== undefined)
+        control.dayPeriodLabels = dayPeriodLabels;
+      const segmentNavigation = this.segmentNavigation();
+      if (segmentNavigation !== undefined)
+        control.segmentNavigation = segmentNavigation;
+      const selectOnFocus = this.selectOnFocus();
+      if (selectOnFocus !== undefined) control.selectOnFocus = selectOnFocus;
+      const columnOrder = this.columnOrder();
+      if (columnOrder !== undefined) control.columnOrder = columnOrder;
+      const icons = this.icons();
+      if (icons !== undefined) control.icons = icons;
+      const renderActionBar = this.renderActionBar();
+      if (renderActionBar !== undefined)
+        control.renderActionBar = renderActionBar;
+      const showColumnHeaders = this.showColumnHeaders();
+      if (showColumnHeaders !== undefined)
+        control.showColumnHeaders = showColumnHeaders;
+      const columnLabels = this.columnLabels();
+      if (columnLabels !== undefined) control.columnLabels = columnLabels;
+      const showTriggerIcon = this.showTriggerIcon();
+      if (showTriggerIcon !== undefined)
+        control.showTriggerIcon = showTriggerIcon;
+      const triggerAriaLabel = this.triggerAriaLabel();
+      if (triggerAriaLabel !== undefined)
+        control.triggerAriaLabel = triggerAriaLabel;
+      const focusTrap = this.focusTrap();
+      if (focusTrap !== undefined) control.focusTrap = focusTrap;
+      const whenAnchorHidden = this.whenAnchorHidden();
+      if (whenAnchorHidden !== undefined)
+        control.whenAnchorHidden = whenAnchorHidden;
+      const editorMode = this.editorMode();
+      if (editorMode !== undefined) control.editorMode = editorMode;
+      const commitOnTab = this.commitOnTab();
+      if (commitOnTab !== undefined) control.commitOnTab = commitOnTab;
+      const escapeAction = this.escapeAction();
+      if (escapeAction !== undefined) control.escapeAction = escapeAction;
+      const openOnEditStart = this.openOnEditStart();
+      if (openOnEditStart !== undefined)
+        control.openOnEditStart = openOnEditStart;
+      const mapErrors = this.mapErrors();
+      if (mapErrors !== undefined) control.mapErrors = mapErrors;
+      const textDir = this.textDir();
+      if (textDir !== undefined) control.textDir = textDir;
       const weekStrip = this.weekStrip();
       if (weekStrip !== undefined) control.weekStrip = weekStrip;
       const focusRingWidth = this.focusRingWidth();

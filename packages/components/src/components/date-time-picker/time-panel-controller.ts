@@ -46,6 +46,8 @@ export interface TimePanelHost {
     pointerCancel: boolean;
     dialHitRadius: number;
     showSteppers: boolean;
+    showColumnHeaders: boolean;
+    columnLabels: Partial<Record<'hour' | 'minute' | 'second', string>> | undefined;
     showInputModeToggle: boolean;
     inputMode: 'clock' | 'text';
     clockAriaLabel: string | undefined;
@@ -482,7 +484,16 @@ export class TimePanelController {
 
   stepper(): TemplateResult {
     const h = this.host;
+    const o = h.options();
     const ctx: StepperContext = {
+      columnHeader: (unit) =>
+        o.showColumnHeaders
+          ? (o.columnLabels?.[unit] ??
+            h.t(
+              unit === 'hour' ? 'hours' : unit === 'minute' ? 'minutes' : 'seconds',
+              unit === 'hour' ? 'Hours' : unit === 'minute' ? 'Minutes' : 'Seconds',
+            ))
+          : undefined,
       parts: h.parts(),
       h12: h.hourCycle() === 'h12',
       withSeconds: h.withSeconds(),

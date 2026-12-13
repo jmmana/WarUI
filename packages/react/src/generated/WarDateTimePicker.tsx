@@ -41,6 +41,7 @@ import type {
   WarDateTimePickerSlotContent,
   WarDateTimePickerSlotContext,
   WarDateTimePickerStepRounding,
+  WarDateTimePickerTimeError,
   WarDateTimePickerTimePrecision,
   WarDateTimePickerTimeUnit,
   WarDateTimePickerTimeValidator,
@@ -428,6 +429,33 @@ type NativeElement = HTMLElement & {
   stateIndicators?: boolean | undefined;
   showCurrentTimeMarker?: boolean | undefined;
   popupLayout?: 'auto' | 'anchored' | 'sheet' | undefined;
+  segmentDirection?: 'locale' | 'ltr' | 'rtl' | undefined;
+  dayPeriodLabels?: { am: string; pm: string } | undefined;
+  segmentNavigation?: 'visual' | 'logical' | undefined;
+  selectOnFocus?: boolean | undefined;
+  columnOrder?: 'match-segments' | 'mirror' | undefined;
+  icons?: { trigger?: string; clear?: string } | undefined;
+  renderActionBar?:
+    | ((actions: {
+        accept: () => void;
+        cancel: () => void;
+        clear: () => void;
+        now: () => void;
+      }) => unknown)
+    | undefined;
+  showColumnHeaders?: boolean | undefined;
+  columnLabels?:
+    Partial<Record<'hour' | 'minute' | 'second', string>> | undefined;
+  showTriggerIcon?: boolean | undefined;
+  triggerAriaLabel?: string | undefined;
+  focusTrap?: boolean | undefined;
+  whenAnchorHidden?: 'close' | 'keep' | undefined;
+  editorMode?: boolean | undefined;
+  commitOnTab?: boolean | undefined;
+  escapeAction?: 'cancel' | 'commit' | undefined;
+  openOnEditStart?: boolean | undefined;
+  mapErrors?: ((errors: WarDateTimePickerTimeError[]) => string[]) | undefined;
+  textDir?: 'auto' | 'inherit' | undefined;
   weekStrip?: boolean | undefined;
   focusRingWidth?: number | undefined;
   focusRingOffset?: number | undefined;
@@ -1027,6 +1055,25 @@ export interface WarDateTimePickerProps extends Omit<
   | 'stateIndicators'
   | 'showCurrentTimeMarker'
   | 'popupLayout'
+  | 'segmentDirection'
+  | 'dayPeriodLabels'
+  | 'segmentNavigation'
+  | 'selectOnFocus'
+  | 'columnOrder'
+  | 'icons'
+  | 'renderActionBar'
+  | 'showColumnHeaders'
+  | 'columnLabels'
+  | 'showTriggerIcon'
+  | 'triggerAriaLabel'
+  | 'focusTrap'
+  | 'whenAnchorHidden'
+  | 'editorMode'
+  | 'commitOnTab'
+  | 'escapeAction'
+  | 'openOnEditStart'
+  | 'mapErrors'
+  | 'textDir'
   | 'weekStrip'
   | 'focusRingWidth'
   | 'focusRingOffset'
@@ -1672,6 +1719,33 @@ export interface WarDateTimePickerProps extends Omit<
   stateIndicators?: boolean | undefined;
   showCurrentTimeMarker?: boolean | undefined;
   popupLayout?: 'auto' | 'anchored' | 'sheet' | undefined;
+  segmentDirection?: 'locale' | 'ltr' | 'rtl' | undefined;
+  dayPeriodLabels?: { am: string; pm: string } | undefined;
+  segmentNavigation?: 'visual' | 'logical' | undefined;
+  selectOnFocus?: boolean | undefined;
+  columnOrder?: 'match-segments' | 'mirror' | undefined;
+  icons?: { trigger?: string; clear?: string } | undefined;
+  renderActionBar?:
+    | ((actions: {
+        accept: () => void;
+        cancel: () => void;
+        clear: () => void;
+        now: () => void;
+      }) => unknown)
+    | undefined;
+  showColumnHeaders?: boolean | undefined;
+  columnLabels?:
+    Partial<Record<'hour' | 'minute' | 'second', string>> | undefined;
+  showTriggerIcon?: boolean | undefined;
+  triggerAriaLabel?: string | undefined;
+  focusTrap?: boolean | undefined;
+  whenAnchorHidden?: 'close' | 'keep' | undefined;
+  editorMode?: boolean | undefined;
+  commitOnTab?: boolean | undefined;
+  escapeAction?: 'cancel' | 'commit' | undefined;
+  openOnEditStart?: boolean | undefined;
+  mapErrors?: ((errors: WarDateTimePickerTimeError[]) => string[]) | undefined;
+  textDir?: 'auto' | 'inherit' | undefined;
   weekStrip?: boolean | undefined;
   focusRingWidth?: number | undefined;
   focusRingOffset?: number | undefined;
@@ -2346,6 +2420,25 @@ export const WarDateTimePicker = forwardRef<
     stateIndicators,
     showCurrentTimeMarker,
     popupLayout,
+    segmentDirection,
+    dayPeriodLabels,
+    segmentNavigation,
+    selectOnFocus,
+    columnOrder,
+    icons,
+    renderActionBar,
+    showColumnHeaders,
+    columnLabels,
+    showTriggerIcon,
+    triggerAriaLabel,
+    focusTrap,
+    whenAnchorHidden,
+    editorMode,
+    commitOnTab,
+    escapeAction,
+    openOnEditStart,
+    mapErrors,
+    textDir,
     weekStrip,
     focusRingWidth,
     focusRingOffset,
@@ -3000,6 +3093,30 @@ export const WarDateTimePicker = forwardRef<
     if (showCurrentTimeMarker !== undefined)
       node.showCurrentTimeMarker = showCurrentTimeMarker;
     if (popupLayout !== undefined) node.popupLayout = popupLayout;
+    if (segmentDirection !== undefined)
+      node.segmentDirection = segmentDirection;
+    if (dayPeriodLabels !== undefined) node.dayPeriodLabels = dayPeriodLabels;
+    if (segmentNavigation !== undefined)
+      node.segmentNavigation = segmentNavigation;
+    if (selectOnFocus !== undefined) node.selectOnFocus = selectOnFocus;
+    if (columnOrder !== undefined) node.columnOrder = columnOrder;
+    if (icons !== undefined) node.icons = icons;
+    if (renderActionBar !== undefined) node.renderActionBar = renderActionBar;
+    if (showColumnHeaders !== undefined)
+      node.showColumnHeaders = showColumnHeaders;
+    if (columnLabels !== undefined) node.columnLabels = columnLabels;
+    if (showTriggerIcon !== undefined) node.showTriggerIcon = showTriggerIcon;
+    if (triggerAriaLabel !== undefined)
+      node.triggerAriaLabel = triggerAriaLabel;
+    if (focusTrap !== undefined) node.focusTrap = focusTrap;
+    if (whenAnchorHidden !== undefined)
+      node.whenAnchorHidden = whenAnchorHidden;
+    if (editorMode !== undefined) node.editorMode = editorMode;
+    if (commitOnTab !== undefined) node.commitOnTab = commitOnTab;
+    if (escapeAction !== undefined) node.escapeAction = escapeAction;
+    if (openOnEditStart !== undefined) node.openOnEditStart = openOnEditStart;
+    if (mapErrors !== undefined) node.mapErrors = mapErrors;
+    if (textDir !== undefined) node.textDir = textDir;
     if (weekStrip !== undefined) node.weekStrip = weekStrip;
     if (focusRingWidth !== undefined) node.focusRingWidth = focusRingWidth;
     if (focusRingOffset !== undefined) node.focusRingOffset = focusRingOffset;

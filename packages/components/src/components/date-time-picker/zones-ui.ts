@@ -311,7 +311,7 @@ export class ZoneController {
     const instant = host.zoneInstant() ?? 0;
     const zone = this.displayZone();
     const label = host.showOffsetLabel
-      ? html`<span part="offset-label" data-zone=${zone}
+      ? html`<span part="offset-label" dir="ltr" data-zone=${zone}
           >${formatOffset(
             this.offsetAt(instant, zone),
             host.offsetLabelFormat ?? 'short',
