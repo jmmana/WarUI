@@ -43,7 +43,7 @@ test('TIME-A03-F06 shows the clock and advances to minutes', async () => {
 test('TIME-A03-F07 drags on the dial', async () => {
   const x = await open('TIME-A03-F07');
   expect(x.el.clockDrag).toBe(true);
-  expect(x.$('[part=dial]').getAttribute('aria-label')).toBe('Minutes');
+  expect(x.$('[part=dial-proxy]').getAttribute('aria-label')).toBe('Minutes');
   await x.button('Toggle clockDrag');
   expect(x.el.clockDrag).toBe(false);
 });
