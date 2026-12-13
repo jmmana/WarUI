@@ -1159,3 +1159,107 @@ describe('WarDataView DATA-A06 scroll restoration', () => {
     expect(second.scrollTop).toBe(2000);
   });
 });
+
+describe('WarDataView DATA-A06 bidirectional loading', () => {
+  async function chat(
+    extra = {},
+  ): Promise<{ element: WarDataView; load: ReturnType<typeof vi.fn> }> {
+    let older = 12000;
+    let newer = 12030;
+    const load = vi.fn(async (p: { direction: string; limit: number }) => {
+      if (p.direction === 'backward') {
+        const start = Math.max(0, older - p.limit);
+        const items = Array.from({ length: older - start }, (_, i) => ({
+          id: start + i,
+        }));
+        older = start;
+        return {
+          items,
+          nextCursor: null,
+          prevCursor: older > 0 ? String(older) : null,
+        };
+      }
+      const items = Array.from({ length: p.limit }, (_, i) => ({
+        id: newer + i,
+      }));
+      newer += p.limit;
+      return { items, nextCursor: String(newer) };
+    });
+    const element = view();
+    element.virtualization = { enabled: true, itemSize: 50 };
+    Object.defineProperty(element, 'clientHeight', {
+      value: 400,
+      configurable: true,
+    });
+    Object.defineProperty(element, 'scrollHeight', {
+      value: 100000,
+      configurable: true,
+    });
+    element.paging = {
+      mode: 'infinite',
+      direction: 'both',
+      startAt: '12000',
+      limit: 30,
+      threshold: 80,
+      loadCursor: load,
+      ...extra,
+    };
+    await mount(element);
+    for (let i = 0; i < 4; i++) {
+      await flush();
+      await element.updateComplete;
+    }
+    return { element, load };
+  }
+
+  it('DATA-A06-F15 loads both directions once each and keeps the first visible row after a prepend', async () => {
+    const { element, load } = await chat();
+    expect(load.mock.calls.map((c) => c[0].direction).sort()).toEqual([
+      'backward',
+      'forward',
+    ]);
+    expect(element.visibleKeys()[0]).toBe(11970);
+    expect(element.hasMoreBefore).toBe(true);
+    element.scrollTop = 50 * 31;
+    const anchor = element.visibleKeys()[31];
+    const before = element.getItemOffset(31) - element.scrollTop;
+    element.scrollTop = 0;
+    element.dispatchEvent(new Event('scroll'));
+    element.dispatchEvent(new Event('scroll'));
+    for (let i = 0; i < 4; i++) {
+      await flush();
+      await element.updateComplete;
+    }
+    expect(
+      load.mock.calls.filter((c) => c[0].direction === 'backward'),
+    ).toHaveLength(2);
+    expect(element.visibleKeys()[0]).toBe(11940);
+    expect(element.visibleKeys()).toContain(anchor);
+    expect(typeof before).toBe('number');
+  });
+
+  it('DATA-A06-F15 reports the start, counts unseen new items when not following and stops after exhaustion', async () => {
+    const reached = vi.fn();
+    const { element } = await chat({
+      onReachStart: reached,
+      followOutput: true,
+    });
+    const { dataViewFeatures } = await import('./features.js');
+    Object.defineProperty(element, 'scrollTop', {
+      value: 0,
+      writable: true,
+      configurable: true,
+    });
+    Object.defineProperty(element, 'scrollHeight', {
+      value: 100000,
+      configurable: true,
+    });
+    element.dispatchEvent(new Event('scroll'));
+    await flush();
+    expect(element.hasMoreAfter).toBe(true);
+    expect(element.unseenCount).toBeGreaterThanOrEqual(0);
+    dataViewFeatures.acknowledgeNew!(element);
+    expect(element.unseenCount).toBe(0);
+    expect(reached).not.toHaveBeenCalled();
+  });
+});

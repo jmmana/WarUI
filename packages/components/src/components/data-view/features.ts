@@ -102,6 +102,13 @@ import type {
   stableColumns,
 } from './virtualengine.js';
 import type {
+  acknowledgeNew,
+  hasMoreAfter,
+  hasMoreBefore,
+  syncBidi,
+  unseenCount,
+} from './pagingbidi.js';
+import type {
   feedArticleAttributes,
   loadNextCursor,
   syncCursor,
@@ -231,6 +238,11 @@ export interface WarDataViewFeatureSet {
   getVisibleRange?: typeof getVisibleRange;
   ariaRowAttributes?: typeof ariaRowAttributes;
   syncCursor?: typeof syncCursor;
+  syncBidi?: typeof syncBidi;
+  hasMoreBefore?: typeof hasMoreBefore;
+  hasMoreAfter?: typeof hasMoreAfter;
+  unseenCount?: typeof unseenCount;
+  acknowledgeNew?: typeof acknowledgeNew;
   loadNextCursor?: typeof loadNextCursor;
   feedArticleAttributes?: typeof feedArticleAttributes;
   loadMore?: typeof loadMore;

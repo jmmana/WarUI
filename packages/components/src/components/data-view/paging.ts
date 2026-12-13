@@ -32,6 +32,11 @@ export interface WarDataViewPagingOptions {
     params: WarDataViewCursorParams,
     signal: AbortSignal,
   ) => Promise<WarDataViewCursorResult>;
+  /** infinite mode: which directions load; 'both' needs startAt. */
+  direction?: 'forward' | 'backward' | 'both';
+  startAt?: string | null;
+  followOutput?: boolean;
+  onReachStart?: () => void;
   threshold?: number;
   thresholdUnit?: 'px' | 'items' | 'viewport';
   limit?: number;

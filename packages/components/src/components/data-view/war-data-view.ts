@@ -4927,6 +4927,7 @@ export class WarDataView extends WarElement {
       F.syncPaging?.(this as never);
       F.syncLoadMore?.(this as never);
       F.syncCursor?.(this as never);
+      F.syncBidi?.(this as never);
     }
     if (this.groupDataSource) F.syncLazyGroups?.(this as never);
     if (this.groupBy || this.groupsSeen) {
@@ -5231,6 +5232,15 @@ export class WarDataView extends WarElement {
   }
   getVisibleRange(): WarDataViewRange | undefined {
     return F.getVisibleRange?.(this as never);
+  }
+  get hasMoreBefore(): boolean {
+    return F.hasMoreBefore?.(this as never) ?? false;
+  }
+  get hasMoreAfter(): boolean {
+    return F.hasMoreAfter?.(this as never) ?? false;
+  }
+  get unseenCount(): number {
+    return F.unseenCount?.(this as never) ?? 0;
   }
   loadNextCursor(): void {
     F.loadNextCursor?.(this as never);

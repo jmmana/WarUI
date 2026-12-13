@@ -161,6 +161,7 @@ const listening = new WeakSet<object>();
 /** After each render: first load, reset on sort/filter, auto-fill and scroll hook. */
 export function syncCursor(host: PagingHost): void {
   if (host.paging?.mode !== 'infinite' || !host.paging.loadCursor) return;
+  if (host.paging.direction === 'both') return;
   const state = cursorStateOf(host);
   const signature = JSON.stringify([
     host.sortDescriptors ?? null,
