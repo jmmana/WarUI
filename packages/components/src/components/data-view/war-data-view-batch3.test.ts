@@ -742,7 +742,7 @@ describe('WarDataView DATA-A03-F01 default and custom item template', () => {
   it('DATA-A03-F01 shows title, subtitle and description and swaps templates at runtime', async () => {
     const element = view();
     element.data = [
-      { id: 1, title: 'Pen', subtitle: 'Blue', description: null },
+      { id: 1, title: 'Pen', subtitle: 'Sturdy', description: null },
       { id: 2, title: null },
     ];
     await mount(element);
@@ -750,7 +750,7 @@ describe('WarDataView DATA-A03-F01 default and custom item template', () => {
     const row = root.querySelector('[role="row"]')!;
     expect(row.getAttribute('data-key')).toBe('1');
     expect(row.querySelector('[part="title"]')!.textContent).toBe('Pen');
-    expect(row.querySelector('[part="subtitle"]')!.textContent).toBe('Blue');
+    expect(row.querySelector('[part="subtitle"]')!.textContent).toBe('Sturdy');
     expect(row.textContent).not.toContain('undefined');
     expect(root.querySelectorAll('[role="row"]')[1]!.textContent).not.toContain(
       'null',
@@ -810,7 +810,7 @@ describe('WarDataView DATA-A03-F03 field-to-property mapping', () => {
       {
         sku: 'k1',
         product_name: 'Pen',
-        meta: { tagline: 'Blue' },
+        meta: { tagline: 'Sturdy' },
         media: [{ url: 'p.png' }],
         a: 1,
         b: 2,
@@ -822,7 +822,7 @@ describe('WarDataView DATA-A03-F03 field-to-property mapping', () => {
     expect(rows[0]!.getAttribute('data-key')).toBe('k1');
     expect(rows[0]!.getAttribute('aria-label')).toBe('Pen');
     expect(rows[0]!.querySelector('[part="subtitle"]')!.textContent).toBe(
-      'Blue',
+      'Sturdy',
     );
     expect(rows[0]!.querySelector('[part="image"]')!.getAttribute('src')).toBe(
       'p.png',
