@@ -16,6 +16,9 @@ import type {
   WarDataListErrorPlacement,
   WarDataListErrorTemplate,
   WarDataListGridOptions,
+  WarDataListGroup,
+  WarDataListGroupHeaderContext,
+  WarDataListGroupSpec,
   WarDataListHeaderTemplate,
   WarDataListItem,
   WarDataListItemSlots,
@@ -109,6 +112,55 @@ type NativeElement = HTMLElement & {
   stateStorage?: WarDataListStateStorage | undefined;
   transitions?: WarDataListTransitions | undefined;
   selectionMode?: WarDataListSelectionMode;
+  groupBy?: WarDataListGroupSpec | WarDataListGroupSpec[] | null | undefined;
+  groupHeaderLabel?: (
+    key: unknown,
+    field: string | undefined,
+  ) => string | undefined;
+  emptyGroupLabel?: string;
+  emptyGroupPosition?: 'first' | 'last' | 'sorted';
+  groupOrder?: 'asc' | 'desc' | 'none';
+  groupComparator?: (
+    a: { key: unknown; label: string },
+    b: { key: unknown; label: string },
+  ) => number | undefined;
+  itemComparator?: (a: unknown, b: unknown) => number | undefined;
+  groupHeaderTemplate?: (
+    context: WarDataListGroupHeaderContext,
+  ) => WarDataListTemplateResult | string | undefined;
+  stickyGroupHeaders?: boolean;
+  collapsibleGroups?: boolean;
+  groupInitialCollapse?:
+    | 'none'
+    | 'all'
+    | 'except-first'
+    | ((group: WarDataListGroup) => boolean)
+    | undefined;
+  showGroupCount?: boolean;
+  groupSummary?: (
+    context: WarDataListGroupHeaderContext & { items: unknown[] },
+  ) => WarDataListTemplateResult | string | undefined;
+  indexBar?: boolean;
+  indexAlphabet?: string[] | undefined;
+  groupLocale?: string | undefined;
+  groupCollation?: Intl.CollatorOptions | undefined;
+  treeChildren?:
+    string | ((item: unknown) => unknown[] | undefined) | undefined;
+  treeParentField?: string | undefined;
+  treeHasChildren?: (item: unknown) => boolean | undefined;
+  treeLoadChildren?: (
+    item: unknown,
+    context: { page: number; signal: AbortSignal },
+  ) => Promise<unknown[] | { items: unknown[]; hasMore?: boolean }> | undefined;
+  treeMaxDepth?: number;
+  defaultExpandLevel?: number;
+  detailTemplate?: (
+    item: unknown,
+    context: { key: WarDataListKey; index: number },
+  ) => WarDataListTemplateResult | string | undefined;
+  groupSelection?: boolean;
+  treeFilterKeepDescendants?: boolean;
+  groupingPersistKey?: string | undefined;
   defaultSelectedKeys?: WarDataListKey[] | undefined;
   selectionControlled?: boolean;
   allowDeselect?: boolean;
@@ -180,6 +232,76 @@ type NativeElement = HTMLElement & {
   multipleSwipeOpen?: boolean;
   swipeMouse?: boolean;
   swipeEnabled?: boolean;
+  sortFields?: QuerySortField[] | undefined;
+  sortModel?: QuerySortEntry[] | undefined;
+  defaultSort?: QuerySortEntry[] | undefined;
+  showSortSelector?: boolean;
+  sortSelectorLabel?: string;
+  allowUnsorted?: boolean;
+  sortDirectionToggle?: boolean;
+  sortCycle?: ('asc' | 'desc' | 'none')[] | undefined;
+  multiSort?: boolean;
+  maxSortFields?: number;
+  collation?: QueryCollation | undefined;
+  searchable?: boolean;
+  searchFields?: string[] | undefined;
+  searchTerm?: string;
+  searchPlaceholder?: string;
+  searchDebounceMs?: number;
+  searchMinLength?: number;
+  searchOnEnter?: boolean;
+  searchNormalize?: QueryNormalize | undefined;
+  highlightMatches?: boolean;
+  highlightFields?: string[] | undefined;
+  highlightClass?: string;
+  highlightTag?: string;
+  renderHighlight?: (
+    text: string,
+  ) => WarDataListTemplateResult | string | undefined;
+  filterFields?: QueryFilterField[] | undefined;
+  filterModel?: QueryFilterModel | undefined;
+  facets?: FacetDefinition[] | undefined;
+  hideZeroCountFacets?: boolean;
+  showActiveFilters?: boolean;
+  activeFilterFormatter?: (condition: QueryCondition) => string | undefined;
+  maxVisibleChips?: number;
+  filterBuilder?: { maxDepth?: number; allowNot?: boolean } | undefined;
+  fuzzy?: QueryFuzzy | undefined;
+  noResultsTemplate?:
+    | WarDataListTemplateResult
+    | string
+    | ((context: {
+        query: unknown;
+        reset: () => void;
+      }) => WarDataListTemplateResult | string)
+    | undefined;
+  noDataTemplate?: WarDataListTemplateResult | string | undefined;
+  emptyStateActions?: { id: string; label: string }[] | undefined;
+  suggestRelaxation?: boolean;
+  persistState?:
+    | {
+        key: string;
+        storage?: 'local' | 'session';
+        include?: string[];
+        version?: number;
+        adapter?: {
+          getItem(key: string): string | null;
+          setItem(key: string, value: string): void;
+          removeItem?(key: string): void;
+        };
+      }
+    | undefined;
+  urlSync?:
+    | {
+        paramPrefix?: string;
+        historyMode?: 'replace' | 'push';
+        serialize?: (query: unknown) => string;
+        deserialize?: (search: string) => Record<string, unknown>;
+        include?: string[];
+      }
+    | undefined;
+  executionMode?: 'client' | 'server';
+  staleResponsePolicy?: 'ignore' | 'accept';
   keyboardNavigation?: boolean;
   wrapNavigation?: boolean;
   focusedKey?: WarDataListKey | undefined;
@@ -241,6 +363,8 @@ type NativeElement = HTMLElement & {
   viewportCount?: number;
   items?: WarDataListItem[];
   touchSelection?: boolean;
+  searchPending?: boolean;
+  facetCountsState?: Record<string, { value: unknown; count: number }[]>;
 };
 
 export const WarDataList = defineComponent({
@@ -364,6 +488,100 @@ export const WarDataList = defineComponent({
     },
     selectionMode: {
       type: null as unknown as PropType<WarDataListSelectionMode>,
+    },
+    groupBy: {
+      type: null as unknown as PropType<
+        WarDataListGroupSpec | WarDataListGroupSpec[] | null | undefined
+      >,
+    },
+    groupHeaderLabel: {
+      type: null as unknown as PropType<
+        (key: unknown, field: string | undefined) => string | undefined
+      >,
+    },
+    emptyGroupLabel: String,
+    emptyGroupPosition: {
+      type: null as unknown as PropType<'first' | 'last' | 'sorted'>,
+    },
+    groupOrder: { type: null as unknown as PropType<'asc' | 'desc' | 'none'> },
+    groupComparator: {
+      type: null as unknown as PropType<
+        (
+          a: { key: unknown; label: string },
+          b: { key: unknown; label: string },
+        ) => number | undefined
+      >,
+    },
+    itemComparator: {
+      type: null as unknown as PropType<
+        (a: unknown, b: unknown) => number | undefined
+      >,
+    },
+    groupHeaderTemplate: {
+      type: null as unknown as PropType<
+        (
+          context: WarDataListGroupHeaderContext,
+        ) => WarDataListTemplateResult | string | undefined
+      >,
+    },
+    stickyGroupHeaders: { type: Boolean, default: undefined },
+    collapsibleGroups: { type: Boolean, default: undefined },
+    groupInitialCollapse: {
+      type: null as unknown as PropType<
+        | 'none'
+        | 'all'
+        | 'except-first'
+        | ((group: WarDataListGroup) => boolean)
+        | undefined
+      >,
+    },
+    showGroupCount: { type: Boolean, default: undefined },
+    groupSummary: {
+      type: null as unknown as PropType<
+        (
+          context: WarDataListGroupHeaderContext & { items: unknown[] },
+        ) => WarDataListTemplateResult | string | undefined
+      >,
+    },
+    indexBar: { type: Boolean, default: undefined },
+    indexAlphabet: { type: null as unknown as PropType<string[] | undefined> },
+    groupLocale: { type: null as unknown as PropType<string | undefined> },
+    groupCollation: {
+      type: null as unknown as PropType<Intl.CollatorOptions | undefined>,
+    },
+    treeChildren: {
+      type: null as unknown as PropType<
+        string | ((item: unknown) => unknown[] | undefined) | undefined
+      >,
+    },
+    treeParentField: { type: null as unknown as PropType<string | undefined> },
+    treeHasChildren: {
+      type: null as unknown as PropType<(item: unknown) => boolean | undefined>,
+    },
+    treeLoadChildren: {
+      type: null as unknown as PropType<
+        (
+          item: unknown,
+          context: { page: number; signal: AbortSignal },
+        ) =>
+          | Promise<unknown[] | { items: unknown[]; hasMore?: boolean }>
+          | undefined
+      >,
+    },
+    treeMaxDepth: Number,
+    defaultExpandLevel: Number,
+    detailTemplate: {
+      type: null as unknown as PropType<
+        (
+          item: unknown,
+          context: { key: WarDataListKey; index: number },
+        ) => WarDataListTemplateResult | string | undefined
+      >,
+    },
+    groupSelection: { type: Boolean, default: undefined },
+    treeFilterKeepDescendants: { type: Boolean, default: undefined },
+    groupingPersistKey: {
+      type: null as unknown as PropType<string | undefined>,
     },
     defaultSelectedKeys: {
       type: null as unknown as PropType<WarDataListKey[] | undefined>,
@@ -497,6 +715,127 @@ export const WarDataList = defineComponent({
     multipleSwipeOpen: { type: Boolean, default: undefined },
     swipeMouse: { type: Boolean, default: undefined },
     swipeEnabled: { type: Boolean, default: undefined },
+    sortFields: {
+      type: null as unknown as PropType<QuerySortField[] | undefined>,
+    },
+    sortModel: {
+      type: null as unknown as PropType<QuerySortEntry[] | undefined>,
+    },
+    defaultSort: {
+      type: null as unknown as PropType<QuerySortEntry[] | undefined>,
+    },
+    showSortSelector: { type: Boolean, default: undefined },
+    sortSelectorLabel: String,
+    allowUnsorted: { type: Boolean, default: undefined },
+    sortDirectionToggle: { type: Boolean, default: undefined },
+    sortCycle: {
+      type: null as unknown as PropType<
+        ('asc' | 'desc' | 'none')[] | undefined
+      >,
+    },
+    multiSort: { type: Boolean, default: undefined },
+    maxSortFields: Number,
+    collation: {
+      type: null as unknown as PropType<QueryCollation | undefined>,
+    },
+    searchable: { type: Boolean, default: undefined },
+    searchFields: { type: null as unknown as PropType<string[] | undefined> },
+    searchTerm: String,
+    searchPlaceholder: String,
+    searchDebounceMs: Number,
+    searchMinLength: Number,
+    searchOnEnter: { type: Boolean, default: undefined },
+    searchNormalize: {
+      type: null as unknown as PropType<QueryNormalize | undefined>,
+    },
+    highlightMatches: { type: Boolean, default: undefined },
+    highlightFields: {
+      type: null as unknown as PropType<string[] | undefined>,
+    },
+    highlightClass: String,
+    highlightTag: String,
+    renderHighlight: {
+      type: null as unknown as PropType<
+        (text: string) => WarDataListTemplateResult | string | undefined
+      >,
+    },
+    filterFields: {
+      type: null as unknown as PropType<QueryFilterField[] | undefined>,
+    },
+    filterModel: {
+      type: null as unknown as PropType<QueryFilterModel | undefined>,
+    },
+    facets: {
+      type: null as unknown as PropType<FacetDefinition[] | undefined>,
+    },
+    hideZeroCountFacets: { type: Boolean, default: undefined },
+    showActiveFilters: { type: Boolean, default: undefined },
+    activeFilterFormatter: {
+      type: null as unknown as PropType<
+        (condition: QueryCondition) => string | undefined
+      >,
+    },
+    maxVisibleChips: Number,
+    filterBuilder: {
+      type: null as unknown as PropType<
+        { maxDepth?: number; allowNot?: boolean } | undefined
+      >,
+    },
+    fuzzy: { type: null as unknown as PropType<QueryFuzzy | undefined> },
+    noResultsTemplate: {
+      type: null as unknown as PropType<
+        | WarDataListTemplateResult
+        | string
+        | ((context: {
+            query: unknown;
+            reset: () => void;
+          }) => WarDataListTemplateResult | string)
+        | undefined
+      >,
+    },
+    noDataTemplate: {
+      type: null as unknown as PropType<
+        WarDataListTemplateResult | string | undefined
+      >,
+    },
+    emptyStateActions: {
+      type: null as unknown as PropType<
+        { id: string; label: string }[] | undefined
+      >,
+    },
+    suggestRelaxation: { type: Boolean, default: undefined },
+    persistState: {
+      type: null as unknown as PropType<
+        | {
+            key: string;
+            storage?: 'local' | 'session';
+            include?: string[];
+            version?: number;
+            adapter?: {
+              getItem(key: string): string | null;
+              setItem(key: string, value: string): void;
+              removeItem?(key: string): void;
+            };
+          }
+        | undefined
+      >,
+    },
+    urlSync: {
+      type: null as unknown as PropType<
+        | {
+            paramPrefix?: string;
+            historyMode?: 'replace' | 'push';
+            serialize?: (query: unknown) => string;
+            deserialize?: (search: string) => Record<string, unknown>;
+            include?: string[];
+          }
+        | undefined
+      >,
+    },
+    executionMode: { type: null as unknown as PropType<'client' | 'server'> },
+    staleResponsePolicy: {
+      type: null as unknown as PropType<'ignore' | 'accept'>,
+    },
     keyboardNavigation: { type: Boolean, default: undefined },
     wrapNavigation: { type: Boolean, default: undefined },
     focusedKey: {
@@ -611,6 +950,12 @@ export const WarDataList = defineComponent({
     viewportCount: Number,
     items: { type: null as unknown as PropType<WarDataListItem[]> },
     touchSelection: { type: Boolean, default: undefined },
+    searchPending: { type: Boolean, default: undefined },
+    facetCountsState: {
+      type: null as unknown as PropType<
+        Record<string, { value: unknown; count: number }[]>
+      >,
+    },
   },
   emits: {},
   setup(props, { attrs, slots }) {
@@ -687,6 +1032,57 @@ export const WarDataList = defineComponent({
           node.transitions = props.transitions;
         if (props.selectionMode !== undefined)
           node.selectionMode = props.selectionMode;
+        if (props.groupBy !== undefined) node.groupBy = props.groupBy;
+        if (props.groupHeaderLabel !== undefined)
+          node.groupHeaderLabel = props.groupHeaderLabel;
+        if (props.emptyGroupLabel !== undefined)
+          node.emptyGroupLabel = props.emptyGroupLabel;
+        if (props.emptyGroupPosition !== undefined)
+          node.emptyGroupPosition = props.emptyGroupPosition;
+        if (props.groupOrder !== undefined) node.groupOrder = props.groupOrder;
+        if (props.groupComparator !== undefined)
+          node.groupComparator = props.groupComparator;
+        if (props.itemComparator !== undefined)
+          node.itemComparator = props.itemComparator;
+        if (props.groupHeaderTemplate !== undefined)
+          node.groupHeaderTemplate = props.groupHeaderTemplate;
+        if (props.stickyGroupHeaders !== undefined)
+          node.stickyGroupHeaders = props.stickyGroupHeaders;
+        if (props.collapsibleGroups !== undefined)
+          node.collapsibleGroups = props.collapsibleGroups;
+        if (props.groupInitialCollapse !== undefined)
+          node.groupInitialCollapse = props.groupInitialCollapse;
+        if (props.showGroupCount !== undefined)
+          node.showGroupCount = props.showGroupCount;
+        if (props.groupSummary !== undefined)
+          node.groupSummary = props.groupSummary;
+        if (props.indexBar !== undefined) node.indexBar = props.indexBar;
+        if (props.indexAlphabet !== undefined)
+          node.indexAlphabet = props.indexAlphabet;
+        if (props.groupLocale !== undefined)
+          node.groupLocale = props.groupLocale;
+        if (props.groupCollation !== undefined)
+          node.groupCollation = props.groupCollation;
+        if (props.treeChildren !== undefined)
+          node.treeChildren = props.treeChildren;
+        if (props.treeParentField !== undefined)
+          node.treeParentField = props.treeParentField;
+        if (props.treeHasChildren !== undefined)
+          node.treeHasChildren = props.treeHasChildren;
+        if (props.treeLoadChildren !== undefined)
+          node.treeLoadChildren = props.treeLoadChildren;
+        if (props.treeMaxDepth !== undefined)
+          node.treeMaxDepth = props.treeMaxDepth;
+        if (props.defaultExpandLevel !== undefined)
+          node.defaultExpandLevel = props.defaultExpandLevel;
+        if (props.detailTemplate !== undefined)
+          node.detailTemplate = props.detailTemplate;
+        if (props.groupSelection !== undefined)
+          node.groupSelection = props.groupSelection;
+        if (props.treeFilterKeepDescendants !== undefined)
+          node.treeFilterKeepDescendants = props.treeFilterKeepDescendants;
+        if (props.groupingPersistKey !== undefined)
+          node.groupingPersistKey = props.groupingPersistKey;
         if (props.defaultSelectedKeys !== undefined)
           node.defaultSelectedKeys = props.defaultSelectedKeys;
         if (props.selectionControlled !== undefined)
@@ -786,6 +1182,78 @@ export const WarDataList = defineComponent({
         if (props.swipeMouse !== undefined) node.swipeMouse = props.swipeMouse;
         if (props.swipeEnabled !== undefined)
           node.swipeEnabled = props.swipeEnabled;
+        if (props.sortFields !== undefined) node.sortFields = props.sortFields;
+        if (props.sortModel !== undefined) node.sortModel = props.sortModel;
+        if (props.defaultSort !== undefined)
+          node.defaultSort = props.defaultSort;
+        if (props.showSortSelector !== undefined)
+          node.showSortSelector = props.showSortSelector;
+        if (props.sortSelectorLabel !== undefined)
+          node.sortSelectorLabel = props.sortSelectorLabel;
+        if (props.allowUnsorted !== undefined)
+          node.allowUnsorted = props.allowUnsorted;
+        if (props.sortDirectionToggle !== undefined)
+          node.sortDirectionToggle = props.sortDirectionToggle;
+        if (props.sortCycle !== undefined) node.sortCycle = props.sortCycle;
+        if (props.multiSort !== undefined) node.multiSort = props.multiSort;
+        if (props.maxSortFields !== undefined)
+          node.maxSortFields = props.maxSortFields;
+        if (props.collation !== undefined) node.collation = props.collation;
+        if (props.searchable !== undefined) node.searchable = props.searchable;
+        if (props.searchFields !== undefined)
+          node.searchFields = props.searchFields;
+        if (props.searchTerm !== undefined) node.searchTerm = props.searchTerm;
+        if (props.searchPlaceholder !== undefined)
+          node.searchPlaceholder = props.searchPlaceholder;
+        if (props.searchDebounceMs !== undefined)
+          node.searchDebounceMs = props.searchDebounceMs;
+        if (props.searchMinLength !== undefined)
+          node.searchMinLength = props.searchMinLength;
+        if (props.searchOnEnter !== undefined)
+          node.searchOnEnter = props.searchOnEnter;
+        if (props.searchNormalize !== undefined)
+          node.searchNormalize = props.searchNormalize;
+        if (props.highlightMatches !== undefined)
+          node.highlightMatches = props.highlightMatches;
+        if (props.highlightFields !== undefined)
+          node.highlightFields = props.highlightFields;
+        if (props.highlightClass !== undefined)
+          node.highlightClass = props.highlightClass;
+        if (props.highlightTag !== undefined)
+          node.highlightTag = props.highlightTag;
+        if (props.renderHighlight !== undefined)
+          node.renderHighlight = props.renderHighlight;
+        if (props.filterFields !== undefined)
+          node.filterFields = props.filterFields;
+        if (props.filterModel !== undefined)
+          node.filterModel = props.filterModel;
+        if (props.facets !== undefined) node.facets = props.facets;
+        if (props.hideZeroCountFacets !== undefined)
+          node.hideZeroCountFacets = props.hideZeroCountFacets;
+        if (props.showActiveFilters !== undefined)
+          node.showActiveFilters = props.showActiveFilters;
+        if (props.activeFilterFormatter !== undefined)
+          node.activeFilterFormatter = props.activeFilterFormatter;
+        if (props.maxVisibleChips !== undefined)
+          node.maxVisibleChips = props.maxVisibleChips;
+        if (props.filterBuilder !== undefined)
+          node.filterBuilder = props.filterBuilder;
+        if (props.fuzzy !== undefined) node.fuzzy = props.fuzzy;
+        if (props.noResultsTemplate !== undefined)
+          node.noResultsTemplate = props.noResultsTemplate;
+        if (props.noDataTemplate !== undefined)
+          node.noDataTemplate = props.noDataTemplate;
+        if (props.emptyStateActions !== undefined)
+          node.emptyStateActions = props.emptyStateActions;
+        if (props.suggestRelaxation !== undefined)
+          node.suggestRelaxation = props.suggestRelaxation;
+        if (props.persistState !== undefined)
+          node.persistState = props.persistState;
+        if (props.urlSync !== undefined) node.urlSync = props.urlSync;
+        if (props.executionMode !== undefined)
+          node.executionMode = props.executionMode;
+        if (props.staleResponsePolicy !== undefined)
+          node.staleResponsePolicy = props.staleResponsePolicy;
         if (props.keyboardNavigation !== undefined)
           node.keyboardNavigation = props.keyboardNavigation;
         if (props.wrapNavigation !== undefined)
@@ -882,6 +1350,10 @@ export const WarDataList = defineComponent({
         if (props.items !== undefined) node.items = props.items;
         if (props.touchSelection !== undefined)
           node.touchSelection = props.touchSelection;
+        if (props.searchPending !== undefined)
+          node.searchPending = props.searchPending;
+        if (props.facetCountsState !== undefined)
+          node.facetCountsState = props.facetCountsState;
       },
       { flush: 'post' },
     );

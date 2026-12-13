@@ -260,3 +260,15 @@ export interface WarDataListSelectionProposal {
 export type WarDataListBeforeSelectionChange = (
   proposal: WarDataListSelectionProposal,
 ) => boolean | WarDataListKey[];
+export type {
+  WarDataListGroup,
+  WarDataListGroupFn,
+  WarDataListGroupKey,
+  WarDataListGroupResult,
+  WarDataListGroupSpec,
+  WarDataListGroupingState,
+  WarDataListIndexEntry,
+  WarDataListPlanEntry,
+  WarDataListTreeNode,
+  WarDataListTriState,
+} from './grouping.js';

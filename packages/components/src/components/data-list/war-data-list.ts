@@ -12,6 +12,33 @@ import {
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { WarDataListRangeLoader } from './range.js';
+import {
+  allTreeKeys,
+  ancestorsOf,
+  buildGroups,
+  buildIndex,
+  buildTree,
+  deserializeGrouping,
+  descendantKeys,
+  expandToLevel,
+  filterTree,
+  flatGroups,
+  flattenTree,
+  indexLetter,
+  initialCollapsed,
+  isEmptyKey,
+  LATIN_ALPHABET,
+  planGroups,
+  pruneIds,
+  serializeGrouping,
+  triState as groupTriState,
+  type WarDataListGroup,
+  type WarDataListGroupResult,
+  type WarDataListGroupSpec,
+  type WarDataListPlanEntry,
+  type WarDataListTreeNode,
+  type WarDataListTriState,
+} from './grouping.js';
 import { WarDataListCache, type WarDataListCacheOptions } from './cache.js';
 import type {
   WarDataListAccessor,
@@ -105,7 +132,19 @@ import {
   typeaheadMatch,
 } from './selection.js';
 
+const ITEM_SELECTOR = '[role="listitem"],[role="treeitem"]';
+type DisplayEntry =
+  | { type: 'header'; group: WarDataListGroup; collapsed: boolean }
+  | { type: 'row'; row: Row };
+export interface WarDataListGroupHeaderContext {
+  key: unknown;
+  label: string;
+  count: number;
+  collapsed: boolean;
+  level: number;
+}
 interface Row {
+  node?: WarDataListTreeNode;
   key: WarDataListKey;
   token: object;
   item: unknown;
@@ -281,6 +320,36 @@ export class WarDataList extends WarElement {
     staleResponsePolicy: { attribute: 'stale-response-policy' },
 
     selectionMode: { attribute: 'selection-mode' },
+    groupBy: { attribute: false },
+    groupHeaderLabel: { attribute: false },
+    emptyGroupLabel: { attribute: 'empty-group-label' },
+    emptyGroupPosition: { attribute: 'empty-group-position' },
+    groupOrder: { attribute: 'group-order' },
+    groupComparator: { attribute: false },
+    itemComparator: { attribute: false },
+    groupHeaderTemplate: { attribute: false },
+    stickyGroupHeaders: { type: Boolean, attribute: 'sticky-group-headers' },
+    collapsibleGroups: { type: Boolean, attribute: 'collapsible-groups' },
+    groupInitialCollapse: { attribute: false },
+    showGroupCount: { type: Boolean, attribute: 'show-group-count' },
+    groupSummary: { attribute: false },
+    indexBar: { type: Boolean, attribute: 'index-bar' },
+    indexAlphabet: { attribute: false },
+    groupLocale: { attribute: 'group-locale' },
+    groupCollation: { attribute: false },
+    treeChildren: { attribute: false },
+    treeParentField: { attribute: 'tree-parent-field' },
+    treeHasChildren: { attribute: false },
+    treeLoadChildren: { attribute: false },
+    treeMaxDepth: { type: Number, attribute: 'tree-max-depth' },
+    defaultExpandLevel: { type: Number, attribute: 'default-expand-level' },
+    detailTemplate: { attribute: false },
+    groupSelection: { type: Boolean, attribute: 'group-selection' },
+    treeFilterKeepDescendants: {
+      type: Boolean,
+      attribute: 'tree-filter-keep-descendants',
+    },
+    groupingPersistKey: { attribute: 'grouping-persist-key' },
     defaultSelectedKeys: { attribute: false },
     selectionControlled: { type: Boolean, attribute: 'selection-controlled' },
     allowDeselect: { type: Boolean, attribute: 'allow-deselect' },
@@ -424,6 +493,83 @@ export class WarDataList extends WarElement {
         inset-block-end: 0;
         z-index: 2;
         background: var(--war-color-surface);
+      }
+      .group {
+        display: block;
+      }
+      :host([data-layout='grid']) .group,
+      .list.grid .group,
+      .list.masonry .group {
+        display: contents;
+      }
+      .group-header {
+        display: flex;
+        align-items: center;
+        gap: var(--_gap);
+        padding: var(--war-datalist-item-padding, var(--_pad));
+        font-weight: 600;
+        background: var(--war-color-surface);
+        grid-column: 1 / -1;
+        padding-inline-start: calc(0.5rem + var(--_glevel, 0) * 1rem);
+      }
+      .group-header.sticky {
+        position: sticky;
+        inset-block-start: calc(var(--_glevel, 0) * 2.25rem);
+        z-index: 1;
+      }
+      .group-toggle {
+        flex: 1;
+        text-align: start;
+        background: none;
+        border: 0;
+        font: inherit;
+        color: inherit;
+        cursor: pointer;
+      }
+      .group-toggle.static {
+        cursor: default;
+      }
+      .group-count {
+        font-weight: 400;
+        opacity: 0.7;
+      }
+      .indent {
+        display: inline-block;
+        inline-size: calc(var(--_depth, 0) * 1.25rem);
+      }
+      .expander {
+        inline-size: 1.25rem;
+        background: none;
+        border: 0;
+        padding: 0;
+        color: inherit;
+        cursor: pointer;
+      }
+      .detail,
+      .child-status {
+        padding: var(--war-datalist-item-padding, var(--_pad));
+        padding-inline-start: 2rem;
+        background: var(--war-color-surface);
+      }
+      .index-bar {
+        position: sticky;
+        inset-block-start: 0;
+        float: inline-end;
+        display: flex;
+        flex-direction: column;
+        z-index: 2;
+      }
+      .index-letter {
+        background: none;
+        border: 0;
+        padding: 0 0.25rem;
+        font-size: 0.75rem;
+        color: inherit;
+        cursor: pointer;
+      }
+      .index-letter[disabled] {
+        opacity: 0.35;
+        cursor: default;
       }
       .divider {
         block-size: 1px;
@@ -576,6 +722,31 @@ export class WarDataList extends WarElement {
   private proxyDepth = -1;
   private rows: Row[] = [];
   private byKey = new Map<WarDataListKey, Row>();
+  private groupTree: WarDataListGroup[] = [];
+  private plan?: WarDataListPlanEntry[];
+  private display?: DisplayEntry[];
+  private baseList: WarDataListItem[] = [];
+  private collapsedGroups = new Set<string>();
+  private seenGroups = new Set<string>();
+  private lastGroupIds = '';
+  private treeRoots?: WarDataListTreeNode[];
+  private treeIndex?: Map<WarDataListKey, WarDataListTreeNode>;
+  private expandedNodes = new Set<WarDataListKey>();
+  private treeInitialised = false;
+  private loadedChildren = new Map<WarDataListKey, unknown[]>();
+  private childState = new Map<
+    WarDataListKey,
+    {
+      status: 'loading' | 'error' | 'done';
+      error?: unknown;
+      page: number;
+      hasMore: boolean;
+    }
+  >();
+  private childAborts = new Map<WarDataListKey, AbortController>();
+  private detailOpen = new Set<WarDataListKey>();
+  private matchedKeys = new Set<WarDataListKey>();
+  private groupAnnouncement = '';
   private dirty = true;
   private forced = new Set<WarDataListKey>();
   private forceAll = false;
@@ -649,6 +820,52 @@ export class WarDataList extends WarElement {
   declare stateStorage?: WarDataListStateStorage;
   declare transitions?: WarDataListTransitions;
   declare selectionMode: WarDataListSelectionMode;
+  /** Field name, key function, or an array of both for nested grouping; null renders a flat list. */
+  declare groupBy?: WarDataListGroupSpec | WarDataListGroupSpec[] | null;
+  declare groupHeaderLabel?: (
+    key: unknown,
+    field: string | undefined,
+  ) => string;
+  declare emptyGroupLabel: string;
+  declare emptyGroupPosition: 'first' | 'last' | 'sorted';
+  declare groupOrder: 'asc' | 'desc' | 'none';
+  declare groupComparator?: (
+    a: { key: unknown; label: string },
+    b: { key: unknown; label: string },
+  ) => number;
+  declare itemComparator?: (a: unknown, b: unknown) => number;
+  declare groupHeaderTemplate?: (
+    context: WarDataListGroupHeaderContext,
+  ) => WarDataListTemplateResult | string;
+  declare stickyGroupHeaders: boolean;
+  declare collapsibleGroups: boolean;
+  declare groupInitialCollapse?:
+    'none' | 'all' | 'except-first' | ((group: WarDataListGroup) => boolean);
+  declare showGroupCount: boolean;
+  declare groupSummary?: (
+    context: WarDataListGroupHeaderContext & { items: unknown[] },
+  ) => WarDataListTemplateResult | string;
+  declare indexBar: boolean;
+  declare indexAlphabet?: string[];
+  declare groupLocale?: string;
+  declare groupCollation?: Intl.CollatorOptions;
+  /** Nested-children accessor (field name or function) that turns the list into a tree. */
+  declare treeChildren?: string | ((item: unknown) => unknown[] | undefined);
+  declare treeParentField?: string;
+  declare treeHasChildren?: (item: unknown) => boolean;
+  declare treeLoadChildren?: (
+    item: unknown,
+    context: { page: number; signal: AbortSignal },
+  ) => Promise<unknown[] | { items: unknown[]; hasMore?: boolean }>;
+  declare treeMaxDepth: number;
+  declare defaultExpandLevel: number;
+  declare detailTemplate?: (
+    item: unknown,
+    context: { key: WarDataListKey; index: number },
+  ) => WarDataListTemplateResult | string;
+  declare groupSelection: boolean;
+  declare treeFilterKeepDescendants: boolean;
+  declare groupingPersistKey?: string;
   declare defaultSelectedKeys?: WarDataListKey[];
   declare selectionControlled: boolean;
   declare allowDeselect: boolean;
@@ -914,6 +1131,17 @@ export class WarDataList extends WarElement {
     this.executionMode = 'client';
     this.staleResponsePolicy = 'ignore';
     this.selectionMode = 'single';
+    this.emptyGroupLabel = 'Ungrouped';
+    this.emptyGroupPosition = 'last';
+    this.groupOrder = 'none';
+    this.stickyGroupHeaders = true;
+    this.collapsibleGroups = false;
+    this.showGroupCount = false;
+    this.indexBar = false;
+    this.treeMaxDepth = 32;
+    this.defaultExpandLevel = 0;
+    this.groupSelection = false;
+    this.treeFilterKeepDescendants = false;
     this.selectionControlled = false;
     this.allowDeselect = false;
     this.selectionFollowsFocus = false;
@@ -1231,7 +1459,9 @@ export class WarDataList extends WarElement {
       scrollTop: list?.scrollTop ?? 0,
       anchorOffset: 0,
       focusKey:
-        this.shadowRoot?.activeElement?.getAttribute('role') === 'listitem'
+        this.shadowRoot?.activeElement
+          ?.getAttribute('role')
+          ?.endsWith('item') === true
           ? this.focusedKey
           : undefined,
       focusIndex: this.rows.findIndex((row) => row.key === this.focusedKey),
@@ -1239,9 +1469,7 @@ export class WarDataList extends WarElement {
       preserve,
     };
     if (list && this.scrollAnchor === 'key') {
-      for (const element of list.querySelectorAll<HTMLElement>(
-        '[role="listitem"]',
-      )) {
+      for (const element of list.querySelectorAll<HTMLElement>(ITEM_SELECTOR)) {
         if (element.offsetTop + element.offsetHeight > list.scrollTop) {
           const row = this.rows[Number(element.dataset.index)];
           snapshot.anchorKey = row?.key;
@@ -1436,6 +1664,38 @@ export class WarDataList extends WarElement {
       this.forceAll = true;
       this.dirty = true;
     }
+    const grouping = [
+      'groupBy',
+      'emptyGroupLabel',
+      'emptyGroupPosition',
+      'groupOrder',
+      'groupComparator',
+      'itemComparator',
+      'groupLocale',
+      'groupCollation',
+      'groupHeaderLabel',
+      'groupInitialCollapse',
+      'treeChildren',
+      'treeParentField',
+      'treeHasChildren',
+      'treeMaxDepth',
+      'defaultExpandLevel',
+      'treeFilterKeepDescendants',
+      'groupHeaderTemplate',
+      'groupSummary',
+      'showGroupCount',
+      'collapsibleGroups',
+      'groupSelection',
+      'detailTemplate',
+      'indexBar',
+    ];
+    if (grouping.some((name) => changes.has(name))) {
+      if (changes.has('groupBy') || changes.has('groupInitialCollapse'))
+        this.seenGroups.clear();
+      this.forceAll = true;
+      this.dirty = true;
+    }
+    if (changes.has('groupingPersistKey')) this.restoreGrouping();
     if (this.dirty) this.reconcile();
     else this.checkMutations();
   }
@@ -1449,7 +1709,8 @@ export class WarDataList extends WarElement {
       moved: [],
     };
     this.restoreFocus =
-      this.shadowRoot?.activeElement?.getAttribute('role') === 'listitem';
+      this.shadowRoot?.activeElement?.getAttribute('role')?.endsWith('item') ===
+      true;
     this.rows = this.viewItems().map((item, index) => {
       const key = this.getKey(item, index);
       const duplicate = next.get(key);
@@ -1500,6 +1761,8 @@ export class WarDataList extends WarElement {
         this.renderCount.delete(key);
       }
     this.byKey = next;
+    for (const row of this.rows) row.node = this.treeIndex?.get(row.key);
+    this.buildDisplay();
     this.lastDiff = diff;
     this.dirty = false;
     this.forceAll = false;
@@ -1515,6 +1778,18 @@ export class WarDataList extends WarElement {
   }
   /** Client mode filters then sorts the loaded items locally; server mode never does. */
   private viewItems(): WarDataListItem[] {
+    const base = this.baseItems();
+    this.baseList = base;
+    this.plan = undefined;
+    this.display = undefined;
+    this.treeRoots = undefined;
+    this.treeIndex = undefined;
+    this.groupTree = [];
+    if (this.treeActive()) return this.treeItems(base);
+    if (this.groupActive()) return this.groupItems(base);
+    return base;
+  }
+  private baseItems(): WarDataListItem[] {
     if (
       this.executionMode === 'client' &&
       !this.dataProvider &&
@@ -1748,6 +2023,7 @@ export class WarDataList extends WarElement {
     if (!this.keyboardNavigation) return;
     if (event.target !== event.currentTarget) return;
     if (this.selectionKeys(event, row)) return;
+    if (this.treeKeys(event, row)) return;
     const layout = this.currentLayout();
     if (layout !== 'list' || this.wrapNavigation) {
       const columns = layout === 'list' ? 1 : this.columns();
@@ -2044,7 +2320,7 @@ export class WarDataList extends WarElement {
   private applyItemAttributes(): void {
     if (!this.itemAttributes && !this.itemState) return;
     for (const element of this.shadowRoot?.querySelectorAll<HTMLElement>(
-      '[role="listitem"]',
+      ITEM_SELECTOR,
     ) ?? []) {
       const row = this.rows[Number(element.dataset.index)];
       if (!row || isPlaceholder(row.item)) continue;
@@ -2081,15 +2357,14 @@ export class WarDataList extends WarElement {
       if (changed && this.currentLayout() === 'masonry') this.requestUpdate();
     });
     this.resizer.disconnect();
-    for (const element of this.shadowRoot?.querySelectorAll(
-      '[role="listitem"]',
-    ) ?? [])
+    for (const element of this.shadowRoot?.querySelectorAll(ITEM_SELECTOR) ??
+      [])
       this.resizer.observe(element);
   }
   /** Re-reads every rendered item size and reports the ones that changed. */
   remeasure(): void {
     for (const element of this.shadowRoot?.querySelectorAll<HTMLElement>(
-      '[role="listitem"]',
+      ITEM_SELECTOR,
     ) ?? []) {
       const row = this.rows[Number(element.dataset.index)];
       if (!row) continue;
@@ -2187,7 +2462,10 @@ export class WarDataList extends WarElement {
         : nothing;
     return html`${divider}
       <div
-        role="listitem"
+        role=${row.node ? 'treeitem' : 'listitem'}
+        aria-level=${row.node ? row.node.level + 1 : nothing}
+        aria-expanded=${row.node?.hasChildren ? String(this.expandedNodes.has(row.key)) : nothing}
+        data-match=${this.matchedKeys.has(row.key) ? 'true' : nothing}
         class=${['item', changed ? 'changed' : '', animated ? 'animated' : '', custom].filter(Boolean).join(' ')}
         style=${styleMap(styles)}
         tabindex=${placeholder || (this.disabled(row) && !this.disabledFocusable) ? '-1' : '0'}
@@ -2214,7 +2492,23 @@ export class WarDataList extends WarElement {
         @contextmenu=${(event: MouseEvent) => this.onContextMenu(event, row)}
         @keydown=${(event: KeyboardEvent) => this.keyboard(event, row)}
       >
-        ${this.checkboxPosition === 'start' ? this.checkboxTemplate(row) : nothing}${this.content(row)}${this.checkboxPosition === 'end' ? this.checkboxTemplate(row) : nothing}${this.pendingKeys.has(row.key) && this.pendingTemplate ? html`<span class="pending">${this.pendingTemplate}</span>` : nothing}${this.renderSwipe(row)}
+        ${this.renderTreeAffordances(row)}${this.checkboxPosition === 'start' ? this.checkboxTemplate(row) : nothing}${this.content(row)}${
+          this.detailTemplate
+            ? html`<button
+                type="button"
+                class="detail-toggle"
+                tabindex="-1"
+                aria-expanded=${String(this.detailOpen.has(row.key))}
+                aria-label=${`Details for ${this.label(row)}`}
+                @click=${(event: Event) => {
+                  event.stopPropagation();
+                  this.toggleDetail(row.key);
+                }}
+              >
+                ${this.detailOpen.has(row.key) ? '\u2212' : '+'}
+              </button>`
+            : nothing
+        }${this.checkboxPosition === 'end' ? this.checkboxTemplate(row) : nothing}${this.pendingKeys.has(row.key) && this.pendingTemplate ? html`<span class="pending">${this.pendingTemplate}</span>` : nothing}${this.renderSwipe(row)}
       </div>`;
   }
   private skeletons(layout: WarDataListLayoutName) {
@@ -2240,8 +2534,9 @@ export class WarDataList extends WarElement {
   protected override render() {
     const layout = this.currentLayout();
     const strategy = getLayoutStrategy(layout);
+    const grouped = !!this.display && layout !== 'masonry';
     const visible =
-      this.virtualize && !this.rangeMode
+      this.virtualize && !this.rangeMode && !grouped
         ? this.rows.slice(
             this.viewportStart,
             this.viewportStart + this.viewportCount,
@@ -2293,10 +2588,55 @@ export class WarDataList extends WarElement {
             })
           : this.emptyTemplate;
     const bodyAt = (index: number) =>
-      this.renderBody(visible[index]!, visible[index - 1], layout);
+      html`${this.renderBody(visible[index]!, visible[index - 1], layout)}${this.renderAfterRow(visible[index]!)}`;
+    const renderRow = (row: Row, previous: Row | undefined) =>
+      html`${this.renderBody(row, previous, layout)}${this.renderAfterRow(row)}`;
     let body: unknown;
     if (hideRows) body = nothing;
-    else if (layout === 'masonry') {
+    else if (grouped) {
+      const entries =
+        this.virtualize && !this.rangeMode
+          ? this.display!.slice(
+              this.viewportStart,
+              this.viewportStart + this.viewportCount,
+            )
+          : this.display!;
+      const sections: {
+        header?: Extract<DisplayEntry, { type: 'header' }>;
+        parts: unknown[];
+      }[] = [];
+      let previousRow: Row | undefined;
+      for (const entry of entries) {
+        if (entry.type === 'header' && entry.group.level === 0)
+          sections.push({
+            header: entry,
+            parts: [this.renderGroupHeader(entry.group, entry.collapsed)],
+          });
+        else {
+          if (!sections.length) sections.push({ parts: [] });
+          const section = sections[sections.length - 1]!;
+          if (entry.type === 'header') {
+            section.parts.push(
+              this.renderGroupHeader(entry.group, entry.collapsed),
+            );
+            previousRow = undefined;
+          } else {
+            section.parts.push(renderRow(entry.row, previousRow));
+            previousRow = entry.row;
+          }
+        }
+      }
+      body = sections.map(
+        (section) =>
+          html`<div
+            role="group"
+            class="group"
+            aria-labelledby=${section.header ? this.headerId(section.header.group) : nothing}
+          >
+            ${section.parts}
+          </div>`,
+      );
+    } else if (layout === 'masonry') {
       const heights = visible.map(
         (row) => this.sizes.get(row.key) ?? this.estimatedItemSize,
       );
@@ -2317,8 +2657,9 @@ export class WarDataList extends WarElement {
         (row) => row.token,
         (_row, index) => bodyAt(index),
       );
-    const listRole =
-      strategy?.role === 'grid'
+    const listRole = this.treeActive()
+      ? 'tree'
+      : strategy?.role === 'grid'
         ? 'grid'
         : strategy?.role === 'none'
           ? 'presentation'
@@ -2349,7 +2690,7 @@ export class WarDataList extends WarElement {
           ${showSkeleton ? html`<div role="status" class="skeletons"><span class="sr-only">Loading</span>${this.skeletons(layout)}</div>` : nothing}
           ${errored && this.errorPlacement === 'replace' ? errorView : nothing}
           ${errored && this.errorPlacement === 'inline' ? errorView : nothing}
-          ${body}
+          ${body} ${this.renderIndexBar()}
           ${!this.rows.length && !showSkeleton && !errored ? html`<div class="empty">${empty}</div>` : nothing}
         </div>
         ${this.footerTemplate ? html`<div class=${`footer-template${this.stickyFooter ? ' sticky' : ''}`} part="footer">${this.footerTemplate(context)}</div>` : nothing}
@@ -2391,11 +2732,663 @@ export class WarDataList extends WarElement {
       ${this.layoutToggle ? html`<div class="toggle" role="group" aria-label="Layout">${this.layoutToggle.options.map((option) => html`<button type="button" aria-pressed=${String(option === layout)} @click=${() => this.setLayout(option, 'user')}>${option}</button>`)}</div>` : nothing}
       ${this.revalidating ? html`<span class="revalidating" role="status" aria-label="Refreshing in background"></span>` : nothing}
       <span class="sr-only" aria-live="polite">${this.announcement}</span>
+      <span class="sr-only" aria-live="polite">${this.groupAnnouncement}</span>
       <span class="sr-only" aria-live="polite"
         >${this.selectionAnnouncement}</span
       >`;
   }
 
+  // ---- A05 grouping, sections and hierarchy ----
+  private warnGrouping(message: string): void {
+    if ((import.meta as ImportMeta & { env?: { DEV?: boolean } }).env?.DEV)
+      console.warn(`WarDataList: ${message}`);
+  }
+  private groupActive(): boolean {
+    const spec = this.groupBy;
+    return Array.isArray(spec) ? spec.length > 0 : !!spec;
+  }
+  private treeActive(): boolean {
+    return !!(this.treeChildren || this.treeParentField);
+  }
+  private markGrouping(): void {
+    this.dirty = true;
+    this.forceAll = true;
+    this.requestUpdate();
+    this.persistGrouping();
+  }
+  private groupItems(base: WarDataListItem[]): WarDataListItem[] {
+    const groups = buildGroups(base, {
+      groupBy: this.groupBy,
+      field: (item, name, index) =>
+        this.fieldAccessor(item as WarDataListItem, name, index),
+      emptyLabel: this.emptyGroupLabel,
+      order: this.groupOrder,
+      comparator: this.groupComparator,
+      itemComparator: this.itemComparator,
+      emptyPosition: this.emptyGroupPosition,
+      locale: this.groupLocale,
+      collation: this.groupCollation,
+      labelFor: this.groupHeaderLabel
+        ? (key, field) => this.groupHeaderLabel?.(key, field)
+        : undefined,
+      warn: (message) => this.warnGrouping(message),
+    });
+    this.groupTree = groups;
+    const flat = flatGroups(groups);
+    const fresh = flat.filter((group) => !this.seenGroups.has(group.id));
+    if (fresh.length) {
+      const initial = initialCollapsed(groups, this.groupInitialCollapse);
+      for (const group of fresh) {
+        this.seenGroups.add(group.id);
+        if (initial.has(group.id)) this.collapsedGroups.add(group.id);
+      }
+    }
+    this.plan = planGroups(groups, this.collapsedGroups);
+    const ids = groups.map((group) => group.id).join('|');
+    if (ids !== this.lastGroupIds) {
+      this.lastGroupIds = ids;
+      this.event('groupsChange', {
+        keys: groups.map((group) => group.key),
+        groups: flat.map((group) => ({
+          id: group.id,
+          key: group.key,
+          label: group.label,
+          level: group.level,
+          count: group.count,
+        })),
+      });
+    }
+    return this.plan
+      .filter((entry) => entry.type === 'item')
+      .map((entry) => base[(entry as { index: number }).index]!);
+  }
+  private treeItems(base: WarDataListItem[]): WarDataListItem[] {
+    const childrenField = this.treeChildren;
+    const parentField = this.treeParentField;
+    const filtered =
+      this.executionMode === 'client' &&
+      !this.dataProvider &&
+      (this.queryActive() || !!this.facets?.length);
+    const source = filtered ? this.rawItems : base;
+    let roots = buildTree(source, {
+      getKey: (item, index) =>
+        this.getKey(item as WarDataListItem, index) as string | number,
+      childrenOf: childrenField
+        ? (item) => {
+            const value =
+              typeof childrenField === 'function'
+                ? childrenField(item)
+                : this.fieldAccessor(item as WarDataListItem, childrenField);
+            return Array.isArray(value) ? value : undefined;
+          }
+        : undefined,
+      parentOf: parentField
+        ? (item) => {
+            const value = this.fieldAccessor(
+              item as WarDataListItem,
+              parentField,
+            );
+            return isEmptyKey(value) ? undefined : (value as string | number);
+          }
+        : undefined,
+      hasChildren: this.treeHasChildren,
+      loaded: this.loadedChildren as Map<string | number, unknown[]>,
+      maxDepth: this.treeMaxDepth,
+      warn: (message) => this.warnGrouping(message),
+    });
+    let expanded: Set<WarDataListKey> = this.expandedNodes;
+    if (!this.treeInitialised && roots.length) {
+      this.treeInitialised = true;
+      for (const key of expandToLevel(roots, this.defaultExpandLevel))
+        this.expandedNodes.add(key);
+    }
+    this.matchedKeys = new Set();
+    if (filtered) {
+      const everything: unknown[] = [];
+      const collect = (list: WarDataListTreeNode[]) =>
+        list.forEach((node) => {
+          everything.push(node.item);
+          collect(node.children);
+        });
+      collect(roots);
+      const hits = new Set(this.runQuery(everything as WarDataListItem[]));
+      const result = filterTree(
+        roots,
+        (item) => hits.has(item as WarDataListItem),
+        this.treeFilterKeepDescendants,
+      );
+      roots = result.nodes;
+      this.matchedKeys = result.matched;
+      expanded = new Set([...expanded, ...result.ancestors]);
+    }
+    this.treeRoots = roots;
+    const visible = flattenTree(roots, expanded as Set<string | number>);
+    this.treeIndex = new Map(visible.map((node) => [node.key, node]));
+    return visible.map((node) => node.item as WarDataListItem);
+  }
+  private buildDisplay(): void {
+    if (!this.plan) {
+      this.display = undefined;
+      return;
+    }
+    let at = 0;
+    this.display = this.plan.map((entry) =>
+      entry.type === 'header'
+        ? entry
+        : { type: 'row' as const, row: this.rows[at++]! },
+    );
+  }
+  /** Ordered groups with ids, labels and counts. */
+  getGroups(): WarDataListGroup[] {
+    return this.groupTree;
+  }
+  isGroupCollapsed(id: string): boolean {
+    return this.collapsedGroups.has(id);
+  }
+  toggleGroup(id: string, collapsed?: boolean): void {
+    const next = collapsed ?? !this.collapsedGroups.has(id);
+    if (next === this.collapsedGroups.has(id)) return;
+    if (next) this.collapsedGroups.add(id);
+    else this.collapsedGroups.delete(id);
+    const group = flatGroups(this.groupTree).find((g) => g.id === id);
+    this.groupAnnouncement = `${group?.label ?? id} ${next ? 'collapsed' : 'expanded'}`;
+    this.event('groupToggle', { id, key: group?.key, collapsed: next });
+    this.markGrouping();
+  }
+  collapseAllGroups(): void {
+    for (const group of flatGroups(this.groupTree))
+      this.collapsedGroups.add(group.id);
+    this.event('groupToggle', { id: undefined, collapsed: true });
+    this.markGrouping();
+  }
+  expandAllGroups(): void {
+    this.collapsedGroups.clear();
+    this.event('groupToggle', { id: undefined, collapsed: false });
+    this.markGrouping();
+  }
+  private groupKeys(group: WarDataListGroup): WarDataListKey[] {
+    const keys: WarDataListKey[] = [];
+    const walk = (g: WarDataListGroup) => {
+      for (const index of g.indexes)
+        keys.push(this.getKey(this.baseList[index]!, index));
+      g.children.forEach(walk);
+    };
+    walk(group);
+    return keys;
+  }
+  private groupItemsOf(group: WarDataListGroup): unknown[] {
+    return this.groupKeys(group).map(
+      (key) =>
+        this.byKey.get(key)?.item ??
+        this.baseList.find((item, i) => this.getKey(item, i) === key),
+    );
+  }
+  /** Tri-state of a group's selection. */
+  getGroupSelectionState(id: string): WarDataListTriState {
+    const group = flatGroups(this.groupTree).find((g) => g.id === id);
+    return group
+      ? groupTriState(
+          this.groupKeys(group) as (string | number)[],
+          new Set(this.selectedKeys as (string | number)[]),
+        )
+      : 'unchecked';
+  }
+  toggleGroupSelection(id: string): void {
+    const group = flatGroups(this.groupTree).find((g) => g.id === id);
+    if (!group) return;
+    const keys = this.groupKeys(group);
+    if (this.getGroupSelectionState(id) === 'checked') this.deselectKeys(keys);
+    else this.selectKeys(keys);
+  }
+  /** Tri-state of a tree node derived from its descendants (or itself for leaves). */
+  getNodeSelectionState(key: WarDataListKey): WarDataListTriState {
+    const node = this.findNode(key);
+    if (!node) return 'unchecked';
+    const leaves = node.children.length
+      ? descendantKeys(node, true)
+      : [node.key];
+    return groupTriState(
+      leaves,
+      new Set(this.selectedKeys as (string | number)[]),
+    );
+  }
+  toggleNodeSelection(key: WarDataListKey): void {
+    const node = this.findNode(key);
+    if (!node) return;
+    const leaves = node.children.length
+      ? descendantKeys(node, true)
+      : [node.key];
+    if (this.getNodeSelectionState(key) === 'checked')
+      this.deselectKeys(leaves);
+    else this.selectKeys(leaves);
+  }
+  private findNode(key: WarDataListKey): WarDataListTreeNode | undefined {
+    const walk = (
+      list: WarDataListTreeNode[],
+    ): WarDataListTreeNode | undefined => {
+      for (const node of list) {
+        if (node.key === key) return node;
+        const hit = walk(node.children);
+        if (hit) return hit;
+      }
+      return undefined;
+    };
+    return walk(this.treeRoots ?? []);
+  }
+  isNodeExpanded(key: WarDataListKey): boolean {
+    return this.expandedNodes.has(key);
+  }
+  toggleNode(key: WarDataListKey, expanded?: boolean): void {
+    const node = this.findNode(key);
+    if (!node?.hasChildren) return;
+    const next = expanded ?? !this.expandedNodes.has(key);
+    if (next === this.expandedNodes.has(key)) return;
+    if (next) {
+      this.expandedNodes.add(key);
+      if (node.lazy && this.treeLoadChildren) this.loadChildren(key);
+    } else this.expandedNodes.delete(key);
+    this.event('nodeToggle', { key, expanded: next, item: node.item });
+    this.markGrouping();
+  }
+  expandAllNodes(): void {
+    for (const key of allTreeKeys(this.treeRoots ?? []))
+      this.expandedNodes.add(key);
+    this.markGrouping();
+  }
+  collapseAllNodes(): void {
+    this.expandedNodes.clear();
+    this.markGrouping();
+  }
+  /** Expands every ancestor of a key so it becomes visible, then scrolls to it. */
+  revealKey(key: WarDataListKey): boolean {
+    const path = ancestorsOf(this.treeRoots ?? [], key as string | number);
+    if (!path.length && !this.findNode(key)) return false;
+    path.forEach((ancestor) => this.expandedNodes.add(ancestor));
+    this.markGrouping();
+    void this.updateComplete.then(() => this.scrollToKey(key));
+    return true;
+  }
+  private loadChildren(key: WarDataListKey, more = false): void {
+    const node = this.findNode(key);
+    const loader = this.treeLoadChildren;
+    if (!node || !loader) return;
+    const previous = this.childState.get(key);
+    if (previous?.status === 'loading') return;
+    const page = more ? (previous?.page ?? 0) + 1 : 0;
+    this.childAborts.get(key)?.abort();
+    const controller = new AbortController();
+    this.childAborts.set(key, controller);
+    this.childState.set(key, { status: 'loading', page, hasMore: false });
+    this.requestUpdate();
+    void Promise.resolve()
+      .then(() => loader(node.item, { page, signal: controller.signal }))
+      .then((result) => {
+        if (controller.signal.aborted) return;
+        const items = Array.isArray(result) ? result : result.items;
+        const hasMore = Array.isArray(result) ? false : !!result.hasMore;
+        this.loadedChildren.set(
+          key,
+          more ? [...(this.loadedChildren.get(key) ?? []), ...items] : items,
+        );
+        this.childState.set(key, { status: 'done', page, hasMore });
+        this.event('childrenLoad', { key, count: items.length, page, hasMore });
+        this.markGrouping();
+      })
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) return;
+        this.childState.set(key, {
+          status: 'error',
+          error,
+          page: Math.max(0, page - (more ? 1 : 0)),
+          hasMore: false,
+        });
+        this.event('childrenError', { key, error });
+        this.requestUpdate();
+      });
+  }
+  retryChildren(key: WarDataListKey): void {
+    const state = this.childState.get(key);
+    this.childState.delete(key);
+    this.loadChildren(
+      key,
+      !!state && state.page > 0 && this.loadedChildren.has(key),
+    );
+  }
+  loadMoreChildren(key: WarDataListKey): void {
+    this.loadChildren(key, true);
+  }
+  isDetailOpen(key: WarDataListKey): boolean {
+    return this.detailOpen.has(key);
+  }
+  toggleDetail(key: WarDataListKey, open?: boolean): void {
+    const next = open ?? !this.detailOpen.has(key);
+    if (next === this.detailOpen.has(key)) return;
+    if (next) this.detailOpen.add(key);
+    else this.detailOpen.delete(key);
+    this.event('detailToggle', { key, open: next });
+    this.requestUpdate();
+  }
+  // ---- A05 state serialization ----
+  getGroupingState(): string {
+    return serializeGrouping({
+      groupBy: (Array.isArray(this.groupBy)
+        ? this.groupBy
+        : [this.groupBy]
+      ).filter((v): v is string => typeof v === 'string'),
+      collapsed: [...this.collapsedGroups],
+      expanded: [...this.expandedNodes] as (string | number)[],
+      groupOrder: this.groupOrder,
+    });
+  }
+  setGroupingState(state: string): boolean {
+    const parsed = deserializeGrouping(state, (m) => this.warnGrouping(m));
+    if (!parsed) return false;
+    if (parsed.groupBy?.length)
+      this.groupBy =
+        parsed.groupBy.length === 1 ? parsed.groupBy[0] : parsed.groupBy;
+    if (parsed.groupOrder) this.groupOrder = parsed.groupOrder;
+    this.collapsedGroups = new Set(parsed.collapsed);
+    this.seenGroups = new Set(parsed.collapsed);
+    this.expandedNodes = new Set(parsed.expanded);
+    this.treeInitialised = true;
+    this.dirty = true;
+    this.forceAll = true;
+    this.requestUpdate();
+    return true;
+  }
+  private groupingStore() {
+    try {
+      return this.stateStorage?.adapter ?? globalThis.localStorage;
+    } catch {
+      return undefined;
+    }
+  }
+  private persistGrouping(): void {
+    if (!this.groupingPersistKey) return;
+    try {
+      this.groupingStore()?.setItem(
+        this.groupingPersistKey,
+        this.getGroupingState(),
+      );
+    } catch {
+      /* storage may be blocked */
+    }
+  }
+  private restoreGrouping(): void {
+    if (!this.groupingPersistKey) return;
+    try {
+      const text = this.groupingStore()?.getItem(this.groupingPersistKey);
+      if (text) this.setGroupingState(text);
+    } catch {
+      /* ignore */
+    }
+  }
+  /** Scrolls to the first group whose label starts with the letter. */
+  jumpToLetter(letter: string): boolean {
+    const entry = buildIndex(this.groupTree, {
+      locale: this.groupLocale,
+      alphabet: this.indexAlphabet,
+    }).find((candidate) => candidate.letter === letter && candidate.groupId);
+    if (!entry?.groupId) return false;
+    const target = [
+      ...(this.shadowRoot?.querySelectorAll<HTMLElement>('[data-group-id]') ??
+        []),
+    ].find((el) => el.dataset['groupId'] === entry.groupId);
+    if (!target) return false;
+    target.scrollIntoView?.({ block: 'start' });
+    target.querySelector<HTMLElement>('button')?.focus();
+    this.event('indexJump', { letter, groupId: entry.groupId });
+    return true;
+  }
+  private headerId(group: WarDataListGroup): string {
+    return `gh-${group.id.replace(/[^a-zA-Z0-9_-]/g, '_')}`;
+  }
+  private renderGroupHeader(group: WarDataListGroup, collapsed: boolean) {
+    const context: WarDataListGroupHeaderContext = {
+      key: group.key,
+      label: group.label,
+      count: group.count,
+      collapsed,
+      level: group.level,
+    };
+    let custom: WarDataListTemplateResult | string | undefined;
+    if (this.groupHeaderTemplate) {
+      try {
+        custom = this.groupHeaderTemplate(context);
+      } catch (error) {
+        this.warnGrouping(`groupHeaderTemplate threw: ${String(error)}`);
+      }
+    }
+    let summary: WarDataListTemplateResult | string | undefined;
+    if (this.groupSummary) {
+      try {
+        summary = this.groupSummary({
+          ...context,
+          items: this.groupItemsOf(group),
+        });
+      } catch (error) {
+        this.warnGrouping(`groupSummary threw: ${String(error)}`);
+      }
+    }
+    const id = this.headerId(group);
+    const body =
+      custom ?? html`<span class="group-label">${group.label}</span>`;
+    const state = this.groupSelection
+      ? this.getGroupSelectionState(group.id)
+      : undefined;
+    return html`<div
+      role="heading"
+      aria-level=${group.level + 2}
+      class=${`group-header${this.stickyGroupHeaders ? ' sticky' : ''}`}
+      id=${id}
+      part="group-header"
+      data-group-id=${group.id}
+      data-level=${group.level}
+      data-collapsed=${String(collapsed)}
+      style=${styleMap({ '--_glevel': String(group.level) })}
+    >
+      ${
+        state
+          ? html`<input
+              type="checkbox"
+              class="group-check"
+              aria-label=${`Select group ${group.label}`}
+              .checked=${state === 'checked'}
+              .indeterminate=${state === 'indeterminate'}
+              @change=${() => this.toggleGroupSelection(group.id)}
+            />`
+          : nothing
+      }
+      ${
+        this.collapsibleGroups
+          ? html`<button
+              type="button"
+              class="group-toggle"
+              aria-expanded=${String(!collapsed)}
+              @click=${() => this.toggleGroup(group.id)}
+              @keydown=${(event: KeyboardEvent) => this.onHeaderKey(event)}
+            >
+              ${body}
+            </button>`
+          : html`<span class="group-toggle static">${body}</span>`
+      }
+      ${
+        this.showGroupCount
+          ? html`<span class="group-count" aria-label=${`${group.count} items`}
+              >${group.count}</span
+            >`
+          : nothing
+      }
+      ${summary !== undefined ? html`<span class="group-summary">${summary}</span>` : nothing}
+    </div>`;
+  }
+  private onHeaderKey(event: KeyboardEvent): void {
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    const all = [
+      ...(this.shadowRoot?.querySelectorAll<HTMLElement>(
+        `.group-toggle, ${ITEM_SELECTOR}`,
+      ) ?? []),
+    ];
+    const at = all.indexOf(event.currentTarget as HTMLElement);
+    const next = all[at + (event.key === 'ArrowDown' ? 1 : -1)];
+    if (next) {
+      event.preventDefault();
+      next.focus();
+    }
+  }
+  private renderIndexBar() {
+    if (!this.indexBar || !this.groupTree.length) return nothing;
+    const entries = buildIndex(this.groupTree, {
+      locale: this.groupLocale,
+      alphabet:
+        this.indexAlphabet ??
+        (this.groupTree.length > 0 ? undefined : LATIN_ALPHABET),
+    });
+    return html`<nav class="index-bar" aria-label="Index">
+      ${entries.map(
+        (entry) =>
+          html`<button
+            type="button"
+            class="index-letter"
+            ?disabled=${entry.disabled}
+            aria-label=${`Jump to ${entry.letter}`}
+            @click=${() => this.jumpToLetter(entry.letter)}
+          >
+            ${entry.letter}
+          </button>`,
+      )}
+    </nav>`;
+  }
+  private renderTreeAffordances(row: Row) {
+    const node = row.node;
+    if (!node) return nothing;
+    const expanded = this.expandedNodes.has(row.key);
+    const state = this.groupSelection
+      ? this.getNodeSelectionState(row.key)
+      : undefined;
+    return html`<span
+        class="indent"
+        aria-hidden="true"
+        style=${styleMap({ '--_depth': String(node.level) })}
+      ></span
+      >${
+        node.hasChildren
+          ? html`<button
+              type="button"
+              class="expander"
+              tabindex="-1"
+              aria-label=${expanded ? 'Collapse' : 'Expand'}
+              data-expanded=${String(expanded)}
+              @click=${(event: Event) => {
+                event.stopPropagation();
+                this.toggleNode(row.key);
+              }}
+            >
+              ${expanded ? '▾' : '▸'}
+            </button>`
+          : html`<span class="expander spacer" aria-hidden="true"></span>`
+      }${
+        state
+          ? html`<input
+              type="checkbox"
+              class="node-check"
+              tabindex="-1"
+              aria-label=${`Select ${this.label(row)}`}
+              .checked=${state === 'checked'}
+              .indeterminate=${state === 'indeterminate'}
+              @click=${(event: Event) => event.stopPropagation()}
+              @change=${() => this.toggleNodeSelection(row.key)}
+            />`
+          : nothing
+      }`;
+  }
+  private renderAfterRow(row: Row) {
+    const state = this.childState.get(row.key);
+    const open = this.detailTemplate && this.detailOpen.has(row.key);
+    return html`${
+      open
+        ? html`<div
+            class="detail"
+            role="region"
+            id=${`detail-${String(row.key)}`}
+            aria-label=${`Details for ${this.label(row)}`}
+          >
+            ${this.detailTemplate!(row.item, { key: row.key, index: row.index })}
+          </div>`
+        : nothing
+    }${
+      state?.status === 'loading'
+        ? html`<div
+            class="child-status"
+            role="status"
+            data-level=${row.node ? row.node.level + 1 : 0}
+          >
+            Loading children
+          </div>`
+        : nothing
+    }${
+      state?.status === 'error'
+        ? html`<div class="child-status" role="alert">
+            Could not load children
+            <button type="button" @click=${() => this.retryChildren(row.key)}>
+              Retry
+            </button>
+          </div>`
+        : nothing
+    }${
+      state?.status === 'done' &&
+      state.hasMore &&
+      this.expandedNodes.has(row.key)
+        ? html`<div class="child-status">
+            <button
+              type="button"
+              @click=${() => this.loadMoreChildren(row.key)}
+            >
+              Load more children
+            </button>
+          </div>`
+        : nothing
+    }`;
+  }
+  private treeKeys(event: KeyboardEvent, row: Row): boolean {
+    const node = row.node;
+    if (!node) return false;
+    const expanded = this.expandedNodes.has(row.key);
+    const focusRow = (target?: Row) => {
+      if (!target) return;
+      this.followFocus(target.index);
+      void this.updateComplete.then(() =>
+        this.shadowRoot
+          ?.querySelector<HTMLElement>(`[data-index="${target.index}"]`)
+          ?.focus(),
+      );
+    };
+    switch (event.key) {
+      case 'ArrowRight':
+        event.preventDefault();
+        if (node.hasChildren && !expanded) this.toggleNode(row.key, true);
+        else if (node.hasChildren) focusRow(this.rows[row.index + 1]);
+        return true;
+      case 'ArrowLeft':
+        event.preventDefault();
+        if (node.hasChildren && expanded) this.toggleNode(row.key, false);
+        else if (node.parentKey !== undefined)
+          focusRow(this.byKey.get(node.parentKey));
+        return true;
+      case '*':
+        event.preventDefault();
+        for (const sibling of this.rows.filter(
+          (r) =>
+            r.node &&
+            r.node.level === node.level &&
+            r.node.parentKey === node.parentKey,
+        ))
+          if (sibling.node!.hasChildren) this.toggleNode(sibling.key, true);
+        return true;
+      default:
+        return false;
+    }
+  }
   // ---- A03 selection ----
   private anchorKey?: WarDataListKey;
   private lastPointer = 'mouse';
@@ -4076,7 +5069,7 @@ export class WarDataList extends WarElement {
     if (!this.restoring) this.lastUserScroll = Date.now();
     if (this.loadMode !== 'scroll') return;
     const list = event.currentTarget as HTMLElement;
-    const row = list.querySelector<HTMLElement>('[role="listitem"]');
+    const row = list.querySelector<HTMLElement>(ITEM_SELECTOR);
     const height = row?.offsetHeight || 32;
     const remaining =
       (list.scrollHeight - list.scrollTop - list.clientHeight) / height;

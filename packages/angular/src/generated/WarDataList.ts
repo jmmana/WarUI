@@ -24,6 +24,9 @@ import type {
   WarDataListErrorPlacement,
   WarDataListErrorTemplate,
   WarDataListGridOptions,
+  WarDataListGroup,
+  WarDataListGroupHeaderContext,
+  WarDataListGroupSpec,
   WarDataListHeaderTemplate,
   WarDataListItem,
   WarDataListItemSlots,
@@ -110,6 +113,55 @@ type NativeElement = HTMLElement & {
   stateStorage?: WarDataListStateStorage | undefined;
   transitions?: WarDataListTransitions | undefined;
   selectionMode?: WarDataListSelectionMode;
+  groupBy?: WarDataListGroupSpec | WarDataListGroupSpec[] | null | undefined;
+  groupHeaderLabel?: (
+    key: unknown,
+    field: string | undefined,
+  ) => string | undefined;
+  emptyGroupLabel?: string;
+  emptyGroupPosition?: 'first' | 'last' | 'sorted';
+  groupOrder?: 'asc' | 'desc' | 'none';
+  groupComparator?: (
+    a: { key: unknown; label: string },
+    b: { key: unknown; label: string },
+  ) => number | undefined;
+  itemComparator?: (a: unknown, b: unknown) => number | undefined;
+  groupHeaderTemplate?: (
+    context: WarDataListGroupHeaderContext,
+  ) => WarDataListTemplateResult | string | undefined;
+  stickyGroupHeaders?: boolean;
+  collapsibleGroups?: boolean;
+  groupInitialCollapse?:
+    | 'none'
+    | 'all'
+    | 'except-first'
+    | ((group: WarDataListGroup) => boolean)
+    | undefined;
+  showGroupCount?: boolean;
+  groupSummary?: (
+    context: WarDataListGroupHeaderContext & { items: unknown[] },
+  ) => WarDataListTemplateResult | string | undefined;
+  indexBar?: boolean;
+  indexAlphabet?: string[] | undefined;
+  groupLocale?: string | undefined;
+  groupCollation?: Intl.CollatorOptions | undefined;
+  treeChildren?:
+    string | ((item: unknown) => unknown[] | undefined) | undefined;
+  treeParentField?: string | undefined;
+  treeHasChildren?: (item: unknown) => boolean | undefined;
+  treeLoadChildren?: (
+    item: unknown,
+    context: { page: number; signal: AbortSignal },
+  ) => Promise<unknown[] | { items: unknown[]; hasMore?: boolean }> | undefined;
+  treeMaxDepth?: number;
+  defaultExpandLevel?: number;
+  detailTemplate?: (
+    item: unknown,
+    context: { key: WarDataListKey; index: number },
+  ) => WarDataListTemplateResult | string | undefined;
+  groupSelection?: boolean;
+  treeFilterKeepDescendants?: boolean;
+  groupingPersistKey?: string | undefined;
   defaultSelectedKeys?: WarDataListKey[] | undefined;
   selectionControlled?: boolean;
   allowDeselect?: boolean;
@@ -181,6 +233,76 @@ type NativeElement = HTMLElement & {
   multipleSwipeOpen?: boolean;
   swipeMouse?: boolean;
   swipeEnabled?: boolean;
+  sortFields?: QuerySortField[] | undefined;
+  sortModel?: QuerySortEntry[] | undefined;
+  defaultSort?: QuerySortEntry[] | undefined;
+  showSortSelector?: boolean;
+  sortSelectorLabel?: string;
+  allowUnsorted?: boolean;
+  sortDirectionToggle?: boolean;
+  sortCycle?: ('asc' | 'desc' | 'none')[] | undefined;
+  multiSort?: boolean;
+  maxSortFields?: number;
+  collation?: QueryCollation | undefined;
+  searchable?: boolean;
+  searchFields?: string[] | undefined;
+  searchTerm?: string;
+  searchPlaceholder?: string;
+  searchDebounceMs?: number;
+  searchMinLength?: number;
+  searchOnEnter?: boolean;
+  searchNormalize?: QueryNormalize | undefined;
+  highlightMatches?: boolean;
+  highlightFields?: string[] | undefined;
+  highlightClass?: string;
+  highlightTag?: string;
+  renderHighlight?: (
+    text: string,
+  ) => WarDataListTemplateResult | string | undefined;
+  filterFields?: QueryFilterField[] | undefined;
+  filterModel?: QueryFilterModel | undefined;
+  facets?: FacetDefinition[] | undefined;
+  hideZeroCountFacets?: boolean;
+  showActiveFilters?: boolean;
+  activeFilterFormatter?: (condition: QueryCondition) => string | undefined;
+  maxVisibleChips?: number;
+  filterBuilder?: { maxDepth?: number; allowNot?: boolean } | undefined;
+  fuzzy?: QueryFuzzy | undefined;
+  noResultsTemplate?:
+    | WarDataListTemplateResult
+    | string
+    | ((context: {
+        query: unknown;
+        reset: () => void;
+      }) => WarDataListTemplateResult | string)
+    | undefined;
+  noDataTemplate?: WarDataListTemplateResult | string | undefined;
+  emptyStateActions?: { id: string; label: string }[] | undefined;
+  suggestRelaxation?: boolean;
+  persistState?:
+    | {
+        key: string;
+        storage?: 'local' | 'session';
+        include?: string[];
+        version?: number;
+        adapter?: {
+          getItem(key: string): string | null;
+          setItem(key: string, value: string): void;
+          removeItem?(key: string): void;
+        };
+      }
+    | undefined;
+  urlSync?:
+    | {
+        paramPrefix?: string;
+        historyMode?: 'replace' | 'push';
+        serialize?: (query: unknown) => string;
+        deserialize?: (search: string) => Record<string, unknown>;
+        include?: string[];
+      }
+    | undefined;
+  executionMode?: 'client' | 'server';
+  staleResponsePolicy?: 'ignore' | 'accept';
   keyboardNavigation?: boolean;
   wrapNavigation?: boolean;
   focusedKey?: WarDataListKey | undefined;
@@ -242,6 +364,8 @@ type NativeElement = HTMLElement & {
   viewportCount?: number;
   items?: WarDataListItem[];
   touchSelection?: boolean;
+  searchPending?: boolean;
+  facetCountsState?: Record<string, { value: unknown; count: number }[]>;
 };
 
 @Component({
@@ -319,6 +443,74 @@ export class WarDataList {
   readonly stateStorage = input<WarDataListStateStorage | undefined>();
   readonly transitions = input<WarDataListTransitions | undefined>();
   readonly selectionMode = input<WarDataListSelectionMode>();
+  readonly groupBy = input<
+    WarDataListGroupSpec | WarDataListGroupSpec[] | null | undefined
+  >();
+  readonly groupHeaderLabel =
+    input<(key: unknown, field: string | undefined) => string | undefined>();
+  readonly emptyGroupLabel = input<string>();
+  readonly emptyGroupPosition = input<'first' | 'last' | 'sorted'>();
+  readonly groupOrder = input<'asc' | 'desc' | 'none'>();
+  readonly groupComparator =
+    input<
+      (
+        a: { key: unknown; label: string },
+        b: { key: unknown; label: string },
+      ) => number | undefined
+    >();
+  readonly itemComparator =
+    input<(a: unknown, b: unknown) => number | undefined>();
+  readonly groupHeaderTemplate =
+    input<
+      (
+        context: WarDataListGroupHeaderContext,
+      ) => WarDataListTemplateResult | string | undefined
+    >();
+  readonly stickyGroupHeaders = input<boolean>();
+  readonly collapsibleGroups = input<boolean>();
+  readonly groupInitialCollapse = input<
+    | 'none'
+    | 'all'
+    | 'except-first'
+    | ((group: WarDataListGroup) => boolean)
+    | undefined
+  >();
+  readonly showGroupCount = input<boolean>();
+  readonly groupSummary =
+    input<
+      (
+        context: WarDataListGroupHeaderContext & { items: unknown[] },
+      ) => WarDataListTemplateResult | string | undefined
+    >();
+  readonly indexBar = input<boolean>();
+  readonly indexAlphabet = input<string[] | undefined>();
+  readonly groupLocale = input<string | undefined>();
+  readonly groupCollation = input<Intl.CollatorOptions | undefined>();
+  readonly treeChildren = input<
+    string | ((item: unknown) => unknown[] | undefined) | undefined
+  >();
+  readonly treeParentField = input<string | undefined>();
+  readonly treeHasChildren = input<(item: unknown) => boolean | undefined>();
+  readonly treeLoadChildren =
+    input<
+      (
+        item: unknown,
+        context: { page: number; signal: AbortSignal },
+      ) =>
+        Promise<unknown[] | { items: unknown[]; hasMore?: boolean }> | undefined
+    >();
+  readonly treeMaxDepth = input<number>();
+  readonly defaultExpandLevel = input<number>();
+  readonly detailTemplate =
+    input<
+      (
+        item: unknown,
+        context: { key: WarDataListKey; index: number },
+      ) => WarDataListTemplateResult | string | undefined
+    >();
+  readonly groupSelection = input<boolean>();
+  readonly treeFilterKeepDescendants = input<boolean>();
+  readonly groupingPersistKey = input<string | undefined>();
   readonly defaultSelectedKeys = input<WarDataListKey[] | undefined>();
   readonly selectionControlled = input<boolean>();
   readonly allowDeselect = input<boolean>();
@@ -411,6 +603,85 @@ export class WarDataList {
   readonly multipleSwipeOpen = input<boolean>();
   readonly swipeMouse = input<boolean>();
   readonly swipeEnabled = input<boolean>();
+  readonly sortFields = input<QuerySortField[] | undefined>();
+  readonly sortModel = input<QuerySortEntry[] | undefined>();
+  readonly defaultSort = input<QuerySortEntry[] | undefined>();
+  readonly showSortSelector = input<boolean>();
+  readonly sortSelectorLabel = input<string>();
+  readonly allowUnsorted = input<boolean>();
+  readonly sortDirectionToggle = input<boolean>();
+  readonly sortCycle = input<('asc' | 'desc' | 'none')[] | undefined>();
+  readonly multiSort = input<boolean>();
+  readonly maxSortFields = input<number>();
+  readonly collation = input<QueryCollation | undefined>();
+  readonly searchable = input<boolean>();
+  readonly searchFields = input<string[] | undefined>();
+  readonly searchTerm = input<string>();
+  readonly searchPlaceholder = input<string>();
+  readonly searchDebounceMs = input<number>();
+  readonly searchMinLength = input<number>();
+  readonly searchOnEnter = input<boolean>();
+  readonly searchNormalize = input<QueryNormalize | undefined>();
+  readonly highlightMatches = input<boolean>();
+  readonly highlightFields = input<string[] | undefined>();
+  readonly highlightClass = input<string>();
+  readonly highlightTag = input<string>();
+  readonly renderHighlight =
+    input<(text: string) => WarDataListTemplateResult | string | undefined>();
+  readonly filterFields = input<QueryFilterField[] | undefined>();
+  readonly filterModel = input<QueryFilterModel | undefined>();
+  readonly facets = input<FacetDefinition[] | undefined>();
+  readonly hideZeroCountFacets = input<boolean>();
+  readonly showActiveFilters = input<boolean>();
+  readonly activeFilterFormatter =
+    input<(condition: QueryCondition) => string | undefined>();
+  readonly maxVisibleChips = input<number>();
+  readonly filterBuilder = input<
+    { maxDepth?: number; allowNot?: boolean } | undefined
+  >();
+  readonly fuzzy = input<QueryFuzzy | undefined>();
+  readonly noResultsTemplate = input<
+    | WarDataListTemplateResult
+    | string
+    | ((context: {
+        query: unknown;
+        reset: () => void;
+      }) => WarDataListTemplateResult | string)
+    | undefined
+  >();
+  readonly noDataTemplate = input<
+    WarDataListTemplateResult | string | undefined
+  >();
+  readonly emptyStateActions = input<
+    { id: string; label: string }[] | undefined
+  >();
+  readonly suggestRelaxation = input<boolean>();
+  readonly persistState = input<
+    | {
+        key: string;
+        storage?: 'local' | 'session';
+        include?: string[];
+        version?: number;
+        adapter?: {
+          getItem(key: string): string | null;
+          setItem(key: string, value: string): void;
+          removeItem?(key: string): void;
+        };
+      }
+    | undefined
+  >();
+  readonly urlSync = input<
+    | {
+        paramPrefix?: string;
+        historyMode?: 'replace' | 'push';
+        serialize?: (query: unknown) => string;
+        deserialize?: (search: string) => Record<string, unknown>;
+        include?: string[];
+      }
+    | undefined
+  >();
+  readonly executionMode = input<'client' | 'server'>();
+  readonly staleResponsePolicy = input<'ignore' | 'accept'>();
   readonly keyboardNavigation = input<boolean>();
   readonly wrapNavigation = input<boolean>();
   readonly focusedKey = input<WarDataListKey | undefined>();
@@ -481,6 +752,9 @@ export class WarDataList {
   readonly viewportCount = input<number>();
   readonly items = input<WarDataListItem[]>();
   readonly touchSelection = input<boolean>();
+  readonly searchPending = input<boolean>();
+  readonly facetCountsState =
+    input<Record<string, { value: unknown; count: number }[]>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -575,6 +849,74 @@ export class WarDataList {
       if (transitions !== undefined) control.transitions = transitions;
       const selectionMode = this.selectionMode();
       if (selectionMode !== undefined) control.selectionMode = selectionMode;
+      const groupBy = this.groupBy();
+      if (groupBy !== undefined) control.groupBy = groupBy;
+      const groupHeaderLabel = this.groupHeaderLabel();
+      if (groupHeaderLabel !== undefined)
+        control.groupHeaderLabel = groupHeaderLabel;
+      const emptyGroupLabel = this.emptyGroupLabel();
+      if (emptyGroupLabel !== undefined)
+        control.emptyGroupLabel = emptyGroupLabel;
+      const emptyGroupPosition = this.emptyGroupPosition();
+      if (emptyGroupPosition !== undefined)
+        control.emptyGroupPosition = emptyGroupPosition;
+      const groupOrder = this.groupOrder();
+      if (groupOrder !== undefined) control.groupOrder = groupOrder;
+      const groupComparator = this.groupComparator();
+      if (groupComparator !== undefined)
+        control.groupComparator = groupComparator;
+      const itemComparator = this.itemComparator();
+      if (itemComparator !== undefined) control.itemComparator = itemComparator;
+      const groupHeaderTemplate = this.groupHeaderTemplate();
+      if (groupHeaderTemplate !== undefined)
+        control.groupHeaderTemplate = groupHeaderTemplate;
+      const stickyGroupHeaders = this.stickyGroupHeaders();
+      if (stickyGroupHeaders !== undefined)
+        control.stickyGroupHeaders = stickyGroupHeaders;
+      const collapsibleGroups = this.collapsibleGroups();
+      if (collapsibleGroups !== undefined)
+        control.collapsibleGroups = collapsibleGroups;
+      const groupInitialCollapse = this.groupInitialCollapse();
+      if (groupInitialCollapse !== undefined)
+        control.groupInitialCollapse = groupInitialCollapse;
+      const showGroupCount = this.showGroupCount();
+      if (showGroupCount !== undefined) control.showGroupCount = showGroupCount;
+      const groupSummary = this.groupSummary();
+      if (groupSummary !== undefined) control.groupSummary = groupSummary;
+      const indexBar = this.indexBar();
+      if (indexBar !== undefined) control.indexBar = indexBar;
+      const indexAlphabet = this.indexAlphabet();
+      if (indexAlphabet !== undefined) control.indexAlphabet = indexAlphabet;
+      const groupLocale = this.groupLocale();
+      if (groupLocale !== undefined) control.groupLocale = groupLocale;
+      const groupCollation = this.groupCollation();
+      if (groupCollation !== undefined) control.groupCollation = groupCollation;
+      const treeChildren = this.treeChildren();
+      if (treeChildren !== undefined) control.treeChildren = treeChildren;
+      const treeParentField = this.treeParentField();
+      if (treeParentField !== undefined)
+        control.treeParentField = treeParentField;
+      const treeHasChildren = this.treeHasChildren();
+      if (treeHasChildren !== undefined)
+        control.treeHasChildren = treeHasChildren;
+      const treeLoadChildren = this.treeLoadChildren();
+      if (treeLoadChildren !== undefined)
+        control.treeLoadChildren = treeLoadChildren;
+      const treeMaxDepth = this.treeMaxDepth();
+      if (treeMaxDepth !== undefined) control.treeMaxDepth = treeMaxDepth;
+      const defaultExpandLevel = this.defaultExpandLevel();
+      if (defaultExpandLevel !== undefined)
+        control.defaultExpandLevel = defaultExpandLevel;
+      const detailTemplate = this.detailTemplate();
+      if (detailTemplate !== undefined) control.detailTemplate = detailTemplate;
+      const groupSelection = this.groupSelection();
+      if (groupSelection !== undefined) control.groupSelection = groupSelection;
+      const treeFilterKeepDescendants = this.treeFilterKeepDescendants();
+      if (treeFilterKeepDescendants !== undefined)
+        control.treeFilterKeepDescendants = treeFilterKeepDescendants;
+      const groupingPersistKey = this.groupingPersistKey();
+      if (groupingPersistKey !== undefined)
+        control.groupingPersistKey = groupingPersistKey;
       const defaultSelectedKeys = this.defaultSelectedKeys();
       if (defaultSelectedKeys !== undefined)
         control.defaultSelectedKeys = defaultSelectedKeys;
@@ -711,6 +1053,106 @@ export class WarDataList {
       if (swipeMouse !== undefined) control.swipeMouse = swipeMouse;
       const swipeEnabled = this.swipeEnabled();
       if (swipeEnabled !== undefined) control.swipeEnabled = swipeEnabled;
+      const sortFields = this.sortFields();
+      if (sortFields !== undefined) control.sortFields = sortFields;
+      const sortModel = this.sortModel();
+      if (sortModel !== undefined) control.sortModel = sortModel;
+      const defaultSort = this.defaultSort();
+      if (defaultSort !== undefined) control.defaultSort = defaultSort;
+      const showSortSelector = this.showSortSelector();
+      if (showSortSelector !== undefined)
+        control.showSortSelector = showSortSelector;
+      const sortSelectorLabel = this.sortSelectorLabel();
+      if (sortSelectorLabel !== undefined)
+        control.sortSelectorLabel = sortSelectorLabel;
+      const allowUnsorted = this.allowUnsorted();
+      if (allowUnsorted !== undefined) control.allowUnsorted = allowUnsorted;
+      const sortDirectionToggle = this.sortDirectionToggle();
+      if (sortDirectionToggle !== undefined)
+        control.sortDirectionToggle = sortDirectionToggle;
+      const sortCycle = this.sortCycle();
+      if (sortCycle !== undefined) control.sortCycle = sortCycle;
+      const multiSort = this.multiSort();
+      if (multiSort !== undefined) control.multiSort = multiSort;
+      const maxSortFields = this.maxSortFields();
+      if (maxSortFields !== undefined) control.maxSortFields = maxSortFields;
+      const collation = this.collation();
+      if (collation !== undefined) control.collation = collation;
+      const searchable = this.searchable();
+      if (searchable !== undefined) control.searchable = searchable;
+      const searchFields = this.searchFields();
+      if (searchFields !== undefined) control.searchFields = searchFields;
+      const searchTerm = this.searchTerm();
+      if (searchTerm !== undefined) control.searchTerm = searchTerm;
+      const searchPlaceholder = this.searchPlaceholder();
+      if (searchPlaceholder !== undefined)
+        control.searchPlaceholder = searchPlaceholder;
+      const searchDebounceMs = this.searchDebounceMs();
+      if (searchDebounceMs !== undefined)
+        control.searchDebounceMs = searchDebounceMs;
+      const searchMinLength = this.searchMinLength();
+      if (searchMinLength !== undefined)
+        control.searchMinLength = searchMinLength;
+      const searchOnEnter = this.searchOnEnter();
+      if (searchOnEnter !== undefined) control.searchOnEnter = searchOnEnter;
+      const searchNormalize = this.searchNormalize();
+      if (searchNormalize !== undefined)
+        control.searchNormalize = searchNormalize;
+      const highlightMatches = this.highlightMatches();
+      if (highlightMatches !== undefined)
+        control.highlightMatches = highlightMatches;
+      const highlightFields = this.highlightFields();
+      if (highlightFields !== undefined)
+        control.highlightFields = highlightFields;
+      const highlightClass = this.highlightClass();
+      if (highlightClass !== undefined) control.highlightClass = highlightClass;
+      const highlightTag = this.highlightTag();
+      if (highlightTag !== undefined) control.highlightTag = highlightTag;
+      const renderHighlight = this.renderHighlight();
+      if (renderHighlight !== undefined)
+        control.renderHighlight = renderHighlight;
+      const filterFields = this.filterFields();
+      if (filterFields !== undefined) control.filterFields = filterFields;
+      const filterModel = this.filterModel();
+      if (filterModel !== undefined) control.filterModel = filterModel;
+      const facets = this.facets();
+      if (facets !== undefined) control.facets = facets;
+      const hideZeroCountFacets = this.hideZeroCountFacets();
+      if (hideZeroCountFacets !== undefined)
+        control.hideZeroCountFacets = hideZeroCountFacets;
+      const showActiveFilters = this.showActiveFilters();
+      if (showActiveFilters !== undefined)
+        control.showActiveFilters = showActiveFilters;
+      const activeFilterFormatter = this.activeFilterFormatter();
+      if (activeFilterFormatter !== undefined)
+        control.activeFilterFormatter = activeFilterFormatter;
+      const maxVisibleChips = this.maxVisibleChips();
+      if (maxVisibleChips !== undefined)
+        control.maxVisibleChips = maxVisibleChips;
+      const filterBuilder = this.filterBuilder();
+      if (filterBuilder !== undefined) control.filterBuilder = filterBuilder;
+      const fuzzy = this.fuzzy();
+      if (fuzzy !== undefined) control.fuzzy = fuzzy;
+      const noResultsTemplate = this.noResultsTemplate();
+      if (noResultsTemplate !== undefined)
+        control.noResultsTemplate = noResultsTemplate;
+      const noDataTemplate = this.noDataTemplate();
+      if (noDataTemplate !== undefined) control.noDataTemplate = noDataTemplate;
+      const emptyStateActions = this.emptyStateActions();
+      if (emptyStateActions !== undefined)
+        control.emptyStateActions = emptyStateActions;
+      const suggestRelaxation = this.suggestRelaxation();
+      if (suggestRelaxation !== undefined)
+        control.suggestRelaxation = suggestRelaxation;
+      const persistState = this.persistState();
+      if (persistState !== undefined) control.persistState = persistState;
+      const urlSync = this.urlSync();
+      if (urlSync !== undefined) control.urlSync = urlSync;
+      const executionMode = this.executionMode();
+      if (executionMode !== undefined) control.executionMode = executionMode;
+      const staleResponsePolicy = this.staleResponsePolicy();
+      if (staleResponsePolicy !== undefined)
+        control.staleResponsePolicy = staleResponsePolicy;
       const keyboardNavigation = this.keyboardNavigation();
       if (keyboardNavigation !== undefined)
         control.keyboardNavigation = keyboardNavigation;
@@ -841,6 +1283,11 @@ export class WarDataList {
       if (items !== undefined) control.items = items;
       const touchSelection = this.touchSelection();
       if (touchSelection !== undefined) control.touchSelection = touchSelection;
+      const searchPending = this.searchPending();
+      if (searchPending !== undefined) control.searchPending = searchPending;
+      const facetCountsState = this.facetCountsState();
+      if (facetCountsState !== undefined)
+        control.facetCountsState = facetCountsState;
     });
   }
 }

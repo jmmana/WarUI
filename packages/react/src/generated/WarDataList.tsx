@@ -18,6 +18,9 @@ import type {
   WarDataListErrorPlacement,
   WarDataListErrorTemplate,
   WarDataListGridOptions,
+  WarDataListGroup,
+  WarDataListGroupHeaderContext,
+  WarDataListGroupSpec,
   WarDataListHeaderTemplate,
   WarDataListItem,
   WarDataListItemSlots,
@@ -112,6 +115,55 @@ type NativeElement = HTMLElement & {
   stateStorage?: WarDataListStateStorage | undefined;
   transitions?: WarDataListTransitions | undefined;
   selectionMode?: WarDataListSelectionMode;
+  groupBy?: WarDataListGroupSpec | WarDataListGroupSpec[] | null | undefined;
+  groupHeaderLabel?: (
+    key: unknown,
+    field: string | undefined,
+  ) => string | undefined;
+  emptyGroupLabel?: string;
+  emptyGroupPosition?: 'first' | 'last' | 'sorted';
+  groupOrder?: 'asc' | 'desc' | 'none';
+  groupComparator?: (
+    a: { key: unknown; label: string },
+    b: { key: unknown; label: string },
+  ) => number | undefined;
+  itemComparator?: (a: unknown, b: unknown) => number | undefined;
+  groupHeaderTemplate?: (
+    context: WarDataListGroupHeaderContext,
+  ) => WarDataListTemplateResult | string | undefined;
+  stickyGroupHeaders?: boolean;
+  collapsibleGroups?: boolean;
+  groupInitialCollapse?:
+    | 'none'
+    | 'all'
+    | 'except-first'
+    | ((group: WarDataListGroup) => boolean)
+    | undefined;
+  showGroupCount?: boolean;
+  groupSummary?: (
+    context: WarDataListGroupHeaderContext & { items: unknown[] },
+  ) => WarDataListTemplateResult | string | undefined;
+  indexBar?: boolean;
+  indexAlphabet?: string[] | undefined;
+  groupLocale?: string | undefined;
+  groupCollation?: Intl.CollatorOptions | undefined;
+  treeChildren?:
+    string | ((item: unknown) => unknown[] | undefined) | undefined;
+  treeParentField?: string | undefined;
+  treeHasChildren?: (item: unknown) => boolean | undefined;
+  treeLoadChildren?: (
+    item: unknown,
+    context: { page: number; signal: AbortSignal },
+  ) => Promise<unknown[] | { items: unknown[]; hasMore?: boolean }> | undefined;
+  treeMaxDepth?: number;
+  defaultExpandLevel?: number;
+  detailTemplate?: (
+    item: unknown,
+    context: { key: WarDataListKey; index: number },
+  ) => WarDataListTemplateResult | string | undefined;
+  groupSelection?: boolean;
+  treeFilterKeepDescendants?: boolean;
+  groupingPersistKey?: string | undefined;
   defaultSelectedKeys?: WarDataListKey[] | undefined;
   selectionControlled?: boolean;
   allowDeselect?: boolean;
@@ -183,6 +235,76 @@ type NativeElement = HTMLElement & {
   multipleSwipeOpen?: boolean;
   swipeMouse?: boolean;
   swipeEnabled?: boolean;
+  sortFields?: QuerySortField[] | undefined;
+  sortModel?: QuerySortEntry[] | undefined;
+  defaultSort?: QuerySortEntry[] | undefined;
+  showSortSelector?: boolean;
+  sortSelectorLabel?: string;
+  allowUnsorted?: boolean;
+  sortDirectionToggle?: boolean;
+  sortCycle?: ('asc' | 'desc' | 'none')[] | undefined;
+  multiSort?: boolean;
+  maxSortFields?: number;
+  collation?: QueryCollation | undefined;
+  searchable?: boolean;
+  searchFields?: string[] | undefined;
+  searchTerm?: string;
+  searchPlaceholder?: string;
+  searchDebounceMs?: number;
+  searchMinLength?: number;
+  searchOnEnter?: boolean;
+  searchNormalize?: QueryNormalize | undefined;
+  highlightMatches?: boolean;
+  highlightFields?: string[] | undefined;
+  highlightClass?: string;
+  highlightTag?: string;
+  renderHighlight?: (
+    text: string,
+  ) => WarDataListTemplateResult | string | undefined;
+  filterFields?: QueryFilterField[] | undefined;
+  filterModel?: QueryFilterModel | undefined;
+  facets?: FacetDefinition[] | undefined;
+  hideZeroCountFacets?: boolean;
+  showActiveFilters?: boolean;
+  activeFilterFormatter?: (condition: QueryCondition) => string | undefined;
+  maxVisibleChips?: number;
+  filterBuilder?: { maxDepth?: number; allowNot?: boolean } | undefined;
+  fuzzy?: QueryFuzzy | undefined;
+  noResultsTemplate?:
+    | WarDataListTemplateResult
+    | string
+    | ((context: {
+        query: unknown;
+        reset: () => void;
+      }) => WarDataListTemplateResult | string)
+    | undefined;
+  noDataTemplate?: WarDataListTemplateResult | string | undefined;
+  emptyStateActions?: { id: string; label: string }[] | undefined;
+  suggestRelaxation?: boolean;
+  persistState?:
+    | {
+        key: string;
+        storage?: 'local' | 'session';
+        include?: string[];
+        version?: number;
+        adapter?: {
+          getItem(key: string): string | null;
+          setItem(key: string, value: string): void;
+          removeItem?(key: string): void;
+        };
+      }
+    | undefined;
+  urlSync?:
+    | {
+        paramPrefix?: string;
+        historyMode?: 'replace' | 'push';
+        serialize?: (query: unknown) => string;
+        deserialize?: (search: string) => Record<string, unknown>;
+        include?: string[];
+      }
+    | undefined;
+  executionMode?: 'client' | 'server';
+  staleResponsePolicy?: 'ignore' | 'accept';
   keyboardNavigation?: boolean;
   wrapNavigation?: boolean;
   focusedKey?: WarDataListKey | undefined;
@@ -244,6 +366,8 @@ type NativeElement = HTMLElement & {
   viewportCount?: number;
   items?: WarDataListItem[];
   touchSelection?: boolean;
+  searchPending?: boolean;
+  facetCountsState?: Record<string, { value: unknown; count: number }[]>;
 };
 
 export interface WarDataListProps extends Omit<
@@ -288,6 +412,33 @@ export interface WarDataListProps extends Omit<
   | 'stateStorage'
   | 'transitions'
   | 'selectionMode'
+  | 'groupBy'
+  | 'groupHeaderLabel'
+  | 'emptyGroupLabel'
+  | 'emptyGroupPosition'
+  | 'groupOrder'
+  | 'groupComparator'
+  | 'itemComparator'
+  | 'groupHeaderTemplate'
+  | 'stickyGroupHeaders'
+  | 'collapsibleGroups'
+  | 'groupInitialCollapse'
+  | 'showGroupCount'
+  | 'groupSummary'
+  | 'indexBar'
+  | 'indexAlphabet'
+  | 'groupLocale'
+  | 'groupCollation'
+  | 'treeChildren'
+  | 'treeParentField'
+  | 'treeHasChildren'
+  | 'treeLoadChildren'
+  | 'treeMaxDepth'
+  | 'defaultExpandLevel'
+  | 'detailTemplate'
+  | 'groupSelection'
+  | 'treeFilterKeepDescendants'
+  | 'groupingPersistKey'
   | 'defaultSelectedKeys'
   | 'selectionControlled'
   | 'allowDeselect'
@@ -339,6 +490,47 @@ export interface WarDataListProps extends Omit<
   | 'multipleSwipeOpen'
   | 'swipeMouse'
   | 'swipeEnabled'
+  | 'sortFields'
+  | 'sortModel'
+  | 'defaultSort'
+  | 'showSortSelector'
+  | 'sortSelectorLabel'
+  | 'allowUnsorted'
+  | 'sortDirectionToggle'
+  | 'sortCycle'
+  | 'multiSort'
+  | 'maxSortFields'
+  | 'collation'
+  | 'searchable'
+  | 'searchFields'
+  | 'searchTerm'
+  | 'searchPlaceholder'
+  | 'searchDebounceMs'
+  | 'searchMinLength'
+  | 'searchOnEnter'
+  | 'searchNormalize'
+  | 'highlightMatches'
+  | 'highlightFields'
+  | 'highlightClass'
+  | 'highlightTag'
+  | 'renderHighlight'
+  | 'filterFields'
+  | 'filterModel'
+  | 'facets'
+  | 'hideZeroCountFacets'
+  | 'showActiveFilters'
+  | 'activeFilterFormatter'
+  | 'maxVisibleChips'
+  | 'filterBuilder'
+  | 'fuzzy'
+  | 'noResultsTemplate'
+  | 'noDataTemplate'
+  | 'emptyStateActions'
+  | 'suggestRelaxation'
+  | 'persistState'
+  | 'urlSync'
+  | 'executionMode'
+  | 'staleResponsePolicy'
   | 'keyboardNavigation'
   | 'wrapNavigation'
   | 'focusedKey'
@@ -399,6 +591,8 @@ export interface WarDataListProps extends Omit<
   | 'viewportCount'
   | 'items'
   | 'touchSelection'
+  | 'searchPending'
+  | 'facetCountsState'
 > {
   error?: unknown | undefined;
   headerTemplate?: WarDataListHeaderTemplate | undefined;
@@ -453,6 +647,55 @@ export interface WarDataListProps extends Omit<
   stateStorage?: WarDataListStateStorage | undefined;
   transitions?: WarDataListTransitions | undefined;
   selectionMode?: WarDataListSelectionMode;
+  groupBy?: WarDataListGroupSpec | WarDataListGroupSpec[] | null | undefined;
+  groupHeaderLabel?: (
+    key: unknown,
+    field: string | undefined,
+  ) => string | undefined;
+  emptyGroupLabel?: string;
+  emptyGroupPosition?: 'first' | 'last' | 'sorted';
+  groupOrder?: 'asc' | 'desc' | 'none';
+  groupComparator?: (
+    a: { key: unknown; label: string },
+    b: { key: unknown; label: string },
+  ) => number | undefined;
+  itemComparator?: (a: unknown, b: unknown) => number | undefined;
+  groupHeaderTemplate?: (
+    context: WarDataListGroupHeaderContext,
+  ) => WarDataListTemplateResult | string | undefined;
+  stickyGroupHeaders?: boolean;
+  collapsibleGroups?: boolean;
+  groupInitialCollapse?:
+    | 'none'
+    | 'all'
+    | 'except-first'
+    | ((group: WarDataListGroup) => boolean)
+    | undefined;
+  showGroupCount?: boolean;
+  groupSummary?: (
+    context: WarDataListGroupHeaderContext & { items: unknown[] },
+  ) => WarDataListTemplateResult | string | undefined;
+  indexBar?: boolean;
+  indexAlphabet?: string[] | undefined;
+  groupLocale?: string | undefined;
+  groupCollation?: Intl.CollatorOptions | undefined;
+  treeChildren?:
+    string | ((item: unknown) => unknown[] | undefined) | undefined;
+  treeParentField?: string | undefined;
+  treeHasChildren?: (item: unknown) => boolean | undefined;
+  treeLoadChildren?: (
+    item: unknown,
+    context: { page: number; signal: AbortSignal },
+  ) => Promise<unknown[] | { items: unknown[]; hasMore?: boolean }> | undefined;
+  treeMaxDepth?: number;
+  defaultExpandLevel?: number;
+  detailTemplate?: (
+    item: unknown,
+    context: { key: WarDataListKey; index: number },
+  ) => WarDataListTemplateResult | string | undefined;
+  groupSelection?: boolean;
+  treeFilterKeepDescendants?: boolean;
+  groupingPersistKey?: string | undefined;
   defaultSelectedKeys?: WarDataListKey[] | undefined;
   selectionControlled?: boolean;
   allowDeselect?: boolean;
@@ -524,6 +767,76 @@ export interface WarDataListProps extends Omit<
   multipleSwipeOpen?: boolean;
   swipeMouse?: boolean;
   swipeEnabled?: boolean;
+  sortFields?: QuerySortField[] | undefined;
+  sortModel?: QuerySortEntry[] | undefined;
+  defaultSort?: QuerySortEntry[] | undefined;
+  showSortSelector?: boolean;
+  sortSelectorLabel?: string;
+  allowUnsorted?: boolean;
+  sortDirectionToggle?: boolean;
+  sortCycle?: ('asc' | 'desc' | 'none')[] | undefined;
+  multiSort?: boolean;
+  maxSortFields?: number;
+  collation?: QueryCollation | undefined;
+  searchable?: boolean;
+  searchFields?: string[] | undefined;
+  searchTerm?: string;
+  searchPlaceholder?: string;
+  searchDebounceMs?: number;
+  searchMinLength?: number;
+  searchOnEnter?: boolean;
+  searchNormalize?: QueryNormalize | undefined;
+  highlightMatches?: boolean;
+  highlightFields?: string[] | undefined;
+  highlightClass?: string;
+  highlightTag?: string;
+  renderHighlight?: (
+    text: string,
+  ) => WarDataListTemplateResult | string | undefined;
+  filterFields?: QueryFilterField[] | undefined;
+  filterModel?: QueryFilterModel | undefined;
+  facets?: FacetDefinition[] | undefined;
+  hideZeroCountFacets?: boolean;
+  showActiveFilters?: boolean;
+  activeFilterFormatter?: (condition: QueryCondition) => string | undefined;
+  maxVisibleChips?: number;
+  filterBuilder?: { maxDepth?: number; allowNot?: boolean } | undefined;
+  fuzzy?: QueryFuzzy | undefined;
+  noResultsTemplate?:
+    | WarDataListTemplateResult
+    | string
+    | ((context: {
+        query: unknown;
+        reset: () => void;
+      }) => WarDataListTemplateResult | string)
+    | undefined;
+  noDataTemplate?: WarDataListTemplateResult | string | undefined;
+  emptyStateActions?: { id: string; label: string }[] | undefined;
+  suggestRelaxation?: boolean;
+  persistState?:
+    | {
+        key: string;
+        storage?: 'local' | 'session';
+        include?: string[];
+        version?: number;
+        adapter?: {
+          getItem(key: string): string | null;
+          setItem(key: string, value: string): void;
+          removeItem?(key: string): void;
+        };
+      }
+    | undefined;
+  urlSync?:
+    | {
+        paramPrefix?: string;
+        historyMode?: 'replace' | 'push';
+        serialize?: (query: unknown) => string;
+        deserialize?: (search: string) => Record<string, unknown>;
+        include?: string[];
+      }
+    | undefined;
+  executionMode?: 'client' | 'server';
+  staleResponsePolicy?: 'ignore' | 'accept';
   keyboardNavigation?: boolean;
   wrapNavigation?: boolean;
   focusedKey?: WarDataListKey | undefined;
@@ -585,6 +898,8 @@ export interface WarDataListProps extends Omit<
   viewportCount?: number;
   items?: WarDataListItem[];
   touchSelection?: boolean;
+  searchPending?: boolean;
+  facetCountsState?: Record<string, { value: unknown; count: number }[]>;
 }
 
 export const WarDataList = forwardRef<HTMLElement, WarDataListProps>(
@@ -630,6 +945,33 @@ export const WarDataList = forwardRef<HTMLElement, WarDataListProps>(
       stateStorage,
       transitions,
       selectionMode,
+      groupBy,
+      groupHeaderLabel,
+      emptyGroupLabel,
+      emptyGroupPosition,
+      groupOrder,
+      groupComparator,
+      itemComparator,
+      groupHeaderTemplate,
+      stickyGroupHeaders,
+      collapsibleGroups,
+      groupInitialCollapse,
+      showGroupCount,
+      groupSummary,
+      indexBar,
+      indexAlphabet,
+      groupLocale,
+      groupCollation,
+      treeChildren,
+      treeParentField,
+      treeHasChildren,
+      treeLoadChildren,
+      treeMaxDepth,
+      defaultExpandLevel,
+      detailTemplate,
+      groupSelection,
+      treeFilterKeepDescendants,
+      groupingPersistKey,
       defaultSelectedKeys,
       selectionControlled,
       allowDeselect,
@@ -681,6 +1023,47 @@ export const WarDataList = forwardRef<HTMLElement, WarDataListProps>(
       multipleSwipeOpen,
       swipeMouse,
       swipeEnabled,
+      sortFields,
+      sortModel,
+      defaultSort,
+      showSortSelector,
+      sortSelectorLabel,
+      allowUnsorted,
+      sortDirectionToggle,
+      sortCycle,
+      multiSort,
+      maxSortFields,
+      collation,
+      searchable,
+      searchFields,
+      searchTerm,
+      searchPlaceholder,
+      searchDebounceMs,
+      searchMinLength,
+      searchOnEnter,
+      searchNormalize,
+      highlightMatches,
+      highlightFields,
+      highlightClass,
+      highlightTag,
+      renderHighlight,
+      filterFields,
+      filterModel,
+      facets,
+      hideZeroCountFacets,
+      showActiveFilters,
+      activeFilterFormatter,
+      maxVisibleChips,
+      filterBuilder,
+      fuzzy,
+      noResultsTemplate,
+      noDataTemplate,
+      emptyStateActions,
+      suggestRelaxation,
+      persistState,
+      urlSync,
+      executionMode,
+      staleResponsePolicy,
       keyboardNavigation,
       wrapNavigation,
       focusedKey,
@@ -741,6 +1124,8 @@ export const WarDataList = forwardRef<HTMLElement, WarDataListProps>(
       viewportCount,
       items,
       touchSelection,
+      searchPending,
+      facetCountsState,
       ...attributes
     },
     ref,
@@ -796,6 +1181,43 @@ export const WarDataList = forwardRef<HTMLElement, WarDataListProps>(
       if (stateStorage !== undefined) node.stateStorage = stateStorage;
       if (transitions !== undefined) node.transitions = transitions;
       if (selectionMode !== undefined) node.selectionMode = selectionMode;
+      if (groupBy !== undefined) node.groupBy = groupBy;
+      if (groupHeaderLabel !== undefined)
+        node.groupHeaderLabel = groupHeaderLabel;
+      if (emptyGroupLabel !== undefined) node.emptyGroupLabel = emptyGroupLabel;
+      if (emptyGroupPosition !== undefined)
+        node.emptyGroupPosition = emptyGroupPosition;
+      if (groupOrder !== undefined) node.groupOrder = groupOrder;
+      if (groupComparator !== undefined) node.groupComparator = groupComparator;
+      if (itemComparator !== undefined) node.itemComparator = itemComparator;
+      if (groupHeaderTemplate !== undefined)
+        node.groupHeaderTemplate = groupHeaderTemplate;
+      if (stickyGroupHeaders !== undefined)
+        node.stickyGroupHeaders = stickyGroupHeaders;
+      if (collapsibleGroups !== undefined)
+        node.collapsibleGroups = collapsibleGroups;
+      if (groupInitialCollapse !== undefined)
+        node.groupInitialCollapse = groupInitialCollapse;
+      if (showGroupCount !== undefined) node.showGroupCount = showGroupCount;
+      if (groupSummary !== undefined) node.groupSummary = groupSummary;
+      if (indexBar !== undefined) node.indexBar = indexBar;
+      if (indexAlphabet !== undefined) node.indexAlphabet = indexAlphabet;
+      if (groupLocale !== undefined) node.groupLocale = groupLocale;
+      if (groupCollation !== undefined) node.groupCollation = groupCollation;
+      if (treeChildren !== undefined) node.treeChildren = treeChildren;
+      if (treeParentField !== undefined) node.treeParentField = treeParentField;
+      if (treeHasChildren !== undefined) node.treeHasChildren = treeHasChildren;
+      if (treeLoadChildren !== undefined)
+        node.treeLoadChildren = treeLoadChildren;
+      if (treeMaxDepth !== undefined) node.treeMaxDepth = treeMaxDepth;
+      if (defaultExpandLevel !== undefined)
+        node.defaultExpandLevel = defaultExpandLevel;
+      if (detailTemplate !== undefined) node.detailTemplate = detailTemplate;
+      if (groupSelection !== undefined) node.groupSelection = groupSelection;
+      if (treeFilterKeepDescendants !== undefined)
+        node.treeFilterKeepDescendants = treeFilterKeepDescendants;
+      if (groupingPersistKey !== undefined)
+        node.groupingPersistKey = groupingPersistKey;
       if (defaultSelectedKeys !== undefined)
         node.defaultSelectedKeys = defaultSelectedKeys;
       if (selectionControlled !== undefined)
@@ -877,6 +1299,60 @@ export const WarDataList = forwardRef<HTMLElement, WarDataListProps>(
         node.multipleSwipeOpen = multipleSwipeOpen;
       if (swipeMouse !== undefined) node.swipeMouse = swipeMouse;
       if (swipeEnabled !== undefined) node.swipeEnabled = swipeEnabled;
+      if (sortFields !== undefined) node.sortFields = sortFields;
+      if (sortModel !== undefined) node.sortModel = sortModel;
+      if (defaultSort !== undefined) node.defaultSort = defaultSort;
+      if (showSortSelector !== undefined)
+        node.showSortSelector = showSortSelector;
+      if (sortSelectorLabel !== undefined)
+        node.sortSelectorLabel = sortSelectorLabel;
+      if (allowUnsorted !== undefined) node.allowUnsorted = allowUnsorted;
+      if (sortDirectionToggle !== undefined)
+        node.sortDirectionToggle = sortDirectionToggle;
+      if (sortCycle !== undefined) node.sortCycle = sortCycle;
+      if (multiSort !== undefined) node.multiSort = multiSort;
+      if (maxSortFields !== undefined) node.maxSortFields = maxSortFields;
+      if (collation !== undefined) node.collation = collation;
+      if (searchable !== undefined) node.searchable = searchable;
+      if (searchFields !== undefined) node.searchFields = searchFields;
+      if (searchTerm !== undefined) node.searchTerm = searchTerm;
+      if (searchPlaceholder !== undefined)
+        node.searchPlaceholder = searchPlaceholder;
+      if (searchDebounceMs !== undefined)
+        node.searchDebounceMs = searchDebounceMs;
+      if (searchMinLength !== undefined) node.searchMinLength = searchMinLength;
+      if (searchOnEnter !== undefined) node.searchOnEnter = searchOnEnter;
+      if (searchNormalize !== undefined) node.searchNormalize = searchNormalize;
+      if (highlightMatches !== undefined)
+        node.highlightMatches = highlightMatches;
+      if (highlightFields !== undefined) node.highlightFields = highlightFields;
+      if (highlightClass !== undefined) node.highlightClass = highlightClass;
+      if (highlightTag !== undefined) node.highlightTag = highlightTag;
+      if (renderHighlight !== undefined) node.renderHighlight = renderHighlight;
+      if (filterFields !== undefined) node.filterFields = filterFields;
+      if (filterModel !== undefined) node.filterModel = filterModel;
+      if (facets !== undefined) node.facets = facets;
+      if (hideZeroCountFacets !== undefined)
+        node.hideZeroCountFacets = hideZeroCountFacets;
+      if (showActiveFilters !== undefined)
+        node.showActiveFilters = showActiveFilters;
+      if (activeFilterFormatter !== undefined)
+        node.activeFilterFormatter = activeFilterFormatter;
+      if (maxVisibleChips !== undefined) node.maxVisibleChips = maxVisibleChips;
+      if (filterBuilder !== undefined) node.filterBuilder = filterBuilder;
+      if (fuzzy !== undefined) node.fuzzy = fuzzy;
+      if (noResultsTemplate !== undefined)
+        node.noResultsTemplate = noResultsTemplate;
+      if (noDataTemplate !== undefined) node.noDataTemplate = noDataTemplate;
+      if (emptyStateActions !== undefined)
+        node.emptyStateActions = emptyStateActions;
+      if (suggestRelaxation !== undefined)
+        node.suggestRelaxation = suggestRelaxation;
+      if (persistState !== undefined) node.persistState = persistState;
+      if (urlSync !== undefined) node.urlSync = urlSync;
+      if (executionMode !== undefined) node.executionMode = executionMode;
+      if (staleResponsePolicy !== undefined)
+        node.staleResponsePolicy = staleResponsePolicy;
       if (keyboardNavigation !== undefined)
         node.keyboardNavigation = keyboardNavigation;
       if (wrapNavigation !== undefined) node.wrapNavigation = wrapNavigation;
@@ -944,6 +1420,9 @@ export const WarDataList = forwardRef<HTMLElement, WarDataListProps>(
       if (viewportCount !== undefined) node.viewportCount = viewportCount;
       if (items !== undefined) node.items = items;
       if (touchSelection !== undefined) node.touchSelection = touchSelection;
+      if (searchPending !== undefined) node.searchPending = searchPending;
+      if (facetCountsState !== undefined)
+        node.facetCountsState = facetCountsState;
     });
 
     return createElement('war-data-list', { ...attributes, ref: element });
