@@ -5388,6 +5388,9 @@ export class WarDataView extends WarElement {
   get resolvedLocale(): string {
     return F.getResolvedLocale?.(this as never) ?? 'en-US';
   }
+  formatMessage(template: string, params?: Record<string, unknown>): string {
+    return F.formatMessage?.(template, params, this.resolvedLocale) ?? template;
+  }
   getMessageKeys(): string[] {
     return F.getMessageKeys?.() ?? [];
   }

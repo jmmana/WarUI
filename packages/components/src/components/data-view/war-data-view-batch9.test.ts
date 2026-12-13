@@ -140,3 +140,36 @@ describe('WarDataView DATA-A10 missing messages', () => {
     unregisterLocalePack('cs');
   });
 });
+
+describe('WarDataView DATA-A10 plurals', () => {
+  it('DATA-A10-F04 picks plural categories per locale and formats the number', async () => {
+    const { formatMessage } = await import('./i18n.js');
+    const t =
+      '{n, plural, =0 {none} one {# file} few {# files few} other {# files}}';
+    expect(formatMessage(t, { n: 0 }, 'en')).toBe('none');
+    expect(formatMessage(t, { n: 1 }, 'en')).toBe('1 file');
+    expect(formatMessage(t, { n: 1000000 }, 'en')).toBe('1,000,000 files');
+    expect(formatMessage(t, { n: 3 }, 'pl')).toBe('3 files few');
+    expect(formatMessage(t, { n: 5 }, 'pl')).toBe('5 files');
+    expect(
+      formatMessage(
+        '{n, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}',
+        { n: 22 },
+        'en',
+      ),
+    ).toBe('22nd');
+  });
+  it('DATA-A10-F04 resolves results.count through the instance', async () => {
+    const element = await make({ layout: 'list', locale: 'en' });
+    expect(element.getMessage('results.count', { count: 1 })).toBe('1 result');
+    expect(element.getMessage('results.count', { count: 0 })).toBe(
+      'No results',
+    );
+    expect(element.getMessage('results.count', { count: 24 })).toBe(
+      '24 results',
+    );
+    expect(element.getMessage('pager.status', { page: 2, pages: 9 })).toBe(
+      'Page 2 of 9',
+    );
+  });
+});

@@ -166,15 +166,84 @@ export async function setLocale(host: I18nHost, tag: string): Promise<string> {
   return next;
 }
 
-/** Replaces {name} placeholders. */
-export function interpolate(
+/** Index of the brace closing the one opened at `open`. */
+function closing(text: string, open: number): number {
+  let depth = 0;
+  for (let i = open; i < text.length; i++) {
+    if (text[i] === '{') depth++;
+    else if (text[i] === '}' && --depth === 0) return i;
+  }
+  return -1;
+}
+
+/**
+ * Formats a message: {name} placeholders and
+ * {n, plural, =0 {..} one {..} other {..}} / selectordinal, where # is the
+ * count formatted for the locale. 'other' is mandatory; =N wins over categories.
+ */
+export function formatMessage(
   template: string,
   params: Record<string, unknown> = {},
+  locale?: string,
+  type: 'cardinal' | 'ordinal' = 'cardinal',
 ): string {
-  return template.replace(/\{(\w+)\}/g, (whole, name: string) =>
-    name in params ? String(params[name]) : whole,
-  );
+  let out = '';
+  let i = 0;
+  while (i < template.length) {
+    const ch = template[i]!;
+    if (ch !== '{') {
+      out += ch;
+      i++;
+      continue;
+    }
+    const end = closing(template, i);
+    if (end < 0) return out + template.slice(i);
+    const body = template.slice(i + 1, end);
+    const head = /^\s*(\w+)\s*(?:,\s*(plural|selectordinal)\s*,\s*)?/.exec(
+      body,
+    );
+    if (!head) {
+      out += template.slice(i, end + 1);
+    } else if (!head[2]) {
+      out +=
+        head[1]! in params
+          ? String(params[head[1]!])
+          : template.slice(i, end + 1);
+    } else {
+      const count = Number(params[head[1]!]);
+      const forms = new Map<string, string>();
+      const rest = body.slice(head[0].length);
+      const re = /\s*(=\d+|\w+)\s*\{/gy;
+      let at = 0;
+      for (;;) {
+        re.lastIndex = at;
+        const m = re.exec(rest);
+        if (!m) break;
+        const open = m.index + m[0].length - 1;
+        const close = closing(rest, open);
+        if (close < 0) break;
+        forms.set(m[1]!, rest.slice(open + 1, close));
+        at = close + 1;
+      }
+      const kind = head[2] === 'selectordinal' ? 'ordinal' : type;
+      const category = new Intl.PluralRules(locale, { type: kind }).select(
+        count,
+      );
+      const chosen =
+        forms.get(`=${count}`) ??
+        forms.get(category) ??
+        forms.get('other') ??
+        '';
+      const number = new Intl.NumberFormat(locale).format(count);
+      out += formatMessage(chosen.replace(/#/g, number), params, locale, type);
+    }
+    i = end + 1;
+  }
+  return out;
 }
+
+/** Replaces {name} placeholders and plural blocks. */
+export const interpolate = formatMessage;
 
 /** Looks up a message; with showMessageKeys the key itself is returned. */
 export function getMessage(
@@ -211,7 +280,14 @@ export function getMessage(
     }
   }
   const template = rawMessage(host, key);
-  return template === undefined ? key : interpolate(template, params);
+  return template === undefined
+    ? key
+    : formatMessage(
+        template,
+        params,
+        getResolvedLocale(host),
+        host.a11y?.pluralRulesType,
+      );
 }
 
 registerDataViewFeatures({
@@ -219,4 +295,5 @@ registerDataViewFeatures({
   getMessageKeys: getMessageKeys,
   setLocale: setLocale,
   getResolvedLocale: getResolvedLocale,
+  formatMessage: formatMessage,
 });

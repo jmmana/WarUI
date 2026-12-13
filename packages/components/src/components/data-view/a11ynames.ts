@@ -78,6 +78,8 @@ export interface WarDataViewA11y {
   fallbackLocale?: string;
   /** What a missing translation renders. Default fallback. */
   missingMessageStrategy?: 'fallback' | 'key' | 'empty-with-warning';
+  /** Plural category set used by plural blocks. Default cardinal. */
+  pluralRulesType?: 'cardinal' | 'ordinal';
   /** Render message keys instead of text, for translation debugging. */
   showMessageKeys?: boolean;
   /** px hidden by a sticky bar above the items; focus scrolls clear of it. */
