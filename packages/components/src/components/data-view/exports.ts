@@ -344,6 +344,7 @@ import './i18ndir.js';
 import './themetokens.js';
 import './theme.js';
 import './state.js';
+import './statebus.js';
 import './statesaved.js';
 import './stateitems.js';
 import './stateurl.js';
@@ -457,3 +458,9 @@ export type {
   WarDataViewSavedView,
   WarDataViewSavedViews,
 } from './statesaved.js';
+export { createDataBus } from './statebus.js';
+export type {
+  WarDataBus,
+  WarDataViewAggregatesRequest,
+  WarDataViewBusOptions,
+} from './statebus.js';

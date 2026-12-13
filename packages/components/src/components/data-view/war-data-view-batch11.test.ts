@@ -603,3 +603,135 @@ describe('WarDataView DATA-A12 saved views', () => {
     expect(changes).toEqual([1, 1, 0]);
   });
 });
+
+describe('WarDataView DATA-A12 integration bus', () => {
+  it('DATA-A12-F17 publishes view topics, handles commands and isolates handler errors', async () => {
+    const { createDataBus } = await import('./statebus.js');
+    const errors: string[] = [];
+    const bus = createDataBus({ onError: (_e, topic) => errors.push(topic) });
+    const topics: string[] = [];
+    bus.subscribe('*', (_p, topic) => topics.push(topic));
+    bus.subscribe('view:selectionChanged', () => {
+      throw new Error('bad');
+    });
+    const element = await make({ stateOptions: { bus: { bus } } }, 5);
+    element.selectedKeys = [2];
+    await element.updateComplete;
+    expect(topics).toEqual(
+      expect.arrayContaining([
+        'view:dataChanged',
+        'view:resultCount',
+        'view:selectionChanged',
+      ]),
+    );
+    expect(errors).toEqual(['view:selectionChanged']);
+    bus.publish('cmd:navigate', 'next');
+    bus.respond('q', (payload) => (payload as number) + 1);
+    expect(await bus.request('q', 1)).toBe(2);
+    await expect(bus.request('missing')).rejects.toThrow();
+  });
+  it('DATA-A12-F18 applies debounced quick filters and reports result counts', async () => {
+    vi.useFakeTimers();
+    try {
+      const { createDataBus } = await import('./statebus.js');
+      const bus = createDataBus();
+      const counts: number[] = [];
+      bus.subscribe('view:resultCount', (p) => counts.push(p.count));
+      const element = await make(
+        {
+          stateOptions: {
+            bus: {
+              bus,
+              quickFilter: { debounceMs: 50, highlightMatches: true },
+            },
+          },
+        },
+        5,
+      );
+      bus.publish('cmd:setQuickFilter', { text: 'Item 3' });
+      await vi.advanceTimersByTimeAsync(20);
+      expect(element.searchText).toBe('');
+      await vi.advanceTimersByTimeAsync(60);
+      await element.updateComplete;
+      expect(element.searchText).toBe('Item 3');
+      expect(element.hasAttribute('data-war-quick-filter')).toBe(true);
+      expect(counts[0]).toBe(5);
+      expect(counts.at(-1)).toBe(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+  it('DATA-A12-F19 publishes aggregates and cross-filters by origin', async () => {
+    const { createDataBus } = await import('./statebus.js');
+    const bus = createDataBus();
+    const seen: any[] = [];
+    bus.subscribe('view:aggregates', (p) => seen.push(p));
+    const element = await make(
+      {
+        stateOptions: {
+          bus: {
+            bus,
+            aggregatesRequest: {
+              groupBy: 'team',
+              measures: [{ field: 'score', op: 'sum' }],
+            },
+          },
+        },
+      },
+      0,
+    );
+    element.data = [
+      { id: 1, team: 'a', score: 2 },
+      { id: 2, team: 'b', score: 5 },
+      { id: 3, team: 'a', score: 4 },
+    ];
+    await element.updateComplete;
+    expect(seen.at(-1).groups).toEqual([
+      { group: 'a', count: 2, 'sum:score': 6 },
+      { group: 'b', count: 1, 'sum:score': 5 },
+    ]);
+    bus.publish('cmd:setFilter', {
+      field: 'team',
+      value: 'a',
+      origin: 'chart',
+    });
+    await element.updateComplete;
+    expect(element.visibleKeys()).toEqual([1, 3]);
+    expect(seen.at(-1).filters).toEqual(['chart']);
+    bus.publish('cmd:clearFilter', { origin: 'chart' });
+    await element.updateComplete;
+    expect(element.visibleKeys()).toHaveLength(3);
+  });
+  it('DATA-A12-F20 syncs the active item with debounce and navigates by command', async () => {
+    vi.useFakeTimers();
+    try {
+      const { createDataBus } = await import('./statebus.js');
+      const bus = createDataBus();
+      const active: any[] = [];
+      bus.subscribe('view:activeItem', (p) => active.push(p));
+      const element = await make(
+        {
+          stateOptions: {
+            bus: {
+              bus,
+              activeItemSource: 'selection',
+              detailSyncDebounceMs: 30,
+            },
+          },
+        },
+        5,
+      );
+      element.selectedKeys = [1];
+      await element.updateComplete;
+      expect(active).toHaveLength(0);
+      await vi.advanceTimersByTimeAsync(40);
+      expect(active.at(-1)).toMatchObject({ key: 1, source: 'selection' });
+      const focus = vi.spyOn(element, 'focusItem');
+      (element as any).focusedKey = 1;
+      bus.publish('cmd:navigate', 'next');
+      expect(focus).toHaveBeenCalledWith(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

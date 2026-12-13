@@ -265,6 +265,7 @@ import type {
   listViews,
   saveView,
 } from './statesaved.js';
+import type { createDataBus, syncBus } from './statebus.js';
 import type { getTokenValue, syncTokens } from './themetokens.js';
 import type { syncRestore } from './a11yrestore.js';
 import type { syncAction } from './a11yaction.js';
@@ -591,6 +592,8 @@ export interface WarDataViewFeatureSet {
   deleteView?: typeof deleteView;
   listViews?: typeof listViews;
   saveView?: typeof saveView;
+  createDataBus?: typeof createDataBus;
+  syncBus?: typeof syncBus;
   syncTokens?: typeof syncTokens;
   getTokenValue?: typeof getTokenValue;
   resolveDir?: typeof resolveDir;
