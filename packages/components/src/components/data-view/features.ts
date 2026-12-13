@@ -73,6 +73,11 @@ import type {
   renderPager,
 } from './paging.js';
 import type {
+  feedArticleAttributes,
+  loadNextCursor,
+  syncCursor,
+} from './pagingcursor.js';
+import type {
   hasMore,
   loadMore,
   renderLoadMore,
@@ -172,6 +177,9 @@ export interface WarDataViewFeatureSet {
   csvCell?: typeof csvCell;
   pageSlice?: typeof pageSlice;
   syncPaging?: typeof syncPaging;
+  syncCursor?: typeof syncCursor;
+  loadNextCursor?: typeof loadNextCursor;
+  feedArticleAttributes?: typeof feedArticleAttributes;
   loadMore?: typeof loadMore;
   syncLoadMore?: typeof syncLoadMore;
   renderLoadMore?: typeof renderLoadMore;

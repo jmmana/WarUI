@@ -17,6 +17,15 @@ export interface WarDataViewPagingOptions {
     signal: AbortSignal,
   ) => Promise<WarDataViewPageLoadResult>;
   totalCount?: number;
+  /** infinite mode: opaque-cursor loader. */
+  loadCursor?: (
+    params: WarDataViewCursorParams,
+    signal: AbortSignal,
+  ) => Promise<WarDataViewCursorResult>;
+  threshold?: number;
+  thresholdUnit?: 'px' | 'items' | 'viewport';
+  limit?: number;
+  onReachEnd?: () => void;
   /** loadMore and infinite: items fetched per request. */
   batchSize?: number;
   loadMoreLabel?: string;
@@ -41,6 +50,18 @@ export interface WarDataViewPageInfo {
   from: number;
   to: number;
   total: number;
+}
+
+export interface WarDataViewCursorParams {
+  cursor: string | null;
+  direction: 'forward' | 'backward';
+  limit: number;
+}
+
+export interface WarDataViewCursorResult {
+  items: Record<string, unknown>[];
+  nextCursor: string | null;
+  prevCursor?: string | null;
 }
 
 export interface WarDataViewPageLoadParams {
@@ -203,7 +224,8 @@ export function getPageInfo(host: PagingHost): WarDataViewPageInfo {
 export function pageSlice<T>(host: PagingHost, entries: T[]): T[] {
   if (!host.paging) return entries;
   const state = stateOf(host);
-  if (host.paging.load || host.paging.mode === 'loadMore') return entries;
+  if (host.paging.load || (host.paging.mode && host.paging.mode !== 'pager'))
+    return entries;
   state.total = entries.length;
   state.page = clampPage(state.page, countOf(host));
   const size = sizeOf(host);

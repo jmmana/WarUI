@@ -231,8 +231,11 @@ export type {
 import './paging.js';
 import './pagingremote.js';
 import './pagingmore.js';
+import './pagingcursor.js';
 export type {
   WarDataViewPageChange,
+  WarDataViewCursorParams,
+  WarDataViewCursorResult,
   WarDataViewPageInfo,
   WarDataViewPageLoadParams,
   WarDataViewPageLoadResult,

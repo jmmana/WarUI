@@ -4897,6 +4897,7 @@ export class WarDataView extends WarElement {
     if (this.paging) {
       F.syncPaging?.(this as never);
       F.syncLoadMore?.(this as never);
+      F.syncCursor?.(this as never);
     }
     if (this.groupDataSource) F.syncLazyGroups?.(this as never);
     if (this.groupBy || this.groupsSeen) {
@@ -5163,6 +5164,9 @@ export class WarDataView extends WarElement {
   }
   getPageInfo(): WarDataViewPageInfo | undefined {
     return F.getPageInfo?.(this as never);
+  }
+  loadNextCursor(): void {
+    F.loadNextCursor?.(this as never);
   }
   loadMore(): void {
     F.loadMore?.(this as never);

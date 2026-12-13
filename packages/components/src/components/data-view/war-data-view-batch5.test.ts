@@ -583,3 +583,117 @@ describe('WarDataView DATA-A06 load more', () => {
     expect(element.visibleKeys()).toHaveLength(24);
   });
 });
+
+describe('WarDataView DATA-A06 cursor infinite scroll', () => {
+  function feed(
+    pages: number,
+    extra = (n: number): string | null => (n < pages ? `c${n + 1}` : null),
+  ) {
+    let n = 0;
+    const load = vi.fn(async (p: { cursor: string | null; limit: number }) => {
+      const items = Array.from({ length: p.limit }, (_, i) => ({
+        id: n * 1000 + i,
+      }));
+      const next = extra(++n);
+      return { items, nextCursor: next };
+    });
+    return load;
+  }
+  function metrics(
+    element: WarDataView,
+    height: number,
+    content: number,
+  ): void {
+    Object.defineProperty(element, 'clientHeight', {
+      value: height,
+      configurable: true,
+    });
+    Object.defineProperty(element, 'scrollHeight', {
+      value: content,
+      configurable: true,
+    });
+    Object.defineProperty(element, 'scrollTop', {
+      value: 0,
+      configurable: true,
+    });
+  }
+  async function make(
+    load: ReturnType<typeof feed>,
+    extra = {},
+    content = 5000,
+  ): Promise<WarDataView> {
+    const element = view();
+    metrics(element, 400, content);
+    element.paging = {
+      mode: 'infinite',
+      limit: 10,
+      threshold: 100,
+      thresholdUnit: 'px',
+      loadCursor: load,
+      ...extra,
+    };
+    await mount(element);
+    await flush();
+    await element.updateComplete;
+    return element;
+  }
+
+  it('DATA-A06-F06 chains cursors, single flight, loads on scroll near the end', async () => {
+    const load = feed(5);
+    const element = await make(load);
+    expect(load).toHaveBeenCalledTimes(1);
+    expect(load.mock.calls[0]![0]).toMatchObject({
+      cursor: null,
+      direction: 'forward',
+      limit: 10,
+    });
+    Object.defineProperty(element, 'scrollTop', {
+      value: 4600,
+      configurable: true,
+    });
+    element.dispatchEvent(new Event('scroll'));
+    element.dispatchEvent(new Event('scroll'));
+    await flush();
+    const cursors = load.mock.calls.map((c) => c[0].cursor);
+    expect(cursors.slice(0, 3)).toEqual([null, 'c2', 'c3']);
+    expect(new Set(cursors).size).toBe(cursors.length);
+  });
+
+  it('DATA-A06-F06 auto-fills short content, stops at a null cursor and on repeated cursors', async () => {
+    const reached = vi.fn();
+    const load = feed(3);
+    const element = await make(load, { onReachEnd: reached }, 300);
+    for (let i = 0; i < 6; i++) {
+      await flush();
+      await element.updateComplete;
+    }
+    expect(load).toHaveBeenCalledTimes(3);
+    expect(reached).toHaveBeenCalledTimes(1);
+    await new Promise((r) => setTimeout(r, 20));
+    await element.updateComplete;
+    expect(element.visibleKeys()).toHaveLength(30);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const repeat = feed(9, () => 'same');
+    const second = await make(repeat, {}, 300);
+    for (let i = 0; i < 6; i++) {
+      await flush();
+      await second.updateComplete;
+    }
+    expect(repeat.mock.calls.length).toBe(2);
+    expect(warn).toHaveBeenCalled();
+  });
+
+  it('DATA-A06-F06 de-duplicates keys across batches and reports -1 set size while loading', async () => {
+    const load = vi.fn(async () => ({
+      items: [{ id: 1 }, { id: 1 }, { id: 2 }],
+      nextCursor: 'n',
+    }));
+    const element = await make(load as never);
+    expect(element.visibleKeys()).toEqual([1, 2]);
+    const { dataViewFeatures } = await import('./features.js');
+    expect(dataViewFeatures.feedArticleAttributes!(element, 0)).toMatchObject({
+      role: 'article',
+      'aria-setsize': '-1',
+    });
+  });
+});
