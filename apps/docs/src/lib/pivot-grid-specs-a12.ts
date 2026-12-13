@@ -115,4 +115,14 @@ export const pivotSpecsA12: Record<string, PivotSpec> = {
       state: (el: any) => el.locale + ' ' + JSON.stringify(el.getLayout().rows),
     },
   ],
+  'PIVO-A12-F12': [
+    'RTL Mirroring of Pivot Headers and Layout',
+    'The direction option (or the inherited dir) mirrors headers and layout using logical properties; the sticky row headers move to the right.',
+    {
+      props: { rows: ['region'], columns: ['category'], values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }], a11y: { direction: 'rtl' } },
+      actions: { 'RTL': (el: any) => { el.a11y = { ...el.a11y, direction: 'rtl' }; }, 'LTR': (el: any) => { el.a11y = { ...el.a11y, direction: 'ltr' }; } },
+      
+      state: (el: any) => el.getAttribute('dir') ?? '-',
+    },
+  ],
 };
