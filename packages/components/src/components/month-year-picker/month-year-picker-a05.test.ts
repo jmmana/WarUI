@@ -399,4 +399,37 @@ describe('WarMonthYearPicker A05 — Navigation Controls', () => {
     expect(el.viewYear).toBe(2027);
     expect(navigatedCount).toBe(1);
   });
+
+  it('MONT-A05-F13 Programmatic navigation API', async () => {
+    const el = await makeNav({
+      viewYear: 2025,
+      minDate: '2018-01',
+      maxDate: '2030-12',
+    });
+
+    // goTo clamps to bounds and returns resolved date
+    const res = el.goTo('2010-03');
+    expect(res).toEqual({ year: 2018, month: 1, clamped: true });
+    expect(el.viewYear).toBe(2018);
+
+    // getVisibleRange returns inclusive start/end of visible page
+    expect(el.getVisibleRange()).toEqual({
+      startYear: 2018,
+      startMonth: 1,
+      endYear: 2018,
+      endMonth: 12,
+    });
+
+    // Invalid date throws typed error
+    expect(() => el.goTo('not-a-date')).toThrow();
+
+    // Controlled viewDate: internal click emits war-navigate without mutating viewYear
+    const controlled = await makeNav({ viewDate: '2025-01' });
+    pickerNavButton(controlled, 'next')?.click();
+    await controlled.updateComplete;
+    expect(controlled.viewYear).toBe(2025);
+    controlled.viewDate = '2026-01';
+    await controlled.updateComplete;
+    expect(controlled.viewYear).toBe(2026);
+  });
 });
