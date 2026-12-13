@@ -193,6 +193,7 @@ import type {
   trackChange,
 } from './editdirty.js';
 import type { addItem, isDraft, settleDraft } from './editcreate.js';
+import type { moveItem, renderReorderHandle } from './reorder.js';
 import type {
   itemState,
   persistCreate,
@@ -386,6 +387,8 @@ export interface WarDataViewFeatureSet {
   addItem?: typeof addItem;
   isDraft?: typeof isDraft;
   settleDraft?: typeof settleDraft;
+  moveItem?: typeof moveItem;
+  renderReorderHandle?: typeof renderReorderHandle;
   itemState?: typeof itemState;
   persistCreate?: typeof persistCreate;
   renderRemoteMark?: typeof renderRemoteMark;

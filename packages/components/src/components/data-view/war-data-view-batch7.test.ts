@@ -325,3 +325,84 @@ describe('WarDataView DATA-A08 remote CRUD', () => {
     expect((element.getItemByKey(77) as any).name).toBe('Made');
   });
 });
+
+describe('WarDataView DATA-A08 reorder', () => {
+  const setup = async (options = {}): Promise<WarDataView> => {
+    const element = await make({});
+    (element as any).reorderable = true;
+    (element as any).reorderOptions = options;
+    await element.updateComplete;
+    (element.shadowRoot as any).elementsFromPoint = (x: number) =>
+      [
+        ...element.shadowRoot!.querySelectorAll<HTMLElement>('[role="row"]'),
+      ].filter((_, i) => i === Math.floor(x));
+    for (const r of element.shadowRoot!.querySelectorAll('[role="row"]'))
+      (r as any).getBoundingClientRect = () => ({
+        top: 0,
+        left: 0,
+        width: 10,
+        height: 10,
+      });
+    return element;
+  };
+  const ptr = (
+    target: EventTarget,
+    type: string,
+    x = 0,
+    y = 0,
+    init: object = {},
+  ): void => {
+    const event = new MouseEvent(type, {
+      bubbles: true,
+      composed: true,
+      cancelable: true,
+      clientX: x,
+      clientY: y,
+      ...init,
+    });
+    Object.assign(event, { pointerId: 1, pointerType: 'mouse' });
+    target.dispatchEvent(event);
+  };
+  it('DATA-A08-F12 starts past the threshold, moves by source index and honours cancel', async () => {
+    const element = await setup({});
+    const moved = vi.fn();
+    element.addEventListener('war-item-reorder', (e) =>
+      moved((e as CustomEvent).detail),
+    );
+    const handle = q(element, '[data-key="0"] [part="drag-handle"]')!;
+    expect(handle.getAttribute('aria-label')).toBe('Reorder Item 0');
+    ptr(handle, 'pointerdown', 0, 0);
+    ptr(handle, 'pointermove', 0, 2);
+    expect(q(element, '[data-dragging]')).toBeNull();
+    ptr(handle, 'pointermove', 3, 20);
+    expect(q(element, '[data-dragging]')).not.toBeNull();
+    ptr(handle, 'pointerup', 3, 20);
+    expect(moved).toHaveBeenCalledWith(
+      expect.objectContaining({ key: 0, fromIndex: 0, toIndex: 3 }),
+    );
+    expect((element.data as any[])[3].id).toBe(0);
+    element.addEventListener('war-before-item-drop', (e) => e.preventDefault());
+    await element.updateComplete;
+    const second = q(element, '[data-key="1"] [part="drag-handle"]')!;
+    ptr(second, 'pointerdown', 0, 0);
+    ptr(second, 'pointermove', 4, 20);
+    ptr(second, 'pointerup', 4, 20);
+    expect(moved).toHaveBeenCalledTimes(1);
+  });
+  it('DATA-A08-F12 is disabled while sorted and supports whole-item drag', async () => {
+    const element = await setup({ dragHandle: 'item' });
+    expect(q(element, '[part="drag-handle"]')).toBeNull();
+    const row = q(element, '[data-key="2"]')!;
+    ptr(row, 'pointerdown', 2, 30);
+    ptr(row, 'pointermove', 0, 0);
+    ptr(row, 'pointerup', 0, 0);
+    expect((element.data as any[])[0].id).toBe(2);
+    expect(element.moveItem(2, 5)).toBe(true);
+    const sorted = await setup({});
+    (sorted as any).sortDescriptors = [{ field: 'name', direction: 'asc' }];
+    await sorted.updateComplete;
+    expect(q(sorted, '[part="drag-handle"]')!.hasAttribute('disabled')).toBe(
+      true,
+    );
+  });
+});

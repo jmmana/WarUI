@@ -60,6 +60,7 @@ import type {
 } from './grouplazysource.js';
 import type { WarDataViewGroupSelection } from './groupselect.js';
 import type { WarDataViewEditing } from './edit.js';
+import type { WarDataViewReorderOptions } from './reorder.js';
 import type { WarDataViewDetailOptions } from './groupdetail.js';
 import type { WarDataViewTreeData } from './grouptree.js';
 import type { WarDataViewGroupToggleDetail } from './groupexpand.js';
@@ -261,6 +262,8 @@ export class WarDataView extends WarElement {
     paging: { attribute: false },
     selectionOptions: { attribute: false },
     editing: { attribute: false },
+    reorderable: { type: Boolean },
+    reorderOptions: { attribute: false },
     onSelectionChange: { attribute: false },
     scrollRestoration: { attribute: false },
     keyboardNavigation: { attribute: false },
@@ -516,6 +519,8 @@ export class WarDataView extends WarElement {
   declare scrollRestoration?: WarDataViewScrollRestoration;
   declare selectionOptions?: WarDataViewSelectionOptions;
   declare editing?: WarDataViewEditing;
+  declare reorderable?: boolean;
+  declare reorderOptions?: WarDataViewReorderOptions;
   declare onSelectionChange?: (change: WarDataViewSelectionChange) => void;
   declare paging?: WarDataViewPagingOptions;
   declare virtualize?: boolean | WarDataViewVirtualizeOptions;
@@ -5347,6 +5352,9 @@ export class WarDataView extends WarElement {
   validate(): Promise<{ field: string; message: string }[] | null> {
     return F.validateEdit?.(this) ?? Promise.resolve([]);
   }
+  moveItem(key: WarDataViewKey, toIndex: number): boolean {
+    return F.moveItem?.(this as never, key, toIndex) ?? false;
+  }
   retrySave(key?: WarDataViewKey): boolean {
     return F.retrySave?.(this as never, key) ?? false;
   }
@@ -5872,7 +5880,7 @@ export class WarDataView extends WarElement {
         }
       }}
     >
-      ${this.editing ? html`${F.renderEditor?.(this, key)}${F.renderDirty?.(this, key)}` : nothing}${this.selectionOptions ? html`${F.renderSelectionCheckbox?.(this as never, key)}${F.renderItemLink?.(this as never, key, item)}` : nothing}${
+      ${this.editing ? html`${F.renderEditor?.(this, key)}${F.renderDirty?.(this, key)}` : nothing}${this.reorderable ? F.renderReorderHandle?.(this as never, key, item) : nothing}${this.selectionOptions ? html`${F.renderSelectionCheckbox?.(this as never, key)}${F.renderItemLink?.(this as never, key, item)}` : nothing}${
         this.layout === 'table' && this.rowColumns.length && !this.isStacked()
           ? this.rowContent(key, item, index)
           : html`<div
