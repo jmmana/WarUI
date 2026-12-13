@@ -589,3 +589,63 @@ it('ACCO-A12-F10 component setting beats provider, which beats environment detec
   const el = await mountTid({ testIds: 'never' });
   expect(el.getItems()[0]!.getAttribute('data-state')).toBe('closed');
 });
+
+it('ACCO-A12-F06 queries resolve by accessible name or test id and list available names on failure', async () => {
+  const t = await import('./accordion-testing.js');
+  const el = await mount({ testIds: 'always' });
+  await settle(el);
+  expect(t.getAccordionItem(document.body, 'billing').value).toBe('billing');
+  expect(
+    t.getAccordionItem(document.body, 'war-accordion-item-review').value,
+  ).toBe('review');
+  expect(t.queryAccordionItem(document.body, 'nope')).toBeNull();
+  expect(() => t.getAccordionItem(document.body, 'nope')).toThrow(
+    /Available items: "intro", "billing", "review"/,
+  );
+  expect(
+    t.getAccordionTrigger(document.body, 'intro').getAttribute('aria-expanded'),
+  ).toBe('false');
+  expect(
+    t.getAccordionPanel(document.body, 'intro').hasAttribute('hidden'),
+  ).toBe(true);
+  const scoped = t.within(el);
+  expect(scoped.getItem('review').value).toBe('review');
+  const late = t.findAccordionItem(el, 'late', { timeout: 500 });
+  setTimeout(
+    () =>
+      (el.items = [
+        ...el.items!,
+        { value: 'late', header: 'late', content: 'x' },
+      ]),
+    40,
+  );
+  expect((await late).value).toBe('late');
+  await expect(
+    t.findAccordionItem(el, 'never', { timeout: 60 }),
+  ).rejects.toThrow(/Available items/);
+});
+
+it('ACCO-A12-F07 interaction helpers dispatch real events and matchers report clear diffs', async () => {
+  const t = await import('./accordion-testing.js');
+  const el = await mount({ expandMode: 'multiple', disabledItems: ['review'] });
+  const toggles: string[] = [];
+  el.on('item-toggle', (e) => toggles.push(e.detail.itemId));
+  await t.expandItem(el, 'intro');
+  await t.expandItem(el, 'intro');
+  expect(toggles).toEqual(['intro']);
+  await t.expandItem(el, 'billing', { via: 'keyboard' });
+  await settle(el);
+  expect(t.toHaveExpandedItems(el, ['intro', 'billing']).pass).toBe(true);
+  const miss = t.toHaveExpandedItems(el, ['billing']);
+  expect(miss.pass).toBe(false);
+  expect(miss.message()).toBe('expected [billing] but got [intro, billing]');
+  await t.collapseItem(el, 'intro', { via: 'touch' });
+  expect(t.toBeCollapsed(el.getItems()[0]!).pass).toBe(true);
+  await expect(t.expandItem(el, 'review')).rejects.toThrow(/disabled/);
+  t.focusTrigger(el, 'intro');
+  expect(
+    el.getItems()[0]!.shadowRoot!.activeElement?.getAttribute('part'),
+  ).toBe('trigger');
+  await t.toggleItem(el, 'billing');
+  expect(t.toBeExpanded(el.getItems()[1]!).pass).toBe(false);
+});

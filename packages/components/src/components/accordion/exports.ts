@@ -159,3 +159,21 @@ export {
   type WarAccordionEnvironment,
   type WarAccordionTestIds,
 } from './accordion-testids.js';
+export {
+  collapseItem,
+  expandItem,
+  findAccordionItem,
+  focusTrigger,
+  getAccordionItem,
+  getAccordionPanel,
+  getAccordionTrigger,
+  queryAccordionItem,
+  toBeCollapsed,
+  toBeExpanded,
+  toggleItem,
+  toHaveExpandedItems,
+  waitForAccordionIdle,
+  within as withinAccordion,
+  type WarAccordionMatchResult,
+  type WarAccordionVia,
+} from './accordion-testing.js';
