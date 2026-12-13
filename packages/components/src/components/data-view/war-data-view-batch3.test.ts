@@ -737,3 +737,56 @@ describe('WarDataView DATA-A02-F21 custom layout registration', () => {
     Ctor.unregisterLayout('broken');
   });
 });
+
+describe('WarDataView DATA-A03-F01 default and custom item template', () => {
+  it('DATA-A03-F01 shows title, subtitle and description and swaps templates at runtime', async () => {
+    const element = view();
+    element.data = [
+      { id: 1, title: 'Pen', subtitle: 'Blue', description: null },
+      { id: 2, title: null },
+    ];
+    await mount(element);
+    const root = element.shadowRoot!;
+    const row = root.querySelector('[role="row"]')!;
+    expect(row.getAttribute('data-key')).toBe('1');
+    expect(row.querySelector('[part="title"]')!.textContent).toBe('Pen');
+    expect(row.querySelector('[part="subtitle"]')!.textContent).toBe('Blue');
+    expect(row.textContent).not.toContain('undefined');
+    expect(root.querySelectorAll('[role="row"]')[1]!.textContent).not.toContain(
+      'null',
+    );
+    const contexts: unknown[] = [];
+    element.itemTemplate = (item, index, context) => {
+      contexts.push(context.layout);
+      return html`<b>#${index} ${String(item.title)}</b>`;
+    };
+    await element.updateComplete;
+    expect(root.querySelector('[role="row"]')!.textContent).toContain('#0 Pen');
+    expect(contexts[0]).toBe('list');
+    expect(root.querySelectorAll('[role="row"]')).toHaveLength(2);
+  });
+});
+
+describe('WarDataView DATA-A03-F02 separate templates per layout', () => {
+  it('DATA-A03-F02 uses layoutTemplates, falls back to itemTemplate and emits layoutChange', async () => {
+    const element = view();
+    element.itemTemplate = () => html`<i>base</i>`;
+    element.layoutTemplates = {
+      grid: () => html`<b>grid</b>`,
+      unknown: () => html`x`,
+    };
+    element.data = [{ id: 1 }];
+    await mount(element);
+    const events: string[] = [];
+    element.addEventListener('war-layout-change', () => events.push('changed'));
+    const text = () =>
+      element.shadowRoot!.querySelector('.items')!.textContent!.trim();
+    element.setLayout('grid');
+    await element.updateComplete;
+    expect(text()).toBe('grid');
+    element.layoutTemplates = {};
+    await element.updateComplete;
+    expect(text()).toBe('base');
+    expect(events).toEqual(['changed']);
+  });
+});

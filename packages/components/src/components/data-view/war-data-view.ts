@@ -218,6 +218,7 @@ export class WarDataView extends WarElement {
     headerTemplate: { attribute: false },
     footerTemplate: { attribute: false },
     templates: { attribute: false },
+    layoutTemplates: { attribute: false },
     persistLayout: { type: Boolean, attribute: 'persist-layout' },
     persistKey: { type: String, attribute: 'persist-key' },
     persistFields: { attribute: false },
@@ -349,6 +350,9 @@ export class WarDataView extends WarElement {
   declare scrollContainer: 'internal' | 'page';
   declare headerTemplate?: () => WarDataViewTemplateResult;
   declare footerTemplate?: () => WarDataViewTemplateResult;
+  declare layoutTemplates: Partial<
+    Record<WarDataViewLayout, WarDataViewItemTemplate>
+  >;
   declare templates: Partial<
     Record<WarDataViewLayout, WarDataViewItemTemplate>
   >;
@@ -441,7 +445,7 @@ export class WarDataView extends WarElement {
     super();
     this.keyField = '';
     this.columns = [];
-    this.itemTemplate = (item) => html`${Object.values(item).join(' · ')}`;
+    this.itemTemplate = (item) => this.defaultItem(item);
     this.selectedKeys = [];
     this.autoLoad = true;
     this.emptyTemplate = () => html`No data`;
@@ -496,6 +500,7 @@ export class WarDataView extends WarElement {
     this.stickyOffset = 0;
     this.scrollContainer = 'internal';
     this.templates = {};
+    this.layoutTemplates = {};
     this.persistLayout = false;
     this.persistKey = 'default';
     this.persistFields = ['layout', 'density', 'columns'];
@@ -1212,6 +1217,7 @@ export class WarDataView extends WarElement {
       changes.has('rowColumns') ||
       changes.has('tableWidth') ||
       changes.has('templates') ||
+      changes.has('layoutTemplates') ||
       changes.has('tableReflow') ||
       changes.has('mediaField') ||
       changes.has('forceMediaRatio') ||
@@ -2098,6 +2104,7 @@ export class WarDataView extends WarElement {
     if (slots.length)
       return html`${slots.map((field) => display(item[field])).join(' · ')}`;
     const template =
+      this.layoutTemplates[this.layout] ??
       this.templates[this.layout] ??
       (this.layout === 'grid' && this.cardTemplate
         ? this.cardTemplate
@@ -2487,6 +2494,20 @@ export class WarDataView extends WarElement {
       this.setLayout('list', 'api');
     }
   }
+  /** Built-in template: title, subtitle and description when present, else all values joined. */
+  private defaultItem(item: WarDataViewItem): WarDataViewTemplateResult {
+    const { title } = item;
+    const { subtitle, description } = item;
+    if (
+      title === undefined &&
+      subtitle === undefined &&
+      description === undefined
+    )
+      return html`${Object.values(item).map(display).join(' · ')}`;
+    return html`<span part="title">${display(title)}</span>
+      <span part="subtitle">${display(subtitle)}</span>
+      <span part="description">${display(description)}</span>`;
+  }
   private recordFlip(): void {
     if (!this.flipEnabled()) return;
     const bounds = this.getBoundingClientRect();
@@ -2622,6 +2643,7 @@ export class WarDataView extends WarElement {
                       <div
                         role="row"
                         tabindex="0"
+                        data-key=${String(key)}
                         aria-selected=${String(this.selectedKeys.includes(key))}
                         @click=${() => {
                           this.onItemClick?.(item, key);
