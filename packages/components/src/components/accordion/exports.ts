@@ -269,6 +269,8 @@ export {
 export {
   accordionConfigDiff,
   accordionQuickStart,
+  generateAccordionSource,
+  type WarAccordionSourceOptions,
   applyAccordionConfig,
   WAR_ACCORDION_CONFIG_DEFAULTS,
   type WarAccordionConfig,

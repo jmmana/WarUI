@@ -326,3 +326,19 @@ it('ACCO-A13-F02 config panel applies each prop to the live accordion and diffs 
   expect(el.disabledItems).toEqual([]);
   expect(el.expandMode).toBe('single');
 });
+
+it('ACCO-A13-F03 source regenerates for every framework and the changed-only view drops default props', async () => {
+  const d = await import('./accordion-docs-tools.js');
+  const full = d.generateAccordionSource('html', {});
+  expect(full).toContain('expand-mode="single"');
+  expect(full).toContain('heading-level="3"');
+  const changed = d.generateAccordionSource('html', { multiple: true }, { onlyChanged: true });
+  expect(changed).toContain('expand-mode="multiple"');
+  expect(changed).not.toContain('heading-level');
+  expect(d.generateAccordionSource('html', {}, { onlyChanged: true }).split('\n')[0]).toBe('<war-accordion-list>');
+  expect(d.generateAccordionSource('react', { collapsible: false })).toContain('collapsible={false}');
+  expect(d.generateAccordionSource('react', {})).toContain('<WarAccordionItem value="returns"');
+  expect(d.generateAccordionSource('vue', { collapsible: false })).toContain(':collapsible="false"');
+  expect(d.generateAccordionSource('angular', { headingLevel: 4 })).toContain('heading-level="4"');
+  expect(d.generateAccordionSource('html', {}, { items: ['One'] })).toContain('value="one"');
+});

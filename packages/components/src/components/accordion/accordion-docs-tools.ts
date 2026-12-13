@@ -76,3 +76,55 @@ export function applyAccordionConfig(accordion: WarAccordion, config: Partial<Wa
   accordion.disabledItems = c.disabled ? accordion.getItems().map((i) => i.value) : [];
   for (const item of accordion.getItems()) item.iconPosition = c.iconPosition;
 }
+
+export interface WarAccordionSourceOptions {
+  onlyChanged?: boolean;
+  items?: readonly string[];
+}
+interface Prop { attr: string; prop: string; value: string | boolean }
+
+function sourceProps(config: Partial<WarAccordionConfig>, onlyChanged: boolean): Prop[] {
+  const c = { ...WAR_ACCORDION_CONFIG_DEFAULTS, ...config };
+  const all: Prop[] = [
+    { attr: 'expand-mode', prop: 'expandMode', value: c.multiple ? 'multiple' : 'single' },
+    { attr: 'collapsible', prop: 'collapsible', value: c.collapsible },
+    { attr: 'heading-level', prop: 'headingLevel', value: String(c.headingLevel) },
+    { attr: 'duration', prop: 'duration', value: c.animated ? '200' : '0' },
+  ];
+  const base = WAR_ACCORDION_CONFIG_DEFAULTS;
+  const unchanged = (p: Prop): boolean =>
+    (p.prop === 'expandMode' && (p.value === 'multiple') === base.multiple) ||
+    (p.prop === 'collapsible' && p.value === base.collapsible) ||
+    (p.prop === 'headingLevel' && p.value === String(base.headingLevel)) ||
+    (p.prop === 'duration' && (p.value === '200') === base.animated);
+  return onlyChanged ? all.filter((p) => !unchanged(p)) : all;
+}
+
+/** Source for one framework, regenerated from the live config. */
+export function generateAccordionSource(
+  framework: WarAccordionFramework,
+  config: Partial<WarAccordionConfig> = {},
+  { onlyChanged = false, items = ['Shipping', 'Returns', 'Warranty'] }: WarAccordionSourceOptions = {},
+): string {
+  const props = sourceProps(config, onlyChanged);
+  const children = (indent: string, tag: string, open: string, close: string) =>
+    items.map((h) => `${indent}<${tag} value="${h.toLowerCase()}" header="${h}">${open}${h} details${close}</${tag}>`).join('\n');
+  switch (framework) {
+    case 'react': {
+      const attrs = props.map((p) => (p.value === true ? p.prop : p.value === false ? `${p.prop}={false}` : `${p.prop}="${p.value}"`));
+      return `import { WarAccordionList, WarAccordionItem } from '@warlockcode/warui-react';\n\n<WarAccordionList${attrs.map((a) => ` ${a}`).join('')}>\n${children('  ', 'WarAccordionItem', '', '').replace(/<(\/?)war-accordion-item/g, '<$1WarAccordionItem')}\n</WarAccordionList>`;
+    }
+    case 'vue': {
+      const attrs = props.map((p) => (p.value === true ? p.attr : p.value === false ? `:${p.attr}="false"` : `${p.attr}="${p.value}"`));
+      return `<WarAccordionList${attrs.map((a) => ` ${a}`).join('')}>\n${children('  ', 'WarAccordionItem', '', '')}\n</WarAccordionList>`;
+    }
+    case 'angular': {
+      const attrs = props.map((p) => (p.value === true ? p.attr : p.value === false ? `[${p.prop}]="false"` : `${p.attr}="${p.value}"`));
+      return `<war-accordion-list-angular${attrs.map((a) => ` ${a}`).join('')}>\n${children('  ', 'war-accordion-item-angular', '', '')}\n</war-accordion-list-angular>`;
+    }
+    default: {
+      const attrs = props.map((p) => (p.value === true ? p.attr : p.value === false ? '' : `${p.attr}="${p.value}"`)).filter(Boolean);
+      return `<war-accordion-list${attrs.map((a) => ` ${a}`).join('')}>\n${children('  ', 'war-accordion-item', '', '')}\n</war-accordion-list>`;
+    }
+  }
+}
