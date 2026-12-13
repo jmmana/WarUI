@@ -3,6 +3,11 @@ import { repeat } from 'lit/directives/repeat.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import {
+  angleHue,
+  channels,
+  svToTriangle,
+  triangleWeights,
+  weightsToSv,
   clamp,
   normalize,
   parseColor,
@@ -23,6 +28,7 @@ import type {
   WarColorPickerTrigger,
   WarColorPickerSize,
   WarColorPickerVariant,
+  WarColorPickerTriangleRotation,
   WarColorPickerOrientation,
   WarColorPickerPosition,
   WarColorPickerPanel,
@@ -37,6 +43,13 @@ import type {
   WarColorPickerSlotContext,
 } from './types.js';
 
+type Surface =
+  | WarColorPickerPanel
+  | 'wheel'
+  | 'ring'
+  | 'inner'
+  | 'tri'
+  | 'value';
 const panelDefaults: WarColorPickerPanel[] = [
   'area',
   'hue',
@@ -89,6 +102,9 @@ export class WarColorPicker extends WarElement {
     minPanelWidth: { type: Number, attribute: 'min-panel-width' },
     onValueChange: { attribute: false },
     commitMode: { attribute: 'commit-mode' },
+    wheelValueSlider: { type: Boolean, attribute: 'wheel-value-slider' },
+    triangleRotation: { attribute: 'triangle-rotation' },
+    ringThickness: { type: Number, attribute: 'ring-thickness' },
     placement: {},
     offset: { type: Number },
     flip: { type: Boolean },
@@ -128,6 +144,9 @@ export class WarColorPicker extends WarElement {
   declare minPanelWidth: number;
   declare onValueChange: WarColorPickerValueCallback | undefined;
   declare commitMode: WarColorPickerCommitMode;
+  declare wheelValueSlider: boolean;
+  declare triangleRotation: WarColorPickerTriangleRotation;
+  declare ringThickness: number;
   declare placement: WarColorPickerPlacement;
   declare offset: number;
   declare flip: boolean;
@@ -148,7 +167,7 @@ export class WarColorPicker extends WarElement {
   private gesture:
     | {
         start: WarColorPickerColor;
-        panel: WarColorPickerPanel;
+        panel: Surface;
         target: HTMLElement;
         pointerId: number;
       }
@@ -184,6 +203,9 @@ export class WarColorPicker extends WarElement {
     this.matchTriggerWidth = true;
     this.minPanelWidth = 200;
     this.commitMode = 'live';
+    this.wheelValueSlider = true;
+    this.triangleRotation = 'follow';
+    this.ringThickness = 28;
     this.placement = 'bottom-start';
     this.offset = 0;
     this.flip = true;
@@ -255,6 +277,7 @@ export class WarColorPicker extends WarElement {
       this.warn('Empty panels fall back to area and hue.');
       list = ['area', 'hue'];
     }
+    if (this.variant !== 'square') list = list.filter((p) => p !== 'hue');
     const known = list.filter((p) => {
       if (panelDefaults.includes(p)) return true;
       this.warn(`Unknown panel: ${String(p)}`);
@@ -706,12 +729,15 @@ export class WarColorPicker extends WarElement {
     this.input(parsed);
     this.commit(before);
   };
-  private begin(event: PointerEvent, panel: WarColorPickerPanel): void {
+  private begin(event: PointerEvent, panel: Surface): void {
     if (this.disabled || this.readonly || event.button > 0 || this.gesture)
       return;
     event.preventDefault();
     const target = event.currentTarget as HTMLElement;
-    target.focus();
+    (
+      this.shadowRoot?.querySelector<HTMLElement>(`[data-surface="${panel}"]`) ??
+      target
+    ).focus();
     target.setPointerCapture?.(event.pointerId);
     this.gesture = {
       start: { ...this.color },
@@ -733,12 +759,39 @@ export class WarColorPicker extends WarElement {
     const rect = gesture.target.getBoundingClientRect();
     const x = clamp((event.clientX - rect.left) / (rect.width || 1), 1),
       y = clamp((event.clientY - rect.top) / (rect.height || 1), 1);
+    const nx = (event.clientX - rect.left) / (rect.width || 1) - 0.5,
+      ny = (event.clientY - rect.top) / (rect.height || 1) - 0.5;
     const color = { ...this.color };
+    const g = this.discGeometry;
     if (gesture.panel === 'area') {
       color.s = x * 100;
       color.v = (1 - y) * 100;
     } else if (gesture.panel === 'hue')
       color.h = (this.sliderOrientation === 'vertical' ? y : x) * 360;
+    else if (gesture.panel === 'wheel') {
+      const r = Math.min(1, Math.hypot(nx, ny) * 2);
+      if (r > 0) color.h = angleHue(nx, ny);
+      color.s = r * 100;
+    } else if (gesture.panel === 'ring') {
+      if (nx !== 0 || ny !== 0) color.h = angleHue(nx, ny);
+    } else if (gesture.panel === 'inner') {
+      color.s = clamp(((nx + 0.5 - (1 - g.square) / 2) / g.square) * 100);
+      color.v = clamp((1 - (ny + 0.5 - (1 - g.square) / 2) / g.square) * 100);
+    } else if (gesture.panel === 'tri') {
+      const rad = (g.rotation * Math.PI) / 180,
+        cos = Math.cos(rad),
+        sin = Math.sin(rad);
+      const sv = weightsToSv(
+        triangleWeights(
+          (nx * cos + ny * sin) / g.triangle,
+          (-nx * sin + ny * cos) / g.triangle,
+          1,
+        ),
+        color.s,
+      );
+      color.s = sv.s;
+      color.v = sv.v;
+    } else if (gesture.panel === 'value') color.v = x * 100;
     else color.a = this.sliderOrientation === 'vertical' ? y : x;
     this.input(color);
   };
@@ -761,7 +814,7 @@ export class WarColorPicker extends WarElement {
       gesture.target.releasePointerCapture(gesture.pointerId);
     this.requestUpdate();
   }
-  private key(event: KeyboardEvent, panel: WarColorPickerPanel): void {
+  private key(event: KeyboardEvent, panel: Surface): void {
     if (this.disabled || this.readonly) return;
     if (
       ![
@@ -784,14 +837,21 @@ export class WarColorPicker extends WarElement {
     )
       ? 1
       : -1;
+    const vertical = ['ArrowUp', 'ArrowDown'].includes(event.key);
     const channel =
-      panel === 'area'
-        ? ['ArrowUp', 'ArrowDown'].includes(event.key)
+      panel === 'area' || panel === 'inner' || panel === 'tri'
+        ? vertical
           ? 'v'
           : 's'
-        : panel === 'hue'
-          ? 'h'
-          : 'a';
+        : panel === 'wheel'
+          ? vertical
+            ? 's'
+            : 'h'
+          : panel === 'hue' || panel === 'ring'
+            ? 'h'
+            : panel === 'value'
+              ? 'v'
+              : 'a';
     const max = channel === 'a' ? 1 : channel === 'h' ? 360 : 100;
     const step =
       channel === 'a'
@@ -813,6 +873,129 @@ export class WarColorPicker extends WarElement {
             );
     this.input(next);
     this.commit(before);
+  }
+  /** Fractions of the disc box: ring thickness, inscribed square side, triangle circumradius. */
+  private get discGeometry() {
+    const width =
+      this.size === 'compact' ? 180 : this.size === 'expanded' ? 320 : 240;
+    const thickness = Number.isFinite(this.ringThickness)
+      ? this.ringThickness
+      : 28;
+    const ring = Math.min(60, Math.max(24, thickness)) / width;
+    const inner = 0.5 - ring;
+    return {
+      ring,
+      square: inner * 2 * Math.SQRT1_2 * 0.96,
+      triangle: inner * 0.92,
+      rotation: this.triangleRotation === 'fixed' ? 0 : this.color.h,
+    };
+  }
+  private get discThumbs() {
+    const g = this.discGeometry,
+      c = this.color;
+    const rad = (c.h * Math.PI) / 180;
+    const wheel = {
+      x: 50 + Math.sin(rad) * (c.s / 100) * 50,
+      y: 50 - Math.cos(rad) * (c.s / 100) * 50,
+    };
+    const mid = (0.5 - g.ring / 2) * 100;
+    const ring = { x: 50 + Math.sin(rad) * mid, y: 50 - Math.cos(rad) * mid };
+    const inner = {
+      x: ((1 - g.square) / 2 + (c.s / 100) * g.square) * 100,
+      y: ((1 - g.square) / 2 + (1 - c.v / 100) * g.square) * 100,
+    };
+    const t = svToTriangle(c.s, c.v, g.triangle);
+    const r = (g.rotation * Math.PI) / 180;
+    const tri = {
+      x: (0.5 + t.x * Math.cos(r) - t.y * Math.sin(r)) * 100,
+      y: (0.5 + t.x * Math.sin(r) + t.y * Math.cos(r)) * 100,
+    };
+    return { wheel, ring, inner, tri };
+  }
+  private discSlider(
+    surface: Surface,
+    role: string,
+    now: number,
+    max: number,
+    text: string,
+  ) {
+    return html`<div
+      class="dslider"
+      role="slider"
+      data-surface=${surface}
+      aria-roledescription=${role}
+      aria-label=${role}
+      aria-valuemin="0"
+      aria-valuemax=${max}
+      aria-valuenow=${Math.round(now)}
+      aria-valuetext=${text}
+      aria-disabled=${String(this.disabled)}
+      aria-readonly=${String(this.readonly)}
+      tabindex=${this.disabled ? -1 : 0}
+      @keydown=${(event: KeyboardEvent) => this.key(event, surface)}
+    >
+      <span class=${`thumb ${surface}`} aria-hidden="true"></span>
+    </div>`;
+  }
+  private beginDisc(event: PointerEvent): void {
+    const target = event.currentTarget as HTMLElement;
+    const rect = target.getBoundingClientRect();
+    const nx = (event.clientX - rect.left) / (rect.width || 1) - 0.5,
+      ny = (event.clientY - rect.top) / (rect.height || 1) - 0.5;
+    const r = Math.hypot(nx, ny);
+    if (r > 0.5) return;
+    if (this.variant === 'wheel') return this.begin(event, 'wheel');
+    const g = this.discGeometry;
+    this.begin(
+      event,
+      r >= 0.5 - g.ring
+        ? 'ring'
+        : this.variant === 'ring'
+          ? 'inner'
+          : 'tri',
+    );
+  }
+  private disc() {
+    const c = this.color,
+      wheel = this.variant === 'wheel';
+    const sv = `${Math.round(c.s)} percent saturation, ${Math.round(c.v)} percent value`;
+    const hue = `${Math.round(c.h)} degrees hue`;
+    return html`<section data-panel="area" aria-label="area">
+      <div
+        class="disc"
+        data-variant=${this.variant}
+        @pointerdown=${(event: PointerEvent) => this.beginDisc(event)}
+      >
+        <canvas data-paint="disc" aria-hidden="true"></canvas>
+        ${wheel
+          ? this.discSlider('wheel', '2D color wheel', c.h, 360, `${hue}, ${Math.round(c.s)} percent saturation`)
+          : html`${this.discSlider('ring', 'Hue ring', c.h, 360, hue)}${this.discSlider(
+              this.variant === 'ring' ? 'inner' : 'tri',
+              this.variant === 'ring' ? '2D color area' : '2D color triangle',
+              c.s,
+              100,
+              sv,
+            )}`}
+      </div>
+      ${wheel && this.wheelValueSlider
+        ? html`<div
+            class="slider value"
+            role="slider"
+            data-surface="value"
+            aria-label="Brightness"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            aria-valuenow=${Math.round(c.v)}
+            aria-valuetext=${`${Math.round(c.v)} percent value`}
+            tabindex=${this.disabled ? -1 : 0}
+            @pointerdown=${(event: PointerEvent) => this.begin(event, 'value')}
+            @keydown=${(event: KeyboardEvent) => this.key(event, 'value')}
+          >
+            <canvas data-paint="value" aria-hidden="true"></canvas
+            ><span class="thumb" aria-hidden="true"></span>
+          </div>`
+        : nothing}
+    </section>`;
   }
   private get context(): WarColorPickerSlotContext {
     return {
@@ -958,6 +1141,7 @@ export class WarColorPicker extends WarElement {
       >
         <slot name="eyedropper"></slot>
       </section>`;
+    if (panel === 'area' && this.variant !== 'square') return this.disc();
     const area = panel === 'area',
       alpha = panel === 'alpha';
     const value = area ? this.color.s : alpha ? this.color.a : this.color.h;
@@ -1017,6 +1201,25 @@ export class WarColorPicker extends WarElement {
         .vertical .slider {
           height: 100%;
         }
+        .disc .thumb.wheel {
+          left: ${this.discThumbs.wheel.x}%;
+          top: ${this.discThumbs.wheel.y}%;
+        }
+        .disc .thumb.ring {
+          left: ${this.discThumbs.ring.x}%;
+          top: ${this.discThumbs.ring.y}%;
+        }
+        .disc .thumb.inner {
+          left: ${this.discThumbs.inner.x}%;
+          top: ${this.discThumbs.inner.y}%;
+        }
+        .disc .thumb.tri {
+          left: ${this.discThumbs.tri.x}%;
+          top: ${this.discThumbs.tri.y}%;
+        }
+        .slider.value .thumb {
+          left: ${this.color.v}%;
+        }
         .area .thumb {
           left: ${this.color.s}%;
           top: ${100 - this.color.v}%;
@@ -1075,11 +1278,66 @@ export class WarColorPicker extends WarElement {
           : nothing
       }`;
   }
+  private paintDisc(canvas: HTMLCanvasElement): void {
+    const size = 144;
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const image = ctx.createImageData(size, size);
+    const g = this.discGeometry,
+      c = this.color;
+    const rad = (g.rotation * Math.PI) / 180,
+      cos = Math.cos(rad),
+      sin = Math.sin(rad);
+    for (let py = 0; py < size; py++)
+      for (let px = 0; px < size; px++) {
+        const nx = (px + 0.5) / size - 0.5,
+          ny = (py + 0.5) / size - 0.5;
+        const r = Math.hypot(nx, ny);
+        let rgb: number[] | undefined;
+        if (r <= 0.5) {
+          if (this.variant === 'wheel')
+            rgb = channels({ h: angleHue(nx, ny), s: r * 200, v: c.v });
+          else if (r >= 0.5 - g.ring)
+            rgb = channels({ h: angleHue(nx, ny), s: 100, v: 100 });
+          else if (this.variant === 'ring') {
+            const sx = (nx + 0.5 - (1 - g.square) / 2) / g.square,
+              sy = (ny + 0.5 - (1 - g.square) / 2) / g.square;
+            if (sx >= 0 && sx <= 1 && sy >= 0 && sy <= 1)
+              rgb = channels({ h: c.h, s: sx * 100, v: (1 - sy) * 100 });
+          } else {
+            const w = triangleWeights(
+              (nx * cos + ny * sin) / g.triangle,
+              (-nx * sin + ny * cos) / g.triangle,
+              1,
+              false,
+            );
+            if (w.every((n) => n >= 0)) {
+              const sv = weightsToSv(w, c.s);
+              rgb = channels({ h: c.h, s: sv.s, v: sv.v });
+            }
+          }
+        }
+        const i = (py * size + px) * 4;
+        if (rgb) {
+          image.data[i] = rgb[0]!;
+          image.data[i + 1] = rgb[1]!;
+          image.data[i + 2] = rgb[2]!;
+          image.data[i + 3] = 255;
+        }
+      }
+    ctx.putImageData(image, 0, 0);
+  }
   private paint(): void {
     for (const canvas of this.shadowRoot?.querySelectorAll<HTMLCanvasElement>(
       'canvas',
     ) ?? []) {
       const kind = canvas.dataset.paint;
+      if (kind === 'disc') {
+        this.paintDisc(canvas);
+        continue;
+      }
       const area = kind === 'area',
         vertical =
           !area &&
@@ -1113,14 +1371,17 @@ export class WarColorPicker extends WarElement {
             });
             ctx.fillRect(x, y, 8, 8);
           }
-        if (kind === 'hue' || kind === 'alpha') {
+        if (kind === 'hue' || kind === 'alpha' || kind === 'value') {
           const gradient = ctx.createLinearGradient(
             0,
             0,
             vertical ? 0 : canvas.width,
             vertical ? canvas.height : 0,
           );
-          if (kind === 'hue')
+          if (kind === 'value') {
+            gradient.addColorStop(0, color({ h: 0, s: 0, v: 0 }));
+            gradient.addColorStop(1, color({ ...this.color, v: 100, a: 1 }));
+          } else if (kind === 'hue')
             for (let i = 0; i <= 6; i++)
               gradient.addColorStop(
                 i / 6,

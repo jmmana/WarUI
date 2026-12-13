@@ -1,5 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import './war-color-picker.js';
+import {
+  svToTriangle,
+  triangleWeights,
+  weightsToSv,
+  parseColor,
+} from './color.js';
 import type { WarColorPicker } from './war-color-picker.js';
 
 const initial = { h: 210, s: 60, v: 80, a: 1 };
@@ -196,5 +202,113 @@ describe('WarColorPicker area A01 layout modes', () => {
     await e.updateComplete;
     expect(overlay().dataset.placement).toBe('end');
     expect(overlay().dataset.portal).toBe('inline');
+  });
+  function disc(element: WarColorPicker) {
+    const node = element.shadowRoot!.querySelector<HTMLElement>('.disc')!;
+    vi.spyOn(node, 'getBoundingClientRect').mockReturnValue({
+      left: 0,
+      top: 0,
+      width: 200,
+      height: 200,
+      right: 200,
+      bottom: 200,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    });
+    return node;
+  }
+  function drag(node: HTMLElement, x: number, y: number) {
+    for (const [target, type] of [
+      [node, 'pointerdown'],
+      [document, 'pointerup'],
+    ] as const)
+      target.dispatchEvent(
+        new PointerEvent(type, {
+          pointerId: 3,
+          clientX: x,
+          clientY: y,
+          bubbles: true,
+          composed: true,
+        }),
+      );
+  }
+  it('COLO-A01-F16 maps wheel angle to hue, radius to saturation and hides the hue panel', async () => {
+    const e = await mount({ variant: 'wheel' });
+    expect(e.shadowRoot!.querySelector('[data-panel="hue"]')).toBeNull();
+    const node = disc(e);
+    drag(node, 200, 100);
+    await e.updateComplete;
+    const right = parseColor(e.currentValue)!;
+    expect(right.h).toBeCloseTo(90, 0);
+    expect(right.s).toBeCloseTo(100, 0);
+    drag(node, 100, 150);
+    await e.updateComplete;
+    const below = parseColor(e.currentValue)!;
+    expect(below.h).toBeCloseTo(180, 0);
+    expect(below.s).toBeCloseTo(50, 0);
+    const wheel = e.shadowRoot!.querySelector<HTMLElement>('[data-surface="wheel"]')!;
+    key(wheel);
+    await e.updateComplete;
+    expect(wheel.getAttribute('aria-roledescription')).toBe('2D color wheel');
+    const before = e.currentValue;
+    e.variant = 'ring';
+    await e.updateComplete;
+    expect(e.currentValue).toBe(before);
+    e.variant = 'wheel';
+    e.wheelValueSlider = false;
+    await e.updateComplete;
+    expect(e.shadowRoot!.querySelector('[data-surface="value"]')).toBeNull();
+  });
+  it('COLO-A01-F17 keeps ring and triangle independent and converts losslessly', async () => {
+    const e = await mount({ variant: 'triangle' });
+    const node = disc(e);
+    const before = e.currentValue;
+    drag(node, 100, 8);
+    await e.updateComplete;
+    const ringHue = parseColor(e.currentValue)!;
+    expect(ringHue.h).toBeCloseTo(0, 0);
+    expect(parseColor(before)!.s).toBeCloseTo(parseColor(e.currentValue)!.s, 0);
+    expect(
+      e.shadowRoot!.querySelectorAll('[role="slider"][tabindex="0"]').length,
+    ).toBeGreaterThanOrEqual(2);
+    for (const [s, v] of [
+      [100, 100],
+      [0, 100],
+      [40, 70],
+    ] as const) {
+      const p = svToTriangle(s, v, 1);
+      const back = weightsToSv(triangleWeights(p.x, p.y, 1), 0);
+      expect(back.s).toBeCloseTo(s, 5);
+      expect(back.v).toBeCloseTo(v, 5);
+    }
+    const outside = weightsToSv(triangleWeights(5, 5, 1), 10);
+    expect(outside.v).toBeGreaterThanOrEqual(0);
+    e.triangleRotation = 'fixed';
+    await e.updateComplete;
+    expect(e.shadowRoot!.querySelector('.disc')).not.toBeNull();
+  });
+  it('COLO-A01-F18 inscribes the square in the ring and clamps thickness', async () => {
+    const e = await mount({ variant: 'ring', ringThickness: 1 });
+    const node = disc(e);
+    drag(node, 100, 100);
+    await e.updateComplete;
+    const centre = parseColor(e.currentValue)!;
+    expect(centre.s).toBeCloseTo(50, 0);
+    expect(centre.v).toBeCloseTo(50, 0);
+    drag(node, 100, 4);
+    await e.updateComplete;
+    expect(parseColor(e.currentValue)!.h).toBeCloseTo(0, 0);
+    expect(parseColor(e.currentValue)!.s).toBeCloseTo(50, 0);
+    const thumb = () =>
+      e.shadowRoot!.querySelector('style')!.textContent!.match(/thumb\.inner \{\s*left: ([\d.]+)%/)![1];
+    e.value = { h: 0, s: 100, v: 100 };
+    await e.updateComplete;
+    const thin = Number(thumb());
+    e.ringThickness = 60;
+    await e.updateComplete;
+    expect(Number(thumb())).not.toBe(thin);
+    const aria = e.shadowRoot!.querySelector('[data-surface="inner"]')!;
+    expect(aria.getAttribute('aria-roledescription')).toBe('2D color area');
   });
 });

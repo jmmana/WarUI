@@ -102,6 +102,28 @@ export const pickerStyles = css`
   .vertical .eyedropper {
     grid-column: 1 / -1;
   }
+  .disc {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1;
+    touch-action: none;
+    cursor: crosshair;
+    border-radius: 50%;
+  }
+  .disc .dslider {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    min-width: 0;
+    min-height: 0;
+  }
+  .disc .dslider:focus-visible {
+    outline: none;
+  }
+  .disc .dslider:focus-visible .thumb {
+    outline: 2px solid var(--war-color-primary, var(--war-color-on-surface));
+    outline-offset: 2px;
+  }
   .overlay {
     position: fixed;
     z-index: var(--war-overlay-z-index, 1000);

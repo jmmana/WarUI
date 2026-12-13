@@ -16,6 +16,7 @@ export type {
   WarColorPickerTrigger,
   WarColorPickerSize,
   WarColorPickerVariant,
+  WarColorPickerTriangleRotation,
   WarColorPickerOrientation,
   WarColorPickerPosition,
   WarColorPickerPanel,
