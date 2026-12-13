@@ -1,6 +1,7 @@
 import { css, html, LitElement, nothing, svg, unsafeCSS, type TemplateResult } from 'lit';
 import { guard } from 'lit/directives/guard.js';
 import type { DiagramPort } from '@warlockcode/warui-core';
+import { unsafeSVG } from 'lit/directives/unsafe-svg.js';
 import { DiagramTransformController, transformStyles, type DiagramTransformOptions } from './transform-controller.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import { themes } from '@warlockcode/warui-themes';
@@ -131,6 +132,8 @@ import {
   updateDiagramLayer,
   type DiagramArrange,
   type DiagramLayer,
+  diagramIconLayout,
+  diagramImageFitRect,
 } from '@warlockcode/warui-core';
 import { DiagramExtras } from './war-diagram-extras.js';
 import { defineWarElement } from '../../base/registration.js';
@@ -208,6 +211,7 @@ const CHANGE_EVENTS = new Set([
   'transform-resize',
   'transform-rotate',
   'port-connect',
+  'reconnect',
   'port-add',
   'port-update',
   'port-remove',
@@ -258,6 +262,9 @@ function nodeLabel(node: DiagramNode): string {
  * @fires {CustomEvent<Record<string, unknown>>} war-port-click - A port was clicked.
  * @fires {CustomEvent<Record<string, unknown>>} war-port-connect - A connector was created between two ports.
  * @fires {CustomEvent<Record<string, unknown>>} war-port-connect-rejected - A connection between ports was refused; `reason` says why.
+ * @fires {CustomEvent<Record<string, unknown>>} war-reconnect - A connector end was moved to another port or detached to floating attachment.
+ * @fires {CustomEvent<Record<string, unknown>>} war-reconnect-start - A connector end started to be dragged.
+ * @fires {CustomEvent<Record<string, unknown>>} war-reconnect-cancel - A reconnect drag ended without a valid target.
  * @fires {CustomEvent<Record<string, unknown>>} war-port-add - A port was added.
  * @fires {CustomEvent<Record<string, unknown>>} war-port-update - A port was changed.
  * @fires {CustomEvent<Record<string, unknown>>} war-port-remove - A port was removed.
@@ -5546,6 +5553,22 @@ export class WarDiagram extends WarElement {
     };
   }
 
+  /** Icon (from the local registry) and image content of a node, read from `data.icon` and `data.image`. */
+  private renderNodeMedia(node: DiagramNode) {
+    const icon = node.data?.icon;
+    const image = node.data?.image as { src?: string; fit?: 'contain'; alt?: string } | undefined;
+    const parts = [];
+    if (typeof icon === 'string') {
+      const l = diagramIconLayout(node, { name: icon, size: Number(node.data?.iconSize) || undefined });
+      if (l.svg) parts.push(svg`<svg class="node-icon" part="node-icon" aria-hidden="true" x=${l.rect.x} y=${l.rect.y} width=${l.rect.width} height=${l.rect.height}>${unsafeSVG(l.svg)}</svg>`);
+    }
+    if (image?.src && /^(https?:|\/|data:image\/)/i.test(image.src)) {
+      const r = diagramImageFitRect(node, { width: node.width, height: node.height }, image.fit ?? 'contain');
+      parts.push(svg`<image class="node-image" part="node-image" href=${image.src} x=${r.x} y=${r.y} width=${r.width} height=${r.height} role="img" aria-label=${image.alt ?? ''}></image>`);
+    }
+    return parts.length ? parts : nothing;
+  }
+
   private renderNode(
     node: DiagramNode,
     index: number,
@@ -5600,6 +5623,7 @@ export class WarDiagram extends WarElement {
               ${collapsed ? svg`<text class="group-count" x=${node.width - 36} y=${node.height / 2}>${hiddenCount}</text>` : nothing}`
             : svg`<text class="node-label" x=${region.x + region.width / 2} y=${region.y + region.height / 2} style=${styleMap(paint.label ? { fill: paint.label } : {})}>${nodeLabel(node)}</text>`
         }
+        ${this.renderNodeMedia(node)}
         ${this.renderNodeLabels(node, true)}
         ${
           this.showAnchors
