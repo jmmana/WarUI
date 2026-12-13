@@ -95,4 +95,14 @@ export const pivotSpecsA12: Record<string, PivotSpec> = {
       state: (el: any) => String((window as any).__t ?? ''),
     },
   ],
+  'PIVO-A12-F10': [
+    'Plural Rules and Parameterized Messages',
+    'Messages use ICU-style plural syntax with the plural categories of the active locale, so 1 row and 2 rows read correctly in every language.',
+    {
+      props: { rows: ['region'], columns: ['category'], values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }], locale: 'en' },
+      actions: { '1 match': (el: any) => { (window as any).__t = el.getLocalizedText('filterMatches', { count: 1 }); }, '5 matches': (el: any) => { (window as any).__t = el.getLocalizedText('filterMatches', { count: 5 }); } },
+      
+      state: (el: any) => String((window as any).__t ?? ''),
+    },
+  ],
 };
