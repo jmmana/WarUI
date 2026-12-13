@@ -363,4 +363,26 @@ export const pivotSpecsA13: Record<string, PivotSpec> = {
       state: (el: any) => String((window as any).__l ?? ''),
     },
   ],
+  'PIVO-A13-F19': [
+    'Unstyled and headless mode',
+    'styling.unstyled drops the visual styles and keeps the markup and behaviour.',
+    {
+      props: {
+        rows: ['region'],
+        columns: ['category'],
+        values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }],
+        styling: { unstyled: true },
+      },
+      actions: {
+        Unstyled: (el: any) => {
+          el.styling = { unstyled: true };
+        },
+        Styled: (el: any) => {
+          el.styling = {};
+        },
+      },
+      state: (el: any) =>
+        el.hasAttribute('data-unstyled') ? 'unstyled' : 'styled',
+    },
+  ],
 };
