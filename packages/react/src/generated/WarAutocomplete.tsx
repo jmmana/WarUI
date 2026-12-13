@@ -16,10 +16,12 @@ import type {
   AutoCompletePlacement,
   AutoCompletePlugin,
   AutoCompleteQueryMiddleware,
+  AutoCompleteRedactMode,
   AutoCompleteResultsMiddleware,
   AutoCompleteScope,
   AutoCompleteSelectionMiddleware,
   AutoCompleteStandardSchema,
+  AutoCompleteStrings,
   AutoCompleteValidationError,
   AutoCompleteValidator,
   WarAutocompleteFilterFn,
@@ -411,6 +413,22 @@ type NativeElement = HTMLElement & {
   haptics?: 'off' | 'selection' | 'threshold' | 'all';
   scrollIntoViewOnFocus?: boolean;
   positionStrategy?: 'absolute' | 'fixed' | 'auto';
+  portal?: 'inline' | 'body' | 'auto';
+  emptyPanelSummary?:
+    | ((
+        sections: readonly { id: string; label: string; count: number }[],
+      ) => string)
+    | undefined;
+  renderMode?: 'text' | 'html';
+  htmlSanitizer?: ((html: string) => unknown) | undefined;
+  cspNonce?: string | undefined;
+  redactQuery?: AutoCompleteRedactMode;
+  loadLocale?:
+    | ((
+        locale: string,
+      ) => Promise<import('./autocomplete-i18n.js').AutoCompleteStrings>)
+    | undefined;
+  ariaPopup?: 'listbox' | 'grid' | 'dialog';
   anchorElement?: 'wrapper' | 'input' | HTMLElement;
   keyboardAware?: boolean;
   presentationMode?: 'popup' | 'sheet' | 'fullscreen' | 'auto';
@@ -480,9 +498,15 @@ type NativeElement = HTMLElement & {
   virtualScroll?: boolean;
   idPrefix?: string;
   itemHeight?: number;
+  getOptionHeight?: ((item: unknown, index: number) => number) | undefined;
+  estimatedOptionHeight?: number | undefined;
   listHeight?: number;
   overscan?: number;
-  groupBy?: string | ((item: unknown) => string | null | undefined) | undefined;
+  groupBy?:
+    | string
+    | readonly string[]
+    | ((item: unknown) => string | null | undefined)
+    | undefined;
   loadingText?: string;
   errorText?: string;
   loadingDelay?: number;
@@ -803,6 +827,14 @@ export interface WarAutocompleteProps extends Omit<
   | 'haptics'
   | 'scrollIntoViewOnFocus'
   | 'positionStrategy'
+  | 'portal'
+  | 'emptyPanelSummary'
+  | 'renderMode'
+  | 'htmlSanitizer'
+  | 'cspNonce'
+  | 'redactQuery'
+  | 'loadLocale'
+  | 'ariaPopup'
   | 'anchorElement'
   | 'keyboardAware'
   | 'presentationMode'
@@ -860,6 +892,8 @@ export interface WarAutocompleteProps extends Omit<
   | 'virtualScroll'
   | 'idPrefix'
   | 'itemHeight'
+  | 'getOptionHeight'
+  | 'estimatedOptionHeight'
   | 'listHeight'
   | 'overscan'
   | 'groupBy'
@@ -1306,6 +1340,22 @@ export interface WarAutocompleteProps extends Omit<
   haptics?: 'off' | 'selection' | 'threshold' | 'all';
   scrollIntoViewOnFocus?: boolean;
   positionStrategy?: 'absolute' | 'fixed' | 'auto';
+  portal?: 'inline' | 'body' | 'auto';
+  emptyPanelSummary?:
+    | ((
+        sections: readonly { id: string; label: string; count: number }[],
+      ) => string)
+    | undefined;
+  renderMode?: 'text' | 'html';
+  htmlSanitizer?: ((html: string) => unknown) | undefined;
+  cspNonce?: string | undefined;
+  redactQuery?: AutoCompleteRedactMode;
+  loadLocale?:
+    | ((
+        locale: string,
+      ) => Promise<import('./autocomplete-i18n.js').AutoCompleteStrings>)
+    | undefined;
+  ariaPopup?: 'listbox' | 'grid' | 'dialog';
   anchorElement?: 'wrapper' | 'input' | HTMLElement;
   keyboardAware?: boolean;
   presentationMode?: 'popup' | 'sheet' | 'fullscreen' | 'auto';
@@ -1375,9 +1425,15 @@ export interface WarAutocompleteProps extends Omit<
   virtualScroll?: boolean;
   idPrefix?: string;
   itemHeight?: number;
+  getOptionHeight?: ((item: unknown, index: number) => number) | undefined;
+  estimatedOptionHeight?: number | undefined;
   listHeight?: number;
   overscan?: number;
-  groupBy?: string | ((item: unknown) => string | null | undefined) | undefined;
+  groupBy?:
+    | string
+    | readonly string[]
+    | ((item: unknown) => string | null | undefined)
+    | undefined;
   loadingText?: string;
   errorText?: string;
   loadingDelay?: number;
@@ -1774,6 +1830,14 @@ export const WarAutocomplete = forwardRef<HTMLElement, WarAutocompleteProps>(
       haptics,
       scrollIntoViewOnFocus,
       positionStrategy,
+      portal,
+      emptyPanelSummary,
+      renderMode,
+      htmlSanitizer,
+      cspNonce,
+      redactQuery,
+      loadLocale,
+      ariaPopup,
       anchorElement,
       keyboardAware,
       presentationMode,
@@ -1831,6 +1895,8 @@ export const WarAutocomplete = forwardRef<HTMLElement, WarAutocompleteProps>(
       virtualScroll,
       idPrefix,
       itemHeight,
+      getOptionHeight,
+      estimatedOptionHeight,
       listHeight,
       overscan,
       groupBy,
@@ -2268,6 +2334,15 @@ export const WarAutocomplete = forwardRef<HTMLElement, WarAutocompleteProps>(
         node.scrollIntoViewOnFocus = scrollIntoViewOnFocus;
       if (positionStrategy !== undefined)
         node.positionStrategy = positionStrategy;
+      if (portal !== undefined) node.portal = portal;
+      if (emptyPanelSummary !== undefined)
+        node.emptyPanelSummary = emptyPanelSummary;
+      if (renderMode !== undefined) node.renderMode = renderMode;
+      if (htmlSanitizer !== undefined) node.htmlSanitizer = htmlSanitizer;
+      if (cspNonce !== undefined) node.cspNonce = cspNonce;
+      if (redactQuery !== undefined) node.redactQuery = redactQuery;
+      if (loadLocale !== undefined) node.loadLocale = loadLocale;
+      if (ariaPopup !== undefined) node.ariaPopup = ariaPopup;
       if (anchorElement !== undefined) node.anchorElement = anchorElement;
       if (keyboardAware !== undefined) node.keyboardAware = keyboardAware;
       if (presentationMode !== undefined)
@@ -2342,6 +2417,9 @@ export const WarAutocomplete = forwardRef<HTMLElement, WarAutocompleteProps>(
       if (virtualScroll !== undefined) node.virtualScroll = virtualScroll;
       if (idPrefix !== undefined) node.idPrefix = idPrefix;
       if (itemHeight !== undefined) node.itemHeight = itemHeight;
+      if (getOptionHeight !== undefined) node.getOptionHeight = getOptionHeight;
+      if (estimatedOptionHeight !== undefined)
+        node.estimatedOptionHeight = estimatedOptionHeight;
       if (listHeight !== undefined) node.listHeight = listHeight;
       if (overscan !== undefined) node.overscan = overscan;
       if (groupBy !== undefined) node.groupBy = groupBy;

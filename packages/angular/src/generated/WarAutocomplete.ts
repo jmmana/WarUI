@@ -25,10 +25,12 @@ import type {
   AutoCompletePlacement,
   AutoCompletePlugin,
   AutoCompleteQueryMiddleware,
+  AutoCompleteRedactMode,
   AutoCompleteResultsMiddleware,
   AutoCompleteScope,
   AutoCompleteSelectionMiddleware,
   AutoCompleteStandardSchema,
+  AutoCompleteStrings,
   AutoCompleteValidationError,
   AutoCompleteValidator,
   WarAutocompleteFilterFn,
@@ -413,6 +415,22 @@ type NativeElement = HTMLElement & {
   haptics?: 'off' | 'selection' | 'threshold' | 'all';
   scrollIntoViewOnFocus?: boolean;
   positionStrategy?: 'absolute' | 'fixed' | 'auto';
+  portal?: 'inline' | 'body' | 'auto';
+  emptyPanelSummary?:
+    | ((
+        sections: readonly { id: string; label: string; count: number }[],
+      ) => string)
+    | undefined;
+  renderMode?: 'text' | 'html';
+  htmlSanitizer?: ((html: string) => unknown) | undefined;
+  cspNonce?: string | undefined;
+  redactQuery?: AutoCompleteRedactMode;
+  loadLocale?:
+    | ((
+        locale: string,
+      ) => Promise<import('./autocomplete-i18n.js').AutoCompleteStrings>)
+    | undefined;
+  ariaPopup?: 'listbox' | 'grid' | 'dialog';
   anchorElement?: 'wrapper' | 'input' | HTMLElement;
   keyboardAware?: boolean;
   presentationMode?: 'popup' | 'sheet' | 'fullscreen' | 'auto';
@@ -482,9 +500,15 @@ type NativeElement = HTMLElement & {
   virtualScroll?: boolean;
   idPrefix?: string;
   itemHeight?: number;
+  getOptionHeight?: ((item: unknown, index: number) => number) | undefined;
+  estimatedOptionHeight?: number | undefined;
   listHeight?: number;
   overscan?: number;
-  groupBy?: string | ((item: unknown) => string | null | undefined) | undefined;
+  groupBy?:
+    | string
+    | readonly string[]
+    | ((item: unknown) => string | null | undefined)
+    | undefined;
   loadingText?: string;
   errorText?: string;
   loadingDelay?: number;
@@ -1028,6 +1052,24 @@ export class WarAutocomplete implements ControlValueAccessor {
   readonly haptics = input<'off' | 'selection' | 'threshold' | 'all'>();
   readonly scrollIntoViewOnFocus = input<boolean>();
   readonly positionStrategy = input<'absolute' | 'fixed' | 'auto'>();
+  readonly portal = input<'inline' | 'body' | 'auto'>();
+  readonly emptyPanelSummary = input<
+    | ((
+        sections: readonly { id: string; label: string; count: number }[],
+      ) => string)
+    | undefined
+  >();
+  readonly renderMode = input<'text' | 'html'>();
+  readonly htmlSanitizer = input<((html: string) => unknown) | undefined>();
+  readonly cspNonce = input<string | undefined>();
+  readonly redactQuery = input<AutoCompleteRedactMode>();
+  readonly loadLocale = input<
+    | ((
+        locale: string,
+      ) => Promise<import('./autocomplete-i18n.js').AutoCompleteStrings>)
+    | undefined
+  >();
+  readonly ariaPopup = input<'listbox' | 'grid' | 'dialog'>();
   readonly anchorElement = input<'wrapper' | 'input' | HTMLElement>();
   readonly keyboardAware = input<boolean>();
   readonly presentationMode = input<
@@ -1108,10 +1150,17 @@ export class WarAutocomplete implements ControlValueAccessor {
   readonly virtualScroll = input<boolean>();
   readonly idPrefix = input<string>();
   readonly itemHeight = input<number>();
+  readonly getOptionHeight = input<
+    ((item: unknown, index: number) => number) | undefined
+  >();
+  readonly estimatedOptionHeight = input<number | undefined>();
   readonly listHeight = input<number>();
   readonly overscan = input<number>();
   readonly groupBy = input<
-    string | ((item: unknown) => string | null | undefined) | undefined
+    | string
+    | readonly string[]
+    | ((item: unknown) => string | null | undefined)
+    | undefined
   >();
   readonly loadingText = input<string>();
   readonly errorText = input<string>();
@@ -1875,6 +1924,23 @@ export class WarAutocomplete implements ControlValueAccessor {
       const positionStrategy = this.positionStrategy();
       if (positionStrategy !== undefined)
         control.positionStrategy = positionStrategy;
+      const portal = this.portal();
+      if (portal !== undefined) control.portal = portal;
+      const emptyPanelSummary = this.emptyPanelSummary();
+      if (emptyPanelSummary !== undefined)
+        control.emptyPanelSummary = emptyPanelSummary;
+      const renderMode = this.renderMode();
+      if (renderMode !== undefined) control.renderMode = renderMode;
+      const htmlSanitizer = this.htmlSanitizer();
+      if (htmlSanitizer !== undefined) control.htmlSanitizer = htmlSanitizer;
+      const cspNonce = this.cspNonce();
+      if (cspNonce !== undefined) control.cspNonce = cspNonce;
+      const redactQuery = this.redactQuery();
+      if (redactQuery !== undefined) control.redactQuery = redactQuery;
+      const loadLocale = this.loadLocale();
+      if (loadLocale !== undefined) control.loadLocale = loadLocale;
+      const ariaPopup = this.ariaPopup();
+      if (ariaPopup !== undefined) control.ariaPopup = ariaPopup;
       const anchorElement = this.anchorElement();
       if (anchorElement !== undefined) control.anchorElement = anchorElement;
       const keyboardAware = this.keyboardAware();
@@ -2007,6 +2073,12 @@ export class WarAutocomplete implements ControlValueAccessor {
       if (idPrefix !== undefined) control.idPrefix = idPrefix;
       const itemHeight = this.itemHeight();
       if (itemHeight !== undefined) control.itemHeight = itemHeight;
+      const getOptionHeight = this.getOptionHeight();
+      if (getOptionHeight !== undefined)
+        control.getOptionHeight = getOptionHeight;
+      const estimatedOptionHeight = this.estimatedOptionHeight();
+      if (estimatedOptionHeight !== undefined)
+        control.estimatedOptionHeight = estimatedOptionHeight;
       const listHeight = this.listHeight();
       if (listHeight !== undefined) control.listHeight = listHeight;
       const overscan = this.overscan();

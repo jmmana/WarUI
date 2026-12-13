@@ -14,10 +14,12 @@ import type {
   AutoCompletePlacement,
   AutoCompletePlugin,
   AutoCompleteQueryMiddleware,
+  AutoCompleteRedactMode,
   AutoCompleteResultsMiddleware,
   AutoCompleteScope,
   AutoCompleteSelectionMiddleware,
   AutoCompleteStandardSchema,
+  AutoCompleteStrings,
   AutoCompleteValidationError,
   AutoCompleteValidator,
   WarAutocompleteFilterFn,
@@ -408,6 +410,22 @@ type NativeElement = HTMLElement & {
   haptics?: 'off' | 'selection' | 'threshold' | 'all';
   scrollIntoViewOnFocus?: boolean;
   positionStrategy?: 'absolute' | 'fixed' | 'auto';
+  portal?: 'inline' | 'body' | 'auto';
+  emptyPanelSummary?:
+    | ((
+        sections: readonly { id: string; label: string; count: number }[],
+      ) => string)
+    | undefined;
+  renderMode?: 'text' | 'html';
+  htmlSanitizer?: ((html: string) => unknown) | undefined;
+  cspNonce?: string | undefined;
+  redactQuery?: AutoCompleteRedactMode;
+  loadLocale?:
+    | ((
+        locale: string,
+      ) => Promise<import('./autocomplete-i18n.js').AutoCompleteStrings>)
+    | undefined;
+  ariaPopup?: 'listbox' | 'grid' | 'dialog';
   anchorElement?: 'wrapper' | 'input' | HTMLElement;
   keyboardAware?: boolean;
   presentationMode?: 'popup' | 'sheet' | 'fullscreen' | 'auto';
@@ -477,9 +495,15 @@ type NativeElement = HTMLElement & {
   virtualScroll?: boolean;
   idPrefix?: string;
   itemHeight?: number;
+  getOptionHeight?: ((item: unknown, index: number) => number) | undefined;
+  estimatedOptionHeight?: number | undefined;
   listHeight?: number;
   overscan?: number;
-  groupBy?: string | ((item: unknown) => string | null | undefined) | undefined;
+  groupBy?:
+    | string
+    | readonly string[]
+    | ((item: unknown) => string | null | undefined)
+    | undefined;
   loadingText?: string;
   errorText?: string;
   loadingDelay?: number;
@@ -1243,6 +1267,34 @@ export const WarAutocomplete = defineComponent({
     positionStrategy: {
       type: null as unknown as PropType<'absolute' | 'fixed' | 'auto'>,
     },
+    portal: { type: null as unknown as PropType<'inline' | 'body' | 'auto'> },
+    emptyPanelSummary: {
+      type: null as unknown as PropType<
+        | ((
+            sections: readonly { id: string; label: string; count: number }[],
+          ) => string)
+        | undefined
+      >,
+    },
+    renderMode: { type: null as unknown as PropType<'text' | 'html'> },
+    htmlSanitizer: {
+      type: null as unknown as PropType<
+        ((html: string) => unknown) | undefined
+      >,
+    },
+    cspNonce: { type: null as unknown as PropType<string | undefined> },
+    redactQuery: { type: null as unknown as PropType<AutoCompleteRedactMode> },
+    loadLocale: {
+      type: null as unknown as PropType<
+        | ((
+            locale: string,
+          ) => Promise<import('./autocomplete-i18n.js').AutoCompleteStrings>)
+        | undefined
+      >,
+    },
+    ariaPopup: {
+      type: null as unknown as PropType<'listbox' | 'grid' | 'dialog'>,
+    },
     anchorElement: {
       type: null as unknown as PropType<'wrapper' | 'input' | HTMLElement>,
     },
@@ -1375,11 +1427,22 @@ export const WarAutocomplete = defineComponent({
     virtualScroll: { type: Boolean, default: undefined },
     idPrefix: String,
     itemHeight: Number,
+    getOptionHeight: {
+      type: null as unknown as PropType<
+        ((item: unknown, index: number) => number) | undefined
+      >,
+    },
+    estimatedOptionHeight: {
+      type: null as unknown as PropType<number | undefined>,
+    },
     listHeight: Number,
     overscan: Number,
     groupBy: {
       type: null as unknown as PropType<
-        string | ((item: unknown) => string | null | undefined) | undefined
+        | string
+        | readonly string[]
+        | ((item: unknown) => string | null | undefined)
+        | undefined
       >,
     },
     loadingText: String,
@@ -2020,6 +2083,17 @@ export const WarAutocomplete = defineComponent({
           node.scrollIntoViewOnFocus = props.scrollIntoViewOnFocus;
         if (props.positionStrategy !== undefined)
           node.positionStrategy = props.positionStrategy;
+        if (props.portal !== undefined) node.portal = props.portal;
+        if (props.emptyPanelSummary !== undefined)
+          node.emptyPanelSummary = props.emptyPanelSummary;
+        if (props.renderMode !== undefined) node.renderMode = props.renderMode;
+        if (props.htmlSanitizer !== undefined)
+          node.htmlSanitizer = props.htmlSanitizer;
+        if (props.cspNonce !== undefined) node.cspNonce = props.cspNonce;
+        if (props.redactQuery !== undefined)
+          node.redactQuery = props.redactQuery;
+        if (props.loadLocale !== undefined) node.loadLocale = props.loadLocale;
+        if (props.ariaPopup !== undefined) node.ariaPopup = props.ariaPopup;
         if (props.anchorElement !== undefined)
           node.anchorElement = props.anchorElement;
         if (props.keyboardAware !== undefined)
@@ -2123,6 +2197,10 @@ export const WarAutocomplete = defineComponent({
           node.virtualScroll = props.virtualScroll;
         if (props.idPrefix !== undefined) node.idPrefix = props.idPrefix;
         if (props.itemHeight !== undefined) node.itemHeight = props.itemHeight;
+        if (props.getOptionHeight !== undefined)
+          node.getOptionHeight = props.getOptionHeight;
+        if (props.estimatedOptionHeight !== undefined)
+          node.estimatedOptionHeight = props.estimatedOptionHeight;
         if (props.listHeight !== undefined) node.listHeight = props.listHeight;
         if (props.overscan !== undefined) node.overscan = props.overscan;
         if (props.groupBy !== undefined) node.groupBy = props.groupBy;

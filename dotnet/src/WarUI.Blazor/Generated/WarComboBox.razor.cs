@@ -464,6 +464,14 @@ public partial class WarComboBox : IAsyncDisposable
     [Parameter] public string? Haptics { get; set; }
     [Parameter] public bool? ScrollIntoViewOnFocus { get; set; }
     [Parameter] public string? PositionStrategy { get; set; }
+    [Parameter] public string? Portal { get; set; }
+    [Parameter] public JsonElement? EmptyPanelSummary { get; set; }
+    [Parameter] public string? RenderMode { get; set; }
+    [Parameter] public JsonElement? HtmlSanitizer { get; set; }
+    [Parameter] public string? CspNonce { get; set; }
+    [Parameter] public JsonElement? RedactQuery { get; set; }
+    [Parameter] public JsonElement? LoadLocale { get; set; }
+    [Parameter] public string? AriaPopup { get; set; }
     [Parameter] public JsonElement? AnchorElement { get; set; }
     [Parameter] public bool? KeyboardAware { get; set; }
     [Parameter] public string? PresentationMode { get; set; }
@@ -515,6 +523,8 @@ public partial class WarComboBox : IAsyncDisposable
     [Parameter] public bool? VirtualScroll { get; set; }
     [Parameter] public string? IdPrefix { get; set; }
     [Parameter] public double? ItemHeight { get; set; }
+    [Parameter] public JsonElement? GetOptionHeight { get; set; }
+    [Parameter] public JsonElement? EstimatedOptionHeight { get; set; }
     [Parameter] public double? ListHeight { get; set; }
     [Parameter] public double? Overscan { get; set; }
     [Parameter] public JsonElement? GroupBy { get; set; }
@@ -880,6 +890,10 @@ public partial class WarComboBox : IAsyncDisposable
         ["haptics"] = Haptics,
         ["scroll-into-view-on-focus"] = ScrollIntoViewOnFocus,
         ["position-strategy"] = PositionStrategy,
+        ["portal"] = Portal,
+        ["render-mode"] = RenderMode,
+        ["csp-nonce"] = CspNonce,
+        ["aria-popup"] = AriaPopup,
         ["keyboard-aware"] = KeyboardAware,
         ["presentation-mode"] = PresentationMode,
         ["editable"] = Editable,
@@ -1424,6 +1438,14 @@ public partial class WarComboBox : IAsyncDisposable
             ["haptics"] = Haptics,
             ["scrollIntoViewOnFocus"] = ScrollIntoViewOnFocus,
             ["positionStrategy"] = PositionStrategy,
+            ["portal"] = Portal,
+            ["emptyPanelSummary"] = EmptyPanelSummary,
+            ["renderMode"] = RenderMode,
+            ["htmlSanitizer"] = HtmlSanitizer,
+            ["cspNonce"] = CspNonce,
+            ["redactQuery"] = RedactQuery,
+            ["loadLocale"] = LoadLocale,
+            ["ariaPopup"] = AriaPopup,
             ["anchorElement"] = AnchorElement,
             ["keyboardAware"] = KeyboardAware,
             ["presentationMode"] = PresentationMode,
@@ -1475,6 +1497,8 @@ public partial class WarComboBox : IAsyncDisposable
             ["virtualScroll"] = VirtualScroll,
             ["idPrefix"] = IdPrefix,
             ["itemHeight"] = ItemHeight,
+            ["getOptionHeight"] = GetOptionHeight,
+            ["estimatedOptionHeight"] = EstimatedOptionHeight,
             ["listHeight"] = ListHeight,
             ["overscan"] = Overscan,
             ["groupBy"] = GroupBy,
