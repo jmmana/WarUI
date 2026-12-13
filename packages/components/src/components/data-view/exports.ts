@@ -347,6 +347,7 @@ import './state.js';
 import './stateurl.js';
 import './clipboard.js';
 import './exportdata.js';
+import './exportxlsx.js';
 import './statepersist.js';
 import './themeprint.js';
 import './themescope.js';
@@ -445,3 +446,4 @@ export type {
   WarDataViewUrlSyncOptions,
 } from './stateurl.js';
 export type { WarDataViewPrintOptions } from './themeprint.js';
+export type { WarDataViewXlsxOptions } from './exportxlsx.js';

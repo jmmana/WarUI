@@ -35,12 +35,17 @@ export interface WarDataViewState {
   };
   page?: { page: number; pageSize: number };
   selection?: { keys: (string | number)[] };
-  scroll?: WarDataViewScrollState;
+  scroll?: WarDataViewScrollState & { focusKey?: string | number };
 }
 
 export interface WarDataViewStateSelect {
   include?: WarDataViewStateSlice[];
   exclude?: WarDataViewStateSlice[];
+  /** How scroll and focus come back. */
+  restoreOptions?: {
+    scrollStrategy?: 'anchor' | 'pixel';
+    restoreFocus?: boolean;
+  };
 }
 
 export interface WarDataViewStateOptions {
@@ -104,7 +109,13 @@ export function getState(
       state.selection = { keys: [...host.selectedKeys] };
     else if (slice === 'scroll') {
       const scroll = dataViewFeatures.getScrollState?.(host);
-      if (scroll) state.scroll = scroll;
+      if (scroll)
+        state.scroll = {
+          ...scroll,
+          ...(host.focusedKey !== undefined
+            ? { focusKey: host.focusedKey }
+            : {}),
+        };
     }
   }
   return state;
@@ -143,9 +154,14 @@ export function setState(
       host.goToPagerPage?.(value.page);
     } else if (slice === 'selection') host.selectedKeys = [...value.keys];
     else if (slice === 'scroll')
-      void host.updateComplete.then(() =>
-        dataViewFeatures.restoreScrollState?.(host, value),
-      );
+      void host.updateComplete.then(() => {
+        const options = select?.restoreOptions;
+        if (options?.scrollStrategy === 'pixel')
+          host.scrollTop = Math.max(0, Number(value.scrollTop) || 0);
+        else dataViewFeatures.restoreScrollState?.(host, value);
+        if (options?.restoreFocus && value.focusKey !== undefined)
+          host.focusItem?.(value.focusKey);
+      });
     applied.push(slice);
   }
   host.emit('state-restored', { state, slices: applied });

@@ -472,3 +472,70 @@ describe('WarDataView DATA-A12 print', () => {
     ).toHaveLength(0);
   });
 });
+
+describe('WarDataView DATA-A12 xlsx', () => {
+  it('DATA-A12-F11 builds a valid xlsx package and supports custom exporters', async () => {
+    const { registerExporter } = await import('./exportdata.js');
+    const element = await make(
+      {
+        rowColumns: [
+          { field: 'id', header: 'ID', excelFormat: '0.00' },
+          { field: 'name', header: 'Name' },
+        ],
+      },
+      2,
+    );
+    const out = element.exportData({
+      format: 'xlsx',
+      xlsxOptions: { sheetName: 'People', freezeHeader: true, autoWidth: true },
+    })!;
+    expect(out.fileName).toBe('export.xlsx');
+    const bytes = out.bytes!;
+    expect([bytes[0], bytes[1]]).toEqual([0x50, 0x4b]);
+    const text = new TextDecoder().decode(bytes);
+    expect(text).toContain('[Content_Types].xml');
+    expect(text).toContain('name="People"');
+    expect(text).toContain('state="frozen"');
+    expect(text).toContain('customWidth="1"');
+    expect(text).toContain('formatCode="0.00"');
+    expect(text).toContain('<t xml:space="preserve">Item 1</t>');
+    expect(atob(out.content).charCodeAt(0)).toBe(0x50);
+    registerExporter('tsv', (table) => ({
+      content: table.rows.map((r) => r.join('\t')).join('\n'),
+      mimeType: 'text/tab-separated-values',
+      extension: 'tsv',
+    }));
+    expect(element.exportData({ format: 'tsv' })!.content).toBe(
+      '0\tItem 0\n1\tItem 1',
+    );
+    expect(() => element.exportData({ format: 'nope' })).toThrow();
+  });
+});
+
+describe('WarDataView DATA-A12 restoration', () => {
+  it('DATA-A12-F13 records anchor and focus and restores them with the chosen strategy', async () => {
+    const element = await make({ layout: 'list' }, 30);
+    const focus = vi.spyOn(element, 'focusItem');
+    (element as any).focusedKey = 4;
+    const state = element.getState({ include: ['scroll'] });
+    expect(state.scroll?.focusKey).toBe(4);
+    expect(state.scroll?.anchorKey).toBeDefined();
+    element.setState(
+      { v: 1, scroll: { ...state.scroll!, scrollTop: 120 } },
+      {
+        include: ['scroll'],
+        restoreOptions: { scrollStrategy: 'pixel', restoreFocus: true },
+      },
+    );
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    expect(element.scrollTop).toBe(120);
+    expect(focus).toHaveBeenCalledWith(4);
+    focus.mockClear();
+    element.setState(
+      { v: 1, scroll: { ...state.scroll! } },
+      { include: ['scroll'] },
+    );
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    expect(focus).not.toHaveBeenCalled();
+  });
+});

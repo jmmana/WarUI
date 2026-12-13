@@ -33,6 +33,11 @@ export interface WarDataViewExportOptions {
   >;
   csvOptions?: WarDataViewCsvOptions;
   jsonOptions?: WarDataViewJsonOptions;
+  xlsxOptions?: {
+    sheetName?: string;
+    freezeHeader?: boolean;
+    autoWidth?: boolean;
+  };
   fileName?: string;
   /** Trigger a browser download of the result. */
   download?: boolean;
@@ -40,6 +45,8 @@ export interface WarDataViewExportOptions {
 }
 export interface WarDataViewExportResult {
   content: string;
+  /** Binary payload for formats such as xlsx (content is its base64). */
+  bytes?: Uint8Array;
   mimeType: string;
   fileName: string;
   rowCount: number;
@@ -54,6 +61,7 @@ export interface ExportTable {
 }
 export type WarDataViewExporter = (table: ExportTable) => {
   content: string;
+  bytes?: Uint8Array;
   mimeType: string;
   extension: string;
 };
@@ -250,7 +258,7 @@ export function exportData(
     { cancelable: true },
   );
   if (before === false) return undefined;
-  const run =
+  const run: WarDataViewExporter | undefined =
     exporters.get(format) ??
     (format === 'json' ? toJson : format === 'csv' ? toCsv : undefined);
   if (!run)
@@ -259,6 +267,9 @@ export function exportData(
   const name = options.fileName ?? options.csvOptions?.fileName ?? 'export';
   const result: WarDataViewExportResult = {
     content: out.content,
+    ...((out as { bytes?: Uint8Array }).bytes
+      ? { bytes: (out as { bytes: Uint8Array }).bytes }
+      : {}),
     mimeType: out.mimeType,
     fileName: `${name}.${out.extension}`,
     rowCount: table.rows.length,
@@ -275,7 +286,9 @@ export function exportData(
 
 function downloadResult(result: WarDataViewExportResult): void {
   const url = URL.createObjectURL(
-    new Blob([result.content], { type: result.mimeType }),
+    new Blob([(result.bytes as BlobPart | undefined) ?? result.content], {
+      type: result.mimeType,
+    }),
   );
   const link = document.createElement('a');
   link.href = url;
