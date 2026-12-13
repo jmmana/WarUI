@@ -23,6 +23,8 @@ export type {
   WarDataListLoadMode,
   WarDataListClientSort,
   WarDataListClientFilter,
+  WarDataListMutation,
+  WarDataListMutationResult,
 } from './types.js';
 export {
   buildRestUrl,

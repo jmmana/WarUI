@@ -89,3 +89,19 @@ export type WarDataListClientFilter = (
   filter: unknown,
 ) => WarDataListItem[];
 export type WarDataListLoadMode = 'none' | 'scroll' | 'button';
+export interface WarDataListMutation {
+  type: 'add' | 'update' | 'remove';
+  /** Key of the item; for `add` the temporary key until the server answers. */
+  key: WarDataListKey;
+  item?: WarDataListItem;
+  /** Insert position for `add`; defaults to the end. */
+  index?: number;
+  /** Performs the real mutation. A returned item replaces the optimistic one. */
+  commit: () => unknown;
+}
+export interface WarDataListMutationResult {
+  status: 'committed' | 'rolledBack';
+  type: WarDataListMutation['type'];
+  key: WarDataListKey;
+  error?: unknown;
+}

@@ -15,6 +15,8 @@ import type {
   WarDataListItemTemplate,
   WarDataListKey,
   WarDataListLoadMode,
+  WarDataListMutation,
+  WarDataListMutationResult,
   WarDataListMode,
   WarDataListPatch,
   WarDataListProvider,
@@ -92,6 +94,7 @@ export class WarDataList extends WarElement {
     clientFilter: { attribute: false },
     virtualize: { type: Boolean },
     cache: { attribute: false },
+    pendingTemplate: { attribute: false },
     viewportStart: { type: Number },
     viewportCount: { type: Number },
   };
@@ -218,6 +221,10 @@ export class WarDataList extends WarElement {
   private modeSettled = false;
   declare virtualize: boolean;
   declare cache?: WarDataListCacheOptions;
+  declare pendingTemplate?: WarDataListTemplateResult | string;
+  /** Keys with an optimistic mutation still in flight. */
+  readonly pendingKeys = new Set<WarDataListKey>();
+  private mutationQueues = new Map<WarDataListKey, Promise<unknown>>();
   private cacheStore?: WarDataListCache;
   private latestRun?: RequestRun;
   /** True while a stale cache entry is refreshed in the background. */
@@ -694,6 +701,7 @@ export class WarDataList extends WarElement {
                     tabindex="0"
                     data-index=${row.index}
                     aria-label=${this.ariaLabelField ? String(this.fieldAccessor(row.item, this.ariaLabelField, row.index)) : this.label(row)}
+                    aria-busy=${String(this.pendingKeys.has(row.key))}
                     aria-current=${this.selectedKeys.includes(row.key) ? 'true' : 'false'}
                     aria-setsize=${this.total ?? (this.dataProvider ? -1 : this.rows.length)}
                     aria-posinset=${this.start + row.index + 1}
@@ -703,7 +711,7 @@ export class WarDataList extends WarElement {
                     }}
                     @keydown=${(event: KeyboardEvent) => this.keyboard(event, row)}
                   >
-                    ${this.content(row)}
+                    ${this.content(row)}${this.pendingKeys.has(row.key) && this.pendingTemplate ? html`<span class="pending">${this.pendingTemplate}</span>` : nothing}
                   </div>`,
               )
             : nothing
@@ -743,7 +751,9 @@ export class WarDataList extends WarElement {
           : nothing
       }
       ${this.revalidating ? html`<span class="revalidating" role="status" aria-label="Refreshing in background"></span>` : nothing}
-      <span class="sr-only" aria-live="polite">${this.announcement}</span>`;
+      <span class="sr-only" role="status" aria-live="polite"
+        >${this.announcement}</span
+      >`;
   }
 
   private state(state: WarDataListState): void {
@@ -969,6 +979,86 @@ export class WarDataList extends WarElement {
       });
     }
     return result.response;
+  }
+  /**
+   * Applies a change at once and runs `commit`. If commit rejects, exactly that
+   * change is reverted. Mutations on one key run in order; different keys are independent.
+   */
+  mutate(mutation: WarDataListMutation): Promise<WarDataListMutationResult> {
+    const previous = this.mutationQueues.get(mutation.key) ?? Promise.resolve();
+    const run = previous.then(() => this.runMutation(mutation));
+    this.mutationQueues.set(mutation.key, run);
+    void run.finally(() => {
+      if (this.mutationQueues.get(mutation.key) === run)
+        this.mutationQueues.delete(mutation.key);
+    });
+    return run;
+  }
+  private indexOfKey(key: WarDataListKey): number {
+    return this.rawItems.findIndex((item, i) => this.getKey(item, i) === key);
+  }
+  private async runMutation(
+    mutation: WarDataListMutation,
+  ): Promise<WarDataListMutationResult> {
+    const { type, key } = mutation;
+    const index = this.indexOfKey(key);
+    const before = index >= 0 ? this.rawItems[index] : undefined;
+    const wasSelected = this.selectedKeys.includes(key);
+    const next = [...this.rawItems];
+    if (type === 'add') {
+      const at = Math.max(
+        0,
+        Math.min(next.length, mutation.index ?? next.length),
+      );
+      next.splice(at, 0, mutation.item);
+    } else if (index >= 0) {
+      if (type === 'remove') next.splice(index, 1);
+      else next[index] = mutation.item;
+    }
+    this.pendingKeys.add(key);
+    this.setItems(next);
+    this.selectedKeys =
+      type === 'remove'
+        ? this.selectedKeys.filter((k) => k !== key)
+        : this.selectedKeys;
+    try {
+      const result = await mutation.commit();
+      this.pendingKeys.delete(key);
+      if (
+        type !== 'remove' &&
+        result !== undefined &&
+        result !== null &&
+        typeof result === 'object'
+      ) {
+        const at = this.indexOfKey(key);
+        const replaced = [...this.rawItems];
+        if (at >= 0) replaced[at] = result;
+        this.setItems(replaced);
+      } else this.requestUpdate();
+      return this.settleMutation({ status: 'committed', type, key });
+    } catch (error) {
+      this.pendingKeys.delete(key);
+      const items = [...this.rawItems];
+      const at = this.indexOfKey(key);
+      if (type === 'add') {
+        if (at >= 0) items.splice(at, 1);
+      } else if (type === 'update') {
+        if (at >= 0) items[at] = before;
+      } else {
+        items.splice(Math.min(index, items.length), 0, before);
+        if (wasSelected) this.selectedKeys = [...this.selectedKeys, key];
+      }
+      this.setItems(items);
+      this.announcement = `Could not save, change reverted`;
+      this.announcementAt = Date.now();
+      return this.settleMutation({ status: 'rolledBack', type, key, error });
+    }
+  }
+  private settleMutation(
+    result: WarDataListMutationResult,
+  ): WarDataListMutationResult {
+    this.event('mutationSettled', result);
+    return result;
   }
   /** Removes cached pages; with a predicate only entries whose params match. */
   invalidateCache(
