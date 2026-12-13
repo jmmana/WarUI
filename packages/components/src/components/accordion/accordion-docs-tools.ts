@@ -541,3 +541,51 @@ export function accordionLibraryMapping(source: WarAccordionLibraryPattern, cont
     : [{ from: source === 'headless' ? 'defaultValue' : 'defaultExpanded', to: 'defaultValue' }];
   return [...shared, ...value];
 }
+
+export interface WarAccordionTranslation {
+  config: { expandMode?: 'single' | 'multiple'; collapsible?: boolean; defaultValue?: string | string[]; items?: { value: string; header: string; content: string }[] };
+  unmapped: string[];
+  errors: string[];
+}
+
+/** Translates a legacy options object; unknown options are listed, malformed input yields errors and no config. */
+export function translateLegacyAccordionOptions(options: unknown): WarAccordionTranslation {
+  if (typeof options !== 'object' || options === null || Array.isArray(options))
+    return { config: {}, unmapped: [], errors: ['Options must be an object'] };
+  const o = options as Record<string, unknown>;
+  const config: WarAccordionTranslation['config'] = {};
+  const unmapped: string[] = [];
+  const errors: string[] = [];
+  for (const [key, value] of Object.entries(o)) {
+    switch (key) {
+      case 'multiple':
+      case 'allowMultiple':
+        config.expandMode = value ? 'multiple' : 'single';
+        break;
+      case 'collapsible':
+      case 'allowToggle':
+        config.collapsible = Boolean(value);
+        break;
+      case 'active':
+      case 'openIndex': {
+        const items = Array.isArray(o.items) ? (o.items as { id?: string; value?: string }[]) : [];
+        const pick = (i: unknown) => (typeof i === 'number' ? (items[i]?.id ?? items[i]?.value) : String(i));
+        const ids = (Array.isArray(value) ? value : [value]).map(pick).filter((v): v is string => Boolean(v));
+        config.defaultValue = Array.isArray(value) ? ids : ids[0];
+        break;
+      }
+      case 'items':
+        if (!Array.isArray(value)) errors.push('items must be an array');
+        else
+          config.items = (value as { id?: string; title?: string; body?: string }[]).map((item, index) => ({
+            value: item.id ?? `item-${index}`,
+            header: item.title ?? '',
+            content: item.body ?? '',
+          }));
+        break;
+      default:
+        unmapped.push(key);
+    }
+  }
+  return errors.length ? { config: {}, unmapped, errors } : { config, unmapped, errors };
+}

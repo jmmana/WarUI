@@ -273,6 +273,8 @@ export {
   accordionIndicatorRenderer,
   accordionLibraryMapping,
   accordionQuickStart,
+  translateLegacyAccordionOptions,
+  type WarAccordionTranslation,
   type WarAccordionLibraryPattern,
   migrateCollapse,
   type WarAccordionMappingRow,

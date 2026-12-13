@@ -617,3 +617,26 @@ it('ACCO-A13-F17 library mapping covers every compound part and swaps value rows
   expect(d.accordionLibraryMapping('headless', true)[0]!.from).toContain('Accordion.Item');
   expect(d.accordionLibraryMapping('material', true)[0]!.from).toBe('<Accordion>');
 });
+
+it('ACCO-A13-F18 legacy options translate to a working config, unmapped options are listed and bad input is rejected', async () => {
+  const d = await import('./accordion-docs-tools.js');
+  const t = d.translateLegacyAccordionOptions({
+    allowMultiple: true,
+    allowToggle: false,
+    openIndex: [0, 2],
+    items: [{ id: 'a', title: 'A', body: 'x' }, { title: 'B', body: 'y' }, { id: 'c', title: 'C', body: 'z' }],
+    heightStyle: 'content',
+    animate: 200,
+  });
+  expect(t.errors).toEqual([]);
+  expect(t.unmapped).toEqual(['heightStyle', 'animate']);
+  expect(t.config).toMatchObject({ expandMode: 'multiple', collapsible: false, defaultValue: ['a', 'c'] });
+  const el = await mount({ testMode: true, expandMode: t.config.expandMode!, collapsible: t.config.collapsible!, items: t.config.items! });
+  el.defaultValue = t.config.defaultValue!;
+  await el.updateComplete;
+  expect(el.items).toHaveLength(3);
+  expect(d.translateLegacyAccordionOptions({ openIndex: 1, items: [{ id: 'a' }, { id: 'b' }] }).config.defaultValue).toBe('b');
+  expect(d.translateLegacyAccordionOptions({ items: 'x' }).errors).toEqual(['items must be an array']);
+  expect(d.translateLegacyAccordionOptions(null).errors).toEqual(['Options must be an object']);
+  expect(d.translateLegacyAccordionOptions({}).config).toEqual({});
+});
