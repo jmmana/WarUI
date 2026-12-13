@@ -186,6 +186,24 @@ export const accordionItemStyles = css`
   .heading {
     display: flex;
   }
+  .drag-handle {
+    cursor: grab;
+    touch-action: none;
+    flex: none;
+  }
+  :host([grabbed]) {
+    outline: 2px solid var(--war-color-focus-ring);
+    opacity: 0.85;
+  }
+  :host([data-dragging]) {
+    opacity: 0.6;
+  }
+  :host([data-drop='before']) {
+    box-shadow: 0 -2px 0 var(--war-color-focus-ring);
+  }
+  :host([data-drop='after']) {
+    box-shadow: 0 2px 0 var(--war-color-focus-ring);
+  }
   button {
     display: flex;
     flex: 1;

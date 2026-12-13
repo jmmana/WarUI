@@ -79,6 +79,9 @@ export class WarAccordionItem extends WarElement {
     messages: { attribute: false },
     headerTabIndex: { type: Number, attribute: false },
     hiddenUntilFound: { type: Boolean, attribute: 'hidden-until-found' },
+    dragHandle: { type: Boolean, attribute: 'drag-handle' },
+    grabbed: { type: Boolean, reflect: true },
+    handleLabel: { attribute: false },
     keepMounted: {
       converter: (v: string | null) => v !== 'false',
       attribute: 'keep-mounted',
@@ -248,6 +251,9 @@ export class WarAccordionItem extends WarElement {
 
   declare headerTabIndex: number;
   declare hiddenUntilFound: boolean;
+  declare dragHandle: boolean;
+  declare grabbed: boolean;
+  declare handleLabel: string;
   declare keepMounted: boolean;
   constructor() {
     super();
@@ -288,6 +294,9 @@ export class WarAccordionItem extends WarElement {
     this.addEventListener('keydown', this.#customKey);
     this.headerTabIndex = 0;
     this.hiddenUntilFound = false;
+    this.dragHandle = false;
+    this.grabbed = false;
+    this.handleLabel = '';
     this.keepMounted = true;
     this.value = '';
     this.header = '';
@@ -733,6 +742,28 @@ export class WarAccordionItem extends WarElement {
     ></span>`;
   }
 
+  #handleKey = (event: KeyboardEvent): void => {
+    if (
+      ![' ', 'Enter', 'Escape', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(
+        event.key,
+      )
+    )
+      return;
+    event.preventDefault();
+    event.stopPropagation();
+    this.dispatchEvent(
+      new CustomEvent('war-accordion-handle-key', {
+        detail: { key: event.key },
+        bubbles: true,
+        composed: true,
+      }),
+    );
+  };
+
+  focusHandle(): void {
+    this.renderRoot?.querySelector<HTMLElement>('.drag-handle')?.focus();
+  }
+
   override render() {
     const indicator = html`<span class="indicator" aria-hidden="true"
       ><slot name="indicator" @slotchange=${this.#indicatorChange}></slot
@@ -775,6 +806,20 @@ export class WarAccordionItem extends WarElement {
         aria-level=${this.headingLevel}
       >
         ${zone ? html`${text}` : nothing}
+        ${
+          this.dragHandle
+            ? html`<button
+                type="button"
+                class="drag-handle"
+                part="drag-handle"
+                aria-label=${this.handleLabel || `Reorder ${this.header}`}
+                aria-pressed=${this.grabbed ? 'true' : 'false'}
+                @keydown=${this.#handleKey}
+              >
+                <span aria-hidden="true">&#8942;&#8942;</span>
+              </button>`
+            : nothing
+        }
         <button
           @click=${this.#click}
           ?hidden=${!!custom}

@@ -112,3 +112,51 @@ it('ACCO-A09-F10 hides empty sections, opens matching collapsed ones and counts'
   await settle(el);
   expect(email.hasAttribute('data-section-collapsed')).toBe(true);
 });
+
+function rects(el: WarAccordion): void {
+  el.getItems().forEach((item, i) => {
+    item.getBoundingClientRect = () =>
+      ({ top: i * 40, height: 40, bottom: i * 40 + 40 }) as DOMRect;
+  });
+}
+function pointer(type: string, target: EventTarget, y: number): void {
+  const event = new Event(type, { bubbles: true, composed: true });
+  Object.assign(event, {
+    clientX: 0,
+    clientY: y,
+    button: 0,
+    pointerType: 'mouse',
+  });
+  target.dispatchEvent(event);
+}
+
+it('ACCO-A09-F11 reorders by pointer drag, honours threshold and beforeReorder', async () => {
+  const el = await mountGrouped({ reorderable: true });
+  rects(el);
+  const events: Array<Record<string, unknown>> = [];
+  el.addEventListener('war-item-reorder', (e) =>
+    events.push((e as CustomEvent<Record<string, unknown>>).detail),
+  );
+  const first = el.getItems()[0]!;
+  const heading = first.shadowRoot!.querySelector('.heading')!;
+  pointer('pointerdown', heading, 10);
+  pointer('pointermove', document, 12);
+  pointer('pointerup', document, 12);
+  expect(events).toHaveLength(0);
+  pointer('pointerdown', heading, 10);
+  pointer('pointermove', document, 100);
+  expect(first.hasAttribute('data-dragging')).toBe(true);
+  pointer('pointerup', document, 100);
+  expect(events).toHaveLength(1);
+  expect(events[0]).toMatchObject({
+    itemId: 'a',
+    fromIndex: 0,
+    source: 'pointer',
+  });
+  await settle(el);
+  expect(el.order.indexOf('a')).toBe(events[0]!.toIndex);
+  el.addEventListener('war-before-reorder', (e) => e.preventDefault());
+  const order = el.order;
+  expect(el.reorderItem('a', 0)).toBe(false);
+  expect(el.order).toEqual(order);
+});

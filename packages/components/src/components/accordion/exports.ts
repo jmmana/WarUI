@@ -97,3 +97,9 @@ export type {
   WarAccordionSection,
   WarAccordionSectionToggleDetail,
 } from './accordion-sections.js';
+export type {
+  WarAccordionDragHandle,
+  WarAccordionReorderAnnouncements,
+  WarAccordionReorderDetail,
+  WarAccordionReorderSource,
+} from './accordion-reorder.js';

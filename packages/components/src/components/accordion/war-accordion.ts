@@ -12,6 +12,11 @@ import {
   type WarAccordionAriaMessages,
 } from './accordion-messages.js';
 import { html, nothing, type PropertyValues } from 'lit';
+import type {
+  DragState,
+  WarAccordionDragHandle,
+  WarAccordionReorderAnnouncements,
+} from './accordion-reorder.js';
 import {
   groupEntries,
   type WarAccordionGroupBy,
@@ -222,6 +227,14 @@ export class WarAccordion extends WarElement {
       attribute: 'restore-sections-on-clear',
     },
     sectionCounts: { state: true },
+    reorderable: { type: Boolean },
+    dragHandle: { type: String, attribute: 'drag-handle' },
+    reorderDisabledWhileFiltering: {
+      converter: (v: string | null) => v !== 'false',
+      attribute: 'reorder-disabled-while-filtering',
+    },
+    keyboardReorder: { type: Boolean, attribute: 'keyboard-reorder' },
+    reorderAnnouncements: { attribute: false },
     hiddenUntilFound: { type: Boolean, attribute: 'hidden-until-found' },
     keepMounted: {
       converter: (v: string | null) => v !== 'false',
@@ -532,6 +545,142 @@ export class WarAccordion extends WarElement {
       ${empty ? html`<span class="section-empty" role="note">${this.localizedMessages.empty}</span>` : nothing}
     </div>`;
   }
+  /** Current order of item values. */
+  get order(): string[] {
+    return this.getItems().map((item) => item.value);
+  }
+  #canReorder(): boolean {
+    return (
+      this.reorderable &&
+      !(this.reorderDisabledWhileFiltering && this.#searching())
+    );
+  }
+  /** Moves an item and reports it; false when a listener cancelled the move. */
+  reorderItem(
+    value: string,
+    toIndex: number,
+    source: 'pointer' | 'keyboard' | 'api' = 'api',
+  ): boolean {
+    const items = this.getItems();
+    const fromIndex = items.findIndex((item) => item.value === value);
+    if (fromIndex < 0) return false;
+    const target = Math.max(0, Math.min(items.length - 1, toIndex));
+    if (target === fromIndex) return false;
+    if (
+      !this.emit(
+        'before-reorder',
+        { itemId: value, fromIndex, toIndex: target, source },
+        { cancelable: true },
+      )
+    )
+      return false;
+    const before = this.getItems().map((item) => item.value);
+    this.move(value, target);
+    const order = before.filter((id) => id !== value);
+    order.splice(target, 0, value);
+    this.emit('item-reorder', {
+      itemId: value,
+      fromIndex,
+      toIndex: target,
+      order,
+      source,
+    });
+    return true;
+  }
+  #pointerDown(event: PointerEvent): void {
+    if (!this.#canReorder() || event.button > 0) return;
+    const path = event.composedPath();
+    const item = path.find(
+      (node): node is WarAccordionItem => node instanceof WarAccordionItem,
+    );
+    if (!item || item.disabled || !this.getItems().includes(item)) return;
+    const handle = path.some(
+      (node) =>
+        node instanceof Element && node.classList.contains('drag-handle'),
+    );
+    const heading = path.some(
+      (node) => node instanceof Element && node.classList.contains('heading'),
+    );
+    if (this.dragHandle === 'handle' ? !handle : !heading) return;
+    const doc = this.ownerDocument;
+    const state: DragState = {
+      item,
+      startX: event.clientX,
+      startY: event.clientY,
+      started: false,
+      touchReady: event.pointerType !== 'touch',
+    };
+    this.#drag = state;
+    if (!state.touchReady)
+      state.timer = setTimeout(() => (state.touchReady = true), 300);
+    const move = (e: PointerEvent) => {
+      if (!state.started) {
+        const distance = Math.hypot(
+          e.clientX - state.startX,
+          e.clientY - state.startY,
+        );
+        if (!state.touchReady) {
+          if (distance > 8) end(false);
+          return;
+        }
+        if (distance < 4) return;
+        state.started = true;
+        item.setAttribute('data-dragging', '');
+      }
+      this.#markDrop(this.#dropAt(e.clientY, item));
+    };
+    const end = (commit: boolean, e?: PointerEvent) => {
+      clearTimeout(state.timer);
+      doc.removeEventListener('pointermove', move);
+      doc.removeEventListener('pointerup', up);
+      doc.removeEventListener('pointercancel', cancel);
+      item.removeAttribute('data-dragging');
+      const drop =
+        state.started && e ? this.#dropAt(e.clientY, item) : undefined;
+      this.#markDrop(undefined);
+      this.#drag = undefined;
+      if (state.started) {
+        const swallow = (c: Event) => c.stopPropagation();
+        this.addEventListener('click', swallow, { capture: true });
+        setTimeout(() => this.removeEventListener('click', swallow, true), 0);
+      }
+      if (commit && drop) this.reorderItem(item.value, drop.index, 'pointer');
+    };
+    const up = (e: PointerEvent) => end(true, e);
+    const cancel = () => end(false);
+    doc.addEventListener('pointermove', move);
+    doc.addEventListener('pointerup', up);
+    doc.addEventListener('pointercancel', cancel);
+  }
+  /** Target index and edge for a pointer position. */
+  #dropAt(
+    y: number,
+    dragged: WarAccordionItem,
+  ):
+    | { index: number; over: WarAccordionItem; edge: 'before' | 'after' }
+    | undefined {
+    const items = this.getItems().filter((item) => !item.hidden);
+    const from = items.indexOf(dragged);
+    for (const [index, item] of items.entries()) {
+      const rect = item.getBoundingClientRect();
+      if (y < rect.top + rect.height / 2)
+        return {
+          index: index > from ? index - 1 : index,
+          over: item,
+          edge: 'before',
+        };
+    }
+    const last = items[items.length - 1];
+    return last
+      ? { index: items.length - 1, over: last, edge: 'after' }
+      : undefined;
+  }
+  #markDrop(
+    drop: { over: WarAccordionItem; edge: 'before' | 'after' } | undefined,
+  ): void {
+    for (const item of this.getItems()) item.removeAttribute('data-drop');
+    drop?.over.setAttribute('data-drop', drop.edge);
+  }
   #metadata(entry: WarAccordionData, index: number) {
     const meta = this.headerMeta[this.#key(entry, index)];
     if (!meta) return nothing;
@@ -724,6 +873,12 @@ export class WarAccordion extends WarElement {
   declare restoreSectionsOnClear: boolean;
   declare protected sectionCounts?: Record<string, number>;
   #sectionOf = new Map<string, string>();
+  declare reorderable: boolean;
+  declare dragHandle: WarAccordionDragHandle;
+  declare reorderDisabledWhileFiltering: boolean;
+  declare keyboardReorder: boolean;
+  declare reorderAnnouncements: Partial<WarAccordionReorderAnnouncements>;
+  #drag?: DragState;
   declare keepMounted: boolean;
   declare protected stateAnnouncement: string;
   #announceTimer?: ReturnType<typeof setTimeout>;
@@ -1145,6 +1300,12 @@ export class WarAccordion extends WarElement {
     super();
     this.virtualize = false;
     this.groups = [];
+    this.reorderable = false;
+    this.dragHandle = 'header';
+    this.reorderDisabledWhileFiltering = true;
+    this.keyboardReorder = false;
+    this.reorderAnnouncements = {};
+    this.addEventListener('pointerdown', (event) => this.#pointerDown(event));
     this.groupField = 'group';
     this.groupOrder = 'config';
     this.sectionCollapsible = false;
@@ -2075,6 +2236,9 @@ export class WarAccordion extends WarElement {
         item.headingLevel = this.#heading();
       if (this.mountStrategy) item.mount = this.mountStrategy;
       item.hiddenUntilFound = this.hiddenUntilFound;
+      item.dragHandle =
+        this.reorderable &&
+        (this.dragHandle === 'handle' || this.keyboardReorder);
       item.keepMounted = this.keepMounted;
       item.animationStrategy = this.animationStrategy;
       item.scrollIntoViewOnExpand = this.scrollIntoViewOnExpand;
