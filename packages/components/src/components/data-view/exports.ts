@@ -233,6 +233,7 @@ import './pagingremote.js';
 import './pagingmore.js';
 import './pagingcursor.js';
 import './pagingbidi.js';
+import './pagingprefetch.js';
 export type {
   WarDataViewPagerChange,
   WarDataViewCursorParams,
@@ -272,3 +273,4 @@ export type {
   WarDataViewScrollState,
   WarDataViewScrollStorage,
 } from './scrollrestore.js';
+export type { WarDataViewPrefetchPlan } from './pagingprefetch.js';

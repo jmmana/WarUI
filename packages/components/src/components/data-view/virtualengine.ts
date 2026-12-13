@@ -5,6 +5,7 @@ export interface WarDataViewVirtualization {
   itemHeight?: number;
   overscan?: number;
   /** Number: fixed. Function: known per item. 'dynamic': measured. */
+  overscanStrategy?: 'fixed' | 'directional';
   itemSize?: number | 'dynamic' | ((index: number, item: unknown) => number);
   estimatedItemSize?: number;
 }
@@ -30,6 +31,21 @@ export const scrollHeightFor = (count: number, itemHeight: number): number =>
 /** Ratio between the virtual and the real scroll space (1 when not scaled). */
 export const scrollScale = (count: number, itemHeight: number): number =>
   Math.max(1, (count * itemHeight) / MAX_SCROLL_HEIGHT);
+
+/** Overscan before and after the window, larger in the scroll direction. */
+export function directionalOverscan(
+  overscan: number,
+  direction: 1 | -1 | 0,
+  strategy: 'fixed' | 'directional' = 'fixed',
+): { before: number; after: number } {
+  if (strategy === 'fixed' || direction === 0)
+    return { before: overscan, after: overscan };
+  const big = overscan * 2;
+  const small = Math.max(1, Math.floor(overscan / 2));
+  return direction === 1
+    ? { before: small, after: big }
+    : { before: big, after: small };
+}
 
 /** Pure range math for fixed row heights: row i sits at i * itemHeight. */
 export function fixedRange(
@@ -328,6 +344,7 @@ export function engineWindow(
 }
 
 registerDataViewFeatures({
+  directionalOverscan,
   columnWindow,
   ariaColumnAttributes,
   notifyColumnRange,

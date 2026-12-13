@@ -9,7 +9,7 @@ import {
   type WarDataViewPageLoadResult,
 } from './paging.js';
 
-const keyOf = (host: PagingHost, page: number, size: number): string =>
+export const keyOf = (host: PagingHost, page: number, size: number): string =>
   JSON.stringify([
     page,
     size,

@@ -17,6 +17,12 @@ export interface WarDataViewPagingOptions {
     signal: AbortSignal,
   ) => Promise<WarDataViewPageLoadResult>;
   totalCount?: number;
+  prefetch?: {
+    pages?: number;
+    velocityAware?: boolean;
+    maxConcurrent?: number;
+  };
+  onPrefetch?: (detail: { pages: number[]; direction: 1 | -1 }) => void;
   /** Locates an unloaded item: its position or the cursor to load around it. */
   resolveKey?: (
     key: string | number,

@@ -1263,3 +1263,75 @@ describe('WarDataView DATA-A06 bidirectional loading', () => {
     expect(reached).not.toHaveBeenCalled();
   });
 });
+
+describe('WarDataView DATA-A06 prefetching', () => {
+  it('DATA-A06-F16 plans pages ahead in the scroll direction within maxConcurrent', async () => {
+    const { planPrefetch } = await import('./pagingprefetch.js');
+    const base = {
+      page: 5,
+      pageCount: 10,
+      pages: 3,
+      maxConcurrent: 2,
+      inFlight: [],
+      cached: new Set<number>(),
+    };
+    expect(planPrefetch({ ...base, direction: 1 }).fetch).toEqual([6, 7]);
+    expect(
+      planPrefetch({ ...base, direction: -1, maxConcurrent: 5 }).fetch,
+    ).toEqual([4, 3, 2]);
+    expect(
+      planPrefetch({ ...base, direction: 1, cached: new Set([6]) }).fetch,
+    ).toEqual([7, 8]);
+    expect(
+      planPrefetch({ ...base, page: 9, direction: 1, maxConcurrent: 9 }).fetch,
+    ).toEqual([10]);
+    const reversed = planPrefetch({ ...base, direction: -1, inFlight: [6, 7] });
+    expect(reversed.abort).toEqual([6, 7]);
+    expect(
+      planPrefetch({
+        ...base,
+        direction: 1,
+        velocityAware: true,
+        velocity: 3000,
+        maxConcurrent: 9,
+      }).fetch,
+    ).toHaveLength(6);
+  });
+
+  it('DATA-A06-F16 prefetches into the page cache and uses directional overscan', async () => {
+    const { directionalOverscan } = await import('./virtualengine.js');
+    expect(directionalOverscan(6, 1, 'fixed')).toEqual({ before: 6, after: 6 });
+    expect(directionalOverscan(6, 1, 'directional')).toEqual({
+      before: 3,
+      after: 12,
+    });
+    expect(directionalOverscan(6, -1, 'directional')).toEqual({
+      before: 12,
+      after: 3,
+    });
+    const load = vi.fn(async (p: { page: number }) => ({
+      items: [{ id: p.page }],
+      total: 100,
+    }));
+    const element = view();
+    const events = vi.fn();
+    element.addEventListener('war-prefetch', (e) =>
+      events((e as CustomEvent).detail),
+    );
+    element.paging = {
+      pageSize: 10,
+      load,
+      prefetch: { pages: 2, maxConcurrent: 2 },
+    };
+    await mount(element);
+    await flush();
+    await element.updateComplete;
+    element.prefetch(1);
+    await flush();
+    expect(load.mock.calls.map((c) => c[0].page)).toEqual([1, 2, 3]);
+    expect(events).toHaveBeenCalledWith({ pages: [2, 3], direction: 1 });
+    element.goToPagerPage(2);
+    await element.updateComplete;
+    expect(load).toHaveBeenCalledTimes(3);
+  });
+});

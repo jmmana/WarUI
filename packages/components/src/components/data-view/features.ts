@@ -91,6 +91,7 @@ import type {
 import type {
   ariaColumnAttributes,
   ariaRowAttributes,
+  directionalOverscan,
   columnWindow,
   engineWindow,
   getVisibleRange,
@@ -101,6 +102,7 @@ import type {
   notifyLayout,
   stableColumns,
 } from './virtualengine.js';
+import type { planPrefetch, prefetchPages } from './pagingprefetch.js';
 import type {
   acknowledgeNew,
   hasMoreAfter,
@@ -228,6 +230,7 @@ export interface WarDataViewFeatureSet {
   resetItemSizes?: typeof resetItemSizes;
   sizedWindow?: typeof sizedWindow;
   columnWindow?: typeof columnWindow;
+  directionalOverscan?: typeof directionalOverscan;
   ariaColumnAttributes?: typeof ariaColumnAttributes;
   notifyColumnRange?: typeof notifyColumnRange;
   gridColumns?: typeof gridColumns;
@@ -238,6 +241,8 @@ export interface WarDataViewFeatureSet {
   getVisibleRange?: typeof getVisibleRange;
   ariaRowAttributes?: typeof ariaRowAttributes;
   syncCursor?: typeof syncCursor;
+  prefetchPages?: typeof prefetchPages;
+  planPrefetch?: typeof planPrefetch;
   syncBidi?: typeof syncBidi;
   hasMoreBefore?: typeof hasMoreBefore;
   hasMoreAfter?: typeof hasMoreAfter;

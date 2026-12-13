@@ -5242,6 +5242,9 @@ export class WarDataView extends WarElement {
   get unseenCount(): number {
     return F.unseenCount?.(this as never) ?? 0;
   }
+  prefetch(direction: 1 | -1 = 1, velocity = 0): void {
+    F.prefetchPages?.(this as never, direction, velocity);
+  }
   loadNextCursor(): void {
     F.loadNextCursor?.(this as never);
   }
