@@ -19,7 +19,8 @@ env:
 
 jobs:
   # Chooses where the work runs. Our own runners (WarlockServer) take the job when at
-  # most LIMIT other CI runs are active (LIMIT 0 = never; 2 since 2026-12-12: each CI run needs 3 own-runner jobs (build-test, dotnet, chromium) and only 3 server runners are online, so more than 2 runs queued for minutes; the Windows PC is offline); otherwise, and for forks, it overflows to the
+  # most LIMIT other CI runs are active (LIMIT 1 since 2026-12-13: the first active CI run uses our own runners, any other concurrent run goes to GitHub-hosted;
+  # own runners: 3 online (warlockserver-warui-1/2/3), each run needs 3 own-runner jobs (build-test, dotnet, chromium), the Windows PC is offline); otherwise, and for forks, it overflows to the
   # free GitHub-hosted runners (public repository: standard runners cost nothing).
   pick:
     name: pick runner
@@ -36,7 +37,7 @@ jobs:
           REPO: ${{ github.repository }}
           RUN_ID: ${{ github.run_id }}
           FORK: ${{ github.event.pull_request.head.repo.fork }}
-          LIMIT: "2"
+          LIMIT: "1"
         run: |
           own='["self-hosted","warui"]'
           hosted='["ubuntu-latest"]'
@@ -137,7 +138,7 @@ jobs:
   # image: the browsers and their system libraries are already there, so nothing is fetched
   # from the slow Ubuntu mirror (`playwright install --with-deps` once took 23 minutes).
   e2e-hosted:
-    name: e2e (${{ matrix.browser }})
+    name: e2e (${{ matrix.browser }} ${{ matrix.shard }})
     if: github.event_name != 'pull_request' || github.head_ref != 'develop'
     runs-on: ubuntu-latest
     container:
@@ -154,7 +155,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        browser: [firefox, webkit]
+        # Firefox outgrew the 30 minute limit on one runner, so it runs in two shards.
+        include:
+          - { browser: firefox, shard: 1/2 }
+          - { browser: firefox, shard: 2/2 }
+          - { browser: webkit, shard: 1/1 }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -174,12 +179,12 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - name: Browser tests (${{ matrix.browser }})
-        run: pnpm exec playwright test --project=${{ matrix.browser }} --workers=2
+        run: pnpm exec playwright test --project=${{ matrix.browser }} --workers=2 --shard=${{ matrix.shard }}
       - name: Upload Playwright report
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: playwright-report-${{ matrix.browser }}
+          name: playwright-report-${{ matrix.browser }}-${{ strategy.job-index }}
           path: playwright-report/
           retention-days: 3
 
