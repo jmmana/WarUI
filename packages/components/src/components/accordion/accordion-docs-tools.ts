@@ -331,3 +331,39 @@ export function analyzeAccordionControl(input: {
     warnings.push('Switched from uncontrolled to controlled: decide on one mode for the lifetime of the component.');
   return { mode: controlled ? 'controlled' : 'uncontrolled', warnings };
 }
+
+export type WarAccordionWarningCode =
+  | 'duplicate-id'
+  | 'missing-header'
+  | 'heading-level-range'
+  | 'interactive-in-header'
+  | 'all-disabled'
+  | 'unknown-prop';
+export interface WarAccordionWarning { code: WarAccordionWarningCode; message: string; item?: string }
+export interface WarAccordionDiagnoseInput {
+  items: readonly { value: string; header?: string; disabled?: boolean; headerHtml?: string }[];
+  headingLevel?: number;
+  props?: readonly string[];
+  knownProps?: readonly string[];
+}
+
+/** Finds the common misconfigurations; every warning has a stable code and an actionable message. */
+export function diagnoseAccordionConfig(input: WarAccordionDiagnoseInput): WarAccordionWarning[] {
+  const out: WarAccordionWarning[] = [];
+  const seen = new Set<string>();
+  for (const item of input.items) {
+    if (seen.has(item.value)) out.push({ code: 'duplicate-id', item: item.value, message: `Duplicate item id "${item.value}": ids must be unique.` });
+    seen.add(item.value);
+    if (!item.header?.trim()) out.push({ code: 'missing-header', item: item.value, message: `Item "${item.value}" has no header text, so its trigger has no accessible name.` });
+    if (item.headerHtml && /<(button|a|input|select)\b/i.test(item.headerHtml))
+      out.push({ code: 'interactive-in-header', item: item.value, message: `Item "${item.value}" nests an interactive element inside the header; the trigger is already a button.` });
+  }
+  if (input.headingLevel !== undefined && !(Number.isInteger(input.headingLevel) && input.headingLevel >= 1 && input.headingLevel <= 6))
+    out.push({ code: 'heading-level-range', message: `headingLevel ${input.headingLevel} is out of range; use 1 to 6.` });
+  if (input.items.length > 0 && input.items.every((i) => i.disabled))
+    out.push({ code: 'all-disabled', message: 'Every item is disabled; nothing can be opened.' });
+  for (const prop of input.props ?? [])
+    if (input.knownProps && !input.knownProps.includes(prop))
+      out.push({ code: 'unknown-prop', message: `Unknown prop "${prop}" was passed; check the spelling.` });
+  return out;
+}

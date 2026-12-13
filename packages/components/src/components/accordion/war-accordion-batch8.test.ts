@@ -472,3 +472,17 @@ it('ACCO-A13-F10 controlled stays read-only without a handler, uncontrolled upda
   expect(d.analyzeAccordionControl({ hasChangeHandler: true, previouslyControlled: true }).warnings[0]).toContain('controlled to uncontrolled');
   expect(d.analyzeAccordionControl({ value: 'a', hasChangeHandler: true, previouslyControlled: false }).warnings[0]).toContain('uncontrolled to controlled');
 });
+
+it('ACCO-A13-F11 each misconfiguration yields its stable warning code and a clean config yields none', async () => {
+  const d = await import('./accordion-docs-tools.js');
+  const clean = { items: [{ value: 'a', header: 'A' }, { value: 'b', header: 'B' }], headingLevel: 3 };
+  expect(d.diagnoseAccordionConfig(clean)).toEqual([]);
+  const codes = (input: Parameters<typeof d.diagnoseAccordionConfig>[0]) => d.diagnoseAccordionConfig(input).map((w) => w.code);
+  expect(codes({ items: [{ value: 'a', header: 'A' }, { value: 'a', header: 'A' }] })).toEqual(['duplicate-id']);
+  expect(codes({ items: [{ value: 'a', header: ' ' }] })).toEqual(['missing-header']);
+  expect(codes({ ...clean, headingLevel: 9 })).toEqual(['heading-level-range']);
+  expect(codes({ items: [{ value: 'a', header: 'A', headerHtml: '<b>x</b><button>y</button>' }] })).toEqual(['interactive-in-header']);
+  expect(codes({ items: [{ value: 'a', header: 'A', disabled: true }] })).toEqual(['all-disabled']);
+  expect(codes({ ...clean, props: ['multple'], knownProps: ['multiple'] })).toEqual(['unknown-prop']);
+  expect(codes({ items: [] })).toEqual([]);
+});
