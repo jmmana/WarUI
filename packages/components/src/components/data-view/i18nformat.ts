@@ -1,3 +1,4 @@
+import { html, type TemplateResult } from 'lit';
 import { dataViewFeatures, registerDataViewFeatures } from './features.js';
 import { getResolvedLocale } from './i18n.js';
 import type { WarDataViewFormatting, WarDataViewRowColumn } from './types.js';
@@ -10,9 +11,10 @@ interface FormatHost extends HTMLElement {
   [key: string]: unknown;
 }
 
+const dateCache = new Map<string, Intl.DateTimeFormat>();
 const caches = {
   number: new Map<string, Intl.NumberFormat>(),
-  date: new Map<string, Intl.DateTimeFormat>(),
+  date: dateCache,
 };
 
 /** Formatter instances are cached per locale and options key. */
@@ -98,6 +100,84 @@ export function formatCurrency(
   }
 }
 
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Parses a date value; date-only strings are calendar dates (UTC midnight). */
+export function parseDate(
+  raw: unknown,
+  column: WarDataViewRowColumn,
+): { date: Date; calendar: boolean } | undefined {
+  if (raw === null || raw === undefined || raw === '') return undefined;
+  const calendar =
+    column.valueType === 'date' ||
+    (column.valueType === undefined &&
+      typeof raw === 'string' &&
+      DATE_ONLY.test(raw));
+  const date =
+    raw instanceof Date
+      ? raw
+      : new Date(typeof raw === 'number' ? raw : String(raw));
+  return Number.isNaN(date.getTime()) ? undefined : { date, calendar };
+}
+
+/** Time zone and hourCycle precedence: field, then instance, then system. */
+export function dateOptions(
+  host: FormatHost,
+  column: WarDataViewRowColumn,
+  calendar: boolean,
+): Intl.DateTimeFormatOptions {
+  const field = column.dateTimeFormatOptions ?? {};
+  const options: Intl.DateTimeFormatOptions = { ...field };
+  if (
+    !options.dateStyle &&
+    !options.timeStyle &&
+    !options.year &&
+    !options.month &&
+    !options.day &&
+    !options.hour
+  )
+    Object.assign(
+      options,
+      calendar
+        ? { dateStyle: 'medium' }
+        : { dateStyle: 'medium', timeStyle: 'short' },
+    );
+  options.timeZone = calendar
+    ? 'UTC'
+    : (field.timeZone ?? host.formatting?.timeZone);
+  if (!options.hourCycle && !options.hour12 && host.formatting?.hourCycle)
+    options.hourCycle = host.formatting.hourCycle;
+  return options;
+}
+
+export function formatDateText(
+  host: FormatHost,
+  raw: unknown,
+  column: WarDataViewRowColumn,
+): { text: string; iso?: string } {
+  const parsed = parseDate(raw, column);
+  if (!parsed) {
+    return {
+      text:
+        raw === null || raw === undefined || raw === ''
+          ? message(host, 'format.empty')
+          : message(host, 'format.invalidDate'),
+    };
+  }
+  const locale = localeFor(host);
+  const options = dateOptions(host, column, parsed.calendar);
+  const key = `${locale}|${JSON.stringify(options)}`;
+  let format = dateCache.get(key);
+  if (!format)
+    dateCache.set(key, (format = new Intl.DateTimeFormat(locale, options)));
+  return {
+    text: format.format(parsed.date),
+    iso: parsed.calendar
+      ? parsed.date.toISOString().slice(0, 10)
+      : parsed.date.toISOString(),
+  };
+}
+
 /** Display text for one cell; the raw item value is never modified. */
 export function formatValue(
   host: FormatHost,
@@ -110,9 +190,24 @@ export function formatValue(
       return formatNumber(host, raw, column);
     case 'currency':
       return formatCurrency(host, item, column);
+    case 'date':
+      return formatDateText(host, raw, column).text;
     default:
       return raw === null || raw === undefined ? '' : String(raw);
   }
 }
 
-registerDataViewFeatures({ formatValue: formatValue });
+/** Markup for a cell: dates render as <time datetime>. */
+export function formatCell(
+  host: FormatHost,
+  item: Item,
+  column: WarDataViewRowColumn,
+): string | TemplateResult {
+  if (column.format === 'date') {
+    const { text, iso } = formatDateText(host, item[column.field], column);
+    return iso ? html`<time datetime=${iso}>${text}</time>` : text;
+  }
+  return formatValue(host, item, column);
+}
+
+registerDataViewFeatures({ formatValue: formatCell });

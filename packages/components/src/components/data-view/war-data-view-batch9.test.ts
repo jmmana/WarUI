@@ -242,3 +242,62 @@ describe('WarDataView DATA-A10 currency formatting', () => {
     ).toBe('2.00 US dollars');
   });
 });
+
+describe('WarDataView DATA-A10 date formatting', () => {
+  it('DATA-A10-F07 applies zones, precedence and calendar dates', async () => {
+    const { formatDateText } = await import('./i18nformat.js');
+    const col = {
+      field: 'd',
+      format: 'date' as const,
+      dateTimeFormatOptions: {
+        dateStyle: 'short' as const,
+        timeStyle: 'short' as const,
+      },
+    };
+    const ny = await make({
+      layout: 'table',
+      locale: 'en-US',
+      formatting: { timeZone: 'America/New_York' },
+    });
+    const tokyo = await make({
+      layout: 'table',
+      locale: 'en-US',
+      formatting: { timeZone: 'Asia/Tokyo' },
+    });
+    const a = formatDateText(ny as any, '2026-03-08T07:30:00Z', col).text;
+    const b = formatDateText(tokyo as any, '2026-03-08T07:30:00Z', col).text;
+    expect(a).toBe(
+      new Intl.DateTimeFormat('en-US', {
+        dateStyle: 'short',
+        timeStyle: 'short',
+        timeZone: 'America/New_York',
+      }).format(new Date('2026-03-08T07:30:00Z')),
+    );
+    expect(a).not.toBe(b);
+    const field = formatDateText(ny as any, '2026-03-08T07:30:00Z', {
+      ...col,
+      dateTimeFormatOptions: { ...col.dateTimeFormatOptions, timeZone: 'UTC' },
+    }).text;
+    expect(field).toContain('7:30');
+    const day = formatDateText(tokyo as any, '2026-12-31', {
+      field: 'd',
+      format: 'date',
+    });
+    expect(day.text).toBe('Dec 31, 2026');
+    expect(day.iso).toBe('2026-12-31');
+  });
+  it('DATA-A10-F07 renders invalid dates as a message and valid ones as <time>', async () => {
+    const element = await make({ layout: 'table', locale: 'en-US' });
+    expect(
+      element.cellValue({ id: 1, d: 'nope' } as any, {
+        field: 'd',
+        format: 'date',
+      }),
+    ).toBe('Invalid date');
+    const cell = element.cellValue({ id: 1, d: '2026-01-02' } as any, {
+      field: 'd',
+      format: 'date',
+    }) as any;
+    expect(JSON.stringify(cell.strings)).toContain('<time datetime=');
+  });
+});
