@@ -181,4 +181,14 @@ export const pivotSpecsA11: Record<string, PivotSpec> = {
       state: (el: any) => el.shadowRoot.querySelector('[data-a11y-live]')?.textContent ?? '',
     },
   ],
+  'PIVO-A11-F12': [
+    'Accessible Filtering with Announced Results',
+    'openFilter opens a modal dialog named Filter plus the field, focus lands on the search box, Tab stays inside, Ctrl+A selects all, Escape closes without applying and returns focus to the chip. Applying or clearing announces the field, member count and rows; filtered chips expose Filtered.',
+    {
+      props: { rows: ['region'], columns: ['category'], values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }], fieldList: { enabled: true }, a11y: { ariaLabel: 'Sales pivot' } },
+      actions: { 'Open filter': (el: any) => el.openFilter('region'), 'Show field list': (el: any) => el.showFieldList() },
+      events: ['war-field-filter-changed'],
+      state: (el: any) => String(!!el.shadowRoot.querySelector('.popup')),
+    },
+  ],
 };
