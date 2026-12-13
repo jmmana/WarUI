@@ -137,3 +137,37 @@ it('ACCO-A11-F06 bind-style two-way value with next/previous steps and source re
   el.collapsible = false;
   expect(el.close('review').status).toBe('blocked');
 });
+
+it('ACCO-A11-F20 property value works for arrays while the attribute serialises to a string', async () => {
+  const el = document.createElement(
+    'war-accordion-list',
+  ) as unknown as WarAccordion;
+  el.expandMode = 'multiple';
+  el.items = ['a', 'b', 'c'].map((value) => ({
+    value,
+    header: value,
+    content: value,
+  }));
+  (el as unknown as { value: string[] }).value = ['a', 'c'];
+  document.body.append(el);
+  await settle(el);
+  expect(el.isExpanded('a') && el.isExpanded('c')).toBe(true);
+  el.setAttribute('value', 'a,b');
+  await settle(el);
+  expect(el.value).toEqual(['a', 'b']);
+  const events: unknown[] = [];
+  el.addEventListener('war-value-change', (event) => events.push(event));
+  el.expand('c');
+  const event = events[0] as CustomEvent<{ value: string[] }>;
+  expect(event.bubbles && event.composed).toBe(true);
+  expect(event.detail.value).toEqual(['a', 'b', 'c']);
+  const host = document.createElement('div');
+  host.attachShadow({ mode: 'open' });
+  const seen: string[] = [];
+  document.body.append(host);
+  host.shadowRoot!.append(el);
+  host.addEventListener('war-value-change', () => seen.push('crossed'));
+  el.value = ['a'];
+  el.collapse('a');
+  expect(seen).toEqual(['crossed']);
+});
