@@ -51,7 +51,7 @@ const say = (
   ];
   return (custom ?? MESSAGES[key] ?? key).replace(
     /\{(\w+)\}/g,
-    (_m, k: string) => String(values[k] ?? ''),
+    (_m, k: string) => String((values[k] as string | number | undefined) ?? ''),
   );
 };
 const digits = (host: FieldsHost) =>
@@ -526,7 +526,8 @@ function eyedropper(host: FieldsHost): TemplateResult | undefined {
   if (!h.eyedropper) return undefined;
   const label =
     (h.eyedropperButtonLabel as string | undefined) ?? say(host, 'eyedropper');
-  const fallback = String(h.eyedropperFallback ?? 'hide');
+  const fallback =
+    typeof h.eyedropperFallback === 'string' ? h.eyedropperFallback : 'hide';
   if (supported(host))
     return html`<button
       type="button"

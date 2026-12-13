@@ -63,7 +63,7 @@ interface Draft {
 const drafts = new WeakMap<FieldsHost, Map<string, Draft>>();
 const draftsOf = (host: FieldsHost) => {
   let map = drafts.get(host);
-  if (!map) drafts.set(host, (map = new Map()));
+  if (!map) drafts.set(host, (map = new Map<string, Draft>()));
   return map;
 };
 
@@ -189,7 +189,7 @@ interface Problem {
 const problems = new WeakMap<FieldsHost, Map<string, Problem>>();
 const problemsOf = (host: FieldsHost) => {
   let map = problems.get(host);
-  if (!map) problems.set(host, (map = new Map()));
+  if (!map) problems.set(host, (map = new Map<string, Problem>()));
   return map;
 };
 function report(
@@ -225,7 +225,12 @@ function check(
   if (!validate) return undefined;
   try {
     const message = validate(color, { field });
-    return message ? { reason: 'custom', message: String(message) } : undefined;
+    return message
+      ? {
+          reason: 'custom',
+          message: typeof message === 'string' ? message : 'invalid',
+        }
+      : undefined;
   } catch {
     return { reason: 'validate-error' };
   }
@@ -270,8 +275,10 @@ function field(host: FieldsHost, spec0: Spec): TemplateResult {
   const draft = map.get(key);
   if (draft && draft.base !== model) map.delete(key);
   let problem = bad.get(key);
-  if (problem && problem.base !== model)
-    (bad.delete(key), (problem = undefined));
+  if (problem && problem.base !== model) {
+    bad.delete(key);
+    problem = undefined;
+  }
   const show = Boolean(opt(host, 'showValidation', false)) && problem;
   const run = () => {
     const d = map.get(key);
@@ -319,7 +326,7 @@ function field(host: FieldsHost, spec0: Spec): TemplateResult {
     if (!Number.isFinite(start)) return;
     const lock =
       Boolean(rec(host).pointerLock) && 'requestPointerLock' in label;
-    if (lock) label.requestPointerLock();
+    if (lock) void label.requestPointerLock();
     else label.setPointerCapture?.(e.pointerId);
     let moved = 0,
       last = start;

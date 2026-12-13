@@ -60,7 +60,9 @@ describe('WarColorPicker area A04 swatches and palettes', () => {
     sw(el)[2]!.click();
     await el.updateComplete;
     expect(change).toHaveBeenCalledTimes(1);
-    expect((select.mock.calls[0]![0] as CustomEvent).detail).toMatchObject({
+    expect(
+      (select.mock.calls[0]![0] as CustomEvent<Record<string, unknown>>).detail,
+    ).toMatchObject({
       index: 2,
       source: 'preset',
     });
@@ -241,9 +243,10 @@ describe('WarColorPicker area A04 swatches and palettes', () => {
       'false',
       'false',
     ]);
-    expect((select.mock.calls[0]![0] as CustomEvent).detail.source).toBe(
-      'none',
-    );
+    expect(
+      (select.mock.calls[0]![0] as CustomEvent<Record<string, unknown>>).detail
+        .source,
+    ).toBe('none');
     el.noColorPosition = 'end';
     await el.updateComplete;
     expect(sw(el).at(-1)!.getAttribute('aria-label')).toBe('None');
@@ -290,9 +293,10 @@ describe('WarColorPicker area A04 swatches and palettes', () => {
     const select = vi.fn();
     el.addEventListener('swatchSelect', select);
     sw(el)[2]!.click();
-    expect((select.mock.calls[0]![0] as CustomEvent).detail.paletteId).toBe(
-      'cool',
-    );
+    expect(
+      (select.mock.calls[0]![0] as CustomEvent<Record<string, unknown>>).detail
+        .paletteId,
+    ).toBe('cool');
     el.selectedPaletteId = 'cool';
     el.defaultValue = SET[0]!;
     await el.updateComplete;
@@ -331,7 +335,10 @@ describe('WarColorPicker area A04 swatches and palettes', () => {
     const before = el.currentValue;
     press(tabs()[1]!, 'ArrowRight');
     await el.updateComplete;
-    expect((changed.mock.calls[0]![0] as CustomEvent).detail.id).toBe('a');
+    expect(
+      (changed.mock.calls[0]![0] as CustomEvent<Record<string, unknown>>).detail
+        .id,
+    ).toBe('a');
     expect(sw(el)).toHaveLength(1);
     expect(el.currentValue).toBe(before);
     el.activePaletteId = 'missing';
@@ -360,14 +367,17 @@ describe('WarColorPicker area A04 swatches and palettes', () => {
     await el.updateComplete;
     sw(el)[0]!.click();
     await el.updateComplete;
-    const last = (changed.mock.calls.at(-1)![0] as CustomEvent).detail.colors;
+    const last = (
+      changed.mock.calls.at(-1)![0] as CustomEvent<{ colors: string[] }>
+    ).detail.colors;
     expect(last).toHaveLength(2);
     expect(last[0].toLowerCase()).toBe(SET[0]);
     sw(el)[2]!.click();
     sw(el)[3]!.click();
     await el.updateComplete;
     expect(
-      (changed.mock.calls.at(-1)![0] as CustomEvent).detail.colors,
+      (changed.mock.calls.at(-1)![0] as CustomEvent<Record<string, unknown>>)
+        .detail.colors,
     ).toHaveLength(3);
     el.recentMax = 1;
     await el.updateComplete;
@@ -383,9 +393,11 @@ describe('WarColorPicker area A04 swatches and palettes', () => {
   it('COLO-A04-F11 persists recent colors through adapters and survives failures', async () => {
     const stored = new Map<string, unknown>();
     const adapter = {
-      load: vi.fn(async (k: string) => stored.get(k)),
-      save: vi.fn(async (k: string, p: unknown) => void stored.set(k, p)),
-      clear: vi.fn(async (k: string) => void stored.delete(k)),
+      load: vi.fn((k: string) => Promise.resolve(stored.get(k))),
+      save: vi.fn((k: string, p: unknown) =>
+        Promise.resolve(void stored.set(k, p)),
+      ),
+      clear: vi.fn((k: string) => Promise.resolve(void stored.delete(k))),
     };
     const a = await mount({
       swatches: SET,
@@ -513,9 +525,10 @@ describe('WarColorPicker area A04 swatches and palettes', () => {
       new PointerEvent('pointermove', { clientX: 30, clientY: 0 }),
     );
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-    expect((ended.mock.calls.at(-1)![0] as CustomEvent).detail.cancelled).toBe(
-      true,
-    );
+    expect(
+      (ended.mock.calls.at(-1)![0] as CustomEvent<Record<string, unknown>>)
+        .detail.cancelled,
+    ).toBe(true);
     expect(changed).toHaveBeenCalledTimes(1);
     press(sw(el)[0]!, 'ArrowRight', { altKey: true });
     await el.updateComplete;
@@ -530,9 +543,11 @@ describe('WarColorPicker area A04 swatches and palettes', () => {
       ['old', { version: 0, swatches: [SET[4]!] }],
     ]);
     const adapter = {
-      load: async (k: string) => stored.get(k),
-      save: vi.fn(async (k: string, p: unknown) => void stored.set(k, p)),
-      clear: async (k: string) => void stored.delete(k),
+      load: (k: string) => Promise.resolve(stored.get(k)),
+      save: vi.fn((k: string, p: unknown) =>
+        Promise.resolve(void stored.set(k, p)),
+      ),
+      clear: (k: string) => Promise.resolve(void stored.delete(k)),
     };
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const el = await mount({
@@ -635,7 +650,9 @@ describe('WarColorPicker area A04 swatches and palettes', () => {
     el.addEventListener('tokenChange', tokens);
     sw(el)[1]!.click();
     await el.updateComplete;
-    expect((tokens.mock.calls[0]![0] as CustomEvent).detail).toMatchObject({
+    expect(
+      (tokens.mock.calls[0]![0] as CustomEvent<Record<string, unknown>>).detail,
+    ).toMatchObject({
       token: 'accent',
       value: 'token(accent)',
     });
@@ -643,7 +660,8 @@ describe('WarColorPicker area A04 swatches and palettes', () => {
     (el as unknown as { setColor(v: string): void }).setColor(SET[4]!);
     await el.updateComplete;
     expect(
-      (tokens.mock.calls.at(-1)![0] as CustomEvent).detail.token,
+      (tokens.mock.calls.at(-1)![0] as CustomEvent<Record<string, unknown>>)
+        .detail.token,
     ).toBeNull();
     el.value = 'token(primary)';
     await el.updateComplete;

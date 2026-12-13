@@ -45,6 +45,8 @@ const CSS = `.search{display:flex;gap:8px;align-items:center;margin-block-end:6p
 
 type Rec = Record<string, unknown>;
 const rec = (host: SwatchesHost) => host as unknown as Rec;
+const strOf = (v: unknown, d: string): string =>
+  typeof v === 'string' ? v : typeof v === 'number' ? String(v) : d;
 const num = (host: SwatchesHost, name: string, fallback: number) => {
   const v = rec(host)[name];
   return typeof v === 'number' && Number.isFinite(v) ? v : fallback;
@@ -292,7 +294,7 @@ function scaleCells(host: SwatchesHost, p: WarColorPickerPalette) {
   const byHue = rec(host).matrixOrientation !== 'hues-columns';
   const layout = (items: WarColorPickerSwatch[]): Section['items'] => {
     const at = new Map(
-      keys.map((k, i) => [k, items.find((s) => s.id === k.replace('|', '-'))]),
+      keys.map((k) => [k, items.find((s) => s.id === k.replace('|', '-'))]),
     );
     void items;
     const out: Section['items'] = [];
@@ -319,11 +321,11 @@ function resolveTokens(
   host: SwatchesHost,
   p: WarColorPickerPalette,
 ): WarColorPickerSwatch[] {
-  const source = String(
-    rec(host).tokenSource ??
-      (Array.isArray(p.tokens) ? 'cssVariables' : 'object'),
+  const source = strOf(
+    rec(host).tokenSource,
+    Array.isArray(p.tokens) ? 'cssVariables' : 'object',
   );
-  const prefix = String(rec(host).tokenPrefix ?? '');
+  const prefix = strOf(rec(host).tokenPrefix, '');
   const scope =
     rec(host).tokenScope === 'document'
       ? host.ownerDocument.documentElement
@@ -392,7 +394,7 @@ function selectToken(host: SwatchesHost, sw: WarColorPickerSwatch): void {
   t.selecting = false;
   t.name = sw.token;
   const reference = referenceOf(host, sw.token!);
-  const mode = String(rec(host).tokenOutput ?? 'resolved');
+  const mode = strOf(rec(host).tokenOutput, 'resolved');
   host.event('tokenChange', {
     token: sw.token,
     reference,
@@ -522,7 +524,7 @@ function wireRecents(host: SwatchesHost): void {
   const c = collectionsOf(host);
   if (c.wired) return;
   c.wired = true;
-  const mode = () => String(rec(host).recentCommitOn ?? 'change');
+  const mode = () => strOf(rec(host).recentCommitOn, 'change');
   host.addEventListener(
     'valueChange',
     () => mode() === 'change' && noteRecent(host),
@@ -556,7 +558,7 @@ function adapterOf(
   return {
     load: (k) => {
       const raw = store?.getItem(k);
-      return raw ? JSON.parse(raw) : undefined;
+      return raw ? (JSON.parse(raw) as unknown) : undefined;
     },
     save: (k, p) => store?.setItem(k, JSON.stringify(p)),
     clear: (k) => store?.removeItem(k),
@@ -598,7 +600,7 @@ function clearRecent(host: SwatchesHost): void {
   if (adapter)
     void Promise.resolve()
       .then(() => adapter.clear(storageKey(host)))
-      .catch((error) =>
+      .catch((error: unknown) =>
         host.event('storageError', { operation: 'clear', error }),
       );
   host.requestUpdate();
@@ -640,7 +642,7 @@ async function loadCustom(host: SwatchesHost): Promise<void> {
       return ok;
     });
     const c = collectionsOf(host);
-    const strategy = String(rec(host).customMergeStrategy ?? 'replace');
+    const strategy = strOf(rec(host).customMergeStrategy, 'replace');
     c.custom =
       strategy === 'prepend'
         ? [...stored, ...c.custom]
@@ -955,7 +957,7 @@ function render(host: SwatchesHost): TemplateResult | undefined {
         all.find((sw) => sw.paletteId === preferred && matches(sw))) ||
         all.find(matches)));
   const view = viewOf(host);
-  const layout = String(rec(host).paletteLayout ?? 'groups');
+  const layout = strOf(rec(host).paletteLayout, 'groups');
   const named = secs.filter((s) => s.id !== undefined);
   const tabbed = layout === 'tabs' && named.length > 0;
   const controlled = rec(host).activePaletteId as string | undefined;
@@ -986,17 +988,17 @@ function render(host: SwatchesHost): TemplateResult | undefined {
               )
             );
           })());
-  const wrap = String(rec(host).keyboardWrap ?? 'none');
+  const wrap = strOf(rec(host).keyboardWrap, 'none');
   let size = SIZES[String(rec(host).swatchSize)] ?? num(host, 'swatchSize', 24);
   if (size < 12) {
     host.warn('swatchSize below 12 was clamped to 12.');
     size = 12;
   }
-  const shape = String(rec(host).swatchShape ?? 'rounded');
+  const shape = strOf(rec(host).swatchShape, 'rounded');
   const radius = shape === 'circle' ? '50%' : shape === 'square' ? '0' : '4px';
   const pair = (rec(host).indicatorContrastColors as
     [string, string] | undefined) ?? [`#${'0'.repeat(6)}`, `#${'f'.repeat(6)}`];
-  const indicator = String(rec(host).selectedIndicator ?? 'check');
+  const indicator = strOf(rec(host).selectedIndicator, 'check');
   const tips = rec(host).swatchTooltip !== false;
   const delay = num(host, 'swatchTooltipDelay', 300);
   const css =

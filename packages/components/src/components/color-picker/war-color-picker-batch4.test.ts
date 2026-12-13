@@ -109,7 +109,10 @@ describe('WarColorPicker area A03 text input', () => {
     key(field(el, 'g'), 'Enter');
     await el.updateComplete;
     expect(change).toHaveBeenCalledTimes(1);
-    expect((channel.mock.calls[0]![0] as CustomEvent).detail).toMatchObject({
+    expect(
+      (channel.mock.calls[0]![0] as CustomEvent<Record<string, unknown>>)
+        .detail,
+    ).toMatchObject({
       channel: 'g',
       value: 200,
       model: 'rgb',
@@ -268,9 +271,10 @@ describe('WarColorPicker area A03 text input', () => {
     el.addEventListener('invalidInput', invalid);
     type(field(el, 'r'), '0.5turn');
     key(field(el, 'r'), 'Enter');
-    expect((invalid.mock.calls[0]![0] as CustomEvent).detail.reason).toBe(
-      'unit-mismatch',
-    );
+    expect(
+      (invalid.mock.calls[0]![0] as CustomEvent<Record<string, unknown>>).detail
+        .reason,
+    ).toBe('unit-mismatch');
     el.channelModel = 'hsv';
     el.hueUnit = 'turn';
     await el.updateComplete;
@@ -295,7 +299,9 @@ describe('WarColorPicker area A03 text input', () => {
     key(field(el, 's'), 'Enter');
     await el.updateComplete;
     expect(field(el, 's').value).toBe('100');
-    expect((clamp.mock.calls[0]![0] as CustomEvent).detail).toMatchObject({
+    expect(
+      (clamp.mock.calls[0]![0] as CustomEvent<Record<string, unknown>>).detail,
+    ).toMatchObject({
       field: 's',
       original: 1e9,
       clamped: 100,
@@ -324,9 +330,10 @@ describe('WarColorPicker area A03 text input', () => {
     el.addEventListener('invalidInput', invalid);
     type(field(el, 'v'), '140');
     key(field(el, 'v'), 'Enter');
-    expect((invalid.mock.calls[0]![0] as CustomEvent).detail.reason).toBe(
-      'out-of-range',
-    );
+    expect(
+      (invalid.mock.calls[0]![0] as CustomEvent<Record<string, unknown>>).detail
+        .reason,
+    ).toBe('out-of-range');
     expect(clamp).toHaveBeenCalledTimes(1);
   });
   it('COLO-A03-F09 reports invalid input, reverts on Escape and via revert()', async () => {
@@ -342,7 +349,10 @@ describe('WarColorPicker area A03 text input', () => {
     type(field(el, 'r'), 'abc');
     key(field(el, 'r'), 'Enter');
     await el.updateComplete;
-    expect((invalid.mock.calls[0]![0] as CustomEvent).detail).toEqual({
+    expect(
+      (invalid.mock.calls[0]![0] as CustomEvent<Record<string, unknown>>)
+        .detail,
+    ).toEqual({
       value: 'abc',
       field: 'r',
       reason: 'not-a-number',
@@ -352,9 +362,10 @@ describe('WarColorPicker area A03 text input', () => {
     expect(field(el, 'r').getAttribute('aria-invalid')).toBe('true');
     type(field(el, 'r'), '');
     key(field(el, 'r'), 'Enter');
-    expect((invalid.mock.calls[1]![0] as CustomEvent).detail.reason).toBe(
-      'empty',
-    );
+    expect(
+      (invalid.mock.calls[1]![0] as CustomEvent<Record<string, unknown>>).detail
+        .reason,
+    ).toBe('empty');
     type(field(el, 'g'), '77');
     field(el, 'g').focus();
     const escape = new KeyboardEvent('keydown', {
@@ -475,17 +486,25 @@ describe('WarColorPicker area A03 text input', () => {
     const fn = (name: string, body: string) => `${name}(${body})`;
     await enter(fn('rgb', '255 136 0') + ';');
     expect(field(el, 'hex').value.toLowerCase()).toBe(hx('ff8800'));
-    expect((parsed.mock.calls[0]![0] as CustomEvent).detail.format).toBe('rgb');
+    expect(
+      (parsed.mock.calls[0]![0] as CustomEvent<Record<string, unknown>>).detail
+        .format,
+    ).toBe('rgb');
     await enter('255 128 0');
     expect(field(el, 'hex').value.toLowerCase()).toBe(hx('ff8000'));
     await enter('0xFF8800');
     expect(field(el, 'hex').value.toLowerCase()).toBe(hx('ff8800'));
     await enter(fn('hsl', '120 100% 25%'));
-    expect((parsed.mock.calls[3]![0] as CustomEvent).detail.format).toBe('hsl');
+    expect(
+      (parsed.mock.calls[3]![0] as CustomEvent<Record<string, unknown>>).detail
+        .format,
+    ).toBe('hsl');
     await enter('currentColor');
     await enter(fn('var', '--brand'));
     expect(
-      invalid.mock.calls.map((c) => (c[0] as CustomEvent).detail.reason),
+      invalid.mock.calls.map(
+        (c) => (c[0] as CustomEvent<Record<string, unknown>>).detail.reason,
+      ),
     ).toEqual(['unsupported', 'unsupported']);
     el.acceptFormats = ['hex'];
     await enter(fn('rgb', '1 2 3'));
@@ -526,7 +545,9 @@ describe('WarColorPicker area A03 text input', () => {
       '0',
     ]);
     expect(change).toHaveBeenCalledTimes(2);
-    expect((pasted.mock.calls[1]![0] as CustomEvent).detail).toMatchObject({
+    expect(
+      (pasted.mock.calls[1]![0] as CustomEvent<Record<string, unknown>>).detail,
+    ).toMatchObject({
       target: 'channel',
       kind: 'color',
     });
@@ -592,7 +613,10 @@ describe('WarColorPicker area A03 text input', () => {
     const text = await el.copy();
     expect(text.toLowerCase()).toBe(hx('3366cc'));
     expect(write).toHaveBeenCalledWith(text);
-    expect((copied.mock.calls[0]![0] as CustomEvent).detail.format).toBe('hex');
+    expect(
+      (copied.mock.calls[0]![0] as CustomEvent<Record<string, unknown>>).detail
+        .format,
+    ).toBe('hex');
     const select = el.shadowRoot!.querySelector<HTMLSelectElement>(
       'select[data-f="copy-format"]',
     )!;
@@ -603,9 +627,10 @@ describe('WarColorPicker area A03 text input', () => {
       'button[data-copy]',
     )!.click();
     await Promise.resolve();
-    expect((copied.mock.calls[1]![0] as CustomEvent).detail.text).toMatch(
-      /^rgb/,
-    );
+    expect(
+      (copied.mock.calls[1]![0] as CustomEvent<Record<string, unknown>>).detail
+        .text,
+    ).toMatch(/^rgb/);
     await Promise.all([el.copy('hsl'), el.copy('hsl')]);
     expect(write).toHaveBeenCalledTimes(4);
     Object.defineProperty(navigator, 'clipboard', {
@@ -645,7 +670,9 @@ describe('WarColorPicker area A03 text input', () => {
     await el.updateComplete;
     console.log(
       JSON.stringify(
-        invalid.mock.calls.map((c) => (c[0] as CustomEvent).detail),
+        invalid.mock.calls.map(
+          (c) => (c[0] as CustomEvent<Record<string, unknown>>).detail,
+        ),
       ),
     );
     expect(invalid).toHaveBeenCalledTimes(1);
@@ -821,9 +848,10 @@ describe('WarColorPicker area A03 text input', () => {
     key(field(el, 'hex'), 'Enter');
     await el.updateComplete;
     expect(el.currentValue.toLowerCase()).toBe(hx('ff0000'));
-    expect((parsed.mock.calls[0]![0] as CustomEvent).detail.format).toBe(
-      'first',
-    );
+    expect(
+      (parsed.mock.calls[0]![0] as CustomEvent<Record<string, unknown>>).detail
+        .format,
+    ).toBe('first');
     const off = el.registerParser({
       id: 'late',
       parse: (t) => (t === 'late' ? hx('0000ff') : undefined),
