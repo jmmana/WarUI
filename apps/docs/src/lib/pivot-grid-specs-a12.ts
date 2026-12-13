@@ -165,4 +165,14 @@ export const pivotSpecsA12: Record<string, PivotSpec> = {
       state: (el: any) => String((window as any).__t ?? ''),
     },
   ],
+  'PIVO-A12-F17': [
+    'Locale-Aware Member Search and Filtering',
+    'matchesMember compares with Intl.Collator sensitivity (base ignores accents and case), supports contains or startsWith, and normalises native digits.',
+    {
+      props: { rows: ['region'], columns: ['category'], values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }], i18n: { searchSensitivity: 'base' } },
+      actions: { 'Match zur in Zürich': (el: any) => { (window as any).__t = String(el.matchesMember('Zürich', 'zur')); }, 'Variant sensitivity': (el: any) => { el.i18n = { searchSensitivity: 'variant' }; (window as any).__t = String(el.matchesMember('Zürich', 'zur')); } },
+      
+      state: (el: any) => String((window as any).__t ?? ''),
+    },
+  ],
 };
