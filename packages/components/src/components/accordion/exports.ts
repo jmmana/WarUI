@@ -269,6 +269,10 @@ export {
 export {
   accordionConfigDiff,
   accordionQuickStart,
+  buildAccordionApiReference,
+  filterAccordionApi,
+  type WarAccordionApiMember,
+  type WarAccordionApiSection,
   generateAccordionSource,
   type WarAccordionSourceOptions,
   applyAccordionConfig,

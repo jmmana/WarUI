@@ -128,3 +128,47 @@ export function generateAccordionSource(
     }
   }
 }
+
+export type WarAccordionApiSection = 'props' | 'events' | 'methods' | 'slots' | 'cssVars' | 'parts';
+export interface WarAccordionApiMember {
+  section: WarAccordionApiSection;
+  name: string;
+  detail: string;
+  deprecated?: boolean;
+}
+const EVENTS = ['before-expand', 'before-collapse', 'item-expand', 'item-collapse', 'expanded-change', 'item-focus', 'focus-change', 'filter-change', 'search-change', 'active-match-change', 'before-reorder', 'item-reorder', 'item-move', 'selection-change', 'section-toggle', 'value-change', 'item-toggle', 'expand-end', 'collapse-end', 'upgrade', 'invalid-reveal', 'bulk-action', 'sticky-change', 'before-print', 'after-print', 'items-change', 'cache-change', 'content-resize'] as const;
+const PARTS = ['trigger', 'panel', 'content', 'spinner', 'error', 'retry', 'select', 'drag-handle'] as const;
+const CSS_VARS = ['--war-accordion-accent', '--war-accordion-duration', '--war-accordion-easing', '--war-accordion-item-border', '--war-accordion-item-hover', '--war-accordion-item-radius', '--war-accordion-pad-block', '--war-accordion-pad-inline'] as const;
+const SLOTS = ['(default)', 'header', 'panel', 'icon'] as const;
+const DEPRECATED = new Set<string>();
+
+type Ctor = { elementProperties: Map<PropertyKey, { attribute?: string | boolean; type?: unknown }>; prototype: object };
+
+/** Reference rows built from the element class itself (props, methods) plus the declared events, slots, parts and CSS variables. */
+export function buildAccordionApiReference(ctor: Ctor): WarAccordionApiMember[] {
+  const props = [...ctor.elementProperties.entries()].filter(([k]) => typeof k === 'string').map(([name, options]) => ({
+    section: 'props' as const,
+    name: name as string,
+    detail: typeof options.attribute === 'string' ? `attribute: ${options.attribute}` : options.attribute === false ? 'property only' : 'attribute: same name',
+  }));
+  const methods = Object.getOwnPropertyNames(ctor.prototype)
+    .filter((n) => !n.startsWith('_') && !n.startsWith('#') && n !== 'constructor' && !['render', 'connectedCallback', 'disconnectedCallback', 'firstUpdated', 'updated', 'willUpdate', 'attributeChangedCallback'].includes(n))
+    .filter((n) => typeof Object.getOwnPropertyDescriptor(ctor.prototype, n)?.value === 'function')
+    .map((name) => ({ section: 'methods' as const, name, detail: 'method' }));
+  return [
+    ...props,
+    ...EVENTS.map((name) => ({ section: 'events' as const, name: `war-${name}`, detail: 'CustomEvent' })),
+    ...methods,
+    ...SLOTS.map((name) => ({ section: 'slots' as const, name, detail: 'slot' })),
+    ...CSS_VARS.map((name) => ({ section: 'cssVars' as const, name, detail: 'custom property' })),
+    ...PARTS.map((name) => ({ section: 'parts' as const, name, detail: '::part()' })),
+  ].map((m) => ({ ...m, deprecated: DEPRECATED.has(m.name) || undefined }));
+}
+
+export function filterAccordionApi(
+  rows: readonly WarAccordionApiMember[],
+  { section, query = '', showDeprecated = true }: { section?: WarAccordionApiSection; query?: string; showDeprecated?: boolean } = {},
+): WarAccordionApiMember[] {
+  const needle = query.trim().toLowerCase();
+  return rows.filter((r) => (!section || r.section === section) && (showDeprecated || !r.deprecated) && (!needle || r.name.toLowerCase().includes(needle)));
+}

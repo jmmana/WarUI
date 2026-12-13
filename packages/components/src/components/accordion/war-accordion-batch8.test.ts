@@ -342,3 +342,17 @@ it('ACCO-A13-F03 source regenerates for every framework and the changed-only vie
   expect(d.generateAccordionSource('angular', { headingLevel: 4 })).toContain('heading-level="4"');
   expect(d.generateAccordionSource('html', {}, { items: ['One'] })).toContain('value="one"');
 });
+
+it('ACCO-A13-F04 API reference is generated from the class and filters by section and name', async () => {
+  const d = await import('./accordion-docs-tools.js');
+  const { WarAccordion: Ctor } = await import('./war-accordion.js');
+  const rows = d.buildAccordionApiReference(Ctor);
+  const names = (s: 'props' | 'methods' | 'events' | 'parts') => d.filterAccordionApi(rows, { section: s }).map((r) => r.name);
+  expect(names('props')).toEqual(expect.arrayContaining(['expandMode', 'collapsible', 'loopFocus', 'testMode']));
+  expect(names('methods')).toEqual(expect.arrayContaining(['open', 'close', 'toggle', 'expandAll', 'focusItem', 'getExpanded']));
+  expect(names('events')).toContain('war-value-change');
+  expect(names('parts')).toContain('trigger');
+  expect(d.filterAccordionApi(rows, { query: 'EXPAND' }).every((r) => r.name.toLowerCase().includes('expand'))).toBe(true);
+  expect(d.filterAccordionApi(rows, { query: 'zzzz' })).toEqual([]);
+  expect(d.filterAccordionApi(rows, { showDeprecated: false }).length).toBe(rows.filter((r) => !r.deprecated).length);
+});
