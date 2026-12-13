@@ -162,7 +162,26 @@ export {
   type AutoCompleteAsyncPage,
   type AutoCompleteBenchmark,
   type AutoCompleteRecordedCall,
-} from './autocomplete-testing-extra.js';
+} from './autocomplete-testing-extra.js'
+export {
+  autoCompleteDatasetAdvisories,
+  autoCompleteDebugSnapshot,
+  autoCompleteDecodeConfig,
+  autoCompleteDiagnose,
+  autoCompleteEncodeConfig,
+  autoCompleteExplainMatches,
+  autoCompleteFromDatalist,
+  autoCompleteLocaleCoverage,
+  autoCompletePseudoLocale,
+  autoCompleteReportWarnings,
+  autoCompleteTranslateConfig,
+  autoCompleteUpgradeConfig,
+  autoCompleteWarningCatalog,
+  type AutoCompleteDatasetAdvisory,
+  type AutoCompleteDebugSnapshot,
+  type AutoCompleteDevConfig,
+  type AutoCompleteWarning,
+} from './autocomplete-devtools.js';
 export {
   autoCompleteAssertContract,
   autoCompleteCaptureAnnouncements,
