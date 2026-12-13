@@ -45,3 +45,5 @@ export type {
   WarDataListCacheOptions,
   WarDataListCacheResult,
 } from './cache.js';
+export { WarDataListRangeLoader } from './range.js';
+export type { WarDataListRangeOptions } from './range.js';

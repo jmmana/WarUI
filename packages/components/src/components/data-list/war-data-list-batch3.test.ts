@@ -289,3 +289,108 @@ describe('WarDataList DATA-A01-F20 state-preserving refresh', () => {
     expect(provider).toHaveBeenCalledTimes(2);
   });
 });
+
+const wait = async (list: WarDataList) => {
+  for (let i = 0; i < 3; i++) {
+    await new Promise((resolve) => setTimeout(resolve, 2));
+    await list.updateComplete;
+  }
+};
+
+describe('WarDataList DATA-A01-F15 windowed range loading', () => {
+  const makeProvider = (calls: number[]) => (r: WarDataListRequest) => {
+    calls.push(r.start / r.count);
+    return {
+      items: Array.from({ length: r.count }, (_, i) => ({
+        id: r.start + i,
+        name: `Row ${r.start + i}`,
+      })),
+      total: 1000,
+    };
+  };
+  const setup = async (over: { buffer?: number; cache?: number } = {}) => {
+    const calls: number[] = [];
+    const list = create();
+    list.virtualize = true;
+    list.pageSize = 10;
+    list.viewportCount = 10;
+    list.rangeBuffer = over.buffer ?? 0;
+    list.pageCacheSize = over.cache ?? 3;
+    list.dataProvider = makeProvider(calls);
+    await wait(list);
+    return { list, calls };
+  };
+  const rowEls = (list: WarDataList) => [
+    ...list.shadowRoot!.querySelectorAll<HTMLElement>('[role="listitem"]'),
+  ];
+
+  it('loads only the pages covering the window plus buffer', async () => {
+    const { list, calls } = await setup({ buffer: 10 });
+    expect(list.total).toBe(1000);
+    // visible 0-9 with buffer 10 covers pages 0 and 1 (ceil((10+2*10)/10)=3 max)
+    expect(new Set(calls)).toEqual(new Set([0, 1]));
+    expect(rowEls(list)).toHaveLength(10);
+    expect(rowEls(list)[0].textContent).toContain('Row 0');
+  });
+
+  it('shows placeholders at once after a far jump and fills them in', async () => {
+    const { list, calls } = await setup();
+    calls.length = 0;
+    list.jumpTo(500);
+    await list.updateComplete;
+    let first = rowEls(list)[0];
+    expect(first.getAttribute('aria-busy')).toBe('true');
+    expect(first.getAttribute('tabindex')).toBe('-1');
+    expect(first.getAttribute('aria-posinset')).toBe('501');
+    await wait(list);
+    await wait(list);
+    first = rowEls(list)[0];
+    expect(first.getAttribute('aria-busy')).toBe('false');
+    expect(first.textContent).toContain('Row 500');
+    expect(calls).toEqual([50]);
+  });
+
+  it('aborts requests for ranges scrolled past and bounds the cache', async () => {
+    const aborted: number[] = [];
+    const list = create();
+    list.virtualize = true;
+    list.pageSize = 10;
+    list.viewportCount = 10;
+    list.rangeBuffer = 0;
+    list.pageCacheSize = 2;
+    list.scrollDebounce = 0;
+    list.dataProvider = (r) => {
+      r.signal.addEventListener('abort', () => aborted.push(r.start / 10));
+      return r.start === 0
+        ? {
+            items: Array.from({ length: 10 }, (_, id) => ({ id })),
+            total: 1000,
+          }
+        : new Promise(() => undefined);
+    };
+    await wait(list);
+    list.jumpTo(100);
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    list.jumpTo(200);
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    expect(aborted).toContain(10);
+    const loader = (
+      list as unknown as { rangeLoader: { cachedPages: number[] } }
+    ).rangeLoader;
+    expect(loader.cachedPages.length).toBeLessThanOrEqual(2);
+  });
+
+  it('evicts least recently used pages and refetches revisited ones', async () => {
+    const { list, calls } = await setup({ cache: 2 });
+    for (const target of [100, 200, 300]) {
+      list.jumpTo(target);
+      await wait(list);
+      await wait(list);
+    }
+    calls.length = 0;
+    list.jumpTo(0);
+    await wait(list);
+    await wait(list);
+    expect(calls).toEqual([0]);
+  });
+});

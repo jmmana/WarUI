@@ -2,6 +2,7 @@ import { css, html, nothing, type PropertyValues } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
+import { WarDataListRangeLoader } from './range.js';
 import { WarDataListCache, type WarDataListCacheOptions } from './cache.js';
 import type {
   WarDataListAccessor,
@@ -40,6 +41,14 @@ interface Row {
   content?: WarDataListTemplateResult | string;
   checksum?: string;
 }
+interface Placeholder {
+  __placeholder: number;
+}
+const isPlaceholder = (item: unknown): item is Placeholder =>
+  typeof item === 'object' &&
+  item !== null &&
+  typeof (item as Placeholder).__placeholder === 'number';
+
 interface ViewSnapshot {
   scrollTop: number;
   anchorKey?: WarDataListKey;
@@ -107,6 +116,10 @@ export class WarDataList extends WarElement {
     clientFilter: { attribute: false },
     virtualize: { type: Boolean },
     cache: { attribute: false },
+    rangeBuffer: { type: Number, attribute: 'range-buffer' },
+    pageCacheSize: { type: Number, attribute: 'page-cache-size' },
+    placeholderTemplate: { attribute: false },
+    scrollDebounce: { type: Number, attribute: 'scroll-debounce' },
     preserveState: { attribute: false },
     scrollAnchor: { attribute: 'scroll-anchor' },
     pendingTemplate: { attribute: false },
@@ -236,6 +249,13 @@ export class WarDataList extends WarElement {
   private modeSettled = false;
   declare virtualize: boolean;
   declare cache?: WarDataListCacheOptions;
+  /** Rows requested on each side of the window; setting it enables range loading with `virtualize`. */
+  declare rangeBuffer?: number;
+  declare pageCacheSize: number;
+  declare placeholderTemplate?: WarDataListTemplateResult | string;
+  declare scrollDebounce: number;
+  private rangeLoader?: WarDataListRangeLoader;
+  private rangeTimer?: ReturnType<typeof setTimeout>;
   declare preserveState: WarDataListPreserveState;
   declare scrollAnchor: WarDataListScrollAnchor;
   private snapshot?: ViewSnapshot;
@@ -279,6 +299,8 @@ export class WarDataList extends WarElement {
     this.mode = 'server';
     this.autoThreshold = 1000;
     this.virtualize = false;
+    this.pageCacheSize = 3;
+    this.scrollDebounce = 0;
     this.preserveState = { scroll: true, focus: true, selection: true };
     this.scrollAnchor = 'key';
     this.viewportStart = 0;
@@ -402,6 +424,7 @@ export class WarDataList extends WarElement {
     item: WarDataListItem,
     index = this.rawItems.indexOf(item),
   ): WarDataListKey {
+    if (isPlaceholder(item)) return `placeholder-${item.__placeholder}`;
     if (this.itemKey === undefined) return index;
     const key = this.fieldAccessor(item, this.itemKey, index);
     return typeof key === 'number' || typeof key === 'string' ? key : index;
@@ -440,6 +463,86 @@ export class WarDataList extends WarElement {
   reload(): void {
     this.cacheStore?.invalidate();
     this.refresh();
+  }
+  private get rangeMode(): boolean {
+    return (
+      this.virtualize && this.rangeBuffer !== undefined && !!this.dataProvider
+    );
+  }
+  private initRange(): void {
+    this.rangeLoader?.clear();
+    const provider = this.dataProvider!;
+    const size = this.pageSize || this.count;
+    this.total = undefined;
+    this.rangeLoader = new WarDataListRangeLoader({
+      pageSize: size,
+      pageCacheSize: this.pageCacheSize,
+      fetchPage: async (page, signal) => {
+        const request: WarDataListRequest = {
+          start: page * size,
+          count: size,
+          sort: this.sort,
+          filter: this.filter,
+          cursor: undefined,
+          signal,
+        };
+        this.event('dataRequest', { request, attempt: 1 });
+        const result = await (typeof provider === 'function'
+          ? provider(request)
+          : provider.getData(request));
+        const response = this.validateResponse(result, size);
+        if (response.total !== undefined && response.total !== this.total) {
+          this.total = response.total;
+          queueMicrotask(() => this.syncRange(true));
+        }
+        this.event('dataLoad', { request, response, attempt: 1 });
+        return response;
+      },
+      onChange: () => {
+        this.syncRange(false);
+        this.state('ready');
+      },
+      onError: (error) => {
+        this.error = error;
+        this.state('error');
+      },
+    });
+    this.state('loading');
+    this.syncRange(true);
+  }
+  /** Moves the window so `index` is its first row; unloaded rows show placeholders at once. */
+  jumpTo(index: number): void {
+    const max = Math.max(
+      0,
+      (this.total ?? this.viewportCount) - this.viewportCount,
+    );
+    this.viewportStart = Math.max(0, Math.min(max, Math.trunc(index) || 0));
+  }
+  private scheduleRange(): void {
+    this.syncRange(false);
+    clearTimeout(this.rangeTimer);
+    this.rangeTimer = setTimeout(
+      () => this.syncRange(true),
+      this.scrollDebounce,
+    );
+  }
+  /** Rebuilds the window rows and optionally requests the pages that cover it. */
+  private syncRange(fetch: boolean): void {
+    const loader = this.rangeLoader;
+    if (!loader) return;
+    const total = this.total ?? this.viewportCount;
+    if (fetch)
+      loader.request(
+        this.viewportStart,
+        this.viewportCount,
+        this.rangeBuffer ?? 0,
+        total,
+      );
+    const end = Math.min(total, this.viewportStart + this.viewportCount);
+    const window: WarDataListItem[] = [];
+    for (let i = this.viewportStart; i < end; i++)
+      window.push(loader.isLoaded(i) ? loader.itemAt(i) : { __placeholder: i });
+    this.setItems(window);
   }
   private listElement(): HTMLElement | null {
     return this.shadowRoot?.querySelector<HTMLElement>('[role="list"]') ?? null;
@@ -582,7 +685,19 @@ export class WarDataList extends WarElement {
       this.hasSnapshot = false;
       this.fillCount = 0;
     }
-    if (
+    if (this.rangeMode) {
+      if (
+        changes.has('dataProvider') ||
+        changes.has('rangeBuffer') ||
+        changes.has('pageCacheSize') ||
+        changes.has('sort') ||
+        changes.has('filter') ||
+        changes.has('virtualize')
+      )
+        this.initRange();
+      else if (changes.has('viewportStart') || changes.has('viewportCount'))
+        this.scheduleRange();
+    } else if (
       changes.has('dataSource') ||
       changes.has('dataProvider') ||
       (changes.has('items') && this.sourceFromItems) ||
@@ -743,6 +858,11 @@ export class WarDataList extends WarElement {
     } else this.dirty = true;
   }
   private content(row: Row): WarDataListTemplateResult | string {
+    if (isPlaceholder(row.item))
+      return (
+        this.placeholderTemplate ??
+        html`<span class="placeholder">Loading</span>`
+      );
     if (row.content === undefined) {
       this.renderCount.set(row.key, (this.renderCount.get(row.key) ?? 0) + 1);
       row.content =
@@ -797,7 +917,20 @@ export class WarDataList extends WarElement {
           : event.key === 'End'
             ? this.rows.length - 1
             : Math.max(0, Math.min(this.rows.length - 1, row.index + delta));
-      if (this.virtualize)
+      if (this.rangeMode && delta) {
+        const target = row.index + delta;
+        if (target < 0 || target >= this.rows.length) {
+          this.jumpTo(this.viewportStart + delta);
+          const edge = delta > 0 ? this.rows.length - 1 : 0;
+          void this.updateComplete.then(() =>
+            this.shadowRoot
+              ?.querySelector<HTMLElement>(`[data-index="${edge}"]`)
+              ?.focus(),
+          );
+          return;
+        }
+      }
+      if (this.virtualize && !this.rangeMode)
         this.viewportStart = Math.max(
           0,
           index - Math.floor(this.viewportCount / 2),
@@ -818,12 +951,13 @@ export class WarDataList extends WarElement {
     }
   }
   protected override render() {
-    const visible = this.virtualize
-      ? this.rows.slice(
-          this.viewportStart,
-          this.viewportStart + this.viewportCount,
-        )
-      : this.rows;
+    const visible =
+      this.virtualize && !this.rangeMode
+        ? this.rows.slice(
+            this.viewportStart,
+            this.viewportStart + this.viewportCount,
+          )
+        : this.rows;
     return html` ${(import.meta as ImportMeta & { env?: { DEV?: boolean } }).env?.DEV && this.itemKey === undefined ? html`<small>Index keys: set itemKey to preserve identity when reordering.</small>` : nothing}
       <div
         role="list"
@@ -841,13 +975,13 @@ export class WarDataList extends WarElement {
                 (row) =>
                   html` <div
                     role="listitem"
-                    tabindex="0"
+                    tabindex=${isPlaceholder(row.item) ? '-1' : '0'}
                     data-index=${row.index}
                     aria-label=${this.ariaLabelField ? String(this.fieldAccessor(row.item, this.ariaLabelField, row.index)) : this.label(row)}
-                    aria-busy=${String(this.pendingKeys.has(row.key))}
+                    aria-busy=${String(this.pendingKeys.has(row.key) || isPlaceholder(row.item))}
                     aria-current=${this.selectedKeys.includes(row.key) ? 'true' : 'false'}
                     aria-setsize=${this.total ?? (this.dataProvider ? -1 : this.rows.length)}
-                    aria-posinset=${this.start + row.index + 1}
+                    aria-posinset=${(this.rangeMode ? this.viewportStart : this.start) + row.index + 1}
                     class=${this.animateChanges && (this.lastDiff.inserted.includes(row.key) || this.lastDiff.updated.includes(row.key) || this.lastDiff.moved.some((move) => move.key === row.key)) ? 'changed' : ''}
                     @focus=${() => {
                       this.focusedKey = row.key;
@@ -884,7 +1018,7 @@ export class WarDataList extends WarElement {
               >
                 Previous items</button
               ><button
-                ?disabled=${this.viewportStart + this.viewportCount >= this.rows.length}
+                ?disabled=${this.viewportStart + this.viewportCount >= (this.rangeMode ? (this.total ?? 0) : this.rows.length)}
                 @click=${() => {
                   this.viewportStart += this.viewportCount;
                 }}
