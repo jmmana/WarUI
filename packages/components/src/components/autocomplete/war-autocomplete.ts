@@ -5874,79 +5874,11 @@ export class WarAutocomplete extends WarElement {
     results: readonly OptionItem<unknown>[],
     active: OptionItem<unknown> | undefined,
   ) {
-    const rows = this.flatGroupRows();
-    const height = Math.max(1, Math.floor(this.itemHeight) || 32);
-    const overscan = Math.max(0, Math.floor(this.overscan) || 0);
-    const axis = new (autoCompleteFeature('virtual').VirtualAxis)({
-      count: rows.length,
-      estimate: height,
-      overscan: overscan * height,
-    });
-    const { visible } = axis.visibleRange(this.listScroll, this.listHeight);
-    let sticky: GroupHeaderRow | undefined;
-    for (let i = Math.min(visible.start, rows.length - 1); i >= 0; i--) {
-      const row = rows[i];
-      if (row && 'type' in row && row.type === 'header') {
-        sticky = row;
-        break;
-      }
-    }
-    const optionIndex = (option: OptionItem<unknown>): number =>
-      results.indexOf(option);
-    return html`${
-        this.stickyGroupHeaders && sticky
-          ? html`<div
-              part="group-sticky"
-              role="presentation"
-              style=${styleMap({
-                position: 'sticky',
-                insetBlockStart: '0',
-                blockSize: '0',
-                overflow: 'visible',
-                zIndex: '1',
-              })}
-            >
-              <div
-                part="group-label group-label-sticky"
-                role="presentation"
-                style=${styleMap({ blockSize: `${height}px`, boxSizing: 'border-box' })}
-              >
-                ${this.renderGroupHeader(sticky)}
-              </div>
-            </div>`
-          : nothing
-      }
-      <div
-        part="spacer"
-        role="presentation"
-        style=${styleMap({ position: 'relative', blockSize: `${axis.totalSize}px` })}
-      >
-        <div
-          part="window"
-          role="presentation"
-          style=${styleMap({
-            position: 'absolute',
-            insetInline: '0',
-            insetBlockStart: `${axis.offset(visible.start)}px`,
-          })}
-        >
-          ${rows.slice(visible.start, visible.end).map((row) =>
-            'type' in row && row.type === 'header'
-              ? html`<div
-                  part="group-label"
-                  role="presentation"
-                  style=${styleMap({ blockSize: `${height}px`, boxSizing: 'border-box' })}
-                >
-                  ${this.renderGroupHeader(row)}
-                </div>`
-              : this.renderOption(row as OptionItem<unknown>, results, active, {
-                  index: optionIndex(row as OptionItem<unknown>),
-                  total: results.length,
-                  height,
-                }),
-          )}
-        </div>
-      </div>`;
+    return autoCompleteFeature('lists').renderVirtualGroups(
+      this,
+      results,
+      active,
+    );
   }
 
   private axis(): VirtualAxis {
@@ -6041,56 +5973,8 @@ export class WarAutocomplete extends WarElement {
 
   /** Rows for paging state after the options. */
   private renderPaging(count: number): unknown {
-    const source = this.source;
-    if (!source || count === 0) return nothing;
-    const rows: unknown[] = [];
-    if (source.loadingMoreItems)
-      rows.push(
-        html`<div part="empty loading-more" role="presentation">
-          ${this.loadingMoreText}
-        </div>`,
-      );
-    else if (source.pageError !== undefined)
-      rows.push(
-        html`<div part="empty page-error" role="presentation">
-          ${this.errorText}
-          <button
-            part="retry"
-            type="button"
-            tabindex="-1"
-            @mousedown=${(e: Event) => e.preventDefault()}
-            @click=${() => source.loadMore()}
-          >
-            ${this.retryText}
-          </button>
-        </div>`,
-      );
-    else if (source.hasMore && this.effectiveLoadMode === 'button')
-      rows.push(
-        html`<div part="footer" role="presentation">
-          <button
-            part="load-more"
-            type="button"
-            tabindex="-1"
-            @mousedown=${(e: Event) => e.preventDefault()}
-            @click=${() => source.loadMore()}
-          >
-            ${this.loadMoreText}
-          </button>
-        </div>`,
-      );
-    else if (!source.hasMore && this.endText !== '')
-      rows.push(
-        html`<div part="empty end" role="presentation">${this.endText}</div>`,
-      );
-    if (this.showTotal && source.total !== undefined)
-      rows.push(
-        html`<div part="empty total" role="presentation">
-          Showing ${count} of
-          ${this.totalCountKind === 'estimate' ? 'about ' : ''}${source.total}${this.totalCountKind === 'lower-bound' ? '+' : ''}
-        </div>`,
-      );
-    return rows;
+    if (!this.source || count === 0) return nothing;
+    return autoCompleteFeature('lists').renderPaging(this, count);
   }
 
   protected revealActive(): void {
@@ -6141,50 +6025,7 @@ export class WarAutocomplete extends WarElement {
     results: readonly OptionItem<unknown>[],
     active: OptionItem<unknown> | undefined,
   ) {
-    const axis = this.axis();
-    const { visible } = axis.visibleRange(this.listScroll, this.listHeight);
-    const height = Math.max(1, Math.floor(this.itemHeight) || 32);
-    if (this.getOptionHeight) {
-      for (let i = visible.start; i < visible.end; i++) {
-        const option = results[i];
-        if (option)
-          axis.measure(
-            i,
-            this.optionHeightFor(option, i),
-            this.listScroll,
-            this.listHeight,
-          );
-      }
-    }
-    const slice = results.slice(visible.start, visible.end);
-    return html`<div
-      part="spacer"
-      role="presentation"
-      style=${styleMap({
-        position: 'relative',
-        blockSize: `${axis.totalSize}px`,
-      })}
-    >
-      <div
-        part="window"
-        role="presentation"
-        style=${styleMap({
-          position: 'absolute',
-          insetInline: '0',
-          insetBlockStart: `${axis.offset(visible.start)}px`,
-        })}
-      >
-        ${slice.map((option, i) =>
-          this.renderOption(option, results, active, {
-            index: visible.start + i,
-            total: results.length,
-            height: this.getOptionHeight
-              ? this.optionHeightFor(option, visible.start + i)
-              : height,
-          }),
-        )}
-      </div>
-    </div>`;
+    return autoCompleteFeature('lists').renderVirtual(this, results, active);
   }
 
   protected renderLabel(option: OptionItem<unknown>): unknown {
@@ -6287,82 +6128,7 @@ export class WarAutocomplete extends WarElement {
     results: readonly OptionItem<unknown>[],
     active: OptionItem<unknown> | undefined,
   ) {
-    const groups: {
-      header: GroupHeaderRow;
-      options: OptionItem<unknown>[];
-      more?: number;
-    }[] = [];
-    for (const row of this.groupRows ?? []) {
-      if (row.type === 'header') groups.push({ header: row, options: [] });
-      else if (row.type === 'option') groups.at(-1)?.options.push(row.option);
-      else if (groups.length > 0) groups[groups.length - 1]!.more = row.hidden;
-    }
-    return groups.map(
-      ({ header, options, more }, index) =>
-        html`<div
-          part="group"
-          role="group"
-          aria-labelledby="${this.uid}-group-${index}"
-        >
-          <div
-            part="group-label"
-            role="presentation"
-            id="${this.uid}-group-${index}"
-          >
-            ${
-              this.collapsibleGroups
-                ? html`<button
-                    part="group-toggle"
-                    type="button"
-                    tabindex="-1"
-                    aria-expanded=${String(!header.collapsed)}
-                    @mousedown=${(e: Event) => e.preventDefault()}
-                    @click=${() => this.toggleGroup(header.key)}
-                  >
-                    ${this.renderGroupHeader(header)}
-                  </button>`
-                : this.renderGroupHeader(header)
-            }
-            ${
-              this.multiple && this.groupSelectAll
-                ? html`<button
-                    part="group-select"
-                    type="button"
-                    role="checkbox"
-                    tabindex="-1"
-                    aria-label=${`Select all in ${header.label}`}
-                    aria-checked=${String(this.groupSelectionState(header.key))}
-                    @mousedown=${(e: Event) => e.preventDefault()}
-                    @click=${() =>
-                      this.groupSelectionState(header.key) === true
-                        ? this.deselectGroup(header.key)
-                        : this.selectGroup(header.key)}
-                  ></button>`
-                : nothing
-            }
-            ${
-              this.showGroupCount
-                ? html`<span part="group-count"
-                    >${this.groupTotals?.[header.key] !== undefined ? `${header.count} / ${this.groupTotals[header.key]}` : header.count}</span
-                  >`
-                : nothing
-            }
-          </div>
-          ${options.map((option) => this.renderOption(option, results, active))}
-          ${
-            more
-              ? html`<div
-                  part="group-more"
-                  role="presentation"
-                  @mousedown=${(e: Event) => e.preventDefault()}
-                  @click=${() => this.showMoreInGroup(header.key)}
-                >
-                  ${this.showMoreText} (${more})
-                </div>`
-              : nothing
-          }
-        </div>`,
-    );
+    return autoCompleteFeature('lists').renderGroups(this, results, active);
   }
 
   override render() {
