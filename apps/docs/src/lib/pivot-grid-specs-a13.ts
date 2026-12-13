@@ -271,4 +271,24 @@ export const pivotSpecsA13: Record<string, PivotSpec> = {
         el.getEffectiveTheme() + ' ' + String((window as any).__r ?? ''),
     },
   ],
+  'PIVO-A13-F14': [
+    'Right-to-left and logical property styling',
+    'The stylesheet uses logical properties only, so dir=rtl mirrors the grid.',
+    {
+      props: {
+        rows: ['region'],
+        columns: ['category'],
+        values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }],
+      },
+      actions: {
+        RTL: (el: any) => {
+          el.setAttribute('dir', 'rtl');
+        },
+        LTR: (el: any) => {
+          el.setAttribute('dir', 'ltr');
+        },
+      },
+      state: (el: any) => el.getAttribute('dir') ?? 'ltr',
+    },
+  ],
 };
