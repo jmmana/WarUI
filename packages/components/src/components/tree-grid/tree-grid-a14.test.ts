@@ -515,3 +515,47 @@ test('TREE-A14-F10 canonical events carry a normalised source, an adapter name a
   expect(treeAdapterEventName('cellFocus', 'svelte')).toBe('oncellfocus');
   for (const c of TREE_EVENT_CONTRACT) expect(c.payload).toContain('source');
 });
+
+test('TREE-A14-F11 test ids depend only on node and column ids, escape consistently and are absent when off', async () => {
+  const { treeTestIdEscape } = await import('./tree-platform.js');
+  const data = [
+    {
+      id: 'a b/1',
+      name: 'Odd',
+      code: 'X',
+      children: [{ id: 'k"q', name: 'Kid', code: 'Y' }],
+    },
+    { id: 'z', name: 'Zed', code: 'Z' },
+  ];
+  const el = await grid({ defaultExpandDepth: 1 }, data);
+  await settle(el);
+  expect(el.shadowRoot!.querySelector('[data-testid]')).toBeNull();
+  el.testIds = true;
+  await settle(el);
+  const t = el.platform.testId;
+  const row = el.shadowRoot!.querySelector(t.selector(t.row('a b/1')));
+  expect(row).not.toBeNull();
+  expect(t.row('a b/1')).toBe('row-a~20~b~2f~1');
+  expect(
+    el.shadowRoot!.querySelector(t.selector(t.cell('a b/1', 'code'))),
+  ).not.toBeNull();
+  expect(
+    el.shadowRoot!.querySelector(t.selector(t.toggle('a b/1'))),
+  ).not.toBeNull();
+  expect(el.shadowRoot!.querySelector(t.selector(t.row('k"q')))).not.toBeNull();
+  // ids ignore the index: reordering the data keeps the same ids per node
+  el.data = [...data].reverse();
+  await settle(el);
+  expect(el.shadowRoot!.querySelector(t.selector(t.row('z')))).not.toBeNull();
+  // prefix changes the ids; off removes the attributes
+  el.testIdPrefix = 'emp';
+  await settle(el);
+  expect(
+    el.shadowRoot!.querySelector('[data-testid="emp-row-z"]'),
+  ).not.toBeNull();
+  expect(el.shadowRoot!.querySelector('[data-testid="row-z"]')).toBeNull();
+  el.testIds = false;
+  await settle(el);
+  expect(el.shadowRoot!.querySelector('[data-testid]')).toBeNull();
+  expect(treeTestIdEscape('ok_1.2-3')).toBe('ok_1.2-3');
+});

@@ -324,4 +324,46 @@ export const treeSpecsA14: Record<string, TreeSpec> = {
       state: (el) => JSON.stringify({ log: el.dataset.out }),
     },
   ],
+  'TREE-A14-F11': [
+    'Stable Test IDs',
+    'With test ids on, rows, cells and toggles carry data-testid values built only from the node id and column id, so they survive sorting and reordering. Ids with special characters are escaped consistently, a prefix changes every id, and turning the option off removes every attribute.',
+    {
+      data: treeOrg,
+      props: {
+        columns: treeOrgColumns,
+        defaultExpandDepth: 1,
+        testIds: true,
+        testIdPrefix: 'org',
+      },
+      actions: {
+        'Turn test ids off': (el) => {
+          el.testIds = false;
+        },
+        'Turn test ids on': (el) => {
+          el.testIds = true;
+        },
+        'Prefix: demo': (el) => {
+          el.testIdPrefix = 'demo';
+        },
+        'Copy selector for r1': (el) => {
+          const t = (
+            el as never as {
+              platform: {
+                testId: {
+                  row(id: string): string;
+                  selector(id: string): string;
+                };
+              };
+            }
+          ).platform.testId;
+          el.dataset.out = t.selector(t.row('r1'));
+        },
+      },
+      state: (el) =>
+        JSON.stringify({
+          stamped: el.shadowRoot?.querySelectorAll('[data-testid]').length ?? 0,
+          selector: el.dataset.out,
+        }),
+    },
+  ],
 };

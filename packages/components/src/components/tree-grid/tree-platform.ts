@@ -14,6 +14,23 @@ export interface TreePlatformProps {
   now?: number | (() => number);
 }
 
+/** Escapes an id for a test id: anything outside [A-Za-z0-9_.-] becomes ~hex. */
+export const treeTestIdEscape = (value: string): string =>
+  value.replace(
+    /[^A-Za-z0-9_.-]/g,
+    (c) => `~${c.codePointAt(0)!.toString(16)}~`,
+  );
+
+export interface TreeTestIds {
+  row(id: string): string;
+  cell(id: string, column: string): string;
+  toggle(id: string): string;
+  /** A CSS selector for one of the ids above. */
+  selector(testId: string): string;
+}
+
+const STAMPED = 'data-war-stamped';
+
 export class TreePlatform {
   static properties: PropertyDeclarations = {
     testIds: { attribute: 'test-ids', type: Boolean },
@@ -31,8 +48,48 @@ export class TreePlatform {
     return this.grid;
   }
 
+  /** Test id builders; they depend only on node id and column id. */
+  get testId(): TreeTestIds {
+    const prefix = this.g.testIdPrefix ? `${this.g.testIdPrefix}-` : '';
+    const e = treeTestIdEscape;
+    return {
+      row: (id) => `${prefix}row-${e(id)}`,
+      cell: (id, column) => `${prefix}cell-${e(id)}-${e(column)}`,
+      toggle: (id) => `${prefix}toggle-${e(id)}`,
+      selector: (testId) => `[data-testid="${testId.replace(/"/g, '\\"')}"]`,
+    };
+  }
+
+  private stamp(): void {
+    const root = this.grid.shadowRoot;
+    if (!root) return;
+    const on = !!this.g.testIds;
+    if (!on) {
+      for (const n of root.querySelectorAll(`[${STAMPED}]`)) {
+        n.removeAttribute('data-testid');
+        n.removeAttribute(STAMPED);
+      }
+      return;
+    }
+    const ids = this.testId;
+    const set = (n: Element, value: string) => {
+      if (n.getAttribute('data-testid') !== value)
+        n.setAttribute('data-testid', value);
+      n.setAttribute(STAMPED, '');
+    };
+    for (const row of root.querySelectorAll<HTMLElement>('.row[data-key]')) {
+      const id = row.dataset['key']!;
+      set(row, ids.row(id));
+      for (const cell of row.querySelectorAll<HTMLElement>('[data-field]'))
+        set(cell, ids.cell(id, cell.dataset['field']!));
+      const toggle = row.querySelector('[data-toggle]');
+      if (toggle) set(toggle, ids.toggle(id));
+    }
+  }
+
   /** Called after every render. */
   afterUpdate(): void {
+    this.stamp();
     if (!this.readyEmitted) {
       this.readyEmitted = true;
       this.grid.announceLifecycle('ready', {
