@@ -46,6 +46,10 @@ export interface WarDataViewTheme {
   easing?: string;
   /** Simulated prefers-reduced-motion for demos and tests. */
   osReducedMotion?: boolean;
+  /** Extra classes per part name. */
+  partClassNames?: Record<string, string>;
+  /** Declarations per part name, scoped to the shadow root. */
+  partStyles?: Record<string, string>;
   osScheme?: 'light' | 'dark';
 }
 

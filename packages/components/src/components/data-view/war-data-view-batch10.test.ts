@@ -241,3 +241,32 @@ describe('WarDataView DATA-A11 motion', () => {
     expect(events).toHaveLength(1);
   });
 });
+
+describe('WarDataView DATA-A11 parts', () => {
+  it('DATA-A11-F11 documents every rendered part and applies classes and styles per part', async () => {
+    const { PART_NAMES, partReference } = await import('./themeparts.js');
+    const element = await make({
+      selectedKeys: [1],
+      theme: {
+        partClassNames: { row: 'a b a' },
+        partStyles: { row: 'opacity: 0.9; } x {' },
+      },
+    });
+    const root = element.shadowRoot!;
+    for (const node of root.querySelectorAll('[part]'))
+      for (const name of (node.getAttribute('part') ?? '').split(/\s+/))
+        expect(PART_NAMES).toContain(name);
+    const row = root.querySelector('[data-war-row]')!;
+    expect(row.getAttribute('data-part')).toBe('row');
+    expect([...row.classList]).toEqual(expect.arrayContaining(['a', 'b']));
+    expect(root.querySelector('style[data-war-part-styles]')?.textContent).toBe(
+      "[part~='row']{opacity: 0.9;  x }",
+    );
+    expect(partReference()).toHaveLength(PART_NAMES.length);
+    element.theme = {};
+    element.requestUpdate();
+    await element.updateComplete;
+    expect(row.classList.contains('a')).toBe(false);
+    expect(root.querySelector('style[data-war-part-styles]')).toBeNull();
+  });
+});
