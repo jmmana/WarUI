@@ -523,3 +523,31 @@ describe('WarDataView DATA-A11 csp', () => {
     ).toHaveLength(1);
   });
 });
+
+describe('WarDataView DATA-A11 print', () => {
+  it('DATA-A11-F20 limits printed rows, shows a notice and fires print events', async () => {
+    const element = await make({ theme: { printRowLimit: 2 } }, 5);
+    const events: string[] = [];
+    element.addEventListener('war-before-print', () => events.push('before'));
+    element.addEventListener('war-after-print', () => events.push('after'));
+    const print = vi.fn(() => {
+      expect(
+        element.shadowRoot!.querySelectorAll('[data-war-print-hidden]'),
+      ).toHaveLength(3);
+      expect(
+        element.shadowRoot!.querySelector('[part="print-notice"]')!.textContent,
+      ).toBe('Showing 2 of 5 rows');
+    });
+    (window as any).print = print;
+    element.print();
+    expect(print).toHaveBeenCalled();
+    window.dispatchEvent(new Event('afterprint'));
+    expect(events).toEqual(['before', 'after']);
+    expect(
+      element.shadowRoot!.querySelectorAll('[data-war-print-hidden]'),
+    ).toHaveLength(0);
+    expect(
+      element.shadowRoot!.querySelector('style[data-war-print]')!.textContent,
+    ).toContain('break-inside:avoid');
+  });
+});

@@ -5422,6 +5422,9 @@ export class WarDataView extends WarElement {
   focusItem(key: WarDataViewKey): boolean {
     return F.focusItem?.(this, key) ?? false;
   }
+  print(): void {
+    F.printView?.(this);
+  }
   adoptStyles(target: ShadowRoot): number {
     return F.adoptStyles?.(this, target) ?? 0;
   }

@@ -237,6 +237,7 @@ import type {
 } from './themeheadless.js';
 import type { setDensity, setTheme } from './themeswitch.js';
 import type { portalTarget, syncScope } from './themescope.js';
+import type { preparePrint, printView } from './themeprint.js';
 import type { getTokenValue, syncTokens } from './themetokens.js';
 import type { syncRestore } from './a11yrestore.js';
 import type { syncAction } from './a11yaction.js';
@@ -537,6 +538,8 @@ export interface WarDataViewFeatureSet {
   setDensity?: typeof setDensity;
   syncScope?: typeof syncScope;
   portalTarget?: typeof portalTarget;
+  printView?: typeof printView;
+  preparePrint?: typeof preparePrint;
   syncTokens?: typeof syncTokens;
   getTokenValue?: typeof getTokenValue;
   resolveDir?: typeof resolveDir;

@@ -85,6 +85,8 @@ export interface WarDataViewTheme {
   styleStrategy?: 'style' | 'constructable' | 'link' | 'none';
   /** Stylesheet URL for the link strategy. */
   stylesheetHref?: string;
+  /** Maximum rows printed; the rest are replaced by a truncation notice. */
+  printRowLimit?: number;
   osScheme?: 'light' | 'dark';
 }
 
