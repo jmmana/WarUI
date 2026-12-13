@@ -576,4 +576,114 @@ describe('WarColorPicker area A04 swatches and palettes', () => {
     expect(errors).toHaveBeenCalled();
     expect(sw(noMigrate)).toHaveLength(1);
   });
+  it('COLO-A04-F15 resolves object and CSS variable tokens and keeps the selection by name', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const el = await mount({
+      swatches: [],
+      tokenPrefix: '--brand-',
+      palettes: [
+        {
+          id: 'css',
+          name: 'Brand',
+          tokens: ['--brand-main', '--brand-alt', '--brand-bad'],
+        },
+        {
+          id: 'obj',
+          name: 'Object',
+          tokens: { primary: SET[0]!, bad: 'nope' },
+        },
+      ],
+    });
+    const resolved = vi.fn();
+    el.addEventListener('tokensResolved', resolved);
+    el.style.setProperty('--brand-main', SET[2]!);
+    el.style.setProperty('--brand-alt', 'var(--brand-main)');
+    el.style.setProperty('--brand-bad', '12px');
+    el.requestUpdate();
+    await el.updateComplete;
+    expect(sw(el).map((b) => b.getAttribute('aria-label'))).toEqual([
+      'main',
+      'alt',
+      'primary',
+    ]);
+    expect(resolved).toHaveBeenCalled();
+    sw(el)[0]!.click();
+    await el.updateComplete;
+    expect(sw(el)[0]!.getAttribute('aria-checked')).toBe('true');
+    el.style.setProperty('--brand-main', SET[1]!);
+    el.requestUpdate();
+    await el.updateComplete;
+    await Promise.resolve();
+    await el.updateComplete;
+    expect(el.currentValue.toLowerCase()).toBe(SET[1]);
+    expect(sw(el)[0]!.getAttribute('aria-checked')).toBe('true');
+  });
+  it('COLO-A04-F16 reports the token reference and drops the link on manual edits', async () => {
+    const el = await mount({
+      swatches: [],
+      palettes: [
+        {
+          id: 'obj',
+          name: 'Object',
+          tokens: { primary: SET[0]!, accent: SET[1]! },
+        },
+      ],
+      tokenOutput: 'reference',
+      tokenReferenceFormat: 'token({name})',
+    });
+    const tokens = vi.fn();
+    el.addEventListener('tokenChange', tokens);
+    sw(el)[1]!.click();
+    await el.updateComplete;
+    expect((tokens.mock.calls[0]![0] as CustomEvent).detail).toMatchObject({
+      token: 'accent',
+      value: 'token(accent)',
+    });
+    el.defaultValue = SET[0]!;
+    (el as unknown as { setColor(v: string): void }).setColor(SET[4]!);
+    await el.updateComplete;
+    expect(
+      (tokens.mock.calls.at(-1)![0] as CustomEvent).detail.token,
+    ).toBeNull();
+    el.value = 'token(primary)';
+    await el.updateComplete;
+    expect(sw(el)[0]!.getAttribute('aria-checked')).toBe('true');
+  });
+  it('COLO-A04-F17 renders a shade matrix with headers, gaps and derived labels', async () => {
+    const el = await mount({
+      swatches: [],
+      paletteDisplay: 'matrix',
+      palettes: [
+        {
+          id: 'scale',
+          name: 'Scale',
+          scale: {
+            red: { 100: SET[0]!, 500: SET[0]!, 900: SET[0]! },
+            blue: { 100: SET[2]!, 900: SET[2]! },
+          },
+        },
+      ],
+    });
+    const grid = el.shadowRoot!.querySelector('[role="grid"]')!;
+    expect(grid.querySelectorAll('[role="columnheader"]')).toHaveLength(3);
+    expect(grid.querySelectorAll('[role="rowheader"]')).toHaveLength(2);
+    expect(grid.querySelectorAll('.gap')).toHaveLength(1);
+    expect(sw(el)).toHaveLength(5);
+    expect(sw(el)[0]!.getAttribute('aria-label')).toBe('red 100');
+    expect(sw(el)[0]!.getAttribute('role')).toBe('gridcell');
+    sw(el)[0]!.focus();
+    press(sw(el)[0]!, 'ArrowDown');
+    await el.updateComplete;
+    await el.updateComplete;
+    expect(el.shadowRoot!.activeElement).toBe(sw(el)[3]);
+    press(sw(el)[3]!, 'ArrowRight');
+    await el.updateComplete;
+    await el.updateComplete;
+    expect(el.shadowRoot!.activeElement).toBe(sw(el)[4]);
+    el.showScaleHeaders = false;
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelectorAll('[role="rowheader"]')).toHaveLength(
+      0,
+    );
+  });
 });

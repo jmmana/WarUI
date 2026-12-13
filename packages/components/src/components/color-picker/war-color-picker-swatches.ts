@@ -16,10 +16,14 @@ export interface WarColorPickerSwatch {
   id?: string;
   index: number;
   paletteId?: string;
+  token?: string;
 }
 
 const CSS = `.gh{margin:8px 0 4px;font-size:12px;font-weight:600;background:none;border:0;padding:0;color:inherit}
 .tabs{display:flex;gap:4px;overflow-x:auto}
+.matrix{grid-template-columns:auto repeat(var(--mcols,8),var(--war-swatch-size,var(--_size)))!important}
+.ch,.rh{font-size:11px;align-self:center;justify-self:center}
+.gap{display:block}
 .swatches{display:grid;gap:var(--war-swatch-gap,4px);grid-template-columns:repeat(var(--cols,8),var(--war-swatch-size,24px))}
 .sw{box-sizing:border-box;inline-size:var(--war-swatch-size,24px);block-size:var(--war-swatch-size,24px);padding:0;border:1px solid var(--war-color-border,currentColor);border-radius:var(--war-swatch-radius,4px);background:var(--sw);cursor:pointer}
 .sw[aria-checked=true]{outline:2px solid var(--war-color-focus,currentColor);outline-offset:1px}
@@ -247,16 +251,149 @@ function tipOf(host: SwatchesHost, sw: WarColorPickerSwatch): string {
 export interface WarColorPickerPalette {
   id: string;
   name: string;
-  swatches: WarColorPickerSwatchEntry[];
+  swatches?: WarColorPickerSwatchEntry[];
+  /** Design tokens: a name to value map, or custom property names for tokenSource cssVariables. */
+  tokens?: Record<string, string> | string[];
+  /** Shade scale: hue name to shade name to colour. */
+  scale?: Record<string, Record<string, string | WarColorPickerColor>>;
 }
 interface Section {
   id: string | undefined;
   name: string | undefined;
-  items: (WarColorPickerSwatch | 'none')[];
+  items: (WarColorPickerSwatch | 'none' | 'gap')[];
+  matrix?: { hues: string[]; shades: string[]; byHue: boolean };
   /** Where its swatches come from; presets are the default. */
   source?: 'recent' | 'custom';
 }
 /** Sections in order: the plain swatches, then each named palette (empty ones are hidden). */
+/** Flattens a shade scale into labelled entries and, for the matrix, a layout with gaps. */
+function scaleCells(host: SwatchesHost, p: WarColorPickerPalette) {
+  if (!p.scale) return undefined;
+  const hues = Object.keys(p.scale);
+  const shades = [
+    ...new Set(hues.flatMap((h) => Object.keys(p.scale![h]!))),
+  ].sort((a, b) => Number(a) - Number(b) || a.localeCompare(b));
+  const entries: WarColorPickerSwatchInput[] = [];
+  const keys: string[] = [];
+  for (const hue of hues)
+    for (const shade of shades) {
+      const color = p.scale[hue]![shade];
+      if (color === undefined) continue;
+      entries.push({ color, label: `${hue} ${shade}`, id: `${hue}-${shade}` });
+      keys.push(`${hue}|${shade}`);
+    }
+  const byHue = rec(host).matrixOrientation !== 'hues-columns';
+  const layout = (items: WarColorPickerSwatch[]): Section['items'] => {
+    const at = new Map(
+      keys.map((k, i) => [k, items.find((s) => s.id === k.replace('|', '-'))]),
+    );
+    void items;
+    const out: Section['items'] = [];
+    const rows = byHue ? hues : shades;
+    const cols = byHue ? shades : hues;
+    for (const r of rows)
+      for (const c of cols)
+        out.push(at.get(byHue ? `${r}|${c}` : `${c}|${r}`) ?? 'gap');
+    return out;
+  };
+  return { entries, hues, shades, layout };
+}
+const tokenState = new WeakMap<
+  SwatchesHost,
+  { name?: string; selecting?: boolean; last?: string; wired?: boolean }
+>();
+const tokenOf = (host: SwatchesHost) => {
+  let t = tokenState.get(host);
+  if (!t) tokenState.set(host, (t = {}));
+  return t;
+};
+/** Design-token swatches: object values, or custom properties read from the scope element. */
+function resolveTokens(
+  host: SwatchesHost,
+  p: WarColorPickerPalette,
+): WarColorPickerSwatch[] {
+  const source = String(
+    rec(host).tokenSource ??
+      (Array.isArray(p.tokens) ? 'cssVariables' : 'object'),
+  );
+  const prefix = String(rec(host).tokenPrefix ?? '');
+  const scope =
+    rec(host).tokenScope === 'document'
+      ? host.ownerDocument.documentElement
+      : host;
+  const style = host.ownerDocument.defaultView?.getComputedStyle(scope);
+  const pairs: [string, string][] = Array.isArray(p.tokens)
+    ? p.tokens.map((n) => [n, style?.getPropertyValue(n).trim() ?? ''])
+    : Object.entries(p.tokens ?? {}).map(([n, v]) => [
+        n,
+        source === 'cssVariables'
+          ? (style?.getPropertyValue(v).trim() ?? '')
+          : v,
+      ]);
+  const entries: WarColorPickerSwatchInput[] = [];
+  const map: Record<string, string> = {};
+  for (const [name, value] of pairs) {
+    const c = value ? host.parseAny(value) : undefined;
+    if (!c) {
+      host.warn(`Token ${name} does not resolve to a color and was skipped.`);
+      continue;
+    }
+    entries.push({
+      color: c,
+      label: name.startsWith(prefix) ? name.slice(prefix.length) : name,
+      id: name,
+    });
+    map[name] = cssHex({ h: c.h, s: c.s, v: c.v, a: c.a ?? 1 });
+  }
+  const list = swatchList(host, entries, p.id);
+  list.forEach((sw) => (sw.token = sw.id));
+  const t = tokenOf(host);
+  const json = JSON.stringify(map);
+  if (t.last !== json) {
+    t.last = json;
+    queueMicrotask(() =>
+      host.event('tokensResolved', { palette: p.id, tokens: map }),
+    );
+  }
+  return list;
+}
+const referenceOf = (host: SwatchesHost, name: string) =>
+  shown(
+    rec(host).tokenReferenceFormat,
+    rec(host).tokenSource === 'cssVariables' || name.startsWith('--')
+      ? 'var({name})'
+      : '{name}',
+  ).replace('{name}', name);
+function wireTokens(host: SwatchesHost): void {
+  const t = tokenOf(host);
+  if (t.wired) return;
+  t.wired = true;
+  host.addEventListener('valueChange', () => {
+    if (t.selecting || t.name === undefined) return;
+    t.name = undefined;
+    host.event('tokenChange', {
+      token: null,
+      reference: null,
+      value: host.currentValue,
+    });
+  });
+}
+function selectToken(host: SwatchesHost, sw: WarColorPickerSwatch): void {
+  const t = tokenOf(host);
+  t.selecting = true;
+  select(host, sw, 'token');
+  t.selecting = false;
+  t.name = sw.token;
+  const reference = referenceOf(host, sw.token!);
+  const mode = String(rec(host).tokenOutput ?? 'resolved');
+  host.event('tokenChange', {
+    token: sw.token,
+    reference,
+    color: cssHex(sw.color),
+    value: mode === 'reference' ? reference : cssHex(sw.color),
+    output: mode,
+  });
+}
 function sectionsOf(host: SwatchesHost): Section[] {
   const out: Section[] = [];
   const plain = swatchList(host);
@@ -266,8 +403,27 @@ function sectionsOf(host: SwatchesHost): Section[] {
     []) {
     if (seen.has(p.id)) host.warn(`Duplicate palette id: ${p.id}`);
     seen.add(p.id);
-    const items = swatchList(host, p.swatches, p.id);
-    if (items.length) out.push({ id: p.id, name: p.name, items });
+    const cells = scaleCells(host, p);
+    const items = cells
+      ? swatchList(host, cells.entries, p.id)
+      : p.tokens
+        ? resolveTokens(host, p)
+        : swatchList(host, p.swatches ?? [], p.id);
+    if (!items.length) continue;
+    const matrix =
+      cells && rec(host).paletteDisplay === 'matrix'
+        ? {
+            hues: cells.hues,
+            shades: cells.shades,
+            byHue: rec(host).matrixOrientation !== 'hues-columns',
+          }
+        : undefined;
+    out.push({
+      id: p.id,
+      name: p.name,
+      items: matrix ? cells!.layout(items) : items,
+      matrix,
+    });
   }
   const recent = recentsOf(host);
   if (rec(host).showRecent && recent.length)
@@ -287,7 +443,7 @@ function sectionsOf(host: SwatchesHost): Section[] {
     });
   let n = 0;
   for (const sec of out)
-    for (const sw of sec.items) if (sw !== 'none') sw.index = n++;
+    for (const sw of sec.items) if (typeof sw === 'object') sw.index = n++;
   if (rec(host).showNoColor && out[0]) {
     const end = rec(host).noColorPosition === 'end';
     const last = out[out.length - 1]!;
@@ -678,17 +834,40 @@ function render(host: SwatchesHost): TemplateResult | undefined {
   if (secs.length === 0)
     return only ? html`<p role="status">No swatches available.</p>` : undefined;
   const flat = secs.flatMap((s) => s.items);
-  const all = flat.filter((x): x is WarColorPickerSwatch => x !== 'none');
+  const all = flat.filter(
+    (x): x is WarColorPickerSwatch => typeof x === 'object',
+  );
   const cols = Math.max(1, Math.trunc(num(host, 'swatchColumns', 8)));
   const noneActive = Boolean(rec(host).showNoColor) && isNoColor(host);
   const preferred = rec(host).selectedPaletteId as string | undefined;
   const key = colorKey(host.color);
   const matches = (sw: WarColorPickerSwatch) => colorKey(sw.color) === key;
+  wireTokens(host);
+  const tk = tokenOf(host);
+  const incoming =
+    typeof rec(host).value === 'string'
+      ? (rec(host).value as string)
+      : undefined;
+  if (incoming && tk.name === undefined) {
+    const hit = all.find(
+      (sw) => sw.token && referenceOf(host, sw.token) === incoming,
+    );
+    if (hit) tk.name = hit.token;
+  }
+  const tokenSw =
+    tk.name === undefined ? undefined : all.find((sw) => sw.token === tk.name);
+  if (tokenSw && colorKey(tokenSw.color) !== key)
+    queueMicrotask(() => {
+      tk.selecting = true;
+      host.setColor(tokenSw.color);
+      tk.selecting = false;
+    });
   const pickedSw = noneActive
     ? undefined
-    : (preferred &&
+    : (tokenSw ??
+      ((preferred &&
         all.find((sw) => sw.paletteId === preferred && matches(sw))) ||
-      all.find(matches);
+        all.find(matches)));
   const view = viewOf(host);
   const layout = String(rec(host).paletteLayout ?? 'groups');
   const named = secs.filter((s) => s.id !== undefined);
@@ -708,7 +887,19 @@ function render(host: SwatchesHost): TemplateResult | undefined {
       ? none
       : pickedSw
         ? flat.indexOf(pickedSw)
-        : flat.indexOf(visible[0]!.items[0]!));
+        : (() => {
+            const v0 = visible[0]!;
+            const off = secs
+              .slice(0, secs.indexOf(v0))
+              .reduce((n, x) => n + x.items.length, 0);
+            return (
+              off +
+              Math.max(
+                0,
+                v0.items.findIndex((x) => typeof x === 'object'),
+              )
+            );
+          })());
   const wrap = String(rec(host).keyboardWrap ?? 'none');
   let size = SIZES[String(rec(host).swatchSize)] ?? num(host, 'swatchSize', 24);
   if (size < 12) {
@@ -725,9 +916,16 @@ function render(host: SwatchesHost): TemplateResult | undefined {
   const css =
     CSS +
     `.swatches{--cols:${cols};--_size:${size}px;--_radius:${radius};gap:${num(host, 'swatchGap', 4)}px}` +
+    secs
+      .filter((x) => x.matrix)
+      .map(
+        (x) =>
+          `.matrix[data-sec="${x.id}"]{--mcols:${x.matrix!.byHue ? x.matrix!.shades.length : x.matrix!.hues.length}}`,
+      )
+      .join('') +
     flat
       .map((sw, i) =>
-        sw === 'none'
+        typeof sw !== 'object'
           ? ''
           : `.sw[data-i="${i}"]{--sw:${cssHex(sw.color)};--ind:${indicatorColor(sw.color, pair, (t) => host.parseAny(t))}}`,
       )
@@ -749,10 +947,18 @@ function render(host: SwatchesHost): TemplateResult | undefined {
     else run();
   };
   const grid = (sec: Section) => {
-    const base = flat.indexOf(sec.items[0]!);
+    const base = secs
+      .slice(0, secs.indexOf(sec))
+      .reduce((n, x) => n + x.items.length, 0);
+    const m = sec.matrix;
+    const colsHere = m ? (m.byHue ? m.shades.length : m.hues.length) : cols;
+    const heads = m && rec(host).showScaleHeaders !== false;
+    const rowNames = m ? (m.byHue ? m.hues : m.shades) : [];
+    const colNames = m ? (m.byHue ? m.shades : m.hues) : [];
     return html`<div
-      class=${`swatches${sec.source === 'custom' ? ' custom-grid' : ''}`}
-      role="radiogroup"
+      class=${`swatches${sec.source === 'custom' ? ' custom-grid' : ''}${m ? ' matrix' : ''}`}
+      data-sec=${sec.id ?? ''}
+      role=${m ? 'grid' : 'radiogroup'}
       aria-label=${sec.name ?? 'Preset colors'}
       @focusout=${(e: FocusEvent) => {
         if (!(e.currentTarget as HTMLElement).contains(e.relatedTarget as Node))
@@ -760,8 +966,27 @@ function render(host: SwatchesHost): TemplateResult | undefined {
         hide();
       }}
     >
+      ${
+        heads
+          ? html`<span class="corner"></span>${colNames.map(
+                (c) => html`<span role="columnheader" class="ch">${c}</span>`,
+              )}`
+          : nothing
+      }
       ${sec.items.map((entry, local) => {
         const i = base + local;
+        const rowHead =
+          heads && local % colsHere === 0
+            ? html`<span role="rowheader" class="rh"
+                >${rowNames[local / colsHere]}</span
+              >`
+            : nothing;
+        if (entry === 'gap')
+          return html`${rowHead}<span
+              class="gap"
+              role="gridcell"
+              aria-hidden="true"
+            ></span>`;
         const isNone = entry === 'none';
         const sw = isNone ? undefined : entry;
         const name = isNone
@@ -769,94 +994,112 @@ function render(host: SwatchesHost): TemplateResult | undefined {
           : nameOf(host, sw!);
         const text = isNone ? name : tipOf(host, sw!);
         const checked = isNone ? noneActive : sw === pickedSw;
-        return html`<button
-          type="button"
-          class=${`sw${isNone ? ' none' : ''}`}
-          role="radio"
-          data-i=${i}
-          data-local=${local}
-          data-a=${sw && sw.color.a < 1 && rec(host).showCheckerboard !== false ? '' : nothing}
-          aria-checked=${checked ? 'true' : 'false'}
-          aria-label=${name}
-          aria-describedby=${tips && view.tip === i && text !== name ? `${host.panelId}-tip` : nothing}
-          tabindex=${i === tabIndex ? '0' : '-1'}
-          ?disabled=${host.disabled}
-          @click=${() => (isNone ? selectNone(host) : select(host, sw!, sec.source ?? 'preset'))}
-          @pointerenter=${() => tips && show(i, delay)}
-          @pointerleave=${hide}
-          @pointerdown=${(e: PointerEvent) => {
-            if (sec.source === 'custom') dragCustom(host, e, local);
-            if (tips && e.pointerType === 'touch') show(i, 500);
-          }}
-          @pointerup=${(e: PointerEvent) =>
-            e.pointerType === 'touch' && window.clearTimeout(view.timer)}
-          @focus=${() => {
-            if (view.focus !== i) {
-              view.focus = i;
-              host.event('focusedSwatchChange', { index: i });
-            }
-            if (tips) show(i, 0);
-          }}
-          @keydown=${(e: KeyboardEvent) => {
-            if (e.key === 'Escape' && view.tip !== undefined) {
-              e.stopPropagation();
-              hide();
-              return;
-            }
-            const to = nextIndex(
-              e.key,
-              e.ctrlKey || e.metaKey,
-              local,
-              sec.items.length,
-              cols,
-              wrap,
-              isRtl(host),
-            );
-            if (
-              e.altKey &&
-              sec.source === 'custom' &&
-              rec(host).allowCustomReorder &&
-              (e.key === 'ArrowLeft' || e.key === 'ArrowRight')
-            ) {
+        return html`${rowHead}<button
+            type="button"
+            class=${`sw${isNone ? ' none' : ''}`}
+            role=${m ? 'gridcell' : 'radio'}
+            data-i=${i}
+            data-local=${local}
+            data-a=${sw && sw.color.a < 1 && rec(host).showCheckerboard !== false ? '' : nothing}
+            aria-checked=${m ? nothing : checked ? 'true' : 'false'}
+            aria-selected=${m ? (checked ? 'true' : 'false') : nothing}
+            aria-label=${name}
+            aria-describedby=${tips && view.tip === i && text !== name ? `${host.panelId}-tip` : nothing}
+            tabindex=${i === tabIndex ? '0' : '-1'}
+            ?disabled=${host.disabled}
+            @click=${() => (isNone ? selectNone(host) : sw!.token ? selectToken(host, sw!) : select(host, sw!, sec.source ?? 'preset'))}
+            @pointerenter=${() => tips && show(i, delay)}
+            @pointerleave=${hide}
+            @pointerdown=${(e: PointerEvent) => {
+              if (sec.source === 'custom') dragCustom(host, e, local);
+              if (tips && e.pointerType === 'touch') show(i, 500);
+            }}
+            @pointerup=${(e: PointerEvent) =>
+              e.pointerType === 'touch' && window.clearTimeout(view.timer)}
+            @focus=${() => {
+              if (view.focus !== i) {
+                view.focus = i;
+                host.event('focusedSwatchChange', { index: i });
+              }
+              if (tips) show(i, 0);
+            }}
+            @keydown=${(e: KeyboardEvent) => {
+              if (e.key === 'Escape' && view.tip !== undefined) {
+                e.stopPropagation();
+                hide();
+                return;
+              }
+              const to = nextIndex(
+                e.key,
+                e.ctrlKey || e.metaKey,
+                local,
+                sec.items.length,
+                colsHere,
+                wrap,
+                isRtl(host),
+              );
+              if (
+                e.altKey &&
+                sec.source === 'custom' &&
+                rec(host).allowCustomReorder &&
+                (e.key === 'ArrowLeft' || e.key === 'ArrowRight')
+              ) {
+                e.preventDefault();
+                const dir =
+                  (e.key === 'ArrowRight' ? 1 : -1) * (isRtl(host) ? -1 : 1);
+                if (moveCustom(host, local, local + dir))
+                  focusSwatch(host, i + dir);
+                return;
+              }
+              if (
+                (e.key === 'Delete' || e.key === 'Backspace') &&
+                sec.source === 'custom' &&
+                sw
+              ) {
+                e.preventDefault();
+                removeCustom(host, local);
+                return;
+              }
+              if (to === undefined) return;
               e.preventDefault();
-              const dir =
-                (e.key === 'ArrowRight' ? 1 : -1) * (isRtl(host) ? -1 : 1);
-              if (moveCustom(host, local, local + dir))
-                focusSwatch(host, i + dir);
-              return;
+              let target = to;
+              for (
+                let n = 0;
+                sec.items[target] === 'gap' && n < sec.items.length;
+                n++
+              )
+                target =
+                  nextIndex(
+                    e.key,
+                    e.ctrlKey || e.metaKey,
+                    target,
+                    sec.items.length,
+                    colsHere,
+                    wrap,
+                    isRtl(host),
+                  ) ?? local;
+              if (sec.items[target] === 'gap') return;
+              if (target !== local) focusSwatch(host, base + target);
+            }}
+          >
+            ${
+              checked && indicator !== 'none'
+                ? html`<span class="mark" aria-hidden="true"
+                    >${indicator === 'check' ? '✓' : ''}</span
+                  >`
+                : nothing
             }
-            if (
-              (e.key === 'Delete' || e.key === 'Backspace') &&
-              sec.source === 'custom' &&
-              sw
-            ) {
-              e.preventDefault();
-              removeCustom(host, local);
-              return;
+            ${
+              tips && view.tip === i
+                ? html`<span
+                    class="tip"
+                    role="tooltip"
+                    id=${`${host.panelId}-tip`}
+                    >${text}</span
+                  >`
+                : nothing
             }
-            if (to === undefined) return;
-            e.preventDefault();
-            if (to !== local) focusSwatch(host, base + to);
-          }}
-        >
-          ${
-            checked && indicator !== 'none'
-              ? html`<span class="mark" aria-hidden="true"
-                  >${indicator === 'check' ? '✓' : ''}</span
-                >`
-              : nothing
-          }
-          ${
-            tips && view.tip === i
-              ? html`<span
-                  class="tip"
-                  role="tooltip"
-                  id=${`${host.panelId}-tip`}
-                  >${text}</span
-                >`
-              : nothing
-          }
-        </button>`;
+          </button>`;
       })}
     </div>`;
   };
@@ -975,6 +1218,14 @@ for (const [name, type] of [
   ['swatchColumns', Number],
   ['keyboardWrap', String],
   ['swatchOnly', Boolean],
+  ['paletteDisplay', String],
+  ['showScaleHeaders', Boolean],
+  ['matrixOrientation', String],
+  ['tokenSource', String],
+  ['tokenPrefix', String],
+  ['tokenScope', String],
+  ['tokenOutput', String],
+  ['tokenReferenceFormat', String],
   ['showRecent', Boolean],
   ['recentMax', Number],
   ['recentCommitOn', String],

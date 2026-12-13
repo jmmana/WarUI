@@ -298,6 +298,14 @@ export class WarColorPicker extends WarElement {
   declare swatchColumns: number | undefined;
   declare keyboardWrap: 'none' | 'row' | 'all' | undefined;
   declare swatchOnly: boolean | undefined;
+  declare paletteDisplay: 'grid' | 'matrix' | undefined;
+  declare showScaleHeaders: boolean | undefined;
+  declare matrixOrientation: 'hues-rows' | 'hues-columns' | undefined;
+  declare tokenSource: 'object' | 'cssVariables' | undefined;
+  declare tokenPrefix: string | undefined;
+  declare tokenScope: 'self' | 'document' | undefined;
+  declare tokenOutput: 'resolved' | 'reference' | 'both' | undefined;
+  declare tokenReferenceFormat: string | undefined;
   declare showRecent: boolean | undefined;
   declare recentMax: number | undefined;
   declare recentColors: string[] | undefined;
@@ -343,7 +351,13 @@ export class WarColorPicker extends WarElement {
   /** Removes a custom swatch by index; Undo restores it. */
   declare removeCustomSwatch: (index: number) => boolean;
   declare palettes:
-    | { id: string; name: string; swatches: (string | WarColorPickerColor)[] }[]
+    | {
+        id: string;
+        name: string;
+        swatches?: (string | WarColorPickerColor)[];
+        tokens?: Record<string, string> | string[];
+        scale?: Record<string, Record<string, string | WarColorPickerColor>>;
+      }[]
     | undefined;
   declare paletteLayout: 'groups' | 'tabs' | undefined;
   declare collapsibleGroups: boolean | undefined;
