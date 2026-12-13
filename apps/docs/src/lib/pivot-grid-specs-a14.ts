@@ -292,4 +292,21 @@ export const pivotSpecsA14: Record<string, PivotSpec> = {
       state: (el: any) => String((window as any).__b ?? ''),
     },
   ],
+  'PIVO-A14-F17': [
+    'Generated API reference with inline try-it',
+    'getApiReference lists properties, methods and events; callApi runs a public method.',
+    {
+      props: {
+        rows: ['region'],
+        columns: ['category'],
+        values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }],
+      },
+      actions: {
+        'Try getEffectiveTheme': (el: any) => {
+          (window as any).__b = el.callApi('getEffectiveTheme');
+        },
+      },
+      state: (el: any) => String((window as any).__b ?? ''),
+    },
+  ],
 };
