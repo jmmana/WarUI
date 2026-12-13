@@ -19,9 +19,7 @@ export function searchMentions(
     .filter((r) => !options.allowedIds || options.allowedIds.has(r.id))
     .filter((r) =>
       options.searchFields.some((f) =>
-        String(r[f] ?? '')
-          .toLowerCase()
-          .includes(q),
+        `${r[f] as string}`.toLowerCase().includes(q),
       ),
     )
     .slice(0, options.limit ?? 5);
