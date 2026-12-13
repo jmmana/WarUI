@@ -350,6 +350,28 @@ export interface WarDataViewRowColumn {
   align?: 'start' | 'center' | 'end';
   priority?: number;
   hideBelow?: number;
+  /** Locale-aware display: number, currency, date, relative or duration. */
+  format?: 'number' | 'currency' | 'date' | 'relative' | 'duration';
+  numberFormatOptions?: Intl.NumberFormatOptions;
+  currency?: string;
+  currencyField?: string;
+  currencyDisplay?: 'symbol' | 'narrowSymbol' | 'code' | 'name';
+  currencySign?: 'standard' | 'accounting';
+  dateTimeFormatOptions?: Intl.DateTimeFormatOptions;
+  /** 'date' = calendar date (no zone conversion); 'datetime' = instant. */
+  valueType?: 'date' | 'datetime';
+  relativeOptions?: {
+    numeric?: 'always' | 'auto';
+    style?: 'long' | 'short' | 'narrow';
+    thresholds?: Record<string, number>;
+  };
+}
+export interface WarDataViewFormatting {
+  numberingSystem?: string;
+  timeZone?: string;
+  hourCycle?: 'h11' | 'h12' | 'h23' | 'h24';
+  /** ms between relative-time refreshes; 0 disables. */
+  relativeRefreshInterval?: number;
 }
 export interface WarDataViewBreakpointOverrides {
   layout?: WarDataViewLayout;

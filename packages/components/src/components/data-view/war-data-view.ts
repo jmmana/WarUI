@@ -117,6 +117,7 @@ import type {
   WarDataViewObserver,
   WarDataViewStorageAdapter,
   WarDataViewTemplateContext,
+  WarDataViewFormatting,
   WarDataViewRowColumn,
   WarDataViewSortDescriptor,
   WarDataViewPageChangeHandler,
@@ -266,6 +267,7 @@ export class WarDataView extends WarElement {
     reorderable: { type: Boolean },
     a11yRole: { attribute: 'a11y-role' },
     messages: { attribute: false },
+    formatting: { attribute: false },
     a11y: { attribute: false },
     itemInteractive: { type: Boolean, attribute: 'item-interactive' },
     reorderOptions: { attribute: false },
@@ -528,6 +530,7 @@ export class WarDataView extends WarElement {
   declare a11y?: WarDataViewA11y;
   declare a11yRole?: 'auto' | 'list' | 'listbox' | 'grid';
   declare messages?: Record<string, string>;
+  declare formatting?: WarDataViewFormatting;
   declare itemInteractive?: boolean;
   declare reorderOptions?: WarDataViewReorderOptions;
   declare onSelectionChange?: (change: WarDataViewSelectionChange) => void;
@@ -4280,7 +4283,7 @@ export class WarDataView extends WarElement {
           (column) =>
             html`<div role="presentation">
               <dt>${column.header ?? column.field}</dt>
-              <dd>${display(item[column.field])}</dd>
+              <dd>${this.cellValue(item, column)}</dd>
             </div>`,
         )}
       </dl>`;
@@ -4292,7 +4295,7 @@ export class WarDataView extends WarElement {
             data-align=${column.align ?? 'start'}
             aria-colindex=${position + 1}
           >
-            ${display(item[column.field])}
+            ${this.cellValue(item, column)}
           </div>`,
       )}`;
     if (slots.length)
@@ -5390,6 +5393,13 @@ export class WarDataView extends WarElement {
   }
   formatMessage(template: string, params?: Record<string, unknown>): string {
     return F.formatMessage?.(template, params, this.resolvedLocale) ?? template;
+  }
+  /** Display text of one cell, locale-formatted when the column asks for it. */
+  cellValue(item: WarDataViewItem, column: WarDataViewRowColumn): unknown {
+    return column.format
+      ? (F.formatValue?.(this as never, item, column) ??
+          display(item[column.field]))
+      : display(item[column.field]);
   }
   getMessageKeys(): string[] {
     return F.getMessageKeys?.() ?? [];

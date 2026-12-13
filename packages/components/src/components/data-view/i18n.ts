@@ -40,6 +40,10 @@ export const DEFAULT_PACK: Readonly<WarDataViewMessages> = {
   'help.title': 'Keyboard shortcuts',
   'help.close': 'Close',
   'action.hint': 'Press Enter to interact',
+  'format.empty': '—',
+  'format.invalidNumber': 'Invalid number',
+  'format.invalidDate': 'Invalid date',
+  'format.invalidCurrency': '{amount} (no currency)',
   'move.position': 'Moved to position {position} of {total}',
 };
 

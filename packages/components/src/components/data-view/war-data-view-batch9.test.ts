@@ -173,3 +173,32 @@ describe('WarDataView DATA-A10 plurals', () => {
     );
   });
 });
+
+describe('WarDataView DATA-A10 number formatting', () => {
+  const col = { field: 'qty', format: 'number' as const };
+  it('DATA-A10-F05 matches Intl.NumberFormat and keeps raw values', async () => {
+    const element = await make({ layout: 'table', locale: 'de-DE' });
+    const item = { id: 1, qty: 1234567.891 };
+    expect(element.cellValue(item as any, col)).toBe(
+      new Intl.NumberFormat('de-DE').format(1234567.891),
+    );
+    expect(item.qty).toBe(1234567.891);
+    expect(element.cellValue({ id: 2, qty: null } as any, col)).toBe('—');
+    expect(element.cellValue({ id: 3, qty: Number.NaN } as any, col)).toBe(
+      'Invalid number',
+    );
+  });
+  it('DATA-A10-F05 applies numbering systems and caches formatters', async () => {
+    const element = await make({
+      layout: 'table',
+      locale: 'en-US',
+      formatting: { numberingSystem: 'arab' },
+    });
+    const text = element.cellValue({ id: 1, qty: 12 } as any, col) as string;
+    expect(text).toBe(new Intl.NumberFormat('en-US-u-nu-arab').format(12));
+    const { formatterCacheSize } = await import('./i18nformat.js');
+    const before = formatterCacheSize();
+    element.cellValue({ id: 1, qty: 13 } as any, col);
+    expect(formatterCacheSize()).toBe(before);
+  });
+});
