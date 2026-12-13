@@ -40,6 +40,7 @@ describe('A19 sheet', () => {
     });
     expect(part(el, 'sheet-title')?.textContent).toBe('City');
     part(el, 'sheet-close')!.click();
+    await el.updateComplete;
     expect(reasons).toEqual(['close-button']);
     expect(isOpen(el)).toBe(false);
   });
@@ -50,6 +51,7 @@ describe('A19 sheet', () => {
     });
     expect(opened).toHaveBeenCalled();
     el.closeSheet('api');
+    await el.updateComplete;
     expect(isOpen(el)).toBe(false);
   });
   it('F16 lockBodyScroll locks while open and restores', async () => {
@@ -502,11 +504,11 @@ describe('A26 debug hooks', () => {
       e.debugEvents = true;
     });
     el.setInput('secret');
-    const snap = el.getDebugSnapshot();
+    const snap = await el.getDebugSnapshot();
     expect(snap.state.query).toBe('[6 chars]');
-    expect(el.getDebugSnapshot({ includeQuery: true }).state.query).toBe(
-      'secret',
-    );
+    expect(
+      (await el.getDebugSnapshot({ includeQuery: true })).state.query,
+    ).toBe('secret');
     expect(Array.isArray(el.getDebugTimeline())).toBe(true);
     expect(el.getKeyboardMap().keys.next).toEqual(['ArrowDown']);
   });

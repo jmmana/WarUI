@@ -16,9 +16,9 @@ export default warAutocompleteExample(
       ],
       [
         '2. Highlight next',
-        (f) => {
+        async (f) => {
           f.setHighlight(0);
-          return f.getDebugSnapshot().state;
+          return (await f.getDebugSnapshot()).state;
         },
       ],
       [

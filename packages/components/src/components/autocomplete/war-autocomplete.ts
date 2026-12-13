@@ -122,10 +122,7 @@ import {
   autoCompleteImportTokens,
   autoCompleteResolveTheme,
 } from './autocomplete-theme.js';
-import {
-  autoCompleteDebugSnapshot,
-  autoCompletePseudoLocale,
-} from './autocomplete-devtools.js';
+import type { autoCompleteDebugSnapshot } from './autocomplete-devtools.js';
 import {
   autoCompleteFlattenTree,
   autoCompleteNodeSelectable,
@@ -136,6 +133,15 @@ import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 
 /** What an adornment template receives. */
+/** Accents vowels and pads the text so untranslated strings stand out. */
+function autoCompletePseudo(text: string): string {
+  const body = text.replace(
+    /[aeiouAEIOU]/g,
+    (c) => 'áéíóúÁÉÍÓÚ'['aeiouAEIOU'.indexOf(c)] ?? c,
+  );
+  return `[${body}${'~'.repeat(Math.ceil(text.length * 0.3))}]`;
+}
+
 export interface AutoCompleteAdornmentContext {
   open: boolean;
   loading: boolean;
@@ -5511,10 +5517,12 @@ export class WarAutocomplete extends WarElement {
   }
 
   /** A bug-report snapshot: configuration, state and warnings. The query text is redacted unless `includeQuery`. */
-  getDebugSnapshot(
+  async getDebugSnapshot(
     options: { includeQuery?: boolean } = {},
-  ): ReturnType<typeof autoCompleteDebugSnapshot> {
-    return autoCompleteDebugSnapshot(
+  ): Promise<ReturnType<typeof autoCompleteDebugSnapshot>> {
+    const { autoCompleteDebugSnapshot: snapshot } =
+      await import('./autocomplete-devtools.js');
+    return snapshot(
       {
         options: this.options,
         dataSource: this.dataSource,
@@ -6477,7 +6485,7 @@ export class WarAutocomplete extends WarElement {
         ? this.matchRanges.get(option.id)
         : undefined;
     const text = this.pseudoLocale
-      ? autoCompletePseudoLocale(option.label)
+      ? autoCompletePseudo(option.label)
       : option.label;
     const body =
       !ranges || ranges.length === 0 || this.pseudoLocale
