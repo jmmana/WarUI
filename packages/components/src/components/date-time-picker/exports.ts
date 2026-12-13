@@ -129,3 +129,4 @@ export type {
   WarDateTimePickerErrorDisplay,
   WarDateTimePickerValidateOn,
 } from './range-bounds.js';
+export * from './time-grid.js';
