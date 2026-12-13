@@ -60,6 +60,44 @@ export function formatNumber(
   );
 }
 
+/** Currency with a per-row code; invalid or missing codes show the number plus a marker. */
+export function formatCurrency(
+  host: FormatHost,
+  item: Item,
+  column: WarDataViewRowColumn,
+): string {
+  const raw = item[column.field];
+  if (raw === null || raw === undefined || raw === '')
+    return message(host, 'format.empty');
+  const value = typeof raw === 'number' ? raw : Number(raw);
+  if (!Number.isFinite(value)) return message(host, 'format.invalidNumber');
+  const code = String(
+    (column.currencyField ? item[column.currencyField] : undefined) ??
+      column.currency ??
+      '',
+  ).toUpperCase();
+  const locale = localeFor(host);
+  try {
+    if (!/^[A-Z]{3}$/.test(code)) throw new RangeError('currency');
+    return numberFormat(locale, {
+      ...column.numberFormatOptions,
+      style: 'currency',
+      currency: code,
+      currencyDisplay: column.currencyDisplay,
+      currencySign: column.currencySign,
+    }).format(value);
+  } catch {
+    const plain = numberFormat(locale, column.numberFormatOptions ?? {}).format(
+      value,
+    );
+    return (
+      dataViewFeatures.getMessage?.(host as never, 'format.invalidCurrency', {
+        amount: plain,
+      }) ?? plain
+    );
+  }
+}
+
 /** Display text for one cell; the raw item value is never modified. */
 export function formatValue(
   host: FormatHost,
@@ -70,6 +108,8 @@ export function formatValue(
   switch (column.format) {
     case 'number':
       return formatNumber(host, raw, column);
+    case 'currency':
+      return formatCurrency(host, item, column);
     default:
       return raw === null || raw === undefined ? '' : String(raw);
   }

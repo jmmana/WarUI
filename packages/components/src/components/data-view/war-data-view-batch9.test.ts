@@ -202,3 +202,43 @@ describe('WarDataView DATA-A10 number formatting', () => {
     expect(formatterCacheSize()).toBe(before);
   });
 });
+
+describe('WarDataView DATA-A10 currency formatting', () => {
+  const col = {
+    field: 'price',
+    format: 'currency' as const,
+    currencyField: 'cur',
+  };
+  it('DATA-A10-F06 uses per-row currency and ISO precision', async () => {
+    for (const locale of ['en-US', 'de-DE', 'ja-JP', 'fr-FR']) {
+      const element = await make({ layout: 'table', locale });
+      for (const [price, cur] of [
+        [1234.5, 'EUR'],
+        [1500, 'JPY'],
+        [12.345, 'KWD'],
+        [-5, 'EUR'],
+      ] as const)
+        expect(element.cellValue({ id: 1, price, cur } as any, col)).toBe(
+          new Intl.NumberFormat(locale, {
+            style: 'currency',
+            currency: cur,
+          }).format(price),
+        );
+    }
+  });
+  it('DATA-A10-F06 falls back for invalid or missing codes and supports name display', async () => {
+    const element = await make({ layout: 'table', locale: 'en-US' });
+    expect(
+      element.cellValue({ id: 1, price: 9.5, cur: 'bad1' } as any, col),
+    ).toBe('9.5 (no currency)');
+    expect(element.cellValue({ id: 1, price: 9.5 } as any, col)).toBe(
+      '9.5 (no currency)',
+    );
+    expect(
+      element.cellValue({ id: 1, price: 2, cur: 'USD' } as any, {
+        ...col,
+        currencyDisplay: 'name',
+      }),
+    ).toBe('2.00 US dollars');
+  });
+});
