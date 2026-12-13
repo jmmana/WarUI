@@ -465,6 +465,22 @@ export class WarMultiSelect extends WarElement {
     slotStyles: { attribute: false },
     unstyled: { type: Boolean, attribute: 'unstyled', reflect: true },
     size: { type: String, attribute: 'size', reflect: true },
+    filterDuringComposition: {
+      type: Boolean,
+      attribute: 'filter-during-composition',
+    },
+    announcePoliteness: { type: String, attribute: 'announce-politeness' },
+    messages: { attribute: false },
+    bidiIsolation: { type: Boolean, attribute: 'bidi-isolation' },
+    tagMaxWidth: { type: Number, attribute: 'tag-max-width' },
+    truncate: { type: String, attribute: 'truncate' },
+    inputDir: { type: String, attribute: 'input-dir' },
+    searchDebounce: { type: Number, attribute: 'search-debounce' },
+    searchMinLength: { type: Number, attribute: 'search-min-length' },
+    scrollEndThreshold: { type: Number, attribute: 'scroll-end-threshold' },
+    unifiedEvents: { type: Boolean, attribute: 'unified-events' },
+    maxReentrantDepth: { type: Number, attribute: 'max-reentrant-depth' },
+    beforeChangeTimeout: { type: Number, attribute: 'before-change-timeout' },
     touchReorderDelay: { type: Number, attribute: 'touch-reorder-delay' },
     beforePointerSelect: { attribute: false },
     pinnedValues: { attribute: false },
@@ -582,6 +598,16 @@ export class WarMultiSelect extends WarElement {
       }
       :host([unstyled]) [part]:not([part='spacer']):not([part='window']) {
         all: revert;
+      }
+      [part='chip-label'][data-truncate] {
+        display: inline-block;
+        max-inline-size: var(--war-ms-tag-max, none);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      :host([unstyled]) {
+        display: inline-block;
       }
       :host([full-width]) {
         display: block;
@@ -1309,6 +1335,32 @@ export class WarMultiSelect extends WarElement {
   declare unstyled: boolean;
   /** Height and type scale (A17-F09). */
   declare size: 'sm' | 'md' | 'lg';
+  /** Filter while an IME composition is open (A18-F11). */
+  declare filterDuringComposition: boolean;
+  /** aria-live level of the status region (A18-F07). */
+  declare announcePoliteness: 'polite' | 'assertive';
+  /** Overrides for announcement texts, with {name} placeholders (A18-F07). */
+  declare messages: Readonly<Record<string, string>> | undefined;
+  /** Wraps chip labels in bdi so mixed-direction text cannot reorder neighbours (A18-F17). */
+  declare bidiIsolation: boolean;
+  /** Maximum chip label width in px; 0 means unlimited (A18-F18). */
+  declare tagMaxWidth: number;
+  /** How a long chip label is cut (A18-F18). */
+  declare truncate: 'end' | 'middle' | 'none';
+  /** Direction of the typed text (A18-F19). */
+  declare inputDir: 'auto' | 'inherit';
+  /** Milliseconds before the search event fires (A19-F10). */
+  declare searchDebounce: number;
+  /** Shortest query that fires search (A19-F10). */
+  declare searchMinLength: number;
+  /** Pixels from the list end that fire scroll-end (A19-F17). */
+  declare scrollEndThreshold: number;
+  /** Also dispatch war-event with a common envelope for every event (A19-F03). */
+  declare unifiedEvents: boolean;
+  /** Nested change events allowed before reentrancy-error (A19-F26). */
+  declare maxReentrantDepth: number;
+  /** Milliseconds an async confirmation may take (A19-F06). */
+  declare beforeChangeTimeout: number;
   private touchLift = -1;
   private readonly touchTimer = new MultiSelectLongPress();
   /** Pointer hook that can veto a pending selection by returning false (A13-F24). */
@@ -1725,6 +1777,19 @@ export class WarMultiSelect extends WarElement {
     this.longPressSelect = false;
     this.longPressMs = 500;
     this.touchReorderDelay = 400;
+    this.beforeChangeTimeout = 5000;
+    this.maxReentrantDepth = 5;
+    this.unifiedEvents = false;
+    this.scrollEndThreshold = 48;
+    this.searchMinLength = 0;
+    this.searchDebounce = 300;
+    this.inputDir = 'inherit';
+    this.truncate = 'end';
+    this.tagMaxWidth = 0;
+    this.bidiIsolation = true;
+    this.messages = undefined;
+    this.announcePoliteness = 'polite';
+    this.filterDuringComposition = true;
     this.size = 'md';
     this.unstyled = false;
     this.slotStyles = undefined;
@@ -2540,6 +2605,146 @@ export class WarMultiSelect extends WarElement {
     }
   }
 
+  private silent = false;
+  private changeDepth = 0;
+  private lastActive = -2;
+  private searchTimer: ReturnType<typeof setTimeout> | undefined;
+  private searchAbort: AbortController | undefined;
+  private requestId = 0;
+  private lastQuery = '';
+  private lastScrollEnd = -1;
+  private readyFired = false;
+  private pendingChange: readonly unknown[] | undefined;
+
+  protected override emit<T>(
+    name: string,
+    detail: T,
+    options: { cancelable?: boolean } = {},
+  ): boolean {
+    const ok = super.emit(name, detail, options);
+    if (this.unifiedEvents && name !== 'event')
+      super.emit('event', {
+        type: `war-${name}`,
+        source: 'war-multi-select',
+        timestamp: Date.now(),
+        target: this,
+        payload: detail,
+      });
+    return ok;
+  }
+
+  /** Text of an announcement from `messages` or the default, with {name} filled in (A18-F07). */
+  message(
+    key: string,
+    fallback: string,
+    params: Record<string, string | number> = {},
+  ): string {
+    return msInterpolate(this.messages?.[key] ?? fallback, params, this.locale);
+  }
+
+  /** Speaks a message through the status region at announcePoliteness (A18-F07). */
+  announceText(text: string): void {
+    this.announcement = text;
+    this.emit('announce', { text, politeness: this.announcePoliteness });
+    this.requestUpdate();
+  }
+
+  /** Resolves once the field has rendered with its initial options (A19-F23). */
+  whenReady(): Promise<void> {
+    return this.updateComplete.then(() => undefined);
+  }
+
+  /** Sets the value without emitting change (A19-F21). */
+  setValueSilently(values: readonly unknown[]): void {
+    this.silent = true;
+    try {
+      this.model.setValue([...values], { force: true, reason: 'api' });
+    } finally {
+      this.silent = false;
+    }
+  }
+
+  /** Runs several edits and emits one change with batched=true and the operations (A19-F22). */
+  batch(run: () => void): void {
+    const previous = [...this.model.values];
+    this.silent = true;
+    try {
+      run();
+    } finally {
+      this.silent = false;
+    }
+    const value = [...this.model.values];
+    const operations = [
+      ...value
+        .filter((v) => !previous.includes(v))
+        .map((v) => ({ op: 'add', value: v })),
+      ...previous
+        .filter((v) => !value.includes(v))
+        .map((v) => ({ op: 'remove', value: v })),
+    ];
+    this.emit('change', {
+      value,
+      added: operations.filter((o) => o.op === 'add').map((o) => o.value),
+      removed: operations.filter((o) => o.op === 'remove').map((o) => o.value),
+      reason: 'api',
+      batched: true,
+      operations,
+    });
+  }
+
+  /** Applies a new value after an async confirmation; resolves false when refused or late (A19-F06). */
+  async requestChange(
+    values: readonly unknown[],
+    confirm: (proposed: readonly unknown[]) => Promise<boolean>,
+  ): Promise<boolean> {
+    this.pendingChange = values;
+    this.toggleAttribute('data-pending-change', true);
+    this.emit('change-pending', { proposed: [...values] });
+    let ok = false;
+    try {
+      ok = await Promise.race([
+        confirm(values),
+        new Promise<boolean>((r) =>
+          setTimeout(() => r(false), this.beforeChangeTimeout),
+        ),
+      ]);
+    } catch {
+      ok = false;
+    }
+    this.pendingChange = undefined;
+    this.toggleAttribute('data-pending-change', false);
+    if (ok) this.model.setValue([...values], { force: true, reason: 'api' });
+    return ok;
+  }
+
+  private fireSearch(query: string): void {
+    this.emit('search-input', { query });
+    clearTimeout(this.searchTimer);
+    this.searchTimer = setTimeout(() => {
+      if (query.trim().length < this.searchMinLength) return;
+      this.searchAbort?.abort();
+      this.searchAbort = new AbortController();
+      this.emit('search', {
+        query,
+        previousQuery: this.lastQuery,
+        signal: this.searchAbort.signal,
+        requestId: ++this.requestId,
+      });
+      this.lastQuery = query;
+    }, this.searchDebounce);
+  }
+
+  private checkScrollEnd(): void {
+    const list = this.renderRoot.querySelector<HTMLElement>('[part=listbox]');
+    if (!list) return;
+    const left = list.scrollHeight - list.scrollTop - list.clientHeight;
+    const loaded = this.results.length;
+    if (left <= this.scrollEndThreshold && this.lastScrollEnd !== loaded) {
+      this.lastScrollEnd = loaded;
+      this.emit('scroll-end', { loadedCount: loaded });
+    }
+  }
+
   /** Folds or unfolds a group by its key. */
   toggleGroup(key: string): void {
     this.groupModel?.toggle(key);
@@ -2877,19 +3082,29 @@ export class WarMultiSelect extends WarElement {
     this.syncing = false;
     this.tick++;
     this.syncForm();
-    this.emit('change', {
-      value: [...change.value],
-      added: [...change.added],
-      removed: [...change.removed],
-      reason: change.reason,
-      ...(this.valueMode === 'option'
-        ? {
-            options: change.value.map(
-              (v) => this.optionModel.find(v)?.item ?? v,
-            ),
-          }
-        : {}),
-    });
+    if (this.silent) return;
+    if (this.changeDepth >= this.maxReentrantDepth) {
+      this.emit('reentrancy-error', { depth: this.changeDepth });
+      return;
+    }
+    this.changeDepth++;
+    try {
+      this.emit('change', {
+        value: [...change.value],
+        added: [...change.added],
+        removed: [...change.removed],
+        reason: change.reason,
+        ...(this.valueMode === 'option'
+          ? {
+              options: change.value.map(
+                (v) => this.optionModel.find(v)?.item ?? v,
+              ),
+            }
+          : {}),
+      });
+    } finally {
+      this.changeDepth--;
+    }
   }
 
   private readonly labelCache = new Map<unknown, string>();
@@ -3166,6 +3381,24 @@ export class WarMultiSelect extends WarElement {
   }
 
   protected override updated(changed: PropertyValues<this>): void {
+    if (this.tracker.index !== this.lastActive) {
+      this.lastActive = this.tracker.index;
+      const o = this.results[this.tracker.index];
+      this.emit('active-change', {
+        activeIndex: this.tracker.index,
+        activeOption: o?.label,
+      });
+    }
+    if (!this.readyFired) {
+      this.readyFired = true;
+      this.emit('ready', {
+        initialValue: [...this.model.values],
+        optionCount: this.results.length,
+      });
+    }
+    if (this.tagMaxWidth > 0)
+      this.style.setProperty('--war-ms-tag-max', `${this.tagMaxWidth}px`);
+    else this.style.removeProperty('--war-ms-tag-max');
     this.toggleAttribute('data-focused', this.focused);
     this.toggleAttribute('data-open', this.open);
     this.toggleAttribute('data-disabled', this.disabled);
@@ -3346,6 +3579,14 @@ export class WarMultiSelect extends WarElement {
   private setOpen(open: boolean): void {
     if (open === this.open) return;
     if (open && this.locked) return;
+    if (
+      !this.emit(
+        open ? 'before-open' : 'before-close',
+        { reason: 'api' },
+        { cancelable: true },
+      )
+    )
+      return;
     this.openSnapshot = open ? new Set(this.model.values) : undefined;
     if (this.selectedFirst) {
       this.results = this.computeResults();
@@ -3801,6 +4042,8 @@ export class WarMultiSelect extends WarElement {
       return;
     }
     this.query = typed;
+    this.fireSearch(typed);
+    if (composing && !this.filterDuringComposition) return;
     this.source?.input(this.query);
     this.bulkMessage = '';
     if (this.openOn.includes('type')) this.setOpen(true);
@@ -4422,6 +4665,7 @@ export class WarMultiSelect extends WarElement {
       return;
     }
     this.focused = false;
+    this.emit('blur', { relatedTarget: event.relatedTarget });
     this.markAsTouched();
     if (this.commitOnBlur && this.allowCreate && this.query.trim() !== '')
       this.create(this.query);
@@ -4493,6 +4737,7 @@ export class WarMultiSelect extends WarElement {
   }
 
   private readonly onScroll = (event: Event): void => {
+    this.checkScrollEnd();
     if (!this.virtualActive) return;
     this.listScroll = (event.target as HTMLElement).scrollTop;
     if (this.hasMore) {
@@ -5021,8 +5266,15 @@ export class WarMultiSelect extends WarElement {
               ></span>`
             : nothing
         }
-        <span part="chip-label" title=${this.labelOf(value)}
-          >${this.chipText(value)}</span
+        <span
+          part="chip-label"
+          title=${this.labelOf(value)}
+          data-truncate=${ifDefined(this.tagMaxWidth > 0 && this.truncate !== 'none' ? this.truncate : undefined)}
+          >${
+            this.bidiIsolation
+              ? html`<bdi>${this.chipText(value)}</bdi>`
+              : this.chipText(value)
+          }</span
         >
         ${
           this.createdBadge && this.createdValues.has(value)
@@ -5098,7 +5350,9 @@ export class WarMultiSelect extends WarElement {
     return html`
       <div
         part="base"
-        @focusin=${() => {
+        @focusin=${(e: FocusEvent) => {
+          if (!this.focused)
+            this.emit('focus', { relatedTarget: e.relatedTarget });
           this.focused = true;
           if (this.openOn.includes('focus')) this.setOpen(true);
         }}
@@ -5127,6 +5381,14 @@ export class WarMultiSelect extends WarElement {
           aria-invalid=${ifDefined(this.errorsVisible ? 'true' : undefined)}
           aria-describedby=${ifDefined(this.errorsVisible && this.errorPlacement !== 'none' ? `${this.uid}-error` : undefined)}
           .value=${this.query}
+          dir=${ifDefined(this.inputDir === 'auto' ? 'auto' : undefined)}
+          @compositionend=${() => {
+            if (this.filterDuringComposition) return;
+            this.source?.input(this.query);
+            this.results = this.computeResults();
+            this.tracker.update(this.results);
+            this.requestUpdate();
+          }}
           placeholder=${values.length === 0 ? this.placeholder : ''}
           ?disabled=${this.disabled}
           ?readonly=${this.readonly || !this.filterable}
@@ -5256,7 +5518,7 @@ export class WarMultiSelect extends WarElement {
             : nothing
         }
         ${this.helpOpen ? this.renderKeyHelp() : nothing}
-        <span part="status" role="status" aria-live="polite"
+        <span part="status" role="status" aria-live=${this.announcePoliteness}
           >${this.announcement}</span
         >
       </div>
