@@ -69,3 +69,30 @@ describe('MULT-A06-F16 nested groups', () => {
     expect(rows[0]?.hasChildren).toBe(true);
   });
 });
+
+describe('MULT-A06-F20 lazy children', () => {
+  it('loads once, reports failure and retries', async () => {
+    let calls = 0;
+    const el = await make((e) => {
+      e.treeData = [{ id: 'eu' }];
+      e.loadChildren = async () => {
+        calls += 1;
+        if (calls === 1) throw new Error('x');
+        return [{ id: 'de' }];
+      };
+    });
+    const events: string[] = [];
+    el.addEventListener('war-node-loading', (ev) =>
+      events.push(String((ev as CustomEvent).detail.loading)),
+    );
+    el.addEventListener('war-load-error', () => events.push('error'));
+    expect(await el.expandNode('eu')).toBe(false);
+    expect(el.failedNodes.has('eu')).toBe(true);
+    expect(await el.retryLoadChildren('eu')).toBe(true);
+    expect(el.failedNodes.has('eu')).toBe(false);
+    expect(el.treeRows().map((r) => r.id)).toEqual(['eu', 'de']);
+    expect(await el.expandNode('eu')).toBe(false);
+    expect(calls).toBe(2);
+    expect(events).toEqual(['true', 'error', 'false', 'true', 'false']);
+  });
+});

@@ -37,3 +37,18 @@ export function multiSelectFlattenTree(
   walk(nodes, 0);
   return rows;
 }
+
+/** Returns a copy of the tree with the children of node `id` replaced. */
+export function multiSelectSetChildren(
+  nodes: readonly MultiSelectNode[],
+  id: unknown,
+  children: readonly MultiSelectNode[],
+): MultiSelectNode[] {
+  return nodes.map((n) =>
+    Object.is(n.id, id)
+      ? { ...n, children }
+      : n.children
+        ? { ...n, children: multiSelectSetChildren(n.children, id, children) }
+        : n,
+  );
+}

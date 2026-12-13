@@ -141,6 +141,7 @@ import {
 } from './ms-validation.js';
 import {
   multiSelectFlattenTree,
+  multiSelectSetChildren,
   type MultiSelectTreeRow,
 } from './ms-nested.js';
 import { defineWarElement } from '../../base/registration.js';
@@ -210,6 +211,8 @@ export interface MultiSelectOptionContext {
  * @fires {CustomEvent<{text: string}>} war-input - The search text changed.
  * @fires {CustomEvent<{kind: string, limit: number}>} war-limit - A limit blocked a change.
  * @fires {CustomEvent<{action: string, key: string}>} war-before-key-action - A keyboard action is about to run; cancelable.
+ * @fires {CustomEvent<{id: unknown, loading: boolean}>} war-node-loading - A lazy tree node started or finished loading its children.
+ * @fires {CustomEvent<{id: unknown, error: unknown}>} war-load-error - Loading the children of a node failed.
  * @fires {CustomEvent<void>} war-open - The list opened.
  * @fires {CustomEvent<void>} war-close - The list closed.
  * @attr {number} max-tag-count - Show at most this many chips; the rest collapse into a "+n more" button.
@@ -357,6 +360,9 @@ export class WarMultiSelect extends WarElement {
     cascade: { type: Boolean },
     treeStrategy: { attribute: 'tree-strategy' },
     indentSize: { type: Number, attribute: 'indent-size' },
+    loadChildren: { attribute: false },
+    loadingNodes: { state: true },
+    failedNodes: { state: true },
     maxDepth: { type: Number, attribute: 'max-depth' },
     groups: { attribute: false },
     filterPlacement: { attribute: 'filter-placement' },
@@ -1161,6 +1167,14 @@ export class WarMultiSelect extends WarElement {
   declare treeStrategy: MultiSelectTreeStrategy;
   /** Left padding per tree level in px. */
   declare indentSize: number;
+  /** Loads the children of a tree node on first expand. */
+  declare loadChildren:
+    | ((node: MultiSelectNode) => Promise<readonly MultiSelectNode[]>)
+    | undefined;
+  /** Ids of nodes whose children are loading. */
+  declare loadingNodes: ReadonlySet<unknown>;
+  /** Ids of nodes whose last child load failed. */
+  declare failedNodes: ReadonlySet<unknown>;
   /** Deepest tree level that is shown; deeper children are cut. */
   declare maxDepth: number;
   /** Custom bulk commands shown in the toolbar. */
@@ -1429,6 +1443,9 @@ export class WarMultiSelect extends WarElement {
     this.cascade = true;
     this.treeStrategy = 'leaves';
     this.indentSize = 16;
+    this.loadChildren = undefined;
+    this.loadingNodes = new Set();
+    this.failedNodes = new Set();
     this.maxDepth = Infinity;
     this.groups = [];
     this.filterPlacement = 'input';
@@ -1728,6 +1745,36 @@ export class WarMultiSelect extends WarElement {
   nodeState(id: unknown): MultiSelectTriState {
     const n = multiSelectFindNode(this.treeData, id);
     return n ? multiSelectNodeState(n, this.model.values) : 'none';
+  }
+
+  /** Loads the children of a lazy node once; fires node-loading and load-error (F20). */
+  async expandNode(id: unknown): Promise<boolean> {
+    const node = multiSelectFindNode(this.treeData, id);
+    const load = this.loadChildren;
+    if (!node || !load || node.children || this.loadingNodes.has(id))
+      return false;
+    this.loadingNodes = new Set([...this.loadingNodes, id]);
+    this.failedNodes = new Set([...this.failedNodes].filter((n) => n !== id));
+    this.emit('node-loading', { id, loading: true });
+    try {
+      const kids = await load(node);
+      this.treeData = multiSelectSetChildren(this.treeData, id, kids);
+      return true;
+    } catch (error) {
+      this.failedNodes = new Set([...this.failedNodes, id]);
+      this.emit('load-error', { id, error });
+      return false;
+    } finally {
+      this.loadingNodes = new Set(
+        [...this.loadingNodes].filter((n) => n !== id),
+      );
+      this.emit('node-loading', { id, loading: false });
+    }
+  }
+
+  /** Tries the child load of a failed node again. */
+  retryLoadChildren(id: unknown): Promise<boolean> {
+    return this.expandNode(id);
   }
 
   /** Tree rows with depth and indent, cut at maxDepth (F16). */
@@ -2097,7 +2144,9 @@ export class WarMultiSelect extends WarElement {
   }
 
   get validity(): ValidityState {
-    return (this.internals?.validity ?? { valid: this.errors.length === 0 }) as ValidityState;
+    return (this.internals?.validity ?? {
+      valid: this.errors.length === 0,
+    }) as ValidityState;
   }
 
   get validationMessage(): string {
