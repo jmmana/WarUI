@@ -1236,7 +1236,7 @@ describe('WarDataView DATA-A03-F13 render hooks', () => {
     expect(error).toHaveBeenCalled();
     element.data = [{ id: 2, n: 1 }, { id: 3 }];
     await element.updateComplete;
-    expect(log.slice(3)).toEqual(['x1', 'r3', 'u2', 'v2']);
+    expect(log.slice(3)).toEqual(['x1', 'u2', 'r3', 'v2']);
     expect([...active].sort()).toEqual([2, 3]);
     element.remove();
     expect(active.size).toBe(0);
