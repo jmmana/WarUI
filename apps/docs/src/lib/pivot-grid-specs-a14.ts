@@ -347,4 +347,21 @@ export const pivotSpecsA14: Record<string, PivotSpec> = {
       state: (el: any) => String((window as any).__b ?? ''),
     },
   ],
+  'PIVO-A14-F20': [
+    'Reproducible bug report export',
+    'exportBugReport returns the config, environment and a redacted data sample.',
+    {
+      props: {
+        rows: ['region'],
+        columns: ['category'],
+        values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }],
+      },
+      actions: {
+        Export: (el: any) => {
+          (window as any).__b = JSON.stringify(el.exportBugReport().redacted);
+        },
+      },
+      state: (el: any) => String((window as any).__b ?? ''),
+    },
+  ],
 };
