@@ -84,4 +84,25 @@ export const pivotSpecsA13: Record<string, PivotSpec> = {
       state: (el: any) => el.style.getPropertyValue('--war-pivot-border-width'),
     },
   ],
+  'PIVO-A13-F05': [
+    'Runtime theme switching and system preference',
+    'setTheme switches without losing state and fires theme-change once; auto follows prefers-color-scheme and prefers-contrast.',
+    {
+      props: {
+        rows: ['region'],
+        columns: ['category'],
+        values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }],
+        theme: 'auto',
+      },
+      actions: {
+        Dark: (el: any) => {
+          el.setTheme('dark');
+        },
+        Auto: (el: any) => {
+          el.setTheme('auto');
+        },
+      },
+      state: (el: any) => el.getEffectiveTheme(),
+    },
+  ],
 };
