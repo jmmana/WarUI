@@ -424,7 +424,7 @@ describe('WarDataView DATA-A13 budgets and benchmarks', () => {
     expect(compareReports(report, report)).toEqual([]);
     const real = await runBenchmarks(undefined, { runs: 1 });
     expect(real.results.length).toBeGreaterThanOrEqual(3);
-    expect(JSON.parse(JSON.stringify(real)).schema).toBe(1);
+    expect((JSON.parse(JSON.stringify(real)) as { schema: number }).schema).toBe(1);
   });
 });
 

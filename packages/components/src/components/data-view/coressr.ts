@@ -16,7 +16,7 @@ export const isServer = (): boolean => typeof document === 'undefined';
 const escapeHtml = (value: unknown): string =>
   (typeof value === 'object' && value !== null
     ? JSON.stringify(value)
-    : String(value ?? '')
+    : (typeof value === 'string' ? value : JSON.stringify(value ?? ''))
   )
     .replaceAll('&', '&amp;')
     .replaceAll('<', '&lt;')

@@ -52,9 +52,9 @@ export function matches(item: Row, spec: FilterSpec): boolean {
   if (spec.op === 'lt') return (value as number) < (spec.value as number);
   if (spec.op === 'in')
     return Array.isArray(spec.value) && spec.value.includes(value);
-  return String(value ?? '')
+  return (typeof value === 'string' ? value : JSON.stringify(value ?? ''))
     .toLowerCase()
-    .includes(String(spec.value ?? '').toLowerCase());
+    .includes((typeof spec.value === 'string' ? spec.value : JSON.stringify(spec.value ?? '')).toLowerCase());
 }
 
 const WORKER_SOURCE = `
@@ -169,7 +169,7 @@ export class OffMainThread {
     clearTimeout(this.timer);
     this.pending?.(undefined);
     return new Promise((resolve) => {
-      this.pending = resolve as (value: undefined) => void;
+      this.pending = resolve;
       this.timer = setTimeout(() => {
         this.options.onEvent?.('filter-start', { count: items.length });
         void this.run<number[]>('filter', items, spec).then((indexes) => {
