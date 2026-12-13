@@ -17,6 +17,7 @@ import type {
   WarPivotGridCornerContext,
   WarPivotGridCsvOptions,
   WarPivotGridDataSource,
+  WarPivotGridDensity,
   WarPivotGridDrillDownOptions,
   WarPivotGridDrillThroughOptions,
   WarPivotGridEmptyDisplay,
@@ -56,6 +57,7 @@ import type {
   WarPivotGridSelectionOptions,
   WarPivotGridStateOptions,
   WarPivotGridStateStorage,
+  WarPivotGridStylingOptions,
   WarPivotGridTemplateResult,
   WarPivotGridTooltipOptions,
   WarPivotGridTotalPlacement,
@@ -102,6 +104,9 @@ type NativeElement = HTMLElement & {
   layoutPersistence?: WarPivotGridLayoutPersistenceOptions | undefined;
   a11y?: WarPivotGridA11yOptions | undefined;
   i18n?: WarPivotGridI18nOptions | undefined;
+  theme?: string | undefined;
+  density?: WarPivotGridDensity | undefined;
+  styling?: WarPivotGridStylingOptions | undefined;
   messages?: WarPivotGridMessages | undefined;
   valuesPlacement?: WarPivotGridValuesPlacement;
   valuesPosition?: number | undefined;
@@ -366,6 +371,13 @@ export const WarPivotGrid = defineComponent({
     },
     i18n: {
       type: null as unknown as PropType<WarPivotGridI18nOptions | undefined>,
+    },
+    theme: { type: null as unknown as PropType<string | undefined> },
+    density: {
+      type: null as unknown as PropType<WarPivotGridDensity | undefined>,
+    },
+    styling: {
+      type: null as unknown as PropType<WarPivotGridStylingOptions | undefined>,
     },
     messages: {
       type: null as unknown as PropType<WarPivotGridMessages | undefined>,
@@ -807,6 +819,9 @@ export const WarPivotGrid = defineComponent({
           node.layoutPersistence = props.layoutPersistence;
         if (props.a11y !== undefined) node.a11y = props.a11y;
         if (props.i18n !== undefined) node.i18n = props.i18n;
+        if (props.theme !== undefined) node.theme = props.theme;
+        if (props.density !== undefined) node.density = props.density;
+        if (props.styling !== undefined) node.styling = props.styling;
         if (props.messages !== undefined) node.messages = props.messages;
         if (props.valuesPlacement !== undefined)
           node.valuesPlacement = props.valuesPlacement;

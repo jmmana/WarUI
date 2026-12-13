@@ -26,6 +26,7 @@ import type {
   WarPivotGridCornerContext,
   WarPivotGridCsvOptions,
   WarPivotGridDataSource,
+  WarPivotGridDensity,
   WarPivotGridDrillDownOptions,
   WarPivotGridDrillThroughOptions,
   WarPivotGridEmptyDisplay,
@@ -65,6 +66,7 @@ import type {
   WarPivotGridSelectionOptions,
   WarPivotGridStateOptions,
   WarPivotGridStateStorage,
+  WarPivotGridStylingOptions,
   WarPivotGridTemplateResult,
   WarPivotGridTooltipOptions,
   WarPivotGridTotalPlacement,
@@ -104,6 +106,9 @@ type NativeElement = HTMLElement & {
   layoutPersistence?: WarPivotGridLayoutPersistenceOptions | undefined;
   a11y?: WarPivotGridA11yOptions | undefined;
   i18n?: WarPivotGridI18nOptions | undefined;
+  theme?: string | undefined;
+  density?: WarPivotGridDensity | undefined;
+  styling?: WarPivotGridStylingOptions | undefined;
   messages?: WarPivotGridMessages | undefined;
   valuesPlacement?: WarPivotGridValuesPlacement;
   valuesPosition?: number | undefined;
@@ -339,6 +344,9 @@ export class WarPivotGrid {
   >();
   readonly a11y = input<WarPivotGridA11yOptions | undefined>();
   readonly i18n = input<WarPivotGridI18nOptions | undefined>();
+  readonly theme = input<string | undefined>();
+  readonly density = input<WarPivotGridDensity | undefined>();
+  readonly styling = input<WarPivotGridStylingOptions | undefined>();
   readonly messages = input<WarPivotGridMessages | undefined>();
   readonly valuesPlacement = input<WarPivotGridValuesPlacement>();
   readonly valuesPosition = input<number | undefined>();
@@ -626,6 +634,12 @@ export class WarPivotGrid {
       if (a11y !== undefined) control.a11y = a11y;
       const i18n = this.i18n();
       if (i18n !== undefined) control.i18n = i18n;
+      const theme = this.theme();
+      if (theme !== undefined) control.theme = theme;
+      const density = this.density();
+      if (density !== undefined) control.density = density;
+      const styling = this.styling();
+      if (styling !== undefined) control.styling = styling;
       const messages = this.messages();
       if (messages !== undefined) control.messages = messages;
       const valuesPlacement = this.valuesPlacement();

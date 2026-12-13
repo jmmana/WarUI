@@ -45,6 +45,9 @@ public partial class WarPivotGrid : IAsyncDisposable
     [Parameter] public JsonElement? LayoutPersistence { get; set; }
     [Parameter] public JsonElement? A11y { get; set; }
     [Parameter] public JsonElement? I18n { get; set; }
+    [Parameter] public string? Theme { get; set; }
+    [Parameter] public JsonElement? Density { get; set; }
+    [Parameter] public JsonElement? Styling { get; set; }
     [Parameter] public JsonElement? Messages { get; set; }
     [Parameter] public JsonElement? ValuesPlacement { get; set; }
     [Parameter] public JsonElement? ValuesPosition { get; set; }
@@ -219,6 +222,7 @@ public partial class WarPivotGrid : IAsyncDisposable
         ["sort-locale"] = SortLocale,
         ["default-expand-depth"] = DefaultExpandDepth,
         ["active-preset"] = ActivePreset,
+        ["theme"] = Theme,
         ["show-value-header"] = ShowValueHeader,
         ["empty-cell-text"] = EmptyCellText,
         ["locale"] = Locale,
@@ -346,6 +350,9 @@ public partial class WarPivotGrid : IAsyncDisposable
             ["layoutPersistence"] = LayoutPersistence,
             ["a11y"] = A11y,
             ["i18n"] = I18n,
+            ["theme"] = Theme,
+            ["density"] = Density,
+            ["styling"] = Styling,
             ["messages"] = Messages,
             ["valuesPlacement"] = ValuesPlacement,
             ["valuesPosition"] = ValuesPosition,

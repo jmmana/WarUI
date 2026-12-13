@@ -292,3 +292,25 @@ export type {
   WarPivotGridStateOptions,
   WarPivotGridStorageAdapter,
 } from './war-pivot-grid.js';
+export type {
+  WarPivotGridLocalePack,
+  WarPivotGridPseudoOptions,
+  WarPivotGridTextOptions,
+  WarPivotGridFormatOptions,
+  WarPivotGridDateGrouping,
+  WarPivotGridFiscalCalendar,
+  WarPivotGridRetailPosition,
+  WarPivotGridCollatorOptions,
+  WarPivotGridLocaleExport,
+  WarPivotGridI18nOptions,
+} from './pivot-i18n.js';
+export type {
+  WarPivotGridThemeName,
+  WarPivotGridDensity,
+  WarPivotGridMotion,
+  WarPivotGridToken,
+  WarPivotGridDensitySpec,
+  WarPivotGridStylingOptions,
+  WarPivotGridStyleAudit,
+  WarPivotGridDtcgToken,
+} from './pivot-theme.js';
