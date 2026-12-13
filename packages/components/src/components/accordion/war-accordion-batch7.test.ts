@@ -111,3 +111,29 @@ it('ACCO-A11-F05 global defaults configure every new instance and a signal-like 
   resetWarAccordionDefaults();
   expect((await mount()).collapsible).toBe(true);
 });
+
+it('ACCO-A11-F06 bind-style two-way value with next/previous steps and source reporting', async () => {
+  const el = await mount({ value: 'intro' });
+  const steps = ['intro', 'billing', 'review'];
+  const sources: string[] = [];
+  let bound: string | string[] | null = 'intro';
+  el.on('value-change', (e) => {
+    sources.push(e.detail.source);
+    bound = e.detail.value;
+    el.value = bound;
+  });
+  const next = () => {
+    el.value =
+      steps[Math.min(steps.length - 1, steps.indexOf(String(bound)) + 1)]!;
+    bound = el.value;
+  };
+  next();
+  await settle(el);
+  expect(el.isExpanded('billing') && !el.isExpanded('intro')).toBe(true);
+  click(el, 2);
+  await settle(el);
+  expect(bound).toBe('review');
+  expect(sources).toEqual(['user']);
+  el.collapsible = false;
+  expect(el.close('review').status).toBe('blocked');
+});
