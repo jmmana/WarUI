@@ -1,4 +1,4 @@
-import { registerDataViewFeatures } from './features.js';
+import { dataViewFeatures, registerDataViewFeatures } from './features.js';
 import type { WarDataViewA11y } from './a11ynames.js';
 
 type Politeness = 'polite' | 'assertive';
@@ -14,8 +14,15 @@ const installed = new WeakSet<object>();
 const timers = new WeakMap<object, ReturnType<typeof setTimeout>>();
 const last = new WeakMap<object, string>();
 
-const message = (host: AnnounceHost, key: string, fallback: string): string =>
-  host.a11y?.messages?.[key] ?? fallback;
+const message = (host: AnnounceHost, key: string, fallback: string): string => {
+  const id =
+    key === 'ascending' || key === 'descending'
+      ? `sort.${key}`
+      : `announce.${key}`;
+  return dataViewFeatures.getMessageKeys?.().includes(id)
+    ? (dataViewFeatures.getMessage?.(host as never, id) ?? fallback)
+    : (host.a11y?.messages?.[key] ?? fallback);
+};
 
 function region(
   host: AnnounceHost,

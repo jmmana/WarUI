@@ -72,6 +72,8 @@ export interface WarDataViewA11y {
   shortcutHelp?: boolean;
   /** Remap (string) or disable (false) a binding; arrows and tab cannot be disabled. */
   keyBindings?: Record<string, string | false>;
+  /** Render message keys instead of text, for translation debugging. */
+  showMessageKeys?: boolean;
   /** px hidden by a sticky bar above the items; focus scrolls clear of it. */
   stickyOffsetTop?: number;
   /** Extra px of scroll margin around a focused item. */

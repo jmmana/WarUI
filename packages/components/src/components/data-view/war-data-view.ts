@@ -265,6 +265,7 @@ export class WarDataView extends WarElement {
     editing: { attribute: false },
     reorderable: { type: Boolean },
     a11yRole: { attribute: 'a11y-role' },
+    messages: { attribute: false },
     a11y: { attribute: false },
     itemInteractive: { type: Boolean, attribute: 'item-interactive' },
     reorderOptions: { attribute: false },
@@ -526,6 +527,7 @@ export class WarDataView extends WarElement {
   declare reorderable?: boolean;
   declare a11y?: WarDataViewA11y;
   declare a11yRole?: 'auto' | 'list' | 'listbox' | 'grid';
+  declare messages?: Record<string, string>;
   declare itemInteractive?: boolean;
   declare reorderOptions?: WarDataViewReorderOptions;
   declare onSelectionChange?: (change: WarDataViewSelectionChange) => void;
@@ -5376,6 +5378,12 @@ export class WarDataView extends WarElement {
   }
   focusItem(key: WarDataViewKey): boolean {
     return F.focusItem?.(this, key) ?? false;
+  }
+  getMessage(key: string, params?: Record<string, unknown>): string {
+    return F.getMessage?.(this as never, key, params) ?? key;
+  }
+  getMessageKeys(): string[] {
+    return F.getMessageKeys?.() ?? [];
   }
   openShortcutHelp(): void {
     F.openShortcutHelp?.(this as never);

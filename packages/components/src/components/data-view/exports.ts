@@ -333,6 +333,7 @@ import './a11ymotion.js';
 import './a11yforced.js';
 import './a11ytarget.js';
 import './a11yhelp.js';
+import './i18n.js';
 export type { WarDataViewEditCommit, WarDataViewEditing } from './edit.js';
 export type {
   WarDataViewFieldRules,

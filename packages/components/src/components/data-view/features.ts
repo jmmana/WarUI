@@ -461,6 +461,8 @@ export interface WarDataViewFeatureSet {
   syncForced?: typeof syncForced;
   syncTarget?: typeof syncTarget;
   syncHelp?: typeof syncHelp;
+  getMessage?: typeof getMessage;
+  getMessageKeys?: typeof getMessageKeys;
   openShortcutHelp?: typeof openShortcutHelp;
   closeShortcutHelp?: typeof closeShortcutHelp;
   getColumnCount?: typeof getColumnCount;
