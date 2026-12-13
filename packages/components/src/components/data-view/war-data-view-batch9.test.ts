@@ -651,3 +651,53 @@ describe('WarDataView DATA-A10 bidi safety', () => {
     expect(forced.values[0]).toBe('rtl');
   });
 });
+
+describe('WarDataView DATA-A10 week conventions', () => {
+  it('DATA-A10-F17 resolves the first day per locale with an override winning', async () => {
+    const c = await import('./i18ncalendar.js');
+    expect(c.resolveFirstDay('en-US')).toBe(7);
+    expect(c.resolveFirstDay('de-DE')).toBe(1);
+    expect(c.resolveFirstDay('ar-EG')).toBe(6);
+    expect(c.resolveFirstDay('en-US', 1)).toBe(1);
+    expect(c.resolveWeekend('he-IL')).toEqual([5, 6]);
+  });
+  it('DATA-A10-F17 computes names, bounds, week numbers and grids consistently', async () => {
+    const c = await import('./i18ncalendar.js');
+    expect(c.weekdayNames('en-US', 7, 'short')[0]).toBe('Sun');
+    expect(c.weekdayNames('de-DE', 1, 'short')[0]).toBe('Mo');
+    expect(c.weekBounds('2026-12-09', 1)).toEqual({
+      from: '2026-12-07',
+      to: '2026-12-13',
+    });
+    expect(c.weekBounds('2026-12-09', 7)).toEqual({
+      from: '2026-12-06',
+      to: '2026-12-12',
+    });
+    expect(c.weekNumber('2026-01-01')).toBe(1);
+    expect(c.weekNumber('2021-01-03')).toBe(53);
+    expect(c.weekNumber('2026-12-09', { firstDay: 7, minimalDays: 1 })).toBe(
+      50,
+    );
+    const grid = c.calendarMonthGrid(2026, 11, 1);
+    expect(grid[0]![0]).toBe('2026-11-30');
+    expect(grid.every((row) => row.length === 7)).toBe(true);
+  });
+  it('DATA-A10-F17 feeds the this-week preset of a date facet', async () => {
+    const { dateBounds } = await import('./facets.js');
+    const now = new Date('2026-12-09T12:00:00Z');
+    expect(
+      dateBounds(
+        { preset: 'thisWeek' },
+        { type: 'date', field: 'd', weekLocale: 'en-US' } as never,
+        now,
+      ),
+    ).toEqual({ from: '2026-12-06', to: '2026-12-12' });
+    expect(
+      dateBounds(
+        { preset: 'thisWeek' },
+        { type: 'date', field: 'd', firstDayOfWeek: 1 } as never,
+        now,
+      ),
+    ).toEqual({ from: '2026-12-07', to: '2026-12-13' });
+  });
+});

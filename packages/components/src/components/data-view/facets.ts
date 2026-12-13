@@ -1,4 +1,5 @@
 import { html, nothing, type TemplateResult } from 'lit';
+import { resolveFirstDay, weekBounds, type WeekDay } from './i18ncalendar.js';
 import type { WarDataViewItem, WarDataViewServerFacet } from './types.js';
 
 export interface WarDataViewFacetOption {
@@ -36,6 +37,12 @@ export interface WarDataViewFacet {
   presets?: WarDataViewFacetPreset[];
   timeZone?: string;
   granularity?: 'day' | 'month';
+  /** 'auto' (default) uses the locale; 1 = Monday .. 7 = Sunday. */
+  firstDayOfWeek?: 'auto' | WeekDay;
+  weekendDays?: number[];
+  showWeekNumbers?: boolean;
+  /** Locale for week rules; defaults to the view locale. */
+  weekLocale?: string;
   matchMode?: 'any' | 'all';
   allowMatchModeToggle?: boolean;
   typeahead?: boolean;
@@ -146,6 +153,11 @@ export function dateBounds(
       return { from: shiftDay(today, -6), to: today };
     case 'last30':
       return { from: shiftDay(today, -29), to: today };
+    case 'thisWeek':
+      return weekBounds(
+        today,
+        resolveFirstDay(facet.weekLocale ?? 'en-US', facet.firstDayOfWeek),
+      );
     case 'thisMonth':
       return { from: `${today.slice(0, 8)}01`, to: today };
     default:

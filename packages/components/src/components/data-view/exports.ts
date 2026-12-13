@@ -368,3 +368,4 @@ export type { WarDataViewFormatting } from './types.js';
 export type { WarDataViewIndexBar } from './i18nindex.js';
 export * from './i18ngesture.js';
 export { keyTable, mirrorsInRtl, directionOf } from './i18ndir.js';
+export * from './i18ncalendar.js';
