@@ -160,6 +160,7 @@ import type {
   selectKeys,
   selectWhere,
 } from './selectionapi.js';
+import type { atLimit, limitSelection } from './selectionlimit.js';
 import type { applyTransaction } from './perfharness.js';
 import type {
   focusIndex,
@@ -317,6 +318,8 @@ export interface WarDataViewFeatureSet {
   syncCursor?: typeof syncCursor;
   applySelection?: typeof applySelection;
   syncSelection?: typeof syncSelection;
+  atLimit?: typeof atLimit;
+  limitSelection?: typeof limitSelection;
   deselectKeys?: typeof deselectKeys;
   invertSelection?: typeof invertSelection;
   scrollToSelectedKey?: typeof scrollToSelectedKey;

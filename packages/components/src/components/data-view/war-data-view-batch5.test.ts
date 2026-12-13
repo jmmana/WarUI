@@ -2262,4 +2262,51 @@ describe('WarDataView DATA-A07 controlled selection and disabled items', () => {
     });
     expect(await element.scrollToSelectedKey(12345)).toBe(false);
   });
+
+  it('DATA-A07-F20 limits block or replace, truncate ranges and validate', async () => {
+    const rejected = vi.fn();
+    const element = await make({
+      maxSelection: 3,
+      onSelectionRejected: rejected,
+      validateSelection: (keys: number[]) =>
+        keys.includes(9) ? 'Different category' : true,
+    });
+    element.selectionMode = 'checkbox';
+    element.applySelection(0, {}, 'checkbox');
+    element.applySelection(4, { shiftKey: true }, 'checkbox');
+    expect(element.selectedKeys).toEqual([0, 1, 2]);
+    expect(rejected).toHaveBeenCalledWith({
+      keys: [3, 4],
+      reason: 'Limit of 3 reached',
+    });
+    await element.updateComplete;
+    const boxes = element.shadowRoot!.querySelectorAll<HTMLInputElement>(
+      'input[part="selection-checkbox"]',
+    );
+    expect(boxes[5]!.disabled).toBe(true);
+    expect(
+      element.shadowRoot!.querySelector('#war-limit-message')!.textContent,
+    ).toContain('Limit of 3 reached');
+    element.applySelection(1, {}, 'checkbox');
+    expect(element.selectedKeys).toEqual([0, 2]);
+    element.applySelection(9, {}, 'checkbox');
+    expect(element.selectedKeys).toEqual([0, 2]);
+    expect(rejected).toHaveBeenLastCalledWith({
+      keys: [9],
+      reason: 'Different category',
+    });
+    const oldest = await make({
+      maxSelection: 2,
+      limitBehavior: 'replace-oldest',
+    });
+    oldest.selectionMode = 'checkbox';
+    for (const id of [1, 2, 3]) oldest.applySelection(id, {}, 'checkbox');
+    expect(oldest.selectedKeys).toEqual([2, 3]);
+    const broken = await make({
+      validateSelection: () => {
+        throw new Error('x');
+      },
+    });
+    expect(broken.applySelection(1)).toBe(false);
+  });
 });

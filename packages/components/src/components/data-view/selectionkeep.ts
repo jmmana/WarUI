@@ -71,7 +71,12 @@ export function renderSelectionBar(
   const bulk = dataViewFeatures.renderBulkBar?.(host as never) ?? nothing;
   const showChip =
     options.showHiddenSelectionNotice !== false && host.selectedKeys.length > 0;
-  return html`${menu}${bulk}${
+  const limit = dataViewFeatures.atLimit?.(host as never)
+    ? html`<span role="status" id="war-limit-message" part="limit-message"
+        >Limit of ${options.maxSelection} reached</span
+      >`
+    : nothing;
+  return html`${limit}${menu}${bulk}${
     showChip
       ? html`<div role="status" part="selection-summary">
           ${selectionSummary(host)}
@@ -82,7 +87,7 @@ export function renderSelectionBar(
       ? html`<input
           type="checkbox"
           part="select-all-checkbox"
-          aria-label="Select all on page"
+          aria-label=${options.maxSelection === undefined ? 'Select all on page' : `Select first ${options.maxSelection}`}
           .checked=${selectAllState(host as never) === 'all'}
           .indeterminate=${selectAllState(host as never) === 'mixed'}
           @click=${() => toggleSelectAll(host as never)}

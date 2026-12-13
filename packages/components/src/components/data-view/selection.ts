@@ -1,5 +1,5 @@
 import { html, nothing, type TemplateResult } from 'lit';
-import { registerDataViewFeatures } from './features.js';
+import { dataViewFeatures, registerDataViewFeatures } from './features.js';
 
 type Key = string | number;
 
@@ -122,6 +122,7 @@ export function commitSelection(
     return true;
   }
   const before = host.selectedKeys;
+  keys = dataViewFeatures.limitSelection?.(host, keys, before) ?? keys;
   const added = keys.filter((key) => !before.includes(key));
   const removed = before.filter((key) => !keys.includes(key));
   if (!added.length && !removed.length) return false;
@@ -291,9 +292,14 @@ export function renderSelectionCheckbox(
   label = 'Select item',
 ): TemplateResult | typeof nothing {
   if (normalizeMode(host.selectionMode) !== 'checkbox') return nothing;
+  const blocked =
+    !host.selectedKeys.includes(key) && dataViewFeatures.atLimit?.(host);
   return html`<span role="gridcell"
     ><input
       type="checkbox"
+      ?disabled=${blocked}
+      aria-disabled=${blocked ? 'true' : 'false'}
+      aria-describedby=${blocked ? 'war-limit-message' : ''}
       part="selection-checkbox"
       aria-label=${label}
       .checked=${host.selectedKeys.includes(key)}
