@@ -346,3 +346,62 @@ describe('WarDataView DATA-A09 grid navigation', () => {
     expect(element.getColumnCount()).toBe(2);
   });
 });
+
+describe('WarDataView DATA-A09 jump keys', () => {
+  const key = (
+    element: WarDataView,
+    id: number,
+    k: string,
+    init: KeyboardEventInit = {},
+  ): void => {
+    q(element, `[data-key="${id}"]`)!.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: k,
+        bubbles: true,
+        cancelable: true,
+        composed: true,
+        ...init,
+      }),
+    );
+  };
+  it('DATA-A09-F06 jumps within the row in grids and across the dataset with Ctrl or Cmd', async () => {
+    const element = await make(
+      { layout: 'grid', a11y: { label: 'G', warnings: false } },
+      10,
+    );
+    [...element.shadowRoot!.querySelectorAll('[data-war-row]')].forEach(
+      (row, i) =>
+        ((row as any).getBoundingClientRect = () => ({
+          top: Math.floor(i / 4) * 100,
+        })),
+    );
+    const seen: number[] = [];
+    element.addEventListener('war-active-item-change', (e) =>
+      seen.push((e as CustomEvent).detail.key),
+    );
+    key(element, 5, 'Home');
+    key(element, 5, 'End');
+    key(element, 9, 'Home');
+    key(element, 5, 'End', { ctrlKey: true });
+    key(element, 5, 'Home', { ctrlKey: true });
+    key(element, 5, 'ArrowDown', { metaKey: true });
+    expect(seen).toEqual([4, 7, 8, 9, 0, 9]);
+  });
+  it('DATA-A09-F06 jumps to list ends and skips disabled ends', async () => {
+    const element = await make(
+      { layout: 'list', a11y: { label: 'L', warnings: false } },
+      6,
+    );
+    (element.data as any[])[5].disabled = true;
+    (element.data as any[])[0].disabled = true;
+    element.data = [...(element.data as any[])];
+    await element.updateComplete;
+    const seen: number[] = [];
+    element.addEventListener('war-active-item-change', (e) =>
+      seen.push((e as CustomEvent).detail.key),
+    );
+    key(element, 3, 'End');
+    key(element, 3, 'Home');
+    expect(seen).toEqual([4, 1]);
+  });
+});

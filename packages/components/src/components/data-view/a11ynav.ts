@@ -112,6 +112,23 @@ const gridStep: Resolver = (host, event, keys, at) => {
 };
 resolvers.push(gridStep);
 
+const jumpKeys: Resolver = (host, event, keys, at) => {
+  const mod = event.ctrlKey || event.metaKey;
+  const home =
+    event.key === 'Home' || (event.metaKey && event.key === 'ArrowUp');
+  const end =
+    event.key === 'End' || (event.metaKey && event.key === 'ArrowDown');
+  if (!home && !end) return undefined;
+  if (event.altKey || event.shiftKey) return undefined;
+  const grid = host.layout === 'grid' || host.layout === 'masonry';
+  if (mod || !grid) return keys[home ? 0 : keys.length - 1];
+  const cols = getColumnCount(host);
+  const start = Math.floor(Math.max(at, 0) / cols) * cols;
+  return home ? keys[start] : keys[Math.min(keys.length - 1, start + cols - 1)];
+};
+// Jump keys run before the arrow resolvers so Cmd+Arrow aliases win.
+resolvers.unshift(jumpKeys);
+
 function install(host: NavHost): void {
   if (installed.has(host)) return;
   installed.add(host);
