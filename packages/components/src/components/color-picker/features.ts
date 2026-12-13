@@ -40,7 +40,19 @@ export interface DiscFeature {
   ): boolean;
 }
 /** Registry filled by the optional feature modules; empty features are simply absent. */
+export interface FormatHost extends HTMLElement {
+  inputFormat: WarColorPickerTextFormat;
+  format: WarColorPickerTextFormat;
+  formats: WarColorPickerTextFormat[] | undefined;
+  showFormatSwitcher: boolean;
+  formatSwitcherVariant: 'select' | 'cycle' | 'tabs';
+  hsvLabel: string;
+  event(name: string, detail: unknown): void;
+  requestUpdate(): void;
+}
 export interface FormatFeature {
+  /** Non-CSS notice and the optional format switcher rendered beside the text input. */
+  extras(host: FormatHost): TemplateResult | undefined;
   format(
     color: WarColorPickerColor,
     format: WarColorPickerTextFormat,
@@ -91,6 +103,12 @@ export interface OverlayHost extends HTMLElement {
   portalTarget: string;
   geometry: { x: number; y: number; width: number };
   dismissOnSwipe: boolean;
+  swatchPosition: string;
+  triggerSlot: ((context: unknown) => unknown) | undefined;
+  context: unknown;
+  triggerProps: { onKeyDown(event: KeyboardEvent): void };
+  textInput(): TemplateResult;
+  wireCustomTrigger(): void;
   open: boolean | undefined;
   internalOpen: boolean;
   baseline: WarColorPickerColor | undefined;
@@ -123,6 +141,7 @@ export interface OverlayFeature {
   trapFocus(host: OverlayHost, event: KeyboardEvent): void;
   grab(host: OverlayHost): TemplateResult;
   footer(host: OverlayHost): TemplateResult;
+  trigger(host: OverlayHost): TemplateResult;
   apply(host: OverlayHost): void;
   placement(host: OverlayHost): string;
   outside(host: OverlayHost, event: PointerEvent): void;
@@ -144,6 +163,7 @@ export interface LayoutHost {
   panelOrder: WarColorPickerPanel[];
   size: string;
   showAlpha: boolean;
+  currentValue: string;
   variant: string;
   sliderOrientation: string;
   sliderPosition: WarColorPickerPosition;
@@ -152,6 +172,7 @@ export interface LayoutHost {
 export interface LayoutFeature {
   panelList(host: LayoutHost): WarColorPickerPanel[];
   position(host: LayoutHost): WarColorPickerPosition;
+  extra(host: LayoutHost, panel: string): TemplateResult | undefined;
 }
 export const features: {
   layout?: LayoutFeature;

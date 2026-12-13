@@ -23,6 +23,7 @@ import {
 } from './formats.js';
 import {
   features,
+  type FormatHost,
   type LayoutHost,
   type OverlayHost,
   type PickerHost,
@@ -87,6 +88,10 @@ export class WarColorPicker extends WarElement {
     hueUnit: { attribute: 'hue-unit' },
     hslSyntax: { attribute: 'hsl-syntax' },
     hsvLabel: { attribute: 'hsv-label' },
+    hsvStringTemplate: { attribute: 'hsv-string-template' },
+    formats: { attribute: false },
+    showFormatSwitcher: { type: Boolean, attribute: 'show-format-switcher' },
+    formatSwitcherVariant: { attribute: 'format-switcher-variant' },
     alphaOutput: { attribute: 'alpha-output' },
     alphaPrecision: { type: Number, attribute: 'alpha-precision' },
     roundingMode: { attribute: 'rounding-mode' },
@@ -156,6 +161,10 @@ export class WarColorPicker extends WarElement {
   declare hueUnit: WarColorPickerHueUnit;
   declare hslSyntax: WarColorPickerSyntax;
   declare hsvLabel: 'HSV' | 'HSB';
+  declare hsvStringTemplate: string | undefined;
+  declare formats: WarColorPickerFormat[] | undefined;
+  declare showFormatSwitcher: boolean;
+  declare formatSwitcherVariant: 'select' | 'cycle' | 'tabs';
   declare alphaOutput: WarColorPickerAlphaOutput;
   declare alphaPrecision: number;
   declare precision: WarColorPickerPrecision | undefined;
@@ -718,7 +727,7 @@ export class WarColorPicker extends WarElement {
             this.requestUpdate();
           }
         }}
-      />${this.invalid ? html`<span id=${`${this.panelId}-error`} role="alert">Enter a valid color value.</span>` : nothing}`;
+      />${features.format?.extras(this as unknown as FormatHost)}${this.invalid ? html`<span id=${`${this.panelId}-error`} role="alert">Enter a valid color value.</span>` : nothing}`;
   }
   private commitText(): void {
     if (this.draft === undefined || this.disabled || this.readonly) return;
@@ -757,45 +766,6 @@ export class WarColorPicker extends WarElement {
         );
     }
   }
-  private swatch() {
-    return html`<button
-      type="button"
-      class="swatch"
-      aria-label="Choose color"
-      aria-haspopup="dialog"
-      aria-expanded=${String(this.isOpen)}
-      aria-controls=${this.panelId}
-      ?disabled=${this.disabled}
-      tabindex=${this.disabled ? -1 : 0}
-      @click=${() => this.requestOpen(!this.isOpen, 'trigger')}
-    >
-      <canvas data-paint="swatch" aria-hidden="true"></canvas>
-    </button>`;
-  }
-  private renderTrigger() {
-    if (this.trigger === 'custom')
-      return html`<div
-        class="trigger custom"
-        @keydown=${(event: KeyboardEvent) => {
-          const target = event.composedPath()[0] as HTMLElement;
-          if (!target.closest('button, a[href], input'))
-            this.triggerProps.onKeyDown(event);
-        }}
-        @click=${() => this.requestOpen(!this.isOpen, 'trigger')}
-      >
-        <slot
-          name="trigger"
-          @slotchange=${() => {
-            this.wireCustomTrigger();
-            this.requestUpdate();
-          }}
-          >${this.triggerSlot?.(this.context)}</slot
-        >
-      </div>`;
-    return html`<div class="trigger">
-      ${this.trigger === 'input' && this.swatchPosition === 'end' ? this.textInput() : nothing}${this.swatch()}${this.trigger === 'input' && this.swatchPosition !== 'end' ? this.textInput() : nothing}
-    </div>`;
-  }
   private panel(panel: WarColorPickerPanel) {
     const custom = this.panelSlots[panel];
     if (custom)
@@ -814,22 +784,8 @@ export class WarColorPicker extends WarElement {
       >
         ${this.textInput()}
       </section>`;
-    if (panel === 'preview')
-      return html`<section
-        data-panel=${panel}
-        class="preview"
-        aria-label=${`Preview ${this.currentValue}`}
-      >
-        <canvas data-paint="preview" aria-hidden="true"></canvas>
-      </section>`;
-    if (panel === 'eyedropper')
-      return html`<section
-        data-panel=${panel}
-        class="eyedropper"
-        aria-label="Eyedropper"
-      >
-        <slot name="eyedropper"></slot>
-      </section>`;
+    if (panel === 'preview' || panel === 'eyedropper')
+      return features.layout?.extra(this as unknown as LayoutHost, panel);
     if (panel === 'area' && this.variant !== 'square' && features.disc)
       return features.disc.render(this as unknown as PickerHost);
     const area = panel === 'area',
@@ -921,7 +877,11 @@ export class WarColorPicker extends WarElement {
           grid-template-columns: ${this.position === 'start' ? `${tracks} minmax(0, 1fr)` : `minmax(0, 1fr) ${tracks}`};
         }
       </style>
-      ${this.displayMode === 'inline' ? nothing : this.renderTrigger()}
+      ${
+        this.displayMode === 'inline'
+          ? nothing
+          : features.overlay?.trigger(this as unknown as OverlayHost)
+      }
       ${
         this.displayMode === 'inline' || this.isOpen
           ? html`${this.modalLike ? html`<div class="backdrop" data-backdrop></div>` : nothing}

@@ -1,5 +1,6 @@
 import { normalize, type WarColorPickerColor } from './color.js';
-import { features } from './features.js';
+import { html } from 'lit';
+import { features, type FormatHost } from './features.js';
 import {
   cmykFromRgb,
   colorFromHwb,
@@ -49,6 +50,8 @@ export interface WarColorPickerFormatOptions {
   hueUnit?: WarColorPickerHueUnit;
   hslSyntax?: WarColorPickerSyntax;
   hsvLabel?: 'HSV' | 'HSB';
+  /** Template with {label}, {h}, {s}, {v} and {a} placeholders for hsv output. */
+  hsvStringTemplate?: string;
   alphaOutput?: WarColorPickerAlphaOutput;
   alphaPrecision?: number;
   precision?: WarColorPickerPrecision;
@@ -216,6 +219,13 @@ export function formatColor(
           : legacy(format === 'hsl' ? o.hslSyntax : 'legacy');
       const body = [hue, `${num(s, 's', 3)}%`, `${num(t, 'l', 3)}%`];
       const name = format === 'hsv' && o.hsvLabel === 'HSB' ? 'hsb' : format;
+      if (format === 'hsv' && o.hsvStringTemplate)
+        return o.hsvStringTemplate
+          .replace('{label}', name)
+          .replace('{h}', hue)
+          .replace('{s}', num(s, 's', 3))
+          .replace('{v}', num(t, 'l', 3))
+          .replace('{a}', alphaText(c.a, o));
       return fn(
         leg && withA ? `${name}a` : name,
         body.join(leg ? ', ' : ' ') + tail(leg ? ', ' : ' / '),
@@ -364,7 +374,7 @@ export function parseFormatted(
     alphaText = a;
   }
   if (parts.some((p) => p === '')) return undefined;
-  if (name === 'color') return undefined;
+  if (name === 'color' || (name === 'hwb' && isLegacy)) return undefined;
   const toks = parts.map(token);
   if (toks.some((t) => !t)) return undefined;
   const t = toks as Token[];
@@ -487,4 +497,70 @@ export function parseFormatted(
       return undefined;
   }
 }
-features.format = { format: formatColor, parse: parseFormatted };
+const SWITCHER_DEFAULT: WarColorPickerTextFormat[] = [
+  'hex',
+  'rgb',
+  'hsl',
+  'hsv',
+];
+function switchFormat(h: FormatHost, next: WarColorPickerTextFormat): void {
+  const previous = h.inputFormat;
+  if (next === previous) return;
+  h.inputFormat = next;
+  h.event('formatChange', { previous, next });
+  h.requestUpdate();
+}
+function extras(h: FormatHost) {
+  const list = h.formats ?? SWITCHER_DEFAULT;
+  const badge = NON_CSS_FORMATS.includes(h.inputFormat)
+    ? html`<span class="non-css" role="note">Not a CSS format</span>`
+    : undefined;
+  if (!h.showFormatSwitcher) return badge;
+  const variant = h.formatSwitcherVariant;
+  const control =
+    variant === 'cycle'
+      ? html`<button
+          type="button"
+          data-action="cycle-format"
+          aria-label="Color format"
+          @click=${() =>
+            switchFormat(
+              h,
+              list[(list.indexOf(h.inputFormat) + 1) % list.length]!,
+            )}
+        >
+          ${h.inputFormat}
+        </button>`
+      : variant === 'tabs'
+        ? html`<div role="tablist" aria-label="Color format">
+            ${list.map(
+              (f) =>
+                html`<button
+                  type="button"
+                  role="tab"
+                  aria-selected=${String(f === h.inputFormat)}
+                  @click=${() => switchFormat(h, f)}
+                >
+                  ${f}
+                </button>`,
+            )}
+          </div>`
+        : html`<select
+            aria-label="Color format"
+            @change=${(event: Event) =>
+              switchFormat(
+                h,
+                (event.target as HTMLSelectElement)
+                  .value as WarColorPickerTextFormat,
+              )}
+          >
+            ${list.map(
+              (f) =>
+                html`<option value=${f} ?selected=${f === h.inputFormat}>
+                  ${f}
+                </option>`,
+            )}
+          </select>`;
+  return html`${control}${badge}`;
+}
+features.format = { format: formatColor, parse: parseFormatted, extras };

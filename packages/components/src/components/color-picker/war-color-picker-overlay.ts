@@ -1,4 +1,4 @@
-import { html } from 'lit';
+import { html, nothing } from 'lit';
 import { normalize, serializeColor } from './color.js';
 import { features, type OverlayHost } from './features.js';
 import type { WarColorPickerOpenReason, WarColorPickerSide } from './types.js';
@@ -310,6 +310,46 @@ function apply(h: OverlayHost): void {
     h.onValueChange?.(detail);
   }
 }
+function swatch(h: OverlayHost) {
+  return html`<button
+    type="button"
+    class="swatch"
+    aria-label="Choose color"
+    aria-haspopup="dialog"
+    aria-expanded=${String(h.isOpen)}
+    aria-controls=${h.panelId}
+    ?disabled=${h.disabled}
+    tabindex=${h.disabled ? -1 : 0}
+    @click=${() => requestOpen(h, !h.isOpen, 'trigger')}
+  >
+    <canvas data-paint="swatch" aria-hidden="true"></canvas>
+  </button>`;
+}
+function trigger(h: OverlayHost) {
+  if (h.trigger === 'custom')
+    return html`<div
+      class="trigger custom"
+      @keydown=${(event: KeyboardEvent) => {
+        const target = event.composedPath()[0] as HTMLElement;
+        if (!target.closest('button, a[href], input'))
+          h.triggerProps.onKeyDown(event);
+      }}
+      @click=${() => requestOpen(h, !h.isOpen, 'trigger')}
+    >
+      <slot
+        name="trigger"
+        @slotchange=${() => {
+          h.wireCustomTrigger();
+          h.requestUpdate();
+        }}
+        >${h.triggerSlot?.(h.context)}</slot
+      >
+    </div>`;
+  return html`<div class="trigger">
+    ${h.trigger === 'input' && h.swatchPosition === 'end' ? h.textInput() : nothing}${swatch(h)}${h.trigger === 'input' && h.swatchPosition !== 'end' ? h.textInput() : nothing}
+  </div>`;
+}
+
 const css = `
   .overlay.modal,
   .overlay.bottom-sheet {
@@ -363,6 +403,7 @@ features.overlay = {
   trapFocus,
   grab,
   footer,
+  trigger,
   apply,
   placement,
   outside,

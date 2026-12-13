@@ -1,3 +1,4 @@
+import { html } from 'lit';
 import { features, type LayoutHost } from './features.js';
 import type { WarColorPickerPanel, WarColorPickerPosition } from './types.js';
 
@@ -65,4 +66,23 @@ function panelList(h: LayoutHost): WarColorPickerPanel[] {
   return ordered;
 }
 
-features.layout = { panelList, position };
+function extra(h: LayoutHost, panel: string) {
+  if (panel === 'preview')
+    return html`<section
+      data-panel=${panel}
+      class="preview"
+      aria-label=${`Preview ${h.currentValue}`}
+    >
+      <canvas data-paint="preview" aria-hidden="true"></canvas>
+    </section>`;
+  if (panel === 'eyedropper')
+    return html`<section
+      data-panel=${panel}
+      class="eyedropper"
+      aria-label="Eyedropper"
+    >
+      <slot name="eyedropper"></slot>
+    </section>`;
+  return undefined;
+}
+features.layout = { panelList, position, extra };

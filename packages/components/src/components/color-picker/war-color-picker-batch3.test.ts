@@ -150,5 +150,110 @@ describe('WarColorPicker area A02 formats', () => {
       '3.142rad',
     );
   });
+  it('COLO-A02-F04 supports hsv and hsb with a non-css notice', async () => {
+    expect(rgbOf(fn('hsv', '0 100% 100%'))).toEqual([255, 0, 0]);
+    expect(rgbOf(fn('hsb', '120, 100%, 100%'))).toEqual([0, 255, 0]);
+    expect(rgbOf(fn('hsv', '200 50% 0%'))).toEqual([0, 0, 0]);
+    const c = hsv(210, 60, 80);
+    expect(formatColor(c, 'hsv', { hsvLabel: 'HSB' })).toBe(
+      fn('hsb', '210, 60%, 80%'),
+    );
+    expect(
+      formatColor(c, 'hsv', { hsvStringTemplate: '{label}:{h}/{s}/{v}' }),
+    ).toBe('hsv:210/60/80');
+    const e = await mount({ panels: ['area', 'inputs'], inputFormat: 'hsv' });
+    const before = e.currentValue;
+    e.hsvLabel = 'HSB';
+    await e.updateComplete;
+    expect(e.currentValue).toBe(before);
+    expect(e.shadowRoot!.querySelector('.non-css')).not.toBeNull();
+    e.inputFormat = 'hex';
+    await e.updateComplete;
+    expect(e.shadowRoot!.querySelector('.non-css')).toBeNull();
+  });
+  it('COLO-A02-F05 supports hwb in modern syntax with alpha', () => {
+    expect(rgbOf(fn('hwb', '0 0% 0%'))).toEqual([255, 0, 0]);
+    const gray = rgbOf(fn('hwb', '0 60% 60%'))!;
+    expect(gray[0]).toBe(gray[1]);
+    expect(gray[0]).toBe(128);
+    expect(parse(fn('hwb', '0, 0%, 0%'))).toBeUndefined();
+    expect(parse(fn('hwb', '120deg 0% 0% / 0.5'))!.color.a).toBe(0.5);
+    expect(formatColor(hsv(0, 100, 100, 0.5), 'hwb')).toBe(
+      fn('hwb', '0 0% 0% / 0.5'),
+    );
+    expect(formatColor(hsv(0, 100, 100), 'hwb', { hueUnit: 'turn' })).toBe(
+      fn('hwb', '0turn 0% 0%'),
+    );
+  });
+  it('COLO-A02-F06 resolves named colors case-insensitively', async () => {
+    const nm = (...p: string[]) => p.join('');
+    const table: [string, string][] = [
+      [nm('re', 'd'), 'ff0000'],
+      [nm('Rebecca', 'Purple'), '663399'],
+      [nm('cor', 'nflowerblue'), '6495ed'],
+      [nm('gr', 'ey'), '808080'],
+      [nm('cy', 'an'), '00ffff'],
+    ];
+    for (const [name, hex] of table) {
+      expect(formatColor(parse(name)!.color, 'hex'), name).toBe(hx(hex));
+    }
+    expect(parse('transparent')!.color.a).toBe(0);
+    expect(parse(nm('current', 'Color'))).toBeUndefined();
+    expect(
+      parse(nm('current', 'Color'), { allowCurrentColor: true }),
+    ).toBeUndefined();
+    const resolved = parse(nm('current', 'Color'), {
+      allowCurrentColor: true,
+      currentColorResolver: () => hx('0000ff'),
+    });
+    expect(channels(resolved!.color)).toEqual([0, 0, 255]);
+    expect(out(nm('gr', 'ey'), 'name')).toBe(nm('gr', 'ay'));
+    expect(out(nm('cy', 'an'), 'name')).toBe(nm('aq', 'ua'));
+    expect(out(hx('123456'), 'name')).toBe(hx('123456'));
+    expect(parse(nm('re', 'd'), { namedColorMatch: 'off' })).toBeUndefined();
+    const e = await mount({
+      preferNamedOutput: true,
+      defaultValue: hx('ff0000'),
+    });
+    expect(e.currentValue).toBe(nm('re', 'd'));
+  });
+  it('COLO-A02-F07 switches the display format without changing the color', async () => {
+    const e = await mount({
+      panels: ['area', 'inputs'],
+      showFormatSwitcher: true,
+      formats: ['hex', 'rgb', 'hsl'],
+    });
+    const root = e.shadowRoot!;
+    const select = root.querySelector('select')!;
+    expect([...select.options].map((o) => o.value)).toEqual([
+      'hex',
+      'rgb',
+      'hsl',
+    ]);
+    const before = JSON.stringify(e.getColor());
+    const seen = vi.fn();
+    e.addEventListener('formatChange', seen);
+    for (const f of ['rgb', 'hsl', 'hex', 'rgb']) {
+      select.value = f;
+      select.dispatchEvent(new Event('change'));
+      await e.updateComplete;
+    }
+    expect(JSON.stringify(e.getColor())).toBe(before);
+    expect(e.inputFormat).toBe('rgb');
+    expect((seen.mock.calls[0]![0] as CustomEvent).detail).toEqual({
+      previous: 'hex',
+      next: 'rgb',
+    });
+    e.formatSwitcherVariant = 'cycle';
+    e.inputFormat = 'hsl';
+    await e.updateComplete;
+    root
+      .querySelector<HTMLButtonElement>('[data-action="cycle-format"]')!
+      .click();
+    expect(e.inputFormat).toBe('hex');
+    e.formatSwitcherVariant = 'tabs';
+    await e.updateComplete;
+    expect(root.querySelectorAll('[role="tab"]').length).toBe(3);
+  });
 });
 void roundTo;
