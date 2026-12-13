@@ -99,4 +99,26 @@ describe('WarMonthYearPicker A06 — Constraints and Disabled Values', () => {
     expect(errSpy).toHaveBeenCalled();
     errSpy.mockRestore();
   });
+
+  it('MONT-A06-F03 Bound-aware navigation and hiding of out-of-range years', async () => {
+    const el = await makeConstrained({
+      inline: true,
+      startView: 'year',
+      viewYear: 2022,
+      yearsPerPage: 10,
+      min: '2020-01',
+      max: '2026-12',
+      hideOutOfRange: true,
+    });
+    // Only 2020..2026 exist in DOM (7 cells)
+    const keys = pickerCells(el).map((c) => c.dataset.key);
+    expect(keys).toEqual(['2020', '2021', '2022', '2023', '2024', '2025', '2026']);
+    // Both prev & next buttons are aria-disabled at edges
+    expect(pickerNavButton(el, 'prev')?.getAttribute('aria-disabled')).toBe('true');
+    expect(pickerNavButton(el, 'next')?.getAttribute('aria-disabled')).toBe('true');
+
+    // PageUp/PageDown do not move beyond bounds
+    await pressGridKey(el, 'PageUp');
+    expect(el.getVisibleRange().startYear).toBe(2020);
+  });
 });
