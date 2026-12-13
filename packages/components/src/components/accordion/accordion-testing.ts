@@ -123,10 +123,7 @@ async function drive(
   if (item.disabled)
     throw new Error(`Cannot change "${name}": the item is disabled.`);
   if (wanted !== 'toggle' && item.expanded === wanted) return;
-  await activate(
-    item.shadowRoot!.querySelector<HTMLElement>('[part=trigger]')!,
-    via,
-  );
+  activate(item.shadowRoot!.querySelector<HTMLElement>('[part=trigger]')!, via);
   await item.updateComplete;
 }
 export const expandItem = (
