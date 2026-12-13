@@ -589,3 +589,64 @@ export function translateLegacyAccordionOptions(options: unknown): WarAccordionT
   }
   return errors.length ? { config: {}, unmapped, errors } : { config, unmapped, errors };
 }
+
+export interface WarAccordionManifest {
+  schemaVersion: string;
+  modules: { declarations: { name: string; tagName: string; attributes: { name: string; fieldName: string }[]; events: { name: string }[] }[] }[];
+}
+/** Minimal Custom Elements Manifest generated from the element class. */
+export function buildCustomElementsManifest(ctor: Ctor): WarAccordionManifest {
+  const attributes = [...ctor.elementProperties.entries()]
+    .filter(([key, o]) => typeof key === 'string' && o.attribute !== false)
+    .map(([key, o]) => ({ name: typeof o.attribute === 'string' ? o.attribute : (key as string).toLowerCase(), fieldName: key as string }));
+  return {
+    schemaVersion: '1.0.0',
+    modules: [{ declarations: [{ name: 'WarAccordion', tagName: 'war-accordion-list', attributes, events: EVENTS.map((e) => ({ name: `war-${e}` })) }] }],
+  };
+}
+
+export interface WarAccordionTypeDiagnostic { message: string; token: string; suggestion?: string }
+
+const distance = (a: string, b: string): number => {
+  const row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i += 1) {
+    let prev = row[0]!;
+    row[0] = i;
+    for (let j = 1; j <= b.length; j += 1) {
+      const tmp = row[j]!;
+      row[j] = Math.min(row[j]! + 1, row[j - 1]! + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1));
+      prev = tmp;
+    }
+  }
+  return row[b.length]!;
+};
+
+/** Type-checks a template snippet against the manifest: unknown attributes and events get a "did you mean" hint. */
+export function checkAccordionTemplate(
+  framework: WarAccordionFramework,
+  template: string,
+  manifest: WarAccordionManifest,
+): WarAccordionTypeDiagnostic[] {
+  const decl = manifest.modules[0]!.declarations[0]!;
+  const attrs = new Set(decl.attributes.flatMap((a) => [a.name, a.fieldName]));
+  const events = new Set(decl.events.map((e) => e.name));
+  const tag = framework === 'react' || framework === 'vue' ? 'WarAccordionList' : framework === 'angular' ? 'war-accordion-list-angular' : 'war-accordion-list';
+  const open = new RegExp(`<${tag}\\b([^>]*)>`).exec(template);
+  if (!open) return [{ message: `No <${tag}> element found`, token: tag }];
+  const out: WarAccordionTypeDiagnostic[] = [];
+  const suggest = (token: string, pool: Iterable<string>): string | undefined =>
+    [...pool].map((p) => [p, distance(token, p)] as const).sort((a, b) => a[1] - b[1]).find(([, d]) => d <= 2)?.[0];
+  for (const m of open[1]!.matchAll(/([@:(\[]?[\w.-]+[)\]]?)(?:=|\s|$)/g)) {
+    const raw = m[1]!;
+    const event = /^(@|\(|on)/.exec(raw) ? raw.replace(/^[@(]|\)$|^on/g, '').replace(/^war-?/i, '') : undefined;
+    if (event !== undefined) {
+      const name = `war-${event.replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase()}`;
+      if (!events.has(name)) out.push({ message: `Unknown event ${raw}`, token: raw, suggestion: suggest(name, events) });
+      continue;
+    }
+    const name = raw.replace(/^[:[]|\]$/g, '');
+    if (name && !attrs.has(name) && !['class', 'id', 'style', 'slot', 'aria-label', 'data-testid'].includes(name))
+      out.push({ message: `Unknown attribute ${name}`, token: name, suggestion: suggest(name, attrs) });
+  }
+  return out;
+}

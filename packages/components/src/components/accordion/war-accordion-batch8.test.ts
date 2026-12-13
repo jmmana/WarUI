@@ -640,3 +640,19 @@ it('ACCO-A13-F18 legacy options translate to a working config, unmapped options 
   expect(d.translateLegacyAccordionOptions(null).errors).toEqual(['Options must be an object']);
   expect(d.translateLegacyAccordionOptions({}).config).toEqual({});
 });
+
+it('ACCO-A13-F19 manifest is generated from the class and templates are checked per framework with suggestions', async () => {
+  const d = await import('./accordion-docs-tools.js');
+  const { WarAccordion: Ctor } = await import('./war-accordion.js');
+  const manifest = d.buildCustomElementsManifest(Ctor);
+  const decl = manifest.modules[0]!.declarations[0]!;
+  expect(decl.tagName).toBe('war-accordion-list');
+  expect(decl.attributes.map((a) => a.name)).toEqual(expect.arrayContaining(['expand-mode', 'heading-level', 'test-mode']));
+  expect(d.checkAccordionTemplate('html', '<war-accordion-list expand-mode="single"></war-accordion-list>', manifest)).toEqual([]);
+  const typo = d.checkAccordionTemplate('html', '<war-accordion-list expand-moed="single"></war-accordion-list>', manifest);
+  expect(typo).toEqual([{ message: 'Unknown attribute expand-moed', token: 'expand-moed', suggestion: 'expand-mode' }]);
+  const evt = d.checkAccordionTemplate('vue', '<WarAccordionList @value-chnge="x" :collapsible="true"></WarAccordionList>', manifest);
+  expect(evt[0]).toMatchObject({ message: 'Unknown event @value-chnge', suggestion: 'war-value-change' });
+  expect(d.checkAccordionTemplate('react', '<WarAccordionList expandMode="single" />'.replace(' />', '>'), manifest)).toEqual([]);
+  expect(d.checkAccordionTemplate('angular', '<div></div>', manifest)[0]!.message).toContain('No <war-accordion-list-angular>');
+});
