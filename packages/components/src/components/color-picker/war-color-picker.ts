@@ -22,6 +22,7 @@ import type {
   WarColorPickerAnchorElement,
   WarColorPickerDisplayMode,
   WarColorPickerCommitMode,
+  WarColorPickerAxisLockModifier,
   WarColorPickerPlacement,
   WarColorPickerPortalTarget,
   WarColorPickerSheetHeight,
@@ -105,6 +106,9 @@ export class WarColorPicker extends WarElement {
     wheelValueSlider: { type: Boolean, attribute: 'wheel-value-slider' },
     triangleRotation: { attribute: 'triangle-rotation' },
     ringThickness: { type: Number, attribute: 'ring-thickness' },
+    keyboardStep: { type: Number, attribute: 'keyboard-step' },
+    largeStep: { type: Number, attribute: 'large-step' },
+    axisLockModifier: { attribute: 'axis-lock-modifier' },
     placement: {},
     offset: { type: Number },
     flip: { type: Boolean },
@@ -147,6 +151,9 @@ export class WarColorPicker extends WarElement {
   declare wheelValueSlider: boolean;
   declare triangleRotation: WarColorPickerTriangleRotation;
   declare ringThickness: number;
+  declare keyboardStep: number;
+  declare largeStep: number;
+  declare axisLockModifier: WarColorPickerAxisLockModifier;
   declare placement: WarColorPickerPlacement;
   declare offset: number;
   declare flip: boolean;
@@ -170,6 +177,9 @@ export class WarColorPicker extends WarElement {
         panel: Surface;
         target: HTMLElement;
         pointerId: number;
+        x: number;
+        y: number;
+        lock?: 'x' | 'y';
       }
     | undefined;
   private readonly panelId = `war-color-picker-panel-${++nextId}`;
@@ -206,6 +216,9 @@ export class WarColorPicker extends WarElement {
     this.wheelValueSlider = true;
     this.triangleRotation = 'follow';
     this.ringThickness = 28;
+    this.keyboardStep = 1;
+    this.largeStep = 10;
+    this.axisLockModifier = 'Shift';
     this.placement = 'bottom-start';
     this.offset = 0;
     this.flip = true;
@@ -744,6 +757,8 @@ export class WarColorPicker extends WarElement {
       target,
       panel,
       pointerId: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
     };
     this.move(event);
   }
@@ -757,10 +772,27 @@ export class WarColorPicker extends WarElement {
     )
       return;
     const rect = gesture.target.getBoundingClientRect();
-    const x = clamp((event.clientX - rect.left) / (rect.width || 1), 1),
-      y = clamp((event.clientY - rect.top) / (rect.height || 1), 1);
-    const nx = (event.clientX - rect.left) / (rect.width || 1) - 0.5,
-      ny = (event.clientY - rect.top) / (rect.height || 1) - 0.5;
+    const held =
+      this.axisLockModifier === 'Shift'
+        ? event.shiftKey
+        : this.axisLockModifier === 'Alt'
+          ? event.altKey
+          : false;
+    let cx = event.clientX,
+      cy = event.clientY;
+    if (!held) gesture.lock = undefined;
+    else {
+      const dx = cx - gesture.x,
+        dy = cy - gesture.y;
+      if (!gesture.lock && Math.max(Math.abs(dx), Math.abs(dy)) >= 4)
+        gesture.lock = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y';
+      if (gesture.lock === 'x') cy = gesture.y;
+      else if (gesture.lock === 'y') cx = gesture.x;
+    }
+    const x = clamp((cx - rect.left) / (rect.width || 1), 1),
+      y = clamp((cy - rect.top) / (rect.height || 1), 1);
+    const nx = (cx - rect.left) / (rect.width || 1) - 0.5,
+      ny = (cy - rect.top) / (rect.height || 1) - 0.5;
     const color = { ...this.color };
     const g = this.discGeometry;
     if (gesture.panel === 'area') {
@@ -853,22 +885,24 @@ export class WarColorPicker extends WarElement {
               ? 'v'
               : 'a';
     const max = channel === 'a' ? 1 : channel === 'h' ? 360 : 100;
+    const pos = (n: number, fallback: number) =>
+      Number.isFinite(n) && n > 0 ? n : fallback;
     const step =
+      channel === 'a' ? pos(this.alphaStep, 0.01) : pos(this.keyboardStep, 1);
+    const large = event.shiftKey || event.key.startsWith('Page');
+    const amount =
       channel === 'a'
-        ? Number.isFinite(this.alphaStep) && this.alphaStep > 0
-          ? this.alphaStep
-          : 0.01
-        : 1;
+        ? step * (large ? 10 : 1)
+        : large
+          ? pos(this.largeStep, 10)
+          : step;
     next[channel] =
       event.key === 'Home'
         ? 0
         : event.key === 'End'
           ? max
           : clamp(
-              Math.round(
-                next[channel] / step +
-                  direction * (event.key.startsWith('Page') ? 10 : 1),
-              ) * step,
+              Math.round((next[channel] + direction * amount) / step) * step,
               max,
             );
     this.input(next);

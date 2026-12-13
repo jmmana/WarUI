@@ -311,4 +311,51 @@ describe('WarColorPicker area A01 layout modes', () => {
     const aria = e.shadowRoot!.querySelector('[data-surface="inner"]')!;
     expect(aria.getAttribute('aria-roledescription')).toBe('2D color area');
   });
+  it('COLO-A01-F19 applies keyboard steps and locks the dragged axis', async () => {
+    const e = await mount({ keyboardStep: 2, largeStep: 24, format: 'hsv' });
+    const hue = () => parseColor(e.currentValue)!.h;
+    const start = hue();
+    key(surface(e, 'hue'));
+    expect(hue()).toBeCloseTo(start + 2, 0);
+    key(surface(e, 'hue'), 'ArrowRight', true);
+    expect(hue()).toBeCloseTo(start + 26, 0);
+    key(surface(e, 'hue'), 'PageDown');
+    expect(hue()).toBeCloseTo(start + 2, 0);
+    key(surface(e, 'hue'), 'End');
+    expect(parseColor(e.currentValue)!.h).toBeLessThanOrEqual(360);
+    const box = surface(e);
+    const rects = vi.spyOn(box, 'getBoundingClientRect');
+    rects.mockReturnValue({
+      left: 0,
+      top: 0,
+      width: 200,
+      height: 100,
+      right: 200,
+      bottom: 100,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    });
+    const fire = (type: string, x: number, y: number, shiftKey: boolean) =>
+      (type === 'pointerdown' ? box : document).dispatchEvent(
+        new PointerEvent(type, {
+          pointerId: 4,
+          clientX: x,
+          clientY: y,
+          shiftKey,
+          bubbles: true,
+          composed: true,
+        }),
+      );
+    fire('pointerdown', 100, 50, false);
+    fire('pointermove', 160, 20, true);
+    const locked = parseColor(e.currentValue)!;
+    expect(locked.s).toBeCloseTo(80, 0);
+    expect(locked.v).toBeCloseTo(50, 0);
+    fire('pointermove', 160, 20, false);
+    expect(parseColor(e.currentValue)!.v).toBeCloseTo(80, 0);
+    fire('pointerup', 160, 20, false);
+    e.axisLockModifier = 'none';
+    expect(getComputedStyle(box).touchAction).toBeDefined();
+  });
 });
