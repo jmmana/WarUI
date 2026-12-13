@@ -372,6 +372,8 @@ export interface WarDataViewFormatting {
   numberingSystem?: string;
   timeZone?: string;
   hourCycle?: 'h11' | 'h12' | 'h23' | 'h24';
+  /** Refetch on locale change: never, auto (server mode only) or always. */
+  localeChangeRefetch?: 'never' | 'auto' | 'always';
   /** ms between relative-time refreshes; 0 disables. */
   relativeRefreshInterval?: number;
 }

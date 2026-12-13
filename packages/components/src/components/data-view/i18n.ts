@@ -1,4 +1,5 @@
-import { registerDataViewFeatures } from './features.js';
+import { dataViewFeatures, registerDataViewFeatures } from './features.js';
+import { directionOf } from './i18ndir.js';
 import type { WarDataViewA11y } from './a11ynames.js';
 
 /** One catalog entry: key naming convention is namespace.element.state. */
@@ -15,6 +16,7 @@ export interface I18nHost extends HTMLElement {
   /** Per-instance overrides; win over every pack. */
   messages?: WarDataViewMessages;
   a11y?: WarDataViewA11y;
+  formatting?: { localeChangeRefetch?: 'never' | 'auto' | 'always' };
   [key: string]: unknown;
 }
 
@@ -175,10 +177,27 @@ export async function setLocale(host: I18nHost, tag: string): Promise<string> {
     }
   }
   const next = negotiateLocale(tag, fallback);
+  const previous = host.locale;
+  const previousDir = dataViewFeatures.resolveDir?.(host as never);
   resolved.set(host, next);
   host.locale = tag;
   host.lang = next;
   fire({ requested: tag, resolved: next, status: 'loaded' });
+  const dir =
+    host.getAttribute('dir') === 'auto'
+      ? directionOf(tag)
+      : dataViewFeatures.resolveDir?.(host as never);
+  host.dispatchEvent(
+    new CustomEvent('war-locale-change', {
+      detail: { previous, locale: tag, resolved: next, previousDir, dir },
+      bubbles: true,
+      composed: true,
+    }),
+  );
+  const mode = host.formatting?.localeChangeRefetch ?? 'auto';
+  const server = (host as unknown as { mode?: string }).mode === 'server';
+  if (mode === 'always' || (mode === 'auto' && server))
+    void (host as unknown as { refresh?: () => Promise<void> }).refresh?.();
   return next;
 }
 

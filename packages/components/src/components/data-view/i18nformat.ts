@@ -11,6 +11,7 @@ interface FormatHost extends HTMLElement {
   [key: string]: unknown;
 }
 
+const CACHE_LIMIT = 64;
 const dateCache = new Map<string, Intl.DateTimeFormat>();
 const caches = {
   number: new Map<string, Intl.NumberFormat>(),
@@ -18,14 +19,22 @@ const caches = {
 };
 
 /** Formatter instances are cached per locale and options key. */
+/** Drops the oldest entry once a cache reaches its limit, so locale switches cannot leak. */
+function bound(cache: Map<string, unknown>): void {
+  if (cache.size >= CACHE_LIMIT)
+    cache.delete(cache.keys().next().value as string);
+}
+
 function numberFormat(
   locale: string,
   options: Intl.NumberFormatOptions,
 ): Intl.NumberFormat {
   const key = `${locale}|${JSON.stringify(options)}`;
   let format = caches.number.get(key);
-  if (!format)
+  if (!format) {
+    bound(caches.number);
     caches.number.set(key, (format = new Intl.NumberFormat(locale, options)));
+  }
   return format;
 }
 
@@ -172,8 +181,8 @@ export function formatDateText(
   const options = dateOptions(host, column, parsed.calendar);
   const key = `${locale}|${JSON.stringify(options)}`;
   let format = dateCache.get(key);
-  if (!format)
-    dateCache.set(key, (format = new Intl.DateTimeFormat(locale, options)));
+  if (!format) bound(dateCache);
+  dateCache.set(key, (format = new Intl.DateTimeFormat(locale, options)));
   return {
     text: format.format(parsed.date),
     iso: parsed.calendar

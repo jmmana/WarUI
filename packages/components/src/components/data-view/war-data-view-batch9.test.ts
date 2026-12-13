@@ -787,3 +787,80 @@ describe('WarDataView DATA-A10 input parsing', () => {
     expect(errors[0].message).toContain('31.02.2001');
   });
 });
+
+describe('WarDataView DATA-A10 runtime locale switch', () => {
+  it('DATA-A10-F20 keeps state, fires locale-change and does not refetch in client mode', async () => {
+    const el = await make(
+      {
+        layout: 'table',
+        locale: 'en',
+        dir: 'auto',
+        rowColumns: [{ field: 'qty', format: 'number' }],
+      },
+      20,
+    );
+    el.selectedKeys = [3, 4];
+    const events: any[] = [];
+    el.addEventListener('war-locale-change', (e) =>
+      events.push((e as CustomEvent).detail),
+    );
+    const refresh = vi.spyOn(el, 'refresh').mockResolvedValue();
+    el.setAttribute('dir', 'auto');
+    await el.setLocale('ar');
+    expect(events[0]).toMatchObject({
+      previous: 'en',
+      locale: 'ar',
+      dir: 'rtl',
+    });
+    expect(el.selectedKeys).toEqual([3, 4]);
+    expect(refresh).not.toHaveBeenCalled();
+    expect(el.resolvedLocale).toBe('en-US');
+  });
+  it('DATA-A10-F20 refetches in server mode per policy and bounds formatter caches', async () => {
+    const el = await make({ layout: 'table', locale: 'en' });
+    (el as any).mode = 'server';
+    const refresh = vi.spyOn(el, 'refresh').mockResolvedValue();
+    await el.setLocale('de');
+    expect(refresh).toHaveBeenCalledTimes(1);
+    el.formatting = { localeChangeRefetch: 'never' };
+    await el.setLocale('fr');
+    expect(refresh).toHaveBeenCalledTimes(1);
+    const { formatterCacheSize, formatNumber } =
+      await import('./i18nformat.js');
+    for (let i = 0; i < 300; i++)
+      formatNumber(el as any, 1, {
+        field: 'x',
+        numberFormatOptions: {
+          maximumFractionDigits: i % 20,
+          minimumFractionDigits: 0,
+          minimumIntegerDigits: (i % 10) + 1,
+        },
+      });
+    expect(formatterCacheSize()).toBeLessThanOrEqual(130);
+  });
+  it('DATA-A10-F20 settles on the last of a rapid series of switches', async () => {
+    const el = await make({
+      layout: 'table',
+      locale: 'en',
+      a11y: {
+        label: 'S',
+        warnings: false,
+        localeLoader: (tag: string) =>
+          new Promise((r) =>
+            setTimeout(
+              () => r({ messages: { 'pager.next': tag } }),
+              tag === 'es' ? 30 : 5,
+            ),
+          ),
+      },
+    });
+    const slow = el.setLocale('es');
+    const fast = el.setLocale('it');
+    await Promise.all([slow, fast]);
+    expect(el.resolvedLocale).toBe('it');
+    expect(el.locale).toBe('it');
+    const { unregisterLocalePack } = await import('./i18n.js');
+    unregisterLocalePack('es');
+    unregisterLocalePack('it');
+  });
+});
