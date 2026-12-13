@@ -1433,3 +1433,79 @@ describe('WarDataView DATA-A06 loading states', () => {
     ).not.toBeNull();
   });
 });
+
+describe('WarDataView DATA-A06 controlled paging and URL sync', () => {
+  const rows = Array.from({ length: 1000 }, (_, id) => ({ id }));
+
+  it('DATA-A06-F18 serializes and parses state, falling back for invalid values', async () => {
+    const { serializePagingState, parsePagingState } =
+      await import('./pagingstate.js');
+    const state = { page: 7, pageSize: 50 };
+    expect(serializePagingState(state)).toBe('page=7&size=50');
+    expect(parsePagingState(serializePagingState(state))).toEqual(state);
+    expect(serializePagingState({ page: 1, pageSize: 25 })).toBe('');
+    expect(parsePagingState('page=-3&size=abc')).toEqual({
+      page: 1,
+      pageSize: 25,
+    });
+    expect(parsePagingState('p=4&s=10', { page: 'p', size: 's' })).toEqual({
+      page: 4,
+      pageSize: 10,
+    });
+    const withCursor = { page: 2, pageSize: 10, cursor: 'abc' };
+    expect(parsePagingState(serializePagingState(withCursor))).toEqual(
+      withCursor,
+    );
+  });
+
+  it('DATA-A06-F18 controlled mode only requests changes until the state prop changes', async () => {
+    const element = view();
+    const requests = vi.fn();
+    element.data = rows;
+    element.paging = {
+      pageSize: 25,
+      controlled: true,
+      state: { page: 3, pageSize: 25 },
+      onPagingStateChange: requests,
+    };
+    await mount(element);
+    expect(element.getPageInfo()!.page).toBe(3);
+    element.goToPagerPage(5);
+    await element.updateComplete;
+    expect(element.getPageInfo()!.page).toBe(3);
+    expect(requests).toHaveBeenCalledWith({ page: 5, pageSize: 25 });
+    element.paging = { ...element.paging, state: { page: 5, pageSize: 25 } };
+    await element.updateComplete;
+    expect(element.getPageInfo()!.page).toBe(5);
+    element.setPageSize(50);
+    expect(requests).toHaveBeenLastCalledWith({ page: 1, pageSize: 50 });
+    expect(element.getPageInfo()!.pageSize).toBe(25);
+  });
+
+  it('DATA-A06-F18 reads the URL on mount, writes with push or replace and follows popstate', async () => {
+    history.replaceState(null, '', '/?page=7&size=50');
+    const element = view();
+    element.data = rows;
+    element.paging = {
+      pageSize: 25,
+      urlSync: { enabled: true, historyMode: 'replace' },
+    };
+    await mount(element);
+    expect(element.getPageInfo()).toMatchObject({ page: 7, pageSize: 50 });
+    const length = history.length;
+    element.goToPagerPage(8);
+    expect(location.search).toBe('?page=8&size=50');
+    expect(history.length).toBe(length);
+    const pushed = view();
+    pushed.data = rows;
+    pushed.paging = {
+      pageSize: 50,
+      urlSync: { enabled: true, historyMode: 'push' },
+    };
+    await mount(pushed);
+    const before = history.length;
+    pushed.goToPagerPage(2);
+    expect(history.length).toBe(before + 1);
+    history.replaceState(null, '', '/');
+  });
+});

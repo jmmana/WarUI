@@ -17,6 +17,15 @@ export interface WarDataViewPagingOptions {
     signal: AbortSignal,
   ) => Promise<WarDataViewPageLoadResult>;
   totalCount?: number;
+  /** The application owns page and pageSize: changes are only requested. */
+  controlled?: boolean;
+  state?: WarDataViewPagingState;
+  onPagingStateChange?: (state: WarDataViewPagingState) => void;
+  urlSync?: {
+    enabled?: boolean;
+    paramNames?: { page?: string; size?: string; cursor?: string };
+    historyMode?: 'push' | 'replace';
+  };
   templates?: {
     placeholder?: WarDataViewStateTemplate;
     error?: WarDataViewStateTemplate;
@@ -95,6 +104,12 @@ export interface WarDataViewCursorResult {
   items: Record<string, unknown>[];
   nextCursor: string | null;
   prevCursor?: string | null;
+}
+
+export interface WarDataViewPagingState {
+  page: number;
+  pageSize: number;
+  cursor?: string | null;
 }
 
 export interface WarDataViewStateContext {
@@ -194,6 +209,16 @@ export const announce = (host: PagingHost, text: string): void => {
 export const setTotal = (host: PagingHost, total: number): void => {
   stateOf(host).total = total;
 };
+/** Applies a controlled state coming from the application. */
+export function applyControlledState(host: PagingHost): void {
+  const next = host.paging?.state;
+  if (!host.paging?.controlled || !next) return;
+  const state = stateOf(host);
+  const changed = state.page !== next.page || state.size !== next.pageSize;
+  state.page = Math.max(1, Math.floor(next.page) || 1);
+  state.size = next.pageSize;
+  if (changed) host.requestUpdate();
+}
 export const pagingState = (host: PagingHost): State => stateOf(host);
 
 const states = new WeakMap<object, State>();
@@ -292,8 +317,15 @@ export function goToPagerPage(
     pageIndex: next - 1,
     reason,
   };
+  if (host.paging?.controlled) {
+    const requested = { page: next, pageSize: sizeOf(host) };
+    host.paging.onPagingStateChange?.(requested);
+    host.emit('paging-state-change', requested);
+    return;
+  }
   state.page = next;
   state.announcement = `Page ${next} of ${countOf(host)}`;
+  dataViewFeatures.writePagingUrl?.(host as never);
   host.onPageChange?.(detail as never);
   host.emit('page-change', detail);
   host.requestUpdate();
@@ -365,6 +397,15 @@ export function setPageSize(host: PagingHost, size: number | 'all'): void {
   if (size === oldSize) return;
   const nextSize = size === 'all' ? size : Math.max(1, Math.floor(size) || 1);
   if (nextSize === oldSize) return;
+  if (host.paging?.controlled) {
+    const requested = {
+      page: 1,
+      pageSize: nextSize === 'all' ? Math.max(1, state.total) : nextSize,
+    };
+    host.paging.onPagingStateChange?.(requested);
+    host.emit('paging-state-change', requested);
+    return;
+  }
   const firstIndex = (state.page - 1) * sizeOf(host);
   const reset = host.paging?.pageSizeChangeStrategy === 'resetToFirst';
   state.size = nextSize;

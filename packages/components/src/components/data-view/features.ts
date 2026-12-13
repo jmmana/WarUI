@@ -102,6 +102,7 @@ import type {
   notifyLayout,
   stableColumns,
 } from './virtualengine.js';
+import type { syncPagingState, writePagingUrl } from './pagingstate.js';
 import type {
   onBatchFailure,
   renderStates,
@@ -247,6 +248,8 @@ export interface WarDataViewFeatureSet {
   getVisibleRange?: typeof getVisibleRange;
   ariaRowAttributes?: typeof ariaRowAttributes;
   syncCursor?: typeof syncCursor;
+  syncPagingState?: typeof syncPagingState;
+  writePagingUrl?: typeof writePagingUrl;
   onBatchFailure?: typeof onBatchFailure;
   renderStates?: typeof renderStates;
   runRetry?: typeof runRetry;

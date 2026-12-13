@@ -4924,6 +4924,7 @@ export class WarDataView extends WarElement {
     this.runHooks(false);
     if (this.scrollRestoration?.enabled) F.syncScrollRestore?.(this as never);
     if (this.paging) {
+      F.syncPagingState?.(this as never);
       F.syncPaging?.(this as never);
       F.syncLoadMore?.(this as never);
       F.syncCursor?.(this as never);
