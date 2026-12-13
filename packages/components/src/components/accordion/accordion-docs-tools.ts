@@ -367,3 +367,35 @@ export function diagnoseAccordionConfig(input: WarAccordionDiagnoseInput): WarAc
       out.push({ code: 'unknown-prop', message: `Unknown prop "${prop}" was passed; check the spelling.` });
   return out;
 }
+
+export interface WarWarning extends WarAccordionWarning { level: 'warn' | 'error' }
+export interface WarAccordionWarningConfig {
+  handler?: (warning: WarWarning) => void;
+  silence?: readonly WarAccordionWarningCode[];
+  level?: 'warn' | 'error';
+  /** When true, warnings are stripped entirely (production builds). */
+  production?: boolean;
+}
+let warningConfig: WarAccordionWarningConfig = {};
+
+export function configureWarAccordionWarnings(config: WarAccordionWarningConfig): void {
+  warningConfig = { ...config };
+}
+export function resetWarAccordionWarnings(): void {
+  warningConfig = {};
+}
+
+/** Routes warnings through the configured handler; silenced codes and production builds emit nothing. Returns what was emitted. */
+export function reportAccordionWarnings(warnings: readonly WarAccordionWarning[]): WarWarning[] {
+  if (warningConfig.production) return [];
+  const level = warningConfig.level ?? 'warn';
+  const emitted: WarWarning[] = [];
+  for (const warning of warnings) {
+    if (warningConfig.silence?.includes(warning.code)) continue;
+    const full: WarWarning = { ...warning, level };
+    emitted.push(full);
+    if (warningConfig.handler) warningConfig.handler(full);
+    else console.warn(`[war-accordion] ${warning.code}: ${warning.message}`);
+  }
+  return emitted;
+}

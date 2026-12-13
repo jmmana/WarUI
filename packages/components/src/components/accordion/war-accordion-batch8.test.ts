@@ -1,4 +1,4 @@
-import { afterEach, expect, expectTypeOf, it } from 'vitest';
+import { afterEach, expect, expectTypeOf, it, vi } from 'vitest';
 import './war-accordion.js';
 import type { WarAccordion } from './war-accordion.js';
 
@@ -485,4 +485,27 @@ it('ACCO-A13-F11 each misconfiguration yields its stable warning code and a clea
   expect(codes({ items: [{ value: 'a', header: 'A', disabled: true }] })).toEqual(['all-disabled']);
   expect(codes({ ...clean, props: ['multple'], knownProps: ['multiple'] })).toEqual(['unknown-prop']);
   expect(codes({ items: [] })).toEqual([]);
+});
+
+it('ACCO-A13-F12 handler receives warnings, silenced codes and production emit nothing, and a throwing handler fails fast', async () => {
+  const d = await import('./accordion-docs-tools.js');
+  const warnings = d.diagnoseAccordionConfig({ items: [{ value: 'a', header: '' }, { value: 'a', header: 'x' }] });
+  expect(warnings.map((w) => w.code)).toEqual(['missing-header', 'duplicate-id']);
+  const seen: string[] = [];
+  d.configureWarAccordionWarnings({ handler: (w) => seen.push(`${w.level}:${w.code}`) });
+  expect(d.reportAccordionWarnings(warnings)).toHaveLength(2);
+  expect(seen).toEqual(['warn:missing-header', 'warn:duplicate-id']);
+  d.configureWarAccordionWarnings({ handler: (w) => seen.push(w.code), silence: ['duplicate-id'], level: 'error' });
+  seen.length = 0;
+  expect(d.reportAccordionWarnings(warnings).map((w) => w.level)).toEqual(['error']);
+  expect(seen).toEqual(['missing-header']);
+  d.configureWarAccordionWarnings({ handler: () => seen.push('x'), production: true });
+  expect(d.reportAccordionWarnings(warnings)).toEqual([]);
+  d.configureWarAccordionWarnings({ handler: () => { throw new Error('boom'); } });
+  expect(() => d.reportAccordionWarnings(warnings)).toThrow('boom');
+  const spy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  d.resetWarAccordionWarnings();
+  d.reportAccordionWarnings(warnings.slice(0, 1));
+  expect(spy).toHaveBeenCalledOnce();
+  spy.mockRestore();
 });
