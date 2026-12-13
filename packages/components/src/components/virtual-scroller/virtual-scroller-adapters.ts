@@ -405,7 +405,8 @@ export function createWarVueAdapter<T = unknown>(
 // --------------------------------------------------------------- Svelte
 
 export interface WarSvelteActionParams<T> {
-  options: Omit<WarVirtualizerOptions<T>, 'getScrollElement'>;
+  /** On update only the changed options are needed. */
+  options: Partial<Omit<WarVirtualizerOptions<T>, 'getScrollElement'>>;
   /** Called when the user scrolls, never for a scroll the binding caused. */
   onscrolloffset?: (offset: number) => void;
 }
