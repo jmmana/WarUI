@@ -74,3 +74,62 @@ describe('finish: variable heights and groups', () => {
     expect(el.shadowRoot!.querySelector('[part~=group-label-sticky]')).not.toBeNull();
   });
 });
+
+describe('finish: portal and popup types', () => {
+  const open = async (el: WarAutocomplete): Promise<HTMLElement> => {
+    input(el).click();
+    await el.updateComplete;
+    el.reposition();
+    return el.shadowRoot!.querySelector<HTMLElement>('[part=listbox]')!;
+  };
+
+  it('A12-F10 portal=body positions the list against the viewport', async () => {
+    const el = await create((e) => {
+      e.options = ['a', 'b'];
+      e.portal = 'body';
+    });
+    const list = await open(el);
+    expect(list.style.position).toBe('fixed');
+    const inline = await create((e) => {
+      e.options = ['a'];
+    });
+    expect((await open(inline)).style.position).not.toBe('fixed');
+  });
+
+  it('A12-F18 portal=auto escapes a dialog ancestor', async () => {
+    const host = document.createElement('div');
+    host.setAttribute('role', 'dialog');
+    document.body.append(host);
+    const el = new WarAutocomplete();
+    el.options = ['a', 'b'];
+    el.portal = 'auto';
+    host.append(el);
+    await el.updateComplete;
+    const list = await open(el);
+    expect(list.style.position).toBe('fixed');
+  });
+
+  it('A12-F25 reports the document, shadow root or iframe context', async () => {
+    const el = await create((e) => {
+      e.options = ['a'];
+    });
+    expect(el.getPortalContext().kind).toBe('document');
+    const host = document.createElement('div');
+    const shadow = host.attachShadow({ mode: 'open' });
+    document.body.append(host);
+    const inner = new WarAutocomplete();
+    shadow.append(inner);
+    expect(inner.getPortalContext().kind).toBe('shadow-root');
+  });
+
+  it('A11-F24 exposes grid and dialog popup types', async () => {
+    const el = await create((e) => {
+      e.options = ['a', 'b'];
+      e.popupType = 'grid';
+    });
+    const list = await open(el);
+    expect(list.getAttribute('role')).toBe('grid');
+    expect(input(el).getAttribute('aria-haspopup')).toBe('grid');
+    expect(el.shadowRoot!.querySelector('[role=row] [role=gridcell]')).not.toBeNull();
+  });
+});

@@ -665,6 +665,8 @@ export class WarAutocomplete extends WarElement {
     },
     sheetDetents: { attribute: false },
     positionStrategy: { attribute: 'position-strategy' },
+    portal: { reflect: true },
+    popupType: { attribute: 'popup-type' },
     anchorElement: { attribute: false },
     keyboardAware: { type: Boolean, attribute: 'keyboard-aware' },
     presentationMode: { attribute: 'presentation-mode' },
@@ -1854,6 +1856,10 @@ export class WarAutocomplete extends WarElement {
   private swipe: { y: number; t: number; dy: number } | undefined;
   /** `fixed` positions the list against the viewport (for transformed or clipped parents); `auto` picks it. Default `absolute`. */
   declare positionStrategy: 'absolute' | 'fixed' | 'auto';
+  /** Where the list is drawn: `inline`, `body` (top layer, above any clipping ancestor) or `auto` (top layer inside dialogs and transformed or clipped ancestors). */
+  declare portal: 'inline' | 'body' | 'auto';
+  /** ARIA popup type (`aria-haspopup`): `listbox` (default), `grid` for multi-column results or `dialog` for an advanced picker. */
+  declare popupType: 'listbox' | 'grid' | 'dialog';
   /** What the list aligns to: the field row (`wrapper`, default), the `input`, or any element. */
   declare anchorElement: 'wrapper' | 'input' | HTMLElement;
   /** Track the on-screen keyboard and expose its height as `--war-keyboard-inset`. */
@@ -2177,6 +2183,8 @@ export class WarAutocomplete extends WarElement {
     this.haptics = 'off';
     this.scrollIntoViewOnFocus = false;
     this.positionStrategy = 'absolute';
+    this.portal = 'inline';
+    this.popupType = 'listbox';
     this.anchorElement = 'wrapper';
     this.keyboardAware = false;
     this.presentationMode = 'popup';
@@ -3100,7 +3108,7 @@ export class WarAutocomplete extends WarElement {
 
   /** Role of the popup element and value of `aria-haspopup`. */
   protected get popupRole(): string {
-    return 'listbox';
+    return this.popupType;
   }
 
   /** Id the input points to with `aria-activedescendant`. */
@@ -3384,6 +3392,10 @@ export class WarAutocomplete extends WarElement {
   }
 
   protected override updated(changed: PropertyValues<this>): void {
+    if (!this.open && this.portal !== 'inline') {
+      const list = this.shadowRoot?.querySelector<HTMLElement>('[part=listbox]');
+      if (list) this.syncTopLayer(list, false);
+    }
     if (changed.has('styles') || this.styles) this.applyPartStyles();
     if (
       !this.multiple &&
@@ -5716,6 +5728,70 @@ export class WarAutocomplete extends WarElement {
     return ok;
   }
 
+  /** The closest dialog, drawer or modal overlay that contains the field (looking through shadow roots), if any. */
+  protected overlayAncestor(): Element | undefined {
+    let node: Node | null = this;
+    while (node) {
+      const el: Element | null =
+        node instanceof Element
+          ? node.parentElement
+          : ((node as ShadowRoot).host ?? null);
+      if (!el) {
+        const root = node.getRootNode();
+        node = root instanceof ShadowRoot ? root.host : null;
+        if (node && node.nodeType === 1 && this.isOverlay(node as Element))
+          return node as Element;
+        continue;
+      }
+      if (this.isOverlay(el)) return el;
+      node = el;
+    }
+    return undefined;
+  }
+
+  private isOverlay(el: Element): boolean {
+    return (
+      el.matches(
+        'dialog, [role=dialog], [role=alertdialog], [aria-modal=true], war-dialog, war-drawer, war-modal, war-sheet',
+      )
+    );
+  }
+
+  /** Where the popup lives: the document, a shadow root or a same-origin iframe. */
+  getPortalContext(): { kind: 'document' | 'shadow-root' | 'iframe'; root: Node } {
+    const root = this.getRootNode();
+    if (root instanceof ShadowRoot) return { kind: 'shadow-root', root };
+    const win = this.ownerDocument.defaultView;
+    const inFrame = Boolean(win && win.frameElement);
+    return { kind: inFrame ? 'iframe' : 'document', root };
+  }
+
+  /** Whether the popup is drawn in the top layer with viewport positioning. */
+  protected get portalActive(): boolean {
+    if (this.portal === 'body') return true;
+    if (this.portal !== 'auto') return false;
+    return Boolean(this.overlayAncestor()) || this.hasTransformedAncestor();
+  }
+
+  private syncTopLayer(list: HTMLElement, on: boolean): void {
+    const el = list as HTMLElement & {
+      showPopover?: () => void;
+      hidePopover?: () => void;
+    };
+    if (typeof el.showPopover !== 'function') return;
+    try {
+      if (on && !list.matches(':popover-open')) {
+        list.setAttribute('popover', 'manual');
+        el.showPopover();
+      } else if (!on && list.hasAttribute('popover')) {
+        if (list.matches(':popover-open')) el.hidePopover?.();
+        list.removeAttribute('popover');
+      }
+    } catch {
+      /* selector or popover unsupported: stay inline */
+    }
+  }
+
   private hasTransformedAncestor(): boolean {
     for (
       let el: Element | null = this.parentElement;
@@ -5810,9 +5886,12 @@ export class WarAutocomplete extends WarElement {
       minHeight: this.minPopupHeight,
       rtl: getComputedStyle(this).direction === 'rtl',
     });
+    const portalled = this.presentation === 'dropdown' && this.portalActive;
+    this.syncTopLayer(list, portalled);
     const fixed =
       this.presentation === 'dropdown' &&
-      (this.positionStrategy === 'fixed' ||
+      (portalled ||
+        this.positionStrategy === 'fixed' ||
         (this.positionStrategy === 'auto' && this.hasTransformedAncestor()));
     if (fixed) {
       const above = result.placement.startsWith('top');
@@ -5826,6 +5905,7 @@ export class WarAutocomplete extends WarElement {
         : `${a.bottom + gap}px`;
       list.style.insetBlockEnd = 'auto';
       list.style.translate = 'none';
+      list.style.margin = '0';
     } else if (list.style.position === 'fixed') {
       for (const p of [
         'position',
@@ -5835,6 +5915,7 @@ export class WarAutocomplete extends WarElement {
         'inset-block-start',
         'inset-block-end',
         'translate',
+        'margin',
       ])
         list.style.removeProperty(p);
     }
@@ -6749,7 +6830,7 @@ export class WarAutocomplete extends WarElement {
       data-active=${ifDefined(isActive ? '' : undefined)}
       data-selected=${ifDefined(this.isSelected(option) ? '' : undefined)}
       data-disabled=${ifDefined(option.disabled ? '' : undefined)}
-      role="option"
+      role=${this.popupType === 'grid' ? 'row' : this.popupType === 'dialog' ? 'button' : 'option'}
       id=${this.optionDomId(option)}
       title=${ifDefined(this.truncate ? option.label : undefined)}
       aria-selected=${String(this.isSelected(option))}
@@ -6776,7 +6857,13 @@ export class WarAutocomplete extends WarElement {
         }
       }}
     >
-      ${this.renderOptionContent(option)}
+      ${
+        this.popupType === 'grid'
+          ? html`<div role="gridcell" part="option-cell">
+              ${this.renderOptionContent(option)}
+            </div>`
+          : this.renderOptionContent(option)
+      }
     </div>`;
   }
 
