@@ -232,7 +232,10 @@ export class TreeApi {
   applyTransaction(tx: TreeTransaction): RowDataUpdate {
     if (!this.live('applyTransaction'))
       return { added: 0, updated: 0, removed: 0, moved: 0, source: 'transaction' };
-    const r = this.grid.applyTransaction(tx);
+    let txn = tx;
+    const ok = this.grid.middlewareHost.runSync('transaction', tx, (t) => (txn = t as TreeTransaction));
+    if (!ok) return { added: 0, updated: 0, removed: 0, moved: 0, source: 'transaction' };
+    const r = this.grid.applyTransaction(txn);
     const summary: RowDataUpdate = {
       added: r.added.length,
       updated: r.updated.length,
@@ -341,6 +344,22 @@ export class TreeApi {
   }
   uninstallPlugin(name: string): boolean {
     return this.grid.pluginHost.uninstall(name);
+  }
+  /** Adds middleware; returns its disposer. */
+  use(fn: import('./tree-middleware.js').Middleware): () => void {
+    return this.grid.middlewareHost.use(fn);
+  }
+  undo(): boolean {
+    return this.grid.middlewareHost.undo();
+  }
+  redo(): boolean {
+    return this.grid.middlewareHost.redo();
+  }
+  canUndo(): boolean {
+    return this.grid.middlewareHost.canUndo();
+  }
+  canRedo(): boolean {
+    return this.grid.middlewareHost.canRedo();
   }
   hideContextMenu(): void {
     this.grid.menu.close();
@@ -691,6 +710,9 @@ export interface TreeApiProps {
   guardTimeoutMs?: number;
   onAnyEvent?: (event: TreeGridEvent) => void;
   onBatchEnd?: (summary: BatchSummary) => void;
+  onBeforeEditCommitGuard?: (event: TreeBeforeEvent) => void;
+  middleware?: readonly import('./tree-middleware.js').Middleware[];
+  actionUndo?: boolean | { limit?: number };
   onRowDataUpdated?: (summary: RowDataUpdate) => void;
   onEditStart?: (detail: EditCommitDetail) => void;
   onEditCommit?: (detail: EditCommitDetail) => void;
@@ -716,6 +738,8 @@ const sourceOf = (s: unknown): ExpansionChangeDetail['source'] =>
 
 export class TreeApiState {
   static properties: PropertyDeclarations = {
+    middleware: { attribute: false },
+    actionUndo: { attribute: false },
     defaultExpandedKeys: { attribute: false },
     defaultSelectedKeys: { attribute: false },
     defaultSortModel: { attribute: false },
@@ -876,7 +900,23 @@ export class TreeApiState {
     this.ready = false;
   }
 
+  private mwOffs: (() => void)[] = [];
   sync(changed: PropertyValues): void {
+    if (changed.has('middleware')) {
+      for (const off of this.mwOffs.splice(0)) off();
+      for (const m of this.g.middleware ?? [])
+        this.mwOffs.push(this.grid.middlewareHost.use(m));
+    }
+    if (changed.has('actionUndo')) {
+      const reg = this.grid.commandRegistry;
+      if (this.g.actionUndo) {
+        reg.register({ id: 'tree.undo', label: 'Undo', shortcut: 'Mod+Z', run: () => this.api.undo(), isEnabled: () => this.api.canUndo() });
+        reg.register({ id: 'tree.redo', label: 'Redo', shortcut: 'Mod+Shift+Z', run: () => this.api.redo(), isEnabled: () => this.api.canRedo() });
+      } else {
+        reg.unregister('tree.undo');
+        reg.unregister('tree.redo');
+      }
+    }
     for (const [prop, kind] of [
       ['expandedKeys', 'expansion'],
       ['selectedKeys', 'selection'],
@@ -973,6 +1013,7 @@ export class TreeApiState {
     this.batchQueue = new Map();
     this.batchSnapshot = undefined;
     this.batchId = undefined;
+    this.grid.middlewareHost.batchEnded(summary.rolledBack);
     this.g.onBatchEnd?.(summary);
   }
   /** Queues non-cancelable events while a batch runs; true when swallowed. */
@@ -989,11 +1030,22 @@ export class TreeApiState {
    * prevented, a promise when a handler deferred it with waitUntil.
    */
   guard(
-    kind: 'expand' | 'collapse' | 'select' | 'editStart' | 'sortChange',
+    kind: 'expand' | 'collapse' | 'select' | 'editStart' | 'sortChange' | 'editCommit',
     detail: unknown,
     key = '*',
   ): boolean | Promise<boolean> {
     if (this.silentDepth > 0) return true;
+    const first = this.guardBefore(kind, detail, key);
+    const mw = this.grid.middlewareHost;
+    if (first instanceof Promise)
+      return first.then((ok) => (ok ? mw.run(kind, detail) : false));
+    return first ? mw.run(kind, detail) : false;
+  }
+  private guardBefore(
+    kind: 'expand' | 'collapse' | 'select' | 'editStart' | 'sortChange' | 'editCommit',
+    detail: unknown,
+    key: string,
+  ): boolean | Promise<boolean> {
     const prop = (
       {
         expand: 'onBeforeExpand',
@@ -1001,9 +1053,10 @@ export class TreeApiState {
         select: 'onBeforeSelect',
         editStart: 'onBeforeEditStart',
         sortChange: 'onBeforeSortChange',
+        editCommit: 'onBeforeEditCommitGuard',
       } as const
-    )[kind];
-    const handler = this.g[prop];
+    )[kind] as keyof TreeApiProps;
+    const handler = this.g[prop] as ((e: TreeBeforeEvent) => void) | undefined;
     if (!handler) return true;
     const run = (): boolean | Promise<boolean> => {
       let prevented = false;

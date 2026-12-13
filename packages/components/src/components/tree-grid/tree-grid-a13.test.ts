@@ -1240,3 +1240,48 @@ test('TREE-A13-F19 dependencies install in order; cycles, missing and mismatched
   expect(el.api.installPlugin(mk('late', ['nobody']))).toBe(true);
   warn.mockRestore();
 });
+
+// ------------------------------------------------------------------ A13-F20
+test('TREE-A13-F20 middleware run in order, can block, transform and are disposable', async () => {
+  const order: string[] = [];
+  const el = await grid({ defaultExpandDepth: 0 });
+  const off1 = el.api.use((a: any, next: any) => { order.push(`one:${a.type}`); return next(); });
+  el.api.use((a: any, next: any, ctx: any) => { order.push('two'); return a.payload.rowId === 'b' ? ctx.block('archived') : next(); });
+  el.api.expandNode('a');
+  el.api.expandNode('b');
+  expect(order).toEqual(['one:expand', 'two', 'one:expand', 'two']);
+  expect(exp(el)).toEqual(['a']);
+  expect(el.middlewareHost.lastBlocked).toMatchObject({ reason: 'archived' });
+  off1();
+  order.length = 0;
+  el.api.expandNode('a1');
+  expect(order).toEqual(['two']);
+  const stall = await grid({ defaultExpandDepth: 0 });
+  stall.api.use(() => undefined);
+  stall.api.expandNode('a');
+  expect(exp(stall)).toEqual([]);
+  const tx = await grid({});
+  tx.api.use((a: any, next: any) => (a.type === 'transaction' ? next({ ...a, payload: { update: [{ id: 'c', name: 'Changed', code: 'C' }] } }) : next()));
+  tx.api.applyTransaction({ update: [{ id: 'c', name: 'Original', code: 'C' }] } as any);
+  expect(tx.getNodeById('c')!.row.name).toBe('Changed');
+});
+test('TREE-A13-F20 undo and redo revert and reapply actions; a batch is one step', async () => {
+  const el = await grid({ defaultExpandDepth: 0, actionUndo: true });
+  el.api.expandNode('a');
+  el.api.expandNode('b');
+  expect(el.api.canUndo()).toBe(true);
+  el.api.undo();
+  await treeDelay(30);
+  expect(exp(el)).toEqual(['a']);
+  el.api.redo();
+  await treeDelay(30);
+  expect(exp(el)).toEqual(expect.arrayContaining(['a', 'b']));
+  el.api.collapseAll();
+  el.api.batch(() => { el.api.expandNode('a'); el.api.expandNode('c'); });
+  const before = el.api.canUndo();
+  el.api.undo();
+  await treeDelay(30);
+  expect(before).toBe(true);
+  expect(exp(el)).not.toContain('a');
+  expect(el.commandRegistry.get('tree.undo')!.shortcut).toBe('Mod+Z');
+});

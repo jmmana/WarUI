@@ -35,6 +35,7 @@ import { TreeCommands, type TreeCommandProps } from './tree-commands.js';
 import { TreeToolbar, type TreeToolbarProps } from './tree-toolbar.js';
 import { TreeStatus, type TreeStatusProps } from './tree-status.js';
 import { TreePlugins, type TreePluginProps } from './tree-plugins.js';
+import { TreeMiddleware } from './tree-middleware.js';
 import { TREE_PARTS, TreeIntl, type TreeIntlProps } from './tree-intl.js';
 import { TreeQueryUi } from './tree-query-ui.js';
 import {
@@ -305,6 +306,7 @@ export class WarTreeGrid extends WarElement {
   readonly toolbarUi: TreeToolbar;
   readonly statusUi: TreeStatus;
   readonly pluginHost: TreePlugins;
+  readonly middlewareHost: TreeMiddleware;
   readonly io: TreeIo;
   readonly importer: TreeImport;
   readonly printer: TreePrint;
@@ -365,6 +367,7 @@ export class WarTreeGrid extends WarElement {
     this.toolbarUi = new TreeToolbar(this);
     this.statusUi = new TreeStatus(this);
     this.pluginHost = new TreePlugins(this);
+    this.middlewareHost = new TreeMiddleware(this);
     this.io = new TreeIo(this);
     this.importer = new TreeImport(this);
     this.printer = new TreePrint(this, this.io);

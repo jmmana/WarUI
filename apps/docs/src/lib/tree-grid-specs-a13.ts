@@ -814,5 +814,31 @@ export const treeSpecsA13: Record<string, TreeSpec> = {
   'TREE-A13-F20': [
     'Action Middleware Pipeline',
     'Edits on archived rows are blocked by the permission middleware and marked as blocked in the log. Reordering so that the logger runs after the permission middleware hides blocked actions from the log. Undo and redo revert and reapply edits and expansion through the pipeline.',
+    {
+      data: treeGenerate(10, 3),
+      props: {
+        defaultExpandDepth: 1,
+        columns: [{ field: 'name' }, { field: 'id' }],
+        defaultExpandDepth: 0,
+        actionUndo: true,
+        middleware: [(a, next) => next()],
+      },
+      actions: {
+        'Block expand': (el) => {
+          el.api.use((a, next, ctx) =>
+            a.type === 'expand' ? ctx.block('blocked by demo') : next(),
+          );
+        },
+        Undo: (el) => {
+          el.api.undo();
+        },
+        Redo: (el) => {
+          el.api.redo();
+        },
+      },
+      events: ['war-expansion-state-change'],
+      state: (el) =>
+        JSON.stringify({ undo: el.api.canUndo(), redo: el.api.canRedo() }),
+    },
   ],
 };
