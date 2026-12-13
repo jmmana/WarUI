@@ -225,3 +225,18 @@ export interface WarDataViewPageChange {
 export type WarDataViewPageChangeHandler = (
   change: WarDataViewPageChange,
 ) => void;
+export interface WarDataViewSortDescriptor {
+  field: string;
+  direction: 'asc' | 'desc';
+}
+export interface WarDataViewFilterCondition {
+  field: string;
+  operator: string;
+  value: unknown;
+}
+export interface WarDataViewFilterGroup {
+  logic: 'and' | 'or';
+  filters: WarDataViewFilterExpression[];
+}
+export type WarDataViewFilterExpression =
+  WarDataViewFilterCondition | WarDataViewFilterGroup;

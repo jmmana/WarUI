@@ -220,3 +220,60 @@ describe('WarDataView DATA-A01-F18 server-side paging', () => {
     expect(element.hasNextPage).toBe(false);
   });
 });
+
+describe('WarDataView DATA-A01-F19 server-side sort and filter', () => {
+  it('DATA-A01-F19 forwards normalized sort, debounced filters and resets the page', async () => {
+    vi.useFakeTimers();
+    const element = view();
+    const queries: Record<string, unknown>[] = [];
+    element.remoteOperations = { sort: true, filter: true, paging: true };
+    element.filterDebounce = 300;
+    element.dataProvider = {
+      load: ({ query }) => {
+        queries.push({ ...query });
+        return Promise.resolve([{ id: 3 }, { id: 1 }]);
+      },
+    };
+    await mount(element);
+    await settle(element);
+    element.pageIndex = 4;
+    await settle(element);
+    queries.length = 0;
+    element.sortDescriptors = [
+      { field: 'name', direction: 'desc' },
+      { field: 'id', direction: 'asc' },
+    ];
+    await settle(element);
+    expect(queries).toHaveLength(1);
+    expect(queries[0]!.sort).toEqual([
+      { field: 'name', direction: 'desc' },
+      { field: 'id', direction: 'asc' },
+    ]);
+    queries.length = 0;
+    element.filterExpression = { field: 'n', operator: 'contains', value: 'a' };
+    element.filterExpression = {
+      logic: 'or',
+      filters: [{ field: 'n', operator: 'eq', value: 'b' }],
+    };
+    await vi.advanceTimersByTimeAsync(200);
+    expect(queries).toHaveLength(0);
+    await vi.advanceTimersByTimeAsync(200);
+    await settle(element);
+    expect(queries).toHaveLength(1);
+    expect(queries[0]).toMatchObject({
+      pageIndex: 0,
+      filter: { logic: 'or' },
+    });
+    expect(element.items.map((item) => item.id)).toEqual([3, 1]);
+  });
+  it('DATA-A01-F19 omits operations that stay on the client', async () => {
+    const element = view();
+    const load = vi.fn(() => Promise.resolve([{ id: 1 }]));
+    element.sortDescriptors = [{ field: 'id', direction: 'asc' }];
+    element.dataProvider = { load };
+    await mount(element);
+    await vi.waitFor(() => expect(load).toHaveBeenCalled());
+    const first = (load.mock.calls[0] as unknown as [{ query: object }])[0];
+    expect(first.query).not.toHaveProperty('sort');
+  });
+});

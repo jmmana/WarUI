@@ -31,7 +31,9 @@ import type {
   WarDataViewRemoteOperations,
   WarDataViewCacheHitHandler,
   WarDataViewCacheOptions,
+  WarDataViewFilterExpression,
   WarDataViewObserver,
+  WarDataViewSortDescriptor,
   WarDataViewPageChangeHandler,
   WarDataViewPollHandler,
   WarDataViewProvider,
@@ -137,6 +139,10 @@ export class WarDataView extends WarElement {
     total: { attribute: false },
     pageSize: { type: Number, attribute: 'page-size' },
     pageIndex: { type: Number, attribute: 'page-index' },
+    sortDescriptors: { attribute: false },
+    filterExpression: { attribute: false },
+    serializeFilter: { attribute: false },
+    filterDebounce: { type: Number, attribute: 'filter-debounce' },
   };
 
   declare keyField: string;
@@ -168,6 +174,12 @@ export class WarDataView extends WarElement {
   declare total: number | null;
   declare pageSize: number;
   declare pageIndex: number;
+  declare sortDescriptors: WarDataViewSortDescriptor[];
+  declare filterExpression?: WarDataViewFilterExpression;
+  declare serializeFilter?: (
+    expression: WarDataViewFilterExpression,
+  ) => unknown;
+  declare filterDebounce: number;
   onDataChange?: WarDataViewDataChangeHandler;
   onLoadStateChange?: WarDataViewStateChangeHandler;
   onDuplicateKey?: WarDataViewKeyHandler;
@@ -211,6 +223,7 @@ export class WarDataView extends WarElement {
   private pollCount = 0;
   private reason: WarDataViewLoadReason = 'initial';
   private requeryQueued = false;
+  private requeryTimer?: ReturnType<typeof setTimeout>;
   private localCache = new Map<string, WarDataViewCacheEntry>();
   readonly cacheKeys: string[] = [];
 
@@ -237,6 +250,8 @@ export class WarDataView extends WarElement {
     this.total = null;
     this.pageSize = 50;
     this.pageIndex = 0;
+    this.sortDescriptors = [];
+    this.filterDebounce = 0;
     this.pauseWhenHidden = true;
     this.onVisibility = () => {
       if (!document.hidden) this.schedulePoll();
@@ -369,6 +384,13 @@ export class WarDataView extends WarElement {
         this.data = (request) => this.callProvider(provider, request);
       }
     } else if (changes.has('query') && this.dataProvider) this.requery('query');
+    if (changes.has('sortDescriptors') && this.remoteOperations.sort)
+      this.requery('sort');
+    if (changes.has('filterExpression') && this.remoteOperations.filter) {
+      if (this.remoteOperations.paging && this.pageIndex !== 0)
+        this.pageIndex = 0;
+      this.requery('filter', this.filterDebounce);
+    }
     if (
       (changes.has('pageIndex') || changes.has('pageSize')) &&
       this.remoteOperations.paging &&
@@ -416,6 +438,15 @@ export class WarDataView extends WarElement {
       query.pageIndex = this.pageIndex;
       query.pageSize = this.pageSize;
     }
+    if (this.remoteOperations.sort)
+      query.sort = this.sortDescriptors.map(({ field, direction }) => ({
+        field,
+        direction: direction === 'desc' ? 'desc' : 'asc',
+      }));
+    if (this.remoteOperations.filter && this.filterExpression)
+      query.filter = this.serializeFilter
+        ? this.serializeFilter(this.filterExpression)
+        : this.filterExpression;
     return query;
   }
   private callProvider(
@@ -441,18 +472,27 @@ export class WarDataView extends WarElement {
     });
   }
   /** Coalesces same-tick query changes into a single provider request. */
-  protected requery(reason: WarDataViewLoadReason): void {
+  protected requery(reason: WarDataViewLoadReason, delay = 0): void {
     if (!this.dataProvider || !this.isConnected) return;
     this.reason = reason;
+    if (delay > 0) {
+      clearTimeout(this.requeryTimer);
+      this.requeryQueued = true;
+      this.requeryTimer = setTimeout(() => this.runRequery(), delay);
+      return;
+    }
     if (this.requeryQueued) return;
     this.requeryQueued = true;
-    queueMicrotask(() => {
-      this.requeryQueued = false;
-      void this.start(
-        this.state === 'loaded' || this.state === 'empty',
-        this.query,
-      );
-    });
+    queueMicrotask(() => this.runRequery());
+  }
+  private runRequery(): void {
+    if (!this.requeryQueued) return;
+    this.requeryQueued = false;
+    this.requeryTimer = undefined;
+    void this.start(
+      this.state === 'loaded' || this.state === 'empty',
+      this.query,
+    );
   }
   get pageCount(): number | null {
     return this.total === null
