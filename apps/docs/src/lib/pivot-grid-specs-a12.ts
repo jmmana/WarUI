@@ -65,4 +65,14 @@ export const pivotSpecsA12: Record<string, PivotSpec> = {
       state: (el: any) => String((window as any).__t ?? ''),
     },
   ],
+  'PIVO-A12-F07': [
+    'Locale-Specific Week Start and Week Numbering',
+    'The week starts on the day the locale uses (or weekStart); numbering is ISO, US or locale based.',
+    {
+      props: { rows: ['region'], columns: ['category'], values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }], locale: 'de-DE' },
+      actions: { 'ISO week': (el: any) => { el.i18n = { weekNumbering: 'iso' }; (window as any).__t = el.getDateGroupLabel(new Date(Date.UTC(2024, 11, 30)), 'week'); }, 'US week': (el: any) => { el.i18n = { weekNumbering: 'us', weekStart: 7 }; (window as any).__t = el.getDateGroupLabel(new Date(Date.UTC(2024, 0, 1)), 'week'); } },
+      
+      state: (el: any) => String((window as any).__t ?? ''),
+    },
+  ],
 };
