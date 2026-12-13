@@ -4468,7 +4468,9 @@ export class WarDataView extends WarElement {
                 ? this.groupBy[0]
                 : this.groupBy;
               return typeof first === 'function'
-                ? first(item)
+                ? Array.isArray(this.groupBy)
+                  ? undefined
+                  : first(item)
                 : first
                   ? item[first]
                   : undefined;
