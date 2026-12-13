@@ -17,9 +17,127 @@ public partial class WarAccordionList : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
+    [Parameter] public bool? ShowItemCount { get; set; }
+    [Parameter] public string? SortBy { get; set; }
+    [Parameter] public JsonElement? SortDirection { get; set; }
+    [Parameter] public string? SortLocale { get; set; }
+    [Parameter] public JsonElement? SortCollatorOptions { get; set; }
+    [Parameter] public JsonElement? SortCompare { get; set; }
+    [Parameter] public JsonElement? ItemContentDirMode { get; set; }
+    [Parameter] public JsonElement? HeaderMeta { get; set; }
+    [Parameter] public JsonElement? MetaFormat { get; set; }
+    [Parameter] public string? NumberingSystem { get; set; }
+    [Parameter] public string? Calendar { get; set; }
+    [Parameter] public bool? WritingModeAware { get; set; }
+    [Parameter] public JsonElement? FallbackLocales { get; set; }
+    [Parameter] public JsonElement? OnMissingMessage { get; set; }
+    [Parameter] public JsonElement? HeaderTextOverflow { get; set; }
+    [Parameter] public double? HeaderMaxLines { get; set; }
+    [Parameter] public JsonElement? SsrDirHint { get; set; }
+    [Parameter] public string? Dir { get; set; }
+    [Parameter] public JsonElement? Theme { get; set; }
+    [Parameter] public bool? ContrastMapping { get; set; }
+    [Parameter] public JsonElement? ResolvedTheme { get; set; }
+    [Parameter] public bool? Virtualize { get; set; }
+    [Parameter] public double? ItemHeight { get; set; }
+    [Parameter] public double? EstimatedItemHeight { get; set; }
+    [Parameter] public double? Overscan { get; set; }
+    [Parameter] public double? ViewportHeight { get; set; }
+    [Parameter] public double? FocusedIndex { get; set; }
+    [Parameter] public JsonElement? FocusOnRemove { get; set; }
+    [Parameter] public JsonElement? Orientation { get; set; }
+    [Parameter] public bool? KeyboardNavigation { get; set; }
+    [Parameter] public JsonElement? HeadingLevel { get; set; }
+    [Parameter] public JsonElement? HeaderWrap { get; set; }
+    [Parameter] public JsonElement? Messages { get; set; }
+    [Parameter] public JsonElement? AriaMessages { get; set; }
+    [Parameter] public string? RegionLabelTemplate { get; set; }
+    [Parameter] public string? ToggleLabelTemplate { get; set; }
+    [Parameter] public bool? Toolbar { get; set; }
+    [Parameter] public string? IdPrefix { get; set; }
+    [Parameter] public JsonElement? SsrMountStrategy { get; set; }
+    [Parameter] public JsonElement? MountStrategy { get; set; }
+    [Parameter] public JsonElement? ExpandedIds { get; set; }
+    [Parameter] public bool? RegionRole { get; set; }
+    [Parameter] public string? FocusMode { get; set; }
+    [Parameter] public string? ActiveItemId { get; set; }
+    [Parameter] public bool? ArrowNavigation { get; set; }
+    [Parameter] public string? Announce { get; set; }
+    [Parameter] public JsonElement? AnnounceMessages { get; set; }
+    [Parameter] public double? AnnounceDebounce { get; set; }
+    [Parameter] public bool? ShowBulkControls { get; set; }
+    [Parameter] public JsonElement? BulkLabels { get; set; }
+    [Parameter] public bool? HiddenUntilFound { get; set; }
+    [Parameter] public JsonElement? Groups { get; set; }
+    [Parameter] public JsonElement? GroupBy { get; set; }
+    [Parameter] public string? GroupField { get; set; }
+    [Parameter] public JsonElement? GroupOrder { get; set; }
+    [Parameter] public bool? SectionCollapsible { get; set; }
+    [Parameter] public JsonElement? CollapsedSections { get; set; }
+    [Parameter] public double? SectionHeadingLevel { get; set; }
+    [Parameter] public string? OtherSectionLabel { get; set; }
+    [Parameter] public bool? ShowSectionCounts { get; set; }
+    [Parameter] public bool? HideEmptySections { get; set; }
+    [Parameter] public bool? AutoExpandSections { get; set; }
+    [Parameter] public bool? SectionMatchCount { get; set; }
+    [Parameter] public bool? RestoreSectionsOnClear { get; set; }
+    [Parameter] public bool? CollapseDescendants { get; set; }
+    [Parameter] public double? ReentrancyLimit { get; set; }
+    [Parameter] public bool? StickyHeaders { get; set; }
+    [Parameter] public string? ScrollIntoViewOnOpen { get; set; }
+    [Parameter] public string? ScrollBehavior { get; set; }
+    [Parameter] public string? ScrollBlock { get; set; }
+    [Parameter] public double? ScrollOffset { get; set; }
+    [Parameter] public bool? StickySections { get; set; }
+    [Parameter] public string? StickyStacking { get; set; }
+    [Parameter] public double? StickyOffset { get; set; }
+    [Parameter] public string? StickyContainer { get; set; }
+    [Parameter] public string? SelectionMode { get; set; }
+    [Parameter] public JsonElement? SelectedIds { get; set; }
+    [Parameter] public string? PrintMode { get; set; }
+    [Parameter] public string? PrintScope { get; set; }
+    [Parameter] public string? PrintPageBreak { get; set; }
+    [Parameter] public bool? PrintToc { get; set; }
+    [Parameter] public bool? PrintNested { get; set; }
+    [Parameter] public bool? PrintIncludeFiltered { get; set; }
+    [Parameter] public string? SelectAllScope { get; set; }
+    [Parameter] public bool? KeepHiddenSelection { get; set; }
+    [Parameter] public JsonElement? BulkActions { get; set; }
+    [Parameter] public string? BulkSummary { get; set; }
+    [Parameter] public bool? SectionSelection { get; set; }
+    [Parameter] public string? SelectionPosition { get; set; }
+    [Parameter] public string? RevealInvalid { get; set; }
+    [Parameter] public bool? FocusFirstInvalid { get; set; }
+    [Parameter] public string? HistoryMode { get; set; }
+    [Parameter] public string? HashFormat { get; set; }
+    [Parameter] public bool? ScrollOnHashOpen { get; set; }
+    [Parameter] public double? ScrollMarginTop { get; set; }
+    [Parameter] public string? RenderMode { get; set; }
+    [Parameter] public bool? DisableInitialAnimation { get; set; }
+    [Parameter] public JsonElement? TestIds { get; set; }
+    [Parameter] public string? TestIdPrefix { get; set; }
+    [Parameter] public JsonElement? TestIdsEnvironment { get; set; }
+    [Parameter] public string? IdSeed { get; set; }
+    [Parameter] public bool? TestMode { get; set; }
+    [Parameter] public bool? LoopFocus { get; set; }
+    [Parameter] public bool? Reorderable { get; set; }
+    [Parameter] public bool? CrossSectionReorder { get; set; }
+    [Parameter] public JsonElement? CanDrop { get; set; }
+    [Parameter] public JsonElement? LockedItems { get; set; }
+    [Parameter] public bool? ExpandOnDragHover { get; set; }
+    [Parameter] public JsonElement? DragHandle { get; set; }
+    [Parameter] public bool? ReorderDisabledWhileFiltering { get; set; }
+    [Parameter] public bool? KeyboardReorder { get; set; }
+    [Parameter] public JsonElement? ReorderAnnouncements { get; set; }
+    [Parameter] public bool? KeepMounted { get; set; }
     [Parameter] public string? ExpandMode { get; set; }
     [Parameter] public bool? Collapsible { get; set; }
     [Parameter] public JsonElement? Expanded { get; set; }
+    [Parameter] public JsonElement? Value { get; set; }
+    [Parameter] public JsonElement? DefaultValue { get; set; }
+    [Parameter] public JsonElement? DisabledItems { get; set; }
+    [Parameter] public JsonElement? RenderHeader { get; set; }
+    [Parameter] public JsonElement? RenderIndicator { get; set; }
     [Parameter] public JsonElement? DefaultExpanded { get; set; }
     [Parameter] public double? MaxExpanded { get; set; }
     [Parameter] public string? OverflowPolicy { get; set; }
@@ -40,7 +158,24 @@ public partial class WarAccordionList : IAsyncDisposable
     [Parameter] public string? Easing { get; set; }
     [Parameter] public bool? Fade { get; set; }
     [Parameter] public string? ChildrenField { get; set; }
+    [Parameter] public string? ContentRendering { get; set; }
+    [Parameter] public bool? KeepAlive { get; set; }
+    [Parameter] public JsonElement? KeepAliveInclude { get; set; }
+    [Parameter] public JsonElement? KeepAliveExclude { get; set; }
+    [Parameter] public string? DeferMount { get; set; }
+    [Parameter] public double? DeferMountTimeout { get; set; }
+    [Parameter] public JsonElement? PrefetchOn { get; set; }
+    [Parameter] public double? PrefetchDelay { get; set; }
     [Parameter] public bool? HashSync { get; set; }
+    [Parameter] public string? AnimationStrategy { get; set; }
+    [Parameter] public bool? ScrollAnchoring { get; set; }
+    [Parameter] public bool? ScrollIntoViewOnExpand { get; set; }
+    [Parameter] public string? MeasureStrategy { get; set; }
+    [Parameter] public string? HeightTransition { get; set; }
+    [Parameter] public bool? HashLinking { get; set; }
+    [Parameter] public bool? CloseChildrenOnCollapse { get; set; }
+    [Parameter] public double? StaggerDelay { get; set; }
+    [Parameter] public double? MaxStaggerTotal { get; set; }
     [Parameter] public string? PersistKey { get; set; }
     [Parameter] public string? PersistStorage { get; set; }
     [Parameter] public JsonElement? Persistence { get; set; }
@@ -88,6 +223,81 @@ public partial class WarAccordionList : IAsyncDisposable
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
+        ["show-item-count"] = ShowItemCount,
+        ["sort-by"] = SortBy,
+        ["sort-locale"] = SortLocale,
+        ["numbering-system"] = NumberingSystem,
+        ["calendar"] = Calendar,
+        ["writing-mode-aware"] = WritingModeAware,
+        ["header-max-lines"] = HeaderMaxLines,
+        ["dir"] = Dir,
+        ["contrast-mapping"] = ContrastMapping,
+        ["virtualize"] = Virtualize,
+        ["item-height"] = ItemHeight,
+        ["estimated-item-height"] = EstimatedItemHeight,
+        ["overscan"] = Overscan,
+        ["viewport-height"] = ViewportHeight,
+        ["focusedIndex"] = FocusedIndex,
+        ["keyboardNavigation"] = KeyboardNavigation,
+        ["toolbar"] = Toolbar,
+        ["id-prefix"] = IdPrefix,
+        ["regionRole"] = RegionRole,
+        ["focus-mode"] = FocusMode,
+        ["active-item-id"] = ActiveItemId,
+        ["arrow-navigation"] = ArrowNavigation,
+        ["announce"] = Announce,
+        ["announce-debounce"] = AnnounceDebounce,
+        ["show-bulk-controls"] = ShowBulkControls,
+        ["hidden-until-found"] = HiddenUntilFound,
+        ["group-field"] = GroupField,
+        ["section-collapsible"] = SectionCollapsible,
+        ["section-heading-level"] = SectionHeadingLevel,
+        ["other-section-label"] = OtherSectionLabel,
+        ["show-section-counts"] = ShowSectionCounts,
+        ["hide-empty-sections"] = HideEmptySections,
+        ["auto-expand-sections"] = AutoExpandSections,
+        ["section-match-count"] = SectionMatchCount,
+        ["restore-sections-on-clear"] = RestoreSectionsOnClear,
+        ["collapse-descendants"] = CollapseDescendants,
+        ["reentrancy-limit"] = ReentrancyLimit,
+        ["sticky-headers"] = StickyHeaders,
+        ["scroll-into-view-on-open"] = ScrollIntoViewOnOpen,
+        ["scroll-behavior"] = ScrollBehavior,
+        ["scroll-block"] = ScrollBlock,
+        ["scroll-offset"] = ScrollOffset,
+        ["sticky-sections"] = StickySections,
+        ["sticky-stacking"] = StickyStacking,
+        ["sticky-offset"] = StickyOffset,
+        ["sticky-container"] = StickyContainer,
+        ["selection-mode"] = SelectionMode,
+        ["print-mode"] = PrintMode,
+        ["print-scope"] = PrintScope,
+        ["print-page-break"] = PrintPageBreak,
+        ["print-toc"] = PrintToc,
+        ["print-nested"] = PrintNested,
+        ["print-include-filtered"] = PrintIncludeFiltered,
+        ["select-all-scope"] = SelectAllScope,
+        ["keep-hidden-selection"] = KeepHiddenSelection,
+        ["section-selection"] = SectionSelection,
+        ["selection-position"] = SelectionPosition,
+        ["reveal-invalid"] = RevealInvalid,
+        ["focus-first-invalid"] = FocusFirstInvalid,
+        ["history-mode"] = HistoryMode,
+        ["hash-format"] = HashFormat,
+        ["scroll-on-hash-open"] = ScrollOnHashOpen,
+        ["scroll-margin-top"] = ScrollMarginTop,
+        ["render-mode"] = RenderMode,
+        ["disable-initial-animation"] = DisableInitialAnimation,
+        ["test-id-prefix"] = TestIdPrefix,
+        ["id-seed"] = IdSeed,
+        ["test-mode"] = TestMode,
+        ["loop-focus"] = LoopFocus,
+        ["reorderable"] = Reorderable,
+        ["cross-section-reorder"] = CrossSectionReorder,
+        ["expand-on-drag-hover"] = ExpandOnDragHover,
+        ["reorder-disabled-while-filtering"] = ReorderDisabledWhileFiltering,
+        ["keyboard-reorder"] = KeyboardReorder,
+        ["keep-mounted"] = KeepMounted,
         ["expand-mode"] = ExpandMode,
         ["collapsible"] = Collapsible,
         ["max-expanded"] = MaxExpanded,
@@ -106,7 +316,21 @@ public partial class WarAccordionList : IAsyncDisposable
         ["easing"] = Easing,
         ["fade"] = Fade,
         ["children-field"] = ChildrenField,
+        ["content-rendering"] = ContentRendering,
+        ["keep-alive"] = KeepAlive,
+        ["defer-mount"] = DeferMount,
+        ["defer-mount-timeout"] = DeferMountTimeout,
+        ["prefetch-delay"] = PrefetchDelay,
         ["hash-sync"] = HashSync,
+        ["animation-strategy"] = AnimationStrategy,
+        ["scroll-anchoring"] = ScrollAnchoring,
+        ["scroll-into-view-on-expand"] = ScrollIntoViewOnExpand,
+        ["measure-strategy"] = MeasureStrategy,
+        ["height-transition"] = HeightTransition,
+        ["hash-linking"] = HashLinking,
+        ["close-children-on-collapse"] = CloseChildrenOnCollapse,
+        ["stagger-delay"] = StaggerDelay,
+        ["max-stagger-total"] = MaxStaggerTotal,
         ["persist-key"] = PersistKey,
         ["persist-storage"] = PersistStorage,
         ["loading"] = Loading,
@@ -156,9 +380,127 @@ public partial class WarAccordionList : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
+            ["showItemCount"] = ShowItemCount,
+            ["sortBy"] = SortBy,
+            ["sortDirection"] = SortDirection,
+            ["sortLocale"] = SortLocale,
+            ["sortCollatorOptions"] = SortCollatorOptions,
+            ["sortCompare"] = SortCompare,
+            ["itemContentDirMode"] = ItemContentDirMode,
+            ["headerMeta"] = HeaderMeta,
+            ["metaFormat"] = MetaFormat,
+            ["numberingSystem"] = NumberingSystem,
+            ["calendar"] = Calendar,
+            ["writingModeAware"] = WritingModeAware,
+            ["fallbackLocales"] = FallbackLocales,
+            ["onMissingMessage"] = OnMissingMessage,
+            ["headerTextOverflow"] = HeaderTextOverflow,
+            ["headerMaxLines"] = HeaderMaxLines,
+            ["ssrDirHint"] = SsrDirHint,
+            ["dir"] = Dir,
+            ["theme"] = Theme,
+            ["contrastMapping"] = ContrastMapping,
+            ["resolvedTheme"] = ResolvedTheme,
+            ["virtualize"] = Virtualize,
+            ["itemHeight"] = ItemHeight,
+            ["estimatedItemHeight"] = EstimatedItemHeight,
+            ["overscan"] = Overscan,
+            ["viewportHeight"] = ViewportHeight,
+            ["focusedIndex"] = FocusedIndex,
+            ["focusOnRemove"] = FocusOnRemove,
+            ["orientation"] = Orientation,
+            ["keyboardNavigation"] = KeyboardNavigation,
+            ["headingLevel"] = HeadingLevel,
+            ["headerWrap"] = HeaderWrap,
+            ["messages"] = Messages,
+            ["ariaMessages"] = AriaMessages,
+            ["regionLabelTemplate"] = RegionLabelTemplate,
+            ["toggleLabelTemplate"] = ToggleLabelTemplate,
+            ["toolbar"] = Toolbar,
+            ["idPrefix"] = IdPrefix,
+            ["ssrMountStrategy"] = SsrMountStrategy,
+            ["mountStrategy"] = MountStrategy,
+            ["expandedIds"] = ExpandedIds,
+            ["regionRole"] = RegionRole,
+            ["focusMode"] = FocusMode,
+            ["activeItemId"] = ActiveItemId,
+            ["arrowNavigation"] = ArrowNavigation,
+            ["announce"] = Announce,
+            ["announceMessages"] = AnnounceMessages,
+            ["announceDebounce"] = AnnounceDebounce,
+            ["showBulkControls"] = ShowBulkControls,
+            ["bulkLabels"] = BulkLabels,
+            ["hiddenUntilFound"] = HiddenUntilFound,
+            ["groups"] = Groups,
+            ["groupBy"] = GroupBy,
+            ["groupField"] = GroupField,
+            ["groupOrder"] = GroupOrder,
+            ["sectionCollapsible"] = SectionCollapsible,
+            ["collapsedSections"] = CollapsedSections,
+            ["sectionHeadingLevel"] = SectionHeadingLevel,
+            ["otherSectionLabel"] = OtherSectionLabel,
+            ["showSectionCounts"] = ShowSectionCounts,
+            ["hideEmptySections"] = HideEmptySections,
+            ["autoExpandSections"] = AutoExpandSections,
+            ["sectionMatchCount"] = SectionMatchCount,
+            ["restoreSectionsOnClear"] = RestoreSectionsOnClear,
+            ["collapseDescendants"] = CollapseDescendants,
+            ["reentrancyLimit"] = ReentrancyLimit,
+            ["stickyHeaders"] = StickyHeaders,
+            ["scrollIntoViewOnOpen"] = ScrollIntoViewOnOpen,
+            ["scrollBehavior"] = ScrollBehavior,
+            ["scrollBlock"] = ScrollBlock,
+            ["scrollOffset"] = ScrollOffset,
+            ["stickySections"] = StickySections,
+            ["stickyStacking"] = StickyStacking,
+            ["stickyOffset"] = StickyOffset,
+            ["stickyContainer"] = StickyContainer,
+            ["selectionMode"] = SelectionMode,
+            ["selectedIds"] = SelectedIds,
+            ["printMode"] = PrintMode,
+            ["printScope"] = PrintScope,
+            ["printPageBreak"] = PrintPageBreak,
+            ["printToc"] = PrintToc,
+            ["printNested"] = PrintNested,
+            ["printIncludeFiltered"] = PrintIncludeFiltered,
+            ["selectAllScope"] = SelectAllScope,
+            ["keepHiddenSelection"] = KeepHiddenSelection,
+            ["bulkActions"] = BulkActions,
+            ["bulkSummary"] = BulkSummary,
+            ["sectionSelection"] = SectionSelection,
+            ["selectionPosition"] = SelectionPosition,
+            ["revealInvalid"] = RevealInvalid,
+            ["focusFirstInvalid"] = FocusFirstInvalid,
+            ["historyMode"] = HistoryMode,
+            ["hashFormat"] = HashFormat,
+            ["scrollOnHashOpen"] = ScrollOnHashOpen,
+            ["scrollMarginTop"] = ScrollMarginTop,
+            ["renderMode"] = RenderMode,
+            ["disableInitialAnimation"] = DisableInitialAnimation,
+            ["testIds"] = TestIds,
+            ["testIdPrefix"] = TestIdPrefix,
+            ["testIdsEnvironment"] = TestIdsEnvironment,
+            ["idSeed"] = IdSeed,
+            ["testMode"] = TestMode,
+            ["loopFocus"] = LoopFocus,
+            ["reorderable"] = Reorderable,
+            ["crossSectionReorder"] = CrossSectionReorder,
+            ["canDrop"] = CanDrop,
+            ["lockedItems"] = LockedItems,
+            ["expandOnDragHover"] = ExpandOnDragHover,
+            ["dragHandle"] = DragHandle,
+            ["reorderDisabledWhileFiltering"] = ReorderDisabledWhileFiltering,
+            ["keyboardReorder"] = KeyboardReorder,
+            ["reorderAnnouncements"] = ReorderAnnouncements,
+            ["keepMounted"] = KeepMounted,
             ["expandMode"] = ExpandMode,
             ["collapsible"] = Collapsible,
             ["expanded"] = Expanded,
+            ["value"] = Value,
+            ["defaultValue"] = DefaultValue,
+            ["disabledItems"] = DisabledItems,
+            ["renderHeader"] = RenderHeader,
+            ["renderIndicator"] = RenderIndicator,
             ["defaultExpanded"] = DefaultExpanded,
             ["maxExpanded"] = MaxExpanded,
             ["overflowPolicy"] = OverflowPolicy,
@@ -179,7 +521,24 @@ public partial class WarAccordionList : IAsyncDisposable
             ["easing"] = Easing,
             ["fade"] = Fade,
             ["childrenField"] = ChildrenField,
+            ["contentRendering"] = ContentRendering,
+            ["keepAlive"] = KeepAlive,
+            ["keepAliveInclude"] = KeepAliveInclude,
+            ["keepAliveExclude"] = KeepAliveExclude,
+            ["deferMount"] = DeferMount,
+            ["deferMountTimeout"] = DeferMountTimeout,
+            ["prefetchOn"] = PrefetchOn,
+            ["prefetchDelay"] = PrefetchDelay,
             ["hashSync"] = HashSync,
+            ["animationStrategy"] = AnimationStrategy,
+            ["scrollAnchoring"] = ScrollAnchoring,
+            ["scrollIntoViewOnExpand"] = ScrollIntoViewOnExpand,
+            ["measureStrategy"] = MeasureStrategy,
+            ["heightTransition"] = HeightTransition,
+            ["hashLinking"] = HashLinking,
+            ["closeChildrenOnCollapse"] = CloseChildrenOnCollapse,
+            ["staggerDelay"] = StaggerDelay,
+            ["maxStaggerTotal"] = MaxStaggerTotal,
             ["persistKey"] = PersistKey,
             ["persistStorage"] = PersistStorage,
             ["persistence"] = Persistence,

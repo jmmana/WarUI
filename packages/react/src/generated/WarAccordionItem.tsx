@@ -3,9 +3,13 @@
 import '@warlockcode/warui/components/accordion/war-accordion-item';
 import type {
   WarAccordionContentRenderer,
+  WarAccordionHeaderTextOverflow,
   WarAccordionItemMount,
   WarAccordionLoadState,
   WarAccordionLoader,
+  WarAccordionMessageLocales,
+  WarAccordionMessages,
+  WarAccordionSlotRenderer,
   WarAccordionTrigger,
   WarAccordionTriggerZone,
 } from '@warlockcode/warui';
@@ -20,6 +24,19 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
+  idPrefix?: string;
+  position?: number;
+  setSize?: number;
+  messageLocales?: WarAccordionMessageLocales;
+  contentDir?: string;
+  countText?: string;
+  headerTextOverflow?: WarAccordionHeaderTextOverflow;
+  headerMaxLines?: number;
+  headerWrap?: 'wrap' | 'truncate';
+  regionLabel?: string;
+  toggleLabel?: string;
+  regionRole?: boolean;
+  messages?: WarAccordionMessages;
   value?: string;
   header?: string;
   subtitle?: string;
@@ -38,6 +55,8 @@ type NativeElement = HTMLElement & {
   footerAlign?: 'start' | 'center' | 'end' | 'space-between';
   showFooterDivider?: boolean;
   trigger?: WarAccordionTrigger;
+  toggleIgnoreSelector?: string;
+  triggerElement?: HTMLElement | undefined;
   triggerZone?: WarAccordionTriggerZone;
   hoverDelay?: number;
   duration?: number | undefined;
@@ -45,17 +64,52 @@ type NativeElement = HTMLElement & {
   accent?: string;
   ready?: boolean;
   mount?: WarAccordionItemMount;
+  animationStrategy?: 'height' | 'compositor';
+  scrollIntoViewOnExpand?: boolean;
+  contentRendering?: 'eager' | 'lazy' | 'lazy-unmount' | undefined;
   contentHtml?: string;
   loader?: WarAccordionLoader | undefined;
   renderContent?: WarAccordionContentRenderer | undefined;
+  renderHeader?: WarAccordionSlotRenderer | undefined;
+  renderIndicator?: WarAccordionSlotRenderer | undefined;
   template?: HTMLTemplateElement | undefined;
   loadingDelay?: number;
   pending?: boolean;
   loadState?: WarAccordionLoadState;
+  headerTabIndex?: number;
+  hiddenUntilFound?: boolean;
+  dragHandle?: boolean;
+  grabbed?: boolean;
+  sticky?: boolean;
+  instant?: boolean;
+  testIdsEnabled?: boolean;
+  testIdPrefix?: string;
+  testId?: string;
+  errorCount?: number;
+  selectionMode?: 'none' | 'single' | 'multiple';
+  selected?: boolean;
+  selectable?: boolean;
+  selectionPosition?: 'start' | 'end';
+  selectLabel?: string;
+  handleLabel?: string;
+  keepMounted?: boolean;
 };
 
 export interface WarAccordionItemProps extends Omit<
   HTMLAttributes<HTMLElement>,
+  | 'idPrefix'
+  | 'position'
+  | 'setSize'
+  | 'messageLocales'
+  | 'contentDir'
+  | 'countText'
+  | 'headerTextOverflow'
+  | 'headerMaxLines'
+  | 'headerWrap'
+  | 'regionLabel'
+  | 'toggleLabel'
+  | 'regionRole'
+  | 'messages'
   | 'value'
   | 'header'
   | 'subtitle'
@@ -74,6 +128,8 @@ export interface WarAccordionItemProps extends Omit<
   | 'footerAlign'
   | 'showFooterDivider'
   | 'trigger'
+  | 'toggleIgnoreSelector'
+  | 'triggerElement'
   | 'triggerZone'
   | 'hoverDelay'
   | 'duration'
@@ -81,14 +137,37 @@ export interface WarAccordionItemProps extends Omit<
   | 'accent'
   | 'ready'
   | 'mount'
+  | 'animationStrategy'
+  | 'scrollIntoViewOnExpand'
+  | 'contentRendering'
   | 'contentHtml'
   | 'loader'
   | 'renderContent'
+  | 'renderHeader'
+  | 'renderIndicator'
   | 'template'
   | 'loadingDelay'
   | 'pending'
   | 'loadState'
+  | 'headerTabIndex'
+  | 'hiddenUntilFound'
+  | 'dragHandle'
+  | 'grabbed'
+  | 'sticky'
+  | 'instant'
+  | 'testIdsEnabled'
+  | 'testIdPrefix'
+  | 'testId'
+  | 'errorCount'
+  | 'selectionMode'
+  | 'selected'
+  | 'selectable'
+  | 'selectionPosition'
+  | 'selectLabel'
+  | 'handleLabel'
+  | 'keepMounted'
   | 'onAccordionItemToggle'
+  | 'onAccordionSelect'
   | 'headerContent'
   | 'titleContent'
   | 'subtitleContent'
@@ -97,6 +176,19 @@ export interface WarAccordionItemProps extends Omit<
   | 'panelContent'
   | 'footerContent'
 > {
+  idPrefix?: string;
+  position?: number;
+  setSize?: number;
+  messageLocales?: WarAccordionMessageLocales;
+  contentDir?: string;
+  countText?: string;
+  headerTextOverflow?: WarAccordionHeaderTextOverflow;
+  headerMaxLines?: number;
+  headerWrap?: 'wrap' | 'truncate';
+  regionLabel?: string;
+  toggleLabel?: string;
+  regionRole?: boolean;
+  messages?: WarAccordionMessages;
   value?: string;
   header?: string;
   subtitle?: string;
@@ -115,6 +207,8 @@ export interface WarAccordionItemProps extends Omit<
   footerAlign?: 'start' | 'center' | 'end' | 'space-between';
   showFooterDivider?: boolean;
   trigger?: WarAccordionTrigger;
+  toggleIgnoreSelector?: string;
+  triggerElement?: HTMLElement | undefined;
   triggerZone?: WarAccordionTriggerZone;
   hoverDelay?: number;
   duration?: number | undefined;
@@ -122,14 +216,37 @@ export interface WarAccordionItemProps extends Omit<
   accent?: string;
   ready?: boolean;
   mount?: WarAccordionItemMount;
+  animationStrategy?: 'height' | 'compositor';
+  scrollIntoViewOnExpand?: boolean;
+  contentRendering?: 'eager' | 'lazy' | 'lazy-unmount' | undefined;
   contentHtml?: string;
   loader?: WarAccordionLoader | undefined;
   renderContent?: WarAccordionContentRenderer | undefined;
+  renderHeader?: WarAccordionSlotRenderer | undefined;
+  renderIndicator?: WarAccordionSlotRenderer | undefined;
   template?: HTMLTemplateElement | undefined;
   loadingDelay?: number;
   pending?: boolean;
   loadState?: WarAccordionLoadState;
+  headerTabIndex?: number;
+  hiddenUntilFound?: boolean;
+  dragHandle?: boolean;
+  grabbed?: boolean;
+  sticky?: boolean;
+  instant?: boolean;
+  testIdsEnabled?: boolean;
+  testIdPrefix?: string;
+  testId?: string;
+  errorCount?: number;
+  selectionMode?: 'none' | 'single' | 'multiple';
+  selected?: boolean;
+  selectable?: boolean;
+  selectionPosition?: 'start' | 'end';
+  selectLabel?: string;
+  handleLabel?: string;
+  keepMounted?: boolean;
   onAccordionItemToggle?: (event: CustomEvent) => void;
+  onAccordionSelect?: (event: CustomEvent) => void;
   headerContent?: ReactNode;
   titleContent?: ReactNode;
   subtitleContent?: ReactNode;
@@ -142,6 +259,19 @@ export interface WarAccordionItemProps extends Omit<
 export const WarAccordionItem = forwardRef<HTMLElement, WarAccordionItemProps>(
   function WarAccordionItem(
     {
+      idPrefix,
+      position,
+      setSize,
+      messageLocales,
+      contentDir,
+      countText,
+      headerTextOverflow,
+      headerMaxLines,
+      headerWrap,
+      regionLabel,
+      toggleLabel,
+      regionRole,
+      messages,
       value,
       header,
       subtitle,
@@ -160,6 +290,8 @@ export const WarAccordionItem = forwardRef<HTMLElement, WarAccordionItemProps>(
       footerAlign,
       showFooterDivider,
       trigger,
+      toggleIgnoreSelector,
+      triggerElement,
       triggerZone,
       hoverDelay,
       duration,
@@ -167,14 +299,37 @@ export const WarAccordionItem = forwardRef<HTMLElement, WarAccordionItemProps>(
       accent,
       ready,
       mount,
+      animationStrategy,
+      scrollIntoViewOnExpand,
+      contentRendering,
       contentHtml,
       loader,
       renderContent,
+      renderHeader,
+      renderIndicator,
       template,
       loadingDelay,
       pending,
       loadState,
+      headerTabIndex,
+      hiddenUntilFound,
+      dragHandle,
+      grabbed,
+      sticky,
+      instant,
+      testIdsEnabled,
+      testIdPrefix,
+      testId,
+      errorCount,
+      selectionMode,
+      selected,
+      selectable,
+      selectionPosition,
+      selectLabel,
+      handleLabel,
+      keepMounted,
       onAccordionItemToggle,
+      onAccordionSelect,
       headerContent,
       titleContent,
       subtitleContent,
@@ -193,6 +348,20 @@ export const WarAccordionItem = forwardRef<HTMLElement, WarAccordionItemProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
+      if (idPrefix !== undefined) node.idPrefix = idPrefix;
+      if (position !== undefined) node.position = position;
+      if (setSize !== undefined) node.setSize = setSize;
+      if (messageLocales !== undefined) node.messageLocales = messageLocales;
+      if (contentDir !== undefined) node.contentDir = contentDir;
+      if (countText !== undefined) node.countText = countText;
+      if (headerTextOverflow !== undefined)
+        node.headerTextOverflow = headerTextOverflow;
+      if (headerMaxLines !== undefined) node.headerMaxLines = headerMaxLines;
+      if (headerWrap !== undefined) node.headerWrap = headerWrap;
+      if (regionLabel !== undefined) node.regionLabel = regionLabel;
+      if (toggleLabel !== undefined) node.toggleLabel = toggleLabel;
+      if (regionRole !== undefined) node.regionRole = regionRole;
+      if (messages !== undefined) node.messages = messages;
       if (value !== undefined) node.value = value;
       if (header !== undefined) node.header = header;
       if (subtitle !== undefined) node.subtitle = subtitle;
@@ -214,6 +383,9 @@ export const WarAccordionItem = forwardRef<HTMLElement, WarAccordionItemProps>(
       if (showFooterDivider !== undefined)
         node.showFooterDivider = showFooterDivider;
       if (trigger !== undefined) node.trigger = trigger;
+      if (toggleIgnoreSelector !== undefined)
+        node.toggleIgnoreSelector = toggleIgnoreSelector;
+      if (triggerElement !== undefined) node.triggerElement = triggerElement;
       if (triggerZone !== undefined) node.triggerZone = triggerZone;
       if (hoverDelay !== undefined) node.hoverDelay = hoverDelay;
       if (duration !== undefined) node.duration = duration;
@@ -221,13 +393,40 @@ export const WarAccordionItem = forwardRef<HTMLElement, WarAccordionItemProps>(
       if (accent !== undefined) node.accent = accent;
       if (ready !== undefined) node.ready = ready;
       if (mount !== undefined) node.mount = mount;
+      if (animationStrategy !== undefined)
+        node.animationStrategy = animationStrategy;
+      if (scrollIntoViewOnExpand !== undefined)
+        node.scrollIntoViewOnExpand = scrollIntoViewOnExpand;
+      if (contentRendering !== undefined)
+        node.contentRendering = contentRendering;
       if (contentHtml !== undefined) node.contentHtml = contentHtml;
       if (loader !== undefined) node.loader = loader;
       if (renderContent !== undefined) node.renderContent = renderContent;
+      if (renderHeader !== undefined) node.renderHeader = renderHeader;
+      if (renderIndicator !== undefined) node.renderIndicator = renderIndicator;
       if (template !== undefined) node.template = template;
       if (loadingDelay !== undefined) node.loadingDelay = loadingDelay;
       if (pending !== undefined) node.pending = pending;
       if (loadState !== undefined) node.loadState = loadState;
+      if (headerTabIndex !== undefined) node.headerTabIndex = headerTabIndex;
+      if (hiddenUntilFound !== undefined)
+        node.hiddenUntilFound = hiddenUntilFound;
+      if (dragHandle !== undefined) node.dragHandle = dragHandle;
+      if (grabbed !== undefined) node.grabbed = grabbed;
+      if (sticky !== undefined) node.sticky = sticky;
+      if (instant !== undefined) node.instant = instant;
+      if (testIdsEnabled !== undefined) node.testIdsEnabled = testIdsEnabled;
+      if (testIdPrefix !== undefined) node.testIdPrefix = testIdPrefix;
+      if (testId !== undefined) node.testId = testId;
+      if (errorCount !== undefined) node.errorCount = errorCount;
+      if (selectionMode !== undefined) node.selectionMode = selectionMode;
+      if (selected !== undefined) node.selected = selected;
+      if (selectable !== undefined) node.selectable = selectable;
+      if (selectionPosition !== undefined)
+        node.selectionPosition = selectionPosition;
+      if (selectLabel !== undefined) node.selectLabel = selectLabel;
+      if (handleLabel !== undefined) node.handleLabel = handleLabel;
+      if (keepMounted !== undefined) node.keepMounted = keepMounted;
       const handleonAccordionItemToggle = (event: Event) => {
         onAccordionItemToggle?.(event as CustomEvent);
       };
@@ -235,10 +434,18 @@ export const WarAccordionItem = forwardRef<HTMLElement, WarAccordionItemProps>(
         'war-accordion-item-toggle',
         handleonAccordionItemToggle,
       );
+      const handleonAccordionSelect = (event: Event) => {
+        onAccordionSelect?.(event as CustomEvent);
+      };
+      node.addEventListener('war-accordion-select', handleonAccordionSelect);
       return () => {
         node.removeEventListener(
           'war-accordion-item-toggle',
           handleonAccordionItemToggle,
+        );
+        node.removeEventListener(
+          'war-accordion-select',
+          handleonAccordionSelect,
         );
       };
     });
