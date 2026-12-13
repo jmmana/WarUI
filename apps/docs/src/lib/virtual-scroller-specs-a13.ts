@@ -875,4 +875,54 @@ export const virtualScrollerSpecsA13: VirtualScrollerSpec[] = [
       );
     },
   ),
+  spec(
+    'VIRT-A13-F07',
+    'Solid adapter: createWarVirtualizer primitive',
+    'Accessors, owner cleanup, row identity across ranges and a warning without an owner.',
+    { ...base },
+    async (h) => {
+      const el = mockLayout({ height: 400 });
+      const cleanups: (() => void)[] = [];
+      const api = adapters.createWarSolidAdapter(
+        { count: 60000, estimateSize: 40, overscan: 3 },
+        { onCleanup: (fn) => cleanups.push(fn) },
+      );
+      h.check(
+        typeof api.virtualItems === 'function' &&
+          typeof api.totalSize === 'function',
+        'the primitive returns accessors',
+      );
+      api.binding.attach(el);
+      await flushMeasurements(api.binding.getVirtualizer()!);
+      h.check(api.totalSize() === 2400000, 'the total comes from an accessor');
+      const make = (item: { key: unknown }) => ({ key: item.key });
+      const rows = api.virtualItems().map((i) => api.row(i, make));
+      const created = api.rowsCreated();
+      scrollMock(el, 40 * 5);
+      await flushMeasurements(api.binding.getVirtualizer()!);
+      const again = api.virtualItems().map((i) => api.row(i, make));
+      const shared = again.filter((row) => rows.includes(row)).length;
+      h.check(
+        shared >= rows.length - 5 && api.rowsCreated() - created <= 5,
+        'rows that stay in range keep their identity and are built once',
+      );
+      h.check(
+        cleanups.length === 1 && api.warnings.length === 0,
+        'cleanup is registered on the owner',
+      );
+      cleanups[0]!();
+      h.check(
+        api.binding.getSubscriptionCount() === 0,
+        'the owner cleanup removes the listeners',
+      );
+      const loose = adapters.createWarSolidAdapter({
+        count: 10,
+        estimateSize: 40,
+      });
+      h.check(
+        loose.warnings.length === 1 && /owner/u.test(loose.warnings[0]!),
+        'running without an owner warns',
+      );
+    },
+  ),
 ];
