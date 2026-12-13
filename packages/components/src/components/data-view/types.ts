@@ -161,3 +161,31 @@ export interface WarDataViewRemoteOperations {
   grouping?: boolean;
 }
 export type WarDataViewQueryChangeHandler = (query: WarDataViewQuery) => void;
+export interface WarDataViewRestRequest {
+  url: string;
+  headers: Record<string, string>;
+  signal: AbortSignal;
+}
+export interface WarDataViewRestOptions {
+  url: string;
+  /** 'page' sends page and size; 'offset' sends offset and limit. */
+  paging?: 'page' | 'offset';
+  /** First page number sent in 'page' mode; defaults to 1. */
+  pageBase?: number;
+  paramMap?: Partial<
+    Record<'page' | 'size' | 'offset' | 'limit' | 'sort' | 'filter', string>
+  >;
+  serializeQuery?: (params: Readonly<Record<string, string>>) => string;
+  itemsPath?: string;
+  totalPath?: string;
+  totalHeader?: string;
+  headers?: Record<string, string>;
+  beforeRequest?: (
+    request: WarDataViewRestRequest,
+  ) => WarDataViewRestRequest | void | Promise<WarDataViewRestRequest | void>;
+  afterResponse?: (response: Response) => void | Promise<void>;
+  fetch?: (
+    url: string,
+    init: { headers: Record<string, string>; signal: AbortSignal },
+  ) => Promise<Response>;
+}

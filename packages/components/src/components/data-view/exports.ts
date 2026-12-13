@@ -1,4 +1,5 @@
 export { WarDataView } from './war-data-view.js';
+export { createRestProvider } from './rest.js';
 export type {
   WarDataViewTemplateResult,
   WarDataViewKey,
@@ -37,6 +38,8 @@ export type {
   WarDataViewItemsChangedHandler,
   WarDataViewRetryHandler,
   WarDataViewPollHandler,
+  WarDataViewRestRequest,
+  WarDataViewRestOptions,
   WarDataViewLoadReason,
   WarDataViewProviderRequest,
   WarDataViewProviderContext,
