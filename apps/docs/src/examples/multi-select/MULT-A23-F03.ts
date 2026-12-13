@@ -16,14 +16,30 @@ export default warMultiSelectExample(
     actions: [
       [
         'Wrap',
-        (f) => {
+        async (f) => {
           f.tagOverflow = 'wrap';
+          await f.updateComplete;
+          return {
+            chips: f.shadowRoot?.querySelectorAll('[part~=chip]').length ?? 0,
+            summary:
+              f.shadowRoot
+                ?.querySelector('[part~=overflow]')
+                ?.textContent?.trim() ?? null,
+          };
         },
       ],
       [
         'Collapse',
-        (f) => {
+        async (f) => {
           f.tagOverflow = 'collapse';
+          await f.updateComplete;
+          return {
+            chips: f.shadowRoot?.querySelectorAll('[part~=chip]').length ?? 0,
+            summary:
+              f.shadowRoot
+                ?.querySelector('[part~=overflow]')
+                ?.textContent?.trim() ?? null,
+          };
         },
       ],
     ],

@@ -9,5 +9,20 @@ export default warMultiSelectExample(
     setup: (f) => {
       f.value = ['Japan'];
     },
+    actions: [
+      [
+        'Property vs attribute',
+        async (f) => {
+          f.maxSelected = 2;
+          await f.updateComplete;
+          return {
+            tag: f.tagName.toLowerCase(),
+            maxSelectedProperty: f.maxSelected,
+            maxSelectedAttribute: f.getAttribute('max-selected'),
+            isHTMLElement: f instanceof HTMLElement,
+          };
+        },
+      ],
+    ],
   },
 );
