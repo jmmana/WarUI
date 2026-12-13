@@ -125,6 +125,11 @@ import type {
   renderSelectionBar,
   selectionSummary,
 } from './selectionkeep.js';
+import type {
+  onRowFocus,
+  rowTabindex,
+  selectionKeydown,
+} from './selectionkeys.js';
 import type { applyTransaction } from './perfharness.js';
 import type {
   focusIndex,
@@ -282,6 +287,9 @@ export interface WarDataViewFeatureSet {
   syncCursor?: typeof syncCursor;
   applySelection?: typeof applySelection;
   syncSelection?: typeof syncSelection;
+  rowTabindex?: typeof rowTabindex;
+  onRowFocus?: typeof onRowFocus;
+  selectionKeydown?: typeof selectionKeydown;
   renderSelectionBar?: typeof renderSelectionBar;
   hiddenSelectedKeys?: typeof hiddenSelectedKeys;
   selectionSummary?: typeof selectionSummary;

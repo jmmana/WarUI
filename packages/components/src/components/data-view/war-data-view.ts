@@ -5645,7 +5645,7 @@ export class WarDataView extends WarElement {
       : undefined;
     return html`<div
       role="row"
-      tabindex="0"
+      tabindex=${this.selectionOptions ? (F.rowTabindex?.(this as never, key) ?? '0') : '0'}
       aria-level=${ifDefined(tree?.level)}
       aria-expanded=${ifDefined(tree?.expanded)}
       data-tree-indent=${ifDefined(tree?.indent)}
@@ -5664,8 +5664,14 @@ export class WarDataView extends WarElement {
       }}
       @focusin=${() => {
         this.focusedKey = key;
+        if (this.selectionOptions) F.onRowFocus?.(this as never, key);
       }}
       @keydown=${(event: KeyboardEvent) => {
+        if (
+          this.selectionOptions &&
+          F.selectionKeydown?.(this as never, event, key)
+        )
+          return;
         if (
           event.key === 'ArrowDown' ||
           event.key === 'ArrowUp' ||

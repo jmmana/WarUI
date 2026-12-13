@@ -1989,4 +1989,49 @@ describe('WarDataView DATA-A07 controlled selection and disabled items', () => {
       expect.objectContaining({ reason: 'filter', removed: [2] }),
     );
   });
+
+  it('DATA-A07-F11 keyboard model separates focus from selection', async () => {
+    vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(() => {});
+    const element = await make({ selectionFollowsFocus: false });
+    const rows = (): HTMLElement[] => [
+      ...element.shadowRoot!.querySelectorAll<HTMLElement>('[role="row"]'),
+    ];
+    expect(rows().filter((r) => r.tabIndex === 0)).toHaveLength(1);
+    const key = (row: HTMLElement, init: KeyboardEventInit) =>
+      row.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          bubbles: true,
+          cancelable: true,
+          ...init,
+        }),
+      );
+    key(rows()[1]!, { key: 'ArrowDown', shiftKey: true });
+    expect(element.selectedKeys).toEqual([1, 2]);
+    const changes = vi.fn();
+    element.onSelectionChange = changes;
+    key(rows()[2]!, { key: 'ArrowDown', ctrlKey: true });
+    expect(changes).not.toHaveBeenCalled();
+    key(rows()[2]!, { key: 'a', ctrlKey: true });
+    expect(element.selectedKeys).toHaveLength(10);
+    key(rows()[0]!, { key: 'Escape' });
+    expect(element.selectedKeys).toEqual([]);
+    await element.updateComplete;
+    expect(rows().filter((r) => r.tabIndex === 0)).toHaveLength(1);
+    const follow = await make({ selectionFollowsFocus: true });
+    follow.selectionMode = 'single';
+    await follow.updateComplete;
+    const row =
+      follow.shadowRoot!.querySelectorAll<HTMLElement>('[role="row"]')[0]!;
+    row.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'ArrowDown',
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+    follow
+      .shadowRoot!.querySelectorAll<HTMLElement>('[role="row"]')[1]!
+      .dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+    expect(follow.selectedKeys).toEqual([1]);
+  });
 });

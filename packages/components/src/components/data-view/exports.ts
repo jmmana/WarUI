@@ -289,6 +289,7 @@ export type {
 } from './perfharness.js';
 import './selection.js';
 import './selectionkeep.js';
+import './selectionkeys.js';
 export type {
   WarDataViewSelectAllState,
   WarDataViewSelectionChange,
