@@ -1,0 +1,5 @@
+{
+  "schemaVersion": 1,
+  "compression": "gzip",
+  "budgets": { "headless-core": 6144, "base-css": 2048 }
+}
