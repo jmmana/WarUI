@@ -10,16 +10,27 @@ import type {
   WarDataViewData,
   WarDataViewDataChangeHandler,
   WarDataViewDataProvider,
+  WarDataViewEmptyContext,
+  WarDataViewError,
   WarDataViewErrorHandler,
+  WarDataViewErrorMode,
   WarDataViewErrorTemplate,
   WarDataViewFieldMap,
   WarDataViewFilter,
   WarDataViewFilterExpression,
   WarDataViewFilterSerializer,
+  WarDataViewGroupBy,
   WarDataViewGroupDescriptor,
   WarDataViewGroupExpandHandler,
+  WarDataViewGroupHeaderTemplate,
+  WarDataViewHighlight,
+  WarDataViewHookContext,
   WarDataViewInsertPosition,
+  WarDataViewItem,
+  WarDataViewItemClassFn,
   WarDataViewItemClickHandler,
+  WarDataViewItemHook,
+  WarDataViewItemStyleFn,
   WarDataViewItemTemplate,
   WarDataViewItemsChangedHandler,
   WarDataViewKey,
@@ -36,12 +47,17 @@ import type {
   WarDataViewRetryPolicy,
   WarDataViewRowColumn,
   WarDataViewRowsRenderedHandler,
+  WarDataViewSelectionMode,
+  WarDataViewSeparatorTemplate,
+  WarDataViewSlotContext,
+  WarDataViewSlots,
   WarDataViewSortDescriptor,
   WarDataViewStateChangeHandler,
   WarDataViewStorageAdapter,
   WarDataViewStreamMode,
   WarDataViewTemplate,
   WarDataViewTemplateResult,
+  WarDataViewTemplateSelector,
   WarDataViewUpdateMode,
 } from '@warlockcode/warui';
 import {
@@ -61,12 +77,39 @@ type NativeElement = HTMLElement & {
   filter?: WarDataViewFilter | undefined;
   compare?: WarDataViewCompare | undefined;
   autoLoad?: boolean;
-  emptyTemplate?: WarDataViewTemplate;
-  noResultsTemplate?: WarDataViewTemplate | undefined;
+  emptyTemplate?: (
+    context: WarDataViewEmptyContext,
+  ) => WarDataViewTemplateResult;
+  noResultsTemplate?: (
+    context: WarDataViewEmptyContext,
+  ) => WarDataViewTemplateResult | undefined;
   loadingTemplate?: WarDataViewTemplate;
+  skeletonTemplate?: (index: number) => WarDataViewTemplateResult | undefined;
+  layoutSkeletonTemplates?:
+    Record<string, (index: number) => WarDataViewTemplateResult> | undefined;
+  skeletonCount?: 'auto' | number;
+  skeletonAnimation?: 'pulse' | 'wave' | 'none';
+  loadingDelay?: number;
   errorTemplate?: WarDataViewErrorTemplate | undefined;
   refreshIndicator?: WarDataViewTemplate;
   keepDataOnError?: boolean;
+  separatorTemplate?: WarDataViewSeparatorTemplate | undefined;
+  showSeparators?: boolean;
+  groupBy?: WarDataViewGroupBy | undefined;
+  groupHeaderTemplate?: WarDataViewGroupHeaderTemplate | undefined;
+  layoutGroupHeaderTemplates?:
+    Record<string, WarDataViewGroupHeaderTemplate> | undefined;
+  stickyGroupHeaders?: boolean;
+  collapsedGroups?: string[];
+  groupToggle?: (detail: {
+    key: string;
+    collapsed: boolean;
+  }) => void | undefined;
+  errorMode?: WarDataViewErrorMode;
+  loadError?: (detail: {
+    error: WarDataViewError;
+    request: WarDataViewQuery;
+  }) => void | undefined;
   preserveScroll?: boolean;
   updateMode?: WarDataViewUpdateMode;
   streamMode?: WarDataViewStreamMode;
@@ -106,6 +149,24 @@ type NativeElement = HTMLElement & {
   mediaAltField?: string | undefined;
   mediaAspectRatio?: string | number | undefined;
   mediaFit?: 'cover' | 'contain';
+  mediaLazy?: boolean;
+  mediaFallbackSrc?: string | undefined;
+  mediaPlaceholderTemplate?: (
+    item: WarDataViewItem,
+  ) => WarDataViewTemplateResult | undefined;
+  mediaFallbackTemplate?: (
+    item: WarDataViewItem,
+  ) => WarDataViewTemplateResult | undefined;
+  imageError?: (detail: {
+    item: WarDataViewItem;
+    src: string;
+    fallback: boolean;
+  }) => void | undefined;
+  mediaRootMargin?: string;
+  imageLoad?: (detail: {
+    item: WarDataViewItem;
+    src: string;
+  }) => void | undefined;
   mediaFocalPoint?: { x: number; y: number } | undefined;
   mediaPlaceholder?: string | undefined;
   forceMediaRatio?: boolean;
@@ -144,11 +205,38 @@ type NativeElement = HTMLElement & {
   stickyFooter?: boolean;
   stickyOffset?: number;
   scrollContainer?: 'internal' | 'page';
-  headerTemplate?: () => WarDataViewTemplateResult | undefined;
-  footerTemplate?: () => WarDataViewTemplateResult | undefined;
+  headerTemplate?: (
+    context: WarDataViewSlotContext,
+  ) => WarDataViewTemplateResult | undefined;
+  footerTemplate?: (
+    context: WarDataViewSlotContext,
+  ) => WarDataViewTemplateResult | undefined;
+  slots?: WarDataViewSlots | undefined;
+  searchText?: string;
+  toolbarPosition?: 'top' | 'bottom';
   layoutTemplates?: Partial<Record<WarDataViewLayout, WarDataViewItemTemplate>>;
   fieldMap?: WarDataViewFieldMap | undefined;
-  templates?: Partial<Record<WarDataViewLayout, WarDataViewItemTemplate>>;
+  templates?: Record<string, WarDataViewItemTemplate | undefined>;
+  itemClass?: WarDataViewItemClassFn | undefined;
+  itemStyle?: WarDataViewItemStyleFn | undefined;
+  itemRendered?: WarDataViewItemHook | undefined;
+  itemUpdated?: WarDataViewItemHook | undefined;
+  itemRemoved?: WarDataViewItemHook | undefined;
+  viewRendered?: (contexts: WarDataViewHookContext[]) => void | undefined;
+  highlight?: WarDataViewHighlight | boolean | undefined;
+  selectionMode?: WarDataViewSelectionMode;
+  sanitizer?: (markup: string) => string | undefined;
+  allowUnsafeHtml?: boolean;
+  locale?: string | undefined;
+  responsiveTemplates?: Record<string, WarDataViewItemTemplate> | undefined;
+  virtual?: boolean;
+  estimatedItemSize?: number;
+  itemSizeChange?: (detail: {
+    key: WarDataViewKey;
+    size: number;
+  }) => void | undefined;
+  templateSelector?: WarDataViewTemplateSelector | undefined;
+  fallbackTemplateKey?: string | undefined;
   persistLayout?: boolean;
   persistKey?: string;
   persistFields?: ('layout' | 'density' | 'columns')[];
@@ -212,11 +300,34 @@ export const WarDataView = defineComponent({
       type: null as unknown as PropType<WarDataViewCompare | undefined>,
     },
     autoLoad: { type: Boolean, default: undefined },
-    emptyTemplate: { type: null as unknown as PropType<WarDataViewTemplate> },
+    emptyTemplate: {
+      type: null as unknown as PropType<
+        (context: WarDataViewEmptyContext) => WarDataViewTemplateResult
+      >,
+    },
     noResultsTemplate: {
-      type: null as unknown as PropType<WarDataViewTemplate | undefined>,
+      type: null as unknown as PropType<
+        (
+          context: WarDataViewEmptyContext,
+        ) => WarDataViewTemplateResult | undefined
+      >,
     },
     loadingTemplate: { type: null as unknown as PropType<WarDataViewTemplate> },
+    skeletonTemplate: {
+      type: null as unknown as PropType<
+        (index: number) => WarDataViewTemplateResult | undefined
+      >,
+    },
+    layoutSkeletonTemplates: {
+      type: null as unknown as PropType<
+        Record<string, (index: number) => WarDataViewTemplateResult> | undefined
+      >,
+    },
+    skeletonCount: { type: null as unknown as PropType<'auto' | number> },
+    skeletonAnimation: {
+      type: null as unknown as PropType<'pulse' | 'wave' | 'none'>,
+    },
+    loadingDelay: Number,
     errorTemplate: {
       type: null as unknown as PropType<WarDataViewErrorTemplate | undefined>,
     },
@@ -224,6 +335,41 @@ export const WarDataView = defineComponent({
       type: null as unknown as PropType<WarDataViewTemplate>,
     },
     keepDataOnError: { type: Boolean, default: undefined },
+    separatorTemplate: {
+      type: null as unknown as PropType<
+        WarDataViewSeparatorTemplate | undefined
+      >,
+    },
+    showSeparators: { type: Boolean, default: undefined },
+    groupBy: {
+      type: null as unknown as PropType<WarDataViewGroupBy | undefined>,
+    },
+    groupHeaderTemplate: {
+      type: null as unknown as PropType<
+        WarDataViewGroupHeaderTemplate | undefined
+      >,
+    },
+    layoutGroupHeaderTemplates: {
+      type: null as unknown as PropType<
+        Record<string, WarDataViewGroupHeaderTemplate> | undefined
+      >,
+    },
+    stickyGroupHeaders: { type: Boolean, default: undefined },
+    collapsedGroups: { type: null as unknown as PropType<string[]> },
+    groupToggle: {
+      type: null as unknown as PropType<
+        (detail: { key: string; collapsed: boolean }) => void | undefined
+      >,
+    },
+    errorMode: { type: null as unknown as PropType<WarDataViewErrorMode> },
+    loadError: {
+      type: null as unknown as PropType<
+        (detail: {
+          error: WarDataViewError;
+          request: WarDataViewQuery;
+        }) => void | undefined
+      >,
+    },
     preserveScroll: { type: Boolean, default: undefined },
     updateMode: { type: null as unknown as PropType<WarDataViewUpdateMode> },
     streamMode: { type: null as unknown as PropType<WarDataViewStreamMode> },
@@ -293,6 +439,33 @@ export const WarDataView = defineComponent({
       type: null as unknown as PropType<string | number | undefined>,
     },
     mediaFit: { type: null as unknown as PropType<'cover' | 'contain'> },
+    mediaLazy: { type: Boolean, default: undefined },
+    mediaFallbackSrc: { type: null as unknown as PropType<string | undefined> },
+    mediaPlaceholderTemplate: {
+      type: null as unknown as PropType<
+        (item: WarDataViewItem) => WarDataViewTemplateResult | undefined
+      >,
+    },
+    mediaFallbackTemplate: {
+      type: null as unknown as PropType<
+        (item: WarDataViewItem) => WarDataViewTemplateResult | undefined
+      >,
+    },
+    imageError: {
+      type: null as unknown as PropType<
+        (detail: {
+          item: WarDataViewItem;
+          src: string;
+          fallback: boolean;
+        }) => void | undefined
+      >,
+    },
+    mediaRootMargin: String,
+    imageLoad: {
+      type: null as unknown as PropType<
+        (detail: { item: WarDataViewItem; src: string }) => void | undefined
+      >,
+    },
     mediaFocalPoint: {
       type: null as unknown as PropType<{ x: number; y: number } | undefined>,
     },
@@ -365,14 +538,21 @@ export const WarDataView = defineComponent({
     scrollContainer: { type: null as unknown as PropType<'internal' | 'page'> },
     headerTemplate: {
       type: null as unknown as PropType<
-        () => WarDataViewTemplateResult | undefined
+        (
+          context: WarDataViewSlotContext,
+        ) => WarDataViewTemplateResult | undefined
       >,
     },
     footerTemplate: {
       type: null as unknown as PropType<
-        () => WarDataViewTemplateResult | undefined
+        (
+          context: WarDataViewSlotContext,
+        ) => WarDataViewTemplateResult | undefined
       >,
     },
+    slots: { type: null as unknown as PropType<WarDataViewSlots | undefined> },
+    searchText: String,
+    toolbarPosition: { type: null as unknown as PropType<'top' | 'bottom'> },
     layoutTemplates: {
       type: null as unknown as PropType<
         Partial<Record<WarDataViewLayout, WarDataViewItemTemplate>>
@@ -383,8 +563,61 @@ export const WarDataView = defineComponent({
     },
     templates: {
       type: null as unknown as PropType<
-        Partial<Record<WarDataViewLayout, WarDataViewItemTemplate>>
+        Record<string, WarDataViewItemTemplate | undefined>
       >,
+    },
+    itemClass: {
+      type: null as unknown as PropType<WarDataViewItemClassFn | undefined>,
+    },
+    itemStyle: {
+      type: null as unknown as PropType<WarDataViewItemStyleFn | undefined>,
+    },
+    itemRendered: {
+      type: null as unknown as PropType<WarDataViewItemHook | undefined>,
+    },
+    itemUpdated: {
+      type: null as unknown as PropType<WarDataViewItemHook | undefined>,
+    },
+    itemRemoved: {
+      type: null as unknown as PropType<WarDataViewItemHook | undefined>,
+    },
+    viewRendered: {
+      type: null as unknown as PropType<
+        (contexts: WarDataViewHookContext[]) => void | undefined
+      >,
+    },
+    highlight: {
+      type: null as unknown as PropType<
+        WarDataViewHighlight | boolean | undefined
+      >,
+    },
+    selectionMode: {
+      type: null as unknown as PropType<WarDataViewSelectionMode>,
+    },
+    sanitizer: {
+      type: null as unknown as PropType<(markup: string) => string | undefined>,
+    },
+    allowUnsafeHtml: { type: Boolean, default: undefined },
+    locale: { type: null as unknown as PropType<string | undefined> },
+    responsiveTemplates: {
+      type: null as unknown as PropType<
+        Record<string, WarDataViewItemTemplate> | undefined
+      >,
+    },
+    virtual: { type: Boolean, default: undefined },
+    estimatedItemSize: Number,
+    itemSizeChange: {
+      type: null as unknown as PropType<
+        (detail: { key: WarDataViewKey; size: number }) => void | undefined
+      >,
+    },
+    templateSelector: {
+      type: null as unknown as PropType<
+        WarDataViewTemplateSelector | undefined
+      >,
+    },
+    fallbackTemplateKey: {
+      type: null as unknown as PropType<string | undefined>,
     },
     persistLayout: { type: Boolean, default: undefined },
     persistKey: String,
@@ -520,12 +753,39 @@ export const WarDataView = defineComponent({
           node.noResultsTemplate = props.noResultsTemplate;
         if (props.loadingTemplate !== undefined)
           node.loadingTemplate = props.loadingTemplate;
+        if (props.skeletonTemplate !== undefined)
+          node.skeletonTemplate = props.skeletonTemplate;
+        if (props.layoutSkeletonTemplates !== undefined)
+          node.layoutSkeletonTemplates = props.layoutSkeletonTemplates;
+        if (props.skeletonCount !== undefined)
+          node.skeletonCount = props.skeletonCount;
+        if (props.skeletonAnimation !== undefined)
+          node.skeletonAnimation = props.skeletonAnimation;
+        if (props.loadingDelay !== undefined)
+          node.loadingDelay = props.loadingDelay;
         if (props.errorTemplate !== undefined)
           node.errorTemplate = props.errorTemplate;
         if (props.refreshIndicator !== undefined)
           node.refreshIndicator = props.refreshIndicator;
         if (props.keepDataOnError !== undefined)
           node.keepDataOnError = props.keepDataOnError;
+        if (props.separatorTemplate !== undefined)
+          node.separatorTemplate = props.separatorTemplate;
+        if (props.showSeparators !== undefined)
+          node.showSeparators = props.showSeparators;
+        if (props.groupBy !== undefined) node.groupBy = props.groupBy;
+        if (props.groupHeaderTemplate !== undefined)
+          node.groupHeaderTemplate = props.groupHeaderTemplate;
+        if (props.layoutGroupHeaderTemplates !== undefined)
+          node.layoutGroupHeaderTemplates = props.layoutGroupHeaderTemplates;
+        if (props.stickyGroupHeaders !== undefined)
+          node.stickyGroupHeaders = props.stickyGroupHeaders;
+        if (props.collapsedGroups !== undefined)
+          node.collapsedGroups = props.collapsedGroups;
+        if (props.groupToggle !== undefined)
+          node.groupToggle = props.groupToggle;
+        if (props.errorMode !== undefined) node.errorMode = props.errorMode;
+        if (props.loadError !== undefined) node.loadError = props.loadError;
         if (props.preserveScroll !== undefined)
           node.preserveScroll = props.preserveScroll;
         if (props.updateMode !== undefined) node.updateMode = props.updateMode;
@@ -582,6 +842,17 @@ export const WarDataView = defineComponent({
         if (props.mediaAspectRatio !== undefined)
           node.mediaAspectRatio = props.mediaAspectRatio;
         if (props.mediaFit !== undefined) node.mediaFit = props.mediaFit;
+        if (props.mediaLazy !== undefined) node.mediaLazy = props.mediaLazy;
+        if (props.mediaFallbackSrc !== undefined)
+          node.mediaFallbackSrc = props.mediaFallbackSrc;
+        if (props.mediaPlaceholderTemplate !== undefined)
+          node.mediaPlaceholderTemplate = props.mediaPlaceholderTemplate;
+        if (props.mediaFallbackTemplate !== undefined)
+          node.mediaFallbackTemplate = props.mediaFallbackTemplate;
+        if (props.imageError !== undefined) node.imageError = props.imageError;
+        if (props.mediaRootMargin !== undefined)
+          node.mediaRootMargin = props.mediaRootMargin;
+        if (props.imageLoad !== undefined) node.imageLoad = props.imageLoad;
         if (props.mediaFocalPoint !== undefined)
           node.mediaFocalPoint = props.mediaFocalPoint;
         if (props.mediaPlaceholder !== undefined)
@@ -643,10 +914,42 @@ export const WarDataView = defineComponent({
           node.headerTemplate = props.headerTemplate;
         if (props.footerTemplate !== undefined)
           node.footerTemplate = props.footerTemplate;
+        if (props.slots !== undefined) node.slots = props.slots;
+        if (props.searchText !== undefined) node.searchText = props.searchText;
+        if (props.toolbarPosition !== undefined)
+          node.toolbarPosition = props.toolbarPosition;
         if (props.layoutTemplates !== undefined)
           node.layoutTemplates = props.layoutTemplates;
         if (props.fieldMap !== undefined) node.fieldMap = props.fieldMap;
         if (props.templates !== undefined) node.templates = props.templates;
+        if (props.itemClass !== undefined) node.itemClass = props.itemClass;
+        if (props.itemStyle !== undefined) node.itemStyle = props.itemStyle;
+        if (props.itemRendered !== undefined)
+          node.itemRendered = props.itemRendered;
+        if (props.itemUpdated !== undefined)
+          node.itemUpdated = props.itemUpdated;
+        if (props.itemRemoved !== undefined)
+          node.itemRemoved = props.itemRemoved;
+        if (props.viewRendered !== undefined)
+          node.viewRendered = props.viewRendered;
+        if (props.highlight !== undefined) node.highlight = props.highlight;
+        if (props.selectionMode !== undefined)
+          node.selectionMode = props.selectionMode;
+        if (props.sanitizer !== undefined) node.sanitizer = props.sanitizer;
+        if (props.allowUnsafeHtml !== undefined)
+          node.allowUnsafeHtml = props.allowUnsafeHtml;
+        if (props.locale !== undefined) node.locale = props.locale;
+        if (props.responsiveTemplates !== undefined)
+          node.responsiveTemplates = props.responsiveTemplates;
+        if (props.virtual !== undefined) node.virtual = props.virtual;
+        if (props.estimatedItemSize !== undefined)
+          node.estimatedItemSize = props.estimatedItemSize;
+        if (props.itemSizeChange !== undefined)
+          node.itemSizeChange = props.itemSizeChange;
+        if (props.templateSelector !== undefined)
+          node.templateSelector = props.templateSelector;
+        if (props.fallbackTemplateKey !== undefined)
+          node.fallbackTemplateKey = props.fallbackTemplateKey;
         if (props.persistLayout !== undefined)
           node.persistLayout = props.persistLayout;
         if (props.persistKey !== undefined) node.persistKey = props.persistKey;

@@ -12,16 +12,27 @@ import type {
   WarDataViewData,
   WarDataViewDataChangeHandler,
   WarDataViewDataProvider,
+  WarDataViewEmptyContext,
+  WarDataViewError,
   WarDataViewErrorHandler,
+  WarDataViewErrorMode,
   WarDataViewErrorTemplate,
   WarDataViewFieldMap,
   WarDataViewFilter,
   WarDataViewFilterExpression,
   WarDataViewFilterSerializer,
+  WarDataViewGroupBy,
   WarDataViewGroupDescriptor,
   WarDataViewGroupExpandHandler,
+  WarDataViewGroupHeaderTemplate,
+  WarDataViewHighlight,
+  WarDataViewHookContext,
   WarDataViewInsertPosition,
+  WarDataViewItem,
+  WarDataViewItemClassFn,
   WarDataViewItemClickHandler,
+  WarDataViewItemHook,
+  WarDataViewItemStyleFn,
   WarDataViewItemTemplate,
   WarDataViewItemsChangedHandler,
   WarDataViewKey,
@@ -38,12 +49,17 @@ import type {
   WarDataViewRetryPolicy,
   WarDataViewRowColumn,
   WarDataViewRowsRenderedHandler,
+  WarDataViewSelectionMode,
+  WarDataViewSeparatorTemplate,
+  WarDataViewSlotContext,
+  WarDataViewSlots,
   WarDataViewSortDescriptor,
   WarDataViewStateChangeHandler,
   WarDataViewStorageAdapter,
   WarDataViewStreamMode,
   WarDataViewTemplate,
   WarDataViewTemplateResult,
+  WarDataViewTemplateSelector,
   WarDataViewUpdateMode,
 } from '@warlockcode/warui';
 import {
@@ -64,12 +80,39 @@ type NativeElement = HTMLElement & {
   filter?: WarDataViewFilter | undefined;
   compare?: WarDataViewCompare | undefined;
   autoLoad?: boolean;
-  emptyTemplate?: WarDataViewTemplate;
-  noResultsTemplate?: WarDataViewTemplate | undefined;
+  emptyTemplate?: (
+    context: WarDataViewEmptyContext,
+  ) => WarDataViewTemplateResult;
+  noResultsTemplate?: (
+    context: WarDataViewEmptyContext,
+  ) => WarDataViewTemplateResult | undefined;
   loadingTemplate?: WarDataViewTemplate;
+  skeletonTemplate?: (index: number) => WarDataViewTemplateResult | undefined;
+  layoutSkeletonTemplates?:
+    Record<string, (index: number) => WarDataViewTemplateResult> | undefined;
+  skeletonCount?: 'auto' | number;
+  skeletonAnimation?: 'pulse' | 'wave' | 'none';
+  loadingDelay?: number;
   errorTemplate?: WarDataViewErrorTemplate | undefined;
   refreshIndicator?: WarDataViewTemplate;
   keepDataOnError?: boolean;
+  separatorTemplate?: WarDataViewSeparatorTemplate | undefined;
+  showSeparators?: boolean;
+  groupBy?: WarDataViewGroupBy | undefined;
+  groupHeaderTemplate?: WarDataViewGroupHeaderTemplate | undefined;
+  layoutGroupHeaderTemplates?:
+    Record<string, WarDataViewGroupHeaderTemplate> | undefined;
+  stickyGroupHeaders?: boolean;
+  collapsedGroups?: string[];
+  groupToggle?: (detail: {
+    key: string;
+    collapsed: boolean;
+  }) => void | undefined;
+  errorMode?: WarDataViewErrorMode;
+  loadError?: (detail: {
+    error: WarDataViewError;
+    request: WarDataViewQuery;
+  }) => void | undefined;
   preserveScroll?: boolean;
   updateMode?: WarDataViewUpdateMode;
   streamMode?: WarDataViewStreamMode;
@@ -109,6 +152,24 @@ type NativeElement = HTMLElement & {
   mediaAltField?: string | undefined;
   mediaAspectRatio?: string | number | undefined;
   mediaFit?: 'cover' | 'contain';
+  mediaLazy?: boolean;
+  mediaFallbackSrc?: string | undefined;
+  mediaPlaceholderTemplate?: (
+    item: WarDataViewItem,
+  ) => WarDataViewTemplateResult | undefined;
+  mediaFallbackTemplate?: (
+    item: WarDataViewItem,
+  ) => WarDataViewTemplateResult | undefined;
+  imageError?: (detail: {
+    item: WarDataViewItem;
+    src: string;
+    fallback: boolean;
+  }) => void | undefined;
+  mediaRootMargin?: string;
+  imageLoad?: (detail: {
+    item: WarDataViewItem;
+    src: string;
+  }) => void | undefined;
   mediaFocalPoint?: { x: number; y: number } | undefined;
   mediaPlaceholder?: string | undefined;
   forceMediaRatio?: boolean;
@@ -147,11 +208,38 @@ type NativeElement = HTMLElement & {
   stickyFooter?: boolean;
   stickyOffset?: number;
   scrollContainer?: 'internal' | 'page';
-  headerTemplate?: () => WarDataViewTemplateResult | undefined;
-  footerTemplate?: () => WarDataViewTemplateResult | undefined;
+  headerTemplate?: (
+    context: WarDataViewSlotContext,
+  ) => WarDataViewTemplateResult | undefined;
+  footerTemplate?: (
+    context: WarDataViewSlotContext,
+  ) => WarDataViewTemplateResult | undefined;
+  slots?: WarDataViewSlots | undefined;
+  searchText?: string;
+  toolbarPosition?: 'top' | 'bottom';
   layoutTemplates?: Partial<Record<WarDataViewLayout, WarDataViewItemTemplate>>;
   fieldMap?: WarDataViewFieldMap | undefined;
-  templates?: Partial<Record<WarDataViewLayout, WarDataViewItemTemplate>>;
+  templates?: Record<string, WarDataViewItemTemplate | undefined>;
+  itemClass?: WarDataViewItemClassFn | undefined;
+  itemStyle?: WarDataViewItemStyleFn | undefined;
+  itemRendered?: WarDataViewItemHook | undefined;
+  itemUpdated?: WarDataViewItemHook | undefined;
+  itemRemoved?: WarDataViewItemHook | undefined;
+  viewRendered?: (contexts: WarDataViewHookContext[]) => void | undefined;
+  highlight?: WarDataViewHighlight | boolean | undefined;
+  selectionMode?: WarDataViewSelectionMode;
+  sanitizer?: (markup: string) => string | undefined;
+  allowUnsafeHtml?: boolean;
+  locale?: string | undefined;
+  responsiveTemplates?: Record<string, WarDataViewItemTemplate> | undefined;
+  virtual?: boolean;
+  estimatedItemSize?: number;
+  itemSizeChange?: (detail: {
+    key: WarDataViewKey;
+    size: number;
+  }) => void | undefined;
+  templateSelector?: WarDataViewTemplateSelector | undefined;
+  fallbackTemplateKey?: string | undefined;
   persistLayout?: boolean;
   persistKey?: string;
   persistFields?: ('layout' | 'density' | 'columns')[];
@@ -210,9 +298,24 @@ export interface WarDataViewProps extends Omit<
   | 'emptyTemplate'
   | 'noResultsTemplate'
   | 'loadingTemplate'
+  | 'skeletonTemplate'
+  | 'layoutSkeletonTemplates'
+  | 'skeletonCount'
+  | 'skeletonAnimation'
+  | 'loadingDelay'
   | 'errorTemplate'
   | 'refreshIndicator'
   | 'keepDataOnError'
+  | 'separatorTemplate'
+  | 'showSeparators'
+  | 'groupBy'
+  | 'groupHeaderTemplate'
+  | 'layoutGroupHeaderTemplates'
+  | 'stickyGroupHeaders'
+  | 'collapsedGroups'
+  | 'groupToggle'
+  | 'errorMode'
+  | 'loadError'
   | 'preserveScroll'
   | 'updateMode'
   | 'streamMode'
@@ -248,6 +351,13 @@ export interface WarDataViewProps extends Omit<
   | 'mediaAltField'
   | 'mediaAspectRatio'
   | 'mediaFit'
+  | 'mediaLazy'
+  | 'mediaFallbackSrc'
+  | 'mediaPlaceholderTemplate'
+  | 'mediaFallbackTemplate'
+  | 'imageError'
+  | 'mediaRootMargin'
+  | 'imageLoad'
   | 'mediaFocalPoint'
   | 'mediaPlaceholder'
   | 'forceMediaRatio'
@@ -280,9 +390,29 @@ export interface WarDataViewProps extends Omit<
   | 'scrollContainer'
   | 'headerTemplate'
   | 'footerTemplate'
+  | 'slots'
+  | 'searchText'
+  | 'toolbarPosition'
   | 'layoutTemplates'
   | 'fieldMap'
   | 'templates'
+  | 'itemClass'
+  | 'itemStyle'
+  | 'itemRendered'
+  | 'itemUpdated'
+  | 'itemRemoved'
+  | 'viewRendered'
+  | 'highlight'
+  | 'selectionMode'
+  | 'sanitizer'
+  | 'allowUnsafeHtml'
+  | 'locale'
+  | 'responsiveTemplates'
+  | 'virtual'
+  | 'estimatedItemSize'
+  | 'itemSizeChange'
+  | 'templateSelector'
+  | 'fallbackTemplateKey'
   | 'persistLayout'
   | 'persistKey'
   | 'persistFields'
@@ -332,12 +462,39 @@ export interface WarDataViewProps extends Omit<
   filter?: WarDataViewFilter | undefined;
   compare?: WarDataViewCompare | undefined;
   autoLoad?: boolean;
-  emptyTemplate?: WarDataViewTemplate;
-  noResultsTemplate?: WarDataViewTemplate | undefined;
+  emptyTemplate?: (
+    context: WarDataViewEmptyContext,
+  ) => WarDataViewTemplateResult;
+  noResultsTemplate?: (
+    context: WarDataViewEmptyContext,
+  ) => WarDataViewTemplateResult | undefined;
   loadingTemplate?: WarDataViewTemplate;
+  skeletonTemplate?: (index: number) => WarDataViewTemplateResult | undefined;
+  layoutSkeletonTemplates?:
+    Record<string, (index: number) => WarDataViewTemplateResult> | undefined;
+  skeletonCount?: 'auto' | number;
+  skeletonAnimation?: 'pulse' | 'wave' | 'none';
+  loadingDelay?: number;
   errorTemplate?: WarDataViewErrorTemplate | undefined;
   refreshIndicator?: WarDataViewTemplate;
   keepDataOnError?: boolean;
+  separatorTemplate?: WarDataViewSeparatorTemplate | undefined;
+  showSeparators?: boolean;
+  groupBy?: WarDataViewGroupBy | undefined;
+  groupHeaderTemplate?: WarDataViewGroupHeaderTemplate | undefined;
+  layoutGroupHeaderTemplates?:
+    Record<string, WarDataViewGroupHeaderTemplate> | undefined;
+  stickyGroupHeaders?: boolean;
+  collapsedGroups?: string[];
+  groupToggle?: (detail: {
+    key: string;
+    collapsed: boolean;
+  }) => void | undefined;
+  errorMode?: WarDataViewErrorMode;
+  loadError?: (detail: {
+    error: WarDataViewError;
+    request: WarDataViewQuery;
+  }) => void | undefined;
   preserveScroll?: boolean;
   updateMode?: WarDataViewUpdateMode;
   streamMode?: WarDataViewStreamMode;
@@ -377,6 +534,24 @@ export interface WarDataViewProps extends Omit<
   mediaAltField?: string | undefined;
   mediaAspectRatio?: string | number | undefined;
   mediaFit?: 'cover' | 'contain';
+  mediaLazy?: boolean;
+  mediaFallbackSrc?: string | undefined;
+  mediaPlaceholderTemplate?: (
+    item: WarDataViewItem,
+  ) => WarDataViewTemplateResult | undefined;
+  mediaFallbackTemplate?: (
+    item: WarDataViewItem,
+  ) => WarDataViewTemplateResult | undefined;
+  imageError?: (detail: {
+    item: WarDataViewItem;
+    src: string;
+    fallback: boolean;
+  }) => void | undefined;
+  mediaRootMargin?: string;
+  imageLoad?: (detail: {
+    item: WarDataViewItem;
+    src: string;
+  }) => void | undefined;
   mediaFocalPoint?: { x: number; y: number } | undefined;
   mediaPlaceholder?: string | undefined;
   forceMediaRatio?: boolean;
@@ -415,11 +590,38 @@ export interface WarDataViewProps extends Omit<
   stickyFooter?: boolean;
   stickyOffset?: number;
   scrollContainer?: 'internal' | 'page';
-  headerTemplate?: () => WarDataViewTemplateResult | undefined;
-  footerTemplate?: () => WarDataViewTemplateResult | undefined;
+  headerTemplate?: (
+    context: WarDataViewSlotContext,
+  ) => WarDataViewTemplateResult | undefined;
+  footerTemplate?: (
+    context: WarDataViewSlotContext,
+  ) => WarDataViewTemplateResult | undefined;
+  slots?: WarDataViewSlots | undefined;
+  searchText?: string;
+  toolbarPosition?: 'top' | 'bottom';
   layoutTemplates?: Partial<Record<WarDataViewLayout, WarDataViewItemTemplate>>;
   fieldMap?: WarDataViewFieldMap | undefined;
-  templates?: Partial<Record<WarDataViewLayout, WarDataViewItemTemplate>>;
+  templates?: Record<string, WarDataViewItemTemplate | undefined>;
+  itemClass?: WarDataViewItemClassFn | undefined;
+  itemStyle?: WarDataViewItemStyleFn | undefined;
+  itemRendered?: WarDataViewItemHook | undefined;
+  itemUpdated?: WarDataViewItemHook | undefined;
+  itemRemoved?: WarDataViewItemHook | undefined;
+  viewRendered?: (contexts: WarDataViewHookContext[]) => void | undefined;
+  highlight?: WarDataViewHighlight | boolean | undefined;
+  selectionMode?: WarDataViewSelectionMode;
+  sanitizer?: (markup: string) => string | undefined;
+  allowUnsafeHtml?: boolean;
+  locale?: string | undefined;
+  responsiveTemplates?: Record<string, WarDataViewItemTemplate> | undefined;
+  virtual?: boolean;
+  estimatedItemSize?: number;
+  itemSizeChange?: (detail: {
+    key: WarDataViewKey;
+    size: number;
+  }) => void | undefined;
+  templateSelector?: WarDataViewTemplateSelector | undefined;
+  fallbackTemplateKey?: string | undefined;
   persistLayout?: boolean;
   persistKey?: string;
   persistFields?: ('layout' | 'density' | 'columns')[];
@@ -479,9 +681,24 @@ export const WarDataView = forwardRef<HTMLElement, WarDataViewProps>(
       emptyTemplate,
       noResultsTemplate,
       loadingTemplate,
+      skeletonTemplate,
+      layoutSkeletonTemplates,
+      skeletonCount,
+      skeletonAnimation,
+      loadingDelay,
       errorTemplate,
       refreshIndicator,
       keepDataOnError,
+      separatorTemplate,
+      showSeparators,
+      groupBy,
+      groupHeaderTemplate,
+      layoutGroupHeaderTemplates,
+      stickyGroupHeaders,
+      collapsedGroups,
+      groupToggle,
+      errorMode,
+      loadError,
       preserveScroll,
       updateMode,
       streamMode,
@@ -517,6 +734,13 @@ export const WarDataView = forwardRef<HTMLElement, WarDataViewProps>(
       mediaAltField,
       mediaAspectRatio,
       mediaFit,
+      mediaLazy,
+      mediaFallbackSrc,
+      mediaPlaceholderTemplate,
+      mediaFallbackTemplate,
+      imageError,
+      mediaRootMargin,
+      imageLoad,
       mediaFocalPoint,
       mediaPlaceholder,
       forceMediaRatio,
@@ -549,9 +773,29 @@ export const WarDataView = forwardRef<HTMLElement, WarDataViewProps>(
       scrollContainer,
       headerTemplate,
       footerTemplate,
+      slots,
+      searchText,
+      toolbarPosition,
       layoutTemplates,
       fieldMap,
       templates,
+      itemClass,
+      itemStyle,
+      itemRendered,
+      itemUpdated,
+      itemRemoved,
+      viewRendered,
+      highlight,
+      selectionMode,
+      sanitizer,
+      allowUnsafeHtml,
+      locale,
+      responsiveTemplates,
+      virtual,
+      estimatedItemSize,
+      itemSizeChange,
+      templateSelector,
+      fallbackTemplateKey,
       persistLayout,
       persistKey,
       persistFields,
@@ -614,10 +858,32 @@ export const WarDataView = forwardRef<HTMLElement, WarDataViewProps>(
       if (noResultsTemplate !== undefined)
         node.noResultsTemplate = noResultsTemplate;
       if (loadingTemplate !== undefined) node.loadingTemplate = loadingTemplate;
+      if (skeletonTemplate !== undefined)
+        node.skeletonTemplate = skeletonTemplate;
+      if (layoutSkeletonTemplates !== undefined)
+        node.layoutSkeletonTemplates = layoutSkeletonTemplates;
+      if (skeletonCount !== undefined) node.skeletonCount = skeletonCount;
+      if (skeletonAnimation !== undefined)
+        node.skeletonAnimation = skeletonAnimation;
+      if (loadingDelay !== undefined) node.loadingDelay = loadingDelay;
       if (errorTemplate !== undefined) node.errorTemplate = errorTemplate;
       if (refreshIndicator !== undefined)
         node.refreshIndicator = refreshIndicator;
       if (keepDataOnError !== undefined) node.keepDataOnError = keepDataOnError;
+      if (separatorTemplate !== undefined)
+        node.separatorTemplate = separatorTemplate;
+      if (showSeparators !== undefined) node.showSeparators = showSeparators;
+      if (groupBy !== undefined) node.groupBy = groupBy;
+      if (groupHeaderTemplate !== undefined)
+        node.groupHeaderTemplate = groupHeaderTemplate;
+      if (layoutGroupHeaderTemplates !== undefined)
+        node.layoutGroupHeaderTemplates = layoutGroupHeaderTemplates;
+      if (stickyGroupHeaders !== undefined)
+        node.stickyGroupHeaders = stickyGroupHeaders;
+      if (collapsedGroups !== undefined) node.collapsedGroups = collapsedGroups;
+      if (groupToggle !== undefined) node.groupToggle = groupToggle;
+      if (errorMode !== undefined) node.errorMode = errorMode;
+      if (loadError !== undefined) node.loadError = loadError;
       if (preserveScroll !== undefined) node.preserveScroll = preserveScroll;
       if (updateMode !== undefined) node.updateMode = updateMode;
       if (streamMode !== undefined) node.streamMode = streamMode;
@@ -657,6 +923,16 @@ export const WarDataView = forwardRef<HTMLElement, WarDataViewProps>(
       if (mediaAspectRatio !== undefined)
         node.mediaAspectRatio = mediaAspectRatio;
       if (mediaFit !== undefined) node.mediaFit = mediaFit;
+      if (mediaLazy !== undefined) node.mediaLazy = mediaLazy;
+      if (mediaFallbackSrc !== undefined)
+        node.mediaFallbackSrc = mediaFallbackSrc;
+      if (mediaPlaceholderTemplate !== undefined)
+        node.mediaPlaceholderTemplate = mediaPlaceholderTemplate;
+      if (mediaFallbackTemplate !== undefined)
+        node.mediaFallbackTemplate = mediaFallbackTemplate;
+      if (imageError !== undefined) node.imageError = imageError;
+      if (mediaRootMargin !== undefined) node.mediaRootMargin = mediaRootMargin;
+      if (imageLoad !== undefined) node.imageLoad = imageLoad;
       if (mediaFocalPoint !== undefined) node.mediaFocalPoint = mediaFocalPoint;
       if (mediaPlaceholder !== undefined)
         node.mediaPlaceholder = mediaPlaceholder;
@@ -697,9 +973,33 @@ export const WarDataView = forwardRef<HTMLElement, WarDataViewProps>(
       if (scrollContainer !== undefined) node.scrollContainer = scrollContainer;
       if (headerTemplate !== undefined) node.headerTemplate = headerTemplate;
       if (footerTemplate !== undefined) node.footerTemplate = footerTemplate;
+      if (slots !== undefined) node.slots = slots;
+      if (searchText !== undefined) node.searchText = searchText;
+      if (toolbarPosition !== undefined) node.toolbarPosition = toolbarPosition;
       if (layoutTemplates !== undefined) node.layoutTemplates = layoutTemplates;
       if (fieldMap !== undefined) node.fieldMap = fieldMap;
       if (templates !== undefined) node.templates = templates;
+      if (itemClass !== undefined) node.itemClass = itemClass;
+      if (itemStyle !== undefined) node.itemStyle = itemStyle;
+      if (itemRendered !== undefined) node.itemRendered = itemRendered;
+      if (itemUpdated !== undefined) node.itemUpdated = itemUpdated;
+      if (itemRemoved !== undefined) node.itemRemoved = itemRemoved;
+      if (viewRendered !== undefined) node.viewRendered = viewRendered;
+      if (highlight !== undefined) node.highlight = highlight;
+      if (selectionMode !== undefined) node.selectionMode = selectionMode;
+      if (sanitizer !== undefined) node.sanitizer = sanitizer;
+      if (allowUnsafeHtml !== undefined) node.allowUnsafeHtml = allowUnsafeHtml;
+      if (locale !== undefined) node.locale = locale;
+      if (responsiveTemplates !== undefined)
+        node.responsiveTemplates = responsiveTemplates;
+      if (virtual !== undefined) node.virtual = virtual;
+      if (estimatedItemSize !== undefined)
+        node.estimatedItemSize = estimatedItemSize;
+      if (itemSizeChange !== undefined) node.itemSizeChange = itemSizeChange;
+      if (templateSelector !== undefined)
+        node.templateSelector = templateSelector;
+      if (fallbackTemplateKey !== undefined)
+        node.fallbackTemplateKey = fallbackTemplateKey;
       if (persistLayout !== undefined) node.persistLayout = persistLayout;
       if (persistKey !== undefined) node.persistKey = persistKey;
       if (persistFields !== undefined) node.persistFields = persistFields;

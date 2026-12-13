@@ -28,9 +28,24 @@ public partial class WarDataView : IAsyncDisposable
     [Parameter] public JsonElement? EmptyTemplate { get; set; }
     [Parameter] public JsonElement? NoResultsTemplate { get; set; }
     [Parameter] public JsonElement? LoadingTemplate { get; set; }
+    [Parameter] public JsonElement? SkeletonTemplate { get; set; }
+    [Parameter] public JsonElement? LayoutSkeletonTemplates { get; set; }
+    [Parameter] public JsonElement? SkeletonCount { get; set; }
+    [Parameter] public string? SkeletonAnimation { get; set; }
+    [Parameter] public double? LoadingDelay { get; set; }
     [Parameter] public JsonElement? ErrorTemplate { get; set; }
     [Parameter] public JsonElement? RefreshIndicator { get; set; }
     [Parameter] public bool? KeepDataOnError { get; set; }
+    [Parameter] public JsonElement? SeparatorTemplate { get; set; }
+    [Parameter] public bool? ShowSeparators { get; set; }
+    [Parameter] public JsonElement? GroupBy { get; set; }
+    [Parameter] public JsonElement? GroupHeaderTemplate { get; set; }
+    [Parameter] public JsonElement? LayoutGroupHeaderTemplates { get; set; }
+    [Parameter] public bool? StickyGroupHeaders { get; set; }
+    [Parameter] public JsonElement? CollapsedGroups { get; set; }
+    [Parameter] public JsonElement? GroupToggle { get; set; }
+    [Parameter] public JsonElement? ErrorMode { get; set; }
+    [Parameter] public JsonElement? LoadError { get; set; }
     [Parameter] public bool? PreserveScroll { get; set; }
     [Parameter] public JsonElement? UpdateMode { get; set; }
     [Parameter] public JsonElement? StreamMode { get; set; }
@@ -66,6 +81,13 @@ public partial class WarDataView : IAsyncDisposable
     [Parameter] public string? MediaAltField { get; set; }
     [Parameter] public JsonElement? MediaAspectRatio { get; set; }
     [Parameter] public string? MediaFit { get; set; }
+    [Parameter] public bool? MediaLazy { get; set; }
+    [Parameter] public string? MediaFallbackSrc { get; set; }
+    [Parameter] public JsonElement? MediaPlaceholderTemplate { get; set; }
+    [Parameter] public JsonElement? MediaFallbackTemplate { get; set; }
+    [Parameter] public JsonElement? ImageError { get; set; }
+    [Parameter] public string? MediaRootMargin { get; set; }
+    [Parameter] public JsonElement? ImageLoad { get; set; }
     [Parameter] public JsonElement? MediaFocalPoint { get; set; }
     [Parameter] public string? MediaPlaceholder { get; set; }
     [Parameter] public bool? ForceMediaRatio { get; set; }
@@ -98,9 +120,29 @@ public partial class WarDataView : IAsyncDisposable
     [Parameter] public string? ScrollContainer { get; set; }
     [Parameter] public JsonElement? HeaderTemplate { get; set; }
     [Parameter] public JsonElement? FooterTemplate { get; set; }
+    [Parameter] public JsonElement? Slots { get; set; }
+    [Parameter] public string? SearchText { get; set; }
+    [Parameter] public string? ToolbarPosition { get; set; }
     [Parameter] public JsonElement? LayoutTemplates { get; set; }
     [Parameter] public JsonElement? FieldMap { get; set; }
     [Parameter] public JsonElement? Templates { get; set; }
+    [Parameter] public JsonElement? ItemClass { get; set; }
+    [Parameter] public JsonElement? ItemStyle { get; set; }
+    [Parameter] public JsonElement? ItemRendered { get; set; }
+    [Parameter] public JsonElement? ItemUpdated { get; set; }
+    [Parameter] public JsonElement? ItemRemoved { get; set; }
+    [Parameter] public JsonElement? ViewRendered { get; set; }
+    [Parameter] public JsonElement? Highlight { get; set; }
+    [Parameter] public JsonElement? SelectionMode { get; set; }
+    [Parameter] public JsonElement? Sanitizer { get; set; }
+    [Parameter] public bool? AllowUnsafeHtml { get; set; }
+    [Parameter] public string? Locale { get; set; }
+    [Parameter] public JsonElement? ResponsiveTemplates { get; set; }
+    [Parameter] public bool? Virtual { get; set; }
+    [Parameter] public double? EstimatedItemSize { get; set; }
+    [Parameter] public JsonElement? ItemSizeChange { get; set; }
+    [Parameter] public JsonElement? TemplateSelector { get; set; }
+    [Parameter] public string? FallbackTemplateKey { get; set; }
     [Parameter] public bool? PersistLayout { get; set; }
     [Parameter] public string? PersistKey { get; set; }
     [Parameter] public JsonElement? PersistFields { get; set; }
@@ -148,7 +190,11 @@ public partial class WarDataView : IAsyncDisposable
     {
         ["keyField"] = KeyField,
         ["auto-load"] = AutoLoad,
+        ["skeleton-animation"] = SkeletonAnimation,
+        ["loading-delay"] = LoadingDelay,
         ["keepDataOnError"] = KeepDataOnError,
+        ["show-separators"] = ShowSeparators,
+        ["sticky-group-headers"] = StickyGroupHeaders,
         ["preserveScroll"] = PreserveScroll,
         ["polling-interval"] = PollingInterval,
         ["pause-when-hidden"] = PauseWhenHidden,
@@ -165,6 +211,9 @@ public partial class WarDataView : IAsyncDisposable
         ["media-field"] = MediaField,
         ["media-alt-field"] = MediaAltField,
         ["media-fit"] = MediaFit,
+        ["media-lazy"] = MediaLazy,
+        ["media-fallback-src"] = MediaFallbackSrc,
+        ["media-root-margin"] = MediaRootMargin,
         ["media-placeholder"] = MediaPlaceholder,
         ["force-media-ratio"] = ForceMediaRatio,
         ["layout-switcher"] = LayoutSwitcher,
@@ -187,6 +236,12 @@ public partial class WarDataView : IAsyncDisposable
         ["sticky-footer"] = StickyFooter,
         ["sticky-offset"] = StickyOffset,
         ["scroll-container"] = ScrollContainer,
+        ["toolbar-position"] = ToolbarPosition,
+        ["allow-unsafe-html"] = AllowUnsafeHtml,
+        ["locale"] = Locale,
+        ["virtual"] = Virtual,
+        ["estimated-item-size"] = EstimatedItemSize,
+        ["fallback-template-key"] = FallbackTemplateKey,
         ["persist-layout"] = PersistLayout,
         ["persist-key"] = PersistKey,
         ["device-profiles"] = DeviceProfiles,
@@ -228,9 +283,24 @@ public partial class WarDataView : IAsyncDisposable
             ["emptyTemplate"] = EmptyTemplate,
             ["noResultsTemplate"] = NoResultsTemplate,
             ["loadingTemplate"] = LoadingTemplate,
+            ["skeletonTemplate"] = SkeletonTemplate,
+            ["layoutSkeletonTemplates"] = LayoutSkeletonTemplates,
+            ["skeletonCount"] = SkeletonCount,
+            ["skeletonAnimation"] = SkeletonAnimation,
+            ["loadingDelay"] = LoadingDelay,
             ["errorTemplate"] = ErrorTemplate,
             ["refreshIndicator"] = RefreshIndicator,
             ["keepDataOnError"] = KeepDataOnError,
+            ["separatorTemplate"] = SeparatorTemplate,
+            ["showSeparators"] = ShowSeparators,
+            ["groupBy"] = GroupBy,
+            ["groupHeaderTemplate"] = GroupHeaderTemplate,
+            ["layoutGroupHeaderTemplates"] = LayoutGroupHeaderTemplates,
+            ["stickyGroupHeaders"] = StickyGroupHeaders,
+            ["collapsedGroups"] = CollapsedGroups,
+            ["groupToggle"] = GroupToggle,
+            ["errorMode"] = ErrorMode,
+            ["loadError"] = LoadError,
             ["preserveScroll"] = PreserveScroll,
             ["updateMode"] = UpdateMode,
             ["streamMode"] = StreamMode,
@@ -266,6 +336,13 @@ public partial class WarDataView : IAsyncDisposable
             ["mediaAltField"] = MediaAltField,
             ["mediaAspectRatio"] = MediaAspectRatio,
             ["mediaFit"] = MediaFit,
+            ["mediaLazy"] = MediaLazy,
+            ["mediaFallbackSrc"] = MediaFallbackSrc,
+            ["mediaPlaceholderTemplate"] = MediaPlaceholderTemplate,
+            ["mediaFallbackTemplate"] = MediaFallbackTemplate,
+            ["imageError"] = ImageError,
+            ["mediaRootMargin"] = MediaRootMargin,
+            ["imageLoad"] = ImageLoad,
             ["mediaFocalPoint"] = MediaFocalPoint,
             ["mediaPlaceholder"] = MediaPlaceholder,
             ["forceMediaRatio"] = ForceMediaRatio,
@@ -298,9 +375,29 @@ public partial class WarDataView : IAsyncDisposable
             ["scrollContainer"] = ScrollContainer,
             ["headerTemplate"] = HeaderTemplate,
             ["footerTemplate"] = FooterTemplate,
+            ["slots"] = Slots,
+            ["searchText"] = SearchText,
+            ["toolbarPosition"] = ToolbarPosition,
             ["layoutTemplates"] = LayoutTemplates,
             ["fieldMap"] = FieldMap,
             ["templates"] = Templates,
+            ["itemClass"] = ItemClass,
+            ["itemStyle"] = ItemStyle,
+            ["itemRendered"] = ItemRendered,
+            ["itemUpdated"] = ItemUpdated,
+            ["itemRemoved"] = ItemRemoved,
+            ["viewRendered"] = ViewRendered,
+            ["highlight"] = Highlight,
+            ["selectionMode"] = SelectionMode,
+            ["sanitizer"] = Sanitizer,
+            ["allowUnsafeHtml"] = AllowUnsafeHtml,
+            ["locale"] = Locale,
+            ["responsiveTemplates"] = ResponsiveTemplates,
+            ["virtual"] = Virtual,
+            ["estimatedItemSize"] = EstimatedItemSize,
+            ["itemSizeChange"] = ItemSizeChange,
+            ["templateSelector"] = TemplateSelector,
+            ["fallbackTemplateKey"] = FallbackTemplateKey,
             ["persistLayout"] = PersistLayout,
             ["persistKey"] = PersistKey,
             ["persistFields"] = PersistFields,
