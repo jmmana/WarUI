@@ -376,4 +376,23 @@ describe('WarMonthYearPicker A04 — Panel Views and Drill Navigation', () => {
     await el.updateComplete;
     expect(el.getView()).toBe('year');
   });
+
+  it('MONT-A04-F16 Programmatic Navigation Methods', async () => {
+    const el = await makeView({
+      minPeriod: '2022-01',
+      maxPeriod: '2026-12',
+    });
+    expect(await el.setView('decade')).toBe(true);
+    expect(el.getView()).toBe('decade');
+
+    // Invalid view rejects with typed error code
+    await expect(
+      el.setView('bogus' as unknown as 'month'),
+    ).rejects.toMatchObject({ code: 'INVALID_VIEW' });
+
+    // navigateTo clamps to min/max and reports clamped: true
+    const res = await el.navigateTo({ year: 2030, month: 6 });
+    expect(res).toEqual({ year: 2026, month: 12, clamped: true });
+    expect(el.viewYear).toBe(2026);
+  });
 });
