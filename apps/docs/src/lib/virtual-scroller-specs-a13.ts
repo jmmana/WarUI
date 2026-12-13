@@ -1,3 +1,4 @@
+import * as adapters from '../../../../packages/components/src/components/virtual-scroller/virtual-scroller-adapters.js';
 import type { createVirtualizer as CreateVirtualizer } from '../../../../packages/components/src/components/virtual-scroller/virtual-scroller-core.js';
 import {
   flushMeasurements,
@@ -639,6 +640,70 @@ export const virtualScrollerSpecsA13: VirtualScrollerSpec[] = [
         'a timeout says what it saw',
       );
       v.destroy();
+    },
+  ),
+  spec(
+    'VIRT-A13-F03',
+    'React adapter: hook and component',
+    'Stable identities, one subscription under StrictMode and a snapshot that never tears.',
+    { ...base },
+    async (h) => {
+      const el = mockLayout({ height: 400 });
+      const api = adapters.createWarReactAdapter({
+        count: 20000,
+        estimateSize: 40,
+        overscan: 5,
+      });
+      const first = [
+        api.ref,
+        api.useStore.subscribe,
+        api.useStore.getSnapshot,
+        api.handle.scrollToIndex,
+      ];
+      let renders = 0;
+      const stop = api.useStore.subscribe(() => renders++);
+      // StrictMode mounts, unmounts and mounts again.
+      api.ref(el);
+      api.ref(null);
+      api.ref(el);
+      api.ref(el);
+      await flushMeasurements(api.binding.getVirtualizer()!);
+      h.check(
+        api.binding.getSubscriptionCount() === 2,
+        'one scroll and one resize listener after the double mount',
+      );
+      const a = api.useStore.getSnapshot();
+      h.check(
+        a === api.useStore.getSnapshot(),
+        'the snapshot is the same object until something changes',
+      );
+      scrollMock(el, 4000);
+      await flushMeasurements(api.binding.getVirtualizer()!);
+      const b = api.useStore.getSnapshot();
+      h.check(
+        b !== a && b.items[0]!.index > 50 && renders > 0,
+        'a scroll gives a new snapshot and notifies the store',
+      );
+      h.check(
+        api.useStore.getServerSnapshot().items.length === 0,
+        'the server snapshot is an empty range',
+      );
+      h.check(
+        first[0] === api.ref &&
+          first[1] === api.useStore.subscribe &&
+          first[2] === api.useStore.getSnapshot &&
+          first[3] === api.handle.scrollToIndex,
+        'function identities are stable across renders',
+      );
+      await api.handle.scrollToIndex(1000, { align: 'start' });
+      h.check(el.scrollTop === 40000, 'the ref handle scrolls the element');
+      stop();
+      api.ref(null);
+      h.check(
+        api.binding.getSubscriptionCount() === 0 &&
+          [...el.listeners.values()].every((set) => set.size === 0),
+        'unmount removes every listener',
+      );
     },
   ),
 ];
