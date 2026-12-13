@@ -335,7 +335,12 @@ describe('WarDataView DATA-A12 export', () => {
     })!.content;
     expect(mapped).toBe('Key\r\n0\r\n10');
     expect(
-      JSON.parse(element.exportData({ format: 'json' })!.content)[0],
-    ).toHaveProperty('extra');
+      JSON.parse(
+        element.exportData({
+          format: 'json',
+          jsonOptions: { includeMeta: true },
+        })!.content,
+      ).meta.columns,
+    ).toEqual(['id', 'extra']);
   });
 });
