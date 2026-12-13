@@ -199,7 +199,7 @@ export type {
   WarPivotGridXlsxFormulaContext,
   WarPivotGridXlsxOptions,
 } from './pivot-export.js';
-export { runAdapterConformance } from './pivot-chart.js';
+export { runAdapterConformance as runPivotAdapterConformance } from './pivot-chart.js';
 export type {
   WarPivotGridChartAdapter,
   WarPivotGridChartData,
