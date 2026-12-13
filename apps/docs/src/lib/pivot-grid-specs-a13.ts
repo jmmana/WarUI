@@ -66,4 +66,22 @@ export const pivotSpecsA13: Record<string, PivotSpec> = {
       state: (el: any) => el.getEffectiveTheme(),
     },
   ],
+  'PIVO-A13-F04': [
+    'High-contrast theme and forced-colors support',
+    'The high-contrast theme widens borders through --war-pivot-hc-border-width and relies on system colours.',
+    {
+      props: {
+        rows: ['region'],
+        columns: ['category'],
+        values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }],
+        theme: 'high-contrast',
+      },
+      actions: {
+        'High contrast': (el: any) => {
+          el.setTheme('high-contrast');
+        },
+      },
+      state: (el: any) => el.style.getPropertyValue('--war-pivot-border-width'),
+    },
+  ],
 };
