@@ -179,7 +179,6 @@ export function createStateKit<TRow extends object>(grid: GridApi<TRow>, options
       const p = clone(b.pinning.get());
       if (options.hasRowId === false && p.rows) {
         delete (p as { rows?: unknown }).rows;
-        // eslint-disable-next-line no-console
         console.warn('[warui] row pinning is excluded from state: configure getRowId to persist it');
       }
       out.pinning = p;
