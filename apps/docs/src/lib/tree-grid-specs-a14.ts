@@ -9,6 +9,7 @@ import {
   treePathData,
 } from './tree-grid-kit.js';
 import { createTreeGrid } from '../../../../packages/components/src/components/tree-grid/tree-core-factory.js';
+import { TreeAdapterScope } from '../../../../packages/components/src/components/tree-grid/tree-adapters.js';
 import type { TreeSpec } from './tree-grid-specs.js';
 
 void [
@@ -84,6 +85,34 @@ export const treeSpecsA14: Record<string, TreeSpec> = {
           selectionMode: el.getAttribute('selection-mode'),
           partDemo: el.classList.contains('part-demo'),
         }),
+    },
+  ],
+  'TREE-A14-F03': [
+    'React Adapter',
+    'The adapter scope creates one core instance per component lifetime. A StrictMode style unmount and immediate remount reuses it, a real unmount destroys it, inline arrow callbacks keep one stable identity so the core is never re-created, and the typed API is null before mount.',
+    {
+      data: treeCatalog,
+      props: {
+        columns: [{ field: 'name' }, { field: 'id' }],
+        defaultExpandDepth: 1,
+      },
+      actions: {
+        'Simulate StrictMode remount': (el) => {
+          const scope = new TreeAdapterScope({ data: treeCatalog });
+          const host = document.createElement('div');
+          scope.attach(host);
+          scope.detach();
+          scope.attach(host);
+          el.dataset.out = JSON.stringify({ created: scope.created });
+          queueMicrotask(() => {
+            scope.detach();
+          });
+        },
+        'Expand all via ref': (el) => {
+          el.expandAll?.();
+        },
+      },
+      state: (el) => JSON.stringify({ out: el.dataset.out }),
     },
   ],
 };

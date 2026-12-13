@@ -24,3 +24,4 @@ export {
   type WarTreeGridCoreHandle,
   type WarTreeGridCoreOptions,
 } from './tree-core-factory.js';
+export { TreeAdapterScope, treeStableCallbacks } from './tree-adapters.js';

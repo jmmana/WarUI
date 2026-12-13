@@ -144,3 +144,43 @@ test('TREE-A14-F02 the custom element upgrades late, keeps pre-upgrade propertie
     expect.arrayContaining(['row', 'cell']),
   );
 });
+
+test('TREE-A14-F03 the adapter scope creates one core per lifetime, survives a StrictMode remount and keeps callbacks stable', async () => {
+  const { TreeAdapterScope, treeStableCallbacks } =
+    await import('./tree-adapters.js');
+  const host = document.body.appendChild(document.createElement('div'));
+  const scope = new TreeAdapterScope({ data: org(), columns: cols });
+  expect(scope.api).toBeNull();
+  // StrictMode: mount, unmount, mount before the microtask runs
+  scope.attach(host);
+  scope.detach();
+  scope.attach(host);
+  await Promise.resolve();
+  expect(scope.created).toBe(1);
+  expect(scope.destroyed).toBe(0);
+  expect(host.children.length).toBe(1);
+  expect(scope.api).not.toBeNull();
+  // real unmount destroys the core
+  scope.detach();
+  await Promise.resolve();
+  expect(scope.destroyed).toBe(1);
+  expect(host.children.length).toBe(0);
+  expect(scope.api).toBeNull();
+  // inline arrows keep a stable identity and the latest closure runs
+  const s = treeStableCallbacks<{
+    onToggle: (n: number) => number;
+    label: string;
+  }>();
+  const a = s.wrap({ onToggle: (n) => n + 1, label: 'x' });
+  const b = s.wrap({ onToggle: (n) => n + 2, label: 'y' });
+  expect(a.onToggle).toBe(b.onToggle);
+  expect(b.onToggle(1)).toBe(3);
+  expect(s.stableCount).toBe(1);
+  const live = new TreeAdapterScope({ data: org(), columns: cols });
+  const h = live.attach(host);
+  const spy = vi.spyOn(h, 'setOptions');
+  live.update({ label: 'Changed' });
+  expect(spy).toHaveBeenCalledTimes(1);
+  expect(live.created).toBe(1);
+  live.detach();
+});
