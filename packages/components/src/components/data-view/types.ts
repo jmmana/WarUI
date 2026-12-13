@@ -330,3 +330,13 @@ export interface WarDataViewFieldMap {
   badge?: WarDataViewFieldSource;
   key?: WarDataViewFieldSource;
 }
+
+export interface WarDataViewSlotContext {
+  total: number;
+  visibleCount: number;
+  layout: string;
+}
+export interface WarDataViewSlots {
+  header?: (context: WarDataViewSlotContext) => WarDataViewTemplateResult;
+  footer?: (context: WarDataViewSlotContext) => WarDataViewTemplateResult;
+}

@@ -834,3 +834,38 @@ describe('WarDataView DATA-A03-F03 field-to-property mapping', () => {
     expect(element.getFieldValue({}, 'title')).toBeUndefined();
   });
 });
+
+describe('WarDataView DATA-A03-F04 header and footer slots', () => {
+  it('DATA-A03-F04 passes slotContext, orders regions, announces count and omits empty wrappers', async () => {
+    const element = view();
+    element.data = [{ id: 1 }, { id: 2 }];
+    element.total = 10;
+    await mount(element);
+    const root = element.shadowRoot!;
+    expect(root.querySelector('[part="header"]')).toBeNull();
+    expect(root.querySelector('[part="footer"]')).toBeNull();
+    element.slots = {
+      header: () => html`<b>Title</b>`,
+      footer: (ctx) =>
+        html`<i>${ctx.visibleCount} of ${ctx.total} in ${ctx.layout}</i>`,
+    };
+    await element.updateComplete;
+    const header = root.querySelector('[part="header"]')!;
+    const footer = root.querySelector('[part="footer"]')!;
+    expect(footer.textContent).toContain('2 of 10 in list');
+    expect(
+      header.compareDocumentPosition(root.querySelector('[role="grid"]')!) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      root.querySelector('[role="grid"]')!.compareDocumentPosition(footer) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    element.data = [{ id: 1 }];
+    await vi.waitFor(() => {
+      expect(
+        root.querySelector('[role="status"][aria-live]')!.textContent,
+      ).toContain('Showing 1 of 10');
+    });
+  });
+});

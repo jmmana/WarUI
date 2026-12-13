@@ -3,6 +3,8 @@ export { createRestProvider } from './rest.js';
 export { createGraphQLProvider } from './graphql.js';
 export type {
   WarDataViewTemplateResult,
+  WarDataViewSlotContext,
+  WarDataViewSlots,
   WarDataViewKey,
   WarDataViewItem,
   WarDataViewLoadState,

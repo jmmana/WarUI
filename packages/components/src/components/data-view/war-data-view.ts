@@ -60,6 +60,8 @@ import type {
   WarDataViewRowsRenderedHandler,
   WarDataViewSignal,
   WarDataViewStateChangeHandler,
+  WarDataViewSlotContext,
+  WarDataViewSlots,
   WarDataViewStreamMode,
   WarDataViewSubscribable,
   WarDataViewTemplate,
@@ -219,6 +221,7 @@ export class WarDataView extends WarElement {
     },
     headerTemplate: { attribute: false },
     footerTemplate: { attribute: false },
+    slots: { attribute: false },
     templates: { attribute: false },
     fieldMap: { attribute: false },
     layoutTemplates: { attribute: false },
@@ -351,8 +354,14 @@ export class WarDataView extends WarElement {
   declare stickyFooter: boolean;
   declare stickyOffset: number;
   declare scrollContainer: 'internal' | 'page';
-  declare headerTemplate?: () => WarDataViewTemplateResult;
-  declare footerTemplate?: () => WarDataViewTemplateResult;
+  declare headerTemplate?: (
+    context: WarDataViewSlotContext,
+  ) => WarDataViewTemplateResult;
+  declare footerTemplate?: (
+    context: WarDataViewSlotContext,
+  ) => WarDataViewTemplateResult;
+  /** Named slot renderers; take precedence over headerTemplate and footerTemplate. */
+  declare slots?: WarDataViewSlots;
   declare layoutTemplates: Partial<
     Record<WarDataViewLayout, WarDataViewItemTemplate>
   >;
@@ -722,6 +731,40 @@ export class WarDataView extends WarElement {
   get items(): readonly WarDataViewItem[] {
     return this.rows;
   }
+  /** Context handed to the header and footer slots. */
+  get slotContext(): WarDataViewSlotContext {
+    return {
+      total: this.total ?? this.itemCount,
+      visibleCount: this.itemCount,
+      layout: this.layout,
+    };
+  }
+  private slotWrapper(
+    label: 'Header' | 'Footer',
+    template:
+      | ((context: WarDataViewSlotContext) => WarDataViewTemplateResult)
+      | undefined,
+  ): WarDataViewTemplateResult | typeof nothing {
+    if (!template) return nothing;
+    const content = this.slotTemplate(template);
+    return html`<div
+      role="group"
+      aria-label=${label}
+      part=${label.toLowerCase()}
+    >
+      ${content}
+    </div>`;
+  }
+  private slotTemplate(
+    template:
+      | ((context: WarDataViewSlotContext) => WarDataViewTemplateResult)
+      | undefined,
+  ): WarDataViewTemplateResult | typeof nothing {
+    if (!template) return nothing;
+    const context = this.slotContext;
+    const result = this.safeTemplate(() => template(context));
+    return html`${result}`;
+  }
   get itemCount(): number {
     return this.visible().length;
   }
@@ -1020,8 +1063,11 @@ export class WarDataView extends WarElement {
     this.attempt = 0;
     this.reindex();
     this.setState(this.itemCount ? 'loaded' : 'empty', reason);
-    if (refreshing && oldCount !== this.itemCount)
-      this.announcement = `${this.itemCount} items`;
+    if (
+      oldCount !== this.itemCount &&
+      (refreshing || this.footerTemplate || this.slots?.footer)
+    )
+      this.announcement = `Showing ${this.itemCount} of ${this.total ?? this.itemCount}`;
     this.onDataChange?.(this.rows.length);
     this.emit('data-change', { count: this.rows.length });
     this.requestUpdate();
@@ -2632,13 +2678,7 @@ export class WarDataView extends WarElement {
       this.state === 'loaded' ||
       this.state === 'refreshing' ||
       (this.state === 'error' && this.keepDataOnError);
-    return html`${this.layoutSwitcherTemplate()}${
-        this.headerTemplate
-          ? html`<div role="group" aria-label="Header" part="header">
-              ${this.safeTemplate(this.headerTemplate)}
-            </div>`
-          : nothing
-      }
+    return html`${this.layoutSwitcherTemplate()}${this.slotWrapper('Header', this.slots?.header ?? this.headerTemplate)}
       <div
         role="grid"
         aria-label="Data view"
@@ -2790,13 +2830,7 @@ export class WarDataView extends WarElement {
             </div>`
           : nothing
       }
-      ${
-        this.footerTemplate
-          ? html`<div role="group" aria-label="Footer" part="footer">
-              ${this.safeTemplate(this.footerTemplate)}
-            </div>`
-          : nothing
-      }
+      ${this.slotWrapper('Footer', this.slots?.footer ?? this.footerTemplate)}
       <div role="status" aria-live="polite">${this.announcement}</div>`;
   }
 }
