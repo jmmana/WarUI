@@ -706,4 +706,66 @@ export const virtualScrollerSpecsA13: VirtualScrollerSpec[] = [
       );
     },
   ),
+  spec(
+    'VIRT-A13-F04',
+    'Angular adapter: *warVirtualFor and signals',
+    'The context carries absolute indices, scrolling stays outside the zone and the view cache recycles.',
+    { ...base },
+    async (h) => {
+      const el = mockLayout({ height: 400 });
+      let inside = 0;
+      const api = adapters.createWarAngularAdapter({
+        runInZone: (fn) => {
+          inside++;
+          return fn();
+        },
+        viewCacheSize: 3,
+        options: { count: 30000, estimateSize: 40, overscan: 2 },
+      });
+      api.binding.attach(el);
+      await flushMeasurements(api.binding.getVirtualizer()!);
+      const items = nums(30000);
+      const c = api.contextFor(items, 0);
+      h.check(
+        c.first && c.even && !c.odd && c.count === 30000 && c.$implicit === 0,
+        'the first context is first, even and counts the full list',
+      );
+      const last = api.contextFor(items, 29999);
+      h.check(
+        last.last && last.odd && last.index === 29999,
+        'the last context is last and odd',
+      );
+      const entered = api.zoneEntries();
+      for (let i = 0; i < 30; i++) scrollMock(el, 100 + (i % 5));
+      await flushMeasurements(api.binding.getVirtualizer()!);
+      h.check(
+        api.zoneEntries() - entered <= 1,
+        'many scroll events enter the zone at most once for a range change',
+      );
+      scrollMock(el, 20000);
+      await flushMeasurements(api.binding.getVirtualizer()!);
+      const range = api.visibleRange();
+      h.check(
+        range.start > 400 && api.zoneEntries() > entered,
+        'the visibleRange signal follows the scroll',
+      );
+      const seen: number[] = [];
+      api.rangeChange.subscribe((r) => seen.push(r.start));
+      scrollMock(el, 24000);
+      await flushMeasurements(api.binding.getVirtualizer()!);
+      h.check(seen.length > 0, 'the range output emits a typed payload');
+      const made: object[] = [];
+      const a = api.viewCache.acquire(() => made[made.push({}) - 1]!);
+      api.viewCache.release(a);
+      const b = api.viewCache.acquire(() => made[made.push({}) - 1]!);
+      h.check(
+        a === b && api.viewCache.created() === 1,
+        'a released view is reused',
+      );
+      for (let i = 0; i < 6; i++) api.viewCache.release({});
+      h.check(api.viewCache.size() === 3, 'the cache keeps at most its size');
+      api.binding.detach();
+      h.check(inside >= 1, 'the zone was entered only through the hook');
+    },
+  ),
 ];
