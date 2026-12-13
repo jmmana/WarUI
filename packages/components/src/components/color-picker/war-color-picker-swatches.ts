@@ -18,7 +18,9 @@ export interface WarColorPickerSwatch {
   paletteId?: string;
 }
 
-const CSS = `.swatches{display:grid;gap:var(--war-swatch-gap,4px);grid-template-columns:repeat(var(--cols,8),var(--war-swatch-size,24px))}
+const CSS = `.gh{margin:8px 0 4px;font-size:12px;font-weight:600;background:none;border:0;padding:0;color:inherit}
+.tabs{display:flex;gap:4px;overflow-x:auto}
+.swatches{display:grid;gap:var(--war-swatch-gap,4px);grid-template-columns:repeat(var(--cols,8),var(--war-swatch-size,24px))}
 .sw{box-sizing:border-box;inline-size:var(--war-swatch-size,24px);block-size:var(--war-swatch-size,24px);padding:0;border:1px solid var(--war-color-border,currentColor);border-radius:var(--war-swatch-radius,4px);background:var(--sw);cursor:pointer}
 .sw[aria-checked=true]{outline:2px solid var(--war-color-focus,currentColor);outline-offset:1px}
 .sw{position:relative;inline-size:var(--war-swatch-size,var(--_size));block-size:var(--war-swatch-size,var(--_size));border-radius:var(--war-swatch-radius,var(--_radius))}
@@ -49,9 +51,15 @@ export const colorKey = (color: Required<WarColorPickerColor>): string =>
   `${channels(color).join(',')},${Math.round(color.a * 100)}`;
 
 /** Swatches of the picker; invalid entries are skipped with one warning each. */
-export function swatchList(host: SwatchesHost): WarColorPickerSwatch[] {
+export function swatchList(
+  host: SwatchesHost,
+  source?: WarColorPickerSwatchEntry[],
+  paletteId?: string,
+): WarColorPickerSwatch[] {
   const raw =
-    (rec(host).swatches as WarColorPickerSwatchEntry[] | undefined) ?? [];
+    source ??
+    (rec(host).swatches as WarColorPickerSwatchEntry[] | undefined) ??
+    [];
   const out: WarColorPickerSwatch[] = [];
   raw.forEach((entry, i) => {
     const input: WarColorPickerSwatchInput =
@@ -73,6 +81,7 @@ export function swatchList(host: SwatchesHost): WarColorPickerSwatch[] {
       label: input.label,
       id: input.id,
       index: out.length,
+      paletteId,
     });
   });
   return out;
@@ -231,30 +240,81 @@ function tipOf(host: SwatchesHost, sw: WarColorPickerSwatch): string {
   return format === 'hex' || !sw.label ? cssHex(sw.color) : sw.label;
 }
 
+export interface WarColorPickerPalette {
+  id: string;
+  name: string;
+  swatches: WarColorPickerSwatchEntry[];
+}
+interface Section {
+  id: string | undefined;
+  name: string | undefined;
+  items: (WarColorPickerSwatch | 'none')[];
+}
+/** Sections in order: the plain swatches, then each named palette (empty ones are hidden). */
+function sectionsOf(host: SwatchesHost): Section[] {
+  const out: Section[] = [];
+  const plain = swatchList(host);
+  if (plain.length) out.push({ id: undefined, name: undefined, items: plain });
+  const seen = new Set<string>();
+  for (const p of (rec(host).palettes as WarColorPickerPalette[] | undefined) ??
+    []) {
+    if (seen.has(p.id)) host.warn(`Duplicate palette id: ${p.id}`);
+    seen.add(p.id);
+    const items = swatchList(host, p.swatches, p.id);
+    if (items.length) out.push({ id: p.id, name: p.name, items });
+  }
+  let n = 0;
+  for (const sec of out)
+    for (const sw of sec.items) if (sw !== 'none') sw.index = n++;
+  if (rec(host).showNoColor && out[0]) {
+    const end = rec(host).noColorPosition === 'end';
+    const last = out[out.length - 1]!;
+    if (end) last.items.push('none');
+    else out[0].items.unshift('none');
+  } else if (rec(host).showNoColor)
+    out.push({ id: undefined, name: undefined, items: ['none'] });
+  return out;
+}
+const collapsed = new WeakMap<SwatchesHost, Set<string>>();
+const activeTab = new WeakMap<SwatchesHost, string>();
+
 function render(host: SwatchesHost): TemplateResult | undefined {
-  const list = swatchList(host);
   const only = Boolean(rec(host).swatchOnly);
-  const noColor = Boolean(rec(host).showNoColor);
-  if (list.length === 0 && !noColor)
+  const secs = sectionsOf(host);
+  if (secs.length === 0)
     return only ? html`<p role="status">No swatches available.</p>` : undefined;
+  const flat = secs.flatMap((s) => s.items);
+  const all = flat.filter((x): x is WarColorPickerSwatch => x !== 'none');
   const cols = Math.max(1, Math.trunc(num(host, 'swatchColumns', 8)));
-  const noneActive = noColor && isNoColor(host);
-  const picked = noneActive ? -1 : selectedIndex(host, list);
+  const noneActive = Boolean(rec(host).showNoColor) && isNoColor(host);
+  const preferred = rec(host).selectedPaletteId as string | undefined;
+  const key = colorKey(host.color);
+  const matches = (sw: WarColorPickerSwatch) => colorKey(sw.color) === key;
+  const pickedSw = noneActive
+    ? undefined
+    : (preferred &&
+        all.find((sw) => sw.paletteId === preferred && matches(sw))) ||
+      all.find(matches);
   const view = viewOf(host);
-  const items: (WarColorPickerSwatch | 'none')[] = [
-    ...(noColor && rec(host).noColorPosition !== 'end'
-      ? (['none'] as const)
-      : []),
-    ...list,
-    ...(noColor && rec(host).noColorPosition === 'end'
-      ? (['none'] as const)
-      : []),
-  ];
-  const at = (sw: WarColorPickerSwatch | 'none') =>
-    sw === 'none' ? items.indexOf(sw) : items.indexOf(sw);
+  const layout = String(rec(host).paletteLayout ?? 'groups');
+  const named = secs.filter((s) => s.id !== undefined);
+  const tabbed = layout === 'tabs' && named.length > 0;
+  const controlled = rec(host).activePaletteId as string | undefined;
+  const wanted =
+    controlled ??
+    activeTab.get(host) ??
+    (rec(host).autoActivateSelectedTab && pickedSw?.paletteId) ??
+    undefined;
+  const active = named.find((s) => s.id === wanted) ?? named[0];
+  const visible = tabbed ? [active!] : secs;
+  const none = flat.indexOf('none');
   const tabIndex =
     view.focus ??
-    (noneActive ? items.indexOf('none') : picked >= 0 ? at(list[picked]!) : 0);
+    (noneActive && none >= 0
+      ? none
+      : pickedSw
+        ? flat.indexOf(pickedSw)
+        : flat.indexOf(visible[0]!.items[0]!));
   const wrap = String(rec(host).keyboardWrap ?? 'none');
   let size = SIZES[String(rec(host).swatchSize)] ?? num(host, 'swatchSize', 24);
   if (size < 12) {
@@ -271,12 +331,12 @@ function render(host: SwatchesHost): TemplateResult | undefined {
   const css =
     CSS +
     `.swatches{--cols:${cols};--_size:${size}px;--_radius:${radius};gap:${num(host, 'swatchGap', 4)}px}` +
-    items
-      .map((sw, i) => {
-        if (sw === 'none') return '';
-        const ind = indicatorColor(sw.color, pair, (t) => host.parseAny(t));
-        return `.sw[data-i="${i}"]{--sw:${cssHex(sw.color)};--ind:${ind}}`;
-      })
+    flat
+      .map((sw, i) =>
+        sw === 'none'
+          ? ''
+          : `.sw[data-i="${i}"]{--sw:${cssHex(sw.color)};--ind:${indicatorColor(sw.color, pair, (t) => host.parseAny(t))}}`,
+      )
       .join('');
   const hide = () => {
     window.clearTimeout(view.timer);
@@ -294,31 +354,30 @@ function render(host: SwatchesHost): TemplateResult | undefined {
     if (wait > 0) view.timer = window.setTimeout(run, wait);
     else run();
   };
-  return html`<section data-panel="swatches" aria-label="Swatches">
-    <style>
-      ${css}
-    </style>
-    <div
+  const grid = (sec: Section) => {
+    const base = flat.indexOf(sec.items[0]!);
+    return html`<div
       class="swatches"
       role="radiogroup"
-      aria-label="Preset colors"
+      aria-label=${sec.name ?? 'Preset colors'}
       @focusout=${(e: FocusEvent) => {
         if (!(e.currentTarget as HTMLElement).contains(e.relatedTarget as Node))
           view.focus = undefined;
         hide();
       }}
     >
-      ${items.map((entry, i) => {
-        const none = entry === 'none';
-        const sw = none ? undefined : entry;
-        const name = none
+      ${sec.items.map((entry, local) => {
+        const i = base + local;
+        const isNone = entry === 'none';
+        const sw = isNone ? undefined : entry;
+        const name = isNone
           ? shown(rec(host).noColorLabel, 'No color')
           : nameOf(host, sw!);
-        const text = none ? name : tipOf(host, sw!);
-        const checked = none ? noneActive : !noneActive && sw!.index === picked;
+        const text = isNone ? name : tipOf(host, sw!);
+        const checked = isNone ? noneActive : sw === pickedSw;
         return html`<button
           type="button"
-          class=${`sw${none ? ' none' : ''}`}
+          class=${`sw${isNone ? ' none' : ''}`}
           role="radio"
           data-i=${i}
           data-a=${sw && sw.color.a < 1 && rec(host).showCheckerboard !== false ? '' : nothing}
@@ -327,7 +386,7 @@ function render(host: SwatchesHost): TemplateResult | undefined {
           aria-describedby=${tips && view.tip === i && text !== name ? `${host.panelId}-tip` : nothing}
           tabindex=${i === tabIndex ? '0' : '-1'}
           ?disabled=${host.disabled}
-          @click=${() => (none ? selectNone(host) : select(host, sw!))}
+          @click=${() => (isNone ? selectNone(host) : select(host, sw!))}
           @pointerenter=${() => tips && show(i, delay)}
           @pointerleave=${hide}
           @pointerdown=${(e: PointerEvent) =>
@@ -350,15 +409,15 @@ function render(host: SwatchesHost): TemplateResult | undefined {
             const to = nextIndex(
               e.key,
               e.ctrlKey || e.metaKey,
-              i,
-              items.length,
+              local,
+              sec.items.length,
               cols,
               wrap,
               isRtl(host),
             );
             if (to === undefined) return;
             e.preventDefault();
-            if (to !== i) focusSwatch(host, to);
+            if (to !== local) focusSwatch(host, base + to);
           }}
         >
           ${
@@ -380,8 +439,96 @@ function render(host: SwatchesHost): TemplateResult | undefined {
           }
         </button>`;
       })}
-    </div>
+    </div>`;
+  };
+  const closed = collapsed.get(host) ?? new Set<string>();
+  const group = (sec: Section) => {
+    if (sec.id === undefined || !sec.name) return grid(sec);
+    const open = !closed.has(sec.id);
+    const id = `${host.panelId}-g-${sec.id}`;
+    return html`<div class="group" role="group" aria-labelledby=${id}>
+      ${
+        rec(host).collapsibleGroups
+          ? html`<button
+              type="button"
+              id=${id}
+              class="gh"
+              aria-expanded=${open ? 'true' : 'false'}
+              aria-controls=${`${id}-body`}
+              @click=${() => {
+                const set = collapsed.get(host) ?? new Set<string>();
+                if (set.has(sec.id!)) set.delete(sec.id!);
+                else set.add(sec.id!);
+                collapsed.set(host, set);
+                host.requestUpdate();
+              }}
+            >
+              ${sec.name}
+            </button>`
+          : html`<h4 id=${id} class="gh">${sec.name}</h4>`
+      }
+      <div id=${`${id}-body`} ?hidden=${!open}>${grid(sec)}</div>
+    </div>`;
+  };
+  const tabs = () =>
+    named.length < 2
+      ? nothing
+      : html`<div role="tablist" aria-label="Palettes" class="tabs">
+          ${named.map(
+            (sec) =>
+              html`<button
+                type="button"
+                role="tab"
+                data-tab=${sec.id!}
+                aria-selected=${sec === active ? 'true' : 'false'}
+                tabindex=${sec === active ? '0' : '-1'}
+                @click=${() => switchTab(host, sec.id!)}
+                @keydown=${(e: KeyboardEvent) => {
+                  const at = named.indexOf(sec);
+                  const to =
+                    e.key === 'ArrowRight'
+                      ? (at + 1) % named.length
+                      : e.key === 'ArrowLeft'
+                        ? (at + named.length - 1) % named.length
+                        : e.key === 'Home'
+                          ? 0
+                          : e.key === 'End'
+                            ? named.length - 1
+                            : -1;
+                  if (to < 0) return;
+                  e.preventDefault();
+                  switchTab(host, named[to]!.id!);
+                  void host.updateComplete.then(() =>
+                    host.shadowRoot
+                      ?.querySelector<HTMLElement>(
+                        `[data-tab="${named[to]!.id}"]`,
+                      )
+                      ?.focus(),
+                  );
+                }}
+              >
+                ${sec.name}
+              </button>`,
+          )}
+        </div>`;
+  return html`<section data-panel="swatches" aria-label="Swatches">
+    <style>
+      ${css}
+    </style>
+    ${tabbed ? tabs() : nothing}
+    ${
+      tabbed
+        ? html`<div role="tabpanel" aria-label=${active!.name!}>
+            ${grid(active!)}
+          </div>`
+        : visible.map(group)
+    }
   </section>`;
+}
+function switchTab(host: SwatchesHost, id: string): void {
+  if (rec(host).activePaletteId === undefined) activeTab.set(host, id);
+  host.event('activePaletteChange', { id });
+  host.requestUpdate();
 }
 const isNoColor = (host: SwatchesHost): boolean => {
   const value = shown(rec(host).noColorValue, 'transparent');
@@ -408,6 +555,11 @@ for (const [name, type] of [
   ['swatchColumns', Number],
   ['keyboardWrap', String],
   ['swatchOnly', Boolean],
+  ['paletteLayout', String],
+  ['collapsibleGroups', Boolean],
+  ['activePaletteId', String],
+  ['autoActivateSelectedTab', Boolean],
+  ['selectedPaletteId', String],
   ['swatchTooltip', Boolean],
   ['swatchTooltipDelay', Number],
   ['swatchShape', String],
@@ -426,6 +578,7 @@ for (const [name, type] of [
   });
 for (const name of [
   'swatches',
+  'palettes',
   'swatchTooltipFormat',
   'swatchAriaLabel',
   'swatchSize',

@@ -298,6 +298,14 @@ export class WarColorPicker extends WarElement {
   declare swatchColumns: number | undefined;
   declare keyboardWrap: 'none' | 'row' | 'all' | undefined;
   declare swatchOnly: boolean | undefined;
+  declare palettes:
+    | { id: string; name: string; swatches: (string | WarColorPickerColor)[] }[]
+    | undefined;
+  declare paletteLayout: 'groups' | 'tabs' | undefined;
+  declare collapsibleGroups: boolean | undefined;
+  declare activePaletteId: string | undefined;
+  declare autoActivateSelectedTab: boolean | undefined;
+  declare selectedPaletteId: string | undefined;
   declare swatchTooltip: boolean | undefined;
   declare swatchTooltipDelay: number | undefined;
   declare swatchTooltipFormat:

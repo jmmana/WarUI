@@ -266,4 +266,83 @@ describe('WarColorPicker area A04 swatches and palettes', () => {
     await el.updateComplete;
     expect(el.shadowRoot!.querySelector('[role="status"]')).not.toBeNull();
   });
+  it('COLO-A04-F08 renders named palettes in groups with one selection across them', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const el = await mount({
+      swatches: [],
+      palettes: [
+        { id: 'warm', name: 'Warm', swatches: [SET[0]!, SET[3]!] },
+        { id: 'empty', name: 'Empty', swatches: [] },
+        { id: 'cool', name: 'Cool', swatches: [SET[2]!, SET[0]!] },
+        { id: 'warm', name: 'Again', swatches: [SET[1]!] },
+      ],
+      defaultValue: SET[0]!,
+      collapsibleGroups: true,
+    });
+    const headings = [...el.shadowRoot!.querySelectorAll('.gh')].map((h) =>
+      h.textContent!.trim(),
+    );
+    expect(headings).toEqual(['Warm', 'Cool', 'Again']);
+    expect(warn).toHaveBeenCalled();
+    expect(
+      sw(el).filter((b) => b.getAttribute('aria-checked') === 'true'),
+    ).toHaveLength(1);
+    const select = vi.fn();
+    el.addEventListener('swatchSelect', select);
+    sw(el)[2]!.click();
+    expect((select.mock.calls[0]![0] as CustomEvent).detail.paletteId).toBe(
+      'cool',
+    );
+    el.selectedPaletteId = 'cool';
+    el.defaultValue = SET[0]!;
+    await el.updateComplete;
+    const header =
+      el.shadowRoot!.querySelector<HTMLButtonElement>('button.gh')!;
+    expect(header.getAttribute('aria-expanded')).toBe('true');
+    header.click();
+    await el.updateComplete;
+    expect(
+      el
+        .shadowRoot!.querySelector<HTMLButtonElement>('button.gh')!
+        .getAttribute('aria-expanded'),
+    ).toBe('false');
+  });
+  it('COLO-A04-F09 switches palettes in tabs and keeps the value', async () => {
+    const el = await mount({
+      swatches: [],
+      paletteLayout: 'tabs',
+      palettes: [
+        { id: 'a', name: 'A', swatches: [SET[0]!] },
+        { id: 'b', name: 'B', swatches: [SET[1]!, SET[2]!] },
+      ],
+      defaultValue: SET[2]!,
+      autoActivateSelectedTab: true,
+    });
+    const changed = vi.fn();
+    el.addEventListener('activePaletteChange', changed);
+    const tabs = () => [
+      ...el.shadowRoot!.querySelectorAll<HTMLButtonElement>('[role="tab"]'),
+    ];
+    expect(tabs().map((t) => t.getAttribute('aria-selected'))).toEqual([
+      'false',
+      'true',
+    ]);
+    expect(sw(el)).toHaveLength(2);
+    const before = el.currentValue;
+    press(tabs()[1]!, 'ArrowRight');
+    await el.updateComplete;
+    expect((changed.mock.calls[0]![0] as CustomEvent).detail.id).toBe('a');
+    expect(sw(el)).toHaveLength(1);
+    expect(el.currentValue).toBe(before);
+    el.activePaletteId = 'missing';
+    await el.updateComplete;
+    expect(tabs()[0]!.getAttribute('aria-selected')).toBe('true');
+    el.paletteLayout = 'groups';
+    await el.updateComplete;
+    expect(el.currentValue).toBe(before);
+    el.paletteLayout = 'tabs';
+    el.palettes = [{ id: 'a', name: 'A', swatches: [SET[0]!] }];
+    await el.updateComplete;
+    expect(tabs()).toHaveLength(0);
+  });
 });
