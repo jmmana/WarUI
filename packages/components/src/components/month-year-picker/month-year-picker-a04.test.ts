@@ -438,4 +438,31 @@ describe('WarMonthYearPicker A04 — Panel Views and Drill Navigation', () => {
     expect(el.open).toBe(false);
     expect(el.getValue()).toBeNull();
   });
+
+  it('MONT-A04-F19 Min/Max Constraints Across Views', async () => {
+    const el = await makeView({
+      startView: 'year',
+      viewYear: 2015,
+      minPeriod: '2015-03',
+      maxPeriod: '2030-10',
+      disabledPeriods: ['2015-06'],
+    });
+    // 2014 is completely before minPeriod -> disabled with aria-disabled="true"
+    const cell2014 = pickerCells(el).find((c) => c.dataset.key === '2014');
+    expect(cell2014?.getAttribute('aria-disabled')).toBe('true');
+
+    // 2015 is partially in range -> enabled, drillable, and carries data-partial="true"
+    const cell2015 = pickerCells(el).find((c) => c.dataset.key === '2015');
+    expect(cell2015?.getAttribute('aria-disabled')).toBe('false');
+    expect(cell2015?.dataset.partial).toBe('true');
+
+    // Drill into 2015: Jan & Feb disabled, Jun disabled via disabledPeriods, Mar enabled
+    cell2015?.click();
+    await el.updateComplete;
+    expect(el.getView()).toBe('month');
+    expect(pickerCells(el)[0]?.getAttribute('aria-disabled')).toBe('true');
+    expect(pickerCells(el)[1]?.getAttribute('aria-disabled')).toBe('true');
+    expect(pickerCells(el)[2]?.getAttribute('aria-disabled')).toBe('false');
+    expect(pickerCells(el)[5]?.getAttribute('aria-disabled')).toBe('true');
+  });
 });
