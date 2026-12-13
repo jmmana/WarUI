@@ -97,7 +97,9 @@ export interface WarPivotGridLayoutPersistenceOptions {
   migrate?: (stored: unknown) => WarPivotGridLayoutState | undefined;
 }
 
-export interface WarPivotGridA11yOptions {
+import type { WarPivotGridA11yExtended } from './pivot-a11.js';
+
+export interface WarPivotGridA11yOptions extends WarPivotGridA11yExtended {
   announceLayoutChanges?: 'off' | 'brief' | 'verbose';
   describeLayoutShortcut?: string;
 }

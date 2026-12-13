@@ -74,6 +74,15 @@ import {
   type WarPivotGridViewBundle,
 } from './pivot-state.js';
 import {
+  WarPivotGridA11yController,
+  type WarPivotGridA11yHost,
+} from './pivot-a11-dom.js';
+import type {
+  WarPivotGridAriaSnapshot,
+  WarPivotGridCellHeaders,
+  WarPivotGridNavPos,
+} from './pivot-a11.js';
+import {
   ChartBinding,
   chartDataOf,
   chartTypeReason,
@@ -723,7 +732,6 @@ export class WarPivotGrid extends WarElement {
     activePreset: { attribute: 'active-preset' },
     layoutHistory: { attribute: false },
     layoutPersistence: { attribute: false },
-    a11y: { attribute: false },
     messages: { attribute: false },
     valuesPlacement: { attribute: 'values-placement' },
     valuesPosition: { attribute: 'values-position', type: Number },
@@ -788,6 +796,7 @@ export class WarPivotGrid extends WarElement {
     exportOptions: { attribute: false },
     exportTitle: { attribute: 'export-title' },
     stateOptions: { attribute: false },
+    a11y: { attribute: false },
     csvOptions: { attribute: false },
     xlsxOptions: { attribute: false },
     jsonOptions: { attribute: false },
@@ -1004,6 +1013,8 @@ export class WarPivotGrid extends WarElement {
   declare exportOptions: WarPivotGridExportOptions | undefined;
   declare exportTitle: string | undefined;
   declare stateOptions: WarPivotGridStateOptions | undefined;
+  private a11yDepth = 1;
+  private readonly a11yCtl = new WarPivotGridA11yController(this.a11yHost());
   declare csvOptions: WarPivotGridCsvOptions | undefined;
   declare xlsxOptions: WarPivotGridXlsxOptions | undefined;
   declare jsonOptions: WarPivotGridJsonOptions | undefined;
@@ -1291,8 +1302,80 @@ export class WarPivotGrid extends WarElement {
     }
   };
 
+  private a11yHost(): WarPivotGridA11yHost {
+    // eslint-disable-next-line @typescript-eslint/no-this-alias
+    const self = this;
+    return {
+      get shadowRoot() {
+        return self.shadowRoot;
+      },
+      options: () => this.a11y,
+      label: () => this.label,
+      labelledBy: () => this.labelledBy,
+      locale: () => this.locale,
+      rtl: () => this.direction === 'rtl',
+      rowFieldCount: () => this.rows.length,
+      rowFieldNames: () => [...this.rows],
+      rowTree: () => this.result?.rowTree,
+      rows: () =>
+        this.rowItems().map((r) => ({
+          kind: r.kind,
+          node: r.node,
+          expanded:
+            r.kind === 'leaf' && this.isExpanded('rows', r.node.path),
+          loading: this.lazyLoading.has(pivotPathKey(r.node.path)),
+        })),
+      hasSubtotals: () => this.rowItems().some((r) => r.kind === 'subtotal'),
+      hasGrandTotal: () => this.rowItems().some((r) => r.kind === 'grand'),
+      loading: () => this.loading,
+      headerRowCount: () => this.a11yDepth,
+      firstRenderedRow: () => this.rowBase,
+      emit: (n, d, o) => this.emit(n, d, o),
+      toggleRow: (path, open) => this.setMember('rows', [...path], open),
+      toggleColumn: (path, open) => this.setMember('columns', [...path], open),
+      scrollToRow: (i) => this.scrollToRow(i),
+      requestUpdate: () => this.requestUpdate(),
+    };
+  }
+
+  /** Root ARIA attributes and the rendered row window, for inspection. */
+  getAriaSnapshot(): WarPivotGridAriaSnapshot {
+    return this.a11yCtl.getAriaSnapshot();
+  }
+
+  /** The ordered row and column header texts that name a logical cell (0-based). */
+  getCellHeaders(row: number, col: number): WarPivotGridCellHeaders {
+    return this.a11yCtl.getCellHeaders(row, col);
+  }
+
+  /** The cell holding the roving tab stop, in 0-based logical coordinates. */
+  getFocusedCell(): WarPivotGridNavPos | undefined {
+    return this.a11yCtl.getFocusedCell();
+  }
+
+  /** Moves keyboard focus to a logical cell (0-based, header rows included). */
+  focusCellA11y(row: number, col: number): void {
+    this.a11yCtl.focusCell(row, col);
+  }
+
+  /** Scrolls a logical cell fully into view below sticky headers. */
+  scrollCellIntoView(row: number, col: number): void {
+    this.a11yCtl.scrollCellIntoView(row, col);
+  }
+
+  /** Announces a message through the single polite live region. */
+  announceMessage(
+    message: string,
+    politeness: 'polite' | 'assertive' = 'polite',
+  ): void {
+    this.a11yCtl.announce(message, politeness);
+  }
+
+  private lazyLoading = new Set<string>();
+
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    this.a11yCtl.dispose();
     this.removeEventListener('keydown', this.onHistoryKey);
     this.teardownState();
     this.unbindChart();
@@ -3363,6 +3446,7 @@ export class WarPivotGrid extends WarElement {
     this.paintVirtual();
     this.measureRows();
     this.wireInteraction();
+    this.a11yCtl.apply();
     this.paintRules();
     this.paintSelection();
     this.syncInteractionState();
@@ -4931,6 +5015,7 @@ export class WarPivotGrid extends WarElement {
   }
 
   private onGridKey(e: KeyboardEvent): void {
+    if (this.a11yCtl.onKey(e)) return;
     if (e.key === 'Escape') {
       this.closeContextMenu();
       if (this.tip) {
@@ -8952,6 +9037,7 @@ export class WarPivotGrid extends WarElement {
     this.rowBase = win.r.first;
     this.lastWin = win;
     const depth = Math.max(1, ...cols.map((c) => c.labels.length));
+    this.a11yDepth = depth;
     const opts = this.viewOptions();
     const K = headerColumns(opts);
     const frozen = this.frozenCount();

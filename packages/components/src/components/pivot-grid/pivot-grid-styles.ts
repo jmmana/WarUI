@@ -311,6 +311,44 @@ export const pivotGridStyles = [
       gap: 0.25rem;
       min-block-size: 28px;
     }
+    .a11y-live {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    .a11y-menu {
+      position: absolute;
+      z-index: 20;
+      margin: 0;
+      padding: 0.25rem;
+      list-style: none;
+      background: var(--war-pivot-menu-bg, Canvas);
+      color: var(--war-pivot-menu-fg, CanvasText);
+      border: 1px solid currentColor;
+    }
+    .a11y-menu button {
+      display: block;
+      inline-size: 100%;
+      text-align: start;
+      min-block-size: 24px;
+    }
+    th:focus-visible,
+    td:focus-visible {
+      outline: var(--war-focus-ring-width, 2px) solid var(--war-focus-ring-color, Highlight);
+      outline-offset: calc(-1 * var(--war-focus-ring-width, 2px) - var(--war-focus-ring-offset, 0px));
+    }
+    :host([data-focus-always]) th:focus,
+    :host([data-focus-always]) td:focus {
+      outline: var(--war-focus-ring-width, 2px) solid var(--war-focus-ring-color, Highlight);
+      outline-offset: calc(-1 * var(--war-focus-ring-width, 2px));
+    }
+    .scroller {
+      scroll-padding-block-start: var(--war-pivot-scroll-padding, 3rem);
+      scroll-padding-inline-start: var(--war-pivot-scroll-padding-inline, 6rem);
+    }
     .live {
       position: absolute;
       inline-size: 1px;
