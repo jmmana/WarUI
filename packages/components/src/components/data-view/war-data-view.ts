@@ -4993,6 +4993,7 @@ export class WarDataView extends WarElement {
           tree,
           (k) => this.toggleLocalGroup(k),
           (g) => !!F.isGroupCollapsed?.(this, g),
+          this.groupOptions,
         ) ?? [])
       : [];
   }
@@ -5098,7 +5099,7 @@ export class WarDataView extends WarElement {
             ${
               template
                 ? this.safeTemplate(() => template(group))
-                : html`${group.label} (${group.count})`
+                : html`${group.label}${group.countText ? ` ${group.countText}` : ''}`
             }
           </button>
         </div>

@@ -413,3 +413,53 @@ describe('WarDataView DATA-A05-F07 sticky group headers', () => {
     vi.unstubAllGlobals();
   });
 });
+
+describe('WarDataView DATA-A05-F08 header counts', () => {
+  const data = [
+    { id: 1, a: 'x', b: 'p' },
+    { id: 2, a: 'x', b: 'q' },
+    { id: 3, a: 'x', b: 'q' },
+  ];
+  const header = (element: WarDataView, at = 0): string =>
+    element
+      .shadowRoot!.querySelectorAll('[part="group-header"] button')
+      [at]!.textContent!.trim();
+  it('DATA-A05-F08 shows leaf counts by default, also when collapsed', async () => {
+    const element = view();
+    element.data = data;
+    element.groupBy = 'a';
+    await mount(element);
+    expect(header(element)).toBe('x (3)');
+    element.collapseGroup(['x']);
+    await element.updateComplete;
+    expect(header(element)).toBe('x (3)');
+    expect(element.getGroups()[0]!.leafCount).toBe(3);
+  });
+  it('DATA-A05-F08 counts children, hides the count and formats as text', async () => {
+    const element = view();
+    element.data = data;
+    element.groupBy = ['a', 'b'];
+    element.groupOptions = { groupCount: 'children' };
+    await mount(element);
+    expect(header(element)).toBe('x (2)');
+    element.groupOptions = { groupCount: false };
+    await element.updateComplete;
+    expect(header(element)).toBe('x');
+    element.groupOptions = {
+      groupCountFormat: (n, g) => `<b>${n}</b> of ${g.label}`,
+    };
+    await element.updateComplete;
+    expect(header(element)).toBe('x <b>3</b> of x');
+    expect(
+      element.shadowRoot!.querySelector('[part="group-header"] b'),
+    ).toBeNull();
+  });
+  it('DATA-A05-F08 formats numbers with the configured locale', async () => {
+    const element = view();
+    element.data = Array.from({ length: 1500 }, (_, id) => ({ id, a: 'x' }));
+    element.groupBy = 'a';
+    element.groupOptions = { locale: 'de-DE' };
+    await mount(element);
+    expect(header(element)).toBe('x (1.500)');
+  });
+});

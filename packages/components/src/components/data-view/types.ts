@@ -419,6 +419,10 @@ export interface WarDataViewGroupContext {
   level?: number;
   parentKey?: string;
   keyPath?: string[];
+  leafCount?: number;
+  childCount?: number;
+  /** Pre-formatted header count, empty when hidden. */
+  countText?: string;
   siblings?: number;
   position?: number;
 }

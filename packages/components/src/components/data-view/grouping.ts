@@ -15,6 +15,9 @@ export interface WarDataViewGroupInfo {
   parentKey?: string;
   keyPath: string[];
   count: number;
+  /** Items under the group after filtering, including descendants. */
+  leafCount?: number;
+  childCount?: number;
 }
 
 export interface WarDataViewGroupsChange {
@@ -51,6 +54,12 @@ export interface WarDataViewGroupOptions {
   /** Initial expansion, for every level or per level. Default true. */
   groupsExpandedByDefault?: boolean | boolean[];
   expansionPersistence?: WarDataViewExpansionPersistence;
+  /** Header count: false hides it, 'leaves' (default) counts items, 'children' counts subgroups. */
+  groupCount?: boolean | 'leaves' | 'children';
+  /** Formats the count; the output is rendered as text. */
+  groupCountFormat?: (count: number, group: WarDataViewGroupInfo) => string;
+  /** BCP 47 locale for count formatting. */
+  locale?: string;
 }
 
 export interface WarDataViewGroupingOptions extends WarDataViewGroupOptions {
@@ -285,11 +294,30 @@ export function groupTreeFor(
   return tree;
 }
 
+function countText(node: Node, options?: WarDataViewGroupOptions): string {
+  const mode = options?.groupCount ?? 'leaves';
+  if (mode === false) return '';
+  const value =
+    mode === 'children' && node.children.length
+      ? node.children.length
+      : node.count;
+  const info = {
+    ...node,
+    leafCount: node.count,
+    childCount: node.children.length,
+  };
+  const text = options?.groupCountFormat
+    ? options.groupCountFormat(value, info)
+    : new Intl.NumberFormat(options?.locale).format(value);
+  return options?.groupCountFormat ? text : `(${text})`;
+}
+
 /** Flat render list: a group, then (when expanded) its children or its items. */
 export function flattenGroups(
   tree: Node[],
   toggle: (key: string) => void,
   isCollapsed: (group: WarDataViewGroupInfo) => boolean,
+  options?: WarDataViewGroupOptions,
 ): WarDataViewGroupContext[] {
   const out: WarDataViewGroupContext[] = [];
   const visit = (nodes: Node[]): void => {
@@ -308,6 +336,9 @@ export function flattenGroups(
         keyPath: node.keyPath,
         siblings: nodes.length,
         position: index + 1,
+        leafCount: node.count,
+        childCount: node.children.length,
+        countText: countText(node, options),
       } as WarDataViewGroupContext);
       if (!collapsed) visit(node.children);
     });
@@ -328,6 +359,8 @@ export function listGroups(tree: Node[]): WarDataViewGroupInfo[] {
         parentKey: n.parentKey,
         keyPath: n.keyPath,
         count: n.count,
+        leafCount: n.count,
+        childCount: n.children.length,
       });
       visit(n.children);
     }
