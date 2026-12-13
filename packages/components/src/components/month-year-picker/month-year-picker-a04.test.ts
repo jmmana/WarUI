@@ -332,4 +332,23 @@ describe('WarMonthYearPicker A04 — Panel Views and Drill Navigation', () => {
     await rm.drillUp();
     expect(starts).toBe(0);
   });
+
+  it('MONT-A04-F14 Directional Slide on Paging', async () => {
+    const el = await makeView({ pagingTransition: 'slide', dir: 'ltr' });
+    el.navigate(1);
+    await el.updateComplete;
+    expect(pickerGrid(el)?.getAttribute('data-slide-dir')).toBe('left');
+
+    // Mirrored in RTL
+    el.dir = 'rtl';
+    el.navigate(1);
+    await el.updateComplete;
+    expect(pickerGrid(el)?.getAttribute('data-slide-dir')).toBe('right');
+
+    // Suppressed under reduced motion
+    el.motion = 'reduce';
+    el.navigate(1);
+    await el.updateComplete;
+    expect(pickerGrid(el)?.getAttribute('data-slide-dir')).toBeNull();
+  });
 });
