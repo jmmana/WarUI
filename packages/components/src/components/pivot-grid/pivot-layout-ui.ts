@@ -163,6 +163,12 @@ export const PIVOT_MESSAGES: Record<string, string> = {
   'filter.operator': 'Operator',
   'filter.value': 'Value',
   'filter.valueTo': 'To',
+  'filter.direction': 'Direction',
+  'filter.count': 'Count',
+  'filter.ties': 'Ties',
+  'filter.from': 'From',
+  'filter.dateTo': 'Until',
+  'filter.invalid': 'Enter a valid value for this filter.',
   'value.title': 'Settings for {field}',
   'value.summary': 'Summarize by',
   'value.caption': 'Caption',
@@ -257,8 +263,13 @@ export class PivotLayoutController {
         query: string;
         scroll: number;
         error?: string;
-        mode?: 'members' | 'label';
+        mode?: 'members' | 'label' | 'value' | 'topN' | 'date';
         operator?: string;
+        direction?: 'top' | 'bottom';
+        count?: string;
+        ties?: 'strict' | 'includeTies';
+        dateFrom?: string;
+        dateTo?: string;
         value?: string;
         valueTo?: string;
         timer?: ReturnType<typeof setTimeout>;
@@ -1051,9 +1062,152 @@ export class PivotLayoutController {
       : all;
   }
 
+  private renderFormFilter(
+    p: NonNullable<PivotLayoutController['popup']>,
+  ): TemplateResult {
+    const input = (
+      field: 'value' | 'valueTo' | 'count' | 'dateFrom' | 'dateTo',
+      label: string,
+      type: string,
+    ) =>
+      html`<label
+        >${label}
+        <input
+          type=${type}
+          data-field=${field}
+          .value=${p[field] ?? ''}
+          @input=${(e: Event) => {
+            p[field] = (e.target as HTMLInputElement).value;
+            this.host.requestUpdate();
+          }}
+      /></label>`;
+    const select = (
+      field: 'operator' | 'direction' | 'ties',
+      label: string,
+      options: readonly string[],
+      current: string,
+    ) =>
+      html`<label
+        >${label}
+        <select
+          data-field=${field}
+          @change=${(e: Event) => {
+            (p as Record<string, unknown>)[field] = (
+              e.target as HTMLSelectElement
+            ).value;
+            this.host.requestUpdate();
+          }}
+        >
+          ${options.map(
+            (o) =>
+              html`<option value=${o} ?selected=${current === o}>${o}</option>`,
+          )}
+        </select></label
+      >`;
+    if (p.mode === 'topN')
+      return html`${select(
+        'direction',
+        this.t('filter.direction'),
+        ['top', 'bottom'],
+        p.direction ?? 'top',
+      )}${input('count', this.t('filter.count'), 'number')}${select(
+        'ties',
+        this.t('filter.ties'),
+        ['strict', 'includeTies'],
+        p.ties ?? 'strict',
+      )}`;
+    if (p.mode === 'date') {
+      const op = p.operator ?? 'between';
+      return html`${select(
+        'operator',
+        this.t('filter.operator'),
+        ['between', 'before', 'after', 'equals'],
+        op,
+      )}${input('dateFrom', this.t('filter.from'), 'date')}${op === 'between'
+        ? input('dateTo', this.t('filter.dateTo'), 'date')
+        : nothing}`;
+    }
+    const op = p.operator ?? 'greaterThan';
+    return html`${select(
+      'operator',
+      this.t('filter.operator'),
+      [
+        'equals',
+        'notEquals',
+        'greaterThan',
+        'greaterOrEqual',
+        'lessThan',
+        'lessOrEqual',
+        'between',
+        'notBetween',
+      ],
+      op,
+    )}${input('value', this.t('filter.value'), 'number')}${op === 'between' ||
+    op === 'notBetween'
+      ? input('valueTo', this.t('filter.valueTo'), 'number')
+      : nothing}`;
+  }
+
+  /** The filter described by the value, top N or date form, or undefined when invalid. */
+  private buildFormFilter(
+    p: NonNullable<PivotLayoutController['popup']>,
+  ): Record<string, unknown> | undefined {
+    if (p.mode === 'topN') {
+      const count = Number(p.count);
+      if (p.count === undefined || p.count.trim() === '' || !(count >= 0))
+        return undefined;
+      return {
+        type: 'topN',
+        direction: p.direction ?? 'top',
+        count: Math.floor(count),
+        tiePolicy: p.ties ?? 'strict',
+      };
+    }
+    if (p.mode === 'date') {
+      const op = p.operator ?? 'between';
+      const from = p.dateFrom?.trim();
+      const to = p.dateTo?.trim();
+      if (!from || (op === 'between' && !to)) return undefined;
+      return {
+        type: 'date',
+        operator: op,
+        from,
+        ...(op === 'between' ? { to } : {}),
+      };
+    }
+    const value = Number(p.value);
+    if (p.value === undefined || p.value.trim() === '' || Number.isNaN(value))
+      return undefined;
+    const op = p.operator ?? 'greaterThan';
+    const between = op === 'between' || op === 'notBetween';
+    const valueTo = Number(p.valueTo);
+    if (between && (!p.valueTo?.trim() || Number.isNaN(valueTo)))
+      return undefined;
+    return {
+      type: 'value',
+      operator: op,
+      value,
+      ...(between ? { valueTo } : {}),
+    };
+  }
+
   applyFilter(): void {
     const p = this.popup;
     if (!p) return;
+    if (p.mode === 'value' || p.mode === 'topN' || p.mode === 'date') {
+      const f = this.buildFormFilter(p);
+      if (!f) {
+        p.error = this.t('filter.invalid');
+        this.host.requestUpdate();
+        return;
+      }
+      p.error = undefined;
+      if (this.host.applyLabelFilter(p.field, f)) {
+        this.popup = undefined;
+        this.host.requestUpdate();
+      }
+      return;
+    }
     if (p.mode === 'label') {
       const f = {
         type: 'label',
@@ -1780,11 +1934,21 @@ export class PivotLayoutController {
                 <select
                   data-action="filter-type"
                   @change=${(e: Event) => {
+                    const v = (e.target as HTMLSelectElement).value;
                     p.mode =
-                      (e.target as HTMLSelectElement).value === 'label'
-                        ? 'label'
+                      v === 'label' ||
+                      v === 'value' ||
+                      v === 'topN' ||
+                      v === 'date'
+                        ? v
                         : 'members';
-                    p.operator ??= 'contains';
+                    p.operator =
+                      p.mode === 'value'
+                        ? 'greaterThan'
+                        : p.mode === 'date'
+                          ? 'between'
+                          : 'contains';
+                    p.error = undefined;
                     this.host.requestUpdate();
                   }}
                 >
@@ -1794,10 +1958,21 @@ export class PivotLayoutController {
                   <option value="label" ?selected=${p.mode === 'label'}>
                     Label
                   </option>
+                  <option value="value" ?selected=${p.mode === 'value'}>
+                    Value
+                  </option>
+                  <option value="topN" ?selected=${p.mode === 'topN'}>
+                    Top N
+                  </option>
+                  <option value="date" ?selected=${p.mode === 'date'}>
+                    Date
+                  </option>
                 </select></label
               >
               ${
-                p.mode === 'label'
+                p.mode === 'value' || p.mode === 'topN' || p.mode === 'date'
+                  ? this.renderFormFilter(p)
+                  : p.mode === 'label'
                   ? html`<label
                         >${this.t('filter.operator')}
                         <select

@@ -543,6 +543,10 @@ export const pivotGridStyles = [
         background-color: color-mix(in srgb, var(--_accent) 50%, transparent);
       }
     }
+    .precision-notice {
+      padding: 0.25rem 0.5rem;
+      border: 1px solid var(--_border);
+    }
     .selection-summary {
       display: flex;
       gap: 1rem;

@@ -2229,9 +2229,17 @@ export class WarPivotGrid extends WarElement {
     forward('dataQualityIssues', 'data-quality-issues');
     forward('changesApplied', 'changes-applied');
     forward('layoutRejected', 'layout-rejected');
-    forward('aggregated', 'aggregation-complete');
+    engine.on('aggregated', (detail) => {
+      this.precisionIds.clear();
+      this.emit('aggregation-complete', detail);
+    });
     forward('cellError', 'cell-error');
-    forward('precisionWarning', 'precision-warning');
+    engine.on('precisionWarning', (detail) => {
+      const d = detail as { id?: string; field?: string; cells?: string[] };
+      this.precisionIds.set(d.id ?? d.field ?? '', d.cells?.length ?? 0);
+      this.requestUpdate();
+      this.emit('precision-warning', detail);
+    });
     forward('aggregateRegistered', 'aggregate-registered');
     for (const [name, c] of this.customAggregates)
       engine.registerAggregator(name, c.def, { override: c.override });
@@ -4687,7 +4695,7 @@ export class WarPivotGrid extends WarElement {
         data-panel=${lc.visible && fl?.enabled ? 'open' : 'closed'}
       >
         <div class="main">
-          ${this.renderExportMenu()}${this.renderStateChrome()}${lc.renderGroupingBar()}${this.renderFilterChrome()}${this.renderTable()}
+          ${this.renderExportMenu()}${this.renderStateChrome()}${lc.renderGroupingBar()}${this.renderFilterChrome()}${this.renderPrecisionNotice()}${this.renderTable()}
         </div>
         ${lc.renderPanel()}
       </div>
@@ -7138,6 +7146,8 @@ export class WarPivotGrid extends WarElement {
   private defaultViewId: string | undefined;
   private dirtyNow = false;
   private persistStatus = 'idle';
+  /** Value fields whose cells exceeded the safe numeric range, with the cell count. */
+  private precisionIds = new Map<string, number>();
   private savingNow: Promise<void> | undefined;
   private urlApplying = false;
   private tabId = Math.random().toString(36).slice(2);
@@ -9628,6 +9638,22 @@ export class WarPivotGrid extends WarElement {
       ) + `: ${result.values[c.vi]?.caption ?? measure}`,
     );
     this.a11yCtl.restoreFocusAfterRender(e.currentTarget as Element | null);
+  }
+
+  /** A polite status region naming the fields whose totals lost precision. */
+  private renderPrecisionNotice(): TemplateResult | typeof nothing {
+    if (!this.precisionIds.size) return nothing;
+    const cells = [...this.precisionIds.values()].reduce((a, n) => a + n, 0);
+    return html`<div
+      class="precision-notice"
+      role="status"
+      aria-live="polite"
+      data-precision-warning
+    >
+      Precision warning: ${cells} ${cells === 1 ? 'cell' : 'cells'} in
+      ${[...this.precisionIds.keys()].join(', ')}
+      exceed the safe integer range. Use decimal numeric mode for exact totals.
+    </div>`;
   }
 
   private renderFilterChrome(): TemplateResult | typeof nothing {

@@ -1159,3 +1159,85 @@ test('PIVO-A05-F21 server delegation: query payload, stale requests, members, ca
   });
   expect(qa(el, '[data-member]')).toHaveLength(1);
 });
+
+test('PIVO-A05-F10 the filter popup has value, top N and date forms', async () => {
+  const data: Row[] = [
+    { r: 'N', c: 'a', v: 3, d: new Date(Date.UTC(2024, 0, 5)) },
+    { r: 'N', c: 'b', v: 9, d: new Date(Date.UTC(2024, 5, 5)) },
+    { r: 'S', c: 'a', v: 8, d: new Date(Date.UTC(2023, 0, 5)) },
+    { r: 'E', c: 'a', v: 1, d: new Date(Date.UTC(2023, 2, 5)) },
+  ];
+  const el = await grid(data, { rows: ['r'], fieldList: { enabled: true } });
+  const fill = async (field: string, value: string) => {
+    const input = q<HTMLInputElement>(el, `[data-field="${field}"]`);
+    if (!input) throw new Error(`no ${field}`);
+    input.value = value;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    await el.updateComplete;
+  };
+  const pick = async (mode: string) => {
+    el.openFieldFilter('r');
+    await el.updateComplete;
+    const t = q<HTMLSelectElement>(el, '[data-action="filter-type"]');
+    if (!t) throw new Error('no type select');
+    t.value = mode;
+    t.dispatchEvent(new Event('change', { bubbles: true }));
+    await el.updateComplete;
+  };
+  await pick('value');
+  await fill('value', '');
+  await click(el, q(el, '[data-action="filter-apply"]'));
+  expect(q(el, '.popup-error')).not.toBeNull();
+  await fill('value', '10');
+  await click(el, q(el, '[data-action="filter-apply"]'));
+  await tick(el);
+  expect(labels(el)).toEqual(['N']);
+  expect(el.getFilterState().filters['r']?.[0]).toMatchObject({
+    type: 'value',
+    operator: 'greaterThan',
+    value: 10,
+  });
+  el.clearFilter('r');
+  await tick(el);
+  await pick('topN');
+  await fill('count', '1');
+  await click(el, q(el, '[data-action="filter-apply"]'));
+  await tick(el);
+  expect(labels(el)).toEqual(['N']);
+  el.clearFilter('r');
+  await tick(el);
+  await pick('date');
+  const op = q<HTMLSelectElement>(el, '[data-field="operator"]');
+  if (op) {
+    op.value = 'after';
+    op.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  await el.updateComplete;
+  await fill('dateFrom', '2023-12-31');
+  await click(el, q(el, '[data-action="filter-apply"]'));
+  await tick(el);
+  expect(el.getFilterState().filters['r']?.[0]).toMatchObject({
+    type: 'date',
+    operator: 'after',
+  });
+});
+
+test('PIVO-A05-F10 parents left without children are hidden', async () => {
+  const data: Row[] = [
+    { r: 'N', c: 'a', v: 3 },
+    { r: 'N', c: 'b', v: 9 },
+    { r: 'S', c: 'a', v: 1 },
+    { r: 'S', c: 'b', v: 2 },
+  ];
+  const el = await grid(data, { rows: ['r', 'c'] });
+  el.applyFilter('c', {
+    type: 'value',
+    measure: 'v',
+    operator: 'greaterThan',
+    value: 5,
+  });
+  await tick(el);
+  const all = rowLabels(el);
+  expect(all).toContain('N');
+  expect(all).not.toContain('S');
+});

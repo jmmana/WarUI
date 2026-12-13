@@ -424,7 +424,6 @@ test('PIVO-A03-F14 percent of grand, row and column total', async () => {
   expect(sum).toBeCloseTo(1, 9);
   expect(el.getCellValue(['North'], [])).toBe(1);
   const runs = record(el, 'war-aggregation-complete');
-  const changes = record(el, 'war-show-values-as-change');
   el.setValueField('revenue', {
     showValuesAs: { mode: 'percentOfColumnTotal' },
   });
@@ -664,4 +663,36 @@ test('PIVO-A03-F21 compensated sums, decimal mode and precision warnings', async
   expect(warns).toHaveLength(1);
   const el = await make({ numericMode: 'decimal', decimalScale: 2 });
   expect(el.numericMode).toBe('decimal');
+});
+
+test('PIVO-A03-F21 the element shows a precision status region and clears it', async () => {
+  const big = [
+    { g: 'a', v: 2 ** 53 + 2 },
+    { g: 'a', v: 1 },
+  ];
+  const el = await make(
+    { rows: ['g'], columns: [], values: [{ field: 'v' }] },
+    big,
+  );
+  await el.updateComplete;
+  const note = q(el, '[data-precision-warning]');
+  expect(note?.getAttribute('role')).toBe('status');
+  expect(note?.textContent).toMatch(/Precision warning/);
+  el.data = [{ g: 'a', v: 1 }];
+  await el.updateComplete;
+  await el.updateComplete;
+  expect(q(el, '[data-precision-warning]')).toBeNull();
+});
+
+test('PIVO-A03-F13 show values as goes through the element property', async () => {
+  const el = await make({
+    rows: ['region'],
+    columns: [],
+    values: [{ field: 'revenue', showValuesAs: { mode: 'percentOfGrandTotal' } }],
+  });
+  const total = el.getCellValue([], []);
+  expect(total).toBe(1);
+  el.values = [{ field: 'revenue', showValuesAs: { mode: 'none' } }];
+  await el.updateComplete;
+  expect(el.getCellValue([], [])).toBeGreaterThan(1);
 });
