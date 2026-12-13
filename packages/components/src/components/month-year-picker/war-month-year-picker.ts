@@ -157,6 +157,36 @@ import {
   type WarMonthYearPickerYearSelectOrder,
   type WarMonthYearPickerYearSelectRange,
 } from './month-year-picker-nav.js';
+import {
+  mypCompileBlackouts,
+  mypFormatAvailabilitySummary,
+  mypMatchBlackout,
+  mypParseYm,
+  mypResolveNowInTimeZone,
+  mypResolveReasonPrecedence,
+  mypYmToIndex,
+  type CompiledBlackouts,
+  type WarMonthYearPickerAvailabilityLoader,
+  type WarMonthYearPickerBlackoutEntry,
+  type WarMonthYearPickerBlackoutRule,
+  type WarMonthYearPickerCellState,
+  type WarMonthYearPickerConstraintCallbackContext,
+  type WarMonthYearPickerConstraintCode,
+  type WarMonthYearPickerConstraintReason,
+  type WarMonthYearPickerConstraintSource,
+  type WarMonthYearPickerDependencyPolicy,
+  type WarMonthYearPickerDisabledFocusMode,
+  type WarMonthYearPickerLinkedField,
+  type WarMonthYearPickerLocaleText,
+  type WarMonthYearPickerMonthDisabledFn,
+  type WarMonthYearPickerMonthReadOnlyFn,
+  type WarMonthYearPickerOutOfRangeBehavior,
+  type WarMonthYearPickerPeriodState,
+  type WarMonthYearPickerReconcilePolicy,
+  type WarMonthYearPickerRenderReasonFn,
+  type WarMonthYearPickerValidationResult,
+  type WarMonthYearPickerYearDisabledFn,
+} from './month-year-picker-constraints.js';
 
 interface GridCellItem {
   label: string;
@@ -164,6 +194,10 @@ interface GridCellItem {
   value: WarMonthYearPickerValue;
   selected: boolean;
   disabled: boolean;
+  readOnly?: boolean;
+  cellState?: WarMonthYearPickerCellState;
+  reasonText?: string | null;
+  periodState?: WarMonthYearPickerPeriodState;
   isToday?: boolean;
   isPartial?: boolean;
   isAdjacent?: boolean;
@@ -405,6 +439,40 @@ export class WarMonthYearPicker extends WarKitElement {
     wheelNavigation: { type: Boolean, attribute: 'wheel-navigation' },
     swipeNavigation: { type: Boolean, attribute: 'swipe-navigation' },
     announceNavigation: { type: Boolean, attribute: 'announce-navigation' },
+    min: { attribute: 'min' },
+    max: { attribute: 'max' },
+    hideOutOfRange: { type: Boolean, attribute: 'hide-out-of-range' },
+    disablePast: { type: Boolean, attribute: 'disable-past' },
+    disableFuture: { type: Boolean, attribute: 'disable-future' },
+    referenceDate: { attribute: 'reference-date' },
+    isMonthDisabled: { attribute: false },
+    isYearDisabled: { attribute: false },
+    deriveYearDisabled: { type: Boolean, attribute: 'derive-year-disabled' },
+    blackoutPeriods: { attribute: false },
+    blackoutRules: { attribute: false },
+    readOnlyPeriods: { attribute: false },
+    isMonthReadOnly: { attribute: false },
+    showDisabledReason: { type: Boolean, attribute: 'show-disabled-reason' },
+    renderReason: { attribute: false },
+    localeText: { attribute: false },
+    disabledFocusMode: { attribute: 'disabled-focus-mode' },
+    outOfRangeBehavior: { attribute: 'out-of-range-behavior' },
+    linkedMin: { attribute: false },
+    linkedMax: { attribute: false },
+    dependencyPolicy: { attribute: 'dependency-policy' },
+    reconcilePolicy: { attribute: 'reconcile-policy' },
+    constraintContext: { attribute: false },
+    constraintKey: { attribute: 'constraint-key' },
+    loadAvailability: { attribute: false },
+    availabilityCache: { type: Boolean, attribute: 'availability-cache' },
+    announceAvailability: { type: Boolean, attribute: 'announce-availability' },
+    reasonPrecedence: { attribute: false },
+    _availabilityLoading: { state: true },
+    _availabilityError: { state: true },
+    _activeReasonText: { state: true },
+    _activeReasonId: { state: true },
+    _validationCode: { state: true },
+    _validationReason: { state: true },
     _internalMode: { state: true },
     _internalValue: { state: true },
     _internalView: { state: true },
@@ -615,6 +683,41 @@ export class WarMonthYearPicker extends WarKitElement {
   declare wheelNavigation: boolean;
   declare swipeNavigation: boolean;
   declare announceNavigation: boolean;
+  declare min: string | null;
+  declare max: string | null;
+  declare hideOutOfRange: boolean;
+  declare disablePast: boolean;
+  declare disableFuture: boolean;
+  declare referenceDate: Date | string | null;
+  declare isMonthDisabled: WarMonthYearPickerMonthDisabledFn | null;
+  declare isYearDisabled: WarMonthYearPickerYearDisabledFn | null;
+  declare deriveYearDisabled: boolean;
+  declare blackoutPeriods: WarMonthYearPickerBlackoutEntry[] | null;
+  declare blackoutRules: WarMonthYearPickerBlackoutRule[] | null;
+  declare readOnlyPeriods: string[] | null;
+  declare isMonthReadOnly: WarMonthYearPickerMonthReadOnlyFn | null;
+  declare showDisabledReason: boolean;
+  declare renderReason: WarMonthYearPickerRenderReasonFn | null;
+  declare localeText: WarMonthYearPickerLocaleText | null;
+  declare disabledFocusMode: WarMonthYearPickerDisabledFocusMode;
+  declare outOfRangeBehavior: WarMonthYearPickerOutOfRangeBehavior;
+  declare linkedMin: WarMonthYearPickerLinkedField | string | null;
+  declare linkedMax: WarMonthYearPickerLinkedField | string | null;
+  declare dependencyPolicy: WarMonthYearPickerDependencyPolicy;
+  declare reconcilePolicy: WarMonthYearPickerReconcilePolicy;
+  declare constraintContext: unknown;
+  declare constraintKey: string | number | null;
+  declare loadAvailability: WarMonthYearPickerAvailabilityLoader | null;
+  declare availabilityCache: boolean;
+  declare announceAvailability: boolean;
+  declare reasonPrecedence: WarMonthYearPickerConstraintSource[] | null;
+
+  declare _availabilityLoading: boolean;
+  declare _availabilityError: string | null;
+  declare _activeReasonText: string;
+  declare _activeReasonId: string;
+  declare _validationCode: WarMonthYearPickerConstraintCode | 'valueMissing' | null;
+  declare _validationReason: string | null;
 
   declare _internalMode: WarMonthYearPickerMode;
   declare _internalValue: WarMonthYearPickerValue | null;
@@ -681,6 +784,13 @@ export class WarMonthYearPicker extends WarKitElement {
   private _infiniteStartYear = 0;
   private _infiniteEndYear = 0;
   private _warnedHeaderModeZoom = false;
+  private _compiledBlackouts: CompiledBlackouts = { exact: new Map(), ranges: [] };
+  private _compiledBlackoutsSrc: WarMonthYearPickerBlackoutEntry[] | null = null;
+  private _availabilityData = new Map<number, Map<number, string>>();
+  private _availabilityAbort: AbortController | null = null;
+  private _availabilitySeq = 0;
+  private _availabilityTimer: ReturnType<typeof setTimeout> | null = null;
+  private _prevDisabledSnapshot = new Set<string>();
 
   constructor() {
     super();
@@ -857,6 +967,41 @@ export class WarMonthYearPicker extends WarKitElement {
     this.wheelNavigation = false;
     this.swipeNavigation = false;
     this.announceNavigation = true;
+    this.min = null;
+    this.max = null;
+    this.hideOutOfRange = false;
+    this.disablePast = false;
+    this.disableFuture = false;
+    this.referenceDate = null;
+    this.isMonthDisabled = null;
+    this.isYearDisabled = null;
+    this.deriveYearDisabled = false;
+    this.blackoutPeriods = null;
+    this.blackoutRules = null;
+    this.readOnlyPeriods = null;
+    this.isMonthReadOnly = null;
+    this.showDisabledReason = true;
+    this.renderReason = null;
+    this.localeText = null;
+    this.disabledFocusMode = 'focusable';
+    this.outOfRangeBehavior = 'keepInvalid';
+    this.linkedMin = null;
+    this.linkedMax = null;
+    this.dependencyPolicy = 'markInvalid';
+    this.reconcilePolicy = 'markInvalid';
+    this.constraintContext = undefined;
+    this.constraintKey = null;
+    this.loadAvailability = null;
+    this.availabilityCache = true;
+    this.announceAvailability = false;
+    this.reasonPrecedence = null;
+
+    this._availabilityLoading = false;
+    this._availabilityError = null;
+    this._activeReasonText = '';
+    this._activeReasonId = '';
+    this._validationCode = null;
+    this._validationReason = null;
 
     this._infiniteStartYear = nowYear - 2;
     this._infiniteEndYear = nowYear + 2;
@@ -907,6 +1052,14 @@ export class WarMonthYearPicker extends WarKitElement {
     if (this._navAnnounceTimer) {
       clearTimeout(this._navAnnounceTimer);
       this._navAnnounceTimer = null;
+    }
+    if (this._availabilityTimer) {
+      clearTimeout(this._availabilityTimer);
+      this._availabilityTimer = null;
+    }
+    if (this._availabilityAbort) {
+      this._availabilityAbort.abort();
+      this._availabilityAbort = null;
     }
     this._transitionQueue = [];
     super.disconnectedCallback();
@@ -1446,6 +1599,73 @@ export class WarMonthYearPicker extends WarKitElement {
       }
       this._syncRangeInputsFromValue();
     }
+
+    if (changed.has('disabledFocusMode')) {
+      this.skipDisabled = this.disabledFocusMode === 'skip';
+    }
+
+    const constraintPropChanged =
+      changed.has('min') ||
+      changed.has('max') ||
+      changed.has('minDate') ||
+      changed.has('maxDate') ||
+      changed.has('minPeriod') ||
+      changed.has('maxPeriod') ||
+      changed.has('disablePast') ||
+      changed.has('disableFuture') ||
+      changed.has('referenceDate') ||
+      changed.has('timeZone') ||
+      changed.has('blackoutPeriods') ||
+      changed.has('blackoutRules') ||
+      changed.has('readOnlyPeriods') ||
+      changed.has('isMonthDisabled') ||
+      changed.has('isYearDisabled') ||
+      changed.has('isMonthReadOnly') ||
+      changed.has('linkedMin') ||
+      changed.has('linkedMax') ||
+      changed.has('constraintKey') ||
+      changed.has('constraintContext');
+
+    if (constraintPropChanged) {
+      if (changed.has('min') && this.min && !mypParseYm(this.min)) {
+        console.warn(`[war-month-year-picker] Invalid min string "${this.min}"; ignoring.`);
+      }
+      if (changed.has('max') && this.max && !mypParseYm(this.max)) {
+        console.warn(`[war-month-year-picker] Invalid max string "${this.max}"; ignoring.`);
+      }
+      this._reconcileConstraints(
+        changed.has('linkedMin') || changed.has('linkedMax'),
+        changed.has('constraintKey') || changed.has('constraintContext'),
+      );
+    }
+
+    if (changed.has('value') && this._internalValue) {
+      const check = this.validate();
+      if (!check.valid) {
+        this._validationCode = check.code;
+        this._validationReason = check.reason;
+        this._inputInvalid = true;
+        this._invalidMessage = check.reason ?? 'Invalid value';
+        this._emit('war-validation-error', check);
+      } else {
+        this._validationCode = null;
+        this._validationReason = null;
+      }
+    }
+
+    if (
+      this.loadAvailability &&
+      (changed.has('viewYear') || changed.has('loadAvailability') || (changed.has('open') && this.open))
+    ) {
+      void this._triggerAvailabilityLoad(this.viewYear);
+    }
+
+    if (
+      this.announceAvailability &&
+      (changed.has('viewYear') || changed.has('announceAvailability') || (changed.has('open') && this.open))
+    ) {
+      this._scheduleAvailabilitySummary(this.viewYear);
+    }
   }
 
   private _emit<T>(name: string, detail: T, cancelable = false): boolean {
@@ -1469,21 +1689,609 @@ export class WarMonthYearPicker extends WarKitElement {
     this._invalidMessage = '';
   }
 
+  private _resolveLinkedBound(
+    linked: WarMonthYearPickerLinkedField | string | null | undefined,
+  ): { ym: { year: number; month: number } | null; label: string | null } {
+    if (!linked) return { ym: null, label: null };
+    if (typeof linked === 'string') {
+      return { ym: mypParseYm(linked), label: null };
+    }
+    return {
+      ym: linked.value ? mypParseYm(linked.value) : null,
+      label: linked.label ?? null,
+    };
+  }
+
+  private _effectiveMinMaxYm(): {
+    minYm: { year: number; month: number } | null;
+    maxYm: { year: number; month: number } | null;
+    minSource: 'min' | 'past' | 'linked' | null;
+    maxSource: 'max' | 'future' | 'linked' | null;
+    linkedMinLabel: string | null;
+    linkedMaxLabel: string | null;
+    inverted: boolean;
+  } {
+    const cfg = this._fiscalConfig();
+    const rawMin = this.minPeriod ?? this.minDate ?? this.min;
+    const rawMax = this.maxPeriod ?? this.maxDate ?? this.max;
+    const minParsed =
+      typeof rawMin === 'string'
+        ? mypParseYm(rawMin)
+        : rawMin
+          ? (() => {
+              const v = normalizeValueInput(rawMin, 'month-year', cfg, true).value;
+              return v?.year !== undefined && v.month !== undefined
+                ? { year: v.year, month: v.month }
+                : null;
+            })()
+          : null;
+    const maxParsed =
+      typeof rawMax === 'string'
+        ? mypParseYm(rawMax)
+        : rawMax
+          ? (() => {
+              const v = normalizeValueInput(rawMax, 'month-year', cfg, true).value;
+              return v?.year !== undefined && v.month !== undefined
+                ? { year: v.year, month: v.month }
+                : null;
+            })()
+          : null;
+
+    let minYm = minParsed;
+    let maxYm = maxParsed;
+    let minSource: 'min' | 'past' | 'linked' | null = minYm ? 'min' : null;
+    let maxSource: 'max' | 'future' | 'linked' | null = maxYm ? 'max' : null;
+
+    const nowYm = mypResolveNowInTimeZone(
+      this.referenceDate,
+      this.timeZone,
+      this._todayDate(),
+    );
+
+    if (this.disablePast) {
+      if (!minYm || mypYmToIndex(nowYm.year, nowYm.month) > mypYmToIndex(minYm.year, minYm.month)) {
+        minYm = nowYm;
+        minSource = 'past';
+      }
+    }
+    if (this.disableFuture) {
+      if (!maxYm || mypYmToIndex(nowYm.year, nowYm.month) < mypYmToIndex(maxYm.year, maxYm.month)) {
+        maxYm = nowYm;
+        maxSource = 'future';
+      }
+    }
+
+    const lMin = this._resolveLinkedBound(this.linkedMin);
+    const lMax = this._resolveLinkedBound(this.linkedMax);
+    if (lMin.ym) {
+      if (!minYm || mypYmToIndex(lMin.ym.year, lMin.ym.month) > mypYmToIndex(minYm.year, minYm.month)) {
+        minYm = lMin.ym;
+        minSource = 'linked';
+      }
+    }
+    if (lMax.ym) {
+      if (!maxYm || mypYmToIndex(lMax.ym.year, lMax.ym.month) < mypYmToIndex(maxYm.year, maxYm.month)) {
+        maxYm = lMax.ym;
+        maxSource = 'linked';
+      }
+    }
+
+    const inverted = Boolean(
+      minYm && maxYm && mypYmToIndex(minYm.year, minYm.month) > mypYmToIndex(maxYm.year, maxYm.month),
+    );
+
+    return {
+      minYm,
+      maxYm,
+      minSource,
+      maxSource,
+      linkedMinLabel: lMin.label,
+      linkedMaxLabel: lMax.label,
+      inverted,
+    };
+  }
+
+  private _getCompiledBlackouts(): CompiledBlackouts {
+    if (this._compiledBlackoutsSrc !== this.blackoutPeriods) {
+      this._compiledBlackoutsSrc = this.blackoutPeriods;
+      this._compiledBlackouts = mypCompileBlackouts(
+        this.blackoutPeriods,
+        this.localeText?.blackout ?? 'Blackout period',
+      );
+    }
+    return this._compiledBlackouts;
+  }
+
+  private _evalYearCallback(
+    year: number,
+  ): { disabled: boolean; reason?: string } {
+    if (!this.isYearDisabled) return { disabled: false };
+    const { minYm, maxYm } = this._effectiveMinMaxYm();
+    const ctx: WarMonthYearPickerConstraintCallbackContext = {
+      view: this._internalView,
+      min: minYm ? mypFormatYearMonth(minYm.year, minYm.month) : null,
+      max: maxYm ? mypFormatYearMonth(maxYm.year, maxYm.month) : null,
+      constraintContext: this.constraintContext,
+    };
+    try {
+      const res = this.isYearDisabled(year, ctx);
+      if (typeof res === 'boolean') return { disabled: res };
+      return { disabled: Boolean(res?.disabled), reason: res?.reason };
+    } catch (err) {
+      console.error('[war-month-year-picker] isYearDisabled threw an error:', err);
+      return { disabled: false };
+    }
+  }
+
+  /** Evaluates all constraints for a period and returns its deterministic state and reasons (A06-F25). */
+  getPeriodState(
+    period: string | { year: number; month?: number },
+  ): WarMonthYearPickerPeriodState {
+    const parsed =
+      typeof period === 'string'
+        ? mypParseYm(period)
+        : { year: period.year, month: period.month ?? 1 };
+    if (!parsed) {
+      return {
+        disabled: false,
+        readOnly: false,
+        state: 'available',
+        reasons: [],
+        winningReason: null,
+        winningCode: null,
+      };
+    }
+
+    const { year, month } = parsed;
+    const key = mypFormatYearMonth(year, month);
+    const reasons: WarMonthYearPickerConstraintReason[] = [];
+    const bounds = this._effectiveMinMaxYm();
+    const lt = this.localeText;
+
+    let disabled = false;
+    let readOnly = false;
+    let isOutOfRange = false;
+    let isBlackout = false;
+
+    if (bounds.inverted) {
+      disabled = true;
+      isOutOfRange = true;
+      reasons.push({
+        source: 'invalidConfig',
+        code: 'invalidConfig',
+        text: 'Invalid min/max configuration',
+      });
+    }
+
+    const idx = mypYmToIndex(year, month);
+    if (bounds.minYm && idx < mypYmToIndex(bounds.minYm.year, bounds.minYm.month)) {
+      disabled = true;
+      isOutOfRange = true;
+      if (bounds.minSource === 'past') {
+        reasons.push({
+          source: 'pastFuture',
+          code: 'past',
+          text: lt?.disabledPast ?? 'Unavailable, past period',
+        });
+      } else if (bounds.minSource === 'linked' && bounds.linkedMinLabel) {
+        const mName = formatLocaleMonth(bounds.minYm.year, bounds.minYm.month, this.locale, 'short');
+        reasons.push({
+          source: 'minMax',
+          code: 'beforeMin',
+          text: `Must be on or after ${bounds.linkedMinLabel} (${mName} ${bounds.minYm.year})`,
+        });
+      } else {
+        reasons.push({
+          source: 'minMax',
+          code: 'beforeMin',
+          text: lt?.beforeMin ?? lt?.outOfRange ?? 'Before earliest allowed period',
+        });
+      }
+    }
+
+    if (bounds.maxYm && idx > mypYmToIndex(bounds.maxYm.year, bounds.maxYm.month)) {
+      disabled = true;
+      isOutOfRange = true;
+      if (bounds.maxSource === 'future') {
+        reasons.push({
+          source: 'pastFuture',
+          code: 'future',
+          text: lt?.disabledFuture ?? 'Unavailable, future period',
+        });
+      } else if (bounds.maxSource === 'linked' && bounds.linkedMaxLabel) {
+        const mName = formatLocaleMonth(bounds.maxYm.year, bounds.maxYm.month, this.locale, 'short');
+        reasons.push({
+          source: 'minMax',
+          code: 'afterMax',
+          text: `Must be on or before ${bounds.linkedMaxLabel} (${mName} ${bounds.maxYm.year})`,
+        });
+      } else {
+        reasons.push({
+          source: 'minMax',
+          code: 'afterMax',
+          text: lt?.afterMax ?? lt?.outOfRange ?? 'After latest allowed period',
+        });
+      }
+    }
+
+    // Year-level callback
+    const yearCb = this._evalYearCallback(year);
+    if (yearCb.disabled) {
+      disabled = true;
+      reasons.push({
+        source: 'yearDisabled',
+        code: 'yearDisabled',
+        text: yearCb.reason ?? `Year ${year} is unavailable`,
+      });
+    }
+
+    // Blackout periods & rules
+    const blackoutLabel = mypMatchBlackout(
+      year,
+      month,
+      this._getCompiledBlackouts(),
+      this.blackoutRules,
+      lt?.blackout ?? 'Blackout period',
+    );
+    if (blackoutLabel !== null) {
+      disabled = true;
+      isBlackout = true;
+      reasons.push({
+        source: 'blackout',
+        code: 'blackout',
+        text: blackoutLabel,
+      });
+    }
+
+    // Async availability map
+    const asyncMap = this._availabilityData.get(year);
+    if (asyncMap?.has(month)) {
+      disabled = true;
+      reasons.push({
+        source: 'callback',
+        code: 'disabled',
+        text: asyncMap.get(month) || 'Unavailable',
+      });
+    }
+
+    // Month-level callback (short-circuit when already disabled by min/max or disabled year)
+    if (!isOutOfRange && !yearCb.disabled && this.isMonthDisabled) {
+      const ctx: WarMonthYearPickerConstraintCallbackContext = {
+        view: this._internalView,
+        min: bounds.minYm ? mypFormatYearMonth(bounds.minYm.year, bounds.minYm.month) : null,
+        max: bounds.maxYm ? mypFormatYearMonth(bounds.maxYm.year, bounds.maxYm.month) : null,
+        constraintContext: this.constraintContext,
+      };
+      try {
+        const res = this.isMonthDisabled({ year, month }, ctx);
+        const cbDisabled = typeof res === 'boolean' ? res : Boolean(res?.disabled);
+        if (cbDisabled) {
+          disabled = true;
+          reasons.push({
+            source: 'callback',
+            code: 'disabled',
+            text:
+              typeof res === 'object' && res?.reason
+                ? res.reason
+                : 'Unavailable',
+          });
+        }
+      } catch (err) {
+        console.error('[war-month-year-picker] isMonthDisabled threw an error:', err);
+      }
+    }
+
+    // Legacy disabledPeriods / isDateDisabled
+    if (this.disabledPeriods?.includes(key) || this.isDateDisabled?.(year, month)) {
+      disabled = true;
+      reasons.push({
+        source: 'callback',
+        code: 'disabled',
+        text: 'Unavailable',
+      });
+    }
+
+    // Read-only periods / callback (disabled always outranks read-only)
+    const inRoList = this.readOnlyPeriods?.includes(key) ?? false;
+    let roReason: string | undefined;
+    let cbRo = false;
+    if (this.isMonthReadOnly) {
+      const ctx: WarMonthYearPickerConstraintCallbackContext = {
+        view: this._internalView,
+        min: bounds.minYm ? mypFormatYearMonth(bounds.minYm.year, bounds.minYm.month) : null,
+        max: bounds.maxYm ? mypFormatYearMonth(bounds.maxYm.year, bounds.maxYm.month) : null,
+        constraintContext: this.constraintContext,
+      };
+      try {
+        const res = this.isMonthReadOnly({ year, month }, ctx);
+        if (typeof res === 'boolean') cbRo = res;
+        else if (res?.readOnly) {
+          cbRo = true;
+          roReason = res.reason;
+        }
+      } catch (err) {
+        console.error('[war-month-year-picker] isMonthReadOnly threw an error:', err);
+      }
+    }
+    if (inRoList || cbRo) {
+      readOnly = !disabled;
+      reasons.push({
+        source: 'readOnly',
+        code: 'readOnly',
+        text: roReason ?? lt?.readOnly ?? 'Read-only period',
+      });
+    }
+
+    // Sort reasons by precedence
+    const precedence = mypResolveReasonPrecedence(this.reasonPrecedence);
+    reasons.sort(
+      (a, b) => precedence.indexOf(a.source) - precedence.indexOf(b.source),
+    );
+
+    let state: WarMonthYearPickerCellState = 'available';
+    if (disabled) {
+      if (isBlackout && !isOutOfRange) state = 'blackout';
+      else if (isOutOfRange) state = 'out-of-range';
+      else state = 'disabled';
+    } else if (readOnly) {
+      state = 'read-only';
+    }
+
+    return {
+      disabled,
+      readOnly,
+      state,
+      reasons,
+      winningReason: reasons[0]?.text ?? null,
+      winningCode: reasons[0]?.code ?? null,
+    };
+  }
+
+  private _isYearDerivedDisabled(year: number): boolean {
+    if (!this.deriveYearDisabled) return false;
+    for (let m = 1; m <= 12; m++) {
+      const st = this.getPeriodState({ year, month: m });
+      if (!st.disabled && !st.readOnly) return false;
+    }
+    return true;
+  }
+
+  /** Validates the current value against required and all constraints (A06-F18/F22). */
+  validate(): WarMonthYearPickerValidationResult {
+    const val = this._activeValue();
+    if (!val) {
+      if (this.required) {
+        return {
+          valid: false,
+          code: 'valueMissing',
+          reason: 'Please select a period',
+        };
+      }
+      return { valid: true, code: null, reason: null };
+    }
+    if (val.year !== undefined && val.month !== undefined) {
+      const st = this.getPeriodState({ year: val.year, month: val.month });
+      if (st.disabled || st.readOnly) {
+        return {
+          valid: false,
+          code: st.winningCode ?? 'disabled',
+          reason: st.winningReason ?? 'Selected period is unavailable',
+        };
+      }
+    }
+    return { valid: true, code: null, reason: null };
+  }
+
+  /** HTML form constraint validation check (A06-F22). */
+  checkValidity(): boolean {
+    if (this.selectionMode === 'multiple') {
+      return this.validity.valid;
+    }
+    return this.validate().valid;
+  }
+
+  /** Reports validation errors, focusing the input field when invalid (A06-F22). */
+  reportValidity(): boolean {
+    const res = this.validate();
+    if (!res.valid) {
+      this._validationCode = res.code;
+      this._validationReason = res.reason;
+      this._inputInvalid = true;
+      this._invalidMessage = res.reason ?? 'Invalid value';
+      this._emit('war-validation-error', res);
+      this._scheduleNavAnnouncement(this._invalidMessage);
+      this.shadowRoot?.querySelector<HTMLInputElement>('.myp-input')?.focus();
+      return false;
+    }
+    this._validationCode = null;
+    this._validationReason = null;
+    this._inputInvalid = false;
+    this._invalidMessage = '';
+    return true;
+  }
+
+  /** Retries the asynchronous availability loader for the current year (A06-F21). */
+  retryAvailability(): Promise<void> {
+    this._availabilityData.delete(this.viewYear);
+    return this._triggerAvailabilityLoad(this.viewYear);
+  }
+
+  private async _triggerAvailabilityLoad(year: number): Promise<void> {
+    if (!this.loadAvailability) return;
+    if (this.availabilityCache && this._availabilityData.has(year)) {
+      this._availabilityLoading = false;
+      this._availabilityError = null;
+      return;
+    }
+
+    if (this._availabilityAbort) {
+      this._availabilityAbort.abort();
+    }
+    const ctrl = new AbortController();
+    this._availabilityAbort = ctrl;
+    const seq = ++this._availabilitySeq;
+    this._availabilityLoading = true;
+    this._availabilityError = null;
+    this._scheduleNavAnnouncement('Loading availability');
+
+    try {
+      const result = await this.loadAvailability(year, ctrl.signal);
+      if (this._destroyed || seq !== this._availabilitySeq || ctrl.signal.aborted) {
+        return;
+      }
+      const map = new Map<number, string>();
+      if (Array.isArray(result)) {
+        for (const m of result) {
+          if (Number.isInteger(m) && m >= 1 && m <= 12) {
+            map.set(m, 'Unavailable');
+          }
+        }
+      } else if (result && typeof result === 'object') {
+        for (const [k, v] of Object.entries(result)) {
+          const m = Number(k);
+          if (Number.isInteger(m) && m >= 1 && m <= 12 && v) {
+            map.set(m, typeof v === 'string' ? v : 'Unavailable');
+          }
+        }
+      }
+      this._availabilityData.set(year, map);
+      this._availabilityLoading = false;
+      this._availabilityError = null;
+      this._scheduleNavAnnouncement('Availability loaded');
+    } catch (err) {
+      if (this._destroyed || seq !== this._availabilitySeq || ctrl.signal.aborted) {
+        return;
+      }
+      this._availabilityLoading = false;
+      const msg = err instanceof Error ? err.message : 'Failed to load availability';
+      this._availabilityError = msg;
+      this._emit('war-availability-error', { year, error: err, message: msg });
+    }
+  }
+
+  private _scheduleAvailabilitySummary(year: number): void {
+    if (!this.announceAvailability) return;
+    if (this._availabilityTimer) clearTimeout(this._availabilityTimer);
+    this._availabilityTimer = setTimeout(() => {
+      this._availabilityTimer = null;
+      if (this._destroyed) return;
+      let available = 0;
+      for (let m = 1; m <= 12; m++) {
+        const st = this.getPeriodState({ year, month: m });
+        if (!st.disabled && !st.readOnly) available++;
+      }
+      const summary = mypFormatAvailabilitySummary(
+        year,
+        available,
+        12,
+        this.localeText,
+      );
+      this._scheduleNavAnnouncement(summary);
+    }, 0);
+  }
+
+  private _reconcileConstraints(
+    fromDependency: boolean,
+    fromContext: boolean,
+  ): void {
+    // Compute affected periods diff in current year
+    const currentDisabled = new Set<string>();
+    for (let m = 1; m <= 12; m++) {
+      const st = this.getPeriodState({ year: this.viewYear, month: m });
+      if (st.disabled || st.readOnly) {
+        currentDisabled.add(mypFormatYearMonth(this.viewYear, m));
+      }
+    }
+    const added: string[] = [];
+    const removed: string[] = [];
+    for (const k of currentDisabled) {
+      if (!this._prevDisabledSnapshot.has(k)) added.push(k);
+    }
+    for (const k of this._prevDisabledSnapshot) {
+      if (!currentDisabled.has(k)) removed.push(k);
+    }
+    this._prevDisabledSnapshot = currentDisabled;
+    if (added.length > 0 || removed.length > 0) {
+      this._emit('war-constraints-change', { added, removed });
+    }
+
+    if (fromContext && this.open) {
+      this._scheduleNavAnnouncement('Available months updated');
+    }
+
+    // Reconcile current value if invalidated
+    const val = this._activeValue();
+    if (!val || val.year === undefined || val.month === undefined) return;
+    const check = this.validate();
+    if (check.valid) {
+      this._validationCode = null;
+      this._validationReason = null;
+      this._inputInvalid = false;
+      this._invalidMessage = '';
+      return;
+    }
+
+    if (fromDependency) {
+      this._emit('war-dependency-invalidate', {
+        value: val.key,
+        policy: this.dependencyPolicy,
+        code: check.code,
+        reason: check.reason,
+      });
+      if (this.dependencyPolicy === 'clear') {
+        this.clear();
+        this._scheduleNavAnnouncement('Selected period cleared due to dependency change');
+        return;
+      }
+      if (this.dependencyPolicy === 'shift') {
+        const { minYm, maxYm } = this._effectiveMinMaxYm();
+        const target = check.code === 'beforeMin' ? minYm : maxYm;
+        if (target) {
+          const shifted = createMonthYearValue(
+            target.year,
+            target.month,
+            this.rangeEndInclusive,
+          );
+          if (shifted) {
+            this._commitSelection(shifted, false);
+            this._scheduleNavAnnouncement(`Adjusted to ${shifted.key}`);
+            return;
+          }
+        }
+      }
+    } else if (this.reconcilePolicy === 'clear') {
+      this.clear();
+      this._scheduleNavAnnouncement('Availability changed; selected period was cleared');
+      return;
+    }
+
+    this._validationCode = check.code;
+    this._validationReason = check.reason;
+    this._inputInvalid = true;
+    this._invalidMessage = check.reason ?? 'Selected period is unavailable';
+    this._emit('war-validation-error', check);
+    if (this.open) {
+      this._scheduleNavAnnouncement(
+        `Availability changed; selected period ${val.key} is now unavailable`,
+      );
+    }
+  }
+
   private _resolveConstraintBounds(): {
     minBounds: { start: string; end: string } | null;
     maxBounds: { start: string; end: string } | null;
   } {
-    const cfg = this._fiscalConfig();
-    const rawMin = this.minPeriod ?? this.minDate;
-    const rawMax = this.maxPeriod ?? this.maxDate;
-    const minVal = rawMin
-      ? normalizeValueInput(rawMin, 'month-year', cfg, true).value
+    const { minYm, maxYm, inverted } = this._effectiveMinMaxYm();
+    const minBounds = minYm
+      ? getInclusiveBounds(
+          createMonthYearValue(minYm.year, minYm.month, true),
+        )
       : null;
-    const maxVal = rawMax
-      ? normalizeValueInput(rawMax, 'month-year', cfg, true).value
+    const maxBounds = maxYm
+      ? getInclusiveBounds(
+          createMonthYearValue(maxYm.year, maxYm.month, true),
+        )
       : null;
-    const minBounds = getInclusiveBounds(minVal);
-    const maxBounds = getInclusiveBounds(maxVal);
 
     if (
       this._internalMode === 'month' &&
@@ -1496,12 +2304,7 @@ export class WarMonthYearPicker extends WarKitElement {
       );
     }
 
-    if (
-      minBounds &&
-      maxBounds &&
-      minBounds.start > maxBounds.end &&
-      !this._warnedMinMaxInverted
-    ) {
+    if (inverted && !this._warnedMinMaxInverted) {
       this._warnedMinMaxInverted = true;
       console.error(
         '[war-month-year-picker] minPeriod is later than maxPeriod; all periods are disabled.',
@@ -1512,23 +2315,28 @@ export class WarMonthYearPicker extends WarKitElement {
   }
 
   private _isDisabledPeriod(candidate: WarMonthYearPickerValue): boolean {
+    if (candidate.year !== undefined && candidate.month !== undefined) {
+      return this.getPeriodState({
+        year: candidate.year,
+        month: candidate.month,
+      }).disabled;
+    }
+    if (candidate.year !== undefined) {
+      if (this._evalYearCallback(candidate.year).disabled) return true;
+      if (this._isYearDerivedDisabled(candidate.year)) return true;
+    }
     if (this.disabledPeriods?.includes(candidate.key)) {
       return true;
     }
     if (this.isDateDisabled && candidate.year !== undefined) {
-      if (candidate.month !== undefined) {
-        if (this.isDateDisabled(candidate.year, candidate.month)) return true;
-      } else {
-        // Year-level check: disabled if all 12 months are disabled
-        let allDisabled = true;
-        for (let m = 1; m <= 12; m++) {
-          if (!this.isDateDisabled(candidate.year, m)) {
-            allDisabled = false;
-            break;
-          }
+      let allDisabled = true;
+      for (let m = 1; m <= 12; m++) {
+        if (!this.isDateDisabled(candidate.year, m)) {
+          allDisabled = false;
+          break;
         }
-        if (allDisabled) return true;
       }
+      if (allDisabled) return true;
     }
     const { minBounds, maxBounds } = this._resolveConstraintBounds();
     if (
@@ -1732,6 +2540,11 @@ export class WarMonthYearPicker extends WarKitElement {
   /** Closes the picker popup. */
   hide(reason = 'api'): void {
     if (!this.open) return;
+    if (this._availabilityAbort) {
+      this._availabilityAbort.abort();
+      this._availabilityAbort = null;
+      this._availabilityLoading = false;
+    }
     this._lastClosedView = this._internalView;
     this._lastClosedYear = this.viewYear;
     if (
@@ -5076,6 +5889,16 @@ export class WarMonthYearPicker extends WarKitElement {
       for (let i = 0; i < perPage; i++) {
         const yr = this._pageStartYear + i;
         const val = createYearValue(yr, this.rangeEndInclusive)!;
+        const canNavYr = this._canNavigateToYear(yr);
+        if (this.hideOutOfRange && !canNavYr) continue;
+        const cbYr = this._evalYearCallback(yr);
+        const derivedDis = this._isYearDerivedDisabled(yr);
+        const isYearDis =
+          cbYr.disabled ||
+          derivedDis ||
+          (this._internalMode === 'year' || this.deepestView === 'year'
+            ? this._isDisabledPeriod(val)
+            : !canNavYr);
         const isSelected =
           selYear !== undefined
             ? selYear === yr
@@ -5086,10 +5909,19 @@ export class WarMonthYearPicker extends WarKitElement {
           selected: isSelected,
           isToday: this.showToday && todayYear === yr,
           isPartial: this._isSpanPartial(yr, yr),
-          disabled:
-            this._internalMode === 'year' || this.deepestView === 'year'
-              ? this._isDisabledPeriod(val)
-              : !this._canNavigateToYear(yr),
+          disabled: isYearDis,
+          cellState: isYearDis
+            ? !canNavYr
+              ? 'out-of-range'
+              : 'disabled'
+            : 'available',
+          reasonText: cbYr.disabled
+            ? (cbYr.reason ?? `Year ${yr} is unavailable`)
+            : derivedDis
+              ? `No available months in ${yr}`
+              : !canNavYr
+                ? 'Out of range'
+                : null,
         });
       }
       if (this.showAdjacentPeriods) {
@@ -5146,19 +5978,32 @@ export class WarMonthYearPicker extends WarKitElement {
             this.locale,
             this.numberingSystem,
           );
+          const pState = this.getPeriodState({
+            year: this.viewYear,
+            month,
+          });
+          const isSelected =
+            selectedVal?.mode === 'month-year' &&
+            selectedVal.year === this.viewYear &&
+            selectedVal.month === month;
+          const cellState: WarMonthYearPickerCellState =
+            isSelected && (pState.disabled || pState.readOnly)
+              ? 'invalid-selected'
+              : pState.state;
           return {
             label: formatLocaleMonth(this.viewYear, month, this.locale, 'short'),
             ariaLabel: `${longMonth} ${yrLabel}`,
             value: val,
-            selected:
-              selectedVal?.mode === 'month-year' &&
-              selectedVal.year === this.viewYear &&
-              selectedVal.month === month,
+            selected: isSelected,
             isToday:
               this.showToday &&
               todayYear === this.viewYear &&
               todayMonth === month,
-            disabled: this._isDisabledPeriod(val),
+            disabled: pState.disabled,
+            readOnly: pState.readOnly,
+            cellState,
+            reasonText: pState.winningReason,
+            periodState: pState,
           };
         });
       }
@@ -5318,7 +6163,17 @@ export class WarMonthYearPicker extends WarKitElement {
 
   private _handleCellClick(cell: GridCellItem, index: number): void {
     this._focusedIndex = index;
+    if (this._availabilityLoading || this._availabilityError) return;
     if (cell.disabled) return;
+    if (cell.readOnly) {
+      this._emit('war-readonly-activate', {
+        year: cell.value.year ?? this.viewYear,
+        month: cell.value.month,
+        key: cell.value.key,
+        reason: cell.reasonText ?? 'Read-only period',
+      });
+      return;
+    }
 
     if (cell.isAdjacent && cell.value.year !== undefined) {
       const dir =
@@ -5557,6 +6412,11 @@ export class WarMonthYearPicker extends WarKitElement {
       }
       case 'Escape':
         event.preventDefault();
+        if (this._activeReasonText) {
+          this._activeReasonText = '';
+          this._activeReasonId = '';
+          return;
+        }
         this.hide('escape');
         this.shadowRoot?.querySelector<HTMLInputElement>('.myp-input')?.focus();
         break;
@@ -5633,11 +6493,84 @@ export class WarMonthYearPicker extends WarKitElement {
       }
     }
 
+    if (parsed.year !== undefined && parsed.month !== undefined) {
+      const pState = this.getPeriodState({
+        year: parsed.year,
+        month: parsed.month,
+      });
+      if (pState.disabled || pState.readOnly) {
+        const code = pState.winningCode ?? 'disabled';
+        const reason = pState.winningReason ?? 'Selected period is disabled';
+        const isBoundViolation =
+          code === 'beforeMin' ||
+          code === 'afterMax' ||
+          code === 'past' ||
+          code === 'future';
+
+        if (this.outOfRangeBehavior === 'clamp' && isBoundViolation) {
+          const { minYm, maxYm } = this._effectiveMinMaxYm();
+          const bound =
+            code === 'beforeMin' || code === 'past' ? minYm : maxYm;
+          if (bound) {
+            const boundState = this.getPeriodState(bound);
+            if (!boundState.disabled && !boundState.readOnly) {
+              const clampedVal = createMonthYearValue(
+                bound.year,
+                bound.month,
+                this.rangeEndInclusive,
+              );
+              if (clampedVal) {
+                this._commitSelection(clampedVal, false);
+                const mName = formatLocaleMonth(
+                  bound.year,
+                  bound.month,
+                  this.locale,
+                  'long',
+                );
+                this._scheduleNavAnnouncement(
+                  `Adjusted to ${mName} ${bound.year}`,
+                );
+                return;
+              }
+            } else {
+              this._validationCode = boundState.winningCode ?? 'blackout';
+              this._validationReason =
+                boundState.winningReason ?? 'Clamped period is unavailable';
+              this._emit('war-validation-error', {
+                valid: false,
+                code: this._validationCode,
+                reason: this._validationReason,
+              });
+              this._markInvalidInput(raw, this._validationReason);
+              return;
+            }
+          }
+        }
+
+        if (this.outOfRangeBehavior === 'reject') {
+          this._syncInputTextFromValue();
+          this._emit('war-validation-error', { valid: false, code, reason });
+          this._scheduleNavAnnouncement(reason);
+          return;
+        }
+
+        // 'keepInvalid' (default)
+        this._validationCode = code;
+        this._validationReason = reason;
+        this._emit('war-validation-error', { valid: false, code, reason });
+        this._markInvalidInput(raw, reason);
+        this._scheduleNavAnnouncement(reason);
+        return;
+      }
+    }
+
     if (this._isDisabledPeriod(parsed)) {
       this._markInvalidInput(raw, 'Selected period is disabled');
       return;
     }
 
+    this._validationCode = null;
+    this._validationReason = null;
     this._commitSelection(parsed, false);
   }
 
@@ -6335,11 +7268,42 @@ export class WarMonthYearPicker extends WarKitElement {
 
     const cells = this._buildCells();
     const cols = this._gridColumns();
+    const availCount = cells.filter((c) => !c.disabled && !c.readOnly).length;
+    const summaryText = this.announceAvailability
+      ? mypFormatAvailabilitySummary(
+          this.viewYear,
+          availCount,
+          cells.length,
+          this.localeText,
+        )
+      : '';
     return html`
+      ${this._availabilityError
+        ? html`
+            <div class="myp-availability-error" role="alert">
+              <span>${this._availabilityError}</span>
+              <button
+                type="button"
+                class="myp-retry-btn"
+                data-action="retry-availability"
+                @click=${() => {
+                  void this.retryAvailability();
+                }}
+              >
+                Retry
+              </button>
+            </div>
+          `
+        : nothing}
+      ${summaryText
+        ? html`<div id="myp-avail-summary" class="sr-only">${summaryText}</div>`
+        : nothing}
       <div
         class="myp-grid"
         part="grid"
         role="grid"
+        aria-busy=${this._availabilityLoading ? 'true' : nothing}
+        aria-describedby=${summaryText ? 'myp-avail-summary' : nothing}
         data-cols=${String(cols)}
         data-mode=${this._internalMode}
         data-view=${this._internalView}
@@ -6369,6 +7333,19 @@ export class WarMonthYearPicker extends WarKitElement {
           };
           const extraClass = this.cellClass ? this.cellClass(ctx) : '';
           const className = extraClass ? `myp-cell ${extraClass}` : 'myp-cell';
+          const reasonId =
+            this.showDisabledReason && cell.reasonText
+              ? `myp-reason-${cell.value.key}`
+              : '';
+          const setReason = (): void => {
+            if (this.showDisabledReason && cell.reasonText) {
+              this._activeReasonText = cell.reasonText;
+              this._activeReasonId = reasonId;
+            } else {
+              this._activeReasonText = '';
+              this._activeReasonId = '';
+            }
+          };
           return html`
             <button
               type="button"
@@ -6377,6 +7354,7 @@ export class WarMonthYearPicker extends WarKitElement {
               role="gridcell"
               tabindex=${index === this._focusedIndex ? '0' : '-1'}
               data-key=${cell.value.key}
+              data-state=${cell.cellState ?? (cell.disabled ? 'disabled' : 'available')}
               data-today=${cell.isToday ? 'true' : nothing}
               data-partial=${cell.isPartial ? 'true' : nothing}
               data-adjacent=${cell.isAdjacent ? 'true' : nothing}
@@ -6384,12 +7362,21 @@ export class WarMonthYearPicker extends WarKitElement {
               aria-current=${cell.isToday ? 'date' : nothing}
               aria-selected=${cell.selected ? 'true' : 'false'}
               aria-disabled=${cell.disabled ? 'true' : 'false'}
+              aria-readonly=${cell.readOnly ? 'true' : nothing}
+              aria-describedby=${reasonId || nothing}
+              @focus=${setReason}
+              @mouseenter=${setReason}
               @click=${() => this._handleCellClick(cell, index)}
             >
               ${this.cellTemplate
                 ? this.cellTemplate(ctx)
                 : html`
                     <span class="myp-cell-label">${cell.label}</span>
+                    ${cell.cellState === 'read-only'
+                      ? html`<span class="myp-cell-state-cue" aria-hidden="true">🔒</span>`
+                      : cell.cellState === 'blackout'
+                        ? html`<span class="myp-cell-state-cue" aria-hidden="true">⊘</span>`
+                        : nothing}
                     ${cell.hint
                       ? html`<span class="myp-cell-hint">${cell.hint}</span>`
                       : nothing}
@@ -6398,6 +7385,17 @@ export class WarMonthYearPicker extends WarKitElement {
           `;
         })}
       </div>
+      ${this.showDisabledReason && this._activeReasonText
+        ? html`
+            <div
+              id=${this._activeReasonId || 'myp-reason-tooltip'}
+              class="myp-reason-tooltip"
+              role="tooltip"
+            >
+              ${this._activeReasonText}
+            </div>
+          `
+        : nothing}
       ${this._renderTodayFooter()}
       <div class="sr-only" role="status" aria-live="polite" aria-atomic="true">
         ${this._liveAnnouncement}
@@ -6442,6 +7440,8 @@ export class WarMonthYearPicker extends WarKitElement {
                   aria-label=${this.label || 'Month and year picker'}
                   aria-expanded=${this.open ? 'true' : 'false'}
                   aria-invalid=${this._inputInvalid ? 'true' : 'false'}
+                  aria-required=${this.required ? 'true' : nothing}
+                  aria-describedby=${this._inputInvalid && this._invalidMessage ? 'myp-error-msg' : nothing}
                   aria-valuetext=${ariaValLabel}
                   data-editable=${this.editable ? 'true' : 'false'}
                   .value=${this._inputText}
@@ -6489,7 +7489,7 @@ export class WarMonthYearPicker extends WarKitElement {
               </div>
             `}
         ${this._inputInvalid && this._invalidMessage
-          ? html`<div class="myp-error" role="alert">${this._invalidMessage}</div>`
+          ? html`<div id="myp-error-msg" class="myp-error" role="alert">${this._invalidMessage}</div>`
           : nothing}
         ${showPopup
           ? html`

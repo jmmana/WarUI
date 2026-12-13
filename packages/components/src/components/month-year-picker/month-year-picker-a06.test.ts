@@ -1,0 +1,69 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import './war-month-year-picker.js';
+import type { WarMonthYearPicker } from './war-month-year-picker.js';
+import {
+  pickerCells,
+  pickerGrid,
+  pickerInput,
+  pickerNavButton,
+  pressGridKey,
+} from './month-year-picker-testkit.js';
+
+async function makeConstrained(
+  props: Partial<WarMonthYearPicker> = {},
+): Promise<WarMonthYearPicker> {
+  const el = document.createElement('war-month-year-picker');
+  el.viewYear = 2025;
+  el.open = true;
+  Object.assign(el, props);
+  document.body.append(el);
+  await el.updateComplete;
+  return el;
+}
+
+afterEach(() => {
+  document.body.replaceChildren();
+  localStorage.clear();
+  vi.restoreAllMocks();
+});
+
+// Keep helpers referenced as A06 tests grow
+void [pickerGrid, pickerInput, pickerNavButton, pressGridKey];
+
+describe('WarMonthYearPicker A06 — Constraints and Disabled Values', () => {
+  it('MONT-A06-F01 Minimum bound (min)', async () => {
+    const el = await makeConstrained({
+      inline: true,
+      viewYear: 2024,
+      min: '2024-03',
+      defaultValue: '2024-06',
+    });
+    let changes = 0;
+    el.addEventListener('war-value-change', () => {
+      changes++;
+    });
+
+    const cells = pickerCells(el);
+    // Jan & Feb disabled with aria-disabled="true"; Mar inclusive & selectable
+    expect(cells[0]?.getAttribute('aria-disabled')).toBe('true');
+    expect(cells[1]?.getAttribute('aria-disabled')).toBe('true');
+    expect(cells[2]?.getAttribute('aria-disabled')).toBe('false');
+
+    // Clicking disabled cell does nothing
+    cells[0]?.click();
+    await el.updateComplete;
+    expect(el.getValue()?.key).toBe('2024-06');
+    expect(changes).toBe(0);
+
+    // Clicking min month (Mar) succeeds
+    cells[2]?.click();
+    await el.updateComplete;
+    expect(el.getValue()?.key).toBe('2024-03');
+    expect(changes).toBe(1);
+
+    // Updating min at runtime re-renders disabled states
+    el.min = '2024-05';
+    await el.updateComplete;
+    expect(pickerCells(el)[2]?.getAttribute('aria-disabled')).toBe('true');
+  });
+});
