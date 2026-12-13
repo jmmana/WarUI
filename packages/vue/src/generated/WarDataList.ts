@@ -2,11 +2,15 @@
 import type {
   WarDataListAccessor,
   WarDataListCancelPolicy,
+  WarDataListClientFilter,
+  WarDataListClientSort,
   WarDataListDiffStrategy,
   WarDataListErrorTemplate,
   WarDataListItem,
   WarDataListItemTemplate,
   WarDataListKey,
+  WarDataListLoadMode,
+  WarDataListMode,
   WarDataListProvider,
   WarDataListRetryPolicy,
   WarDataListSource,
@@ -57,6 +61,15 @@ type NativeElement = HTMLElement & {
   nextCursor?: unknown;
   hasMore?: boolean | undefined;
   dataState?: WarDataListState;
+  loadMode?: WarDataListLoadMode;
+  loadThreshold?: number;
+  pageSize?: number;
+  loadMoreTemplate?: WarDataListTemplateResult | string | undefined;
+  mode?: WarDataListMode;
+  autoThreshold?: number;
+  clientSort?: WarDataListClientSort | undefined;
+  clientFilter?: WarDataListClientFilter | undefined;
+  activeMode?: 'client' | 'server';
   virtualize?: boolean;
   viewportStart?: number;
   viewportCount?: number;
@@ -127,6 +140,23 @@ export const WarDataList = defineComponent({
     nextCursor: { type: null as unknown as PropType<unknown> },
     hasMore: { type: null as unknown as PropType<boolean | undefined> },
     dataState: { type: null as unknown as PropType<WarDataListState> },
+    loadMode: { type: null as unknown as PropType<WarDataListLoadMode> },
+    loadThreshold: Number,
+    pageSize: Number,
+    loadMoreTemplate: {
+      type: null as unknown as PropType<
+        WarDataListTemplateResult | string | undefined
+      >,
+    },
+    mode: { type: null as unknown as PropType<WarDataListMode> },
+    autoThreshold: Number,
+    clientSort: {
+      type: null as unknown as PropType<WarDataListClientSort | undefined>,
+    },
+    clientFilter: {
+      type: null as unknown as PropType<WarDataListClientFilter | undefined>,
+    },
+    activeMode: { type: null as unknown as PropType<'client' | 'server'> },
     virtualize: { type: Boolean, default: undefined },
     viewportStart: Number,
     viewportCount: Number,
@@ -192,6 +222,19 @@ export const WarDataList = defineComponent({
         if (props.nextCursor !== undefined) node.nextCursor = props.nextCursor;
         if (props.hasMore !== undefined) node.hasMore = props.hasMore;
         if (props.dataState !== undefined) node.dataState = props.dataState;
+        if (props.loadMode !== undefined) node.loadMode = props.loadMode;
+        if (props.loadThreshold !== undefined)
+          node.loadThreshold = props.loadThreshold;
+        if (props.pageSize !== undefined) node.pageSize = props.pageSize;
+        if (props.loadMoreTemplate !== undefined)
+          node.loadMoreTemplate = props.loadMoreTemplate;
+        if (props.mode !== undefined) node.mode = props.mode;
+        if (props.autoThreshold !== undefined)
+          node.autoThreshold = props.autoThreshold;
+        if (props.clientSort !== undefined) node.clientSort = props.clientSort;
+        if (props.clientFilter !== undefined)
+          node.clientFilter = props.clientFilter;
+        if (props.activeMode !== undefined) node.activeMode = props.activeMode;
         if (props.virtualize !== undefined) node.virtualize = props.virtualize;
         if (props.viewportStart !== undefined)
           node.viewportStart = props.viewportStart;

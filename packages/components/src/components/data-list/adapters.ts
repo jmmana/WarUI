@@ -103,9 +103,17 @@ export function buildRestUrl(
         : JSON.stringify(request.filter),
     ]);
   if (request.cursor !== undefined && request.cursor !== null)
-    params.push([map.cursor, String(request.cursor)]);
+    params.push([
+      map.cursor,
+      typeof request.cursor === 'string'
+        ? request.cursor
+        : JSON.stringify(request.cursor),
+    ]);
   const query = params
-    .map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(value)}`)
+    .map(
+      ([key, value]) =>
+        `${encodeURIComponent(key)}=${encodeURIComponent(value)}`,
+    )
     .join('&');
   const [base, hash] = config.url.split('#');
   return `${base}${base!.includes('?') ? '&' : '?'}${query}${hash ? `#${hash}` : ''}`;
@@ -114,16 +122,25 @@ export function buildRestUrl(
 export function createRestAdapter(
   config: WarDataListRestConfig,
 ): WarDataListProvider {
-  const map = { items: 'items', total: 'total', nextCursor: 'nextCursor', ...config.responseMap };
+  const map = {
+    items: 'items',
+    total: 'total',
+    nextCursor: 'nextCursor',
+    ...config.responseMap,
+  };
   return async (request): Promise<WarDataListResponse> => {
     const doFetch = config.fetchImpl ?? fetch;
-    const headers = typeof config.headers === 'function' ? config.headers() : config.headers;
+    const headers =
+      typeof config.headers === 'function' ? config.headers() : config.headers;
     const response = await doFetch(buildRestUrl(config, request), {
       signal: request.signal,
       headers: { accept: 'application/json', ...headers },
     });
     if (!response.ok)
-      throw new WarDataListHttpError(response.status, `Request failed with status ${response.status}`);
+      throw new WarDataListHttpError(
+        response.status,
+        `Request failed with status ${response.status}`,
+      );
     let body: unknown;
     try {
       body = await response.json();
@@ -137,7 +154,9 @@ export function createRestAdapter(
     return {
       items,
       ...(typeof total === 'number' ? { total } : {}),
-      ...(nextCursor !== undefined && nextCursor !== null ? { nextCursor } : {}),
+      ...(nextCursor !== undefined && nextCursor !== null
+        ? { nextCursor }
+        : {}),
       hasMore:
         nextCursor !== undefined && nextCursor !== null
           ? true
@@ -151,7 +170,13 @@ export function createRestAdapter(
 export function createGraphQLAdapter(
   config: WarDataListGraphQLConfig,
 ): WarDataListProvider {
-  const names = { first: 'first', after: 'after', orderBy: 'orderBy', filter: 'filter', ...config.variablesMap };
+  const names = {
+    first: 'first',
+    after: 'after',
+    orderBy: 'orderBy',
+    filter: 'filter',
+    ...config.variablesMap,
+  };
   return async (request): Promise<WarDataListResponse> => {
     const variables: Record<string, unknown> = { [names.first]: request.count };
     if (request.cursor !== undefined && request.cursor !== null)
@@ -168,22 +193,37 @@ export function createGraphQLAdapter(
       body: JSON.stringify({ query: config.query, variables }),
     });
     if (!response.ok)
-      throw new WarDataListHttpError(response.status, `Request failed with status ${response.status}`);
-    const body = (await response.json()) as { data?: unknown; errors?: { message?: string }[] };
+      throw new WarDataListHttpError(
+        response.status,
+        `Request failed with status ${response.status}`,
+      );
+    const body = (await response.json()) as {
+      data?: unknown;
+      errors?: { message?: string }[];
+    };
     const node = read(body.data, config.connectionPath) as
-      | { edges?: ({ node?: unknown } | null)[]; pageInfo?: { endCursor?: unknown; hasNextPage?: boolean } }
+      | {
+          edges?: ({ node?: unknown } | null)[];
+          pageInfo?: { endCursor?: unknown; hasNextPage?: boolean };
+        }
       | unknown[]
       | undefined;
     if (body.errors?.length) {
-      const error = new Error(body.errors.map((entry) => entry.message ?? 'GraphQL error').join('; ')) as Error & {
+      const error = new Error(
+        body.errors.map((entry) => entry.message ?? 'GraphQL error').join('; '),
+      ) as Error & {
         partial?: unknown;
       };
       if (config.partialDataPolicy === 'keep') error.partial = node;
       throw error;
     }
-    if (Array.isArray(node)) return { items: node, hasMore: node.length >= request.count };
-    if (!node || !Array.isArray(node.edges)) throw new WarDataListMappingError(config.connectionPath);
-    const items = node.edges.map((edge) => edge?.node).filter((entry) => entry !== null && entry !== undefined);
+    if (Array.isArray(node))
+      return { items: node, hasMore: node.length >= request.count };
+    if (!node || !Array.isArray(node.edges))
+      throw new WarDataListMappingError(config.connectionPath);
+    const items = node.edges
+      .map((edge) => edge?.node)
+      .filter((entry) => entry !== null && entry !== undefined);
     const info = node.pageInfo;
     return {
       items,

@@ -1,9 +1,6 @@
 import { check, choice } from '../../lib/element-example.js';
 import { datalistExample } from '../../lib/data-list-example.js';
-import {
-  buildRestUrl,
-  createRestAdapter,
-} from '@warlockcode/warui';
+import { buildRestUrl, createRestAdapter } from '@warlockcode/warui';
 
 export default datalistExample({
   id: 'DATA-A01-F16',
@@ -16,11 +13,17 @@ export default datalistExample({
     check('broken', 'Break the mapping', false),
   ],
   setup(list, values, log, button) {
-    const rows = Array.from({ length: 100 }, (_, id) => ({ id, name: `User ${id + 1}` }));
+    const rows = Array.from({ length: 100 }, (_, id) => ({
+      id,
+      name: `User ${id + 1}`,
+    }));
     const config = {
       url: '/api/users?active=1',
       paramMap: values.paging === 'page' ? { page: 'page', size: 'size' } : {},
-      responseMap: { items: values.broken ? 'data.rows' : 'data', total: 'meta.total' },
+      responseMap: {
+        items: values.broken ? 'data.rows' : 'data',
+        total: 'meta.total',
+      },
       headers: values.auth ? { authorization: 'Bearer demo' } : {},
       // In-page mock server: no network access is needed.
       fetchImpl: ((input: string) => {

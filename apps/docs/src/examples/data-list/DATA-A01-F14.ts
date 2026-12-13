@@ -9,7 +9,12 @@ export default datalistExample({
   controls: [
     choice('mode', 'Load mode', 'scroll', ['scroll', 'button']),
     { name: 'size', label: 'Page size', type: 'number', default: 20 },
-    { name: 'threshold', label: 'Threshold (rows)', type: 'number', default: 5 },
+    {
+      name: 'threshold',
+      label: 'Threshold (rows)',
+      type: 'number',
+      default: 5,
+    },
     check('fail', 'Fail next page', false),
   ],
   setup(list, values, log) {
@@ -19,7 +24,8 @@ export default datalistExample({
     list.pageSize = Number(values.size);
     list.loadThreshold = Number(values.threshold);
     list.dataProvider = (request) => {
-      if (request.start > 0 && values.fail) throw new Error('Simulated page failure');
+      if (request.start > 0 && values.fail)
+        throw new Error('Simulated page failure');
       const items = Array.from(
         { length: Math.max(0, Math.min(request.count, 300 - request.start)) },
         (_, offset) => ({

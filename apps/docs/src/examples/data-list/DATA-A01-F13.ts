@@ -17,7 +17,10 @@ export default datalistExample({
     list.itemKey = 'id';
     list.textField = 'name';
     list.count = 25;
-    list.mode = values.mode === 'client' || values.mode === 'server' ? values.mode : 'auto';
+    list.mode =
+      values.mode === 'client' || values.mode === 'server'
+        ? values.mode
+        : 'auto';
     list.autoThreshold = Number(values.threshold);
     list.dataProvider = (request) => {
       requests += 1;
@@ -27,8 +30,14 @@ export default datalistExample({
         return { id, name: `Record ${String(id + 1).padStart(7, '0')}` };
       });
       const filter = String(request.filter ?? '').toLowerCase();
-      if (filter) items = items.filter((item) => item.name.toLowerCase().includes(filter));
-      if ((request.sort as { direction?: string } | undefined)?.direction === 'desc')
+      if (filter)
+        items = items.filter((item) =>
+          item.name.toLowerCase().includes(filter),
+        );
+      if (
+        (request.sort as { direction?: string } | undefined)?.direction ===
+        'desc'
+      )
         items.reverse();
       return { items, total: size };
     };

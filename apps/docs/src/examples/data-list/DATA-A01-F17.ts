@@ -13,7 +13,10 @@ export default datalistExample({
     check('errors', 'Return GraphQL errors', false),
   ],
   setup(list, values, log) {
-    const users = Array.from({ length: 35 }, (_, id) => ({ id, name: `User ${id + 1}` }));
+    const users = Array.from({ length: 35 }, (_, id) => ({
+      id,
+      name: `User ${id + 1}`,
+    }));
     list.itemKey = 'id';
     list.textField = 'name';
     list.loadMode = 'button';
@@ -21,7 +24,8 @@ export default datalistExample({
     list.sort = { field: String(values.order), direction: 'asc' };
     list.dataProvider = createGraphQLAdapter({
       endpoint: '/graphql',
-      query: 'query Users($first: Int, $after: String) { users(first: $first, after: $after) { edges { node { id name } } pageInfo { endCursor hasNextPage } } }',
+      query:
+        'query Users($first: Int, $after: String) { users(first: $first, after: $after) { edges { node { id name } } pageInfo { endCursor hasNextPage } } }',
       connectionPath: 'users',
       fetchImpl: ((_url: string, init: RequestInit) => {
         const { variables } = JSON.parse(String(init.body)) as {
@@ -40,7 +44,9 @@ export default datalistExample({
               },
             },
           },
-          ...(values.errors ? { errors: [{ message: 'Simulated GraphQL error' }] } : {}),
+          ...(values.errors
+            ? { errors: [{ message: 'Simulated GraphQL error' }] }
+            : {}),
         };
         return Promise.resolve(new Response(JSON.stringify(body)));
       }) as unknown as typeof fetch,

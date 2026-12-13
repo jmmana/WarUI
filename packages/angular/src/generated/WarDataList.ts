@@ -10,11 +10,15 @@ import {
 import type {
   WarDataListAccessor,
   WarDataListCancelPolicy,
+  WarDataListClientFilter,
+  WarDataListClientSort,
   WarDataListDiffStrategy,
   WarDataListErrorTemplate,
   WarDataListItem,
   WarDataListItemTemplate,
   WarDataListKey,
+  WarDataListLoadMode,
+  WarDataListMode,
   WarDataListProvider,
   WarDataListRetryPolicy,
   WarDataListSource,
@@ -58,6 +62,15 @@ type NativeElement = HTMLElement & {
   nextCursor?: unknown;
   hasMore?: boolean | undefined;
   dataState?: WarDataListState;
+  loadMode?: WarDataListLoadMode;
+  loadThreshold?: number;
+  pageSize?: number;
+  loadMoreTemplate?: WarDataListTemplateResult | string | undefined;
+  mode?: WarDataListMode;
+  autoThreshold?: number;
+  clientSort?: WarDataListClientSort | undefined;
+  clientFilter?: WarDataListClientFilter | undefined;
+  activeMode?: 'client' | 'server';
   virtualize?: boolean;
   viewportStart?: number;
   viewportCount?: number;
@@ -106,6 +119,17 @@ export class WarDataList {
   readonly nextCursor = input<unknown>();
   readonly hasMore = input<boolean | undefined>();
   readonly dataState = input<WarDataListState>();
+  readonly loadMode = input<WarDataListLoadMode>();
+  readonly loadThreshold = input<number>();
+  readonly pageSize = input<number>();
+  readonly loadMoreTemplate = input<
+    WarDataListTemplateResult | string | undefined
+  >();
+  readonly mode = input<WarDataListMode>();
+  readonly autoThreshold = input<number>();
+  readonly clientSort = input<WarDataListClientSort | undefined>();
+  readonly clientFilter = input<WarDataListClientFilter | undefined>();
+  readonly activeMode = input<'client' | 'server'>();
   readonly virtualize = input<boolean>();
   readonly viewportStart = input<number>();
   readonly viewportCount = input<number>();
@@ -191,6 +215,25 @@ export class WarDataList {
       if (hasMore !== undefined) control.hasMore = hasMore;
       const dataState = this.dataState();
       if (dataState !== undefined) control.dataState = dataState;
+      const loadMode = this.loadMode();
+      if (loadMode !== undefined) control.loadMode = loadMode;
+      const loadThreshold = this.loadThreshold();
+      if (loadThreshold !== undefined) control.loadThreshold = loadThreshold;
+      const pageSize = this.pageSize();
+      if (pageSize !== undefined) control.pageSize = pageSize;
+      const loadMoreTemplate = this.loadMoreTemplate();
+      if (loadMoreTemplate !== undefined)
+        control.loadMoreTemplate = loadMoreTemplate;
+      const mode = this.mode();
+      if (mode !== undefined) control.mode = mode;
+      const autoThreshold = this.autoThreshold();
+      if (autoThreshold !== undefined) control.autoThreshold = autoThreshold;
+      const clientSort = this.clientSort();
+      if (clientSort !== undefined) control.clientSort = clientSort;
+      const clientFilter = this.clientFilter();
+      if (clientFilter !== undefined) control.clientFilter = clientFilter;
+      const activeMode = this.activeMode();
+      if (activeMode !== undefined) control.activeMode = activeMode;
       const virtualize = this.virtualize();
       if (virtualize !== undefined) control.virtualize = virtualize;
       const viewportStart = this.viewportStart();

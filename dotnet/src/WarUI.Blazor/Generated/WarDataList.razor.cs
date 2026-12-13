@@ -51,6 +51,15 @@ public partial class WarDataList : IAsyncDisposable
     [Parameter] public JsonElement? NextCursor { get; set; }
     [Parameter] public JsonElement? HasMore { get; set; }
     [Parameter] public JsonElement? DataState { get; set; }
+    [Parameter] public JsonElement? LoadMode { get; set; }
+    [Parameter] public double? LoadThreshold { get; set; }
+    [Parameter] public double? PageSize { get; set; }
+    [Parameter] public JsonElement? LoadMoreTemplate { get; set; }
+    [Parameter] public JsonElement? Mode { get; set; }
+    [Parameter] public double? AutoThreshold { get; set; }
+    [Parameter] public JsonElement? ClientSort { get; set; }
+    [Parameter] public JsonElement? ClientFilter { get; set; }
+    [Parameter] public string? ActiveMode { get; set; }
     [Parameter] public bool? Virtualize { get; set; }
     [Parameter] public double? ViewportStart { get; set; }
     [Parameter] public double? ViewportCount { get; set; }
@@ -71,6 +80,9 @@ public partial class WarDataList : IAsyncDisposable
         ["patchUpsert"] = PatchUpsert,
         ["start"] = Start,
         ["count"] = Count,
+        ["load-threshold"] = LoadThreshold,
+        ["page-size"] = PageSize,
+        ["auto-threshold"] = AutoThreshold,
         ["virtualize"] = Virtualize,
         ["viewportStart"] = ViewportStart,
         ["viewportCount"] = ViewportCount,
@@ -125,6 +137,15 @@ public partial class WarDataList : IAsyncDisposable
             ["nextCursor"] = NextCursor,
             ["hasMore"] = HasMore,
             ["dataState"] = DataState,
+            ["loadMode"] = LoadMode,
+            ["loadThreshold"] = LoadThreshold,
+            ["pageSize"] = PageSize,
+            ["loadMoreTemplate"] = LoadMoreTemplate,
+            ["mode"] = Mode,
+            ["autoThreshold"] = AutoThreshold,
+            ["clientSort"] = ClientSort,
+            ["clientFilter"] = ClientFilter,
+            ["activeMode"] = ActiveMode,
             ["virtualize"] = Virtualize,
             ["viewportStart"] = ViewportStart,
             ["viewportCount"] = ViewportCount,
