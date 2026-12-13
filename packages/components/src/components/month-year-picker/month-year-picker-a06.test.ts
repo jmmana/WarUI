@@ -448,4 +448,55 @@ describe('WarMonthYearPicker A06 — Constraints and Disabled Values', () => {
     expect(input?.getAttribute('aria-invalid')).toBe('false');
     expect(el.getValue()?.key).toBe('2025-05');
   });
+
+  it('MONT-A06-F17 Out-of-range input behaviour: reject, clamp or keep invalid', async () => {
+    // 'clamp': typing 2030-01 snaps to max 2024-12
+    const clampEl = await makeConstrained({
+      open: false,
+      editable: true,
+      min: '2022-01',
+      max: '2024-12',
+      outOfRangeBehavior: 'clamp',
+    });
+    const ci = pickerInput(clampEl);
+    if (ci) {
+      ci.value = '2030-01';
+      ci.dispatchEvent(new Event('input', { bubbles: true }));
+      ci.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    }
+    await clampEl.updateComplete;
+    expect(clampEl.getValue()?.key).toBe('2024-12');
+
+    // 'reject': reverts input text to last valid value
+    const rejectEl = await makeConstrained({
+      open: false,
+      editable: true,
+      min: '2022-01',
+      max: '2024-12',
+      defaultValue: '2023-06',
+      outOfRangeBehavior: 'reject',
+    });
+    const ri = pickerInput(rejectEl);
+    const prevText = ri?.value;
+    if (ri) {
+      ri.value = '2030-01';
+      ri.dispatchEvent(new Event('input', { bubbles: true }));
+      ri.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    }
+    await rejectEl.updateComplete;
+    expect(rejectEl.getValue()?.key).toBe('2023-06');
+    expect(ri?.value).toBe(prevText);
+
+    // Clamp NEVER applies to blackouts
+    clampEl.blackoutPeriods = ['2023-05'];
+    await clampEl.updateComplete;
+    if (ci) {
+      ci.value = '2023-05';
+      ci.dispatchEvent(new Event('input', { bubbles: true }));
+      ci.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    }
+    await clampEl.updateComplete;
+    expect(clampEl.getValue()?.key).toBe('2024-12');
+    expect(ci?.getAttribute('aria-invalid')).toBe('true');
+  });
 });

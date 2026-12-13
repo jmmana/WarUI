@@ -1685,6 +1685,10 @@ export class WarMonthYearPicker extends WarKitElement {
       this.fiscalYearLabelFormatter,
       this._fiscalConfig(),
     );
+    const inp = this.shadowRoot?.querySelector<HTMLInputElement>('.myp-input');
+    if (inp && inp.value !== this._inputText) {
+      inp.value = this._inputText;
+    }
     this._inputInvalid = false;
     this._invalidMessage = '';
   }
