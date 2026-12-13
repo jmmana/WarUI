@@ -522,3 +522,40 @@ describe('WarDataView DATA-A10 RTL', () => {
     );
   });
 });
+
+describe('WarDataView DATA-A10 pager', () => {
+  it('DATA-A10-F13 keeps logical order, tags icons and localizes digits and labels', async () => {
+    const { registerLocalePack, unregisterLocalePack } =
+      await import('./i18n.js');
+    registerLocalePack('ar', {
+      messages: { 'pager.next': 'التالي', 'pager.previous': 'السابق' },
+    });
+    const el = await make(
+      {
+        layout: 'list',
+        locale: 'ar-EG',
+        paging: { pageSize: 2, pageSizeOptions: [2, 4] },
+      },
+      12,
+    );
+    el.setAttribute('dir', 'rtl');
+    el.requestUpdate();
+    await el.updateComplete;
+    const nav = el.shadowRoot!.querySelector('[part="pager"]')!;
+    const labels = [...nav.querySelectorAll('button')].map((b) =>
+      b.getAttribute('aria-label'),
+    );
+    expect(labels.indexOf('السابق')).toBeGreaterThanOrEqual(0);
+    expect(labels.indexOf('السابق')).toBeLessThan(labels.indexOf('التالي'));
+    expect(
+      nav.querySelectorAll('[data-war-icon][data-mirror-in-rtl]').length,
+    ).toBeGreaterThan(0);
+    const digit = [...nav.querySelectorAll('button')].find(
+      (b) => b.getAttribute('aria-current') === 'page',
+    )!;
+    expect(digit.textContent!.trim()).toBe(
+      new Intl.NumberFormat('ar-EG').format(1),
+    );
+    unregisterLocalePack('ar');
+  });
+});

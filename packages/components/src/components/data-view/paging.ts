@@ -377,6 +377,23 @@ export function commitJump(host: PagingHost, raw: string): boolean {
   return true;
 }
 
+const msg = (
+  host: PagingHost,
+  key: string,
+  fallback: string,
+  params?: Record<string, unknown>,
+): string => {
+  const text = dataViewFeatures.getMessage?.(host as never, key, params);
+  return text && text !== key ? text : fallback;
+};
+/** Number formatted for the view locale. */
+const num = (host: PagingHost, value: number): string =>
+  new Intl.NumberFormat(
+    (host as unknown as { locale?: string }).locale || undefined,
+  ).format(value);
+const icon = (name: string, glyph: string): TemplateResult =>
+  html`<span aria-hidden="true" data-war-icon=${name}>${glyph}</span>`;
+
 function pageLabel(host: PagingHost, info: WarDataViewPageInfo): string {
   const format = host.paging?.labelFormatter;
   if (format)
@@ -387,7 +404,10 @@ function pageLabel(host: PagingHost, info: WarDataViewPageInfo): string {
       to: info.to,
       total: info.total,
     });
-  return `Page ${info.page} of ${info.pageCount}`;
+  return msg(host, 'pager.status', `Page ${info.page} of ${info.pageCount}`, {
+    page: num(host, info.page),
+    pages: num(host, info.pageCount),
+  });
 }
 
 /** Changes the page size, keeping the first visible item in view by default. */
@@ -425,7 +445,16 @@ export function setPageSize(host: PagingHost, size: number | 'all'): void {
     page: state.page,
   };
   const info = getPageInfo(host);
-  state.announcement = `Showing ${info.from.toLocaleString('en-US')}–${info.to.toLocaleString('en-US')} of ${info.total.toLocaleString('en-US')}`;
+  state.announcement = msg(
+    host,
+    'pager.showing',
+    `Showing ${info.from.toLocaleString('en-US')}–${info.to.toLocaleString('en-US')} of ${info.total.toLocaleString('en-US')}`,
+    {
+      from: num(host, info.from),
+      to: num(host, info.to),
+      total: num(host, info.total),
+    },
+  );
   host.emit('page-size-change', detail);
   host.requestUpdate();
 }
@@ -442,7 +471,7 @@ function sizeSelector(host: PagingHost): TemplateResult | typeof nothing {
       `[war-data-view] page size ${String(current)} is not in pageSizeOptions`,
     );
   return html`<label
-    >${options.pageSizeLabel ?? 'Rows per page'}
+    >${options.pageSizeLabel ?? msg(host, 'pager.rowsPerPage', 'Rows per page')}
     <select
       @change=${(event: Event) => {
         const value = (event.target as HTMLSelectElement).value;
@@ -452,7 +481,7 @@ function sizeSelector(host: PagingHost): TemplateResult | typeof nothing {
       ${shown.map(
         (size) =>
           html`<option value=${String(size)} ?selected=${size === current}>
-            ${size === 'all' ? 'All' : size}
+            ${size === 'all' ? msg(host, 'pager.all', 'All') : num(host, size)}
           </option>`,
       )}
     </select></label
@@ -488,22 +517,22 @@ export function renderPager(
     return html`<nav aria-label="Pagination" part="pager" data-variant="simple">
       <button
         type="button"
-        aria-label="Previous page"
+        aria-label=${msg(host, 'pager.previous', 'Previous page')}
         ?disabled=${first}
         @click=${go(info.page - 1)}
       >
-        Previous
+        ${icon('arrow-previous', '‹')}${msg(host, 'pager.previousText', 'Previous')}
       </button>
       <span role="status" aria-live="polite" part="pager-status"
         >${pageLabel(host, info)}</span
       >
       <button
         type="button"
-        aria-label="Next page"
+        aria-label=${msg(host, 'pager.next', 'Next page')}
         ?disabled=${last}
         @click=${go(info.page + 1)}
       >
-        Next
+        ${msg(host, 'pager.nextText', 'Next')}${icon('arrow-next', '›')}
       </button>
     </nav>`;
   const items = pageWindow(info.page, info.pageCount, options.maxVisiblePages);
@@ -511,7 +540,7 @@ export function renderPager(
   const jump =
     variant === 'jumpTo'
       ? html`<label
-            >Go to page
+            >${msg(host, 'pager.goTo', 'Go to page')}
             <input
               type="text"
               inputmode="numeric"
@@ -539,51 +568,51 @@ export function renderPager(
         ? nothing
         : html`<button
             type="button"
-            aria-label="First page"
+            aria-label=${msg(host, 'pager.first', 'First page')}
             ?disabled=${first}
             @click=${go(1)}
           >
-            First
+            ${icon('arrow-first', '«')}${msg(host, 'pager.firstText', 'First')}
           </button>`
     }
     <button
       type="button"
-      aria-label="Previous page"
+      aria-label=${msg(host, 'pager.previous', 'Previous page')}
       ?disabled=${first}
       @click=${go(info.page - 1)}
     >
-      Previous
+      ${icon('arrow-previous', '‹')}${msg(host, 'pager.previousText', 'Previous')}
     </button>
     ${items.map((item) =>
       item.type === 'ellipsis'
         ? html`<span aria-hidden="true">…</span>`
         : html`<button
             type="button"
-            aria-label=${`Page ${item.page}`}
+            aria-label=${msg(host, 'pager.page', `Page ${item.page}`, { page: num(host, item.page) })}
             aria-current=${item.page === info.page ? 'page' : nothing}
             @click=${go(item.page)}
           >
-            ${item.page}
+            ${num(host, item.page)}
           </button>`,
     )}
     <button
       type="button"
-      aria-label="Next page"
+      aria-label=${msg(host, 'pager.next', 'Next page')}
       ?disabled=${last}
       @click=${go(info.page + 1)}
     >
-      Next
+      ${msg(host, 'pager.nextText', 'Next')}${icon('arrow-next', '›')}
     </button>
     ${
       options.showFirstLast === false
         ? nothing
         : html`<button
             type="button"
-            aria-label="Last page"
+            aria-label=${msg(host, 'pager.last', 'Last page')}
             ?disabled=${last}
             @click=${go(info.pageCount)}
           >
-            Last
+            ${msg(host, 'pager.lastText', 'Last')}${icon('arrow-last', '»')}
           </button>`
     }
     ${jump}${sizeSelector(host)}
