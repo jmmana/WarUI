@@ -624,15 +624,15 @@ describe('WarDataView DATA-A08 auto-scroll', () => {
     };
     down(50, 50, 'pointerdown');
     down(98, 98, 'pointermove');
-    expect(autoScrollStep(element as any)).toBe(true);
+    expect(autoScrollStep(element as never)).toBe(true);
     expect(element.scrollTop).toBeGreaterThan(0);
     expect(element.scrollLeft).toBeGreaterThan(0);
     element.scrollTop = 400;
     element.scrollLeft = 200;
-    expect(autoScrollStep(element as any)).toBe(false);
+    expect(autoScrollStep(element as never)).toBe(false);
     expect(element.scrollTop).toBe(400);
     down(98, 98, 'pointerup');
-    expect(autoScrollStep(element as any)).toBe(false);
+    expect(autoScrollStep(element as never)).toBe(false);
   });
 });
 
@@ -770,7 +770,7 @@ describe('WarDataView DATA-A08 drag rules', () => {
       canDrag: (item: any) => item.id !== 5,
       canDrop: rule,
     });
-    let at = 0;
+    const at = 0;
     const send = stub(element, () => at);
     const moved = vi.fn();
     const cancelled = vi.fn();
@@ -1099,7 +1099,7 @@ describe('WarDataView DATA-A08 file drop', () => {
     expect(rows(element)).toBe(9);
     expect((element as any).announcement).toBe('3 files added, 4 rejected');
     expect(q(element, '[part="file-rejections"]')!.children).toHaveLength(4);
-    expect(((element as any).getChangeSet() as any).created).toHaveLength(3);
+    expect((element as any).getChangeSet().created).toHaveLength(3);
     expect(element.canUndo).toBe(true);
     element.undo();
     await element.updateComplete;
@@ -1119,7 +1119,7 @@ describe('WarDataView DATA-A08 file drop', () => {
     const element = await make({
       fileDrop: { uploadHandler: handler, position: 'append' },
     });
-    expect(q(element, '[part="file-browse"]')!.textContent!.trim()).toBe(
+    expect(q(element, '[part="file-browse"]')!.textContent.trim()).toBe(
       'Browse files',
     );
     const input = q(element, 'input[type="file"]') as HTMLInputElement;

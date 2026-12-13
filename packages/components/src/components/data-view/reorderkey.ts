@@ -285,7 +285,7 @@ export function reorderKeydown(
     let refusal: string | undefined;
     while (to >= 0 && to < rows.length) {
       const verdict = dataViewFeatures.evalDrop?.(
-        host as never,
+        host,
         [key as Key],
         rows[to]![host.keyField] as Key,
         dir > 0 ? 'after' : 'before',
@@ -370,7 +370,7 @@ export function reorderKeydown(
     event.key === keys.pickup &&
     !ctrl
   ) {
-    if (dataViewFeatures.isLocked?.(host as never, key as Key)) {
+    if (dataViewFeatures.isLocked?.(host, key as Key)) {
       live(host, 'This item cannot be moved');
       return handled();
     }

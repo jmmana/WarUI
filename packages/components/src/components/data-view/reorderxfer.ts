@@ -152,7 +152,7 @@ export function transferDrop(
     key: keys[0]!,
     item: picked[0]!,
     targetKey: where?.key ?? '',
-    position: (where?.position ?? 'after') as 'before' | 'after',
+    position: (where?.position ?? 'after'),
     fromIndex: from.indexOf(picked[0]!),
     toIndex: index,
     transferId,

@@ -58,7 +58,7 @@ let counter = 0;
 
 const uploadsOf = (host: object): Map<Key, Upload> => {
   let map = uploads.get(host);
-  if (!map) uploads.set(host, (map = new Map()));
+  if (!map) uploads.set(host, (map = new Map<Key, Upload>()));
   return map;
 };
 

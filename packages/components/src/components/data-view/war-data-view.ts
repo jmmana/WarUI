@@ -4991,7 +4991,7 @@ export class WarDataView extends WarElement {
     const rendered = this.renderedKeys.splice(0);
     if (rendered.length) this.onRowsRendered?.(rendered);
     this.runHooks(false);
-    if (this.a11yRole) F.syncRoles?.(this as never);
+    if (this.a11yRole) F.syncRoles?.(this);
     if (this.selectionOptions) F.syncSelection?.(this as never);
     if (this.keyboardNavigation?.enabled) F.syncKeyboard?.(this as never);
     if (this.scrollRestoration?.enabled) F.syncScrollRestore?.(this as never);
@@ -5358,7 +5358,7 @@ export class WarDataView extends WarElement {
     return F.validateEdit?.(this) ?? Promise.resolve([]);
   }
   getResolvedRole(): 'list' | 'listbox' | 'grid' {
-    return F.resolveRole?.(this as never) ?? 'grid';
+    return F.resolveRole?.(this) ?? 'grid';
   }
   moveItem(key: WarDataViewKey, toIndex: number): boolean {
     return F.moveItem?.(this as never, key, toIndex) ?? false;

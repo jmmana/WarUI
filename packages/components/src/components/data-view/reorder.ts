@@ -206,7 +206,7 @@ export function hitTest(
   let reason: string | undefined;
   if (allowed && !foreign) {
     const verdict = dataViewFeatures.evalDrop?.(
-      host as never,
+      host,
       carried as Key[],
       key,
       position,
@@ -336,7 +336,7 @@ function freshVerdict(
   target: Target,
 ): boolean {
   const verdict = dataViewFeatures.evalDrop?.(
-    host as never,
+    host,
     gesture.keys,
     target.key,
     target.position,
@@ -516,7 +516,7 @@ function install(host: ReorderHost): void {
     if (!grip) return;
     const key = keyOfRow(host, row);
     if (key === undefined) return;
-    if (dataViewFeatures.isLocked?.(host as never, key)) return;
+    if (dataViewFeatures.isLocked?.(host, key)) return;
     const gesture: Gesture = {
       key,
       pointerId: event.pointerId,
