@@ -14,6 +14,33 @@ import { WarElement } from '../../base/war-element.js';
 import { WarDataListRangeLoader } from './range.js';
 import { toText } from './text.js';
 import {
+  exportTokens as exportThemeTokens,
+  PART_NAMES,
+  resolveScheme,
+  sanitizePartClasses,
+  sanitizeTokens,
+  type WarDataListPartName,
+  type WarDataListThemeName,
+  type WarDataListSizeName,
+} from './theme.js';
+import {
+  decodeState,
+  encodeState,
+  exportChunked,
+  migrateState,
+  pickSlices,
+  toClipboardText,
+  toCsv,
+  toExcelHtml,
+  toJson,
+  WarDataListDebouncer,
+  WarDataListViews,
+  type WarDataListExportColumn,
+  type WarDataListMigration,
+  type WarDataListStateSlice,
+  type WarDataListStateSnapshot,
+} from './state.js';
+import {
   auditItems,
   bindingId,
   isCharacterShortcut,
@@ -419,6 +446,22 @@ export class WarDataList extends WarElement {
     scrollStateKey: { attribute: 'scroll-state-key' },
     persistScroll: { attribute: 'persist-scroll' },
     pagingUrlSync: { attribute: false },
+    theme: { attribute: 'theme' },
+    size: { attribute: 'size' },
+    tokens: { attribute: false },
+    partClasses: { attribute: false },
+    unstyled: { type: Boolean, reflect: true },
+    icons: { attribute: false },
+    stateKey: { attribute: 'state-key' },
+    stateSlices: { attribute: false },
+    stateVersion: { type: Number, attribute: 'state-version' },
+    stateMigrations: { attribute: false },
+    stateAdapter: { attribute: false },
+    stateDebounceMs: { type: Number, attribute: 'state-debounce-ms' },
+    stateHistory: { type: Boolean, attribute: 'state-history' },
+    crossTabSync: { type: Boolean, attribute: 'cross-tab-sync' },
+    exportFields: { attribute: false },
+    printMode: { type: Boolean, reflect: true, attribute: 'print-mode' },
     ariaRole: { attribute: 'aria-role' },
     unknownTotal: { type: Boolean, attribute: 'unknown-total' },
     activeKey: { attribute: false },
@@ -738,6 +781,43 @@ export class WarDataList extends WarElement {
         padding: 1rem;
         background: var(--war-color-surface);
         z-index: 10;
+      }
+      :host([data-scheme='dark']) {
+        color-scheme: dark;
+      }
+      :host([data-scheme='light']) {
+        color-scheme: light;
+      }
+      :host([data-scheme='high-contrast']) {
+        --war-datalist-focus-ring-width: 3px;
+      }
+      :host([data-scheme='high-contrast']) .item {
+        border: 2px solid var(--war-datalist-border, var(--war-color-outline));
+      }
+      :host([unstyled]) .item,
+      :host([unstyled]) .group-header,
+      :host([unstyled]) .pager {
+        padding: 0;
+        border: 0;
+        background: none;
+        border-radius: 0;
+      }
+      :host([print-mode]) .scroller {
+        max-block-size: none;
+        overflow: visible;
+      }
+      @media print {
+        .scroller {
+          max-block-size: none;
+          overflow: visible;
+        }
+        .pager,
+        .index-bar,
+        .drag-handle,
+        .expander,
+        .detail-toggle {
+          display: none;
+        }
       }
       .group {
         display: block;
@@ -1095,6 +1175,27 @@ export class WarDataList extends WarElement {
     paramNames?: { page?: string; pageSize?: string; cursor?: string };
     historyMode?: 'push' | 'replace';
   };
+  declare theme: WarDataListThemeName;
+  declare size: WarDataListSizeName;
+  declare tokens?: Record<string, string>;
+  declare partClasses?: Partial<Record<WarDataListPartName, string>>;
+  declare unstyled: boolean;
+  declare icons?: Partial<
+    Record<'expand' | 'collapse' | 'drag' | 'sortAsc' | 'sortDesc', string>
+  >;
+  declare stateKey?: string;
+  declare stateSlices?: WarDataListStateSlice[];
+  declare stateVersion: number;
+  declare stateMigrations?: Record<number, WarDataListMigration>;
+  declare stateAdapter?: {
+    getItem(key: string): string | null;
+    setItem(key: string, value: string): void;
+  };
+  declare stateDebounceMs: number;
+  declare stateHistory: boolean;
+  declare crossTabSync: boolean;
+  declare exportFields?: string[];
+  declare printMode: boolean;
   declare ariaRole: WarDataListAriaRole;
   declare unknownTotal: boolean;
   declare activeKey?: WarDataListKey;
@@ -1510,6 +1611,14 @@ export class WarDataList extends WarElement {
     this.executionMode = 'client';
     this.staleResponsePolicy = 'ignore';
     this.selectionMode = 'single';
+    this.theme = 'system';
+    this.size = 'md';
+    this.unstyled = false;
+    this.stateVersion = 1;
+    this.stateDebounceMs = 300;
+    this.stateHistory = false;
+    this.crossTabSync = false;
+    this.printMode = false;
     this.ariaRole = 'list';
     this.unknownTotal = false;
     this.focusModel = 'roving';
@@ -2141,6 +2250,7 @@ export class WarDataList extends WarElement {
       this.dirty = true;
     }
     if (changes.has('groupingPersistKey')) this.restoreGrouping();
+    if (changes.has('stateKey')) this.restoreState();
     if (this.dirty) this.reconcile();
     else this.checkMutations();
   }
@@ -2457,6 +2567,8 @@ export class WarDataList extends WarElement {
   }
   protected override updated(): void {
     this.followUpdated();
+    this.applyTheme();
+    this.stateTick();
     this.announceStates();
     if (this.a11yCheck !== 'off' && !this.auditing) {
       this.auditing = true;
@@ -2942,11 +3054,12 @@ export class WarDataList extends WarElement {
         : nothing;
     return html`${this.dropIndicatorFor(row)}${divider}
       <div
+        part="item"
         role=${this.itemRoleName()}
         aria-level=${row.node ? row.node.level + 1 : nothing}
         aria-expanded=${row.node?.hasChildren ? String(this.expandedNodes.has(row.key)) : nothing}
         data-match=${this.matchedKeys.has(row.key) ? 'true' : nothing}
-        class=${['item', changed ? 'changed' : '', animated ? 'animated' : '', custom].filter(Boolean).join(' ')}
+        class=${['item', changed ? 'changed' : '', animated ? 'animated' : '', custom, this.partClass('item') ?? ''].filter(Boolean).join(' ')}
         style=${styleMap(styles)}
         tabindex=${placeholder || (this.disabled(row) && !this.disabledFocusable) ? '-1' : '0'}
         data-selected=${String(this.isSelected(row.key))}
@@ -3260,6 +3373,352 @@ export class WarDataList extends WarElement {
       >`;
   }
 
+  // ---- A10 theming ----
+  private tokenStyleKeys: string[] = [];
+  getTheme(): WarDataListThemeName {
+    return this.theme;
+  }
+  setTheme(theme: WarDataListThemeName): void {
+    const previous = this.theme;
+    if (theme === previous) return;
+    this.theme = theme;
+    this.event('themeChange', {
+      theme,
+      previous,
+      scheme: this.resolvedScheme(),
+    });
+  }
+  private resolvedScheme(): 'light' | 'dark' | 'high-contrast' {
+    const dark =
+      typeof matchMedia === 'function' &&
+      matchMedia('(prefers-color-scheme: dark)').matches;
+    return resolveScheme(this.theme, dark);
+  }
+  /** Tokens in effect: documented defaults, density and size scales, then overrides. */
+  getTokens(): Record<string, string> {
+    return { ...sanitizeTokens(this.tokens) };
+  }
+  exportTokens(format: 'json' | 'css' = 'json'): string {
+    return exportThemeTokens(this.getTokens(), format);
+  }
+  getPartNames(): string[] {
+    return [...PART_NAMES];
+  }
+  private applyTheme(): void {
+    this.setAttribute('data-scheme', this.resolvedScheme());
+    this.setAttribute('data-size', this.size);
+    const next = sanitizeTokens(this.tokens);
+    for (const key of this.tokenStyleKeys)
+      if (!(key in next)) this.style.removeProperty(key);
+    for (const [key, value] of Object.entries(next))
+      this.style.setProperty(key, value);
+    this.tokenStyleKeys = Object.keys(next);
+  }
+  private partClass(part: string): string | undefined {
+    return sanitizePartClasses(this.partClasses)[part as WarDataListPartName];
+  }
+  // ---- A11 state, persistence and export ----
+  private stateTimer = new WarDataListDebouncer(0);
+  private lastStateText = '';
+  private applyingState = false;
+  private stateViews = new WarDataListViews();
+  private stateTrail = new WarDataListHistory(50);
+  private channel?: BroadcastChannel;
+  getState(): WarDataListStateSnapshot {
+    const full: WarDataListStateSnapshot = {
+      version: this.stateVersion,
+      sort: this.sortModel,
+      filter: this.filterModel,
+      search: this.searchTerm,
+      selection: [...this.selectedKeys] as (string | number)[],
+      layout: this.currentLayout(),
+      density: this.currentDensity(),
+      page: this.pagingMode === 'pages' ? this.page : undefined,
+      pageSize: this.pageSize || undefined,
+      collapsedGroups: [...this.collapsedGroups],
+      expandedNodes: [...this.expandedNodes] as (string | number)[],
+    };
+    return pickSlices(full, this.stateSlices);
+  }
+  /** Restores a snapshot; older versions migrate first. Returns false when it cannot be used. */
+  setState(
+    snapshot: WarDataListStateSnapshot | Record<string, unknown>,
+  ): boolean {
+    const result = migrateState(
+      snapshot as Record<string, unknown>,
+      this.stateVersion,
+      this.stateMigrations,
+    );
+    if (!result) {
+      this.event('stateRestoreFailed', {
+        version: (snapshot as { version?: unknown }).version,
+      });
+      return false;
+    }
+    const state = pickSlices(result.state, this.stateSlices);
+    this.applyingState = true;
+    try {
+      if ('sort' in state)
+        this.sortModel = state.sort as QuerySortEntry[] | undefined;
+      if ('filter' in state)
+        this.filterModel = state.filter as QueryFilterModel | undefined;
+      if (typeof state.search === 'string') this.searchTerm = state.search;
+      if (Array.isArray(state.selection))
+        this.selectedKeys = [...state.selection];
+      if (typeof state.layout === 'string')
+        this.setLayout(state.layout as WarDataListLayoutName, 'user');
+      if (typeof state.density === 'string')
+        this.setDensity(state.density as WarDataListDensity);
+      if (typeof state.page === 'number') this.page = state.page;
+      if (typeof state.pageSize === 'number') this.pageSize = state.pageSize;
+      if (Array.isArray(state.collapsedGroups))
+        this.collapsedGroups = new Set(state.collapsedGroups);
+      if (Array.isArray(state.expandedNodes)) {
+        this.expandedNodes = new Set(state.expandedNodes);
+        this.treeInitialised = true;
+      }
+      this.dirty = true;
+      this.forceAll = true;
+      this.requestUpdate();
+    } finally {
+      this.applyingState = false;
+    }
+    this.event('stateRestore', { state, migrated: result.migrated });
+    return true;
+  }
+  private stateStore() {
+    return (
+      this.stateAdapter ??
+      (() => {
+        try {
+          return globalThis.localStorage;
+        } catch {
+          return undefined;
+        }
+      })()
+    );
+  }
+  private restoreState(): void {
+    if (!this.stateKey) return;
+    try {
+      const stored = decodeState(this.stateStore()?.getItem(this.stateKey));
+      if (stored) this.setState(stored);
+    } catch {
+      /* storage unavailable */
+    }
+  }
+  private stateTick(): void {
+    if (!this.stateKey && !this.stateHistory && !this.crossTabSync) return;
+    if (this.applyingState) return;
+    const text = encodeState(this.getState());
+    if (text === this.lastStateText) return;
+    const previous = this.lastStateText;
+    this.lastStateText = text;
+    if (!previous) return;
+    this.stateTimer = new WarDataListDebouncer(this.stateDebounceMs);
+    this.stateTimer.run(() => {
+      if (this.stateKey) {
+        try {
+          this.stateStore()?.setItem(this.stateKey, text);
+        } catch {
+          /* storage may be full */
+        }
+      }
+      if (this.stateHistory && !this.stateReplaying) {
+        const before = decodeState(previous);
+        const after = decodeState(text);
+        if (before && after)
+          this.stateTrail.push({
+            label: 'State',
+            undo: () => this.replayState(before),
+            redo: () => this.replayState(after),
+          });
+      }
+      if (
+        this.crossTabSync &&
+        this.stateKey &&
+        typeof BroadcastChannel !== 'undefined'
+      ) {
+        this.channel ??= new BroadcastChannel(`war-data-list:${this.stateKey}`);
+        this.channel.onmessage = (message: MessageEvent<string>) => {
+          const incoming = decodeState(message.data);
+          if (
+            incoming &&
+            encodeState(incoming as WarDataListStateSnapshot) !==
+              this.lastStateText
+          )
+            this.replayState(incoming);
+        };
+        this.channel.postMessage(text);
+      }
+      this.event('stateChange', { state: decodeState(text) });
+    });
+  }
+  private stateReplaying = false;
+  private replayState(state: Record<string, unknown>): void {
+    this.stateReplaying = true;
+    this.setState(state);
+    this.lastStateText = encodeState(this.getState());
+    this.stateReplaying = false;
+  }
+  undoState(): boolean {
+    return !!this.stateTrail.undo();
+  }
+  redoState(): boolean {
+    return !!this.stateTrail.redo();
+  }
+  resetState(): void {
+    this.applyingState = true;
+    this.sortModel = this.defaultSort ? [...this.defaultSort] : undefined;
+    this.filterModel = undefined;
+    this.searchTerm = '';
+    this.selectedKeys = [];
+    this.collapsedGroups = new Set();
+    this.expandedNodes = new Set();
+    this.treeInitialised = false;
+    this.applyingState = false;
+    this.dirty = true;
+    this.forceAll = true;
+    this.requestUpdate();
+    this.event('stateReset', {});
+  }
+  clearPersistedState(): void {
+    this.clearStoredState();
+    if (!this.stateKey) return;
+    try {
+      this.stateStore()?.setItem(this.stateKey, '');
+    } catch {
+      /* ignore */
+    }
+  }
+  saveView(name: string): { id: string; name: string } {
+    const view = this.stateViews.save(name, this.getState());
+    this.event('viewSave', { id: view.id });
+    return { id: view.id, name: view.name };
+  }
+  applyView(id: string): boolean {
+    const view = this.stateViews.get(id);
+    return view ? this.setState(view.state) : false;
+  }
+  removeView(id: string): boolean {
+    return this.stateViews.remove(id);
+  }
+  listViews(): { id: string; name: string }[] {
+    return this.stateViews
+      .list()
+      .map((view) => ({ id: view.id, name: view.name }));
+  }
+  private exportColumns(
+    items: unknown[],
+    fields?: string[],
+  ): WarDataListExportColumn[] {
+    const names =
+      fields ??
+      this.exportFields ??
+      Object.keys(
+        (items.find((item) => item && typeof item === 'object') ??
+          {}) as object,
+      );
+    return names.map((field) => ({ field }));
+  }
+  private exportSource(scope: 'all' | 'visible' | 'selected'): unknown[] {
+    if (scope === 'all') return [...this.rawItems];
+    if (scope === 'selected') {
+      const chosen = new Set(this.selectedKeys);
+      return this.rawItems.filter((item, i) =>
+        chosen.has(this.getKey(item, i)),
+      );
+    }
+    return this.rows.map((row) => row.item);
+  }
+  /** Serialises items to CSV, JSON or an Excel-readable HTML table. */
+  exportData(
+    options: {
+      format?: 'csv' | 'json' | 'excel';
+      scope?: 'all' | 'visible' | 'selected';
+      fields?: string[];
+      bom?: boolean;
+      header?: boolean;
+    } = {},
+  ): string {
+    const items = this.exportSource(options.scope ?? 'visible');
+    const columns = this.exportColumns(items, options.fields);
+    this.event('beforeExport', {
+      format: options.format ?? 'csv',
+      count: items.length,
+    });
+    if (options.format === 'json')
+      return toJson(items, options.fields ? columns : undefined);
+    if (options.format === 'excel') return toExcelHtml(items, columns);
+    return toCsv(items, columns, { bom: options.bom, header: options.header });
+  }
+  downloadExport(
+    options: Parameters<WarDataList['exportData']>[0] & {
+      filename?: string;
+    } = {},
+  ): void {
+    const text = this.exportData(options);
+    const type =
+      options.format === 'json'
+        ? 'application/json'
+        : options.format === 'excel'
+          ? 'application/vnd.ms-excel'
+          : 'text/csv';
+    const link = this.ownerDocument.createElement('a');
+    const url = URL.createObjectURL(new Blob([text], { type }));
+    link.href = url;
+    link.download =
+      options.filename ??
+      `export.${options.format === 'json' ? 'json' : options.format === 'excel' ? 'xls' : 'csv'}`;
+    link.click();
+    URL.revokeObjectURL(url);
+    this.event('exportComplete', {
+      format: options.format ?? 'csv',
+      bytes: text.length,
+    });
+  }
+  /** Exports a large or server-side dataset in chunks with progress and cancellation. */
+  async exportAll(options: {
+    format?: 'csv' | 'json';
+    total: number;
+    chunkSize?: number;
+    load: (offset: number, limit: number) => Promise<unknown[]>;
+    signal?: AbortSignal;
+    onProgress?: (done: number, total: number) => void;
+    fields?: string[];
+  }): Promise<{ text: string; cancelled: boolean }> {
+    const { items, cancelled } = await exportChunked(
+      options.total,
+      options.chunkSize ?? 1000,
+      options.load,
+      {
+        signal: options.signal,
+        onProgress: (done, total) => {
+          options.onProgress?.(done, total);
+          this.event('exportProgress', { done, total });
+        },
+      },
+    );
+    const columns = this.exportColumns(items, options.fields);
+    return {
+      text:
+        options.format === 'json'
+          ? toJson(items, options.fields ? columns : undefined)
+          : toCsv(items, columns),
+      cancelled,
+    };
+  }
+  async copySelected(): Promise<string> {
+    const items = this.exportSource('selected');
+    const text = toClipboardText(items, this.exportColumns(items));
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      /* clipboard may be unavailable; the text is still returned */
+    }
+    this.event('copy', { count: items.length });
+    return text;
+  }
   // ---- A08 accessibility and A09 internationalisation ----
   private static readonly catalogs = new WarDataListMessages();
   private announcer = new WarDataListAnnouncer();
@@ -5490,7 +5949,7 @@ export class WarDataList extends WarElement {
                 this.toggleNode(row.key);
               }}
             >
-              ${expanded ? '▾' : '▸'}
+              ${expanded ? (this.icons?.collapse ?? '▾') : (this.icons?.expand ?? '▸')}
             </button>`
           : html`<span class="expander spacer" aria-hidden="true"></span>`
       }${
@@ -6644,7 +7103,7 @@ export class WarDataList extends WarElement {
       /* storage unavailable */
     }
   }
-  clearPersistedState(): void {
+  clearStoredState(): void {
     const config = this.persistState;
     if (!config) return;
     try {

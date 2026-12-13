@@ -296,3 +296,13 @@ export type {
   WarDataListA11yIssue,
   WarDataListAriaRole,
 } from './a11y.js';
+export type {
+  WarDataListThemeName,
+  WarDataListSizeName,
+  WarDataListPartName,
+} from './theme.js';
+export type {
+  WarDataListStateSnapshot,
+  WarDataListStateSlice,
+  WarDataListMigration,
+} from './state.js';
