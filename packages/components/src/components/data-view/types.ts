@@ -276,7 +276,14 @@ export type WarDataViewFilterSerializer = (
   expression: WarDataViewFilterExpression,
 ) => string | object;
 export type WarDataViewLayout =
-  'list' | 'grid' | 'compact' | 'dense' | 'table' | 'strip' | 'masonry';
+  | 'list'
+  | 'grid'
+  | 'compact'
+  | 'dense'
+  | 'table'
+  | 'strip'
+  | 'masonry'
+  | (string & Record<never, never>);
 export type WarDataViewItemClickHandler = (
   item: WarDataViewItem,
   key: WarDataViewKey,
@@ -300,4 +307,16 @@ export interface WarDataViewStorageAdapter {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
   removeItem(key: string): void;
+}
+export interface WarDataViewLayoutDefinition {
+  name: string;
+  label: string;
+  icon?: string;
+  measure?: (row: HTMLElement) => { width: number; height: number };
+  place: (
+    sizes: { width: number; height: number }[],
+    container: { width: number },
+  ) => { x: number; y: number }[];
+  keyboardMap?: Record<string, 'next' | 'previous' | 'first' | 'last'>;
+  ariaRole?: string;
 }

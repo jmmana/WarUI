@@ -687,3 +687,53 @@ describe('WarDataView DATA-A02-F20 device-adaptive presentation', () => {
     vi.unstubAllGlobals();
   });
 });
+
+describe('WarDataView DATA-A02-F21 custom layout registration', () => {
+  it('DATA-A02-F21 registers, places, rejects duplicates and falls back on unregister or failure', async () => {
+    const { WarDataView: Ctor } = await import('./war-data-view.js');
+    Ctor.registerLayout({
+      name: 'timeline',
+      label: 'Timeline',
+      place: (sizes) => sizes.map((_size, index) => ({ x: 0, y: index * 50 })),
+    });
+    expect(() =>
+      Ctor.registerLayout({ name: 'timeline', label: 'x', place: () => [] }),
+    ).toThrow(/already registered/);
+    expect(() =>
+      Ctor.registerLayout({ name: 'grid', label: 'x', place: () => [] }),
+    ).toThrow();
+    const element = view();
+    element.layoutSwitcher = true;
+    element.layoutModes = ['list', 'timeline'];
+    element.data = [{ id: 1 }, { id: 2 }];
+    const changes: unknown[] = [];
+    element.onLayoutChange = (detail) => changes.push(detail);
+    await mount(element);
+    expect(
+      element.shadowRoot!.querySelectorAll('[role="radio"]')[1]!.textContent,
+    ).toContain('Timeline');
+    element.setLayout('timeline', 'user');
+    await element.updateComplete;
+    expect(element.hasAttribute('data-custom-layout')).toBe(true);
+    const rows = element.shadowRoot!.querySelectorAll<HTMLElement>(
+      '.items > [role="row"]',
+    );
+    expect(rows[1]!.style.transform).toContain('50px');
+    Ctor.unregisterLayout('timeline');
+    expect(element.layout).toBe('list');
+    expect(changes.at(-1)).toMatchObject({ source: 'api', next: 'list' });
+    Ctor.registerLayout({
+      name: 'broken',
+      label: 'Broken',
+      place: () => {
+        throw new Error('boom');
+      },
+    });
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    element.layoutModes = [];
+    element.setLayout('broken');
+    await element.updateComplete;
+    expect(element.layout).toBe('list');
+    Ctor.unregisterLayout('broken');
+  });
+});

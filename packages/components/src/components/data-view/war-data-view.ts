@@ -42,6 +42,7 @@ import type {
   WarDataViewItemClickHandler,
   WarDataViewLayout,
   WarDataViewBreakpointOverrides,
+  WarDataViewLayoutDefinition,
   WarDataViewObserver,
   WarDataViewStorageAdapter,
   WarDataViewTemplateContext,
@@ -581,6 +582,14 @@ export class WarDataView extends WarElement {
           scroll-behavior: auto;
         }
       }
+      :host([data-custom-layout]) .items {
+        position: relative;
+      }
+      :host([data-custom-layout]) .items > [role='row'] {
+        position: absolute;
+        inset-block-start: 0;
+        inset-inline-start: 0;
+      }
       :host([layout='masonry']) .items {
         position: relative;
       }
@@ -714,6 +723,7 @@ export class WarDataView extends WarElement {
   override connectedCallback(): void {
     super.connectedCallback();
     document.addEventListener('visibilitychange', this.onVisibility);
+    WarDataView.liveViews.add(this);
     this.addEventListener('scroll', this.onHostScroll);
     if (this.autoLoad && this.source && !Array.isArray(this.source))
       void this.load();
@@ -721,6 +731,7 @@ export class WarDataView extends WarElement {
   override disconnectedCallback(): void {
     document.removeEventListener('visibilitychange', this.onVisibility);
     this.responsiveObserver?.disconnect();
+    WarDataView.liveViews.delete(this);
     this.removeEventListener('scroll', this.onHostScroll);
     this.clearPoll();
     this.detachSource();
@@ -836,7 +847,7 @@ export class WarDataView extends WarElement {
             tabindex=${mode === this.layout ? '0' : '-1'}
             @click=${() => this.setLayout(mode, 'user')}
           >
-            ${mode}
+            ${WarDataView.customLayouts.get(mode)?.label ?? mode}
           </button>`,
       )}
     </div>`;
@@ -2411,6 +2422,71 @@ export class WarDataView extends WarElement {
     );
     this.toggleAttribute('data-coarse', coarse);
   }
+  private static readonly customLayouts = new Map<
+    string,
+    WarDataViewLayoutDefinition
+  >();
+  private static readonly liveViews = new Set<WarDataView>();
+  /** Registers a custom layout; duplicate names and built-in names throw. */
+  static registerLayout(definition: WarDataViewLayoutDefinition): void {
+    const builtIn = [
+      'list',
+      'grid',
+      'compact',
+      'dense',
+      'table',
+      'strip',
+      'masonry',
+    ];
+    if (
+      builtIn.includes(definition.name) ||
+      WarDataView.customLayouts.has(definition.name)
+    )
+      throw new Error(
+        `WarDataView: layout "${definition.name}" is already registered`,
+      );
+    WarDataView.customLayouts.set(definition.name, definition);
+    for (const view of WarDataView.liveViews) view.requestUpdate();
+  }
+  /** Unregisters a layout; views showing it fall back to list with source 'api'. */
+  static unregisterLayout(name: string): void {
+    if (!WarDataView.customLayouts.delete(name)) return;
+    for (const view of WarDataView.liveViews) {
+      if (view.layout === name) view.setLayout('list', 'api');
+      view.requestUpdate();
+    }
+  }
+  /** Places rows of a custom layout via its place() function; a throwing layout falls back to list. */
+  private placeCustom(): void {
+    const definition = WarDataView.customLayouts.get(this.layout);
+    const host = this.stripEl();
+    if (!definition || !host) return;
+    const rows = [
+      ...host.querySelectorAll<HTMLElement>(':scope > [role="row"]'),
+    ];
+    try {
+      const sizes = rows.map((row) =>
+        definition.measure
+          ? definition.measure(row)
+          : { width: row.offsetWidth, height: row.offsetHeight },
+      );
+      const positions = definition.place(sizes, { width: host.clientWidth });
+      rows.forEach((row, index) => {
+        const at = positions[index] ?? { x: 0, y: 0 };
+        row.style.setProperty('transform', `translate(${at.x}px, ${at.y}px)`);
+      });
+      host.style.setProperty(
+        'height',
+        `${Math.max(0, ...positions.map((at, index) => at.y + (sizes[index]?.height ?? 0)))}px`,
+      );
+    } catch (error) {
+      console.error(
+        'WarDataView: custom layout failed, falling back to list',
+        error,
+      );
+      this.setLayout('list', 'api');
+    }
+  }
   private recordFlip(): void {
     if (!this.flipEnabled()) return;
     const bounds = this.getBoundingClientRect();
@@ -2473,6 +2549,11 @@ export class WarDataView extends WarElement {
   protected override updated(): void {
     this.restoreLayoutFocus();
     if (this.flipFirst) this.playFlip();
+    this.toggleAttribute(
+      'data-custom-layout',
+      WarDataView.customLayouts.has(this.layout),
+    );
+    if (WarDataView.customLayouts.has(this.layout)) this.placeCustom();
     if (this.stickyHeader || this.stickyFooter) this.warnShortContainer();
     const rendered = this.renderedKeys.splice(0);
     if (rendered.length) this.onRowsRendered?.(rendered);
