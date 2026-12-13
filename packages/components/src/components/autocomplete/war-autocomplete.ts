@@ -118,6 +118,11 @@ import {
   type AutoCompleteScope,
 } from './autocomplete-scope.js';
 import {
+  autoCompleteExportTokens,
+  autoCompleteImportTokens,
+  autoCompleteResolveTheme,
+} from './autocomplete-theme.js';
+import {
   autoCompleteDebugSnapshot,
   autoCompletePseudoLocale,
 } from './autocomplete-devtools.js';
@@ -5150,7 +5155,22 @@ export class WarAutocomplete extends WarElement {
   /** Applies a named theme to this field (`data-war-theme`) and tells listeners. */
   setTheme(name: string): void {
     this.setAttribute('data-war-theme', name);
+    const tokens = autoCompleteResolveTheme(name);
+    if (tokens) this.setTokens(tokens);
     this.emit('theme-change', { theme: name });
+  }
+
+  /** The tokens set on this field as `json`, `css` or a `defineTheme` snippet. */
+  exportTokens(format: 'css' | 'json' | 'snippet' = 'json'): string {
+    return autoCompleteExportTokens(this.themeTokens, format);
+  }
+
+  /** Applies tokens from `exportTokens('json')`; returns whether the data was valid. */
+  importTokens(json: string): boolean {
+    const tokens = autoCompleteImportTokens(json);
+    if (!tokens) return false;
+    this.setTokens(tokens);
+    return true;
   }
 
   private ensureSections(): void {

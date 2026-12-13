@@ -201,3 +201,12 @@ export {
   type MockSourceContext,
   type RecordedCall,
 } from './autocomplete-testing.js';
+export {
+  autoCompleteContrastRatio,
+  autoCompleteDefineTheme,
+  autoCompleteExportTokens,
+  autoCompleteImportTokens,
+  autoCompleteResolveTheme,
+  autoCompleteValidateContrast,
+} from './autocomplete-theme.js';
+export type { AutoCompleteThemeDefinition } from './autocomplete-theme.js';
