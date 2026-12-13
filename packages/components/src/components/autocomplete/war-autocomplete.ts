@@ -108,6 +108,12 @@ import {
   type AutoCompleteCacheAdapter,
   type AutoCompleteCacheStore,
 } from './autocomplete-cache.js';
+import {
+  autoCompleteInScope,
+  autoCompleteParseScope,
+  autoCompleteScopeCounts,
+  type AutoCompleteScope,
+} from './autocomplete-scope.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 
@@ -207,6 +213,7 @@ export type WarAutocompleteFilterFn = (
  * @csspart meta - Trailing text of an option.
  * @csspart reason - Why an option is disabled.
  * @cssprop --war-autocomplete-gap - Space between the field and the list.
+ * @fires {CustomEvent<{scope: string}>} war-scope-change - A scope chip was chosen.
  * @fires {CustomEvent<{loading: boolean}>} war-loading-change - A request started or settled.
  * @fires {CustomEvent<{phase: string, query: string, ok?: boolean}>} war-request - A request started, ended or failed.
  * @fires {CustomEvent<{value: unknown, reason: string}>} war-change - The committed value changed.
@@ -221,6 +228,9 @@ export type WarAutocompleteFilterFn = (
  * @csspart option-active - The highlighted option.
  * @csspart description - Secondary text of an option.
  * @csspart empty - The no-results row.
+ * @csspart scopes - The row of scope chips.
+ * @csspart scope - One scope chip (`scope-active` when chosen).
+ * @csspart scope-count - The match count on a chip.
  * @csspart match - The highlighted part of an option label.
  * @csspart group - Wrapper of one group of options.
  * @csspart group-label - Heading of a group.
@@ -475,6 +485,15 @@ export class WarAutocomplete extends WarElement {
     dataSource: { attribute: false },
     debounce: { type: Number },
     highlight: { type: Boolean },
+    scopes: { attribute: false },
+    activeScope: { attribute: 'active-scope', reflect: true },
+    scopeField: { attribute: 'scope-field' },
+    showScopeCounts: { type: Boolean, attribute: 'show-scope-counts' },
+    scopePrefixes: { attribute: false },
+    stripPrefixFromQuery: {
+      type: Boolean,
+      attribute: 'strip-prefix-from-query',
+    },
     highlighter: { attribute: false },
     isolateBidi: { type: Boolean, attribute: 'isolate-bidi' },
     matchMode: { attribute: 'match-mode' },
@@ -1336,6 +1355,18 @@ export class WarAutocomplete extends WarElement {
   declare debounce: number;
   /** Wrap the matched part of each label in a `mark` element. */
   declare highlight: boolean;
+  /** Scope chips above the list; each narrows the options to `scopeField === id`. */
+  declare scopes: readonly AutoCompleteScope[] | undefined;
+  /** The chosen scope id; empty means all. */
+  declare activeScope: string;
+  /** Option field (dot path) that holds the scope id. Default `scope`. */
+  declare scopeField: string;
+  /** Show the number of matches on each chip. */
+  declare showScopeCounts: boolean;
+  /** Typed prefixes that pick a scope, as `{ '@': 'people' }`. */
+  declare scopePrefixes: Readonly<Record<string, string>> | undefined;
+  /** Remove the scope prefix from the text used for matching. Default true. */
+  declare stripPrefixFromQuery: boolean;
   /** Custom match ranges for the highlight: `[start, end)` pairs into the label. Overrides the built-in matching. */
   declare highlighter:
     | ((label: string, query: string) => readonly (readonly [number, number])[])
@@ -1493,6 +1524,12 @@ export class WarAutocomplete extends WarElement {
     this.dataSource = undefined;
     this.debounce = 250;
     this.highlight = false;
+    this.scopes = undefined;
+    this.activeScope = '';
+    this.scopeField = 'scope';
+    this.showScopeCounts = false;
+    this.scopePrefixes = undefined;
+    this.stripPrefixFromQuery = true;
     this.highlighter = undefined;
     this.isolateBidi = false;
     this.virtualScroll = false;
@@ -2052,7 +2089,37 @@ export class WarAutocomplete extends WarElement {
 
   /** Content at the top and bottom of the list. */
   protected renderListStart(): unknown {
-    return nothing;
+    return this.renderScopes();
+  }
+
+  private scopeCountMap: Record<string, number> = {};
+
+  /** Chooses a scope chip (empty string for all) and fires `scope-change`. */
+  setScope(id: string): void {
+    if (id === this.activeScope) return;
+    this.activeScope = id;
+    this.emit('scope-change', { scope: id });
+    this.requestUpdate();
+  }
+
+  private renderScopes(): unknown {
+    if (!this.scopes || this.scopes.length === 0) return nothing;
+    const all: AutoCompleteScope[] = [{ id: '', label: 'All' }, ...this.scopes];
+    return html`<div part="scopes" role="group" aria-label="Scope">
+      ${all.map((s) => {
+        const count = s.id ? this.scopeCountMap[s.id] : undefined;
+        return html`<button
+          part=${this.activeScope === s.id ? 'scope scope-active' : 'scope'}
+          type="button"
+          tabindex="-1"
+          aria-pressed=${String(this.activeScope === s.id)}
+          @mousedown=${(e: Event) => e.preventDefault()}
+          @click=${() => this.setScope(s.id)}
+        >
+          ${s.label}${count === undefined ? nothing : html` <span part="scope-count">${count}</span>`}
+        </button>`;
+      })}
+    </div>`;
   }
 
   protected renderListEnd(): unknown {
@@ -2568,9 +2635,30 @@ export class WarAutocomplete extends WarElement {
   }
 
   protected computeResultsCore(): readonly OptionItem<unknown>[] {
-    const query = this.typed ? this.model.inputValue : '';
+    const rawQuery = this.typed ? this.model.inputValue : '';
     this.matchRanges.clear();
+    const parsed = this.scopePrefixes
+      ? autoCompleteParseScope(
+          rawQuery,
+          this.scopePrefixes,
+          this.stripPrefixFromQuery,
+        )
+      : { scope: undefined, query: rawQuery };
+    const query = parsed.query;
+    const scope = parsed.scope ?? this.activeScope;
     let flat = this.filterOptions(query);
+    this.scopeCountMap =
+      this.showScopeCounts && this.scopes
+        ? autoCompleteScopeCounts(
+            flat.map((o) => o.item),
+            this.scopes,
+            this.scopeField,
+          )
+        : {};
+    if (scope)
+      flat = flat.filter((o) =>
+        autoCompleteInScope(o.item, scope, this.scopeField),
+      );
     if (this.multiple && this.hideSelected)
       flat = flat.filter(
         (o) => !this.multiModel.has(this.optionModel.committedOf(o)),
