@@ -456,3 +456,136 @@ it('ACCO-A11-F07 data-driven and markup accordions share identical ARIA snapshot
     'intro.panelHidden: true vs false',
   ]);
 });
+
+const testIdsOf = (el: WarAccordion): string[] => {
+  const ids: string[] = [];
+  if (el.hasAttribute('data-testid')) ids.push(el.getAttribute('data-testid')!);
+  for (const item of el.getItems()) {
+    if (item.hasAttribute('data-testid'))
+      ids.push(item.getAttribute('data-testid')!);
+    ids.push(
+      ...[...item.shadowRoot!.querySelectorAll('[data-testid]')].map((n) =>
+        n.getAttribute('data-testid')!,
+      ),
+    );
+  }
+  return ids;
+};
+
+it('ACCO-A12-F01 emits one value-based test ID per part and none when turned off', async () => {
+  const el = await mount({ testIds: 'always' });
+  await settle(el);
+  const ids = testIdsOf(el);
+  expect(ids).toContain('war-accordion');
+  expect(ids).toContain('war-accordion-item-billing');
+  expect(ids).toContain('war-accordion-header-billing');
+  expect(ids).toContain('war-accordion-trigger-billing');
+  expect(ids).toContain('war-accordion-panel-billing');
+  expect(new Set(ids).size).toBe(ids.length);
+  el.items = [...el.items!].reverse();
+  await settle(el);
+  expect(testIdsOf(el).sort()).toEqual(ids.sort());
+  el.testIds = 'never';
+  await settle(el);
+  expect(testIdsOf(el)).toEqual([]);
+});
+
+it('ACCO-A12-F02 applies prefix and per-item override and warns on collisions', async () => {
+  const { setDevMode } = await import('../../base/dev-warn.js');
+  setDevMode(true);
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  const first = await mount({ testIds: 'always' });
+  const second = await mount({ testIds: 'always' });
+  expect(
+    warn.mock.calls.some((call) =>
+      String(call[0]).includes('Test ID collision'),
+    ),
+  ).toBe(true);
+  second.testIdPrefix = 'faq';
+  second.getItems()[0]!.testId = 'first';
+  await settle(second);
+  await settle(second);
+  const ids = testIdsOf(second);
+  expect(ids).toContain('faq');
+  expect(ids).toContain('faq-trigger-first');
+  expect(ids).toContain('faq-panel-first');
+  expect(ids).toContain('faq-item-billing');
+  expect(testIdsOf(first)).toContain('war-accordion-item-intro');
+  setDevMode(false);
+});
+
+it('ACCO-A12-F03 mirrors data-state, data-disabled and data-orientation on every part', async () => {
+  const el = await mount({
+    disabledItems: ['review'],
+    orientation: 'horizontal',
+  });
+  const [first, , third] = el.getItems();
+  const parts = (item: HTMLElement) =>
+    ['[part=trigger]', '.panel'].map((s) => item.shadowRoot!.querySelector(s)!);
+  expect(first!.getAttribute('data-state')).toBe('closed');
+  el.open('intro');
+  await settle(el);
+  expect(first!.getAttribute('data-state')).toBe('open');
+  for (const part of parts(first!)) {
+    expect(part.getAttribute('data-state')).toBe('open');
+    expect(part.getAttribute('data-orientation')).toBe('horizontal');
+    expect(part.hasAttribute('data-disabled')).toBe(false);
+  }
+  expect(third!.hasAttribute('data-disabled')).toBe(true);
+  expect(parts(third!)[0]!.hasAttribute('data-disabled')).toBe(true);
+  el.open('billing');
+  await settle(el);
+  expect(first!.getAttribute('data-state')).toBe('closed');
+  expect(parts(first!)[0]!.getAttribute('aria-expanded')).toBe('false');
+});
+
+it('ACCO-A12-F04 idSeed yields identical, unique and resolvable ids', async () => {
+  const idsOf = (el: WarAccordion) =>
+    el
+      .getItems()
+      .flatMap((item) =>
+        [...item.shadowRoot!.querySelectorAll('[id]')].map((n) => n.id),
+      );
+  const a = await mount({ idSeed: 'faq' });
+  const b = await mount({ idSeed: 'faq' });
+  const c = await mount({ idSeed: 'other' });
+  expect(idsOf(a)).toEqual(idsOf(b));
+  expect(idsOf(a).some((id) => idsOf(c).includes(id))).toBe(false);
+  for (const item of a.getItems()) {
+    const trigger = item.shadowRoot!.querySelector('[part=trigger]')!;
+    expect(
+      item.shadowRoot!.getElementById(trigger.getAttribute('aria-controls')!),
+    ).not.toBeNull();
+    const panel = item.shadowRoot!.querySelector('.panel')!;
+    expect(
+      item.shadowRoot!.getElementById(panel.getAttribute('aria-labelledby')!),
+    ).not.toBeNull();
+  }
+});
+
+it('ACCO-A12-F10 component setting beats provider, which beats environment detection', async () => {
+  const { setWarTestIds } = await import('./accordion-testids.js');
+  const on = async (props: Partial<WarAccordion>) =>
+    (await mountTid(props)).hasAttribute('data-testid');
+  const mountTid = async (props: Partial<WarAccordion>) => {
+    const el = await mount(props);
+    await settle(el);
+    return el;
+  };
+  expect(await on({ testIdsEnvironment: 'production' })).toBe(false);
+  expect(await on({ testIdsEnvironment: 'test' })).toBe(true);
+  expect(
+    await on({ testIds: 'always', testIdsEnvironment: 'production' }),
+  ).toBe(true);
+  expect(await on({ testIds: 'never', testIdsEnvironment: 'test' })).toBe(
+    false,
+  );
+  setWarTestIds('always');
+  expect(await on({ testIdsEnvironment: 'production' })).toBe(true);
+  expect(await on({ testIds: 'never' })).toBe(false);
+  setWarTestIds('never');
+  expect(await on({ testIdsEnvironment: 'development' })).toBe(false);
+  setWarTestIds('auto');
+  const el = await mountTid({ testIds: 'never' });
+  expect(el.getItems()[0]!.getAttribute('data-state')).toBe('closed');
+});

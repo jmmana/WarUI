@@ -56,6 +56,11 @@ import { unsafeHTML } from 'lit/directives/unsafe-html.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { defineWarElement } from '../../base/registration.js';
 import { devWarn } from '../../base/dev-warn.js';
+import {
+  resolveTestIds,
+  type WarAccordionEnvironment,
+  type WarAccordionTestIds,
+} from './accordion-testids.js';
 import { WarElement } from '../../base/war-element.js';
 import { accordionStyles } from './accordion-styles.js';
 import {
@@ -171,6 +176,7 @@ export function resetWarAccordionDefaults(): void {
   for (const key of Object.keys(accordionDefaults))
     delete accordionDefaults[key as keyof WarAccordionDefaults];
 }
+const testIdRegistry = new Map<string, Set<WarAccordion>>();
 let instanceCounter = 0;
 let generated = 0;
 const text = (value: unknown): string =>
@@ -343,6 +349,10 @@ export class WarAccordion extends WarElement {
       converter: (v: string | null) => v !== 'false',
       attribute: 'disable-initial-animation',
     },
+    testIds: { type: String, attribute: 'test-ids' },
+    testIdPrefix: { type: String, attribute: 'test-id-prefix' },
+    testIdsEnvironment: { attribute: false },
+    idSeed: { type: String, attribute: 'id-seed' },
     reorderable: { type: Boolean },
     crossSectionReorder: { type: Boolean, attribute: 'cross-section-reorder' },
     canDrop: { attribute: false },
@@ -1677,6 +1687,10 @@ export class WarAccordion extends WarElement {
   declare renderMode: 'enhanced' | 'progressive';
   #upgraded = false;
   declare disableInitialAnimation: boolean;
+  declare testIds: WarAccordionTestIds;
+  declare testIdPrefix: string;
+  declare testIdsEnvironment?: WarAccordionEnvironment;
+  declare idSeed: string;
   declare reorderable: boolean;
   declare crossSectionReorder: boolean;
   declare canDrop?: (
@@ -2130,6 +2144,9 @@ export class WarAccordion extends WarElement {
     this.virtualize = false;
     this.groups = [];
     this.reorderable = false;
+    this.testIds = 'auto';
+    this.testIdPrefix = 'war-accordion';
+    this.idSeed = '';
     this.disableInitialAnimation = true;
     this.disabledItems = [];
     this.renderMode = 'enhanced';
@@ -3341,6 +3358,9 @@ export class WarAccordion extends WarElement {
     this.#stickyTarget?.removeEventListener('scroll', this.#onStickyScroll);
     cancelAnimationFrame(this.#stickyFrame);
     this.#sectionObserver?.disconnect();
+    if (this.#registeredPrefix !== undefined)
+      testIdRegistry.get(this.#registeredPrefix)?.delete(this);
+    this.#registeredPrefix = undefined;
     clearInterval(this.#dateTimer);
     this.#unsubscribeLocale?.();
     this.#virtualObserver?.disconnect();
@@ -3427,6 +3447,10 @@ export class WarAccordion extends WarElement {
           this.disabledItems.includes(item.value);
       if (this.renderHeader) item.renderHeader = this.renderHeader;
       if (this.renderIndicator) item.renderIndicator = this.renderIndicator;
+      item.testIdsEnabled = this.#testIdsOn();
+      item.testIdPrefix = this.testIdPrefix;
+      if (!item.hasAttribute('data-orientation'))
+        item.setAttribute('data-orientation', this.orientation);
       item.sticky = this.stickyHeaders;
       item.selectionMode = this.selectionMode;
       item.selectionPosition = this.selectionPosition;
@@ -4089,6 +4113,29 @@ export class WarAccordion extends WarElement {
         this.#itemOffset(),
       );
   };
+  #testIdsOn(): boolean {
+    return resolveTestIds(this.testIds, this.testIdsEnvironment);
+  }
+  #syncTestIds(): void {
+    const on = this.#testIdsOn();
+    if (on) this.setAttribute('data-testid', this.testIdPrefix);
+    else this.removeAttribute('data-testid');
+    const previous = this.#registeredPrefix;
+    const next = on ? this.testIdPrefix : undefined;
+    if (previous === next) return;
+    if (previous !== undefined) testIdRegistry.get(previous)?.delete(this);
+    this.#registeredPrefix = next;
+    if (next === undefined) return;
+    const peers = testIdRegistry.get(next) ?? new Set<WarAccordion>();
+    testIdRegistry.set(next, peers);
+    if (peers.size > 0)
+      devWarn(
+        'war-accordion-list',
+        `Test ID collision: another accordion already uses the prefix "${next}". Set testIdPrefix to keep IDs unique.`,
+      );
+    peers.add(this);
+  }
+  #registeredPrefix?: string;
   #syncSections(changed: PropertyValues): void {
     if (
       ![
@@ -4214,6 +4261,9 @@ export class WarAccordion extends WarElement {
   protected override updated(changed: PropertyValues): void {
     this.#upgradeDetails();
     this.#syncSticky(changed);
+    this.#syncTestIds();
+    if (changed.has('idSeed') && this.idSeed)
+      this.idPrefix = `war-accordion-${this.idSeed}`;
     this.#syncSections(changed);
     if (this.focusMode === 'roving' && !this.arrowNavigation) {
       devWarn(

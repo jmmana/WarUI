@@ -153,3 +153,9 @@ export {
   snapshotAccordionAria,
   type WarAccordionAriaEntry,
 } from './accordion-snapshot.js';
+export {
+  getWarTestIds,
+  setWarTestIds,
+  type WarAccordionEnvironment,
+  type WarAccordionTestIds,
+} from './accordion-testids.js';

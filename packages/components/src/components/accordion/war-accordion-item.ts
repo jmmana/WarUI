@@ -1,3 +1,4 @@
+import { ifDefined } from 'lit/directives/if-defined.js';
 import { unsafeHTML } from 'lit/directives/unsafe-html.js';
 import {
   accordionEnglish,
@@ -90,6 +91,9 @@ export class WarAccordionItem extends WarElement {
     dragHandle: { type: Boolean, attribute: 'drag-handle' },
     grabbed: { type: Boolean, reflect: true },
     sticky: { type: Boolean, reflect: true },
+    testIdsEnabled: { attribute: false },
+    testIdPrefix: { attribute: 'test-id-prefix' },
+    testId: { attribute: 'test-id' },
     errorCount: { type: Number, attribute: 'error-count', reflect: true },
     selectionMode: { attribute: false },
     selected: { type: Boolean, reflect: true },
@@ -276,6 +280,9 @@ export class WarAccordionItem extends WarElement {
   declare dragHandle: boolean;
   declare grabbed: boolean;
   declare sticky: boolean;
+  declare testIdsEnabled: boolean;
+  declare testIdPrefix: string;
+  declare testId: string;
   declare errorCount: number;
   declare selectionMode: 'none' | 'single' | 'multiple';
   declare selected: boolean;
@@ -326,6 +333,9 @@ export class WarAccordionItem extends WarElement {
     this.dragHandle = false;
     this.grabbed = false;
     this.sticky = false;
+    this.testIdsEnabled = false;
+    this.testIdPrefix = 'war-accordion';
+    this.testId = '';
     this.errorCount = 0;
     this.selectionMode = 'none';
     this.selected = false;
@@ -673,6 +683,11 @@ export class WarAccordionItem extends WarElement {
   }
 
   protected override updated(changed: PropertyValues): void {
+    const testId = this.#tid('item');
+    if (testId === undefined) this.removeAttribute('data-testid');
+    else this.setAttribute('data-testid', testId);
+    this.setAttribute('data-state', this.expanded ? 'open' : 'closed');
+    this.toggleAttribute('data-disabled', this.disabled);
     this.toggleAttribute('data-closing', this.#closing);
     const mounted = this.#shouldRender();
     if (this.#mounted !== undefined && mounted !== this.#mounted)
@@ -794,6 +809,18 @@ export class WarAccordionItem extends WarElement {
     ></span>`;
   }
 
+  #tid(part: string): string | undefined {
+    return this.testIdsEnabled
+      ? `${this.testIdPrefix}-${part}-${this.testId || this.value}`
+      : undefined;
+  }
+  #state() {
+    return {
+      'data-state': this.expanded ? 'open' : 'closed',
+      'data-disabled': this.disabled ? '' : undefined,
+      'data-orientation': this.getAttribute('data-orientation') ?? 'vertical',
+    };
+  }
   #context(): WarAccordionSlotContext {
     return {
       expanded: this.expanded,
@@ -903,6 +930,7 @@ export class WarAccordionItem extends WarElement {
       <span class="full-title" role="tooltip">${this.header}</span>
       <div
         class="heading ${zone ? 'zone' : ''}"
+        data-testid=${ifDefined(this.#tid('header'))}
         role="heading"
         aria-level=${this.headingLevel}
       >
@@ -926,6 +954,10 @@ export class WarAccordionItem extends WarElement {
           ?hidden=${!!custom}
           type="button"
           part="trigger"
+          data-testid=${ifDefined(this.#tid('trigger'))}
+          data-state=${this.#state()['data-state']}
+          data-disabled=${ifDefined(this.#state()['data-disabled'])}
+          data-orientation=${this.#state()['data-orientation']}
           tabindex=${this.headerTabIndex}
           id="${this.#id}-trigger"
           aria-describedby=${[this.countText ? `${this.#id}-count` : '', this.errorCount > 0 ? `${this.#id}-errors` : ''].filter(Boolean).join(' ') || nothing}
@@ -950,6 +982,10 @@ export class WarAccordionItem extends WarElement {
       <div
         class="panel"
         part="panel"
+        data-testid=${ifDefined(this.#tid('panel'))}
+        data-state=${this.#state()['data-state']}
+        data-disabled=${ifDefined(this.#state()['data-disabled'])}
+        data-orientation=${this.#state()['data-orientation']}
         role=${this.regionRole ? 'region' : nothing}
         aria-label=${this.regionLabel || nothing}
         id="${this.#id}-panel"
