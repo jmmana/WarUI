@@ -3,8 +3,7 @@ import { accordionExample } from '../../lib/accordion-example.js';
 import { choice } from '../../lib/element-example.js';
 
 const variants: Record<string, string> = {
-  faithful:
-    '<h3><button aria-expanded="false" aria-controls="p1" data-testid="t1">Shipping</button></h3><div id="p1" hidden>Details</div>',
+  faithful: '',
   'drops aria-controls':
     '<h3><button aria-expanded="false" data-testid="t1">Shipping</button></h3><div id="p1" hidden>Details</div>',
 };
@@ -24,8 +23,17 @@ export default accordionExample({
     button('Run conformance', () => {
       void runConformanceSuite(
         () => {
+          const html = variants[String(values.variant)]!;
+          if (!html) {
+            const real = document.createElement('war-accordion-list');
+            (real as unknown as { testIds: string }).testIds = 'always';
+            (real as unknown as { items: unknown[] }).items = ['a', 'b'].map(
+              (value) => ({ value, header: value, content: value }),
+            );
+            return real;
+          }
           const wrap = document.createElement('div');
-          wrap.innerHTML = variants[String(values.variant)]!;
+          wrap.innerHTML = html;
           return wrap;
         },
         values.skip === 'yes'
