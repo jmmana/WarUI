@@ -53,4 +53,25 @@ export const pivotSpecsA11: Record<string, PivotSpec> = {
       state: (el: any) => JSON.stringify(el.getCellHeaders(3, 3)),
     },
   ],
+  'PIVO-A11-F03': [
+    'Hierarchy Semantics: Level, Expanded, Setsize, Posinset',
+    'Treegrid rows expose aria-level, aria-setsize, aria-posinset and aria-expanded (only on rows with children). Subtotal rows are the last sibling at the child level and the grand total is level 1. The state line lists the first rows.',
+    {
+      props: {
+        rows: ['region', 'category'],
+        columns: [],
+        values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }],
+        a11y: { ariaLabel: 'Sales pivot' },
+      },
+      actions: {
+        'Expand all': (el: any) => el.expandAll(),
+        'Collapse all': (el: any) => el.collapseAll(),
+      },
+      state: (el: any) =>
+        [...el.shadowRoot.querySelectorAll('tbody tr[data-li]')]
+          .slice(0, 6)
+          .map((r: Element) => ['aria-level', 'aria-posinset', 'aria-setsize', 'aria-expanded'].map((a) => r.getAttribute(a) ?? '-').join('/'))
+          .join(' '),
+    },
+  ],
 };
