@@ -31,10 +31,10 @@ export const timePanelStyles = css`
     user-select: none;
   }
   .dial .face {
-    fill: color-mix(in srgb, currentcolor 8%, transparent);
+    fill: color-mix(in srgb, var(--war-color-on-surface) 8%, transparent);
   }
   .dial .hand {
-    stroke: currentcolor;
+    stroke: var(--war-color-on-surface);
     stroke-width: 1;
   }
   .dial .mark {
@@ -45,14 +45,14 @@ export const timePanelStyles = css`
     fill: transparent;
   }
   .dial .mark[data-selected] circle {
-    fill: color-mix(in srgb, currentcolor 25%, transparent);
+    fill: color-mix(in srgb, var(--war-color-on-surface) 25%, transparent);
   }
   .dial .mark[aria-disabled='true'] {
     opacity: 0.4;
     cursor: not-allowed;
   }
   .dial text {
-    fill: currentcolor;
+    fill: var(--war-color-on-surface);
   }
   .stepper {
     align-items: center;
@@ -72,12 +72,16 @@ export const timePanelStyles = css`
     cursor: not-allowed;
   }
   [data-range='in'] {
-    background: color-mix(in srgb, currentcolor 14%, transparent);
+    background: color-mix(
+      in srgb,
+      var(--war-color-on-surface) 14%,
+      transparent
+    );
   }
   [data-range='start'],
   [data-range='end'] {
     font-weight: 700;
-    outline: 2px solid currentcolor;
+    outline: 2px solid var(--war-color-on-surface);
     outline-offset: -2px;
   }
   [data-range='start']::before {
@@ -126,7 +130,7 @@ export const timePanelStyles = css`
   [part='dial-proxy']:focus-visible,
   [part='stepper-input']:focus-visible {
     outline: var(--war-dtp-focus-width, 2px) solid
-      var(--war-dtp-focus-color, Highlight);
+      var(--war-dtp-focus-color, var(--war-color-primary));
     outline-offset: var(--war-dtp-focus-offset, 2px);
   }
   [part='segment']:focus:not(:focus-visible) {
@@ -166,20 +170,20 @@ export const timePanelStyles = css`
     box-sizing: border-box;
   }
   :host([high-contrast-theme]) {
-    background: Canvas;
-    color: CanvasText;
+    background: var(--war-color-surface);
+    color: var(--war-color-on-surface);
   }
   :host([high-contrast-theme]) [role='option'],
   :host([high-contrast-theme]) [part='segment'],
   :host([high-contrast-theme]) button {
-    border: 2px solid CanvasText;
-    color: CanvasText;
-    background: Canvas;
+    border: 2px solid var(--war-color-on-surface);
+    color: var(--war-color-on-surface);
+    background: var(--war-color-surface);
   }
   :host([high-contrast-theme]) [aria-selected='true'],
   :host([high-contrast-theme]) [aria-pressed='true'] {
-    background: CanvasText;
-    color: Canvas;
+    background: var(--war-color-on-surface);
+    color: var(--war-color-surface);
   }
   :host([column-order='mirror']) .stepper {
     flex-direction: row-reverse;
@@ -188,27 +192,27 @@ export const timePanelStyles = css`
     [aria-selected='true'],
     [aria-pressed='true'],
     .mark[data-selected] circle {
-      background: Highlight;
-      color: HighlightText;
-      fill: Highlight;
+      background: var(--war-color-primary);
+      color: var(--war-color-on-primary);
+      fill: var(--war-color-primary);
     }
     .mark[data-selected] text {
-      fill: HighlightText;
+      fill: var(--war-color-on-primary);
     }
     [aria-disabled='true'],
     [disabled] {
-      color: GrayText;
+      color: var(--war-color-on-disabled);
     }
     :host([forced-colors-adjust='none']) {
       forced-color-adjust: none;
     }
     .hand,
     .face {
-      stroke: currentcolor;
+      stroke: var(--war-color-on-surface);
       fill: none;
     }
     .mark text {
-      fill: currentcolor;
+      fill: var(--war-color-on-surface);
     }
   }
 `;

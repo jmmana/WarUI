@@ -47,7 +47,8 @@ export interface TimePanelHost {
     dialHitRadius: number;
     showSteppers: boolean;
     showColumnHeaders: boolean;
-    columnLabels: Partial<Record<'hour' | 'minute' | 'second', string>> | undefined;
+    columnLabels:
+      Partial<Record<'hour' | 'minute' | 'second', string>> | undefined;
     showInputModeToggle: boolean;
     inputMode: 'clock' | 'text';
     clockAriaLabel: string | undefined;
@@ -490,8 +491,16 @@ export class TimePanelController {
         o.showColumnHeaders
           ? (o.columnLabels?.[unit] ??
             h.t(
-              unit === 'hour' ? 'hours' : unit === 'minute' ? 'minutes' : 'seconds',
-              unit === 'hour' ? 'Hours' : unit === 'minute' ? 'Minutes' : 'Seconds',
+              unit === 'hour'
+                ? 'hours'
+                : unit === 'minute'
+                  ? 'minutes'
+                  : 'seconds',
+              unit === 'hour'
+                ? 'Hours'
+                : unit === 'minute'
+                  ? 'Minutes'
+                  : 'Seconds',
             ))
           : undefined,
       parts: h.parts(),

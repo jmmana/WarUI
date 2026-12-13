@@ -391,11 +391,16 @@ export type WarDateTimePickerOffsetLabelFormat = OffsetLabelFormat;
 export type WarDateTimePickerZoneMessageKey = ZoneMessageKey;
 
 /** A duration given as minutes, `HH:mm`, an ISO duration, or a numeric string, in minutes. */
-function durationAsMinutes(value: string | number | undefined): number | undefined {
+function durationAsMinutes(
+  value: string | number | undefined,
+): number | undefined {
   if (typeof value === 'number') return value;
   const text = value?.trim();
   if (!text) return undefined;
-  return minutesOfText(text) ?? (Number.isFinite(Number(text)) ? Number(text) : undefined);
+  return (
+    minutesOfText(text) ??
+    (Number.isFinite(Number(text)) ? Number(text) : undefined)
+  );
 }
 
 /**
@@ -1370,11 +1375,11 @@ export class WarDateTimePicker extends WarElement {
       @media (forced-colors: active) {
         .cell[data-selected] {
           forced-color-adjust: none;
-          background: Highlight;
-          color: HighlightText;
+          background: var(--war-color-primary);
+          color: var(--war-color-on-primary);
         }
         .cell[data-today] {
-          outline: 2px solid CanvasText;
+          outline: 2px solid var(--war-color-on-surface);
         }
       }
       .week-number {
@@ -1940,8 +1945,7 @@ export class WarDateTimePicker extends WarElement {
   declare showColumnHeaders: boolean | undefined;
   /** Heading text per column; the localized unit name by default. */
   declare columnLabels:
-    | Partial<Record<'hour' | 'minute' | 'second', string>>
-    | undefined;
+    Partial<Record<'hour' | 'minute' | 'second', string>> | undefined;
   /** Shows the clock toggle button of a popup picker (default true). */
   declare showTriggerIcon: boolean | undefined;
   /** Accessible name of the toggle button. */
@@ -1960,8 +1964,7 @@ export class WarDateTimePicker extends WarElement {
   declare openOnEditStart: boolean | undefined;
   /** Turns the current errors into the messages shown and reported; defaults to each error's own message. */
   declare mapErrors:
-    | ((errors: WarDateTimePickerTimeError[]) => string[])
-    | undefined;
+    ((errors: WarDateTimePickerTimeError[]) => string[]) | undefined;
   declare textDir: 'auto' | 'inherit' | undefined;
   /** Shows only the week holding the cursor; previous and next step seven days. */
   declare weekStrip: boolean | undefined;
@@ -3475,7 +3478,10 @@ export class WarDateTimePicker extends WarElement {
         applied.push(name);
       }
     } catch {
-      this.warnOnce('import-theme', 'WarDateTimePicker: importTheme needs JSON from exportTheme().');
+      this.warnOnce(
+        'import-theme',
+        'WarDateTimePicker: importTheme needs JSON from exportTheme().',
+      );
     }
     return applied;
   }
@@ -3492,9 +3498,20 @@ export class WarDateTimePicker extends WarElement {
     return {
       open: this.open,
       value: this.getValue(),
-      input: { role: 'combobox', 'aria-expanded': String(this.open), 'aria-controls': panel },
-      trigger: { type: 'button', 'aria-haspopup': 'dialog', 'aria-expanded': String(this.open) },
-      popup: { id: panel, role: this.popupType === 'listbox' ? 'listbox' : 'dialog' },
+      input: {
+        role: 'combobox',
+        'aria-expanded': String(this.open),
+        'aria-controls': panel,
+      },
+      trigger: {
+        type: 'button',
+        'aria-haspopup': 'dialog',
+        'aria-expanded': String(this.open),
+      },
+      popup: {
+        id: panel,
+        role: this.popupType === 'listbox' ? 'listbox' : 'dialog',
+      },
     };
   }
 
@@ -6057,7 +6074,9 @@ export class WarDateTimePicker extends WarElement {
       periods: () =>
         dayPeriods(
           this.formatLocale,
-          this.meridiemLabelsValid() ? (this.dayPeriodLabels ?? this.meridiemLabels) : undefined,
+          this.meridiemLabelsValid()
+            ? (this.dayPeriodLabels ?? this.meridiemLabels)
+            : undefined,
         ),
       blocked: (unit: 'hour' | 'minute' | 'second', value: number) =>
         this.timeBlocked(unit, value),
@@ -6072,8 +6091,9 @@ export class WarDateTimePicker extends WarElement {
         this.ui(key, fallback, values),
       emit: (name: string, detail: unknown) => {
         if (name === 'input-mode-change')
-          this.clockInputMode = (detail as { inputMode: 'clock' | 'text' })
-            .inputMode;
+          this.clockInputMode = (
+            detail as { inputMode: 'clock' | 'text' }
+          ).inputMode;
         this.emit(name, detail);
       },
       update: () => {
@@ -7860,7 +7880,9 @@ export class WarDateTimePicker extends WarElement {
     const parts = wall === undefined ? undefined : wallParts(wall);
     const periods = dayPeriods(
       this.formatLocale,
-      this.meridiemLabelsValid() ? (this.dayPeriodLabels ?? this.meridiemLabels) : undefined,
+      this.meridiemLabelsValid()
+        ? (this.dayPeriodLabels ?? this.meridiemLabels)
+        : undefined,
     );
     const known: Record<string, string> = {
       time: context.text ?? '',
@@ -9004,7 +9026,8 @@ export class WarDateTimePicker extends WarElement {
   }
 
   private readonly onConfirm = (): void => {
-    if (this.editorMode) this.emit('editor-commit', { value: this.getPendingValue() });
+    if (this.editorMode)
+      this.emit('editor-commit', { value: this.getPendingValue() });
     this.emit('accept', { value: this.getPendingValue() });
     this.closeReason = 'accept';
     if (this.draft !== undefined) this.applyWall(this.draft, 'selection');
@@ -9015,7 +9038,8 @@ export class WarDateTimePicker extends WarElement {
   };
 
   private readonly onCancel = (): void => {
-    if (this.editorMode) this.emit('editor-cancel', { value: this.getPendingValue() });
+    if (this.editorMode)
+      this.emit('editor-cancel', { value: this.getPendingValue() });
     this.emit('cancel', { value: this.getPendingValue() });
     this.closeReason = 'cancel';
     this.draft = undefined;
@@ -10364,7 +10388,8 @@ export class WarDateTimePicker extends WarElement {
     ) {
       const wall = this.selectedWall();
       if (wall !== undefined && timeProblem(wall, this.constraints())) {
-        const span = this.lastDuration ?? durationAsMinutes(this.minDuration) ?? 0;
+        const span =
+          this.lastDuration ?? durationAsMinutes(this.minDuration) ?? 0;
         const target = start + span;
         const day = startOfDay(wall);
         const next = day + (((target % 1440) + 1440) % 1440) * 60_000;
@@ -10634,7 +10659,9 @@ export class WarDateTimePicker extends WarElement {
     const pm = t !== undefined && t.hour >= 12;
     const periods = dayPeriods(
       this.formatLocale,
-      this.meridiemLabelsValid() ? (this.dayPeriodLabels ?? this.meridiemLabels) : undefined,
+      this.meridiemLabelsValid()
+        ? (this.dayPeriodLabels ?? this.meridiemLabels)
+        : undefined,
     );
     if (view === 'list') return this.renderSlots(t);
     if (view === 'clock') return this.timePanel.clock();
@@ -11175,7 +11202,9 @@ export class WarDateTimePicker extends WarElement {
     const descriptionId = `${this.id || this.uid}-description`;
     const selected = model?.displayMs ?? null;
     const triggerName =
-      this.triggerAriaLabel ?? this.ariaLabels?.trigger ?? this.ui('open', 'Open calendar');
+      this.triggerAriaLabel ??
+      this.ariaLabels?.trigger ??
+      this.ui('open', 'Open calendar');
     const describedBy =
       [
         this.description ? descriptionId : '',
@@ -11186,7 +11215,11 @@ export class WarDateTimePicker extends WarElement {
         .join(' ') || undefined;
     const inputId = `${this.id || this.uid}-input`;
     const labelText = this.label
-      ? html`<label part="label" dir=${ifDefined(this.textDir === 'auto' ? 'auto' : undefined)} for=${inputId} @click=${this.onLabelClick}
+      ? html`<label
+          part="label"
+          dir=${ifDefined(this.textDir === 'auto' ? 'auto' : undefined)}
+          for=${inputId}
+          @click=${this.onLabelClick}
           >${this.label}</label
         >`
       : nothing;
@@ -11298,7 +11331,11 @@ export class WarDateTimePicker extends WarElement {
       </div>
       ${
         this.description
-          ? html`<div part="description" dir=${ifDefined(this.textDir === 'auto' ? 'auto' : undefined)} id=${descriptionId}>
+          ? html`<div
+              part="description"
+              dir=${ifDefined(this.textDir === 'auto' ? 'auto' : undefined)}
+              id=${descriptionId}
+            >
               ${this.description}
             </div>`
           : nothing
