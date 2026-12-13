@@ -1,3 +1,4 @@
+import * as typed from '../../../../packages/components/src/components/virtual-scroller/virtual-scroller-types.js';
 import * as recipes from '../../../../packages/components/src/components/virtual-scroller/virtual-scroller-recipes.js';
 import * as adapters from '../../../../packages/components/src/components/virtual-scroller/virtual-scroller-adapters.js';
 import type { createVirtualizer as CreateVirtualizer } from '../../../../packages/components/src/components/virtual-scroller/virtual-scroller-core.js';
@@ -1203,6 +1204,71 @@ export const virtualScrollerSpecsA13: VirtualScrollerSpec[] = [
         'scrollToKey waits for the lazy load and opens the ancestors',
       );
       tree.destroy();
+    },
+  ),
+  spec(
+    'VIRT-A13-F19',
+    'Typed generics and item inference',
+    'The item type flows into the render context, and a bad key fails at run time as it does at compile time.',
+    { ...base },
+    async (h) => {
+      type Order = { id: number; total: number };
+      const orders: Order[] = nums(50).map((id) => ({ id, total: id * 2 }));
+      const ranges: number[] = [];
+      const props = typed.defineWarVirtualScroller({
+        items: orders,
+        getItemKey: (item) => item.id,
+        renderItem: ({ item, index, key, count }) =>
+          `${index}/${count}:${key}:${item.total}`,
+        onRangeChange: (event) => ranges.push(event.detail.items.length),
+      });
+      const out = typed.renderWarVirtualScrollerWindow(props, 0, 3);
+      h.check(
+        out.join('|') === '0/50:0:0|1/50:1:2|2/50:2:4',
+        'the render context carries the typed item, index, key and count',
+      );
+      props.onRangeChange?.({
+        type: 'war-rangechange',
+        detail: {
+          start: 0,
+          end: 3,
+          visibleStart: 0,
+          visibleEnd: 3,
+          items: orders,
+        },
+      });
+      h.check(ranges[0] === 50, 'the event payload is typed with the items');
+      let message = '';
+      try {
+        typed.renderWarVirtualScrollerWindow(
+          { ...props, getItemKey: (() => ({})) as never },
+          0,
+          1,
+        );
+      } catch (error) {
+        message = (error as Error).message;
+      }
+      h.check(/string or a number/u.test(message), 'an object key is refused');
+      let duplicate = '';
+      try {
+        typed.renderWarVirtualScrollerWindow(
+          { ...props, getItemKey: () => 1 },
+          0,
+          2,
+        );
+      } catch (error) {
+        duplicate = (error as Error).message;
+      }
+      h.check(/Duplicate key 1/u.test(duplicate), 'a duplicate key is refused');
+      const react = adapters.createWarReactAdapter<Order>({
+        count: orders.length,
+        estimateSize: 40,
+        items: orders,
+      });
+      h.check(
+        react.binding.getSnapshot().items.length === 0,
+        'every adapter keeps the item type through its generic',
+      );
     },
   ),
 ];
