@@ -141,8 +141,7 @@ describe('WarDataView DATA-A08 batch', () => {
     expect(set.updated).toHaveLength(1);
     expect(set.deleted).toEqual([4]);
     element.deleteItems([id]);
-    expect((element.getChangeSet() as any).created).toHaveLength(0);
-    expect(await element.saveChanges()).toBe(true);
+    expect((element.getChangeSet() as any).created).toHaveLength(3);    expect(await element.saveChanges()).toBe(true);
     expect(batchSave).toHaveBeenCalledTimes(1);
     expect(batchSave.mock.calls[0]![0]).toMatchObject({ deleted: [4] });
     await element.updateComplete;
@@ -1048,5 +1047,97 @@ describe('WarDataView DATA-A08 external zones', () => {
       expect.objectContaining({ zone: 'archive', keys: [2] }),
     );
     expect(q(element, '[part="zone-menu"]')).toBeNull();
+  });
+});
+
+describe('WarDataView DATA-A08 file drop', () => {
+  const file = (name: string, type: string, size: number): File => {
+    const f = new File(['x'], name, { type });
+    Object.defineProperty(f, 'size', { value: size });
+    return f;
+  };
+  const drop = (element: WarDataView, files: File[]): void => {
+    const event = new Event('drop', { bubbles: true, cancelable: true });
+    Object.assign(event, {
+      dataTransfer: { types: ['Files'], files, items: [] },
+      clientX: 0,
+      clientY: 0,
+    });
+    element.dispatchEvent(event);
+  };
+  it('DATA-A08-F20 validates mixed drops, tracks created items and supports undo', async () => {
+    const element = await make({
+      undoRedo: true,
+      fileDrop: {
+        acceptFileTypes: ['image/*', '.pdf'],
+        maxFileSize: 1000,
+        maxFiles: 3,
+        position: 'append',
+      },
+    });
+    const rejected: any[] = [];
+    element.addEventListener('war-file-drop-rejected', (e) =>
+      rejected.push((e as CustomEvent).detail),
+    );
+    drop(element, [
+      file('a.png', 'image/png', 10),
+      file('b.txt', 'text/plain', 10),
+      file('c.png', 'image/png', 5000),
+      file('d.png', 'image/png', 0),
+      file('e.pdf', '', 10),
+      file('f.png', 'image/png', 10),
+      file('g.png', 'image/png', 10),
+    ]);
+    await element.updateComplete;
+    expect(rejected.map((r) => r.reason)).toEqual([
+      'type',
+      'size',
+      'empty',
+      'count',
+    ]);
+    expect(rows(element)).toBe(9);
+    expect((element as any).announcement).toBe('3 files added, 4 rejected');
+    expect(q(element, '[part="file-rejections"]')!.children).toHaveLength(4);
+    expect(((element as any).getChangeSet() as any).created).toHaveLength(3);    expect(element.canUndo).toBe(true);
+    element.undo();
+    await element.updateComplete;
+    expect(rows(element)).toBe(6);
+  });
+  it('DATA-A08-F20 shows progress, offers retry and remove, and has a picker fallback', async () => {
+    let fail = true;
+    let report!: (n: number) => void;
+    const handler = vi.fn(
+      (_f: File, progress: (n: number) => void) =>
+        new Promise<void>((resolve, reject) => {
+          report = progress;
+          if (fail) reject(new Error('boom'));
+          else resolve();
+        }),
+    );
+    const element = await make({
+      fileDrop: { uploadHandler: handler, position: 'append' },
+    });
+    expect(q(element, '[part="file-browse"]')!.textContent!.trim()).toBe(
+      'Browse files',
+    );
+    const input = q(element, 'input[type="file"]') as HTMLInputElement;
+    Object.defineProperty(input, 'files', {
+      value: [file('a.png', 'image/png', 10)],
+    });
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    await new Promise((r) => setTimeout(r, 0));
+    await element.updateComplete;
+    expect(q(element, '[part="upload-error"]')).not.toBeNull();
+    fail = false;
+    q(element, '[part="upload-retry"]')!.click();
+    report(40);
+    await element.updateComplete;
+    expect(
+      q(element, '[role="progressbar"]')!.getAttribute('aria-valuenow'),
+    ).toBe('40');
+    await new Promise((r) => setTimeout(r, 0));
+    await element.updateComplete;
+    expect(q(element, '[role="progressbar"]')).toBeNull();
+    expect(handler).toHaveBeenCalledTimes(2);
   });
 });

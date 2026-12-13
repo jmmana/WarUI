@@ -215,7 +215,7 @@ export function deleteKeydown(
 }
 
 export const renderDeleteDialog = (host: DeleteHost): TemplateResult =>
-  html`${dialog(host)}${dataViewFeatures.renderBatchBar?.(host as never)}${dataViewFeatures.renderHistoryBar?.(host as never)}`;
+  html`${dialog(host)}${dataViewFeatures.renderBatchBar?.(host as never)}${dataViewFeatures.renderHistoryBar?.(host as never)}${dataViewFeatures.renderFileDrop?.(host as never)}`;
 
 function dialog(host: DeleteHost): TemplateResult | typeof nothing {
   const state = pending.get(host);

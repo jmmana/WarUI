@@ -47,6 +47,11 @@ const created = new WeakMap<object, Set<Key>>();
 export const createdKeys = (host: object): Key[] => [
   ...(created.get(host) ?? []),
 ];
+export const markCreated = (host: object, keys: Key[]): void => {
+  let set = created.get(host);
+  if (!set) created.set(host, (set = new Set()));
+  for (const key of keys) set.add(key);
+};
 export const forgetCreated = (host: object, keys?: Key[]): void => {
   const set = created.get(host);
   if (!set) return;

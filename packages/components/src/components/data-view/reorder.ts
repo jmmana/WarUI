@@ -5,7 +5,7 @@ import { dataViewFeatures, registerDataViewFeatures } from './features.js';
 type Key = string | number;
 type Item = Record<string, unknown>;
 type Position = 'before' | 'after' | 'inside';
-interface Target {
+export interface Target {
   key: Key;
   position: Position;
   allowed: boolean;
@@ -169,7 +169,7 @@ function resolveDrop(
   };
 }
 
-function hitTest(
+export function hitTest(
   host: ReorderHost,
   x: number,
   y: number,
@@ -234,7 +234,11 @@ function indicatorOf(host: ReorderHost): HTMLElement | null {
   return el;
 }
 
-function mark(host: ReorderHost, target?: Target, previous?: Target): void {
+export function mark(
+  host: ReorderHost,
+  target?: Target,
+  previous?: Target,
+): void {
   host.removeAttribute('data-drop');
   for (const el of host.shadowRoot?.querySelectorAll('[data-drop]') ?? [])
     el.removeAttribute('data-drop');

@@ -319,6 +319,7 @@ import './reordermulti.js';
 import './reorderrules.js';
 import './reorderxfer.js';
 import './reorderzones.js';
+import './filedrop.js';
 export type { WarDataViewEditCommit, WarDataViewEditing } from './edit.js';
 export type {
   WarDataViewFieldRules,
@@ -328,6 +329,10 @@ export type { WarDataViewChange } from './editdirty.js';
 export type { WarDataViewHistoryEntry } from './editundo.js';
 export type { WarDataViewDrop, WarDataViewReorderOptions } from './reorder.js';
 export type { WarDataViewDragPreviewContext } from './reordermulti.js';
+export type {
+  WarDataViewFileDrop,
+  WarDataViewFileRejection,
+} from './filedrop.js';
 export type { WarDataViewDropZone } from './reorderzones.js';
 export type {
   WarDataViewDropRequest,
