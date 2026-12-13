@@ -76,6 +76,8 @@ export interface WarDataViewA11y {
   localeLoader?: (tag: string) => Promise<{ messages: Record<string, string> }>;
   /** Tag used when no pack matches. Default en-US. */
   fallbackLocale?: string;
+  /** What a missing translation renders. Default fallback. */
+  missingMessageStrategy?: 'fallback' | 'key' | 'empty-with-warning';
   /** Render message keys instead of text, for translation debugging. */
   showMessageKeys?: boolean;
   /** px hidden by a sticky bar above the items; focus scrolls clear of it. */

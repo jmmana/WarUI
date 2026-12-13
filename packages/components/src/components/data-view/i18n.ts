@@ -53,6 +53,7 @@ const packs = new Map<string, WarDataViewLocalePack>([
 ]);
 const resolved = new WeakMap<object, string>();
 const loads = new WeakMap<object, number>();
+const reported = new Set<string>();
 
 export function registerLocalePack(
   tag: string,
@@ -182,6 +183,33 @@ export function getMessage(
   params?: Record<string, unknown>,
 ): string {
   if (host.a11y?.showMessageKeys) return key;
+  const tag = getResolvedLocale(host);
+  const own = packs.get(tag)?.messages;
+  if (
+    tag !== 'en-US' &&
+    !(host.messages && key in host.messages) &&
+    !(own && key in own) &&
+    key in DEFAULT_PACK
+  ) {
+    const id = `${tag}|${key}`;
+    const served = chainFor(host).find((m) => key in m) ? 'fallback' : 'en-US';
+    if (!reported.has(id)) {
+      reported.add(id);
+      host.dispatchEvent(
+        new CustomEvent('war-missing-message', {
+          detail: { key, requested: host.locale ?? tag, locale: tag, served },
+          bubbles: true,
+          composed: true,
+        }),
+      );
+    }
+    const strategy = host.a11y?.missingMessageStrategy ?? 'fallback';
+    if (strategy === 'key') return key;
+    if (strategy === 'empty-with-warning') {
+      console.warn(`WarDataView: missing message "${key}" for ${tag}.`);
+      return '';
+    }
+  }
   const template = rawMessage(host, key);
   return template === undefined ? key : interpolate(template, params);
 }

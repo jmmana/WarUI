@@ -102,3 +102,41 @@ describe('WarDataView DATA-A10 locale packs', () => {
     unregisterLocalePack('de');
   });
 });
+
+describe('WarDataView DATA-A10 missing messages', () => {
+  it('DATA-A10-F03 applies overrides per instance and reports missing keys once', async () => {
+    const { registerLocalePack, unregisterLocalePack } =
+      await import('./i18n.js');
+    registerLocalePack('pl', { messages: { 'pager.first': 'Pierwsza' } });
+    const a = await make({
+      layout: 'list',
+      locale: 'pl',
+      messages: { 'pager.next': 'Dalej' },
+    });
+    const b = await make({ layout: 'list', locale: 'pl' });
+    const events: any[] = [];
+    a.addEventListener('war-missing-message', (e) =>
+      events.push((e as CustomEvent).detail),
+    );
+    expect(a.getMessage('pager.next')).toBe('Dalej');
+    expect(b.getMessage('pager.next')).toBe('Next page');
+    expect(a.getMessage('pager.first')).toBe('Pierwsza');
+    expect(a.getMessage('pager.last')).toBe('Last page');
+    a.getMessage('pager.last');
+    expect(events.filter((e) => e.key === 'pager.last')).toHaveLength(1);
+    expect(events[0].served).toBe('en-US');
+    unregisterLocalePack('pl');
+  });
+  it('DATA-A10-F03 honours missingMessageStrategy', async () => {
+    const { registerLocalePack, unregisterLocalePack } =
+      await import('./i18n.js');
+    registerLocalePack('cs', { messages: {} });
+    const key = await make({
+      layout: 'list',
+      locale: 'cs',
+      a11y: { label: 'S', warnings: false, missingMessageStrategy: 'key' },
+    });
+    expect(key.getMessage('pager.next')).toBe('pager.next');
+    unregisterLocalePack('cs');
+  });
+});
