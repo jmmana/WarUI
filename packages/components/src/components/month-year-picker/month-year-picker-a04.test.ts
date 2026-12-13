@@ -1,3 +1,4 @@
+import { html } from 'lit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import './war-month-year-picker.js';
 import type { WarMonthYearPicker } from './war-month-year-picker.js';
@@ -528,5 +529,39 @@ describe('WarMonthYearPicker A04 — Panel Views and Drill Navigation', () => {
     await el.updateComplete;
     expect(pickerDrillButton(el)?.textContent?.trim()).toContain('2016');
     warnSpy.mockRestore();
+  });
+
+  it('MONT-A04-F22 Custom Cell Templates Per View', async () => {
+    const seenContexts: Array<{
+      view: string;
+      year: number;
+      isSelected: boolean;
+      isToday: boolean;
+    }> = [];
+    const el = await makeView({
+      viewYear: 2025,
+      value: '2025-03',
+      today: new Date(2025, 2, 10),
+      cellClass: (ctx) => (ctx.period.month === 3 ? 'has-reports' : ''),
+      cellTemplate: (ctx) => {
+        seenContexts.push({
+          view: ctx.view,
+          year: ctx.period.year,
+          isSelected: ctx.isSelected,
+          isToday: ctx.isToday,
+        });
+        return html`<span class="custom-label">${ctx.label}</span><span class="badge">3</span>`;
+      },
+    });
+    const cells = pickerCells(el);
+    expect(cells.length).toBe(12);
+    // Gridcell role and semantics remain intact
+    expect(cells[2]?.getAttribute('role')).toBe('gridcell');
+    expect(cells[2]?.classList.contains('has-reports')).toBe(true);
+    expect(cells[2]?.querySelector('.badge')?.textContent).toBe('3');
+    // Context contains view, period, isSelected, isToday
+    const marCtx = seenContexts.find((c) => c.isSelected && c.isToday);
+    expect(marCtx?.view).toBe('month');
+    expect(marCtx?.year).toBe(2025);
   });
 });
