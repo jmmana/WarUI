@@ -16,6 +16,18 @@ import {
   type WarColorPickerFormat,
   type WarColorPickerValue,
 } from './color.js';
+import {
+  formatColor,
+  parseFormatted,
+  type WarColorPickerAlphaOutput,
+  type WarColorPickerChannelUnit,
+  type WarColorPickerFormatOptions,
+  type WarColorPickerHexLength,
+  type WarColorPickerHueUnit,
+  type WarColorPickerPrecision,
+  type WarColorPickerRoundingMode,
+  type WarColorPickerSyntax,
+} from './formats.js';
 import { pickerStyles } from './styles.js';
 import type {
   WarColorPickerSide,
@@ -46,12 +58,7 @@ import type {
 } from './types.js';
 
 type Surface =
-  | WarColorPickerPanel
-  | 'wheel'
-  | 'ring'
-  | 'inner'
-  | 'tri'
-  | 'value';
+  WarColorPickerPanel | 'wheel' | 'ring' | 'inner' | 'tri' | 'value';
 const panelDefaults: WarColorPickerPanel[] = [
   'area',
   'hue',
@@ -80,6 +87,25 @@ export class WarColorPicker extends WarElement {
     value: { attribute: false },
     defaultValue: { attribute: 'default-value' },
     format: {},
+    hexLength: { attribute: 'hex-length' },
+    hexCase: { attribute: 'hex-case' },
+    hexPrefix: { type: Boolean, attribute: 'hex-prefix' },
+    rgbSyntax: { attribute: 'rgb-syntax' },
+    rgbChannelUnit: { attribute: 'rgb-channel-unit' },
+    alphaUnit: { attribute: 'alpha-unit' },
+    hueUnit: { attribute: 'hue-unit' },
+    hslSyntax: { attribute: 'hsl-syntax' },
+    hsvLabel: { attribute: 'hsv-label' },
+    alphaOutput: { attribute: 'alpha-output' },
+    alphaPrecision: { type: Number, attribute: 'alpha-precision' },
+    roundingMode: { attribute: 'rounding-mode' },
+    trimTrailingZeros: { type: Boolean, attribute: 'trim-trailing-zeros' },
+    oklchLightnessUnit: { attribute: 'oklch-lightness-unit' },
+    preferNamedOutput: { type: Boolean, attribute: 'prefer-named-output' },
+    allowCurrentColor: { type: Boolean, attribute: 'allow-current-color' },
+    namedColorMatch: { attribute: 'named-color-match' },
+    precision: { attribute: false },
+    currentColorResolver: { attribute: false },
     displayMode: { attribute: 'display-mode' },
     variant: {},
     showAlpha: { type: Boolean, attribute: 'show-alpha' },
@@ -130,6 +156,25 @@ export class WarColorPicker extends WarElement {
   declare value: WarColorPickerValue | undefined;
   declare defaultValue: WarColorPickerValue;
   declare format: WarColorPickerFormat;
+  declare hexLength: WarColorPickerHexLength;
+  declare hexCase: 'lower' | 'upper';
+  declare hexPrefix: boolean;
+  declare rgbSyntax: WarColorPickerSyntax;
+  declare rgbChannelUnit: WarColorPickerChannelUnit;
+  declare alphaUnit: WarColorPickerChannelUnit;
+  declare hueUnit: WarColorPickerHueUnit;
+  declare hslSyntax: WarColorPickerSyntax;
+  declare hsvLabel: 'HSV' | 'HSB';
+  declare alphaOutput: WarColorPickerAlphaOutput;
+  declare alphaPrecision: number;
+  declare precision: WarColorPickerPrecision | undefined;
+  declare roundingMode: WarColorPickerRoundingMode;
+  declare trimTrailingZeros: boolean;
+  declare oklchLightnessUnit: WarColorPickerChannelUnit;
+  declare preferNamedOutput: boolean;
+  declare allowCurrentColor: boolean;
+  declare currentColorResolver: WarColorPickerFormatOptions['currentColorResolver'];
+  declare namedColorMatch: 'exact' | 'off';
   declare displayMode: WarColorPickerDisplayMode;
   declare variant: WarColorPickerVariant;
   declare showAlpha: boolean;
@@ -212,6 +257,23 @@ export class WarColorPicker extends WarElement {
     super();
     this.defaultValue = { h: 215, s: 76, v: 96 };
     this.format = 'hex';
+    this.hexLength = 'long';
+    this.hexCase = 'lower';
+    this.hexPrefix = true;
+    this.rgbSyntax = 'legacy';
+    this.rgbChannelUnit = 'number';
+    this.alphaUnit = 'number';
+    this.hueUnit = 'none';
+    this.hslSyntax = 'legacy';
+    this.hsvLabel = 'HSV';
+    this.alphaOutput = 'auto';
+    this.alphaPrecision = 3;
+    this.roundingMode = 'half-up';
+    this.trimTrailingZeros = true;
+    this.oklchLightnessUnit = 'percent';
+    this.preferNamedOutput = false;
+    this.allowCurrentColor = false;
+    this.namedColorMatch = 'exact';
     this.displayMode = 'inline';
     this.variant = 'square';
     this.showAlpha = false;
@@ -265,25 +327,26 @@ export class WarColorPicker extends WarElement {
     if (this.resizeObserver) return;
     this.resizeObserver = new ResizeObserver(() => {
       if (this.resizeFrame) return;
-      this.resizeFrame = (this.ownerDocument.defaultView ?? window).requestAnimationFrame(
-        () => {
-          this.resizeFrame = 0;
-          const rect = this.getBoundingClientRect();
-          const density = rect.width > 0 && rect.width < 200 ? 'compact' : 'default';
-          const key = `${Math.round(rect.width)}x${Math.round(rect.height)}`;
-          if (density !== this.density) {
-            this.density = density;
-            this.requestUpdate();
-          }
-          if (key === this.lastSize) return;
-          this.lastSize = key;
-          this.event('pickerResize', {
-            width: rect.width,
-            height: rect.height,
-            density,
-          });
-        },
-      );
+      this.resizeFrame = (
+        this.ownerDocument.defaultView ?? window
+      ).requestAnimationFrame(() => {
+        this.resizeFrame = 0;
+        const rect = this.getBoundingClientRect();
+        const density =
+          rect.width > 0 && rect.width < 200 ? 'compact' : 'default';
+        const key = `${Math.round(rect.width)}x${Math.round(rect.height)}`;
+        if (density !== this.density) {
+          this.density = density;
+          this.requestUpdate();
+        }
+        if (key === this.lastSize) return;
+        this.lastSize = key;
+        this.event('pickerResize', {
+          width: rect.width,
+          height: rect.height,
+          density,
+        });
+      });
     });
     this.resizeObserver.observe(this);
   }
@@ -348,7 +411,49 @@ export class WarColorPicker extends WarElement {
   }
 
   get currentValue(): string {
-    return serializeColor(this.color, this.format);
+    return this.formatAs(this.format);
+  }
+  /** Full-precision internal colour (HSV with unit alpha); never rounded. */
+  getColor(): Required<WarColorPickerColor> {
+    return normalize(this.color);
+  }
+  /** Formatting options assembled from the public properties. */
+  private get formatOptions(): WarColorPickerFormatOptions {
+    return {
+      hexLength: this.hexLength,
+      hexCase: this.hexCase,
+      hexPrefix: this.hexPrefix,
+      rgbSyntax: this.rgbSyntax,
+      rgbChannelUnit: this.rgbChannelUnit,
+      alphaUnit: this.alphaUnit,
+      hueUnit: this.hueUnit,
+      hslSyntax: this.hslSyntax,
+      hsvLabel: this.hsvLabel,
+      alphaOutput: this.alphaOutput,
+      alphaPrecision: this.alphaPrecision,
+      precision: this.precision,
+      roundingMode: this.roundingMode,
+      trimTrailingZeros: this.trimTrailingZeros,
+      oklchLightnessUnit: this.oklchLightnessUnit,
+      preferNamedOutput: this.preferNamedOutput,
+      allowCurrentColor: this.allowCurrentColor,
+      currentColorResolver: this.currentColorResolver,
+      namedColorMatch: this.namedColorMatch,
+    };
+  }
+  private parseAny(
+    value: WarColorPickerValue,
+  ): WarColorPickerColor | undefined {
+    return typeof value === 'string'
+      ? parseFormatted(value, this.formatOptions)?.color
+      : parseColor(value);
+  }
+  private formatAs(format: WarColorPickerFormat): string {
+    return formatColor(
+      this.color,
+      this.preferNamedOutput && format === 'hex' ? 'name' : format,
+      this.formatOptions,
+    );
   }
   get isOpen(): boolean {
     return !this.disabled && (this.open ?? this.internalOpen);
@@ -454,10 +559,13 @@ export class WarColorPicker extends WarElement {
         '[data-panel]',
       ) as HTMLElement | null
     )?.dataset.panel as WarColorPickerPanel | undefined;
-    if (changed.has('adaptiveRules') && (this.adaptiveRules || this.adaptiveBase))
+    if (
+      changed.has('adaptiveRules') &&
+      (this.adaptiveRules || this.adaptiveBase)
+    )
       this.applyAdaptive();
     if (!this.initialized || changed.has('value')) {
-      const parsed = parseColor(this.value ?? this.defaultValue);
+      const parsed = this.parseAny(this.value ?? this.defaultValue);
       if (parsed) {
         if (!this.alphaEnabled && (parsed.a ?? 1) < 1)
           this.warn('Incoming opacity is ignored while alpha is disabled.');
@@ -769,7 +877,12 @@ export class WarColorPicker extends WarElement {
             : rtl
               ? rect.left - this.offset - width >= 0
               : rect.right + this.offset + width <= vw;
-    const opposite = { top: 'bottom', bottom: 'top', start: 'end', end: 'start' } as const;
+    const opposite = {
+      top: 'bottom',
+      bottom: 'top',
+      start: 'end',
+      end: 'start',
+    } as const;
     const side =
       this.flip && !fits(rawSide) && fits(opposite[rawSide])
         ? opposite[rawSide]
@@ -844,7 +957,7 @@ export class WarColorPicker extends WarElement {
       if (this.closeOnSelect) this.requestOpen(false, 'select');
     }
     if (this.value !== undefined) {
-      const parsed = parseColor(this.value);
+      const parsed = this.parseAny(this.value);
       if (parsed)
         this.color = normalize({
           ...parsed,
@@ -855,7 +968,7 @@ export class WarColorPicker extends WarElement {
   }
   private setColor = (value: WarColorPickerValue): void => {
     if (this.disabled || this.readonly) return;
-    const parsed = parseColor(value);
+    const parsed = this.parseAny(value);
     if (!parsed) return;
     const before = this.color;
     this.input(parsed);
@@ -867,8 +980,9 @@ export class WarColorPicker extends WarElement {
     event.preventDefault();
     const target = event.currentTarget as HTMLElement;
     (
-      this.shadowRoot?.querySelector<HTMLElement>(`[data-surface="${panel}"]`) ??
-      target
+      this.shadowRoot?.querySelector<HTMLElement>(
+        `[data-surface="${panel}"]`,
+      ) ?? target
     ).focus();
     target.setPointerCapture?.(event.pointerId);
     this.gesture = {
@@ -1101,11 +1215,7 @@ export class WarColorPicker extends WarElement {
     const g = this.discGeometry;
     this.begin(
       event,
-      r >= 0.5 - g.ring
-        ? 'ring'
-        : this.variant === 'ring'
-          ? 'inner'
-          : 'tri',
+      r >= 0.5 - g.ring ? 'ring' : this.variant === 'ring' ? 'inner' : 'tri',
     );
   }
   private disc() {
@@ -1120,34 +1230,44 @@ export class WarColorPicker extends WarElement {
         @pointerdown=${(event: PointerEvent) => this.beginDisc(event)}
       >
         <canvas data-paint="disc" aria-hidden="true"></canvas>
-        ${wheel
-          ? this.discSlider('wheel', '2D color wheel', c.h, 360, `${hue}, ${Math.round(c.s)} percent saturation`)
-          : html`${this.discSlider('ring', 'Hue ring', c.h, 360, hue)}${this.discSlider(
-              this.variant === 'ring' ? 'inner' : 'tri',
-              this.variant === 'ring' ? '2D color area' : '2D color triangle',
-              c.s,
-              100,
-              sv,
-            )}`}
+        ${
+          wheel
+            ? this.discSlider(
+                'wheel',
+                '2D color wheel',
+                c.h,
+                360,
+                `${hue}, ${Math.round(c.s)} percent saturation`,
+              )
+            : html`${this.discSlider('ring', 'Hue ring', c.h, 360, hue)}${this.discSlider(
+                this.variant === 'ring' ? 'inner' : 'tri',
+                this.variant === 'ring' ? '2D color area' : '2D color triangle',
+                c.s,
+                100,
+                sv,
+              )}`
+        }
       </div>
-      ${wheel && this.wheelValueSlider
-        ? html`<div
-            class="slider value"
-            role="slider"
-            data-surface="value"
-            aria-label="Brightness"
-            aria-valuemin="0"
-            aria-valuemax="100"
-            aria-valuenow=${Math.round(c.v)}
-            aria-valuetext=${`${Math.round(c.v)} percent value`}
-            tabindex=${this.disabled ? -1 : 0}
-            @pointerdown=${(event: PointerEvent) => this.begin(event, 'value')}
-            @keydown=${(event: KeyboardEvent) => this.key(event, 'value')}
-          >
-            <canvas data-paint="value" aria-hidden="true"></canvas
-            ><span class="thumb" aria-hidden="true"></span>
-          </div>`
-        : nothing}
+      ${
+        wheel && this.wheelValueSlider
+          ? html`<div
+              class="slider value"
+              role="slider"
+              data-surface="value"
+              aria-label="Brightness"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              aria-valuenow=${Math.round(c.v)}
+              aria-valuetext=${`${Math.round(c.v)} percent value`}
+              tabindex=${this.disabled ? -1 : 0}
+              @pointerdown=${(event: PointerEvent) => this.begin(event, 'value')}
+              @keydown=${(event: KeyboardEvent) => this.key(event, 'value')}
+            >
+              <canvas data-paint="value" aria-hidden="true"></canvas
+              ><span class="thumb" aria-hidden="true"></span>
+            </div>`
+          : nothing
+      }
     </section>`;
   }
   private get context(): WarColorPickerSlotContext {
@@ -1159,7 +1279,7 @@ export class WarColorPicker extends WarElement {
   }
   private textInput() {
     return html`<input
-        aria-label="Color value"
+        aria-label=${this.inputFormat === 'hex' ? 'Hex color' : 'Color value'}
         aria-invalid=${String(this.invalid)}
         aria-describedby=${this.invalid ? `${this.panelId}-error` : nothing}
         ?disabled=${this.disabled}
@@ -1189,11 +1309,13 @@ export class WarColorPicker extends WarElement {
     const text = this.draft;
     let value: WarColorPickerValue | undefined;
     try {
-      value = this.parseInput ? this.parseInput(text) : parseColor(text);
+      value = this.parseInput
+        ? this.parseInput(text)
+        : parseFormatted(text, this.formatOptions)?.color;
     } catch {
       value = undefined;
     }
-    const parsed = value === undefined ? undefined : parseColor(value);
+    const parsed = value === undefined ? undefined : this.parseAny(value);
     if (!parsed) {
       this.invalid = true;
       this.event('invalidInput', { value: text });
@@ -1212,7 +1334,7 @@ export class WarColorPicker extends WarElement {
       const start = input.selectionStart,
         end = input.selectionEnd,
         focused = this.shadowRoot?.activeElement === input;
-      const text = serializeColor(this.color, this.inputFormat);
+      const text = this.formatAs(this.inputFormat);
       if (input.value !== text) input.value = text;
       if (focused && start !== null && end !== null)
         input.setSelectionRange(
@@ -1370,12 +1492,14 @@ export class WarColorPicker extends WarElement {
           left: ${this.discThumbs.tri.x}%;
           top: ${this.discThumbs.tri.y}%;
         }
-${
-          this.responsive
-            ? `.panel { width: 100%; min-width: ${Math.max(0, this.minSize)}px; ${this.maxSize > 0 ? `max-width: ${this.maxSize}px;` : ''} box-sizing: border-box; }`
-            : ''
+        ${
+            this.responsive
+              ? `.panel { width: 100%; min-width: ${Math.max(0, this.minSize)}px; ${this.maxSize > 0 ? `max-width: ${this.maxSize}px;` : ''} box-sizing: border-box; }`
+              : ''
+          }
+          .area {
+          aspect-ratio: ${this.ratio};
         }
-        .area { aspect-ratio: ${this.ratio}; }
         .slider.value .thumb {
           left: ${this.color.v}%;
         }
@@ -1392,49 +1516,66 @@ ${
           top: ${vertical ? this.color.a * 100 : 50}%;
         }
         ${
-          this.modalLike
-            ? ''
-            : `.overlay {
+            this.modalLike
+              ? ''
+              : `.overlay {
           left: ${this.geometry.x}px;
           top: ${this.geometry.y}px;
           width: ${this.geometry.width}px;
         }`
-        }
-        .vertical {
+          }
+          .vertical {
           grid-template-columns: ${this.position === 'start' ? `${tracks} minmax(0, 1fr)` : `minmax(0, 1fr) ${tracks}`};
         }
       </style>
       ${this.displayMode === 'inline' ? nothing : this.renderTrigger()}
       ${
         this.displayMode === 'inline' || this.isOpen
-          ? html`${this.modalLike ? html`<div class="backdrop" data-backdrop></div>` : nothing}<div
-              id=${this.panelId}
-              data-density=${this.density}
-              class=${this.displayMode === 'inline'
-                ? 'panel'
-                : `panel overlay ${this.displayMode}`}
-              role=${this.displayMode === 'inline' ? 'group' : 'dialog'}
-              aria-modal=${this.modalLike ? 'true' : nothing}
-              data-commit-mode=${this.modalLike ? this.commitMode : nothing}
-              aria-label="Color picker"
-              data-sheet-height=${this.displayMode === 'bottom-sheet' ? this.sheetHeight : nothing}
-              @keydown=${(event: KeyboardEvent) => this.trapFocus(event)}
-            >
-              ${this.displayMode === 'bottom-sheet' ? this.handle() : nothing}
-              <div class=${vertical ? 'layout vertical' : 'layout'}>
-                ${repeat(
-                  this.panelList,
-                  (p) => p,
-                  (p) => this.panel(p),
-                )}
-              </div>
-              ${this.confirming
-                ? html`<div class="footer">
-                    <button type="button" data-action="cancel" @click=${() => this.requestOpen(false, 'escape')}>${this.cancelLabel}</button>
-                    <button type="button" data-action="apply" @click=${() => this.apply()}>${this.applyLabel}</button>
-                  </div>`
-                : nothing}
-            </div>`
+          ? html`${this.modalLike ? html`<div class="backdrop" data-backdrop></div>` : nothing}
+              <div
+                id=${this.panelId}
+                data-density=${this.density}
+                class=${
+                  this.displayMode === 'inline'
+                    ? 'panel'
+                    : `panel overlay ${this.displayMode}`
+                }
+                role=${this.displayMode === 'inline' ? 'group' : 'dialog'}
+                aria-modal=${this.modalLike ? 'true' : nothing}
+                data-commit-mode=${this.modalLike ? this.commitMode : nothing}
+                aria-label="Color picker"
+                data-sheet-height=${this.displayMode === 'bottom-sheet' ? this.sheetHeight : nothing}
+                @keydown=${(event: KeyboardEvent) => this.trapFocus(event)}
+              >
+                ${this.displayMode === 'bottom-sheet' ? this.handle() : nothing}
+                <div class=${vertical ? 'layout vertical' : 'layout'}>
+                  ${repeat(
+                    this.panelList,
+                    (p) => p,
+                    (p) => this.panel(p),
+                  )}
+                </div>
+                ${
+                  this.confirming
+                    ? html`<div class="footer">
+                        <button
+                          type="button"
+                          data-action="cancel"
+                          @click=${() => this.requestOpen(false, 'escape')}
+                        >
+                          ${this.cancelLabel}
+                        </button>
+                        <button
+                          type="button"
+                          data-action="apply"
+                          @click=${() => this.apply()}
+                        >
+                          ${this.applyLabel}
+                        </button>
+                      </div>`
+                    : nothing
+                }
+              </div>`
           : nothing
       }`;
   }

@@ -79,3 +79,20 @@ export function colorpickerExample(demo: ColorPickerDemo): Example {
     (frame) => source(frame, markup(defaults), attributes(defaults)),
   );
 }
+
+/** Writes the current value (plus optional extra text) to the readout after every change. */
+export function bindReadout(
+  element: WarColorPicker,
+  log: (message: string) => void,
+  extra?: (element: WarColorPicker) => string,
+): void {
+  const show = () =>
+    log(
+      extra
+        ? `${element.currentValue} | ${extra(element)}`
+        : element.currentValue,
+    );
+  element.addEventListener('valueInput', show);
+  element.addEventListener('valueChange', show);
+  show();
+}

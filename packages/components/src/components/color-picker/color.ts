@@ -1,5 +1,7 @@
 /** Supported serialization formats. */
-export type WarColorPickerFormat = 'hex' | 'rgb' | 'hsl' | 'hsv';
+import type { WarColorPickerTextFormat } from './formats.js';
+export type WarColorPickerFormat = WarColorPickerTextFormat;
+type BaseFormat = 'hex' | 'rgb' | 'hsl' | 'hsv';
 /** HSV channels use degrees, percentages and unit opacity. */
 export interface WarColorPickerColor {
   h: number;
@@ -105,7 +107,7 @@ export function parseColor(
 }
 export function serializeColor(
   color: WarColorPickerColor,
-  format: WarColorPickerFormat = 'hex',
+  format: BaseFormat = 'hex',
 ): string {
   const c = normalize(color),
     rgb = channels(c);
@@ -133,7 +135,7 @@ export function serializeColor(
 
 /** Hue in degrees for a vector from the centre; 0 is at the top, increasing clockwise. */
 export function angleHue(dx: number, dy: number): number {
-  return (((Math.atan2(dx, -dy) * 180) / Math.PI) + 360) % 360;
+  return ((Math.atan2(dx, -dy) * 180) / Math.PI + 360) % 360;
 }
 const SIN60 = Math.sqrt(3) / 2;
 /** Triangle corners for circumradius R: pure hue on top, white bottom-left, black bottom-right. */
@@ -156,7 +158,8 @@ export function triangleWeights(
     (white.y - black.y) * (pure.x - black.x) +
     (black.x - white.x) * (pure.y - black.y);
   const wp =
-    ((white.y - black.y) * (x - black.x) + (black.x - white.x) * (y - black.y)) /
+    ((white.y - black.y) * (x - black.x) +
+      (black.x - white.x) * (y - black.y)) /
     d;
   const ww =
     ((black.y - pure.y) * (x - black.x) + (pure.x - black.x) * (y - black.y)) /
@@ -175,7 +178,10 @@ export function weightsToSv(
   fallbackS: number,
 ): { s: number; v: number } {
   const v = (w[0] + w[1]) * 100;
-  return { v, s: w[0] + w[1] > 1e-9 ? (w[0] / (w[0] + w[1])) * 100 : fallbackS };
+  return {
+    v,
+    s: w[0] + w[1] > 1e-9 ? (w[0] / (w[0] + w[1])) * 100 : fallbackS,
+  };
 }
 /** Position of a saturation/value pair inside the triangle. */
 export function svToTriangle(s: number, v: number, R: number) {
