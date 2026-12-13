@@ -56,6 +56,10 @@ export interface WarDataViewA11y {
   navigation?: boolean;
   /** Marks items that navigation skips. */
   isItemDisabled?: (item: Record<string, unknown>) => boolean;
+  /** px hidden by a sticky bar above the items; focus scrolls clear of it. */
+  stickyOffsetTop?: number;
+  /** Extra px of scroll margin around a focused item. */
+  scrollPadding?: number;
   /** Key of the item that starts as the tab stop. */
   activeItemId?: Key;
 }

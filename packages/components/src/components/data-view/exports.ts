@@ -325,6 +325,7 @@ import './a11ynames.js';
 import './a11yfocus.js';
 import './a11ynav.js';
 import './a11yannounce.js';
+import './a11yring.js';
 export type { WarDataViewEditCommit, WarDataViewEditing } from './edit.js';
 export type {
   WarDataViewFieldRules,

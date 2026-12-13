@@ -879,3 +879,43 @@ describe('WarDataView DATA-A09 sort exposure', () => {
       expect(sorted[0]!.getAttribute('aria-sort')).toBe('descending');
   });
 });
+
+describe('WarDataView DATA-A09 focus ring', () => {
+  it('DATA-A09-F14 injects ring styles with tokens and focus-visible only', async () => {
+    const element = await make({
+      layout: 'list',
+      a11y: { label: 'S', warnings: false },
+    });
+    const style = q(element, 'style[data-war-ring]')!;
+    expect(style.textContent).toContain(':focus-visible');
+    expect(style.textContent).toContain('--war-focus-ring-width');
+    expect(style.textContent).not.toMatch(
+      /\[data-war-row\]:focus\s*\{[^}]*outline:\s*\d/,
+    );
+  });
+  it('DATA-A09-F14 compensates scroll for the sticky offset', async () => {
+    const element = await make({
+      layout: 'list',
+      a11y: {
+        label: 'S',
+        warnings: false,
+        stickyOffsetTop: 64,
+        scrollPadding: 8,
+      },
+    });
+    const row = q(element, '[data-war-row]')!;
+    row.dispatchEvent(
+      new FocusEvent('focusin', { bubbles: true, composed: true }),
+    );
+    expect(row.style.getPropertyValue('scroll-margin-block-start')).toBe(
+      '72px',
+    );
+  });
+  it('DATA-A09-F14 warns on low contrast and computes ratios', async () => {
+    const { contrastRatio, checkRingContrast } = await import('./a11yring.js');
+    expect(contrastRatio('#000000', '#ffffff')).toBeCloseTo(21, 0);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    checkRingContrast({}, '#cccccc', '#ffffff');
+    expect(warn).toHaveBeenCalledTimes(1);
+  });
+});
