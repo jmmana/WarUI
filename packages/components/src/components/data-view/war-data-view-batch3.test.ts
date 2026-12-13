@@ -1,6 +1,7 @@
 import { html, render as render_ } from 'lit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { WarDataViewCollation } from './types.js';
+import { memoryPresetStorage } from './presets.js';
 import type { WarDataView } from './war-data-view.js';
 import './war-data-view.js';
 
@@ -2187,5 +2188,49 @@ describe('WarDataView DATA-A04-F17 query state and URL sync', () => {
     expect(warn).toHaveBeenCalled();
     warn.mockRestore();
     history.replaceState(null, '', location.pathname);
+  });
+});
+
+describe('WarDataView DATA-A04-F18 saved presets', () => {
+  it('DATA-A04-F18 saves, applies, detects Modified, protects built-ins and reports adapter errors', async () => {
+    const el = view();
+    el.data = [
+      { id: 1, brand: 'A' },
+      { id: 2, brand: 'B' },
+    ];
+    el.facets = [{ field: 'brand', type: 'checkbox' }];
+    el.presetStorage = memoryPresetStorage();
+    el.presetScope = ['facets', 'search'];
+    el.presets = [
+      { id: 'only-b', name: 'Only B', state: { facets: { brand: ['B'] } } },
+    ];
+    el.defaultPresetId = 'only-b';
+    await mount(el);
+    await new Promise((r) => setTimeout(r, 0));
+    await el.updateComplete;
+    expect(el.getFilters()).toEqual({ brand: ['B'] });
+    expect(el.presetModified).toBe(false);
+    el.setSearch('x');
+    expect(el.presetModified).toBe(true);
+    const saved = await el.savePreset('Mine');
+    expect(saved!.state.search).toBe('x');
+    expect(await el.savePreset('Mine')).toBeNull();
+    expect(await el.savePreset('Only B', true)).toBeNull();
+    expect(await el.deletePreset('only-b')).toBe(false);
+    el.setFacetValue('brand', null);
+    el.setSearch('');
+    el.applyPreset(saved!.id);
+    expect(el.searchText).toBe('x');
+    expect(await el.renamePreset(saved!.id, 'Renamed')).toBe(true);
+    el.presetStorage = {
+      list: () => Promise.resolve([]),
+      save: () => Promise.reject(new Error('disk full')),
+      remove: () => Promise.resolve(),
+    };
+    expect(await el.savePreset('Fails')).toBeNull();
+    await el.updateComplete;
+    expect(
+      el.shadowRoot!.querySelector('[part="preset-error"]')!.textContent,
+    ).toBe('disk full');
   });
 });

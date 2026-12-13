@@ -131,3 +131,10 @@ export type {
   WarDataViewUrlSync,
 } from './querystate.js';
 export { parseQueryState, serializeQueryState } from './querystate.js';
+export type {
+  WarDataViewPreset,
+  WarDataViewPresetChange,
+  WarDataViewPresetScope,
+  WarDataViewPresetStorage,
+} from './presets.js';
+export { localPresetStorage, memoryPresetStorage } from './presets.js';

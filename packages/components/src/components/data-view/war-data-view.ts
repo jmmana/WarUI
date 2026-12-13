@@ -11,6 +11,14 @@ import {
   type WarDataViewOperator,
 } from './expression.js';
 import {
+  localPresetStorage,
+  scopedState,
+  type WarDataViewPreset,
+  type WarDataViewPresetChange,
+  type WarDataViewPresetScope,
+  type WarDataViewPresetStorage,
+} from './presets.js';
+import {
   parseQueryState,
   serializeQueryState,
   type WarDataViewQueryState,
@@ -322,6 +330,14 @@ export class WarDataView extends WarElement {
     fuzzy: { attribute: false },
     facets: { attribute: false },
     urlSync: { attribute: false },
+    presets: { attribute: false },
+    presetStorage: { attribute: false },
+    presetScope: { attribute: false },
+    defaultPresetId: { attribute: 'default-preset-id' },
+    onPresetChange: { attribute: false },
+    activePresetId: { state: true },
+    presetError: { state: true },
+    presetSaving: { state: true },
     onQueryStateChange: { attribute: false },
     showFilterChips: { type: Boolean, attribute: 'show-filter-chips' },
     chipGrouping: { attribute: 'chip-grouping' },
@@ -595,6 +611,17 @@ export class WarDataView extends WarElement {
   declare now: () => Date;
   declare onFilterChange?: (detail: WarDataViewFilterChange) => void;
   declare private facetTick: number;
+  /** Built-in (read-only) presets listed ahead of the stored ones. */
+  declare presets: WarDataViewPreset[];
+  /** Storage adapter; defaults to localStorage. */
+  declare presetStorage: WarDataViewPresetStorage | undefined;
+  declare presetScope: WarDataViewPresetScope[];
+  declare defaultPresetId: string;
+  declare onPresetChange?: (detail: WarDataViewPresetChange) => void;
+  declare private activePresetId: string;
+  declare private presetError: string;
+  declare private presetSaving: boolean;
+  private storedPresets: WarDataViewPreset[] = [];
   /** Mirrors the query state into the URL query string. */
   declare urlSync: WarDataViewUrlSync | undefined;
   declare onQueryStateChange?: (state: WarDataViewQueryState) => void;
@@ -788,6 +815,13 @@ export class WarDataView extends WarElement {
     this.searchDraft = '';
     this.fuzzy = undefined;
     this.facets = [];
+    this.presets = [];
+    this.presetStorage = undefined;
+    this.presetScope = ['sort', 'search', 'facets', 'expression'];
+    this.defaultPresetId = '';
+    this.activePresetId = '';
+    this.presetError = '';
+    this.presetSaving = false;
     this.showFilterChips = false;
     this.chipGrouping = 'facet';
     this.showClearAll = false;
@@ -1864,6 +1898,193 @@ export class WarDataView extends WarElement {
       }
     </div>`;
   }
+  private presetsAdapter(): WarDataViewPresetStorage {
+    return (this.presetStorage ??= localPresetStorage());
+  }
+  /** Built-in presets followed by the stored ones. */
+  getPresets(): WarDataViewPreset[] {
+    return [
+      ...this.presets.map((p) => ({ ...p, builtIn: true })),
+      ...this.storedPresets,
+    ];
+  }
+  /** Loads stored presets; adapter errors become a non-blocking message. */
+  async loadPresets(): Promise<void> {
+    try {
+      this.storedPresets = await this.presetsAdapter().list();
+      this.presetError = '';
+    } catch (error) {
+      this.presetError =
+        error instanceof Error ? error.message : 'Presets unavailable';
+    }
+    this.requestUpdate();
+  }
+  /** Saves the current view as a named preset; a duplicate name is rejected unless overwrite is true. */
+  async savePreset(
+    name: string,
+    overwrite = false,
+  ): Promise<WarDataViewPreset | null> {
+    const clean = name.trim();
+    const existing = this.getPresets().find((p) => p.name === clean);
+    if (!clean || existing?.builtIn || (existing && !overwrite)) {
+      this.presetError = existing
+        ? 'A preset with that name exists'
+        : 'Name is required';
+      return null;
+    }
+    const preset: WarDataViewPreset = {
+      id:
+        existing?.id ??
+        `preset-${Date.now().toString(36)}-${this.storedPresets.length}`,
+      name: clean,
+      v: 1,
+      state: scopedState(this.getQueryState(), this.presetScope),
+    };
+    try {
+      await this.presetsAdapter().save(preset);
+    } catch (error) {
+      this.presetError =
+        error instanceof Error ? error.message : 'Could not save preset';
+      return null;
+    }
+    this.storedPresets = [
+      ...this.storedPresets.filter((p) => p.id !== preset.id),
+      preset,
+    ];
+    this.activePresetId = preset.id;
+    this.presetError = '';
+    this.onPresetChange?.({ action: 'save', preset });
+    this.emit('preset-change', { action: 'save', preset });
+    return preset;
+  }
+  /** Replaces the scoped query state with the preset in one change; invalid parts are dropped. */
+  applyPreset(id: string): boolean {
+    const preset = this.getPresets().find((p) => p.id === id);
+    if (!preset) return false;
+    const current = this.getQueryState();
+    const next = { ...current };
+    for (const scope of this.presetScope) {
+      if (scope === 'sort')
+        next.sort = (preset.state.sort ?? []).filter(
+          (s) =>
+            !this.sortOptions.length ||
+            this.sortOptions.some((o) => o.field === s.field),
+        );
+      if (scope === 'search') {
+        next.search = preset.state.search ?? '';
+        next.scope = preset.state.scope ?? '';
+      }
+      if (scope === 'facets') next.facets = preset.state.facets ?? {};
+      if (scope === 'expression') next.expression = preset.state.expression;
+    }
+    this.setQueryState(next);
+    this.activePresetId = id;
+    this.onPresetChange?.({ action: 'apply', preset });
+    this.emit('preset-change', { action: 'apply', preset });
+    return true;
+  }
+  async renamePreset(id: string, name: string): Promise<boolean> {
+    const preset = this.storedPresets.find((p) => p.id === id);
+    if (
+      !preset ||
+      !name.trim() ||
+      this.getPresets().some((p) => p.name === name.trim())
+    )
+      return false;
+    const next = { ...preset, name: name.trim() };
+    try {
+      await this.presetsAdapter().save(next);
+    } catch (error) {
+      this.presetError =
+        error instanceof Error ? error.message : 'Could not rename preset';
+      return false;
+    }
+    this.storedPresets = this.storedPresets.map((p) =>
+      p.id === id ? next : p,
+    );
+    this.onPresetChange?.({ action: 'rename', preset: next });
+    return true;
+  }
+  async deletePreset(id: string): Promise<boolean> {
+    const preset = this.storedPresets.find((p) => p.id === id);
+    if (!preset) return false;
+    try {
+      await this.presetsAdapter().remove(id);
+    } catch (error) {
+      this.presetError =
+        error instanceof Error ? error.message : 'Could not delete preset';
+      return false;
+    }
+    this.storedPresets = this.storedPresets.filter((p) => p.id !== id);
+    if (this.activePresetId === id) this.activePresetId = '';
+    this.onPresetChange?.({ action: 'delete', preset });
+    return true;
+  }
+  /** True when the view differs from the applied preset. */
+  get presetModified(): boolean {
+    const preset = this.getPresets().find((p) => p.id === this.activePresetId);
+    if (!preset) return false;
+    return (
+      JSON.stringify(scopedState(this.getQueryState(), this.presetScope)) !==
+      JSON.stringify(
+        scopedState(
+          {
+            v: 1,
+            sort: [],
+            search: '',
+            scope: '',
+            facets: {},
+            ...preset.state,
+          },
+          this.presetScope,
+        ),
+      )
+    );
+  }
+  private presetsTemplate(): WarDataViewTemplateResult | typeof nothing {
+    const all = this.getPresets();
+    if (!all.length && !this.presetStorage) return nothing;
+    const active = all.find((p) => p.id === this.activePresetId);
+    return html`<div part="presets" role="group" aria-label="Presets">
+      <select
+        part="preset-select"
+        aria-label=${`Presets${this.presetModified ? ', modified' : ''}`}
+        @change=${(event: Event) => {
+          const id = (event.target as HTMLSelectElement).value;
+          if (id) this.applyPreset(id);
+        }}
+      >
+        <option value="">Presets</option>
+        ${all.map((p) => html`<option value=${p.id} ?selected=${p.id === this.activePresetId}>${p.name}</option>`)}
+      </select>
+      ${this.presetModified ? html`<span part="preset-modified">Modified</span>` : nothing}
+      ${
+        this.presetSaving
+          ? html`<input
+              part="preset-name"
+              aria-label="Preset name"
+              @keydown=${(event: KeyboardEvent) => {
+                if (event.key === 'Enter') {
+                  void this.savePreset(
+                    (event.target as HTMLInputElement).value,
+                  ).then((saved) => {
+                    if (saved) this.presetSaving = false;
+                  });
+                } else if (event.key === 'Escape') this.presetSaving = false;
+              }}
+            />`
+          : html`<button
+              type="button"
+              part="preset-save"
+              @click=${() => (this.presetSaving = true)}
+            >
+              Save current view
+            </button>`
+      }
+      ${active && !active.builtIn ? html`<button type="button" part="preset-delete" @click=${() => void this.deletePreset(active.id)}>Delete</button>` : nothing}
+      ${this.presetError ? html`<span part="preset-error" role="alert">${this.presetError}</span>` : nothing}
+    </div>`;
+  }
   /** Sort, search, scope, facets and expression as one serializable object. */
   getQueryState(): WarDataViewQueryState {
     return {
@@ -2621,6 +2842,10 @@ export class WarDataView extends WarElement {
     this.requestUpdate();
   }
   protected override willUpdate(changes: PropertyValues<this>): void {
+    if (!this.hasUpdated && (this.presetStorage || this.presets.length))
+      void this.loadPresets().then(() => {
+        if (this.defaultPresetId) this.applyPreset(this.defaultPresetId);
+      });
     if (
       this.hasUpdated &&
       changes.has('urlSync') &&
@@ -4911,7 +5136,7 @@ export class WarDataView extends WarElement {
       this.state === 'refreshing' ||
       (this.state === 'error' &&
         (this.keepDataOnError || this.errorMode === 'inline'));
-    return html`${this.toolbarTemplate('top')}${this.layoutSwitcherTemplate()}${this.searchTemplate()}${this.facetPanel()}${this.chipsTemplate()}${this.sortTemplate()}${this.slotWrapper('Header', this.slots?.header ?? this.headerTemplate)}
+    return html`${this.toolbarTemplate('top')}${this.layoutSwitcherTemplate()}${this.searchTemplate()}${this.presetsTemplate()}${this.facetPanel()}${this.chipsTemplate()}${this.sortTemplate()}${this.slotWrapper('Header', this.slots?.header ?? this.headerTemplate)}
       <div
         role="grid"
         aria-label="Data view"
