@@ -4,7 +4,9 @@ import {
   Component,
   ElementRef,
   effect,
+  forwardRef,
   input,
+  signal,
   viewChild,
 } from '@angular/core';
 import type {
@@ -49,6 +51,7 @@ import type {
   WarColorPickerValueCallback,
   WarColorPickerVariant,
 } from '@warlockcode/warui';
+import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
 
 type NativeElement = HTMLElement & {
   value?: WarColorPickerValue | undefined;
@@ -290,6 +293,40 @@ type NativeElement = HTMLElement & {
   gamutReport?: (text?: string) => WarColorPickerGamutReport | undefined;
   getMappedValue?: () => string;
   getFallbackPair?: () => { value: string; fallback: string };
+  required?: boolean | undefined;
+  clearable?: boolean | undefined;
+  resettable?: boolean | undefined;
+  devWarnings?: boolean | undefined;
+  emptyValue?: null | '' | undefined;
+  emptyStart?: boolean | undefined;
+  placeholder?: string | undefined;
+  clearLabel?: string | undefined;
+  resetLabel?: string | undefined;
+  resetValue?: WarColorPickerValue | undefined;
+  errorMessage?: string | undefined;
+  validators?:
+    { message: string; validate(value: string | null): boolean }[] | undefined;
+  submitFormat?: 'hex' | 'rgb' | 'hsl' | undefined;
+  includeAlphaInSubmit?: boolean | undefined;
+  changeTiming?: 'live' | 'commit' | 'close' | undefined;
+  name?: string;
+  readOnly?: boolean;
+  formResetCallback?: () => void;
+  formDisabledCallback?: (disabled: boolean) => void;
+  formStateRestoreCallback?: (state: unknown) => void;
+  clear?: () => boolean;
+  reset?: () => boolean;
+  setValue?: (
+    value: WarColorPickerValue | null,
+    options?: { emit?: boolean },
+  ) => void;
+  applyStaged?: () => boolean;
+  discardStaged?: () => boolean;
+  checkValidity?: () => boolean;
+  reportValidity?: () => boolean;
+  setCustomValidity?: (message: string) => void;
+  markPristine?: () => void;
+  markUntouched?: () => void;
   apcaTargets?: Record<string, number> | undefined;
   apcaPolarityDisplay?: 'signed' | 'absolute' | undefined;
   harmonies?:
@@ -518,15 +555,21 @@ type NativeElement = HTMLElement & {
   selector: 'war-color-picker-angular',
   standalone: true,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
-
+  providers: [
+    {
+      provide: NG_VALUE_ACCESSOR,
+      useExisting: forwardRef(() => WarColorPicker),
+      multi: true,
+    },
+  ],
   template: `
-    <war-color-picker #control>
+    <war-color-picker #control (focusout)="onTouched()">
       <ng-content select="[slot='trigger']"></ng-content>
       <ng-content select="[slot='eyedropper']"></ng-content>
     </war-color-picker>
   `,
 })
-export class WarColorPicker {
+export class WarColorPicker implements ControlValueAccessor {
   readonly value = input<WarColorPickerValue | undefined>();
   readonly defaultValue = input<WarColorPickerValue>();
   readonly format = input<WarColorPickerFormat>();
@@ -816,6 +859,41 @@ export class WarColorPicker {
     input<(text?: string) => WarColorPickerGamutReport | undefined>();
   readonly getMappedValue = input<() => string>();
   readonly getFallbackPair = input<() => { value: string; fallback: string }>();
+  readonly required = input<boolean | undefined>();
+  readonly clearable = input<boolean | undefined>();
+  readonly resettable = input<boolean | undefined>();
+  readonly devWarnings = input<boolean | undefined>();
+  readonly emptyValue = input<null | '' | undefined>();
+  readonly emptyStart = input<boolean | undefined>();
+  readonly placeholder = input<string | undefined>();
+  readonly clearLabel = input<string | undefined>();
+  readonly resetLabel = input<string | undefined>();
+  readonly resetValue = input<WarColorPickerValue | undefined>();
+  readonly errorMessage = input<string | undefined>();
+  readonly validators = input<
+    { message: string; validate(value: string | null): boolean }[] | undefined
+  >();
+  readonly submitFormat = input<'hex' | 'rgb' | 'hsl' | undefined>();
+  readonly includeAlphaInSubmit = input<boolean | undefined>();
+  readonly changeTiming = input<'live' | 'commit' | 'close' | undefined>();
+  readonly name = input<string>();
+  readonly readOnly = input<boolean>();
+  readonly formResetCallback = input<() => void>();
+  readonly formDisabledCallback = input<(disabled: boolean) => void>();
+  readonly formStateRestoreCallback = input<(state: unknown) => void>();
+  readonly clear = input<() => boolean>();
+  readonly reset = input<() => boolean>();
+  readonly setValue =
+    input<
+      (value: WarColorPickerValue | null, options?: { emit?: boolean }) => void
+    >();
+  readonly applyStaged = input<() => boolean>();
+  readonly discardStaged = input<() => boolean>();
+  readonly checkValidity = input<() => boolean>();
+  readonly reportValidity = input<() => boolean>();
+  readonly setCustomValidity = input<(message: string) => void>();
+  readonly markPristine = input<() => void>();
+  readonly markUntouched = input<() => void>();
   readonly apcaTargets = input<Record<string, number> | undefined>();
   readonly apcaPolarityDisplay = input<'signed' | 'absolute' | undefined>();
   readonly harmonies = input<
@@ -1094,7 +1172,7 @@ export class WarColorPicker {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const value = this.value();
+      const value = this.value() ?? this.formValue();
       if (value !== undefined) control.value = value;
       const defaultValue = this.defaultValue();
       if (defaultValue !== undefined) control.defaultValue = defaultValue;
@@ -1536,6 +1614,71 @@ export class WarColorPicker {
       const getFallbackPair = this.getFallbackPair();
       if (getFallbackPair !== undefined)
         control.getFallbackPair = getFallbackPair;
+      const required = this.required();
+      if (required !== undefined) control.required = required;
+      const clearable = this.clearable();
+      if (clearable !== undefined) control.clearable = clearable;
+      const resettable = this.resettable();
+      if (resettable !== undefined) control.resettable = resettable;
+      const devWarnings = this.devWarnings();
+      if (devWarnings !== undefined) control.devWarnings = devWarnings;
+      const emptyValue = this.emptyValue();
+      if (emptyValue !== undefined) control.emptyValue = emptyValue;
+      const emptyStart = this.emptyStart();
+      if (emptyStart !== undefined) control.emptyStart = emptyStart;
+      const placeholder = this.placeholder();
+      if (placeholder !== undefined) control.placeholder = placeholder;
+      const clearLabel = this.clearLabel();
+      if (clearLabel !== undefined) control.clearLabel = clearLabel;
+      const resetLabel = this.resetLabel();
+      if (resetLabel !== undefined) control.resetLabel = resetLabel;
+      const resetValue = this.resetValue();
+      if (resetValue !== undefined) control.resetValue = resetValue;
+      const errorMessage = this.errorMessage();
+      if (errorMessage !== undefined) control.errorMessage = errorMessage;
+      const validators = this.validators();
+      if (validators !== undefined) control.validators = validators;
+      const submitFormat = this.submitFormat();
+      if (submitFormat !== undefined) control.submitFormat = submitFormat;
+      const includeAlphaInSubmit = this.includeAlphaInSubmit();
+      if (includeAlphaInSubmit !== undefined)
+        control.includeAlphaInSubmit = includeAlphaInSubmit;
+      const changeTiming = this.changeTiming();
+      if (changeTiming !== undefined) control.changeTiming = changeTiming;
+      const name = this.name();
+      if (name !== undefined) control.name = name;
+      const readOnly = this.readOnly();
+      if (readOnly !== undefined) control.readOnly = readOnly;
+      const formResetCallback = this.formResetCallback();
+      if (formResetCallback !== undefined)
+        control.formResetCallback = formResetCallback;
+      const formDisabledCallback = this.formDisabledCallback();
+      if (formDisabledCallback !== undefined)
+        control.formDisabledCallback = formDisabledCallback;
+      const formStateRestoreCallback = this.formStateRestoreCallback();
+      if (formStateRestoreCallback !== undefined)
+        control.formStateRestoreCallback = formStateRestoreCallback;
+      const clear = this.clear();
+      if (clear !== undefined) control.clear = clear;
+      const reset = this.reset();
+      if (reset !== undefined) control.reset = reset;
+      const setValue = this.setValue();
+      if (setValue !== undefined) control.setValue = setValue;
+      const applyStaged = this.applyStaged();
+      if (applyStaged !== undefined) control.applyStaged = applyStaged;
+      const discardStaged = this.discardStaged();
+      if (discardStaged !== undefined) control.discardStaged = discardStaged;
+      const checkValidity = this.checkValidity();
+      if (checkValidity !== undefined) control.checkValidity = checkValidity;
+      const reportValidity = this.reportValidity();
+      if (reportValidity !== undefined) control.reportValidity = reportValidity;
+      const setCustomValidity = this.setCustomValidity();
+      if (setCustomValidity !== undefined)
+        control.setCustomValidity = setCustomValidity;
+      const markPristine = this.markPristine();
+      if (markPristine !== undefined) control.markPristine = markPristine;
+      const markUntouched = this.markUntouched();
+      if (markUntouched !== undefined) control.markUntouched = markUntouched;
       const apcaTargets = this.apcaTargets();
       if (apcaTargets !== undefined) control.apcaTargets = apcaTargets;
       const apcaPolarityDisplay = this.apcaPolarityDisplay();
@@ -1814,7 +1957,7 @@ export class WarColorPicker {
       if (showAlpha !== undefined) control.showAlpha = showAlpha;
       const alphaStep = this.alphaStep();
       if (alphaStep !== undefined) control.alphaStep = alphaStep;
-      const disabled = this.disabled();
+      const disabled = this.disabled() || this.formDisabled();
       if (disabled !== undefined) control.disabled = disabled;
       const readonly = this.readonly();
       if (readonly !== undefined) control.readonly = readonly;
@@ -1904,5 +2047,26 @@ export class WarColorPicker {
       const cancelLabel = this.cancelLabel();
       if (cancelLabel !== undefined) control.cancelLabel = cancelLabel;
     });
+  }
+
+  private readonly formValue = signal<string | undefined>(undefined);
+  private readonly formDisabled = signal(false);
+  private onChange: (value: string) => void = () => undefined;
+  protected onTouched: () => void = () => undefined;
+
+  writeValue(value: string | null): void {
+    this.formValue.set(value ?? '');
+  }
+
+  registerOnChange(callback: (value: string) => void): void {
+    this.onChange = callback;
+  }
+
+  registerOnTouched(callback: () => void): void {
+    this.onTouched = callback;
+  }
+
+  setDisabledState(disabled: boolean): void {
+    this.formDisabled.set(disabled);
   }
 }

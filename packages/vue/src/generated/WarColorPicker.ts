@@ -289,6 +289,40 @@ type NativeElement = HTMLElement & {
   gamutReport?: (text?: string) => WarColorPickerGamutReport | undefined;
   getMappedValue?: () => string;
   getFallbackPair?: () => { value: string; fallback: string };
+  required?: boolean | undefined;
+  clearable?: boolean | undefined;
+  resettable?: boolean | undefined;
+  devWarnings?: boolean | undefined;
+  emptyValue?: null | '' | undefined;
+  emptyStart?: boolean | undefined;
+  placeholder?: string | undefined;
+  clearLabel?: string | undefined;
+  resetLabel?: string | undefined;
+  resetValue?: WarColorPickerValue | undefined;
+  errorMessage?: string | undefined;
+  validators?:
+    { message: string; validate(value: string | null): boolean }[] | undefined;
+  submitFormat?: 'hex' | 'rgb' | 'hsl' | undefined;
+  includeAlphaInSubmit?: boolean | undefined;
+  changeTiming?: 'live' | 'commit' | 'close' | undefined;
+  name?: string;
+  readOnly?: boolean;
+  formResetCallback?: () => void;
+  formDisabledCallback?: (disabled: boolean) => void;
+  formStateRestoreCallback?: (state: unknown) => void;
+  clear?: () => boolean;
+  reset?: () => boolean;
+  setValue?: (
+    value: WarColorPickerValue | null,
+    options?: { emit?: boolean },
+  ) => void;
+  applyStaged?: () => boolean;
+  discardStaged?: () => boolean;
+  checkValidity?: () => boolean;
+  reportValidity?: () => boolean;
+  setCustomValidity?: (message: string) => void;
+  markPristine?: () => void;
+  markUntouched?: () => void;
   apcaTargets?: Record<string, number> | undefined;
   apcaPolarityDisplay?: 'signed' | 'absolute' | undefined;
   harmonies?:
@@ -1038,6 +1072,64 @@ export const WarColorPicker = defineComponent({
         () => { value: string; fallback: string }
       >,
     },
+    required: { type: null as unknown as PropType<boolean | undefined> },
+    clearable: { type: null as unknown as PropType<boolean | undefined> },
+    resettable: { type: null as unknown as PropType<boolean | undefined> },
+    devWarnings: { type: null as unknown as PropType<boolean | undefined> },
+    emptyValue: { type: null as unknown as PropType<null | '' | undefined> },
+    emptyStart: { type: null as unknown as PropType<boolean | undefined> },
+    placeholder: { type: null as unknown as PropType<string | undefined> },
+    clearLabel: { type: null as unknown as PropType<string | undefined> },
+    resetLabel: { type: null as unknown as PropType<string | undefined> },
+    resetValue: {
+      type: null as unknown as PropType<WarColorPickerValue | undefined>,
+    },
+    errorMessage: { type: null as unknown as PropType<string | undefined> },
+    validators: {
+      type: null as unknown as PropType<
+        | { message: string; validate(value: string | null): boolean }[]
+        | undefined
+      >,
+    },
+    submitFormat: {
+      type: null as unknown as PropType<'hex' | 'rgb' | 'hsl' | undefined>,
+    },
+    includeAlphaInSubmit: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    changeTiming: {
+      type: null as unknown as PropType<
+        'live' | 'commit' | 'close' | undefined
+      >,
+    },
+    name: String,
+    readOnly: { type: Boolean, default: undefined },
+    formResetCallback: { type: null as unknown as PropType<() => void> },
+    formDisabledCallback: {
+      type: null as unknown as PropType<(disabled: boolean) => void>,
+    },
+    formStateRestoreCallback: {
+      type: null as unknown as PropType<(state: unknown) => void>,
+    },
+    clear: { type: null as unknown as PropType<() => boolean> },
+    reset: { type: null as unknown as PropType<() => boolean> },
+    setValue: {
+      type: null as unknown as PropType<
+        (
+          value: WarColorPickerValue | null,
+          options?: { emit?: boolean },
+        ) => void
+      >,
+    },
+    applyStaged: { type: null as unknown as PropType<() => boolean> },
+    discardStaged: { type: null as unknown as PropType<() => boolean> },
+    checkValidity: { type: null as unknown as PropType<() => boolean> },
+    reportValidity: { type: null as unknown as PropType<() => boolean> },
+    setCustomValidity: {
+      type: null as unknown as PropType<(message: string) => void>,
+    },
+    markPristine: { type: null as unknown as PropType<() => void> },
+    markUntouched: { type: null as unknown as PropType<() => void> },
     apcaTargets: {
       type: null as unknown as PropType<Record<string, number> | undefined>,
     },
@@ -1825,6 +1917,52 @@ export const WarColorPicker = defineComponent({
           node.getMappedValue = props.getMappedValue;
         if (props.getFallbackPair !== undefined)
           node.getFallbackPair = props.getFallbackPair;
+        if (props.required !== undefined) node.required = props.required;
+        if (props.clearable !== undefined) node.clearable = props.clearable;
+        if (props.resettable !== undefined) node.resettable = props.resettable;
+        if (props.devWarnings !== undefined)
+          node.devWarnings = props.devWarnings;
+        if (props.emptyValue !== undefined) node.emptyValue = props.emptyValue;
+        if (props.emptyStart !== undefined) node.emptyStart = props.emptyStart;
+        if (props.placeholder !== undefined)
+          node.placeholder = props.placeholder;
+        if (props.clearLabel !== undefined) node.clearLabel = props.clearLabel;
+        if (props.resetLabel !== undefined) node.resetLabel = props.resetLabel;
+        if (props.resetValue !== undefined) node.resetValue = props.resetValue;
+        if (props.errorMessage !== undefined)
+          node.errorMessage = props.errorMessage;
+        if (props.validators !== undefined) node.validators = props.validators;
+        if (props.submitFormat !== undefined)
+          node.submitFormat = props.submitFormat;
+        if (props.includeAlphaInSubmit !== undefined)
+          node.includeAlphaInSubmit = props.includeAlphaInSubmit;
+        if (props.changeTiming !== undefined)
+          node.changeTiming = props.changeTiming;
+        if (props.name !== undefined) node.name = props.name;
+        if (props.readOnly !== undefined) node.readOnly = props.readOnly;
+        if (props.formResetCallback !== undefined)
+          node.formResetCallback = props.formResetCallback;
+        if (props.formDisabledCallback !== undefined)
+          node.formDisabledCallback = props.formDisabledCallback;
+        if (props.formStateRestoreCallback !== undefined)
+          node.formStateRestoreCallback = props.formStateRestoreCallback;
+        if (props.clear !== undefined) node.clear = props.clear;
+        if (props.reset !== undefined) node.reset = props.reset;
+        if (props.setValue !== undefined) node.setValue = props.setValue;
+        if (props.applyStaged !== undefined)
+          node.applyStaged = props.applyStaged;
+        if (props.discardStaged !== undefined)
+          node.discardStaged = props.discardStaged;
+        if (props.checkValidity !== undefined)
+          node.checkValidity = props.checkValidity;
+        if (props.reportValidity !== undefined)
+          node.reportValidity = props.reportValidity;
+        if (props.setCustomValidity !== undefined)
+          node.setCustomValidity = props.setCustomValidity;
+        if (props.markPristine !== undefined)
+          node.markPristine = props.markPristine;
+        if (props.markUntouched !== undefined)
+          node.markUntouched = props.markUntouched;
         if (props.apcaTargets !== undefined)
           node.apcaTargets = props.apcaTargets;
         if (props.apcaPolarityDisplay !== undefined)

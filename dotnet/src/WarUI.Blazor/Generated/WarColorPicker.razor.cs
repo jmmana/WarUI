@@ -207,6 +207,36 @@ public partial class WarColorPicker : IAsyncDisposable
     [Parameter] public JsonElement? GamutReport { get; set; }
     [Parameter] public JsonElement? GetMappedValue { get; set; }
     [Parameter] public JsonElement? GetFallbackPair { get; set; }
+    [Parameter] public JsonElement? Required { get; set; }
+    [Parameter] public JsonElement? Clearable { get; set; }
+    [Parameter] public JsonElement? Resettable { get; set; }
+    [Parameter] public JsonElement? DevWarnings { get; set; }
+    [Parameter] public JsonElement? EmptyValue { get; set; }
+    [Parameter] public JsonElement? EmptyStart { get; set; }
+    [Parameter] public string? Placeholder { get; set; }
+    [Parameter] public string? ClearLabel { get; set; }
+    [Parameter] public string? ResetLabel { get; set; }
+    [Parameter] public JsonElement? ResetValue { get; set; }
+    [Parameter] public string? ErrorMessage { get; set; }
+    [Parameter] public JsonElement? Validators { get; set; }
+    [Parameter] public string? SubmitFormat { get; set; }
+    [Parameter] public JsonElement? IncludeAlphaInSubmit { get; set; }
+    [Parameter] public string? ChangeTiming { get; set; }
+    [Parameter] public string? Name { get; set; }
+    [Parameter] public bool? ReadOnly { get; set; }
+    [Parameter] public JsonElement? FormResetCallback { get; set; }
+    [Parameter] public JsonElement? FormDisabledCallback { get; set; }
+    [Parameter] public JsonElement? FormStateRestoreCallback { get; set; }
+    [Parameter] public JsonElement? Clear { get; set; }
+    [Parameter] public JsonElement? Reset { get; set; }
+    [Parameter] public JsonElement? SetValue { get; set; }
+    [Parameter] public JsonElement? ApplyStaged { get; set; }
+    [Parameter] public JsonElement? DiscardStaged { get; set; }
+    [Parameter] public JsonElement? CheckValidity { get; set; }
+    [Parameter] public JsonElement? ReportValidity { get; set; }
+    [Parameter] public JsonElement? SetCustomValidity { get; set; }
+    [Parameter] public JsonElement? MarkPristine { get; set; }
+    [Parameter] public JsonElement? MarkUntouched { get; set; }
     [Parameter] public JsonElement? ApcaTargets { get; set; }
     [Parameter] public string? ApcaPolarityDisplay { get; set; }
     [Parameter] public JsonElement? Harmonies { get; set; }
@@ -367,6 +397,9 @@ public partial class WarColorPicker : IAsyncDisposable
 
     [Parameter] public RenderFragment? TriggerContent { get; set; }
     [Parameter] public RenderFragment? EyedropperContent { get; set; }
+    [Parameter] public EventCallback<JsonElement?> ValueChanged { get; set; }
+    [Parameter] public Expression<Func<JsonElement?>>? ValueExpression { get; set; }
+    [CascadingParameter] private EditContext? EditContext { get; set; }
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
@@ -611,6 +644,36 @@ public partial class WarColorPicker : IAsyncDisposable
             ["gamutReport"] = GamutReport,
             ["getMappedValue"] = GetMappedValue,
             ["getFallbackPair"] = GetFallbackPair,
+            ["required"] = Required,
+            ["clearable"] = Clearable,
+            ["resettable"] = Resettable,
+            ["devWarnings"] = DevWarnings,
+            ["emptyValue"] = EmptyValue,
+            ["emptyStart"] = EmptyStart,
+            ["placeholder"] = Placeholder,
+            ["clearLabel"] = ClearLabel,
+            ["resetLabel"] = ResetLabel,
+            ["resetValue"] = ResetValue,
+            ["errorMessage"] = ErrorMessage,
+            ["validators"] = Validators,
+            ["submitFormat"] = SubmitFormat,
+            ["includeAlphaInSubmit"] = IncludeAlphaInSubmit,
+            ["changeTiming"] = ChangeTiming,
+            ["name"] = Name,
+            ["readOnly"] = ReadOnly,
+            ["formResetCallback"] = FormResetCallback,
+            ["formDisabledCallback"] = FormDisabledCallback,
+            ["formStateRestoreCallback"] = FormStateRestoreCallback,
+            ["clear"] = Clear,
+            ["reset"] = Reset,
+            ["setValue"] = SetValue,
+            ["applyStaged"] = ApplyStaged,
+            ["discardStaged"] = DiscardStaged,
+            ["checkValidity"] = CheckValidity,
+            ["reportValidity"] = ReportValidity,
+            ["setCustomValidity"] = SetCustomValidity,
+            ["markPristine"] = MarkPristine,
+            ["markUntouched"] = MarkUntouched,
             ["apcaTargets"] = ApcaTargets,
             ["apcaPolarityDisplay"] = ApcaPolarityDisplay,
             ["harmonies"] = Harmonies,

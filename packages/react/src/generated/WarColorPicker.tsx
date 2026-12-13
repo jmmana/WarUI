@@ -293,6 +293,40 @@ type NativeElement = HTMLElement & {
   gamutReport?: (text?: string) => WarColorPickerGamutReport | undefined;
   getMappedValue?: () => string;
   getFallbackPair?: () => { value: string; fallback: string };
+  required?: boolean | undefined;
+  clearable?: boolean | undefined;
+  resettable?: boolean | undefined;
+  devWarnings?: boolean | undefined;
+  emptyValue?: null | '' | undefined;
+  emptyStart?: boolean | undefined;
+  placeholder?: string | undefined;
+  clearLabel?: string | undefined;
+  resetLabel?: string | undefined;
+  resetValue?: WarColorPickerValue | undefined;
+  errorMessage?: string | undefined;
+  validators?:
+    { message: string; validate(value: string | null): boolean }[] | undefined;
+  submitFormat?: 'hex' | 'rgb' | 'hsl' | undefined;
+  includeAlphaInSubmit?: boolean | undefined;
+  changeTiming?: 'live' | 'commit' | 'close' | undefined;
+  name?: string;
+  readOnly?: boolean;
+  formResetCallback?: () => void;
+  formDisabledCallback?: (disabled: boolean) => void;
+  formStateRestoreCallback?: (state: unknown) => void;
+  clear?: () => boolean;
+  reset?: () => boolean;
+  setValue?: (
+    value: WarColorPickerValue | null,
+    options?: { emit?: boolean },
+  ) => void;
+  applyStaged?: () => boolean;
+  discardStaged?: () => boolean;
+  checkValidity?: () => boolean;
+  reportValidity?: () => boolean;
+  setCustomValidity?: (message: string) => void;
+  markPristine?: () => void;
+  markUntouched?: () => void;
   apcaTargets?: Record<string, number> | undefined;
   apcaPolarityDisplay?: 'signed' | 'absolute' | undefined;
   harmonies?:
@@ -709,6 +743,36 @@ export interface WarColorPickerProps extends Omit<
   | 'gamutReport'
   | 'getMappedValue'
   | 'getFallbackPair'
+  | 'required'
+  | 'clearable'
+  | 'resettable'
+  | 'devWarnings'
+  | 'emptyValue'
+  | 'emptyStart'
+  | 'placeholder'
+  | 'clearLabel'
+  | 'resetLabel'
+  | 'resetValue'
+  | 'errorMessage'
+  | 'validators'
+  | 'submitFormat'
+  | 'includeAlphaInSubmit'
+  | 'changeTiming'
+  | 'name'
+  | 'readOnly'
+  | 'formResetCallback'
+  | 'formDisabledCallback'
+  | 'formStateRestoreCallback'
+  | 'clear'
+  | 'reset'
+  | 'setValue'
+  | 'applyStaged'
+  | 'discardStaged'
+  | 'checkValidity'
+  | 'reportValidity'
+  | 'setCustomValidity'
+  | 'markPristine'
+  | 'markUntouched'
   | 'apcaTargets'
   | 'apcaPolarityDisplay'
   | 'harmonies'
@@ -1108,6 +1172,40 @@ export interface WarColorPickerProps extends Omit<
   gamutReport?: (text?: string) => WarColorPickerGamutReport | undefined;
   getMappedValue?: () => string;
   getFallbackPair?: () => { value: string; fallback: string };
+  required?: boolean | undefined;
+  clearable?: boolean | undefined;
+  resettable?: boolean | undefined;
+  devWarnings?: boolean | undefined;
+  emptyValue?: null | '' | undefined;
+  emptyStart?: boolean | undefined;
+  placeholder?: string | undefined;
+  clearLabel?: string | undefined;
+  resetLabel?: string | undefined;
+  resetValue?: WarColorPickerValue | undefined;
+  errorMessage?: string | undefined;
+  validators?:
+    { message: string; validate(value: string | null): boolean }[] | undefined;
+  submitFormat?: 'hex' | 'rgb' | 'hsl' | undefined;
+  includeAlphaInSubmit?: boolean | undefined;
+  changeTiming?: 'live' | 'commit' | 'close' | undefined;
+  name?: string;
+  readOnly?: boolean;
+  formResetCallback?: () => void;
+  formDisabledCallback?: (disabled: boolean) => void;
+  formStateRestoreCallback?: (state: unknown) => void;
+  clear?: () => boolean;
+  reset?: () => boolean;
+  setValue?: (
+    value: WarColorPickerValue | null,
+    options?: { emit?: boolean },
+  ) => void;
+  applyStaged?: () => boolean;
+  discardStaged?: () => boolean;
+  checkValidity?: () => boolean;
+  reportValidity?: () => boolean;
+  setCustomValidity?: (message: string) => void;
+  markPristine?: () => void;
+  markUntouched?: () => void;
   apcaTargets?: Record<string, number> | undefined;
   apcaPolarityDisplay?: 'signed' | 'absolute' | undefined;
   harmonies?:
@@ -1527,6 +1625,36 @@ export const WarColorPicker = forwardRef<HTMLElement, WarColorPickerProps>(
       gamutReport,
       getMappedValue,
       getFallbackPair,
+      required,
+      clearable,
+      resettable,
+      devWarnings,
+      emptyValue,
+      emptyStart,
+      placeholder,
+      clearLabel,
+      resetLabel,
+      resetValue,
+      errorMessage,
+      validators,
+      submitFormat,
+      includeAlphaInSubmit,
+      changeTiming,
+      name,
+      readOnly,
+      formResetCallback,
+      formDisabledCallback,
+      formStateRestoreCallback,
+      clear,
+      reset,
+      setValue,
+      applyStaged,
+      discardStaged,
+      checkValidity,
+      reportValidity,
+      setCustomValidity,
+      markPristine,
+      markUntouched,
       apcaTargets,
       apcaPolarityDisplay,
       harmonies,
@@ -1936,6 +2064,41 @@ export const WarColorPicker = forwardRef<HTMLElement, WarColorPickerProps>(
       if (gamutReport !== undefined) node.gamutReport = gamutReport;
       if (getMappedValue !== undefined) node.getMappedValue = getMappedValue;
       if (getFallbackPair !== undefined) node.getFallbackPair = getFallbackPair;
+      if (required !== undefined) node.required = required;
+      if (clearable !== undefined) node.clearable = clearable;
+      if (resettable !== undefined) node.resettable = resettable;
+      if (devWarnings !== undefined) node.devWarnings = devWarnings;
+      if (emptyValue !== undefined) node.emptyValue = emptyValue;
+      if (emptyStart !== undefined) node.emptyStart = emptyStart;
+      if (placeholder !== undefined) node.placeholder = placeholder;
+      if (clearLabel !== undefined) node.clearLabel = clearLabel;
+      if (resetLabel !== undefined) node.resetLabel = resetLabel;
+      if (resetValue !== undefined) node.resetValue = resetValue;
+      if (errorMessage !== undefined) node.errorMessage = errorMessage;
+      if (validators !== undefined) node.validators = validators;
+      if (submitFormat !== undefined) node.submitFormat = submitFormat;
+      if (includeAlphaInSubmit !== undefined)
+        node.includeAlphaInSubmit = includeAlphaInSubmit;
+      if (changeTiming !== undefined) node.changeTiming = changeTiming;
+      if (name !== undefined) node.name = name;
+      if (readOnly !== undefined) node.readOnly = readOnly;
+      if (formResetCallback !== undefined)
+        node.formResetCallback = formResetCallback;
+      if (formDisabledCallback !== undefined)
+        node.formDisabledCallback = formDisabledCallback;
+      if (formStateRestoreCallback !== undefined)
+        node.formStateRestoreCallback = formStateRestoreCallback;
+      if (clear !== undefined) node.clear = clear;
+      if (reset !== undefined) node.reset = reset;
+      if (setValue !== undefined) node.setValue = setValue;
+      if (applyStaged !== undefined) node.applyStaged = applyStaged;
+      if (discardStaged !== undefined) node.discardStaged = discardStaged;
+      if (checkValidity !== undefined) node.checkValidity = checkValidity;
+      if (reportValidity !== undefined) node.reportValidity = reportValidity;
+      if (setCustomValidity !== undefined)
+        node.setCustomValidity = setCustomValidity;
+      if (markPristine !== undefined) node.markPristine = markPristine;
+      if (markUntouched !== undefined) node.markUntouched = markUntouched;
       if (apcaTargets !== undefined) node.apcaTargets = apcaTargets;
       if (apcaPolarityDisplay !== undefined)
         node.apcaPolarityDisplay = apcaPolarityDisplay;
