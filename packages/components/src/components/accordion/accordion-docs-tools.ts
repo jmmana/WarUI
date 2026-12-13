@@ -258,3 +258,23 @@ export function createAccordionEventLog(accordion: WarAccordion): WarAccordionEv
   );
   return log;
 }
+
+export type WarAccordionPlaygroundMethod = 'expand' | 'collapse' | 'toggle' | 'expandAll' | 'collapseAll' | 'focusItem' | 'getExpanded';
+export interface WarAccordionMethodCall { snippet: string; returned: unknown }
+
+/** Calls the real method and returns the snippet plus its return value; single mode reports the blocked expandAll. */
+export function callAccordionMethod(
+  accordion: WarAccordion,
+  method: WarAccordionPlaygroundMethod,
+  value = '',
+): WarAccordionMethodCall {
+  switch (method) {
+    case 'expand': return { snippet: `accordion.open('${value}')`, returned: accordion.open(value) };
+    case 'collapse': return { snippet: `accordion.close('${value}')`, returned: accordion.close(value) };
+    case 'toggle': return { snippet: `accordion.toggle('${value}')`, returned: accordion.toggle(value) };
+    case 'focusItem': return { snippet: `accordion.focusItem('${value}')`, returned: accordion.focusItem(value) };
+    case 'expandAll': return { snippet: 'accordion.expandAll()', returned: accordion.expandAll() };
+    case 'collapseAll': return { snippet: 'accordion.collapseAll()', returned: accordion.collapseAll() };
+    default: return { snippet: 'accordion.getExpanded()', returned: accordion.getExpanded() };
+  }
+}

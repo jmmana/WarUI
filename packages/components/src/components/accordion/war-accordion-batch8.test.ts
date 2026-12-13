@@ -417,3 +417,29 @@ it('ACCO-A13-F07 event log records typed events in firing order, filters, pauses
   await new Promise((r) => setTimeout(r, 30));
   expect(log.entries()).toEqual([]);
 });
+
+it('ACCO-A13-F08 methods playground calls the real methods and reports snippet and return value', async () => {
+  const d = await import('./accordion-docs-tools.js');
+  const el = await mount({ testMode: true, expandMode: 'multiple' });
+  const settle2 = async () => {
+    await el.updateComplete;
+    await Promise.all(el.getItems().map((i) => i.updateComplete));
+  };
+  expect(d.callAccordionMethod(el, 'expand', 'billing').snippet).toBe("accordion.open('billing')");
+  await settle2();
+  expect(d.callAccordionMethod(el, 'getExpanded').returned).toEqual(['billing']);
+  d.callAccordionMethod(el, 'toggle', 'intro');
+  await settle2();
+  expect(el.getExpanded()).toEqual(['intro', 'billing']);
+  d.callAccordionMethod(el, 'collapseAll');
+  await settle2();
+  expect(el.getExpanded()).toEqual([]);
+  d.callAccordionMethod(el, 'expandAll');
+  await settle2();
+  expect(el.getExpanded()).toHaveLength(3);
+  d.callAccordionMethod(el, 'collapse', 'review');
+  await settle2();
+  expect(el.getExpanded()).toHaveLength(2);
+  expect(d.callAccordionMethod(el, 'focusItem', 'intro').returned).toBeDefined();
+  expect(d.callAccordionMethod(el, 'expand', 'ghost').returned).toBeDefined();
+});
