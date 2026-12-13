@@ -5151,6 +5151,9 @@ export class WarDataView extends WarElement {
   getPageInfo(): WarDataViewPageInfo | undefined {
     return F.getPageInfo?.(this as never);
   }
+  setPagerContainerWidth(width: number): void {
+    F.setPagerContainerWidth?.(this as never, width);
+  }
   setPageSize(size: number | 'all'): void {
     F.setPageSize?.(this as never, size);
   }

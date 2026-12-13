@@ -63,9 +63,12 @@ import type { isAutoExpanded, syncSearchGroups } from './groupsearch.js';
 import type {
   getPageInfo,
   goToPagerPage,
+  activeVariant,
+  commitJump,
   pageSlice,
   pageWindow,
   setPageSize,
+  setPagerContainerWidth,
   renderPager,
 } from './paging.js';
 import type {
@@ -160,6 +163,9 @@ export interface WarDataViewFeatureSet {
   setViewState?: typeof setViewState;
   csvCell?: typeof csvCell;
   pageSlice?: typeof pageSlice;
+  activeVariant?: typeof activeVariant;
+  commitJump?: typeof commitJump;
+  setPagerContainerWidth?: typeof setPagerContainerWidth;
   setPageSize?: typeof setPageSize;
   getPageInfo?: typeof getPageInfo;
   goToPagerPage?: typeof goToPagerPage;

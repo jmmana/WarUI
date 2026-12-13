@@ -15,6 +15,10 @@ export interface WarDataViewPagingOptions {
   showPageSizeSelector?: boolean;
   pageSizeChangeStrategy?: 'keepFirstItem' | 'resetToFirst';
   pageSizeLabel?: string;
+  /** Switches to another variant when the host is narrower than `below` px. */
+  responsiveVariant?: { below: number; variant: WarDataViewPagerVariant };
+  jumpToCommit?: 'enter' | 'blur';
+  labelFormatter?: (info: WarDataViewPageLabelInfo) => string;
   position?: 'top' | 'bottom' | 'both';
 }
 
@@ -23,6 +27,14 @@ export interface WarDataViewPageInfo {
   pageCount: number;
   pageSize: number;
   /** 1-based index of the first item on the page, 0 when empty. */
+  from: number;
+  to: number;
+  total: number;
+}
+
+export interface WarDataViewPageLabelInfo {
+  page: number;
+  pageCount: number;
   from: number;
   to: number;
   total: number;
@@ -53,6 +65,9 @@ export interface WarDataViewPageSizeChange {
 }
 
 interface State {
+  width?: number;
+  observer?: ResizeObserver;
+  jumpError?: string;
   size?: number | 'all';
   page: number;
   total: number;
@@ -160,6 +175,65 @@ export function goToPagerPage(
   host.requestUpdate();
 }
 
+/** Variant in effect: the responsive one applies below the container width. */
+export function activeVariant(host: PagingHost): WarDataViewPagerVariant {
+  const options = host.paging;
+  const responsive = options?.responsiveVariant;
+  const state = stateOf(host);
+  const width = state.width ?? host.getBoundingClientRect().width;
+  if (responsive && width > 0 && width < responsive.below)
+    return responsive.variant;
+  return options?.variant ?? 'numbered';
+}
+
+/** Records the container width (also fed by the ResizeObserver). */
+export function setPagerContainerWidth(host: PagingHost, width: number): void {
+  const state = stateOf(host);
+  const before = activeVariant(host);
+  state.width = width;
+  if (activeVariant(host) !== before) host.requestUpdate();
+}
+
+function observeWidth(host: PagingHost): void {
+  const state = stateOf(host);
+  if (state.observer || typeof ResizeObserver === 'undefined') return;
+  state.observer = new ResizeObserver((entries) => {
+    const width = entries[0]?.contentRect.width;
+    if (width !== undefined) setPagerContainerWidth(host, width);
+  });
+  state.observer.observe(host);
+}
+
+/** Validates the jump input: an integer in 1..pageCount. */
+export function commitJump(host: PagingHost, raw: string): boolean {
+  const state = stateOf(host);
+  const text = raw.trim();
+  const count = countOf(host);
+  const value = Number(text);
+  if (!/^\d+$/.test(text) || value < 1 || value > count) {
+    state.jumpError = `Enter a page from 1 to ${count}`;
+    host.requestUpdate();
+    return false;
+  }
+  state.jumpError = undefined;
+  goToPagerPage(host, value, 'user');
+  host.requestUpdate();
+  return true;
+}
+
+function pageLabel(host: PagingHost, info: WarDataViewPageInfo): string {
+  const format = host.paging?.labelFormatter;
+  if (format)
+    return format({
+      page: info.page,
+      pageCount: info.pageCount,
+      from: info.from,
+      to: info.to,
+      total: info.total,
+    });
+  return `Page ${info.page} of ${info.pageCount}`;
+}
+
 /** Changes the page size, keeping the first visible item in view by default. */
 export function setPageSize(host: PagingHost, size: number | 'all'): void {
   const state = stateOf(host);
@@ -233,7 +307,57 @@ export function renderPager(
   const go = (page: number) => () => goToPagerPage(host, page, 'user');
   const first = info.page <= 1;
   const last = info.page >= info.pageCount;
+  const variant = activeVariant(host);
+  observeWidth(host);
+  if (variant === 'simple')
+    return html`<nav aria-label="Pagination" part="pager" data-variant="simple">
+      <button
+        type="button"
+        aria-label="Previous page"
+        ?disabled=${first}
+        @click=${go(info.page - 1)}
+      >
+        Previous
+      </button>
+      <span role="status" aria-live="polite" part="pager-status"
+        >${pageLabel(host, info)}</span
+      >
+      <button
+        type="button"
+        aria-label="Next page"
+        ?disabled=${last}
+        @click=${go(info.page + 1)}
+      >
+        Next
+      </button>
+    </nav>`;
   const items = pageWindow(info.page, info.pageCount, options.maxVisiblePages);
+  const error = stateOf(host).jumpError;
+  const jump =
+    variant === 'jumpTo'
+      ? html`<label
+            >Go to page
+            <input
+              type="text"
+              inputmode="numeric"
+              aria-invalid=${error ? 'true' : 'false'}
+              aria-describedby=${error ? 'war-dv-jump-error' : nothing}
+              @keydown=${(event: KeyboardEvent) => {
+                if (event.key === 'Enter' && options.jumpToCommit !== 'blur')
+                  commitJump(host, (event.target as HTMLInputElement).value);
+              }}
+              @blur=${(event: Event) => {
+                if (options.jumpToCommit === 'blur')
+                  commitJump(host, (event.target as HTMLInputElement).value);
+              }}
+            />
+          </label>
+          ${
+            error
+              ? html`<span id="war-dv-jump-error" role="alert">${error}</span>`
+              : nothing
+          }`
+      : nothing;
   return html`<nav aria-label="Pagination" part="pager">
     ${
       options.showFirstLast === false
@@ -287,7 +411,7 @@ export function renderPager(
             Last
           </button>`
     }
-    ${sizeSelector(host)}
+    ${jump}${sizeSelector(host)}
     <span role="status" aria-live="polite" part="pager-status"
       >${stateOf(host).announcement}</span
     >
@@ -299,6 +423,9 @@ registerDataViewFeatures({
   getPageInfo,
   goToPagerPage,
   setPageSize,
+  commitJump,
+  setPagerContainerWidth,
+  activeVariant,
   renderPager,
   pageWindow,
 });

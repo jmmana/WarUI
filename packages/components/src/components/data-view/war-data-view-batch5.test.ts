@@ -337,3 +337,56 @@ describe('WarDataView DATA-A06 page size', () => {
     ).toBe('Showing 1–1,250 of 1,250');
   });
 });
+
+describe('WarDataView DATA-A06 pager variants', () => {
+  const rows = Array.from({ length: 100000 }, (_, id) => ({ id }));
+  async function paged(options = {}): Promise<WarDataView> {
+    const element = view();
+    element.data = rows;
+    element.paging = { pageSize: 50, variant: 'jumpTo', ...options };
+    await mount(element);
+    return element;
+  }
+
+  it('DATA-A06-F03 jump input validates integers in range and navigates on Enter', async () => {
+    const element = await paged();
+    const input = () => element.shadowRoot!.querySelector('input')!;
+    const press = async (value: string): Promise<void> => {
+      input().value = value;
+      input().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+      await element.updateComplete;
+    };
+    await press('340');
+    expect(element.getPageInfo()!.page).toBe(340);
+    await press('3000');
+    expect(input().getAttribute('aria-invalid')).toBe('true');
+    expect(
+      element.shadowRoot!.querySelector('#war-dv-jump-error')!.textContent,
+    ).toContain('1 to 2000');
+    expect(element.getPageInfo()!.page).toBe(340);
+    await press('abc');
+    expect(element.getPageInfo()!.page).toBe(340);
+    await press('2');
+    expect(input().getAttribute('aria-invalid')).toBe('false');
+  });
+
+  it('DATA-A06-F03 simple variant has two buttons plus a label and switches by container width', async () => {
+    const element = await paged({
+      labelFormatter: (i: { from: number; to: number; total: number }) =>
+        `${i.from}-${i.to}/${i.total}`,
+      responsiveVariant: { below: 400, variant: 'simple' },
+    });
+    element.setPagerContainerWidth(800);
+    await element.updateComplete;
+    expect(element.shadowRoot!.querySelector('input')).not.toBeNull();
+    element.setPagerContainerWidth(300);
+    await element.updateComplete;
+    const nav = element.shadowRoot!.querySelector(
+      'nav[data-variant="simple"]',
+    )!;
+    expect(nav.querySelectorAll('button')).toHaveLength(2);
+    expect(nav.querySelector('[role="status"]')!.textContent).toBe(
+      '1-50/100000',
+    );
+  });
+});
