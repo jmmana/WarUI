@@ -525,3 +525,11 @@ export type {
   PathValue,
   SortChangeEvent,
 } from './coretypes.js';
+export {
+  auditDependencies,
+  createDataViewElement,
+  createDataViewStore,
+  createWarDataView,
+  wrapperSourceOk,
+} from './adapters.js';
+export type { DependencyAudit, PackageManifest } from './adapters.js';
