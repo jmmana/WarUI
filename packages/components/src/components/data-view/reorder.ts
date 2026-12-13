@@ -356,11 +356,19 @@ function finish(host: ReorderHost, drop: boolean): void {
     mark(over);
     over.removeAttribute('data-drop-effect');
   }
-  if (!gesture.dragging) return;
+  if (!gesture.dragging) {
+    dataViewFeatures.zonesClear?.(host);
+    return;
+  }
+  const zoneId = drop
+    ? dataViewFeatures.zoneDrop?.(host, gesture.keys)
+    : undefined;
+  dataViewFeatures.zonesClear?.(host);
   if (!drop) fire(host, 'drag-cancel', { key: gesture.key });
   let dropped = false;
   const target = gesture.target;
-  if (drop && over && over !== host && target?.allowed) {
+  if (zoneId !== undefined) dropped = true;
+  else if (drop && over && over !== host && target?.allowed) {
     dropped =
       dataViewFeatures.transferDrop?.(
         host,
@@ -393,7 +401,12 @@ function finish(host: ReorderHost, drop: boolean): void {
   const swallow = (event: Event): void => event.stopPropagation();
   host.addEventListener('click', swallow, { capture: true, once: true });
   setTimeout(() => host.removeEventListener('click', swallow, true), 0);
-  fire(host, 'drag-end', { key: gesture.key, dropped });
+  fire(host, 'drag-end', {
+    key: gesture.key,
+    dropped,
+    dropEffect: dropped ? (gesture.copy ? 'copy' : 'move') : 'none',
+    target: zoneId ?? (over && over !== host ? over : undefined),
+  });
   host.announcement = dropped ? 'Item moved' : 'Drag cancelled';
 }
 
@@ -407,6 +420,7 @@ function beginDrag(host: ReorderHost, gesture: Gesture): void {
     gesture.key,
   ];
   gesture.dragging = true;
+  dataViewFeatures.zonesActivate?.(host);
   dataViewFeatures.showDragPreview?.(
     host as never,
     gesture.keys,
@@ -459,6 +473,7 @@ function install(host: ReorderHost): void {
       gesture.targetHost.removeAttribute('data-drop-effect');
     }
     gesture.targetHost = over;
+    dataViewFeatures.zoneOver?.(host, event.clientX, event.clientY);
     gesture.copy = event.ctrlKey || event.altKey;
     gesture.target =
       hitTest(over, event.clientX, event.clientY, host) ??
@@ -555,6 +570,7 @@ export function renderReorderHandle(
   if (!host.reorderable) return nothing;
   install(host);
   dataViewFeatures.registerGroup?.(host);
+  dataViewFeatures.renderZoneMenu?.(host);
   if ((host.reorderOptions?.dragHandle ?? 'handle') !== 'handle')
     return nothing;
   const sorted = isSorted(host);

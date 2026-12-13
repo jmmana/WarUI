@@ -196,6 +196,13 @@ import type { addItem, isDraft, settleDraft } from './editcreate.js';
 import type { moveItem, renderReorderHandle, retarget } from './reorder.js';
 import type { evalDrop, isLocked } from './reorderrules.js';
 import type {
+  renderZoneMenu,
+  zoneDrop,
+  zoneOver,
+  zonesActivate,
+  zonesClear,
+} from './reorderzones.js';
+import type {
   effectFor,
   emptyTarget,
   hostAt,
@@ -420,6 +427,11 @@ export interface WarDataViewFeatureSet {
   moveItem?: typeof moveItem;
   retarget?: typeof retarget;
   evalDrop?: typeof evalDrop;
+  renderZoneMenu?: typeof renderZoneMenu;
+  zoneDrop?: typeof zoneDrop;
+  zoneOver?: typeof zoneOver;
+  zonesActivate?: typeof zonesActivate;
+  zonesClear?: typeof zonesClear;
   effectFor?: typeof effectFor;
   emptyTarget?: typeof emptyTarget;
   hostAt?: typeof hostAt;

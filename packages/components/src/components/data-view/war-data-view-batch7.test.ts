@@ -940,3 +940,113 @@ describe('WarDataView DATA-A08 transfer between views', () => {
     expect((a.data as any[]).length).toBe(4);
   });
 });
+
+describe('WarDataView DATA-A08 external zones', () => {
+  it('DATA-A08-F19 highlights zones, drops with payloads and reports none on cancel', async () => {
+    const element = await make({ confirmDelete: false });
+    const trash = document.createElement('div');
+    const archive = document.createElement('div');
+    document.body.append(trash, archive);
+    (element as any).reorderable = true;
+    (element as any).reorderOptions = {
+      dragHandle: 'item',
+      dragDataFormats: ['text/plain', 'application/json'],
+      dragDataFor: (items: any[], format: string) =>
+        format === 'text/plain' ? `custom:${items.length}` : '[]',
+      externalDropTargets: [
+        { id: 'trash', element: trash, deleteItems: true },
+        { id: 'archive', element: () => archive },
+      ],
+    };
+    await element.updateComplete;
+    const drops: any[] = [];
+    const ends: any[] = [];
+    const enters = vi.fn();
+    const leaves = vi.fn();
+    element.addEventListener('war-external-drop', (e) =>
+      drops.push((e as CustomEvent).detail),
+    );
+    element.addEventListener('war-drag-end', (e) =>
+      ends.push((e as CustomEvent).detail),
+    );
+    archive.addEventListener('war-zone-dragenter', enters);
+    archive.addEventListener('war-zone-dragleave', leaves);
+    let over: Element[] = [];
+    (document as any).elementsFromPoint = () => over;
+    let row = q(element, '[data-key="1"]')!;
+    const send = (type: string, x = 0): void => {
+      const event = new MouseEvent(type, {
+        bubbles: true,
+        composed: true,
+        cancelable: true,
+        clientX: x,
+      });
+      Object.assign(event, { pointerId: 1, pointerType: 'mouse' });
+      (type === 'pointerdown' ? row : window).dispatchEvent(event);
+    };
+    send('pointerdown');
+    send('pointermove', 30);
+    expect(archive.getAttribute('data-war-drop')).toBe('active');
+    over = [archive];
+    send('pointermove', 40);
+    expect(archive.getAttribute('data-war-drop')).toBe('over');
+    expect(enters).toHaveBeenCalledTimes(1);
+    over = [];
+    send('pointermove', 50);
+    expect(leaves).toHaveBeenCalledTimes(1);
+    over = [archive];
+    send('pointermove', 60);
+    send('pointerup', 60);
+    expect(drops[0]).toMatchObject({
+      zone: 'archive',
+      keys: [1],
+      data: { 'text/plain': 'custom:1' },
+    });
+    expect(ends[0]).toMatchObject({ dropped: true, dropEffect: 'move' });
+    expect(archive.hasAttribute('data-war-drop')).toBe(false);
+    over = [trash];
+    send('pointerdown');
+    send('pointermove', 30);
+    over = [trash];
+    send('pointermove', 40);
+    send('pointerup', 40);
+    await element.updateComplete;
+    expect(rows(element)).toBe(5);
+    await element.updateComplete;
+    row = q(element, '[data-key="2"]')!;
+    over = [];
+    send('pointerdown');
+    send('pointermove', 30);
+    send('pointerup', 30);
+    expect(ends.at(-1).dropEffect).toBe('none');
+  });
+  it('DATA-A08-F19 offers a keyboard context menu equivalent', async () => {
+    const element = await make({});
+    const zone = document.createElement('div');
+    document.body.append(zone);
+    (element as any).reorderable = true;
+    (element as any).reorderOptions = {
+      externalDropTargets: [{ id: 'archive', label: 'Archive', element: zone }],
+    };
+    await element.updateComplete;
+    const dropped = vi.fn();
+    element.addEventListener('war-external-drop', (e) =>
+      dropped((e as CustomEvent).detail),
+    );
+    q(element, '[data-key="2"]')!.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'ContextMenu',
+        bubbles: true,
+        cancelable: true,
+        composed: true,
+      }),
+    );
+    const item = q(element, '[role="menuitem"]')!;
+    expect(item.textContent).toBe('Move to Archive');
+    item.click();
+    expect(dropped).toHaveBeenCalledWith(
+      expect.objectContaining({ zone: 'archive', keys: [2] }),
+    );
+    expect(q(element, '[part="zone-menu"]')).toBeNull();
+  });
+});
