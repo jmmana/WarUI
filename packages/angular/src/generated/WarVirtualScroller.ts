@@ -9,7 +9,6 @@ import {
   viewChild,
 } from '@angular/core';
 import type {
-  WarVirtualScroller,
   WarVirtualScrollerCache,
   WarVirtualScrollerEasing,
   WarVirtualScrollerFetchRange,
