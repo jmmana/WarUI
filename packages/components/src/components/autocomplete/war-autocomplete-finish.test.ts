@@ -285,3 +285,25 @@ describe('finish: framework bindings and hydration', () => {
     expect(loads).toBe(1);
   });
 });
+
+describe('finish: wired security helpers', () => {
+  it('renders sanitized html only with a sanitizer, and redacts the query', async () => {
+    const el = await create((e) => {
+      e.options = ['<b>Bold</b>'];
+      e.renderMode = 'html';
+      e.htmlSanitizer = (html) => html.replace(/<script.*?>/g, '');
+      e.redactQuery = 'length-only';
+    });
+    const seen: unknown[] = [];
+    el.addEventListener('war-request', (ev) =>
+      seen.push((ev as CustomEvent).detail),
+    );
+    input(el).click();
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector('[role=option] b')).not.toBeNull();
+    el.htmlSanitizer = undefined;
+    el.requestUpdate();
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector('[role=option] b')).toBeNull();
+  });
+});

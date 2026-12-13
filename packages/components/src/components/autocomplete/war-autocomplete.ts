@@ -8,6 +8,7 @@ import {
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { classMap } from 'lit/directives/class-map.js';
 import { styleMap } from 'lit/directives/style-map.js';
+import { unsafeHTML } from 'lit/directives/unsafe-html.js';
 import {
   ActiveTracker,
   adapterDataSource,
@@ -59,7 +60,11 @@ import {
 } from './autocomplete-validation.js';
 import {
   autoCompleteDetectPii,
+  autoCompleteRedactQuery,
+  autoCompleteRenderHtml,
   autoCompleteSanitizePaste,
+  type AutoCompleteHtmlRenderResult,
+  type AutoCompleteRedactMode,
   autoCompleteSecurityReport,
   type AutoCompletePasteOptions,
 } from './autocomplete-security.js';
@@ -668,6 +673,10 @@ export class WarAutocomplete extends WarElement {
     positionStrategy: { attribute: 'position-strategy' },
     portal: { reflect: true },
     loadLocale: { attribute: false },
+    renderMode: { attribute: 'render-mode' },
+    htmlSanitizer: { attribute: false },
+    cspNonce: { attribute: 'csp-nonce' },
+    redactQuery: { attribute: 'redact-query' },
     emptyPanelSummary: { attribute: false },
     ariaPopup: { attribute: 'aria-popup' },
     anchorElement: { attribute: false },
@@ -1878,6 +1887,16 @@ export class WarAutocomplete extends WarElement {
         sections: readonly { id: string; label: string; count: number }[],
       ) => string)
     | undefined;
+  /** `text` (default) shows labels as text; `html` renders them as HTML and needs `htmlSanitizer`. */
+  declare renderMode: 'text' | 'html';
+  /** Cleans an HTML label before it is rendered (for example a DOMPurify call); without it `html` falls back to text. */
+  declare htmlSanitizer: ((html: string) => unknown) | undefined;
+  private htmlCacheFor: unknown;
+  private readonly htmlCache = new Map<string, AutoCompleteHtmlRenderResult>();
+  /** CSP nonce put on the style elements the component creates (when adopted stylesheets are unavailable). */
+  declare cspNonce: string | undefined;
+  /** How the typed text appears in events and the debug log: `length-only`, `hash` or `none` (default). */
+  declare redactQuery: AutoCompleteRedactMode;
   declare loadLocale:
     | ((
         locale: string,
@@ -2208,6 +2227,10 @@ export class WarAutocomplete extends WarElement {
     this.positionStrategy = 'absolute';
     this.portal = 'inline';
     this.loadLocale = undefined;
+    this.renderMode = 'text';
+    this.htmlSanitizer = undefined;
+    this.cspNonce = undefined;
+    this.redactQuery = 'none';
     this.emptyPanelSummary = undefined;
     this.ariaPopup = 'listbox';
     this.anchorElement = 'wrapper';
@@ -3417,6 +3440,10 @@ export class WarAutocomplete extends WarElement {
   }
 
   protected override updated(changed: PropertyValues<this>): void {
+    if (changed.has('cspNonce') && this.cspNonce) {
+      for (const style of this.renderRoot.querySelectorAll('style'))
+        style.setAttribute('nonce', this.cspNonce);
+    }
     if (changed.has('locale') && this.loadLocale) {
       void autoCompleteLoadLocale(this.locale, this.loadLocale).then((ok) => {
         if (ok) this.requestUpdate();
@@ -5583,6 +5610,20 @@ export class WarAutocomplete extends WarElement {
     detail: T,
     options: { cancelable?: boolean } = {},
   ): boolean {
+    if (
+      this.redactQuery !== 'none' &&
+      detail !== null &&
+      typeof detail === 'object' &&
+      typeof (detail as { query?: unknown }).query === 'string'
+    ) {
+      detail = {
+        ...(detail as object),
+        query: autoCompleteRedactQuery(
+          (detail as unknown as { query: string }).query,
+          this.redactQuery,
+        ),
+      } as unknown as T;
+    }
     if (this.debugEvents) {
       this.eventLog.push({
         name,
@@ -6853,6 +6894,18 @@ export class WarAutocomplete extends WarElement {
   }
 
   protected renderLabel(option: OptionItem<unknown>): unknown {
+    if (this.renderMode === 'html') {
+      if (this.htmlCacheFor !== this.htmlSanitizer) {
+        this.htmlCache.clear();
+        this.htmlCacheFor = this.htmlSanitizer;
+      }
+      const rendered = autoCompleteRenderHtml(option.label, {
+        renderMode: 'html',
+        htmlSanitizer: this.htmlSanitizer,
+        cache: this.htmlCache,
+      });
+      if (rendered.mode === 'html') return unsafeHTML(rendered.value);
+    }
     const custom =
       this.highlight && this.highlighter
         ? this.highlighter(option.label, this.model.inputValue)
