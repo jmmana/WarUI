@@ -5014,6 +5014,8 @@ export class WarDataView extends WarElement {
       F.syncTarget?.(this as never);
       F.syncHelp?.(this as never);
     }
+    if (this.formatting?.relativeRefreshInterval !== undefined)
+      F.syncRelative?.(this as never);
     if (this.selectionOptions) F.syncSelection?.(this as never);
     if (this.keyboardNavigation?.enabled) F.syncKeyboard?.(this as never);
     if (this.scrollRestoration?.enabled) F.syncScrollRestore?.(this as never);

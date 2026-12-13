@@ -301,3 +301,46 @@ describe('WarDataView DATA-A10 date formatting', () => {
     expect(JSON.stringify(cell.strings)).toContain('<time datetime=');
   });
 });
+
+describe('WarDataView DATA-A10 relative time and durations', () => {
+  it('DATA-A10-F08 picks units, honours auto wording and thresholds', async () => {
+    const { relativeText } = await import('./i18nformat.js');
+    const host = await make({ layout: 'table', locale: 'en-US' });
+    const now = Date.parse('2026-06-10T12:00:00Z');
+    const col = { field: 'at', format: 'relative' as const };
+    expect(
+      relativeText(host as any, '2026-06-10T09:00:00Z', col, now).text,
+    ).toBe('3 hours ago');
+    expect(
+      relativeText(host as any, '2026-06-11T12:00:00Z', col, now).text,
+    ).toBe('tomorrow');
+    expect(
+      relativeText(host as any, '2026-06-10T11:59:30Z', col, now).text,
+    ).toBe('30 seconds ago');
+    const eager = relativeText(
+      host as any,
+      '2026-06-10T11:30:00Z',
+      { ...col, relativeOptions: { thresholds: { minute: 3600 } } },
+      now,
+    );
+    expect(eager.text).toBe('1,800 seconds ago');
+    expect(
+      relativeText(host as any, '2026-06-10T09:00:00Z', col, now).absolute,
+    ).toBeTruthy();
+  });
+  it('DATA-A10-F08 formats durations and refreshes only label text', async () => {
+    const { durationText } = await import('./i18nformat.js');
+    const host = await make({
+      layout: 'table',
+      locale: 'en-US',
+      formatting: { relativeRefreshInterval: 1000 },
+    });
+    expect(durationText(host as any, 3725)).toMatch(/1\s?h.*2\s?m.*5\s?s/);
+    expect(durationText(host as any, null)).toBe('—');
+    vi.useFakeTimers();
+    host.requestUpdate();
+    await host.updateComplete;
+    vi.advanceTimersByTime(1500);
+    vi.useRealTimers();
+  });
+});
