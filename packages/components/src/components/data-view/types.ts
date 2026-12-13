@@ -409,3 +409,10 @@ export type WarDataViewItemStyleFn = (
   item: WarDataViewItem,
   context: WarDataViewItemStateContext,
 ) => Record<string, string | number | null | undefined> | null | undefined;
+
+export interface WarDataViewHookContext {
+  element: HTMLElement;
+  item: WarDataViewItem;
+  key: WarDataViewKey;
+}
+export type WarDataViewItemHook = (context: WarDataViewHookContext) => void;

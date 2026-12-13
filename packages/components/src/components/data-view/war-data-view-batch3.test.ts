@@ -1209,3 +1209,36 @@ describe('WarDataView DATA-A03-F12 item class and style', () => {
     expect(rows()[1]!.className).toBe('selected');
   });
 });
+
+describe('WarDataView DATA-A03-F13 render hooks', () => {
+  it('DATA-A03-F13 pairs rendered with removed, batches viewRendered and isolates errors', async () => {
+    const element = view();
+    const log: string[] = [];
+    const active = new Set<unknown>();
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    element.itemRendered = ({ element: node, key }) => {
+      expect(node.isConnected).toBe(true);
+      active.add(key);
+      log.push(`r${String(key)}`);
+      if (key === 1) throw new Error('hook');
+    };
+    element.itemUpdated = ({ key }) => log.push(`u${String(key)}`);
+    element.itemRemoved = ({ key }) => {
+      active.delete(key);
+      log.push(`x${String(key)}`);
+    };
+    element.viewRendered = (batch) => log.push(`v${batch.length}`);
+    element.data = [{ id: 1 }, { id: 2 }];
+    await mount(element);
+    expect(log).toEqual(['r1', 'r2', 'v2']);
+    expect(error).toHaveBeenCalled();
+    element.data = [{ id: 2, n: 1 }, { id: 3 }];
+    await element.updateComplete;
+    expect(log.slice(3)).toEqual(['x1', 'r3', 'u2', 'v2']);
+    expect([...active].sort()).toEqual([2, 3]);
+    element.remove();
+    expect(active.size).toBe(0);
+  });
+});

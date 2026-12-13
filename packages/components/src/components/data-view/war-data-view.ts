@@ -64,6 +64,8 @@ import type {
   WarDataViewSlotContext,
   WarDataViewSlots,
   WarDataViewEmptyContext,
+  WarDataViewHookContext,
+  WarDataViewItemHook,
   WarDataViewItemClassFn,
   WarDataViewItemStateContext,
   WarDataViewItemStyleFn,
@@ -254,6 +256,10 @@ export class WarDataView extends WarElement {
     searchText: { attribute: false },
     toolbarPosition: { attribute: 'toolbar-position', reflect: true },
     templates: { attribute: false },
+    itemRendered: { attribute: false },
+    itemUpdated: { attribute: false },
+    itemRemoved: { attribute: false },
+    viewRendered: { attribute: false },
     itemClass: { attribute: false },
     itemStyle: { attribute: false },
     templateSelector: { attribute: false },
@@ -436,6 +442,11 @@ export class WarDataView extends WarElement {
   declare templates: Record<string, WarDataViewItemTemplate | undefined>;
   declare itemClass?: WarDataViewItemClassFn;
   declare itemStyle?: WarDataViewItemStyleFn;
+  declare itemRendered?: WarDataViewItemHook;
+  declare itemUpdated?: WarDataViewItemHook;
+  declare itemRemoved?: WarDataViewItemHook;
+  declare viewRendered?: (contexts: WarDataViewHookContext[]) => void;
+  private hooked = new Map<string, WarDataViewHookContext>();
   declare templateSelector?: WarDataViewTemplateSelector;
   declare fallbackTemplateKey?: string;
   declare persistLayout: boolean;
@@ -1028,6 +1039,7 @@ export class WarDataView extends WarElement {
     this.removeEventListener('scroll', this.onHostScroll);
     this.clearPoll();
     this.detachSource();
+    this.runHooks(true);
     super.disconnectedCallback();
   }
   /** Token or CSS length -> CSS length; invalid or negative falls back to md and warns. */
@@ -2976,6 +2988,64 @@ export class WarDataView extends WarElement {
     if (this.stickyHeader || this.stickyFooter) this.warnShortContainer();
     const rendered = this.renderedKeys.splice(0);
     if (rendered.length) this.onRowsRendered?.(rendered);
+    this.runHooks(false);
+  }
+  private callHook(
+    hook: WarDataViewItemHook | undefined,
+    context: WarDataViewHookContext,
+  ): void {
+    try {
+      hook?.(context);
+    } catch (error) {
+      console.error('WarDataView hook threw', error);
+    }
+  }
+  /** Diffs rendered rows against the last pass and fires the render hooks. */
+  private runHooks(all: boolean): void {
+    if (
+      !this.itemRendered &&
+      !this.itemUpdated &&
+      !this.itemRemoved &&
+      !this.viewRendered &&
+      !this.hooked.size
+    )
+      return;
+    const items = new Map(
+      this.visible().map(([k, item]) => [String(k), [k, item] as const]),
+    );
+    const next = new Map<string, WarDataViewHookContext>();
+    if (!all)
+      for (const element of this.renderRoot.querySelectorAll<HTMLElement>(
+        '[role="row"][data-key]',
+      )) {
+        const name = element.dataset.key!;
+        const entry = items.get(name);
+        if (entry) next.set(name, { element, item: entry[1], key: entry[0] });
+      }
+    const batch: WarDataViewHookContext[] = [];
+    for (const [key, previous] of this.hooked) {
+      const current = next.get(key);
+      if (!current || current.element !== previous.element)
+        this.callHook(this.itemRemoved, previous);
+    }
+    for (const [key, current] of next) {
+      const previous = this.hooked.get(key);
+      if (!previous || previous.element !== current.element) {
+        this.callHook(this.itemRendered, current);
+        batch.push(current);
+      } else if (previous.item !== current.item) {
+        this.callHook(this.itemUpdated, current);
+        batch.push(current);
+      }
+    }
+    this.hooked = next;
+    if (batch.length) {
+      try {
+        this.viewRendered?.(batch);
+      } catch (error) {
+        console.error('WarDataView viewRendered threw', error);
+      }
+    }
   }
   /** Local groups of the visible items, by groupBy; null keys are Ungrouped. */
   get localGroups(): WarDataViewGroupContext[] {
