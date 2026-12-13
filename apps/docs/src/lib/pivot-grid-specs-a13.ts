@@ -165,4 +165,25 @@ export const pivotSpecsA13: Record<string, PivotSpec> = {
         el.shadowRoot.querySelectorAll('td.gt').length + ' grand cells',
     },
   ],
+  'PIVO-A13-F09': [
+    'Header styling hooks',
+    'Column and row headers take classes from styling.classes keyed by part name.',
+    {
+      props: {
+        rows: ['region'],
+        columns: ['category'],
+        values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }],
+        styling: { classes: { 'column-header': 'ch', 'row-header': 'rh' } },
+      },
+      actions: {
+        'Add class': (el: any) => {
+          el.styling = {
+            classes: { 'column-header': 'ch', 'row-header': 'rh' },
+          };
+        },
+      },
+      state: (el: any) =>
+        el.shadowRoot.querySelectorAll('th.ch').length + ' column headers',
+    },
+  ],
 };
