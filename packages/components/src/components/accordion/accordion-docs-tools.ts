@@ -650,3 +650,62 @@ export function checkAccordionTemplate(
   }
   return out;
 }
+
+export interface WarAccordionTelemetryCounters { network: number; storage: number; beacons: number; cookies: number }
+export interface WarAccordionTelemetryMonitor {
+  counters(): WarAccordionTelemetryCounters;
+  reset(): void;
+  stop(): void;
+}
+
+/** Counts network requests, storage writes, beacons and cookie writes while it runs; patched APIs are restored on stop. */
+export function createTelemetryMonitor(): WarAccordionTelemetryMonitor {
+  const c: WarAccordionTelemetryCounters = { network: 0, storage: 0, beacons: 0, cookies: 0 };
+  const restore: (() => void)[] = [];
+  let stopped = false;
+  const g = globalThis as unknown as Record<string, unknown>;
+  const wrap = (target: Record<string, unknown> | undefined, key: string, counter: keyof WarAccordionTelemetryCounters): void => {
+    const original = target?.[key];
+    if (!target || typeof original !== 'function') return;
+    target[key] = function (this: unknown, ...args: unknown[]) {
+      if (!stopped) c[counter] += 1;
+      return (original as (...a: unknown[]) => unknown).apply(this, args);
+    };
+    restore.push(() => { target[key] = original; });
+  };
+  wrap(g, 'fetch', 'network');
+  wrap((g.XMLHttpRequest as { prototype: Record<string, unknown> } | undefined)?.prototype, 'send', 'network');
+  wrap(g.navigator as Record<string, unknown> | undefined, 'sendBeacon', 'beacons');
+  const storages = new Set(
+    ['localStorage', 'sessionStorage'].map((name) => Object.getPrototypeOf(g[name]) as Record<string, unknown> | null).filter((p): p is Record<string, unknown> => p !== null && p !== Object.prototype),
+  );
+  for (const proto of storages) wrap(proto, 'setItem', 'storage');
+  let descriptor: PropertyDescriptor | undefined;
+  for (let o: object | null = typeof document === 'undefined' ? null : document; o && !descriptor; o = Object.getPrototypeOf(o) as object | null)
+    descriptor = Object.getOwnPropertyDescriptor(o, 'cookie');
+  if (descriptor?.set) {
+    /* eslint-disable @typescript-eslint/unbound-method */
+    const { set } = descriptor;
+    const read = descriptor.get;
+    /* eslint-enable @typescript-eslint/unbound-method */
+    Object.defineProperty(document, 'cookie', { configurable: true, get: () => read?.call(document) as string, set: (v: string) => { if (!stopped) c.cookies += 1; set.call(document, v); } });
+    restore.push(() => { delete (document as unknown as Record<string, unknown>).cookie; });
+  }
+  return {
+    counters: () => ({ ...c }),
+    reset: () => { c.network = 0; c.storage = 0; c.beacons = 0; c.cookies = 0; },
+    stop: () => {
+      stopped = true;
+      restore.splice(0).forEach((r) => r());
+    },
+  };
+}
+
+export interface WarAccordionInteraction { type: 'value-change'; value: unknown; at: number }
+/** Opt-in local hook: it only calls the function you pass; nothing leaves the page. */
+export function attachAccordionInstrumentation(
+  accordion: WarAccordion,
+  onInteraction: (interaction: WarAccordionInteraction) => void,
+): () => void {
+  return accordion.on('value-change', (event) => onInteraction({ type: 'value-change', value: event.detail.value, at: Date.now() }));
+}

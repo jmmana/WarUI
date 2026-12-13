@@ -656,3 +656,32 @@ it('ACCO-A13-F19 manifest is generated from the class and templates are checked 
   expect(d.checkAccordionTemplate('react', '<WarAccordionList expandMode="single" />'.replace(' />', '>'), manifest)).toEqual([]);
   expect(d.checkAccordionTemplate('angular', '<div></div>', manifest)[0]!.message).toContain('No <war-accordion-list-angular>');
 });
+
+it('ACCO-A13-F20 interacting produces zero requests and writes, the monitor detects real ones, and the hook stays local', async () => {
+  const d = await import('./accordion-docs-tools.js');
+  const monitor = d.createTelemetryMonitor();
+  const el = await mount({ testMode: true });
+  click(el, 0);
+  click(el, 1);
+  await new Promise((r) => setTimeout(r, 30));
+  expect(monitor.counters()).toEqual({ network: 0, storage: 0, beacons: 0, cookies: 0 });
+  const seen: unknown[] = [];
+  const off = d.attachAccordionInstrumentation(el, (i) => seen.push(i.type));
+  click(el, 2);
+  await new Promise((r) => setTimeout(r, 30));
+  expect(seen).toEqual(['value-change']);
+  expect(monitor.counters().network).toBe(0);
+  localStorage.setItem('probe', '1');
+  document.cookie = 'probe=1';
+  expect(monitor.counters().storage).toBe(1);
+  expect(monitor.counters().cookies).toBe(1);
+  monitor.reset();
+  expect(monitor.counters().storage).toBe(0);
+  off();
+  click(el, 0);
+  await new Promise((r) => setTimeout(r, 30));
+  expect(seen).toHaveLength(1);
+  monitor.stop();
+  localStorage.setItem('probe', '2');
+  expect(monitor.counters().storage).toBe(0);
+});
