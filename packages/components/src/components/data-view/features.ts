@@ -224,6 +224,12 @@ import type { resolveMotion, syncMotion2 } from './thememotion.js';
 import type { partReference, syncParts } from './themeparts.js';
 import type { refreshStyles, syncConditional } from './themeconditional.js';
 import type { auditLayers, layerCss } from './themelayers.js';
+import type {
+  getCellProps,
+  getHeaderProps,
+  getRowProps,
+  syncUnstyled,
+} from './themeheadless.js';
 import type { getTokenValue, syncTokens } from './themetokens.js';
 import type { syncRestore } from './a11yrestore.js';
 import type { syncAction } from './a11yaction.js';
@@ -514,6 +520,10 @@ export interface WarDataViewFeatureSet {
   refreshStyles?: typeof refreshStyles;
   auditLayers?: typeof auditLayers;
   layerCss?: typeof layerCss;
+  syncUnstyled?: typeof syncUnstyled;
+  getRowProps?: typeof getRowProps;
+  getCellProps?: typeof getCellProps;
+  getHeaderProps?: typeof getHeaderProps;
   syncTokens?: typeof syncTokens;
   getTokenValue?: typeof getTokenValue;
   resolveDir?: typeof resolveDir;

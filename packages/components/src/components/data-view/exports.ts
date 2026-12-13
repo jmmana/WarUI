@@ -343,6 +343,7 @@ import './i18nindex.js';
 import './i18ndir.js';
 import './themetokens.js';
 import './theme.js';
+import './themeheadless.js';
 import './themelayers.js';
 import './themeconditional.js';
 import './themeparts.js';
@@ -383,7 +384,12 @@ export { keyTable, mirrorsInRtl, directionOf } from './i18ndir.js';
 export * from './i18ncalendar.js';
 export { getLocaleCoverage } from './i18npseudo.js';
 export type { LocaleCoverage } from './i18npseudo.js';
-export { TOKEN_CATALOG, tokenReference, tokenSnippet } from './themetokens.js';
+export {
+  TOKEN_CATALOG,
+  tailwindPreset,
+  tokenReference,
+  tokenSnippet,
+} from './themetokens.js';
 export type { WarDataViewTheme, WarDataViewTokenDef } from './themetokens.js';
 export type { WarDataViewResolvedTheme } from './theme.js';
 export { contrastRatio } from './themehc.js';
@@ -394,3 +400,4 @@ export type {
   WarDataViewStyleResult,
 } from './themeconditional.js';
 export { LAYER_ORDER } from './themelayers.js';
+export { STRUCTURAL_PROPERTIES, mergeProps } from './themeheadless.js';

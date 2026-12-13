@@ -325,3 +325,62 @@ describe('WarDataView DATA-A11 layers', () => {
     ).toContain('@layer acme.states{');
   });
 });
+
+describe('WarDataView DATA-A11 headless', () => {
+  it('DATA-A11-F14 drops visual sheets in unstyled mode and merges prop handlers', async () => {
+    const element = await make({ theme: { hoverMode: 'row' } });
+    expect(
+      element.shadowRoot!.querySelector('style[data-war-states]'),
+    ).not.toBeNull();
+    element.theme = { hoverMode: 'row', unstyled: true };
+    element.requestUpdate();
+    await element.updateComplete;
+    expect(element.hasAttribute('data-war-unstyled')).toBe(true);
+    expect(
+      element.shadowRoot!.querySelector('style[data-war-states]'),
+    ).toBeNull();
+    const { structuralText } = await import('./themeheadless.js');
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync('a{color:var(--x);display:grid;border:1px solid}');
+    expect(structuralText(sheet)).toBe('a{display:grid}');
+    const calls: string[] = [];
+    const props = element.getRowProps(1, {
+      onclick: () => calls.push('user'),
+      class: 'x',
+    }) as any;
+    expect(props.role).toBe('row');
+    expect(props['aria-selected']).toBe('false');
+    expect(props.class).toBe('x');
+    const { mergeProps } = await import('./themeheadless.js');
+    const merged = mergeProps(
+      { onclick: () => calls.push('own'), class: 'a' },
+      { onclick: () => calls.push('user'), class: 'b' },
+    ) as any;
+    merged.onclick();
+    expect(calls.slice(-2)).toEqual(['own', 'user']);
+    expect(merged.class).toBe('a b');
+  });
+});
+
+describe('WarDataView DATA-A11 utility css', () => {
+  it('DATA-A11-F15 exposes state attributes, classMerge and an optional preset', async () => {
+    const { tailwindPreset } = await import('./themetokens.js');
+    expect(tailwindPreset.theme.extend.colors['war-selected']).toBe(
+      'var(--war-dv-selected-bg)',
+    );
+    const merge = vi.fn((a: string, b: string) => `${a} ${b} merged`.trim());
+    const element = await make({
+      selectedKeys: [1],
+      theme: { partClassNames: { row: 'p-2' }, classMerge: merge },
+    });
+    const row = element.shadowRoot!.querySelector(
+      '[data-war-row][data-key="1"]',
+    )!;
+    expect(row.className).toContain('merged');
+    expect(row.hasAttribute('data-selected')).toBe(true);
+    row.dispatchEvent(new Event('pointerover', { bubbles: true }));
+    expect(row.hasAttribute('data-hover')).toBe(true);
+    row.dispatchEvent(new Event('pointerout', { bubbles: true }));
+    expect(row.hasAttribute('data-hover')).toBe(false);
+  });
+});

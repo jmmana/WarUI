@@ -223,7 +223,9 @@ export function syncParts(host: PartHost): void {
     ];
     if (before.join(' ') === wanted.join(' ')) continue;
     element.classList.remove(...before);
-    element.classList.add(...wanted);
+    const merge = host.theme?.classMerge;
+    if (merge) element.className = merge(element.className, wanted.join(' '));
+    else element.classList.add(...wanted);
     memory.set(element, wanted);
   }
   const styles = host.theme?.partStyles;

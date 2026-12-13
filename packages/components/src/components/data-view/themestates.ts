@@ -59,6 +59,27 @@ function bind(host: StateHost, root: ShadowRoot): void {
   };
   for (const type of ['click', 'dblclick', 'keydown'])
     root.addEventListener(type, block, true);
+  const mark = (target: EventTarget | null, on: boolean): void => {
+    const element = target as HTMLElement | null;
+    if (!element?.toggleAttribute) return;
+    root
+      .querySelector('[data-focus-visible]')
+      ?.removeAttribute('data-focus-visible');
+    if (on && element.matches(':focus-visible'))
+      element.setAttribute('data-focus-visible', '');
+  };
+  root.addEventListener('focusin', (event) => mark(event.target, true));
+  root.addEventListener('focusout', (event) => mark(event.target, false));
+  root.addEventListener('pointerover', (event) => {
+    (event.target as HTMLElement)
+      .closest?.('[data-war-row]')
+      ?.setAttribute('data-hover', '');
+  });
+  root.addEventListener('pointerout', (event) => {
+    (event.target as HTMLElement)
+      .closest?.('[data-war-row]')
+      ?.removeAttribute('data-hover');
+  });
   host.addEventListener('focusin', () =>
     host.removeAttribute('data-war-inactive'),
   );

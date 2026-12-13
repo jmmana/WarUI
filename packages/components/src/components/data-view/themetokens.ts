@@ -69,6 +69,10 @@ export interface WarDataViewTheme {
   layerName?: string;
   /** false ships the unlayered fallback variant of the built-in CSS. */
   layers?: boolean;
+  /** Headless mode: only structural CSS remains; visual theme CSS is dropped. */
+  unstyled?: boolean;
+  /** Class-dedupe hook, for example tailwind-merge: (existing, extra) => merged. */
+  classMerge?: (existing: string, extra: string) => string;
   osScheme?: 'light' | 'dark';
 }
 
@@ -390,3 +394,20 @@ export function tokenSnippet(tokens: Record<string, string>): string {
 }
 
 registerDataViewFeatures({ syncTokens, getTokenValue });
+
+/** Optional Tailwind theme extension mapping utility names onto the tokens. No Tailwind dependency. */
+export const tailwindPreset = {
+  theme: {
+    extend: {
+      colors: {
+        'war-surface': 'var(--war-dv-bg)',
+        'war-header': 'var(--war-dv-header-bg)',
+        'war-border': 'var(--war-dv-row-border-color)',
+        'war-selected': 'var(--war-dv-selected-bg)',
+      },
+      spacing: { 'war-cell': 'var(--war-dv-cell-padding-inline)' },
+      borderRadius: { war: 'var(--war-dv-radius)' },
+    },
+  },
+  content: ['./src/**/*.{html,js,ts,jsx,tsx,vue,svelte}'],
+} as const;

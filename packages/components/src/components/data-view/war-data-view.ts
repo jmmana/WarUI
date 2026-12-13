@@ -5048,6 +5048,7 @@ export class WarDataView extends WarElement {
     F.syncMotion2?.(this);
     F.syncParts?.(this);
     F.syncConditional?.(this);
+    F.syncUnstyled?.(this);
     if (this.indexBar) F.syncIndex?.(this);
     if (this.hasAttribute('dir') || this.locale) F.syncDir?.(this);
     if (this.formatting?.relativeRefreshInterval !== undefined)
@@ -5419,6 +5420,15 @@ export class WarDataView extends WarElement {
   }
   focusItem(key: WarDataViewKey): boolean {
     return F.focusItem?.(this, key) ?? false;
+  }
+  getRowProps(key: WarDataViewKey, user?: Record<string, unknown>) {
+    return F.getRowProps?.(this as never, key, user) ?? {};
+  }
+  getCellProps(column: string, user?: Record<string, unknown>) {
+    return F.getCellProps?.(this as never, column, user) ?? {};
+  }
+  getHeaderProps(column: string, user?: Record<string, unknown>) {
+    return F.getHeaderProps?.(this as never, column, user) ?? {};
   }
   auditLayers(): { styles: number; unlayered: number; important: number } {
     return F.auditLayers?.(this) ?? { styles: 0, unlayered: 0, important: 0 };
