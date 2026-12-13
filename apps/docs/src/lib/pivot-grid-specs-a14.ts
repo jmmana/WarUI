@@ -217,4 +217,21 @@ export const pivotSpecsA14: Record<string, PivotSpec> = {
       state: (el: any) => String((window as any).__b ?? ''),
     },
   ],
+  'PIVO-A14-F13': [
+    'Framework-neutral test utilities',
+    'readPivotTable and findPivotCell read the drawn table without a framework.',
+    {
+      props: {
+        rows: ['region'],
+        columns: ['category'],
+        values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }],
+      },
+      actions: {
+        Read: (el: any) => {
+          (window as any).__b = el.toSnapshot().split('\n')[0];
+        },
+      },
+      state: (el: any) => String((window as any).__b ?? ''),
+    },
+  ],
 };
