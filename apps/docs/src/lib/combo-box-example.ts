@@ -1,4 +1,5 @@
 import type { WarComboBox } from '@warlockcode/warui';
+import type { Control } from './examples.js';
 import {
   choice,
   defineElementExample,
@@ -33,7 +34,18 @@ export const countries = [
 
 export interface ComboBoxExtras {
   options?: readonly unknown[];
-  setup?: (box: WarComboBox) => void;
+  setup?: (
+    box: WarComboBox,
+    values: Readonly<Record<string, string | boolean | number>>,
+  ) => void;
+  /** Extra controls next to the theme switch; their values reach `setup`. */
+  controls?: readonly Control[];
+  /** Extra output (a panel, a table, a counter) shown under the field. */
+  panel?: (
+    doc: Document,
+    box: WarComboBox,
+    log: HTMLElement,
+  ) => Node | undefined;
   /** Buttons under the field; the returned value is logged. */
   actions?: readonly (readonly [string, (box: WarComboBox) => unknown])[];
   /** Wrap the field in a form with submit and reset buttons. */
@@ -55,7 +67,10 @@ export function warComboBoxExample(
       title,
       description,
       expectedBehavior: description,
-      controls: [choice('theme', 'Theme', 'auto', ['auto', 'light', 'dark'])],
+      controls: [
+        choice('theme', 'Theme', 'auto', ['auto', 'light', 'dark']),
+        ...(extras.controls ?? []),
+      ],
       render(target, values) {
         if (values.theme === 'light' || values.theme === 'dark')
           target.setAttribute('data-war-theme', values.theme);
@@ -63,7 +78,7 @@ export function warComboBoxExample(
         const doc = target.ownerDocument;
         const box = create(doc, '', all) as WarComboBox;
         box.options = extras.options ?? countries;
-        extras.setup?.(box);
+        extras.setup?.(box, values);
         const log = doc.createElement('output');
         log.setAttribute('data-log', '');
         log.style.display = 'block';
@@ -89,8 +104,9 @@ export function warComboBoxExample(
           box.addEventListener(type, (event) => {
             log.textContent = `${type}: ${JSON.stringify((event as CustomEvent<unknown>).detail)}`;
           });
+        const panel = extras.panel?.(doc, box, log);
         if (!extras.form) {
-          target.replaceChildren(box, bar, log);
+          target.replaceChildren(box, bar, ...(panel ? [panel] : []), log);
           return;
         }
         const form = doc.createElement('form');
@@ -101,7 +117,7 @@ export function warComboBoxExample(
           event.preventDefault();
           log.textContent = `submitted: ${JSON.stringify([...new FormData(form)])}`;
         });
-        target.replaceChildren(form, bar, log);
+        target.replaceChildren(form, bar, ...(panel ? [panel] : []), log);
       },
     },
     (frame) => source(frame, '', all),

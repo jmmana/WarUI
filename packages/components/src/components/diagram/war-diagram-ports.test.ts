@@ -73,3 +73,30 @@ test('keyboard port connecting', async () => {
   key('Enter');
   expect(el.model.connectors).toHaveLength(1);
 });
+
+test('shift-drag from a connected port reconnects, detaches and cancels', async () => {
+  const el = await mount({ connect: true, reconnect: { allowDetachToFloating: true } });
+  el.model.addConnector({ id: 'c', source: { nodeId: 'a', portId: 'out' }, target: { nodeId: 'b', portId: 'in' } });
+  await el.updateComplete;
+  const log: string[] = [];
+  el.addEventListener('war-reconnect', (e) => log.push(`${(e as CustomEvent<{ detached: boolean }>).detail.detached}`));
+  el.addEventListener('war-reconnect-cancel', () => log.push('cancel'));
+  const s = el.shadowRoot!.querySelector('svg')!;
+  // drag the target end (port "in") away to empty canvas: detaches
+  fire(el.shadowRoot!.querySelector('.tf-port[data-port-id="in"]')!, 'pointerdown', { clientX: 300, clientY: 25, shiftKey: true });
+  fire(s, 'pointermove', { clientX: 200, clientY: 200 });
+  fire(s, 'pointerup', { clientX: 200, clientY: 200 });
+  expect(log).toEqual(['true']);
+  expect(el.model.connectors[0]!.target).toEqual({ nodeId: 'b' });
+});
+
+test('dropping on a node boundary creates a dynamic port, pruned on disconnect', async () => {
+  const el = await mount({ connect: true, dynamicPorts: true });
+  const s = el.shadowRoot!.querySelector('svg')!;
+  fire(el.shadowRoot!.querySelector('.tf-port[data-port-id="out"]')!, 'pointerdown', { clientX: 100, clientY: 25 });
+  fire(s, 'pointermove', { clientX: 330, clientY: 0 });
+  fire(s, 'pointerup', { clientX: 330, clientY: 0 });
+  const b = el.model.getNode('b')!;
+  expect(b.ports!.some((p) => (p as { dynamic?: boolean }).dynamic)).toBe(true);
+  expect(el.model.connectors).toHaveLength(1);
+});

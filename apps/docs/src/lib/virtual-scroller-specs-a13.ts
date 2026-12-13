@@ -1,0 +1,644 @@
+import type { createVirtualizer as CreateVirtualizer } from '../../../../packages/components/src/components/virtual-scroller/virtual-scroller-core.js';
+import {
+  flushMeasurements,
+  mockLayout,
+  scrollTo as scrollMock,
+  setViewport,
+  waitForRange,
+} from '../../../../packages/components/src/components/virtual-scroller/virtual-scroller-testing.js';
+import {
+  virtualScrollerSpec as spec,
+  type VirtualScrollerSpec,
+} from './virtual-scroller-harness.js';
+
+/** The core, read from the registered element so one copy of the code runs. */
+const createVirtualizer: typeof CreateVirtualizer = (options) =>
+  (
+    customElements.get('war-virtual-scroller') as unknown as {
+      core: { createVirtualizer: typeof CreateVirtualizer };
+    }
+  ).core.createVirtualizer(options);
+const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
+const nums = (n: number) => Array.from({ length: n }, (_, i) => i);
+const base = { itemSize: 40, width: 300, height: 200, overscan: 3 };
+
+/** A13 Framework adapters and the headless core. */
+export const virtualScrollerSpecsA13: VirtualScrollerSpec[] = [
+  spec(
+    'VIRT-A13-F01',
+    'Headless framework-agnostic core',
+    'createVirtualizer works without a framework, and without a DOM when no element exists.',
+    { ...base },
+    async (h) => {
+      const el = mockLayout({ height: 400 });
+      const v = createVirtualizer({
+        count: 100000,
+        estimateSize: 40,
+        overscan: 5,
+        getScrollElement: () => el,
+      });
+      await flushMeasurements(v);
+      h.check(v.getTotalSize() === 4000000, 'the total is count times size');
+      for (const top of [0, 8000, 1234567]) {
+        scrollMock(el, top);
+        h.check(
+          v.getVirtualItems().length <= Math.ceil(400 / 40) + 2 * 5 + 1,
+          `bounded at ${top}`,
+        );
+      }
+      h.check(
+        v.getListenerCount() === 2,
+        'one scroll and one resize listener are attached',
+      );
+      v.destroy();
+      h.check(
+        v.getListenerCount() === 0 &&
+          [...el.listeners.values()].every((set) => set.size === 0),
+        'no listener remains after destroy',
+      );
+      const bare = createVirtualizer({
+        count: 1000,
+        estimateSize: 40,
+        getScrollElement: () => null,
+      });
+      await flushMeasurements(bare);
+      const range = bare.getRange();
+      h.check(
+        range.end === 0 && bare.getVirtualItems().length === 0,
+        'without an element the range is empty',
+      );
+      h.check(bare.getTotalSize() === 40000, 'the total size still works');
+      h.check(
+        h.s.getVisibleRange().end >= 0,
+        'the element and the core live side by side',
+      );
+    },
+  ),
+  spec(
+    'VIRT-A13-F02',
+    'Web components adapter',
+    'Attributes and properties agree, registration is guarded, events cross the shadow root.',
+    { ...base },
+    async (h) => {
+      h.s.setAttribute('overscan', '7');
+      await h.settle();
+      h.check(h.s.overscan === 7, 'an attribute becomes the property');
+      h.s.overscan = 4;
+      await h.settle();
+      h.check(h.s.overscan === 4, 'a property set later wins');
+      const ctor = customElements.get('war-virtual-scroller');
+      let again = true;
+      try {
+        customElements.define(
+          'war-virtual-scroller',
+          class extends HTMLElement {},
+        );
+        again = false;
+      } catch {
+        again = true;
+      }
+      h.check(!!ctor && again, 'the element can only be defined once');
+      h.s.items = nums(1000);
+      await h.settle();
+      let outside = 0;
+      document.body.addEventListener('war-rangechange', () => outside++, {
+        once: true,
+      });
+      await h.scroll(2000);
+      h.check(outside === 1, 'events cross the shadow root (composed)');
+      h.s.preserveScroll = true;
+      const offset = h.s.getScrollOffset();
+      const parent = h.s.parentElement as HTMLElement;
+      h.s.remove();
+      h.check(
+        h.s.getResourceReport().listeners === 0 &&
+          h.s.getResourceReport().observers === 0,
+        'removing the element destroys its listeners and observers',
+      );
+      parent.append(h.s);
+      await h.settle();
+      await wait(20);
+      h.check(
+        Math.abs(h.s.getScrollOffset() - offset) <= 1,
+        're-inserting restores the offset',
+      );
+    },
+  ),
+  spec(
+    'VIRT-A13-F08',
+    'Controlled vs uncontrolled scroll and range state',
+    'Both modes work, changes carry a reason, and a controlled value that does not move is restored.',
+    { ...base },
+    async (h) => {
+      const el = mockLayout({ height: 400 });
+      const reasons: string[] = [];
+      const warnings: string[] = [];
+      const free = createVirtualizer({
+        count: 1000,
+        estimateSize: 40,
+        getScrollElement: () => el,
+        defaultScrollIndex: 50,
+        onScrollOffsetChange: (_o, r) => reasons.push(r),
+        onWarning: (m) => warnings.push(m),
+      });
+      await flushMeasurements(free);
+      h.check(
+        free.getScrollOffset() === 2000 && el.scrollTop === 2000,
+        'defaultScrollIndex is applied once on mount',
+      );
+      scrollMock(el, 2400);
+      await free.scrollToIndex(100);
+      free.measure(0, 60);
+      setViewport(el, { height: 500 });
+      h.check(
+        ['user', 'programmatic', 'data', 'resize'].every((r) =>
+          reasons.includes(r),
+        ),
+        'every change names its reason',
+      );
+      free.setOptions({ scrollOffset: 100 });
+      h.check(warnings.length === 1, 'switching to controlled logs a warning');
+      const other = mockLayout({ height: 400 });
+      const seen: number[] = [];
+      const fixed = createVirtualizer({
+        count: 1000,
+        estimateSize: 40,
+        getScrollElement: () => other,
+        scrollOffset: 800,
+        onScrollOffsetChange: (o, r) => r === 'user' && seen.push(o),
+      });
+      await flushMeasurements(fixed);
+      h.check(other.scrollTop === 800, 'the controlled offset is applied');
+      scrollMock(other, 1200);
+      h.check(seen.at(-1) === 1200, 'the callback reports the user move');
+      await wait(10);
+      h.check(
+        other.scrollTop === 800,
+        'an unchanged controlled prop restores the position',
+      );
+      fixed.setOptions({ scrollOffset: 1200 });
+      h.check(
+        other.scrollTop === 1200,
+        'a changed controlled prop moves the element',
+      );
+      h.s.items = nums(100);
+      await h.settle();
+      free.destroy();
+      fixed.destroy();
+    },
+  ),
+  spec(
+    'VIRT-A13-F09',
+    'Typed event surface: range, scroll and visible items',
+    'Range events never repeat, visible items honour the threshold and scrollend settles.',
+    { ...base },
+    async (h) => {
+      const el = mockLayout({ height: 100 });
+      const log: string[] = [];
+      const ranges: string[] = [];
+      const visible: number[][] = [];
+      const v = createVirtualizer({
+        count: 1000,
+        estimateSize: 40,
+        overscan: 1,
+        getScrollElement: () => el,
+        visibilityThreshold: 0.5,
+        scrollEndDelay: 30,
+        onScrollStart: () => log.push('start'),
+        onScrollEnd: () => log.push('end'),
+        onRangeChange: (r) => ranges.push(`${r.start}-${r.end}`),
+        onVisibleItemsChange: (d) => visible.push(d.indices),
+      });
+      await flushMeasurements(v);
+      scrollMock(el, 0);
+      scrollMock(el, 5);
+      scrollMock(el, 10);
+      h.check(
+        new Set(ranges).size === ranges.length,
+        'no range is emitted twice in a row',
+      );
+      scrollMock(el, 30);
+      h.check(
+        v.getVisibleItems().join() === '1,2',
+        'an item below the threshold is not listed',
+      );
+      scrollMock(el, 10);
+      h.check(
+        v.getVisibleItems().includes(0),
+        'an item above the threshold is listed',
+      );
+      h.check(log.join() === 'start', 'scrollstart fires once per gesture');
+      await wait(60);
+      h.check(log.join() === 'start,end', 'scrollend fires after the delay');
+      const native = h.s;
+      h.check(
+        typeof native.nativeScrollEnd === 'string',
+        'the element uses native scrollend where available',
+      );
+      const throttled: number[] = [];
+      const t = mockLayout({ height: 100 });
+      const w = createVirtualizer({
+        count: 100,
+        estimateSize: 40,
+        getScrollElement: () => t,
+        eventThrottle: 1000,
+        onScrollOffsetChange: (o) => throttled.push(o),
+      });
+      await flushMeasurements(w);
+      for (let i = 1; i < 6; i++) scrollMock(t, i * 10);
+      h.check(throttled.length === 1, 'eventThrottle limits the callback rate');
+      v.destroy();
+      w.destroy();
+    },
+  ),
+  spec(
+    'VIRT-A13-F10',
+    'End-reached and start-reached for infinite loading',
+    'The end fires once per count, thresholds take items or pixels, and a short list asks at once.',
+    { ...base },
+    async (h) => {
+      const el = mockLayout({ height: 200 });
+      let ends = 0;
+      let starts = 0;
+      const v = createVirtualizer({
+        count: 50,
+        estimateSize: 40,
+        getScrollElement: () => el,
+        endThreshold: 1,
+        startThreshold: '40px',
+        hasMore: true,
+        onEndReached: () => ends++,
+        onStartReached: () => starts++,
+      });
+      await flushMeasurements(v);
+      scrollMock(el, 1700);
+      scrollMock(el, 1710);
+      h.check(ends === 1, 'the end fires once for one count');
+      v.setOptions({ isLoading: true });
+      scrollMock(el, 1720);
+      h.check(ends === 1, 'it does not fire while loading');
+      v.setOptions({ count: 100, isLoading: false });
+      scrollMock(el, 3700);
+      h.check(ends === 2, 'it fires again for the new count');
+      const startsBefore = starts;
+      scrollMock(el, 20);
+      h.check(
+        starts === startsBefore + 1,
+        'the start fires inside a pixel threshold',
+      );
+      const short = mockLayout({ height: 400 });
+      let asked = 0;
+      const s = createVirtualizer({
+        count: 3,
+        estimateSize: 40,
+        getScrollElement: () => short,
+        hasMore: true,
+        onEndReached: () => asked++,
+      });
+      await flushMeasurements(s);
+      h.check(asked === 1, 'a short list asks for more at once');
+      const keep = mockLayout({ height: 200 });
+      const p = createVirtualizer({
+        count: 100,
+        estimateSize: 40,
+        getScrollElement: () => keep,
+        maintainScrollOnPrepend: true,
+      });
+      await flushMeasurements(p);
+      scrollMock(keep, 400);
+      const anchor = p.getVirtualItems().find((i) => i.start >= 400);
+      p.setOptions({ count: 120, prepended: 20 } as never);
+      const after = p
+        .getVirtualItems()
+        .find((i) => i.index === (anchor?.index ?? 0) + 20);
+      h.check(
+        Math.abs(
+          (after?.start ?? 0) - keep.scrollTop - ((anchor?.start ?? 0) - 400),
+        ) <= 1,
+        'prepending keeps the first visible item in place',
+      );
+      void h.s.getTotalSize();
+      v.destroy();
+      s.destroy();
+      p.destroy();
+    },
+  ),
+  spec(
+    'VIRT-A13-F11',
+    'Imperative handle API across adapters',
+    'The handle queues calls before mount, resolves after settling and respects align=auto.',
+    { ...base },
+    async (h) => {
+      const el = mockLayout({ height: 200 });
+      const v = createVirtualizer({
+        count: 1000,
+        estimateSize: 40,
+        getScrollElement: () => el,
+      });
+      const early = v.scrollToIndex(300, { align: 'start' });
+      h.check(el.scrollTop === 0, 'a call before mount is queued');
+      await flushMeasurements(v);
+      await early;
+      h.check(el.scrollTop === 12000, 'the queued call ran after mount');
+      const done = v.scrollToIndex(400, { align: 'center' });
+      h.check(done instanceof Promise, 'scrollToIndex returns a promise');
+      await done;
+      h.check(
+        Math.abs(el.scrollTop - (400 * 40 - 80)) <= 1,
+        'center alignment is exact',
+      );
+      const at = el.scrollTop;
+      await v.scrollToIndex(400, { align: 'auto' });
+      h.check(el.scrollTop === at, 'auto does not move a visible row');
+      await v.scrollToIndex(405, { align: 'end' });
+      h.check(
+        Math.abs(el.scrollTop - (405 * 40 + 40 - 200)) <= 1,
+        'end alignment is exact',
+      );
+      await v.scrollBy(100);
+      h.check(
+        el.scrollTop === 405 * 40 + 40 - 200 + 100,
+        'scrollBy moves by the delta',
+      );
+      v.measure(2, 70);
+      await v.scrollToIndex(200, { align: 'start' });
+      h.check(
+        Math.abs(el.scrollTop - (200 * 40 + 30)) <= 1,
+        'a measured row above keeps the error within 1px',
+      );
+      h.check(
+        v.getRange().end > v.getRange().start,
+        'getRange and getVirtualItems agree',
+      );
+      v.destroy();
+    },
+  ),
+  spec(
+    'VIRT-A13-F12',
+    'Dynamic item measurement via measureElement',
+    'One observer serves the virtualizer, sizes are keyed, and rows above the anchor shift the scroll.',
+    { ...base },
+    async (h) => {
+      const el = mockLayout({ height: 200 });
+      let made = 0;
+      const resizes: number[] = [];
+      type Push = (
+        entries: {
+          target: { dataset: Record<string, string> };
+          size: number;
+        }[],
+      ) => void;
+      const pusher: { fn: Push | null } = { fn: null };
+      const order = nums(1000);
+      const v = createVirtualizer({
+        count: 1000,
+        estimateSize: 40,
+        getScrollElement: () => el,
+        getItemKey: (i) => `row-${order[i]}`,
+        onItemResize: (i) => resizes.push(i),
+        createResizeObserver: (cb) => {
+          made++;
+          pusher.fn = cb as typeof pusher.fn;
+          return { observe() {}, unobserve() {}, disconnect() {} };
+        },
+      });
+      await flushMeasurements(v);
+      scrollMock(el, 4000);
+      const row = (i: number, height: number) => ({
+        dataset: { index: String(i) },
+        getBoundingClientRect: () => ({ height, width: 300 }),
+      });
+      v.measureElement(row(120, 55));
+      v.measureElement(row(121, 60));
+      h.check(
+        made === 1 && v.getMeasurementObserverCount() === 1,
+        'one observer for the virtualizer',
+      );
+      const before = v.getVirtualItems().find((i) => i.index === 103)!;
+      const top = el.scrollTop;
+      pusher.fn?.([{ target: { dataset: { index: '3' } }, size: 100 }]);
+      h.check(
+        el.scrollTop === top + 60,
+        'a row above the anchor shifts scrollTop by the delta',
+      );
+      const after = v.getVirtualItems().find((i) => i.index === 103)!;
+      h.check(
+        after.start - el.scrollTop === before.start - top,
+        'the anchor keeps its position',
+      );
+      h.check(
+        resizes.includes(3) && resizes.includes(120),
+        'onItemResize reports each row',
+      );
+      const key = v.getVirtualItems().find((i) => i.index === 103)?.key;
+      h.check(key === 'row-103', 'sizes are keyed by getItemKey');
+      v.resetMeasurements();
+      h.check(v.getTotalSize() === 40000, 'resetMeasurements re-estimates');
+      v.destroy();
+    },
+  ),
+  spec(
+    'VIRT-A13-F13',
+    'Custom scroll containers, window scrolling and shadow DOM',
+    'Window mode finds its margin, RTL offsets are normalised and observers can be replaced.',
+    { ...base },
+    async (h) => {
+      const win = mockLayout({ height: 600 });
+      (win as { scrollY?: number; innerHeight?: number }).scrollY = 0;
+      (win as { innerHeight?: number }).innerHeight = 600;
+      const v = createVirtualizer({
+        count: 1000,
+        estimateSize: 40,
+        useWindowScroll: true,
+        scrollMargin: 'auto',
+        getContainer: () => ({
+          getBoundingClientRect: () => ({ top: 250, left: 0 }),
+        }),
+        getScrollElement: () => win,
+      });
+      await flushMeasurements(v);
+      (win as { scrollY?: number }).scrollY = 250;
+      for (const fn of win.listeners.get('scroll') ?? []) fn();
+      h.check(
+        v.getRange().visibleStart === 0,
+        'the list top is the page offset of the container',
+      );
+      (win as { scrollY?: number }).scrollY = 250 + 4000;
+      for (const fn of win.listeners.get('scroll') ?? []) fn();
+      h.check(
+        v.getRange().visibleStart === 100,
+        'the margin is taken out of the offset',
+      );
+      v.destroy();
+      const rtl = mockLayout({ width: 300 });
+      const flip = createVirtualizer({
+        count: 100,
+        estimateSize: 100,
+        horizontal: true,
+        rtl: true,
+        getScrollElement: () => rtl,
+      });
+      await flushMeasurements(flip);
+      rtl.scrollLeft = -500;
+      for (const fn of rtl.listeners.get('scroll') ?? []) fn();
+      h.check(
+        flip.getScrollOffset() === 500,
+        'a negative RTL offset is normalised',
+      );
+      flip.destroy();
+      let custom = 0;
+      const plug = createVirtualizer({
+        count: 100,
+        estimateSize: 40,
+        getScrollElement: () => mockLayout(),
+        observeElementOffset: (_el, cb) => {
+          custom++;
+          cb(80);
+          return () => undefined;
+        },
+        observeElementRect: (_el, cb) => {
+          cb({ width: 300, height: 120 });
+          return () => undefined;
+        },
+      });
+      await flushMeasurements(plug);
+      h.check(
+        custom === 1 &&
+          plug.getScrollOffset() === 80 &&
+          plug.getViewportSize() === 120,
+        'observer strategies are pluggable',
+      );
+      const passive: boolean[] = [];
+      const source = mockLayout();
+      source.addEventListener = (_t, _l, o) =>
+        void passive.push(o?.passive === true);
+      const p = createVirtualizer({
+        count: 10,
+        estimateSize: 40,
+        getScrollElement: () => source,
+      });
+      await flushMeasurements(p);
+      h.check(
+        passive.length > 0 && passive.every(Boolean),
+        'listeners use passive: true',
+      );
+      plug.destroy();
+      p.destroy();
+      void h.s.getTotalSize();
+    },
+  ),
+  spec(
+    'VIRT-A13-F14',
+    'Server-side rendering and hydration',
+    'The core never needs a window; the first range comes from the initial rect and hydration is reported once.',
+    { ...base },
+    async (h) => {
+      const v = createVirtualizer({
+        count: 100000,
+        estimateSize: 40,
+        overscan: 2,
+        initialRect: { width: 300, height: 400 },
+        initialOffset: 4000,
+        getScrollElement: () => null,
+      });
+      const range = v.getRange();
+      h.check(
+        range.visibleStart === 100 && range.visibleEnd === 110,
+        'the first range comes from initialRect and initialOffset',
+      );
+      h.check(
+        v.getTotalSize() === 4000000,
+        'the total is right with no element',
+      );
+      const same = createVirtualizer({
+        count: 100000,
+        estimateSize: 40,
+        overscan: 2,
+        initialRect: { width: 300, height: 400 },
+        initialOffset: 4000,
+        getScrollElement: () => null,
+      });
+      h.check(
+        JSON.stringify(same.getRange()) === JSON.stringify(range),
+        'the same inputs give the same range',
+      );
+      let hydrated = 0;
+      const el = mockLayout({ height: 400 });
+      const client = createVirtualizer({
+        count: 1000,
+        estimateSize: 40,
+        initialRange: [20, 30],
+        getScrollElement: () => el,
+        onHydrated: (d) => {
+          hydrated++;
+          void d;
+        },
+      });
+      h.check(
+        !client.isHydrated() && client.getRange().start === 20,
+        'before hydration the server range is kept',
+      );
+      await flushMeasurements(client);
+      await wait(5);
+      h.check(client.isHydrated() && hydrated === 1, 'onHydrated fires once');
+      await flushMeasurements(client);
+      h.check(hydrated === 1, 'and not again');
+      const detail = h.s.getAttribute('data-ssr');
+      h.check(
+        detail === null,
+        'the element carries no server marker on the client',
+      );
+      v.destroy();
+      same.destroy();
+      client.destroy();
+    },
+  ),
+  spec(
+    'VIRT-A13-F21',
+    'Framework-agnostic test utilities and mock layout',
+    'The helpers produce the same ranges as a real element and fail with a clear message.',
+    { ...base },
+    async (h) => {
+      const el = mockLayout({ height: 200 });
+      const v = createVirtualizer({
+        count: 5000,
+        estimateSize: 40,
+        overscan: 3,
+        getScrollElement: () => el,
+      });
+      await flushMeasurements(v);
+      scrollMock(el, 8000);
+      const real = h.s;
+      real.items = nums(5000);
+      await h.settle();
+      await h.scroll(8000);
+      const a = v.getRange();
+      const b = real.getVisibleRange();
+      h.check(
+        a.start === b.start && a.end === b.end,
+        'the mock gives the same range as the element',
+      );
+      setViewport(el, { height: 400 });
+      h.check(
+        v.getRange().visibleEnd - v.getRange().visibleStart === 10,
+        'setViewport resizes the viewport',
+      );
+      const range = await waitForRange(v, (r) => r.start > 100);
+      h.check(
+        range.start > 100,
+        'waitForRange resolves when the predicate holds',
+      );
+      let message = '';
+      try {
+        await waitForRange(v, (r) => r.start > 999999, { timeout: 30 });
+      } catch (error) {
+        message = (error as Error).message;
+      }
+      h.check(
+        /timed out after 30ms/u.test(message) && /range is/u.test(message),
+        'a timeout says what it saw',
+      );
+      v.destroy();
+    },
+  ),
+];

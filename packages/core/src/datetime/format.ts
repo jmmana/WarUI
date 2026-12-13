@@ -16,6 +16,15 @@ export interface FormatOptions {
   minimalDaysInFirstWeek?: number;
   /** How a two-digit year expands when parsing. Default: pivot 70 (00–69 → 2000s). */
   twoDigitYear?: TwoDigitYearOptions;
+  /** Text for the day period instead of the locale's. */
+  meridiemLabels?: MeridiemLabels;
+  /** More words accepted when parsing the day period. */
+  meridiemAliases?: Partial<Record<'am' | 'pm', readonly string[]>>;
+}
+
+export interface MeridiemLabels {
+  am: string;
+  pm: string;
 }
 
 export interface TwoDigitYearOptions {
@@ -49,7 +58,7 @@ export function expandTwoDigitYear(
 }
 
 const TOKEN =
-  /'([^']*)'|yyyy|yy|YYYY|MMMM|MMM|MM|M|dd|d|EEEE|EEE|HH|H|hh|h|mm|ss|SSS|a|ww|\{q\}/g;
+  /'((?:[^']|'')*)'|yyyy|yy|YYYY|MMMM|MMM|MM|M|dd|d|EEEE|EEE|HH|H|hh|h|mm|ss|SSS|a|A|ww|\{q\}/g;
 const pad = (n: number, w = 2): string => String(n).padStart(w, '0');
 
 function names(
@@ -73,7 +82,11 @@ export const weekdayNames = (
 ): string[] =>
   names(locale, { weekday: width }, 7, (i) => Date.UTC(2024, 0, 7 + i));
 
-export function dayPeriods(locale?: string): { am: string; pm: string } {
+export function dayPeriods(
+  locale?: string,
+  labels?: MeridiemLabels,
+): MeridiemLabels {
+  if (labels) return labels;
   const part = (h: number): string =>
     new Intl.DateTimeFormat(locale, {
       hour: 'numeric',
@@ -94,7 +107,8 @@ export function formatTokens(
   const p = wallParts(wall);
   const locale = options.locale;
   return pattern.replace(TOKEN, (token, literal: string | undefined) => {
-    if (literal !== undefined) return literal === '' ? "'" : literal;
+    if (literal !== undefined)
+      return literal === '' ? "'" : literal.replace(/''/g, "'");
     const h12 = p.hour % 12 === 0 ? 12 : p.hour % 12;
     switch (token) {
       case 'yyyy':
@@ -142,9 +156,11 @@ export function formatTokens(
         return pad(p.second);
       case 'SSS':
         return pad(p.millisecond, 3);
-      case 'a': {
-        const d = dayPeriods(locale);
-        return p.hour < 12 ? d.am : d.pm;
+      case 'a':
+      case 'A': {
+        const d = dayPeriods(locale, options.meridiemLabels);
+        const text = p.hour < 12 ? d.am : d.pm;
+        return token === 'A' ? text.toLocaleUpperCase(locale) : text;
       }
       case 'ww':
         return pad(
@@ -276,7 +292,7 @@ const FIELD = {
   year: ['yyyy', 'yy', 'YYYY'],
   month: ['MMMM', 'MMM', 'MM', 'M'],
   day: ['dd', 'd'],
-  time: ['HH', 'H', 'hh', 'h', 'mm', 'ss', 'SSS', 'a'],
+  time: ['HH', 'H', 'hh', 'h', 'mm', 'ss', 'SSS', 'a', 'A'],
   quarter: ['{q}'],
   week: ['ww'],
 } as const;
@@ -346,6 +362,34 @@ export function analyzeFormat(
   return { finer, coarser };
 }
 
+const fold = (text: string, locale?: string): string =>
+  text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase(locale);
+
+/** Which day period a word names: a label or alias, else the first unique prefix of one. */
+export function matchMeridiem(
+  raw: string,
+  locale?: string,
+  options: FormatOptions = {},
+): 'am' | 'pm' | undefined {
+  const d = dayPeriods(locale, options.meridiemLabels);
+  const words: Record<'am' | 'pm', string[]> = {
+    am: [d.am, ...(options.meridiemAliases?.am ?? [])].map((w) =>
+      fold(w, locale),
+    ),
+    pm: [d.pm, ...(options.meridiemAliases?.pm ?? [])].map((w) =>
+      fold(w, locale),
+    ),
+  };
+  const typed = fold(raw.trim(), locale);
+  if (typed === '') return undefined;
+  for (const key of ['am', 'pm'] as const)
+    if (words[key].includes(typed)) return key;
+  const am = words.am.some((w) => w.startsWith(typed));
+  const pm = words.pm.some((w) => w.startsWith(typed));
+  if (am !== pm) return am ? 'am' : 'pm';
+  return undefined;
+}
+
 export interface ParsedParts extends Partial<WallParts> {
   quarter?: number;
   week?: number;
@@ -369,13 +413,13 @@ export function parseTokens(
     last = match.index + match[0].length;
     const token = match[0];
     if (match[1] !== undefined) {
-      source += escape(match[1] === '' ? "'" : match[1]);
+      source += escape(match[1] === '' ? "'" : match[1].replace(/''/g, "'"));
       continue;
     }
     order.push(token);
     if (token === 'yyyy' || token === 'YYYY') source += '(\\d{4})';
     else if (token === 'SSS') source += '(\\d{1,3})';
-    else if (token === 'a') source += '(\\S+)';
+    else if (token === 'a' || token === 'A') source += '(\\S+)';
     else if (token === 'MMMM' || token === 'MMM')
       source += '([^\\d\\s\\-/.,:]+)';
     else if (token === '{q}') source += '([1-4])';
@@ -447,12 +491,11 @@ export function parseTokens(
       case 'SSS':
         out.millisecond = Number(raw.padEnd(3, '0'));
         break;
-      case 'a': {
-        const d = dayPeriods(locale);
-        const lower = raw.toLowerCase();
-        if (lower === d.am.toLowerCase()) pm = false;
-        else if (lower === d.pm.toLowerCase()) pm = true;
-        else return undefined;
+      case 'a':
+      case 'A': {
+        const found = matchMeridiem(raw, locale, options);
+        if (found === undefined) return undefined;
+        pm = found === 'pm';
         break;
       }
       default:

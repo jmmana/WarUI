@@ -20,26 +20,37 @@ import type {
 import {
   adjust,
   defaultFields,
-  detectPatterns,
   fromTrades,
-  heikinAshi,
-  lineBreak,
   merge,
-  rangeBars,
   readCandles,
-  renko,
   resample,
   validate,
   type WarCandlestickChartCandle,
   type WarCandlestickChartAdjustment,
   type WarCandlestickChartFields,
-  type WarCandlestickChartPattern,
 } from './candle-data.js';
 import {
   computeIndicator,
   type WarCandlestickChartIndicator,
   type WarCandlestickChartIndicatorResult,
 } from './candle-indicators.js';
+import {
+  moduleLoaders,
+  type WarCandlestickChartModuleName,
+  type WarCandlestickChartModules,
+} from './candle-modules.js';
+import type { WarCandlestickChartPattern } from './candle-patterns.js';
+import { paintCandles, type CandlePaintItem } from './candle-canvas.js';
+import { sameCandles, updateTail } from './candle-incremental.js';
+import {
+  isTransferable,
+  type CandleWorkerReply,
+  type CandleWorkerRequest,
+} from './candle-worker-core.js';
+import {
+  candlestickEvents,
+  type WarCandlestickChartEventMap,
+} from './candle-types.js';
 
 export type WarCandlestickChartType =
   | 'candles'
@@ -112,6 +123,18 @@ const need: Record<string, number> = {
   vline: 1,
   note: 1,
 };
+/** The smallest part of a worker the chart relies on. */
+export interface CandleWorkerLike {
+  postMessage(message: CandleWorkerRequest): void;
+  addEventListener(
+    type: 'message',
+    listener: (event: { data: CandleWorkerReply }) => void,
+  ): void;
+  terminate?(): void;
+}
+
+const ownPane = new Set(['rsi', 'macd', 'stochastic', 'atr']);
+const shapeTypes = new Set(['heikin', 'renko', 'range', 'linebreak']);
 const groups = new Map<string, Set<WarCandlestickChart>>();
 
 /**
@@ -130,9 +153,13 @@ const groups = new Map<string, Set<WarCandlestickChart>>();
  * @fires {CustomEvent} war-data-warning - The data has problems.
  * @fires {CustomEvent} war-data-error - Records could not be used.
  * @fires {CustomEvent} war-load - `source` delivered records.
+ * @fires {CustomEvent} war-module-loaded - An optional module arrived.
+ * @fires {CustomEvent} war-progress - Worker computation advanced or was cancelled.
  * @fires {CustomEvent} war-theme-change - The theme changed.
  * @slot header - Content above the chart.
  * @slot footer - Content below the chart.
+ * @slot toolbar - Extra controls above the chart.
+ * @slot static - Server-drawn fallback, removed once the chart has drawn.
  * @csspart mark - One candle.
  * @csspart axis - Price and time labels.
  * @csspart ranges - The range buttons.
@@ -144,6 +171,20 @@ const groups = new Map<string, Set<WarCandlestickChart>>();
  * @cssprop --war-candle-down - Colour of falling candles.
  */
 export class WarCandlestickChart extends WarChartElement {
+  /** Typed listeners: the event name decides the type of `detail`. */
+  declare addEventListener: {
+    <K extends keyof WarCandlestickChartEventMap>(
+      type: K,
+      listener: (event: CustomEvent<WarCandlestickChartEventMap[K]>) => void,
+      options?: boolean | AddEventListenerOptions,
+    ): void;
+    (
+      type: string,
+      listener: EventListenerOrEventListenerObject,
+      options?: boolean | AddEventListenerOptions,
+    ): void;
+  };
+
   static override properties: PropertyDeclarations = {
     fields: { attribute: false },
     adapter: { attribute: false },
@@ -209,6 +250,17 @@ export class WarCandlestickChart extends WarChartElement {
     announceThreshold: { type: Number, attribute: 'announce-threshold' },
     announceInterval: { type: Number, attribute: 'announce-interval' },
     names: { attribute: false },
+    eventMap: { attribute: false },
+    renderer: { type: String },
+    autoThreshold: { type: Number, attribute: 'auto-threshold' },
+    worker: { type: Boolean },
+    workerFactory: { attribute: false },
+    preload: { attribute: false },
+    incremental: { type: Boolean },
+    staticFallback: { type: Boolean, attribute: 'static-fallback' },
+    hydrated: { type: Boolean, reflect: true },
+    tooltipTemplate: { attribute: false },
+    legendTemplate: { attribute: false },
     tabularNumbers: { type: Boolean, attribute: 'tabular-numbers' },
     cursor: { state: true },
     pending: { state: true },
@@ -293,6 +345,58 @@ export class WarCandlestickChart extends WarChartElement {
   /** Names of indicator types, for other languages. */
   declare names: Record<string, string> | undefined;
   declare tabularNumbers: boolean;
+  /**
+   * Extra names for events, by event name. `{ 'range-change': 'rangechange' }`
+   * also raises `rangechange`, the style some frameworks bind to.
+   */
+  declare eventMap: Record<string, string> | undefined;
+  /**
+   * How candles are drawn. `svg` makes one element per candle (best for
+   * accessibility and styling); `canvas` paints them on a canvas; `auto`
+   * (default) picks `canvas` above `autoThreshold` shown candles. `gpu` is
+   * accepted and uses the canvas painter: there is no WebGL painter yet.
+   */
+  declare renderer: 'auto' | 'svg' | 'canvas' | 'gpu';
+  /** Shown candles above which `auto` uses the canvas. */
+  declare autoThreshold: number;
+  /**
+   * Computes indicators in a Web Worker so a large history does not block the
+   * page. The chart draws without them and again as each one arrives; without
+   * Worker support it computes on the page as usual.
+   */
+  declare worker: boolean;
+  /** Creates the worker; the default loads `candle-worker.js` next to this file. */
+  declare workerFactory: (() => object) | undefined;
+  /** Optional modules to fetch as soon as the chart is on the page. */
+  declare preload: WarCandlestickChartModuleName[] | undefined;
+  /**
+   * When a tick changes only the newest candle or adds one, moving averages
+   * and bands are updated from that candle alone. On by default.
+   */
+  declare incremental: boolean;
+  /**
+   * Server markup: the light-DOM child with `slot="static"` is shown until the
+   * chart has drawn once, then removed. `hydrated` turns true at that point.
+   */
+  declare staticFallback: boolean;
+  declare hydrated: boolean;
+  /** Builds the tooltip of a candle; may return text or a Lit template. */
+  declare tooltipTemplate:
+    ((candle: unknown, key: string) => unknown) | undefined;
+  /** Builds the text of the OHLC line; `change` is the percent move. */
+  declare legendTemplate:
+    | ((
+        candle: {
+          open: number;
+          high: number;
+          low: number;
+          close: number;
+          volume: number;
+          time: string;
+        },
+        change: number,
+      ) => string)
+    | undefined;
   declare private cursor: { x: number; y: number } | null;
   declare private pending: { time: number; price: number }[];
   declare private picked: string;
@@ -312,6 +416,32 @@ export class WarCandlestickChart extends WarChartElement {
   private cost = 0;
   private renders = 0;
   private computed = 0;
+  private paintItems: CandlePaintItem[] = [];
+  private paintSize = { width: 0, height: 0 };
+  private colorProbe: HTMLElement | undefined;
+  private channel: CandleWorkerLike | undefined;
+  private jobs = new Map<
+    number,
+    {
+      indicator: WarCandlestickChartIndicator;
+      key: string;
+      candles: WarCandlestickChartCandle[];
+    }
+  >();
+  private jobIds = 0;
+  private jobTotal = 0;
+  private jobDone = 0;
+  private modules: Partial<WarCandlestickChartModules> = {};
+  private pendingModules = new Map<string, Promise<void>>();
+  private stats = { full: 0, incremental: 0, lastBars: 0, worker: 0 };
+  private settled = new Map<
+    WarCandlestickChartIndicator,
+    {
+      key: string;
+      candles: WarCandlestickChartCandle[];
+      result: WarCandlestickChartIndicatorResult;
+    }
+  >();
   private fired = new Set<string>();
   private announcedAt = { time: 0, price: 0 };
   private replayTimer: ReturnType<typeof setInterval> | undefined;
@@ -376,6 +506,12 @@ export class WarCandlestickChart extends WarChartElement {
     this.announceThreshold = 0;
     this.announceInterval = 0;
     this.tabularNumbers = false;
+    this.renderer = 'auto';
+    this.autoThreshold = 1500;
+    this.worker = false;
+    this.incremental = true;
+    this.staticFallback = false;
+    this.hydrated = false;
     this.cursor = null;
     this.pending = [];
     this.picked = '';
@@ -385,10 +521,48 @@ export class WarCandlestickChart extends WarChartElement {
     this.selectionMode = 'single';
   }
 
+  /** The names of the events this chart raises. */
+  static readonly events = candlestickEvents;
+
+  protected override emit<T>(
+    name: string,
+    detail: T,
+    options: { cancelable?: boolean } = {},
+  ): boolean {
+    const ok = super.emit(name, detail, options);
+    const alias = this.eventMap?.[name] ?? this.eventMap?.[`war-${name}`];
+    if (alias)
+      this.dispatchEvent(
+        new CustomEvent<T>(alias, { detail, bubbles: true, composed: true }),
+      );
+    return ok;
+  }
+
+  /** Reads `<script type="application/json" data-war-candles>` sent by a server. */
+  private readServerData(): void {
+    const script = this.querySelector<HTMLScriptElement>(
+      ':scope > script[type="application/json"][data-war-candles]',
+    );
+    if (!script || (Array.isArray(this.data) && this.data.length)) return;
+    try {
+      const parsed: unknown = JSON.parse(script.textContent ?? '[]');
+      if (Array.isArray(parsed)) this.data = parsed;
+    } catch (error) {
+      this.emit('data-error', { message: String(error) });
+    }
+  }
+
+  protected override willUpdate(changed: PropertyValues): void {
+    if (!this.hydrated) this.readServerData();
+    super.willUpdate(changed);
+  }
+
   override connectedCallback(): void {
     super.connectedCallback();
+    for (const name of this.preload ?? []) void this.loadModule(name);
     this.disposables.add(() => {
       this.replayStop();
+      this.cancel();
       clearTimeout(this.throttled);
       groups.get(this.syncGroup)?.delete(this);
     });
@@ -493,6 +667,8 @@ export class WarCandlestickChart extends WarChartElement {
     this.raw = candles;
     this.series = this.shape(candles);
     this.results = new Map();
+    for (const key of this.settled.keys())
+      if (!this.indicators.includes(key)) this.settled.delete(key);
     const shown =
       this.replayAt === null
         ? this.series
@@ -543,19 +719,117 @@ export class WarCandlestickChart extends WarChartElement {
   }
 
   private shape(c: WarCandlestickChartCandle[]): WarCandlestickChartCandle[] {
+    if (this.chartType === 'candles' || !shapeTypes.has(this.chartType))
+      return c;
+    const shapes = this.modules.shapes;
+    if (!shapes) {
+      // Drawn as plain candles until the module arrives, then drawn again.
+      void this.loadModule('shapes');
+      return c;
+    }
     const size = this.brick || Math.max(1e-6, (c.at(-1)?.c ?? 100) * 0.01);
     switch (this.chartType) {
       case 'heikin':
-        return heikinAshi(c);
+        return shapes.heikinAshi(c);
       case 'renko':
-        return renko(c, size);
+        return shapes.renko(c, size);
       case 'range':
-        return rangeBars(c, size * 2);
-      case 'linebreak':
-        return lineBreak(c);
+        return shapes.rangeBars(c, size * 2);
       default:
-        return c;
+        return shapes.lineBreak(c);
     }
+  }
+
+  /** The painter used for a window of `count` candles. */
+  rendererUsed(count = this.window.length): 'svg' | 'canvas' {
+    if (this.renderer === 'svg') return 'svg';
+    if (this.renderer === 'auto')
+      return count > this.autoThreshold ? 'canvas' : 'svg';
+    return 'canvas';
+  }
+
+  /** Puts the candles on the canvas, creating or removing it as needed. */
+  private paintCanvas(): void {
+    const plot = this.renderRoot.querySelector<HTMLElement>('.plot');
+    let canvas = plot?.querySelector<HTMLCanvasElement>('canvas.candles');
+    if (!plot || !this.paintItems.length) {
+      canvas?.remove();
+      return;
+    }
+    const svgEl = plot.querySelector('svg');
+    if (!canvas) {
+      canvas = plot.ownerDocument.createElement('canvas');
+      canvas.className = 'candles';
+      canvas.setAttribute('aria-hidden', 'true');
+      canvas.style.cssText = 'position:absolute;top:0;pointer-events:none';
+      plot.insertBefore(canvas, svgEl);
+    }
+    const { width, height } = this.paintSize;
+    const ratio = globalThis.devicePixelRatio || 1;
+    canvas.width = Math.round(width * ratio);
+    canvas.height = Math.round(height * ratio);
+    canvas.style.width = `${width}px`;
+    canvas.style.height = `${height}px`;
+    canvas.style.left = `${svgEl ? svgEl.getBoundingClientRect().left - plot.getBoundingClientRect().left : 0}px`;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    this.colorProbe ??= plot.ownerDocument.createElement('span');
+    plot.append(this.colorProbe);
+    const probe = this.colorProbe;
+    const cache = new Map<string, string>();
+    const resolve = (color: string) => {
+      let value = cache.get(color);
+      if (!value) {
+        probe.style.color = color;
+        value = getComputedStyle(probe).color || color;
+        cache.set(color, value);
+      }
+      return value;
+    };
+    paintCandles(
+      ctx,
+      this.paintItems,
+      { width, height, ratio },
+      {
+        wick: this.wickWidth,
+        resolve,
+        surface: resolve('var(--war-color-surface, Canvas)'),
+      },
+    );
+    probe.remove();
+  }
+
+  /** Pattern detection; the module is fetched on first use. */
+  private detected(
+    candles: WarCandlestickChartCandle[],
+  ): { index: number; pattern: WarCandlestickChartPattern }[] {
+    const module = this.modules.patterns;
+    if (!module) {
+      void this.loadModule('patterns');
+      return [];
+    }
+    return module.detectPatterns(candles);
+  }
+
+  /**
+   * Fetches an optional part of the chart. Resolves when it is ready; later
+   * calls share the same request. Raises `war-module-loaded` once per module.
+   */
+  loadModule(name: WarCandlestickChartModuleName): Promise<void> {
+    const known = this.pendingModules.get(name);
+    if (known) return known;
+    const loading = moduleLoaders[name]().then((module) => {
+      (this.modules as Record<string, unknown>)[name] = module;
+      this.emit('module-loaded', { name });
+      this.requestUpdate();
+    });
+    this.pendingModules.set(name, loading);
+    return loading;
+  }
+
+  /** Names of the optional modules that have arrived. */
+  loadedModules(): WarCandlestickChartModuleName[] {
+    return Object.keys(this.modules) as WarCandlestickChartModuleName[];
   }
 
   private colorOf(c: WarCandlestickChartCandle, i: number): string {
@@ -657,6 +931,109 @@ export class WarCandlestickChart extends WarChartElement {
     };
   }
 
+  private openChannel(): CandleWorkerLike | undefined {
+    if (this.channel) return this.channel;
+    try {
+      this.channel =
+        (this.workerFactory?.() as CandleWorkerLike | undefined) ??
+        (typeof Worker === 'undefined'
+          ? undefined
+          : new Worker(new URL('./candle-worker.js', import.meta.url), {
+              type: 'module',
+            }));
+    } catch {
+      this.channel = undefined;
+    }
+    this.channel?.addEventListener('message', (event) =>
+      this.jobFinished(event.data),
+    );
+    return this.channel;
+  }
+
+  /** Sends one indicator to the worker; false when there is no worker. */
+  private startJob(
+    i: WarCandlestickChartIndicator,
+    key: string,
+    candles: WarCandlestickChartCandle[],
+  ): boolean {
+    for (const job of this.jobs.values())
+      if (
+        job.indicator === i &&
+        job.key === key &&
+        sameCandles(job.candles, candles)
+      )
+        return true;
+    const channel = this.openChannel();
+    if (!channel) return false;
+    const id = ++this.jobIds;
+    // An older request for the same indicator is no longer wanted.
+    for (const [old, job] of this.jobs)
+      if (job.indicator === i) this.jobs.delete(old);
+    this.jobs.set(id, { indicator: i, key, candles });
+    if (this.jobs.size === 1) {
+      this.jobTotal = 0;
+      this.jobDone = 0;
+    }
+    this.jobTotal++;
+    channel.postMessage({
+      id,
+      indicator: i,
+      candles,
+    } satisfies CandleWorkerRequest);
+    return true;
+  }
+
+  private jobFinished(reply: CandleWorkerReply): void {
+    const job = this.jobs.get(reply.id);
+    if (!job) return; // cancelled or replaced
+    this.jobs.delete(reply.id);
+    this.jobDone++;
+    if ('result' in reply) {
+      this.settled.set(job.indicator, {
+        key: job.key,
+        candles: job.candles,
+        result: reply.result,
+      });
+      this.stats.worker++;
+      this.computed++;
+      this.requestUpdate();
+    } else this.emit('data-error', { message: reply.error });
+    this.emit('progress', { done: this.jobDone, total: this.jobTotal });
+  }
+
+  /** Stops the work in the worker. Indicators not yet computed stay empty. */
+  cancel(): void {
+    const had = this.jobs.size;
+    this.jobs.clear();
+    this.channel?.terminate?.();
+    this.channel = undefined;
+    if (had)
+      this.emit('progress', {
+        done: this.jobDone,
+        total: this.jobTotal,
+        cancelled: true,
+      });
+  }
+
+  /** Indicators still being computed in the worker. */
+  pendingIndicators(): number {
+    return this.jobs.size;
+  }
+
+  /**
+   * How indicator values were produced: `full` computations over every
+   * candle, `incremental` updates from the last bar, and `lastBars`, the
+   * candles those updates read.
+   */
+  indicatorStats(): {
+    full: number;
+    incremental: number;
+    lastBars: number;
+    worker: number;
+  } {
+    return { ...this.stats };
+  }
+
   getMemory(): { candles: number; indicatorValues: number } {
     let values = 0;
     for (const r of this.results.values())
@@ -669,6 +1046,7 @@ export class WarCandlestickChart extends WarChartElement {
     this.replayStop();
     clearTimeout(this.throttled);
     this.results.clear();
+    this.settled.clear();
     this.raw = this.series = this.window = [];
     this.data = [];
   }
@@ -926,8 +1304,36 @@ export class WarCandlestickChart extends WarChartElement {
           fiscalStart: this.fiscalStart,
         })
       : this.series;
-    result = computeIndicator(i, base);
-    this.computed++;
+    const key = `${i.type}|${i.period}|${i.deviations}|${i.frame}`;
+    const before = this.settled.get(i);
+    // The same candles as the last time (a redraw): nothing to compute.
+    if (before?.key === key && sameCandles(before.candles, base)) {
+      this.results.set(i, before.result);
+      return before.result;
+    }
+    const tail =
+      this.incremental && before?.key === key
+        ? updateTail(i, before.candles, base, before.result)
+        : null;
+    if (tail) {
+      result = tail;
+      this.stats.incremental++;
+      this.stats.lastBars += 1;
+    } else if (
+      this.worker &&
+      !i.frame &&
+      isTransferable(i) &&
+      this.startJob(i, key, base)
+    ) {
+      // The answer arrives later; draw without this indicator for now.
+      return { pane: ownPane.has(i.type) ? 'own' : 'price', lines: [] };
+    } else {
+      result = computeIndicator(i, base);
+      this.computed++;
+      this.stats.full++;
+    }
+    if (!i.frame && i.type !== 'custom')
+      this.settled.set(i, { key, candles: base, result });
     if (i.frame) {
       // Each candle takes the value of the larger candle it belongs to.
       const at = (t: number) => {
@@ -1025,7 +1431,7 @@ export class WarCandlestickChart extends WarChartElement {
 
   /** Candle patterns found in the shown candles. */
   getPatterns(): { time: string; pattern: WarCandlestickChartPattern }[] {
-    return detectPatterns(this.window).map((p) => ({
+    return this.detected(this.window).map((p) => ({
       time: new Date(this.window[p.index]!.t).toISOString(),
       pattern: p.pattern,
     }));
@@ -1084,6 +1490,7 @@ export class WarCandlestickChart extends WarChartElement {
   }
 
   protected override tooltipContent(mark: WarChartMark): unknown {
+    if (this.tooltipTemplate) return this.tooltipTemplate(mark.raw, mark.key);
     return this.tooltipFormat ? this.tooltipFormat(mark) : this.describe(mark);
   }
 
@@ -1221,6 +1628,14 @@ export class WarCandlestickChart extends WarChartElement {
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
     this.renders++;
+    this.paintCanvas();
+    if (!this.hydrated && this.series.length) {
+      this.hydrated = true;
+      if (this.staticFallback)
+        this.querySelectorAll(':scope > [slot="static"]').forEach((n) =>
+          n.remove(),
+        );
+    }
     if (changed.has('syncGroup')) {
       const old = changed.get('syncGroup') as string | undefined;
       if (old) groups.get(old)?.delete(this);
@@ -1578,7 +1993,10 @@ export class WarCandlestickChart extends WarChartElement {
         );
     }
     const avg = w.reduce((s, c) => s + c.v, 0) / (w.length || 1);
-    const patterns = this.findPatterns ? detectPatterns(w) : [];
+    const canvas = this.rendererUsed(w.length) === 'canvas';
+    this.paintItems = [];
+    this.paintSize = { width: box.width, height: box.height };
+    const patterns = this.findPatterns ? this.detected(w) : [];
     marks.forEach((mark, i) => {
       const c = w[i]!;
       const { x, w: sw } = xs[i]!;
@@ -1594,7 +2012,26 @@ export class WarCandlestickChart extends WarChartElement {
       const bottom = py(Math.min(c.o, c.c));
       const hollow = type === 'hollow' && rising;
       let shape: SVGTemplateResult;
-      if (line)
+      if (canvas && !line) {
+        // Painted on the canvas; the element left here takes the pointer and
+        // keeps the candle reachable for keyboards and screen readers.
+        this.paintItems.push({
+          cx,
+          high: py(c.h),
+          low: py(c.l),
+          top,
+          bottom,
+          body: bw,
+          slot: sw,
+          color,
+          hollow,
+          alpha: pressure,
+          kind: type === 'ohlc' || type === 'hlc' ? type : 'candle',
+          open: py(c.o),
+          close: py(c.c),
+        });
+        shape = svg`<rect class="shape" x=${cx - Math.max(1, sw / 2)} y=${py(c.h)} width=${Math.max(1, sw)} height=${Math.max(1, py(c.l) - py(c.h))} style="fill:transparent"></rect>`;
+      } else if (line)
         shape = svg`<circle class="shape" cx=${cx} cy=${py(c.c)} r=${Math.min(4, Math.max(1.5, sw / 3))} style="fill:${color}"></circle>`;
       else if (type === 'ohlc' || type === 'hlc')
         shape = svg`<path class="shape" d="M${cx} ${py(c.h)}V${py(c.l)}${type === 'ohlc' ? `M${cx - sw * 0.35} ${py(c.o)}H${cx}` : ''}M${cx} ${py(c.c)}H${cx + sw * 0.35}" style="stroke:${color};stroke-width:${Math.max(1, this.wickWidth)};fill:none"></path>`;
@@ -1737,10 +2174,15 @@ export class WarCandlestickChart extends WarChartElement {
       const c = w.find((x) => new Date(x.t).toISOString() === key) ?? w.at(-1)!;
       const prev = this.series[this.series.indexOf(c) - 1];
       const change = prev ? ((c.c - prev.c) / prev.c) * 100 : 0;
-      out.push(
-        svg`<text part="ohlc" aria-hidden="true" x=${x0 + 6} y=${main.top + 14} style="font-size:0.8em;${num}">
+      if (this.legendTemplate)
+        out.push(
+          svg`<text part="ohlc" aria-hidden="true" x=${x0 + 6} y=${main.top + 14} style="font-size:0.8em;${num}">${this.legendTemplate({ open: c.o, high: c.h, low: c.l, close: c.c, volume: c.v, time: new Date(c.t).toISOString() }, change)}</text>`,
+        );
+      else
+        out.push(
+          svg`<text part="ohlc" aria-hidden="true" x=${x0 + 6} y=${main.top + 14} style="font-size:0.8em;${num}">
           <tspan style="font-weight:700"><tspan>${this.symbol}</tspan></tspan> O ${this.formatValue(c.o)} H ${this.formatValue(c.h)} L ${this.formatValue(c.l)} C ${this.formatValue(c.c)} <tspan style="fill:${change >= 0 ? this.up : this.down}">${change >= 0 ? '+' : ''}${change.toFixed(2)}%</tspan></text>`,
-      );
+        );
     }
 
     // Navigator.
@@ -1832,13 +2274,14 @@ export class WarCandlestickChart extends WarChartElement {
   }
 
   override render() {
-    return html`${this.renderRanges()}${super.render()}${
-      this.summary
-        ? html`<p part="summary" style="font-size:0.85em">
-            ${this.getSummary()}
-          </p>`
-        : nothing
-    }`;
+    return html`${this.renderRanges()}<slot name="toolbar"></slot
+      >${super.render()}${
+        this.summary
+          ? html`<p part="summary" style="font-size:0.85em">
+              ${this.getSummary()}
+            </p>`
+          : nothing
+      }`;
   }
 }
 
