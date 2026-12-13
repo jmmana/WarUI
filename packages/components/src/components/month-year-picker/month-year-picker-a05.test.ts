@@ -1,3 +1,4 @@
+import { html } from 'lit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import './war-month-year-picker.js';
 import type { WarMonthYearPicker } from './war-month-year-picker.js';
@@ -645,5 +646,37 @@ describe('WarMonthYearPicker A05 — Navigation Controls', () => {
     expect(prevBtn?.querySelector('.myp-nav-icon')?.getAttribute('aria-hidden')).toBe('true');
     expect(prevBtn?.textContent?.trim()).toBe('←');
     expect(nextBtn?.textContent?.trim()).toBe('→');
+  });
+
+  it('MONT-A05-F22 Custom header template', async () => {
+    const el = await makeNav({
+      viewYear: 2025,
+      maxDate: '2026-12',
+      headerTemplate: (ctx) => html`
+        <button type="button" class="custom-prev" ?disabled=${!ctx.canPrev} @click=${ctx.prev}>Back</button>
+        <span class="custom-title">FY ${ctx.visibleRange.startYear}</span>
+        <button type="button" class="custom-next" ?disabled=${!ctx.canNext} @click=${ctx.next}>Forward</button>
+      `,
+    });
+    expect(el.shadowRoot?.querySelector('.custom-title')?.textContent?.trim()).toBe('FY 2025');
+    el.shadowRoot?.querySelector<HTMLButtonElement>('.custom-next')?.click();
+    await el.updateComplete;
+    expect(el.viewYear).toBe(2026);
+    expect(el.shadowRoot?.querySelector('.custom-title')?.textContent?.trim()).toBe('FY 2026');
+    expect(el.shadowRoot?.querySelector<HTMLButtonElement>('.custom-next')?.disabled).toBe(true);
+
+    // Built-in keyboard shortcuts still work
+    await pressGridKey(el, 'PageUp');
+    expect(el.viewYear).toBe(2025);
+
+    // Throwing template falls back safely to default header
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    el.headerTemplate = () => {
+      throw new Error('header template error');
+    };
+    await el.updateComplete;
+    expect(pickerNavButton(el, 'prev')).not.toBeNull();
+    expect(warnSpy).toHaveBeenCalled();
+    warnSpy.mockRestore();
   });
 });
