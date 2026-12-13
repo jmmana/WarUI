@@ -206,6 +206,7 @@ import type { syncAction } from './a11yaction.js';
 import type { syncPosition } from './a11yposition.js';
 import type { syncMotion } from './a11ymotion.js';
 import type { syncForced } from './a11yforced.js';
+import type { syncTarget } from './a11ytarget.js';
 import type { renderFileDrop, renderUploadMark } from './filedrop.js';
 import type {
   renderZoneMenu,
@@ -453,6 +454,7 @@ export interface WarDataViewFeatureSet {
   syncPosition?: typeof syncPosition;
   syncMotion?: typeof syncMotion;
   syncForced?: typeof syncForced;
+  syncTarget?: typeof syncTarget;
   getColumnCount?: typeof getColumnCount;
   syncNames?: typeof syncNames;
   syncRoles?: typeof syncRoles;

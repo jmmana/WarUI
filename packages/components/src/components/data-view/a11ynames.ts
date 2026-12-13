@@ -66,6 +66,8 @@ export interface WarDataViewA11y {
   totalCount?: number | 'unknown';
   /** Motion policy: follow the OS, always reduce or never reduce. Default system. */
   reducedMotion?: 'system' | 'always' | 'never';
+  /** Minimum interactive target size in px (at least 24). */
+  minTargetSize?: number;
   /** px hidden by a sticky bar above the items; focus scrolls clear of it. */
   stickyOffsetTop?: number;
   /** Extra px of scroll margin around a focused item. */

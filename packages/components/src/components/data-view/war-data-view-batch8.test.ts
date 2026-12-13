@@ -1099,3 +1099,29 @@ describe('WarDataView DATA-A09 forced colors', () => {
     expect(css).not.toMatch(/CanvasText|Highlight|GrayText/);
   });
 });
+
+describe('WarDataView DATA-A09 touch targets', () => {
+  it('DATA-A09-F20 sizes targets per density and announces API moves', async () => {
+    const said: string[] = [];
+    const element = await make({
+      layout: 'list',
+      density: 'comfortable',
+      a11y: {
+        label: 'S',
+        warnings: false,
+        announcer: (m: string) => said.push(m),
+      },
+    });
+    expect(element.style.getPropertyValue('--war-target-size')).toBe('44px');
+    expect(q(element, 'style[data-war-target]')!.textContent).toContain(
+      '::after',
+    );
+    element.moveItem(0, 2);
+    expect(said).toContain('Moved to position 3 of 6');
+  });
+  it('DATA-A09-F20 never goes below 24px', async () => {
+    const { targetSizeFor } = await import('./a11ytarget.js');
+    expect(targetSizeFor('compact', 10)).toBe(24);
+    expect(targetSizeFor('standard', 30)).toBe(30);
+  });
+});
