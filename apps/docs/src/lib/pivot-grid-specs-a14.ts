@@ -141,4 +141,28 @@ export const pivotSpecsA14: Record<string, PivotSpec> = {
       state: (el: any) => String((window as any).__b ?? '') + ' issues',
     },
   ],
+  'PIVO-A14-F09': [
+    'Typed events catalogue and live event log',
+    'getEventCatalogue lists every event; startEventLog records them with details.',
+    {
+      props: {
+        rows: ['region'],
+        columns: ['category'],
+        values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }],
+      },
+      actions: {
+        'Start log': (el: any) => {
+          el.startEventLog();
+        },
+        'Switch theme': (el: any) => {
+          el.setTheme('dark');
+        },
+      },
+      state: (el: any) =>
+        el
+          .getEventLog()
+          .map((e: any) => e.name)
+          .join(','),
+    },
+  ],
 };
