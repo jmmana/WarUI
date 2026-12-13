@@ -8,6 +8,7 @@ export interface WarAccordionThemeDefinition {
   tokens: WarAccordionThemeTokens;
   checkContrast?: boolean;
 }
+export type WarAccordionThemeExportFormat = 'dtcg' | 'css';
 export interface WarAccordionThemeChangeDetail {
   theme: string;
   source: 'system' | 'api' | 'registry';
@@ -98,6 +99,38 @@ export const WarTheme = {
     registry.listeners.forEach((listener) => listener(name, entry.extends));
   },
   resolve,
+  /** Client-side token export: DTCG JSON or a CSS custom property snippet. */
+  export(
+    name: string,
+    format: WarAccordionThemeExportFormat = 'dtcg',
+    options: { overriddenOnly?: boolean } = {},
+  ): string {
+    let tokens = resolve(name);
+    const entry = registry.entries.get(name);
+    if (options.overriddenOnly && entry) {
+      const base = resolve(entry.extends);
+      tokens = Object.fromEntries(
+        Object.entries(tokens).filter(
+          ([token, value]) => base[token] !== value,
+        ),
+      );
+    }
+    if (format === 'css')
+      return `:root {\n${Object.entries(tokens)
+        .map(([token, value]) => `  ${token}: ${value};`)
+        .join('\n')}\n}\n`;
+    const out: Record<string, { $value: string; $type: string }> = {};
+    for (const [token, value] of Object.entries(tokens))
+      out[token.slice(2)] = {
+        $value: value,
+        $type: /^(#|rgb|hsl|oklch|oklab|color)/i.test(value)
+          ? 'color'
+          : /^-?[\d.]+(px|rem|em)$/.test(value)
+            ? 'dimension'
+            : 'string',
+      };
+    return JSON.stringify(out, null, 2);
+  },
   names(): string[] {
     return [...reserved]
       .filter((name) => name !== 'auto')

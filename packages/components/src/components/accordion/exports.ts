@@ -88,4 +88,5 @@ export {
   type WarAccordionThemeTokens,
   type WarAccordionThemeDefinition,
   type WarAccordionThemeChangeDetail,
+  type WarAccordionThemeExportFormat,
 } from './accordion-theme.js';
