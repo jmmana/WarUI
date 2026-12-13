@@ -61,6 +61,13 @@ import type {
 } from './groupselect.js';
 import type { isAutoExpanded, syncSearchGroups } from './groupsearch.js';
 import type {
+  getPageInfo,
+  goToPagerPage,
+  pageSlice,
+  pageWindow,
+  renderPager,
+} from './paging.js';
+import type {
   ariaForRow,
   buildRowModel,
   measureRow,
@@ -151,6 +158,11 @@ export interface WarDataViewFeatureSet {
   getViewState?: typeof getViewState;
   setViewState?: typeof setViewState;
   csvCell?: typeof csvCell;
+  pageSlice?: typeof pageSlice;
+  getPageInfo?: typeof getPageInfo;
+  goToPagerPage?: typeof goToPagerPage;
+  renderPager?: typeof renderPager;
+  pageWindow?: typeof pageWindow;
   buildRowModel?: typeof buildRowModel;
   windowRows?: typeof windowRows;
   virtualGroupWindow?: typeof virtualGroupWindow;

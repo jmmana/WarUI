@@ -29,6 +29,10 @@ import type {
   WarDataViewViewState,
 } from './groupexport.js';
 import type {
+  WarDataViewPageInfo,
+  WarDataViewPagingOptions,
+} from './paging.js';
+import type {
   WarDataViewVirtualWindow,
   WarDataViewVirtualizeOptions,
 } from './groupvirtual.js';
@@ -236,6 +240,7 @@ export class WarDataView extends WarElement {
     groupIndent: { type: Number, attribute: 'group-indent' },
     groupOptions: { attribute: false },
     groupDataSource: { attribute: false },
+    paging: { attribute: false },
     virtualize: { attribute: false },
     groupPageSize: { type: Number, attribute: false },
     groupLoadMode: { attribute: false },
@@ -482,6 +487,7 @@ export class WarDataView extends WarElement {
   declare maxGroupDepth?: number;
   declare groupIndent: number;
   declare groupOptions?: WarDataViewGroupOptions;
+  declare paging?: WarDataViewPagingOptions;
   declare virtualize?: boolean | WarDataViewVirtualizeOptions;
   declare groupDataSource?: WarDataViewGroupDataSource;
   declare groupPageSize?: number;
@@ -2941,9 +2947,10 @@ export class WarDataView extends WarElement {
       });
     if (this.compare && this.insertPosition === 'sorted')
       entries.sort((a, b) => this.compare!(a[1], b[1]));
-    return this.treeData
+    const shown = this.treeData
       ? (F.treeVisible?.(this as never, entries) ?? entries)
       : entries;
+    return this.paging ? (F.pageSlice?.(this as never, shown) ?? shown) : shown;
   }
   private accept(rows: WarDataViewItem[], reason: string): void {
     if (!Array.isArray(rows))
@@ -5141,6 +5148,12 @@ export class WarDataView extends WarElement {
   getSelection(): WarDataViewGroupSelection | undefined {
     return F.getSelection?.(this as never);
   }
+  getPageInfo(): WarDataViewPageInfo | undefined {
+    return F.getPageInfo?.(this as never);
+  }
+  goToPagerPage(page: number): void {
+    F.goToPagerPage?.(this as never, page, 'api');
+  }
   scrollToGroup(keyPath: string[]): void {
     F.scrollToGroupVirtual?.(this as never, keyPath);
   }
@@ -5543,7 +5556,7 @@ export class WarDataView extends WarElement {
       this.state === 'refreshing' ||
       (this.state === 'error' &&
         (this.keepDataOnError || this.errorMode === 'inline'));
-    return html`${this.toolbarTemplate('top')}${this.layoutSwitcherTemplate()}${this.searchTemplate()}${this.presetsTemplate()}${this.facetPanel()}${F.renderGroupPanel?.(this as never)}${F.renderIndexBar?.(this as never)}${this.chipsTemplate()}${this.sortTemplate()}${this.slotWrapper('Header', this.slots?.header ?? this.headerTemplate)}
+    return html`${this.toolbarTemplate('top')}${F.renderPager?.(this as never, 'top')}${this.layoutSwitcherTemplate()}${this.searchTemplate()}${this.presetsTemplate()}${this.facetPanel()}${F.renderGroupPanel?.(this as never)}${F.renderIndexBar?.(this as never)}${this.chipsTemplate()}${this.sortTemplate()}${this.slotWrapper('Header', this.slots?.header ?? this.headerTemplate)}
       <div
         role="grid"
         aria-label="Data view"
@@ -5653,7 +5666,7 @@ export class WarDataView extends WarElement {
           : nothing
       }
       ${this.slotWrapper('Footer', this.slots?.footer ?? this.footerTemplate)}
-      ${this.toolbarTemplate('bottom')}
+      ${F.renderPager?.(this as never, 'bottom')}${this.toolbarTemplate('bottom')}
       <div role="status" aria-live="polite">${this.announcement}</div>`;
   }
 }

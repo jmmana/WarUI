@@ -200,3 +200,74 @@ describe('WarDataView DATA-A05 virtualized groups', () => {
     );
   });
 });
+
+describe('WarDataView DATA-A06 paging', () => {
+  const orders = Array.from({ length: 1250 }, (_, id) => ({ id }));
+  const root = (e: WarDataView): ParentNode => e.shadowRoot ?? e;
+  async function paged(options = {}): Promise<WarDataView> {
+    const element = view();
+    element.data = orders;
+    element.paging = { pageSize: 25, ...options };
+    await mount(element);
+    return element;
+  }
+
+  it('DATA-A06-F01 slices the page, windows the numbers and fires page-change once', async () => {
+    const element = await paged({ maxVisiblePages: 5 });
+    const changes = vi.fn();
+    element.addEventListener('war-page-change', (e) =>
+      changes((e as CustomEvent).detail),
+    );
+    expect(element.getPageInfo()).toMatchObject({
+      page: 1,
+      pageCount: 50,
+      from: 1,
+      to: 25,
+      total: 1250,
+    });
+    expect(element.visibleKeys()).toHaveLength(25);
+    const nav = root(element).querySelector('nav[aria-label="Pagination"]')!;
+    const numbered = [...nav.querySelectorAll('button[aria-label^="Page "]')];
+    expect(numbered.length).toBeLessThanOrEqual(5 + 2);
+    expect(
+      nav.querySelector('[aria-current="page"]')!.textContent!.trim(),
+    ).toBe('1');
+    expect(
+      nav.querySelector<HTMLButtonElement>('[aria-label="First page"]')!
+        .disabled,
+    ).toBe(true);
+    element.goToPagerPage(12);
+    element.goToPagerPage(12);
+    await element.updateComplete;
+    expect(changes).toHaveBeenCalledTimes(1);
+    expect(changes.mock.calls[0]![0]).toMatchObject({
+      previousPage: 1,
+      page: 12,
+    });
+    expect(element.getPageInfo()).toMatchObject({ from: 276, to: 300 });
+    expect(element.visibleKeys()[0]).toBe(275);
+  });
+
+  it('DATA-A06-F01 clamps invalid pages, shrinking totals and handles one page or none', async () => {
+    const { pageWindow } = await import('./paging.js');
+    expect(pageWindow(1, 1)).toEqual([{ type: 'page', page: 1 }]);
+    expect(pageWindow(1, 2, 7)).toHaveLength(2);
+    expect(
+      pageWindow(10, 1000, 7).filter((i) => i.type === 'ellipsis'),
+    ).toHaveLength(2);
+    const element = await paged();
+    element.goToPagerPage(-5);
+    element.goToPagerPage(Number.NaN);
+    expect(element.getPageInfo()!.page).toBe(1);
+    element.goToPagerPage(50);
+    await element.updateComplete;
+    element.data = orders.slice(0, 30);
+    await element.updateComplete;
+    expect(element.getPageInfo()).toMatchObject({ page: 2, pageCount: 2 });
+    element.data = [];
+    await element.updateComplete;
+    expect(
+      root(element).querySelector('nav[aria-label="Pagination"]'),
+    ).toBeNull();
+  });
+});
