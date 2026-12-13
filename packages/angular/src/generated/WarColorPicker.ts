@@ -9,21 +9,32 @@ import {
 } from '@angular/core';
 import type {
   WarColorPickerAdaptiveRules,
+  WarColorPickerAlphaOutput,
   WarColorPickerAnchorElement,
   WarColorPickerAxisLockModifier,
+  WarColorPickerChannelUnit,
+  WarColorPickerCmykConverter,
+  WarColorPickerColor,
   WarColorPickerCommitMode,
   WarColorPickerDisplayMode,
   WarColorPickerFormat,
+  WarColorPickerFormatOptions,
+  WarColorPickerHexLength,
+  WarColorPickerHueUnit,
   WarColorPickerOrientation,
   WarColorPickerPanel,
   WarColorPickerPanelSlots,
+  WarColorPickerParseError,
   WarColorPickerParser,
   WarColorPickerPlacement,
   WarColorPickerPortalTarget,
   WarColorPickerPosition,
+  WarColorPickerPrecision,
   WarColorPickerRenderer,
+  WarColorPickerRoundingMode,
   WarColorPickerSheetHeight,
   WarColorPickerSize,
+  WarColorPickerSyntax,
   WarColorPickerTriangleRotation,
   WarColorPickerTrigger,
   WarColorPickerValue,
@@ -35,6 +46,59 @@ type NativeElement = HTMLElement & {
   value?: WarColorPickerValue | undefined;
   defaultValue?: WarColorPickerValue;
   format?: WarColorPickerFormat;
+  hexLength?: WarColorPickerHexLength;
+  hexCase?: 'lower' | 'upper';
+  hexPrefix?: boolean;
+  rgbSyntax?: WarColorPickerSyntax;
+  rgbChannelUnit?: WarColorPickerChannelUnit;
+  alphaUnit?: WarColorPickerChannelUnit;
+  hueUnit?: WarColorPickerHueUnit;
+  hslSyntax?: WarColorPickerSyntax;
+  hsvLabel?: 'HSV' | 'HSB';
+  hsvStringTemplate?: string | undefined;
+  formats?: WarColorPickerFormat[] | undefined;
+  showFormatSwitcher?: boolean;
+  formatSwitcherVariant?: 'select' | 'cycle' | 'tabs';
+  getValue?: () => unknown;
+  onGamutChange?:
+    ((state: { outOfGamut: boolean; distance: number }) => void) | undefined;
+  cmykConverter?: WarColorPickerCmykConverter | undefined;
+  cmykStringTemplate?: string | undefined;
+  showApproximationNotice?: boolean | undefined;
+  acceptedSyntax?: 'css4' | 'css3' | 'loose' | undefined;
+  onParseError?: ((error: WarColorPickerParseError) => void) | undefined;
+  valueType?: 'string' | 'object' | 'custom' | undefined;
+  serialize?: ((color: WarColorPickerColor) => unknown) | undefined;
+  deserialize?: ((value: unknown) => WarColorPickerValue) | undefined;
+  onError?: ((error: unknown) => void) | undefined;
+  roundOnlyOnOutput?: boolean | undefined;
+  workingGamut?: 'srgb' | 'display-p3' | 'rec2020' | undefined;
+  detectDisplayGamut?: boolean | undefined;
+  onDisplayGamutDetected?: ((gamut: string) => void) | undefined;
+  fallbackFormat?: WarColorPickerFormat | undefined;
+  gamutCheck?: string[] | undefined;
+  showGamutWarning?: boolean | undefined;
+  gamutDistanceMetric?: 'deltaEOK' | 'deltaE2000' | undefined;
+  gamutMap?: 'clip' | 'css4-chroma' | 'custom' | 'none' | undefined;
+  gamutMapTarget?: string | undefined;
+  customGamutMapper?: ((color: number[]) => number[]) | undefined;
+  mapOn?: 'output' | 'commit' | 'never' | undefined;
+  showFormatTable?: boolean | undefined;
+  formatTableFormats?: WarColorPickerFormat[] | undefined;
+  copyFormatter?: ((format: string, text: string) => string) | undefined;
+  emitNone?: boolean | undefined;
+  preserveHueOnAchromatic?: boolean | undefined;
+  outputFormat?: WarColorPickerFormat | undefined;
+  alphaOutput?: WarColorPickerAlphaOutput;
+  alphaPrecision?: number;
+  precision?: WarColorPickerPrecision | undefined;
+  roundingMode?: WarColorPickerRoundingMode;
+  trimTrailingZeros?: boolean;
+  oklchLightnessUnit?: WarColorPickerChannelUnit;
+  preferNamedOutput?: boolean;
+  allowCurrentColor?: boolean;
+  currentColorResolver?: WarColorPickerFormatOptions['currentColorResolver'];
+  namedColorMatch?: 'exact' | 'off';
   displayMode?: WarColorPickerDisplayMode;
   variant?: WarColorPickerVariant;
   showAlpha?: boolean;
@@ -99,6 +163,77 @@ export class WarColorPicker {
   readonly value = input<WarColorPickerValue | undefined>();
   readonly defaultValue = input<WarColorPickerValue>();
   readonly format = input<WarColorPickerFormat>();
+  readonly hexLength = input<WarColorPickerHexLength>();
+  readonly hexCase = input<'lower' | 'upper'>();
+  readonly hexPrefix = input<boolean>();
+  readonly rgbSyntax = input<WarColorPickerSyntax>();
+  readonly rgbChannelUnit = input<WarColorPickerChannelUnit>();
+  readonly alphaUnit = input<WarColorPickerChannelUnit>();
+  readonly hueUnit = input<WarColorPickerHueUnit>();
+  readonly hslSyntax = input<WarColorPickerSyntax>();
+  readonly hsvLabel = input<'HSV' | 'HSB'>();
+  readonly hsvStringTemplate = input<string | undefined>();
+  readonly formats = input<WarColorPickerFormat[] | undefined>();
+  readonly showFormatSwitcher = input<boolean>();
+  readonly formatSwitcherVariant = input<'select' | 'cycle' | 'tabs'>();
+  readonly getValue = input<() => unknown>();
+  readonly onGamutChange = input<
+    ((state: { outOfGamut: boolean; distance: number }) => void) | undefined
+  >();
+  readonly cmykConverter = input<WarColorPickerCmykConverter | undefined>();
+  readonly cmykStringTemplate = input<string | undefined>();
+  readonly showApproximationNotice = input<boolean | undefined>();
+  readonly acceptedSyntax = input<'css4' | 'css3' | 'loose' | undefined>();
+  readonly onParseError = input<
+    ((error: WarColorPickerParseError) => void) | undefined
+  >();
+  readonly valueType = input<'string' | 'object' | 'custom' | undefined>();
+  readonly serialize = input<
+    ((color: WarColorPickerColor) => unknown) | undefined
+  >();
+  readonly deserialize = input<
+    ((value: unknown) => WarColorPickerValue) | undefined
+  >();
+  readonly onError = input<((error: unknown) => void) | undefined>();
+  readonly roundOnlyOnOutput = input<boolean | undefined>();
+  readonly workingGamut = input<
+    'srgb' | 'display-p3' | 'rec2020' | undefined
+  >();
+  readonly detectDisplayGamut = input<boolean | undefined>();
+  readonly onDisplayGamutDetected = input<
+    ((gamut: string) => void) | undefined
+  >();
+  readonly fallbackFormat = input<WarColorPickerFormat | undefined>();
+  readonly gamutCheck = input<string[] | undefined>();
+  readonly showGamutWarning = input<boolean | undefined>();
+  readonly gamutDistanceMetric = input<'deltaEOK' | 'deltaE2000' | undefined>();
+  readonly gamutMap = input<
+    'clip' | 'css4-chroma' | 'custom' | 'none' | undefined
+  >();
+  readonly gamutMapTarget = input<string | undefined>();
+  readonly customGamutMapper = input<
+    ((color: number[]) => number[]) | undefined
+  >();
+  readonly mapOn = input<'output' | 'commit' | 'never' | undefined>();
+  readonly showFormatTable = input<boolean | undefined>();
+  readonly formatTableFormats = input<WarColorPickerFormat[] | undefined>();
+  readonly copyFormatter = input<
+    ((format: string, text: string) => string) | undefined
+  >();
+  readonly emitNone = input<boolean | undefined>();
+  readonly preserveHueOnAchromatic = input<boolean | undefined>();
+  readonly outputFormat = input<WarColorPickerFormat | undefined>();
+  readonly alphaOutput = input<WarColorPickerAlphaOutput>();
+  readonly alphaPrecision = input<number>();
+  readonly precision = input<WarColorPickerPrecision | undefined>();
+  readonly roundingMode = input<WarColorPickerRoundingMode>();
+  readonly trimTrailingZeros = input<boolean>();
+  readonly oklchLightnessUnit = input<WarColorPickerChannelUnit>();
+  readonly preferNamedOutput = input<boolean>();
+  readonly allowCurrentColor = input<boolean>();
+  readonly currentColorResolver =
+    input<WarColorPickerFormatOptions['currentColorResolver']>();
+  readonly namedColorMatch = input<'exact' | 'off'>();
   readonly displayMode = input<WarColorPickerDisplayMode>();
   readonly variant = input<WarColorPickerVariant>();
   readonly showAlpha = input<boolean>();
@@ -158,6 +293,130 @@ export class WarColorPicker {
       if (defaultValue !== undefined) control.defaultValue = defaultValue;
       const format = this.format();
       if (format !== undefined) control.format = format;
+      const hexLength = this.hexLength();
+      if (hexLength !== undefined) control.hexLength = hexLength;
+      const hexCase = this.hexCase();
+      if (hexCase !== undefined) control.hexCase = hexCase;
+      const hexPrefix = this.hexPrefix();
+      if (hexPrefix !== undefined) control.hexPrefix = hexPrefix;
+      const rgbSyntax = this.rgbSyntax();
+      if (rgbSyntax !== undefined) control.rgbSyntax = rgbSyntax;
+      const rgbChannelUnit = this.rgbChannelUnit();
+      if (rgbChannelUnit !== undefined) control.rgbChannelUnit = rgbChannelUnit;
+      const alphaUnit = this.alphaUnit();
+      if (alphaUnit !== undefined) control.alphaUnit = alphaUnit;
+      const hueUnit = this.hueUnit();
+      if (hueUnit !== undefined) control.hueUnit = hueUnit;
+      const hslSyntax = this.hslSyntax();
+      if (hslSyntax !== undefined) control.hslSyntax = hslSyntax;
+      const hsvLabel = this.hsvLabel();
+      if (hsvLabel !== undefined) control.hsvLabel = hsvLabel;
+      const hsvStringTemplate = this.hsvStringTemplate();
+      if (hsvStringTemplate !== undefined)
+        control.hsvStringTemplate = hsvStringTemplate;
+      const formats = this.formats();
+      if (formats !== undefined) control.formats = formats;
+      const showFormatSwitcher = this.showFormatSwitcher();
+      if (showFormatSwitcher !== undefined)
+        control.showFormatSwitcher = showFormatSwitcher;
+      const formatSwitcherVariant = this.formatSwitcherVariant();
+      if (formatSwitcherVariant !== undefined)
+        control.formatSwitcherVariant = formatSwitcherVariant;
+      const getValue = this.getValue();
+      if (getValue !== undefined) control.getValue = getValue;
+      const onGamutChange = this.onGamutChange();
+      if (onGamutChange !== undefined) control.onGamutChange = onGamutChange;
+      const cmykConverter = this.cmykConverter();
+      if (cmykConverter !== undefined) control.cmykConverter = cmykConverter;
+      const cmykStringTemplate = this.cmykStringTemplate();
+      if (cmykStringTemplate !== undefined)
+        control.cmykStringTemplate = cmykStringTemplate;
+      const showApproximationNotice = this.showApproximationNotice();
+      if (showApproximationNotice !== undefined)
+        control.showApproximationNotice = showApproximationNotice;
+      const acceptedSyntax = this.acceptedSyntax();
+      if (acceptedSyntax !== undefined) control.acceptedSyntax = acceptedSyntax;
+      const onParseError = this.onParseError();
+      if (onParseError !== undefined) control.onParseError = onParseError;
+      const valueType = this.valueType();
+      if (valueType !== undefined) control.valueType = valueType;
+      const serialize = this.serialize();
+      if (serialize !== undefined) control.serialize = serialize;
+      const deserialize = this.deserialize();
+      if (deserialize !== undefined) control.deserialize = deserialize;
+      const onError = this.onError();
+      if (onError !== undefined) control.onError = onError;
+      const roundOnlyOnOutput = this.roundOnlyOnOutput();
+      if (roundOnlyOnOutput !== undefined)
+        control.roundOnlyOnOutput = roundOnlyOnOutput;
+      const workingGamut = this.workingGamut();
+      if (workingGamut !== undefined) control.workingGamut = workingGamut;
+      const detectDisplayGamut = this.detectDisplayGamut();
+      if (detectDisplayGamut !== undefined)
+        control.detectDisplayGamut = detectDisplayGamut;
+      const onDisplayGamutDetected = this.onDisplayGamutDetected();
+      if (onDisplayGamutDetected !== undefined)
+        control.onDisplayGamutDetected = onDisplayGamutDetected;
+      const fallbackFormat = this.fallbackFormat();
+      if (fallbackFormat !== undefined) control.fallbackFormat = fallbackFormat;
+      const gamutCheck = this.gamutCheck();
+      if (gamutCheck !== undefined) control.gamutCheck = gamutCheck;
+      const showGamutWarning = this.showGamutWarning();
+      if (showGamutWarning !== undefined)
+        control.showGamutWarning = showGamutWarning;
+      const gamutDistanceMetric = this.gamutDistanceMetric();
+      if (gamutDistanceMetric !== undefined)
+        control.gamutDistanceMetric = gamutDistanceMetric;
+      const gamutMap = this.gamutMap();
+      if (gamutMap !== undefined) control.gamutMap = gamutMap;
+      const gamutMapTarget = this.gamutMapTarget();
+      if (gamutMapTarget !== undefined) control.gamutMapTarget = gamutMapTarget;
+      const customGamutMapper = this.customGamutMapper();
+      if (customGamutMapper !== undefined)
+        control.customGamutMapper = customGamutMapper;
+      const mapOn = this.mapOn();
+      if (mapOn !== undefined) control.mapOn = mapOn;
+      const showFormatTable = this.showFormatTable();
+      if (showFormatTable !== undefined)
+        control.showFormatTable = showFormatTable;
+      const formatTableFormats = this.formatTableFormats();
+      if (formatTableFormats !== undefined)
+        control.formatTableFormats = formatTableFormats;
+      const copyFormatter = this.copyFormatter();
+      if (copyFormatter !== undefined) control.copyFormatter = copyFormatter;
+      const emitNone = this.emitNone();
+      if (emitNone !== undefined) control.emitNone = emitNone;
+      const preserveHueOnAchromatic = this.preserveHueOnAchromatic();
+      if (preserveHueOnAchromatic !== undefined)
+        control.preserveHueOnAchromatic = preserveHueOnAchromatic;
+      const outputFormat = this.outputFormat();
+      if (outputFormat !== undefined) control.outputFormat = outputFormat;
+      const alphaOutput = this.alphaOutput();
+      if (alphaOutput !== undefined) control.alphaOutput = alphaOutput;
+      const alphaPrecision = this.alphaPrecision();
+      if (alphaPrecision !== undefined) control.alphaPrecision = alphaPrecision;
+      const precision = this.precision();
+      if (precision !== undefined) control.precision = precision;
+      const roundingMode = this.roundingMode();
+      if (roundingMode !== undefined) control.roundingMode = roundingMode;
+      const trimTrailingZeros = this.trimTrailingZeros();
+      if (trimTrailingZeros !== undefined)
+        control.trimTrailingZeros = trimTrailingZeros;
+      const oklchLightnessUnit = this.oklchLightnessUnit();
+      if (oklchLightnessUnit !== undefined)
+        control.oklchLightnessUnit = oklchLightnessUnit;
+      const preferNamedOutput = this.preferNamedOutput();
+      if (preferNamedOutput !== undefined)
+        control.preferNamedOutput = preferNamedOutput;
+      const allowCurrentColor = this.allowCurrentColor();
+      if (allowCurrentColor !== undefined)
+        control.allowCurrentColor = allowCurrentColor;
+      const currentColorResolver = this.currentColorResolver();
+      if (currentColorResolver !== undefined)
+        control.currentColorResolver = currentColorResolver;
+      const namedColorMatch = this.namedColorMatch();
+      if (namedColorMatch !== undefined)
+        control.namedColorMatch = namedColorMatch;
       const displayMode = this.displayMode();
       if (displayMode !== undefined) control.displayMode = displayMode;
       const variant = this.variant();

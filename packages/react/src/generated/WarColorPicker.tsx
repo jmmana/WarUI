@@ -3,21 +3,32 @@
 import '@warlockcode/warui/components/color-picker/war-color-picker';
 import type {
   WarColorPickerAdaptiveRules,
+  WarColorPickerAlphaOutput,
   WarColorPickerAnchorElement,
   WarColorPickerAxisLockModifier,
+  WarColorPickerChannelUnit,
+  WarColorPickerCmykConverter,
+  WarColorPickerColor,
   WarColorPickerCommitMode,
   WarColorPickerDisplayMode,
   WarColorPickerFormat,
+  WarColorPickerFormatOptions,
+  WarColorPickerHexLength,
+  WarColorPickerHueUnit,
   WarColorPickerOrientation,
   WarColorPickerPanel,
   WarColorPickerPanelSlots,
+  WarColorPickerParseError,
   WarColorPickerParser,
   WarColorPickerPlacement,
   WarColorPickerPortalTarget,
   WarColorPickerPosition,
+  WarColorPickerPrecision,
   WarColorPickerRenderer,
+  WarColorPickerRoundingMode,
   WarColorPickerSheetHeight,
   WarColorPickerSize,
+  WarColorPickerSyntax,
   WarColorPickerTriangleRotation,
   WarColorPickerTrigger,
   WarColorPickerValue,
@@ -38,6 +49,59 @@ type NativeElement = HTMLElement & {
   value?: WarColorPickerValue | undefined;
   defaultValue?: WarColorPickerValue;
   format?: WarColorPickerFormat;
+  hexLength?: WarColorPickerHexLength;
+  hexCase?: 'lower' | 'upper';
+  hexPrefix?: boolean;
+  rgbSyntax?: WarColorPickerSyntax;
+  rgbChannelUnit?: WarColorPickerChannelUnit;
+  alphaUnit?: WarColorPickerChannelUnit;
+  hueUnit?: WarColorPickerHueUnit;
+  hslSyntax?: WarColorPickerSyntax;
+  hsvLabel?: 'HSV' | 'HSB';
+  hsvStringTemplate?: string | undefined;
+  formats?: WarColorPickerFormat[] | undefined;
+  showFormatSwitcher?: boolean;
+  formatSwitcherVariant?: 'select' | 'cycle' | 'tabs';
+  getValue?: () => unknown;
+  onGamutChange?:
+    ((state: { outOfGamut: boolean; distance: number }) => void) | undefined;
+  cmykConverter?: WarColorPickerCmykConverter | undefined;
+  cmykStringTemplate?: string | undefined;
+  showApproximationNotice?: boolean | undefined;
+  acceptedSyntax?: 'css4' | 'css3' | 'loose' | undefined;
+  onParseError?: ((error: WarColorPickerParseError) => void) | undefined;
+  valueType?: 'string' | 'object' | 'custom' | undefined;
+  serialize?: ((color: WarColorPickerColor) => unknown) | undefined;
+  deserialize?: ((value: unknown) => WarColorPickerValue) | undefined;
+  onError?: ((error: unknown) => void) | undefined;
+  roundOnlyOnOutput?: boolean | undefined;
+  workingGamut?: 'srgb' | 'display-p3' | 'rec2020' | undefined;
+  detectDisplayGamut?: boolean | undefined;
+  onDisplayGamutDetected?: ((gamut: string) => void) | undefined;
+  fallbackFormat?: WarColorPickerFormat | undefined;
+  gamutCheck?: string[] | undefined;
+  showGamutWarning?: boolean | undefined;
+  gamutDistanceMetric?: 'deltaEOK' | 'deltaE2000' | undefined;
+  gamutMap?: 'clip' | 'css4-chroma' | 'custom' | 'none' | undefined;
+  gamutMapTarget?: string | undefined;
+  customGamutMapper?: ((color: number[]) => number[]) | undefined;
+  mapOn?: 'output' | 'commit' | 'never' | undefined;
+  showFormatTable?: boolean | undefined;
+  formatTableFormats?: WarColorPickerFormat[] | undefined;
+  copyFormatter?: ((format: string, text: string) => string) | undefined;
+  emitNone?: boolean | undefined;
+  preserveHueOnAchromatic?: boolean | undefined;
+  outputFormat?: WarColorPickerFormat | undefined;
+  alphaOutput?: WarColorPickerAlphaOutput;
+  alphaPrecision?: number;
+  precision?: WarColorPickerPrecision | undefined;
+  roundingMode?: WarColorPickerRoundingMode;
+  trimTrailingZeros?: boolean;
+  oklchLightnessUnit?: WarColorPickerChannelUnit;
+  preferNamedOutput?: boolean;
+  allowCurrentColor?: boolean;
+  currentColorResolver?: WarColorPickerFormatOptions['currentColorResolver'];
+  namedColorMatch?: 'exact' | 'off';
   displayMode?: WarColorPickerDisplayMode;
   variant?: WarColorPickerVariant;
   showAlpha?: boolean;
@@ -91,6 +155,58 @@ export interface WarColorPickerProps extends Omit<
   | 'value'
   | 'defaultValue'
   | 'format'
+  | 'hexLength'
+  | 'hexCase'
+  | 'hexPrefix'
+  | 'rgbSyntax'
+  | 'rgbChannelUnit'
+  | 'alphaUnit'
+  | 'hueUnit'
+  | 'hslSyntax'
+  | 'hsvLabel'
+  | 'hsvStringTemplate'
+  | 'formats'
+  | 'showFormatSwitcher'
+  | 'formatSwitcherVariant'
+  | 'getValue'
+  | 'onGamutChange'
+  | 'cmykConverter'
+  | 'cmykStringTemplate'
+  | 'showApproximationNotice'
+  | 'acceptedSyntax'
+  | 'onParseError'
+  | 'valueType'
+  | 'serialize'
+  | 'deserialize'
+  | 'onError'
+  | 'roundOnlyOnOutput'
+  | 'workingGamut'
+  | 'detectDisplayGamut'
+  | 'onDisplayGamutDetected'
+  | 'fallbackFormat'
+  | 'gamutCheck'
+  | 'showGamutWarning'
+  | 'gamutDistanceMetric'
+  | 'gamutMap'
+  | 'gamutMapTarget'
+  | 'customGamutMapper'
+  | 'mapOn'
+  | 'showFormatTable'
+  | 'formatTableFormats'
+  | 'copyFormatter'
+  | 'emitNone'
+  | 'preserveHueOnAchromatic'
+  | 'outputFormat'
+  | 'alphaOutput'
+  | 'alphaPrecision'
+  | 'precision'
+  | 'roundingMode'
+  | 'trimTrailingZeros'
+  | 'oklchLightnessUnit'
+  | 'preferNamedOutput'
+  | 'allowCurrentColor'
+  | 'currentColorResolver'
+  | 'namedColorMatch'
   | 'displayMode'
   | 'variant'
   | 'showAlpha'
@@ -143,6 +259,59 @@ export interface WarColorPickerProps extends Omit<
   value?: WarColorPickerValue | undefined;
   defaultValue?: WarColorPickerValue;
   format?: WarColorPickerFormat;
+  hexLength?: WarColorPickerHexLength;
+  hexCase?: 'lower' | 'upper';
+  hexPrefix?: boolean;
+  rgbSyntax?: WarColorPickerSyntax;
+  rgbChannelUnit?: WarColorPickerChannelUnit;
+  alphaUnit?: WarColorPickerChannelUnit;
+  hueUnit?: WarColorPickerHueUnit;
+  hslSyntax?: WarColorPickerSyntax;
+  hsvLabel?: 'HSV' | 'HSB';
+  hsvStringTemplate?: string | undefined;
+  formats?: WarColorPickerFormat[] | undefined;
+  showFormatSwitcher?: boolean;
+  formatSwitcherVariant?: 'select' | 'cycle' | 'tabs';
+  getValue?: () => unknown;
+  onGamutChange?:
+    ((state: { outOfGamut: boolean; distance: number }) => void) | undefined;
+  cmykConverter?: WarColorPickerCmykConverter | undefined;
+  cmykStringTemplate?: string | undefined;
+  showApproximationNotice?: boolean | undefined;
+  acceptedSyntax?: 'css4' | 'css3' | 'loose' | undefined;
+  onParseError?: ((error: WarColorPickerParseError) => void) | undefined;
+  valueType?: 'string' | 'object' | 'custom' | undefined;
+  serialize?: ((color: WarColorPickerColor) => unknown) | undefined;
+  deserialize?: ((value: unknown) => WarColorPickerValue) | undefined;
+  onError?: ((error: unknown) => void) | undefined;
+  roundOnlyOnOutput?: boolean | undefined;
+  workingGamut?: 'srgb' | 'display-p3' | 'rec2020' | undefined;
+  detectDisplayGamut?: boolean | undefined;
+  onDisplayGamutDetected?: ((gamut: string) => void) | undefined;
+  fallbackFormat?: WarColorPickerFormat | undefined;
+  gamutCheck?: string[] | undefined;
+  showGamutWarning?: boolean | undefined;
+  gamutDistanceMetric?: 'deltaEOK' | 'deltaE2000' | undefined;
+  gamutMap?: 'clip' | 'css4-chroma' | 'custom' | 'none' | undefined;
+  gamutMapTarget?: string | undefined;
+  customGamutMapper?: ((color: number[]) => number[]) | undefined;
+  mapOn?: 'output' | 'commit' | 'never' | undefined;
+  showFormatTable?: boolean | undefined;
+  formatTableFormats?: WarColorPickerFormat[] | undefined;
+  copyFormatter?: ((format: string, text: string) => string) | undefined;
+  emitNone?: boolean | undefined;
+  preserveHueOnAchromatic?: boolean | undefined;
+  outputFormat?: WarColorPickerFormat | undefined;
+  alphaOutput?: WarColorPickerAlphaOutput;
+  alphaPrecision?: number;
+  precision?: WarColorPickerPrecision | undefined;
+  roundingMode?: WarColorPickerRoundingMode;
+  trimTrailingZeros?: boolean;
+  oklchLightnessUnit?: WarColorPickerChannelUnit;
+  preferNamedOutput?: boolean;
+  allowCurrentColor?: boolean;
+  currentColorResolver?: WarColorPickerFormatOptions['currentColorResolver'];
+  namedColorMatch?: 'exact' | 'off';
   displayMode?: WarColorPickerDisplayMode;
   variant?: WarColorPickerVariant;
   showAlpha?: boolean;
@@ -199,6 +368,58 @@ export const WarColorPicker = forwardRef<HTMLElement, WarColorPickerProps>(
       value,
       defaultValue,
       format,
+      hexLength,
+      hexCase,
+      hexPrefix,
+      rgbSyntax,
+      rgbChannelUnit,
+      alphaUnit,
+      hueUnit,
+      hslSyntax,
+      hsvLabel,
+      hsvStringTemplate,
+      formats,
+      showFormatSwitcher,
+      formatSwitcherVariant,
+      getValue,
+      onGamutChange,
+      cmykConverter,
+      cmykStringTemplate,
+      showApproximationNotice,
+      acceptedSyntax,
+      onParseError,
+      valueType,
+      serialize,
+      deserialize,
+      onError,
+      roundOnlyOnOutput,
+      workingGamut,
+      detectDisplayGamut,
+      onDisplayGamutDetected,
+      fallbackFormat,
+      gamutCheck,
+      showGamutWarning,
+      gamutDistanceMetric,
+      gamutMap,
+      gamutMapTarget,
+      customGamutMapper,
+      mapOn,
+      showFormatTable,
+      formatTableFormats,
+      copyFormatter,
+      emitNone,
+      preserveHueOnAchromatic,
+      outputFormat,
+      alphaOutput,
+      alphaPrecision,
+      precision,
+      roundingMode,
+      trimTrailingZeros,
+      oklchLightnessUnit,
+      preferNamedOutput,
+      allowCurrentColor,
+      currentColorResolver,
+      namedColorMatch,
       displayMode,
       variant,
       showAlpha,
@@ -261,6 +482,76 @@ export const WarColorPicker = forwardRef<HTMLElement, WarColorPickerProps>(
       if (value !== undefined) node.value = value;
       if (defaultValue !== undefined) node.defaultValue = defaultValue;
       if (format !== undefined) node.format = format;
+      if (hexLength !== undefined) node.hexLength = hexLength;
+      if (hexCase !== undefined) node.hexCase = hexCase;
+      if (hexPrefix !== undefined) node.hexPrefix = hexPrefix;
+      if (rgbSyntax !== undefined) node.rgbSyntax = rgbSyntax;
+      if (rgbChannelUnit !== undefined) node.rgbChannelUnit = rgbChannelUnit;
+      if (alphaUnit !== undefined) node.alphaUnit = alphaUnit;
+      if (hueUnit !== undefined) node.hueUnit = hueUnit;
+      if (hslSyntax !== undefined) node.hslSyntax = hslSyntax;
+      if (hsvLabel !== undefined) node.hsvLabel = hsvLabel;
+      if (hsvStringTemplate !== undefined)
+        node.hsvStringTemplate = hsvStringTemplate;
+      if (formats !== undefined) node.formats = formats;
+      if (showFormatSwitcher !== undefined)
+        node.showFormatSwitcher = showFormatSwitcher;
+      if (formatSwitcherVariant !== undefined)
+        node.formatSwitcherVariant = formatSwitcherVariant;
+      if (getValue !== undefined) node.getValue = getValue;
+      if (onGamutChange !== undefined) node.onGamutChange = onGamutChange;
+      if (cmykConverter !== undefined) node.cmykConverter = cmykConverter;
+      if (cmykStringTemplate !== undefined)
+        node.cmykStringTemplate = cmykStringTemplate;
+      if (showApproximationNotice !== undefined)
+        node.showApproximationNotice = showApproximationNotice;
+      if (acceptedSyntax !== undefined) node.acceptedSyntax = acceptedSyntax;
+      if (onParseError !== undefined) node.onParseError = onParseError;
+      if (valueType !== undefined) node.valueType = valueType;
+      if (serialize !== undefined) node.serialize = serialize;
+      if (deserialize !== undefined) node.deserialize = deserialize;
+      if (onError !== undefined) node.onError = onError;
+      if (roundOnlyOnOutput !== undefined)
+        node.roundOnlyOnOutput = roundOnlyOnOutput;
+      if (workingGamut !== undefined) node.workingGamut = workingGamut;
+      if (detectDisplayGamut !== undefined)
+        node.detectDisplayGamut = detectDisplayGamut;
+      if (onDisplayGamutDetected !== undefined)
+        node.onDisplayGamutDetected = onDisplayGamutDetected;
+      if (fallbackFormat !== undefined) node.fallbackFormat = fallbackFormat;
+      if (gamutCheck !== undefined) node.gamutCheck = gamutCheck;
+      if (showGamutWarning !== undefined)
+        node.showGamutWarning = showGamutWarning;
+      if (gamutDistanceMetric !== undefined)
+        node.gamutDistanceMetric = gamutDistanceMetric;
+      if (gamutMap !== undefined) node.gamutMap = gamutMap;
+      if (gamutMapTarget !== undefined) node.gamutMapTarget = gamutMapTarget;
+      if (customGamutMapper !== undefined)
+        node.customGamutMapper = customGamutMapper;
+      if (mapOn !== undefined) node.mapOn = mapOn;
+      if (showFormatTable !== undefined) node.showFormatTable = showFormatTable;
+      if (formatTableFormats !== undefined)
+        node.formatTableFormats = formatTableFormats;
+      if (copyFormatter !== undefined) node.copyFormatter = copyFormatter;
+      if (emitNone !== undefined) node.emitNone = emitNone;
+      if (preserveHueOnAchromatic !== undefined)
+        node.preserveHueOnAchromatic = preserveHueOnAchromatic;
+      if (outputFormat !== undefined) node.outputFormat = outputFormat;
+      if (alphaOutput !== undefined) node.alphaOutput = alphaOutput;
+      if (alphaPrecision !== undefined) node.alphaPrecision = alphaPrecision;
+      if (precision !== undefined) node.precision = precision;
+      if (roundingMode !== undefined) node.roundingMode = roundingMode;
+      if (trimTrailingZeros !== undefined)
+        node.trimTrailingZeros = trimTrailingZeros;
+      if (oklchLightnessUnit !== undefined)
+        node.oklchLightnessUnit = oklchLightnessUnit;
+      if (preferNamedOutput !== undefined)
+        node.preferNamedOutput = preferNamedOutput;
+      if (allowCurrentColor !== undefined)
+        node.allowCurrentColor = allowCurrentColor;
+      if (currentColorResolver !== undefined)
+        node.currentColorResolver = currentColorResolver;
+      if (namedColorMatch !== undefined) node.namedColorMatch = namedColorMatch;
       if (displayMode !== undefined) node.displayMode = displayMode;
       if (variant !== undefined) node.variant = variant;
       if (showAlpha !== undefined) node.showAlpha = showAlpha;

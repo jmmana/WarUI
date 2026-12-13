@@ -20,6 +20,58 @@ public partial class WarColorPicker : IAsyncDisposable
     [Parameter] public JsonElement? Value { get; set; }
     [Parameter] public JsonElement? DefaultValue { get; set; }
     [Parameter] public JsonElement? Format { get; set; }
+    [Parameter] public JsonElement? HexLength { get; set; }
+    [Parameter] public string? HexCase { get; set; }
+    [Parameter] public bool? HexPrefix { get; set; }
+    [Parameter] public JsonElement? RgbSyntax { get; set; }
+    [Parameter] public JsonElement? RgbChannelUnit { get; set; }
+    [Parameter] public JsonElement? AlphaUnit { get; set; }
+    [Parameter] public JsonElement? HueUnit { get; set; }
+    [Parameter] public JsonElement? HslSyntax { get; set; }
+    [Parameter] public string? HsvLabel { get; set; }
+    [Parameter] public string? HsvStringTemplate { get; set; }
+    [Parameter] public JsonElement? Formats { get; set; }
+    [Parameter] public bool? ShowFormatSwitcher { get; set; }
+    [Parameter] public string? FormatSwitcherVariant { get; set; }
+    [Parameter] public JsonElement? GetValue { get; set; }
+    [Parameter] public JsonElement? OnGamutChange { get; set; }
+    [Parameter] public JsonElement? CmykConverter { get; set; }
+    [Parameter] public string? CmykStringTemplate { get; set; }
+    [Parameter] public JsonElement? ShowApproximationNotice { get; set; }
+    [Parameter] public string? AcceptedSyntax { get; set; }
+    [Parameter] public JsonElement? OnParseError { get; set; }
+    [Parameter] public string? ValueType { get; set; }
+    [Parameter] public JsonElement? Serialize { get; set; }
+    [Parameter] public JsonElement? Deserialize { get; set; }
+    [Parameter] public JsonElement? OnError { get; set; }
+    [Parameter] public JsonElement? RoundOnlyOnOutput { get; set; }
+    [Parameter] public string? WorkingGamut { get; set; }
+    [Parameter] public JsonElement? DetectDisplayGamut { get; set; }
+    [Parameter] public JsonElement? OnDisplayGamutDetected { get; set; }
+    [Parameter] public JsonElement? FallbackFormat { get; set; }
+    [Parameter] public JsonElement? GamutCheck { get; set; }
+    [Parameter] public JsonElement? ShowGamutWarning { get; set; }
+    [Parameter] public string? GamutDistanceMetric { get; set; }
+    [Parameter] public string? GamutMap { get; set; }
+    [Parameter] public string? GamutMapTarget { get; set; }
+    [Parameter] public JsonElement? CustomGamutMapper { get; set; }
+    [Parameter] public string? MapOn { get; set; }
+    [Parameter] public JsonElement? ShowFormatTable { get; set; }
+    [Parameter] public JsonElement? FormatTableFormats { get; set; }
+    [Parameter] public JsonElement? CopyFormatter { get; set; }
+    [Parameter] public JsonElement? EmitNone { get; set; }
+    [Parameter] public JsonElement? PreserveHueOnAchromatic { get; set; }
+    [Parameter] public JsonElement? OutputFormat { get; set; }
+    [Parameter] public JsonElement? AlphaOutput { get; set; }
+    [Parameter] public double? AlphaPrecision { get; set; }
+    [Parameter] public JsonElement? Precision { get; set; }
+    [Parameter] public JsonElement? RoundingMode { get; set; }
+    [Parameter] public bool? TrimTrailingZeros { get; set; }
+    [Parameter] public JsonElement? OklchLightnessUnit { get; set; }
+    [Parameter] public bool? PreferNamedOutput { get; set; }
+    [Parameter] public bool? AllowCurrentColor { get; set; }
+    [Parameter] public JsonElement? CurrentColorResolver { get; set; }
+    [Parameter] public string? NamedColorMatch { get; set; }
     [Parameter] public JsonElement? DisplayMode { get; set; }
     [Parameter] public JsonElement? Variant { get; set; }
     [Parameter] public bool? ShowAlpha { get; set; }
@@ -72,6 +124,17 @@ public partial class WarColorPicker : IAsyncDisposable
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
+        ["hex-case"] = HexCase,
+        ["hex-prefix"] = HexPrefix,
+        ["hsv-label"] = HsvLabel,
+        ["hsv-string-template"] = HsvStringTemplate,
+        ["show-format-switcher"] = ShowFormatSwitcher,
+        ["format-switcher-variant"] = FormatSwitcherVariant,
+        ["alpha-precision"] = AlphaPrecision,
+        ["trim-trailing-zeros"] = TrimTrailingZeros,
+        ["prefer-named-output"] = PreferNamedOutput,
+        ["allow-current-color"] = AllowCurrentColor,
+        ["named-color-match"] = NamedColorMatch,
         ["show-alpha"] = ShowAlpha,
         ["alpha-step"] = AlphaStep,
         ["disabled"] = Disabled,
@@ -115,6 +178,58 @@ public partial class WarColorPicker : IAsyncDisposable
             ["value"] = Value,
             ["defaultValue"] = DefaultValue,
             ["format"] = Format,
+            ["hexLength"] = HexLength,
+            ["hexCase"] = HexCase,
+            ["hexPrefix"] = HexPrefix,
+            ["rgbSyntax"] = RgbSyntax,
+            ["rgbChannelUnit"] = RgbChannelUnit,
+            ["alphaUnit"] = AlphaUnit,
+            ["hueUnit"] = HueUnit,
+            ["hslSyntax"] = HslSyntax,
+            ["hsvLabel"] = HsvLabel,
+            ["hsvStringTemplate"] = HsvStringTemplate,
+            ["formats"] = Formats,
+            ["showFormatSwitcher"] = ShowFormatSwitcher,
+            ["formatSwitcherVariant"] = FormatSwitcherVariant,
+            ["getValue"] = GetValue,
+            ["onGamutChange"] = OnGamutChange,
+            ["cmykConverter"] = CmykConverter,
+            ["cmykStringTemplate"] = CmykStringTemplate,
+            ["showApproximationNotice"] = ShowApproximationNotice,
+            ["acceptedSyntax"] = AcceptedSyntax,
+            ["onParseError"] = OnParseError,
+            ["valueType"] = ValueType,
+            ["serialize"] = Serialize,
+            ["deserialize"] = Deserialize,
+            ["onError"] = OnError,
+            ["roundOnlyOnOutput"] = RoundOnlyOnOutput,
+            ["workingGamut"] = WorkingGamut,
+            ["detectDisplayGamut"] = DetectDisplayGamut,
+            ["onDisplayGamutDetected"] = OnDisplayGamutDetected,
+            ["fallbackFormat"] = FallbackFormat,
+            ["gamutCheck"] = GamutCheck,
+            ["showGamutWarning"] = ShowGamutWarning,
+            ["gamutDistanceMetric"] = GamutDistanceMetric,
+            ["gamutMap"] = GamutMap,
+            ["gamutMapTarget"] = GamutMapTarget,
+            ["customGamutMapper"] = CustomGamutMapper,
+            ["mapOn"] = MapOn,
+            ["showFormatTable"] = ShowFormatTable,
+            ["formatTableFormats"] = FormatTableFormats,
+            ["copyFormatter"] = CopyFormatter,
+            ["emitNone"] = EmitNone,
+            ["preserveHueOnAchromatic"] = PreserveHueOnAchromatic,
+            ["outputFormat"] = OutputFormat,
+            ["alphaOutput"] = AlphaOutput,
+            ["alphaPrecision"] = AlphaPrecision,
+            ["precision"] = Precision,
+            ["roundingMode"] = RoundingMode,
+            ["trimTrailingZeros"] = TrimTrailingZeros,
+            ["oklchLightnessUnit"] = OklchLightnessUnit,
+            ["preferNamedOutput"] = PreferNamedOutput,
+            ["allowCurrentColor"] = AllowCurrentColor,
+            ["currentColorResolver"] = CurrentColorResolver,
+            ["namedColorMatch"] = NamedColorMatch,
             ["displayMode"] = DisplayMode,
             ["variant"] = Variant,
             ["showAlpha"] = ShowAlpha,
