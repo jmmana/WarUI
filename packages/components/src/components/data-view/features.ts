@@ -106,6 +106,7 @@ import type {
   applySelection,
   clearSelection,
   getSelectionModel,
+  isSelectable,
   isSelected,
   renderSelectAllBanner,
   selectAll,
@@ -277,6 +278,7 @@ export interface WarDataViewFeatureSet {
   syncSelection?: typeof syncSelection;
   clearSelection?: typeof clearSelection;
   getSelectionModel?: typeof getSelectionModel;
+  isSelectable?: typeof isSelectable;
   isSelected?: typeof isSelected;
   renderSelectAllBanner?: typeof renderSelectAllBanner;
   selectAll?: typeof selectAll;

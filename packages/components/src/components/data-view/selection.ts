@@ -14,6 +14,10 @@ export interface WarDataViewSelectionOptions {
   clickSelectsInCheckboxMode?: boolean;
   /** Keys selected on first render of an uncontrolled view. */
   defaultSelectedKeys?: Key[];
+  /** The application owns selectedKeys: gestures only request changes. */
+  controlled?: boolean;
+  isItemDisabled?: (item: unknown, key: Key) => boolean;
+  nonSelectableReason?: (item: unknown, key: Key) => string | undefined;
   isItemSelectable?: (item: unknown, key: Key) => boolean;
   showSelectAll?: boolean;
   indeterminateClickBehavior?: 'select' | 'clear';
@@ -81,7 +85,7 @@ export function commitSelection(
   const added = keys.filter((key) => !before.includes(key));
   const removed = before.filter((key) => !keys.includes(key));
   if (!added.length && !removed.length) return false;
-  host.selectedKeys = keys;
+  if (!host.selectionOptions?.controlled) host.selectedKeys = keys;
   const lastKey = keys[keys.length - 1];
   if (lastKey !== undefined)
     lastIndex.set(host, Math.max(0, host.visibleKeys().indexOf(lastKey)));
@@ -111,6 +115,14 @@ export function rangeKeys(order: Key[], from: Key, to: Key): Key[] {
   return order.slice(Math.min(a, b), Math.max(a, b) + 1);
 }
 
+/** False for items that are disabled or not selectable. */
+export function isSelectable(host: SelectionHost, key: Key): boolean {
+  const options = host.selectionOptions;
+  const item = host.getItemByKey?.(key);
+  if (options?.isItemDisabled?.(item, key)) return false;
+  return options?.isItemSelectable ? options.isItemSelectable(item, key) : true;
+}
+
 /** Applies one user gesture on an item according to the selection mode. */
 export function applySelection(
   host: SelectionHost,
@@ -121,6 +133,13 @@ export function applySelection(
   const mode = normalizeMode(host.selectionMode);
   const options = host.selectionOptions ?? {};
   if (mode === 'none') return false;
+  if (!isSelectable(host, key)) {
+    host.emit('selection-rejected', {
+      key,
+      reason: options.nonSelectableReason?.(host.getItemByKey?.(key), key),
+    });
+    return false;
+  }
   const current = host.selectedKeys;
   const selected = current.includes(key);
   const resolved = options.modifierKeyResolver?.(event) ?? {
@@ -142,7 +161,9 @@ export function applySelection(
   }
   const checkbox = mode === 'checkbox';
   if (resolved.range && anchors.has(host)) {
-    const range = rangeKeys(host.visibleKeys(), anchors.get(host)!, key);
+    const range = rangeKeys(host.visibleKeys(), anchors.get(host)!, key).filter(
+      (entry) => isSelectable(host, entry),
+    );
     const base = checkbox || resolved.toggle ? current : [];
     return commitSelection(
       host,
@@ -240,13 +261,8 @@ export function renderSelectionCheckbox(
   />`;
 }
 
-const selectableKeys = (host: SelectionHost): Key[] => {
-  const test = host.selectionOptions?.isItemSelectable;
-  const order = host.visibleKeys();
-  return test
-    ? order.filter((key) => test(host.getItemByKey?.(key), key))
-    : order;
-};
+const selectableKeys = (host: SelectionHost): Key[] =>
+  host.visibleKeys().filter((key) => isSelectable(host, key));
 
 export type WarDataViewSelectAllState = 'none' | 'mixed' | 'all';
 
@@ -363,6 +379,7 @@ export function renderSelectAllBanner(
 }
 
 registerDataViewFeatures({
+  isSelectable,
   selectAllState,
   toggleSelectAll,
   selectAll,

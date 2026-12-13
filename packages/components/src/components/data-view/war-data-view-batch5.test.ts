@@ -1917,3 +1917,52 @@ describe('WarDataView DATA-A07 select all', () => {
     expect(banner.querySelector('button')).toBeNull();
   });
 });
+
+describe('WarDataView DATA-A07 controlled selection and disabled items', () => {
+  async function make(options = {}): Promise<WarDataView> {
+    const element = view();
+    element.data = Array.from({ length: 10 }, (_, id) => ({
+      id,
+      off: id === 4,
+    }));
+    element.selectionMode = 'multiple';
+    element.selectionOptions = options;
+    await mount(element);
+    return element;
+  }
+
+  it('DATA-A07-F08 controlled mode only requests changes until selectedKeys is set', async () => {
+    const element = await make({ controlled: true });
+    const changes = vi.fn();
+    element.onSelectionChange = (change) => changes(change.keys);
+    element.selectedKeys = [1];
+    element.applySelection(2, { ctrlKey: true });
+    expect(element.selectedKeys).toEqual([1]);
+    expect(changes).toHaveBeenCalledWith([1, 2]);
+    element.selectedKeys = [1, 2];
+    expect(element.isSelected(2)).toBe(true);
+    const free = await make({ defaultSelectedKeys: [3] });
+    expect(free.selectedKeys).toEqual([3]);
+    free.applySelection(5);
+    expect(free.selectedKeys).toEqual([5]);
+  });
+
+  it('DATA-A07-F10 rejects disabled items, skips them in ranges and reports the reason', async () => {
+    const element = await make({
+      isItemDisabled: (item: { off: boolean }) => item.off,
+      nonSelectableReason: () => 'Archived',
+    });
+    const rejected = vi.fn();
+    element.addEventListener('war-selection-rejected', (e) =>
+      rejected((e as CustomEvent).detail),
+    );
+    expect(element.applySelection(4)).toBe(false);
+    expect(rejected).toHaveBeenCalledWith({ key: 4, reason: 'Archived' });
+    element.applySelection(2);
+    element.applySelection(6, { shiftKey: true });
+    expect(element.selectedKeys).toEqual([2, 3, 5, 6]);
+    element.toggleSelectAll();
+    expect(element.selectedKeys).not.toContain(4);
+    expect(element.selectAllState).toBe('all');
+  });
+});
