@@ -29,8 +29,10 @@ export function firstOverBudget(
 }
 
 /** F03/F05: chunk file for a locale pack or calendar system. */
-export const rangePackChunk = (kind: 'locale' | 'calendar', id: string): string =>
-  `${kind}-${id.toLowerCase()}.js`;
+export const rangePackChunk = (
+  kind: 'locale' | 'calendar',
+  id: string,
+): string => `${kind}-${id.toLowerCase()}.js`;
 
 /** F04: locale loading never blocks; the fallback shows until the pack is ready. */
 export function createLocaleState(
@@ -264,7 +266,9 @@ export function transitionProps(reducedMotion: boolean): string[] {
 }
 
 /** F21: named measurements with an injectable clock. */
-export function createRangeMetrics(now: () => number = () => performance.now()) {
+export function createRangeMetrics(
+  now: () => number = () => performance.now(),
+) {
   const marks = new Map<string, number>();
   const measures: { name: string; ms: number }[] = [];
   return {

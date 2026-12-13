@@ -282,7 +282,7 @@ export function migrateOptions(old: Record<string, unknown>) {
     else if (to) {
       const [head, tail] = to.split('.') as [string, string];
       migrated[head] = {
-        ...((migrated[head]) ?? {}),
+        ...(migrated[head] ?? {}),
         [tail]: v,
       };
     } else manual.push(k);

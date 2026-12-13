@@ -1,8 +1,10 @@
 /**
  * The system colour that reads better on a hex accent. Used under a light colour
- * scheme, where `CanvasText` is dark and `Canvas` is light.
+ * scheme, where `var(--war-color-on-surface)` is dark and the surface token is light.
  */
-export function onAccent(accent: string): 'CanvasText' | 'Canvas' {
+export function onAccent(
+  accent: string,
+): 'var(--war-color-on-surface)' | 'var(--war-color-surface)' {
   const hex = accent.replace('#', '');
   const full =
     hex.length === 3 ? Array.from(hex, (c) => c + c).join('') : hex.slice(0, 6);
@@ -12,8 +14,8 @@ export function onAccent(accent: string): 'CanvasText' | 'Canvas' {
   });
   const light = 0.2126 * r + 0.7152 * g + 0.0722 * b;
   return (light + 0.05) / 0.05 >= 1.05 / (light + 0.05)
-    ? 'CanvasText'
-    : 'Canvas';
+    ? 'var(--war-color-on-surface)'
+    : 'var(--war-color-surface)';
 }
 
 /** The custom properties a theme tool can set on the host. */

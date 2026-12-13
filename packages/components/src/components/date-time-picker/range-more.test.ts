@@ -1,8 +1,21 @@
 import { expect, test, vi } from 'vitest';
 import {
-  auditRtl, clampPanes, createCapabilities, createEventStamper, createLongPress,
-  distributeFragment, fromExclusiveEnd, manifestViolations, monthGrid, offsetOfMonth,
-  runA11yChecks, shiftPanesOnSelect, snapToStep, toExclusiveEnd, topMonthAt, virtualWindow,
+  auditRtl,
+  clampPanes,
+  createCapabilities,
+  createEventStamper,
+  createLongPress,
+  distributeFragment,
+  fromExclusiveEnd,
+  manifestViolations,
+  monthGrid,
+  offsetOfMonth,
+  runA11yChecks,
+  shiftPanesOnSelect,
+  snapToStep,
+  toExclusiveEnd,
+  topMonthAt,
+  virtualWindow,
 } from './range-more.js';
 
 test('snapToStep policies', () => {
@@ -15,14 +28,32 @@ test('snapToStep policies', () => {
 test('fragments fill consecutive segments', () => {
   const order = ['month', 'day', 'year'] as const;
   expect(distributeFragment('15', order, 1)).toEqual({ day: 15 });
-  expect(distributeFragment('03/2025', order, 0)).toEqual({ month: 3, year: 2025 });
-  expect(distributeFragment('2025-03-15', order, 1)).toEqual({ year: 2025, month: 3, day: 15 });
+  expect(distributeFragment('03/2025', order, 0)).toEqual({
+    month: 3,
+    year: 2025,
+  });
+  expect(distributeFragment('2025-03-15', order, 1)).toEqual({
+    year: 2025,
+    month: 3,
+    day: 15,
+  });
 });
 test('panes never cross and shift on select', () => {
-  expect(clampPanes({ left: 5, right: 5 }, 'left', false)).toEqual({ left: 5, right: 6 });
-  expect(clampPanes({ left: 5, right: 5 }, 'right', false)).toEqual({ left: 4, right: 5 });
-  expect(shiftPanesOnSelect({ left: 0, right: 1 }, 'right', 'start-to-first-pane')).toEqual({ left: 1, right: 2 });
-  expect(shiftPanesOnSelect({ left: 0, right: 1 }, 'right', 'none')).toEqual({ left: 0, right: 1 });
+  expect(clampPanes({ left: 5, right: 5 }, 'left', false)).toEqual({
+    left: 5,
+    right: 6,
+  });
+  expect(clampPanes({ left: 5, right: 5 }, 'right', false)).toEqual({
+    left: 4,
+    right: 5,
+  });
+  expect(
+    shiftPanesOnSelect({ left: 0, right: 1 }, 'right', 'start-to-first-pane'),
+  ).toEqual({ left: 1, right: 2 });
+  expect(shiftPanesOnSelect({ left: 0, right: 1 }, 'right', 'none')).toEqual({
+    left: 0,
+    right: 1,
+  });
 });
 test('virtual window and scroll maths', () => {
   expect(virtualWindow(10, 2, 2, 100).count).toBe(6);
@@ -62,8 +93,15 @@ test('stamper, manifest, capabilities', () => {
   expect(createCapabilities(['b', 'a', 'a']).features).toEqual(['a', 'b']);
 });
 test('audits', () => {
-  expect(auditRtl([{ selector: '.x', styles: { 'margin-left': '4px', 'margin-inline-start': '4px' } }])).toHaveLength(1);
-  expect(runA11yChecks([{ target: 'row>cell', role: 'gridcell', tag: 'td' }])).toEqual([
-    { rule: 'accessible-name', target: 'row>cell' },
-  ]);
+  expect(
+    auditRtl([
+      {
+        selector: '.x',
+        styles: { 'margin-left': '4px', 'margin-inline-start': '4px' },
+      },
+    ]),
+  ).toHaveLength(1);
+  expect(
+    runA11yChecks([{ target: 'row>cell', role: 'gridcell', tag: 'td' }]),
+  ).toEqual([{ rule: 'accessible-name', target: 'row>cell' }]);
 });

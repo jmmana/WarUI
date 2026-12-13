@@ -15,7 +15,7 @@ export const extraStyles = css`
     width: var(--war-drp-dot-size, 4px);
     height: var(--war-drp-dot-size, 4px);
     border-radius: 50%;
-    background: var(--war-drp-dot-color, currentcolor);
+    background: var(--war-drp-dot-color, var(--war-color-on-surface));
   }
 
   [part='day-badge'] {
@@ -24,7 +24,7 @@ export const extraStyles = css`
     border-radius: 999px;
     background: var(
       --war-drp-badge-bg,
-      color-mix(in srgb, currentcolor 20%, transparent)
+      color-mix(in srgb, var(--war-color-on-surface) 20%, transparent)
     );
     color: var(--war-drp-badge-color, inherit);
   }
@@ -44,7 +44,7 @@ export const extraStyles = css`
   .cell[data-holiday][data-holiday-display='background'] {
     background: var(
       --war-drp-holiday-bg,
-      color-mix(in srgb, currentcolor 12%, transparent)
+      color-mix(in srgb, var(--war-color-on-surface) 12%, transparent)
     );
   }
 
@@ -56,55 +56,55 @@ export const extraStyles = css`
     width: 4px;
     height: 4px;
     border-radius: 50%;
-    background: var(--war-drp-holiday-color, currentcolor);
+    background: var(--war-drp-holiday-color, var(--war-color-on-surface));
   }
 
   .cell[data-heat='0'] {
     background: var(
       --war-drp-heat-0,
-      color-mix(in srgb, currentcolor 4%, transparent)
+      color-mix(in srgb, var(--war-color-on-surface) 4%, transparent)
     );
   }
   .cell[data-heat='1'] {
     background: var(
       --war-drp-heat-1,
-      color-mix(in srgb, currentcolor 10%, transparent)
+      color-mix(in srgb, var(--war-color-on-surface) 10%, transparent)
     );
   }
   .cell[data-heat='2'] {
     background: var(
       --war-drp-heat-2,
-      color-mix(in srgb, currentcolor 18%, transparent)
+      color-mix(in srgb, var(--war-color-on-surface) 18%, transparent)
     );
   }
   .cell[data-heat='3'] {
     background: var(
       --war-drp-heat-3,
-      color-mix(in srgb, currentcolor 28%, transparent)
+      color-mix(in srgb, var(--war-color-on-surface) 28%, transparent)
     );
   }
   .cell[data-heat='4'] {
     background: var(
       --war-drp-heat-4,
-      color-mix(in srgb, currentcolor 40%, transparent)
+      color-mix(in srgb, var(--war-color-on-surface) 40%, transparent)
     );
   }
   .cell[data-heat='5'] {
     background: var(
       --war-drp-heat-5,
-      color-mix(in srgb, currentcolor 52%, transparent)
+      color-mix(in srgb, var(--war-color-on-surface) 52%, transparent)
     );
   }
   .cell[data-heat='6'] {
     background: var(
       --war-drp-heat-6,
-      color-mix(in srgb, currentcolor 64%, transparent)
+      color-mix(in srgb, var(--war-color-on-surface) 64%, transparent)
     );
   }
   .cell[data-heat='7'] {
     background: var(
       --war-drp-heat-7,
-      color-mix(in srgb, currentcolor 76%, transparent)
+      color-mix(in srgb, var(--war-color-on-surface) 76%, transparent)
     );
   }
 
@@ -121,7 +121,7 @@ export const extraStyles = css`
     display: inline-block;
     width: 0.75em;
     height: 0.75em;
-    border: 1px solid currentcolor;
+    border: 1px solid var(--war-color-on-surface);
   }
 
   [part='day-tooltip'] {
@@ -130,27 +130,27 @@ export const extraStyles = css`
     inset-inline-start: 50%;
     z-index: 2;
     padding: 0.25rem 0.5rem;
-    border: 1px solid currentcolor;
-    background: Canvas;
-    color: CanvasText;
+    border: 1px solid var(--war-color-on-surface);
+    background: var(--war-color-surface);
+    color: var(--war-color-on-surface);
     white-space: nowrap;
   }
 
   @media (forced-colors: active) {
     .cell[data-holiday]::after,
     [part='day-dot'] {
-      background: CanvasText;
+      background: var(--war-color-on-surface);
     }
 
     .cell[data-heat] {
-      border: 1px solid CanvasText;
+      border: 1px solid var(--war-color-on-surface);
     }
   }
 
   .cell[data-compare] {
     background: var(
       --war-drp-range-comparison-color,
-      color-mix(in srgb, currentcolor 22%, transparent)
+      color-mix(in srgb, var(--war-color-on-surface) 22%, transparent)
     );
     border-radius: 0;
   }
@@ -158,22 +158,22 @@ export const extraStyles = css`
   .cell[data-extra] {
     background: var(
       --war-drp-range-extra-color,
-      color-mix(in srgb, currentcolor 18%, transparent)
+      color-mix(in srgb, var(--war-color-on-surface) 18%, transparent)
     );
   }
 
   .cell[data-overlap] {
     background: var(
       --war-drp-range-overlap-color,
-      color-mix(in srgb, currentcolor 36%, transparent)
+      color-mix(in srgb, var(--war-color-on-surface) 36%, transparent)
     );
-    outline: 1px dashed currentcolor;
+    outline: 1px dashed var(--war-color-on-surface);
   }
 
   .cell[data-pattern][data-compare] {
     background-image: repeating-linear-gradient(
       45deg,
-      currentcolor 0 1px,
+      var(--war-color-on-surface) 0 1px,
       transparent 1px 5px
     );
   }
@@ -268,7 +268,11 @@ export const extraStyles = css`
 
   .cell[data-range='middle'],
   .cell[data-preview] {
-    background: color-mix(in srgb, currentcolor 14%, transparent);
+    background: color-mix(
+      in srgb,
+      var(--war-color-on-surface) 14%,
+      transparent
+    );
     border-radius: 0;
   }
 
@@ -277,13 +281,13 @@ export const extraStyles = css`
   }
 
   :host([high-contrast]) .cell[data-selected] {
-    outline: 2px solid currentcolor;
+    outline: 2px solid var(--war-color-on-surface);
     font-weight: 700;
     text-decoration: underline;
   }
 
   :host([high-contrast]) .cell[data-today] {
-    border: 2px dashed currentcolor;
+    border: 2px dashed var(--war-color-on-surface);
   }
 
   :host([high-contrast]) .cell[aria-disabled='true'] {
@@ -300,7 +304,7 @@ export const extraStyles = css`
   }
 
   .cell[data-comparison][data-range] {
-    outline: 1px dashed currentcolor;
+    outline: 1px dashed var(--war-color-on-surface);
   }
 
   .cell[data-range='start'] {
@@ -325,7 +329,7 @@ export const extraStyles = css`
     font: inherit;
     color: inherit;
     background: transparent;
-    border: 1px solid currentcolor;
+    border: 1px solid var(--war-color-on-surface);
     border-radius: 0.25rem;
     padding: 0.25rem 0.75rem;
     min-block-size: 2rem;
@@ -349,7 +353,7 @@ export const extraStyles = css`
     display: inline-flex;
     align-items: center;
     gap: 0.25rem;
-    border: 1px solid currentcolor;
+    border: 1px solid var(--war-color-on-surface);
     border-radius: 999px;
     padding: 0.125rem 0.5rem;
     font-size: 0.875em;
@@ -371,7 +375,7 @@ export const extraStyles = css`
   @media (forced-colors: active) {
     .cell[data-range],
     .cell[data-preview] {
-      outline: 1px solid Highlight;
+      outline: 1px solid var(--war-color-primary);
     }
   }
 `;
