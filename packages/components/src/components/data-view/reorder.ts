@@ -71,6 +71,8 @@ interface Gesture {
   dragging: boolean;
   timer?: ReturnType<typeof setTimeout>;
   target?: Target;
+  targetHost?: ReorderHost;
+  copy?: boolean;
   lastX: number;
   lastY: number;
   keys: Key[];
@@ -167,7 +169,12 @@ function resolveDrop(
   };
 }
 
-function hitTest(host: ReorderHost, x: number, y: number): Target | undefined {
+function hitTest(
+  host: ReorderHost,
+  x: number,
+  y: number,
+  source: ReorderHost = host,
+): Target | undefined {
   const rows = host.shadowRoot?.elementsFromPoint?.(x, y) ?? [];
   const row = rows.find((el) => el.matches('[role="row"][data-key]'));
   if (!row) return undefined;
@@ -191,11 +198,13 @@ function hitTest(host: ReorderHost, x: number, y: number): Target | undefined {
       : t < 0.5
         ? 'before'
         : 'after';
-  const dragged = gestures.get(host)?.key;
-  const carried = gestures.get(host)?.keys ?? [dragged];
-  let allowed = !carried.includes(key) && allowedList.includes(position);
+  const dragged = gestures.get(source)?.key;
+  const carried = gestures.get(source)?.keys ?? [dragged];
+  const foreign = source !== host;
+  let allowed =
+    (foreign || !carried.includes(key)) && allowedList.includes(position);
   let reason: string | undefined;
-  if (allowed) {
+  if (allowed && !foreign) {
     const verdict = dataViewFeatures.evalDrop?.(
       host as never,
       carried as Key[],
@@ -226,6 +235,7 @@ function indicatorOf(host: ReorderHost): HTMLElement | null {
 }
 
 function mark(host: ReorderHost, target?: Target, previous?: Target): void {
+  host.removeAttribute('data-drop');
   for (const el of host.shadowRoot?.querySelectorAll('[data-drop]') ?? [])
     el.removeAttribute('data-drop');
   const el = host.shadowRoot?.querySelector<HTMLElement>(
@@ -236,6 +246,7 @@ function mark(host: ReorderHost, target?: Target, previous?: Target): void {
     return;
   }
   const row = rowEl(host, target.key);
+  if (!row && target.allowed) host.setAttribute('data-drop', 'end');
   row?.setAttribute('data-drop', target.allowed ? target.position : 'invalid');
   const indicator = indicatorOf(host);
   if (indicator && row) {
@@ -340,11 +351,25 @@ function finish(host: ReorderHost, drop: boolean): void {
   dataViewFeatures.hideDragPreview?.(host);
   rowEl(host, gesture.key)?.removeAttribute('data-dragging');
   mark(host);
+  const over = gesture.targetHost;
+  if (over && over !== host) {
+    mark(over);
+    over.removeAttribute('data-drop-effect');
+  }
   if (!gesture.dragging) return;
   if (!drop) fire(host, 'drag-cancel', { key: gesture.key });
   let dropped = false;
   const target = gesture.target;
-  if (drop && target?.allowed && freshVerdict(host, gesture, target)) {
+  if (drop && over && over !== host && target?.allowed) {
+    dropped =
+      dataViewFeatures.transferDrop?.(
+        host,
+        over,
+        gesture.keys,
+        target,
+        !!gesture.copy,
+      ) ?? false;
+  } else if (drop && target?.allowed && freshVerdict(host, gesture, target)) {
     const detail = resolveDrop(host, gesture.key, target.key, target.position);
     if (
       detail &&
@@ -427,10 +452,26 @@ function install(host: ReorderHost): void {
     dataViewFeatures.moveDragPreview?.(host, event.clientX, event.clientY);
     dataViewFeatures.autoScroll?.(host, event.clientX, event.clientY);
     const previous = gesture.target;
-    gesture.target = hitTest(host, event.clientX, event.clientY);
-    mark(host, gesture.target, previous);
+    const over =
+      dataViewFeatures.hostAt?.(host, event.clientX, event.clientY) ?? host;
+    if (gesture.targetHost && gesture.targetHost !== over) {
+      mark(gesture.targetHost);
+      gesture.targetHost.removeAttribute('data-drop-effect');
+    }
+    gesture.targetHost = over;
+    gesture.copy = event.ctrlKey || event.altKey;
+    gesture.target =
+      hitTest(over, event.clientX, event.clientY, host) ??
+      (over === host ? undefined : dataViewFeatures.emptyTarget?.(host, over));
+    if (over !== host) {
+      const effect = dataViewFeatures.effectFor?.(host, gesture.copy) ?? 'move';
+      over.setAttribute('data-drop-effect', effect);
+    }
+    mark(over, gesture.target, previous);
   };
   const up = (event: PointerEvent): void => {
+    const g = gestures.get(host);
+    if (g) g.copy = event.ctrlKey || event.altKey;
     if (gestures.get(host)?.pointerId === event.pointerId) finish(host, true);
   };
   const cancel = (event: PointerEvent): void => {
@@ -473,12 +514,26 @@ function install(host: ReorderHost): void {
         beginDrag(host, gesture);
       }, host.reorderOptions?.touchLongPress ?? 300);
   });
-  host.addEventListener('pointermove', move);
-  host.addEventListener('pointerup', up);
-  host.addEventListener('pointercancel', cancel);
+  const live =
+    <T extends Event>(fn: (event: T) => void) =>
+    (event: T): void => {
+      if (host.isConnected) fn(event);
+      else {
+        window.removeEventListener('pointermove', moveW);
+        window.removeEventListener('pointerup', upW);
+        window.removeEventListener('pointercancel', cancelW);
+      }
+    };
+  const moveW = live(move) as EventListener;
+  const upW = live(up) as EventListener;
+  const cancelW = live(cancel) as EventListener;
+  window.addEventListener('pointermove', moveW);
+  window.addEventListener('pointerup', upW);
+  window.addEventListener('pointercancel', cancelW);
   host.addEventListener(
     'keydown',
     (event) => {
+      if (dataViewFeatures.transferKeydown?.(host, event)) return;
       dataViewFeatures.reorderKeydown?.(host, event);
     },
     { capture: true },
@@ -499,6 +554,7 @@ export function renderReorderHandle(
 ): TemplateResult | typeof nothing {
   if (!host.reorderable) return nothing;
   install(host);
+  dataViewFeatures.registerGroup?.(host);
   if ((host.reorderOptions?.dragHandle ?? 'handle') !== 'handle')
     return nothing;
   const sorted = isSorted(host);

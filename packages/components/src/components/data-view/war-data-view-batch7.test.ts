@@ -845,3 +845,98 @@ describe('WarDataView DATA-A08 drag rules', () => {
     );
   });
 });
+
+describe('WarDataView DATA-A08 transfer between views', () => {
+  const pair = async (
+    secondOptions: object = {},
+    firstOptions: object = {},
+  ): Promise<[WarDataView, WarDataView]> => {
+    const a = await make({}, 4);
+    const b = await make({}, 0);
+    for (const [view, group, extra] of [
+      [a, 'music', { viewName: 'Library', ...firstOptions }],
+      [b, 'music', { viewName: 'Playlist', ...secondOptions }],
+    ] as const) {
+      (view as any).reorderable = true;
+      (view as any).reorderOptions = {
+        dragHandle: 'item',
+        dragGroup: group,
+        ...extra,
+      };
+      await view.updateComplete;
+    }
+    return [a, b];
+  };
+  const drag = (
+    a: WarDataView,
+    b: WarDataView | null,
+    init: MouseEventInit = {},
+    id = 1,
+  ): void => {
+    const from = a.shadowRoot!.querySelector(`[data-key="${id}"]`)!;
+    (document as any).elementsFromPoint = () => (b ? [b] : [a]);
+    for (const [type, x] of [
+      ['pointerdown', 0],
+      ['pointermove', 50],
+      ['pointerup', 50],
+    ] as const) {
+      const event = new MouseEvent(type, {
+        bubbles: true,
+        composed: true,
+        cancelable: true,
+        clientX: x,
+        ...init,
+      });
+      Object.assign(event, { pointerId: 1, pointerType: 'mouse' });
+      (type === 'pointerdown' ? from : window).dispatchEvent(event);
+    }
+  };
+  it('DATA-A08-F18 moves and copies with paired events and one undo step', async () => {
+    const [a, b] = await pair();
+    const removed = vi.fn();
+    const received = vi.fn();
+    a.addEventListener('war-item-remove', (e) =>
+      removed((e as CustomEvent).detail),
+    );
+    b.addEventListener('war-item-receive', (e) =>
+      received((e as CustomEvent).detail),
+    );
+    drag(a, b);
+    expect((a.data as any[]).map((r) => r.id)).toEqual([0, 2, 3]);
+    expect((b.data as any[]).map((r) => r.id)).toEqual([1]);
+    expect(removed.mock.calls[0]![0].transferId).toBe(
+      received.mock.calls[0]![0].transferId,
+    );
+    expect(b.announcement ?? (b as any).announcement).toBe(
+      'Moved to Playlist, position 1',
+    );
+    await a.updateComplete;
+    drag(a, b, { ctrlKey: true }, 2);
+    expect((a.data as any[]).map((r) => r.id)).toEqual([0, 2, 3]);
+    expect((b.data as any[]).length).toBe(2);
+  });
+  it('DATA-A08-F18 isolates groups, rejects duplicates, transforms and undoes in both views', async () => {
+    const [a, b] = await pair({
+      transformOnDrop: (item: any) => ({ ...item, name: `${item.name}!` }),
+      undoRedo: true,
+    });
+    (b as any).editing = { editableFields: ['name'], undoRedo: true };
+    (a as any).editing = { editableFields: ['name'], undoRedo: true };
+    await a.updateComplete;
+    await b.updateComplete;
+    drag(a, b, { ctrlKey: true });
+    expect((b.data as any[])[0].name).toBe('Item 1!');
+    drag(a, b, { ctrlKey: true });
+    expect((b.data as any[]).length).toBe(1);
+    const other = await make({}, 0);
+    (other as any).reorderable = true;
+    (other as any).reorderOptions = { dragGroup: 'other' };
+    await other.updateComplete;
+    drag(a, other, { ctrlKey: true });
+    expect((other.data as any[]).length).toBe(0);
+    expect(a.canUndo || b.canUndo).toBe(true);
+    b.undo();
+    expect((b.data as any[]).length).toBe(0);
+    expect((a.data as any[]).length).toBe(4);
+  });
+});

@@ -196,6 +196,14 @@ import type { addItem, isDraft, settleDraft } from './editcreate.js';
 import type { moveItem, renderReorderHandle, retarget } from './reorder.js';
 import type { evalDrop, isLocked } from './reorderrules.js';
 import type {
+  effectFor,
+  emptyTarget,
+  hostAt,
+  registerGroup,
+  transferDrop,
+  transferKeydown,
+} from './reorderxfer.js';
+import type {
   dragKeys,
   hideDragPreview,
   moveBlock,
@@ -412,6 +420,12 @@ export interface WarDataViewFeatureSet {
   moveItem?: typeof moveItem;
   retarget?: typeof retarget;
   evalDrop?: typeof evalDrop;
+  effectFor?: typeof effectFor;
+  emptyTarget?: typeof emptyTarget;
+  hostAt?: typeof hostAt;
+  registerGroup?: typeof registerGroup;
+  transferDrop?: typeof transferDrop;
+  transferKeydown?: typeof transferKeydown;
   isLocked?: typeof isLocked;
   dragKeys?: typeof dragKeys;
   hideDragPreview?: typeof hideDragPreview;

@@ -317,6 +317,7 @@ import './reorderkey.js';
 import './reorderscroll.js';
 import './reordermulti.js';
 import './reorderrules.js';
+import './reorderxfer.js';
 export type { WarDataViewEditCommit, WarDataViewEditing } from './edit.js';
 export type {
   WarDataViewFieldRules,
