@@ -1,5 +1,6 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import { ref } from 'lit/directives/ref.js';
+import { layerCss } from './themelayers.js';
 import { registerDataViewFeatures } from './features.js';
 import type { WarDataViewTheme } from './themetokens.js';
 
@@ -28,7 +29,7 @@ export function defaultSkeleton(
   if (root && !root.querySelector('style[data-war-skeleton]')) {
     const style = document.createElement('style');
     style.setAttribute('data-war-skeleton', '');
-    style.textContent = SKELETON_CSS;
+    style.textContent = layerCss(host, 'states', SKELETON_CSS);
     root.append(style);
   }
   host.toggleAttribute('data-war-shimmer', !!host.theme?.skeletonShimmer);

@@ -1,3 +1,4 @@
+import { layerCss } from './themelayers.js';
 import { dataViewFeatures, registerDataViewFeatures } from './features.js';
 import type { WarDataViewTheme } from './themetokens.js';
 
@@ -62,7 +63,7 @@ export function syncTheme(host: ThemeHost): void {
   if (root && !root.querySelector('style[data-war-theme-sheet]')) {
     const style = document.createElement('style');
     style.setAttribute('data-war-theme-sheet', '');
-    style.textContent = THEME_CSS;
+    style.textContent = layerCss(host, 'theme', THEME_CSS);
     root.append(style);
   }
   if (mode === 'auto' && !listeners.has(host)) {

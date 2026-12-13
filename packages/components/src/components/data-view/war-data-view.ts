@@ -5420,6 +5420,9 @@ export class WarDataView extends WarElement {
   focusItem(key: WarDataViewKey): boolean {
     return F.focusItem?.(this, key) ?? false;
   }
+  auditLayers(): { styles: number; unlayered: number; important: number } {
+    return F.auditLayers?.(this) ?? { styles: 0, unlayered: 0, important: 0 };
+  }
   refreshStyles(): void {
     F.refreshStyles?.(this);
   }

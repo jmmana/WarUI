@@ -259,9 +259,9 @@ describe('WarDataView DATA-A11 parts', () => {
     const row = root.querySelector('[data-war-row]')!;
     expect(row.getAttribute('data-part')).toBe('row');
     expect([...row.classList]).toEqual(expect.arrayContaining(['a', 'b']));
-    expect(root.querySelector('style[data-war-part-styles]')?.textContent).toBe(
-      "[part~='row']{opacity: 0.9;  x }",
-    );
+    expect(
+      root.querySelector('style[data-war-part-styles]')?.textContent,
+    ).toContain("[part~='row']{opacity: 0.9;  x }");
     expect(partReference()).toHaveLength(PART_NAMES.length);
     element.theme = {};
     element.requestUpdate();
@@ -299,5 +299,29 @@ describe('WarDataView DATA-A11 conditional styling', () => {
     element.refreshStyles();
     expect(row.classList.contains('neg')).toBe(false);
     expect(warn).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('WarDataView DATA-A11 layers', () => {
+  it('DATA-A11-F13 wraps built-in CSS in documented layers with an unlayered fallback', async () => {
+    const element = await make({
+      theme: { mode: 'dark', hoverMode: 'row', animations: true },
+    });
+    const audit = element.auditLayers();
+    expect(audit.styles).toBeGreaterThan(2);
+    expect(audit.unlayered).toBe(0);
+    const css = element.shadowRoot!.querySelector(
+      'style[data-war-states]',
+    )!.textContent!;
+    expect(css).toContain('@layer war.base,war.theme,war.states');
+    expect(css).toContain('@layer war.states{');
+    const plain = await make({ theme: { layers: false, hoverMode: 'row' } });
+    expect(plain.auditLayers().unlayered).toBeGreaterThan(0);
+    const named = await make({
+      theme: { layerName: 'acme', hoverMode: 'row' },
+    });
+    expect(
+      named.shadowRoot!.querySelector('style[data-war-states]')!.textContent,
+    ).toContain('@layer acme.states{');
   });
 });

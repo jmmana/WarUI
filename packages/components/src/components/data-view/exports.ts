@@ -343,6 +343,7 @@ import './i18nindex.js';
 import './i18ndir.js';
 import './themetokens.js';
 import './theme.js';
+import './themelayers.js';
 import './themeconditional.js';
 import './themeparts.js';
 import './thememotion.js';
@@ -392,3 +393,4 @@ export type {
   WarDataViewStyleContext,
   WarDataViewStyleResult,
 } from './themeconditional.js';
+export { LAYER_ORDER } from './themelayers.js';

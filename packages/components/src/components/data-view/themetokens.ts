@@ -65,6 +65,10 @@ export interface WarDataViewTheme {
     column: { field: string },
     context: WarDataViewStyleContext,
   ) => WarDataViewStyleResult;
+  /** Layer namespace for built-in CSS. Default 'war'. */
+  layerName?: string;
+  /** false ships the unlayered fallback variant of the built-in CSS. */
+  layers?: boolean;
   osScheme?: 'light' | 'dark';
 }
 

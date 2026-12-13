@@ -1,3 +1,4 @@
+import { layerCss } from './themelayers.js';
 import { registerDataViewFeatures } from './features.js';
 
 interface HcHost extends HTMLElement {
@@ -31,7 +32,7 @@ export function syncHighContrast(host: HcHost): void {
   if (!root || root.querySelector('style[data-war-hc]')) return;
   const style = document.createElement('style');
   style.setAttribute('data-war-hc', '');
-  style.textContent = HC_CSS;
+  style.textContent = layerCss(host, 'theme', HC_CSS);
   root.append(style);
 }
 

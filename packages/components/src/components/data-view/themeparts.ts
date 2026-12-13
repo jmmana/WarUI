@@ -1,3 +1,4 @@
+import { layerCss } from './themelayers.js';
 import { registerDataViewFeatures } from './features.js';
 import type { WarDataViewTheme } from './themetokens.js';
 
@@ -246,7 +247,8 @@ export function syncParts(host: PartHost): void {
     sheet.setAttribute('data-war-part-styles', '');
     root.append(sheet);
   }
-  if (sheet.textContent !== css) sheet.textContent = css;
+  const layered = layerCss(host, 'parts', css);
+  if (sheet.textContent !== layered) sheet.textContent = layered;
 }
 
 registerDataViewFeatures({ syncParts, partReference });
