@@ -351,4 +351,29 @@ describe('WarMonthYearPicker A04 — Panel Views and Drill Navigation', () => {
     await el.updateComplete;
     expect(pickerGrid(el)?.getAttribute('data-slide-dir')).toBeNull();
   });
+
+  it('MONT-A04-F15 Controlled View State', async () => {
+    const el = await makeView({
+      view: 'month',
+      activePeriod: { year: 2028 },
+      defaultValue: '2024-02',
+    });
+    expect(el.viewYear).toBe(2028);
+    expect(el.getValue()?.year).toBe(2024);
+
+    // Controlled view does not change on drillUp unless host updates view prop
+    const requested: string[] = [];
+    el.addEventListener('war-view-change', (e) => {
+      requested.push((e as CustomEvent<{ view: string }>).detail.view);
+    });
+    await el.drillUp();
+    await el.updateComplete;
+    expect(requested).toEqual(['year']);
+    expect(el.getView()).toBe('month');
+
+    // Host updates view prop -> updates view
+    el.view = 'year';
+    await el.updateComplete;
+    expect(el.getView()).toBe('year');
+  });
 });
