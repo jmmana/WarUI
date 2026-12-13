@@ -225,4 +225,46 @@ describe('WarMonthYearPicker A05 — Navigation Controls', () => {
       el.shadowRoot?.querySelector<HTMLButtonElement>('[data-action="today"]')?.disabled,
     ).toBe(true);
   });
+
+  it('MONT-A05-F08 Shortcut mode: navigate only or select', async () => {
+    // 'navigate' mode never emits war-value-change
+    const navOnly = await makeNav({
+      viewYear: 2010,
+      showTodayButton: true,
+      todayButtonMode: 'navigate',
+      today: new Date(2025, 4, 15),
+    });
+    let navChanges = 0;
+    navOnly.addEventListener('war-value-change', () => {
+      navChanges++;
+    });
+    navOnly.goToToday();
+    await navOnly.updateComplete;
+    expect(navOnly.viewYear).toBe(2025);
+    expect(navChanges).toBe(0);
+    expect(navOnly.getValue()).toBeNull();
+
+    // 'select' mode commits current month, emits war-value-change once, and closes if closeOnSelect=true
+    const selEl = await makeNav({
+      viewYear: 2010,
+      showTodayButton: true,
+      todayButtonMode: 'select',
+      closeOnSelect: true,
+      today: new Date(2025, 4, 15),
+    });
+    let selChanges = 0;
+    selEl.addEventListener('war-value-change', () => {
+      selChanges++;
+    });
+    selEl.goToToday();
+    await selEl.updateComplete;
+    expect(selEl.getValue()?.key).toBe('2025-05');
+    expect(selChanges).toBe(1);
+    expect(selEl.open).toBe(false);
+
+    // Calling goToToday again when already selected emits no extra change
+    selEl.goToToday();
+    await selEl.updateComplete;
+    expect(selChanges).toBe(1);
+  });
 });
