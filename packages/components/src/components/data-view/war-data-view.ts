@@ -156,6 +156,8 @@ export class WarDataView extends WarElement {
     optimistic: { type: Boolean },
     layout: { type: String, reflect: true },
     cardTemplate: { attribute: false },
+    compactSlots: { attribute: false },
+    denseSlots: { attribute: false },
     gridColumns: { type: Number, attribute: 'grid-columns' },
     equalHeightRows: {
       type: Boolean,
@@ -203,6 +205,8 @@ export class WarDataView extends WarElement {
   declare layout: WarDataViewLayout;
   declare gridColumns: number;
   declare cardTemplate?: WarDataViewItemTemplate;
+  declare compactSlots: string[];
+  declare denseSlots: string[];
   declare equalHeightRows: boolean;
   declare groupDescriptors: WarDataViewGroupDescriptor[];
   declare expandedGroupKeys: string[];
@@ -293,6 +297,8 @@ export class WarDataView extends WarElement {
     this.optimistic = false;
     this.layout = 'list';
     this.gridColumns = 3;
+    this.compactSlots = [];
+    this.denseSlots = [];
     this.equalHeightRows = false;
     this.expandedGroupKeys = [];
     this.pauseWhenHidden = true;
@@ -351,6 +357,16 @@ export class WarDataView extends WarElement {
       }
       [role='row'][tabindex] {
         cursor: pointer;
+      }
+      [role='gridcell'] {
+        padding: var(--war-data-view-item-padding, 0.5rem 0.75rem);
+      }
+      :host([layout='compact']) [role='gridcell'] {
+        padding: var(--war-data-view-compact-padding, 0.25rem 0.5rem);
+      }
+      :host([layout='dense']) [role='gridcell'] {
+        padding: var(--war-data-view-dense-padding, 0.125rem 0.375rem);
+        font-size: 0.875em;
       }
     `,
   ];
@@ -479,6 +495,8 @@ export class WarDataView extends WarElement {
       );
     if (
       changes.has('cardTemplate') ||
+      changes.has('compactSlots') ||
+      changes.has('denseSlots') ||
       changes.has('layout') ||
       changes.has('itemTemplate') ||
       changes.has('columns') ||
@@ -1325,6 +1343,27 @@ export class WarDataView extends WarElement {
       return html`Unable to display this content`;
     }
   }
+  /** Compact and dense layouts show only their configured slots. */
+  private templateFor(
+    item: WarDataViewItem,
+    index: number,
+  ): WarDataViewTemplateResult {
+    const slots =
+      this.layout === 'compact'
+        ? this.compactSlots
+        : this.layout === 'dense'
+          ? this.denseSlots
+          : [];
+    if (slots.length)
+      return html`${slots
+        .map((field) => String(item[field] ?? ''))
+        .join(' · ')}`;
+    return (
+      this.layout === 'grid' && this.cardTemplate
+        ? this.cardTemplate
+        : this.itemTemplate
+    )(item, index);
+  }
   private rowContent(
     key: WarDataViewKey,
     item: WarDataViewItem,
@@ -1347,11 +1386,7 @@ export class WarDataView extends WarElement {
       return cached.template;
     }
     this.dirty.delete(key);
-    const template = this.safeTemplate(() =>
-      (this.layout === 'grid' && this.cardTemplate
-        ? this.cardTemplate
-        : this.itemTemplate)(item, index),
-    );
+    const template = this.safeTemplate(() => this.templateFor(item, index));
     this.rowCache.set(key, { item, snapshot: fingerprint, template });
     this.rowRenderCount.set(key, (this.rowRenderCount.get(key) ?? 0) + 1);
     this.renderedKeys.push(key);

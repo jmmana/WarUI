@@ -64,3 +64,24 @@ describe('WarDataView DATA-A02-F02 card grid', () => {
     expect(element.shadowRoot!.textContent).not.toContain('card 3');
   });
 });
+
+describe('WarDataView DATA-A02-F03 compact and dense modes', () => {
+  it('DATA-A02-F03 reduces each item to its configured slots', async () => {
+    const element = view();
+    element.compactSlots = ['name', 'price'];
+    element.denseSlots = ['name'];
+    element.itemTemplate = (() => 'full row') as never;
+    element.data = [{ id: 1, name: 'Pen', price: 3, note: 'long text' }];
+    await mount(element);
+    expect(element.shadowRoot!.textContent).toContain('full row');
+    element.layout = 'compact';
+    await element.updateComplete;
+    expect(element.shadowRoot!.textContent).toContain('Pen · 3');
+    expect(element.shadowRoot!.textContent).not.toContain('long text');
+    element.layout = 'dense';
+    await element.updateComplete;
+    expect(element.shadowRoot!.textContent).not.toContain('Pen · 3');
+    expect(element.shadowRoot!.textContent).toContain('Pen');
+    expect(element.getAttribute('layout')).toBe('dense');
+  });
+});
