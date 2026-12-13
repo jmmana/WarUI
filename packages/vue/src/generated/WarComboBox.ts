@@ -211,7 +211,7 @@ type NativeElement = HTMLElement & {
   lazy?: boolean;
   restoreScroll?: boolean;
   keepFilter?: boolean;
-  testId?: string;
+  testId?: string | undefined;
   testMode?: boolean;
   devWarnings?: boolean;
   suppressWarnings?: string;
@@ -281,6 +281,10 @@ type NativeElement = HTMLElement & {
   groupLimit?: number | undefined;
   showGroupCount?: boolean;
   showMoreText?: string;
+  sanitizePaste?: AutoCompletePasteOptions | undefined;
+  maxQueryLength?: number | undefined;
+  sensitive?: boolean;
+  piiFilter?: boolean;
   queryMiddleware?: readonly AutoCompleteQueryMiddleware[] | undefined;
   resultsMiddleware?:
     readonly AutoCompleteResultsMiddleware<OptionItem<unknown>>[] | undefined;
@@ -868,7 +872,7 @@ export const WarComboBox = defineComponent({
     lazy: { type: Boolean, default: undefined },
     restoreScroll: { type: Boolean, default: undefined },
     keepFilter: { type: Boolean, default: undefined },
-    testId: String,
+    testId: { type: null as unknown as PropType<string | undefined> },
     testMode: { type: Boolean, default: undefined },
     devWarnings: { type: Boolean, default: undefined },
     suppressWarnings: String,
@@ -1000,6 +1004,12 @@ export const WarComboBox = defineComponent({
     groupLimit: { type: null as unknown as PropType<number | undefined> },
     showGroupCount: { type: Boolean, default: undefined },
     showMoreText: String,
+    sanitizePaste: {
+      type: null as unknown as PropType<AutoCompletePasteOptions | undefined>,
+    },
+    maxQueryLength: { type: null as unknown as PropType<number | undefined> },
+    sensitive: { type: Boolean, default: undefined },
+    piiFilter: { type: Boolean, default: undefined },
     queryMiddleware: {
       type: null as unknown as PropType<
         readonly AutoCompleteQueryMiddleware[] | undefined
@@ -1859,6 +1869,12 @@ export const WarComboBox = defineComponent({
           node.showGroupCount = props.showGroupCount;
         if (props.showMoreText !== undefined)
           node.showMoreText = props.showMoreText;
+        if (props.sanitizePaste !== undefined)
+          node.sanitizePaste = props.sanitizePaste;
+        if (props.maxQueryLength !== undefined)
+          node.maxQueryLength = props.maxQueryLength;
+        if (props.sensitive !== undefined) node.sensitive = props.sensitive;
+        if (props.piiFilter !== undefined) node.piiFilter = props.piiFilter;
         if (props.queryMiddleware !== undefined)
           node.queryMiddleware = props.queryMiddleware;
         if (props.resultsMiddleware !== undefined)

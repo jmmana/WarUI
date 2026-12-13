@@ -215,7 +215,7 @@ type NativeElement = HTMLElement & {
   lazy?: boolean;
   restoreScroll?: boolean;
   keepFilter?: boolean;
-  testId?: string;
+  testId?: string | undefined;
   testMode?: boolean;
   devWarnings?: boolean;
   suppressWarnings?: string;
@@ -285,6 +285,10 @@ type NativeElement = HTMLElement & {
   groupLimit?: number | undefined;
   showGroupCount?: boolean;
   showMoreText?: string;
+  sanitizePaste?: AutoCompletePasteOptions | undefined;
+  maxQueryLength?: number | undefined;
+  sensitive?: boolean;
+  piiFilter?: boolean;
   queryMiddleware?: readonly AutoCompleteQueryMiddleware[] | undefined;
   resultsMiddleware?:
     readonly AutoCompleteResultsMiddleware<OptionItem<unknown>>[] | undefined;
@@ -758,6 +762,10 @@ export interface WarComboBoxProps extends Omit<
   | 'groupLimit'
   | 'showGroupCount'
   | 'showMoreText'
+  | 'sanitizePaste'
+  | 'maxQueryLength'
+  | 'sensitive'
+  | 'piiFilter'
   | 'queryMiddleware'
   | 'resultsMiddleware'
   | 'selectionMiddleware'
@@ -1140,7 +1148,7 @@ export interface WarComboBoxProps extends Omit<
   lazy?: boolean;
   restoreScroll?: boolean;
   keepFilter?: boolean;
-  testId?: string;
+  testId?: string | undefined;
   testMode?: boolean;
   devWarnings?: boolean;
   suppressWarnings?: string;
@@ -1210,6 +1218,10 @@ export interface WarComboBoxProps extends Omit<
   groupLimit?: number | undefined;
   showGroupCount?: boolean;
   showMoreText?: string;
+  sanitizePaste?: AutoCompletePasteOptions | undefined;
+  maxQueryLength?: number | undefined;
+  sensitive?: boolean;
+  piiFilter?: boolean;
   queryMiddleware?: readonly AutoCompleteQueryMiddleware[] | undefined;
   resultsMiddleware?:
     readonly AutoCompleteResultsMiddleware<OptionItem<unknown>>[] | undefined;
@@ -1718,6 +1730,10 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
       groupLimit,
       showGroupCount,
       showMoreText,
+      sanitizePaste,
+      maxQueryLength,
+      sensitive,
+      piiFilter,
       queryMiddleware,
       resultsMiddleware,
       selectionMiddleware,
@@ -2187,6 +2203,10 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
       if (groupLimit !== undefined) node.groupLimit = groupLimit;
       if (showGroupCount !== undefined) node.showGroupCount = showGroupCount;
       if (showMoreText !== undefined) node.showMoreText = showMoreText;
+      if (sanitizePaste !== undefined) node.sanitizePaste = sanitizePaste;
+      if (maxQueryLength !== undefined) node.maxQueryLength = maxQueryLength;
+      if (sensitive !== undefined) node.sensitive = sensitive;
+      if (piiFilter !== undefined) node.piiFilter = piiFilter;
       if (queryMiddleware !== undefined) node.queryMiddleware = queryMiddleware;
       if (resultsMiddleware !== undefined)
         node.resultsMiddleware = resultsMiddleware;

@@ -86,6 +86,12 @@ public partial class WarAutocomplete : IAsyncDisposable
     [Parameter] public bool? ShowGroupCount { get; set; }
     [Parameter] public string? ShowMoreText { get; set; }
     [Parameter] public bool? Multiple { get; set; }
+    [Parameter] public string? TestId { get; set; }
+    [Parameter] public bool? TestMode { get; set; }
+    [Parameter] public JsonElement? SanitizePaste { get; set; }
+    [Parameter] public JsonElement? MaxQueryLength { get; set; }
+    [Parameter] public bool? Sensitive { get; set; }
+    [Parameter] public bool? PiiFilter { get; set; }
     [Parameter] public JsonElement? QueryMiddleware { get; set; }
     [Parameter] public JsonElement? ResultsMiddleware { get; set; }
     [Parameter] public JsonElement? SelectionMiddleware { get; set; }
@@ -350,6 +356,10 @@ public partial class WarAutocomplete : IAsyncDisposable
         ["show-group-count"] = ShowGroupCount,
         ["show-more-text"] = ShowMoreText,
         ["multiple"] = Multiple,
+        ["test-id"] = TestId,
+        ["test-mode"] = TestMode,
+        ["sensitive"] = Sensitive,
+        ["pii-filter"] = PiiFilter,
         ["suggestion-context"] = SuggestionContext,
         ["keyboard-mode"] = KeyboardMode,
         ["enter-action"] = EnterAction,
@@ -566,6 +576,12 @@ public partial class WarAutocomplete : IAsyncDisposable
             ["showGroupCount"] = ShowGroupCount,
             ["showMoreText"] = ShowMoreText,
             ["multiple"] = Multiple,
+            ["testId"] = TestId,
+            ["testMode"] = TestMode,
+            ["sanitizePaste"] = SanitizePaste,
+            ["maxQueryLength"] = MaxQueryLength,
+            ["sensitive"] = Sensitive,
+            ["piiFilter"] = PiiFilter,
             ["queryMiddleware"] = QueryMiddleware,
             ["resultsMiddleware"] = ResultsMiddleware,
             ["selectionMiddleware"] = SelectionMiddleware,

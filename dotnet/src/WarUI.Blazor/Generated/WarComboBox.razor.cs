@@ -242,6 +242,10 @@ public partial class WarComboBox : IAsyncDisposable
     [Parameter] public JsonElement? GroupLimit { get; set; }
     [Parameter] public bool? ShowGroupCount { get; set; }
     [Parameter] public string? ShowMoreText { get; set; }
+    [Parameter] public JsonElement? SanitizePaste { get; set; }
+    [Parameter] public JsonElement? MaxQueryLength { get; set; }
+    [Parameter] public bool? Sensitive { get; set; }
+    [Parameter] public bool? PiiFilter { get; set; }
     [Parameter] public JsonElement? QueryMiddleware { get; set; }
     [Parameter] public JsonElement? ResultsMiddleware { get; set; }
     [Parameter] public JsonElement? SelectionMiddleware { get; set; }
@@ -609,6 +613,8 @@ public partial class WarComboBox : IAsyncDisposable
         ["expand-on-match"] = ExpandOnMatch,
         ["show-group-count"] = ShowGroupCount,
         ["show-more-text"] = ShowMoreText,
+        ["sensitive"] = Sensitive,
+        ["pii-filter"] = PiiFilter,
         ["suggestion-context"] = SuggestionContext,
         ["keyboard-mode"] = KeyboardMode,
         ["enter-action"] = EnterAction,
@@ -974,6 +980,10 @@ public partial class WarComboBox : IAsyncDisposable
             ["groupLimit"] = GroupLimit,
             ["showGroupCount"] = ShowGroupCount,
             ["showMoreText"] = ShowMoreText,
+            ["sanitizePaste"] = SanitizePaste,
+            ["maxQueryLength"] = MaxQueryLength,
+            ["sensitive"] = Sensitive,
+            ["piiFilter"] = PiiFilter,
             ["queryMiddleware"] = QueryMiddleware,
             ["resultsMiddleware"] = ResultsMiddleware,
             ["selectionMiddleware"] = SelectionMiddleware,

@@ -109,6 +109,12 @@ type NativeElement = HTMLElement & {
   showGroupCount?: boolean;
   showMoreText?: string;
   multiple?: boolean;
+  testId?: string | undefined;
+  testMode?: boolean;
+  sanitizePaste?: AutoCompletePasteOptions | undefined;
+  maxQueryLength?: number | undefined;
+  sensitive?: boolean;
+  piiFilter?: boolean;
   queryMiddleware?: readonly AutoCompleteQueryMiddleware[] | undefined;
   resultsMiddleware?:
     readonly AutoCompleteResultsMiddleware<OptionItem<unknown>>[] | undefined;
@@ -547,6 +553,14 @@ export const WarAutocomplete = defineComponent({
     showGroupCount: { type: Boolean, default: undefined },
     showMoreText: String,
     multiple: { type: Boolean, default: undefined },
+    testId: { type: null as unknown as PropType<string | undefined> },
+    testMode: { type: Boolean, default: undefined },
+    sanitizePaste: {
+      type: null as unknown as PropType<AutoCompletePasteOptions | undefined>,
+    },
+    maxQueryLength: { type: null as unknown as PropType<number | undefined> },
+    sensitive: { type: Boolean, default: undefined },
+    piiFilter: { type: Boolean, default: undefined },
     queryMiddleware: {
       type: null as unknown as PropType<
         readonly AutoCompleteQueryMiddleware[] | undefined
@@ -1195,6 +1209,14 @@ export const WarAutocomplete = defineComponent({
         if (props.showMoreText !== undefined)
           node.showMoreText = props.showMoreText;
         if (props.multiple !== undefined) node.multiple = props.multiple;
+        if (props.testId !== undefined) node.testId = props.testId;
+        if (props.testMode !== undefined) node.testMode = props.testMode;
+        if (props.sanitizePaste !== undefined)
+          node.sanitizePaste = props.sanitizePaste;
+        if (props.maxQueryLength !== undefined)
+          node.maxQueryLength = props.maxQueryLength;
+        if (props.sensitive !== undefined) node.sensitive = props.sensitive;
+        if (props.piiFilter !== undefined) node.piiFilter = props.piiFilter;
         if (props.queryMiddleware !== undefined)
           node.queryMiddleware = props.queryMiddleware;
         if (props.resultsMiddleware !== undefined)

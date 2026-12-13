@@ -112,6 +112,12 @@ type NativeElement = HTMLElement & {
   showGroupCount?: boolean;
   showMoreText?: string;
   multiple?: boolean;
+  testId?: string | undefined;
+  testMode?: boolean;
+  sanitizePaste?: AutoCompletePasteOptions | undefined;
+  maxQueryLength?: number | undefined;
+  sensitive?: boolean;
+  piiFilter?: boolean;
   queryMiddleware?: readonly AutoCompleteQueryMiddleware[] | undefined;
   resultsMiddleware?:
     readonly AutoCompleteResultsMiddleware<OptionItem<unknown>>[] | undefined;
@@ -463,6 +469,12 @@ export interface WarAutocompleteProps extends Omit<
   | 'showGroupCount'
   | 'showMoreText'
   | 'multiple'
+  | 'testId'
+  | 'testMode'
+  | 'sanitizePaste'
+  | 'maxQueryLength'
+  | 'sensitive'
+  | 'piiFilter'
   | 'queryMiddleware'
   | 'resultsMiddleware'
   | 'selectionMiddleware'
@@ -751,6 +763,12 @@ export interface WarAutocompleteProps extends Omit<
   showGroupCount?: boolean;
   showMoreText?: string;
   multiple?: boolean;
+  testId?: string | undefined;
+  testMode?: boolean;
+  sanitizePaste?: AutoCompletePasteOptions | undefined;
+  maxQueryLength?: number | undefined;
+  sensitive?: boolean;
+  piiFilter?: boolean;
   queryMiddleware?: readonly AutoCompleteQueryMiddleware[] | undefined;
   resultsMiddleware?:
     readonly AutoCompleteResultsMiddleware<OptionItem<unknown>>[] | undefined;
@@ -1114,6 +1132,12 @@ export const WarAutocomplete = forwardRef<HTMLElement, WarAutocompleteProps>(
       showGroupCount,
       showMoreText,
       multiple,
+      testId,
+      testMode,
+      sanitizePaste,
+      maxQueryLength,
+      sensitive,
+      piiFilter,
       queryMiddleware,
       resultsMiddleware,
       selectionMiddleware,
@@ -1417,6 +1441,12 @@ export const WarAutocomplete = forwardRef<HTMLElement, WarAutocompleteProps>(
       if (showGroupCount !== undefined) node.showGroupCount = showGroupCount;
       if (showMoreText !== undefined) node.showMoreText = showMoreText;
       if (multiple !== undefined) node.multiple = multiple;
+      if (testId !== undefined) node.testId = testId;
+      if (testMode !== undefined) node.testMode = testMode;
+      if (sanitizePaste !== undefined) node.sanitizePaste = sanitizePaste;
+      if (maxQueryLength !== undefined) node.maxQueryLength = maxQueryLength;
+      if (sensitive !== undefined) node.sensitive = sensitive;
+      if (piiFilter !== undefined) node.piiFilter = piiFilter;
       if (queryMiddleware !== undefined) node.queryMiddleware = queryMiddleware;
       if (resultsMiddleware !== undefined)
         node.resultsMiddleware = resultsMiddleware;

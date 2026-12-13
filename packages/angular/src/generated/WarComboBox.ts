@@ -216,7 +216,7 @@ type NativeElement = HTMLElement & {
   lazy?: boolean;
   restoreScroll?: boolean;
   keepFilter?: boolean;
-  testId?: string;
+  testId?: string | undefined;
   testMode?: boolean;
   devWarnings?: boolean;
   suppressWarnings?: string;
@@ -286,6 +286,10 @@ type NativeElement = HTMLElement & {
   groupLimit?: number | undefined;
   showGroupCount?: boolean;
   showMoreText?: string;
+  sanitizePaste?: AutoCompletePasteOptions | undefined;
+  maxQueryLength?: number | undefined;
+  sensitive?: boolean;
+  piiFilter?: boolean;
   queryMiddleware?: readonly AutoCompleteQueryMiddleware[] | undefined;
   resultsMiddleware?:
     readonly AutoCompleteResultsMiddleware<OptionItem<unknown>>[] | undefined;
@@ -790,7 +794,7 @@ export class WarComboBox implements ControlValueAccessor {
   readonly lazy = input<boolean>();
   readonly restoreScroll = input<boolean>();
   readonly keepFilter = input<boolean>();
-  readonly testId = input<string>();
+  readonly testId = input<string | undefined>();
   readonly testMode = input<boolean>();
   readonly devWarnings = input<boolean>();
   readonly suppressWarnings = input<string>();
@@ -876,6 +880,10 @@ export class WarComboBox implements ControlValueAccessor {
   readonly groupLimit = input<number | undefined>();
   readonly showGroupCount = input<boolean>();
   readonly showMoreText = input<string>();
+  readonly sanitizePaste = input<AutoCompletePasteOptions | undefined>();
+  readonly maxQueryLength = input<number | undefined>();
+  readonly sensitive = input<boolean>();
+  readonly piiFilter = input<boolean>();
   readonly queryMiddleware = input<
     readonly AutoCompleteQueryMiddleware[] | undefined
   >();
@@ -1669,6 +1677,14 @@ export class WarComboBox implements ControlValueAccessor {
       if (showGroupCount !== undefined) control.showGroupCount = showGroupCount;
       const showMoreText = this.showMoreText();
       if (showMoreText !== undefined) control.showMoreText = showMoreText;
+      const sanitizePaste = this.sanitizePaste();
+      if (sanitizePaste !== undefined) control.sanitizePaste = sanitizePaste;
+      const maxQueryLength = this.maxQueryLength();
+      if (maxQueryLength !== undefined) control.maxQueryLength = maxQueryLength;
+      const sensitive = this.sensitive();
+      if (sensitive !== undefined) control.sensitive = sensitive;
+      const piiFilter = this.piiFilter();
+      if (piiFilter !== undefined) control.piiFilter = piiFilter;
       const queryMiddleware = this.queryMiddleware();
       if (queryMiddleware !== undefined)
         control.queryMiddleware = queryMiddleware;

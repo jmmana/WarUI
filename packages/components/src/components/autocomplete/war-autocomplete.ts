@@ -55,6 +55,12 @@ import {
   type AutoCompleteValidator,
 } from './autocomplete-validation.js';
 import {
+  autoCompleteDetectPii,
+  autoCompleteSanitizePaste,
+  autoCompleteSecurityReport,
+  type AutoCompletePasteOptions,
+} from './autocomplete-security.js';
+import {
   AutoCompleteBus,
   autoCompleteResolvePlugins,
   autoCompleteRunQuery,
@@ -237,6 +243,12 @@ export class WarAutocomplete extends WarElement {
     blurBehavior: { attribute: 'blur-behavior' },
     adapter: { attribute: false },
     multiple: { type: Boolean },
+    testId: { attribute: 'test-id' },
+    testMode: { type: Boolean, attribute: 'test-mode' },
+    sanitizePaste: { attribute: false },
+    maxQueryLength: { type: Number, attribute: 'max-query-length' },
+    sensitive: { type: Boolean, reflect: true },
+    piiFilter: { type: Boolean, attribute: 'pii-filter' },
     queryMiddleware: { attribute: false },
     resultsMiddleware: { attribute: false },
     selectionMiddleware: { attribute: false },
@@ -984,6 +996,17 @@ export class WarAutocomplete extends WarElement {
   declare showMoreText: string;
   /** Several values at once, shown as chips. Read them with `values`. */
   declare multiple: boolean;
+  /** Stable `data-testid` of the root; parts get `<id>-input`, `-listbox`, `-clear`, `-toggle`, `-status`. */
+  declare testId: string | undefined;
+  /** Deterministic mode: no animations, debounce 0. */
+  declare testMode: boolean;
+  /** Paste pipeline options: `maxLength`, `overflow`, `steps`, `normalize`. */
+  declare sanitizePaste: AutoCompletePasteOptions | undefined;
+  declare maxQueryLength: number | undefined;
+  /** Strictest privacy profile: no history, no cache, browser autofill and spellcheck off. */
+  declare sensitive: boolean;
+  /** Keep emails, phone numbers, card numbers and IBANs out of the history. */
+  declare piiFilter: boolean;
   /** Runs before each search; return `null` to skip it. */
   declare queryMiddleware: readonly AutoCompleteQueryMiddleware[] | undefined;
   /** Runs on the matched options before they render. */
@@ -1470,6 +1493,7 @@ export class WarAutocomplete extends WarElement {
     this.groupBy = undefined;
     this.loadingText = 'Loading…';
     this.multiple = false;
+    this.testMode = false;
     this.nativeAutocomplete = 'off';
     this.spellCheck = false;
     this.tapMoveTolerance = 10;
@@ -1869,7 +1893,7 @@ export class WarAutocomplete extends WarElement {
         ? { adaptiveDebounce: this.adaptiveDebounce }
         : {}),
       ...(this.dedupeKey ? { dedupeKey: this.dedupeKey } : {}),
-      ...(this.cache
+      ...(this.cache && !this.sensitive
         ? {
             cache: {
               ...(this.cache === true ? {} : this.cache),
@@ -2054,9 +2078,15 @@ export class WarAutocomplete extends WarElement {
 
   protected override willUpdate(changed: PropertyValues<this>): void {
     if (changed.has('preset')) this.applyPreset();
+    if (changed.has('testMode') && this.testMode) {
+      this.debounce = 0;
+      this.animation = 'none';
+    }
     if ((changed as Map<string, unknown>).has('plugins')) this.syncPlugins();
     if (
       changed.has('recentSearches') ||
+      changed.has('sensitive') ||
+      changed.has('piiFilter') ||
       changed.has('emptyQuery') ||
       changed.has('suggestionProviders') ||
       changed.has('suggestionContext')
@@ -2397,6 +2427,8 @@ export class WarAutocomplete extends WarElement {
         index: this.tracker.index,
       });
     }
+    if (this.testId) this.setAttribute('data-testid', this.testId);
+    else this.removeAttribute('data-testid');
     this.toggleAttribute('data-open', this.open);
     this.toggleAttribute('data-loading', this.requestPending);
     this.toggleAttribute('data-invalid', this.inputInvalid);
@@ -3358,6 +3390,12 @@ export class WarAutocomplete extends WarElement {
     }
     if (rc) {
       const cfg: HistoryConfig = { ...rc };
+      if (this.piiFilter) {
+        const prev = cfg.isSensitive;
+        cfg.isSensitive = (t) =>
+          autoCompleteDetectPii(t).length > 0 || (prev?.(t) ?? false);
+      }
+      if (this.sensitive) cfg.private = true;
       delete (cfg as Record<string, unknown>).label;
       delete (cfg as Record<string, unknown>).limit;
       delete (cfg as Record<string, unknown>).showWhileTyping;
@@ -3701,7 +3739,58 @@ export class WarAutocomplete extends WarElement {
     this.requestUpdate();
   }
 
+  /** Cleans pasted text; `null` means the paste was cancelled. */
+  private cleanPaste(raw: string): string | null {
+    const opts: AutoCompletePasteOptions = {
+      ...(this.maxQueryLength !== undefined
+        ? { maxLength: this.maxQueryLength }
+        : {}),
+      ...this.sanitizePaste,
+      singleLine: !this.multiple || this.sanitizePaste?.singleLine !== false,
+    };
+    const res = autoCompleteSanitizePaste(raw, opts);
+    if (res.notes.length > 0)
+      this.emit('paste-sanitized', { notes: res.notes });
+    return res.text;
+  }
+
+  /** Items the security audit would flag in the current configuration. */
+  securityReport(): string[] {
+    const report = autoCompleteSecurityReport({
+      historyEnabled: this.recentSearches !== undefined,
+      historyPersistent: this.recentSearches?.storage !== undefined,
+      sensitive: this.sensitive,
+      ...(this.maxQueryLength !== undefined
+        ? { maxQueryLength: this.maxQueryLength }
+        : {}),
+    });
+    for (const r of report) this.emit('security-warning', { message: r });
+    return report;
+  }
+
   private readonly onPaste = (event: ClipboardEvent): void => {
+    const plain = event.clipboardData?.getData('text/plain');
+    if (
+      plain !== undefined &&
+      (this.sanitizePaste ||
+        this.maxQueryLength !== undefined ||
+        /[\u0000-\u001F\u007F-\u009F\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/.test(
+          plain,
+        ))
+    ) {
+      const cleaned = this.cleanPaste(plain);
+      event.preventDefault();
+      if (cleaned === null || !this.input) return;
+      const field = this.input;
+      const start = field.selectionStart ?? field.value.length;
+      const end = field.selectionEnd ?? start;
+      let next = field.value.slice(0, start) + cleaned + field.value.slice(end);
+      if (this.maxQueryLength !== undefined)
+        next = next.slice(0, this.maxQueryLength);
+      field.value = next;
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+      return;
+    }
     if (!this.multiple || !this.freeText || !this.tokenizeOnPaste) return;
     const text = event.clipboardData?.getData('text') ?? '';
     const seps = this.tokenSeparatorPattern ?? this.tokenSeparators;
@@ -4265,6 +4354,7 @@ export class WarAutocomplete extends WarElement {
       aria-posinset=${ifDefined(position ? String(position.index + 1) : undefined)}
       part=${`${isActive ? 'option option-active' : 'option'}${this.optionParts(option)}`}
       class=${classMap({ [this.classNames?.option ?? '']: Boolean(this.classNames?.option), [this.getOptionClass?.(option.item, { active: isActive, selected: this.isSelected(option), disabled: Boolean(option.disabled) }) ?? '']: Boolean(this.getOptionClass) })}
+      data-testid=${ifDefined(this.testId ? `${this.testId}-option-${String(option.value)}` : undefined)}
       data-active=${ifDefined(isActive ? '' : undefined)}
       data-selected=${ifDefined(this.isSelected(option) ? '' : undefined)}
       data-disabled=${ifDefined(option.disabled ? '' : undefined)}
@@ -4392,16 +4482,18 @@ export class WarAutocomplete extends WarElement {
         >${this.renderPrefix()}${this.renderTags()}
         <input
           part="input"
+          data-testid=${ifDefined(this.testId ? `${this.testId}-input` : undefined)}
           class=${this.classNames?.input ?? ''}
           id="${this.uid}-input"
           type="text"
           role="combobox"
-          autocomplete=${this.nativeAutocomplete}
+          autocomplete=${this.sensitive ? 'off' : this.nativeAutocomplete}
           inputmode=${ifDefined(this.keyboardMode)}
           enterkeyhint=${ifDefined(this.enterAction ?? (this.source ? 'search' : undefined))}
           autocapitalize=${ifDefined(this.autoCapitalize)}
           autocorrect=${ifDefined(this.autoCorrect)}
-          spellcheck=${String(this.spellCheck)}
+          spellcheck=${String(this.sensitive ? false : this.spellCheck)}
+          maxlength=${ifDefined(this.maxQueryLength)}
           aria-autocomplete=${this.ariaAutocomplete}
           aria-haspopup=${this.popupRole}
           aria-expanded=${String(this.open)}
@@ -4486,6 +4578,7 @@ export class WarAutocomplete extends WarElement {
         })}
         <div
           part="listbox"
+          data-testid=${ifDefined(this.testId ? `${this.testId}-listbox` : undefined)}
           class=${this.classNames?.listbox ?? ''}
           role=${this.popupRole}
           id=${listId}
@@ -4567,7 +4660,11 @@ export class WarAutocomplete extends WarElement {
         ${this.helperText && !this.shownError ? html`<span part="helper-text">${this.helperText}</span>` : nothing}
         ${this.hint ? html`<span part="hint" id="${this.uid}-hint">${this.hint}</span>` : nothing}
         ${this.shownError ? html`<span part="error-message" id="${this.uid}-error">${this.shownError}</span>` : nothing}
-        <span part="status" role="status" aria-live="polite"
+        <span
+          part="status"
+          data-testid=${ifDefined(this.testId ? `${this.testId}-status` : undefined)}
+          role="status"
+          aria-live="polite"
           >${this.announcement}</span
         >
       </div>

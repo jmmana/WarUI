@@ -114,6 +114,12 @@ type NativeElement = HTMLElement & {
   showGroupCount?: boolean;
   showMoreText?: string;
   multiple?: boolean;
+  testId?: string | undefined;
+  testMode?: boolean;
+  sanitizePaste?: AutoCompletePasteOptions | undefined;
+  maxQueryLength?: number | undefined;
+  sensitive?: boolean;
+  piiFilter?: boolean;
   queryMiddleware?: readonly AutoCompleteQueryMiddleware[] | undefined;
   resultsMiddleware?:
     readonly AutoCompleteResultsMiddleware<OptionItem<unknown>>[] | undefined;
@@ -517,6 +523,12 @@ export class WarAutocomplete implements ControlValueAccessor {
   readonly showGroupCount = input<boolean>();
   readonly showMoreText = input<string>();
   readonly multiple = input<boolean>();
+  readonly testId = input<string | undefined>();
+  readonly testMode = input<boolean>();
+  readonly sanitizePaste = input<AutoCompletePasteOptions | undefined>();
+  readonly maxQueryLength = input<number | undefined>();
+  readonly sensitive = input<boolean>();
+  readonly piiFilter = input<boolean>();
   readonly queryMiddleware = input<
     readonly AutoCompleteQueryMiddleware[] | undefined
   >();
@@ -1009,6 +1021,18 @@ export class WarAutocomplete implements ControlValueAccessor {
       if (showMoreText !== undefined) control.showMoreText = showMoreText;
       const multiple = this.multiple();
       if (multiple !== undefined) control.multiple = multiple;
+      const testId = this.testId();
+      if (testId !== undefined) control.testId = testId;
+      const testMode = this.testMode();
+      if (testMode !== undefined) control.testMode = testMode;
+      const sanitizePaste = this.sanitizePaste();
+      if (sanitizePaste !== undefined) control.sanitizePaste = sanitizePaste;
+      const maxQueryLength = this.maxQueryLength();
+      if (maxQueryLength !== undefined) control.maxQueryLength = maxQueryLength;
+      const sensitive = this.sensitive();
+      if (sensitive !== undefined) control.sensitive = sensitive;
+      const piiFilter = this.piiFilter();
+      if (piiFilter !== undefined) control.piiFilter = piiFilter;
       const queryMiddleware = this.queryMiddleware();
       if (queryMiddleware !== undefined)
         control.queryMiddleware = queryMiddleware;
