@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import './war-color-picker.js';
+import './war-color-picker-disc.js';
+import './war-color-picker-layout.js';
+import './war-color-picker-overlay.js';
+import './war-color-picker-responsive.js';
 import {
   alphaByte,
   formatColor,
@@ -64,7 +68,11 @@ describe('WarColorPicker area A02 formats', () => {
     }
     expect(parse(`  ${hx('abc')} `)).toBeDefined();
     expect(out(hx('aabbccff'), 'hex', { hexLength: 'auto' })).toBe(hx('abc'));
-    const e = await mount({ hexLength: 'auto', inputFormat: 'hex', panels: ['area', 'inputs'] });
+    const e = await mount({
+      hexLength: 'auto',
+      inputFormat: 'hex',
+      panels: ['area', 'inputs'],
+    });
     const input = e.shadowRoot!.querySelector('input')!;
     expect(input.getAttribute('aria-label')).toBe('Hex color');
     input.value = hx('0af');

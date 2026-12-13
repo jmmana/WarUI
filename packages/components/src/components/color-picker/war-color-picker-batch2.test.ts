@@ -1,11 +1,16 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import './war-color-picker.js';
+import './war-color-picker-disc.js';
+import './war-color-picker-layout.js';
+import './war-color-picker-overlay.js';
+import './war-color-picker-responsive.js';
+import './formats.js';
+import { parseColor } from './color.js';
 import {
   svToTriangle,
   triangleWeights,
   weightsToSv,
-  parseColor,
-} from './color.js';
+} from './war-color-picker-disc.js';
 import type { WarColorPicker } from './war-color-picker.js';
 
 const initial = { h: 210, s: 60, v: 80, a: 1 };
@@ -247,7 +252,9 @@ describe('WarColorPicker area A01 layout modes', () => {
     const below = parseColor(e.currentValue)!;
     expect(below.h).toBeCloseTo(180, 0);
     expect(below.s).toBeCloseTo(50, 0);
-    const wheel = e.shadowRoot!.querySelector<HTMLElement>('[data-surface="wheel"]')!;
+    const wheel = e.shadowRoot!.querySelector<HTMLElement>(
+      '[data-surface="wheel"]',
+    )!;
     key(wheel);
     await e.updateComplete;
     expect(wheel.getAttribute('aria-roledescription')).toBe('2D color wheel');
@@ -301,7 +308,9 @@ describe('WarColorPicker area A01 layout modes', () => {
     expect(parseColor(e.currentValue)!.h).toBeCloseTo(0, 0);
     expect(parseColor(e.currentValue)!.s).toBeCloseTo(50, 0);
     const thumb = () =>
-      e.shadowRoot!.querySelector('style')!.textContent.match(/thumb\.inner \{\s*left: ([\d.]+)%/)![1];
+      e
+        .shadowRoot!.querySelector('style')!
+        .textContent.match(/thumb\.inner \{\s*left: ([\d.]+)%/)![1];
     e.value = { h: 0, s: 100, v: 100 };
     await e.updateComplete;
     const thin = Number(thumb());
@@ -436,9 +445,7 @@ describe('WarColorPicker area A01 layout modes', () => {
     expect(e.displayMode).toBe('bottom-sheet');
     expect(e.currentValue).toBe(value);
     expect(e.isOpen).toBe(true);
-    expect(
-      (seen.mock.calls[0]![0] as CustomEvent).detail,
-    ).toEqual({
+    expect((seen.mock.calls[0]![0] as CustomEvent).detail).toEqual({
       previous: 'popover',
       next: 'bottom-sheet',
       rule: 'max-width:600px',

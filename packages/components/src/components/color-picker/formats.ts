@@ -1,4 +1,5 @@
 import { normalize, type WarColorPickerColor } from './color.js';
+import { features } from './features.js';
 import {
   cmykFromRgb,
   colorFromHwb,
@@ -480,9 +481,10 @@ export function parseFormatted(
       const lab = [Math.max(0, l), x, y];
       const rgb = ok ? oklabToSrgb(lab) : labToSrgb(lab);
       if (!inSrgbGamut(rgb)) meta.clamped.push('gamut');
-      return done(fromRgbUnit(rgb, a), name as WarColorPickerTextFormat);
+      return done(fromRgbUnit(rgb, a), name);
     }
     default:
       return undefined;
   }
 }
+features.format = { format: formatColor, parse: parseFormatted };

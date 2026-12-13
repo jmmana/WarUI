@@ -3,11 +3,6 @@ import { repeat } from 'lit/directives/repeat.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import {
-  angleHue,
-  channels,
-  svToTriangle,
-  triangleWeights,
-  weightsToSv,
   clamp,
   normalize,
   parseColor,
@@ -17,8 +12,6 @@ import {
   type WarColorPickerValue,
 } from './color.js';
 import {
-  formatColor,
-  parseFormatted,
   type WarColorPickerAlphaOutput,
   type WarColorPickerChannelUnit,
   type WarColorPickerFormatOptions,
@@ -28,9 +21,15 @@ import {
   type WarColorPickerRoundingMode,
   type WarColorPickerSyntax,
 } from './formats.js';
+import {
+  features,
+  type LayoutHost,
+  type OverlayHost,
+  type PickerHost,
+  type ResponsiveHost,
+} from './features.js';
 import { pickerStyles } from './styles.js';
 import type {
-  WarColorPickerSide,
   WarColorPickerAnchorElement,
   WarColorPickerDisplayMode,
   WarColorPickerCommitMode,
@@ -59,14 +58,6 @@ import type {
 
 type Surface =
   WarColorPickerPanel | 'wheel' | 'ring' | 'inner' | 'tri' | 'value';
-const panelDefaults: WarColorPickerPanel[] = [
-  'area',
-  'hue',
-  'alpha',
-  'preview',
-  'inputs',
-  'eyedropper',
-];
 let nextId = 0;
 /**
  * Inline or anchored color editor. Values accept HSV objects or parsed strings.
@@ -257,23 +248,6 @@ export class WarColorPicker extends WarElement {
     super();
     this.defaultValue = { h: 215, s: 76, v: 96 };
     this.format = 'hex';
-    this.hexLength = 'long';
-    this.hexCase = 'lower';
-    this.hexPrefix = true;
-    this.rgbSyntax = 'legacy';
-    this.rgbChannelUnit = 'number';
-    this.alphaUnit = 'number';
-    this.hueUnit = 'none';
-    this.hslSyntax = 'legacy';
-    this.hsvLabel = 'HSV';
-    this.alphaOutput = 'auto';
-    this.alphaPrecision = 3;
-    this.roundingMode = 'half-up';
-    this.trimTrailingZeros = true;
-    this.oklchLightnessUnit = 'percent';
-    this.preferNamedOutput = false;
-    this.allowCurrentColor = false;
-    this.namedColorMatch = 'exact';
     this.displayMode = 'inline';
     this.variant = 'square';
     this.showAlpha = false;
@@ -318,91 +292,8 @@ export class WarColorPicker extends WarElement {
     const [w, h] = this.aspectRatio.split(':').map(Number);
     return w && h && w > 0 && h > 0 ? w / h : 1.5;
   }
-  private watchSize(): void {
-    if (!this.responsive || typeof ResizeObserver === 'undefined') {
-      this.resizeObserver?.disconnect();
-      this.resizeObserver = undefined;
-      return;
-    }
-    if (this.resizeObserver) return;
-    this.resizeObserver = new ResizeObserver(() => {
-      if (this.resizeFrame) return;
-      this.resizeFrame = (
-        this.ownerDocument.defaultView ?? window
-      ).requestAnimationFrame(() => {
-        this.resizeFrame = 0;
-        const rect = this.getBoundingClientRect();
-        const density =
-          rect.width > 0 && rect.width < 200 ? 'compact' : 'default';
-        const key = `${Math.round(rect.width)}x${Math.round(rect.height)}`;
-        if (density !== this.density) {
-          this.density = density;
-          this.requestUpdate();
-        }
-        if (key === this.lastSize) return;
-        this.lastSize = key;
-        this.event('pickerResize', {
-          width: rect.width,
-          height: rect.height,
-          density,
-        });
-      });
-    });
-    this.resizeObserver.observe(this);
-  }
-  private readonly modes: readonly string[] = [
-    'inline',
-    'popover',
-    'dropdown',
-    'modal',
-    'bottom-sheet',
-  ];
-  private applyAdaptive(): void {
-    for (const list of this.adaptiveLists)
-      list.removeEventListener('change', this.reevaluate);
-    this.adaptiveLists = [];
-    const rules = this.adaptiveRules;
-    if (!rules) {
-      if (this.adaptiveBase) this.displayMode = this.adaptiveBase;
-      this.adaptiveBase = undefined;
-      return;
-    }
-    this.adaptiveBase ??= this.displayMode;
-    const entries = Object.entries(rules);
-    const valid =
-      entries.length > 0 &&
-      entries.every(([, mode]) => this.modes.includes(mode));
-    if (!valid) {
-      this.warn('Invalid adaptiveRules; using the default display mode.');
-      this.setMode(this.adaptiveBase, 'default');
-      return;
-    }
-    const win = this.ownerDocument.defaultView;
-    let next = rules['default'] ?? this.adaptiveBase;
-    let rule = 'default';
-    for (const [query, mode] of entries) {
-      if (query === 'default') continue;
-      const list = win?.matchMedia?.(
-        query.startsWith('(') ? query : `(${query})`,
-      );
-      if (!list) continue;
-      list.addEventListener('change', this.reevaluate);
-      this.adaptiveLists.push(list);
-      if (rule === 'default' && list.matches) {
-        next = mode;
-        rule = query;
-      }
-    }
-    this.setMode(next, rule);
-  }
-  private readonly reevaluate = () => this.applyAdaptive();
-  private setMode(next: WarColorPickerDisplayMode, rule: string): void {
-    if (next === this.displayMode) return;
-    const previous = this.displayMode;
-    this.displayMode = next;
-    this.event('displayModeChange', { previous, next, rule });
-    this.requestUpdate();
-  }
+  private readonly reevaluate = () =>
+    features.responsive?.applyAdaptive(this as unknown as ResponsiveHost);
   private get modalLike(): boolean {
     return this.displayMode === 'modal' || this.displayMode === 'bottom-sheet';
   }
@@ -419,41 +310,26 @@ export class WarColorPicker extends WarElement {
   }
   /** Formatting options assembled from the public properties. */
   private get formatOptions(): WarColorPickerFormatOptions {
-    return {
-      hexLength: this.hexLength,
-      hexCase: this.hexCase,
-      hexPrefix: this.hexPrefix,
-      rgbSyntax: this.rgbSyntax,
-      rgbChannelUnit: this.rgbChannelUnit,
-      alphaUnit: this.alphaUnit,
-      hueUnit: this.hueUnit,
-      hslSyntax: this.hslSyntax,
-      hsvLabel: this.hsvLabel,
-      alphaOutput: this.alphaOutput,
-      alphaPrecision: this.alphaPrecision,
-      precision: this.precision,
-      roundingMode: this.roundingMode,
-      trimTrailingZeros: this.trimTrailingZeros,
-      oklchLightnessUnit: this.oklchLightnessUnit,
-      preferNamedOutput: this.preferNamedOutput,
-      allowCurrentColor: this.allowCurrentColor,
-      currentColorResolver: this.currentColorResolver,
-      namedColorMatch: this.namedColorMatch,
-    };
+    const self = this as unknown as Record<string, unknown>;
+    return Object.fromEntries(
+      [...WarColorPicker.elementProperties.keys()].map((key) => [
+        key,
+        self[key as string],
+      ]),
+    );
   }
   private parseAny(
     value: WarColorPickerValue,
   ): WarColorPickerColor | undefined {
-    return typeof value === 'string'
-      ? parseFormatted(value, this.formatOptions)?.color
+    return typeof value === 'string' && features.format
+      ? features.format.parse(value, this.formatOptions)?.color
       : parseColor(value);
   }
   private formatAs(format: WarColorPickerFormat): string {
-    return formatColor(
-      this.color,
-      this.preferNamedOutput && format === 'hex' ? 'name' : format,
-      this.formatOptions,
-    );
+    const name = this.preferNamedOutput && format === 'hex' ? 'name' : format;
+    return features.format
+      ? features.format.format(this.color, name, this.formatOptions)
+      : serializeColor(this.color, format as 'hex');
   }
   get isOpen(): boolean {
     return !this.disabled && (this.open ?? this.internalOpen);
@@ -487,62 +363,19 @@ export class WarColorPicker extends WarElement {
     console.warn(`WarColorPicker: ${message}`);
   }
   private get panelList(): WarColorPickerPanel[] {
-    let list = this.panels
-      ? [...this.panels]
-      : this.size === 'expanded'
-        ? ([
-            'area',
-            'hue',
-            ...(this.showAlpha ? ['alpha'] : []),
-            'preview',
-            'inputs',
-          ] as WarColorPickerPanel[])
-        : ([
-            'area',
-            'hue',
-            ...(this.showAlpha ? ['alpha'] : []),
-          ] as WarColorPickerPanel[]);
-    if (list.length === 0) {
-      this.warn('Empty panels fall back to area and hue.');
-      list = ['area', 'hue'];
-    }
-    if (this.variant !== 'square') list = list.filter((p) => p !== 'hue');
-    const known = list.filter((p) => {
-      if (panelDefaults.includes(p)) return true;
-      this.warn(`Unknown panel: ${String(p)}`);
-      return false;
-    });
-    if (new Set(known).size !== known.length)
-      this.warn('Duplicate panels are ignored.');
-    const ordered = [...new Set([...this.panelOrder, ...panelDefaults])].filter(
-      (p) => known.includes(p),
-    );
-    // Position changes DOM order as well as layout; an explicit order takes precedence.
-    if (
-      !this.panelOrder.length &&
-      (this.position === 'top' || this.position === 'start')
-    ) {
-      return [
-        ...ordered.filter((p) => p === 'hue' || p === 'alpha'),
-        ...ordered.filter((p) => p !== 'hue' && p !== 'alpha'),
-      ];
-    }
-    return ordered;
+    return features.layout
+      ? features.layout.panelList(this as unknown as LayoutHost)
+      : this.panels
+        ? [...this.panels]
+        : ['area', 'hue', ...(this.showAlpha ? (['alpha'] as const) : [])];
   }
   private get alphaEnabled(): boolean {
     return this.showAlpha || !!this.panels?.includes('alpha');
   }
   private get position(): WarColorPickerPosition {
-    const vertical = this.sliderOrientation === 'vertical';
-    if (
-      vertical
-        ? this.sliderPosition === 'bottom' || this.sliderPosition === 'top'
-        : this.sliderPosition === 'start' || this.sliderPosition === 'end'
-    ) {
-      this.warn('Incompatible slider position normalized for orientation.');
-      return vertical ? 'end' : 'bottom';
-    }
-    return this.sliderPosition;
+    return features.layout
+      ? features.layout.position(this as unknown as LayoutHost)
+      : this.sliderPosition;
   }
   private event<T>(name: string, detail: T): void {
     this.dispatchEvent(
@@ -563,12 +396,12 @@ export class WarColorPicker extends WarElement {
       changed.has('adaptiveRules') &&
       (this.adaptiveRules || this.adaptiveBase)
     )
-      this.applyAdaptive();
+      features.responsive?.applyAdaptive(this as unknown as ResponsiveHost);
     if (!this.initialized || changed.has('value')) {
       const parsed = this.parseAny(this.value ?? this.defaultValue);
       if (parsed) {
         if (!this.alphaEnabled && (parsed.a ?? 1) < 1)
-          this.warn('Incoming opacity is ignored while alpha is disabled.');
+          this.warn('Alpha is disabled.');
         this.color = normalize({
           ...parsed,
           a: this.alphaEnabled ? (parsed.a ?? 1) : 1,
@@ -595,42 +428,11 @@ export class WarColorPicker extends WarElement {
   }
   protected override updated(changed: PropertyValues<this>): void {
     this.paint();
-    this.watchSize();
+    features.responsive?.watchSize(this as unknown as ResponsiveHost);
     this.syncInert();
     this.syncInput();
     this.wireCustomTrigger();
-    if (this.isOpen !== this.wasOpen && this.displayMode !== 'inline') {
-      if (this.isOpen) {
-        this.returnTarget = this.triggerElement;
-        this.shadowRoot
-          ?.querySelector<HTMLElement>('.panel [tabindex="0"], .panel input')
-          ?.focus();
-      } else if (
-        changed.has('open') &&
-        this.ownerDocument.activeElement === this
-      ) {
-        this.returnTarget?.focus();
-      }
-      this.wasOpen = this.isOpen;
-    }
-    if (
-      this.focusPanel &&
-      (changed.has('panelOrder') || changed.has('sliderPosition'))
-    ) {
-      this.shadowRoot
-        ?.querySelector<HTMLElement>(
-          `[data-panel="${this.focusPanel}"] [tabindex], [data-panel="${this.focusPanel}"] input`,
-        )
-        ?.focus();
-    }
-    if (this.isOpen && this.displayMode !== 'inline') {
-      this.positionOverlay();
-      if (changed.has('open') || changed.has('defaultOpen') || !this.observer)
-        this.watchAnchor();
-    } else {
-      this.observer?.disconnect();
-      this.observer = undefined;
-    }
+    features.overlay?.updated(this as unknown as OverlayHost, changed);
   }
   override connectedCallback(): void {
     super.connectedCallback();
@@ -663,270 +465,28 @@ export class WarColorPicker extends WarElement {
     this.syncInertOff();
     super.disconnectedCallback();
   }
-  private readonly outside = (event: PointerEvent) => {
-    if (this.isOpen && !event.composedPath().includes(this))
-      this.requestOpen(false, 'outside');
-  };
-  private readonly escape = (event: KeyboardEvent) => {
-    if (
-      event.key === 'Escape' &&
-      this.isOpen &&
-      event.composedPath().includes(this)
-    ) {
-      event.preventDefault();
-      this.requestOpen(false, 'escape');
-    }
-  };
+  private readonly outside = (event: PointerEvent) =>
+    features.overlay?.outside(this as unknown as OverlayHost, event);
+  private readonly escape = (event: KeyboardEvent) =>
+    features.overlay?.escape(this as unknown as OverlayHost, event);
   private get triggerElement(): HTMLElement | undefined {
-    if (this.trigger === 'custom')
-      return (
-        this.shadowRoot?.querySelector<HTMLElement>(
-          '.custom button, .custom [tabindex], .custom a[href]',
-        ) ??
-        this.querySelector<HTMLElement>('[slot="trigger"]') ??
-        undefined
-      );
-    return (
-      this.shadowRoot?.querySelector<HTMLElement>('.trigger .swatch') ??
-      undefined
-    );
+    return features.overlay?.triggerElement(this as unknown as OverlayHost);
   }
   private requestOpen(open: boolean, reason: WarColorPickerOpenReason): void {
-    if (this.disabled || this.displayMode === 'inline' || open === this.isOpen)
-      return;
-    if (open && this.trigger === 'custom' && !this.triggerElement) {
-      this.warn('Custom trigger must render a focusable control.');
-      return;
-    }
-    if (open) {
-      this.returnTarget = this.triggerElement;
-      this.baseline = { ...this.color };
-    } else if (this.confirming && reason !== 'select' && this.baseline) {
-      this.color = normalize(this.baseline);
-    }
-    if (this.open === undefined) this.internalOpen = open;
-    this.event<WarColorPickerOpenChange>('openChange', { open, reason });
-    this.requestUpdate();
-    void this.updateComplete.then(() => {
-      if (open && this.isOpen)
-        this.shadowRoot
-          ?.querySelector<HTMLElement>('.panel [tabindex="0"], .panel input')
-          ?.focus();
-      else if (!this.isOpen && reason !== 'outside') this.returnTarget?.focus();
-      else if (!this.isOpen) {
-        // Outside pointer focus is assigned after pointerdown; wait for its default action.
-        setTimeout(() => {
-          const active = this.ownerDocument.activeElement;
-          if (active === this.ownerDocument.body || active === this || !active)
-            this.returnTarget?.focus();
-        }, 0);
-      }
-    });
+    features.overlay?.requestOpen(this as unknown as OverlayHost, open, reason);
   }
   private swipeStart: { id: number; y: number } | undefined;
-  private handle() {
-    return html`<div
-      class="grab"
-      data-grab
-      @pointerdown=${(event: PointerEvent) => {
-        if (this.dismissOnSwipe)
-          this.swipeStart = { id: event.pointerId, y: event.clientY };
-      }}
-      @pointerup=${(event: PointerEvent) => {
-        const start = this.swipeStart;
-        this.swipeStart = undefined;
-        if (start && event.clientY - start.y > 40)
-          this.requestOpen(false, 'escape');
-      }}
-      @pointercancel=${() => {
-        this.swipeStart = undefined;
-      }}
-    >
-      <button
-        type="button"
-        data-action="close"
-        aria-label="Close color picker"
-        @click=${() => this.requestOpen(false, 'escape')}
-      ></button>
-    </div>`;
-  }
-  private apply(): void {
-    const before = this.baseline;
-    const changed =
-      !!before &&
-      serializeColor(before, 'hsv') !== serializeColor(this.color, 'hsv');
-    const detail = { value: this.currentValue, format: this.format };
-    const wasConfirming = this.confirming;
-    this.requestOpen(false, 'select');
-    if (wasConfirming && changed) {
-      this.event<WarColorPickerValueEvent>('valueChange', detail);
-      this.onValueChange?.(detail);
-    }
-  }
-  private trapFocus(event: KeyboardEvent): void {
-    if (event.key !== 'Tab' || !this.modalLike) return;
-    const items = [
-      ...(this.shadowRoot?.querySelectorAll<HTMLElement>(
-        '.overlay [tabindex="0"], .overlay input, .overlay button',
-      ) ?? []),
-    ].filter((n) => !n.hasAttribute('disabled'));
-    if (!items.length) return;
-    const active = this.shadowRoot?.activeElement as HTMLElement | null;
-    const first = items[0]!,
-      last = items[items.length - 1]!;
-    if (event.shiftKey && (active === first || !active)) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && active === last) {
-      event.preventDefault();
-      first.focus();
-    }
-  }
   private syncInertOff(): void {
-    for (const child of this.inerted) child.removeAttribute('inert');
-    this.inerted = [];
+    features.overlay?.inertOff(this as unknown as OverlayHost);
   }
   private syncInert(): void {
-    const body = this.ownerDocument.body;
-    if (this.modalLike && this.isOpen) {
-      if (this.inerted.length) return;
-      for (const child of Array.from(body.children) as HTMLElement[]) {
-        if (child.contains(this) || child.hasAttribute('inert')) continue;
-        child.setAttribute('inert', '');
-        this.inerted.push(child);
-      }
-    } else {
-      for (const child of this.inerted) child.removeAttribute('inert');
-      this.inerted = [];
-    }
+    features.overlay?.inert(this as unknown as OverlayHost);
   }
   private wireCustomTrigger(): void {
-    if (this.trigger !== 'custom' || this.displayMode === 'inline') return;
-    const target = this.triggerElement;
-    if (!target || target.tabIndex < 0)
-      this.warn('Custom trigger must render a focusable control.');
-    if (!target && this.isOpen) {
-      this.requestOpen(false, 'programmatic');
-      return;
-    }
-    if (!target) return;
-    target.setAttribute('aria-haspopup', 'dialog');
-    target.setAttribute('aria-expanded', String(this.isOpen));
-    target.setAttribute('aria-controls', this.panelId);
-    target.setAttribute('aria-disabled', String(this.disabled));
-    if (this.disabled) {
-      if (!target.hasAttribute('data-war-tabindex'))
-        target.setAttribute('data-war-tabindex', String(target.tabIndex));
-      target.tabIndex = -1;
-    } else if (target.hasAttribute('data-war-tabindex')) {
-      target.tabIndex = Number(target.getAttribute('data-war-tabindex'));
-      target.removeAttribute('data-war-tabindex');
-    }
+    features.overlay?.wireTrigger(this as unknown as OverlayHost);
   }
-  private readonly reposition = () => this.positionOverlay();
-  private watchAnchor(): void {
-    this.observer?.disconnect();
-    const anchor =
-      this.anchorElement ??
-      this.shadowRoot?.querySelector<HTMLElement>('.trigger');
-    if (anchor && typeof ResizeObserver !== 'undefined') {
-      this.observer = new ResizeObserver(this.reposition);
-      this.observer.observe(anchor);
-    }
-  }
-  private positionOverlay(): void {
-    if (!this.isOpen || this.displayMode === 'inline' || this.modalLike) return;
-    const anchor =
-      this.anchorElement ??
-      (this.trigger === 'custom'
-        ? this.triggerElement
-        : this.shadowRoot?.querySelector<HTMLElement>('.trigger'));
-    const panel = this.shadowRoot?.querySelector<HTMLElement>('.overlay');
-    if (!anchor || !panel) return;
-    const rect = anchor.getBoundingClientRect(),
-      size = panel.getBoundingClientRect();
-    const viewport = this.ownerDocument.defaultView;
-    const vw = viewport?.innerWidth ?? 1024,
-      vh = viewport?.innerHeight ?? 768;
-    const width =
-      this.displayMode === 'dropdown' && this.matchTriggerWidth
-        ? Math.max(this.minPanelWidth, rect.width)
-        : Math.max(
-            this.minPanelWidth,
-            this.size === 'compact'
-              ? 180
-              : this.size === 'expanded'
-                ? 320
-                : 240,
-          );
-    const height = size.height;
-    const rtl = viewport?.getComputedStyle(this).direction === 'rtl';
-    const [rawSide, align = 'center'] = this.placement.split('-') as [
-      WarColorPickerSide,
-      string?,
-    ];
-    const fits = (side: WarColorPickerSide): boolean =>
-      side === 'bottom'
-        ? rect.bottom + this.offset + height <= vh
-        : side === 'top'
-          ? rect.top - this.offset - height >= 0
-          : side === 'start'
-            ? rtl
-              ? rect.right + this.offset + width <= vw
-              : rect.left - this.offset - width >= 0
-            : rtl
-              ? rect.left - this.offset - width >= 0
-              : rect.right + this.offset + width <= vw;
-    const opposite = {
-      top: 'bottom',
-      bottom: 'top',
-      start: 'end',
-      end: 'start',
-    } as const;
-    const side =
-      this.flip && !fits(rawSide) && fits(opposite[rawSide])
-        ? opposite[rawSide]
-        : rawSide;
-    const vertical = side === 'top' || side === 'bottom';
-    const left =
-      side === 'bottom' || side === 'top'
-        ? align === 'start'
-          ? rtl
-            ? rect.right - width
-            : rect.left
-          : align === 'end'
-            ? rtl
-              ? rect.left
-              : rect.right - width
-            : rect.left + rect.width / 2 - width / 2
-        : (side === 'start') !== rtl
-          ? rect.left - this.offset - width
-          : rect.right + this.offset;
-    const top = vertical
-      ? side === 'bottom'
-        ? rect.bottom + this.offset
-        : rect.top - this.offset - height
-      : align === 'start'
-        ? rect.top
-        : align === 'end'
-          ? rect.bottom - height
-          : rect.top + rect.height / 2 - height / 2;
-    let x = left,
-      y = top;
-    if (this.shift) {
-      x = Math.max(8, Math.min(x, vw - width - 8));
-      y = Math.max(8, Math.min(y, vh - height - 8));
-    }
-    const inline = this.portalTarget === 'inline';
-    const origin = inline ? this.getBoundingClientRect() : { left: 0, top: 0 };
-    const geometry = { x: x - origin.left, y: y - origin.top, width };
-    panel.dataset.placement = side;
-    panel.dataset.portal = this.portalTarget;
-    if (JSON.stringify(geometry) !== JSON.stringify(this.geometry)) {
-      this.geometry = geometry;
-      this.requestUpdate();
-    }
-  }
+  private readonly reposition = () =>
+    features.overlay?.position(this as unknown as OverlayHost);
   private input(color: WarColorPickerColor): void {
     this.draft = undefined;
     this.invalid = false;
@@ -1027,37 +587,22 @@ export class WarColorPicker extends WarElement {
     const nx = (cx - rect.left) / (rect.width || 1) - 0.5,
       ny = (cy - rect.top) / (rect.height || 1) - 0.5;
     const color = { ...this.color };
-    const g = this.discGeometry;
     if (gesture.panel === 'area') {
       color.s = x * 100;
       color.v = (1 - y) * 100;
     } else if (gesture.panel === 'hue')
       color.h = (this.sliderOrientation === 'vertical' ? y : x) * 360;
-    else if (gesture.panel === 'wheel') {
-      const r = Math.min(1, Math.hypot(nx, ny) * 2);
-      if (r > 0) color.h = angleHue(nx, ny);
-      color.s = r * 100;
-    } else if (gesture.panel === 'ring') {
-      if (nx !== 0 || ny !== 0) color.h = angleHue(nx, ny);
-    } else if (gesture.panel === 'inner') {
-      color.s = clamp(((nx + 0.5 - (1 - g.square) / 2) / g.square) * 100);
-      color.v = clamp((1 - (ny + 0.5 - (1 - g.square) / 2) / g.square) * 100);
-    } else if (gesture.panel === 'tri') {
-      const rad = (g.rotation * Math.PI) / 180,
-        cos = Math.cos(rad),
-        sin = Math.sin(rad);
-      const sv = weightsToSv(
-        triangleWeights(
-          (nx * cos + ny * sin) / g.triangle,
-          (-nx * sin + ny * cos) / g.triangle,
-          1,
-        ),
-        color.s,
+    else if (gesture.panel === 'value') color.v = x * 100;
+    else if (gesture.panel === 'alpha')
+      color.a = this.sliderOrientation === 'vertical' ? y : x;
+    else
+      features.disc?.drag(
+        this as unknown as PickerHost,
+        gesture.panel,
+        nx,
+        ny,
+        color,
       );
-      color.s = sv.s;
-      color.v = sv.v;
-    } else if (gesture.panel === 'value') color.v = x * 100;
-    else color.a = this.sliderOrientation === 'vertical' ? y : x;
     this.input(color);
   };
   private readonly release = (event: PointerEvent) => {
@@ -1141,135 +686,6 @@ export class WarColorPicker extends WarElement {
     this.input(next);
     this.commit(before);
   }
-  /** Fractions of the disc box: ring thickness, inscribed square side, triangle circumradius. */
-  private get discGeometry() {
-    const width =
-      this.size === 'compact' ? 180 : this.size === 'expanded' ? 320 : 240;
-    const thickness = Number.isFinite(this.ringThickness)
-      ? this.ringThickness
-      : 28;
-    const ring = Math.min(60, Math.max(24, thickness)) / width;
-    const inner = 0.5 - ring;
-    return {
-      ring,
-      square: inner * 2 * Math.SQRT1_2 * 0.96,
-      triangle: inner * 0.92,
-      rotation: this.triangleRotation === 'fixed' ? 0 : this.color.h,
-    };
-  }
-  private get discThumbs() {
-    const g = this.discGeometry,
-      c = this.color;
-    const rad = (c.h * Math.PI) / 180;
-    const wheel = {
-      x: 50 + Math.sin(rad) * (c.s / 100) * 50,
-      y: 50 - Math.cos(rad) * (c.s / 100) * 50,
-    };
-    const mid = (0.5 - g.ring / 2) * 100;
-    const ring = { x: 50 + Math.sin(rad) * mid, y: 50 - Math.cos(rad) * mid };
-    const inner = {
-      x: ((1 - g.square) / 2 + (c.s / 100) * g.square) * 100,
-      y: ((1 - g.square) / 2 + (1 - c.v / 100) * g.square) * 100,
-    };
-    const t = svToTriangle(c.s, c.v, g.triangle);
-    const r = (g.rotation * Math.PI) / 180;
-    const tri = {
-      x: (0.5 + t.x * Math.cos(r) - t.y * Math.sin(r)) * 100,
-      y: (0.5 + t.x * Math.sin(r) + t.y * Math.cos(r)) * 100,
-    };
-    return { wheel, ring, inner, tri };
-  }
-  private discSlider(
-    surface: Surface,
-    role: string,
-    now: number,
-    max: number,
-    text: string,
-  ) {
-    return html`<div
-      class="dslider"
-      role="slider"
-      data-surface=${surface}
-      aria-roledescription=${role}
-      aria-label=${role}
-      aria-valuemin="0"
-      aria-valuemax=${max}
-      aria-valuenow=${Math.round(now)}
-      aria-valuetext=${text}
-      aria-disabled=${String(this.disabled)}
-      aria-readonly=${String(this.readonly)}
-      tabindex=${this.disabled ? -1 : 0}
-      @keydown=${(event: KeyboardEvent) => this.key(event, surface)}
-    >
-      <span class=${`thumb ${surface}`} aria-hidden="true"></span>
-    </div>`;
-  }
-  private beginDisc(event: PointerEvent): void {
-    const target = event.currentTarget as HTMLElement;
-    const rect = target.getBoundingClientRect();
-    const nx = (event.clientX - rect.left) / (rect.width || 1) - 0.5,
-      ny = (event.clientY - rect.top) / (rect.height || 1) - 0.5;
-    const r = Math.hypot(nx, ny);
-    if (r > 0.5) return;
-    if (this.variant === 'wheel') return this.begin(event, 'wheel');
-    const g = this.discGeometry;
-    this.begin(
-      event,
-      r >= 0.5 - g.ring ? 'ring' : this.variant === 'ring' ? 'inner' : 'tri',
-    );
-  }
-  private disc() {
-    const c = this.color,
-      wheel = this.variant === 'wheel';
-    const sv = `${Math.round(c.s)} percent saturation, ${Math.round(c.v)} percent value`;
-    const hue = `${Math.round(c.h)} degrees hue`;
-    return html`<section data-panel="area" aria-label="area">
-      <div
-        class="disc"
-        data-variant=${this.variant}
-        @pointerdown=${(event: PointerEvent) => this.beginDisc(event)}
-      >
-        <canvas data-paint="disc" aria-hidden="true"></canvas>
-        ${
-          wheel
-            ? this.discSlider(
-                'wheel',
-                '2D color wheel',
-                c.h,
-                360,
-                `${hue}, ${Math.round(c.s)} percent saturation`,
-              )
-            : html`${this.discSlider('ring', 'Hue ring', c.h, 360, hue)}${this.discSlider(
-                this.variant === 'ring' ? 'inner' : 'tri',
-                this.variant === 'ring' ? '2D color area' : '2D color triangle',
-                c.s,
-                100,
-                sv,
-              )}`
-        }
-      </div>
-      ${
-        wheel && this.wheelValueSlider
-          ? html`<div
-              class="slider value"
-              role="slider"
-              data-surface="value"
-              aria-label="Brightness"
-              aria-valuemin="0"
-              aria-valuemax="100"
-              aria-valuenow=${Math.round(c.v)}
-              aria-valuetext=${`${Math.round(c.v)} percent value`}
-              tabindex=${this.disabled ? -1 : 0}
-              @pointerdown=${(event: PointerEvent) => this.begin(event, 'value')}
-              @keydown=${(event: KeyboardEvent) => this.key(event, 'value')}
-            >
-              <canvas data-paint="value" aria-hidden="true"></canvas
-              ><span class="thumb" aria-hidden="true"></span>
-            </div>`
-          : nothing
-      }
-    </section>`;
-  }
   private get context(): WarColorPickerSlotContext {
     return {
       value: this.currentValue,
@@ -1309,9 +725,7 @@ export class WarColorPicker extends WarElement {
     const text = this.draft;
     let value: WarColorPickerValue | undefined;
     try {
-      value = this.parseInput
-        ? this.parseInput(text)
-        : parseFormatted(text, this.formatOptions)?.color;
+      value = this.parseInput ? this.parseInput(text) : this.parseAny(text);
     } catch {
       value = undefined;
     }
@@ -1416,7 +830,8 @@ export class WarColorPicker extends WarElement {
       >
         <slot name="eyedropper"></slot>
       </section>`;
-    if (panel === 'area' && this.variant !== 'square') return this.disc();
+    if (panel === 'area' && this.variant !== 'square' && features.disc)
+      return features.disc.render(this as unknown as PickerHost);
     const area = panel === 'area',
       alpha = panel === 'alpha';
     const value = area ? this.color.s : alpha ? this.color.a : this.color.h;
@@ -1476,23 +891,9 @@ export class WarColorPicker extends WarElement {
         .vertical .slider {
           height: 100%;
         }
-        .disc .thumb.wheel {
-          left: ${this.discThumbs.wheel.x}%;
-          top: ${this.discThumbs.wheel.y}%;
-        }
-        .disc .thumb.ring {
-          left: ${this.discThumbs.ring.x}%;
-          top: ${this.discThumbs.ring.y}%;
-        }
-        .disc .thumb.inner {
-          left: ${this.discThumbs.inner.x}%;
-          top: ${this.discThumbs.inner.y}%;
-        }
-        .disc .thumb.tri {
-          left: ${this.discThumbs.tri.x}%;
-          top: ${this.discThumbs.tri.y}%;
-        }
-        ${
+        ${features.disc?.thumbCss(this as unknown as PickerHost) ?? ''}
+          ${features.overlay?.css ?? ''}
+          ${
             this.responsive
               ? `.panel { width: 100%; min-width: ${Math.max(0, this.minSize)}px; ${this.maxSize > 0 ? `max-width: ${this.maxSize}px;` : ''} box-sizing: border-box; }`
               : ''
@@ -1515,15 +916,7 @@ export class WarColorPicker extends WarElement {
           left: ${vertical ? 50 : this.color.a * 100}%;
           top: ${vertical ? this.color.a * 100 : 50}%;
         }
-        ${
-            this.modalLike
-              ? ''
-              : `.overlay {
-          left: ${this.geometry.x}px;
-          top: ${this.geometry.y}px;
-          width: ${this.geometry.width}px;
-        }`
-          }
+        ${features.overlay?.placement(this as unknown as OverlayHost) ?? ''}
           .vertical {
           grid-template-columns: ${this.position === 'start' ? `${tracks} minmax(0, 1fr)` : `minmax(0, 1fr) ${tracks}`};
         }
@@ -1545,9 +938,9 @@ export class WarColorPicker extends WarElement {
                 data-commit-mode=${this.modalLike ? this.commitMode : nothing}
                 aria-label="Color picker"
                 data-sheet-height=${this.displayMode === 'bottom-sheet' ? this.sheetHeight : nothing}
-                @keydown=${(event: KeyboardEvent) => this.trapFocus(event)}
+                @keydown=${(event: KeyboardEvent) => features.overlay?.trapFocus(this as unknown as OverlayHost, event)}
               >
-                ${this.displayMode === 'bottom-sheet' ? this.handle() : nothing}
+                ${this.displayMode === 'bottom-sheet' ? features.overlay?.grab(this as unknown as OverlayHost) : nothing}
                 <div class=${vertical ? 'layout vertical' : 'layout'}>
                   ${repeat(
                     this.panelList,
@@ -1555,80 +948,10 @@ export class WarColorPicker extends WarElement {
                     (p) => this.panel(p),
                   )}
                 </div>
-                ${
-                  this.confirming
-                    ? html`<div class="footer">
-                        <button
-                          type="button"
-                          data-action="cancel"
-                          @click=${() => this.requestOpen(false, 'escape')}
-                        >
-                          ${this.cancelLabel}
-                        </button>
-                        <button
-                          type="button"
-                          data-action="apply"
-                          @click=${() => this.apply()}
-                        >
-                          ${this.applyLabel}
-                        </button>
-                      </div>`
-                    : nothing
-                }
+                ${this.confirming ? features.overlay?.footer(this as unknown as OverlayHost) : nothing}
               </div>`
           : nothing
       }`;
-  }
-  private paintDisc(canvas: HTMLCanvasElement): void {
-    const size = 144;
-    canvas.width = size;
-    canvas.height = size;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    const image = ctx.createImageData(size, size);
-    const g = this.discGeometry,
-      c = this.color;
-    const rad = (g.rotation * Math.PI) / 180,
-      cos = Math.cos(rad),
-      sin = Math.sin(rad);
-    for (let py = 0; py < size; py++)
-      for (let px = 0; px < size; px++) {
-        const nx = (px + 0.5) / size - 0.5,
-          ny = (py + 0.5) / size - 0.5;
-        const r = Math.hypot(nx, ny);
-        let rgb: number[] | undefined;
-        if (r <= 0.5) {
-          if (this.variant === 'wheel')
-            rgb = channels({ h: angleHue(nx, ny), s: r * 200, v: c.v });
-          else if (r >= 0.5 - g.ring)
-            rgb = channels({ h: angleHue(nx, ny), s: 100, v: 100 });
-          else if (this.variant === 'ring') {
-            const sx = (nx + 0.5 - (1 - g.square) / 2) / g.square,
-              sy = (ny + 0.5 - (1 - g.square) / 2) / g.square;
-            if (sx >= 0 && sx <= 1 && sy >= 0 && sy <= 1)
-              rgb = channels({ h: c.h, s: sx * 100, v: (1 - sy) * 100 });
-          } else {
-            const w = triangleWeights(
-              (nx * cos + ny * sin) / g.triangle,
-              (-nx * sin + ny * cos) / g.triangle,
-              1,
-              false,
-            );
-            if (w.every((n) => n >= 0)) {
-              const sv = weightsToSv(w, c.s);
-              rgb = channels({ h: c.h, s: sv.s, v: sv.v });
-            }
-          }
-        }
-        const i = (py * size + px) * 4;
-        if (rgb) {
-          image.data[i] = rgb[0]!;
-          image.data[i + 1] = rgb[1]!;
-          image.data[i + 2] = rgb[2]!;
-          image.data[i + 3] = 255;
-        }
-      }
-    ctx.putImageData(image, 0, 0);
   }
   private paint(): void {
     for (const canvas of this.shadowRoot?.querySelectorAll<HTMLCanvasElement>(
@@ -1636,7 +959,7 @@ export class WarColorPicker extends WarElement {
     ) ?? []) {
       const kind = canvas.dataset.paint;
       if (kind === 'disc') {
-        this.paintDisc(canvas);
+        features.disc?.paint(this as unknown as PickerHost, canvas);
         continue;
       }
       const area = kind === 'area',

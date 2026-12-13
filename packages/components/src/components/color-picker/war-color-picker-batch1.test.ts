@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { html } from 'lit';
 import './war-color-picker.js';
+import './war-color-picker-disc.js';
+import './war-color-picker-layout.js';
+import './war-color-picker-overlay.js';
+import './war-color-picker-responsive.js';
+import './formats.js';
 import type { WarColorPicker } from './war-color-picker.js';
 import { parseColor, serializeColor } from './color.js';
 import type {
