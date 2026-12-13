@@ -768,4 +768,60 @@ export const virtualScrollerSpecsA13: VirtualScrollerSpec[] = [
       h.check(inside >= 1, 'the zone was entered only through the hook');
     },
   ),
+  spec(
+    'VIRT-A13-F05',
+    'Vue adapter: composable and scoped slot',
+    'Cleanup runs at scope end, KeepAlive pauses and restores and items stay shallow.',
+    { ...base },
+    async (h) => {
+      const el = mockLayout({ height: 400 });
+      const scope: (() => void)[] = [];
+      const initial = nums(80000);
+      const api = adapters.createWarVueAdapter({
+        onScopeDispose: (fn) => scope.push(fn),
+        options: {
+          count: initial.length,
+          estimateSize: 40,
+          items: initial,
+          overscan: 3,
+        },
+      });
+      h.check(
+        api.items.value === initial,
+        'the items are held as given, not wrapped',
+      );
+      api.activated(el);
+      await flushMeasurements(api.binding.getVirtualizer()!);
+      scrollMock(el, 9000);
+      await flushMeasurements(api.binding.getVirtualizer()!);
+      h.check(api.scrollOffset.value === 9000, 'the offset model follows');
+      const slot = api.slotProps(api.binding.getVirtualItems()[0]!.index);
+      h.check(
+        slot.item === slot.index && slot.virtualItem?.index === slot.index,
+        'the slot gets the item, the index and the virtual item',
+      );
+      api.deactivated();
+      h.check(
+        api.isPaused() && api.binding.getSubscriptionCount() === 0,
+        'deactivated pauses and detaches the observers',
+      );
+      el.scrollTop = 0;
+      api.activated(el);
+      await flushMeasurements(api.binding.getVirtualizer()!);
+      await wait(20);
+      h.check(el.scrollTop === 9000, 'activated restores the offset');
+      api.setItems(initial.concat(nums(1000)));
+      await flushMeasurements(api.binding.getVirtualizer()!);
+      h.check(
+        api.binding.getTotalSize() === 81000 * 40,
+        'pushing items grows the total without a rebuild',
+      );
+      for (const fn of scope) fn();
+      h.check(
+        api.binding.getSubscriptionCount() === 0 &&
+          [...el.listeners.values()].every((set) => set.size === 0),
+        'scope dispose cleans up',
+      );
+    },
+  ),
 ];
