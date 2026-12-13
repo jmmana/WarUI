@@ -263,6 +263,8 @@ export type WarAutocompleteFilterFn = (
  * @fires {CustomEvent<{type: string}>} war-recent-sync - Another tab changed the history.
  * @fires {CustomEvent<{type: string, error: unknown}>} war-recent-error - The history could not be stored.
  * @fires {CustomEvent<{id: string, error: unknown}>} war-provider-error - A suggestion provider failed.
+ * @fires {CustomEvent<{seed?: string}>} war-edit-start - `startEdit()` opened the field as a grid cell editor.
+ * @fires {CustomEvent<{value: string}>} war-history-step - `undo()` or `redo()` changed the value.
  * @fires {CustomEvent<{loading: boolean}>} war-loading-change - A request started or settled.
  * @fires {CustomEvent<{phase: string, query: string, ok?: boolean}>} war-request - A request started, ended or failed.
  * @fires {CustomEvent<{value: unknown, reason: string}>} war-change - The committed value changed.
@@ -549,6 +551,11 @@ export class WarAutocomplete extends WarElement {
     dataSource: { attribute: false },
     debounce: { type: Number },
     highlight: { type: Boolean },
+    isOptionDisabled: { attribute: false },
+    arrowKeysNavigateGridWhenClosed: {
+      type: Boolean,
+      attribute: 'arrow-keys-navigate-grid-when-closed',
+    },
     theme: { reflect: true },
     styles: { attribute: false },
     unstyled: { type: Boolean, reflect: true },
@@ -1673,6 +1680,14 @@ export class WarAutocomplete extends WarElement {
   declare debounce: number;
   /** Wrap the matched part of each label in a `mark` element. */
   declare highlight: boolean;
+  /** Disables an option for the current context (for example by row); pair with `disabled-reason-field`. */
+  declare isOptionDisabled: ((item: unknown) => boolean) | undefined;
+  /** When the list is closed, ArrowUp/ArrowDown are left to the host (a grid) instead of opening it. */
+  declare arrowKeysNavigateGridWhenClosed: boolean;
+  private lastCommitted = '';
+  private undoStack: string[] = [];
+  private redoStack: string[] = [];
+  private replaying = false;
   /** `high-contrast` and `high-contrast-dark` use thick borders and no soft shadows. */
   declare theme:
     'light' | 'dark' | 'high-contrast' | 'high-contrast-dark' | undefined;
@@ -2049,6 +2064,8 @@ export class WarAutocomplete extends WarElement {
     this.dataSource = undefined;
     this.debounce = 250;
     this.highlight = false;
+    this.isOptionDisabled = undefined;
+    this.arrowKeysNavigateGridWhenClosed = false;
     this.theme = undefined;
     this.styles = undefined;
     this.unstyled = false;
@@ -2484,6 +2501,12 @@ export class WarAutocomplete extends WarElement {
         : '';
     this.syncingValue = false;
     this.typed = false;
+    if (!this.replaying) {
+      this.undoStack.push(this.lastCommitted);
+      if (this.undoStack.length > 100) this.undoStack.shift();
+      this.redoStack = [];
+    }
+    this.lastCommitted = this.value;
     this.afterEdit();
     this.emit('change', { value, reason: detail.reason });
   }
@@ -2848,6 +2871,7 @@ export class WarAutocomplete extends WarElement {
       changed.has('valueField') ||
       changed.has('descriptionField') ||
       changed.has('disabledField') ||
+      changed.has('isOptionDisabled') ||
       changed.has('searchFields');
     if (rebuild) {
       this.optionModel = new OptionModel<unknown>(
@@ -2974,6 +2998,9 @@ export class WarAutocomplete extends WarElement {
         ? { descriptionField: this.descriptionField }
         : {}),
       ...(this.disabledField ? { disabledField: this.disabledField } : {}),
+      ...(this.isOptionDisabled
+        ? { disabledAccessor: this.isOptionDisabled }
+        : {}),
       ...(this.searchFields ? { filterFields: this.searchFields } : {}),
     };
   }
@@ -5266,6 +5293,47 @@ export class WarAutocomplete extends WarElement {
     return ok;
   }
 
+  /** Starts an edit from a grid cell: opens the list and optionally seeds the input with the key that began the edit. */
+  startEdit(seed?: string): void {
+    if (seed !== undefined) {
+      this.typed = true;
+      this.model.setInputValue(seed, { emitEvent: true });
+    }
+    this.setOpen(true);
+    this.input?.focus();
+    this.emit('edit-start', { seed });
+  }
+
+  /** Steps the value back to the one before the last change; returns whether it moved. */
+  undo(): boolean {
+    const prev = this.undoStack.pop();
+    if (prev === undefined) return false;
+    this.redoStack.push(this.value);
+    return this.replay(prev);
+  }
+
+  /** Re-applies a value that `undo()` stepped back from. */
+  redo(): boolean {
+    const next = this.redoStack.pop();
+    if (next === undefined) return false;
+    this.undoStack.push(this.value);
+    return this.replay(next);
+  }
+
+  private replay(value: string): boolean {
+    this.replaying = true;
+    this.value = value;
+    this.lastCommitted = value;
+    const hit = this.optionModel.options.find((o) => String(o.value) === value);
+    this.model.setValue(hit ? this.optionModel.committedOf(hit) : value, {
+      emitEvent: false,
+    });
+    this.replaying = false;
+    this.requestUpdate();
+    this.emit('history-step', { value });
+    return true;
+  }
+
   /** Allows or blocks writing the history to persistent storage (memory is always kept). */
   setConsent(granted: boolean): void {
     this.consentGranted = granted;
@@ -6027,6 +6095,7 @@ export class WarAutocomplete extends WarElement {
     if (this.multiple && this.multiKeydown(event)) return;
     switch (event.key) {
       case 'ArrowDown':
+        if (this.arrowKeysNavigateGridWhenClosed && !this.open) break;
         event.preventDefault();
         if (
           this.open &&
@@ -6042,6 +6111,7 @@ export class WarAutocomplete extends WarElement {
         } else this.move(1);
         break;
       case 'ArrowUp':
+        if (this.arrowKeysNavigateGridWhenClosed && !this.open) break;
         event.preventDefault();
         if (!this.open) {
           this.setOpen(true);

@@ -422,3 +422,73 @@ describe('A21 event log', () => {
     expect(log[0]!.timestamp).toBeLessThanOrEqual(log.at(-1)!.timestamp);
   });
 });
+
+describe('A23 grid editor helpers', () => {
+  it('F02 startEdit seeds the input and opens the list', async () => {
+    const el = await sheet((e) => {
+      e.mobileMode = 'dropdown';
+    });
+    el.hide();
+    el.startEdit('Li');
+    await el.updateComplete;
+    expect(el.open).toBe(true);
+    expect(el.inputValue).toBe('Li');
+  });
+  it('F17 isOptionDisabled disables per context', async () => {
+    const el = await sheet((e) => {
+      e.mobileMode = 'dropdown';
+      e.options = [
+        { name: 'A', id: 'a' },
+        { name: 'B', id: 'b' },
+      ];
+      e.textField = 'name';
+      e.valueField = 'id';
+      e.isOptionDisabled = (item) => (item as { id: string }).id === 'b';
+    });
+    const rows = [...el.shadowRoot!.querySelectorAll('[role=option]')];
+    expect(rows.map((r) => r.getAttribute('aria-disabled'))).toEqual([
+      null,
+      'true',
+    ]);
+  });
+  it('F21 undo and redo step through chosen values', async () => {
+    const el = await sheet((e) => {
+      e.mobileMode = 'dropdown';
+      e.options = [
+        { name: 'A', id: 'a' },
+        { name: 'B', id: 'b' },
+      ];
+      e.textField = 'name';
+      e.valueField = 'id';
+    });
+    const pick = async (i: number) => {
+      el.show();
+      await el.updateComplete;
+      el.shadowRoot!.querySelectorAll<HTMLElement>('[role=option]')[i]!.click();
+      await el.updateComplete;
+    };
+    await pick(0);
+    await pick(1);
+    expect(el.value).toBe('b');
+    expect(el.undo()).toBe(true);
+    expect(el.value).toBe('a');
+    expect(el.redo()).toBe(true);
+    expect(el.value).toBe('b');
+  });
+  it('F06 closed arrow keys are left to the grid', async () => {
+    const el = await sheet((e) => {
+      e.mobileMode = 'dropdown';
+      e.arrowKeysNavigateGridWhenClosed = true;
+    });
+    el.hide();
+    await el.updateComplete;
+    const ev = new KeyboardEvent('keydown', {
+      key: 'ArrowDown',
+      bubbles: true,
+      cancelable: true,
+    });
+    el.shadowRoot!.querySelector('input')!.dispatchEvent(ev);
+    expect(ev.defaultPrevented).toBe(false);
+    expect(el.open).toBe(false);
+  });
+});
