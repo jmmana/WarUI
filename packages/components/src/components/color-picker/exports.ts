@@ -1,4 +1,13 @@
 export { WarColorPicker } from './war-color-picker.js';
+export { registerLocale, unregisterLocale } from './war-color-picker-i18n.js';
+export {
+  registerColorDictionary,
+  unregisterColorDictionary,
+} from './war-color-picker-i18n-names.js';
+export type {
+  ColorDictionary,
+  NameMatch,
+} from './war-color-picker-i18n-names.js';
 export type {
   WarColorPickerColor,
   WarColorPickerFormat,
@@ -76,3 +85,6 @@ import './war-color-picker-gamut.js';
 import './war-color-picker-state.js';
 import './war-color-picker-a11y.js';
 import './war-color-picker-a11y-ui.js';
+import './war-color-picker-i18n.js';
+import './war-color-picker-i18n-names.js';
+import './war-color-picker-i18n-ui.js';
