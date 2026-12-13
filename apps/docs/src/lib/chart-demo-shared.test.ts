@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { Example } from './examples.js';
 import { pieExamples } from './pie-chart-demos.js';
 import { funnelExamples } from './funnel-chart-demos.js';
@@ -83,10 +83,11 @@ describe.each([
   });
   test('A10-F12 helper drives the chart and logs the call', async () => {
     const { buttons, panel, target } = await open('A10-F12');
-    await new Promise((r) => setTimeout(r, 50));
+    await vi.waitFor(() => expect(buttons('interact: select')).toBeTruthy());
     buttons('interact: select').click();
-    await new Promise((r) => setTimeout(r, 50));
-    expect(JSON.parse(panel('State').textContent!).selected).toHaveLength(1);
+    await vi.waitFor(() =>
+      expect(JSON.parse(panel('State').textContent!).selected).toHaveLength(1),
+    );
     expect(target.textContent).toContain('react: interact(select)');
   });
   test('A11-F06 shows what is loaded', async () => {
