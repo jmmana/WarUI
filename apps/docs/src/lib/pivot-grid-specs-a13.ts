@@ -385,4 +385,21 @@ export const pivotSpecsA13: Record<string, PivotSpec> = {
         el.hasAttribute('data-unstyled') ? 'unstyled' : 'styled',
     },
   ],
+  'PIVO-A13-F20': [
+    'Zero-runtime styling and CSP compliance',
+    'The rendered tree has no inline style attributes and no style elements.',
+    {
+      props: {
+        rows: ['region'],
+        columns: ['category'],
+        values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }],
+      },
+      actions: {
+        Audit: (el: any) => {
+          (window as any).__a = JSON.stringify(el.auditStyles());
+        },
+      },
+      state: (el: any) => String((window as any).__a ?? ''),
+    },
+  ],
 };
