@@ -4860,105 +4860,16 @@ export class WarAutocomplete extends WarElement {
   }
 
   private ensureSections(): void {
-    const rc = this.recentSearches;
-    const eq = this.emptyQuery;
-    if (!rc && !eq && !this.suggestionProviders) {
+    if (!this.recentSearches && !this.emptyQuery && !this.suggestionProviders) {
       this.composer = undefined;
       return;
     }
-    if (rc) {
-      const cfg: HistoryConfig = { ...rc };
-      if (this.piiFilter) {
-        const prev = cfg.isSensitive;
-        cfg.isSensitive = (t) =>
-          autoCompleteFeature('security').autoCompleteDetectPii(t).length > 0 ||
-          (prev?.(t) ?? false);
-      }
-      if (this.sensitive) cfg.private = true;
-      delete (cfg as Record<string, unknown>).label;
-      delete (cfg as Record<string, unknown>).limit;
-      delete (cfg as Record<string, unknown>).showWhileTyping;
-      delete (cfg as Record<string, unknown>).syncTabs;
-      const userConsent = cfg.hasConsent;
-      this.history = new (autoCompleteFeature('history').HistoryStore)({
-        ...cfg,
-        hasConsent: () =>
-          this.consentGranted && (userConsent ? userConsent() : true),
-        onEvent: (ev) => {
-          const names: Record<string, string> = {
-            record: 'recent-add',
-            remove: 'recent-remove',
-            clear: 'history-clear',
-            pin: 'pin-change',
-            sync: 'recent-sync',
-            storageError: 'recent-error',
-          };
-          const name = names[ev.type];
-          if (name) this.emit(name, ev);
-          cfg.onEvent?.(ev);
-        },
-        ...(this.suggestionContext ? { context: this.suggestionContext } : {}),
-      });
-    }
-    const composer = new (autoCompleteFeature('history').SectionComposer)({
-      ...(eq?.maxTotal ? { totalLimit: eq.maxTotal } : {}),
-      ...(eq?.dedupeAcross === false ? { dedupe: false } : {}),
-      onProviderError: (detail) => this.emit('provider-error', detail),
-    });
-    if (rc?.syncTabs && !this.storageSync && typeof window !== 'undefined') {
-      this.storageSync = () => {
-        this.history?.reload();
-        this.refreshSections();
-      };
-      window.addEventListener('storage', this.storageSync);
-    }
-    const providers: SectionProvider[] = [];
-    if (eq?.pinned?.length)
-      providers.push({
-        id: 'pinned',
-        label: eq.pinnedLabel ?? 'Pinned',
-        when: 'empty',
-        items: () =>
-          (eq.pinned ?? []).map((text) => ({ text, section: 'pinned' })),
-      });
-    if (this.history)
-      providers.push({
-        ...autoCompleteFeature('history').recentsProvider(
-          this.history,
-          rc?.label ?? 'Recent',
-          rc?.limit ?? 5,
-        ),
-        when: rc?.showWhileTyping ? 'always' : 'empty',
-      });
-    if (eq?.popular)
-      providers.push({
-        id: 'popular',
-        label: eq.popularLabel ?? 'Popular',
-        when: 'empty',
-        limit: eq.popularLimit ?? 5,
-        items: () =>
-          (typeof eq.popular === 'function'
-            ? eq.popular()
-            : (eq.popular ?? [])
-          ).map((text): SectionItem => ({ text, section: 'popular' })),
-      });
-    for (const p of this.suggestionProviders ?? []) providers.push(p);
-    const order = eq?.order;
-    if (order)
-      providers.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
-    for (const p of providers) composer.register(p);
-    this.composer = composer;
+    autoCompleteFeature('sections').ensureSections(this);
   }
 
   private refreshSections(): void {
     if (!this.composer) return;
-    void this.composer
-      .compose(this.typed ? this.model.inputValue : '', this.suggestionContext)
-      .then((sections) => {
-        if (!sections) return;
-        this.sectionRows = sections;
-        this.requestUpdate();
-      });
+    autoCompleteFeature('sections').refreshSections(this);
   }
 
   /** The remembered recent searches, newest first. */
@@ -5069,70 +4980,11 @@ export class WarAutocomplete extends WarElement {
 
   private renderSections(): unknown {
     if (this.sectionRows.length === 0) return nothing;
-    return this.sectionRows.map(
-      (section) =>
-        html`<div part="section" role="group" aria-label=${section.label}>
-          <div part="section-label" role="presentation">
-            ${this.sectionHeaderTemplate ? this.sectionHeaderTemplate({ id: section.id, label: section.label, count: section.items.length }) : section.label}
-            ${
-              section.id === 'recent' && this.recentSearches
-                ? html`<button
-                    part="history-clear"
-                    type="button"
-                    tabindex="-1"
-                    @mousedown=${(e: Event) => e.preventDefault()}
-                    @click=${() => this.clearRecent()}
-                  >
-                    Clear
-                  </button>`
-                : nothing
-            }
-          </div>
-          ${section.items.map(
-            (item) =>
-              html`<div
-                part="option section-item"
-                role="option"
-                aria-selected="false"
-                data-section=${section.id}
-                @mousedown=${(e: Event) => e.preventDefault()}
-                @click=${() => this.pickSectionItem(item)}
-              >
-                ${this.sectionTemplates?.[section.id]?.(item) ?? item.text}
-                ${
-                  section.id === 'recent'
-                    ? html`<button
-                        part="recent-remove"
-                        type="button"
-                        tabindex="-1"
-                        aria-label=${`Remove ${item.text}`}
-                        @mousedown=${(e: Event) => e.preventDefault()}
-                        @click=${(e: Event) => {
-                          e.stopPropagation();
-                          this.removeRecent(item.text);
-                        }}
-                      >
-                        ×
-                      </button>`
-                    : nothing
-                }
-              </div>`,
-          )}
-        </div>`,
-    );
+    return autoCompleteFeature('sections').renderSections(this);
   }
 
   private pickSectionItem(item: SectionItem): void {
-    const known = this.optionModel.options.find(
-      (o) => o.label.toLowerCase() === item.text.toLowerCase(),
-    );
-    if (known) this.choose(known);
-    else if (this.freeText) {
-      if (this.multiple) this.addTag(item.text);
-      else this.model.select(item.text);
-      this.setOpen(false);
-    } else this.setInput(item.text);
-    this.emit('section-pick', { section: item.section, text: item.text });
+    autoCompleteFeature('sections').pickSectionItem(this, item);
   }
 
   protected override emit<T>(
