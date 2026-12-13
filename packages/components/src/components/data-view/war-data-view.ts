@@ -5049,6 +5049,7 @@ export class WarDataView extends WarElement {
     F.syncParts?.(this);
     F.syncConditional?.(this);
     F.syncUnstyled?.(this);
+    F.syncScope?.(this);
     if (this.indexBar) F.syncIndex?.(this);
     if (this.hasAttribute('dir') || this.locale) F.syncDir?.(this);
     if (this.formatting?.relativeRefreshInterval !== undefined)
@@ -5420,6 +5421,9 @@ export class WarDataView extends WarElement {
   }
   focusItem(key: WarDataViewKey): boolean {
     return F.focusItem?.(this, key) ?? false;
+  }
+  mountOverlay(overlay: HTMLElement): HTMLElement {
+    return F.portalTarget?.(this, overlay) ?? overlay;
   }
   setTheme(
     mode: 'light' | 'dark' | 'auto' | 'high-contrast',

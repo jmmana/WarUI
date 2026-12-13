@@ -455,3 +455,30 @@ describe('WarDataView DATA-A11 custom themes', () => {
     ).toContain('--war-dv-row-gap:2rem');
   });
 });
+
+describe('WarDataView DATA-A11 scopes', () => {
+  it('DATA-A11-F18 keeps instances independent and carries the theme into portals', async () => {
+    const dark = await make({ theme: { mode: 'dark', theme: undefined } });
+    const light = await make({ theme: { mode: 'light' } });
+    expect(dark.getAttribute('data-war-theme')).toBe('dark');
+    expect(light.getAttribute('data-war-theme')).toBe('light');
+    expect(document.documentElement.hasAttribute('data-war-theme')).toBe(false);
+    expect(document.documentElement.style.length).toBe(0);
+    dark.style.setProperty('--war-dv-radius', '9px');
+    const overlay = dark.mountOverlay(document.createElement('div'));
+    expect(overlay.getAttribute('data-war-theme')).toBe('dark');
+    expect(overlay.style.getPropertyValue('--war-dv-radius')).toBe('9px');
+    const wrapper = document.createElement('section');
+    wrapper.setAttribute('data-war-theme', 'dark');
+    document.body.append(wrapper);
+    const inner = await make({ theme: { inheritTheme: true } });
+    wrapper.append(inner);
+    inner.requestUpdate();
+    await inner.updateComplete;
+    expect(inner.getAttribute('data-war-theme')).toBe('dark');
+    const tokens = await make({
+      theme: { regionTokens: { header: { 'header-bg': 'x' } } },
+    });
+    expect(tokens).toBeTruthy();
+  });
+});

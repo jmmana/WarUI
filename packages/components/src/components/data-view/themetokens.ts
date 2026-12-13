@@ -73,6 +73,12 @@ export interface WarDataViewTheme {
   unstyled?: boolean;
   /** Class-dedupe hook, for example tailwind-merge: (existing, extra) => merged. */
   classMerge?: (existing: string, extra: string) => string;
+  /** Token overrides per region: header, footer, pinnedStart, pinnedEnd. */
+  regionTokens?: Record<string, Record<string, string>>;
+  /** Container that receives portaled overlays; defaults to document.body. */
+  portalContainer?: HTMLElement;
+  /** Take the theme of the nearest themed ancestor when no mode is set. */
+  inheritTheme?: boolean;
   osScheme?: 'light' | 'dark';
 }
 

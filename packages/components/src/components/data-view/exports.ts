@@ -343,6 +343,7 @@ import './i18nindex.js';
 import './i18ndir.js';
 import './themetokens.js';
 import './theme.js';
+import './themescope.js';
 import './themedefine.js';
 import './themeswitch.js';
 import './themeheadless.js';
