@@ -100,4 +100,46 @@ describe('WarColorPicker area A01 layout modes', () => {
     expect(change).toHaveBeenCalledTimes(1);
     expect(e.currentValue).toBe(kept);
   });
+  it('COLO-A01-F14 renders a bottom sheet that only the grab handle dismisses', async () => {
+    const e = await mount({
+      displayMode: 'bottom-sheet',
+      sheetHeight: 'half',
+    });
+    e.show();
+    await e.updateComplete;
+    const sheet = e.shadowRoot!.querySelector<HTMLElement>('.bottom-sheet')!;
+    expect(sheet.dataset.sheetHeight).toBe('half');
+    const grab = e.shadowRoot!.querySelector<HTMLElement>('[data-grab]')!;
+    const swipe = (target: EventTarget, from: number, to: number) => {
+      target.dispatchEvent(
+        new PointerEvent('pointerdown', {
+          pointerId: 2,
+          clientY: from,
+          bubbles: true,
+        }),
+      );
+      target.dispatchEvent(
+        new PointerEvent('pointerup', {
+          pointerId: 2,
+          clientY: to,
+          bubbles: true,
+        }),
+      );
+    };
+    swipe(surface(e), 10, 200);
+    expect(e.isOpen).toBe(true);
+    swipe(grab, 10, 20);
+    expect(e.isOpen).toBe(true);
+    swipe(grab, 10, 200);
+    await e.updateComplete;
+    expect(e.isOpen).toBe(false);
+    e.dismissOnSwipe = false;
+    e.show();
+    await e.updateComplete;
+    swipe(e.shadowRoot!.querySelector('[data-grab]')!, 10, 200);
+    expect(e.isOpen).toBe(true);
+    button(e, 'close').click();
+    await e.updateComplete;
+    expect(e.isOpen).toBe(false);
+  });
 });

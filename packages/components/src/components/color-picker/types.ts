@@ -46,3 +46,4 @@ export interface WarColorPickerTriggerProps {
 }
 
 export type WarColorPickerAnchorElement = HTMLElement;
+export type WarColorPickerSheetHeight = 'auto' | 'half' | 'full';

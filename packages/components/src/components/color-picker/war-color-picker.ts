@@ -16,6 +16,7 @@ import type {
   WarColorPickerAnchorElement,
   WarColorPickerDisplayMode,
   WarColorPickerCommitMode,
+  WarColorPickerSheetHeight,
   WarColorPickerTrigger,
   WarColorPickerSize,
   WarColorPickerVariant,
@@ -85,6 +86,8 @@ export class WarColorPicker extends WarElement {
     minPanelWidth: { type: Number, attribute: 'min-panel-width' },
     onValueChange: { attribute: false },
     commitMode: { attribute: 'commit-mode' },
+    sheetHeight: { attribute: 'sheet-height' },
+    dismissOnSwipe: { type: Boolean, attribute: 'dismiss-on-swipe' },
     applyLabel: { attribute: 'apply-label' },
     cancelLabel: { attribute: 'cancel-label' },
   };
@@ -117,6 +120,8 @@ export class WarColorPicker extends WarElement {
   declare minPanelWidth: number;
   declare onValueChange: WarColorPickerValueCallback | undefined;
   declare commitMode: WarColorPickerCommitMode;
+  declare sheetHeight: WarColorPickerSheetHeight;
+  declare dismissOnSwipe: boolean;
   declare applyLabel: string;
   declare cancelLabel: string;
   private baseline: WarColorPickerColor | undefined;
@@ -166,6 +171,8 @@ export class WarColorPicker extends WarElement {
     this.matchTriggerWidth = true;
     this.minPanelWidth = 200;
     this.commitMode = 'live';
+    this.sheetHeight = 'auto';
+    this.dismissOnSwipe = true;
     this.applyLabel = 'Apply';
     this.cancelLabel = 'Cancel';
   }
@@ -434,6 +441,33 @@ export class WarColorPicker extends WarElement {
         }, 0);
       }
     });
+  }
+  private swipeStart: { id: number; y: number } | undefined;
+  private handle() {
+    return html`<div
+      class="grab"
+      data-grab
+      @pointerdown=${(event: PointerEvent) => {
+        if (this.dismissOnSwipe)
+          this.swipeStart = { id: event.pointerId, y: event.clientY };
+      }}
+      @pointerup=${(event: PointerEvent) => {
+        const start = this.swipeStart;
+        this.swipeStart = undefined;
+        if (start && event.clientY - start.y > 40)
+          this.requestOpen(false, 'escape');
+      }}
+      @pointercancel=${() => {
+        this.swipeStart = undefined;
+      }}
+    >
+      <button
+        type="button"
+        data-action="close"
+        aria-label="Close color picker"
+        @click=${() => this.requestOpen(false, 'escape')}
+      ></button>
+    </div>`;
   }
   private apply(): void {
     const before = this.baseline;
@@ -952,8 +986,10 @@ export class WarColorPicker extends WarElement {
               aria-modal=${this.modalLike ? 'true' : nothing}
               data-commit-mode=${this.modalLike ? this.commitMode : nothing}
               aria-label="Color picker"
+              data-sheet-height=${this.displayMode === 'bottom-sheet' ? this.sheetHeight : nothing}
               @keydown=${(event: KeyboardEvent) => this.trapFocus(event)}
             >
+              ${this.displayMode === 'bottom-sheet' ? this.handle() : nothing}
               <div class=${vertical ? 'layout vertical' : 'layout'}>
                 ${repeat(
                   this.panelList,

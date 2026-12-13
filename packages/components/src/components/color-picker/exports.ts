@@ -9,6 +9,7 @@ export type {
   WarColorPickerTemplateResult,
   WarColorPickerDisplayMode,
   WarColorPickerCommitMode,
+  WarColorPickerSheetHeight,
   WarColorPickerTrigger,
   WarColorPickerSize,
   WarColorPickerVariant,
