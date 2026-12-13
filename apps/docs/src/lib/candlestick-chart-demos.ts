@@ -1104,6 +1104,287 @@ const demos: Record<string, ChartDemo> = {
           : undefined,
     }),
   },
+  'A10-F06': {
+    expected:
+      'Listeners get a typed detail from the event name; indicators are checked against their inputs.',
+    code: "chart.addEventListener('war-range-change', (e) => e.detail.count); // number",
+    setup({ element, panel }) {
+      const out = panel('Typed range-change');
+      element.addEventListener('war-range-change', (e: Event) => {
+        const d = (e as CustomEvent<{ count: number; offset: number }>).detail;
+        out.textContent = `count ${d.count}, offset ${d.offset}`;
+      });
+      out.textContent = 'Zoom or drag the chart to see the detail.';
+    },
+  },
+  'A10-F07': {
+    expected:
+      'eventMap adds the names a framework binds to (rangechange) next to the war- events.',
+    props: { eventMap: { 'range-change': 'rangechange' } },
+    setup({ element, button, panel }) {
+      const out = panel('Events');
+      const lines: string[] = [];
+      for (const name of ['war-range-change', 'rangechange'])
+        element.addEventListener(name, () => {
+          lines.push(name);
+          out.textContent = lines.slice(-6).join('\n');
+        });
+      button('Zoom out', () => element.zoomBy(1.5));
+      out.textContent = `events: ${(element.constructor as { events: readonly string[] }).events.length} names`;
+    },
+  },
+  'A10-F10': {
+    expected:
+      'tooltipTemplate and legendTemplate build the tooltip and the OHLC line; the toolbar slot holds your own controls.',
+    props: {
+      legendTemplate: (c: { close: number; volume: number }, change: number) =>
+        `Close ${c.close} (${change.toFixed(1)}%), volume ${c.volume}`,
+      tooltipTemplate: (c: { close: number; time: string }) =>
+        `${c.time.slice(0, 10)}: closed at ${c.close}`,
+    },
+    markup: '<button slot="toolbar" type="button">My toolbar button</button>',
+  },
+  'A10-F09': {
+    expected:
+      'Markup made without a DOM shows a drawn chart first; once the element is defined it takes over and removes the drawing.',
+    async setup({ element, doc, panel }) {
+      const { renderCandlestickMarkup } =
+        await import('@warlockcode/warui/components/candlestick-chart/candle-static');
+      const out = panel('Hydration');
+      const host = doc.createElement('div');
+      // What a server would send: no script has run yet.
+      host.innerHTML = renderCandlestickMarkup(daily.slice(0, 40), {
+        label: 'Rendered on the server',
+        attributes: 'visible-count="40" height="320"',
+      });
+      element.replaceWith(host);
+      const chart = host.firstElementChild as ChartElement;
+      out.textContent = `static drawing present: ${!!chart.querySelector('[slot="static"]')}`;
+      void chart.updateComplete.then(() => {
+        out.textContent = `hydrated: ${chart.hydrated}, candles ${q(chart, '.mark').length}, static drawing present: ${!!chart.querySelector('[slot="static"]')}`;
+      });
+    },
+  },
+  'A10-F12': {
+    expected:
+      'Import only what you need: the data helpers and indicators do not pull the element in. warCandlestickTestKit lists and clicks candles in tests.',
+    code: "import { resample } from '@warlockcode/warui/components/candlestick-chart/candle-data';",
+    async setup({ element, button, panel }) {
+      const { warCandlestickTestKit: kit } =
+        await import('@warlockcode/warui/components/candlestick-chart/framework-test-kit');
+      const out = panel('Test kit');
+      button('candleKeys()', () => {
+        out.textContent = kit
+          .candleKeys(element as never)
+          .slice(0, 5)
+          .join('\n');
+      });
+      button('clickCandle(first)', () => {
+        const first = kit.candleKeys(element as never)[0]!;
+        void kit.clickCandle(element as never, first).then((detail) => {
+          out.textContent = `item-click: ${detail?.key}`;
+        });
+      });
+    },
+  },
+  'A10-F02': {
+    expected:
+      'The React wrapper takes data as a prop, raises onItemClick and exposes the element through a ref.',
+    async setup({ element, doc, target, log }) {
+      const [
+        { WarCandlestickChart },
+        { createElement: h, useState },
+        { createRoot },
+        { flushSync },
+      ] = await Promise.all([
+        import('@warlockcode/warui-react'),
+        import('react'),
+        import('react-dom/client'),
+        import('react-dom'),
+      ]);
+      element.remove();
+      const host = doc.createElement('div');
+      target.append(host);
+      function Demo() {
+        const [clicked, setClicked] = useState('nothing clicked');
+        return h(
+          'div',
+          null,
+          h(WarCandlestickChart, {
+            label: 'React candles',
+            data: daily,
+            visibleCount: 60,
+            onItemClick: (e: CustomEvent<{ key?: string }>) => {
+              setClicked(`clicked ${e.detail.key}`);
+              log(`React onItemClick: ${e.detail.key}`);
+            },
+          }),
+          h('p', null, `State: ${clicked}`),
+        );
+      }
+      flushSync(() => createRoot(host).render(h(Demo)));
+    },
+  },
+  'A10-F03': {
+    expected:
+      'The Angular component takes data as a signal input, raises itemClick and works without zones.',
+    async setup({ element, log }) {
+      try {
+        const { setupAngular } =
+          await import('./candlestick-chart-angular-demo.js');
+        await setupAngular(element, daily, log);
+      } catch (error) {
+        // Unit tests run without the Angular build; the docs site has it.
+        log(`The Angular wrapper is not available here: ${String(error)}`);
+      }
+    },
+  },
+  'A10-F04': {
+    expected:
+      'The Vue component takes data as a prop and emits item-click with the candle.',
+    async setup({ element, log }) {
+      const [{ WarCandlestickChart }, { createApp, h, ref }] =
+        await Promise.all([import('@warlockcode/warui-vue'), import('vue')]);
+      const host = element.ownerDocument.createElement('div');
+      element.replaceWith(host);
+      const clicked = ref('nothing clicked');
+      createApp({
+        render: () =>
+          h('div', [
+            h(WarCandlestickChart, {
+              label: 'Vue candles',
+              data: daily,
+              visibleCount: 60,
+              onItemClick: (e: CustomEvent<{ key?: string }>) => {
+                clicked.value = `clicked ${e.detail.key}`;
+                log(`Vue emitted item-click: ${e.detail.key}`);
+              },
+            }),
+            h('p', `State: ${clicked.value}`),
+          ]),
+      }).mount(host);
+    },
+  },
+  'A11-F05': {
+    expected:
+      'A live tick recomputes only the newest value of moving averages and bands; changing a period computes in full once.',
+    props: {
+      indicators: [
+        { type: 'sma', period: 20, id: 'sma' },
+        { type: 'bollinger', period: 20, id: 'bb' },
+        { type: 'rsi', period: 14, id: 'rsi' },
+      ],
+    },
+    setup({ element, button, panel }) {
+      const out = panel('Indicator stats');
+      const refresh = () =>
+        void element.updateComplete.then(() => {
+          out.textContent = JSON.stringify(element.indicatorStats());
+        });
+      button('Tick (change last candle)', () => {
+        const rows = [...element.data];
+        const last = rows.at(-1);
+        rows[rows.length - 1] = {
+          ...last,
+          close: last.close + 0.5,
+          high: Math.max(last.high, last.close + 0.5),
+        };
+        element.data = rows;
+        refresh();
+      });
+      button('Change SMA period', () => {
+        element.indicators = element.indicators.map(
+          (i: { type: string; period?: number }) =>
+            i.type === 'sma' ? { ...i, period: (i.period ?? 20) + 5 } : i,
+        );
+        refresh();
+      });
+      refresh();
+    },
+  },
+  'A11-F09': {
+    expected:
+      'Renko bricks and pattern marks live in modules the chart fetches only when used; the panel lists them as they arrive.',
+    setup({ element, button, panel }) {
+      const out = panel('Modules');
+      const refresh = () => {
+        out.textContent = `loaded: ${element.loadedModules().join(', ') || 'none'}`;
+      };
+      element.addEventListener('war-module-loaded', (e: Event) => {
+        const name = (e as CustomEvent<{ name: string }>).detail.name;
+        out.textContent = `arrived: ${name}\nloaded: ${element.loadedModules().join(', ')}`;
+      });
+      button('Switch to renko', () => {
+        element.chartType = 'renko';
+      });
+      button('Find patterns', () => {
+        element.findPatterns = true;
+      });
+      button('loadModule(patterns)', () => void element.loadModule('patterns'));
+      refresh();
+    },
+  },
+  'A11-F06': {
+    expected:
+      'With worker on, a large history draws at once and the indicators fill in when the worker answers; Cancel stops it.',
+    props: {
+      data: walk(60000, 6e4, Date.UTC(2025, 0, 1), 5),
+      visibleCount: 120,
+      worker: true,
+      indicators: [
+        { type: 'sma', period: 50, id: 'sma' },
+        { type: 'bollinger', period: 50, id: 'bb' },
+        { type: 'rsi', period: 14, id: 'rsi' },
+      ],
+    },
+    setup({ element, button, panel }) {
+      const out = panel('Worker');
+      const show = (text: string) => (out.textContent = text);
+      element.addEventListener('war-progress', (e: Event) => {
+        const d = (
+          e as CustomEvent<{ done: number; total: number; cancelled?: boolean }>
+        ).detail;
+        show(
+          `${d.cancelled ? 'cancelled at ' : ''}${d.done} of ${d.total} indicators`,
+        );
+      });
+      button('Cancel', () => element.cancel());
+      button('Recompute', () => {
+        element.indicators = element.indicators.map((i: object) => ({ ...i }));
+      });
+      show(`pending: ${element.pendingIndicators()}`);
+    },
+  },
+  'A11-F03': {
+    expected:
+      'Above the threshold the candles are painted on a canvas (every candle stays a labelled, focusable mark); below it they are SVG.',
+    props: {
+      data: walk(6000, 6e4, Date.UTC(2025, 0, 1), 5),
+      visibleCount: 3000,
+      maxCandles: 0,
+      noAnimation: true,
+    },
+    controls: [
+      choice('renderer', 'Renderer', 'auto', ['auto', 'svg', 'canvas', 'gpu']),
+    ],
+    from: (v) => ({ renderer: v.renderer }),
+    setup({ element, button, panel }) {
+      const out = panel('Renderer');
+      const refresh = () =>
+        void element.updateComplete.then(() => {
+          out.textContent = `used: ${element.rendererUsed()}, canvas present: ${q(element, 'canvas.candles').length === 1}, SVG marks: ${q(element, '.mark').length}`;
+        });
+      button('Show 200 candles', () => {
+        element.visibleCount = 200;
+        refresh();
+      });
+      button('Show 3000 candles', () => {
+        element.visibleCount = 3000;
+        refresh();
+      });
+      refresh();
+    },
+  },
   'A10-F08': {
     expected: 'Methods add indicators, drawings and move the range.',
     setup({ element, button, panel }) {

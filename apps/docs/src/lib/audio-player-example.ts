@@ -103,6 +103,8 @@ export function audioPlayerDemo(
         stubSession: audioPlayerStubMediaSession,
         press: (selector, key, init) => audioPlayerPress(s, selector, key, init),
         click: async (selector) => {
+          // The demo may have been torn down while an async run was still in flight.
+          if (!s.isConnected) return;
           q(selector).click();
           await u();
         },
