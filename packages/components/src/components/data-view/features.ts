@@ -217,6 +217,7 @@ import type { syncIndex } from './i18nindex.js';
 import type { resolveDir, syncDir } from './i18ndir.js';
 import type { resolveTheme, syncTheme, themeAttributes } from './theme.js';
 import type { contrastRatio, syncHighContrast } from './themehc.js';
+import type { rowHeightFor, syncDensity } from './themedensity.js';
 import type { getTokenValue, syncTokens } from './themetokens.js';
 import type { syncRestore } from './a11yrestore.js';
 import type { syncAction } from './a11yaction.js';
@@ -494,6 +495,8 @@ export interface WarDataViewFeatureSet {
   themeAttributes?: typeof themeAttributes;
   syncHighContrast?: typeof syncHighContrast;
   contrastRatio?: typeof contrastRatio;
+  syncDensity?: typeof syncDensity;
+  rowHeightFor?: typeof rowHeightFor;
   syncTokens?: typeof syncTokens;
   getTokenValue?: typeof getTokenValue;
   resolveDir?: typeof resolveDir;

@@ -23,6 +23,8 @@ export interface WarDataViewTheme {
   /** Simulated OS preference for demos and tests; wins in auto mode. */
   /** Emulates forced-colors: active for demos and tests. */
   forcedColors?: boolean;
+  /** Explicit row height in px; wins over the density preset. */
+  rowHeight?: number;
   osScheme?: 'light' | 'dark';
 }
 

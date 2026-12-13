@@ -5040,6 +5040,7 @@ export class WarDataView extends WarElement {
       F.syncHelp?.(this);
     }
     F.syncTheme?.(this);
+    F.syncDensity?.(this);
     F.syncTokens?.(this);
     if (this.indexBar) F.syncIndex?.(this);
     if (this.hasAttribute('dir') || this.locale) F.syncDir?.(this);

@@ -99,3 +99,34 @@ describe('WarDataView DATA-A11 high contrast', () => {
     expect(element.hasAttribute('data-war-forced')).toBe(false);
   });
 });
+
+describe('WarDataView DATA-A11 density', () => {
+  it('DATA-A11-F04 writes density tokens, fires war-density-change once and honours rowHeight', async () => {
+    const element = await make({ density: 'standard' });
+    const events: any[] = [];
+    element.addEventListener('war-density-change', (event) =>
+      events.push((event as CustomEvent).detail),
+    );
+    expect(element.style.getPropertyValue('--war-dv-density-row-height')).toBe(
+      '48px',
+    );
+    element.density = 'comfortable';
+    await element.updateComplete;
+    expect(events).toEqual([
+      { from: 'standard', to: 'comfortable', rowHeight: 56 },
+    ]);
+    expect(element.style.getPropertyValue('--war-dv-density-min-target')).toBe(
+      '44px',
+    );
+    element.theme = { rowHeight: 40 };
+    element.requestUpdate();
+    await element.updateComplete;
+    expect(element.style.getPropertyValue('--war-dv-density-row-height')).toBe(
+      '40px',
+    );
+    expect(events).toHaveLength(2);
+    element.requestUpdate();
+    await element.updateComplete;
+    expect(events).toHaveLength(2);
+  });
+});
