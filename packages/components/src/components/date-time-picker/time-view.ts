@@ -62,11 +62,25 @@ export function timeSlots(
 }
 
 /** "1 h 30 min" style duration label for the gap between two slot times. */
-export function durationLabel(minutes: number): string {
+export function durationLabel(minutes: number, locale?: string): string {
   const total = Math.abs(minutes);
   const h = Math.floor(total / 60);
   const m = total % 60;
-  return [h > 0 ? `${h} h` : '', m > 0 || h === 0 ? `${m} min` : '']
+  const unit = (value: number, name: 'hour' | 'minute'): string => {
+    try {
+      return new Intl.NumberFormat(locale, {
+        style: 'unit',
+        unit: name,
+        unitDisplay: 'short',
+      }).format(value);
+    } catch {
+      return `${value} ${name === 'hour' ? 'h' : 'min'}`;
+    }
+  };
+  return [
+    h > 0 ? unit(h, 'hour') : '',
+    m > 0 || h === 0 ? unit(m, 'minute') : '',
+  ]
     .filter(Boolean)
     .join(' ');
 }
