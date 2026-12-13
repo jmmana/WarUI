@@ -320,3 +320,64 @@ describe('WarDataView DATA-A01-F20 server-side grouping', () => {
     expect(queries.filter((query) => query.groupKey)).toHaveLength(1);
   });
 });
+
+describe('WarDataView DATA-A01-F21 optimistic updates', () => {
+  const writable = (
+    update: (item: WarDataViewItem) => Promise<WarDataViewItem>,
+  ) => {
+    const element = view();
+    element.optimistic = true;
+    element.dataProvider = {
+      load: () => Promise.resolve([{ id: 1, name: 'a' }]),
+      update,
+      insert: (item) => Promise.resolve({ ...item, canonical: true }),
+      remove: () => Promise.reject(new Error('denied')),
+    };
+    return element;
+  };
+  it('DATA-A01-F21 applies instantly, then swaps in the canonical item', async () => {
+    const element = writable((item) =>
+      Promise.resolve({ ...item, version: 2 }),
+    );
+    const events: string[] = [];
+    element.onMutationPending = (m) => events.push(`pending ${m.keys}`);
+    element.onMutationCommit = (m) => events.push(`commit ${m.keys}`);
+    await mount(element);
+    await vi.waitFor(() => expect(element.loadState).toBe('loaded'));
+    const done = element.updateItems({ id: 1, name: 'b' });
+    expect(element.items[0]).toMatchObject({ name: 'b' });
+    expect(element.pendingMutations).toEqual([1]);
+    await done;
+    expect(element.items[0]).toMatchObject({ name: 'b', version: 2 });
+    expect(element.pendingMutations).toEqual([]);
+    expect(events).toEqual(['pending 1', 'commit 1']);
+  });
+  it('DATA-A01-F21 rolls back failed edits in order and keeps later successes', async () => {
+    const failures: unknown[] = [];
+    const element = writable(() => Promise.reject(new Error('conflict')));
+    element.onMutationRollback = (m) => failures.push(m.error?.message);
+    await mount(element);
+    await vi.waitFor(() => expect(element.loadState).toBe('loaded'));
+    const first = element.updateItems({ id: 1, name: 'x' });
+    const second = element.updateItems({ id: 1, name: 'y' });
+    await Promise.all([first, second]);
+    expect(element.items[0]).toMatchObject({ name: 'a' });
+    expect(failures).toEqual(['conflict', 'conflict']);
+    expect(element.pendingMutations).toEqual([]);
+  });
+  it('DATA-A01-F21 waits for the server when optimistic is off and rolls back failed removes', async () => {
+    const element = writable((item) => Promise.resolve(item));
+    element.optimistic = false;
+    await mount(element);
+    await vi.waitFor(() => expect(element.loadState).toBe('loaded'));
+    const pending = element.updateItems({ id: 1, name: 'z' });
+    expect(element.items[0]).toMatchObject({ name: 'a' });
+    await pending;
+    expect(element.items[0]).toMatchObject({ name: 'z' });
+    element.optimistic = true;
+    const removal = element.removeItems(1);
+    expect(element.items).toHaveLength(0);
+    await removal;
+    expect(element.items).toHaveLength(1);
+  });
+});

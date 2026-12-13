@@ -36,12 +36,15 @@ import type {
   WarDataViewGroupDescriptor,
   WarDataViewGroupExpandHandler,
   WarDataViewGroupState,
+  WarDataViewMutation,
+  WarDataViewMutationHandler,
   WarDataViewObserver,
   WarDataViewSortDescriptor,
   WarDataViewPageChangeHandler,
   WarDataViewPollHandler,
   WarDataViewProvider,
   WarDataViewQuery,
+  WarDataViewRequest,
   WarDataViewRetryHandler,
   WarDataViewRetryPolicy,
   WarDataViewRowsRenderedHandler,
@@ -147,6 +150,7 @@ export class WarDataView extends WarElement {
     filterExpression: { attribute: false },
     serializeFilter: { attribute: false },
     filterDebounce: { type: Number, attribute: 'filter-debounce' },
+    optimistic: { type: Boolean },
     groupDescriptors: { attribute: false },
     expandedGroupKeys: { attribute: false },
   };
@@ -186,6 +190,7 @@ export class WarDataView extends WarElement {
     expression: WarDataViewFilterExpression,
   ) => unknown;
   declare filterDebounce: number;
+  declare optimistic: boolean;
   declare groupDescriptors: WarDataViewGroupDescriptor[];
   declare expandedGroupKeys: string[];
   onDataChange?: WarDataViewDataChangeHandler;
@@ -200,6 +205,9 @@ export class WarDataView extends WarElement {
   onRetry?: WarDataViewRetryHandler;
   onPoll?: WarDataViewPollHandler;
   onCacheHit?: WarDataViewCacheHitHandler;
+  onMutationPending?: WarDataViewMutationHandler;
+  onMutationCommit?: WarDataViewMutationHandler;
+  onMutationRollback?: WarDataViewMutationHandler;
   onGroupExpand?: WarDataViewGroupExpandHandler;
   onPageChange?: WarDataViewPageChangeHandler;
   onQueryChange?: WarDataViewQueryChangeHandler;
@@ -232,6 +240,11 @@ export class WarDataView extends WarElement {
   private pollCount = 0;
   private reason: WarDataViewLoadReason = 'initial';
   private requeryQueued = false;
+  private readonly pending = new Map<WarDataViewKey, number>();
+  private readonly baseline = new Map<
+    WarDataViewKey,
+    WarDataViewItem | undefined
+  >();
   readonly groupStates = new Map<string, WarDataViewGroupState>();
   private requeryTimer?: ReturnType<typeof setTimeout>;
   private localCache = new Map<string, WarDataViewCacheEntry>();
@@ -263,6 +276,7 @@ export class WarDataView extends WarElement {
     this.sortDescriptors = [];
     this.filterDebounce = 0;
     this.groupDescriptors = [];
+    this.optimistic = false;
     this.expandedGroupKeys = [];
     this.pauseWhenHidden = true;
     this.onVisibility = () => {
@@ -936,7 +950,135 @@ export class WarDataView extends WarElement {
     }
     await super.scheduleUpdate();
   }
-  addItems(items: WarDataViewItem | WarDataViewItem[]): void {
+  get pendingMutations(): WarDataViewKey[] {
+    return [...this.pending.keys()];
+  }
+  private settle(
+    kind: WarDataViewMutation['kind'],
+    keys: WarDataViewKey[],
+    outcome: 'pending' | 'commit' | 'rollback',
+    error?: WarDataViewError,
+  ): void {
+    for (const key of keys) {
+      if (outcome === 'pending' && !this.pending.has(key))
+        this.baseline.set(key, this.keyed.get(key));
+      const count =
+        (this.pending.get(key) ?? 0) + (outcome === 'pending' ? 1 : -1);
+      if (count > 0) this.pending.set(key, count);
+      else this.pending.delete(key);
+    }
+    const detail: WarDataViewMutation = {
+      kind,
+      keys,
+      ...(error ? { error } : {}),
+    };
+    const handler =
+      outcome === 'pending'
+        ? this.onMutationPending
+        : outcome === 'commit'
+          ? this.onMutationCommit
+          : this.onMutationRollback;
+    handler?.(detail);
+    this.emit(`mutation-${outcome}`, detail);
+    this.requestUpdate();
+  }
+  private writer<K extends 'insert' | 'update' | 'remove'>(kind: K) {
+    return this.dataProvider?.[kind];
+  }
+  addItems(items: WarDataViewItem | WarDataViewItem[]): Promise<void> | void {
+    const insert = this.writer('insert');
+    if (!insert) return this.localAdd(items);
+    return this.remoteAdd(items, insert);
+  }
+  private async remoteAdd(
+    items: WarDataViewItem | WarDataViewItem[],
+    insert: NonNullable<WarDataViewDataProvider['insert']>,
+  ): Promise<void> {
+    const incoming = Array.isArray(items) ? items : [items];
+    const keys = incoming.map((item, index) =>
+      this.key(item, this.rows.length + index),
+    );
+    this.settle('add', keys, 'pending');
+    if (this.optimistic) this.localAdd(incoming);
+    try {
+      const saved = await Promise.all(incoming.map((item) => insert(item)));
+      if (this.optimistic) this.localUpdate(saved);
+      else this.localAdd(saved);
+      this.settle('add', keys, 'commit');
+    } catch (cause) {
+      if (this.optimistic) this.localRemove(keys);
+      this.settle('add', keys, 'rollback', normalize(cause));
+    }
+  }
+  updateItems(
+    items: WarDataViewItem | WarDataViewItem[],
+    replace = false,
+  ): Promise<void> | void {
+    const update = this.writer('update');
+    if (!update) return this.localUpdate(items, replace);
+    return this.remoteUpdate(items, replace, update);
+  }
+  private async remoteUpdate(
+    items: WarDataViewItem | WarDataViewItem[],
+    replace: boolean,
+    update: NonNullable<WarDataViewDataProvider['update']>,
+  ): Promise<void> {
+    const incoming = Array.isArray(items) ? items : [items];
+    const keys = incoming.map((item, index) => this.key(item, index));
+    this.settle('update', keys, 'pending');
+    if (this.optimistic) this.localUpdate(incoming, replace);
+    try {
+      const saved = await Promise.all(incoming.map((item) => update(item)));
+      saved.forEach((item, index) => this.baseline.set(keys[index]!, item));
+      this.localUpdate(
+        saved.filter((_, index) => (this.pending.get(keys[index]!) ?? 0) <= 1),
+        true,
+      );
+      this.settle('update', keys, 'commit');
+    } catch (cause) {
+      this.settle('update', keys, 'rollback', normalize(cause));
+      if (this.optimistic)
+        for (const key of keys) {
+          const before = this.baseline.get(key);
+          if (!this.pending.has(key) && before && this.keyed.has(key))
+            this.localUpdate(before, true);
+        }
+    }
+  }
+  removeItems(
+    input:
+      WarDataViewKey | WarDataViewItem | (WarDataViewKey | WarDataViewItem)[],
+  ): Promise<void> | void {
+    const remove = this.writer('remove');
+    if (!remove) return this.localRemove(input);
+    return this.remoteRemove(input, remove);
+  }
+  private async remoteRemove(
+    input:
+      WarDataViewKey | WarDataViewItem | (WarDataViewKey | WarDataViewItem)[],
+    remove: NonNullable<WarDataViewDataProvider['remove']>,
+  ): Promise<void> {
+    const entries = Array.isArray(input) ? input : [input];
+    const keys = entries.map((entry) =>
+      typeof entry === 'object'
+        ? this.key(entry, this.rows.indexOf(entry))
+        : entry,
+    );
+    const prior = keys
+      .map((key) => this.keyed.get(key))
+      .filter(Boolean) as WarDataViewItem[];
+    this.settle('remove', keys, 'pending');
+    if (this.optimistic) this.localRemove(keys);
+    try {
+      await Promise.all(keys.map((key) => remove(key)));
+      if (!this.optimistic) this.localRemove(keys);
+      this.settle('remove', keys, 'commit');
+    } catch (cause) {
+      if (this.optimistic) this.localAdd(prior);
+      this.settle('remove', keys, 'rollback', normalize(cause));
+    }
+  }
+  private localAdd(items: WarDataViewItem | WarDataViewItem[]): void {
     const incoming = Array.isArray(items) ? items : [items];
     const keys = new Set(this.keyed.keys());
     const added: WarDataViewKey[] = [];
@@ -955,7 +1097,7 @@ export class WarDataView extends WarElement {
         : [...this.rows, ...incoming];
     this.commitItems(rows, { added, updated: [], removed: [] });
   }
-  updateItems(
+  private localUpdate(
     items: WarDataViewItem | WarDataViewItem[],
     replace = false,
   ): void {
@@ -973,7 +1115,7 @@ export class WarDataView extends WarElement {
     });
     this.commitItems(rows, { added: [], updated, removed: [] });
   }
-  removeItems(
+  private localRemove(
     input:
       WarDataViewKey | WarDataViewItem | (WarDataViewKey | WarDataViewItem)[],
   ): void {

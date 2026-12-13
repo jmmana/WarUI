@@ -254,3 +254,11 @@ export interface WarDataViewGroupState {
   error?: WarDataViewError;
 }
 export type WarDataViewGroupExpandHandler = (key: string) => void;
+export interface WarDataViewMutation {
+  kind: 'add' | 'update' | 'remove';
+  keys: WarDataViewKey[];
+  error?: WarDataViewError;
+}
+export type WarDataViewMutationHandler = (
+  mutation: WarDataViewMutation,
+) => void;
