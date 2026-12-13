@@ -204,3 +204,39 @@ it('ACCO-A09-F12 reorders with the keyboard, announces, cancels and moveItem is 
   expect(el.moveItem('a', 0)).toBe(true);
   expect(events[1]).toMatchObject({ source: 'api' });
 });
+
+it('ACCO-A09-F13 moves items across sections with canDrop, locked items and itemMove', async () => {
+  const el = await mountGrouped({
+    groups: [{ id: 'account' }, { id: 'notifications' }],
+    crossSectionReorder: true,
+    reorderable: true,
+    keyboardReorder: true,
+    lockedItems: ['c'],
+    canDrop: (entry, section) =>
+      !(section === 'notifications' && entry.value === 'd'),
+  });
+  const moves: Array<Record<string, unknown>> = [];
+  el.addEventListener('war-item-move', (e) =>
+    moves.push((e as CustomEvent<Record<string, unknown>>).detail),
+  );
+  expect(el.moveToSection('c', 'notifications')).toBe(false);
+  expect(el.moveToSection('d', 'notifications')).toBe(false);
+  expect(el.moveToSection('a', 'notifications', 0)).toBe(true);
+  expect(moves[0]).toEqual({
+    itemId: 'a',
+    fromSection: 'account',
+    toSection: 'notifications',
+    fromIndex: 0,
+    toIndex: 0,
+  });
+  await settle(el);
+  expect(el.items![0]).toMatchObject({ value: 'a', group: 'notifications' });
+  const a = () => el.getItems().find((i) => i.value === 'a')!;
+  key(a(), ' ');
+  key(a(), 'ArrowUp');
+  await settle(el);
+  expect(moves[1]).toMatchObject({ itemId: 'a', toSection: 'account' });
+  expect(el.shadowRoot!.querySelector('[aria-live]')!.textContent).toContain(
+    'account',
+  );
+});

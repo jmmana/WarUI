@@ -18,6 +18,7 @@ import type {
   WarAccordionReorderAnnouncements,
 } from './accordion-reorder.js';
 import {
+  OTHER_SECTION,
   groupEntries,
   type WarAccordionGroupBy,
   type WarAccordionGroupConfig,
@@ -228,6 +229,13 @@ export class WarAccordion extends WarElement {
     },
     sectionCounts: { state: true },
     reorderable: { type: Boolean },
+    crossSectionReorder: { type: Boolean, attribute: 'cross-section-reorder' },
+    canDrop: { attribute: false },
+    lockedItems: { attribute: false },
+    expandOnDragHover: {
+      converter: (v: string | null) => v !== 'false',
+      attribute: 'expand-on-drag-hover',
+    },
     dragHandle: { type: String, attribute: 'drag-handle' },
     reorderDisabledWhileFiltering: {
       converter: (v: string | null) => v !== 'false',
@@ -478,14 +486,16 @@ export class WarAccordion extends WarElement {
   > {
     if (!this.#grouped())
       return data.map((unit) => ({ kind: 'item', ...unit, collapsed: false }));
-    return groupEntries(data, {
+    const sections = groupEntries(data, {
       groups: this.groups,
       groupBy: this.groupBy,
       groupField: this.groupField,
       groupOrder: this.groupOrder,
       otherLabel: this.otherSectionLabel,
       locale: this.locale,
-    }).flatMap((section) => {
+    });
+    this.#sectionIds = sections.map((section) => section.id);
+    return sections.flatMap((section) => {
       const found = this.sectionCounts?.[section.id];
       const searching = this.#searching() && found !== undefined;
       const collapsed =
@@ -636,7 +646,14 @@ export class WarAccordion extends WarElement {
       this.#grab?.value === item.value ? this.#grab.at : items.indexOf(item);
     if (!this.#grab) {
       if (key !== ' ' && key !== 'Enter') return;
-      this.#grab = { value: item.value, from: at, at };
+      const section = this.#sectionOf.get(item.value);
+      this.#grab = {
+        value: item.value,
+        from: at,
+        at,
+        section,
+        sectionIndex: this.#siblings(section).indexOf(item.value),
+      };
       item.grabbed = true;
       this.#say('grab', item, at + 1);
       return;
@@ -648,7 +665,7 @@ export class WarAccordion extends WarElement {
       item.grabbed = false;
       if (commit) {
         const index = grab.at;
-        if (index !== grab.from)
+        if (index !== grab.from && !grab.crossed)
           this.emit('item-reorder', {
             itemId: item.value,
             fromIndex: grab.from,
@@ -658,7 +675,9 @@ export class WarAccordion extends WarElement {
           });
         this.#say('drop', item, index + 1);
       } else {
-        this.move(item.value, grab.from);
+        if (grab.crossed && grab.section !== undefined)
+          this.moveToSection(item.value, grab.section, grab.sectionIndex);
+        else this.move(item.value, grab.from);
         grab.at = grab.from;
         this.#say('cancel', item, grab.from + 1);
         this.#refocus(item);
@@ -666,6 +685,32 @@ export class WarAccordion extends WarElement {
     };
     if (key === ' ' || key === 'Enter') return finish(true);
     if (key === 'Escape') return finish(false);
+    if (
+      this.crossSectionReorder &&
+      this.#grouped() &&
+      (key === 'ArrowUp' || key === 'ArrowDown')
+    ) {
+      const current = this.#sectionOf.get(item.value)!;
+      const siblings = this.#siblings(current);
+      const edge = key === 'ArrowDown' ? siblings.length - 1 : 0;
+      if (siblings.indexOf(item.value) === edge) {
+        const next =
+          this.#sectionIds[
+            this.#sectionIds.indexOf(current) + (key === 'ArrowDown' ? 1 : -1)
+          ];
+        if (next !== undefined) {
+          const index = key === 'ArrowDown' ? 0 : this.#siblings(next).length;
+          if (this.moveToSection(item.value, next, index)) {
+            this.#grab.crossed = true;
+            this.#grab.at = at;
+            this.#say('move', item, index + 1);
+            this.stateAnnouncement = `${this.stateAnnouncement} (${next})`;
+            this.#refocus(item);
+          }
+          return;
+        }
+      }
+    }
     const target =
       key === 'ArrowUp'
         ? at - 1
@@ -720,7 +765,12 @@ export class WarAccordion extends WarElement {
         state.started = true;
         item.setAttribute('data-dragging', '');
       }
-      this.#markDrop(this.#dropAt(e.clientY, item));
+      const drop = this.#dropAt(e.clientY, item);
+      this.#markDrop(
+        drop,
+        this.#crossAllowed(item, drop) ? undefined : 'invalid',
+      );
+      this.#hoverHeading(e.clientY);
     };
     const end = (commit: boolean, e?: PointerEvent) => {
       clearTimeout(state.timer);
@@ -731,13 +781,20 @@ export class WarAccordion extends WarElement {
       const drop =
         state.started && e ? this.#dropAt(e.clientY, item) : undefined;
       this.#markDrop(undefined);
+      clearTimeout(this.#hoverTimer);
       this.#drag = undefined;
       if (state.started) {
         const swallow = (c: Event) => c.stopPropagation();
         this.addEventListener('click', swallow, { capture: true });
         setTimeout(() => this.removeEventListener('click', swallow, true), 0);
       }
-      if (commit && drop) this.reorderItem(item.value, drop.index, 'pointer');
+      if (commit && drop) {
+        const target = this.#sectionOf.get(drop.over.value);
+        if (this.#crossing(item, drop)) {
+          if (this.#crossAllowed(item, drop))
+            this.moveToSection(item.value, target!, this.#indexIn(drop));
+        } else this.reorderItem(item.value, drop.index, 'pointer');
+      }
     };
     const up = (e: PointerEvent) => end(true, e);
     const cancel = () => end(false);
@@ -770,9 +827,142 @@ export class WarAccordion extends WarElement {
   }
   #markDrop(
     drop: { over: WarAccordionItem; edge: 'before' | 'after' } | undefined,
+    state?: 'invalid',
   ): void {
     for (const item of this.getItems()) item.removeAttribute('data-drop');
-    drop?.over.setAttribute('data-drop', drop.edge);
+    drop?.over.setAttribute('data-drop', state ?? drop.edge);
+  }
+  #crossing(
+    item: WarAccordionItem,
+    drop: { over: WarAccordionItem; edge: 'before' | 'after' },
+  ): boolean {
+    return (
+      this.crossSectionReorder &&
+      this.#grouped() &&
+      this.#sectionOf.get(drop.over.value) !== this.#sectionOf.get(item.value)
+    );
+  }
+  #indexIn(drop: { over: WarAccordionItem; edge: 'before' | 'after' }): number {
+    const section = this.#sectionOf.get(drop.over.value);
+    const ids = this.getItems()
+      .filter((candidate) => this.#sectionOf.get(candidate.value) === section)
+      .map((candidate) => candidate.value);
+    return ids.indexOf(drop.over.value) + (drop.edge === 'after' ? 1 : 0);
+  }
+  #entry(id: string): WarAccordionData | undefined {
+    return (
+      (this.items ?? []).find(
+        (entry, index) =>
+          entry && (text(entry.value) || `item-${index}`) === id,
+      ) ?? undefined
+    );
+  }
+  #crossAllowed(
+    item: WarAccordionItem,
+    drop: { over: WarAccordionItem; edge: 'before' | 'after' } | undefined,
+  ): boolean {
+    if (!drop || !this.#crossing(item, drop)) return true;
+    const entry = this.#entry(item.value);
+    if (!entry) return false;
+    return this.#mayMove(
+      entry,
+      item.value,
+      this.#sectionOf.get(drop.over.value)!,
+      this.#indexIn(drop),
+    );
+  }
+  #mayMove(
+    entry: WarAccordionData,
+    id: string,
+    section: string,
+    index: number,
+  ): boolean {
+    if (this.lockedItems.includes(id)) return false;
+    return this.canDrop ? this.canDrop(entry, section, index) : true;
+  }
+  #hoverHeading(y: number): void {
+    if (!this.crossSectionReorder || !this.expandOnDragHover) return;
+    const heading = [
+      ...(this.renderRoot?.querySelectorAll<HTMLElement>(
+        '.section[data-section]',
+      ) ?? []),
+    ].find((node) => {
+      const rect = node.getBoundingClientRect();
+      return y >= rect.top && y <= rect.top + rect.height;
+    });
+    const id = heading?.dataset.section;
+    if (this.#hoverTarget === id) return;
+    this.#hoverTarget = id;
+    clearTimeout(this.#hoverTimer);
+    if (id && this.collapsedSections.includes(id))
+      this.#hoverTimer = setTimeout(() => this.toggleSection(id, false), 600);
+  }
+  #hoverTarget?: string;
+  #siblings(section: string | undefined): string[] {
+    return this.getItems()
+      .filter((candidate) => this.#sectionOf.get(candidate.value) === section)
+      .map((candidate) => candidate.value);
+  }
+  /** Moves an entry to another section by rewriting its group field. */
+  moveToSection(id: string, section: string, index?: number): boolean {
+    if (!this.items || this.groupBy) {
+      devWarn(
+        'war-accordion-list',
+        'moveToSection needs data items grouped through groupField.',
+      );
+      return false;
+    }
+    const list = [...this.items];
+    const at = list.findIndex(
+      (entry, i) => entry && (text(entry.value) || `item-${i}`) === id,
+    );
+    const entry = list[at];
+    const fromSection = this.#sectionOf.get(id);
+    if (!entry || fromSection === undefined || fromSection === section)
+      return false;
+    const siblings = (target: string) =>
+      list.flatMap((candidate, i) =>
+        candidate &&
+        this.#sectionOf.get(text(candidate.value) || `item-${i}`) === target
+          ? [text(candidate.value) || `item-${i}`]
+          : [],
+      );
+    const toIndex = Math.max(
+      0,
+      Math.min(index ?? Infinity, siblings(section).length),
+    );
+    if (!this.#mayMove(entry, id, section, toIndex)) return false;
+    const fromIndex = siblings(fromSection).indexOf(id);
+    const anchors = siblings(section);
+    const moved = {
+      ...entry,
+      [this.groupField]: section === OTHER_SECTION ? undefined : section,
+    };
+    list.splice(at, 1);
+    const before = anchors[toIndex];
+    const position = before
+      ? list.findIndex(
+          (candidate, i) =>
+            candidate && (text(candidate.value) || `item-${i}`) === before,
+        )
+      : anchors.length > 0
+        ? list.findIndex(
+            (candidate, i) =>
+              candidate &&
+              (text(candidate.value) || `item-${i}`) ===
+                anchors[anchors.length - 1],
+          ) + 1
+        : list.length;
+    list.splice(position < 0 ? list.length : position, 0, moved);
+    this.items = list;
+    this.emit('item-move', {
+      itemId: id,
+      fromSection,
+      toSection: section,
+      fromIndex,
+      toIndex,
+    });
+    return true;
   }
   #metadata(entry: WarAccordionData, index: number) {
     const meta = this.headerMeta[this.#key(entry, index)];
@@ -967,12 +1157,29 @@ export class WarAccordion extends WarElement {
   declare protected sectionCounts?: Record<string, number>;
   #sectionOf = new Map<string, string>();
   declare reorderable: boolean;
+  declare crossSectionReorder: boolean;
+  declare canDrop?: (
+    entry: WarAccordionData,
+    targetSection: string,
+    index: number,
+  ) => boolean;
+  declare lockedItems: string[];
+  declare expandOnDragHover: boolean;
+  #hoverTimer?: ReturnType<typeof setTimeout>;
   declare dragHandle: WarAccordionDragHandle;
   declare reorderDisabledWhileFiltering: boolean;
   declare keyboardReorder: boolean;
   declare reorderAnnouncements: Partial<WarAccordionReorderAnnouncements>;
   #drag?: DragState;
-  #grab?: { value: string; from: number; at: number };
+  #grab?: {
+    value: string;
+    from: number;
+    at: number;
+    section?: string;
+    sectionIndex: number;
+    crossed?: boolean;
+  };
+  #sectionIds: string[] = [];
   declare keepMounted: boolean;
   declare protected stateAnnouncement: string;
   #announceTimer?: ReturnType<typeof setTimeout>;
@@ -1395,6 +1602,9 @@ export class WarAccordion extends WarElement {
     this.virtualize = false;
     this.groups = [];
     this.reorderable = false;
+    this.crossSectionReorder = false;
+    this.lockedItems = [];
+    this.expandOnDragHover = true;
     this.dragHandle = 'header';
     this.reorderDisabledWhileFiltering = true;
     this.keyboardReorder = false;
