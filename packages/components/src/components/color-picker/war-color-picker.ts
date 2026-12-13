@@ -244,6 +244,9 @@ export class WarColorPicker extends WarElement {
   declare parseColor: (
     text: string,
   ) => { color: WarColorPickerColor; format: string } | undefined;
+  declare smartChannelPaste: boolean | undefined;
+  declare updateMode: 'commit' | 'live' | undefined;
+  declare debounceMs: number | undefined;
   declare channelLabels: 'short' | 'long' | undefined;
   declare alphaFormat: 'percent' | 'decimal' | undefined;
   declare showFormatTable: boolean | undefined;

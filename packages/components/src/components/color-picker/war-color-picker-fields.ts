@@ -199,9 +199,12 @@ interface Spec {
   title: string;
   model: string;
   enter: (text: string) => Fail | undefined;
+  /** Colour an intermediate text would give, for the live update mode. */
+  preview?: (text: string) => WarColorPickerColor | undefined;
   /** Numeric fields only: step size, bounds and wrapping in display units. */
   numeric?: { unit: number; min: number; max: number; wrap: boolean };
 }
+const PLAIN_NUMBER = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?\s*[a-z%]*$/i;
 const timers = new WeakMap<FieldsHost, number[]>();
 const stopRepeat = (host: FieldsHost) => {
   for (const t of timers.get(host) ?? []) clearTimeout(t);
@@ -224,6 +227,8 @@ function field(host: FieldsHost, spec: Spec): TemplateResult {
     const d = map.get(key);
     if (!d || host.disabled || host.readonly) return;
     map.delete(key);
+    window.clearTimeout(liveTimers.get(host));
+    liveTimers.delete(host);
     const fail = spec.enter(d.text.trim());
     if (fail) report(host, key, d.text, fail, model);
     else bad.delete(key);
@@ -311,6 +316,43 @@ function field(host: FieldsHost, spec: Spec): TemplateResult {
     label.addEventListener('pointercancel', abort);
     label.ownerDocument.addEventListener('keydown', esc, true);
   };
+  /** Smart paste: a number fills this channel, a whole colour replaces the colour. */
+  const paste = (e: ClipboardEvent) => {
+    const input = e.target as HTMLInputElement;
+    const text = e.clipboardData?.getData('text')?.trim() ?? '';
+    const all =
+      input.selectionStart === input.selectionEnd ||
+      (input.selectionStart === 0 && input.selectionEnd === input.value.length);
+    if (!text || !all || host.disabled || host.readonly) return;
+    if (PLAIN_NUMBER.test(text)) {
+      e.preventDefault();
+      map.delete(key);
+      const fail = spec.enter(text);
+      if (fail) report(host, key, text, fail, model);
+      else bad.delete(key);
+      host.event('paste', {
+        target: 'channel',
+        field: key,
+        kind: 'number',
+        value: text,
+      });
+      host.requestUpdate();
+      return;
+    }
+    const r = readAny(host, text);
+    if (!('color' in r)) return;
+    e.preventDefault();
+    map.delete(key);
+    apply(host, r.color);
+    host.event('parse', { input: text, format: r.format, color: r.color });
+    host.event('paste', {
+      target: 'channel',
+      field: key,
+      kind: 'color',
+      format: r.format,
+    });
+    host.requestUpdate();
+  };
   const button = (direction: number, word: string) =>
     html`<button
       type="button"
@@ -346,21 +388,29 @@ function field(host: FieldsHost, spec: Spec): TemplateResult {
         ?disabled=${host.disabled}
         ?readonly=${host.readonly}
         .value=${live(map.get(key)?.text ?? model)}
-        @input=${(e: Event) =>
-          map.set(key, {
-            text: (e.target as HTMLInputElement).value,
-            base: model,
-          })}
-        @blur=${() => commitOn !== 'enter' && run()}
+        @input=${(e: Event) => {
+          const text = (e.target as HTMLInputElement).value;
+          map.set(key, { text, base: model });
+          livePreview(host, spec, text);
+        }}
+        @paste=${numeric && rec(host).smartChannelPaste ? paste : nothing}
+        @blur=${() => {
+          flushLive(host, spec, map.get(key)?.text);
+          if (commitOn !== 'enter') run();
+        }}
         @keydown=${(e: KeyboardEvent) => {
           if (e.key === 'Enter') {
             if (!rec(host).submitOnEnter) e.preventDefault();
             if (commitOn !== 'blur') run();
             return;
           }
-          if (e.key === 'Escape' && (map.has(key) || bad.has(key))) {
+          if (
+            e.key === 'Escape' &&
+            (map.has(key) || bad.has(key) || liveBase.has(host))
+          ) {
             e.preventDefault();
             e.stopPropagation();
+            discardLive(host);
             map.delete(key);
             bad.delete(key);
             host.requestUpdate();
@@ -399,14 +449,17 @@ function field(host: FieldsHost, spec: Spec): TemplateResult {
 
 /** Discards every unsaved edit and message of one picker. */
 export function revertFields(host: FieldsHost): void {
+  discardLive(host);
   draftsOf(host).clear();
   problemsOf(host).clear();
   host.requestUpdate();
 }
 
 const HEX = /^#?([\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$/i;
+const formatOptions = (host: FieldsHost) =>
+  rec(host).formatOptions as WarColorPickerFormatOptions | undefined;
 function hexText(host: FieldsHost): string {
-  const fo = rec(host).formatOptions as WarColorPickerFormatOptions | undefined;
+  const fo = formatOptions(host);
   const shorthand = rec(host).hexShorthandOutput as boolean | undefined;
   if (!features.format || !fo) return host.formatAs('hex');
   return features.format.format(host.color, 'hex', {
@@ -419,57 +472,149 @@ function hexText(host: FieldsHost): string {
     alphaOutput: rec(host).forceAlphaHex ? 'always' : fo.alphaOutput,
   });
 }
-/** Parses typed text: strict hex digits, or any supported format when tolerantParsing is on. */
-export function readText(
-  host: FieldsHost,
-  text: string,
-):
-  | { color: WarColorPickerColor; format: string }
-  | { reason: WarColorPickerEntryReason } {
-  if (rec(host).tolerantParsing) {
-    const fo = rec(host).formatOptions as
-      WarColorPickerFormatOptions | undefined;
-    const r = tolerantParse(
-      text,
-      (t) => features.format?.parse(t, fo ?? {}) ?? legacyParse(host, t),
-      opt<string[] | undefined>(host, 'acceptFormats', undefined),
-    );
-    if (!r.color) return { reason: r.reason ?? 'invalid-hex' };
-    const color = host.parseAny(r.color);
-    if (!color) return { reason: 'invalid-hex' };
-    host.event('parse', { input: text, format: r.format, color });
-    return { color, format: r.format! };
-  }
-  const match = HEX.exec(text);
-  const color = match ? host.parseAny(`#${match[1]}`) : undefined;
-  return color ? { color, format: 'hex' } : { reason: 'invalid-hex' };
-}
 const legacyParse = (host: FieldsHost, text: string) => {
   const color = host.parseAny(text);
   return color
     ? { color, meta: { format: 'hex' as const, clamped: [], missing: [] } }
     : undefined;
 };
+type Read =
+  | { color: WarColorPickerColor; format: string }
+  | { reason: WarColorPickerEntryReason };
+/** Any supported format; the first colour found in longer text is used. */
+function readAny(host: FieldsHost, text: string): Read {
+  const parse = (t: string) =>
+    features.format?.parse(t, formatOptions(host) ?? {}) ??
+    legacyParse(host, t);
+  const accept = opt<string[] | undefined>(host, 'acceptFormats', undefined);
+  let r = tolerantParse(text, parse, accept);
+  if (!r.color && r.reason === 'invalid-hex') {
+    const first = FIRST_COLOR.exec(text.slice(0, 256));
+    if (first) r = tolerantParse(first[0], parse, accept);
+  }
+  if (!r.color) return { reason: r.reason ?? 'invalid-hex' };
+  const color = host.parseAny(r.color);
+  return color ? { color, format: r.format! } : { reason: 'invalid-hex' };
+}
+const FIRST_COLOR =
+  /#[\da-f]{3,8}\b|\b(?:rgba?|hsla?|hsv|hwb|lab|lch|oklab|oklch|color)\([^)]*\)/i;
+/** Parses typed text: strict hex digits, or any supported format when tolerantParsing is on. */
+export function readText(host: FieldsHost, text: string): Read {
+  if (rec(host).tolerantParsing) {
+    const r = readAny(host, text);
+    if ('color' in r)
+      host.event('parse', { input: text, format: r.format, color: r.color });
+    return r;
+  }
+  const match = HEX.exec(text);
+  const color = match ? host.parseAny(`#${match[1]}`) : undefined;
+  return color ? { color, format: 'hex' } : { reason: 'invalid-hex' };
+}
+
+/** Colour before the first live edit, so one commit fires one valueChange. */
+const liveBase = new WeakMap<FieldsHost, Required<WarColorPickerColor>>();
+const liveTimers = new WeakMap<FieldsHost, number>();
+function apply(host: FieldsHost, color: WarColorPickerColor): void {
+  const base = liveBase.get(host);
+  if (!base) return host.setColor(color);
+  liveBase.delete(host);
+  const h = rec(host) as unknown as {
+    input(c: WarColorPickerColor): void;
+    commit(b: WarColorPickerColor): void;
+  };
+  const now = host.color as unknown as Record<string, number>;
+  const next = color as unknown as Record<string, number | undefined>;
+  if (
+    !['h', 's', 'v', 'a'].every(
+      (k) => Math.abs(now[k]! - (next[k] ?? 1)) < 1e-9,
+    )
+  )
+    h.input(color);
+  h.commit(base);
+}
+function livePreview(host: FieldsHost, spec: Spec, text: string): void {
+  if (opt<string>(host, 'updateMode', 'commit') !== 'live' || !spec.preview)
+    return;
+  const run = () => {
+    liveTimers.delete(host);
+    const color = spec.preview!(text);
+    if (!color || !host.isConnected) return;
+    if (!liveBase.has(host)) liveBase.set(host, { ...host.color });
+    (rec(host) as unknown as { input(c: WarColorPickerColor): void }).input(
+      color,
+    );
+  };
+  window.clearTimeout(liveTimers.get(host));
+  const wait = num(host, 'debounceMs', 0);
+  if (wait > 0) liveTimers.set(host, window.setTimeout(run, wait));
+  else run();
+}
+/** Flushes a pending debounce so blur or Enter never loses the last keystrokes. */
+function flushLive(host: FieldsHost, spec: Spec, text: string | undefined) {
+  const timer = liveTimers.get(host);
+  if (timer === undefined) return;
+  window.clearTimeout(timer);
+  liveTimers.delete(host);
+  const color = text === undefined ? undefined : spec.preview?.(text);
+  if (color && !liveBase.has(host)) liveBase.set(host, { ...host.color });
+  if (color)
+    (rec(host) as unknown as { input(c: WarColorPickerColor): void }).input(
+      color,
+    );
+}
+/** Drops uncommitted live edits and restores the colour they started from. */
+function discardLive(host: FieldsHost): void {
+  window.clearTimeout(liveTimers.get(host));
+  liveTimers.delete(host);
+  const base = liveBase.get(host);
+  if (!base) return;
+  liveBase.delete(host);
+  (rec(host) as unknown as { input(c: WarColorPickerColor): void }).input(base);
+}
+
 function hexField(host: FieldsHost): TemplateResult {
   const label = opt(host, 'hexFieldLabel', 'Hex color');
+  const resolve = (text: string) => {
+    const read = readText(host, text);
+    return read;
+  };
   return field(host, {
     key: 'hex',
     label,
     title: label,
     model: hexText(host),
+    preview(text) {
+      // Shorthand needs a commit: 3 digits may be the start of a 6 digit value.
+      const digits = HEX.exec(text.trim())?.[1];
+      if (!tolerantLive(host) && digits?.length !== 6 && digits?.length !== 8)
+        return undefined;
+      const r = resolveQuiet(host, text);
+      return 'color' in r ? r.color : undefined;
+    },
     enter(text) {
-      const parsed = readText(host, text);
+      const parsed = resolve(text);
       if ('reason' in parsed) return { reason: parsed.reason };
       const fail = check(host, parsed.color, 'hex');
       if (fail) return fail;
       const before = hexText(host);
-      host.setColor(parsed.color);
+      apply(host, parsed.color);
       const value = hexText(host);
       host.event('hexCommit', { value, changed: before !== value });
       return undefined;
     },
   });
 }
+const tolerantLive = (host: FieldsHost) => Boolean(rec(host).tolerantParsing);
+const resolveQuiet = (host: FieldsHost, text: string): Read =>
+  rec(host).tolerantParsing
+    ? readAny(host, text)
+    : (() => {
+        const match = HEX.exec(text.trim());
+        const color = match ? host.parseAny(`#${match[1]}`) : undefined;
+        return color
+          ? { color, format: 'hex' }
+          : { reason: 'invalid-hex' as const };
+      })();
 
 const channelKind = (
   model: WarColorPickerChannelModel,
@@ -502,33 +647,39 @@ function channelFields(host: FieldsHost): TemplateResult {
         toDisplay(values[c.key]!, kind, unit),
         unit === 'rad' || unit === 'turn' ? 4 : 2,
       );
+      const resolve = (entry: string) => {
+        const r = parseEntry(entry, {
+          kind,
+          unit,
+          allowSuffix: Boolean(rec(host).allowUnitSuffix),
+          outOfRange: opt(host, 'outOfRange', 'clamp'),
+          wrap,
+        });
+        if (r.reason) return { fail: { reason: r.reason } as Fail, r };
+        const color = colorFromChannels(
+          { ...channelValues(host.color, model), [c.key]: r.value! },
+          model,
+          host.color.h,
+          host.color.a,
+        );
+        return { color, r };
+      };
       return field(host, {
         key: c.key,
         label: long ? c.long : c.short,
         title: c.long,
         model: String(wrap && text >= max ? 0 : text),
         numeric: { unit: unitStep(kind, unit), min: 0, max, wrap },
+        preview: (entry) => resolve(entry).color,
         enter(entry) {
-          const r = parseEntry(entry, {
-            kind,
-            unit,
-            allowSuffix: Boolean(rec(host).allowUnitSuffix),
-            outOfRange: opt(host, 'outOfRange', 'clamp'),
-            wrap,
-          });
-          if (r.reason) return { reason: r.reason };
-          const next = {
-            ...channelValues(host.color, model),
-            [c.key]: r.value!,
+          const { fail, color, r } = resolve(entry) as {
+            fail?: Fail;
+            color?: WarColorPickerColor;
+            r: ReturnType<typeof parseEntry>;
           };
-          const color = colorFromChannels(
-            next,
-            model,
-            host.color.h,
-            host.color.a,
-          );
-          const fail = check(host, color, c.key);
-          if (fail) return fail;
+          if (fail || !color) return fail;
+          const invalid = check(host, color, c.key);
+          if (invalid) return invalid;
           if (r.clamped)
             host.event('clamp', {
               field: c.key,
@@ -541,7 +692,7 @@ function channelFields(host: FieldsHost): TemplateResult {
               from: unit,
               to: r.typedUnit,
             });
-          host.setColor(color);
+          apply(host, color);
           host.event('channelChange', {
             channel: c.key,
             value: r.value,
@@ -559,36 +710,41 @@ function alphaField(host: FieldsHost): TemplateResult {
   const unit: WarColorPickerFieldUnit =
     alphaFormat === 'decimal' ? 'number' : 'percent';
   const max = unit === 'percent' ? 100 : 1;
+  const resolve = (entry: string) => {
+    const r = parseEntry(entry, {
+      kind: 'unit',
+      unit,
+      allowSuffix: Boolean(rec(host).allowUnitSuffix),
+      outOfRange: opt(host, 'outOfRange', 'clamp'),
+      wrap: false,
+    });
+    return r.reason
+      ? { fail: { reason: r.reason } as Fail, r }
+      : { color: { ...host.color, a: r.value! }, r };
+  };
   return field(host, {
     key: 'alpha',
     label: alphaFormat === 'decimal' ? 'A' : 'A %',
     title: 'Opacity',
     model: String(roundTo(toDisplay(host.color.a, 'unit', unit))),
-    numeric: {
-      unit: unitStep('unit', unit) * (unit === 'percent' ? 100 : 1),
-      min: 0,
-      max,
-      wrap: false,
-    },
+    numeric: { unit: unitStep('unit', unit), min: 0, max, wrap: false },
+    preview: (entry) => resolve(entry).color,
     enter(entry) {
-      const r = parseEntry(entry, {
-        kind: 'unit',
-        unit,
-        allowSuffix: Boolean(rec(host).allowUnitSuffix),
-        outOfRange: opt(host, 'outOfRange', 'clamp'),
-        wrap: false,
-      });
-      if (r.reason) return { reason: r.reason };
-      const color = { ...host.color, a: r.value! };
-      const fail = check(host, color, 'alpha');
-      if (fail) return fail;
+      const { fail, color, r } = resolve(entry) as {
+        fail?: Fail;
+        color?: WarColorPickerColor;
+        r: ReturnType<typeof parseEntry>;
+      };
+      if (fail || !color) return fail;
+      const invalid = check(host, color, 'alpha');
+      if (invalid) return invalid;
       if (r.clamped)
         host.event('clamp', {
           field: 'alpha',
           original: r.clamped.from,
           clamped: r.clamped.to,
         });
-      host.setColor(color);
+      apply(host, color);
       host.event('channelChange', {
         channel: 'alpha',
         value: r.value,
@@ -642,6 +798,9 @@ for (const [name, type] of [
   ['validationMessages', Object],
   ['tolerantParsing', Boolean],
   ['acceptFormats', Object],
+  ['smartChannelPaste', Boolean],
+  ['updateMode', String],
+  ['debounceMs', Number],
   ['hexHashPrefix', Boolean],
   ['hexShorthandOutput', Boolean],
   ['forceAlphaHex', Boolean],

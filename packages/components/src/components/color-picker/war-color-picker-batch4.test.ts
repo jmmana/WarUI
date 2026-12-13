@@ -495,4 +495,81 @@ describe('WarColorPicker area A03 text input', () => {
     await enter(`${'a'.repeat(500)}`);
     expect(invalid).toHaveBeenCalledTimes(4);
   });
+  it('COLO-A03-F13 pastes a number into one channel or a whole colour', async () => {
+    const el = await mount({
+      defaultValue: hx('3366cc'),
+      showChannelFields: true,
+      smartChannelPaste: true,
+    });
+    const change = vi.fn(),
+      pasted = vi.fn();
+    el.addEventListener('valueChange', change);
+    el.addEventListener('paste', pasted);
+    const paste = (input: HTMLInputElement, text: string) => {
+      const e = new Event('paste', { bubbles: true, cancelable: true });
+      Object.defineProperty(e, 'clipboardData', {
+        value: { getData: () => text },
+      });
+      input.dispatchEvent(e);
+      return e;
+    };
+    expect(paste(field(el, 'g'), '200').defaultPrevented).toBe(true);
+    await el.updateComplete;
+    expect(field(el, 'g').value).toBe('200');
+    expect(field(el, 'r').value).toBe('51');
+    expect(change).toHaveBeenCalledTimes(1);
+    paste(field(el, 'g'), hx('ff8800'));
+    await el.updateComplete;
+    expect(['r', 'g', 'b'].map((c) => field(el, c).value)).toEqual([
+      '255',
+      '136',
+      '0',
+    ]);
+    expect(change).toHaveBeenCalledTimes(2);
+    expect((pasted.mock.calls[1]![0] as CustomEvent).detail).toMatchObject({
+      target: 'channel',
+      kind: 'color',
+    });
+    const part = field(el, 'b');
+    part.value = '12345';
+    part.setSelectionRange(1, 3);
+    expect(paste(part, '9').defaultPrevented).toBe(false);
+  });
+  it('COLO-A03-F16 previews valid intermediate text live and commits once', async () => {
+    vi.useFakeTimers();
+    const el = await mount({
+      defaultValue: hx('3366cc'),
+      showChannelFields: true,
+      showHexField: true,
+      updateMode: 'live',
+      debounceMs: 50,
+    });
+    const input = vi.fn(),
+      change = vi.fn();
+    el.addEventListener('valueInput', input);
+    el.addEventListener('valueChange', change);
+    type(field(el, 'r'), '9');
+    type(field(el, 'r'), '9x');
+    type(field(el, 'r'), '99');
+    expect(input).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(60);
+    expect(input).toHaveBeenCalledTimes(1);
+    expect(change).not.toHaveBeenCalled();
+    key(field(el, 'r'), 'Enter');
+    await el.updateComplete;
+    expect(change).toHaveBeenCalledTimes(1);
+    type(field(el, 'hex'), hx('abc'));
+    vi.advanceTimersByTime(60);
+    expect(input).toHaveBeenCalledTimes(1);
+    type(field(el, 'hex'), hx('aabbcc'));
+    field(el, 'hex').dispatchEvent(new FocusEvent('blur'));
+    expect(input).toHaveBeenCalledTimes(2);
+    expect(change).toHaveBeenCalledTimes(2);
+    type(field(el, 'g'), '10');
+    vi.advanceTimersByTime(60);
+    key(field(el, 'g'), 'Escape');
+    await el.updateComplete;
+    expect(field(el, 'g').value).toBe('187');
+    vi.useRealTimers();
+  });
 });
