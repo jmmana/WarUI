@@ -87,6 +87,7 @@ import {
   autoCompleteDefaultKeys,
   autoCompleteKeyCombo,
   autoCompleteResolveKeyAction,
+  autoCompleteTypeToJump,
   type AutoCompleteKeyAction,
 } from './autocomplete-keys.js';
 import {
@@ -233,6 +234,7 @@ export type WarAutocompleteFilterFn = (
  * @fires {CustomEvent<{text: string}>} war-tokenize-undo - The last tokenization was undone.
  * @fires {CustomEvent<{from: string, to: string}>} war-token-edit - A token was edited in place.
  * @fires {CustomEvent<{rows: {text: string, status: string, selected: boolean}[]}>} war-paste-preview - A large paste awaits confirmation.
+ * @fires {CustomEvent<{buffer: string, index: number}>} war-type-to-jump - A key press moved the active option in a select-only field.
  * @fires {CustomEvent<{loading: boolean}>} war-loading-change - A request started or settled.
  * @fires {CustomEvent<{phase: string, query: string, ok?: boolean}>} war-request - A request started, ended or failed.
  * @fires {CustomEvent<{value: unknown, reason: string}>} war-change - The committed value changed.
@@ -512,6 +514,11 @@ export class WarAutocomplete extends WarElement {
     dataSource: { attribute: false },
     debounce: { type: Number },
     highlight: { type: Boolean },
+    editable: { type: Boolean },
+    typeaheadTimeout: { type: Number, attribute: 'typeahead-timeout' },
+    typeaheadMatcher: { attribute: 'typeahead-matcher' },
+    touchAutofill: { attribute: 'touch-autofill' },
+    ghostTapToAccept: { type: Boolean, attribute: 'ghost-tap-to-accept' },
     editableTokens: { attribute: 'editable-tokens' },
     undoTokenize: { type: Boolean, attribute: 'undo-tokenize' },
     pastePreviewThreshold: {
@@ -1409,6 +1416,17 @@ export class WarAutocomplete extends WarElement {
   declare debounce: number;
   /** Wrap the matched part of each label in a `mark` element. */
   declare highlight: boolean;
+  /** `false` makes a select-only field: typing jumps to the next matching option instead of filtering. Default true. */
+  declare editable: boolean;
+  /** How long a type-to-jump buffer lives, in ms. Default 700. */
+  declare typeaheadTimeout: number;
+  declare typeaheadMatcher: 'prefix' | 'word-prefix';
+  private jumpBuffer = '';
+  private jumpTimer: ReturnType<typeof setTimeout> | undefined;
+  /** Autofill mode used on coarse-pointer (touch) devices: `same` keeps `autofill`, `ghost` or `none` replaces it. */
+  declare touchAutofill: 'same' | 'ghost' | 'none';
+  /** Tapping the ghost hint accepts the completion. */
+  declare ghostTapToAccept: boolean;
   /** Tokens that can be edited in place with F2 or a double click. Default `off`. */
   declare editableTokens: 'off' | 'created' | 'all';
   /** Ctrl/Cmd+Z in an empty input undoes the last tokenization. */
@@ -1641,6 +1659,11 @@ export class WarAutocomplete extends WarElement {
     this.dataSource = undefined;
     this.debounce = 250;
     this.highlight = false;
+    this.editable = true;
+    this.typeaheadTimeout = 700;
+    this.typeaheadMatcher = 'prefix';
+    this.touchAutofill = 'same';
+    this.ghostTapToAccept = false;
     this.editableTokens = 'off';
     this.undoTokenize = false;
     this.pastePreviewThreshold = undefined;
@@ -2738,7 +2761,7 @@ export class WarAutocomplete extends WarElement {
   }
 
   protected get inputReadOnly(): boolean {
-    return this.readonly;
+    return this.readonly || !this.editable;
   }
 
   /** The error text under the field: the static one, or the first visible rule error. */
@@ -2756,9 +2779,9 @@ export class WarAutocomplete extends WarElement {
   }
 
   protected get ariaAutocomplete(): string {
-    return this.autofill === 'inline'
+    return this.effectiveAutofill === 'inline'
       ? 'both'
-      : this.autofill === 'ghost'
+      : this.effectiveAutofill === 'ghost'
         ? 'list'
         : 'list';
   }
@@ -2781,7 +2804,7 @@ export class WarAutocomplete extends WarElement {
       }
     }
     const done = this.pendingCompletion;
-    if (done && this.autofill === 'inline' && this.input) {
+    if (done && this.effectiveAutofill === 'inline' && this.input) {
       const full = autoCompleteCompletionText(done, this.autofillCase);
       this.input.value = full;
       this.input.setSelectionRange(done.typed.length, full.length);
@@ -3777,6 +3800,67 @@ export class WarAutocomplete extends WarElement {
     this.requestUpdate();
   }
 
+  private jumpTo(char: string): void {
+    clearTimeout(this.jumpTimer);
+    this.jumpBuffer += char;
+    this.jumpTimer = setTimeout(() => {
+      this.jumpBuffer = '';
+    }, this.typeaheadTimeout);
+    const labels = this.results.map((o) => o.label);
+    const at = autoCompleteTypeToJump(
+      labels,
+      this.tracker.index,
+      this.jumpBuffer,
+      this.typeaheadMatcher,
+      (t) =>
+        this.ignoreDiacritics
+          ? t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+          : t.toLowerCase(),
+    );
+    if (at < 0) return;
+    if (!this.open) this.setOpen(true);
+    this.tracker.setActiveIndex(at);
+    this.emit('type-to-jump', { buffer: this.jumpBuffer, index: at });
+    this.requestUpdate();
+  }
+
+  /** Whether the primary pointer is coarse (touch). */
+  protected get coarsePointer(): boolean {
+    return (
+      typeof matchMedia === 'function' &&
+      matchMedia('(pointer: coarse)').matches
+    );
+  }
+
+  /** The autofill mode in effect, after `touch-autofill` on touch devices. */
+  protected get effectiveAutofill(): 'none' | 'inline' | 'ghost' {
+    return this.touchAutofill !== 'same' && this.coarsePointer
+      ? this.touchAutofill
+      : this.autofill;
+  }
+
+  /** Whether text is laid out right to left. */
+  protected get isRtl(): boolean {
+    if (this.dir === 'rtl') return true;
+    if (this.dir === 'ltr') return false;
+    return (
+      typeof getComputedStyle === 'function' &&
+      getComputedStyle(this).direction === 'rtl'
+    );
+  }
+
+  /** Whether a key accepts the ghost: `ArrowRight` follows the text direction. */
+  private acceptsGhostKey(key: string): boolean {
+    const mapped = this.isRtl
+      ? key === 'ArrowLeft'
+        ? 'ArrowRight'
+        : key === 'ArrowRight'
+          ? ''
+          : key
+      : key;
+    return this.ghostAcceptKeys.includes(mapped);
+  }
+
   private dropTag(to: number): void {
     const from = this.dragFrom;
     this.dragFrom = -1;
@@ -4130,7 +4214,11 @@ export class WarAutocomplete extends WarElement {
   /** Computes the inline/ghost completion for the text just typed. */
   private updateCompletion(text: string, event: InputEvent): void {
     this.pendingCompletion = undefined;
-    if (this.autofill === 'none' || this.model.isComposing || event.isComposing)
+    if (
+      this.effectiveAutofill === 'none' ||
+      this.model.isComposing ||
+      event.isComposing
+    )
       return;
     const type = event.inputType ?? '';
     if (type.startsWith('delete')) return;
@@ -4144,7 +4232,7 @@ export class WarAutocomplete extends WarElement {
     );
     if (this.pendingCompletion)
       this.announce(
-        `${this.pendingCompletion.label}, press ${this.autofill === 'ghost' ? 'Right Arrow' : 'Enter'} to accept`,
+        `${this.pendingCompletion.label}, press ${this.effectiveAutofill === 'ghost' ? 'Right Arrow' : 'Enter'} to accept`,
       );
   }
 
@@ -4841,18 +4929,30 @@ export class WarAutocomplete extends WarElement {
     )
       return;
     if (this.runKeyAction(event)) return;
+    if (
+      !this.editable &&
+      event.key.length === 1 &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.altKey &&
+      event.key !== ' '
+    ) {
+      this.jumpTo(event.key);
+      event.preventDefault();
+      return;
+    }
     if (this.pendingCompletion) {
       const caretEnd =
         this.input?.selectionStart === this.input?.value.length ||
-        this.autofill === 'ghost';
+        this.effectiveAutofill === 'ghost';
       if (event.key === 'Escape') {
         event.preventDefault();
         this.dismissCompletion();
         return;
       }
       if (
-        this.autofill === 'ghost' &&
-        this.ghostAcceptKeys.includes(event.key) &&
+        this.effectiveAutofill === 'ghost' &&
+        this.acceptsGhostKey(event.key) &&
         caretEnd
       ) {
         event.preventDefault();
@@ -4860,7 +4960,7 @@ export class WarAutocomplete extends WarElement {
         return;
       }
       if (
-        this.autofill === 'inline' &&
+        this.effectiveAutofill === 'inline' &&
         (event.key === 'Enter' || event.key === 'Tab')
       ) {
         this.acceptCompletion();
@@ -5459,8 +5559,14 @@ export class WarAutocomplete extends WarElement {
           ${this.footerText ? html`<div part="footer-text" role="presentation">${this.footerText}</div>` : nothing}
         </div>
         ${
-          this.pendingCompletion && this.autofill === 'ghost'
-            ? html`<span part="ghost" aria-hidden="true"
+          this.pendingCompletion && this.effectiveAutofill === 'ghost'
+            ? html`<span
+                part="ghost"
+                aria-hidden="true"
+                dir=${this.isRtl ? 'rtl' : 'ltr'}
+                @click=${() => {
+                  if (this.ghostTapToAccept) this.acceptCompletion();
+                }}
                 ><span part="ghost-typed">${this.pendingCompletion.typed}</span
                 >${this.pendingCompletion.suffix}</span
               >`

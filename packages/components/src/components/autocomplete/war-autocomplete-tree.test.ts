@@ -292,3 +292,81 @@ describe('A08 tokens', () => {
     expect(el.selection).toEqual(['research']);
   });
 });
+
+describe('A09 ghost direction and touch', () => {
+  const ghost = async (extra: (e: WarAutocomplete) => void) => {
+    const el = new WarAutocomplete();
+    el.options = ['Cairo', 'Casablanca'];
+    el.autofill = 'ghost';
+    extra(el);
+    document.body.append(el);
+    await el.updateComplete;
+    const f = el.shadowRoot!.querySelector<HTMLInputElement>('[part=input]')!;
+    f.value = 'Cai';
+    f.dispatchEvent(
+      new InputEvent('input', { bubbles: true, inputType: 'insertText' }),
+    );
+    await el.updateComplete;
+    return { el, f };
+  };
+  const press = async (
+    el: WarAutocomplete,
+    f: HTMLInputElement,
+    key: string,
+  ) => {
+    f.dispatchEvent(
+      new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
+    );
+    await el.updateComplete;
+  };
+  it('F22 in RTL the accept key is ArrowLeft', async () => {
+    const { el, f } = await ghost((e) => {
+      e.dir = 'rtl';
+    });
+    expect(
+      el.shadowRoot!.querySelector('[part=ghost]')?.getAttribute('dir'),
+    ).toBe('rtl');
+    await press(el, f, 'ArrowRight');
+    expect(el.inputValue).toBe('Cai');
+    await press(el, f, 'ArrowLeft');
+    expect(el.inputValue).toBe('Cairo');
+  });
+  it('F23 ghostTapToAccept accepts on click', async () => {
+    const { el } = await ghost((e) => {
+      e.ghostTapToAccept = true;
+    });
+    el.shadowRoot!.querySelector<HTMLElement>('[part=ghost]')!.click();
+    await el.updateComplete;
+    expect(el.inputValue).toBe('Cairo');
+  });
+});
+
+describe('A10 type to jump', () => {
+  it('F14 select-only jumps and cycles on repeated letters', async () => {
+    const el = await create((e) => {
+      e.options = ['Berlin', 'Bern', 'Cairo', 'Bonn'].map((name) => ({ name }));
+      e.editable = false;
+      e.typeaheadTimeout = 10;
+      e.valueField = 'name';
+    });
+    const f = el.shadowRoot!.querySelector<HTMLInputElement>('[part=input]')!;
+    expect(f.readOnly).toBe(true);
+    const press = (key: string) =>
+      f.dispatchEvent(
+        new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
+      );
+    press('c');
+    await el.updateComplete;
+    await el.updateComplete;
+    expect(
+      el.shadowRoot!.querySelector('[data-active]')?.textContent.trim(),
+    ).toBe('Cairo');
+    await new Promise((r) => setTimeout(r, 40));
+    press('b');
+    press('b');
+    await el.updateComplete;
+    expect(
+      el.shadowRoot!.querySelector('[data-active]')?.textContent.trim(),
+    ).toBe('Bonn');
+  });
+});
