@@ -124,4 +124,21 @@ export const pivotSpecsA14: Record<string, PivotSpec> = {
       state: (el: any) => String((window as any).__b ?? '') + ' chars',
     },
   ],
+  'PIVO-A14-F08': [
+    'Typed configuration API with field inference',
+    'definePivotConfig keeps literal types and validatePivotConfig checks field names against the data.',
+    {
+      props: {
+        rows: ['region'],
+        columns: ['category'],
+        values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }],
+      },
+      actions: {
+        Diagnose: (el: any) => {
+          (window as any).__b = el.diagnose().length;
+        },
+      },
+      state: (el: any) => String((window as any).__b ?? '') + ' issues',
+    },
+  ],
 };
