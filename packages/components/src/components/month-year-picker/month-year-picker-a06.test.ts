@@ -294,4 +294,27 @@ describe('WarMonthYearPicker A06 — Constraints and Disabled Values', () => {
     expect(aug?.querySelector('.myp-cell-state-cue')?.textContent).toBe('⊘');
     warnSpy.mockRestore();
   });
+
+  it('MONT-A06-F11 Blackout ranges', async () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const el = await makeConstrained({
+      inline: true,
+      viewYear: 2025,
+      blackoutPeriods: [
+        { from: '2025-06', to: '2025-09', label: 'Migration freeze' },
+        { from: '2025-11', to: '2026-02', label: 'Winter freeze' },
+        { from: '2025-10', to: '2025-05', label: 'Invalid inverted' },
+      ],
+    });
+    // Invalid from > to warned and ignored
+    expect(warnSpy).toHaveBeenCalled();
+    // June..September disabled with 'Migration freeze'
+    expect(el.getPeriodState('2025-06').winningReason).toBe('Migration freeze');
+    expect(el.getPeriodState('2025-09').winningReason).toBe('Migration freeze');
+    expect(el.getPeriodState('2025-10').disabled).toBe(false);
+    // Cross-year range works on both 2025-12 and 2026-01
+    expect(el.getPeriodState('2025-12').winningReason).toBe('Winter freeze');
+    expect(el.getPeriodState('2026-01').winningReason).toBe('Winter freeze');
+    warnSpy.mockRestore();
+  });
 });
