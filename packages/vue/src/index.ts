@@ -22,6 +22,11 @@ export { WarMegaMenu } from './generated/WarMegaMenu.js';
 export { WarGridSystem } from './generated/WarGridSystem.js';
 export { WarResizableBox } from './generated/WarResizableBox.js';
 export { WarMasonry } from './generated/WarMasonry.js';
+export {
+  useMasonry,
+  WarMasonryList,
+  type UseMasonryResult,
+} from './use-masonry.js';
 export { WarSplitter } from './generated/WarSplitter.js';
 export { WarTabs } from './generated/WarTabs.js';
 export { WarSpinner } from './war-spinner.js';

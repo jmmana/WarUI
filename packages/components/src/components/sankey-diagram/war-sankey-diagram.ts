@@ -133,6 +133,9 @@ export class WarSankeyDiagram extends WarChartElement {
     targetField: { type: String, attribute: 'target-field' },
     groupField: { type: String, attribute: 'group-field' },
     mergeParallel: { type: Boolean, attribute: 'merge-parallel' },
+    collapsed: { attribute: false },
+    expandable: { type: Boolean },
+    brush: { type: Boolean },
     minValue: { type: Number, attribute: 'min-value' },
     align: { type: String },
     orientation: { type: String, reflect: true },
@@ -172,6 +175,12 @@ export class WarSankeyDiagram extends WarChartElement {
   declare groupField: string;
   /** Adds the values of links with the same two ends. */
   declare mergeParallel: boolean;
+  /** Groups drawn as one node each; flows inside a group are hidden. */
+  declare collapsed: string[];
+  /** A collapsed group opens when its node is activated. */
+  declare expandable: boolean;
+  /** Enables range selection with selectRange(). */
+  declare brush: boolean;
   /** Links with a smaller value are left out. */
   declare minValue: number;
   declare align: WarSankeyDiagramAlign;
@@ -236,6 +245,9 @@ export class WarSankeyDiagram extends WarChartElement {
     this.targetField = 'target';
     this.groupField = 'group';
     this.mergeParallel = false;
+    this.collapsed = [];
+    this.expandable = false;
+    this.brush = false;
     this.minValue = 0;
     this.align = 'justify';
     this.orientation = 'horizontal';
@@ -344,9 +356,28 @@ export class WarSankeyDiagram extends WarChartElement {
         );
     }
     let links = out;
+    if (this.collapsed.length) {
+      const rep = (id: string): string => {
+        const group = str(field(nodes.get(id) ?? {}, this.groupField));
+        return group && this.collapsed.includes(group) ? `group:${group}` : id;
+      };
+      links = [];
+      for (const l of out) {
+        const source = rep(l.source);
+        const target = rep(l.target);
+        if (source !== target) links.push({ ...l, source, target });
+      }
+      for (const group of this.collapsed) {
+        const key = `group:${group}`;
+        if (links.some((l) => l.source === key || l.target === key))
+          nodes.set(key, { id: key, name: group, group });
+      }
+      for (const id of [...nodes.keys()])
+        if (id.indexOf('group:') !== 0 && rep(id) !== id) nodes.delete(id);
+    }
     if (this.mergeParallel) {
       const merged = new Map<string, WarSankeyDiagramLink>();
-      for (const l of out) {
+      for (const l of links) {
         const key = `${l.source}\n${l.target}`;
         const have = merged.get(key);
         if (have) have.value += l.value;
@@ -805,7 +836,43 @@ export class WarSankeyDiagram extends WarChartElement {
     this.commit();
   }
 
+  /** Opens a collapsed group so its members and inner flows are drawn. */
+  expand(group: string): void {
+    if (!this.collapsed.includes(group)) return;
+    this.collapsed = this.collapsed.filter((g) => g !== group);
+    this.emit('expand', { group });
+  }
+
+  /** Closes a group into one node. */
+  collapse(group: string): void {
+    if (this.collapsed.includes(group)) return;
+    this.collapsed = [...this.collapsed, group];
+    this.emit('collapse', { group });
+  }
+
+  /** Selects every node whose box touches the given pixel range (needs `brush`). Returns the keys. */
+  selectRange(from: [number, number], to: [number, number]): string[] {
+    if (!this.brush || !this.layout) return [];
+    const [x0, x1] = [Math.min(from[0], to[0]), Math.max(from[0], to[0])];
+    const [y0, y1] = [Math.min(from[1], to[1]), Math.max(from[1], to[1])];
+    const horizontal = this.orientation !== 'vertical';
+    const keys = this.layout.nodes
+      .filter((n) => {
+        const [ax, ay] = horizontal ? [n.u, n.v] : [n.v, n.u];
+        const [w, h] = horizontal ? [this.nodeWidth, n.size] : [n.size, this.nodeWidth];
+        return ax <= x1 && ax + w >= x0 && ay <= y1 && ay + h >= y0;
+      })
+      .map((n) => n.key);
+    this.setSelection(keys);
+    this.emit('brush', { keys });
+    return keys;
+  }
+
   protected override activate(mark: WarChartMark, extend = false): void {
+    if (this.expandable && mark.key.startsWith('group:')) {
+      this.expand(mark.key.slice(6));
+      return;
+    }
     this.usage.selections++;
     super.activate(mark, extend);
     if (this.traceOnSelect) this.trace(mark.key);

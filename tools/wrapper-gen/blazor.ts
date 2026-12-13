@@ -82,6 +82,36 @@ const carouselMethods = `
     }
 `;
 
+/** The masonry's imperative API from C#: the element lays out, Blazor only asks. */
+const masonryMethods = `
+    public Task LayoutAsync() => CallAsync("layout");
+
+    public Task InvalidateAsync() => CallAsync("invalidate");
+
+    public Task AppendItemsAsync(JsonElement items) => CallAsync("appendItems", items);
+
+    public Task PrependItemsAsync(JsonElement items) => CallAsync("prependItems", items);
+
+    public Task RemoveItemAsync(string key) => CallAsync("removeItem", key);
+
+    public Task UpdateItemAsync(string key, JsonElement patch) => CallAsync("updateItem", key, patch);
+
+    public Task ReorderAsync(int from, int to) => CallAsync("reorder", from, to);
+
+    private async Task CallAsync(string method, params object[] arguments)
+    {
+        if (module is null) return;
+        try
+        {
+            await module.InvokeVoidAsync("call", element, method, arguments);
+        }
+        catch (JSDisconnectedException)
+        {
+            // A disconnected Blazor Server circuit has nothing left to lay out.
+        }
+    }
+`;
+
 export function renderBlazor(element: ElementModel): {
   razor: string;
   code: string;
@@ -312,7 +342,7 @@ ${values}
     }
 
 ${callbackBody}
-${modelBody}${tag === 'war-carousel' ? carouselMethods : ''}
+${modelBody}${tag === 'war-carousel' ? carouselMethods : tag === 'war-masonry' ? masonryMethods : ''}
     public async ValueTask DisposeAsync()
     {
 ${name === 'WarAlertDialog' ? '        Answer(false);\n' : ''}        try

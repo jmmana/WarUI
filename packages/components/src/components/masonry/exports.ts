@@ -1,10 +1,15 @@
 export {
+  createPackerWorker,
   pack,
+  packerWorkerSource,
   resolveTracks,
   seeded,
   type WarMasonryPackItem,
+  type WarMasonryPackJob,
   type WarMasonryPackOptions,
+  type WarMasonryPackReply,
   type WarMasonryPlacement,
+  type WarMasonryWorkerLike,
 } from './masonry-model.js';
 export {
   WarMasonry,
@@ -13,6 +18,14 @@ export {
   type WarMasonryPeer,
   type WarMasonrySnapshot,
 } from './war-masonry.js';
+export {
+  auditMasonryAccessibility,
+  masonryAtMatrix,
+  masonryKnownDifferences,
+  type WarMasonryAtFinding,
+  type WarMasonryAtTarget,
+  type WarMasonryAuditTarget,
+} from './masonry-at.js';
 export {
   columnSpread,
   detectScriptLanguage,
