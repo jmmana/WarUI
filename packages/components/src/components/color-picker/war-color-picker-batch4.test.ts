@@ -655,4 +655,106 @@ describe('WarColorPicker area A03 text input', () => {
     expect(await el.paste()).toBe(false);
     expect(read).toHaveBeenCalledTimes(1);
   });
+  it('COLO-A03-F17 rounds the display without changing the stored color', async () => {
+    const el = await mount({
+      defaultValue: { h: 211.123456, s: 76.54321, v: 55.5 },
+      showChannelFields: true,
+      channelModel: 'hsv',
+      displayPrecision: 1,
+    });
+    const stored = JSON.stringify(el.getColor());
+    expect(field(el, 'h').value).toBe('211.1');
+    expect(field(el, 's').value).toBe('76.5');
+    el.channelModel = 'hsl';
+    await el.updateComplete;
+    el.channelModel = 'rgb';
+    el.displayPrecision = 0;
+    await el.updateComplete;
+    expect(field(el, 'r').value).toMatch(/^\d+$/);
+    expect(JSON.stringify(el.getColor())).toBe(stored);
+    el.channelModel = 'hsv';
+    el.displayPrecision = 1;
+    await el.updateComplete;
+    type(field(el, 's'), '33.333');
+    key(field(el, 's'), 'Enter');
+    await el.updateComplete;
+    expect(field(el, 's').value).toBe('33.3');
+    expect(el.getColor().s).toBeCloseTo(33.333, 6);
+    el.displayPrecision = 3;
+    await el.updateComplete;
+    expect(field(el, 's').value).toBe('33.333');
+  });
+  it('COLO-A03-F18 evaluates arithmetic expressions without eval', async () => {
+    const el = await mount({
+      defaultValue: hx('808080'),
+      showChannelFields: true,
+      allowExpressions: true,
+    });
+    const evaluated = vi.fn();
+    el.addEventListener('expressionEvaluated', evaluated);
+    const enter = async (text: string, name = 'r') => {
+      type(field(el, name), text);
+      key(field(el, name), 'Enter');
+      await el.updateComplete;
+    };
+    await enter('10 + 20 * 2');
+    expect(field(el, 'r').value).toBe('50');
+    await enter('+10');
+    expect(field(el, 'r').value).toBe('60');
+    await enter('*2');
+    expect(field(el, 'r').value).toBe('120');
+    await enter('/ 4');
+    expect(field(el, 'r').value).toBe('30');
+    await enter('- 5');
+    expect(field(el, 'r').value).toBe('25');
+    await enter('-5');
+    expect(field(el, 'r').value).toBe('0');
+    await enter('(1+(2*3))*10');
+    expect(field(el, 'r').value).toBe('70');
+    const invalid = vi.fn();
+    el.addEventListener('invalidInput', invalid);
+    await enter('1/0');
+    await enter('2*(3');
+    await enter(`${'('.repeat(11)}1${')'.repeat(11)}`);
+    await enter(`1${'+1'.repeat(40)}`);
+    await enter('alert(1)');
+    expect(invalid).toHaveBeenCalledTimes(5);
+    el.allowUnitSuffix = true;
+    el.channelUnits = 'percent';
+    await el.updateComplete;
+    await enter('(10+20)%');
+    expect(Number(field(el, 'r').value)).toBeCloseTo(30, 0);
+    expect(evaluated).toHaveBeenCalled();
+  });
+  it('COLO-A03-F19 reads and shows locale decimals and mirrors for RTL', async () => {
+    const el = await mount({
+      defaultValue: hx('808080'),
+      showChannelFields: true,
+      showAlpha: true,
+      locale: 'de-DE',
+    });
+    const invalid = vi.fn();
+    el.addEventListener('invalidInput', invalid);
+    type(field(el, 'alpha'), '33,5');
+    key(field(el, 'alpha'), 'Enter');
+    await el.updateComplete;
+    expect(field(el, 'alpha').value).toBe('33,5');
+    expect(el.getColor().a).toBeCloseTo(0.335, 3);
+    type(field(el, 'alpha'), '1.000');
+    key(field(el, 'alpha'), 'Enter');
+    expect(invalid).toHaveBeenCalledTimes(1);
+    key(field(el, 'alpha'), 'ArrowUp');
+    await el.updateComplete;
+    expect(field(el, 'alpha').value).toBe('34,5');
+    expect((await el.copy('hex')).toLowerCase()).toMatch(/^#[\da-f]+$/);
+    el.locale = 'ar-EG';
+    await el.updateComplete;
+    type(field(el, 'alpha'), '٥٠');
+    key(field(el, 'alpha'), 'Enter');
+    await el.updateComplete;
+    expect(el.getColor().a).toBeCloseTo(0.5, 3);
+    el.dir = 'rtl';
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector('.fields')).not.toBeNull();
+  });
 });

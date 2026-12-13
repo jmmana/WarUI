@@ -18,6 +18,8 @@ export interface WarColorPickerEntryContext {
   allowSuffix: boolean;
   outOfRange: 'clamp' | 'reject';
   wrap: boolean;
+  /** Decimal separator of the locale; other separators are rejected. */
+  decimal?: string;
 }
 export interface WarColorPickerEntryResult {
   /** Value in the internal unit: 0-255, 0-100, degrees or 0-1. */
@@ -79,8 +81,12 @@ export function parseEntry(
   text: string,
   ctx: WarColorPickerEntryContext,
 ): WarColorPickerEntryResult {
-  const clean = asciiDigits(text.trim());
+  let clean = asciiDigits(text.trim());
   if (clean === '') return { reason: 'empty' };
+  if (ctx.decimal && ctx.decimal !== '.') {
+    if (clean.includes('.')) return { reason: 'not-a-number' };
+    clean = clean.replace(ctx.decimal, '.');
+  }
   const match = NUMBER.exec(clean);
   if (!match) return { reason: 'not-a-number' };
   const n = Number(match[1]);
@@ -111,7 +117,14 @@ export function parseEntry(
 export const unitStep = (
   kind: WarColorPickerFieldKind,
   unit: WarColorPickerFieldUnit,
-) => (kind === 'unit' || unit === 'rad' || unit === 'turn' ? 0.01 : 1);
+) =>
+  kind === 'unit'
+    ? unit === 'percent'
+      ? 1
+      : 0.01
+    : unit === 'rad' || unit === 'turn'
+      ? 0.01
+      : 1;
 export const roundTo = (n: number, digits = 2) => {
   const f = 10 ** digits;
   return Math.round(n * f) / f;
@@ -126,3 +139,72 @@ export const DEFAULT_MESSAGES: Record<WarColorPickerEntryReason, string> = {
   unsupported: 'This color format is not supported.',
   'validate-error': 'This value could not be validated.',
 };
+
+const TOKEN = /\s*(\d+\.?\d*|\.\d+|[-+*/()])/y;
+/**
+ * Evaluates +, -, *, / and parentheses with a small recursive-descent parser.
+ * Never uses eval. Returns undefined for anything else, for expressions longer
+ * than 64 characters and for parentheses nested deeper than 10 levels.
+ */
+export function evalExpression(text: string): number | undefined {
+  if (text.length > 64) return undefined;
+  const tokens: string[] = [];
+  TOKEN.lastIndex = 0;
+  let end = 0;
+  for (let m = TOKEN.exec(text); m; m = TOKEN.exec(text)) {
+    tokens.push(m[1]!);
+    end = TOKEN.lastIndex;
+  }
+  if (text.slice(end).trim() !== '' || tokens.length === 0) return undefined;
+  let i = 0,
+    depth = 0;
+  const factor = (): number => {
+    const t = tokens[i++];
+    if (t === undefined) return NaN;
+    if (t === '-') return -factor();
+    if (t === '+') return factor();
+    if (t === '(') {
+      if (++depth > 10) return NaN;
+      const v = sum();
+      depth--;
+      return tokens[i++] === ')' ? v : NaN;
+    }
+    return /^[\d.]/.test(t) ? Number(t) : NaN;
+  };
+  const product = (): number => {
+    let v = factor();
+    while (tokens[i] === '*' || tokens[i] === '/')
+      v = tokens[i++] === '*' ? v * factor() : v / factor();
+    return v;
+  };
+  const sum = (): number => {
+    let v = product();
+    while (tokens[i] === '+' || tokens[i] === '-')
+      v = tokens[i++] === '+' ? v + product() : v - product();
+    return v;
+  };
+  const value = sum();
+  return i === tokens.length && Number.isFinite(value) ? value : undefined;
+}
+/**
+ * Rewrites a field entry that is an arithmetic expression into a plain number
+ * with the typed unit suffix. A leading +, * or / (or a minus followed by a
+ * space) works on the current value; a leading minus glued to a number is an
+ * absolute negative number.
+ */
+export function expandExpression(
+  text: string,
+  current: number,
+): { text: string; result: number } | undefined {
+  const trimmed = text.trim();
+  const m = /^(.*?)\s*([a-z%]*)$/i.exec(trimmed)!;
+  let body = m[1]!;
+  const suffix = m[2]!;
+  if (!/[-+*/()]/.test(body.replace(/^-(?=[\d.])/, '').replace(/e[+-]/gi, 'e')))
+    return undefined;
+  if (/^[+*/]/.test(body) || /^-\s/.test(body)) body = `${current}${body}`;
+  const result = evalExpression(body);
+  return result === undefined
+    ? undefined
+    : { text: `${Math.round(result * 1e6) / 1e6}${suffix}`, result };
+}

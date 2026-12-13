@@ -7,6 +7,8 @@ import type { WarColorPickerFormatOptions } from './formats.js';
 import { tolerantParse } from './fields-parse.js';
 import {
   DEFAULT_MESSAGES,
+  asciiDigits,
+  expandExpression,
   INTERNAL_MAX,
   parseEntry,
   roundTo,
@@ -45,7 +47,7 @@ const MODELS: Record<WarColorPickerChannelModel, Channel[]> = {
     { key: 'v', short: 'V', long: 'Value', max: 100 },
   ],
 };
-const CSS = `.fields{display:flex;flex-wrap:wrap;gap:6px;align-items:end}
+const CSS = `.fields{display:flex;/* direction is inherited from the host, so dir=rtl mirrors the order */flex-wrap:wrap;gap:6px;align-items:end}
 .fields label{display:grid;gap:2px;font-size:12px}
 .fields .scrub{cursor:ew-resize;touch-action:none;user-select:none}
 .fields .cell{display:grid;gap:2px}
@@ -139,6 +141,42 @@ const opts = (host: FieldsHost) => ({
   alphaFormat: opt<WarColorPickerAlphaFormat>(host, 'alphaFormat', 'percent'),
 });
 
+const decimalOf = (host: FieldsHost): string | undefined => {
+  const locale = rec(host).locale as string | undefined;
+  if (!locale) return undefined;
+  try {
+    return new Intl.NumberFormat(locale)
+      .formatToParts(1.5)
+      .find((p) => p.type === 'decimal')?.value;
+  } catch {
+    return undefined;
+  }
+};
+/** Number text in the picker locale, rounded to the display precision. */
+const showNumber = (host: FieldsHost, n: number, digits: number): string => {
+  const shown = roundTo(n, digits);
+  const locale = rec(host).locale as string | undefined;
+  if (!locale) return String(shown);
+  try {
+    return new Intl.NumberFormat(locale, {
+      useGrouping: false,
+      maximumFractionDigits: digits,
+      ...(rec(host).numberFormat as Intl.NumberFormatOptions | undefined),
+    }).format(shown);
+  } catch {
+    return String(shown);
+  }
+};
+const readNumber = (host: FieldsHost, text: string): number => {
+  const decimal = decimalOf(host);
+  const ascii = asciiDigits(text);
+  return Number(
+    decimal && decimal !== '.' ? ascii.replace(decimal, '.') : ascii,
+  );
+};
+const precisionOf = (host: FieldsHost, fallback: number) =>
+  Math.min(8, Math.max(0, Math.trunc(num(host, 'displayPrecision', fallback))));
+
 interface Fail {
   reason: WarColorPickerEntryReason;
   message?: string;
@@ -212,7 +250,19 @@ const stopRepeat = (host: FieldsHost) => {
 };
 
 /** One editable field: draft handling, commit policy, steppers, keys, scrubbing and messages. */
-function field(host: FieldsHost, spec: Spec): TemplateResult {
+function field(host: FieldsHost, spec0: Spec): TemplateResult {
+  let spec = spec0;
+  if (spec0.numeric && rec(host).allowExpressions)
+    spec = {
+      ...spec0,
+      enter: (text) => {
+        const current = readNumber(host, spec0.model);
+        const x = expandExpression(text, current);
+        if (!x) return spec0.enter(text);
+        host.event('expressionEvaluated', { input: text, result: x.result });
+        return spec0.enter(x.text);
+      },
+    };
   const { key, model, numeric } = spec;
   const { commitOn } = opts(host);
   const map = draftsOf(host),
@@ -236,14 +286,14 @@ function field(host: FieldsHost, spec: Spec): TemplateResult {
   };
   const step = (direction: number, scale: number) => {
     if (!numeric || host.disabled || host.readonly) return;
-    const current = Number(map.get(key)?.text ?? model);
+    const current = readNumber(host, map.get(key)?.text ?? model);
     if (!Number.isFinite(current)) return;
     let next =
       current + direction * scale * num(host, 'step', 1) * numeric.unit;
     if (!numeric.wrap)
       next = Math.min(numeric.max, Math.max(numeric.min, next));
     map.delete(key);
-    const fail = spec.enter(String(roundTo(next, 4)));
+    const fail = spec.enter(showNumber(host, next, 4));
     if (fail) report(host, key, String(next), fail, model);
     else bad.delete(key);
     host.requestUpdate();
@@ -265,7 +315,7 @@ function field(host: FieldsHost, spec: Spec): TemplateResult {
     const label = e.currentTarget as HTMLElement;
     if (!numeric || e.button !== 0 || host.disabled || host.readonly) return;
     e.preventDefault();
-    const start = Number(map.get(key)?.text ?? model);
+    const start = readNumber(host, map.get(key)?.text ?? model);
     if (!Number.isFinite(start)) return;
     const lock =
       Boolean(rec(host).pointerLock) && 'requestPointerLock' in label;
@@ -282,7 +332,7 @@ function field(host: FieldsHost, spec: Spec): TemplateResult {
       label.ownerDocument.removeEventListener('keydown', esc, true);
       if (lock && label.ownerDocument.pointerLockElement === label)
         label.ownerDocument.exitPointerLock();
-      if (cancel) spec.enter(String(start));
+      if (cancel) spec.enter(showNumber(host, start, 4));
       host.event('scrubEnd', {
         ...detail(cancel ? start : last),
         cancelled: cancel,
@@ -299,7 +349,7 @@ function field(host: FieldsHost, spec: Spec): TemplateResult {
         value = Math.min(numeric.max, Math.max(numeric.min, value));
       if (value === last) return;
       last = value;
-      spec.enter(String(value));
+      spec.enter(showNumber(host, value, 4));
       host.event('scrub', detail(value));
       host.requestUpdate();
     };
@@ -643,16 +693,18 @@ function channelFields(host: FieldsHost): TemplateResult {
             : 'percent';
       const max = roundTo(toDisplay(INTERNAL_MAX[kind], kind, unit), 4);
       const wrap = kind === 'angle' && opt(host, 'hueWrap', true);
-      const text = roundTo(
-        toDisplay(values[c.key]!, kind, unit),
+      const digits = precisionOf(
+        host,
         unit === 'rad' || unit === 'turn' ? 4 : 2,
       );
+      const text = roundTo(toDisplay(values[c.key]!, kind, unit), digits);
       const resolve = (entry: string) => {
         const r = parseEntry(entry, {
           kind,
           unit,
           allowSuffix: Boolean(rec(host).allowUnitSuffix),
           outOfRange: opt(host, 'outOfRange', 'clamp'),
+          decimal: decimalOf(host),
           wrap,
         });
         if (r.reason) return { fail: { reason: r.reason } as Fail, r };
@@ -668,7 +720,7 @@ function channelFields(host: FieldsHost): TemplateResult {
         key: c.key,
         label: long ? c.long : c.short,
         title: c.long,
-        model: String(wrap && text >= max ? 0 : text),
+        model: showNumber(host, wrap && text >= max ? 0 : text, digits),
         numeric: { unit: unitStep(kind, unit), min: 0, max, wrap },
         preview: (entry) => resolve(entry).color,
         enter(entry) {
@@ -716,6 +768,7 @@ function alphaField(host: FieldsHost): TemplateResult {
       unit,
       allowSuffix: Boolean(rec(host).allowUnitSuffix),
       outOfRange: opt(host, 'outOfRange', 'clamp'),
+      decimal: decimalOf(host),
       wrap: false,
     });
     return r.reason
@@ -726,7 +779,11 @@ function alphaField(host: FieldsHost): TemplateResult {
     key: 'alpha',
     label: alphaFormat === 'decimal' ? 'A' : 'A %',
     title: 'Opacity',
-    model: String(roundTo(toDisplay(host.color.a, 'unit', unit))),
+    model: showNumber(
+      host,
+      toDisplay(host.color.a, 'unit', unit),
+      precisionOf(host, 2),
+    ),
     numeric: { unit: unitStep('unit', unit), min: 0, max, wrap: false },
     preview: (entry) => resolve(entry).color,
     enter(entry) {
@@ -953,6 +1010,10 @@ for (const [name, type] of [
   ['clipboardReadPermission', String],
   ['updateMode', String],
   ['debounceMs', Number],
+  ['displayPrecision', Number],
+  ['allowExpressions', Boolean],
+  ['locale', String],
+  ['numberFormat', Object],
   ['hexHashPrefix', Boolean],
   ['hexShorthandOutput', Boolean],
   ['forceAlphaHex', Boolean],

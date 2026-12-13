@@ -257,6 +257,10 @@ export class WarColorPicker extends WarElement {
   declare copy: (format?: WarColorPickerFormat) => Promise<string>;
   /** Reads the clipboard after a user gesture and applies the first colour found. */
   declare paste: () => Promise<boolean>;
+  declare displayPrecision: number | undefined;
+  declare allowExpressions: boolean | undefined;
+  declare locale: string | undefined;
+  declare numberFormat: Intl.NumberFormatOptions | undefined;
   declare channelLabels: 'short' | 'long' | undefined;
   declare alphaFormat: 'percent' | 'decimal' | undefined;
   declare showFormatTable: boolean | undefined;
