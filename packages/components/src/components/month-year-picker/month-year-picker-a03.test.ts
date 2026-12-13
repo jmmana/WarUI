@@ -676,4 +676,34 @@ describe('WarMonthYearPicker A03 — Multiple and Discrete Selection', () => {
     expect(changes).toBe(1);
     expect(el.getSelection()).toEqual([]);
   });
+
+  it('MONT-A03-F24 Change events with diffs and cancellable toggles', async () => {
+    const el = await makeMulti({
+      defaultMultiValue: ['2025-01'],
+      valueFormat: 'iso-string',
+    });
+    const events: { added: unknown[]; removed: unknown[]; source: string }[] = [];
+    el.addEventListener('war-selection-change', (e) => {
+      events.push(
+        (e as CustomEvent<{ added: unknown[]; removed: unknown[]; source: string }>)
+          .detail,
+      );
+    });
+
+    // Returning false from beforeToggle aborts atomically
+    el.beforeToggle = () => false;
+    el.selectAll();
+    await el.updateComplete;
+    expect(events).toHaveLength(0);
+    expect(el.getSelection()).toEqual(['2025-01']);
+
+    // Allowing emits exactly one event for bulk action with accurate source
+    el.beforeToggle = () => true;
+    el.selectAll();
+    await el.updateComplete;
+    expect(events).toHaveLength(1);
+    expect(events[0]?.source).toBe('bulk');
+    expect(events[0]?.added).toHaveLength(11);
+    expect(events[0]?.removed).toHaveLength(0);
+  });
 });
