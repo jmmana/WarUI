@@ -111,3 +111,13 @@ export type {
 } from './types.js';
 export { sanitizeDataViewHtml } from './sanitize.js';
 export type { WarDataViewFuzzy } from './fuzzy.js';
+export type {
+  WarDataViewFacet,
+  WarDataViewFacetOption,
+  WarDataViewFacetPreset,
+  WarDataViewFacetValue,
+  WarDataViewDateValue,
+  WarDataViewRangeValue,
+  WarDataViewTagValue,
+  WarDataViewFilterChange,
+} from './facets.js';

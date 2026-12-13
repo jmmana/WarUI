@@ -4,6 +4,15 @@ import { ifDefined } from 'lit/directives/if-defined.js';
 import { unsafeHTML } from 'lit/directives/unsafe-html.js';
 import { sanitizeDataViewHtml } from './sanitize.js';
 import { fuzzyMatch, type WarDataViewFuzzy } from './fuzzy.js';
+import {
+  facetId,
+  matchesFacet,
+  isFacetActive,
+  renderFacetPanel,
+  type WarDataViewFacet,
+  type WarDataViewFacetValue,
+  type WarDataViewFilterChange,
+} from './facets.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
@@ -297,6 +306,11 @@ export class WarDataView extends WarElement {
     onSearchChange: { attribute: false },
     onSearchScopeChange: { attribute: false },
     fuzzy: { attribute: false },
+    facets: { attribute: false },
+    facetState: { attribute: false },
+    now: { attribute: false },
+    onFilterChange: { attribute: false },
+    facetTick: { state: true },
     highlightMatches: { type: Boolean, attribute: 'highlight-matches' },
     searchDraft: { state: true },
     toolbarPosition: { attribute: 'toolbar-position', reflect: true },
@@ -546,6 +560,20 @@ export class WarDataView extends WarElement {
   declare fuzzy: WarDataViewFuzzy | undefined;
   /** Marks the fuzzy matched words in the default item template. */
   declare highlightMatches: boolean;
+  /** Facet definitions shown in the filter panel. */
+  declare facets: WarDataViewFacet[];
+  /** Selected facet values by facet id; use setFacetValue to change them. */
+  declare facetState: Record<string, WarDataViewFacetValue>;
+  /** Injectable clock for date facets. */
+  declare now: () => Date;
+  declare onFilterChange?: (detail: WarDataViewFilterChange) => void;
+  declare private facetTick: number;
+  private facetUi = {
+    expanded: new Set<string>(),
+    collapsed: new Set<string>(),
+    search: {} as Record<string, string>,
+  };
+  private preFacet: [WarDataViewKey, WarDataViewItem][] = [];
   declare private searchDraft: string;
   private scores = new Map<WarDataViewKey, number>();
   private defaultEmpty = () => html`No data`;
@@ -715,6 +743,10 @@ export class WarDataView extends WarElement {
     this.searchScope = '';
     this.searchDraft = '';
     this.fuzzy = undefined;
+    this.facets = [];
+    this.facetState = {};
+    this.now = () => new Date();
+    this.facetTick = 0;
     this.highlightMatches = false;
     this.toolbarPosition = 'top';
     this.skeletonCount = 'auto';
@@ -817,6 +849,51 @@ export class WarDataView extends WarElement {
   }
   static override styles = [
     css`
+      [part='facet-histogram'] {
+        display: flex;
+        align-items: flex-end;
+        block-size: 3rem;
+        gap: 2px;
+      }
+      [part='facet-bar'] {
+        flex: 1;
+        background: currentcolor;
+        opacity: 0.6;
+        block-size: 0;
+      }
+      [part='facet-bar'][data-dim='true'] {
+        opacity: 0.2;
+      }
+      [part='facet-bar'][data-level='1'] {
+        block-size: 10%;
+      }
+      [part='facet-bar'][data-level='2'] {
+        block-size: 20%;
+      }
+      [part='facet-bar'][data-level='3'] {
+        block-size: 30%;
+      }
+      [part='facet-bar'][data-level='4'] {
+        block-size: 40%;
+      }
+      [part='facet-bar'][data-level='5'] {
+        block-size: 50%;
+      }
+      [part='facet-bar'][data-level='6'] {
+        block-size: 60%;
+      }
+      [part='facet-bar'][data-level='7'] {
+        block-size: 70%;
+      }
+      [part='facet-bar'][data-level='8'] {
+        block-size: 80%;
+      }
+      [part='facet-bar'][data-level='9'] {
+        block-size: 90%;
+      }
+      [part='facet-bar'][data-level='10'] {
+        block-size: 100%;
+      }
       [part='skeletons'][data-animation='pulse'] [part='skeleton'] {
         animation: war-dv-pulse 1.4s ease-in-out infinite;
       }
@@ -1564,6 +1641,72 @@ export class WarDataView extends WarElement {
       mode: this.errorMode,
     };
   }
+  /** Active facet selections by id. */
+  getFilters(): Record<string, WarDataViewFacetValue> {
+    return structuredClone(this.facetState);
+  }
+  /** Sets one facet selection (null clears it); fires onFilterChange once. */
+  setFacetValue(
+    id: string,
+    value: WarDataViewFacetValue | null,
+    source: 'user' | 'api' = 'api',
+  ): void {
+    const facet = this.facets.find((f) => facetId(f) === id);
+    if (!facet) {
+      console.warn(`WarDataView: unknown facet "${id}"`);
+      return;
+    }
+    const previousFilters = this.getFilters();
+    const next = { ...this.facetState };
+    if (value === null || !isFacetActive(value)) delete next[id];
+    else next[id] = value;
+    if (JSON.stringify(next) === JSON.stringify(previousFilters)) return;
+    this.facetState = next;
+    const detail: WarDataViewFilterChange = {
+      filters: this.getFilters(),
+      previousFilters,
+      source,
+    };
+    this.onFilterChange?.(detail);
+    this.emit('filter-change', detail);
+  }
+  private facetPanel(): WarDataViewTemplateResult | typeof nothing {
+    this.visible();
+    const now = this.now();
+    return renderFacetPanel(
+      {
+        facets: this.facets,
+        state: this.facetState,
+        itemsFor: (facet) => {
+          const mode =
+            (this.facetState[facetId(facet)] as { mode?: string } | undefined)
+              ?.mode ?? facet.matchMode;
+          const own = facet.disjunctive === false || mode === 'all';
+          return this.preFacet
+            .filter(([, item]) =>
+              this.facets.every(
+                (other) =>
+                  (other === facet && !own) ||
+                  matchesFacet(
+                    item,
+                    other,
+                    this.facetState[facetId(other)],
+                    now,
+                  ),
+              ),
+            )
+            .map(([, item]) => item);
+        },
+        ...this.facetUi,
+        set: (facet, value) =>
+          this.setFacetValue(facetId(facet), value, 'user'),
+        rerender: () => {
+          this.facetTick += 1;
+        },
+      },
+      now,
+    );
+  }
   /** Number of items matching the current search, filters and expression. */
   get resultCount(): number {
     return this.itemCount;
@@ -2125,6 +2268,15 @@ export class WarDataView extends WarElement {
         entries.sort(
           (a, b) => (this.scores.get(b[0]) ?? 0) - (this.scores.get(a[0]) ?? 0),
         );
+    }
+    this.preFacet = entries;
+    if (this.facets.length) {
+      const now = this.now();
+      entries = entries.filter(([, item]) =>
+        this.facets.every((facet) =>
+          matchesFacet(item, facet, this.facetState[facetId(facet)], now),
+        ),
+      );
     }
     if (this.sortDescriptors.length && !this.remoteOperations.sort)
       entries.sort((a, b) => {
@@ -4436,7 +4588,7 @@ export class WarDataView extends WarElement {
       this.state === 'refreshing' ||
       (this.state === 'error' &&
         (this.keepDataOnError || this.errorMode === 'inline'));
-    return html`${this.toolbarTemplate('top')}${this.layoutSwitcherTemplate()}${this.searchTemplate()}${this.sortTemplate()}${this.slotWrapper('Header', this.slots?.header ?? this.headerTemplate)}
+    return html`${this.toolbarTemplate('top')}${this.layoutSwitcherTemplate()}${this.searchTemplate()}${this.facetPanel()}${this.sortTemplate()}${this.slotWrapper('Header', this.slots?.header ?? this.headerTemplate)}
       <div
         role="grid"
         aria-label="Data view"

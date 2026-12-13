@@ -1925,3 +1925,132 @@ describe('WarDataView DATA-A04-F08 fuzzy matching', () => {
     expect(keys(el).sort()).toEqual(['1', '2']);
   });
 });
+
+describe('WarDataView DATA-A04-F09..F12 facets', () => {
+  const rowKeys = (el: WarDataView) =>
+    [...el.shadowRoot!.querySelectorAll('[role="row"][data-key]')].map((r) =>
+      r.getAttribute('data-key'),
+    );
+  const data = [
+    {
+      id: 1,
+      brand: 'Acme',
+      price: 10,
+      d: '2026-03-10T23:30:00Z',
+      tags: ['vegan', 'quick'],
+    },
+    {
+      id: 2,
+      brand: 'Globex',
+      price: 50,
+      d: '2026-03-01',
+      tags: ['quick', 'Quick'],
+    },
+    { id: 3, brand: 'Acme', price: 200, d: 'nope', tags: ['vegan'] },
+    { id: 4, brand: null, price: 'x', d: '2026-02-01', tags: [] },
+  ];
+  const make = async (facets: WarDataView['facets']) => {
+    const el = view();
+    el.data = data;
+    el.facets = facets;
+    el.now = () => new Date('2026-03-11T12:00:00Z');
+    await mount(el);
+    return el;
+  };
+  const counts = (el: WarDataView) =>
+    [...el.shadowRoot!.querySelectorAll('[part="facet-option"]')].map((o) =>
+      o.textContent.replace(/\s+/g, ' ').trim(),
+    );
+  it('DATA-A04-F09 filters checkbox values with OR, shows disjunctive counts and keeps zero-count selections', async () => {
+    const changes: unknown[] = [];
+    const el = await make([
+      { field: 'brand', type: 'checkbox', includeEmpty: true },
+    ]);
+    el.onFilterChange = (d) => changes.push(d);
+    expect(counts(el)).toEqual(['Acme 2', '(Empty) 1', 'Globex 1']);
+    el.setFacetValue('brand', ['Acme', 'Globex'], 'user');
+    await el.updateComplete;
+    expect(rowKeys(el)).toEqual(['1', '2', '3']);
+    expect(counts(el)).toEqual(['Acme 2', '(Empty) 1', 'Globex 1']);
+    expect(changes).toHaveLength(1);
+    el.setFacetValue('brand', ['Acme']);
+    el.setFacetValue('nope', ['x']);
+    await el.updateComplete;
+    expect(rowKeys(el)).toEqual(['1', '3']);
+  });
+  it('DATA-A04-F10 filters by range, excludes non-numeric and validates', async () => {
+    const el = await make([
+      { field: 'price', type: 'range', showHistogram: true, bucketCount: 4 },
+    ]);
+    expect(el.shadowRoot!.querySelectorAll('[part="facet-bar"]')).toHaveLength(
+      4,
+    );
+    el.setFacetValue('price', { min: 20, max: 100 });
+    await el.updateComplete;
+    expect(rowKeys(el)).toEqual(['2']);
+    const min = el.shadowRoot!.querySelector<HTMLInputElement>(
+      '[part="facet-range-min"]',
+    )!;
+    min.value = '999';
+    min.dispatchEvent(new Event('change'));
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector('[part="facet-error"]')).not.toBeNull();
+  });
+  it('DATA-A04-F11 filters by preset in the time zone with an injected clock', async () => {
+    const el = await make([
+      { id: 'when', field: 'd', type: 'date', timeZone: 'Asia/Tokyo' },
+    ]);
+    el.setFacetValue('when', { preset: 'today' });
+    await el.updateComplete;
+    // 2026-03-10T23:30Z is already 03-11 in Tokyo.
+    expect(rowKeys(el)).toEqual(['1']);
+    el.setFacetValue('when', { from: '2026-03-01', to: '2026-03-31' });
+    await el.updateComplete;
+    expect(rowKeys(el)).toEqual(['1', '2']);
+  });
+  it('DATA-A04-F12 supports any/all tag matching and merges duplicate tags', async () => {
+    const el = await make([
+      {
+        field: 'tags',
+        type: 'tag',
+        allowMatchModeToggle: true,
+        caseInsensitiveTags: true,
+      },
+    ]);
+    el.setFacetValue('tags', { values: ['vegan', 'quick'], mode: 'any' });
+    await el.updateComplete;
+    expect(rowKeys(el)).toEqual(['1', '2', '3']);
+    el.setFacetValue('tags', { values: ['vegan', 'quick'], mode: 'all' });
+    await el.updateComplete;
+    expect(rowKeys(el)).toEqual(['1']);
+  });
+});
+
+describe('WarDataView DATA-A04-F13 disjunctive counts', () => {
+  it('DATA-A04-F13 keeps sibling counts for the same facet and narrows other facets', async () => {
+    const el = view();
+    el.data = [
+      { id: 1, brand: 'A', color: 'red' },
+      { id: 2, brand: 'B', color: 'red' },
+      { id: 3, brand: 'B', color: 'blue' },
+    ];
+    el.facets = [
+      { field: 'brand', type: 'checkbox' },
+      { field: 'color', type: 'checkbox' },
+    ];
+    el.facetState = { brand: ['A'] };
+    await mount(el);
+    const text = (id: string) =>
+      [
+        ...el.shadowRoot!.querySelectorAll(
+          `[data-facet="${id}"] [part="facet-option"]`,
+        ),
+      ].map((o) => o.textContent!.replace(/\s+/g, ' ').trim());
+    expect(text('brand')).toEqual(['B 2', 'A 1']);
+    expect(text('color')).toEqual(['red 1']);
+    el.setFacetValue('color', ['blue']);
+    await el.updateComplete;
+    expect(text('brand')).toEqual(['B 1', 'A 0']);
+    expect(text('color')).toEqual(['red 1', 'blue 0']);
+  });
+});
