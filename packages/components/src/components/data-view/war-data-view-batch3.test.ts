@@ -236,3 +236,85 @@ describe('WarDataView DATA-A02-F08 density presets', () => {
     expect(token('item-padding')).toBe('0.5rem 0.75rem');
   });
 });
+
+describe('WarDataView DATA-A02-F09 aspect-ratio media', () => {
+  it('DATA-A02-F09 locks the ratio, maps the focal point and uses the alt field', async () => {
+    const element = view();
+    element.layout = 'grid';
+    element.mediaField = 'img';
+    element.mediaAltField = 'name';
+    element.mediaAspectRatio = '4/3';
+    element.mediaFocalPoint = { x: 0.25, y: 0.75 };
+    element.data = [{ id: 1, img: 'a.png', name: 'Alpha' }];
+    await mount(element);
+    const token = (name: string) =>
+      element.style.getPropertyValue(`--war-data-view-${name}`);
+    expect(token('media-ratio')).toBe('4 / 3');
+    expect(token('media-position')).toBe('25% 75%');
+    const image = element.shadowRoot!.querySelector('.media img')!;
+    expect(image.getAttribute('alt')).toBe('Alpha');
+    image.dispatchEvent(new Event('error'));
+    expect(
+      element.shadowRoot!.querySelector('.media')!.getAttribute('data-state'),
+    ).toBe('error');
+    element.mediaAspectRatio = 1.5;
+    await element.updateComplete;
+    expect(token('media-ratio')).toBe('1.5');
+    element.mediaAspectRatio = 'none';
+    await element.updateComplete;
+    expect(token('media-ratio')).toBe('auto');
+  });
+  it('DATA-A02-F09 skips media in masonry unless forced', async () => {
+    const element = view();
+    element.layout = 'masonry';
+    element.mediaField = 'img';
+    element.data = [{ id: 1, img: 'a.png' }];
+    await mount(element);
+    expect(element.shadowRoot!.querySelector('.media')).toBeNull();
+    element.forceMediaRatio = true;
+    await element.updateComplete;
+    expect(element.shadowRoot!.querySelector('.media')).not.toBeNull();
+  });
+});
+
+describe('WarDataView DATA-A02-F10 runtime layout switcher', () => {
+  it('DATA-A02-F10 renders allowed modes, fires one event per change and rejects others', async () => {
+    const element = view();
+    element.layoutSwitcher = true;
+    element.layoutModes = ['list', 'grid', 'strip'];
+    element.data = [{ id: 1 }];
+    const changes: unknown[] = [];
+    element.onLayoutChange = (detail) => changes.push(detail);
+    await mount(element);
+    const radios = () =>
+      element.shadowRoot!.querySelectorAll<HTMLElement>('[role="radio"]');
+    expect(
+      element.shadowRoot!.querySelector('[role="radiogroup"]'),
+    ).not.toBeNull();
+    expect(radios()).toHaveLength(3);
+    radios()[1]!.click();
+    await element.updateComplete;
+    expect(element.getLayout()).toBe('grid');
+    expect(changes).toEqual([
+      { previous: 'list', next: 'grid', source: 'user' },
+    ]);
+    expect(element.setLayout('grid')).toBe(true);
+    expect(changes).toHaveLength(1);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    expect(element.setLayout('masonry')).toBe(false);
+    expect(warn).toHaveBeenCalled();
+    element
+      .shadowRoot!.querySelector('[role="radiogroup"]')!
+      .dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }),
+      );
+    expect(element.getLayout()).toBe('strip');
+    element.layoutModes = ['list', 'table'];
+    await element.updateComplete;
+    expect(element.getLayout()).toBe('list');
+    expect(changes.at(-1)).toMatchObject({ source: 'api', next: 'list' });
+    element.layoutModes = ['list'];
+    await element.updateComplete;
+    expect(element.shadowRoot!.querySelector('[role="radiogroup"]')).toBeNull();
+  });
+});

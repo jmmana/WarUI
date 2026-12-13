@@ -170,6 +170,20 @@ export class WarDataView extends WarElement {
     onStripScroll: { attribute: false },
     density: { type: String, reflect: true },
     densityTokens: { attribute: false },
+    mediaField: { type: String, attribute: 'media-field' },
+    mediaAltField: { type: String, attribute: 'media-alt-field' },
+    mediaAspectRatio: { type: String, attribute: 'media-aspect-ratio' },
+    mediaFit: { type: String, attribute: 'media-fit' },
+    mediaFocalPoint: { attribute: false },
+    mediaPlaceholder: { type: String, attribute: 'media-placeholder' },
+    forceMediaRatio: { type: Boolean, attribute: 'force-media-ratio' },
+    layoutSwitcher: { type: Boolean, attribute: 'layout-switcher' },
+    layoutModes: { attribute: false },
+    layoutSwitcherPosition: {
+      type: String,
+      attribute: 'layout-switcher-position',
+    },
+    onLayoutChange: { attribute: false },
     gap: { type: String },
     rowGap: { type: String, attribute: 'row-gap' },
     columnGap: { type: String, attribute: 'column-gap' },
@@ -239,6 +253,21 @@ export class WarDataView extends WarElement {
   }) => void;
   declare density: 'comfortable' | 'standard' | 'compact';
   declare densityTokens: Record<string, string>;
+  declare mediaField?: string;
+  declare mediaAltField?: string;
+  declare mediaAspectRatio?: string | number;
+  declare mediaFit: 'cover' | 'contain';
+  declare mediaFocalPoint?: { x: number; y: number };
+  declare mediaPlaceholder?: string;
+  declare forceMediaRatio: boolean;
+  declare layoutSwitcher: boolean;
+  declare layoutModes: WarDataViewLayout[];
+  declare layoutSwitcherPosition: 'toolbar-start' | 'toolbar-end' | 'none';
+  declare onLayoutChange?: (detail: {
+    previous: WarDataViewLayout;
+    next: WarDataViewLayout;
+    source: 'user' | 'api';
+  }) => void;
   declare gap: string;
   declare rowGap?: string;
   declare columnGap?: string;
@@ -350,6 +379,11 @@ export class WarDataView extends WarElement {
     this.showStripControls = true;
     this.density = 'standard';
     this.densityTokens = {};
+    this.mediaFit = 'cover';
+    this.forceMediaRatio = false;
+    this.layoutSwitcher = false;
+    this.layoutModes = [];
+    this.layoutSwitcherPosition = 'toolbar-start';
     this.gap = 'md';
     this.masonryOrder = 'balanced';
     this.stripAtStart = true;
@@ -449,6 +483,23 @@ export class WarDataView extends WarElement {
       [data-align='end'] {
         text-align: end;
       }
+      .media {
+        position: relative;
+        overflow: hidden;
+        width: 100%;
+        background: var(--war-data-view-media-placeholder, transparent);
+        aspect-ratio: var(--war-data-view-media-ratio, auto);
+      }
+      .media img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: var(--war-data-view-media-fit, cover);
+        object-position: var(--war-data-view-media-position, 50% 50%);
+      }
+      .media[data-state='error'] img {
+        visibility: hidden;
+      }
       [data-align='center'] {
         text-align: center;
       }
@@ -503,6 +554,102 @@ export class WarDataView extends WarElement {
     if (/^\d+(\.\d+)?(px|rem|em|%|vw|vh|ch)$/.test(text)) return text;
     console.warn(`WarDataView: invalid gap "${text}", using md`);
     return tokens.md!;
+  }
+  /** Accepts 'w/h', 'w:h' or a number; returns a CSS aspect-ratio or undefined for none/invalid. */
+  parseRatio(value: string | number | undefined): string | undefined {
+    if (value === undefined || value === 'none') return undefined;
+    const text = String(value).trim();
+    const pair = /^(\d+(?:\.\d+)?)\s*[/:]\s*(\d+(?:\.\d+)?)$/.exec(text);
+    if (pair && Number(pair[1]) > 0 && Number(pair[2]) > 0)
+      return `${pair[1]} / ${pair[2]}`;
+    if (/^\d+(\.\d+)?$/.test(text) && Number(text) > 0) return text;
+    console.warn(`WarDataView: invalid media aspect ratio "${text}"`);
+    return undefined;
+  }
+  private mediaBox(item: WarDataViewItem): WarDataViewTemplateResult {
+    if (
+      !this.mediaField ||
+      (this.layout === 'masonry' && !this.forceMediaRatio)
+    )
+      return nothing;
+    const alt = this.mediaAltField ? display(item[this.mediaAltField]) : '';
+    return html`<div class="media" part="media">
+      <img
+        src=${display(item[this.mediaField])}
+        alt=${alt}
+        loading="lazy"
+        @error=${(event: Event) =>
+          (
+            (event.target as HTMLElement).parentElement as HTMLElement
+          ).setAttribute('data-state', 'error')}
+      />
+    </div>`;
+  }
+  getLayout(): WarDataViewLayout {
+    return this.layout;
+  }
+  /** Changes the layout when allowed; returns whether the mode was applied. */
+  setLayout(next: WarDataViewLayout, source: 'user' | 'api' = 'api'): boolean {
+    if (this.layoutModes.length && !this.layoutModes.includes(next)) {
+      console.warn(`WarDataView: layout "${next}" is not in layoutModes`);
+      return false;
+    }
+    const previous = this.layout;
+    if (previous === next) return true;
+    this.layout = next;
+    this.announcement = `Layout: ${next}`;
+    const detail = { previous, next, source };
+    this.onLayoutChange?.(detail);
+    this.emit('layout-change', detail);
+    return true;
+  }
+  private layoutSwitcherTemplate(): WarDataViewTemplateResult {
+    const modes = this.layoutModes;
+    if (
+      !this.layoutSwitcher ||
+      modes.length < 2 ||
+      this.layoutSwitcherPosition === 'none'
+    )
+      return nothing;
+    return html`<div
+      role="radiogroup"
+      aria-label="Layout"
+      part="layout-switcher"
+      data-position=${this.layoutSwitcherPosition}
+      @keydown=${(event: KeyboardEvent) => {
+        const step =
+          event.key === 'ArrowRight' || event.key === 'ArrowDown'
+            ? 1
+            : event.key === 'ArrowLeft' || event.key === 'ArrowUp'
+              ? -1
+              : 0;
+        if (!step) return;
+        event.preventDefault();
+        const next =
+          modes[
+            (modes.indexOf(this.layout) + step + modes.length) % modes.length
+          ]!;
+        this.setLayout(next, 'user');
+        void this.updateComplete.then(() =>
+          this.renderRoot
+            .querySelector<HTMLElement>('[role="radio"][aria-checked="true"]')
+            ?.focus(),
+        );
+      }}
+    >
+      ${modes.map(
+        (mode) =>
+          html`<button
+            type="button"
+            role="radio"
+            aria-checked=${String(mode === this.layout)}
+            tabindex=${mode === this.layout ? '0' : '-1'}
+            @click=${() => this.setLayout(mode, 'user')}
+          >
+            ${mode}
+          </button>`,
+      )}
+    </div>`;
   }
   private scheduleMasonry(): void {
     if (this.layout !== 'masonry') {
@@ -746,6 +893,28 @@ export class WarDataView extends WarElement {
       );
       this.scheduleMasonry();
     }
+    if (
+      changes.has('mediaAspectRatio') ||
+      changes.has('mediaFit') ||
+      changes.has('mediaFocalPoint') ||
+      changes.has('mediaPlaceholder')
+    ) {
+      const ratio = this.parseRatio(this.mediaAspectRatio);
+      this.style.setProperty('--war-data-view-media-ratio', ratio ?? 'auto');
+      this.style.setProperty(
+        '--war-data-view-media-fit',
+        this.mediaFit === 'contain' ? 'contain' : 'cover',
+      );
+      const point = this.mediaFocalPoint;
+      this.style.setProperty(
+        '--war-data-view-media-position',
+        point ? `${point.x * 100}% ${point.y * 100}%` : '50% 50%',
+      );
+      this.style.setProperty(
+        '--war-data-view-media-placeholder',
+        this.mediaPlaceholder ?? 'transparent',
+      );
+    }
     if (changes.has('stripItemWidth'))
       this.style.setProperty(
         '--war-data-view-strip-width',
@@ -767,6 +936,12 @@ export class WarDataView extends WarElement {
       changes.has('masonryOrder')
     )
       this.scheduleMasonry();
+    if (
+      changes.has('layoutModes') &&
+      this.layoutModes.length &&
+      !this.layoutModes.includes(this.layout)
+    )
+      this.setLayout(this.layoutModes[0]!);
     if (changes.has('layout') || changes.has('data'))
       void this.updateComplete.then(() => this.syncStrip());
     if (changes.has('gridColumns'))
@@ -777,6 +952,8 @@ export class WarDataView extends WarElement {
     if (
       changes.has('cardTemplate') ||
       changes.has('rowColumns') ||
+      changes.has('mediaField') ||
+      changes.has('forceMediaRatio') ||
       changes.has('compactSlots') ||
       changes.has('denseSlots') ||
       changes.has('layout') ||
@@ -1649,11 +1826,12 @@ export class WarDataView extends WarElement {
       )}`;
     if (slots.length)
       return html`${slots.map((field) => display(item[field])).join(' · ')}`;
-    return (
+    const body = (
       this.layout === 'grid' && this.cardTemplate
         ? this.cardTemplate
         : this.itemTemplate
     )(item, index);
+    return this.mediaField ? html`${this.mediaBox(item)}${body}` : body;
   }
   private rowContent(
     key: WarDataViewKey,
@@ -1709,7 +1887,8 @@ export class WarDataView extends WarElement {
       this.state === 'loaded' ||
       this.state === 'refreshing' ||
       (this.state === 'error' && this.keepDataOnError);
-    return html` <div
+    return html`${this.layoutSwitcherTemplate()}
+      <div
         role="grid"
         aria-label="Data view"
         aria-rowcount=${this.itemCount + (this.columns.length ? 1 : 0)}
