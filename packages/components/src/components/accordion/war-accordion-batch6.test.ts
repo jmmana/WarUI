@@ -796,3 +796,27 @@ it('ACCO-A11-F14 syncs the hash with replace/push, list format, unknown hashes a
   expect(target.style.scrollMarginTop).toBe('40px');
   history.replaceState(null, '', '#');
 });
+
+it('ACCO-A11-F17 upgrades native details keeping the open state and fires upgrade once', async () => {
+  const el = document.createElement(
+    'war-accordion-list',
+  ) as unknown as WarAccordion;
+  el.innerHTML =
+    '<details name="faq" id="q1"><summary>One</summary><p>First answer</p></details><details name="faq" id="q2" open><summary>Two</summary><p>Second answer</p></details>';
+  const upgrades: number[] = [];
+  el.addEventListener('war-upgrade', () => upgrades.push(1));
+  el.renderMode = 'progressive';
+  document.body.append(el);
+  await settle(el);
+  await settle(el);
+  expect(el.querySelector('details')).toBeNull();
+  const [one, two] = el.getItems();
+  expect(one!.header).toBe('One');
+  expect(two!.expanded).toBe(true);
+  expect(one!.expanded).toBe(false);
+  expect(el.expandMode).toBe('single');
+  expect(two!.querySelector('[slot=panel]')!.textContent).toBe('Second answer');
+  el.requestUpdate();
+  await settle(el);
+  expect(upgrades).toHaveLength(1);
+});

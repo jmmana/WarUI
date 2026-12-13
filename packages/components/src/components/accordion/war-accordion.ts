@@ -315,6 +315,7 @@ export class WarAccordion extends WarElement {
       attribute: 'scroll-on-hash-open',
     },
     scrollMarginTop: { type: Number, attribute: 'scroll-margin-top' },
+    renderMode: { type: String, attribute: 'render-mode' },
     reorderable: { type: Boolean },
     crossSectionReorder: { type: Boolean, attribute: 'cross-section-reorder' },
     canDrop: { attribute: false },
@@ -831,6 +832,39 @@ export class WarAccordion extends WarElement {
     if (!item) return;
     item.errorCount = Math.max(0, count);
     if (count > 0) this.#reveal([item]);
+  }
+  /** Replaces native details/summary children with enhanced items, keeping open state. */
+  #upgradeDetails(): void {
+    if (this.renderMode !== 'progressive' || this.#upgraded) return;
+    const doc = this.ownerDocument;
+    const details = [...this.children].filter(
+      (child): child is HTMLDetailsElement =>
+        child instanceof HTMLDetailsElement,
+    );
+    if (details.length === 0) return;
+    this.#upgraded = true;
+    if (
+      details.some((entry) => entry.getAttribute('name')) &&
+      !this.hasAttribute('expand-mode')
+    )
+      this.expandMode = 'single';
+    else if (!details.some((entry) => entry.getAttribute('name')))
+      this.expandMode = 'multiple';
+    details.forEach((entry, index) => {
+      const item = doc.createElement('war-accordion-item') as WarAccordionItem;
+      item.value = entry.id || `details-${index + 1}`;
+      const summary = entry.querySelector(':scope > summary');
+      item.header = summary?.textContent?.trim() ?? '';
+      item.defaultOpen = entry.open;
+      const panel = doc.createElement('div');
+      panel.slot = 'panel';
+      for (const node of [...entry.childNodes])
+        if (node !== summary) panel.append(node);
+      item.append(panel);
+      entry.replaceWith(item);
+    });
+    this.#sync();
+    this.emit('upgrade', { items: details.length });
   }
   /** Current order of item values. */
   get order(): string[] {
@@ -1600,6 +1634,8 @@ export class WarAccordion extends WarElement {
   declare hashFormat: 'list' | 'first';
   declare scrollOnHashOpen: boolean;
   declare scrollMarginTop: number;
+  declare renderMode: 'enhanced' | 'progressive';
+  #upgraded = false;
   declare reorderable: boolean;
   declare crossSectionReorder: boolean;
   declare canDrop?: (
@@ -2046,6 +2082,7 @@ export class WarAccordion extends WarElement {
     this.virtualize = false;
     this.groups = [];
     this.reorderable = false;
+    this.renderMode = 'enhanced';
     this.historyMode = 'auto';
     this.hashFormat = 'list';
     this.scrollOnHashOpen = true;
@@ -4043,6 +4080,7 @@ export class WarAccordion extends WarElement {
     this.#stickyFrame = requestAnimationFrame(this.#updateStuck);
   };
   protected override updated(changed: PropertyValues): void {
+    this.#upgradeDetails();
     this.#syncSticky(changed);
     this.#syncSections(changed);
     if (this.focusMode === 'roving' && !this.arrowNavigation) {
