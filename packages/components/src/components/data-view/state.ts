@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-return */
 import { dataViewFeatures, registerDataViewFeatures } from './features.js';
+import type { WarDataViewPersistence } from './statepersist.js';
 import type { WarDataViewScrollState } from './scrollrestore.js';
 
 export const STATE_SLICES = [
@@ -42,6 +43,7 @@ export interface WarDataViewStateOptions {
   slices?: WarDataViewStateSlice[];
   /** Emit war-state-change when a slice changes. */
   emitChange?: boolean;
+  persistence?: WarDataViewPersistence;
   [extra: string]: unknown;
 }
 
@@ -162,8 +164,13 @@ export function syncState(host: Host): void {
       changed.push(slice);
     }
   }
-  if (!first && changed.length && host.stateOptions.emitChange !== false)
-    host.emit('state-change', { state: snapshot, changed });
+  if (host.stateOptions.persistence && first)
+    dataViewFeatures.syncPersist?.(host, []);
+  if (!first && changed.length) {
+    if (host.stateOptions.emitChange !== false)
+      host.emit('state-change', { state: snapshot, changed });
+    dataViewFeatures.syncPersist?.(host, changed);
+  }
 }
 
 registerDataViewFeatures({ getState, setState, syncState });

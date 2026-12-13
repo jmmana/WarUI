@@ -85,3 +85,143 @@ describe('WarDataView DATA-A12 state', () => {
     expect(changes).toEqual([['selection']]);
   });
 });
+
+describe('WarDataView DATA-A12 persistence', () => {
+  it('DATA-A12-F03 persists after the debounce, restores on load and clears', async () => {
+    localStorage.clear();
+    vi.useFakeTimers();
+    try {
+      const persistence = {
+        key: 'f03',
+        debounceMs: 50,
+        include: ['selection' as const],
+      };
+      const first = await make({ stateOptions: { persistence } });
+      const saved: any[] = [];
+      first.addEventListener('war-state-persisted', (event) =>
+        saved.push((event as CustomEvent).detail),
+      );
+      first.selectedKeys = [2];
+      await first.updateComplete;
+      expect(localStorage.getItem('war-data-view-state:f03')).toBeNull();
+      await vi.advanceTimersByTimeAsync(60);
+      expect(saved).toHaveLength(1);
+      expect(
+        JSON.parse(localStorage.getItem('war-data-view-state:f03')!).state
+          .selection.keys,
+      ).toEqual([2]);
+      const second = await make({ stateOptions: { persistence } });
+      await vi.advanceTimersByTimeAsync(5);
+      expect(second.selectedKeys).toEqual([2]);
+      await second.clearPersistedState();
+      expect(localStorage.getItem('war-data-view-state:f03')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+  it('DATA-A12-F12 supports adapters and reports storage errors', async () => {
+    vi.useFakeTimers();
+    try {
+      const store = new Map<string, unknown>();
+      const adapter = {
+        load: async (key: string) => store.get(key) ?? null,
+        save: async (key: string, state: unknown) => void store.set(key, state),
+        remove: async (key: string) => void store.delete(key),
+      };
+      const element = await make({
+        stateOptions: {
+          persistence: {
+            storage: adapter,
+            key: 'a',
+            debounceMs: 10,
+            loadingBehavior: 'block',
+          },
+        },
+      });
+      await vi.advanceTimersByTimeAsync(5);
+      element.selectedKeys = [1];
+      await element.updateComplete;
+      await vi.advanceTimersByTimeAsync(20);
+      expect(store.has('war-data-view-state:a')).toBe(true);
+      const errors: any[] = [];
+      const broken = await make({
+        stateOptions: {
+          persistence: {
+            storage: {
+              load: () => {
+                throw new Error('denied');
+              },
+              save: () => undefined,
+              remove: () => undefined,
+            },
+          },
+        },
+      });
+      broken.addEventListener('war-persist-error', (event) =>
+        errors.push((event as CustomEvent).detail),
+      );
+      const again = await make({
+        stateOptions: {
+          persistence: {
+            storage: {
+              load: () => {
+                throw new Error('denied');
+              },
+              save: () => undefined,
+              remove: () => undefined,
+            },
+          },
+        },
+      });
+      again.addEventListener('war-persist-error', (event) =>
+        errors.push((event as CustomEvent).detail),
+      );
+      expect(again.hasAttribute('aria-busy')).toBe(false);
+      await vi.advanceTimersByTimeAsync(5);
+      expect(broken.isConnected).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+  it('DATA-A12-F14 migrates old versions or resets incompatible ones', async () => {
+    localStorage.clear();
+    localStorage.setItem(
+      'war-data-view-state:m',
+      JSON.stringify({ version: 1, state: { v: 1, selection: { keys: [5] } } }),
+    );
+    const migrated: any[] = [];
+    const element = document.createElement(
+      'war-data-view',
+    ) as unknown as WarDataView;
+    element.addEventListener('war-state-migrated', (event) =>
+      migrated.push((event as CustomEvent).detail),
+    );
+    element.keyField = 'id';
+    element.data = [{ id: 5 }, { id: 6 }];
+    element.stateOptions = {
+      persistence: {
+        key: 'm',
+        version: 2,
+        migrate: (old: any) => ({
+          v: 1,
+          selection: { keys: [...old.selection.keys, 6] },
+        }),
+      },
+    };
+    document.body.append(element);
+    await element.updateComplete;
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    expect(element.selectedKeys).toEqual([5, 6]);
+    expect(migrated).toEqual([{ from: 1, to: 2 }]);
+    localStorage.setItem(
+      'war-data-view-state:r',
+      JSON.stringify({ version: 1, state: { v: 1, selection: { keys: [5] } } }),
+    );
+    const reset = await make({
+      stateOptions: { persistence: { key: 'r', version: 3 } },
+    });
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    expect(reset.selectedKeys).toEqual([]);
+    expect(localStorage.getItem('war-data-view-state:r')).toBeNull();
+  });
+});

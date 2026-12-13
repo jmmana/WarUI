@@ -5440,6 +5440,9 @@ export class WarDataView extends WarElement {
   ): WarDataViewStateSlice[] {
     return F.setState?.(this, state, select) ?? [];
   }
+  clearPersistedState(): Promise<void> {
+    return F.clearPersistedState?.(this) ?? Promise.resolve();
+  }
   print(): void {
     F.printView?.(this);
   }

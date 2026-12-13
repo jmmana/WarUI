@@ -239,6 +239,12 @@ import type { setDensity, setTheme } from './themeswitch.js';
 import type { portalTarget, syncScope } from './themescope.js';
 import type { preparePrint, printView } from './themeprint.js';
 import type { getState, setState, syncState } from './state.js';
+import type {
+  clearPersistedState,
+  persistNow,
+  restorePersisted,
+  syncPersist,
+} from './statepersist.js';
 import type { getTokenValue, syncTokens } from './themetokens.js';
 import type { syncRestore } from './a11yrestore.js';
 import type { syncAction } from './a11yaction.js';
@@ -544,6 +550,10 @@ export interface WarDataViewFeatureSet {
   getState?: typeof getState;
   setState?: typeof setState;
   syncState?: typeof syncState;
+  clearPersistedState?: typeof clearPersistedState;
+  persistNow?: typeof persistNow;
+  restorePersisted?: typeof restorePersisted;
+  syncPersist?: typeof syncPersist;
   syncTokens?: typeof syncTokens;
   getTokenValue?: typeof getTokenValue;
   resolveDir?: typeof resolveDir;
