@@ -32,6 +32,7 @@ import type {
   WarDataListMasonryOptions,
   WarDataListMediaLoading,
   WarDataListMode,
+  WarDataListPagingMode,
   WarDataListPreserveState,
   WarDataListProvider,
   WarDataListPruneMissing,
@@ -115,6 +116,35 @@ type NativeElement = HTMLElement & {
   stateStorage?: WarDataListStateStorage | undefined;
   transitions?: WarDataListTransitions | undefined;
   selectionMode?: WarDataListSelectionMode;
+  pagingMode?: WarDataListPagingMode;
+  pageSizeOptions?: number[] | undefined;
+  showPageSizeSelector?: boolean;
+  showRangeSummary?: boolean;
+  showPageJump?: boolean;
+  rangeSummaryTemplate?: string;
+  pagerPosition?: 'top' | 'bottom' | 'both';
+  pagerMaxButtons?: number;
+  pagerLabels?:
+    | Partial<
+        Record<
+          'previous' | 'next' | 'page' | 'pageSize' | 'jump' | 'go',
+          string
+        >
+      >
+    | undefined;
+  followOutput?: 'auto' | 'smooth' | false;
+  atBottomThreshold?: number;
+  newItemsIndicatorTemplate?: (
+    unseen: number,
+  ) => WarDataListTemplateResult | string | undefined;
+  scrollStateKey?: string | undefined;
+  persistScroll?: 'memory' | 'session' | 'none';
+  pagingUrlSync?:
+    | {
+        paramNames?: { page?: string; pageSize?: string; cursor?: string };
+        historyMode?: 'push' | 'replace';
+      }
+    | undefined;
   groupBy?: WarDataListGroupSpec | WarDataListGroupSpec[] | null | undefined;
   groupHeaderLabel?: (
     key: unknown,
@@ -412,6 +442,21 @@ export interface WarDataListProps extends Omit<
   | 'stateStorage'
   | 'transitions'
   | 'selectionMode'
+  | 'pagingMode'
+  | 'pageSizeOptions'
+  | 'showPageSizeSelector'
+  | 'showRangeSummary'
+  | 'showPageJump'
+  | 'rangeSummaryTemplate'
+  | 'pagerPosition'
+  | 'pagerMaxButtons'
+  | 'pagerLabels'
+  | 'followOutput'
+  | 'atBottomThreshold'
+  | 'newItemsIndicatorTemplate'
+  | 'scrollStateKey'
+  | 'persistScroll'
+  | 'pagingUrlSync'
   | 'groupBy'
   | 'groupHeaderLabel'
   | 'emptyGroupLabel'
@@ -647,6 +692,35 @@ export interface WarDataListProps extends Omit<
   stateStorage?: WarDataListStateStorage | undefined;
   transitions?: WarDataListTransitions | undefined;
   selectionMode?: WarDataListSelectionMode;
+  pagingMode?: WarDataListPagingMode;
+  pageSizeOptions?: number[] | undefined;
+  showPageSizeSelector?: boolean;
+  showRangeSummary?: boolean;
+  showPageJump?: boolean;
+  rangeSummaryTemplate?: string;
+  pagerPosition?: 'top' | 'bottom' | 'both';
+  pagerMaxButtons?: number;
+  pagerLabels?:
+    | Partial<
+        Record<
+          'previous' | 'next' | 'page' | 'pageSize' | 'jump' | 'go',
+          string
+        >
+      >
+    | undefined;
+  followOutput?: 'auto' | 'smooth' | false;
+  atBottomThreshold?: number;
+  newItemsIndicatorTemplate?: (
+    unseen: number,
+  ) => WarDataListTemplateResult | string | undefined;
+  scrollStateKey?: string | undefined;
+  persistScroll?: 'memory' | 'session' | 'none';
+  pagingUrlSync?:
+    | {
+        paramNames?: { page?: string; pageSize?: string; cursor?: string };
+        historyMode?: 'push' | 'replace';
+      }
+    | undefined;
   groupBy?: WarDataListGroupSpec | WarDataListGroupSpec[] | null | undefined;
   groupHeaderLabel?: (
     key: unknown,
@@ -945,6 +1019,21 @@ export const WarDataList = forwardRef<HTMLElement, WarDataListProps>(
       stateStorage,
       transitions,
       selectionMode,
+      pagingMode,
+      pageSizeOptions,
+      showPageSizeSelector,
+      showRangeSummary,
+      showPageJump,
+      rangeSummaryTemplate,
+      pagerPosition,
+      pagerMaxButtons,
+      pagerLabels,
+      followOutput,
+      atBottomThreshold,
+      newItemsIndicatorTemplate,
+      scrollStateKey,
+      persistScroll,
+      pagingUrlSync,
       groupBy,
       groupHeaderLabel,
       emptyGroupLabel,
@@ -1181,6 +1270,26 @@ export const WarDataList = forwardRef<HTMLElement, WarDataListProps>(
       if (stateStorage !== undefined) node.stateStorage = stateStorage;
       if (transitions !== undefined) node.transitions = transitions;
       if (selectionMode !== undefined) node.selectionMode = selectionMode;
+      if (pagingMode !== undefined) node.pagingMode = pagingMode;
+      if (pageSizeOptions !== undefined) node.pageSizeOptions = pageSizeOptions;
+      if (showPageSizeSelector !== undefined)
+        node.showPageSizeSelector = showPageSizeSelector;
+      if (showRangeSummary !== undefined)
+        node.showRangeSummary = showRangeSummary;
+      if (showPageJump !== undefined) node.showPageJump = showPageJump;
+      if (rangeSummaryTemplate !== undefined)
+        node.rangeSummaryTemplate = rangeSummaryTemplate;
+      if (pagerPosition !== undefined) node.pagerPosition = pagerPosition;
+      if (pagerMaxButtons !== undefined) node.pagerMaxButtons = pagerMaxButtons;
+      if (pagerLabels !== undefined) node.pagerLabels = pagerLabels;
+      if (followOutput !== undefined) node.followOutput = followOutput;
+      if (atBottomThreshold !== undefined)
+        node.atBottomThreshold = atBottomThreshold;
+      if (newItemsIndicatorTemplate !== undefined)
+        node.newItemsIndicatorTemplate = newItemsIndicatorTemplate;
+      if (scrollStateKey !== undefined) node.scrollStateKey = scrollStateKey;
+      if (persistScroll !== undefined) node.persistScroll = persistScroll;
+      if (pagingUrlSync !== undefined) node.pagingUrlSync = pagingUrlSync;
       if (groupBy !== undefined) node.groupBy = groupBy;
       if (groupHeaderLabel !== undefined)
         node.groupHeaderLabel = groupHeaderLabel;

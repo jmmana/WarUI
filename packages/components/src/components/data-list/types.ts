@@ -272,3 +272,10 @@ export type {
   WarDataListTreeNode,
   WarDataListTriState,
 } from './grouping.js';
+export type {
+  WarDataListPagingMode,
+  WarDataListScrollAlign,
+  WarDataListScrollOptions,
+  WarDataListScrollState,
+  WarDataListPagerButton,
+} from './paging.js';

@@ -30,6 +30,7 @@ import type {
   WarDataListMasonryOptions,
   WarDataListMediaLoading,
   WarDataListMode,
+  WarDataListPagingMode,
   WarDataListPreserveState,
   WarDataListProvider,
   WarDataListPruneMissing,
@@ -112,6 +113,35 @@ type NativeElement = HTMLElement & {
   stateStorage?: WarDataListStateStorage | undefined;
   transitions?: WarDataListTransitions | undefined;
   selectionMode?: WarDataListSelectionMode;
+  pagingMode?: WarDataListPagingMode;
+  pageSizeOptions?: number[] | undefined;
+  showPageSizeSelector?: boolean;
+  showRangeSummary?: boolean;
+  showPageJump?: boolean;
+  rangeSummaryTemplate?: string;
+  pagerPosition?: 'top' | 'bottom' | 'both';
+  pagerMaxButtons?: number;
+  pagerLabels?:
+    | Partial<
+        Record<
+          'previous' | 'next' | 'page' | 'pageSize' | 'jump' | 'go',
+          string
+        >
+      >
+    | undefined;
+  followOutput?: 'auto' | 'smooth' | false;
+  atBottomThreshold?: number;
+  newItemsIndicatorTemplate?: (
+    unseen: number,
+  ) => WarDataListTemplateResult | string | undefined;
+  scrollStateKey?: string | undefined;
+  persistScroll?: 'memory' | 'session' | 'none';
+  pagingUrlSync?:
+    | {
+        paramNames?: { page?: string; pageSize?: string; cursor?: string };
+        historyMode?: 'push' | 'replace';
+      }
+    | undefined;
   groupBy?: WarDataListGroupSpec | WarDataListGroupSpec[] | null | undefined;
   groupHeaderLabel?: (
     key: unknown,
@@ -488,6 +518,51 @@ export const WarDataList = defineComponent({
     },
     selectionMode: {
       type: null as unknown as PropType<WarDataListSelectionMode>,
+    },
+    pagingMode: { type: null as unknown as PropType<WarDataListPagingMode> },
+    pageSizeOptions: {
+      type: null as unknown as PropType<number[] | undefined>,
+    },
+    showPageSizeSelector: { type: Boolean, default: undefined },
+    showRangeSummary: { type: Boolean, default: undefined },
+    showPageJump: { type: Boolean, default: undefined },
+    rangeSummaryTemplate: String,
+    pagerPosition: {
+      type: null as unknown as PropType<'top' | 'bottom' | 'both'>,
+    },
+    pagerMaxButtons: Number,
+    pagerLabels: {
+      type: null as unknown as PropType<
+        | Partial<
+            Record<
+              'previous' | 'next' | 'page' | 'pageSize' | 'jump' | 'go',
+              string
+            >
+          >
+        | undefined
+      >,
+    },
+    followOutput: {
+      type: null as unknown as PropType<'auto' | 'smooth' | false>,
+    },
+    atBottomThreshold: Number,
+    newItemsIndicatorTemplate: {
+      type: null as unknown as PropType<
+        (unseen: number) => WarDataListTemplateResult | string | undefined
+      >,
+    },
+    scrollStateKey: { type: null as unknown as PropType<string | undefined> },
+    persistScroll: {
+      type: null as unknown as PropType<'memory' | 'session' | 'none'>,
+    },
+    pagingUrlSync: {
+      type: null as unknown as PropType<
+        | {
+            paramNames?: { page?: string; pageSize?: string; cursor?: string };
+            historyMode?: 'push' | 'replace';
+          }
+        | undefined
+      >,
     },
     groupBy: {
       type: null as unknown as PropType<
@@ -1032,6 +1107,35 @@ export const WarDataList = defineComponent({
           node.transitions = props.transitions;
         if (props.selectionMode !== undefined)
           node.selectionMode = props.selectionMode;
+        if (props.pagingMode !== undefined) node.pagingMode = props.pagingMode;
+        if (props.pageSizeOptions !== undefined)
+          node.pageSizeOptions = props.pageSizeOptions;
+        if (props.showPageSizeSelector !== undefined)
+          node.showPageSizeSelector = props.showPageSizeSelector;
+        if (props.showRangeSummary !== undefined)
+          node.showRangeSummary = props.showRangeSummary;
+        if (props.showPageJump !== undefined)
+          node.showPageJump = props.showPageJump;
+        if (props.rangeSummaryTemplate !== undefined)
+          node.rangeSummaryTemplate = props.rangeSummaryTemplate;
+        if (props.pagerPosition !== undefined)
+          node.pagerPosition = props.pagerPosition;
+        if (props.pagerMaxButtons !== undefined)
+          node.pagerMaxButtons = props.pagerMaxButtons;
+        if (props.pagerLabels !== undefined)
+          node.pagerLabels = props.pagerLabels;
+        if (props.followOutput !== undefined)
+          node.followOutput = props.followOutput;
+        if (props.atBottomThreshold !== undefined)
+          node.atBottomThreshold = props.atBottomThreshold;
+        if (props.newItemsIndicatorTemplate !== undefined)
+          node.newItemsIndicatorTemplate = props.newItemsIndicatorTemplate;
+        if (props.scrollStateKey !== undefined)
+          node.scrollStateKey = props.scrollStateKey;
+        if (props.persistScroll !== undefined)
+          node.persistScroll = props.persistScroll;
+        if (props.pagingUrlSync !== undefined)
+          node.pagingUrlSync = props.pagingUrlSync;
         if (props.groupBy !== undefined) node.groupBy = props.groupBy;
         if (props.groupHeaderLabel !== undefined)
           node.groupHeaderLabel = props.groupHeaderLabel;

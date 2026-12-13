@@ -13,6 +13,22 @@ import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { WarDataListRangeLoader } from './range.js';
 import {
+  clampPage,
+  formatRangeSummary,
+  pageCount,
+  pageForFirstItem,
+  pageSlice,
+  pagerButtons,
+  parsePagingState,
+  parseScrollState,
+  rangeSummary,
+  serializePagingState,
+  serializeScrollState,
+  type WarDataListPagingMode,
+  type WarDataListScrollOptions,
+  type WarDataListScrollState,
+} from './paging.js';
+import {
   allTreeKeys,
   ancestorsOf,
   buildGroups,
@@ -320,6 +336,24 @@ export class WarDataList extends WarElement {
     staleResponsePolicy: { attribute: 'stale-response-policy' },
 
     selectionMode: { attribute: 'selection-mode' },
+    pagingMode: { attribute: 'paging-mode' },
+    pageSizeOptions: { attribute: false },
+    showPageSizeSelector: {
+      type: Boolean,
+      attribute: 'show-page-size-selector',
+    },
+    showRangeSummary: { type: Boolean, attribute: 'show-range-summary' },
+    showPageJump: { type: Boolean, attribute: 'show-page-jump' },
+    rangeSummaryTemplate: { attribute: 'range-summary-template' },
+    pagerPosition: { attribute: 'pager-position' },
+    pagerMaxButtons: { type: Number, attribute: 'pager-max-buttons' },
+    pagerLabels: { attribute: false },
+    followOutput: { attribute: 'follow-output' },
+    atBottomThreshold: { type: Number, attribute: 'at-bottom-threshold' },
+    newItemsIndicatorTemplate: { attribute: false },
+    scrollStateKey: { attribute: 'scroll-state-key' },
+    persistScroll: { attribute: 'persist-scroll' },
+    pagingUrlSync: { attribute: false },
     groupBy: { attribute: false },
     groupHeaderLabel: { attribute: false },
     emptyGroupLabel: { attribute: 'empty-group-label' },
@@ -493,6 +527,23 @@ export class WarDataList extends WarElement {
         inset-block-end: 0;
         z-index: 2;
         background: var(--war-color-surface);
+      }
+      .pager {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.25rem;
+        padding: 0.25rem 0;
+      }
+      .pager [aria-current='page'] {
+        font-weight: 700;
+      }
+      .new-items {
+        position: sticky;
+        inset-block-end: 0.5rem;
+      }
+      [data-highlight='true'] {
+        outline: 2px solid var(--war-color-primary);
       }
       .group {
         display: block;
@@ -722,6 +773,11 @@ export class WarDataList extends WarElement {
   private proxyDepth = -1;
   private rows: Row[] = [];
   private byKey = new Map<WarDataListKey, Row>();
+  private unfilteredCount = 0;
+  private atBottomState = true;
+  private unseen = 0;
+  private lastItemCount = 0;
+  private scrollMemory = new Map<string, WarDataListScrollState>();
   private groupTree: WarDataListGroup[] = [];
   private plan?: WarDataListPlanEntry[];
   private display?: DisplayEntry[];
@@ -821,6 +877,30 @@ export class WarDataList extends WarElement {
   declare transitions?: WarDataListTransitions;
   declare selectionMode: WarDataListSelectionMode;
   /** Field name, key function, or an array of both for nested grouping; null renders a flat list. */
+  /** Client-side pager ('pages'), load-more button, infinite scroll or none. */
+  declare pagingMode: WarDataListPagingMode;
+  declare pageSizeOptions?: number[];
+  declare showPageSizeSelector: boolean;
+  declare showRangeSummary: boolean;
+  declare showPageJump: boolean;
+  /** Pattern with {from}, {to} and {total} placeholders. */
+  declare rangeSummaryTemplate: string;
+  declare pagerPosition: 'top' | 'bottom' | 'both';
+  declare pagerMaxButtons: number;
+  declare pagerLabels?: Partial<
+    Record<'previous' | 'next' | 'page' | 'pageSize' | 'jump' | 'go', string>
+  >;
+  declare followOutput: 'auto' | 'smooth' | false;
+  declare atBottomThreshold: number;
+  declare newItemsIndicatorTemplate?: (
+    unseen: number,
+  ) => WarDataListTemplateResult | string;
+  declare scrollStateKey?: string;
+  declare persistScroll: 'memory' | 'session' | 'none';
+  declare pagingUrlSync?: {
+    paramNames?: { page?: string; pageSize?: string; cursor?: string };
+    historyMode?: 'push' | 'replace';
+  };
   declare groupBy?: WarDataListGroupSpec | WarDataListGroupSpec[] | null;
   declare groupHeaderLabel?: (
     key: unknown,
@@ -1131,6 +1211,16 @@ export class WarDataList extends WarElement {
     this.executionMode = 'client';
     this.staleResponsePolicy = 'ignore';
     this.selectionMode = 'single';
+    this.pagingMode = 'none';
+    this.showPageSizeSelector = false;
+    this.showRangeSummary = false;
+    this.showPageJump = false;
+    this.rangeSummaryTemplate = '{from}-{to} of {total}';
+    this.pagerPosition = 'bottom';
+    this.pagerMaxButtons = 7;
+    this.followOutput = false;
+    this.atBottomThreshold = 1;
+    this.persistScroll = 'none';
     this.emptyGroupLabel = 'Ungrouped';
     this.emptyGroupPosition = 'last';
     this.groupOrder = 'none';
@@ -1664,6 +1754,18 @@ export class WarDataList extends WarElement {
       this.forceAll = true;
       this.dirty = true;
     }
+    if (
+      changes.has('pagingMode') ||
+      changes.has('pageSize') ||
+      changes.has('page')
+    ) {
+      if (changes.has('pagingMode')) {
+        if (this.pagingMode === 'loadMore') this.loadMode = 'button';
+        else if (this.pagingMode === 'infinite') this.loadMode = 'scroll';
+      }
+      this.forceAll = true;
+      this.dirty = true;
+    }
     const grouping = [
       'groupBy',
       'emptyGroupLabel',
@@ -1785,9 +1887,25 @@ export class WarDataList extends WarElement {
     this.treeRoots = undefined;
     this.treeIndex = undefined;
     this.groupTree = [];
-    if (this.treeActive()) return this.treeItems(base);
-    if (this.groupActive()) return this.groupItems(base);
-    return base;
+    if (this.pagingMode === 'pages' && this.pageSize <= 0) this.pageSize = 20;
+    let result = base;
+    if (this.treeActive()) result = this.treeItems(base);
+    else if (this.groupActive()) result = this.groupItems(base);
+    this.unfilteredCount = result.length;
+    if (this.localBatching()) {
+      if (!this.localLimit) this.localLimit = this.pageSize;
+      this.hasMore = this.localLimit < result.length;
+      return result.slice(0, this.localLimit);
+    }
+    if (
+      this.pagingMode === 'pages' &&
+      !this.treeActive() &&
+      !this.groupActive()
+    ) {
+      this.page = clampPage(this.page ?? 1, result.length, this.pageSize);
+      return pageSlice(result, this.page, this.pageSize);
+    }
+    return result;
   }
   private baseItems(): WarDataListItem[] {
     if (
@@ -1990,6 +2108,7 @@ export class WarDataList extends WarElement {
     );
   }
   protected override updated(): void {
+    this.followUpdated();
     this.layoutUpdated();
     this.selectionUpdated();
     if (this.snapshot && this.dataState === 'ready' && this.runs.size === 0)
@@ -2674,6 +2793,7 @@ export class WarDataList extends WarElement {
         @scroll=${(event: Event) => this.onListScroll(event)}
       >
         ${this.searchable || this.showSortSelector || this.showActiveFilters || this.facets?.length ? this.queryToolbar() : nothing}
+        ${this.pagerView('top')}
         ${this.showSelectAllCheckbox ? this.renderSelectAll() : nothing}
         ${this.selectionBarPosition !== 'bottom' ? this.selectionBarTemplate() : nothing}
         ${this.headerTemplate ? html`<div class=${`header${this.stickyHeader ? ' sticky' : ''}`} id="header" part="header">${this.headerTemplate(context)}</div>` : nothing}
@@ -2727,6 +2847,7 @@ export class WarDataList extends WarElement {
               </button>`
           : nothing
       }
+      ${this.pagerView('bottom')} ${this.newItemsIndicator()}
       ${this.selectionBarPosition === 'bottom' ? this.selectionBarTemplate() : nothing}
       ${this.renderMenu()}
       ${this.layoutToggle ? html`<div class="toggle" role="group" aria-label="Layout">${this.layoutToggle.options.map((option) => html`<button type="button" aria-pressed=${String(option === layout)} @click=${() => this.setLayout(option, 'user')}>${option}</button>`)}</div>` : nothing}
@@ -2738,6 +2859,355 @@ export class WarDataList extends WarElement {
       >`;
   }
 
+  // ---- A06 paging, virtualization and scrolling ----
+  private localLimit = 0;
+  private localBatching(): boolean {
+    return (
+      !this.dataProvider &&
+      (this.pagingMode === 'loadMore' || this.pagingMode === 'infinite') &&
+      this.pageSize > 0
+    );
+  }
+  /** Current 1-based page and derived paging information. */
+  getPageInfo(): {
+    page: number;
+    pageSize: number;
+    pageCount: number;
+    total: number;
+    from: number;
+    to: number;
+  } {
+    const total = this.unfilteredCount;
+    const size = this.pageSize > 0 ? this.pageSize : total || 1;
+    const page = clampPage(this.page ?? 1, total, size);
+    const range = rangeSummary(page, size, total);
+    return {
+      page,
+      pageSize: size,
+      pageCount: pageCount(total, size),
+      total,
+      from: range.from,
+      to: range.to,
+    };
+  }
+  goToPage(page: number): void {
+    if (this.pagingMode !== 'pages') return;
+    const info = this.getPageInfo();
+    const next = clampPage(page, info.total, info.pageSize);
+    if (next === info.page) return;
+    this.page = next;
+    this.event('pageChange', {
+      page: next,
+      previousPage: info.page,
+      pageSize: info.pageSize,
+    });
+    this.persistPaging();
+    this.dirty = true;
+    this.forceAll = true;
+    this.requestUpdate();
+    void this.updateComplete.then(() => this.scrollToTop());
+  }
+  nextPage(): void {
+    this.goToPage(this.getPageInfo().page + 1);
+  }
+  previousPage(): void {
+    this.goToPage(this.getPageInfo().page - 1);
+  }
+  setPageSize(size: number): void {
+    if (!(size > 0) || size === this.pageSize) return;
+    const info = this.getPageInfo();
+    const first = (info.page - 1) * info.pageSize;
+    const previous = this.pageSize;
+    this.pageSize = size;
+    this.page = pageForFirstItem(first, size);
+    this.event('pageSizeChange', {
+      pageSize: size,
+      previousPageSize: previous,
+      page: this.page,
+    });
+    this.persistPaging();
+    this.dirty = true;
+    this.forceAll = true;
+    this.requestUpdate();
+  }
+  private pagerView(position: 'top' | 'bottom') {
+    if (this.pagingMode !== 'pages') return nothing;
+    if (this.pagerPosition !== 'both' && this.pagerPosition !== position)
+      return nothing;
+    const info = this.getPageInfo();
+    const labels = this.pagerLabels ?? {};
+    const options = this.pageSizeOptions ?? [10, 20, 50, 100];
+    return html`<nav
+      class="pager"
+      part="pager"
+      aria-label=${labels.page ?? 'Pagination'}
+    >
+      ${
+        this.showRangeSummary
+          ? html`<span class="range-summary" role="status"
+              >${formatRangeSummary(
+                { from: info.from, to: info.to, total: info.total },
+                this.rangeSummaryTemplate,
+                this.groupLocale,
+              )}</span
+            >`
+          : nothing
+      }
+      <button
+        type="button"
+        ?disabled=${info.page <= 1}
+        @click=${() => this.previousPage()}
+      >
+        ${labels.previous ?? 'Previous'}
+      </button>
+      ${pagerButtons(info.page, info.pageCount, this.pagerMaxButtons).map(
+        (button) =>
+          button.type === 'ellipsis'
+            ? html`<span class="ellipsis" aria-hidden="true">…</span>`
+            : html`<button
+                type="button"
+                aria-current=${button.current ? 'page' : nothing}
+                aria-label=${`Page ${button.page}`}
+                @click=${() => this.goToPage(button.page!)}
+              >
+                ${button.page}
+              </button>`,
+      )}
+      <button
+        type="button"
+        ?disabled=${info.page >= info.pageCount}
+        @click=${() => this.nextPage()}
+      >
+        ${labels.next ?? 'Next'}
+      </button>
+      ${
+        this.showPageSizeSelector
+          ? html`<label
+              >${labels.pageSize ?? 'Per page'}
+              <select
+                @change=${(event: Event) => this.setPageSize(Number((event.target as HTMLSelectElement).value))}
+              >
+                ${options.map((option) => html`<option value=${option} ?selected=${option === info.pageSize}>${option}</option>`)}
+              </select></label
+            >`
+          : nothing
+      }
+      ${
+        this.showPageJump
+          ? html`<label
+              >${labels.jump ?? 'Go to page'}
+              <input
+                type="number"
+                min="1"
+                max=${info.pageCount}
+                .value=${String(info.page)}
+                @change=${(event: Event) => this.goToPage(Number((event.target as HTMLInputElement).value))}
+            /></label>`
+          : nothing
+      }
+    </nav>`;
+  }
+  // scrolling
+  private scroller(): HTMLElement | null {
+    return this.shadowRoot?.querySelector<HTMLElement>('.scroller') ?? null;
+  }
+  /** Scrolls an item (by key or index) into view; resolves false when it does not exist. */
+  scrollToItem(
+    target: WarDataListKey | number,
+    options: WarDataListScrollOptions = {},
+  ): boolean {
+    const byKey = this.rows.findIndex((row) => row.key === target);
+    const index =
+      byKey >= 0
+        ? byKey
+        : typeof target === 'number' && target >= 0 && target < this.rows.length
+          ? target
+          : -1;
+    if (index < 0) return false;
+    if (this.virtualize && !this.rangeMode)
+      this.viewportStart = Math.max(
+        0,
+        index - Math.floor(this.viewportCount / 2),
+      );
+    const reach = () => {
+      const element = this.shadowRoot?.querySelector<HTMLElement>(
+        `[data-index="${index}"]`,
+      );
+      const scroller = this.scroller();
+      if (!element || !scroller) return;
+      const top =
+        element.getBoundingClientRect().top -
+        scroller.getBoundingClientRect().top +
+        scroller.scrollTop;
+      const size = element.getBoundingClientRect().height;
+      const view = scroller.clientHeight;
+      const align = options.align ?? 'start';
+      let next = top;
+      if (align === 'center') next = top - (view - size) / 2;
+      else if (align === 'end') next = top + size - view;
+      else if (align === 'auto') {
+        if (top < scroller.scrollTop) next = top;
+        else if (top + size > scroller.scrollTop + view)
+          next = top + size - view;
+        else next = scroller.scrollTop;
+      }
+      scroller.scrollTo?.({
+        top: Math.max(0, next + (options.offset ?? 0)),
+        behavior: options.behavior ?? 'auto',
+      });
+      if (options.highlight) {
+        element.setAttribute('data-highlight', 'true');
+        setTimeout(() => element.removeAttribute('data-highlight'), 1200);
+      }
+      this.event('scrollTargetReached', { key: this.rows[index]!.key, index });
+    };
+    this.requestUpdate();
+    void this.updateComplete.then(reach);
+    return true;
+  }
+  scrollToIndex(index: number, options?: WarDataListScrollOptions): boolean {
+    return this.scrollToItem(index, options);
+  }
+  scrollToTop(behavior: ScrollBehavior = 'auto'): void {
+    this.scroller()?.scrollTo?.({ top: 0, behavior });
+  }
+  scrollToBottom(behavior: ScrollBehavior = 'auto'): void {
+    const scroller = this.scroller();
+    scroller?.scrollTo?.({ top: scroller.scrollHeight, behavior });
+  }
+  getScrollState(): WarDataListScrollState {
+    const scroller = this.scroller();
+    const top = scroller?.scrollTop ?? 0;
+    const first = [
+      ...(this.shadowRoot?.querySelectorAll<HTMLElement>(ITEM_SELECTOR) ?? []),
+    ].find(
+      (element) =>
+        element.getBoundingClientRect().bottom >
+        (scroller?.getBoundingClientRect().top ?? 0),
+    );
+    const index = Number(first?.dataset['index'] ?? 0);
+    const row = this.rows[index];
+    return {
+      version: 1,
+      anchorKey: row?.key as string | number | undefined,
+      anchorIndex: index,
+      anchorOffset:
+        first && scroller
+          ? scroller.getBoundingClientRect().top -
+            first.getBoundingClientRect().top
+          : 0,
+      scrollTop: top,
+      page: this.pagingMode === 'pages' ? this.page : undefined,
+    };
+  }
+  /** Restores a state object or its serialized string. */
+  restoreScrollState(state: WarDataListScrollState | string): boolean {
+    const parsed = typeof state === 'string' ? parseScrollState(state) : state;
+    if (!parsed) return false;
+    if (parsed.page !== undefined && this.pagingMode === 'pages')
+      this.goToPage(parsed.page);
+    void this.updateComplete.then(() => {
+      const row =
+        parsed.anchorKey === undefined
+          ? undefined
+          : this.byKey.get(parsed.anchorKey);
+      if (row)
+        this.scrollToItem(row.key, {
+          align: 'start',
+          offset: parsed.anchorOffset,
+        });
+      else this.scroller()?.scrollTo?.({ top: parsed.scrollTop });
+      this.event('scrollRestored', { state: parsed, exact: !!row });
+    });
+    return true;
+  }
+  serializeScrollState(): string {
+    const { version, ...rest } = this.getScrollState();
+    void version;
+    return serializeScrollState(rest);
+  }
+  /** Serialized pager state for deep links, for example `page=3&pageSize=25`. */
+  serializePagingState(): string {
+    return serializePagingState(
+      { page: this.page, pageSize: this.pageSize || undefined },
+      this.pagingUrlSync?.paramNames,
+    );
+  }
+  applyPagingState(query: string): void {
+    const state = parsePagingState(query, this.pagingUrlSync?.paramNames, {
+      pageSizes: this.pageSizeOptions,
+    });
+    if (state.pageSize) this.pageSize = state.pageSize;
+    if (state.page) this.page = state.page;
+    this.dirty = true;
+    this.forceAll = true;
+    this.requestUpdate();
+    this.event('urlStateApplied', state);
+  }
+  private persistPaging(): void {
+    if (!this.pagingUrlSync || typeof history === 'undefined') return;
+    try {
+      const url = new URL(globalThis.location.href);
+      const names = this.pagingUrlSync.paramNames ?? {};
+      for (const name of [names.page ?? 'page', names.pageSize ?? 'pageSize'])
+        url.searchParams.delete(name);
+      const query = this.serializePagingState();
+      for (const [key, value] of new URLSearchParams(query))
+        url.searchParams.set(key, value);
+      history[
+        this.pagingUrlSync.historyMode === 'push' ? 'pushState' : 'replaceState'
+      ](history.state, '', url);
+    } catch {
+      /* history may be unavailable */
+    }
+  }
+  /** Whether the viewport sits at the bottom, with the unseen-item counter. */
+  get atBottom(): boolean {
+    return this.atBottomState;
+  }
+  get unseenCount(): number {
+    return this.unseen;
+  }
+  private trackBottom(): void {
+    const scroller = this.scroller();
+    if (!scroller) return;
+    const bottom =
+      scroller.scrollHeight - (scroller.scrollTop + scroller.clientHeight) <=
+      this.atBottomThreshold;
+    if (bottom !== this.atBottomState) {
+      this.atBottomState = bottom;
+      if (bottom) this.unseen = 0;
+      this.event('atBottomChange', { atBottom: bottom });
+      this.requestUpdate();
+    }
+  }
+  private followUpdated(): void {
+    const count = this.rows.length;
+    const added = count - this.lastItemCount;
+    this.lastItemCount = count;
+    if (!this.followOutput || added <= 0 || this.lastItemCount === added)
+      return;
+    if (this.atBottomState)
+      this.scrollToBottom(this.followOutput === 'smooth' ? 'smooth' : 'auto');
+    else {
+      this.unseen += added;
+      this.requestUpdate();
+    }
+  }
+  private newItemsIndicator() {
+    if (!this.followOutput || this.atBottomState || this.unseen <= 0)
+      return nothing;
+    return html`<button
+      type="button"
+      class="new-items"
+      @click=${() => {
+        this.unseen = 0;
+        this.scrollToBottom('smooth');
+      }}
+    >
+      ${this.newItemsIndicatorTemplate?.(this.unseen) ?? `${this.unseen} new`}
+    </button>`;
+  }
   // ---- A05 grouping, sections and hierarchy ----
   private warnGrouping(message: string): void {
     if ((import.meta as ImportMeta & { env?: { DEV?: boolean } }).env?.DEV)
@@ -3439,7 +3909,12 @@ export class WarDataList extends WarElement {
     scope: 'page' | 'loaded' | 'dataset' = 'loaded',
   ): WarDataListKey[] {
     let pool = this.rows;
-    if (scope === 'page' && this.pageSize > 0 && this.page !== undefined)
+    if (
+      scope === 'page' &&
+      this.pagingMode !== 'pages' &&
+      this.pageSize > 0 &&
+      this.page !== undefined
+    )
       pool = pool.slice(
         this.page * this.pageSize,
         (this.page + 1) * this.pageSize,
@@ -5054,6 +5529,15 @@ export class WarDataList extends WarElement {
   }
   /** Loads the next chunk; concurrent calls and calls after the end are ignored. */
   loadMore(): void {
+    if (this.localBatching()) {
+      if (this.localLimit >= this.unfilteredCount) return;
+      this.localLimit += this.pageSize;
+      this.event('loadMoreRequested', { limit: this.localLimit });
+      this.dirty = true;
+      this.forceAll = true;
+      this.requestUpdate();
+      return;
+    }
     if (
       !this.dataProvider ||
       this.loadingMore ||
@@ -5067,6 +5551,7 @@ export class WarDataList extends WarElement {
   }
   private onListScroll(event: Event): void {
     if (!this.restoring) this.lastUserScroll = Date.now();
+    this.trackBottom();
     if (this.loadMode !== 'scroll') return;
     const list = event.currentTarget as HTMLElement;
     const row = list.querySelector<HTMLElement>(ITEM_SELECTOR);

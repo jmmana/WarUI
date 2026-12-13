@@ -38,6 +38,7 @@ import type {
   WarDataListMasonryOptions,
   WarDataListMediaLoading,
   WarDataListMode,
+  WarDataListPagingMode,
   WarDataListPreserveState,
   WarDataListProvider,
   WarDataListPruneMissing,
@@ -113,6 +114,35 @@ type NativeElement = HTMLElement & {
   stateStorage?: WarDataListStateStorage | undefined;
   transitions?: WarDataListTransitions | undefined;
   selectionMode?: WarDataListSelectionMode;
+  pagingMode?: WarDataListPagingMode;
+  pageSizeOptions?: number[] | undefined;
+  showPageSizeSelector?: boolean;
+  showRangeSummary?: boolean;
+  showPageJump?: boolean;
+  rangeSummaryTemplate?: string;
+  pagerPosition?: 'top' | 'bottom' | 'both';
+  pagerMaxButtons?: number;
+  pagerLabels?:
+    | Partial<
+        Record<
+          'previous' | 'next' | 'page' | 'pageSize' | 'jump' | 'go',
+          string
+        >
+      >
+    | undefined;
+  followOutput?: 'auto' | 'smooth' | false;
+  atBottomThreshold?: number;
+  newItemsIndicatorTemplate?: (
+    unseen: number,
+  ) => WarDataListTemplateResult | string | undefined;
+  scrollStateKey?: string | undefined;
+  persistScroll?: 'memory' | 'session' | 'none';
+  pagingUrlSync?:
+    | {
+        paramNames?: { page?: string; pageSize?: string; cursor?: string };
+        historyMode?: 'push' | 'replace';
+      }
+    | undefined;
   groupBy?: WarDataListGroupSpec | WarDataListGroupSpec[] | null | undefined;
   groupHeaderLabel?: (
     key: unknown,
@@ -443,6 +473,36 @@ export class WarDataList {
   readonly stateStorage = input<WarDataListStateStorage | undefined>();
   readonly transitions = input<WarDataListTransitions | undefined>();
   readonly selectionMode = input<WarDataListSelectionMode>();
+  readonly pagingMode = input<WarDataListPagingMode>();
+  readonly pageSizeOptions = input<number[] | undefined>();
+  readonly showPageSizeSelector = input<boolean>();
+  readonly showRangeSummary = input<boolean>();
+  readonly showPageJump = input<boolean>();
+  readonly rangeSummaryTemplate = input<string>();
+  readonly pagerPosition = input<'top' | 'bottom' | 'both'>();
+  readonly pagerMaxButtons = input<number>();
+  readonly pagerLabels = input<
+    | Partial<
+        Record<
+          'previous' | 'next' | 'page' | 'pageSize' | 'jump' | 'go',
+          string
+        >
+      >
+    | undefined
+  >();
+  readonly followOutput = input<'auto' | 'smooth' | false>();
+  readonly atBottomThreshold = input<number>();
+  readonly newItemsIndicatorTemplate =
+    input<(unseen: number) => WarDataListTemplateResult | string | undefined>();
+  readonly scrollStateKey = input<string | undefined>();
+  readonly persistScroll = input<'memory' | 'session' | 'none'>();
+  readonly pagingUrlSync = input<
+    | {
+        paramNames?: { page?: string; pageSize?: string; cursor?: string };
+        historyMode?: 'push' | 'replace';
+      }
+    | undefined
+  >();
   readonly groupBy = input<
     WarDataListGroupSpec | WarDataListGroupSpec[] | null | undefined
   >();
@@ -849,6 +909,43 @@ export class WarDataList {
       if (transitions !== undefined) control.transitions = transitions;
       const selectionMode = this.selectionMode();
       if (selectionMode !== undefined) control.selectionMode = selectionMode;
+      const pagingMode = this.pagingMode();
+      if (pagingMode !== undefined) control.pagingMode = pagingMode;
+      const pageSizeOptions = this.pageSizeOptions();
+      if (pageSizeOptions !== undefined)
+        control.pageSizeOptions = pageSizeOptions;
+      const showPageSizeSelector = this.showPageSizeSelector();
+      if (showPageSizeSelector !== undefined)
+        control.showPageSizeSelector = showPageSizeSelector;
+      const showRangeSummary = this.showRangeSummary();
+      if (showRangeSummary !== undefined)
+        control.showRangeSummary = showRangeSummary;
+      const showPageJump = this.showPageJump();
+      if (showPageJump !== undefined) control.showPageJump = showPageJump;
+      const rangeSummaryTemplate = this.rangeSummaryTemplate();
+      if (rangeSummaryTemplate !== undefined)
+        control.rangeSummaryTemplate = rangeSummaryTemplate;
+      const pagerPosition = this.pagerPosition();
+      if (pagerPosition !== undefined) control.pagerPosition = pagerPosition;
+      const pagerMaxButtons = this.pagerMaxButtons();
+      if (pagerMaxButtons !== undefined)
+        control.pagerMaxButtons = pagerMaxButtons;
+      const pagerLabels = this.pagerLabels();
+      if (pagerLabels !== undefined) control.pagerLabels = pagerLabels;
+      const followOutput = this.followOutput();
+      if (followOutput !== undefined) control.followOutput = followOutput;
+      const atBottomThreshold = this.atBottomThreshold();
+      if (atBottomThreshold !== undefined)
+        control.atBottomThreshold = atBottomThreshold;
+      const newItemsIndicatorTemplate = this.newItemsIndicatorTemplate();
+      if (newItemsIndicatorTemplate !== undefined)
+        control.newItemsIndicatorTemplate = newItemsIndicatorTemplate;
+      const scrollStateKey = this.scrollStateKey();
+      if (scrollStateKey !== undefined) control.scrollStateKey = scrollStateKey;
+      const persistScroll = this.persistScroll();
+      if (persistScroll !== undefined) control.persistScroll = persistScroll;
+      const pagingUrlSync = this.pagingUrlSync();
+      if (pagingUrlSync !== undefined) control.pagingUrlSync = pagingUrlSync;
       const groupBy = this.groupBy();
       if (groupBy !== undefined) control.groupBy = groupBy;
       const groupHeaderLabel = this.groupHeaderLabel();

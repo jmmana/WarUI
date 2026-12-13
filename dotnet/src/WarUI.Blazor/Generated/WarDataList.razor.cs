@@ -57,6 +57,21 @@ public partial class WarDataList : IAsyncDisposable
     [Parameter] public JsonElement? StateStorage { get; set; }
     [Parameter] public JsonElement? Transitions { get; set; }
     [Parameter] public JsonElement? SelectionMode { get; set; }
+    [Parameter] public JsonElement? PagingMode { get; set; }
+    [Parameter] public JsonElement? PageSizeOptions { get; set; }
+    [Parameter] public bool? ShowPageSizeSelector { get; set; }
+    [Parameter] public bool? ShowRangeSummary { get; set; }
+    [Parameter] public bool? ShowPageJump { get; set; }
+    [Parameter] public string? RangeSummaryTemplate { get; set; }
+    [Parameter] public string? PagerPosition { get; set; }
+    [Parameter] public double? PagerMaxButtons { get; set; }
+    [Parameter] public JsonElement? PagerLabels { get; set; }
+    [Parameter] public JsonElement? FollowOutput { get; set; }
+    [Parameter] public double? AtBottomThreshold { get; set; }
+    [Parameter] public JsonElement? NewItemsIndicatorTemplate { get; set; }
+    [Parameter] public string? ScrollStateKey { get; set; }
+    [Parameter] public string? PersistScroll { get; set; }
+    [Parameter] public JsonElement? PagingUrlSync { get; set; }
     [Parameter] public JsonElement? GroupBy { get; set; }
     [Parameter] public JsonElement? GroupHeaderLabel { get; set; }
     [Parameter] public string? EmptyGroupLabel { get; set; }
@@ -252,6 +267,15 @@ public partial class WarDataList : IAsyncDisposable
         ["estimated-item-size"] = EstimatedItemSize,
         ["media-aspect-ratio"] = MediaAspectRatio,
         ["layout-precedence"] = LayoutPrecedence,
+        ["show-page-size-selector"] = ShowPageSizeSelector,
+        ["show-range-summary"] = ShowRangeSummary,
+        ["show-page-jump"] = ShowPageJump,
+        ["range-summary-template"] = RangeSummaryTemplate,
+        ["pager-position"] = PagerPosition,
+        ["pager-max-buttons"] = PagerMaxButtons,
+        ["at-bottom-threshold"] = AtBottomThreshold,
+        ["scroll-state-key"] = ScrollStateKey,
+        ["persist-scroll"] = PersistScroll,
         ["empty-group-label"] = EmptyGroupLabel,
         ["empty-group-position"] = EmptyGroupPosition,
         ["group-order"] = GroupOrder,
@@ -396,6 +420,21 @@ public partial class WarDataList : IAsyncDisposable
             ["stateStorage"] = StateStorage,
             ["transitions"] = Transitions,
             ["selectionMode"] = SelectionMode,
+            ["pagingMode"] = PagingMode,
+            ["pageSizeOptions"] = PageSizeOptions,
+            ["showPageSizeSelector"] = ShowPageSizeSelector,
+            ["showRangeSummary"] = ShowRangeSummary,
+            ["showPageJump"] = ShowPageJump,
+            ["rangeSummaryTemplate"] = RangeSummaryTemplate,
+            ["pagerPosition"] = PagerPosition,
+            ["pagerMaxButtons"] = PagerMaxButtons,
+            ["pagerLabels"] = PagerLabels,
+            ["followOutput"] = FollowOutput,
+            ["atBottomThreshold"] = AtBottomThreshold,
+            ["newItemsIndicatorTemplate"] = NewItemsIndicatorTemplate,
+            ["scrollStateKey"] = ScrollStateKey,
+            ["persistScroll"] = PersistScroll,
+            ["pagingUrlSync"] = PagingUrlSync,
             ["groupBy"] = GroupBy,
             ["groupHeaderLabel"] = GroupHeaderLabel,
             ["emptyGroupLabel"] = EmptyGroupLabel,
