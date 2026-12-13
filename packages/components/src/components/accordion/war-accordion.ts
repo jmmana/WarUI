@@ -3412,17 +3412,30 @@ export class WarAccordion extends WarElement {
   }
 
   /** Gives new items a value and their initial state, then enforces the mode. */
+  #messageKey = '';
+  #sharedMessages?: {
+    messages: WarAccordionMessages;
+    locales: Record<string, string>;
+  };
   #sync = (): void => {
     const items = this.getItems();
     this.count = this.virtualize ? (this.items?.length ?? 0) : items.length;
+    const messages = this.localizedMessages;
+    const locales = Object.fromEntries(
+      ['loading', 'error', 'retry', 'itemCount'].map((key) => [
+        key,
+        this.resolveMessage(key).locale,
+      ]),
+    );
+    const messageKey = JSON.stringify([messages, locales]);
+    if (messageKey !== this.#messageKey) {
+      this.#messageKey = messageKey;
+      this.#sharedMessages = { messages, locales };
+    }
     for (const item of items) {
-      item.messages = this.localizedMessages;
-      item.messageLocales = Object.fromEntries(
-        ['loading', 'error', 'retry', 'itemCount'].map((key) => [
-          key,
-          this.resolveMessage(key).locale,
-        ]),
-      );
+      // Shared references keep untouched items from re-rendering on every toggle.
+      item.messages = this.#sharedMessages!.messages;
+      item.messageLocales = this.#sharedMessages!.locales;
       item.headerWrap = this.headerWrap;
       item.headerTextOverflow = this.headerTextOverflow;
       item.headerMaxLines = this.headerMaxLines;

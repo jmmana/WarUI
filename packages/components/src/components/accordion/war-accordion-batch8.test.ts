@@ -219,3 +219,16 @@ it('ACCO-A12-F17 a tap toggles once, a swipe over 10px never toggles, and target
   el.getItems()[2]!.shadowRoot!.querySelector('[part=trigger]')!.getBoundingClientRect = () => ({ width: 300, height: 20 }) as DOMRect;
   expect(d.checkTargetSizes(el).map((s) => s.level)).toEqual(['ok', 'warn', 'fail']);
 });
+
+it('ACCO-A12-F18 benchmark reports median and p95, checks budgets and regression, and toggling updates one item', async () => {
+  const d = await import('./accordion-devtools.js');
+  const r = await d.benchmarkAccordion({ items: 10, runs: 3 });
+  expect(r.items).toBe(10);
+  expect(r.render.p95).toBeGreaterThanOrEqual(r.render.median);
+  expect(r.rendersPerToggle).toBe(1);
+  expect(r.environment).toHaveProperty('userAgent');
+  const slow = { ...r, render: { median: 1000, p95: 1000 } };
+  expect(d.checkBenchmark(slow).join()).toContain('exceeds budget');
+  expect(d.checkBenchmark({ ...r, render: { median: 111, p95: 111 } }, { render: { median: 100, p95: 100 }, toggle: { median: 99999, p95: 1 }, expandAll: { median: 99999, p95: 1 } }).join()).toContain('regressed');
+  expect(d.checkBenchmark({ ...r, environment: { ...r.environment, hidden: true } }).join()).toContain('background tab');
+});
