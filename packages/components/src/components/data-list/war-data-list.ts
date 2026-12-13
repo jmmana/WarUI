@@ -9,8 +9,11 @@ import type {
   WarDataListDiffStrategy,
   WarDataListErrorTemplate,
   WarDataListItem,
+  WarDataListClientFilter,
+  WarDataListClientSort,
   WarDataListItemTemplate,
   WarDataListKey,
+  WarDataListMode,
   WarDataListPatch,
   WarDataListProvider,
   WarDataListRequest,
@@ -76,6 +79,10 @@ export class WarDataList extends WarElement {
     sort: { attribute: false },
     filter: { attribute: false },
     cursor: { attribute: false },
+    mode: {},
+    autoThreshold: { type: Number, attribute: 'auto-threshold' },
+    clientSort: { attribute: false },
+    clientFilter: { attribute: false },
     virtualize: { type: Boolean },
     viewportStart: { type: Number },
     viewportCount: { type: Number },
@@ -186,6 +193,13 @@ export class WarDataList extends WarElement {
   nextCursor: unknown;
   hasMore?: boolean;
   dataState: WarDataListState = 'idle';
+  declare mode: WarDataListMode;
+  declare autoThreshold: number;
+  declare clientSort?: WarDataListClientSort;
+  declare clientFilter?: WarDataListClientFilter;
+  /** Mode currently in effect; differs from `mode` only while `auto` resolves. */
+  activeMode: 'client' | 'server' = 'server';
+  private modeSettled = false;
   declare virtualize: boolean;
   declare viewportStart: number;
   declare viewportCount: number;
@@ -211,6 +225,8 @@ export class WarDataList extends WarElement {
     this.patchUpsert = false;
     this.start = 0;
     this.count = 50;
+    this.mode = 'server';
+    this.autoThreshold = 1000;
     this.virtualize = false;
     this.viewportStart = 0;
     this.viewportCount = 30;
@@ -376,17 +392,24 @@ export class WarDataList extends WarElement {
     }
   }
   protected override willUpdate(changes: PropertyValues): void {
+    if (changes.has('mode') && this.hasUpdated) this.switchMode();
+    else if (changes.has('mode')) this.activeMode = this.mode === 'client' ? 'client' : 'server';
+    const query = ['start', 'count', 'sort', 'filter', 'cursor'].some((name) =>
+      changes.has(name),
+    );
+    const localQuery =
+      this.activeMode === 'client' && this.hasSnapshot && !!this.dataProvider;
+    if (query && localQuery) this.dirty = true;
     if (
       changes.has('dataSource') ||
       changes.has('dataProvider') ||
       (changes.has('items') && this.sourceFromItems) ||
-      (this.dataProvider &&
-        ['start', 'count', 'sort', 'filter', 'cursor'].some((name) =>
-          changes.has(name),
-        ))
+      (this.dataProvider && query && !localQuery)
     ) {
+      if (changes.has('dataProvider')) this.modeSettled = false;
       this.load();
     }
+    if (this.activeMode === 'client' && !this.dataProvider && (query || changes.has('clientSort') || changes.has('clientFilter'))) this.dirty = true;
     const presentation = [
       'textField',
       'descriptionField',
@@ -411,7 +434,7 @@ export class WarDataList extends WarElement {
     };
     this.restoreFocus =
       this.shadowRoot?.activeElement?.getAttribute('role') === 'listitem';
-    this.rows = this.rawItems.map((item, index) => {
+    this.rows = this.viewItems().map((item, index) => {
       const key = this.getKey(item, index);
       const duplicate = next.get(key);
       if (duplicate)
@@ -472,6 +495,54 @@ export class WarDataList extends WarElement {
       this.announcement = `${diff.inserted.length} added, ${diff.updated.length} updated, ${diff.removed.length} removed`;
       this.announcementAt = Date.now();
     }
+  }
+  /** Client mode filters then sorts the loaded items locally; server mode never does. */
+  private viewItems(): WarDataListItem[] {
+    if (this.activeMode !== 'client' || (!this.dataProvider && this.mode !== 'client'))
+      return this.rawItems;
+    let result = this.rawItems;
+    if (this.filter !== undefined && this.filter !== '' && this.filter !== null)
+      result = this.clientFilter
+        ? this.clientFilter(result, this.filter)
+        : result.filter((item, index) =>
+            String(
+              typeof item === 'object'
+                ? this.fieldAccessor(item, this.textField, index)
+                : item,
+            )
+              .toLowerCase()
+              .includes(String(this.filter).toLowerCase()),
+          );
+    const sort = this.sort as { field?: string; direction?: string } | undefined;
+    if (this.clientSort) return this.clientSort([...result], this.sort);
+    if (sort?.field) {
+      const sign = sort.direction === 'desc' ? -1 : 1;
+      result = [...result].sort((a, b) => {
+        const x = this.fieldAccessor(a, sort.field, 0);
+        const y = this.fieldAccessor(b, sort.field, 0);
+        return (
+          sign *
+          (typeof x === 'number' && typeof y === 'number'
+            ? x - y
+            : String(x).localeCompare(String(y)))
+        );
+      });
+    }
+    return result;
+  }
+  private setMode(mode: 'client' | 'server', reason: string): void {
+    const previous = this.activeMode;
+    this.activeMode = mode;
+    if (previous !== mode) this.event('modeChange', { mode, previous, reason });
+  }
+  private switchMode(): void {
+    const target = this.mode === 'auto' ? this.activeMode : this.mode;
+    if (this.mode === 'auto') this.modeSettled = false;
+    this.setMode(target, 'mode');
+    if (this.dataProvider) {
+      this.cancel('superseded');
+      this.load();
+    } else this.dirty = true;
   }
   private content(row: Row): WarDataListTemplateResult | string {
     if (row.content === undefined) {
@@ -670,14 +741,35 @@ export class WarDataList extends WarElement {
     void this.attempt(run, 1);
   }
   private request(run: RequestRun): WarDataListRequest {
+    const client = run.provider && this.activeMode === 'client' && this.mode !== 'server';
     return {
-      start: this.start,
-      count: this.count,
-      sort: this.sort,
-      filter: this.filter,
+      start: client ? 0 : this.start,
+      count: client ? this.clientCount() : this.count,
+      sort: client ? undefined : this.sort,
+      filter: client ? undefined : this.filter,
       cursor: this.cursor,
       signal: run.controller.signal,
     };
+  }
+  private clientCount(): number {
+    return this.mode === 'auto' && this.total !== undefined
+      ? this.total
+      : Number.MAX_SAFE_INTEGER;
+  }
+  /** Auto mode decides from the first response total; unknown totals use the server. */
+  private decideMode(response: WarDataListResponse, run: RequestRun): boolean {
+    if (this.mode !== 'auto' || this.modeSettled) return false;
+    this.modeSettled = true;
+    const client =
+      response.total !== undefined && response.total <= this.autoThreshold;
+    this.setMode(client ? 'client' : 'server', 'auto');
+    if (client && response.items.length < response.total!) {
+      this.total = response.total;
+      this.finish(run);
+      this.load();
+      return true;
+    }
+    return false;
   }
   private finish(run: RequestRun): void {
     for (const cleanup of run.cleanups) cleanup();
@@ -733,6 +825,7 @@ export class WarDataList extends WarElement {
       if (run.provider) {
         const response = this.validateResponse(result, request.count);
         this.total = response.total;
+        if (this.decideMode(response, run)) return;
         this.nextCursor = response.nextCursor;
         this.hasMore = response.hasMore;
         this.accept(response.items);

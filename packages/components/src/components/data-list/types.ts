@@ -79,3 +79,12 @@ export interface WarDataListRetryPolicy {
   retryOn?: (error: unknown) => boolean;
   waitForOnline?: boolean;
 }
+export type WarDataListMode = 'client' | 'server' | 'auto';
+export type WarDataListClientSort = (
+  items: WarDataListItem[],
+  sort: unknown,
+) => WarDataListItem[];
+export type WarDataListClientFilter = (
+  items: WarDataListItem[],
+  filter: unknown,
+) => WarDataListItem[];

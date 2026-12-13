@@ -19,4 +19,7 @@ export type {
   WarDataListObservable,
   WarDataListSource,
   WarDataListRetryPolicy,
+  WarDataListMode,
+  WarDataListClientSort,
+  WarDataListClientFilter,
 } from './types.js';
