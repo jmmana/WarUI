@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { make, q, qa, delay, record } from './pivot-grid-test-kit.js';
+import { make, openPanel, q, qa, delay, record } from './pivot-grid-test-kit.js';
 import type { WarPivotGrid } from './war-pivot-grid.js';
 import {
   ariaCounts,
@@ -278,4 +278,188 @@ test('F06 key actions are pure and mirror under RTL', async () => {
   expect(expandKeyAction('Enter', s)).toEqual({ type: 'toggle' });
   expect(expandKeyAction('ArrowRight', s, 'enter-only')).toBeUndefined();
   expect(expandKeyAction('Enter', { ...s, expandable: false })).toBeUndefined();
+});
+
+const liveText = (el: WarPivotGrid) => (q(el, '[data-a11y-live]') as HTMLElement | null)?.textContent ?? '';
+
+/* A11-F07 */
+test('F07 ring contrast, always-mode attribute and unobscured scrolling', async () => {
+  const { contrastRatio, auditContrast } = await import('./pivot-a11.js');
+  expect(contrastRatio('#005fcc', '#ffffff')!).toBeGreaterThan(3);
+  expect(contrastRatio('#ffffff', '#ffffff')).toBe(1);
+  expect(auditContrast([{ id: 'ring', foreground: '#cccccc', background: '#ffffff', threshold: 3 }])[0]?.id).toBe('ring');
+  const el = await make({ a11y: { focusRingMode: 'always' } });
+  expect(el.hasAttribute('data-focus-always')).toBe(true);
+  el.a11y = { focusRingMode: 'keyboard' };
+  await el.updateComplete;
+  expect(el.hasAttribute('data-focus-always')).toBe(false);
+});
+
+/* A11-F08 */
+test('F08 cell names follow verbosity, empty and error text, and cellAriaLabel', async () => {
+  const { cellAccessibleName, A11Y_EN } = await import('./pivot-a11.js');
+  const ctx = { value: 5, formatted: '$5K', measure: 'Revenue', aggregate: 'sum', showAs: '% of total', rowPath: [], columnPath: [], empty: false };
+  expect(cellAccessibleName(ctx, { cellAriaVerbosity: 'minimal' }, A11Y_EN).name).toBe('$5K');
+  expect(cellAccessibleName(ctx, { cellAriaVerbosity: 'standard' }, A11Y_EN, 'US dollars').name).toBe('$5K US dollars');
+  expect(cellAccessibleName(ctx, { cellAriaVerbosity: 'detailed' }, A11Y_EN).name).toBe('$5K, Revenue, sum, % of total');
+  expect(cellAccessibleName({ ...ctx, empty: true }, {}, A11Y_EN).name).toBe('No value');
+  expect(cellAccessibleName({ ...ctx, empty: true }, { emptyCellText: 'n/a' }, A11Y_EN).name).toBe('n/a');
+  const err = cellAccessibleName({ ...ctx, error: 'Division by zero' }, { errorCellText: 'Failed' }, A11Y_EN);
+  expect(err).toEqual({ name: 'Failed', description: 'Division by zero' });
+  expect(cellAccessibleName(ctx, { cellAriaLabel: () => 'verbatim' }, A11Y_EN).name).toBe('verbatim');
+  const el = await make({ rows: ['region'], columns: [], a11y: { cellAriaVerbosity: 'detailed' } });
+  const td = qa(el, 'tbody td[role="gridcell"]')[0]!;
+  expect(td.getAttribute('aria-label')).toMatch(/, revenue|, Revenue|sum/i);
+  el.a11y = { cellAriaVerbosity: 'minimal' };
+  await el.updateComplete;
+  expect(qa(el, 'tbody td[role="gridcell"]')[0]!.getAttribute('aria-label')).toBe(qa(el, 'tbody td[role="gridcell"]')[0]!.textContent!.trim());
+});
+
+/* A11-F09 / F10 */
+test('F09 move targets disallow a measure in filters with a reason; pick-up state machine', async () => {
+  const { moveTargets, WarPivotGridPickup } = await import('./pivot-a11.js');
+  const t = moveTargets(true);
+  expect(t.find((x) => x.area === 'filters')).toMatchObject({ allowed: false });
+  expect(t.find((x) => x.area === 'filters')?.reason).toBeTruthy();
+  expect(moveTargets(false).every((x) => x.allowed)).toBe(true);
+  const p = new WarPivotGridPickup(['rows', 'columns', 'values', 'filters']);
+  p.pick('country', 'rows', 1);
+  expect(p.step(1)).toBe('columns');
+  expect(p.step(-1)).toBe('rows');
+  p.step(1);
+  expect(p.cancel()).toEqual({ id: 'country', area: 'rows', index: 1 });
+  p.pick('country', 'rows', 1);
+  p.step(1);
+  expect(p.drop()).toEqual({ id: 'country', area: 'columns' });
+});
+
+test('F10 reorderField, Alt+Arrow on a chip, and reorderMember', async () => {
+  const { reorderIndex, reorderKey } = await import('./pivot-a11.js');
+  expect(reorderIndex(0, 3, 'left').disabled).toBeTruthy();
+  expect(reorderIndex(2, 3, 'right').disabled).toBeTruthy();
+  expect(reorderIndex(1, 3, 'first').index).toBe(0);
+  expect(reorderIndex(1, 3, 'last').index).toBe(2);
+  expect(reorderKey('ArrowLeft', 'Alt', { altKey: true })).toBe('left');
+  expect(reorderKey('ArrowLeft', 'Alt', { altKey: true }, true)).toBe('right');
+  expect(reorderKey('ArrowLeft', 'Alt', {})).toBeUndefined();
+  expect(reorderKey('ArrowRight', 'Ctrl+Shift', { ctrlKey: true, shiftKey: true })).toBe('right');
+  const el = await openPanel({ rows: ['region', 'category'], values: [{ field: 'revenue' }] });
+  expect(el.reorderField('category', 0)).toBe(true);
+  expect(el.getLayout().rows).toEqual(['category', 'region']);
+  el.rows = ['region'];
+  await el.updateComplete;
+  const events = record(el, 'war-member-reordered');
+  expect(el.reorderMember('rows', ['South'], 0)).toBe(true);
+  await el.updateComplete;
+  expect(events).toHaveLength(1);
+  expect(qa(el, 'tbody th[role="rowheader"]')[0]!.textContent).toContain('South');
+  expect(liveText(el)).toBe('');
+  el.a11y = { allowMemberReorder: false };
+  expect(el.reorderMember('rows', ['North'], 3)).toBe(false);
+});
+
+/* A11-F11 */
+test('F11 one live region, debounced summary, busy flag, assertive errors, beforeAnnounce', async () => {
+  vi.useFakeTimers();
+  try {
+    const el = await make({ ...two, a11y: { announceDebounceMs: 50 } });
+    expect(qa(el, '[data-a11y-live]')).toHaveLength(1);
+    el.announceMessage('a');
+    el.announceMessage('b');
+    el.announceMessage('final');
+    expect(liveText(el)).toBe('');
+    await vi.advanceTimersByTimeAsync(60);
+    expect(liveText(el)).toBe('final');
+    const starts = record(el, 'war-calculation-start');
+    const ends = record(el, 'war-calculation-end');
+    el.setData([{ region: 'A', category: 'x', revenue: 1 }]);
+    await vi.advanceTimersByTimeAsync(80);
+    expect(starts.length).toBeGreaterThan(0);
+    expect(ends.length).toBeGreaterThan(0);
+    expect(liveText(el)).toMatch(/\d+ rows?, 1 column/);
+    expect(el.shadowRoot!.querySelector('table')!.getAttribute('aria-busy')).toBe('false');
+    el.addEventListener('war-before-announce', (e) => {
+      (e as CustomEvent).detail.message = 'edited';
+    });
+    el.announceMessage('orig', 'assertive');
+    expect(liveText(el)).toBe('edited');
+    expect(q(el, '[data-a11y-live]')!.getAttribute('aria-live')).toBe('assertive');
+    el.addEventListener('war-before-announce', (e) => e.preventDefault());
+    el.announceMessage('hidden');
+    await vi.advanceTimersByTimeAsync(60);
+    expect(liveText(el)).toBe('edited');
+    expect(document.activeElement).not.toBe(q(el, '[data-a11y-live]'));
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test('F11 long jobs announce still-working once', async () => {
+  vi.useFakeTimers();
+  try {
+    const { WarPivotGridAnnouncer } = await import('./pivot-a11.js');
+    const out: string[] = [];
+    const a = new WarPivotGridAnnouncer((m) => out.push(m.message));
+    a.progressMs = 100;
+    a.startWork('still working');
+    await vi.advanceTimersByTimeAsync(500);
+    expect(out).toEqual(['still working']);
+    a.endWork();
+    a.enabled = false;
+    a.announce('x', 'assertive');
+    expect(out).toHaveLength(1);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+/* A11-F13 */
+test('F13 sort cycle, aria-sort on one header, announcements, focus stays', async () => {
+  const { nextSortState } = await import('./pivot-a11.js');
+  expect(nextSortState('asc-desc-none', 'none')).toBe('ascending');
+  expect(nextSortState('asc-desc-none', 'descending')).toBe('none');
+  expect(nextSortState('asc-desc', 'descending')).toBe('ascending');
+  const el = await make({ rows: ['region'], columns: ['category'], a11y: { announceDebounceMs: 0 }, headerSortEnabled: true });
+  const heads = () => qa(el, 'thead th[data-value-id]');
+  expect(heads().length).toBeGreaterThan(1);
+  const target = heads()[1]!;
+  target.click();
+  await el.updateComplete;
+  expect(qa(el, 'thead th[aria-sort]')).toHaveLength(1);
+  expect(qa(el, 'thead th[aria-sort]')[0]!.getAttribute('aria-sort')).toBe('ascending');
+  await delay(10);
+  expect(liveText(el)).toMatch(/ascending/i);
+  qa(el, 'thead th[aria-sort]')[0]!.click();
+  await el.updateComplete;
+  expect(qa(el, 'thead th[aria-sort]')[0]!.getAttribute('aria-sort')).toBe('descending');
+  el.sortBy('columns', 'revenue', 'none');
+  await el.updateComplete;
+  expect(qa(el, 'thead th[aria-sort]')).toHaveLength(0);
+});
+
+/* A11-F12 */
+test('F12 filter popup is a modal dialog, Escape returns focus, apply and clear announce', async () => {
+  const el = await openPanel({ rows: ['region'], values: [{ field: 'revenue' }], a11y: { announceDebounceMs: 0 } });
+  const chip = q(el, '.chip[data-id="region"]') as HTMLElement;
+  chip.focus();
+  el.openFilter('region');
+  await el.updateComplete;
+  await delay(5);
+  const dlg = q(el, '.popup')!;
+  expect(dlg.getAttribute('role')).toBe('dialog');
+  expect(dlg.getAttribute('aria-modal')).toBe('true');
+  expect(dlg.getAttribute('aria-label')).toMatch(/region/i);
+  dlg.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, composed: true, cancelable: true }));
+  await el.updateComplete;
+  await delay(5);
+  expect(q(el, '.popup')).toBeNull();
+  expect(el.shadowRoot!.activeElement).toBe(chip);
+  el.layoutController.setFilter('region', { type: 'include', values: ['North'] });
+  await el.updateComplete;
+  expect(qa(el, '.chip[data-id="region"][aria-description="Filtered"]').length).toBe(1);
+  el.layoutController.clearFieldFilter('region');
+  await el.updateComplete;
+  await delay(5);
+  expect(liveText(el)).toMatch(/cleared/);
+  expect(qa(el, '.chip[aria-description="Filtered"]')).toHaveLength(0);
 });

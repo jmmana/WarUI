@@ -77,6 +77,7 @@ import {
   WarPivotGridA11yController,
   type WarPivotGridA11yHost,
 } from './pivot-a11-dom.js';
+import { nextSortState } from './pivot-a11.js';
 import type {
   WarPivotGridAriaSnapshot,
   WarPivotGridCellHeaders,
@@ -1348,8 +1349,34 @@ export class WarPivotGrid extends WarElement {
       toggleRow: (path, open) => this.setMember('rows', [...path], open),
       toggleColumn: (path, open) => this.setMember('columns', [...path], open),
       scrollToRow: (i) => this.scrollToRow(i),
+      shiftColumnMember: (key, delta) => {
+        const info = this.colPaths.get(key);
+        if (!info || !this.result) return false;
+        let parent: PivotAxisNode = this.result.colTree;
+        for (const k of info.path.slice(0, -1))
+          parent = parent.children.find((c) => c.key === k) ?? parent;
+        const at = parent.children.findIndex(
+          (c) => c.key === info.path[info.path.length - 1],
+        );
+        return this.reorderMember('columns', info.path, at + delta);
+      },
       requestUpdate: () => this.requestUpdate(),
     };
+  }
+
+  /** @internal */
+  a11yRowCount(): number {
+    return this.rowItems().length;
+  }
+
+  /** @internal */
+  a11yText(key: string, params?: Record<string, string | number>): string {
+    return this.a11yCtl.t(key, params);
+  }
+
+  /** Opens the member filter of a field (dialog with focus on the search box). */
+  openFilter(field: string): void {
+    this.layoutController.openFilter(field);
   }
 
   /** Root ARIA attributes and the rendered row window, for inspection. */
@@ -1377,7 +1404,10 @@ export class WarPivotGrid extends WarElement {
     this.a11yCtl.scrollCellIntoView(row, col);
   }
 
-  /** Announces a message through the single polite live region. */
+
+  private lazyLoading = new Set<string>();
+
+  /** @internal */
   announceMessage(
     message: string,
     politeness: 'polite' | 'assertive' = 'polite',
@@ -1385,7 +1415,91 @@ export class WarPivotGrid extends WarElement {
     this.a11yCtl.announce(message, politeness);
   }
 
-  private lazyLoading = new Set<string>();
+  private calcStartedAt = 0;
+  private a11yCalcStart(): void {
+    this.calcStartedAt = Date.now();
+    this.emit('calculation-start', {});
+    if (this.a11y) this.a11yCtl.announcer.startWork(this.a11yCtl.t('stillWorking'));
+  }
+  private a11yCalcEnd(): void {
+    this.emit('calculation-end', { durationMs: Date.now() - this.calcStartedAt });
+    if (!this.a11y) return;
+    this.a11yCtl.announcer.endWork();
+    const rows = this.a11yRows().length;
+    const cols = this.colItems().length;
+    this.a11yCtl.announce(this.a11yCtl.summary(rows, cols));
+  }
+  private a11yCalcFail(error: unknown): void {
+    this.emit('calculation-end', { error: String(error) });
+    this.a11yCtl.announcer.endWork();
+    if (this.a11y)
+      this.a11yCtl.announce(this.a11yCtl.t('calcError', { error: String((error as Error)?.message ?? error) }), 'assertive');
+  }
+
+  /** Moves a field to a position inside its current area. */
+  reorderField(id: string, index: number): boolean {
+    const info = this.layoutController.model.fieldInfo(id);
+    if (!info?.area) return false;
+    return this.moveField(id, info.area, index);
+  }
+
+  /** Puts a member at a position among its siblings (custom member order). */
+  reorderMember(
+    axis: 'rows' | 'columns',
+    path: readonly string[],
+    index: number,
+  ): boolean {
+    const tree = axis === 'rows' ? this.result?.rowTree : this.result?.colTree;
+    if (!tree || path.length === 0) return false;
+    let parent: PivotAxisNode = tree;
+    for (const k of path.slice(0, -1)) {
+      const next = parent.children.find((c) => c.key === k);
+      if (!next) return false;
+      parent = next;
+    }
+    const keys = parent.children.map((c) => c.key);
+    const from = keys.indexOf(path[path.length - 1] as string);
+    const field = (axis === 'rows' ? this.rows : this.columns)[path.length - 1];
+    if (from < 0 || !field || !this.allowMemberReorder()) return false;
+    const to = Math.max(0, Math.min(keys.length - 1, index));
+    keys.splice(to, 0, ...keys.splice(from, 1));
+    this.setFieldSort(field, { mode: 'custom', customOrder: keys });
+    this.emit('member-reordered', { axis, path: [...path], index: to });
+    this.a11yCtl.announce(
+      this.a11yCtl.t('reordered', {
+        name: String(path[path.length - 1]),
+        pos: to + 1,
+        size: keys.length,
+      }),
+    );
+    return true;
+  }
+
+  private allowMemberReorder(): boolean {
+    return this.a11y?.allowMemberReorder !== false;
+  }
+
+  /** Sorts the columns by a measure, or clears the sort with `none`. */
+  sortBy(
+    axis: 'rows' | 'columns',
+    measure: string,
+    direction: 'asc' | 'desc' | 'none',
+  ): void {
+    const field = this.rows[0];
+    if (!field) return;
+    if (direction === 'none') this.setFieldSort(field, undefined);
+    else
+      this.setFieldSort(field, {
+        mode: 'value',
+        measure,
+        columnPath: [],
+        order: direction,
+      });
+    this.emit('sort-changed', { axis, measure, direction });
+    this.a11yCtl.announce(
+      this.a11yCtl.t(direction === 'asc' ? 'sortedAsc' : direction === 'desc' ? 'sortedDesc' : 'sortedNone') + `: ${measure}`,
+    );
+  }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
@@ -1865,13 +1979,24 @@ export class WarPivotGrid extends WarElement {
     if (!engine) return;
     if (this.worker?.enabled || this.computeMode === 'worker') {
       this.emit('compute-start', { mode: 'worker' });
-      void this.workerCompute().then(() =>
-        this.emit('compute-end', { mode: 'worker' }),
-      );
+      this.a11yCalcStart();
+      void this.workerCompute()
+        .then(() => {
+          this.emit('compute-end', { mode: 'worker' });
+          this.a11yCalcEnd();
+        })
+        .catch((error: unknown) => this.a11yCalcFail(error));
       return;
     }
-    this.result = this.post(engine.compute());
+    this.a11yCalcStart();
+    try {
+      this.result = this.post(engine.compute());
+    } catch (error) {
+      this.a11yCalcFail(error);
+      throw error;
+    }
     this.report();
+    this.a11yCalcEnd();
   }
 
   private async recompute(): Promise<void> {
@@ -8830,15 +8955,23 @@ export class WarPivotGrid extends WarElement {
     const measure = result.values[c.vi]?.id;
     if (!field || !measure) return;
     const path = c.kind === 'grand' ? [] : [...c.node.path];
-    const current = this.sortAria(c, result);
-    if (current === 'descending') this.setFieldSort(field, undefined);
+    const current = this.sortAria(c, result) ?? 'none';
+    const next = nextSortState(this.a11y?.sortCycle ?? 'asc-desc-none', current);
+    if (next === 'none') this.setFieldSort(field, undefined);
     else
       this.setFieldSort(field, {
         mode: 'value',
         measure,
         columnPath: path,
-        order: current === 'ascending' ? 'desc' : 'asc',
+        order: next === 'ascending' ? 'asc' : 'desc',
       });
+    this.emit('sort-changed', { axis: 'columns', measure, direction: next });
+    this.a11yCtl.announce(
+      this.a11yCtl.t(
+        next === 'ascending' ? 'sortedAsc' : next === 'descending' ? 'sortedDesc' : 'sortedNone',
+      ) + `: ${result.values[c.vi]?.caption ?? measure}`,
+    );
+    this.a11yCtl.restoreFocusAfterRender(e.currentTarget as Element | null);
   }
 
   private renderFilterChrome(): TemplateResult | typeof nothing {
@@ -9404,6 +9537,8 @@ export class WarPivotGrid extends WarElement {
                     data-cf=${fxc ? ckey : nothing}
                     data-rules=${fxc?.ruleIds.join(' ') || nothing}
                     title=${this.fullText(v, vi, kind) ?? nothing}
+                    data-measure=${result.values[vi]?.caption ?? nothing}
+                    data-aggregate=${result.values[vi]?.aggregate ?? nothing}
                     data-state=${state}
                     data-empty=${state === 'no-data' ? 'no-data' : v === undefined || v === null ? 'null' : nothing}
                     aria-invalid=${err?.kind === 'error' ? 'true' : nothing}

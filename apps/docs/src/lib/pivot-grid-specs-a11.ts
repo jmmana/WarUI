@@ -131,4 +131,14 @@ export const pivotSpecsA11: Record<string, PivotSpec> = {
       state: (el: any) => JSON.stringify(el.getFocusedCell() ?? null),
     },
   ],
+  'PIVO-A11-F07': [
+    'Visible, Unobscured Focus Indicator',
+    'Every focused header and cell draws an outline ring inside its bounds, using --war-focus-ring-color, --war-focus-ring-width and --war-focus-ring-offset. focusRingMode always also shows it for pointer focus. Scrolling reveals a focused cell below the sticky headers (scroll padding).',
+    {
+      props: { rows: ['region'], columns: ['category'], values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }], a11y: { ariaLabel: 'Sales pivot', focusRingMode: 'keyboard' } },
+      actions: { 'Ring: always': (el: any) => { el.a11y = { ...el.a11y, focusRingMode: 'always' }; }, 'Ring: keyboard': (el: any) => { el.a11y = { ...el.a11y, focusRingMode: 'keyboard' }; }, 'Wide ring': (el: any) => { el.style.setProperty('--war-focus-ring-width', '4px'); }, 'Focus (6, 1)': (el: any) => el.focusCellA11y(6, 1) },
+      
+      state: (el: any) => String(el.hasAttribute('data-focus-always')) + ' ' + JSON.stringify(el.getFocusedCell() ?? null),
+    },
+  ],
 };

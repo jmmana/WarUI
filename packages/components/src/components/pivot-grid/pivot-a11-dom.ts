@@ -2,6 +2,7 @@ import { devWarn } from '../../base/dev-warn.js';
 import {
   a11yBundleFor,
   a11yText,
+  cellAccessibleName,
   ariaCounts,
   expandKeyAction,
   hasAccessibleName,
@@ -10,6 +11,7 @@ import {
   keyName,
   navigate,
   pageRowCount,
+  reorderKey,
   resolveGridRole,
   scrollDelta,
   WarPivotGridAnnouncer,
@@ -45,6 +47,7 @@ export interface WarPivotGridA11yHost {
   toggleRow(path: readonly string[], open: boolean): void;
   toggleColumn(path: readonly string[], open: boolean): void;
   scrollToRow(index: number): void;
+  shiftColumnMember(key: string, delta: number): boolean;
   requestUpdate(): void;
 }
 
@@ -107,6 +110,21 @@ export class WarPivotGridA11yController {
         'table[role="grid"], table[role="treegrid"]',
       ) ?? null
     );
+  }
+
+  summary(rows: number, cols: number): string {
+    const tpl = this.opts.announcementTemplates?.recalculated;
+    const b = tpl ? { ...this.bundle, recalculated: tpl } : this.bundle;
+    return a11yText(b, 'recalculated', { rows, cols }, this.h.locale() || 'en');
+  }
+
+  /** Keeps keyboard focus on the same header after a re-render. */
+  restoreFocusAfterRender(cell: Element | null): void {
+    const pos = cell ? this.posOf(cell) : undefined;
+    if (pos) {
+      this.pending = pos;
+      this.h.requestUpdate();
+    }
   }
 
   /* ---------------------------- live region --------------------------- */
@@ -267,11 +285,46 @@ export class WarPivotGridA11yController {
         o.forcedColorsAdjust === 'preserve-data-colors',
       );
     }
+    this.nameCells(table);
     this.refreshOneCellTabbable(table);
     if (this.pending) {
       const p = this.pending;
       this.pending = undefined;
       this.focusNow(p);
+    }
+  }
+
+  /** Computed accessible names for value cells, per the configured verbosity. */
+  private nameCells(table: HTMLTableElement): void {
+    const o = this.opts;
+    if (
+      !o.cellAriaVerbosity &&
+      !o.cellAriaLabel &&
+      o.emptyCellText === undefined &&
+      o.errorCellText === undefined
+    )
+      return;
+    for (const td of table.querySelectorAll<HTMLElement>('td[role="gridcell"]')) {
+      const formatted = (td.textContent ?? '').replace(/\s+/g, ' ').trim();
+      const full = td.getAttribute('title');
+      const empty = td.hasAttribute('data-empty') || formatted === '';
+      const errored = td.getAttribute('aria-invalid') === 'true';
+      const named = cellAccessibleName(
+        {
+          value: formatted,
+          formatted: full && o.cellAriaVerbosity !== 'minimal' ? full : formatted,
+          measure: td.dataset.measure ?? '',
+          aggregate: td.dataset.aggregate ?? '',
+          rowPath: [],
+          columnPath: [],
+          empty,
+          error: errored ? (td.getAttribute('aria-description') ?? 'Error') : undefined,
+        },
+        o,
+        this.bundle,
+      );
+      td.setAttribute('aria-label', named.name);
+      if (named.description) td.setAttribute('aria-description', named.description);
     }
   }
 
@@ -494,7 +547,7 @@ export class WarPivotGridA11yController {
   onKey(e: KeyboardEvent): boolean {
     if (!this.enabled) return false;
     const target = (e.composedPath()[0] ?? e.target) as HTMLElement | undefined;
-    const cell = target?.closest?.('th, td');
+    const cell = target?.closest?.<HTMLElement>('th, td');
     if (!cell || !this.table()?.contains(cell)) return false;
     if (
       (e.target as HTMLElement | null)?.closest?.(
@@ -516,6 +569,43 @@ export class WarPivotGridA11yController {
     if (act === 'help') {
       e.preventDefault();
       this.h.emit('shortcut-triggered', { action: act, key: name });
+      return true;
+    }
+    if (cell.getAttribute('role') === 'columnheader' && cell.hasAttribute('aria-expanded')) {
+      const open = cell.getAttribute('aria-expanded') === 'true';
+      const fwd = this.rtl ? 'ArrowLeft' : 'ArrowRight';
+      const back = this.rtl ? 'ArrowRight' : 'ArrowLeft';
+      const toggle = cell.querySelector<HTMLElement>('button.toggle');
+      if (toggle && (e.key === 'Enter' || (e.key === fwd && !open) || (e.key === back && open))) {
+        e.preventDefault();
+        toggle.click();
+        const p = this.posOf(cell);
+        if (p) this.pending = p;
+        this.announce(this.t(open ? 'collapsed' : 'expanded'));
+        return true;
+      }
+    }
+    if (
+      cell.getAttribute('role') === 'columnheader' &&
+      cell.hasAttribute('data-value-id') &&
+      !cell.hasAttribute('aria-expanded') &&
+      ((this.opts.sortTriggerKey ?? 'Enter') === 'Enter'
+        ? e.key === 'Enter' && !e.ctrlKey
+        : e.key === 'Enter' && e.ctrlKey)
+    ) {
+      e.preventDefault();
+      cell.click();
+      return true;
+    }
+    const rk = reorderKey(e.key, this.opts.reorderModifier ?? 'Alt', e, this.rtl);
+    const colKey = cell.dataset.columnKey;
+    if (rk && colKey && cell.getAttribute('role') === 'columnheader' && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
+      e.preventDefault();
+      const ok = this.h.shiftColumnMember(colKey, rk === 'left' ? -1 : 1);
+      if (ok) {
+        const p = this.posOf(cell);
+        if (p) this.pending = p;
+      }
       return true;
     }
     const isRowHead = cell.getAttribute('role') === 'rowheader';

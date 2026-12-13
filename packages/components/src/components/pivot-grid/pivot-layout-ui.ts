@@ -97,7 +97,11 @@ export interface WarPivotGridLayoutPersistenceOptions {
   migrate?: (stored: unknown) => WarPivotGridLayoutState | undefined;
 }
 
-import type { WarPivotGridA11yExtended } from './pivot-a11.js';
+import {
+  reorderIndex,
+  reorderKey,
+  type WarPivotGridA11yExtended,
+} from './pivot-a11.js';
 
 export interface WarPivotGridA11yOptions extends WarPivotGridA11yExtended {
   announceLayoutChanges?: 'off' | 'brief' | 'verbose';
@@ -179,6 +183,9 @@ export interface ControllerHost {
   layoutHistory: WarPivotGridLayoutHistoryOptions | undefined;
   layoutPersistence: WarPivotGridLayoutPersistenceOptions | undefined;
   a11y: WarPivotGridA11yOptions | undefined;
+  announceMessage(message: string): void;
+  a11yRowCount(): number;
+  a11yText(key: string, params?: Record<string, string | number>): string;
   messages: WarPivotGridMessages | undefined;
   readonly fieldDefMap: ReadonlyMap<
     string,
@@ -785,6 +792,7 @@ export class PivotLayoutController {
     const sc = this.host.fieldList?.shortcuts ?? {};
     const mode = this.keyboardMode();
     const g = this.grab;
+    if (!g && this.reorderByKey(event, id)) return;
     if (g) {
       const areas = PIVOT_AREAS;
       let { area: ta, index } = g;
@@ -863,6 +871,28 @@ export class PivotLayoutController {
     }
   }
 
+  /** Alt+Arrow (or the configured modifier) moves a chip one place in its area. */
+  private reorderByKey(event: KeyboardEvent, id: string): boolean {
+    const dir = reorderKey(
+      event.key,
+      this.host.a11y?.reorderModifier ?? 'Alt',
+      event,
+      this.host.a11y?.direction === 'rtl',
+    );
+    const info = this.model.fieldInfo(id);
+    if (!dir || !info?.area) return false;
+    event.preventDefault();
+    const size = this.model.areaIds(info.area).length;
+    const to = reorderIndex(info.areaIndex, size, dir);
+    if (to.disabled) return true;
+    this.moveWithEvents(id, info.area, to.index, 'keyboard');
+    this.announce(
+      `${this.chipLabel(id)} moved, ${to.index + 1} of ${size}`,
+    );
+    void this.host.updateComplete.then(() => this.focusChip(id));
+    return true;
+  }
+
   focusChip(id: string): void {
     this.host.shadowRoot
       ?.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"]`)
@@ -913,6 +943,55 @@ export class PivotLayoutController {
 
   // ---------------------------------------------------------- filter popup
 
+  private popupReturn: HTMLElement | undefined;
+
+  /** Escape closes without applying and returns focus; Ctrl+A selects every member. */
+  private onPopupKey(e: KeyboardEvent): void {
+    const p = this.popup;
+    if (!p) return;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      this.popup = undefined;
+      this.host.requestUpdate();
+      const back = this.popupReturn;
+      void this.host.updateComplete.then(() => back?.focus());
+      return;
+    }
+    if (
+      (e.key === 'a' || e.key === 'A') &&
+      (e.ctrlKey || e.metaKey) &&
+      (e.target as HTMLElement).getAttribute?.('type') !== 'search'
+    ) {
+      e.preventDefault();
+      for (const m of this.popupMembers()) p.selected.add(m.key);
+      this.host.requestUpdate();
+      return;
+    }
+    if (e.key === 'Tab') {
+      const items = [
+        ...(this.host.shadowRoot?.querySelectorAll<HTMLElement>(
+          '.popup input, .popup select, .popup button',
+        ) ?? []),
+      ].filter((x) => !x.hasAttribute('disabled'));
+      const first = items[0];
+      const last = items[items.length - 1];
+      let at: Element | null | undefined;
+      try {
+        at = this.host.shadowRoot?.activeElement;
+      } catch {
+        at = undefined;
+      }
+      if (e.shiftKey && at === first) {
+        e.preventDefault();
+        last?.focus();
+      } else if (!e.shiftKey && at === last) {
+        e.preventDefault();
+        first?.focus();
+      }
+    }
+  }
+
   openFilter(field: string): void {
     const existing = this.host.fieldFilters.get(field);
     const members = this.host.fieldMembers(field);
@@ -932,6 +1011,20 @@ export class PivotLayoutController {
         if (k !== undefined) selected.add(k);
       }
     }
+    let active: Element | null | undefined;
+    try {
+      active = this.host.shadowRoot?.activeElement;
+    } catch {
+      active = undefined;
+    }
+    this.popupReturn = active instanceof HTMLElement ? active : undefined;
+    void this.host.updateComplete.then(() => {
+      void this.host.updateComplete.then(() =>
+        this.host.shadowRoot
+          ?.querySelector<HTMLElement>('.popup .popup-search, .popup input, .popup select')
+          ?.focus(),
+      );
+    });
     this.popup = {
       field,
       type: existing?.type ?? 'include',
@@ -1021,6 +1114,17 @@ export class PivotLayoutController {
         }),
       );
       this.popup = undefined;
+      const back = this.popupReturn;
+      void this.host.updateComplete.then(() => {
+        back?.focus();
+        this.host.announceMessage(
+          this.host.a11yText('filterApplied', {
+            field: this.captionOf(p.field),
+            members: checked.length,
+            rows: this.host.a11yRowCount(),
+          }),
+        );
+      });
     }
     this.host.requestUpdate();
   }
@@ -1044,6 +1148,9 @@ export class PivotLayoutController {
 
   clearFieldFilter(field: string): void {
     this.setFilter(field, undefined, this.host.fieldFilters.get(field));
+    this.host.announceMessage(
+      this.host.a11yText('filterCleared', { field: this.captionOf(field) }),
+    );
   }
 
   // -------------------------------------------------------- value settings
@@ -1117,6 +1224,7 @@ export class PivotLayoutController {
       data-id=${id}
       data-area=${area}
       ?data-grabbed=${grabbed}
+      aria-description=${filtered ? 'Filtered' : nothing}
       aria-grabbed=${grabbed ? 'true' : nothing}
       @dragstart=${(e: DragEvent) => {
         if (!draggable) return e.preventDefault();
@@ -1663,7 +1771,9 @@ export class PivotLayoutController {
           ? html`<div
               class="popup"
               role="dialog"
+              aria-modal="true"
               aria-label=${this.t('filter.title', { field: this.captionOf(p.field) })}
+              @keydown=${(e: KeyboardEvent) => this.onPopupKey(e)}
             >
               <label
                 >${this.t('filter.type')}
