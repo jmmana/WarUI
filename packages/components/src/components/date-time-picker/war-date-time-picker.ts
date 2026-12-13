@@ -3440,7 +3440,7 @@ export class WarDateTimePicker extends WarElement {
     const output = this.getRangeOutput();
     this.emit('range-change', { value: { ...range }, complete, output });
     if (complete) this.emit('range-commit', { value: { ...range }, output });
-    if (this.rangeAnnouncements) {
+    if (this.announce || this.rangeAnnouncements) {
       const text = !range.start
         ? 'Range cleared'
         : complete
