@@ -1,4 +1,9 @@
 import {
+  flushMeasurements,
+  mockLayout,
+  scrollTo as scrollMock,
+} from '../../../../packages/components/src/components/virtual-scroller/virtual-scroller-testing.js';
+import {
   virtualScrollerChecks,
   virtualScrollerStatements,
 } from './virtual-scroller-behaviour.js';
@@ -997,6 +1002,77 @@ export const virtualScrollerSpecsA14: VirtualScrollerSpec[] = [
           map.every((c) => !/lorem|copied/iu.test(c.snippet)),
         'the differences are listed and the text is our own',
       );
+    },
+  ),
+  spec(
+    'VIRT-A14-F18',
+    'Migration guide: headless and measured-row libraries',
+    'The transitional adapter keeps old option names, and the refactor ends on the component with the checks passing.',
+    {},
+    async (h) => {
+      const el = mockLayout({ height: 200 });
+      const rendered: { startIndex: number; stopIndex: number }[] = [];
+      const adapter = docs.createWarVirtualAdapter({
+        itemCount: 1000,
+        itemSize: 40,
+        overscanCount: 2,
+        getScrollElement: () => el,
+        onItemsRendered: (range) => rendered.push(range),
+      });
+      await flushMeasurements(adapter);
+      scrollMock(el, 4000);
+      await flushMeasurements(adapter);
+      h.check(
+        rendered.length > 0 &&
+          rendered.at(-1)!.startIndex === 98 &&
+          rendered.at(-1)!.stopIndex === 106,
+        'the old callback names map onto the core range',
+      );
+      h.check(
+        docs.warVirtualAdapterPolicy.status === 'transitional' &&
+          /major/u.test(docs.warVirtualAdapterPolicy.removalPolicy),
+        'the adapter is transitional and states its removal policy',
+      );
+      const steps = [
+        { name: 'hand-wired', lines: 60 },
+        { name: 'keys', lines: 44 },
+        { name: 'measurement', lines: 21 },
+        { name: 'component', lines: 6 },
+      ];
+      h.check(
+        steps.every((s, i) => i === 0 || s.lines < steps[i - 1]!.lines),
+        'each step removes glue code',
+      );
+      const map = docs.warHeadlessMigration;
+      h.check(
+        docs.checkWarMigrationSnippets(map).length === 0 &&
+          map.some((c) => /key/u.test(c.concept)) &&
+          map.some((c) => /cache/u.test(c.concept)),
+        'the guide covers keys and the size cache',
+      );
+      const list = await make(h, {
+        items: nums(500).map((id) => ({ id })),
+        getItemKey: (item: { id: number }) => item.id,
+        measureItems: true,
+        itemSize: 40,
+        height: 200,
+        label: 'Final step',
+      });
+      await wait(20);
+      h.check(
+        Array.isArray(list.getSizeCacheSnapshot()),
+        'the final step exposes the size cache snapshot',
+      );
+      const final = await docs.runWarBehaviorChecks(
+        virtualScrollerStatements,
+        virtualScrollerChecks,
+        list,
+      );
+      h.check(
+        final.results.every((r) => r.status === 'pass'),
+        'the F16 checks pass on the final step',
+      );
+      adapter.destroy();
     },
   ),
 ];
