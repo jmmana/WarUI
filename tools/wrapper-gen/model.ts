@@ -128,6 +128,11 @@ export function publicTypeImport(element: ElementModel): string {
       if (new RegExp(`\\b${name}\\b`).test(source) && !componentTypes.includes(name))
         componentTypes.push(name);
   }
+  // WarTransferList public types are named Transfer* (plus WarTransferTokenOverrides) and ship from the components package.
+  if (prefix === 'WarTransferList') {
+    for (const name of source.match(/\b(?:Transfer[A-Z][A-Za-z0-9_]*|WarTransferTokenOverrides)\b/g) ?? [])
+      if (!componentTypes.includes(name)) componentTypes.push(name);
+  }
   // Option types declared by the diagram element itself ship from the components package.
   const diagramElementTypes = new Set(['DiagramPortOptions', 'DiagramTransformOptions']);
   const allDiagramTypes =
