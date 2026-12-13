@@ -820,3 +820,13 @@ it('ACCO-A11-F17 upgrades native details keeping the open state and fires upgrad
   await settle(el);
   expect(upgrades).toHaveLength(1);
 });
+
+it('ACCO-A11-F17 selection checkbox renders at the end position in the heading', async () => {
+  const el = await mountGrouped({
+    selectionMode: 'multiple',
+    selectionPosition: 'end',
+  });
+  const heading = el.getItems()[0]!.shadowRoot!.querySelector('.heading')!;
+  expect(heading.lastElementChild!.matches('.select-box, slot')).toBe(true);
+  expect(heading.querySelector('.select-box')).not.toBeNull();
+});

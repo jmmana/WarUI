@@ -422,7 +422,6 @@ export class WarAccordionItem extends WarElement {
             >${this.messages.retry}</span
           >
         </button>
-        ${this.#selectBox('end')}
         <slot name="headerActions"></slot>
       </div>`;
     if (this.loader && this.loadState === 'ready')
@@ -902,6 +901,7 @@ export class WarAccordionItem extends WarElement {
         >
           ${zone ? indicator : html`${start}${text}${end}`}
         </button>
+        ${this.#selectBox('end')}
         <slot name="headerActions"></slot>
       </div>
       <div
