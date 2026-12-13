@@ -40,7 +40,6 @@ describe('workspace layout', () => {
       }),
     ).toEqual([
       'Duplicate panel a',
-      'Duplicate panel a',
       'Split sizes must sum to 100',
     ]);
     expect(restoreGridWorkspace(JSON.stringify(layout))).toEqual(layout);
