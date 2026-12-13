@@ -10,7 +10,12 @@ import {
 } from './paging.js';
 
 const keyOf = (host: PagingHost, page: number, size: number): string =>
-  JSON.stringify([page, size, host.sortDescriptors ?? null, host.searchText ?? '']);
+  JSON.stringify([
+    page,
+    size,
+    host.sortDescriptors ?? null,
+    host.searchText ?? '',
+  ]);
 
 function apply(
   host: PagingHost,
@@ -22,7 +27,9 @@ function apply(
   const total =
     result.total ??
     options.totalCount ??
-    (page - 1) * size + result.items.length + (result.items.length >= size ? 1 : 0);
+    (page - 1) * size +
+      result.items.length +
+      (result.items.length >= size ? 1 : 0);
   setTotal(host, total);
   remoteOf(host).known = total;
   host.data = result.items;

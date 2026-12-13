@@ -390,3 +390,116 @@ describe('WarDataView DATA-A06 pager variants', () => {
     );
   });
 });
+
+describe('WarDataView DATA-A06 remote paging', () => {
+  function remote(overrides: Record<string, unknown> = {}) {
+    const calls: { page: number; signal: AbortSignal }[] = [];
+    const resolvers: (() => void)[] = [];
+    const load = vi.fn(
+      (params: { page: number; pageSize: number }, signal: AbortSignal) =>
+        new Promise<{ items: { id: number }[]; total: number }>((resolve) => {
+          calls.push({ page: params.page, signal });
+          resolvers.push(() =>
+            resolve({
+              items: [{ id: params.page * 100 }],
+              total: 500,
+            }),
+          );
+        }),
+    );
+    return { load, calls, resolvers, overrides };
+  }
+  async function make(r: ReturnType<typeof remote>): Promise<WarDataView> {
+    const element = view();
+    element.paging = { pageSize: 25, load: r.load, ...r.overrides };
+    await mount(element);
+    return element;
+  }
+
+  it('DATA-A06-F04 renders only the latest response and aborts outdated requests', async () => {
+    const r = remote();
+    const element = await make(r);
+    expect(element.getAttribute('aria-busy')).toBe('true');
+    r.resolvers[0]!();
+    await flush();
+    await element.updateComplete;
+    expect(element.getPageInfo()).toMatchObject({ total: 500, pageCount: 20 });
+    element.goToPagerPage(2);
+    await element.updateComplete;
+    element.goToPagerPage(3);
+    await element.updateComplete;
+    element.goToPagerPage(4);
+    await element.updateComplete;
+    expect(r.calls.map((c) => c.page)).toEqual([1, 2, 3, 4]);
+    expect(r.calls[1]!.signal.aborted).toBe(true);
+    expect(r.calls[2]!.signal.aborted).toBe(true);
+    r.resolvers[2]!();
+    r.resolvers[3]!();
+    await flush();
+    await element.updateComplete;
+    expect(element.visibleKeys()).toEqual([400]);
+    expect(element.hasAttribute('aria-busy')).toBe(false);
+  });
+
+  it('DATA-A06-F04 serves cache hits without load, evicts LRU pages and refresh clears the cache', async () => {
+    const r = remote({ cachePages: 2 });
+    const element = await make(r);
+    const settle = async (): Promise<void> => {
+      r.resolvers.at(-1)!();
+      await flush();
+      await element.updateComplete;
+    };
+    await settle();
+    element.goToPagerPage(2);
+    await element.updateComplete;
+    await settle();
+    element.goToPagerPage(1);
+    await element.updateComplete;
+    expect(r.load).toHaveBeenCalledTimes(2);
+    element.goToPagerPage(3);
+    await element.updateComplete;
+    await settle();
+    element.goToPagerPage(2);
+    await element.updateComplete;
+    // page 2 was the least recently used entry, so it was evicted
+    expect(r.load).toHaveBeenCalledTimes(4);
+    element.refreshPage();
+    await element.updateComplete;
+    expect(r.load).toHaveBeenCalledTimes(5);
+  });
+
+  it('DATA-A06-F04 shows an alert with retry on failure and keeps working when load throws', async () => {
+    let fail = true;
+    const element = view();
+    element.paging = {
+      pageSize: 10,
+      load: async () => {
+        if (fail) throw new Error('down');
+        return { items: [{ id: 1 }], total: 1 };
+      },
+    };
+    const errors = vi.fn();
+    element.addEventListener('war-load-error', () => errors());
+    await mount(element);
+    await flush();
+    await element.updateComplete;
+    expect(errors).toHaveBeenCalled();
+    const alert = element.shadowRoot!.querySelector('[role="alert"]')!;
+    fail = false;
+    alert.querySelector('button')!.click();
+    await element.updateComplete;
+    await flush();
+    await element.updateComplete;
+    expect(element.shadowRoot!.querySelector('[role="alert"]')).toBeNull();
+    expect(element.visibleKeys()).toEqual([1]);
+    const sync = view();
+    sync.paging = {
+      load: () => {
+        throw new Error('sync');
+      },
+    };
+    await mount(sync);
+    await flush();
+    expect(sync.shadowRoot!.querySelector('[role="alert"]')).not.toBeNull();
+  });
+});
