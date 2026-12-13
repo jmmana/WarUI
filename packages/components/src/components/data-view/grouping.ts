@@ -21,7 +21,23 @@ export interface WarDataViewGroupsChange {
   groups: WarDataViewGroupInfo[];
 }
 
-export interface WarDataViewGroupingOptions {
+export type WarDataViewGroupSort =
+  | 'asc'
+  | 'desc'
+  | 'source'
+  | ((a: WarDataViewGroupInfo, b: WarDataViewGroupInfo) => number);
+
+/** Extra grouping options, set through the single `groupOptions` property. */
+export interface WarDataViewGroupOptions {
+  /** One sort for every level, or one entry per level. */
+  groupSort?: WarDataViewGroupSort | WarDataViewGroupSort[];
+  /** 'key', 'count' or an aggregate id. */
+  groupSortBy?: string | string[];
+  /** Keys that come first, in this order (one list, or one per level). */
+  groupOrder?: string[] | string[][];
+}
+
+export interface WarDataViewGroupingOptions extends WarDataViewGroupOptions {
   groupBy: WarDataViewGroupSpec | WarDataViewGroupSpec[] | undefined;
   groupHeaderLabel?: (key: string, group: WarDataViewGroupInfo) => string;
   groupKeyEquals?: (a: unknown, b: unknown) => boolean;
@@ -31,6 +47,7 @@ export interface WarDataViewGroupingOptions {
 
 interface Node extends WarDataViewGroupInfo {
   raw: unknown;
+  aggregates?: Record<string, unknown>;
   entries: Entry[];
   children: Node[];
 }
@@ -95,6 +112,59 @@ export function normaliseGroupSpecs(
   return out.slice(0, Math.max(1, maxDepth));
 }
 
+function compareKeys(a: Node, b: Node): number {
+  if (typeof a.raw === 'number' && typeof b.raw === 'number')
+    return a.raw - b.raw;
+  return a.key.localeCompare(b.key, undefined, { numeric: true });
+}
+
+function sortNodes(
+  nodes: Node[],
+  level: number,
+  options: WarDataViewGroupingOptions,
+): void {
+  const sort = Array.isArray(options.groupSort)
+    ? options.groupSort[level]
+    : options.groupSort;
+  const by = Array.isArray(options.groupSortBy)
+    ? options.groupSortBy[level]
+    : options.groupSortBy;
+  const order = Array.isArray(options.groupOrder?.[0])
+    ? (options.groupOrder as string[][])[level]
+    : (options.groupOrder as string[] | undefined);
+  const rank = (node: Node): number => {
+    const at = order?.indexOf(node.key) ?? -1;
+    return at < 0 ? Infinity : at;
+  };
+  const metric = (node: Node): number => {
+    if (by === 'count') return node.count;
+    const value = by && by !== 'key' ? node.aggregates?.[by] : undefined;
+    return typeof value === 'number' ? value : 0;
+  };
+  const direction = sort === 'desc' ? -1 : 1;
+  const compare = (a: Node, b: Node): number => {
+    if (typeof sort === 'function') return sort(a, b);
+    if (by && by !== 'key') {
+      const delta = (metric(a) - metric(b)) * direction;
+      return delta || compareKeys(a, b);
+    }
+    return compareKeys(a, b) * direction;
+  };
+  const sorting =
+    sort === 'asc' ||
+    sort === 'desc' ||
+    typeof sort === 'function' ||
+    (by && by !== 'key');
+  if (!sorting && !order?.length) return;
+  const source = new Map(nodes.map((n, i) => [n, i]));
+  nodes.sort((a, b) => {
+    const ra = rank(a);
+    const rb = rank(b);
+    if (ra !== rb) return ra === Infinity ? 1 : rb === Infinity ? -1 : ra - rb;
+    return sorting ? compare(a, b) : source.get(a)! - source.get(b)!;
+  });
+}
+
 /** Builds the group hierarchy; each key function runs once per item. */
 export function buildGroupTree(
   entries: Entry[],
@@ -152,6 +222,7 @@ export function buildGroupTree(
       node.entries.push(entry);
       node.count++;
     }
+    sortNodes(nodes, level, options);
     for (const node of nodes) {
       if (options.groupHeaderLabel)
         node.label = options.groupHeaderLabel(node.key, node);
@@ -179,6 +250,9 @@ export function groupTreeFor(
     options.groupHeaderLabel,
     options.groupKeyEquals,
     options.maxGroupDepth,
+    options.groupSort,
+    options.groupSortBy,
+    options.groupOrder,
   ];
   const hit = cache.get(host);
   if (

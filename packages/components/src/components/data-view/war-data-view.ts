@@ -23,7 +23,10 @@ import type {
   WarDataViewFilterChange,
 } from './facets.js';
 import { dataViewFeatures as F, facetId } from './features.js';
-import type { WarDataViewGroupInfo } from './grouping.js';
+import type {
+  WarDataViewGroupInfo,
+  WarDataViewGroupOptions,
+} from './grouping.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
@@ -213,6 +216,7 @@ export class WarDataView extends WarElement {
     groupKeyEquals: { attribute: false },
     maxGroupDepth: { type: Number, attribute: 'max-group-depth' },
     groupIndent: { type: Number, attribute: 'group-indent' },
+    groupOptions: { attribute: false },
     layoutGroupHeaderTemplates: { attribute: false },
     stickyGroupHeaders: { type: Boolean, attribute: 'sticky-group-headers' },
     collapsedGroups: { attribute: false },
@@ -451,6 +455,7 @@ export class WarDataView extends WarElement {
   declare groupKeyEquals?: (a: unknown, b: unknown) => boolean;
   declare maxGroupDepth?: number;
   declare groupIndent: number;
+  declare groupOptions?: WarDataViewGroupOptions;
   private groupsSeen = '';
   declare layoutGroupHeaderTemplates?: Record<
     string,
@@ -4985,6 +4990,7 @@ export class WarDataView extends WarElement {
   private groupTree(): ReturnType<NonNullable<typeof F.groupTreeFor>> | null {
     if (!this.groupBy || this.grouped || !F.groupTreeFor) return null;
     return F.groupTreeFor(this, this.visible(), {
+      ...this.groupOptions,
       groupBy: this.groupBy,
       groupHeaderLabel: this.groupHeaderLabel,
       groupKeyEquals: this.groupKeyEquals,

@@ -122,3 +122,61 @@ describe('WarDataView DATA-A05 grouping', () => {
     expect(element.getGroups()).toHaveLength(2);
   });
 });
+
+describe('WarDataView DATA-A05-F04 group ordering', () => {
+  const rows = [
+    { id: 1, k: 'b' },
+    { id: 2, k: 'a' },
+    { id: 3, k: 'c' },
+    { id: 4, k: 'c' },
+    { id: 5, k: 'a' },
+    { id: 6, k: 'c' },
+  ];
+  const keys = (element: WarDataView): string[] =>
+    element.getGroups().map((g) => g.key);
+  it('DATA-A05-F04 orders by key, count, source and explicit order', async () => {
+    const element = view();
+    element.data = rows;
+    element.groupBy = 'k';
+    await mount(element);
+    expect(keys(element)).toEqual(['b', 'a', 'c']);
+    element.groupOptions = { groupSort: 'asc' };
+    await element.updateComplete;
+    expect(keys(element)).toEqual(['a', 'b', 'c']);
+    element.groupOptions = { groupSort: 'desc' };
+    await element.updateComplete;
+    expect(keys(element)).toEqual(['c', 'b', 'a']);
+    element.groupOptions = { groupSort: 'desc', groupSortBy: 'count' };
+    await element.updateComplete;
+    expect(keys(element)).toEqual(['c', 'a', 'b']);
+    element.groupOptions = { groupSort: 'asc', groupSortBy: 'count' };
+    await element.updateComplete;
+    expect(keys(element)).toEqual(['b', 'a', 'c']);
+    element.groupOptions = { groupSort: 'source' };
+    await element.updateComplete;
+    expect(keys(element)).toEqual(['b', 'a', 'c']);
+    element.groupOptions = { groupOrder: ['c', 'zzz'], groupSort: 'asc' };
+    await element.updateComplete;
+    expect(keys(element)).toEqual(['c', 'a', 'b']);
+  });
+  it('DATA-A05-F04 supports a comparator and per-level sorts without moving items', async () => {
+    const element = view();
+    element.data = rows.map((r) => ({ ...r, s: r.id % 2 ? 'odd' : 'even' }));
+    element.groupBy = ['s', 'k'];
+    element.groupOptions = {
+      groupSort: ['desc', (a, b) => b.key.localeCompare(a.key)],
+    };
+    await mount(element);
+    expect(keys(element)).toEqual([
+      'odd',
+      '["odd","c"]',
+      '["odd","b"]',
+      '["odd","a"]',
+      'even',
+      '["even","c"]',
+      '["even","a"]',
+    ]);
+    const total = element.getGroups().filter((g) => g.level === 0);
+    expect(total.map((g) => g.count)).toEqual([3, 3]);
+  });
+});
