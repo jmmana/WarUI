@@ -9,7 +9,12 @@ import {
   treePathData,
 } from './tree-grid-kit.js';
 import { createTreeGrid } from '../../../../packages/components/src/components/tree-grid/tree-core-factory.js';
-import { TreeAdapterScope } from '../../../../packages/components/src/components/tree-grid/tree-adapters.js';
+import {
+  TreeAdapterScope,
+  treeBindKeys,
+  treeZoneBridge,
+  warTreeGrid,
+} from '../../../../packages/components/src/components/tree-grid/tree-adapters.js';
 import type { TreeSpec } from './tree-grid-specs.js';
 
 void [
@@ -110,6 +115,88 @@ export const treeSpecsA14: Record<string, TreeSpec> = {
         },
         'Expand all via ref': (el) => {
           el.expandAll?.();
+        },
+      },
+      state: (el) => JSON.stringify({ out: el.dataset.out }),
+    },
+  ],
+  'TREE-A14-F04': [
+    'Angular Adapter',
+    'The zone bridge attaches grid listeners outside the Angular zone and re-enters it only for outputs the host subscribed to. Scroll and pointer events leave the change-detection counter at 0; expanding a node emits one output and one pass. Zoneless mode calls handlers directly.',
+    {
+      data: treeOrg,
+      props: { columns: treeOrgColumns, defaultExpandDepth: 1 },
+      actions: {
+        'Bridge nodeToggle': (el) => {
+          let cd = 0;
+          const out: string[] = [];
+          const zone = {
+            runOutsideAngular: <T>(fn: () => T) => fn(),
+            run: <T>(fn: () => T) => {
+              cd++;
+              return fn();
+            },
+          };
+          treeZoneBridge(
+            el,
+            { 'row-expand': (d) => out.push(JSON.stringify(d)) },
+            zone,
+          );
+          el.dispatchEvent(new CustomEvent('war-scroll'));
+          el.expandAll?.();
+          el.dataset.out = JSON.stringify({
+            cdPasses: cd,
+            outputs: out.length,
+          });
+        },
+      },
+      state: (el) => JSON.stringify({ out: el.dataset.out }),
+    },
+  ],
+  'TREE-A14-F05': [
+    'Vue Adapter',
+    'Expanding in the grid updates the bound expanded-keys array, and editing the array expands or collapses the matching rows (v-model:expandedKeys). Reactive proxies are unwrapped with toRaw before they reach the core, so pushing a row renders it without a rebuild.',
+    {
+      data: treeCatalog,
+      props: {
+        columns: [{ field: 'name' }, { field: 'id' }],
+        defaultExpandDepth: 0,
+      },
+      actions: {
+        'Bind v-model keys': (el) => {
+          let model: string[] = ['hw'];
+          const b = treeBindKeys(el as never, {
+            expandedKeys: { get: () => model, set: (k) => (model = k) },
+          });
+          el.expandRow('sw');
+          model = ['hw', 'hw-cpu'];
+          b.sync();
+          el.dataset.out = JSON.stringify(model);
+        },
+      },
+      state: (el) => JSON.stringify({ out: el.dataset.out }),
+    },
+  ],
+  'TREE-A14-F06': [
+    'Svelte Adapter',
+    'The warTreeGrid action and the component produce the same grid. Changed options are applied with setOptions and no remount, bound keys stay in sync in both directions, and destroy runs when the node is removed.',
+    {
+      data: treeCatalog,
+      props: { columns: [{ field: 'name' }], defaultExpandDepth: 1 },
+      actions: {
+        'Run the action': (el) => {
+          const node = document.createElement('div');
+          const a = warTreeGrid(node, {
+            data: treeCatalog,
+            defaultExpandDepth: 1,
+          });
+          a.update({ columns: [{ field: 'name' }] });
+          const kept = node.children.length;
+          a.destroy();
+          el.dataset.out = JSON.stringify({
+            mountedChildren: kept,
+            afterDestroy: node.children.length,
+          });
         },
       },
       state: (el) => JSON.stringify({ out: el.dataset.out }),

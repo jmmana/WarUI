@@ -25,3 +25,12 @@ export {
   type WarTreeGridCoreOptions,
 } from './tree-core-factory.js';
 export { TreeAdapterScope, treeStableCallbacks } from './tree-adapters.js';
+export {
+  treeBindKeys,
+  treeUnwrapData,
+  treeZoneBridge,
+  warTreeGrid,
+  type TreeActionResult,
+  type TreeKeysModel,
+  type TreeZoneLike,
+} from './tree-adapters.js';

@@ -184,3 +184,101 @@ test('TREE-A14-F03 the adapter scope creates one core per lifetime, survives a S
   expect(live.created).toBe(1);
   live.detach();
 });
+
+test('TREE-A14-F04 the zone bridge runs listeners outside the zone and re-enters it only for subscribed outputs', async () => {
+  const { treeZoneBridge } = await import('./tree-adapters.js');
+  const g = await grid({ defaultExpandDepth: 0 });
+  let cd = 0;
+  let outside = 0;
+  const zone = {
+    runOutsideAngular: <T>(fn: () => T) => {
+      outside++;
+      return fn();
+    },
+    run: <T>(fn: () => T) => {
+      cd++;
+      return fn();
+    },
+  };
+  const toggled: unknown[] = [];
+  const off = treeZoneBridge(g, { 'row-expand': (d) => toggled.push(d) }, zone);
+  expect(outside).toBe(1);
+  // events that are not subscribed never enter the zone (scroll, hover)
+  g.dispatchEvent(new CustomEvent('war-scroll'));
+  g.dispatchEvent(new Event('pointermove'));
+  expect(cd).toBe(0);
+  g.expandRow('a');
+  expect(cd).toBe(1);
+  expect(toggled).toHaveLength(1);
+  off();
+  g.expandRow('b');
+  expect(cd).toBe(1);
+  // zoneless: handlers are called directly
+  const direct: unknown[] = [];
+  const off2 = treeZoneBridge(g, { 'row-collapse': (d) => direct.push(d) });
+  g.collapseRow('a');
+  expect(direct).toHaveLength(1);
+  off2();
+});
+
+test('TREE-A14-F05 vue helpers unwrap proxied data and bind v-model keys both ways', async () => {
+  const { treeUnwrapData, treeBindKeys } = await import('./tree-adapters.js');
+  const raw = org();
+  const wrapped = new WeakMap<object, object>();
+  const proxy = <T extends object>(o: T): T => {
+    const p = new Proxy(o, {});
+    wrapped.set(p, o);
+    return p;
+  };
+  const toRaw = (v: unknown) =>
+    v && typeof v === 'object' && wrapped.has(v as object)
+      ? wrapped.get(v as object)
+      : v;
+  const reactive = proxy(raw.map((r) => proxy(r)));
+  const plain = treeUnwrapData(reactive, toRaw);
+  expect(plain).toEqual(raw);
+  expect(wrapped.has(plain as unknown as object)).toBe(false);
+  const g = await grid({ defaultExpandDepth: 0 });
+  let model: string[] = ['a'];
+  const binding = treeBindKeys(g, {
+    expandedKeys: {
+      get: () => model,
+      set: (k) => {
+        model = k;
+      },
+    },
+  });
+  await settle(g);
+  expect(exp(g)).toEqual(['a']);
+  // grid -> array
+  g.expandRow('b');
+  await settle(g);
+  expect(model.sort()).toEqual(['a', 'b']);
+  // array -> grid
+  model = ['c', 'a1'].filter((x) => x !== 'c');
+  binding.sync();
+  await settle(g);
+  expect(exp(g)).toEqual(['a1']);
+  binding.dispose();
+  expect(g.onExpandedChange).toBeUndefined();
+});
+
+test('TREE-A14-F06 the svelte action mounts, applies options without remount and destroys with the node', async () => {
+  const { warTreeGrid } = await import('./tree-adapters.js');
+  const node = document.body.appendChild(document.createElement('div'));
+  const action = warTreeGrid(node, {
+    data: org(),
+    columns: cols,
+    defaultExpandDepth: 0,
+  });
+  const el = node.firstElementChild as G;
+  await el.updateComplete;
+  el.expandRow('a');
+  action.update({ columns: [{ field: 'name' }] });
+  await el.updateComplete;
+  expect(node.firstElementChild).toBe(el);
+  expect(exp(el)).toEqual(['a']);
+  expect(el.columns).toHaveLength(1);
+  action.destroy();
+  expect(node.children.length).toBe(0);
+});
