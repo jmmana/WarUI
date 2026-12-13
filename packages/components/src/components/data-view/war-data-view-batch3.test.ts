@@ -1055,3 +1055,49 @@ describe('WarDataView DATA-A03-F08 error state', () => {
     expect(element.shadowRoot!.querySelector('[part="empty"]')).toBeNull();
   });
 });
+
+describe('WarDataView DATA-A03-F09 group headers', () => {
+  it('DATA-A03-F09 renders counts under filters, toggles with aria and labels null keys', async () => {
+    const element = view();
+    const toggled: string[] = [];
+    element.groupBy = 'kind';
+    element.groupToggle = (detail) =>
+      toggled.push(`${detail.key}:${detail.collapsed}`);
+    element.groupHeaderTemplate = (ctx) => html`${ctx.label}/${ctx.count}`;
+    element.data = [
+      { id: 1, kind: 'a' },
+      { id: 2, kind: 'a' },
+      { id: 3, kind: null },
+      { id: 4, kind: 'b' },
+    ];
+    await mount(element);
+    const root = element.shadowRoot!;
+    const heads = () =>
+      [...root.querySelectorAll('[part="group-header"] button')].map((b) =>
+        b.textContent!.trim(),
+      );
+    expect(heads()).toEqual(['a/2', 'Ungrouped/1', 'b/1']);
+    element.filter = (item) => item.kind !== 'b';
+    await element.updateComplete;
+    expect(heads()).toEqual(['a/2', 'Ungrouped/1']);
+    const button = root.querySelector<HTMLButtonElement>(
+      '[part="group-header"] button',
+    )!;
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+    expect(
+      root.querySelector('[role="group"]')!.getAttribute('aria-labelledby'),
+    ).toBe(button.id);
+    button.click();
+    await element.updateComplete;
+    expect(toggled).toEqual(['a:true']);
+    expect(
+      root
+        .querySelector('[part="group-header"] button')!
+        .getAttribute('aria-expanded'),
+    ).toBe('false');
+    expect(root.querySelectorAll('[role="row"][data-key]')).toHaveLength(1);
+    element.groupBy = undefined;
+    await element.updateComplete;
+    expect(root.querySelectorAll('[part="group-header"]')).toHaveLength(0);
+  });
+});

@@ -365,3 +365,16 @@ export interface WarDataViewEmptyContext {
   layout: string;
   clearFilters(): void;
 }
+
+export interface WarDataViewGroupContext {
+  key: string;
+  label: string;
+  count: number;
+  items: WarDataViewItem[];
+  collapsed: boolean;
+  toggle(): void;
+}
+export type WarDataViewGroupBy = string | ((item: WarDataViewItem) => unknown);
+export type WarDataViewGroupHeaderTemplate = (
+  context: WarDataViewGroupContext,
+) => WarDataViewTemplateResult;

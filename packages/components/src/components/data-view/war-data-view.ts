@@ -63,6 +63,9 @@ import type {
   WarDataViewSlotContext,
   WarDataViewSlots,
   WarDataViewEmptyContext,
+  WarDataViewGroupBy,
+  WarDataViewGroupContext,
+  WarDataViewGroupHeaderTemplate,
   WarDataViewErrorContext,
   WarDataViewErrorMode,
   WarDataViewToolbarContext,
@@ -158,6 +161,12 @@ export class WarDataView extends WarElement {
     errorTemplate: { attribute: false },
     refreshIndicator: { attribute: false },
     keepDataOnError: { type: Boolean },
+    groupBy: { attribute: 'group-by' },
+    groupHeaderTemplate: { attribute: false },
+    layoutGroupHeaderTemplates: { attribute: false },
+    stickyGroupHeaders: { type: Boolean, attribute: 'sticky-group-headers' },
+    collapsedGroups: { attribute: false },
+    groupToggle: { attribute: false },
     errorMode: { attribute: 'error-mode' },
     loadError: { attribute: false },
     preserveScroll: { type: Boolean },
@@ -297,6 +306,15 @@ export class WarDataView extends WarElement {
   declare errorTemplate?: WarDataViewErrorTemplate;
   declare refreshIndicator: WarDataViewTemplate;
   declare keepDataOnError: boolean;
+  declare groupBy?: WarDataViewGroupBy;
+  declare groupHeaderTemplate?: WarDataViewGroupHeaderTemplate;
+  declare layoutGroupHeaderTemplates?: Record<
+    string,
+    WarDataViewGroupHeaderTemplate
+  >;
+  declare stickyGroupHeaders: boolean;
+  declare collapsedGroups: string[];
+  declare groupToggle?: (detail: { key: string; collapsed: boolean }) => void;
   declare errorMode: WarDataViewErrorMode;
   declare loadError?: (detail: {
     error: WarDataViewError;
@@ -499,6 +517,8 @@ export class WarDataView extends WarElement {
     this.loadingTemplate = () => html`Loading`;
     this.refreshIndicator = () => html`Refreshing`;
     this.keepDataOnError = false;
+    this.stickyGroupHeaders = false;
+    this.collapsedGroups = [];
     this.errorMode = 'replace';
     this.preserveScroll = true;
     this.updateMode = 'immutable';
@@ -626,6 +646,12 @@ export class WarDataView extends WarElement {
         50% {
           opacity: 0.45;
         }
+      }
+      [part='group-header'][data-sticky='true'] {
+        position: sticky;
+        inset-block-start: 0;
+        z-index: 1;
+        background: var(--war-data-view-group-header-bg, Canvas);
       }
       @media (prefers-reduced-motion: reduce) {
         [part='skeleton'] {
@@ -2906,6 +2932,147 @@ export class WarDataView extends WarElement {
     const rendered = this.renderedKeys.splice(0);
     if (rendered.length) this.onRowsRendered?.(rendered);
   }
+  /** Local groups of the visible items, by groupBy; null keys are Ungrouped. */
+  get localGroups(): WarDataViewGroupContext[] {
+    const by = this.groupBy;
+    if (!by || this.grouped) return [];
+    const map = new Map<string, [WarDataViewKey, WarDataViewItem][]>();
+    for (const entry of this.visible()) {
+      const raw =
+        typeof by === 'function' ? by(entry[1]) : entry[1][by as string];
+      const key = raw == null || raw === '' ? 'Ungrouped' : String(raw);
+      const list = map.get(key) ?? [];
+      list.push(entry);
+      map.set(key, list);
+    }
+    return [...map].map(([key, entries]) => {
+      const collapsed = this.collapsedGroups.includes(key);
+      return {
+        key,
+        label: key,
+        count: entries.length,
+        items: entries.map(([, item]) => item),
+        collapsed,
+        toggle: () => this.toggleLocalGroup(key),
+        entries,
+      } as WarDataViewGroupContext;
+    });
+  }
+  toggleLocalGroup(key: string): void {
+    const collapsed = !this.collapsedGroups.includes(key);
+    this.collapsedGroups = collapsed
+      ? [...this.collapsedGroups, key]
+      : this.collapsedGroups.filter((entry) => entry !== key);
+    this.groupToggle?.({ key, collapsed });
+    this.emit('group-toggle', { key, collapsed });
+  }
+  private localGroupsTemplate(): WarDataViewTemplateResult {
+    let index = 0;
+    return html`${this.localGroups.map((group, g) => {
+      const entries = (
+        group as unknown as {
+          entries: [WarDataViewKey, WarDataViewItem][];
+        }
+      ).entries;
+      const template =
+        this.layoutGroupHeaderTemplates?.[this.layout] ??
+        this.groupHeaderTemplate;
+      const id = `group-${g}`;
+      return html`<div role="presentation" part="group">
+        <div
+          role="presentation"
+          part="group-header"
+          data-sticky=${String(this.stickyGroupHeaders)}
+        >
+          <button
+            type="button"
+            id="${id}-header"
+            aria-expanded=${String(!group.collapsed)}
+            aria-controls="${id}-region"
+            @click=${() => group.toggle()}
+          >
+            ${
+              template
+                ? this.safeTemplate(() => template(group))
+                : html`${group.label} (${group.count})`
+            }
+          </button>
+        </div>
+        ${
+          group.collapsed
+            ? nothing
+            : html`<div
+                role="group"
+                id="${id}-region"
+                aria-labelledby="${id}-header"
+              >
+                ${entries.map(([key, item]) => this.rowTemplate(key, item, index++))}
+              </div>`
+        }
+      </div>`;
+    })}`;
+  }
+  private rowTemplate(
+    key: WarDataViewKey,
+    item: WarDataViewItem,
+    index: number,
+  ): WarDataViewTemplateResult {
+    return html`<div
+      role="row"
+      tabindex="0"
+      data-key=${String(key)}
+      aria-label=${ifDefined(this.rowLabel(item))}
+      aria-selected=${String(this.selectedKeys.includes(key))}
+      @click=${() => {
+        this.onItemClick?.(item, key);
+        this.emit('item-click', { item, key });
+      }}
+      @focusin=${() => {
+        this.focusedKey = key;
+      }}
+      @keydown=${(event: KeyboardEvent) => {
+        if (
+          event.key === 'ArrowDown' ||
+          event.key === 'ArrowUp' ||
+          event.key === 'Home' ||
+          event.key === 'End' ||
+          (['strip', 'grid', 'masonry'].includes(this.layout) &&
+            (event.key === 'ArrowLeft' || event.key === 'ArrowRight'))
+        ) {
+          event.preventDefault();
+          const rows = this.renderRoot.querySelectorAll<HTMLElement>(
+            '[role="row"][tabindex]',
+          );
+          const target =
+            event.key === 'Home'
+              ? 0
+              : event.key === 'End'
+                ? rows.length - 1
+                : index +
+                  (event.key === 'ArrowDown' ||
+                  (event.key === 'ArrowRight' && !this.isRtl()) ||
+                  (event.key === 'ArrowLeft' && this.isRtl())
+                    ? 1
+                    : -1);
+          rows[Math.max(0, Math.min(rows.length - 1, target))]?.focus();
+        }
+        if (event.key === ' ' || event.key === 'Enter') {
+          event.preventDefault();
+          this.selectedKeys = this.selectedKeys.includes(key)
+            ? this.selectedKeys.filter((entry) => entry !== key)
+            : [...this.selectedKeys, key];
+        }
+      }}
+    >
+      ${
+        this.layout === 'table' && this.rowColumns.length && !this.isStacked()
+          ? this.rowContent(key, item, index)
+          : html`<div role="gridcell" aria-colspan=${this.columns.length || 1}>
+              ${this.rowContent(key, item, index)}
+            </div>`
+      }
+    </div>`;
+  }
   protected override render(): WarDataViewTemplateResult {
     const busy = this.state === 'loading' || this.state === 'refreshing';
     const showRows =
@@ -2966,81 +3133,16 @@ export class WarDataView extends WarElement {
                   role="presentation"
                   @scroll=${this.layout === 'strip' ? () => this.stripScrolled() : nothing}
                 >
-                  ${repeat(
-                    this.visible(),
-                    ([key]) => key,
-                    ([key, item], index) => html`
-                      <div
-                        role="row"
-                        tabindex="0"
-                        data-key=${String(key)}
-                        aria-label=${ifDefined(this.rowLabel(item))}
-                        aria-selected=${String(this.selectedKeys.includes(key))}
-                        @click=${() => {
-                          this.onItemClick?.(item, key);
-                          this.emit('item-click', { item, key });
-                        }}
-                        @focusin=${() => {
-                          this.focusedKey = key;
-                        }}
-                        @keydown=${(event: KeyboardEvent) => {
-                          if (
-                            event.key === 'ArrowDown' ||
-                            event.key === 'ArrowUp' ||
-                            event.key === 'Home' ||
-                            event.key === 'End' ||
-                            (['strip', 'grid', 'masonry'].includes(
-                              this.layout,
-                            ) &&
-                              (event.key === 'ArrowLeft' ||
-                                event.key === 'ArrowRight'))
-                          ) {
-                            event.preventDefault();
-                            const rows =
-                              this.renderRoot.querySelectorAll<HTMLElement>(
-                                '[role="row"][tabindex]',
-                              );
-                            const target =
-                              event.key === 'Home'
-                                ? 0
-                                : event.key === 'End'
-                                  ? rows.length - 1
-                                  : index +
-                                    (event.key === 'ArrowDown' ||
-                                    (event.key === 'ArrowRight' &&
-                                      !this.isRtl()) ||
-                                    (event.key === 'ArrowLeft' && this.isRtl())
-                                      ? 1
-                                      : -1);
-                            rows[
-                              Math.max(0, Math.min(rows.length - 1, target))
-                            ]?.focus();
-                          }
-                          if (event.key === ' ' || event.key === 'Enter') {
-                            event.preventDefault();
-                            this.selectedKeys = this.selectedKeys.includes(key)
-                              ? this.selectedKeys.filter(
-                                  (entry) => entry !== key,
-                                )
-                              : [...this.selectedKeys, key];
-                          }
-                        }}
-                      >
-                        ${
-                          this.layout === 'table' &&
-                          this.rowColumns.length &&
-                          !this.isStacked()
-                            ? this.rowContent(key, item, index)
-                            : html`<div
-                                role="gridcell"
-                                aria-colspan=${this.columns.length || 1}
-                              >
-                                ${this.rowContent(key, item, index)}
-                              </div>`
-                        }
-                      </div>
-                    `,
-                  )}
+                  ${
+                    this.groupBy && !this.grouped
+                      ? this.localGroupsTemplate()
+                      : repeat(
+                          this.visible(),
+                          ([key]) => key,
+                          ([key, item], index) =>
+                            this.rowTemplate(key, item, index),
+                        )
+                  }
                 </div>`
               : nothing
         }
