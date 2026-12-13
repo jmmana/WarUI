@@ -406,3 +406,102 @@ describe('WarDataView DATA-A08 reorder', () => {
     );
   });
 });
+
+describe('WarDataView DATA-A08 drop indicators', () => {
+  it('DATA-A08-F13 hit-tests before, after and inside with matching drops', async () => {
+    const element = await make({});
+    (element as any).reorderable = true;
+    (element as any).reorderOptions = {
+      dragHandle: 'item',
+      dropPositions: (item: any) =>
+        item.id === 3 ? ['before', 'after', 'inside'] : ['before', 'after'],
+      dropZoneThreshold: 25,
+    };
+    await element.updateComplete;
+    const rowsEl = [
+      ...element.shadowRoot!.querySelectorAll<HTMLElement>('[role="row"]'),
+    ];
+    let at = 3;
+    (element.shadowRoot as any).elementsFromPoint = () => [rowsEl[at]];
+    for (const r of rowsEl)
+      (r as any).getBoundingClientRect = () => ({
+        top: 0,
+        left: 0,
+        width: 100,
+        height: 100,
+      });
+    const over: any[] = [];
+    element.addEventListener('war-drag-over', (e) =>
+      over.push((e as CustomEvent).detail),
+    );
+    const inside = vi.fn();
+    element.addEventListener('war-item-drop-inside', inside);
+    const fire = (type: string, y: number): void => {
+      const event = new MouseEvent(type, {
+        bubbles: true,
+        composed: true,
+        cancelable: true,
+        clientY: y,
+      });
+      Object.assign(event, { pointerId: 1, pointerType: 'mouse' });
+      rowsEl[0]!.dispatchEvent(event);
+    };
+    fire('pointerdown', 0);
+    fire('pointermove', 10);
+    expect(over.at(-1).position).toBe('before');
+    expect(rowsEl[3]!.getAttribute('data-drop')).toBe('before');
+    fire('pointermove', 50);
+    expect(over.at(-1).position).toBe('inside');
+    expect(
+      q(element, '[part="drop-indicator"]')!.getAttribute('aria-hidden'),
+    ).toBe('true');
+    at = 4;
+    fire('pointermove', 50);
+    expect(over.at(-1)).toMatchObject({ position: 'after', allowed: true });
+    at = 3;
+    fire('pointermove', 50);
+    fire('pointerup', 50);
+    expect(inside).toHaveBeenCalledTimes(1);
+    expect((element.data as any[])[0].id).toBe(0);
+  });
+  it('DATA-A08-F13 rejects invalid positions and uses a vertical line in grids', async () => {
+    const element = await make({});
+    (element as any).reorderable = true;
+    (element as any).layout = 'grid';
+    (element as any).reorderOptions = {
+      dragHandle: 'item',
+      dropPositions: ['after'],
+    };
+    await element.updateComplete;
+    const rowsEl = [
+      ...element.shadowRoot!.querySelectorAll<HTMLElement>('[role="row"]'),
+    ];
+    (element.shadowRoot as any).elementsFromPoint = () => [rowsEl[2]];
+    for (const r of rowsEl)
+      (r as any).getBoundingClientRect = () => ({
+        top: 0,
+        left: 0,
+        width: 100,
+        height: 100,
+      });
+    const send = (type: string, x: number): void => {
+      const event = new MouseEvent(type, {
+        bubbles: true,
+        composed: true,
+        cancelable: true,
+        clientX: x,
+        clientY: 0,
+      });
+      Object.assign(event, { pointerId: 1, pointerType: 'mouse' });
+      rowsEl[0]!.dispatchEvent(event);
+    };
+    send('pointerdown', 0);
+    send('pointermove', 10);
+    const indicator = q(element, '[part="drop-indicator"]')!;
+    expect(indicator.getAttribute('data-state')).toBe('not-allowed');
+    expect(indicator.getAttribute('data-orientation')).toBe('vertical');
+    send('pointerup', 10);
+    expect((element.data as any[])[0].id).toBe(0);
+    expect(q(element, '[part="drop-indicator"]')).toBeNull();
+  });
+});

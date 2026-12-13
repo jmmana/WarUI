@@ -1,9 +1,20 @@
-import { html, nothing, type TemplateResult } from 'lit';
+import { html, nothing, render, type TemplateResult } from 'lit';
 import { dataViewFeatures, registerDataViewFeatures } from './features.js';
 
 type Key = string | number;
 type Item = Record<string, unknown>;
-type Position = 'before' | 'after';
+type Position = 'before' | 'after' | 'inside';
+interface Target {
+  key: Key;
+  position: Position;
+  allowed: boolean;
+}
+
+export interface WarDataViewDropContext {
+  targetItem: Item;
+  position: Position;
+  allowed: boolean;
+}
 
 export interface WarDataViewReorderOptions {
   /** 'item' drags by the whole row; 'handle' (default) or a CSS selector. */
@@ -14,6 +25,16 @@ export interface WarDataViewReorderOptions {
   touchLongPress?: number;
   /** Return false to cancel a drop. */
   beforeItemDrop?: (drop: WarDataViewDrop) => boolean | void;
+  /** Positions a target accepts. Default before and after. */
+  dropPositions?: Position[] | ((item: Item) => Position[]);
+  /** Edge band size in percent for before/after. Default 25. */
+  dropZoneThreshold?: number;
+  /** Indicator style. Default line. */
+  dropIndicator?: 'line' | 'placeholder' | 'ghost-gap';
+  /** Custom indicator content. */
+  dropIndicatorTemplate?: (
+    context: WarDataViewDropContext,
+  ) => TemplateResult | string;
 }
 
 export interface WarDataViewDrop {
@@ -45,7 +66,7 @@ interface Gesture {
   y: number;
   dragging: boolean;
   timer?: ReturnType<typeof setTimeout>;
-  target?: { key: Key; position: Position };
+  target?: Target;
 }
 const gestures = new WeakMap<object, Gesture>();
 const installed = new WeakSet<object>();
@@ -119,8 +140,9 @@ function resolveDrop(
   const from = indexOf(host, key);
   const at = indexOf(host, targetKey);
   if (from < 0 || at < 0 || key === targetKey) return null;
-  let to = position === 'before' ? at : at + 1;
-  if (from < to) to -= 1;
+  let to = position === 'after' ? at + 1 : at;
+  if (position === 'inside') to = from;
+  else if (from < to) to -= 1;
   return {
     key,
     item: rowsOf(host)[from]!,
@@ -131,11 +153,7 @@ function resolveDrop(
   };
 }
 
-function hitTest(
-  host: ReorderHost,
-  x: number,
-  y: number,
-): { key: Key; position: Position } | undefined {
+function hitTest(host: ReorderHost, x: number, y: number): Target | undefined {
   const rows = host.shadowRoot?.elementsFromPoint?.(x, y) ?? [];
   const row = rows.find((el) => el.matches('[role="row"][data-key]'));
   if (!row) return undefined;
@@ -143,17 +161,129 @@ function hitTest(
   if (key === undefined) return undefined;
   const box = row.getBoundingClientRect();
   const grid = host.layout === 'grid';
-  const before = grid
-    ? x < box.left + box.width / 2
-    : y < box.top + box.height / 2;
-  return { key, position: before ? 'before' : 'after' };
+  const start = grid ? box.left : box.top;
+  const size = grid ? box.width : box.height;
+  const t = size > 0 ? ((grid ? x : y) - start) / size : 0;
+  const item = rowsOf(host)[indexOf(host, key)]!;
+  const configured = host.reorderOptions?.dropPositions;
+  const allowedList =
+    typeof configured === 'function'
+      ? configured(item)
+      : (configured ?? ['before', 'after']);
+  const band = (host.reorderOptions?.dropZoneThreshold ?? 25) / 100;
+  const position: Position =
+    allowedList.includes('inside') && t >= band && t <= 1 - band
+      ? 'inside'
+      : t < 0.5
+        ? 'before'
+        : 'after';
+  const dragged = gestures.get(host)?.key;
+  return {
+    key,
+    position,
+    allowed: key !== dragged && allowedList.includes(position),
+  };
 }
 
-function mark(host: ReorderHost, target?: { key: Key; position: Position }) {
+function indicatorOf(host: ReorderHost): HTMLElement | null {
+  const root = host.shadowRoot;
+  if (!root) return null;
+  let el = root.querySelector<HTMLElement>('[part="drop-indicator"]');
+  if (!el) {
+    el = document.createElement('div');
+    el.setAttribute('part', 'drop-indicator');
+    el.setAttribute('aria-hidden', 'true');
+    el.style.setProperty('position', 'fixed');
+    el.style.setProperty('pointer-events', 'none');
+    root.append(el);
+  }
+  return el;
+}
+
+function mark(host: ReorderHost, target?: Target, previous?: Target): void {
   for (const el of host.shadowRoot?.querySelectorAll('[data-drop]') ?? [])
     el.removeAttribute('data-drop');
-  if (target)
-    rowEl(host, target.key)?.setAttribute('data-drop', target.position);
+  const el = host.shadowRoot?.querySelector<HTMLElement>(
+    '[part="drop-indicator"]',
+  );
+  if (!target) {
+    el?.remove();
+    return;
+  }
+  const row = rowEl(host, target.key);
+  row?.setAttribute('data-drop', target.allowed ? target.position : 'invalid');
+  const indicator = indicatorOf(host);
+  if (indicator && row) {
+    const box = row.getBoundingClientRect();
+    const grid = host.layout === 'grid';
+    const style = host.reorderOptions?.dropIndicator ?? 'line';
+    indicator.setAttribute('data-style', style);
+    indicator.setAttribute(
+      'data-state',
+      target.allowed ? 'allowed' : 'not-allowed',
+    );
+    indicator.setAttribute(
+      'data-orientation',
+      grid ? 'vertical' : 'horizontal',
+    );
+    const set = (name: string, value: string): void =>
+      indicator.style.setProperty(name, value);
+    for (const name of ['border', 'width', 'height']) set(name, '');
+    const px = (n: number): string => `${n}px`;
+    if (target.position === 'inside') {
+      set('left', px(box.left));
+      set('top', px(box.top));
+      set('width', px(box.width));
+      set('height', px(box.height));
+      set('border', '2px solid');
+    } else if (style === 'line' || style === 'ghost-gap') {
+      const after = target.position === 'after';
+      if (grid) {
+        set('left', px(after ? box.left + box.width : box.left));
+        set('top', px(box.top));
+        set('height', px(box.height));
+        set('border-inline-start', '2px solid');
+      } else {
+        set('left', px(box.left));
+        set('top', px(after ? box.top + box.height : box.top));
+        set('width', px(box.width));
+        set('border-block-start', '2px solid');
+      }
+    } else {
+      set('left', px(box.left));
+      set('top', px(box.top));
+      set('width', px(box.width));
+      set('height', px(box.height));
+      set('border', '2px dashed');
+    }
+    const item = rowsOf(host)[indexOf(host, target.key)]!;
+    const custom = host.reorderOptions?.dropIndicatorTemplate;
+    render(
+      custom
+        ? custom({
+            targetItem: item,
+            position: target.position,
+            allowed: target.allowed,
+          })
+        : nothing,
+      indicator,
+    );
+  }
+  if (
+    !previous ||
+    previous.key !== target.key ||
+    previous.position !== target.position
+  ) {
+    const item = rowsOf(host)[indexOf(host, target.key)];
+    fire(host, 'drag-over', {
+      targetItem: item,
+      position: target.position,
+      allowed: target.allowed,
+    });
+    host.announcement = target.allowed
+      ? `drop ${target.position} ${String(item?.name ?? item?.title ?? target.key)}`
+      : 'drop not allowed here';
+  }
 }
 
 function finish(host: ReorderHost, drop: boolean): void {
@@ -167,14 +297,18 @@ function finish(host: ReorderHost, drop: boolean): void {
   if (!gesture.dragging) return;
   let dropped = false;
   const target = gesture.target;
-  if (drop && target) {
+  if (drop && target?.allowed) {
     const detail = resolveDrop(host, gesture.key, target.key, target.position);
     if (
       detail &&
       host.reorderOptions?.beforeItemDrop?.(detail) !== false &&
       fire(host, 'before-item-drop', detail, true)
-    )
-      dropped = moveItem(host, gesture.key, detail.toIndex);
+    ) {
+      if (target.position === 'inside') {
+        fire(host, 'item-drop-inside', detail);
+        dropped = true;
+      } else dropped = moveItem(host, gesture.key, detail.toIndex);
+    }
   }
   const swallow = (event: Event): void => event.stopPropagation();
   host.addEventListener('click', swallow, { capture: true, once: true });
@@ -215,8 +349,9 @@ function install(host: ReorderHost): void {
       if (!gesture.dragging) return;
     }
     event.preventDefault();
+    const previous = gesture.target;
     gesture.target = hitTest(host, event.clientX, event.clientY);
-    mark(host, gesture.target);
+    mark(host, gesture.target, previous);
   };
   const up = (event: PointerEvent): void => {
     if (gestures.get(host)?.pointerId === event.pointerId) finish(host, true);
