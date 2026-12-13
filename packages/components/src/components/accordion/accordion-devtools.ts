@@ -873,3 +873,57 @@ export async function runAccordionSmokeTest(host: ParentNode = document.body): P
   }
   return out;
 }
+
+export interface WarAccordionPoint { x: number; y: number; time?: number }
+export type WarAccordionGesture = 'tap' | 'swipe';
+/** A pointer that moves more than `moveThreshold` CSS px between down and up is a swipe and must not toggle. */
+export function classifyPointerGesture(
+  down: WarAccordionPoint,
+  up: WarAccordionPoint,
+  { moveThreshold = 10 } = {},
+): WarAccordionGesture {
+  return Math.hypot(up.x - down.x, up.y - down.y) > moveThreshold ? 'swipe' : 'tap';
+}
+
+export interface WarAccordionTargetSize {
+  value: string;
+  width: number;
+  height: number;
+  /** `ok` meets `recommended`, `warn` meets only `minimum`, `fail` is below `minimum`. */
+  level: 'ok' | 'warn' | 'fail';
+}
+/** Measures every trigger: 44px is the touch recommendation, 24px the WCAG 2.2 minimum. */
+export function checkTargetSizes(
+  accordion: WarAccordion,
+  { minimum = 24, recommended = 44 } = {},
+): WarAccordionTargetSize[] {
+  return accordion.getItems().flatMap((item) => {
+    const trigger = item.shadowRoot?.querySelector<HTMLElement>('[part=trigger]');
+    if (!trigger) return [];
+    const { width, height } = trigger.getBoundingClientRect();
+    const smallest = Math.min(width, height);
+    return [{
+      value: item.value, width, height,
+      level: smallest >= recommended ? 'ok' : smallest >= minimum ? 'warn' : 'fail',
+    }];
+  });
+}
+
+/**
+ * Simulates a touch on a trigger. A swipe dispatches the touch events but no click,
+ * exactly as browsers do, so it never toggles; a tap yields one click and one toggle.
+ */
+export async function simulateTouch(
+  accordion: WarAccordion,
+  value: string,
+  to: WarAccordionPoint = { x: 0, y: 0 },
+  from: WarAccordionPoint = { x: 0, y: 0 },
+): Promise<WarAccordionGesture> {
+  const trigger = triggerOf(accordion, value);
+  const gesture = classifyPointerGesture(from, to);
+  trigger?.dispatchEvent(new Event('touchstart', { bubbles: true }));
+  trigger?.dispatchEvent(new Event('touchend', { bubbles: true }));
+  if (gesture === 'tap') trigger?.click();
+  await settleAll(accordion);
+  return gesture;
+}

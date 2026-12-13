@@ -200,3 +200,22 @@ it('ACCO-A12-F16 support matrix is built from artifacts only, flags stale data, 
   expect(d.detectBrowser('curl/8').supported).toBe(false);
   expect((await d.runAccordionSmokeTest()).every((r) => r.pass)).toBe(true);
 });
+
+it('ACCO-A12-F17 a tap toggles once, a swipe over 10px never toggles, and target sizes are graded', async () => {
+  const d = await import('./accordion-devtools.js');
+  const el = await mount({ testMode: true });
+  const changes: unknown[] = [];
+  el.on('value-change', (e) => changes.push(e.detail.value));
+  expect(await d.simulateTouch(el, 'intro')).toBe('tap');
+  expect(changes).toHaveLength(1);
+  expect(el.getExpanded()).toEqual(['intro']);
+  expect(await d.simulateTouch(el, 'billing', { x: 0, y: 40 })).toBe('swipe');
+  expect(changes).toHaveLength(1);
+  expect(d.classifyPointerGesture({ x: 0, y: 0 }, { x: 6, y: 8 })).toBe('tap');
+  expect(d.classifyPointerGesture({ x: 0, y: 0 }, { x: 8, y: 8 })).toBe('swipe');
+  const trigger = el.getItems()[0]!.shadowRoot!.querySelector('[part=trigger]')!;
+  trigger.getBoundingClientRect = () => ({ width: 300, height: 44 }) as DOMRect;
+  el.getItems()[1]!.shadowRoot!.querySelector('[part=trigger]')!.getBoundingClientRect = () => ({ width: 300, height: 30 }) as DOMRect;
+  el.getItems()[2]!.shadowRoot!.querySelector('[part=trigger]')!.getBoundingClientRect = () => ({ width: 300, height: 20 }) as DOMRect;
+  expect(d.checkTargetSizes(el).map((s) => s.level)).toEqual(['ok', 'warn', 'fail']);
+});
