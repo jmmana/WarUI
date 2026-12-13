@@ -1,4 +1,4 @@
-import { registerDataViewFeatures } from './features.js';
+import { dataViewFeatures, registerDataViewFeatures } from './features.js';
 import {
   isSorted,
   itemLabel,
@@ -46,6 +46,8 @@ declare module './reorder.js' {
 interface Grab {
   key: Key;
   origin: number;
+  keys?: Key[];
+  before?: Item[];
 }
 const grabs = new WeakMap<object, Grab>();
 const defaultKeys: Required<WarDataViewReorderKeys> = {
@@ -163,6 +165,42 @@ function release(host: ReorderHost, mode: 'drop' | 'cancel'): void {
   if (!grab) return;
   grabs.delete(host);
   const at = indexOf(host, grab.key);
+  if (grab.keys && grab.before) {
+    const before = grab.before;
+    const after = [...rowsOf(host)];
+    if (mode === 'cancel') host.data = before;
+    else if (after.some((row, i) => row !== before[i])) {
+      const items = grab.keys
+        .map((k) => after.find((row) => row[host.keyField] === k))
+        .filter((item): item is Item => !!item);
+      fire(host, 'item-reorder', {
+        item: items[0],
+        key: grab.keys[0],
+        items,
+        keys: grab.keys,
+        fromIndex: before.indexOf(items[0]!),
+        toIndex: after.indexOf(items[0]!),
+      });
+      dataViewFeatures.recordHistory?.(host as never, {
+        label: `move ${items.length} items`,
+        undo: () => {
+          host.data = before;
+        },
+        redo: () => {
+          host.data = after;
+        },
+      });
+    }
+    live(
+      host,
+      mode === 'cancel'
+        ? 'Reorder cancelled'
+        : `${grab.keys.length} items dropped`,
+    );
+    refocus(host, grab.key, false);
+    fire(host, 'drag-end', { key: grab.key, dropped: mode === 'drop' });
+    return;
+  }
   if (mode === 'cancel') {
     moveItem(host, grab.key, grab.origin, true);
     say(host, 'cancel', grab.key);
@@ -222,6 +260,23 @@ export function reorderKeydown(
     ];
   if (key === undefined) return false;
   const step = (delta: number): void => {
+    if (grab?.keys) {
+      const moved = dataViewFeatures.moveBlock?.(
+        host as never,
+        grab.keys,
+        delta,
+      );
+      live(
+        host,
+        moved
+          ? `Position ${indexOf(host, key as Key) + 1} of ${rowsOf(host).length}`
+          : delta < 0
+            ? 'Already at the start'
+            : 'Already at the end',
+      );
+      if (moved) refocus(host, key as Key, true);
+      return;
+    }
     const to = indexOf(host, key as Key) + delta;
     if (to < 0 || to >= rowsOf(host).length) {
       live(host, delta < 0 ? 'Already at the start' : 'Already at the end');
@@ -291,7 +346,24 @@ export function reorderKeydown(
     event.key === keys.pickup &&
     !ctrl
   ) {
-    grabs.set(host, { key: key as Key, origin: indexOf(host, key as Key) });
+    const carried = (
+      dataViewFeatures.dragKeys as ((h: unknown, k: Key) => Key[]) | undefined
+    )?.(host, key as Key) ?? [key as Key];
+    grabs.set(host, {
+      key: key as Key,
+      origin: indexOf(host, key as Key),
+      ...(carried.length > 1
+        ? { keys: carried, before: [...rowsOf(host)] }
+        : {}),
+    });
+    if (carried.length > 1) {
+      live(
+        host,
+        `${carried.length} items picked up. Use arrow keys to move, Space to drop, Escape to cancel.`,
+      );
+      refocus(host, key as Key, true);
+      return handled();
+    }
     say(host, 'pickup', key as Key);
     refocus(host, key as Key, true);
     return handled();

@@ -315,6 +315,7 @@ import './editremote.js';
 import './reorder.js';
 import './reorderkey.js';
 import './reorderscroll.js';
+import './reordermulti.js';
 export type { WarDataViewEditCommit, WarDataViewEditing } from './edit.js';
 export type {
   WarDataViewFieldRules,
@@ -323,6 +324,7 @@ export type {
 export type { WarDataViewChange } from './editdirty.js';
 export type { WarDataViewHistoryEntry } from './editundo.js';
 export type { WarDataViewDrop, WarDataViewReorderOptions } from './reorder.js';
+export type { WarDataViewDragPreviewContext } from './reordermulti.js';
 export type { WarDataViewConflict } from './editremote.js';
 export type { WarDataViewBatchChanges } from './editbatch.js';
 export type { WarDataViewDeleteContext } from './editdelete.js';

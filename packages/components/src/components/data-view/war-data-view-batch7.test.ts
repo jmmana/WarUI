@@ -635,3 +635,96 @@ describe('WarDataView DATA-A08 auto-scroll', () => {
     expect(autoScrollStep(element as any)).toBe(false);
   });
 });
+
+describe('WarDataView DATA-A08 multi drag', () => {
+  it('DATA-A08-F16 moves the selection contiguously, keeps it selected and never drops inside the range', async () => {
+    const element = await make({}, 10);
+    (element as any).selectionMode = 'multiple';
+    (element as any).reorderable = true;
+    (element as any).reorderOptions = { dragHandle: 'item' };
+    (element as any).selectedKeys = [1, 5, 3];
+    await element.updateComplete;
+    const rowsEl = [
+      ...element.shadowRoot!.querySelectorAll<HTMLElement>('[role="row"]'),
+    ];
+    let at = 8;
+    (element.shadowRoot as any).elementsFromPoint = () => [rowsEl[at]];
+    for (const r of rowsEl)
+      (r as any).getBoundingClientRect = () => ({
+        top: 0,
+        left: 0,
+        width: 100,
+        height: 100,
+      });
+    const moved = vi.fn();
+    element.addEventListener('war-item-reorder', (e) =>
+      moved((e as CustomEvent).detail),
+    );
+    const send = (type: string, y: number, target = rowsEl[1]!): void => {
+      const event = new MouseEvent(type, {
+        bubbles: true,
+        composed: true,
+        cancelable: true,
+        clientY: y,
+      });
+      Object.assign(event, { pointerId: 1, pointerType: 'mouse' });
+      target.dispatchEvent(event);
+    };
+    send('pointerdown', 0);
+    send('pointermove', 90);
+    const preview = q(element, '[part="drag-preview"]')!;
+    expect(preview.getAttribute('data-count')).toBe('3');
+    expect(preview.getAttribute('aria-hidden')).toBe('true');
+    expect(q(element, '[part="drag-badge"]')!.textContent).toBe('3');
+    at = 3;
+    send('pointermove', 50);
+    expect(
+      q(element, '[part="drop-indicator"]')!.getAttribute('data-state'),
+    ).toBe('not-allowed');
+    at = 8;
+    send('pointermove', 90);
+    send('pointerup', 90);
+    expect(moved).toHaveBeenCalledTimes(1);
+    expect(moved.mock.calls[0]![0].keys).toEqual([1, 3, 5]);
+    expect((element.data as any[]).map((r) => r.id)).toEqual([
+      0, 2, 4, 6, 7, 8, 1, 3, 5, 9,
+    ]);
+    expect(element.selectedKeys).toEqual([1, 5, 3]);
+    expect(q(element, '[part="drag-preview"]')).toBeNull();
+  });
+  it('DATA-A08-F16 keyboard pickup of a selected item moves the whole selection', async () => {
+    const element = await make({}, 8);
+    (element as any).selectionMode = 'multiple';
+    (element as any).reorderable = true;
+    (element as any).reorderOptions = {};
+    (element as any).selectedKeys = [2, 3];
+    await element.updateComplete;
+    const kb = (key: string): void => {
+      q(element, '[data-key="2"]')!.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key,
+          bubbles: true,
+          cancelable: true,
+          composed: true,
+        }),
+      );
+    };
+    const moved = vi.fn();
+    element.addEventListener('war-item-reorder', (e) =>
+      moved((e as CustomEvent).detail),
+    );
+    kb(' ');
+    expect(q(element, '[part="reorder-live"]')!.textContent).toContain(
+      '2 items picked up',
+    );
+    kb('ArrowDown');
+    kb('ArrowDown');
+    kb(' ');
+    expect((element.data as any[]).map((r) => r.id)).toEqual([
+      0, 1, 4, 5, 2, 3, 6, 7,
+    ]);
+    expect(moved).toHaveBeenCalledTimes(1);
+    expect(moved.mock.calls[0]![0].items).toHaveLength(2);
+    expect(element.canUndo).toBe(false);
+  });
+});

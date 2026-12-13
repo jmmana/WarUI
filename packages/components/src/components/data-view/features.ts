@@ -195,6 +195,14 @@ import type {
 import type { addItem, isDraft, settleDraft } from './editcreate.js';
 import type { moveItem, renderReorderHandle, retarget } from './reorder.js';
 import type {
+  dragKeys,
+  hideDragPreview,
+  moveBlock,
+  moveDragPreview,
+  moveItems,
+  showDragPreview,
+} from './reordermulti.js';
+import type {
   autoScroll,
   autoScrollStep,
   autoScrollStop,
@@ -402,6 +410,12 @@ export interface WarDataViewFeatureSet {
   reorderKeydown?: typeof reorderKeydown;
   moveItem?: typeof moveItem;
   retarget?: typeof retarget;
+  dragKeys?: typeof dragKeys;
+  hideDragPreview?: typeof hideDragPreview;
+  moveBlock?: typeof moveBlock;
+  moveDragPreview?: typeof moveDragPreview;
+  moveItems?: typeof moveItems;
+  showDragPreview?: typeof showDragPreview;
   autoScroll?: typeof autoScroll;
   autoScrollStep?: typeof autoScrollStep;
   autoScrollStop?: typeof autoScrollStop;

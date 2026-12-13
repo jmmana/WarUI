@@ -69,6 +69,7 @@ interface Gesture {
   target?: Target;
   lastX: number;
   lastY: number;
+  keys: Key[];
 }
 const gestures = new WeakMap<object, Gesture>();
 const installed = new WeakSet<object>();
@@ -190,7 +191,9 @@ function hitTest(host: ReorderHost, x: number, y: number): Target | undefined {
   return {
     key,
     position,
-    allowed: key !== dragged && allowedList.includes(position),
+    allowed:
+      !(gestures.get(host)?.keys ?? [dragged]).includes(key) &&
+      allowedList.includes(position),
   };
 }
 
@@ -302,6 +305,7 @@ function finish(host: ReorderHost, drop: boolean): void {
   clearTimeout(gesture.timer);
   host.style.removeProperty('user-select');
   dataViewFeatures.autoScrollStop?.(host);
+  dataViewFeatures.hideDragPreview?.(host);
   rowEl(host, gesture.key)?.removeAttribute('data-dragging');
   mark(host);
   if (!gesture.dragging) return;
@@ -317,7 +321,15 @@ function finish(host: ReorderHost, drop: boolean): void {
       if (target.position === 'inside') {
         fire(host, 'item-drop-inside', detail);
         dropped = true;
-      } else dropped = moveItem(host, gesture.key, detail.toIndex);
+      } else if (gesture.keys.length > 1)
+        dropped =
+          dataViewFeatures.moveItems?.(
+            host as never,
+            gesture.keys,
+            target.key,
+            target.position,
+          ) ?? false;
+      else dropped = moveItem(host, gesture.key, detail.toIndex);
     }
   }
   const swallow = (event: Event): void => event.stopPropagation();
@@ -333,7 +345,16 @@ function beginDrag(host: ReorderHost, gesture: Gesture): void {
     gestures.delete(host);
     return;
   }
+  gesture.keys = dataViewFeatures.dragKeys?.(host as never, gesture.key) ?? [
+    gesture.key,
+  ];
   gesture.dragging = true;
+  dataViewFeatures.showDragPreview?.(
+    host as never,
+    gesture.keys,
+    gesture.lastX,
+    gesture.lastY,
+  );
   host.style.setProperty('user-select', 'none');
   rowEl(host, gesture.key)?.setAttribute('data-dragging', '');
 }
@@ -370,6 +391,7 @@ function install(host: ReorderHost): void {
     event.preventDefault();
     gesture.lastX = event.clientX;
     gesture.lastY = event.clientY;
+    dataViewFeatures.moveDragPreview?.(host, event.clientX, event.clientY);
     dataViewFeatures.autoScroll?.(host, event.clientX, event.clientY);
     const previous = gesture.target;
     gesture.target = hitTest(host, event.clientX, event.clientY);
@@ -408,6 +430,7 @@ function install(host: ReorderHost): void {
       dragging: false,
       lastX: event.clientX,
       lastY: event.clientY,
+      keys: [key],
     };
     gestures.set(host, gesture);
     if (event.pointerType === 'touch')
