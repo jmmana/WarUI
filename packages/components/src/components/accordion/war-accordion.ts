@@ -353,6 +353,7 @@ export class WarAccordion extends WarElement {
     testIdPrefix: { type: String, attribute: 'test-id-prefix' },
     testIdsEnvironment: { attribute: false },
     idSeed: { type: String, attribute: 'id-seed' },
+    testMode: { type: Boolean, attribute: 'test-mode' },
     reorderable: { type: Boolean },
     crossSectionReorder: { type: Boolean, attribute: 'cross-section-reorder' },
     canDrop: { attribute: false },
@@ -1691,6 +1692,8 @@ export class WarAccordion extends WarElement {
   declare testIdPrefix: string;
   declare testIdsEnvironment?: WarAccordionEnvironment;
   declare idSeed: string;
+  /** Collapses every transition to 0ms; end events still fire. */
+  declare testMode: boolean;
   declare reorderable: boolean;
   declare crossSectionReorder: boolean;
   declare canDrop?: (
@@ -2144,6 +2147,7 @@ export class WarAccordion extends WarElement {
     this.virtualize = false;
     this.groups = [];
     this.reorderable = false;
+    this.testMode = false;
     this.testIds = 'auto';
     this.testIdPrefix = 'war-accordion';
     this.idSeed = '';
@@ -3447,6 +3451,7 @@ export class WarAccordion extends WarElement {
           this.disabledItems.includes(item.value);
       if (this.renderHeader) item.renderHeader = this.renderHeader;
       if (this.renderIndicator) item.renderIndicator = this.renderIndicator;
+      item.instant = this.testMode;
       item.testIdsEnabled = this.#testIdsOn();
       item.testIdPrefix = this.testIdPrefix;
       if (!item.hasAttribute('data-orientation'))

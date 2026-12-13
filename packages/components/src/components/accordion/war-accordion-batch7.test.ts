@@ -649,3 +649,27 @@ it('ACCO-A12-F07 interaction helpers dispatch real events and matchers report cl
   await t.toggleItem(el, 'billing');
   expect(t.toBeExpanded(el.getItems()[1]!).pass).toBe(false);
 });
+
+it('ACCO-A12-F08 sets data-animating only during transitions, fires end events once and waitForAccordionIdle settles', async () => {
+  const t = await import('./accordion-testing.js');
+  const el = await mount({ testMode: true });
+  const ends: string[] = [];
+  el.on('expand-end', (e) => ends.push(`expand:${e.detail.value}`));
+  el.on('collapse-end', (e) => ends.push(`collapse:${e.detail.value}`));
+  const item = el.getItems()[0]!;
+  expect(item.hasAttribute('data-animating')).toBe(false);
+  el.open('intro');
+  await item.updateComplete;
+  expect(item.hasAttribute('data-instant')).toBe(true);
+  await t.waitForAccordionIdle(el);
+  await new Promise((r) => setTimeout(r, 30));
+  expect(item.hasAttribute('data-animating')).toBe(false);
+  expect(ends).toEqual(['expand:intro']);
+  el.close('intro');
+  await t.waitForAccordionIdle(el);
+  await new Promise((r) => setTimeout(r, 30));
+  expect(ends).toEqual(['expand:intro', 'collapse:intro']);
+  await expect(
+    t.waitForAccordionIdle(el, { timeout: 0 }),
+  ).resolves.toBeUndefined();
+});

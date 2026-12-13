@@ -91,6 +91,7 @@ export class WarAccordionItem extends WarElement {
     dragHandle: { type: Boolean, attribute: 'drag-handle' },
     grabbed: { type: Boolean, reflect: true },
     sticky: { type: Boolean, reflect: true },
+    instant: { type: Boolean },
     testIdsEnabled: { attribute: false },
     testIdPrefix: { attribute: 'test-id-prefix' },
     testId: { attribute: 'test-id' },
@@ -280,6 +281,8 @@ export class WarAccordionItem extends WarElement {
   declare dragHandle: boolean;
   declare grabbed: boolean;
   declare sticky: boolean;
+  /** Skips transitions for this item (test mode). */
+  declare instant: boolean;
   declare testIdsEnabled: boolean;
   declare testIdPrefix: string;
   declare testId: string;
@@ -333,6 +336,7 @@ export class WarAccordionItem extends WarElement {
     this.dragHandle = false;
     this.grabbed = false;
     this.sticky = false;
+    this.instant = false;
     this.testIdsEnabled = false;
     this.testIdPrefix = 'war-accordion';
     this.testId = '';
@@ -721,18 +725,33 @@ export class WarAccordionItem extends WarElement {
       );
       set('--war-accordion-easing', this.easing);
     }
-    this.toggleAttribute('data-instant', WarUITestMode.instantTransitions);
+    this.toggleAttribute(
+      'data-instant',
+      WarUITestMode.instantTransitions || this.instant,
+    );
     this.#syncFooter();
     this.#wireTrigger();
     if (changed.has('expanded')) {
       this.#animation?.cancel();
       this.#animation = undefined;
       if (this.expanded) this.emit('expand-start', { value: this.value });
+      if (changed.get('expanded') !== undefined) {
+        this.setAttribute('data-animating', '');
+        const revision = this.#revision;
+        void this.updateComplete
+          .then(() => this.transitionEnd())
+          .then(() => {
+            if (revision !== this.#revision) return;
+            this.removeAttribute('data-animating');
+            if (this.expanded) this.emit('expand-end', { value: this.value });
+          });
+      }
       const panel = this.renderRoot.querySelector<HTMLElement>('.panel');
       if (
         this.animationStrategy === 'compositor' &&
         this.ready &&
         !WarUITestMode.instantTransitions &&
+        !this.instant &&
         !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches &&
         panel?.animate
       ) {
