@@ -1,7 +1,10 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import './war-accordion.js';
 import type { WarAccordion } from './war-accordion.js';
-import { resetWarAccordionDefaults } from './war-accordion.js';
+import {
+  resetWarAccordionDefaults,
+  setWarAccordionDefaults,
+} from './war-accordion.js';
 
 async function settle(el: WarAccordion): Promise<void> {
   await el.updateComplete;
@@ -84,4 +87,27 @@ it('ACCO-A11-F04 disabledItems named model disables items and v-model style valu
   el.value = ['review'];
   await settle(el);
   expect(el.isExpanded('intro')).toBe(false);
+});
+
+it('ACCO-A11-F05 global defaults configure every new instance and a signal-like value binding stays in sync', async () => {
+  setWarAccordionDefaults({ collapsible: false, expandMode: 'multiple' });
+  const el = await mount({ defaultValue: 'intro' });
+  expect(el.collapsible).toBe(false);
+  expect(el.expandMode).toBe('multiple');
+  expect(el.close('intro').status).toBe('blocked');
+  const signal = { current: ['intro'] as string[] };
+  el.on('value-change', (e) => {
+    signal.current = e.detail.value as string[];
+    el.value = signal.current;
+  });
+  el.value = ['intro'];
+  click(el, 1);
+  await settle(el);
+  expect(signal.current).toEqual(['intro', 'billing']);
+  signal.current = ['review'];
+  el.value = signal.current;
+  await settle(el);
+  expect(el.isExpanded('review') && !el.isExpanded('intro')).toBe(true);
+  resetWarAccordionDefaults();
+  expect((await mount()).collapsible).toBe(true);
 });
