@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calendarConflictIndicators, calendarCheckChange, calendarFindConflicts, type CalendarSlotEvent } from './conflicts.js';
+import { calendarRejectionFeedback, calendarConflictIndicators, calendarCheckChange, calendarFindConflicts, type CalendarSlotEvent } from './conflicts.js';
 
 const H = 3_600_000;
 const ev = (id: string, s: number, e: number, resourceId?: string, extra: Partial<CalendarSlotEvent> = {}): CalendarSlotEvent => ({ id, start: s * H, end: e * H, ...(resourceId === undefined ? {} : { resourceId }), ...extra });
@@ -33,5 +33,13 @@ describe('visual conflict indicators (CALE-A15-F03)', () => {
     const m = calendarConflictIndicators([ev('a', 9, 11, 'r'), ev('b', 10, 12, 'r'), ev('c', 13, 14, 'r')], 'badge');
     expect(m.get('a')).toEqual({ count: 1, classNames: ['war-calendar__event--conflict', 'war-calendar__event--conflict-badge'], tooltip: 'Conflicts with b' });
     expect(m.has('c')).toBe(false);
+  });
+});
+
+describe('rejection feedback (CALE-A15-F04)', () => {
+  it('uses default, custom and formatted messages', () => {
+    expect(calendarRejectionFeedback('overlap')).toEqual({ message: 'This time overlaps another event.', mode: 'toast', duration: 4000 });
+    expect(calendarRejectionFeedback('capacity', { messages: { capacity: 'Full' }, mode: 'inline', duration: 1000 })).toEqual({ message: 'Full', mode: 'inline', duration: 1000 });
+    expect(calendarRejectionFeedback('locked', { format: (r, m) => `[${r}] ${m}` }).message).toBe('[locked] This event is locked.');
   });
 });

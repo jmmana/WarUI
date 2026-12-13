@@ -73,3 +73,28 @@ export function calendarConflictIndicators(events: readonly CalendarSlotEvent[],
   for (const [id, list] of partners) out.set(id, { count: list.length, classNames: ['war-calendar__event--conflict', `war-calendar__event--conflict-${style}`], tooltip: `Conflicts with ${list.join(', ')}` });
   return out;
 }
+
+export type CalendarRejectionReason = 'overlap' | 'capacity' | 'availability' | 'blackout' | 'locked' | 'duration' | 'dependency' | 'custom';
+
+const DEFAULT_MESSAGES: Readonly<Record<CalendarRejectionReason, string>> = {
+  overlap: 'This time overlaps another event.',
+  capacity: 'The resource is at capacity.',
+  availability: 'The resource is not available at this time.',
+  blackout: 'This period is blocked.',
+  locked: 'This event is locked.',
+  duration: 'The duration is not allowed.',
+  dependency: 'A dependency would be violated.',
+  custom: 'The change was rejected.',
+};
+
+export interface CalendarRejectionFeedback {
+  message: string;
+  mode: 'toast' | 'inline' | 'none';
+  duration: number;
+}
+
+/** Message, delivery mode and duration for a rejected change; custom messages and a formatter take precedence. */
+export function calendarRejectionFeedback(reason: CalendarRejectionReason, options: { mode?: 'toast' | 'inline' | 'none'; duration?: number; messages?: Partial<Record<CalendarRejectionReason, string>>; format?: (reason: CalendarRejectionReason, message: string) => string } = {}): CalendarRejectionFeedback {
+  const base = options.messages?.[reason] ?? DEFAULT_MESSAGES[reason];
+  return { message: options.format ? options.format(reason, base) : base, mode: options.mode ?? 'toast', duration: options.duration ?? 4000 };
+}

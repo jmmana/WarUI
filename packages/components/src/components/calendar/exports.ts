@@ -301,4 +301,6 @@ export {
   calendarCheckChange,
   type CalendarChangeCheck as WarCalendarChangeCheck,
   type CalendarOverlapMode as WarCalendarOverlapMode,  calendarConflictIndicators,
-  type CalendarConflictIndicator as WarCalendarConflictIndicator,} from '../../calendar/conflicts.js';
+  type CalendarConflictIndicator as WarCalendarConflictIndicator,  calendarRejectionFeedback,
+  type CalendarRejectionFeedback as WarCalendarRejectionFeedback,
+  type CalendarRejectionReason as WarCalendarRejectionReason,} from '../../calendar/conflicts.js';
