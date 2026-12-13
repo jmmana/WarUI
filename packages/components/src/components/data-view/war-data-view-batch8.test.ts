@@ -196,3 +196,72 @@ describe('WarDataView DATA-A09 roving focus', () => {
     );
   });
 });
+
+describe('WarDataView DATA-A09 list navigation', () => {
+  const press = (
+    element: WarDataView,
+    id: number,
+    key: string,
+    init: KeyboardEventInit = {},
+  ): KeyboardEvent => {
+    const event = new KeyboardEvent('keydown', {
+      key,
+      bubbles: true,
+      cancelable: true,
+      composed: true,
+      ...init,
+    });
+    q(element, `[data-key="${id}"]`)!.dispatchEvent(event);
+    return event;
+  };
+  it('DATA-A09-F04 moves one item, stops or wraps at the ends and skips disabled items', async () => {
+    const element = await make(
+      {
+        layout: 'list',
+        a11y: { label: 'L', warnings: false, keyboardWrap: false },
+      },
+      5,
+    );
+    (element.data as any[])[2].disabled = true;
+    element.data = [...(element.data as any[])];
+    await element.updateComplete;
+    const changes: number[] = [];
+    element.addEventListener('war-active-item-change', (e) =>
+      changes.push((e as CustomEvent).detail.key),
+    );
+    expect(press(element, 0, 'ArrowDown').defaultPrevented).toBe(true);
+    expect(press(element, 1, 'ArrowDown').defaultPrevented).toBe(true);
+    expect(changes).toEqual([1, 3]);
+    expect(press(element, 4, 'ArrowDown').defaultPrevented).toBe(true);
+    expect(changes).toEqual([1, 3]);
+    expect(press(element, 3, 'ArrowRight').defaultPrevented).toBe(false);
+    element.a11y = { label: 'L', warnings: false, keyboardWrap: true };
+    press(element, 4, 'ArrowDown');
+    expect(changes.at(-1)).toBe(0);
+    const before = changes.length;
+    element.a11y = { label: 'L', warnings: false, navigation: false };
+    press(element, 0, 'ArrowDown');
+    expect(changes.length).toBe(before);
+  });
+  it('DATA-A09-F04 ignores keys typed inside embedded inputs and exposes listbox orientation', async () => {
+    const element = await make({
+      layout: 'list',
+      selectionMode: 'single',
+      a11yRole: 'auto',
+      a11y: { label: 'L', warnings: false },
+    });
+    expect(
+      q(element, '[data-war-container]')!.getAttribute('aria-orientation'),
+    ).toBe('vertical');
+    const input = document.createElement('input');
+    q(element, '[data-key="0"]')!.append(input);
+    const event = new KeyboardEvent('keydown', {
+      key: 'ArrowDown',
+      bubbles: true,
+      cancelable: true,
+      composed: true,
+    });
+    input.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(false);
+  });
+});

@@ -19,6 +19,12 @@ export interface WarDataViewA11y {
   warnings?: boolean;
   /** 'roving' (default) or 'activedescendant'. */
   focusMode?: 'roving' | 'activedescendant';
+  /** Wrap from the last item to the first. Default false. */
+  keyboardWrap?: boolean;
+  /** Arrow/Home/End/Page/type-ahead navigation. Default true. */
+  navigation?: boolean;
+  /** Marks items that navigation skips. */
+  isItemDisabled?: (item: Record<string, unknown>) => boolean;
   /** Key of the item that starts as the tab stop. */
   activeItemId?: Key;
 }

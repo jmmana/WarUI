@@ -323,6 +323,7 @@ import './filedrop.js';
 import './a11yroles.js';
 import './a11ynames.js';
 import './a11yfocus.js';
+import './a11ynav.js';
 export type { WarDataViewEditCommit, WarDataViewEditing } from './edit.js';
 export type {
   WarDataViewFieldRules,

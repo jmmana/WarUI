@@ -1,0 +1,115 @@
+import { dataViewFeatures, registerDataViewFeatures } from './features.js';
+import type { WarDataViewA11y } from './a11ynames.js';
+
+type Key = string | number;
+type Item = Record<string, unknown>;
+
+interface NavHost extends HTMLElement {
+  a11y?: WarDataViewA11y;
+  layout: string;
+  getItemByKey?(key: Key): unknown;
+  visibleKeys(): Key[];
+  readonly shadowRoot: ShadowRoot | null;
+}
+
+const installed = new WeakSet<object>();
+
+export const isEditable = (el: EventTarget | undefined): boolean =>
+  el instanceof HTMLElement &&
+  (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable);
+
+/** Keys that navigation may land on (disabled items skipped). */
+export function enabledKeys(host: NavHost): Key[] {
+  const rule = host.a11y?.isItemDisabled;
+  return host.visibleKeys().filter((key) => {
+    const item = host.getItemByKey?.(key) as Item | undefined;
+    return !!item && !(rule?.(item) ?? item.disabled === true);
+  });
+}
+
+/** Key of the focused row, or the active item in activedescendant mode. */
+export function currentKey(
+  host: NavHost,
+  event: KeyboardEvent,
+): Key | undefined {
+  const row = (event.composedPath() as HTMLElement[]).find(
+    (el) => el instanceof HTMLElement && el.matches('[data-war-row]'),
+  );
+  const raw = row?.getAttribute('data-key');
+  if (raw !== null && raw !== undefined)
+    return host.visibleKeys().find((key) => String(key) === raw);
+  const active = dataViewFeatures.getActiveItem?.(host as never) as
+    Item | undefined;
+  const field = (host as unknown as { keyField: string }).keyField;
+  return active?.[field] as Key | undefined;
+}
+
+/** Ordered handlers; each returns the target key, null (handled, no move) or undefined (ignored). */
+type Resolver = (
+  host: NavHost,
+  event: KeyboardEvent,
+  keys: Key[],
+  at: number,
+) => Key | null | undefined;
+const resolvers: Resolver[] = [];
+export const addResolver = (resolver: Resolver): number =>
+  resolvers.push(resolver);
+
+const listStep: Resolver = (host, event, keys, at) => {
+  if (event.ctrlKey || event.metaKey || event.altKey) return undefined;
+  const grid = host.layout === 'grid' || host.layout === 'masonry';
+  if (grid) return undefined;
+  const delta =
+    event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0;
+  if (!delta) return undefined;
+  const next = at + delta;
+  if (next >= 0 && next < keys.length) return keys[next];
+  if (host.a11y?.keyboardWrap) return keys[delta > 0 ? 0 : keys.length - 1];
+  return null;
+};
+resolvers.push(listStep);
+
+function install(host: NavHost): void {
+  if (installed.has(host)) return;
+  installed.add(host);
+  host.addEventListener(
+    'keydown',
+    (event) => {
+      if (host.a11y?.navigation === false || event.isComposing) return;
+      if (event.defaultPrevented || isEditable(event.composedPath()[0])) return;
+      const key = currentKey(host, event);
+      const keys = enabledKeys(host);
+      if (!keys.length) return;
+      const all = host.visibleKeys();
+      let at = key === undefined ? -1 : keys.indexOf(key);
+      if (at < 0 && key !== undefined) {
+        // Current item is disabled: step from its position among all items.
+        const pos = all.indexOf(key);
+        at = keys.findIndex((k) => all.indexOf(k) > pos) - 1;
+        if (at < -1) at = keys.length - 1;
+      }
+      for (const resolve of resolvers) {
+        const target = resolve(host, event, keys, at);
+        if (target === undefined) continue;
+        event.preventDefault();
+        event.stopPropagation();
+        if (target !== null && target !== key)
+          dataViewFeatures.focusItem?.(host as never, target);
+        return;
+      }
+    },
+    { capture: true },
+  );
+}
+
+export function syncNav(host: NavHost): void {
+  install(host);
+  const container = host.shadowRoot?.querySelector<HTMLElement>(
+    '[data-war-container]',
+  );
+  if (container?.getAttribute('role') === 'listbox')
+    container.setAttribute('aria-orientation', 'vertical');
+  else container?.removeAttribute('aria-orientation');
+}
+
+registerDataViewFeatures({ syncNav: syncNav });

@@ -4998,6 +4998,7 @@ export class WarDataView extends WarElement {
     if (this.a11y) {
       F.syncNames?.(this as never);
       F.syncFocus?.(this as never);
+      F.syncNav?.(this as never);
     }
     if (this.selectionOptions) F.syncSelection?.(this as never);
     if (this.keyboardNavigation?.enabled) F.syncKeyboard?.(this as never);
@@ -5842,13 +5843,18 @@ export class WarDataView extends WarElement {
           F.selectionKeydown?.(this as never, event, key)
         )
           return;
+        const embedded =
+          event.target instanceof HTMLElement &&
+          event.target !== event.currentTarget &&
+          /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName);
         if (
-          event.key === 'ArrowDown' ||
-          event.key === 'ArrowUp' ||
-          event.key === 'Home' ||
-          event.key === 'End' ||
-          (['strip', 'grid', 'masonry'].includes(this.layout) &&
-            (event.key === 'ArrowLeft' || event.key === 'ArrowRight'))
+          !embedded &&
+          (event.key === 'ArrowDown' ||
+            event.key === 'ArrowUp' ||
+            event.key === 'Home' ||
+            event.key === 'End' ||
+            (['strip', 'grid', 'masonry'].includes(this.layout) &&
+              (event.key === 'ArrowLeft' || event.key === 'ArrowRight')))
         ) {
           event.preventDefault();
           if (this.virtual) {
