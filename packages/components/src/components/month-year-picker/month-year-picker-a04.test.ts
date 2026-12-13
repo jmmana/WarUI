@@ -465,4 +465,34 @@ describe('WarMonthYearPicker A04 — Panel Views and Drill Navigation', () => {
     expect(pickerCells(el)[2]?.getAttribute('aria-disabled')).toBe('false');
     expect(pickerCells(el)[5]?.getAttribute('aria-disabled')).toBe('true');
   });
+
+  it('MONT-A04-F20 Current and Selected Markers Per View', async () => {
+    const el = await makeView({
+      value: '2012-05',
+      viewYear: 2012,
+      showToday: true,
+      today: new Date(2012, 4, 15), // May 2012 -> same cell as value
+    });
+    // Month view: May 2012 is both today and selected
+    const mayCell = pickerCells(el)[4];
+    expect(mayCell?.getAttribute('aria-current')).toBe('date');
+    expect(mayCell?.getAttribute('aria-selected')).toBe('true');
+    // Exactly one today marker in the view
+    const todayCells = pickerCells(el).filter((c) => c.getAttribute('aria-current') === 'date');
+    expect(todayCells.length).toBe(1);
+
+    // Drill up to year view: 2012 carries both ancestor selected & today markers
+    await el.drillUp();
+    const cell2012 = pickerCells(el).find((c) => c.dataset.key === '2012');
+    expect(cell2012?.getAttribute('aria-selected')).toBe('true');
+    expect(cell2012?.getAttribute('aria-current')).toBe('date');
+
+    // Override today without affecting value
+    el.today = new Date(2015, 0, 1);
+    await el.updateComplete;
+    expect(el.getValue()?.key).toBe('2012-05');
+    const cell2015 = pickerCells(el).find((c) => c.dataset.key === '2015');
+    expect(cell2015?.getAttribute('aria-current')).toBe('date');
+    expect(cell2012?.getAttribute('aria-current')).toBeNull();
+  });
 });

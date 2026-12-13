@@ -5077,6 +5077,7 @@ export class WarMonthYearPicker extends WarKitElement {
               data-partial=${cell.isPartial ? 'true' : nothing}
               data-adjacent=${cell.isAdjacent ? 'true' : nothing}
               aria-label=${cell.ariaLabel ?? nothing}
+              aria-current=${cell.isToday ? 'date' : nothing}
               aria-selected=${cell.selected ? 'true' : 'false'}
               aria-disabled=${cell.disabled ? 'true' : 'false'}
               @click=${() => this._handleCellClick(cell, index)}
