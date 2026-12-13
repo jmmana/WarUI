@@ -532,4 +532,29 @@ describe('WarMonthYearPicker A05 — Navigation Controls', () => {
     await initEl.updateComplete;
     expect(initEl.viewYear).toBe(2019);
   });
+
+  it('MONT-A05-F17 Virtualized rendering for long year ranges', async () => {
+    const el = await makeNav({
+      viewYear: 2025,
+      yearListMode: 'infinite',
+      virtualize: true,
+      infiniteBuffer: 2,
+      minDate: '1000-01',
+      maxDate: '2100-12',
+    });
+    const list = el.shadowRoot?.querySelector<HTMLElement>('.myp-year-list');
+    // Total range is 1101 years, but rendered blocks <= 1 + 2 * buffer = 5
+    expect(list?.getAttribute('aria-rowcount')).toBe('1101');
+    const blocks = list?.querySelectorAll<HTMLElement>('[data-year-block]') ?? [];
+    expect(blocks.length).toBeLessThanOrEqual(5);
+    // aria-rowindex reflects true 1-based position (2023 - 1000 + 1 = 1024)
+    expect(blocks[0]?.getAttribute('aria-rowindex')).toBe('1024');
+
+    // Jumping to a distant year via goTo keeps rendered window bounded
+    el.goTo('1500-01');
+    await el.updateComplete;
+    const afterJump = el.shadowRoot?.querySelectorAll<HTMLElement>('[data-year-block]') ?? [];
+    expect(afterJump.length).toBeLessThanOrEqual(5);
+    expect(afterJump[0]?.getAttribute('aria-rowindex')).toBe('499');
+  });
 });
