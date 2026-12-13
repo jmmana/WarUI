@@ -1432,3 +1432,38 @@ describe('WarDataView DATA-A03-F18 safe template output', () => {
     expect(warn).toHaveBeenCalled();
   });
 });
+
+describe('WarDataView DATA-A03-F20 responsive templates', () => {
+  it('DATA-A03-F20 switches by breakpoint with 8px hysteresis and reports the breakpoint', async () => {
+    const element = view();
+    let width = 500;
+    element.getBoundingClientRect = () => ({ width }) as DOMRect;
+    element.breakpoints = { 0: {}, 480: {} };
+    element.responsiveTemplates = {
+      '0': (_item, _i, ctx) => html`narrow ${ctx.breakpoint}`,
+      '480': () => html`wide`,
+    };
+    const changes: unknown[] = [];
+    element.addEventListener('war-breakpoint-change', (event) =>
+      changes.push((event as CustomEvent<{ next: string }>).detail.next),
+    );
+    element.data = [{ id: 1 }];
+    await mount(element);
+    const text = () =>
+      element
+        .shadowRoot!.querySelector('[role="row"][data-key]')!
+        .textContent!.trim();
+    expect(text()).toBe('wide');
+    width = 475;
+    element.updateBreakpoints();
+    await element.updateComplete;
+    expect(text()).toBe('wide');
+    width = 460;
+    element.updateBreakpoints();
+    await element.updateComplete;
+    expect(text()).toBe('narrow 0');
+    width = 0;
+    element.updateBreakpoints();
+    expect(changes).toEqual(['480', '0']);
+  });
+});

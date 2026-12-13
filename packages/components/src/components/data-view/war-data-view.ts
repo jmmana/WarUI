@@ -268,6 +268,7 @@ export class WarDataView extends WarElement {
     searchText: { attribute: false },
     toolbarPosition: { attribute: 'toolbar-position', reflect: true },
     templates: { attribute: false },
+    responsiveTemplates: { attribute: false },
     selectionMode: { type: String, attribute: 'selection-mode' },
     sanitizer: { attribute: false },
     allowUnsafeHtml: { type: Boolean, attribute: 'allow-unsafe-html' },
@@ -487,6 +488,7 @@ export class WarDataView extends WarElement {
   declare sanitizer?: (markup: string) => string;
   declare allowUnsafeHtml: boolean;
   declare locale?: string;
+  declare responsiveTemplates?: Record<string, WarDataViewItemTemplate>;
   declare templateSelector?: WarDataViewTemplateSelector;
   declare fallbackTemplateKey?: string;
   declare persistLayout: boolean;
@@ -2570,6 +2572,9 @@ export class WarDataView extends WarElement {
     const selected = this.selectTemplate(item, index);
     const template =
       selected?.template ??
+      (this.activeBreakpoint
+        ? this.responsiveTemplates?.[this.activeBreakpoint]
+        : undefined) ??
       this.layoutTemplates[this.layout] ??
       this.templates[this.layout] ??
       (this.layout === 'grid' && this.cardTemplate
@@ -2695,7 +2700,10 @@ export class WarDataView extends WarElement {
       .map(([key, value]) => [key, named[key] ?? Number(key), value] as const)
       .filter(([, threshold]) => Number.isFinite(threshold))
       .sort((a, b) => a[1] - b[1]);
-    const active = entries.filter(([, threshold]) => width >= threshold);
+    const previousName = this.activeBreakpoint;
+    const active = entries.filter(
+      ([key, threshold]) => width >= threshold - (key === previousName ? 8 : 0),
+    );
     const resolved: WarDataViewBreakpointOverrides = Object.assign(
       {},
       ...active.map(([, , value]) => value),
@@ -2725,6 +2733,10 @@ export class WarDataView extends WarElement {
       this.mediaAspectRatio = resolved.mediaAspectRatio;
     if (next === previous) return;
     this.activeBreakpoint = next;
+    if (this.responsiveTemplates) {
+      this.rowCache.clear();
+      this.requestUpdate();
+    }
     const detail = { previous, next, resolvedOptions: resolved };
     this.onBreakpointChange?.(detail);
     this.emit('breakpoint-change', detail);
@@ -2832,6 +2844,7 @@ export class WarDataView extends WarElement {
           )
         : undefined,
       locale: this.locale,
+      breakpoint: this.activeBreakpoint,
       actions: {
         select: () => this.selectItem(key),
         toggle: () => this.toggleSelection(key),

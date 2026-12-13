@@ -20,6 +20,7 @@ export interface WarDataViewTemplateContext {
   selected: boolean;
   focused: boolean;
   templateKey?: string;
+  breakpoint?: string;
   group?: string;
   locale?: string;
   actions: WarDataViewItemActions;
