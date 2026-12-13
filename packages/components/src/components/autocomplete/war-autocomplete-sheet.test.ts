@@ -308,3 +308,54 @@ describe('A14 paging', () => {
     expect(part(el, 'group-count')?.textContent).toBe('1 / 40');
   });
 });
+
+describe('A17/A18 styling and locale', () => {
+  it('F10 styles applies inline styles to a part; F22 unstyled reflects', async () => {
+    const el = await sheet((e) => {
+      e.mobileMode = 'dropdown';
+      e.styles = { listbox: { maxHeight: '5rem' } };
+      e.unstyled = true;
+    });
+    expect(part(el, 'listbox')!.style.getPropertyValue('max-height')).toBe(
+      '5rem',
+    );
+    expect(el.hasAttribute('unstyled')).toBe(true);
+  });
+  it('F05 theme reflects and F20 reduceMotion reflects', async () => {
+    const el = await sheet((e) => {
+      e.mobileMode = 'dropdown';
+      e.theme = 'high-contrast';
+      e.reduceMotion = 'always';
+    });
+    expect(el.getAttribute('theme')).toBe('high-contrast');
+    expect(el.getAttribute('reduce-motion')).toBe('always');
+  });
+  it('F20 aliases match, F21 digits normalise, F27 pseudo-locale', async () => {
+    const el = await sheet((e) => {
+      e.mobileMode = 'dropdown';
+      e.options = [
+        { name: 'Moscow', alias: ['Москва'], id: 'a1' },
+        { name: 'Cairo', alias: [], id: 'c2' },
+      ];
+      e.textField = 'name';
+      e.valueField = 'id';
+      e.searchAliasesField = 'alias';
+      e.normalizeDigits = true;
+    });
+    el.setInput('Мос');
+    await el.updateComplete;
+    const rows = () =>
+      [...el.shadowRoot!.querySelectorAll('[role=option]')].map((r) =>
+        r.textContent.trim(),
+      );
+    expect(rows()).toEqual(['Moscow']);
+    el.setInput('١');
+    await el.updateComplete;
+    expect(rows()).toEqual([]);
+    el.pseudoLocale = true;
+    el.setInput('');
+    await el.updateComplete;
+    expect(rows()[0]).toMatch(/^\[M/);
+    expect(el.getResolvedLocale()).toBeTruthy();
+  });
+});

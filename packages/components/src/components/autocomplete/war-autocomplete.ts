@@ -117,6 +117,7 @@ import {
   autoCompleteScopeCounts,
   type AutoCompleteScope,
 } from './autocomplete-scope.js';
+import { autoCompletePseudoLocale } from './autocomplete-devtools.js';
 import {
   autoCompleteFlattenTree,
   autoCompleteNodeSelectable,
@@ -543,6 +544,13 @@ export class WarAutocomplete extends WarElement {
     dataSource: { attribute: false },
     debounce: { type: Number },
     highlight: { type: Boolean },
+    theme: { reflect: true },
+    styles: { attribute: false },
+    unstyled: { type: Boolean, reflect: true },
+    reduceMotion: { attribute: 'reduce-motion', reflect: true },
+    searchAliasesField: { attribute: 'search-aliases-field' },
+    normalizeDigits: { type: Boolean, attribute: 'normalize-digits' },
+    pseudoLocale: { type: Boolean, attribute: 'pseudo-locale' },
     groupTotals: { attribute: false },
     maxLoadedItems: { type: Number, attribute: 'max-loaded-items' },
     schema: { attribute: false },
@@ -771,10 +779,11 @@ export class WarAutocomplete extends WarElement {
         transform-origin: top center;
         max-block-size: var(--war-autocomplete-max-height, 16rem);
         overflow-y: auto;
-        border: var(--war-border-width) solid var(--war-color-border);
-        border-radius: var(--war-radius-md);
+        border: var(--war-ac-border-width, var(--war-border-width)) solid
+          var(--war-color-border);
+        border-radius: var(--war-ac-radius, var(--war-radius-md));
         background: var(--war-color-surface);
-        box-shadow: var(--war-elevation-md);
+        box-shadow: var(--war-ac-popup-shadow, var(--war-elevation-md));
       }
       [part='listbox'][hidden] {
         display: none;
@@ -793,6 +802,28 @@ export class WarAutocomplete extends WarElement {
       }
       [part='input'] {
         min-inline-size: var(--war-ac-min-input, 0);
+      }
+      :host([theme='high-contrast']) [part='listbox'],
+      :host([theme='high-contrast-dark']) [part='listbox'],
+      :host([theme='high-contrast']) [part='base'],
+      :host([theme='high-contrast-dark']) [part='base'] {
+        border-width: 2px;
+        box-shadow: none;
+      }
+      :host([theme='high-contrast']) [part~='option-active'],
+      :host([theme='high-contrast-dark']) [part~='option-active'] {
+        outline: 3px solid var(--war-color-focus, var(--war-color-text));
+        outline-offset: -3px;
+      }
+      :host([unstyled]) [part] {
+        all: revert;
+      }
+      :host([unstyled]) [hidden] {
+        display: none;
+      }
+      :host([reduce-motion='always']) * {
+        animation: none !important;
+        transition: none !important;
       }
       :host([full-width]) {
         display: block;
@@ -1634,6 +1665,22 @@ export class WarAutocomplete extends WarElement {
   declare debounce: number;
   /** Wrap the matched part of each label in a `mark` element. */
   declare highlight: boolean;
+  /** `high-contrast` and `high-contrast-dark` use thick borders and no soft shadows. */
+  declare theme:
+    'light' | 'dark' | 'high-contrast' | 'high-contrast-dark' | undefined;
+  /** Inline styles per part, as `{ listbox: { maxHeight: '12rem' } }`. */
+  declare styles:
+    Readonly<Record<string, Readonly<Record<string, string>>>> | undefined;
+  /** Drop the built-in look and keep the structure. */
+  declare unstyled: boolean;
+  /** `always` turns animation off, `never` ignores the user's setting, `auto` follows it. */
+  declare reduceMotion: 'auto' | 'always' | 'never';
+  /** Option field holding alternate spellings or scripts that also match the typed text. */
+  declare searchAliasesField: string | undefined;
+  /** Read Arabic-Indic, Persian and fullwidth digits in the typed text as 0-9. */
+  declare normalizeDigits: boolean;
+  /** Show every option label pseudo-localized (accents and padding) to find untranslated text. */
+  declare pseudoLocale: boolean;
   /** Server-side item count per group key; headers then show `loaded of total`. */
   declare groupTotals: Readonly<Record<string, number>> | undefined;
   /** Cap on loaded async items: the oldest are dropped from the list and `page-evicted` fires. */
@@ -1984,6 +2031,13 @@ export class WarAutocomplete extends WarElement {
     this.dataSource = undefined;
     this.debounce = 250;
     this.highlight = false;
+    this.theme = undefined;
+    this.styles = undefined;
+    this.unstyled = false;
+    this.reduceMotion = 'auto';
+    this.searchAliasesField = undefined;
+    this.normalizeDigits = false;
+    this.pseudoLocale = false;
     this.groupTotals = undefined;
     this.maxLoadedItems = undefined;
     this.schema = undefined;
@@ -3195,6 +3249,7 @@ export class WarAutocomplete extends WarElement {
   }
 
   protected override updated(changed: PropertyValues<this>): void {
+    if (changed.has('styles') || this.styles) this.applyPartStyles();
     if (
       !this.multiple &&
       this.resolveValue &&
@@ -3389,7 +3444,12 @@ export class WarAutocomplete extends WarElement {
           this.stripPrefixFromQuery,
         )
       : { scope: undefined, query: rawQuery };
-    const query = parsed.query;
+    const query = this.normalizeDigits
+      ? parsed.query
+          .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x660))
+          .replace(/[\u06f0-\u06f9]/g, (d) => String(d.charCodeAt(0) - 0x6f0))
+          .replace(/[\uff10-\uff19]/g, (d) => String(d.charCodeAt(0) - 0xff10))
+      : parsed.query;
     const scope = parsed.scope ?? this.activeScope;
     let flat = this.filterOptions(query);
     this.scopeCountMap =
@@ -3404,6 +3464,26 @@ export class WarAutocomplete extends WarElement {
       flat = flat.filter((o) =>
         autoCompleteInScope(o.item, scope, this.scopeField),
       );
+    if (this.searchAliasesField && query.trim()) {
+      const field = this.searchAliasesField;
+      const needle = query.trim().toLowerCase();
+      const have = new Set(flat);
+      const extra = this.optionModel.options.filter((o) => {
+        if (have.has(o)) return false;
+        const raw = (o.item as Record<string, unknown> | null)?.[field];
+        return (
+          Array.isArray(raw) &&
+          raw.some(
+            (a) => typeof a === 'string' && a.toLowerCase().includes(needle),
+          )
+        );
+      });
+      if (extra.length > 0) {
+        const all = this.optionModel.options;
+        const keep = new Set([...flat, ...extra]);
+        flat = all.filter((o) => keep.has(o));
+      }
+    }
     if (this.treeRows) flat = this.treeVisible(flat, query);
     if (this.multiple && this.hideSelected)
       flat = flat.filter(
@@ -4085,7 +4165,7 @@ export class WarAutocomplete extends WarElement {
         this.requestUpdate();
         return true;
       }
-      const step = event.key === 'ArrowLeft' ? -1 : 1;
+      const step = (event.key === 'ArrowLeft') !== this.isRtl ? -1 : 1;
       const from = this.activeTag < 0 ? values.length : this.activeTag;
       const next = from + step;
       this.activeTag = next >= values.length || next < 0 ? -1 : next;
@@ -4389,6 +4469,29 @@ export class WarAutocomplete extends WarElement {
         this.requestUpdate();
       },
     );
+  }
+
+  private styledParts = new Set<HTMLElement>();
+
+  private applyPartStyles(): void {
+    for (const el of this.styledParts) el.removeAttribute('style');
+    this.styledParts.clear();
+    for (const [part, rules] of Object.entries(this.styles ?? {}))
+      for (const el of this.shadowRoot?.querySelectorAll<HTMLElement>(
+        `[part~="${part}"]`,
+      ) ?? []) {
+        for (const [prop, value] of Object.entries(rules))
+          el.style.setProperty(
+            prop.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`),
+            value,
+          );
+        this.styledParts.add(el);
+      }
+  }
+
+  /** The locale the field resolved to, after fallback to a supported one. */
+  getResolvedLocale(): string {
+    return autoCompleteSafeLocale(this.locale);
   }
 
   /** Browser autofill fires `input` without a typing `inputType`. */
@@ -6083,9 +6186,12 @@ export class WarAutocomplete extends WarElement {
       : this.highlight
         ? this.matchRanges.get(option.id)
         : undefined;
+    const text = this.pseudoLocale
+      ? autoCompletePseudoLocale(option.label)
+      : option.label;
     const body =
-      !ranges || ranges.length === 0
-        ? option.label
+      !ranges || ranges.length === 0 || this.pseudoLocale
+        ? text
         : autoCompleteHighlightText(option.label, ranges);
     return this.isolateBidi ? html`<bdi>${body}</bdi>` : body;
   }
