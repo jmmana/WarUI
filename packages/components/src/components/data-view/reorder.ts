@@ -67,6 +67,8 @@ interface Gesture {
   dragging: boolean;
   timer?: ReturnType<typeof setTimeout>;
   target?: Target;
+  lastX: number;
+  lastY: number;
 }
 const gestures = new WeakMap<object, Gesture>();
 const installed = new WeakSet<object>();
@@ -299,6 +301,7 @@ function finish(host: ReorderHost, drop: boolean): void {
   gestures.delete(host);
   clearTimeout(gesture.timer);
   host.style.removeProperty('user-select');
+  dataViewFeatures.autoScrollStop?.(host);
   rowEl(host, gesture.key)?.removeAttribute('data-dragging');
   mark(host);
   if (!gesture.dragging) return;
@@ -335,6 +338,15 @@ function beginDrag(host: ReorderHost, gesture: Gesture): void {
   rowEl(host, gesture.key)?.setAttribute('data-dragging', '');
 }
 
+/** Re-runs hit-testing at the last pointer position (after a scroll). */
+export function retarget(host: ReorderHost): void {
+  const gesture = gestures.get(host);
+  if (!gesture?.dragging) return;
+  const previous = gesture.target;
+  gesture.target = hitTest(host, gesture.lastX, gesture.lastY);
+  mark(host, gesture.target, previous);
+}
+
 function install(host: ReorderHost): void {
   if (installed.has(host)) return;
   installed.add(host);
@@ -356,6 +368,9 @@ function install(host: ReorderHost): void {
       if (!gesture.dragging) return;
     }
     event.preventDefault();
+    gesture.lastX = event.clientX;
+    gesture.lastY = event.clientY;
+    dataViewFeatures.autoScroll?.(host, event.clientX, event.clientY);
     const previous = gesture.target;
     gesture.target = hitTest(host, event.clientX, event.clientY);
     mark(host, gesture.target, previous);
@@ -391,6 +406,8 @@ function install(host: ReorderHost): void {
       x: event.clientX,
       y: event.clientY,
       dragging: false,
+      lastX: event.clientX,
+      lastY: event.clientY,
     };
     gestures.set(host, gesture);
     if (event.pointerType === 'touch')
@@ -442,5 +459,6 @@ export function renderReorderHandle(
 
 registerDataViewFeatures({
   moveItem: moveItem,
+  retarget: retarget,
   renderReorderHandle: renderReorderHandle,
 });

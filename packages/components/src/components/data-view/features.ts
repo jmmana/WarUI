@@ -193,7 +193,12 @@ import type {
   trackChange,
 } from './editdirty.js';
 import type { addItem, isDraft, settleDraft } from './editcreate.js';
-import type { moveItem, renderReorderHandle } from './reorder.js';
+import type { moveItem, renderReorderHandle, retarget } from './reorder.js';
+import type {
+  autoScroll,
+  autoScrollStep,
+  autoScrollStop,
+} from './reorderscroll.js';
 import type {
   isGrabbed,
   reorderFocusOut,
@@ -396,6 +401,10 @@ export interface WarDataViewFeatureSet {
   reorderFocusOut?: typeof reorderFocusOut;
   reorderKeydown?: typeof reorderKeydown;
   moveItem?: typeof moveItem;
+  retarget?: typeof retarget;
+  autoScroll?: typeof autoScroll;
+  autoScrollStep?: typeof autoScrollStep;
+  autoScrollStop?: typeof autoScrollStop;
   renderReorderHandle?: typeof renderReorderHandle;
   itemState?: typeof itemState;
   persistCreate?: typeof persistCreate;

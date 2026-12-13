@@ -586,3 +586,52 @@ describe('WarDataView DATA-A08 keyboard reorder', () => {
     expect(none.shadowRoot!.querySelector('[aria-grabbed]')).toBeNull();
   });
 });
+
+describe('WarDataView DATA-A08 auto-scroll', () => {
+  it('DATA-A08-F15 scrolls faster nearer the edge, stops at boundaries and caps for reduced motion', async () => {
+    const { speedFor, autoScrollStep } = await import('./reorderscroll.js');
+    expect(speedFor(40, 40, 20, false)).toBe(0);
+    expect(speedFor(0, 40, 20, false)).toBe(20);
+    expect(speedFor(10, 40, 20, false)).toBeGreaterThan(
+      speedFor(30, 40, 20, false),
+    );
+    expect(speedFor(0, 40, 20, true)).toBe(5);
+    const element = await make({});
+    (element as any).reorderable = true;
+    (element as any).reorderOptions = { dragHandle: 'item' };
+    (element as any).layout = 'grid';
+    await element.updateComplete;
+    Object.defineProperty(element, 'scrollHeight', { value: 500 });
+    Object.defineProperty(element, 'clientHeight', { value: 100 });
+    Object.defineProperty(element, 'scrollWidth', { value: 300 });
+    Object.defineProperty(element, 'clientWidth', { value: 100 });
+    element.style.setProperty('overflow-y', 'auto');
+    element.style.setProperty('overflow-x', 'auto');
+    element.getBoundingClientRect = () =>
+      ({ top: 0, left: 0, right: 100, bottom: 100 }) as DOMRect;
+    const rowsEl = element.shadowRoot!.querySelectorAll('[role="row"]');
+    (element.shadowRoot as any).elementsFromPoint = () => [rowsEl[0]];
+    const down = (x: number, y: number, type: string): void => {
+      const event = new MouseEvent(type, {
+        bubbles: true,
+        composed: true,
+        cancelable: true,
+        clientX: x,
+        clientY: y,
+      });
+      Object.assign(event, { pointerId: 1, pointerType: 'mouse' });
+      rowsEl[0]!.dispatchEvent(event);
+    };
+    down(50, 50, 'pointerdown');
+    down(98, 98, 'pointermove');
+    expect(autoScrollStep(element as any)).toBe(true);
+    expect(element.scrollTop).toBeGreaterThan(0);
+    expect(element.scrollLeft).toBeGreaterThan(0);
+    element.scrollTop = 400;
+    element.scrollLeft = 200;
+    expect(autoScrollStep(element as any)).toBe(false);
+    expect(element.scrollTop).toBe(400);
+    down(98, 98, 'pointerup');
+    expect(autoScrollStep(element as any)).toBe(false);
+  });
+});
