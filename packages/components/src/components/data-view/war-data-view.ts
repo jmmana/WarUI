@@ -214,6 +214,13 @@ export class WarDataView extends WarElement {
     mediaAltField: { type: String, attribute: 'media-alt-field' },
     mediaAspectRatio: { type: String, attribute: 'media-aspect-ratio' },
     mediaFit: { type: String, attribute: 'media-fit' },
+    mediaLazy: { type: Boolean, attribute: 'media-lazy' },
+    mediaFallbackSrc: { type: String, attribute: 'media-fallback-src' },
+    mediaPlaceholderTemplate: { attribute: false },
+    mediaFallbackTemplate: { attribute: false },
+    imageError: { attribute: false },
+    mediaRootMargin: { type: String, attribute: 'media-root-margin' },
+    imageLoad: { attribute: false },
     mediaFocalPoint: { attribute: false },
     mediaPlaceholder: { type: String, attribute: 'media-placeholder' },
     forceMediaRatio: { type: Boolean, attribute: 'force-media-ratio' },
@@ -382,6 +389,24 @@ export class WarDataView extends WarElement {
   declare mediaAltField?: string;
   declare mediaAspectRatio?: string | number;
   declare mediaFit: 'cover' | 'contain';
+  declare mediaLazy: boolean;
+  declare mediaFallbackSrc?: string;
+  declare mediaPlaceholderTemplate?: (
+    item: WarDataViewItem,
+  ) => WarDataViewTemplateResult;
+  declare mediaFallbackTemplate?: (
+    item: WarDataViewItem,
+  ) => WarDataViewTemplateResult;
+  declare imageError?: (detail: {
+    item: WarDataViewItem;
+    src: string;
+    fallback: boolean;
+  }) => void;
+  declare mediaRootMargin: string;
+  declare imageLoad?: (detail: { item: WarDataViewItem; src: string }) => void;
+  private mediaObserver?: IntersectionObserver;
+  private mediaObserverMargin?: string;
+  private readonly mediaLoaded = new Set<string>();
   declare mediaFocalPoint?: { x: number; y: number };
   declare mediaPlaceholder?: string;
   declare forceMediaRatio: boolean;
@@ -583,6 +608,8 @@ export class WarDataView extends WarElement {
     this.density = 'standard';
     this.densityTokens = {};
     this.mediaFit = 'cover';
+    this.mediaLazy = true;
+    this.mediaRootMargin = '200px';
     this.forceMediaRatio = false;
     this.layoutSwitcher = false;
     this.layoutModes = [];
@@ -769,6 +796,23 @@ export class WarDataView extends WarElement {
         height: 100%;
         object-fit: var(--war-data-view-media-fit, cover);
         object-position: var(--war-data-view-media-position, 50% 50%);
+      }
+      .media[data-state='loaded'] [part='placeholder'],
+      .media:not([data-state='error']) [part='fallback'] {
+        display: none;
+      }
+      .media [part='placeholder'],
+      .media [part='fallback'] {
+        position: absolute;
+        inset: 0;
+      }
+      .media img {
+        transition: opacity 200ms ease;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .media img {
+          transition: none;
+        }
       }
       .media[data-state='error'] img {
         visibility: hidden;
@@ -1042,6 +1086,8 @@ export class WarDataView extends WarElement {
     this.removeEventListener('scroll', this.onHostScroll);
     this.clearPoll();
     this.detachSource();
+    this.mediaObserver?.disconnect();
+    this.mediaObserver = undefined;
     this.runHooks(true);
     super.disconnectedCallback();
   }
@@ -1082,16 +1128,52 @@ export class WarDataView extends WarElement {
     )
       return nothing;
     const alt = this.mediaAltField ? display(item[this.mediaAltField]) : '';
+    const src = display(item[this.mediaField]);
+    const deferred =
+      this.mediaLazy &&
+      typeof IntersectionObserver !== 'undefined' &&
+      !this.mediaLoaded.has(src);
     return html`<div class="media" part="media">
       <img
-        src=${display(item[this.mediaField])}
+        src=${ifDefined(deferred ? undefined : src)}
+        data-src=${src}
         alt=${alt}
-        loading="lazy"
-        @error=${(event: Event) =>
-          (
-            (event.target as HTMLElement).parentElement as HTMLElement
-          ).setAttribute('data-state', 'error')}
+        loading=${this.mediaLazy ? 'lazy' : 'eager'}
+        @load=${(event: Event) => {
+          const box = (event.target as HTMLElement).parentElement!;
+          if (box.dataset.state !== 'fallback') box.dataset.state = 'loaded';
+          const detail = { item, src };
+          this.imageLoad?.(detail);
+          this.emit('image-load', detail);
+        }}
+        @error=${(event: Event) => {
+          const image = event.target as HTMLImageElement;
+          const box = image.parentElement!;
+          const fallback = box.dataset.state === 'fallback';
+          if (box.dataset.state === 'error') return;
+          const detail = { item, src: image.currentSrc || src, fallback };
+          this.imageError?.(detail);
+          this.emit('image-error', detail);
+          if (!fallback && this.mediaFallbackSrc) {
+            box.dataset.state = 'fallback';
+            image.setAttribute('src', this.mediaFallbackSrc);
+          } else box.dataset.state = 'error';
+        }}
       />
+      ${
+        this.mediaPlaceholderTemplate
+          ? html`<div part="placeholder" aria-hidden="true">
+              ${this.safeTemplate(() => this.mediaPlaceholderTemplate!(item))}
+            </div>`
+          : nothing
+      }
+      ${
+        this.mediaFallbackTemplate
+          ? html`<div part="fallback">
+              ${this.safeTemplate(() => this.mediaFallbackTemplate!(item))}
+            </div>`
+          : nothing
+      }
     </div>`;
   }
   getLayout(): WarDataViewLayout {
@@ -1473,6 +1555,10 @@ export class WarDataView extends WarElement {
     if (
       changes.has('mediaAspectRatio') ||
       changes.has('mediaFit') ||
+      changes.has('mediaLazy') ||
+      changes.has('mediaFallbackSrc') ||
+      changes.has('mediaPlaceholderTemplate') ||
+      changes.has('mediaFallbackTemplate') ||
       changes.has('mediaFocalPoint') ||
       changes.has('mediaPlaceholder')
     ) {
@@ -1578,6 +1664,7 @@ export class WarDataView extends WarElement {
       changes.has('layoutTemplates') ||
       changes.has('tableReflow') ||
       changes.has('mediaField') ||
+      changes.has('mediaLazy') ||
       changes.has('forceMediaRatio') ||
       changes.has('compactSlots') ||
       changes.has('denseSlots') ||
@@ -3087,6 +3174,37 @@ export class WarDataView extends WarElement {
     const rendered = this.renderedKeys.splice(0);
     if (rendered.length) this.onRowsRendered?.(rendered);
     this.runHooks(false);
+    this.observeMedia();
+  }
+  private observeMedia(): void {
+    if (!this.mediaLazy || typeof IntersectionObserver === 'undefined') return;
+    if (this.mediaObserverMargin !== this.mediaRootMargin) {
+      this.mediaObserver?.disconnect();
+      this.mediaObserver = undefined;
+    }
+    this.mediaObserver ??= new IntersectionObserver(
+      (entries) => {
+        let changed = false;
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          const image = entry.target as HTMLImageElement;
+          this.mediaObserver?.unobserve(image);
+          const src = image.dataset.src ?? '';
+          this.mediaLoaded.add(src);
+          for (const [key, item] of this.keyed)
+            if (display(item[this.mediaField ?? '']) === src)
+              this.rowCache.delete(key);
+          changed = true;
+        }
+        if (changed) this.requestUpdate();
+      },
+      { rootMargin: this.mediaRootMargin },
+    );
+    this.mediaObserverMargin = this.mediaRootMargin;
+    for (const image of this.renderRoot.querySelectorAll<HTMLImageElement>(
+      '.media img[data-src]:not([src])',
+    ))
+      this.mediaObserver.observe(image);
   }
   private callHook(
     hook: WarDataViewItemHook | undefined,

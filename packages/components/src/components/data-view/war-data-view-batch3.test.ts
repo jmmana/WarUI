@@ -1279,3 +1279,81 @@ describe('WarDataView DATA-A03-F14 search highlighting', () => {
     expect(root.querySelector('[part="description"] mark')).toBeNull();
   });
 });
+
+describe('WarDataView DATA-A03-F15 lazy images', () => {
+  it('DATA-A03-F15 loads sources only when intersecting and reports imageLoad', async () => {
+    const callbacks: ((entries: unknown[]) => void)[] = [];
+    const observed: Element[] = [];
+    const margins: string[] = [];
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(
+          callback: (entries: unknown[]) => void,
+          options: { rootMargin: string },
+        ) {
+          callbacks.push(callback);
+          margins.push(options.rootMargin);
+        }
+        observe(target: Element) {
+          observed.push(target);
+        }
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    try {
+      const element = view();
+      const loaded: string[] = [];
+      element.mediaField = 'image';
+      element.mediaRootMargin = '50px';
+      element.imageLoad = ({ src }) => loaded.push(src);
+      element.data = [
+        { id: 1, image: 'a.png' },
+        { id: 2, image: 'b.png' },
+      ];
+      await mount(element);
+      const root = element.shadowRoot!;
+      expect(margins).toEqual(['50px']);
+      expect(root.querySelectorAll('.media img[src]')).toHaveLength(0);
+      callbacks[0]!([{ isIntersecting: true, target: observed[0] }]);
+      await element.updateComplete;
+      const first = root.querySelector('.media img')!;
+      expect(first.getAttribute('src')).toBe('a.png');
+      expect(root.querySelectorAll('.media img[src]')).toHaveLength(1);
+      first.dispatchEvent(new Event('load'));
+      expect(loaded).toEqual(['a.png']);
+      element.mediaLazy = false;
+      await element.updateComplete;
+      expect(root.querySelectorAll('.media img[src]')).toHaveLength(2);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
+describe('WarDataView DATA-A03-F16 image placeholders and fallbacks', () => {
+  it('DATA-A03-F16 reports each failure once, swaps to the fallback and never loops', async () => {
+    const element = view();
+    const errors: string[] = [];
+    element.mediaField = 'image';
+    element.mediaLazy = false;
+    element.mediaFallbackSrc = 'fallback.png';
+    element.mediaPlaceholderTemplate = () => html`wait`;
+    element.mediaFallbackTemplate = () => html`AB`;
+    element.imageError = ({ fallback }) => errors.push(String(fallback));
+    element.data = [{ id: 1, image: 'bad.png' }];
+    await mount(element);
+    const box = element.shadowRoot!.querySelector<HTMLElement>('.media')!;
+    const image = box.querySelector('img')!;
+    expect(box.querySelector('[part="placeholder"]')).not.toBeNull();
+    image.dispatchEvent(new Event('error'));
+    expect(box.dataset.state).toBe('fallback');
+    expect(image.getAttribute('src')).toBe('fallback.png');
+    image.dispatchEvent(new Event('error'));
+    expect(box.dataset.state).toBe('error');
+    image.dispatchEvent(new Event('error'));
+    expect(errors).toEqual(['false', 'true']);
+    expect(image.getAttribute('src')).toBe('fallback.png');
+  });
+});
