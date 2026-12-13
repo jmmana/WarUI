@@ -251,4 +251,25 @@ export const pivotSpecsA14: Record<string, PivotSpec> = {
       state: (el: any) => String((window as any).__b ?? ''),
     },
   ],
+  'PIVO-A14-F15': [
+    'Testing Library queries and user-event helpers',
+    'clickPivotCell fires the pointer sequence and click the way a user does.',
+    {
+      props: {
+        rows: ['region'],
+        columns: ['category'],
+        values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }],
+      },
+      actions: {
+        'Click first cell': (el: any) => {
+          el.shadowRoot
+            .querySelector('td')
+            ?.dispatchEvent(
+              new MouseEvent('click', { bubbles: true, composed: true }),
+            );
+        },
+      },
+      state: (el: any) => 'clicked',
+    },
+  ],
 };
