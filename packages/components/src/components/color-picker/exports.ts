@@ -90,6 +90,7 @@ import './war-color-picker-i18n-names.js';
 import './war-color-picker-i18n-ui.js';
 import './war-color-picker-theme.js';
 import './war-color-picker-pointer.js';
+import './war-color-picker-popover.js';
 export {
   registerColorPickerTheme,
   createColorPickerTheme,
