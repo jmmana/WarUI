@@ -743,6 +743,22 @@ export class WarAccordionItem extends WarElement {
     }
   }
 
+  override connectedCallback(): void {
+    super.connectedCallback();
+    const root = this.getRootNode();
+    if (
+      !this.closest('war-accordion-list') &&
+      !(
+        root instanceof ShadowRoot &&
+        root.host.localName === 'war-accordion-list'
+      )
+    )
+      devWarn(
+        'war-accordion-item',
+        'war-accordion-item must be used inside war-accordion-list; it needs the list for mode, keyboard and ARIA context.',
+      );
+  }
+
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     ++this.#revision;

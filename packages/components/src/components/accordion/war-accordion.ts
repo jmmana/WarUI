@@ -2474,7 +2474,11 @@ export class WarAccordion extends WarElement {
   /** Items of this accordion, markup items first. */
   getItems(): WarAccordionItem[] {
     return [
-      ...this.querySelectorAll<WarAccordionItem>(':scope > war-accordion-item'),
+      ...[
+        ...this.querySelectorAll<WarAccordionItem>('war-accordion-item'),
+      ].filter(
+        (item) => item.parentElement?.closest('war-accordion-list') === this,
+      ),
       ...(this.renderRoot?.querySelectorAll<WarAccordionItem>(
         'war-accordion-item',
       ) ?? []),

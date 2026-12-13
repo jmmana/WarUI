@@ -353,3 +353,37 @@ it('ACCO-A11-F15 syncs ?open= through a router adapter, preserves params and fal
   expect(navigations).toHaveLength(1);
   expect(listeners.size).toBe(0);
 });
+
+it('ACCO-A11-F08 compound parts work at any wrapper depth and warn when used outside the root', async () => {
+  const { setDevMode } = await import('../../base/dev-warn.js');
+  setDevMode(true);
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  for (const depth of [0, 1, 3]) {
+    const el = document.createElement(
+      'war-accordion-list',
+    ) as unknown as WarAccordion;
+    const open = '<div class="card">'.repeat(depth);
+    const close = '</div>'.repeat(depth);
+    el.innerHTML = `${open}<war-accordion-item value="x" header="X"><p slot="panel">x</p></war-accordion-item>${close}${open}<war-accordion-item value="y" header="Y"><p slot="panel">y</p></war-accordion-item>${close}`;
+    document.body.append(el);
+    await settle(el);
+    expect(el.getItems().map((i) => i.value)).toEqual(['x', 'y']);
+    el.open('y');
+    expect(el.getExpanded()).toEqual(['y']);
+    el.open('x');
+    expect(el.getExpanded()).toEqual(['x']);
+  }
+  const mine = () =>
+    warn.mock.calls.some((call) =>
+      String(call[0]).includes('inside war-accordion-list'),
+    );
+  expect(mine()).toBe(false);
+  const orphan = document.createElement('war-accordion-item');
+  document.body.append(orphan);
+  expect(
+    warn.mock.calls.some((call) =>
+      String(call[0]).includes('inside war-accordion-list'),
+    ),
+  ).toBe(true);
+  setDevMode(false);
+});
