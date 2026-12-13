@@ -272,4 +272,24 @@ export const pivotSpecsA14: Record<string, PivotSpec> = {
       state: (el: any) => 'clicked',
     },
   ],
+  'PIVO-A14-F16': [
+    'Live configurable example playground with code export',
+    'exportCode returns the code for the current configuration in each framework.',
+    {
+      props: {
+        rows: ['region'],
+        columns: ['category'],
+        values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }],
+      },
+      actions: {
+        React: (el: any) => {
+          (window as any).__b = el.exportCode('react');
+        },
+        Vue: (el: any) => {
+          (window as any).__b = el.exportCode('vue');
+        },
+      },
+      state: (el: any) => String((window as any).__b ?? ''),
+    },
+  ],
 };
