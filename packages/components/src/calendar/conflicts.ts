@@ -98,3 +98,38 @@ export function calendarRejectionFeedback(reason: CalendarRejectionReason, optio
   const base = options.messages?.[reason] ?? DEFAULT_MESSAGES[reason];
   return { message: options.format ? options.format(reason, base) : base, mode: options.mode ?? 'toast', duration: options.duration ?? 4000 };
 }
+
+export interface CalendarResourceLoad {
+  /** Highest concurrent load inside the range. */
+  peak: number;
+  capacity: number;
+  exceeded: boolean;
+  /** Start of the first moment at which the capacity is exceeded. */
+  exceededAt?: number;
+}
+
+/** Sweep-line load of a resource over `[start, end)`; `weighted` uses `event.load` (default 1) instead of counting events. */
+export function calendarResourceLoad(events: readonly CalendarSlotEvent[], resourceId: string, capacity: number, start: number, end: number, weighted = false): CalendarResourceLoad {
+  const points: { t: number; d: number }[] = [];
+  for (const e of events) {
+    if (e.resourceId !== resourceId || !overlaps(e, { start, end })) continue;
+    const w = weighted ? (e.load ?? 1) : 1;
+    points.push({ t: Math.max(e.start, start), d: w }, { t: Math.min(e.end, end), d: -w });
+  }
+  points.sort((a, b) => a.t - b.t || a.d - b.d);
+  let cur = 0;
+  let peak = 0;
+  let exceededAt: number | undefined;
+  for (const p of points) {
+    cur += p.d;
+    if (cur > peak) peak = cur;
+    if (cur > capacity && exceededAt === undefined) exceededAt = p.t;
+  }
+  return exceededAt === undefined ? { peak, capacity, exceeded: false } : { peak, capacity, exceeded: true, exceededAt };
+}
+
+/** Whether adding `proposed` keeps the resource within capacity. */
+export function calendarFitsCapacity(events: readonly CalendarSlotEvent[], proposed: CalendarSlotEvent, capacity: number, weighted = false): boolean {
+  const others = events.filter((e) => e.id !== proposed.id);
+  return !calendarResourceLoad([...others, proposed], proposed.resourceId ?? '', capacity, proposed.start, proposed.end, weighted).exceeded;
+}

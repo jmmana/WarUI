@@ -303,4 +303,6 @@ export {
   type CalendarOverlapMode as WarCalendarOverlapMode,  calendarConflictIndicators,
   type CalendarConflictIndicator as WarCalendarConflictIndicator,  calendarRejectionFeedback,
   type CalendarRejectionFeedback as WarCalendarRejectionFeedback,
-  type CalendarRejectionReason as WarCalendarRejectionReason,} from '../../calendar/conflicts.js';
+  type CalendarRejectionReason as WarCalendarRejectionReason,  calendarFitsCapacity,
+  calendarResourceLoad,
+  type CalendarResourceLoad as WarCalendarResourceLoad,} from '../../calendar/conflicts.js';
