@@ -82,6 +82,14 @@ export class WarAccordionItem extends WarElement {
     dragHandle: { type: Boolean, attribute: 'drag-handle' },
     grabbed: { type: Boolean, reflect: true },
     sticky: { type: Boolean, reflect: true },
+    selectionMode: { attribute: false },
+    selected: { type: Boolean, reflect: true },
+    selectable: {
+      converter: (v: string | null) => v !== 'false',
+      attribute: 'selectable',
+    },
+    selectionPosition: { attribute: false },
+    selectLabel: { attribute: false },
     handleLabel: { attribute: false },
     keepMounted: {
       converter: (v: string | null) => v !== 'false',
@@ -255,6 +263,11 @@ export class WarAccordionItem extends WarElement {
   declare dragHandle: boolean;
   declare grabbed: boolean;
   declare sticky: boolean;
+  declare selectionMode: 'none' | 'single' | 'multiple';
+  declare selected: boolean;
+  declare selectable: boolean;
+  declare selectionPosition: 'start' | 'end';
+  declare selectLabel: string;
   declare handleLabel: string;
   declare keepMounted: boolean;
   constructor() {
@@ -299,6 +312,11 @@ export class WarAccordionItem extends WarElement {
     this.dragHandle = false;
     this.grabbed = false;
     this.sticky = false;
+    this.selectionMode = 'none';
+    this.selected = false;
+    this.selectable = true;
+    this.selectionPosition = 'start';
+    this.selectLabel = '';
     this.handleLabel = '';
     this.keepMounted = true;
     this.value = '';
@@ -401,6 +419,7 @@ export class WarAccordionItem extends WarElement {
             >${this.messages.retry}</span
           >
         </button>
+        ${this.#selectBox('end')}
         <slot name="headerActions"></slot>
       </div>`;
     if (this.loader && this.loadState === 'ready')
@@ -763,6 +782,32 @@ export class WarAccordionItem extends WarElement {
     );
   };
 
+  #selectBox(position: 'start' | 'end') {
+    if (
+      this.selectionMode === 'none' ||
+      !this.selectable ||
+      this.selectionPosition !== position
+    )
+      return nothing;
+    return html`<input
+      class="select-box"
+      part="select"
+      type=${this.selectionMode === 'single' ? 'radio' : 'checkbox'}
+      .checked=${this.selected}
+      ?disabled=${this.disabled}
+      aria-label=${this.selectLabel || `Select ${this.header}`}
+      @click=${(event: Event) => event.stopPropagation()}
+      @change=${(event: Event) =>
+        this.dispatchEvent(
+          new CustomEvent('war-accordion-select', {
+            detail: { selected: (event.target as HTMLInputElement).checked },
+            bubbles: true,
+            composed: true,
+          }),
+        )}
+    />`;
+  }
+
   focusHandle(): void {
     this.renderRoot?.querySelector<HTMLElement>('.drag-handle')?.focus();
   }
@@ -808,7 +853,7 @@ export class WarAccordionItem extends WarElement {
         role="heading"
         aria-level=${this.headingLevel}
       >
-        ${zone ? html`${text}` : nothing}
+        ${zone ? html`${text}` : nothing} ${this.#selectBox('start')}
         ${
           this.dragHandle
             ? html`<button

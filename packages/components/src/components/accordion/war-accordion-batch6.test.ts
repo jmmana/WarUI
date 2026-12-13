@@ -340,3 +340,39 @@ it('ACCO-A09-F16 scrolls opened items into view honouring offset, mode and scrol
   await new Promise((r) => setTimeout(r, 20));
   expect(spy).not.toHaveBeenCalled();
 });
+
+it('ACCO-A09-F17 selects independently of expansion, single/multiple and selectable=false', async () => {
+  const el = await mountGrouped({ selectionMode: 'multiple' });
+  el.items = [
+    ...el.items!.slice(0, 3),
+    { value: 'd', header: 'Misc', selectable: false },
+  ];
+  await settle(el);
+  const events: Array<Record<string, unknown>> = [];
+  el.addEventListener('war-selection-change', (e) =>
+    events.push((e as CustomEvent<Record<string, unknown>>).detail),
+  );
+  const boxes = () =>
+    el
+      .getItems()
+      .map((i) => i.shadowRoot!.querySelector<HTMLInputElement>('.select-box'));
+  expect(boxes().map((b) => b === null)).toEqual([false, false, false, true]);
+  const first = boxes()[0]!;
+  first.checked = true;
+  first.dispatchEvent(new Event('change', { bubbles: true }));
+  await settle(el);
+  expect(events[0]).toEqual({ selectedIds: ['a'], added: ['a'], removed: [] });
+  expect(el.getItems()[0]!.expanded).toBe(false);
+  el.selectItem('d');
+  expect(el.selectedIds).toEqual(['a']);
+  el.selectionMode = 'single';
+  await settle(el);
+  expect(boxes()[0]!.type).toBe('radio');
+  el.selectItem('b');
+  expect(el.selectedIds).toEqual(['b']);
+  el.selectedIds = ['c'];
+  await settle(el);
+  expect(el.getItems()[2]!.selected).toBe(true);
+  el.clearSelection();
+  expect(events.at(-1)).toMatchObject({ selectedIds: [], removed: ['c'] });
+});

@@ -252,6 +252,9 @@ export class WarAccordion extends WarElement {
     },
     stickyOffset: { type: Number, attribute: 'sticky-offset' },
     stickyContainer: { type: String, attribute: 'sticky-container' },
+    selectionMode: { type: String, attribute: 'selection-mode' },
+    selectedIds: { attribute: false },
+    selectionPosition: { type: String, attribute: 'selection-position' },
     reorderable: { type: Boolean },
     crossSectionReorder: { type: Boolean, attribute: 'cross-section-reorder' },
     canDrop: { attribute: false },
@@ -578,6 +581,34 @@ export class WarAccordion extends WarElement {
       }
       ${empty ? html`<span class="section-empty" role="note">${this.localizedMessages.empty}</span>` : nothing}
     </div>`;
+  }
+  #isSelectable(id: string): boolean {
+    const item = this.getItems().find((candidate) => candidate.value === id);
+    return !!item && item.selectable && !item.disabled;
+  }
+  #setSelection(next: string[]): void {
+    const before = this.selectedIds;
+    const added = next.filter((id) => !before.includes(id));
+    const removed = before.filter((id) => !next.includes(id));
+    if (added.length === 0 && removed.length === 0) return;
+    this.selectedIds = next;
+    this.emit('selection-change', { selectedIds: next, added, removed });
+  }
+  selectItem(id: string): void {
+    if (this.selectionMode === 'none' || !this.#isSelectable(id)) return;
+    this.#setSelection(
+      this.selectionMode === 'single'
+        ? [id]
+        : this.selectedIds.includes(id)
+          ? this.selectedIds
+          : [...this.selectedIds, id],
+    );
+  }
+  deselectItem(id: string): void {
+    this.#setSelection(this.selectedIds.filter((entry) => entry !== id));
+  }
+  clearSelection(): void {
+    this.#setSelection([]);
   }
   /** Current order of item values. */
   get order(): string[] {
@@ -1284,6 +1315,9 @@ export class WarAccordion extends WarElement {
   #stickyTarget?: EventTarget;
   #stickyFrame = 0;
   readonly #stuck = new Set<string>();
+  declare selectionMode: 'none' | 'single' | 'multiple';
+  declare selectedIds: string[];
+  declare selectionPosition: 'start' | 'end';
   declare reorderable: boolean;
   declare crossSectionReorder: boolean;
   declare canDrop?: (
@@ -1730,6 +1764,19 @@ export class WarAccordion extends WarElement {
     this.virtualize = false;
     this.groups = [];
     this.reorderable = false;
+    this.selectionMode = 'none';
+    this.selectedIds = [];
+    this.selectionPosition = 'start';
+    this.addEventListener('war-accordion-select', (event) => {
+      const item = event.composedPath()[0] as WarAccordionItem;
+      if (!this.getItems().includes(item)) return;
+      event.stopPropagation();
+      const selected = (event as CustomEvent<{ selected: boolean }>).detail
+        .selected;
+      if (selected) this.selectItem(item.value);
+      else this.deselectItem(item.value);
+      item.selected = this.selectedIds.includes(item.value);
+    });
     this.stickyHeaders = false;
     this.scrollIntoViewOnOpen = 'never';
     this.scrollBehavior = 'smooth';
@@ -2701,6 +2748,11 @@ export class WarAccordion extends WarElement {
       if (this.mountStrategy) item.mount = this.mountStrategy;
       item.hiddenUntilFound = this.hiddenUntilFound;
       item.sticky = this.stickyHeaders;
+      item.selectionMode = this.selectionMode;
+      item.selectionPosition = this.selectionPosition;
+      item.selected = this.selectedIds.includes(item.value);
+      if (!item.hasAttribute('selectable'))
+        item.selectable = this.#entry(item.value)?.selectable !== false;
       item.style.setProperty(
         '--war-accordion-sticky-offset',
         this.#itemOffset(),
