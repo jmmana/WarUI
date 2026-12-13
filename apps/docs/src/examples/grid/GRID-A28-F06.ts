@@ -1,63 +1,105 @@
-import { mountGridDemo } from './_demo/index.js';
-import { memoryTrendSlope, leakVerdict } from '@warlockcode/warui-core';
+import {
+  createGrid,
+  defineWarGrid,
+  runMemoryCheck,
+} from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
-import { gridSources } from '../../lib/grid-snippet.js';
+import { mountGridDemo } from './_demo/index.js';
 
-interface Row {
-  id: string;
-  input: string;
-  result: string;
-}
-
-const snippet =
-  "import { defineWarGrid, memoryTrendSlope, leakVerdict } from '@warlockcode/warui-core';\n\ndefineWarGrid();\n\n\n    const pairs: [string, string][] = [\n      ['Growing 5 KB per cycle', leakVerdict([0, 5000, 10000, 15000], 'precise')],\n      ['Flat', leakVerdict([100, 90, 110, 100], 'approximate')],\n      ['API unavailable', leakVerdict([0, 5000, 10000], 'unavailable')],\n    ];\n\nconst grid = document.createElement('war-grid');\ngrid.label = \"Memory footprint and leak check\";\ngrid.columns = [\n  { id: 'input', field: 'input', header: 'Case', width: 260 },\n  { id: 'result', field: 'result', header: 'Outcome', width: 340 },\n];\ngrid.rowData = pairs.map(([input, result], i) => ({ id: String(i + 1), input, result }));\ngrid.height = 320;\ntarget.append(grid);\n";
+const source = `const result = await runMemoryCheck({
+  mount: (container) => {
+    const grid = document.createElement('war-grid');
+    grid.rowData = [{ id: 1, name: 'Ada' }];
+    grid.columns = [{ id: 'name', field: 'name' }];
+    container.append(grid);
+    return { destroy: () => grid.remove() };
+  },
+});`;
 
 export default {
   featureId: 'GRID-A28-F06',
   title: 'Memory footprint and leak check',
   description:
-    'Retained memory across mount and teardown cycles is fitted with a linear trend to decide on a leak.',
+    'Mounts and destroys a real grid repeatedly and reports memory and leftover nodes.',
   expectedBehavior:
-    'Growing retention is a leak, flat retention is not and no verdict appears without memory APIs.',
-  status: 'experimental',
+    'The check names the memory source, the retained bytes, the leftover nodes and a verdict when memory can be read.',
   controls: [],
   api: [
     {
-      kind: 'Function',
-      name: 'memoryTrendSlope',
-      description: 'Least-squares slope of values over cycle index.',
-    },
-    {
-      kind: 'Function',
-      name: 'leakVerdict',
-      description:
-        'Leak verdict from retained bytes per cycle; no verdict when memory APIs are unavailable.',
+      kind: 'Method',
+      name: 'runMemoryCheck',
+      description: 'Mount, operate and destroy cycles with memory readings.',
     },
   ],
-  sources: gridSources(snippet),
+  sources: {
+    html: source,
+    react: source,
+    angular: source,
+    vue: source,
+    blazor: source,
+  },
   render(target) {
-    const pairs: [string, string][] = [
-      [
-        'Growing 5 KB per cycle',
-        leakVerdict([0, 5000, 10000, 15000], 'precise'),
-      ],
-      ['Flat', leakVerdict([100, 90, 110, 100], 'approximate')],
-      ['API unavailable', leakVerdict([0, 5000, 10000], 'unavailable')],
-    ];
-    const tableRows: Row[] = pairs.map(([input, result], i) => ({
-      id: String(i + 1),
-      input,
-      result,
-    }));
-    const demo = mountGridDemo<Row>(target, {
-      data: tableRows,
+    const doc = target.ownerDocument;
+    type Line = { id: string; value: string };
+    const lines = createGrid<Line>({
+      batching: 'sync',
+      getRowId: (row) => row.id,
+      rows: [{ id: 'Status', value: 'Not run yet' }],
       columns: [
-        { id: 'input', field: 'input', header: 'Case', width: 260 },
-        { id: 'result', field: 'result', header: 'Outcome', width: 340 },
+        { id: 'id', field: 'id', header: 'Measure' },
+        { id: 'value', field: 'value', header: 'Value' },
       ],
-      gridOptions: { getRowId: (row: Row) => row.id },
-      label: 'Memory footprint and leak check',
     });
-    void demo;
+    const demo = mountGridDemo<Line>(target, {
+      grid: lines,
+      label: 'Memory check',
+      height: 220,
+    });
+    const show = (values: Record<string, unknown>) =>
+      lines.setRows(
+        Object.entries(values).map(([id, value]) => ({
+          id,
+          value: String(value),
+        })),
+      );
+    const button = demo.button(
+      'Check memory',
+      () => {
+        button.disabled = true;
+        show({ Status: 'Running…' });
+        void runMemoryCheck({
+          host: doc.body,
+          leakCycles: 5,
+          mount: (container) => {
+            const grid = doc.createElement('war-grid') as HTMLElement & {
+              rowData: object[];
+              columns: object[];
+            };
+            grid.columns = [{ id: 'name', field: 'name', header: 'Name' }];
+            grid.rowData = Array.from({ length: 1000 }, (_, id) => ({
+              id,
+              name: `Row ${id}`,
+            }));
+            container.append(grid);
+            return { destroy: () => grid.remove() };
+          },
+        })
+          .then((result) => {
+            show({
+              Source: result.memoryApiAvailability,
+              'Retained bytes': result.retainedDeltaBytes ?? 'unavailable',
+              'Leftover nodes': result.leftoverNodes,
+              Leak:
+                result.leaking === undefined
+                  ? 'no verdict'
+                  : result.leaking
+                    ? 'yes'
+                    : 'no',
+            });
+          })
+          .finally(() => (button.disabled = false));
+      },
+      { primary: true },
+    );
   },
 } satisfies Example;

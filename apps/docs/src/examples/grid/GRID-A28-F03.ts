@@ -1,65 +1,164 @@
-import { mountGridDemo } from './_demo/index.js';
 import {
-  gridBenchPercentile,
-  summarizeGridBenchSamples,
+  collectSamples,
+  createGrid,
+  summarize,
+  type CollectedSample,
+  type ColumnDef,
+  type PercentileMethod,
 } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
-import { gridSources } from '../../lib/grid-snippet.js';
+import { mountGridDemo } from './_demo/index.js';
 
-interface Row {
-  id: string;
-  input: string;
-  result: string;
+interface SampleRow {
+  key: string;
+  run: number;
+  kind: string;
+  ms: string;
 }
 
-const snippet =
-  "import { defineWarGrid, gridBenchPercentile, summarizeGridBenchSamples } from '@warlockcode/warui-core';\n\ndefineWarGrid();\n\n    const s = summarizeGridBenchSamples([900, 12, 14, 13, 15], 1);\n    const pairs: [string, string][] = [\n      ['Samples', String(s.count)],\n      ['p50', `${s.p50} ms`],\n      ['p95', `${s.p95} ms${s.lowConfidenceP95 ? ' (low confidence)' : ''}`],\n    ];\n\nconst grid = document.createElement('war-grid');\ngrid.label = \"Percentile statistics and warm-up control\";\ngrid.columns = [\n  { id: 'input', field: 'input', header: 'Case', width: 260 },\n  { id: 'result', field: 'result', header: 'Outcome', width: 340 },\n];\ngrid.rowData = pairs.map(([input, result], i) => ({ id: String(i + 1), input, result }));\ngrid.height = 320;\ntarget.append(grid);\n";
+const columns: ColumnDef<SampleRow>[] = [
+  { id: 'run', header: 'Iteration', field: 'run' },
+  { id: 'kind', header: 'Kind', field: 'kind' },
+  { id: 'ms', header: 'Duration (ms)', field: 'ms' },
+];
+
+const source = `const samples = collectSamples(sortOnce, { warmupIterations: 3, measuredIterations: 20 });
+const summary = summarize(samples, { percentileMethod: 'nearest-rank' });
+summary.p50; summary.p95; summary.p95LowConfidence;`;
+
+let last: readonly CollectedSample[] | undefined;
+
+function sortOnce() {
+  let seed = 12345;
+  const rows = Array.from({ length: 3000 }, (_, i) => {
+    seed = (seed * 1103515245 + 12345) % 2147483648;
+    return { id: i, value: seed };
+  });
+  const grid = createGrid({
+    rows,
+    columns: [{ id: 'value', field: 'value' }],
+    getRowId: (r) => r.id,
+    batching: 'sync',
+    development: false,
+  });
+  grid.setSort([{ columnId: 'value', direction: 'asc' }]);
+  grid.getVisibleRows();
+  grid.dispose();
+}
+
+const fmt = (n: number | undefined) =>
+  n === undefined ? 'unavailable' : n.toFixed(2);
 
 export default {
   featureId: 'GRID-A28-F03',
   title: 'Percentile statistics and warm-up control',
   description:
-    'Summaries drop warm-up samples, show sample counts and flag p95 as low confidence under 20 samples.',
+    'Summarises iteration samples into p50, p95, min, max, mean and standard deviation, discarding warm-up iterations.',
   expectedBehavior:
-    'The slow warm-up sample is excluded and p95 is flagged low confidence.',
-  status: 'experimental',
-  controls: [],
-  api: [
+    'After a run the summary shows p50 and p95 with sample counts. Warm-up samples are greyed out when shown and never counted. Changing the percentile method recomputes without rerunning.',
+  controls: [
     {
-      kind: 'Function',
-      name: 'gridBenchPercentile',
-      description:
-        'Percentile of samples using nearest-rank or linear interpolation.',
+      name: 'warmup',
+      label: 'Warm-up iterations',
+      type: 'number',
+      default: 3,
+      min: 0,
+      max: 20,
     },
     {
-      kind: 'Function',
-      name: 'summarizeGridBenchSamples',
-      description:
-        'Summarises measured samples only; warm-up samples are dropped.',
+      name: 'measured',
+      label: 'Measured iterations',
+      type: 'number',
+      default: 20,
+      min: 5,
+      max: 200,
+    },
+    {
+      name: 'method',
+      label: 'Percentile method',
+      type: 'select',
+      default: 'nearest-rank',
+      options: [
+        { label: 'Nearest rank', value: 'nearest-rank' },
+        { label: 'Linear interpolation', value: 'linear' },
+      ],
+    },
+    {
+      name: 'discarded',
+      label: 'Show discarded samples',
+      type: 'checkbox',
+      default: false,
     },
   ],
-  sources: gridSources(snippet),
-  render(target) {
-    const s = summarizeGridBenchSamples([900, 12, 14, 13, 15], 1);
-    const pairs: [string, string][] = [
-      ['Samples', String(s.count)],
-      ['p50', `${s.p50} ms`],
-      ['p95', `${s.p95} ms${s.lowConfidenceP95 ? ' (low confidence)' : ''}`],
-    ];
-    const tableRows: Row[] = pairs.map(([input, result], i) => ({
-      id: String(i + 1),
-      input,
-      result,
-    }));
-    const demo = mountGridDemo<Row>(target, {
-      data: tableRows,
-      columns: [
-        { id: 'input', field: 'input', header: 'Case', width: 260 },
-        { id: 'result', field: 'result', header: 'Outcome', width: 340 },
-      ],
-      gridOptions: { getRowId: (row: Row) => row.id },
-      label: 'Percentile statistics and warm-up control',
+  api: [
+    {
+      kind: 'Method',
+      name: 'summarize',
+      description: 'Computes a SampleSummary from samples.',
+    },
+    {
+      kind: 'Method',
+      name: 'collectSamples',
+      description: 'Runs warm-up and measured iterations.',
+    },
+    {
+      kind: 'Property',
+      name: 'warmupIterations',
+      description: 'Iterations discarded before measuring.',
+    },
+    {
+      kind: 'Property',
+      name: 'percentileMethod',
+      description: 'nearest-rank or linear.',
+    },
+  ],
+  sources: {
+    html: source,
+    react: source,
+    angular: source,
+    vue: source,
+    blazor: source,
+  },
+  render(target, values) {
+    const method = values.method as PercentileMethod;
+    const demo = mountGridDemo<SampleRow>(target, {
+      label: 'Samples',
+      data: [],
+      columns,
+      gridOptions: { getRowId: (row: SampleRow) => row.key },
+      hideStatus: true,
+      selection: 'none',
     });
-    void demo;
+    const summary = demo.output('Sample summary', 'No run yet', 'Summary');
+
+    const show = () => {
+      if (!last) return;
+      const s = summarize(last, { percentileMethod: method });
+      const rows = last
+        .filter((x) => !x.warmup || values.discarded)
+        .map((x) => ({
+          key: String(x.index),
+          run: x.index + 1,
+          kind: x.warmup ? 'Warm-up (discarded)' : 'Measured',
+          ms: x.durationMs.toFixed(3),
+        }));
+      demo.grid.setRows(rows);
+      demo.refresh();
+      const low = s.p95LowConfidence ? ' p95 low confidence.' : '';
+      summary.value = `Method ${s.method}. p50: ${fmt(s.p50)} milliseconds (n=${s.count}). p95: ${fmt(s.p95)} milliseconds (n=${s.count}).${low} Min ${fmt(s.min)}, max ${fmt(s.max)}, mean ${fmt(s.mean)}, standard deviation ${fmt(s.stdDev)} milliseconds. Errors: ${s.errorCount}.`;
+    };
+
+    demo.button(
+      'Run sort benchmark',
+      () => {
+        last = collectSamples(sortOnce, {
+          warmupIterations: Number(values.warmup),
+          measuredIterations: Number(values.measured),
+        });
+        show();
+      },
+      { primary: true },
+    );
+    show();
   },
 } satisfies Example;

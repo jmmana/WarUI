@@ -1,80 +1,204 @@
-import { mountGridDemo } from './_demo/index.js';
 import {
-  seededRandom,
-  generateStandardDataset,
-  standardOperationMarkers,
+  createGrid,
+  createStandardDataset,
+  runStandardSuite,
+  standardOperations,
+  type StandardColumnMix,
+  type StandardOperation,
+  type StandardRow,
 } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
-import { gridSources } from '../../lib/grid-snippet.js';
+import { mountGridDemo, mountGridView } from './_demo/index.js';
 
-interface Row {
-  id: string;
-  input: string;
-  result: string;
-}
+const source = `const result = await runStandardSuite({
+  datasetSeed: 42,
+  mix: 'mixed',
+  operations: ['render', 'sort', 'filter', 'group', 'edit'],
+});
+for (const r of result.results) console.log(r.operation, r.summary.p50, r.summary.p95);`;
 
-const snippet =
-  "import { defineWarGrid, seededRandom, generateStandardDataset, standardOperationMarkers } from '@warlockcode/warui-core';\n\ndefineWarGrid();\n\n    const d = generateStandardDataset(42);\n    const same = JSON.stringify(d.slice(0, 50)) === JSON.stringify(generateStandardDataset(42).slice(0, 50));\n    const pairs: [string, string][] = [\n      ['Rows x columns', `${d.length} x ${Object.keys(d[0] ?? {}).length}`],\n      ['Filter matches', `${((d.filter((r) => r.text === 'match').length / d.length) * 100).toFixed(1)}%`],\n      ['Distinct groups', String(new Set(d.map((r) => r.group)).size)],\n      ['Same seed identical', String(same)],\n      ['Sort marker', `${standardOperationMarkers.sort.start} -> ${standardOperationMarkers.sort.end}`],\n    ];\n\nconst grid = document.createElement('war-grid');\ngrid.label = \"Standard 10K x 20 operation suite\";\ngrid.columns = [\n  { id: 'input', field: 'input', header: 'Case', width: 260 },\n  { id: 'result', field: 'result', header: 'Outcome', width: 340 },\n];\ngrid.rowData = pairs.map(([input, result], i) => ({ id: String(i + 1), input, result }));\ngrid.height = 320;\ntarget.append(grid);\n";
+const labels: Record<StandardOperation, string> = {
+  render: 'Render',
+  sort: 'Sort',
+  filter: 'Filter',
+  group: 'Group',
+  edit: 'Edit',
+};
 
 export default {
   featureId: 'GRID-A28-F04',
   title: 'Standard 10K x 20 operation suite',
   description:
-    'A seeded dataset of 10,000 rows by 20 columns with documented start and end markers per operation.',
+    'Runs render, sort, filter, group and edit on a deterministic 10,000 by 20 dataset and reports p50 and p95 per operation.',
   expectedBehavior:
-    'The same seed gives identical data, about 10 percent of rows match the filter and there are 50 groups.',
-  status: 'experimental',
+    'Operations run in a fixed order, each with a warm-up, and fill a results grid with p50 and p95 in milliseconds.',
   controls: [],
   api: [
     {
-      kind: 'Function',
-      name: 'seededRandom',
-      description: 'Deterministic PRNG (mulberry32).',
+      kind: 'Method',
+      name: 'runStandardSuite',
+      description: 'Runs the selected operations and returns p50 and p95.',
     },
     {
-      kind: 'Function',
-      name: 'generateStandardDataset',
-      description: 'Standard dataset: same seed gives identical rows.',
+      kind: 'Method',
+      name: 'createStandardDataset',
+      description: 'Deterministic dataset from a seed and column mix.',
     },
     {
-      kind: 'Function',
-      name: 'standardOperationMarkers',
-      description: 'Operation timing markers documented for the suite.',
+      kind: 'Property',
+      name: 'operationTimingMarkers',
+      description: 'Start and end performance mark names per operation.',
     },
   ],
-  sources: gridSources(snippet),
+  sources: {
+    html: source,
+    react: source,
+    angular: source,
+    vue: source,
+    blazor: source,
+  },
   render(target) {
-    const d = generateStandardDataset(42);
-    const same =
-      JSON.stringify(d.slice(0, 50)) ===
-      JSON.stringify(generateStandardDataset(42).slice(0, 50));
-    const pairs: [string, string][] = [
-      ['Rows x columns', `${d.length} x ${Object.keys(d[0] ?? {}).length}`],
-      [
-        'Filter matches',
-        `${((d.filter((r) => r.text === 'match').length / d.length) * 100).toFixed(1)}%`,
-      ],
-      ['Distinct groups', String(new Set(d.map((r) => r.group)).size)],
-      ['Same seed identical', String(same)],
-      [
-        'Sort marker',
-        `${standardOperationMarkers.sort.start} -> ${standardOperationMarkers.sort.end}`,
-      ],
-    ];
-    const tableRows: Row[] = pairs.map(([input, result], i) => ({
-      id: String(i + 1),
-      input,
-      result,
-    }));
-    const demo = mountGridDemo<Row>(target, {
-      data: tableRows,
-      columns: [
-        { id: 'input', field: 'input', header: 'Case', width: 260 },
-        { id: 'result', field: 'result', header: 'Outcome', width: 340 },
-      ],
-      gridOptions: { getRowId: (row: Row) => row.id },
-      label: 'Standard 10K x 20 operation suite',
+    const state: { seed: number; mix: StandardColumnMix } = {
+      seed: 42,
+      mix: 'mixed',
+    };
+    const build = () => {
+      const ds = createStandardDataset({
+        datasetSeed: state.seed,
+        mix: state.mix,
+      });
+      return createGrid<StandardRow>({
+        rows: ds.rows,
+        columns: ds.columns,
+        getRowId: (row) => row.id,
+        batching: 'sync',
+        defaultColDef: { sortable: true },
+      });
+    };
+    const demo = mountGridDemo<StandardRow>(target, {
+      grid: build(),
+      label: 'Standard dataset',
+      height: 300,
+      selection: 'single',
+      editable: [],
     });
-    void demo;
+    const rebuild = () => {
+      const old = demo.grid;
+      demo.setGrid(build());
+      if (!old.isDisposed()) old.dispose();
+    };
+    demo.input(
+      'Dataset seed',
+      { type: 'number', value: '42', min: '0' },
+      (value) => {
+        const n = Number.parseInt(value, 10);
+        if (Number.isSafeInteger(n) && n >= 0 && n !== state.seed) {
+          state.seed = n;
+          rebuild();
+        }
+      },
+    );
+    demo.select(
+      'Column type mix',
+      [
+        ['text-heavy', 'Text-heavy'],
+        ['numeric-heavy', 'Numeric-heavy'],
+        ['mixed', 'Mixed'],
+      ],
+      (value) => {
+        state.mix = value as StandardColumnMix;
+        rebuild();
+      },
+      'mixed',
+    );
+
+    const doc = target.ownerDocument;
+    const fieldset = doc.createElement('fieldset');
+    const legend = doc.createElement('legend');
+    legend.textContent = 'Operations';
+    fieldset.append(legend);
+    const checks = new Map<StandardOperation, HTMLInputElement>();
+    for (const op of standardOperations) {
+      const label = doc.createElement('label');
+      label.style.marginInlineEnd = '12px';
+      const input = doc.createElement('input');
+      input.type = 'checkbox';
+      input.checked = true;
+      checks.set(op, input);
+      label.append(input, ` ${labels[op]}`);
+      fieldset.append(label);
+    }
+    demo.toolbar.append(fieldset);
+
+    const status = demo.output('Suite status', 'Not run yet', 'Suite run');
+    type Result = {
+      id: string;
+      operation: string;
+      p50: string;
+      p95: string;
+      samples: number;
+    };
+    const resultsGrid = createGrid<Result>({
+      batching: 'sync',
+      getRowId: (row) => row.id,
+      rows: [],
+      columns: [
+        { id: 'operation', field: 'operation', header: 'Operation' },
+        { id: 'p50', field: 'p50', header: 'p50 (ms)' },
+        { id: 'p95', field: 'p95', header: 'p95 (ms)' },
+        { id: 'samples', field: 'samples', header: 'Samples' },
+      ],
+    });
+    const results = doc.createElement('div');
+    demo.panel.before(results);
+    mountGridView(results, resultsGrid, {
+      label: 'Suite results',
+      height: 220,
+      selection: 'none',
+      emptyText: 'Run the suite to see results',
+    });
+
+    const run = demo.button(
+      'Run suite',
+      () => {
+        const operations = standardOperations.filter(
+          (op) => checks.get(op)?.checked,
+        );
+        if (!operations.length) {
+          status.value = 'Select at least one operation';
+          return;
+        }
+        run.disabled = true;
+        status.value = 'Running…';
+        runStandardSuite({
+          datasetSeed: state.seed,
+          mix: state.mix,
+          operations,
+          iterations: 3,
+          warmup: 1,
+        })
+          .then((result) => {
+            const fmt = (n: number | undefined) =>
+              n === undefined ? '—' : n.toFixed(1);
+            resultsGrid.setRows(
+              result.results.map((r) => ({
+                id: r.operation,
+                operation: labels[r.operation],
+                p50: fmt(r.summary.p50),
+                p95: fmt(r.summary.p95),
+                samples: r.summary.count,
+              })),
+            );
+            status.value = `Suite complete: ${result.results.length} operations`;
+          })
+          .catch((error: unknown) => {
+            status.value = `Suite failed: ${error instanceof Error ? error.message : String(error)}`;
+          })
+          .finally(() => {
+            run.disabled = false;
+          });
+      },
+      { primary: true },
+    );
   },
 } satisfies Example;
