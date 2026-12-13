@@ -547,7 +547,13 @@ export class WarAccordion extends WarElement {
   }
   /** Current order of item values. */
   get order(): string[] {
-    return this.getItems().map((item) => item.value);
+    const markup = this.getItems()
+      .filter((item) => item.parentNode === this)
+      .map((item) => item.value);
+    const data = (this.items ?? []).flatMap((entry, index) =>
+      entry ? [text(entry.value) || `item-${index}`] : [],
+    );
+    return [...markup, ...data];
   }
   #canReorder(): boolean {
     return (
@@ -586,6 +592,93 @@ export class WarAccordion extends WarElement {
       source,
     });
     return true;
+  }
+  /** Moves an item programmatically; emits item-reorder with source "api". */
+  moveItem(id: string, toIndex: number): boolean {
+    return this.reorderItem(id, toIndex, 'api');
+  }
+  #say(
+    kind: keyof WarAccordionReorderAnnouncements,
+    item: WarAccordionItem,
+    position: number,
+  ): void {
+    const defaults: WarAccordionReorderAnnouncements = {
+      grab: '{title}, grabbed, position {position} of {total}',
+      move: '{title}, position {position} of {total}',
+      drop: '{title} dropped, position {position} of {total}',
+      cancel: 'Move cancelled. {title}, position {position} of {total}',
+    };
+    const items = this.getItems();
+    this.stateAnnouncement = accordionTemplate(
+      this.reorderAnnouncements[kind] ?? defaults[kind],
+      {
+        title: item.header,
+        position,
+        total: items.length,
+      },
+    );
+  }
+  #refocus(item: WarAccordionItem): void {
+    void this.updateComplete
+      .then(() => item.updateComplete)
+      .then(() => item.focusHandle());
+  }
+  #handleKey(event: CustomEvent<{ key: string }>): void {
+    const item = event
+      .composedPath()
+      .find(
+        (node): node is WarAccordionItem => node instanceof WarAccordionItem,
+      );
+    if (!item || !this.keyboardReorder || !this.#canReorder()) return;
+    const key = event.detail.key;
+    const items = this.getItems();
+    const at =
+      this.#grab?.value === item.value ? this.#grab.at : items.indexOf(item);
+    if (!this.#grab) {
+      if (key !== ' ' && key !== 'Enter') return;
+      this.#grab = { value: item.value, from: at, at };
+      item.grabbed = true;
+      this.#say('grab', item, at + 1);
+      return;
+    }
+    if (this.#grab.value !== item.value) return;
+    const finish = (commit: boolean) => {
+      const grab = this.#grab!;
+      this.#grab = undefined;
+      item.grabbed = false;
+      if (commit) {
+        const index = grab.at;
+        if (index !== grab.from)
+          this.emit('item-reorder', {
+            itemId: item.value,
+            fromIndex: grab.from,
+            toIndex: index,
+            order: this.order,
+            source: 'keyboard',
+          });
+        this.#say('drop', item, index + 1);
+      } else {
+        this.move(item.value, grab.from);
+        grab.at = grab.from;
+        this.#say('cancel', item, grab.from + 1);
+        this.#refocus(item);
+      }
+    };
+    if (key === ' ' || key === 'Enter') return finish(true);
+    if (key === 'Escape') return finish(false);
+    const target =
+      key === 'ArrowUp'
+        ? at - 1
+        : key === 'ArrowDown'
+          ? at + 1
+          : key === 'Home'
+            ? 0
+            : items.length - 1;
+    if (target < 0 || target >= items.length || target === at) return;
+    this.move(item.value, target);
+    this.#grab.at = target;
+    this.#say('move', item, target + 1);
+    this.#refocus(item);
   }
   #pointerDown(event: PointerEvent): void {
     if (!this.#canReorder() || event.button > 0) return;
@@ -879,6 +972,7 @@ export class WarAccordion extends WarElement {
   declare keyboardReorder: boolean;
   declare reorderAnnouncements: Partial<WarAccordionReorderAnnouncements>;
   #drag?: DragState;
+  #grab?: { value: string; from: number; at: number };
   declare keepMounted: boolean;
   declare protected stateAnnouncement: string;
   #announceTimer?: ReturnType<typeof setTimeout>;
@@ -1306,6 +1400,9 @@ export class WarAccordion extends WarElement {
     this.keyboardReorder = false;
     this.reorderAnnouncements = {};
     this.addEventListener('pointerdown', (event) => this.#pointerDown(event));
+    this.addEventListener('war-accordion-handle-key', (event) =>
+      this.#handleKey(event as CustomEvent<{ key: string }>),
+    );
     this.groupField = 'group';
     this.groupOrder = 'config';
     this.sectionCollapsible = false;

@@ -160,3 +160,47 @@ it('ACCO-A09-F11 reorders by pointer drag, honours threshold and beforeReorder',
   expect(el.reorderItem('a', 0)).toBe(false);
   expect(el.order).toEqual(order);
 });
+
+function key(item: HTMLElement, name: string): void {
+  item.shadowRoot!.querySelector('.drag-handle')!.dispatchEvent(
+    new KeyboardEvent('keydown', {
+      key: name,
+      bubbles: true,
+      composed: true,
+    }),
+  );
+}
+
+it('ACCO-A09-F12 reorders with the keyboard, announces, cancels and moveItem is api', async () => {
+  const el = await mountGrouped({ reorderable: true, keyboardReorder: true });
+  const live = () =>
+    el.shadowRoot!.querySelector('[aria-live]')!.textContent.trim();
+  const events: Array<Record<string, unknown>> = [];
+  el.addEventListener('war-item-reorder', (e) =>
+    events.push((e as CustomEvent<Record<string, unknown>>).detail),
+  );
+  const item = () => el.getItems().find((i) => i.value === 'a')!;
+  key(item(), ' ');
+  await settle(el);
+  expect(item().grabbed).toBe(true);
+  expect(live()).toBe('Profile, grabbed, position 1 of 4');
+  key(item(), 'ArrowDown');
+  key(item(), 'ArrowDown');
+  await settle(el);
+  expect(live()).toBe('Profile, position 3 of 4');
+  key(item(), 'Escape');
+  await settle(el);
+  expect(el.order[0]).toBe('a');
+  expect(events).toHaveLength(0);
+  key(item(), 'Enter');
+  key(item(), 'End');
+  key(item(), 'Enter');
+  await settle(el);
+  expect(events[0]).toMatchObject({
+    itemId: 'a',
+    toIndex: 3,
+    source: 'keyboard',
+  });
+  expect(el.moveItem('a', 0)).toBe(true);
+  expect(events[1]).toMatchObject({ source: 'api' });
+});
