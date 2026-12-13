@@ -221,6 +221,13 @@ export class WarDataView extends WarElement {
     persistKey: { type: String, attribute: 'persist-key' },
     persistFields: { attribute: false },
     storageAdapter: { attribute: false },
+    deviceProfiles: { type: String, attribute: 'device-profiles' },
+    pointerAdaptive: { type: Boolean, attribute: 'pointer-adaptive' },
+    coarsePointerSafeguard: {
+      type: Boolean,
+      attribute: 'coarse-pointer-safeguard',
+    },
+    hoverActions: { type: String, attribute: 'hover-actions', reflect: true },
     gap: { type: String },
     rowGap: { type: String, attribute: 'row-gap' },
     columnGap: { type: String, attribute: 'column-gap' },
@@ -349,6 +356,11 @@ export class WarDataView extends WarElement {
   declare persistFields: ('layout' | 'density' | 'columns')[];
   declare storageAdapter?: WarDataViewStorageAdapter;
   private persistRestored = false;
+  declare deviceProfiles: 'none' | 'recommended';
+  declare pointerAdaptive: boolean;
+  declare coarsePointerSafeguard: boolean;
+  declare hoverActions: 'always' | 'hover' | 'never';
+  private pointerQuery?: MediaQueryList;
   declare gap: string;
   declare rowGap?: string;
   declare columnGap?: string;
@@ -486,6 +498,10 @@ export class WarDataView extends WarElement {
     this.persistLayout = false;
     this.persistKey = 'default';
     this.persistFields = ['layout', 'density', 'columns'];
+    this.deviceProfiles = 'none';
+    this.pointerAdaptive = false;
+    this.coarsePointerSafeguard = false;
+    this.hoverActions = 'hover';
     this.gap = 'md';
     this.masonryOrder = 'balanced';
     this.stripAtStart = true;
@@ -633,6 +649,23 @@ export class WarDataView extends WarElement {
         overflow: auto;
         max-block-size: var(--war-data-view-max-height, none);
         scroll-padding-block: var(--war-data-view-sticky-padding, 0px);
+      }
+      :host([data-coarse]) [role='row'],
+      :host([data-coarse]) button {
+        min-block-size: 44px;
+        min-inline-size: 44px;
+      }
+      [data-hover-action] {
+        visibility: hidden;
+      }
+      :host([hover-actions='always']) [data-hover-action],
+      :host([data-coarse]) [data-hover-action],
+      [role='row']:hover [data-hover-action],
+      [role='row']:focus-within [data-hover-action] {
+        visibility: visible;
+      }
+      :host([hover-actions='never']) [data-hover-action] {
+        display: none;
       }
       .stack > div {
         display: flex;
@@ -1106,6 +1139,12 @@ export class WarDataView extends WarElement {
         `${Math.max(0, Number(this.stickyOffset) || 0) + (this.stickyHeader ? 48 : 0)}px`,
       );
     }
+    if (changes.has('deviceProfiles') && !this.breakpoints) {
+      if (this.deviceProfiles === 'recommended')
+        this.breakpoints = WarDataView.recommendedProfiles;
+    }
+    if (changes.has('pointerAdaptive') || changes.has('coarsePointerSafeguard'))
+      this.syncPointer();
     if (changes.has('tableReflow')) {
       this.syncResponsiveObserver();
       this.measureTable();
@@ -2355,6 +2394,22 @@ export class WarDataView extends WarElement {
     if (this.dir === 'rtl') return true;
     if (this.dir === 'ltr') return false;
     return getComputedStyle(this).direction === 'rtl';
+  }
+  /** Recommended device profiles; an explicit breakpoints map always wins. */
+  static readonly recommendedProfiles: Record<
+    string,
+    WarDataViewBreakpointOverrides
+  > = {
+    0: { layout: 'list' },
+    600: { layout: 'grid', columns: 3 },
+    1024: { layout: 'grid', columns: 4, density: 'compact' },
+  };
+  private syncPointer(): void {
+    const coarse = Boolean(
+      (this.pointerAdaptive || this.coarsePointerSafeguard) &&
+      globalThis.matchMedia?.('(any-pointer: coarse)').matches,
+    );
+    this.toggleAttribute('data-coarse', coarse);
   }
   private recordFlip(): void {
     if (!this.flipEnabled()) return;

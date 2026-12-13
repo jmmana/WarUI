@@ -657,3 +657,33 @@ describe('WarDataView DATA-A02-F19 RTL aware layouts', () => {
     expect(rows()[1]!.style.transform).toMatch(/translate\(-/);
   });
 });
+
+describe('WarDataView DATA-A02-F20 device-adaptive presentation', () => {
+  it('DATA-A02-F20 applies recommended profiles, keeps explicit breakpoints and flags coarse pointers', async () => {
+    const match = vi.fn(() => ({ matches: true }) as MediaQueryList);
+    vi.stubGlobal('matchMedia', match);
+    const element = view();
+    element.deviceProfiles = 'recommended';
+    element.pointerAdaptive = true;
+    element.hoverActions = 'hover';
+    element.data = [{ id: 1 }];
+    let width = 375;
+    element.getBoundingClientRect = () => ({ width }) as DOMRect;
+    await mount(element);
+    expect(element.layout).toBe('list');
+    width = 820;
+    element.updateBreakpoints();
+    expect([element.layout, element.gridColumns]).toEqual(['grid', 3]);
+    width = 1440;
+    element.updateBreakpoints();
+    expect([element.gridColumns, element.density]).toEqual([4, 'compact']);
+    expect(element.hasAttribute('data-coarse')).toBe(true);
+    expect(element.getAttribute('hover-actions')).toBe('hover');
+    const custom = view();
+    custom.breakpoints = { 0: { columns: 7 } };
+    custom.deviceProfiles = 'recommended';
+    await mount(custom);
+    expect(custom.breakpoints).toEqual({ 0: { columns: 7 } });
+    vi.unstubAllGlobals();
+  });
+});
