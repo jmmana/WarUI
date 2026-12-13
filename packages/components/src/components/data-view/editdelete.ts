@@ -39,6 +39,8 @@ declare module './edit.js' {
 interface DeleteHost extends HTMLElement {
   editing?: WarDataViewEditing;
   selectedKeys: Key[];
+  data: unknown;
+  keyField: string;
   announcement: string;
   getItemByKey?(key: Key): unknown;
   removeItems(keys: Key[]): unknown;
@@ -134,6 +136,10 @@ function perform(host: DeleteHost, state: Pending): void {
       .reverse()
       .find((key) => !keys.includes(key));
   host.cancelEdit();
+  const rowsNow = Array.isArray(host.data) ? (host.data as Item[]) : [];
+  const indexes = keys.map((key) =>
+    rowsNow.findIndex((row) => row[host.keyField] === key),
+  );
   const isSoft = host.editing?.softDelete === true || !!host.editing?.batchEdit;
   const made = new Set(createdKeys(host));
   const hard = isSoft ? keys.filter((key) => made.has(key)) : keys;
@@ -150,7 +156,7 @@ function perform(host: DeleteHost, state: Pending): void {
   }
   const count = keys.length;
   host.announcement = `${count} ${count === 1 ? 'item' : 'items'} deleted`;
-  fire(host, 'items-delete', { keys, items, soft: isSoft });
+  fire(host, 'items-delete', { keys, items, soft: isSoft, indexes });
   host.requestUpdate();
   if (state.restore)
     void host.updateComplete.then(() => {
@@ -209,7 +215,7 @@ export function deleteKeydown(
 }
 
 export const renderDeleteDialog = (host: DeleteHost): TemplateResult =>
-  html`${dialog(host)}${dataViewFeatures.renderBatchBar?.(host as never)}`;
+  html`${dialog(host)}${dataViewFeatures.renderBatchBar?.(host as never)}${dataViewFeatures.renderHistoryBar?.(host as never)}`;
 
 function dialog(host: DeleteHost): TemplateResult | typeof nothing {
   const state = pending.get(host);

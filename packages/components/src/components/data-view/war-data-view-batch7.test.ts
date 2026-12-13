@@ -172,3 +172,68 @@ describe('WarDataView DATA-A08 batch', () => {
     expect(element.shadowRoot!.querySelector('[data-deleted]')).toBeNull();
   });
 });
+
+describe('WarDataView DATA-A08 undo', () => {
+  it('DATA-A08-F10 undoes a delete to its index, redoes, limits and drops the redo branch', async () => {
+    const element = await make({ undoRedo: true, historyLimit: 3 });
+    const changes = vi.fn();
+    element.addEventListener('war-history-change', changes);
+    element.deleteItems([2]);
+    await element.updateComplete;
+    expect(rows(element)).toBe(5);
+    expect(element.canUndo).toBe(true);
+    expect(
+      q(element, '[part="history-undo"]')!.getAttribute('aria-label'),
+    ).toBe('Undo: delete 1 item');
+    expect(element.undo()).toBe(true);
+    await element.updateComplete;
+    expect(rows(element)).toBe(6);
+    expect((element.data as any[])[2].id).toBe(2);
+    expect(element.canRedo).toBe(true);
+    expect(element.redo()).toBe(true);
+    await element.updateComplete;
+    expect(rows(element)).toBe(5);
+    element.undo();
+    element.deleteItems([0]);
+    expect(element.canRedo).toBe(false);
+    for (const id of [1, 3, 4]) element.deleteItems([id]);
+    let n = 0;
+    while (element.undo()) n++;
+    expect(n).toBe(3);
+    expect(changes).toHaveBeenCalled();
+    element.clearHistory();
+    expect(element.canUndo).toBe(false);
+  });
+  it('DATA-A08-F10 Ctrl+Z works outside editors and undoes edits with conflict detection', async () => {
+    const element = await make({ undoRedo: true });
+    element
+      .shadowRoot!.querySelectorAll<HTMLElement>('[role="row"]')[1]!
+      .click();
+    await element.updateComplete;
+    const field = q(element, '[part="editor-input"]') as HTMLInputElement;
+    field.value = 'Zed';
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    field.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
+    );
+    await element.updateComplete;
+    expect((element.getItemByKey(1) as any).name).toBe('Zed');
+    q(element, '[role="row"]')!.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'z',
+        ctrlKey: true,
+        bubbles: true,
+        composed: true,
+        cancelable: true,
+      }),
+    );
+    await element.updateComplete;
+    expect((element.getItemByKey(1) as any).name).toBe('Item 1');
+    element.redo();
+    void element.updateItems({ id: 1, name: 'External' }, true);
+    const conflict = vi.fn();
+    element.addEventListener('war-history-conflict', conflict);
+    expect(element.undo()).toBe(false);
+    expect(conflict).toHaveBeenCalled();
+  });
+});

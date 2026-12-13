@@ -194,6 +194,15 @@ import type {
 } from './editdirty.js';
 import type { addItem, isDraft, settleDraft } from './editcreate.js';
 import type {
+  canRedo,
+  canUndo,
+  clearHistory,
+  recordHistory,
+  redo,
+  renderHistoryBar,
+  undo,
+} from './editundo.js';
+import type {
   cancelChanges,
   getChangeSet,
   isBatchSaving,
@@ -371,6 +380,13 @@ export interface WarDataViewFeatureSet {
   addItem?: typeof addItem;
   isDraft?: typeof isDraft;
   settleDraft?: typeof settleDraft;
+  canRedo?: typeof canRedo;
+  canUndo?: typeof canUndo;
+  clearHistory?: typeof clearHistory;
+  recordHistory?: typeof recordHistory;
+  redo?: typeof redo;
+  renderHistoryBar?: typeof renderHistoryBar;
+  undo?: typeof undo;
   cancelChanges?: typeof cancelChanges;
   getChangeSet?: typeof getChangeSet;
   isBatchSaving?: typeof isBatchSaving;
