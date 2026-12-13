@@ -1,7 +1,7 @@
 export {
   gridResolveTheme,
   GridThemeController,
-  type GridThemeName,
+  type GridResolvedThemeName,
   type GridThemeOption,
   type GridSystemPrefs,
   type GridThemeChangeReason,

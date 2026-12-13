@@ -1,5 +1,5 @@
-export type GridThemeName = 'light' | 'dark' | 'high-contrast';
-export type GridThemeOption = GridThemeName | 'auto';
+export type GridResolvedThemeName = 'light' | 'dark' | 'high-contrast';
+export type GridThemeOption = GridResolvedThemeName | 'auto';
 
 export interface GridSystemPrefs {
   readonly dark: boolean;
@@ -12,7 +12,7 @@ export type GridThemeChangeReason = 'system' | 'option';
 export function gridResolveTheme(
   option: GridThemeOption,
   prefs: GridSystemPrefs,
-): GridThemeName {
+): GridResolvedThemeName {
   if (option !== 'auto') return option;
   if (prefs.contrastMore) return 'high-contrast';
   return prefs.dark ? 'dark' : 'light';
@@ -20,9 +20,9 @@ export function gridResolveTheme(
 
 /** Controller that reacts to live media changes and fires themechange with reason 'system'. */
 export class GridThemeController {
-  resolvedTheme: GridThemeName;
+  resolvedTheme: GridResolvedThemeName;
   private listeners = new Set<
-    (theme: GridThemeName, reason: GridThemeChangeReason) => void
+    (theme: GridResolvedThemeName, reason: GridThemeChangeReason) => void
   >();
 
   constructor(
@@ -33,7 +33,7 @@ export class GridThemeController {
   }
 
   onThemeChange(
-    fn: (theme: GridThemeName, reason: GridThemeChangeReason) => void,
+    fn: (theme: GridResolvedThemeName, reason: GridThemeChangeReason) => void,
   ): void {
     this.listeners.add(fn);
   }
