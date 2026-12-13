@@ -235,4 +235,41 @@ describe('WarMonthYearPicker A04 — Panel Views and Drill Navigation', () => {
     await makeView({ deepestView: 'decade', topmostView: 'year' });
     expect(warnSpy).toHaveBeenCalled();
   });
+
+  it('MONT-A04-F10 Previous/Next Paging Per View', async () => {
+    const el = await makeView({
+      startView: 'year',
+      yearsPerPage: 10,
+      minPeriod: '2020-01',
+      maxPeriod: '2035-12',
+      prevLabel: 'Earlier',
+      nextLabel: 'Later',
+    });
+    expect(pickerNavButton(el, 'prev')?.getAttribute('aria-label')).toBe('Earlier');
+    expect(pickerNavButton(el, 'next')?.getAttribute('aria-label')).toBe('Later');
+    // Prev disabled at min bound (2010..2019 entirely before 2020)
+    expect(pickerNavButton(el, 'prev')?.disabled).toBe(true);
+
+    const navEvents: { view: string; direction: string; periodStart: number; periodEnd: number }[] = [];
+    el.addEventListener('war-view-navigate', (e) => {
+      navEvents.push(
+        (
+          e as CustomEvent<{
+            view: string;
+            direction: string;
+            periodStart: number;
+            periodEnd: number;
+          }>
+        ).detail,
+      );
+    });
+    pickerNavButton(el, 'next')?.click();
+    await el.updateComplete;
+    expect(navEvents[0]).toEqual({
+      view: 'year',
+      direction: 'next',
+      periodStart: 2030,
+      periodEnd: 2039,
+    });
+  });
 });
