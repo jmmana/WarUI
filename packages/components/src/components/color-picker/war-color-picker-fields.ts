@@ -583,6 +583,11 @@ type Read =
   | { reason: WarColorPickerEntryReason };
 /** Any supported format; the first colour found in longer text is used. */
 function readAny(host: FieldsHost, text: string): Read {
+  if (
+    rec(host).strictParsing === true &&
+    /^\s*(rgb|hsl|hsv)a\(|^\s*(rgb|hsl|hsv)\([^)]*,/i.test(text)
+  )
+    return { reason: 'unsupported' };
   const plugged = runParsers(host, text);
   if (plugged) return plugged;
   const fo = formatOptions(host) ?? {};
@@ -1113,6 +1118,7 @@ for (const [name, type] of [
   ['validationMessages', Object],
   ['tolerantParsing', Boolean],
   ['acceptFormats', Object],
+  ['strictParsing', Boolean],
   ['smartChannelPaste', Boolean],
   ['showCopyButton', Boolean],
   ['copyFormat', String],

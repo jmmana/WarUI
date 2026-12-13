@@ -129,6 +129,7 @@ function modern(text: string): ColorParseResult | undefined {
 /** Result-object parser; never throws. */
 export function tryParseColor(
   input: string | WarColorPickerColor,
+  options: { strict?: boolean } = {},
 ): ColorParseResult {
   if (typeof input !== 'string') {
     const c = parseStrict(input);
@@ -142,6 +143,13 @@ export function tryParseColor(
   }
   const text = input.trim().toLowerCase();
   if (!text) return fail('empty', input, 'Empty color string.');
+  // Strict mode accepts only modern space-separated functions: no commas, no rgba/hsla.
+  if (options.strict && /^(rgb|hsl|hsv)a\(|^(rgb|hsl|hsv)\([^)]*,/.test(text))
+    return fail(
+      'syntax',
+      input,
+      'Legacy comma or rgba/hsla syntax is not allowed in strict mode.',
+    );
   const named = namedHex(text);
   if (named) return tryParseColor(`#${named}`);
   const strict = parseStrict(text);
@@ -166,8 +174,10 @@ export function parseColorOrThrow(
   if (!r.ok) throw new SyntaxError(r.error.message);
   return r.color;
 }
-export const isValidColor = (input: string | WarColorPickerColor): boolean =>
-  tryParseColor(input).ok;
+export const isValidColor = (
+  input: string | WarColorPickerColor,
+  options?: { strict?: boolean },
+): boolean => tryParseColor(input, options).ok;
 export interface ConvertOptions {
   precision?: number;
   gamut?: 'clip' | 'map';

@@ -252,6 +252,8 @@ export class WarColorPicker extends WarElement {
   declare revert: () => void;
   declare tolerantParsing: boolean | undefined;
   declare acceptFormats: string[] | undefined;
+  /** Rejects legacy comma and rgba/hsla syntax in typed and pasted text. */
+  declare strictParsing: boolean | undefined;
   /** Parses text in any accepted format without changing the picker; undefined when invalid. */
   declare parseColor: (
     text: string,

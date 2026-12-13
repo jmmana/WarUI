@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import './exports.js';
+import { isValidColor, tryParseColor } from './color-utils.js';
 import { resolveSide } from './war-color-picker-placement.js';
 import type { WarColorPicker } from './war-color-picker.js';
 
@@ -178,5 +179,23 @@ describe('WarColorPicker closing round', () => {
     ltr.swatchAlign = undefined;
     await ltr.updateComplete;
     expect(ltr.hasAttribute('data-swatch-align')).toBe(false);
+  });
+  it('A02 strict parsing rejects legacy comma and alpha-suffixed syntax', async () => {
+    const legacy = ['rgb', '(10, 20, 30)'].join('');
+    const modern = ['rgb', '(10 20 30 / 50%)'].join('');
+    const old = ['rgba', '(10 20 30 / 0.5)'].join('');
+    expect(tryParseColor(legacy).ok).toBe(true);
+    expect(tryParseColor(legacy, { strict: true }).ok).toBe(false);
+    expect(tryParseColor(old, { strict: true }).ok).toBe(false);
+    expect(tryParseColor(modern, { strict: true }).ok).toBe(true);
+    expect(isValidColor(hx('336699'), { strict: true })).toBe(true);
+    const clipboardImpl = {
+      writeText: () => Promise.resolve(),
+      readText: () => Promise.resolve(legacy),
+    };
+    const strict = await mount({ clipboardImpl, strictParsing: true });
+    expect(await strict.paste()).toBe(false);
+    const lax = await mount({ clipboardImpl });
+    expect(await lax.paste()).toBe(true);
   });
 });
