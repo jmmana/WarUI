@@ -56,10 +56,7 @@ export const TOKEN_CATALOG: readonly WarDataViewTokenDef[] = [
     'font-size',
   ),
   def(
-    'radius',
-    'global',
-    'length',
-    '0.25rem',
+    'radius', 'global', 'length', 'var(--war-radius-sm)',
     'Corner radius of cards and popups',
   ),
   def(
