@@ -352,3 +352,64 @@ describe('WarDataView DATA-A05-F06 persisted expansion', () => {
     vi.useRealTimers();
   });
 });
+
+describe('WarDataView DATA-A05-F07 sticky group headers', () => {
+  const data = [
+    { id: 1, a: 'x', b: 'p' },
+    { id: 2, a: 'y', b: 'p' },
+  ];
+  it('DATA-A05-F07 pins selected levels and stacks them below their parents', async () => {
+    const element = view();
+    element.data = data;
+    element.groupBy = ['a', 'b'];
+    element.stickyGroupHeaders = { levels: [0, 1], offsetTop: 10 };
+    await mount(element);
+    const headers = [
+      ...element.shadowRoot!.querySelectorAll<HTMLElement>(
+        '[part="group-header"]',
+      ),
+    ];
+    expect(headers.every((h) => h.dataset.sticky === 'true')).toBe(true);
+    expect(headers[0]!.style.insetBlockStart).toContain('10px');
+    expect(headers[1]!.style.insetBlockStart).toContain('1 *');
+    element.stickyGroupHeaders = { levels: [0] };
+    await element.updateComplete;
+    const second = element.shadowRoot!.querySelectorAll<HTMLElement>(
+      '[part="group-header"]',
+    )[1]!;
+    expect(second.dataset.sticky).toBe('false');
+  });
+  it('DATA-A05-F07 emits sticky-header-change once per pinned group, per frame', async () => {
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
+      frames.push(cb);
+      return frames.length;
+    });
+    const element = view();
+    const changes = vi.fn();
+    element.addEventListener('war-sticky-header-change', (e) =>
+      changes((e as CustomEvent).detail),
+    );
+    element.data = data;
+    element.groupBy = 'a';
+    element.stickyGroupHeaders = true;
+    await mount(element);
+    const headers = [
+      ...element.shadowRoot!.querySelectorAll<HTMLElement>(
+        '[part="group-header"]',
+      ),
+    ];
+    element.getBoundingClientRect = () => ({ top: 0 }) as DOMRect;
+    headers[0]!.getBoundingClientRect = () => ({ top: -20 }) as DOMRect;
+    headers[1]!.getBoundingClientRect = () => ({ top: 40 }) as DOMRect;
+    element.dispatchEvent(new Event('scroll'));
+    element.dispatchEvent(new Event('scroll'));
+    expect(frames).toHaveLength(1);
+    frames.shift()!(0);
+    expect(changes).toHaveBeenCalledWith({ key: 'x', keyPath: ['x'] });
+    element.dispatchEvent(new Event('scroll'));
+    frames.shift()!(0);
+    expect(changes).toHaveBeenCalledTimes(1);
+    vi.unstubAllGlobals();
+  });
+});

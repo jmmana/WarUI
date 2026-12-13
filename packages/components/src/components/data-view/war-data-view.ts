@@ -23,6 +23,7 @@ import type {
   WarDataViewFilterChange,
 } from './facets.js';
 import { dataViewFeatures as F, facetId } from './features.js';
+import type { WarDataViewStickyGroupHeadersOption } from './groupsticky.js';
 import type { WarDataViewGroupToggleDetail } from './groupexpand.js';
 import type {
   WarDataViewGroupInfo,
@@ -463,7 +464,7 @@ export class WarDataView extends WarElement {
     string,
     WarDataViewGroupHeaderTemplate
   >;
-  declare stickyGroupHeaders: boolean;
+  declare stickyGroupHeaders: WarDataViewStickyGroupHeadersOption;
   declare collapsedGroups: string[];
   /** Controlled expansion: the keys of expanded groups. */
   declare expandedGroups?: string[];
@@ -1040,7 +1041,7 @@ export class WarDataView extends WarElement {
       [part='group-header'][data-sticky='true'] {
         position: sticky;
         inset-block-start: 0;
-        z-index: 1;
+        z-index: var(--war-data-view-sticky-z, 1);
         background: var(--war-data-view-group-header-bg, Canvas);
       }
       @media (prefers-reduced-motion: reduce) {
@@ -4822,6 +4823,7 @@ export class WarDataView extends WarElement {
     if (rendered.length) this.onRowsRendered?.(rendered);
     this.runHooks(false);
     if (this.groupBy || this.groupsSeen) this.notifyGroups();
+    if (this.stickyGroupHeaders) F.watchPinnedGroup?.(this as never);
     this.observeMedia();
     if (this.virtual) for (const key of this.virtualKeys) this.measureItem(key);
   }
@@ -5064,6 +5066,10 @@ export class WarDataView extends WarElement {
         this.groupHeaderTemplate;
       const id = `group-${g}`;
       const level = group.level ?? 0;
+      const sticky = F.stickyFor?.(this.stickyGroupHeaders, level) ?? {
+        on: this.stickyGroupHeaders === true,
+        top: '0px',
+      };
       return html`<div
         role="presentation"
         part="group"
@@ -5076,7 +5082,9 @@ export class WarDataView extends WarElement {
           role="heading"
           aria-level=${level + 3}
           part="group-header"
-          data-sticky=${String(this.stickyGroupHeaders)}
+          data-key=${group.key}
+          data-sticky=${String(sticky.on)}
+          style=${styleMap(sticky.on ? { 'inset-block-start': sticky.top } : {})}
         >
           <button
             type="button"

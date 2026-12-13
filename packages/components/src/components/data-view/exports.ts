@@ -160,3 +160,9 @@ import './grouping.js';
 export type { WarDataViewGroupToggleDetail } from './groupexpand.js';
 import './groupstore.js';
 export type { WarDataViewExpansionRestore } from './groupstore.js';
+import './groupsticky.js';
+export type {
+  WarDataViewStickyChange,
+  WarDataViewStickyGroupHeaders,
+  WarDataViewStickyGroupHeadersOption,
+} from './groupsticky.js';

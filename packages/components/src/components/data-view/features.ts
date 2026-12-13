@@ -27,6 +27,7 @@ import type {
   persistExpansion,
   restoreExpansion,
 } from './groupstore.js';
+import type { stickyFor, watchPinnedGroup } from './groupsticky.js';
 import type { sanitizeDataViewHtml } from './sanitize.js';
 
 /**
@@ -56,6 +57,8 @@ export interface WarDataViewFeatureSet {
   persistExpansion?: typeof persistExpansion;
   restoreExpansion?: typeof restoreExpansion;
   clearPersistedExpansion?: typeof clearPersistedExpansion;
+  stickyFor?: typeof stickyFor;
+  watchPinnedGroup?: typeof watchPinnedGroup;
   groupsSignature?: typeof groupsSignature;
 }
 
