@@ -2,6 +2,7 @@ import { css, html, nothing, type PropertyValues } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 import type { WarDataViewTheme } from './themetokens.js';
 import type { WarDataViewPrintOptions } from './themeprint.js';
+import type { WarDataViewRevealOptions } from './stateitems.js';
 import type { WarDataViewClipboardOptions } from './clipboard.js';
 import type {
   WarDataViewExportOptions,
@@ -5067,6 +5068,7 @@ export class WarDataView extends WarElement {
     if (this.stateOptions) {
       F.syncState?.(this);
       F.syncClipboard?.(this);
+      F.syncDeepLink?.(this);
     }
     if (this.indexBar) F.syncIndex?.(this);
     if (this.hasAttribute('dir') || this.locale) F.syncDir?.(this);
@@ -5462,6 +5464,15 @@ export class WarDataView extends WarElement {
   }
   copySelection(options?: WarDataViewClipboardOptions) {
     return F.copySelection?.(this, options) ?? Promise.resolve(undefined);
+  }
+  getItemLink(key: WarDataViewKey): string {
+    return F.getItemLink?.(this, key) ?? '';
+  }
+  revealItem(
+    key: WarDataViewKey,
+    options?: WarDataViewRevealOptions,
+  ): Promise<boolean> {
+    return F.revealItem?.(this, key, options) ?? Promise.resolve(false);
   }
   print(options?: WarDataViewPrintOptions): void {
     F.printView?.(this, options);

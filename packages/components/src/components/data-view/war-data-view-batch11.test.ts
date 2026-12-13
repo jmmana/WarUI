@@ -539,3 +539,42 @@ describe('WarDataView DATA-A12 restoration', () => {
     expect(focus).not.toHaveBeenCalled();
   });
 });
+
+describe('WarDataView DATA-A12 deep links', () => {
+  it('DATA-A12-F15 builds links, reveals items in each mode and reports missing items', async () => {
+    history.replaceState(null, '', '/?item=3');
+    const element = await make(
+      { layout: 'list', stateOptions: { deepLink: { onResolve: 'select' } } },
+      8,
+    );
+    const revealed: any[] = [];
+    const missing: any[] = [];
+    element.addEventListener('war-item-revealed', (event) =>
+      revealed.push((event as CustomEvent).detail),
+    );
+    element.addEventListener('war-item-not-found', (event) =>
+      missing.push((event as CustomEvent).detail),
+    );
+    element.requestUpdate();
+    await element.updateComplete;
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(element.selectedKeys).toEqual([3]);
+    expect(element.getItemLink(5)).toContain('item=5');
+    expect(await element.revealItem(2, { mode: 'highlight' })).toBe(true);
+    expect(
+      element
+        .shadowRoot!.querySelector('[data-key="2"]')!
+        .hasAttribute('data-war-highlight'),
+    ).toBe(true);
+    expect(await element.revealItem(99)).toBe(false);
+    expect(missing).toEqual([{ key: 99 }]);
+    element.setSearch('Item 7', 'api');
+    await element.updateComplete;
+    expect(await element.revealItem(1)).toBe(false);
+    expect(
+      await element.revealItem(1, { clearFilters: true, mode: 'focus' }),
+    ).toBe(true);
+    expect(revealed.at(-1)).toEqual({ key: 1, mode: 'focus' });
+    history.replaceState(null, '', '/');
+  });
+});
