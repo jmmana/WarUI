@@ -309,6 +309,9 @@ export class WarPivotGridA11yController {
         }
       }
     }
+    for (const l of table.querySelectorAll<HTMLElement>('th .label')) {
+      if (o.bidiIsolation) l.setAttribute('dir', 'auto');
+    }
     this.nameCells(table);
     this.refreshOneCellTabbable(table);
     if (this.pending) {

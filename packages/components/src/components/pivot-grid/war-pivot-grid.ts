@@ -76,6 +76,25 @@ import {
   type WarPivotGridA11yHost,
 } from './pivot-a11-dom.js';
 import {
+  csvField,
+  dateGroupLabel,
+  fiscalQuarterOf,
+  fiscalYearOf,
+  formatNumberValue,
+  isolateBidi,
+  localeExportDefaults,
+  localeWeekStart,
+  matchMember,
+  registerLocalePack,
+  retailPosition,
+  sortMembersByLocale,
+  weekNumber,
+  WarPivotGridTexts,
+  type WarPivotGridDateGrouping,
+  type WarPivotGridI18nOptions,
+  type WarPivotGridLocaleExport,
+} from './pivot-i18n.js';
+import {
   auditContrast,
   themeContrastPairs,
   nextSortState,
@@ -805,6 +824,7 @@ export class WarPivotGrid extends WarElement {
     exportTitle: { attribute: 'export-title' },
     stateOptions: { attribute: false },
     a11y: { attribute: false },
+    i18n: { attribute: false },
     csvOptions: { attribute: false },
     xlsxOptions: { attribute: false },
     jsonOptions: { attribute: false },
@@ -937,6 +957,9 @@ export class WarPivotGrid extends WarElement {
   declare layoutHistory: WarPivotGridLayoutHistoryOptions | undefined;
   declare layoutPersistence: WarPivotGridLayoutPersistenceOptions | undefined;
   declare a11y: WarPivotGridA11yOptions | undefined;
+  /** Internationalisation options: packs, formats, calendars, collation, bidi, export. */
+  declare i18n: WarPivotGridI18nOptions | undefined;
+  private readonly texts = new WarPivotGridTexts({ locale: 'en' });
   declare messages: WarPivotGridMessages | undefined;
   /** @internal */
   readonly fieldFilters = new Map<string, WarPivotGridFieldFilter>();
@@ -1427,6 +1450,150 @@ export class WarPivotGrid extends WarElement {
   /** Opens the member filter of a field (dialog with focus on the search box). */
   openFilter(field: string): void {
     this.layoutController.openFilter(field);
+  }
+
+  private i18nTexts(): WarPivotGridTexts {
+    const o = this.i18n ?? {};
+    this.texts.configure({
+      locale: this.locale || 'en',
+      ...(o.fallbackLocales ? { fallbackLocales: o.fallbackLocales } : {}),
+      ...(o.localeOverrides ? { overrides: o.localeOverrides } : {}),
+      ...(o.missingKeyHandler
+        ? { missingKeyHandler: o.missingKeyHandler }
+        : {}),
+      ...(o.pseudoLocale ? { pseudo: o.pseudoLocale } : {}),
+    });
+    return this.texts;
+  }
+
+  /** A UI string of the active locale pack, with ICU-style parameters. */
+  getLocalizedText(
+    key: string,
+    params?: Record<string, string | number>,
+  ): string {
+    return this.i18nTexts().text(key, params);
+  }
+
+  /** Keys that were asked for and are missing from every pack. */
+  getMissingKeys(): string[] {
+    return this.texts.keys();
+  }
+
+  /** Registers a locale pack for every grid. */
+  static registerLocalePack(
+    code: string,
+    pack: Partial<Record<string, string>>,
+  ): void {
+    registerLocalePack(code, pack);
+  }
+
+  /**
+   * Switches the locale without losing state; loads the pack first when a
+   * localeLoader is set. Returns false when a before-locale-change handler cancelled it.
+   */
+  async switchLocale(code: string): Promise<boolean> {
+    const from = this.locale;
+    const go = this.emit(
+      'before-locale-change',
+      { from, to: code },
+      { cancelable: true },
+    );
+    if (!go) return false;
+    const loader = this.i18n?.localeLoader;
+    if (loader) {
+      try {
+        registerLocalePack(code, await loader(code));
+      } catch (error) {
+        this.emit('locale-load-error', { locale: code, error: String(error) });
+        return false;
+      }
+    }
+    this.setLocale(code);
+    return true;
+  }
+
+  /** Formats a measure value with the locale and the measure format options. */
+  formatLocaleValue(
+    value: number | null | undefined,
+    measureId?: string,
+  ): string {
+    const o = this.i18n;
+    const opts = {
+      ...(o?.numberingSystem ? { numberingSystem: o.numberingSystem } : {}),
+      ...(measureId ? o?.formatOptions?.[measureId] : {}),
+    };
+    return formatNumberValue(value, this.locale, opts, (m) =>
+      devWarn('war-pivot-grid', m, true),
+    );
+  }
+
+  /** Locale label of a date group. */
+  getDateGroupLabel(date: Date, grouping: WarPivotGridDateGrouping): string {
+    const o = this.i18n;
+    const cal = o?.fiscalCalendar;
+    if (grouping === 'fiscalYear')
+      return cal?.type === 'retail'
+        ? `FY${retailPosition(date, cal).fiscalYear}`
+        : `FY${fiscalYearOf(date, cal)}`;
+    if (grouping === 'fiscalQuarter')
+      return cal?.type === 'retail'
+        ? `Q${retailPosition(date, cal).quarter}`
+        : `Q${fiscalQuarterOf(date, cal)}`;
+    if (grouping === 'week')
+      return String(
+        weekNumber(
+          date,
+          typeof o?.weekStart === 'number'
+            ? o.weekStart
+            : localeWeekStart(this.locale),
+          o?.weekNumbering ?? 'locale',
+        ),
+      );
+    return dateGroupLabel(date, grouping, this.locale, {
+      ...(o?.timeZone ? { timeZone: o.timeZone } : {}),
+      ...(o?.dateFormatOptions
+        ? { dateFormatOptions: o.dateFormatOptions }
+        : {}),
+    });
+  }
+
+  /** Member labels in the collation order of the locale. */
+  sortMemberLabels(
+    labels: readonly string[],
+    direction: 'asc' | 'desc' = 'asc',
+  ): string[] {
+    return sortMembersByLocale(
+      labels,
+      this.locale,
+      this.i18n?.collator,
+      direction,
+    );
+  }
+
+  /** Member text isolated for mixed-direction content. */
+  isolateMember(text: string): string {
+    return this.i18n?.bidiIsolation === false ? text : isolateBidi(text);
+  }
+
+  /** Locale-aware match of a member label against a search query. */
+  matchesMember(label: string, query: string): boolean {
+    const o = this.i18n;
+    return matchMember(label, query, {
+      locale: o?.searchLocale ?? this.locale,
+      ...(o?.searchSensitivity ? { sensitivity: o.searchSensitivity } : {}),
+      ...(o?.matchMode ? { mode: o.matchMode } : {}),
+    });
+  }
+
+  /** CSV delimiter, BOM and sheet direction that match the locale. */
+  getLocaleExportDefaults(): WarPivotGridLocaleExport {
+    return localeExportDefaults(this.locale, this.i18n?.export);
+  }
+
+  /** A CSV line using the locale delimiter. */
+  toLocaleCsvLine(fields: readonly string[]): string {
+    const d = this.getLocaleExportDefaults().csvDelimiter;
+    return fields.map((f) => csvField(f, d)).join(d);
   }
 
   /** Root ARIA attributes and the rendered row window, for inspection. */

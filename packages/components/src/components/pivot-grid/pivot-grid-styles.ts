@@ -311,6 +311,15 @@ export const pivotGridStyles = [
       gap: 0.25rem;
       min-block-size: 28px;
     }
+    th .label[dir='auto'] {
+      unicode-bidi: isolate;
+    }
+    :host(:dir(rtl)) [data-mirrorable] {
+      transform: scaleX(-1);
+    }
+    :host(:dir(rtl)) .toggle {
+      text-align: end;
+    }
     .a11y-live {
       position: absolute;
       inline-size: 1px;

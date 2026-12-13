@@ -52,6 +52,8 @@ export interface WarPivotGridA11yExtended {
   minTargetSize?: number;
   animations?: 'auto' | 'on' | 'off';
   shortcutHelp?: boolean;
+  /** Members render with dir=auto so mixed-direction text cannot reorder neighbours. */
+  bidiIsolation?: boolean;
   density?: 'compact' | 'standard' | 'comfortable';
   headerWrap?: 'wrap' | 'truncate';
   drillThroughMode?: 'dialog' | 'panel';
