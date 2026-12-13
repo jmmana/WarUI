@@ -271,3 +271,69 @@ describe('WarDataView DATA-A06 paging', () => {
     ).toBeNull();
   });
 });
+
+describe('WarDataView DATA-A06 page size', () => {
+  const orders = Array.from({ length: 1250 }, (_, id) => ({ id }));
+  async function paged(options = {}): Promise<WarDataView> {
+    const element = view();
+    element.data = orders;
+    element.paging = {
+      pageSize: 25,
+      pageSizeOptions: [10, 25, 50, 100],
+      ...options,
+    };
+    await mount(element);
+    return element;
+  }
+
+  it('DATA-A06-F02 keeps the first item in view or resets, and reports the change', async () => {
+    const element = await paged();
+    const changes = vi.fn();
+    element.addEventListener('war-page-size-change', (e) =>
+      changes((e as CustomEvent).detail),
+    );
+    element.goToPagerPage(4);
+    element.setPageSize(100);
+    await element.updateComplete;
+    expect(element.getPageInfo()).toMatchObject({ page: 1, pageSize: 100 });
+    expect(changes).toHaveBeenCalledWith({
+      oldSize: 25,
+      newSize: 100,
+      page: 1,
+    });
+    element.setPageSize(10);
+    expect(element.getPageInfo()!.page).toBe(1);
+    element.goToPagerPage(9);
+    element.setPageSize(25);
+    expect(element.getPageInfo()!.page).toBe(4);
+    const reset = await paged({ pageSizeChangeStrategy: 'resetToFirst' });
+    reset.goToPagerPage(4);
+    reset.setPageSize(50);
+    expect(reset.getPageInfo()!.page).toBe(1);
+  });
+
+  it('DATA-A06-F02 renders a labelled selector, supports All and warns on unknown sizes', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const element = await paged({
+      pageSizeOptions: [10, 25, 'all'],
+      pageSize: 33,
+    });
+    await element.updateComplete;
+    const select = element.shadowRoot!.querySelector('select')!;
+    expect(select.closest('label')!.textContent).toContain('Rows per page');
+    expect([...select.options].map((o) => o.value)).toEqual([
+      '10',
+      '25',
+      'all',
+      '33',
+    ]);
+    expect(warn).toHaveBeenCalled();
+    select.value = 'all';
+    select.dispatchEvent(new Event('change'));
+    await element.updateComplete;
+    expect(element.getPageInfo()).toMatchObject({ pageCount: 1, to: 1250 });
+    expect(
+      element.shadowRoot!.querySelector('[part="pager-status"]')!.textContent,
+    ).toBe('Showing 1–1,250 of 1,250');
+  });
+});

@@ -11,6 +11,10 @@ export interface WarDataViewPagingOptions {
   pageSize?: number;
   maxVisiblePages?: number;
   showFirstLast?: boolean;
+  pageSizeOptions?: (number | 'all')[];
+  showPageSizeSelector?: boolean;
+  pageSizeChangeStrategy?: 'keepFirstItem' | 'resetToFirst';
+  pageSizeLabel?: string;
   position?: 'top' | 'bottom' | 'both';
 }
 
@@ -42,7 +46,14 @@ interface PagingHost extends HTMLElement {
   requestUpdate(): void;
 }
 
+export interface WarDataViewPageSizeChange {
+  oldSize: number | 'all';
+  newSize: number | 'all';
+  page: number;
+}
+
 interface State {
+  size?: number | 'all';
   page: number;
   total: number;
   announcement: string;
@@ -59,8 +70,14 @@ const stateOf = (host: PagingHost): State => {
   return state;
 };
 
-const sizeOf = (host: PagingHost): number =>
-  Math.max(1, Math.floor(host.paging?.pageSize ?? 25) || 25);
+const rawSizeOf = (host: PagingHost): number | 'all' =>
+  stateOf(host).size ?? host.paging?.pageSize ?? 25;
+
+const sizeOf = (host: PagingHost): number => {
+  const raw = rawSizeOf(host);
+  if (raw === 'all') return Math.max(1, stateOf(host).total);
+  return Math.max(1, Math.floor(raw) || 25);
+};
 
 const countOf = (host: PagingHost): number =>
   Math.max(1, Math.ceil(stateOf(host).total / sizeOf(host)));
@@ -143,6 +160,66 @@ export function goToPagerPage(
   host.requestUpdate();
 }
 
+/** Changes the page size, keeping the first visible item in view by default. */
+export function setPageSize(host: PagingHost, size: number | 'all'): void {
+  const state = stateOf(host);
+  const oldSize = rawSizeOf(host);
+  if (size === oldSize) return;
+  const nextSize = size === 'all' ? size : Math.max(1, Math.floor(size) || 1);
+  if (nextSize === oldSize) return;
+  const firstIndex = (state.page - 1) * sizeOf(host);
+  const reset = host.paging?.pageSizeChangeStrategy === 'resetToFirst';
+  state.size = nextSize;
+  const count = countOf(host);
+  state.page =
+    nextSize === 'all' || reset
+      ? 1
+      : clampPage(Math.floor(firstIndex / sizeOf(host)) + 1, count);
+  const options = host.paging?.pageSizeOptions;
+  if (options && !options.includes(nextSize))
+    console.warn(
+      `[war-data-view] page size ${String(nextSize)} is not in pageSizeOptions`,
+    );
+  const detail: WarDataViewPageSizeChange = {
+    oldSize,
+    newSize: nextSize,
+    page: state.page,
+  };
+  const info = getPageInfo(host);
+  state.announcement = `Showing ${info.from.toLocaleString('en-US')}–${info.to.toLocaleString('en-US')} of ${info.total.toLocaleString('en-US')}`;
+  host.emit('page-size-change', detail);
+  host.requestUpdate();
+}
+
+function sizeSelector(host: PagingHost): TemplateResult | typeof nothing {
+  const options = host.paging;
+  if (!options || options.showPageSizeSelector === false) return nothing;
+  const list = options.pageSizeOptions;
+  if (!list?.length) return nothing;
+  const current = rawSizeOf(host);
+  const shown = list.includes(current) ? list : [...list, current];
+  if (!list.includes(current))
+    console.warn(
+      `[war-data-view] page size ${String(current)} is not in pageSizeOptions`,
+    );
+  return html`<label
+    >${options.pageSizeLabel ?? 'Rows per page'}
+    <select
+      @change=${(event: Event) => {
+        const value = (event.target as HTMLSelectElement).value;
+        setPageSize(host, value === 'all' ? 'all' : Number(value));
+      }}
+    >
+      ${shown.map(
+        (size) =>
+          html`<option value=${String(size)} ?selected=${size === current}>
+            ${size === 'all' ? 'All' : size}
+          </option>`,
+      )}
+    </select></label
+  >`;
+}
+
 export function renderPager(
   host: PagingHost,
   position: 'top' | 'bottom',
@@ -210,6 +287,7 @@ export function renderPager(
             Last
           </button>`
     }
+    ${sizeSelector(host)}
     <span role="status" aria-live="polite" part="pager-status"
       >${stateOf(host).announcement}</span
     >
@@ -220,6 +298,7 @@ registerDataViewFeatures({
   pageSlice,
   getPageInfo,
   goToPagerPage,
+  setPageSize,
   renderPager,
   pageWindow,
 });

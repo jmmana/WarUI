@@ -65,6 +65,7 @@ import type {
   goToPagerPage,
   pageSlice,
   pageWindow,
+  setPageSize,
   renderPager,
 } from './paging.js';
 import type {
@@ -159,6 +160,7 @@ export interface WarDataViewFeatureSet {
   setViewState?: typeof setViewState;
   csvCell?: typeof csvCell;
   pageSlice?: typeof pageSlice;
+  setPageSize?: typeof setPageSize;
   getPageInfo?: typeof getPageInfo;
   goToPagerPage?: typeof goToPagerPage;
   renderPager?: typeof renderPager;

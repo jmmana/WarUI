@@ -232,5 +232,6 @@ import './paging.js';
 export type {
   WarDataViewPageChange,
   WarDataViewPageInfo,
+  WarDataViewPageSizeChange,
   WarDataViewPagingOptions,
 } from './paging.js';
