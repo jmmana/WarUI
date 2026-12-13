@@ -1,6 +1,6 @@
 export {
   gridComposeQuery,
   GridQueryRunner,
-  type GridQueryDescriptor,
+  type GridQueryableDescriptor,
   type GridQueryTranslator,
 } from './blazor-queryable-source.js';

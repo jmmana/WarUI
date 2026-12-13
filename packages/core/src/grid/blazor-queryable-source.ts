@@ -1,4 +1,4 @@
-export interface GridQueryDescriptor {
+export interface GridQueryableDescriptor {
   readonly sort: readonly { field: string; direction: 'asc' | 'desc' }[];
   readonly filters: readonly { field: string; op: string; value: unknown }[];
   readonly skip: number;
@@ -11,7 +11,7 @@ export interface GridQueryTranslator {
 
 /** Composes sort, filter and paging into a single query description; untranslatable filters raise a documented error. */
 export function gridComposeQuery(
-  desc: GridQueryDescriptor,
+  desc: GridQueryableDescriptor,
   translator: GridQueryTranslator,
   onQueryBuilding: (parts: string[]) => void = () => undefined,
 ): string {
