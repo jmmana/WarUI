@@ -254,4 +254,8 @@ export type {
   WarDataViewVirtualization,
 } from './virtualengine.js';
 import './virtualoffsets.js';
-export type { WarDataViewSizedVirtualization } from './virtualoffsets.js';
+export type {
+  WarDataViewScrollAlign,
+  WarDataViewScrollToIndexOptions,
+  WarDataViewSizedVirtualization,
+} from './virtualoffsets.js';

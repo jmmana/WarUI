@@ -32,6 +32,7 @@ import type {
   WarDataViewPageInfo,
   WarDataViewPagingOptions,
 } from './paging.js';
+import type { WarDataViewScrollToIndexOptions } from './virtualoffsets.js';
 import type {
   WarDataViewRange,
   WarDataViewVirtualization,
@@ -2783,7 +2784,19 @@ export class WarDataView extends WarElement {
   /** Strip: scrolls to an item index. Grouped list: jumps to an index letter. */
   scrollToIndex(index: number): void;
   scrollToIndex(letter: string): boolean;
-  scrollToIndex(target: number | string): boolean | void {
+  scrollToIndex(
+    index: number,
+    options: WarDataViewScrollToIndexOptions,
+  ): Promise<void>;
+  scrollToIndex(
+    target: number | string,
+    options?: WarDataViewScrollToIndexOptions,
+  ): boolean | void | Promise<void> {
+    if (typeof target === 'number' && options)
+      return (
+        F.scrollToIndexAligned?.(this as never, target, options) ??
+        Promise.resolve()
+      );
     if (typeof target === 'string')
       return F.scrollToIndex?.(this as never, target) ?? false;
     const index = target;

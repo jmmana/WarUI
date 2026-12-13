@@ -76,6 +76,7 @@ import type {
   getItemOffset,
   measureItemHeight,
   measuredCount,
+  scrollToIndexAligned,
   remeasure,
   resetItemSizes,
   sizedWindow,
@@ -200,6 +201,7 @@ export interface WarDataViewFeatureSet {
   syncPaging?: typeof syncPaging;
   engineWindow?: typeof engineWindow;
   getItemOffset?: typeof getItemOffset;
+  scrollToIndexAligned?: typeof scrollToIndexAligned;
   measureItemHeight?: typeof measureItemHeight;
   measuredCount?: typeof measuredCount;
   remeasure?: typeof remeasure;

@@ -933,3 +933,74 @@ describe('WarDataView DATA-A06 dynamic measured heights', () => {
     expect(element.getItemOffset(1000)).toBe(before);
   });
 });
+
+describe('WarDataView DATA-A06 scroll to index', () => {
+  async function list(
+    sizes: 'fixed' | 'dynamic' = 'fixed',
+  ): Promise<WarDataView> {
+    const element = view();
+    element.data = Array.from({ length: 1000 }, (_, id) => ({ id }));
+    element.virtualization = {
+      enabled: true,
+      itemSize: sizes === 'fixed' ? 50 : 'dynamic',
+      estimatedItemSize: 50,
+    };
+    Object.defineProperty(element, 'clientHeight', {
+      value: 400,
+      configurable: true,
+    });
+    await mount(element);
+    return element;
+  }
+
+  it('DATA-A06-F12 aligns start, center, end and auto with padding and offset', async () => {
+    const element = await list();
+    await element.scrollToIndex(100, { align: 'start' });
+    expect(element.scrollTop).toBe(5000);
+    await element.scrollToIndex(100, {
+      align: 'start',
+      padding: 40,
+      offset: 2,
+    });
+    expect(element.scrollTop).toBe(4962);
+    await element.scrollToIndex(100, { align: 'center' });
+    expect(element.scrollTop).toBe(5000 - 175);
+    await element.scrollToIndex(100, { align: 'end' });
+    expect(element.scrollTop).toBe(5050 - 400);
+    const before = element.scrollTop;
+    await element.scrollToIndex(100, { align: 'auto' });
+    expect(element.scrollTop).toBe(before);
+    await element.scrollToIndex(10, { align: 'auto' });
+    expect(element.scrollTop).toBe(500);
+    await element.scrollToIndex(999, { align: 'start' });
+    expect(element.scrollTop).toBe(1000 * 50 - 400);
+  });
+
+  it('DATA-A06-F12 clamps with a warning, resolves on completion and supersedes older calls', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const element = await list('dynamic');
+    const done = vi.fn();
+    element.addEventListener('war-scroll-to-complete', (e) =>
+      done((e as CustomEvent).detail),
+    );
+    await element.scrollToIndex(5000, { align: 'start' });
+    expect(warn).toHaveBeenCalled();
+    expect(done).toHaveBeenLastCalledWith({ index: 999 });
+    const first = element.scrollToIndex(10, { align: 'start' });
+    element.measureVirtualItem(5, 150);
+    const second = element.scrollToIndex(20, { align: 'start' });
+    await Promise.all([first, second]);
+    expect(element.getItemOffset(20)).toBe(element.scrollTop);
+    expect(done).toHaveBeenCalledTimes(2);
+  });
+
+  it('DATA-A06-F12 switches to the right page in paged mode', async () => {
+    const element = view();
+    element.data = Array.from({ length: 100 }, (_, id) => ({ id }));
+    element.paging = { pageSize: 10 };
+    element.virtualization = { enabled: true, itemSize: 20 };
+    await mount(element);
+    await element.scrollToIndex(37, { align: 'start' });
+    expect(element.getPageInfo()!.page).toBe(4);
+  });
+});
