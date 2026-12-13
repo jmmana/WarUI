@@ -5,12 +5,10 @@ export default warAutocompleteExample(
   'AUTO-A09-F16',
   'Paste Handling',
   'autofill-on-paste is off: pasted text is not completed.',
-  [
-    ['autofill', 'inline'],
-    ['autofill-on-paste', false],
-  ],
+  [['autofill', 'inline']],
   {
     setup: (f) => {
+      f.autofillOnPaste = false;
       f.options = countries;
     },
   },

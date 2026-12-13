@@ -6,12 +6,12 @@ export default warAutocompleteExample(
   'sheetDetents sets the sheet heights; tapping the handle cycles them.',
   [
     ['presentationMode', 'sheet'],
-    ['sheetDetents', [0.4, 0.7, 1]],
     ['initialDetent', 0],
     ['expandOnInputFocus', true],
   ],
   {
     setup: (f) => {
+      f.sheetDetents = [0.4, 0.7, 1];
       f.options = ['Bogota', 'Barranquilla', 'Cali', 'Lima', 'Quito'];
     },
   },
