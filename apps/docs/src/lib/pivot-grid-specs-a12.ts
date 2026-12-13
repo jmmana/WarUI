@@ -205,4 +205,14 @@ export const pivotSpecsA12: Record<string, PivotSpec> = {
       state: (el: any) => String((window as any).__t ?? ''),
     },
   ],
+  'PIVO-A12-F21': [
+    'Locale-Faithful Copy and Export',
+    'The CSV delimiter follows the decimal separator (semicolon when the decimal is a comma), the BOM and sheet direction are configurable, and fields containing the delimiter are quoted.',
+    {
+      props: { rows: ['region'], columns: ['category'], values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }], locale: 'de-DE' },
+      actions: { 'CSV line': (el: any) => { (window as any).__t = el.toLocaleCsvLine(['a;b', '1,5']); }, 'Defaults': (el: any) => { (window as any).__t = JSON.stringify(el.getLocaleExportDefaults()); } },
+      
+      state: (el: any) => String((window as any).__t ?? ''),
+    },
+  ],
 };
