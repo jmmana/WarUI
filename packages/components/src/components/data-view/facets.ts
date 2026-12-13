@@ -1,5 +1,5 @@
 import { html, nothing, type TemplateResult } from 'lit';
-import type { WarDataViewItem } from './types.js';
+import type { WarDataViewItem, WarDataViewServerFacet } from './types.js';
 
 export interface WarDataViewFacetOption {
   value: string;
@@ -250,6 +250,10 @@ export interface FacetPanelContext {
   search: Record<string, string>;
   set: (facet: WarDataViewFacet, value: WarDataViewFacetValue | null) => void;
   rerender: () => void;
+  /** Counts and options supplied by the server; absent entries fall back to local ones. */
+  server?: Record<string, WarDataViewServerFacet>;
+  countsLoading?: boolean;
+  loadOptions?: (facetId: string, query: string) => void;
 }
 
 const dayInput = (
@@ -331,7 +335,20 @@ function facetBody(
       (value as WarDataViewTagValue | undefined)?.mode ??
       facet.matchMode ??
       'any';
-    const all = countOptions(items, facet, selected);
+    const remote = ctx.server?.[id]?.options;
+    const all = remote
+      ? countOptions(
+          [],
+          {
+            ...facet,
+            options: remote.map((o) => ({ value: o.value, label: o.label })),
+          },
+          selected,
+        ).map((o) => ({
+          ...o,
+          count: remote.find((r) => r.value === o.value)?.count ?? 0,
+        }))
+      : countOptions(items, facet, selected);
     const query = (ctx.search[id] ?? '').toLowerCase();
     const searchable =
       (facet.type === 'tag' && facet.typeahead) || all.length > 500;
@@ -359,6 +376,7 @@ function facetBody(
               .value=${ctx.search[id] ?? ''}
               @input=${(event: Event) => {
                 ctx.search[id] = (event.target as HTMLInputElement).value;
+                ctx.loadOptions?.(id, ctx.search[id]);
                 ctx.rerender();
               }}
             />`
@@ -393,7 +411,13 @@ function facetBody(
                 ${option.label}${
                   facet.showCounts === false
                     ? nothing
-                    : html` <span part="facet-count">${option.count}</span>`
+                    : ctx.countsLoading
+                      ? html` <span
+                          part="facet-count"
+                          aria-label="count loading"
+                          >…</span
+                        >`
+                      : html` <span part="facet-count">${option.count}</span>`
                 }</label
               >
             </li>`,
@@ -421,30 +445,35 @@ function facetBody(
       .map((i) => i[facet.field])
       .filter((v) => v !== null && v !== '' && Number.isFinite(Number(v)))
       .map(Number);
-    const low = facet.min ?? (nums.length ? Math.min(...nums) : 0);
-    const high = facet.max ?? (nums.length ? Math.max(...nums) : 0);
+    const serverRange = ctx.server?.[id]?.range;
+    const low =
+      serverRange?.min ?? facet.min ?? (nums.length ? Math.min(...nums) : 0);
+    const high =
+      serverRange?.max ?? facet.max ?? (nums.length ? Math.max(...nums) : 0);
     const range = (value as WarDataViewRangeValue | undefined) ?? {};
     const format = facet.formatValue ?? String;
     const invalid =
       range.min !== undefined &&
       range.max !== undefined &&
       range.min > range.max;
-    const buckets = facet.showHistogram
-      ? Array.from({ length: facet.bucketCount ?? 10 }, (_, i) => {
-          const size = (high - low) / (facet.bucketCount ?? 10) || 1;
-          const from = low + i * size;
-          const count = nums.filter(
-            (n) =>
-              n >= from &&
-              (n < from + size ||
-                (i === (facet.bucketCount ?? 10) - 1 && n <= from + size)),
-          ).length;
-          const dim =
-            (range.min !== undefined && from + size < range.min) ||
-            (range.max !== undefined && from > range.max);
-          return { count, dim };
-        })
-      : [];
+    const buckets = serverRange?.buckets
+      ? serverRange.buckets.map((count) => ({ count, dim: false }))
+      : facet.showHistogram
+        ? Array.from({ length: facet.bucketCount ?? 10 }, (_, i) => {
+            const size = (high - low) / (facet.bucketCount ?? 10) || 1;
+            const from = low + i * size;
+            const count = nums.filter(
+              (n) =>
+                n >= from &&
+                (n < from + size ||
+                  (i === (facet.bucketCount ?? 10) - 1 && n <= from + size)),
+            ).length;
+            const dim =
+              (range.min !== undefined && from + size < range.min) ||
+              (range.max !== undefined && from > range.max);
+            return { count, dim };
+          })
+        : [];
     const peak = Math.max(1, ...buckets.map((b) => b.count));
     const input = (name: 'min' | 'max') =>
       html`<input
@@ -517,7 +546,13 @@ function facetBody(
                 .checked=${date.preset === preset.id}
                 @change=${() => ctx.set(facet, { preset: preset.id })}
               />
-              ${preset.label}</label
+              ${preset.label}${
+                ctx.server?.[id]?.presets
+                  ? html` <span part="facet-count"
+                      >${ctx.server[id].presets.find((p) => p.presetId === preset.id)?.count ?? 0}</span
+                    >`
+                  : nothing
+              }</label
             >
           </li>`,
       )}

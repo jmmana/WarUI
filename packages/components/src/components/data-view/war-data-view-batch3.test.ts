@@ -2234,3 +2234,89 @@ describe('WarDataView DATA-A04-F18 saved presets', () => {
     ).toBe('disk full');
   });
 });
+
+describe('WarDataView DATA-A04-F19..F20 server delegation', () => {
+  const tick = () => new Promise((r) => setTimeout(r, 5));
+  it('DATA-A04-F19 sends the full query, applies no local processing and reports errors', async () => {
+    const queries: Record<string, unknown>[] = [];
+    let fail = false;
+    const errors: unknown[] = [];
+    const el = view();
+    el.mode = 'server';
+    el.searchable = true;
+    el.facets = [{ field: 'brand', type: 'checkbox' }];
+    el.serverCapabilities = { sort: false };
+    el.onQueryError = (e) => errors.push(e);
+    el.dataSource = {
+      query: (query) => {
+        queries.push({ ...query });
+        if (fail) return Promise.reject(new Error('down'));
+        return Promise.resolve({
+          items: [
+            { id: 2, brand: 'B' },
+            { id: 1, brand: 'A' },
+          ],
+          total: 2,
+        });
+      },
+    };
+    el.sortOptions = [{ field: 'brand' }];
+    el.keyField = 'id';
+    await mount(el);
+    await tick();
+    await el.updateComplete;
+    const keys = () =>
+      [...el.shadowRoot!.querySelectorAll('[role="row"][data-key]')].map((r) =>
+        r.getAttribute('data-key'),
+      );
+    expect(keys()).toEqual(['2', '1']);
+    el.setSearch('zzz');
+    el.setFacetValue('brand', ['A']);
+    await tick();
+    await el.updateComplete;
+    expect(keys()).toEqual(['2', '1']);
+    const last = queries.at(-1)!;
+    expect(last.search).toBe('zzz');
+    expect(last.facets).toEqual({ brand: ['A'] });
+    expect(
+      el
+        .shadowRoot!.querySelector('[part="sort-button"]')!
+        .hasAttribute('disabled'),
+    ).toBe(true);
+    fail = true;
+    el.setSearch('boom');
+    await tick();
+    expect(errors).toHaveLength(1);
+  });
+  it('DATA-A04-F20 renders server facet counts and loads options lazily', async () => {
+    const el = view();
+    el.mode = 'server';
+    el.requestFacetCounts = true;
+    el.facets = [{ field: 'brand', type: 'checkbox' }];
+    const queries: Record<string, unknown>[] = [];
+    el.dataSource = {
+      query: (query) => {
+        queries.push({ ...query });
+        return Promise.resolve({
+          items: [{ id: 1, brand: 'A' }],
+          facets: query.facetOptions
+            ? { brand: { options: [{ value: 'Zed', count: 7 }] } }
+            : { brand: { options: [{ value: 'A', count: 1200 }] } },
+        });
+      },
+    };
+    el.keyField = 'id';
+    await mount(el);
+    await tick();
+    await el.updateComplete;
+    const options = () =>
+      [...el.shadowRoot!.querySelectorAll('[part="facet-option"]')].map((o) =>
+        o.textContent.replace(/\s+/g, ' ').trim(),
+      );
+    expect(options()).toEqual(['A 1200']);
+    expect(queries[0]!.facetCounts).toEqual(['brand']);
+    await el.loadFacetOptions('brand', 'ze');
+    await el.updateComplete;
+    expect(options()).toEqual(['Zed 7']);
+  });
+});

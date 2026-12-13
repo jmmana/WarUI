@@ -101,6 +101,8 @@ import type {
   WarDataViewCollation,
   WarDataViewComparator,
   WarDataViewActiveFilter,
+  WarDataViewServerFacet,
+  WarDataViewServerSource,
   WarDataViewSearchChange,
   WarDataViewSearchField,
   WarDataViewSortOption,
@@ -330,6 +332,14 @@ export class WarDataView extends WarElement {
     fuzzy: { attribute: false },
     facets: { attribute: false },
     urlSync: { attribute: false },
+    mode: { attribute: 'mode' },
+    dataSource: { attribute: false },
+    serverCapabilities: { attribute: false },
+    onQueryError: { attribute: false },
+    requestFacetCounts: { type: Boolean, attribute: 'request-facet-counts' },
+    onFacetCountsChange: { attribute: false },
+    serverFacets: { state: true },
+    facetCountsLoading: { state: true },
     presets: { attribute: false },
     presetStorage: { attribute: false },
     presetScope: { attribute: false },
@@ -611,6 +621,18 @@ export class WarDataView extends WarElement {
   declare now: () => Date;
   declare onFilterChange?: (detail: WarDataViewFilterChange) => void;
   declare private facetTick: number;
+  /** server: no local sorting, searching or filtering; the query goes to dataSource. */
+  declare mode: 'client' | 'server';
+  declare dataSource?: WarDataViewServerSource;
+  /** Server features by name; a false entry disables that control with an explanation. */
+  declare serverCapabilities: Record<string, boolean>;
+  declare onQueryError?: (error: unknown) => void;
+  declare requestFacetCounts: boolean;
+  declare onFacetCountsChange?: (
+    facets: Record<string, WarDataViewServerFacet>,
+  ) => void;
+  declare private serverFacets: Record<string, WarDataViewServerFacet>;
+  declare facetCountsLoading: boolean;
   /** Built-in (read-only) presets listed ahead of the stored ones. */
   declare presets: WarDataViewPreset[];
   /** Storage adapter; defaults to localStorage. */
@@ -815,6 +837,11 @@ export class WarDataView extends WarElement {
     this.searchDraft = '';
     this.fuzzy = undefined;
     this.facets = [];
+    this.mode = 'client';
+    this.serverCapabilities = {};
+    this.requestFacetCounts = false;
+    this.serverFacets = {};
+    this.facetCountsLoading = false;
     this.presets = [];
     this.presetStorage = undefined;
     this.presetScope = ['sort', 'search', 'facets', 'expression'];
@@ -1541,6 +1568,8 @@ export class WarDataView extends WarElement {
       <button
         type="button"
         part="sort-button"
+        ?disabled=${this.mode === 'server' && this.serverCapabilities.sort === false}
+        title=${this.mode === 'server' && this.serverCapabilities.sort === false ? 'The server does not support sorting' : ''}
         aria-haspopup="listbox"
         aria-expanded=${String(this.sortMenuOpen)}
         @click=${() => {
@@ -2203,6 +2232,9 @@ export class WarDataView extends WarElement {
             .map(([, item]) => item);
         },
         ...this.facetUi,
+        server: this.mode === 'server' ? this.serverFacets : undefined,
+        countsLoading: this.facetCountsLoading,
+        loadOptions: (id, query) => void this.loadFacetOptions(id, query),
         set: (facet, value) =>
           this.setFacetValue(facetId(facet), value, 'user'),
         rerender: () => {
@@ -2278,6 +2310,8 @@ export class WarDataView extends WarElement {
       <input
         type="search"
         part="search-input"
+        ?disabled=${this.mode === 'server' && this.serverCapabilities.search === false}
+        title=${this.mode === 'server' && this.serverCapabilities.search === false ? 'The server does not support search' : ''}
         aria-label=${this.searchPlaceholder}
         placeholder=${this.searchPlaceholder}
         .value=${this.searchDraft}
@@ -2728,6 +2762,7 @@ export class WarDataView extends WarElement {
   }
   private visible(): [WarDataViewKey, WarDataViewItem][] {
     let entries = [...this.keyed];
+    if (this.mode === 'server') return entries;
     if (this.filter)
       entries = entries.filter(([, item]) => this.filter?.(item));
     const fold = (text: string): string => {
@@ -2842,6 +2877,48 @@ export class WarDataView extends WarElement {
     this.requestUpdate();
   }
   protected override willUpdate(changes: PropertyValues<this>): void {
+    if (changes.has('mode') && this.mode === 'server')
+      this.remoteOperations = {
+        sort: true,
+        filter: true,
+        paging: true,
+        grouping: true,
+      };
+    if (changes.has('dataSource') && this.dataSource) {
+      const source = this.dataSource;
+      this.dataProvider = {
+        load: async ({ signal, query }) => {
+          this.facetCountsLoading = this.requestFacetCounts;
+          try {
+            const response = await source.query(query, { signal });
+            if (
+              !response ||
+              !Array.isArray(response.items) ||
+              (response.total !== undefined &&
+                response.total !== null &&
+                typeof response.total !== 'number')
+            )
+              throw new TypeError(
+                'dataSource.query must resolve { items, total }',
+              );
+            return response;
+          } catch (error) {
+            this.facetCountsLoading = false;
+            if (!signal.aborted) this.onQueryError?.(error);
+            throw error;
+          }
+        },
+      };
+    }
+    if (
+      this.mode === 'server' &&
+      this.hasUpdated &&
+      (changes.has('searchText') ||
+        changes.has('searchScope') ||
+        changes.has('facetState') ||
+        changes.has('filterExpression'))
+    )
+      this.requery('filter');
     if (!this.hasUpdated && (this.presetStorage || this.presets.length))
       void this.loadPresets().then(() => {
         if (this.defaultPresetId) this.applyPreset(this.defaultPresetId);
@@ -3134,6 +3211,13 @@ export class WarDataView extends WarElement {
   /** Query actually forwarded to a provider: versioned and limited to remote operations. */
   protected remoteQuery(): WarDataViewQuery {
     const query: Record<string, unknown> = {};
+    if (this.mode === 'server') {
+      if (this.searchText.trim()) query.search = this.searchText.trim();
+      if (this.searchScope) query.searchScope = this.searchScope;
+      if (Object.keys(this.facetState).length) query.facets = this.getFilters();
+      if (this.requestFacetCounts)
+        query.facetCounts = this.facets.map((f) => facetId(f));
+    }
     if (this.remoteOperations.paging) {
       query.pageIndex = this.pageIndex;
       query.pageSize = this.pageSize;
@@ -3170,6 +3254,11 @@ export class WarDataView extends WarElement {
           { code: 'schema' },
         );
       this.total = Array.isArray(response) ? null : (response.total ?? null);
+      if (!Array.isArray(response) && response.facets) {
+        this.serverFacets = response.facets;
+        this.facetCountsLoading = false;
+        this.onFacetCountsChange?.(response.facets);
+      }
       return items;
     });
   }
@@ -3369,6 +3458,28 @@ export class WarDataView extends WarElement {
         this.state === 'refreshing',
       this.query,
     );
+  }
+  /** Fetches facet options matching a query from the server and merges them in. */
+  async loadFacetOptions(id: string, query: string): Promise<void> {
+    if (this.mode !== 'server' || !this.dataSource) return;
+    try {
+      const response = await this.dataSource.query(
+        { facetOptions: { facet: id, query } },
+        { signal: new AbortController().signal },
+      );
+      const options = response.facets?.[id]?.options;
+      if (options)
+        this.serverFacets = {
+          ...this.serverFacets,
+          [id]: { ...this.serverFacets[id], options },
+        };
+    } catch (error) {
+      this.onQueryError?.(error);
+    }
+  }
+  /** Repeats the last server query. */
+  retryQuery(): Promise<void> {
+    return this.retry();
   }
   retry(): Promise<void> {
     if (this.runs.size) return Promise.resolve();

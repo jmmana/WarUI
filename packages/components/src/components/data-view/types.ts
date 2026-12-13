@@ -182,9 +182,24 @@ export interface WarDataViewProviderRequest {
 export interface WarDataViewProviderContext {
   reason: WarDataViewLoadReason;
 }
+export interface WarDataViewServerFacet {
+  /** checkbox and tag facets: options with counts. */
+  options?: { value: string; count: number; label?: string }[];
+  /** range facets: bounds and histogram buckets. */
+  range?: { min: number; max: number; buckets?: number[] };
+  /** date facets: counts per preset. */
+  presets?: { presetId: string; count: number }[];
+}
+export interface WarDataViewServerSource {
+  query: (
+    query: Readonly<Record<string, unknown>>,
+    context: { signal: AbortSignal },
+  ) => Promise<WarDataViewProviderResponse>;
+}
 export interface WarDataViewProviderResponse {
   items: WarDataViewItem[];
   total?: number | null;
+  facets?: Record<string, WarDataViewServerFacet>;
 }
 export interface WarDataViewDataProvider {
   load: (

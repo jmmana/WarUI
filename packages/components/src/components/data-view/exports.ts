@@ -10,6 +10,8 @@ export type {
   WarDataViewComparator,
   WarDataViewSearchChange,
   WarDataViewSearchField,
+  WarDataViewServerFacet,
+  WarDataViewServerSource,
   WarDataViewSortChange,
   WarDataViewSortContext,
   WarDataViewSortOption,
