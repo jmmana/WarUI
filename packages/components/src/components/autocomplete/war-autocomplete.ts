@@ -258,6 +258,11 @@ export type WarAutocompleteFilterFn = (
  * @fires {CustomEvent<{scrolling: boolean}>} war-scroll-state-change - The list started or stopped scrolling (`placeholder-while-scrolling`).
  * @fires {CustomEvent<{value: string, resolved: boolean}>} war-hydrated - `resolveValue` settled for a preset value.
  * @fires {CustomEvent<{count: number}>} war-page-evicted - Old items were dropped to stay within `max-loaded-items`.
+ * @fires {CustomEvent<{type: string, text?: string}>} war-recent-add - An entry was added to the recent list.
+ * @fires {CustomEvent<{type: string, text?: string}>} war-recent-remove - An entry was removed from the recent list.
+ * @fires {CustomEvent<{type: string}>} war-recent-sync - Another tab changed the history.
+ * @fires {CustomEvent<{type: string, error: unknown}>} war-recent-error - The history could not be stored.
+ * @fires {CustomEvent<{id: string, error: unknown}>} war-provider-error - A suggestion provider failed.
  * @fires {CustomEvent<{loading: boolean}>} war-loading-change - A request started or settled.
  * @fires {CustomEvent<{phase: string, query: string, ok?: boolean}>} war-request - A request started, ended or failed.
  * @fires {CustomEvent<{value: unknown, reason: string}>} war-change - The committed value changed.
@@ -1357,6 +1362,7 @@ export class WarAutocomplete extends WarElement {
         label?: string;
         limit?: number;
         showWhileTyping?: boolean;
+        syncTabs?: boolean;
       })
     | undefined;
   /** Static `pinned` / `popular` items shown on an empty query, and the section order. */
@@ -1367,6 +1373,7 @@ export class WarAutocomplete extends WarElement {
         popular?: readonly string[] | (() => readonly string[]);
         popularLabel?: string;
         popularLimit?: number;
+        dedupeAcross?: boolean;
         order?: readonly string[];
         maxTotal?: number;
       }
@@ -1686,6 +1693,8 @@ export class WarAutocomplete extends WarElement {
   /** Cap on loaded async items: the oldest are dropped from the list and `page-evicted` fires. */
   declare maxLoadedItems: number | undefined;
   private evictedTotal = 0;
+  private consentGranted = true;
+  private storageSync: ((e: StorageEvent) => void) | undefined;
   private evictSrc: readonly unknown[] | undefined;
   private evictSlice: readonly unknown[] | undefined;
   /** A Standard Schema validated against the value (or the values in multiple mode). */
@@ -2494,6 +2503,9 @@ export class WarAutocomplete extends WarElement {
     window.removeEventListener('offline', this.onConnectivity);
     this.teardownSource();
     this.resizeObs?.disconnect();
+    if (this.storageSync)
+      window.removeEventListener('storage', this.storageSync);
+    this.storageSync = undefined;
     this.viewportOff?.();
     this.resizeObs = undefined;
   }
@@ -5124,14 +5136,40 @@ export class WarAutocomplete extends WarElement {
       delete (cfg as Record<string, unknown>).label;
       delete (cfg as Record<string, unknown>).limit;
       delete (cfg as Record<string, unknown>).showWhileTyping;
+      delete (cfg as Record<string, unknown>).syncTabs;
+      const userConsent = cfg.hasConsent;
       this.history = new HistoryStore({
         ...cfg,
+        hasConsent: () =>
+          this.consentGranted && (userConsent ? userConsent() : true),
+        onEvent: (ev) => {
+          const names: Record<string, string> = {
+            record: 'recent-add',
+            remove: 'recent-remove',
+            clear: 'history-clear',
+            pin: 'pin-change',
+            sync: 'recent-sync',
+            storageError: 'recent-error',
+          };
+          const name = names[ev.type];
+          if (name) this.emit(name, ev);
+          cfg.onEvent?.(ev);
+        },
         ...(this.suggestionContext ? { context: this.suggestionContext } : {}),
       });
     }
-    const composer = new SectionComposer(
-      eq?.maxTotal ? { totalLimit: eq.maxTotal } : {},
-    );
+    const composer = new SectionComposer({
+      ...(eq?.maxTotal ? { totalLimit: eq.maxTotal } : {}),
+      ...(eq?.dedupeAcross === false ? { dedupe: false } : {}),
+      onProviderError: (detail) => this.emit('provider-error', detail),
+    });
+    if (rc?.syncTabs && !this.storageSync && typeof window !== 'undefined') {
+      this.storageSync = () => {
+        this.history?.reload();
+        this.refreshSections();
+      };
+      window.addEventListener('storage', this.storageSync);
+    }
     const providers: SectionProvider[] = [];
     if (eq?.pinned?.length)
       providers.push({
@@ -5188,9 +5226,45 @@ export class WarAutocomplete extends WarElement {
     return done;
   }
 
-  clearRecent(): void {
+  /** Records an entry as if it had been searched; returns whether it was stored. */
+  addRecent(text: string): boolean {
+    const done = this.history?.record(text, 'select') ?? false;
+    if (done) this.refreshSections();
+    return done;
+  }
+
+  /** Replaces the recent list with these texts (newest first). */
+  setRecent(list: readonly string[]): void {
     this.history?.clear();
-    this.emit('history-clear', undefined);
+    for (const text of [...list].reverse())
+      this.history?.record(text, 'select');
+    this.refreshSections();
+  }
+
+  /** The history as JSON text, to save or move. */
+  exportRecent(): string {
+    return this.history?.export() ?? '[]';
+  }
+
+  /** Loads a history from `exportRecent()`; `merge` (default) keeps what is there. */
+  importRecent(
+    json: string,
+    options: { mode?: 'replace' | 'merge' } = {},
+  ): boolean {
+    const ok = this.history?.import(json, options.mode ?? 'merge') ?? false;
+    if (ok) this.refreshSections();
+    return ok;
+  }
+
+  /** Allows or blocks writing the history to persistent storage (memory is always kept). */
+  setConsent(granted: boolean): void {
+    this.consentGranted = granted;
+    this.history?.reload();
+    this.refreshSections();
+  }
+
+  clearRecent(options: { includePins?: boolean } = {}): void {
+    this.history?.clear(options.includePins === false);
     this.refreshSections();
   }
 

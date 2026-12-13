@@ -359,3 +359,49 @@ describe('A17/A18 styling and locale', () => {
     expect(el.getResolvedLocale()).toBeTruthy();
   });
 });
+
+describe('A20 history API', () => {
+  const mem = () => {
+    const m = new Map<string, string>();
+    return {
+      getItem: (k: string) => m.get(k) ?? null,
+      setItem: (k: string, v: string) => void m.set(k, v),
+      removeItem: (k: string) => void m.delete(k),
+      m,
+    };
+  };
+  it('F23/F24 add, export, import and events', async () => {
+    const adds: string[] = [];
+    const el = await sheet((e) => {
+      e.mobileMode = 'dropdown';
+      e.recentSearches = { maxItems: 5 };
+      e.addEventListener('war-recent-add', (ev) =>
+        adds.push((ev as CustomEvent<{ text: string }>).detail.text),
+      );
+    });
+    expect(el.addRecent('alpha')).toBe(true);
+    el.addRecent('beta');
+    expect(el.getRecent()).toEqual(['beta', 'alpha']);
+    expect(adds).toEqual(['alpha', 'beta']);
+    const json = el.exportRecent();
+    el.clearRecent();
+    expect(el.getRecent()).toEqual([]);
+    expect(el.importRecent(json, { mode: 'replace' })).toBe(true);
+    expect(el.getRecent()).toEqual(['beta', 'alpha']);
+    el.setRecent(['x', 'y']);
+    expect(el.getRecent()).toEqual(['x', 'y']);
+  });
+  it('F16 consent gates persistent storage', async () => {
+    const store = mem();
+    const el = await sheet((e) => {
+      e.mobileMode = 'dropdown';
+      e.recentSearches = { storage: store, namespace: 'ac' };
+    });
+    el.setConsent(false);
+    el.addRecent('secret');
+    expect(store.m.size).toBe(0);
+    el.setConsent(true);
+    el.addRecent('shared');
+    expect(store.m.size).toBe(1);
+  });
+});
