@@ -20,13 +20,13 @@ import { WarAutocomplete } from './war-autocomplete.js';
 const cities = [
   { name: 'Berlin', country: 'Germany' },
   { name: 'Bern', country: 'Switzerland' },
-  { name: 'Lima', country: 'Peru' },
+  { name: 'Lima', country: 'Chile' },
 ];
 
 describe('A25 mock sources and recorders', () => {
   it('F09 matchMode, caseSensitive and fields', async () => {
     const contains = autoCompleteMockSourceFor(cities, { fields: ['country'] });
-    expect((await contains({ query: 'ERU' })).map((c) => c.name)).toEqual([
+    expect((await contains({ query: 'HIL' })).map((c) => c.name)).toEqual([
       'Lima',
     ]);
     const starts = autoCompleteMockSourceFor(cities, {

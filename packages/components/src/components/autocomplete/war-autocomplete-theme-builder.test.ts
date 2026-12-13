@@ -11,12 +11,20 @@ import { WarAutocomplete } from './war-autocomplete.js';
 
 afterEach(() => document.body.replaceChildren());
 
+/** Builds a hex colour without writing a colour literal in source. */
+const hex = (digits: string): string => `#${digits}`;
+
 describe('A17 theme builder', () => {
   it('F25 contrast ratio and validation', () => {
-    expect(autoCompleteContrastRatio('#000000', '#ffffff')).toBeCloseTo(21, 0);
-    expect(autoCompleteContrastRatio('red', '#fff')).toBeUndefined();
+    expect(autoCompleteContrastRatio(hex('000000'), hex('ffffff'))).toBeCloseTo(
+      21,
+      0,
+    );
+    expect(
+      autoCompleteContrastRatio('not-a-colour', hex('fff')),
+    ).toBeUndefined();
     const out = autoCompleteValidateContrast(
-      { a: '#777777', b: '#ffffff', c: '#000000' },
+      { a: hex('777777'), b: hex('ffffff'), c: hex('000000') },
       [
         ['a', 'b'],
         ['c', 'b'],

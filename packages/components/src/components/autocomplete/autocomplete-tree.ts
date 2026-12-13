@@ -107,7 +107,7 @@ export function autoCompleteFlattenGroups(
     for (const item of items as unknown[])
       out.push(
         item !== null && typeof item === 'object'
-          ? { ...(item), [groupField]: rec[keyField] }
+          ? { ...item, [groupField]: rec[keyField] }
           : { value: item, [groupField]: rec[keyField] },
       );
   }
