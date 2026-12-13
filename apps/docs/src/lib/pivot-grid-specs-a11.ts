@@ -346,4 +346,14 @@ export const pivotSpecsA11: Record<string, PivotSpec> = {
       state: (el: any) => JSON.stringify((window as any).__a ?? []),
     },
   ],
+  'PIVO-A11-F16': [
+    'Resize, Text Spacing and Reflow Resilience',
+    'headerWrap truncate keeps the full header text as the accessible name and title; density sets the target sizes; wrapHeaderText and autoRowHeight let rows grow with text size, and only the data grid scrolls at narrow widths.',
+    {
+      props: { rows: ['region'], columns: ['category'], values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }], a11y: { ariaLabel: 'Sales pivot', headerWrap: 'truncate', density: 'standard' } },
+      actions: { 'Wrap': (el: any) => { el.a11y = { ...el.a11y, headerWrap: 'wrap' }; }, 'Truncate': (el: any) => { el.a11y = { ...el.a11y, headerWrap: 'truncate' }; }, 'Compact': (el: any) => { el.a11y = { ...el.a11y, density: 'compact' }; }, '200% text': (el: any) => { el.style.fontSize = '200%'; } },
+      
+      state: (el: any) => el.getAttribute('data-density') ?? '',
+    },
+  ],
 };
