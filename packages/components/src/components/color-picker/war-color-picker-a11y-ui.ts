@@ -31,6 +31,7 @@ function css(host: SwatchesHost): string {
     `:host([data-force-focus]) [role="slider"]{${ring}}` +
     `.sw[aria-checked="true"]::after,.sw[aria-selected="true"]::after{content:"\\2713";display:grid;place-items:center;font-weight:700;color:var(--war-color-on-surface);text-shadow:0 0 2px var(--war-color-surface),0 0 2px var(--war-color-surface)}` +
     `:host{--war-target-min:${min}}` +
+    `.steps{display:flex;gap:4px;margin-block-start:4px}.steps button{min-inline-size:var(--war-target-min,24px)}` +
     `${TARGETS}{min-block-size:var(--war-target-min,24px)}` +
     `:host([data-contrast="high"]) *{border-width:var(--war-hc-border-width,2px);border-color:var(--war-color-on-surface)}` +
     `:host([data-contrast="high"]) input::placeholder{opacity:1;color:var(--war-color-on-surface)}` +
@@ -157,6 +158,132 @@ Object.defineProperties(WarColorPicker.prototype, {
     },
   },
 });
+
+/* ---- single-pointer alternatives to dragging (COLO-A08-F19) ---- */
+interface Gesture {
+  before: Record<string, number>;
+}
+const drags = new WeakMap<object, Gesture>();
+const pickerColor = (host: SwatchesHost) =>
+  (host as unknown as { color: Record<string, number> }).color;
+function revert(host: SwatchesHost): void {
+  const g = drags.get(host);
+  if (!g) return;
+  drags.delete(host);
+  (host as unknown as { input(c: unknown): void }).input({ ...g.before });
+}
+const STEP_LABELS: Record<string, [string, string]> = {
+  hue: ['Decrease hue', 'Increase hue'],
+  alpha: ['Decrease opacity', 'Increase opacity'],
+};
+function stepButtons(host: SwatchesHost): void {
+  const root = host.shadowRoot;
+  const r = rec(host);
+  if (!root) return;
+  for (const panel of ['hue', 'alpha']) {
+    const section = root.querySelector<HTMLElement>(`[data-panel="${panel}"]`);
+    if (!section) continue;
+    let bar = section.querySelector<HTMLElement>('.steps');
+    if (r.showStepButtons !== true) {
+      bar?.remove();
+      continue;
+    }
+    const labels =
+      (r.stepButtonLabels as Record<string, [string, string]> | undefined)?.[
+        panel
+      ] ?? STEP_LABELS[panel]!;
+    if (!bar) {
+      bar = host.ownerDocument.createElement('div');
+      bar.className = 'steps';
+      bar.setAttribute('role', 'group');
+      for (const dir of [-1, 1]) {
+        const b = host.ownerDocument.createElement('button');
+        b.type = 'button';
+        b.dataset.dir = String(dir);
+        b.textContent = dir < 0 ? '−' : '+';
+        const press = () => {
+          const slider = section.querySelector<HTMLElement>('[role="slider"]');
+          slider?.dispatchEvent(
+            new KeyboardEvent('keydown', {
+              key: dir < 0 ? 'ArrowLeft' : 'ArrowRight',
+              bubbles: true,
+              composed: true,
+              cancelable: true,
+            }),
+          );
+        };
+        let hold: ReturnType<typeof setTimeout> | undefined;
+        let tick: ReturnType<typeof setInterval> | undefined;
+        const stop = () => {
+          clearTimeout(hold);
+          clearInterval(tick);
+        };
+        b.addEventListener('click', (e) => {
+          if (e.detail === 0 || !tick) press();
+        });
+        b.addEventListener('pointerdown', () => {
+          if (rec(host).stepRepeat === false) return;
+          hold = setTimeout(() => (tick = setInterval(press, 120)), 500);
+        });
+        for (const type of [
+          'pointerup',
+          'pointerleave',
+          'pointercancel',
+          'blur',
+        ])
+          b.addEventListener(type, () => {
+            stop();
+            setTimeout(() => (tick = undefined), 0);
+          });
+        bar.append(b);
+      }
+      section.append(bar);
+    }
+    const [less, more] = bar.querySelectorAll('button');
+    less!.setAttribute('aria-label', labels[0]);
+    more!.setAttribute('aria-label', labels[1]);
+  }
+}
+const pointerWired = new WeakSet<object>();
+function wirePointer(host: SwatchesHost): void {
+  if (pointerWired.has(host) || !host.shadowRoot) return;
+  pointerWired.add(host);
+  const root = host.shadowRoot;
+  root.addEventListener(
+    'pointerdown',
+    (event) => {
+      const t = event.target as HTMLElement;
+      const hit = t.closest?.('[role="slider"], .area');
+      if (!hit) return;
+      if (rec(host).clickToSet === false && !t.closest('.thumb')) {
+        event.stopPropagation();
+        return;
+      }
+      drags.set(host, { before: { ...pickerColor(host) } });
+    },
+    true,
+  );
+  const doc = host.ownerDocument;
+  const end = () => setTimeout(() => drags.delete(host), 0);
+  doc.addEventListener('pointerup', end, true);
+  doc.addEventListener('pointercancel', () => {
+    if (rec(host).pointerCancelBehavior !== 'keep') revert(host);
+  });
+  doc.addEventListener(
+    'keydown',
+    (event) => {
+      if (
+        event.key === 'Escape' &&
+        drags.has(host) &&
+        rec(host).pointerCancelBehavior !== 'keep'
+      ) {
+        revert(host);
+        host.event('pointerCancel', { reason: 'escape' });
+      }
+    },
+    true,
+  );
+}
 
 /* ---- swatch grid semantics (COLO-A08-F18) ---- */
 function swatchSemantics(host: SwatchesHost): void {
@@ -368,6 +495,8 @@ Object.defineProperty(WarColorPicker.prototype, 'close', {
   },
 });
 features.after.push((host) => {
+  wirePointer(host);
+  stepButtons(host);
   wireSwatches(host);
   swatchSemantics(host);
   wireOverlay(host);

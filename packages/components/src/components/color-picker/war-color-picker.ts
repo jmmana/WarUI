@@ -497,6 +497,27 @@ export class WarColorPicker extends WarElement {
     | ((color: WarColorPickerColor, context: Record<string, unknown>) => string)
     | undefined;
   declare getColorName: () => string;
+  declare auditContrast: boolean | undefined;
+  declare onContrastAudit:
+    | ((
+        report: {
+          pair: string;
+          ratio: number;
+          required: number;
+          pass: boolean;
+        }[],
+      ) => void)
+    | undefined;
+  declare showContrastAgainst: string | undefined;
+  declare runContrastAudit: () => {
+    pair: string;
+    foreground: string;
+    background: string;
+    ratio: number;
+    required: number;
+    pass: boolean;
+    element: string;
+  }[];
   declare validateOn: 'commit' | 'input' | undefined;
   declare errorMessages: { invalid?: string } | undefined;
   declare onInvalidInput: ((detail: { value: string }) => void) | undefined;
@@ -543,6 +564,11 @@ export class WarColorPicker extends WarElement {
   declare onFocusEscapeAttempt:
     ((detail: { shift: boolean }) => void) | undefined;
   declare closeOnBlur: boolean | undefined;
+  declare clickToSet: boolean | undefined;
+  declare showStepButtons: boolean | undefined;
+  declare stepButtonLabels: Record<string, [string, string]> | undefined;
+  declare stepRepeat: boolean | undefined;
+  declare pointerCancelBehavior: 'revert' | 'keep' | undefined;
   declare swatchPattern: 'listbox' | 'grid' | undefined;
   declare swatchLabel:
     ((context: { index: number; label: string }) => string) | undefined;

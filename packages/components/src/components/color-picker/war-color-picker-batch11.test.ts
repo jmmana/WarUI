@@ -689,4 +689,110 @@ describe('WarColorPicker area A08 accessibility', () => {
     expect(picked).toHaveBeenCalled();
     expect(sws[1]!.getAttribute('aria-selected')).toBe('true');
   });
+
+  it('COLO-A08-F19 adds labelled step buttons that move one keyboard step', async () => {
+    const el = await mount({
+      defaultValue: hsv(100),
+      showStepButtons: true,
+      keyboardStep: 3,
+    });
+    const buttons = [
+      ...el.shadowRoot!.querySelectorAll<HTMLButtonElement>(
+        '[data-panel="hue"] .steps button',
+      ),
+    ];
+    expect(buttons.map((b) => b.getAttribute('aria-label'))).toEqual([
+      'Decrease hue',
+      'Increase hue',
+    ]);
+    buttons[1]!.click();
+    expect(el.getColor().h).toBe(103);
+    buttons[0]!.click();
+    buttons[0]!.click();
+    expect(el.getColor().h).toBe(97);
+    expect(
+      el.shadowRoot!.querySelectorAll('[data-panel="alpha"] .steps button')
+        .length,
+    ).toBe(2);
+    el.showStepButtons = false;
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelectorAll('.steps').length).toBe(0);
+  });
+  it('COLO-A08-F19 reverts a drag on Escape or pointer cancel unless the behavior is keep', async () => {
+    const el = await mount({ defaultValue: hsv(100) });
+    const hue = slider(el, 'hue')!;
+    const down = () =>
+      hue.dispatchEvent(
+        new Event('pointerdown', { bubbles: true, composed: true }),
+      );
+    down();
+    (el as unknown as { input(c: unknown): void }).input(hsv(200));
+    expect(el.getColor().h).toBe(200);
+    document.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+    );
+    expect(el.getColor().h).toBe(100);
+    el.pointerCancelBehavior = 'keep';
+    down();
+    (el as unknown as { input(c: unknown): void }).input(hsv(250));
+    document.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+    );
+    expect(el.getColor().h).toBe(250);
+  });
+
+  const tokens = (
+    el: WarColorPicker,
+    ink: string,
+    ground: string,
+    line: string,
+  ) => {
+    el.style.setProperty('--war-color-on-surface', ink);
+    el.style.setProperty('--war-color-surface', ground);
+    el.style.setProperty('--war-color-border', line);
+  };
+  it('COLO-A08-F20 measures each token pair against the minimum of the active mode', async () => {
+    const el = await mount({});
+    tokens(el, '#111111', '#ffffff', '#767676');
+    const report = el.runContrastAudit();
+    expect(report.map((e) => e.pair)).toContain('text on surface');
+    expect(report.every((e) => e.pass)).toBe(true);
+    expect(report[0]).toMatchObject({
+      foreground: '--war-color-on-surface',
+      required: 4.5,
+    });
+    tokens(el, '#111111', '#ffffff', '#cccccc');
+    const low = el
+      .runContrastAudit()
+      .find((e) => e.pair === 'border on surface')!;
+    expect(low.pass).toBe(false);
+    expect(low.required).toBe(3);
+    el.contrast = 'high';
+    await el.updateComplete;
+    expect(el.runContrastAudit()[0]!.required).toBe(7);
+  });
+  it('COLO-A08-F20 reports once per change and adds a reference contrast to announcements', async () => {
+    const seen = vi.fn();
+    const el = await mount({
+      onContrastAudit: seen,
+      auditContrast: true,
+      announceDebounceMs: 0,
+    });
+    tokens(el, '#111111', '#ffffff', '#767676');
+    el.requestUpdate();
+    await el.updateComplete;
+    el.requestUpdate();
+    await el.updateComplete;
+    expect(seen).toHaveBeenCalledTimes(1);
+    el.showContrastAgainst = '#ffffff';
+    const heard = vi.fn();
+    el.onAnnounce = heard;
+    await el.updateComplete;
+    (el as unknown as { setColor(v: unknown): void }).setColor(
+      hsv(220, 90, 30),
+    );
+    expect(String(heard.mock.lastCall![0])).toMatch(
+      /contrast [\d.]+ to 1 (pass|fail)/,
+    );
+  });
 });
