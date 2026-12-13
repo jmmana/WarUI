@@ -33,6 +33,9 @@ type NativeElement = HTMLElement & {
   targetField?: string;
   groupField?: string;
   mergeParallel?: boolean;
+  collapsed?: string[];
+  expandable?: boolean;
+  brush?: boolean;
   minValue?: number;
   align?: WarSankeyDiagramAlign;
   orientation?: WarSankeyDiagramOrientation;
@@ -147,6 +150,9 @@ export class WarSankeyDiagram {
   readonly targetField = input<string>();
   readonly groupField = input<string>();
   readonly mergeParallel = input<boolean>();
+  readonly collapsed = input<string[]>();
+  readonly expandable = input<boolean>();
+  readonly brush = input<boolean>();
   readonly minValue = input<number>();
   readonly align = input<WarSankeyDiagramAlign>();
   readonly orientation = input<WarSankeyDiagramOrientation>();
@@ -262,6 +268,12 @@ export class WarSankeyDiagram {
       if (groupField !== undefined) control.groupField = groupField;
       const mergeParallel = this.mergeParallel();
       if (mergeParallel !== undefined) control.mergeParallel = mergeParallel;
+      const collapsed = this.collapsed();
+      if (collapsed !== undefined) control.collapsed = collapsed;
+      const expandable = this.expandable();
+      if (expandable !== undefined) control.expandable = expandable;
+      const brush = this.brush();
+      if (brush !== undefined) control.brush = brush;
       const minValue = this.minValue();
       if (minValue !== undefined) control.minValue = minValue;
       const align = this.align();

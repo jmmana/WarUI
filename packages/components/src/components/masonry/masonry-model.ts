@@ -107,3 +107,68 @@ export function pack(
   );
   return { placements, lengths, length };
 }
+
+/** What the packing worker receives. */
+export interface WarMasonryPackJob {
+  id: number;
+  items: WarMasonryPackItem[];
+  options: WarMasonryPackOptions;
+}
+
+/** What the packing worker answers; `error` is set when packing threw. */
+export interface WarMasonryPackReply {
+  id: number;
+  result?: ReturnType<typeof pack>;
+  error?: string;
+}
+
+/** The part of a Web Worker the masonry uses, so tests and hosts can supply their own. */
+export interface WarMasonryWorkerLike {
+  postMessage(message: WarMasonryPackJob): void;
+  addEventListener(
+    type: 'message' | 'error',
+    listener: (event: never) => void,
+  ): void;
+  removeEventListener(
+    type: 'message' | 'error',
+    listener: (event: never) => void,
+  ): void;
+  terminate(): void;
+}
+
+/**
+ * Source of a worker script that runs the very same `pack` as the main thread
+ * (the function text is reused, never re-implemented).
+ */
+export function packerWorkerSource(): string {
+  return [
+    `const ${seeded.name} = ${seeded.toString()};`,
+    `const ${pack.name} = ${pack.toString()};`,
+    'self.onmessage = (event) => {',
+    '  const { id, items, options } = event.data;',
+    '  try {',
+    `    self.postMessage({ id, result: ${pack.name}(items, options) });`,
+    '  } catch (error) {',
+    '    self.postMessage({ id, error: String(error) });',
+    '  }',
+    '};',
+  ].join('\n');
+}
+
+/** Starts the built-in packing worker, or returns `null` where workers do not exist. */
+export function createPackerWorker(): WarMasonryWorkerLike | null {
+  const g = globalThis as {
+    Worker?: new (url: string) => WarMasonryWorkerLike;
+    Blob?: typeof Blob;
+    URL?: typeof URL;
+  };
+  if (!g.Worker || !g.Blob || !g.URL?.createObjectURL) return null;
+  try {
+    const url = g.URL.createObjectURL(
+      new g.Blob([packerWorkerSource()], { type: 'text/javascript' }),
+    );
+    return new g.Worker(url);
+  } catch {
+    return null;
+  }
+}

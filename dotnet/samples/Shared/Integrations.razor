@@ -104,6 +104,11 @@
         <output aria-label="Split button model">@(splitOpen == true ? "open" : "closed") @saved</output>
     </section>
 
+    <section aria-label="Candlestick chart">
+        <WarCandlestickChart Label="Prices" Data="CandleData" VisibleCount="3" OnItemClick="PickCandle" />
+        <output aria-label="Candlestick chart model">@(candlePicked ?? "none")</output>
+    </section>
+
     <section aria-label="Image comparer">
         <WarImageComparer Label="Before and after" BeforeSrc="@ComparerBefore" AfterSrc="@ComparerAfter" OnChange="ComparerChanged" />
         <output aria-label="Image comparer model">@comparerMoves</output>
@@ -137,6 +142,14 @@
     private static JsonElement Json(object value) => JsonSerializer.SerializeToElement(value);
     private static string Show(JsonElement? value) => value?.GetRawText() ?? "";
 
+    private static readonly JsonElement CandleData = Json(new[]
+    {
+        new { time = "2026-01-05T00:00:00.000Z", open = 100, high = 104, low = 98, close = 103, volume = 900 },
+        new { time = "2026-01-06T00:00:00.000Z", open = 103, high = 107, low = 101, close = 102, volume = 1100 },
+        new { time = "2026-01-07T00:00:00.000Z", open = 102, high = 108, low = 100, close = 107, volume = 1300 },
+    });
+    private string? candlePicked;
+    private void PickCandle(JsonElement detail) => candlePicked = detail.GetProperty("key").GetString();
     private const string ComparerBefore = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='120'><rect width='200' height='120' fill='%232a9d8f'/></svg>";
     private const string ComparerAfter = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='120'><rect width='200' height='120' fill='%23e76f51'/></svg>";
     private int comparerMoves;

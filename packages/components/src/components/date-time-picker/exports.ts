@@ -13,6 +13,21 @@ export type {
   WarDateTimePickerHeaderFormats,
   WarDateTimePickerRangeValidator,
   WarDateTimePickerReversePolicy,
+  WarDateTimePickerReselectMode,
+  WarDayMeta,
+  WarDayCategory,
+  WarHeatmapOptions,
+  WarDateTimePickerTimePrecision,
+  WarDateTimePickerRangeTimes,
+  WarDateTimePickerTimeViolation,
+  WarDateTimePickerPeriod,
+  WarDateTimePickerRangeGranularity,
+  WarDateTimePickerRetailCalendar,
+  WarDateTimePickerValueShape,
+  WarDateTimePickerEndBoundary,
+  WarDateTimePickerRangeAdapter,
+  WarDateTimePickerEdgeAdvance,
+  WarDateTimePickerIncompleteOnClose,
   WarDateTimePickerShorthands,
   WarDateTimePickerTimeUnit,
   WarDateTimePickerDisabledRange,
@@ -59,3 +74,19 @@ export type {
   WarDateTimePickerZoneMessageKey,
 } from './war-date-time-picker.js';
 export type { WarDateTimePickerStepRounding } from './time-view.js';
+export * from './range-more.js';
+export * from './range-headless.js';
+export type { IsoRange } from './range-tools-core.js';
+export * from './range-platform.js';
+export * from './range-perf.js';
+export * from './range-testing.js';
+export * from './range-devtools.js';
+export * from './range-hardening.js';
+export type {
+  WarDateTimePickerCompareMode,
+  WarDateTimePickerNamedRange,
+} from './range-compare.js';
+export type {
+  WarDateTimePickerErrorDisplay,
+  WarDateTimePickerValidateOn,
+} from './range-bounds.js';
