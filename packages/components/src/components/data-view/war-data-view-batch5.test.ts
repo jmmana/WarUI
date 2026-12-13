@@ -1004,3 +1004,75 @@ describe('WarDataView DATA-A06 scroll to index', () => {
     expect(element.getPageInfo()!.page).toBe(4);
   });
 });
+
+describe('WarDataView DATA-A06 scroll to item by key', () => {
+  async function feedView(extra = {}): Promise<WarDataView> {
+    const element = view();
+    element.data = Array.from({ length: 30 }, (_, id) => ({ id }));
+    element.virtualization = { enabled: true, itemSize: 40 };
+    element.paging = { mode: 'infinite', totalCount: 10000, ...extra };
+    Object.defineProperty(element, 'clientHeight', {
+      value: 400,
+      configurable: true,
+    });
+    await mount(element);
+    return element;
+  }
+
+  it('DATA-A06-F13 scrolls a loaded key without a request and announces the position', async () => {
+    const resolveKey = vi.fn();
+    const element = await feedView({ resolveKey });
+    const events = vi.fn();
+    element.addEventListener('war-scroll-to-item', (e) =>
+      events((e as CustomEvent).detail),
+    );
+    await element.scrollToItemKey(10, { align: 'start' });
+    expect(resolveKey).not.toHaveBeenCalled();
+    expect(element.scrollTop).toBe(400);
+    expect(events).toHaveBeenCalledWith(
+      expect.objectContaining({
+        key: 10,
+        index: 10,
+        announcement: 'Item 11 of 10,000',
+      }),
+    );
+  });
+
+  it('DATA-A06-F13 resolves an unloaded key once, loads its window and reports failures', async () => {
+    const resolveKey = vi.fn(async (key: string | number) =>
+      key === 'gone'
+        ? null
+        : key === 'boom'
+          ? Promise.reject(new Error('x'))
+          : { index: 4512 },
+    );
+    const loadWindow = vi.fn(async ({ index }: { index: number }) =>
+      Array.from({ length: 30 }, (_, i) => ({ id: index - 15 + i })),
+    );
+    const element = await feedView({ resolveKey, loadWindow });
+    await element.scrollToItemKey(4512, { align: 'start' });
+    expect(resolveKey).toHaveBeenCalledTimes(1);
+    expect(loadWindow).toHaveBeenCalledWith(
+      { index: 4512, limit: 30 },
+      expect.anything(),
+    );
+    expect(element.visibleKeys()).toContain(4512);
+    const failed = vi.fn();
+    element.addEventListener('war-scroll-to-item-failed', (e) =>
+      failed((e as CustomEvent).detail),
+    );
+    await expect(element.scrollToItemKey('gone')).rejects.toMatchObject({
+      reason: 'not-found',
+    });
+    await expect(element.scrollToItemKey('boom')).rejects.toMatchObject({
+      reason: 'error',
+    });
+    expect(failed).toHaveBeenCalledTimes(2);
+    const plain = view();
+    plain.data = [{ id: 1 }];
+    await mount(plain);
+    await expect(plain.scrollToItemKey(99)).rejects.toMatchObject({
+      reason: 'not-found',
+    });
+  });
+});

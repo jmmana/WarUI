@@ -72,6 +72,7 @@ import type {
   setPagerContainerWidth,
   renderPager,
 } from './paging.js';
+import type { scrollToItemKey } from './scrolltokey.js';
 import type {
   getItemOffset,
   measureItemHeight,
@@ -201,6 +202,8 @@ export interface WarDataViewFeatureSet {
   syncPaging?: typeof syncPaging;
   engineWindow?: typeof engineWindow;
   getItemOffset?: typeof getItemOffset;
+  scrollToItemKey?: typeof scrollToItemKey;
+  announceScroll?: (host: object, text: string) => void;
   scrollToIndexAligned?: typeof scrollToIndexAligned;
   measureItemHeight?: typeof measureItemHeight;
   measuredCount?: typeof measuredCount;

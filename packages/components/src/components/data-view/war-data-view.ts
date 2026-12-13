@@ -32,6 +32,7 @@ import type {
   WarDataViewPageInfo,
   WarDataViewPagingOptions,
 } from './paging.js';
+import type { WarDataViewScrollToItemOptions } from './scrolltokey.js';
 import type { WarDataViewScrollToIndexOptions } from './virtualoffsets.js';
 import type {
   WarDataViewRange,
@@ -5194,6 +5195,14 @@ export class WarDataView extends WarElement {
   }
   getPageInfo(): WarDataViewPageInfo | undefined {
     return F.getPageInfo?.(this as never);
+  }
+  scrollToItemKey(
+    key: WarDataViewKey,
+    options?: WarDataViewScrollToItemOptions,
+  ): Promise<void> {
+    return (
+      F.scrollToItemKey?.(this as never, key, options) ?? Promise.resolve()
+    );
   }
   remeasure(): void {
     F.remeasure?.(this as never);

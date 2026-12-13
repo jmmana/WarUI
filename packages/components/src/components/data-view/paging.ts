@@ -17,6 +17,16 @@ export interface WarDataViewPagingOptions {
     signal: AbortSignal,
   ) => Promise<WarDataViewPageLoadResult>;
   totalCount?: number;
+  /** Locates an unloaded item: its position or the cursor to load around it. */
+  resolveKey?: (
+    key: string | number,
+    signal: AbortSignal,
+  ) => Promise<{ index: number } | { cursor: string } | null>;
+  /** Loads the items around an index returned by resolveKey. */
+  loadWindow?: (
+    params: { index: number; limit: number },
+    signal: AbortSignal,
+  ) => Promise<Record<string, unknown>[]>;
   /** infinite mode: opaque-cursor loader. */
   loadCursor?: (
     params: WarDataViewCursorParams,

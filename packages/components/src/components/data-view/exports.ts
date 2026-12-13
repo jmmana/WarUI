@@ -259,3 +259,9 @@ export type {
   WarDataViewScrollToIndexOptions,
   WarDataViewSizedVirtualization,
 } from './virtualoffsets.js';
+import './scrolltokey.js';
+export { WarDataViewScrollToItemError } from './scrolltokey.js';
+export type {
+  WarDataViewScrollFailure,
+  WarDataViewScrollToItemOptions,
+} from './scrolltokey.js';
