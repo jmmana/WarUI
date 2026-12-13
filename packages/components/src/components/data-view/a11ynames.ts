@@ -1,0 +1,127 @@
+import { registerDataViewFeatures } from './features.js';
+
+type Key = string | number;
+type Item = Record<string, unknown>;
+
+export interface WarDataViewA11y {
+  /** Accessible name of the view. */
+  label?: string;
+  /** id(s) of element(s) naming the view; wins over label. */
+  labelledBy?: string;
+  describedBy?: string;
+  /** Field that names each item. */
+  itemLabelField?: string;
+  /** Computes an item name; wins over itemLabelField. */
+  itemLabel?: (item: Item, position: number) => string | undefined;
+  /** Replaces default control names: { 'Sort by': 'Sortieren nach' }. */
+  messages?: Record<string, string>;
+  /** Warn in development about missing names. Default true. */
+  warnings?: boolean;
+}
+
+interface NameHost extends HTMLElement {
+  a11y?: WarDataViewA11y;
+  getItemByKey?(key: Key): unknown;
+  visibleKeys(): Key[];
+  readonly shadowRoot: ShadowRoot | null;
+}
+
+const warned = new WeakSet<object>();
+const originals = new WeakMap<Element, string>();
+
+const text = (value: unknown): string =>
+  typeof value === 'string' || typeof value === 'number' ? String(value) : '';
+
+export const DEFAULT_VIEW_NAME = 'Data view';
+
+/** Applies the name precedence and the localized messages. */
+export function syncNames(host: NameHost): void {
+  const options = host.a11y;
+  const root = host.shadowRoot;
+  if (!options || !root) return;
+  const container = root.querySelector<HTMLElement>('[data-war-container]');
+  if (container) {
+    const messages = options.messages ?? {};
+    if (options.labelledBy) {
+      container.setAttribute('aria-labelledby', options.labelledBy);
+      container.removeAttribute('aria-label');
+    } else {
+      container.removeAttribute('aria-labelledby');
+      container.setAttribute(
+        'aria-label',
+        options.label ?? messages[DEFAULT_VIEW_NAME] ?? DEFAULT_VIEW_NAME,
+      );
+    }
+    if (options.describedBy)
+      container.setAttribute('aria-describedby', options.describedBy);
+    if (!options.label && !options.labelledBy && options.warnings !== false) {
+      if (!warned.has(host)) {
+        warned.add(host);
+        console.warn(
+          'WarDataView: the view has no explicit accessible name. Set a11y.label or a11y.labelledBy.',
+        );
+      }
+    }
+  }
+  const messages = options.messages;
+  if (messages)
+    for (const el of root.querySelectorAll<HTMLElement>('[aria-label]')) {
+      if (el === container) continue;
+      const original = originals.get(el) ?? el.getAttribute('aria-label')!;
+      originals.set(el, original);
+      const next = messages[original];
+      if (next !== undefined) el.setAttribute('aria-label', next);
+      else el.setAttribute('aria-label', original);
+    }
+  const keys = host.visibleKeys();
+  for (const row of root.querySelectorAll<HTMLElement>('[data-war-row]')) {
+    const raw = row.getAttribute('data-key');
+    const at = keys.findIndex((key) => String(key) === raw);
+    if (at < 0) continue;
+    const item = host.getItemByKey?.(keys[at]!) as Item | undefined;
+    if (!item) continue;
+    const name =
+      options.itemLabel?.(item, at + 1) ??
+      (options.itemLabelField ? text(item[options.itemLabelField]) : '');
+    if (options.itemLabel || options.itemLabelField)
+      row.setAttribute('aria-label', name || `Item ${at + 1}`);
+  }
+}
+
+const nameOf = (el: HTMLElement): string =>
+  (
+    el.getAttribute('aria-label') ??
+    el.getAttribute('title') ??
+    el.textContent ??
+    ''
+  ).trim();
+
+/** Lists accessibility naming problems of the rendered controls. */
+export function auditNames(host: NameHost): string[] {
+  const root = host.shadowRoot;
+  const issues: string[] = [];
+  if (!root) return issues;
+  const container = root.querySelector<HTMLElement>('[data-war-container]');
+  if (
+    container &&
+    !container.getAttribute('aria-label') &&
+    !container.getAttribute('aria-labelledby')
+  )
+    issues.push('container has no accessible name');
+  for (const el of root.querySelectorAll<HTMLElement>(
+    'button, [role="button"], input, select, textarea, [role="menuitem"]',
+  )) {
+    if (el.getAttribute('aria-labelledby')) continue;
+    const name = nameOf(el);
+    const label = el.id && root.querySelector(`label[for="${el.id}"]`);
+    if (!name && !label)
+      issues.push(`${el.tagName.toLowerCase()} has no accessible name`);
+    const visible = (el.textContent ?? '').trim();
+    const aria = el.getAttribute('aria-label');
+    if (aria && visible && !aria.toLowerCase().includes(visible.toLowerCase()))
+      issues.push(`label in name: "${aria}" does not contain "${visible}"`);
+  }
+  return issues;
+}
+
+registerDataViewFeatures({ syncNames: syncNames, auditNames: auditNames });

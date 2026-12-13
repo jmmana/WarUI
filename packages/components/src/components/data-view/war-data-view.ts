@@ -61,6 +61,7 @@ import type {
 import type { WarDataViewGroupSelection } from './groupselect.js';
 import type { WarDataViewEditing } from './edit.js';
 import type { WarDataViewReorderOptions } from './reorder.js';
+import type { WarDataViewA11y } from './a11ynames.js';
 import type { WarDataViewDetailOptions } from './groupdetail.js';
 import type { WarDataViewTreeData } from './grouptree.js';
 import type { WarDataViewGroupToggleDetail } from './groupexpand.js';
@@ -264,6 +265,7 @@ export class WarDataView extends WarElement {
     editing: { attribute: false },
     reorderable: { type: Boolean },
     a11yRole: { attribute: 'a11y-role' },
+    a11y: { attribute: false },
     itemInteractive: { type: Boolean, attribute: 'item-interactive' },
     reorderOptions: { attribute: false },
     onSelectionChange: { attribute: false },
@@ -522,6 +524,7 @@ export class WarDataView extends WarElement {
   declare selectionOptions?: WarDataViewSelectionOptions;
   declare editing?: WarDataViewEditing;
   declare reorderable?: boolean;
+  declare a11y?: WarDataViewA11y;
   declare a11yRole?: 'auto' | 'list' | 'listbox' | 'grid';
   declare itemInteractive?: boolean;
   declare reorderOptions?: WarDataViewReorderOptions;
@@ -4992,6 +4995,7 @@ export class WarDataView extends WarElement {
     if (rendered.length) this.onRowsRendered?.(rendered);
     this.runHooks(false);
     if (this.a11yRole) F.syncRoles?.(this);
+    if (this.a11y) F.syncNames?.(this as never);
     if (this.selectionOptions) F.syncSelection?.(this as never);
     if (this.keyboardNavigation?.enabled) F.syncKeyboard?.(this as never);
     if (this.scrollRestoration?.enabled) F.syncScrollRestore?.(this as never);
@@ -5356,6 +5360,9 @@ export class WarDataView extends WarElement {
   }
   validate(): Promise<{ field: string; message: string }[] | null> {
     return F.validateEdit?.(this) ?? Promise.resolve([]);
+  }
+  getA11yIssues(): string[] {
+    return F.auditNames?.(this as never) ?? [];
   }
   getResolvedRole(): 'list' | 'listbox' | 'grid' {
     return F.resolveRole?.(this) ?? 'grid';

@@ -196,6 +196,7 @@ import type { addItem, isDraft, settleDraft } from './editcreate.js';
 import type { moveItem, renderReorderHandle, retarget } from './reorder.js';
 import type { evalDrop, isLocked } from './reorderrules.js';
 import type { resolveRole, syncRoles } from './a11yroles.js';
+import type { auditNames, syncNames } from './a11ynames.js';
 import type { renderFileDrop, renderUploadMark } from './filedrop.js';
 import type {
   renderZoneMenu,
@@ -430,6 +431,8 @@ export interface WarDataViewFeatureSet {
   retarget?: typeof retarget;
   evalDrop?: typeof evalDrop;
   resolveRole?: typeof resolveRole;
+  auditNames?: typeof auditNames;
+  syncNames?: typeof syncNames;
   syncRoles?: typeof syncRoles;
   renderFileDrop?: typeof renderFileDrop;
   renderUploadMark?: typeof renderUploadMark;

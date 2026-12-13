@@ -321,6 +321,7 @@ import './reorderxfer.js';
 import './reorderzones.js';
 import './filedrop.js';
 import './a11yroles.js';
+import './a11ynames.js';
 export type { WarDataViewEditCommit, WarDataViewEditing } from './edit.js';
 export type {
   WarDataViewFieldRules,
@@ -334,6 +335,7 @@ export type {
   WarDataViewFileDrop,
   WarDataViewFileRejection,
 } from './filedrop.js';
+export type { WarDataViewA11y } from './a11ynames.js';
 export type { WarDataViewDropZone } from './reorderzones.js';
 export type {
   WarDataViewDropRequest,
