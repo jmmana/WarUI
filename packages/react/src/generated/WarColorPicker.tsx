@@ -2,6 +2,7 @@
 'use client';
 import '@warlockcode/warui/components/color-picker/war-color-picker';
 import type {
+  WarColorPicker,
   WarColorPickerAdaptiveRules,
   WarColorPickerAlphaOutput,
   WarColorPickerAnchorElement,
@@ -29,6 +30,7 @@ import type {
   WarColorPickerSheetHeight,
   WarColorPickerSize,
   WarColorPickerSyntax,
+  WarColorPickerTemplateResult,
   WarColorPickerTriangleRotation,
   WarColorPickerTrigger,
   WarColorPickerValue,
@@ -86,6 +88,191 @@ type NativeElement = HTMLElement & {
   gamutMapTarget?: string | undefined;
   customGamutMapper?: ((color: number[]) => number[]) | undefined;
   mapOn?: 'output' | 'commit' | 'never' | undefined;
+  showHexField?: boolean | undefined;
+  hexFieldLabel?: string | undefined;
+  commitOn?: 'enter' | 'blur' | 'enter+blur' | undefined;
+  submitOnEnter?: boolean | undefined;
+  showChannelFields?: boolean | undefined;
+  channelModel?: 'rgb' | 'hsl' | 'hsv' | undefined;
+  showSteppers?: boolean | undefined;
+  step?: number | undefined;
+  stepRepeatDelay?: number | undefined;
+  stepRepeatInterval?: number | undefined;
+  shiftStepMultiplier?: number | undefined;
+  altStepMultiplier?: number | undefined;
+  pageStep?: number | undefined;
+  scrubbable?: boolean | undefined;
+  pointerLock?: boolean | undefined;
+  scrubSensitivity?: number | undefined;
+  channelUnits?: 'number' | 'percent' | undefined;
+  allowUnitSuffix?: boolean | undefined;
+  outOfRange?: 'clamp' | 'reject' | undefined;
+  hueWrap?: boolean | undefined;
+  invalidBehavior?: 'revert' | 'keep' | undefined;
+  showValidation?: boolean | undefined;
+  validate?:
+    | ((color: WarColorPickerColor, info: { field: string }) => unknown)
+    | undefined;
+  validationMessages?: Record<string, string> | undefined;
+  hexHashPrefix?: boolean | undefined;
+  hexShorthandOutput?: boolean | undefined;
+  forceAlphaHex?: boolean | undefined;
+  revert?: () => void;
+  tolerantParsing?: boolean | undefined;
+  acceptFormats?: string[] | undefined;
+  parseColor?: (
+    text: string,
+  ) => { color: WarColorPickerColor; format: string } | undefined;
+  smartChannelPaste?: boolean | undefined;
+  updateMode?: 'commit' | 'live' | undefined;
+  debounceMs?: number | undefined;
+  showCopyButton?: boolean | undefined;
+  copyFormat?: WarColorPickerFormat | undefined;
+  copyFormats?: WarColorPickerFormat[] | undefined;
+  showPasteButton?: boolean | undefined;
+  pasteShortcut?: boolean | undefined;
+  clipboardReadPermission?: 'prompt' | 'never' | undefined;
+  copy?: (format?: WarColorPickerFormat) => Promise<string>;
+  paste?: () => Promise<boolean>;
+  displayPrecision?: number | undefined;
+  allowExpressions?: boolean | undefined;
+  locale?: string | undefined;
+  numberFormat?: Intl.NumberFormatOptions | undefined;
+  gamut?: 'srgb' | 'none' | undefined;
+  gamutMapping?: 'clip' | 'css4-chroma' | 'none' | undefined;
+  preserveOriginalInput?: boolean | undefined;
+  parsers?:
+    | {
+        id: string;
+        parse: (text: string) => WarColorPickerColor | string | undefined;
+      }[]
+    | undefined;
+  formatters?:
+    | {
+        id: string;
+        label: string;
+        format: (color: Required<WarColorPickerColor>) => string;
+      }[]
+    | undefined;
+  registerParser?: (plugin: {
+    id: string;
+    parse: (text: string) => WarColorPickerColor | string | undefined;
+  }) => () => void;
+  registerFormatter?: (plugin: {
+    id: string;
+    label: string;
+    format: (color: Required<WarColorPickerColor>) => string;
+  }) => () => void;
+  swatches?:
+    | (
+        | string
+        | { color: string | WarColorPickerColor; label?: string; id?: string }
+      )[]
+    | undefined;
+  swatchColumns?: number | undefined;
+  keyboardWrap?: 'none' | 'row' | 'all' | undefined;
+  swatchOnly?: boolean | undefined;
+  swatchSearch?: boolean | undefined;
+  swatchSearchPlaceholder?: string | undefined;
+  swatchFilter?: ((swatch: unknown, query: string) => boolean) | undefined;
+  swatchTemplate?:
+    | ((context: {
+        color: string;
+        label: string | undefined;
+        index: number;
+        selected: boolean;
+        focused: boolean;
+        paletteId: string | undefined;
+      }) => WarColorPickerTemplateResult | string)
+    | undefined;
+  importPalette?: (
+    data: unknown,
+    format: 'material' | 'tailwind' | 'openColor' | 'generic',
+  ) => {
+    palettes: NonNullable<WarColorPicker['palettes']>;
+    warnings: { path: string; reason: string }[];
+  };
+  paletteDisplay?: 'grid' | 'matrix' | undefined;
+  showScaleHeaders?: boolean | undefined;
+  matrixOrientation?: 'hues-rows' | 'hues-columns' | undefined;
+  tokenSource?: 'object' | 'cssVariables' | undefined;
+  tokenPrefix?: string | undefined;
+  tokenScope?: 'self' | 'document' | undefined;
+  tokenOutput?: 'resolved' | 'reference' | 'both' | undefined;
+  tokenReferenceFormat?: string | undefined;
+  showRecent?: boolean | undefined;
+  recentMax?: number | undefined;
+  recentColors?: string[] | undefined;
+  recentCommitOn?: 'change' | 'swatch' | undefined;
+  recentStorage?:
+    | 'memory'
+    | 'local'
+    | {
+        load: (key: string) => unknown;
+        save: (key: string, payload: unknown) => unknown;
+        clear: (key: string) => unknown;
+      }
+    | undefined;
+  recentStorageKey?: string | undefined;
+  recentLabel?: string | undefined;
+  customLabel?: string | undefined;
+  customSwatches?: (string | WarColorPickerColor)[] | undefined;
+  allowCustomAdd?: boolean | undefined;
+  allowCustomRemove?: boolean | undefined;
+  allowDuplicates?: boolean | undefined;
+  customMax?: number | undefined;
+  clearRecent?: () => void;
+  addCustomSwatch?: (color?: string | WarColorPickerColor) => {
+    ok: boolean;
+    reason?: string;
+  };
+  allowCustomReorder?: boolean | undefined;
+  customStorageKey?: string | undefined;
+  customMergeStrategy?: 'replace' | 'prepend' | 'append' | undefined;
+  customStorage?:
+    | 'local'
+    | {
+        load: (key: string) => unknown;
+        save: (key: string, payload: unknown) => unknown;
+        clear: (key: string) => unknown;
+      }
+    | undefined;
+  migrateStorage?: ((payload: unknown) => unknown) | undefined;
+  moveCustomSwatch?: (from: number, to: number) => boolean;
+  removeCustomSwatch?: (index: number) => boolean;
+  palettes?:
+    | {
+        id: string;
+        name: string;
+        swatches?: (string | WarColorPickerColor)[];
+        tokens?: Record<string, string> | string[];
+        scale?: Record<string, Record<string, string | WarColorPickerColor>>;
+      }[]
+    | undefined;
+  paletteLayout?: 'groups' | 'tabs' | undefined;
+  collapsibleGroups?: boolean | undefined;
+  activePaletteId?: string | undefined;
+  autoActivateSelectedTab?: boolean | undefined;
+  selectedPaletteId?: string | undefined;
+  swatchTooltip?: boolean | undefined;
+  swatchTooltipDelay?: number | undefined;
+  swatchTooltipFormat?:
+    'label' | 'hex' | ((swatch: unknown, index: number) => string) | undefined;
+  swatchAriaLabel?: ((swatch: unknown, index: number) => string) | undefined;
+  swatchShape?: 'square' | 'rounded' | 'circle' | undefined;
+  swatchSize?: 'sm' | 'md' | 'lg' | number | undefined;
+  swatchGap?: number | undefined;
+  selectedIndicator?: 'check' | 'ring' | 'none' | undefined;
+  indicatorContrastColors?: [string, string] | undefined;
+  showCheckerboard?: boolean | undefined;
+  showNoColor?: boolean | undefined;
+  noColorValue?: string | undefined;
+  noColorLabel?: string | undefined;
+  noColorPosition?: 'start' | 'end' | undefined;
+  allowCustomValue?: boolean | undefined;
+  focusSwatch?: (index: number) => void;
+  channelLabels?: 'short' | 'long' | undefined;
+  alphaFormat?: 'percent' | 'decimal' | undefined;
   showFormatTable?: boolean | undefined;
   formatTableFormats?: WarColorPickerFormat[] | undefined;
   copyFormatter?: ((format: string, text: string) => string) | undefined;
@@ -191,6 +378,122 @@ export interface WarColorPickerProps extends Omit<
   | 'gamutMapTarget'
   | 'customGamutMapper'
   | 'mapOn'
+  | 'showHexField'
+  | 'hexFieldLabel'
+  | 'commitOn'
+  | 'submitOnEnter'
+  | 'showChannelFields'
+  | 'channelModel'
+  | 'showSteppers'
+  | 'step'
+  | 'stepRepeatDelay'
+  | 'stepRepeatInterval'
+  | 'shiftStepMultiplier'
+  | 'altStepMultiplier'
+  | 'pageStep'
+  | 'scrubbable'
+  | 'pointerLock'
+  | 'scrubSensitivity'
+  | 'channelUnits'
+  | 'allowUnitSuffix'
+  | 'outOfRange'
+  | 'hueWrap'
+  | 'invalidBehavior'
+  | 'showValidation'
+  | 'validate'
+  | 'validationMessages'
+  | 'hexHashPrefix'
+  | 'hexShorthandOutput'
+  | 'forceAlphaHex'
+  | 'revert'
+  | 'tolerantParsing'
+  | 'acceptFormats'
+  | 'parseColor'
+  | 'smartChannelPaste'
+  | 'updateMode'
+  | 'debounceMs'
+  | 'showCopyButton'
+  | 'copyFormat'
+  | 'copyFormats'
+  | 'showPasteButton'
+  | 'pasteShortcut'
+  | 'clipboardReadPermission'
+  | 'copy'
+  | 'paste'
+  | 'displayPrecision'
+  | 'allowExpressions'
+  | 'locale'
+  | 'numberFormat'
+  | 'gamut'
+  | 'gamutMapping'
+  | 'preserveOriginalInput'
+  | 'parsers'
+  | 'formatters'
+  | 'registerParser'
+  | 'registerFormatter'
+  | 'swatches'
+  | 'swatchColumns'
+  | 'keyboardWrap'
+  | 'swatchOnly'
+  | 'swatchSearch'
+  | 'swatchSearchPlaceholder'
+  | 'swatchFilter'
+  | 'swatchTemplate'
+  | 'importPalette'
+  | 'paletteDisplay'
+  | 'showScaleHeaders'
+  | 'matrixOrientation'
+  | 'tokenSource'
+  | 'tokenPrefix'
+  | 'tokenScope'
+  | 'tokenOutput'
+  | 'tokenReferenceFormat'
+  | 'showRecent'
+  | 'recentMax'
+  | 'recentColors'
+  | 'recentCommitOn'
+  | 'recentStorage'
+  | 'recentStorageKey'
+  | 'recentLabel'
+  | 'customLabel'
+  | 'customSwatches'
+  | 'allowCustomAdd'
+  | 'allowCustomRemove'
+  | 'allowDuplicates'
+  | 'customMax'
+  | 'clearRecent'
+  | 'addCustomSwatch'
+  | 'allowCustomReorder'
+  | 'customStorageKey'
+  | 'customMergeStrategy'
+  | 'customStorage'
+  | 'migrateStorage'
+  | 'moveCustomSwatch'
+  | 'removeCustomSwatch'
+  | 'palettes'
+  | 'paletteLayout'
+  | 'collapsibleGroups'
+  | 'activePaletteId'
+  | 'autoActivateSelectedTab'
+  | 'selectedPaletteId'
+  | 'swatchTooltip'
+  | 'swatchTooltipDelay'
+  | 'swatchTooltipFormat'
+  | 'swatchAriaLabel'
+  | 'swatchShape'
+  | 'swatchSize'
+  | 'swatchGap'
+  | 'selectedIndicator'
+  | 'indicatorContrastColors'
+  | 'showCheckerboard'
+  | 'showNoColor'
+  | 'noColorValue'
+  | 'noColorLabel'
+  | 'noColorPosition'
+  | 'allowCustomValue'
+  | 'focusSwatch'
+  | 'channelLabels'
+  | 'alphaFormat'
   | 'showFormatTable'
   | 'formatTableFormats'
   | 'copyFormatter'
@@ -296,6 +599,191 @@ export interface WarColorPickerProps extends Omit<
   gamutMapTarget?: string | undefined;
   customGamutMapper?: ((color: number[]) => number[]) | undefined;
   mapOn?: 'output' | 'commit' | 'never' | undefined;
+  showHexField?: boolean | undefined;
+  hexFieldLabel?: string | undefined;
+  commitOn?: 'enter' | 'blur' | 'enter+blur' | undefined;
+  submitOnEnter?: boolean | undefined;
+  showChannelFields?: boolean | undefined;
+  channelModel?: 'rgb' | 'hsl' | 'hsv' | undefined;
+  showSteppers?: boolean | undefined;
+  step?: number | undefined;
+  stepRepeatDelay?: number | undefined;
+  stepRepeatInterval?: number | undefined;
+  shiftStepMultiplier?: number | undefined;
+  altStepMultiplier?: number | undefined;
+  pageStep?: number | undefined;
+  scrubbable?: boolean | undefined;
+  pointerLock?: boolean | undefined;
+  scrubSensitivity?: number | undefined;
+  channelUnits?: 'number' | 'percent' | undefined;
+  allowUnitSuffix?: boolean | undefined;
+  outOfRange?: 'clamp' | 'reject' | undefined;
+  hueWrap?: boolean | undefined;
+  invalidBehavior?: 'revert' | 'keep' | undefined;
+  showValidation?: boolean | undefined;
+  validate?:
+    | ((color: WarColorPickerColor, info: { field: string }) => unknown)
+    | undefined;
+  validationMessages?: Record<string, string> | undefined;
+  hexHashPrefix?: boolean | undefined;
+  hexShorthandOutput?: boolean | undefined;
+  forceAlphaHex?: boolean | undefined;
+  revert?: () => void;
+  tolerantParsing?: boolean | undefined;
+  acceptFormats?: string[] | undefined;
+  parseColor?: (
+    text: string,
+  ) => { color: WarColorPickerColor; format: string } | undefined;
+  smartChannelPaste?: boolean | undefined;
+  updateMode?: 'commit' | 'live' | undefined;
+  debounceMs?: number | undefined;
+  showCopyButton?: boolean | undefined;
+  copyFormat?: WarColorPickerFormat | undefined;
+  copyFormats?: WarColorPickerFormat[] | undefined;
+  showPasteButton?: boolean | undefined;
+  pasteShortcut?: boolean | undefined;
+  clipboardReadPermission?: 'prompt' | 'never' | undefined;
+  copy?: (format?: WarColorPickerFormat) => Promise<string>;
+  paste?: () => Promise<boolean>;
+  displayPrecision?: number | undefined;
+  allowExpressions?: boolean | undefined;
+  locale?: string | undefined;
+  numberFormat?: Intl.NumberFormatOptions | undefined;
+  gamut?: 'srgb' | 'none' | undefined;
+  gamutMapping?: 'clip' | 'css4-chroma' | 'none' | undefined;
+  preserveOriginalInput?: boolean | undefined;
+  parsers?:
+    | {
+        id: string;
+        parse: (text: string) => WarColorPickerColor | string | undefined;
+      }[]
+    | undefined;
+  formatters?:
+    | {
+        id: string;
+        label: string;
+        format: (color: Required<WarColorPickerColor>) => string;
+      }[]
+    | undefined;
+  registerParser?: (plugin: {
+    id: string;
+    parse: (text: string) => WarColorPickerColor | string | undefined;
+  }) => () => void;
+  registerFormatter?: (plugin: {
+    id: string;
+    label: string;
+    format: (color: Required<WarColorPickerColor>) => string;
+  }) => () => void;
+  swatches?:
+    | (
+        | string
+        | { color: string | WarColorPickerColor; label?: string; id?: string }
+      )[]
+    | undefined;
+  swatchColumns?: number | undefined;
+  keyboardWrap?: 'none' | 'row' | 'all' | undefined;
+  swatchOnly?: boolean | undefined;
+  swatchSearch?: boolean | undefined;
+  swatchSearchPlaceholder?: string | undefined;
+  swatchFilter?: ((swatch: unknown, query: string) => boolean) | undefined;
+  swatchTemplate?:
+    | ((context: {
+        color: string;
+        label: string | undefined;
+        index: number;
+        selected: boolean;
+        focused: boolean;
+        paletteId: string | undefined;
+      }) => WarColorPickerTemplateResult | string)
+    | undefined;
+  importPalette?: (
+    data: unknown,
+    format: 'material' | 'tailwind' | 'openColor' | 'generic',
+  ) => {
+    palettes: NonNullable<WarColorPicker['palettes']>;
+    warnings: { path: string; reason: string }[];
+  };
+  paletteDisplay?: 'grid' | 'matrix' | undefined;
+  showScaleHeaders?: boolean | undefined;
+  matrixOrientation?: 'hues-rows' | 'hues-columns' | undefined;
+  tokenSource?: 'object' | 'cssVariables' | undefined;
+  tokenPrefix?: string | undefined;
+  tokenScope?: 'self' | 'document' | undefined;
+  tokenOutput?: 'resolved' | 'reference' | 'both' | undefined;
+  tokenReferenceFormat?: string | undefined;
+  showRecent?: boolean | undefined;
+  recentMax?: number | undefined;
+  recentColors?: string[] | undefined;
+  recentCommitOn?: 'change' | 'swatch' | undefined;
+  recentStorage?:
+    | 'memory'
+    | 'local'
+    | {
+        load: (key: string) => unknown;
+        save: (key: string, payload: unknown) => unknown;
+        clear: (key: string) => unknown;
+      }
+    | undefined;
+  recentStorageKey?: string | undefined;
+  recentLabel?: string | undefined;
+  customLabel?: string | undefined;
+  customSwatches?: (string | WarColorPickerColor)[] | undefined;
+  allowCustomAdd?: boolean | undefined;
+  allowCustomRemove?: boolean | undefined;
+  allowDuplicates?: boolean | undefined;
+  customMax?: number | undefined;
+  clearRecent?: () => void;
+  addCustomSwatch?: (color?: string | WarColorPickerColor) => {
+    ok: boolean;
+    reason?: string;
+  };
+  allowCustomReorder?: boolean | undefined;
+  customStorageKey?: string | undefined;
+  customMergeStrategy?: 'replace' | 'prepend' | 'append' | undefined;
+  customStorage?:
+    | 'local'
+    | {
+        load: (key: string) => unknown;
+        save: (key: string, payload: unknown) => unknown;
+        clear: (key: string) => unknown;
+      }
+    | undefined;
+  migrateStorage?: ((payload: unknown) => unknown) | undefined;
+  moveCustomSwatch?: (from: number, to: number) => boolean;
+  removeCustomSwatch?: (index: number) => boolean;
+  palettes?:
+    | {
+        id: string;
+        name: string;
+        swatches?: (string | WarColorPickerColor)[];
+        tokens?: Record<string, string> | string[];
+        scale?: Record<string, Record<string, string | WarColorPickerColor>>;
+      }[]
+    | undefined;
+  paletteLayout?: 'groups' | 'tabs' | undefined;
+  collapsibleGroups?: boolean | undefined;
+  activePaletteId?: string | undefined;
+  autoActivateSelectedTab?: boolean | undefined;
+  selectedPaletteId?: string | undefined;
+  swatchTooltip?: boolean | undefined;
+  swatchTooltipDelay?: number | undefined;
+  swatchTooltipFormat?:
+    'label' | 'hex' | ((swatch: unknown, index: number) => string) | undefined;
+  swatchAriaLabel?: ((swatch: unknown, index: number) => string) | undefined;
+  swatchShape?: 'square' | 'rounded' | 'circle' | undefined;
+  swatchSize?: 'sm' | 'md' | 'lg' | number | undefined;
+  swatchGap?: number | undefined;
+  selectedIndicator?: 'check' | 'ring' | 'none' | undefined;
+  indicatorContrastColors?: [string, string] | undefined;
+  showCheckerboard?: boolean | undefined;
+  showNoColor?: boolean | undefined;
+  noColorValue?: string | undefined;
+  noColorLabel?: string | undefined;
+  noColorPosition?: 'start' | 'end' | undefined;
+  allowCustomValue?: boolean | undefined;
+  focusSwatch?: (index: number) => void;
+  channelLabels?: 'short' | 'long' | undefined;
+  alphaFormat?: 'percent' | 'decimal' | undefined;
   showFormatTable?: boolean | undefined;
   formatTableFormats?: WarColorPickerFormat[] | undefined;
   copyFormatter?: ((format: string, text: string) => string) | undefined;
@@ -404,6 +892,122 @@ export const WarColorPicker = forwardRef<HTMLElement, WarColorPickerProps>(
       gamutMapTarget,
       customGamutMapper,
       mapOn,
+      showHexField,
+      hexFieldLabel,
+      commitOn,
+      submitOnEnter,
+      showChannelFields,
+      channelModel,
+      showSteppers,
+      step,
+      stepRepeatDelay,
+      stepRepeatInterval,
+      shiftStepMultiplier,
+      altStepMultiplier,
+      pageStep,
+      scrubbable,
+      pointerLock,
+      scrubSensitivity,
+      channelUnits,
+      allowUnitSuffix,
+      outOfRange,
+      hueWrap,
+      invalidBehavior,
+      showValidation,
+      validate,
+      validationMessages,
+      hexHashPrefix,
+      hexShorthandOutput,
+      forceAlphaHex,
+      revert,
+      tolerantParsing,
+      acceptFormats,
+      parseColor,
+      smartChannelPaste,
+      updateMode,
+      debounceMs,
+      showCopyButton,
+      copyFormat,
+      copyFormats,
+      showPasteButton,
+      pasteShortcut,
+      clipboardReadPermission,
+      copy,
+      paste,
+      displayPrecision,
+      allowExpressions,
+      locale,
+      numberFormat,
+      gamut,
+      gamutMapping,
+      preserveOriginalInput,
+      parsers,
+      formatters,
+      registerParser,
+      registerFormatter,
+      swatches,
+      swatchColumns,
+      keyboardWrap,
+      swatchOnly,
+      swatchSearch,
+      swatchSearchPlaceholder,
+      swatchFilter,
+      swatchTemplate,
+      importPalette,
+      paletteDisplay,
+      showScaleHeaders,
+      matrixOrientation,
+      tokenSource,
+      tokenPrefix,
+      tokenScope,
+      tokenOutput,
+      tokenReferenceFormat,
+      showRecent,
+      recentMax,
+      recentColors,
+      recentCommitOn,
+      recentStorage,
+      recentStorageKey,
+      recentLabel,
+      customLabel,
+      customSwatches,
+      allowCustomAdd,
+      allowCustomRemove,
+      allowDuplicates,
+      customMax,
+      clearRecent,
+      addCustomSwatch,
+      allowCustomReorder,
+      customStorageKey,
+      customMergeStrategy,
+      customStorage,
+      migrateStorage,
+      moveCustomSwatch,
+      removeCustomSwatch,
+      palettes,
+      paletteLayout,
+      collapsibleGroups,
+      activePaletteId,
+      autoActivateSelectedTab,
+      selectedPaletteId,
+      swatchTooltip,
+      swatchTooltipDelay,
+      swatchTooltipFormat,
+      swatchAriaLabel,
+      swatchShape,
+      swatchSize,
+      swatchGap,
+      selectedIndicator,
+      indicatorContrastColors,
+      showCheckerboard,
+      showNoColor,
+      noColorValue,
+      noColorLabel,
+      noColorPosition,
+      allowCustomValue,
+      focusSwatch,
+      channelLabels,
+      alphaFormat,
       showFormatTable,
       formatTableFormats,
       copyFormatter,
@@ -529,6 +1133,155 @@ export const WarColorPicker = forwardRef<HTMLElement, WarColorPickerProps>(
       if (customGamutMapper !== undefined)
         node.customGamutMapper = customGamutMapper;
       if (mapOn !== undefined) node.mapOn = mapOn;
+      if (showHexField !== undefined) node.showHexField = showHexField;
+      if (hexFieldLabel !== undefined) node.hexFieldLabel = hexFieldLabel;
+      if (commitOn !== undefined) node.commitOn = commitOn;
+      if (submitOnEnter !== undefined) node.submitOnEnter = submitOnEnter;
+      if (showChannelFields !== undefined)
+        node.showChannelFields = showChannelFields;
+      if (channelModel !== undefined) node.channelModel = channelModel;
+      if (showSteppers !== undefined) node.showSteppers = showSteppers;
+      if (step !== undefined) node.step = step;
+      if (stepRepeatDelay !== undefined) node.stepRepeatDelay = stepRepeatDelay;
+      if (stepRepeatInterval !== undefined)
+        node.stepRepeatInterval = stepRepeatInterval;
+      if (shiftStepMultiplier !== undefined)
+        node.shiftStepMultiplier = shiftStepMultiplier;
+      if (altStepMultiplier !== undefined)
+        node.altStepMultiplier = altStepMultiplier;
+      if (pageStep !== undefined) node.pageStep = pageStep;
+      if (scrubbable !== undefined) node.scrubbable = scrubbable;
+      if (pointerLock !== undefined) node.pointerLock = pointerLock;
+      if (scrubSensitivity !== undefined)
+        node.scrubSensitivity = scrubSensitivity;
+      if (channelUnits !== undefined) node.channelUnits = channelUnits;
+      if (allowUnitSuffix !== undefined) node.allowUnitSuffix = allowUnitSuffix;
+      if (outOfRange !== undefined) node.outOfRange = outOfRange;
+      if (hueWrap !== undefined) node.hueWrap = hueWrap;
+      if (invalidBehavior !== undefined) node.invalidBehavior = invalidBehavior;
+      if (showValidation !== undefined) node.showValidation = showValidation;
+      if (validate !== undefined) node.validate = validate;
+      if (validationMessages !== undefined)
+        node.validationMessages = validationMessages;
+      if (hexHashPrefix !== undefined) node.hexHashPrefix = hexHashPrefix;
+      if (hexShorthandOutput !== undefined)
+        node.hexShorthandOutput = hexShorthandOutput;
+      if (forceAlphaHex !== undefined) node.forceAlphaHex = forceAlphaHex;
+      if (revert !== undefined) node.revert = revert;
+      if (tolerantParsing !== undefined) node.tolerantParsing = tolerantParsing;
+      if (acceptFormats !== undefined) node.acceptFormats = acceptFormats;
+      if (parseColor !== undefined) node.parseColor = parseColor;
+      if (smartChannelPaste !== undefined)
+        node.smartChannelPaste = smartChannelPaste;
+      if (updateMode !== undefined) node.updateMode = updateMode;
+      if (debounceMs !== undefined) node.debounceMs = debounceMs;
+      if (showCopyButton !== undefined) node.showCopyButton = showCopyButton;
+      if (copyFormat !== undefined) node.copyFormat = copyFormat;
+      if (copyFormats !== undefined) node.copyFormats = copyFormats;
+      if (showPasteButton !== undefined) node.showPasteButton = showPasteButton;
+      if (pasteShortcut !== undefined) node.pasteShortcut = pasteShortcut;
+      if (clipboardReadPermission !== undefined)
+        node.clipboardReadPermission = clipboardReadPermission;
+      if (copy !== undefined) node.copy = copy;
+      if (paste !== undefined) node.paste = paste;
+      if (displayPrecision !== undefined)
+        node.displayPrecision = displayPrecision;
+      if (allowExpressions !== undefined)
+        node.allowExpressions = allowExpressions;
+      if (locale !== undefined) node.locale = locale;
+      if (numberFormat !== undefined) node.numberFormat = numberFormat;
+      if (gamut !== undefined) node.gamut = gamut;
+      if (gamutMapping !== undefined) node.gamutMapping = gamutMapping;
+      if (preserveOriginalInput !== undefined)
+        node.preserveOriginalInput = preserveOriginalInput;
+      if (parsers !== undefined) node.parsers = parsers;
+      if (formatters !== undefined) node.formatters = formatters;
+      if (registerParser !== undefined) node.registerParser = registerParser;
+      if (registerFormatter !== undefined)
+        node.registerFormatter = registerFormatter;
+      if (swatches !== undefined) node.swatches = swatches;
+      if (swatchColumns !== undefined) node.swatchColumns = swatchColumns;
+      if (keyboardWrap !== undefined) node.keyboardWrap = keyboardWrap;
+      if (swatchOnly !== undefined) node.swatchOnly = swatchOnly;
+      if (swatchSearch !== undefined) node.swatchSearch = swatchSearch;
+      if (swatchSearchPlaceholder !== undefined)
+        node.swatchSearchPlaceholder = swatchSearchPlaceholder;
+      if (swatchFilter !== undefined) node.swatchFilter = swatchFilter;
+      if (swatchTemplate !== undefined) node.swatchTemplate = swatchTemplate;
+      if (importPalette !== undefined) node.importPalette = importPalette;
+      if (paletteDisplay !== undefined) node.paletteDisplay = paletteDisplay;
+      if (showScaleHeaders !== undefined)
+        node.showScaleHeaders = showScaleHeaders;
+      if (matrixOrientation !== undefined)
+        node.matrixOrientation = matrixOrientation;
+      if (tokenSource !== undefined) node.tokenSource = tokenSource;
+      if (tokenPrefix !== undefined) node.tokenPrefix = tokenPrefix;
+      if (tokenScope !== undefined) node.tokenScope = tokenScope;
+      if (tokenOutput !== undefined) node.tokenOutput = tokenOutput;
+      if (tokenReferenceFormat !== undefined)
+        node.tokenReferenceFormat = tokenReferenceFormat;
+      if (showRecent !== undefined) node.showRecent = showRecent;
+      if (recentMax !== undefined) node.recentMax = recentMax;
+      if (recentColors !== undefined) node.recentColors = recentColors;
+      if (recentCommitOn !== undefined) node.recentCommitOn = recentCommitOn;
+      if (recentStorage !== undefined) node.recentStorage = recentStorage;
+      if (recentStorageKey !== undefined)
+        node.recentStorageKey = recentStorageKey;
+      if (recentLabel !== undefined) node.recentLabel = recentLabel;
+      if (customLabel !== undefined) node.customLabel = customLabel;
+      if (customSwatches !== undefined) node.customSwatches = customSwatches;
+      if (allowCustomAdd !== undefined) node.allowCustomAdd = allowCustomAdd;
+      if (allowCustomRemove !== undefined)
+        node.allowCustomRemove = allowCustomRemove;
+      if (allowDuplicates !== undefined) node.allowDuplicates = allowDuplicates;
+      if (customMax !== undefined) node.customMax = customMax;
+      if (clearRecent !== undefined) node.clearRecent = clearRecent;
+      if (addCustomSwatch !== undefined) node.addCustomSwatch = addCustomSwatch;
+      if (allowCustomReorder !== undefined)
+        node.allowCustomReorder = allowCustomReorder;
+      if (customStorageKey !== undefined)
+        node.customStorageKey = customStorageKey;
+      if (customMergeStrategy !== undefined)
+        node.customMergeStrategy = customMergeStrategy;
+      if (customStorage !== undefined) node.customStorage = customStorage;
+      if (migrateStorage !== undefined) node.migrateStorage = migrateStorage;
+      if (moveCustomSwatch !== undefined)
+        node.moveCustomSwatch = moveCustomSwatch;
+      if (removeCustomSwatch !== undefined)
+        node.removeCustomSwatch = removeCustomSwatch;
+      if (palettes !== undefined) node.palettes = palettes;
+      if (paletteLayout !== undefined) node.paletteLayout = paletteLayout;
+      if (collapsibleGroups !== undefined)
+        node.collapsibleGroups = collapsibleGroups;
+      if (activePaletteId !== undefined) node.activePaletteId = activePaletteId;
+      if (autoActivateSelectedTab !== undefined)
+        node.autoActivateSelectedTab = autoActivateSelectedTab;
+      if (selectedPaletteId !== undefined)
+        node.selectedPaletteId = selectedPaletteId;
+      if (swatchTooltip !== undefined) node.swatchTooltip = swatchTooltip;
+      if (swatchTooltipDelay !== undefined)
+        node.swatchTooltipDelay = swatchTooltipDelay;
+      if (swatchTooltipFormat !== undefined)
+        node.swatchTooltipFormat = swatchTooltipFormat;
+      if (swatchAriaLabel !== undefined) node.swatchAriaLabel = swatchAriaLabel;
+      if (swatchShape !== undefined) node.swatchShape = swatchShape;
+      if (swatchSize !== undefined) node.swatchSize = swatchSize;
+      if (swatchGap !== undefined) node.swatchGap = swatchGap;
+      if (selectedIndicator !== undefined)
+        node.selectedIndicator = selectedIndicator;
+      if (indicatorContrastColors !== undefined)
+        node.indicatorContrastColors = indicatorContrastColors;
+      if (showCheckerboard !== undefined)
+        node.showCheckerboard = showCheckerboard;
+      if (showNoColor !== undefined) node.showNoColor = showNoColor;
+      if (noColorValue !== undefined) node.noColorValue = noColorValue;
+      if (noColorLabel !== undefined) node.noColorLabel = noColorLabel;
+      if (noColorPosition !== undefined) node.noColorPosition = noColorPosition;
+      if (allowCustomValue !== undefined)
+        node.allowCustomValue = allowCustomValue;
+      if (focusSwatch !== undefined) node.focusSwatch = focusSwatch;
+      if (channelLabels !== undefined) node.channelLabels = channelLabels;
+      if (alphaFormat !== undefined) node.alphaFormat = alphaFormat;
       if (showFormatTable !== undefined) node.showFormatTable = showFormatTable;
       if (formatTableFormats !== undefined)
         node.formatTableFormats = formatTableFormats;

@@ -10,6 +10,7 @@ const panelDefaults: WarColorPickerPanel[] = [
   'inputs',
   'eyedropper',
   'swatches',
+  'insights',
 ];
 function position(h: LayoutHost): WarColorPickerPosition {
   const vertical = h.sliderOrientation === 'vertical';
@@ -84,7 +85,7 @@ function extra(h: LayoutHost, panel: string) {
       class="eyedropper"
       aria-label="Eyedropper"
     >
-      <slot name="eyedropper"></slot>
+      ${features.intel?.eyedropper(h as never)}<slot name="eyedropper"></slot>
     </section>`;
   return undefined;
 }

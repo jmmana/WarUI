@@ -11,7 +11,14 @@ export type WarColorPickerTriangleRotation = 'follow' | 'fixed';
 export type WarColorPickerOrientation = 'horizontal' | 'vertical';
 export type WarColorPickerPosition = 'bottom' | 'top' | 'start' | 'end';
 export type WarColorPickerPanel =
-  'area' | 'hue' | 'alpha' | 'preview' | 'inputs' | 'eyedropper' | 'swatches';
+  | 'area'
+  | 'hue'
+  | 'alpha'
+  | 'preview'
+  | 'inputs'
+  | 'eyedropper'
+  | 'swatches'
+  | 'insights';
 export type WarColorPickerOpenReason =
   'trigger' | 'escape' | 'outside' | 'programmatic' | 'select';
 export interface WarColorPickerOpenChange {

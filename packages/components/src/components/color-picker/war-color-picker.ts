@@ -299,6 +299,93 @@ export class WarColorPicker extends WarElement {
   declare swatchColumns: number | undefined;
   declare keyboardWrap: 'none' | 'row' | 'all' | undefined;
   declare swatchOnly: boolean | undefined;
+  declare showContrast: boolean | undefined;
+  declare contrastBackground: string | WarColorPickerColor | undefined;
+  declare contrastBackgrounds:
+    | (string | { color: string | WarColorPickerColor; label?: string })[]
+    | undefined;
+  declare contrastBackdrop: string | WarColorPickerColor | undefined;
+  declare contrastPrecision: number | undefined;
+  declare contrastRole: 'foreground' | 'background' | undefined;
+  declare contrastAlphaMode: 'ignore' | 'composite' | undefined;
+  declare contrastLevels: ('AA' | 'AAA')[] | undefined;
+  declare contrastTextSize: 'normal' | 'large' | undefined;
+  declare showContrastBadges: boolean | undefined;
+  declare badgeRenderer:
+    | ((info: {
+        level: string;
+        pass: boolean;
+        ratio: number;
+      }) => WarColorPickerTemplateResult | string)
+    | undefined;
+  declare apca: boolean | undefined;
+  declare apcaPolarityDisplay: 'signed' | 'absolute' | undefined;
+  declare harmonies:
+    ('complementary' | 'analogous' | 'triadic' | 'tetradic')[] | undefined;
+  declare harmonySpace: 'hsl' | 'oklch' | undefined;
+  declare analogousAngle: number | undefined;
+  declare analogousCount: number | undefined;
+  declare tetradicVariant: 'square' | 'rectangle' | undefined;
+  declare tetradicOffset: number | undefined;
+  declare colorScales: ('tints' | 'shades' | 'tones')[] | undefined;
+  declare scaleSteps: number | undefined;
+  declare scaleMixSpace: 'srgb' | 'oklab' | undefined;
+  declare swatchContrast: boolean | undefined;
+  declare swatchContrastLevel: 'AA' | 'AAA' | undefined;
+  declare swatchContrastFormat: 'ratio' | 'pass' | undefined;
+  declare cvdSimulation: boolean | undefined;
+  declare cvdTypes:
+    | ('protanopia' | 'deuteranopia' | 'tritanopia' | 'achromatopsia')[]
+    | undefined;
+  declare cvdSeverity: number | undefined;
+  declare cvdPaletteMode: boolean | undefined;
+  declare cvdDistinctThreshold: number | undefined;
+  declare announceContrast: boolean | undefined;
+  declare announceDelay: number | undefined;
+  declare messages: Record<string, string> | undefined;
+  declare eyedropper: boolean | undefined;
+  declare eyedropperButtonLabel: string | undefined;
+  declare eyedropperFallback: 'hide' | 'message' | 'source' | undefined;
+  declare eyedropperFallbackSource:
+    HTMLImageElement | HTMLCanvasElement | undefined;
+  declare eyedropperUnsupportedText: string | undefined;
+  declare readonly eyedropperSupported: boolean;
+  declare readonly eyedropperActive: boolean;
+  /** Opens the native eyedropper; resolves to the picked hex or undefined. */
+  declare openEyedropper: (options?: {
+    signal?: AbortSignal;
+  }) => Promise<string | undefined>;
+  /** WCAG 2.x contrast ratio of a foreground over a background (defaults: the color and the reference). */
+  declare getContrastRatio: (
+    foreground?: string | WarColorPickerColor,
+    background?: string | WarColorPickerColor,
+  ) => number;
+  /** APCA lightness contrast Lc. */
+  declare getApcaContrast: (
+    text?: string | WarColorPickerColor,
+    background?: string | WarColorPickerColor,
+  ) => number;
+  declare checkCompliance: (
+    ratio?: number,
+    size?: 'normal' | 'large',
+  ) => { ratio: number; AA: boolean; AAA: boolean; nonText: boolean };
+  declare getHarmony: (
+    type: 'complementary' | 'analogous' | 'triadic' | 'tetradic',
+  ) => string[];
+  declare getScale: (
+    kind: 'tints' | 'shades' | 'tones',
+    steps?: number,
+  ) => string[];
+  declare copyScale: (kind: 'tints' | 'shades' | 'tones') => Promise<string>;
+  declare simulateCvd: (
+    type: 'protanopia' | 'deuteranopia' | 'tritanopia' | 'achromatopsia',
+    severity?: number,
+  ) => string;
+  declare suggestCompliantColor: (options?: {
+    target?: number;
+    direction?: 'auto' | 'lighter' | 'darker';
+    background?: string | WarColorPickerColor;
+  }) => string | undefined;
   declare swatchSearch: boolean | undefined;
   declare swatchSearchPlaceholder: string | undefined;
   declare swatchFilter:
@@ -1034,6 +1121,8 @@ export class WarColorPicker extends WarElement {
       >
         ${this.showHexField ? nothing : this.textInput()}${features.fields?.render(this as unknown as FieldsHost)}
       </section>`;
+    if (panel === 'insights')
+      return features.intel?.render(this as unknown as FieldsHost);
     if (panel === 'swatches')
       return features.swatches?.render(this as unknown as SwatchesHost);
     if (panel === 'preview' || panel === 'eyedropper')

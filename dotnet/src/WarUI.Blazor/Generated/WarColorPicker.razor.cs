@@ -56,6 +56,122 @@ public partial class WarColorPicker : IAsyncDisposable
     [Parameter] public string? GamutMapTarget { get; set; }
     [Parameter] public JsonElement? CustomGamutMapper { get; set; }
     [Parameter] public string? MapOn { get; set; }
+    [Parameter] public JsonElement? ShowHexField { get; set; }
+    [Parameter] public string? HexFieldLabel { get; set; }
+    [Parameter] public JsonElement? CommitOn { get; set; }
+    [Parameter] public JsonElement? SubmitOnEnter { get; set; }
+    [Parameter] public JsonElement? ShowChannelFields { get; set; }
+    [Parameter] public string? ChannelModel { get; set; }
+    [Parameter] public JsonElement? ShowSteppers { get; set; }
+    [Parameter] public JsonElement? Step { get; set; }
+    [Parameter] public JsonElement? StepRepeatDelay { get; set; }
+    [Parameter] public JsonElement? StepRepeatInterval { get; set; }
+    [Parameter] public JsonElement? ShiftStepMultiplier { get; set; }
+    [Parameter] public JsonElement? AltStepMultiplier { get; set; }
+    [Parameter] public JsonElement? PageStep { get; set; }
+    [Parameter] public JsonElement? Scrubbable { get; set; }
+    [Parameter] public JsonElement? PointerLock { get; set; }
+    [Parameter] public JsonElement? ScrubSensitivity { get; set; }
+    [Parameter] public string? ChannelUnits { get; set; }
+    [Parameter] public JsonElement? AllowUnitSuffix { get; set; }
+    [Parameter] public string? OutOfRange { get; set; }
+    [Parameter] public JsonElement? HueWrap { get; set; }
+    [Parameter] public string? InvalidBehavior { get; set; }
+    [Parameter] public JsonElement? ShowValidation { get; set; }
+    [Parameter] public JsonElement? Validate { get; set; }
+    [Parameter] public JsonElement? ValidationMessages { get; set; }
+    [Parameter] public JsonElement? HexHashPrefix { get; set; }
+    [Parameter] public JsonElement? HexShorthandOutput { get; set; }
+    [Parameter] public JsonElement? ForceAlphaHex { get; set; }
+    [Parameter] public JsonElement? Revert { get; set; }
+    [Parameter] public JsonElement? TolerantParsing { get; set; }
+    [Parameter] public JsonElement? AcceptFormats { get; set; }
+    [Parameter] public JsonElement? ParseColor { get; set; }
+    [Parameter] public JsonElement? SmartChannelPaste { get; set; }
+    [Parameter] public string? UpdateMode { get; set; }
+    [Parameter] public JsonElement? DebounceMs { get; set; }
+    [Parameter] public JsonElement? ShowCopyButton { get; set; }
+    [Parameter] public JsonElement? CopyFormat { get; set; }
+    [Parameter] public JsonElement? CopyFormats { get; set; }
+    [Parameter] public JsonElement? ShowPasteButton { get; set; }
+    [Parameter] public JsonElement? PasteShortcut { get; set; }
+    [Parameter] public string? ClipboardReadPermission { get; set; }
+    [Parameter] public JsonElement? Copy { get; set; }
+    [Parameter] public JsonElement? Paste { get; set; }
+    [Parameter] public JsonElement? DisplayPrecision { get; set; }
+    [Parameter] public JsonElement? AllowExpressions { get; set; }
+    [Parameter] public string? Locale { get; set; }
+    [Parameter] public JsonElement? NumberFormat { get; set; }
+    [Parameter] public string? Gamut { get; set; }
+    [Parameter] public string? GamutMapping { get; set; }
+    [Parameter] public JsonElement? PreserveOriginalInput { get; set; }
+    [Parameter] public JsonElement? Parsers { get; set; }
+    [Parameter] public JsonElement? Formatters { get; set; }
+    [Parameter] public JsonElement? RegisterParser { get; set; }
+    [Parameter] public JsonElement? RegisterFormatter { get; set; }
+    [Parameter] public JsonElement? Swatches { get; set; }
+    [Parameter] public JsonElement? SwatchColumns { get; set; }
+    [Parameter] public string? KeyboardWrap { get; set; }
+    [Parameter] public JsonElement? SwatchOnly { get; set; }
+    [Parameter] public JsonElement? SwatchSearch { get; set; }
+    [Parameter] public string? SwatchSearchPlaceholder { get; set; }
+    [Parameter] public JsonElement? SwatchFilter { get; set; }
+    [Parameter] public JsonElement? SwatchTemplate { get; set; }
+    [Parameter] public JsonElement? ImportPalette { get; set; }
+    [Parameter] public string? PaletteDisplay { get; set; }
+    [Parameter] public JsonElement? ShowScaleHeaders { get; set; }
+    [Parameter] public string? MatrixOrientation { get; set; }
+    [Parameter] public string? TokenSource { get; set; }
+    [Parameter] public string? TokenPrefix { get; set; }
+    [Parameter] public string? TokenScope { get; set; }
+    [Parameter] public string? TokenOutput { get; set; }
+    [Parameter] public string? TokenReferenceFormat { get; set; }
+    [Parameter] public JsonElement? ShowRecent { get; set; }
+    [Parameter] public JsonElement? RecentMax { get; set; }
+    [Parameter] public JsonElement? RecentColors { get; set; }
+    [Parameter] public string? RecentCommitOn { get; set; }
+    [Parameter] public JsonElement? RecentStorage { get; set; }
+    [Parameter] public string? RecentStorageKey { get; set; }
+    [Parameter] public string? RecentLabel { get; set; }
+    [Parameter] public string? CustomLabel { get; set; }
+    [Parameter] public JsonElement? CustomSwatches { get; set; }
+    [Parameter] public JsonElement? AllowCustomAdd { get; set; }
+    [Parameter] public JsonElement? AllowCustomRemove { get; set; }
+    [Parameter] public JsonElement? AllowDuplicates { get; set; }
+    [Parameter] public JsonElement? CustomMax { get; set; }
+    [Parameter] public JsonElement? ClearRecent { get; set; }
+    [Parameter] public JsonElement? AddCustomSwatch { get; set; }
+    [Parameter] public JsonElement? AllowCustomReorder { get; set; }
+    [Parameter] public string? CustomStorageKey { get; set; }
+    [Parameter] public string? CustomMergeStrategy { get; set; }
+    [Parameter] public JsonElement? CustomStorage { get; set; }
+    [Parameter] public JsonElement? MigrateStorage { get; set; }
+    [Parameter] public JsonElement? MoveCustomSwatch { get; set; }
+    [Parameter] public JsonElement? RemoveCustomSwatch { get; set; }
+    [Parameter] public JsonElement? Palettes { get; set; }
+    [Parameter] public string? PaletteLayout { get; set; }
+    [Parameter] public JsonElement? CollapsibleGroups { get; set; }
+    [Parameter] public string? ActivePaletteId { get; set; }
+    [Parameter] public JsonElement? AutoActivateSelectedTab { get; set; }
+    [Parameter] public string? SelectedPaletteId { get; set; }
+    [Parameter] public JsonElement? SwatchTooltip { get; set; }
+    [Parameter] public JsonElement? SwatchTooltipDelay { get; set; }
+    [Parameter] public JsonElement? SwatchTooltipFormat { get; set; }
+    [Parameter] public JsonElement? SwatchAriaLabel { get; set; }
+    [Parameter] public string? SwatchShape { get; set; }
+    [Parameter] public JsonElement? SwatchSize { get; set; }
+    [Parameter] public JsonElement? SwatchGap { get; set; }
+    [Parameter] public string? SelectedIndicator { get; set; }
+    [Parameter] public JsonElement? IndicatorContrastColors { get; set; }
+    [Parameter] public JsonElement? ShowCheckerboard { get; set; }
+    [Parameter] public JsonElement? ShowNoColor { get; set; }
+    [Parameter] public string? NoColorValue { get; set; }
+    [Parameter] public string? NoColorLabel { get; set; }
+    [Parameter] public string? NoColorPosition { get; set; }
+    [Parameter] public JsonElement? AllowCustomValue { get; set; }
+    [Parameter] public JsonElement? FocusSwatch { get; set; }
+    [Parameter] public string? ChannelLabels { get; set; }
+    [Parameter] public string? AlphaFormat { get; set; }
     [Parameter] public JsonElement? ShowFormatTable { get; set; }
     [Parameter] public JsonElement? FormatTableFormats { get; set; }
     [Parameter] public JsonElement? CopyFormatter { get; set; }
@@ -214,6 +330,122 @@ public partial class WarColorPicker : IAsyncDisposable
             ["gamutMapTarget"] = GamutMapTarget,
             ["customGamutMapper"] = CustomGamutMapper,
             ["mapOn"] = MapOn,
+            ["showHexField"] = ShowHexField,
+            ["hexFieldLabel"] = HexFieldLabel,
+            ["commitOn"] = CommitOn,
+            ["submitOnEnter"] = SubmitOnEnter,
+            ["showChannelFields"] = ShowChannelFields,
+            ["channelModel"] = ChannelModel,
+            ["showSteppers"] = ShowSteppers,
+            ["step"] = Step,
+            ["stepRepeatDelay"] = StepRepeatDelay,
+            ["stepRepeatInterval"] = StepRepeatInterval,
+            ["shiftStepMultiplier"] = ShiftStepMultiplier,
+            ["altStepMultiplier"] = AltStepMultiplier,
+            ["pageStep"] = PageStep,
+            ["scrubbable"] = Scrubbable,
+            ["pointerLock"] = PointerLock,
+            ["scrubSensitivity"] = ScrubSensitivity,
+            ["channelUnits"] = ChannelUnits,
+            ["allowUnitSuffix"] = AllowUnitSuffix,
+            ["outOfRange"] = OutOfRange,
+            ["hueWrap"] = HueWrap,
+            ["invalidBehavior"] = InvalidBehavior,
+            ["showValidation"] = ShowValidation,
+            ["validate"] = Validate,
+            ["validationMessages"] = ValidationMessages,
+            ["hexHashPrefix"] = HexHashPrefix,
+            ["hexShorthandOutput"] = HexShorthandOutput,
+            ["forceAlphaHex"] = ForceAlphaHex,
+            ["revert"] = Revert,
+            ["tolerantParsing"] = TolerantParsing,
+            ["acceptFormats"] = AcceptFormats,
+            ["parseColor"] = ParseColor,
+            ["smartChannelPaste"] = SmartChannelPaste,
+            ["updateMode"] = UpdateMode,
+            ["debounceMs"] = DebounceMs,
+            ["showCopyButton"] = ShowCopyButton,
+            ["copyFormat"] = CopyFormat,
+            ["copyFormats"] = CopyFormats,
+            ["showPasteButton"] = ShowPasteButton,
+            ["pasteShortcut"] = PasteShortcut,
+            ["clipboardReadPermission"] = ClipboardReadPermission,
+            ["copy"] = Copy,
+            ["paste"] = Paste,
+            ["displayPrecision"] = DisplayPrecision,
+            ["allowExpressions"] = AllowExpressions,
+            ["locale"] = Locale,
+            ["numberFormat"] = NumberFormat,
+            ["gamut"] = Gamut,
+            ["gamutMapping"] = GamutMapping,
+            ["preserveOriginalInput"] = PreserveOriginalInput,
+            ["parsers"] = Parsers,
+            ["formatters"] = Formatters,
+            ["registerParser"] = RegisterParser,
+            ["registerFormatter"] = RegisterFormatter,
+            ["swatches"] = Swatches,
+            ["swatchColumns"] = SwatchColumns,
+            ["keyboardWrap"] = KeyboardWrap,
+            ["swatchOnly"] = SwatchOnly,
+            ["swatchSearch"] = SwatchSearch,
+            ["swatchSearchPlaceholder"] = SwatchSearchPlaceholder,
+            ["swatchFilter"] = SwatchFilter,
+            ["swatchTemplate"] = SwatchTemplate,
+            ["importPalette"] = ImportPalette,
+            ["paletteDisplay"] = PaletteDisplay,
+            ["showScaleHeaders"] = ShowScaleHeaders,
+            ["matrixOrientation"] = MatrixOrientation,
+            ["tokenSource"] = TokenSource,
+            ["tokenPrefix"] = TokenPrefix,
+            ["tokenScope"] = TokenScope,
+            ["tokenOutput"] = TokenOutput,
+            ["tokenReferenceFormat"] = TokenReferenceFormat,
+            ["showRecent"] = ShowRecent,
+            ["recentMax"] = RecentMax,
+            ["recentColors"] = RecentColors,
+            ["recentCommitOn"] = RecentCommitOn,
+            ["recentStorage"] = RecentStorage,
+            ["recentStorageKey"] = RecentStorageKey,
+            ["recentLabel"] = RecentLabel,
+            ["customLabel"] = CustomLabel,
+            ["customSwatches"] = CustomSwatches,
+            ["allowCustomAdd"] = AllowCustomAdd,
+            ["allowCustomRemove"] = AllowCustomRemove,
+            ["allowDuplicates"] = AllowDuplicates,
+            ["customMax"] = CustomMax,
+            ["clearRecent"] = ClearRecent,
+            ["addCustomSwatch"] = AddCustomSwatch,
+            ["allowCustomReorder"] = AllowCustomReorder,
+            ["customStorageKey"] = CustomStorageKey,
+            ["customMergeStrategy"] = CustomMergeStrategy,
+            ["customStorage"] = CustomStorage,
+            ["migrateStorage"] = MigrateStorage,
+            ["moveCustomSwatch"] = MoveCustomSwatch,
+            ["removeCustomSwatch"] = RemoveCustomSwatch,
+            ["palettes"] = Palettes,
+            ["paletteLayout"] = PaletteLayout,
+            ["collapsibleGroups"] = CollapsibleGroups,
+            ["activePaletteId"] = ActivePaletteId,
+            ["autoActivateSelectedTab"] = AutoActivateSelectedTab,
+            ["selectedPaletteId"] = SelectedPaletteId,
+            ["swatchTooltip"] = SwatchTooltip,
+            ["swatchTooltipDelay"] = SwatchTooltipDelay,
+            ["swatchTooltipFormat"] = SwatchTooltipFormat,
+            ["swatchAriaLabel"] = SwatchAriaLabel,
+            ["swatchShape"] = SwatchShape,
+            ["swatchSize"] = SwatchSize,
+            ["swatchGap"] = SwatchGap,
+            ["selectedIndicator"] = SelectedIndicator,
+            ["indicatorContrastColors"] = IndicatorContrastColors,
+            ["showCheckerboard"] = ShowCheckerboard,
+            ["showNoColor"] = ShowNoColor,
+            ["noColorValue"] = NoColorValue,
+            ["noColorLabel"] = NoColorLabel,
+            ["noColorPosition"] = NoColorPosition,
+            ["allowCustomValue"] = AllowCustomValue,
+            ["focusSwatch"] = FocusSwatch,
+            ["channelLabels"] = ChannelLabels,
+            ["alphaFormat"] = AlphaFormat,
             ["showFormatTable"] = ShowFormatTable,
             ["formatTableFormats"] = FormatTableFormats,
             ["copyFormatter"] = CopyFormatter,

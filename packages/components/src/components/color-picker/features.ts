@@ -199,6 +199,10 @@ export interface FieldsHost extends HTMLElement {
 export interface FieldsFeature {
   render(host: FieldsHost): TemplateResult | undefined;
 }
+export interface IntelFeature {
+  render(host: FieldsHost): TemplateResult | undefined;
+  eyedropper(host: FieldsHost): TemplateResult | undefined;
+}
 export interface SwatchesHost extends FieldsHost {
   currentValue: string;
   updateComplete: Promise<boolean>;
@@ -208,6 +212,7 @@ export interface SwatchesFeature {
   render(host: SwatchesHost): TemplateResult | undefined;
 }
 export const features: {
+  intel?: IntelFeature;
   swatches?: SwatchesFeature;
   fields?: FieldsFeature;
   layout?: LayoutFeature;
