@@ -278,3 +278,32 @@ export function callAccordionMethod(
     default: return { snippet: 'accordion.getExpanded()', returned: accordion.getExpanded() };
   }
 }
+
+export interface WarAccordionSingleProps {
+  multiple?: false;
+  value?: string | null;
+  defaultValue?: string;
+}
+export interface WarAccordionMultipleProps {
+  multiple: true;
+  value?: string[];
+  defaultValue?: string[];
+}
+/** Discriminated by `multiple`: single mode takes a string, multiple mode an array. */
+export type WarAccordionProps = WarAccordionSingleProps | WarAccordionMultipleProps;
+export interface WarAccordionDiagnostic { code: number; message: string; prop: 'value' | 'defaultValue' }
+
+/** Runtime mirror of the compiler check, used by the docs compiler-diagnostics panel. */
+export function diagnoseAccordionProps(props: { multiple?: boolean; value?: unknown; defaultValue?: unknown }): WarAccordionDiagnostic[] {
+  const out: WarAccordionDiagnostic[] = [];
+  const wantArray = props.multiple === true;
+  for (const prop of ['value', 'defaultValue'] as const) {
+    const v = props[prop];
+    if (v === undefined || v === null) continue;
+    if (wantArray && !Array.isArray(v))
+      out.push({ code: 2322, prop, message: `Type 'string' is not assignable to type 'string[]'. (${prop} must be an array when multiple is true)` });
+    if (!wantArray && Array.isArray(v))
+      out.push({ code: 2322, prop, message: `Type 'string[]' is not assignable to type 'string'. (${prop} must be a string when multiple is false)` });
+  }
+  return out;
+}

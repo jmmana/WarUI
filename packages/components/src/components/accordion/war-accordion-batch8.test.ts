@@ -1,4 +1,4 @@
-import { afterEach, expect, it } from 'vitest';
+import { afterEach, expect, expectTypeOf, it } from 'vitest';
 import './war-accordion.js';
 import type { WarAccordion } from './war-accordion.js';
 
@@ -442,4 +442,16 @@ it('ACCO-A13-F08 methods playground calls the real methods and reports snippet a
   expect(el.getExpanded()).toHaveLength(2);
   expect(d.callAccordionMethod(el, 'focusItem', 'intro').returned).toBeDefined();
   expect(d.callAccordionMethod(el, 'expand', 'ghost').returned).toBeDefined();
+});
+
+it('ACCO-A13-F09 props are a discriminated union and mismatches produce compiler-style diagnostics', async () => {
+  const d = await import('./accordion-docs-tools.js');
+  expectTypeOf<{ multiple: true; value: string[] }>().toExtend<import('./accordion-docs-tools.js').WarAccordionProps>();
+  expectTypeOf<{ multiple?: false; value: string }>().toExtend<import('./accordion-docs-tools.js').WarAccordionProps>();
+  expectTypeOf<{ multiple: true; value: string }>().not.toExtend<import('./accordion-docs-tools.js').WarAccordionProps>();
+  expect(d.diagnoseAccordionProps({ multiple: true, value: ['a'] })).toEqual([]);
+  expect(d.diagnoseAccordionProps({ value: 'a' })).toEqual([]);
+  expect(d.diagnoseAccordionProps({ multiple: true, value: 'a' })[0]).toMatchObject({ code: 2322, prop: 'value' });
+  expect(d.diagnoseAccordionProps({ multiple: false, defaultValue: ['a'] })[0]!.message).toContain("'string[]'");
+  expect(d.diagnoseAccordionProps({ multiple: true, value: null })).toEqual([]);
 });
