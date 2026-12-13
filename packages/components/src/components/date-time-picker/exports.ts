@@ -132,3 +132,4 @@ export type {
 export * from './time-grid.js';
 export * from './time-perf.js';
 export * from './time-platform.js';
+export * from './time-devx.js';
