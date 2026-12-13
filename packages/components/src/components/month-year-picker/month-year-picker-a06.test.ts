@@ -518,4 +518,34 @@ describe('WarMonthYearPicker A06 — Constraints and Disabled Values', () => {
     expect(marCell?.getAttribute('aria-selected')).toBe('true');
     expect(marCell?.dataset.state).toBe('invalid-selected');
   });
+
+  it('MONT-A06-F19 Dependent constraints from another field (start/end linking)', async () => {
+    const el = await makeConstrained({
+      inline: true,
+      viewYear: 2025,
+      defaultValue: '2025-06',
+      linkedMin: { value: '2025-02', label: 'From' },
+      dependencyPolicy: 'shift',
+    });
+    // Jan disabled with reason naming 'From'
+    expect(pickerCells(el)[0]?.getAttribute('aria-disabled')).toBe('true');
+    expect(el.getPeriodState('2025-01').winningReason).toContain('From');
+
+    const depEvents: Array<{ policy: string }> = [];
+    el.addEventListener('war-dependency-invalidate', (e) => {
+      depEvents.push((e as unknown as CustomEvent<{ policy: string }>).detail);
+    });
+
+    // Moving From to 2025-08 shifts To to 2025-08
+    el.linkedMin = { value: '2025-08', label: 'From' };
+    await el.updateComplete;
+    expect(depEvents[0]?.policy).toBe('shift');
+    expect(el.getValue()?.key).toBe('2025-08');
+
+    // dependencyPolicy='clear' empties To when invalidated
+    el.dependencyPolicy = 'clear';
+    el.linkedMin = { value: '2025-10', label: 'From' };
+    await el.updateComplete;
+    expect(el.getValue()).toBeNull();
+  });
 });
