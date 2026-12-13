@@ -8,7 +8,7 @@ export default colorpickerExample({
   id: 'COLO-A02-F10',
   title: 'CIE LAB and LCH',
   expected:
-    'Lab and lch (D50) are accepted and written in CSS syntax. Lightness takes a number or a percentage; white is lab(100 0 0).',
+    'Lab and lch (D50) are accepted and written in CSS syntax. Lightness takes a number or a percentage; white is lab(100 0 0). Independent D50 reference vectors for 24 colors are checked in the unit tests.',
   controls: [
     choice('format', 'format', 'lab', ['lab', 'lch']),
     {

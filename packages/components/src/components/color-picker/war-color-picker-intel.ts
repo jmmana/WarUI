@@ -374,6 +374,8 @@ function render(host: FieldsHost): TemplateResult | undefined {
   }
   const safe = features.safe?.hint(host as never);
   if (safe) parts.push(safe);
+  const gamut = features.gamut?.render(host as never);
+  if (gamut) parts.push(gamut);
   if (parts.every((p) => p === nothing)) return undefined;
   return html`<section data-panel="insights" aria-label="Color insights">
     <style>

@@ -214,6 +214,9 @@ export interface SwatchesFeature {
 export interface SafeFeature {
   hint(host: SwatchesHost): TemplateResult | undefined;
 }
+export interface GamutFeature {
+  render(host: SwatchesHost): TemplateResult | undefined;
+}
 export interface GradientFeature {
   render(host: SwatchesHost): TemplateResult | undefined;
 }
@@ -221,6 +224,7 @@ export const features: {
   intel?: IntelFeature;
   safe?: SafeFeature;
   gradient?: GradientFeature;
+  gamut?: GamutFeature;
   after: ((host: SwatchesHost) => void)[];
   swatches?: SwatchesFeature;
   fields?: FieldsFeature;

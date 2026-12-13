@@ -16,6 +16,7 @@ export default colorpickerExample({
       'custom',
       'none',
     ]),
+    choice('mapOn', 'mapOn', 'commit', ['commit', 'output', 'never']),
     {
       name: 'text',
       label: 'Color',
@@ -24,12 +25,16 @@ export default colorpickerExample({
     },
   ],
   setup(e, v, log) {
-    e.panels = ['area', 'hue', 'inputs'];
+    e.panels = ['area', 'hue', 'inputs', 'insights'];
+    e.showGamutReport = true;
+    e.mapOn = v.mapOn as typeof e.mapOn;
     e.inputFormat = 'oklch';
     e.gamutMap = v.gamutMap as typeof e.gamutMap;
     e.customGamutMapper = (rgb) => rgb.map((n) => Math.min(1, Math.max(0, n)));
     e.onError = (error) => log(String(error));
     e.value = String(v.text).trim();
+    e.gamutReport(String(v.text).trim());
+    log(`mapped output: ${e.getMappedValue()}`);
     bindReadout(e, log);
   },
 });

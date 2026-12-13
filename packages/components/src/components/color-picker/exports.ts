@@ -48,6 +48,19 @@ export type {
   WarColorPickerValueCallback,
   WarColorPickerTriggerProps,
 } from './types.js';
+export type {
+  WarColorPickerGradient,
+  WarColorPickerGradientStop,
+  WarColorPickerGradientParse,
+  WarColorPickerGradientContrast,
+  WarColorPickerGradientOutput,
+  WarColorPickerGradientType,
+} from './gradient.js';
+export type {
+  WarColorPickerGamutReport,
+  WarColorPickerMapTarget,
+} from './gamut-report.js';
+export type { WarColorPickerStopInput, WarColorPickerSlot } from './types.js';
 import './war-color-picker-layout.js';
 import './war-color-picker-disc.js';
 import './war-color-picker-overlay.js';
@@ -59,3 +72,4 @@ import './swatch-import.js';
 import './war-color-picker-intel.js';
 import './war-color-picker-safe.js';
 import './war-color-picker-gradient.js';
+import './war-color-picker-gamut.js';

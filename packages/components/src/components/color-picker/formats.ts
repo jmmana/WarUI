@@ -347,6 +347,8 @@ export interface WarColorPickerParseMeta {
   missing: string[];
   /** Distance between the written colour and its in-gamut version; 0 when inside sRGB. */
   gamutDistance?: number;
+  /** Unclamped gamma-encoded sRGB channels as written, before any gamut mapping. */
+  rgb?: number[];
   /** Detected source format. */
   format: WarColorPickerTextFormat | 'color';
 }
@@ -387,6 +389,7 @@ function finishRgb(
 ): WarColorPickerColor {
   const distance = gamutDistance(rgb, o.gamutDistanceMetric);
   meta.gamutDistance = distance;
+  meta.rgb = [...rgb];
   if (distance > 0 || !inSrgbGamut(rgb)) meta.clamped.push('gamut');
   const mapped = gamutMapRgb(rgb, o.gamutMap, o.customGamutMapper);
   if (mapped.warning) o.onError?.(new Error(mapped.warning));

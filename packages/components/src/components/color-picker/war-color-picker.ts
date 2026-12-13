@@ -36,6 +36,7 @@ import type {
   ResponsiveHost,
 } from './features.js';
 import { pickerStyles } from './styles.js';
+import type { WarColorPickerGamutReport } from './gamut-report.js';
 import type {
   WarColorPickerGradient,
   WarColorPickerGradientParse,
@@ -418,6 +419,12 @@ export class WarColorPicker extends WarElement {
       })
     | undefined;
   declare colorAtPosition: (position: number) => string;
+  declare showGamutReport: boolean | undefined;
+  declare simulateSrgbDisplay: boolean | undefined;
+  declare readonly displayGamut: 'rec2020' | 'p3' | 'srgb';
+  declare gamutReport: (text?: string) => WarColorPickerGamutReport | undefined;
+  declare getMappedValue: () => string;
+  declare getFallbackPair: () => { value: string; fallback: string };
   declare apcaTargets: Record<string, number> | undefined;
   declare apcaPolarityDisplay: 'signed' | 'absolute' | undefined;
   declare harmonies:

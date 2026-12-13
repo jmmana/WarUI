@@ -8,7 +8,7 @@ export default colorpickerExample({
   id: 'COLO-A02-F11',
   title: 'OKLAB and OKLCH',
   expected:
-    'Oklab and oklch accept 0.62 and 62% lightness equally. Chroma is not limited on input; colors outside sRGB are clipped for display.',
+    'Oklab and oklch accept 0.62 and 62% lightness equally. Chroma is not limited on input; colors outside sRGB are clipped for display. Independent OKLab and OKLCH reference vectors for 24 colors are checked in the unit tests.',
   controls: [
     choice('format', 'format', 'oklch', ['oklab', 'oklch']),
     choice('oklchLightnessUnit', 'oklchLightnessUnit', 'percent', [

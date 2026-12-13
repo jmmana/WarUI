@@ -586,8 +586,10 @@ function readAny(host: FieldsHost, text: string): Read {
   const plugged = runParsers(host, text);
   if (plugged) return plugged;
   const fo = formatOptions(host) ?? {};
-  const mapping = rec(host).gamutMapping as
-    WarColorPickerFormatOptions['gamutMap'] | undefined;
+  const mapOn = rec(host).mapOn;
+  const mapping = (
+    mapOn === 'output' || mapOn === 'never' ? 'clip' : rec(host).gamutMapping
+  ) as WarColorPickerFormatOptions['gamutMap'] | undefined;
   const parse = (t: string) =>
     features.format?.parse(t, mapping ? { ...fo, gamutMap: mapping } : fo) ??
     legacyParse(host, t);
