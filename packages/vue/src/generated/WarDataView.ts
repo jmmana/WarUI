@@ -65,6 +65,7 @@ import type {
   WarDataViewQueryChangeHandler,
   WarDataViewQueryState,
   WarDataViewRemoteOperations,
+  WarDataViewReorderOptions,
   WarDataViewRetryHandler,
   WarDataViewRetryPolicy,
   WarDataViewRowColumn,
@@ -146,6 +147,8 @@ type NativeElement = HTMLElement & {
   scrollRestoration?: WarDataViewScrollRestoration | undefined;
   selectionOptions?: WarDataViewSelectionOptions | undefined;
   editing?: WarDataViewEditing | undefined;
+  reorderable?: boolean | undefined;
+  reorderOptions?: WarDataViewReorderOptions | undefined;
   onSelectionChange?: (change: WarDataViewSelectionChange) => void | undefined;
   paging?: WarDataViewPagingOptions | undefined;
   virtualize?: boolean | WarDataViewVirtualizeOptions | undefined;
@@ -500,6 +503,10 @@ export const WarDataView = defineComponent({
     },
     editing: {
       type: null as unknown as PropType<WarDataViewEditing | undefined>,
+    },
+    reorderable: { type: null as unknown as PropType<boolean | undefined> },
+    reorderOptions: {
+      type: null as unknown as PropType<WarDataViewReorderOptions | undefined>,
     },
     onSelectionChange: {
       type: null as unknown as PropType<
@@ -1114,6 +1121,10 @@ export const WarDataView = defineComponent({
         if (props.selectionOptions !== undefined)
           node.selectionOptions = props.selectionOptions;
         if (props.editing !== undefined) node.editing = props.editing;
+        if (props.reorderable !== undefined)
+          node.reorderable = props.reorderable;
+        if (props.reorderOptions !== undefined)
+          node.reorderOptions = props.reorderOptions;
         if (props.onSelectionChange !== undefined)
           node.onSelectionChange = props.onSelectionChange;
         if (props.paging !== undefined) node.paging = props.paging;

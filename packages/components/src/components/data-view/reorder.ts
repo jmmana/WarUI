@@ -395,6 +395,16 @@ function install(host: ReorderHost): void {
   host.addEventListener('pointermove', move);
   host.addEventListener('pointerup', up);
   host.addEventListener('pointercancel', cancel);
+  host.addEventListener(
+    'keydown',
+    (event) => {
+      dataViewFeatures.reorderKeydown?.(host, event);
+    },
+    { capture: true },
+  );
+  host.addEventListener('focusout', (event) =>
+    dataViewFeatures.reorderFocusOut?.(host, event),
+  );
   host.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && gestures.get(host)?.dragging)
       finish(host, false);

@@ -505,3 +505,84 @@ describe('WarDataView DATA-A08 drop indicators', () => {
     expect(q(element, '[part="drop-indicator"]')).toBeNull();
   });
 });
+
+describe('WarDataView DATA-A08 keyboard reorder', () => {
+  const kb = (element: WarDataView, id: number, init: KeyboardEventInit) =>
+    element.shadowRoot!.querySelector(`[data-key="${id}"]`)!.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        bubbles: true,
+        cancelable: true,
+        composed: true,
+        ...init,
+      }),
+    );
+  const setup = async (options = {}): Promise<WarDataView> => {
+    const element = await make({});
+    (element as any).reorderable = true;
+    (element as any).reorderOptions = options;
+    await element.updateComplete;
+    return element;
+  };
+  it('DATA-A08-F14 picks up, moves, drops once and cancels back to the origin', async () => {
+    const element = await setup({});
+    const moved = vi.fn();
+    element.addEventListener('war-item-reorder', (e) =>
+      moved((e as CustomEvent).detail),
+    );
+    kb(element, 1, { key: ' ' });
+    await element.updateComplete;
+    expect(q(element, '[data-key="1"]')!.getAttribute('aria-grabbed')).toBe(
+      'true',
+    );
+    expect(q(element, '[part="reorder-live"]')!.textContent).toContain(
+      'picked up',
+    );
+    kb(element, 1, { key: 'ArrowDown' });
+    kb(element, 1, { key: 'ArrowDown' });
+    await element.updateComplete;
+    expect(q(element, '[part="reorder-live"]')!.textContent).toBe(
+      'Position 4 of 6',
+    );
+    kb(element, 1, { key: ' ' });
+    expect(moved).toHaveBeenCalledTimes(1);
+    expect(moved.mock.calls[0]![0]).toMatchObject({
+      key: 1,
+      fromIndex: 1,
+      toIndex: 3,
+    });
+    await element.updateComplete;
+    expect(q(element, '[data-key="1"]')!.hasAttribute('aria-grabbed')).toBe(
+      false,
+    );
+    kb(element, 1, { key: ' ' });
+    kb(element, 1, { key: 'ArrowUp' });
+    kb(element, 1, { key: 'Escape' });
+    await element.updateComplete;
+    expect((element.data as any[])[3].id).toBe(1);
+    expect(moved).toHaveBeenCalledTimes(1);
+    expect(q(element, '[part="reorder-live"]')!.textContent).toContain(
+      'cancelled',
+    );
+  });
+  it('DATA-A08-F14 Ctrl+Arrow moves one step, stops at the ends and supports custom text', async () => {
+    const element = await setup({
+      reorderAnnouncements: { move: (c: any) => `at ${c.position}` },
+    });
+    const moved = vi.fn();
+    element.addEventListener('war-item-reorder', moved);
+    kb(element, 0, { key: 'ArrowUp', ctrlKey: true });
+    expect(moved).not.toHaveBeenCalled();
+    expect(q(element, '[part="reorder-live"]')!.textContent).toBe(
+      'Already at the start',
+    );
+    kb(element, 0, { key: 'ArrowDown', ctrlKey: true });
+    expect(moved).toHaveBeenCalledTimes(1);
+    expect((element.data as any[])[1].id).toBe(0);
+    kb(element, 2, { key: ' ' });
+    kb(element, 2, { key: 'ArrowDown' });
+    expect(q(element, '[part="reorder-live"]')!.textContent).toBe('at 4');
+    const none = await setup({ keyScheme: 'ctrl-arrows' });
+    kb(none, 0, { key: ' ' });
+    expect(none.shadowRoot!.querySelector('[aria-grabbed]')).toBeNull();
+  });
+});

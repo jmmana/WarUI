@@ -67,6 +67,7 @@ import type {
   WarDataViewQueryChangeHandler,
   WarDataViewQueryState,
   WarDataViewRemoteOperations,
+  WarDataViewReorderOptions,
   WarDataViewRetryHandler,
   WarDataViewRetryPolicy,
   WarDataViewRowColumn,
@@ -149,6 +150,8 @@ type NativeElement = HTMLElement & {
   scrollRestoration?: WarDataViewScrollRestoration | undefined;
   selectionOptions?: WarDataViewSelectionOptions | undefined;
   editing?: WarDataViewEditing | undefined;
+  reorderable?: boolean | undefined;
+  reorderOptions?: WarDataViewReorderOptions | undefined;
   onSelectionChange?: (change: WarDataViewSelectionChange) => void | undefined;
   paging?: WarDataViewPagingOptions | undefined;
   virtualize?: boolean | WarDataViewVirtualizeOptions | undefined;
@@ -436,6 +439,8 @@ export interface WarDataViewProps extends Omit<
   | 'scrollRestoration'
   | 'selectionOptions'
   | 'editing'
+  | 'reorderable'
+  | 'reorderOptions'
   | 'onSelectionChange'
   | 'paging'
   | 'virtualize'
@@ -686,6 +691,8 @@ export interface WarDataViewProps extends Omit<
   scrollRestoration?: WarDataViewScrollRestoration | undefined;
   selectionOptions?: WarDataViewSelectionOptions | undefined;
   editing?: WarDataViewEditing | undefined;
+  reorderable?: boolean | undefined;
+  reorderOptions?: WarDataViewReorderOptions | undefined;
   onSelectionChange?: (change: WarDataViewSelectionChange) => void | undefined;
   paging?: WarDataViewPagingOptions | undefined;
   virtualize?: boolean | WarDataViewVirtualizeOptions | undefined;
@@ -974,6 +981,8 @@ export const WarDataView = forwardRef<HTMLElement, WarDataViewProps>(
       scrollRestoration,
       selectionOptions,
       editing,
+      reorderable,
+      reorderOptions,
       onSelectionChange,
       paging,
       virtualize,
@@ -1236,6 +1245,8 @@ export const WarDataView = forwardRef<HTMLElement, WarDataViewProps>(
       if (selectionOptions !== undefined)
         node.selectionOptions = selectionOptions;
       if (editing !== undefined) node.editing = editing;
+      if (reorderable !== undefined) node.reorderable = reorderable;
+      if (reorderOptions !== undefined) node.reorderOptions = reorderOptions;
       if (onSelectionChange !== undefined)
         node.onSelectionChange = onSelectionChange;
       if (paging !== undefined) node.paging = paging;

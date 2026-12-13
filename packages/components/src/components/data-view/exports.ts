@@ -313,6 +313,7 @@ import './editbatch.js';
 import './editundo.js';
 import './editremote.js';
 import './reorder.js';
+import './reorderkey.js';
 export type { WarDataViewEditCommit, WarDataViewEditing } from './edit.js';
 export type {
   WarDataViewFieldRules,

@@ -195,6 +195,11 @@ import type {
 import type { addItem, isDraft, settleDraft } from './editcreate.js';
 import type { moveItem, renderReorderHandle } from './reorder.js';
 import type {
+  isGrabbed,
+  reorderFocusOut,
+  reorderKeydown,
+} from './reorderkey.js';
+import type {
   itemState,
   persistCreate,
   renderRemoteMark,
@@ -387,6 +392,9 @@ export interface WarDataViewFeatureSet {
   addItem?: typeof addItem;
   isDraft?: typeof isDraft;
   settleDraft?: typeof settleDraft;
+  isGrabbed?: typeof isGrabbed;
+  reorderFocusOut?: typeof reorderFocusOut;
+  reorderKeydown?: typeof reorderKeydown;
   moveItem?: typeof moveItem;
   renderReorderHandle?: typeof renderReorderHandle;
   itemState?: typeof itemState;
