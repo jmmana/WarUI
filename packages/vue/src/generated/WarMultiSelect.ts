@@ -146,6 +146,13 @@ type NativeElement = HTMLElement & {
   resolveBatchSize?: number;
   anchorOnUpdate?: boolean;
   filterWorker?: boolean;
+  variant?: 'outlined' | 'filled' | 'borderless';
+  labelPlacement?: 'top' | 'floating' | 'inline';
+  helperText?: string;
+  fullWidth?: boolean;
+  prefixText?: string;
+  suffixText?: string;
+  defaultValue?: readonly unknown[] | undefined;
   beforePointerSelect?:
     ((ctx: MultiSelectPointerContext) => boolean | void) | undefined;
   pinnedValues?: readonly unknown[];
@@ -475,6 +482,19 @@ export const WarMultiSelect = defineComponent({
     resolveBatchSize: Number,
     anchorOnUpdate: { type: Boolean, default: undefined },
     filterWorker: { type: Boolean, default: undefined },
+    variant: {
+      type: null as unknown as PropType<'outlined' | 'filled' | 'borderless'>,
+    },
+    labelPlacement: {
+      type: null as unknown as PropType<'top' | 'floating' | 'inline'>,
+    },
+    helperText: String,
+    fullWidth: { type: Boolean, default: undefined },
+    prefixText: String,
+    suffixText: String,
+    defaultValue: {
+      type: null as unknown as PropType<readonly unknown[] | undefined>,
+    },
     beforePointerSelect: {
       type: null as unknown as PropType<
         ((ctx: MultiSelectPointerContext) => boolean | void) | undefined
@@ -955,6 +975,15 @@ export const WarMultiSelect = defineComponent({
           node.anchorOnUpdate = props.anchorOnUpdate;
         if (props.filterWorker !== undefined)
           node.filterWorker = props.filterWorker;
+        if (props.variant !== undefined) node.variant = props.variant;
+        if (props.labelPlacement !== undefined)
+          node.labelPlacement = props.labelPlacement;
+        if (props.helperText !== undefined) node.helperText = props.helperText;
+        if (props.fullWidth !== undefined) node.fullWidth = props.fullWidth;
+        if (props.prefixText !== undefined) node.prefixText = props.prefixText;
+        if (props.suffixText !== undefined) node.suffixText = props.suffixText;
+        if (props.defaultValue !== undefined)
+          node.defaultValue = props.defaultValue;
         if (props.beforePointerSelect !== undefined)
           node.beforePointerSelect = props.beforePointerSelect;
         if (props.pinnedValues !== undefined)

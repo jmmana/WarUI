@@ -353,3 +353,32 @@ describe('MULT-A11 large data', () => {
     expect(r[0].ok).toBe(false);
   });
 });
+
+describe('MULT-A16 states', () => {
+  it('reflects filled, focused and the resolved state', async () => {
+    const el = await make((e) => {
+      e.options = ['a', 'b'];
+      e.helperText = 'Pick some';
+      e.prefixText = '#';
+      e.suffixText = 'items';
+      e.labelPlacement = 'floating';
+      e.label = 'Tags';
+      e.defaultValue = ['a'];
+    });
+    expect(el.getAttribute('data-state')).toBe('default');
+    expect(
+      el.shadowRoot?.querySelector('[part=helper]')?.textContent?.trim(),
+    ).toBe('Pick some');
+    expect(el.shadowRoot?.querySelector('[part=prefix]')).not.toBeNull();
+    expect(el.shadowRoot?.querySelector('[part=suffix]')).not.toBeNull();
+    el.value = ['b'];
+    await el.updateComplete;
+    expect(el.hasAttribute('data-filled')).toBe(true);
+    expect(el.getAttribute('data-state')).toBe('filled');
+    el.disabled = true;
+    await el.updateComplete;
+    expect(el.getAttribute('data-state')).toBe('disabled');
+    el.resetToDefault();
+    expect(el.value).toEqual(['a']);
+  });
+});

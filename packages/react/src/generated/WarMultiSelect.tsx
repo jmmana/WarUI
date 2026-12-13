@@ -149,6 +149,13 @@ type NativeElement = HTMLElement & {
   resolveBatchSize?: number;
   anchorOnUpdate?: boolean;
   filterWorker?: boolean;
+  variant?: 'outlined' | 'filled' | 'borderless';
+  labelPlacement?: 'top' | 'floating' | 'inline';
+  helperText?: string;
+  fullWidth?: boolean;
+  prefixText?: string;
+  suffixText?: string;
+  defaultValue?: readonly unknown[] | undefined;
   beforePointerSelect?:
     ((ctx: MultiSelectPointerContext) => boolean | void) | undefined;
   pinnedValues?: readonly unknown[];
@@ -380,6 +387,13 @@ export interface WarMultiSelectProps extends Omit<
   | 'resolveBatchSize'
   | 'anchorOnUpdate'
   | 'filterWorker'
+  | 'variant'
+  | 'labelPlacement'
+  | 'helperText'
+  | 'fullWidth'
+  | 'prefixText'
+  | 'suffixText'
+  | 'defaultValue'
   | 'beforePointerSelect'
   | 'pinnedValues'
   | 'canReorder'
@@ -611,6 +625,13 @@ export interface WarMultiSelectProps extends Omit<
   resolveBatchSize?: number;
   anchorOnUpdate?: boolean;
   filterWorker?: boolean;
+  variant?: 'outlined' | 'filled' | 'borderless';
+  labelPlacement?: 'top' | 'floating' | 'inline';
+  helperText?: string;
+  fullWidth?: boolean;
+  prefixText?: string;
+  suffixText?: string;
+  defaultValue?: readonly unknown[] | undefined;
   beforePointerSelect?:
     ((ctx: MultiSelectPointerContext) => boolean | void) | undefined;
   pinnedValues?: readonly unknown[];
@@ -870,6 +891,13 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       resolveBatchSize,
       anchorOnUpdate,
       filterWorker,
+      variant,
+      labelPlacement,
+      helperText,
+      fullWidth,
+      prefixText,
+      suffixText,
+      defaultValue,
       beforePointerSelect,
       pinnedValues,
       canReorder,
@@ -1117,6 +1145,13 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
         node.resolveBatchSize = resolveBatchSize;
       if (anchorOnUpdate !== undefined) node.anchorOnUpdate = anchorOnUpdate;
       if (filterWorker !== undefined) node.filterWorker = filterWorker;
+      if (variant !== undefined) node.variant = variant;
+      if (labelPlacement !== undefined) node.labelPlacement = labelPlacement;
+      if (helperText !== undefined) node.helperText = helperText;
+      if (fullWidth !== undefined) node.fullWidth = fullWidth;
+      if (prefixText !== undefined) node.prefixText = prefixText;
+      if (suffixText !== undefined) node.suffixText = suffixText;
+      if (defaultValue !== undefined) node.defaultValue = defaultValue;
       if (beforePointerSelect !== undefined)
         node.beforePointerSelect = beforePointerSelect;
       if (pinnedValues !== undefined) node.pinnedValues = pinnedValues;

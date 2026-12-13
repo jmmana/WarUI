@@ -130,6 +130,13 @@ public partial class WarMultiSelect : IAsyncDisposable
     [Parameter] public double? ResolveBatchSize { get; set; }
     [Parameter] public bool? AnchorOnUpdate { get; set; }
     [Parameter] public bool? FilterWorker { get; set; }
+    [Parameter] public string? Variant { get; set; }
+    [Parameter] public string? LabelPlacement { get; set; }
+    [Parameter] public string? HelperText { get; set; }
+    [Parameter] public bool? FullWidth { get; set; }
+    [Parameter] public string? PrefixText { get; set; }
+    [Parameter] public string? SuffixText { get; set; }
+    [Parameter] public JsonElement? DefaultValue { get; set; }
     [Parameter] public JsonElement? BeforePointerSelect { get; set; }
     [Parameter] public JsonElement? PinnedValues { get; set; }
     [Parameter] public JsonElement? CanReorder { get; set; }
@@ -324,6 +331,12 @@ public partial class WarMultiSelect : IAsyncDisposable
         ["resolve-batch-size"] = ResolveBatchSize,
         ["anchor-on-update"] = AnchorOnUpdate,
         ["filter-worker"] = FilterWorker,
+        ["variant"] = Variant,
+        ["label-placement"] = LabelPlacement,
+        ["helper-text"] = HelperText,
+        ["full-width"] = FullWidth,
+        ["prefix-text"] = PrefixText,
+        ["suffix-text"] = SuffixText,
         ["tag-menu"] = TagMenu,
         ["touch-targets"] = TouchTargets,
         ["chevron"] = Chevron,
@@ -515,6 +528,13 @@ public partial class WarMultiSelect : IAsyncDisposable
             ["resolveBatchSize"] = ResolveBatchSize,
             ["anchorOnUpdate"] = AnchorOnUpdate,
             ["filterWorker"] = FilterWorker,
+            ["variant"] = Variant,
+            ["labelPlacement"] = LabelPlacement,
+            ["helperText"] = HelperText,
+            ["fullWidth"] = FullWidth,
+            ["prefixText"] = PrefixText,
+            ["suffixText"] = SuffixText,
+            ["defaultValue"] = DefaultValue,
             ["beforePointerSelect"] = BeforePointerSelect,
             ["pinnedValues"] = PinnedValues,
             ["canReorder"] = CanReorder,

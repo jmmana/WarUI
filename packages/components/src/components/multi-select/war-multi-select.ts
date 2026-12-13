@@ -441,6 +441,17 @@ export class WarMultiSelect extends WarElement {
     resolveBatchSize: { type: Number, attribute: 'resolve-batch-size' },
     anchorOnUpdate: { type: Boolean, attribute: 'anchor-on-update' },
     filterWorker: { type: Boolean, attribute: 'filter-worker' },
+    variant: { type: String, attribute: 'variant', reflect: true },
+    labelPlacement: {
+      type: String,
+      attribute: 'label-placement',
+      reflect: true,
+    },
+    helperText: { type: String, attribute: 'helper-text' },
+    fullWidth: { type: Boolean, attribute: 'full-width', reflect: true },
+    prefixText: { type: String, attribute: 'prefix-text' },
+    suffixText: { type: String, attribute: 'suffix-text' },
+    defaultValue: { attribute: false },
     touchReorderDelay: { type: Number, attribute: 'touch-reorder-delay' },
     beforePointerSelect: { attribute: false },
     pinnedValues: { attribute: false },
@@ -523,6 +534,41 @@ export class WarMultiSelect extends WarElement {
       }
       :host([hidden]) {
         display: none;
+      }
+      :host([full-width]) {
+        display: block;
+        inline-size: 100%;
+      }
+      :host([variant='filled']) [part='base'] {
+        background: var(--war-color-surface-variant);
+        border-color: transparent;
+      }
+      :host([variant='borderless']) [part='base'] {
+        background: transparent;
+        border-color: transparent;
+      }
+      :host([data-focused]) [part='base'] {
+        outline: 2px solid var(--war-ms-focus-ring, var(--war-color-focus-ring));
+        outline-offset: 1px;
+      }
+      :host([data-state='invalid']) [part='base'] {
+        border-color: var(--war-ms-invalid-color, var(--war-color-danger));
+      }
+      :host([disabled]) {
+        opacity: var(--war-ms-disabled-opacity, 0.6);
+      }
+      [part='helper'],
+      [part='prefix'],
+      [part='suffix'] {
+        font-size: var(--war-font-size-sm);
+        opacity: 0.8;
+      }
+      [part='label'][data-placement='floating'] {
+        position: absolute;
+        inset-block-start: 0;
+        inset-inline-start: var(--war-space-sm);
+        transform: translateY(-50%);
+        font-size: var(--war-font-size-sm);
       }
       [part='key-help'] {
         inline-size: 100%;
@@ -1182,6 +1228,20 @@ export class WarMultiSelect extends WarElement {
   declare anchorOnUpdate: boolean;
   /** Filters large lists in time slices off the input path (A11-F14). */
   declare filterWorker: boolean;
+  /** Surface of the field (A16-F05). */
+  declare variant: 'outlined' | 'filled' | 'borderless';
+  /** Where the visible label sits (A16-F08). */
+  declare labelPlacement: 'top' | 'floating' | 'inline';
+  /** Text under the field, replaced by the error (A16-F09). */
+  declare helperText: string;
+  /** Fills the container width (A16-F14). */
+  declare fullWidth: boolean;
+  /** Text or glyph before the chips (A16-F12). */
+  declare prefixText: string;
+  /** Text or glyph after the input (A16-F12). */
+  declare suffixText: string;
+  /** Value restored by resetToDefault() and form reset (A16-F24). */
+  declare defaultValue: readonly unknown[] | undefined;
   private touchLift = -1;
   private readonly touchTimer = new MultiSelectLongPress();
   /** Pointer hook that can veto a pending selection by returning false (A13-F24). */
@@ -1598,6 +1658,13 @@ export class WarMultiSelect extends WarElement {
     this.longPressSelect = false;
     this.longPressMs = 500;
     this.touchReorderDelay = 400;
+    this.defaultValue = undefined;
+    this.suffixText = '';
+    this.prefixText = '';
+    this.fullWidth = false;
+    this.helperText = '';
+    this.labelPlacement = 'top';
+    this.variant = 'outlined';
     this.filterWorker = false;
     this.anchorOnUpdate = false;
     this.resolveBatchSize = 100;
@@ -2313,6 +2380,23 @@ export class WarMultiSelect extends WarElement {
     );
   }
 
+  /** Single resolved state with precedence disabled, readonly, loading, invalid, focused, filled (A16-F19). */
+  get uiState(): string {
+    if (this.disabled) return 'disabled';
+    if (this.readonly) return 'readonly';
+    if (this.source?.state === 'loading' || this.asyncRunner.pending)
+      return 'loading';
+    if (this.errorsVisible) return 'invalid';
+    if (this.focused) return 'focused';
+    return this.model.values.length > 0 ? 'filled' : 'default';
+  }
+
+  /** Restores defaultValue and clears touched and dirty (A16-F24). */
+  resetToDefault(): void {
+    this.model.setValue([...(this.defaultValue ?? [])], { force: true });
+    this.markAsPristine();
+  }
+
   /** Folds or unfolds a group by its key. */
   toggleGroup(key: string): void {
     this.groupModel?.toggle(key);
@@ -2523,6 +2607,7 @@ export class WarMultiSelect extends WarElement {
     this.toggleAttribute('data-invalid', this.errors.length > 0);
     this.toggleAttribute('data-user-invalid', this.errorsVisible);
     this.toggleAttribute('data-pending', this.asyncRunner.pending);
+    this.toggleAttribute('data-validating', this.asyncRunner.pending);
     if (this.errorsVisible) this.shownError = true;
     this.requestUpdate();
     this.emit('statechange', {
@@ -2938,6 +3023,9 @@ export class WarMultiSelect extends WarElement {
   }
 
   protected override updated(changed: PropertyValues<this>): void {
+    this.toggleAttribute('data-focused', this.focused);
+    this.toggleAttribute('data-filled', this.model.values.length > 0);
+    this.setAttribute('data-state', this.uiState);
     this.measureRendered();
     if (this.roveFocus) {
       this.roveFocus = false;
@@ -4872,6 +4960,8 @@ export class WarMultiSelect extends WarElement {
           if (this.openOn.includes('click')) this.setOpen(true);
         }}
       >
+        ${this.label && this.labelPlacement !== 'top' ? html`<span part="label" data-placement=${this.labelPlacement}>${this.label}</span>` : nothing}
+        ${this.prefixText ? html`<span part="prefix">${this.prefixText}</span>` : nothing}
         ${this.renderTagMenu()}${this.renderToolbar()}${this.renderChips(values)}${this.renderFailed()}
         <input
           part="input"
@@ -4898,6 +4988,7 @@ export class WarMultiSelect extends WarElement {
             if (this.openOn.includes('click')) this.setOpen(true);
           }}
         />
+        ${this.suffixText ? html`<span part="suffix">${this.suffixText}</span>` : nothing}
         ${
           this.chevron
             ? html`<button
@@ -5020,6 +5111,13 @@ export class WarMultiSelect extends WarElement {
           >${this.announcement}</span
         >
       </div>
+      ${
+        this.helperText && !this.errorsVisible
+          ? html`<div part="helper" id="${this.uid}-helper">
+              ${this.helperText}
+            </div>`
+          : nothing
+      }
       ${
         this.showErrors && this.errorPlacement !== 'none' && this.errorsVisible
           ? html`<div part="error" id="${this.uid}-error" role="alert">

@@ -169,7 +169,9 @@ export function multiSelectTouchTarget(
   x: number,
 ): number {
   if (spans.length === 0) return -1;
-  for (let i = 0; i < spans.length; i++)
-    if (x >= spans[i].left && x <= spans[i].right) return i;
-  return x < spans[0].left ? 0 : spans.length - 1;
+  for (let i = 0; i < spans.length; i++) {
+    const s = spans[i];
+    if (s && x >= s.left && x <= s.right) return i;
+  }
+  return x < (spans[0]?.left ?? 0) ? 0 : spans.length - 1;
 }

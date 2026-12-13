@@ -151,6 +151,13 @@ type NativeElement = HTMLElement & {
   resolveBatchSize?: number;
   anchorOnUpdate?: boolean;
   filterWorker?: boolean;
+  variant?: 'outlined' | 'filled' | 'borderless';
+  labelPlacement?: 'top' | 'floating' | 'inline';
+  helperText?: string;
+  fullWidth?: boolean;
+  prefixText?: string;
+  suffixText?: string;
+  defaultValue?: readonly unknown[] | undefined;
   beforePointerSelect?:
     ((ctx: MultiSelectPointerContext) => boolean | void) | undefined;
   pinnedValues?: readonly unknown[];
@@ -430,6 +437,13 @@ export class WarMultiSelect implements ControlValueAccessor {
   readonly resolveBatchSize = input<number>();
   readonly anchorOnUpdate = input<boolean>();
   readonly filterWorker = input<boolean>();
+  readonly variant = input<'outlined' | 'filled' | 'borderless'>();
+  readonly labelPlacement = input<'top' | 'floating' | 'inline'>();
+  readonly helperText = input<string>();
+  readonly fullWidth = input<boolean>();
+  readonly prefixText = input<string>();
+  readonly suffixText = input<string>();
+  readonly defaultValue = input<readonly unknown[] | undefined>();
   readonly beforePointerSelect = input<
     ((ctx: MultiSelectPointerContext) => boolean | void) | undefined
   >();
@@ -848,6 +862,20 @@ export class WarMultiSelect implements ControlValueAccessor {
       if (anchorOnUpdate !== undefined) control.anchorOnUpdate = anchorOnUpdate;
       const filterWorker = this.filterWorker();
       if (filterWorker !== undefined) control.filterWorker = filterWorker;
+      const variant = this.variant();
+      if (variant !== undefined) control.variant = variant;
+      const labelPlacement = this.labelPlacement();
+      if (labelPlacement !== undefined) control.labelPlacement = labelPlacement;
+      const helperText = this.helperText();
+      if (helperText !== undefined) control.helperText = helperText;
+      const fullWidth = this.fullWidth();
+      if (fullWidth !== undefined) control.fullWidth = fullWidth;
+      const prefixText = this.prefixText();
+      if (prefixText !== undefined) control.prefixText = prefixText;
+      const suffixText = this.suffixText();
+      if (suffixText !== undefined) control.suffixText = suffixText;
+      const defaultValue = this.defaultValue();
+      if (defaultValue !== undefined) control.defaultValue = defaultValue;
       const beforePointerSelect = this.beforePointerSelect();
       if (beforePointerSelect !== undefined)
         control.beforePointerSelect = beforePointerSelect;

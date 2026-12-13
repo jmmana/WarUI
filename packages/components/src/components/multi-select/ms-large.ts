@@ -119,7 +119,7 @@ export async function multiSelectFilterChunked(
   const q = query.toLowerCase();
   const out: number[] = [];
   for (let i = 0; i < labels.length; i++) {
-    if (labels[i].toLowerCase().includes(q)) out.push(i);
+    if ((labels[i] ?? '').toLowerCase().includes(q)) out.push(i);
     if ((i + 1) % chunk === 0) await yieldFn();
   }
   return out;
