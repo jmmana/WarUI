@@ -130,3 +130,62 @@ describe('WarDataView DATA-A11 density', () => {
     expect(events).toHaveLength(2);
   });
 });
+
+describe('WarDataView DATA-A11 states', () => {
+  it('DATA-A11-F05 sets the hover mode attribute and gates hover on (hover: hover)', async () => {
+    const element = await make({ theme: { hoverMode: 'row' } });
+    expect(element.getAttribute('data-war-hover')).toBe('row');
+    const css =
+      element.shadowRoot?.querySelector('style[data-war-states]')
+        ?.textContent ?? '';
+    expect(css).toContain('@media (hover: hover)');
+    element.theme = { hoverMode: 'none' };
+    element.requestUpdate();
+    await element.updateComplete;
+    expect(element.getAttribute('data-war-hover')).toBe('none');
+  });
+  it('DATA-A11-F06 maps focus ring tokens and mode', async () => {
+    const element = await make({
+      theme: { focusRingMode: 'always', tokens: { 'focus-ring-width': '4px' } },
+    });
+    expect(element.getAttribute('data-war-focus-ring')).toBe('always');
+    expect(element.style.getPropertyValue('--war-focus-ring-width')).toBe(
+      '4px',
+    );
+  });
+  it('DATA-A11-F07 mirrors aria-selected into data-selected and dims when inactive', async () => {
+    const element = await make({
+      selectedKeys: [1],
+      theme: { hoverMode: 'row' },
+    });
+    const selected = element.shadowRoot!.querySelector(
+      '[data-war-row][aria-selected="true"]',
+    );
+    expect(selected?.hasAttribute('data-selected')).toBe(true);
+    element.dispatchEvent(new FocusEvent('focusout', { relatedTarget: null }));
+    expect(element.hasAttribute('data-war-inactive')).toBe(true);
+    element.dispatchEvent(new FocusEvent('focusin'));
+    expect(element.hasAttribute('data-war-inactive')).toBe(false);
+  });
+  it('DATA-A11-F08 marks disabled rows and blocks their selection', async () => {
+    const element = await make({
+      selection: 'multiple',
+      theme: {
+        isRowDisabled: (_item: unknown, key: string | number) =>
+          Number(key) === 2,
+      },
+    });
+    const row = element.shadowRoot!.querySelector<HTMLElement>(
+      '[data-war-row][data-key="2"]',
+    )!;
+    expect(row.getAttribute('aria-disabled')).toBe('true');
+    expect(row.hasAttribute('data-disabled')).toBe(true);
+    row.click();
+    await element.updateComplete;
+    expect(element.selectedKeys ?? []).not.toContain(2);
+    const other = element.shadowRoot!.querySelector(
+      '[data-war-row][data-key="1"]',
+    )!;
+    expect(other.hasAttribute('data-disabled')).toBe(false);
+  });
+});

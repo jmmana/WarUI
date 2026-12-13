@@ -25,6 +25,17 @@ export interface WarDataViewTheme {
   forcedColors?: boolean;
   /** Explicit row height in px; wins over the density preset. */
   rowHeight?: number;
+  /** Which hover feedback to show. */
+  hoverMode?: 'row' | 'cell' | 'both' | 'none';
+  /** 'visible' hides the ring for pointer focus; 'always' shows it. */
+  focusRingMode?: 'visible' | 'always';
+  /** Disables every row (scrolling and navigation still work). */
+  disabled?: boolean;
+  /** Per-row disabled predicate. */
+  isRowDisabled?: (
+    item: Record<string, unknown>,
+    key: string | number,
+  ) => boolean;
   osScheme?: 'light' | 'dark';
 }
 
@@ -81,6 +92,15 @@ export const TOKEN_CATALOG: readonly WarDataViewTokenDef[] = [
     'length',
     '2px',
     'Width of the focus indicator',
+    '--war-focus-ring-width',
+  ),
+  def(
+    'focus-ring-offset',
+    'global',
+    'length',
+    '2px',
+    'Offset of the focus indicator',
+    '--war-focus-ring-offset',
   ),
   def('space-1', 'global', 'length', '0.25rem', 'Smallest spacing step'),
   def('space-2', 'global', 'length', '0.5rem', 'Medium spacing step'),
@@ -134,6 +154,28 @@ export const TOKEN_CATALOG: readonly WarDataViewTokenDef[] = [
     'color',
     'var(--war-color-primary)',
     'Focus indicator colour',
+    '--war-focus-ring-color',
+  ),
+  def(
+    'selected-inactive-bg',
+    'semantic',
+    'color',
+    'var(--war-color-surface-variant)',
+    'Selected surface when focus is outside the view',
+  ),
+  def(
+    'row-hover-bg',
+    'semantic',
+    'color',
+    'var(--war-color-surface-subtle)',
+    'Row hover surface',
+  ),
+  def(
+    'disabled-opacity',
+    'semantic',
+    'number',
+    '0.7',
+    'Opacity of disabled rows',
   ),
   def(
     'shadow',
@@ -271,7 +313,9 @@ export function syncTokens(host: TokenHost): void {
   const computed = getComputedStyle(host);
   for (const token of TOKEN_CATALOG) {
     if (!token.legacy) continue;
-    const alias = `--war-data-view-${token.legacy}`;
+    const alias = token.legacy.startsWith('--')
+      ? token.legacy
+      : `--war-data-view-${token.legacy}`;
     const value = computed
       .getPropertyValue(`${TOKEN_PREFIX}${token.name}`)
       .trim();

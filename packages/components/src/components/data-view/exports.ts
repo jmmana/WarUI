@@ -343,6 +343,7 @@ import './i18nindex.js';
 import './i18ndir.js';
 import './themetokens.js';
 import './theme.js';
+import './themestates.js';
 import './themedensity.js';
 import './themehc.js';
 export type { WarDataViewEditCommit, WarDataViewEditing } from './edit.js';
