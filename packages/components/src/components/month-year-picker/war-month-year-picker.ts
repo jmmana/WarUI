@@ -555,9 +555,13 @@ export class WarMonthYearPicker extends WarKitElement {
   private _lastClosedYear: number | null = null;
   private _valueChangedWhileClosed = false;
   private _transitionTimer: ReturnType<typeof setTimeout> | null = null;
+  private _transitionResolve: ((v: boolean) => void) | null = null;
   private _transitionFrom: WarMonthYearPickerView | null = null;
   private _transitionTo: WarMonthYearPickerView | null = null;
-  private _transitionQueue: WarMonthYearPickerView[] = [];
+  private _transitionQueue: Array<{
+    view: WarMonthYearPickerView;
+    resolve: (v: boolean) => void;
+  }> = [];
   private _destroyed = false;
 
   constructor() {
@@ -731,6 +735,14 @@ export class WarMonthYearPicker extends WarKitElement {
       clearTimeout(this._transitionTimer);
       this._transitionTimer = null;
     }
+    if (this._transitionResolve) {
+      this._transitionResolve(false);
+      this._transitionResolve = null;
+    }
+    for (const item of this._transitionQueue) {
+      item.resolve(false);
+    }
+    this._transitionQueue = [];
     super.disconnectedCallback();
   }
 
@@ -1523,13 +1535,18 @@ export class WarMonthYearPicker extends WarKitElement {
         return Promise.resolve(false);
       }
       if (this.interruptPolicy === 'queue') {
-        this._transitionQueue.push(clamped);
-        return Promise.resolve(true);
+        return new Promise<boolean>((resolve) => {
+          this._transitionQueue.push({ view: clamped, resolve });
+        });
       }
       // 'cancel'
       if (this._transitionTimer) {
         clearTimeout(this._transitionTimer);
         this._transitionTimer = null;
+      }
+      if (this._transitionResolve) {
+        this._transitionResolve(false);
+        this._transitionResolve = null;
       }
       this._transitioning = false;
       this._emit('war-transition-cancel', {
@@ -1586,19 +1603,21 @@ export class WarMonthYearPicker extends WarKitElement {
     });
 
     return new Promise<boolean>((resolve) => {
+      this._transitionResolve = resolve;
       this._transitionTimer = setTimeout(() => {
         this._transitionTimer = null;
+        this._transitionResolve = null;
         this._transitioning = false;
         if (this._destroyed) {
           resolve(false);
           return;
         }
         this._emit('war-transition-end', { view: this._internalView });
+        resolve(true);
         const queued = this._transitionQueue.shift();
         if (queued) {
-          void this.setView(queued, 'api');
+          void this.setView(queued.view, 'api').then(queued.resolve);
         }
-        resolve(true);
       }, this.transitionDuration);
     });
   }

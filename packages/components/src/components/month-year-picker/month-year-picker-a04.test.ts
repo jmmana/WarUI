@@ -646,4 +646,64 @@ describe('WarMonthYearPicker A04 — Panel Views and Drill Navigation', () => {
     await el.updateComplete;
     expect(liveRegion?.textContent?.trim()).not.toContain('View decade:');
   });
+
+  it('MONT-A04-F26 Interruptible and Queued Transitions', async () => {
+    // Cancel (fast-forward) policy fires war-transition-cancel when interrupted
+    const el = await makeView({
+      viewYear: 2025,
+      transition: 'fade',
+      transitionDuration: 40,
+      interruptPolicy: 'cancel',
+    });
+    const cancels: unknown[] = [];
+    el.addEventListener('war-transition-cancel', (e) => {
+      cancels.push((e as unknown as CustomEvent).detail);
+    });
+    const p1 = el.setView('year');
+    const p2 = el.setView('decade');
+    await Promise.all([p1, p2]);
+    expect(el.getView()).toBe('decade');
+    expect(cancels.length).toBeGreaterThanOrEqual(1);
+
+    // Ignore policy drops overlapping input during active transition
+    const ignoreEl = await makeView({
+      viewYear: 2025,
+      transition: 'fade',
+      transitionDuration: 40,
+      interruptPolicy: 'ignore',
+    });
+    const ip1 = ignoreEl.setView('year');
+    const ip2 = ignoreEl.setView('decade');
+    const [r1, r2] = await Promise.all([ip1, ip2]);
+    expect(r1).toBe(true);
+    expect(r2).toBe(false);
+    expect(ignoreEl.getView()).toBe('year');
+
+    // Queue policy executes transitions in sequence
+    const queueEl = await makeView({
+      viewYear: 2025,
+      transition: 'fade',
+      transitionDuration: 15,
+      interruptPolicy: 'queue',
+    });
+    const qp1 = queueEl.setView('year');
+    const qp2 = queueEl.setView('decade');
+    await Promise.all([qp1, qp2]);
+    expect(queueEl.getView()).toBe('decade');
+
+    // Removing element mid-transition suppresses post-destroy events
+    const destroyEl = await makeView({
+      viewYear: 2025,
+      transition: 'fade',
+      transitionDuration: 30,
+    });
+    let afterDestroyEvents = 0;
+    destroyEl.addEventListener('war-transition-end', () => {
+      afterDestroyEvents++;
+    });
+    void destroyEl.setView('year');
+    destroyEl.remove();
+    await new Promise((r) => setTimeout(r, 50));
+    expect(afterDestroyEvents).toBe(0);
+  });
 });
