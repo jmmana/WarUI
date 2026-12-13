@@ -423,3 +423,39 @@ describe('WarDataView DATA-A02-F13 container-query responsive columns', () => {
     expect(element.computeColumns(100, 16)).toBe(1);
   });
 });
+
+describe('WarDataView DATA-A02-F14 breakpoint maps', () => {
+  it('DATA-A02-F14 cascades overrides mobile-first and lets setLayout win until reset', async () => {
+    const element = view();
+    element.breakpoints = {
+      960: { columns: 4, density: 'comfortable' },
+      0: { layout: 'list' },
+      480: { layout: 'grid', columns: 2 },
+    };
+    element.data = [{ id: 1 }];
+    const events: unknown[] = [];
+    element.onBreakpointChange = (detail) => events.push(detail);
+    let width = 300;
+    element.getBoundingClientRect = () => ({ width }) as DOMRect;
+    await mount(element);
+    expect(element.layout).toBe('list');
+    expect(element.activeBreakpoint).toBe('0');
+    width = 480;
+    element.updateBreakpoints();
+    expect([element.layout, element.gridColumns]).toEqual(['grid', 2]);
+    width = 1000;
+    element.updateBreakpoints();
+    expect([element.gridColumns, element.density, element.layout]).toEqual([
+      4,
+      'comfortable',
+      'grid',
+    ]);
+    expect(events).toHaveLength(3);
+    element.setLayout('compact');
+    width = 300;
+    element.updateBreakpoints();
+    expect(element.layout).toBe('compact');
+    element.resetLayoutOverride();
+    expect(element.layout).toBe('list');
+  });
+});

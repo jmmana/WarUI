@@ -41,6 +41,7 @@ import type {
   WarDataViewMutationHandler,
   WarDataViewItemClickHandler,
   WarDataViewLayout,
+  WarDataViewBreakpointOverrides,
   WarDataViewObserver,
   WarDataViewRowColumn,
   WarDataViewSortDescriptor,
@@ -196,6 +197,10 @@ export class WarDataView extends WarElement {
     minItemWidth: { type: Number, attribute: 'min-item-width' },
     maxColumns: { type: Number, attribute: 'max-columns' },
     onColumnsChange: { attribute: false },
+    breakpoints: { attribute: false },
+    breakpointBasis: { type: String, attribute: 'breakpoint-basis' },
+    onBreakpointChange: { attribute: false },
+    activeBreakpoint: { state: true },
     gap: { type: String },
     rowGap: { type: String, attribute: 'row-gap' },
     columnGap: { type: String, attribute: 'column-gap' },
@@ -297,6 +302,16 @@ export class WarDataView extends WarElement {
   declare onColumnsChange?: (columns: number) => void;
   private responsiveObserver?: ResizeObserver;
   private lastResponsiveWidth = -1;
+  declare breakpoints?: Record<string, WarDataViewBreakpointOverrides>;
+  declare breakpointBasis: 'container' | 'viewport';
+  declare onBreakpointChange?: (detail: {
+    previous: string | undefined;
+    next: string | undefined;
+    resolvedOptions: WarDataViewBreakpointOverrides;
+  }) => void;
+  declare activeBreakpoint?: string;
+  private layoutOverridden = false;
+  private applyingBreakpoint = false;
   declare gap: string;
   declare rowGap?: string;
   declare columnGap?: string;
@@ -422,6 +437,7 @@ export class WarDataView extends WarElement {
     this.responsiveMode = 'none';
     this.minItemWidth = 200;
     this.maxColumns = 12;
+    this.breakpointBasis = 'container';
     this.gap = 'md';
     this.masonryOrder = 'balanced';
     this.stripAtStart = true;
@@ -633,6 +649,8 @@ export class WarDataView extends WarElement {
       console.warn(`WarDataView: layout "${next}" is not in layoutModes`);
       return false;
     }
+    if (!this.applyingBreakpoint && this.breakpoints)
+      this.layoutOverridden = true;
     const previous = this.layout;
     if (previous === next) return true;
     this.layout = next;
@@ -961,6 +979,10 @@ export class WarDataView extends WarElement {
         '--war-data-view-media-placeholder',
         this.mediaPlaceholder ?? 'transparent',
       );
+    }
+    if (changes.has('breakpoints') || changes.has('breakpointBasis')) {
+      this.syncResponsiveObserver();
+      this.updateBreakpoints();
     }
     if (
       changes.has('responsiveMode') ||
@@ -1972,13 +1994,77 @@ export class WarDataView extends WarElement {
     this.onColumnsChange?.(next);
     this.emit('columns-change', { columns: next });
   }
+  resetLayoutOverride(): void {
+    this.layoutOverridden = false;
+    this.updateBreakpoints(true);
+  }
+  /** Cascades mobile-first: each threshold at or below the width merges over smaller ones. */
+  updateBreakpoints(force = false): void {
+    const map = this.breakpoints;
+    if (!map) return;
+    const named: Record<string, number> = {
+      xs: 0,
+      sm: 480,
+      md: 768,
+      lg: 1024,
+      xl: 1280,
+    };
+    const width =
+      this.breakpointBasis === 'viewport'
+        ? globalThis.innerWidth
+        : this.getBoundingClientRect().width;
+    if (!(width > 0) && !force) return;
+    const entries = Object.entries(map)
+      .map(([key, value]) => [key, named[key] ?? Number(key), value] as const)
+      .filter(([, threshold]) => Number.isFinite(threshold))
+      .sort((a, b) => a[1] - b[1]);
+    const active = entries.filter(([, threshold]) => width >= threshold);
+    const resolved: WarDataViewBreakpointOverrides = Object.assign(
+      {},
+      ...active.map(([, , value]) => value),
+    );
+    const next = active.at(-1)?.[0];
+    const previous = this.activeBreakpoint;
+    this.applyingBreakpoint = true;
+    try {
+      if (resolved.layout && !this.layoutOverridden) {
+        if (
+          !this.layoutModes.length ||
+          this.layoutModes.includes(resolved.layout)
+        )
+          this.setLayout(resolved.layout);
+        else
+          console.warn(
+            `WarDataView: breakpoint layout "${resolved.layout}" is not in layoutModes`,
+          );
+      }
+    } finally {
+      this.applyingBreakpoint = false;
+    }
+    if (resolved.columns !== undefined) this.gridColumns = resolved.columns;
+    if (resolved.gap !== undefined) this.gap = resolved.gap;
+    if (resolved.density !== undefined) this.density = resolved.density;
+    if (resolved.mediaAspectRatio !== undefined)
+      this.mediaAspectRatio = resolved.mediaAspectRatio;
+    if (next === previous) return;
+    this.activeBreakpoint = next;
+    const detail = { previous, next, resolvedOptions: resolved };
+    this.onBreakpointChange?.(detail);
+    this.emit('breakpoint-change', detail);
+  }
   private syncResponsiveObserver(): void {
     this.responsiveObserver?.disconnect();
     this.responsiveObserver = undefined;
-    if (this.responsiveMode === 'none' || typeof ResizeObserver === 'undefined')
+    if (
+      (this.responsiveMode === 'none' && !this.breakpoints) ||
+      typeof ResizeObserver === 'undefined'
+    )
       return;
     this.responsiveObserver = new ResizeObserver(() =>
-      requestAnimationFrame(() => this.updateResponsiveColumns()),
+      requestAnimationFrame(() => {
+        this.updateResponsiveColumns();
+        this.updateBreakpoints();
+      }),
     );
     this.responsiveObserver.observe(this);
   }

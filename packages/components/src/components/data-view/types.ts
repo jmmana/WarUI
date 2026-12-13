@@ -277,3 +277,10 @@ export interface WarDataViewRowColumn {
   width?: string;
   align?: 'start' | 'center' | 'end';
 }
+export interface WarDataViewBreakpointOverrides {
+  layout?: WarDataViewLayout;
+  columns?: number;
+  gap?: string;
+  density?: 'comfortable' | 'standard' | 'compact';
+  mediaAspectRatio?: string | number;
+}
