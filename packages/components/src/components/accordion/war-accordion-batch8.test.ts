@@ -257,3 +257,32 @@ it('ACCO-A12-F19 selector manifest versions, lint finds internal classes and the
   expect(out).toContain("'.war-card'");
   expect(d.codemodSelectors(out)).toBe(out);
 });
+
+it('ACCO-A12-F20 conformance kit passes the real accordion, flags a broken wrapper with hints and reports skips and JUnit', async () => {
+  const d = await import('./accordion-devtools.js');
+  const good = await d.runConformanceSuite(async () => {
+    const el = await mount({ testIds: 'always' });
+    el.remove();
+    return el;
+  });
+  expect(JSON.stringify(good.results.filter((r) => r.status === 'fail'))).toBe('[]');
+  expect(good.passed).toBe(good.results.length);
+  const broken = await d.runConformanceSuite(() => {
+    const wrap = document.createElement('div');
+    wrap.innerHTML = '<h3><button aria-expanded="false" aria-controls="missing">Faq</button></h3>';
+    return wrap;
+  });
+  const failed = broken.results.filter((r) => r.status === 'fail');
+  expect(failed.map((r) => r.id)).toContain('a11y.aria-controls');
+  expect(failed[0]!.hint).toBeTruthy();
+  const skipped = await d.runConformanceSuite(() => document.createElement('div'), {
+    skip: { 'a11y.aria-controls': 'custom region wiring' },
+    category: 'a11y',
+  });
+  expect(skipped.skipped).toBe(1);
+  expect(skipped.passed).toBe(0);
+  await expect(d.runConformanceSuite(() => document.createElement('div'), { skip: { x: ' ' } })).rejects.toThrow('reason');
+  const xml = d.conformanceReportJunit(broken);
+  expect(xml).toContain('<failure');
+  expect((JSON.parse(d.conformanceReportJson(broken)) as { failed: number }).failed).toBe(failed.length);
+});
