@@ -198,6 +198,7 @@ function release(host: ReorderHost, mode: 'drop' | 'cancel'): void {
         : `${grab.keys.length} items dropped`,
     );
     refocus(host, grab.key, false);
+    if (mode === 'cancel') fire(host, 'drag-cancel', { key: grab.key });
     fire(host, 'drag-end', { key: grab.key, dropped: mode === 'drop' });
     return;
   }
@@ -205,6 +206,7 @@ function release(host: ReorderHost, mode: 'drop' | 'cancel'): void {
     moveItem(host, grab.key, grab.origin, true);
     say(host, 'cancel', grab.key);
     refocus(host, grab.key, false);
+    fire(host, 'drag-cancel', { key: grab.key });
     fire(host, 'drag-end', { key: grab.key, dropped: false });
     return;
   }
@@ -277,9 +279,31 @@ export function reorderKeydown(
       if (moved) refocus(host, key as Key, true);
       return;
     }
-    const to = indexOf(host, key as Key) + delta;
-    if (to < 0 || to >= rowsOf(host).length) {
-      live(host, delta < 0 ? 'Already at the start' : 'Already at the end');
+    const rows = rowsOf(host);
+    const dir = delta < 0 ? -1 : 1;
+    let to = indexOf(host, key as Key) + delta;
+    let refusal: string | undefined;
+    while (to >= 0 && to < rows.length) {
+      const verdict = dataViewFeatures.evalDrop?.(
+        host as never,
+        [key as Key],
+        rows[to]![host.keyField] as Key,
+        dir > 0 ? 'after' : 'before',
+        true,
+      );
+      if (!verdict || verdict.allowed) break;
+      refusal = verdict.reason ?? 'not allowed';
+      to += dir;
+    }
+    if (to < 0 || to >= rows.length) {
+      live(
+        host,
+        refusal
+          ? `Cannot move: ${refusal}`
+          : delta < 0
+            ? 'Already at the start'
+            : 'Already at the end',
+      );
       return;
     }
     const first = grab ?? {
@@ -346,6 +370,10 @@ export function reorderKeydown(
     event.key === keys.pickup &&
     !ctrl
   ) {
+    if (dataViewFeatures.isLocked?.(host as never, key as Key)) {
+      live(host, 'This item cannot be moved');
+      return handled();
+    }
     const carried = (
       dataViewFeatures.dragKeys as ((h: unknown, k: Key) => Key[]) | undefined
     )?.(host, key as Key) ?? [key as Key];

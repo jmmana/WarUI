@@ -1,4 +1,5 @@
 import { html, nothing, render, type TemplateResult } from 'lit';
+import { ifDefined } from 'lit/directives/if-defined.js';
 import { dataViewFeatures, registerDataViewFeatures } from './features.js';
 
 type Key = string | number;
@@ -8,6 +9,7 @@ interface Target {
   key: Key;
   position: Position;
   allowed: boolean;
+  reason?: string;
 }
 
 export interface WarDataViewDropContext {
@@ -25,6 +27,8 @@ export interface WarDataViewReorderOptions {
   touchLongPress?: number;
   /** Return false to cancel a drop. */
   beforeItemDrop?: (drop: WarDataViewDrop) => boolean | void;
+  /** Visual feedback for the drop effect. Default move. */
+  dropEffect?: 'move' | 'copy';
   /** Positions a target accepts. Default before and after. */
   dropPositions?: Position[] | ((item: Item) => Position[]);
   /** Edge band size in percent for before/after. Default 25. */
@@ -188,13 +192,22 @@ function hitTest(host: ReorderHost, x: number, y: number): Target | undefined {
         ? 'before'
         : 'after';
   const dragged = gestures.get(host)?.key;
-  return {
-    key,
-    position,
-    allowed:
-      !(gestures.get(host)?.keys ?? [dragged]).includes(key) &&
-      allowedList.includes(position),
-  };
+  const carried = gestures.get(host)?.keys ?? [dragged];
+  let allowed = !carried.includes(key) && allowedList.includes(position);
+  let reason: string | undefined;
+  if (allowed) {
+    const verdict = dataViewFeatures.evalDrop?.(
+      host as never,
+      carried as Key[],
+      key,
+      position,
+    );
+    if (verdict && !verdict.allowed) {
+      allowed = false;
+      reason = verdict.reason;
+    }
+  }
+  return { key, position, allowed, reason };
 }
 
 function indicatorOf(host: ReorderHost): HTMLElement | null {
@@ -230,6 +243,8 @@ function mark(host: ReorderHost, target?: Target, previous?: Target): void {
     const grid = host.layout === 'grid';
     const style = host.reorderOptions?.dropIndicator ?? 'line';
     indicator.setAttribute('data-style', style);
+    if (target.reason) indicator.setAttribute('title', target.reason);
+    else indicator.removeAttribute('title');
     indicator.setAttribute(
       'data-state',
       target.allowed ? 'allowed' : 'not-allowed',
@@ -291,11 +306,28 @@ function mark(host: ReorderHost, target?: Target, previous?: Target): void {
       targetItem: item,
       position: target.position,
       allowed: target.allowed,
+      reason: target.reason,
+      dropEffect: host.reorderOptions?.dropEffect ?? 'move',
     });
     host.announcement = target.allowed
       ? `drop ${target.position} ${itemLabel(item, target.key)}`
-      : 'drop not allowed here';
+      : `drop not allowed here${target.reason ? `: ${target.reason}` : ''}`;
   }
+}
+
+function freshVerdict(
+  host: ReorderHost,
+  gesture: Gesture,
+  target: Target,
+): boolean {
+  const verdict = dataViewFeatures.evalDrop?.(
+    host as never,
+    gesture.keys,
+    target.key,
+    target.position,
+    true,
+  );
+  return !verdict || verdict.allowed;
 }
 
 function finish(host: ReorderHost, drop: boolean): void {
@@ -309,9 +341,10 @@ function finish(host: ReorderHost, drop: boolean): void {
   rowEl(host, gesture.key)?.removeAttribute('data-dragging');
   mark(host);
   if (!gesture.dragging) return;
+  if (!drop) fire(host, 'drag-cancel', { key: gesture.key });
   let dropped = false;
   const target = gesture.target;
-  if (drop && target?.allowed) {
+  if (drop && target?.allowed && freshVerdict(host, gesture, target)) {
     const detail = resolveDrop(host, gesture.key, target.key, target.position);
     if (
       detail &&
@@ -422,6 +455,7 @@ function install(host: ReorderHost): void {
     if (!grip) return;
     const key = keyOfRow(host, row);
     if (key === undefined) return;
+    if (dataViewFeatures.isLocked?.(host as never, key)) return;
     const gesture: Gesture = {
       key,
       pointerId: event.pointerId,
@@ -474,6 +508,7 @@ export function renderReorderHandle(
     part="drag-handle"
     aria-label=${`Reorder ${label}`}
     ?disabled=${sorted}
+    aria-disabled=${ifDefined(dataViewFeatures.isLocked?.(host as never, key) ? 'true' : undefined)}
     title=${sorted ? 'Reordering is disabled while the view is sorted' : ''}
   >
     ⋮⋮

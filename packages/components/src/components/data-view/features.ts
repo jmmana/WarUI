@@ -194,6 +194,7 @@ import type {
 } from './editdirty.js';
 import type { addItem, isDraft, settleDraft } from './editcreate.js';
 import type { moveItem, renderReorderHandle, retarget } from './reorder.js';
+import type { evalDrop, isLocked } from './reorderrules.js';
 import type {
   dragKeys,
   hideDragPreview,
@@ -410,6 +411,8 @@ export interface WarDataViewFeatureSet {
   reorderKeydown?: typeof reorderKeydown;
   moveItem?: typeof moveItem;
   retarget?: typeof retarget;
+  evalDrop?: typeof evalDrop;
+  isLocked?: typeof isLocked;
   dragKeys?: typeof dragKeys;
   hideDragPreview?: typeof hideDragPreview;
   moveBlock?: typeof moveBlock;

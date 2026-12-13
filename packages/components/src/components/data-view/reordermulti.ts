@@ -25,8 +25,6 @@ declare module './reorder.js' {
     dragCountBadge?: boolean;
     /** Keep the items' original relative order. Default true. */
     preserveOrder?: boolean;
-    /** Items that cannot be dragged along with a selection. */
-    canDrag?: (item: Item) => boolean;
   }
 }
 
@@ -56,7 +54,7 @@ export function dragKeys(host: MultiHost, key: Key): Key[] {
           .filter((k) => wanted.has(k));
   return ordered.filter((k) => {
     const item = rows.find((row) => row[host.keyField] === k);
-    return !!item && options?.canDrag?.(item) !== false;
+    return !!item && dataViewFeatures.isLocked?.(host as never, k) !== true;
   });
 }
 

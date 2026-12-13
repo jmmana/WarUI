@@ -728,3 +728,120 @@ describe('WarDataView DATA-A08 multi drag', () => {
     expect(element.canUndo).toBe(false);
   });
 });
+
+describe('WarDataView DATA-A08 drag rules', () => {
+  const build = async (options: object): Promise<WarDataView> => {
+    const element = await make({});
+    (element as any).reorderable = true;
+    (element as any).reorderOptions = { dragHandle: 'item', ...options };
+    await element.updateComplete;
+    return element;
+  };
+  const stub = (element: WarDataView, at: () => number) => {
+    const rowsEl = [
+      ...element.shadowRoot!.querySelectorAll<HTMLElement>('[role="row"]'),
+    ];
+    (element.shadowRoot as any).elementsFromPoint = () => [rowsEl[at()]];
+    for (const r of rowsEl)
+      (r as any).getBoundingClientRect = () => ({
+        top: 0,
+        left: 0,
+        width: 100,
+        height: 100,
+      });
+    return (type: string, y: number, from = 4): void => {
+      const event = new MouseEvent(type, {
+        bubbles: true,
+        composed: true,
+        cancelable: true,
+        clientY: y,
+      });
+      Object.assign(event, { pointerId: 1, pointerType: 'mouse' });
+      rowsEl[from]!.dispatchEvent(event);
+    };
+  };
+  it('DATA-A08-F17 locked items do not lift and rejected drops change nothing', async () => {
+    const rule = vi.fn(({ target, position }: any) =>
+      target.id < 2 && position === 'before'
+        ? { allowed: false, reason: 'pinned' }
+        : true,
+    );
+    const element = await build({
+      canDrag: (item: any) => item.id !== 5,
+      canDrop: rule,
+    });
+    let at = 0;
+    const send = stub(element, () => at);
+    const moved = vi.fn();
+    const cancelled = vi.fn();
+    element.addEventListener('war-item-reorder', moved);
+    element.addEventListener('war-drag-cancel', cancelled);
+    send('pointerdown', 0, 5);
+    send('pointermove', 90, 5);
+    expect(q(element, '[data-dragging]')).toBeNull();
+    send('pointerup', 90, 5);
+    send('pointerdown', 0);
+    send('pointermove', 10);
+    const indicator = q(element, '[part="drop-indicator"]')!;
+    expect(indicator.getAttribute('data-state')).toBe('not-allowed');
+    expect(indicator.getAttribute('title')).toBe('pinned');
+    const calls = rule.mock.calls.length;
+    send('pointermove', 12);
+    send('pointermove', 14);
+    expect(rule.mock.calls.length).toBe(calls);
+    send('pointerup', 10);
+    expect(moved).not.toHaveBeenCalled();
+    expect((element.data as any[])[4].id).toBe(4);
+    expect(element.canUndo).toBe(false);
+    send('pointerdown', 0);
+    send('pointermove', 10);
+    q(element, '[data-key="4"]')!.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'Escape',
+        bubbles: true,
+        composed: true,
+      }),
+    );
+    expect(cancelled).toHaveBeenCalledTimes(1);
+  });
+  it('DATA-A08-F17 survives throwing rules and keyboard skips invalid positions with a reason', async () => {
+    const throwing = await build({
+      canDrop: () => {
+        throw new Error('boom');
+      },
+    });
+    const send = stub(throwing, () => 0);
+    send('pointerdown', 0);
+    send('pointermove', 10);
+    expect(
+      q(throwing, '[part="drop-indicator"]')!.getAttribute('data-state'),
+    ).toBe('not-allowed');
+    send('pointerup', 10);
+    expect((throwing.data as any[])[0].id).toBe(0);
+    const element = await build({
+      canDrop: ({ target }: any) =>
+        target.id === 2 ? { allowed: false, reason: 'item two is full' } : true,
+      canDrag: (item: any) => item.id !== 5,
+    });
+    const kb = (id: number, key: string): void => {
+      q(element, `[data-key="${id}"]`)!.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key,
+          bubbles: true,
+          cancelable: true,
+          composed: true,
+        }),
+      );
+    };
+    kb(1, ' ');
+    kb(1, 'ArrowDown');
+    expect((element.data as any[]).map((r) => r.id).slice(0, 4)).toEqual([
+      0, 2, 3, 1,
+    ]);
+    kb(1, ' ');
+    kb(5, ' ');
+    expect(q(element, '[part="reorder-live"]')!.textContent).toBe(
+      'This item cannot be moved',
+    );
+  });
+});
