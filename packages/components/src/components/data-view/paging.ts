@@ -4,13 +4,20 @@ import { registerDataViewFeatures } from './features.js';
 export type WarDataViewPagerVariant = 'numbered' | 'simple' | 'jumpTo';
 
 export interface WarDataViewPagingOptions {
-  mode?: 'pager';
+  mode?: 'pager' | 'loadMore' | 'infinite';
   variant?: WarDataViewPagerVariant;
   /** 1-based active page. */
   page?: number;
   pageSize?: number;
   maxVisiblePages?: number;
   showFirstLast?: boolean;
+  /** Server paging: fetches one page; a newer request aborts the previous. */
+  load?: (
+    params: WarDataViewPageLoadParams,
+    signal: AbortSignal,
+  ) => Promise<WarDataViewPageLoadResult>;
+  totalCount?: number;
+  cachePages?: number;
   pageSizeOptions?: (number | 'all')[];
   showPageSizeSelector?: boolean;
   pageSizeChangeStrategy?: 'keepFirstItem' | 'resetToFirst';
@@ -32,6 +39,18 @@ export interface WarDataViewPageInfo {
   total: number;
 }
 
+export interface WarDataViewPageLoadParams {
+  page: number;
+  pageSize: number;
+  sort: unknown;
+  filter: string;
+}
+
+export interface WarDataViewPageLoadResult {
+  items: Record<string, unknown>[];
+  total?: number;
+}
+
 export interface WarDataViewPageLabelInfo {
   page: number;
   pageCount: number;
@@ -51,8 +70,11 @@ export interface WarDataViewPageChange {
 export type WarDataViewPageWindowItem =
   { type: 'page'; page: number } | { type: 'ellipsis' };
 
-interface PagingHost extends HTMLElement {
+export interface PagingHost extends HTMLElement {
   paging?: WarDataViewPagingOptions;
+  sortDescriptors?: unknown;
+  searchText?: string;
+  data?: Record<string, unknown>[];
   onPageChange?: (detail: never) => void;
   emit(name: string, detail: unknown): void;
   requestUpdate(): void;
@@ -65,6 +87,7 @@ export interface WarDataViewPageSizeChange {
 }
 
 interface State {
+  remote?: RemoteState;
   width?: number;
   observer?: ResizeObserver;
   jumpError?: string;
@@ -73,6 +96,34 @@ interface State {
   total: number;
   announcement: string;
 }
+
+export interface RemoteState {
+  seq: number;
+  controller?: AbortController;
+  cache: Map<string, WarDataViewPageLoadResult>;
+  signature: string;
+  loading: boolean;
+  error?: unknown;
+  known?: number;
+}
+
+export const remoteOf = (host: PagingHost): RemoteState => {
+  const state = stateOf(host);
+  return (state.remote ??= {
+    seq: 0,
+    cache: new Map(),
+    signature: '',
+    loading: false,
+  });
+};
+
+export const announce = (host: PagingHost, text: string): void => {
+  stateOf(host).announcement = text;
+};
+export const setTotal = (host: PagingHost, total: number): void => {
+  stateOf(host).total = total;
+};
+export const pagingState = (host: PagingHost): State => stateOf(host);
 
 const states = new WeakMap<object, State>();
 const stateOf = (host: PagingHost): State => {
@@ -146,6 +197,7 @@ export function getPageInfo(host: PagingHost): WarDataViewPageInfo {
 export function pageSlice<T>(host: PagingHost, entries: T[]): T[] {
   if (!host.paging) return entries;
   const state = stateOf(host);
+  if (host.paging.load) return entries;
   state.total = entries.length;
   state.page = clampPage(state.page, countOf(host));
   const size = sizeOf(host);
@@ -303,7 +355,13 @@ export function renderPager(
   const where = options.position ?? 'bottom';
   if (where !== 'both' && where !== position) return nothing;
   const info = getPageInfo(host);
-  if (!info.total) return nothing;
+  const failure = remoteOf(host).error
+    ? html`<div role="alert" part="pager-error">
+        Could not load the page.
+        <button type="button" @click=${() => refreshPaging(host)}>Retry</button>
+      </div>`
+    : nothing;
+  if (!info.total) return failure;
   const go = (page: number) => () => goToPagerPage(host, page, 'user');
   const first = info.page <= 1;
   const last = info.page >= info.pageCount;
@@ -418,7 +476,17 @@ export function renderPager(
   </nav>`;
 }
 
+/** Clears the page cache and reloads the current page. */
+export function refreshPaging(host: PagingHost): void {
+  const remote = remoteOf(host);
+  remote.cache.clear();
+  remote.signature = '';
+  remote.error = undefined;
+  host.requestUpdate();
+}
+
 registerDataViewFeatures({
+  refreshPaging,
   pageSlice,
   getPageInfo,
   goToPagerPage,

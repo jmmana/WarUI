@@ -229,9 +229,12 @@ export type {
   WarDataViewVirtualizeOptions,
 } from './groupvirtual.js';
 import './paging.js';
+import './pagingremote.js';
 export type {
   WarDataViewPageChange,
   WarDataViewPageInfo,
+  WarDataViewPageLoadParams,
+  WarDataViewPageLoadResult,
   WarDataViewPageLabelInfo,
   WarDataViewPagerVariant,
   WarDataViewPageSizeChange,

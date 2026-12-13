@@ -67,10 +67,12 @@ import type {
   commitJump,
   pageSlice,
   pageWindow,
+  refreshPaging,
   setPageSize,
   setPagerContainerWidth,
   renderPager,
 } from './paging.js';
+import type { syncPaging } from './pagingremote.js';
 import type {
   ariaForRow,
   buildRowModel,
@@ -163,6 +165,8 @@ export interface WarDataViewFeatureSet {
   setViewState?: typeof setViewState;
   csvCell?: typeof csvCell;
   pageSlice?: typeof pageSlice;
+  syncPaging?: typeof syncPaging;
+  refreshPaging?: typeof refreshPaging;
   activeVariant?: typeof activeVariant;
   commitJump?: typeof commitJump;
   setPagerContainerWidth?: typeof setPagerContainerWidth;

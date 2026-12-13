@@ -4463,9 +4463,16 @@ export class WarDataView extends WarElement {
       focused: this.focusedKey === key,
       group: this.groupBy
         ? display(
-            (typeof this.groupBy === 'function'
-              ? this.groupBy(item)
-              : item[this.groupBy]) ?? 'Ungrouped',
+            (() => {
+              const first = Array.isArray(this.groupBy)
+                ? this.groupBy[0]
+                : this.groupBy;
+              return typeof first === 'function'
+                ? first(item)
+                : first
+                  ? item[first]
+                  : undefined;
+            })() ?? 'Ungrouped',
           )
         : undefined,
       locale: this.locale,
@@ -4885,6 +4892,7 @@ export class WarDataView extends WarElement {
     const rendered = this.renderedKeys.splice(0);
     if (rendered.length) this.onRowsRendered?.(rendered);
     this.runHooks(false);
+    if (this.paging) F.syncPaging?.(this as never);
     if (this.groupDataSource) F.syncLazyGroups?.(this as never);
     if (this.groupBy || this.groupsSeen) {
       this.notifyGroups();
@@ -5150,6 +5158,9 @@ export class WarDataView extends WarElement {
   }
   getPageInfo(): WarDataViewPageInfo | undefined {
     return F.getPageInfo?.(this as never);
+  }
+  refresh(): void {
+    F.refreshPaging?.(this as never);
   }
   setPagerContainerWidth(width: number): void {
     F.setPagerContainerWidth?.(this as never, width);
