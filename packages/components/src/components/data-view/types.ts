@@ -416,3 +416,10 @@ export interface WarDataViewHookContext {
   key: WarDataViewKey;
 }
 export type WarDataViewItemHook = (context: WarDataViewHookContext) => void;
+
+export interface WarDataViewHighlight {
+  fields?: string[];
+  caseSensitive?: boolean;
+  ignoreDiacritics?: boolean;
+  className?: string;
+}

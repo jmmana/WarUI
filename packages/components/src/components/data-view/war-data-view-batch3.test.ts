@@ -1,4 +1,4 @@
-import { html } from 'lit';
+import { html, render as render_ } from 'lit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { WarDataView } from './war-data-view.js';
 import './war-data-view.js';
@@ -1240,5 +1240,42 @@ describe('WarDataView DATA-A03-F13 render hooks', () => {
     expect([...active].sort()).toEqual([2, 3]);
     element.remove();
     expect(active.size).toBe(0);
+  });
+});
+
+describe('WarDataView DATA-A03-F14 search highlighting', () => {
+  it('DATA-A03-F14 highlightText folds diacritics, escapes regex and merges overlaps', async () => {
+    const element = view();
+    const render = (text: string, query: string): string => {
+      const host = document.createElement('div');
+      render_(element.highlightText(text, query), host);
+      return host.innerHTML.replace(/<!--.*?-->/g, '');
+    };
+    expect(render('Café con leche', 'cafe')).toBe(
+      '<mark class="">Café</mark> con leche',
+    );
+    expect(render('a.b a+b', 'a.b')).toBe('<mark class="">a.b</mark> a+b');
+    expect(render('abcdef', 'abc cde')).toBe('<mark class="">abcde</mark>f');
+    expect(render('plain', '   ')).toBe('plain');
+    expect(render('<b>x</b>', 'x')).toContain('&lt;b&gt;<mark');
+    element.highlight = { caseSensitive: true, ignoreDiacritics: false };
+    expect(render('Cafe cafe', 'cafe')).toBe('Cafe <mark class="">cafe</mark>');
+  });
+
+  it('DATA-A03-F14 marks mapped fields inside items and filters with diacritics ignored', async () => {
+    const element = view();
+    element.fieldMap = { title: 'title', description: 'description' };
+    element.highlight = { fields: ['title'] };
+    element.data = [
+      { id: 1, title: 'Café', description: 'cafe' },
+      { id: 2, title: 'Tea', description: 'x' },
+    ];
+    await mount(element);
+    element.searchText = 'cafe';
+    await element.updateComplete;
+    const root = element.shadowRoot!;
+    expect(root.querySelectorAll('[role="row"][data-key]')).toHaveLength(1);
+    expect(root.querySelector('[part="title"] mark')!.textContent).toBe('Café');
+    expect(root.querySelector('[part="description"] mark')).toBeNull();
   });
 });

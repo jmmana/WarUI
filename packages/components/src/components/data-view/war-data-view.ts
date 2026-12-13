@@ -64,6 +64,7 @@ import type {
   WarDataViewSlotContext,
   WarDataViewSlots,
   WarDataViewEmptyContext,
+  WarDataViewHighlight,
   WarDataViewHookContext,
   WarDataViewItemHook,
   WarDataViewItemClassFn,
@@ -256,6 +257,7 @@ export class WarDataView extends WarElement {
     searchText: { attribute: false },
     toolbarPosition: { attribute: 'toolbar-position', reflect: true },
     templates: { attribute: false },
+    highlight: { attribute: false },
     itemRendered: { attribute: false },
     itemUpdated: { attribute: false },
     itemRemoved: { attribute: false },
@@ -447,6 +449,7 @@ export class WarDataView extends WarElement {
   declare itemRemoved?: WarDataViewItemHook;
   declare viewRendered?: (contexts: WarDataViewHookContext[]) => void;
   private hooked = new Map<string, WarDataViewHookContext>();
+  declare highlight?: WarDataViewHighlight | boolean;
   declare templateSelector?: WarDataViewTemplateSelector;
   declare fallbackTemplateKey?: string;
   declare persistLayout: boolean;
@@ -1314,13 +1317,17 @@ export class WarDataView extends WarElement {
     let entries = [...this.keyed];
     if (this.filter)
       entries = entries.filter(([, item]) => this.filter?.(item));
-    const needle = this.searchText.trim().toLowerCase();
+    const fold = (text: string): string =>
+      this.highlightOptions().on && this.highlightOptions().ignoreDiacritics
+        ? text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+        : text.toLowerCase();
+    const needle = fold(this.searchText.trim());
     if (needle)
       entries = entries.filter(([, item]) =>
         Object.values(item).some(
           (value) =>
             (typeof value === 'string' || typeof value === 'number') &&
-            String(value).toLowerCase().includes(needle),
+            fold(String(value)).includes(needle),
         ),
       );
     if (this.sortDescriptors.length && !this.remoteOperations.sort)
@@ -1563,6 +1570,8 @@ export class WarDataView extends WarElement {
       changes.has('rowColumns') ||
       changes.has('tableWidth') ||
       changes.has('templates') ||
+      changes.has('highlight') ||
+      (changes.has('searchText') && Boolean(this.highlight)) ||
       changes.has('templateSelector') ||
       changes.has('fallbackTemplateKey') ||
       changes.has('fieldMap') ||
@@ -2894,6 +2903,91 @@ export class WarDataView extends WarElement {
       return undefined;
     }
   }
+  private highlightOptions(): Required<WarDataViewHighlight> & {
+    on: boolean;
+  } {
+    const option = this.highlight;
+    const given = typeof option === 'object' ? option : {};
+    return {
+      on: Boolean(option),
+      fields: given.fields ?? ['title', 'subtitle', 'description'],
+      caseSensitive: given.caseSensitive ?? false,
+      ignoreDiacritics: given.ignoreDiacritics ?? true,
+      className: given.className ?? '',
+    };
+  }
+  /** Wraps matches of the query terms in mark elements; text nodes only. */
+  highlightText(
+    text: string,
+    query: string = this.searchText,
+  ): WarDataViewTemplateResult {
+    const options = this.highlightOptions();
+    const terms = query.split(/\s+/).filter(Boolean);
+    if (!terms.length || !text) return html`${text}`;
+    const fold = (value: string): { text: string; origin: number[] } => {
+      let out = '';
+      const origin: number[] = [];
+      let at = 0;
+      for (const char of value) {
+        let piece = char;
+        if (options.ignoreDiacritics)
+          piece = piece.normalize('NFD').replace(/\p{M}/gu, '');
+        if (!options.caseSensitive) piece = piece.toLowerCase();
+        for (let i = 0; i < piece.length; i++) origin.push(at);
+        out += piece;
+        at += char.length;
+      }
+      origin.push(at);
+      return { text: out, origin };
+    };
+    const folded = fold(text);
+    const ranges: [number, number][] = [];
+    for (const term of terms) {
+      const needle = fold(term).text;
+      if (!needle) continue;
+      for (
+        let from = folded.text.indexOf(needle);
+        from !== -1;
+        from = folded.text.indexOf(needle, from + needle.length)
+      )
+        ranges.push([
+          folded.origin[from]!,
+          folded.origin[from + needle.length]!,
+        ]);
+    }
+    if (!ranges.length) return html`${text}`;
+    ranges.sort((a, b) => a[0] - b[0]);
+    const merged: [number, number][] = [];
+    for (const range of ranges) {
+      const last = merged.at(-1);
+      if (last && range[0] <= last[1]) last[1] = Math.max(last[1], range[1]);
+      else merged.push([...range]);
+    }
+    const parts: WarDataViewTemplateResult[] = [];
+    let cursor = 0;
+    for (const [start, end] of merged) {
+      if (start > cursor) parts.push(html`${text.slice(cursor, start)}`);
+      parts.push(
+        html`<mark class=${options.className}>${text.slice(start, end)}</mark>`,
+      );
+      cursor = end;
+    }
+    if (cursor < text.length) parts.push(html`${text.slice(cursor)}`);
+    return html`${parts}`;
+  }
+  private highlighted(
+    item: WarDataViewItem,
+    field: string,
+    value: unknown,
+  ): WarDataViewTemplateResult {
+    const options = this.highlightOptions();
+    const text = display(value);
+    return options.on &&
+      this.searchText.trim() &&
+      options.fields.includes(field)
+      ? this.highlightText(text)
+      : html`${text}`;
+  }
   private defaultItem(item: WarDataViewItem): WarDataViewTemplateResult {
     const title = this.getFieldValue(item, 'title');
     const subtitle = this.getFieldValue(item, 'subtitle');
@@ -2907,9 +3001,13 @@ export class WarDataView extends WarElement {
     )
       return html`${Object.values(item).map(display).join(' · ')}`;
     return html`${image ? html`<img part="image" alt="" src=${display(image)} />` : nothing}
-      <span part="title">${display(title)}</span>
-      <span part="subtitle">${display(subtitle)}</span>
-      <span part="description">${display(description)}</span>
+      <span part="title">${this.highlighted(item, 'title', title)}</span>
+      <span part="subtitle"
+        >${this.highlighted(item, 'subtitle', subtitle)}</span
+      >
+      <span part="description"
+        >${this.highlighted(item, 'description', description)}</span
+      >
       ${badge !== undefined ? html`<span part="badge">${display(badge)}</span>` : nothing}`;
   }
   /** Mapped title is the item accessible name unless the template sets its own aria-label. */

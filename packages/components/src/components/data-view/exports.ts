@@ -6,6 +6,7 @@ export type {
   WarDataViewSlotContext,
   WarDataViewSlots,
   WarDataViewEmptyContext,
+  WarDataViewHighlight,
   WarDataViewHookContext,
   WarDataViewItemHook,
   WarDataViewItemClassFn,
