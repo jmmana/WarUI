@@ -736,4 +736,55 @@ describe('WarMonthYearPicker A03 — Multiple and Discrete Selection', () => {
     expect(r2.selection).toHaveLength(3);
     expect(changes).toBe(0);
   });
+
+  it('MONT-A03-F26 Bulk selection presets and patterns', async () => {
+    const refDate = new Date(2025, 11, 1); // Dec 2025
+    const el = await makeMulti({
+      presetReferenceDate: refDate,
+      presetMode: 'replace',
+      maxSelections: 3,
+      isItemDisabled: (i: { year: number; month?: number }) => i.year === 2024,
+      valueFormat: 'iso-string',
+      multiPresets: [
+        {
+          id: 'dec-last-4',
+          label: 'Dec last 4 years',
+          resolve: (d: Date) =>
+            [0, 1, 2, 3].map((off) => ({
+              year: d.getFullYear() - off,
+              month: 12,
+            })),
+        },
+      ],
+    });
+    const applied: { id: string; skipped: unknown[]; truncated: boolean }[] = [];
+    el.addEventListener('war-preset-apply', (e) => {
+      applied.push(
+        (e as CustomEvent<{ id: string; skipped: unknown[]; truncated: boolean }>)
+          .detail,
+      );
+    });
+
+    el.shadowRoot
+      ?.querySelector<HTMLButtonElement>("[data-multi-preset='dec-last-4']")
+      ?.click();
+    await el.updateComplete;
+    expect(applied[0]?.id).toBe('dec-last-4');
+    expect(applied[0]?.skipped).toEqual([{ year: 2024, month: 12 }]);
+    expect(el.getSelection()).toEqual(['2022-12', '2023-12', '2025-12']);
+    expect(
+      el.shadowRoot
+        ?.querySelector("[data-multi-preset='dec-last-4']")
+        ?.getAttribute('aria-pressed'),
+    ).toBe('true');
+
+    // Manual change clears preset highlight
+    multiCell(el, '2025-12')?.click();
+    await el.updateComplete;
+    expect(
+      el.shadowRoot
+        ?.querySelector("[data-multi-preset='dec-last-4']")
+        ?.getAttribute('aria-pressed'),
+    ).toBe('false');
+  });
 });
