@@ -229,4 +229,32 @@ describe('WarMonthYearPicker A06 — Constraints and Disabled Values', () => {
     expect(errSpy).toHaveBeenCalled();
     errSpy.mockRestore();
   });
+
+  it('MONT-A06-F08 isYearDisabled callback', async () => {
+    let monthCbCalls = 0;
+    const el = await makeConstrained({
+      inline: true,
+      viewYear: 2019,
+      isYearDisabled: (year) =>
+        year === 2018 || year === 2019
+          ? { disabled: true, reason: 'Archived fiscal year' }
+          : false,
+      isMonthDisabled: () => {
+        monthCbCalls++;
+        return false;
+      },
+    });
+    // All 12 months of 2019 are disabled and inherit year reason
+    const cells = pickerCells(el);
+    expect(cells.every((c) => c.getAttribute('aria-disabled') === 'true')).toBe(true);
+    expect(el.getPeriodState('2019-06').winningReason).toBe('Archived fiscal year');
+    // isMonthDisabled was short-circuited for months of disabled year
+    expect(monthCbCalls).toBe(0);
+
+    // Year grid marks 2018 & 2019 disabled
+    await el.setView('year');
+    await el.updateComplete;
+    const cell2019 = pickerCells(el).find((c) => c.dataset.key === '2019');
+    expect(cell2019?.getAttribute('aria-disabled')).toBe('true');
+  });
 });
