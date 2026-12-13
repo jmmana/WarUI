@@ -192,6 +192,10 @@ export class WarDataView extends WarElement {
     onTransitionEnd: { attribute: false },
     preserveFocus: { type: Boolean, attribute: 'preserve-focus' },
     scrollAnchor: { type: String, attribute: 'scroll-anchor' },
+    responsiveMode: { type: String, attribute: 'responsive-mode' },
+    minItemWidth: { type: Number, attribute: 'min-item-width' },
+    maxColumns: { type: Number, attribute: 'max-columns' },
+    onColumnsChange: { attribute: false },
     gap: { type: String },
     rowGap: { type: String, attribute: 'row-gap' },
     columnGap: { type: String, attribute: 'column-gap' },
@@ -287,6 +291,12 @@ export class WarDataView extends WarElement {
   declare preserveFocus: boolean;
   declare scrollAnchor: 'focused' | 'first-visible' | 'top';
   private restoreFocusKey?: WarDataViewKey;
+  declare responsiveMode: 'none' | 'container' | 'viewport';
+  declare minItemWidth: number;
+  declare maxColumns: number;
+  declare onColumnsChange?: (columns: number) => void;
+  private responsiveObserver?: ResizeObserver;
+  private lastResponsiveWidth = -1;
   declare gap: string;
   declare rowGap?: string;
   declare columnGap?: string;
@@ -409,6 +419,9 @@ export class WarDataView extends WarElement {
     this.transitionMaxItems = 50;
     this.preserveFocus = true;
     this.scrollAnchor = 'focused';
+    this.responsiveMode = 'none';
+    this.minItemWidth = 200;
+    this.maxColumns = 12;
     this.gap = 'md';
     this.masonryOrder = 'balanced';
     this.stripAtStart = true;
@@ -559,6 +572,7 @@ export class WarDataView extends WarElement {
   }
   override disconnectedCallback(): void {
     document.removeEventListener('visibilitychange', this.onVisibility);
+    this.responsiveObserver?.disconnect();
     this.clearPoll();
     this.detachSource();
     super.disconnectedCallback();
@@ -947,6 +961,15 @@ export class WarDataView extends WarElement {
         '--war-data-view-media-placeholder',
         this.mediaPlaceholder ?? 'transparent',
       );
+    }
+    if (
+      changes.has('responsiveMode') ||
+      changes.has('minItemWidth') ||
+      changes.has('maxColumns')
+    ) {
+      this.lastResponsiveWidth = -1;
+      this.syncResponsiveObserver();
+      this.updateResponsiveColumns();
     }
     if (changes.has('stripItemWidth'))
       this.style.setProperty(
@@ -1924,6 +1947,40 @@ export class WarDataView extends WarElement {
     if (this.scrollAnchor === 'focused')
       row.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
     else if (this.scrollAnchor === 'top') this.scrollTop = 0;
+  }
+  /** columns = min(maxColumns, max(1, floor((width + gap) / (minItemWidth + gap)))) */
+  computeColumns(width: number, gap: number): number {
+    return Math.min(
+      Math.max(1, Math.trunc(this.maxColumns) || 1),
+      Math.max(1, Math.floor((width + gap) / (this.minItemWidth + gap))),
+    );
+  }
+  /** Recomputes gridColumns from the container (or viewport) width; 1px hysteresis, defers at zero width. */
+  updateResponsiveColumns(): void {
+    if (this.responsiveMode === 'none') return;
+    const width =
+      this.responsiveMode === 'viewport'
+        ? globalThis.innerWidth
+        : this.getBoundingClientRect().width;
+    if (!(width > 0)) return;
+    if (Math.abs(width - this.lastResponsiveWidth) < 1) return;
+    this.lastResponsiveWidth = width;
+    const gap = Number.parseFloat(this.resolveGap(this.columnGap ?? this.gap));
+    const next = this.computeColumns(width, Number.isFinite(gap) ? gap : 0);
+    if (next === this.gridColumns) return;
+    this.gridColumns = next;
+    this.onColumnsChange?.(next);
+    this.emit('columns-change', { columns: next });
+  }
+  private syncResponsiveObserver(): void {
+    this.responsiveObserver?.disconnect();
+    this.responsiveObserver = undefined;
+    if (this.responsiveMode === 'none' || typeof ResizeObserver === 'undefined')
+      return;
+    this.responsiveObserver = new ResizeObserver(() =>
+      requestAnimationFrame(() => this.updateResponsiveColumns()),
+    );
+    this.responsiveObserver.observe(this);
   }
   private recordFlip(): void {
     if (!this.flipEnabled()) return;

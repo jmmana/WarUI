@@ -395,3 +395,31 @@ describe('WarDataView DATA-A02-F12 focus, selection and scroll preservation', ()
     expect(element.shadowRoot!.activeElement).toBeNull();
   });
 });
+
+describe('WarDataView DATA-A02-F13 container-query responsive columns', () => {
+  it('DATA-A02-F13 derives columns from the width, notifies only on change and defers at zero width', async () => {
+    const element = view();
+    element.layout = 'grid';
+    element.responsiveMode = 'container';
+    element.minItemWidth = 200;
+    element.maxColumns = 4;
+    element.gap = 'none';
+    element.data = [{ id: 1 }];
+    const seen: number[] = [];
+    element.onColumnsChange = (columns) => seen.push(columns);
+    let width = 0;
+    element.getBoundingClientRect = () => ({ width }) as DOMRect;
+    await mount(element);
+    expect(seen).toEqual([]);
+    width = 450;
+    element.updateResponsiveColumns();
+    expect(element.gridColumns).toBe(2);
+    width = 450.5;
+    element.updateResponsiveColumns();
+    width = 5000;
+    element.updateResponsiveColumns();
+    expect(element.gridColumns).toBe(4);
+    expect(seen).toEqual([2, 4]);
+    expect(element.computeColumns(100, 16)).toBe(1);
+  });
+});
