@@ -24,7 +24,10 @@ export default datalistExample({
         items: values.broken ? 'data.rows' : 'data',
         total: 'meta.total',
       },
-      headers: values.auth ? { authorization: 'Bearer demo' } : {},
+      headers: (values.auth ? { authorization: 'Bearer demo' } : {}) as Record<
+        string,
+        string
+      >,
       // In-page mock server: no network access is needed.
       fetchImpl: ((input: string) => {
         const params = new URL(input, 'http://mock.local').searchParams;

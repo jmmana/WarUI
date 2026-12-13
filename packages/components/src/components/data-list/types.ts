@@ -229,3 +229,34 @@ export interface WarDataListLayoutStrategy {
   ): number | undefined;
   role?: 'list' | 'grid' | 'none';
 }
+
+export type WarDataListSelectionMode = 'none' | 'single' | 'multiple';
+export type WarDataListSelectionBehavior = 'replace' | 'toggle';
+export type WarDataListSelectionSource = 'user' | 'api' | 'data' | 'prop';
+export type WarDataListSelectAllScope = 'page' | 'loaded' | 'dataset';
+export type WarDataListPruneMissing = 'never' | 'onRefresh' | 'immediate';
+export type WarDataListActivationMode =
+  'none' | 'single-click' | 'double-click';
+export type WarDataListContextMenuSelects = 'auto' | 'always' | 'never';
+export interface WarDataListSelectionChange {
+  keys: WarDataListKey[];
+  added: WarDataListKey[];
+  removed: WarDataListKey[];
+  reason: string;
+  source: WarDataListSelectionSource;
+}
+export interface WarDataListSelectionDescriptor {
+  all: boolean;
+  keys: WarDataListKey[];
+  exceptions: WarDataListKey[];
+  filter: unknown;
+  count: number;
+}
+export interface WarDataListSelectionProposal {
+  current: WarDataListKey[];
+  proposed: WarDataListKey[];
+  reason: string;
+}
+export type WarDataListBeforeSelectionChange = (
+  proposal: WarDataListSelectionProposal,
+) => boolean | WarDataListKey[];

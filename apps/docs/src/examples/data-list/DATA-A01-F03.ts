@@ -44,7 +44,7 @@ export default datalistExample({
       list.items = [...list.items, { id: 2, text: 'Duplicate task 3' }];
     });
     button('Look up selected key', () =>
-      log(JSON.stringify(list.getItemByKey(list.selectedKeys[0]))),
+      log(JSON.stringify(list.getItemByKey(list.selectedKeys[0] ?? ''))),
     );
   },
 });

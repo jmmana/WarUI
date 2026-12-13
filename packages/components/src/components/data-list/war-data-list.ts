@@ -62,7 +62,26 @@ import type {
   WarDataListTemplateContext,
   WarDataListTemplateDefinition,
   WarDataListTransitions,
+  WarDataListActivationMode,
+  WarDataListBeforeSelectionChange,
+  WarDataListContextMenuSelects,
+  WarDataListPruneMissing,
+  WarDataListSelectAllScope,
+  WarDataListSelectionBehavior,
+  WarDataListSelectionChange,
+  WarDataListSelectionDescriptor,
+  WarDataListSelectionMode,
+  WarDataListSelectionSource,
 } from './types.js';
+import {
+  applyClick,
+  applyLimits,
+  diffKeys,
+  rangeBetween,
+  sameKeys,
+  triState,
+  typeaheadMatch,
+} from './selection.js';
 
 interface Row {
   key: WarDataListKey;
@@ -197,6 +216,77 @@ export class WarDataList extends WarElement {
     stateStorage: { attribute: false },
     transitions: { attribute: false },
     keyboardNavigation: { type: Boolean, attribute: 'keyboard-navigation' },
+    selectionMode: { attribute: 'selection-mode' },
+    defaultSelectedKeys: { attribute: false },
+    selectionControlled: { type: Boolean, attribute: 'selection-controlled' },
+    allowDeselect: { type: Boolean, attribute: 'allow-deselect' },
+    selectionFollowsFocus: {
+      type: Boolean,
+      attribute: 'selection-follows-focus',
+    },
+    additiveModifier: { attribute: 'additive-modifier' },
+    selectionBehavior: { attribute: 'selection-behavior' },
+    autoToggleOnTouch: { type: Boolean, attribute: 'auto-toggle-on-touch' },
+    rangeSelection: { type: Boolean, attribute: 'range-selection' },
+    checkboxSelection: { type: Boolean, attribute: 'checkbox-selection' },
+    checkboxPosition: { attribute: 'checkbox-position' },
+    checkboxPlaceholder: { type: Boolean, attribute: 'checkbox-placeholder' },
+    bodyClickSelects: { type: Boolean, attribute: 'body-click-selects' },
+    renderCheckbox: { attribute: false },
+    disabledKeys: { attribute: false },
+    isItemDisabled: { attribute: false },
+    disabledFocusable: { type: Boolean, attribute: 'disabled-focusable' },
+    isItemSelectable: { attribute: false },
+    preserveSelectionOnDataChange: {
+      type: Boolean,
+      attribute: 'preserve-selection-on-data-change',
+    },
+    pruneMissingKeys: { attribute: 'prune-missing-keys' },
+    selectAllScope: { attribute: 'select-all-scope' },
+    showSelectAllCheckbox: {
+      type: Boolean,
+      attribute: 'show-select-all-checkbox',
+    },
+    selectAllLabel: { attribute: 'select-all-label' },
+    selectionModel: { attribute: 'selection-model' },
+    totalCount: { type: Number, attribute: 'total-count' },
+    page: { type: Number },
+    maxSelection: { type: Number, attribute: 'max-selection' },
+    minSelection: { type: Number, attribute: 'min-selection' },
+    beforeSelectionChange: { attribute: false },
+    doubleClickSelects: { type: Boolean, attribute: 'double-click-selects' },
+    clickTargetFilter: { attribute: false },
+    activationMode: { attribute: 'activation-mode' },
+    itemHref: { attribute: false },
+    activateOnEnter: { type: Boolean, attribute: 'activate-on-enter' },
+    longPressDelay: { type: Number, attribute: 'long-press-delay' },
+    longPressEntersSelection: {
+      type: Boolean,
+      attribute: 'long-press-enters-selection',
+    },
+    contextMenuSelects: { attribute: 'context-menu-selects' },
+    renderContextMenu: { attribute: false },
+    disableNativeContextMenu: {
+      type: Boolean,
+      attribute: 'disable-native-context-menu',
+    },
+    typeahead: { type: Boolean },
+    keyboardSelectAll: { type: Boolean, attribute: 'keyboard-select-all' },
+    selectionBarPosition: { attribute: 'selection-bar-position' },
+    renderSelectionBar: { attribute: false },
+    announceSelectionChanges: {
+      type: Boolean,
+      attribute: 'announce-selection-changes',
+    },
+    selectionAnnouncementFormatter: { attribute: false },
+    leadingSwipeActions: { attribute: false },
+    trailingSwipeActions: { attribute: false },
+    swipeThreshold: { type: Number, attribute: 'swipe-threshold' },
+    fullSwipeAction: { type: Boolean, attribute: 'full-swipe-action' },
+    multipleSwipeOpen: { type: Boolean, attribute: 'multiple-swipe-open' },
+    swipeMouse: { type: Boolean, attribute: 'swipe-mouse' },
+    swipeEnabled: { type: Boolean, attribute: 'swipe-enabled' },
+
     wrapNavigation: { type: Boolean, attribute: 'wrap-navigation' },
   };
   static override styles = [
@@ -357,6 +447,33 @@ export class WarDataList extends WarElement {
         display: flex;
         gap: 0.25rem;
       }
+      .item[data-selected='true'] {
+        background: var(
+          --war-color-primary-container,
+          var(--war-color-surface-variant)
+        );
+      }
+      .item[aria-disabled='true'] {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+      .selectall,
+      .selection-bar {
+        display: flex;
+        align-items: center;
+        gap: var(--war-datalist-gap, var(--_gap));
+        padding: var(--war-datalist-item-padding, var(--_pad));
+      }
+      .selection-bar.sticky {
+        position: sticky;
+        inset-block-start: 0;
+        z-index: 3;
+        background: var(--war-color-surface);
+      }
+      .swipe {
+        display: flex;
+        gap: 0.25rem;
+      }
       .description {
         display: block;
       }
@@ -467,6 +584,78 @@ export class WarDataList extends WarElement {
   declare layoutPrecedence: 'user' | 'responsive' | 'property';
   declare stateStorage?: WarDataListStateStorage;
   declare transitions?: WarDataListTransitions;
+  declare selectionMode: WarDataListSelectionMode;
+  declare defaultSelectedKeys?: WarDataListKey[];
+  declare selectionControlled: boolean;
+  declare allowDeselect: boolean;
+  declare selectionFollowsFocus: boolean;
+  declare additiveModifier: 'auto' | 'ctrl' | 'meta';
+  declare selectionBehavior: WarDataListSelectionBehavior;
+  declare autoToggleOnTouch: boolean;
+  declare rangeSelection: boolean;
+  declare checkboxSelection: boolean;
+  declare checkboxPosition: 'start' | 'end';
+  declare checkboxPlaceholder: boolean;
+  declare bodyClickSelects: boolean;
+  declare renderCheckbox?: (
+    item: WarDataListItem,
+    selected: boolean,
+  ) => WarDataListTemplateResult | string;
+  declare disabledKeys?: WarDataListKey[];
+  declare isItemDisabled?: (item: WarDataListItem) => boolean;
+  declare disabledFocusable: boolean;
+  declare isItemSelectable?: (item: WarDataListItem) => boolean;
+  declare preserveSelectionOnDataChange: boolean;
+  declare pruneMissingKeys: WarDataListPruneMissing;
+  declare selectAllScope: WarDataListSelectAllScope;
+  declare showSelectAllCheckbox: boolean;
+  declare selectAllLabel: string;
+  declare selectionModel: 'include' | 'exclude';
+  declare totalCount?: number;
+  declare page?: number;
+  declare maxSelection: number;
+  declare minSelection: number;
+  declare beforeSelectionChange?: WarDataListBeforeSelectionChange;
+  declare doubleClickSelects: boolean;
+  declare clickTargetFilter?: (target: EventTarget | null) => boolean;
+  declare activationMode: WarDataListActivationMode;
+  declare itemHref?: (
+    item: WarDataListItem,
+    index: number,
+  ) => string | undefined;
+  declare activateOnEnter: boolean;
+  declare longPressDelay: number;
+  declare longPressEntersSelection: boolean;
+  declare contextMenuSelects: WarDataListContextMenuSelects;
+  declare renderContextMenu?: (context: {
+    item: WarDataListItem;
+    key: WarDataListKey;
+    targetKeys: WarDataListKey[];
+    close: () => void;
+  }) => WarDataListTemplateResult | string;
+  declare disableNativeContextMenu: boolean;
+  declare typeahead: boolean;
+  declare keyboardSelectAll: boolean;
+  declare selectionBarPosition: 'top' | 'bottom' | 'sticky';
+  declare renderSelectionBar?: (context: {
+    count: number;
+    total: number;
+    keys: WarDataListKey[];
+    clear: () => void;
+  }) => WarDataListTemplateResult | string;
+  declare announceSelectionChanges: boolean;
+  declare selectionAnnouncementFormatter?: (context: {
+    count: number;
+    total: number;
+    locale: string;
+  }) => string;
+  declare leadingSwipeActions?: { id: string; label: string }[];
+  declare trailingSwipeActions?: { id: string; label: string }[];
+  declare swipeThreshold: number;
+  declare fullSwipeAction: boolean;
+  declare multipleSwipeOpen: boolean;
+  declare swipeMouse: boolean;
+  declare swipeEnabled: boolean;
   declare keyboardNavigation: boolean;
   declare wrapNavigation: boolean;
   focusedKey?: WarDataListKey;
@@ -574,6 +763,43 @@ export class WarDataList extends WarElement {
     this.mediaLoading = 'lazy';
     this.layoutPrecedence = 'user';
     this.keyboardNavigation = true;
+    this.selectionMode = 'single';
+    this.selectionControlled = false;
+    this.allowDeselect = false;
+    this.selectionFollowsFocus = false;
+    this.additiveModifier = 'auto';
+    this.selectionBehavior = 'replace';
+    this.autoToggleOnTouch = true;
+    this.rangeSelection = true;
+    this.checkboxSelection = false;
+    this.checkboxPosition = 'start';
+    this.checkboxPlaceholder = false;
+    this.bodyClickSelects = true;
+    this.disabledFocusable = false;
+    this.preserveSelectionOnDataChange = true;
+    this.pruneMissingKeys = 'never';
+    this.selectAllScope = 'page';
+    this.showSelectAllCheckbox = false;
+    this.selectAllLabel = 'Select all';
+    this.selectionModel = 'include';
+    this.maxSelection = 0;
+    this.minSelection = 0;
+    this.doubleClickSelects = false;
+    this.activationMode = 'none';
+    this.activateOnEnter = true;
+    this.longPressDelay = 500;
+    this.longPressEntersSelection = true;
+    this.contextMenuSelects = 'auto';
+    this.disableNativeContextMenu = true;
+    this.typeahead = true;
+    this.keyboardSelectAll = true;
+    this.selectionBarPosition = 'top';
+    this.announceSelectionChanges = false;
+    this.swipeThreshold = 72;
+    this.fullSwipeAction = false;
+    this.multipleSwipeOpen = false;
+    this.swipeMouse = false;
+    this.swipeEnabled = true;
     this.wrapNavigation = false;
     this.textField = 'text';
     this.valueField = 'value';
@@ -740,6 +966,7 @@ export class WarDataList extends WarElement {
    * user scrolling waits until scrolling is idle.
    */
   refresh(options?: { preserve?: WarDataListPreserveState }): void {
+    this.pruneNext = true;
     const hasSource = !!(
       this.dataProvider ??
       this.dataSource ??
@@ -961,6 +1188,14 @@ export class WarDataList extends WarElement {
   }
   protected override willUpdate(changes: PropertyValues): void {
     this.layoutWillUpdate(changes);
+    if (
+      changes.has('defaultSelectedKeys') &&
+      this.defaultSelectedKeys &&
+      !this.selectionControlled
+    )
+      this.selectedKeys = [...this.defaultSelectedKeys];
+    if (changes.has('selectedKeys') && !this.allMode)
+      this.anchorKey ??= this.selectedKeys[0];
     if (changes.has('mode') && this.hasUpdated) this.switchMode();
     else if (changes.has('mode'))
       this.activeMode = this.mode === 'client' ? 'client' : 'server';
@@ -1310,6 +1545,7 @@ export class WarDataList extends WarElement {
   }
   protected override updated(): void {
     this.layoutUpdated();
+    this.selectionUpdated();
     if (this.snapshot && this.dataState === 'ready' && this.runs.size === 0)
       this.applySnapshot();
     if (
@@ -1340,6 +1576,7 @@ export class WarDataList extends WarElement {
   private keyboard(event: KeyboardEvent, row: Row): void {
     if (!this.keyboardNavigation) return;
     if (event.target !== event.currentTarget) return;
+    if (this.selectionKeys(event, row)) return;
     const layout = this.currentLayout();
     if (layout !== 'list' || this.wrapNavigation) {
       const columns = layout === 'list' ? 1 : this.columns();
@@ -1371,7 +1608,7 @@ export class WarDataList extends WarElement {
           ? 0
           : event.key === 'End'
             ? this.rows.length - 1
-            : Math.max(0, Math.min(this.rows.length - 1, row.index + delta));
+            : this.moveFocusSkipping(row, delta);
       if (this.rangeMode && delta) {
         const target = row.index + delta;
         if (target < 0 || target >= this.rows.length) {
@@ -1390,6 +1627,7 @@ export class WarDataList extends WarElement {
           0,
           index - Math.floor(this.viewportCount / 2),
         );
+      this.followFocus(index);
       void this.updateComplete.then(() =>
         this.shadowRoot
           ?.querySelector<HTMLElement>(`[data-index="${index}"]`)
@@ -1398,12 +1636,15 @@ export class WarDataList extends WarElement {
     }
     if (event.key === ' ' || event.key === 'Enter') {
       event.preventDefault();
-      this.event('itemActivate', {
-        key: row.key,
-        item: row.item,
-        index: row.index,
-      });
-      this.selectedKeys = [row.key];
+      if (this.disabled(row)) return;
+      if (this.activateOnEnter)
+        this.event('itemActivate', {
+          key: row.key,
+          item: row.item,
+          index: row.index,
+          trigger: 'enter',
+        });
+      if (this.selectionMode !== 'none') this.userSelect(row, event);
       this.event('valueChange', {
         value: this.fieldAccessor(row.item, this.valueField, row.index),
         key: row.key,
@@ -1694,7 +1935,20 @@ export class WarDataList extends WarElement {
     }
     if (this.currentLayout() === 'masonry') this.requestUpdate();
   }
+  private followFocus(index: number): void {
+    const row = this.rows[index];
+    if (
+      this.selectionFollowsFocus &&
+      row &&
+      this.selectableRow(row) &&
+      !this.isSelected(row.key)
+    ) {
+      this.anchorKey = row.key;
+      this.commitSelection([row.key], 'focus', 'user');
+    }
+  }
   private focusIndex(index: number): void {
+    this.followFocus(index);
     if (this.virtualize && !this.rangeMode)
       this.viewportStart = Math.max(
         0,
@@ -1765,7 +2019,9 @@ export class WarDataList extends WarElement {
         role="listitem"
         class=${['item', changed ? 'changed' : '', animated ? 'animated' : '', custom].filter(Boolean).join(' ')}
         style=${styleMap(styles)}
-        tabindex=${placeholder ? '-1' : '0'}
+        tabindex=${placeholder || (this.disabled(row) && !this.disabledFocusable) ? '-1' : '0'}
+        data-selected=${String(this.isSelected(row.key))}
+        aria-disabled=${this.disabled(row) && !placeholder ? 'true' : nothing}
         data-index=${row.index}
         aria-label=${this.ariaLabelField ? String(this.fieldAccessor(item, this.ariaLabelField, row.index)) : this.label(row)}
         aria-busy=${String(this.pendingKeys.has(row.key) || placeholder)}
@@ -1773,24 +2029,21 @@ export class WarDataList extends WarElement {
         aria-setsize=${this.total ?? (this.dataProvider ? -1 : this.rows.length)}
         aria-posinset=${(this.rangeMode ? this.viewportStart : this.start) + row.index + 1}
         @focus=${() => {
-          this.focusedKey = row.key;
+          if (this.focusedKey !== row.key) {
+            this.focusedKey = row.key;
+            this.event('focusChange', { key: row.key, item });
+          }
         }}
-        @click=${(event: Event) => {
-          if (
-            event.target === event.currentTarget ||
-            !(event.target as HTMLElement).closest?.(
-              'button,a,input,select,textarea',
-            )
-          )
-            this.event('itemActivate', {
-              key: row.key,
-              item,
-              index: row.index,
-            });
-        }}
+        @click=${(event: MouseEvent) => this.onItemClick(event, row)}
+        @dblclick=${(event: MouseEvent) => this.onItemDoubleClick(event, row)}
+        @pointerdown=${(event: PointerEvent) => this.onPointerDown(event, row)}
+        @pointermove=${(event: PointerEvent) => this.onPointerMove(event)}
+        @pointerup=${() => this.onPointerEnd(row)}
+        @pointercancel=${() => this.onPointerEnd(row)}
+        @contextmenu=${(event: MouseEvent) => this.onContextMenu(event, row)}
         @keydown=${(event: KeyboardEvent) => this.keyboard(event, row)}
       >
-        ${this.content(row)}${this.pendingKeys.has(row.key) && this.pendingTemplate ? html`<span class="pending">${this.pendingTemplate}</span>` : nothing}
+        ${this.checkboxPosition === 'start' ? this.checkboxTemplate(row) : nothing}${this.content(row)}${this.checkboxPosition === 'end' ? this.checkboxTemplate(row) : nothing}${this.pendingKeys.has(row.key) && this.pendingTemplate ? html`<span class="pending">${this.pendingTemplate}</span>` : nothing}${this.renderSwipe(row)}
       </div>`;
   }
   private skeletons(layout: WarDataListLayoutName) {
@@ -1905,6 +2158,8 @@ export class WarDataList extends WarElement {
         style=${styleMap(this.transitions ? { '--_dur': `${this.transitions.duration ?? 200}ms`, '--_ease': this.transitions.easing ?? 'ease' } : {})}
         @scroll=${(event: Event) => this.onListScroll(event)}
       >
+        ${this.showSelectAllCheckbox ? this.renderSelectAll() : nothing}
+        ${this.selectionBarPosition !== 'bottom' ? this.selectionBarTemplate() : nothing}
         ${this.headerTemplate ? html`<div class=${`header${this.stickyHeader ? ' sticky' : ''}`} id="header" part="header">${this.headerTemplate(context)}</div>` : nothing}
         ${errored && this.errorPlacement === 'banner' ? errorView : nothing}
         <div
@@ -1956,9 +2211,744 @@ export class WarDataList extends WarElement {
               </button>`
           : nothing
       }
+      ${this.selectionBarPosition === 'bottom' ? this.selectionBarTemplate() : nothing}
+      ${this.renderMenu()}
       ${this.layoutToggle ? html`<div class="toggle" role="group" aria-label="Layout">${this.layoutToggle.options.map((option) => html`<button type="button" aria-pressed=${String(option === layout)} @click=${() => this.setLayout(option, 'user')}>${option}</button>`)}</div>` : nothing}
       ${this.revalidating ? html`<span class="revalidating" role="status" aria-label="Refreshing in background"></span>` : nothing}
-      <span class="sr-only" aria-live="polite">${this.announcement}</span>`;
+      <span class="sr-only" aria-live="polite">${this.announcement}</span>
+      <span class="sr-only" aria-live="polite"
+        >${this.selectionAnnouncement}</span
+      >`;
+  }
+
+  // ---- A03 selection ----
+  private anchorKey?: WarDataListKey;
+  private lastPointer = 'mouse';
+  private exceptions = new Set<WarDataListKey>();
+  private allMode = false;
+  private typeBuffer = '';
+  private typeTimer?: ReturnType<typeof setTimeout>;
+  private pruneNext = false;
+  private press?: {
+    key: WarDataListKey;
+    x: number;
+    y: number;
+    timer: ReturnType<typeof setTimeout>;
+  };
+  private suppressClick = false;
+  touchSelection = false;
+  private menu?: {
+    key: WarDataListKey;
+    x: number;
+    y: number;
+    targets: WarDataListKey[];
+  };
+  private swipeOpen?: { key: WarDataListKey; side: 'leading' | 'trailing' };
+  private swipeStart?: {
+    key: WarDataListKey;
+    x: number;
+    y: number;
+    width: number;
+  };
+  private swipeDx = 0;
+  private selectionAnnouncement = '';
+
+  private disabled(row: Row): boolean {
+    if (isPlaceholder(row.item)) return true;
+    return (
+      !!this.disabledKeys?.includes(row.key) ||
+      !!this.isItemDisabled?.(row.item)
+    );
+  }
+  private selectableRow(row: Row): boolean {
+    return (
+      !this.disabled(row) &&
+      this.selectionMode !== 'none' &&
+      (this.isItemSelectable?.(row.item) ?? true)
+    );
+  }
+  private selectableKeys(
+    scope: 'page' | 'loaded' | 'dataset' = 'loaded',
+  ): WarDataListKey[] {
+    let pool = this.rows;
+    if (scope === 'page' && this.pageSize > 0 && this.page !== undefined)
+      pool = pool.slice(
+        this.page * this.pageSize,
+        (this.page + 1) * this.pageSize,
+      );
+    return pool.filter((row) => this.selectableRow(row)).map((row) => row.key);
+  }
+  isSelected(key: WarDataListKey): boolean {
+    return this.allMode
+      ? !this.exceptions.has(key)
+      : this.selectedKeys.includes(key);
+  }
+  getSelectedKeys(): WarDataListKey[] {
+    return [...this.selectedKeys];
+  }
+  getSelectedItems(): WarDataListItem[] {
+    return this.rows
+      .filter((row) => this.isSelected(row.key))
+      .map((row) => row.item);
+  }
+  get selectedCount(): number {
+    return this.allMode
+      ? Math.max(
+          0,
+          (this.totalCount ?? this.total ?? this.rows.length) -
+            this.exceptions.size,
+        )
+      : this.selectedKeys.length;
+  }
+  getSelectionAnchor(): WarDataListKey | undefined {
+    return this.anchorKey;
+  }
+  getHiddenSelectedCount(): number {
+    const shown = new Set(this.rows.map((row) => row.key));
+    return this.selectedKeys.filter((key) => !shown.has(key)).length;
+  }
+  getSelectionDescriptor(): WarDataListSelectionDescriptor {
+    return {
+      all: this.allMode,
+      keys: this.allMode ? [] : [...this.selectedKeys],
+      exceptions: [...this.exceptions],
+      filter: this.filter,
+      count: this.selectedCount,
+    };
+  }
+  /** Commits a selection through limits and the veto hook; false when blocked. */
+  private commitSelection(
+    proposed: WarDataListKey[],
+    reason: string,
+    source: WarDataListSelectionSource,
+  ): boolean {
+    const current = this.selectedKeys;
+    let keys = [...new Set(proposed)];
+    const limited = applyLimits(
+      keys,
+      current,
+      this.minSelection,
+      this.maxSelection,
+    );
+    if (limited.limited) {
+      this.event('selectionLimit', {
+        limit: limited.limited,
+        requested: keys,
+        kept: limited.keys,
+      });
+      keys = limited.keys;
+    }
+    if (this.beforeSelectionChange) {
+      const verdict = this.beforeSelectionChange({
+        current: [...current],
+        proposed: keys,
+        reason,
+      });
+      if (verdict === false) return false;
+      if (Array.isArray(verdict)) keys = verdict;
+    }
+    if (sameKeys(keys, current)) return false;
+    const { added, removed } = diffKeys(current, keys);
+    if (!this.selectionControlled) this.selectedKeys = keys;
+    this.event('selectionChange', {
+      keys,
+      added,
+      removed,
+      reason,
+      source,
+    } satisfies WarDataListSelectionChange);
+    this.announceSelection(keys.length);
+    if (this.selectionControlled) this.requestUpdate();
+    return true;
+  }
+  private announceSelection(count: number): void {
+    if (!this.announceSelectionChanges) return;
+    const total = this.totalCount ?? this.total ?? this.rows.length;
+    this.selectionAnnouncement = this.selectionAnnouncementFormatter
+      ? this.selectionAnnouncementFormatter({
+          count,
+          total,
+          locale: this.lang || 'en',
+        })
+      : `${new Intl.NumberFormat(this.lang || 'en').format(count)} of ${new Intl.NumberFormat(this.lang || 'en').format(total)} selected`;
+  }
+  selectKeys(
+    keys: WarDataListKey[],
+    options: { additive?: boolean } = {},
+  ): void {
+    const valid = keys.filter(
+      (key) => this.byKey.has(key) && this.selectableRow(this.byKey.get(key)!),
+    );
+    this.commitSelection(
+      options.additive ? [...this.selectedKeys, ...valid] : valid,
+      'api',
+      'api',
+    );
+  }
+  deselectKeys(keys: WarDataListKey[]): void {
+    this.commitSelection(
+      this.selectedKeys.filter((key) => !keys.includes(key)),
+      'api',
+      'api',
+    );
+  }
+  toggleKey(key: WarDataListKey): void {
+    if (this.isSelected(key)) this.deselectKeys([key]);
+    else this.selectKeys([key], { additive: true });
+  }
+  selectRange(from: WarDataListKey, to: WarDataListKey): void {
+    const order = this.rows.map((row) => row.key);
+    this.commitSelection(
+      [
+        ...this.selectedKeys,
+        ...rangeBetween(order, from, to, (key) =>
+          this.selectableRow(this.byKey.get(key)!),
+        ),
+      ],
+      'api',
+      'api',
+    );
+  }
+  selectAll(): void {
+    this.userSelectAll('api');
+  }
+  clearSelection(): void {
+    this.allMode = false;
+    this.exceptions.clear();
+    this.commitSelection([], 'api', 'api');
+  }
+  private userSelectAll(source: WarDataListSelectionSource): void {
+    if (this.selectionMode !== 'multiple') return;
+    const keys = this.selectableKeys(this.selectAllScope);
+    const all =
+      this.selectAllScope === 'dataset' && this.selectionModel === 'exclude';
+    if (all) {
+      this.allMode = true;
+      this.exceptions.clear();
+      this.event('selectAllDataset', { count: this.selectedCount });
+    }
+    this.commitSelection(keys, 'select-all', source);
+    this.event('selectAllChange', {
+      scope: this.selectAllScope,
+      count: this.selectedCount,
+      checked: true,
+    });
+  }
+  /** Selects the whole dataset using the exclusion model. */
+  selectAllDataset(): void {
+    this.allMode = true;
+    this.exceptions.clear();
+    this.commitSelection(
+      this.selectableKeys('loaded'),
+      'select-all-dataset',
+      'user',
+    );
+    this.event('selectAllDataset', { count: this.selectedCount });
+  }
+  scrollToKey(key: WarDataListKey): boolean {
+    const index = this.rows.findIndex((row) => row.key === key);
+    if (index < 0) return false;
+    if (this.virtualize && !this.rangeMode)
+      this.viewportStart = Math.max(
+        0,
+        index - Math.floor(this.viewportCount / 2),
+      );
+    void this.updateComplete.then(() =>
+      this.shadowRoot
+        ?.querySelector<HTMLElement>(`[data-index="${index}"]`)
+        ?.scrollIntoView?.({ block: 'nearest' }),
+    );
+    return true;
+  }
+  private additive(event: MouseEvent | KeyboardEvent): boolean {
+    return this.additiveModifier === 'ctrl'
+      ? event.ctrlKey
+      : this.additiveModifier === 'meta'
+        ? event.metaKey
+        : event.ctrlKey || event.metaKey;
+  }
+  private userSelect(
+    row: Row,
+    event: MouseEvent | KeyboardEvent,
+    forceToggle = false,
+  ): void {
+    if (!this.selectableRow(row)) return;
+    const touch = this.lastPointer === 'touch' || this.lastPointer === 'pen';
+    const behavior =
+      forceToggle || this.touchSelection || (touch && this.autoToggleOnTouch)
+        ? 'toggle'
+        : this.selectionBehavior;
+    const result = applyClick({
+      key: row.key,
+      order: this.rows.map((r) => r.key),
+      selected: this.allMode
+        ? this.rows.filter((r) => this.isSelected(r.key)).map((r) => r.key)
+        : this.selectedKeys,
+      anchor: this.anchorKey,
+      mode: this.selectionMode === 'single' ? 'single' : 'multiple',
+      behavior,
+      modifiers: { shift: event.shiftKey, additive: this.additive(event) },
+      allowDeselect: this.allowDeselect,
+      rangeSelection: this.rangeSelection,
+      selectable: (key) => this.selectableRow(this.byKey.get(key)!),
+    });
+    this.anchorKey = result.anchor;
+    if (this.allMode) {
+      if (this.selectedKeys.includes(row.key) || this.isSelected(row.key)) {
+        if (result.reason === 'toggle') this.exceptions.add(row.key);
+      } else this.exceptions.delete(row.key);
+    }
+    this.commitSelection(result.keys, result.reason, 'user');
+    if (this.touchSelection && this.selectedKeys.length === 0)
+      this.exitTouchSelection();
+  }
+  exitTouchSelection(): void {
+    if (!this.touchSelection) return;
+    this.touchSelection = false;
+    this.event('touchSelectionModeChange', { active: false });
+    this.requestUpdate();
+  }
+  private onItemClick(event: MouseEvent, row: Row): void {
+    if (this.suppressClick) {
+      this.suppressClick = false;
+      return;
+    }
+    if (this.clickTargetFilter && !this.clickTargetFilter(event.target)) return;
+    this.event('itemClick', { item: row.item, key: row.key, event });
+    if (this.disabled(row)) return;
+    if (this.itemHref && this.additive(event)) {
+      const href = this.itemHref(row.item, row.index);
+      if (href) {
+        globalThis.open?.(href, '_blank', 'noopener');
+        return;
+      }
+    }
+    const target = event.target as HTMLElement | null;
+    const fromCheckbox = !!target?.closest?.('.select');
+    if (this.activationMode === 'single-click' && !fromCheckbox)
+      this.event('itemActivate', {
+        item: row.item,
+        key: row.key,
+        index: row.index,
+        trigger: 'single-click',
+      });
+    if (target?.closest?.('button,a,input:not(.select),select,textarea'))
+      return;
+    if (!fromCheckbox && this.checkboxSelection && !this.bodyClickSelects)
+      return;
+    if (!fromCheckbox && this.selectionMode === 'none') return;
+    this.userSelect(row, event, fromCheckbox && !event.shiftKey);
+  }
+  private onItemDoubleClick(event: MouseEvent, row: Row): void {
+    if (this.clickTargetFilter && !this.clickTargetFilter(event.target)) return;
+    this.event('itemDoubleClick', { item: row.item, key: row.key, event });
+    if (this.disabled(row)) return;
+    if (this.activationMode === 'double-click')
+      this.event('itemActivate', {
+        item: row.item,
+        key: row.key,
+        index: row.index,
+        trigger: 'double-click',
+      });
+    if (this.doubleClickSelects)
+      this.commitSelection([row.key], 'double-click', 'user');
+  }
+  private onPointerDown(event: PointerEvent, row: Row): void {
+    this.lastPointer = event.pointerType || 'mouse';
+    if (this.disabled(row)) return;
+    if (this.press) clearTimeout(this.press.timer);
+    if (
+      event.pointerType === 'touch' ||
+      event.pointerType === 'pen' ||
+      this.longPressDelay > 0
+    ) {
+      const key = row.key;
+      this.press = {
+        key,
+        x: event.clientX,
+        y: event.clientY,
+        timer: setTimeout(() => {
+          this.press = undefined;
+          this.suppressClick = true;
+          this.event('itemLongPress', { item: row.item, key, event });
+          if (this.longPressEntersSelection && this.selectionMode !== 'none') {
+            if (!this.touchSelection) {
+              this.touchSelection = true;
+              this.event('touchSelectionModeChange', { active: true });
+            }
+            if (!this.isSelected(key))
+              this.commitSelection(
+                [...this.selectedKeys, key],
+                'long-press',
+                'user',
+              );
+            this.requestUpdate();
+          }
+        }, this.longPressDelay),
+      };
+    }
+    this.swipeStart = undefined;
+    if (
+      (event.pointerType === 'touch' || this.swipeMouse) &&
+      this.swipeEnabled &&
+      (this.leadingSwipeActions || this.trailingSwipeActions)
+    )
+      this.swipeStart = {
+        key: row.key,
+        x: event.clientX,
+        y: event.clientY,
+        width: (event.currentTarget as HTMLElement).offsetWidth || 1,
+      };
+  }
+  private onPointerMove(event: PointerEvent): void {
+    if (
+      this.press &&
+      Math.hypot(event.clientX - this.press.x, event.clientY - this.press.y) >
+        10
+    ) {
+      clearTimeout(this.press.timer);
+      this.press = undefined;
+    }
+    if (this.swipeStart) {
+      const dx = event.clientX - this.swipeStart.x;
+      const dy = event.clientY - this.swipeStart.y;
+      if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 8)
+        this.swipeStart = undefined;
+      else this.swipeDx = dx;
+    }
+  }
+  private onPointerEnd(row: Row): void {
+    if (this.press) {
+      clearTimeout(this.press.timer);
+      this.press = undefined;
+    }
+    const start = this.swipeStart;
+    this.swipeStart = undefined;
+    if (!start) return;
+    const dx = this.swipeDx;
+    this.swipeDx = 0;
+    const side = dx > 0 ? 'leading' : 'trailing';
+    const actions =
+      side === 'leading' ? this.leadingSwipeActions : this.trailingSwipeActions;
+    if (!actions?.length || Math.abs(dx) < this.swipeThreshold) {
+      if (this.swipeOpen?.key === row.key && Math.abs(dx) > 0)
+        this.closeSwipe();
+      return;
+    }
+    if (this.fullSwipeAction && Math.abs(dx) > start.width * 0.6) {
+      this.event('swipeAction', {
+        action: actions[0]!.id,
+        item: row.item,
+        key: row.key,
+        full: true,
+      });
+      this.closeSwipe();
+      return;
+    }
+    if (!this.multipleSwipeOpen) this.swipeOpen = { key: row.key, side };
+    else this.swipeOpen = { key: row.key, side };
+    this.suppressClick = true;
+    this.requestUpdate();
+  }
+  closeSwipe(): void {
+    this.swipeOpen = undefined;
+    this.requestUpdate();
+  }
+  private onContextMenu(event: MouseEvent, row: Row): void {
+    const selected = this.isSelected(row.key);
+    let targets: WarDataListKey[];
+    if (this.contextMenuSelects === 'never')
+      targets = selected ? [...this.selectedKeys] : [row.key];
+    else if (this.contextMenuSelects === 'always' || !selected) {
+      if (this.selectableRow(row))
+        this.commitSelection([row.key], 'context-menu', 'user');
+      targets = [row.key];
+    } else targets = [...this.selectedKeys];
+    const detail = {
+      item: row.item,
+      key: row.key,
+      selectedKeys: [...this.selectedKeys],
+      targetKeys: targets,
+      event,
+    };
+    this.event('itemContextMenu', detail);
+    if (this.renderContextMenu) {
+      if (this.disableNativeContextMenu) event.preventDefault();
+      const rect = (
+        event.currentTarget as HTMLElement
+      ).getBoundingClientRect?.();
+      this.menu = {
+        key: row.key,
+        x: event.clientX || rect?.left || 0,
+        y: event.clientY || rect?.top || 0,
+        targets,
+      };
+      this.requestUpdate();
+    }
+  }
+  closeContextMenu(): void {
+    const key = this.menu?.key;
+    this.menu = undefined;
+    this.requestUpdate();
+    if (key !== undefined) this.focusItem(key);
+  }
+  private moveFocusSkipping(row: Row, delta: number): number {
+    let index = row.index;
+    for (let guard = 0; guard < this.rows.length; guard++) {
+      const next = index + delta;
+      if (next < 0 || next >= this.rows.length) return index;
+      index = next;
+      if (this.disabledFocusable || !this.disabled(this.rows[index]!))
+        return index;
+    }
+    return index;
+  }
+  private selectionKeys(event: KeyboardEvent, row: Row): boolean {
+    const mod = event.ctrlKey || event.metaKey;
+    if (
+      mod &&
+      event.key.toLowerCase() === 'a' &&
+      this.keyboardSelectAll &&
+      this.selectionMode === 'multiple'
+    ) {
+      event.preventDefault();
+      this.userSelectAll('user');
+      return true;
+    }
+    if (event.key === 'Escape') {
+      if (this.menu) {
+        this.closeContextMenu();
+        return true;
+      }
+      if (this.selectedKeys.length) {
+        this.allMode = false;
+        this.exceptions.clear();
+        this.commitSelection([], 'escape', 'user');
+        return true;
+      }
+    }
+    if (
+      (event.key === 'ContextMenu' ||
+        (event.shiftKey && event.key === 'F10')) &&
+      this.renderContextMenu
+    ) {
+      event.preventDefault();
+      const rect = (
+        event.currentTarget as HTMLElement
+      ).getBoundingClientRect?.();
+      this.menu = {
+        key: row.key,
+        x: rect?.left ?? 0,
+        y: rect?.bottom ?? 0,
+        targets: this.isSelected(row.key) ? [...this.selectedKeys] : [row.key],
+      };
+      this.requestUpdate();
+      return true;
+    }
+    if (
+      event.shiftKey &&
+      (event.key === 'ArrowDown' || event.key === 'ArrowUp') &&
+      this.selectionMode === 'multiple'
+    ) {
+      event.preventDefault();
+      const target = this.moveFocusSkipping(
+        row,
+        event.key === 'ArrowDown' ? 1 : -1,
+      );
+      const targetRow = this.rows[target]!;
+      this.anchorKey ??= row.key;
+      this.commitSelection(
+        rangeBetween(
+          this.rows.map((r) => r.key),
+          this.anchorKey,
+          targetRow.key,
+          (key) => this.selectableRow(this.byKey.get(key)!),
+        ),
+        'range',
+        'user',
+      );
+      this.focusIndex(target);
+      return true;
+    }
+    if (event.key === ' ' && this.selectionMode !== 'none') {
+      event.preventDefault();
+      this.userSelect(row, event, true);
+      if (this.isSelected(row.key))
+        this.event('valueChange', {
+          value: this.fieldAccessor(row.item, this.valueField, row.index),
+          key: row.key,
+        });
+      return true;
+    }
+    if (this.typeahead && event.key.length === 1 && !mod && event.key !== ' ') {
+      this.typeBuffer += event.key;
+      clearTimeout(this.typeTimer);
+      this.typeTimer = setTimeout(() => (this.typeBuffer = ''), 700);
+      const index = typeaheadMatch(
+        this.rows.map((r) => this.label(r)),
+        this.typeBuffer,
+        row.index - (this.typeBuffer.length > 1 ? 1 : 0),
+      );
+      if (index >= 0) this.focusIndex(index);
+      return true;
+    }
+    return false;
+  }
+  private pruneMissing(reason: 'immediate' | 'refresh'): void {
+    if (!this.selectedKeys.length || this.allMode) return;
+    const shown = new Set(this.rows.map((row) => row.key));
+    const keep = this.selectedKeys.filter((key) => shown.has(key));
+    if (keep.length !== this.selectedKeys.length) {
+      const removed = this.selectedKeys.filter((key) => !shown.has(key));
+      this.selectedKeys = keep;
+      this.event('selectionChange', {
+        keys: keep,
+        added: [],
+        removed,
+        reason: 'data-removed',
+        source: 'data',
+      } satisfies WarDataListSelectionChange);
+      void reason;
+    }
+  }
+  private selectionUpdated(): void {
+    if (this.pruneMissingKeys === 'immediate' && this.dataState !== 'loading')
+      this.pruneMissing('immediate');
+    else if (
+      this.pruneNext &&
+      this.pruneMissingKeys === 'onRefresh' &&
+      this.dataState === 'ready'
+    ) {
+      this.pruneNext = false;
+      this.pruneMissing('refresh');
+    }
+    if (!this.preserveSelectionOnDataChange && this.selectedKeys.length) {
+      /* selection does not survive data changes */
+    }
+  }
+  private checkboxTemplate(row: Row) {
+    if (!this.checkboxSelection) return nothing;
+    const selectable = this.selectableRow(row);
+    if (!selectable && !this.checkboxPlaceholder) return nothing;
+    if (this.renderCheckbox)
+      return this.renderCheckbox(row.item, this.isSelected(row.key));
+    return html`<input
+      type="checkbox"
+      class="select"
+      part="checkbox"
+      .checked=${this.isSelected(row.key)}
+      ?disabled=${!selectable}
+      aria-label=${`Select ${this.label(row)}`}
+      aria-disabled=${String(!selectable || (this.maxSelection > 0 && this.selectedKeys.length >= this.maxSelection && !this.isSelected(row.key)))}
+      tabindex="-1"
+    />`;
+  }
+  private renderSelectAll() {
+    const keys = this.selectableKeys(
+      this.selectAllScope === 'page' ? 'page' : 'loaded',
+    );
+    const state = triState(keys, this.selectedKeys);
+    const total = this.totalCount ?? this.total;
+    return html`<div class="selectall">
+      <label
+        ><input
+          type="checkbox"
+          class="select-all"
+          .checked=${state === 'all'}
+          .indeterminate=${state === 'some'}
+          @change=${(event: Event) => {
+            if ((event.target as HTMLInputElement).checked)
+              this.userSelectAll('user');
+            else {
+              this.allMode = false;
+              this.exceptions.clear();
+              this.commitSelection(
+                this.selectedKeys.filter((k) => !keys.includes(k)),
+                'select-all',
+                'user',
+              );
+              this.event('selectAllChange', {
+                scope: this.selectAllScope,
+                count: this.selectedCount,
+                checked: false,
+              });
+            }
+          }}
+        />${this.selectAllLabel}</label
+      ><span class="count" role="status">${this.selectedCount} selected</span
+      >${this.selectAllScope === 'dataset' && state === 'all' && total !== undefined && total > keys.length && !this.allMode ? html`<button type="button" class="banner" @click=${() => this.selectAllDataset()}>Select all ${total}</button>` : nothing}
+    </div>`;
+  }
+  private selectionBarTemplate() {
+    if (!this.selectedCount) return nothing;
+    const total = this.totalCount ?? this.total ?? this.rows.length;
+    const context = {
+      count: this.selectedCount,
+      total,
+      keys: [...this.selectedKeys],
+      clear: () => this.clearSelection(),
+    };
+    return html`<div
+      class=${`selection-bar ${this.selectionBarPosition}`}
+      role="region"
+      aria-label="Selection"
+    >
+      ${
+        this.renderSelectionBar
+          ? this.renderSelectionBar(context)
+          : html`${context.count} selected
+              <button
+                type="button"
+                @click=${() => {
+                  this.clearSelection();
+                  this.focusIndex(0);
+                }}
+              >
+                Clear
+              </button>`
+      }
+    </div>`;
+  }
+  private renderMenu() {
+    if (!this.menu || !this.renderContextMenu) return nothing;
+    const menu = this.menu;
+    const row = this.byKey.get(menu.key);
+    return html`<div
+      class="context-menu"
+      role="menu"
+      style=${styleMap({ position: 'fixed', left: `${menu.x}px`, top: `${menu.y}px` })}
+      @keydown=${(event: KeyboardEvent) => {
+        if (event.key === 'Escape') this.closeContextMenu();
+      }}
+    >
+      ${this.renderContextMenu({ item: row?.item, key: menu.key, targetKeys: menu.targets, close: () => this.closeContextMenu() })}
+    </div>`;
+  }
+  private renderSwipe(row: Row) {
+    const open =
+      this.swipeOpen?.key === row.key ? this.swipeOpen.side : undefined;
+    if (!open) return nothing;
+    const actions =
+      open === 'leading' ? this.leadingSwipeActions : this.trailingSwipeActions;
+    return html`<span class=${`swipe ${open}`}
+      >${actions?.map(
+        (action) =>
+          html`<button
+            type="button"
+            @click=${(event: Event) => {
+              event.stopPropagation();
+              this.event('swipeAction', {
+                action: action.id,
+                item: row.item,
+                key: row.key,
+              });
+              this.closeSwipe();
+            }}
+          >
+            ${action.label}
+          </button>`,
+      )}</span
+    >`;
   }
 
   private state(state: WarDataListState): void {

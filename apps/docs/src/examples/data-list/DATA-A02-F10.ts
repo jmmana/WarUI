@@ -23,7 +23,7 @@ export default datalistExample({
     list.itemClass = (_item, index) =>
       values.flag && index % 2 ? 'flagged' : '';
     list.itemStyle = (_item, index) =>
-      index === 0 ? { 'font-weight': '700' } : {};
+      index === 0 ? { 'font-weight': '700' } : ({} as Record<string, string>);
     list.itemAttributes = (item) => ({
       'data-contact': String((item as { id: number }).id),
     });
