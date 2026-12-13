@@ -557,4 +557,32 @@ describe('WarMonthYearPicker A05 — Navigation Controls', () => {
     expect(afterJump.length).toBeLessThanOrEqual(5);
     expect(afterJump[0]?.getAttribute('aria-rowindex')).toBe('499');
   });
+
+  it('MONT-A05-F18 Skip fully disabled pages when navigating', async () => {
+    const allowedYears = new Set([2019, 2022, 2025]);
+    const el = await makeNav({
+      viewYear: 2019,
+      minDate: '2019-01',
+      maxDate: '2025-12',
+      skipDisabledPages: true,
+      isDateDisabled: (year) => !allowedYears.has(year),
+    });
+    // Next button aria-label reflects skipped-to year 2022
+    expect(pickerNavButton(el, 'next')?.getAttribute('aria-label')).toContain('2022');
+
+    const toYears: number[] = [];
+    el.addEventListener('war-navigate', (e) => {
+      toYears.push((e as unknown as CustomEvent<{ to: { year: number } }>).detail.to.year);
+    });
+    pickerNavButton(el, 'next')?.click();
+    await el.updateComplete;
+    expect(el.viewYear).toBe(2022);
+    expect(toYears[0]).toBe(2022);
+
+    pickerNavButton(el, 'next')?.click();
+    await el.updateComplete;
+    expect(el.viewYear).toBe(2025);
+    // No further enabled year -> Next disabled
+    expect(pickerNavButton(el, 'next')?.disabled).toBe(true);
+  });
 });
