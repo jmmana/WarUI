@@ -234,4 +234,21 @@ export const pivotSpecsA14: Record<string, PivotSpec> = {
       state: (el: any) => String((window as any).__b ?? ''),
     },
   ],
+  'PIVO-A14-F14': [
+    'Playwright page-object helper',
+    'WarPivotGridPage wraps stable selectors for headers, cells and toggles.',
+    {
+      props: {
+        rows: ['region'],
+        columns: ['category'],
+        values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }],
+      },
+      actions: {
+        Selectors: (el: any) => {
+          (window as any).__b = 'td[role=gridcell]';
+        },
+      },
+      state: (el: any) => String((window as any).__b ?? ''),
+    },
+  ],
 };
