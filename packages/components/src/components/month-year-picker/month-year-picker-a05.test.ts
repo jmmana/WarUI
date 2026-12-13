@@ -432,4 +432,43 @@ describe('WarMonthYearPicker A05 — Navigation Controls', () => {
     await controlled.updateComplete;
     expect(controlled.viewYear).toBe(2026);
   });
+
+  it('MONT-A05-F14 Infinite scrolling year list', async () => {
+    const el = await makeNav({
+      viewYear: 2025,
+      yearListMode: 'infinite',
+      infiniteBuffer: 1,
+      minDate: '2024-01',
+      maxDate: '2026-12',
+    });
+    const list = el.shadowRoot?.querySelector<HTMLElement>('.myp-year-list');
+    expect(list?.getAttribute('role')).toBe('grid');
+    expect(list?.getAttribute('aria-rowcount')).toBe('3');
+    expect(list?.querySelectorAll('[data-year-block]').length).toBe(3);
+    // Stops at minDate and maxDate with end markers
+    expect(list?.querySelector('[data-end-marker="start"]')).not.toBeNull();
+    expect(list?.querySelector('[data-end-marker="end"]')).not.toBeNull();
+
+    // Wider range triggers war-load-range when scrolling near bottom edge
+    const wide = await makeNav({
+      viewYear: 2025,
+      yearListMode: 'infinite',
+      infiniteBuffer: 1,
+      minDate: '2020-01',
+      maxDate: '2035-12',
+    });
+    const loaded: Array<{ direction: string }> = [];
+    wide.addEventListener('war-load-range', (e) => {
+      loaded.push((e as unknown as CustomEvent<{ direction: string }>).detail);
+    });
+    const wideList = wide.shadowRoot?.querySelector<HTMLElement>('.myp-year-list');
+    if (wideList) {
+      Object.defineProperty(wideList, 'scrollTop', { value: 100, configurable: true });
+      Object.defineProperty(wideList, 'clientHeight', { value: 200, configurable: true });
+      Object.defineProperty(wideList, 'scrollHeight', { value: 310, configurable: true });
+      wideList.dispatchEvent(new Event('scroll'));
+    }
+    await wide.updateComplete;
+    expect(loaded[0]?.direction).toBe('next');
+  });
 });
