@@ -378,6 +378,19 @@ const findPath = (
   return null;
 };
 
+const lazyAncestor = (
+  nodes: readonly WarTreeNode[],
+  key: string,
+): WarTreeNode | null => {
+  for (const node of nodes) {
+    if (node.lazy && !node.children && key.startsWith(`${node.key}/`))
+      return node;
+    const hit = node.children && lazyAncestor(node.children, key);
+    if (hit) return hit;
+  }
+  return null;
+};
+
 /** Virtualizes a tree through its flattened visible nodes. */
 export function createWarVirtualTree(
   opts: WarVirtualTreeOptions,
@@ -455,7 +468,14 @@ export function createWarVirtualTree(
       apply();
     },
     async scrollToKey(key) {
-      const path = findPath(opts.roots, key);
+      let path = findPath(opts.roots, key);
+      // A lazy ancestor holds the target's key as a prefix; load it, look again.
+      for (let guard = 0; !path && guard < 32; guard++) {
+        const lazy = lazyAncestor(opts.roots, key);
+        if (!lazy || !opts.loadChildren) return false;
+        lazy.children = await opts.loadChildren(lazy);
+        path = findPath(opts.roots, key);
+      }
       if (!path) return false;
       for (const node of path.slice(0, -1)) {
         if (node.lazy && !node.children && opts.loadChildren)

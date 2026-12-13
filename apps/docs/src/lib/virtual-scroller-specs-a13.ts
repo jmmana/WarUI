@@ -1,3 +1,4 @@
+import * as recipes from '../../../../packages/components/src/components/virtual-scroller/virtual-scroller-recipes.js';
 import * as adapters from '../../../../packages/components/src/components/virtual-scroller/virtual-scroller-adapters.js';
 import type { createVirtualizer as CreateVirtualizer } from '../../../../packages/components/src/components/virtual-scroller/virtual-scroller-core.js';
 import {
@@ -922,6 +923,69 @@ export const virtualScrollerSpecsA13: VirtualScrollerSpec[] = [
       h.check(
         loose.warnings.length === 1 && /owner/u.test(loose.warnings[0]!),
         'running without an owner warns',
+      );
+    },
+  ),
+  spec(
+    'VIRT-A13-F15',
+    'Cross-framework parity playground',
+    'Six adapters give the same range for the same input, and the diff finds a difference when one exists.',
+    { ...base },
+    async (h) => {
+      const scenarios = recipes.warConformanceScenarios();
+      h.check(scenarios.length >= 50, 'at least 50 shared scenarios');
+      const run =
+        (
+          make: (o: {
+            count: number;
+            estimateSize: number;
+            overscan: number;
+          }) => {
+            binding: adapters.WarVirtualScrollerBinding;
+          },
+        ) =>
+        (s: (typeof scenarios)[number]) => {
+          const el = mockLayout({ height: s.viewport });
+          el.scrollTop = s.offset;
+          const { binding } = make(s);
+          binding.attach(el);
+          const range = binding.getVirtualizer()!.getRange();
+          binding.detach();
+          return range;
+        };
+      const adaptersUnderTest = {
+        element: run((o) => ({
+          binding: adapters.createWarVirtualScrollerBinding(o),
+        })),
+        react: run((o) => adapters.createWarReactAdapter(o)),
+        angular: run((o) => adapters.createWarAngularAdapter({ options: o })),
+        vue: run((o) => adapters.createWarVueAdapter({ options: o })),
+        svelte: run((o) => adapters.createWarSvelteAdapter(o)),
+        solid: run((o) => adapters.createWarSolidAdapter(o, null)),
+      };
+      const rows = recipes.compareWarAdapters(adaptersUnderTest, scenarios);
+      const bad = rows.filter((row) => row.diverged);
+      h.check(
+        bad.length === 0,
+        `every adapter gives one range per scenario (${bad[0]?.scenario ?? 'ok'})`,
+      );
+      const skewed = recipes.compareWarAdapters(
+        {
+          ...adaptersUnderTest,
+          vue: (s) => {
+            const r = adaptersUnderTest.vue(s);
+            return { ...r, end: r.end + 1 };
+          },
+        },
+        scenarios.slice(5, 8),
+      );
+      h.check(
+        skewed.every((row) => row.diverged),
+        'the diff highlighter finds an injected divergence',
+      );
+      h.check(
+        Object.keys(recipes.warParityMatrix).length === 6,
+        'the parity matrix lists every adapter',
       );
     },
   ),

@@ -117,7 +117,8 @@ export function checkWarPackageJson(json: {
     const e = entry as Record<string, unknown>;
     if (typeof entry !== 'object' || !e.types)
       problems.push(`${path} has no types`);
-    else if (e.require) problems.push(`${path} must be ESM only`);
+    if (typeof entry === 'object' && e.require)
+      problems.push(`${path} must be ESM only`);
   }
   return problems;
 }
