@@ -405,3 +405,69 @@ describe('WarDataView DATA-A09 jump keys', () => {
     expect(seen).toEqual([4, 1]);
   });
 });
+
+describe('WarDataView DATA-A09 page keys', () => {
+  it('DATA-A09-F07 moves by visible rows keeping the column and clamps at the ends', async () => {
+    const element = await make(
+      { layout: 'grid', a11y: { label: 'G', warnings: false } },
+      23,
+    );
+    Object.defineProperty(element, 'clientHeight', { value: 250 });
+    [...element.shadowRoot!.querySelectorAll('[data-war-row]')].forEach(
+      (row, i) =>
+        ((row as any).getBoundingClientRect = () => ({
+          top: Math.floor(i / 4) * 100,
+          height: 100,
+        })),
+    );
+    const seen: number[] = [];
+    element.addEventListener('war-active-item-change', (e) =>
+      seen.push((e as CustomEvent).detail.key),
+    );
+    const press = (id: number, k: string): void => {
+      q(element, `[data-key="${id}"]`)!.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: k,
+          bubbles: true,
+          cancelable: true,
+          composed: true,
+        }),
+      );
+    };
+    press(1, 'PageDown');
+    expect(seen.at(-1)).toBe(9);
+    press(9, 'PageDown');
+    expect(seen.at(-1)).toBe(17);
+    press(17, 'PageDown');
+    expect(seen.at(-1)).toBe(21);
+    press(21, 'PageUp');
+    expect(seen.at(-1)).toBe(13);
+    const before = seen.length;
+    press(1, 'PageUp');
+    expect(seen.length).toBe(before);
+  });
+  it('DATA-A09-F07 moves at least one row in tiny containers', async () => {
+    const element = await make(
+      { layout: 'list', a11y: { label: 'L', warnings: false } },
+      5,
+    );
+    Object.defineProperty(element, 'clientHeight', { value: 10 });
+    [...element.shadowRoot!.querySelectorAll('[data-war-row]')].forEach(
+      (row) =>
+        ((row as any).getBoundingClientRect = () => ({ top: 0, height: 100 })),
+    );
+    const seen: number[] = [];
+    element.addEventListener('war-active-item-change', (e) =>
+      seen.push((e as CustomEvent).detail.key),
+    );
+    q(element, '[data-key="1"]')!.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'PageDown',
+        bubbles: true,
+        cancelable: true,
+        composed: true,
+      }),
+    );
+    expect(seen).toEqual([2]);
+  });
+});

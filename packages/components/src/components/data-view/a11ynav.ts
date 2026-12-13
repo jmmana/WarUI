@@ -126,6 +126,53 @@ const jumpKeys: Resolver = (host, event, keys, at) => {
   const start = Math.floor(Math.max(at, 0) / cols) * cols;
   return home ? keys[start] : keys[Math.min(keys.length - 1, start + cols - 1)];
 };
+const pageKeys: Resolver = (host, event, keys, at) => {
+  if (event.key !== 'PageDown' && event.key !== 'PageUp') return undefined;
+  if (event.ctrlKey || event.metaKey || event.altKey) return undefined;
+  const down = event.key === 'PageDown';
+  if (host.a11y?.pageKeyBehavior === 'page') {
+    const paging = dataViewFeatures as unknown as {
+      getPageInfo?: (h: unknown) => {
+        page: number;
+        pageCount: number;
+        pageSize: number;
+      };
+      goToPagerPage?: (h: unknown, page: number, reason: 'user') => void;
+    };
+    const info = paging.getPageInfo?.(host);
+    if (!info) return null;
+    const next = info.page + (down ? 1 : -1);
+    if (next < 1 || next > info.pageCount) return null;
+    const index = Math.max(0, at) % info.pageSize;
+    paging.goToPagerPage?.(host, next, 'user');
+    const host2 = host as unknown as { updateComplete: Promise<boolean> };
+    void host2.updateComplete.then(() => {
+      const fresh = enabledKeys(host);
+      const target = fresh[Math.min(index, fresh.length - 1)];
+      if (target !== undefined)
+        dataViewFeatures.focusItem?.(host as never, target);
+    });
+    return null;
+  }
+  const cols =
+    host.layout === 'grid' || host.layout === 'masonry'
+      ? getColumnCount(host)
+      : 1;
+  const first = host.shadowRoot?.querySelector<HTMLElement>('[data-war-row]');
+  const rowHeight = first?.getBoundingClientRect().height || 1;
+  const viewport = host.clientHeight || host.getBoundingClientRect().height;
+  const rows = Math.max(1, Math.floor(viewport / rowHeight));
+  const from = Math.max(at, 0);
+  const column = from % cols;
+  const lastRow = Math.floor((keys.length - 1) / cols);
+  const row = Math.floor(from / cols);
+  const targetRow = Math.max(0, Math.min(lastRow, row + (down ? rows : -rows)));
+  if (targetRow === row) return null;
+  const target = targetRow * cols + column;
+  return keys[Math.min(target, keys.length - 1)];
+};
+resolvers.push(pageKeys);
+
 // Jump keys run before the arrow resolvers so Cmd+Arrow aliases win.
 resolvers.unshift(jumpKeys);
 

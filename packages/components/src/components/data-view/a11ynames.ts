@@ -21,6 +21,8 @@ export interface WarDataViewA11y {
   focusMode?: 'roving' | 'activedescendant';
   /** Wrap from the last item to the first. Default false. */
   keyboardWrap?: boolean | 'row';
+  /** 'viewport' jumps a screenful; 'page' switches pages. Default viewport. */
+  pageKeyBehavior?: 'viewport' | 'page';
   /** Arrow/Home/End/Page/type-ahead navigation. Default true. */
   navigation?: boolean;
   /** Marks items that navigation skips. */
