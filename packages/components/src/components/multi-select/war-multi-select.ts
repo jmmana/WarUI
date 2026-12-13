@@ -140,7 +140,9 @@ import {
   type MultiSelectValidator,
 } from './ms-validation.js';
 import {
+  multiSelectColumns,
   multiSelectFlattenTree,
+  type MultiSelectExpandTrigger,
   multiSelectSetChildren,
   type MultiSelectTreeRow,
 } from './ms-nested.js';
@@ -360,6 +362,9 @@ export class WarMultiSelect extends WarElement {
     cascade: { type: Boolean },
     treeStrategy: { attribute: 'tree-strategy' },
     indentSize: { type: Number, attribute: 'indent-size' },
+    panelLayout: { attribute: 'panel-layout', reflect: true },
+    columnWidth: { type: Number, attribute: 'column-width' },
+    expandTrigger: { attribute: 'expand-trigger' },
     loadChildren: { attribute: false },
     loadingNodes: { state: true },
     failedNodes: { state: true },
@@ -1167,6 +1172,12 @@ export class WarMultiSelect extends WarElement {
   declare treeStrategy: MultiSelectTreeStrategy;
   /** Left padding per tree level in px. */
   declare indentSize: number;
+  /** Panel layout of a tree: one indented list or cascading columns. */
+  declare panelLayout: 'list' | 'columns';
+  /** Width of one cascading column in px. */
+  declare columnWidth: number;
+  /** What opens the next column: click or hover. */
+  declare expandTrigger: MultiSelectExpandTrigger;
   /** Loads the children of a tree node on first expand. */
   declare loadChildren:
     | ((node: MultiSelectNode) => Promise<readonly MultiSelectNode[]>)
@@ -1443,6 +1454,9 @@ export class WarMultiSelect extends WarElement {
     this.cascade = true;
     this.treeStrategy = 'leaves';
     this.indentSize = 16;
+    this.panelLayout = 'list';
+    this.columnWidth = 200;
+    this.expandTrigger = 'click';
     this.loadChildren = undefined;
     this.loadingNodes = new Set();
     this.failedNodes = new Set();
@@ -1770,6 +1784,11 @@ export class WarMultiSelect extends WarElement {
       );
       this.emit('node-loading', { id, loading: false });
     }
+  }
+
+  /** Columns for the cascading layout along an open path (F21). */
+  columns(path: readonly unknown[] = []): MultiSelectNode[][] {
+    return multiSelectColumns(this.treeData, path);
   }
 
   /** Tries the child load of a failed node again. */

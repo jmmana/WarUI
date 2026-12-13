@@ -96,3 +96,24 @@ describe('MULT-A06-F20 lazy children', () => {
     expect(events).toEqual(['true', 'error', 'false', 'true', 'false']);
   });
 });
+
+describe('MULT-A06-F21 cascading columns', () => {
+  it('adds a column per open level', async () => {
+    const el = await make((e) => {
+      e.panelLayout = 'columns';
+      e.treeData = [
+        { id: 'eu', children: [{ id: 'de', children: [{ id: 'by' }] }] },
+        { id: 'as' },
+      ];
+    });
+    expect(el.getAttribute('panel-layout')).toBe('columns');
+    expect(el.columns()).toHaveLength(1);
+    expect(el.columns(['eu']).map((c) => c.map((n) => n.id))).toEqual([
+      ['eu', 'as'],
+      ['de'],
+    ]);
+    expect(el.columns(['eu', 'de'])).toHaveLength(3);
+    expect(el.columns(['as'])).toHaveLength(1);
+    expect(el.expandTrigger).toBe('click');
+  });
+});
