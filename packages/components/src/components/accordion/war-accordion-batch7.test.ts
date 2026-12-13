@@ -58,3 +58,30 @@ it('ACCO-A11-F03 controlled mode follows value, uncontrolled self-manages', asyn
   expect(uncontrolled.isExpanded('intro')).toBe(true);
   expect(uncontrolled.isExpanded('review')).toBe(false);
 });
+
+it('ACCO-A11-F04 disabledItems named model disables items and v-model style value sync works', async () => {
+  const el = await mount({
+    expandMode: 'multiple',
+    value: ['intro'],
+    disabledItems: ['billing'],
+  });
+  const models: unknown[] = [];
+  el.on('value-change', (e) => {
+    models.push(e.detail.value);
+    el.value = e.detail.value;
+  });
+  expect(el.getItems()[1]!.disabled).toBe(true);
+  click(el, 1);
+  await settle(el);
+  expect(models).toEqual([]);
+  click(el, 2);
+  await settle(el);
+  expect(models).toEqual([['intro', 'review']]);
+  expect(el.isExpanded('review')).toBe(true);
+  el.disabledItems = [];
+  await settle(el);
+  expect(el.getItems()[1]!.disabled).toBe(false);
+  el.value = ['review'];
+  await settle(el);
+  expect(el.isExpanded('intro')).toBe(false);
+});
