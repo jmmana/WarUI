@@ -53,6 +53,7 @@ type NativeElement = HTMLElement & {
   headerTextOverflow?: WarAccordionHeaderTextOverflow;
   headerMaxLines?: number;
   ssrDirHint?: WarAccordionDirection | undefined;
+  dir?: string;
   theme?: WarAccordionThemeName;
   contrastMapping?: boolean;
   resolvedTheme?: WarAccordionThemeName;
@@ -177,7 +178,6 @@ type NativeElement = HTMLElement & {
   filterCombine?: WarAccordionFilterCombine;
   matchCount?: number;
   visibleCount?: number;
-  dir?: unknown;
 };
 
 export const WarAccordionList = defineComponent({
@@ -221,6 +221,7 @@ export const WarAccordionList = defineComponent({
     ssrDirHint: {
       type: null as unknown as PropType<WarAccordionDirection | undefined>,
     },
+    dir: String,
     theme: { type: null as unknown as PropType<WarAccordionThemeName> },
     contrastMapping: { type: Boolean, default: undefined },
     resolvedTheme: { type: null as unknown as PropType<WarAccordionThemeName> },
@@ -412,7 +413,6 @@ export const WarAccordionList = defineComponent({
     },
     matchCount: Number,
     visibleCount: Number,
-    dir: { type: null as unknown as PropType<unknown> },
   },
   emits: {
     'expanded-change': (event: CustomEvent<unknown>) =>
@@ -462,6 +462,7 @@ export const WarAccordionList = defineComponent({
         if (props.headerMaxLines !== undefined)
           node.headerMaxLines = props.headerMaxLines;
         if (props.ssrDirHint !== undefined) node.ssrDirHint = props.ssrDirHint;
+        if (props.dir !== undefined) node.dir = props.dir;
         if (props.theme !== undefined) node.theme = props.theme;
         if (props.contrastMapping !== undefined)
           node.contrastMapping = props.contrastMapping;
@@ -649,7 +650,6 @@ export const WarAccordionList = defineComponent({
         if (props.matchCount !== undefined) node.matchCount = props.matchCount;
         if (props.visibleCount !== undefined)
           node.visibleCount = props.visibleCount;
-        if (props.dir !== undefined) node.dir = props.dir;
       },
       { flush: 'post' },
     );

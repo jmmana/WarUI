@@ -57,6 +57,7 @@ type NativeElement = HTMLElement & {
   headerTextOverflow?: WarAccordionHeaderTextOverflow;
   headerMaxLines?: number;
   ssrDirHint?: WarAccordionDirection | undefined;
+  dir?: string;
   theme?: WarAccordionThemeName;
   contrastMapping?: boolean;
   resolvedTheme?: WarAccordionThemeName;
@@ -181,7 +182,6 @@ type NativeElement = HTMLElement & {
   filterCombine?: WarAccordionFilterCombine;
   matchCount?: number;
   visibleCount?: number;
-  dir?: unknown;
 };
 
 export interface WarAccordionListProps extends Omit<
@@ -203,6 +203,7 @@ export interface WarAccordionListProps extends Omit<
   | 'headerTextOverflow'
   | 'headerMaxLines'
   | 'ssrDirHint'
+  | 'dir'
   | 'theme'
   | 'contrastMapping'
   | 'resolvedTheme'
@@ -314,7 +315,6 @@ export interface WarAccordionListProps extends Omit<
   | 'filterCombine'
   | 'matchCount'
   | 'visibleCount'
-  | 'dir'
   | 'onExpandedChange'
   | 'onBeforeExpand'
   | 'onBeforeCollapse'
@@ -340,6 +340,7 @@ export interface WarAccordionListProps extends Omit<
   headerTextOverflow?: WarAccordionHeaderTextOverflow;
   headerMaxLines?: number;
   ssrDirHint?: WarAccordionDirection | undefined;
+  dir?: string;
   theme?: WarAccordionThemeName;
   contrastMapping?: boolean;
   resolvedTheme?: WarAccordionThemeName;
@@ -464,7 +465,6 @@ export interface WarAccordionListProps extends Omit<
   filterCombine?: WarAccordionFilterCombine;
   matchCount?: number;
   visibleCount?: number;
-  dir?: unknown;
   onExpandedChange?: (event: CustomEvent<unknown>) => void;
   onBeforeExpand?: (event: CustomEvent<unknown>) => void;
   onBeforeCollapse?: (event: CustomEvent<unknown>) => void;
@@ -494,6 +494,7 @@ export const WarAccordionList = forwardRef<HTMLElement, WarAccordionListProps>(
       headerTextOverflow,
       headerMaxLines,
       ssrDirHint,
+      dir,
       theme,
       contrastMapping,
       resolvedTheme,
@@ -605,7 +606,6 @@ export const WarAccordionList = forwardRef<HTMLElement, WarAccordionListProps>(
       filterCombine,
       matchCount,
       visibleCount,
-      dir,
       onExpandedChange,
       onBeforeExpand,
       onBeforeCollapse,
@@ -646,6 +646,7 @@ export const WarAccordionList = forwardRef<HTMLElement, WarAccordionListProps>(
         node.headerTextOverflow = headerTextOverflow;
       if (headerMaxLines !== undefined) node.headerMaxLines = headerMaxLines;
       if (ssrDirHint !== undefined) node.ssrDirHint = ssrDirHint;
+      if (dir !== undefined) node.dir = dir;
       if (theme !== undefined) node.theme = theme;
       if (contrastMapping !== undefined) node.contrastMapping = contrastMapping;
       if (resolvedTheme !== undefined) node.resolvedTheme = resolvedTheme;
@@ -786,7 +787,6 @@ export const WarAccordionList = forwardRef<HTMLElement, WarAccordionListProps>(
       if (filterCombine !== undefined) node.filterCombine = filterCombine;
       if (matchCount !== undefined) node.matchCount = matchCount;
       if (visibleCount !== undefined) node.visibleCount = visibleCount;
-      if (dir !== undefined) node.dir = dir;
       const handleonExpandedChange = (event: Event) => {
         onExpandedChange?.(event as CustomEvent<unknown>);
       };

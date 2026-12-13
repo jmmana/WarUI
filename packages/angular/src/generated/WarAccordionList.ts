@@ -55,6 +55,7 @@ type NativeElement = HTMLElement & {
   headerTextOverflow?: WarAccordionHeaderTextOverflow;
   headerMaxLines?: number;
   ssrDirHint?: WarAccordionDirection | undefined;
+  dir?: string;
   theme?: WarAccordionThemeName;
   contrastMapping?: boolean;
   resolvedTheme?: WarAccordionThemeName;
@@ -179,7 +180,6 @@ type NativeElement = HTMLElement & {
   filterCombine?: WarAccordionFilterCombine;
   matchCount?: number;
   visibleCount?: number;
-  dir?: unknown;
 };
 
 @Component({
@@ -222,6 +222,7 @@ export class WarAccordionList {
   readonly headerTextOverflow = input<WarAccordionHeaderTextOverflow>();
   readonly headerMaxLines = input<number>();
   readonly ssrDirHint = input<WarAccordionDirection | undefined>();
+  readonly dir = input<string>();
   readonly theme = input<WarAccordionThemeName>();
   readonly contrastMapping = input<boolean>();
   readonly resolvedTheme = input<WarAccordionThemeName>();
@@ -357,7 +358,6 @@ export class WarAccordionList {
   readonly filterCombine = input<WarAccordionFilterCombine>();
   readonly matchCount = input<number>();
   readonly visibleCount = input<number>();
-  readonly dir = input<unknown>();
   readonly expandedChange = output<CustomEvent<unknown>>();
   readonly beforeExpand = output<CustomEvent<unknown>>();
   readonly beforeCollapse = output<CustomEvent<unknown>>();
@@ -412,6 +412,8 @@ export class WarAccordionList {
       if (headerMaxLines !== undefined) control.headerMaxLines = headerMaxLines;
       const ssrDirHint = this.ssrDirHint();
       if (ssrDirHint !== undefined) control.ssrDirHint = ssrDirHint;
+      const dir = this.dir();
+      if (dir !== undefined) control.dir = dir;
       const theme = this.theme();
       if (theme !== undefined) control.theme = theme;
       const contrastMapping = this.contrastMapping();
@@ -674,8 +676,6 @@ export class WarAccordionList {
       if (matchCount !== undefined) control.matchCount = matchCount;
       const visibleCount = this.visibleCount();
       if (visibleCount !== undefined) control.visibleCount = visibleCount;
-      const dir = this.dir();
-      if (dir !== undefined) control.dir = dir;
     });
   }
 

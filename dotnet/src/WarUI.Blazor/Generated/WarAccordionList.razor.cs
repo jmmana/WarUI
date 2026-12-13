@@ -34,6 +34,7 @@ public partial class WarAccordionList : IAsyncDisposable
     [Parameter] public JsonElement? HeaderTextOverflow { get; set; }
     [Parameter] public double? HeaderMaxLines { get; set; }
     [Parameter] public JsonElement? SsrDirHint { get; set; }
+    [Parameter] public string? Dir { get; set; }
     [Parameter] public JsonElement? Theme { get; set; }
     [Parameter] public bool? ContrastMapping { get; set; }
     [Parameter] public JsonElement? ResolvedTheme { get; set; }
@@ -145,7 +146,6 @@ public partial class WarAccordionList : IAsyncDisposable
     [Parameter] public JsonElement? FilterCombine { get; set; }
     [Parameter] public double? MatchCount { get; set; }
     [Parameter] public double? VisibleCount { get; set; }
-    [Parameter] public JsonElement? Dir { get; set; }
     [Parameter] public EventCallback<JsonElement> OnExpandedChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBeforeExpand { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBeforeCollapse { get; set; }
@@ -164,6 +164,7 @@ public partial class WarAccordionList : IAsyncDisposable
         ["calendar"] = Calendar,
         ["writing-mode-aware"] = WritingModeAware,
         ["header-max-lines"] = HeaderMaxLines,
+        ["dir"] = Dir,
         ["contrast-mapping"] = ContrastMapping,
         ["virtualize"] = Virtualize,
         ["item-height"] = ItemHeight,
@@ -282,6 +283,7 @@ public partial class WarAccordionList : IAsyncDisposable
             ["headerTextOverflow"] = HeaderTextOverflow,
             ["headerMaxLines"] = HeaderMaxLines,
             ["ssrDirHint"] = SsrDirHint,
+            ["dir"] = Dir,
             ["theme"] = Theme,
             ["contrastMapping"] = ContrastMapping,
             ["resolvedTheme"] = ResolvedTheme,
@@ -393,7 +395,6 @@ public partial class WarAccordionList : IAsyncDisposable
             ["filterCombine"] = FilterCombine,
             ["matchCount"] = MatchCount,
             ["visibleCount"] = VisibleCount,
-            ["dir"] = Dir,
         });
     }
 

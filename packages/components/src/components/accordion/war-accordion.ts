@@ -308,6 +308,7 @@ export class WarAccordion extends WarElement {
   declare headerTextOverflow: WarAccordionHeaderTextOverflow;
   declare headerMaxLines: number;
   declare ssrDirHint?: WarAccordionDirection;
+  declare dir: string;
   declare theme: WarAccordionThemeName;
   declare contrastMapping: boolean;
   declare resolvedTheme: WarAccordionThemeName;
