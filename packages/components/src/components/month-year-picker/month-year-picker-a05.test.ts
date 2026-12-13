@@ -56,4 +56,28 @@ describe('WarMonthYearPicker A05 — Navigation Controls', () => {
     expect(pickerNavButton(el, 'prev')).toBeNull();
     expect(pickerNavButton(el, 'next')).toBeNull();
   });
+
+  it('MONT-A05-F02 View-aware step size for previous and next', async () => {
+    const el = await makeNav({
+      startView: 'year',
+      viewYear: 2025,
+      yearsPerPage: 10,
+      navigationStep: { year: 5 },
+    });
+    const before = el.getVisibleRange().startYear;
+    pickerNavButton(el, 'next')?.click();
+    await el.updateComplete;
+    expect(el.getVisibleRange().startYear).toBe(before + 5);
+
+    // Invalid non-positive step warns and falls back to default (10)
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    el.navigationStep = { year: 0 };
+    await el.updateComplete;
+    const beforeFallback = el.getVisibleRange().startYear;
+    pickerNavButton(el, 'next')?.click();
+    await el.updateComplete;
+    expect(el.getVisibleRange().startYear).toBe(beforeFallback + 10);
+    expect(warnSpy).toHaveBeenCalled();
+    warnSpy.mockRestore();
+  });
 });
