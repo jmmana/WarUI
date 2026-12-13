@@ -1012,3 +1012,64 @@ test('TREE-A14-F20 migration maps every table entry, reports unknown keys and wa
   expect(rowDataWarnings.length).toBeLessThanOrEqual(1);
   expect(warn.mock.calls.length).toBeLessThanOrEqual(2);
 });
+
+test('TREE-A14-F21 no request is started, licenses are allowed, the SBOM is generated and there is no gating code', async () => {
+  const c = await import('./tree-compliance.js');
+  const { default: licenses } =
+    (await import('./third-party-licenses.json')) as { default: any };
+  const fetchSpy = vi.fn();
+  (globalThis as any).fetch = fetchSpy;
+  // exercising the grid starts no request
+  const requests = await c.treeNetworkAudit(async () => {
+    const el = await grid({
+      selectionMode: 'multiple',
+      defaultExpandDepth: 1,
+      testIds: true,
+      deterministic: true,
+      devtools: true,
+    });
+    await settle(el);
+    el.expandAll();
+    el.selectRows(['a']);
+    el.sortModel = [{ colId: 'name', direction: 'desc' }] as never;
+    await el.io.export('csv').catch(() => undefined);
+    await settle(el);
+    el.remove();
+  });
+  expect(requests).toEqual([]);
+  expect(fetchSpy).not.toHaveBeenCalled();
+  // the audit does see a request
+  const seen = await c.treeNetworkAudit(async () => {
+    await (globalThis as any).fetch('https://example.invalid/x');
+  });
+  expect(seen).toEqual([{ api: 'fetch', target: 'https://example.invalid/x' }]);
+  expect((globalThis as any).fetch).toBe(fetchSpy);
+  // licenses
+  expect(c.treeLicenseViolations(licenses)).toEqual([]);
+  expect(
+    c.treeLicenseViolations({
+      ...licenses,
+      dependencies: [
+        ...licenses.dependencies,
+        { name: 'bad', version: '1', license: 'GPL-3.0' },
+      ],
+    }),
+  ).toHaveLength(1);
+  const sbom = c.treeSbom(licenses, '0.1.0') as any;
+  expect(sbom.bomFormat).toBe('CycloneDX');
+  expect(sbom.components).toHaveLength(licenses.dependencies.length);
+  expect(sbom.metadata.component.licenses[0].license.id).toBe('Apache-2.0');
+  // no license-key or gating code in the grid sources
+  const sources = import.meta.glob('./*.ts', {
+    query: '?raw',
+    import: 'default',
+    eager: true,
+  }) as Record<string, string>;
+  const own = Object.fromEntries(
+    Object.entries(sources).filter(
+      ([n]) => !/\.test\.ts$|tree-compliance|tree-migrate/.test(n),
+    ),
+  );
+  expect(c.treeFindGating(own)).toEqual([]);
+  expect(c.treeFindGating({ x: 'if (!licenseKey) throw 1' })).toEqual(['x']);
+});

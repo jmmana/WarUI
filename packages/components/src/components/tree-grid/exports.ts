@@ -60,3 +60,4 @@ export {
   type TreeDevtoolsNodeInfo,
 } from './tree-devtools.js';
 export * from './tree-migrate.js';
+export * from './tree-compliance.js';

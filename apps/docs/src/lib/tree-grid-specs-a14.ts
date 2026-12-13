@@ -50,6 +50,12 @@ import {
   treePlaygroundShare,
 } from '../../../../packages/components/src/components/tree-grid/tree-playground.js';
 import { migrateOptions } from '../../../../packages/components/src/components/tree-grid/tree-migrate.js';
+import licenseFile from '../../../../packages/components/src/components/tree-grid/third-party-licenses.json';
+import {
+  treeLicenseViolations,
+  treeNetworkAudit,
+  treeSbom,
+} from '../../../../packages/components/src/components/tree-grid/tree-compliance.js';
 import type { TreeSpec } from './tree-grid-specs.js';
 
 void [
@@ -705,6 +711,55 @@ export const treeSpecsA14: Record<string, TreeSpec> = {
         },
       },
       state: (el) => JSON.stringify({ report: el.dataset.out }),
+    },
+  ],
+  'TREE-A14-F21': [
+    'Apache-2.0 Compliance and Zero-Telemetry Verification',
+    'Exercise all features while a network audit wraps fetch, XMLHttpRequest, sendBeacon, WebSocket and EventSource: the request counter stays at 0. The license table lists only allowed licenses, a source scan finds no license-key or gating code, and the SBOM is generated for the release.',
+    {
+      data: treeOrg,
+      props: {
+        columns: treeOrgColumns,
+        defaultExpandDepth: 1,
+        selectionMode: 'multiple',
+      },
+      actions: {
+        'Exercise all features': (el) => {
+          void (async () => {
+            const requests = await treeNetworkAudit(async () => {
+              el.expandAll?.();
+              (el as never as { selectRows(k: string[]): void }).selectRows([
+                'r1',
+              ]);
+              el.sortModel = [{ colId: 'name', direction: 'desc' }];
+              await (
+                el as never as { io: { export(f: string): Promise<unknown> } }
+              ).io
+                .export('csv')
+                .catch(() => undefined);
+              await Promise.resolve();
+            });
+            el.dataset.out = JSON.stringify({ requests: requests.length });
+          })();
+        },
+        'Show license table': (el) => {
+          el.dataset.out = JSON.stringify({
+            violations: treeLicenseViolations(licenseFile as never).length,
+            licenses: [
+              ...new Set(licenseFile.dependencies.map((d) => d.license)),
+            ],
+          });
+        },
+        'Download SBOM': (el) => {
+          const sbom = treeSbom(licenseFile as never, '0.1.0') as {
+            components: unknown[];
+          };
+          el.dataset.out = JSON.stringify({
+            sbomComponents: sbom.components.length,
+          });
+        },
+      },
+      state: (el) => JSON.stringify({ out: el.dataset.out }),
     },
   ],
 };
