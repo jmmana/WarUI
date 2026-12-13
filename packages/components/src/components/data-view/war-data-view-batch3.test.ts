@@ -1075,15 +1075,17 @@ describe('WarDataView DATA-A03-F09 group headers', () => {
     await mount(element);
     const root = element.shadowRoot!;
     const heads = () =>
-      [...root.querySelectorAll('[part="group-header"] button')].map((b) =>
-        b.textContent.trim(),
-      );
+      [
+        ...root.querySelectorAll(
+          '[part="group-header"] :is(button, [role="button"])',
+        ),
+      ].map((b) => b.textContent.trim());
     expect(heads()).toEqual(['a/2', 'Ungrouped/1', 'b/1']);
     element.filter = (item) => item.kind !== 'b';
     await element.updateComplete;
     expect(heads()).toEqual(['a/2', 'Ungrouped/1']);
-    const button = root.querySelector<HTMLButtonElement>(
-      '[part="group-header"] button',
+    const button = root.querySelector<HTMLElement>(
+      '[part="group-header"] :is(button, [role="button"])',
     )!;
     expect(button.getAttribute('aria-expanded')).toBe('true');
     expect(
@@ -1094,7 +1096,7 @@ describe('WarDataView DATA-A03-F09 group headers', () => {
     expect(toggled).toEqual(['a:true']);
     expect(
       root
-        .querySelector('[part="group-header"] button')!
+        .querySelector('[part="group-header"] :is(button, [role="button"])')!
         .getAttribute('aria-expanded'),
     ).toBe('false');
     expect(root.querySelectorAll('[role="row"][data-key]')).toHaveLength(1);

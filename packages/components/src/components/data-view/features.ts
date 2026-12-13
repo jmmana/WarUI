@@ -20,6 +20,7 @@ import type {
 import type {
   groupKeyOf,
   isGroupCollapsed,
+  isGroupToggleEvent,
   setGroupsExpanded,
 } from './groupexpand.js';
 import type {
@@ -52,6 +53,7 @@ export interface WarDataViewFeatureSet {
   groupTreeFor?: typeof groupTreeFor;
   flattenGroups?: typeof flattenGroups;
   listGroups?: typeof listGroups;
+  isGroupToggleEvent?: typeof isGroupToggleEvent;
   isGroupCollapsed?: typeof isGroupCollapsed;
   setGroupsExpanded?: typeof setGroupsExpanded;
   groupKeyOf?: typeof groupKeyOf;

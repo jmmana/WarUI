@@ -1,3 +1,4 @@
+import { html } from 'lit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { WarDataView } from './war-data-view.js';
 import './war-data-view.js';
@@ -555,5 +556,69 @@ describe('WarDataView DATA-A05-F09 group aggregates', () => {
     expect(changes).toHaveBeenCalledWith({
       aggregates: { x: { sum: 30 }, y: { sum: 30 } },
     });
+  });
+});
+
+describe('WarDataView DATA-A05-F10 custom group templates', () => {
+  const data = [
+    { id: 1, a: 'x', v: 1 },
+    { id: 2, a: 'y', v: 2 },
+  ];
+  it('DATA-A05-F10 passes a rich context and keeps button semantics on the container', async () => {
+    const element = view();
+    const contexts: unknown[] = [];
+    element.data = data;
+    element.groupBy = 'a';
+    element.groupHeaderTemplate = (ctx) => {
+      contexts.push(ctx);
+      return html`<span class="t">${ctx.label}</span
+        ><button class="inner" type="button">act</button>`;
+    };
+    await mount(element);
+    const container = element.shadowRoot!.querySelector<HTMLElement>(
+      '[part="group-header"] [role="button"]',
+    )!;
+    expect(container.getAttribute('aria-expanded')).toBe('true');
+    expect(contexts[0]).toMatchObject({ level: 0, expanded: true, count: 1 });
+    element.shadowRoot!.querySelector<HTMLElement>('.inner')!.click();
+    await element.updateComplete;
+    expect(container.getAttribute('aria-expanded')).toBe('true');
+    element.shadowRoot!.querySelector<HTMLElement>('.t')!.click();
+    await element.updateComplete;
+    expect(
+      element
+        .shadowRoot!.querySelector('[part="group-header"] [role="button"]')!
+        .getAttribute('aria-expanded'),
+    ).toBe('false');
+    container.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
+    );
+    await element.updateComplete;
+    expect(
+      element
+        .shadowRoot!.querySelector('[part="group-header"] [role="button"]')!
+        .getAttribute('aria-expanded'),
+    ).toBe('true');
+  });
+  it('DATA-A05-F10 renders footers and per-level header classes', async () => {
+    const element = view();
+    element.data = data;
+    element.groupBy = 'a';
+    element.groupOptions = {
+      groupHeaderClass: (g) => `lvl-${g.level}`,
+      groupFooterTemplate: (g) => html`<em>end ${g.label}</em>`,
+    };
+    await mount(element);
+    expect(
+      element.shadowRoot!.querySelector('[part="group-header"].lvl-0'),
+    ).not.toBeNull();
+    expect(
+      element.shadowRoot!.querySelectorAll('[part="group-footer"] em'),
+    ).toHaveLength(2);
+    element.collapseGroup(['x']);
+    await element.updateComplete;
+    expect(
+      element.shadowRoot!.querySelectorAll('[part="group-footer"] em'),
+    ).toHaveLength(1);
   });
 });

@@ -415,6 +415,7 @@ export interface WarDataViewGroupContext {
   items: WarDataViewItem[];
   collapsed: boolean;
   toggle(): void;
+  expanded?: boolean;
   /** 0-based depth in a multi-level grouping. */
   level?: number;
   parentKey?: string;

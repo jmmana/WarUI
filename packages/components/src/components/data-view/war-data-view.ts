@@ -5072,6 +5072,10 @@ export class WarDataView extends WarElement {
         this.layoutGroupHeaderTemplates?.[this.layout] ??
         this.groupHeaderTemplate;
       const id = `group-${g}`;
+      const headerClass = (g: WarDataViewGroupContext): string => {
+        const extra = this.groupOptions?.groupHeaderClass;
+        return (typeof extra === 'function' ? extra(g) : extra) ?? '';
+      };
       const level = group.level ?? 0;
       const position = this.groupOptions?.groupSummaryPosition ?? 'header';
       const sticky = F.stickyFor?.(this.stickyGroupHeaders, level) ?? {
@@ -5090,25 +5094,47 @@ export class WarDataView extends WarElement {
           role="heading"
           aria-level=${level + 3}
           part="group-header"
+          class=${headerClass(group)}
           data-key=${group.key}
           data-sticky=${String(sticky.on)}
           style=${styleMap(sticky.on ? { 'inset-block-start': sticky.top } : {})}
         >
-          <button
-            type="button"
-            id="${id}-header"
-            aria-setsize=${group.siblings ?? nothing}
-            aria-posinset=${group.position ?? nothing}
-            aria-expanded=${String(!group.collapsed)}
-            aria-controls="${id}-region"
-            @click=${() => group.toggle()}
-          >
-            ${
-              template
-                ? this.safeTemplate(() => template(group))
-                : html`${group.label}${group.countText ? ` ${group.countText}` : ''}${group.summaryText && position !== 'footer' ? ` — ${group.summaryText}` : ''}`
-            }
-          </button>
+          ${
+            template
+              ? html`<div
+                  role="button"
+                  tabindex="0"
+                  id="${id}-header"
+                  aria-setsize=${group.siblings ?? nothing}
+                  aria-posinset=${group.position ?? nothing}
+                  aria-expanded=${String(!group.collapsed)}
+                  aria-controls="${id}-region"
+                  @click=${(event: Event) =>
+                    F.isGroupToggleEvent?.(event) !== false && group.toggle()}
+                  @keydown=${(event: KeyboardEvent) => {
+                    if (
+                      event.target === event.currentTarget &&
+                      (event.key === 'Enter' || event.key === ' ')
+                    ) {
+                      event.preventDefault();
+                      group.toggle();
+                    }
+                  }}
+                >
+                  ${this.safeTemplate(() => template(group))}
+                </div>`
+              : html`<button
+                  type="button"
+                  id="${id}-header"
+                  aria-setsize=${group.siblings ?? nothing}
+                  aria-posinset=${group.position ?? nothing}
+                  aria-expanded=${String(!group.collapsed)}
+                  aria-controls="${id}-region"
+                  @click=${() => group.toggle()}
+                >
+                  ${group.label}${group.countText ? ` ${group.countText}` : ''}${group.summaryText && position !== 'footer' ? ` — ${group.summaryText}` : ''}
+                </button>`
+          }
         </div>
         ${
           group.collapsed
@@ -5126,6 +5152,15 @@ export class WarDataView extends WarElement {
         ${
           group.summaryText && position !== 'header' && !group.collapsed
             ? html`<div part="group-footer">${group.summaryText}</div>`
+            : nothing
+        }
+        ${
+          this.groupOptions?.groupFooterTemplate && !group.collapsed
+            ? html`<div part="group-footer">
+                ${this.safeTemplate(() =>
+                  this.groupOptions!.groupFooterTemplate!(group),
+                )}
+              </div>`
             : nothing
         }
       </div>`;

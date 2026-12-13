@@ -2,6 +2,7 @@ import { dataViewFeatures, registerDataViewFeatures } from './features.js';
 import type { WarDataViewGroupAggregate } from './groupaggs.js';
 import type {
   WarDataViewGroupContext,
+  WarDataViewTemplateResult,
   WarDataViewGroupSpec,
   WarDataViewItem,
 } from './types.js';
@@ -60,6 +61,12 @@ export interface WarDataViewGroupOptions {
   groupCount?: boolean | 'leaves' | 'children';
   /** Formats the count; the output is rendered as text. */
   groupAggregates?: WarDataViewGroupAggregate[];
+  /** Renders the footer of an expanded group. */
+  groupFooterTemplate?: (
+    context: WarDataViewGroupContext,
+  ) => WarDataViewTemplateResult;
+  /** Extra class for a header, per group. */
+  groupHeaderClass?: string | ((group: WarDataViewGroupContext) => string);
   groupSummaryPosition?: 'header' | 'footer' | 'both';
   grandTotal?: boolean;
   groupCountFormat?: (count: number, group: WarDataViewGroupInfo) => string;
@@ -335,6 +342,7 @@ export function flattenGroups(
         count: node.count,
         items: node.children.length ? [] : node.entries.map(([, i]) => i),
         collapsed,
+        expanded: !collapsed,
         toggle: () => toggle(node.key),
         entries: node.children.length ? [] : node.entries,
         level: node.level,

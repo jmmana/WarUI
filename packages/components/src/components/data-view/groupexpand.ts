@@ -102,4 +102,19 @@ export function setGroupsExpanded(
   host.requestUpdate();
 }
 
-registerDataViewFeatures({ isGroupCollapsed, setGroupsExpanded, groupKeyOf });
+/** False when a click came from an interactive descendant of a custom header. */
+export function isGroupToggleEvent(event: Event): boolean {
+  const host = event.currentTarget as HTMLElement | null;
+  const target = event.target as HTMLElement | null;
+  const hit = target?.closest?.(
+    'button, a, input, select, textarea, [role="button"]',
+  );
+  return !hit || hit === host;
+}
+
+registerDataViewFeatures({
+  isGroupToggleEvent,
+  isGroupCollapsed,
+  setGroupsExpanded,
+  groupKeyOf,
+});
