@@ -25,6 +25,10 @@ import type {
   WarDataViewKeyHandler,
   WarDataViewLoadState,
   WarDataViewCacheEntry,
+  WarDataViewDataProvider,
+  WarDataViewLoadReason,
+  WarDataViewQueryChangeHandler,
+  WarDataViewRemoteOperations,
   WarDataViewCacheHitHandler,
   WarDataViewCacheOptions,
   WarDataViewObserver,
@@ -127,6 +131,9 @@ export class WarDataView extends WarElement {
     pollingInterval: { type: Number, attribute: 'polling-interval' },
     pauseWhenHidden: { type: Boolean, attribute: 'pause-when-hidden' },
     cache: { attribute: false },
+    dataProvider: { attribute: false },
+    remoteOperations: { attribute: false },
+    total: { attribute: false },
   };
 
   declare keyField: string;
@@ -153,6 +160,9 @@ export class WarDataView extends WarElement {
   declare pollingInterval: number;
   declare pauseWhenHidden: boolean;
   declare cache?: WarDataViewCacheOptions;
+  declare dataProvider?: WarDataViewDataProvider;
+  declare remoteOperations: WarDataViewRemoteOperations;
+  declare total: number | null;
   onDataChange?: WarDataViewDataChangeHandler;
   onLoadStateChange?: WarDataViewStateChangeHandler;
   onDuplicateKey?: WarDataViewKeyHandler;
@@ -165,6 +175,7 @@ export class WarDataView extends WarElement {
   onRetry?: WarDataViewRetryHandler;
   onPoll?: WarDataViewPollHandler;
   onCacheHit?: WarDataViewCacheHitHandler;
+  onQueryChange?: WarDataViewQueryChangeHandler;
   readonly rowRenderCount = new Map<WarDataViewKey, number>();
   private source: WarDataViewData;
   private rows: WarDataViewItem[] = [];
@@ -192,6 +203,8 @@ export class WarDataView extends WarElement {
   private pollTimer?: ReturnType<typeof setTimeout>;
   private pollPaused = false;
   private pollCount = 0;
+  private reason: WarDataViewLoadReason = 'initial';
+  private requeryQueued = false;
   private localCache = new Map<string, WarDataViewCacheEntry>();
   readonly cacheKeys: string[] = [];
 
@@ -214,6 +227,8 @@ export class WarDataView extends WarElement {
     this.retryPolicy = { maxAttempts: 1 };
     this.query = {};
     this.pollingInterval = 0;
+    this.remoteOperations = {};
+    this.total = null;
     this.pauseWhenHidden = true;
     this.onVisibility = () => {
       if (!document.hidden) this.schedulePoll();
@@ -337,6 +352,15 @@ export class WarDataView extends WarElement {
   }
   protected override willUpdate(changes: PropertyValues<this>): void {
     if (changes.has('keyField') || changes.has('keyFn')) this.reindex();
+    if (changes.has('dataProvider')) {
+      const provider = this.dataProvider;
+      if (provider) {
+        if (typeof provider.load !== 'function')
+          throw new TypeError('WarDataView dataProvider.load is required');
+        this.reason = 'initial';
+        this.data = (request) => this.callProvider(provider, request);
+      }
+    } else if (changes.has('query') && this.dataProvider) this.requery('query');
     if (changes.has('pollingInterval') || changes.has('pauseWhenHidden'))
       this.schedulePoll();
     if (
@@ -366,6 +390,46 @@ export class WarDataView extends WarElement {
     (this.cache?.store ?? this.localCache).clear();
     this.localCache.clear();
     this.cacheKeys.length = 0;
+  }
+  /** Query actually forwarded to a provider: versioned and limited to remote operations. */
+  protected remoteQuery(): WarDataViewQuery {
+    return {};
+  }
+  private callProvider(
+    provider: WarDataViewDataProvider,
+    request: WarDataViewRequest,
+  ): Promise<WarDataViewItem[]> {
+    const query = { version: 1, ...request.query, ...this.remoteQuery() };
+    const reason = this.reason;
+    this.reason = 'refresh';
+    this.onQueryChange?.(query);
+    this.emit('query-change', query);
+    return Promise.resolve(
+      provider.load({ signal: request.signal, query }, { reason }),
+    ).then((response) => {
+      const items = Array.isArray(response) ? response : response?.items;
+      if (!Array.isArray(items))
+        throw Object.assign(
+          new Error('WarDataView dataProvider.load must resolve { items }'),
+          { code: 'schema' },
+        );
+      this.total = Array.isArray(response) ? null : (response.total ?? null);
+      return items;
+    });
+  }
+  /** Coalesces same-tick query changes into a single provider request. */
+  protected requery(reason: WarDataViewLoadReason): void {
+    if (!this.dataProvider || !this.isConnected) return;
+    this.reason = reason;
+    if (this.requeryQueued) return;
+    this.requeryQueued = true;
+    queueMicrotask(() => {
+      this.requeryQueued = false;
+      void this.start(
+        this.state === 'loaded' || this.state === 'empty',
+        this.query,
+      );
+    });
   }
   pausePolling(): void {
     this.pollPaused = true;
@@ -406,6 +470,7 @@ export class WarDataView extends WarElement {
   }
 
   load(): Promise<void> {
+    this.reason = this.state === 'idle' ? 'initial' : 'refresh';
     return this.start(false, this.query);
   }
   reload(): Promise<void> {
@@ -461,9 +526,16 @@ export class WarDataView extends WarElement {
     query: WarDataViewQuery,
     revalidate = false,
   ): Promise<void> {
-    const cacheKey = this.cache ? stableKey(query) : undefined;
+    const cacheKey = this.cache
+      ? stableKey({ ...query, ...this.remoteQuery() })
+      : undefined;
     const store = this.cache?.store ?? this.localCache;
-    if (cacheKey !== undefined && !refresh && !revalidate && typeof source === 'function') {
+    if (
+      cacheKey !== undefined &&
+      !refresh &&
+      !revalidate &&
+      typeof source === 'function'
+    ) {
       const hit = store.get(cacheKey);
       if (hit) {
         const ttl = this.cache?.ttl ?? Infinity;

@@ -132,3 +132,32 @@ export interface WarDataViewCacheHit {
   stale: boolean;
 }
 export type WarDataViewCacheHitHandler = (hit: WarDataViewCacheHit) => void;
+export type WarDataViewLoadReason =
+  'initial' | 'refresh' | 'query' | 'sort' | 'filter' | 'page' | 'group';
+export interface WarDataViewProviderRequest {
+  signal: AbortSignal;
+  query: Readonly<Record<string, unknown>>;
+}
+export interface WarDataViewProviderContext {
+  reason: WarDataViewLoadReason;
+}
+export interface WarDataViewProviderResponse {
+  items: WarDataViewItem[];
+  total?: number | null;
+}
+export interface WarDataViewDataProvider {
+  load: (
+    request: WarDataViewProviderRequest,
+    context: WarDataViewProviderContext,
+  ) => Promise<WarDataViewProviderResponse | WarDataViewItem[]>;
+  insert?: (item: WarDataViewItem) => Promise<WarDataViewItem>;
+  update?: (item: WarDataViewItem) => Promise<WarDataViewItem>;
+  remove?: (key: WarDataViewKey) => Promise<void>;
+}
+export interface WarDataViewRemoteOperations {
+  sort?: boolean;
+  filter?: boolean;
+  paging?: boolean;
+  grouping?: boolean;
+}
+export type WarDataViewQueryChangeHandler = (query: WarDataViewQuery) => void;

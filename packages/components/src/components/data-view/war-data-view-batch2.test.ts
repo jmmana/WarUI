@@ -121,3 +121,47 @@ describe('WarDataView DATA-A01-F14 caching', () => {
     expect(load).toHaveBeenCalledTimes(2);
   });
 });
+
+describe('WarDataView DATA-A01-F15 data provider contract', () => {
+  it('DATA-A01-F15 forwards a versioned query, reasons and totals', async () => {
+    const element = view();
+    const load = vi.fn(
+      (_request: { query: Readonly<Record<string, unknown>> }, _ctx: unknown) =>
+        Promise.resolve({ items: [{ id: 1 }, { id: 2 }], total: 40 }),
+    );
+    const queries: unknown[] = [];
+    element.onQueryChange = (query) => queries.push(query);
+    element.dataProvider = { load };
+    await mount(element);
+    await vi.waitFor(() => expect(element.loadState).toBe('loaded'));
+    expect(element.total).toBe(40);
+    expect(load.mock.calls[0]![0].query).toMatchObject({ version: 1 });
+    expect(load.mock.calls[0]![1]).toEqual({ reason: 'initial' });
+    element.query = { text: 'a' };
+    element.query = { text: 'ab' };
+    await element.updateComplete;
+    await vi.waitFor(() => expect(load).toHaveBeenCalledTimes(2));
+    expect(load.mock.calls[1]![1]).toEqual({ reason: 'query' });
+    expect(queries).toHaveLength(2);
+  });
+  it('DATA-A01-F15 reports a schema error when items are missing', async () => {
+    const element = view();
+    element.dataProvider = {
+      load: () => Promise.resolve({} as { items: never[] }),
+    };
+    await mount(element);
+    await vi.waitFor(() => expect(element.loadState).toBe('error'));
+    expect(element.error?.message).toContain('{ items }');
+    expect(element.error?.code).toBe('schema');
+  });
+  it('DATA-A01-F15 does not re-sort or re-filter provider responses', async () => {
+    const element = view();
+    element.remoteOperations = { sort: true };
+    element.dataProvider = {
+      load: () => Promise.resolve([{ id: 3 }, { id: 1 }, { id: 2 }]),
+    };
+    await mount(element);
+    await vi.waitFor(() => expect(element.loadState).toBe('loaded'));
+    expect(element.items.map((item) => item.id)).toEqual([3, 1, 2]);
+  });
+});
