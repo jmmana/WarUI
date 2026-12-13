@@ -13,9 +13,12 @@ import {
 } from './color.js';
 import { pickerStyles } from './styles.js';
 import type {
+  WarColorPickerSide,
   WarColorPickerAnchorElement,
   WarColorPickerDisplayMode,
   WarColorPickerCommitMode,
+  WarColorPickerPlacement,
+  WarColorPickerPortalTarget,
   WarColorPickerSheetHeight,
   WarColorPickerTrigger,
   WarColorPickerSize,
@@ -86,6 +89,11 @@ export class WarColorPicker extends WarElement {
     minPanelWidth: { type: Number, attribute: 'min-panel-width' },
     onValueChange: { attribute: false },
     commitMode: { attribute: 'commit-mode' },
+    placement: {},
+    offset: { type: Number },
+    flip: { type: Boolean },
+    shift: { type: Boolean },
+    portalTarget: { attribute: 'portal-target' },
     sheetHeight: { attribute: 'sheet-height' },
     dismissOnSwipe: { type: Boolean, attribute: 'dismiss-on-swipe' },
     applyLabel: { attribute: 'apply-label' },
@@ -120,6 +128,11 @@ export class WarColorPicker extends WarElement {
   declare minPanelWidth: number;
   declare onValueChange: WarColorPickerValueCallback | undefined;
   declare commitMode: WarColorPickerCommitMode;
+  declare placement: WarColorPickerPlacement;
+  declare offset: number;
+  declare flip: boolean;
+  declare shift: boolean;
+  declare portalTarget: WarColorPickerPortalTarget;
   declare sheetHeight: WarColorPickerSheetHeight;
   declare dismissOnSwipe: boolean;
   declare applyLabel: string;
@@ -171,6 +184,11 @@ export class WarColorPicker extends WarElement {
     this.matchTriggerWidth = true;
     this.minPanelWidth = 200;
     this.commitMode = 'live';
+    this.placement = 'bottom-start';
+    this.offset = 0;
+    this.flip = true;
+    this.shift = true;
+    this.portalTarget = 'viewport';
     this.sheetHeight = 'auto';
     this.dismissOnSwipe = true;
     this.applyLabel = 'Apply';
@@ -563,8 +581,10 @@ export class WarColorPicker extends WarElement {
     const panel = this.shadowRoot?.querySelector<HTMLElement>('.overlay');
     if (!anchor || !panel) return;
     const rect = anchor.getBoundingClientRect(),
-      height = panel.getBoundingClientRect().height;
+      size = panel.getBoundingClientRect();
     const viewport = this.ownerDocument.defaultView;
+    const vw = viewport?.innerWidth ?? 1024,
+      vh = viewport?.innerHeight ?? 768;
     const width =
       this.displayMode === 'dropdown' && this.matchTriggerWidth
         ? Math.max(this.minPanelWidth, rect.width)
@@ -576,16 +596,64 @@ export class WarColorPicker extends WarElement {
                 ? 320
                 : 240,
           );
-    const below = rect.bottom + height > (viewport?.innerHeight ?? 768);
-    const geometry = {
-      x: Math.max(
-        8,
-        Math.min(rect.left, (viewport?.innerWidth ?? 1024) - width - 8),
-      ),
-      y: Math.max(8, below ? rect.top - height : rect.bottom),
-      width,
-    };
-    panel.dataset.placement = below ? 'top' : 'bottom';
+    const height = size.height;
+    const rtl = viewport?.getComputedStyle(this).direction === 'rtl';
+    const [rawSide, align = 'center'] = this.placement.split('-') as [
+      WarColorPickerSide,
+      string?,
+    ];
+    const fits = (side: WarColorPickerSide): boolean =>
+      side === 'bottom'
+        ? rect.bottom + this.offset + height <= vh
+        : side === 'top'
+          ? rect.top - this.offset - height >= 0
+          : side === 'start'
+            ? rtl
+              ? rect.right + this.offset + width <= vw
+              : rect.left - this.offset - width >= 0
+            : rtl
+              ? rect.left - this.offset - width >= 0
+              : rect.right + this.offset + width <= vw;
+    const opposite = { top: 'bottom', bottom: 'top', start: 'end', end: 'start' } as const;
+    const side =
+      this.flip && !fits(rawSide) && fits(opposite[rawSide])
+        ? opposite[rawSide]
+        : rawSide;
+    const vertical = side === 'top' || side === 'bottom';
+    const left =
+      side === 'bottom' || side === 'top'
+        ? align === 'start'
+          ? rtl
+            ? rect.right - width
+            : rect.left
+          : align === 'end'
+            ? rtl
+              ? rect.left
+              : rect.right - width
+            : rect.left + rect.width / 2 - width / 2
+        : (side === 'start') !== rtl
+          ? rect.left - this.offset - width
+          : rect.right + this.offset;
+    const top = vertical
+      ? side === 'bottom'
+        ? rect.bottom + this.offset
+        : rect.top - this.offset - height
+      : align === 'start'
+        ? rect.top
+        : align === 'end'
+          ? rect.bottom - height
+          : rect.top + rect.height / 2 - height / 2;
+    let x = left,
+      y = top;
+    if (this.shift) {
+      x = Math.max(8, Math.min(x, vw - width - 8));
+      y = Math.max(8, Math.min(y, vh - height - 8));
+    }
+    const inline = this.portalTarget === 'inline';
+    const origin = inline ? this.getBoundingClientRect() : { left: 0, top: 0 };
+    const geometry = { x: x - origin.left, y: y - origin.top, width };
+    panel.dataset.placement = side;
+    panel.dataset.portal = this.portalTarget;
     if (JSON.stringify(geometry) !== JSON.stringify(this.geometry)) {
       this.geometry = geometry;
       this.requestUpdate();

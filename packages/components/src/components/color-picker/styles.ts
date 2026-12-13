@@ -116,6 +116,12 @@ export const pickerStyles = css`
     background: var(--war-color-backdrop, var(--war-color-surface));
     opacity: 0.6;
   }
+  .overlay[data-portal='inline'] {
+    position: absolute;
+  }
+  :host(:where([portal-target='inline'])) {
+    position: relative;
+  }
   .overlay.modal,
   .overlay.bottom-sheet {
     z-index: calc(var(--war-overlay-z-index, 1000) + 1);

@@ -47,3 +47,9 @@ export interface WarColorPickerTriggerProps {
 
 export type WarColorPickerAnchorElement = HTMLElement;
 export type WarColorPickerSheetHeight = 'auto' | 'half' | 'full';
+export type WarColorPickerSide = 'top' | 'bottom' | 'start' | 'end';
+export type WarColorPickerPlacement =
+  | WarColorPickerSide
+  | `${WarColorPickerSide}-start`
+  | `${WarColorPickerSide}-end`;
+export type WarColorPickerPortalTarget = 'viewport' | 'inline';

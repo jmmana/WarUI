@@ -142,4 +142,59 @@ describe('WarColorPicker area A01 layout modes', () => {
     await e.updateComplete;
     expect(e.isOpen).toBe(false);
   });
+  it('COLO-A01-F15 flips, shifts and exposes the resolved placement', async () => {
+    const e = await mount({
+      displayMode: 'popover',
+      trigger: 'swatch',
+      placement: 'bottom-start',
+      offset: 4,
+    });
+    const anchor = e.shadowRoot!.querySelector<HTMLElement>('.trigger')!;
+    const box = (left: number, top: number, w: number, h: number) =>
+      ({
+        left,
+        top,
+        width: w,
+        height: h,
+        right: left + w,
+        bottom: top + h,
+        x: left,
+        y: top,
+        toJSON: () => ({}),
+      }) as DOMRect;
+    vi.spyOn(anchor, 'getBoundingClientRect').mockReturnValue(
+      box(100, 700, 32, 32),
+    );
+    vi.stubGlobal('innerHeight', 768);
+    vi.stubGlobal('innerWidth', 1024);
+    const proto = HTMLElement.prototype;
+    vi.spyOn(proto, 'getBoundingClientRect').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return this.classList.contains('overlay')
+        ? box(0, 0, 240, 200)
+        : box(0, 0, 0, 0);
+    });
+    anchor.getBoundingClientRect = () => box(100, 700, 32, 32);
+    e.show();
+    await e.updateComplete;
+    const overlay = () => e.shadowRoot!.querySelector<HTMLElement>('.overlay')!;
+    expect(overlay().dataset.placement).toBe('top');
+    e.flip = false;
+    e.shift = true;
+    await e.updateComplete;
+    window.dispatchEvent(new Event('resize'));
+    await e.updateComplete;
+    expect(overlay().dataset.placement).toBe('bottom');
+    expect(e.shadowRoot!.querySelector('style')!.textContent).toContain(
+      'top: 560px',
+    );
+    e.placement = 'end';
+    e.portalTarget = 'inline';
+    await e.updateComplete;
+    window.dispatchEvent(new Event('resize'));
+    await e.updateComplete;
+    expect(overlay().dataset.placement).toBe('end');
+    expect(overlay().dataset.portal).toBe('inline');
+  });
 });
