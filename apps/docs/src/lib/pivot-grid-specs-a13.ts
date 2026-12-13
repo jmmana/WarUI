@@ -126,4 +126,22 @@ export const pivotSpecsA13: Record<string, PivotSpec> = {
       state: (el: any) => JSON.stringify(el.getDensity()),
     },
   ],
+  'PIVO-A13-F07': [
+    'Per-instance scoped theming',
+    'Token overrides apply to one instance only; the other grids keep their values.',
+    {
+      props: {
+        rows: ['region'],
+        columns: ['category'],
+        values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }],
+      },
+      actions: {
+        'Scope accent': (el: any) => {
+          el.setToken('--war-pivot-accent', 'Mark');
+        },
+      },
+      state: (el: any) =>
+        JSON.stringify(el.getResolvedTokens()['--war-pivot-accent']),
+    },
+  ],
 };
