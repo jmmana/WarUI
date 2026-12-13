@@ -346,4 +346,21 @@ export const pivotSpecsA13: Record<string, PivotSpec> = {
       state: (el: any) => String((window as any).__c ?? ''),
     },
   ],
+  'PIVO-A13-F18': [
+    'CSS cascade layer isolation',
+    'All component styles live in the war-pivot cascade layer, so unlayered host CSS always wins.',
+    {
+      props: {
+        rows: ['region'],
+        columns: ['category'],
+        values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }],
+      },
+      actions: {
+        Layer: (el: any) => {
+          (window as any).__l = el.getStylingContract().layer;
+        },
+      },
+      state: (el: any) => String((window as any).__l ?? ''),
+    },
+  ],
 };
