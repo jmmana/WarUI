@@ -10,9 +10,12 @@ const request = (query: Record<string, unknown>) => ({
 
 describe('WarDataView DATA-A01-F16 REST adapter', () => {
   it('DATA-A01-F16 maps paging styles, paths, headers and hooks', async () => {
-    const fetcher = vi.fn((_url: string, _init: unknown) =>
+    const fetcher = vi.fn((...args: [string, unknown]) =>
       Promise.resolve(
-        json({ data: { rows: [{ id: 1 }] }, meta: { count: 9 } }),
+        json({
+          data: { rows: [{ id: 1 }] },
+          meta: { count: args.length + 7 },
+        }),
       ),
     );
     const afterResponse = vi.fn();

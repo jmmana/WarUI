@@ -371,7 +371,7 @@ describe('WarDataView DATA-A01 data lifecycle', () => {
     await mount(element);
     const changed = vi.fn();
     element.onItemsChanged = changed;
-    element.addItems([{ id: 3 }, { id: 1 }]);
+    void element.addItems([{ id: 3 }, { id: 1 }]);
     await element.updateComplete;
     expect([...rows(element)].map((row) => row.textContent?.trim())).toEqual([
       '1',
@@ -384,10 +384,10 @@ describe('WarDataView DATA-A01 data lifecycle', () => {
       removed: [],
     });
     expect(() => element.addItems({ id: 2 })).toThrow('duplicate key');
-    element.updateItems({ id: 2, value: 4 });
+    void element.updateItems({ id: 2, value: 4 });
     await element.updateComplete;
     expect(element.getItemByKey(2)).toEqual({ id: 2, name: 'keep', value: 4 });
-    element.updateItems([{ id: 2, value: 5 }], true);
+    void element.updateItems([{ id: 2, value: 5 }], true);
     await element.updateComplete;
     expect(element.getItemByKey(2)).toEqual({ id: 2, value: 5 });
     element.upsertItems([{ id: 2, value: 6 }, { id: 4 }]);
@@ -398,7 +398,7 @@ describe('WarDataView DATA-A01 data lifecycle', () => {
       removed: [],
     });
     element.selectedKeys = [2, 4];
-    element.removeItems([2, element.getItemByKey(4)!]);
+    void element.removeItems([2, element.getItemByKey(4)!]);
     await element.updateComplete;
     expect(element.selectedKeys).toEqual([]);
     expect(element.itemCount).toBe(2);
@@ -410,7 +410,7 @@ describe('WarDataView DATA-A01 data lifecycle', () => {
     element.filter = (item) => item.id === 1;
     await element.updateComplete;
     expect(rows(element)).toHaveLength(1);
-    element.removeItems(1);
+    void element.removeItems(1);
     await element.updateComplete;
     expect(element.emptyReason).toBe('filtered');
   });

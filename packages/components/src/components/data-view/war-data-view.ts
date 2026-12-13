@@ -32,6 +32,7 @@ import type {
   WarDataViewCacheHitHandler,
   WarDataViewCacheOptions,
   WarDataViewFilterExpression,
+  WarDataViewFilterSerializer,
   WarDataViewGroup,
   WarDataViewGroupDescriptor,
   WarDataViewGroupExpandHandler,
@@ -186,9 +187,7 @@ export class WarDataView extends WarElement {
   declare pageIndex: number;
   declare sortDescriptors: WarDataViewSortDescriptor[];
   declare filterExpression?: WarDataViewFilterExpression;
-  declare serializeFilter?: (
-    expression: WarDataViewFilterExpression,
-  ) => unknown;
+  declare serializeFilter?: WarDataViewFilterSerializer;
   declare filterDebounce: number;
   declare optimistic: boolean;
   declare groupDescriptors: WarDataViewGroupDescriptor[];
@@ -1184,9 +1183,9 @@ export class WarDataView extends WarElement {
     for (const value of values) {
       if (Array.isArray(value)) this.accept(value, 'stream');
       else {
-        if (value.added?.length) this.addItems(value.added);
-        if (value.updated?.length) this.updateItems(value.updated);
-        if (value.removed?.length) this.removeItems(value.removed);
+        if (value.added?.length) void this.addItems(value.added);
+        if (value.updated?.length) void this.updateItems(value.updated);
+        if (value.removed?.length) void this.removeItems(value.removed);
         if (this.state === 'loading') this.accept(this.rows, 'stream');
       }
     }

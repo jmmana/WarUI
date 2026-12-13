@@ -38,6 +38,21 @@ public partial class WarDataView : IAsyncDisposable
     [Parameter] public JsonElement? InsertPosition { get; set; }
     [Parameter] public JsonElement? RetryPolicy { get; set; }
     [Parameter] public JsonElement? Query { get; set; }
+    [Parameter] public double? PollingInterval { get; set; }
+    [Parameter] public bool? PauseWhenHidden { get; set; }
+    [Parameter] public JsonElement? Cache { get; set; }
+    [Parameter] public JsonElement? DataProvider { get; set; }
+    [Parameter] public JsonElement? RemoteOperations { get; set; }
+    [Parameter] public JsonElement? Total { get; set; }
+    [Parameter] public double? PageSize { get; set; }
+    [Parameter] public double? PageIndex { get; set; }
+    [Parameter] public JsonElement? SortDescriptors { get; set; }
+    [Parameter] public JsonElement? FilterExpression { get; set; }
+    [Parameter] public JsonElement? SerializeFilter { get; set; }
+    [Parameter] public double? FilterDebounce { get; set; }
+    [Parameter] public bool? Optimistic { get; set; }
+    [Parameter] public JsonElement? GroupDescriptors { get; set; }
+    [Parameter] public JsonElement? ExpandedGroupKeys { get; set; }
     [Parameter] public JsonElement? OnDataChange { get; set; }
     [Parameter] public JsonElement? OnLoadStateChange { get; set; }
     [Parameter] public JsonElement? OnDuplicateKey { get; set; }
@@ -48,6 +63,14 @@ public partial class WarDataView : IAsyncDisposable
     [Parameter] public JsonElement? OnStreamError { get; set; }
     [Parameter] public JsonElement? OnRequestCancelled { get; set; }
     [Parameter] public JsonElement? OnRetry { get; set; }
+    [Parameter] public JsonElement? OnPoll { get; set; }
+    [Parameter] public JsonElement? OnCacheHit { get; set; }
+    [Parameter] public JsonElement? OnMutationPending { get; set; }
+    [Parameter] public JsonElement? OnMutationCommit { get; set; }
+    [Parameter] public JsonElement? OnMutationRollback { get; set; }
+    [Parameter] public JsonElement? OnGroupExpand { get; set; }
+    [Parameter] public JsonElement? OnPageChange { get; set; }
+    [Parameter] public JsonElement? OnQueryChange { get; set; }
     [Parameter] public JsonElement? Data { get; set; }
 
 
@@ -58,6 +81,12 @@ public partial class WarDataView : IAsyncDisposable
         ["auto-load"] = AutoLoad,
         ["keepDataOnError"] = KeepDataOnError,
         ["preserveScroll"] = PreserveScroll,
+        ["polling-interval"] = PollingInterval,
+        ["pause-when-hidden"] = PauseWhenHidden,
+        ["page-size"] = PageSize,
+        ["page-index"] = PageIndex,
+        ["filter-debounce"] = FilterDebounce,
+        ["optimistic"] = Optimistic,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -96,6 +125,21 @@ public partial class WarDataView : IAsyncDisposable
             ["insertPosition"] = InsertPosition,
             ["retryPolicy"] = RetryPolicy,
             ["query"] = Query,
+            ["pollingInterval"] = PollingInterval,
+            ["pauseWhenHidden"] = PauseWhenHidden,
+            ["cache"] = Cache,
+            ["dataProvider"] = DataProvider,
+            ["remoteOperations"] = RemoteOperations,
+            ["total"] = Total,
+            ["pageSize"] = PageSize,
+            ["pageIndex"] = PageIndex,
+            ["sortDescriptors"] = SortDescriptors,
+            ["filterExpression"] = FilterExpression,
+            ["serializeFilter"] = SerializeFilter,
+            ["filterDebounce"] = FilterDebounce,
+            ["optimistic"] = Optimistic,
+            ["groupDescriptors"] = GroupDescriptors,
+            ["expandedGroupKeys"] = ExpandedGroupKeys,
             ["onDataChange"] = OnDataChange,
             ["onLoadStateChange"] = OnLoadStateChange,
             ["onDuplicateKey"] = OnDuplicateKey,
@@ -106,6 +150,14 @@ public partial class WarDataView : IAsyncDisposable
             ["onStreamError"] = OnStreamError,
             ["onRequestCancelled"] = OnRequestCancelled,
             ["onRetry"] = OnRetry,
+            ["onPoll"] = OnPoll,
+            ["onCacheHit"] = OnCacheHit,
+            ["onMutationPending"] = OnMutationPending,
+            ["onMutationCommit"] = OnMutationCommit,
+            ["onMutationRollback"] = OnMutationRollback,
+            ["onGroupExpand"] = OnGroupExpand,
+            ["onPageChange"] = OnPageChange,
+            ["onQueryChange"] = OnQueryChange,
             ["data"] = Data,
         });
     }

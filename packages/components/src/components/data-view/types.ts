@@ -262,3 +262,6 @@ export interface WarDataViewMutation {
 export type WarDataViewMutationHandler = (
   mutation: WarDataViewMutation,
 ) => void;
+export type WarDataViewFilterSerializer = (
+  expression: WarDataViewFilterExpression,
+) => string | object;

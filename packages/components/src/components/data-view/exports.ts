@@ -49,6 +49,7 @@ export type {
   WarDataViewFilterCondition,
   WarDataViewFilterGroup,
   WarDataViewFilterExpression,
+  WarDataViewFilterSerializer,
   WarDataViewPageChange,
   WarDataViewPageChangeHandler,
   WarDataViewGraphQLError,

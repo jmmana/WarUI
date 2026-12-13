@@ -8,25 +8,38 @@ import {
   viewChild,
 } from '@angular/core';
 import type {
+  WarDataViewCacheHitHandler,
+  WarDataViewCacheOptions,
   WarDataViewCallback,
   WarDataViewColumn,
   WarDataViewCompare,
   WarDataViewConcurrency,
   WarDataViewData,
   WarDataViewDataChangeHandler,
+  WarDataViewDataProvider,
   WarDataViewErrorHandler,
   WarDataViewErrorTemplate,
   WarDataViewFilter,
+  WarDataViewFilterExpression,
+  WarDataViewFilterSerializer,
+  WarDataViewGroupDescriptor,
+  WarDataViewGroupExpandHandler,
   WarDataViewInsertPosition,
   WarDataViewItemTemplate,
   WarDataViewItemsChangedHandler,
   WarDataViewKey,
   WarDataViewKeyFn,
   WarDataViewKeyHandler,
+  WarDataViewMutationHandler,
+  WarDataViewPageChangeHandler,
+  WarDataViewPollHandler,
   WarDataViewQuery,
+  WarDataViewQueryChangeHandler,
+  WarDataViewRemoteOperations,
   WarDataViewRetryHandler,
   WarDataViewRetryPolicy,
   WarDataViewRowsRenderedHandler,
+  WarDataViewSortDescriptor,
   WarDataViewStateChangeHandler,
   WarDataViewStreamMode,
   WarDataViewTemplate,
@@ -55,6 +68,21 @@ type NativeElement = HTMLElement & {
   insertPosition?: WarDataViewInsertPosition;
   retryPolicy?: WarDataViewRetryPolicy;
   query?: WarDataViewQuery;
+  pollingInterval?: number;
+  pauseWhenHidden?: boolean;
+  cache?: WarDataViewCacheOptions | undefined;
+  dataProvider?: WarDataViewDataProvider | undefined;
+  remoteOperations?: WarDataViewRemoteOperations;
+  total?: number | null;
+  pageSize?: number;
+  pageIndex?: number;
+  sortDescriptors?: WarDataViewSortDescriptor[];
+  filterExpression?: WarDataViewFilterExpression | undefined;
+  serializeFilter?: WarDataViewFilterSerializer | undefined;
+  filterDebounce?: number;
+  optimistic?: boolean;
+  groupDescriptors?: WarDataViewGroupDescriptor[];
+  expandedGroupKeys?: string[];
   onDataChange?: WarDataViewDataChangeHandler | undefined;
   onLoadStateChange?: WarDataViewStateChangeHandler | undefined;
   onDuplicateKey?: WarDataViewKeyHandler | undefined;
@@ -65,6 +93,14 @@ type NativeElement = HTMLElement & {
   onStreamError?: WarDataViewErrorHandler | undefined;
   onRequestCancelled?: WarDataViewCallback | undefined;
   onRetry?: WarDataViewRetryHandler | undefined;
+  onPoll?: WarDataViewPollHandler | undefined;
+  onCacheHit?: WarDataViewCacheHitHandler | undefined;
+  onMutationPending?: WarDataViewMutationHandler | undefined;
+  onMutationCommit?: WarDataViewMutationHandler | undefined;
+  onMutationRollback?: WarDataViewMutationHandler | undefined;
+  onGroupExpand?: WarDataViewGroupExpandHandler | undefined;
+  onPageChange?: WarDataViewPageChangeHandler | undefined;
+  onQueryChange?: WarDataViewQueryChangeHandler | undefined;
   data?: WarDataViewData;
 };
 
@@ -97,6 +133,21 @@ export class WarDataView {
   readonly insertPosition = input<WarDataViewInsertPosition>();
   readonly retryPolicy = input<WarDataViewRetryPolicy>();
   readonly query = input<WarDataViewQuery>();
+  readonly pollingInterval = input<number>();
+  readonly pauseWhenHidden = input<boolean>();
+  readonly cache = input<WarDataViewCacheOptions | undefined>();
+  readonly dataProvider = input<WarDataViewDataProvider | undefined>();
+  readonly remoteOperations = input<WarDataViewRemoteOperations>();
+  readonly total = input<number | null>();
+  readonly pageSize = input<number>();
+  readonly pageIndex = input<number>();
+  readonly sortDescriptors = input<WarDataViewSortDescriptor[]>();
+  readonly filterExpression = input<WarDataViewFilterExpression | undefined>();
+  readonly serializeFilter = input<WarDataViewFilterSerializer | undefined>();
+  readonly filterDebounce = input<number>();
+  readonly optimistic = input<boolean>();
+  readonly groupDescriptors = input<WarDataViewGroupDescriptor[]>();
+  readonly expandedGroupKeys = input<string[]>();
   readonly onDataChange = input<WarDataViewDataChangeHandler | undefined>();
   readonly onLoadStateChange = input<
     WarDataViewStateChangeHandler | undefined
@@ -109,6 +160,14 @@ export class WarDataView {
   readonly onStreamError = input<WarDataViewErrorHandler | undefined>();
   readonly onRequestCancelled = input<WarDataViewCallback | undefined>();
   readonly onRetry = input<WarDataViewRetryHandler | undefined>();
+  readonly onPoll = input<WarDataViewPollHandler | undefined>();
+  readonly onCacheHit = input<WarDataViewCacheHitHandler | undefined>();
+  readonly onMutationPending = input<WarDataViewMutationHandler | undefined>();
+  readonly onMutationCommit = input<WarDataViewMutationHandler | undefined>();
+  readonly onMutationRollback = input<WarDataViewMutationHandler | undefined>();
+  readonly onGroupExpand = input<WarDataViewGroupExpandHandler | undefined>();
+  readonly onPageChange = input<WarDataViewPageChangeHandler | undefined>();
+  readonly onQueryChange = input<WarDataViewQueryChangeHandler | undefined>();
   readonly data = input<WarDataViewData>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
@@ -163,6 +222,44 @@ export class WarDataView {
       if (retryPolicy !== undefined) control.retryPolicy = retryPolicy;
       const query = this.query();
       if (query !== undefined) control.query = query;
+      const pollingInterval = this.pollingInterval();
+      if (pollingInterval !== undefined)
+        control.pollingInterval = pollingInterval;
+      const pauseWhenHidden = this.pauseWhenHidden();
+      if (pauseWhenHidden !== undefined)
+        control.pauseWhenHidden = pauseWhenHidden;
+      const cache = this.cache();
+      if (cache !== undefined) control.cache = cache;
+      const dataProvider = this.dataProvider();
+      if (dataProvider !== undefined) control.dataProvider = dataProvider;
+      const remoteOperations = this.remoteOperations();
+      if (remoteOperations !== undefined)
+        control.remoteOperations = remoteOperations;
+      const total = this.total();
+      if (total !== undefined) control.total = total;
+      const pageSize = this.pageSize();
+      if (pageSize !== undefined) control.pageSize = pageSize;
+      const pageIndex = this.pageIndex();
+      if (pageIndex !== undefined) control.pageIndex = pageIndex;
+      const sortDescriptors = this.sortDescriptors();
+      if (sortDescriptors !== undefined)
+        control.sortDescriptors = sortDescriptors;
+      const filterExpression = this.filterExpression();
+      if (filterExpression !== undefined)
+        control.filterExpression = filterExpression;
+      const serializeFilter = this.serializeFilter();
+      if (serializeFilter !== undefined)
+        control.serializeFilter = serializeFilter;
+      const filterDebounce = this.filterDebounce();
+      if (filterDebounce !== undefined) control.filterDebounce = filterDebounce;
+      const optimistic = this.optimistic();
+      if (optimistic !== undefined) control.optimistic = optimistic;
+      const groupDescriptors = this.groupDescriptors();
+      if (groupDescriptors !== undefined)
+        control.groupDescriptors = groupDescriptors;
+      const expandedGroupKeys = this.expandedGroupKeys();
+      if (expandedGroupKeys !== undefined)
+        control.expandedGroupKeys = expandedGroupKeys;
       const onDataChange = this.onDataChange();
       if (onDataChange !== undefined) control.onDataChange = onDataChange;
       const onLoadStateChange = this.onLoadStateChange();
@@ -186,6 +283,25 @@ export class WarDataView {
         control.onRequestCancelled = onRequestCancelled;
       const onRetry = this.onRetry();
       if (onRetry !== undefined) control.onRetry = onRetry;
+      const onPoll = this.onPoll();
+      if (onPoll !== undefined) control.onPoll = onPoll;
+      const onCacheHit = this.onCacheHit();
+      if (onCacheHit !== undefined) control.onCacheHit = onCacheHit;
+      const onMutationPending = this.onMutationPending();
+      if (onMutationPending !== undefined)
+        control.onMutationPending = onMutationPending;
+      const onMutationCommit = this.onMutationCommit();
+      if (onMutationCommit !== undefined)
+        control.onMutationCommit = onMutationCommit;
+      const onMutationRollback = this.onMutationRollback();
+      if (onMutationRollback !== undefined)
+        control.onMutationRollback = onMutationRollback;
+      const onGroupExpand = this.onGroupExpand();
+      if (onGroupExpand !== undefined) control.onGroupExpand = onGroupExpand;
+      const onPageChange = this.onPageChange();
+      if (onPageChange !== undefined) control.onPageChange = onPageChange;
+      const onQueryChange = this.onQueryChange();
+      if (onQueryChange !== undefined) control.onQueryChange = onQueryChange;
       const data = this.data();
       if (data !== undefined) control.data = data;
     });

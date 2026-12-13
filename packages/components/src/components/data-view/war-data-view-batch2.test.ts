@@ -126,8 +126,11 @@ describe('WarDataView DATA-A01-F15 data provider contract', () => {
   it('DATA-A01-F15 forwards a versioned query, reasons and totals', async () => {
     const element = view();
     const load = vi.fn(
-      (_request: { query: Readonly<Record<string, unknown>> }, _ctx: unknown) =>
-        Promise.resolve({ items: [{ id: 1 }, { id: 2 }], total: 40 }),
+      (...args: [{ query: Readonly<Record<string, unknown>> }, unknown]) =>
+        Promise.resolve({
+          items: [{ id: args[0].query.version }, { id: 2 }],
+          total: 40,
+        }),
     );
     const queries: unknown[] = [];
     element.onQueryChange = (query) => queries.push(query);
@@ -340,8 +343,9 @@ describe('WarDataView DATA-A01-F21 optimistic updates', () => {
       Promise.resolve({ ...item, version: 2 }),
     );
     const events: string[] = [];
-    element.onMutationPending = (m) => events.push(`pending ${m.keys}`);
-    element.onMutationCommit = (m) => events.push(`commit ${m.keys}`);
+    element.onMutationPending = (m) =>
+      events.push(`pending ${m.keys.join(',')}`);
+    element.onMutationCommit = (m) => events.push(`commit ${m.keys.join(',')}`);
     await mount(element);
     await vi.waitFor(() => expect(element.loadState).toBe('loaded'));
     const done = element.updateItems({ id: 1, name: 'b' });
