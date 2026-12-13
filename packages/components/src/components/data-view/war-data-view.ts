@@ -383,6 +383,7 @@ export class WarDataView extends WarElement {
     searchable: { type: Boolean },
     searchPlaceholder: { attribute: 'search-placeholder' },
     searchCaseSensitive: { type: Boolean, attribute: 'search-case-sensitive' },
+    searchSensitivity: { type: String, attribute: 'search-sensitivity' },
     searchDebounceMs: { type: Number, attribute: 'search-debounce-ms' },
     searchMinLength: { type: Number, attribute: 'search-min-length' },
     searchOnEnter: { type: Boolean, attribute: 'search-on-enter' },
@@ -687,6 +688,7 @@ export class WarDataView extends WarElement {
   declare searchable: boolean;
   declare searchPlaceholder: string;
   declare searchCaseSensitive: boolean;
+  declare searchSensitivity?: 'base' | 'accent' | 'case' | 'variant';
   /** Milliseconds typing must pause before the query applies; 0 applies synchronously. */
   declare searchDebounceMs: number;
   /** Shorter queries show all items and a hint. */
@@ -2917,6 +2919,8 @@ export class WarDataView extends WarElement {
     if (this.filter)
       entries = entries.filter(([, item]) => this.filter?.(item));
     const fold = (text: string): string => {
+      if (this.searchSensitivity && F.foldSearch)
+        return F.foldSearch(this as never, text);
       const base = text.normalize('NFC');
       const cased = this.searchCaseSensitive ? base : base.toLowerCase();
       return this.highlightOptions().on &&
@@ -4840,9 +4844,12 @@ export class WarDataView extends WarElement {
       let at = 0;
       for (const char of value) {
         let piece = char;
-        if (options.ignoreDiacritics)
+        if (this.searchSensitivity && F.foldSearch)
+          piece = F.foldSearch(this as never, char);
+        else if (options.ignoreDiacritics)
           piece = piece.normalize('NFD').replace(/\p{M}/gu, '');
-        if (!options.caseSensitive) piece = piece.toLowerCase();
+        if (!this.searchSensitivity && !options.caseSensitive)
+          piece = piece.toLowerCase();
         for (let i = 0; i < piece.length; i++) origin.push(at);
         out += piece;
         at += char.length;

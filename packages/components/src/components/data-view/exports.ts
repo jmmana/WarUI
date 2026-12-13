@@ -335,6 +335,7 @@ import './a11ytarget.js';
 import './a11yhelp.js';
 import './i18n.js';
 import './i18nformat.js';
+import './i18nsearch.js';
 export type { WarDataViewEditCommit, WarDataViewEditing } from './edit.js';
 export type {
   WarDataViewFieldRules,

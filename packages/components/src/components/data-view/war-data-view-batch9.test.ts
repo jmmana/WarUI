@@ -388,3 +388,58 @@ describe('WarDataView DATA-A10 collation', () => {
     expect(query.collation).toEqual({ numeric: true });
   });
 });
+
+describe('WarDataView DATA-A10 search folding', () => {
+  const matches = async (
+    props: object,
+    query: string,
+    names: string[],
+  ): Promise<string[]> => {
+    const el = await make({ layout: 'list', ...props });
+    el.searchFields = ['name'];
+    el.data = names.map((name, id) => ({ id, name }));
+    el.setSearch(query);
+    await el.updateComplete;
+    return el.visibleKeys().map((k: any) => (el.getItemByKey(k) as any).name);
+  };
+  it('DATA-A10-F10 matches ß with ss and ignores accents at base sensitivity', async () => {
+    expect(
+      await matches({ locale: 'de', searchSensitivity: 'base' }, 'strasse', [
+        'Straße',
+        'Strasse',
+        'Other',
+      ]),
+    ).toEqual(['Straße', 'Strasse']);
+    expect(
+      await matches({ locale: 'fr', searchSensitivity: 'base' }, 'cafe', [
+        'Café',
+        'Cafe',
+      ]),
+    ).toEqual(['Café', 'Cafe']);
+    expect(
+      await matches({ locale: 'fr', searchSensitivity: 'accent' }, 'cafe', [
+        'Café',
+        'Cafe',
+      ]),
+    ).toEqual(['Cafe']);
+  });
+  it('DATA-A10-F10 folds Turkish dotted and dotless i by locale', async () => {
+    expect(
+      await matches({ locale: 'tr', searchSensitivity: 'accent' }, 'ısparta', [
+        'ISPARTA',
+        'Isparta',
+      ]),
+    ).toEqual(['ISPARTA', 'Isparta']);
+    expect(
+      await matches({ locale: 'tr', searchSensitivity: 'accent' }, 'i', [
+        'I',
+        'İ',
+      ]),
+    ).toEqual(['İ']);
+  });
+  it('DATA-A10-F10 normalizes composed and decomposed forms', async () => {
+    expect(
+      await matches({ locale: 'en', searchSensitivity: 'variant' }, 'é', ['é']),
+    ).toEqual(['é']);
+  });
+});
