@@ -229,4 +229,21 @@ export const pivotSpecsA13: Record<string, PivotSpec> = {
         el.shadowRoot.querySelectorAll('td.m-rev').length + ' cells',
     },
   ],
+  'PIVO-A13-F12': [
+    'Interactive state tokens',
+    'Focus ring, hover, selection and drag surfaces are tokens.',
+    {
+      props: {
+        rows: ['region'],
+        columns: ['category'],
+        values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }],
+      },
+      actions: {
+        'Focus ring': (el: any) => {
+          el.setToken('--war-pivot-focus-ring', 'Mark');
+        },
+      },
+      state: (el: any) => el.getResolvedTokens()['--war-pivot-focus-ring'],
+    },
+  ],
 };
