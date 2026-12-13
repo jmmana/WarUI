@@ -495,3 +495,32 @@ export function importAccordionTokens(json: string): { tokens: WarAccordionTheme
   }
   return errors.length ? { tokens: {}, errors } : { tokens, errors };
 }
+
+export type WarAccordionMigrationScenario = 'single' | 'multiple' | 'initial';
+export interface WarAccordionMappingRow { from: string; to: string; note?: string }
+export interface WarAccordionMigration { legacy: string; warui: string; mapping: WarAccordionMappingRow[]; diff: string[] }
+
+const sample = ['Shipping', 'Returns', 'Warranty'];
+
+/** Class-based collapse markup (data-toggle style) to WarAccordion for one scenario. */
+export function migrateCollapse(scenario: WarAccordionMigrationScenario): WarAccordionMigration {
+  const multiple = scenario === 'multiple';
+  const legacy = [
+    `<div class="accordion"${multiple ? '' : ' data-parent="#faq"'}>`,
+    ...sample.map((h, i) => `  <div class="card"><a data-toggle="collapse" href="#c${i}">${h}</a><div id="c${i}" class="collapse${scenario === 'initial' && i === 0 ? ' show' : ''}">${h} details</div></div>`),
+    '</div>',
+  ];
+  const warui = [
+    `<war-accordion-list expand-mode="${multiple ? 'multiple' : 'single'}"${scenario === 'initial' ? ' default-value="shipping"' : ''}>`,
+    ...sample.map((h) => `  <war-accordion-item value="${h.toLowerCase()}" header="${h}">${h} details</war-accordion-item>`),
+    '</war-accordion-list>',
+  ];
+  const mapping: WarAccordionMappingRow[] = [
+    { from: 'data-parent', to: 'expand-mode="single"', note: 'single open is the default' },
+    { from: '(no data-parent)', to: 'expand-mode="multiple"' },
+    { from: 'class="collapse show"', to: 'default-value="<id>"' },
+    { from: 'shown.bs.collapse / hidden.bs.collapse', to: 'war-expand-end / war-collapse-end' },
+    { from: 'data-toggle="collapse" link', to: '<war-accordion-item header>', note: 'the trigger is a real button inside a heading' },
+  ];
+  return { legacy: legacy.join('\n'), warui: warui.join('\n'), mapping, diff: [...legacy.map((l) => `- ${l}`), ...warui.map((l) => `+ ${l}`)] };
+}

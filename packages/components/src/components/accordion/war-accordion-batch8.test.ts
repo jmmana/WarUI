@@ -576,3 +576,30 @@ it('ACCO-A13-F15 export round-trips through import in every format and imports r
   expect(mixed.errors).toHaveLength(1);
   expect(d.importAccordionTokens('{"--war-accordion-duration":3}').errors[0]).toContain('string');
 });
+
+it('ACCO-A13-F16 the migrated markup behaves like the legacy scenario for single, multiple and initially open', async () => {
+  const d = await import('./accordion-docs-tools.js');
+  for (const scenario of ['single', 'multiple', 'initial'] as const) {
+    const m = d.migrateCollapse(scenario);
+    expect(m.mapping.length).toBeGreaterThan(3);
+    expect(m.diff.some((l) => l.startsWith('- ')) && m.diff.some((l) => l.startsWith('+ '))).toBe(true);
+    const host = document.createElement('div');
+    host.innerHTML = m.warui;
+    document.body.append(host);
+    const el = host.querySelector('war-accordion-list') as unknown as WarAccordion;
+    await el.updateComplete;
+    await new Promise((r) => setTimeout(r, 20));
+    el.testMode = true;
+    const open = (i: number) => el.getItems()[i]!.shadowRoot!.querySelector<HTMLElement>('[part=trigger]')!.click();
+    if (scenario === 'initial') expect(el.getExpanded()).toEqual(['shipping']);
+    else expect(el.getExpanded()).toEqual([]);
+    open(1);
+    await new Promise((r) => setTimeout(r, 20));
+    open(2);
+    await new Promise((r) => setTimeout(r, 20));
+    const expected = scenario === 'multiple' ? ['returns', 'warranty'] : scenario === 'initial' ? ['warranty'] : ['warranty'];
+    expect(el.getExpanded().sort()).toEqual(expected.sort());
+    expect(m.legacy.includes('data-parent')).toBe(scenario !== 'multiple');
+    host.remove();
+  }
+});
