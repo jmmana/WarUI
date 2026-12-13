@@ -66,6 +66,8 @@ import type {
   WarDataViewSlotContext,
   WarDataViewSlots,
   WarDataViewEmptyContext,
+  WarDataViewSortChange,
+  WarDataViewSortOption,
   WarDataViewFormatHelpers,
   WarDataViewSelectionMode,
   WarDataViewHighlight,
@@ -201,6 +203,13 @@ export class WarDataView extends WarElement {
     pageSize: { type: Number, attribute: 'page-size' },
     pageIndex: { type: Number, attribute: 'page-index' },
     sortDescriptors: { attribute: false },
+    sortOptions: { attribute: false },
+    defaultSort: { attribute: false },
+    sortDropdownLabel: { type: String, attribute: 'sort-dropdown-label' },
+    showUnsorted: { type: Boolean, attribute: 'show-unsorted' },
+    showSortDirection: { type: Boolean, attribute: 'show-sort-direction' },
+    sortMenuOpen: { state: true },
+    onSortChange: { attribute: false },
     filterExpression: { attribute: false },
     serializeFilter: { attribute: false },
     filterDebounce: { type: Number, attribute: 'filter-debounce' },
@@ -378,6 +387,13 @@ export class WarDataView extends WarElement {
   declare pageSize: number;
   declare pageIndex: number;
   declare sortDescriptors: WarDataViewSortDescriptor[];
+  declare sortOptions: WarDataViewSortOption[];
+  declare defaultSort?: WarDataViewSortDescriptor;
+  declare sortDropdownLabel: string;
+  declare showUnsorted: boolean;
+  declare showSortDirection: boolean;
+  declare sortMenuOpen: boolean;
+  declare onSortChange?: (detail: WarDataViewSortChange) => void;
   declare filterExpression?: WarDataViewFilterExpression;
   declare serializeFilter?: WarDataViewFilterSerializer;
   declare filterDebounce: number;
@@ -617,6 +633,11 @@ export class WarDataView extends WarElement {
     this.pageSize = 50;
     this.pageIndex = 0;
     this.sortDescriptors = [];
+    this.sortOptions = [];
+    this.sortDropdownLabel = 'Sort';
+    this.showUnsorted = true;
+    this.showSortDirection = true;
+    this.sortMenuOpen = false;
     this.searchText = '';
     this.toolbarPosition = 'top';
     this.skeletonCount = 'auto';
@@ -929,6 +950,182 @@ export class WarDataView extends WarElement {
   get items(): readonly WarDataViewItem[] {
     return this.rows;
   }
+  /** Sort state shown in the dropdown. */
+  getSort(): WarDataViewSortDescriptor[] {
+    return this.sortDescriptors.map((entry) => ({ ...entry }));
+  }
+  /** Sets (or with null clears) the sort; fires onSortChange once per change. */
+  setSort(
+    next: WarDataViewSortDescriptor | WarDataViewSortDescriptor[] | null,
+    source: 'user' | 'api' = 'api',
+  ): void {
+    const list = next === null ? [] : Array.isArray(next) ? next : [next];
+    if (
+      this.sortOptions.length &&
+      list.some(
+        (entry) => !this.sortOptions.some((o) => o.field === entry.field),
+      )
+    ) {
+      console.warn('WarDataView: setSort field is not in sortOptions');
+      return;
+    }
+    const previousSort = this.getSort();
+    if (JSON.stringify(previousSort) === JSON.stringify(list)) return;
+    this.sortDescriptors = list.map((entry) => ({ ...entry }));
+    const first = list[0];
+    const label = first
+      ? (this.sortOptions.find((o) => o.field === first.field)?.label ??
+        first.field)
+      : '';
+    this.announcement = first
+      ? `Sorted by ${label}, ${first.direction === 'desc' ? 'descending' : 'ascending'}`
+      : 'Sorting cleared';
+    const detail: WarDataViewSortChange = {
+      sort: this.getSort(),
+      previousSort,
+      source,
+    };
+    this.onSortChange?.(detail);
+    this.emit('sort-change', detail);
+  }
+  clearSort(): void {
+    this.setSort(null, 'api');
+  }
+  private sortLabel(): string {
+    const first = this.sortDescriptors[0];
+    if (!first) return `${this.sortDropdownLabel}: Unsorted`;
+    const label =
+      this.sortOptions.find((o) => o.field === first.field)?.label ??
+      first.field;
+    return `${this.sortDropdownLabel}: ${label} ${first.direction === 'desc' ? '↓' : '↑'}`;
+  }
+  private sortTemplate(): WarDataViewTemplateResult | typeof nothing {
+    if (!this.sortOptions.length) return nothing;
+    const current = this.sortDescriptors[0];
+    const options: { field: string | null; label: string }[] = [
+      ...(this.showUnsorted ? [{ field: null, label: 'Unsorted' }] : []),
+      ...this.sortOptions.map((o) => ({
+        field: o.field,
+        label: o.label ?? o.field,
+      })),
+    ];
+    const choose = (field: string | null): void => {
+      const option = this.sortOptions.find((o) => o.field === field);
+      this.setSort(
+        field === null
+          ? null
+          : {
+              field,
+              direction:
+                current?.field === field
+                  ? current.direction
+                  : (option?.defaultDirection ?? 'asc'),
+            },
+        'user',
+      );
+      this.sortMenuOpen = false;
+      void this.updateComplete.then(() =>
+        this.renderRoot
+          .querySelector<HTMLElement>('[part="sort-button"]')
+          ?.focus(),
+      );
+    };
+    const move = (event: KeyboardEvent): void => {
+      const items = [
+        ...this.renderRoot.querySelectorAll<HTMLElement>(
+          '[part="sort-option"]',
+        ),
+      ];
+      const at = items.indexOf(event.target as HTMLElement);
+      if (event.key === 'ArrowDown')
+        items[Math.min(items.length - 1, at + 1)]?.focus();
+      else if (event.key === 'ArrowUp') items[Math.max(0, at - 1)]?.focus();
+      else if (event.key === 'Escape') {
+        this.sortMenuOpen = false;
+        void this.updateComplete.then(() =>
+          this.renderRoot
+            .querySelector<HTMLElement>('[part="sort-button"]')
+            ?.focus(),
+        );
+      } else if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        (event.target as HTMLElement).click();
+      } else return;
+      event.preventDefault();
+    };
+    return html`<div part="sort" role="group" aria-label="Sort">
+      <button
+        type="button"
+        part="sort-button"
+        aria-haspopup="listbox"
+        aria-expanded=${String(this.sortMenuOpen)}
+        @click=${() => {
+          this.sortMenuOpen = !this.sortMenuOpen;
+          if (this.sortMenuOpen)
+            void this.updateComplete.then(() =>
+              this.renderRoot
+                .querySelector<HTMLElement>(
+                  '[part="sort-option"][aria-selected="true"], [part="sort-option"]',
+                )
+                ?.focus(),
+            );
+        }}
+        @keydown=${(event: KeyboardEvent) => {
+          if (event.key === 'ArrowDown' && !this.sortMenuOpen) {
+            event.preventDefault();
+            (event.currentTarget as HTMLElement).click();
+          }
+        }}
+      >
+        ${this.sortLabel()}
+      </button>
+      ${
+        this.showSortDirection
+          ? html`<button
+              type="button"
+              part="sort-direction"
+              aria-pressed=${String(current?.direction === 'desc')}
+              aria-label=${current?.direction === 'desc' ? 'Sort ascending' : 'Sort descending'}
+              ?disabled=${!current}
+              @click=${() =>
+                current &&
+                this.setSort(
+                  {
+                    field: current.field,
+                    direction: current.direction === 'desc' ? 'asc' : 'desc',
+                  },
+                  'user',
+                )}
+            >
+              ${current?.direction === 'desc' ? '↓' : '↑'}
+            </button>`
+          : nothing
+      }
+      ${
+        this.sortMenuOpen
+          ? html`<div
+              role="listbox"
+              part="sort-list"
+              aria-label="Sort by"
+              @keydown=${move}
+            >
+              ${options.map(
+                (option) =>
+                  html`<div
+                    role="option"
+                    part="sort-option"
+                    tabindex="-1"
+                    aria-selected=${String((current?.field ?? null) === option.field)}
+                    @click=${() => choose(option.field)}
+                  >
+                    ${option.label}
+                  </div>`,
+              )}
+            </div>`
+          : nothing
+      }
+    </div>`;
+  }
   /** Context handed to the toolbar slot; its methods drive the view directly. */
   get toolbarContext(): WarDataViewToolbarContext {
     return {
@@ -937,10 +1134,8 @@ export class WarDataView extends WarElement {
       query: this.searchText,
       sort: this.sortDescriptors,
       setLayout: (layout) => this.setLayout(layout, 'user'),
-      setSort: (field, direction = 'asc') => {
-        this.sortDescriptors = field ? [{ field, direction }] : [];
-        this.emit('sort-change', { sort: this.sortDescriptors });
-      },
+      setSort: (field, direction = 'asc') =>
+        this.setSort(field ? { field, direction } : null, 'user'),
       setQuery: (text) => {
         this.searchText = text;
         this.emit('search-change', { query: text });
@@ -1447,10 +1642,20 @@ export class WarDataView extends WarElement {
         for (const { field, direction } of this.sortDescriptors) {
           const x = a[1][field];
           const y = b[1][field];
+          const missingX = x === null || x === undefined;
+          const missingY = y === null || y === undefined;
+          if (missingX || missingY) {
+            if (missingX && missingY) continue;
+            return missingX ? 1 : -1;
+          }
           const order =
             typeof x === 'number' && typeof y === 'number'
               ? x - y
-              : String(x ?? '').localeCompare(String(y ?? ''));
+              : typeof x === 'number'
+                ? -1
+                : typeof y === 'number'
+                  ? 1
+                  : display(x).localeCompare(display(y));
           if (order) return direction === 'desc' ? -order : order;
         }
         return 0;
@@ -3724,7 +3929,7 @@ export class WarDataView extends WarElement {
       this.state === 'refreshing' ||
       (this.state === 'error' &&
         (this.keepDataOnError || this.errorMode === 'inline'));
-    return html`${this.toolbarTemplate('top')}${this.layoutSwitcherTemplate()}${this.slotWrapper('Header', this.slots?.header ?? this.headerTemplate)}
+    return html`${this.toolbarTemplate('top')}${this.layoutSwitcherTemplate()}${this.sortTemplate()}${this.slotWrapper('Header', this.slots?.header ?? this.headerTemplate)}
       <div
         role="grid"
         aria-label="Data view"

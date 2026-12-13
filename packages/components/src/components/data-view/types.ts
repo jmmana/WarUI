@@ -440,3 +440,14 @@ export interface WarDataViewHighlight {
   ignoreDiacritics?: boolean;
   className?: string;
 }
+
+export interface WarDataViewSortOption {
+  field: string;
+  label?: string;
+  defaultDirection?: 'asc' | 'desc';
+}
+export interface WarDataViewSortChange {
+  sort: WarDataViewSortDescriptor[];
+  previousSort: WarDataViewSortDescriptor[];
+  source: 'user' | 'api';
+}

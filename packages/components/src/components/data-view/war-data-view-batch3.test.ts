@@ -1500,3 +1500,69 @@ describe('WarDataView DATA-A03-F19 virtualization', () => {
     expect(root.activeElement?.getAttribute('data-key')).toBe('1999');
   });
 });
+
+describe('WarDataView DATA-A04-F01 single-field sort dropdown', () => {
+  it('DATA-A04-F01 sorts stably, puts nulls last, fires once and announces', async () => {
+    const element = view();
+    const changes: { sort: unknown; previousSort: unknown; source: string }[] =
+      [];
+    element.sortOptions = [
+      { field: 'n', label: 'Number' },
+      { field: 'p', label: 'Price', defaultDirection: 'desc' },
+    ];
+    element.onSortChange = (detail) => changes.push(detail);
+    element.data = [
+      { id: 1, n: 2, p: 5 },
+      { id: 2, n: null, p: 5 },
+      { id: 3, n: 1, p: 9 },
+      { id: 4, n: 2, p: 5 },
+    ];
+    await mount(element);
+    const root = element.shadowRoot!;
+    const order = () =>
+      [...root.querySelectorAll('[role="row"][data-key]')].map((row) =>
+        row.getAttribute('data-key'),
+      );
+    expect(
+      root.querySelector('[part="sort-button"]')!.getAttribute('aria-haspopup'),
+    ).toBe('listbox');
+    root.querySelector<HTMLElement>('[part="sort-button"]')!.click();
+    await element.updateComplete;
+    const options = [
+      ...root.querySelectorAll<HTMLElement>('[part="sort-option"]'),
+    ];
+    expect(options.map((o) => o.textContent!.trim())).toEqual([
+      'Unsorted',
+      'Number',
+      'Price',
+    ]);
+    options[1]!.click();
+    await element.updateComplete;
+    expect(order()).toEqual(['3', '1', '4', '2']);
+    expect(changes).toHaveLength(1);
+    expect(changes[0]!.source).toBe('user');
+    expect(
+      root.querySelector('[part="sort-button"]')!.textContent!.trim(),
+    ).toBe('Sort: Number ↑');
+    root.querySelector<HTMLElement>('[part="sort-direction"]')!.click();
+    await element.updateComplete;
+    expect(order()).toEqual(['1', '4', '3', '2']);
+    expect(
+      root.querySelector('[part="sort-direction"]')!.getAttribute('aria-label'),
+    ).toBe('Sort ascending');
+    expect(root.querySelector('[aria-live]')!.textContent).toBe(
+      'Sorted by Number, descending',
+    );
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    element.setSort({ field: 'zzz', direction: 'asc' });
+    expect(warn).toHaveBeenCalled();
+    expect(element.getSort()).toEqual([{ field: 'n', direction: 'desc' }]);
+    element.clearSort();
+    await element.updateComplete;
+    expect(order()).toEqual(['1', '2', '3', '4']);
+    expect(changes).toHaveLength(3);
+    expect(
+      root.querySelector('[part="sort-button"]')!.textContent!.trim(),
+    ).toBe('Sort: Unsorted');
+  });
+});

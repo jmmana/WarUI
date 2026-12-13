@@ -6,6 +6,8 @@ export type {
   WarDataViewSlotContext,
   WarDataViewSlots,
   WarDataViewEmptyContext,
+  WarDataViewSortChange,
+  WarDataViewSortOption,
   WarDataViewFormatHelpers,
   WarDataViewItemActions,
   WarDataViewSelectionMode,
