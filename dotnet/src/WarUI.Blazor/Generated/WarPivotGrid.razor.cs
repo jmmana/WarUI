@@ -44,6 +44,7 @@ public partial class WarPivotGrid : IAsyncDisposable
     [Parameter] public JsonElement? LayoutHistory { get; set; }
     [Parameter] public JsonElement? LayoutPersistence { get; set; }
     [Parameter] public JsonElement? A11y { get; set; }
+    [Parameter] public JsonElement? I18n { get; set; }
     [Parameter] public JsonElement? Messages { get; set; }
     [Parameter] public JsonElement? ValuesPlacement { get; set; }
     [Parameter] public JsonElement? ValuesPosition { get; set; }
@@ -344,6 +345,7 @@ public partial class WarPivotGrid : IAsyncDisposable
             ["layoutHistory"] = LayoutHistory,
             ["layoutPersistence"] = LayoutPersistence,
             ["a11y"] = A11y,
+            ["i18n"] = I18n,
             ["messages"] = Messages,
             ["valuesPlacement"] = ValuesPlacement,
             ["valuesPosition"] = ValuesPosition,

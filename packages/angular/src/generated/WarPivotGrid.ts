@@ -43,6 +43,7 @@ import type {
   WarPivotGridHeaderRenderer,
   WarPivotGridHeaderTemplate,
   WarPivotGridHierarchy,
+  WarPivotGridI18nOptions,
   WarPivotGridInferOptions,
   WarPivotGridJsonOptions,
   WarPivotGridLayoutForm,
@@ -102,6 +103,7 @@ type NativeElement = HTMLElement & {
   layoutHistory?: WarPivotGridLayoutHistoryOptions | undefined;
   layoutPersistence?: WarPivotGridLayoutPersistenceOptions | undefined;
   a11y?: WarPivotGridA11yOptions | undefined;
+  i18n?: WarPivotGridI18nOptions | undefined;
   messages?: WarPivotGridMessages | undefined;
   valuesPlacement?: WarPivotGridValuesPlacement;
   valuesPosition?: number | undefined;
@@ -336,6 +338,7 @@ export class WarPivotGrid {
     WarPivotGridLayoutPersistenceOptions | undefined
   >();
   readonly a11y = input<WarPivotGridA11yOptions | undefined>();
+  readonly i18n = input<WarPivotGridI18nOptions | undefined>();
   readonly messages = input<WarPivotGridMessages | undefined>();
   readonly valuesPlacement = input<WarPivotGridValuesPlacement>();
   readonly valuesPosition = input<number | undefined>();
@@ -621,6 +624,8 @@ export class WarPivotGrid {
         control.layoutPersistence = layoutPersistence;
       const a11y = this.a11y();
       if (a11y !== undefined) control.a11y = a11y;
+      const i18n = this.i18n();
+      if (i18n !== undefined) control.i18n = i18n;
       const messages = this.messages();
       if (messages !== undefined) control.messages = messages;
       const valuesPlacement = this.valuesPlacement();

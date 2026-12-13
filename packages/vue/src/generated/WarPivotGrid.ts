@@ -34,6 +34,7 @@ import type {
   WarPivotGridHeaderRenderer,
   WarPivotGridHeaderTemplate,
   WarPivotGridHierarchy,
+  WarPivotGridI18nOptions,
   WarPivotGridInferOptions,
   WarPivotGridJsonOptions,
   WarPivotGridLayoutForm,
@@ -100,6 +101,7 @@ type NativeElement = HTMLElement & {
   layoutHistory?: WarPivotGridLayoutHistoryOptions | undefined;
   layoutPersistence?: WarPivotGridLayoutPersistenceOptions | undefined;
   a11y?: WarPivotGridA11yOptions | undefined;
+  i18n?: WarPivotGridI18nOptions | undefined;
   messages?: WarPivotGridMessages | undefined;
   valuesPlacement?: WarPivotGridValuesPlacement;
   valuesPosition?: number | undefined;
@@ -361,6 +363,9 @@ export const WarPivotGrid = defineComponent({
     },
     a11y: {
       type: null as unknown as PropType<WarPivotGridA11yOptions | undefined>,
+    },
+    i18n: {
+      type: null as unknown as PropType<WarPivotGridI18nOptions | undefined>,
     },
     messages: {
       type: null as unknown as PropType<WarPivotGridMessages | undefined>,
@@ -801,6 +806,7 @@ export const WarPivotGrid = defineComponent({
         if (props.layoutPersistence !== undefined)
           node.layoutPersistence = props.layoutPersistence;
         if (props.a11y !== undefined) node.a11y = props.a11y;
+        if (props.i18n !== undefined) node.i18n = props.i18n;
         if (props.messages !== undefined) node.messages = props.messages;
         if (props.valuesPlacement !== undefined)
           node.valuesPlacement = props.valuesPlacement;

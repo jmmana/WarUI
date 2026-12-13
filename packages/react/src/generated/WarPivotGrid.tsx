@@ -36,6 +36,7 @@ import type {
   WarPivotGridHeaderRenderer,
   WarPivotGridHeaderTemplate,
   WarPivotGridHierarchy,
+  WarPivotGridI18nOptions,
   WarPivotGridInferOptions,
   WarPivotGridJsonOptions,
   WarPivotGridLayoutForm,
@@ -103,6 +104,7 @@ type NativeElement = HTMLElement & {
   layoutHistory?: WarPivotGridLayoutHistoryOptions | undefined;
   layoutPersistence?: WarPivotGridLayoutPersistenceOptions | undefined;
   a11y?: WarPivotGridA11yOptions | undefined;
+  i18n?: WarPivotGridI18nOptions | undefined;
   messages?: WarPivotGridMessages | undefined;
   valuesPlacement?: WarPivotGridValuesPlacement;
   valuesPosition?: number | undefined;
@@ -301,6 +303,7 @@ export interface WarPivotGridProps extends Omit<
   | 'layoutHistory'
   | 'layoutPersistence'
   | 'a11y'
+  | 'i18n'
   | 'messages'
   | 'valuesPlacement'
   | 'valuesPosition'
@@ -493,6 +496,7 @@ export interface WarPivotGridProps extends Omit<
   layoutHistory?: WarPivotGridLayoutHistoryOptions | undefined;
   layoutPersistence?: WarPivotGridLayoutPersistenceOptions | undefined;
   a11y?: WarPivotGridA11yOptions | undefined;
+  i18n?: WarPivotGridI18nOptions | undefined;
   messages?: WarPivotGridMessages | undefined;
   valuesPlacement?: WarPivotGridValuesPlacement;
   valuesPosition?: number | undefined;
@@ -707,6 +711,7 @@ export const WarPivotGrid = forwardRef<HTMLElement, WarPivotGridProps>(
       layoutHistory,
       layoutPersistence,
       a11y,
+      i18n,
       messages,
       valuesPlacement,
       valuesPosition,
@@ -912,6 +917,7 @@ export const WarPivotGrid = forwardRef<HTMLElement, WarPivotGridProps>(
       if (layoutPersistence !== undefined)
         node.layoutPersistence = layoutPersistence;
       if (a11y !== undefined) node.a11y = a11y;
+      if (i18n !== undefined) node.i18n = i18n;
       if (messages !== undefined) node.messages = messages;
       if (valuesPlacement !== undefined) node.valuesPlacement = valuesPlacement;
       if (valuesPosition !== undefined) node.valuesPosition = valuesPosition;
