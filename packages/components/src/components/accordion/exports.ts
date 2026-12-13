@@ -125,3 +125,9 @@ export {
   type WarAccordionCoreState,
   type WarAccordionCoreValue,
 } from './accordion-core.js';
+export {
+  defineWarAccordion,
+  type WarAccordionModeValue,
+  type WarAccordionTypedItem,
+  type WarAccordionTypedProps,
+} from './accordion-types.js';

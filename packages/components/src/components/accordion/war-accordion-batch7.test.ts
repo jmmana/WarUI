@@ -1,4 +1,5 @@
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, expect, expectTypeOf, it, vi } from 'vitest';
+import { defineWarAccordion } from './accordion-types.js';
 import './war-accordion.js';
 import type { WarAccordion } from './war-accordion.js';
 import {
@@ -170,4 +171,34 @@ it('ACCO-A11-F20 property value works for arrays while the attribute serialises 
   el.value = ['a'];
   el.collapse('a');
   expect(seen).toEqual(['crossed']);
+});
+
+it('ACCO-A11-F21 narrows value types by mode and restricts item values', () => {
+  const single = defineWarAccordion({
+    mode: 'single',
+    items: [
+      { value: 'intro', header: 'Intro' },
+      { value: 'billing', header: 'Billing' },
+    ],
+    onValueChange: (value) => {
+      expectTypeOf(value).toEqualTypeOf<'intro' | 'billing' | null>();
+    },
+  });
+  const multiple = defineWarAccordion({
+    mode: 'multiple',
+    items: [{ value: 'a', header: 'A' }],
+    value: ['a'],
+    onValueChange: (value) => {
+      expectTypeOf(value).toEqualTypeOf<'a'[]>();
+    },
+  });
+  // prettier-ignore
+  // @ts-expect-error typo: value must be one of the item values
+  defineWarAccordion({ mode: 'single', items: [{ value: 'a', header: 'A' }], value: 'typo' });
+  // prettier-ignore
+  // @ts-expect-error multiple mode expects an array
+  defineWarAccordion({ mode: 'multiple', items: [{ value: 'a', header: 'A' }], value: 'a' });
+  single.onValueChange?.('intro');
+  multiple.onValueChange?.(['a']);
+  expect(single.mode).toBe('single');
 });
