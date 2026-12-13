@@ -181,6 +181,9 @@ export const timePanelStyles = css`
     background: CanvasText;
     color: Canvas;
   }
+  :host([column-order='mirror']) .stepper {
+    flex-direction: row-reverse;
+  }
   @media (forced-colors: active) {
     [aria-selected='true'],
     [aria-pressed='true'],

@@ -221,6 +221,8 @@ export function renderClock(c: ClockContext, textOnly = false): TemplateResult {
 }
 
 export interface StepperContext {
+  /** Visible heading above a column, when headers are on. */
+  columnHeader?(unit: ClockUnit): string | undefined;
   parts: TimeParts | undefined;
   h12: boolean;
   withSeconds: boolean;
@@ -282,6 +284,7 @@ export function renderStepper(c: StepperContext): TemplateResult {
     ${units.map(
       (unit) =>
         html`<div class="stepper-unit" data-unit=${unit}>
+          ${c.columnHeader?.(unit) === undefined ? nothing : html`<span part="column-header">${c.columnHeader(unit)}</span>`}
           ${button(unit, 1)}
           <input
             part="stepper-input"

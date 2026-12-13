@@ -925,6 +925,25 @@ export class WarDateTimePicker extends WarElement {
       attribute: 'show-current-time-marker',
     },
     popupLayout: { attribute: 'popup-layout' },
+    segmentDirection: { attribute: 'segment-direction' },
+    dayPeriodLabels: { attribute: false },
+    segmentNavigation: { attribute: 'segment-navigation' },
+    selectOnFocus: { type: Boolean, attribute: 'select-on-focus' },
+    textDir: { attribute: 'text-dir' },
+    columnOrder: { attribute: 'column-order', reflect: true },
+    mapErrors: { attribute: false },
+    showTriggerIcon: { type: Boolean, attribute: 'show-trigger-icon' },
+    triggerAriaLabel: { attribute: 'trigger-aria-label' },
+    focusTrap: { type: Boolean, attribute: 'focus-trap' },
+    whenAnchorHidden: { attribute: 'when-anchor-hidden' },
+    editorMode: { type: Boolean, attribute: 'editor-mode' },
+    commitOnTab: { type: Boolean, attribute: 'commit-on-tab' },
+    escapeAction: { attribute: 'escape-action' },
+    openOnEditStart: { type: Boolean, attribute: 'open-on-edit-start' },
+    icons: { attribute: false },
+    renderActionBar: { attribute: false },
+    showColumnHeaders: { type: Boolean, attribute: 'show-column-headers' },
+    columnLabels: { attribute: false },
     weekStrip: { type: Boolean, attribute: 'week-strip' },
     focusRingWidth: { type: Number, attribute: 'focus-ring-width' },
     focusRingOffset: { type: Number, attribute: 'focus-ring-offset' },
@@ -1895,6 +1914,55 @@ export class WarDateTimePicker extends WarElement {
   declare stateIndicators: boolean | undefined;
   declare showCurrentTimeMarker: boolean | undefined;
   declare popupLayout: 'auto' | 'anchored' | 'sheet' | undefined;
+  /** Reading order of the time segments: follow the locale (default), or force `ltr` or `rtl` inside any chrome. */
+  declare segmentDirection: 'locale' | 'ltr' | 'rtl' | undefined;
+  /** Locale-independent AM/PM text (same shape as `meridiemLabels`, which it overrides). */
+  declare dayPeriodLabels: { am: string; pm: string } | undefined;
+  /** In RTL, `visual` (default) makes the right arrow move right; `logical` makes it move to the next segment. */
+  declare segmentNavigation: 'visual' | 'logical' | undefined;
+  /** Selects the segment text when a segment receives focus. */
+  declare selectOnFocus: boolean | undefined;
+  /** Direction of label, placeholder and helper text: `auto` follows their content. */
+  /** Order of the time columns: `match-segments` (default) or `mirror` them. */
+  declare columnOrder: 'match-segments' | 'mirror' | undefined;
+  /** Replacement text or glyphs for the built-in icons. */
+  declare icons: { trigger?: string; clear?: string } | undefined;
+  /** Replaces the action buttons; the context carries the actions to call. */
+  declare renderActionBar:
+    | ((actions: {
+        accept: () => void;
+        cancel: () => void;
+        clear: () => void;
+        now: () => void;
+      }) => unknown)
+    | undefined;
+  /** Shows a heading above each stepper column. */
+  declare showColumnHeaders: boolean | undefined;
+  /** Heading text per column; the localized unit name by default. */
+  declare columnLabels:
+    | Partial<Record<'hour' | 'minute' | 'second', string>>
+    | undefined;
+  /** Shows the clock toggle button of a popup picker (default true). */
+  declare showTriggerIcon: boolean | undefined;
+  /** Accessible name of the toggle button. */
+  declare triggerAriaLabel: string | undefined;
+  /** Keeps Tab inside the open popup. */
+  declare focusTrap: boolean | undefined;
+  /** `close` closes the popup when its anchor scrolls out of view; `keep` leaves it. */
+  declare whenAnchorHidden: 'close' | 'keep' | undefined;
+  /** Behaves as a cell editor: opens on start, Tab and Enter commit, Escape cancels. */
+  declare editorMode: boolean | undefined;
+  /** In editor mode, Tab commits the value before focus moves on (default true). */
+  declare commitOnTab: boolean | undefined;
+  /** In editor mode, what Escape does: `cancel` (default) or `commit`. */
+  declare escapeAction: 'cancel' | 'commit' | undefined;
+  /** In editor mode, opens the popup as soon as editing starts (default true). */
+  declare openOnEditStart: boolean | undefined;
+  /** Turns the current errors into the messages shown and reported; defaults to each error's own message. */
+  declare mapErrors:
+    | ((errors: WarDateTimePickerTimeError[]) => string[])
+    | undefined;
+  declare textDir: 'auto' | 'inherit' | undefined;
   /** Shows only the week holding the cursor; previous and next step seven days. */
   declare weekStrip: boolean | undefined;
   /** Focus ring thickness and offset in pixels (maps to --war-dtp-focus-width and -offset). */
@@ -3384,6 +3452,52 @@ export class WarDateTimePicker extends WarElement {
     decorate(root, this.classNames, this.slotStyles);
   }
 
+  /** Serializes the theme tokens as JSON a theme builder can store. */
+  exportTheme(): string {
+    const computed = this.getThemeTokens();
+    const tokens = Object.fromEntries(
+      THEME_TOKENS.map((name) => [
+        name,
+        this.style.getPropertyValue(name).trim() || (computed[name] ?? ''),
+      ]).filter(([, v]) => v !== ''),
+    );
+    return JSON.stringify({ version: 1, tokens }, null, 2);
+  }
+
+  /** Applies tokens from `exportTheme()`; unknown names are ignored. Returns the names applied. */
+  importTheme(json: string): string[] {
+    const applied: string[] = [];
+    try {
+      const data = JSON.parse(json) as { tokens?: Record<string, string> };
+      for (const [name, value] of Object.entries(data.tokens ?? {})) {
+        if (!THEME_TOKENS.includes(name) || typeof value !== 'string') continue;
+        this.style.setProperty(name, value);
+        applied.push(name);
+      }
+    } catch {
+      this.warnOnce('import-theme', 'WarDateTimePicker: importTheme needs JSON from exportTheme().');
+    }
+    return applied;
+  }
+
+  /** State and attribute bags for building a custom UI on top of the picker. */
+  getHeadless(): {
+    open: boolean;
+    value: unknown;
+    input: Record<string, string>;
+    trigger: Record<string, string>;
+    popup: Record<string, string>;
+  } {
+    const panel = `${this.id || 'war-dtp'}-panel`;
+    return {
+      open: this.open,
+      value: this.getValue(),
+      input: { role: 'combobox', 'aria-expanded': String(this.open), 'aria-controls': panel },
+      trigger: { type: 'button', 'aria-haspopup': 'dialog', 'aria-expanded': String(this.open) },
+      popup: { id: panel, role: this.popupType === 'listbox' ? 'listbox' : 'dialog' },
+    };
+  }
+
   /** The theme custom properties and their current values on this instance. */
   getThemeTokens(): Record<string, string> {
     const style = getComputedStyle(this);
@@ -3453,13 +3567,91 @@ export class WarDateTimePicker extends WarElement {
     );
   }
 
-  /** Every current error: the built-in one, else the custom ones. */
+  /** Every current error: the built-in one, else the custom ones, then errors set by the server. */
   getErrors(): WarDateTimePickerTimeError[] {
     const wall = this.selectedWall();
     const late =
       wall === undefined ? undefined : timeProblem(wall, this.constraints());
-    if (late) return [{ key: late.code, message: late.message }];
-    return this.timeErrors();
+    const own = late
+      ? [{ key: late.code, message: late.message }]
+      : this.timeErrors();
+    return [
+      ...own,
+      ...this.serverErrors.map((message) => ({ key: 'server', message })),
+    ];
+  }
+
+  /** The messages for the current errors, after `mapErrors`. */
+  getErrorMessages(): string[] {
+    const errors = this.getErrors();
+    return this.mapErrors
+      ? this.mapErrors(errors)
+      : errors.map((e) => e.message);
+  }
+
+  private serverErrors: string[] = [];
+
+  /** Shows errors from the server; they clear on the next value change or with an empty list. */
+  setServerErrors(messages: string[]): void {
+    this.serverErrors = [...messages];
+    this.setCustomValidity(messages[0] ?? '');
+    this.emit('server-errors-change', { errors: this.getErrors() });
+  }
+
+  /** False once the user changed the value; `markPristine()` starts over. */
+  get pristine(): boolean {
+    return !this.isDirty;
+  }
+
+  /** True while the picker is disabled itself or by a fieldset or form. */
+  get effectiveDisabled(): boolean {
+    return !!this.disabled || this.formDisabled;
+  }
+
+  markPristine(): void {
+    if (!this.isDirty) return;
+    this.isDirty = false;
+    this.removeAttribute('data-dirty');
+    this.emit('dirty-change', { dirty: false });
+  }
+
+  markUntouched(): void {
+    if (!this.isTouched) return;
+    this.isTouched = false;
+    this.removeAttribute('data-touched');
+    this.emit('touched-change', { touched: false });
+    this.requestUpdate();
+  }
+
+  private changeCallback: ((value: unknown) => void) | undefined;
+  private touchedCallback: (() => void) | undefined;
+
+  /** Form-adapter contract: writes a value from the outside without reporting it back. */
+  writeValue(value: string | null): void {
+    this.silent = true;
+    try {
+      if (value === null || value === '') this.clear();
+      else this.setTime(value);
+    } finally {
+      this.silent = false;
+    }
+  }
+
+  private silent = false;
+
+  /** Form-adapter contract: calls `fn` with every user-driven value change. */
+  registerOnChange(fn: (value: unknown) => void): void {
+    this.changeCallback = fn;
+  }
+
+  /** Form-adapter contract: calls `fn` the first time focus leaves the picker. */
+  registerOnTouched(fn: () => void): void {
+    this.touchedCallback = fn;
+  }
+
+  /** Form-adapter contract: disables or enables the picker from the outside. */
+  setDisabledState(disabled: boolean): void {
+    this.disabled = disabled;
   }
 
   private readonly asyncCheck = new AsyncCheck(() => {
@@ -3857,8 +4049,10 @@ export class WarDateTimePicker extends WarElement {
   }
 
   private markDirty(): void {
+    const first = !this.isDirty;
     this.isDirty = true;
     this.toggleAttribute('data-dirty', true);
+    if (first) this.emit('dirty-change', { dirty: true });
   }
 
   /** The name of the input: text of an external `aria-labelledby` element wins over `label`. */
@@ -3890,6 +4084,8 @@ export class WarDateTimePicker extends WarElement {
     if (this.isTouched) return;
     this.isTouched = true;
     this.toggleAttribute('data-touched', true);
+    this.touchedCallback?.();
+    this.emit('touched-change', { touched: true });
     this.requestUpdate();
   };
 
@@ -5204,7 +5400,7 @@ export class WarDateTimePicker extends WarElement {
         ${this.fmtTime(times.end)}${this.timeProblem === 'time-order' && !this.allowOvernight ? ' (end is before start)' : ''}</span
       >
       ${this.showDuration && minutes !== undefined ? html`<span part="duration">${durationText(minutes)}</span>` : nothing}
-      ${this.showTimeZoneLabel ? html`<span part="time-zone">${this.timeZone ?? 'UTC'}</span>` : nothing}
+      ${this.showTimeZoneLabel ? html`<span part="time-zone" dir="ltr">${this.timeZone ?? 'UTC'}</span>` : nothing}
       ${this.timeProblem && this.timeProblem !== 'time-order' ? html`<span part="time-error" role="alert">${this.timeProblem}</span>` : nothing}
     </div>`;
   }
@@ -5475,6 +5671,19 @@ export class WarDateTimePicker extends WarElement {
   }
 
   private renderActions() {
+    if (this.renderActionBar)
+      return html`<div class="actions" part="actions">
+        ${this.renderActionBar({
+          accept: this.onConfirm,
+          cancel: this.onCancel,
+          clear: () => {
+            this.clear();
+          },
+          now: () => {
+            this.chooseToday();
+          },
+        })}
+      </div>`;
     const today = this.showTodayButton;
     const clear = this.showClearButton;
     const help = this.shortcutHelp;
@@ -5657,7 +5866,9 @@ export class WarDateTimePicker extends WarElement {
     return new DateTimeModel(config, {
       onValueInput: (d) => this.emit('value-input', d),
       onValueChange: (d) => {
-        this.markDirty();
+        if (!this.silent) this.markDirty();
+        if (this.serverErrors.length) this.setServerErrors([]);
+        if (!this.silent) this.changeCallback?.(this.getValue());
         this.emit('value-change', {
           ...d,
           formatted: this.model
@@ -5846,7 +6057,7 @@ export class WarDateTimePicker extends WarElement {
       periods: () =>
         dayPeriods(
           this.formatLocale,
-          this.meridiemLabelsValid() ? this.meridiemLabels : undefined,
+          this.meridiemLabelsValid() ? (this.dayPeriodLabels ?? this.meridiemLabels) : undefined,
         ),
       blocked: (unit: 'hour' | 'minute' | 'second', value: number) =>
         this.timeBlocked(unit, value),
@@ -5879,6 +6090,8 @@ export class WarDateTimePicker extends WarElement {
         pointerCancel: this.pointerCancel !== false,
         dialHitRadius: this.dialHitRadius ?? 7,
         showSteppers: !!this.showSteppers,
+        showColumnHeaders: !!this.showColumnHeaders,
+        columnLabels: this.columnLabels,
         showInputModeToggle: !!this.showInputModeToggle,
         inputMode: this.clockInputMode ?? 'clock',
         clockAriaLabel: this.clockAriaLabel,
@@ -5895,6 +6108,7 @@ export class WarDateTimePicker extends WarElement {
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    this.anchorWatch?.disconnect();
     this.timePanel.dispose();
     if (this.relativeTimer !== undefined) clearInterval(this.relativeTimer);
     this.relativeTimer = undefined;
@@ -6034,6 +6248,7 @@ export class WarDateTimePicker extends WarElement {
       boundary: this.collisionBoundary,
       collisionPadding: this.collisionPadding,
       onPlacement: (placement: string) => {
+        this.resolvedPlacement = placement;
         this.emit('placement-change', { placement });
       },
       arrow: () =>
@@ -6354,8 +6569,54 @@ export class WarDateTimePicker extends WarElement {
     this.applyLayout();
   }
 
+  private anchorWatch: IntersectionObserver | undefined;
+
+  private watchAnchor(): void {
+    this.anchorWatch?.disconnect();
+    this.anchorWatch = undefined;
+    if (!this.open || this.whenAnchorHidden !== 'close') return;
+    const anchor = this.anchorElement();
+    if (!anchor || typeof IntersectionObserver === 'undefined') return;
+    this.anchorWatch = new IntersectionObserver((entries) => {
+      if (entries.some((e) => !e.isIntersecting)) {
+        this.emit('anchor-hidden', {});
+        this.hide({ reason: 'anchor-hidden' });
+      }
+    });
+    this.anchorWatch.observe(anchor);
+  }
+
+  private readonly onPopupTrap = (event: KeyboardEvent): void => {
+    if (!this.focusTrap || event.key !== 'Tab') return;
+    const popup = event.currentTarget as HTMLElement;
+    const items = [
+      ...popup.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), input:not([disabled]), [tabindex="0"], [role=spinbutton]',
+      ),
+    ];
+    const first = items[0];
+    const last = items.at(-1);
+    const active = this.renderRoot.activeElement;
+    if (event.shiftKey && (active === first || !popup.contains(active))) {
+      event.preventDefault();
+      last?.focus();
+    } else if (!event.shiftKey && active === last) {
+      event.preventDefault();
+      first?.focus();
+    }
+  };
+
   protected override updated(changed: PropertyValues<this>): void {
     this.loadMeta();
+    if (changed.has('open') || changed.has('whenAnchorHidden'))
+      this.watchAnchor();
+    if (
+      changed.has('editorMode') &&
+      this.editorMode &&
+      this.openOnEditStart !== false &&
+      !this.open
+    )
+      this.show();
     if (
       changed.has('popupLayout') ||
       changed.has('responsiveBreakpoint') ||
@@ -6850,7 +7111,7 @@ export class WarDateTimePicker extends WarElement {
       minimalDaysInFirstWeek: system.minimalDaysInFirstWeek,
       twoDigitYear: this.twoDigitYearOptions,
       ...(this.meridiemLabelsValid()
-        ? { meridiemLabels: this.meridiemLabels }
+        ? { meridiemLabels: this.dayPeriodLabels ?? this.meridiemLabels }
         : {}),
       ...(this.meridiemParseAliases
         ? { meridiemAliases: this.meridiemParseAliases }
@@ -6860,7 +7121,7 @@ export class WarDateTimePicker extends WarElement {
 
   /** Identical AM and PM text would be ambiguous: warn and use the locale's. */
   private meridiemLabelsValid(): boolean {
-    const labels = this.meridiemLabels;
+    const labels = this.dayPeriodLabels ?? this.meridiemLabels;
     if (!labels) return false;
     if (labels.am.trim() === '' || labels.am === labels.pm) {
       this.warnOnce(
@@ -7599,7 +7860,7 @@ export class WarDateTimePicker extends WarElement {
     const parts = wall === undefined ? undefined : wallParts(wall);
     const periods = dayPeriods(
       this.formatLocale,
-      this.meridiemLabelsValid() ? this.meridiemLabels : undefined,
+      this.meridiemLabelsValid() ? (this.dayPeriodLabels ?? this.meridiemLabels) : undefined,
     );
     const known: Record<string, string> = {
       time: context.text ?? '',
@@ -7637,7 +7898,7 @@ export class WarDateTimePicker extends WarElement {
       ...(this.locale === undefined ? {} : { locale: this.formatLocale }),
       autoAdvance: this.autoAdvance,
       ...(this.meridiemLabelsValid()
-        ? { meridiemLabels: this.meridiemLabels }
+        ? { meridiemLabels: this.dayPeriodLabels ?? this.meridiemLabels }
         : {}),
       ...(this.meridiemParseAliases
         ? { meridiemAliases: this.meridiemParseAliases }
@@ -7833,6 +8094,15 @@ export class WarDateTimePicker extends WarElement {
     } else this.segTick++;
   }
 
+  private readonly selectSegmentText = (event: FocusEvent): void => {
+    const node = event.currentTarget as HTMLElement;
+    const range = node.ownerDocument.createRange();
+    range.selectNodeContents(node);
+    const selection = node.ownerDocument.getSelection();
+    selection?.removeAllRanges();
+    selection?.addRange(range);
+  };
+
   private readonly onSegmentKey = (event: KeyboardEvent): void => {
     const e = this.ensureEditor();
     if (!e || this.off) return;
@@ -7854,7 +8124,10 @@ export class WarDateTimePicker extends WarElement {
       return;
     }
     if (key === 'ArrowLeft' || key === 'ArrowRight') {
-      const forward = (key === 'ArrowRight') !== this.rtlSign() < 0;
+      const visual = this.segmentNavigation !== 'logical';
+      const forward = visual
+        ? (key === 'ArrowRight') !== this.rtlSign() < 0
+        : key === 'ArrowRight';
       stop();
       if (e.move(forward ? 1 : -1)) this.pendingSegmentFocus = true;
       this.segTick++;
@@ -8038,6 +8311,19 @@ export class WarDateTimePicker extends WarElement {
   private readonly onKeydown = (event: KeyboardEvent): void => {
     const model = this.model;
     if (this.off || !model) return;
+    if (this.editorMode && this.open) {
+      if (event.key === 'Tab' && this.commitOnTab !== false) this.onConfirm();
+      else if (event.key === 'Enter') {
+        event.preventDefault();
+        this.onConfirm();
+        return;
+      } else if (event.key === 'Escape') {
+        event.preventDefault();
+        if (this.escapeAction === 'commit') this.onConfirm();
+        else this.onCancel();
+        return;
+      }
+    }
     if (
       this.selection === 'range' &&
       !this.locked &&
@@ -8498,6 +8784,18 @@ export class WarDateTimePicker extends WarElement {
     return this.direction;
   }
 
+  /** The direction the picker resolved from the document, an ancestor or the locale. */
+  getComputedDirection(): 'ltr' | 'rtl' {
+    return this.direction;
+  }
+
+  /** The placement the popup settled on after flipping, or the requested one while closed. */
+  getResolvedPlacement(): string {
+    return this.resolvedPlacement ?? this.placement ?? 'bottom-start';
+  }
+
+  private resolvedPlacement: string | undefined;
+
   private dirObserver: MutationObserver | undefined;
   private lastDirection: string | undefined;
 
@@ -8706,6 +9004,7 @@ export class WarDateTimePicker extends WarElement {
   }
 
   private readonly onConfirm = (): void => {
+    if (this.editorMode) this.emit('editor-commit', { value: this.getPendingValue() });
     this.emit('accept', { value: this.getPendingValue() });
     this.closeReason = 'accept';
     if (this.draft !== undefined) this.applyWall(this.draft, 'selection');
@@ -8716,6 +9015,7 @@ export class WarDateTimePicker extends WarElement {
   };
 
   private readonly onCancel = (): void => {
+    if (this.editorMode) this.emit('editor-cancel', { value: this.getPendingValue() });
     this.emit('cancel', { value: this.getPendingValue() });
     this.closeReason = 'cancel';
     this.draft = undefined;
@@ -10334,7 +10634,7 @@ export class WarDateTimePicker extends WarElement {
     const pm = t !== undefined && t.hour >= 12;
     const periods = dayPeriods(
       this.formatLocale,
-      this.meridiemLabelsValid() ? this.meridiemLabels : undefined,
+      this.meridiemLabelsValid() ? (this.dayPeriodLabels ?? this.meridiemLabels) : undefined,
     );
     if (view === 'list') return this.renderSlots(t);
     if (view === 'clock') return this.timePanel.clock();
@@ -10782,6 +11082,7 @@ export class WarDateTimePicker extends WarElement {
     return html`<div
       part="input segments"
       role="group"
+      dir=${ifDefined(this.segmentDirection === 'ltr' || this.segmentDirection === 'rtl' ? this.segmentDirection : undefined)}
       aria-label=${ifDefined(this.accessibleName())}
       aria-describedby=${ifDefined(describedBy)}
       aria-invalid=${ifDefined(invalid ? 'true' : undefined)}
@@ -10805,6 +11106,7 @@ export class WarDateTimePicker extends WarElement {
         );
         return html`<span
           part="segment"
+          data-select-on-focus=${ifDefined(this.selectOnFocus ? 'true' : undefined)}
           role="spinbutton"
           data-index=${i}
           data-kind=${ifDefined(s.kind)}
@@ -10819,7 +11121,8 @@ export class WarDateTimePicker extends WarElement {
           aria-readonly=${ifDefined(editable ? undefined : 'true')}
           aria-disabled=${ifDefined(this.off ? 'true' : undefined)}
           @keydown=${this.onSegmentKey}
-          @focus=${() => {
+          @focus=${(focusEvent: FocusEvent) => {
+            if (this.selectOnFocus) this.selectSegmentText(focusEvent);
             if (e.active !== i) {
               e.focus(i);
               this.segTick++;
@@ -10872,7 +11175,7 @@ export class WarDateTimePicker extends WarElement {
     const descriptionId = `${this.id || this.uid}-description`;
     const selected = model?.displayMs ?? null;
     const triggerName =
-      this.ariaLabels?.trigger ?? this.ui('open', 'Open calendar');
+      this.triggerAriaLabel ?? this.ariaLabels?.trigger ?? this.ui('open', 'Open calendar');
     const describedBy =
       [
         this.description ? descriptionId : '',
@@ -10883,7 +11186,7 @@ export class WarDateTimePicker extends WarElement {
         .join(' ') || undefined;
     const inputId = `${this.id || this.uid}-input`;
     const labelText = this.label
-      ? html`<label part="label" for=${inputId} @click=${this.onLabelClick}
+      ? html`<label part="label" dir=${ifDefined(this.textDir === 'auto' ? 'auto' : undefined)} for=${inputId} @click=${this.onLabelClick}
           >${this.label}</label
         >`
       : nothing;
@@ -10968,12 +11271,12 @@ export class WarDateTimePicker extends WarElement {
                 aria-label=${this.clearButtonLabel ?? this.ariaLabels?.clear ?? this.ui('clear', 'Clear')}
                 @click=${this.onClear}
               >
-                ×
+                ${this.icons?.clear ?? '×'}
               </button>`
             : nothing
         }
         ${
-          popup && !this.native
+          popup && !this.native && this.showTriggerIcon !== false
             ? html`<button
                 part="trigger"
                 type="button"
@@ -10987,7 +11290,7 @@ export class WarDateTimePicker extends WarElement {
                   this.toggle();
                 }}
               >
-                ▾
+                ${this.icons?.trigger ?? '▾'}
               </button>`
             : nothing
         }
@@ -10995,7 +11298,7 @@ export class WarDateTimePicker extends WarElement {
       </div>
       ${
         this.description
-          ? html`<div part="description" id=${descriptionId}>
+          ? html`<div part="description" dir=${ifDefined(this.textDir === 'auto' ? 'auto' : undefined)} id=${descriptionId}>
               ${this.description}
             </div>`
           : nothing
@@ -11042,6 +11345,7 @@ export class WarDateTimePicker extends WarElement {
         data-backdrop=${ifDefined(this.backdrop ? 'true' : undefined)}
         aria-modal=${ifDefined(this.modalPopup ? 'true' : undefined)}
         id=${panelId}
+        @keydown=${this.onPopupTrap}
         role=${this.popupType === 'listbox' ? 'listbox' : 'dialog'}
         aria-label=${ifDefined(this.dialogLabel ? undefined : this.label || this.ui('choose', 'Choose date'))}
         aria-labelledby=${ifDefined(this.dialogLabel ? `${panelId}-title` : undefined)}
