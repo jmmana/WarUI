@@ -41,6 +41,14 @@ import {
   treeHydrate,
   treeRenderToStaticMarkup,
 } from '../../../../packages/components/src/components/tree-grid/tree-ssr.js';
+import {
+  treeFormFromSchema,
+  treePlaygroundDefaults,
+  treePlaygroundExportZip,
+  treePlaygroundRestore,
+  treePlaygroundSchema,
+  treePlaygroundShare,
+} from '../../../../packages/components/src/components/tree-grid/tree-playground.js';
 import type { TreeSpec } from './tree-grid-specs.js';
 
 void [
@@ -580,6 +588,39 @@ export const treeSpecsA14: Record<string, TreeSpec> = {
             .currentTime,
           capture: el.dataset.out,
         }),
+    },
+  ],
+  'TREE-A14-F18': [
+    'Interactive Playground with Shareable Config',
+    'The options form is generated from the options JSON schema. Share URL encodes the complete state into a URL fragment and restoring it gives the identical state back. Export project builds a runnable project as a zip with standard install and start commands. The playground makes no network requests.',
+    {
+      data: treeCatalog,
+      props: {
+        columns: [{ field: 'name' }, { field: 'id' }],
+        defaultExpandDepth: 1,
+      },
+      actions: {
+        'Apply options and share': (el) => {
+          const state = {
+            ...treePlaygroundDefaults(),
+            options: {
+              ...treePlaygroundDefaults().options,
+              selectionMode: 'multiple',
+              defaultExpandDepth: 2,
+            },
+          };
+          Object.assign(el, state.options);
+          const hash = treePlaygroundShare(state);
+          const back = treePlaygroundRestore(hash);
+          el.dataset.out = JSON.stringify({
+            hashLength: hash.length,
+            roundTrip: JSON.stringify(back) === JSON.stringify(state),
+            formFields: treeFormFromSchema(treePlaygroundSchema()).length,
+            zipBytes: treePlaygroundExportZip(state).length,
+          });
+        },
+      },
+      state: (el) => JSON.stringify({ out: el.dataset.out }),
     },
   ],
 };

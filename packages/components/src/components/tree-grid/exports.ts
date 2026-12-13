@@ -53,3 +53,4 @@ export {
   type TreeCellLocator,
   type TreeLocatorOptions,
 } from './tree-testing.js';
+export * from './tree-playground.js';

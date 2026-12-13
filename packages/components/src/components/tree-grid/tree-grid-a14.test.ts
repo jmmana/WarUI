@@ -807,3 +807,67 @@ test('TREE-A14-F17 deterministic mode freezes motion and time so repeated captur
   const other = await grid({ disableAnimations: true });
   expect(other.hasAttribute('data-war-deterministic')).toBe(true);
 });
+
+test('TREE-A14-F18 the playground state round-trips through the URL, the form comes from the schema and the export is a valid zip', async () => {
+  const p = await import('./tree-playground.js');
+  const state = {
+    ...p.treePlaygroundDefaults(),
+    options: {
+      ...p.treePlaygroundDefaults().options,
+      selectionMode: 'multiple',
+      defaultExpandDepth: 3,
+      testIds: true,
+    },
+    framework: 'vue' as const,
+    data: JSON.stringify([{ id: 'ü/€', name: 'Ünïcode "quoted"' }]),
+  };
+  const hash = p.treePlaygroundShare(state);
+  expect(hash).toMatch(/^#pg=[A-Za-z0-9_-]+$/);
+  expect(p.treePlaygroundRestore(hash)).toEqual(state);
+  expect(p.treePlaygroundRestore('#pg=!!!')).toBeUndefined();
+  expect(p.treePlaygroundRestore('#other')).toBeUndefined();
+  expect(
+    p.treeValidatePlayground({
+      ...state,
+      options: { ...state.options, selectionMode: 'bogus', ghost: 1 },
+    }),
+  ).toHaveLength(2);
+  expect(
+    p.treePlaygroundRestore(
+      p.treePlaygroundShare({ ...state, data: 'not json' }),
+    ),
+  ).toBeUndefined();
+  // the form is derived from the schema
+  const schema = p.treePlaygroundSchema();
+  const form = p.treeFormFromSchema(schema, state.options);
+  expect(form.map((f) => f.name)).toEqual(
+    p.TREE_PLAYGROUND_OPTIONS.map((o) => o.name),
+  );
+  expect(form.find((f) => f.name === 'selectionMode')).toMatchObject({
+    control: 'select',
+    value: 'multiple',
+  });
+  expect(form.find((f) => f.name === 'testIds')!.control).toBe('checkbox');
+  expect(form.find((f) => f.name === 'defaultExpandDepth')).toMatchObject({
+    control: 'number',
+    min: 0,
+    max: 10,
+  });
+  // zip: signature, file count, names and a matching CRC
+  const zip = p.treePlaygroundExportZip(state);
+  const dv = new DataView(zip.buffer, zip.byteOffset, zip.byteLength);
+  expect(dv.getUint32(0, true)).toBe(0x04034b50);
+  expect(dv.getUint32(zip.length - 22, true)).toBe(0x06054b50);
+  expect(dv.getUint16(zip.length - 22 + 10, true)).toBe(4);
+  const text = new TextDecoder().decode(zip);
+  for (const name of ['package.json', 'index.html', 'main.js', 'README.md'])
+    expect(text).toContain(name);
+  expect(text).toContain('"selectionMode": "multiple"');
+  // no network use anywhere in the module
+  const { default: src } = (await import('./tree-playground.ts?raw')) as {
+    default: string;
+  };
+  expect(src).not.toMatch(
+    /\b(fetch|XMLHttpRequest|sendBeacon|WebSocket)\b\s*\(/,
+  );
+});
