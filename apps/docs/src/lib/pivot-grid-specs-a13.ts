@@ -25,4 +25,24 @@ export const pivotSpecsA13: Record<string, PivotSpec> = {
       state: (el: any) => el.getResolvedTokens()['--war-pivot-accent'],
     },
   ],
+  'PIVO-A13-F02': [
+    'Built-in light theme',
+    'The default light theme uses system colours; subtotals and grand totals have their own surface and weight.',
+    {
+      props: {
+        rows: ['region'],
+        columns: ['category'],
+        values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }],
+      },
+      actions: {
+        Light: (el: any) => {
+          el.setTheme('light');
+        },
+        'Zebra on': (el: any) => {
+          el.styling = { zebra: true };
+        },
+      },
+      state: (el: any) => el.getAttribute('data-war-theme'),
+    },
+  ],
 };
