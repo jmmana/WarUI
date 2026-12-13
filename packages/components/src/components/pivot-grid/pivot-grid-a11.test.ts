@@ -161,3 +161,121 @@ test('F03 rendered treegrid rows carry level, setsize, posinset and expanded', a
   await delay(0);
   void record;
 });
+
+const press = (target: Element, key: string, init: KeyboardEventInit = {}) => {
+  const e = new KeyboardEvent('keydown', { key, bubbles: true, composed: true, cancelable: true, ...init });
+  target.dispatchEvent(e);
+  return e;
+};
+const cellAt = (el: WarPivotGrid, row: number, col: number) =>
+  q(el, `tr[aria-rowindex="${row + 1}"] > [aria-colindex="${col + 1}"]`) as HTMLElement;
+
+/* A11-F04 */
+test('F04 roving tabindex and arrow movement without wrapping', async () => {
+  const el = await make({ ...two, columns: ['category'], a11y: { ariaLabel: 'x' } });
+  const tabbable = () => qa(el, 'tbody td[tabindex="0"], tbody th[tabindex="0"], thead th[tabindex="0"]');
+  expect(tabbable()).toHaveLength(1);
+  expect(qa(el, 'th[tabindex="-1"], td[tabindex="-1"]').length).toBeGreaterThan(5);
+  const events = record(el, 'war-cell-focus');
+  el.focusCellA11y(3, 2);
+  await el.updateComplete;
+  expect(el.getFocusedCell()).toEqual({ row: 3, col: 2 });
+  expect(events.at(-1)?.detail).toMatchObject({ row: 3, col: 2 });
+  expect(events.at(-1)?.detail.headers).toHaveProperty('columnHeaders');
+  press(cellAt(el, 3, 2), 'ArrowRight');
+  await el.updateComplete;
+  expect(el.getFocusedCell()).toEqual({ row: 3, col: 3 });
+  press(cellAt(el, 3, 3), 'ArrowDown');
+  await el.updateComplete;
+  expect(el.getFocusedCell()?.row).toBe(4);
+  el.focusCellA11y(0, 0);
+  press(cellAt(el, 0, 0), 'ArrowUp');
+  press(cellAt(el, 0, 0), 'ArrowLeft');
+  expect(el.getFocusedCell()).toEqual({ row: 0, col: 0 });
+  expect(tabbable()).toHaveLength(1);
+});
+
+test('F04 navigableHeaders false keeps focus in the data area', async () => {
+  const el = await make({ ...two, a11y: { navigableHeaders: false } });
+  el.focusCellA11y(0, 0);
+  const f = el.getFocusedCell()!;
+  expect(f.row).toBeGreaterThanOrEqual(0);
+  press(cellAt(el, f.row, f.col), 'ArrowUp');
+  expect((el.getFocusedCell() ?? f).row).toBeGreaterThanOrEqual(f.row);
+});
+
+/* A11-F05 */
+test('F05 Home, End, Ctrl+Home, Ctrl+End, PageDown, PageUp', async () => {
+  const { navigate, pageRowCount } = await import('./pivot-a11.js');
+  const d = { rows: 100, cols: 20, firstBodyRow: 2, firstDataCol: 1, navigableHeaders: true, pageRows: 10 };
+  const at = { row: 50, col: 5 };
+  expect(navigate('Home', at, d)).toEqual({ row: 50, col: 0 });
+  expect(navigate('End', at, d)).toEqual({ row: 50, col: 19 });
+  expect(navigate('Home', at, d, { ctrl: true })).toEqual({ row: 0, col: 0 });
+  expect(navigate('End', at, d, { ctrl: true })).toEqual({ row: 99, col: 19 });
+  expect(navigate('PageDown', at, d)).toEqual({ row: 60, col: 5 });
+  expect(navigate('PageUp', at, d)).toEqual({ row: 40, col: 5 });
+  expect(navigate('Home', at, { ...d, navigableHeaders: false })).toEqual({ row: 50, col: 1 });
+  expect(navigate('PageDown', { row: 95, col: 1 }, d)).toEqual({ row: 99, col: 1 });
+  expect(pageRowCount('fixed', 7, 20)).toBe(7);
+  expect(pageRowCount('viewport', 7, 20)).toBe(20);
+  const el = await make({ ...two, columns: ['category'], a11y: { pageSizeMode: 'fixed', pageSize: 2 } });
+  el.focusCellA11y(2, 1);
+  press(cellAt(el, 2, 1), 'End');
+  const c = el.getFocusedCell()!;
+  expect(c.col).toBeGreaterThan(1);
+  press(cellAt(el, c.row, c.col), 'Home');
+  expect(el.getFocusedCell()?.col).toBe(0);
+  press(cellAt(el, el.getFocusedCell()!.row, 0), 'End', { ctrlKey: true });
+  expect(el.getFocusedCell()!.row).toBe(Number(table(el).getAttribute('aria-rowcount')) - 1);
+});
+
+test('F05 scroll deltas respect sticky headers', async () => {
+  const { scrollDelta, fullyVisible } = await import('./pivot-a11.js');
+  const view = { top: 0, bottom: 300, left: 0, right: 400 };
+  expect(scrollDelta({ top: 10, bottom: 40, left: 0, right: 50 }, view, { top: 60, left: 0 }).dy).toBe(-50);
+  expect(scrollDelta({ top: 290, bottom: 340, left: 0, right: 50 }, view).dy).toBe(40);
+  expect(fullyVisible({ top: 70, bottom: 100, left: 0, right: 50 }, view, { top: 60, left: 0 })).toBe(true);
+  expect(fullyVisible({ top: 10, bottom: 40, left: 0, right: 50 }, view, { top: 60, left: 0 })).toBe(false);
+});
+
+/* A11-F06 */
+test('F06 Right expands, Right again enters, Left collapses, Left goes to parent, Enter toggles', async () => {
+  const el = await make({ ...two, a11y: { ariaLabel: 'x' }, expandedLevels: undefined });
+  el.collapseAll();
+  await el.updateComplete;
+  const headerRow = () => qa(el, 'tbody tr[data-li]');
+  const first = headerRow()[0]!;
+  const rh = first.querySelector('th[role="rowheader"]') as HTMLElement;
+  const pos = { row: Number(first.getAttribute('aria-rowindex')) - 1, col: 0 };
+  expect(rh.getAttribute('aria-expanded')).toBe('false');
+  press(rh, 'ArrowRight');
+  await el.updateComplete;
+  expect(qa(el, 'tbody tr[data-li]')[0]!.querySelector('th')!.getAttribute('aria-expanded')).toBe('true');
+  press(cellAt(el, pos.row, 0), 'ArrowRight');
+  expect(el.getFocusedCell()?.row).toBe(pos.row + 1);
+  press(cellAt(el, pos.row + 1, el.getFocusedCell()!.col), 'ArrowLeft');
+  expect(el.getFocusedCell()?.row).toBe(pos.row);
+  press(cellAt(el, pos.row, 0), 'ArrowLeft');
+  await el.updateComplete;
+  expect(qa(el, 'tbody tr[data-li]')[0]!.querySelector('th')!.getAttribute('aria-expanded')).toBe('false');
+  press(cellAt(el, pos.row, 0), 'Enter');
+  await el.updateComplete;
+  expect(qa(el, 'tbody tr[data-li]')[0]!.querySelector('th')!.getAttribute('aria-expanded')).toBe('true');
+  press(cellAt(el, pos.row, 0), '*');
+  await el.updateComplete;
+  expect(qa(el, 'tbody tr[data-li] th[aria-expanded="true"]').length).toBeGreaterThan(1);
+});
+
+test('F06 key actions are pure and mirror under RTL', async () => {
+  const { expandKeyAction } = await import('./pivot-a11.js');
+  const s = { expandable: true, expanded: false, hasParent: true };
+  expect(expandKeyAction('ArrowRight', s)).toEqual({ type: 'expand' });
+  expect(expandKeyAction('ArrowLeft', s, 'apg', true)).toEqual({ type: 'expand' });
+  expect(expandKeyAction('ArrowRight', { ...s, expanded: true })).toEqual({ type: 'focusFirstChild' });
+  expect(expandKeyAction('ArrowLeft', { ...s, expanded: true })).toEqual({ type: 'collapse' });
+  expect(expandKeyAction('ArrowLeft', s)).toEqual({ type: 'focusParent' });
+  expect(expandKeyAction('Enter', s)).toEqual({ type: 'toggle' });
+  expect(expandKeyAction('ArrowRight', s, 'enter-only')).toBeUndefined();
+  expect(expandKeyAction('Enter', { ...s, expandable: false })).toBeUndefined();
+});

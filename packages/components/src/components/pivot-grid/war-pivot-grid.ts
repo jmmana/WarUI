@@ -1302,6 +1302,27 @@ export class WarPivotGrid extends WarElement {
     }
   };
 
+  /** Rows as the accessibility tree sees them: a subtotal is a Total row only at the bottom. */
+  private a11yRows(): {
+    kind: 'leaf' | 'subtotal' | 'grand';
+    node: PivotAxisNode;
+    expanded: boolean;
+    loading: boolean;
+  }[] {
+    const bottom = this.rowSubtotals === 'bottom';
+    return this.rowItems().map((r) => ({
+      kind:
+        r.kind === 'grand'
+          ? 'grand'
+          : r.kind === 'subtotal' && bottom
+            ? 'subtotal'
+            : 'leaf',
+      node: r.node,
+      expanded: r.kind !== 'grand' && this.isExpanded('rows', r.node.path),
+      loading: this.lazyLoading.has(pivotPathKey(r.node.path)),
+    }));
+  }
+
   private a11yHost(): WarPivotGridA11yHost {
     // eslint-disable-next-line @typescript-eslint/no-this-alias
     const self = this;
@@ -1317,16 +1338,9 @@ export class WarPivotGrid extends WarElement {
       rowFieldCount: () => this.rows.length,
       rowFieldNames: () => [...this.rows],
       rowTree: () => this.result?.rowTree,
-      rows: () =>
-        this.rowItems().map((r) => ({
-          kind: r.kind,
-          node: r.node,
-          expanded:
-            r.kind === 'leaf' && this.isExpanded('rows', r.node.path),
-          loading: this.lazyLoading.has(pivotPathKey(r.node.path)),
-        })),
-      hasSubtotals: () => this.rowItems().some((r) => r.kind === 'subtotal'),
-      hasGrandTotal: () => this.rowItems().some((r) => r.kind === 'grand'),
+      rows: () => this.a11yRows(),
+      hasSubtotals: () => this.a11yRows().some((r) => r.kind === 'subtotal'),
+      hasGrandTotal: () => this.a11yRows().some((r) => r.kind === 'grand'),
       loading: () => this.loading,
       headerRowCount: () => this.a11yDepth,
       firstRenderedRow: () => this.rowBase,

@@ -74,4 +74,23 @@ export const pivotSpecsA11: Record<string, PivotSpec> = {
           .join(' '),
     },
   ],
+  'PIVO-A11-F04': [
+    'Roving Focus and Arrow-Key Navigation',
+    'Exactly one cell has tabindex 0. Arrow keys move the focus one logical cell without wrapping, Tab leaves the grid, and focusCell(row, col) jumps to a cell. The cell-focus event reports the coordinates and the resolved headers.',
+    {
+      props: {
+        rows: ['region'],
+        columns: ['category'],
+        values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }],
+        a11y: { ariaLabel: 'Sales pivot', restoreFocusOnReturn: true },
+      },
+      actions: {
+        'focusCell(3, 2)': (el: any) => el.focusCellA11y(3, 2),
+        'Headers off': (el: any) => { el.a11y = { ...el.a11y, navigableHeaders: false }; },
+        'Headers on': (el: any) => { el.a11y = { ...el.a11y, navigableHeaders: true }; },
+      },
+      events: ['war-cell-focus'],
+      state: (el: any) => JSON.stringify(el.getFocusedCell() ?? null),
+    },
+  ],
 };
