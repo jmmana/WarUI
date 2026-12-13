@@ -43,6 +43,7 @@ function cell(
       o.valueMode === 'formatted'
         ? new Intl.DateTimeFormat(o.locale, { timeZone: 'UTC' }).format(v)
         : v.toISOString();
+  // eslint-disable-next-line @typescript-eslint/no-base-to-string
   else s = String(v);
   const needsQuote = s.includes(delimiter) || /["\r\n]/.test(s);
   return needsQuote ? `"${s.replace(/"/g, '""')}"` : s;
@@ -75,5 +76,6 @@ export function copyCellText(
 ): string {
   if (typeof value === 'number' && mode === 'formatted')
     return new Intl.NumberFormat(locale).format(value);
+  // eslint-disable-next-line @typescript-eslint/no-base-to-string
   return value === null || value === undefined ? '' : String(value);
 }

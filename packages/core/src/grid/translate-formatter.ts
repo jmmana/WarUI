@@ -21,6 +21,7 @@ export function createTranslator(
 ): WarGridTranslator {
   const text = (value: unknown, locale: string): string => {
     if (value === null || value === undefined) return '';
+    // eslint-disable-next-line @typescript-eslint/no-base-to-string
     const raw = String(value);
     const key = options.prefix ? `${options.prefix}${raw}` : raw;
     const hit =
@@ -35,6 +36,7 @@ export function createTranslator(
       (mode ?? def) === 'key'
         ? value === null || value === undefined
           ? ''
+          // eslint-disable-next-line @typescript-eslint/no-base-to-string
           : String(value)
         : text(value, locale);
   const sortValue = pick(options.sortBy, 'text');
