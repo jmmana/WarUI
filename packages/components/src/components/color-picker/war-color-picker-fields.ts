@@ -528,13 +528,61 @@ const legacyParse = (host: FieldsHost, text: string) => {
     ? { color, meta: { format: 'hex' as const, clamped: [], missing: [] } }
     : undefined;
 };
+export interface WarColorPickerParserPlugin {
+  id: string;
+  parse(text: string): WarColorPickerColor | string | undefined;
+}
+export interface WarColorPickerFormatterPlugin {
+  id: string;
+  label: string;
+  format(color: Required<WarColorPickerColor>): string;
+}
+const registered = new WeakMap<
+  FieldsHost,
+  {
+    parsers: WarColorPickerParserPlugin[];
+    formatters: WarColorPickerFormatterPlugin[];
+  }
+>();
+const pluginsOf = (host: FieldsHost) => {
+  let r = registered.get(host);
+  if (!r) registered.set(host, (r = { parsers: [], formatters: [] }));
+  return {
+    parsers: [
+      ...opt<WarColorPickerParserPlugin[]>(host, 'parsers', []),
+      ...r.parsers,
+    ],
+    formatters: [
+      ...opt<WarColorPickerFormatterPlugin[]>(host, 'formatters', []),
+      ...r.formatters,
+    ],
+  };
+};
+/** Custom parsers run in registration order, before the built-in ones; broken ones are skipped. */
+function runParsers(host: FieldsHost, text: string): Read | undefined {
+  for (const plugin of pluginsOf(host).parsers) {
+    try {
+      const out = plugin.parse(text);
+      const color = out === undefined ? undefined : host.parseAny(out);
+      if (color) return { color, format: plugin.id };
+    } catch {
+      /* a failing plugin never blocks the others */
+    }
+  }
+  return undefined;
+}
 type Read =
-  | { color: WarColorPickerColor; format: string }
+  | { color: WarColorPickerColor; format: string; distance?: number }
   | { reason: WarColorPickerEntryReason };
 /** Any supported format; the first colour found in longer text is used. */
 function readAny(host: FieldsHost, text: string): Read {
+  const plugged = runParsers(host, text);
+  if (plugged) return plugged;
+  const fo = formatOptions(host) ?? {};
+  const mapping = rec(host).gamutMapping as
+    WarColorPickerFormatOptions['gamutMap'] | undefined;
   const parse = (t: string) =>
-    features.format?.parse(t, formatOptions(host) ?? {}) ??
+    features.format?.parse(t, mapping ? { ...fo, gamutMap: mapping } : fo) ??
     legacyParse(host, t);
   const accept = opt<string[] | undefined>(host, 'acceptFormats', undefined);
   let r = tolerantParse(text, parse, accept);
@@ -544,16 +592,31 @@ function readAny(host: FieldsHost, text: string): Read {
   }
   if (!r.color) return { reason: r.reason ?? 'invalid-hex' };
   const color = host.parseAny(r.color);
-  return color ? { color, format: r.format! } : { reason: 'invalid-hex' };
+  return color
+    ? { color, format: r.format!, distance: r.distance }
+    : { reason: 'invalid-hex' };
 }
 const FIRST_COLOR =
   /#[\da-f]{3,8}\b|\b(?:rgba?|hsla?|hsv|hwb|lab|lch|oklab|oklch|color)\([^)]*\)/i;
 /** Parses typed text: strict hex digits, or any supported format when tolerantParsing is on. */
 export function readText(host: FieldsHost, text: string): Read {
+  const plugged = rec(host).tolerantParsing
+    ? undefined
+    : runParsers(host, text);
+  if (plugged && 'color' in plugged) {
+    host.event('parse', {
+      input: text,
+      format: plugged.format,
+      color: plugged.color,
+    });
+    return plugged;
+  }
   if (rec(host).tolerantParsing) {
     const r = readAny(host, text);
-    if ('color' in r)
+    if ('color' in r) {
       host.event('parse', { input: text, format: r.format, color: r.color });
+      noteGamut(host, text, r);
+    }
     return r;
   }
   const match = HEX.exec(text);
@@ -561,6 +624,25 @@ export function readText(host: FieldsHost, text: string): Read {
   return color ? { color, format: 'hex' } : { reason: 'invalid-hex' };
 }
 
+const gamutBadge = new WeakMap<FieldsHost, string>();
+/** Reports a colour mapped into sRGB and shows the badge; clears it for in-gamut values. */
+function noteGamut(
+  host: FieldsHost,
+  input: string,
+  r: { color: WarColorPickerColor; distance?: number },
+): void {
+  if (!r.distance || opt<string>(host, 'gamut', 'srgb') === 'none') {
+    gamutBadge.delete(host);
+    return;
+  }
+  gamutBadge.set(host, 'Adjusted to sRGB');
+  host.event('gamutMap', {
+    input,
+    original: r.color,
+    mapped: host.parseAny(r.color) ?? r.color,
+    distance: r.distance,
+  });
+}
 /** Colour before the first live edit, so one commit fires one valueChange. */
 const liveBase = new WeakMap<FieldsHost, Required<WarColorPickerColor>>();
 const liveTimers = new WeakMap<FieldsHost, number>();
@@ -650,6 +732,8 @@ function hexField(host: FieldsHost): TemplateResult {
       apply(host, parsed.color);
       const value = hexText(host);
       host.event('hexCommit', { value, changed: before !== value });
+      if (rec(host).preserveOriginalInput && gamutBadge.has(host))
+        draftsOf(host).set('hex', { text, base: value });
       return undefined;
     },
   });
@@ -821,7 +905,8 @@ function copyText(
 ): { format: string; text: string } {
   const fmt =
     format ?? copyFormats.get(host) ?? opt<string>(host, 'copyFormat', 'hex');
-  const text = host.formatAs(fmt);
+  const plugin = pluginsOf(host).formatters.find((f) => f.id === fmt);
+  const text = plugin ? plugin.format(host.color) : host.formatAs(fmt);
   const formatter = rec(host).copyFormatter as
     ((f: string, t: string) => string) | undefined;
   return { format: fmt, text: formatter ? formatter(fmt, text) : text };
@@ -857,6 +942,7 @@ export function pasteText(host: FieldsHost, text: string): boolean {
     return false;
   }
   problemsOf(host).delete('paste');
+  noteGamut(host, text, r);
   apply(host, r.color);
   host.event('parse', { input: text, format: r.format, color: r.color });
   host.event('paste', { target: 'root', format: r.format });
@@ -900,11 +986,19 @@ function wirePaste(host: FieldsHost): void {
 
 function actions(host: FieldsHost): TemplateResult | typeof nothing {
   const h = rec(host);
-  const formats = opt<string[]>(host, 'copyFormats', []);
+  const plugins = pluginsOf(host).formatters;
+  const formats = [
+    ...(opt<string[]>(host, 'copyFormats', []).length || !plugins.length
+      ? opt<string[]>(host, 'copyFormats', [])
+      : [opt<string>(host, 'copyFormat', 'hex')]
+    ).map((f) => [f, f]),
+    ...plugins.map((f) => [f.id, f.label]),
+  ] as [string, string][];
   const current =
     copyFormats.get(host) ?? opt<string>(host, 'copyFormat', 'hex');
   const note = problemsOf(host).get('paste');
-  if (!h.showCopyButton && !h.showPasteButton) return nothing;
+  const badge = gamutBadge.get(host);
+  if (!h.showCopyButton && !h.showPasteButton && !badge) return nothing;
   return html`${
     h.showCopyButton
       ? html`${
@@ -921,9 +1015,9 @@ function actions(host: FieldsHost): TemplateResult | typeof nothing {
                   }}
                 >
                   ${formats.map(
-                    (f) =>
-                      html`<option value=${f} ?selected=${f === current}>
-                        ${f}
+                    ([id, label]) =>
+                      html`<option value=${id} ?selected=${id === current}>
+                        ${label}
                       </option>`,
                   )}
                 </select>`
@@ -949,6 +1043,8 @@ function actions(host: FieldsHost): TemplateResult | typeof nothing {
           Paste
         </button>`
       : nothing
+  }${
+    badge ? html`<span class="badge" role="status">${badge}</span>` : nothing
   }${
     note
       ? html`<span class="err" role="status">${note.message}</span>`
@@ -1014,6 +1110,11 @@ for (const [name, type] of [
   ['allowExpressions', Boolean],
   ['locale', String],
   ['numberFormat', Object],
+  ['gamut', String],
+  ['gamutMapping', String],
+  ['preserveOriginalInput', Boolean],
+  ['parsers', Object],
+  ['formatters', Object],
   ['hexHashPrefix', Boolean],
   ['hexShorthandOutput', Boolean],
   ['forceAlphaHex', Boolean],
@@ -1032,6 +1133,28 @@ Object.defineProperty(WarColorPicker.prototype, 'parseColor', {
   },
 });
 Object.defineProperties(WarColorPicker.prototype, {
+  registerParser: {
+    value(this: FieldsHost, plugin: WarColorPickerParserPlugin) {
+      pluginsOf(this);
+      registered.get(this)!.parsers.push(plugin);
+      return () => {
+        const list = registered.get(this)!.parsers;
+        list.splice(list.indexOf(plugin) >>> 0, 1);
+      };
+    },
+  },
+  registerFormatter: {
+    value(this: FieldsHost, plugin: WarColorPickerFormatterPlugin) {
+      pluginsOf(this);
+      registered.get(this)!.formatters.push(plugin);
+      this.requestUpdate();
+      return () => {
+        const list = registered.get(this)!.formatters;
+        list.splice(list.indexOf(plugin) >>> 0, 1);
+        this.requestUpdate();
+      };
+    },
+  },
   copy: {
     value(this: FieldsHost, format?: string) {
       return copyColor(this, format);

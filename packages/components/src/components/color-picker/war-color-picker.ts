@@ -261,6 +261,33 @@ export class WarColorPicker extends WarElement {
   declare allowExpressions: boolean | undefined;
   declare locale: string | undefined;
   declare numberFormat: Intl.NumberFormatOptions | undefined;
+  declare gamut: 'srgb' | 'none' | undefined;
+  declare gamutMapping: 'clip' | 'css4-chroma' | 'none' | undefined;
+  declare preserveOriginalInput: boolean | undefined;
+  declare parsers:
+    | {
+        id: string;
+        parse: (text: string) => WarColorPickerColor | string | undefined;
+      }[]
+    | undefined;
+  declare formatters:
+    | {
+        id: string;
+        label: string;
+        format: (color: Required<WarColorPickerColor>) => string;
+      }[]
+    | undefined;
+  /** Adds a parser that runs before the built-in ones; returns a function that removes it. */
+  declare registerParser: (plugin: {
+    id: string;
+    parse: (text: string) => WarColorPickerColor | string | undefined;
+  }) => () => void;
+  /** Adds a copy formatter that appears in the copy format list; returns a function that removes it. */
+  declare registerFormatter: (plugin: {
+    id: string;
+    label: string;
+    format: (color: Required<WarColorPickerColor>) => string;
+  }) => () => void;
   declare channelLabels: 'short' | 'long' | undefined;
   declare alphaFormat: 'percent' | 'decimal' | undefined;
   declare showFormatTable: boolean | undefined;

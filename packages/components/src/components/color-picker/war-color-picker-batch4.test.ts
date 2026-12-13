@@ -757,4 +757,92 @@ describe('WarColorPicker area A03 text input', () => {
     await el.updateComplete;
     expect(el.shadowRoot!.querySelector('.fields')).not.toBeNull();
   });
+  it('COLO-A03-F20 maps out-of-gamut pasted values and shows a badge', async () => {
+    const el = await mount({
+      defaultValue: hx('3366cc'),
+      showHexField: true,
+      tolerantParsing: true,
+      showCopyButton: true,
+    });
+    const mapped = vi.fn();
+    el.addEventListener('gamutMap', mapped);
+    const fn = (name: string, body: string) => `${name}(${body})`;
+    const wild = fn('oklch', '0.7 0.4 150');
+    const enter = async (text: string) => {
+      type(field(el, 'hex'), text);
+      key(field(el, 'hex'), 'Enter');
+      await el.updateComplete;
+    };
+    el.gamutMapping = 'clip';
+    await enter(wild);
+    const clip = field(el, 'hex').value;
+    expect(clip).toMatch(/^#[\da-f]{6}$/i);
+    expect(mapped).toHaveBeenCalledTimes(1);
+    expect(el.shadowRoot!.querySelector('.badge')).not.toBeNull();
+    el.gamutMapping = 'css4-chroma';
+    await enter(wild);
+    expect(field(el, 'hex').value).toMatch(/^#[\da-f]{6}$/i);
+    expect(field(el, 'hex').value).not.toBe(clip);
+    await enter(hx('336699'));
+    expect(el.shadowRoot!.querySelector('.badge')).toBeNull();
+    el.preserveOriginalInput = true;
+    await enter(wild);
+    expect(field(el, 'hex').value).toBe(wild);
+    el.gamut = 'none';
+    await enter(hx('336699'));
+    await enter(wild);
+    expect(el.shadowRoot!.querySelector('.badge')).toBeNull();
+  });
+  it('COLO-A03-F21 runs custom parsers first and lists custom formatters for copy', async () => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: vi.fn().mockResolvedValue(undefined) },
+      configurable: true,
+    });
+    const el = await mount({
+      defaultValue: hx('3366cc'),
+      showHexField: true,
+      showCopyButton: true,
+      tolerantParsing: true,
+      parsers: [
+        { id: 'broken', parse: () => ({ h: NaN, s: 1, v: 1 }) },
+        {
+          id: 'first',
+          parse: (t) => (t === 'brand' ? hx('ff0000') : undefined),
+        },
+        {
+          id: 'second',
+          parse: (t) => (t === 'brand' ? hx('00ff00') : undefined),
+        },
+      ],
+    });
+    const parsed = vi.fn();
+    el.addEventListener('parse', parsed);
+    type(field(el, 'hex'), 'brand');
+    key(field(el, 'hex'), 'Enter');
+    await el.updateComplete;
+    expect(el.currentValue.toLowerCase()).toBe(hx('ff0000'));
+    expect((parsed.mock.calls[0]![0] as CustomEvent).detail.format).toBe(
+      'first',
+    );
+    const off = el.registerParser({
+      id: 'late',
+      parse: (t) => (t === 'late' ? hx('0000ff') : undefined),
+    });
+    type(field(el, 'hex'), 'late');
+    key(field(el, 'hex'), 'Enter');
+    await el.updateComplete;
+    expect(el.currentValue.toLowerCase()).toBe(hx('0000ff'));
+    off();
+    el.registerFormatter({
+      id: 'upper',
+      label: 'Upper hex',
+      format: (c) => `<${Math.round(c.h)}>`,
+    });
+    await el.updateComplete;
+    const option = [
+      ...el.shadowRoot!.querySelectorAll<HTMLOptionElement>('option'),
+    ].find((o) => o.value === 'upper')!;
+    expect(option.textContent!.trim()).toBe('Upper hex');
+    expect(await el.copy('upper')).toMatch(/^<\d+>$/);
+  });
 });

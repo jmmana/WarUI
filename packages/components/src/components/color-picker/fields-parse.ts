@@ -6,6 +6,8 @@ export interface WarColorPickerTolerantResult {
   color?: WarColorPickerColor;
   /** Detected source format, e.g. hex, rgb or hsl. */
   format?: string;
+  /** Distance to the in-gamut colour; above 0 when the text was outside sRGB. */
+  distance?: number;
   reason?: WarColorPickerEntryReason;
 }
 export const MAX_PASTE = 256;
@@ -44,5 +46,5 @@ export function tolerantParse(
   const format = String(result.meta.format);
   if (accept && accept.length > 0 && !accept.includes(format))
     return { reason: 'unsupported', format };
-  return { color: result.color, format };
+  return { color: result.color, format, distance: result.meta.gamutDistance };
 }
