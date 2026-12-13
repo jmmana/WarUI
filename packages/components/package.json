@@ -13,6 +13,10 @@
       "types": "./dist/components/*.d.ts",
       "import": "./dist/components/*.js"
     },
+    "./color-picker/adapters": {
+      "types": "./dist/color-picker-adapters.d.ts",
+      "import": "./dist/color-picker-adapters.js"
+    },
     "./custom-elements.json": "./dist/custom-elements.json",
     "./ssr": {
       "types": "./dist/ssr.d.ts",
