@@ -408,6 +408,27 @@ type NativeElement = HTMLElement & {
   scrollPolicy?: 'reposition' | 'close' | 'block' | undefined;
   popupAnimation?: 'fade' | 'scale' | 'slide' | undefined;
   modalPopup?: boolean | undefined;
+  popupType?: 'dialog' | 'listbox' | undefined;
+  dialogLabel?: string | undefined;
+  clockStep?: number | undefined;
+  clockView?: 'hour' | 'minute' | 'second' | undefined;
+  autoSwitchView?: boolean | undefined;
+  clockAccessibleMode?: 'slider' | 'spinbutton' | undefined;
+  showInputModeToggle?: boolean | undefined;
+  clockInputMode?: 'clock' | 'text' | undefined;
+  clockAriaLabel?: string | undefined;
+  showSteppers?: boolean | undefined;
+  pointerCommit?: 'pointerup' | 'click' | undefined;
+  pointerCancel?: boolean | undefined;
+  dialHitRadius?: number | undefined;
+  targetSize?: number | undefined;
+  scrollPadding?: number | undefined;
+  popupCollision?: 'flip' | 'shift' | 'none' | undefined;
+  forcedColorsAdjust?: 'auto' | 'none' | undefined;
+  highContrastTheme?: boolean | undefined;
+  stateIndicators?: boolean | undefined;
+  showCurrentTimeMarker?: boolean | undefined;
+  popupLayout?: 'auto' | 'anchored' | 'sheet' | undefined;
   weekStrip?: boolean | undefined;
   focusRingWidth?: number | undefined;
   focusRingOffset?: number | undefined;
@@ -687,7 +708,7 @@ type NativeElement = HTMLElement & {
   localizedUi?: boolean | undefined;
   appearance?: 'outlined' | 'filled' | 'borderless' | undefined;
   size?: 'sm' | 'md' | 'lg' | undefined;
-  density?: 'compact' | 'comfortable' | undefined;
+  density?: 'compact' | 'comfortable' | 'touch' | 'auto' | undefined;
   colorScheme?: 'light' | 'dark' | 'auto' | undefined;
   accent?: string | undefined;
   unstyled?: boolean | undefined;
@@ -1169,6 +1190,27 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly scrollPolicy = input<'reposition' | 'close' | 'block' | undefined>();
   readonly popupAnimation = input<'fade' | 'scale' | 'slide' | undefined>();
   readonly modalPopup = input<boolean | undefined>();
+  readonly popupType = input<'dialog' | 'listbox' | undefined>();
+  readonly dialogLabel = input<string | undefined>();
+  readonly clockStep = input<number | undefined>();
+  readonly clockView = input<'hour' | 'minute' | 'second' | undefined>();
+  readonly autoSwitchView = input<boolean | undefined>();
+  readonly clockAccessibleMode = input<'slider' | 'spinbutton' | undefined>();
+  readonly showInputModeToggle = input<boolean | undefined>();
+  readonly clockInputMode = input<'clock' | 'text' | undefined>();
+  readonly clockAriaLabel = input<string | undefined>();
+  readonly showSteppers = input<boolean | undefined>();
+  readonly pointerCommit = input<'pointerup' | 'click' | undefined>();
+  readonly pointerCancel = input<boolean | undefined>();
+  readonly dialHitRadius = input<number | undefined>();
+  readonly targetSize = input<number | undefined>();
+  readonly scrollPadding = input<number | undefined>();
+  readonly popupCollision = input<'flip' | 'shift' | 'none' | undefined>();
+  readonly forcedColorsAdjust = input<'auto' | 'none' | undefined>();
+  readonly highContrastTheme = input<boolean | undefined>();
+  readonly stateIndicators = input<boolean | undefined>();
+  readonly showCurrentTimeMarker = input<boolean | undefined>();
+  readonly popupLayout = input<'auto' | 'anchored' | 'sheet' | undefined>();
   readonly weekStrip = input<boolean | undefined>();
   readonly focusRingWidth = input<number | undefined>();
   readonly focusRingOffset = input<number | undefined>();
@@ -1521,7 +1563,9 @@ export class WarDateTimePicker implements ControlValueAccessor {
     'outlined' | 'filled' | 'borderless' | undefined
   >();
   readonly size = input<'sm' | 'md' | 'lg' | undefined>();
-  readonly density = input<'compact' | 'comfortable' | undefined>();
+  readonly density = input<
+    'compact' | 'comfortable' | 'touch' | 'auto' | undefined
+  >();
   readonly colorScheme = input<'light' | 'dark' | 'auto' | undefined>();
   readonly accent = input<string | undefined>();
   readonly unstyled = input<boolean | undefined>();
@@ -2233,6 +2277,54 @@ export class WarDateTimePicker implements ControlValueAccessor {
       if (popupAnimation !== undefined) control.popupAnimation = popupAnimation;
       const modalPopup = this.modalPopup();
       if (modalPopup !== undefined) control.modalPopup = modalPopup;
+      const popupType = this.popupType();
+      if (popupType !== undefined) control.popupType = popupType;
+      const dialogLabel = this.dialogLabel();
+      if (dialogLabel !== undefined) control.dialogLabel = dialogLabel;
+      const clockStep = this.clockStep();
+      if (clockStep !== undefined) control.clockStep = clockStep;
+      const clockView = this.clockView();
+      if (clockView !== undefined) control.clockView = clockView;
+      const autoSwitchView = this.autoSwitchView();
+      if (autoSwitchView !== undefined) control.autoSwitchView = autoSwitchView;
+      const clockAccessibleMode = this.clockAccessibleMode();
+      if (clockAccessibleMode !== undefined)
+        control.clockAccessibleMode = clockAccessibleMode;
+      const showInputModeToggle = this.showInputModeToggle();
+      if (showInputModeToggle !== undefined)
+        control.showInputModeToggle = showInputModeToggle;
+      const clockInputMode = this.clockInputMode();
+      if (clockInputMode !== undefined) control.clockInputMode = clockInputMode;
+      const clockAriaLabel = this.clockAriaLabel();
+      if (clockAriaLabel !== undefined) control.clockAriaLabel = clockAriaLabel;
+      const showSteppers = this.showSteppers();
+      if (showSteppers !== undefined) control.showSteppers = showSteppers;
+      const pointerCommit = this.pointerCommit();
+      if (pointerCommit !== undefined) control.pointerCommit = pointerCommit;
+      const pointerCancel = this.pointerCancel();
+      if (pointerCancel !== undefined) control.pointerCancel = pointerCancel;
+      const dialHitRadius = this.dialHitRadius();
+      if (dialHitRadius !== undefined) control.dialHitRadius = dialHitRadius;
+      const targetSize = this.targetSize();
+      if (targetSize !== undefined) control.targetSize = targetSize;
+      const scrollPadding = this.scrollPadding();
+      if (scrollPadding !== undefined) control.scrollPadding = scrollPadding;
+      const popupCollision = this.popupCollision();
+      if (popupCollision !== undefined) control.popupCollision = popupCollision;
+      const forcedColorsAdjust = this.forcedColorsAdjust();
+      if (forcedColorsAdjust !== undefined)
+        control.forcedColorsAdjust = forcedColorsAdjust;
+      const highContrastTheme = this.highContrastTheme();
+      if (highContrastTheme !== undefined)
+        control.highContrastTheme = highContrastTheme;
+      const stateIndicators = this.stateIndicators();
+      if (stateIndicators !== undefined)
+        control.stateIndicators = stateIndicators;
+      const showCurrentTimeMarker = this.showCurrentTimeMarker();
+      if (showCurrentTimeMarker !== undefined)
+        control.showCurrentTimeMarker = showCurrentTimeMarker;
+      const popupLayout = this.popupLayout();
+      if (popupLayout !== undefined) control.popupLayout = popupLayout;
       const weekStrip = this.weekStrip();
       if (weekStrip !== undefined) control.weekStrip = weekStrip;
       const focusRingWidth = this.focusRingWidth();

@@ -403,6 +403,27 @@ type NativeElement = HTMLElement & {
   scrollPolicy?: 'reposition' | 'close' | 'block' | undefined;
   popupAnimation?: 'fade' | 'scale' | 'slide' | undefined;
   modalPopup?: boolean | undefined;
+  popupType?: 'dialog' | 'listbox' | undefined;
+  dialogLabel?: string | undefined;
+  clockStep?: number | undefined;
+  clockView?: 'hour' | 'minute' | 'second' | undefined;
+  autoSwitchView?: boolean | undefined;
+  clockAccessibleMode?: 'slider' | 'spinbutton' | undefined;
+  showInputModeToggle?: boolean | undefined;
+  clockInputMode?: 'clock' | 'text' | undefined;
+  clockAriaLabel?: string | undefined;
+  showSteppers?: boolean | undefined;
+  pointerCommit?: 'pointerup' | 'click' | undefined;
+  pointerCancel?: boolean | undefined;
+  dialHitRadius?: number | undefined;
+  targetSize?: number | undefined;
+  scrollPadding?: number | undefined;
+  popupCollision?: 'flip' | 'shift' | 'none' | undefined;
+  forcedColorsAdjust?: 'auto' | 'none' | undefined;
+  highContrastTheme?: boolean | undefined;
+  stateIndicators?: boolean | undefined;
+  showCurrentTimeMarker?: boolean | undefined;
+  popupLayout?: 'auto' | 'anchored' | 'sheet' | undefined;
   weekStrip?: boolean | undefined;
   focusRingWidth?: number | undefined;
   focusRingOffset?: number | undefined;
@@ -682,7 +703,7 @@ type NativeElement = HTMLElement & {
   localizedUi?: boolean | undefined;
   appearance?: 'outlined' | 'filled' | 'borderless' | undefined;
   size?: 'sm' | 'md' | 'lg' | undefined;
-  density?: 'compact' | 'comfortable' | undefined;
+  density?: 'compact' | 'comfortable' | 'touch' | 'auto' | undefined;
   colorScheme?: 'light' | 'dark' | 'auto' | undefined;
   accent?: string | undefined;
   unstyled?: boolean | undefined;
@@ -1421,6 +1442,53 @@ export const WarDateTimePicker = defineComponent({
       type: null as unknown as PropType<'fade' | 'scale' | 'slide' | undefined>,
     },
     modalPopup: { type: null as unknown as PropType<boolean | undefined> },
+    popupType: {
+      type: null as unknown as PropType<'dialog' | 'listbox' | undefined>,
+    },
+    dialogLabel: { type: null as unknown as PropType<string | undefined> },
+    clockStep: { type: null as unknown as PropType<number | undefined> },
+    clockView: {
+      type: null as unknown as PropType<
+        'hour' | 'minute' | 'second' | undefined
+      >,
+    },
+    autoSwitchView: { type: null as unknown as PropType<boolean | undefined> },
+    clockAccessibleMode: {
+      type: null as unknown as PropType<'slider' | 'spinbutton' | undefined>,
+    },
+    showInputModeToggle: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    clockInputMode: {
+      type: null as unknown as PropType<'clock' | 'text' | undefined>,
+    },
+    clockAriaLabel: { type: null as unknown as PropType<string | undefined> },
+    showSteppers: { type: null as unknown as PropType<boolean | undefined> },
+    pointerCommit: {
+      type: null as unknown as PropType<'pointerup' | 'click' | undefined>,
+    },
+    pointerCancel: { type: null as unknown as PropType<boolean | undefined> },
+    dialHitRadius: { type: null as unknown as PropType<number | undefined> },
+    targetSize: { type: null as unknown as PropType<number | undefined> },
+    scrollPadding: { type: null as unknown as PropType<number | undefined> },
+    popupCollision: {
+      type: null as unknown as PropType<'flip' | 'shift' | 'none' | undefined>,
+    },
+    forcedColorsAdjust: {
+      type: null as unknown as PropType<'auto' | 'none' | undefined>,
+    },
+    highContrastTheme: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    stateIndicators: { type: null as unknown as PropType<boolean | undefined> },
+    showCurrentTimeMarker: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    popupLayout: {
+      type: null as unknown as PropType<
+        'auto' | 'anchored' | 'sheet' | undefined
+      >,
+    },
     weekStrip: { type: null as unknown as PropType<boolean | undefined> },
     focusRingWidth: { type: null as unknown as PropType<number | undefined> },
     focusRingOffset: { type: null as unknown as PropType<number | undefined> },
@@ -2076,7 +2144,9 @@ export const WarDateTimePicker = defineComponent({
     },
     size: { type: null as unknown as PropType<'sm' | 'md' | 'lg' | undefined> },
     density: {
-      type: null as unknown as PropType<'compact' | 'comfortable' | undefined>,
+      type: null as unknown as PropType<
+        'compact' | 'comfortable' | 'touch' | 'auto' | undefined
+      >,
     },
     colorScheme: {
       type: null as unknown as PropType<'light' | 'dark' | 'auto' | undefined>,
@@ -2668,6 +2738,44 @@ export const WarDateTimePicker = defineComponent({
         if (props.popupAnimation !== undefined)
           node.popupAnimation = props.popupAnimation;
         if (props.modalPopup !== undefined) node.modalPopup = props.modalPopup;
+        if (props.popupType !== undefined) node.popupType = props.popupType;
+        if (props.dialogLabel !== undefined)
+          node.dialogLabel = props.dialogLabel;
+        if (props.clockStep !== undefined) node.clockStep = props.clockStep;
+        if (props.clockView !== undefined) node.clockView = props.clockView;
+        if (props.autoSwitchView !== undefined)
+          node.autoSwitchView = props.autoSwitchView;
+        if (props.clockAccessibleMode !== undefined)
+          node.clockAccessibleMode = props.clockAccessibleMode;
+        if (props.showInputModeToggle !== undefined)
+          node.showInputModeToggle = props.showInputModeToggle;
+        if (props.clockInputMode !== undefined)
+          node.clockInputMode = props.clockInputMode;
+        if (props.clockAriaLabel !== undefined)
+          node.clockAriaLabel = props.clockAriaLabel;
+        if (props.showSteppers !== undefined)
+          node.showSteppers = props.showSteppers;
+        if (props.pointerCommit !== undefined)
+          node.pointerCommit = props.pointerCommit;
+        if (props.pointerCancel !== undefined)
+          node.pointerCancel = props.pointerCancel;
+        if (props.dialHitRadius !== undefined)
+          node.dialHitRadius = props.dialHitRadius;
+        if (props.targetSize !== undefined) node.targetSize = props.targetSize;
+        if (props.scrollPadding !== undefined)
+          node.scrollPadding = props.scrollPadding;
+        if (props.popupCollision !== undefined)
+          node.popupCollision = props.popupCollision;
+        if (props.forcedColorsAdjust !== undefined)
+          node.forcedColorsAdjust = props.forcedColorsAdjust;
+        if (props.highContrastTheme !== undefined)
+          node.highContrastTheme = props.highContrastTheme;
+        if (props.stateIndicators !== undefined)
+          node.stateIndicators = props.stateIndicators;
+        if (props.showCurrentTimeMarker !== undefined)
+          node.showCurrentTimeMarker = props.showCurrentTimeMarker;
+        if (props.popupLayout !== undefined)
+          node.popupLayout = props.popupLayout;
         if (props.weekStrip !== undefined) node.weekStrip = props.weekStrip;
         if (props.focusRingWidth !== undefined)
           node.focusRingWidth = props.focusRingWidth;

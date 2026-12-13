@@ -407,6 +407,27 @@ type NativeElement = HTMLElement & {
   scrollPolicy?: 'reposition' | 'close' | 'block' | undefined;
   popupAnimation?: 'fade' | 'scale' | 'slide' | undefined;
   modalPopup?: boolean | undefined;
+  popupType?: 'dialog' | 'listbox' | undefined;
+  dialogLabel?: string | undefined;
+  clockStep?: number | undefined;
+  clockView?: 'hour' | 'minute' | 'second' | undefined;
+  autoSwitchView?: boolean | undefined;
+  clockAccessibleMode?: 'slider' | 'spinbutton' | undefined;
+  showInputModeToggle?: boolean | undefined;
+  clockInputMode?: 'clock' | 'text' | undefined;
+  clockAriaLabel?: string | undefined;
+  showSteppers?: boolean | undefined;
+  pointerCommit?: 'pointerup' | 'click' | undefined;
+  pointerCancel?: boolean | undefined;
+  dialHitRadius?: number | undefined;
+  targetSize?: number | undefined;
+  scrollPadding?: number | undefined;
+  popupCollision?: 'flip' | 'shift' | 'none' | undefined;
+  forcedColorsAdjust?: 'auto' | 'none' | undefined;
+  highContrastTheme?: boolean | undefined;
+  stateIndicators?: boolean | undefined;
+  showCurrentTimeMarker?: boolean | undefined;
+  popupLayout?: 'auto' | 'anchored' | 'sheet' | undefined;
   weekStrip?: boolean | undefined;
   focusRingWidth?: number | undefined;
   focusRingOffset?: number | undefined;
@@ -686,7 +707,7 @@ type NativeElement = HTMLElement & {
   localizedUi?: boolean | undefined;
   appearance?: 'outlined' | 'filled' | 'borderless' | undefined;
   size?: 'sm' | 'md' | 'lg' | undefined;
-  density?: 'compact' | 'comfortable' | undefined;
+  density?: 'compact' | 'comfortable' | 'touch' | 'auto' | undefined;
   colorScheme?: 'light' | 'dark' | 'auto' | undefined;
   accent?: string | undefined;
   unstyled?: boolean | undefined;
@@ -985,6 +1006,27 @@ export interface WarDateTimePickerProps extends Omit<
   | 'scrollPolicy'
   | 'popupAnimation'
   | 'modalPopup'
+  | 'popupType'
+  | 'dialogLabel'
+  | 'clockStep'
+  | 'clockView'
+  | 'autoSwitchView'
+  | 'clockAccessibleMode'
+  | 'showInputModeToggle'
+  | 'clockInputMode'
+  | 'clockAriaLabel'
+  | 'showSteppers'
+  | 'pointerCommit'
+  | 'pointerCancel'
+  | 'dialHitRadius'
+  | 'targetSize'
+  | 'scrollPadding'
+  | 'popupCollision'
+  | 'forcedColorsAdjust'
+  | 'highContrastTheme'
+  | 'stateIndicators'
+  | 'showCurrentTimeMarker'
+  | 'popupLayout'
   | 'weekStrip'
   | 'focusRingWidth'
   | 'focusRingOffset'
@@ -1609,6 +1651,27 @@ export interface WarDateTimePickerProps extends Omit<
   scrollPolicy?: 'reposition' | 'close' | 'block' | undefined;
   popupAnimation?: 'fade' | 'scale' | 'slide' | undefined;
   modalPopup?: boolean | undefined;
+  popupType?: 'dialog' | 'listbox' | undefined;
+  dialogLabel?: string | undefined;
+  clockStep?: number | undefined;
+  clockView?: 'hour' | 'minute' | 'second' | undefined;
+  autoSwitchView?: boolean | undefined;
+  clockAccessibleMode?: 'slider' | 'spinbutton' | undefined;
+  showInputModeToggle?: boolean | undefined;
+  clockInputMode?: 'clock' | 'text' | undefined;
+  clockAriaLabel?: string | undefined;
+  showSteppers?: boolean | undefined;
+  pointerCommit?: 'pointerup' | 'click' | undefined;
+  pointerCancel?: boolean | undefined;
+  dialHitRadius?: number | undefined;
+  targetSize?: number | undefined;
+  scrollPadding?: number | undefined;
+  popupCollision?: 'flip' | 'shift' | 'none' | undefined;
+  forcedColorsAdjust?: 'auto' | 'none' | undefined;
+  highContrastTheme?: boolean | undefined;
+  stateIndicators?: boolean | undefined;
+  showCurrentTimeMarker?: boolean | undefined;
+  popupLayout?: 'auto' | 'anchored' | 'sheet' | undefined;
   weekStrip?: boolean | undefined;
   focusRingWidth?: number | undefined;
   focusRingOffset?: number | undefined;
@@ -1888,7 +1951,7 @@ export interface WarDateTimePickerProps extends Omit<
   localizedUi?: boolean | undefined;
   appearance?: 'outlined' | 'filled' | 'borderless' | undefined;
   size?: 'sm' | 'md' | 'lg' | undefined;
-  density?: 'compact' | 'comfortable' | undefined;
+  density?: 'compact' | 'comfortable' | 'touch' | 'auto' | undefined;
   colorScheme?: 'light' | 'dark' | 'auto' | undefined;
   accent?: string | undefined;
   unstyled?: boolean | undefined;
@@ -2262,6 +2325,27 @@ export const WarDateTimePicker = forwardRef<
     scrollPolicy,
     popupAnimation,
     modalPopup,
+    popupType,
+    dialogLabel,
+    clockStep,
+    clockView,
+    autoSwitchView,
+    clockAccessibleMode,
+    showInputModeToggle,
+    clockInputMode,
+    clockAriaLabel,
+    showSteppers,
+    pointerCommit,
+    pointerCancel,
+    dialHitRadius,
+    targetSize,
+    scrollPadding,
+    popupCollision,
+    forcedColorsAdjust,
+    highContrastTheme,
+    stateIndicators,
+    showCurrentTimeMarker,
+    popupLayout,
     weekStrip,
     focusRingWidth,
     focusRingOffset,
@@ -2890,6 +2974,32 @@ export const WarDateTimePicker = forwardRef<
     if (scrollPolicy !== undefined) node.scrollPolicy = scrollPolicy;
     if (popupAnimation !== undefined) node.popupAnimation = popupAnimation;
     if (modalPopup !== undefined) node.modalPopup = modalPopup;
+    if (popupType !== undefined) node.popupType = popupType;
+    if (dialogLabel !== undefined) node.dialogLabel = dialogLabel;
+    if (clockStep !== undefined) node.clockStep = clockStep;
+    if (clockView !== undefined) node.clockView = clockView;
+    if (autoSwitchView !== undefined) node.autoSwitchView = autoSwitchView;
+    if (clockAccessibleMode !== undefined)
+      node.clockAccessibleMode = clockAccessibleMode;
+    if (showInputModeToggle !== undefined)
+      node.showInputModeToggle = showInputModeToggle;
+    if (clockInputMode !== undefined) node.clockInputMode = clockInputMode;
+    if (clockAriaLabel !== undefined) node.clockAriaLabel = clockAriaLabel;
+    if (showSteppers !== undefined) node.showSteppers = showSteppers;
+    if (pointerCommit !== undefined) node.pointerCommit = pointerCommit;
+    if (pointerCancel !== undefined) node.pointerCancel = pointerCancel;
+    if (dialHitRadius !== undefined) node.dialHitRadius = dialHitRadius;
+    if (targetSize !== undefined) node.targetSize = targetSize;
+    if (scrollPadding !== undefined) node.scrollPadding = scrollPadding;
+    if (popupCollision !== undefined) node.popupCollision = popupCollision;
+    if (forcedColorsAdjust !== undefined)
+      node.forcedColorsAdjust = forcedColorsAdjust;
+    if (highContrastTheme !== undefined)
+      node.highContrastTheme = highContrastTheme;
+    if (stateIndicators !== undefined) node.stateIndicators = stateIndicators;
+    if (showCurrentTimeMarker !== undefined)
+      node.showCurrentTimeMarker = showCurrentTimeMarker;
+    if (popupLayout !== undefined) node.popupLayout = popupLayout;
     if (weekStrip !== undefined) node.weekStrip = weekStrip;
     if (focusRingWidth !== undefined) node.focusRingWidth = focusRingWidth;
     if (focusRingOffset !== undefined) node.focusRingOffset = focusRingOffset;

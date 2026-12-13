@@ -288,6 +288,27 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public string? ScrollPolicy { get; set; }
     [Parameter] public string? PopupAnimation { get; set; }
     [Parameter] public JsonElement? ModalPopup { get; set; }
+    [Parameter] public string? PopupType { get; set; }
+    [Parameter] public string? DialogLabel { get; set; }
+    [Parameter] public JsonElement? ClockStep { get; set; }
+    [Parameter] public string? ClockView { get; set; }
+    [Parameter] public JsonElement? AutoSwitchView { get; set; }
+    [Parameter] public string? ClockAccessibleMode { get; set; }
+    [Parameter] public JsonElement? ShowInputModeToggle { get; set; }
+    [Parameter] public string? ClockInputMode { get; set; }
+    [Parameter] public string? ClockAriaLabel { get; set; }
+    [Parameter] public JsonElement? ShowSteppers { get; set; }
+    [Parameter] public string? PointerCommit { get; set; }
+    [Parameter] public JsonElement? PointerCancel { get; set; }
+    [Parameter] public JsonElement? DialHitRadius { get; set; }
+    [Parameter] public JsonElement? TargetSize { get; set; }
+    [Parameter] public JsonElement? ScrollPadding { get; set; }
+    [Parameter] public string? PopupCollision { get; set; }
+    [Parameter] public string? ForcedColorsAdjust { get; set; }
+    [Parameter] public JsonElement? HighContrastTheme { get; set; }
+    [Parameter] public JsonElement? StateIndicators { get; set; }
+    [Parameter] public JsonElement? ShowCurrentTimeMarker { get; set; }
+    [Parameter] public string? PopupLayout { get; set; }
     [Parameter] public JsonElement? WeekStrip { get; set; }
     [Parameter] public JsonElement? FocusRingWidth { get; set; }
     [Parameter] public JsonElement? FocusRingOffset { get; set; }
@@ -732,6 +753,16 @@ public partial class WarDateTimePicker : IAsyncDisposable
         ["outside-ignore"] = OutsideIgnore,
         ["scroll-policy"] = ScrollPolicy,
         ["popup-animation"] = PopupAnimation,
+        ["popup-type"] = PopupType,
+        ["dialog-label"] = DialogLabel,
+        ["clock-view"] = ClockView,
+        ["clock-accessible-mode"] = ClockAccessibleMode,
+        ["clock-input-mode"] = ClockInputMode,
+        ["clock-aria-label"] = ClockAriaLabel,
+        ["pointer-commit"] = PointerCommit,
+        ["popup-collision"] = PopupCollision,
+        ["forced-colors-adjust"] = ForcedColorsAdjust,
+        ["popup-layout"] = PopupLayout,
         ["direction-source"] = DirectionSource,
         ["input-dir"] = InputDir,
         ["comparison-mode"] = ComparisonMode,
@@ -1100,6 +1131,27 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["scrollPolicy"] = ScrollPolicy,
             ["popupAnimation"] = PopupAnimation,
             ["modalPopup"] = ModalPopup,
+            ["popupType"] = PopupType,
+            ["dialogLabel"] = DialogLabel,
+            ["clockStep"] = ClockStep,
+            ["clockView"] = ClockView,
+            ["autoSwitchView"] = AutoSwitchView,
+            ["clockAccessibleMode"] = ClockAccessibleMode,
+            ["showInputModeToggle"] = ShowInputModeToggle,
+            ["clockInputMode"] = ClockInputMode,
+            ["clockAriaLabel"] = ClockAriaLabel,
+            ["showSteppers"] = ShowSteppers,
+            ["pointerCommit"] = PointerCommit,
+            ["pointerCancel"] = PointerCancel,
+            ["dialHitRadius"] = DialHitRadius,
+            ["targetSize"] = TargetSize,
+            ["scrollPadding"] = ScrollPadding,
+            ["popupCollision"] = PopupCollision,
+            ["forcedColorsAdjust"] = ForcedColorsAdjust,
+            ["highContrastTheme"] = HighContrastTheme,
+            ["stateIndicators"] = StateIndicators,
+            ["showCurrentTimeMarker"] = ShowCurrentTimeMarker,
+            ["popupLayout"] = PopupLayout,
             ["weekStrip"] = WeekStrip,
             ["focusRingWidth"] = FocusRingWidth,
             ["focusRingOffset"] = FocusRingOffset,
