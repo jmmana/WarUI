@@ -256,6 +256,7 @@ export type WarAutocompleteFilterFn = (
  * @fires {CustomEvent<{value: string}>} war-autofill - The browser filled the field.
  * @fires {CustomEvent<{scrolling: boolean}>} war-scroll-state-change - The list started or stopped scrolling (`placeholder-while-scrolling`).
  * @fires {CustomEvent<{value: string, resolved: boolean}>} war-hydrated - `resolveValue` settled for a preset value.
+ * @fires {CustomEvent<{count: number}>} war-page-evicted - Old items were dropped to stay within `max-loaded-items`.
  * @fires {CustomEvent<{loading: boolean}>} war-loading-change - A request started or settled.
  * @fires {CustomEvent<{phase: string, query: string, ok?: boolean}>} war-request - A request started, ended or failed.
  * @fires {CustomEvent<{value: unknown, reason: string}>} war-change - The committed value changed.
@@ -542,6 +543,8 @@ export class WarAutocomplete extends WarElement {
     dataSource: { attribute: false },
     debounce: { type: Number },
     highlight: { type: Boolean },
+    groupTotals: { attribute: false },
+    maxLoadedItems: { type: Number, attribute: 'max-loaded-items' },
     schema: { attribute: false },
     schemaIssueMapper: { attribute: false },
     resolveValue: { attribute: false },
@@ -1631,6 +1634,13 @@ export class WarAutocomplete extends WarElement {
   declare debounce: number;
   /** Wrap the matched part of each label in a `mark` element. */
   declare highlight: boolean;
+  /** Server-side item count per group key; headers then show `loaded of total`. */
+  declare groupTotals: Readonly<Record<string, number>> | undefined;
+  /** Cap on loaded async items: the oldest are dropped from the list and `page-evicted` fires. */
+  declare maxLoadedItems: number | undefined;
+  private evictedTotal = 0;
+  private evictSrc: readonly unknown[] | undefined;
+  private evictSlice: readonly unknown[] | undefined;
   /** A Standard Schema validated against the value (or the values in multiple mode). */
   declare schema: AutoCompleteStandardSchema | undefined;
   declare schemaIssueMapper:
@@ -1974,6 +1984,8 @@ export class WarAutocomplete extends WarElement {
     this.dataSource = undefined;
     this.debounce = 250;
     this.highlight = false;
+    this.groupTotals = undefined;
+    this.maxLoadedItems = undefined;
     this.schema = undefined;
     this.schemaIssueMapper = undefined;
     this.resolveValue = undefined;
@@ -2730,7 +2742,23 @@ export class WarAutocomplete extends WarElement {
       if (this.effectiveDataSource()) this.setupSource();
       else this.teardownSource();
     }
-    const asyncItems = this.source?.results;
+    let asyncItems = this.source?.results;
+    if (
+      asyncItems &&
+      this.maxLoadedItems !== undefined &&
+      asyncItems.length > this.maxLoadedItems
+    ) {
+      const drop = asyncItems.length - this.maxLoadedItems;
+      if (this.evictSrc !== asyncItems) {
+        this.evictSrc = asyncItems;
+        this.evictSlice = asyncItems.slice(drop);
+      }
+      asyncItems = this.evictSlice ?? asyncItems;
+      if (drop !== this.evictedTotal) {
+        this.evictedTotal = drop;
+        this.emit('page-evicted', { count: drop });
+      }
+    }
     const asyncChanged =
       this.source !== undefined && asyncItems !== this.sourceItems;
     if (asyncChanged) this.sourceItems = asyncItems;
@@ -3592,11 +3620,12 @@ export class WarAutocomplete extends WarElement {
   }
 
   protected tagText(value: unknown): string {
-    return (
-      this.optionModel.find(value)?.label ??
-      this.tagLabels.get(value) ??
-      String(value)
-    );
+    const found = this.optionModel.find(value)?.label;
+    if (found !== undefined) {
+      this.tagLabels.set(value, found);
+      return found;
+    }
+    return this.tagLabels.get(value) ?? String(value);
   }
 
   /** Selected items, resolved against the options where possible. */
@@ -6178,7 +6207,9 @@ export class WarAutocomplete extends WarElement {
             }
             ${
               this.showGroupCount
-                ? html`<span part="group-count">${header.count}</span>`
+                ? html`<span part="group-count"
+                    >${this.groupTotals?.[header.key] !== undefined ? `${header.count} / ${this.groupTotals[header.key]}` : header.count}</span
+                  >`
                 : nothing
             }
           </div>

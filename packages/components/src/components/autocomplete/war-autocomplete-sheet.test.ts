@@ -276,3 +276,35 @@ describe('A15 schema and hydration', () => {
     expect(el.inputValue).toBe('Seven');
   });
 });
+
+describe('A14 paging', () => {
+  it('F25 selected labels survive a data swap', async () => {
+    const el = await sheet((e) => {
+      e.mobileMode = 'dropdown';
+      e.multiple = true;
+      e.valueField = 'id';
+      e.textField = 'name';
+      e.options = [{ id: 1, name: 'One' }];
+    });
+    el.addValue(1);
+    await el.updateComplete;
+    el.options = [{ id: 2, name: 'Two' }];
+    await el.updateComplete;
+    await el.updateComplete;
+    const tags = [...el.shadowRoot!.querySelectorAll('[part~=tag]')].map((t) =>
+      t.textContent.replace('×', '').trim(),
+    );
+    expect(tags).toEqual(['One']);
+  });
+  it('F24 groupTotals shows loaded of total in the header', async () => {
+    const el = await sheet((e) => {
+      e.mobileMode = 'dropdown';
+      e.groupBy = 'g';
+      e.showGroupCount = true;
+      e.groupTotals = { A: 40 };
+      e.options = [{ name: 'x', g: 'A' }];
+      e.valueField = 'name';
+    });
+    expect(part(el, 'group-count')?.textContent).toBe('1 / 40');
+  });
+});
