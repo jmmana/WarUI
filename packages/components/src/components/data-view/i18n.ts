@@ -53,7 +53,7 @@ const LEGACY = (key: string): string => key.replace(/^(announce|sort)\./, '');
 export const getMessageKeys = (): string[] => Object.keys(DEFAULT_PACK);
 
 const packs = new Map<string, WarDataViewLocalePack>([
-  ['en-US', { version: 1, messages: DEFAULT_PACK as WarDataViewMessages }],
+  ['en-US', { version: 1, messages: DEFAULT_PACK }],
 ]);
 const resolved = new WeakMap<object, string>();
 const loads = new WeakMap<object, number>();

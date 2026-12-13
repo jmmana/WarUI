@@ -32,8 +32,13 @@ function numberFormat(
 export const formatterCacheSize = (): number =>
   caches.number.size + caches.date.size;
 
+const textOf = (raw: unknown): string =>
+  typeof raw === 'string' || typeof raw === 'number' || typeof raw === 'boolean'
+    ? String(raw)
+    : '';
+
 const localeFor = (host: FormatHost): string => {
-  const base = host.locale || getResolvedLocale(host as never);
+  const base = host.locale || getResolvedLocale(host);
   const nu = host.formatting?.numberingSystem;
   if (!nu) return base;
   try {
@@ -45,7 +50,7 @@ const localeFor = (host: FormatHost): string => {
 };
 
 const message = (host: FormatHost, key: string): string =>
-  dataViewFeatures.getMessage?.(host as never, key) ?? key;
+  dataViewFeatures.getMessage?.(host, key) ?? key;
 
 /** Formats a number; null/undefined and NaN show localized placeholders. */
 export function formatNumber(
@@ -73,10 +78,9 @@ export function formatCurrency(
     return message(host, 'format.empty');
   const value = typeof raw === 'number' ? raw : Number(raw);
   if (!Number.isFinite(value)) return message(host, 'format.invalidNumber');
-  const code = String(
-    (column.currencyField ? item[column.currencyField] : undefined) ??
-      column.currency ??
-      '',
+  const perRow = column.currencyField ? item[column.currencyField] : undefined;
+  const code = (
+    typeof perRow === 'string' ? perRow : (column.currency ?? '')
   ).toUpperCase();
   const locale = localeFor(host);
   try {
@@ -93,7 +97,7 @@ export function formatCurrency(
       value,
     );
     return (
-      dataViewFeatures.getMessage?.(host as never, 'format.invalidCurrency', {
+      dataViewFeatures.getMessage?.(host, 'format.invalidCurrency', {
         amount: plain,
       }) ?? plain
     );
@@ -116,7 +120,7 @@ export function parseDate(
   const date =
     raw instanceof Date
       ? raw
-      : new Date(typeof raw === 'number' ? raw : String(raw));
+      : new Date(typeof raw === 'number' ? raw : textOf(raw));
   return Number.isNaN(date.getTime()) ? undefined : { date, calendar };
 }
 
@@ -193,7 +197,7 @@ export function formatValue(
     case 'date':
       return formatDateText(host, raw, column).text;
     default:
-      return raw === null || raw === undefined ? '' : String(raw);
+      return textOf(raw);
   }
 }
 

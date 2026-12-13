@@ -201,6 +201,14 @@ import type { focusItem, getActiveItem, syncFocus } from './a11yfocus.js';
 import type { getColumnCount, syncNav } from './a11ynav.js';
 import type { announce, syncAnnouncer } from './a11yannounce.js';
 import type { syncRing } from './a11yring.js';
+import type {
+  formatMessage,
+  getMessage,
+  getMessageKeys,
+  getResolvedLocale,
+  setLocale,
+} from './i18n.js';
+import type { formatCell, syncRelative } from './i18nformat.js';
 import type { syncRestore } from './a11yrestore.js';
 import type { syncAction } from './a11yaction.js';
 import type { syncPosition } from './a11yposition.js';
@@ -464,7 +472,7 @@ export interface WarDataViewFeatureSet {
   getMessage?: typeof getMessage;
   getMessageKeys?: typeof getMessageKeys;
   formatMessage?: typeof formatMessage;
-  formatValue?: typeof formatValue;
+  formatValue?: typeof formatCell;
   syncRelative?: typeof syncRelative;
   setLocale?: typeof setLocale;
   getResolvedLocale?: typeof getResolvedLocale;

@@ -1093,7 +1093,7 @@ describe('WarDataView DATA-A09 forced colors', () => {
       layout: 'list',
       a11y: { label: 'S', warnings: false },
     });
-    const css = q(element, 'style[data-war-forced]')!.textContent!;
+    const css = q(element, 'style[data-war-forced]')!.textContent;
     expect(css).toContain('@media (forced-colors: active)');
     expect(css).toContain('outline');
     expect(css).not.toMatch(/CanvasText|Highlight|GrayText/);

@@ -5005,14 +5005,14 @@ export class WarDataView extends WarElement {
       F.syncFocus?.(this);
       F.syncNav?.(this);
       F.syncAnnouncer?.(this as never);
-      F.syncRing?.(this as never);
-      F.syncRestore?.(this as never);
-      F.syncAction?.(this as never);
+      F.syncRing?.(this);
+      F.syncRestore?.(this);
+      F.syncAction?.(this);
       F.syncPosition?.(this as never);
-      F.syncMotion?.(this as never);
-      F.syncForced?.(this as never);
-      F.syncTarget?.(this as never);
-      F.syncHelp?.(this as never);
+      F.syncMotion?.(this);
+      F.syncForced?.(this);
+      F.syncTarget?.(this);
+      F.syncHelp?.(this);
     }
     if (this.formatting?.relativeRefreshInterval !== undefined)
       F.syncRelative?.(this as never);
@@ -5407,7 +5407,7 @@ export class WarDataView extends WarElement {
     return F.getMessageKeys?.() ?? [];
   }
   openShortcutHelp(): void {
-    F.openShortcutHelp?.(this as never);
+    F.openShortcutHelp?.(this);
   }
   getActiveItem(): WarDataViewItem | undefined {
     return F.getActiveItem?.(this);

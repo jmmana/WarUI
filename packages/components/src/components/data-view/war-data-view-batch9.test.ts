@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/await-thenable, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unsafe-call */
+/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-argument */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { WarDataView } from './war-data-view.js';
 import './war-data-view.js';
@@ -194,11 +194,11 @@ describe('WarDataView DATA-A10 number formatting', () => {
       locale: 'en-US',
       formatting: { numberingSystem: 'arab' },
     });
-    const text = element.cellValue({ id: 1, qty: 12 } as any, col) as string;
+    const text = element.cellValue({ id: 1, qty: 12 }, col) as string;
     expect(text).toBe(new Intl.NumberFormat('en-US-u-nu-arab').format(12));
     const { formatterCacheSize } = await import('./i18nformat.js');
     const before = formatterCacheSize();
-    element.cellValue({ id: 1, qty: 13 } as any, col);
+    element.cellValue({ id: 1, qty: 13 }, col);
     expect(formatterCacheSize()).toBe(before);
   });
 });
@@ -294,10 +294,13 @@ describe('WarDataView DATA-A10 date formatting', () => {
         format: 'date',
       }),
     ).toBe('Invalid date');
-    const cell = element.cellValue({ id: 1, d: '2026-01-02' } as any, {
-      field: 'd',
-      format: 'date',
-    }) as any;
+    const cell = element.cellValue(
+      { id: 1, d: '2026-01-02' },
+      {
+        field: 'd',
+        format: 'date',
+      },
+    ) as any;
     expect(JSON.stringify(cell.strings)).toContain('<time datetime=');
   });
 });

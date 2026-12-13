@@ -76,7 +76,7 @@ function install(host: RestoreHost): void {
   });
   host.addEventListener('focusout', (event) => {
     const target = event.target as HTMLElement | null;
-    const to = (event as FocusEvent).relatedTarget as Node | null;
+    const to = event.relatedTarget as Node | null;
     if (to && !host.shadowRoot?.contains(to) && !host.contains(to))
       state.hadFocus = false;
     else if (!to)
