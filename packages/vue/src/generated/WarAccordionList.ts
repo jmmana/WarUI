@@ -6,6 +6,7 @@ import type {
   WarAccordionContentDirMode,
   WarAccordionDirection,
   WarAccordionDragHandle,
+  WarAccordionEnvironment,
   WarAccordionFallbackLocales,
   WarAccordionFilterCombine,
   WarAccordionFilterPredicate,
@@ -31,6 +32,7 @@ import type {
   WarAccordionSlotRenderer,
   WarAccordionSortCompare,
   WarAccordionSortDirection,
+  WarAccordionTestIds,
   WarAccordionThemeName,
 } from '@warlockcode/warui';
 import {
@@ -144,6 +146,11 @@ type NativeElement = HTMLElement & {
   scrollMarginTop?: number;
   renderMode?: 'enhanced' | 'progressive';
   disableInitialAnimation?: boolean;
+  testIds?: WarAccordionTestIds;
+  testIdPrefix?: string;
+  testIdsEnvironment?: WarAccordionEnvironment | undefined;
+  idSeed?: string;
+  testMode?: boolean;
   reorderable?: boolean;
   crossSectionReorder?: boolean;
   canDrop?: (
@@ -424,6 +431,13 @@ export const WarAccordionList = defineComponent({
       type: null as unknown as PropType<'enhanced' | 'progressive'>,
     },
     disableInitialAnimation: { type: Boolean, default: undefined },
+    testIds: { type: null as unknown as PropType<WarAccordionTestIds> },
+    testIdPrefix: String,
+    testIdsEnvironment: {
+      type: null as unknown as PropType<WarAccordionEnvironment | undefined>,
+    },
+    idSeed: String,
+    testMode: { type: Boolean, default: undefined },
     reorderable: { type: Boolean, default: undefined },
     crossSectionReorder: { type: Boolean, default: undefined },
     canDrop: {
@@ -778,6 +792,13 @@ export const WarAccordionList = defineComponent({
         if (props.renderMode !== undefined) node.renderMode = props.renderMode;
         if (props.disableInitialAnimation !== undefined)
           node.disableInitialAnimation = props.disableInitialAnimation;
+        if (props.testIds !== undefined) node.testIds = props.testIds;
+        if (props.testIdPrefix !== undefined)
+          node.testIdPrefix = props.testIdPrefix;
+        if (props.testIdsEnvironment !== undefined)
+          node.testIdsEnvironment = props.testIdsEnvironment;
+        if (props.idSeed !== undefined) node.idSeed = props.idSeed;
+        if (props.testMode !== undefined) node.testMode = props.testMode;
         if (props.reorderable !== undefined)
           node.reorderable = props.reorderable;
         if (props.crossSectionReorder !== undefined)

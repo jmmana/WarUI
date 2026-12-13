@@ -74,6 +74,10 @@ public partial class WarAccordionItem : IAsyncDisposable
     [Parameter] public bool? DragHandle { get; set; }
     [Parameter] public bool? Grabbed { get; set; }
     [Parameter] public bool? Sticky { get; set; }
+    [Parameter] public bool? Instant { get; set; }
+    [Parameter] public bool? TestIdsEnabled { get; set; }
+    [Parameter] public string? TestIdPrefix { get; set; }
+    [Parameter] public string? TestId { get; set; }
     [Parameter] public double? ErrorCount { get; set; }
     [Parameter] public string? SelectionMode { get; set; }
     [Parameter] public bool? Selected { get; set; }
@@ -134,6 +138,9 @@ public partial class WarAccordionItem : IAsyncDisposable
         ["drag-handle"] = DragHandle,
         ["grabbed"] = Grabbed,
         ["sticky"] = Sticky,
+        ["instant"] = Instant,
+        ["test-id-prefix"] = TestIdPrefix,
+        ["test-id"] = TestId,
         ["error-count"] = ErrorCount,
         ["selected"] = Selected,
         ["selectable"] = Selectable,
@@ -213,6 +220,10 @@ public partial class WarAccordionItem : IAsyncDisposable
             ["dragHandle"] = DragHandle,
             ["grabbed"] = Grabbed,
             ["sticky"] = Sticky,
+            ["instant"] = Instant,
+            ["testIdsEnabled"] = TestIdsEnabled,
+            ["testIdPrefix"] = TestIdPrefix,
+            ["testId"] = TestId,
             ["errorCount"] = ErrorCount,
             ["selectionMode"] = SelectionMode,
             ["selected"] = Selected,

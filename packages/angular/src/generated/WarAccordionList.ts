@@ -15,6 +15,7 @@ import type {
   WarAccordionContentDirMode,
   WarAccordionDirection,
   WarAccordionDragHandle,
+  WarAccordionEnvironment,
   WarAccordionFallbackLocales,
   WarAccordionFilterCombine,
   WarAccordionFilterPredicate,
@@ -40,6 +41,7 @@ import type {
   WarAccordionSlotRenderer,
   WarAccordionSortCompare,
   WarAccordionSortDirection,
+  WarAccordionTestIds,
   WarAccordionThemeName,
 } from '@warlockcode/warui';
 
@@ -146,6 +148,11 @@ type NativeElement = HTMLElement & {
   scrollMarginTop?: number;
   renderMode?: 'enhanced' | 'progressive';
   disableInitialAnimation?: boolean;
+  testIds?: WarAccordionTestIds;
+  testIdPrefix?: string;
+  testIdsEnvironment?: WarAccordionEnvironment | undefined;
+  idSeed?: string;
+  testMode?: boolean;
   reorderable?: boolean;
   crossSectionReorder?: boolean;
   canDrop?: (
@@ -377,6 +384,11 @@ export class WarAccordionList {
   readonly scrollMarginTop = input<number>();
   readonly renderMode = input<'enhanced' | 'progressive'>();
   readonly disableInitialAnimation = input<boolean>();
+  readonly testIds = input<WarAccordionTestIds>();
+  readonly testIdPrefix = input<string>();
+  readonly testIdsEnvironment = input<WarAccordionEnvironment | undefined>();
+  readonly idSeed = input<string>();
+  readonly testMode = input<boolean>();
   readonly reorderable = input<boolean>();
   readonly crossSectionReorder = input<boolean>();
   readonly canDrop =
@@ -742,6 +754,17 @@ export class WarAccordionList {
       const disableInitialAnimation = this.disableInitialAnimation();
       if (disableInitialAnimation !== undefined)
         control.disableInitialAnimation = disableInitialAnimation;
+      const testIds = this.testIds();
+      if (testIds !== undefined) control.testIds = testIds;
+      const testIdPrefix = this.testIdPrefix();
+      if (testIdPrefix !== undefined) control.testIdPrefix = testIdPrefix;
+      const testIdsEnvironment = this.testIdsEnvironment();
+      if (testIdsEnvironment !== undefined)
+        control.testIdsEnvironment = testIdsEnvironment;
+      const idSeed = this.idSeed();
+      if (idSeed !== undefined) control.idSeed = idSeed;
+      const testMode = this.testMode();
+      if (testMode !== undefined) control.testMode = testMode;
       const reorderable = this.reorderable();
       if (reorderable !== undefined) control.reorderable = reorderable;
       const crossSectionReorder = this.crossSectionReorder();

@@ -8,6 +8,7 @@ import type {
   WarAccordionContentDirMode,
   WarAccordionDirection,
   WarAccordionDragHandle,
+  WarAccordionEnvironment,
   WarAccordionFallbackLocales,
   WarAccordionFilterCombine,
   WarAccordionFilterPredicate,
@@ -33,6 +34,7 @@ import type {
   WarAccordionSlotRenderer,
   WarAccordionSortCompare,
   WarAccordionSortDirection,
+  WarAccordionTestIds,
   WarAccordionThemeName,
 } from '@warlockcode/warui';
 import {
@@ -148,6 +150,11 @@ type NativeElement = HTMLElement & {
   scrollMarginTop?: number;
   renderMode?: 'enhanced' | 'progressive';
   disableInitialAnimation?: boolean;
+  testIds?: WarAccordionTestIds;
+  testIdPrefix?: string;
+  testIdsEnvironment?: WarAccordionEnvironment | undefined;
+  idSeed?: string;
+  testMode?: boolean;
   reorderable?: boolean;
   crossSectionReorder?: boolean;
   canDrop?: (
@@ -353,6 +360,11 @@ export interface WarAccordionListProps extends Omit<
   | 'scrollMarginTop'
   | 'renderMode'
   | 'disableInitialAnimation'
+  | 'testIds'
+  | 'testIdPrefix'
+  | 'testIdsEnvironment'
+  | 'idSeed'
+  | 'testMode'
   | 'reorderable'
   | 'crossSectionReorder'
   | 'canDrop'
@@ -555,6 +567,11 @@ export interface WarAccordionListProps extends Omit<
   scrollMarginTop?: number;
   renderMode?: 'enhanced' | 'progressive';
   disableInitialAnimation?: boolean;
+  testIds?: WarAccordionTestIds;
+  testIdPrefix?: string;
+  testIdsEnvironment?: WarAccordionEnvironment | undefined;
+  idSeed?: string;
+  testMode?: boolean;
   reorderable?: boolean;
   crossSectionReorder?: boolean;
   canDrop?: (
@@ -768,6 +785,11 @@ export const WarAccordionList = forwardRef<HTMLElement, WarAccordionListProps>(
       scrollMarginTop,
       renderMode,
       disableInitialAnimation,
+      testIds,
+      testIdPrefix,
+      testIdsEnvironment,
+      idSeed,
+      testMode,
       reorderable,
       crossSectionReorder,
       canDrop,
@@ -1007,6 +1029,12 @@ export const WarAccordionList = forwardRef<HTMLElement, WarAccordionListProps>(
       if (renderMode !== undefined) node.renderMode = renderMode;
       if (disableInitialAnimation !== undefined)
         node.disableInitialAnimation = disableInitialAnimation;
+      if (testIds !== undefined) node.testIds = testIds;
+      if (testIdPrefix !== undefined) node.testIdPrefix = testIdPrefix;
+      if (testIdsEnvironment !== undefined)
+        node.testIdsEnvironment = testIdsEnvironment;
+      if (idSeed !== undefined) node.idSeed = idSeed;
+      if (testMode !== undefined) node.testMode = testMode;
       if (reorderable !== undefined) node.reorderable = reorderable;
       if (crossSectionReorder !== undefined)
         node.crossSectionReorder = crossSectionReorder;

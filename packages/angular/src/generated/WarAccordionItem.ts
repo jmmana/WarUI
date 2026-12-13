@@ -79,6 +79,10 @@ type NativeElement = HTMLElement & {
   dragHandle?: boolean;
   grabbed?: boolean;
   sticky?: boolean;
+  instant?: boolean;
+  testIdsEnabled?: boolean;
+  testIdPrefix?: string;
+  testId?: string;
   errorCount?: number;
   selectionMode?: 'none' | 'single' | 'multiple';
   selected?: boolean;
@@ -170,6 +174,10 @@ export class WarAccordionItem {
   readonly dragHandle = input<boolean>();
   readonly grabbed = input<boolean>();
   readonly sticky = input<boolean>();
+  readonly instant = input<boolean>();
+  readonly testIdsEnabled = input<boolean>();
+  readonly testIdPrefix = input<string>();
+  readonly testId = input<string>();
   readonly errorCount = input<number>();
   readonly selectionMode = input<'none' | 'single' | 'multiple'>();
   readonly selected = input<boolean>();
@@ -311,6 +319,14 @@ export class WarAccordionItem {
       if (grabbed !== undefined) control.grabbed = grabbed;
       const sticky = this.sticky();
       if (sticky !== undefined) control.sticky = sticky;
+      const instant = this.instant();
+      if (instant !== undefined) control.instant = instant;
+      const testIdsEnabled = this.testIdsEnabled();
+      if (testIdsEnabled !== undefined) control.testIdsEnabled = testIdsEnabled;
+      const testIdPrefix = this.testIdPrefix();
+      if (testIdPrefix !== undefined) control.testIdPrefix = testIdPrefix;
+      const testId = this.testId();
+      if (testId !== undefined) control.testId = testId;
       const errorCount = this.errorCount();
       if (errorCount !== undefined) control.errorCount = errorCount;
       const selectionMode = this.selectionMode();

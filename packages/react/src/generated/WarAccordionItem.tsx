@@ -81,6 +81,10 @@ type NativeElement = HTMLElement & {
   dragHandle?: boolean;
   grabbed?: boolean;
   sticky?: boolean;
+  instant?: boolean;
+  testIdsEnabled?: boolean;
+  testIdPrefix?: string;
+  testId?: string;
   errorCount?: number;
   selectionMode?: 'none' | 'single' | 'multiple';
   selected?: boolean;
@@ -150,6 +154,10 @@ export interface WarAccordionItemProps extends Omit<
   | 'dragHandle'
   | 'grabbed'
   | 'sticky'
+  | 'instant'
+  | 'testIdsEnabled'
+  | 'testIdPrefix'
+  | 'testId'
   | 'errorCount'
   | 'selectionMode'
   | 'selected'
@@ -225,6 +233,10 @@ export interface WarAccordionItemProps extends Omit<
   dragHandle?: boolean;
   grabbed?: boolean;
   sticky?: boolean;
+  instant?: boolean;
+  testIdsEnabled?: boolean;
+  testIdPrefix?: string;
+  testId?: string;
   errorCount?: number;
   selectionMode?: 'none' | 'single' | 'multiple';
   selected?: boolean;
@@ -304,6 +316,10 @@ export const WarAccordionItem = forwardRef<HTMLElement, WarAccordionItemProps>(
       dragHandle,
       grabbed,
       sticky,
+      instant,
+      testIdsEnabled,
+      testIdPrefix,
+      testId,
       errorCount,
       selectionMode,
       selected,
@@ -398,6 +414,10 @@ export const WarAccordionItem = forwardRef<HTMLElement, WarAccordionItemProps>(
       if (dragHandle !== undefined) node.dragHandle = dragHandle;
       if (grabbed !== undefined) node.grabbed = grabbed;
       if (sticky !== undefined) node.sticky = sticky;
+      if (instant !== undefined) node.instant = instant;
+      if (testIdsEnabled !== undefined) node.testIdsEnabled = testIdsEnabled;
+      if (testIdPrefix !== undefined) node.testIdPrefix = testIdPrefix;
+      if (testId !== undefined) node.testId = testId;
       if (errorCount !== undefined) node.errorCount = errorCount;
       if (selectionMode !== undefined) node.selectionMode = selectionMode;
       if (selected !== undefined) node.selected = selected;

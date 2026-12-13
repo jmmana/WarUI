@@ -114,6 +114,11 @@ public partial class WarAccordionList : IAsyncDisposable
     [Parameter] public double? ScrollMarginTop { get; set; }
     [Parameter] public string? RenderMode { get; set; }
     [Parameter] public bool? DisableInitialAnimation { get; set; }
+    [Parameter] public JsonElement? TestIds { get; set; }
+    [Parameter] public string? TestIdPrefix { get; set; }
+    [Parameter] public JsonElement? TestIdsEnvironment { get; set; }
+    [Parameter] public string? IdSeed { get; set; }
+    [Parameter] public bool? TestMode { get; set; }
     [Parameter] public bool? Reorderable { get; set; }
     [Parameter] public bool? CrossSectionReorder { get; set; }
     [Parameter] public JsonElement? CanDrop { get; set; }
@@ -282,6 +287,9 @@ public partial class WarAccordionList : IAsyncDisposable
         ["scroll-margin-top"] = ScrollMarginTop,
         ["render-mode"] = RenderMode,
         ["disable-initial-animation"] = DisableInitialAnimation,
+        ["test-id-prefix"] = TestIdPrefix,
+        ["id-seed"] = IdSeed,
+        ["test-mode"] = TestMode,
         ["reorderable"] = Reorderable,
         ["cross-section-reorder"] = CrossSectionReorder,
         ["expand-on-drag-hover"] = ExpandOnDragHover,
@@ -467,6 +475,11 @@ public partial class WarAccordionList : IAsyncDisposable
             ["scrollMarginTop"] = ScrollMarginTop,
             ["renderMode"] = RenderMode,
             ["disableInitialAnimation"] = DisableInitialAnimation,
+            ["testIds"] = TestIds,
+            ["testIdPrefix"] = TestIdPrefix,
+            ["testIdsEnvironment"] = TestIdsEnvironment,
+            ["idSeed"] = IdSeed,
+            ["testMode"] = TestMode,
             ["reorderable"] = Reorderable,
             ["crossSectionReorder"] = CrossSectionReorder,
             ["canDrop"] = CanDrop,

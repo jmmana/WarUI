@@ -77,6 +77,10 @@ type NativeElement = HTMLElement & {
   dragHandle?: boolean;
   grabbed?: boolean;
   sticky?: boolean;
+  instant?: boolean;
+  testIdsEnabled?: boolean;
+  testIdPrefix?: string;
+  testId?: string;
   errorCount?: number;
   selectionMode?: 'none' | 'single' | 'multiple';
   selected?: boolean;
@@ -178,6 +182,10 @@ export const WarAccordionItem = defineComponent({
     dragHandle: { type: Boolean, default: undefined },
     grabbed: { type: Boolean, default: undefined },
     sticky: { type: Boolean, default: undefined },
+    instant: { type: Boolean, default: undefined },
+    testIdsEnabled: { type: Boolean, default: undefined },
+    testIdPrefix: String,
+    testId: String,
     errorCount: Number,
     selectionMode: {
       type: null as unknown as PropType<'none' | 'single' | 'multiple'>,
@@ -283,6 +291,12 @@ export const WarAccordionItem = defineComponent({
         if (props.dragHandle !== undefined) node.dragHandle = props.dragHandle;
         if (props.grabbed !== undefined) node.grabbed = props.grabbed;
         if (props.sticky !== undefined) node.sticky = props.sticky;
+        if (props.instant !== undefined) node.instant = props.instant;
+        if (props.testIdsEnabled !== undefined)
+          node.testIdsEnabled = props.testIdsEnabled;
+        if (props.testIdPrefix !== undefined)
+          node.testIdPrefix = props.testIdPrefix;
+        if (props.testId !== undefined) node.testId = props.testId;
         if (props.errorCount !== undefined) node.errorCount = props.errorCount;
         if (props.selectionMode !== undefined)
           node.selectionMode = props.selectionMode;
