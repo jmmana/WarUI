@@ -481,3 +481,44 @@ describe('WarDataView DATA-A10 index bar', () => {
     ).toHaveLength(3);
   });
 });
+
+describe('WarDataView DATA-A10 RTL', () => {
+  it('DATA-A10-F12 resolves dir from the locale for auto and honours explicit values', async () => {
+    const he = await make({ layout: 'list', locale: 'he' });
+    he.setAttribute('dir', 'auto');
+    he.requestUpdate();
+    await he.updateComplete;
+    expect(he.resolvedDir).toBe('rtl');
+    expect(he.getAttribute('data-resolved-dir')).toBe('rtl');
+    const en = await make({ layout: 'list', locale: 'en' });
+    en.setAttribute('dir', 'auto');
+    expect(en.resolvedDir).toBe('ltr');
+    const forced = await make({ layout: 'list', locale: 'en' });
+    forced.setAttribute('dir', 'rtl');
+    expect(forced.resolvedDir).toBe('rtl');
+  });
+  it('DATA-A10-F12 classifies icons and normalizes inline scroll', async () => {
+    const { mirrorsInRtl, inlineScrollStart, directionOf } =
+      await import('./i18ndir.js');
+    expect(mirrorsInRtl('arrow-next')).toBe(true);
+    expect(mirrorsInRtl('logo')).toBe(false);
+    const el = document.createElement('div');
+    Object.defineProperty(el, 'scrollLeft', { value: -40 });
+    expect(inlineScrollStart(el, 'rtl')).toBe(40);
+    expect(directionOf('ar-EG')).toBe('rtl');
+  });
+  it('DATA-A10-F12 keeps component styles free of physical left/right properties', async () => {
+    const { readFileSync } = await import('node:fs');
+    const source = readFileSync(
+      'packages/components/src/components/data-view/war-data-view.ts',
+      'utf8',
+    );
+    const css = source.slice(
+      source.indexOf('static styles'),
+      source.indexOf('static styles') + 20000,
+    );
+    expect(css).not.toMatch(
+      /\b(margin|padding|border)-(left|right)\b|text-align:\s*(left|right)/,
+    );
+  });
+});

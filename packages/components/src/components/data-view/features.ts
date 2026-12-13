@@ -211,6 +211,7 @@ import type {
 import type { formatCell, syncRelative } from './i18nformat.js';
 import type { foldSearch } from './i18nsearch.js';
 import type { syncIndex } from './i18nindex.js';
+import type { resolveDir, syncDir } from './i18ndir.js';
 import type { syncRestore } from './a11yrestore.js';
 import type { syncAction } from './a11yaction.js';
 import type { syncPosition } from './a11yposition.js';
@@ -477,6 +478,8 @@ export interface WarDataViewFeatureSet {
   formatValue?: typeof formatCell;
   foldSearch?: typeof foldSearch;
   syncIndex?: typeof syncIndex;
+  syncDir?: typeof syncDir;
+  resolveDir?: typeof resolveDir;
   syncRelative?: typeof syncRelative;
   setLocale?: typeof setLocale;
   getResolvedLocale?: typeof getResolvedLocale;

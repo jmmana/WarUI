@@ -5037,6 +5037,7 @@ export class WarDataView extends WarElement {
       F.syncHelp?.(this);
     }
     if (this.indexBar) F.syncIndex?.(this as never);
+    if (this.hasAttribute('dir') || this.locale) F.syncDir?.(this as never);
     if (this.formatting?.relativeRefreshInterval !== undefined)
       F.syncRelative?.(this as never);
     if (this.selectionOptions) F.syncSelection?.(this as never);
@@ -5425,6 +5426,10 @@ export class WarDataView extends WarElement {
       ? (F.formatValue?.(this as never, item, column) ??
           display(item[column.field]))
       : display(item[column.field]);
+  }
+  /** Direction in use: dir, or for dir="auto" the resolved locale direction. */
+  get resolvedDir(): 'ltr' | 'rtl' {
+    return F.resolveDir?.(this as never) ?? 'ltr';
   }
   getMessageKeys(): string[] {
     return F.getMessageKeys?.() ?? [];
