@@ -760,7 +760,7 @@ export const virtualScrollerSpecsA07: VirtualScrollerSpec[] = [
       h.check(h.s.getAutoScrollSpeed(0) === -600, 'negative at the top edge');
       pointer(node(h, 2)!, 'pointerdown', 10, 90);
       pointer(window, 'pointermove', 10, 400);
-      await h.settle();
+      // No await between the move and the ticks: the live auto-scroll frame loop must not add distance of its own.
       const before = h.s.scrollPosition;
       h.s.autoScrollTick(500);
       h.check(
