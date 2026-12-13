@@ -125,4 +125,14 @@ export const pivotSpecsA12: Record<string, PivotSpec> = {
       state: (el: any) => el.getAttribute('dir') ?? '-',
     },
   ],
+  'PIVO-A12-F13': [
+    'RTL Field List and Drag-and-Drop Zones',
+    'In RTL the field list and drop zones mirror, and drops keep their meaning because zones use logical order.',
+    {
+      props: { rows: ['region'], columns: ['category'], values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }], fieldList: { enabled: true }, a11y: { direction: 'rtl' } },
+      actions: { 'Show field list': (el: any) => el.showFieldList(), 'LTR': (el: any) => { el.a11y = { ...el.a11y, direction: 'ltr' }; } },
+      
+      state: (el: any) => el.getAttribute('dir') ?? '-',
+    },
+  ],
 };
