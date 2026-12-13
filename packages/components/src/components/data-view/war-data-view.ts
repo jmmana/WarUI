@@ -5018,6 +5018,12 @@ export class WarDataView extends WarElement {
     if (signature === this.groupsSeen) return;
     this.groupsSeen = signature;
     this.emit('groups-change', { groups });
+    if (groups.some((g) => g.aggregates))
+      this.emit('aggregates-change', {
+        aggregates: Object.fromEntries(
+          groups.map((g) => [g.key, g.aggregates ?? {}]),
+        ),
+      });
   }
   private setGroups(
     keyPaths: string[][] | undefined,
@@ -5067,6 +5073,7 @@ export class WarDataView extends WarElement {
         this.groupHeaderTemplate;
       const id = `group-${g}`;
       const level = group.level ?? 0;
+      const position = this.groupOptions?.groupSummaryPosition ?? 'header';
       const sticky = F.stickyFor?.(this.stickyGroupHeaders, level) ?? {
         on: this.stickyGroupHeaders === true,
         top: '0px',
@@ -5099,7 +5106,7 @@ export class WarDataView extends WarElement {
             ${
               template
                 ? this.safeTemplate(() => template(group))
-                : html`${group.label}${group.countText ? ` ${group.countText}` : ''}`
+                : html`${group.label}${group.countText ? ` ${group.countText}` : ''}${group.summaryText && position !== 'footer' ? ` — ${group.summaryText}` : ''}`
             }
           </button>
         </div>
@@ -5116,8 +5123,22 @@ export class WarDataView extends WarElement {
                 )}
               </div>`
         }
+        ${
+          group.summaryText && position !== 'header' && !group.collapsed
+            ? html`<div part="group-footer">${group.summaryText}</div>`
+            : nothing
+        }
       </div>`;
-    })}`;
+    })}${
+      this.groupOptions?.grandTotal
+        ? html`<div part="grand-total">
+            ${F.grandTotalText?.(
+              this.visible().map(([, item]) => item),
+              this.groupOptions,
+            )}
+          </div>`
+        : nothing
+    }`;
   }
   /** Renders the separator between two consecutive items, or nothing. */
   private separatorResult(

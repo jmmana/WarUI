@@ -166,3 +166,9 @@ export type {
   WarDataViewStickyGroupHeaders,
   WarDataViewStickyGroupHeadersOption,
 } from './groupsticky.js';
+import './groupaggs.js';
+export type {
+  WarDataViewAggregateReducer,
+  WarDataViewAggregatesChange,
+  WarDataViewGroupAggregate,
+} from './groupaggs.js';

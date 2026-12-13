@@ -1,4 +1,5 @@
-import { registerDataViewFeatures } from './features.js';
+import { dataViewFeatures, registerDataViewFeatures } from './features.js';
+import type { WarDataViewGroupAggregate } from './groupaggs.js';
 import type {
   WarDataViewGroupContext,
   WarDataViewGroupSpec,
@@ -18,6 +19,7 @@ export interface WarDataViewGroupInfo {
   /** Items under the group after filtering, including descendants. */
   leafCount?: number;
   childCount?: number;
+  aggregates?: Record<string, unknown>;
 }
 
 export interface WarDataViewGroupsChange {
@@ -57,6 +59,9 @@ export interface WarDataViewGroupOptions {
   /** Header count: false hides it, 'leaves' (default) counts items, 'children' counts subgroups. */
   groupCount?: boolean | 'leaves' | 'children';
   /** Formats the count; the output is rendered as text. */
+  groupAggregates?: WarDataViewGroupAggregate[];
+  groupSummaryPosition?: 'header' | 'footer' | 'both';
+  grandTotal?: boolean;
   groupCountFormat?: (count: number, group: WarDataViewGroupInfo) => string;
   /** BCP 47 locale for count formatting. */
   locale?: string;
@@ -246,6 +251,7 @@ export function buildGroupTree(
       node.entries.push(entry);
       node.count++;
     }
+    dataViewFeatures.attachAggregates?.(nodes as never, options);
     sortNodes(nodes, level, options);
     for (const node of nodes) {
       if (options.groupHeaderLabel)
@@ -338,6 +344,8 @@ export function flattenGroups(
         position: index + 1,
         leafCount: node.count,
         childCount: node.children.length,
+        aggregates: node.aggregates,
+        summaryText: (node as { aggregateText?: string }).aggregateText,
         countText: countText(node, options),
       } as WarDataViewGroupContext);
       if (!collapsed) visit(node.children);
@@ -361,6 +369,7 @@ export function listGroups(tree: Node[]): WarDataViewGroupInfo[] {
         count: n.count,
         leafCount: n.count,
         childCount: n.children.length,
+        aggregates: n.aggregates,
       });
       visit(n.children);
     }
@@ -371,7 +380,12 @@ export function listGroups(tree: Node[]): WarDataViewGroupInfo[] {
 
 /** Stable signature used to emit groupsChange only when the grouping changed. */
 export function groupsSignature(groups: WarDataViewGroupInfo[]): string {
-  return groups.map((g) => `${g.key}:${g.count}`).join('|');
+  return groups
+    .map(
+      (g) =>
+        `${g.key}:${g.count}:${g.aggregates ? JSON.stringify(g.aggregates) : ''}`,
+    )
+    .join('|');
 }
 
 registerDataViewFeatures({

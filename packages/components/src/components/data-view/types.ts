@@ -423,6 +423,9 @@ export interface WarDataViewGroupContext {
   childCount?: number;
   /** Pre-formatted header count, empty when hidden. */
   countText?: string;
+  aggregates?: Record<string, unknown>;
+  /** Formatted aggregate summary, empty without groupAggregates. */
+  summaryText?: string;
   siblings?: number;
   position?: number;
 }

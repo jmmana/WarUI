@@ -463,3 +463,97 @@ describe('WarDataView DATA-A05-F08 header counts', () => {
     expect(header(element)).toBe('x (1.500)');
   });
 });
+
+describe('WarDataView DATA-A05-F09 group aggregates', () => {
+  const data = [
+    { id: 1, a: 'x', b: 'p', v: 10 },
+    { id: 2, a: 'x', b: 'q', v: 20 },
+    { id: 3, a: 'x', b: 'q', v: null },
+    { id: 4, a: 'y', b: 'p', v: 30 },
+  ];
+  const groupOf = (element: WarDataView, key: string) =>
+    element.getGroups().find((g) => g.key === key)!;
+  it('DATA-A05-F09 computes sum, avg, min, max, count and distinct from leaves', async () => {
+    const element = view();
+    element.data = data;
+    element.groupBy = ['a', 'b'];
+    element.groupOptions = {
+      groupAggregates: [
+        { id: 'sum', field: 'v', fn: 'sum' },
+        { id: 'avg', field: 'v', fn: 'avg' },
+        { id: 'min', field: 'v', fn: 'min' },
+        { id: 'max', field: 'v', fn: 'max' },
+        { id: 'n', fn: 'count' },
+        { id: 'd', field: 'b', fn: 'distinct' },
+      ],
+    };
+    await mount(element);
+    expect(groupOf(element, 'x').aggregates).toEqual({
+      sum: 30,
+      avg: 15,
+      min: 10,
+      max: 20,
+      n: 3,
+      d: 2,
+    });
+    expect(groupOf(element, '["x","q"]').aggregates!.avg).toBe(20);
+  });
+  it('DATA-A05-F09 supports reducers, nullAsZero and aggregate sorting', async () => {
+    const element = view();
+    element.data = data.map((r) => (r.id === 4 ? { ...r, v: 40 } : r));
+    element.groupBy = 'a';
+    element.groupOptions = {
+      groupSortBy: 'sum',
+      groupSort: 'desc',
+      groupAggregates: [
+        {
+          id: 'sum',
+          field: 'v',
+          fn: {
+            init: () => 0,
+            reduce: (acc, item) => (acc as number) + Number(item.v ?? 0),
+          },
+        },
+        { id: 'avg0', field: 'v', fn: 'avg', nullAsZero: true },
+      ],
+    };
+    await mount(element);
+    expect(element.getGroups().map((g) => g.key)).toEqual(['y', 'x']);
+    expect(groupOf(element, 'x').aggregates!.avg0).toBe(10);
+  });
+  it('DATA-A05-F09 renders header, footer, grand total and emits aggregatesChange', async () => {
+    const element = view();
+    const changes = vi.fn();
+    element.addEventListener('war-aggregates-change', (e) =>
+      changes((e as CustomEvent).detail),
+    );
+    element.data = data;
+    element.groupBy = 'a';
+    element.groupOptions = {
+      groupSummaryPosition: 'both',
+      grandTotal: true,
+      locale: 'en-US',
+      groupAggregates: [
+        {
+          id: 'sum',
+          label: 'Total',
+          field: 'v',
+          fn: 'sum',
+          format: { style: 'currency', currency: 'USD' },
+        },
+      ],
+    };
+    await mount(element);
+    const root = element.shadowRoot!;
+    expect(root.querySelector('[part="group-header"]')!.textContent).toContain(
+      'Total: $30.00',
+    );
+    expect(root.querySelectorAll('[part="group-footer"]')).toHaveLength(2);
+    expect(root.querySelector('[part="grand-total"]')!.textContent).toContain(
+      '$60.00',
+    );
+    expect(changes).toHaveBeenCalledWith({
+      aggregates: { x: { sum: 30 }, y: { sum: 30 } },
+    });
+  });
+});

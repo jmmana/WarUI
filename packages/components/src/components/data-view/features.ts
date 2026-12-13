@@ -28,6 +28,7 @@ import type {
   restoreExpansion,
 } from './groupstore.js';
 import type { stickyFor, watchPinnedGroup } from './groupsticky.js';
+import type { attachAggregates, grandTotalText } from './groupaggs.js';
 import type { sanitizeDataViewHtml } from './sanitize.js';
 
 /**
@@ -59,6 +60,8 @@ export interface WarDataViewFeatureSet {
   clearPersistedExpansion?: typeof clearPersistedExpansion;
   stickyFor?: typeof stickyFor;
   watchPinnedGroup?: typeof watchPinnedGroup;
+  attachAggregates?: typeof attachAggregates;
+  grandTotalText?: typeof grandTotalText;
   groupsSignature?: typeof groupsSignature;
 }
 
