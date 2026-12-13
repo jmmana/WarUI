@@ -115,4 +115,28 @@ describe('WarMonthYearPicker A04 — Panel Views and Drill Navigation', () => {
     expect(el.getView()).toBe('decade');
     expect(pickerCells(el)[0]?.textContent?.trim()).toBe('2100–2109');
   });
+
+  it('MONT-A04-F05 Drill-Down by Cell Selection', async () => {
+    const el = await makeView({ startView: 'year', deepestView: 'month' });
+    const viewEvents: { previousView: string; view: string; reason: string }[] = [];
+    let valChanges = 0;
+    el.addEventListener('war-view-change', (e) => {
+      viewEvents.push(
+        (e as CustomEvent<{ previousView: string; view: string; reason: string }>)
+          .detail,
+      );
+    });
+    el.addEventListener('war-value-change', () => valChanges++);
+
+    const yr2026 = pickerCells(el).find((c) => c.textContent?.trim() === '2026');
+    yr2026?.click();
+    await el.updateComplete;
+    expect(valChanges).toBe(0);
+    expect(el.viewYear).toBe(2026);
+    expect(viewEvents[0]).toEqual({
+      previousView: 'year',
+      view: 'month',
+      reason: 'drill-down',
+    });
+  });
 });
