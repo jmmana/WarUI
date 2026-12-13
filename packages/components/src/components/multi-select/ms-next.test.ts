@@ -134,6 +134,7 @@ describe('MULT-A06-F20 lazy children', () => {
   it('loads once, reports failure and retries', async () => {
     let calls = 0;
     const el = await make((e) => {
+      e.textField = 'label';
       e.treeData = [{ id: 'eu' }];
       e.loadChildren = () => {
         calls += 1;
@@ -914,5 +915,56 @@ describe('MULT-A26 developer experience', () => {
     expect(Object.keys(multiSelectExportFiles('react', 'x', 'pnpm'))).toContain(
       'src/App.tsx',
     );
+  });
+});
+
+describe('MULT closing renderers', () => {
+  it('renders sanitized html labels when a sanitizer is set', async () => {
+    const el = await make((e) => {
+      e.options = [{ value: 'a', label: '<b>Bold</b><script>x()</script>' }];
+      e.textField = 'label';
+      e.renderMode = 'html';
+      e.sanitizer = (h) => h;
+      e.open = true;
+    });
+    const label = el.shadowRoot?.querySelector('[part=option-label]');
+    expect(label?.querySelector('b')?.textContent).toBe('Bold');
+    expect(label?.querySelector('script')).toBeNull();
+  });
+
+  it('indents tree rows and renders cascading columns', async () => {
+    const el = await make((e) => {
+      e.options = ['p', 'c'];
+      e.treeData = [
+        { id: 'p', label: 'P', children: [{ id: 'c', label: 'C' }] },
+      ];
+      e.open = true;
+    });
+    const opts = el.shadowRoot?.querySelectorAll<HTMLElement>('[part~=option]');
+    expect(opts?.[1]?.getAttribute('style')).toContain('padding-inline-start');
+    el.panelLayout = 'columns';
+    await el.updateComplete;
+    expect(el.shadowRoot?.querySelectorAll('[part=column]').length).toBe(1);
+    el.shadowRoot?.querySelector<HTMLElement>('[part~=column-node]')?.click();
+    await el.updateComplete;
+    expect(el.shadowRoot?.querySelectorAll('[part=column]').length).toBe(2);
+  });
+
+  it('virtualizes grouped lists', async () => {
+    const el = await make((e) => {
+      e.options = Array.from({ length: 200 }, (_, i) => ({
+        value: i,
+        label: `o${i}`,
+        group: `g${i % 4}`,
+      }));
+      e.groupBy = (o: { group: string }) => o.group;
+      e.virtualScroll = true;
+      e.open = true;
+    });
+    await el.updateComplete;
+    const count = el.shadowRoot?.querySelectorAll('[part~=option]').length ?? 0;
+    expect(count).toBeGreaterThan(0);
+    expect(count).toBeLessThan(60);
+    expect(el.scrollToGroup('g1')).toBe(true);
   });
 });

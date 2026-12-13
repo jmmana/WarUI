@@ -14,6 +14,7 @@ import {
 } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { styleMap } from 'lit/directives/style-map.js';
+import { unsafeHTML } from 'lit/directives/unsafe-html.js';
 import {
   ActiveTracker,
   AsyncSource,
@@ -413,6 +414,7 @@ export class WarMultiSelect extends WarElement {
     listHeight: { type: Number, attribute: 'list-height' },
     overscan: { type: Number },
     listScroll: { state: true },
+    columnPath: { state: true },
     dataSource: { attribute: false },
     debounce: { type: Number },
     loadingText: { attribute: 'loading-text' },
@@ -1350,6 +1352,7 @@ export class WarMultiSelect extends WarElement {
   declare listHeight: number;
   declare overscan: number;
   declare private listScroll: number;
+  declare private columnPath: unknown[];
   declare selectAll: boolean;
   declare allowCreate: boolean;
   declare selectAllText: string;
@@ -1963,6 +1966,7 @@ export class WarMultiSelect extends WarElement {
     this.listHeight = 320;
     this.overscan = 5;
     this.listScroll = 0;
+    this.columnPath = [];
     this.selectAll = false;
     this.allowCreate = false;
     this.selectAllText = 'Select all';
@@ -5864,6 +5868,10 @@ export class WarMultiSelect extends WarElement {
     return this.virtualScroll && !this.groupRows;
   }
 
+  private get virtualGroups(): boolean {
+    return this.virtualScroll && Boolean(this.groupRows);
+  }
+
   private axis(): VirtualAxis {
     const height = Math.max(
       1,
@@ -5926,7 +5934,7 @@ export class WarMultiSelect extends WarElement {
 
   private readonly onScroll = (event: Event): void => {
     this.checkScrollEnd();
-    if (!this.virtualActive) return;
+    if (!this.virtualActive && !this.virtualGroups) return;
     this.listScroll = (event.target as HTMLElement).scrollTop;
     if (this.hasMore) {
       const { visible } = this.axis().visibleRange(
@@ -6061,7 +6069,26 @@ export class WarMultiSelect extends WarElement {
     </div>`;
   }
 
+  private treeIndentCache:
+    { data: unknown; map: Map<unknown, number> } | undefined;
+
+  /** Indent in px of a tree option row (F16). */
+  private treeIndent(option: OptionItem<unknown>): number {
+    if (this.treeData.length === 0) return 0;
+    if (this.treeIndentCache?.data !== this.treeData) {
+      this.treeIndentCache = {
+        data: this.treeData,
+        map: new Map(this.treeRows().map((r) => [r.id, r.indent])),
+      };
+    }
+    return (
+      this.treeIndentCache.map.get(this.optionModel.committedOf(option)) ?? 0
+    );
+  }
+
   private renderLabel(option: OptionItem<unknown>) {
+    if (this.renderMode === 'html' && this.sanitizer)
+      return unsafeHTML(this.sanitize(option.label));
     const ranges = this.highlight ? this.matchRanges.get(option.id) : undefined;
     if (!ranges || ranges.length === 0) return option.label;
     const parts: unknown[] = [];
@@ -6091,9 +6118,16 @@ export class WarMultiSelect extends WarElement {
       : undefined;
     return html`<div
         style=${ifDefined(
-          position
-            ? `block-size:${position.height}px;box-sizing:border-box;overflow:hidden`
-            : undefined,
+          [
+            position
+              ? `block-size:${position.height}px;box-sizing:border-box;overflow:hidden`
+              : '',
+            this.treeIndent(option)
+              ? `padding-inline-start:${this.treeIndent(option)}px`
+              : '',
+          ]
+            .filter(Boolean)
+            .join(';') || undefined,
         )}
         aria-setsize=${ifDefined(position ? String(position.total) : undefined)}
         aria-posinset=${ifDefined(position ? String(position.index + 1) : undefined)}
@@ -6193,54 +6227,180 @@ export class WarMultiSelect extends WarElement {
           role="group"
           aria-labelledby="${this.uid}-group-${index}"
         >
-          <div
-            part="group-label"
-            class=${ifDefined(this.groupHeaderClass?.(header.key))}
-            role=${this.groupKeyboard ? 'option' : 'presentation'}
-            id="${this.uid}-group-${index}"
-            aria-checked=${ifDefined(
-              this.groupKeyboard ? this.kbGroupChecked(header.key) : undefined,
-            )}
-            ?data-active=${this.activeGroup === header.key}
-          >
-            ${
-              this.collapsibleGroups
-                ? html`<button
-                    part="group-toggle"
-                    type="button"
-                    aria-expanded=${String(!header.collapsed)}
-                    @mousedown=${(e: Event) => e.preventDefault()}
-                    @click=${() => this.toggleGroup(header.key)}
-                  >
-                    ${header.collapsed ? '▸' : '▾'}
-                  </button>`
-                : nothing
-            }
-            ${
-              this.groupHeaderTemplate
-                ? this.groupHeaderTemplate({
-                    key: header.key,
-                    label: header.label,
-                    count: header.count,
-                    total: header.total,
-                    selected: options.filter((o) =>
-                      this.model.has(this.optionModel.committedOf(o)),
-                    ).length,
-                    collapsed: Boolean(header.collapsed),
-                  })
-                : header.label
-            }
-            ${
-              this.groupCount
-                ? html`<span part="group-badge"
-                    >${options.filter((o) => this.model.has(this.optionModel.committedOf(o))).length}/${header.total}</span
-                  >`
-                : nothing
-            }
-          </div>
+          ${this.renderGroupHeader(header, options, index)}
           ${options.map((option) => this.renderOption(option))}
         </div>`,
     );
+  }
+
+  private renderGroupHeader(
+    header: GroupHeaderRow,
+    options: OptionItem<unknown>[],
+    index: number,
+  ) {
+    return html`
+      <div
+        part="group-label"
+        class=${ifDefined(this.groupHeaderClass?.(header.key))}
+        role=${this.groupKeyboard ? 'option' : 'presentation'}
+        id="${this.uid}-group-${index}"
+        aria-checked=${ifDefined(
+          this.groupKeyboard ? this.kbGroupChecked(header.key) : undefined,
+        )}
+        ?data-active=${this.activeGroup === header.key}
+      >
+        ${
+          this.collapsibleGroups
+            ? html`<button
+                part="group-toggle"
+                type="button"
+                aria-expanded=${String(!header.collapsed)}
+                @mousedown=${(e: Event) => e.preventDefault()}
+                @click=${() => this.toggleGroup(header.key)}
+              >
+                ${header.collapsed ? '▸' : '▾'}
+              </button>`
+            : nothing
+        }
+        ${
+          this.groupHeaderTemplate
+            ? this.groupHeaderTemplate({
+                key: header.key,
+                label: header.label,
+                count: header.count,
+                total: header.total,
+                selected: options.filter((o) =>
+                  this.model.has(this.optionModel.committedOf(o)),
+                ).length,
+                collapsed: Boolean(header.collapsed),
+              })
+            : header.label
+        }
+        ${
+          this.groupCount
+            ? html`<span part="group-badge"
+                >${options.filter((o) => this.model.has(this.optionModel.committedOf(o))).length}/${header.total}</span
+              >`
+            : nothing
+        }
+      </div>
+    `;
+  }
+
+  /** Flat rows (headers and options) of the grouped list with fixed heights (F22, F24). */
+  private groupFlat() {
+    const rows: {
+      kind: 'header' | 'option';
+      top: number;
+      height: number;
+      header?: GroupHeaderRow;
+      options?: OptionItem<unknown>[];
+      option?: OptionItem<unknown>;
+      group: number;
+    }[] = [];
+    let top = 0;
+    let group = -1;
+    let current: OptionItem<unknown>[] | undefined;
+    for (const row of this.groupRows ?? []) {
+      if (row.type === 'header') {
+        group += 1;
+        const options: OptionItem<unknown>[] = [];
+        rows.push({
+          kind: 'header',
+          top,
+          height: this.groupHeaderHeight,
+          header: row,
+          options,
+          group,
+        });
+        top += this.groupHeaderHeight;
+      } else if (row.type === 'option') {
+        current?.push(row.option);
+        rows.push({
+          kind: 'option',
+          top,
+          height: this.itemHeight,
+          option: row.option,
+          group,
+        });
+        top += this.itemHeight;
+      }
+    }
+    return { rows, total: top };
+  }
+
+  /** Windowed grouped list: only rows near the viewport render (F22, F24). */
+  private renderVirtualGroups() {
+    const { rows, total } = this.groupFlat();
+    const from = this.listScroll - this.itemHeight * 4;
+    const to = this.listScroll + this.listHeight + this.itemHeight * 4;
+    const shown = rows.filter((r) => r.top + r.height >= from && r.top <= to);
+    return html`<div
+      part="spacer"
+      role="presentation"
+      style=${styleMap({ position: 'relative', blockSize: `${total}px` })}
+    >
+      <div
+        part="window"
+        role="presentation"
+        style=${styleMap({
+          position: 'absolute',
+          insetInline: '0',
+          insetBlockStart: `${shown[0]?.top ?? 0}px`,
+        })}
+      >
+        ${shown.map((r) =>
+          r.kind === 'header' && r.header
+            ? html`<div
+                part="group"
+                role="group"
+                aria-labelledby="${this.uid}-group-${r.group}"
+              >
+                ${this.renderGroupHeader(r.header, r.options ?? [], r.group)}
+              </div>`
+            : r.option
+              ? this.renderOption(r.option, {
+                  index: this.results.indexOf(r.option),
+                  total: this.results.length,
+                  height: r.height,
+                })
+              : nothing,
+        )}
+      </div>
+    </div>`;
+  }
+
+  /** Cascading columns of the tree along the open path (F21). */
+  private renderColumns() {
+    return html`<div part="columns" role="presentation">
+      ${this.columns(this.columnPath).map(
+        (col, depth) =>
+          html`<div part="column" role="group" data-depth=${depth}>
+            ${col.map((node) => {
+              const has = Boolean(node.children?.length);
+              const selected = this.model.has(node.id);
+              return html`<button
+                part=${selected ? 'column-node column-node-selected' : 'column-node'}
+                type="button"
+                ?disabled=${node.disabled}
+                aria-selected=${String(selected)}
+                @mousedown=${(e: Event) => e.preventDefault()}
+                @click=${() => {
+                  if (has)
+                    this.columnPath = [
+                      ...this.columnPath.slice(0, depth),
+                      node.id,
+                    ];
+                  else if (selected) this.deselect(node.id);
+                  else this.select(node.id);
+                }}
+              >
+                ${node.label ?? String(node.id)}${has ? ' ›' : ''}
+              </button>`;
+            })}
+          </div>`,
+      )}
+    </div>`;
   }
 
   private bulkPressed(): string {
@@ -6648,7 +6808,7 @@ export class WarMultiSelect extends WarElement {
           aria-label=${ifDefined(this.label || undefined)}
           ?hidden=${!this.open}
           style=${styleMap(
-            this.virtualActive
+            this.virtualActive || this.virtualGroups
               ? { blockSize: `${this.listHeight}px`, maxBlockSize: 'none' }
               : {},
           )}
@@ -6677,11 +6837,15 @@ export class WarMultiSelect extends WarElement {
                     : html`<div part="empty" role="presentation">
                         ${this.noResultsText}
                       </div>`
-              : this.virtualActive
-                ? this.renderVirtual()
-                : this.groupRows
-                  ? this.renderGroups()
-                  : this.results.map((option) => this.renderOption(option))
+              : this.panelLayout === 'columns' && this.treeData.length > 0
+                ? this.renderColumns()
+                : this.virtualActive
+                  ? this.renderVirtual()
+                  : this.virtualGroups
+                    ? this.renderVirtualGroups()
+                    : this.groupRows
+                      ? this.renderGroups()
+                      : this.results.map((option) => this.renderOption(option))
           }
           ${this.renderCreateRow('last')}
         </div>
