@@ -76,7 +76,9 @@ export function renderSelectionBar(
         >Limit of ${options.maxSelection} reached</span
       >`
     : nothing;
-  return html`${limit}${menu}${bulk}${
+  const notice =
+    dataViewFeatures.renderRestoreNotice?.(host as never) ?? nothing;
+  return html`${notice}${limit}${menu}${bulk}${
     showChip
       ? html`<div role="status" part="selection-summary">
           ${selectionSummary(host)}

@@ -295,6 +295,7 @@ import './selectionbulk.js';
 import './selectionlimit.js';
 import './selectionapi.js';
 import './selectionmenu.js';
+import './selectionpersist.js';
 export type {
   WarDataViewSelectAllState,
   WarDataViewSelectionChange,

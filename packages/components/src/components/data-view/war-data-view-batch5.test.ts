@@ -2309,4 +2309,42 @@ describe('WarDataView DATA-A07 controlled selection and disabled items', () => {
     });
     expect(broken.applySelection(1)).toBe(false);
   });
+
+  it('DATA-A07-F21 persists, restores minus missing keys and ignores corrupt data', async () => {
+    window.sessionStorage.clear();
+    const restored = vi.fn();
+    const first = await make({
+      selectionPersistence: 'session',
+      persistenceKey: 'k',
+      compressKeys: true,
+    });
+    first.applySelection(1, { ctrlKey: true });
+    first.applySelection(2, { ctrlKey: true });
+    first.applySelection(3, { ctrlKey: true });
+    await first.updateComplete;
+    expect(window.sessionStorage.getItem('k')).toBe('{"m":"i","k":["n1-3"]}');
+    window.sessionStorage.setItem('k', '{"m":"i","k":["n2",99]}');
+    const second = await make({
+      selectionPersistence: 'session',
+      persistenceKey: 'k',
+      onSelectionRestored: restored,
+    });
+    await second.updateComplete;
+    expect(second.selectedKeys).toEqual([2]);
+    expect(restored).toHaveBeenCalledWith({ restored: 1, missing: 1 });
+    await second.updateComplete;
+    expect(second.shadowRoot!.textContent).toContain(
+      '1 items restored as selected',
+    );
+    window.sessionStorage.setItem('k', '{not json');
+    const third = await make({
+      selectionPersistence: 'session',
+      persistenceKey: 'k',
+    });
+    expect(third.selectedKeys).toEqual([]);
+    const off = await make({});
+    off.applySelection(1, { ctrlKey: true });
+    await off.updateComplete;
+    expect(window.sessionStorage.getItem('war-selection')).toBeNull();
+  });
 });

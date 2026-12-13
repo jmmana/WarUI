@@ -161,6 +161,11 @@ import type {
   selectWhere,
 } from './selectionapi.js';
 import type { atLimit, limitSelection } from './selectionlimit.js';
+import type {
+  deserializeModel,
+  renderRestoreNotice,
+  serializeModel,
+} from './selectionpersist.js';
 import type { applyTransaction } from './perfharness.js';
 import type {
   focusIndex,
@@ -318,6 +323,9 @@ export interface WarDataViewFeatureSet {
   syncCursor?: typeof syncCursor;
   applySelection?: typeof applySelection;
   syncSelection?: typeof syncSelection;
+  deserializeSelection?: typeof deserializeModel;
+  renderRestoreNotice?: typeof renderRestoreNotice;
+  serializeSelection?: typeof serializeModel;
   atLimit?: typeof atLimit;
   limitSelection?: typeof limitSelection;
   deselectKeys?: typeof deselectKeys;
