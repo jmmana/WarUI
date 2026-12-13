@@ -298,6 +298,36 @@ export class WarColorPicker extends WarElement {
   declare swatchColumns: number | undefined;
   declare keyboardWrap: 'none' | 'row' | 'all' | undefined;
   declare swatchOnly: boolean | undefined;
+  declare showRecent: boolean | undefined;
+  declare recentMax: number | undefined;
+  declare recentColors: string[] | undefined;
+  declare recentCommitOn: 'change' | 'swatch' | undefined;
+  declare recentStorage:
+    | 'memory'
+    | 'local'
+    | {
+        load: (key: string) => unknown;
+        save: (key: string, payload: unknown) => unknown;
+        clear: (key: string) => unknown;
+      }
+    | undefined;
+  declare recentStorageKey: string | undefined;
+  declare recentLabel: string | undefined;
+  declare customLabel: string | undefined;
+  declare customSwatches: (string | WarColorPickerColor)[] | undefined;
+  declare allowCustomAdd: boolean | undefined;
+  declare allowCustomRemove: boolean | undefined;
+  declare allowDuplicates: boolean | undefined;
+  declare customMax: number | undefined;
+  /** Forgets the recent colors, in memory and in storage. */
+  declare clearRecent: () => void;
+  /** Adds a color (default: the current one) to the custom swatches. */
+  declare addCustomSwatch: (color?: string | WarColorPickerColor) => {
+    ok: boolean;
+    reason?: string;
+  };
+  /** Removes a custom swatch by index; Undo restores it. */
+  declare removeCustomSwatch: (index: number) => boolean;
   declare palettes:
     | { id: string; name: string; swatches: (string | WarColorPickerColor)[] }[]
     | undefined;

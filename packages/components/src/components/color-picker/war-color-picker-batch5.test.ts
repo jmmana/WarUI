@@ -345,4 +345,127 @@ describe('WarColorPicker area A04 swatches and palettes', () => {
     await el.updateComplete;
     expect(tabs()).toHaveLength(0);
   });
+  it('COLO-A04-F10 records recent colors on commit, dedupes and trims', async () => {
+    const el = await mount({
+      swatches: SET,
+      showRecent: true,
+      recentMax: 3,
+      defaultValue: { h: 10, s: 50, v: 50 },
+    });
+    const changed = vi.fn();
+    el.addEventListener('recentChange', changed);
+    expect(el.shadowRoot!.querySelector('[id$="g-__recent"]')).toBeNull();
+    sw(el)[0]!.click();
+    sw(el)[1]!.click();
+    await el.updateComplete;
+    sw(el)[0]!.click();
+    await el.updateComplete;
+    const last = (changed.mock.calls.at(-1)![0] as CustomEvent).detail.colors;
+    expect(last).toHaveLength(2);
+    expect(last[0].toLowerCase()).toBe(SET[0]);
+    sw(el)[2]!.click();
+    sw(el)[3]!.click();
+    await el.updateComplete;
+    expect(
+      (changed.mock.calls.at(-1)![0] as CustomEvent).detail.colors,
+    ).toHaveLength(3);
+    el.recentMax = 1;
+    await el.updateComplete;
+    const groups = [...el.shadowRoot!.querySelectorAll('.group')];
+    expect(groups.at(-1)!.querySelectorAll('.sw')).toHaveLength(1);
+    el.clearRecent();
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelectorAll('.group')).toHaveLength(0);
+    el.recentColors = [SET[4]!];
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelectorAll('.group .sw')).toHaveLength(1);
+  });
+  it('COLO-A04-F11 persists recent colors through adapters and survives failures', async () => {
+    const stored = new Map<string, unknown>();
+    const adapter = {
+      load: vi.fn(async (k: string) => stored.get(k)),
+      save: vi.fn(async (k: string, p: unknown) => void stored.set(k, p)),
+      clear: vi.fn(async (k: string) => void stored.delete(k)),
+    };
+    const a = await mount({
+      swatches: SET,
+      showRecent: true,
+      recentStorage: adapter,
+      recentStorageKey: 'k1',
+    });
+    sw(a)[1]!.click();
+    await a.updateComplete;
+    await Promise.resolve();
+    expect(stored.get('k1')).toMatchObject({ version: 1 });
+    const b = await mount({
+      swatches: SET,
+      showRecent: true,
+      recentStorage: adapter,
+      recentStorageKey: 'k1',
+    });
+    await new Promise((r) => setTimeout(r));
+    await b.updateComplete;
+    expect(b.shadowRoot!.querySelectorAll('.group .sw')).toHaveLength(1);
+    const other = await mount({
+      swatches: SET,
+      showRecent: true,
+      recentStorage: adapter,
+      recentStorageKey: 'k2',
+    });
+    await new Promise((r) => setTimeout(r));
+    expect(other.shadowRoot!.querySelectorAll('.group .sw')).toHaveLength(0);
+    const errors = vi.fn();
+    const broken = await mount({
+      swatches: SET,
+      showRecent: true,
+      recentStorage: {
+        load: () => {
+          throw new Error('corrupt');
+        },
+        save: () => Promise.reject(new Error('quota')),
+        clear: () => undefined,
+      },
+    });
+    broken.addEventListener('storageError', errors);
+    await new Promise((r) => setTimeout(r));
+    sw(broken)[0]!.click();
+    await new Promise((r) => setTimeout(r));
+    expect(errors).toHaveBeenCalled();
+    expect(broken.shadowRoot!.querySelectorAll('.group .sw')).toHaveLength(1);
+  });
+  it('COLO-A04-F12 adds and removes custom swatches with limits, duplicates and undo', async () => {
+    const el = await mount({
+      swatches: [],
+      allowCustomAdd: true,
+      customMax: 2,
+      defaultValue: SET[0]!,
+    });
+    const changed = vi.fn(),
+      rejected = vi.fn();
+    el.addEventListener('customSwatchesChange', changed);
+    el.addEventListener('customAddRejected', rejected);
+    const add = () =>
+      el.shadowRoot!.querySelector<HTMLButtonElement>('button.add')!;
+    add().click();
+    expect(el.addCustomSwatch()).toEqual({ ok: false, reason: 'duplicate' });
+    expect(el.addCustomSwatch(SET[1]!).ok).toBe(true);
+    await el.updateComplete;
+    expect(add().disabled).toBe(true);
+    expect(el.addCustomSwatch(SET[2]!)).toEqual({ ok: false, reason: 'max' });
+    expect(changed).toHaveBeenCalledTimes(2);
+    expect(sw(el)).toHaveLength(2);
+    press(sw(el)[0]!, 'Delete');
+    await el.updateComplete;
+    expect(sw(el)).toHaveLength(1);
+    el.shadowRoot!.querySelector<HTMLButtonElement>('button.undo')!.click();
+    await el.updateComplete;
+    expect(sw(el)).toHaveLength(2);
+    expect(sw(el)[0]!.getAttribute('aria-label')!.toLowerCase()).toBe(SET[0]);
+    el.removeCustomSwatch(0);
+    el.removeCustomSwatch(0);
+    await el.updateComplete;
+    await el.updateComplete;
+    expect(el.shadowRoot!.activeElement).toBe(add());
+    expect(rejected).toHaveBeenCalledTimes(2);
+  });
 });

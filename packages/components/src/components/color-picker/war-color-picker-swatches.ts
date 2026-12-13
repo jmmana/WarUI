@@ -96,13 +96,17 @@ export function selectedIndex(
   return list.findIndex((s) => colorKey(s.color) === key);
 }
 
-function select(host: SwatchesHost, swatch: WarColorPickerSwatch): void {
+function select(
+  host: SwatchesHost,
+  swatch: WarColorPickerSwatch,
+  source = 'preset',
+): void {
   if (host.disabled || host.readonly) return;
   host.setColor(swatch.color);
   host.event('swatchSelect', {
     color: cssHex(swatch.color),
     index: swatch.index,
-    source: 'preset',
+    source,
     paletteId: swatch.paletteId,
     label: swatch.label,
   });
@@ -249,6 +253,8 @@ interface Section {
   id: string | undefined;
   name: string | undefined;
   items: (WarColorPickerSwatch | 'none')[];
+  /** Where its swatches come from; presets are the default. */
+  source?: 'recent' | 'custom';
 }
 /** Sections in order: the plain swatches, then each named palette (empty ones are hidden). */
 function sectionsOf(host: SwatchesHost): Section[] {
@@ -263,6 +269,22 @@ function sectionsOf(host: SwatchesHost): Section[] {
     const items = swatchList(host, p.swatches, p.id);
     if (items.length) out.push({ id: p.id, name: p.name, items });
   }
+  const recent = recentsOf(host);
+  if (rec(host).showRecent && recent.length)
+    out.push({
+      id: '__recent',
+      name: shown(rec(host).recentLabel, 'Recent'),
+      items: swatchList(host, recent, undefined),
+      source: 'recent',
+    });
+  const custom = customsOf(host);
+  if (rec(host).allowCustomAdd || custom.length)
+    out.push({
+      id: '__custom',
+      name: shown(rec(host).customLabel, 'Custom'),
+      items: swatchList(host, custom, undefined),
+      source: 'custom',
+    });
   let n = 0;
   for (const sec of out)
     for (const sw of sec.items) if (sw !== 'none') sw.index = n++;
@@ -275,6 +297,248 @@ function sectionsOf(host: SwatchesHost): Section[] {
     out.push({ id: undefined, name: undefined, items: ['none'] });
   return out;
 }
+type Entry = WarColorPickerSwatchEntry;
+interface Collections {
+  recent: Entry[];
+  recentProp: unknown;
+  loaded: boolean;
+  custom: Entry[];
+  customProp: unknown;
+  removed?: { entry: Entry; index: number };
+  wired: boolean;
+}
+const collections = new WeakMap<SwatchesHost, Collections>();
+const collectionsOf = (host: SwatchesHost) => {
+  let c = collections.get(host);
+  if (!c)
+    collections.set(
+      host,
+      (c = {
+        recent: [],
+        recentProp: undefined,
+        loaded: false,
+        custom: [],
+        customProp: undefined,
+        wired: false,
+      }),
+    );
+  return c;
+};
+const keyOf = (host: SwatchesHost, entry: Entry): string | undefined => {
+  const input =
+    typeof entry === 'string' || !('color' in entry) ? entry : entry.color;
+  const c = host.parseAny(input as string | WarColorPickerColor);
+  return c ? colorKey({ h: c.h, s: c.s, v: c.v, a: c.a ?? 1 }) : undefined;
+};
+/** Recent colours: the controlled prop when given, else the session list trimmed to recentMax. */
+function recentsOf(host: SwatchesHost): Entry[] {
+  const c = collectionsOf(host);
+  wireRecents(host);
+  const prop = rec(host).recentColors as Entry[] | undefined;
+  const max = Math.max(0, Math.trunc(num(host, 'recentMax', 8)));
+  return (prop ?? c.recent).slice(0, max);
+}
+function noteRecent(host: SwatchesHost): void {
+  if (!rec(host).showRecent) return;
+  if (rec(host).showNoColor && isNoColor(host)) return;
+  const c = collectionsOf(host);
+  const prop = rec(host).recentColors as Entry[] | undefined;
+  const entry = cssHex(host.color);
+  const key = colorKey(host.color);
+  const list = [
+    entry,
+    ...(prop ?? c.recent).filter((e) => keyOf(host, e) !== key),
+  ].slice(0, Math.max(0, Math.trunc(num(host, 'recentMax', 8))));
+  if (!prop) c.recent = list;
+  host.event('recentChange', { colors: list });
+  void saveRecents(host, list);
+  host.requestUpdate();
+}
+function wireRecents(host: SwatchesHost): void {
+  const c = collectionsOf(host);
+  if (c.wired) return;
+  c.wired = true;
+  const mode = () => String(rec(host).recentCommitOn ?? 'change');
+  host.addEventListener(
+    'valueChange',
+    () => mode() === 'change' && noteRecent(host),
+  );
+  host.addEventListener(
+    'swatchSelect',
+    () => mode() === 'swatch' && queueMicrotask(() => noteRecent(host)),
+  );
+  void loadRecents(host);
+  const win = host.ownerDocument.defaultView;
+  win?.addEventListener('storage', (e) => {
+    if (e.key === storageKey(host)) void loadRecents(host);
+  });
+}
+const storageKey = (host: SwatchesHost) =>
+  shown(rec(host).recentStorageKey, 'war-color-picker:recent');
+interface Adapter {
+  load(key: string): unknown;
+  save(key: string, payload: unknown): unknown;
+  clear(key: string): unknown;
+}
+/** Adapter chosen by recentStorage: memory (none), the string local, or a custom object. */
+function adapterOf(host: SwatchesHost): Adapter | undefined {
+  const s = rec(host).recentStorage;
+  if (s && typeof s === 'object') return s as Adapter;
+  if (s !== 'local') return undefined;
+  const store = host.ownerDocument.defaultView?.localStorage;
+  return {
+    load: (k) => {
+      const raw = store?.getItem(k);
+      return raw ? JSON.parse(raw) : undefined;
+    },
+    save: (k, p) => store?.setItem(k, JSON.stringify(p)),
+    clear: (k) => store?.removeItem(k),
+  };
+}
+const SCHEMA = 1;
+async function loadRecents(host: SwatchesHost): Promise<void> {
+  const adapter = adapterOf(host);
+  if (!adapter) return;
+  try {
+    const payload = (await adapter.load(storageKey(host))) as
+      { version?: number; colors?: unknown } | undefined;
+    if (!payload) return;
+    if (payload.version !== SCHEMA || !Array.isArray(payload.colors))
+      throw new Error('Unsupported stored schema');
+    collectionsOf(host).recent = payload.colors.filter(
+      (e): e is string => typeof e === 'string' && Boolean(host.parseAny(e)),
+    );
+    host.requestUpdate();
+  } catch (error) {
+    collectionsOf(host).recent = [];
+    host.event('storageError', { operation: 'load', error });
+  }
+}
+async function saveRecents(host: SwatchesHost, list: Entry[]): Promise<void> {
+  const adapter = adapterOf(host);
+  if (!adapter) return;
+  try {
+    await adapter.save(storageKey(host), { version: SCHEMA, colors: list });
+  } catch (error) {
+    host.event('storageError', { operation: 'save', error });
+  }
+}
+function clearRecent(host: SwatchesHost): void {
+  const c = collectionsOf(host);
+  c.recent = [];
+  host.event('recentChange', { colors: [] });
+  const adapter = adapterOf(host);
+  if (adapter)
+    void Promise.resolve()
+      .then(() => adapter.clear(storageKey(host)))
+      .catch((error) =>
+        host.event('storageError', { operation: 'clear', error }),
+      );
+  host.requestUpdate();
+}
+
+/** Custom swatches: the prop is the initial list; later edits stay in memory. */
+function customsOf(host: SwatchesHost): Entry[] {
+  const c = collectionsOf(host);
+  const prop = rec(host).customSwatches;
+  if (prop !== c.customProp) {
+    c.customProp = prop;
+    c.custom = [...((prop as Entry[] | undefined) ?? [])];
+  }
+  return c.custom;
+}
+const emitCustom = (host: SwatchesHost) =>
+  host.event('customSwatchesChange', {
+    swatches: collectionsOf(host).custom.map((e) =>
+      typeof e === 'string' ? e : { ...(e as object) },
+    ),
+  });
+export function addCustom(
+  host: SwatchesHost,
+  color?: string | WarColorPickerColor,
+): { ok: boolean; reason?: string } {
+  const c = collectionsOf(host);
+  customsOf(host);
+  const reject = (reason: string) => {
+    host.event('customAddRejected', { reason });
+    return { ok: false, reason };
+  };
+  const parsed = color === undefined ? host.color : host.parseAny(color);
+  if (!parsed) return reject('invalid');
+  const full = { h: parsed.h, s: parsed.s, v: parsed.v, a: parsed.a ?? 1 };
+  if (rec(host).showNoColor && color === undefined && isNoColor(host))
+    return reject('no-color');
+  if (c.custom.length >= Math.max(0, Math.trunc(num(host, 'customMax', 16))))
+    return reject('max');
+  const key = colorKey(full);
+  if (
+    !rec(host).allowDuplicates &&
+    c.custom.some((e) => keyOf(host, e) === key)
+  )
+    return reject('duplicate');
+  c.custom.push(cssHex(full));
+  emitCustom(host);
+  host.requestUpdate();
+  return { ok: true };
+}
+export function removeCustom(host: SwatchesHost, index: number): boolean {
+  const c = collectionsOf(host);
+  customsOf(host);
+  if (
+    rec(host).allowCustomRemove === false ||
+    index < 0 ||
+    index >= c.custom.length
+  )
+    return false;
+  const [entry] = c.custom.splice(index, 1);
+  c.removed = { entry: entry!, index };
+  emitCustom(host);
+  host.requestUpdate();
+  if (c.custom.length === 0)
+    void host.updateComplete.then(() =>
+      host.shadowRoot?.querySelector<HTMLElement>('button.add')?.focus(),
+    );
+  else focusSwatch(host, viewOf(host).focus ?? 0);
+  return true;
+}
+function undoCustom(host: SwatchesHost): boolean {
+  const c = collectionsOf(host);
+  if (!c.removed) return false;
+  c.custom.splice(c.removed.index, 0, c.removed.entry);
+  c.removed = undefined;
+  emitCustom(host);
+  host.requestUpdate();
+  return true;
+}
+function customControls(host: SwatchesHost): TemplateResult | typeof nothing {
+  const c = collectionsOf(host);
+  const max = Math.max(0, Math.trunc(num(host, 'customMax', 16)));
+  const noColor = Boolean(rec(host).showNoColor) && isNoColor(host);
+  return html`${
+    rec(host).allowCustomAdd
+      ? html`<button
+          type="button"
+          class="add"
+          aria-label="Add current color"
+          ?disabled=${host.disabled || host.readonly || c.custom.length >= max || noColor}
+          @click=${() => addCustom(host)}
+        >
+          +
+        </button>`
+      : nothing
+  }${
+    c.removed
+      ? html`<button
+          type="button"
+          class="undo"
+          @click=${() => undoCustom(host)}
+        >
+          Undo
+        </button>`
+      : nothing
+  }`;
+}
+
 const collapsed = new WeakMap<SwatchesHost, Set<string>>();
 const activeTab = new WeakMap<SwatchesHost, string>();
 
@@ -386,7 +650,7 @@ function render(host: SwatchesHost): TemplateResult | undefined {
           aria-describedby=${tips && view.tip === i && text !== name ? `${host.panelId}-tip` : nothing}
           tabindex=${i === tabIndex ? '0' : '-1'}
           ?disabled=${host.disabled}
-          @click=${() => (isNone ? selectNone(host) : select(host, sw!))}
+          @click=${() => (isNone ? selectNone(host) : select(host, sw!, sec.source ?? 'preset'))}
           @pointerenter=${() => tips && show(i, delay)}
           @pointerleave=${hide}
           @pointerdown=${(e: PointerEvent) =>
@@ -415,6 +679,15 @@ function render(host: SwatchesHost): TemplateResult | undefined {
               wrap,
               isRtl(host),
             );
+            if (
+              (e.key === 'Delete' || e.key === 'Backspace') &&
+              sec.source === 'custom' &&
+              sw
+            ) {
+              e.preventDefault();
+              removeCustom(host, local);
+              return;
+            }
             if (to === undefined) return;
             e.preventDefault();
             if (to !== local) focusSwatch(host, base + to);
@@ -444,6 +717,7 @@ function render(host: SwatchesHost): TemplateResult | undefined {
   const closed = collapsed.get(host) ?? new Set<string>();
   const group = (sec: Section) => {
     if (sec.id === undefined || !sec.name) return grid(sec);
+    const extra = sec.source === 'custom' ? customControls(host) : nothing;
     const open = !closed.has(sec.id);
     const id = `${host.panelId}-g-${sec.id}`;
     return html`<div class="group" role="group" aria-labelledby=${id}>
@@ -467,7 +741,7 @@ function render(host: SwatchesHost): TemplateResult | undefined {
             </button>`
           : html`<h4 id=${id} class="gh">${sec.name}</h4>`
       }
-      <div id=${`${id}-body`} ?hidden=${!open}>${grid(sec)}</div>
+      <div id=${`${id}-body`} ?hidden=${!open}>${grid(sec)}${extra}</div>
     </div>`;
   };
   const tabs = () =>
@@ -555,6 +829,16 @@ for (const [name, type] of [
   ['swatchColumns', Number],
   ['keyboardWrap', String],
   ['swatchOnly', Boolean],
+  ['showRecent', Boolean],
+  ['recentMax', Number],
+  ['recentCommitOn', String],
+  ['recentStorageKey', String],
+  ['recentLabel', String],
+  ['customLabel', String],
+  ['allowCustomAdd', Boolean],
+  ['allowCustomRemove', Boolean],
+  ['allowDuplicates', Boolean],
+  ['customMax', Number],
   ['paletteLayout', String],
   ['collapsibleGroups', Boolean],
   ['activePaletteId', String],
@@ -578,6 +862,9 @@ for (const [name, type] of [
   });
 for (const name of [
   'swatches',
+  'recentColors',
+  'recentStorage',
+  'customSwatches',
   'palettes',
   'swatchTooltipFormat',
   'swatchAriaLabel',
@@ -585,6 +872,23 @@ for (const name of [
   'indicatorContrastColors',
 ])
   WarColorPicker.createProperty(name, { attribute: false });
+Object.defineProperties(WarColorPicker.prototype, {
+  clearRecent: {
+    value(this: SwatchesHost) {
+      clearRecent(this);
+    },
+  },
+  addCustomSwatch: {
+    value(this: SwatchesHost, color?: string | WarColorPickerColor) {
+      return addCustom(this, color);
+    },
+  },
+  removeCustomSwatch: {
+    value(this: SwatchesHost, index: number) {
+      return removeCustom(this, index);
+    },
+  },
+});
 Object.defineProperty(WarColorPicker.prototype, 'focusSwatch', {
   value(this: SwatchesHost, index: number) {
     const list = swatchList(this);
