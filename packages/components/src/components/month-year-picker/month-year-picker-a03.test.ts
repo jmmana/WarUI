@@ -706,4 +706,34 @@ describe('WarMonthYearPicker A03 — Multiple and Discrete Selection', () => {
     expect(events[0]?.added).toHaveLength(11);
     expect(events[0]?.removed).toHaveLength(0);
   });
+
+  it('MONT-A03-F25 Imperative selection API', async () => {
+    const el = await makeMulti({
+      maxSelections: 2,
+      isItemDisabled: (i: { year: number; month?: number }) => i.month === 2,
+      lockedValues: ['2025-01'],
+      defaultMultiValue: ['2025-01'],
+    });
+    // selectValues respects disabled & maxSelections and returns rejected list
+    const r1 = el.selectValues(['2025-02', '2025-03', '2025-04']);
+    expect(r1.selection).toEqual([
+      { year: 2025, month: 1 },
+      { year: 2025, month: 3 },
+    ]);
+    expect(r1.rejected.map((x) => x.reason)).toEqual([
+      'disabled',
+      'max-selections',
+    ]);
+
+    // Idempotent when selecting already-selected values
+    let changes = 0;
+    el.addEventListener('war-selection-change', () => changes++);
+    el.selectValues(['2025-01', '2025-03']);
+    expect(changes).toBe(0);
+
+    // silent:true suppresses change event; force:true overrides locked/max
+    const r2 = el.selectValues(['2025-04'], { force: true, silent: true });
+    expect(r2.selection).toHaveLength(3);
+    expect(changes).toBe(0);
+  });
 });
