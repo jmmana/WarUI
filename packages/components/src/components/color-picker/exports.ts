@@ -192,3 +192,40 @@ export {
   ENTRY_POINTS,
 } from './integration-data.js';
 export { createValueAccessor } from './war-color-picker-adapters.js';
+import './war-color-picker-devx.js';
+export {
+  getApiMetadata,
+  searchApi,
+  apiSnapshot,
+  diffApi,
+  auditAccessibility,
+  verifyKeyRow,
+  verifyAll,
+  TEST_ID_PARTS,
+  PUBLIC_METHODS,
+} from './war-color-picker-devx.js';
+export type {
+  ApiEntry,
+  Stability,
+  WarningDetail,
+} from './war-color-picker-devx.js';
+export {
+  API_VERSION,
+  SEMVER_POLICY_URL,
+  PLAYGROUND_DEFAULTS,
+  PLAYGROUND_MAPPING,
+  playgroundOptions,
+  generateSnippet,
+  KEYBOARD_MAP,
+  mulberry32,
+  colorEquals,
+  fuzzString,
+  WARNING_CODES,
+  DEPRECATIONS as COLOR_PICKER_DEPRECATIONS,
+  CHANGELOG,
+  DOCS_VERSIONS,
+  isSupported,
+  versionedPath,
+  galleryMatrix,
+  mapLegacyOptions,
+} from './devx-data.js';
