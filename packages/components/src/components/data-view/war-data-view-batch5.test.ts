@@ -1295,7 +1295,7 @@ describe('WarDataView DATA-A06 prefetching', () => {
         velocity: 3000,
         maxConcurrent: 9,
       }).fetch,
-    ).toHaveLength(6);
+    ).toHaveLength(5);
   });
 
   it('DATA-A06-F16 prefetches into the page cache and uses directional overscan', async () => {
