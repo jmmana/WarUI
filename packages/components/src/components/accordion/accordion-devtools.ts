@@ -505,3 +505,110 @@ export async function replayAccordionKeyScenario(
   }
   return results;
 }
+
+export type WarAccordionAxeImpact = 'minor' | 'moderate' | 'serious' | 'critical';
+export interface WarAccordionAxeViolation {
+  id: string;
+  impact: WarAccordionAxeImpact;
+  help: string;
+  target: string;
+  /** `component` for WarAccordion's own markup, `content` for consumer panel content. */
+  source: 'component' | 'content';
+}
+export interface WarAccordionAxeReport {
+  violations: WarAccordionAxeViolation[];
+  checked: number;
+}
+/** Minimal axe-core surface so CI can pass the real engine. */
+export interface WarAccordionAxeEngine {
+  run(
+    context: Element,
+    options?: unknown,
+  ): Promise<{
+    violations: {
+      id: string;
+      impact?: string | null;
+      help: string;
+      nodes: { target: unknown[] }[];
+    }[];
+  }>;
+}
+
+const accessibleName = (trigger: HTMLElement): string =>
+  (
+    trigger.getAttribute('aria-label') ||
+    [...trigger.querySelectorAll('*')]
+      .filter((node) => node.getAttribute('aria-hidden') !== 'true')
+      .map((node) => node.textContent)
+      .join(' ') ||
+    trigger.textContent ||
+    ''
+  ).trim();
+
+/** Built-in structural audit of trigger roles, aria-expanded, aria-controls, region labels and headings. */
+export function auditAccordionAccessibility(
+  accordion: WarAccordion,
+): WarAccordionAxeReport {
+  const violations: WarAccordionAxeViolation[] = [];
+  let checked = 0;
+  for (const item of accordion.getItems()) {
+    const root = item.shadowRoot;
+    if (!root) continue;
+    const label = item.header || item.value;
+    const add = (
+      id: string,
+      impact: WarAccordionAxeImpact,
+      help: string,
+    ): void => {
+      violations.push({ id, impact, help, target: `war-accordion-item[value="${item.value}"]`, source: 'component' });
+    };
+    const trigger = root.querySelector<HTMLElement>('[part=trigger]');
+    const panel = root.querySelector<HTMLElement>('.panel');
+    const heading = root.querySelector<HTMLElement>('[role=heading]');
+    checked += 1;
+    if (!trigger) {
+      add('button-name', 'critical', `${label}: trigger missing`);
+      continue;
+    }
+    if (!accessibleName(trigger)) add('button-name', 'critical', `${label}: trigger needs an accessible name`);
+    if (!trigger.hasAttribute('aria-expanded')) add('aria-required-attr', 'critical', `${label}: aria-expanded missing`);
+    const controls = trigger.getAttribute('aria-controls');
+    if (controls && !root.getElementById(controls))
+      add('aria-valid-attr-value', 'critical', `${label}: aria-controls points to a missing panel`);
+    if (!heading) add('heading-order', 'moderate', `${label}: trigger is not inside a heading`);
+    else {
+      const level = Number(heading.getAttribute('aria-level'));
+      if (!(level >= 1 && level <= 6)) add('heading-order', 'moderate', `${label}: invalid heading level ${level}`);
+    }
+    if (panel && panel.getAttribute('role') === 'region' && !panel.hasAttribute('aria-labelledby') && !panel.hasAttribute('aria-label'))
+      add('aria-region-name', 'serious', `${label}: region needs a name`);
+    for (const decorative of root.querySelectorAll('[part=indicator]'))
+      if (decorative.getAttribute('aria-hidden') !== 'true' && trigger.contains(decorative))
+        add('aria-hidden-icon', 'moderate', `${label}: decorative icon is exposed`);
+  }
+  return { violations, checked };
+}
+
+/** Runs the built-in audit and, when given, the real axe engine on the demo subtree only. */
+export async function runAxe(
+  accordion: WarAccordion,
+  axe?: WarAccordionAxeEngine,
+): Promise<WarAccordionAxeReport> {
+  const report = auditAccordionAccessibility(accordion);
+  if (axe) {
+    const result = await axe.run(accordion);
+    for (const violation of result.violations)
+      report.violations.push({
+        id: violation.id,
+        impact: (violation.impact ?? 'minor') as WarAccordionAxeImpact,
+        help: violation.help,
+        target: JSON.stringify(violation.nodes[0]?.target?.[0] ?? '').replace(/^"|"$/g, ''),
+        source: 'content',
+      });
+  }
+  return report;
+}
+
+/** True when any serious or critical violation is present, which fails CI. */
+export const hasBlockingAxeViolation = (report: WarAccordionAxeReport): boolean =>
+  report.violations.some((v) => v.impact === 'serious' || v.impact === 'critical');

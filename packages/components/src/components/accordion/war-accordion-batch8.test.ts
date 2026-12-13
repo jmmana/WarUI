@@ -105,3 +105,38 @@ it('ACCO-A12-F12 keyboard scenarios move focus as specified in every orientation
   const el = await mount();
   expect(el.loopFocus).toBe(true);
 });
+
+it('ACCO-A12-F13 axe audit passes for valid states and flags broken configurations, scanning only the subtree', async () => {
+  const d = await import('./accordion-devtools.js');
+  const variants: Partial<WarAccordion>[] = [
+    {},
+    { orientation: 'horizontal' },
+    { dir: 'rtl' },
+    { defaultValue: 'billing' },
+    { headingLevel: 4 },
+  ];
+  for (const variant of variants) {
+    const el = await mount(variant);
+    const report = await d.runAxe(el);
+    expect(report.violations, JSON.stringify(variant)).toEqual([]);
+    expect(report.checked).toBe(3);
+    el.remove();
+  }
+  const el = await mount();
+  const trigger = el.getItems()[0]!.shadowRoot!.querySelector('[part=trigger]')!;
+  trigger.removeAttribute('aria-expanded');
+  trigger.setAttribute('aria-controls', 'nope');
+  const report = await d.runAxe(el);
+  expect(report.violations.map((v) => v.id)).toEqual(
+    expect.arrayContaining(['aria-required-attr', 'aria-valid-attr-value']),
+  );
+  expect(d.hasBlockingAxeViolation(report)).toBe(true);
+  const engine = {
+    run: (ctx: Element) =>
+      Promise.resolve({
+        violations: [{ id: 'x', impact: 'minor', help: 'h', nodes: [{ target: [ctx.localName] }] }],
+      }),
+  };
+  const merged = await d.runAxe(await mount(), engine);
+  expect(merged.violations.at(-1)).toMatchObject({ source: 'content', target: 'war-accordion-list' });
+});
