@@ -319,6 +319,15 @@ export class WarColorPicker extends WarElement {
       }) => WarColorPickerTemplateResult | string)
     | undefined;
   declare apca: boolean | undefined;
+  declare contrastOverlay: boolean | undefined;
+  declare contrastOverlayLevel:
+    'AA' | 'AAA' | 'AA-large' | 'ui-component' | undefined;
+  declare contrastOverlayStyle: 'hatch' | 'dim' | 'contour-only' | undefined;
+  declare contrastOverlayResolution: 'low' | 'medium' | 'high' | undefined;
+  declare contrastOverlayAlgorithm: 'wcag' | 'apca' | undefined;
+  declare contrastOverlayTarget: number | string | undefined;
+  declare contrastOverlayCompare: boolean | undefined;
+  declare apcaTargets: Record<string, number> | undefined;
   declare apcaPolarityDisplay: 'signed' | 'absolute' | undefined;
   declare harmonies:
     ('complementary' | 'analogous' | 'triadic' | 'tetradic')[] | undefined;
@@ -773,6 +782,7 @@ export class WarColorPicker extends WarElement {
   }
   protected override updated(changed: PropertyValues<this>): void {
     this.paint();
+    features.safe?.paint(this as unknown as SwatchesHost);
     features.responsive?.watchSize(this as unknown as ResponsiveHost);
     this.syncInert();
     this.syncInput();

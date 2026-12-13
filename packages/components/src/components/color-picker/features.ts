@@ -211,8 +211,13 @@ export interface SwatchesHost extends FieldsHost {
 export interface SwatchesFeature {
   render(host: SwatchesHost): TemplateResult | undefined;
 }
+export interface SafeFeature {
+  paint(host: SwatchesHost): void;
+  hint(host: SwatchesHost): TemplateResult | undefined;
+}
 export const features: {
   intel?: IntelFeature;
+  safe?: SafeFeature;
   swatches?: SwatchesFeature;
   fields?: FieldsFeature;
   layout?: LayoutFeature;
