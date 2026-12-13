@@ -2034,4 +2034,44 @@ describe('WarDataView DATA-A07 controlled selection and disabled items', () => {
       .dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
     expect(follow.selectedKeys).toEqual([1]);
   });
+
+  it('DATA-A07-F12 activation is separate from selection', async () => {
+    vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(() => {});
+    const onItemActivate = vi.fn();
+    const element = await make({
+      activationTrigger: 'double-click',
+      onItemActivate,
+      isItemDisabled: (item: { off: boolean }) => item.off,
+      itemHref: (_: unknown, key: number) => `#${key}`,
+    });
+    const row = (index: number): HTMLElement =>
+      element.shadowRoot!.querySelectorAll<HTMLElement>('[role="row"]')[index]!;
+    expect(row(0).querySelector('a')?.getAttribute('href')).toBe('#0');
+    row(0).click();
+    expect(onItemActivate).not.toHaveBeenCalled();
+    row(0).click();
+    row(0).dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    expect(onItemActivate).toHaveBeenCalledTimes(1);
+    expect(element.selectedKeys).toEqual([0]);
+    row(2).dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
+    );
+    expect(onItemActivate).toHaveBeenLastCalledWith(
+      expect.objectContaining({ key: 2, source: 'keyboard' }),
+    );
+    row(4).dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    expect(onItemActivate).toHaveBeenCalledTimes(2);
+    row(4).dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
+    );
+    expect(onItemActivate).toHaveBeenCalledTimes(2);
+    row(5).dispatchEvent(
+      new MouseEvent('click', { bubbles: true, ctrlKey: true }),
+    );
+    expect(element.selectedKeys).toEqual([0]);
+    row(6)
+      .querySelector('a')!
+      .dispatchEvent(new MouseEvent('click', { bubbles: true, ctrlKey: true }));
+    expect(element.selectedKeys).toEqual([0]);
+  });
 });

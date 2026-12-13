@@ -130,6 +130,13 @@ import type {
   rowTabindex,
   selectionKeydown,
 } from './selectionkeys.js';
+import type {
+  activateItem,
+  onRowClick,
+  onRowDoubleClick,
+  onRowEnter,
+  renderItemLink,
+} from './selectionactivate.js';
 import type { applyTransaction } from './perfharness.js';
 import type {
   focusIndex,
@@ -287,6 +294,11 @@ export interface WarDataViewFeatureSet {
   syncCursor?: typeof syncCursor;
   applySelection?: typeof applySelection;
   syncSelection?: typeof syncSelection;
+  activateItem?: typeof activateItem;
+  onRowClick?: typeof onRowClick;
+  onRowDoubleClick?: typeof onRowDoubleClick;
+  onRowEnter?: typeof onRowEnter;
+  renderItemLink?: typeof renderItemLink;
   rowTabindex?: typeof rowTabindex;
   onRowFocus?: typeof onRowFocus;
   selectionKeydown?: typeof selectionKeydown;

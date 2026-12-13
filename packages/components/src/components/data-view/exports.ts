@@ -290,6 +290,7 @@ export type {
 import './selection.js';
 import './selectionkeep.js';
 import './selectionkeys.js';
+import './selectionactivate.js';
 export type {
   WarDataViewSelectAllState,
   WarDataViewSelectionChange,

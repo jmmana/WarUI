@@ -5658,9 +5658,13 @@ export class WarDataView extends WarElement {
       aria-selected=${String(F.isSelected ? F.isSelected(this as never, key) : this.selectedKeys.includes(key))}
       @click=${(event: MouseEvent) => {
         if (this.selectionOptions)
-          F.applySelection?.(this as never, key, event, 'pointer');
+          F.onRowClick?.(this as never, key, item, event);
         this.onItemClick?.(item, key);
         this.emit('item-click', { item, key });
+      }}
+      @dblclick=${() => {
+        if (this.selectionOptions)
+          F.onRowDoubleClick?.(this as never, key, item);
       }}
       @focusin=${() => {
         this.focusedKey = key;
@@ -5724,13 +5728,18 @@ export class WarDataView extends WarElement {
         }
         if (event.key === ' ' || event.key === 'Enter') {
           event.preventDefault();
-          if (this.selectionOptions)
+          if (this.selectionOptions) {
+            if (
+              event.key === 'Enter' &&
+              F.onRowEnter?.(this as never, key, item)
+            )
+              return;
             F.applySelection?.(this as never, key, event, 'keyboard');
-          else this.toggleSelection(key);
+          } else this.toggleSelection(key);
         }
       }}
     >
-      ${this.selectionOptions ? F.renderSelectionCheckbox?.(this as never, key) : nothing}${
+      ${this.selectionOptions ? html`${F.renderSelectionCheckbox?.(this as never, key)}${F.renderItemLink?.(this as never, key, item)}` : nothing}${
         this.layout === 'table' && this.rowColumns.length && !this.isStacked()
           ? this.rowContent(key, item, index)
           : html`<div
