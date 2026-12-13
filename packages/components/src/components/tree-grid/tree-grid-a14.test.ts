@@ -644,3 +644,58 @@ test('TREE-A14-F13 each feature module is a separate file a bundler can drop', a
   // the registry imports no controller module; controllers import nothing from it except the gate
   expect(features).not.toMatch(/from '\.\/tree-(selection|editing|io|query)/);
 });
+
+test('TREE-A14-F14 budgets are measured on a reproducible fixture, validated and enforced', async () => {
+  const { gzipSync } = await import('node:zlib');
+  const { default: budgetJson } = (await import('./size-budget.json')) as {
+    default: any;
+  };
+  const {
+    treeBudgetReport,
+    treeAssertBudget,
+    treeValidateBudget,
+    treeReleaseReport,
+  } = await import('./tree-size-budget.js');
+  const sources = import.meta.glob('./*.ts', {
+    query: '?raw',
+    import: 'default',
+    eager: true,
+  }) as Record<string, string>;
+  expect(treeValidateBudget(budgetJson)).toEqual([]);
+  const measure = () =>
+    Object.fromEntries(
+      Object.entries(
+        budgetJson.budget as Record<string, { files: string[] }>,
+      ).map(([k, v]) => [
+        k,
+        v.files.reduce(
+          (n, f) => n + gzipSync(sources[`./${f}`]!, { level: 9 }).length,
+          0,
+        ),
+      ]),
+    );
+  // measuring twice gives the same numbers
+  expect(measure()).toEqual(measure());
+  const sizes = measure();
+  const rows = treeBudgetReport(budgetJson, sizes);
+  treeAssertBudget(rows);
+  // an entry over budget is flagged and fails the check
+  const bad = treeBudgetReport(budgetJson, {
+    ...sizes,
+    'feature.sort': 10 ** 6,
+  });
+  expect(bad.find((r) => r.entry === 'feature.sort')!.overBudget).toBe(true);
+  expect(() => treeAssertBudget(bad)).toThrow(/feature\.sort/);
+  expect(
+    treeReleaseReport(budgetJson, '0.1.0').every((r) => r.delta === undefined),
+  ).toBe(true);
+  expect(() => treeReleaseReport(budgetJson, '9.9.9')).toThrow(
+    /unknown release/,
+  );
+  expect(
+    treeValidateBudget({
+      ...budgetJson,
+      budget: { weird: { files: [], max: 0 } },
+    }),
+  ).toHaveLength(3);
+});

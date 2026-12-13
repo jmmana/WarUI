@@ -1,0 +1,67 @@
+{
+  "$schema": "./size-budget.schema.json",
+  "unit": "bytes",
+  "compression": "gzip",
+  "fixture": "source files of the listed modules, gzip level 9",
+  "budget": {
+    "core": {
+      "files": [
+        "war-tree-grid.ts",
+        "tree-platform.ts"
+      ],
+      "max": 26000
+    },
+    "adapter.factory": {
+      "files": [
+        "tree-core-factory.ts"
+      ],
+      "max": 1800
+    },
+    "adapter.kit": {
+      "files": [
+        "tree-adapters.ts",
+        "tree-renderers.ts",
+        "tree-events.ts"
+      ],
+      "max": 7500
+    },
+    "feature.selection": {
+      "files": [
+        "tree-selection.ts"
+      ],
+      "max": 13000
+    },
+    "feature.sort": {
+      "files": [
+        "tree-query.ts"
+      ],
+      "max": 16500
+    },
+    "feature.edit": {
+      "files": [
+        "tree-editing.ts"
+      ],
+      "max": 11500
+    },
+    "feature.export": {
+      "files": [
+        "tree-io.ts"
+      ],
+      "max": 12000
+    }
+  },
+  "releases": [
+    {
+      "version": "0.1.0",
+      "sizes": {
+        "core": 22399,
+        "adapter.factory": 1312,
+        "adapter.kit": 6039,
+        "feature.selection": 11021,
+        "feature.sort": 14192,
+        "feature.edit": 9984,
+        "feature.export": 10266
+      }
+    }
+  ]
+}
