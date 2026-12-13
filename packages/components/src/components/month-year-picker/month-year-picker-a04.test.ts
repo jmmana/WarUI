@@ -291,4 +291,25 @@ describe('WarMonthYearPicker A04 — Panel Views and Drill Navigation', () => {
     await el.updateComplete;
     expect(order).toEqual(['navigate', 'view-change']);
   });
+
+  it('MONT-A04-F12 Animated vs Instant View Transitions', async () => {
+    // Instant ('none') fires neither transitionStart nor transitionEnd
+    const instant = await makeView({ transition: 'none' });
+    let starts = 0;
+    let ends = 0;
+    instant.addEventListener('war-transition-start', () => starts++);
+    instant.addEventListener('war-transition-end', () => ends++);
+    await instant.drillUp();
+    expect(starts).toBe(0);
+    expect(ends).toBe(0);
+
+    // Animated ('zoom') fires both once per view change
+    const anim = await makeView({ transition: 'zoom', transitionDuration: 15 });
+    anim.addEventListener('war-transition-start', () => starts++);
+    anim.addEventListener('war-transition-end', () => ends++);
+    await anim.drillUp();
+    expect(starts).toBe(1);
+    expect(ends).toBe(1);
+    expect(pickerGrid(anim)?.getAttribute('data-transition')).toBe('zoom');
+  });
 });
