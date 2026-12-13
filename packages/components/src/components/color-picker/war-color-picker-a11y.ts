@@ -508,7 +508,16 @@ function after(host: SwatchesHost): void {
       setAttr(hue, 'aria-valuetext', text);
   }
   areaSliders(host, h.color);
+  const locale = String(rec(host).locale ?? '');
+  const seen = locales.get(host);
+  locales.set(host, locale);
+  if (seen !== undefined && seen !== locale) {
+    const detail = { locale, previous: seen };
+    host.event('localeChange', detail);
+    (rec(host).onLocaleChange as ((d: unknown) => void) | undefined)?.(detail);
+  }
 }
+const locales = new WeakMap<object, string>();
 
 const AXIS_PROPS = [
   'hueLabel',
@@ -528,6 +537,9 @@ const AXIS_PROPS = [
   'pageStepPerAxis',
   'homeEndAxisInArea',
   'areaCornerKeys',
+  'onLocaleChange',
+  'messages',
+  'locale',
 ] as const;
 for (const name of AXIS_PROPS)
   WarColorPicker.createProperty(name, { attribute: false });

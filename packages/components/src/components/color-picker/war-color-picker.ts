@@ -506,6 +506,24 @@ export class WarColorPicker extends WarElement {
     Partial<Record<'h' | 's' | 'v' | 'a', number>> | undefined;
   declare homeEndAxisInArea: 'saturation' | 'brightness' | undefined;
   declare areaCornerKeys: boolean | undefined;
+  declare onLocaleChange:
+    ((detail: { locale: string; previous: string }) => void) | undefined;
+  declare focusRingStyle: 'dual' | 'theme' | undefined;
+  declare forceFocusRing: boolean | undefined;
+  declare forcedColorsStrategy: 'auto' | 'preserve-swatches' | undefined;
+  declare forcedColorsEmulate: boolean | undefined;
+  declare contrast: 'auto' | 'standard' | 'high' | undefined;
+  declare onContrastModeChange:
+    ((detail: { mode: string; source: string }) => void) | undefined;
+  declare reducedMotion: 'auto' | 'always' | 'never' | undefined;
+  declare animateThumb: boolean | undefined;
+  declare minTargetSize: number | undefined;
+  declare auditTargets: () => {
+    element: Element;
+    width: number;
+    height: number;
+  }[];
+  declare readonly suggestedDensity: 'comfortable' | 'default';
   declare apcaTargets: Record<string, number> | undefined;
   declare apcaPolarityDisplay: 'signed' | 'absolute' | undefined;
   declare harmonies:

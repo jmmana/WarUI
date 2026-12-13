@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import './war-color-picker.js';
 import './war-color-picker-a11y.js';
+import './war-color-picker-a11y-ui.js';
 import type { WarColorPicker } from './war-color-picker.js';
 
 const hsv = (h: number, s = 80, v = 80, a = 1) => ({ h, s, v, a });
@@ -276,5 +277,147 @@ describe('WarColorPicker area A08 accessibility', () => {
     await el.updateComplete;
     await el.updateComplete;
     expect(el.getColorName().length).toBeGreaterThan(0);
+  });
+
+  const style = (el: WarColorPicker) =>
+    el.shadowRoot!.querySelector('style[data-a11y-ui]')!.textContent!;
+  const stubMedia = (matching: string[]) => {
+    const original = window.matchMedia;
+    window.matchMedia = ((query: string) => ({
+      matches: matching.includes(query),
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    })) as unknown as typeof window.matchMedia;
+    return () => {
+      window.matchMedia = original;
+    };
+  };
+
+  it('COLO-A08-F07 switches locale at runtime and reports the change', async () => {
+    const el = await mount({ value: hsv(210, 70, 80, 0.5), locale: 'de' });
+    const alpha = slider(el, 'alpha')!;
+    expect(alpha.getAttribute('aria-label')).toBe('Deckkraft');
+    const changed = vi.fn();
+    el.onLocaleChange = changed;
+    el.locale = 'fr';
+    await el.updateComplete;
+    expect(alpha.getAttribute('aria-label')).toBe('Opacité');
+    expect(changed).toHaveBeenCalledWith({ locale: 'fr', previous: 'de' });
+    el.messages = { alpha: 'Custom' };
+    await el.updateComplete;
+    expect(alpha.getAttribute('aria-label')).toBe('Custom');
+  });
+  it('COLO-A08-F07 falls back to English with a warning for missing keys', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const el = await mount({
+      value: hsv(210, 70, 80),
+      locale: 'de',
+      colorNameMode: 'descriptive',
+    });
+    expect(el.getColorName().length).toBeGreaterThan(0);
+    expect(warn).toHaveBeenCalled();
+  });
+  it('COLO-A08-F07 uses a custom namer and falls back when it throws or returns nothing', async () => {
+    const el = await mount({
+      value: hsv(210, 70, 80),
+      colorNamer: () => 'brand',
+    });
+    expect(el.getColorName()).toBe('brand');
+    el.colorNamer = () => {
+      throw new Error('slow');
+    };
+    el.colorNameMode = 'descriptive';
+    expect(el.getColorName().length).toBeGreaterThan(0);
+    expect(el.getColorName()).not.toBe('brand');
+    el.colorNamer = () => '';
+    expect(el.getColorName()).not.toBe('');
+  });
+  it('COLO-A08-F08 draws a dual focus ring and forces it for screenshots', async () => {
+    const el = await mount({ value: hsv(210, 70, 80), forceFocusRing: true });
+    const css = style(el);
+    expect(css).toContain('--war-focus-ring-width');
+    expect(css).toContain('--war-focus-ring-inner');
+    expect(css).toContain('[role="slider"]:focus-visible .thumb');
+    expect(el.hasAttribute('data-force-focus')).toBe(true);
+    el.focusRingStyle = 'theme';
+    await el.updateComplete;
+    expect(style(el)).not.toContain('--war-focus-ring-inner');
+  });
+  it('COLO-A08-F08 warns once when the ring colour is transparent', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const el = document.createElement(
+      'war-color-picker',
+    ) as unknown as WarColorPicker;
+    el.style.setProperty('--war-focus-ring-inner', 'transparent');
+    document.body.append(el);
+    await el.updateComplete;
+    el.requestUpdate();
+    await el.updateComplete;
+    expect(
+      warn.mock.calls.filter((c) => String(c[0]).includes('focus ring')).length,
+    ).toBe(1);
+  });
+  it('COLO-A08-F13 keeps surfaces true to their colours and follows forced colors', async () => {
+    const el = await mount({
+      value: hsv(210, 70, 80),
+      forcedColorsEmulate: true,
+    });
+    expect(el.getAttribute('data-forced-colors')).toBe('emulated');
+    const css = style(el);
+    expect(css).toContain('@media (forced-colors:active)');
+    expect(css).toContain('forced-color-adjust:none');
+    el.forcedColorsEmulate = false;
+    await el.updateComplete;
+    expect(el.hasAttribute('data-forced-colors')).toBe(false);
+    const restore = stubMedia(['(forced-colors: active)']);
+    el.forcedColorsStrategy = 'preserve-swatches';
+    await el.updateComplete;
+    restore();
+    expect(el.getAttribute('data-forced-colors')).toBe('preserve-swatches');
+  });
+  it('COLO-A08-F14 follows prefers-contrast live and reports the mode', async () => {
+    const restore = stubMedia(['(prefers-contrast: more)']);
+    const mode = vi.fn();
+    const el = await mount({ onContrastModeChange: mode });
+    expect(el.getAttribute('data-contrast')).toBe('high');
+    restore();
+    el.contrast = 'standard';
+    await el.updateComplete;
+    expect(el.getAttribute('data-contrast')).toBe('standard');
+    expect(mode).toHaveBeenCalledWith({ mode: 'standard', source: 'standard' });
+    expect(style(el)).toContain('--war-hc-border-width');
+  });
+  it('COLO-A08-F15 removes motion when reduced motion is active', async () => {
+    const el = await mount({ reducedMotion: 'always' });
+    expect(el.hasAttribute('data-reduced-motion')).toBe(true);
+    expect(style(el)).toContain('transition:none!important');
+    el.reducedMotion = 'never';
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    await el.updateComplete;
+    expect(el.hasAttribute('data-reduced-motion')).toBe(false);
+    expect(warn).toHaveBeenCalled();
+    const restore = stubMedia(['(prefers-reduced-motion: reduce)']);
+    el.reducedMotion = 'auto';
+    await el.updateComplete;
+    restore();
+    expect(el.hasAttribute('data-reduced-motion')).toBe(true);
+  });
+  it('COLO-A08-F16 sets the minimum target size and reports undersized targets', async () => {
+    const el = await mount({ minTargetSize: 44 });
+    expect(style(el)).toContain('--war-target-min:44px');
+    const original = HTMLElement.prototype.getBoundingClientRect;
+    HTMLElement.prototype.getBoundingClientRect = function () {
+      const size = this.getAttribute('role') === 'slider' ? 30 : 50;
+      return { width: size, height: size } as DOMRect;
+    };
+    const small = el.auditTargets();
+    HTMLElement.prototype.getBoundingClientRect = original;
+    expect(small.length).toBeGreaterThan(0);
+    expect(small.every((t) => t.width < 44)).toBe(true);
+    const restore = stubMedia(['(pointer: coarse)']);
+    expect(el.suggestedDensity).toBe('comfortable');
+    restore();
+    expect(el.suggestedDensity).toBe('default');
   });
 });
