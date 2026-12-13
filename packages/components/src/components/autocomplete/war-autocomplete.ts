@@ -229,6 +229,10 @@ export type WarAutocompleteFilterFn = (
  * @fires {CustomEvent<Record<string, never>>} war-overflow-popup-open - The hidden-tag list opened.
  * @fires {CustomEvent<Record<string, never>>} war-overflow-popup-close - The hidden-tag list closed.
  * @fires {CustomEvent<{values: unknown[], resolved: unknown[]}>} war-values-resolved - `resolveValues` settled.
+ * @fires {CustomEvent<{text: string}>} war-token-recall - Backspace moved a token back into the input.
+ * @fires {CustomEvent<{text: string}>} war-tokenize-undo - The last tokenization was undone.
+ * @fires {CustomEvent<{from: string, to: string}>} war-token-edit - A token was edited in place.
+ * @fires {CustomEvent<{rows: {text: string, status: string, selected: boolean}[]}>} war-paste-preview - A large paste awaits confirmation.
  * @fires {CustomEvent<{loading: boolean}>} war-loading-change - A request started or settled.
  * @fires {CustomEvent<{phase: string, query: string, ok?: boolean}>} war-request - A request started, ended or failed.
  * @fires {CustomEvent<{value: unknown, reason: string}>} war-change - The committed value changed.
@@ -252,6 +256,8 @@ export type WarAutocompleteFilterFn = (
  * @csspart group-select - The tri-state checkbox in a group header (`group-select-all`).
  * @csspart overflow-popup - The list of hidden tags (`overflow-popup`).
  * @csspart overflow-item - One hidden tag in that list.
+ * @csspart tag-edit - The input of a token being edited.
+ * @csspart paste-preview - The paste review list.
  * @csspart match - The highlighted part of an option label.
  * @csspart group - Wrapper of one group of options.
  * @csspart group-label - Heading of a group.
@@ -506,6 +512,12 @@ export class WarAutocomplete extends WarElement {
     dataSource: { attribute: false },
     debounce: { type: Number },
     highlight: { type: Boolean },
+    editableTokens: { attribute: 'editable-tokens' },
+    undoTokenize: { type: Boolean, attribute: 'undo-tokenize' },
+    pastePreviewThreshold: {
+      type: Number,
+      attribute: 'paste-preview-threshold',
+    },
     resolveValues: { attribute: false },
     unknownValue: { attribute: 'unknown-value' },
     tagOverflow: { attribute: 'tag-overflow' },
@@ -1331,7 +1343,7 @@ export class WarAutocomplete extends WarElement {
   /** Typed characters that turn the text into a tag (needs `allow-custom`). */
   declare tokenSeparators: readonly string[];
   declare pasteSplit: boolean;
-  declare backspaceMode: 'remove' | 'two-step' | 'off';
+  declare backspaceMode: 'remove' | 'two-step' | 'recall' | 'off';
   declare reorderable: boolean;
   declare lockedField: string | undefined;
   declare lockedTags: readonly unknown[];
@@ -1397,6 +1409,25 @@ export class WarAutocomplete extends WarElement {
   declare debounce: number;
   /** Wrap the matched part of each label in a `mark` element. */
   declare highlight: boolean;
+  /** Tokens that can be edited in place with F2 or a double click. Default `off`. */
+  declare editableTokens: 'off' | 'created' | 'all';
+  /** Ctrl/Cmd+Z in an empty input undoes the last tokenization. */
+  declare undoTokenize: boolean;
+  /** Pastes that split into more entries than this open a preview to confirm. */
+  declare pastePreviewThreshold: number | undefined;
+  private tagEditing = -1;
+  private tagEditError = '';
+  private tokenizeSnapshot:
+    { values: readonly unknown[]; text: string } | undefined;
+  protected pastePreview:
+    | {
+        rows: {
+          text: string;
+          status: 'new' | 'existing' | 'duplicate' | 'invalid';
+          selected: boolean;
+        }[];
+      }
+    | undefined;
   /** Fetches display items for selected values that are not in the loaded options; their tags show as pending meanwhile. */
   declare resolveValues:
     ((values: readonly unknown[]) => Promise<readonly unknown[]>) | undefined;
@@ -1610,6 +1641,9 @@ export class WarAutocomplete extends WarElement {
     this.dataSource = undefined;
     this.debounce = 250;
     this.highlight = false;
+    this.editableTokens = 'off';
+    this.undoTokenize = false;
+    this.pastePreviewThreshold = undefined;
     this.resolveValues = undefined;
     this.unknownValue = 'id';
     this.tagOverflow = 'wrap';
@@ -2194,7 +2228,7 @@ export class WarAutocomplete extends WarElement {
 
   /** Content at the top and bottom of the list. */
   protected renderListStart(): unknown {
-    return this.renderScopes();
+    return html`${this.renderPastePreview()}${this.renderScopes()}`;
   }
 
   private scopeCountMap: Record<string, number> = {};
@@ -3331,10 +3365,134 @@ export class WarAutocomplete extends WarElement {
         ...(this.maxPasteEntries ? { maxEntries: this.maxPasteEntries } : {}),
       },
     );
+    if (
+      this.pastePreviewThreshold !== undefined &&
+      parts.length > this.pastePreviewThreshold
+    ) {
+      const have = new Set(
+        this.selection.map((v) => this.tagText(v).toLowerCase()),
+      );
+      const seen = new Set<string>();
+      const rows = parts.map((text) => {
+        const k = text.trim().toLowerCase();
+        const status: 'new' | 'existing' | 'duplicate' | 'invalid' = !k
+          ? 'invalid'
+          : have.has(k)
+            ? 'existing'
+            : seen.has(k)
+              ? 'duplicate'
+              : 'new';
+        seen.add(k);
+        return { text, status, selected: status === 'new' };
+      });
+      this.pastePreview = { rows };
+      this.emit('paste-preview', { rows: rows.map((r) => ({ ...r })) });
+      this.requestUpdate();
+      return 0;
+    }
+    return this.commitTokens(text, parts);
+  }
+
+  private commitTokens(text: string, parts: readonly string[]): number {
+    const before = this.selection;
     let n = 0;
     for (const part of parts) if (this.addTag(part)) n++;
+    if (n > 0) this.tokenizeSnapshot = { values: before, text };
     this.announce(`${n} of ${parts.length} entries added`);
     return n;
+  }
+
+  /** Adds the checked rows of the paste preview. */
+  confirmPastePreview(): number {
+    const rows = this.pastePreview?.rows.filter((r) => r.selected) ?? [];
+    this.pastePreview = undefined;
+    const n = this.commitTokens(
+      rows.map((r) => r.text).join('\n'),
+      rows.map((r) => r.text),
+    );
+    this.requestUpdate();
+    return n;
+  }
+
+  /** Drops the paste preview without adding anything. */
+  cancelPastePreview(): void {
+    this.pastePreview = undefined;
+    this.requestUpdate();
+  }
+
+  private tagEditable(value: unknown): boolean {
+    return (
+      (this.editableTokens === 'all' ||
+        (this.editableTokens === 'created' && this.createdValues.has(value))) &&
+      !this.isTagLocked(value)
+    );
+  }
+
+  private startTagEdit(index: number): void {
+    this.tagEditing = index;
+    this.tagEditError = '';
+    this.requestUpdate();
+    void this.updateComplete.then(() =>
+      this.shadowRoot
+        ?.querySelector<HTMLInputElement>('[part=tag-edit]')
+        ?.focus(),
+    );
+  }
+
+  private finishTagEdit(save: boolean, text: string): void {
+    const index = this.tagEditing;
+    const old = this.selection[index];
+    if (!save || text.trim() === this.tagText(old)) {
+      this.tagEditing = -1;
+      this.requestUpdate();
+      return;
+    }
+    this.multiModel.deselect(old, 'api');
+    if (this.addTag(text)) {
+      this.emit('token-edit', { from: this.tagText(old), to: text });
+      this.tagEditing = -1;
+    } else {
+      this.multiModel.select(old, 'api');
+      this.tagEditError = this.invalidTags.get(text) ?? 'Invalid entry';
+    }
+    this.requestUpdate();
+  }
+
+  private renderPastePreview(): unknown {
+    const preview = this.pastePreview;
+    if (!preview) return nothing;
+    return html`<div
+      part="paste-preview"
+      role="group"
+      aria-label="Paste preview"
+    >
+      ${preview.rows.map(
+        (row) =>
+          html`<label part="paste-row" data-status=${row.status}
+            ><input
+              type="checkbox"
+              .checked=${row.selected}
+              @change=${(e: Event) => {
+                row.selected = (e.target as HTMLInputElement).checked;
+              }}
+            />${row.text}<span part="paste-status">${row.status}</span></label
+          >`,
+      )}
+      <button
+        part="paste-confirm"
+        type="button"
+        @click=${() => this.confirmPastePreview()}
+      >
+        Add selected
+      </button>
+      <button
+        part="paste-cancel"
+        type="button"
+        @click=${() => this.cancelPastePreview()}
+      >
+        Cancel
+      </button>
+    </div>`;
   }
 
   /** Current tokens with their created / invalid / pending flags. */
@@ -3386,9 +3544,44 @@ export class WarAutocomplete extends WarElement {
         return true;
       }
       const target = this.activeTag >= 0 ? this.activeTag : last;
+      if (this.backspaceMode === 'recall') {
+        const text = this.tagText(values[target]);
+        m.deselect(values[target], 'backspace');
+        this.typed = true;
+        this.model.setInputValue(text, { emitEvent: true });
+        this.emit('token-recall', { text });
+        event.preventDefault();
+        return true;
+      }
       m.deselect(values[target], 'backspace');
       this.pendingRemoval = -1;
       this.activeTag = -1;
+      return true;
+    }
+    if (
+      this.undoTokenize &&
+      this.tokenizeSnapshot &&
+      empty &&
+      (event.ctrlKey || event.metaKey) &&
+      event.key.toLowerCase() === 'z'
+    ) {
+      const snap = this.tokenizeSnapshot;
+      this.tokenizeSnapshot = undefined;
+      this.setValues(snap.values);
+      this.typed = true;
+      this.model.setInputValue(snap.text, { emitEvent: false });
+      this.emit('tokenize-undo', { text: snap.text });
+      event.preventDefault();
+      return true;
+    }
+    if (
+      this.editableTokens !== 'off' &&
+      event.key === 'F2' &&
+      this.activeTag >= 0 &&
+      this.tagEditable(values[this.activeTag])
+    ) {
+      this.startTagEdit(this.activeTag);
+      event.preventDefault();
       return true;
     }
     if (
@@ -3489,7 +3682,34 @@ export class WarAutocomplete extends WarElement {
         @dragend=${() => {
           this.dragFrom = -1;
         }}
-        >${custom ?? label}${
+        @dblclick=${() => {
+          if (this.editableTokens !== 'off' && this.tagEditable(value))
+            this.startTagEdit(index);
+        }}
+        >${
+          this.tagEditing === index
+            ? html`<input
+                  part="tag-edit"
+                  .value=${label}
+                  aria-invalid=${ifDefined(this.tagEditError ? 'true' : undefined)}
+                  @keydown=${(e: KeyboardEvent) => {
+                    e.stopPropagation();
+                    if (e.key === 'Enter')
+                      this.finishTagEdit(
+                        true,
+                        (e.target as HTMLInputElement).value,
+                      );
+                    else if (e.key === 'Escape') this.finishTagEdit(false, '');
+                  }}
+                />${
+                  this.tagEditError
+                    ? html`<span part="tag-edit-error" role="alert"
+                        >${this.tagEditError}</span
+                      >`
+                    : nothing
+                }`
+            : (custom ?? label)
+        }${
           !locked && !this.disabled && !this.readonly
             ? html`<button
                 part="tag-remove"

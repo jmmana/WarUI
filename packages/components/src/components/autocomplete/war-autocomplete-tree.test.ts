@@ -216,3 +216,79 @@ describe('A07 resolveValues', () => {
     expect(txt).toEqual(['Seventeen', '99']);
   });
 });
+
+describe('A08 tokens', () => {
+  const mk = (extra: (e: WarAutocomplete) => void) =>
+    create((e) => {
+      e.multiple = true;
+      e.freeSolo = true;
+      e.options = [];
+      extra(e);
+    });
+  const key = (el: WarAutocomplete, init: KeyboardEventInit) =>
+    el.shadowRoot!.querySelector('input')!.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        bubbles: true,
+        cancelable: true,
+        ...init,
+      }),
+    );
+  it('F22 recall moves the last token back into the input', async () => {
+    const el = await mk((e) => {
+      e.backspaceMode = 'recall';
+    });
+    el.setValues(['new', 'york']);
+    await el.updateComplete;
+    key(el, { key: 'Backspace' });
+    await el.updateComplete;
+    expect(el.selection).toEqual(['new']);
+    expect(el.shadowRoot!.querySelector('input')!.value).toBe('york');
+  });
+  it('F22 undoTokenize restores the previous tokens and text', async () => {
+    const el = await mk((e) => {
+      e.undoTokenize = true;
+    });
+    el.tokenize('a, b');
+    await el.updateComplete;
+    expect(el.selection).toEqual(['a', 'b']);
+    key(el, { key: 'z', ctrlKey: true });
+    await el.updateComplete;
+    expect(el.selection).toEqual([]);
+    expect(el.shadowRoot!.querySelector('input')!.value).toBe('a, b');
+  });
+  it('F14 big paste waits for confirmation', async () => {
+    const el = await mk((e) => {
+      e.pastePreviewThreshold = 2;
+    });
+    el.setValues(['a']);
+    expect(el.tokenize('a, b, b, c')).toBe(0);
+    await el.updateComplete;
+    el.show();
+    await el.updateComplete;
+    const status = [
+      ...el.shadowRoot!.querySelectorAll('[part=paste-status]'),
+    ].map((s) => s.textContent);
+    expect(status).toEqual(['existing', 'new', 'duplicate', 'new']);
+    expect(el.confirmPastePreview()).toBe(2);
+    expect(el.selection).toEqual(['a', 'b', 'c']);
+  });
+  it('F19 double click edits a created token through the pipeline', async () => {
+    const el = await mk((e) => {
+      e.editableTokens = 'created';
+    });
+    el.createItem('reasearch');
+    await el.updateComplete;
+    el.shadowRoot!.querySelector('[part~=tag]')!.dispatchEvent(
+      new Event('dblclick'),
+    );
+    await el.updateComplete;
+    const edit =
+      el.shadowRoot!.querySelector<HTMLInputElement>('[part=tag-edit]')!;
+    edit.value = 'research';
+    edit.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
+    );
+    await el.updateComplete;
+    expect(el.selection).toEqual(['research']);
+  });
+});
