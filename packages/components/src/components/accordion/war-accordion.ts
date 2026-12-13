@@ -1,5 +1,10 @@
 import {
   accordionMessages,
+  accordionMessage,
+  type WarAccordionPluralForms,
+  type WarAccordionMissingMessageHandler,
+  type WarAccordionFallbackLocales,
+  type WarAccordionMessageResolution,
   accordionTemplate,
   subscribeAccordionLocale,
   registerLocale,
@@ -7,6 +12,27 @@ import {
   type WarAccordionAriaMessages,
 } from './accordion-messages.js';
 import { html, nothing, type PropertyValues } from 'lit';
+import { ifDefined } from 'lit/directives/if-defined.js';
+import {
+  WarTheme,
+  subscribeAccordionTheme,
+  type WarAccordionThemeName,
+} from './accordion-theme.js';
+import {
+  accordionCollator,
+  accordionSort,
+  accordionNumber,
+  accordionDate,
+  type WarAccordionSortDirection,
+  type WarAccordionCollatorOptions,
+  type WarAccordionSortCompare,
+  type WarAccordionContentDirMode,
+  type WarAccordionHeaderMetadata,
+  type WarAccordionMetaFormat,
+  type WarAccordionWritingMode,
+  type WarAccordionDirection,
+  type WarAccordionHeaderTextOverflow,
+} from './accordion-intl.js';
 import { unsafeHTML } from 'lit/directives/unsafe-html.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { defineWarElement } from '../../base/registration.js';
@@ -111,6 +137,28 @@ const text = (value: unknown): string =>
  */
 export class WarAccordion extends WarElement {
   static override properties = {
+    showItemCount: { type: Boolean, attribute: 'show-item-count' },
+    sortBy: { attribute: 'sort-by' },
+    sortDirection: { attribute: 'sort-direction' },
+    sortLocale: { attribute: 'sort-locale' },
+    sortCollatorOptions: { attribute: false },
+    sortCompare: { attribute: false },
+    itemContentDirMode: { attribute: 'item-content-dir-mode' },
+    headerMeta: { attribute: false },
+    metaFormat: { attribute: false },
+    numberingSystem: { attribute: 'numbering-system' },
+    calendar: {},
+    writingModeAware: { type: Boolean, attribute: 'writing-mode-aware' },
+    fallbackLocales: { attribute: false },
+    onMissingMessage: { attribute: false },
+    headerTextOverflow: { attribute: 'header-text-overflow' },
+    headerMaxLines: { type: Number, attribute: 'header-max-lines' },
+    ssrDirHint: { attribute: 'ssr-dir-hint' },
+    dir: { reflect: true },
+    theme: { reflect: true },
+    contrastMapping: { type: Boolean, attribute: 'contrast-mapping' },
+    resolvedTheme: { state: true },
+
     virtualize: { type: Boolean },
     itemHeight: { type: Number, attribute: 'item-height' },
     estimatedItemHeight: { type: Number, attribute: 'estimated-item-height' },
@@ -243,6 +291,151 @@ export class WarAccordion extends WarElement {
     announcement: { state: true },
   };
 
+  declare showItemCount: boolean;
+  declare sortBy: string;
+  declare sortDirection: WarAccordionSortDirection;
+  declare sortLocale: string;
+  declare sortCollatorOptions: WarAccordionCollatorOptions;
+  declare sortCompare?: WarAccordionSortCompare;
+  declare itemContentDirMode: WarAccordionContentDirMode;
+  declare headerMeta: WarAccordionHeaderMetadata;
+  declare metaFormat: WarAccordionMetaFormat;
+  declare numberingSystem: string;
+  declare calendar: string;
+  declare writingModeAware: boolean;
+  declare fallbackLocales: WarAccordionFallbackLocales;
+  declare onMissingMessage?: WarAccordionMissingMessageHandler;
+  declare headerTextOverflow: WarAccordionHeaderTextOverflow;
+  declare headerMaxLines: number;
+  declare ssrDirHint?: WarAccordionDirection;
+  declare theme: WarAccordionThemeName;
+  declare contrastMapping: boolean;
+  declare resolvedTheme: WarAccordionThemeName;
+  #missingMessages = new Map<string, Set<string>>();
+  #themeCleanup?: () => void;
+  #mediaCleanup?: () => void;
+  #dateTimer?: ReturnType<typeof setInterval>;
+  #themeSource: 'api' | 'system' | 'registry' = 'api';
+  #sortCache: WarAccordionData[] = [];
+  #sorted = false;
+  #reportMissing = (key: string, locale: string): void => {
+    const keys = this.#missingMessages.get(locale) ?? new Set<string>();
+    if (keys.has(key)) return;
+    keys.add(key);
+    this.#missingMessages.set(locale, keys);
+    this.onMissingMessage?.(key, locale);
+    devWarn('war-accordion-list', `Missing message ${key} for ${locale}`);
+  };
+  getMissingMessages(): Record<string, string[]> {
+    return Object.fromEntries(
+      [...this.#missingMessages].map(([locale, keys]) => [locale, [...keys]]),
+    );
+  }
+  resolveMessage(key: string): WarAccordionMessageResolution {
+    const resolved = accordionMessage(
+      this.locale || 'en',
+      key,
+      this.fallbackLocales,
+      this.messages,
+      this.#reportMissing,
+    );
+    return {
+      text:
+        typeof resolved.value === 'string'
+          ? resolved.value
+          : resolved.value.other,
+      locale: resolved.locale,
+    };
+  }
+  formatCount(
+    count: number,
+    message: string | WarAccordionPluralForms = this.localizedMessages
+      .itemCount ?? '{count}',
+  ): string {
+    let category: Intl.LDMLPluralRule = 'other';
+    try {
+      category = new Intl.PluralRules(this.locale || 'en').select(count);
+    } catch {
+      /* Invalid locales use the other form. */
+    }
+    const template =
+      typeof message === 'string'
+        ? message
+        : (message[category] ?? message.other);
+    return accordionTemplate(template, {
+      count: accordionNumber(this.locale || 'en', count, this.numberingSystem),
+    });
+  }
+  getWritingMode(): WarAccordionWritingMode {
+    const mode =
+      this.ownerDocument?.defaultView?.getComputedStyle(this).writingMode;
+    return mode === 'vertical-rl' || mode === 'vertical-lr'
+      ? mode
+      : 'horizontal-tb';
+  }
+  #resolveTheme(): void {
+    const previous = this.resolvedTheme;
+    this.resolvedTheme =
+      this.theme === 'auto'
+        ? this.contrastMapping &&
+          globalThis.matchMedia?.('(prefers-contrast: more)').matches
+          ? 'high-contrast'
+          : globalThis.matchMedia?.('(prefers-color-scheme: dark)').matches
+            ? 'dark'
+            : 'light'
+        : this.theme;
+    if (
+      this.theme &&
+      (previous !== this.resolvedTheme || this.#themeSource === 'registry')
+    ) {
+      const detail = {
+        theme: this.resolvedTheme,
+        source: this.theme === 'auto' ? 'system' : this.#themeSource,
+      };
+      this.emit('theme-change', detail);
+      this.dispatchEvent(
+        new CustomEvent('themeChange', {
+          detail,
+          bubbles: true,
+          composed: true,
+        }),
+      );
+    }
+    this.#themeSource = 'api';
+  }
+  #themeCSS(): string {
+    if (!this.theme) return '';
+    const rule = (name: string) =>
+      Object.entries(WarTheme.resolve(name))
+        .map(([key, value]) => `${key}:${value}`)
+        .join(';');
+    try {
+      if (this.theme === 'auto')
+        return `:host{${rule('light')}}@media(prefers-color-scheme:dark){:host{${rule('dark')}}}${this.contrastMapping ? `@media(prefers-contrast:more){:host{${rule('high-contrast')}}}` : ''}`;
+      return `:host{${rule(this.resolvedTheme || this.theme)}}`;
+    } catch {
+      devWarn('war-accordion-list', `Unknown theme: ${this.theme}`);
+      return '';
+    }
+  }
+  #metadata(entry: WarAccordionData, index: number) {
+    const meta = this.headerMeta[this.#key(entry, index)];
+    if (!meta) return nothing;
+    const date =
+      meta.date === undefined
+        ? undefined
+        : accordionDate(
+            this.locale || 'en',
+            meta.date,
+            this.metaFormat,
+            this.numberingSystem,
+            this.calendar,
+          );
+    return html`<span slot="metadata" lang=${this.locale || 'en'}
+      >${meta.count === undefined ? nothing : accordionNumber(this.locale || 'en', meta.count, this.numberingSystem, this.metaFormat.number)}
+      ${date ? html`<time datetime=${ifDefined(date.datetime)}>${date.text || this.resolveMessage('invalidDate').text}</time>` : nothing}</span
+    >`;
+  }
   declare virtualize: boolean;
   declare itemHeight: number;
   declare estimatedItemHeight: number;
@@ -275,10 +468,19 @@ export class WarAccordion extends WarElement {
   #focusOwner?: WarAccordionItem;
   #hydrated = false;
   get localizedMessages(): WarAccordionMessages {
-    return { ...accordionMessages(this.locale || 'en'), ...this.messages };
+    return accordionMessages(
+      this.locale || 'en',
+      this.fallbackLocales,
+      this.messages,
+      this.#reportMissing,
+    );
   }
   #key(entry: WarAccordionData, index: number): string {
-    return text(entry.value) || `item-${index}`;
+    return (
+      text(entry.value) ||
+      text(entry.id) ||
+      `item-${this.items?.indexOf(entry) ?? index}`
+    );
   }
   #offset(index: number): number {
     const base = Math.max(1, this.estimatedItemHeight || this.itemHeight);
@@ -437,9 +639,10 @@ export class WarAccordion extends WarElement {
                 : expanded
                   ? 'expandedMany'
                   : 'collapsedMany';
-            return (this.announceMessages[key] ?? this.localizedMessages[key])
-              .replaceAll('{count}', String(group.length))
-              .replaceAll('{label}', group[0]!.label);
+            return this.formatCount(
+              group.length,
+              this.announceMessages[key] ?? this.localizedMessages[key],
+            ).replaceAll('{label}', group[0]!.label);
           })
           .filter(Boolean)
           .join(' ');
@@ -458,6 +661,7 @@ export class WarAccordion extends WarElement {
         this.expandMode === 'multiple'
           ? html`<button
               type="button"
+              lang=${this.resolveMessage('expand').locale}
               aria-label=${`${this.bulkLabels.expand ?? this.localizedMessages.expand}: ${label}`}
               aria-disabled=${String(enabled.every((item) => item.expanded))}
               @click=${() => this.expandAll()}
@@ -468,6 +672,7 @@ export class WarAccordion extends WarElement {
       }
       <button
         type="button"
+        lang=${this.resolveMessage('collapse').locale}
         aria-label=${`${this.bulkLabels.collapse ?? this.localizedMessages.collapse}: ${label}`}
         aria-disabled=${String(enabled.every((item) => !item.expanded))}
         @click=${() => this.collapseAll()}
@@ -816,6 +1021,23 @@ export class WarAccordion extends WarElement {
     this.viewportHeight = 500;
     this.focusedIndex = -1;
     this.focusOnRemove = 'next';
+    this.showItemCount = false;
+    this.sortBy = '';
+    this.sortDirection = 'none';
+    this.sortLocale = '';
+    this.sortCollatorOptions = {};
+    this.itemContentDirMode = 'content-only';
+    this.headerMeta = {};
+    this.metaFormat = {};
+    this.numberingSystem = '';
+    this.calendar = '';
+    this.writingModeAware = false;
+    this.fallbackLocales = [];
+    this.headerTextOverflow = 'wrap';
+    this.headerMaxLines = 2;
+    this.theme = '';
+    this.resolvedTheme = '';
+    this.contrastMapping = true;
     this.orientation = 'vertical';
     this.keyboardNavigation = true;
     this.headingLevel = 'auto';
@@ -1027,13 +1249,21 @@ export class WarAccordion extends WarElement {
         ? rtl
           ? 'ArrowLeft'
           : 'ArrowRight'
-        : 'ArrowDown';
+        : this.writingModeAware && this.getWritingMode() !== 'horizontal-tb'
+          ? this.getWritingMode() === 'vertical-rl'
+            ? 'ArrowLeft'
+            : 'ArrowRight'
+          : 'ArrowDown';
     const backward =
       this.orientation === 'horizontal'
         ? rtl
           ? 'ArrowRight'
           : 'ArrowLeft'
-        : 'ArrowUp';
+        : this.writingModeAware && this.getWritingMode() !== 'horizontal-tb'
+          ? this.getWritingMode() === 'vertical-rl'
+            ? 'ArrowRight'
+            : 'ArrowLeft'
+          : 'ArrowUp';
     const next =
       event.key === forward
         ? (index + 1) % values.length
@@ -1583,6 +1813,36 @@ export class WarAccordion extends WarElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
+    this.#themeCleanup = subscribeAccordionTheme((removed, base) => {
+      if (removed === this.theme) {
+        devWarn(
+          'war-accordion-list',
+          `Theme ${removed} was removed; using ${base}.`,
+        );
+        this.theme = base ?? 'light';
+      }
+      this.#themeSource = 'registry';
+      this.requestUpdate();
+    });
+    const queries = [
+      '(prefers-color-scheme: dark)',
+      '(prefers-contrast: more)',
+    ].map((query) => globalThis.matchMedia?.(query));
+    const change = () => {
+      if (this.theme === 'auto') {
+        this.#themeSource = 'system';
+        this.requestUpdate();
+      }
+    };
+    queries.forEach((query) => query?.addEventListener?.('change', change));
+    this.#mediaCleanup = () =>
+      queries.forEach((query) =>
+        query?.removeEventListener?.('change', change),
+      );
+    this.#dateTimer = setInterval(() => {
+      if (this.metaFormat.dateStyle === 'relative') this.requestUpdate();
+    }, 60_000);
+
     this.#unsubscribeLocale = subscribeAccordionLocale(() =>
       this.requestUpdate(),
     );
@@ -1592,6 +1852,9 @@ export class WarAccordion extends WarElement {
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    this.#themeCleanup?.();
+    this.#mediaCleanup?.();
+    clearInterval(this.#dateTimer);
     this.#unsubscribeLocale?.();
     this.#virtualObserver?.disconnect();
     cancelAnimationFrame(this.#virtualFrame);
@@ -1632,7 +1895,18 @@ export class WarAccordion extends WarElement {
     this.count = this.virtualize ? (this.items?.length ?? 0) : items.length;
     for (const item of items) {
       item.messages = this.localizedMessages;
+      item.messageLocales = Object.fromEntries(
+        ['loading', 'error', 'retry', 'itemCount'].map((key) => [
+          key,
+          this.resolveMessage(key).locale,
+        ]),
+      );
       item.headerWrap = this.headerWrap;
+      item.headerTextOverflow = this.headerTextOverflow;
+      item.headerMaxLines = this.headerMaxLines;
+      item.setAttribute('data-orientation', this.orientation);
+      item.toggleAttribute('data-writing-mode-aware', this.writingModeAware);
+
       item.regionRole = this.regionRole && this.count <= 6;
       item.regionLabel =
         this.regionLabelTemplate || this.ariaMessages.region
@@ -2065,6 +2339,7 @@ export class WarAccordion extends WarElement {
               type="search"
               part="search-input"
               .value=${this.searchQuery}
+              lang=${this.resolveMessage('search').locale}
               placeholder=${this.searchPlaceholder === 'Search' ? this.localizedMessages.search : this.searchPlaceholder}
               aria-label=${this.searchPlaceholder === 'Search' ? this.localizedMessages.search : this.searchPlaceholder}
               @input=${this.#onSearchInput}
@@ -2075,6 +2350,7 @@ export class WarAccordion extends WarElement {
                 ? html`<button
                       type="button"
                       part="previous-match"
+                      lang=${this.resolveMessage('previous').locale}
                       aria-label=${this.localizedMessages.previous}
                       ?disabled=${
                         !this.#marks.length ||
@@ -2086,6 +2362,7 @@ export class WarAccordion extends WarElement {
                     ><button
                       type="button"
                       part="next-match"
+                      lang=${this.resolveMessage('next').locale}
                       aria-label=${this.localizedMessages.next}
                       ?disabled=${
                         !this.#marks.length ||
@@ -2104,6 +2381,7 @@ export class WarAccordion extends WarElement {
     ${
       this.searchable || this.#searching()
         ? html`<div
+            lang=${this.resolveMessage('summary').locale}
             class="summary"
             part="summary"
             role="status"
@@ -2116,10 +2394,16 @@ export class WarAccordion extends WarElement {
     ${
       this.#searching() && this.count > 0 && this.visibleCount === 0
         ? html`<div class="no-results" part="no-results">
-            <slot name="no-results"
+            <slot
+              name="no-results"
+              lang=${this.resolveMessage('noResults').locale}
               >${this.noResultsText === 'No results' ? this.localizedMessages.noResults : this.noResultsText}</slot
             >
-            <button type="button" @click=${() => this.clearSearch()}>
+            <button
+              lang=${this.resolveMessage('clear').locale}
+              type="button"
+              @click=${() => this.clearSearch()}
+            >
               ${this.localizedMessages.clear}
             </button>
           </div>`
@@ -2138,22 +2422,52 @@ export class WarAccordion extends WarElement {
     return 3;
   }
   protected override willUpdate(changed: PropertyValues): void {
-    if (changed.has('items')) {
+    const sortChanged = [
+      'items',
+      'sortBy',
+      'sortDirection',
+      'sortLocale',
+      'locale',
+      'sortCollatorOptions',
+      'sortCompare',
+    ].some((key) => changed.has(key));
+    if (sortChanged) {
+      this.#sortCache = accordionSort(
+        (this.items ?? []).filter(
+          (entry): entry is WarAccordionData => entry !== null,
+        ),
+        this.sortBy,
+        this.sortDirection,
+        accordionCollator(
+          this.sortLocale || this.locale || 'en',
+          this.sortCollatorOptions,
+        ),
+        this.sortCompare,
+      );
+      this.#sorted = true;
+    }
+    if (!this.#hydrated && !this.ssrDirHint && this.dir === 'rtl')
+      devWarn(
+        'war-accordion-list',
+        'For RTL hydration provide ssrDirHint on server and client.',
+      );
+    if (this.ssrDirHint && this.dir && this.dir !== this.ssrDirHint)
+      devWarn(
+        'war-accordion-list',
+        'Server/client direction mismatch; align dir and ssrDirHint.',
+      );
+    if (this.ssrDirHint && !this.dir) this.dir = this.ssrDirHint;
+    this.#resolveTheme();
+    if (sortChanged) {
       const focused =
         this.#focusOwner &&
         (this.ownerDocument.activeElement === this ||
           this.contains(this.ownerDocument.activeElement))
           ? this.#focusOwner
           : undefined;
-      console.log(
-        'FOCUS',
-        this.#focusOwner?.value,
-        this.ownerDocument.activeElement?.tagName,
-        focused?.value,
-      );
       if (focused) this.#restoreFocus = focused.value;
       this.#indices.clear();
-      this.items?.forEach((entry, index) => {
+      this.#sortCache.forEach((entry, index) => {
         if (entry) this.#indices.set(this.#key(entry, index), index);
       });
     }
@@ -2169,6 +2483,31 @@ export class WarAccordion extends WarElement {
         'Roving focus requires arrowNavigation; enabling it.',
       );
       this.arrowNavigation = true;
+    }
+    if (
+      [
+        'items',
+        'sortBy',
+        'sortDirection',
+        'sortLocale',
+        'locale',
+        'sortCollatorOptions',
+        'sortCompare',
+      ].some((key) => changed.has(key)) &&
+      (this.sortBy || this.sortCompare)
+    ) {
+      const detail = {
+        field: this.sortBy,
+        direction: this.sortDirection,
+        locale: accordionCollator(
+          this.sortLocale || this.locale || 'en',
+          this.sortCollatorOptions,
+        ).resolvedOptions().locale,
+      };
+      this.emit('sort', detail);
+      this.dispatchEvent(
+        new CustomEvent('sort', { detail, bubbles: true, composed: true }),
+      );
     }
     this.#motion();
     if (
@@ -2219,7 +2558,7 @@ export class WarAccordion extends WarElement {
   }
 
   override render() {
-    const all = this.items ?? [];
+    const all = this.#sorted ? this.#sortCache : (this.items ?? []);
     if (this.virtualize)
       for (const item of this.getItems()) {
         if (item.expanded) this.#virtualOpen.add(item.value);
@@ -2252,7 +2591,7 @@ export class WarAccordion extends WarElement {
           .join('')
       : '';
     const messages = this.localizedMessages;
-    return html`${this.#bulkControls()}
+    return html`${this.theme ? unsafeHTML(`<style>${this.#themeCSS()}</style>`) : nothing}${this.#bulkControls()}
       <div
         class="sr-only"
         lang=${this.locale || 'en'}
@@ -2265,6 +2604,9 @@ export class WarAccordion extends WarElement {
       ${unsafeHTML(`<style>${rules}</style>`)}
       <div
         class=${this.virtualize ? 'virtual-viewport' : 'items'}
+        dir=${ifDefined(this.dir || this.ssrDirHint)}
+        role="group"
+        aria-orientation=${this.orientation}
         lang=${this.locale || 'en'}
         @scroll=${this.#virtualScroll}
       >
@@ -2275,19 +2617,28 @@ export class WarAccordion extends WarElement {
             ({ entry, index }) =>
               html`<war-accordion-item
                 data-index=${index}
+                lang=${text(entry.lang) || this.locale || 'en'}
+                dir=${ifDefined(this.itemContentDirMode === 'whole-item' ? text(entry.dir) || undefined : undefined)}
+                .contentDir=${text(entry.dir)}
+                .headerTextOverflow=${this.headerTextOverflow}
+                .headerMaxLines=${this.headerMaxLines}
+                .countText=${this.showItemCount ? this.formatCount(typeof entry.count === 'number' ? entry.count : Array.isArray(entry[this.childrenField]) ? (entry[this.childrenField] as unknown[]).length : 0) : ''}
+                data-orientation=${this.orientation}
+                ?data-writing-mode-aware=${this.writingModeAware}
                 .idPrefix=${`${this.idPrefix}-${encodeURIComponent(this.#key(entry, index))}`}
                 .position=${index + 1}
                 .setSize=${all.length}
                 .disabled=${entry.disabled === true}
                 .expanded=${(this.expandedIds ?? this.expanded ?? this.defaultExpanded).includes(this.#key(entry, index)) || this.#virtualOpen.has(this.#key(entry, index))}
                 .mount=${this.ssrMountStrategy === 'eager-all' ? 'eager' : this.ssrMountStrategy === 'expanded-only' ? 'lazy' : (this.mountStrategy ?? 'eager')}
-                value=${text(entry.value) || `item-${index}`}
+                value=${this.#key(entry, this.items?.indexOf(entry) ?? index)}
                 .header=${text(entry[this.headerField])}
                 .subtitle=${text(entry[this.subtitleField])}
                 .content=${text(entry[this.contentField])}
                 .footer=${text(entry[this.footerField])}
                 .defaultOpen=${entry[this.expandedField] === true}
               >
+                ${this.#metadata(entry, index)}
                 ${
                   Array.isArray(entry[this.childrenField])
                     ? html`<war-accordion-list
@@ -2306,7 +2657,11 @@ export class WarAccordion extends WarElement {
       ${
         this.loading
           ? html`<div class="skeletons" role="status" aria-busy="true">
-              <span class="sr-only">${messages.loading}</span>
+              <span
+                class="sr-only"
+                lang=${this.resolveMessage('loading').locale}
+                >${messages.loading}</span
+              >
               ${Array.from(
                 { length: this.skeletonCount },
                 () => html`<div class="skeleton" aria-hidden="true"></div>`,
@@ -2316,7 +2671,7 @@ export class WarAccordion extends WarElement {
       }
       ${
         this.count === 0
-          ? html`<div class="empty">
+          ? html`<div class="empty" lang=${this.resolveMessage('empty').locale}>
               <slot name="empty"
                 >${this.emptyText === 'No items' ? messages.empty : this.emptyText}</slot
               >

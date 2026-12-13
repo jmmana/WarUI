@@ -52,6 +52,20 @@ export const accordionStyles = css`
     --war-accordion-pad-block: 0;
     --war-accordion-pad-inline: 0;
   }
+  :host([orientation='horizontal']) .item-list {
+    display: flex;
+    flex-direction: row;
+    min-inline-size: 0;
+    overflow: auto;
+  }
+  :host([orientation='horizontal']) > slot {
+    display: flex;
+  }
+  :host([orientation='horizontal']) war-accordion-item,
+  :host([orientation='horizontal']) ::slotted(war-accordion-item) {
+    min-inline-size: 0;
+    flex-shrink: 1;
+  }
   .skeleton {
     block-size: 2.75rem;
     margin-block-end: var(--war-space-2xs);
@@ -376,6 +390,73 @@ export const accordionItemStyles = css`
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+  }
+  .full-title {
+    display: none;
+  }
+  :host([header-text-overflow='ellipsis']:focus-within) .full-title,
+  :host([header-text-overflow='ellipsis']:hover) .full-title,
+  :host([header-text-overflow='clamp']:focus-within) .full-title,
+  :host([header-text-overflow='clamp']:hover) .full-title {
+    display: block;
+    overflow-wrap: anywhere;
+  }
+  :host([header-text-overflow='ellipsis']) .title {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  :host([header-text-overflow='clamp']) .title {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: var(--war-accordion-header-lines, 2);
+    overflow: hidden;
+    overflow-wrap: anywhere;
+  }
+  :host([data-writing-mode-aware][expanded]) .panel-inner,
+  :host([data-orientation='horizontal'][expanded]) .panel-inner {
+    max-block-size: none;
+    min-inline-size: 0;
+  }
+  :host([data-writing-mode-aware]) .panel {
+    display: block;
+    block-size: 0;
+    interpolate-size: allow-keywords;
+    visibility: visible;
+    overflow: clip;
+    transition: block-size var(--war-accordion-duration, 0ms);
+  }
+  :host([data-writing-mode-aware][expanded]) .panel {
+    block-size: auto;
+  }
+  :host([data-orientation='horizontal']) {
+    display: flex;
+    flex-direction: row;
+  }
+  :host([data-orientation='horizontal']) .heading {
+    writing-mode: vertical-lr;
+  }
+  :host([data-orientation='horizontal']:dir(rtl)) .heading {
+    writing-mode: vertical-rl;
+  }
+  :host([data-orientation='horizontal']) .panel {
+    display: block;
+    inline-size: 0;
+    min-inline-size: 0;
+    interpolate-size: allow-keywords;
+    visibility: visible;
+    overflow: clip;
+    transition: inline-size var(--war-accordion-duration, 0ms);
+  }
+  :host([data-orientation='horizontal'][expanded]) .panel {
+    inline-size: auto;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :host([data-orientation='horizontal']) .panel,
+    :host([data-writing-mode-aware]) .panel {
+      transition: none;
+    }
   }
   .footer {
     display: flex;

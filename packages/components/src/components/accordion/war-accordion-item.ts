@@ -1,6 +1,8 @@
+import { unsafeHTML } from 'lit/directives/unsafe-html.js';
 import {
   accordionEnglish,
   type WarAccordionMessages,
+  type WarAccordionMessageLocales,
 } from './accordion-messages.js';
 export type { TemplateResult as WarAccordionTemplateResult } from 'lit';
 import {
@@ -14,6 +16,7 @@ import { devWarn, WarUITestMode } from '../../base/dev-warn.js';
 import { WarElement } from '../../base/war-element.js';
 import { accordionItemStyles } from './accordion-styles.js';
 import { sanitizeHtml } from './sanitize.js';
+import type { WarAccordionHeaderTextOverflow } from './accordion-intl.js';
 
 export type WarAccordionItemSubtitlePosition = 'below' | 'inline';
 export type WarAccordionItemIconPosition = 'start' | 'end';
@@ -61,6 +64,11 @@ const ownSlots = new Set([
  */
 export class WarAccordionItem extends WarElement {
   static override properties = {
+    messageLocales: { attribute: false },
+    contentDir: { attribute: 'content-dir' },
+    countText: { attribute: false },
+    headerTextOverflow: { attribute: 'header-text-overflow', reflect: true },
+    headerMaxLines: { type: Number, attribute: 'header-max-lines' },
     idPrefix: { attribute: 'id-prefix' },
     position: { type: Number },
     setSize: { type: Number },
@@ -118,6 +126,11 @@ export class WarAccordionItem extends WarElement {
   declare idPrefix: string;
   declare position: number;
   declare setSize: number;
+  declare messageLocales: WarAccordionMessageLocales;
+  declare contentDir: string;
+  declare countText: string;
+  declare headerTextOverflow: WarAccordionHeaderTextOverflow;
+  declare headerMaxLines: number;
   declare headerWrap: 'wrap' | 'truncate';
   declare regionLabel: string;
   declare toggleLabel: string;
@@ -241,6 +254,11 @@ export class WarAccordionItem extends WarElement {
     this.idPrefix = '';
     this.position = 0;
     this.setSize = 0;
+    this.messageLocales = {};
+    this.contentDir = '';
+    this.countText = '';
+    this.headerTextOverflow = 'wrap';
+    this.headerMaxLines = 2;
     this.headerWrap = 'wrap';
     this.regionLabel = '';
     this.toggleLabel = '';
@@ -354,14 +372,22 @@ export class WarAccordionItem extends WarElement {
       return this.spinnerVisible
         ? html`<div class="spinner" part="spinner" role="status">
             <span class="ring" aria-hidden="true"></span
-            ><span class="sr-only">${this.messages.loading}</span>
+            ><span
+              class="sr-only"
+              lang=${this.messageLocales.loading || nothing}
+              >${this.messages.loading}</span
+            >
           </div>`
         : nothing;
     if (this.loader && this.loadState === 'error')
       return html`<div class="error" part="error" role="alert">
-        <span>${this.messages.error}</span>
+        <span lang=${this.messageLocales.error || nothing}
+          >${this.messages.error}</span
+        >
         <button type="button" part="retry" @click=${() => this.retry()}>
-          ${this.messages.retry}
+          <span lang=${this.messageLocales.retry || nothing}
+            >${this.messages.retry}</span
+          >
         </button>
         <slot name="headerActions"></slot>
       </div>`;
@@ -714,10 +740,11 @@ export class WarAccordionItem extends WarElement {
     const custom = this.#customTrigger();
     const zone = this.triggerZone === 'indicator' || !!custom;
     const text = html`<span
+      dir=${this.contentDir || nothing}
       class="text ${this.subtitlePosition === 'inline' ? 'inline' : ''}"
     >
       <slot name="header" @slotchange=${this.#wireTrigger}>
-        <slot name="title"><span>${this.header}</span></slot>
+        <slot name="title"><span class="title">${this.header}</span></slot>
         <slot name="subtitle"
           >${
             this.subtitle
@@ -729,10 +756,20 @@ export class WarAccordionItem extends WarElement {
     </span>`;
     const start = html`${this.indicatorPosition === 'start' ? indicator : nothing}
     ${this.iconPosition === 'start' ? this.#icon() : nothing}`;
-    const end = html`<slot name="badge"></slot>
+    const end = html`<span aria-hidden="true">${this.countText}</span
+      ><slot name="metadata"></slot
+      ><slot name="badge"></slot>
       ${this.iconPosition === 'end' ? this.#icon() : nothing}
       ${this.indicatorPosition === 'end' ? indicator : nothing}`;
-    return html`<div
+    return html`${unsafeHTML(`<style>:host{--war-accordion-header-lines:${Math.max(1, Math.floor(this.headerMaxLines) || 1)}}</style>`)}
+      <span
+        id="${this.#id}-count"
+        class="sr-only"
+        lang=${this.messageLocales.itemCount || nothing}
+        >${this.countText}</span
+      >
+      <span class="full-title" role="tooltip">${this.header}</span>
+      <div
         class="heading ${zone ? 'zone' : ''}"
         role="heading"
         aria-level=${this.headingLevel}
@@ -745,10 +782,11 @@ export class WarAccordionItem extends WarElement {
           part="trigger"
           tabindex=${this.headerTabIndex}
           id="${this.#id}-trigger"
+          aria-describedby=${this.countText ? `${this.#id}-count` : nothing}
           aria-controls="${this.#id}-panel"
           aria-expanded=${this.expanded ? 'true' : 'false'}
           aria-label=${this.getAttribute('aria-label') ?? (this.toggleLabel || (zone ? this.header : '') || nothing)}
-          title=${this.headerWrap === 'truncate' ? this.header : nothing}
+          title=${this.headerWrap === 'truncate' || this.headerTextOverflow !== 'wrap' ? this.header : nothing}
           aria-posinset=${this.position || nothing}
           aria-setsize=${this.setSize || nothing}
           aria-busy=${this.pending ? 'true' : nothing}
@@ -780,7 +818,7 @@ export class WarAccordionItem extends WarElement {
         @transitionend=${this.#transition}
       >
         <div class="panel-inner">
-          <div class="panel-content">
+          <div class="panel-content" dir=${this.contentDir || nothing}>
             ${this.#shouldRender() ? this.#body() : nothing}
             <div class="footer ${this.showFooterDivider ? 'divider' : ''}">
               <slot name="footer" @slotchange=${this.#syncFooter}

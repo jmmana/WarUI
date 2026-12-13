@@ -17,6 +17,26 @@ public partial class WarAccordionList : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
+    [Parameter] public bool? ShowItemCount { get; set; }
+    [Parameter] public string? SortBy { get; set; }
+    [Parameter] public JsonElement? SortDirection { get; set; }
+    [Parameter] public string? SortLocale { get; set; }
+    [Parameter] public JsonElement? SortCollatorOptions { get; set; }
+    [Parameter] public JsonElement? SortCompare { get; set; }
+    [Parameter] public JsonElement? ItemContentDirMode { get; set; }
+    [Parameter] public JsonElement? HeaderMeta { get; set; }
+    [Parameter] public JsonElement? MetaFormat { get; set; }
+    [Parameter] public string? NumberingSystem { get; set; }
+    [Parameter] public string? Calendar { get; set; }
+    [Parameter] public bool? WritingModeAware { get; set; }
+    [Parameter] public JsonElement? FallbackLocales { get; set; }
+    [Parameter] public JsonElement? OnMissingMessage { get; set; }
+    [Parameter] public JsonElement? HeaderTextOverflow { get; set; }
+    [Parameter] public double? HeaderMaxLines { get; set; }
+    [Parameter] public JsonElement? SsrDirHint { get; set; }
+    [Parameter] public JsonElement? Theme { get; set; }
+    [Parameter] public bool? ContrastMapping { get; set; }
+    [Parameter] public JsonElement? ResolvedTheme { get; set; }
     [Parameter] public bool? Virtualize { get; set; }
     [Parameter] public double? ItemHeight { get; set; }
     [Parameter] public double? EstimatedItemHeight { get; set; }
@@ -125,6 +145,7 @@ public partial class WarAccordionList : IAsyncDisposable
     [Parameter] public JsonElement? FilterCombine { get; set; }
     [Parameter] public double? MatchCount { get; set; }
     [Parameter] public double? VisibleCount { get; set; }
+    [Parameter] public JsonElement? Dir { get; set; }
     [Parameter] public EventCallback<JsonElement> OnExpandedChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBeforeExpand { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBeforeCollapse { get; set; }
@@ -136,6 +157,14 @@ public partial class WarAccordionList : IAsyncDisposable
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
+        ["show-item-count"] = ShowItemCount,
+        ["sort-by"] = SortBy,
+        ["sort-locale"] = SortLocale,
+        ["numbering-system"] = NumberingSystem,
+        ["calendar"] = Calendar,
+        ["writing-mode-aware"] = WritingModeAware,
+        ["header-max-lines"] = HeaderMaxLines,
+        ["contrast-mapping"] = ContrastMapping,
         ["virtualize"] = Virtualize,
         ["item-height"] = ItemHeight,
         ["estimated-item-height"] = EstimatedItemHeight,
@@ -236,6 +265,26 @@ public partial class WarAccordionList : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
+            ["showItemCount"] = ShowItemCount,
+            ["sortBy"] = SortBy,
+            ["sortDirection"] = SortDirection,
+            ["sortLocale"] = SortLocale,
+            ["sortCollatorOptions"] = SortCollatorOptions,
+            ["sortCompare"] = SortCompare,
+            ["itemContentDirMode"] = ItemContentDirMode,
+            ["headerMeta"] = HeaderMeta,
+            ["metaFormat"] = MetaFormat,
+            ["numberingSystem"] = NumberingSystem,
+            ["calendar"] = Calendar,
+            ["writingModeAware"] = WritingModeAware,
+            ["fallbackLocales"] = FallbackLocales,
+            ["onMissingMessage"] = OnMissingMessage,
+            ["headerTextOverflow"] = HeaderTextOverflow,
+            ["headerMaxLines"] = HeaderMaxLines,
+            ["ssrDirHint"] = SsrDirHint,
+            ["theme"] = Theme,
+            ["contrastMapping"] = ContrastMapping,
+            ["resolvedTheme"] = ResolvedTheme,
             ["virtualize"] = Virtualize,
             ["itemHeight"] = ItemHeight,
             ["estimatedItemHeight"] = EstimatedItemHeight,
@@ -344,6 +393,7 @@ public partial class WarAccordionList : IAsyncDisposable
             ["filterCombine"] = FilterCombine,
             ["matchCount"] = MatchCount,
             ["visibleCount"] = VisibleCount,
+            ["dir"] = Dir,
         });
     }
 

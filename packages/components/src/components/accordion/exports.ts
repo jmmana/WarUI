@@ -62,3 +62,30 @@ export type {
   WarAccordionMatchOptions,
   WarAccordionRange,
 } from './accordion-search.js';
+export type {
+  WarAccordionMessageLocales,
+  WarAccordionPluralForms,
+  WarAccordionMissingMessageHandler,
+  WarAccordionFallbackLocales,
+  WarAccordionMessageResolution,
+} from './accordion-messages.js';
+export type {
+  WarAccordionSortDirection,
+  WarAccordionCollatorOptions,
+  WarAccordionSortCompare,
+  WarAccordionContentDirMode,
+  WarAccordionHeaderTextOverflow,
+  WarAccordionWritingMode,
+  WarAccordionDirection,
+  WarAccordionHeaderMeta,
+  WarAccordionHeaderMetadata,
+  WarAccordionMetaFormat,
+  WarAccordionSortDetail,
+} from './accordion-intl.js';
+export {
+  WarTheme,
+  type WarAccordionThemeName,
+  type WarAccordionThemeTokens,
+  type WarAccordionThemeDefinition,
+  type WarAccordionThemeChangeDetail,
+} from './accordion-theme.js';

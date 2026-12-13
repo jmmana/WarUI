@@ -20,6 +20,11 @@ public partial class WarAccordionItem : IAsyncDisposable
     [Parameter] public string? IdPrefix { get; set; }
     [Parameter] public double? Position { get; set; }
     [Parameter] public double? SetSize { get; set; }
+    [Parameter] public JsonElement? MessageLocales { get; set; }
+    [Parameter] public string? ContentDir { get; set; }
+    [Parameter] public string? CountText { get; set; }
+    [Parameter] public JsonElement? HeaderTextOverflow { get; set; }
+    [Parameter] public double? HeaderMaxLines { get; set; }
     [Parameter] public string? HeaderWrap { get; set; }
     [Parameter] public string? RegionLabel { get; set; }
     [Parameter] public string? ToggleLabel { get; set; }
@@ -79,6 +84,8 @@ public partial class WarAccordionItem : IAsyncDisposable
         ["id-prefix"] = IdPrefix,
         ["position"] = Position,
         ["setSize"] = SetSize,
+        ["content-dir"] = ContentDir,
+        ["header-max-lines"] = HeaderMaxLines,
         ["header-wrap"] = HeaderWrap,
         ["regionLabel"] = RegionLabel,
         ["toggleLabel"] = ToggleLabel,
@@ -132,6 +139,11 @@ public partial class WarAccordionItem : IAsyncDisposable
             ["idPrefix"] = IdPrefix,
             ["position"] = Position,
             ["setSize"] = SetSize,
+            ["messageLocales"] = MessageLocales,
+            ["contentDir"] = ContentDir,
+            ["countText"] = CountText,
+            ["headerTextOverflow"] = HeaderTextOverflow,
+            ["headerMaxLines"] = HeaderMaxLines,
             ["headerWrap"] = HeaderWrap,
             ["regionLabel"] = RegionLabel,
             ["toggleLabel"] = ToggleLabel,

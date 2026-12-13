@@ -2,9 +2,11 @@
 import '@warlockcode/warui/components/accordion/war-accordion-item';
 import type {
   WarAccordionContentRenderer,
+  WarAccordionHeaderTextOverflow,
   WarAccordionItemMount,
   WarAccordionLoadState,
   WarAccordionLoader,
+  WarAccordionMessageLocales,
   WarAccordionMessages,
   WarAccordionTrigger,
   WarAccordionTriggerZone,
@@ -23,6 +25,11 @@ type NativeElement = HTMLElement & {
   idPrefix?: string;
   position?: number;
   setSize?: number;
+  messageLocales?: WarAccordionMessageLocales;
+  contentDir?: string;
+  countText?: string;
+  headerTextOverflow?: WarAccordionHeaderTextOverflow;
+  headerMaxLines?: number;
   headerWrap?: 'wrap' | 'truncate';
   regionLabel?: string;
   toggleLabel?: string;
@@ -75,6 +82,11 @@ export interface WarAccordionItemProps extends Omit<
   | 'idPrefix'
   | 'position'
   | 'setSize'
+  | 'messageLocales'
+  | 'contentDir'
+  | 'countText'
+  | 'headerTextOverflow'
+  | 'headerMaxLines'
   | 'headerWrap'
   | 'regionLabel'
   | 'toggleLabel'
@@ -132,6 +144,11 @@ export interface WarAccordionItemProps extends Omit<
   idPrefix?: string;
   position?: number;
   setSize?: number;
+  messageLocales?: WarAccordionMessageLocales;
+  contentDir?: string;
+  countText?: string;
+  headerTextOverflow?: WarAccordionHeaderTextOverflow;
+  headerMaxLines?: number;
   headerWrap?: 'wrap' | 'truncate';
   regionLabel?: string;
   toggleLabel?: string;
@@ -193,6 +210,11 @@ export const WarAccordionItem = forwardRef<HTMLElement, WarAccordionItemProps>(
       idPrefix,
       position,
       setSize,
+      messageLocales,
+      contentDir,
+      countText,
+      headerTextOverflow,
+      headerMaxLines,
       headerWrap,
       regionLabel,
       toggleLabel,
@@ -260,6 +282,12 @@ export const WarAccordionItem = forwardRef<HTMLElement, WarAccordionItemProps>(
       if (idPrefix !== undefined) node.idPrefix = idPrefix;
       if (position !== undefined) node.position = position;
       if (setSize !== undefined) node.setSize = setSize;
+      if (messageLocales !== undefined) node.messageLocales = messageLocales;
+      if (contentDir !== undefined) node.contentDir = contentDir;
+      if (countText !== undefined) node.countText = countText;
+      if (headerTextOverflow !== undefined)
+        node.headerTextOverflow = headerTextOverflow;
+      if (headerMaxLines !== undefined) node.headerMaxLines = headerMaxLines;
       if (headerWrap !== undefined) node.headerWrap = headerWrap;
       if (regionLabel !== undefined) node.regionLabel = regionLabel;
       if (toggleLabel !== undefined) node.toggleLabel = toggleLabel;

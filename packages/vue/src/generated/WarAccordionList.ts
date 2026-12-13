@@ -2,19 +2,30 @@
 import type {
   WarAccordionAriaMessages,
   WarAccordionAutoExpand,
+  WarAccordionCollatorOptions,
+  WarAccordionContentDirMode,
+  WarAccordionDirection,
+  WarAccordionFallbackLocales,
   WarAccordionFilterCombine,
   WarAccordionFilterPredicate,
   WarAccordionFocusOnRemove,
   WarAccordionGuard,
+  WarAccordionHeaderMetadata,
+  WarAccordionHeaderTextOverflow,
   WarAccordionHeaderWrap,
   WarAccordionItem,
   WarAccordionMatchMode,
   WarAccordionMessages,
+  WarAccordionMetaFormat,
+  WarAccordionMissingMessageHandler,
   WarAccordionMountStrategy,
   WarAccordionOrientation,
   WarAccordionPersistence,
   WarAccordionSSRMountStrategy,
   WarAccordionSearchScope,
+  WarAccordionSortCompare,
+  WarAccordionSortDirection,
+  WarAccordionThemeName,
 } from '@warlockcode/warui';
 import {
   defineComponent,
@@ -25,6 +36,26 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
+  showItemCount?: boolean;
+  sortBy?: string;
+  sortDirection?: WarAccordionSortDirection;
+  sortLocale?: string;
+  sortCollatorOptions?: WarAccordionCollatorOptions;
+  sortCompare?: WarAccordionSortCompare | undefined;
+  itemContentDirMode?: WarAccordionContentDirMode;
+  headerMeta?: WarAccordionHeaderMetadata;
+  metaFormat?: WarAccordionMetaFormat;
+  numberingSystem?: string;
+  calendar?: string;
+  writingModeAware?: boolean;
+  fallbackLocales?: WarAccordionFallbackLocales;
+  onMissingMessage?: WarAccordionMissingMessageHandler | undefined;
+  headerTextOverflow?: WarAccordionHeaderTextOverflow;
+  headerMaxLines?: number;
+  ssrDirHint?: WarAccordionDirection | undefined;
+  theme?: WarAccordionThemeName;
+  contrastMapping?: boolean;
+  resolvedTheme?: WarAccordionThemeName;
   virtualize?: boolean;
   itemHeight?: number;
   estimatedItemHeight?: number;
@@ -146,12 +177,53 @@ type NativeElement = HTMLElement & {
   filterCombine?: WarAccordionFilterCombine;
   matchCount?: number;
   visibleCount?: number;
+  dir?: unknown;
 };
 
 export const WarAccordionList = defineComponent({
   name: 'WarAccordionList',
   inheritAttrs: false,
   props: {
+    showItemCount: { type: Boolean, default: undefined },
+    sortBy: String,
+    sortDirection: {
+      type: null as unknown as PropType<WarAccordionSortDirection>,
+    },
+    sortLocale: String,
+    sortCollatorOptions: {
+      type: null as unknown as PropType<WarAccordionCollatorOptions>,
+    },
+    sortCompare: {
+      type: null as unknown as PropType<WarAccordionSortCompare | undefined>,
+    },
+    itemContentDirMode: {
+      type: null as unknown as PropType<WarAccordionContentDirMode>,
+    },
+    headerMeta: {
+      type: null as unknown as PropType<WarAccordionHeaderMetadata>,
+    },
+    metaFormat: { type: null as unknown as PropType<WarAccordionMetaFormat> },
+    numberingSystem: String,
+    calendar: String,
+    writingModeAware: { type: Boolean, default: undefined },
+    fallbackLocales: {
+      type: null as unknown as PropType<WarAccordionFallbackLocales>,
+    },
+    onMissingMessage: {
+      type: null as unknown as PropType<
+        WarAccordionMissingMessageHandler | undefined
+      >,
+    },
+    headerTextOverflow: {
+      type: null as unknown as PropType<WarAccordionHeaderTextOverflow>,
+    },
+    headerMaxLines: Number,
+    ssrDirHint: {
+      type: null as unknown as PropType<WarAccordionDirection | undefined>,
+    },
+    theme: { type: null as unknown as PropType<WarAccordionThemeName> },
+    contrastMapping: { type: Boolean, default: undefined },
+    resolvedTheme: { type: null as unknown as PropType<WarAccordionThemeName> },
     virtualize: { type: Boolean, default: undefined },
     itemHeight: Number,
     estimatedItemHeight: Number,
@@ -340,6 +412,7 @@ export const WarAccordionList = defineComponent({
     },
     matchCount: Number,
     visibleCount: Number,
+    dir: { type: null as unknown as PropType<unknown> },
   },
   emits: {
     'expanded-change': (event: CustomEvent<unknown>) =>
@@ -361,6 +434,39 @@ export const WarAccordionList = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
+        if (props.showItemCount !== undefined)
+          node.showItemCount = props.showItemCount;
+        if (props.sortBy !== undefined) node.sortBy = props.sortBy;
+        if (props.sortDirection !== undefined)
+          node.sortDirection = props.sortDirection;
+        if (props.sortLocale !== undefined) node.sortLocale = props.sortLocale;
+        if (props.sortCollatorOptions !== undefined)
+          node.sortCollatorOptions = props.sortCollatorOptions;
+        if (props.sortCompare !== undefined)
+          node.sortCompare = props.sortCompare;
+        if (props.itemContentDirMode !== undefined)
+          node.itemContentDirMode = props.itemContentDirMode;
+        if (props.headerMeta !== undefined) node.headerMeta = props.headerMeta;
+        if (props.metaFormat !== undefined) node.metaFormat = props.metaFormat;
+        if (props.numberingSystem !== undefined)
+          node.numberingSystem = props.numberingSystem;
+        if (props.calendar !== undefined) node.calendar = props.calendar;
+        if (props.writingModeAware !== undefined)
+          node.writingModeAware = props.writingModeAware;
+        if (props.fallbackLocales !== undefined)
+          node.fallbackLocales = props.fallbackLocales;
+        if (props.onMissingMessage !== undefined)
+          node.onMissingMessage = props.onMissingMessage;
+        if (props.headerTextOverflow !== undefined)
+          node.headerTextOverflow = props.headerTextOverflow;
+        if (props.headerMaxLines !== undefined)
+          node.headerMaxLines = props.headerMaxLines;
+        if (props.ssrDirHint !== undefined) node.ssrDirHint = props.ssrDirHint;
+        if (props.theme !== undefined) node.theme = props.theme;
+        if (props.contrastMapping !== undefined)
+          node.contrastMapping = props.contrastMapping;
+        if (props.resolvedTheme !== undefined)
+          node.resolvedTheme = props.resolvedTheme;
         if (props.virtualize !== undefined) node.virtualize = props.virtualize;
         if (props.itemHeight !== undefined) node.itemHeight = props.itemHeight;
         if (props.estimatedItemHeight !== undefined)
@@ -543,6 +649,7 @@ export const WarAccordionList = defineComponent({
         if (props.matchCount !== undefined) node.matchCount = props.matchCount;
         if (props.visibleCount !== undefined)
           node.visibleCount = props.visibleCount;
+        if (props.dir !== undefined) node.dir = props.dir;
       },
       { flush: 'post' },
     );

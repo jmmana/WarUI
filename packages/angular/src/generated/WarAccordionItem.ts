@@ -10,9 +10,11 @@ import {
 } from '@angular/core';
 import type {
   WarAccordionContentRenderer,
+  WarAccordionHeaderTextOverflow,
   WarAccordionItemMount,
   WarAccordionLoadState,
   WarAccordionLoader,
+  WarAccordionMessageLocales,
   WarAccordionMessages,
   WarAccordionTrigger,
   WarAccordionTriggerZone,
@@ -22,6 +24,11 @@ type NativeElement = HTMLElement & {
   idPrefix?: string;
   position?: number;
   setSize?: number;
+  messageLocales?: WarAccordionMessageLocales;
+  contentDir?: string;
+  countText?: string;
+  headerTextOverflow?: WarAccordionHeaderTextOverflow;
+  headerMaxLines?: number;
   headerWrap?: 'wrap' | 'truncate';
   regionLabel?: string;
   toggleLabel?: string;
@@ -93,6 +100,11 @@ export class WarAccordionItem {
   readonly idPrefix = input<string>();
   readonly position = input<number>();
   readonly setSize = input<number>();
+  readonly messageLocales = input<WarAccordionMessageLocales>();
+  readonly contentDir = input<string>();
+  readonly countText = input<string>();
+  readonly headerTextOverflow = input<WarAccordionHeaderTextOverflow>();
+  readonly headerMaxLines = input<number>();
   readonly headerWrap = input<'wrap' | 'truncate'>();
   readonly regionLabel = input<string>();
   readonly toggleLabel = input<string>();
@@ -154,6 +166,17 @@ export class WarAccordionItem {
       if (position !== undefined) control.position = position;
       const setSize = this.setSize();
       if (setSize !== undefined) control.setSize = setSize;
+      const messageLocales = this.messageLocales();
+      if (messageLocales !== undefined) control.messageLocales = messageLocales;
+      const contentDir = this.contentDir();
+      if (contentDir !== undefined) control.contentDir = contentDir;
+      const countText = this.countText();
+      if (countText !== undefined) control.countText = countText;
+      const headerTextOverflow = this.headerTextOverflow();
+      if (headerTextOverflow !== undefined)
+        control.headerTextOverflow = headerTextOverflow;
+      const headerMaxLines = this.headerMaxLines();
+      if (headerMaxLines !== undefined) control.headerMaxLines = headerMaxLines;
       const headerWrap = this.headerWrap();
       if (headerWrap !== undefined) control.headerWrap = headerWrap;
       const regionLabel = this.regionLabel();

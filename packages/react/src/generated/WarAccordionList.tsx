@@ -3,19 +3,30 @@ import '@warlockcode/warui/components/accordion/war-accordion';
 import type {
   WarAccordionAriaMessages,
   WarAccordionAutoExpand,
+  WarAccordionCollatorOptions,
+  WarAccordionContentDirMode,
+  WarAccordionDirection,
+  WarAccordionFallbackLocales,
   WarAccordionFilterCombine,
   WarAccordionFilterPredicate,
   WarAccordionFocusOnRemove,
   WarAccordionGuard,
+  WarAccordionHeaderMetadata,
+  WarAccordionHeaderTextOverflow,
   WarAccordionHeaderWrap,
   WarAccordionItem,
   WarAccordionMatchMode,
   WarAccordionMessages,
+  WarAccordionMetaFormat,
+  WarAccordionMissingMessageHandler,
   WarAccordionMountStrategy,
   WarAccordionOrientation,
   WarAccordionPersistence,
   WarAccordionSSRMountStrategy,
   WarAccordionSearchScope,
+  WarAccordionSortCompare,
+  WarAccordionSortDirection,
+  WarAccordionThemeName,
 } from '@warlockcode/warui';
 import {
   createElement,
@@ -28,6 +39,26 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
+  showItemCount?: boolean;
+  sortBy?: string;
+  sortDirection?: WarAccordionSortDirection;
+  sortLocale?: string;
+  sortCollatorOptions?: WarAccordionCollatorOptions;
+  sortCompare?: WarAccordionSortCompare | undefined;
+  itemContentDirMode?: WarAccordionContentDirMode;
+  headerMeta?: WarAccordionHeaderMetadata;
+  metaFormat?: WarAccordionMetaFormat;
+  numberingSystem?: string;
+  calendar?: string;
+  writingModeAware?: boolean;
+  fallbackLocales?: WarAccordionFallbackLocales;
+  onMissingMessage?: WarAccordionMissingMessageHandler | undefined;
+  headerTextOverflow?: WarAccordionHeaderTextOverflow;
+  headerMaxLines?: number;
+  ssrDirHint?: WarAccordionDirection | undefined;
+  theme?: WarAccordionThemeName;
+  contrastMapping?: boolean;
+  resolvedTheme?: WarAccordionThemeName;
   virtualize?: boolean;
   itemHeight?: number;
   estimatedItemHeight?: number;
@@ -149,10 +180,31 @@ type NativeElement = HTMLElement & {
   filterCombine?: WarAccordionFilterCombine;
   matchCount?: number;
   visibleCount?: number;
+  dir?: unknown;
 };
 
 export interface WarAccordionListProps extends Omit<
   HTMLAttributes<HTMLElement>,
+  | 'showItemCount'
+  | 'sortBy'
+  | 'sortDirection'
+  | 'sortLocale'
+  | 'sortCollatorOptions'
+  | 'sortCompare'
+  | 'itemContentDirMode'
+  | 'headerMeta'
+  | 'metaFormat'
+  | 'numberingSystem'
+  | 'calendar'
+  | 'writingModeAware'
+  | 'fallbackLocales'
+  | 'onMissingMessage'
+  | 'headerTextOverflow'
+  | 'headerMaxLines'
+  | 'ssrDirHint'
+  | 'theme'
+  | 'contrastMapping'
+  | 'resolvedTheme'
   | 'virtualize'
   | 'itemHeight'
   | 'estimatedItemHeight'
@@ -261,6 +313,7 @@ export interface WarAccordionListProps extends Omit<
   | 'filterCombine'
   | 'matchCount'
   | 'visibleCount'
+  | 'dir'
   | 'onExpandedChange'
   | 'onBeforeExpand'
   | 'onBeforeCollapse'
@@ -269,6 +322,26 @@ export interface WarAccordionListProps extends Omit<
   | 'onItemsChange'
   | 'emptyContent'
 > {
+  showItemCount?: boolean;
+  sortBy?: string;
+  sortDirection?: WarAccordionSortDirection;
+  sortLocale?: string;
+  sortCollatorOptions?: WarAccordionCollatorOptions;
+  sortCompare?: WarAccordionSortCompare | undefined;
+  itemContentDirMode?: WarAccordionContentDirMode;
+  headerMeta?: WarAccordionHeaderMetadata;
+  metaFormat?: WarAccordionMetaFormat;
+  numberingSystem?: string;
+  calendar?: string;
+  writingModeAware?: boolean;
+  fallbackLocales?: WarAccordionFallbackLocales;
+  onMissingMessage?: WarAccordionMissingMessageHandler | undefined;
+  headerTextOverflow?: WarAccordionHeaderTextOverflow;
+  headerMaxLines?: number;
+  ssrDirHint?: WarAccordionDirection | undefined;
+  theme?: WarAccordionThemeName;
+  contrastMapping?: boolean;
+  resolvedTheme?: WarAccordionThemeName;
   virtualize?: boolean;
   itemHeight?: number;
   estimatedItemHeight?: number;
@@ -390,6 +463,7 @@ export interface WarAccordionListProps extends Omit<
   filterCombine?: WarAccordionFilterCombine;
   matchCount?: number;
   visibleCount?: number;
+  dir?: unknown;
   onExpandedChange?: (event: CustomEvent<unknown>) => void;
   onBeforeExpand?: (event: CustomEvent<unknown>) => void;
   onBeforeCollapse?: (event: CustomEvent<unknown>) => void;
@@ -402,6 +476,26 @@ export interface WarAccordionListProps extends Omit<
 export const WarAccordionList = forwardRef<HTMLElement, WarAccordionListProps>(
   function WarAccordionList(
     {
+      showItemCount,
+      sortBy,
+      sortDirection,
+      sortLocale,
+      sortCollatorOptions,
+      sortCompare,
+      itemContentDirMode,
+      headerMeta,
+      metaFormat,
+      numberingSystem,
+      calendar,
+      writingModeAware,
+      fallbackLocales,
+      onMissingMessage,
+      headerTextOverflow,
+      headerMaxLines,
+      ssrDirHint,
+      theme,
+      contrastMapping,
+      resolvedTheme,
       virtualize,
       itemHeight,
       estimatedItemHeight,
@@ -510,6 +604,7 @@ export const WarAccordionList = forwardRef<HTMLElement, WarAccordionListProps>(
       filterCombine,
       matchCount,
       visibleCount,
+      dir,
       onExpandedChange,
       onBeforeExpand,
       onBeforeCollapse,
@@ -528,6 +623,31 @@ export const WarAccordionList = forwardRef<HTMLElement, WarAccordionListProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
+      if (showItemCount !== undefined) node.showItemCount = showItemCount;
+      if (sortBy !== undefined) node.sortBy = sortBy;
+      if (sortDirection !== undefined) node.sortDirection = sortDirection;
+      if (sortLocale !== undefined) node.sortLocale = sortLocale;
+      if (sortCollatorOptions !== undefined)
+        node.sortCollatorOptions = sortCollatorOptions;
+      if (sortCompare !== undefined) node.sortCompare = sortCompare;
+      if (itemContentDirMode !== undefined)
+        node.itemContentDirMode = itemContentDirMode;
+      if (headerMeta !== undefined) node.headerMeta = headerMeta;
+      if (metaFormat !== undefined) node.metaFormat = metaFormat;
+      if (numberingSystem !== undefined) node.numberingSystem = numberingSystem;
+      if (calendar !== undefined) node.calendar = calendar;
+      if (writingModeAware !== undefined)
+        node.writingModeAware = writingModeAware;
+      if (fallbackLocales !== undefined) node.fallbackLocales = fallbackLocales;
+      if (onMissingMessage !== undefined)
+        node.onMissingMessage = onMissingMessage;
+      if (headerTextOverflow !== undefined)
+        node.headerTextOverflow = headerTextOverflow;
+      if (headerMaxLines !== undefined) node.headerMaxLines = headerMaxLines;
+      if (ssrDirHint !== undefined) node.ssrDirHint = ssrDirHint;
+      if (theme !== undefined) node.theme = theme;
+      if (contrastMapping !== undefined) node.contrastMapping = contrastMapping;
+      if (resolvedTheme !== undefined) node.resolvedTheme = resolvedTheme;
       if (virtualize !== undefined) node.virtualize = virtualize;
       if (itemHeight !== undefined) node.itemHeight = itemHeight;
       if (estimatedItemHeight !== undefined)
@@ -665,6 +785,7 @@ export const WarAccordionList = forwardRef<HTMLElement, WarAccordionListProps>(
       if (filterCombine !== undefined) node.filterCombine = filterCombine;
       if (matchCount !== undefined) node.matchCount = matchCount;
       if (visibleCount !== undefined) node.visibleCount = visibleCount;
+      if (dir !== undefined) node.dir = dir;
       const handleonExpandedChange = (event: Event) => {
         onExpandedChange?.(event as CustomEvent<unknown>);
       };

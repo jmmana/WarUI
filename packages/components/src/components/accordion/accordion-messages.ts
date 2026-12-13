@@ -1,7 +1,21 @@
 import { devWarn } from '../../base/dev-warn.js';
 
 /** Built-in message keys. Templates use {title}, {index}, {count}, and {label}. */
+export type WarAccordionPluralForms = Partial<
+  Record<Intl.LDMLPluralRule, string>
+> & { other: string };
+export type WarAccordionMissingMessageHandler = (
+  key: string,
+  locale: string,
+) => void;
+export type WarAccordionFallbackLocales = readonly string[];
+export interface WarAccordionMessageResolution {
+  text: string;
+  locale: string;
+}
 export interface WarAccordionMessages {
+  itemCount?: WarAccordionPluralForms | string;
+  invalidDate?: string;
   expand: string;
   collapse: string;
   loading: string;
@@ -17,15 +31,20 @@ export interface WarAccordionMessages {
   summary: string;
   expanded: string;
   collapsed: string;
-  expandedMany: string;
-  collapsedMany: string;
+  expandedMany: string | WarAccordionPluralForms;
+  collapsedMany: string | WarAccordionPluralForms;
   region: string;
   toggle: string;
 }
+export type WarAccordionMessageLocales = Partial<
+  Record<keyof WarAccordionMessages, string>
+>;
 export type WarAccordionAriaMessages = Partial<
   Pick<WarAccordionMessages, 'region' | 'toggle'>
 >;
 export const accordionEnglish: WarAccordionMessages = {
+  itemCount: { one: '{count} item', other: '{count} items' },
+  invalidDate: 'Date unavailable',
   expand: 'Expand all',
   collapse: 'Collapse all',
   loading: 'Loading',
@@ -63,11 +82,43 @@ export function subscribeAccordionLocale(notify: () => void): () => void {
     subscribers.delete(notify);
   };
 }
-export function accordionMessages(locale: string): WarAccordionMessages {
-  const bundle =
-    bundles.get(locale.toLowerCase()) ??
-    bundles.get(locale.split('-')[0]!.toLowerCase());
-  return { ...accordionEnglish, ...bundle };
+export function accordionMessage(
+  locale: string,
+  key: string,
+  fallbacks: readonly string[] = [],
+  overrides: Partial<WarAccordionMessages> = {},
+  missing?: WarAccordionMissingMessageHandler,
+): { value: string | WarAccordionPluralForms; locale: string } {
+  const own = overrides[key as keyof WarAccordionMessages];
+  if (own !== undefined) return { value: own, locale };
+  const chain: string[] = [];
+  for (const candidate of [locale, ...fallbacks, 'en']) {
+    const parts = candidate.toLowerCase().split('-');
+    while (parts.length) {
+      const tag = parts.join('-');
+      if (!chain.includes(tag)) chain.push(tag);
+      parts.pop();
+    }
+  }
+  for (const tag of chain) {
+    const value = bundles.get(tag)?.[key as keyof WarAccordionMessages];
+    if (value !== undefined) return { value, locale: tag };
+    missing?.(key, tag);
+  }
+  return { value: `[${key}]`, locale };
+}
+export function accordionMessages(
+  locale: string,
+  fallbacks: readonly string[] = [],
+  overrides: Partial<WarAccordionMessages> = {},
+  missing?: WarAccordionMissingMessageHandler,
+): WarAccordionMessages {
+  return Object.fromEntries(
+    Object.keys(accordionEnglish).map((key) => [
+      key,
+      accordionMessage(locale, key, fallbacks, overrides, missing).value,
+    ]),
+  ) as unknown as WarAccordionMessages;
 }
 export function accordionTemplate(
   template: string,

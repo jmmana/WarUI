@@ -11,22 +11,53 @@ import {
 import type {
   WarAccordionAriaMessages,
   WarAccordionAutoExpand,
+  WarAccordionCollatorOptions,
+  WarAccordionContentDirMode,
+  WarAccordionDirection,
+  WarAccordionFallbackLocales,
   WarAccordionFilterCombine,
   WarAccordionFilterPredicate,
   WarAccordionFocusOnRemove,
   WarAccordionGuard,
+  WarAccordionHeaderMetadata,
+  WarAccordionHeaderTextOverflow,
   WarAccordionHeaderWrap,
   WarAccordionItem,
   WarAccordionMatchMode,
   WarAccordionMessages,
+  WarAccordionMetaFormat,
+  WarAccordionMissingMessageHandler,
   WarAccordionMountStrategy,
   WarAccordionOrientation,
   WarAccordionPersistence,
   WarAccordionSSRMountStrategy,
   WarAccordionSearchScope,
+  WarAccordionSortCompare,
+  WarAccordionSortDirection,
+  WarAccordionThemeName,
 } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
+  showItemCount?: boolean;
+  sortBy?: string;
+  sortDirection?: WarAccordionSortDirection;
+  sortLocale?: string;
+  sortCollatorOptions?: WarAccordionCollatorOptions;
+  sortCompare?: WarAccordionSortCompare | undefined;
+  itemContentDirMode?: WarAccordionContentDirMode;
+  headerMeta?: WarAccordionHeaderMetadata;
+  metaFormat?: WarAccordionMetaFormat;
+  numberingSystem?: string;
+  calendar?: string;
+  writingModeAware?: boolean;
+  fallbackLocales?: WarAccordionFallbackLocales;
+  onMissingMessage?: WarAccordionMissingMessageHandler | undefined;
+  headerTextOverflow?: WarAccordionHeaderTextOverflow;
+  headerMaxLines?: number;
+  ssrDirHint?: WarAccordionDirection | undefined;
+  theme?: WarAccordionThemeName;
+  contrastMapping?: boolean;
+  resolvedTheme?: WarAccordionThemeName;
   virtualize?: boolean;
   itemHeight?: number;
   estimatedItemHeight?: number;
@@ -148,6 +179,7 @@ type NativeElement = HTMLElement & {
   filterCombine?: WarAccordionFilterCombine;
   matchCount?: number;
   visibleCount?: number;
+  dir?: unknown;
 };
 
 @Component({
@@ -171,6 +203,28 @@ type NativeElement = HTMLElement & {
   `,
 })
 export class WarAccordionList {
+  readonly showItemCount = input<boolean>();
+  readonly sortBy = input<string>();
+  readonly sortDirection = input<WarAccordionSortDirection>();
+  readonly sortLocale = input<string>();
+  readonly sortCollatorOptions = input<WarAccordionCollatorOptions>();
+  readonly sortCompare = input<WarAccordionSortCompare | undefined>();
+  readonly itemContentDirMode = input<WarAccordionContentDirMode>();
+  readonly headerMeta = input<WarAccordionHeaderMetadata>();
+  readonly metaFormat = input<WarAccordionMetaFormat>();
+  readonly numberingSystem = input<string>();
+  readonly calendar = input<string>();
+  readonly writingModeAware = input<boolean>();
+  readonly fallbackLocales = input<WarAccordionFallbackLocales>();
+  readonly onMissingMessage = input<
+    WarAccordionMissingMessageHandler | undefined
+  >();
+  readonly headerTextOverflow = input<WarAccordionHeaderTextOverflow>();
+  readonly headerMaxLines = input<number>();
+  readonly ssrDirHint = input<WarAccordionDirection | undefined>();
+  readonly theme = input<WarAccordionThemeName>();
+  readonly contrastMapping = input<boolean>();
+  readonly resolvedTheme = input<WarAccordionThemeName>();
   readonly virtualize = input<boolean>();
   readonly itemHeight = input<number>();
   readonly estimatedItemHeight = input<number>();
@@ -303,6 +357,7 @@ export class WarAccordionList {
   readonly filterCombine = input<WarAccordionFilterCombine>();
   readonly matchCount = input<number>();
   readonly visibleCount = input<number>();
+  readonly dir = input<unknown>();
   readonly expandedChange = output<CustomEvent<unknown>>();
   readonly beforeExpand = output<CustomEvent<unknown>>();
   readonly beforeCollapse = output<CustomEvent<unknown>>();
@@ -316,6 +371,54 @@ export class WarAccordionList {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
+      const showItemCount = this.showItemCount();
+      if (showItemCount !== undefined) control.showItemCount = showItemCount;
+      const sortBy = this.sortBy();
+      if (sortBy !== undefined) control.sortBy = sortBy;
+      const sortDirection = this.sortDirection();
+      if (sortDirection !== undefined) control.sortDirection = sortDirection;
+      const sortLocale = this.sortLocale();
+      if (sortLocale !== undefined) control.sortLocale = sortLocale;
+      const sortCollatorOptions = this.sortCollatorOptions();
+      if (sortCollatorOptions !== undefined)
+        control.sortCollatorOptions = sortCollatorOptions;
+      const sortCompare = this.sortCompare();
+      if (sortCompare !== undefined) control.sortCompare = sortCompare;
+      const itemContentDirMode = this.itemContentDirMode();
+      if (itemContentDirMode !== undefined)
+        control.itemContentDirMode = itemContentDirMode;
+      const headerMeta = this.headerMeta();
+      if (headerMeta !== undefined) control.headerMeta = headerMeta;
+      const metaFormat = this.metaFormat();
+      if (metaFormat !== undefined) control.metaFormat = metaFormat;
+      const numberingSystem = this.numberingSystem();
+      if (numberingSystem !== undefined)
+        control.numberingSystem = numberingSystem;
+      const calendar = this.calendar();
+      if (calendar !== undefined) control.calendar = calendar;
+      const writingModeAware = this.writingModeAware();
+      if (writingModeAware !== undefined)
+        control.writingModeAware = writingModeAware;
+      const fallbackLocales = this.fallbackLocales();
+      if (fallbackLocales !== undefined)
+        control.fallbackLocales = fallbackLocales;
+      const onMissingMessage = this.onMissingMessage();
+      if (onMissingMessage !== undefined)
+        control.onMissingMessage = onMissingMessage;
+      const headerTextOverflow = this.headerTextOverflow();
+      if (headerTextOverflow !== undefined)
+        control.headerTextOverflow = headerTextOverflow;
+      const headerMaxLines = this.headerMaxLines();
+      if (headerMaxLines !== undefined) control.headerMaxLines = headerMaxLines;
+      const ssrDirHint = this.ssrDirHint();
+      if (ssrDirHint !== undefined) control.ssrDirHint = ssrDirHint;
+      const theme = this.theme();
+      if (theme !== undefined) control.theme = theme;
+      const contrastMapping = this.contrastMapping();
+      if (contrastMapping !== undefined)
+        control.contrastMapping = contrastMapping;
+      const resolvedTheme = this.resolvedTheme();
+      if (resolvedTheme !== undefined) control.resolvedTheme = resolvedTheme;
       const virtualize = this.virtualize();
       if (virtualize !== undefined) control.virtualize = virtualize;
       const itemHeight = this.itemHeight();
@@ -571,6 +674,8 @@ export class WarAccordionList {
       if (matchCount !== undefined) control.matchCount = matchCount;
       const visibleCount = this.visibleCount();
       if (visibleCount !== undefined) control.visibleCount = visibleCount;
+      const dir = this.dir();
+      if (dir !== undefined) control.dir = dir;
     });
   }
 
