@@ -153,6 +153,13 @@ import type {
   positionMenu,
   renderContextMenu,
 } from './selectionmenu.js';
+import type {
+  deselectKeys,
+  invertSelection,
+  scrollToSelectedKey,
+  selectKeys,
+  selectWhere,
+} from './selectionapi.js';
 import type { applyTransaction } from './perfharness.js';
 import type {
   focusIndex,
@@ -310,6 +317,11 @@ export interface WarDataViewFeatureSet {
   syncCursor?: typeof syncCursor;
   applySelection?: typeof applySelection;
   syncSelection?: typeof syncSelection;
+  deselectKeys?: typeof deselectKeys;
+  invertSelection?: typeof invertSelection;
+  scrollToSelectedKey?: typeof scrollToSelectedKey;
+  selectKeys?: typeof selectKeys;
+  selectWhere?: typeof selectWhere;
   closeContextMenu?: typeof closeContextMenu;
   keyboardContextMenu?: typeof keyboardContextMenu;
   menuEscape?: typeof menuEscape;

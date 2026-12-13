@@ -2233,4 +2233,33 @@ describe('WarDataView DATA-A07 controlled selection and disabled items', () => {
     await element.updateComplete;
     expect(menu()).not.toBeNull();
   });
+
+  it('DATA-A07-F19 programmatic API emits one api event per call and skips disabled items', async () => {
+    const element = await make({
+      isItemDisabled: (item: { off: boolean }) => item.off,
+    });
+    const changes = vi.fn();
+    element.onSelectionChange = (change) => changes(change);
+    expect(element.selectKeys([1, 4, 5])).toBe(2);
+    expect(changes).toHaveBeenCalledTimes(1);
+    expect(changes.mock.calls[0]![0]).toMatchObject({ source: 'api' });
+    expect(element.selectWhere((item) => (item as { id: number }).id < 3)).toBe(
+      2,
+    );
+    expect(element.selectedKeys.sort()).toEqual([0, 1, 2, 5]);
+    changes.mockClear();
+    expect(element.invertSelection()).toBe(true);
+    expect(changes).toHaveBeenCalledTimes(1);
+    expect(element.selectedKeys).not.toContain(4);
+    expect(element.selectedKeys.sort()).toEqual([3, 6, 7, 8, 9]);
+    expect(element.deselectKeys([3, 99])).toBe(1);
+    element.selectEntireDataset();
+    element.applySelection(2, { ctrlKey: true });
+    element.invertSelection();
+    expect(element.getSelectionModel()).toMatchObject({
+      mode: 'include',
+      keys: [2],
+    });
+    expect(await element.scrollToSelectedKey(12345)).toBe(false);
+  });
 });

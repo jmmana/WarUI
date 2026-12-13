@@ -5286,6 +5286,26 @@ export class WarDataView extends WarElement {
   ): boolean {
     return F.applySelection?.(this as never, key, event, source) ?? false;
   }
+  selectKeys(keys: WarDataViewKey[]): number {
+    return F.selectKeys?.(this as never, keys) ?? 0;
+  }
+  deselectKeys(keys: WarDataViewKey[]): number {
+    return F.deselectKeys?.(this as never, keys) ?? 0;
+  }
+  selectWhere(
+    predicate: (item: WarDataViewItem, key: WarDataViewKey) => boolean,
+    options?: { respectFilter?: boolean },
+  ): number {
+    return F.selectWhere?.(this as never, predicate as never, options) ?? 0;
+  }
+  invertSelection(options?: { respectFilter?: boolean }): boolean {
+    return F.invertSelection?.(this as never, options) ?? false;
+  }
+  scrollToSelectedKey(key?: WarDataViewKey): Promise<boolean> {
+    return (
+      F.scrollToSelectedKey?.(this as never, key) ?? Promise.resolve(false)
+    );
+  }
   /** Runs fn and emits a single combined selection change. */
   batchSelection(fn: () => void): boolean {
     return F.batchSelection?.(this as never, fn) ?? false;
