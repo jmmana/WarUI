@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-type-assertion, @typescript-eslint/require-await */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import './war-data-list.js';
 import type { WarDataList } from './war-data-list.js';
@@ -215,7 +216,7 @@ describe('war-data-list grouping', () => {
     });
     await settle(list);
     const text = q(list, '[role="heading"]').map((h) =>
-      h.textContent!.replace(/\s+/g, ' ').trim(),
+      h.textContent.replace(/\s+/g, ' ').trim(),
     );
     expect(text[2]).toContain('None');
     expect(text[0]).toContain('2');

@@ -1,3 +1,4 @@
+import { toText } from './text.js';
 /**
  * Pure editing, history, reorder, transfer and sync helpers for WarDataList (area A07).
  * Nothing here touches the DOM.
@@ -109,7 +110,7 @@ export async function validateAll(
 export const required =
   (message = 'Required'): WarDataListValidator =>
   (value) =>
-    value === undefined || value === null || String(value).trim() === ''
+    value === undefined || value === null || toText(value).trim() === ''
       ? message
       : undefined;
 
@@ -330,7 +331,7 @@ export function detectConflict<T>(
 }
 
 export type WarDataListConflictResolution =
-  'keep-local' | 'keep-server' | 'merge' | unknown;
+  'keep-local' | 'keep-server' | 'merge';
 
 export function resolveConflict<T>(
   conflict: WarDataListConflict<T>,
@@ -528,14 +529,9 @@ export function exportItems(
 ): string {
   if (format === 'json') return JSON.stringify(items);
   if (format === 'text')
-    return items
-      .map((item) => String(readPath(item, textField) ?? ''))
-      .join('\n');
-  const names = [
-    ...new Set(items.flatMap((item) => Object.keys((item ?? {}) as object))),
-  ];
-  const cell = (value: unknown) =>
-    `"${String(value ?? '').replace(/"/g, '""')}"`;
+    return items.map((item) => toText(readPath(item, textField))).join('\n');
+  const names = [...new Set(items.flatMap((item) => Object.keys(item ?? {})))];
+  const cell = (value: unknown) => `"${toText(value).replace(/"/g, '""')}"`;
   return [
     names.join(','),
     ...items.map((item) => names.map((n) => cell(readPath(item, n))).join(',')),

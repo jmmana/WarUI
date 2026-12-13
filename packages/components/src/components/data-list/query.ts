@@ -1,3 +1,4 @@
+import { toText } from './text.js';
 export type QueryDirection = 'asc' | 'desc';
 export interface QueryCollation {
   locale?: string;
@@ -113,7 +114,7 @@ export function sortItems<T>(
         else if (typeof x === 'number' && typeof y === 'number') result = x - y;
         else if (x instanceof Date && y instanceof Date)
           result = x.getTime() - y.getTime();
-        else result = collatorFor(field).compare(String(x), String(y));
+        else result = collatorFor(field).compare(toText(x), toText(y));
         if (result !== 0) return sign * result;
       }
       return a.index - b.index;
@@ -209,7 +210,7 @@ export function searchItems<T>(
     for (const field of fields.length ? fields : ['']) {
       const raw = field ? getField(item, field) : item;
       if (isNil(raw)) continue;
-      const text = normalizeText(String(raw), normalize);
+      const text = normalizeText(toText(raw), normalize);
       const weight = fuzzy?.fieldWeights?.[field] ?? 1;
       if (fuzzy) {
         const distance = fuzzyDistance(text, needle);
@@ -239,23 +240,23 @@ const builtin: Record<string, QueryOperator> = {
   contains: {
     label: 'contains',
     predicate: (v, o) =>
-      normalizeText(String(v ?? '')).includes(normalizeText(String(o ?? ''))),
+      normalizeText(toText(v)).includes(normalizeText(toText(o))),
   },
   notContains: {
     label: 'does not contain',
     predicate: (v, o) =>
-      !normalizeText(String(v ?? '')).includes(normalizeText(String(o ?? ''))),
+      !normalizeText(toText(v)).includes(normalizeText(toText(o))),
   },
   equals: { label: 'equals', predicate: (v, o) => String(v) === String(o) },
   startsWith: {
     label: 'starts with',
     predicate: (v, o) =>
-      normalizeText(String(v ?? '')).startsWith(normalizeText(String(o ?? ''))),
+      normalizeText(toText(v)).startsWith(normalizeText(toText(o))),
   },
   endsWith: {
     label: 'ends with',
     predicate: (v, o) =>
-      normalizeText(String(v ?? '')).endsWith(normalizeText(String(o ?? ''))),
+      normalizeText(toText(v)).endsWith(normalizeText(toText(o))),
   },
   eq: { label: '=', predicate: (v, o) => asNumber(v) === asNumber(o) },
   neq: { label: '!=', predicate: (v, o) => asNumber(v) !== asNumber(o) },

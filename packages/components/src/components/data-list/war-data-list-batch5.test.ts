@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-type-assertion, @typescript-eslint/require-await */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { html } from 'lit';
 import './war-data-list.js';
@@ -153,9 +154,7 @@ describe('WarDataList A03 selection', () => {
       }).keys,
     ).toEqual([1]);
     list.selectionBehavior = 'replace';
-    rows(list)[3]!.dispatchEvent(
-      new Event('pointerdown', { bubbles: true }) as PointerEvent,
-    );
+    rows(list)[3]!.dispatchEvent(new Event('pointerdown', { bubbles: true }));
     click(rows(list)[3]!);
     expect(list.selectedKeys).toEqual([4]);
   });

@@ -1,3 +1,4 @@
+import type { WarDataListFormatters } from './i18n.js';
 import type { TemplateResult } from 'lit';
 
 export type WarDataListTemplateResult = TemplateResult;
@@ -135,6 +136,9 @@ export interface WarDataListTemplateContext {
   even: boolean;
   odd: boolean;
   layout?: WarDataListLayoutName;
+  fmt?: WarDataListFormatters;
+  locale?: string;
+  dir?: 'ltr' | 'rtl';
 }
 export interface WarDataListHeaderContext {
   total: number;
@@ -286,3 +290,9 @@ export type {
   WarDataListValidator,
   WarDataListValidators,
 } from './editing.js';
+export type { WarDataListFormatters, WarDataListCatalog } from './i18n.js';
+export type {
+  WarDataListA11yReport,
+  WarDataListA11yIssue,
+  WarDataListAriaRole,
+} from './a11y.js';

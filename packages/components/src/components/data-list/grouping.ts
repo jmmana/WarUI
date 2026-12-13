@@ -91,11 +91,7 @@ function resolveKey(
     return { key: undefined, empty: true };
   }
   let label: string | undefined;
-  if (
-    result !== null &&
-    typeof result === 'object' &&
-    'key' in (result as object)
-  ) {
+  if (result !== null && typeof result === 'object' && 'key' in result) {
     const shaped = result as { key: unknown; label?: unknown };
     result = shaped.key;
     if (typeof shaped.label === 'string' && shaped.label !== '')
@@ -215,7 +211,7 @@ export function buildGroups(
       let token: string;
       if (bucket.empty) token = '\u0000empty';
       else if (bucket.key !== null && typeof bucket.key === 'object') {
-        const object = bucket.key as object;
+        const object = bucket.key;
         if (!objectIds.has(object)) objectIds.set(object, objectIds.size);
         token = `obj#${objectIds.get(object)}`;
       } else token = `${typeof bucket.key}:${String(bucket.key)}`;

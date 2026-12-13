@@ -12,6 +12,34 @@ import {
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { WarDataListRangeLoader } from './range.js';
+import { toText } from './text.js';
+import {
+  auditItems,
+  bindingId,
+  isCharacterShortcut,
+  itemPosition,
+  itemRoleFor,
+  matchesBinding,
+  navigate,
+  parseBinding,
+  viewportPageStep,
+  WarDataListAnnouncer,
+  WarDataListTypeAhead,
+  type WarDataListA11yReport,
+  type WarDataListAriaRole,
+} from './a11y.js';
+import {
+  createFormatters,
+  defaultMessages,
+  formatMessage,
+  getMessageKeys,
+  localeChain,
+  localeDirection,
+  pseudoLocalize,
+  WarDataListMessages,
+  type WarDataListCatalog,
+  type WarDataListFormatters,
+} from './i18n.js';
 import {
   autoScrollDelta,
   detectConflict,
@@ -64,16 +92,13 @@ import {
   filterTree,
   flatGroups,
   flattenTree,
-  indexLetter,
   initialCollapsed,
   isEmptyKey,
   LATIN_ALPHABET,
   planGroups,
-  pruneIds,
   serializeGrouping,
   triState as groupTriState,
   type WarDataListGroup,
-  type WarDataListGroupResult,
   type WarDataListGroupSpec,
   type WarDataListPlanEntry,
   type WarDataListTreeNode,
@@ -172,7 +197,8 @@ import {
   typeaheadMatch,
 } from './selection.js';
 
-const ITEM_SELECTOR = '[role="listitem"],[role="treeitem"]';
+const ITEM_SELECTOR =
+  '[role="listitem"],[role="treeitem"],[role="option"],[role="row"],[role="article"]';
 type DisplayEntry =
   | { type: 'header'; group: WarDataListGroup; collapsed: boolean }
   | { type: 'row'; row: Row };
@@ -393,6 +419,53 @@ export class WarDataList extends WarElement {
     scrollStateKey: { attribute: 'scroll-state-key' },
     persistScroll: { attribute: 'persist-scroll' },
     pagingUrlSync: { attribute: false },
+    ariaRole: { attribute: 'aria-role' },
+    unknownTotal: { type: Boolean, attribute: 'unknown-total' },
+    activeKey: { attribute: false },
+    focusModel: { attribute: 'focus-model' },
+    orientation: { attribute: 'orientation' },
+    pageStep: { attribute: 'page-step' },
+    typeAhead: { type: Boolean, attribute: 'type-ahead' },
+    typeAheadTimeout: { type: Number, attribute: 'type-ahead-timeout' },
+    typeAheadTextField: { attribute: 'type-ahead-text-field' },
+    typeAheadMatcher: { attribute: false },
+    selectionFollowsFocus: {
+      type: Boolean,
+      attribute: 'selection-follows-focus',
+    },
+    announceFilterResults: {
+      type: Boolean,
+      attribute: 'announce-filter-results',
+    },
+    announcementDebounce: { type: Number, attribute: 'announcement-debounce' },
+    disableAnnouncements: { type: Boolean, attribute: 'disable-announcements' },
+    focusFallback: { attribute: 'focus-fallback' },
+    motion: { attribute: 'motion' },
+    keymap: { attribute: false },
+    disableCharacterKeyShortcuts: {
+      type: Boolean,
+      attribute: 'disable-character-key-shortcuts',
+    },
+    a11yCheck: { attribute: 'a11y-check' },
+    scrollPaddingTop: { type: Number, attribute: 'scroll-padding-top' },
+    scrollPaddingBottom: { type: Number, attribute: 'scroll-padding-bottom' },
+    stickyOffsetsAuto: { type: Boolean, attribute: 'sticky-offsets-auto' },
+    locale: { attribute: 'locale' },
+    fallbackLocale: { attribute: 'fallback-locale' },
+    messages: { attribute: false },
+    deriveDirFromLocale: { type: Boolean, attribute: 'derive-dir-from-locale' },
+    resortOnLocaleChange: {
+      type: Boolean,
+      attribute: 'resort-on-locale-change',
+    },
+    numberingSystem: { attribute: 'numbering-system' },
+    timeZone: { attribute: 'time-zone' },
+    calendar: { attribute: 'calendar' },
+    hourCycle: { attribute: 'hour-cycle' },
+    messageLoader: { attribute: false },
+    missingMessageHandler: { attribute: false },
+    pseudoLocale: { attribute: false },
+    bidiIsolation: { type: Boolean, attribute: 'bidi-isolation' },
     editable: { type: Boolean },
     editTrigger: { attribute: 'edit-trigger' },
     editField: { attribute: 'edit-field' },
@@ -474,10 +547,6 @@ export class WarDataList extends WarElement {
     defaultSelectedKeys: { attribute: false },
     selectionControlled: { type: Boolean, attribute: 'selection-controlled' },
     allowDeselect: { type: Boolean, attribute: 'allow-deselect' },
-    selectionFollowsFocus: {
-      type: Boolean,
-      attribute: 'selection-follows-focus',
-    },
     additiveModifier: { attribute: 'additive-modifier' },
     selectionBehavior: { attribute: 'selection-behavior' },
     autoToggleOnTouch: { type: Boolean, attribute: 'auto-toggle-on-touch' },
@@ -645,6 +714,30 @@ export class WarDataList extends WarElement {
       }
       .edit-error {
         color: var(--war-color-error);
+      }
+      .scroller[data-motion='reduce'] * {
+        transition-duration: 0s !important;
+        animation-duration: 0s !important;
+      }
+      .item:focus-visible {
+        outline: var(--war-datalist-focus-ring-width, 2px) solid
+          var(--war-datalist-focus-ring, var(--war-color-primary));
+        outline-offset: 2px;
+      }
+      @media (forced-colors: active) {
+        .item[data-selected='true'] {
+          border-inline-start: var(--war-datalist-selected-indicator, 4px) solid;
+        }
+        .item:focus-visible {
+          outline-width: 3px;
+        }
+      }
+      .keyboard-help {
+        position: fixed;
+        inset: 20% 10% auto;
+        padding: 1rem;
+        background: var(--war-color-surface);
+        z-index: 10;
       }
       .group {
         display: block;
@@ -1002,6 +1095,41 @@ export class WarDataList extends WarElement {
     paramNames?: { page?: string; pageSize?: string; cursor?: string };
     historyMode?: 'push' | 'replace';
   };
+  declare ariaRole: WarDataListAriaRole;
+  declare unknownTotal: boolean;
+  declare activeKey?: WarDataListKey;
+  declare focusModel: 'roving' | 'activedescendant';
+  declare orientation: 'vertical' | 'horizontal';
+  declare pageStep: 'viewport' | number;
+  declare typeAhead: boolean;
+  declare typeAheadTimeout: number;
+  declare typeAheadTextField?: string;
+  declare typeAheadMatcher?: (text: string, query: string) => boolean;
+  declare selectionFollowsFocus: boolean;
+  declare announceFilterResults: boolean;
+  declare announcementDebounce: number;
+  declare disableAnnouncements: boolean;
+  declare focusFallback: 'previous' | 'next' | 'first' | 'container';
+  declare motion: 'system' | 'reduce' | 'full';
+  declare keymap?: Record<string, string>;
+  declare disableCharacterKeyShortcuts: boolean;
+  declare a11yCheck: 'off' | 'warn' | 'report';
+  declare scrollPaddingTop: number;
+  declare scrollPaddingBottom: number;
+  declare stickyOffsetsAuto: boolean;
+  declare locale?: string;
+  declare fallbackLocale?: string;
+  declare messages?: WarDataListCatalog;
+  declare deriveDirFromLocale: boolean;
+  declare resortOnLocaleChange: boolean;
+  declare numberingSystem?: string;
+  declare timeZone?: string;
+  declare calendar?: string;
+  declare hourCycle?: 'h11' | 'h12' | 'h23' | 'h24';
+  declare messageLoader?: (locale: string) => Promise<WarDataListCatalog>;
+  declare missingMessageHandler?: (key: string, locale: string) => void;
+  declare pseudoLocale?: boolean | { expansion?: number; forceRtl?: boolean };
+  declare bidiIsolation: boolean;
   declare editable: boolean;
   declare editTrigger: 'dblclick' | 'click' | 'f2' | 'enter' | 'manual';
   declare editField?: string;
@@ -1062,12 +1190,7 @@ export class WarDataList extends WarElement {
   declare versionField?: string;
   declare conflictResolver?: (
     conflict: WarDataListConflict<WarDataListItem>,
-  ) =>
-    | 'keep-local'
-    | 'keep-server'
-    | 'merge'
-    | WarDataListItem
-    | Promise<'keep-local' | 'keep-server' | 'merge' | WarDataListItem>;
+  ) => WarDataListItem;
   declare conflictTemplate?: (
     conflict: WarDataListConflict<WarDataListItem>,
     resolve: (resolution: 'keep-local' | 'keep-server' | 'merge') => void,
@@ -1126,7 +1249,6 @@ export class WarDataList extends WarElement {
   declare defaultSelectedKeys?: WarDataListKey[];
   declare selectionControlled: boolean;
   declare allowDeselect: boolean;
-  declare selectionFollowsFocus: boolean;
   declare additiveModifier: 'auto' | 'ctrl' | 'meta';
   declare selectionBehavior: WarDataListSelectionBehavior;
   declare autoToggleOnTouch: boolean;
@@ -1388,6 +1510,27 @@ export class WarDataList extends WarElement {
     this.executionMode = 'client';
     this.staleResponsePolicy = 'ignore';
     this.selectionMode = 'single';
+    this.ariaRole = 'list';
+    this.unknownTotal = false;
+    this.focusModel = 'roving';
+    this.orientation = 'vertical';
+    this.pageStep = 'viewport';
+    this.typeAhead = false;
+    this.typeAheadTimeout = 700;
+    this.selectionFollowsFocus = false;
+    this.announceFilterResults = false;
+    this.announcementDebounce = 150;
+    this.disableAnnouncements = false;
+    this.focusFallback = 'next';
+    this.motion = 'system';
+    this.disableCharacterKeyShortcuts = false;
+    this.a11yCheck = 'off';
+    this.scrollPaddingTop = 0;
+    this.scrollPaddingBottom = 0;
+    this.stickyOffsetsAuto = false;
+    this.deriveDirFromLocale = false;
+    this.resortOnLocaleChange = false;
+    this.bidiIsolation = false;
     this.editable = false;
     this.editTrigger = 'dblclick';
     this.editMode = 'inline';
@@ -1435,7 +1578,6 @@ export class WarDataList extends WarElement {
     this.treeFilterKeepDescendants = false;
     this.selectionControlled = false;
     this.allowDeselect = false;
-    this.selectionFollowsFocus = false;
     this.additiveModifier = 'auto';
     this.selectionBehavior = 'replace';
     this.autoToggleOnTouch = true;
@@ -2177,6 +2319,9 @@ export class WarDataList extends WarElement {
       even: row.index % 2 === 0,
       odd: row.index % 2 === 1,
       layout: this.currentLayout(),
+      fmt: this.fmt,
+      locale: this.getLocale(),
+      dir: this.getDirection(),
     };
   }
   private content(row: Row): WarDataListTemplateResult | string {
@@ -2255,6 +2400,7 @@ export class WarDataList extends WarElement {
     return html`<span class=${cls}>${text}</span>`;
   }
   private slotContent(row: Row, card: boolean): WarDataListTemplateResult {
+    const bd = this.bidiIsolation ? 'auto' : nothing;
     const avatar = this.slotValue(row, 'avatar');
     const media = this.slotValue(row, 'media');
     const title = this.slotValue(row, 'title') ?? this.label(row);
@@ -2268,20 +2414,20 @@ export class WarDataList extends WarElement {
         : [actions];
     return html`${media === undefined ? nothing : html`<div class="slot media" part="media" style=${styleMap({ 'aspect-ratio': String(this.mediaAspectRatio) })}>${this.picture(media, row, 'media-img')}</div>`}${avatar === undefined || card ? nothing : html`<div class="slot avatar" part="avatar">${this.picture(avatar, row, 'avatar-img')}</div>`}
       <div class="slot body">
-        <div class="slot title" part="title">${String(title)}</div>
-        ${subtitle === undefined ? nothing : html`<div class="slot subtitle" part="subtitle">${String(subtitle)}</div>`}
+        <div class="slot title" part="title" dir=${bd}>${toText(title)}</div>
+        ${subtitle === undefined ? nothing : html`<div class="slot subtitle" part="subtitle" dir=${bd}>${toText(subtitle)}</div>`}
       </div>
-      ${meta === undefined ? nothing : html`<div class="slot meta" part="meta">${String(meta)}</div>`}${
+      ${meta === undefined ? nothing : html`<div class="slot meta" part="meta" dir=${bd}>${toText(meta)}</div>`}${
         list.length
           ? html`<div class="slot actions" part="actions">
               ${list.map((action) => {
                 const id =
                   typeof action === 'object' && action
-                    ? String((action as { id?: unknown }).id ?? '')
+                    ? toText((action as { id?: unknown }).id)
                     : String(action);
                 const label =
                   typeof action === 'object' && action
-                    ? String((action as { label?: unknown }).label ?? id)
+                    ? toText((action as { label?: unknown }).label ?? id)
                     : String(action);
                 return html`<button
                   type="button"
@@ -2311,6 +2457,17 @@ export class WarDataList extends WarElement {
   }
   protected override updated(): void {
     this.followUpdated();
+    this.announceStates();
+    if (this.a11yCheck !== 'off' && !this.auditing) {
+      this.auditing = true;
+      const report = this.runA11yCheck();
+      if (this.a11yCheck === 'warn')
+        report.issues.forEach((issue) =>
+          this.warnGrouping(`a11y ${issue.rule}: ${issue.message}`),
+        );
+      this.lastReport = report;
+      this.auditing = false;
+    }
     this.layoutUpdated();
     this.selectionUpdated();
     if (this.snapshot && this.dataState === 'ready' && this.runs.size === 0)
@@ -2344,6 +2501,7 @@ export class WarDataList extends WarElement {
     if (!this.keyboardNavigation) return;
     if (event.target !== event.currentTarget) return;
     if (this.editorKeys(event, row)) return;
+    if (this.a11yKeys(event, row)) return;
     if (this.selectionKeys(event, row)) return;
     if (this.treeKeys(event, row)) return;
     const layout = this.currentLayout();
@@ -2784,7 +2942,7 @@ export class WarDataList extends WarElement {
         : nothing;
     return html`${this.dropIndicatorFor(row)}${divider}
       <div
-        role=${row.node ? 'treeitem' : 'listitem'}
+        role=${this.itemRoleName()}
         aria-level=${row.node ? row.node.level + 1 : nothing}
         aria-expanded=${row.node?.hasChildren ? String(this.expandedNodes.has(row.key)) : nothing}
         data-match=${this.matchedKeys.has(row.key) ? 'true' : nothing}
@@ -2797,7 +2955,7 @@ export class WarDataList extends WarElement {
         aria-label=${this.ariaLabelField ? String(this.fieldAccessor(item, this.ariaLabelField, row.index)) : this.label(row)}
         aria-busy=${String(this.pendingKeys.has(row.key) || placeholder)}
         aria-current=${this.selectedKeys.includes(row.key) ? 'true' : 'false'}
-        aria-setsize=${this.total ?? (this.dataProvider ? -1 : this.rows.length)}
+        aria-setsize=${this.unknownTotal ? -1 : (this.total ?? (this.dataProvider ? -1 : this.rows.length))}
         aria-posinset=${(this.rangeMode ? this.viewportStart : this.start) + row.index + 1}
         @focus=${() => {
           if (this.focusedKey !== row.key) {
@@ -3008,17 +3166,20 @@ export class WarDataList extends WarElement {
       );
     const listRole = this.treeActive()
       ? 'tree'
-      : strategy?.role === 'grid'
-        ? 'grid'
-        : strategy?.role === 'none'
-          ? 'presentation'
-          : 'list';
+      : this.ariaRole === 'listbox' || this.ariaRole === 'feed'
+        ? this.ariaRole
+        : strategy?.role === 'grid'
+          ? 'grid'
+          : strategy?.role === 'none'
+            ? 'presentation'
+            : 'list';
     return html` ${(import.meta as ImportMeta & { env?: { DEV?: boolean } }).env?.DEV && this.itemKey === undefined ? html`<small>Index keys: set itemKey to preserve identity when reordering.</small>` : nothing}
       <div
         class="scroller"
         data-density=${this.currentDensity()}
         data-layout=${layout}
         data-sized=${this.sizeMode}
+        data-motion=${this.isReducedMotion() ? 'reduce' : 'full'}
         style=${styleMap(this.transitions ? { '--_dur': `${this.transitions.duration ?? 200}ms`, '--_ease': this.transitions.easing ?? 'ease' } : {})}
         @scroll=${(event: Event) => this.onListScroll(event)}
       >
@@ -3032,7 +3193,10 @@ export class WarDataList extends WarElement {
           role=${listRole}
           class=${`list ${layout}`}
           style=${styleMap(trackStyle)}
-          aria-label=${this.headerTemplate ? nothing : 'Items'}
+          aria-label=${this.headerTemplate ? nothing : (this.getAttribute('aria-label') ?? 'Items')}
+          aria-multiselectable=${this.ariaRole === 'listbox' && this.selectionMode === 'multiple' ? 'true' : nothing}
+          aria-orientation=${this.orientation === 'horizontal' ? 'horizontal' : nothing}
+          aria-activedescendant=${this.focusModel === 'activedescendant' && this.activeKey !== undefined ? `item-${String(this.activeKey)}` : nothing}
           aria-labelledby=${this.headerTemplate ? 'header' : nothing}
           aria-busy=${String(this.dataState === 'loading' || (this.loading && !this.rows.length))}
           @scroll=${(event: Event) => this.onListScroll(event)}
@@ -3085,12 +3249,387 @@ export class WarDataList extends WarElement {
       <span class="sr-only" aria-live="polite">${this.announcement}</span>
       <span class="sr-only" aria-live="polite">${this.groupAnnouncement}</span>
       <span class="sr-only" aria-live="polite">${this.editAnnouncement}</span>
+      <span class="sr-only" aria-live="polite" data-announcer
+        >${this.liveText}</span
+      >
+      <span class="sr-only" aria-live="assertive">${this.liveAssertive}</span>
+      ${this.helpView()}
       ${this.undoToastView()}${this.conflictView()}${this.dirtyIndicator && this.isDirty ? html`<span class="dirty" role="status">Unsaved changes</span>` : nothing}
       <span class="sr-only" aria-live="polite"
         >${this.selectionAnnouncement}</span
       >`;
   }
 
+  // ---- A08 accessibility and A09 internationalisation ----
+  private static readonly catalogs = new WarDataListMessages();
+  private announcer = new WarDataListAnnouncer();
+  private auditing = false;
+  lastReport?: WarDataListA11yReport;
+  private liveText = '';
+  private liveAssertive = '';
+  private liveTimer?: ReturnType<typeof setTimeout>;
+  private typeAheadBuffer = new WarDataListTypeAhead();
+  private customShortcuts = new Map<
+    string,
+    { binding: ReturnType<typeof parseBinding>; action: () => void }
+  >();
+  private helpOpen = false;
+  private loadedLocales = new Set<string>();
+  private lastDataState: string = 'idle';
+  private lastAnnouncedResults = -1;
+  private pseudo = false;
+  /** Registers a message catalog for every list (merged per locale). */
+  static registerMessages(locale: string, catalog: WarDataListCatalog): void {
+    WarDataList.catalogs.register(locale, catalog);
+  }
+  registerMessages(locale: string, catalog: WarDataListCatalog): void {
+    WarDataList.registerMessages(locale, catalog);
+    this.requestUpdate();
+  }
+  static get defaultMessages(): WarDataListCatalog {
+    return defaultMessages;
+  }
+  getMessageKeys(): string[] {
+    return getMessageKeys();
+  }
+  /** Effective locale: property, then the closest lang attribute, then the document. */
+  getLocale(): string {
+    if (this.locale) return this.locale;
+    const scoped =
+      this.closest('[lang]')?.getAttribute('lang') ??
+      this.ownerDocument.documentElement.lang;
+    return scoped || 'en';
+  }
+  getDirection(): 'ltr' | 'rtl' {
+    const own =
+      this.getAttribute('dir') ?? this.closest('[dir]')?.getAttribute('dir');
+    if (own === 'rtl' || own === 'ltr') return own;
+    return this.deriveDirFromLocale ? localeDirection(this.getLocale()) : 'ltr';
+  }
+  /** Resolves a message key with fallbacks and formats placeholders and plurals. */
+  resolveMessage(key: string, params: Record<string, unknown> = {}): string {
+    const locale = this.getLocale();
+    const resolved = WarDataList.catalogs.resolve(key, locale, {
+      fallbackLocale: this.fallbackLocale,
+      overrides: this.messages,
+    });
+    if (resolved.missing && resolved.locale === undefined) {
+      this.event('missingMessage', { key, locale });
+      this.missingMessageHandler?.(key, locale);
+    }
+    let template = resolved.text;
+    if (this.pseudoLocale)
+      template = pseudoLocalize(
+        template,
+        this.pseudoLocale === true ? {} : this.pseudoLocale,
+      );
+    return formatMessage(template, params, locale);
+  }
+  get fmt(): WarDataListFormatters {
+    return createFormatters(this.getLocale(), {
+      numberingSystem: this.numberingSystem,
+      timeZone: this.timeZone,
+      calendar: this.calendar,
+      hourCycle: this.hourCycle,
+    });
+  }
+  getI18nDiagnostics(): {
+    locale: string;
+    direction: 'ltr' | 'rtl';
+    chain: string[];
+    missing: string[];
+  } {
+    return {
+      locale: this.getLocale(),
+      direction: this.getDirection(),
+      chain: localeChain(this.getLocale(), this.fallbackLocale),
+      missing: [...WarDataList.catalogs.missing],
+    };
+  }
+  /** Switches locale, loading its catalog first when a loader is configured. */
+  async setLocale(locale: string): Promise<boolean> {
+    if (
+      this.messageLoader &&
+      !WarDataList.catalogs.has(locale) &&
+      !this.loadedLocales.has(locale)
+    ) {
+      try {
+        WarDataList.registerMessages(locale, await this.messageLoader(locale));
+        this.loadedLocales.add(locale);
+      } catch (error) {
+        this.event('localeLoadError', { locale, error });
+        return false;
+      }
+    }
+    const previous = this.getLocale();
+    this.locale = locale;
+    if (this.deriveDirFromLocale)
+      this.setAttribute('dir', localeDirection(locale));
+    this.event('localeChange', {
+      locale,
+      previous,
+      direction: this.getDirection(),
+    });
+    if (this.resortOnLocaleChange) {
+      this.dirty = true;
+      this.forceAll = true;
+    }
+    this.requestUpdate();
+    return true;
+  }
+  isReducedMotion(): boolean {
+    if (this.motion === 'reduce') return true;
+    if (this.motion === 'full') return false;
+    return (
+      typeof matchMedia === 'function' &&
+      matchMedia('(prefers-reduced-motion: reduce)').matches
+    );
+  }
+  getAriaRole(): WarDataListAriaRole {
+    return this.ariaRole;
+  }
+  getItemPosition(
+    key: WarDataListKey,
+  ): { posinset: number; setsize: number } | undefined {
+    const row = this.byKey.get(key);
+    if (!row) return undefined;
+    return itemPosition(
+      (this.rangeMode ? this.viewportStart : this.start) + row.index,
+      this.total ?? (this.dataProvider ? undefined : this.rows.length),
+      this.unknownTotal,
+    );
+  }
+  /** Queues a live-region announcement (debounced, de-duplicated). */
+  announce(
+    message: string,
+    politeness: 'polite' | 'assertive' = 'polite',
+  ): void {
+    this.announcer.debounce = this.announcementDebounce;
+    this.announcer.disabled = this.disableAnnouncements;
+    this.announcer.announce(message, politeness);
+    clearTimeout(this.liveTimer);
+    this.liveTimer = setTimeout(
+      () => {
+        const out = this.announcer.flush(Date.now(), true);
+        if (!out) return;
+        if (out.politeness === 'assertive') this.liveAssertive = out.message;
+        else this.liveText = out.message;
+        this.event('announce', out);
+        this.requestUpdate();
+      },
+      Math.min(this.announcementDebounce, 50),
+    );
+  }
+  private announceStates(): void {
+    if (this.lastDataState !== this.dataState) {
+      const was = this.lastDataState;
+      this.lastDataState = this.dataState;
+      if (this.dataState === 'loading')
+        this.announce(this.resolveMessage('loading'));
+      else if (this.dataState === 'ready' && was === 'loading')
+        this.announce(this.resolveMessage('loaded'));
+      else if (this.dataState === 'error')
+        this.announce(this.resolveMessage('error'), 'assertive');
+    }
+    if (
+      this.announceFilterResults &&
+      this.queryActive() &&
+      this.lastResultCount !== this.lastAnnouncedResults
+    ) {
+      this.lastAnnouncedResults = this.lastResultCount;
+      this.announce(
+        this.resolveMessage('filter.results', { count: this.lastResultCount }),
+      );
+    }
+  }
+  registerShortcut(binding: string, action: () => void): boolean {
+    const parsed = parseBinding(binding);
+    const id = bindingId(parsed);
+    if (this.disableCharacterKeyShortcuts && isCharacterShortcut(parsed))
+      return false;
+    if (this.customShortcuts.has(id))
+      this.event('shortcutConflict', { binding: id });
+    this.customShortcuts.set(id, { binding: parsed, action });
+    return true;
+  }
+  showKeyboardHelp(open = true): void {
+    this.helpOpen = open;
+    this.requestUpdate();
+  }
+  private helpView() {
+    if (!this.helpOpen) return nothing;
+    const entries = [...this.customShortcuts.keys()];
+    const rows = [
+      ['ArrowUp / ArrowDown', 'Move focus'],
+      ['Home / End', 'First / last item'],
+      ['Space', 'Select'],
+      ...Object.entries(this.keymap ?? {}).map(([action, binding]) => [
+        binding,
+        action,
+      ]),
+      ...entries.map((id) => [id, 'Custom']),
+    ];
+    return html`<div
+      class="keyboard-help"
+      role="dialog"
+      aria-label="Keyboard shortcuts"
+    >
+      <table>
+        <tbody>
+          ${rows.map(
+            ([keys, label]) =>
+              html`<tr>
+                <th scope="row">${keys}</th>
+                <td>${label}</td>
+              </tr>`,
+          )}
+        </tbody>
+      </table>
+      <button type="button" @click=${() => this.showKeyboardHelp(false)}>
+        Close
+      </button>
+    </div>`;
+  }
+  /** Audits the rendered items for common WCAG 2.2 failures. */
+  runA11yCheck(): WarDataListA11yReport {
+    const items = [
+      ...(this.shadowRoot?.querySelectorAll<HTMLElement>(ITEM_SELECTOR) ?? []),
+    ].map((el) => {
+      const rect = el.getBoundingClientRect();
+      return {
+        role: el.getAttribute('role'),
+        name: el.getAttribute('aria-label') ?? el.textContent ?? '',
+        tabindex: el.getAttribute('tabindex'),
+        width: rect.width,
+        height: rect.height,
+        label: el.getAttribute('data-index') ?? '',
+      };
+    });
+    const report = auditItems(items, { expectRole: this.itemRoleName() });
+    report.issues.forEach((issue) => this.event('a11yIssue', issue));
+    return report;
+  }
+  private itemRoleName(): string {
+    return this.treeActive() ? 'treeitem' : itemRoleFor(this.ariaRole);
+  }
+  private a11yKeys(event: KeyboardEvent, row: Row): boolean {
+    for (const { binding, action } of this.customShortcuts.values())
+      if (matchesBinding(binding, event)) {
+        event.preventDefault();
+        action();
+        return true;
+      }
+    if (event.key === '?' && this.keymap?.['help'] !== undefined) {
+      event.preventDefault();
+      this.showKeyboardHelp(!this.helpOpen);
+      return true;
+    }
+    const rtl = this.getDirection() === 'rtl';
+    const horizontal =
+      this.orientation === 'horizontal' && this.currentLayout() === 'list';
+    if (
+      (horizontal || (rtl && this.currentLayout() !== 'list')) &&
+      (event.key === 'ArrowLeft' || event.key === 'ArrowRight') &&
+      !this.treeActive()
+    ) {
+      event.preventDefault();
+      const target = horizontal
+        ? navigate(row.index, event.key, {
+            count: this.rows.length,
+            orientation: 'horizontal',
+            dir: rtl ? 'rtl' : 'ltr',
+            wrap: this.wrapNavigation,
+          })
+        : navigate(
+            row.index,
+            rtl
+              ? event.key === 'ArrowLeft'
+                ? 'ArrowRight'
+                : 'ArrowLeft'
+              : event.key,
+            {
+              count: this.rows.length,
+              orientation: 'horizontal',
+              wrap: this.wrapNavigation,
+            },
+          );
+      this.focusRowAt(target);
+      return true;
+    }
+    if (event.key === 'PageDown' || event.key === 'PageUp') {
+      event.preventDefault();
+      const step =
+        this.pageStep === 'viewport'
+          ? viewportPageStep(
+              this.scroller()?.clientHeight ?? 0,
+              this.rowHeightGuess(),
+            )
+          : this.pageStep;
+      this.focusRowAt(
+        navigate(row.index, event.key, {
+          count: this.rows.length,
+          pageStep: step,
+        }),
+      );
+      this.event('pageNavigate', { key: event.key, from: row.index });
+      return true;
+    }
+    if (
+      this.typeAhead &&
+      event.key.length === 1 &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.altKey &&
+      event.key !== ' '
+    ) {
+      this.typeAheadBuffer.timeout = this.typeAheadTimeout;
+      this.typeAheadBuffer.push(event.key);
+      const texts = this.rows.map((r) =>
+        toText(
+          this.fieldAccessor(
+            r.item,
+            this.typeAheadTextField ?? this.textField,
+            r.index,
+          ),
+        ),
+      );
+      const at = this.typeAheadBuffer.match(
+        texts,
+        row.index,
+        this.typeAheadMatcher,
+      );
+      if (at >= 0) {
+        this.focusRowAt(at);
+        this.event('typeAheadMatch', { index: at, key: this.rows[at]?.key });
+        return true;
+      }
+    }
+    return false;
+  }
+  private rowHeightGuess(): number {
+    return (
+      this.shadowRoot?.querySelector<HTMLElement>(ITEM_SELECTOR)
+        ?.offsetHeight || 32
+    );
+  }
+  private focusRowAt(index: number): void {
+    const target = this.rows[index];
+    if (!target) return;
+    this.followFocus(target.index);
+    this.activeKey = target.key;
+    this.event('activeItemChange', { key: target.key, index });
+    void this.updateComplete.then(() =>
+      this.shadowRoot
+        ?.querySelector<HTMLElement>(`[data-index="${target.index}"]`)
+        ?.focus(),
+    );
+  }
+  focusFirst(): void {
+    this.focusRowAt(0);
+  }
+  focusLast(): void {
+    this.focusRowAt(this.rows.length - 1);
+  }
   // ---- A07 editing, reordering and sync ----
   private history?: WarDataListHistory;
   private editing?: {
@@ -3204,9 +3743,7 @@ export class WarDataList extends WarElement {
     keys.forEach((key) => this.pendingKeys.add(key));
     this.event('itemSyncing', change);
     if (!this.optimistic) this.requestUpdate();
-    const attempt = async (
-      item: WarDataListItem | undefined,
-    ): Promise<void> => {
+    const attempt = async (item: WarDataListItem): Promise<void> => {
       const result = await handler({ ...change, item });
       const server = (result as { conflict?: WarDataListItem } | undefined)
         ?.conflict;
@@ -3258,7 +3795,7 @@ export class WarDataList extends WarElement {
     }
     this.requestUpdate();
   }
-  private findByKey(key: WarDataListKey): WarDataListItem | undefined {
+  private findByKey(key: WarDataListKey): WarDataListItem {
     return this.current().find((item, i) => this.itemKeyOf(item, i) === key);
   }
   private replaceByKey(key: WarDataListKey, next: WarDataListItem): void {
@@ -3365,8 +3902,8 @@ export class WarDataList extends WarElement {
   isEditing(key?: WarDataListKey): boolean {
     return key === undefined ? !!this.editing : this.editing?.key === key;
   }
-  get draftItem(): WarDataListItem | undefined {
-    return this.editing ? (this.editing.draft as WarDataListItem) : undefined;
+  get draftItem(): WarDataListItem {
+    return this.editing ? this.editing.draft : undefined;
   }
   beginEdit(key: WarDataListKey, field?: string): boolean {
     if (!this.editable) return false;
@@ -3529,7 +4066,7 @@ export class WarDataList extends WarElement {
     const commit = () => void this.commitEdit();
     const cancel = () => this.cancelEdit();
     if (this.editTemplate)
-      return this.editTemplate(edit.draft as WarDataListItem, {
+      return this.editTemplate(edit.draft, {
         key: row.key,
         errors: edit.errors,
         pending: edit.pending,
@@ -3551,7 +4088,7 @@ export class WarDataList extends WarElement {
         type="text"
         aria-label=${`Edit ${field}`}
         aria-invalid=${message ? 'true' : 'false'}
-        .value=${String(readPath(edit.draft, field) ?? '')}
+        .value=${toText(readPath(edit.draft, field))}
         @input=${(event: Event) => this.setDraftField(field, (event.target as HTMLInputElement).value)}
         @blur=${() => {
           if (this.validateOn === 'blur') this.liveValidate(field);
@@ -3912,7 +4449,7 @@ export class WarDataList extends WarElement {
         keys: session.keys,
         key: session.keys[0],
         from: session.from[0],
-        to: next.indexOf(moved[0]!),
+        to: next.indexOf(moved[0]),
         items: moved,
       });
       this.editAnnouncement = `Moved ${session.keys.length} item${session.keys.length > 1 ? 's' : ''}`;
@@ -3922,7 +4459,7 @@ export class WarDataList extends WarElement {
         source.current(),
         this.current(),
         session.keys as (string | number)[],
-        (item, i) => source.itemKeyOf(item, i) as string | number,
+        (item, i) => source.itemKeyOf(item, i),
         {
           at: drop.index,
           transform: this.transformOnTransfer,
@@ -3954,7 +4491,7 @@ export class WarDataList extends WarElement {
           count: result.rejected.length,
         });
     } else if (event.dataTransfer && this.acceptExternal) {
-      const items = parseExternalDrop(
+      const items = parseExternalDrop<WarDataListItem>(
         event.dataTransfer as unknown as {
           types: readonly string[];
           getData(type: string): string;
@@ -3963,9 +4500,7 @@ export class WarDataList extends WarElement {
       ) as WarDataListItem[];
       if (items.length) {
         this.applyList(
-          insertAt(this.current(), drop.index, items[0]!).concat(
-            items.slice(1),
-          ),
+          insertAt(this.current(), drop.index, items[0]).concat(items.slice(1)),
           'External drop',
           { type: 'external', keys: [] },
         );
@@ -4018,7 +4553,7 @@ export class WarDataList extends WarElement {
       this.current(),
       pair.current(),
       keys as (string | number)[],
-      (item, i) => this.itemKeyOf(item, i) as string | number,
+      (item, i) => this.itemKeyOf(item, i),
       { transform: this.transformOnTransfer, maxItems: pair.maxItems },
     );
     if (!result.moved.length) return 0;
@@ -4295,7 +4830,7 @@ export class WarDataList extends WarElement {
     const row = this.rows[index];
     return {
       version: 1,
-      anchorKey: row?.key as string | number | undefined,
+      anchorKey: row?.key,
       anchorIndex: index,
       anchorOffset:
         first && scroller
@@ -4435,8 +4970,7 @@ export class WarDataList extends WarElement {
   private groupItems(base: WarDataListItem[]): WarDataListItem[] {
     const groups = buildGroups(base, {
       groupBy: this.groupBy,
-      field: (item, name, index) =>
-        this.fieldAccessor(item as WarDataListItem, name, index),
+      field: (item, name, index) => this.fieldAccessor(item, name, index),
       emptyLabel: this.emptyGroupLabel,
       order: this.groupOrder,
       comparator: this.groupComparator,
@@ -4487,28 +5021,24 @@ export class WarDataList extends WarElement {
       (this.queryActive() || !!this.facets?.length);
     const source = filtered ? this.rawItems : base;
     let roots = buildTree(source, {
-      getKey: (item, index) =>
-        this.getKey(item as WarDataListItem, index) as string | number,
+      getKey: (item, index) => this.getKey(item, index),
       childrenOf: childrenField
         ? (item) => {
             const value =
               typeof childrenField === 'function'
                 ? childrenField(item)
-                : this.fieldAccessor(item as WarDataListItem, childrenField);
+                : this.fieldAccessor(item, childrenField);
             return Array.isArray(value) ? value : undefined;
           }
         : undefined,
       parentOf: parentField
         ? (item) => {
-            const value = this.fieldAccessor(
-              item as WarDataListItem,
-              parentField,
-            );
+            const value = this.fieldAccessor(item, parentField);
             return isEmptyKey(value) ? undefined : (value as string | number);
           }
         : undefined,
       hasChildren: this.treeHasChildren,
-      loaded: this.loadedChildren as Map<string | number, unknown[]>,
+      loaded: this.loadedChildren,
       maxDepth: this.treeMaxDepth,
       warn: (message) => this.warnGrouping(message),
     });
@@ -4527,10 +5057,10 @@ export class WarDataList extends WarElement {
           collect(node.children);
         });
       collect(roots);
-      const hits = new Set(this.runQuery(everything as WarDataListItem[]));
+      const hits = new Set(this.runQuery(everything));
       const result = filterTree(
         roots,
-        (item) => hits.has(item as WarDataListItem),
+        (item) => hits.has(item),
         this.treeFilterKeepDescendants,
       );
       roots = result.nodes;
@@ -4538,9 +5068,9 @@ export class WarDataList extends WarElement {
       expanded = new Set([...expanded, ...result.ancestors]);
     }
     this.treeRoots = roots;
-    const visible = flattenTree(roots, expanded as Set<string | number>);
+    const visible = flattenTree(roots, expanded);
     this.treeIndex = new Map(visible.map((node) => [node.key, node]));
-    return visible.map((node) => node.item as WarDataListItem);
+    return visible.map((node) => node.item);
   }
   private buildDisplay(): void {
     if (!this.plan) {
@@ -4586,7 +5116,7 @@ export class WarDataList extends WarElement {
     const keys: WarDataListKey[] = [];
     const walk = (g: WarDataListGroup) => {
       for (const index of g.indexes)
-        keys.push(this.getKey(this.baseList[index]!, index));
+        keys.push(this.getKey(this.baseList[index], index));
       g.children.forEach(walk);
     };
     walk(group);
@@ -4604,7 +5134,7 @@ export class WarDataList extends WarElement {
     const group = flatGroups(this.groupTree).find((g) => g.id === id);
     return group
       ? groupTriState(
-          this.groupKeys(group) as (string | number)[],
+          this.groupKeys(group),
           new Set(this.selectedKeys as (string | number)[]),
         )
       : 'unchecked';
@@ -4677,7 +5207,7 @@ export class WarDataList extends WarElement {
   }
   /** Expands every ancestor of a key so it becomes visible, then scrolls to it. */
   revealKey(key: WarDataListKey): boolean {
-    const path = ancestorsOf(this.treeRoots ?? [], key as string | number);
+    const path = ancestorsOf(this.treeRoots ?? [], key);
     if (!path.length && !this.findNode(key)) return false;
     path.forEach((ancestor) => this.expandedNodes.add(ancestor));
     this.markGrouping();
@@ -5933,9 +6463,7 @@ export class WarDataList extends WarElement {
         ? current.filter((entry) => entry.field !== field)
         : [];
     this.setSort(
-      next === 'none'
-        ? others
-        : [...others, { field, direction: next as QueryDirection }],
+      next === 'none' ? others : [...others, { field, direction: next }],
       'user',
     );
   }
@@ -6017,7 +6545,7 @@ export class WarDataList extends WarElement {
       at = end;
     }
     parts.push(text.slice(at));
-    return html`${parts as unknown[]}`;
+    return html`${parts}`;
   }
   // filters
   setFilter(model: QueryFilterModel | undefined, source = 'api'): void {
@@ -6066,7 +6594,7 @@ export class WarDataList extends WarElement {
     flat.forEach((condition, index) => {
       const text = this.activeFilterFormatter
         ? this.activeFilterFormatter(condition)
-        : `${this.filterFields?.find((f) => f.field === condition.field)?.label ?? condition.field} ${getFilterOperator(condition.operator)?.label ?? condition.operator} ${String(condition.value ?? '')}`.trim();
+        : `${this.filterFields?.find((f) => f.field === condition.field)?.label ?? condition.field} ${getFilterOperator(condition.operator)?.label ?? condition.operator} ${toText(condition.value)}`.trim();
       out.push({
         id: `f${index}`,
         label: text,
