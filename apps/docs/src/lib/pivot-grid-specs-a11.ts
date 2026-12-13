@@ -151,4 +151,14 @@ export const pivotSpecsA11: Record<string, PivotSpec> = {
       state: (el: any) => el.shadowRoot.querySelector('tbody td[role=gridcell]')?.getAttribute('aria-label') ?? '',
     },
   ],
+  'PIVO-A11-F09': [
+    'Keyboard Alternative for Moving Fields',
+    'Open the field list and move a chip with its menu (Enter) or keyboard pick-up (Space, arrows, Space to drop, Escape to cancel). Each step is announced and focus returns to the moved chip. moveField(id, area, index) is the API equivalent of every drag.',
+    {
+      props: { rows: ['region'], columns: ['category'], values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }], fieldList: { enabled: true }, a11y: { ariaLabel: 'Sales pivot' } },
+      actions: { 'Open field list': (el: any) => el.showFieldList(), 'moveField(category, rows)': (el: any) => el.moveField('category', 'rows') },
+      events: ['war-field-drop'],
+      state: (el: any) => JSON.stringify(el.getLayout().rows),
+    },
+  ],
 };
