@@ -143,3 +143,8 @@ export {
   type WarAccordionFormBinding,
   type WarAccordionSectionStatus,
 } from './accordion-form-status.js';
+export {
+  syncAccordionWithRoute,
+  type WarAccordionRouteOptions,
+  type WarAccordionRouterAdapter,
+} from './accordion-router.js';

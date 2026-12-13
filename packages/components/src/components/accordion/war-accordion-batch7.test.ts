@@ -317,3 +317,39 @@ it('ACCO-A11-F13 derives dirty, touched and invalid section status without a for
   input.dispatchEvent(new Event('input', { bubbles: true }));
   expect(profile!.hasAttribute('data-dirty')).toBe(false);
 });
+
+it('ACCO-A11-F15 syncs ?open= through a router adapter, preserves params and falls back for invalid values', async () => {
+  const { syncAccordionWithRoute } = await import('./accordion-router.js');
+  let search = '?tab=2&open=billing';
+  const listeners = new Set<() => void>();
+  const navigations: string[] = [];
+  const router = {
+    getSearch: () => search,
+    navigate: (next: string, mode: 'push' | 'replace') => {
+      navigations.push(`${mode}${next}`);
+      search = next;
+    },
+    subscribe: (listener: () => void) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+  };
+  const el = await mount({ expandMode: 'multiple' });
+  const stop = syncAccordionWithRoute(el, router, {
+    navigateMode: 'push',
+    defaultValue: ['intro'],
+  });
+  expect(el.getExpanded()).toEqual(['billing']);
+  el.open('review');
+  expect(navigations.at(-1)).toBe('push?tab=2&open=billing%2Creview');
+  search = '?open=nope';
+  listeners.forEach((l) => l());
+  expect(el.getExpanded()).toEqual(['intro']);
+  search = '?open=review';
+  listeners.forEach((l) => l());
+  expect(el.getExpanded()).toEqual(['review']);
+  stop();
+  el.open('intro');
+  expect(navigations).toHaveLength(1);
+  expect(listeners.size).toBe(0);
+});
