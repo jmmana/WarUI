@@ -364,4 +364,23 @@ export const pivotSpecsA14: Record<string, PivotSpec> = {
       state: (el: any) => String((window as any).__b ?? ''),
     },
   ],
+  'PIVO-A14-F21': [
+    'Licence, no-premium and no-telemetry verification',
+    'getLicenseInfo states the licence; verifyNoTelemetry re-renders while watching the network and reports zero requests.',
+    {
+      props: {
+        rows: ['region'],
+        columns: ['category'],
+        values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }],
+      },
+      actions: {
+        Verify: (el: any) => {
+          el.verifyNoTelemetry().then((r: any) => {
+            (window as any).__b = r.requests;
+          });
+        },
+      },
+      state: (el: any) => String((window as any).__b ?? '') + ' requests',
+    },
+  ],
 };
