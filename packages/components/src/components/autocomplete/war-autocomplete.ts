@@ -3824,6 +3824,73 @@ export class WarAutocomplete extends WarElement {
     this.requestUpdate();
   }
 
+  /**
+   * The combobox's ARIA wiring as it is now, plus a list of audit failures
+   * (missing name, dangling `aria-controls` / `aria-activedescendant`, rows without a role).
+   */
+  getA11yState(): {
+    role: string | null;
+    expanded: string | null;
+    controls: string | null;
+    activeDescendant: string | null;
+    autocomplete: string | null;
+    name: string;
+    issues: { rule: string; message: string }[];
+  } {
+    const root = this.shadowRoot;
+    const input = root?.querySelector<HTMLInputElement>('[part=input]');
+    const issues: { rule: string; message: string }[] = [];
+    const attr = (n: string): string | null => input?.getAttribute(n) ?? null;
+    const name =
+      attr('aria-label') ??
+      root?.querySelector('label[for]')?.textContent.trim() ??
+      '';
+    if (!input)
+      issues.push({ rule: 'input', message: 'No input is rendered.' });
+    else {
+      if (attr('role') !== 'combobox')
+        issues.push({
+          rule: 'role',
+          message: 'The input must have role combobox.',
+        });
+      if (!name)
+        issues.push({
+          rule: 'name',
+          message: 'The input has no accessible name (set label).',
+        });
+      const controls = attr('aria-controls');
+      if (!controls || !root?.getElementById(controls))
+        issues.push({
+          rule: 'controls',
+          message: 'aria-controls does not point at the list.',
+        });
+      const active = attr('aria-activedescendant');
+      if (active && !root?.getElementById(active))
+        issues.push({
+          rule: 'activedescendant',
+          message: 'aria-activedescendant points at a missing option.',
+        });
+      if (
+        this.open &&
+        root?.querySelectorAll('[role=option]').length === 0 &&
+        !root?.querySelector('[role=status]')
+      )
+        issues.push({
+          rule: 'empty',
+          message: 'An open list with no options needs a status message.',
+        });
+    }
+    return {
+      role: attr('role'),
+      expanded: attr('aria-expanded'),
+      controls: attr('aria-controls'),
+      activeDescendant: attr('aria-activedescendant'),
+      autocomplete: attr('aria-autocomplete'),
+      name,
+      issues,
+    };
+  }
+
   /** Whether the primary pointer is coarse (touch). */
   protected get coarsePointer(): boolean {
     return (

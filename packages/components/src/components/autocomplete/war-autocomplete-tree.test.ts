@@ -370,3 +370,19 @@ describe('A10 type to jump', () => {
     ).toBe('Berlin');
   });
 });
+
+describe('A11 a11y state', () => {
+  it('F25 reports the ARIA wiring and failing rules', async () => {
+    const el = await create((e) => {
+      e.options = [{ name: 'A', id: 'a' }];
+      e.label = 'City';
+    });
+    const ok = el.getA11yState();
+    expect(ok.role).toBe('combobox');
+    expect(ok.name).toBe('City');
+    expect(ok.issues).toEqual([]);
+    el.label = '';
+    await el.updateComplete;
+    expect(el.getA11yState().issues.map((i) => i.rule)).toContain('name');
+  });
+});
