@@ -148,6 +148,11 @@ export class WarDataView extends WarElement {
     emptyTemplate: { attribute: false },
     noResultsTemplate: { attribute: false },
     loadingTemplate: { attribute: false },
+    skeletonTemplate: { attribute: false },
+    layoutSkeletonTemplates: { attribute: false },
+    skeletonCount: { attribute: 'skeleton-count' },
+    skeletonAnimation: { attribute: 'skeleton-animation', reflect: true },
+    loadingDelay: { type: Number, attribute: 'loading-delay' },
     errorTemplate: { attribute: false },
     refreshIndicator: { attribute: false },
     keepDataOnError: { type: Boolean },
@@ -275,6 +280,16 @@ export class WarDataView extends WarElement {
     context: WarDataViewEmptyContext,
   ) => WarDataViewTemplateResult;
   declare loadingTemplate: WarDataViewTemplate;
+  declare skeletonTemplate?: (index: number) => WarDataViewTemplateResult;
+  declare layoutSkeletonTemplates?: Record<
+    string,
+    (index: number) => WarDataViewTemplateResult
+  >;
+  declare skeletonCount: 'auto' | number;
+  declare skeletonAnimation: 'pulse' | 'wave' | 'none';
+  declare loadingDelay: number;
+  private loadingShown = false;
+  private loadingTimer?: ReturnType<typeof setTimeout>;
   declare errorTemplate?: WarDataViewErrorTemplate;
   declare refreshIndicator: WarDataViewTemplate;
   declare keepDataOnError: boolean;
@@ -490,6 +505,9 @@ export class WarDataView extends WarElement {
     this.sortDescriptors = [];
     this.searchText = '';
     this.toolbarPosition = 'top';
+    this.skeletonCount = 'auto';
+    this.skeletonAnimation = 'pulse';
+    this.loadingDelay = 0;
     this.filterDebounce = 0;
     this.groupDescriptors = [];
     this.optimistic = false;
@@ -580,6 +598,31 @@ export class WarDataView extends WarElement {
     return this.currentSignal;
   }
   static override styles = [
+    css`
+      [part='skeletons'][data-animation='pulse'] [part='skeleton'] {
+        animation: war-dv-pulse 1.4s ease-in-out infinite;
+      }
+      [part='skeletons'][data-animation='wave'] [part='skeleton'] {
+        animation: war-dv-pulse 0.9s linear infinite;
+      }
+      .war-visually-hidden {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+      }
+      @keyframes war-dv-pulse {
+        50% {
+          opacity: 0.45;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        [part='skeleton'] {
+          animation: none !important;
+        }
+      }
+    `,
     WarElement.styles,
     css`
       :host {
@@ -865,6 +908,26 @@ export class WarDataView extends WarElement {
         ?.focus();
     });
   }
+  private loadingResult(): WarDataViewTemplateResult {
+    const skeleton =
+      this.layoutSkeletonTemplates?.[this.layout] ?? this.skeletonTemplate;
+    if (!skeleton)
+      return html`<div role="status">
+        ${this.safeTemplate(this.loadingTemplate)}
+      </div>`;
+    const count =
+      this.skeletonCount === 'auto'
+        ? Math.max(1, Math.min(this.pageSize || 10, 12))
+        : Math.max(0, Number(this.skeletonCount) || 0);
+    return html`<div
+      role="status"
+      part="skeletons"
+      data-animation=${this.skeletonAnimation}
+    >
+      <span class="war-visually-hidden">Loading</span>
+      ${Array.from({ length: count }, (_, index) => html`<div aria-hidden="true" part="skeleton">${this.safeTemplate(() => skeleton(index))}</div>`)}
+    </div>`;
+  }
   private emptyTemplateResult(): WarDataViewTemplateResult {
     const context = this.emptyContext;
     const template =
@@ -1125,6 +1188,18 @@ export class WarDataView extends WarElement {
     if (!transitions[previous].includes(current) && dev())
       throw new Error(`Illegal data view transition: ${previous} → ${current}`);
     this.state = current;
+    clearTimeout(this.loadingTimer);
+    this.loadingShown = false;
+    if (current === 'loading' || current === 'refreshing') {
+      if (this.loadingDelay > 0 && current === 'loading')
+        this.loadingTimer = setTimeout(() => {
+          this.loadingShown = true;
+          this.requestUpdate();
+        }, this.loadingDelay);
+      else this.loadingShown = true;
+    }
+    if (previous === 'loading' && current === 'loaded' && this.itemCount)
+      this.announcement = `Loaded ${this.itemCount} items`;
     const change = { previous, current, reason };
     this.onLoadStateChange?.(change);
     this.emit('load-state-change', change);
@@ -2823,7 +2898,7 @@ export class WarDataView extends WarElement {
       >
         ${this.layout === 'table' && this.rowColumns.length && this.showRowHeader && !this.isStacked() ? html`<div role="row">${this.shownColumns().map((column) => html`<div role="columnheader" data-align=${column.align ?? 'start'}>${column.header ?? column.field}</div>`)}</div>` : nothing}
         ${this.columns.length ? html`<div role="row">${this.columns.map((column) => html`<div role="columnheader">${column.label ?? column.field}</div>`)}</div>` : nothing}
-        ${this.state === 'loading' ? html`<div role="status">${this.safeTemplate(this.loadingTemplate)}</div>` : nothing}
+        ${this.state === 'loading' && this.loadingShown ? this.loadingResult() : nothing}
         ${this.state === 'refreshing' ? html`<div aria-hidden="true">${this.safeTemplate(this.refreshIndicator)}</div>` : nothing}
         ${this.attempt > 1 ? html`<div role="status">Retrying, attempt ${this.attempt} of ${Math.max(1, this.retryPolicy.maxAttempts)}</div>` : nothing}
         ${this.showEmpty ? this.emptyTemplateResult() : nothing}

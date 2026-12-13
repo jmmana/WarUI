@@ -954,3 +954,35 @@ describe('WarDataView DATA-A03-F06 empty state template', () => {
     await vi.waitFor(() => expect(seen.at(-1)).toBe('no-data::list'));
   });
 });
+
+describe('WarDataView DATA-A03-F07 loading skeletons', () => {
+  it('DATA-A03-F07 renders aria-hidden skeletons after the delay and announces loaded', async () => {
+    vi.useFakeTimers();
+    try {
+      const element = view();
+      let finish!: (rows: unknown[]) => void;
+      element.skeletonTemplate = () => html`<i>sk</i>`;
+      element.skeletonCount = 3;
+      element.loadingDelay = 100;
+      element.data = (() =>
+        new Promise((resolve) => (finish = resolve))) as never;
+      await mount(element);
+      const root = element.shadowRoot!;
+      expect(root.querySelectorAll('[part="skeleton"]')).toHaveLength(0);
+      vi.advanceTimersByTime(150);
+      await element.updateComplete;
+      const sk = root.querySelectorAll('[part="skeleton"]');
+      expect(sk).toHaveLength(3);
+      expect(sk[0]!.getAttribute('aria-hidden')).toBe('true');
+      finish([{ id: 1 }, { id: 2 }]);
+      await vi.advanceTimersByTimeAsync(10);
+      await element.updateComplete;
+      expect(root.querySelectorAll('[part="skeleton"]')).toHaveLength(0);
+      expect(root.querySelector('[aria-live]')!.textContent).toContain(
+        'Loaded 2 items',
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
