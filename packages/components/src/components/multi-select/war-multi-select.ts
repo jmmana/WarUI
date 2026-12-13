@@ -62,6 +62,7 @@ import {
   multiSelectIsInsidePress,
   multiSelectLockScroll,
   multiSelectPointerType,
+  multiSelectTouchTarget,
   multiSelectSupportsHover,
   multiSelectTagActions,
   MultiSelectLongPress,
@@ -307,7 +308,10 @@ export class WarMultiSelect extends WarElement {
     highlight: { type: Boolean },
     virtualScroll: { type: Boolean, attribute: 'virtual-scroll' },
     itemHeight: { type: Number, attribute: 'item-height' },
-    estimatedOptionHeight: { type: Number, attribute: 'estimated-option-height' },
+    estimatedOptionHeight: {
+      type: Number,
+      attribute: 'estimated-option-height',
+    },
     measureOptions: { type: Boolean, attribute: 'measure-options' },
     listHeight: { type: Number, attribute: 'list-height' },
     overscan: { type: Number },
@@ -412,6 +416,7 @@ export class WarMultiSelect extends WarElement {
     touchSlop: { type: Number, attribute: 'touch-slop' },
     longPressSelect: { type: Boolean, attribute: 'long-press-select' },
     longPressMs: { type: Number, attribute: 'long-press-ms' },
+    touchReorderDelay: { type: Number, attribute: 'touch-reorder-delay' },
     beforePointerSelect: { attribute: false },
     pinnedValues: { attribute: false },
     canReorder: { attribute: false },
@@ -1120,6 +1125,10 @@ export class WarMultiSelect extends WarElement {
   declare longPressSelect: boolean;
   /** Milliseconds of a long-press (A13-F10, F11). */
   declare longPressMs: number;
+  /** Hold time before a touch pointer lifts a tag for reordering (A13-F13). */
+  declare touchReorderDelay: number;
+  private touchLift = -1;
+  private readonly touchTimer = new MultiSelectLongPress();
   /** Pointer hook that can veto a pending selection by returning false (A13-F24). */
   declare beforePointerSelect:
     ((ctx: MultiSelectPointerContext) => boolean | void) | undefined;
@@ -1533,6 +1542,7 @@ export class WarMultiSelect extends WarElement {
     this.touchSlop = 10;
     this.longPressSelect = false;
     this.longPressMs = 500;
+    this.touchReorderDelay = 400;
     this.beforePointerSelect = undefined;
     this.pinnedValues = [];
     this.canReorder = undefined;
@@ -2120,6 +2130,55 @@ export class WarMultiSelect extends WarElement {
     return ok;
   }
 
+  /** Index of the tag currently lifted by a touch long-press, or -1 (A13-F13). */
+  get touchLifted(): number {
+    return this.touchLift;
+  }
+
+  /** Lifts a tag as the long-press would; also the entry for a Reorder mode button. */
+  liftTag(index: number): boolean {
+    if (!this.reorderable || index < 0 || index >= this.model.values.length)
+      return false;
+    this.touchLift = index;
+    this.requestUpdate();
+    return true;
+  }
+
+  /** Drops the lifted tag at the chip nearest x, or restores the order. */
+  dropLifted(x: number | undefined, commit = true): boolean {
+    this.touchTimer.cancel();
+    const from = this.touchLift;
+    this.touchLift = -1;
+    this.requestUpdate();
+    if (from < 0 || !commit || x === undefined) return false;
+    const chips = [...this.renderRoot.querySelectorAll('[part~=chip]')];
+    const to = multiSelectTouchTarget(
+      chips.map((c) => {
+        const r = c.getBoundingClientRect();
+        return { left: r.left, right: r.right };
+      }),
+      x,
+    );
+    return to >= 0 && to !== from ? this.moveValue(from, to) : false;
+  }
+
+  private touchMove(e: PointerEvent, _index: number): void {
+    this.lastTouchX = e.clientX;
+    // Moving before pickup cancels it so the strip scrolls normally.
+    if (this.touchLift < 0 && this.touchTimer.pending) {
+      if (Math.abs(e.movementX) + Math.abs(e.movementY) > 6)
+        this.touchTimer.cancel();
+    }
+  }
+
+  private touchEnd(commit: boolean): void {
+    this.touchTimer.cancel();
+    if (this.touchLift >= 0)
+      this.dropLifted(commit ? this.lastTouchX : undefined, commit);
+  }
+
+  private lastTouchX: number | undefined;
+
   /** Folds or unfolds a group by its key. */
   toggleGroup(key: string): void {
     this.groupModel?.toggle(key);
@@ -2245,7 +2304,9 @@ export class WarMultiSelect extends WarElement {
   }
 
   /** Resolves selected values missing from the options through resolveValues (A10-F20). */
-  async retryResolve(): Promise<ReadonlyMap<unknown, MultiSelectUnresolvedReason>> {
+  async retryResolve(): Promise<
+    ReadonlyMap<unknown, MultiSelectUnresolvedReason>
+  > {
     const resolver = this.resolveValues;
     if (!resolver) return this.unresolved;
     const todo = this.model.values.filter((v) => !this.optionModel.find(v));
@@ -2256,7 +2317,10 @@ export class WarMultiSelect extends WarElement {
     const { found, unresolved } = await multiSelectResolve(todo, resolver);
     for (const f of found) this.labelCache.set(f.value, f.label);
     this.unresolved = unresolved;
-    for (const v of multiSelectUnresolvedDrops(unresolved, this.unresolvedStrategy))
+    for (const v of multiSelectUnresolvedDrops(
+      unresolved,
+      this.unresolvedStrategy,
+    ))
       this.model.deselect(v, 'api');
     this.emit('unresolved', { values: [...unresolved] });
     this.requestUpdate();
@@ -4468,7 +4532,18 @@ export class WarMultiSelect extends WarElement {
         data-unresolved=${ifDefined(this.unresolvedMark(value))}
         data-pinned=${ifDefined(pinned ? '' : undefined)}
         @contextmenu=${(e: Event) => this.onTagContextMenu(e, index)}
+        data-lifted=${ifDefined(this.touchLift === index ? '' : undefined)}
+        @pointermove=${(e: PointerEvent) => this.touchMove(e, index)}
+        @pointerup=${() => this.touchEnd(true)}
+        @pointercancel=${() => this.touchEnd(false)}
+        @touchmove=${(e: TouchEvent) => {
+          if (this.touchLift >= 0 && e.cancelable) e.preventDefault();
+        }}
         @pointerdown=${(e: PointerEvent) => {
+          if (drag && multiSelectPointerType(e.pointerType) === 'touch') {
+            this.touchTimer.ms = this.touchReorderDelay;
+            this.touchTimer.start(() => this.liftTag(index));
+          }
           if (
             !this.tagMenu ||
             multiSelectPointerType(e.pointerType) !== 'touch'

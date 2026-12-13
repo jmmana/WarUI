@@ -117,6 +117,7 @@ public partial class WarMultiSelect : IAsyncDisposable
     [Parameter] public double? TouchSlop { get; set; }
     [Parameter] public bool? LongPressSelect { get; set; }
     [Parameter] public double? LongPressMs { get; set; }
+    [Parameter] public double? TouchReorderDelay { get; set; }
     [Parameter] public JsonElement? BeforePointerSelect { get; set; }
     [Parameter] public JsonElement? PinnedValues { get; set; }
     [Parameter] public JsonElement? CanReorder { get; set; }
@@ -300,6 +301,7 @@ public partial class WarMultiSelect : IAsyncDisposable
         ["touch-slop"] = TouchSlop,
         ["long-press-select"] = LongPressSelect,
         ["long-press-ms"] = LongPressMs,
+        ["touch-reorder-delay"] = TouchReorderDelay,
         ["tag-menu"] = TagMenu,
         ["touch-targets"] = TouchTargets,
         ["chevron"] = Chevron,
@@ -478,6 +480,7 @@ public partial class WarMultiSelect : IAsyncDisposable
             ["touchSlop"] = TouchSlop,
             ["longPressSelect"] = LongPressSelect,
             ["longPressMs"] = LongPressMs,
+            ["touchReorderDelay"] = TouchReorderDelay,
             ["beforePointerSelect"] = BeforePointerSelect,
             ["pinnedValues"] = PinnedValues,
             ["canReorder"] = CanReorder,

@@ -136,6 +136,7 @@ type NativeElement = HTMLElement & {
   touchSlop?: number;
   longPressSelect?: boolean;
   longPressMs?: number;
+  touchReorderDelay?: number;
   beforePointerSelect?:
     ((ctx: MultiSelectPointerContext) => boolean | void) | undefined;
   pinnedValues?: readonly unknown[];
@@ -354,6 +355,7 @@ export interface WarMultiSelectProps extends Omit<
   | 'touchSlop'
   | 'longPressSelect'
   | 'longPressMs'
+  | 'touchReorderDelay'
   | 'beforePointerSelect'
   | 'pinnedValues'
   | 'canReorder'
@@ -572,6 +574,7 @@ export interface WarMultiSelectProps extends Omit<
   touchSlop?: number;
   longPressSelect?: boolean;
   longPressMs?: number;
+  touchReorderDelay?: number;
   beforePointerSelect?:
     ((ctx: MultiSelectPointerContext) => boolean | void) | undefined;
   pinnedValues?: readonly unknown[];
@@ -818,6 +821,7 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       touchSlop,
       longPressSelect,
       longPressMs,
+      touchReorderDelay,
       beforePointerSelect,
       pinnedValues,
       canReorder,
@@ -1049,6 +1053,8 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       if (touchSlop !== undefined) node.touchSlop = touchSlop;
       if (longPressSelect !== undefined) node.longPressSelect = longPressSelect;
       if (longPressMs !== undefined) node.longPressMs = longPressMs;
+      if (touchReorderDelay !== undefined)
+        node.touchReorderDelay = touchReorderDelay;
       if (beforePointerSelect !== undefined)
         node.beforePointerSelect = beforePointerSelect;
       if (pinnedValues !== undefined) node.pinnedValues = pinnedValues;

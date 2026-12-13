@@ -138,6 +138,7 @@ type NativeElement = HTMLElement & {
   touchSlop?: number;
   longPressSelect?: boolean;
   longPressMs?: number;
+  touchReorderDelay?: number;
   beforePointerSelect?:
     ((ctx: MultiSelectPointerContext) => boolean | void) | undefined;
   pinnedValues?: readonly unknown[];
@@ -402,6 +403,7 @@ export class WarMultiSelect implements ControlValueAccessor {
   readonly touchSlop = input<number>();
   readonly longPressSelect = input<boolean>();
   readonly longPressMs = input<number>();
+  readonly touchReorderDelay = input<number>();
   readonly beforePointerSelect = input<
     ((ctx: MultiSelectPointerContext) => boolean | void) | undefined
   >();
@@ -791,6 +793,9 @@ export class WarMultiSelect implements ControlValueAccessor {
         control.longPressSelect = longPressSelect;
       const longPressMs = this.longPressMs();
       if (longPressMs !== undefined) control.longPressMs = longPressMs;
+      const touchReorderDelay = this.touchReorderDelay();
+      if (touchReorderDelay !== undefined)
+        control.touchReorderDelay = touchReorderDelay;
       const beforePointerSelect = this.beforePointerSelect();
       if (beforePointerSelect !== undefined)
         control.beforePointerSelect = beforePointerSelect;

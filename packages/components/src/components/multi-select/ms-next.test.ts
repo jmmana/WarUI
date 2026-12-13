@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { multiSelectTouchTarget } from './ms-pointer.js';
 import { WarMultiSelect } from './war-multi-select.js';
 
 async function make(
@@ -83,7 +84,9 @@ describe('MULT-A06-F20 lazy children', () => {
     });
     const events: string[] = [];
     el.addEventListener('war-node-loading', (ev) =>
-      events.push(String((ev as CustomEvent<{ loading: boolean }>).detail.loading)),
+      events.push(
+        String((ev as CustomEvent<{ loading: boolean }>).detail.loading),
+      ),
     );
     el.addEventListener('war-load-error', () => events.push('error'));
     expect(await el.expandNode('eu')).toBe(false);
@@ -258,5 +261,32 @@ describe('MULT-A09-F25 variable-height virtualization', () => {
     el.measureOption(0, 60);
     await el.updateComplete;
     expect(total()).toBe('2040px');
+  });
+});
+
+describe('MULT-A13-F13 touch reorder', () => {
+  it('maps a pointer x to the chip under it, clamped', () => {
+    const spans = [
+      { left: 0, right: 10 },
+      { left: 12, right: 22 },
+      { left: 24, right: 34 },
+    ];
+    expect(multiSelectTouchTarget(spans, 15)).toBe(1);
+    expect(multiSelectTouchTarget(spans, -5)).toBe(0);
+    expect(multiSelectTouchTarget(spans, 99)).toBe(2);
+    expect(multiSelectTouchTarget([], 3)).toBe(-1);
+  });
+
+  it('lifts a tag and restores on cancel', async () => {
+    const el = await make((e) => {
+      e.options = ['a', 'b', 'c'];
+      e.value = ['a', 'b', 'c'];
+      e.reorderable = true;
+    });
+    expect(el.liftTag(0)).toBe(true);
+    expect(el.touchLifted).toBe(0);
+    el.dropLifted(undefined, false);
+    expect(el.touchLifted).toBe(-1);
+    expect(el.value).toEqual(['a', 'b', 'c']);
   });
 });

@@ -133,6 +133,7 @@ type NativeElement = HTMLElement & {
   touchSlop?: number;
   longPressSelect?: boolean;
   longPressMs?: number;
+  touchReorderDelay?: number;
   beforePointerSelect?:
     ((ctx: MultiSelectPointerContext) => boolean | void) | undefined;
   pinnedValues?: readonly unknown[];
@@ -443,6 +444,7 @@ export const WarMultiSelect = defineComponent({
     touchSlop: Number,
     longPressSelect: { type: Boolean, default: undefined },
     longPressMs: Number,
+    touchReorderDelay: Number,
     beforePointerSelect: {
       type: null as unknown as PropType<
         ((ctx: MultiSelectPointerContext) => boolean | void) | undefined
@@ -900,6 +902,8 @@ export const WarMultiSelect = defineComponent({
           node.longPressSelect = props.longPressSelect;
         if (props.longPressMs !== undefined)
           node.longPressMs = props.longPressMs;
+        if (props.touchReorderDelay !== undefined)
+          node.touchReorderDelay = props.touchReorderDelay;
         if (props.beforePointerSelect !== undefined)
           node.beforePointerSelect = props.beforePointerSelect;
         if (props.pinnedValues !== undefined)
