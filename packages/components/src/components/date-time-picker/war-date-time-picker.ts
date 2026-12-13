@@ -3459,7 +3459,7 @@ export class WarDateTimePicker extends WarElement {
     const computed = this.getThemeTokens();
     const tokens = Object.fromEntries(
       themeTokens()
-        .map((name) => [
+        .map((name): [string, string] => [
           name,
           this.style.getPropertyValue(name).trim() || (computed[name] ?? ''),
         ])
@@ -6054,17 +6054,18 @@ export class WarDateTimePicker extends WarElement {
     }, wait + 50);
   }
 
-  /** What the time panel controller reads from and writes to this picker. */
   /** The time panel when its entry was imported, created on first use. */
   private timePanel(): WarDateTimePickerTimePanel | undefined {
-    if (!this.timePanelPart && pickerParts.timePanel)
+    if (!this.timePanelPart && pickerParts.timePanel) {
       this.timePanelPart = pickerParts.timePanel(this.panelHost() as never);
-    if (this.clockView) this.timePanelPart.setUnit(this.clockView);
+      if (this.clockView) this.timePanelPart.setUnit(this.clockView);
+    }
     if (this.timePanelPart && this.renderRoot instanceof ShadowRoot)
       adoptPartStyles(this.renderRoot, pickerParts.timePanelStyles);
     return this.timePanelPart;
   }
 
+  /** What the time panel controller reads from and writes to this picker. */
   private panelHost() {
     const wallTime = (): TimeParts | undefined => {
       const sel = this.draft ?? this.selectedWall();
