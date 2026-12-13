@@ -35,4 +35,14 @@ export const pivotSpecsA12: Record<string, PivotSpec> = {
       state: (el: any) => String((window as any).__t ?? ''),
     },
   ],
+  'PIVO-A12-F04': [
+    'Per-Measure Currency, Percent and Unit Formatting',
+    'Each measure can carry its own style (currency, percent, unit), currency and currencyDisplay; the locale decides symbols and separators.',
+    {
+      props: { rows: ['region'], columns: ['category'], values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }], locale: 'de-DE', i18n: { formatOptions: { revenue: { style: 'currency', currency: 'EUR' } } } },
+      actions: { 'Format 1234.5': (el: any) => { (window as any).__t = el.formatLocaleValue(1234.5, 'revenue'); }, 'Name display': (el: any) => { el.i18n = { formatOptions: { revenue: { style: 'currency', currency: 'EUR', currencyDisplay: 'name' } } }; (window as any).__t = el.formatLocaleValue(1234.5, 'revenue'); } },
+      
+      state: (el: any) => String((window as any).__t ?? ''),
+    },
+  ],
 };
