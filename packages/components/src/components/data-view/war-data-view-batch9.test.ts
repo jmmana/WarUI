@@ -58,3 +58,47 @@ describe('WarDataView DATA-A10 i18n catalog', () => {
     expect(said.at(-1)).toBe('announce.sortCleared');
   });
 });
+
+describe('WarDataView DATA-A10 locale packs', () => {
+  it('DATA-A10-F02 negotiates exact, language, fallback and registers packs', async () => {
+    const { registerLocalePack, unregisterLocalePack, negotiateLocale } =
+      await import('./i18n.js');
+    registerLocalePack('fr', { messages: { 'pager.next': 'Suivant' } });
+    registerLocalePack('pt', { messages: { 'pager.next': 'Seguinte' } });
+    expect(negotiateLocale('fr-CA')).toBe('fr');
+    expect(negotiateLocale('pt-AO')).toBe('pt');
+    expect(negotiateLocale('xx', 'fr')).toBe('fr');
+    expect(negotiateLocale('zz')).toBe('en-US');
+    const element = await make({ layout: 'list', locale: 'fr-CA' });
+    expect(element.getMessage('pager.next')).toBe('Suivant');
+    expect(element.resolvedLocale).toBe('fr');
+    unregisterLocalePack('fr');
+    unregisterLocalePack('pt');
+  });
+  it('DATA-A10-F02 loads on demand, keeps the old locale on failure and drops stale loads', async () => {
+    const { unregisterLocalePack } = await import('./i18n.js');
+    let fail = false;
+    const element = await make({
+      layout: 'list',
+      a11y: {
+        label: 'S',
+        warnings: false,
+        localeLoader: (tag: string) =>
+          fail
+            ? Promise.reject(new Error('x'))
+            : Promise.resolve({ messages: { 'pager.next': `next-${tag}` } }),
+      },
+    });
+    const events: any[] = [];
+    element.addEventListener('war-locale-pack-load', (e) =>
+      events.push((e as CustomEvent).detail),
+    );
+    await element.setLocale('de');
+    expect(element.getMessage('pager.next')).toBe('next-de');
+    fail = true;
+    await element.setLocale('it');
+    expect(events.at(-1).status).toBe('error');
+    expect(element.resolvedLocale).toBe('de');
+    unregisterLocalePack('de');
+  });
+});

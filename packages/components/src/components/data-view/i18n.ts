@@ -4,6 +4,12 @@ import type { WarDataViewA11y } from './a11ynames.js';
 /** One catalog entry: key naming convention is namespace.element.state. */
 export type WarDataViewMessages = Record<string, string>;
 
+export interface WarDataViewLocalePack {
+  /** Pack format version. */
+  version?: number;
+  messages: WarDataViewMessages;
+}
+
 export interface I18nHost extends HTMLElement {
   locale?: string;
   /** Per-instance overrides; win over every pack. */
@@ -42,13 +48,121 @@ const LEGACY = (key: string): string => key.replace(/^(announce|sort)\./, '');
 
 export const getMessageKeys = (): string[] => Object.keys(DEFAULT_PACK);
 
-/** Resolves a raw template for a key: instance, then default pack. */
+const packs = new Map<string, WarDataViewLocalePack>([
+  ['en-US', { version: 1, messages: DEFAULT_PACK as WarDataViewMessages }],
+]);
+const resolved = new WeakMap<object, string>();
+const loads = new WeakMap<object, number>();
+
+export function registerLocalePack(
+  tag: string,
+  pack: WarDataViewLocalePack | WarDataViewMessages,
+): void {
+  if (Intl.getCanonicalLocales(tag).length === 0)
+    throw new Error(`Invalid locale tag ${tag}`);
+  const value =
+    'messages' in pack && typeof pack.messages === 'object'
+      ? (pack as WarDataViewLocalePack)
+      : { messages: pack as WarDataViewMessages };
+  for (const key of Object.keys(value.messages))
+    if (!(key in DEFAULT_PACK))
+      console.warn(
+        `WarDataView: locale pack "${tag}" has unknown key "${key}".`,
+      );
+  packs.set(Intl.getCanonicalLocales(tag)[0]!, value);
+}
+
+export function unregisterLocalePack(tag: string): boolean {
+  return tag === 'en-US' ? false : packs.delete(tag);
+}
+
+/** Negotiates a tag: exact, language-script, language, fallback, en-US. */
+export function negotiateLocale(
+  requested: string | undefined,
+  fallback?: string,
+): string {
+  const chain: string[] = [];
+  if (requested) {
+    try {
+      const locale = new Intl.Locale(requested);
+      const base = [locale.language, locale.script, locale.region]
+        .filter(Boolean)
+        .join('-');
+      chain.push(requested, base);
+      if (locale.script) chain.push(`${locale.language}-${locale.script}`);
+      chain.push(locale.language);
+    } catch {
+      /* invalid tag falls through to the fallback */
+    }
+  }
+  if (fallback) chain.push(fallback);
+  chain.push('en-US');
+  return chain.find((tag) => packs.has(tag)) ?? 'en-US';
+}
+
+/** Fallback chain used to fill missing keys: resolved, its language, fallback. */
+function chainFor(host: I18nHost): WarDataViewMessages[] {
+  const tag =
+    resolved.get(host) ??
+    negotiateLocale(host.locale, host.a11y?.fallbackLocale);
+  const out = [packs.get(tag)?.messages];
+  const language = tag.split('-')[0]!;
+  out.push(packs.get(language)?.messages);
+  out.push(packs.get(host.a11y?.fallbackLocale ?? '')?.messages);
+  return out.filter((m): m is WarDataViewMessages => !!m);
+}
+
+export const getResolvedLocale = (host: I18nHost): string =>
+  resolved.get(host) ?? negotiateLocale(host.locale, host.a11y?.fallbackLocale);
+
+/** Resolves a raw template for a key: instance, resolved pack, fallbacks, default. */
 export function rawMessage(host: I18nHost, key: string): string | undefined {
+  const fromPack = chainFor(host).find((m) => key in m)?.[key];
   return (
     host.messages?.[key] ??
     host.a11y?.messages?.[LEGACY(key)] ??
+    fromPack ??
     DEFAULT_PACK[key]
   );
+}
+
+/** Switches locale, loading its pack when needed; stale loads are dropped. */
+export async function setLocale(host: I18nHost, tag: string): Promise<string> {
+  const id = (loads.get(host) ?? 0) + 1;
+  loads.set(host, id);
+  const fire = (detail: object): void => {
+    host.dispatchEvent(
+      new CustomEvent('war-locale-pack-load', {
+        detail,
+        bubbles: true,
+        composed: true,
+      }),
+    );
+  };
+  const loader = host.a11y?.localeLoader;
+  const fallback = host.a11y?.fallbackLocale;
+  if (loader && negotiateLocale(tag, fallback) !== tag) {
+    try {
+      const pack = await loader(tag);
+      if (loads.get(host) !== id) return getResolvedLocale(host);
+      registerLocalePack(tag, pack);
+    } catch (error) {
+      if (loads.get(host) === id)
+        fire({
+          requested: tag,
+          resolved: getResolvedLocale(host),
+          status: 'error',
+          error,
+        });
+      return getResolvedLocale(host);
+    }
+  }
+  const next = negotiateLocale(tag, fallback);
+  resolved.set(host, next);
+  host.locale = tag;
+  host.lang = next;
+  fire({ requested: tag, resolved: next, status: 'loaded' });
+  return next;
 }
 
 /** Replaces {name} placeholders. */
@@ -75,4 +189,6 @@ export function getMessage(
 registerDataViewFeatures({
   getMessage: getMessage,
   getMessageKeys: getMessageKeys,
+  setLocale: setLocale,
+  getResolvedLocale: getResolvedLocale,
 });

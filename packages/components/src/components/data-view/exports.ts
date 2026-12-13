@@ -356,3 +356,6 @@ export type {
 export type { WarDataViewConflict } from './editremote.js';
 export type { WarDataViewBatchChanges } from './editbatch.js';
 export type { WarDataViewDeleteContext } from './editdelete.js';
+
+export { registerLocalePack, unregisterLocalePack } from './i18n.js';
+export type { WarDataViewLocalePack } from './i18n.js';

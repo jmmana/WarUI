@@ -72,6 +72,10 @@ export interface WarDataViewA11y {
   shortcutHelp?: boolean;
   /** Remap (string) or disable (false) a binding; arrows and tab cannot be disabled. */
   keyBindings?: Record<string, string | false>;
+  /** Loads a pack for an unregistered tag. */
+  localeLoader?: (tag: string) => Promise<{ messages: Record<string, string> }>;
+  /** Tag used when no pack matches. Default en-US. */
+  fallbackLocale?: string;
   /** Render message keys instead of text, for translation debugging. */
   showMessageKeys?: boolean;
   /** px hidden by a sticky bar above the items; focus scrolls clear of it. */

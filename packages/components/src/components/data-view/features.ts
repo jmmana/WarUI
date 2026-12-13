@@ -463,6 +463,8 @@ export interface WarDataViewFeatureSet {
   syncHelp?: typeof syncHelp;
   getMessage?: typeof getMessage;
   getMessageKeys?: typeof getMessageKeys;
+  setLocale?: typeof setLocale;
+  getResolvedLocale?: typeof getResolvedLocale;
   openShortcutHelp?: typeof openShortcutHelp;
   closeShortcutHelp?: typeof closeShortcutHelp;
   getColumnCount?: typeof getColumnCount;

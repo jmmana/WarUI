@@ -5382,6 +5382,12 @@ export class WarDataView extends WarElement {
   getMessage(key: string, params?: Record<string, unknown>): string {
     return F.getMessage?.(this as never, key, params) ?? key;
   }
+  setLocale(tag: string): Promise<string> {
+    return F.setLocale?.(this as never, tag) ?? Promise.resolve(tag);
+  }
+  get resolvedLocale(): string {
+    return F.getResolvedLocale?.(this as never) ?? 'en-US';
+  }
   getMessageKeys(): string[] {
     return F.getMessageKeys?.() ?? [];
   }
