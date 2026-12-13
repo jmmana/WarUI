@@ -1,3 +1,8 @@
+import * as packaging from '../../../../packages/components/src/components/virtual-scroller/virtual-scroller-packaging.js';
+const packageSources = import.meta.glob<string>(
+  '../../../../packages/components/src/components/virtual-scroller/virtual-scroller-{core,adapters,recipes,types,docs}.ts',
+  { query: '?raw', import: 'default', eager: true },
+);
 import * as typed from '../../../../packages/components/src/components/virtual-scroller/virtual-scroller-types.js';
 import * as recipes from '../../../../packages/components/src/components/virtual-scroller/virtual-scroller-recipes.js';
 import * as adapters from '../../../../packages/components/src/components/virtual-scroller/virtual-scroller-adapters.js';
@@ -1268,6 +1273,74 @@ export const virtualScrollerSpecsA13: VirtualScrollerSpec[] = [
       h.check(
         react.binding.getSnapshot().items.length === 0,
         'every adapter keeps the item type through its generic',
+      );
+    },
+  ),
+  spec(
+    'VIRT-A13-F20',
+    'Tree-shakeable ESM packaging and bundle explorer',
+    'Each package is ESM only with no side effects, an adapter pulls in the core and nothing else, and no source reaches the network.',
+    { ...base },
+    async (h) => {
+      const all = packaging.warVirtualScrollerPackages;
+      h.check(
+        all.length === 7 &&
+          all.every(
+            (p) => p.sideEffects === false && p.license === 'Apache-2.0',
+          ),
+        'seven packages, all side-effect free and Apache-2.0',
+      );
+      for (const adapter of [
+        'react',
+        'angular',
+        'vue',
+        'svelte',
+        'solid',
+        'element',
+      ] as const) {
+        const report = packaging.warBundleReport(adapter);
+        h.check(
+          report.foreign.length === 0 &&
+            report.modules.length === 2 &&
+            report.pass,
+          `${adapter} bundles the core and nothing from another adapter`,
+        );
+      }
+      const full = packaging.warBundleReport('react');
+      const lean = packaging.warBundleReport('react', []);
+      h.check(lean.gzip < full.gzip, 'deselecting features shrinks the size');
+      h.check(
+        packaging.warBundleReport('core').modules.length === 1,
+        'the core imports nothing',
+      );
+      const good = {
+        sideEffects: false,
+        license: 'Apache-2.0',
+        type: 'module',
+        exports: { '.': { types: './a.d.ts', import: './a.js' } },
+      };
+      h.check(
+        packaging.checkWarPackageJson(good).length === 0 &&
+          packaging.checkWarPackageJson({ ...good, sideEffects: true })
+            .length === 1 &&
+          packaging.checkWarPackageJson({
+            ...good,
+            exports: { '.': { import: './a.js', require: './a.cjs' } },
+          }).length === 2,
+        'the package check flags missing types, require paths and side effects',
+      );
+      const hits = Object.entries(packageSources).filter(
+        ([, source]) => packaging.scanWarSourceForNetwork(source).length > 0,
+      );
+      h.check(
+        Object.keys(packageSources).length === 5 && hits.length === 0,
+        'no package source uses fetch, XHR, beacons or sockets',
+      );
+      h.check(
+        packaging.scanWarSourceForNetwork('const x = 1; // fetch(url)')
+          .length === 0 &&
+          packaging.scanWarSourceForNetwork('fetch("/x")').length === 1,
+        'the telemetry scan reads code and ignores comments',
       );
     },
   ),
