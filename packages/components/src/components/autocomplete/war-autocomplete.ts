@@ -114,6 +114,12 @@ import {
   autoCompleteScopeCounts,
   type AutoCompleteScope,
 } from './autocomplete-scope.js';
+import {
+  autoCompleteFlattenTree,
+  autoCompleteNodeSelectable,
+  autoCompleteVisibleTreeRows,
+  type AutoCompleteTreeRow,
+} from './autocomplete-tree.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 
@@ -214,6 +220,9 @@ export type WarAutocompleteFilterFn = (
  * @csspart reason - Why an option is disabled.
  * @cssprop --war-autocomplete-gap - Space between the field and the list.
  * @fires {CustomEvent<{scope: string}>} war-scope-change - A scope chip was chosen.
+ * @fires {CustomEvent<{key: string}>} war-node-expand - A tree branch expanded.
+ * @fires {CustomEvent<{key: string}>} war-node-collapse - A tree branch collapsed.
+ * @fires {CustomEvent<{key: string, error: unknown}>} war-child-load-error - `loadChildren` failed.
  * @fires {CustomEvent<{loading: boolean}>} war-loading-change - A request started or settled.
  * @fires {CustomEvent<{phase: string, query: string, ok?: boolean}>} war-request - A request started, ended or failed.
  * @fires {CustomEvent<{value: unknown, reason: string}>} war-change - The committed value changed.
@@ -231,6 +240,9 @@ export type WarAutocompleteFilterFn = (
  * @csspart scopes - The row of scope chips.
  * @csspart scope - One scope chip (`scope-active` when chosen).
  * @csspart scope-count - The match count on a chip.
+ * @csspart node-toggle - The expand/collapse arrow of a tree branch.
+ * @csspart node-indent - The depth indentation of a tree node.
+ * @csspart node-path - The ancestor path under a flat tree match.
  * @csspart match - The highlighted part of an option label.
  * @csspart group - Wrapper of one group of options.
  * @csspart group-label - Heading of a group.
@@ -485,6 +497,16 @@ export class WarAutocomplete extends WarElement {
     dataSource: { attribute: false },
     debounce: { type: Number },
     highlight: { type: Boolean },
+    treeData: { attribute: false },
+    childrenField: { attribute: 'children-field' },
+    hasChildrenField: { attribute: 'has-children-field' },
+    expandedKeys: { attribute: false },
+    treeFilterMode: { attribute: 'tree-filter-mode' },
+    showNodePath: { type: Boolean, attribute: 'show-node-path' },
+    pathSeparator: { attribute: 'path-separator' },
+    selectableNodes: { attribute: 'selectable-nodes' },
+    isNodeSelectable: { attribute: false },
+    loadChildren: { attribute: false },
     scopes: { attribute: false },
     activeScope: { attribute: 'active-scope', reflect: true },
     scopeField: { attribute: 'scope-field' },
@@ -1355,6 +1377,29 @@ export class WarAutocomplete extends WarElement {
   declare debounce: number;
   /** Wrap the matched part of each label in a `mark` element. */
   declare highlight: boolean;
+  /** Hierarchical data; rendered as an expandable tree (each node needs the `valueField` key). */
+  declare treeData: readonly unknown[] | undefined;
+  /** Node field that holds the child array. Default `children`. */
+  declare childrenField: string;
+  /** Node field that marks a branch whose children are not loaded yet. */
+  declare hasChildrenField: string | undefined;
+  /** Keys of the expanded branches. */
+  declare expandedKeys: readonly string[];
+  /** While typing: `ancestors` keeps matches under their ancestor chain, `flat` lists matches only. */
+  declare treeFilterMode: 'ancestors' | 'flat';
+  /** In `flat` mode, show each match's ancestor path. */
+  declare showNodePath: boolean;
+  declare pathSeparator: string;
+  /** Which nodes can be chosen. Default `all`. */
+  declare selectableNodes: 'all' | 'leaves' | 'branches';
+  /** Overrides `selectableNodes` for a node. */
+  declare isNodeSelectable: ((item: unknown) => boolean) | undefined;
+  /** Fetches the children of a branch the first time it expands. */
+  declare loadChildren:
+    ((item: unknown) => Promise<readonly unknown[]>) | undefined;
+  private treeRows: AutoCompleteTreeRow[] | undefined;
+  private treeByItem = new Map<unknown, AutoCompleteTreeRow>();
+  private treeLoaded = new Set<string>();
   /** Scope chips above the list; each narrows the options to `scopeField === id`. */
   declare scopes: readonly AutoCompleteScope[] | undefined;
   /** The chosen scope id; empty means all. */
@@ -1524,6 +1569,16 @@ export class WarAutocomplete extends WarElement {
     this.dataSource = undefined;
     this.debounce = 250;
     this.highlight = false;
+    this.treeData = undefined;
+    this.childrenField = 'children';
+    this.hasChildrenField = undefined;
+    this.expandedKeys = [];
+    this.treeFilterMode = 'ancestors';
+    this.showNodePath = false;
+    this.pathSeparator = ' / ';
+    this.selectableNodes = 'all';
+    this.isNodeSelectable = undefined;
+    this.loadChildren = undefined;
     this.scopes = undefined;
     this.activeScope = '';
     this.scopeField = 'scope';
@@ -2155,6 +2210,8 @@ export class WarAutocomplete extends WarElement {
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
+    if (changed.has('treeData') || changed.has('childrenField'))
+      this.syncTree();
     if (changed.has('preset')) this.applyPreset();
     if (changed.has('testMode') && this.testMode) {
       this.debounce = 0;
@@ -2378,6 +2435,126 @@ export class WarAutocomplete extends WarElement {
     return this.options;
   }
 
+  private syncTree(): void {
+    if (!this.treeData) {
+      this.treeRows = undefined;
+      this.treeByItem = new Map();
+      return;
+    }
+    this.treeRows = autoCompleteFlattenTree(this.treeData, {
+      childrenField: this.childrenField,
+      keyField: this.valueField || 'id',
+      labelField: this.textField || 'label',
+      hasChildrenField: this.hasChildrenField,
+    });
+    this.treeByItem = new Map(this.treeRows.map((r) => [r.item, r]));
+    this.options = this.treeRows.map((r) => r.item);
+  }
+
+  private treeVisible(
+    flat: readonly OptionItem<unknown>[],
+    query: string,
+  ): readonly OptionItem<unknown>[] {
+    const rows = this.treeRows ?? [];
+    const matched =
+      query.trim() === ''
+        ? undefined
+        : new Set(
+            flat.flatMap((o) => {
+              const r = this.treeByItem.get(o.item);
+              return r ? [r.key] : [];
+            }),
+          );
+    const keep = new Set(
+      autoCompleteVisibleTreeRows(
+        rows,
+        new Set(this.expandedKeys),
+        matched,
+        this.treeFilterMode,
+      ).map((r) => r.key),
+    );
+    return this.optionModel.options.filter((o) => {
+      const r = this.treeByItem.get(o.item);
+      return r !== undefined && keep.has(r.key);
+    });
+  }
+
+  private treeSelectable(row: AutoCompleteTreeRow): boolean {
+    return this.isNodeSelectable
+      ? this.isNodeSelectable(row.item)
+      : autoCompleteNodeSelectable(row, this.selectableNodes);
+  }
+
+  /** Expands or collapses a branch by key; fires `node-expand` / `node-collapse`. */
+  toggleNode(key: string, expand?: boolean): void {
+    const open = new Set(this.expandedKeys);
+    const next = expand ?? !open.has(key);
+    if (next === open.has(key)) return;
+    if (next) open.add(key);
+    else open.delete(key);
+    this.expandedKeys = [...open];
+    this.emit(next ? 'node-expand' : 'node-collapse', { key });
+    const row = this.treeRows?.find((r) => r.key === key);
+    if (next && row && this.loadChildren && !this.treeLoaded.has(key)) {
+      this.treeLoaded.add(key);
+      const kids = (row.item as Record<string, unknown>)[this.childrenField];
+      if (!Array.isArray(kids) || kids.length === 0)
+        void this.loadChildren(row.item).then(
+          (loaded) => {
+            (row.item as Record<string, unknown>)[this.childrenField] = loaded;
+            this.syncTree();
+            this.requestUpdate();
+          },
+          (error: unknown) => {
+            this.treeLoaded.delete(key);
+            this.emit('child-load-error', { key, error });
+          },
+        );
+    }
+    this.requestUpdate();
+  }
+
+  /** Loads a branch's children again on its next expand. */
+  reloadNode(key: string): void {
+    this.treeLoaded.delete(key);
+    const row = this.treeRows?.find((r) => r.key === key);
+    if (row) (row.item as Record<string, unknown>)[this.childrenField] = [];
+    this.syncTree();
+    this.toggleNode(key, false);
+    this.toggleNode(key, true);
+  }
+
+  private renderTreePrefix(option: OptionItem<unknown>): unknown {
+    const row = this.treeByItem.get(option.item);
+    if (!row) return nothing;
+    const flatMode =
+      this.treeFilterMode === 'flat' &&
+      this.typed &&
+      this.model.inputValue.trim();
+    const open =
+      this.expandedKeys.includes(row.key) ||
+      Boolean(this.typed && this.model.inputValue.trim() && !flatMode);
+    return html`<span
+        part="node-indent"
+        aria-hidden="true"
+        data-depth=${String(row.depth)}
+        >${flatMode ? '' : '\u2003'.repeat(row.depth)}</span
+      >${
+        row.hasChildren
+          ? html`<span
+              part="node-toggle"
+              aria-hidden="true"
+              @mousedown=${(e: Event) => e.preventDefault()}
+              @click=${(e: Event) => {
+                e.stopPropagation();
+                this.toggleNode(row.key);
+              }}
+              >${open ? '\u25be' : '\u25b8'}</span
+            >`
+          : nothing
+      }`;
+  }
+
   /** The inside of one option row. */
   protected renderOptionContent(option: OptionItem<unknown>): unknown {
     const field = (name: string | undefined): string => {
@@ -2422,7 +2599,19 @@ export class WarAutocomplete extends WarElement {
       this.selectedIndicator && this.isSelected(option)
         ? autoCompleteSelectedMark()
         : nothing;
-    return html`${avatar}${mark}${icon ? html`<span part="icon" aria-hidden="true">${icon}</span>` : nothing}${meta ? html`<span part="meta">${meta}</span>` : nothing}${this.renderLabel(option)}
+    const row = this.treeByItem.get(option.item);
+    const nodePath =
+      row &&
+      this.showNodePath &&
+      this.treeFilterMode === 'flat' &&
+      this.typed &&
+      this.model.inputValue.trim() &&
+      row.path.length > 0
+        ? html`<span part="node-path"
+            >${row.path.join(this.pathSeparator)}</span
+          >`
+        : nothing;
+    return html`${this.renderTreePrefix(option)}${avatar}${mark}${icon ? html`<span part="icon" aria-hidden="true">${icon}</span>` : nothing}${meta ? html`<span part="meta">${meta}</span>` : nothing}${this.renderLabel(option)}${nodePath}
     ${option.description ? html`<span part="description">${option.description}</span>` : nothing}${reason ? html`<span part="reason">${reason}</span>` : nothing}`;
   }
 
@@ -2659,6 +2848,7 @@ export class WarAutocomplete extends WarElement {
       flat = flat.filter((o) =>
         autoCompleteInScope(o.item, scope, this.scopeField),
       );
+    if (this.treeRows) flat = this.treeVisible(flat, query);
     if (this.multiple && this.hideSelected)
       flat = flat.filter(
         (o) => !this.multiModel.has(this.optionModel.committedOf(o)),
@@ -3983,6 +4173,11 @@ export class WarAutocomplete extends WarElement {
 
   protected choose(option: OptionItem<unknown>): void {
     if (option.disabled) return;
+    const node = this.treeByItem.get(option.item);
+    if (node && !this.treeSelectable(node)) {
+      if (node.hasChildren) this.toggleNode(node.key);
+      return;
+    }
     if (
       !this.emit(
         'before-select',
