@@ -155,8 +155,13 @@ export class WarDataView extends WarElement {
     filterDebounce: { type: Number, attribute: 'filter-debounce' },
     optimistic: { type: Boolean },
     layout: { type: String, reflect: true },
+    cardTemplate: { attribute: false },
     gridColumns: { type: Number, attribute: 'grid-columns' },
-    equalHeightRows: { type: Boolean, attribute: 'equal-height-rows' },
+    equalHeightRows: {
+      type: Boolean,
+      attribute: 'equal-height-rows',
+      reflect: true,
+    },
     groupDescriptors: { attribute: false },
     expandedGroupKeys: { attribute: false },
   };
@@ -197,6 +202,7 @@ export class WarDataView extends WarElement {
   declare optimistic: boolean;
   declare layout: WarDataViewLayout;
   declare gridColumns: number;
+  declare cardTemplate?: WarDataViewItemTemplate;
   declare equalHeightRows: boolean;
   declare groupDescriptors: WarDataViewGroupDescriptor[];
   declare expandedGroupKeys: string[];
@@ -466,7 +472,14 @@ export class WarDataView extends WarElement {
     }
     if (changes.has('pollingInterval') || changes.has('pauseWhenHidden'))
       this.schedulePoll();
+    if (changes.has('gridColumns'))
+      this.style.setProperty(
+        '--war-data-view-columns',
+        String(Math.max(1, Math.floor(this.gridColumns) || 1)),
+      );
     if (
+      changes.has('cardTemplate') ||
+      changes.has('layout') ||
       changes.has('itemTemplate') ||
       changes.has('columns') ||
       changes.has('updateMode')
@@ -1334,7 +1347,11 @@ export class WarDataView extends WarElement {
       return cached.template;
     }
     this.dirty.delete(key);
-    const template = this.safeTemplate(() => this.itemTemplate(item, index));
+    const template = this.safeTemplate(() =>
+      (this.layout === 'grid' && this.cardTemplate
+        ? this.cardTemplate
+        : this.itemTemplate)(item, index),
+    );
     this.rowCache.set(key, { item, snapshot: fingerprint, template });
     this.rowRenderCount.set(key, (this.rowRenderCount.get(key) ?? 0) + 1);
     this.renderedKeys.push(key);

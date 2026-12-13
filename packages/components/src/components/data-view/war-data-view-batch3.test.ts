@@ -42,3 +42,25 @@ describe('WarDataView DATA-A02 layout modes', () => {
     expect(element.shadowRoot!.textContent).toContain('Nothing here');
   });
 });
+
+describe('WarDataView DATA-A02-F02 card grid', () => {
+  it('DATA-A02-F02 lays items out in the requested columns with a card template', async () => {
+    const element = view();
+    element.layout = 'grid';
+    element.gridColumns = 4;
+    element.equalHeightRows = true;
+    element.cardTemplate = ((item: { id: number }) =>
+      `card ${item.id}`) as never;
+    element.data = [{ id: 1 }, { id: 2 }, { id: 3 }];
+    await mount(element);
+    expect(element.style.getPropertyValue('--war-data-view-columns')).toBe('4');
+    expect(element.hasAttribute('equal-height-rows')).toBe(true);
+    expect(element.shadowRoot!.textContent).toContain('card 3');
+    element.gridColumns = 2;
+    await element.updateComplete;
+    expect(element.style.getPropertyValue('--war-data-view-columns')).toBe('2');
+    element.layout = 'list';
+    await element.updateComplete;
+    expect(element.shadowRoot!.textContent).not.toContain('card 3');
+  });
+});
