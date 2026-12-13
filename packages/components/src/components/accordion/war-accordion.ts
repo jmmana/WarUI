@@ -150,6 +150,24 @@ export type WarAccordionAlignment = 'start' | 'center' | 'end';
 export type WarAccordionSSRMountStrategy =
   'same' | 'eager-all' | 'expanded-only';
 export type WarAccordionMountStrategy = 'eager' | 'lazy' | 'unmount';
+/** Global defaults applied to every accordion created afterwards. */
+export interface WarAccordionDefaults {
+  collapsible: boolean;
+  expandMode: WarAccordionExpandMode;
+  duration: number;
+  density: 'compact' | 'comfortable' | 'spacious' | '';
+  variant: string;
+}
+const accordionDefaults: Partial<WarAccordionDefaults> = {};
+export function setWarAccordionDefaults(
+  defaults: Partial<WarAccordionDefaults>,
+): void {
+  Object.assign(accordionDefaults, defaults);
+}
+export function resetWarAccordionDefaults(): void {
+  for (const key of Object.keys(accordionDefaults))
+    delete accordionDefaults[key as keyof WarAccordionDefaults];
+}
 let instanceCounter = 0;
 let generated = 0;
 const text = (value: unknown): string =>
@@ -349,6 +367,7 @@ export class WarAccordion extends WarElement {
       converter: (v: string | null) =>
         v === null ? undefined : v.split(',').filter(Boolean),
     },
+    disabledItems: { attribute: false },
     defaultValue: {
       attribute: 'default-value',
       converter: (v: string | null) =>
@@ -1343,7 +1362,7 @@ export class WarAccordion extends WarElement {
       .idPrefix=${`${this.idPrefix}-${encodeURIComponent(this.#key(entry, index))}`}
       .position=${index + 1}
       .setSize=${all.length}
-      .disabled=${entry.disabled === true}
+      .disabled=${entry.disabled === true || this.disabledItems.includes(this.#key(entry, index))}
       .expanded=${(this.expandedIds ?? this.expanded ?? this.defaultExpanded).includes(this.#key(entry, index)) || this.#virtualOpen.has(this.#key(entry, index))}
       .mount=${this.ssrMountStrategy === 'eager-all' ? 'eager' : this.ssrMountStrategy === 'expanded-only' ? 'lazy' : (this.mountStrategy ?? 'eager')}
       value=${this.#key(entry, this.items?.indexOf(entry) ?? index)}
@@ -1768,6 +1787,8 @@ export class WarAccordion extends WarElement {
   /** Open values; a string in single mode, an array in multiple mode. Setting it makes the accordion controlled. */
   declare value?: string | string[] | null;
   declare defaultValue?: string | string[];
+  /** Values of items that cannot be toggled; mirrors a v-model:disabledItems style named model. */
+  declare disabledItems: string[];
   /** Values opened on first render. */
   declare defaultExpanded: string[];
   /** Maximum open items in multiple mode; 0 means no limit. */
@@ -2097,6 +2118,7 @@ export class WarAccordion extends WarElement {
     this.virtualize = false;
     this.groups = [];
     this.reorderable = false;
+    this.disabledItems = [];
     this.renderMode = 'enhanced';
     this.historyMode = 'auto';
     this.hashFormat = 'list';
@@ -2375,6 +2397,7 @@ export class WarAccordion extends WarElement {
           item.scrollIntoView?.({ block: 'start' }),
         );
     });
+    Object.assign(this, accordionDefaults);
   }
 
   /** Arrow keys, Home and End move between the headers of this accordion. */
@@ -3381,6 +3404,10 @@ export class WarAccordion extends WarElement {
         item.headingLevel = this.#heading();
       if (this.mountStrategy) item.mount = this.mountStrategy;
       item.hiddenUntilFound = this.hiddenUntilFound;
+      if (item.parentNode === this)
+        item.disabled =
+          item.hasAttribute('disabled') ||
+          this.disabledItems.includes(item.value);
       item.sticky = this.stickyHeaders;
       item.selectionMode = this.selectionMode;
       item.selectionPosition = this.selectionPosition;

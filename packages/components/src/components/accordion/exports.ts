@@ -1,6 +1,9 @@
 import type { WarAccordion as WarAccordionClass } from './war-accordion.js';
 export {
   WarAccordion,
+  setWarAccordionDefaults,
+  resetWarAccordionDefaults,
+  type WarAccordionDefaults,
   type WarAccordionChangeDetail,
   type WarAccordionData,
   type WarAccordionExpandedDetail,
