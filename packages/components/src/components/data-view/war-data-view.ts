@@ -164,6 +164,12 @@ export class WarDataView extends WarElement {
     layout: { type: String, reflect: true },
     cardTemplate: { attribute: false },
     rowColumns: { attribute: false },
+    stripItemWidth: { type: Number, attribute: 'strip-item-width' },
+    snap: { type: String, reflect: true },
+    showStripControls: { type: Boolean, attribute: 'show-strip-controls' },
+    onStripScroll: { attribute: false },
+    stripAtStart: { state: true },
+    stripAtEnd: { state: true },
     showRowHeader: { type: Boolean, attribute: 'show-row-header' },
     compactSlots: { attribute: false },
     denseSlots: { attribute: false },
@@ -216,6 +222,16 @@ export class WarDataView extends WarElement {
   declare cardTemplate?: WarDataViewItemTemplate;
   declare rowColumns: WarDataViewRowColumn[];
   declare showRowHeader: boolean;
+  declare stripItemWidth: number;
+  declare snap: 'none' | 'start' | 'center';
+  declare showStripControls: boolean;
+  declare onStripScroll?: (detail: {
+    scrollLeft: number;
+    atStart: boolean;
+    atEnd: boolean;
+  }) => void;
+  declare stripAtStart: boolean;
+  declare stripAtEnd: boolean;
   declare compactSlots: string[];
   declare denseSlots: string[];
   declare equalHeightRows: boolean;
@@ -310,6 +326,11 @@ export class WarDataView extends WarElement {
     this.gridColumns = 3;
     this.rowColumns = [];
     this.showRowHeader = true;
+    this.stripItemWidth = 180;
+    this.snap = 'none';
+    this.showStripControls = true;
+    this.stripAtStart = true;
+    this.stripAtEnd = false;
     this.compactSlots = [];
     this.denseSlots = [];
     this.equalHeightRows = false;
@@ -365,6 +386,24 @@ export class WarDataView extends WarElement {
         display: grid;
         grid-template-columns: repeat(var(--war-data-view-columns, 3), 1fr);
       }
+      :host([layout='strip']) .items {
+        display: flex;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        overflow-y: hidden;
+        gap: var(--war-data-view-gap, 0.75rem);
+        scroll-behavior: var(--war-data-view-scroll-behavior, smooth);
+        scroll-snap-type: var(--war-data-view-snap, none);
+      }
+      :host([layout='strip']) .items > [role='row'] {
+        flex: 0 0 var(--war-data-view-strip-width, 180px);
+        scroll-snap-align: var(--war-data-view-snap-align, none);
+      }
+      @media (prefers-reduced-motion: reduce) {
+        :host([layout='strip']) .items {
+          scroll-behavior: auto;
+        }
+      }
       :host([equal-height-rows]) .items {
         grid-auto-rows: 1fr;
       }
@@ -414,6 +453,57 @@ export class WarDataView extends WarElement {
     this.clearPoll();
     this.detachSource();
     super.disconnectedCallback();
+  }
+  private stripEl(): HTMLElement | null {
+    return this.renderRoot.querySelector<HTMLElement>('.items');
+  }
+  private syncStrip(): void {
+    const strip = this.layout === 'strip' ? this.stripEl() : null;
+    if (!strip) return;
+    const rtl = getComputedStyle(this).direction === 'rtl';
+    const max = Math.max(0, strip.scrollWidth - strip.clientWidth);
+    const offset = Math.abs(strip.scrollLeft);
+    const atStart = offset <= 1;
+    const atEnd = offset >= max - 1;
+    void rtl;
+    if (atStart !== this.stripAtStart) this.stripAtStart = atStart;
+    if (atEnd !== this.stripAtEnd) this.stripAtEnd = atEnd;
+  }
+  private stripScrolled(): void {
+    this.syncStrip();
+    const strip = this.stripEl();
+    this.onStripScroll?.({
+      scrollLeft: strip?.scrollLeft ?? 0,
+      atStart: this.stripAtStart,
+      atEnd: this.stripAtEnd,
+    });
+  }
+  private stripBehavior(): ScrollBehavior {
+    return globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+      ? 'auto'
+      : 'smooth';
+  }
+  /** Scroll one visible page; direction 1 = forward, -1 = back (mirrors in RTL). */
+  stripPage(direction: 1 | -1): void {
+    const strip = this.stripEl();
+    if (!strip) return;
+    const rtl = getComputedStyle(this).direction === 'rtl';
+    strip.scrollBy({
+      left: direction * (rtl ? -1 : 1) * strip.clientWidth,
+      behavior: this.stripBehavior(),
+    });
+  }
+  scrollToIndex(index: number): void {
+    const strip = this.stripEl();
+    const rows = strip?.querySelectorAll<HTMLElement>('[role="row"]');
+    if (!strip || !rows?.length) return;
+    const target =
+      rows[Math.max(0, Math.min(rows.length - 1, Math.trunc(index)))]!;
+    target.scrollIntoView({
+      behavior: this.stripBehavior(),
+      block: 'nearest',
+      inline: this.snap === 'center' ? 'center' : 'start',
+    });
   }
   private setState(current: WarDataViewLoadState, reason: string): void {
     const previous = this.state;
@@ -517,6 +607,22 @@ export class WarDataView extends WarElement {
         this.rowColumns.map((column) => column.width ?? '1fr').join(' ') ||
           '1fr',
       );
+    if (changes.has('stripItemWidth'))
+      this.style.setProperty(
+        '--war-data-view-strip-width',
+        `${Math.max(1, Number(this.stripItemWidth) || 180)}px`,
+      );
+    if (changes.has('snap')) {
+      const mode =
+        this.snap === 'start' || this.snap === 'center' ? this.snap : 'none';
+      this.style.setProperty(
+        '--war-data-view-snap',
+        mode === 'none' ? 'none' : 'x mandatory',
+      );
+      this.style.setProperty('--war-data-view-snap-align', mode);
+    }
+    if (changes.has('layout') || changes.has('data'))
+      void this.updateComplete.then(() => this.syncStrip());
     if (changes.has('gridColumns'))
       this.style.setProperty(
         '--war-data-view-columns',
@@ -1495,7 +1601,12 @@ export class WarDataView extends WarElement {
           showRows && this.grouped
             ? this.groupRows()
             : showRows
-              ? html`<div class="items" part="items" role="presentation">
+              ? html`<div
+                  class="items"
+                  part="items"
+                  role="presentation"
+                  @scroll=${this.layout === 'strip' ? () => this.stripScrolled() : nothing}
+                >
                   ${repeat(
                     this.visible(),
                     ([key]) => key,
@@ -1516,7 +1627,10 @@ export class WarDataView extends WarElement {
                             event.key === 'ArrowDown' ||
                             event.key === 'ArrowUp' ||
                             event.key === 'Home' ||
-                            event.key === 'End'
+                            event.key === 'End' ||
+                            (this.layout === 'strip' &&
+                              (event.key === 'ArrowLeft' ||
+                                event.key === 'ArrowRight'))
                           ) {
                             event.preventDefault();
                             const rows =
@@ -1529,7 +1643,15 @@ export class WarDataView extends WarElement {
                                 : event.key === 'End'
                                   ? rows.length - 1
                                   : index +
-                                    (event.key === 'ArrowDown' ? 1 : -1);
+                                    (event.key === 'ArrowDown' ||
+                                    (event.key === 'ArrowRight' &&
+                                      getComputedStyle(this).direction !==
+                                        'rtl') ||
+                                    (event.key === 'ArrowLeft' &&
+                                      getComputedStyle(this).direction ===
+                                        'rtl')
+                                      ? 1
+                                      : -1);
                             rows[
                               Math.max(0, Math.min(rows.length - 1, target))
                             ]?.focus();
@@ -1561,6 +1683,34 @@ export class WarDataView extends WarElement {
               : nothing
         }
       </div>
+      ${
+        this.layout === 'strip' &&
+        this.showStripControls &&
+        !(this.stripAtStart && this.stripAtEnd)
+          ? html`<div
+              role="region"
+              aria-label="Strip controls"
+              part="strip-controls"
+            >
+              <button
+                type="button"
+                aria-label="Previous"
+                ?disabled=${this.stripAtStart}
+                @click=${() => this.stripPage(-1)}
+              >
+                Previous
+              </button>
+              <button
+                type="button"
+                aria-label="Next"
+                ?disabled=${this.stripAtEnd}
+                @click=${() => this.stripPage(1)}
+              >
+                Next
+              </button>
+            </div>`
+          : nothing
+      }
       <div role="status" aria-live="polite">${this.announcement}</div>`;
   }
 }

@@ -116,3 +116,55 @@ describe('WarDataView DATA-A02-F04 table-like row layout', () => {
     expect(root.querySelectorAll('[role="columnheader"]')).toHaveLength(0);
   });
 });
+
+describe('WarDataView DATA-A02-F05 horizontal strip layout', () => {
+  it('DATA-A02-F05 sets item width and snap, scrolls pages and items, and reports scroll', async () => {
+    const element = view();
+    element.layout = 'strip';
+    element.stripItemWidth = 200;
+    element.snap = 'start';
+    element.data = Array.from({ length: 20 }, (_, id) => ({
+      id,
+      name: `N${id}`,
+    }));
+    const scrolled = vi.fn();
+    element.onStripScroll = scrolled;
+    await mount(element);
+    expect(element.style.getPropertyValue('--war-data-view-strip-width')).toBe(
+      '200px',
+    );
+    expect(element.style.getPropertyValue('--war-data-view-snap')).toBe(
+      'x mandatory',
+    );
+    expect(element.style.getPropertyValue('--war-data-view-snap-align')).toBe(
+      'start',
+    );
+    const root = element.shadowRoot!;
+    const buttons = root.querySelectorAll('[part="strip-controls"] button');
+    expect(buttons).toHaveLength(2);
+    expect(buttons[0]!.hasAttribute('disabled')).toBe(true);
+    const strip = root.querySelector<HTMLElement>('.items')!;
+    strip.scrollBy = vi.fn() as unknown as typeof strip.scrollBy;
+    (buttons[1] as HTMLElement).click();
+    expect(strip.scrollBy).toHaveBeenCalled();
+    const rows = strip.querySelectorAll<HTMLElement>('[role="row"]');
+    const into = vi.fn();
+    rows[5]!.scrollIntoView = into;
+    element.scrollToIndex(5);
+    expect(into).toHaveBeenCalledWith(
+      expect.objectContaining({ inline: 'start' }),
+    );
+    strip.dispatchEvent(new Event('scroll'));
+    expect(scrolled).toHaveBeenCalled();
+  });
+  it('DATA-A02-F05 hides controls when showStripControls is off', async () => {
+    const element = view();
+    element.layout = 'strip';
+    element.showStripControls = false;
+    element.data = [{ id: 1 }];
+    await mount(element);
+    expect(
+      element.shadowRoot!.querySelector('[part="strip-controls"]'),
+    ).toBeNull();
+  });
+});
