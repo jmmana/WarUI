@@ -42,6 +42,7 @@ import type {
   WarDataViewItemClickHandler,
   WarDataViewLayout,
   WarDataViewObserver,
+  WarDataViewRowColumn,
   WarDataViewSortDescriptor,
   WarDataViewPageChangeHandler,
   WarDataViewPollHandler,
@@ -156,6 +157,8 @@ export class WarDataView extends WarElement {
     optimistic: { type: Boolean },
     layout: { type: String, reflect: true },
     cardTemplate: { attribute: false },
+    rowColumns: { attribute: false },
+    showRowHeader: { type: Boolean, attribute: 'show-row-header' },
     compactSlots: { attribute: false },
     denseSlots: { attribute: false },
     gridColumns: { type: Number, attribute: 'grid-columns' },
@@ -205,6 +208,8 @@ export class WarDataView extends WarElement {
   declare layout: WarDataViewLayout;
   declare gridColumns: number;
   declare cardTemplate?: WarDataViewItemTemplate;
+  declare rowColumns: WarDataViewRowColumn[];
+  declare showRowHeader: boolean;
   declare compactSlots: string[];
   declare denseSlots: string[];
   declare equalHeightRows: boolean;
@@ -297,6 +302,8 @@ export class WarDataView extends WarElement {
     this.optimistic = false;
     this.layout = 'list';
     this.gridColumns = 3;
+    this.rowColumns = [];
+    this.showRowHeader = true;
     this.compactSlots = [];
     this.denseSlots = [];
     this.equalHeightRows = false;
@@ -357,6 +364,16 @@ export class WarDataView extends WarElement {
       }
       [role='row'][tabindex] {
         cursor: pointer;
+      }
+      :host([layout='table']) [role='row'] {
+        display: grid;
+        grid-template-columns: var(--war-data-view-row-template, 1fr);
+      }
+      [data-align='end'] {
+        text-align: end;
+      }
+      [data-align='center'] {
+        text-align: center;
       }
       [role='gridcell'] {
         padding: var(--war-data-view-item-padding, 0.5rem 0.75rem);
@@ -488,6 +505,12 @@ export class WarDataView extends WarElement {
     }
     if (changes.has('pollingInterval') || changes.has('pauseWhenHidden'))
       this.schedulePoll();
+    if (changes.has('rowColumns'))
+      this.style.setProperty(
+        '--war-data-view-row-template',
+        this.rowColumns.map((column) => column.width ?? '1fr').join(' ') ||
+          '1fr',
+      );
     if (changes.has('gridColumns'))
       this.style.setProperty(
         '--war-data-view-columns',
@@ -495,6 +518,7 @@ export class WarDataView extends WarElement {
       );
     if (
       changes.has('cardTemplate') ||
+      changes.has('rowColumns') ||
       changes.has('compactSlots') ||
       changes.has('denseSlots') ||
       changes.has('layout') ||
@@ -1354,6 +1378,17 @@ export class WarDataView extends WarElement {
         : this.layout === 'dense'
           ? this.denseSlots
           : [];
+    if (this.layout === 'table' && this.rowColumns.length)
+      return html`${this.rowColumns.map(
+        (column, position) =>
+          html`<div
+            role="gridcell"
+            data-align=${column.align ?? 'start'}
+            aria-colindex=${position + 1}
+          >
+            ${String(item[column.field] ?? '')}
+          </div>`,
+      )}`;
     if (slots.length)
       return html`${slots
         .map((field) => String(item[field] ?? ''))
@@ -1422,9 +1457,10 @@ export class WarDataView extends WarElement {
         role="grid"
         aria-label="Data view"
         aria-rowcount=${this.itemCount + (this.columns.length ? 1 : 0)}
-        aria-colcount=${this.columns.length || 1}
+        aria-colcount=${this.layout === 'table' && this.rowColumns.length ? this.rowColumns.length : this.columns.length || 1}
         aria-busy=${String(busy)}
       >
+        ${this.layout === 'table' && this.rowColumns.length && this.showRowHeader ? html`<div role="row">${this.rowColumns.map((column) => html`<div role="columnheader" data-align=${column.align ?? 'start'}>${column.header ?? column.field}</div>`)}</div>` : nothing}
         ${this.columns.length ? html`<div role="row">${this.columns.map((column) => html`<div role="columnheader">${column.label ?? column.field}</div>`)}</div>` : nothing}
         ${this.state === 'loading' ? html`<div role="status">${this.safeTemplate(this.loadingTemplate)}</div>` : nothing}
         ${this.state === 'refreshing' ? html`<div aria-hidden="true">${this.safeTemplate(this.refreshIndicator)}</div>` : nothing}
@@ -1504,12 +1540,16 @@ export class WarDataView extends WarElement {
                           }
                         }}
                       >
-                        <div
-                          role="gridcell"
-                          aria-colspan=${this.columns.length || 1}
-                        >
-                          ${this.rowContent(key, item, index)}
-                        </div>
+                        ${
+                          this.layout === 'table' && this.rowColumns.length
+                            ? this.rowContent(key, item, index)
+                            : html`<div
+                                role="gridcell"
+                                aria-colspan=${this.columns.length || 1}
+                              >
+                                ${this.rowContent(key, item, index)}
+                              </div>`
+                        }
                       </div>
                     `,
                   )}

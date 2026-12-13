@@ -85,3 +85,34 @@ describe('WarDataView DATA-A02-F03 compact and dense modes', () => {
     expect(element.getAttribute('layout')).toBe('dense');
   });
 });
+
+describe('WarDataView DATA-A02-F04 table-like row layout', () => {
+  it('DATA-A02-F04 renders one aligned cell per column with an optional header', async () => {
+    const element = view();
+    element.layout = 'table';
+    element.rowColumns = [
+      { field: 'name', header: 'Product', width: '2fr' },
+      { field: 'price', header: 'Price', width: '1fr', align: 'end' },
+    ];
+    element.data = [{ id: 1, name: 'Pen', price: 3 }];
+    await mount(element);
+    const root = element.shadowRoot!;
+    expect(
+      [...root.querySelectorAll('[role="columnheader"]')].map((cell) =>
+        cell.textContent?.trim(),
+      ),
+    ).toEqual(['Product', 'Price']);
+    const cells = root.querySelectorAll('.items [role="gridcell"]');
+    expect(cells).toHaveLength(2);
+    expect(cells[1]!.getAttribute('data-align')).toBe('end');
+    expect(element.style.getPropertyValue('--war-data-view-row-template')).toBe(
+      '2fr 1fr',
+    );
+    expect(
+      root.querySelector('[role="grid"]')!.getAttribute('aria-colcount'),
+    ).toBe('2');
+    element.showRowHeader = false;
+    await element.updateComplete;
+    expect(root.querySelectorAll('[role="columnheader"]')).toHaveLength(0);
+  });
+});

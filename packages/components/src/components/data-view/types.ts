@@ -271,3 +271,9 @@ export type WarDataViewItemClickHandler = (
   item: WarDataViewItem,
   key: WarDataViewKey,
 ) => void;
+export interface WarDataViewRowColumn {
+  field: string;
+  header?: string;
+  width?: string;
+  align?: 'start' | 'center' | 'end';
+}
