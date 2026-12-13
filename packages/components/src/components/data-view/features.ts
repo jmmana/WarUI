@@ -72,6 +72,12 @@ import type {
   setPagerContainerWidth,
   renderPager,
 } from './paging.js';
+import type {
+  getScrollState,
+  restoreScrollState,
+  saveScrollState,
+  syncScrollRestore,
+} from './scrollrestore.js';
 import type { scrollToItemKey } from './scrolltokey.js';
 import type {
   getItemOffset,
@@ -203,6 +209,10 @@ export interface WarDataViewFeatureSet {
   engineWindow?: typeof engineWindow;
   getItemOffset?: typeof getItemOffset;
   scrollToItemKey?: typeof scrollToItemKey;
+  getScrollState?: typeof getScrollState;
+  restoreScrollState?: typeof restoreScrollState;
+  saveScrollState?: typeof saveScrollState;
+  syncScrollRestore?: typeof syncScrollRestore;
   announceScroll?: (host: object, text: string) => void;
   scrollToIndexAligned?: typeof scrollToIndexAligned;
   measureItemHeight?: typeof measureItemHeight;

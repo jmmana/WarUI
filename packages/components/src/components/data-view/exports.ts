@@ -265,3 +265,9 @@ export type {
   WarDataViewScrollFailure,
   WarDataViewScrollToItemOptions,
 } from './scrolltokey.js';
+import './scrollrestore.js';
+export type {
+  WarDataViewScrollRestoration,
+  WarDataViewScrollState,
+  WarDataViewScrollStorage,
+} from './scrollrestore.js';

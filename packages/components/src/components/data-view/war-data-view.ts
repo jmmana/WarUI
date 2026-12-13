@@ -32,6 +32,10 @@ import type {
   WarDataViewPageInfo,
   WarDataViewPagingOptions,
 } from './paging.js';
+import type {
+  WarDataViewScrollRestoration,
+  WarDataViewScrollState,
+} from './scrollrestore.js';
 import type { WarDataViewScrollToItemOptions } from './scrolltokey.js';
 import type { WarDataViewScrollToIndexOptions } from './virtualoffsets.js';
 import type {
@@ -247,6 +251,7 @@ export class WarDataView extends WarElement {
     groupOptions: { attribute: false },
     groupDataSource: { attribute: false },
     paging: { attribute: false },
+    scrollRestoration: { attribute: false },
     virtualization: { attribute: false },
     virtualize: { attribute: false },
     groupPageSize: { type: Number, attribute: false },
@@ -495,6 +500,7 @@ export class WarDataView extends WarElement {
   declare groupIndent: number;
   declare groupOptions?: WarDataViewGroupOptions;
   declare virtualization?: WarDataViewVirtualization;
+  declare scrollRestoration?: WarDataViewScrollRestoration;
   declare paging?: WarDataViewPagingOptions;
   declare virtualize?: boolean | WarDataViewVirtualizeOptions;
   declare groupDataSource?: WarDataViewGroupDataSource;
@@ -4916,6 +4922,7 @@ export class WarDataView extends WarElement {
     const rendered = this.renderedKeys.splice(0);
     if (rendered.length) this.onRowsRendered?.(rendered);
     this.runHooks(false);
+    if (this.scrollRestoration?.enabled) F.syncScrollRestore?.(this as never);
     if (this.paging) {
       F.syncPaging?.(this as never);
       F.syncLoadMore?.(this as never);
@@ -5203,6 +5210,12 @@ export class WarDataView extends WarElement {
     return (
       F.scrollToItemKey?.(this as never, key, options) ?? Promise.resolve()
     );
+  }
+  getScrollState(): WarDataViewScrollState | undefined {
+    return F.getScrollState?.(this as never);
+  }
+  restoreScrollState(state: WarDataViewScrollState): boolean {
+    return F.restoreScrollState?.(this as never, state) ?? false;
   }
   remeasure(): void {
     F.remeasure?.(this as never);

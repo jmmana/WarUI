@@ -1076,3 +1076,86 @@ describe('WarDataView DATA-A06 scroll to item by key', () => {
     });
   });
 });
+
+describe('WarDataView DATA-A06 scroll restoration', () => {
+  async function catalog(items = 500, restoration = {}): Promise<WarDataView> {
+    const element = view();
+    element.data = Array.from({ length: items }, (_, id) => ({ id }));
+    element.virtualization = { enabled: true, itemSize: 50 };
+    element.scrollRestoration = {
+      enabled: true,
+      storageKey: `k${Math.random()}`,
+      ...restoration,
+    };
+    await mount(element);
+    return element;
+  }
+
+  it('DATA-A06-F14 snapshots an anchor and restores it after insertions above', async () => {
+    const element = await catalog();
+    element.scrollTop = 1030;
+    const state = element.getScrollState()!;
+    expect(state).toMatchObject({
+      version: 1,
+      anchorKey: 20,
+      anchorOffset: -30,
+    });
+    expect(JSON.parse(JSON.stringify(state))).toEqual(state);
+    element.data = [
+      ...Array.from({ length: 5 }, (_, i) => ({ id: 1000 + i })),
+      ...Array.from({ length: 500 }, (_, id) => ({ id })),
+    ];
+    await element.updateComplete;
+    element.scrollTop = 0;
+    expect(element.restoreScrollState(state)).toBe(true);
+    expect(element.scrollTop).toBe(25 * 50 + 30);
+    expect(element.restoreScrollState({ ...state, version: 2 } as never)).toBe(
+      false,
+    );
+  });
+
+  it('DATA-A06-F14 falls back to the nearest index and survives a failing storage', async () => {
+    const element = await catalog();
+    element.scrollTop = 1030;
+    const state = element.getScrollState()!;
+    element.data = Array.from({ length: 10 }, (_, id) => ({ id }));
+    await element.updateComplete;
+    const restored = vi.fn();
+    element.addEventListener('war-restore', (e) =>
+      restored((e as CustomEvent).detail.anchored),
+    );
+    element.restoreScrollState(state);
+    expect(restored).toHaveBeenCalledWith(false);
+    expect(element.scrollTop).toBe(9 * 50 + 30);
+    const { saveScrollState } = await import('./scrollrestore.js');
+    const failing = await catalog(10, {
+      storage: {
+        get: () => null,
+        set: () => {
+          throw new Error('quota');
+        },
+      },
+    });
+    expect(saveScrollState(failing as never)).toBe(false);
+  });
+
+  it('DATA-A06-F14 stores through the adapter and restores on a new instance', async () => {
+    const store = new Map<string, string>();
+    const adapter = {
+      get: (k: string) => store.get(k) ?? null,
+      set: (k: string, v: string) => void store.set(k, v),
+    };
+    const first = await catalog(500, {
+      storage: adapter,
+      storageKey: 'catalog',
+    });
+    first.scrollTop = 2000;
+    first.dispatchEvent(new Event('scroll'));
+    expect(JSON.parse(store.get('catalog')!).anchorKey).toBe(40);
+    const second = await catalog(500, {
+      storage: adapter,
+      storageKey: 'catalog',
+    });
+    expect(second.scrollTop).toBe(2000);
+  });
+});
