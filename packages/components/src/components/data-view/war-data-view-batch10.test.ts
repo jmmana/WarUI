@@ -215,3 +215,29 @@ describe('WarDataView DATA-A11 skeleton', () => {
     ).toContain('prefers-reduced-motion');
   });
 });
+
+describe('WarDataView DATA-A11 motion', () => {
+  it('DATA-A11-F10 resolves animations option, easing preset and relays animation events', async () => {
+    const element = await make({ theme: { animations: false } });
+    expect(element.getAttribute('data-war-motion')).toBe('off');
+    element.theme = {
+      animations: true,
+      osReducedMotion: true,
+      easing: 'linear',
+    };
+    element.requestUpdate();
+    await element.updateComplete;
+    expect(element.getAttribute('data-war-motion')).toBe('reduced');
+    expect(element.style.getPropertyValue('--war-dv-easing-base')).toBe(
+      'linear',
+    );
+    const events: string[] = [];
+    element.addEventListener('war-animation-end', (event) =>
+      events.push((event as CustomEvent).detail.part),
+    );
+    element
+      .shadowRoot!.querySelector('[data-war-row]')!
+      .dispatchEvent(new Event('transitionend', { bubbles: true }));
+    expect(events).toHaveLength(1);
+  });
+});

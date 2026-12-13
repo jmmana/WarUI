@@ -40,6 +40,12 @@ export interface WarDataViewTheme {
   loadingAppearance?: 'skeleton' | 'overlay' | 'none';
   /** Animates skeleton bars with a shimmer. */
   skeletonShimmer?: boolean;
+  /** true animates, false disables motion, 'reduced' keeps opacity fades only. */
+  animations?: boolean | 'reduced';
+  /** Easing preset name or any timing function. */
+  easing?: string;
+  /** Simulated prefers-reduced-motion for demos and tests. */
+  osReducedMotion?: boolean;
   osScheme?: 'light' | 'dark';
 }
 
