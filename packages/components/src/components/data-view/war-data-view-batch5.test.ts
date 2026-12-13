@@ -1586,3 +1586,59 @@ describe('WarDataView DATA-A06 keyboard navigation in virtual lists', () => {
     });
   });
 });
+
+describe('WarDataView DATA-A06 performance harness', () => {
+  it('DATA-A06-F20 keeps the engine window bounded for 100k rows and reports frame stats', async () => {
+    const { fixedRange, scrollHeightFor } = await import('./virtualengine.js');
+    const { FrameStats, domBounded } = await import('./perfharness.js');
+    const counts = [1000, 10000, 100000, 1000000].map((n) => {
+      const w = fixedRange(n, 32, scrollHeightFor(n, 32) / 2, 640, 5);
+      return w.end - w.start;
+    });
+    expect(domBounded(counts)).toBe(true);
+    expect(domBounded([30, 60])).toBe(false);
+    const stats = new FrameStats();
+    for (let i = 1; i <= 100; i++) stats.record(i <= 95 ? 8 : 40);
+    expect(stats.summary()).toMatchObject({
+      frames: 100,
+      p95: 8,
+      max: 40,
+      over16: 5,
+    });
+    stats.reset();
+    expect(stats.summary().frames).toBe(0);
+    const started = performance.now();
+    fixedRange(100000, 32, 1_500_000, 640, 5);
+    expect(performance.now() - started).toBeLessThan(16.7);
+  });
+
+  it('DATA-A06-F20 applies transactions by key and sorts 200k items in slices', async () => {
+    const element = view();
+    element.data = [
+      { id: 1, v: 'a' },
+      { id: 2, v: 'b' },
+      { id: 3, v: 'c' },
+    ];
+    await mount(element);
+    const result = element.applyTransaction({
+      add: [{ id: 4, v: 'd' }],
+      update: [{ id: 2, v: 'B' }],
+      remove: [3],
+    });
+    expect(result).toEqual({ added: 1, updated: 1, removed: 1 });
+    await element.updateComplete;
+    expect(element.visibleKeys()).toEqual([1, 2, 4]);
+    expect(element.getItemByKey(2)).toMatchObject({ v: 'B' });
+    const { chunkedSort } = await import('./perfharness.js');
+    const items = Array.from({ length: 200000 }, (_, i) => (i * 7919) % 200003);
+    const out = await chunkedSort(items, (a, b) => a - b, {
+      chunk: 25000,
+      slice: 25000,
+    });
+    expect(out.sorted).toHaveLength(200000);
+    expect(out.sorted[0]).toBeLessThanOrEqual(out.sorted[1]!);
+    expect(out.sorted.at(-2)!).toBeLessThanOrEqual(out.sorted.at(-1)!);
+    expect(out.yields).toBeGreaterThan(8);
+    expect(out.longestSlice).toBeLessThan(200);
+  });
+});

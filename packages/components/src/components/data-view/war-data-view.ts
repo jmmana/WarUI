@@ -32,6 +32,7 @@ import type {
   WarDataViewPageInfo,
   WarDataViewPagingOptions,
 } from './paging.js';
+import type { WarDataViewTransaction } from './perfharness.js';
 import type { WarDataViewKeyboardNavigation } from './virtualkeys.js';
 import type {
   WarDataViewScrollRestoration,
@@ -5249,6 +5250,19 @@ export class WarDataView extends WarElement {
   }
   prefetch(direction: 1 | -1 = 1, velocity = 0): void {
     F.prefetchPages?.(this as never, direction, velocity);
+  }
+  applyTransaction(transaction: WarDataViewTransaction): {
+    added: number;
+    updated: number;
+    removed: number;
+  } {
+    return (
+      F.applyTransaction?.(this as never, transaction) ?? {
+        added: 0,
+        updated: 0,
+        removed: 0,
+      }
+    );
   }
   focusIndex(index: number): Promise<void> {
     return F.focusIndex?.(this as never, index) ?? Promise.resolve();

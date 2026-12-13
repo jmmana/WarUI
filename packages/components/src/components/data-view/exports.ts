@@ -281,3 +281,9 @@ export type {
 export type { WarDataViewPrefetchPlan } from './pagingprefetch.js';
 import './virtualkeys.js';
 export type { WarDataViewKeyboardNavigation } from './virtualkeys.js';
+import './perfharness.js';
+export { FrameStats, chunkedSort, domBounded } from './perfharness.js';
+export type {
+  WarDataViewFrameStats,
+  WarDataViewTransaction,
+} from './perfharness.js';

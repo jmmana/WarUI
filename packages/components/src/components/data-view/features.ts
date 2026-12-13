@@ -102,6 +102,7 @@ import type {
   notifyLayout,
   stableColumns,
 } from './virtualengine.js';
+import type { applyTransaction } from './perfharness.js';
 import type {
   focusIndex,
   focusedIndexOf,
@@ -256,6 +257,7 @@ export interface WarDataViewFeatureSet {
   getVisibleRange?: typeof getVisibleRange;
   ariaRowAttributes?: typeof ariaRowAttributes;
   syncCursor?: typeof syncCursor;
+  applyTransaction?: typeof applyTransaction;
   focusIndex?: typeof focusIndex;
   focusedIndexOf?: typeof focusedIndexOf;
   retainFocused?: typeof retainFocused;
