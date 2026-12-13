@@ -210,4 +210,23 @@ export const pivotSpecsA13: Record<string, PivotSpec> = {
           .join(','),
     },
   ],
+  'PIVO-A13-F11': [
+    'Value cell class hooks per measure',
+    'styling.measureClasses maps a measure caption to a class on its value cells.',
+    {
+      props: {
+        rows: ['region'],
+        columns: ['category'],
+        values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }],
+        styling: { measureClasses: { 'revenue (sum)': 'm-rev' } },
+      },
+      actions: {
+        'Map class': (el: any) => {
+          el.styling = { measureClasses: { 'revenue (sum)': 'm-rev' } };
+        },
+      },
+      state: (el: any) =>
+        el.shadowRoot.querySelectorAll('td.m-rev').length + ' cells',
+    },
+  ],
 };
