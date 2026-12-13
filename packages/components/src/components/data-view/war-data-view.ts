@@ -268,6 +268,9 @@ export class WarDataView extends WarElement {
     searchText: { attribute: false },
     toolbarPosition: { attribute: 'toolbar-position', reflect: true },
     templates: { attribute: false },
+    virtual: { type: Boolean },
+    estimatedItemSize: { type: Number, attribute: 'estimated-item-size' },
+    itemSizeChange: { attribute: false },
     responsiveTemplates: { attribute: false },
     selectionMode: { type: String, attribute: 'selection-mode' },
     sanitizer: { attribute: false },
@@ -489,6 +492,16 @@ export class WarDataView extends WarElement {
   declare allowUnsafeHtml: boolean;
   declare locale?: string;
   declare responsiveTemplates?: Record<string, WarDataViewItemTemplate>;
+  declare virtual: boolean;
+  declare estimatedItemSize: number;
+  declare itemSizeChange?: (detail: {
+    key: WarDataViewKey;
+    size: number;
+  }) => void;
+  private readonly itemSizes = new Map<WarDataViewKey, number>();
+  private virtualTotal = 0;
+  private virtualKeys: WarDataViewKey[] = [];
+  private virtualWindow = { start: 0, end: 0, before: 0, after: 0 };
   declare templateSelector?: WarDataViewTemplateSelector;
   declare fallbackTemplateKey?: string;
   declare persistLayout: boolean;
@@ -623,6 +636,8 @@ export class WarDataView extends WarElement {
     this.densityTokens = {};
     this.mediaFit = 'cover';
     this.selectionMode = 'multi';
+    this.virtual = false;
+    this.estimatedItemSize = 48;
     this.allowUnsafeHtml = false;
     this.mediaLazy = true;
     this.mediaRootMargin = '200px';
@@ -2790,6 +2805,7 @@ export class WarDataView extends WarElement {
   private onHostScroll = (): void => {
     const stuck = this.scrollTop > 0;
     this.toggleAttribute('data-stuck', stuck);
+    if (this.virtual) this.requestUpdate();
   };
   private warnShortContainer(): void {
     const header =
@@ -3250,6 +3266,7 @@ export class WarDataView extends WarElement {
     if (rendered.length) this.onRowsRendered?.(rendered);
     this.runHooks(false);
     this.observeMedia();
+    if (this.virtual) for (const key of this.virtualKeys) this.measureItem(key);
   }
   private observeMedia(): void {
     if (!this.mediaLazy || typeof IntersectionObserver === 'undefined') return;
@@ -3337,6 +3354,77 @@ export class WarDataView extends WarElement {
         console.error('WarDataView viewRendered threw', error);
       }
     }
+  }
+  private sizeOf(key: WarDataViewKey): number {
+    return this.itemSizes.get(key) ?? Math.max(1, this.estimatedItemSize || 48);
+  }
+  /** Computes the rendered window, with the focused row always kept mounted. */
+  private computeWindow(
+    flat: [WarDataViewKey, WarDataViewItem][],
+  ): [WarDataViewKey, WarDataViewItem][] {
+    const top = this.scrollTop;
+    const height = this.clientHeight || 600;
+    let offset = 0;
+    let start = -1;
+    let end = flat.length;
+    let before = 0;
+    for (let i = 0; i < flat.length; i++) {
+      const size = this.sizeOf(flat[i]![0]);
+      if (start === -1 && offset + size > top) {
+        start = i;
+        before = offset;
+      }
+      if (offset >= top + height) {
+        end = i;
+        break;
+      }
+      offset += size;
+    }
+    if (start === -1) start = Math.max(0, flat.length - 1);
+    const overscan = 4;
+    const from = Math.max(0, start - overscan);
+    const to = Math.min(flat.length, end + overscan);
+    for (let i = from; i < start; i++) before -= this.sizeOf(flat[i]![0]);
+    let after = 0;
+    for (let i = to; i < flat.length; i++) after += this.sizeOf(flat[i]![0]);
+    this.virtualWindow = { start: from, end: to, before, after };
+    this.virtualTotal = flat.length;
+    this.virtualKeys = flat.slice(from, to).map(([key]) => key);
+    return flat.slice(from, to);
+  }
+  /** Re-measures one rendered item and reports a size change. */
+  measureItem(key: WarDataViewKey): number | undefined {
+    const row = this.renderRoot.querySelector<HTMLElement>(
+      `[role="row"][data-key="${String(key)}"]`,
+    );
+    if (!row) return undefined;
+    const size = Math.round(
+      row.getBoundingClientRect().height || row.offsetHeight,
+    );
+    if (size > 0 && Math.abs(size - this.sizeOf(key)) > 1) {
+      const index = [...this.keyed.keys()].indexOf(key);
+      const delta = size - this.sizeOf(key);
+      this.itemSizes.set(key, size);
+      if (
+        index >= 0 &&
+        index < this.virtualWindow.start + 4 &&
+        this.scrollTop > 0
+      )
+        this.scrollTop += delta;
+      this.itemSizeChange?.({ key, size });
+      this.emit('item-size-change', { key, size });
+      this.requestUpdate();
+    }
+    return size;
+  }
+  /** Scrolls so the item at a flat index is within the rendered window. */
+  scrollToItem(index: number): void {
+    const flat = this.visible();
+    const at = Math.max(0, Math.min(flat.length - 1, Math.trunc(index)));
+    let offset = 0;
+    for (let i = 0; i < at; i++) offset += this.sizeOf(flat[i]![0]);
+    this.scrollTop = offset;
+    this.requestUpdate();
   }
   /** Local groups of the visible items, by groupBy; null keys are Ungrouped. */
   get localGroups(): WarDataViewGroupContext[] {
@@ -3550,6 +3638,8 @@ export class WarDataView extends WarElement {
     return html`<div
       role="row"
       tabindex="0"
+      aria-setsize=${ifDefined(this.virtual ? this.virtualTotal : undefined)}
+      aria-posinset=${ifDefined(this.virtual ? index + 1 : undefined)}
       class=${ifDefined(this.itemClasses(item, key, index))}
       style=${styleMap(this.itemStyles(item, key, index))}
       data-key=${String(key)}
@@ -3572,6 +3662,31 @@ export class WarDataView extends WarElement {
             (event.key === 'ArrowLeft' || event.key === 'ArrowRight'))
         ) {
           event.preventDefault();
+          if (this.virtual) {
+            const order = this.visible().map(([entry]) => entry);
+            const from = order.indexOf(key);
+            const step =
+              event.key === 'ArrowDown' || event.key === 'ArrowRight' ? 1 : -1;
+            const to =
+              event.key === 'Home'
+                ? 0
+                : event.key === 'End'
+                  ? order.length - 1
+                  : from + step;
+            const goal = order[Math.max(0, Math.min(order.length - 1, to))];
+            if (goal === undefined) return;
+            const focusGoal = (): void =>
+              this.renderRoot
+                .querySelector<HTMLElement>(
+                  `[role="row"][data-key="${String(goal)}"]`,
+                )
+                ?.focus();
+            if (!this.virtualKeys.includes(goal)) {
+              this.scrollToItem(order.indexOf(goal));
+              void this.updateComplete.then(focusGoal);
+            } else focusGoal();
+            return;
+          }
           const rows = this.renderRoot.querySelectorAll<HTMLElement>(
             '[role="row"][tabindex]',
           );
@@ -3605,6 +3720,7 @@ export class WarDataView extends WarElement {
   }
   protected override render(): WarDataViewTemplateResult {
     const flat = this.visible();
+    const shown = this.virtual ? this.computeWindow(flat) : flat;
     const busy = this.state === 'loading' || this.state === 'refreshing';
     const showRows =
       this.state === 'loaded' ||
@@ -3662,20 +3778,29 @@ export class WarDataView extends WarElement {
                   class="items"
                   part="items"
                   role="presentation"
+                  style=${styleMap(
+                    this.virtual
+                      ? {
+                          'padding-block-start': `${this.virtualWindow.before}px`,
+                          'padding-block-end': `${this.virtualWindow.after}px`,
+                        }
+                      : {},
+                  )}
                   @scroll=${this.layout === 'strip' ? () => this.stripScrolled() : nothing}
                 >
                   ${
                     this.groupBy && !this.grouped
                       ? this.localGroupsTemplate()
                       : repeat(
-                          flat,
+                          shown,
                           ([key]) => key,
-                          ([key, item], index) =>
+                          ([key, item], at) =>
                             this.rowTemplate(
                               key,
                               item,
-                              index,
-                              flat[index - 1]?.[1],
+                              at +
+                                (this.virtual ? this.virtualWindow.start : 0),
+                              shown[at - 1]?.[1],
                             ),
                         )
                   }

@@ -1467,3 +1467,38 @@ describe('WarDataView DATA-A03-F20 responsive templates', () => {
     expect(changes).toEqual(['480', '0']);
   });
 });
+
+describe('WarDataView DATA-A03-F19 virtualization', () => {
+  it('DATA-A03-F19 bounds the DOM, sets aria position, scrolls to far items and reports size changes', async () => {
+    const element = view();
+    element.virtual = true;
+    element.estimatedItemSize = 20;
+    const sizes: unknown[] = [];
+    element.itemSizeChange = (detail) => sizes.push(detail);
+    element.data = Array.from({ length: 2000 }, (_, id) => ({ id }));
+    await mount(element);
+    const root = element.shadowRoot!;
+    const rows = () =>
+      root.querySelectorAll<HTMLElement>('[role="row"][data-key]');
+    expect(rows().length).toBeGreaterThan(0);
+    expect(rows().length).toBeLessThan(80);
+    expect(rows()[0]!.getAttribute('aria-setsize')).toBe('2000');
+    expect(rows()[0]!.getAttribute('aria-posinset')).toBe('1');
+    element.scrollToItem(1500);
+    await element.updateComplete;
+    const keys = [...rows()].map((row) => Number(row.dataset.key));
+    expect(keys).toContain(1500);
+    expect(rows().length).toBeLessThan(80);
+    const row = root.querySelector<HTMLElement>('[data-key="1500"]')!;
+    row.getBoundingClientRect = () => ({ height: 60 }) as DOMRect;
+    expect(element.measureItem(1500)).toBe(60);
+    expect(sizes).toEqual([{ key: 1500, size: 60 }]);
+    row.focus();
+    row.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'End', bubbles: true }),
+    );
+    await element.updateComplete;
+    await element.updateComplete;
+    expect(root.activeElement?.getAttribute('data-key')).toBe('1999');
+  });
+});
