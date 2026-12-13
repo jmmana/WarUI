@@ -65,7 +65,9 @@ export function gridEvalExpression(
     if (!t) throw new Error('Unexpected end of expression');
     if (t.t === 'num') return t.v;
     if (t.t === 'id') {
-      const v = scope[t.v];
+      const v = Object.prototype.hasOwnProperty.call(scope, t.v)
+        ? scope[t.v]
+        : undefined;
       if (v === undefined) throw new Error(`Unknown field ${t.v}`);
       return v;
     }
