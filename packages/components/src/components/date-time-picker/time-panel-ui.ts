@@ -1,4 +1,5 @@
 import { html, nothing, svg, type TemplateResult } from 'lit';
+import { ifDefined } from 'lit/directives/if-defined.js';
 import {
   handPoint,
   valueAngle,
@@ -28,10 +29,25 @@ export interface ClockContext {
   onPointerUp: (event: PointerEvent) => void;
   label(text: string): string;
   t(key: string, fallback: string, values?: Record<string, string>): string;
+  /** The single keyboard proxy for the dial. */
+  proxy: {
+    role: 'slider' | 'spinbutton';
+    label: string;
+    min: number;
+    max: number;
+    now: number | undefined;
+    text: string;
+    onKey: (event: KeyboardEvent) => void;
+  };
+  hitRadius: number;
+  showToggle: boolean;
+  textMode: boolean;
+  toggle: () => void;
+  steppers: TemplateResult | undefined;
 }
 
 /** Analog dial: hours on one or two rings, minutes and seconds in fives. */
-export function renderClock(c: ClockContext): TemplateResult {
+export function renderClock(c: ClockContext, textOnly = false): TemplateResult {
   const shown = (unit: ClockUnit): number | undefined =>
     c.preview !== undefined && c.unit === unit ? c.preview : c.parts?.[unit];
   const hour = shown('hour');
@@ -134,44 +150,73 @@ export function renderClock(c: ClockContext): TemplateResult {
               </button>`
           : nothing
       }
-    </div>
-    <svg
-      class="dial"
-      part="dial"
-      viewBox="0 0 100 100"
-      role="listbox"
-      aria-label=${c.unit === 'hour' ? c.t('hours', 'Hours') : c.unit === 'minute' ? c.t('minutes', 'Minutes') : c.t('seconds', 'Seconds')}
-      @pointerdown=${c.onPointerDown}
-      @pointermove=${c.onPointerMove}
-      @pointerup=${c.onPointerUp}
-      @pointercancel=${c.onPointerUp}
-    >
-      ${svg`<circle class="face" cx="50" cy="50" r="48"></circle>`}
       ${
-        tip
-          ? svg`<line class="hand" part="clock-hand" x1="50" y1="50" x2=${tip.x} y2=${tip.y}></line>`
+        c.showToggle
+          ? html`<button
+              type="button"
+              part="input-mode-toggle"
+              aria-pressed=${c.textMode ? 'true' : 'false'}
+              @click=${c.toggle}
+            >
+              ${c.textMode ? c.t('useClock', 'Use clock') : c.t('useTextInput', 'Use text input')}
+            </button>`
           : nothing
       }
-      ${labels.map((l) => {
-        const at = handPoint(valueAngle(c.unit, l.value), l.r);
-        const selected = current === l.value;
-        const disabled = c.locked || c.blocked(c.unit, l.value);
-        return svg`<g
-          role="option"
+    </div>
+    ${
+      textOnly
+        ? nothing
+        : html`<div class="dial-wrap">
+            <div
+              part="dial-proxy"
+              role=${c.proxy.role}
+              tabindex="0"
+              aria-label=${c.proxy.label}
+              aria-valuemin=${c.proxy.min}
+              aria-valuemax=${c.proxy.max}
+              aria-valuenow=${ifDefined(c.proxy.now)}
+              aria-valuetext=${c.proxy.text}
+              aria-orientation=${ifDefined(c.proxy.role === 'slider' ? 'horizontal' : undefined)}
+              @keydown=${c.proxy.onKey}
+            ></div>
+            <svg
+              class="dial"
+              part="dial"
+              viewBox="0 0 100 100"
+              aria-hidden="true"
+              @pointerdown=${c.onPointerDown}
+              @pointermove=${c.onPointerMove}
+              @pointerup=${c.onPointerUp}
+              @pointercancel=${c.onPointerUp}
+            >
+              ${svg`<circle class="face" cx="50" cy="50" r="48"></circle>`}
+              ${
+                tip
+                  ? svg`<line class="hand" part="clock-hand" x1="50" y1="50" x2=${tip.x} y2=${tip.y}></line>`
+                  : nothing
+              }
+              ${labels.map((l) => {
+                const at = handPoint(valueAngle(c.unit, l.value), l.r);
+                const selected = current === l.value;
+                const disabled = c.locked || c.blocked(c.unit, l.value);
+                return svg`<g
           class="mark"
           data-value=${l.value}
-          aria-selected=${selected ? 'true' : 'false'}
-          aria-disabled=${disabled ? 'true' : 'false'}
+          ?data-disabled=${disabled}
           ?data-selected=${selected}
           @click=${() => {
             if (!disabled) c.choose(c.unit, l.value);
           }}
         >
+          <circle class="hit" cx=${at.x} cy=${at.y} r=${c.hitRadius}></circle>
           <circle cx=${at.x} cy=${at.y} r="6"></circle>
           <text x=${at.x} y=${at.y} text-anchor="middle" dominant-baseline="central">${c.label(l.text)}</text>
         </g>`;
-      })}
-    </svg>
+              })}
+            </svg>
+          </div>`
+    }
+    ${c.steppers ?? nothing}
   </div>`;
 }
 
