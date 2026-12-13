@@ -751,7 +751,7 @@ export class WarDataList extends WarElement {
           : nothing
       }
       ${this.revalidating ? html`<span class="revalidating" role="status" aria-label="Refreshing in background"></span>` : nothing}
-      <span class="sr-only" role="status" aria-live="polite"
+      <span class="sr-only" aria-live="polite"
         >${this.announcement}</span
       >`;
   }
