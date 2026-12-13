@@ -4857,7 +4857,10 @@ export class WarDataView extends WarElement {
     const rendered = this.renderedKeys.splice(0);
     if (rendered.length) this.onRowsRendered?.(rendered);
     this.runHooks(false);
-    if (this.groupBy || this.groupsSeen) this.notifyGroups();
+    if (this.groupBy || this.groupsSeen) {
+      this.notifyGroups();
+      F.syncSearchGroups?.(this as never);
+    }
     if (this.stickyGroupHeaders) F.watchPinnedGroup?.(this as never);
     this.observeMedia();
     if (this.virtual) for (const key of this.virtualKeys) this.measureItem(key);

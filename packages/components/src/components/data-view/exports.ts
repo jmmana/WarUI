@@ -208,3 +208,5 @@ export type {
   WarDataViewGroupSelection,
   WarDataViewTriState,
 } from './groupselect.js';
+import './groupsearch.js';
+export type { WarDataViewSearchResultSummary } from './groupsearch.js';

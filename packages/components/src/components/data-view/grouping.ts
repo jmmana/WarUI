@@ -106,6 +106,10 @@ export interface WarDataViewGroupOptions {
   groupSelectable?: boolean;
   /** Selection ignores items the filter hides. Default false. */
   selectionRespectsFilter?: boolean;
+  /** Expands every group that has matches while a search is active. */
+  autoExpandOnSearch?: boolean;
+  /** Restores the pre-search expansion when the search clears. Default true. */
+  restoreExpansionOnClear?: boolean;
   groupSummaryPosition?: 'header' | 'footer' | 'both';
   grandTotal?: boolean;
   groupCountFormat?: (count: number, group: WarDataViewGroupInfo) => string;

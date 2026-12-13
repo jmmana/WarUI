@@ -1213,3 +1213,60 @@ describe('WarDataView DATA-A05-F20 group selection', () => {
     expect(element.getSelection()!.hiddenIds).toEqual([1, 2]);
   });
 });
+
+describe('WarDataView DATA-A05-F21 search-aware grouping', () => {
+  const data = [
+    { id: 1, a: 'x', n: 'apple' },
+    { id: 2, a: 'y', n: 'banana' },
+    { id: 3, a: 'z', n: 'apricot' },
+  ];
+  it('DATA-A05-F21 hides empty groups, auto-expands and restores on clear', async () => {
+    const element = view();
+    const summaries = vi.fn();
+    element.addEventListener('war-search-result-summary', (e) =>
+      summaries((e as CustomEvent).detail),
+    );
+    element.data = data;
+    element.groupBy = 'a';
+    element.searchable = true;
+    element.groupOptions = { autoExpandOnSearch: true };
+    await mount(element);
+    element.collapseGroup(['x']);
+    element.collapseGroup(['z']);
+    await element.updateComplete;
+    element.searchText = 'ap';
+    await element.updateComplete;
+    await element.updateComplete;
+    expect(element.getGroups().map((g) => g.key)).toEqual(['x', 'z']);
+    expect(element.collapsedGroups).toEqual([]);
+    expect(summaries).toHaveBeenCalledWith({
+      query: 'ap',
+      matches: 2,
+      groups: 2,
+    });
+    element.searchText = '';
+    await element.updateComplete;
+    await element.updateComplete;
+    expect(element.collapsedGroups.sort()).toEqual(['x', 'z']);
+    expect(element.getGroups()).toHaveLength(3);
+  });
+  it('DATA-A05-F21 keeps expansion when restoreExpansionOnClear is off', async () => {
+    const element = view();
+    element.data = data;
+    element.groupBy = 'a';
+    element.searchable = true;
+    element.groupOptions = {
+      autoExpandOnSearch: true,
+      restoreExpansionOnClear: false,
+    };
+    await mount(element);
+    element.collapseGroup(['x']);
+    element.searchText = 'ap';
+    await element.updateComplete;
+    await element.updateComplete;
+    element.searchText = '';
+    await element.updateComplete;
+    await element.updateComplete;
+    expect(element.collapsedGroups).toEqual([]);
+  });
+});

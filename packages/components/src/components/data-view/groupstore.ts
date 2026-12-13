@@ -1,4 +1,4 @@
-import { registerDataViewFeatures } from './features.js';
+import { dataViewFeatures, registerDataViewFeatures } from './features.js';
 import { expandedSet } from './groupexpand.js';
 import type {
   WarDataViewExpansionAdapter,
@@ -94,7 +94,7 @@ export function restoreExpansion(host: StoreHost): void {
 /** Debounced write; keys of groups that no longer exist are pruned. */
 export function persistExpansion(host: StoreHost): void {
   const config = host.groupOptions?.expansionPersistence;
-  if (!config) return;
+  if (!config || dataViewFeatures.isAutoExpanded?.(host)) return;
   clearTimeout(timers.get(host));
   timers.set(
     host,
