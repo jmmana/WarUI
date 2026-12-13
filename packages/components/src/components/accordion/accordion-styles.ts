@@ -108,6 +108,15 @@ export const accordionStyles = css`
   war-accordion-item[data-section-collapsed] {
     display: none;
   }
+  @media print {
+    .drag-handle,
+    .select-box,
+    .section-select,
+    .bulk-bar,
+    .search {
+      display: none;
+    }
+  }
   .sr-only {
     position: absolute;
     inline-size: 1px;
@@ -208,6 +217,17 @@ export const accordionItemStyles = css`
   }
   :host([sticky][data-stuck]) .heading {
     box-shadow: var(--war-accordion-stuck-shadow, var(--war-shadow-sm, none));
+  }
+  @media print {
+    .drag-handle,
+    .select-box,
+    .indicator {
+      display: none;
+    }
+    .panel {
+      transition: none;
+      animation: none;
+    }
   }
   .drag-handle {
     cursor: grab;

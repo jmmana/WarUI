@@ -254,6 +254,11 @@ export class WarAccordion extends WarElement {
     stickyContainer: { type: String, attribute: 'sticky-container' },
     selectionMode: { type: String, attribute: 'selection-mode' },
     selectedIds: { attribute: false },
+    printMode: { type: String, attribute: 'print-mode' },
+    printIncludeFiltered: {
+      type: Boolean,
+      attribute: 'print-include-filtered',
+    },
     selectAllScope: { type: String, attribute: 'select-all-scope' },
     keepHiddenSelection: {
       converter: (v: string | null) => v !== 'false',
@@ -1432,6 +1437,13 @@ export class WarAccordion extends WarElement {
   readonly #stuck = new Set<string>();
   declare selectionMode: 'none' | 'single' | 'multiple';
   declare selectedIds: string[];
+  declare printMode: 'expandAll' | 'asIs' | 'none';
+  declare printIncludeFiltered: boolean;
+  #printState?: {
+    expanded: string[];
+    hidden: string[];
+    scroll: [number, number];
+  };
   declare selectAllScope: 'visible' | 'all';
   declare keepHiddenSelection: boolean;
   declare bulkActions: ReadonlyArray<{ id: string; label: string }>;
@@ -1886,6 +1898,8 @@ export class WarAccordion extends WarElement {
     this.reorderable = false;
     this.selectionMode = 'none';
     this.selectedIds = [];
+    this.printMode = 'expandAll';
+    this.printIncludeFiltered = false;
     this.selectAllScope = 'visible';
     this.keepHiddenSelection = true;
     this.bulkActions = [];
@@ -2745,8 +2759,57 @@ export class WarAccordion extends WarElement {
     );
   }
 
+  /** Applies the print layout; resolves when lazy panels are rendered. */
+  async #beforePrint(): Promise<void> {
+    if (this.#printState || this.printMode === 'none') return;
+    const items = this.getItems();
+    const view = this.ownerDocument.defaultView;
+    this.#printState = {
+      expanded: items.filter((item) => item.expanded).map((item) => item.value),
+      hidden: items.filter((item) => item.hidden).map((item) => item.value),
+      scroll: [view?.scrollX ?? 0, view?.scrollY ?? 0],
+    };
+    this.emit('before-print', { mode: this.printMode });
+    if (this.printIncludeFiltered && this.#printState.hidden.length > 0) {
+      unwrap(this.#marks);
+      this.#marks = [];
+      for (const item of items) item.hidden = false;
+    }
+    if (this.printMode === 'expandAll')
+      for (const item of items) if (!item.hidden) item.expanded = true;
+    this.setAttribute('data-printing', '');
+    await Promise.all(items.map((item) => item.updateComplete));
+  }
+  #afterPrint(): void {
+    const state = this.#printState;
+    if (!state) return;
+    this.#printState = undefined;
+    this.removeAttribute('data-printing');
+    for (const item of this.getItems())
+      item.expanded = state.expanded.includes(item.value);
+    if (this.printIncludeFiltered && state.hidden.length > 0)
+      this.refreshFilter();
+    for (const item of this.getItems())
+      if (state.hidden.includes(item.value)) item.hidden = true;
+    this.ownerDocument.defaultView?.scrollTo?.(...state.scroll);
+    this.emit('after-print', { mode: this.printMode });
+  }
+  /** Prepares the print layout, then opens the print dialog. */
+  async print(): Promise<void> {
+    await this.#beforePrint();
+    const view = this.ownerDocument.defaultView;
+    view?.addEventListener('afterprint', () => this.#afterPrint(), {
+      once: true,
+    });
+    view?.print?.();
+  }
+  #onBeforePrint = (): void => void this.#beforePrint();
+  #onAfterPrint = (): void => this.#afterPrint();
   override connectedCallback(): void {
     super.connectedCallback();
+    const printView = this.ownerDocument.defaultView;
+    printView?.addEventListener('beforeprint', this.#onBeforePrint);
+    printView?.addEventListener('afterprint', this.#onAfterPrint);
     this.#themeCleanup = subscribeAccordionTheme((removed, base) => {
       if (removed === this.theme) {
         devWarn(
@@ -2788,6 +2851,14 @@ export class WarAccordion extends WarElement {
     super.disconnectedCallback();
     this.#themeCleanup?.();
     this.#mediaCleanup?.();
+    this.ownerDocument.defaultView?.removeEventListener(
+      'beforeprint',
+      this.#onBeforePrint,
+    );
+    this.ownerDocument.defaultView?.removeEventListener(
+      'afterprint',
+      this.#onAfterPrint,
+    );
     this.#stickyTarget?.removeEventListener('scroll', this.#onStickyScroll);
     cancelAnimationFrame(this.#stickyFrame);
     this.#sectionObserver?.disconnect();
@@ -2903,7 +2974,9 @@ export class WarAccordion extends WarElement {
       if (item.defaultOpen || this.defaultExpanded.includes(item.value))
         item.expanded = true;
     }
-    if (this.expanded) {
+    if (this.#printState) {
+      // The print layout keeps every panel open until afterprint.
+    } else if (this.expanded) {
       for (const item of items)
         item.expanded = this.expanded.includes(item.value);
     } else if (this.expandMode !== 'multiple') {
