@@ -46,3 +46,10 @@ export {
   treeSsrId,
   type TreeSsrOptions,
 } from './tree-ssr.js';
+export {
+  createTreeGridLocator,
+  type TreeGridLocator,
+  type TreeRowLocator,
+  type TreeCellLocator,
+  type TreeLocatorOptions,
+} from './tree-testing.js';

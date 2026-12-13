@@ -734,3 +734,32 @@ test('TREE-A14-F15 hydration keeps the server rows until ready, reports mismatch
   expect(r2.mismatches).toBeGreaterThan(0);
   await r2.hydrated;
 });
+
+test('TREE-A14-F16 locators reach rows outside the DOM, use no private selectors and time out readably', async () => {
+  const { createTreeGridLocator } = await import('./tree-testing.js');
+  const big = Array.from({ length: 300 }, (_, i) => ({
+    id: `n${i}`,
+    name: `N${i}`,
+    code: `C${i}`,
+    children: i === 5 ? [{ id: 'kid', name: 'Kid', code: 'K' }] : undefined,
+  }));
+  const el = await grid({ viewportRows: 10, defaultExpandDepth: 0 }, big);
+  const loc = createTreeGridLocator(el, { timeout: 150 });
+  expect(await loc.row('n280').cell('code').text()).toBe('C280');
+  await loc.row('n5').expand();
+  expect(await loc.row('n5').isExpanded()).toBe(true);
+  expect(await loc.row('kid').cell('name').text()).toBe('Kid');
+  await loc.row('n5').collapse();
+  expect(await loc.row('n5').isExpanded()).toBe(false);
+  await loc.expectRowCount(300);
+  await expect(loc.row('ghost').element()).rejects.toThrow(/row "ghost"/);
+  await expect(loc.row('n1').cell('nope').text()).rejects.toThrow(
+    /cell "nope" of row "n1"/,
+  );
+  await expect(loc.expectRowCount(7)).rejects.toThrow(/7 rows \(saw 300\)/);
+  // locators only use test ids, ARIA and public API
+  const { default: src } = (await import('./tree-testing.ts?raw')) as {
+    default: string;
+  };
+  expect(src).not.toMatch(/querySelector[^;]*['"`]\.(row|cell|toggle)\b/);
+});

@@ -17,7 +17,10 @@ import {
 } from '../../../../packages/components/src/components/tree-grid/tree-adapters.js';
 import { defineTreeGridOptions } from '../../../../packages/components/src/components/tree-grid/tree-types.js';
 import { treeEventInspector } from '../../../../packages/components/src/components/tree-grid/tree-events.js';
-import { TreeGridHarness } from '../../../../packages/components/src/components/tree-grid/tree-testing.js';
+import {
+  createTreeGridLocator,
+  TreeGridHarness,
+} from '../../../../packages/components/src/components/tree-grid/tree-testing.js';
 import {
   registerFeatures,
   resetFeatures,
@@ -513,6 +516,34 @@ export const treeSpecsA14: Record<string, TreeSpec> = {
         },
       },
       events: ['war-hydrated'],
+      state: (el) => JSON.stringify({ out: el.dataset.out }),
+    },
+  ],
+  'TREE-A14-F16': [
+    'End-to-End Test Locators',
+    'createTreeGridLocator finds rows by test id and ARIA, scrolls rows that are outside the DOM into view through the scroll API, and fails with an error that names the node id. Play the recorded steps to see each target scrolled to and read, including rows that start off-screen.',
+    {
+      data: treeGenerate(200, 1),
+      props: {
+        viewportRows: 10,
+        columns: [{ field: 'name' }, { field: 'id' }],
+      },
+      actions: {
+        'Play steps': (el) => {
+          void (async () => {
+            const loc = createTreeGridLocator(el as never, { timeout: 300 });
+            const last = el.getRootNodes().at(-1)!.id;
+            const log: string[] = [];
+            log.push(`last row: ${await loc.row(last).cell('name').text()}`);
+            try {
+              await loc.row('missing-node').element();
+            } catch (e) {
+              log.push((e as Error).message);
+            }
+            el.dataset.out = JSON.stringify(log);
+          })();
+        },
+      },
       state: (el) => JSON.stringify({ out: el.dataset.out }),
     },
   ],

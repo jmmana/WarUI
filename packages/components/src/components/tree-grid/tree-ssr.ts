@@ -33,7 +33,12 @@ export interface TreeSsrOptions<T extends Record<string, unknown>> {
 }
 
 const esc = (value: unknown): string =>
-  String(value ?? '')
+  (typeof value === 'string' ||
+  typeof value === 'number' ||
+  typeof value === 'boolean'
+    ? String(value)
+    : ''
+  )
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
