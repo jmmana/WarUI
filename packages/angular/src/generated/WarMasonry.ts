@@ -8,7 +8,11 @@ import {
   output,
   viewChild,
 } from '@angular/core';
-import type { WarMasonryItemData, WarMasonryPeer } from '@warlockcode/warui';
+import type {
+  WarMasonryItemData,
+  WarMasonryPeer,
+  WarMasonryWorkerLike,
+} from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
   columns?: number;
@@ -95,6 +99,8 @@ type NativeElement = HTMLElement & {
   culturalPacking?: boolean;
   packPreference?: 'auto' | 'ltr' | 'rtl';
   scheduler?: 'frame' | 'idle' | 'microtask';
+  useWorker?: boolean;
+  packerWorker?: WarMasonryWorkerLike | null;
   layoutCount?: number;
   label?: string;
   locale?: string;
@@ -247,6 +253,8 @@ export class WarMasonry {
   readonly culturalPacking = input<boolean>();
   readonly packPreference = input<'auto' | 'ltr' | 'rtl'>();
   readonly scheduler = input<'frame' | 'idle' | 'microtask'>();
+  readonly useWorker = input<boolean>();
+  readonly packerWorker = input<WarMasonryWorkerLike | null>();
   readonly layoutCount = input<number>();
   readonly label = input<string>();
   readonly locale = input<string>();
@@ -494,6 +502,10 @@ export class WarMasonry {
       if (packPreference !== undefined) control.packPreference = packPreference;
       const scheduler = this.scheduler();
       if (scheduler !== undefined) control.scheduler = scheduler;
+      const useWorker = this.useWorker();
+      if (useWorker !== undefined) control.useWorker = useWorker;
+      const packerWorker = this.packerWorker();
+      if (packerWorker !== undefined) control.packerWorker = packerWorker;
       const layoutCount = this.layoutCount();
       if (layoutCount !== undefined) control.layoutCount = layoutCount;
       const label = this.label();
@@ -631,5 +643,46 @@ export class WarMasonry {
     const customEvent = event as CustomEvent<unknown>;
 
     this.animationCancel.emit(customEvent);
+  }
+
+  private api(): import('@warlockcode/warui').WarMasonry | undefined {
+    return this.control()?.nativeElement as unknown as
+      import('@warlockcode/warui').WarMasonry | undefined;
+  }
+
+  runLayout(): void {
+    this.api()?.layout();
+  }
+
+  invalidate(): void {
+    this.api()?.invalidate();
+  }
+
+  appendItems(items: WarMasonryItemData[]): void {
+    this.api()?.appendItems(items);
+  }
+
+  prependItems(items: WarMasonryItemData[]): void {
+    this.api()?.prependItems(items);
+  }
+
+  removeItem(key: string | number): void {
+    this.api()?.removeItem(key);
+  }
+
+  updateItem(key: string | number, patch: Partial<WarMasonryItemData>): void {
+    this.api()?.updateItem(key, patch);
+  }
+
+  moveItem(from: number, to: number): boolean {
+    return this.api()?.reorder(from, to) ?? false;
+  }
+
+  getItemGeometry(key: string | number) {
+    return this.api()?.getItemGeometry(key);
+  }
+
+  getColumnHeights(): number[] {
+    return this.api()?.getColumnHeights() ?? [];
   }
 }
