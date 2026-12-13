@@ -949,4 +949,54 @@ export const virtualScrollerSpecsA14: VirtualScrollerSpec[] = [
       );
     },
   ),
+  spec(
+    'VIRT-A14-F17',
+    'Migration guide: fixed-size windowing libraries',
+    'Every concept maps to a working option, and the differences are shown live.',
+    {},
+    async (h) => {
+      const map = docs.warFixedSizeMigration;
+      h.check(
+        map.length >= 4 && docs.checkWarMigrationSnippets(map).length === 0,
+        'every mapped concept has a well-formed snippet',
+      );
+      const el = h.s as unknown as Record<string, unknown>;
+      h.check(
+        'itemSize' in el &&
+          typeof el.scrollToIndex === 'function' &&
+          typeof el.getVisibleRange === 'function',
+        'the mapped options and methods exist on the element',
+      );
+      const list = await make(h, {
+        items: nums(1000),
+        itemSize: 40,
+        height: 200,
+        overscan: 4,
+        label: 'Mapped',
+      });
+      const seen: { start: number; end: number; visibleStart: number }[] = [];
+      list.addEventListener('war-rangechange', (event) =>
+        seen.push((event as CustomEvent).detail),
+      );
+      await list.scrollToIndex(300, { align: 'start' });
+      await list.updateComplete;
+      await wait(30);
+      const last = seen.at(-1);
+      h.check(
+        last !== undefined && last.visibleStart - last.start >= 1,
+        'the range callback includes the overscan rows',
+      );
+      const range = list.getVisibleRange();
+      h.check(
+        range.visibleEnd - range.visibleStart >= 5 &&
+          range.visibleEnd - range.visibleStart <= 6,
+        'itemSize 40 in a 200px list shows five rows',
+      );
+      h.check(
+        map.filter((c) => c.difference).length >= 2 &&
+          map.every((c) => !/lorem|copied/iu.test(c.snippet)),
+        'the differences are listed and the text is our own',
+      );
+    },
+  ),
 ];
