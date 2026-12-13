@@ -393,6 +393,9 @@ export const virtualScrollerSpecsA08: VirtualScrollerSpec[] = [
     async (h) => {
       h.s.items = rows(200);
       await h.settle();
+      // A fixed viewport size keeps the rendered window stable, so a late measurement cannot drop the focused row.
+      box(h.viewport(), 300, 400);
+      await h.settle();
       const sizes = () =>
         nodesOf(h.s).map((n) => n.getAttribute('aria-setsize'));
       h.check(
@@ -407,6 +410,7 @@ export const virtualScrollerSpecsA08: VirtualScrollerSpec[] = [
         'estimated mode never reaches assistive technology',
       );
       await h.s.focusItem(4);
+      await h.settle();
       h.s.totalCountMode = 'known';
       await h.settle();
       h.check(
