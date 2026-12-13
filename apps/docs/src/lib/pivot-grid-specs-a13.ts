@@ -186,4 +186,28 @@ export const pivotSpecsA13: Record<string, PivotSpec> = {
         el.shadowRoot.querySelectorAll('th.ch').length + ' column headers',
     },
   ],
+  'PIVO-A13-F10': [
+    'Hierarchy level styling hooks',
+    'Row headers get a level-N part and a class from styling.levelClasses.',
+    {
+      props: {
+        rows: ['region'],
+        columns: ['category'],
+        values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }],
+        rows: ['region', 'category'],
+        defaultExpandDepth: 2,
+        styling: { levelClasses: ['lv0', 'lv1'] },
+      },
+      actions: {
+        'Level classes': (el: any) => {
+          el.styling = { levelClasses: ['a', 'b'] };
+        },
+      },
+      state: (el: any) =>
+        el
+          .getStylingContract()
+          .present.filter((p: string) => p.startsWith('level-'))
+          .join(','),
+    },
+  ],
 };
