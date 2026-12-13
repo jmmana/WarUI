@@ -137,6 +137,18 @@ type NativeElement = HTMLElement & {
   longPressSelect?: boolean;
   longPressMs?: number;
   touchReorderDelay?: number;
+  optionHeight?: ((label: string, index: number) => number) | undefined;
+  stickyGroupHeaders?: boolean;
+  selectionOrder?: 'insertion' | 'option';
+  loadThreshold?: number;
+  hasMore?: boolean;
+  totalCount?: number | undefined;
+  pageCacheSize?: number;
+  pagingMode?: 'sequential' | 'random';
+  minQueryLength?: number;
+  resolveBatchSize?: number;
+  anchorOnUpdate?: boolean;
+  filterWorker?: boolean;
   beforePointerSelect?:
     ((ctx: MultiSelectPointerContext) => boolean | void) | undefined;
   pinnedValues?: readonly unknown[];
@@ -356,6 +368,18 @@ export interface WarMultiSelectProps extends Omit<
   | 'longPressSelect'
   | 'longPressMs'
   | 'touchReorderDelay'
+  | 'optionHeight'
+  | 'stickyGroupHeaders'
+  | 'selectionOrder'
+  | 'loadThreshold'
+  | 'hasMore'
+  | 'totalCount'
+  | 'pageCacheSize'
+  | 'pagingMode'
+  | 'minQueryLength'
+  | 'resolveBatchSize'
+  | 'anchorOnUpdate'
+  | 'filterWorker'
   | 'beforePointerSelect'
   | 'pinnedValues'
   | 'canReorder'
@@ -575,6 +599,18 @@ export interface WarMultiSelectProps extends Omit<
   longPressSelect?: boolean;
   longPressMs?: number;
   touchReorderDelay?: number;
+  optionHeight?: ((label: string, index: number) => number) | undefined;
+  stickyGroupHeaders?: boolean;
+  selectionOrder?: 'insertion' | 'option';
+  loadThreshold?: number;
+  hasMore?: boolean;
+  totalCount?: number | undefined;
+  pageCacheSize?: number;
+  pagingMode?: 'sequential' | 'random';
+  minQueryLength?: number;
+  resolveBatchSize?: number;
+  anchorOnUpdate?: boolean;
+  filterWorker?: boolean;
   beforePointerSelect?:
     ((ctx: MultiSelectPointerContext) => boolean | void) | undefined;
   pinnedValues?: readonly unknown[];
@@ -822,6 +858,18 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       longPressSelect,
       longPressMs,
       touchReorderDelay,
+      optionHeight,
+      stickyGroupHeaders,
+      selectionOrder,
+      loadThreshold,
+      hasMore,
+      totalCount,
+      pageCacheSize,
+      pagingMode,
+      minQueryLength,
+      resolveBatchSize,
+      anchorOnUpdate,
+      filterWorker,
       beforePointerSelect,
       pinnedValues,
       canReorder,
@@ -1055,6 +1103,20 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       if (longPressMs !== undefined) node.longPressMs = longPressMs;
       if (touchReorderDelay !== undefined)
         node.touchReorderDelay = touchReorderDelay;
+      if (optionHeight !== undefined) node.optionHeight = optionHeight;
+      if (stickyGroupHeaders !== undefined)
+        node.stickyGroupHeaders = stickyGroupHeaders;
+      if (selectionOrder !== undefined) node.selectionOrder = selectionOrder;
+      if (loadThreshold !== undefined) node.loadThreshold = loadThreshold;
+      if (hasMore !== undefined) node.hasMore = hasMore;
+      if (totalCount !== undefined) node.totalCount = totalCount;
+      if (pageCacheSize !== undefined) node.pageCacheSize = pageCacheSize;
+      if (pagingMode !== undefined) node.pagingMode = pagingMode;
+      if (minQueryLength !== undefined) node.minQueryLength = minQueryLength;
+      if (resolveBatchSize !== undefined)
+        node.resolveBatchSize = resolveBatchSize;
+      if (anchorOnUpdate !== undefined) node.anchorOnUpdate = anchorOnUpdate;
+      if (filterWorker !== undefined) node.filterWorker = filterWorker;
       if (beforePointerSelect !== undefined)
         node.beforePointerSelect = beforePointerSelect;
       if (pinnedValues !== undefined) node.pinnedValues = pinnedValues;

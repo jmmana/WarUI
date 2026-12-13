@@ -1,4 +1,13 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import {
+  MultiSelectPageCache,
+  multiSelectAnchorIndex,
+  multiSelectBatches,
+  multiSelectFilterChunked,
+  multiSelectPagesFor,
+  multiSelectPerfReport,
+  multiSelectQueryAllowed,
+} from './ms-large.js';
 import { multiSelectTouchTarget } from './ms-pointer.js';
 import { WarMultiSelect } from './war-multi-select.js';
 
@@ -288,5 +297,59 @@ describe('MULT-A13-F13 touch reorder', () => {
     el.dropLifted(undefined, false);
     expect(el.touchLifted).toBe(-1);
     expect(el.value).toEqual(['a', 'b', 'c']);
+  });
+});
+
+describe('MULT-A11 large data', () => {
+  it('tests selected membership, order and load-more', async () => {
+    const el = await make((e) => {
+      e.options = ['a', 'b', 'c', 'd'];
+      e.value = ['c', 'a'];
+      e.selectionOrder = 'option';
+      e.hasMore = true;
+      e.loadThreshold = 1;
+      e.totalCount = 100;
+    });
+    expect(el.isSelected('a')).toBe(true);
+    expect(el.isSelected('b')).toBe(false);
+    expect(el.orderedValue()).toEqual(['a', 'c']);
+    const seen: number[] = [];
+    el.addEventListener('war-load-more', (ev) =>
+      seen.push((ev as CustomEvent<{ offset: number }>).detail.offset),
+    );
+    expect(el.checkLoadMore(0)).toBe(false);
+    expect(el.checkLoadMore(2)).toBe(true);
+    expect(el.checkLoadMore(3)).toBe(false);
+    expect(seen).toEqual([4]);
+  });
+
+  it('evicts the least recent page and batches keys', () => {
+    const gone: number[] = [];
+    const cache = new MultiSelectPageCache(2, (p) => gone.push(p));
+    cache.markLoaded(0);
+    cache.markLoaded(1);
+    cache.touch(0);
+    expect(cache.markLoaded(2)).toEqual([1]);
+    expect(cache.map(4)).toEqual(['loaded', 'evicted', 'loaded', 'idle']);
+    expect(multiSelectPagesFor(95, 205, 100)).toEqual([0, 1, 2]);
+    expect(multiSelectBatches([1, 2, 3, 4, 5], 2)).toEqual([
+      [1, 2],
+      [3, 4],
+      [5],
+    ]);
+    expect(multiSelectQueryAllowed('a', 2)).toBe(false);
+    expect(multiSelectAnchorIndex(['a', 'b'], ['x', 'a', 'b'], 1)).toBe(2);
+  });
+
+  it('filters in slices and reports perf budgets', async () => {
+    const hits = await multiSelectFilterChunked(
+      ['ab', 'cd', 'ba'],
+      'b',
+      1,
+      () => Promise.resolve(),
+    );
+    expect(hits).toEqual([0, 2]);
+    const r = multiSelectPerfReport([{ step: 'open', ms: 40 }], { open: 30 });
+    expect(r[0].ok).toBe(false);
   });
 });

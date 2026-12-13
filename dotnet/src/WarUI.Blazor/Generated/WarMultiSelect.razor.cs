@@ -118,6 +118,18 @@ public partial class WarMultiSelect : IAsyncDisposable
     [Parameter] public bool? LongPressSelect { get; set; }
     [Parameter] public double? LongPressMs { get; set; }
     [Parameter] public double? TouchReorderDelay { get; set; }
+    [Parameter] public JsonElement? OptionHeight { get; set; }
+    [Parameter] public bool? StickyGroupHeaders { get; set; }
+    [Parameter] public string? SelectionOrder { get; set; }
+    [Parameter] public double? LoadThreshold { get; set; }
+    [Parameter] public bool? HasMore { get; set; }
+    [Parameter] public JsonElement? TotalCount { get; set; }
+    [Parameter] public double? PageCacheSize { get; set; }
+    [Parameter] public string? PagingMode { get; set; }
+    [Parameter] public double? MinQueryLength { get; set; }
+    [Parameter] public double? ResolveBatchSize { get; set; }
+    [Parameter] public bool? AnchorOnUpdate { get; set; }
+    [Parameter] public bool? FilterWorker { get; set; }
     [Parameter] public JsonElement? BeforePointerSelect { get; set; }
     [Parameter] public JsonElement? PinnedValues { get; set; }
     [Parameter] public JsonElement? CanReorder { get; set; }
@@ -302,6 +314,16 @@ public partial class WarMultiSelect : IAsyncDisposable
         ["long-press-select"] = LongPressSelect,
         ["long-press-ms"] = LongPressMs,
         ["touch-reorder-delay"] = TouchReorderDelay,
+        ["sticky-group-headers"] = StickyGroupHeaders,
+        ["selection-order"] = SelectionOrder,
+        ["load-threshold"] = LoadThreshold,
+        ["has-more"] = HasMore,
+        ["page-cache-size"] = PageCacheSize,
+        ["paging-mode"] = PagingMode,
+        ["min-query-length"] = MinQueryLength,
+        ["resolve-batch-size"] = ResolveBatchSize,
+        ["anchor-on-update"] = AnchorOnUpdate,
+        ["filter-worker"] = FilterWorker,
         ["tag-menu"] = TagMenu,
         ["touch-targets"] = TouchTargets,
         ["chevron"] = Chevron,
@@ -481,6 +503,18 @@ public partial class WarMultiSelect : IAsyncDisposable
             ["longPressSelect"] = LongPressSelect,
             ["longPressMs"] = LongPressMs,
             ["touchReorderDelay"] = TouchReorderDelay,
+            ["optionHeight"] = OptionHeight,
+            ["stickyGroupHeaders"] = StickyGroupHeaders,
+            ["selectionOrder"] = SelectionOrder,
+            ["loadThreshold"] = LoadThreshold,
+            ["hasMore"] = HasMore,
+            ["totalCount"] = TotalCount,
+            ["pageCacheSize"] = PageCacheSize,
+            ["pagingMode"] = PagingMode,
+            ["minQueryLength"] = MinQueryLength,
+            ["resolveBatchSize"] = ResolveBatchSize,
+            ["anchorOnUpdate"] = AnchorOnUpdate,
+            ["filterWorker"] = FilterWorker,
             ["beforePointerSelect"] = BeforePointerSelect,
             ["pinnedValues"] = PinnedValues,
             ["canReorder"] = CanReorder,

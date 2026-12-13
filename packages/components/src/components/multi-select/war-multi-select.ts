@@ -29,6 +29,15 @@ import {
   type MultiChange,
   type OptionItem,
 } from '@warlockcode/warui-core';
+import {
+  MultiSelectKeySet,
+  MultiSelectPageCache,
+  multiSelectAnchorIndex,
+  multiSelectBatches,
+  multiSelectFilterChunked,
+  multiSelectLoadMoreNeeded,
+  multiSelectQueryAllowed,
+} from './ms-large.js';
 import { MsI18n, msInterpolate } from './ms-i18n.js';
 import {
   MultiSelectTypeBuffer,
@@ -416,6 +425,22 @@ export class WarMultiSelect extends WarElement {
     touchSlop: { type: Number, attribute: 'touch-slop' },
     longPressSelect: { type: Boolean, attribute: 'long-press-select' },
     longPressMs: { type: Number, attribute: 'long-press-ms' },
+    optionHeight: { attribute: false },
+    stickyGroupHeaders: {
+      type: Boolean,
+      attribute: 'sticky-group-headers',
+      reflect: true,
+    },
+    selectionOrder: { type: String, attribute: 'selection-order' },
+    loadThreshold: { type: Number, attribute: 'load-threshold' },
+    hasMore: { type: Boolean, attribute: 'has-more' },
+    totalCount: { type: Number, attribute: 'total-count' },
+    pageCacheSize: { type: Number, attribute: 'page-cache-size' },
+    pagingMode: { type: String, attribute: 'paging-mode' },
+    minQueryLength: { type: Number, attribute: 'min-query-length' },
+    resolveBatchSize: { type: Number, attribute: 'resolve-batch-size' },
+    anchorOnUpdate: { type: Boolean, attribute: 'anchor-on-update' },
+    filterWorker: { type: Boolean, attribute: 'filter-worker' },
     touchReorderDelay: { type: Number, attribute: 'touch-reorder-delay' },
     beforePointerSelect: { attribute: false },
     pinnedValues: { attribute: false },
@@ -588,6 +613,12 @@ export class WarMultiSelect extends WarElement {
         position: absolute;
         inset-block: calc(var(--war-touch-target, 2.75rem) / -2);
         inset-inline: calc(var(--war-touch-target, 2.75rem) / -2);
+      }
+      :host([sticky-group-headers]) [part='group-label'] {
+        position: sticky;
+        inset-block-start: 0;
+        z-index: 1;
+        background: inherit;
       }
       [part='group-label'][data-active] {
         outline: 2px solid var(--war-color-focus-ring);
@@ -1127,6 +1158,30 @@ export class WarMultiSelect extends WarElement {
   declare longPressMs: number;
   /** Hold time before a touch pointer lifts a tag for reordering (A13-F13). */
   declare touchReorderDelay: number;
+  /** Per-option height in px used instead of measuring (A11-F03); needs measureOptions. */
+  declare optionHeight: ((label: string, index: number) => number) | undefined;
+  /** Pins the current group header while scrolling (A11-F04). */
+  declare stickyGroupHeaders: boolean;
+  /** Order of the committed value: insertion or option order (A11-F08). */
+  declare selectionOrder: 'insertion' | 'option';
+  /** Rows from the loaded end that trigger load-more (A11-F10). */
+  declare loadThreshold: number;
+  /** Whether the source has more rows to load (A11-F10). */
+  declare hasMore: boolean;
+  /** Known total rows of a remote list (A11-F10). */
+  declare totalCount: number | undefined;
+  /** Pages kept loaded before the least recent is evicted (A11-F11). */
+  declare pageCacheSize: number;
+  /** How remote pages are requested (A11-F11). */
+  declare pagingMode: 'sequential' | 'random';
+  /** Shortest query that reaches the data source (A11-F12). */
+  declare minQueryLength: number;
+  /** Missing values resolved per request (A11-F16). */
+  declare resolveBatchSize: number;
+  /** Keeps the first visible row in place when options change (A11-F22). */
+  declare anchorOnUpdate: boolean;
+  /** Filters large lists in time slices off the input path (A11-F14). */
+  declare filterWorker: boolean;
   private touchLift = -1;
   private readonly touchTimer = new MultiSelectLongPress();
   /** Pointer hook that can veto a pending selection by returning false (A13-F24). */
@@ -1543,6 +1598,18 @@ export class WarMultiSelect extends WarElement {
     this.longPressSelect = false;
     this.longPressMs = 500;
     this.touchReorderDelay = 400;
+    this.filterWorker = false;
+    this.anchorOnUpdate = false;
+    this.resolveBatchSize = 100;
+    this.minQueryLength = 0;
+    this.pagingMode = 'sequential';
+    this.pageCacheSize = 10;
+    this.totalCount = undefined;
+    this.hasMore = false;
+    this.loadThreshold = 5;
+    this.selectionOrder = 'insertion';
+    this.stickyGroupHeaders = false;
+    this.optionHeight = undefined;
     this.beforePointerSelect = undefined;
     this.pinnedValues = [];
     this.canReorder = undefined;
@@ -2179,6 +2246,73 @@ export class WarMultiSelect extends WarElement {
 
   private lastTouchX: number | undefined;
 
+  private selectedKeys:
+    { src: readonly unknown[]; set: MultiSelectKeySet } | undefined;
+  private pagesCache: MultiSelectPageCache | undefined;
+  private loadedMarker = -1;
+
+  /** Selected values in option order instead of insertion order (A11-F08). */
+  orderedValue(): readonly unknown[] {
+    if (this.selectionOrder !== 'option') return this.model.values;
+    const rank = new Map(
+      this.results.map((o, i) => [this.optionModel.committedOf(o), i]),
+    );
+    return [...this.model.values].sort(
+      (a, b) => (rank.get(a) ?? Infinity) - (rank.get(b) ?? Infinity),
+    );
+  }
+
+  /** Constant-time check of whether a value is selected (A11-F08). */
+  isSelected(value: unknown): boolean {
+    const src = this.model.values;
+    if (this.selectedKeys?.src !== src)
+      this.selectedKeys = { src, set: new MultiSelectKeySet(src) };
+    return this.selectedKeys.set.has(value);
+  }
+
+  /** Page cache with per-page state for remote lists (A11-F11). */
+  get pageCache(): MultiSelectPageCache {
+    if (!this.pagesCache)
+      this.pagesCache = new MultiSelectPageCache(this.pageCacheSize, (page) =>
+        this.emit('page-evict', { page }),
+      );
+    this.pagesCache.capacity = this.pageCacheSize;
+    return this.pagesCache;
+  }
+
+  /** Announces that the user is near the loaded end (A11-F10); returns whether it fired. */
+  checkLoadMore(lastVisible: number): boolean {
+    const loaded = this.results.length;
+    if (
+      !multiSelectLoadMoreNeeded(
+        lastVisible,
+        loaded,
+        this.loadThreshold,
+        this.hasMore,
+        this.totalCount,
+      ) ||
+      this.loadedMarker === loaded
+    )
+      return false;
+    this.loadedMarker = loaded;
+    this.emit('load-more', { offset: loaded, total: this.totalCount });
+    return true;
+  }
+
+  /** Asks the host to retry the failed remote load, keeping the scroll position (A11-F17). */
+  retryLoad(): void {
+    this.loadedMarker = -1;
+    this.emit('retry-load', { offset: this.results.length });
+  }
+
+  /** Indexes of options whose label contains the query, computed in time slices (A11-F14). */
+  async filterOffThread(query: string): Promise<number[]> {
+    return multiSelectFilterChunked(
+      this.results.map((o) => o.label),
+      query,
+    );
+  }
+
   /** Folds or unfolds a group by its key. */
   toggleGroup(key: string): void {
     this.groupModel?.toggle(key);
@@ -2314,7 +2448,13 @@ export class WarMultiSelect extends WarElement {
       this.unresolved = new Map();
       return this.unresolved;
     }
-    const { found, unresolved } = await multiSelectResolve(todo, resolver);
+    const found: { value: unknown; label: string }[] = [];
+    const unresolved = new Map<unknown, MultiSelectUnresolvedReason>();
+    for (const batch of multiSelectBatches(todo, this.resolveBatchSize)) {
+      const out = await multiSelectResolve(batch, resolver);
+      found.push(...out.found);
+      for (const [k, r] of out.unresolved) unresolved.set(k, r);
+    }
     for (const f of found) this.labelCache.set(f.value, f.label);
     this.unresolved = unresolved;
     for (const v of multiSelectUnresolvedDrops(
@@ -2585,6 +2725,8 @@ export class WarMultiSelect extends WarElement {
     const wrapped: DataSourceFn<unknown> = (ctx) => {
       const query = (ctx as { query?: string }).query ?? '';
       if (this.offline) return Promise.reject(new Error('offline'));
+      if (!multiSelectQueryAllowed(query, this.minQueryLength))
+        return Promise.resolve([]);
       note('start', query);
       const aborted = (): boolean =>
         (ctx as { signal?: AbortSignal }).signal?.aborted === true;
@@ -2672,6 +2814,14 @@ export class WarMultiSelect extends WarElement {
           })
         : undefined;
     }
+    const anchorFrom =
+      rebuild && this.anchorOnUpdate && this.virtualActive && this.open
+        ? {
+            labels: this.results.map((o) => o.label),
+            first: this.axis().visibleRange(this.listScroll, this.listHeight)
+              .visible.start,
+          }
+        : undefined;
     if (rebuild) {
       const gated =
         typeof this.options === 'function' &&
@@ -2746,6 +2896,19 @@ export class WarMultiSelect extends WarElement {
       void this.retryResolve();
     this.results = this.computeResults();
     this.tracker.update(this.results);
+    if (anchorFrom) {
+      const at = multiSelectAnchorIndex(
+        anchorFrom.labels,
+        this.results.map((o) => o.label),
+        anchorFrom.first,
+      );
+      if (at !== undefined && at !== anchorFrom.first) {
+        this.listScroll = this.axis().offset(at);
+        const list =
+          this.renderRoot.querySelector<HTMLElement>('[part=listbox]');
+        if (list) list.scrollTop = this.listScroll;
+      }
+    }
     const message = this.bulkMessage
       ? this.bulkMessage
       : this.offline
@@ -4077,6 +4240,15 @@ export class WarMultiSelect extends WarElement {
       this.listScroll,
       this.listHeight,
     );
+    const fn = this.optionHeight;
+    if (fn) {
+      for (let i = visible.start; i < visible.end; i++) {
+        const o = this.results[i];
+        const h = o ? fn(o.label, i) : 0;
+        if (h > 0 && Number.isFinite(h)) this.measureOption(i, h);
+      }
+      return;
+    }
     [...win.children].forEach((row, i) => {
       const size = row.getBoundingClientRect().height;
       if (size > 0) this.measureOption(visible.start + i, size);
@@ -4086,6 +4258,13 @@ export class WarMultiSelect extends WarElement {
   private readonly onScroll = (event: Event): void => {
     if (!this.virtualActive) return;
     this.listScroll = (event.target as HTMLElement).scrollTop;
+    if (this.hasMore) {
+      const { visible } = this.axis().visibleRange(
+        this.listScroll,
+        this.listHeight,
+      );
+      this.checkLoadMore(visible.end);
+    }
   };
 
   /** Scrolls to an option by committed value or result index; resolves true when it exists (F07). */

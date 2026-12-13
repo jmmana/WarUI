@@ -134,6 +134,18 @@ type NativeElement = HTMLElement & {
   longPressSelect?: boolean;
   longPressMs?: number;
   touchReorderDelay?: number;
+  optionHeight?: ((label: string, index: number) => number) | undefined;
+  stickyGroupHeaders?: boolean;
+  selectionOrder?: 'insertion' | 'option';
+  loadThreshold?: number;
+  hasMore?: boolean;
+  totalCount?: number | undefined;
+  pageCacheSize?: number;
+  pagingMode?: 'sequential' | 'random';
+  minQueryLength?: number;
+  resolveBatchSize?: number;
+  anchorOnUpdate?: boolean;
+  filterWorker?: boolean;
   beforePointerSelect?:
     ((ctx: MultiSelectPointerContext) => boolean | void) | undefined;
   pinnedValues?: readonly unknown[];
@@ -445,6 +457,24 @@ export const WarMultiSelect = defineComponent({
     longPressSelect: { type: Boolean, default: undefined },
     longPressMs: Number,
     touchReorderDelay: Number,
+    optionHeight: {
+      type: null as unknown as PropType<
+        ((label: string, index: number) => number) | undefined
+      >,
+    },
+    stickyGroupHeaders: { type: Boolean, default: undefined },
+    selectionOrder: {
+      type: null as unknown as PropType<'insertion' | 'option'>,
+    },
+    loadThreshold: Number,
+    hasMore: { type: Boolean, default: undefined },
+    totalCount: { type: null as unknown as PropType<number | undefined> },
+    pageCacheSize: Number,
+    pagingMode: { type: null as unknown as PropType<'sequential' | 'random'> },
+    minQueryLength: Number,
+    resolveBatchSize: Number,
+    anchorOnUpdate: { type: Boolean, default: undefined },
+    filterWorker: { type: Boolean, default: undefined },
     beforePointerSelect: {
       type: null as unknown as PropType<
         ((ctx: MultiSelectPointerContext) => boolean | void) | undefined
@@ -904,6 +934,27 @@ export const WarMultiSelect = defineComponent({
           node.longPressMs = props.longPressMs;
         if (props.touchReorderDelay !== undefined)
           node.touchReorderDelay = props.touchReorderDelay;
+        if (props.optionHeight !== undefined)
+          node.optionHeight = props.optionHeight;
+        if (props.stickyGroupHeaders !== undefined)
+          node.stickyGroupHeaders = props.stickyGroupHeaders;
+        if (props.selectionOrder !== undefined)
+          node.selectionOrder = props.selectionOrder;
+        if (props.loadThreshold !== undefined)
+          node.loadThreshold = props.loadThreshold;
+        if (props.hasMore !== undefined) node.hasMore = props.hasMore;
+        if (props.totalCount !== undefined) node.totalCount = props.totalCount;
+        if (props.pageCacheSize !== undefined)
+          node.pageCacheSize = props.pageCacheSize;
+        if (props.pagingMode !== undefined) node.pagingMode = props.pagingMode;
+        if (props.minQueryLength !== undefined)
+          node.minQueryLength = props.minQueryLength;
+        if (props.resolveBatchSize !== undefined)
+          node.resolveBatchSize = props.resolveBatchSize;
+        if (props.anchorOnUpdate !== undefined)
+          node.anchorOnUpdate = props.anchorOnUpdate;
+        if (props.filterWorker !== undefined)
+          node.filterWorker = props.filterWorker;
         if (props.beforePointerSelect !== undefined)
           node.beforePointerSelect = props.beforePointerSelect;
         if (props.pinnedValues !== undefined)

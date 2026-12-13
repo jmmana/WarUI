@@ -139,6 +139,18 @@ type NativeElement = HTMLElement & {
   longPressSelect?: boolean;
   longPressMs?: number;
   touchReorderDelay?: number;
+  optionHeight?: ((label: string, index: number) => number) | undefined;
+  stickyGroupHeaders?: boolean;
+  selectionOrder?: 'insertion' | 'option';
+  loadThreshold?: number;
+  hasMore?: boolean;
+  totalCount?: number | undefined;
+  pageCacheSize?: number;
+  pagingMode?: 'sequential' | 'random';
+  minQueryLength?: number;
+  resolveBatchSize?: number;
+  anchorOnUpdate?: boolean;
+  filterWorker?: boolean;
   beforePointerSelect?:
     ((ctx: MultiSelectPointerContext) => boolean | void) | undefined;
   pinnedValues?: readonly unknown[];
@@ -404,6 +416,20 @@ export class WarMultiSelect implements ControlValueAccessor {
   readonly longPressSelect = input<boolean>();
   readonly longPressMs = input<number>();
   readonly touchReorderDelay = input<number>();
+  readonly optionHeight = input<
+    ((label: string, index: number) => number) | undefined
+  >();
+  readonly stickyGroupHeaders = input<boolean>();
+  readonly selectionOrder = input<'insertion' | 'option'>();
+  readonly loadThreshold = input<number>();
+  readonly hasMore = input<boolean>();
+  readonly totalCount = input<number | undefined>();
+  readonly pageCacheSize = input<number>();
+  readonly pagingMode = input<'sequential' | 'random'>();
+  readonly minQueryLength = input<number>();
+  readonly resolveBatchSize = input<number>();
+  readonly anchorOnUpdate = input<boolean>();
+  readonly filterWorker = input<boolean>();
   readonly beforePointerSelect = input<
     ((ctx: MultiSelectPointerContext) => boolean | void) | undefined
   >();
@@ -796,6 +822,32 @@ export class WarMultiSelect implements ControlValueAccessor {
       const touchReorderDelay = this.touchReorderDelay();
       if (touchReorderDelay !== undefined)
         control.touchReorderDelay = touchReorderDelay;
+      const optionHeight = this.optionHeight();
+      if (optionHeight !== undefined) control.optionHeight = optionHeight;
+      const stickyGroupHeaders = this.stickyGroupHeaders();
+      if (stickyGroupHeaders !== undefined)
+        control.stickyGroupHeaders = stickyGroupHeaders;
+      const selectionOrder = this.selectionOrder();
+      if (selectionOrder !== undefined) control.selectionOrder = selectionOrder;
+      const loadThreshold = this.loadThreshold();
+      if (loadThreshold !== undefined) control.loadThreshold = loadThreshold;
+      const hasMore = this.hasMore();
+      if (hasMore !== undefined) control.hasMore = hasMore;
+      const totalCount = this.totalCount();
+      if (totalCount !== undefined) control.totalCount = totalCount;
+      const pageCacheSize = this.pageCacheSize();
+      if (pageCacheSize !== undefined) control.pageCacheSize = pageCacheSize;
+      const pagingMode = this.pagingMode();
+      if (pagingMode !== undefined) control.pagingMode = pagingMode;
+      const minQueryLength = this.minQueryLength();
+      if (minQueryLength !== undefined) control.minQueryLength = minQueryLength;
+      const resolveBatchSize = this.resolveBatchSize();
+      if (resolveBatchSize !== undefined)
+        control.resolveBatchSize = resolveBatchSize;
+      const anchorOnUpdate = this.anchorOnUpdate();
+      if (anchorOnUpdate !== undefined) control.anchorOnUpdate = anchorOnUpdate;
+      const filterWorker = this.filterWorker();
+      if (filterWorker !== undefined) control.filterWorker = filterWorker;
       const beforePointerSelect = this.beforePointerSelect();
       if (beforePointerSelect !== undefined)
         control.beforePointerSelect = beforePointerSelect;
