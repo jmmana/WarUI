@@ -246,4 +246,29 @@ export const pivotSpecsA13: Record<string, PivotSpec> = {
       state: (el: any) => el.getResolvedTokens()['--war-pivot-focus-ring'],
     },
   ],
+  'PIVO-A13-F13': [
+    'Custom theme authoring',
+    'defineTheme registers a named theme over a base theme and reports unknown tokens.',
+    {
+      props: {
+        rows: ['region'],
+        columns: ['category'],
+        values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }],
+      },
+      actions: {
+        Define: (el: any) => {
+          (window as any).__r = JSON.stringify(
+            el.constructor.defineTheme(
+              'brand',
+              { '--war-pivot-accent': 'Mark' },
+              'dark',
+            ).unknown,
+          );
+          el.setTheme('brand');
+        },
+      },
+      state: (el: any) =>
+        el.getEffectiveTheme() + ' ' + String((window as any).__r ?? ''),
+    },
+  ],
 };
