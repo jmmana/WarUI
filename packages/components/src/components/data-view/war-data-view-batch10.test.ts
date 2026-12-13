@@ -408,3 +408,50 @@ describe('WarDataView DATA-A11 switching', () => {
     localStorage.clear();
   });
 });
+
+describe('WarDataView DATA-A11 custom themes', () => {
+  it('DATA-A11-F17 derives tokens, scopes CSS, flags low contrast and rejects cycles', async () => {
+    const {
+      defineTheme,
+      registerTheme,
+      resolveThemeDefinition,
+      themeToCss,
+      themeToJson,
+    } = await import('./themedefine.js');
+    registerTheme({
+      name: 'brand',
+      semantic: {
+        surface: '#ffffff',
+        text: '#101010',
+        primary: '#336699',
+        neutral: '#cccccc',
+      },
+    });
+    registerTheme({
+      name: 'child',
+      extends: 'brand',
+      tokens: { 'row-gap': '2rem', bogus: 'x' },
+    });
+    const resolved = resolveThemeDefinition('child')!;
+    expect(resolved.tokens['selected-bg']).toContain('color-mix');
+    expect(resolved.tokens['row-gap']).toBe('2rem');
+    expect(resolved.warnings).toContain('unknown token "bogus"');
+    expect(themeToCss('child')).toMatch(/^\[data-war-theme='child'\]\{/);
+    expect(JSON.parse(themeToJson('brand')).bg).toBe('#ffffff');
+    registerTheme({
+      name: 'dim',
+      semantic: { surface: '#777777', text: '#7a7a7a' },
+    });
+    expect(resolveThemeDefinition('dim')!.warnings.join()).toContain(
+      'below WCAG AA',
+    );
+    registerTheme({ name: 'a', extends: 'b' });
+    expect(() => defineTheme({ name: 'b', extends: 'a' })).toThrow(/circular/);
+    const element = await make({ theme: { mode: 'child' } });
+    expect(element.getAttribute('data-war-theme')).toBe('child');
+    expect(
+      element.shadowRoot!.querySelector('style[data-war-theme-custom]')!
+        .textContent,
+    ).toContain('--war-dv-row-gap:2rem');
+  });
+});

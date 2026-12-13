@@ -1,4 +1,5 @@
 import { layerCss } from './themelayers.js';
+import { hasTheme, themeToCss } from './themedefine.js';
 import { dataViewFeatures, registerDataViewFeatures } from './features.js';
 import type { WarDataViewTheme } from './themetokens.js';
 
@@ -35,7 +36,7 @@ const media = (): MediaQueryList | undefined =>
 const listeners = new WeakMap<HTMLElement, () => void>();
 
 /** Resolves the requested theme; 'auto' follows the OS (or theme.osScheme). */
-export function resolveTheme(host: ThemeHost): WarDataViewResolvedTheme {
+export function resolveTheme(host: ThemeHost): string {
   const mode = host.theme?.mode ?? 'auto';
   if (mode !== 'auto') return mode;
   const simulated = host.theme?.osScheme;
@@ -60,6 +61,17 @@ export function syncTheme(host: ThemeHost): void {
   dataViewFeatures.syncHighContrast?.(host);
   if (host.getAttribute('data-war-theme') !== resolved)
     host.setAttribute('data-war-theme', resolved);
+  if (root && hasTheme(resolved)) {
+    let custom = root.querySelector('style[data-war-theme-custom]');
+    if (!custom) {
+      custom = document.createElement('style');
+      custom.setAttribute('data-war-theme-custom', '');
+      root.append(custom);
+    }
+    const css = `:host([data-war-theme='${resolved.replace(/[^\w-]/g, '')}']){${themeToCss(resolved).replace(/^[^{]*\{|\}$/g, '')}}`;
+    const layered = layerCss(host, 'theme', css);
+    if (custom.textContent !== layered) custom.textContent = layered;
+  }
   if (root && !root.querySelector('style[data-war-theme-sheet]')) {
     const style = document.createElement('style');
     style.setAttribute('data-war-theme-sheet', '');

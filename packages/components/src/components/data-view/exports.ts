@@ -343,6 +343,7 @@ import './i18nindex.js';
 import './i18ndir.js';
 import './themetokens.js';
 import './theme.js';
+import './themedefine.js';
 import './themeswitch.js';
 import './themeheadless.js';
 import './themelayers.js';
@@ -403,3 +404,11 @@ export type {
 export { LAYER_ORDER } from './themelayers.js';
 export { STRUCTURAL_PROPERTIES, mergeProps } from './themeheadless.js';
 export { loadTheme, prePaintScript } from './themeswitch.js';
+export {
+  defineTheme,
+  registerTheme,
+  resolveThemeDefinition,
+  themeToCss,
+  themeToJson,
+} from './themedefine.js';
+export type { WarDataViewThemeDefinition } from './themedefine.js';

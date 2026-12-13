@@ -23,7 +23,7 @@ export interface WarDataViewTheme {
   /** Token overrides keyed by name with or without the --war-dv- prefix. */
   tokens?: Record<string, string>;
   /** Theme selection: see the theme module. */
-  mode?: 'light' | 'dark' | 'auto' | 'high-contrast';
+  mode?: 'light' | 'dark' | 'auto' | 'high-contrast' | (string & {});
   /** Simulated OS preference for demos and tests; wins in auto mode. */
   /** Emulates forced-colors: active for demos and tests. */
   forcedColors?: boolean;
