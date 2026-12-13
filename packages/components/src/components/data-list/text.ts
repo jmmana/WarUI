@@ -9,5 +9,6 @@ export function toText(value: unknown): string {
       return '';
     }
   }
+  if (typeof value === 'function' || typeof value === 'symbol') return '';
   return String(value);
 }
