@@ -824,4 +824,55 @@ export const virtualScrollerSpecsA13: VirtualScrollerSpec[] = [
       );
     },
   ),
+  spec(
+    'VIRT-A13-F06',
+    'Svelte adapter: component action and store',
+    'The action has update and destroy, binding does not loop and the store works with the $ prefix.',
+    { ...base },
+    async (h) => {
+      const el = mockLayout({ height: 400 });
+      const user: number[] = [];
+      const api = adapters.createWarSvelteAdapter(
+        { count: 25000, estimateSize: 40, overscan: 3 },
+        (offset) => user.push(offset),
+      );
+      const action = api.virtualize(el, {});
+      h.check(
+        typeof action.update === 'function' &&
+          typeof action.destroy === 'function',
+        'the action returns update and destroy',
+      );
+      await flushMeasurements(api.binding.getVirtualizer()!);
+      const values: number[] = [];
+      const off = api.store.subscribe((v) => values.push(v.items.length));
+      h.check(values.length === 1, 'the store calls back at once, as $ needs');
+      scrollMock(el, 3000);
+      await flushMeasurements(api.binding.getVirtualizer()!);
+      h.check(
+        user.includes(3000) && api.userScrolls() === user.length,
+        'a user scroll reaches the binding',
+      );
+      const before = api.userScrolls();
+      api.setScrollOffset(8000);
+      await wait(30);
+      h.check(
+        el.scrollTop === 8000 && api.userScrolls() === before,
+        'a scroll caused by the binding is not re-emitted',
+      );
+      action.update({ options: { overscan: 8 } });
+      await flushMeasurements(api.binding.getVirtualizer()!);
+      h.check(values.length > 1, 'the store follows the scroll');
+      const server = api.binding.getServerSnapshot();
+      h.check(
+        server.items.length === 0 && server.range.end === 0,
+        'the server renders an empty range',
+      );
+      off();
+      action.destroy();
+      h.check(
+        api.binding.getSubscriptionCount() === 0,
+        'destroy removes the virtualizer',
+      );
+    },
+  ),
 ];
