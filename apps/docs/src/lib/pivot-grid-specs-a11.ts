@@ -111,4 +111,24 @@ export const pivotSpecsA11: Record<string, PivotSpec> = {
       state: (el: any) => JSON.stringify(el.getFocusedCell() ?? null),
     },
   ],
+  'PIVO-A11-F06': [
+    'Keyboard Expand and Collapse',
+    'On a row header, Right expands (or enters the first child), Left collapses (or goes to the parent), Enter toggles and * expands all siblings. Data cells keep normal arrow navigation. expandOnKeys can be limited to Enter.',
+    {
+      props: {
+        rows: ['region', 'category'],
+        columns: [],
+        values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }],
+        a11y: { ariaLabel: 'Sales pivot' },
+      },
+      actions: {
+        'Collapse all': (el: any) => el.collapseAll(),
+        'Expand all': (el: any) => el.expandAll(),
+        'Enter-only keys': (el: any) => { el.a11y = { ...el.a11y, expandOnKeys: 'enter-only' }; },
+        'APG keys': (el: any) => { el.a11y = { ...el.a11y, expandOnKeys: 'apg' }; },
+      },
+      events: ['war-member-expand', 'war-member-collapse'],
+      state: (el: any) => JSON.stringify(el.getFocusedCell() ?? null),
+    },
+  ],
 };
