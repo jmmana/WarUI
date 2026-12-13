@@ -376,4 +376,14 @@ export const pivotSpecsA11: Record<string, PivotSpec> = {
       state: (el: any) => el.shadowRoot.querySelector('.drill')?.getAttribute('role') ?? 'closed',
     },
   ],
+  'PIVO-A11-F19': [
+    'Target Size, Pointer Cancellation and Reduced Motion',
+    'Every density keeps pointer targets at 24 px or more; actions fire on pointer up inside the target so moving off cancels; animations auto follows prefers-reduced-motion, off always disables motion. Column resize has keyboard separators.',
+    {
+      props: { rows: ['region'], columns: ['category'], values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }], a11y: { ariaLabel: 'Sales pivot', density: 'compact', animations: 'auto' } },
+      actions: { 'Compact': (el: any) => { el.a11y = { ...el.a11y, density: 'compact' }; }, 'Comfortable': (el: any) => { el.a11y = { ...el.a11y, density: 'comfortable' }; }, 'Animations off': (el: any) => { el.a11y = { ...el.a11y, animations: 'off' }; }, 'Animations on': (el: any) => { el.a11y = { ...el.a11y, animations: 'on' }; } },
+      
+      state: (el: any) => (el.getAttribute('data-density') ?? '') + ' reduced=' + el.hasAttribute('data-reduced-motion'),
+    },
+  ],
 };
