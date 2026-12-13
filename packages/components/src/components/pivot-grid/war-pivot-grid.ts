@@ -2,6 +2,9 @@ import {
   html,
   nothing,
   svg,
+  unsafeCSS,
+  type CSSResultGroup,
+  type CSSResult,
   render as litRender,
   type PropertyDeclarations,
   type PropertyValues,
@@ -75,6 +78,23 @@ import {
   WarPivotGridA11yController,
   type WarPivotGridA11yHost,
 } from './pivot-a11-dom.js';
+import {
+  auditStyles,
+  defineTheme,
+  densitySpecs,
+  effectiveTheme,
+  exportDtcg,
+  partsFor,
+  pivotLayerName,
+  pivotParts,
+  pivotTokenNames,
+  pivotTokens,
+  resolveThemeTokens,
+  wrapInLayer,
+  type WarPivotGridDensity,
+  type WarPivotGridStyleAudit,
+  type WarPivotGridStylingOptions,
+} from './pivot-theme.js';
 import {
   csvField,
   dateGroupLabel,
@@ -701,6 +721,13 @@ const ENGINE_KEYS = [
   'sortLocale',
 ] as const;
 
+function layerStyles(group: CSSResultGroup): CSSResult[] {
+  if (Array.isArray(group))
+    return (group as CSSResultGroup[]).flatMap((g) => layerStyles(g));
+  const text = (group as { cssText?: string }).cssText;
+  return text ? [unsafeCSS(wrapInLayer(text))] : [];
+}
+
 /**
  * A pivot table: aggregates records by row and column members.
  *
@@ -727,7 +754,7 @@ const ENGINE_KEYS = [
  */
 
 export class WarPivotGrid extends WarElement {
-  static override styles = [WarElement.styles, ...pivotGridStyles];
+  static override styles = layerStyles([WarElement.styles, ...pivotGridStyles]);
 
   static override properties: PropertyDeclarations = {
     data: { attribute: false },
@@ -825,6 +852,9 @@ export class WarPivotGrid extends WarElement {
     stateOptions: { attribute: false },
     a11y: { attribute: false },
     i18n: { attribute: false },
+    theme: { reflect: true },
+    density: { reflect: true },
+    styling: { attribute: false },
     csvOptions: { attribute: false },
     xlsxOptions: { attribute: false },
     jsonOptions: { attribute: false },
@@ -959,6 +989,14 @@ export class WarPivotGrid extends WarElement {
   declare a11y: WarPivotGridA11yOptions | undefined;
   /** Internationalisation options: packs, formats, calendars, collation, bidi, export. */
   declare i18n: WarPivotGridI18nOptions | undefined;
+  /** Theme name: light, dark, high-contrast, auto or a defined custom theme. */
+  declare theme: string | undefined;
+  declare density: WarPivotGridDensity | undefined;
+  /** Styling hooks: zebra, classes, levelClasses, measureClasses, unstyled, motion. */
+  declare styling: WarPivotGridStylingOptions | undefined;
+  private tokenOverrides = new Map<string, string>();
+  private themeTokenNames: string[] = [];
+  private hookClasses = new Set<string>();
   private readonly texts = new WarPivotGridTexts({ locale: 'en' });
   declare messages: WarPivotGridMessages | undefined;
   /** @internal */
@@ -3816,6 +3854,7 @@ export class WarPivotGrid extends WarElement {
     this.measureRows();
     this.wireInteraction();
     this.a11yCtl.apply();
+    this.paintTheme();
     this.paintRules();
     this.paintSelection();
     this.syncInteractionState();
@@ -3859,6 +3898,180 @@ export class WarPivotGrid extends WarElement {
   /** The locale the grid formats with, after Intl negotiation. */
   get resolvedLocale(): string {
     return new Intl.DateTimeFormat(this.locale).resolvedOptions().locale;
+  }
+
+  private systemPref(q: string): boolean {
+    return typeof matchMedia === 'function' && matchMedia(q).matches === true;
+  }
+
+  /** The concrete theme in effect (auto resolves the system preference). */
+  getEffectiveTheme(): string {
+    return effectiveTheme(
+      this.theme,
+      this.systemPref('(prefers-color-scheme: dark)'),
+      this.systemPref('(prefers-contrast: more)'),
+    );
+  }
+
+  /** Applies theme tokens, host data attributes and styling hooks after render. */
+  private paintTheme(): void {
+    const theme = this.getEffectiveTheme();
+    const set = (n: string, v: string | undefined) => {
+      if (v === undefined) this.removeAttribute(n);
+      else this.setAttribute(n, v);
+    };
+    const st = this.styling;
+    set('data-war-theme', theme);
+    set('data-density', this.density ?? this.a11y?.density);
+    set('data-zebra', st?.zebra ? '' : undefined);
+    set('data-unstyled', st?.unstyled ? '' : undefined);
+    set('data-motion', st?.motion ?? 'auto');
+    for (const n of this.themeTokenNames) this.style.removeProperty(n);
+    this.themeTokenNames = [];
+    for (const [k, v] of Object.entries(resolveThemeTokens(theme) ?? {})) {
+      if (!k.startsWith('--')) continue;
+      this.style.setProperty(k, v);
+      this.themeTokenNames.push(k);
+    }
+    for (const [k, v] of this.tokenOverrides) this.style.setProperty(k, v);
+    this.paintHooks();
+  }
+
+  private paintHooks(): void {
+    const root = this.shadowRoot;
+    if (!root) return;
+    const st = this.styling;
+    const added =
+      /^(total-cell|grand-total-cell|total-header|grand-total-header|level-\d+)$/;
+    for (const el of root.querySelectorAll<HTMLElement>('th, td')) {
+      const isHead = el.tagName === 'TH' && !!el.closest('thead');
+      const kind =
+        el.tagName === 'TD' || isHead ? el.dataset['kind'] : el.dataset['kind'];
+      const parts = new Set(
+        (el.getAttribute('part') ?? '')
+          .split(/\s+/)
+          .filter((p) => p && !added.test(p)),
+      );
+      for (const p of partsFor(
+        el.tagName,
+        kind,
+        isHead ? 'columnheader' : el.getAttribute('role'),
+      ))
+        parts.add(p);
+      if (el.tagName === 'TH' && !isHead && el.dataset['depth'])
+        parts.add(`level-${el.dataset['depth']}`);
+      if (parts.size) el.setAttribute('part', [...parts].join(' '));
+      for (const c of this.hookClasses) el.classList.remove(c);
+      if (!st) continue;
+      const add = (c: string | undefined) => {
+        for (const x of (c ?? '').split(/\s+/).filter(Boolean)) {
+          el.classList.add(x);
+          this.hookClasses.add(x);
+        }
+      };
+      for (const p of parts) add(st.classes?.[p]);
+      if (el.tagName === 'TH' && !isHead)
+        add(st.levelClasses?.[Number(el.dataset['depth'])]);
+      if (el.tagName === 'TD')
+        add(st.measureClasses?.[el.dataset['measure'] ?? '']);
+    }
+  }
+
+  /** Registers a custom theme over a base theme for every grid. */
+  static defineTheme(
+    name: string,
+    tokens: Record<string, string>,
+    base: 'light' | 'dark' | 'high-contrast' = 'light',
+  ): { name: string; tokens: Record<string, string>; unknown: string[] } {
+    return defineTheme(name, tokens, base);
+  }
+
+  /** Switches the theme at runtime; state is kept. Returns the effective theme. */
+  setTheme(name: string): string {
+    const previous = this.theme;
+    if (previous === name) return this.getEffectiveTheme();
+    this.theme = name;
+    this.paintTheme();
+    this.emit('theme-change', {
+      previous,
+      next: name,
+      effective: this.getEffectiveTheme(),
+    });
+    return this.getEffectiveTheme();
+  }
+
+  /** Sets one design token on this instance only. */
+  setToken(name: string, value: string): boolean {
+    if (!pivotTokenNames.includes(name)) return false;
+    this.tokenOverrides.set(name, value);
+    this.style.setProperty(name, value);
+    return true;
+  }
+
+  /** Removes instance token overrides (all, or one). */
+  resetTokens(name?: string): void {
+    if (name) {
+      this.tokenOverrides.delete(name);
+      this.style.removeProperty(name);
+    } else {
+      for (const n of this.tokenOverrides.keys()) this.style.removeProperty(n);
+      this.tokenOverrides.clear();
+    }
+    this.paintTheme();
+  }
+
+  /** Every public token with its instance value (override, computed or the declared default). */
+  getResolvedTokens(): Record<string, string> {
+    const cs =
+      typeof getComputedStyle === 'function' ? getComputedStyle(this) : null;
+    const out: Record<string, string> = {};
+    for (const tk of pivotTokens)
+      out[tk.name] =
+        this.style.getPropertyValue(tk.name).trim() ||
+        cs?.getPropertyValue(tk.name).trim() ||
+        tk.fallback;
+    return out;
+  }
+
+  /** The documented part names and the ones present in the rendered grid. */
+  getStylingContract(): {
+    documented: string[];
+    present: string[];
+    layer: string;
+  } {
+    const present = new Set<string>();
+    for (const el of this.shadowRoot?.querySelectorAll('[part]') ?? [])
+      for (const p of (el.getAttribute('part') ?? '').split(/\s+/))
+        if (p) present.add(p);
+    return {
+      documented: [...pivotParts],
+      present: [...present],
+      layer: pivotLayerName,
+    };
+  }
+
+  /** Density in effect with its minimum row height. */
+  getDensity(): { density: WarPivotGridDensity; minRowHeight: number } {
+    const d = this.density ?? this.a11y?.density ?? 'standard';
+    return { density: d, minRowHeight: densitySpecs[d].minRowHeight };
+  }
+
+  /** CSP audit of the rendered tree: no inline style attributes, no style elements. */
+  auditStyles(): WarPivotGridStyleAudit {
+    const root = this.shadowRoot;
+    return root
+      ? auditStyles(root, root.adoptedStyleSheets?.length ?? 0)
+      : {
+          inlineStyleAttributes: 0,
+          styleElements: 0,
+          adoptedSheets: 0,
+          cspSafe: true,
+        };
+  }
+
+  /** DTCG design tokens with this instance's values. */
+  exportDesignTokens() {
+    return exportDtcg(this.getResolvedTokens());
   }
 
   /** Switches the grid locale and reports the change once. */

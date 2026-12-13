@@ -1,0 +1,28 @@
+import { pivotSales } from './pivot-grid-kit.js';
+import type { PivotSpec } from './pivot-grid-specs.js';
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+void pivotSales;
+
+export const pivotSpecsA13: Record<string, PivotSpec> = {
+  'PIVO-A13-F01': [
+    'CSS custom property design tokens',
+    'Every visual decision is a --war-pivot-* token. setToken overrides one on this instance without re-rendering and getResolvedTokens lists them all.',
+    {
+      props: {
+        rows: ['region'],
+        columns: ['category'],
+        values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }],
+      },
+      actions: {
+        'Set accent': (el: any) => {
+          el.setToken('--war-pivot-accent', 'Mark');
+        },
+        Reset: (el: any) => {
+          el.resetTokens();
+        },
+      },
+      state: (el: any) => el.getResolvedTokens()['--war-pivot-accent'],
+    },
+  ],
+};
