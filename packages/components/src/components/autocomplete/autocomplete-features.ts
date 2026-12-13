@@ -16,6 +16,7 @@ import type * as sections from './autocomplete-feature-sections.js';
 import type * as treeview from './autocomplete-feature-treeview.js';
 import type * as lists from './autocomplete-feature-lists.js';
 import type * as extras from './autocomplete-feature-extras.js';
+import type * as validation from './autocomplete-feature-validation.js';
 import type * as tags from './autocomplete-feature-tags.js';
 
 export interface AutoCompleteFeatureMap {
@@ -50,6 +51,7 @@ export interface AutoCompleteFeatureMap {
   treeview: typeof treeview;
   lists: typeof lists;
   extras: typeof extras;
+  validation: typeof validation;
 }
 
 const registry: Partial<AutoCompleteFeatureMap> = {};

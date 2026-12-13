@@ -3687,58 +3687,7 @@ export class WarAutocomplete extends WarElement {
 
   /** Every current error (sync rules, async results and external errors). */
   get errors(): readonly AutoCompleteValidationError[] {
-    const values = this.multiple
-      ? this.selection
-      : this.model.value === null
-        ? []
-        : [this.model.value];
-    return [
-      ...autoCompleteValidate(
-        {
-          required: this.required,
-          ...(this.pattern ? { pattern: this.pattern } : {}),
-          ...(this.patternMessage
-            ? { patternMessage: this.patternMessage }
-            : {}),
-          mustMatch: this.mustMatch,
-          optionMatch: this.optionMatches(),
-          ...((this.minItems ?? this.minSelected) !== undefined
-            ? { minItems: this.minItems ?? this.minSelected }
-            : {}),
-          ...((this.maxItems ?? this.maxSelected) !== undefined
-            ? { maxItems: this.maxItems ?? this.maxSelected }
-            : {}),
-          ...(this.validators || this.schema
-            ? {
-                validators: [
-                  ...(this.validators ?? []),
-                  ...(this.schema
-                    ? [
-                        autoCompleteSchemaValidator(
-                          this.schema,
-                          this.schemaIssueMapper,
-                          this.multiple,
-                        ),
-                      ]
-                    : []),
-                ],
-              }
-            : {}),
-          ...(this.validationMessages
-            ? { messages: this.validationMessages }
-            : {}),
-          ...(this.externalErrors
-            ? { externalErrors: this.externalErrors }
-            : {}),
-        },
-        {
-          text: this.model.inputValue,
-          values,
-          ...(this.validationContext ? { form: this.validationContext } : {}),
-        },
-      ),
-      ...this.asyncErrors,
-    ];
+    return autoCompleteFeature('validation').errors(this);
   }
 
   /** An async validator is running. */
@@ -3765,34 +3714,7 @@ export class WarAutocomplete extends WarElement {
 
   /** Re-runs every validator, including the async ones. */
   revalidate(): readonly AutoCompleteValidationError[] {
-    if (this.asyncValidators?.length) {
-      this.asyncRun?.cancel();
-      this.asyncRun = new AutoCompleteAsyncValidation(
-        this.asyncValidators,
-        this.asyncDebounce,
-        { ...(this.validationMessages ?? {}) },
-      );
-      this.asyncPending = true;
-      void this.asyncRun
-        .run({
-          text: this.model.inputValue,
-          values: this.multiple
-            ? this.selection
-            : this.model.value === null
-              ? []
-              : [this.model.value],
-        })
-        .then((res) => {
-          if (res === undefined) return;
-          this.asyncPending = false;
-          this.asyncErrors = res;
-          this.emit('validity-change', { errors: this.errors });
-          this.requestUpdate();
-        });
-    }
-    this.emit('validity-change', { errors: this.errors });
-    this.requestUpdate();
-    return this.errors;
+    return autoCompleteFeature('validation').revalidate(this);
   }
 
   /** Marks a submit attempt: errors show and the input takes focus when invalid. */
