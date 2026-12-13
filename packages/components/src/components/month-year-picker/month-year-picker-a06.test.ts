@@ -317,4 +317,18 @@ describe('WarMonthYearPicker A06 — Constraints and Disabled Values', () => {
     expect(el.getPeriodState('2026-01').winningReason).toBe('Winter freeze');
     warnSpy.mockRestore();
   });
+
+  it('MONT-A06-F12 Recurring blackout rules', async () => {
+    const el = await makeConstrained({
+      inline: true,
+      viewYear: 2025,
+      blackoutPeriods: ['2025-03'],
+      blackoutRules: [{ months: [12], label: 'Year-end close' }],
+    });
+    // December disabled in 2025 AND 2026; combines with explicit blackoutPeriods via OR
+    expect(el.getPeriodState('2025-12').winningReason).toBe('Year-end close');
+    expect(el.getPeriodState('2026-12').winningReason).toBe('Year-end close');
+    expect(el.getPeriodState('2025-03').disabled).toBe(true);
+    expect(pickerCells(el)[11]?.dataset.state).toBe('blackout');
+  });
 });
