@@ -39,4 +39,21 @@ export const pivotSpecsA14: Record<string, PivotSpec> = {
       state: (el: any) => String((window as any).__b ?? ''),
     },
   ],
+  'PIVO-A14-F03': [
+    'Angular adapter',
+    'Angular binds properties with [prop] and events with (war-event).',
+    {
+      props: {
+        rows: ['region'],
+        columns: ['category'],
+        values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }],
+      },
+      actions: {
+        Show: (el: any) => {
+          (window as any).__b = '[rows] (war-filter-change)';
+        },
+      },
+      state: (el: any) => String((window as any).__b ?? ''),
+    },
+  ],
 };
