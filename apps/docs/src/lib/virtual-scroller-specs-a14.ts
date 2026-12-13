@@ -1,3 +1,4 @@
+import * as typed from '../../../../packages/components/src/components/virtual-scroller/virtual-scroller-types.js';
 import {
   createScrollerPageObject,
   createVisualFixture,
@@ -656,6 +657,63 @@ export const virtualScrollerSpecsA14: VirtualScrollerSpec[] = [
         'an unknown version is rejected clearly',
       );
       copy.remove();
+    },
+  ),
+  spec(
+    'VIRT-A14-F01',
+    'Typed generic items and render context',
+    'The item type reaches the renderer, the key extractor and the events, and a bad key is refused.',
+    {},
+    async (h) => {
+      type Invoice = { id: string; amount: number; paid: boolean };
+      type Contact = { id: number; name: string };
+      const invoices: Invoice[] = nums(10000).map((i) => ({
+        id: `inv-${i}`,
+        amount: i * 3,
+        paid: i % 2 === 0,
+      }));
+      const props = typed.defineWarVirtualScroller({
+        items: invoices,
+        getItemKey: (invoice) => invoice.id,
+        renderItem: ({ item, index }) =>
+          `${index}:${item.id}:${item.amount}:${item.paid}`,
+      });
+      const rows = typed.renderWarVirtualScrollerWindow(props, 0, 2);
+      h.check(
+        rows[0] === '0:inv-0:0:true' && rows[1] === '1:inv-1:3:false',
+        'context.item is the Invoice, with no cast',
+      );
+      const contacts = typed.defineWarVirtualScroller<Contact | Invoice>({
+        items: [{ id: 1, name: 'Ana' }, invoices[0]!],
+        getItemKey: (item) => (typeof item.id === 'number' ? item.id : item.id),
+        renderItem: ({ item }) => ('name' in item ? item.name : item.amount),
+      });
+      h.check(
+        typed.renderWarVirtualScrollerWindow(contacts, 0, 2).join() === 'Ana,0',
+        'a union item type narrows inside the renderer',
+      );
+      let refused = '';
+      try {
+        typed.renderWarVirtualScrollerWindow(
+          { ...props, getItemKey: (() => ({ id: 1 })) as never },
+          0,
+          1,
+        );
+      } catch (error) {
+        refused = (error as Error).message;
+      }
+      h.check(
+        /string or a number/u.test(refused),
+        'a key that is an object is refused',
+      );
+      const el = await make(h, {
+        items: invoices,
+        getItemKey: (i: Invoice) => i.id,
+      });
+      h.check(
+        el.getVisibleRange().end > 0,
+        'the same typed list renders in the element',
+      );
     },
   ),
 ];
