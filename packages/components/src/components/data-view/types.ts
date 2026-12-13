@@ -336,7 +336,17 @@ export interface WarDataViewSlotContext {
   visibleCount: number;
   layout: string;
 }
+export interface WarDataViewToolbarContext {
+  layout: string;
+  selectedCount: number;
+  query: string;
+  sort: WarDataViewSortDescriptor[];
+  setLayout(layout: string): boolean;
+  setSort(field: string | null, direction?: 'asc' | 'desc'): void;
+  setQuery(text: string): void;
+}
 export interface WarDataViewSlots {
+  toolbar?: (context: WarDataViewToolbarContext) => WarDataViewTemplateResult;
   header?: (context: WarDataViewSlotContext) => WarDataViewTemplateResult;
   footer?: (context: WarDataViewSlotContext) => WarDataViewTemplateResult;
 }

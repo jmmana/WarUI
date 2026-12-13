@@ -869,3 +869,59 @@ describe('WarDataView DATA-A03-F04 header and footer slots', () => {
     });
   });
 });
+
+describe('WarDataView DATA-A03-F05 toolbar slot', () => {
+  it('DATA-A03-F05 drives the view from the toolbar, supports bottom position and roving focus', async () => {
+    const element = view();
+    element.data = [
+      { id: 1, name: 'Pear' },
+      { id: 2, name: 'Apple' },
+      { id: 3, name: 'Fig' },
+    ];
+    const sorts = vi.fn();
+    element.addEventListener('war-sort-change', sorts);
+    let context!: import('./types.js').WarDataViewToolbarContext;
+    element.slots = {
+      toolbar: (ctx) => {
+        context = ctx;
+        return html`<button type="button">A</button
+          ><button type="button">B</button>${
+            ctx.selectedCount > 0
+              ? html`<button type="button">Bulk</button>`
+              : ''
+          }`;
+      },
+    };
+    await mount(element);
+    const root = element.shadowRoot!;
+    const bar = root.querySelector('[role="toolbar"]')!;
+    expect(bar.getAttribute('aria-label')).toBe('Toolbar');
+    expect(bar.getAttribute('aria-orientation')).toBe('horizontal');
+    expect(bar.querySelectorAll('button')).toHaveLength(2);
+    context.setQuery('p');
+    await element.updateComplete;
+    expect(element.itemCount).toBe(2);
+    context.setQuery('');
+    context.setSort('name', 'asc');
+    await element.updateComplete;
+    expect(sorts).toHaveBeenCalledTimes(1);
+    expect(
+      [...root.querySelectorAll('[role="row"]')].map((row) =>
+        row.getAttribute('data-key'),
+      ),
+    ).toEqual(['2', '3', '1']);
+    element.selectedKeys = [1];
+    await element.updateComplete;
+    expect(bar.querySelectorAll('button')).toHaveLength(3);
+    const buttons = bar.querySelectorAll('button');
+    buttons[0]!.focus();
+    buttons[0]!.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }),
+    );
+    expect(root.activeElement).toBe(buttons[1]);
+    element.toolbarPosition = 'bottom';
+    await element.updateComplete;
+    const nodes = [...root.querySelectorAll('[role="toolbar"],[role="grid"]')];
+    expect(nodes[0]!.getAttribute('role')).toBe('grid');
+  });
+});

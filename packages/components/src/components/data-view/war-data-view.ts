@@ -62,6 +62,7 @@ import type {
   WarDataViewStateChangeHandler,
   WarDataViewSlotContext,
   WarDataViewSlots,
+  WarDataViewToolbarContext,
   WarDataViewStreamMode,
   WarDataViewSubscribable,
   WarDataViewTemplate,
@@ -222,6 +223,8 @@ export class WarDataView extends WarElement {
     headerTemplate: { attribute: false },
     footerTemplate: { attribute: false },
     slots: { attribute: false },
+    searchText: { attribute: false },
+    toolbarPosition: { attribute: 'toolbar-position', reflect: true },
     templates: { attribute: false },
     fieldMap: { attribute: false },
     layoutTemplates: { attribute: false },
@@ -362,6 +365,8 @@ export class WarDataView extends WarElement {
   ) => WarDataViewTemplateResult;
   /** Named slot renderers; take precedence over headerTemplate and footerTemplate. */
   declare slots?: WarDataViewSlots;
+  declare searchText: string;
+  declare toolbarPosition: 'top' | 'bottom';
   declare layoutTemplates: Partial<
     Record<WarDataViewLayout, WarDataViewItemTemplate>
   >;
@@ -478,6 +483,8 @@ export class WarDataView extends WarElement {
     this.pageSize = 50;
     this.pageIndex = 0;
     this.sortDescriptors = [];
+    this.searchText = '';
+    this.toolbarPosition = 'top';
     this.filterDebounce = 0;
     this.groupDescriptors = [];
     this.optimistic = false;
@@ -730,6 +737,70 @@ export class WarDataView extends WarElement {
   ];
   get items(): readonly WarDataViewItem[] {
     return this.rows;
+  }
+  /** Context handed to the toolbar slot; its methods drive the view directly. */
+  get toolbarContext(): WarDataViewToolbarContext {
+    return {
+      layout: this.layout,
+      selectedCount: this.selectedKeys.length,
+      query: this.searchText,
+      sort: this.sortDescriptors,
+      setLayout: (layout) =>
+        this.setLayout(layout as WarDataViewLayout, 'user'),
+      setSort: (field, direction = 'asc') => {
+        this.sortDescriptors = field ? [{ field, direction }] : [];
+        this.emit('sort-change', { sort: this.sortDescriptors });
+      },
+      setQuery: (text) => {
+        this.searchText = text;
+        this.emit('search-change', { query: text });
+      },
+    };
+  }
+  private toolbarTemplate(
+    position: 'top' | 'bottom',
+  ): WarDataViewTemplateResult | typeof nothing {
+    const template = this.slots?.toolbar;
+    if (!template || this.toolbarPosition !== position) return nothing;
+    const content = this.safeTemplate(() => template(this.toolbarContext));
+    const controls = (root: HTMLElement): HTMLElement[] =>
+      [
+        ...root.querySelectorAll<HTMLElement>(
+          'button, input, select, textarea, [tabindex]',
+        ),
+      ].filter((node) => !node.hasAttribute('disabled'));
+    const rove = (root: HTMLElement, active?: HTMLElement): void =>
+      controls(root).forEach((node, index, all) =>
+        node.setAttribute(
+          'tabindex',
+          (active ? node === active : index === 0) || all.length === 1
+            ? '0'
+            : '-1',
+        ),
+      );
+    return html`<div
+      role="toolbar"
+      aria-label="Toolbar"
+      aria-orientation="horizontal"
+      part="toolbar"
+      @focusin=${(event: FocusEvent) =>
+        rove(event.currentTarget as HTMLElement, event.target as HTMLElement)}
+      @keydown=${(event: KeyboardEvent) => {
+        const key = event.key;
+        if (key !== 'ArrowRight' && key !== 'ArrowLeft') return;
+        const root = event.currentTarget as HTMLElement;
+        const all = controls(root);
+        const at = all.indexOf(event.target as HTMLElement);
+        if (at < 0) return;
+        if ((event.target as HTMLElement).tagName === 'INPUT') return;
+        event.preventDefault();
+        all[
+          (at + (key === 'ArrowRight' ? 1 : all.length - 1)) % all.length
+        ]!.focus();
+      }}
+    >
+      ${content}
+    </div>`;
   }
   /** Context handed to the header and footer slots. */
   get slotContext(): WarDataViewSlotContext {
@@ -1049,6 +1120,28 @@ export class WarDataView extends WarElement {
     let entries = [...this.keyed];
     if (this.filter)
       entries = entries.filter(([, item]) => this.filter?.(item));
+    const needle = this.searchText.trim().toLowerCase();
+    if (needle)
+      entries = entries.filter(([, item]) =>
+        Object.values(item).some(
+          (value) =>
+            (typeof value === 'string' || typeof value === 'number') &&
+            String(value).toLowerCase().includes(needle),
+        ),
+      );
+    if (this.sortDescriptors.length && !this.remoteOperations.sort)
+      entries.sort((a, b) => {
+        for (const { field, direction } of this.sortDescriptors) {
+          const x = a[1][field];
+          const y = b[1][field];
+          const order =
+            typeof x === 'number' && typeof y === 'number'
+              ? x - y
+              : String(x ?? '').localeCompare(String(y ?? ''));
+          if (order) return direction === 'desc' ? -order : order;
+        }
+        return 0;
+      });
     if (this.compare && this.insertPosition === 'sorted')
       entries.sort((a, b) => this.compare!(a[1], b[1]));
     return entries;
@@ -1063,11 +1156,11 @@ export class WarDataView extends WarElement {
     this.attempt = 0;
     this.reindex();
     this.setState(this.itemCount ? 'loaded' : 'empty', reason);
-    if (
-      oldCount !== this.itemCount &&
-      (refreshing || this.footerTemplate || this.slots?.footer)
-    )
-      this.announcement = `Showing ${this.itemCount} of ${this.total ?? this.itemCount}`;
+    if (oldCount !== this.itemCount) {
+      if (this.footerTemplate || this.slots?.footer)
+        this.announcement = `Showing ${this.itemCount} of ${this.total ?? this.itemCount}`;
+      else if (refreshing) this.announcement = `${this.itemCount} items`;
+    }
     this.onDataChange?.(this.rows.length);
     this.emit('data-change', { count: this.rows.length });
     this.requestUpdate();
@@ -2678,7 +2771,7 @@ export class WarDataView extends WarElement {
       this.state === 'loaded' ||
       this.state === 'refreshing' ||
       (this.state === 'error' && this.keepDataOnError);
-    return html`${this.layoutSwitcherTemplate()}${this.slotWrapper('Header', this.slots?.header ?? this.headerTemplate)}
+    return html`${this.toolbarTemplate('top')}${this.layoutSwitcherTemplate()}${this.slotWrapper('Header', this.slots?.header ?? this.headerTemplate)}
       <div
         role="grid"
         aria-label="Data view"
@@ -2831,6 +2924,7 @@ export class WarDataView extends WarElement {
           : nothing
       }
       ${this.slotWrapper('Footer', this.slots?.footer ?? this.footerTemplate)}
+      ${this.toolbarTemplate('bottom')}
       <div role="status" aria-live="polite">${this.announcement}</div>`;
   }
 }
