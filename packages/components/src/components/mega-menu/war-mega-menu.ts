@@ -16,6 +16,7 @@ import {
   type WarMegaMenuPoint,
   type WarMegaMenuSection,
 } from './mega-menu-model.js';
+import { megaBottomBarSplit } from './mega-menu-extras.js';
 import { megaMenuStyles } from './mega-menu-styles.js';
 
 export interface WarMegaMenuState {
@@ -98,6 +99,9 @@ export class WarMegaMenu extends WarKitElement {
     roving: { type: Boolean },
     focusReturn: { type: Boolean, attribute: 'focus-return' },
     safeAreas: { type: Boolean, attribute: 'safe-areas', reflect: true },
+    moreItems: { type: Number, attribute: 'more-items' },
+    fallback: { type: Boolean, reflect: true },
+    printLayout: { type: Boolean, attribute: 'print-layout', reflect: true },
     now: { attribute: false },
   };
 
@@ -119,7 +123,7 @@ export class WarMegaMenu extends WarKitElement {
   declare width: 'contained' | 'full';
   declare columns: number;
   declare collapseBelow: number;
-  declare mobileMode: 'accordion' | 'drilldown' | 'drawer';
+  declare mobileMode: 'accordion' | 'drilldown' | 'drawer' | 'bottom';
   declare overflow: 'none' | 'more';
   declare searchable: boolean;
   declare currentHref: string;
@@ -133,6 +137,10 @@ export class WarMegaMenu extends WarKitElement {
   declare roving: boolean;
   declare focusReturn: boolean;
   declare safeAreas: boolean;
+  declare moreItems: number;
+  declare fallback: boolean;
+  declare printLayout: boolean;
+  private moreOpen = false;
   declare now: (() => number) | null;
 
   private opened = '';
@@ -186,6 +194,9 @@ export class WarMegaMenu extends WarKitElement {
     this.columns = 3;
     this.collapseBelow = 0;
     this.mobileMode = 'accordion';
+    this.moreItems = 4;
+    this.fallback = false;
+    this.printLayout = false;
     this.overflow = 'none';
     this.searchable = false;
     this.currentHref = '';
@@ -1255,6 +1266,69 @@ export class WarMegaMenu extends WarKitElement {
     </div>`;
   }
 
+  private plainList(model: WarMegaMenuItem[], cls: string): TemplateResult {
+    const links = (list: readonly WarMegaMenuLink[]): TemplateResult => html`<ul>
+      ${list.map(
+        (l) =>
+          html`<li>
+            <a href=${l.href ?? '#'}>${this.textFor(l.label)}</a>${l.children?.length ? links(l.children) : nothing}
+          </li>`,
+      )}
+    </ul>`;
+    return html`<nav
+      class=${cls}
+      part="plain"
+      aria-label=${this.label || this.text('megaLabel')}
+    >
+      <ul>
+        ${model.map(
+          (item) => html`<li>
+            ${item.href ? html`<a href=${item.href}>${this.textFor(item.label)}</a>` : html`<span>${this.textFor(item.label)}</span>`}
+            ${this.linksOf(item).length ? links(this.linksOf(item)) : nothing}
+          </li>`,
+        )}
+      </ul>
+    </nav>`;
+  }
+
+  private bottomBar(model: WarMegaMenuItem[]): TemplateResult {
+    const { main, more: rest } = megaBottomBarSplit(model, this.moreItems);
+    const entry = (item: WarMegaMenuItem): TemplateResult => html`<li>
+      <a
+        class="item"
+        part="item"
+        href=${item.href ?? this.linksOf(item)[0]?.href ?? '#'}
+        aria-current=${this.isCurrent(item.href) ? 'page' : nothing}
+        @click=${(e: Event) => this.onLink({ id: item.id, label: item.label, href: item.href }, item, e)}
+        >${this.textFor(item.label)}${this.badge(item.badge)}</a
+      >
+    </li>`;
+    return html`<div class="drawer" id="mobile-menu" part="drawer" data-mode="bottom">
+      ${rest.length && this.moreOpen ? html`<ul class="more">${rest.map(entry)}</ul>` : nothing}
+      <ul class="tabbar">
+        ${main.map(entry)}
+        ${
+          rest.length
+            ? html`<li>
+                <button
+                  type="button"
+                  class="item more-button"
+                  part="item"
+                  aria-expanded=${this.moreOpen ? 'true' : 'false'}
+                  @click=${() => {
+                    this.moreOpen = !this.moreOpen;
+                    this.requestUpdate();
+                  }}
+                >
+                  ${this.text('megaMore')}
+                </button>
+              </li>`
+            : nothing
+        }
+      </ul>
+    </div>`;
+  }
+
   private swipe(event: PointerEvent): void {
     if (this.mobileMode !== 'drawer' || event.pointerType === 'mouse') return;
     const start = event.clientX;
@@ -1326,6 +1400,8 @@ export class WarMegaMenu extends WarKitElement {
         }
       : null;
     const panelItem = this.opened === '__more' ? more : openItem;
+    if (this.fallback)
+      return this.kit(html`${this.plainList(model, 'plain')}${this.renderExtras()}`);
     return this.kit(
       html`<nav aria-label=${this.label || this.text('megaLabel')}>
           ${this.skipTarget ? html`<a class="skip" href=${this.skipTarget}>${this.text('megaSkip')}</a>` : nothing}
@@ -1337,7 +1413,9 @@ export class WarMegaMenu extends WarKitElement {
           >
             <slot name="start"></slot>
             ${
-              this.collapsedNow
+              this.collapsedNow && this.mobileMode === 'bottom'
+                ? nothing
+                : this.collapsedNow
                 ? html`<button
                     type="button"
                     class="burger"
@@ -1427,7 +1505,9 @@ export class WarMegaMenu extends WarKitElement {
               : nothing
           }
           ${
-            this.collapsedNow && this.mobileOpen
+            this.collapsedNow && this.mobileMode === 'bottom'
+              ? this.bottomBar(model)
+              : this.collapsedNow && this.mobileOpen
               ? html`${
                   this.mobileMode === 'drawer'
                     ? html`<div
@@ -1444,6 +1524,7 @@ export class WarMegaMenu extends WarKitElement {
           }
           ${this.card ? html`<div class="card" role="tooltip" part="card" style="inset-inline-start:${this.card.x}px;inset-block-start:${this.card.y}px">${this.card.text}</div>` : nothing}
         </nav>
+        ${this.printLayout ? this.plainList(model, 'plain print-only') : nothing}
         ${this.renderExtras()}`,
     );
   }
