@@ -231,6 +231,22 @@ type NativeElement = HTMLElement & {
   preserveStateOnResize?: boolean;
   tapSlop?: number;
   pressDelay?: number;
+  renderMode?: 'text' | 'html';
+  sanitizer?: ((html: string) => string) | undefined;
+  cspNonce?: string;
+  strictData?: boolean;
+  labelFallback?: 'value' | 'placeholder' | 'skip';
+  maxSearchLength?: number;
+  maxLabelLength?: number;
+  maxOptions?: number;
+  ignoreKeyRepeat?: boolean;
+  requestTimeoutMs?: number;
+  validateResponse?: ((response: unknown) => boolean) | undefined;
+  maxPasteTokens?: number;
+  validateCreate?: ((text: string) => boolean | string) | undefined;
+  createNormalize?: boolean;
+  diagnostics?: boolean;
+  errorReporting?: 'once' | 'every' | 'silent';
   beforePointerSelect?:
     ((ctx: MultiSelectPointerContext) => boolean | void) | undefined;
   pinnedValues?: readonly unknown[];
@@ -526,6 +542,22 @@ export interface WarMultiSelectProps extends Omit<
   | 'preserveStateOnResize'
   | 'tapSlop'
   | 'pressDelay'
+  | 'renderMode'
+  | 'sanitizer'
+  | 'cspNonce'
+  | 'strictData'
+  | 'labelFallback'
+  | 'maxSearchLength'
+  | 'maxLabelLength'
+  | 'maxOptions'
+  | 'ignoreKeyRepeat'
+  | 'requestTimeoutMs'
+  | 'validateResponse'
+  | 'maxPasteTokens'
+  | 'validateCreate'
+  | 'createNormalize'
+  | 'diagnostics'
+  | 'errorReporting'
   | 'beforePointerSelect'
   | 'pinnedValues'
   | 'canReorder'
@@ -833,6 +865,22 @@ export interface WarMultiSelectProps extends Omit<
   preserveStateOnResize?: boolean;
   tapSlop?: number;
   pressDelay?: number;
+  renderMode?: 'text' | 'html';
+  sanitizer?: ((html: string) => string) | undefined;
+  cspNonce?: string;
+  strictData?: boolean;
+  labelFallback?: 'value' | 'placeholder' | 'skip';
+  maxSearchLength?: number;
+  maxLabelLength?: number;
+  maxOptions?: number;
+  ignoreKeyRepeat?: boolean;
+  requestTimeoutMs?: number;
+  validateResponse?: ((response: unknown) => boolean) | undefined;
+  maxPasteTokens?: number;
+  validateCreate?: ((text: string) => boolean | string) | undefined;
+  createNormalize?: boolean;
+  diagnostics?: boolean;
+  errorReporting?: 'once' | 'every' | 'silent';
   beforePointerSelect?:
     ((ctx: MultiSelectPointerContext) => boolean | void) | undefined;
   pinnedValues?: readonly unknown[];
@@ -1156,6 +1204,22 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       preserveStateOnResize,
       tapSlop,
       pressDelay,
+      renderMode,
+      sanitizer,
+      cspNonce,
+      strictData,
+      labelFallback,
+      maxSearchLength,
+      maxLabelLength,
+      maxOptions,
+      ignoreKeyRepeat,
+      requestTimeoutMs,
+      validateResponse,
+      maxPasteTokens,
+      validateCreate,
+      createNormalize,
+      diagnostics,
+      errorReporting,
       beforePointerSelect,
       pinnedValues,
       canReorder,
@@ -1484,6 +1548,24 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
         node.preserveStateOnResize = preserveStateOnResize;
       if (tapSlop !== undefined) node.tapSlop = tapSlop;
       if (pressDelay !== undefined) node.pressDelay = pressDelay;
+      if (renderMode !== undefined) node.renderMode = renderMode;
+      if (sanitizer !== undefined) node.sanitizer = sanitizer;
+      if (cspNonce !== undefined) node.cspNonce = cspNonce;
+      if (strictData !== undefined) node.strictData = strictData;
+      if (labelFallback !== undefined) node.labelFallback = labelFallback;
+      if (maxSearchLength !== undefined) node.maxSearchLength = maxSearchLength;
+      if (maxLabelLength !== undefined) node.maxLabelLength = maxLabelLength;
+      if (maxOptions !== undefined) node.maxOptions = maxOptions;
+      if (ignoreKeyRepeat !== undefined) node.ignoreKeyRepeat = ignoreKeyRepeat;
+      if (requestTimeoutMs !== undefined)
+        node.requestTimeoutMs = requestTimeoutMs;
+      if (validateResponse !== undefined)
+        node.validateResponse = validateResponse;
+      if (maxPasteTokens !== undefined) node.maxPasteTokens = maxPasteTokens;
+      if (validateCreate !== undefined) node.validateCreate = validateCreate;
+      if (createNormalize !== undefined) node.createNormalize = createNormalize;
+      if (diagnostics !== undefined) node.diagnostics = diagnostics;
+      if (errorReporting !== undefined) node.errorReporting = errorReporting;
       if (beforePointerSelect !== undefined)
         node.beforePointerSelect = beforePointerSelect;
       if (pinnedValues !== undefined) node.pinnedValues = pinnedValues;

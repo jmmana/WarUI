@@ -83,6 +83,36 @@ import {
   type MultiSelectInputModality,
   type MultiSelectPanelMode,
 } from './ms-mobile.js';
+import {
+  MULTI_SELECT_MODERATE_POLICY,
+  MULTI_SELECT_STRICT_POLICY,
+  MultiSelectDedupe,
+  multiSelectAuditConfig,
+  multiSelectCleanOptions,
+  multiSelectClamp,
+  multiSelectLabelOf,
+  multiSelectOwnConfig,
+  multiSelectParsePaste,
+  multiSelectSafeAssign,
+  multiSelectSafeCall,
+  multiSelectSanitizeHtml,
+  multiSelectSanitizeText,
+  multiSelectWithTimeout,
+  type MultiSelectAuditFinding,
+} from './ms-safety.js';
+import {
+  MULTI_SELECT_STATE_CATALOG,
+  MultiSelectAnnouncementLog,
+  multiSelectAuditA11y,
+  multiSelectConformance,
+  multiSelectPseudoLocalize,
+  multiSelectSelfCheck,
+  multiSelectTransitionTable,
+  type MultiSelectAuditIssue,
+  type MultiSelectConformanceCheck,
+  type MultiSelectSelfCheckItem,
+  type MultiSelectTransitionTable,
+} from './ms-quality.js';
 import { MsI18n, msInterpolate } from './ms-i18n.js';
 import {
   MultiSelectTypeBuffer,
@@ -566,6 +596,23 @@ export class WarMultiSelect extends WarElement {
     },
     tapSlop: { type: Number, attribute: 'tap-slop' },
     pressDelay: { type: Number, attribute: 'press-delay' },
+    renderMode: { type: String, attribute: 'render-mode' },
+    sanitizer: { attribute: false },
+    cspNonce: { type: String, attribute: 'csp-nonce' },
+    strictData: { type: Boolean, attribute: 'strict-data' },
+    labelFallback: { type: String, attribute: 'label-fallback' },
+    maxSearchLength: { type: Number, attribute: 'max-search-length' },
+    maxLabelLength: { type: Number, attribute: 'max-label-length' },
+    maxOptions: { type: Number, attribute: 'max-options' },
+    ignoreKeyRepeat: { type: Boolean, attribute: 'ignore-key-repeat' },
+    requestTimeoutMs: { type: Number, attribute: 'request-timeout-ms' },
+    validateResponse: { attribute: false },
+    maxPasteTokens: { type: Number, attribute: 'max-paste-tokens' },
+    validateCreate: { attribute: false },
+    createNormalize: { type: Boolean, attribute: 'create-normalize' },
+    diagnostics: { type: Boolean, attribute: 'diagnostics' },
+    errorReporting: { type: String, attribute: 'error-reporting' },
+    pseudoLocalize: { type: Boolean, attribute: 'pseudo-localize' },
     touchReorderDelay: { type: Number, attribute: 'touch-reorder-delay' },
     beforePointerSelect: { attribute: false },
     pinnedValues: { attribute: false },
@@ -1549,6 +1596,40 @@ export class WarMultiSelect extends WarElement {
   declare tapSlop: number;
   /** Milliseconds a touch must stay down to count (A23-F18). */
   declare pressDelay: number;
+  /** Whether templates produce text or sanitized HTML (A24-F05). */
+  declare renderMode: 'text' | 'html';
+  /** Required to use renderMode html (A24-F05). */
+  declare sanitizer: ((html: string) => string) | undefined;
+  /** Nonce for stylesheets the field injects (A24-F08). */
+  declare cspNonce: string;
+  /** Treat malformed data as an error instead of repairing it (A24-F09). */
+  declare strictData: boolean;
+  /** What shows when an option has no label (A24-F11). */
+  declare labelFallback: 'value' | 'placeholder' | 'skip';
+  /** Longest search text accepted; 0 is unlimited (A24-F13). */
+  declare maxSearchLength: number;
+  /** Longest option label shown; 0 is unlimited (A24-F13). */
+  declare maxLabelLength: number;
+  /** Most options accepted; 0 is unlimited (A24-F13). */
+  declare maxOptions: number;
+  /** Ignores repeated keydown events from a held key (A24-F16). */
+  declare ignoreKeyRepeat: boolean;
+  /** Remote requests time out after this many ms; 0 is never (A24-F20). */
+  declare requestTimeoutMs: number;
+  /** Checks a remote response before it is used (A24-F21). */
+  declare validateResponse: ((response: unknown) => boolean) | undefined;
+  /** Most values taken from one paste (A24-F22). */
+  declare maxPasteTokens: number;
+  /** Accepts, rejects or rewrites created text (A24-F23). */
+  declare validateCreate: ((text: string) => boolean | string) | undefined;
+  /** NFC-normalizes created text and strips control characters (A24-F23). */
+  declare createNormalize: boolean;
+  /** Emits security-warning events for risky configuration (A24-F26). */
+  declare diagnostics: boolean;
+  /** How often a throwing callback is reported (A24-F25). */
+  declare errorReporting: 'once' | 'every' | 'silent';
+  /** Shows built-in texts pseudo-localized to expose clipping (A25-F16). */
+  declare pseudoLocalize: boolean;
   private touchLift = -1;
   private readonly touchTimer = new MultiSelectLongPress();
   /** Pointer hook that can veto a pending selection by returning false (A13-F24). */
@@ -1965,6 +2046,23 @@ export class WarMultiSelect extends WarElement {
     this.longPressSelect = false;
     this.longPressMs = 500;
     this.touchReorderDelay = 400;
+    this.pseudoLocalize = false;
+    this.errorReporting = 'every';
+    this.diagnostics = false;
+    this.createNormalize = true;
+    this.validateCreate = undefined;
+    this.maxPasteTokens = 200;
+    this.validateResponse = undefined;
+    this.requestTimeoutMs = 0;
+    this.ignoreKeyRepeat = true;
+    this.maxOptions = 0;
+    this.maxLabelLength = 0;
+    this.maxSearchLength = 200;
+    this.labelFallback = 'value';
+    this.strictData = false;
+    this.cspNonce = '';
+    this.sanitizer = undefined;
+    this.renderMode = 'text';
     this.pressDelay = 0;
     this.tapSlop = 10;
     this.preserveStateOnResize = true;
@@ -2873,6 +2971,8 @@ export class WarMultiSelect extends WarElement {
   /** Speaks a message through the status region at announcePoliteness (A18-F07). */
   announceText(text: string): void {
     this.announcement = text;
+    this.lastLogged = text;
+    this.announcementLog.add(text);
     this.emit('announce', { text, politeness: this.announcePoliteness });
     this.requestUpdate();
   }
@@ -3467,6 +3567,183 @@ export class WarMultiSelect extends WarElement {
     </select>`;
   }
 
+  private readonly reported = new Set<string>();
+  private readonly actionGuard = new MultiSelectDedupe(50);
+
+  /** Sanitizes template HTML with a strict or moderate allowlist (A24-F05, F06). */
+  sanitize(html: string, preset: 'strict' | 'moderate' = 'strict'): string {
+    const policy =
+      preset === 'moderate'
+        ? MULTI_SELECT_MODERATE_POLICY
+        : MULTI_SELECT_STRICT_POLICY;
+    const clean = multiSelectSanitizeHtml(html, policy, this.ownerDocument);
+    return this.sanitizer ? this.sanitizer(clean) : clean;
+  }
+
+  /** Repairs any options input, reporting what changed through war-data-warning (A24-F09). */
+  cleanOptions(raw: unknown): unknown[] {
+    const { options, warnings } = multiSelectCleanOptions(raw);
+    if (this.strictData && warnings.length > 0)
+      this.emit('data-warning', { warnings, strict: true });
+    else if (warnings.length > 0) this.emit('data-warning', { warnings });
+    if (this.maxOptions > 0 && options.length > this.maxOptions) {
+      this.emit('limit-exceeded', {
+        limit: 'maxOptions',
+        max: this.maxOptions,
+        size: options.length,
+      });
+      return options.slice(0, this.maxOptions);
+    }
+    return options;
+  }
+
+  /** Label for an option, applying labelFallback and maxLabelLength (A24-F11, F13). */
+  labelFor(item: unknown): string | undefined {
+    const text = multiSelectLabelOf(
+      item,
+      this.textField || 'label',
+      this.labelFallback,
+      '(no label)',
+      this.valueField || 'value',
+    );
+    if (text === undefined || this.maxLabelLength <= 0) return text;
+    return multiSelectClamp(text, this.maxLabelLength).text;
+  }
+
+  /** Merges a config object without ever writing a hostile key (A24-F12). */
+  applyConfig(config: unknown): string[] {
+    const { dropped } = multiSelectSafeAssign(
+      this as unknown as Record<string, unknown>,
+      multiSelectOwnConfig(config),
+    );
+    if (dropped.length)
+      this.emit('security-warning', { code: 'HOSTILE_KEYS', keys: dropped });
+    return dropped;
+  }
+
+  /** True for the first of repeated identical actions; held keys and ghost clicks return false (A24-F15, F16). */
+  acceptAction(key: string, repeat = false): boolean {
+    if (repeat && this.ignoreKeyRepeat) return false;
+    return this.actionGuard.accept(key);
+  }
+
+  /** Splits pasted text into at most maxPasteTokens clean values (A24-F22). */
+  parsePaste(text: string): { tokens: string[]; truncated: boolean } {
+    const out = multiSelectParsePaste(
+      text,
+      this.pasteDelimiters ?? ',;',
+      this.maxPasteTokens,
+    );
+    this.emit('paste-result', out);
+    return out;
+  }
+
+  /** Checks created text through createNormalize and validateCreate (A24-F23). */
+  checkCreate(text: string): string | undefined {
+    const t = this.createNormalize ? multiSelectSanitizeText(text) : text;
+    if (t === '') return undefined;
+    const verdict = this.validateCreate ? this.validateCreate(t) : true;
+    if (verdict === false) {
+      this.emit('create-rejected', { text });
+      return undefined;
+    }
+    return typeof verdict === 'string' ? verdict : t;
+  }
+
+  /** Runs a developer callback and keeps a throw from breaking the field (A24-F25). */
+  guarded<A extends unknown[], R>(
+    name: string,
+    fn: ((...args: A) => R) | undefined,
+    fallback: R,
+    ...args: A
+  ): R {
+    return multiSelectSafeCall(
+      name,
+      fn,
+      fallback,
+      (n, error) => {
+        if (this.errorReporting === 'silent') return;
+        if (this.errorReporting === 'once' && this.reported.has(n)) return;
+        this.reported.add(n);
+        this.emit('callback-error', { name: n, error });
+      },
+      ...args,
+    );
+  }
+
+  /** Lists risky settings in the current configuration (A24-F26). */
+  auditConfig(): MultiSelectAuditFinding[] {
+    const findings = multiSelectAuditConfig({
+      renderMode: this.renderMode,
+      hasSanitizer: this.sanitizer !== undefined,
+      hasTrustedTypes: false,
+      maxSearchLength: this.maxSearchLength,
+      maxOptions: this.maxOptions,
+      remote: this.dataSource !== undefined,
+      requestTimeoutMs: this.requestTimeoutMs,
+    });
+    if (this.diagnostics)
+      for (const f of findings) this.emit('security-warning', f);
+    return findings;
+  }
+
+  /** Every announcement spoken since mount, newest last (A25-F11). */
+  readonly announcementLog = new MultiSelectAnnouncementLog();
+  private lastLogged = '';
+
+  /** State and event table of the field for the enabled features (A25-F04). */
+  exportTransitionTable(): MultiSelectTransitionTable {
+    return multiSelectTransitionTable({
+      searchable: this.filterable,
+      maxSelected: this.maxSelected !== undefined,
+      creatable: this.allowCreate,
+    });
+  }
+
+  /** Structural accessibility audit of the rendered field (A25-F10). */
+  runA11yAudit(): MultiSelectAuditIssue[] {
+    return multiSelectAuditA11y(this.renderRoot, this.label || undefined);
+  }
+
+  /** Part name that holds focus inside the field, or undefined (A25-F13). */
+  getFocusedPart(): string | undefined {
+    const active = (this.renderRoot as ShadowRoot).activeElement;
+    return active?.getAttribute('part')?.split(' ')[0];
+  }
+
+  /** Visual states the gallery covers (A25-F14). */
+  stateCatalog(): readonly string[] {
+    return MULTI_SELECT_STATE_CATALOG;
+  }
+
+  /** Puts the field into one catalog state (A25-F14). */
+  applyCatalogState(name: string): boolean {
+    this.disabled = name === 'disabled';
+    this.readonly = name === 'readonly';
+    this.maxSelected =
+      name === 'max-reached' ? this.model.values.length || 1 : undefined;
+    if (name === 'empty') this.value = [];
+    if (name === 'open') this.show();
+    return MULTI_SELECT_STATE_CATALOG.includes(name);
+  }
+
+  /** Runtime features this browser provides (A25-F17). */
+  selfCheck(): MultiSelectSelfCheckItem[] {
+    return multiSelectSelfCheck();
+  }
+
+  /** Pseudo-localized copy of a text (A25-F16). */
+  pseudo(text: string): string {
+    return multiSelectPseudoLocalize(text);
+  }
+
+  /** Contract checks of this renderer (A25-F26). */
+  conformance(): MultiSelectConformanceCheck[] {
+    return multiSelectConformance(
+      this as unknown as HTMLElement & { options: unknown; value: unknown },
+    );
+  }
+
   /** Folds or unfolds a group by its key. */
   toggleGroup(key: string): void {
     this.groupModel?.toggle(key);
@@ -3919,10 +4196,24 @@ export class WarMultiSelect extends WarElement {
       note('start', query);
       const aborted = (): boolean =>
         (ctx as { signal?: AbortSignal }).signal?.aborted === true;
-      return Promise.resolve(user({ ...ctx, params: this.sourceParams })).then(
+      return multiSelectWithTimeout(
+        Promise.resolve(user({ ...ctx, params: this.sourceParams })),
+        this.requestTimeoutMs,
+      ).then(
         (res) => {
           if (aborted()) {
             note('abort', query);
+            return [];
+          }
+          if (this.validateResponse && !this.validateResponse(res)) {
+            this.emit('data-warning', {
+              warnings: [
+                {
+                  code: 'RESPONSE_REJECTED',
+                  message: 'validateResponse refused the response',
+                },
+              ],
+            });
             return [];
           }
           const mapped = multiSelectMapResponse(res, this.transformResponse);
@@ -4169,6 +4460,10 @@ export class WarMultiSelect extends WarElement {
       this.animation === 'none' ? '0ms' : `${this.animationDuration}ms`,
     );
     this.toggleAttribute('data-safe-area', this.respectSafeArea);
+    if (this.announcement !== this.lastLogged) {
+      this.lastLogged = this.announcement;
+      this.announcementLog.add(this.announcement);
+    }
     this.toggleAttribute('data-focused', this.focused);
     this.toggleAttribute('data-open', this.open);
     this.toggleAttribute('data-disabled', this.disabled);
@@ -4807,7 +5102,18 @@ export class WarMultiSelect extends WarElement {
   };
 
   private readonly onInput = (event: Event): void => {
-    const typed = (event.target as HTMLInputElement).value;
+    const clamped = multiSelectClamp(
+      (event.target as HTMLInputElement).value,
+      this.maxSearchLength,
+    );
+    const typed = clamped.text;
+    if (clamped.cut) {
+      (event.target as HTMLInputElement).value = typed;
+      this.emit('limit-exceeded', {
+        limit: 'maxSearchLength',
+        max: this.maxSearchLength,
+      });
+    }
     const composing = (event as InputEvent).isComposing;
     if (this.allowCreate && !composing && /[，、；]$/u.test(typed)) {
       this.create(typed.slice(0, -1));

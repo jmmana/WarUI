@@ -92,7 +92,7 @@ export function multiSelectCleanOptions(raw: unknown): {
   }
   let list: unknown[];
   if (Array.isArray(raw)) list = [...(raw as unknown[])];
-  else if (raw instanceof Set) list = [...(raw as unknown[])];
+  else if (raw instanceof Set) list = [...(raw as Set<unknown>)];
   else if (typeof raw === 'object') {
     warnings.push({
       code: 'OPTIONS_MAP',
@@ -338,4 +338,14 @@ export function multiSelectAuditConfig(c: {
       message: 'remote requests never time out',
     });
   return out;
+}
+
+/** Own enumerable config keys of a plain object, safe to merge (arrays and primitives give nothing). */
+export function multiSelectOwnConfig(
+  config: unknown,
+  _target?: unknown,
+): Record<string, unknown> {
+  if (typeof config !== 'object' || config === null || Array.isArray(config))
+    return {};
+  return Object.fromEntries(Object.entries(config as Record<string, unknown>));
 }

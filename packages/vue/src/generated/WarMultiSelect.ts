@@ -228,6 +228,22 @@ type NativeElement = HTMLElement & {
   preserveStateOnResize?: boolean;
   tapSlop?: number;
   pressDelay?: number;
+  renderMode?: 'text' | 'html';
+  sanitizer?: ((html: string) => string) | undefined;
+  cspNonce?: string;
+  strictData?: boolean;
+  labelFallback?: 'value' | 'placeholder' | 'skip';
+  maxSearchLength?: number;
+  maxLabelLength?: number;
+  maxOptions?: number;
+  ignoreKeyRepeat?: boolean;
+  requestTimeoutMs?: number;
+  validateResponse?: ((response: unknown) => boolean) | undefined;
+  maxPasteTokens?: number;
+  validateCreate?: ((text: string) => boolean | string) | undefined;
+  createNormalize?: boolean;
+  diagnostics?: boolean;
+  errorReporting?: 'once' | 'every' | 'silent';
   beforePointerSelect?:
     ((ctx: MultiSelectPointerContext) => boolean | void) | undefined;
   pinnedValues?: readonly unknown[];
@@ -683,6 +699,36 @@ export const WarMultiSelect = defineComponent({
     preserveStateOnResize: { type: Boolean, default: undefined },
     tapSlop: Number,
     pressDelay: Number,
+    renderMode: { type: null as unknown as PropType<'text' | 'html'> },
+    sanitizer: {
+      type: null as unknown as PropType<((html: string) => string) | undefined>,
+    },
+    cspNonce: String,
+    strictData: { type: Boolean, default: undefined },
+    labelFallback: {
+      type: null as unknown as PropType<'value' | 'placeholder' | 'skip'>,
+    },
+    maxSearchLength: Number,
+    maxLabelLength: Number,
+    maxOptions: Number,
+    ignoreKeyRepeat: { type: Boolean, default: undefined },
+    requestTimeoutMs: Number,
+    validateResponse: {
+      type: null as unknown as PropType<
+        ((response: unknown) => boolean) | undefined
+      >,
+    },
+    maxPasteTokens: Number,
+    validateCreate: {
+      type: null as unknown as PropType<
+        ((text: string) => boolean | string) | undefined
+      >,
+    },
+    createNormalize: { type: Boolean, default: undefined },
+    diagnostics: { type: Boolean, default: undefined },
+    errorReporting: {
+      type: null as unknown as PropType<'once' | 'every' | 'silent'>,
+    },
     beforePointerSelect: {
       type: null as unknown as PropType<
         ((ctx: MultiSelectPointerContext) => boolean | void) | undefined
@@ -1267,6 +1313,33 @@ export const WarMultiSelect = defineComponent({
           node.preserveStateOnResize = props.preserveStateOnResize;
         if (props.tapSlop !== undefined) node.tapSlop = props.tapSlop;
         if (props.pressDelay !== undefined) node.pressDelay = props.pressDelay;
+        if (props.renderMode !== undefined) node.renderMode = props.renderMode;
+        if (props.sanitizer !== undefined) node.sanitizer = props.sanitizer;
+        if (props.cspNonce !== undefined) node.cspNonce = props.cspNonce;
+        if (props.strictData !== undefined) node.strictData = props.strictData;
+        if (props.labelFallback !== undefined)
+          node.labelFallback = props.labelFallback;
+        if (props.maxSearchLength !== undefined)
+          node.maxSearchLength = props.maxSearchLength;
+        if (props.maxLabelLength !== undefined)
+          node.maxLabelLength = props.maxLabelLength;
+        if (props.maxOptions !== undefined) node.maxOptions = props.maxOptions;
+        if (props.ignoreKeyRepeat !== undefined)
+          node.ignoreKeyRepeat = props.ignoreKeyRepeat;
+        if (props.requestTimeoutMs !== undefined)
+          node.requestTimeoutMs = props.requestTimeoutMs;
+        if (props.validateResponse !== undefined)
+          node.validateResponse = props.validateResponse;
+        if (props.maxPasteTokens !== undefined)
+          node.maxPasteTokens = props.maxPasteTokens;
+        if (props.validateCreate !== undefined)
+          node.validateCreate = props.validateCreate;
+        if (props.createNormalize !== undefined)
+          node.createNormalize = props.createNormalize;
+        if (props.diagnostics !== undefined)
+          node.diagnostics = props.diagnostics;
+        if (props.errorReporting !== undefined)
+          node.errorReporting = props.errorReporting;
         if (props.beforePointerSelect !== undefined)
           node.beforePointerSelect = props.beforePointerSelect;
         if (props.pinnedValues !== undefined)

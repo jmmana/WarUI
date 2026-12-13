@@ -1,5 +1,19 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import {
+  MULTI_SELECT_MODERATE_POLICY,
+  MultiSelectDedupe,
+  multiSelectCleanOptions,
+  multiSelectClamp,
+  multiSelectLabelOf,
+  multiSelectParsePaste,
+  multiSelectSafeAssign,
+  multiSelectSafeCall,
+  multiSelectSanitizeHtml,
+  multiSelectSanitizeText,
+  multiSelectValidateResponse,
+  multiSelectWithTimeout,
+} from './ms-safety.js';
+import {
   multiSelectIsTap,
   multiSelectKeyboardInset,
   multiSelectNearestSnap,
@@ -637,7 +651,9 @@ describe('MULT-A22 performance', () => {
     });
     const seen: { added: unknown[]; coalesced?: boolean }[] = [];
     el.addEventListener('war-change', (ev) =>
-      seen.push((ev as CustomEvent).detail),
+      seen.push(
+        (ev as CustomEvent<{ added: unknown[]; coalesced?: boolean }>).detail,
+      ),
     );
     let adds = 0;
     el.addEventListener('war-tag-add', () => adds++);
@@ -743,5 +759,109 @@ describe('MULT-A23 mobile', () => {
         modalityAware: true,
       }),
     ).toBe('sheet');
+  });
+});
+
+describe('MULT-A24 security and robustness', () => {
+  it('sanitizes html, repairs options and drops hostile keys', () => {
+    const dirty =
+      '<b onclick="x()">ok</b><script>bad()</script><a href="javascript:alert(1)">l</a><img src=x onerror=y>';
+    const strict = multiSelectSanitizeHtml(dirty);
+    expect(strict).toBe('<b>ok</b>l');
+    const moderate = multiSelectSanitizeHtml(
+      '<a href="javascript:alert(1)" title="t">l</a><a href="https://x.test">m</a>',
+      MULTI_SELECT_MODERATE_POLICY,
+    );
+    expect(moderate).not.toContain('javascript');
+    expect(moderate).toContain('https://x.test');
+    expect(multiSelectCleanOptions(null).warnings[0]?.code).toBe(
+      'OPTIONS_MISSING',
+    );
+    expect(multiSelectCleanOptions(new Set(['a', null])).options).toEqual([
+      'a',
+    ]);
+    const merged = multiSelectSafeAssign(
+      {} as Record<string, unknown>,
+      JSON.parse('{"__proto__": {"polluted": true}, "ok": 1}'),
+    );
+    expect(merged.dropped).toEqual(['__proto__']);
+    expect(({} as { polluted?: boolean }).polluted).toBeUndefined();
+    expect(multiSelectLabelOf({ value: 7 }, 'label', 'value')).toBe('7');
+    expect(multiSelectLabelOf({ value: 7 }, 'label', 'skip')).toBeUndefined();
+  });
+
+  it('limits, parses paste and isolates callbacks', async () => {
+    expect(multiSelectClamp('abcdef', 3)).toEqual({ text: 'abc', cut: true });
+    expect(multiSelectParsePaste('a, b;​ c,<b>d</b>,a', ',;', 3)).toEqual({
+      tokens: ['a', 'b', 'c'],
+      truncated: true,
+    });
+    const d = new MultiSelectDedupe(50, () => 0);
+    expect(d.accept('x')).toBe(true);
+    expect(d.accept('x')).toBe(false);
+    await expect(
+      multiSelectWithTimeout(new Promise(() => undefined), 5),
+    ).rejects.toThrow('timeout');
+    const seen: string[] = [];
+    const out = multiSelectSafeCall(
+      'f',
+      () => {
+        throw new Error('x');
+      },
+      'fallback',
+      (n) => seen.push(n),
+    );
+    expect(out).toBe('fallback');
+    expect(seen).toEqual(['f']);
+    expect(multiSelectValidateResponse('<html>').warnings[0]?.code).toBe(
+      'RESPONSE_SHAPE',
+    );
+    expect(multiSelectSanitizeText('a​b\u0007c')).toBe('abc');
+  });
+
+  it('audits, checks created text and reports callback errors once', async () => {
+    const el = await make((e) => {
+      e.options = ['a'];
+      e.renderMode = 'html';
+      e.diagnostics = true;
+      e.errorReporting = 'once';
+      e.validateCreate = (t) => (t.length > 3 ? false : t.toUpperCase());
+    });
+    expect(el.auditConfig().map((f) => f.code)).toContain('HTML_NO_SANITIZER');
+    expect(el.checkCreate('ab')).toBe('AB');
+    expect(el.checkCreate('toolong')).toBeUndefined();
+    let reports = 0;
+    el.addEventListener('war-callback-error', () => reports++);
+    const boom = (): string => {
+      throw new Error('x');
+    };
+    el.guarded('t', boom, '');
+    el.guarded('t', boom, '');
+    expect(reports).toBe(1);
+    expect(el.acceptAction('k', true)).toBe(false);
+    expect(el.cleanOptions({ a: 'A' }).length).toBe(1);
+  });
+});
+
+describe('MULT-A25 quality', () => {
+  it('exports tables, audits structure and logs announcements', async () => {
+    const el = await make((e) => {
+      e.options = ['a', 'b'];
+      e.label = 'Letters';
+      e.maxSelected = 2;
+      e.allowCreate = true;
+    });
+    const table = el.exportTransitionTable();
+    expect(table.events).toContain('LIMIT_REACHED');
+    expect(table.events).toContain('CREATE');
+    expect(el.runA11yAudit()).toEqual([]);
+    el.announceText('Hello');
+    await el.updateComplete;
+    expect(el.announcementLog.entries.map((e) => e.text)).toContain('Hello');
+    expect(el.conformance().every((c) => c.ok)).toBe(true);
+    expect(el.applyCatalogState('disabled')).toBe(true);
+    expect(el.pseudo('Hi')).toBe('[Hí~]');
+    expect(el.selfCheck().length).toBeGreaterThan(3);
+    expect(el.getFocusedPart()).toBeUndefined();
   });
 });

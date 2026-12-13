@@ -233,6 +233,22 @@ type NativeElement = HTMLElement & {
   preserveStateOnResize?: boolean;
   tapSlop?: number;
   pressDelay?: number;
+  renderMode?: 'text' | 'html';
+  sanitizer?: ((html: string) => string) | undefined;
+  cspNonce?: string;
+  strictData?: boolean;
+  labelFallback?: 'value' | 'placeholder' | 'skip';
+  maxSearchLength?: number;
+  maxLabelLength?: number;
+  maxOptions?: number;
+  ignoreKeyRepeat?: boolean;
+  requestTimeoutMs?: number;
+  validateResponse?: ((response: unknown) => boolean) | undefined;
+  maxPasteTokens?: number;
+  validateCreate?: ((text: string) => boolean | string) | undefined;
+  createNormalize?: boolean;
+  diagnostics?: boolean;
+  errorReporting?: 'once' | 'every' | 'silent';
   beforePointerSelect?:
     ((ctx: MultiSelectPointerContext) => boolean | void) | undefined;
   pinnedValues?: readonly unknown[];
@@ -594,6 +610,26 @@ export class WarMultiSelect implements ControlValueAccessor {
   readonly preserveStateOnResize = input<boolean>();
   readonly tapSlop = input<number>();
   readonly pressDelay = input<number>();
+  readonly renderMode = input<'text' | 'html'>();
+  readonly sanitizer = input<((html: string) => string) | undefined>();
+  readonly cspNonce = input<string>();
+  readonly strictData = input<boolean>();
+  readonly labelFallback = input<'value' | 'placeholder' | 'skip'>();
+  readonly maxSearchLength = input<number>();
+  readonly maxLabelLength = input<number>();
+  readonly maxOptions = input<number>();
+  readonly ignoreKeyRepeat = input<boolean>();
+  readonly requestTimeoutMs = input<number>();
+  readonly validateResponse = input<
+    ((response: unknown) => boolean) | undefined
+  >();
+  readonly maxPasteTokens = input<number>();
+  readonly validateCreate = input<
+    ((text: string) => boolean | string) | undefined
+  >();
+  readonly createNormalize = input<boolean>();
+  readonly diagnostics = input<boolean>();
+  readonly errorReporting = input<'once' | 'every' | 'silent'>();
   readonly beforePointerSelect = input<
     ((ctx: MultiSelectPointerContext) => boolean | void) | undefined
   >();
@@ -1163,6 +1199,43 @@ export class WarMultiSelect implements ControlValueAccessor {
       if (tapSlop !== undefined) control.tapSlop = tapSlop;
       const pressDelay = this.pressDelay();
       if (pressDelay !== undefined) control.pressDelay = pressDelay;
+      const renderMode = this.renderMode();
+      if (renderMode !== undefined) control.renderMode = renderMode;
+      const sanitizer = this.sanitizer();
+      if (sanitizer !== undefined) control.sanitizer = sanitizer;
+      const cspNonce = this.cspNonce();
+      if (cspNonce !== undefined) control.cspNonce = cspNonce;
+      const strictData = this.strictData();
+      if (strictData !== undefined) control.strictData = strictData;
+      const labelFallback = this.labelFallback();
+      if (labelFallback !== undefined) control.labelFallback = labelFallback;
+      const maxSearchLength = this.maxSearchLength();
+      if (maxSearchLength !== undefined)
+        control.maxSearchLength = maxSearchLength;
+      const maxLabelLength = this.maxLabelLength();
+      if (maxLabelLength !== undefined) control.maxLabelLength = maxLabelLength;
+      const maxOptions = this.maxOptions();
+      if (maxOptions !== undefined) control.maxOptions = maxOptions;
+      const ignoreKeyRepeat = this.ignoreKeyRepeat();
+      if (ignoreKeyRepeat !== undefined)
+        control.ignoreKeyRepeat = ignoreKeyRepeat;
+      const requestTimeoutMs = this.requestTimeoutMs();
+      if (requestTimeoutMs !== undefined)
+        control.requestTimeoutMs = requestTimeoutMs;
+      const validateResponse = this.validateResponse();
+      if (validateResponse !== undefined)
+        control.validateResponse = validateResponse;
+      const maxPasteTokens = this.maxPasteTokens();
+      if (maxPasteTokens !== undefined) control.maxPasteTokens = maxPasteTokens;
+      const validateCreate = this.validateCreate();
+      if (validateCreate !== undefined) control.validateCreate = validateCreate;
+      const createNormalize = this.createNormalize();
+      if (createNormalize !== undefined)
+        control.createNormalize = createNormalize;
+      const diagnostics = this.diagnostics();
+      if (diagnostics !== undefined) control.diagnostics = diagnostics;
+      const errorReporting = this.errorReporting();
+      if (errorReporting !== undefined) control.errorReporting = errorReporting;
       const beforePointerSelect = this.beforePointerSelect();
       if (beforePointerSelect !== undefined)
         control.beforePointerSelect = beforePointerSelect;

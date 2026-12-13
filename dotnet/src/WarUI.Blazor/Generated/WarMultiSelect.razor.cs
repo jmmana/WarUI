@@ -194,6 +194,22 @@ public partial class WarMultiSelect : IAsyncDisposable
     [Parameter] public bool? PreserveStateOnResize { get; set; }
     [Parameter] public double? TapSlop { get; set; }
     [Parameter] public double? PressDelay { get; set; }
+    [Parameter] public string? RenderMode { get; set; }
+    [Parameter] public JsonElement? Sanitizer { get; set; }
+    [Parameter] public string? CspNonce { get; set; }
+    [Parameter] public bool? StrictData { get; set; }
+    [Parameter] public string? LabelFallback { get; set; }
+    [Parameter] public double? MaxSearchLength { get; set; }
+    [Parameter] public double? MaxLabelLength { get; set; }
+    [Parameter] public double? MaxOptions { get; set; }
+    [Parameter] public bool? IgnoreKeyRepeat { get; set; }
+    [Parameter] public double? RequestTimeoutMs { get; set; }
+    [Parameter] public JsonElement? ValidateResponse { get; set; }
+    [Parameter] public double? MaxPasteTokens { get; set; }
+    [Parameter] public JsonElement? ValidateCreate { get; set; }
+    [Parameter] public bool? CreateNormalize { get; set; }
+    [Parameter] public bool? Diagnostics { get; set; }
+    [Parameter] public string? ErrorReporting { get; set; }
     [Parameter] public JsonElement? BeforePointerSelect { get; set; }
     [Parameter] public JsonElement? PinnedValues { get; set; }
     [Parameter] public JsonElement? CanReorder { get; set; }
@@ -441,6 +457,19 @@ public partial class WarMultiSelect : IAsyncDisposable
         ["preserve-state-on-resize"] = PreserveStateOnResize,
         ["tap-slop"] = TapSlop,
         ["press-delay"] = PressDelay,
+        ["render-mode"] = RenderMode,
+        ["csp-nonce"] = CspNonce,
+        ["strict-data"] = StrictData,
+        ["label-fallback"] = LabelFallback,
+        ["max-search-length"] = MaxSearchLength,
+        ["max-label-length"] = MaxLabelLength,
+        ["max-options"] = MaxOptions,
+        ["ignore-key-repeat"] = IgnoreKeyRepeat,
+        ["request-timeout-ms"] = RequestTimeoutMs,
+        ["max-paste-tokens"] = MaxPasteTokens,
+        ["create-normalize"] = CreateNormalize,
+        ["diagnostics"] = Diagnostics,
+        ["error-reporting"] = ErrorReporting,
         ["tag-menu"] = TagMenu,
         ["touch-targets"] = TouchTargets,
         ["chevron"] = Chevron,
@@ -696,6 +725,22 @@ public partial class WarMultiSelect : IAsyncDisposable
             ["preserveStateOnResize"] = PreserveStateOnResize,
             ["tapSlop"] = TapSlop,
             ["pressDelay"] = PressDelay,
+            ["renderMode"] = RenderMode,
+            ["sanitizer"] = Sanitizer,
+            ["cspNonce"] = CspNonce,
+            ["strictData"] = StrictData,
+            ["labelFallback"] = LabelFallback,
+            ["maxSearchLength"] = MaxSearchLength,
+            ["maxLabelLength"] = MaxLabelLength,
+            ["maxOptions"] = MaxOptions,
+            ["ignoreKeyRepeat"] = IgnoreKeyRepeat,
+            ["requestTimeoutMs"] = RequestTimeoutMs,
+            ["validateResponse"] = ValidateResponse,
+            ["maxPasteTokens"] = MaxPasteTokens,
+            ["validateCreate"] = ValidateCreate,
+            ["createNormalize"] = CreateNormalize,
+            ["diagnostics"] = Diagnostics,
+            ["errorReporting"] = ErrorReporting,
             ["beforePointerSelect"] = BeforePointerSelect,
             ["pinnedValues"] = PinnedValues,
             ["canReorder"] = CanReorder,
