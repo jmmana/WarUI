@@ -93,4 +93,22 @@ export const pivotSpecsA11: Record<string, PivotSpec> = {
       state: (el: any) => JSON.stringify(el.getFocusedCell() ?? null),
     },
   ],
+  'PIVO-A11-F05': [
+    'Home, End, Ctrl+Home, Ctrl+End, PageUp and PageDown',
+    'Home and End go to the first and last cell of the row, Ctrl+Home and Ctrl+End to the grid corners, PageDown and PageUp move by the visible rows (viewport mode) or by pageSize (fixed mode). The target is scrolled into view below the sticky headers.',
+    {
+      props: {
+        rows: ['region', 'category'],
+        columns: ['category'],
+        values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }],
+        a11y: { ariaLabel: 'Sales pivot', pageSizeMode: 'fixed', pageSize: 4 },
+      },
+      actions: {
+        'Viewport pages': (el: any) => { el.a11y = { ...el.a11y, pageSizeMode: 'viewport' }; },
+        'Fixed pages of 4': (el: any) => { el.a11y = { ...el.a11y, pageSizeMode: 'fixed', pageSize: 4 }; },
+        'scrollCellIntoView(10, 1)': (el: any) => el.scrollCellIntoView(10, 1),
+      },
+      state: (el: any) => JSON.stringify(el.getFocusedCell() ?? null),
+    },
+  ],
 };
