@@ -20,7 +20,23 @@ export interface WarDataViewTemplateContext {
   selected: boolean;
   focused: boolean;
   templateKey?: string;
+  group?: string;
+  locale?: string;
+  actions: WarDataViewItemActions;
+  format: WarDataViewFormatHelpers;
+  html: (markup: unknown) => WarDataViewTemplateResult;
 }
+export interface WarDataViewItemActions {
+  select(): void;
+  toggle(): void;
+  remove(): void;
+}
+export interface WarDataViewFormatHelpers {
+  date(value: unknown, options?: Intl.DateTimeFormatOptions): string;
+  number(value: unknown, options?: Intl.NumberFormatOptions): string;
+  plural(count: number, forms: { one: string; other: string }): string;
+}
+export type WarDataViewSelectionMode = 'none' | 'single' | 'multi';
 export type WarDataViewTemplateSelector = (
   item: WarDataViewItem,
   index: number,

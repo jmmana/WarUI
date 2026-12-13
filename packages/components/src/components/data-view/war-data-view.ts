@@ -1,6 +1,8 @@
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
+import { unsafeHTML } from 'lit/directives/unsafe-html.js';
+import { sanitizeDataViewHtml } from './sanitize.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
@@ -64,6 +66,8 @@ import type {
   WarDataViewSlotContext,
   WarDataViewSlots,
   WarDataViewEmptyContext,
+  WarDataViewFormatHelpers,
+  WarDataViewSelectionMode,
   WarDataViewHighlight,
   WarDataViewHookContext,
   WarDataViewItemHook,
@@ -264,6 +268,10 @@ export class WarDataView extends WarElement {
     searchText: { attribute: false },
     toolbarPosition: { attribute: 'toolbar-position', reflect: true },
     templates: { attribute: false },
+    selectionMode: { type: String, attribute: 'selection-mode' },
+    sanitizer: { attribute: false },
+    allowUnsafeHtml: { type: Boolean, attribute: 'allow-unsafe-html' },
+    locale: { type: String },
     highlight: { attribute: false },
     itemRendered: { attribute: false },
     itemUpdated: { attribute: false },
@@ -475,6 +483,10 @@ export class WarDataView extends WarElement {
   declare viewRendered?: (contexts: WarDataViewHookContext[]) => void;
   private hooked = new Map<string, WarDataViewHookContext>();
   declare highlight?: WarDataViewHighlight | boolean;
+  declare selectionMode: WarDataViewSelectionMode;
+  declare sanitizer?: (markup: string) => string;
+  declare allowUnsafeHtml: boolean;
+  declare locale?: string;
   declare templateSelector?: WarDataViewTemplateSelector;
   declare fallbackTemplateKey?: string;
   declare persistLayout: boolean;
@@ -608,6 +620,8 @@ export class WarDataView extends WarElement {
     this.density = 'standard';
     this.densityTokens = {};
     this.mediaFit = 'cover';
+    this.selectionMode = 'multi';
+    this.allowUnsafeHtml = false;
     this.mediaLazy = true;
     this.mediaRootMargin = '200px';
     this.forceMediaRatio = false;
@@ -1657,6 +1671,8 @@ export class WarDataView extends WarElement {
       changes.has('tableWidth') ||
       changes.has('templates') ||
       changes.has('highlight') ||
+      changes.has('sanitizer') ||
+      changes.has('allowUnsafeHtml') ||
       (changes.has('searchText') && Boolean(this.highlight)) ||
       changes.has('templateSelector') ||
       changes.has('fallbackTemplateKey') ||
@@ -2808,6 +2824,52 @@ export class WarDataView extends WarElement {
       columns: this.gridColumns,
       selected: this.selectedKeys.includes(key),
       focused: this.focusedKey === key,
+      group: this.groupBy
+        ? String(
+            (typeof this.groupBy === 'function'
+              ? this.groupBy(item)
+              : item[this.groupBy]) ?? 'Ungrouped',
+          )
+        : undefined,
+      locale: this.locale,
+      actions: {
+        select: () => this.selectItem(key),
+        toggle: () => this.toggleSelection(key),
+        remove: () => this.removeWithFocus(key),
+      },
+      format: this.formatHelpers(),
+      html: (markup) => this.safeHtml(markup),
+    };
+  }
+  /** Opt-in raw HTML: sanitized by default, unsanitized only with allowUnsafeHtml. */
+  safeHtml(markup: unknown): WarDataViewTemplateResult {
+    const text = markup == null ? '' : String(markup);
+    if (this.allowUnsafeHtml && !this.sanitizer) {
+      if (dev())
+        console.warn('WarDataView: allowUnsafeHtml renders HTML unsanitized');
+      return html`${unsafeHTML(text)}`;
+    }
+    return html`${unsafeHTML((this.sanitizer ?? sanitizeDataViewHtml)(text))}`;
+  }
+  private formatHelpers(): WarDataViewFormatHelpers {
+    const locale = this.locale || undefined;
+    return {
+      date: (value, options) => {
+        const date = value instanceof Date ? value : new Date(String(value));
+        return Number.isNaN(date.getTime())
+          ? ''
+          : new Intl.DateTimeFormat(locale, options).format(date);
+      },
+      number: (value, options) => {
+        const number = Number(value);
+        return Number.isFinite(number)
+          ? new Intl.NumberFormat(locale, options).format(number)
+          : '';
+      },
+      plural: (count, forms) =>
+        new Intl.PluralRules(locale).select(count) === 'one'
+          ? forms.one
+          : forms.other,
     };
   }
   private storage(): WarDataViewStorageAdapter | undefined {
@@ -3430,6 +3492,43 @@ export class WarDataView extends WarElement {
     }
     return out;
   }
+  /** Selects one item, honouring selectionMode. */
+  selectItem(key: WarDataViewKey): void {
+    if (this.selectionMode === 'none' || this.selectedKeys.includes(key))
+      return;
+    this.setSelection(
+      this.selectionMode === 'single' ? [key] : [...this.selectedKeys, key],
+    );
+  }
+  /** Toggles the selection of one item, honouring selectionMode. */
+  toggleSelection(key: WarDataViewKey): void {
+    if (this.selectionMode === 'none') return;
+    if (this.selectedKeys.includes(key))
+      this.setSelection(this.selectedKeys.filter((entry) => entry !== key));
+    else this.selectItem(key);
+  }
+  private setSelection(keys: WarDataViewKey[]): void {
+    this.selectedKeys = keys;
+    this.emit('selection-change', { keys });
+  }
+  /** Removes an item and moves focus to the next, previous or empty state. */
+  removeWithFocus(key: WarDataViewKey): void {
+    const order = this.visible().map(([entry]) => entry);
+    const at = order.indexOf(key);
+    const next = order[at + 1] ?? order[at - 1];
+    const hadFocus = Boolean(this.shadowRoot?.activeElement);
+    void Promise.resolve(this.removeItems(key)).then(async () => {
+      await this.updateComplete;
+      if (!hadFocus) return;
+      const target =
+        next === undefined
+          ? this.renderRoot.querySelector<HTMLElement>('[part="empty"]')
+          : this.renderRoot.querySelector<HTMLElement>(
+              `[role="row"][data-key="${String(next)}"]`,
+            );
+      target?.focus();
+    });
+  }
   private rowBody(
     key: WarDataViewKey,
     item: WarDataViewItem,
@@ -3478,9 +3577,7 @@ export class WarDataView extends WarElement {
         }
         if (event.key === ' ' || event.key === 'Enter') {
           event.preventDefault();
-          this.selectedKeys = this.selectedKeys.includes(key)
-            ? this.selectedKeys.filter((entry) => entry !== key)
-            : [...this.selectedKeys, key];
+          this.toggleSelection(key);
         }
       }}
     >

@@ -6,6 +6,9 @@ export type {
   WarDataViewSlotContext,
   WarDataViewSlots,
   WarDataViewEmptyContext,
+  WarDataViewFormatHelpers,
+  WarDataViewItemActions,
+  WarDataViewSelectionMode,
   WarDataViewHighlight,
   WarDataViewHookContext,
   WarDataViewItemHook,
@@ -99,3 +102,4 @@ export type {
   WarDataViewQuery,
   WarDataViewSignal,
 } from './types.js';
+export { sanitizeDataViewHtml } from './sanitize.js';

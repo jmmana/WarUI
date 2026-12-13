@@ -1357,3 +1357,78 @@ describe('WarDataView DATA-A03-F16 image placeholders and fallbacks', () => {
     expect(image.getAttribute('src')).toBe('fallback.png');
   });
 });
+
+describe('WarDataView DATA-A03-F17 rich template context', () => {
+  it('DATA-A03-F17 formats by locale, honours selectionMode, emits events and refocuses after remove', async () => {
+    const element = view();
+    element.locale = 'de-DE';
+    const events: string[] = [];
+    element.addEventListener('war-selection-change', (event) =>
+      events.push(
+        (event as CustomEvent<{ keys: unknown[] }>).detail.keys.join(','),
+      ),
+    );
+    let context!: Parameters<NonNullable<WarDataView['itemTemplate']>>[2];
+    element.itemTemplate = (item, _i, ctx) => {
+      if (item.id === 1) context = ctx;
+      return html`<button type="button">${String(item.id)}</button>`;
+    };
+    element.data = [{ id: 1 }, { id: 2 }, { id: 3 }];
+    await mount(element);
+    expect(context.format.number(1234.5)).toBe('1.234,5');
+    expect(context.format.date('nope')).toBe('');
+    expect(context.format.plural(1, { one: 'item', other: 'items' })).toBe(
+      'item',
+    );
+    context.actions.select();
+    expect(events).toEqual(['1']);
+    element.selectionMode = 'none';
+    context.actions.toggle();
+    expect(events).toEqual(['1']);
+    element.selectionMode = 'single';
+    element.selectedKeys = [];
+    element.selectItem(2);
+    element.selectItem(3);
+    expect(element.selectedKeys).toEqual([3]);
+    element.shadowRoot!.querySelector<HTMLElement>('[data-key="2"]')!.focus();
+    context.actions.remove();
+    await vi.waitFor(() =>
+      expect(element.shadowRoot!.querySelector('[data-key="1"]')).toBeNull(),
+    );
+    await vi.waitFor(() =>
+      expect(element.shadowRoot!.activeElement?.getAttribute('data-key')).toBe(
+        '2',
+      ),
+    );
+  });
+});
+
+describe('WarDataView DATA-A03-F18 safe template output', () => {
+  it('DATA-A03-F18 escapes by default and sanitizes opt-in html', async () => {
+    const element = view();
+    const payload =
+      '<script>window.hacked=1</script><p onclick="x()">Hi <em>there</em></p><a href="javascript:alert(1)">l</a><img src="x" onerror="y()">';
+    element.itemTemplate = (item, _i, ctx) =>
+      item.id === 1 ? String(item.body) : ctx.html(item.body);
+    element.data = [
+      { id: 1, body: payload },
+      { id: 2, body: payload },
+    ];
+    await mount(element);
+    const rows = element.shadowRoot!.querySelectorAll('[role="row"][data-key]');
+    expect(rows[0]!.querySelector('script')).toBeNull();
+    expect(rows[0]!.textContent).toContain('<script>');
+    const safe = rows[1]!;
+    expect(safe.querySelector('script')).toBeNull();
+    expect(safe.querySelector('[onclick]')).toBeNull();
+    expect(safe.querySelector('[onerror]')).toBeNull();
+    expect(safe.querySelector('a')!.hasAttribute('href')).toBe(false);
+    expect(safe.querySelector('em')!.textContent).toBe('there');
+    expect((window as unknown as { hacked?: number }).hacked).toBeUndefined();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    element.allowUnsafeHtml = true;
+    element.requestUpdate();
+    await element.updateComplete;
+    expect(warn).toHaveBeenCalled();
+  });
+});
