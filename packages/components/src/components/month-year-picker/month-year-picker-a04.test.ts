@@ -706,4 +706,27 @@ describe('WarMonthYearPicker A04 — Panel Views and Drill Navigation', () => {
     await new Promise((r) => setTimeout(r, 50));
     expect(afterDestroyEvents).toBe(0);
   });
+
+  it('MONT-A04-F27 Locale, Calendar Numerals and RTL in Views', async () => {
+    const el = await makeView({
+      viewYear: 2025,
+      locale: 'ar-EG',
+      numberingSystem: 'arab',
+    });
+    const root = el.shadowRoot?.querySelector('.myp-root');
+    expect(root?.getAttribute('dir')).toBe('rtl');
+    expect(root?.getAttribute('lang')).toBe('ar-EG');
+
+    // Arabic-Indic numerals in header year (٢٠٢٥)
+    const headerText = pickerDrillButton(el)?.textContent?.trim() ?? '';
+    expect(headerText).toBe('٢٠٢٥');
+
+    // Unavailable locale falls back with warning without throwing
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    el.locale = 'invalid_locale_tag_!!!';
+    await el.updateComplete;
+    expect(pickerCells(el).length).toBe(12);
+    expect(warnSpy).toHaveBeenCalled();
+    warnSpy.mockRestore();
+  });
 });
