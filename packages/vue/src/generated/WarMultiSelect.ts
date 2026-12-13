@@ -18,9 +18,12 @@ import type {
   MultiSelectOptionsInput,
   MultiSelectPasteSummary,
   MultiSelectPointerContext,
+  MultiSelectResolveValues,
   MultiSelectSelectedSort,
   MultiSelectTimingEntry,
   MultiSelectTreeStrategy,
+  MultiSelectUnresolvedReason,
+  MultiSelectUnresolvedStrategy,
   MultiSelectValidateOn,
   MultiSelectValidator,
 } from '@warlockcode/warui';
@@ -48,6 +51,8 @@ type NativeElement = HTMLElement & {
   errorPlacement?: 'below' | 'none';
   errorMessages?: Record<string, string> | undefined;
   validators?: MultiSelectValidator[];
+  validateDeps?: readonly unknown[] | undefined;
+  siblings?: Readonly<Record<string, unknown>> | undefined;
   asyncValidators?: MultiSelectAsyncValidator[];
   touched?: boolean;
   maxSelected?: number | undefined;
@@ -67,6 +72,8 @@ type NativeElement = HTMLElement & {
   highlight?: boolean;
   virtualScroll?: boolean;
   itemHeight?: number;
+  estimatedOptionHeight?: number | undefined;
+  measureOptions?: boolean;
   listHeight?: number;
   overscan?: number;
   selectAll?: boolean;
@@ -94,6 +101,9 @@ type NativeElement = HTMLElement & {
   filterResetOn?: readonly ('close' | 'select' | 'never')[];
   hiddenResultCount?: number;
   orphans?: 'keep' | 'drop' | 'flag';
+  resolveValues?: MultiSelectResolveValues | undefined;
+  unresolvedStrategy?: MultiSelectUnresolvedStrategy;
+  unresolved?: ReadonlyMap<unknown, MultiSelectUnresolvedReason>;
   valueMode?: 'value' | 'option';
   loadOn?: 'immediate' | 'open' | 'focus';
   normalizeOption?: ((raw: unknown) => unknown) | undefined;
@@ -272,6 +282,14 @@ export const WarMultiSelect = defineComponent({
       type: null as unknown as PropType<Record<string, string> | undefined>,
     },
     validators: { type: null as unknown as PropType<MultiSelectValidator[]> },
+    validateDeps: {
+      type: null as unknown as PropType<readonly unknown[] | undefined>,
+    },
+    siblings: {
+      type: null as unknown as PropType<
+        Readonly<Record<string, unknown>> | undefined
+      >,
+    },
     asyncValidators: {
       type: null as unknown as PropType<MultiSelectAsyncValidator[]>,
     },
@@ -305,6 +323,10 @@ export const WarMultiSelect = defineComponent({
     highlight: { type: Boolean, default: undefined },
     virtualScroll: { type: Boolean, default: undefined },
     itemHeight: Number,
+    estimatedOptionHeight: {
+      type: null as unknown as PropType<number | undefined>,
+    },
+    measureOptions: { type: Boolean, default: undefined },
     listHeight: Number,
     overscan: Number,
     selectAll: { type: Boolean, default: undefined },
@@ -349,6 +371,17 @@ export const WarMultiSelect = defineComponent({
     },
     hiddenResultCount: Number,
     orphans: { type: null as unknown as PropType<'keep' | 'drop' | 'flag'> },
+    resolveValues: {
+      type: null as unknown as PropType<MultiSelectResolveValues | undefined>,
+    },
+    unresolvedStrategy: {
+      type: null as unknown as PropType<MultiSelectUnresolvedStrategy>,
+    },
+    unresolved: {
+      type: null as unknown as PropType<
+        ReadonlyMap<unknown, MultiSelectUnresolvedReason>
+      >,
+    },
     valueMode: { type: null as unknown as PropType<'value' | 'option'> },
     loadOn: {
       type: null as unknown as PropType<'immediate' | 'open' | 'focus'>,
@@ -737,6 +770,9 @@ export const WarMultiSelect = defineComponent({
         if (props.errorMessages !== undefined)
           node.errorMessages = props.errorMessages;
         if (props.validators !== undefined) node.validators = props.validators;
+        if (props.validateDeps !== undefined)
+          node.validateDeps = props.validateDeps;
+        if (props.siblings !== undefined) node.siblings = props.siblings;
         if (props.asyncValidators !== undefined)
           node.asyncValidators = props.asyncValidators;
         if (props.touched !== undefined) node.touched = props.touched;
@@ -767,6 +803,10 @@ export const WarMultiSelect = defineComponent({
         if (props.virtualScroll !== undefined)
           node.virtualScroll = props.virtualScroll;
         if (props.itemHeight !== undefined) node.itemHeight = props.itemHeight;
+        if (props.estimatedOptionHeight !== undefined)
+          node.estimatedOptionHeight = props.estimatedOptionHeight;
+        if (props.measureOptions !== undefined)
+          node.measureOptions = props.measureOptions;
         if (props.listHeight !== undefined) node.listHeight = props.listHeight;
         if (props.overscan !== undefined) node.overscan = props.overscan;
         if (props.selectAll !== undefined) node.selectAll = props.selectAll;
@@ -807,6 +847,11 @@ export const WarMultiSelect = defineComponent({
         if (props.hiddenResultCount !== undefined)
           node.hiddenResultCount = props.hiddenResultCount;
         if (props.orphans !== undefined) node.orphans = props.orphans;
+        if (props.resolveValues !== undefined)
+          node.resolveValues = props.resolveValues;
+        if (props.unresolvedStrategy !== undefined)
+          node.unresolvedStrategy = props.unresolvedStrategy;
+        if (props.unresolved !== undefined) node.unresolved = props.unresolved;
         if (props.valueMode !== undefined) node.valueMode = props.valueMode;
         if (props.loadOn !== undefined) node.loadOn = props.loadOn;
         if (props.normalizeOption !== undefined)

@@ -20,9 +20,12 @@ import type {
   MultiSelectOptionsInput,
   MultiSelectPasteSummary,
   MultiSelectPointerContext,
+  MultiSelectResolveValues,
   MultiSelectSelectedSort,
   MultiSelectTimingEntry,
   MultiSelectTreeStrategy,
+  MultiSelectUnresolvedReason,
+  MultiSelectUnresolvedStrategy,
   MultiSelectValidateOn,
   MultiSelectValidator,
 } from '@warlockcode/warui';
@@ -51,6 +54,8 @@ type NativeElement = HTMLElement & {
   errorPlacement?: 'below' | 'none';
   errorMessages?: Record<string, string> | undefined;
   validators?: MultiSelectValidator[];
+  validateDeps?: readonly unknown[] | undefined;
+  siblings?: Readonly<Record<string, unknown>> | undefined;
   asyncValidators?: MultiSelectAsyncValidator[];
   touched?: boolean;
   maxSelected?: number | undefined;
@@ -70,6 +75,8 @@ type NativeElement = HTMLElement & {
   highlight?: boolean;
   virtualScroll?: boolean;
   itemHeight?: number;
+  estimatedOptionHeight?: number | undefined;
+  measureOptions?: boolean;
   listHeight?: number;
   overscan?: number;
   selectAll?: boolean;
@@ -97,6 +104,9 @@ type NativeElement = HTMLElement & {
   filterResetOn?: readonly ('close' | 'select' | 'never')[];
   hiddenResultCount?: number;
   orphans?: 'keep' | 'drop' | 'flag';
+  resolveValues?: MultiSelectResolveValues | undefined;
+  unresolvedStrategy?: MultiSelectUnresolvedStrategy;
+  unresolved?: ReadonlyMap<unknown, MultiSelectUnresolvedReason>;
   valueMode?: 'value' | 'option';
   loadOn?: 'immediate' | 'open' | 'focus';
   normalizeOption?: ((raw: unknown) => unknown) | undefined;
@@ -265,6 +275,8 @@ export interface WarMultiSelectProps extends Omit<
   | 'errorPlacement'
   | 'errorMessages'
   | 'validators'
+  | 'validateDeps'
+  | 'siblings'
   | 'asyncValidators'
   | 'touched'
   | 'maxSelected'
@@ -284,6 +296,8 @@ export interface WarMultiSelectProps extends Omit<
   | 'highlight'
   | 'virtualScroll'
   | 'itemHeight'
+  | 'estimatedOptionHeight'
+  | 'measureOptions'
   | 'listHeight'
   | 'overscan'
   | 'selectAll'
@@ -310,6 +324,9 @@ export interface WarMultiSelectProps extends Omit<
   | 'filterResetOn'
   | 'hiddenResultCount'
   | 'orphans'
+  | 'resolveValues'
+  | 'unresolvedStrategy'
+  | 'unresolved'
   | 'valueMode'
   | 'loadOn'
   | 'normalizeOption'
@@ -473,6 +490,8 @@ export interface WarMultiSelectProps extends Omit<
   errorPlacement?: 'below' | 'none';
   errorMessages?: Record<string, string> | undefined;
   validators?: MultiSelectValidator[];
+  validateDeps?: readonly unknown[] | undefined;
+  siblings?: Readonly<Record<string, unknown>> | undefined;
   asyncValidators?: MultiSelectAsyncValidator[];
   touched?: boolean;
   maxSelected?: number | undefined;
@@ -492,6 +511,8 @@ export interface WarMultiSelectProps extends Omit<
   highlight?: boolean;
   virtualScroll?: boolean;
   itemHeight?: number;
+  estimatedOptionHeight?: number | undefined;
+  measureOptions?: boolean;
   listHeight?: number;
   overscan?: number;
   selectAll?: boolean;
@@ -519,6 +540,9 @@ export interface WarMultiSelectProps extends Omit<
   filterResetOn?: readonly ('close' | 'select' | 'never')[];
   hiddenResultCount?: number;
   orphans?: 'keep' | 'drop' | 'flag';
+  resolveValues?: MultiSelectResolveValues | undefined;
+  unresolvedStrategy?: MultiSelectUnresolvedStrategy;
+  unresolved?: ReadonlyMap<unknown, MultiSelectUnresolvedReason>;
   valueMode?: 'value' | 'option';
   loadOn?: 'immediate' | 'open' | 'focus';
   normalizeOption?: ((raw: unknown) => unknown) | undefined;
@@ -715,6 +739,8 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       errorPlacement,
       errorMessages,
       validators,
+      validateDeps,
+      siblings,
       asyncValidators,
       touched,
       maxSelected,
@@ -734,6 +760,8 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       highlight,
       virtualScroll,
       itemHeight,
+      estimatedOptionHeight,
+      measureOptions,
       listHeight,
       overscan,
       selectAll,
@@ -760,6 +788,9 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       filterResetOn,
       hiddenResultCount,
       orphans,
+      resolveValues,
+      unresolvedStrategy,
+      unresolved,
       valueMode,
       loadOn,
       normalizeOption,
@@ -932,6 +963,8 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       if (errorPlacement !== undefined) node.errorPlacement = errorPlacement;
       if (errorMessages !== undefined) node.errorMessages = errorMessages;
       if (validators !== undefined) node.validators = validators;
+      if (validateDeps !== undefined) node.validateDeps = validateDeps;
+      if (siblings !== undefined) node.siblings = siblings;
       if (asyncValidators !== undefined) node.asyncValidators = asyncValidators;
       if (touched !== undefined) node.touched = touched;
       if (maxSelected !== undefined) node.maxSelected = maxSelected;
@@ -953,6 +986,9 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       if (highlight !== undefined) node.highlight = highlight;
       if (virtualScroll !== undefined) node.virtualScroll = virtualScroll;
       if (itemHeight !== undefined) node.itemHeight = itemHeight;
+      if (estimatedOptionHeight !== undefined)
+        node.estimatedOptionHeight = estimatedOptionHeight;
+      if (measureOptions !== undefined) node.measureOptions = measureOptions;
       if (listHeight !== undefined) node.listHeight = listHeight;
       if (overscan !== undefined) node.overscan = overscan;
       if (selectAll !== undefined) node.selectAll = selectAll;
@@ -981,6 +1017,10 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       if (hiddenResultCount !== undefined)
         node.hiddenResultCount = hiddenResultCount;
       if (orphans !== undefined) node.orphans = orphans;
+      if (resolveValues !== undefined) node.resolveValues = resolveValues;
+      if (unresolvedStrategy !== undefined)
+        node.unresolvedStrategy = unresolvedStrategy;
+      if (unresolved !== undefined) node.unresolved = unresolved;
       if (valueMode !== undefined) node.valueMode = valueMode;
       if (loadOn !== undefined) node.loadOn = loadOn;
       if (normalizeOption !== undefined) node.normalizeOption = normalizeOption;

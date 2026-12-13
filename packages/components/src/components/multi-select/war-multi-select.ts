@@ -1,4 +1,11 @@
 import {
+  multiSelectResolve,
+  multiSelectUnresolvedDrops,
+  type MultiSelectResolveValues,
+  type MultiSelectUnresolvedReason,
+  type MultiSelectUnresolvedStrategy,
+} from './ms-resolve.js';
+import {
   css,
   html,
   nothing,
@@ -300,6 +307,8 @@ export class WarMultiSelect extends WarElement {
     highlight: { type: Boolean },
     virtualScroll: { type: Boolean, attribute: 'virtual-scroll' },
     itemHeight: { type: Number, attribute: 'item-height' },
+    estimatedOptionHeight: { type: Number, attribute: 'estimated-option-height' },
+    measureOptions: { type: Boolean, attribute: 'measure-options' },
     listHeight: { type: Number, attribute: 'list-height' },
     overscan: { type: Number },
     listScroll: { state: true },
@@ -442,6 +451,8 @@ export class WarMultiSelect extends WarElement {
     filterLocale: { attribute: 'filter-locale' },
     optionsSource: { attribute: false },
     orphans: {},
+    resolveValues: { attribute: false },
+    unresolvedStrategy: { attribute: 'unresolved-strategy' },
     valueMode: { attribute: 'value-mode' },
     loadOn: { attribute: 'load-on' },
     normalizeOption: { attribute: false },
@@ -531,6 +542,10 @@ export class WarMultiSelect extends WarElement {
       [part='chevron']:focus-visible {
         outline: 2px solid var(--war-color-focus-ring);
         outline-offset: 2px;
+      }
+      [part~='chip'][data-unresolved] {
+        border-style: dashed;
+        opacity: 0.8;
       }
       [part~='chip'][data-invalid] {
         outline: 2px solid var(--war-color-danger, currentColor);
@@ -1003,6 +1018,11 @@ export class WarMultiSelect extends WarElement {
   declare highlight: boolean;
   declare virtualScroll: boolean;
   declare itemHeight: number;
+  /** Row height assumed before a row is measured; defaults to itemHeight (A09-F25). */
+  declare estimatedOptionHeight: number | undefined;
+  /** Measure rendered rows so variable-height options virtualize without jumps. */
+  declare measureOptions: boolean;
+  private axisCache: { key: string; axis: VirtualAxis } | undefined;
   declare listHeight: number;
   declare overscan: number;
   declare private listScroll: number;
@@ -1039,6 +1059,12 @@ export class WarMultiSelect extends WarElement {
   hiddenResultCount = 0;
   /** What happens to selected values missing after the options change. */
   declare orphans: 'keep' | 'drop' | 'flag';
+  /** Looks up labels for selected values that are not loaded (A10-F20). */
+  declare resolveValues: MultiSelectResolveValues | undefined;
+  /** What to do with ids the resolver reports missing: keep, flag or drop. */
+  declare unresolvedStrategy: MultiSelectUnresolvedStrategy;
+  /** Selected values that could not be resolved, with the reason. */
+  unresolved: ReadonlyMap<unknown, MultiSelectUnresolvedReason> = new Map();
   /** 'value' emits resolved values; 'option' emits the original option objects in `options` of the change event. */
   declare valueMode: 'value' | 'option';
   /** When an options factory first runs. */
@@ -1404,6 +1430,8 @@ export class WarMultiSelect extends WarElement {
     this.highlight = false;
     this.virtualScroll = false;
     this.itemHeight = 32;
+    this.estimatedOptionHeight = undefined;
+    this.measureOptions = false;
     this.listHeight = 320;
     this.overscan = 5;
     this.listScroll = 0;
@@ -1538,6 +1566,8 @@ export class WarMultiSelect extends WarElement {
     this.optionsSource = undefined;
     this.addEventListener('focusin', () => this.ensureLoaded('focus'));
     this.orphans = 'keep';
+    this.resolveValues = undefined;
+    this.unresolvedStrategy = 'flag';
     this.valueMode = 'value';
     this.loadOn = 'immediate';
     this.normalizeOption = undefined;
@@ -2214,6 +2244,25 @@ export class WarMultiSelect extends WarElement {
     return { ...out, ...this.siblings };
   }
 
+  /** Resolves selected values missing from the options through resolveValues (A10-F20). */
+  async retryResolve(): Promise<ReadonlyMap<unknown, MultiSelectUnresolvedReason>> {
+    const resolver = this.resolveValues;
+    if (!resolver) return this.unresolved;
+    const todo = this.model.values.filter((v) => !this.optionModel.find(v));
+    if (todo.length === 0) {
+      this.unresolved = new Map();
+      return this.unresolved;
+    }
+    const { found, unresolved } = await multiSelectResolve(todo, resolver);
+    for (const f of found) this.labelCache.set(f.value, f.label);
+    this.unresolved = unresolved;
+    for (const v of multiSelectUnresolvedDrops(unresolved, this.unresolvedStrategy))
+      this.model.deselect(v, 'api');
+    this.emit('unresolved', { values: [...unresolved] });
+    this.requestUpdate();
+    return unresolved;
+  }
+
   /** Re-runs validation now, for dependencies the component cannot observe (A15-F15). */
   revalidate(): void {
     this.syncForm();
@@ -2629,6 +2678,8 @@ export class WarMultiSelect extends WarElement {
       }
       if (!same) this.model.setValue(wanted, { force: true });
     }
+    if (this.resolveValues && changed.has('value') && this.initialised)
+      void this.retryResolve();
     this.results = this.computeResults();
     this.tracker.update(this.results);
     const message = this.bulkMessage
@@ -2660,6 +2711,7 @@ export class WarMultiSelect extends WarElement {
   }
 
   protected override updated(changed: PropertyValues<this>): void {
+    this.measureRendered();
     if (this.roveFocus) {
       this.roveFocus = false;
       const active = this.tracker.active;
@@ -3917,12 +3969,53 @@ export class WarMultiSelect extends WarElement {
   }
 
   private axis(): VirtualAxis {
-    const height = Math.max(1, Math.floor(this.itemHeight) || 32);
+    const height = Math.max(
+      1,
+      Math.floor(this.estimatedOptionHeight ?? this.itemHeight) || 32,
+    );
     const overscan = Math.max(0, Math.floor(this.overscan) || 0);
-    return new VirtualAxis({
+    const key = `${this.results.length}|${height}|${overscan}`;
+    if (this.measureOptions && this.axisCache?.key === key)
+      return this.axisCache.axis;
+    const axis = new VirtualAxis({
       count: this.results.length,
       estimate: height,
       overscan: overscan * height,
+    });
+    this.axisCache = this.measureOptions ? { key, axis } : undefined;
+    return axis;
+  }
+
+  /** Records the real height of a rendered row and keeps the scroll position anchored (A09-F25). */
+  measureOption(index: number, size: number): void {
+    if (!this.measureOptions || index < 0 || index >= this.results.length)
+      return;
+    if (!(size > 0) || !Number.isFinite(size)) return;
+    const next = this.axis().measure(
+      index,
+      size,
+      this.listScroll,
+      this.listHeight,
+    );
+    if (next !== this.listScroll) {
+      this.listScroll = next;
+      const list = this.renderRoot.querySelector<HTMLElement>('[part=listbox]');
+      if (list) list.scrollTop = next;
+    }
+    this.requestUpdate();
+  }
+
+  private measureRendered(): void {
+    if (!this.virtualActive || !this.measureOptions) return;
+    const win = this.renderRoot.querySelector('[part=window]');
+    if (!win) return;
+    const { visible } = this.axis().visibleRange(
+      this.listScroll,
+      this.listHeight,
+    );
+    [...win.children].forEach((row, i) => {
+      const size = row.getBoundingClientRect().height;
+      if (size > 0) this.measureOption(visible.start + i, size);
     });
   }
 
@@ -4023,7 +4116,10 @@ export class WarMultiSelect extends WarElement {
   private renderVirtual() {
     const axis = this.axis();
     const { visible } = axis.visibleRange(this.listScroll, this.listHeight);
-    const height = Math.max(1, Math.floor(this.itemHeight) || 32);
+    const height = Math.max(
+      1,
+      Math.floor(this.estimatedOptionHeight ?? this.itemHeight) || 32,
+    );
     return html`<div
       part="spacer"
       role="presentation"
@@ -4239,6 +4335,14 @@ export class WarMultiSelect extends WarElement {
     return state === 'some' ? 'mixed' : String(state === 'all');
   }
 
+  private unresolvedMark(value: unknown): string | undefined {
+    const reason = this.unresolved.get(value);
+    if (!reason) return undefined;
+    return reason === 'failed' || this.unresolvedStrategy === 'flag'
+      ? reason
+      : undefined;
+  }
+
   private chipText(value: unknown) {
     const label = this.labelOf(value);
     return this.tagTemplate ? this.tagTemplate(value, label) : label;
@@ -4361,6 +4465,7 @@ export class WarMultiSelect extends WarElement {
       const drag = this.reorderable && !locked && !pinned;
       return html`<span
         part=${fixed && !locked ? 'chip chip-locked' : 'chip'}
+        data-unresolved=${ifDefined(this.unresolvedMark(value))}
         data-pinned=${ifDefined(pinned ? '' : undefined)}
         @contextmenu=${(e: Event) => this.onTagContextMenu(e, index)}
         @pointerdown=${(e: PointerEvent) => {

@@ -194,3 +194,69 @@ describe('MULT-A15-F15 cross-field validation', () => {
     expect(el.hasAttribute('data-invalid')).toBe(false);
   });
 });
+
+describe('MULT-A10-F20 unresolved chips', () => {
+  const resolver = (ok: boolean) => (ids: readonly unknown[]) =>
+    ok
+      ? Promise.resolve(
+          ids
+            .filter((i) => i === 'a')
+            .map((i) => ({ value: i, label: 'Alpha' })),
+        )
+      : Promise.reject(new Error('down'));
+
+  it('flags missing ids and keeps the label of found ones', async () => {
+    const el = await make((e) => {
+      e.resolveValues = resolver(true);
+    });
+    el.value = ['a', 'z'];
+    await el.updateComplete;
+    await el.retryResolve();
+    await el.updateComplete;
+    expect([...el.unresolved]).toEqual([['z', 'missing']]);
+    expect(el.shadowRoot?.querySelectorAll('[data-unresolved]').length).toBe(1);
+  });
+
+  it('drops missing ids with the drop strategy', async () => {
+    const el = await make((e) => {
+      e.resolveValues = resolver(true);
+      e.unresolvedStrategy = 'drop';
+    });
+    el.value = ['a', 'z'];
+    await el.updateComplete;
+    await el.retryResolve();
+    expect(el.value).toEqual(['a']);
+  });
+
+  it('marks all failed on a rejection and retries', async () => {
+    const el = await make((e) => {
+      e.resolveValues = resolver(false);
+    });
+    el.value = ['a'];
+    await el.updateComplete;
+    expect((await el.retryResolve()).get('a')).toBe('failed');
+    el.resolveValues = resolver(true);
+    expect((await el.retryResolve()).size).toBe(0);
+  });
+});
+
+describe('MULT-A09-F25 variable-height virtualization', () => {
+  it('uses the estimate and grows the total once a row is measured', async () => {
+    const el = await make((e) => {
+      e.options = Array.from({ length: 100 }, (_, i) => `Row ${i}`);
+      e.virtualScroll = true;
+      e.measureOptions = true;
+      e.estimatedOptionHeight = 20;
+      e.show();
+    });
+    await el.updateComplete;
+    const total = () =>
+      el.shadowRoot
+        ?.querySelector<HTMLElement>('[part=spacer]')
+        ?.style.getPropertyValue('block-size');
+    expect(total()).toBe('2000px');
+    el.measureOption(0, 60);
+    await el.updateComplete;
+    expect(total()).toBe('2040px');
+  });
+});

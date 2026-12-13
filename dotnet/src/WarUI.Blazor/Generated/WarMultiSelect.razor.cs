@@ -38,6 +38,8 @@ public partial class WarMultiSelect : IAsyncDisposable
     [Parameter] public string? ErrorPlacement { get; set; }
     [Parameter] public JsonElement? ErrorMessages { get; set; }
     [Parameter] public JsonElement? Validators { get; set; }
+    [Parameter] public JsonElement? ValidateDeps { get; set; }
+    [Parameter] public JsonElement? Siblings { get; set; }
     [Parameter] public JsonElement? AsyncValidators { get; set; }
     [Parameter] public bool? Touched { get; set; }
     [Parameter] public JsonElement? MaxSelected { get; set; }
@@ -57,6 +59,8 @@ public partial class WarMultiSelect : IAsyncDisposable
     [Parameter] public bool? Highlight { get; set; }
     [Parameter] public bool? VirtualScroll { get; set; }
     [Parameter] public double? ItemHeight { get; set; }
+    [Parameter] public JsonElement? EstimatedOptionHeight { get; set; }
+    [Parameter] public bool? MeasureOptions { get; set; }
     [Parameter] public double? ListHeight { get; set; }
     [Parameter] public double? Overscan { get; set; }
     [Parameter] public bool? SelectAll { get; set; }
@@ -83,6 +87,9 @@ public partial class WarMultiSelect : IAsyncDisposable
     [Parameter] public JsonElement? FilterResetOn { get; set; }
     [Parameter] public double? HiddenResultCount { get; set; }
     [Parameter] public string? Orphans { get; set; }
+    [Parameter] public JsonElement? ResolveValues { get; set; }
+    [Parameter] public JsonElement? UnresolvedStrategy { get; set; }
+    [Parameter] public JsonElement? Unresolved { get; set; }
     [Parameter] public string? ValueMode { get; set; }
     [Parameter] public string? LoadOn { get; set; }
     [Parameter] public JsonElement? NormalizeOption { get; set; }
@@ -257,6 +264,7 @@ public partial class WarMultiSelect : IAsyncDisposable
         ["highlight"] = Highlight,
         ["virtual-scroll"] = VirtualScroll,
         ["item-height"] = ItemHeight,
+        ["measure-options"] = MeasureOptions,
         ["list-height"] = ListHeight,
         ["overscan"] = Overscan,
         ["select-all"] = SelectAll,
@@ -391,6 +399,8 @@ public partial class WarMultiSelect : IAsyncDisposable
             ["errorPlacement"] = ErrorPlacement,
             ["errorMessages"] = ErrorMessages,
             ["validators"] = Validators,
+            ["validateDeps"] = ValidateDeps,
+            ["siblings"] = Siblings,
             ["asyncValidators"] = AsyncValidators,
             ["touched"] = Touched,
             ["maxSelected"] = MaxSelected,
@@ -410,6 +420,8 @@ public partial class WarMultiSelect : IAsyncDisposable
             ["highlight"] = Highlight,
             ["virtualScroll"] = VirtualScroll,
             ["itemHeight"] = ItemHeight,
+            ["estimatedOptionHeight"] = EstimatedOptionHeight,
+            ["measureOptions"] = MeasureOptions,
             ["listHeight"] = ListHeight,
             ["overscan"] = Overscan,
             ["selectAll"] = SelectAll,
@@ -436,6 +448,9 @@ public partial class WarMultiSelect : IAsyncDisposable
             ["filterResetOn"] = FilterResetOn,
             ["hiddenResultCount"] = HiddenResultCount,
             ["orphans"] = Orphans,
+            ["resolveValues"] = ResolveValues,
+            ["unresolvedStrategy"] = UnresolvedStrategy,
+            ["unresolved"] = Unresolved,
             ["valueMode"] = ValueMode,
             ["loadOn"] = LoadOn,
             ["normalizeOption"] = NormalizeOption,

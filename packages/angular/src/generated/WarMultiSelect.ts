@@ -29,9 +29,12 @@ import type {
   MultiSelectOptionsInput,
   MultiSelectPasteSummary,
   MultiSelectPointerContext,
+  MultiSelectResolveValues,
   MultiSelectSelectedSort,
   MultiSelectTimingEntry,
   MultiSelectTreeStrategy,
+  MultiSelectUnresolvedReason,
+  MultiSelectUnresolvedStrategy,
   MultiSelectValidateOn,
   MultiSelectValidator,
 } from '@warlockcode/warui';
@@ -53,6 +56,8 @@ type NativeElement = HTMLElement & {
   errorPlacement?: 'below' | 'none';
   errorMessages?: Record<string, string> | undefined;
   validators?: MultiSelectValidator[];
+  validateDeps?: readonly unknown[] | undefined;
+  siblings?: Readonly<Record<string, unknown>> | undefined;
   asyncValidators?: MultiSelectAsyncValidator[];
   touched?: boolean;
   maxSelected?: number | undefined;
@@ -72,6 +77,8 @@ type NativeElement = HTMLElement & {
   highlight?: boolean;
   virtualScroll?: boolean;
   itemHeight?: number;
+  estimatedOptionHeight?: number | undefined;
+  measureOptions?: boolean;
   listHeight?: number;
   overscan?: number;
   selectAll?: boolean;
@@ -99,6 +106,9 @@ type NativeElement = HTMLElement & {
   filterResetOn?: readonly ('close' | 'select' | 'never')[];
   hiddenResultCount?: number;
   orphans?: 'keep' | 'drop' | 'flag';
+  resolveValues?: MultiSelectResolveValues | undefined;
+  unresolvedStrategy?: MultiSelectUnresolvedStrategy;
+  unresolved?: ReadonlyMap<unknown, MultiSelectUnresolvedReason>;
   valueMode?: 'value' | 'option';
   loadOn?: 'immediate' | 'open' | 'focus';
   normalizeOption?: ((raw: unknown) => unknown) | undefined;
@@ -299,6 +309,8 @@ export class WarMultiSelect implements ControlValueAccessor {
   readonly errorPlacement = input<'below' | 'none'>();
   readonly errorMessages = input<Record<string, string> | undefined>();
   readonly validators = input<MultiSelectValidator[]>();
+  readonly validateDeps = input<readonly unknown[] | undefined>();
+  readonly siblings = input<Readonly<Record<string, unknown>> | undefined>();
   readonly asyncValidators = input<MultiSelectAsyncValidator[]>();
   readonly touched = input<boolean>();
   readonly maxSelected = input<number | undefined>();
@@ -321,6 +333,8 @@ export class WarMultiSelect implements ControlValueAccessor {
   readonly highlight = input<boolean>();
   readonly virtualScroll = input<boolean>();
   readonly itemHeight = input<number>();
+  readonly estimatedOptionHeight = input<number | undefined>();
+  readonly measureOptions = input<boolean>();
   readonly listHeight = input<number>();
   readonly overscan = input<number>();
   readonly selectAll = input<boolean>();
@@ -349,6 +363,10 @@ export class WarMultiSelect implements ControlValueAccessor {
   readonly filterResetOn = input<readonly ('close' | 'select' | 'never')[]>();
   readonly hiddenResultCount = input<number>();
   readonly orphans = input<'keep' | 'drop' | 'flag'>();
+  readonly resolveValues = input<MultiSelectResolveValues | undefined>();
+  readonly unresolvedStrategy = input<MultiSelectUnresolvedStrategy>();
+  readonly unresolved =
+    input<ReadonlyMap<unknown, MultiSelectUnresolvedReason>>();
   readonly valueMode = input<'value' | 'option'>();
   readonly loadOn = input<'immediate' | 'open' | 'focus'>();
   readonly normalizeOption = input<((raw: unknown) => unknown) | undefined>();
@@ -602,6 +620,10 @@ export class WarMultiSelect implements ControlValueAccessor {
       if (errorMessages !== undefined) control.errorMessages = errorMessages;
       const validators = this.validators();
       if (validators !== undefined) control.validators = validators;
+      const validateDeps = this.validateDeps();
+      if (validateDeps !== undefined) control.validateDeps = validateDeps;
+      const siblings = this.siblings();
+      if (siblings !== undefined) control.siblings = siblings;
       const asyncValidators = this.asyncValidators();
       if (asyncValidators !== undefined)
         control.asyncValidators = asyncValidators;
@@ -643,6 +665,11 @@ export class WarMultiSelect implements ControlValueAccessor {
       if (virtualScroll !== undefined) control.virtualScroll = virtualScroll;
       const itemHeight = this.itemHeight();
       if (itemHeight !== undefined) control.itemHeight = itemHeight;
+      const estimatedOptionHeight = this.estimatedOptionHeight();
+      if (estimatedOptionHeight !== undefined)
+        control.estimatedOptionHeight = estimatedOptionHeight;
+      const measureOptions = this.measureOptions();
+      if (measureOptions !== undefined) control.measureOptions = measureOptions;
       const listHeight = this.listHeight();
       if (listHeight !== undefined) control.listHeight = listHeight;
       const overscan = this.overscan();
@@ -699,6 +726,13 @@ export class WarMultiSelect implements ControlValueAccessor {
         control.hiddenResultCount = hiddenResultCount;
       const orphans = this.orphans();
       if (orphans !== undefined) control.orphans = orphans;
+      const resolveValues = this.resolveValues();
+      if (resolveValues !== undefined) control.resolveValues = resolveValues;
+      const unresolvedStrategy = this.unresolvedStrategy();
+      if (unresolvedStrategy !== undefined)
+        control.unresolvedStrategy = unresolvedStrategy;
+      const unresolved = this.unresolved();
+      if (unresolved !== undefined) control.unresolved = unresolved;
       const valueMode = this.valueMode();
       if (valueMode !== undefined) control.valueMode = valueMode;
       const loadOn = this.loadOn();

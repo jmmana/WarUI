@@ -22,3 +22,4 @@ export * from './ms-keys.js';
 export * from './ms-pointer.js';
 export * from './ms-validation.js';
 export * from './ms-nested.js';
+export * from './ms-resolve.js';
