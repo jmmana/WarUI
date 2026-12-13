@@ -5371,6 +5371,9 @@ export class WarDataView extends WarElement {
   getActiveItem(): WarDataViewItem | undefined {
     return F.getActiveItem?.(this as never) as WarDataViewItem | undefined;
   }
+  getColumnCount(): number {
+    return F.getColumnCount?.(this as never) ?? 1;
+  }
   getA11yIssues(): string[] {
     return F.auditNames?.(this as never) ?? [];
   }

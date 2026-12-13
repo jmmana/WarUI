@@ -20,7 +20,7 @@ export interface WarDataViewA11y {
   /** 'roving' (default) or 'activedescendant'. */
   focusMode?: 'roving' | 'activedescendant';
   /** Wrap from the last item to the first. Default false. */
-  keyboardWrap?: boolean;
+  keyboardWrap?: boolean | 'row';
   /** Arrow/Home/End/Page/type-ahead navigation. Default true. */
   navigation?: boolean;
   /** Marks items that navigation skips. */

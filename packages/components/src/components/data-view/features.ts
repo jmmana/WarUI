@@ -198,7 +198,7 @@ import type { evalDrop, isLocked } from './reorderrules.js';
 import type { resolveRole, syncRoles } from './a11yroles.js';
 import type { auditNames, syncNames } from './a11ynames.js';
 import type { focusItem, getActiveItem, syncFocus } from './a11yfocus.js';
-import type { syncNav } from './a11ynav.js';
+import type { getColumnCount, syncNav } from './a11ynav.js';
 import type { renderFileDrop, renderUploadMark } from './filedrop.js';
 import type {
   renderZoneMenu,
@@ -438,6 +438,7 @@ export interface WarDataViewFeatureSet {
   getActiveItem?: typeof getActiveItem;
   syncFocus?: typeof syncFocus;
   syncNav?: typeof syncNav;
+  getColumnCount?: typeof getColumnCount;
   syncNames?: typeof syncNames;
   syncRoles?: typeof syncRoles;
   renderFileDrop?: typeof renderFileDrop;

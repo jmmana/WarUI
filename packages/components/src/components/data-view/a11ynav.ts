@@ -69,6 +69,49 @@ const listStep: Resolver = (host, event, keys, at) => {
 };
 resolvers.push(listStep);
 
+/** Columns of the rendered layout: rows that share the first row's top. */
+export function getColumnCount(host: NavHost): number {
+  const rows = [
+    ...(host.shadowRoot?.querySelectorAll<HTMLElement>('[data-war-row]') ?? []),
+  ];
+  if (!rows.length) return 1;
+  const top = rows[0]!.getBoundingClientRect().top;
+  return Math.max(
+    1,
+    rows.filter((row) => row.getBoundingClientRect().top === top).length,
+  );
+}
+
+const gridStep: Resolver = (host, event, keys, at) => {
+  if (event.ctrlKey || event.metaKey || event.altKey) return undefined;
+  if (host.layout !== 'grid' && host.layout !== 'masonry') return undefined;
+  const rtl = getComputedStyle(host).direction === 'rtl';
+  const cols = getColumnCount(host);
+  const wrap = host.a11y?.keyboardWrap;
+  let delta = 0;
+  if (event.key === 'ArrowRight') delta = rtl ? -1 : 1;
+  else if (event.key === 'ArrowLeft') delta = rtl ? 1 : -1;
+  else if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp')
+    return undefined;
+  if (delta) {
+    const next = at + delta;
+    if (next < 0 || next >= keys.length)
+      return wrap === true ? keys[delta > 0 ? 0 : keys.length - 1] : null;
+    const sameRow = Math.floor(next / cols) === Math.floor(at / cols);
+    return sameRow || wrap === 'row' || wrap === true ? keys[next] : null;
+  }
+  if (event.key === 'ArrowUp') {
+    const next = at - cols;
+    return next >= 0 ? keys[next] : null;
+  }
+  const next = at + cols;
+  if (next < keys.length) return keys[next];
+  const lastRow = Math.floor((keys.length - 1) / cols);
+  if (Math.floor(at / cols) < lastRow) return keys[keys.length - 1];
+  return wrap === true ? keys[at % cols] : null;
+};
+resolvers.push(gridStep);
+
 function install(host: NavHost): void {
   if (installed.has(host)) return;
   installed.add(host);
@@ -104,6 +147,20 @@ function install(host: NavHost): void {
 
 export function syncNav(host: NavHost): void {
   install(host);
+  if (host.layout === 'grid' || host.layout === 'masonry') {
+    const cols = getColumnCount(host);
+    const rows =
+      host.shadowRoot?.querySelectorAll<HTMLElement>('[data-war-row]');
+    const keys = host.visibleKeys();
+    rows?.forEach((row) => {
+      const at = keys.findIndex(
+        (k) => String(k) === row.getAttribute('data-key'),
+      );
+      if (at < 0) return;
+      row.setAttribute('aria-rowindex', String(Math.floor(at / cols) + 1));
+      row.setAttribute('aria-colindex', String((at % cols) + 1));
+    });
+  }
   const container = host.shadowRoot?.querySelector<HTMLElement>(
     '[data-war-container]',
   );
@@ -112,4 +169,4 @@ export function syncNav(host: NavHost): void {
   else container?.removeAttribute('aria-orientation');
 }
 
-registerDataViewFeatures({ syncNav: syncNav });
+registerDataViewFeatures({ syncNav: syncNav, getColumnCount: getColumnCount });

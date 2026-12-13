@@ -265,3 +265,84 @@ describe('WarDataView DATA-A09 list navigation', () => {
     expect(event.defaultPrevented).toBe(false);
   });
 });
+
+describe('WarDataView DATA-A09 grid navigation', () => {
+  const grid = async (cols: number, a11y = {}): Promise<WarDataView> => {
+    const element = await make(
+      { layout: 'grid', a11y: { label: 'G', warnings: false, ...a11y } },
+      10,
+    );
+    const rows = [...element.shadowRoot!.querySelectorAll('[data-war-row]')];
+    rows.forEach((row, i) => {
+      (row as any).getBoundingClientRect = () => ({
+        top: Math.floor(i / cols) * 100,
+        left: (i % cols) * 100,
+        width: 100,
+        height: 100,
+      });
+    });
+    element.requestUpdate();
+    await element.updateComplete;
+    return element;
+  };
+  const keyOf = (element: WarDataView, id: number, key: string): void => {
+    q(element, `[data-key="${id}"]`)!.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key,
+        bubbles: true,
+        cancelable: true,
+        composed: true,
+      }),
+    );
+  };
+  it('DATA-A09-F05 moves spatially, handles the incomplete row and wrap modes', async () => {
+    const element = await grid(4);
+    const seen: number[] = [];
+    element.addEventListener('war-active-item-change', (e) =>
+      seen.push((e as CustomEvent).detail.key),
+    );
+    expect(element.getColumnCount()).toBe(4);
+    keyOf(element, 1, 'ArrowDown');
+    expect(seen.at(-1)).toBe(5);
+    keyOf(element, 5, 'ArrowDown');
+    expect(seen.at(-1)).toBe(9);
+    keyOf(element, 9, 'ArrowDown');
+    expect(seen.at(-1)).toBe(9);
+    keyOf(element, 9, 'ArrowUp');
+    expect(seen.at(-1)).toBe(5);
+    keyOf(element, 0, 'ArrowUp');
+    keyOf(element, 3, 'ArrowRight');
+    expect(seen.at(-1)).toBe(5);
+    const row = await grid(4, { keyboardWrap: 'row' });
+    const moved: number[] = [];
+    row.addEventListener('war-active-item-change', (e) =>
+      moved.push((e as CustomEvent).detail.key),
+    );
+    keyOf(row, 3, 'ArrowRight');
+    expect(moved).toEqual([4]);
+    expect(q(row, '[data-key="6"]')!.getAttribute('aria-rowindex')).toBe('2');
+    expect(q(row, '[data-key="6"]')!.getAttribute('aria-colindex')).toBe('3');
+  });
+  it('DATA-A09-F05 mirrors horizontal keys in RTL and recomputes columns on reflow', async () => {
+    const element = await grid(3);
+    element.setAttribute('dir', 'rtl');
+    const style = vi
+      .spyOn(window, 'getComputedStyle')
+      .mockReturnValue({ direction: 'rtl' } as CSSStyleDeclaration);
+    const seen: number[] = [];
+    element.addEventListener('war-active-item-change', (e) =>
+      seen.push((e as CustomEvent).detail.key),
+    );
+    keyOf(element, 4, 'ArrowRight');
+    expect(seen.at(-1)).toBe(3);
+    style.mockRestore();
+    expect(element.getColumnCount()).toBe(3);
+    [...element.shadowRoot!.querySelectorAll('[data-war-row]')].forEach(
+      (row, i) =>
+        ((row as any).getBoundingClientRect = () => ({
+          top: Math.floor(i / 2) * 100,
+        })),
+    );
+    expect(element.getColumnCount()).toBe(2);
+  });
+});
