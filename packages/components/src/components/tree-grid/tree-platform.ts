@@ -5,6 +5,7 @@
  */
 import type { PropertyDeclarations } from 'lit';
 import { treeApplyFeatureGate } from './tree-features.js';
+import type { TreeDevtools } from './tree-devtools.js';
 import type { WarTreeGrid } from './war-tree-grid.js';
 
 export interface TreePlatformProps {
@@ -13,6 +14,8 @@ export interface TreePlatformProps {
   deterministic?: boolean;
   disableAnimations?: boolean;
   now?: number | (() => number);
+  /** Loads the debug overlay on demand (Ctrl+Alt+D toggles it). */
+  devtools?: boolean;
 }
 
 /** Escapes an id for a test id: anything outside [A-Za-z0-9_.-] becomes ~hex. */
@@ -42,9 +45,13 @@ export class TreePlatform {
     deterministic: { attribute: 'deterministic', type: Boolean, reflect: true },
     disableAnimations: { attribute: 'disable-animations', type: Boolean },
     now: { attribute: false },
+    devtools: { attribute: false },
   };
 
   private readyEmitted = false;
+  /** The overlay handle once devtools are on. */
+  devtoolsHandle: TreeDevtools | undefined;
+  private devtoolsLoading = false;
 
   constructor(private readonly grid: WarTreeGrid) {}
 
@@ -104,6 +111,7 @@ export class TreePlatform {
   /** Called after every render. */
   afterUpdate(): void {
     this.stamp();
+    this.syncDevtools();
     if (!this.readyEmitted) {
       this.readyEmitted = true;
       this.grid.announceLifecycle('ready', {
@@ -112,8 +120,24 @@ export class TreePlatform {
     }
   }
 
+  private syncDevtools(): void {
+    if (this.g.devtools && !this.devtoolsHandle && !this.devtoolsLoading) {
+      this.devtoolsLoading = true;
+      void import('./tree-devtools.js').then(({ enableDevtools }) => {
+        this.devtoolsLoading = false;
+        if (this.g.devtools && this.grid.isConnected && !this.devtoolsHandle)
+          this.devtoolsHandle = enableDevtools(this.grid);
+      });
+    } else if (!this.g.devtools && this.devtoolsHandle) {
+      this.devtoolsHandle.destroy();
+      this.devtoolsHandle = undefined;
+    }
+  }
+
   /** Called when the element leaves the document. */
   dispose(): void {
+    this.devtoolsHandle?.destroy();
+    this.devtoolsHandle = undefined;
     if (!this.readyEmitted) return;
     this.readyEmitted = false;
     this.grid.announceLifecycle('destroy', {});

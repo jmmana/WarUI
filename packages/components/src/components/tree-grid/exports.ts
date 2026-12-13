@@ -54,3 +54,8 @@ export {
   type TreeLocatorOptions,
 } from './tree-testing.js';
 export * from './tree-playground.js';
+export {
+  enableDevtools,
+  type TreeDevtools,
+  type TreeDevtoolsNodeInfo,
+} from './tree-devtools.js';

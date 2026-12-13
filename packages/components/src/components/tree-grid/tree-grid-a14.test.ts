@@ -871,3 +871,72 @@ test('TREE-A14-F18 the playground state round-trips through the URL, the form co
     /\b(fetch|XMLHttpRequest|sendBeacon|WebSocket)\b\s*\(/,
   );
 });
+
+test('TREE-A14-F19 the devtools overlay loads on demand, toggles with the shortcut, inspects nodes and leaves the grid untouched', async () => {
+  const el = await grid({ defaultExpandDepth: 1 });
+  await settle(el);
+  expect(document.querySelector('[data-war-devtools]')).toBeNull();
+  const before = el.shadowRoot!.innerHTML;
+  const focusOrder = () =>
+    [...el.shadowRoot!.querySelectorAll('[tabindex="0"]')].length;
+  const tabs = focusOrder();
+  el.devtools = true;
+  await settle(el);
+  await treeDelay(20);
+  const overlay = document.querySelector<HTMLElement>('[data-war-devtools]')!;
+  expect(overlay).not.toBeNull();
+  expect(overlay.hidden).toBe(true);
+  expect(el.shadowRoot!.innerHTML).toBe(before);
+  expect(focusOrder()).toBe(tabs);
+  expect(overlay.hasAttribute('tabindex')).toBe(false);
+  document.dispatchEvent(
+    new KeyboardEvent('keydown', {
+      key: 'd',
+      ctrlKey: true,
+      altKey: true,
+      bubbles: true,
+    }),
+  );
+  expect(overlay.hidden).toBe(false);
+  expect(overlay.textContent).toMatch(/rows 0-\d+ of \d+/);
+  const dt = el.platform.devtoolsHandle!;
+  expect(dt.inspectNode('a')).toMatchObject({
+    id: 'a',
+    level: 0,
+    expanded: true,
+    hasChildren: true,
+    visibleIndex: 0,
+  });
+  expect(dt.inspectNode('nope')).toBeUndefined();
+  // re-renders are counted per row and flashed when asked
+  dt.highlightRerenders(true);
+  el.collapseRow('a');
+  await settle(el);
+  await treeDelay(10);
+  expect(dt.rerenders.size).toBeGreaterThan(0);
+  document.dispatchEvent(
+    new KeyboardEvent('keydown', {
+      key: 'D',
+      ctrlKey: true,
+      altKey: true,
+      bubbles: true,
+    }),
+  );
+  expect(overlay.hidden).toBe(true);
+  // turning the option off removes the overlay
+  el.devtools = false;
+  await settle(el);
+  expect(document.querySelector('[data-war-devtools]')).toBeNull();
+  // never sends data: the module has no network calls
+  const { default: src } = (await import('./tree-devtools.ts?raw')) as {
+    default: string;
+  };
+  expect(src).not.toMatch(
+    /\b(fetch|XMLHttpRequest|sendBeacon|WebSocket)\b\s*\(/,
+  );
+  // a grid that never enables devtools does not reference the module statically
+  const { default: platform } = (await import('./tree-platform.ts?raw')) as {
+    default: string;
+  };
+  expect(platform).not.toMatch(/^import\s+(?!type)[^;]*tree-devtools/m);
+});

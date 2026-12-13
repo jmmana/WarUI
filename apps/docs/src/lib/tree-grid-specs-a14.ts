@@ -623,4 +623,52 @@ export const treeSpecsA14: Record<string, TreeSpec> = {
       state: (el) => JSON.stringify({ out: el.dataset.out }),
     },
   ],
+  'TREE-A14-F19': [
+    'Devtools Debug Overlay',
+    "Turn the devtools option on and press Ctrl+Alt+D to show an overlay with the rendered row range and frames per second. It flashes rows that re-render, shows a node's state when inspected and never changes grid layout, focus order or sends data. The code is loaded on demand, so a build that never enables it ships none of it.",
+    {
+      data: treeGenerate(2000, 2),
+      props: {
+        columns: [{ field: 'name' }, { field: 'id' }],
+        defaultExpandDepth: 1,
+        viewportRows: 30,
+      },
+      actions: {
+        'Enable devtools': (el) => {
+          el.devtools = true;
+        },
+        'Toggle overlay': () => {
+          document.dispatchEvent(
+            new KeyboardEvent('keydown', {
+              key: 'd',
+              ctrlKey: true,
+              altKey: true,
+              bubbles: true,
+            }),
+          );
+        },
+        'Inspect first node': (el) => {
+          const dt = (
+            el as never as {
+              platform: {
+                devtoolsHandle?: { inspectNode(id: string): unknown };
+              };
+            }
+          ).platform.devtoolsHandle;
+          el.dataset.out = JSON.stringify(
+            dt?.inspectNode(el.getRootNodes()[0]!.id) ??
+              'enable devtools first',
+          );
+        },
+        'Disable devtools': (el) => {
+          el.devtools = false;
+        },
+      },
+      state: (el) =>
+        JSON.stringify({
+          inspected: el.dataset.out,
+          overlay: !!document.querySelector('[data-war-devtools]'),
+        }),
+    },
+  ],
 };
