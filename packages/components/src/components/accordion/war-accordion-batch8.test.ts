@@ -58,8 +58,9 @@ it('ACCO-A12-F09 page object expands, lists and waits through every adapter', as
   const drivers = [
     d.playwrightAccordionDriver({ evaluate }),
     d.webdriverAccordionDriver({
-      executeScript: async (script, arg) =>
-        new Function(script).apply(null, [arg]) as unknown,
+      executeScript: (script, arg) =>
+        // eslint-disable-next-line @typescript-eslint/no-implied-eval
+        Promise.resolve(new Function(script).apply(null, [arg]) as unknown),
     }),
     d.cypressAccordionDriver({ window: () => ({ then: (cb) => cb(window) }) }),
   ];
@@ -76,4 +77,18 @@ it('ACCO-A12-F09 page object expands, lists and waits through every adapter', as
   await expect(
     new d.AccordionPage(drivers[0]!, 'faq').item('nope').expand(),
   ).rejects.toThrow('not found');
+});
+
+it('ACCO-A12-F11 state suite passes, and an injected regression turns tests red with readable errors', async () => {
+  const d = await import('./accordion-devtools.js');
+  const ok = await d.runAccordionSuite(d.accordionStateSuite);
+  expect(ok.filter((r) => !r.pass)).toEqual([]);
+  const bad = await d.runAccordionSuite(d.accordionStateSuite, {
+    injectRegression: true,
+  });
+  const failed = bad.filter((r) => !r.pass);
+  expect(failed.length).toBeGreaterThan(0);
+  expect(failed[0]!.error).toContain('expected');
+  const only = await d.runAccordionSuite(d.accordionStateSuite, { group: 'modes' });
+  expect(only.every((r) => r.group === 'modes')).toBe(true);
 });
