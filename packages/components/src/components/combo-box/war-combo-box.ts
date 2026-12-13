@@ -1,3 +1,7 @@
+import '../autocomplete/autocomplete-feature-groups.js';
+import '../autocomplete/autocomplete-feature-history.js';
+import '../autocomplete/autocomplete-feature-multi.js';
+import '../autocomplete/autocomplete-feature-virtual.js';
 import { html, nothing, type CSSResultGroup, type PropertyValues } from 'lit';
 import { styleMap } from 'lit/directives/style-map.js';
 import {

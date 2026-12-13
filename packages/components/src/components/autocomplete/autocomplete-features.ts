@@ -5,6 +5,7 @@
  * not carry its code. The `@warlockcode/warui/autocomplete` entry and the package barrel
  * import every feature.
  */
+import type * as core from '@warlockcode/warui-core';
 import type * as devtools from './autocomplete-devtools.js';
 import type * as scope from './autocomplete-scope.js';
 import type * as security from './autocomplete-security.js';
@@ -12,6 +13,17 @@ import type * as theme from './autocomplete-theme.js';
 import type * as tree from './autocomplete-tree.js';
 
 export interface AutoCompleteFeatureMap {
+  /** Recent searches, pinned items and the empty-query sections. */
+  history: Pick<
+    typeof core,
+    'HistoryStore' | 'SectionComposer' | 'recentsProvider'
+  >;
+  /** Group headers, group counts and collapsing. */
+  groups: Pick<typeof core, 'GroupModel'>;
+  /** Multiple selection (tags). */
+  multi: Pick<typeof core, 'MultiValueModel'>;
+  /** Windowing of long lists. */
+  virtual: Pick<typeof core, 'VirtualAxis'>;
   devtools: typeof devtools;
   scope: typeof scope;
   /** Paste sanitising, PII detection and the security report. */

@@ -16,9 +16,8 @@ import {
   type AdapterHooks,
   type DataAdapter,
   type LruCacheOptions,
-  HistoryStore,
-  SectionComposer,
-  recentsProvider,
+  type HistoryStore,
+  type SectionComposer,
   type HistoryConfig,
   type Section,
   type SectionItem,
@@ -28,11 +27,11 @@ import {
   OptionModel,
   SearchEngine,
   AsyncSource,
-  GroupModel,
-  VirtualAxis,
+  type GroupModel,
+  type VirtualAxis,
   type GroupHeaderRow,
   type GroupModelConfig,
-  MultiValueModel,
+  type MultiValueModel,
   type MultiChange,
   type MultiBeforeChange,
   type GroupRow,
@@ -3697,16 +3696,18 @@ export class WarAutocomplete extends WarElement {
       this.groupRows = undefined;
       return flat;
     }
-    this.groupModel ??= new GroupModel<unknown>({
-      ...this.groupConfig(),
-      ...(this.persistGroupState ? { storage: this.groupStorage() } : {}),
-      ...(this.collapsedGroups
-        ? {
-            initialCollapsed:
-              this.collapsedGroups === 'all' ? 'all' : this.collapsedGroups,
-          }
-        : {}),
-    });
+    this.groupModel ??= new (autoCompleteFeature('groups').GroupModel)<unknown>(
+      {
+        ...this.groupConfig(),
+        ...(this.persistGroupState ? { storage: this.groupStorage() } : {}),
+        ...(this.collapsedGroups
+          ? {
+              initialCollapsed:
+                this.collapsedGroups === 'all' ? 'all' : this.collapsedGroups,
+            }
+          : {}),
+      },
+    );
     this.groupModel.update(this.groupConfig());
     this.groupRows = this.groupModel.setItems(flat, query);
     return this.groupModel.options;
@@ -3714,7 +3715,9 @@ export class WarAutocomplete extends WarElement {
 
   /** The multiple-mode value model (created on demand). */
   protected get multiModel(): MultiValueModel<unknown> {
-    this.multiState ??= new MultiValueModel<unknown>({
+    this.multiState ??= new (autoCompleteFeature(
+      'multi',
+    ).MultiValueModel)<unknown>({
       defaultValue: this.selection,
       ...(this.maxSelected !== undefined
         ? { maxSelected: this.maxSelected }
@@ -5353,7 +5356,7 @@ export class WarAutocomplete extends WarElement {
       delete (cfg as Record<string, unknown>).showWhileTyping;
       delete (cfg as Record<string, unknown>).syncTabs;
       const userConsent = cfg.hasConsent;
-      this.history = new HistoryStore({
+      this.history = new (autoCompleteFeature('history').HistoryStore)({
         ...cfg,
         hasConsent: () =>
           this.consentGranted && (userConsent ? userConsent() : true),
@@ -5373,7 +5376,7 @@ export class WarAutocomplete extends WarElement {
         ...(this.suggestionContext ? { context: this.suggestionContext } : {}),
       });
     }
-    const composer = new SectionComposer({
+    const composer = new (autoCompleteFeature('history').SectionComposer)({
       ...(eq?.maxTotal ? { totalLimit: eq.maxTotal } : {}),
       ...(eq?.dedupeAcross === false ? { dedupe: false } : {}),
       onProviderError: (detail) => this.emit('provider-error', detail),
@@ -5396,7 +5399,11 @@ export class WarAutocomplete extends WarElement {
       });
     if (this.history)
       providers.push({
-        ...recentsProvider(this.history, rc?.label ?? 'Recent', rc?.limit ?? 5),
+        ...autoCompleteFeature('history').recentsProvider(
+          this.history,
+          rc?.label ?? 'Recent',
+          rc?.limit ?? 5,
+        ),
         when: rc?.showWhileTyping ? 'always' : 'empty',
       });
     if (eq?.popular)
@@ -6587,7 +6594,7 @@ export class WarAutocomplete extends WarElement {
     const rows = this.flatGroupRows();
     const height = Math.max(1, Math.floor(this.itemHeight) || 32);
     const overscan = Math.max(0, Math.floor(this.overscan) || 0);
-    const axis = new VirtualAxis({
+    const axis = new (autoCompleteFeature('virtual').VirtualAxis)({
       count: rows.length,
       estimate: height,
       overscan: overscan * height,
@@ -6666,7 +6673,7 @@ export class WarAutocomplete extends WarElement {
     );
     const overscan = Math.max(0, Math.floor(this.overscan) || 0);
     if (!this.getOptionHeight) {
-      return new VirtualAxis({
+      return new (autoCompleteFeature('virtual').VirtualAxis)({
         count: this.results.length,
         estimate: height,
         overscan: overscan * height,
@@ -6676,7 +6683,7 @@ export class WarAutocomplete extends WarElement {
     const cached = this.axisCache;
     if (cached && cached.results === this.results && cached.key === key)
       return cached.axis;
-    const axis = new VirtualAxis({
+    const axis = new (autoCompleteFeature('virtual').VirtualAxis)({
       count: this.results.length,
       estimate: height,
       overscan: overscan * height,
@@ -6811,7 +6818,10 @@ export class WarAutocomplete extends WarElement {
       const rows = this.flatGroupRows();
       const row = rows.indexOf(target);
       const height = Math.max(1, Math.floor(this.itemHeight) || 32);
-      const axis = new VirtualAxis({ count: rows.length, estimate: height });
+      const axis = new (autoCompleteFeature('virtual').VirtualAxis)({
+        count: rows.length,
+        estimate: height,
+      });
       const top = axis.scrollToIndex(
         Math.max(0, row),
         'nearest',

@@ -4,3 +4,7 @@ import './autocomplete-feature-scope.js';
 import './autocomplete-feature-security.js';
 import './autocomplete-feature-theme.js';
 import './autocomplete-feature-tree.js';
+import './autocomplete-feature-groups.js';
+import './autocomplete-feature-history.js';
+import './autocomplete-feature-multi.js';
+import './autocomplete-feature-virtual.js';
