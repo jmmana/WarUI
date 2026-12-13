@@ -62,6 +62,7 @@ import type {
   WarDataViewStateChangeHandler,
   WarDataViewSlotContext,
   WarDataViewSlots,
+  WarDataViewEmptyContext,
   WarDataViewToolbarContext,
   WarDataViewStreamMode,
   WarDataViewSubscribable,
@@ -267,8 +268,12 @@ export class WarDataView extends WarElement {
   declare filter?: WarDataViewFilter;
   declare compare?: WarDataViewCompare;
   declare autoLoad: boolean;
-  declare emptyTemplate: WarDataViewTemplate;
-  declare noResultsTemplate?: WarDataViewTemplate;
+  declare emptyTemplate: (
+    context: WarDataViewEmptyContext,
+  ) => WarDataViewTemplateResult;
+  declare noResultsTemplate?: (
+    context: WarDataViewEmptyContext,
+  ) => WarDataViewTemplateResult;
   declare loadingTemplate: WarDataViewTemplate;
   declare errorTemplate?: WarDataViewErrorTemplate;
   declare refreshIndicator: WarDataViewTemplate;
@@ -838,6 +843,43 @@ export class WarDataView extends WarElement {
   }
   get itemCount(): number {
     return this.visible().length;
+  }
+  /** Context handed to the empty-state templates. */
+  get emptyContext(): WarDataViewEmptyContext {
+    return {
+      reason: this.emptyReason,
+      query: this.searchText,
+      layout: this.layout,
+      clearFilters: () => this.clearFilters(),
+    };
+  }
+  /** Clears search text and filters, then moves focus to the first item. */
+  clearFilters(): void {
+    this.searchText = '';
+    this.filter = undefined;
+    this.filterExpression = undefined;
+    this.emit('search-change', { query: '' });
+    void this.updateComplete.then(() => {
+      this.shadowRoot
+        ?.querySelector<HTMLElement>('[role="row"][data-key]')
+        ?.focus();
+    });
+  }
+  private emptyTemplateResult(): WarDataViewTemplateResult {
+    const context = this.emptyContext;
+    const template =
+      context.reason === 'filtered'
+        ? (this.noResultsTemplate ?? this.emptyTemplate)
+        : this.emptyTemplate;
+    return html`<div role="status" part="empty">
+      ${this.safeTemplate(() => template(context))}
+    </div>`;
+  }
+  private get showEmpty(): boolean {
+    return (
+      this.state === 'empty' ||
+      (this.state === 'loaded' && this.itemCount === 0)
+    );
   }
   get emptyReason(): WarDataViewEmptyReason {
     return this.rows.length ? 'filtered' : 'no-data';
@@ -2784,7 +2826,7 @@ export class WarDataView extends WarElement {
         ${this.state === 'loading' ? html`<div role="status">${this.safeTemplate(this.loadingTemplate)}</div>` : nothing}
         ${this.state === 'refreshing' ? html`<div aria-hidden="true">${this.safeTemplate(this.refreshIndicator)}</div>` : nothing}
         ${this.attempt > 1 ? html`<div role="status">Retrying, attempt ${this.attempt} of ${Math.max(1, this.retryPolicy.maxAttempts)}</div>` : nothing}
-        ${this.state === 'empty' ? html`<div role="status">${this.safeTemplate(this.emptyReason === 'filtered' ? (this.noResultsTemplate ?? this.emptyTemplate) : this.emptyTemplate)}</div>` : nothing}
+        ${this.showEmpty ? this.emptyTemplateResult() : nothing}
         ${
           this.state === 'error' && this.failure
             ? html`<div role="alert">

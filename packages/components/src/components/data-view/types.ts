@@ -350,3 +350,10 @@ export interface WarDataViewSlots {
   header?: (context: WarDataViewSlotContext) => WarDataViewTemplateResult;
   footer?: (context: WarDataViewSlotContext) => WarDataViewTemplateResult;
 }
+
+export interface WarDataViewEmptyContext {
+  reason: WarDataViewEmptyReason;
+  query: string;
+  layout: string;
+  clearFilters(): void;
+}

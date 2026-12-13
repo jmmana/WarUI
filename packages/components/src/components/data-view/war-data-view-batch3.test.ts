@@ -925,3 +925,32 @@ describe('WarDataView DATA-A03-F05 toolbar slot', () => {
     expect(nodes[0]!.getAttribute('role')).toBe('grid');
   });
 });
+
+describe('WarDataView DATA-A03-F06 empty state template', () => {
+  it('DATA-A03-F06 passes emptyContext, distinguishes reasons and clears filters', async () => {
+    const element = view();
+    const seen: string[] = [];
+    element.emptyTemplate = (ctx) => {
+      seen.push(`${ctx.reason}:${ctx.query}:${ctx.layout}`);
+      return html`<button type="button" @click=${() => ctx.clearFilters()}>
+        Clear
+      </button>`;
+    };
+    element.data = [{ id: 1 }, { id: 2 }];
+    await mount(element);
+    expect(element.shadowRoot!.querySelector('[part="empty"]')).toBeNull();
+    element.searchText = 'zzz';
+    await element.updateComplete;
+    expect(seen.at(-1)).toBe('filtered:zzz:list');
+    element.shadowRoot!.querySelector('button')!.click();
+    await element.updateComplete;
+    await element.updateComplete;
+    expect(element.searchText).toBe('');
+    expect(element.shadowRoot!.querySelector('[part="empty"]')).toBeNull();
+    expect(element.shadowRoot!.activeElement?.getAttribute('data-key')).toBe(
+      '1',
+    );
+    element.data = [];
+    await vi.waitFor(() => expect(seen.at(-1)).toBe('no-data::list'));
+  });
+});
