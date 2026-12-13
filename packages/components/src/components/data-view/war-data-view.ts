@@ -4939,6 +4939,7 @@ export class WarDataView extends WarElement {
     const rendered = this.renderedKeys.splice(0);
     if (rendered.length) this.onRowsRendered?.(rendered);
     this.runHooks(false);
+    if (this.selectionOptions) F.syncSelection?.(this as never);
     if (this.keyboardNavigation?.enabled) F.syncKeyboard?.(this as never);
     if (this.scrollRestoration?.enabled) F.syncScrollRestore?.(this as never);
     if (this.paging) {

@@ -11,6 +11,8 @@ export interface WarDataViewSelectionOptions {
   /** 'replace': a plain click replaces; 'toggle': a plain click toggles. */
   selectionBehavior?: 'replace' | 'toggle';
   clickSelectsInCheckboxMode?: boolean;
+  /** Keys selected on first render of an uncontrolled view. */
+  defaultSelectedKeys?: Key[];
   checkboxPosition?: 'start' | 'end';
   modifierKeyResolver?: (event: ModifierState) => {
     toggle: boolean;
@@ -52,6 +54,8 @@ export const normalizeMode = (mode: string): NormalizedSelectionMode =>
       ? mode
       : 'none';
 
+const lastIndex = new WeakMap<object, number>();
+const initialised = new WeakSet<object>();
 const anchors = new WeakMap<object, Key>();
 export const anchorKeyOf = (host: object): Key | undefined => anchors.get(host);
 
@@ -67,6 +71,9 @@ export function commitSelection(
   const removed = before.filter((key) => !keys.includes(key));
   if (!added.length && !removed.length) return false;
   host.selectedKeys = keys;
+  const lastKey = keys[keys.length - 1];
+  if (lastKey !== undefined)
+    lastIndex.set(host, Math.max(0, host.visibleKeys().indexOf(lastKey)));
   const change: WarDataViewSelectionChange = {
     keys,
     added,
@@ -162,7 +169,38 @@ export function reconcileSelectionMode(host: SelectionHost): boolean {
   return false;
 }
 
+/**
+ * Runs after each render: applies defaultSelectedKeys once, and keeps one
+ * item selected when selectionRequired is on (next item, or previous when the
+ * deleted item was the last).
+ */
+export function syncSelection(host: SelectionHost): void {
+  const options = host.selectionOptions;
+  const order = host.visibleKeys();
+  if (!initialised.has(host) && order.length) {
+    initialised.add(host);
+    if (options?.defaultSelectedKeys?.length && !host.selectedKeys.length)
+      commitSelection(
+        host,
+        options.defaultSelectedKeys.filter((k) => order.includes(k)),
+        'api',
+        'default',
+      );
+  }
+  const mode = normalizeMode(host.selectionMode);
+  if (
+    options?.selectionRequired &&
+    (mode === 'single' || mode === 'multiple') &&
+    !host.selectedKeys.some((key) => order.includes(key)) &&
+    order.length
+  ) {
+    const at = Math.min(lastIndex.get(host) ?? 0, order.length - 1);
+    commitSelection(host, [order[at]!], 'api', 'required');
+  }
+}
+
 registerDataViewFeatures({
+  syncSelection,
   applySelection,
   reconcileSelectionMode,
   commitSelection,

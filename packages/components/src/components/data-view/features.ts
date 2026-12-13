@@ -106,6 +106,7 @@ import type {
   applySelection,
   commitSelection,
   reconcileSelectionMode,
+  syncSelection,
 } from './selection.js';
 import type { applyTransaction } from './perfharness.js';
 import type {
@@ -263,6 +264,7 @@ export interface WarDataViewFeatureSet {
   ariaRowAttributes?: typeof ariaRowAttributes;
   syncCursor?: typeof syncCursor;
   applySelection?: typeof applySelection;
+  syncSelection?: typeof syncSelection;
   commitSelection?: typeof commitSelection;
   reconcileSelectionMode?: typeof reconcileSelectionMode;
   applyTransaction?: typeof applyTransaction;

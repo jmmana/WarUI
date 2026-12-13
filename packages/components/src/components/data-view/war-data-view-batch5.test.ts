@@ -1694,3 +1694,52 @@ describe('WarDataView DATA-A07 selection', () => {
     expect(element.selectedKeys).toEqual([]);
   });
 });
+
+describe('WarDataView DATA-A07 single selection rules', () => {
+  async function single(options = {}): Promise<WarDataView> {
+    const element = view();
+    element.data = Array.from({ length: 5 }, (_, id) => ({ id }));
+    element.selectionMode = 'single';
+    element.selectionOptions = options;
+    await mount(element);
+    return element;
+  }
+
+  it('DATA-A07-F02 deselects on click unless selectionRequired and honours defaults', async () => {
+    const element = await single({ defaultSelectedKeys: [2] });
+    expect(element.selectedKeys).toEqual([2]);
+    const changes = vi.fn();
+    element.addEventListener('war-selection-change', (e) =>
+      changes((e as CustomEvent).detail),
+    );
+    element.applySelection(2);
+    expect(element.selectedKeys).toEqual([]);
+    expect(changes.mock.calls.at(-1)![0]).toMatchObject({ removed: [2] });
+    const locked = await single({ selectionRequired: true });
+    expect(locked.selectedKeys).toEqual([0]);
+    const fired = vi.fn();
+    locked.addEventListener('war-selection-change', fired);
+    expect(locked.applySelection(0)).toBe(false);
+    expect(fired).not.toHaveBeenCalled();
+    const noDeselect = await single({ allowDeselect: false });
+    noDeselect.applySelection(1);
+    expect(noDeselect.applySelection(1)).toBe(false);
+    expect(noDeselect.selectedKeys).toEqual([1]);
+  });
+
+  it('DATA-A07-F02 selects the next item after deleting the selected one, or the previous at the end', async () => {
+    const element = await single({
+      selectionRequired: true,
+      defaultSelectedKeys: [2],
+    });
+    element.data = [0, 1, 3, 4].map((id) => ({ id }));
+    await element.updateComplete;
+    await element.updateComplete;
+    expect(element.selectedKeys).toEqual([3]);
+    element.applySelection(4);
+    element.data = [0, 1, 3].map((id) => ({ id }));
+    await element.updateComplete;
+    await element.updateComplete;
+    expect(element.selectedKeys).toEqual([3]);
+  });
+});
