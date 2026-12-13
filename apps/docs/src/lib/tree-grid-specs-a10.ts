@@ -982,6 +982,24 @@ export const treeSpecsA10: Record<string, TreeSpec> = {
             el.dataset.out = e.code;
           });
         },
+        'Worker mode (JSON)': (el) => {
+          el.export('json', { download: false, exportInWorker: true }).then(
+            (r) => {
+              el.dataset.out = r.workerUsed
+                ? 'json: worker'
+                : 'json: main thread (fallback)';
+            },
+          );
+        },
+        'Worker mode (Excel)': (el) => {
+          el.export('xlsx', { download: false, exportInWorker: true }).then(
+            (r) => {
+              el.dataset.out = r.workerUsed
+                ? 'xlsx: worker'
+                : 'xlsx: main thread (fallback)';
+            },
+          );
+        },
         'Worker mode': (el) => {
           el.export('csv', { download: false, exportInWorker: true }).then(
             (r) => {

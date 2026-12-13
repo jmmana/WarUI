@@ -1357,3 +1357,100 @@ test('TREE-A10 flat top-level props alias the options objects and callbacks fire
     'selection',
   );
 });
+
+test('TREE-A10-F21 JSON and Excel generation run in a worker with identical output, fallback and cancel', async () => {
+  const { treeHandleExport } = await import('./tree-io-worker.js');
+  const sent: string[] = [];
+  class FakeWorker {
+    onmessage: ((e: { data: unknown }) => void) | null = null;
+    onerror: (() => void) | null = null;
+    terminated = false;
+    postMessage(req: any) {
+      sent.push(req.kind);
+      queueMicrotask(() => {
+        if (!this.terminated) this.onmessage?.({ data: treeHandleExport(req) });
+      });
+    }
+    terminate() {
+      this.terminated = true;
+    }
+  }
+  const fac = () => new FakeWorker() as unknown as Worker;
+  const el = await grid({});
+  const plainJson = await el.export('json', { download: false });
+  const workerJson = await el.export('json', {
+    download: false,
+    exportInWorker: true,
+    exportWorkerFactory: fac,
+  });
+  expect(el.io.lastResult!.workerUsed).toBe(true);
+  expect(workerJson.text).toEqual(plainJson.text);
+  const plainX = await el.export('xlsx', {
+    download: false,
+    excelOutline: true,
+  });
+  const workerX = await el.export('xlsx', {
+    download: false,
+    excelOutline: true,
+    exportInWorker: true,
+    exportWorkerFactory: fac,
+  });
+  expect(el.io.lastResult!.workerUsed).toBe(true);
+  expect(sent).toEqual(['json', 'xlsx']);
+  const bytes = async (b: Blob) => [...new Uint8Array(await b.arrayBuffer())];
+  expect(await bytes(workerX.blob)).toEqual(await bytes(plainX.blob));
+  // auto uses the worker only above the threshold
+  sent.length = 0;
+  await el.export('json', {
+    download: false,
+    exportInWorker: 'auto',
+    workerThreshold: 100,
+    exportWorkerFactory: fac,
+  });
+  expect(sent).toEqual([]);
+  await el.export('json', {
+    download: false,
+    exportInWorker: 'auto',
+    workerThreshold: 3,
+    exportWorkerFactory: fac,
+  });
+  expect(sent).toEqual(['json']);
+  // a crash falls back to the main thread with a warning
+  class Crashing extends FakeWorker {
+    override postMessage() {
+      queueMicrotask(() => this.onerror?.());
+    }
+  }
+  await el.export('json', {
+    download: false,
+    exportInWorker: true,
+    exportWorkerFactory: () => new Crashing() as unknown as Worker,
+  });
+  expect(el.io.lastResult!.workerUsed).toBe(false);
+  expect(el.io.lastWarnings.join()).toContain('worker crashed');
+  // a blocked worker (CSP) falls back too
+  await el.export('json', {
+    download: false,
+    exportInWorker: true,
+    exportWorkerFactory: () => {
+      throw new Error('blocked');
+    },
+  });
+  expect(el.io.lastWarnings.join()).toContain('worker blocked');
+  // abort terminates the worker and rejects as cancelled
+  const ctl = new AbortController();
+  class Silent extends FakeWorker {
+    override postMessage() {
+      /* never answers */
+    }
+  }
+  const pending = el.export('json', {
+    download: false,
+    exportInWorker: true,
+    signal: ctl.signal,
+    exportWorkerFactory: () => new Silent() as unknown as Worker,
+  });
+  await treeDelay(5);
+  ctl.abort();
+  await expect(pending).rejects.toMatchObject({ code: 'cancelled' });
+});

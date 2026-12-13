@@ -3,6 +3,11 @@
  * scopes, hierarchy columns, formula protection, lifecycle hooks, progress
  * and cancellation.
  */
+import {
+  treeHandleExport,
+  type TreeWorkerRequest,
+  type TreeWorkerResponse,
+} from './tree-io-worker.js';
 import { EXPORT_ALIASES, treeAliasPick } from './tree-aliases.js';
 import { html, type PropertyDeclarations, type TemplateResult } from 'lit';
 import { devWarn } from '../../base/dev-warn.js';
@@ -17,6 +22,7 @@ import {
   treeSheetName,
   treeText,
   XLSX_MAX_ROWS,
+  type TreeXlsxSheet,
   type TreeCsvFormat,
   type TreeXlsxCell,
   type TreeXlsxRow,
@@ -40,6 +46,7 @@ export type TreeExportErrorCode =
   | 'adapter-version'
   | 'adapter-error'
   | 'circular-reference'
+  | 'worker-error'
   | 'unknown-format';
 
 export class TreeExportError extends Error {
@@ -115,8 +122,12 @@ export interface TreeExportOptions {
   }) => unknown[] | undefined;
   prependContent?: string;
   appendContent?: string;
+  /** Run CSV, JSON and Excel generation in a worker; 'auto' uses workerThreshold. */
   exportInWorker?: boolean | 'auto';
+  /** Rows from which 'auto' uses a worker. Default 50000. */
   workerThreshold?: number;
+  /** Creates the worker (for a strict Content-Security-Policy or a bundler URL). */
+  exportWorkerFactory?: () => Worker;
   chunkSize?: number;
   signal?: AbortSignal;
   pdfOrientation?: 'portrait' | 'landscape';
@@ -951,6 +962,86 @@ export class TreeIo {
     }
   }
 
+  private wantsWorker(o: TreeExportOptions, rows: number): boolean {
+    return (
+      o.exportInWorker === true ||
+      (o.exportInWorker === 'auto' && rows >= (o.workerThreshold ?? 50000))
+    );
+  }
+
+  private workerSeq = 0;
+
+  /**
+   * Runs a request in a module worker. Falls back to the main thread when no
+   * Worker exists, creation is blocked or the worker crashes; an aborted
+   * signal terminates the worker and rejects as 'cancelled'.
+   */
+  private runInWorker(
+    req: TreeWorkerRequest extends infer R
+      ? R extends { id: number }
+        ? Omit<R, 'id'>
+        : never
+      : never,
+    o: TreeExportOptions,
+    warnings: string[],
+  ): Promise<{
+    res: Extract<TreeWorkerResponse, { ok: true }>;
+    worker: boolean;
+  }> {
+    const id = ++this.workerSeq;
+    const full = { ...req, id } as TreeWorkerRequest;
+    const local = (note?: string) => {
+      if (note) warnings.push(note);
+      const res = treeHandleExport(full);
+      if (!res.ok) throw new TreeExportError('worker-error', res.error);
+      return { res, worker: false };
+    };
+    const W = (globalThis as { Worker?: typeof Worker }).Worker;
+    if (!o.exportWorkerFactory && !W)
+      return Promise.resolve(
+        local('worker unavailable; exported on the main thread'),
+      );
+    return new Promise((resolve, reject) => {
+      let w: Worker | undefined;
+      const fail = (e: unknown) => {
+        w?.terminate();
+        reject(e instanceof Error ? e : new Error(String(e)));
+      };
+      try {
+        w =
+          o.exportWorkerFactory?.() ??
+          new W!(new URL('./tree-io-worker.js', import.meta.url), {
+            type: 'module',
+          });
+      } catch {
+        resolve(local('worker blocked (CSP?); exported on the main thread'));
+        return;
+      }
+      const onAbort = () =>
+        fail(new TreeExportError('cancelled', 'export cancelled'));
+      o.signal?.addEventListener('abort', onAbort, { once: true });
+      const done = () => {
+        o.signal?.removeEventListener('abort', onAbort);
+        w?.terminate();
+      };
+      w.onmessage = (e: MessageEvent<TreeWorkerResponse>) => {
+        done();
+        if (e.data.ok) resolve({ res: e.data, worker: true });
+        else reject(new TreeExportError('worker-error', e.data.error));
+      };
+      w.onerror = () => {
+        done();
+        try {
+          resolve(local('worker crashed; exported on the main thread'));
+        } catch (err) {
+          reject(err as Error);
+        }
+      };
+      if (o.signal?.aborted) onAbort();
+      else w.postMessage(full);
+    });
+  }
+
   private csvInWorker(
     matrix: unknown[][],
     fmt: TreeCsvFormat,
@@ -986,7 +1077,7 @@ export class TreeIo {
     });
   }
 
-  private renderJson(
+  private async renderJson(
     o: TreeExportOptions,
     b: Awaited<ReturnType<TreeIo['build']>>,
     warnings: string[],
@@ -1036,18 +1127,28 @@ export class TreeIo {
       data = roots;
     }
     let text: string;
+    let worker = false;
     try {
-      text = JSON.stringify(data, null, o.jsonIndent ?? 2);
+      if (this.wantsWorker(o, b.rows.length)) {
+        const r = await this.runInWorker(
+          { kind: 'json', data, indent: o.jsonIndent ?? 2 },
+          o,
+          warnings,
+        );
+        text = (r.res as { text: string }).text;
+        worker = r.worker;
+      } else text = JSON.stringify(data, null, o.jsonIndent ?? 2);
     } catch (e) {
+      if (e instanceof TreeExportError && e.code !== 'worker-error') throw e;
       throw new TreeExportError(
         'circular-reference',
         String((e as Error).message ?? e),
       );
     }
-    return { data: text, text, worker: false };
+    return { data: text, text, worker };
   }
 
-  private renderXlsx(
+  private async renderXlsx(
     o: TreeExportOptions,
     b: Awaited<ReturnType<TreeIo['build']>>,
     warnings: string[],
@@ -1176,7 +1277,7 @@ export class TreeIo {
       };
       rows.push({ cells });
     }
-    const out = treeBuildXlsx({
+    const model: TreeXlsxSheet = {
       name: sheet.name,
       rows,
       outline,
@@ -1189,7 +1290,18 @@ export class TreeIo {
             ),
           }
         : {}),
-    });
+    };
+    if (this.wantsWorker(o, b.rows.length)) {
+      const r = await this.runInWorker(
+        { kind: 'xlsx', sheet: model },
+        o,
+        warnings,
+      );
+      const out = r.res as { bytes: Uint8Array; warnings: string[] };
+      warnings.push(...out.warnings);
+      return { data: out.bytes, worker: r.worker };
+    }
+    const out = treeBuildXlsx(model);
     warnings.push(...out.warnings);
     return { data: out.bytes, worker: false };
   }
