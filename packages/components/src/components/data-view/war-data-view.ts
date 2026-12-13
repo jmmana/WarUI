@@ -1,5 +1,6 @@
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
+import { ifDefined } from 'lit/directives/if-defined.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import type {
@@ -43,6 +44,7 @@ import type {
   WarDataViewLayout,
   WarDataViewBreakpointOverrides,
   WarDataViewLayoutDefinition,
+  WarDataViewFieldMap,
   WarDataViewObserver,
   WarDataViewStorageAdapter,
   WarDataViewTemplateContext,
@@ -218,6 +220,7 @@ export class WarDataView extends WarElement {
     headerTemplate: { attribute: false },
     footerTemplate: { attribute: false },
     templates: { attribute: false },
+    fieldMap: { attribute: false },
     layoutTemplates: { attribute: false },
     persistLayout: { type: Boolean, attribute: 'persist-layout' },
     persistKey: { type: String, attribute: 'persist-key' },
@@ -353,6 +356,7 @@ export class WarDataView extends WarElement {
   declare layoutTemplates: Partial<
     Record<WarDataViewLayout, WarDataViewItemTemplate>
   >;
+  declare fieldMap?: WarDataViewFieldMap;
   declare templates: Partial<
     Record<WarDataViewLayout, WarDataViewItemTemplate>
   >;
@@ -770,7 +774,9 @@ export class WarDataView extends WarElement {
     console.warn(`WarDataView: invalid media aspect ratio "${text}"`);
     return undefined;
   }
-  private mediaBox(item: WarDataViewItem): WarDataViewTemplateResult {
+  private mediaBox(
+    item: WarDataViewItem,
+  ): WarDataViewTemplateResult | typeof nothing {
     if (
       !this.mediaField ||
       (this.layout === 'masonry' && !this.forceMediaRatio)
@@ -809,7 +815,7 @@ export class WarDataView extends WarElement {
     this.emit('layout-change', detail);
     return true;
   }
-  private layoutSwitcherTemplate(): WarDataViewTemplateResult {
+  private layoutSwitcherTemplate(): WarDataViewTemplateResult | typeof nothing {
     const modes = this.layoutModes;
     if (
       !this.layoutSwitcher ||
@@ -973,7 +979,9 @@ export class WarDataView extends WarElement {
       ? this.keyFn(item, index)
       : this.keyField
         ? item[this.keyField]
-        : index;
+        : this.fieldMap?.key
+          ? this.getFieldValue(item, 'key')
+          : index;
     return typeof value === 'string' || typeof value === 'number'
       ? value
       : index;
@@ -1034,7 +1042,12 @@ export class WarDataView extends WarElement {
       if (!this.announcement.startsWith('Layout:'))
         this.announcement = `Layout: ${this.layout}`;
     }
-    if (changes.has('keyField') || changes.has('keyFn')) this.reindex();
+    if (
+      changes.has('keyField') ||
+      changes.has('keyFn') ||
+      changes.has('fieldMap')
+    )
+      this.reindex();
     if (changes.has('dataProvider')) {
       const provider = this.dataProvider;
       if (provider) {
@@ -1217,6 +1230,7 @@ export class WarDataView extends WarElement {
       changes.has('rowColumns') ||
       changes.has('tableWidth') ||
       changes.has('templates') ||
+      changes.has('fieldMap') ||
       changes.has('layoutTemplates') ||
       changes.has('tableReflow') ||
       changes.has('mediaField') ||
@@ -1406,7 +1420,7 @@ export class WarDataView extends WarElement {
                 (child, index) =>
                   html`<div role="row">
                     <div role="gridcell">
-                      ${this.itemTemplate(child, index)}
+                      ${this.itemTemplate(child, index, this.templateContext(child, index))}
                     </div>
                   </div>`,
               )
@@ -2495,18 +2509,51 @@ export class WarDataView extends WarElement {
     }
   }
   /** Built-in template: title, subtitle and description when present, else all values joined. */
+  /** Resolves a mapped field: dotted paths with array indexes ('media.0.url') or an accessor; null-safe. */
+  getFieldValue(
+    item: WarDataViewItem,
+    field: keyof WarDataViewFieldMap | string,
+  ): unknown {
+    const source =
+      (this.fieldMap as Record<string, unknown> | undefined)?.[field] ?? field;
+    try {
+      if (typeof source === 'function')
+        return (source as (item: WarDataViewItem) => unknown)(item);
+      let value: unknown = item;
+      for (const part of String(source).split('.')) {
+        if (value === null || value === undefined) return undefined;
+        value = (value as Record<string, unknown>)[part];
+      }
+      return value;
+    } catch {
+      if (dev())
+        console.warn(`WarDataView: fieldMap accessor for "${field}" threw`);
+      return undefined;
+    }
+  }
   private defaultItem(item: WarDataViewItem): WarDataViewTemplateResult {
-    const { title } = item;
-    const { subtitle, description } = item;
+    const title = this.getFieldValue(item, 'title');
+    const subtitle = this.getFieldValue(item, 'subtitle');
+    const description = this.getFieldValue(item, 'description');
+    const image = this.getFieldValue(item, 'image');
+    const badge = this.getFieldValue(item, 'badge');
     if (
-      title === undefined &&
-      subtitle === undefined &&
-      description === undefined
+      [title, subtitle, description, image, badge].every(
+        (value) => value === undefined,
+      )
     )
       return html`${Object.values(item).map(display).join(' · ')}`;
-    return html`<span part="title">${display(title)}</span>
+    return html`${image ? html`<img part="image" alt="" src=${display(image)} />` : nothing}
+      <span part="title">${display(title)}</span>
       <span part="subtitle">${display(subtitle)}</span>
-      <span part="description">${display(description)}</span>`;
+      <span part="description">${display(description)}</span>
+      ${badge !== undefined ? html`<span part="badge">${display(badge)}</span>` : nothing}`;
+  }
+  /** Mapped title is the item accessible name unless the template sets its own aria-label. */
+  private rowLabel(item: WarDataViewItem): string | undefined {
+    if (!this.fieldMap?.title) return undefined;
+    const title = this.getFieldValue(item, 'title');
+    return title === undefined || title === null ? undefined : String(title);
   }
   private recordFlip(): void {
     if (!this.flipEnabled()) return;
@@ -2644,6 +2691,7 @@ export class WarDataView extends WarElement {
                         role="row"
                         tabindex="0"
                         data-key=${String(key)}
+                        aria-label=${ifDefined(this.rowLabel(item))}
                         aria-selected=${String(this.selectedKeys.includes(key))}
                         @click=${() => {
                           this.onItemClick?.(item, key);

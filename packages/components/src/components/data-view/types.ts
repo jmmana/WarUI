@@ -320,3 +320,13 @@ export interface WarDataViewLayoutDefinition {
   keyboardMap?: Record<string, 'next' | 'previous' | 'first' | 'last'>;
   ariaRole?: string;
 }
+export type WarDataViewFieldSource =
+  string | ((item: WarDataViewItem) => unknown);
+export interface WarDataViewFieldMap {
+  title?: WarDataViewFieldSource;
+  subtitle?: WarDataViewFieldSource;
+  description?: WarDataViewFieldSource;
+  image?: WarDataViewFieldSource;
+  badge?: WarDataViewFieldSource;
+  key?: WarDataViewFieldSource;
+}

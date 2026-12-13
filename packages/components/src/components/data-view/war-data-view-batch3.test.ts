@@ -790,3 +790,47 @@ describe('WarDataView DATA-A03-F02 separate templates per layout', () => {
     expect(events).toEqual(['changed']);
   });
 });
+
+describe('WarDataView DATA-A03-F03 field-to-property mapping', () => {
+  it('DATA-A03-F03 maps nested paths and accessors and survives null paths and throwing accessors', async () => {
+    const element = view();
+    element.keyField = '';
+    element.fieldMap = {
+      title: 'product_name',
+      subtitle: 'meta.tagline',
+      image: 'media.0.url',
+      description: (item) => `${String(item.a)}-${String(item.b)}`,
+      key: 'sku',
+      badge: () => {
+        throw new Error('boom');
+      },
+    };
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    element.data = [
+      {
+        sku: 'k1',
+        product_name: 'Pen',
+        meta: { tagline: 'Blue' },
+        media: [{ url: 'p.png' }],
+        a: 1,
+        b: 2,
+      },
+      { sku: 'k2', product_name: 7 },
+    ];
+    await mount(element);
+    const rows = element.shadowRoot!.querySelectorAll('[role="row"]');
+    expect(rows[0]!.getAttribute('data-key')).toBe('k1');
+    expect(rows[0]!.getAttribute('aria-label')).toBe('Pen');
+    expect(rows[0]!.querySelector('[part="subtitle"]')!.textContent).toBe(
+      'Blue',
+    );
+    expect(rows[0]!.querySelector('[part="image"]')!.getAttribute('src')).toBe(
+      'p.png',
+    );
+    expect(rows[0]!.querySelector('[part="description"]')!.textContent).toBe(
+      '1-2',
+    );
+    expect(rows[1]!.querySelector('[part="title"]')!.textContent).toBe('7');
+    expect(element.getFieldValue({}, 'title')).toBeUndefined();
+  });
+});
