@@ -763,3 +763,47 @@ test('TREE-A14-F16 locators reach rows outside the DOM, use no private selectors
   };
   expect(src).not.toMatch(/querySelector[^;]*['"`]\.(row|cell|toggle)\b/);
 });
+
+test('TREE-A14-F17 deterministic mode freezes motion and time so repeated captures are identical', async () => {
+  const { DETERMINISTIC_NOW } = await import('./tree-platform.js');
+  const el = await grid({ defaultExpandDepth: 1 });
+  expect(el.hasAttribute('data-war-deterministic')).toBe(false);
+  expect(Math.abs(el.platform.currentTime - Date.now())).toBeLessThan(1000);
+  el.deterministic = true;
+  await settle(el);
+  expect(el.hasAttribute('data-war-deterministic')).toBe(true);
+  expect(el.platform.currentTime).toBe(DETERMINISTIC_NOW);
+  const sheets = (el.constructor as any).elementStyles
+    .map((s: any) => s.cssText ?? '')
+    .join('');
+  expect(sheets).toContain(':host([data-war-deterministic])');
+  expect(sheets).toMatch(/animation: none !important/);
+  // ten captures of the DOM are byte-identical
+  const capture = () =>
+    el
+      .shadowRoot!.querySelector('.rg')!
+      .innerHTML.replace(/<!--[\s\S]*?-->/g, '');
+  const first = capture();
+  for (let i = 0; i < 9; i++) {
+    el.collapseRow('b');
+    el.expandRow('b');
+    await settle(el);
+    expect(capture()).toBe(first);
+  }
+  // relative dates use options.now
+  el.now = Date.UTC(2024, 5, 10);
+  expect(el.platform.relativeTime(Date.UTC(2024, 5, 13))).toBe('in 3 days');
+  expect(el.platform.relativeTime(Date.UTC(2024, 5, 9), 'en')).toBe(
+    'yesterday',
+  );
+  el.now = () => Date.UTC(2024, 5, 10, 5);
+  expect(el.platform.relativeTime(Date.UTC(2024, 5, 10, 2))).toBe(
+    '3 hours ago',
+  );
+  // exports and audits stamp the injected clock
+  el.now = Date.UTC(2020, 1, 2);
+  expect((el.runA11yAudit() as any).date).toBe('2020-02-02T00:00:00.000Z');
+  // disableAnimations alone also sets the attribute
+  const other = await grid({ disableAnimations: true });
+  expect(other.hasAttribute('data-war-deterministic')).toBe(true);
+});

@@ -30,6 +30,9 @@ export interface TreeTestIds {
   selector(testId: string): string;
 }
 
+/** The fixed clock of deterministic mode: 2024-01-01T00:00:00Z. */
+export const DETERMINISTIC_NOW = Date.UTC(2024, 0, 1);
+
 const STAMPED = 'data-war-stamped';
 
 export class TreePlatform {
@@ -91,6 +94,11 @@ export class TreePlatform {
   /** Called before every update: ignores options of unregistered features. */
   gate(): void {
     treeApplyFeatureGate(this.grid);
+    // deterministic mode freezes motion; the stylesheet keys on the attribute
+    this.grid.toggleAttribute(
+      'data-war-deterministic',
+      !!this.g.deterministic || !!this.g.disableAnimations,
+    );
   }
 
   /** Called after every render. */
@@ -111,8 +119,29 @@ export class TreePlatform {
     this.grid.announceLifecycle('destroy', {});
   }
 
+  /** The clock of the grid: options.now when set, otherwise the real time. */
   get currentTime(): number {
     const n = this.g.now;
-    return typeof n === 'function' ? n() : (n ?? Date.now());
+    if (typeof n === 'function') return n();
+    if (n !== undefined) return n;
+    return this.g.deterministic ? DETERMINISTIC_NOW : Date.now();
+  }
+
+  /** 'in 3 days' / '2 hours ago' relative to the grid clock, so snapshots do not drift. */
+  relativeTime(value: Date | number, locale?: string): string {
+    const diff =
+      (typeof value === 'number' ? value : value.getTime()) - this.currentTime;
+    const units: [Intl.RelativeTimeFormatUnit, number][] = [
+      ['year', 31536e6],
+      ['month', 2592e6],
+      ['day', 864e5],
+      ['hour', 36e5],
+      ['minute', 6e4],
+      ['second', 1e3],
+    ];
+    const [unit, ms] = units.find(([, m]) => Math.abs(diff) >= m) ?? units[5]!;
+    return new Intl.RelativeTimeFormat(locale ?? this.grid.locale ?? 'en', {
+      numeric: 'auto',
+    }).format(Math.round(diff / ms), unit);
   }
 }

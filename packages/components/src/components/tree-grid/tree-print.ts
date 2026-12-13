@@ -161,7 +161,9 @@ export class TreePrint {
     const treeId = this.grid.treeField;
     const levels = new Set<number>();
     const title = o.title ?? '';
-    const date = new Date().toISOString().slice(0, 10);
+    const date = new Date(this.grid.platform.currentTime)
+      .toISOString()
+      .slice(0, 10);
     const tables = groups.map((g, gi) => {
       const head = g
         .map(

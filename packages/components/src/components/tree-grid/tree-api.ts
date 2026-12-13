@@ -1340,7 +1340,7 @@ export class TreeApiState {
       type: name,
       detail: e.detail,
       source: d?.source ?? (this.api.inApiCall ? 'api' : 'user'),
-      timestamp: Date.now(),
+      timestamp: this.grid.platform.currentTime,
       get defaultPrevented() {
         return e.defaultPrevented;
       },
@@ -1356,7 +1356,7 @@ export class TreeApiState {
       source:
         (detail as { source?: string } | undefined)?.source ??
         (this.api.inApiCall ? 'api' : 'user'),
-      timestamp: Date.now(),
+      timestamp: this.grid.platform.currentTime,
       defaultPrevented: false,
       preventDefault: () => undefined,
     };

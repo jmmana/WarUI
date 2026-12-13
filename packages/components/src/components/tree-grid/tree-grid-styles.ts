@@ -736,6 +736,14 @@ export const treeGridStyles = [
         background: color-mix(in srgb, var(--_accent) 30%, transparent);
       }
     }
+    :host([data-war-deterministic]) *,
+    :host([data-war-deterministic]) *::before,
+    :host([data-war-deterministic]) *::after {
+      animation: none !important;
+      transition: none !important;
+      caret-color: transparent !important;
+      scroll-behavior: auto !important;
+    }
     @media (prefers-reduced-motion: reduce) {
       .row.agg-flash {
         animation: none;

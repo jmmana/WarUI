@@ -1734,7 +1734,7 @@ export class TreeA11y {
     }));
     const result: TreeAuditResult = {
       version: 1,
-      date: new Date().toISOString(),
+      date: new Date(this.grid.platform.currentTime).toISOString(),
       component: 'war-tree-grid',
       browser:
         typeof navigator !== 'undefined' ? navigator.userAgent : 'unknown',

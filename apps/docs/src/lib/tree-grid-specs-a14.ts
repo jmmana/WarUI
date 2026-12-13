@@ -547,4 +547,39 @@ export const treeSpecsA14: Record<string, TreeSpec> = {
       state: (el) => JSON.stringify({ out: el.dataset.out }),
     },
   ],
+  'TREE-A14-F17': [
+    'Visual Regression Deterministic Mode',
+    'Deterministic mode sets data-war-deterministic, which freezes animations and transitions, hides the caret and replaces the clock with a fixed date. Repeated captures of the rows are identical, and relative dates are computed from options.now so they never drift.',
+    {
+      data: treeOrg,
+      props: {
+        columns: treeOrgColumns,
+        defaultExpandDepth: 1,
+        deterministic: true,
+      },
+      actions: {
+        'Deterministic on': (el) => {
+          el.deterministic = true;
+        },
+        'Deterministic off': (el) => {
+          el.deterministic = false;
+        },
+        'Capture twice': (el) => {
+          const shot = () =>
+            el.shadowRoot!.querySelector('.rg')!.innerHTML.length;
+          const a = shot();
+          el.collapseRow('r1');
+          el.expandRow('r1');
+          el.dataset.out = JSON.stringify({ same: shot() === a });
+        },
+      },
+      state: (el) =>
+        JSON.stringify({
+          attribute: el.hasAttribute('data-war-deterministic'),
+          now: (el as never as { platform: { currentTime: number } }).platform
+            .currentTime,
+          capture: el.dataset.out,
+        }),
+    },
+  ],
 };
