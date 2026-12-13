@@ -230,6 +230,7 @@ import type {
   getRowProps,
   syncUnstyled,
 } from './themeheadless.js';
+import type { setDensity, setTheme } from './themeswitch.js';
 import type { getTokenValue, syncTokens } from './themetokens.js';
 import type { syncRestore } from './a11yrestore.js';
 import type { syncAction } from './a11yaction.js';
@@ -524,6 +525,8 @@ export interface WarDataViewFeatureSet {
   getRowProps?: typeof getRowProps;
   getCellProps?: typeof getCellProps;
   getHeaderProps?: typeof getHeaderProps;
+  setTheme?: typeof setTheme;
+  setDensity?: typeof setDensity;
   syncTokens?: typeof syncTokens;
   getTokenValue?: typeof getTokenValue;
   resolveDir?: typeof resolveDir;

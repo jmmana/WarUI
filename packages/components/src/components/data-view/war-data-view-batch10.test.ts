@@ -384,3 +384,27 @@ describe('WarDataView DATA-A11 utility css', () => {
     expect(row.hasAttribute('data-hover')).toBe(false);
   });
 });
+
+describe('WarDataView DATA-A11 switching', () => {
+  it('DATA-A11-F16 switches synchronously, emits once, persists and ships a pre-paint recipe', async () => {
+    const { prePaintScript, loadTheme } = await import('./themeswitch.js');
+    const element = await make({ theme: { mode: 'light' }, selectedKeys: [1] });
+    const events: unknown[] = [];
+    element.addEventListener('war-theme-change', (event) =>
+      events.push((event as CustomEvent).detail),
+    );
+    element.setTheme('dark', { persist: true });
+    expect(element.getAttribute('data-war-theme')).toBe('dark');
+    element.setTheme('dark');
+    expect(events).toEqual([{ from: 'light', to: 'dark' }]);
+    expect(loadTheme()).toBe('dark');
+    await element.updateComplete;
+    expect(element.selectedKeys).toEqual([1]);
+    element.setDensity('compact');
+    expect(element.style.getPropertyValue('--war-dv-density-row-height')).toBe(
+      '32px',
+    );
+    expect(prePaintScript()).toContain('data-war-theme');
+    localStorage.clear();
+  });
+});

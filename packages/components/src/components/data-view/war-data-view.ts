@@ -5421,6 +5421,15 @@ export class WarDataView extends WarElement {
   focusItem(key: WarDataViewKey): boolean {
     return F.focusItem?.(this, key) ?? false;
   }
+  setTheme(
+    mode: 'light' | 'dark' | 'auto' | 'high-contrast',
+    options?: { persist?: boolean },
+  ): void {
+    F.setTheme?.(this, mode, options);
+  }
+  setDensity(density: 'compact' | 'standard' | 'comfortable'): void {
+    F.setDensity?.(this, density);
+  }
   getRowProps(key: WarDataViewKey, user?: Record<string, unknown>) {
     return F.getRowProps?.(this as never, key, user) ?? {};
   }

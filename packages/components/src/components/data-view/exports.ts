@@ -343,6 +343,7 @@ import './i18nindex.js';
 import './i18ndir.js';
 import './themetokens.js';
 import './theme.js';
+import './themeswitch.js';
 import './themeheadless.js';
 import './themelayers.js';
 import './themeconditional.js';
@@ -401,3 +402,4 @@ export type {
 } from './themeconditional.js';
 export { LAYER_ORDER } from './themelayers.js';
 export { STRUCTURAL_PROPERTIES, mergeProps } from './themeheadless.js';
+export { loadTheme, prePaintScript } from './themeswitch.js';
