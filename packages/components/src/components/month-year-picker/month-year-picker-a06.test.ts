@@ -403,4 +403,49 @@ describe('WarMonthYearPicker A06 — Constraints and Disabled Values', () => {
     await pressGridKey(el, 'ArrowRight');
     expect(pickerCells(el)[2]?.getAttribute('tabindex')).toBe('0');
   });
+
+  it('MONT-A06-F16 Typed input validation against constraints', async () => {
+    const el = await makeConstrained({
+      open: false,
+      editable: true,
+      min: '2020-01',
+      blackoutPeriods: ['2025-08'],
+    });
+    const errors: Array<{ code: string | null }> = [];
+    el.addEventListener('war-validation-error', (e) => {
+      errors.push((e as unknown as CustomEvent<{ code: string | null }>).detail);
+    });
+
+    const input = pickerInput(el);
+    expect(input).not.toBeNull();
+    // Type beforeMin period
+    if (input) {
+      input.value = '2019-05';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    }
+    await el.updateComplete;
+    expect(input?.getAttribute('aria-invalid')).toBe('true');
+    expect(input?.getAttribute('aria-describedby')).toBe('myp-error-msg');
+    expect(errors[0]?.code).toBe('beforeMin');
+
+    // Type blackout period
+    if (input) {
+      input.value = '2025-08';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    }
+    await el.updateComplete;
+    expect(errors[1]?.code).toBe('blackout');
+
+    // Correcting input clears error and aria-invalid
+    if (input) {
+      input.value = '2025-05';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    }
+    await el.updateComplete;
+    expect(input?.getAttribute('aria-invalid')).toBe('false');
+    expect(el.getValue()?.key).toBe('2025-05');
+  });
 });
