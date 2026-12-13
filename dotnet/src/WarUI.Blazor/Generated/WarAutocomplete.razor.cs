@@ -9,6 +9,29 @@ using Microsoft.JSInterop;
 namespace WarUI.Blazor.Generated;
 
 public sealed record WarAutocompleteVirtualRangeDetail([property: JsonPropertyName("startIndex")] double StartIndex, [property: JsonPropertyName("endIndex")] double EndIndex);
+public sealed record WarAutocompleteScopeChangeDetail([property: JsonPropertyName("scope")] string Scope);
+public sealed record WarAutocompleteNodeExpandDetail([property: JsonPropertyName("key")] string Key);
+public sealed record WarAutocompleteNodeCollapseDetail([property: JsonPropertyName("key")] string Key);
+public sealed record WarAutocompleteGroupSelectionChangeDetail([property: JsonPropertyName("key")] string Key, [property: JsonPropertyName("selected")] bool Selected, [property: JsonPropertyName("count")] double Count);
+public sealed record WarAutocompleteTagReorderDetail([property: JsonPropertyName("oldIndex")] double OldIndex, [property: JsonPropertyName("newIndex")] double NewIndex);
+public sealed record WarAutocompleteOverflowChangeDetail([property: JsonPropertyName("hidden")] double Hidden);
+public sealed record WarAutocompleteTokenRecallDetail([property: JsonPropertyName("text")] string Text);
+public sealed record WarAutocompleteTokenizeUndoDetail([property: JsonPropertyName("text")] string Text);
+public sealed record WarAutocompleteTokenEditDetail([property: JsonPropertyName("from")] string From, [property: JsonPropertyName("to")] string To);
+public sealed record WarAutocompleteTypeToJumpDetail([property: JsonPropertyName("buffer")] string Buffer, [property: JsonPropertyName("index")] double Index);
+public sealed record WarAutocompletePresentationChangeDetail([property: JsonPropertyName("presentation")] string Presentation);
+public sealed record WarAutocompleteViewportChangeDetail([property: JsonPropertyName("inset")] double Inset);
+public sealed record WarAutocompleteSheetOpenedDetail([property: JsonPropertyName("presentation")] string Presentation);
+public sealed record WarAutocompleteSheetClosedDetail([property: JsonPropertyName("reason")] string Reason);
+public sealed record WarAutocompleteSwipeStartDetail([property: JsonPropertyName("zone")] string Zone);
+public sealed record WarAutocompleteSwipeEndDetail([property: JsonPropertyName("distance")] double Distance, [property: JsonPropertyName("velocity")] double Velocity, [property: JsonPropertyName("dismissed")] bool Dismissed);
+public sealed record WarAutocompleteDetentChangeDetail([property: JsonPropertyName("index")] double Index, [property: JsonPropertyName("height")] double Height);
+public sealed record WarAutocompleteAutofillDetail([property: JsonPropertyName("value")] string Value);
+public sealed record WarAutocompleteScrollStateChangeDetail([property: JsonPropertyName("scrolling")] bool Scrolling);
+public sealed record WarAutocompleteHydratedDetail([property: JsonPropertyName("value")] string Value, [property: JsonPropertyName("resolved")] bool Resolved);
+public sealed record WarAutocompletePageEvictedDetail([property: JsonPropertyName("count")] double Count);
+public sealed record WarAutocompleteRecentSyncDetail([property: JsonPropertyName("type")] string Type);
+public sealed record WarAutocompleteHistoryStepDetail([property: JsonPropertyName("value")] string Value);
 public sealed record WarAutocompleteLoadingChangeDetail([property: JsonPropertyName("loading")] bool Loading);
 public sealed record WarAutocompleteInputDetail([property: JsonPropertyName("text")] string Text, [property: JsonPropertyName("reason")] string Reason);
 
@@ -243,6 +266,101 @@ public partial class WarAutocomplete : IAsyncDisposable
     [Parameter] public JsonElement? DataSource { get; set; }
     [Parameter] public double? Debounce { get; set; }
     [Parameter] public bool? Highlight { get; set; }
+    [Parameter] public JsonElement? SectionTemplates { get; set; }
+    [Parameter] public JsonElement? SectionHeaderTemplate { get; set; }
+    [Parameter] public JsonElement? GroupsResponseMapper { get; set; }
+    [Parameter] public JsonElement? IsOptionDisabled { get; set; }
+    [Parameter] public bool? ArrowKeysNavigateGridWhenClosed { get; set; }
+    [Parameter] public string? Theme { get; set; }
+    [Parameter] public bool? Unstyled { get; set; }
+    [Parameter] public string? ReduceMotion { get; set; }
+    [Parameter] public string? SearchAliasesField { get; set; }
+    [Parameter] public bool? NormalizeDigits { get; set; }
+    [Parameter] public bool? PseudoLocale { get; set; }
+    [Parameter] public JsonElement? GroupTotals { get; set; }
+    [Parameter] public JsonElement? MaxLoadedItems { get; set; }
+    [Parameter] public JsonElement? Schema { get; set; }
+    [Parameter] public JsonElement? SchemaIssueMapper { get; set; }
+    [Parameter] public JsonElement? ResolveValue { get; set; }
+    [Parameter] public string? UnresolvedPolicy { get; set; }
+    [Parameter] public bool? Hydrating { get; set; }
+    [Parameter] public JsonElement? PrefixTemplate { get; set; }
+    [Parameter] public JsonElement? SuffixTemplate { get; set; }
+    [Parameter] public JsonElement? ClearTemplate { get; set; }
+    [Parameter] public JsonElement? ToggleTemplate { get; set; }
+    [Parameter] public bool? PrefixInteractive { get; set; }
+    [Parameter] public string? ClearButtonLabel { get; set; }
+    [Parameter] public bool? MirrorIcons { get; set; }
+    [Parameter] public bool? FullWidth { get; set; }
+    [Parameter] public JsonElement? MinInputWidth { get; set; }
+    [Parameter] public bool? DebugOverlay { get; set; }
+    [Parameter] public bool? DebugEvents { get; set; }
+    [Parameter] public bool? PlaceholderWhileScrolling { get; set; }
+    [Parameter] public JsonElement? PlaceholderTemplate { get; set; }
+    [Parameter] public double? ScrollIdleMs { get; set; }
+    [Parameter] public string? AutofillBehavior { get; set; }
+    [Parameter] public JsonElement? OptionMatcher { get; set; }
+    [Parameter] public string? SheetTitle { get; set; }
+    [Parameter] public string? SheetCloseLabel { get; set; }
+    [Parameter] public bool? ShowSheetCloseButton { get; set; }
+    [Parameter] public string? SheetDoneLabel { get; set; }
+    [Parameter] public bool? SheetAutoFocus { get; set; }
+    [Parameter] public bool? SheetRestoreFocus { get; set; }
+    [Parameter] public string? SheetAnimation { get; set; }
+    [Parameter] public double? SheetAnimationDuration { get; set; }
+    [Parameter] public bool? SwipeToDismiss { get; set; }
+    [Parameter] public double? SwipeDismissThreshold { get; set; }
+    [Parameter] public double? SwipeVelocityThreshold { get; set; }
+    [Parameter] public string? SwipeHandle { get; set; }
+    [Parameter] public string? SwipeFromContent { get; set; }
+    [Parameter] public bool? LockBodyScroll { get; set; }
+    [Parameter] public bool? CloseOnHistoryBack { get; set; }
+    [Parameter] public bool? HideKeyboardOnScroll { get; set; }
+    [Parameter] public bool? RespectSafeArea { get; set; }
+    [Parameter] public bool? PresentationLockWhileOpen { get; set; }
+    [Parameter] public JsonElement? SheetDetents { get; set; }
+    [Parameter] public double? InitialDetent { get; set; }
+    [Parameter] public bool? ExpandOnInputFocus { get; set; }
+    [Parameter] public string? Haptics { get; set; }
+    [Parameter] public bool? ScrollIntoViewOnFocus { get; set; }
+    [Parameter] public string? PositionStrategy { get; set; }
+    [Parameter] public JsonElement? AnchorElement { get; set; }
+    [Parameter] public bool? KeyboardAware { get; set; }
+    [Parameter] public string? PresentationMode { get; set; }
+    [Parameter] public double? MobileBreakpoint { get; set; }
+    [Parameter] public bool? Editable { get; set; }
+    [Parameter] public double? TypeaheadTimeout { get; set; }
+    [Parameter] public string? TypeaheadMatcher { get; set; }
+    [Parameter] public string? TouchAutofill { get; set; }
+    [Parameter] public bool? GhostTapToAccept { get; set; }
+    [Parameter] public string? EditableTokens { get; set; }
+    [Parameter] public bool? UndoTokenize { get; set; }
+    [Parameter] public JsonElement? PastePreviewThreshold { get; set; }
+    [Parameter] public JsonElement? ResolveValues { get; set; }
+    [Parameter] public string? UnknownValue { get; set; }
+    [Parameter] public string? TagOverflow { get; set; }
+    [Parameter] public double? ReserveInputWidth { get; set; }
+    [Parameter] public bool? OverflowPopup { get; set; }
+    [Parameter] public bool? OverflowPopupOpen { get; set; }
+    [Parameter] public bool? GroupSelectAll { get; set; }
+    [Parameter] public JsonElement? TreeData { get; set; }
+    [Parameter] public string? ChildrenField { get; set; }
+    [Parameter] public string? HasChildrenField { get; set; }
+    [Parameter] public JsonElement? ExpandedNodeKeys { get; set; }
+    [Parameter] public string? TreeFilterMode { get; set; }
+    [Parameter] public bool? ShowNodePath { get; set; }
+    [Parameter] public string? PathSeparator { get; set; }
+    [Parameter] public string? SelectableNodeKind { get; set; }
+    [Parameter] public JsonElement? IsNodeSelectable { get; set; }
+    [Parameter] public JsonElement? LoadNodeChildren { get; set; }
+    [Parameter] public JsonElement? Scopes { get; set; }
+    [Parameter] public string? ActiveScope { get; set; }
+    [Parameter] public string? ScopeField { get; set; }
+    [Parameter] public bool? ShowScopeCounts { get; set; }
+    [Parameter] public JsonElement? ScopePrefixes { get; set; }
+    [Parameter] public bool? StripPrefixFromQuery { get; set; }
+    [Parameter] public JsonElement? Highlighter { get; set; }
+    [Parameter] public bool? IsolateBidi { get; set; }
     [Parameter] public string? MatchMode { get; set; }
     [Parameter] public bool? CaseSensitive { get; set; }
     [Parameter] public bool? IgnoreWidth { get; set; }
@@ -301,6 +419,40 @@ public partial class WarAutocomplete : IAsyncDisposable
     [Parameter] public JsonElement? DedupeKey { get; set; }
     [Parameter] public string? InputValue { get; set; }
     [Parameter] public EventCallback<WarAutocompleteVirtualRangeDetail> OnVirtualRange { get; set; }
+    [Parameter] public EventCallback<WarAutocompleteScopeChangeDetail> OnScopeChange { get; set; }
+    [Parameter] public EventCallback<WarAutocompleteNodeExpandDetail> OnNodeExpand { get; set; }
+    [Parameter] public EventCallback<WarAutocompleteNodeCollapseDetail> OnNodeCollapse { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnChildLoadError { get; set; }
+    [Parameter] public EventCallback<WarAutocompleteGroupSelectionChangeDetail> OnGroupSelectionChange { get; set; }
+    [Parameter] public EventCallback<WarAutocompleteTagReorderDetail> OnTagReorder { get; set; }
+    [Parameter] public EventCallback<WarAutocompleteOverflowChangeDetail> OnOverflowChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnOverflowPopupOpen { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnOverflowPopupClose { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnValuesResolved { get; set; }
+    [Parameter] public EventCallback<WarAutocompleteTokenRecallDetail> OnTokenRecall { get; set; }
+    [Parameter] public EventCallback<WarAutocompleteTokenizeUndoDetail> OnTokenizeUndo { get; set; }
+    [Parameter] public EventCallback<WarAutocompleteTokenEditDetail> OnTokenEdit { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnPastePreview { get; set; }
+    [Parameter] public EventCallback<WarAutocompleteTypeToJumpDetail> OnTypeToJump { get; set; }
+    [Parameter] public EventCallback<WarAutocompletePresentationChangeDetail> OnPresentationChange { get; set; }
+    [Parameter] public EventCallback<WarAutocompleteViewportChangeDetail> OnViewportChange { get; set; }
+    [Parameter] public EventCallback<WarAutocompleteSheetOpenedDetail> OnSheetOpened { get; set; }
+    [Parameter] public EventCallback<WarAutocompleteSheetClosedDetail> OnSheetClosed { get; set; }
+    [Parameter] public EventCallback<WarAutocompleteSwipeStartDetail> OnSwipeStart { get; set; }
+    [Parameter] public EventCallback<WarAutocompleteSwipeEndDetail> OnSwipeEnd { get; set; }
+    [Parameter] public EventCallback<WarAutocompleteDetentChangeDetail> OnDetentChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnKeyboardHidden { get; set; }
+    [Parameter] public EventCallback<WarAutocompleteAutofillDetail> OnAutofill { get; set; }
+    [Parameter] public EventCallback<WarAutocompleteScrollStateChangeDetail> OnScrollStateChange { get; set; }
+    [Parameter] public EventCallback<WarAutocompleteHydratedDetail> OnHydrated { get; set; }
+    [Parameter] public EventCallback<WarAutocompletePageEvictedDetail> OnPageEvicted { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnRecentAdd { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnRecentRemove { get; set; }
+    [Parameter] public EventCallback<WarAutocompleteRecentSyncDetail> OnRecentSync { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnRecentError { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnProviderError { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnEditStart { get; set; }
+    [Parameter] public EventCallback<WarAutocompleteHistoryStepDetail> OnHistoryStep { get; set; }
     [Parameter] public EventCallback<WarAutocompleteLoadingChangeDetail> OnLoadingChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnRequest { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChange { get; set; }
@@ -445,6 +597,73 @@ public partial class WarAutocomplete : IAsyncDisposable
         ["default-input-value"] = DefaultInputValue,
         ["debounce"] = Debounce,
         ["highlight"] = Highlight,
+        ["arrow-keys-navigate-grid-when-closed"] = ArrowKeysNavigateGridWhenClosed,
+        ["theme"] = Theme,
+        ["unstyled"] = Unstyled,
+        ["reduce-motion"] = ReduceMotion,
+        ["search-aliases-field"] = SearchAliasesField,
+        ["normalize-digits"] = NormalizeDigits,
+        ["pseudo-locale"] = PseudoLocale,
+        ["unresolved-policy"] = UnresolvedPolicy,
+        ["prefix-interactive"] = PrefixInteractive,
+        ["clear-button-label"] = ClearButtonLabel,
+        ["mirror-icons"] = MirrorIcons,
+        ["full-width"] = FullWidth,
+        ["debug-overlay"] = DebugOverlay,
+        ["debug-events"] = DebugEvents,
+        ["placeholder-while-scrolling"] = PlaceholderWhileScrolling,
+        ["scroll-idle-ms"] = ScrollIdleMs,
+        ["autofill-behavior"] = AutofillBehavior,
+        ["sheet-title"] = SheetTitle,
+        ["sheet-close-label"] = SheetCloseLabel,
+        ["show-sheet-close-button"] = ShowSheetCloseButton,
+        ["sheet-done-label"] = SheetDoneLabel,
+        ["sheet-auto-focus"] = SheetAutoFocus,
+        ["sheet-restore-focus"] = SheetRestoreFocus,
+        ["sheet-animation"] = SheetAnimation,
+        ["sheet-animation-duration"] = SheetAnimationDuration,
+        ["swipe-to-dismiss"] = SwipeToDismiss,
+        ["swipe-dismiss-threshold"] = SwipeDismissThreshold,
+        ["swipe-velocity-threshold"] = SwipeVelocityThreshold,
+        ["swipe-handle"] = SwipeHandle,
+        ["swipe-from-content"] = SwipeFromContent,
+        ["lock-body-scroll"] = LockBodyScroll,
+        ["close-on-history-back"] = CloseOnHistoryBack,
+        ["hide-keyboard-on-scroll"] = HideKeyboardOnScroll,
+        ["respect-safe-area"] = RespectSafeArea,
+        ["presentation-lock-while-open"] = PresentationLockWhileOpen,
+        ["initial-detent"] = InitialDetent,
+        ["expand-on-input-focus"] = ExpandOnInputFocus,
+        ["haptics"] = Haptics,
+        ["scroll-into-view-on-focus"] = ScrollIntoViewOnFocus,
+        ["position-strategy"] = PositionStrategy,
+        ["keyboard-aware"] = KeyboardAware,
+        ["presentation-mode"] = PresentationMode,
+        ["mobile-breakpoint"] = MobileBreakpoint,
+        ["editable"] = Editable,
+        ["typeahead-timeout"] = TypeaheadTimeout,
+        ["typeahead-matcher"] = TypeaheadMatcher,
+        ["touch-autofill"] = TouchAutofill,
+        ["ghost-tap-to-accept"] = GhostTapToAccept,
+        ["editable-tokens"] = EditableTokens,
+        ["undo-tokenize"] = UndoTokenize,
+        ["unknown-value"] = UnknownValue,
+        ["tag-overflow"] = TagOverflow,
+        ["reserve-input-width"] = ReserveInputWidth,
+        ["overflow-popup"] = OverflowPopup,
+        ["overflow-popup-open"] = OverflowPopupOpen,
+        ["group-select-all"] = GroupSelectAll,
+        ["children-field"] = ChildrenField,
+        ["has-children-field"] = HasChildrenField,
+        ["tree-filter-mode"] = TreeFilterMode,
+        ["show-node-path"] = ShowNodePath,
+        ["path-separator"] = PathSeparator,
+        ["selectable-node-kind"] = SelectableNodeKind,
+        ["active-scope"] = ActiveScope,
+        ["scope-field"] = ScopeField,
+        ["show-scope-counts"] = ShowScopeCounts,
+        ["strip-prefix-from-query"] = StripPrefixFromQuery,
+        ["isolate-bidi"] = IsolateBidi,
         ["match-mode"] = MatchMode,
         ["case-sensitive"] = CaseSensitive,
         ["ignore-width"] = IgnoreWidth,
@@ -498,6 +717,40 @@ public partial class WarAutocomplete : IAsyncDisposable
             await module.InvokeVoidAsync("attach", element, receiver, new Dictionary<string, string>
             {
                 ["war-virtual-range"] = nameof(ReceiveOnVirtualRange),
+                ["war-scope-change"] = nameof(ReceiveOnScopeChange),
+                ["war-node-expand"] = nameof(ReceiveOnNodeExpand),
+                ["war-node-collapse"] = nameof(ReceiveOnNodeCollapse),
+                ["war-child-load-error"] = nameof(ReceiveOnChildLoadError),
+                ["war-group-selection-change"] = nameof(ReceiveOnGroupSelectionChange),
+                ["war-tag-reorder"] = nameof(ReceiveOnTagReorder),
+                ["war-overflow-change"] = nameof(ReceiveOnOverflowChange),
+                ["war-overflow-popup-open"] = nameof(ReceiveOnOverflowPopupOpen),
+                ["war-overflow-popup-close"] = nameof(ReceiveOnOverflowPopupClose),
+                ["war-values-resolved"] = nameof(ReceiveOnValuesResolved),
+                ["war-token-recall"] = nameof(ReceiveOnTokenRecall),
+                ["war-tokenize-undo"] = nameof(ReceiveOnTokenizeUndo),
+                ["war-token-edit"] = nameof(ReceiveOnTokenEdit),
+                ["war-paste-preview"] = nameof(ReceiveOnPastePreview),
+                ["war-type-to-jump"] = nameof(ReceiveOnTypeToJump),
+                ["war-presentation-change"] = nameof(ReceiveOnPresentationChange),
+                ["war-viewport-change"] = nameof(ReceiveOnViewportChange),
+                ["war-sheet-opened"] = nameof(ReceiveOnSheetOpened),
+                ["war-sheet-closed"] = nameof(ReceiveOnSheetClosed),
+                ["war-swipe-start"] = nameof(ReceiveOnSwipeStart),
+                ["war-swipe-end"] = nameof(ReceiveOnSwipeEnd),
+                ["war-detent-change"] = nameof(ReceiveOnDetentChange),
+                ["war-keyboard-hidden"] = nameof(ReceiveOnKeyboardHidden),
+                ["war-autofill"] = nameof(ReceiveOnAutofill),
+                ["war-scroll-state-change"] = nameof(ReceiveOnScrollStateChange),
+                ["war-hydrated"] = nameof(ReceiveOnHydrated),
+                ["war-page-evicted"] = nameof(ReceiveOnPageEvicted),
+                ["war-recent-add"] = nameof(ReceiveOnRecentAdd),
+                ["war-recent-remove"] = nameof(ReceiveOnRecentRemove),
+                ["war-recent-sync"] = nameof(ReceiveOnRecentSync),
+                ["war-recent-error"] = nameof(ReceiveOnRecentError),
+                ["war-provider-error"] = nameof(ReceiveOnProviderError),
+                ["war-edit-start"] = nameof(ReceiveOnEditStart),
+                ["war-history-step"] = nameof(ReceiveOnHistoryStep),
                 ["war-loading-change"] = nameof(ReceiveOnLoadingChange),
                 ["war-request"] = nameof(ReceiveOnRequest),
                 ["war-change"] = nameof(ReceiveOnChange),
@@ -733,6 +986,101 @@ public partial class WarAutocomplete : IAsyncDisposable
             ["dataSource"] = DataSource,
             ["debounce"] = Debounce,
             ["highlight"] = Highlight,
+            ["sectionTemplates"] = SectionTemplates,
+            ["sectionHeaderTemplate"] = SectionHeaderTemplate,
+            ["groupsResponseMapper"] = GroupsResponseMapper,
+            ["isOptionDisabled"] = IsOptionDisabled,
+            ["arrowKeysNavigateGridWhenClosed"] = ArrowKeysNavigateGridWhenClosed,
+            ["theme"] = Theme,
+            ["unstyled"] = Unstyled,
+            ["reduceMotion"] = ReduceMotion,
+            ["searchAliasesField"] = SearchAliasesField,
+            ["normalizeDigits"] = NormalizeDigits,
+            ["pseudoLocale"] = PseudoLocale,
+            ["groupTotals"] = GroupTotals,
+            ["maxLoadedItems"] = MaxLoadedItems,
+            ["schema"] = Schema,
+            ["schemaIssueMapper"] = SchemaIssueMapper,
+            ["resolveValue"] = ResolveValue,
+            ["unresolvedPolicy"] = UnresolvedPolicy,
+            ["hydrating"] = Hydrating,
+            ["prefixTemplate"] = PrefixTemplate,
+            ["suffixTemplate"] = SuffixTemplate,
+            ["clearTemplate"] = ClearTemplate,
+            ["toggleTemplate"] = ToggleTemplate,
+            ["prefixInteractive"] = PrefixInteractive,
+            ["clearButtonLabel"] = ClearButtonLabel,
+            ["mirrorIcons"] = MirrorIcons,
+            ["fullWidth"] = FullWidth,
+            ["minInputWidth"] = MinInputWidth,
+            ["debugOverlay"] = DebugOverlay,
+            ["debugEvents"] = DebugEvents,
+            ["placeholderWhileScrolling"] = PlaceholderWhileScrolling,
+            ["placeholderTemplate"] = PlaceholderTemplate,
+            ["scrollIdleMs"] = ScrollIdleMs,
+            ["autofillBehavior"] = AutofillBehavior,
+            ["optionMatcher"] = OptionMatcher,
+            ["sheetTitle"] = SheetTitle,
+            ["sheetCloseLabel"] = SheetCloseLabel,
+            ["showSheetCloseButton"] = ShowSheetCloseButton,
+            ["sheetDoneLabel"] = SheetDoneLabel,
+            ["sheetAutoFocus"] = SheetAutoFocus,
+            ["sheetRestoreFocus"] = SheetRestoreFocus,
+            ["sheetAnimation"] = SheetAnimation,
+            ["sheetAnimationDuration"] = SheetAnimationDuration,
+            ["swipeToDismiss"] = SwipeToDismiss,
+            ["swipeDismissThreshold"] = SwipeDismissThreshold,
+            ["swipeVelocityThreshold"] = SwipeVelocityThreshold,
+            ["swipeHandle"] = SwipeHandle,
+            ["swipeFromContent"] = SwipeFromContent,
+            ["lockBodyScroll"] = LockBodyScroll,
+            ["closeOnHistoryBack"] = CloseOnHistoryBack,
+            ["hideKeyboardOnScroll"] = HideKeyboardOnScroll,
+            ["respectSafeArea"] = RespectSafeArea,
+            ["presentationLockWhileOpen"] = PresentationLockWhileOpen,
+            ["sheetDetents"] = SheetDetents,
+            ["initialDetent"] = InitialDetent,
+            ["expandOnInputFocus"] = ExpandOnInputFocus,
+            ["haptics"] = Haptics,
+            ["scrollIntoViewOnFocus"] = ScrollIntoViewOnFocus,
+            ["positionStrategy"] = PositionStrategy,
+            ["anchorElement"] = AnchorElement,
+            ["keyboardAware"] = KeyboardAware,
+            ["presentationMode"] = PresentationMode,
+            ["mobileBreakpoint"] = MobileBreakpoint,
+            ["editable"] = Editable,
+            ["typeaheadTimeout"] = TypeaheadTimeout,
+            ["typeaheadMatcher"] = TypeaheadMatcher,
+            ["touchAutofill"] = TouchAutofill,
+            ["ghostTapToAccept"] = GhostTapToAccept,
+            ["editableTokens"] = EditableTokens,
+            ["undoTokenize"] = UndoTokenize,
+            ["pastePreviewThreshold"] = PastePreviewThreshold,
+            ["resolveValues"] = ResolveValues,
+            ["unknownValue"] = UnknownValue,
+            ["tagOverflow"] = TagOverflow,
+            ["reserveInputWidth"] = ReserveInputWidth,
+            ["overflowPopup"] = OverflowPopup,
+            ["overflowPopupOpen"] = OverflowPopupOpen,
+            ["groupSelectAll"] = GroupSelectAll,
+            ["treeData"] = TreeData,
+            ["childrenField"] = ChildrenField,
+            ["hasChildrenField"] = HasChildrenField,
+            ["expandedNodeKeys"] = ExpandedNodeKeys,
+            ["treeFilterMode"] = TreeFilterMode,
+            ["showNodePath"] = ShowNodePath,
+            ["pathSeparator"] = PathSeparator,
+            ["selectableNodeKind"] = SelectableNodeKind,
+            ["isNodeSelectable"] = IsNodeSelectable,
+            ["loadNodeChildren"] = LoadNodeChildren,
+            ["scopes"] = Scopes,
+            ["activeScope"] = ActiveScope,
+            ["scopeField"] = ScopeField,
+            ["showScopeCounts"] = ShowScopeCounts,
+            ["scopePrefixes"] = ScopePrefixes,
+            ["stripPrefixFromQuery"] = StripPrefixFromQuery,
+            ["highlighter"] = Highlighter,
+            ["isolateBidi"] = IsolateBidi,
             ["matchMode"] = MatchMode,
             ["caseSensitive"] = CaseSensitive,
             ["ignoreWidth"] = IgnoreWidth,
@@ -797,6 +1145,210 @@ public partial class WarAutocomplete : IAsyncDisposable
     public async Task ReceiveOnVirtualRange(WarAutocompleteVirtualRangeDetail detail)
     {
         await OnVirtualRange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnScopeChange(WarAutocompleteScopeChangeDetail detail)
+    {
+        await OnScopeChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnNodeExpand(WarAutocompleteNodeExpandDetail detail)
+    {
+        await OnNodeExpand.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnNodeCollapse(WarAutocompleteNodeCollapseDetail detail)
+    {
+        await OnNodeCollapse.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnChildLoadError(JsonElement detail)
+    {
+        await OnChildLoadError.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnGroupSelectionChange(WarAutocompleteGroupSelectionChangeDetail detail)
+    {
+        await OnGroupSelectionChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTagReorder(WarAutocompleteTagReorderDetail detail)
+    {
+        await OnTagReorder.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnOverflowChange(WarAutocompleteOverflowChangeDetail detail)
+    {
+        await OnOverflowChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnOverflowPopupOpen(JsonElement detail)
+    {
+        await OnOverflowPopupOpen.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnOverflowPopupClose(JsonElement detail)
+    {
+        await OnOverflowPopupClose.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnValuesResolved(JsonElement detail)
+    {
+        await OnValuesResolved.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTokenRecall(WarAutocompleteTokenRecallDetail detail)
+    {
+        await OnTokenRecall.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTokenizeUndo(WarAutocompleteTokenizeUndoDetail detail)
+    {
+        await OnTokenizeUndo.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTokenEdit(WarAutocompleteTokenEditDetail detail)
+    {
+        await OnTokenEdit.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPastePreview(JsonElement detail)
+    {
+        await OnPastePreview.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTypeToJump(WarAutocompleteTypeToJumpDetail detail)
+    {
+        await OnTypeToJump.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPresentationChange(WarAutocompletePresentationChangeDetail detail)
+    {
+        await OnPresentationChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnViewportChange(WarAutocompleteViewportChangeDetail detail)
+    {
+        await OnViewportChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSheetOpened(WarAutocompleteSheetOpenedDetail detail)
+    {
+        await OnSheetOpened.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSheetClosed(WarAutocompleteSheetClosedDetail detail)
+    {
+        await OnSheetClosed.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSwipeStart(WarAutocompleteSwipeStartDetail detail)
+    {
+        await OnSwipeStart.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSwipeEnd(WarAutocompleteSwipeEndDetail detail)
+    {
+        await OnSwipeEnd.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnDetentChange(WarAutocompleteDetentChangeDetail detail)
+    {
+        await OnDetentChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnKeyboardHidden(JsonElement detail)
+    {
+        await OnKeyboardHidden.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnAutofill(WarAutocompleteAutofillDetail detail)
+    {
+        await OnAutofill.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnScrollStateChange(WarAutocompleteScrollStateChangeDetail detail)
+    {
+        await OnScrollStateChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnHydrated(WarAutocompleteHydratedDetail detail)
+    {
+        await OnHydrated.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPageEvicted(WarAutocompletePageEvictedDetail detail)
+    {
+        await OnPageEvicted.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnRecentAdd(JsonElement detail)
+    {
+        await OnRecentAdd.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnRecentRemove(JsonElement detail)
+    {
+        await OnRecentRemove.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnRecentSync(WarAutocompleteRecentSyncDetail detail)
+    {
+        await OnRecentSync.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnRecentError(JsonElement detail)
+    {
+        await OnRecentError.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnProviderError(JsonElement detail)
+    {
+        await OnProviderError.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnEditStart(JsonElement detail)
+    {
+        await OnEditStart.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnHistoryStep(WarAutocompleteHistoryStepDetail detail)
+    {
+        await OnHistoryStep.InvokeAsync(detail);
     }
 
     [JSInvokable]

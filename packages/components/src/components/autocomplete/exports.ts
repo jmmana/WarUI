@@ -212,3 +212,5 @@ export {
 export type { AutoCompleteThemeDefinition } from './autocomplete-theme.js';
 export { autoCompleteFlattenGroups } from './autocomplete-tree.js';
 export { defineWarAutocomplete } from './war-autocomplete.js';
+export type { AutoCompleteStandardSchema } from './autocomplete-validation.js';
+export type { AutoCompleteScope } from './autocomplete-scope.js';

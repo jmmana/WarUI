@@ -11,6 +11,7 @@ import {
   viewChild,
 } from '@angular/core';
 import type {
+  AutoCompleteAdornmentContext,
   AutoCompleteAsyncValidator,
   AutoCompleteCacheAdapter,
   AutoCompleteCaseMode,
@@ -20,11 +21,14 @@ import type {
   AutoCompleteKeyAction,
   AutoCompleteMessages,
   AutoCompleteOptionContext,
+  AutoCompletePasteOptions,
   AutoCompletePlacement,
   AutoCompletePlugin,
   AutoCompleteQueryMiddleware,
   AutoCompleteResultsMiddleware,
+  AutoCompleteScope,
   AutoCompleteSelectionMiddleware,
+  AutoCompleteStandardSchema,
   AutoCompleteValidationError,
   AutoCompleteValidator,
   WarAutocompleteFilterFn,
@@ -131,6 +135,7 @@ type NativeElement = HTMLElement & {
         label?: string;
         limit?: number;
         showWhileTyping?: boolean;
+        syncTabs?: boolean;
       })
     | undefined;
   emptyQuery?:
@@ -140,6 +145,7 @@ type NativeElement = HTMLElement & {
         popular?: readonly string[] | (() => readonly string[]);
         popularLabel?: string;
         popularLimit?: number;
+        dedupeAcross?: boolean;
         order?: readonly string[];
         maxTotal?: number;
       }
@@ -288,7 +294,7 @@ type NativeElement = HTMLElement & {
   clearQueryOnSelect?: boolean;
   tokenSeparators?: readonly string[];
   pasteSplit?: boolean;
-  backspaceMode?: 'remove' | 'two-step' | 'off';
+  backspaceMode?: 'remove' | 'two-step' | 'recall' | 'off';
   reorderable?: boolean;
   lockedField?: string | undefined;
   lockedTags?: readonly unknown[];
@@ -335,6 +341,119 @@ type NativeElement = HTMLElement & {
     import('@warlockcode/warui-core').DataSourceFn<unknown> | undefined;
   debounce?: number;
   highlight?: boolean;
+  sectionTemplates?:
+    | Readonly<
+        Record<string, (item: { text: string; section: string }) => unknown>
+      >
+    | undefined;
+  sectionHeaderTemplate?:
+    | ((section: { id: string; label: string; count: number }) => unknown)
+    | undefined;
+  groupsResponseMapper?:
+    ((groups: readonly unknown[]) => readonly unknown[]) | undefined;
+  isOptionDisabled?: ((item: unknown) => boolean) | undefined;
+  arrowKeysNavigateGridWhenClosed?: boolean;
+  theme?: 'light' | 'dark' | 'high-contrast' | 'high-contrast-dark' | undefined;
+  unstyled?: boolean;
+  reduceMotion?: 'auto' | 'always' | 'never';
+  searchAliasesField?: string | undefined;
+  normalizeDigits?: boolean;
+  pseudoLocale?: boolean;
+  groupTotals?: Readonly<Record<string, number>> | undefined;
+  maxLoadedItems?: number | undefined;
+  schema?: AutoCompleteStandardSchema | undefined;
+  schemaIssueMapper?:
+    | ((issue: {
+        message: string;
+        path?: readonly unknown[];
+      }) => AutoCompleteValidationError | string)
+    | undefined;
+  resolveValue?: ((value: string) => Promise<unknown>) | undefined;
+  unresolvedPolicy?: 'keep' | 'clear';
+  hydrating?: boolean;
+  prefixTemplate?: ((ctx: AutoCompleteAdornmentContext) => unknown) | undefined;
+  suffixTemplate?: ((ctx: AutoCompleteAdornmentContext) => unknown) | undefined;
+  clearTemplate?: ((ctx: AutoCompleteAdornmentContext) => unknown) | undefined;
+  toggleTemplate?: ((ctx: AutoCompleteAdornmentContext) => unknown) | undefined;
+  prefixInteractive?: boolean;
+  clearButtonLabel?: string;
+  mirrorIcons?: boolean;
+  fullWidth?: boolean;
+  minInputWidth?: number | undefined;
+  debugOverlay?: boolean;
+  debugEvents?: boolean;
+  placeholderWhileScrolling?: boolean;
+  placeholderTemplate?:
+    ((ctx: { index: number; label: string }) => unknown) | undefined;
+  scrollIdleMs?: number;
+  autofillBehavior?: 'acceptAsText' | 'resolveToOption' | 'ignore';
+  optionMatcher?:
+    ((text: string, options: readonly unknown[]) => unknown) | undefined;
+  sheetTitle?: string;
+  sheetCloseLabel?: string;
+  showSheetCloseButton?: boolean;
+  sheetDoneLabel?: string;
+  sheetAutoFocus?: boolean;
+  sheetRestoreFocus?: boolean;
+  sheetAnimation?: 'slide' | 'fade' | 'none';
+  sheetAnimationDuration?: number;
+  swipeToDismiss?: boolean;
+  swipeDismissThreshold?: number;
+  swipeVelocityThreshold?: number;
+  swipeHandle?: 'header' | 'handle' | 'sheet';
+  swipeFromContent?: 'never' | 'whenScrolledToTop';
+  lockBodyScroll?: boolean;
+  closeOnHistoryBack?: boolean;
+  hideKeyboardOnScroll?: boolean;
+  respectSafeArea?: boolean;
+  presentationLockWhileOpen?: boolean;
+  sheetDetents?: readonly number[] | undefined;
+  initialDetent?: number;
+  expandOnInputFocus?: boolean;
+  haptics?: 'off' | 'selection' | 'threshold' | 'all';
+  scrollIntoViewOnFocus?: boolean;
+  positionStrategy?: 'absolute' | 'fixed' | 'auto';
+  anchorElement?: 'wrapper' | 'input' | HTMLElement;
+  keyboardAware?: boolean;
+  presentationMode?: 'popup' | 'sheet' | 'fullscreen' | 'auto';
+  mobileBreakpoint?: number;
+  editable?: boolean;
+  typeaheadTimeout?: number;
+  typeaheadMatcher?: 'prefix' | 'word-prefix';
+  touchAutofill?: 'same' | 'ghost' | 'none';
+  ghostTapToAccept?: boolean;
+  editableTokens?: 'off' | 'created' | 'all';
+  undoTokenize?: boolean;
+  pastePreviewThreshold?: number | undefined;
+  resolveValues?:
+    ((values: readonly unknown[]) => Promise<readonly unknown[]>) | undefined;
+  unknownValue?: 'id' | 'hide' | 'error';
+  tagOverflow?: 'wrap' | 'count' | 'auto';
+  reserveInputWidth?: number;
+  overflowPopup?: boolean;
+  overflowPopupOpen?: boolean;
+  groupSelectAll?: boolean;
+  treeData?: readonly unknown[] | undefined;
+  childrenField?: string;
+  hasChildrenField?: string | undefined;
+  expandedNodeKeys?: readonly string[];
+  treeFilterMode?: 'ancestors' | 'flat';
+  showNodePath?: boolean;
+  pathSeparator?: string;
+  selectableNodeKind?: 'all' | 'leaves' | 'branches';
+  isNodeSelectable?: ((item: unknown) => boolean) | undefined;
+  loadNodeChildren?:
+    ((item: unknown) => Promise<readonly unknown[]>) | undefined;
+  scopes?: readonly AutoCompleteScope[] | undefined;
+  activeScope?: string;
+  scopeField?: string;
+  showScopeCounts?: boolean;
+  scopePrefixes?: Readonly<Record<string, string>> | undefined;
+  stripPrefixFromQuery?: boolean;
+  highlighter?:
+    | ((label: string, query: string) => readonly (readonly [number, number])[])
+    | undefined;
+  isolateBidi?: boolean;
   matchMode?: 'contains' | 'startsWith';
   caseSensitive?: boolean;
   ignoreWidth?: boolean;
@@ -418,6 +537,40 @@ type NativeElement = HTMLElement & {
     <war-autocomplete
       #control
       (war-virtual-range)="handleonVirtualRange($event)"
+      (war-scope-change)="handleonScopeChange($event)"
+      (war-node-expand)="handleonNodeExpand($event)"
+      (war-node-collapse)="handleonNodeCollapse($event)"
+      (war-child-load-error)="handleonChildLoadError($event)"
+      (war-group-selection-change)="handleonGroupSelectionChange($event)"
+      (war-tag-reorder)="handleonTagReorder($event)"
+      (war-overflow-change)="handleonOverflowChange($event)"
+      (war-overflow-popup-open)="handleonOverflowPopupOpen($event)"
+      (war-overflow-popup-close)="handleonOverflowPopupClose($event)"
+      (war-values-resolved)="handleonValuesResolved($event)"
+      (war-token-recall)="handleonTokenRecall($event)"
+      (war-tokenize-undo)="handleonTokenizeUndo($event)"
+      (war-token-edit)="handleonTokenEdit($event)"
+      (war-paste-preview)="handleonPastePreview($event)"
+      (war-type-to-jump)="handleonTypeToJump($event)"
+      (war-presentation-change)="handleonPresentationChange($event)"
+      (war-viewport-change)="handleonViewportChange($event)"
+      (war-sheet-opened)="handleonSheetOpened($event)"
+      (war-sheet-closed)="handleonSheetClosed($event)"
+      (war-swipe-start)="handleonSwipeStart($event)"
+      (war-swipe-end)="handleonSwipeEnd($event)"
+      (war-detent-change)="handleonDetentChange($event)"
+      (war-keyboard-hidden)="handleonKeyboardHidden($event)"
+      (war-autofill)="handleonAutofill($event)"
+      (war-scroll-state-change)="handleonScrollStateChange($event)"
+      (war-hydrated)="handleonHydrated($event)"
+      (war-page-evicted)="handleonPageEvicted($event)"
+      (war-recent-add)="handleonRecentAdd($event)"
+      (war-recent-remove)="handleonRecentRemove($event)"
+      (war-recent-sync)="handleonRecentSync($event)"
+      (war-recent-error)="handleonRecentError($event)"
+      (war-provider-error)="handleonProviderError($event)"
+      (war-edit-start)="handleonEditStart($event)"
+      (war-history-step)="handleonHistoryStep($event)"
       (war-loading-change)="handleonLoadingChange($event)"
       (war-request)="handleonRequest($event)"
       (war-change)="handleonChange($event)"
@@ -544,6 +697,7 @@ export class WarAutocomplete implements ControlValueAccessor {
         label?: string;
         limit?: number;
         showWhileTyping?: boolean;
+        syncTabs?: boolean;
       })
     | undefined
   >();
@@ -554,6 +708,7 @@ export class WarAutocomplete implements ControlValueAccessor {
         popular?: readonly string[] | (() => readonly string[]);
         popularLabel?: string;
         popularLimit?: number;
+        dedupeAcross?: boolean;
         order?: readonly string[];
         maxTotal?: number;
       }
@@ -726,7 +881,7 @@ export class WarAutocomplete implements ControlValueAccessor {
   readonly clearQueryOnSelect = input<boolean>();
   readonly tokenSeparators = input<readonly string[]>();
   readonly pasteSplit = input<boolean>();
-  readonly backspaceMode = input<'remove' | 'two-step' | 'off'>();
+  readonly backspaceMode = input<'remove' | 'two-step' | 'recall' | 'off'>();
   readonly reorderable = input<boolean>();
   readonly lockedField = input<string | undefined>();
   readonly lockedTags = input<readonly unknown[]>();
@@ -781,6 +936,146 @@ export class WarAutocomplete implements ControlValueAccessor {
   >();
   readonly debounce = input<number>();
   readonly highlight = input<boolean>();
+  readonly sectionTemplates = input<
+    | Readonly<
+        Record<string, (item: { text: string; section: string }) => unknown>
+      >
+    | undefined
+  >();
+  readonly sectionHeaderTemplate = input<
+    | ((section: { id: string; label: string; count: number }) => unknown)
+    | undefined
+  >();
+  readonly groupsResponseMapper = input<
+    ((groups: readonly unknown[]) => readonly unknown[]) | undefined
+  >();
+  readonly isOptionDisabled = input<((item: unknown) => boolean) | undefined>();
+  readonly arrowKeysNavigateGridWhenClosed = input<boolean>();
+  readonly theme = input<
+    'light' | 'dark' | 'high-contrast' | 'high-contrast-dark' | undefined
+  >();
+  readonly unstyled = input<boolean>();
+  readonly reduceMotion = input<'auto' | 'always' | 'never'>();
+  readonly searchAliasesField = input<string | undefined>();
+  readonly normalizeDigits = input<boolean>();
+  readonly pseudoLocale = input<boolean>();
+  readonly groupTotals = input<Readonly<Record<string, number>> | undefined>();
+  readonly maxLoadedItems = input<number | undefined>();
+  readonly schema = input<AutoCompleteStandardSchema | undefined>();
+  readonly schemaIssueMapper = input<
+    | ((issue: {
+        message: string;
+        path?: readonly unknown[];
+      }) => AutoCompleteValidationError | string)
+    | undefined
+  >();
+  readonly resolveValue = input<
+    ((value: string) => Promise<unknown>) | undefined
+  >();
+  readonly unresolvedPolicy = input<'keep' | 'clear'>();
+  readonly hydrating = input<boolean>();
+  readonly prefixTemplate = input<
+    ((ctx: AutoCompleteAdornmentContext) => unknown) | undefined
+  >();
+  readonly suffixTemplate = input<
+    ((ctx: AutoCompleteAdornmentContext) => unknown) | undefined
+  >();
+  readonly clearTemplate = input<
+    ((ctx: AutoCompleteAdornmentContext) => unknown) | undefined
+  >();
+  readonly toggleTemplate = input<
+    ((ctx: AutoCompleteAdornmentContext) => unknown) | undefined
+  >();
+  readonly prefixInteractive = input<boolean>();
+  readonly clearButtonLabel = input<string>();
+  readonly mirrorIcons = input<boolean>();
+  readonly fullWidth = input<boolean>();
+  readonly minInputWidth = input<number | undefined>();
+  readonly debugOverlay = input<boolean>();
+  readonly debugEvents = input<boolean>();
+  readonly placeholderWhileScrolling = input<boolean>();
+  readonly placeholderTemplate = input<
+    ((ctx: { index: number; label: string }) => unknown) | undefined
+  >();
+  readonly scrollIdleMs = input<number>();
+  readonly autofillBehavior = input<
+    'acceptAsText' | 'resolveToOption' | 'ignore'
+  >();
+  readonly optionMatcher = input<
+    ((text: string, options: readonly unknown[]) => unknown) | undefined
+  >();
+  readonly sheetTitle = input<string>();
+  readonly sheetCloseLabel = input<string>();
+  readonly showSheetCloseButton = input<boolean>();
+  readonly sheetDoneLabel = input<string>();
+  readonly sheetAutoFocus = input<boolean>();
+  readonly sheetRestoreFocus = input<boolean>();
+  readonly sheetAnimation = input<'slide' | 'fade' | 'none'>();
+  readonly sheetAnimationDuration = input<number>();
+  readonly swipeToDismiss = input<boolean>();
+  readonly swipeDismissThreshold = input<number>();
+  readonly swipeVelocityThreshold = input<number>();
+  readonly swipeHandle = input<'header' | 'handle' | 'sheet'>();
+  readonly swipeFromContent = input<'never' | 'whenScrolledToTop'>();
+  readonly lockBodyScroll = input<boolean>();
+  readonly closeOnHistoryBack = input<boolean>();
+  readonly hideKeyboardOnScroll = input<boolean>();
+  readonly respectSafeArea = input<boolean>();
+  readonly presentationLockWhileOpen = input<boolean>();
+  readonly sheetDetents = input<readonly number[] | undefined>();
+  readonly initialDetent = input<number>();
+  readonly expandOnInputFocus = input<boolean>();
+  readonly haptics = input<'off' | 'selection' | 'threshold' | 'all'>();
+  readonly scrollIntoViewOnFocus = input<boolean>();
+  readonly positionStrategy = input<'absolute' | 'fixed' | 'auto'>();
+  readonly anchorElement = input<'wrapper' | 'input' | HTMLElement>();
+  readonly keyboardAware = input<boolean>();
+  readonly presentationMode = input<
+    'popup' | 'sheet' | 'fullscreen' | 'auto'
+  >();
+  readonly mobileBreakpoint = input<number>();
+  readonly editable = input<boolean>();
+  readonly typeaheadTimeout = input<number>();
+  readonly typeaheadMatcher = input<'prefix' | 'word-prefix'>();
+  readonly touchAutofill = input<'same' | 'ghost' | 'none'>();
+  readonly ghostTapToAccept = input<boolean>();
+  readonly editableTokens = input<'off' | 'created' | 'all'>();
+  readonly undoTokenize = input<boolean>();
+  readonly pastePreviewThreshold = input<number | undefined>();
+  readonly resolveValues = input<
+    ((values: readonly unknown[]) => Promise<readonly unknown[]>) | undefined
+  >();
+  readonly unknownValue = input<'id' | 'hide' | 'error'>();
+  readonly tagOverflow = input<'wrap' | 'count' | 'auto'>();
+  readonly reserveInputWidth = input<number>();
+  readonly overflowPopup = input<boolean>();
+  readonly overflowPopupOpen = input<boolean>();
+  readonly groupSelectAll = input<boolean>();
+  readonly treeData = input<readonly unknown[] | undefined>();
+  readonly childrenField = input<string>();
+  readonly hasChildrenField = input<string | undefined>();
+  readonly expandedNodeKeys = input<readonly string[]>();
+  readonly treeFilterMode = input<'ancestors' | 'flat'>();
+  readonly showNodePath = input<boolean>();
+  readonly pathSeparator = input<string>();
+  readonly selectableNodeKind = input<'all' | 'leaves' | 'branches'>();
+  readonly isNodeSelectable = input<((item: unknown) => boolean) | undefined>();
+  readonly loadNodeChildren = input<
+    ((item: unknown) => Promise<readonly unknown[]>) | undefined
+  >();
+  readonly scopes = input<readonly AutoCompleteScope[] | undefined>();
+  readonly activeScope = input<string>();
+  readonly scopeField = input<string>();
+  readonly showScopeCounts = input<boolean>();
+  readonly scopePrefixes = input<
+    Readonly<Record<string, string>> | undefined
+  >();
+  readonly stripPrefixFromQuery = input<boolean>();
+  readonly highlighter = input<
+    | ((label: string, query: string) => readonly (readonly [number, number])[])
+    | undefined
+  >();
+  readonly isolateBidi = input<boolean>();
   readonly matchMode = input<'contains' | 'startsWith'>();
   readonly caseSensitive = input<boolean>();
   readonly ignoreWidth = input<boolean>();
@@ -856,6 +1151,58 @@ export class WarAutocomplete implements ControlValueAccessor {
   readonly inputValue = input<string>();
   readonly virtualRange =
     output<CustomEvent<{ startIndex: number; endIndex: number }>>();
+  readonly scopeChange = output<CustomEvent<{ scope: string }>>();
+  readonly nodeExpand = output<CustomEvent<{ key: string }>>();
+  readonly nodeCollapse = output<CustomEvent<{ key: string }>>();
+  readonly childLoadError =
+    output<CustomEvent<{ key: string; error: unknown }>>();
+  readonly groupSelectionChange =
+    output<CustomEvent<{ key: string; selected: boolean; count: number }>>();
+  readonly tagReorder =
+    output<CustomEvent<{ oldIndex: number; newIndex: number }>>();
+  readonly overflowChange = output<CustomEvent<{ hidden: number }>>();
+  readonly overflowPopupOpenEvent =
+    output<CustomEvent<Record<string, never>>>();
+  readonly overflowPopupClose = output<CustomEvent<Record<string, never>>>();
+  readonly valuesResolved =
+    output<CustomEvent<{ values: unknown[]; resolved: unknown[] }>>();
+  readonly tokenRecall = output<CustomEvent<{ text: string }>>();
+  readonly tokenizeUndo = output<CustomEvent<{ text: string }>>();
+  readonly tokenEdit = output<CustomEvent<{ from: string; to: string }>>();
+  readonly pastePreview = output<
+    CustomEvent<{
+      rows: { text: string; status: string; selected: boolean }[];
+    }>
+  >();
+  readonly typeToJump =
+    output<CustomEvent<{ buffer: string; index: number }>>();
+  readonly presentationChange = output<CustomEvent<{ presentation: string }>>();
+  readonly viewportChange = output<CustomEvent<{ inset: number }>>();
+  readonly sheetOpened = output<CustomEvent<{ presentation: string }>>();
+  readonly sheetClosed = output<CustomEvent<{ reason: string }>>();
+  readonly swipeStart = output<CustomEvent<{ zone: string }>>();
+  readonly swipeEnd =
+    output<
+      CustomEvent<{ distance: number; velocity: number; dismissed: boolean }>
+    >();
+  readonly detentChange =
+    output<CustomEvent<{ index: number; height: number }>>();
+  readonly keyboardHidden = output<CustomEvent<Record<string, never>>>();
+  readonly autofillEvent = output<CustomEvent<{ value: string }>>();
+  readonly scrollStateChange = output<CustomEvent<{ scrolling: boolean }>>();
+  readonly hydrated =
+    output<CustomEvent<{ value: string; resolved: boolean }>>();
+  readonly pageEvicted = output<CustomEvent<{ count: number }>>();
+  readonly recentAdd = output<CustomEvent<{ type: string; text?: string }>>();
+  readonly recentRemove =
+    output<CustomEvent<{ type: string; text?: string }>>();
+  readonly recentSync = output<CustomEvent<{ type: string }>>();
+  readonly recentError =
+    output<CustomEvent<{ type: string; error: unknown }>>();
+  readonly providerError =
+    output<CustomEvent<{ id: string; error: unknown }>>();
+  readonly editStart = output<CustomEvent<{ seed?: string }>>();
+  readonly historyStep = output<CustomEvent<{ value: string }>>();
   readonly loadingChange = output<CustomEvent<{ loading: boolean }>>();
   readonly request =
     output<CustomEvent<{ phase: string; query: string; ok?: boolean }>>();
@@ -1382,6 +1729,241 @@ export class WarAutocomplete implements ControlValueAccessor {
       if (debounce !== undefined) control.debounce = debounce;
       const highlight = this.highlight();
       if (highlight !== undefined) control.highlight = highlight;
+      const sectionTemplates = this.sectionTemplates();
+      if (sectionTemplates !== undefined)
+        control.sectionTemplates = sectionTemplates;
+      const sectionHeaderTemplate = this.sectionHeaderTemplate();
+      if (sectionHeaderTemplate !== undefined)
+        control.sectionHeaderTemplate = sectionHeaderTemplate;
+      const groupsResponseMapper = this.groupsResponseMapper();
+      if (groupsResponseMapper !== undefined)
+        control.groupsResponseMapper = groupsResponseMapper;
+      const isOptionDisabled = this.isOptionDisabled();
+      if (isOptionDisabled !== undefined)
+        control.isOptionDisabled = isOptionDisabled;
+      const arrowKeysNavigateGridWhenClosed =
+        this.arrowKeysNavigateGridWhenClosed();
+      if (arrowKeysNavigateGridWhenClosed !== undefined)
+        control.arrowKeysNavigateGridWhenClosed =
+          arrowKeysNavigateGridWhenClosed;
+      const theme = this.theme();
+      if (theme !== undefined) control.theme = theme;
+      const unstyled = this.unstyled();
+      if (unstyled !== undefined) control.unstyled = unstyled;
+      const reduceMotion = this.reduceMotion();
+      if (reduceMotion !== undefined) control.reduceMotion = reduceMotion;
+      const searchAliasesField = this.searchAliasesField();
+      if (searchAliasesField !== undefined)
+        control.searchAliasesField = searchAliasesField;
+      const normalizeDigits = this.normalizeDigits();
+      if (normalizeDigits !== undefined)
+        control.normalizeDigits = normalizeDigits;
+      const pseudoLocale = this.pseudoLocale();
+      if (pseudoLocale !== undefined) control.pseudoLocale = pseudoLocale;
+      const groupTotals = this.groupTotals();
+      if (groupTotals !== undefined) control.groupTotals = groupTotals;
+      const maxLoadedItems = this.maxLoadedItems();
+      if (maxLoadedItems !== undefined) control.maxLoadedItems = maxLoadedItems;
+      const schema = this.schema();
+      if (schema !== undefined) control.schema = schema;
+      const schemaIssueMapper = this.schemaIssueMapper();
+      if (schemaIssueMapper !== undefined)
+        control.schemaIssueMapper = schemaIssueMapper;
+      const resolveValue = this.resolveValue();
+      if (resolveValue !== undefined) control.resolveValue = resolveValue;
+      const unresolvedPolicy = this.unresolvedPolicy();
+      if (unresolvedPolicy !== undefined)
+        control.unresolvedPolicy = unresolvedPolicy;
+      const hydrating = this.hydrating();
+      if (hydrating !== undefined) control.hydrating = hydrating;
+      const prefixTemplate = this.prefixTemplate();
+      if (prefixTemplate !== undefined) control.prefixTemplate = prefixTemplate;
+      const suffixTemplate = this.suffixTemplate();
+      if (suffixTemplate !== undefined) control.suffixTemplate = suffixTemplate;
+      const clearTemplate = this.clearTemplate();
+      if (clearTemplate !== undefined) control.clearTemplate = clearTemplate;
+      const toggleTemplate = this.toggleTemplate();
+      if (toggleTemplate !== undefined) control.toggleTemplate = toggleTemplate;
+      const prefixInteractive = this.prefixInteractive();
+      if (prefixInteractive !== undefined)
+        control.prefixInteractive = prefixInteractive;
+      const clearButtonLabel = this.clearButtonLabel();
+      if (clearButtonLabel !== undefined)
+        control.clearButtonLabel = clearButtonLabel;
+      const mirrorIcons = this.mirrorIcons();
+      if (mirrorIcons !== undefined) control.mirrorIcons = mirrorIcons;
+      const fullWidth = this.fullWidth();
+      if (fullWidth !== undefined) control.fullWidth = fullWidth;
+      const minInputWidth = this.minInputWidth();
+      if (minInputWidth !== undefined) control.minInputWidth = minInputWidth;
+      const debugOverlay = this.debugOverlay();
+      if (debugOverlay !== undefined) control.debugOverlay = debugOverlay;
+      const debugEvents = this.debugEvents();
+      if (debugEvents !== undefined) control.debugEvents = debugEvents;
+      const placeholderWhileScrolling = this.placeholderWhileScrolling();
+      if (placeholderWhileScrolling !== undefined)
+        control.placeholderWhileScrolling = placeholderWhileScrolling;
+      const placeholderTemplate = this.placeholderTemplate();
+      if (placeholderTemplate !== undefined)
+        control.placeholderTemplate = placeholderTemplate;
+      const scrollIdleMs = this.scrollIdleMs();
+      if (scrollIdleMs !== undefined) control.scrollIdleMs = scrollIdleMs;
+      const autofillBehavior = this.autofillBehavior();
+      if (autofillBehavior !== undefined)
+        control.autofillBehavior = autofillBehavior;
+      const optionMatcher = this.optionMatcher();
+      if (optionMatcher !== undefined) control.optionMatcher = optionMatcher;
+      const sheetTitle = this.sheetTitle();
+      if (sheetTitle !== undefined) control.sheetTitle = sheetTitle;
+      const sheetCloseLabel = this.sheetCloseLabel();
+      if (sheetCloseLabel !== undefined)
+        control.sheetCloseLabel = sheetCloseLabel;
+      const showSheetCloseButton = this.showSheetCloseButton();
+      if (showSheetCloseButton !== undefined)
+        control.showSheetCloseButton = showSheetCloseButton;
+      const sheetDoneLabel = this.sheetDoneLabel();
+      if (sheetDoneLabel !== undefined) control.sheetDoneLabel = sheetDoneLabel;
+      const sheetAutoFocus = this.sheetAutoFocus();
+      if (sheetAutoFocus !== undefined) control.sheetAutoFocus = sheetAutoFocus;
+      const sheetRestoreFocus = this.sheetRestoreFocus();
+      if (sheetRestoreFocus !== undefined)
+        control.sheetRestoreFocus = sheetRestoreFocus;
+      const sheetAnimation = this.sheetAnimation();
+      if (sheetAnimation !== undefined) control.sheetAnimation = sheetAnimation;
+      const sheetAnimationDuration = this.sheetAnimationDuration();
+      if (sheetAnimationDuration !== undefined)
+        control.sheetAnimationDuration = sheetAnimationDuration;
+      const swipeToDismiss = this.swipeToDismiss();
+      if (swipeToDismiss !== undefined) control.swipeToDismiss = swipeToDismiss;
+      const swipeDismissThreshold = this.swipeDismissThreshold();
+      if (swipeDismissThreshold !== undefined)
+        control.swipeDismissThreshold = swipeDismissThreshold;
+      const swipeVelocityThreshold = this.swipeVelocityThreshold();
+      if (swipeVelocityThreshold !== undefined)
+        control.swipeVelocityThreshold = swipeVelocityThreshold;
+      const swipeHandle = this.swipeHandle();
+      if (swipeHandle !== undefined) control.swipeHandle = swipeHandle;
+      const swipeFromContent = this.swipeFromContent();
+      if (swipeFromContent !== undefined)
+        control.swipeFromContent = swipeFromContent;
+      const lockBodyScroll = this.lockBodyScroll();
+      if (lockBodyScroll !== undefined) control.lockBodyScroll = lockBodyScroll;
+      const closeOnHistoryBack = this.closeOnHistoryBack();
+      if (closeOnHistoryBack !== undefined)
+        control.closeOnHistoryBack = closeOnHistoryBack;
+      const hideKeyboardOnScroll = this.hideKeyboardOnScroll();
+      if (hideKeyboardOnScroll !== undefined)
+        control.hideKeyboardOnScroll = hideKeyboardOnScroll;
+      const respectSafeArea = this.respectSafeArea();
+      if (respectSafeArea !== undefined)
+        control.respectSafeArea = respectSafeArea;
+      const presentationLockWhileOpen = this.presentationLockWhileOpen();
+      if (presentationLockWhileOpen !== undefined)
+        control.presentationLockWhileOpen = presentationLockWhileOpen;
+      const sheetDetents = this.sheetDetents();
+      if (sheetDetents !== undefined) control.sheetDetents = sheetDetents;
+      const initialDetent = this.initialDetent();
+      if (initialDetent !== undefined) control.initialDetent = initialDetent;
+      const expandOnInputFocus = this.expandOnInputFocus();
+      if (expandOnInputFocus !== undefined)
+        control.expandOnInputFocus = expandOnInputFocus;
+      const haptics = this.haptics();
+      if (haptics !== undefined) control.haptics = haptics;
+      const scrollIntoViewOnFocus = this.scrollIntoViewOnFocus();
+      if (scrollIntoViewOnFocus !== undefined)
+        control.scrollIntoViewOnFocus = scrollIntoViewOnFocus;
+      const positionStrategy = this.positionStrategy();
+      if (positionStrategy !== undefined)
+        control.positionStrategy = positionStrategy;
+      const anchorElement = this.anchorElement();
+      if (anchorElement !== undefined) control.anchorElement = anchorElement;
+      const keyboardAware = this.keyboardAware();
+      if (keyboardAware !== undefined) control.keyboardAware = keyboardAware;
+      const presentationMode = this.presentationMode();
+      if (presentationMode !== undefined)
+        control.presentationMode = presentationMode;
+      const mobileBreakpoint = this.mobileBreakpoint();
+      if (mobileBreakpoint !== undefined)
+        control.mobileBreakpoint = mobileBreakpoint;
+      const editable = this.editable();
+      if (editable !== undefined) control.editable = editable;
+      const typeaheadTimeout = this.typeaheadTimeout();
+      if (typeaheadTimeout !== undefined)
+        control.typeaheadTimeout = typeaheadTimeout;
+      const typeaheadMatcher = this.typeaheadMatcher();
+      if (typeaheadMatcher !== undefined)
+        control.typeaheadMatcher = typeaheadMatcher;
+      const touchAutofill = this.touchAutofill();
+      if (touchAutofill !== undefined) control.touchAutofill = touchAutofill;
+      const ghostTapToAccept = this.ghostTapToAccept();
+      if (ghostTapToAccept !== undefined)
+        control.ghostTapToAccept = ghostTapToAccept;
+      const editableTokens = this.editableTokens();
+      if (editableTokens !== undefined) control.editableTokens = editableTokens;
+      const undoTokenize = this.undoTokenize();
+      if (undoTokenize !== undefined) control.undoTokenize = undoTokenize;
+      const pastePreviewThreshold = this.pastePreviewThreshold();
+      if (pastePreviewThreshold !== undefined)
+        control.pastePreviewThreshold = pastePreviewThreshold;
+      const resolveValues = this.resolveValues();
+      if (resolveValues !== undefined) control.resolveValues = resolveValues;
+      const unknownValue = this.unknownValue();
+      if (unknownValue !== undefined) control.unknownValue = unknownValue;
+      const tagOverflow = this.tagOverflow();
+      if (tagOverflow !== undefined) control.tagOverflow = tagOverflow;
+      const reserveInputWidth = this.reserveInputWidth();
+      if (reserveInputWidth !== undefined)
+        control.reserveInputWidth = reserveInputWidth;
+      const overflowPopup = this.overflowPopup();
+      if (overflowPopup !== undefined) control.overflowPopup = overflowPopup;
+      const overflowPopupOpen = this.overflowPopupOpen();
+      if (overflowPopupOpen !== undefined)
+        control.overflowPopupOpen = overflowPopupOpen;
+      const groupSelectAll = this.groupSelectAll();
+      if (groupSelectAll !== undefined) control.groupSelectAll = groupSelectAll;
+      const treeData = this.treeData();
+      if (treeData !== undefined) control.treeData = treeData;
+      const childrenField = this.childrenField();
+      if (childrenField !== undefined) control.childrenField = childrenField;
+      const hasChildrenField = this.hasChildrenField();
+      if (hasChildrenField !== undefined)
+        control.hasChildrenField = hasChildrenField;
+      const expandedNodeKeys = this.expandedNodeKeys();
+      if (expandedNodeKeys !== undefined)
+        control.expandedNodeKeys = expandedNodeKeys;
+      const treeFilterMode = this.treeFilterMode();
+      if (treeFilterMode !== undefined) control.treeFilterMode = treeFilterMode;
+      const showNodePath = this.showNodePath();
+      if (showNodePath !== undefined) control.showNodePath = showNodePath;
+      const pathSeparator = this.pathSeparator();
+      if (pathSeparator !== undefined) control.pathSeparator = pathSeparator;
+      const selectableNodeKind = this.selectableNodeKind();
+      if (selectableNodeKind !== undefined)
+        control.selectableNodeKind = selectableNodeKind;
+      const isNodeSelectable = this.isNodeSelectable();
+      if (isNodeSelectable !== undefined)
+        control.isNodeSelectable = isNodeSelectable;
+      const loadNodeChildren = this.loadNodeChildren();
+      if (loadNodeChildren !== undefined)
+        control.loadNodeChildren = loadNodeChildren;
+      const scopes = this.scopes();
+      if (scopes !== undefined) control.scopes = scopes;
+      const activeScope = this.activeScope();
+      if (activeScope !== undefined) control.activeScope = activeScope;
+      const scopeField = this.scopeField();
+      if (scopeField !== undefined) control.scopeField = scopeField;
+      const showScopeCounts = this.showScopeCounts();
+      if (showScopeCounts !== undefined)
+        control.showScopeCounts = showScopeCounts;
+      const scopePrefixes = this.scopePrefixes();
+      if (scopePrefixes !== undefined) control.scopePrefixes = scopePrefixes;
+      const stripPrefixFromQuery = this.stripPrefixFromQuery();
+      if (stripPrefixFromQuery !== undefined)
+        control.stripPrefixFromQuery = stripPrefixFromQuery;
+      const highlighter = this.highlighter();
+      if (highlighter !== undefined) control.highlighter = highlighter;
+      const isolateBidi = this.isolateBidi();
+      if (isolateBidi !== undefined) control.isolateBidi = isolateBidi;
       const matchMode = this.matchMode();
       if (matchMode !== undefined) control.matchMode = matchMode;
       const caseSensitive = this.caseSensitive();
@@ -1532,6 +2114,229 @@ export class WarAutocomplete implements ControlValueAccessor {
     }>;
 
     this.virtualRange.emit(customEvent);
+  }
+
+  protected handleonScopeChange(event: Event): void {
+    const customEvent = event as CustomEvent<{ scope: string }>;
+
+    this.scopeChange.emit(customEvent);
+  }
+
+  protected handleonNodeExpand(event: Event): void {
+    const customEvent = event as CustomEvent<{ key: string }>;
+
+    this.nodeExpand.emit(customEvent);
+  }
+
+  protected handleonNodeCollapse(event: Event): void {
+    const customEvent = event as CustomEvent<{ key: string }>;
+
+    this.nodeCollapse.emit(customEvent);
+  }
+
+  protected handleonChildLoadError(event: Event): void {
+    const customEvent = event as CustomEvent<{ key: string; error: unknown }>;
+
+    this.childLoadError.emit(customEvent);
+  }
+
+  protected handleonGroupSelectionChange(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      key: string;
+      selected: boolean;
+      count: number;
+    }>;
+
+    this.groupSelectionChange.emit(customEvent);
+  }
+
+  protected handleonTagReorder(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      oldIndex: number;
+      newIndex: number;
+    }>;
+
+    this.tagReorder.emit(customEvent);
+  }
+
+  protected handleonOverflowChange(event: Event): void {
+    const customEvent = event as CustomEvent<{ hidden: number }>;
+
+    this.overflowChange.emit(customEvent);
+  }
+
+  protected handleonOverflowPopupOpen(event: Event): void {
+    const customEvent = event as CustomEvent<Record<string, never>>;
+
+    this.overflowPopupOpenEvent.emit(customEvent);
+  }
+
+  protected handleonOverflowPopupClose(event: Event): void {
+    const customEvent = event as CustomEvent<Record<string, never>>;
+
+    this.overflowPopupClose.emit(customEvent);
+  }
+
+  protected handleonValuesResolved(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      values: unknown[];
+      resolved: unknown[];
+    }>;
+
+    this.valuesResolved.emit(customEvent);
+  }
+
+  protected handleonTokenRecall(event: Event): void {
+    const customEvent = event as CustomEvent<{ text: string }>;
+
+    this.tokenRecall.emit(customEvent);
+  }
+
+  protected handleonTokenizeUndo(event: Event): void {
+    const customEvent = event as CustomEvent<{ text: string }>;
+
+    this.tokenizeUndo.emit(customEvent);
+  }
+
+  protected handleonTokenEdit(event: Event): void {
+    const customEvent = event as CustomEvent<{ from: string; to: string }>;
+
+    this.tokenEdit.emit(customEvent);
+  }
+
+  protected handleonPastePreview(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      rows: { text: string; status: string; selected: boolean }[];
+    }>;
+
+    this.pastePreview.emit(customEvent);
+  }
+
+  protected handleonTypeToJump(event: Event): void {
+    const customEvent = event as CustomEvent<{ buffer: string; index: number }>;
+
+    this.typeToJump.emit(customEvent);
+  }
+
+  protected handleonPresentationChange(event: Event): void {
+    const customEvent = event as CustomEvent<{ presentation: string }>;
+
+    this.presentationChange.emit(customEvent);
+  }
+
+  protected handleonViewportChange(event: Event): void {
+    const customEvent = event as CustomEvent<{ inset: number }>;
+
+    this.viewportChange.emit(customEvent);
+  }
+
+  protected handleonSheetOpened(event: Event): void {
+    const customEvent = event as CustomEvent<{ presentation: string }>;
+
+    this.sheetOpened.emit(customEvent);
+  }
+
+  protected handleonSheetClosed(event: Event): void {
+    const customEvent = event as CustomEvent<{ reason: string }>;
+
+    this.sheetClosed.emit(customEvent);
+  }
+
+  protected handleonSwipeStart(event: Event): void {
+    const customEvent = event as CustomEvent<{ zone: string }>;
+
+    this.swipeStart.emit(customEvent);
+  }
+
+  protected handleonSwipeEnd(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      distance: number;
+      velocity: number;
+      dismissed: boolean;
+    }>;
+
+    this.swipeEnd.emit(customEvent);
+  }
+
+  protected handleonDetentChange(event: Event): void {
+    const customEvent = event as CustomEvent<{ index: number; height: number }>;
+
+    this.detentChange.emit(customEvent);
+  }
+
+  protected handleonKeyboardHidden(event: Event): void {
+    const customEvent = event as CustomEvent<Record<string, never>>;
+
+    this.keyboardHidden.emit(customEvent);
+  }
+
+  protected handleonAutofill(event: Event): void {
+    const customEvent = event as CustomEvent<{ value: string }>;
+
+    this.autofillEvent.emit(customEvent);
+  }
+
+  protected handleonScrollStateChange(event: Event): void {
+    const customEvent = event as CustomEvent<{ scrolling: boolean }>;
+
+    this.scrollStateChange.emit(customEvent);
+  }
+
+  protected handleonHydrated(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      value: string;
+      resolved: boolean;
+    }>;
+
+    this.hydrated.emit(customEvent);
+  }
+
+  protected handleonPageEvicted(event: Event): void {
+    const customEvent = event as CustomEvent<{ count: number }>;
+
+    this.pageEvicted.emit(customEvent);
+  }
+
+  protected handleonRecentAdd(event: Event): void {
+    const customEvent = event as CustomEvent<{ type: string; text?: string }>;
+
+    this.recentAdd.emit(customEvent);
+  }
+
+  protected handleonRecentRemove(event: Event): void {
+    const customEvent = event as CustomEvent<{ type: string; text?: string }>;
+
+    this.recentRemove.emit(customEvent);
+  }
+
+  protected handleonRecentSync(event: Event): void {
+    const customEvent = event as CustomEvent<{ type: string }>;
+
+    this.recentSync.emit(customEvent);
+  }
+
+  protected handleonRecentError(event: Event): void {
+    const customEvent = event as CustomEvent<{ type: string; error: unknown }>;
+
+    this.recentError.emit(customEvent);
+  }
+
+  protected handleonProviderError(event: Event): void {
+    const customEvent = event as CustomEvent<{ id: string; error: unknown }>;
+
+    this.providerError.emit(customEvent);
+  }
+
+  protected handleonEditStart(event: Event): void {
+    const customEvent = event as CustomEvent<{ seed?: string }>;
+
+    this.editStart.emit(customEvent);
+  }
+
+  protected handleonHistoryStep(event: Event): void {
+    const customEvent = event as CustomEvent<{ value: string }>;
+
+    this.historyStep.emit(customEvent);
   }
 
   protected handleonLoadingChange(event: Event): void {
