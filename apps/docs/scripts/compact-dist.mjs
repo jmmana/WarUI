@@ -10,6 +10,7 @@ import {
 } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { shell } from './shell-dist.mjs';
 
 const LIMIT = 20000;
 const walk = (dir) =>
@@ -47,7 +48,8 @@ fetch('/legacy-urls.json').then((r) => r.json()).then((m) => {
 });
 </script>`,
   );
-  return { removed: Object.keys(map).length, files: walk(dist).length };
+  const { packed } = shell(dist);
+  return { removed: Object.keys(map).length, packed, files: walk(dist).length };
 }
 
 if (
@@ -56,7 +58,7 @@ if (
 ) {
   const result = compact(fileURLToPath(new URL('../dist/', import.meta.url)));
   console.log(
-    `compact-dist: removed ${result.removed} pages, ${result.files} files`,
+    `compact-dist: removed ${result.removed} pages, packed ${result.packed} into shards, ${result.files} files`,
   );
   if (result.files > LIMIT) {
     console.error(`compact-dist: ${result.files} files exceeds ${LIMIT}`);
