@@ -23,6 +23,7 @@ import type {
   WarDataViewFilterChange,
 } from './facets.js';
 import { dataViewFeatures as F, facetId } from './features.js';
+import type { WarDataViewGroupInfo } from './grouping.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
@@ -208,6 +209,10 @@ export class WarDataView extends WarElement {
     showSeparators: { type: Boolean, attribute: 'show-separators' },
     groupBy: { attribute: 'group-by' },
     groupHeaderTemplate: { attribute: false },
+    groupHeaderLabel: { attribute: false },
+    groupKeyEquals: { attribute: false },
+    maxGroupDepth: { type: Number, attribute: 'max-group-depth' },
+    groupIndent: { type: Number, attribute: 'group-indent' },
     layoutGroupHeaderTemplates: { attribute: false },
     stickyGroupHeaders: { type: Boolean, attribute: 'sticky-group-headers' },
     collapsedGroups: { attribute: false },
@@ -439,6 +444,14 @@ export class WarDataView extends WarElement {
   declare showSeparators: boolean;
   declare groupBy?: WarDataViewGroupBy;
   declare groupHeaderTemplate?: WarDataViewGroupHeaderTemplate;
+  declare groupHeaderLabel?: (
+    key: string,
+    group: WarDataViewGroupInfo,
+  ) => string;
+  declare groupKeyEquals?: (a: unknown, b: unknown) => boolean;
+  declare maxGroupDepth?: number;
+  declare groupIndent: number;
+  private groupsSeen = '';
   declare layoutGroupHeaderTemplates?: Record<
     string,
     WarDataViewGroupHeaderTemplate
@@ -790,6 +803,7 @@ export class WarDataView extends WarElement {
     this.showSeparators = true;
     this.stickyGroupHeaders = false;
     this.collapsedGroups = [];
+    this.groupIndent = 16;
     this.errorMode = 'replace';
     this.preserveScroll = true;
     this.updateMode = 'immutable';
@@ -4795,6 +4809,7 @@ export class WarDataView extends WarElement {
     const rendered = this.renderedKeys.splice(0);
     if (rendered.length) this.onRowsRendered?.(rendered);
     this.runHooks(false);
+    if (this.groupBy || this.groupsSeen) this.notifyGroups();
     this.observeMedia();
     if (this.virtual) for (const key of this.virtualKeys) this.measureItem(key);
   }
@@ -4958,28 +4973,36 @@ export class WarDataView extends WarElement {
   }
   /** Local groups of the visible items, by groupBy; null keys are Ungrouped. */
   get localGroups(): WarDataViewGroupContext[] {
-    const by = this.groupBy;
-    if (!by || this.grouped) return [];
-    const map = new Map<string, [WarDataViewKey, WarDataViewItem][]>();
-    for (const entry of this.visible()) {
-      const raw = typeof by === 'function' ? by(entry[1]) : entry[1][by];
-      const key = raw == null || raw === '' ? 'Ungrouped' : toText(raw);
-      const list = map.get(key) ?? [];
-      list.push(entry);
-      map.set(key, list);
-    }
-    return [...map].map(([key, entries]) => {
-      const collapsed = this.collapsedGroups.includes(key);
-      return {
-        key,
-        label: key,
-        count: entries.length,
-        items: entries.map(([, item]) => item),
-        collapsed,
-        toggle: () => this.toggleLocalGroup(key),
-        entries,
-      } as WarDataViewGroupContext;
+    const tree = this.groupTree();
+    return tree
+      ? (F.flattenGroups?.(
+          tree,
+          (k) => this.toggleLocalGroup(k),
+          this.collapsedGroups,
+        ) ?? [])
+      : [];
+  }
+  private groupTree(): ReturnType<NonNullable<typeof F.groupTreeFor>> | null {
+    if (!this.groupBy || this.grouped || !F.groupTreeFor) return null;
+    return F.groupTreeFor(this, this.visible(), {
+      groupBy: this.groupBy,
+      groupHeaderLabel: this.groupHeaderLabel,
+      groupKeyEquals: this.groupKeyEquals,
+      maxGroupDepth: this.maxGroupDepth,
+      collapsed: this.collapsedGroups,
     });
+  }
+  /** Every group key and count in rendered order, expanded or not. */
+  getGroups(): WarDataViewGroupInfo[] {
+    const tree = this.groupTree();
+    return tree ? (F.listGroups?.(tree) ?? []) : [];
+  }
+  private notifyGroups(): void {
+    const groups = this.getGroups();
+    const signature = F.groupsSignature?.(groups) ?? '';
+    if (signature === this.groupsSeen) return;
+    this.groupsSeen = signature;
+    this.emit('groups-change', { groups });
   }
   toggleLocalGroup(key: string): void {
     const collapsed = !this.collapsedGroups.includes(key);
@@ -5001,15 +5024,26 @@ export class WarDataView extends WarElement {
         this.layoutGroupHeaderTemplates?.[this.layout] ??
         this.groupHeaderTemplate;
       const id = `group-${g}`;
-      return html`<div role="presentation" part="group">
+      const level = group.level ?? 0;
+      return html`<div
+        role="presentation"
+        part="group"
+        data-level=${level}
+        style=${styleMap({
+          'padding-inline-start': `${level * this.groupIndent}px`,
+        })}
+      >
         <div
-          role="presentation"
+          role="heading"
+          aria-level=${level + 3}
           part="group-header"
           data-sticky=${String(this.stickyGroupHeaders)}
         >
           <button
             type="button"
             id="${id}-header"
+            aria-setsize=${group.siblings ?? nothing}
+            aria-posinset=${group.position ?? nothing}
             aria-expanded=${String(!group.collapsed)}
             aria-controls="${id}-region"
             @click=${() => group.toggle()}

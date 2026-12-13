@@ -415,8 +415,16 @@ export interface WarDataViewGroupContext {
   items: WarDataViewItem[];
   collapsed: boolean;
   toggle(): void;
+  /** 0-based depth in a multi-level grouping. */
+  level?: number;
+  parentKey?: string;
+  keyPath?: string[];
+  siblings?: number;
+  position?: number;
 }
-export type WarDataViewGroupBy = string | ((item: WarDataViewItem) => unknown);
+export type WarDataViewGroupSpec =
+  string | ((item: WarDataViewItem) => unknown);
+export type WarDataViewGroupBy = WarDataViewGroupSpec | WarDataViewGroupSpec[];
 export type WarDataViewGroupHeaderTemplate = (
   context: WarDataViewGroupContext,
 ) => WarDataViewTemplateResult;

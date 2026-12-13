@@ -8,11 +8,14 @@ import {
   viewChild,
 } from '@angular/core';
 import type {
+  WarDataViewActiveFilter,
   WarDataViewBreakpointOverrides,
   WarDataViewCacheHitHandler,
   WarDataViewCacheOptions,
   WarDataViewCallback,
+  WarDataViewCollation,
   WarDataViewColumn,
+  WarDataViewComparator,
   WarDataViewCompare,
   WarDataViewConcurrency,
   WarDataViewData,
@@ -23,14 +26,19 @@ import type {
   WarDataViewErrorHandler,
   WarDataViewErrorMode,
   WarDataViewErrorTemplate,
+  WarDataViewFacet,
+  WarDataViewFacetValue,
   WarDataViewFieldMap,
   WarDataViewFilter,
+  WarDataViewFilterChange,
   WarDataViewFilterExpression,
   WarDataViewFilterSerializer,
+  WarDataViewFuzzy,
   WarDataViewGroupBy,
   WarDataViewGroupDescriptor,
   WarDataViewGroupExpandHandler,
   WarDataViewGroupHeaderTemplate,
+  WarDataViewGroupInfo,
   WarDataViewHighlight,
   WarDataViewHookContext,
   WarDataViewInsertPosition,
@@ -46,17 +54,27 @@ import type {
   WarDataViewKeyHandler,
   WarDataViewLayout,
   WarDataViewMutationHandler,
+  WarDataViewOperator,
   WarDataViewPageChangeHandler,
   WarDataViewPollHandler,
+  WarDataViewPreset,
+  WarDataViewPresetChange,
+  WarDataViewPresetScope,
+  WarDataViewPresetStorage,
   WarDataViewQuery,
   WarDataViewQueryChangeHandler,
+  WarDataViewQueryState,
   WarDataViewRemoteOperations,
   WarDataViewRetryHandler,
   WarDataViewRetryPolicy,
   WarDataViewRowColumn,
   WarDataViewRowsRenderedHandler,
+  WarDataViewSearchChange,
+  WarDataViewSearchField,
   WarDataViewSelectionMode,
   WarDataViewSeparatorTemplate,
+  WarDataViewServerFacet,
+  WarDataViewServerSource,
   WarDataViewSlotContext,
   WarDataViewSlots,
   WarDataViewSortChange,
@@ -69,6 +87,7 @@ import type {
   WarDataViewTemplateResult,
   WarDataViewTemplateSelector,
   WarDataViewUpdateMode,
+  WarDataViewUrlSync,
 } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
@@ -100,6 +119,13 @@ type NativeElement = HTMLElement & {
   showSeparators?: boolean;
   groupBy?: WarDataViewGroupBy | undefined;
   groupHeaderTemplate?: WarDataViewGroupHeaderTemplate | undefined;
+  groupHeaderLabel?: (
+    key: string,
+    group: WarDataViewGroupInfo,
+  ) => string | undefined;
+  groupKeyEquals?: (a: unknown, b: unknown) => boolean | undefined;
+  maxGroupDepth?: number | undefined;
+  groupIndent?: number;
   layoutGroupHeaderTemplates?:
     Record<string, WarDataViewGroupHeaderTemplate> | undefined;
   stickyGroupHeaders?: boolean;
@@ -133,6 +159,10 @@ type NativeElement = HTMLElement & {
   defaultSort?: WarDataViewSortDescriptor | undefined;
   sortDropdownLabel?: string;
   showUnsorted?: boolean;
+  multiSort?: boolean;
+  comparators?: Record<string, WarDataViewComparator>;
+  collation?: WarDataViewCollation | undefined;
+  maxSortLevels?: number;
   showSortDirection?: boolean;
   sortMenuOpen?: boolean;
   onSortChange?: (detail: WarDataViewSortChange) => void | undefined;
@@ -223,6 +253,54 @@ type NativeElement = HTMLElement & {
   ) => WarDataViewTemplateResult | undefined;
   slots?: WarDataViewSlots | undefined;
   searchText?: string;
+  searchable?: boolean;
+  searchPlaceholder?: string;
+  searchCaseSensitive?: boolean;
+  searchDebounceMs?: number;
+  searchMinLength?: number;
+  searchOnEnter?: boolean;
+  searchFields?: (string | WarDataViewSearchField)[] | undefined;
+  searchScopeSelector?: boolean;
+  searchScope?: string;
+  onSearchInput?: (detail: { query: string }) => void | undefined;
+  onSearchChange?: (detail: WarDataViewSearchChange) => void | undefined;
+  onSearchScopeChange?: (detail: {
+    scope: string;
+    previousScope: string;
+  }) => void | undefined;
+  fuzzy?: WarDataViewFuzzy | undefined;
+  highlightMatches?: boolean;
+  facets?: WarDataViewFacet[];
+  facetState?: Record<string, WarDataViewFacetValue>;
+  now?: () => Date;
+  onFilterChange?: (detail: WarDataViewFilterChange) => void | undefined;
+  mode?: 'client' | 'server';
+  dataSource?: WarDataViewServerSource | undefined;
+  serverCapabilities?: Record<string, boolean>;
+  onQueryError?: (error: unknown) => void | undefined;
+  requestFacetCounts?: boolean;
+  onFacetCountsChange?: (
+    facets: Record<string, WarDataViewServerFacet>,
+  ) => void | undefined;
+  facetCountsLoading?: boolean;
+  presets?: WarDataViewPreset[];
+  presetStorage?: WarDataViewPresetStorage | undefined;
+  presetScope?: WarDataViewPresetScope[];
+  defaultPresetId?: string;
+  onPresetChange?: (detail: WarDataViewPresetChange) => void | undefined;
+  urlSync?: WarDataViewUrlSync | undefined;
+  onQueryStateChange?: (state: WarDataViewQueryState) => void | undefined;
+  showFilterChips?: boolean;
+  chipGrouping?: 'facet' | 'value';
+  chipFormatter?: (filter: WarDataViewActiveFilter) => string | undefined;
+  onChipRemove?: (filter: WarDataViewActiveFilter) => void | undefined;
+  showClearAll?: boolean;
+  clearAllScope?: ('search' | 'facets' | 'expression' | 'sort')[];
+  confirmClearAll?: boolean;
+  defaultFilters?: Record<string, WarDataViewFacetValue>;
+  onClearAll?: (detail: { scope: string[] }) => void | undefined;
+  expressionCombineMode?: 'and' | 'replace';
+  operators?: Record<string, WarDataViewOperator>;
   toolbarPosition?: 'top' | 'bottom';
   layoutTemplates?: Partial<Record<WarDataViewLayout, WarDataViewItemTemplate>>;
   fieldMap?: WarDataViewFieldMap | undefined;
@@ -336,6 +414,12 @@ export class WarDataView {
   readonly groupHeaderTemplate = input<
     WarDataViewGroupHeaderTemplate | undefined
   >();
+  readonly groupHeaderLabel =
+    input<(key: string, group: WarDataViewGroupInfo) => string | undefined>();
+  readonly groupKeyEquals =
+    input<(a: unknown, b: unknown) => boolean | undefined>();
+  readonly maxGroupDepth = input<number | undefined>();
+  readonly groupIndent = input<number>();
   readonly layoutGroupHeaderTemplates = input<
     Record<string, WarDataViewGroupHeaderTemplate> | undefined
   >();
@@ -371,6 +455,10 @@ export class WarDataView {
   readonly defaultSort = input<WarDataViewSortDescriptor | undefined>();
   readonly sortDropdownLabel = input<string>();
   readonly showUnsorted = input<boolean>();
+  readonly multiSort = input<boolean>();
+  readonly comparators = input<Record<string, WarDataViewComparator>>();
+  readonly collation = input<WarDataViewCollation | undefined>();
+  readonly maxSortLevels = input<number>();
   readonly showSortDirection = input<boolean>();
   readonly sortMenuOpen = input<boolean>();
   readonly onSortChange =
@@ -478,6 +566,66 @@ export class WarDataView {
     >();
   readonly slots = input<WarDataViewSlots | undefined>();
   readonly searchText = input<string>();
+  readonly searchable = input<boolean>();
+  readonly searchPlaceholder = input<string>();
+  readonly searchCaseSensitive = input<boolean>();
+  readonly searchDebounceMs = input<number>();
+  readonly searchMinLength = input<number>();
+  readonly searchOnEnter = input<boolean>();
+  readonly searchFields = input<
+    (string | WarDataViewSearchField)[] | undefined
+  >();
+  readonly searchScopeSelector = input<boolean>();
+  readonly searchScope = input<string>();
+  readonly onSearchInput =
+    input<(detail: { query: string }) => void | undefined>();
+  readonly onSearchChange =
+    input<(detail: WarDataViewSearchChange) => void | undefined>();
+  readonly onSearchScopeChange =
+    input<
+      (detail: { scope: string; previousScope: string }) => void | undefined
+    >();
+  readonly fuzzy = input<WarDataViewFuzzy | undefined>();
+  readonly highlightMatches = input<boolean>();
+  readonly facets = input<WarDataViewFacet[]>();
+  readonly facetState = input<Record<string, WarDataViewFacetValue>>();
+  readonly now = input<() => Date>();
+  readonly onFilterChange =
+    input<(detail: WarDataViewFilterChange) => void | undefined>();
+  readonly mode = input<'client' | 'server'>();
+  readonly dataSource = input<WarDataViewServerSource | undefined>();
+  readonly serverCapabilities = input<Record<string, boolean>>();
+  readonly onQueryError = input<(error: unknown) => void | undefined>();
+  readonly requestFacetCounts = input<boolean>();
+  readonly onFacetCountsChange =
+    input<
+      (facets: Record<string, WarDataViewServerFacet>) => void | undefined
+    >();
+  readonly facetCountsLoading = input<boolean>();
+  readonly presets = input<WarDataViewPreset[]>();
+  readonly presetStorage = input<WarDataViewPresetStorage | undefined>();
+  readonly presetScope = input<WarDataViewPresetScope[]>();
+  readonly defaultPresetId = input<string>();
+  readonly onPresetChange =
+    input<(detail: WarDataViewPresetChange) => void | undefined>();
+  readonly urlSync = input<WarDataViewUrlSync | undefined>();
+  readonly onQueryStateChange =
+    input<(state: WarDataViewQueryState) => void | undefined>();
+  readonly showFilterChips = input<boolean>();
+  readonly chipGrouping = input<'facet' | 'value'>();
+  readonly chipFormatter =
+    input<(filter: WarDataViewActiveFilter) => string | undefined>();
+  readonly onChipRemove =
+    input<(filter: WarDataViewActiveFilter) => void | undefined>();
+  readonly showClearAll = input<boolean>();
+  readonly clearAllScope =
+    input<('search' | 'facets' | 'expression' | 'sort')[]>();
+  readonly confirmClearAll = input<boolean>();
+  readonly defaultFilters = input<Record<string, WarDataViewFacetValue>>();
+  readonly onClearAll =
+    input<(detail: { scope: string[] }) => void | undefined>();
+  readonly expressionCombineMode = input<'and' | 'replace'>();
+  readonly operators = input<Record<string, WarDataViewOperator>>();
   readonly toolbarPosition = input<'top' | 'bottom'>();
   readonly layoutTemplates =
     input<Partial<Record<WarDataViewLayout, WarDataViewItemTemplate>>>();
@@ -614,6 +762,15 @@ export class WarDataView {
       const groupHeaderTemplate = this.groupHeaderTemplate();
       if (groupHeaderTemplate !== undefined)
         control.groupHeaderTemplate = groupHeaderTemplate;
+      const groupHeaderLabel = this.groupHeaderLabel();
+      if (groupHeaderLabel !== undefined)
+        control.groupHeaderLabel = groupHeaderLabel;
+      const groupKeyEquals = this.groupKeyEquals();
+      if (groupKeyEquals !== undefined) control.groupKeyEquals = groupKeyEquals;
+      const maxGroupDepth = this.maxGroupDepth();
+      if (maxGroupDepth !== undefined) control.maxGroupDepth = maxGroupDepth;
+      const groupIndent = this.groupIndent();
+      if (groupIndent !== undefined) control.groupIndent = groupIndent;
       const layoutGroupHeaderTemplates = this.layoutGroupHeaderTemplates();
       if (layoutGroupHeaderTemplates !== undefined)
         control.layoutGroupHeaderTemplates = layoutGroupHeaderTemplates;
@@ -674,6 +831,14 @@ export class WarDataView {
         control.sortDropdownLabel = sortDropdownLabel;
       const showUnsorted = this.showUnsorted();
       if (showUnsorted !== undefined) control.showUnsorted = showUnsorted;
+      const multiSort = this.multiSort();
+      if (multiSort !== undefined) control.multiSort = multiSort;
+      const comparators = this.comparators();
+      if (comparators !== undefined) control.comparators = comparators;
+      const collation = this.collation();
+      if (collation !== undefined) control.collation = collation;
+      const maxSortLevels = this.maxSortLevels();
+      if (maxSortLevels !== undefined) control.maxSortLevels = maxSortLevels;
       const showSortDirection = this.showSortDirection();
       if (showSortDirection !== undefined)
         control.showSortDirection = showSortDirection;
@@ -823,6 +988,108 @@ export class WarDataView {
       if (slots !== undefined) control.slots = slots;
       const searchText = this.searchText();
       if (searchText !== undefined) control.searchText = searchText;
+      const searchable = this.searchable();
+      if (searchable !== undefined) control.searchable = searchable;
+      const searchPlaceholder = this.searchPlaceholder();
+      if (searchPlaceholder !== undefined)
+        control.searchPlaceholder = searchPlaceholder;
+      const searchCaseSensitive = this.searchCaseSensitive();
+      if (searchCaseSensitive !== undefined)
+        control.searchCaseSensitive = searchCaseSensitive;
+      const searchDebounceMs = this.searchDebounceMs();
+      if (searchDebounceMs !== undefined)
+        control.searchDebounceMs = searchDebounceMs;
+      const searchMinLength = this.searchMinLength();
+      if (searchMinLength !== undefined)
+        control.searchMinLength = searchMinLength;
+      const searchOnEnter = this.searchOnEnter();
+      if (searchOnEnter !== undefined) control.searchOnEnter = searchOnEnter;
+      const searchFields = this.searchFields();
+      if (searchFields !== undefined) control.searchFields = searchFields;
+      const searchScopeSelector = this.searchScopeSelector();
+      if (searchScopeSelector !== undefined)
+        control.searchScopeSelector = searchScopeSelector;
+      const searchScope = this.searchScope();
+      if (searchScope !== undefined) control.searchScope = searchScope;
+      const onSearchInput = this.onSearchInput();
+      if (onSearchInput !== undefined) control.onSearchInput = onSearchInput;
+      const onSearchChange = this.onSearchChange();
+      if (onSearchChange !== undefined) control.onSearchChange = onSearchChange;
+      const onSearchScopeChange = this.onSearchScopeChange();
+      if (onSearchScopeChange !== undefined)
+        control.onSearchScopeChange = onSearchScopeChange;
+      const fuzzy = this.fuzzy();
+      if (fuzzy !== undefined) control.fuzzy = fuzzy;
+      const highlightMatches = this.highlightMatches();
+      if (highlightMatches !== undefined)
+        control.highlightMatches = highlightMatches;
+      const facets = this.facets();
+      if (facets !== undefined) control.facets = facets;
+      const facetState = this.facetState();
+      if (facetState !== undefined) control.facetState = facetState;
+      const now = this.now();
+      if (now !== undefined) control.now = now;
+      const onFilterChange = this.onFilterChange();
+      if (onFilterChange !== undefined) control.onFilterChange = onFilterChange;
+      const mode = this.mode();
+      if (mode !== undefined) control.mode = mode;
+      const dataSource = this.dataSource();
+      if (dataSource !== undefined) control.dataSource = dataSource;
+      const serverCapabilities = this.serverCapabilities();
+      if (serverCapabilities !== undefined)
+        control.serverCapabilities = serverCapabilities;
+      const onQueryError = this.onQueryError();
+      if (onQueryError !== undefined) control.onQueryError = onQueryError;
+      const requestFacetCounts = this.requestFacetCounts();
+      if (requestFacetCounts !== undefined)
+        control.requestFacetCounts = requestFacetCounts;
+      const onFacetCountsChange = this.onFacetCountsChange();
+      if (onFacetCountsChange !== undefined)
+        control.onFacetCountsChange = onFacetCountsChange;
+      const facetCountsLoading = this.facetCountsLoading();
+      if (facetCountsLoading !== undefined)
+        control.facetCountsLoading = facetCountsLoading;
+      const presets = this.presets();
+      if (presets !== undefined) control.presets = presets;
+      const presetStorage = this.presetStorage();
+      if (presetStorage !== undefined) control.presetStorage = presetStorage;
+      const presetScope = this.presetScope();
+      if (presetScope !== undefined) control.presetScope = presetScope;
+      const defaultPresetId = this.defaultPresetId();
+      if (defaultPresetId !== undefined)
+        control.defaultPresetId = defaultPresetId;
+      const onPresetChange = this.onPresetChange();
+      if (onPresetChange !== undefined) control.onPresetChange = onPresetChange;
+      const urlSync = this.urlSync();
+      if (urlSync !== undefined) control.urlSync = urlSync;
+      const onQueryStateChange = this.onQueryStateChange();
+      if (onQueryStateChange !== undefined)
+        control.onQueryStateChange = onQueryStateChange;
+      const showFilterChips = this.showFilterChips();
+      if (showFilterChips !== undefined)
+        control.showFilterChips = showFilterChips;
+      const chipGrouping = this.chipGrouping();
+      if (chipGrouping !== undefined) control.chipGrouping = chipGrouping;
+      const chipFormatter = this.chipFormatter();
+      if (chipFormatter !== undefined) control.chipFormatter = chipFormatter;
+      const onChipRemove = this.onChipRemove();
+      if (onChipRemove !== undefined) control.onChipRemove = onChipRemove;
+      const showClearAll = this.showClearAll();
+      if (showClearAll !== undefined) control.showClearAll = showClearAll;
+      const clearAllScope = this.clearAllScope();
+      if (clearAllScope !== undefined) control.clearAllScope = clearAllScope;
+      const confirmClearAll = this.confirmClearAll();
+      if (confirmClearAll !== undefined)
+        control.confirmClearAll = confirmClearAll;
+      const defaultFilters = this.defaultFilters();
+      if (defaultFilters !== undefined) control.defaultFilters = defaultFilters;
+      const onClearAll = this.onClearAll();
+      if (onClearAll !== undefined) control.onClearAll = onClearAll;
+      const expressionCombineMode = this.expressionCombineMode();
+      if (expressionCombineMode !== undefined)
+        control.expressionCombineMode = expressionCombineMode;
+      const operators = this.operators();
+      if (operators !== undefined) control.operators = operators;
       const toolbarPosition = this.toolbarPosition();
       if (toolbarPosition !== undefined)
         control.toolbarPosition = toolbarPosition;

@@ -1,0 +1,124 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { WarDataView } from './war-data-view.js';
+import './war-data-view.js';
+import './exports.js';
+
+function view(): WarDataView {
+  const element = document.createElement(
+    'war-data-view',
+  ) as unknown as WarDataView;
+  element.keyField = 'id';
+  return element;
+}
+async function mount(element: WarDataView): Promise<void> {
+  document.body.append(element);
+  await element.updateComplete;
+}
+afterEach(() => {
+  document.body.replaceChildren();
+  vi.restoreAllMocks();
+});
+
+const tickets = [
+  { id: 1, status: 'open', owner: { team: 'a' }, rep: 'x' },
+  { id: 2, status: 'closed', owner: { team: 'b' }, rep: 'y' },
+  { id: 3, status: 'open', owner: { team: 'b' }, rep: 'y' },
+];
+
+describe('WarDataView DATA-A05 grouping', () => {
+  it('DATA-A05-F01 groups by a field in first-occurrence order and emits groupsChange', async () => {
+    const element = view();
+    const changes = vi.fn();
+    element.addEventListener('war-groups-change', (e) =>
+      changes((e as CustomEvent).detail),
+    );
+    element.data = tickets;
+    element.groupBy = 'status';
+    await mount(element);
+    expect(element.getGroups().map((g) => [g.key, g.count])).toEqual([
+      ['open', 2],
+      ['closed', 1],
+    ]);
+    expect(changes).toHaveBeenCalledTimes(1);
+    element.groupBy = undefined;
+    await element.updateComplete;
+    expect(element.getGroups()).toEqual([]);
+    expect(element.shadowRoot!.querySelectorAll('[part="group"]')).toHaveLength(
+      0,
+    );
+  });
+  it('DATA-A05-F01 resolves dot paths and sends missing paths to Ungrouped', async () => {
+    const element = view();
+    element.data = tickets;
+    element.groupBy = 'owner.team';
+    await mount(element);
+    expect(element.getGroups().map((g) => g.key)).toEqual(['a', 'b']);
+    element.groupBy = 'nope';
+    await element.updateComplete;
+    expect(element.getGroups().map((g) => g.key)).toEqual(['Ungrouped']);
+  });
+  it('DATA-A05-F01 keeps mixed-type values distinct and formats labels', async () => {
+    const element = view();
+    element.data = [
+      { id: 1, v: 1 },
+      { id: 2, v: '1' },
+    ];
+    element.groupBy = 'v';
+    element.groupHeaderLabel = (key) => `G ${key}`;
+    await mount(element);
+    expect(element.getGroups()).toHaveLength(2);
+    expect(element.getGroups()[0]!.label).toBe('G 1');
+  });
+  it('DATA-A05-F02 nests levels with level, parentKey and aria attributes', async () => {
+    const element = view();
+    element.data = tickets;
+    element.groupBy = ['status', 'owner.team'];
+    await mount(element);
+    const groups = element.getGroups();
+    expect(groups.map((g) => g.level)).toEqual([0, 1, 1, 0, 1]);
+    expect(groups[1]!.parentKey).toBe('open');
+    expect(groups[1]!.keyPath).toEqual(['open', 'a']);
+    const levels = [
+      ...element.shadowRoot!.querySelectorAll<HTMLElement>('[part="group"]'),
+    ].map((g) => g.dataset.level);
+    expect(levels).toEqual(['0', '1', '1', '0', '1']);
+    const header = element.shadowRoot!.querySelector('[part="group-header"]')!;
+    expect(header.getAttribute('aria-level')).toBe('3');
+  });
+  it('DATA-A05-F02 ignores duplicate fields with a warning and collapses descendants', async () => {
+    const element = view();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    element.data = tickets;
+    element.groupBy = ['status', 'status'];
+    await mount(element);
+    expect(warn).toHaveBeenCalled();
+    expect(element.getGroups().every((g) => g.level === 0)).toBe(true);
+    element.groupBy = ['status', 'rep'];
+    element.collapsedGroups = ['open'];
+    await element.updateComplete;
+    const rendered = element.shadowRoot!.querySelectorAll('[part="group"]');
+    expect(rendered).toHaveLength(3);
+  });
+  it('DATA-A05-F03 supports key functions with labels, mixed levels and equality', async () => {
+    const element = view();
+    const keyFn = vi.fn((item: Record<string, unknown>) => ({
+      key: (item.id as number) > 1 ? 'late' : 'early',
+      label: (item.id as number) > 1 ? 'Late ones' : 'Early',
+    }));
+    element.data = tickets;
+    element.groupBy = [keyFn, 'status'];
+    await mount(element);
+    await element.updateComplete;
+    expect(keyFn).toHaveBeenCalledTimes(3);
+    const top = element.getGroups().filter((g) => g.level === 0);
+    expect(top.map((g) => [g.key, g.label])).toEqual([
+      ['early', 'Early'],
+      ['late', 'Late ones'],
+    ]);
+    element.groupBy = (item) => new Date(2020, 0, (item.id as number) % 2);
+    element.groupKeyEquals = (a, b) =>
+      (a as Date).getTime() === (b as Date).getTime();
+    await element.updateComplete;
+    expect(element.getGroups()).toHaveLength(2);
+  });
+});

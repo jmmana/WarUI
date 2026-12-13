@@ -40,6 +40,10 @@ public partial class WarDataView : IAsyncDisposable
     [Parameter] public bool? ShowSeparators { get; set; }
     [Parameter] public JsonElement? GroupBy { get; set; }
     [Parameter] public JsonElement? GroupHeaderTemplate { get; set; }
+    [Parameter] public JsonElement? GroupHeaderLabel { get; set; }
+    [Parameter] public JsonElement? GroupKeyEquals { get; set; }
+    [Parameter] public JsonElement? MaxGroupDepth { get; set; }
+    [Parameter] public double? GroupIndent { get; set; }
     [Parameter] public JsonElement? LayoutGroupHeaderTemplates { get; set; }
     [Parameter] public bool? StickyGroupHeaders { get; set; }
     [Parameter] public JsonElement? CollapsedGroups { get; set; }
@@ -66,6 +70,10 @@ public partial class WarDataView : IAsyncDisposable
     [Parameter] public JsonElement? DefaultSort { get; set; }
     [Parameter] public string? SortDropdownLabel { get; set; }
     [Parameter] public bool? ShowUnsorted { get; set; }
+    [Parameter] public bool? MultiSort { get; set; }
+    [Parameter] public JsonElement? Comparators { get; set; }
+    [Parameter] public JsonElement? Collation { get; set; }
+    [Parameter] public double? MaxSortLevels { get; set; }
     [Parameter] public bool? ShowSortDirection { get; set; }
     [Parameter] public bool? SortMenuOpen { get; set; }
     [Parameter] public JsonElement? OnSortChange { get; set; }
@@ -129,6 +137,49 @@ public partial class WarDataView : IAsyncDisposable
     [Parameter] public JsonElement? FooterTemplate { get; set; }
     [Parameter] public JsonElement? Slots { get; set; }
     [Parameter] public string? SearchText { get; set; }
+    [Parameter] public bool? Searchable { get; set; }
+    [Parameter] public string? SearchPlaceholder { get; set; }
+    [Parameter] public bool? SearchCaseSensitive { get; set; }
+    [Parameter] public double? SearchDebounceMs { get; set; }
+    [Parameter] public double? SearchMinLength { get; set; }
+    [Parameter] public bool? SearchOnEnter { get; set; }
+    [Parameter] public JsonElement? SearchFields { get; set; }
+    [Parameter] public bool? SearchScopeSelector { get; set; }
+    [Parameter] public string? SearchScope { get; set; }
+    [Parameter] public JsonElement? OnSearchInput { get; set; }
+    [Parameter] public JsonElement? OnSearchChange { get; set; }
+    [Parameter] public JsonElement? OnSearchScopeChange { get; set; }
+    [Parameter] public JsonElement? Fuzzy { get; set; }
+    [Parameter] public bool? HighlightMatches { get; set; }
+    [Parameter] public JsonElement? Facets { get; set; }
+    [Parameter] public JsonElement? FacetState { get; set; }
+    [Parameter] public JsonElement? Now { get; set; }
+    [Parameter] public JsonElement? OnFilterChange { get; set; }
+    [Parameter] public string? Mode { get; set; }
+    [Parameter] public JsonElement? DataSource { get; set; }
+    [Parameter] public JsonElement? ServerCapabilities { get; set; }
+    [Parameter] public JsonElement? OnQueryError { get; set; }
+    [Parameter] public bool? RequestFacetCounts { get; set; }
+    [Parameter] public JsonElement? OnFacetCountsChange { get; set; }
+    [Parameter] public bool? FacetCountsLoading { get; set; }
+    [Parameter] public JsonElement? Presets { get; set; }
+    [Parameter] public JsonElement? PresetStorage { get; set; }
+    [Parameter] public JsonElement? PresetScope { get; set; }
+    [Parameter] public string? DefaultPresetId { get; set; }
+    [Parameter] public JsonElement? OnPresetChange { get; set; }
+    [Parameter] public JsonElement? UrlSync { get; set; }
+    [Parameter] public JsonElement? OnQueryStateChange { get; set; }
+    [Parameter] public bool? ShowFilterChips { get; set; }
+    [Parameter] public string? ChipGrouping { get; set; }
+    [Parameter] public JsonElement? ChipFormatter { get; set; }
+    [Parameter] public JsonElement? OnChipRemove { get; set; }
+    [Parameter] public bool? ShowClearAll { get; set; }
+    [Parameter] public JsonElement? ClearAllScope { get; set; }
+    [Parameter] public bool? ConfirmClearAll { get; set; }
+    [Parameter] public JsonElement? DefaultFilters { get; set; }
+    [Parameter] public JsonElement? OnClearAll { get; set; }
+    [Parameter] public string? ExpressionCombineMode { get; set; }
+    [Parameter] public JsonElement? Operators { get; set; }
     [Parameter] public string? ToolbarPosition { get; set; }
     [Parameter] public JsonElement? LayoutTemplates { get; set; }
     [Parameter] public JsonElement? FieldMap { get; set; }
@@ -201,6 +252,7 @@ public partial class WarDataView : IAsyncDisposable
         ["loading-delay"] = LoadingDelay,
         ["keepDataOnError"] = KeepDataOnError,
         ["show-separators"] = ShowSeparators,
+        ["group-indent"] = GroupIndent,
         ["sticky-group-headers"] = StickyGroupHeaders,
         ["preserveScroll"] = PreserveScroll,
         ["polling-interval"] = PollingInterval,
@@ -209,6 +261,8 @@ public partial class WarDataView : IAsyncDisposable
         ["page-index"] = PageIndex,
         ["sort-dropdown-label"] = SortDropdownLabel,
         ["show-unsorted"] = ShowUnsorted,
+        ["multi-sort"] = MultiSort,
+        ["max-sort-levels"] = MaxSortLevels,
         ["show-sort-direction"] = ShowSortDirection,
         ["sortMenuOpen"] = SortMenuOpen,
         ["filter-debounce"] = FilterDebounce,
@@ -247,6 +301,24 @@ public partial class WarDataView : IAsyncDisposable
         ["sticky-footer"] = StickyFooter,
         ["sticky-offset"] = StickyOffset,
         ["scroll-container"] = ScrollContainer,
+        ["searchable"] = Searchable,
+        ["search-placeholder"] = SearchPlaceholder,
+        ["search-case-sensitive"] = SearchCaseSensitive,
+        ["search-debounce-ms"] = SearchDebounceMs,
+        ["search-min-length"] = SearchMinLength,
+        ["search-on-enter"] = SearchOnEnter,
+        ["search-scope-selector"] = SearchScopeSelector,
+        ["search-scope"] = SearchScope,
+        ["highlight-matches"] = HighlightMatches,
+        ["mode"] = Mode,
+        ["request-facet-counts"] = RequestFacetCounts,
+        ["facetCountsLoading"] = FacetCountsLoading,
+        ["default-preset-id"] = DefaultPresetId,
+        ["show-filter-chips"] = ShowFilterChips,
+        ["chip-grouping"] = ChipGrouping,
+        ["show-clear-all"] = ShowClearAll,
+        ["confirm-clear-all"] = ConfirmClearAll,
+        ["expression-combine-mode"] = ExpressionCombineMode,
         ["toolbar-position"] = ToolbarPosition,
         ["allow-unsafe-html"] = AllowUnsafeHtml,
         ["locale"] = Locale,
@@ -306,6 +378,10 @@ public partial class WarDataView : IAsyncDisposable
             ["showSeparators"] = ShowSeparators,
             ["groupBy"] = GroupBy,
             ["groupHeaderTemplate"] = GroupHeaderTemplate,
+            ["groupHeaderLabel"] = GroupHeaderLabel,
+            ["groupKeyEquals"] = GroupKeyEquals,
+            ["maxGroupDepth"] = MaxGroupDepth,
+            ["groupIndent"] = GroupIndent,
             ["layoutGroupHeaderTemplates"] = LayoutGroupHeaderTemplates,
             ["stickyGroupHeaders"] = StickyGroupHeaders,
             ["collapsedGroups"] = CollapsedGroups,
@@ -332,6 +408,10 @@ public partial class WarDataView : IAsyncDisposable
             ["defaultSort"] = DefaultSort,
             ["sortDropdownLabel"] = SortDropdownLabel,
             ["showUnsorted"] = ShowUnsorted,
+            ["multiSort"] = MultiSort,
+            ["comparators"] = Comparators,
+            ["collation"] = Collation,
+            ["maxSortLevels"] = MaxSortLevels,
             ["showSortDirection"] = ShowSortDirection,
             ["sortMenuOpen"] = SortMenuOpen,
             ["onSortChange"] = OnSortChange,
@@ -395,6 +475,49 @@ public partial class WarDataView : IAsyncDisposable
             ["footerTemplate"] = FooterTemplate,
             ["slots"] = Slots,
             ["searchText"] = SearchText,
+            ["searchable"] = Searchable,
+            ["searchPlaceholder"] = SearchPlaceholder,
+            ["searchCaseSensitive"] = SearchCaseSensitive,
+            ["searchDebounceMs"] = SearchDebounceMs,
+            ["searchMinLength"] = SearchMinLength,
+            ["searchOnEnter"] = SearchOnEnter,
+            ["searchFields"] = SearchFields,
+            ["searchScopeSelector"] = SearchScopeSelector,
+            ["searchScope"] = SearchScope,
+            ["onSearchInput"] = OnSearchInput,
+            ["onSearchChange"] = OnSearchChange,
+            ["onSearchScopeChange"] = OnSearchScopeChange,
+            ["fuzzy"] = Fuzzy,
+            ["highlightMatches"] = HighlightMatches,
+            ["facets"] = Facets,
+            ["facetState"] = FacetState,
+            ["now"] = Now,
+            ["onFilterChange"] = OnFilterChange,
+            ["mode"] = Mode,
+            ["dataSource"] = DataSource,
+            ["serverCapabilities"] = ServerCapabilities,
+            ["onQueryError"] = OnQueryError,
+            ["requestFacetCounts"] = RequestFacetCounts,
+            ["onFacetCountsChange"] = OnFacetCountsChange,
+            ["facetCountsLoading"] = FacetCountsLoading,
+            ["presets"] = Presets,
+            ["presetStorage"] = PresetStorage,
+            ["presetScope"] = PresetScope,
+            ["defaultPresetId"] = DefaultPresetId,
+            ["onPresetChange"] = OnPresetChange,
+            ["urlSync"] = UrlSync,
+            ["onQueryStateChange"] = OnQueryStateChange,
+            ["showFilterChips"] = ShowFilterChips,
+            ["chipGrouping"] = ChipGrouping,
+            ["chipFormatter"] = ChipFormatter,
+            ["onChipRemove"] = OnChipRemove,
+            ["showClearAll"] = ShowClearAll,
+            ["clearAllScope"] = ClearAllScope,
+            ["confirmClearAll"] = ConfirmClearAll,
+            ["defaultFilters"] = DefaultFilters,
+            ["onClearAll"] = OnClearAll,
+            ["expressionCombineMode"] = ExpressionCombineMode,
+            ["operators"] = Operators,
             ["toolbarPosition"] = ToolbarPosition,
             ["layoutTemplates"] = LayoutTemplates,
             ["fieldMap"] = FieldMap,

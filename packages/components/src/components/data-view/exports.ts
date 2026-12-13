@@ -146,3 +146,8 @@ export type {
   WarDataViewPresetStorage,
 } from './presets.js';
 export { localPresetStorage, memoryPresetStorage } from './presets.js';
+export type {
+  WarDataViewGroupInfo,
+  WarDataViewGroupsChange,
+} from './grouping.js';
+export { resolveGroupPath } from './grouping.js';

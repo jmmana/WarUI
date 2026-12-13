@@ -11,6 +11,12 @@ import type {
 } from './facets.js';
 import type { localPresetStorage, scopedState } from './presets.js';
 import type { parseQueryState, serializeQueryState } from './querystate.js';
+import type {
+  flattenGroups,
+  groupTreeFor,
+  groupsSignature,
+  listGroups,
+} from './grouping.js';
 import type { sanitizeDataViewHtml } from './sanitize.js';
 
 /**
@@ -31,6 +37,10 @@ export interface WarDataViewFeatureSet {
   parseQueryState?: typeof parseQueryState;
   serializeQueryState?: typeof serializeQueryState;
   sanitizeDataViewHtml?: typeof sanitizeDataViewHtml;
+  groupTreeFor?: typeof groupTreeFor;
+  flattenGroups?: typeof flattenGroups;
+  listGroups?: typeof listGroups;
+  groupsSignature?: typeof groupsSignature;
 }
 
 export const dataViewFeatures: WarDataViewFeatureSet = {};

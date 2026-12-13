@@ -2,11 +2,14 @@
 'use client';
 import '@warlockcode/warui/components/data-view/war-data-view';
 import type {
+  WarDataViewActiveFilter,
   WarDataViewBreakpointOverrides,
   WarDataViewCacheHitHandler,
   WarDataViewCacheOptions,
   WarDataViewCallback,
+  WarDataViewCollation,
   WarDataViewColumn,
+  WarDataViewComparator,
   WarDataViewCompare,
   WarDataViewConcurrency,
   WarDataViewData,
@@ -17,14 +20,19 @@ import type {
   WarDataViewErrorHandler,
   WarDataViewErrorMode,
   WarDataViewErrorTemplate,
+  WarDataViewFacet,
+  WarDataViewFacetValue,
   WarDataViewFieldMap,
   WarDataViewFilter,
+  WarDataViewFilterChange,
   WarDataViewFilterExpression,
   WarDataViewFilterSerializer,
+  WarDataViewFuzzy,
   WarDataViewGroupBy,
   WarDataViewGroupDescriptor,
   WarDataViewGroupExpandHandler,
   WarDataViewGroupHeaderTemplate,
+  WarDataViewGroupInfo,
   WarDataViewHighlight,
   WarDataViewHookContext,
   WarDataViewInsertPosition,
@@ -40,17 +48,27 @@ import type {
   WarDataViewKeyHandler,
   WarDataViewLayout,
   WarDataViewMutationHandler,
+  WarDataViewOperator,
   WarDataViewPageChangeHandler,
   WarDataViewPollHandler,
+  WarDataViewPreset,
+  WarDataViewPresetChange,
+  WarDataViewPresetScope,
+  WarDataViewPresetStorage,
   WarDataViewQuery,
   WarDataViewQueryChangeHandler,
+  WarDataViewQueryState,
   WarDataViewRemoteOperations,
   WarDataViewRetryHandler,
   WarDataViewRetryPolicy,
   WarDataViewRowColumn,
   WarDataViewRowsRenderedHandler,
+  WarDataViewSearchChange,
+  WarDataViewSearchField,
   WarDataViewSelectionMode,
   WarDataViewSeparatorTemplate,
+  WarDataViewServerFacet,
+  WarDataViewServerSource,
   WarDataViewSlotContext,
   WarDataViewSlots,
   WarDataViewSortChange,
@@ -63,6 +81,7 @@ import type {
   WarDataViewTemplateResult,
   WarDataViewTemplateSelector,
   WarDataViewUpdateMode,
+  WarDataViewUrlSync,
 } from '@warlockcode/warui';
 import {
   createElement,
@@ -102,6 +121,13 @@ type NativeElement = HTMLElement & {
   showSeparators?: boolean;
   groupBy?: WarDataViewGroupBy | undefined;
   groupHeaderTemplate?: WarDataViewGroupHeaderTemplate | undefined;
+  groupHeaderLabel?: (
+    key: string,
+    group: WarDataViewGroupInfo,
+  ) => string | undefined;
+  groupKeyEquals?: (a: unknown, b: unknown) => boolean | undefined;
+  maxGroupDepth?: number | undefined;
+  groupIndent?: number;
   layoutGroupHeaderTemplates?:
     Record<string, WarDataViewGroupHeaderTemplate> | undefined;
   stickyGroupHeaders?: boolean;
@@ -135,6 +161,10 @@ type NativeElement = HTMLElement & {
   defaultSort?: WarDataViewSortDescriptor | undefined;
   sortDropdownLabel?: string;
   showUnsorted?: boolean;
+  multiSort?: boolean;
+  comparators?: Record<string, WarDataViewComparator>;
+  collation?: WarDataViewCollation | undefined;
+  maxSortLevels?: number;
   showSortDirection?: boolean;
   sortMenuOpen?: boolean;
   onSortChange?: (detail: WarDataViewSortChange) => void | undefined;
@@ -225,6 +255,54 @@ type NativeElement = HTMLElement & {
   ) => WarDataViewTemplateResult | undefined;
   slots?: WarDataViewSlots | undefined;
   searchText?: string;
+  searchable?: boolean;
+  searchPlaceholder?: string;
+  searchCaseSensitive?: boolean;
+  searchDebounceMs?: number;
+  searchMinLength?: number;
+  searchOnEnter?: boolean;
+  searchFields?: (string | WarDataViewSearchField)[] | undefined;
+  searchScopeSelector?: boolean;
+  searchScope?: string;
+  onSearchInput?: (detail: { query: string }) => void | undefined;
+  onSearchChange?: (detail: WarDataViewSearchChange) => void | undefined;
+  onSearchScopeChange?: (detail: {
+    scope: string;
+    previousScope: string;
+  }) => void | undefined;
+  fuzzy?: WarDataViewFuzzy | undefined;
+  highlightMatches?: boolean;
+  facets?: WarDataViewFacet[];
+  facetState?: Record<string, WarDataViewFacetValue>;
+  now?: () => Date;
+  onFilterChange?: (detail: WarDataViewFilterChange) => void | undefined;
+  mode?: 'client' | 'server';
+  dataSource?: WarDataViewServerSource | undefined;
+  serverCapabilities?: Record<string, boolean>;
+  onQueryError?: (error: unknown) => void | undefined;
+  requestFacetCounts?: boolean;
+  onFacetCountsChange?: (
+    facets: Record<string, WarDataViewServerFacet>,
+  ) => void | undefined;
+  facetCountsLoading?: boolean;
+  presets?: WarDataViewPreset[];
+  presetStorage?: WarDataViewPresetStorage | undefined;
+  presetScope?: WarDataViewPresetScope[];
+  defaultPresetId?: string;
+  onPresetChange?: (detail: WarDataViewPresetChange) => void | undefined;
+  urlSync?: WarDataViewUrlSync | undefined;
+  onQueryStateChange?: (state: WarDataViewQueryState) => void | undefined;
+  showFilterChips?: boolean;
+  chipGrouping?: 'facet' | 'value';
+  chipFormatter?: (filter: WarDataViewActiveFilter) => string | undefined;
+  onChipRemove?: (filter: WarDataViewActiveFilter) => void | undefined;
+  showClearAll?: boolean;
+  clearAllScope?: ('search' | 'facets' | 'expression' | 'sort')[];
+  confirmClearAll?: boolean;
+  defaultFilters?: Record<string, WarDataViewFacetValue>;
+  onClearAll?: (detail: { scope: string[] }) => void | undefined;
+  expressionCombineMode?: 'and' | 'replace';
+  operators?: Record<string, WarDataViewOperator>;
   toolbarPosition?: 'top' | 'bottom';
   layoutTemplates?: Partial<Record<WarDataViewLayout, WarDataViewItemTemplate>>;
   fieldMap?: WarDataViewFieldMap | undefined;
@@ -319,6 +397,10 @@ export interface WarDataViewProps extends Omit<
   | 'showSeparators'
   | 'groupBy'
   | 'groupHeaderTemplate'
+  | 'groupHeaderLabel'
+  | 'groupKeyEquals'
+  | 'maxGroupDepth'
+  | 'groupIndent'
   | 'layoutGroupHeaderTemplates'
   | 'stickyGroupHeaders'
   | 'collapsedGroups'
@@ -345,6 +427,10 @@ export interface WarDataViewProps extends Omit<
   | 'defaultSort'
   | 'sortDropdownLabel'
   | 'showUnsorted'
+  | 'multiSort'
+  | 'comparators'
+  | 'collation'
+  | 'maxSortLevels'
   | 'showSortDirection'
   | 'sortMenuOpen'
   | 'onSortChange'
@@ -408,6 +494,49 @@ export interface WarDataViewProps extends Omit<
   | 'footerTemplate'
   | 'slots'
   | 'searchText'
+  | 'searchable'
+  | 'searchPlaceholder'
+  | 'searchCaseSensitive'
+  | 'searchDebounceMs'
+  | 'searchMinLength'
+  | 'searchOnEnter'
+  | 'searchFields'
+  | 'searchScopeSelector'
+  | 'searchScope'
+  | 'onSearchInput'
+  | 'onSearchChange'
+  | 'onSearchScopeChange'
+  | 'fuzzy'
+  | 'highlightMatches'
+  | 'facets'
+  | 'facetState'
+  | 'now'
+  | 'onFilterChange'
+  | 'mode'
+  | 'dataSource'
+  | 'serverCapabilities'
+  | 'onQueryError'
+  | 'requestFacetCounts'
+  | 'onFacetCountsChange'
+  | 'facetCountsLoading'
+  | 'presets'
+  | 'presetStorage'
+  | 'presetScope'
+  | 'defaultPresetId'
+  | 'onPresetChange'
+  | 'urlSync'
+  | 'onQueryStateChange'
+  | 'showFilterChips'
+  | 'chipGrouping'
+  | 'chipFormatter'
+  | 'onChipRemove'
+  | 'showClearAll'
+  | 'clearAllScope'
+  | 'confirmClearAll'
+  | 'defaultFilters'
+  | 'onClearAll'
+  | 'expressionCombineMode'
+  | 'operators'
   | 'toolbarPosition'
   | 'layoutTemplates'
   | 'fieldMap'
@@ -498,6 +627,13 @@ export interface WarDataViewProps extends Omit<
   showSeparators?: boolean;
   groupBy?: WarDataViewGroupBy | undefined;
   groupHeaderTemplate?: WarDataViewGroupHeaderTemplate | undefined;
+  groupHeaderLabel?: (
+    key: string,
+    group: WarDataViewGroupInfo,
+  ) => string | undefined;
+  groupKeyEquals?: (a: unknown, b: unknown) => boolean | undefined;
+  maxGroupDepth?: number | undefined;
+  groupIndent?: number;
   layoutGroupHeaderTemplates?:
     Record<string, WarDataViewGroupHeaderTemplate> | undefined;
   stickyGroupHeaders?: boolean;
@@ -531,6 +667,10 @@ export interface WarDataViewProps extends Omit<
   defaultSort?: WarDataViewSortDescriptor | undefined;
   sortDropdownLabel?: string;
   showUnsorted?: boolean;
+  multiSort?: boolean;
+  comparators?: Record<string, WarDataViewComparator>;
+  collation?: WarDataViewCollation | undefined;
+  maxSortLevels?: number;
   showSortDirection?: boolean;
   sortMenuOpen?: boolean;
   onSortChange?: (detail: WarDataViewSortChange) => void | undefined;
@@ -621,6 +761,54 @@ export interface WarDataViewProps extends Omit<
   ) => WarDataViewTemplateResult | undefined;
   slots?: WarDataViewSlots | undefined;
   searchText?: string;
+  searchable?: boolean;
+  searchPlaceholder?: string;
+  searchCaseSensitive?: boolean;
+  searchDebounceMs?: number;
+  searchMinLength?: number;
+  searchOnEnter?: boolean;
+  searchFields?: (string | WarDataViewSearchField)[] | undefined;
+  searchScopeSelector?: boolean;
+  searchScope?: string;
+  onSearchInput?: (detail: { query: string }) => void | undefined;
+  onSearchChange?: (detail: WarDataViewSearchChange) => void | undefined;
+  onSearchScopeChange?: (detail: {
+    scope: string;
+    previousScope: string;
+  }) => void | undefined;
+  fuzzy?: WarDataViewFuzzy | undefined;
+  highlightMatches?: boolean;
+  facets?: WarDataViewFacet[];
+  facetState?: Record<string, WarDataViewFacetValue>;
+  now?: () => Date;
+  onFilterChange?: (detail: WarDataViewFilterChange) => void | undefined;
+  mode?: 'client' | 'server';
+  dataSource?: WarDataViewServerSource | undefined;
+  serverCapabilities?: Record<string, boolean>;
+  onQueryError?: (error: unknown) => void | undefined;
+  requestFacetCounts?: boolean;
+  onFacetCountsChange?: (
+    facets: Record<string, WarDataViewServerFacet>,
+  ) => void | undefined;
+  facetCountsLoading?: boolean;
+  presets?: WarDataViewPreset[];
+  presetStorage?: WarDataViewPresetStorage | undefined;
+  presetScope?: WarDataViewPresetScope[];
+  defaultPresetId?: string;
+  onPresetChange?: (detail: WarDataViewPresetChange) => void | undefined;
+  urlSync?: WarDataViewUrlSync | undefined;
+  onQueryStateChange?: (state: WarDataViewQueryState) => void | undefined;
+  showFilterChips?: boolean;
+  chipGrouping?: 'facet' | 'value';
+  chipFormatter?: (filter: WarDataViewActiveFilter) => string | undefined;
+  onChipRemove?: (filter: WarDataViewActiveFilter) => void | undefined;
+  showClearAll?: boolean;
+  clearAllScope?: ('search' | 'facets' | 'expression' | 'sort')[];
+  confirmClearAll?: boolean;
+  defaultFilters?: Record<string, WarDataViewFacetValue>;
+  onClearAll?: (detail: { scope: string[] }) => void | undefined;
+  expressionCombineMode?: 'and' | 'replace';
+  operators?: Record<string, WarDataViewOperator>;
   toolbarPosition?: 'top' | 'bottom';
   layoutTemplates?: Partial<Record<WarDataViewLayout, WarDataViewItemTemplate>>;
   fieldMap?: WarDataViewFieldMap | undefined;
@@ -716,6 +904,10 @@ export const WarDataView = forwardRef<HTMLElement, WarDataViewProps>(
       showSeparators,
       groupBy,
       groupHeaderTemplate,
+      groupHeaderLabel,
+      groupKeyEquals,
+      maxGroupDepth,
+      groupIndent,
       layoutGroupHeaderTemplates,
       stickyGroupHeaders,
       collapsedGroups,
@@ -742,6 +934,10 @@ export const WarDataView = forwardRef<HTMLElement, WarDataViewProps>(
       defaultSort,
       sortDropdownLabel,
       showUnsorted,
+      multiSort,
+      comparators,
+      collation,
+      maxSortLevels,
       showSortDirection,
       sortMenuOpen,
       onSortChange,
@@ -805,6 +1001,49 @@ export const WarDataView = forwardRef<HTMLElement, WarDataViewProps>(
       footerTemplate,
       slots,
       searchText,
+      searchable,
+      searchPlaceholder,
+      searchCaseSensitive,
+      searchDebounceMs,
+      searchMinLength,
+      searchOnEnter,
+      searchFields,
+      searchScopeSelector,
+      searchScope,
+      onSearchInput,
+      onSearchChange,
+      onSearchScopeChange,
+      fuzzy,
+      highlightMatches,
+      facets,
+      facetState,
+      now,
+      onFilterChange,
+      mode,
+      dataSource,
+      serverCapabilities,
+      onQueryError,
+      requestFacetCounts,
+      onFacetCountsChange,
+      facetCountsLoading,
+      presets,
+      presetStorage,
+      presetScope,
+      defaultPresetId,
+      onPresetChange,
+      urlSync,
+      onQueryStateChange,
+      showFilterChips,
+      chipGrouping,
+      chipFormatter,
+      onChipRemove,
+      showClearAll,
+      clearAllScope,
+      confirmClearAll,
+      defaultFilters,
+      onClearAll,
+      expressionCombineMode,
+      operators,
       toolbarPosition,
       layoutTemplates,
       fieldMap,
@@ -906,6 +1145,11 @@ export const WarDataView = forwardRef<HTMLElement, WarDataViewProps>(
       if (groupBy !== undefined) node.groupBy = groupBy;
       if (groupHeaderTemplate !== undefined)
         node.groupHeaderTemplate = groupHeaderTemplate;
+      if (groupHeaderLabel !== undefined)
+        node.groupHeaderLabel = groupHeaderLabel;
+      if (groupKeyEquals !== undefined) node.groupKeyEquals = groupKeyEquals;
+      if (maxGroupDepth !== undefined) node.maxGroupDepth = maxGroupDepth;
+      if (groupIndent !== undefined) node.groupIndent = groupIndent;
       if (layoutGroupHeaderTemplates !== undefined)
         node.layoutGroupHeaderTemplates = layoutGroupHeaderTemplates;
       if (stickyGroupHeaders !== undefined)
@@ -936,6 +1180,10 @@ export const WarDataView = forwardRef<HTMLElement, WarDataViewProps>(
       if (sortDropdownLabel !== undefined)
         node.sortDropdownLabel = sortDropdownLabel;
       if (showUnsorted !== undefined) node.showUnsorted = showUnsorted;
+      if (multiSort !== undefined) node.multiSort = multiSort;
+      if (comparators !== undefined) node.comparators = comparators;
+      if (collation !== undefined) node.collation = collation;
+      if (maxSortLevels !== undefined) node.maxSortLevels = maxSortLevels;
       if (showSortDirection !== undefined)
         node.showSortDirection = showSortDirection;
       if (sortMenuOpen !== undefined) node.sortMenuOpen = sortMenuOpen;
@@ -1014,6 +1262,61 @@ export const WarDataView = forwardRef<HTMLElement, WarDataViewProps>(
       if (footerTemplate !== undefined) node.footerTemplate = footerTemplate;
       if (slots !== undefined) node.slots = slots;
       if (searchText !== undefined) node.searchText = searchText;
+      if (searchable !== undefined) node.searchable = searchable;
+      if (searchPlaceholder !== undefined)
+        node.searchPlaceholder = searchPlaceholder;
+      if (searchCaseSensitive !== undefined)
+        node.searchCaseSensitive = searchCaseSensitive;
+      if (searchDebounceMs !== undefined)
+        node.searchDebounceMs = searchDebounceMs;
+      if (searchMinLength !== undefined) node.searchMinLength = searchMinLength;
+      if (searchOnEnter !== undefined) node.searchOnEnter = searchOnEnter;
+      if (searchFields !== undefined) node.searchFields = searchFields;
+      if (searchScopeSelector !== undefined)
+        node.searchScopeSelector = searchScopeSelector;
+      if (searchScope !== undefined) node.searchScope = searchScope;
+      if (onSearchInput !== undefined) node.onSearchInput = onSearchInput;
+      if (onSearchChange !== undefined) node.onSearchChange = onSearchChange;
+      if (onSearchScopeChange !== undefined)
+        node.onSearchScopeChange = onSearchScopeChange;
+      if (fuzzy !== undefined) node.fuzzy = fuzzy;
+      if (highlightMatches !== undefined)
+        node.highlightMatches = highlightMatches;
+      if (facets !== undefined) node.facets = facets;
+      if (facetState !== undefined) node.facetState = facetState;
+      if (now !== undefined) node.now = now;
+      if (onFilterChange !== undefined) node.onFilterChange = onFilterChange;
+      if (mode !== undefined) node.mode = mode;
+      if (dataSource !== undefined) node.dataSource = dataSource;
+      if (serverCapabilities !== undefined)
+        node.serverCapabilities = serverCapabilities;
+      if (onQueryError !== undefined) node.onQueryError = onQueryError;
+      if (requestFacetCounts !== undefined)
+        node.requestFacetCounts = requestFacetCounts;
+      if (onFacetCountsChange !== undefined)
+        node.onFacetCountsChange = onFacetCountsChange;
+      if (facetCountsLoading !== undefined)
+        node.facetCountsLoading = facetCountsLoading;
+      if (presets !== undefined) node.presets = presets;
+      if (presetStorage !== undefined) node.presetStorage = presetStorage;
+      if (presetScope !== undefined) node.presetScope = presetScope;
+      if (defaultPresetId !== undefined) node.defaultPresetId = defaultPresetId;
+      if (onPresetChange !== undefined) node.onPresetChange = onPresetChange;
+      if (urlSync !== undefined) node.urlSync = urlSync;
+      if (onQueryStateChange !== undefined)
+        node.onQueryStateChange = onQueryStateChange;
+      if (showFilterChips !== undefined) node.showFilterChips = showFilterChips;
+      if (chipGrouping !== undefined) node.chipGrouping = chipGrouping;
+      if (chipFormatter !== undefined) node.chipFormatter = chipFormatter;
+      if (onChipRemove !== undefined) node.onChipRemove = onChipRemove;
+      if (showClearAll !== undefined) node.showClearAll = showClearAll;
+      if (clearAllScope !== undefined) node.clearAllScope = clearAllScope;
+      if (confirmClearAll !== undefined) node.confirmClearAll = confirmClearAll;
+      if (defaultFilters !== undefined) node.defaultFilters = defaultFilters;
+      if (onClearAll !== undefined) node.onClearAll = onClearAll;
+      if (expressionCombineMode !== undefined)
+        node.expressionCombineMode = expressionCombineMode;
+      if (operators !== undefined) node.operators = operators;
       if (toolbarPosition !== undefined) node.toolbarPosition = toolbarPosition;
       if (layoutTemplates !== undefined) node.layoutTemplates = layoutTemplates;
       if (fieldMap !== undefined) node.fieldMap = fieldMap;
