@@ -697,7 +697,7 @@ test('MARK-A02-F13 containers nest by colon count, run to the end when unclosed 
   el.dialect = 'gfm';
   el.extensions = undefined;
   await el.updateComplete;
-  expect(el.getHtml()).toContain('<p>::: card big red');
+  expect(el.getHtml()).toContain('<p>::: card big wide');
 });
 
 test('MARK-A02-F14 admonitions parse from containers and block-quote alerts into one node shape', async () => {

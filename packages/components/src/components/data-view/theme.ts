@@ -17,7 +17,7 @@ const SET_KEYS = [
   'on-surface',
   'border',
   'border-subtle',
-  'surface-subtle',
+  'neutral-container',
   'primary',
   'on-primary',
   'focus-ring',
@@ -25,7 +25,10 @@ const SET_KEYS = [
 
 /** Token set per theme, taken from the shared theme palettes. */
 const tokenSet = (name: WarDataViewResolvedTheme): string =>
-  SET_KEYS.map((key) => `--war-color-${key}:${themes[name][key]}`).join(';');
+  SET_KEYS.map(
+    (key) =>
+      `--war-color-${key === 'neutral-container' ? 'surface-subtle' : key}:${themes[name][key]}`,
+  ).join(';');
 
 const SETS: Record<WarDataViewResolvedTheme, string> = {
   light: tokenSet('light'),
