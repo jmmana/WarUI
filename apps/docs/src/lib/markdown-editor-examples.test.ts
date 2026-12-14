@@ -11,12 +11,23 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-it('renders every WarMarkdownEditor example with the real element and runs its actions', async () => {
-  window.print = () => {};
-  const all = Object.entries(modules);
-  expect(all.length).toBeGreaterThan(0);
-  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-  for (const [path, { default: example }] of all) {
+const entries = Object.entries(modules);
+
+it('has every WarMarkdownEditor example', () => {
+  expect(entries.length).toBeGreaterThan(0);
+});
+
+// One test per example keeps each run short and names a failure.
+it.each(
+  entries.map(
+    ([path, module]) =>
+      [module.default.featureId, path, module.default] as const,
+  ),
+)(
+  '%s renders with the real element and runs its actions',
+  async (_id, path, example) => {
+    window.print = () => {};
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     expect(path.endsWith(`${example.featureId}.ts`), path).toBe(true);
     const target = document.body.appendChild(document.createElement('div'));
     await example.render(target, { theme: 'dark' });
@@ -28,5 +39,5 @@ it('renders every WarMarkdownEditor example with the real element and runs its a
     for (const button of target.querySelectorAll('button')) button.click();
     await vi.advanceTimersByTimeAsync(500);
     target.remove();
-  }
-});
+  },
+);
